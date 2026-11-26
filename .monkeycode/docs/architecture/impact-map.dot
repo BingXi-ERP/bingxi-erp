@@ -1,0 +1,122 @@
+// 变更爆炸半径（三类震中 × 实测波及面）
+// 产出：dependency-impact-analyzer + graphviz ｜ 生成日期：2026-11-26
+// 遍历方向：从震中沿"编译期 import"与"契约字面量"两个方向向外，停止条件＝无直接引用或跨进程边界。
+// 已确认波及（实线，带实测计数）／可能波及（灰虚线，需人工确认）／门禁（蓝框，红=阻断）。
+// 粒度＝模块/文件集合级，不是逐文件枚举（逐文件清单见 dependency-graph.json 与 contract-path-dependency.json）。
+
+digraph impact_blast_radius {
+    rankdir=TB;
+    nodesep=0.45;
+    ranksep=0.95;
+    fontname="Helvetica";
+    labelloc="t";
+    fontsize=17;
+    label="三类高危震中的爆炸半径　·　实测：utils fan-in 537 / models 461 / container 261 / 后端 301 资源段 / SPA 92 段 / 小程序 19 段\n停止条件：跨进程边界（CI 门、浏览器运行时）即止，不外推运行时行为";
+
+    node [shape=box, style="rounded,filled", fontsize=10];
+    edge [fontsize=9, arrowsize=0.6];
+
+    // ==================== 震中 A：状态词表 ====================
+    subgraph cluster_A {
+        label="震中 A　backend/src/models/status/（14 个词表文件）";
+        style="rounded,filled"; fillcolor="#fff2cc"; color="#b45f06"; fontcolor="#b45f06"; fontsize=12;
+        A_src [label="改一个状态 token\n（含大小写：sales_return 大写 / inventory_count 小写 / flow_card 双轨）", fillcolor="#fce5cd"];
+        A_write [label="写入方 service\nservices→models = 328 处 import", fillcolor="#fce5cd"];
+        A_gate [label="门控点\nservices/so/order_workflow.rs:43,127\nEDIT_OUT_EDGES=[] (sales.rs:14-65)", fillcolor="#fce5cd"];
+        A_be [label="后端比较点\n必须逐字符相同，否则恒 false 且不报错", fillcolor="#fce5cd"];
+    }
+    A_src -> A_write -> A_gate -> A_be;
+    A_fe [label="前端复用件\nutils/sales-status.ts:15-93（normalizeSalesOrderStatus 未知 token 抛错）\nutils/purchase-status.ts:20-91", fillcolor="#d0e4f7"];
+    A_i18n [label="locales 双侧键\nlabelKey 全路径 · zh-CN.ts / en-US.ts", fillcolor="#d0e4f7"];
+    A_e2e [label="E2E 断言原文\nfrontend/e2e/（全仓 470 spec，sales/fullflow 分域）", fillcolor="#d0e4f7"];
+    A_view [label="视图门控\nv-if 按钮可达性、状态标签色", fillcolor="#d0e4f7"];
+    A_be -> A_fe [label="契约传递", color="#b45f06"];
+    A_fe -> A_i18n [color="#b45f06"];
+    A_fe -> A_view [color="#b45f06", style=dashed];
+    A_fe -> A_e2e [color="#b45f06"];
+    gA1 [label="门禁 check-i18n.mjs\n缺键即判负", shape=box, fillcolor="#f4cccc", color="#cc0000"];
+    gA2 [label="门禁 route-snapshot --check\n（状态变更不触发）", shape=box, fillcolor="#eeeeee", color="#999999"];
+    A_i18n -> gA1 [color="#cc0000"];
+    A_write -> gA2 [style=invis];
+
+    // ==================== 震中 B：响应契约 ====================
+    subgraph cluster_B {
+        label="震中 B　实体字段名 / 响应信封";
+        style="rounded,filled"; fillcolor="#d9ead3"; color="#38761d"; fontcolor="#38761d"; fontsize=12;
+        B_model [label="改 models/<t>.rs 字段名\n或改 PaginatedResponse{items,total,page,page_size}", fillcolor="#d9ead3"];
+        B_ser   [label="列表 handler 多数直接 serde_json::to_value(Vec<Model>)\n⇒ 出参键 = 实体字段名（snake_case）", fillcolor="#d9ead3"];
+        B_env   [label="utils/response.rs:17-45 信封\nfan-in：utils 537 / models 461", fillcolor="#d9ead3"];
+        B_err   [label="utils/error.rs AppError（1260 行，11 处 IntoResponse）\n= 第二套错误信封", fillcolor="#d9ead3"];
+    }
+    B_model -> B_ser -> B_env;
+    B_model -> B_err [style=dashed, color="#999999"];
+    B_api [label="frontend/src/api/*.ts 接口定义（约 120 文件）\n写 camelCase 或自创键 ⇒ 列恒空、筛选恒 0 行、按钮恒不可达", fillcolor="#f4cccc"];
+    B_mp  [label="miniprogram/libs/services/*.js（20 个）\n179 处硬编码 /api/v1/erp 全前缀", fillcolor="#f4cccc"];
+    B_uni [label="前端单测 62 + E2E 470", fillcolor="#d0e4f7"];
+    B_ser -> B_api [label="键名逐字符对齐", color="#38761d"];
+    B_ser -> B_mp  [label="键名对齐", color="#38761d", style=dashed];
+    B_api -> B_uni [color="#38761d"];
+    gB1 [label="门禁 check-api-envelope.mjs", shape=box, fillcolor="#f4cccc", color="#cc0000"];
+    gB2 [label="门禁 check-contract.mjs", shape=box, fillcolor="#f4cccc", color="#cc0000"];
+    gB3 [label="门禁 vue-tsc -b --force（本地可跑）", shape=box, fillcolor="#cfe2f3", color="#08427b"];
+    B_env -> gB1 [color="#cc0000"];
+    B_api -> gB2 [color="#cc0000"];
+    B_api -> gB3 [color="#08427b"];
+    B_sql [label="⚠ Rust 类型面本地不可验证\n必须逐字段对 models/ 与 DTO 手写核对\n（本地禁 cargo build/test）", shape=note, fillcolor="#ffffff", color="#cc0000"];
+    B_model -> B_sql [style=dashed, color="#cc0000"];
+
+    // ==================== 震中 C：URL 段 ====================
+    subgraph cluster_C {
+        label="震中 C　路由路径写法";
+        style="rounded,filled"; fillcolor="#e4d7f0"; color="#674ea7"; fontcolor="#674ea7"; fontsize=12;
+        C_src [label="改 routes/*.rs 的 .nest 前缀或 .route 首段\n后端现有 301 个资源段字面量", fillcolor="#e4d7f0"];
+        C_perm [label="权限键派生\nmiddleware/permission.rs:212-223,318-364\nseg3/seg4 + action(query>path>method)\n未知资源 fail-closed 403 (:125-127)", fillcolor="#f4cccc"];
+        C_snap [label="route-snapshot.mjs --check\n须逐字节不变", shape=box, fillcolor="#f4cccc", color="#cc0000"];
+        C_paths [label="check-api-paths.mjs / check-route-mount.mjs\nhandlers/ 下不得再有 pub fn router()\n唯一例外 sales_return_handler.rs:40 白名单", shape=box, fillcolor="#f4cccc", color="#cc0000"];
+    }
+    C_src -> C_perm [label="路径写法＝鉴权键", color="#674ea7"];
+    C_src -> C_snap [color="#cc0000"];
+    C_src -> C_paths [color="#cc0000"];
+    C_fe [label="SPA 触达 92 段（相对写法，baseURL=/api/v1/erp）", fillcolor="#d0e4f7"];
+    C_mp [label="小程序触达 19 段（179 处硬编码全前缀）", fillcolor="#d0e4f7"];
+    C_pair [label="两端共用仅 13 段；SPA 独有 79，小程序独有 6", fillcolor="#fff2cc"];
+    C_gate [label="miniprogram-checks.yml → mp-endpoint-check.cjs\n针对 /api/v1/erp 调用点对账", shape=box, fillcolor="#f4cccc", color="#cc0000"];
+    C_perm -> C_fe [color="#674ea7", style=dashed];
+    C_perm -> C_mp [color="#674ea7", style=dashed];
+    C_mp -> C_pair [color="#b45f06"];
+    C_fe -> C_pair [color="#b45f06"];
+    C_mp -> C_gate [color="#cc0000"];
+
+    // ==================== 震中 D：AppState 字段 ====================
+    subgraph cluster_D {
+        label="震中 D　container::AppState";
+        style="rounded,filled"; fillcolor="#ffe6cc"; color="#b45f06"; fontcolor="#b45f06"; fontsize=12;
+        D_src [label="加/删一个 AppState 字段\n（如新增一个 service 句柄）", fillcolor="#ffe6cc"];
+        D_h [label="handlers→container 183 处", fillcolor="#fce5cd"];
+        D_r [label="routes→container 46 处", fillcolor="#fce5cd"];
+        D_s [label="services→container 22 处（反向，成环）", fillcolor="#f4cccc"];
+        D_m [label="middleware→container 8 处（反向）", fillcolor="#f4cccc"];
+    }
+    D_src -> D_h; D_src -> D_r; D_src -> D_s; D_src -> D_m;
+    D_note [label="一次字段变更静态波及 ≥259 个引用点；\n且加字段要扫 tests 构造点（545 个后端测试文件）\n——历史教训：模型加列漏改 tests 构造点导致 E0063", shape=note, fillcolor="#ffffff", color="#cc0000"];
+    D_h -> D_note [style=dashed, color="#cc0000"];
+
+    // ==================== 震中 E：迁移 ====================
+    subgraph cluster_E {
+        label="震中 E　backend/migration（独立 crate，134 个 m0*.rs，最大 m0141）";
+        style="rounded,filled"; fillcolor="#cfe2f3"; color="#08427b"; fontcolor="#08427b"; fontsize=12;
+        E_src [label="新增迁移 / 改列 / 加 CHECK", fillcolor="#cfe2f3"];
+        E_reg [label="必须注册进 migration/src/lib.rs:286-379\n且置于链尾为独立顶层域", fillcolor="#cfe2f3"];
+        E_skip [label="⚠ 未注册 ⇒ 复用库被台账整体跳过（假绿来源之一）", fillcolor="#f4cccc"];
+        E_sqlx [label="⚠ sqlx SQL 文本缓存 INT4/INT8 宽度错配\n（主键全为 i32，别按 i64 写）", fillcolor="#f4cccc"];
+        E_tests [label="tests 构造点 545 文件需同步", fillcolor="#d0e4f7"];
+    }
+    E_src -> E_reg -> E_skip;
+    E_src -> E_sqlx;
+    E_src -> E_tests [style=dashed];
+
+    // ---------- 跨震中共识 ----------
+    rule [label="收口规则（本项目口径）\n同一业务问题的所有相关位置一次改全；\n状态数 ≠ 真实 diff 数；\n本地能验证的全部验证完再推 CI；\n功能错改功能、测试错改测试。",
+          shape=note, fillcolor="#ffffff", color="#333333", fontsize=10];
+    A_gate -> rule [style=invis];
+}

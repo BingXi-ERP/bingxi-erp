@@ -1,0 +1,116 @@
+// 后端分层依赖图（当前态，实测权重）
+// 产出：dependency-impact-analyzer + graphviz ｜ 生成日期：2026-11-26
+// 数据来源：静态抽取 backend/src/**/*.rs 的 `use crate::<layer>`（1160 文件，50 条层间边）
+//          工装 F:/tmp/depgraph.cjs → dependency-graph.json（机器可读全量）
+// 边权 = 该方向上的 import 出现次数。红色粗边 = 反向依赖（违反 routes→handlers→services→models 预期）。
+// 绿色节点 = 零出边的干净叶子。
+// 注意：这是**编译期依赖**（静态 import），不是运行时调用图；运行时调用见 flow-order-to-cash.dot。
+
+digraph backend_layer_deps {
+    rankdir=TB;
+    nodesep=0.5;
+    ranksep=1.0;
+    fontname="Helvetica";
+    labelloc="t";
+    fontsize=17;
+    label="后端分层依赖（编译期 import，边权=出现次数）　·　50 条层间边 / 24 条层级环 / models 层零出边\n反向边：services→handlers(3)、services→middleware(12)、utils→middleware(4)、constants→utils(1)、services→websocket(1)";
+
+    node [shape=box, style="rounded,filled", fontsize=11];
+    edge [fontsize=10];
+
+    // ---------- 入口 ----------
+    subgraph cluster_entry {
+        label="入口层"; style="rounded"; color="#666666"; fontcolor="#333333";
+        main   [label="main.rs / bin\nserver · hash_password · bingxi CLI\nfan-in 0", fillcolor="#eeeeee"];
+        boot   [label="bootstrap\n装配根：infra/service/middleware/routes\nfan-in 0 · fan-out 9", fillcolor="#eeeeee"];
+        cli    [label="cli\nAdmin / Migrate / Util\nfan-in 0", fillcolor="#eeeeee"];
+    }
+
+    // ---------- 接口层 ----------
+    subgraph cluster_api {
+        label="接口层"; style="rounded"; color="#08427b"; fontcolor="#08427b";
+        routes   [label="routes\n44 文件 · 301 个资源段字面量\nfan-in 0（无层依赖它，除 main/boot）", fillcolor="#d0e4f7"];
+        handlers [label="handlers\n179+15 文件 · fan-in 47\n→utils 186 ·→container 183 ·→middleware 173 ·→services 169 ·→models 123", fillcolor="#d0e4f7"];
+    }
+
+    // ---------- 领域层 ----------
+    subgraph cluster_domain {
+        label="领域层"; style="rounded"; color="#b45f06"; fontcolor="#b45f06";
+        services [label="services\n222 文件 + 37 ops 目录 · fan-in 180\n→utils 329 ·→models 328 ·→container 22 ·→middleware 12 ⚠ ·→handlers 3 ⚠ ·→websocket 1 ⚠", fillcolor="#fce5cd"];
+    }
+
+    // ---------- 数据层 ----------
+    subgraph cluster_data {
+        label="数据层"; style="rounded"; color="#38761d"; fontcolor="#38761d";
+        models [label="models\n365 文件（338 实体 + dto + 14 status）\n★ 零出边（不依赖任何层）· fan-in 461", fillcolor="#d9ead3"];
+    }
+
+    // ---------- 横切层 ----------
+    subgraph cluster_cross {
+        label="横切层（耦合枢纽）"; style="rounded"; color="#cc0000"; fontcolor="#cc0000";
+        middleware [label="middleware\n22 文件 · fan-in 197\n→utils 12 ·→services 7 ⚠ ·→container 8 ⚠ ·→models 4", fillcolor="#f4cccc"];
+        container  [label="container (AppState/DI)\n1 文件 466 行 · fan-in 261\n→services 1 ·→search 1 ·→utils 1\n⚠ 为打破 utils↔services 环而设（lib.rs:8-9），现自身成环", fillcolor="#fff2cc"];
+        utils      [label="utils\nfan-in 537（全仓最高）\n→models 5 ·→middleware 4 ⚠\n含 response.rs 信封 / number_generator / path_utils / scheduler_framework", fillcolor="#ffe6cc"];
+    }
+
+    // ---------- 基础设施 ----------
+    subgraph cluster_infra {
+        label="基础设施与外围"; style="rounded"; color="#674ea7"; fontcolor="#674ea7";
+        config    [label="config\nAppSettings · fan-in 15", fillcolor="#e4d7f0"];
+        database  [label="database\n连接池 + RLS 钩子 · fan-in 未进前十", fillcolor="#e4d7f0"];
+        search    [label="search\nfan-in 10 ·→utils 1", fillcolor="#e4d7f0"];
+        websocket [label="websocket\n→middleware 1 ⚠ ·→utils 1", fillcolor="#e4d7f0"];
+        obs       [label="observability\nfan-in 2（最低，边界最干净）", fillcolor="#e4d7f0"];
+        constants [label="constants\nfan-in 5 ·→utils 1 ⚠（叶子不应有出边）", fillcolor="#e4d7f0"];
+    }
+
+    // ---------- 合规方向（绿色系边） ----------
+    main   -> boot   [label="1", color="#38761d"];
+    boot   -> routes [label="1", color="#38761d"];
+    boot   -> middleware [label="3", color="#38761d"];
+    boot   -> utils  [label="3", color="#38761d"];
+    boot   -> container [label="2", color="#38761d"];
+    boot   -> config [label="2", color="#38761d"];
+    routes -> handlers [label="43", color="#38761d", penwidth=2.0];
+    routes -> container [label="46", color="#38761d"];
+    routes -> middleware [label="4", color="#38761d"];
+    handlers -> services [label="169", color="#38761d", penwidth=3.2];
+    handlers -> models   [label="123", color="#38761d", penwidth=2.6];
+    handlers -> utils    [label="186", color="#38761d", penwidth=3.4];
+    handlers -> container [label="183", color="#b45f06", penwidth=3.3, style=bold];
+    handlers -> middleware [label="173", color="#b45f06", penwidth=3.2, style=bold];
+    services -> models [label="328", color="#38761d", penwidth=4.6];
+    services -> utils  [label="329", color="#38761d", penwidth=4.6];
+    services -> config [label="11", color="#38761d"];
+    services -> search [label="8", color="#38761d"];
+    middleware -> utils  [label="12", color="#38761d"];
+    middleware -> models [label="4", color="#38761d"];
+    middleware -> obs [label="2", color="#38761d"];
+    utils -> models   [label="5", color="#38761d"];
+    cli -> utils [label="2", color="#38761d"];
+    cli -> services [label="1", color="#38761d"];
+    websocket -> utils [label="1", color="#38761d"];
+    search -> utils [label="1", color="#38761d"];
+    container -> services [label="1", color="#38761d", style=dotted];
+    container -> utils [label="1", color="#38761d", style=dotted];
+    container -> search [label="1", color="#38761d", style=dotted];
+
+    // ---------- 反向 / 违规边（红色） ----------
+    services -> handlers   [label="3 ⚠ 反向", color="#cc0000", penwidth=2.2, style=bold];
+    services -> middleware [label="12 ⚠ 反向", color="#cc0000", penwidth=2.8, style=bold];
+    services -> container  [label="22 ⚠ 成环", color="#cc0000", penwidth=3.0, style=bold];
+    services -> websocket  [label="1 ⚠", color="#cc0000", penwidth=1.8, style=dashed];
+    middleware -> services  [label="7 ⚠ 双向", color="#cc0000", penwidth=2.4, style=bold];
+    middleware -> container [label="8 ⚠", color="#cc0000", penwidth=2.4, style=bold];
+    utils -> middleware      [label="4 ⚠ 底层依赖上层", color="#cc0000", penwidth=2.4, style=bold];
+    constants -> utils       [label="1 ⚠ 叶子出边", color="#cc0000", penwidth=2.0, style=dashed];
+    websocket -> middleware  [label="1 ⚠", color="#cc0000", penwidth=1.8, style=dashed];
+
+    // ---------- 说明节点 ----------
+    note_cycles [shape=note, fontsize=10, fillcolor="#ffffff", color="#cc0000",
+label="24 条层级环全部经 {middleware, container, services, utils, handlers} 枢纽。\n断开两条即可一次消掉多数环：\n① services→container (22)\n② services→middleware (12) + middleware→services (7)"];
+    note_fanin [shape=note, fontsize=10, fillcolor="#ffffff", color="#45818d",
+label="fan-in 排序：utils 537 > models 461 > container 261 > middleware 197 > services 180。\nutils 同时是被依赖最多且自身反向依赖 middleware 的层 ⇒ 变更放大系数最高。"];
+    models -> note_cycles [style=invis];
+    utils -> note_fanin [style=invis];
+}

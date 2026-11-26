@@ -1,0 +1,1581 @@
+{
+  "generated": "2026-11-26",
+  "method": "SPA 按 request.ts:125 的相对写法与硬编码全前缀分别计数；MP 按 apiGateway.js:32 同理。inBackend 由 routes/ + handlers/ 的 .nest/.route 字面量首段集合判定。",
+  "backendSegmentsKnown": [
+    "accounting-periods",
+    "accuracy-reports",
+    "adjustments",
+    "advanced",
+    "after-sales",
+    "aggregate",
+    "aging-alert-rules",
+    "aging-grades",
+    "agree-terms",
+    "ai",
+    "ai-models",
+    "alerts",
+    "announcement",
+    "ap",
+    "api-gateway",
+    "ar",
+    "ar-reconciliations",
+    "ar-reconciliations-enhanced",
+    "asset-categories",
+    "assignments",
+    "assist-accounting",
+    "audit",
+    "audit-logs",
+    "auth",
+    "auto-generate",
+    "backward",
+    "bad-debts",
+    "balance",
+    "batch-adjust",
+    "batch-read",
+    "batches",
+    "behavior",
+    "bi",
+    "bingxi_frontend",
+    "bingxi_frontend_bg",
+    "bpm",
+    "budgets",
+    "bulk-color-approvals",
+    "business-mode-links",
+    "business-modes",
+    "business-trace",
+    "by-issue",
+    "by-sales-order",
+    "cache",
+    "calculate",
+    "calculate-price",
+    "callback",
+    "capacity",
+    "categories",
+    "certificates",
+    "check-balance",
+    "chemical-categories",
+    "chemical-lots",
+    "chemical-requisitions",
+    "chemicals",
+    "cleanup-timeout",
+    "collection-tasks",
+    "color-cards",
+    "color-prices",
+    "company-profile",
+    "competitors",
+    "consents",
+    "contract-signatures",
+    "contract-templates",
+    "convert",
+    "cost",
+    "cost-collections",
+    "counts",
+    "crm",
+    "currencies",
+    "custom-orders",
+    "customer-color-cards",
+    "customer-credits",
+    "customer-shares",
+    "customer-special",
+    "customer-team-members",
+    "customers",
+    "dashboard",
+    "data-import",
+    "data-permissions",
+    "decisions",
+    "departments",
+    "detect-anomalies",
+    "device-connections",
+    "dimensions",
+    "dingtalk",
+    "discount-config",
+    "document-no",
+    "drill-down",
+    "dye-batch-lifecycle-logs",
+    "dye-batch-operations",
+    "dye-batch-reworks",
+    "dye-batch-state-rules",
+    "dye-batches",
+    "dye-recipes",
+    "email-records",
+    "email-statistics",
+    "email-templates",
+    "endpoints",
+    "energy",
+    "energy-allocations",
+    "energy-consumptions",
+    "energy-meters",
+    "energy-rules",
+    "environmental-tax",
+    "evaluations",
+    "excel",
+    "exchange-rates",
+    "execute",
+    "expired",
+    "expiring",
+    "export",
+    "export-approvals",
+    "export-inspections",
+    "export-refunds",
+    "fabric-defects",
+    "fabric-inspections",
+    "fabric-orders",
+    "failback",
+    "field-permissions",
+    "fields",
+    "finance",
+    "finance-alerts",
+    "financial-analysis",
+    "five-dimension",
+    "fixed-assets",
+    "flow-cards",
+    "forecast-sales",
+    "forward",
+    "fund-management",
+    "funnel",
+    "greige-fabrics",
+    "health",
+    "history",
+    "incoterms",
+    "industry-benchmarks",
+    "init",
+    "inspections",
+    "integration",
+    "inventory",
+    "invoices",
+    "issues",
+    "lab-dip",
+    "labor-contracts",
+    "leads",
+    "lock-status",
+    "locked-accounts",
+    "login",
+    "login-logs",
+    "logistics",
+    "logistics-tracking",
+    "logout",
+    "logs",
+    "material-shortage",
+    "me",
+    "metrics",
+    "notifications",
+    "oa-announcements",
+    "occupational-health",
+    "online",
+    "opportunities",
+    "opt-in-all",
+    "opt-out-all",
+    "optimize-inventory",
+    "orders",
+    "outsourcing-orders",
+    "outsourcing-receipts",
+    "outsourcing-vouchers",
+    "page-view",
+    "payments",
+    "period-adjustments",
+    "period-report-snapshots",
+    "permission-audits",
+    "permission-delegations",
+    "permissions",
+    "piece-split",
+    "pieces",
+    "pollution-monitoring",
+    "pollution-permits",
+    "pool",
+    "popular-pages",
+    "print-targets",
+    "print-tasks",
+    "print-templates",
+    "privacy",
+    "process-routes",
+    "product-categories",
+    "production",
+    "production-orders",
+    "production-recipes",
+    "products",
+    "purchase",
+    "purchase-contracts",
+    "purchase-prices",
+    "quality",
+    "quality-8d-reports",
+    "quality-inspection",
+    "quality-standards",
+    "quotations",
+    "read-all",
+    "receipts",
+    "recommendations",
+    "reconcile",
+    "records",
+    "recycle-rules",
+    "refresh",
+    "register",
+    "reminders",
+    "reorder-dye-lot",
+    "report",
+    "report-templates",
+    "reports",
+    "reservations",
+    "resource-types",
+    "returns",
+    "rfm",
+    "role-change-approvals",
+    "role-relations",
+    "roles",
+    "run-provision",
+    "sales",
+    "sales-analysis",
+    "sales-contracts",
+    "sales-prices",
+    "sales-returns",
+    "sales-users",
+    "scan",
+    "scan-by-id",
+    "scan-inventory",
+    "scan-receipt",
+    "scan-statistics",
+    "scan-to-ship",
+    "scanner",
+    "scheduler",
+    "scheduling",
+    "scope-types",
+    "search",
+    "seasonal-rules",
+    "send",
+    "settings",
+    "ship-by-piece",
+    "sign",
+    "sku-mappings",
+    "slow-queries",
+    "snapshot",
+    "social-insurance",
+    "static",
+    "statistics",
+    "stats",
+    "status",
+    "stock",
+    "stream",
+    "subjects",
+    "subscriptions",
+    "summary",
+    "supplier-blacklists",
+    "supplier-evaluations",
+    "supplier-product-colors",
+    "supplier-products",
+    "supplier-qualifications",
+    "suppliers",
+    "system-update",
+    "tags",
+    "templates",
+    "test",
+    "test-integration",
+    "textile-export-requirements",
+    "textile-limit-rules",
+    "textile-reports",
+    "textile-submissions",
+    "textile-test-items",
+    "tiers",
+    "totp",
+    "transfer-approvals",
+    "transfers",
+    "trigger-scan",
+    "unlock",
+    "unread-count",
+    "uploads",
+    "user",
+    "user-notification-settings",
+    "user-path",
+    "users",
+    "validate",
+    "versions",
+    "vouchers",
+    "wage-details",
+    "wage-rates",
+    "wage-records",
+    "wages",
+    "warehouses",
+    "warnings",
+    "webhooks",
+    "wechat",
+    "write-downs",
+    "writeoffs",
+    "ws",
+    "xlsx",
+    "{contract_id",
+    "{device_id",
+    "{id"
+  ],
+  "rows": [
+    {
+      "seg": "production",
+      "spa": 118,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\cost.ts",
+        "frontend\\src\\api\\dye-batch.ts",
+        "frontend\\src\\api\\dye-recipe.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "sales",
+      "spa": 21,
+      "mp": 34,
+      "spaFull": 0,
+      "mpFull": 34,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\sales-contract.ts",
+        "frontend\\src\\api\\sales-fabric-order.ts",
+        "frontend\\src\\api\\sales-price.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\orderCreate.js",
+        "miniprogram\\libs\\services\\ServicesCustomer.js",
+        "miniprogram\\libs\\services\\ServicesOrder.js"
+      ]
+    },
+    {
+      "seg": "purchase",
+      "spa": 52,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\purchase-contract.ts",
+        "frontend\\src\\api\\purchase-price.ts",
+        "frontend\\src\\api\\purchase-receipt.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "crm",
+      "spa": 40,
+      "mp": 8,
+      "spaFull": 0,
+      "mpFull": 8,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\crm.ts",
+        "frontend\\src\\api\\customer-credit.ts",
+        "frontend\\src\\api\\customer.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCardType.js",
+        "miniprogram\\libs\\services\\ServicesCustomer.js"
+      ]
+    },
+    {
+      "seg": "ap",
+      "spa": 39,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\ap.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "inventory",
+      "spa": 39,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\inventory-adjustment.ts",
+        "frontend\\src\\api\\inventory-batch.ts",
+        "frontend\\src\\api\\inventory-count.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "products",
+      "spa": 2,
+      "mp": 33,
+      "spaFull": 0,
+      "mpFull": 33,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\sku-mapping.ts",
+        "frontend\\src\\views\\product\\tabs\\ProductListTab.vue"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\orderCreate.js",
+        "miniprogram\\libs\\services\\ServicesCard.js",
+        "miniprogram\\libs\\services\\ServicesCardType.js"
+      ]
+    },
+    {
+      "seg": "ar",
+      "spa": 22,
+      "mp": 5,
+      "spaFull": 0,
+      "mpFull": 5,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\ar.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesOrder.js",
+        "miniprogram\\packageA\\services\\services-demand.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesOrder.js"
+      ]
+    },
+    {
+      "seg": "budgets",
+      "spa": 21,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\budget.ts",
+        "frontend\\src\\views\\budget\\tabs\\BudgetItemTab.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "custom-orders",
+      "spa": 17,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\custom-order.ts",
+        "frontend\\src\\views\\custom-orders\\list.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "users",
+      "spa": 7,
+      "mp": 10,
+      "spaFull": 0,
+      "mpFull": 10,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\user-profile.ts",
+        "frontend\\src\\api\\user.ts",
+        "frontend\\src\\views\\users\\index.vue"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\orderPrint.js",
+        "miniprogram\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\libs\\services\\ServicesReturn.js"
+      ]
+    },
+    {
+      "seg": "finance",
+      "spa": 16,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\accounting-period.ts",
+        "frontend\\src\\api\\invoice-detail.ts",
+        "frontend\\src\\api\\omni-audit.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "vouchers",
+      "spa": 16,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\finance.ts",
+        "frontend\\src\\api\\voucher.ts",
+        "frontend\\src\\views\\finance\\tabs\\composables\\useVchr.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "reports",
+      "spa": 15,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\report-enhanced.ts",
+        "frontend\\src\\api\\report-templates.ts",
+        "frontend\\src\\views\\report-templates\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "bi",
+      "spa": 0,
+      "mp": 15,
+      "spaFull": 0,
+      "mpFull": 15,
+      "inBackend": "yes",
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\packageA\\services\\ServicesDataCenter.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "fund-management",
+      "spa": 13,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\fund.ts",
+        "frontend\\src\\views\\fund\\tabs\\AccountTab.vue",
+        "frontend\\src\\views\\fund\\tabs\\TransferTab.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "system-update",
+      "spa": 13,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\system-update.ts",
+        "frontend\\src\\views\\system-update\\composables\\useSysUpd.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "ar-reconciliations-enhanced",
+      "spa": 12,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\ar-reconciliation-enhanced.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "bulk-color-approvals",
+      "spa": 12,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\bulk-color-approval.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "data-import",
+      "spa": 12,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\data-import.ts",
+        "frontend\\src\\views\\data-import\\composables\\useDi.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "notifications",
+      "spa": 8,
+      "mp": 4,
+      "spaFull": 0,
+      "mpFull": 4,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\notification.ts",
+        "frontend\\src\\views\\notification\\index.vue"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCustomer.js",
+        "miniprogram\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "ai-models",
+      "spa": 12,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\system-governance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "behavior",
+      "spa": 0,
+      "mp": 12,
+      "spaFull": 0,
+      "mpFull": 12,
+      "inBackend": "yes",
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\servicesDemand.js",
+        "miniprogram\\libs\\services\\ServicesSubscription.js",
+        "miniprogram\\libs\\services\\ServicesUserLog.js"
+      ]
+    },
+    {
+      "seg": "auth",
+      "spa": 0,
+      "mp": 12,
+      "spaFull": 0,
+      "mpFull": 12,
+      "inBackend": "yes",
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\libs\\services\\ServicesUser.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesCenter.js"
+      ]
+    },
+    {
+      "seg": "ar-reconciliations",
+      "spa": 10,
+      "mp": 1,
+      "spaFull": 0,
+      "mpFull": 1,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\ar-reconciliation.ts",
+        "frontend\\src\\api\\ar.ts",
+        "frontend\\src\\views\\ar-reconciliation\\index.vue"
+      ],
+      "mpFiles": [
+        "miniprogram\\packageA\\services\\services-demand.js"
+      ]
+    },
+    {
+      "seg": "dashboard",
+      "spa": 4,
+      "mp": 7,
+      "spaFull": 0,
+      "mpFull": 7,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\dashboard.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCustomer.js",
+        "miniprogram\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "roles",
+      "spa": 7,
+      "mp": 4,
+      "spaFull": 0,
+      "mpFull": 4,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\role.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesCenter.js"
+      ]
+    },
+    {
+      "seg": "subjects",
+      "spa": 10,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\account-subject.ts",
+        "frontend\\src\\api\\finance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "quality-standards",
+      "spa": 10,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\quality.ts",
+        "frontend\\src\\views\\quality-standards\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "user",
+      "spa": 3,
+      "mp": 7,
+      "spaFull": 0,
+      "mpFull": 7,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\user-profile.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\packageB\\pages\\personal-center\\edit-info\\edit-info.js"
+      ]
+    },
+    {
+      "seg": "print-templates",
+      "spa": 9,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\print-templates.ts",
+        "frontend\\src\\views\\print-templates\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "product-categories",
+      "spa": 0,
+      "mp": 9,
+      "spaFull": 0,
+      "mpFull": 9,
+      "inBackend": "yes",
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCard.js",
+        "miniprogram\\libs\\services\\ServicesCardType.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesCard.js"
+      ]
+    },
+    {
+      "seg": "advanced",
+      "spa": 8,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\advanced.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "fixed-assets",
+      "spa": 8,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\asset.ts",
+        "frontend\\src\\views\\fixed-assets\\tabs\\AssetListTab.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "labor-contracts",
+      "spa": 8,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\labor-contract.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "textile-submissions",
+      "spa": 8,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\textile-safety.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "page-view",
+      "spa": 0,
+      "mp": 8,
+      "spaFull": 0,
+      "mpFull": 8,
+      "inBackend": "yes",
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\libs\\services\\ServicesShop.js",
+        "miniprogram\\libs\\services\\ServicesUser.js"
+      ]
+    },
+    {
+      "seg": "company-profile",
+      "spa": 3,
+      "mp": 4,
+      "spaFull": 0,
+      "mpFull": 4,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\company-profile.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesCenter.js"
+      ]
+    },
+    {
+      "seg": "oa-announcements",
+      "spa": 6,
+      "mp": 1,
+      "spaFull": 0,
+      "mpFull": 1,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\oa-announcement.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "permission-delegations",
+      "spa": 7,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\system-governance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "role-relations",
+      "spa": 7,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\system-governance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "device-connections",
+      "spa": 7,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\system-governance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "role-change-approvals",
+      "spa": 7,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\system-governance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "textile-reports",
+      "spa": 7,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\textile-safety.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "api-gateway",
+      "spa": 6,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\api-gateway.ts",
+        "frontend\\src\\views\\api-gateway\\composables\\useApiEp.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "customer-shares",
+      "spa": 6,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\customer-share.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "period-adjustments",
+      "spa": 6,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\period-adjustment.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "quality-8d-reports",
+      "spa": 6,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\quality-8d.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "social-insurance",
+      "spa": 6,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\social-insurance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "bad-debts",
+      "spa": 5,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\bad-debt.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "scanner",
+      "spa": 5,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\barcode-scanner.ts",
+        "frontend\\src\\views\\barcode-scanner\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "departments",
+      "spa": 5,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\department.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "export-refunds",
+      "spa": 5,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\tax-rebate.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "color-cards",
+      "spa": 1,
+      "mp": 4,
+      "spaFull": 0,
+      "mpFull": 4,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\color-cards\\list.vue"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCustomer.js",
+        "miniprogram\\packageA\\services\\ServicesDataCenter.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesSearch.js"
+      ]
+    },
+    {
+      "seg": "collection-tasks",
+      "spa": 4,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\bad-debt.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "business-trace",
+      "spa": 4,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\business-trace.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "chemicals",
+      "spa": 4,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\chemical.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "currencies",
+      "spa": 4,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\currency.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "contract-signatures",
+      "spa": 4,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\customer-share.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "print-targets",
+      "spa": 4,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\print-targets.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "init",
+      "spa": 4,
+      "mp": 0,
+      "spaFull": 4,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\router\\index.ts",
+        "frontend\\src\\views\\Setup.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "bpm",
+      "spa": 4,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\bpm\\approval\\composables\\useBpmAp.ts",
+        "frontend\\src\\views\\bpm\\definitions\\composables\\useBpmDf.ts",
+        "frontend\\src\\views\\bpm\\templates.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "chemical-lots",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\chemical.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "chemical-categories",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\chemical.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "pollution-permits",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\compliance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "pollution-monitoring",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\compliance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "incoterms",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\export-compliance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "field-permissions",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\field-permission.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "print-tasks",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\print-tasks.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "textile-test-items",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\textile-safety.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "textile-limit-rules",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\textile-safety.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "textile-export-requirements",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\textile-safety.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "webhooks",
+      "spa": 3,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\webhooks\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "audit-logs",
+      "spa": 2,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\audit.ts",
+        "frontend\\src\\views\\system\\audit-log\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "exchange-rates",
+      "spa": 2,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\currency.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "customer-team-members",
+      "spa": 2,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\customer-share.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "user-notification-settings",
+      "spa": 2,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\notification.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "system",
+      "spa": 2,
+      "mp": 0,
+      "spaFull": 2,
+      "mpFull": 0,
+      "inBackend": "NOT-FOUND",
+      "spaFiles": [
+        "frontend\\src\\store\\system.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "ai",
+      "spa": 2,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\ai-extend\\process-optimization.vue",
+        "frontend\\src\\views\\ai-extend\\quality-prediction.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "warehouses",
+      "spa": 2,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\purchase-receipt\\composables\\usePrc.ts",
+        "frontend\\src\\views\\warehouse\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "health",
+      "spa": 2,
+      "mp": 0,
+      "spaFull": 2,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\Setup.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "certificates",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\export-inspection.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "financial-analysis",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\financial-analysis.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "permissions",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\api\\role.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "tracking",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 1,
+      "mpFull": 0,
+      "inBackend": "NOT-FOUND",
+      "spaFiles": [
+        "frontend\\src\\utils\\monitor.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "performance",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 1,
+      "mpFull": 0,
+      "inBackend": "NOT-FOUND",
+      "spaFiles": [
+        "frontend\\src\\utils\\performance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "ws",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 1,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\utils\\websocket.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "assist-accounting",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\assist-accounting\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "color-prices",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\color-prices\\list.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "email-templates",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\email\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "email-records",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\email\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "material-shortage",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\material-shortage\\composables\\useMs.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "suppliers",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\purchase-receipt\\composables\\usePrc.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "quotations",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\quotations\\list.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "scheduling",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\scheduling\\composables\\useSchM.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "login-logs",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\security\\composables\\useSec.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "slow-queries",
+      "spa": 1,
+      "mp": 0,
+      "spaFull": 0,
+      "mpFull": 0,
+      "inBackend": "yes",
+      "spaFiles": [
+        "frontend\\src\\views\\system\\slow-query\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "search",
+      "spa": 0,
+      "mp": 1,
+      "spaFull": 0,
+      "mpFull": 1,
+      "inBackend": "yes",
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesCard.js"
+      ]
+    }
+  ]
+}
