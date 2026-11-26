@@ -1,0 +1,197 @@
+// 布行 ERP 业务能力与挂载点地图（当前态）
+// 产出：system-modeler + graphviz ｜ 生成日期：2026-11-26
+// 证据基准：backend/src/routes/mod.rs:510-597（23 个显式 nest 前缀）
+//          :544-566（14 个直挂模块）:447-472（18 个根域 merge）
+// 读法：cluster = 业务能力域；节点 = 后端 URL 挂载点（/api/v1/erp/<seg>）。
+// 灰色虚线节点 = 仅由前端路由或 handler 文件名推知、后端前缀未逐一核证，需回读 routes/<域>.rs。
+// 布局：rankdir=TB（面向 Qoder Canvas / DOT 预览的密集关系图首选纵向）。
+
+digraph capability_map {
+    rankdir=TB;
+    nodesep=0.28;
+    ranksep=0.62;
+    fontname="Helvetica";
+    labelloc="t";
+    fontsize=18;
+    label="布行 ERP 业务能力地图　·　后端 55 个挂载点 + 四端复用同一契约前缀 /api/v1/erp\n证据：routes/mod.rs:447-597　·　置信度：绿色=high，灰色虚线=inferred";
+
+    node [shape=box, style="rounded,filled", fontsize=10, fillcolor="#e8f0fb", color="#4a6fa5"];
+    edge [arrowsize=0.6, fontsize=9, color="#7a7a7a"];
+
+    // ================= 身份 · 权限 · 治理 =================
+    subgraph cluster_iam {
+        label="身份 / 权限 / 治理　(IAM)";
+        style="rounded"; color="#08427b"; fontcolor="#08427b"; fontsize=12;
+
+        auth      [label="auth\n登录·会话·JTI·双因子\nroutes/mod.rs:514", fillcolor="#d0e4f7"];
+        iam_root  [label="iam 根域 merge\nuser / roles / permissions /\nfield-permissions / department\nroutes/mod.rs:449-452", fillcolor="#d0e4f7"];
+        dataperm  [label="data_permission\n数据范围 ALL/DEPT/SELF/CUSTOM\nhandlers/data_permission_handler.rs", fillcolor="#d0e4f7"];
+        permsel   [label="permission-delegation\npermission_delegation.rs:554", fillcolor="#d0e4f7"];
+        rolerel   [label="role-relation\nrole_relation.rs:557", fillcolor="#d0e4f7"];
+        omniaudit [label="omni-audit / audit-log\n全量审计（m0136 只追加约束）", fillcolor="#d0e4f7"];
+        security  [label="security / security_alert_log\nslow_query", fillcolor="#d0e4f7"];
+        company   [label="company-profile 公司档案\n服务端单例（项目单租户，\n刻意不设 tenant 列）", fillcolor="#d0e4f7"];
+    }
+
+    // ================= 主数据 / 商品目录 =================
+    subgraph cluster_catalog {
+        label="主数据 / 商品目录　(catalog)";
+        style="rounded"; color="#2b6a2b"; fontcolor="#2b6a2b"; fontsize=12;
+
+        catalog_root [label="catalog 根域 merge\nproducts / warehouses / currency /\nregion / location\nroutes/mod.rs:450", fillcolor="#d9ead3"];
+        productcat   [label="product-categories（别名）\nroutes/mod.rs:399-425", fillcolor="#d9ead3"];
+        supsel       [label="suppliers/select（别名）\nroutes/mod.rs:428-433", fillcolor="#d9ead3"];
+        customers    [label="customer 族\n12 个实体：基础档案/地址/信用/合并/团队共享/转移审批", fillcolor="#d9ead3"];
+        fivedim      [label="five-dimension 五维\n产品/批次/色号/缸号/等级", fillcolor="#d9ead3"];
+        barcode      [label="barcode-scanner / dual-unit\n双计量（米/公斤）", fillcolor="#d9ead3"];
+        supgate      [label="supplier-qualification-gate\nroutes/mod.rs:551", fillcolor="#d9ead3"];
+        incoterms    [label="incoterms\nroutes/mod.rs:548", fillcolor="#d9ead3"];
+    }
+
+    // ================= 销售到回款 =================
+    subgraph cluster_sales {
+        label="销售到回款　Order → Cash";
+        style="rounded"; color="#b45f06"; fontcolor="#b45f06"; fontsize=12;
+
+        sales   [label="sales\n订单/出库/退货/合同/价格\nroutes/mod.rs:516", fillcolor="#fce5cd"];
+        quot    [label="quotations\nroutes/mod.rs:518", fillcolor="#fce5cd"];
+        custom  [label="custom-orders\n11 态定制订单状态机\nroutes/mod.rs:522", fillcolor="#fce5cd"];
+        sreturn [label="sales-returns\nDRAFT/SUBMITTED/APPROVED/REJECTED/COMPLETED（大写）", fillcolor="#fce5cd"];
+        ar      [label="ar 族\n应收/收款/核销/账龄\nservices/ar/ + ar_ops/", fillcolor="#fce5cd"];
+        arrec   [label="ar-reconciliation（+enhanced）\ndraft/sent/confirmed/disputed/closed", fillcolor="#fce5cd"];
+        baddebt [label="bad-debts\nroutes/mod.rs:534", fillcolor="#fce5cd"];
+        collt   [label="collection-tasks\nroutes/mod.rs:536（受派人生成）", fillcolor="#fce5cd"];
+        credit  [label="customer-credit\n信用额度评估", fillcolor="#fce5cd"];
+    }
+
+    // ================= 采购到付款 =================
+    subgraph cluster_purchase {
+        label="采购到付款　Procure → Pay";
+        style="rounded"; color="#7f6000"; fontcolor="#7f6000"; fontsize=12;
+
+        purchase [label="purchase\n订单/入库/退货/检验/合同/价目\nroutes/mod.rs:567", fillcolor="#fff2cc"];
+        apinv    [label="ap-invoice / ap-payment /\nap-payment-request / ap-verification", fillcolor="#fff2cc"];
+        aprec    [label="ap-reconciliation\nPENDING/CONFIRMED/DISPUTED", fillcolor="#fff2cc"];
+        supeval  [label="supplier-evaluation", fillcolor="#fff2cc"];
+        poorigin [label="purchase_orders.source_sales_order_id\n销售→采购溯源真实 FK\nmigration/src/lib.rs:95-99", fillcolor="#fff2cc"];
+    }
+
+    // ================= 库存 =================
+    subgraph cluster_inventory {
+        label="库存 / 批次 / 缸号";
+        style="rounded"; color="#674ea7"; fontcolor="#674ea7"; fontsize=12;
+
+        inv      [label="inventory\nroutes/mod.rs:515", fillcolor="#e4d7f0"];
+        invops   [label="盘点/移库/调整/批次\ninventory_count: pending,in_review,completed\n⚠ 无 in_progress", fillcolor="#e4d7f0"];
+        reserved [label="inventory_reservation\npending/locked/consumed/released/cancelled", fillcolor="#e4d7f0"];
+        dye      [label="dye-batch / dye-recipe\n缸号 16 态 DB 规则表状态机\nroutes/mod.rs 无独立前缀（挂 production）", fillcolor="#e4d7f0"];
+        greige   [label="greige-fabrics 白坯布", fillcolor="#e4d7f0"];
+    }
+
+    // ================= 生产与排程 =================
+    subgraph cluster_production {
+        label="生产 / 排程 / 工艺";
+        style="rounded"; color="#38761d"; fontcolor="#38761d"; fontsize=12;
+
+        prod   [label="production\nroutes/mod.rs:570", fillcolor="#d9ead3"];
+        flow   [label="flow-cards（根域提升）\nroutes/mod.rs:109-148 起 pending…terminated\n含大写镜像态（大小写双轨）", fillcolor="#d9ead3"];
+        sched  [label="scheduling（根域提升）\nDRAFT/CONFIRMED\nroutes/mod.rs:151-187", fillcolor="#d9ead3"];
+        labdip [label="lab-dip 实验室打色", fillcolor="#d9ead3"];
+        bulkc  [label="bulk-color-approvals\nroutes/mod.rs:530", fillcolor="#d9ead3"];
+        colorc [label="color-cards / color-prices\nroutes/mod.rs:526,528", fillcolor="#d9ead3"];
+        cap    [label="capacity / material-shortage /\nwork-center / outsourcing / chemicals", fillcolor="#d9ead3"];
+        prodord [label="production_orders.sales_order_id\n⚠ 仅逻辑关联，无 DB FK\nmodels/production_order.rs:53", fillcolor="#fff2cc", style="rounded,dashed"];
+    }
+
+    // ================= 质量与合规 =================
+    subgraph cluster_quality {
+        label="质量 / 检验 / 合规";
+        style="rounded"; color="#cc0000"; fontcolor="#cc0000"; fontsize=12;
+
+        q8d    [label="quality-8d-reports\nroutes/mod.rs:532", fillcolor="#f4cccc"];
+        qstd   [label="quality-standards（根域提升）\nroutes/mod.rs:190-241", fillcolor="#f4cccc"];
+        fabins [label="fabric-inspections / fabric-scoring\npending/inspecting/graded/rolled/closed", fillcolor="#f4cccc"];
+        txsafe [label="textile-safety\nroutes/mod.rs:566（22 个词表模块）", fillcolor="#f4cccc"];
+        expins [label="export-inspections\nroutes/mod.rs:564", fillcolor="#f4cccc"];
+        envcomp [label="environmental-compliance /\npollution-monitoring / pollution-permit /\noccupational-health / environmental-tax\nroutes/mod.rs:546,552-556", fillcolor="#f4cccc"];
+    }
+
+    // ================= 财务与人力 =================
+    subgraph cluster_finance {
+        label="财务 / 成本 / 人力";
+        style="rounded"; color="#45818d"; fontcolor="#45818d"; fontsize=12;
+
+        fin  [label="finance\n唯一传 state 的域\nroutes/mod.rs:568 + sub_routes():569", fillcolor="#cfe2f3"];
+        peri [label="period-adjustments / accounting-period\naccounting_period: OPEN/CLOSED", fillcolor="#cfe2f3"];
+        vch  [label="voucher draft/submitted/reviewed/posted\naccount-subject debit/credit", fillcolor="#cfe2f3"];
+        fa   [label="fixed-assets / cost / budget / fund /\nfinancial-analysis / invoice-details", fillcolor="#cfe2f3"];
+        wage [label="wage / social-insurance / labor-contract /\nfemale-worker-protection", fillcolor="#cfe2f3"];
+        tax  [label="tax-rebates / export-refund /\nenvironmental-tax / foreign-exchange", fillcolor="#cfe2f3"];
+        fa2  [label="⚠ 前端另有 /finance-report /budgets /wage 等域名\n后端是否各自独立前缀未逐一核证", fillcolor="#ffffff", style="rounded,dashed", color="#999999", fontcolor="#666666"];
+    }
+
+    // ================= CRM / 审批 / 协同 =================
+    subgraph cluster_crm {
+        label="CRM / BPM 审批 / 协同";
+        style="rounded"; color="#8e7cc3"; fontcolor="#8e7cc3"; fontsize=12;
+
+        crm   [label="crm\nroutes/mod.rs:571（lead 7 态 / opportunity 7 态）", fillcolor="#e4d7f0"];
+        crmsh [label="customer-team-share\nroutes/mod.rs:544", fillcolor="#e4d7f0"];
+        bpm   [label="bpm 审批流\n会签/或签/加签由 config.node_modes 驱动\nbpm_instance 大写 / bpm_task 小写", fillcolor="#e4d7f0"];
+        contr [label="contract-signatures / contract-template\ncontract_type SALES/PURCHASE/FRAMEWORK/SUPPLEMENT", fillcolor="#e4d7f0"];
+        notif [label="notification / oa-announcements /\nwebsocket 实时推送（一次性票据）", fillcolor="#e4d7f0"];
+        logis [label="logistics / logistics-tracking\n⚠ order_id 多态，原 FK 已 DROP\nmigration/src/lib.rs:245-252", fillcolor="#fff2cc", style="rounded,dashed"];
+    }
+
+    // ================= 平台 / 运维 / 分析 =================
+    subgraph cluster_platform {
+        label="平台 / 运维 / 分析 / AI";
+        style="rounded"; color="#666666"; fontcolor="#333333"; fontsize=12;
+
+        analytics [label="analytics 根域 merge\nbi / sales-analysis / dashboard / report\nroutes/mod.rs:451", fillcolor="#eeeeee"];
+        system    [label="system 根域 merge\nprint / ws / webhooks / system-*\nroutes/mod.rs:452 + system.rs:25-33", fillcolor="#eeeeee"];
+        sysupd    [label="system-update / admin-failover /\ndevice-connections / api-gateway\nroutes/mod.rs:524,560,255-293", fillcolor="#eeeeee"];
+        dimport   [label="data-import / search / scheduler 可观测\nroutes/mod.rs:357-396,436-443,475-489", fillcolor="#eeeeee"];
+        ai        [label="ai-models（routes/mod.rs:542）\n+ handlers/advanced/ 六类端点\ndecide/forecast/quality_pred/rec/recipe_opt", fillcolor="#eeeeee"];
+        infra     [label="/health /health/{liveness,readiness}\n/metrics /swagger-ui /api-docs/openapi.json\n/static/* /bingxi_frontend.*\nroutes/mod.rs:577-590", fillcolor="#eeeeee"];
+        biztrace  [label="business-trace / conversion-time /\ncollection / compliance-alert", fillcolor="#eeeeee"];
+    }
+
+    // ================= 客户端复用面 =================
+    subgraph cluster_clients {
+        label="同一契约的四个消费端";
+        style="rounded,dashed"; color="#999999";
+
+        spa [label="Vue SPA\nbaseURL=/api/v1/erp\n114 个 views 域\napi/request.ts:125", fillcolor="#dbe5f1"];
+        mp  [label="微信小程序\nBINGXI_PREFIX=/api/v1/erp\n196 页声明\napiGateway.js:32", fillcolor="#dbe5f1"];
+        ta  [label="Tauri 安卓壳\n复用 ../dist，无独立 API 面\ntauri.conf.json:9-10", fillcolor="#dbe5f1"];
+        cl  [label="CLI bingxi\nadmin/migrate/util，不走 HTTP\nbin/cli.rs:9-13", fillcolor="#dbe5f1"];
+    }
+
+    // ================= 域之间的业务流（有证据的主干） =================
+    customers -> sales    [label="下单", color="#b45f06"];
+    sales     -> quot     [label="报价转单", color="#b45f06", style=dotted];
+    sales     -> flow     [label="fulfillment_source=production", color="#38761d"];
+    sales     -> poorigin [label="fulfillment_source=purchase", color="#7f6000"];
+    sales     -> inv      [label="出库/预留 locked→consumed", color="#674ea7"];
+    sales     -> ar       [label="应收", color="#b45f06"];
+    ar        -> arrec    [label="对账", color="#b45f06"];
+    arrec     -> baddebt  [label="坏账转销", color="#cc0000", style=dotted];
+    purchase  -> apinv    [label="发票/付款", color="#7f6000"];
+    apinv     -> aprec    [label="对账", color="#7f6000"];
+    purchase  -> inv      [label="入库（超收容差判定）", color="#674ea7"];
+    purchase  -> fabins   [label="来料检验", color="#cc0000", style=dotted];
+    flow      -> dye      [label="缸号 16 态流转", color="#674ea7"];
+    dye       -> q8d      [label="不合格开 8D", color="#cc0000", style=dotted];
+    flow      -> reserved [label="领料", color="#674ea7", style=dotted];
+    inv       -> fin      [label="成本归集", color="#45818d"];
+    fin       -> peri     [label="关账 OPEN→CLOSED", color="#45818d"];
+    prodord   -> flow     [label="逻辑关联（无 FK）", color="#999999", style=dashed];
+    auth      -> permsel  [label="派生权限键", color="#08427b", style=dotted];
+    dataperm  -> sales    [label="RLS dept 过滤（策略 fail-open）", color="#cc0000", style=dashed];
+
+    spa -> sales    [label="HTTP", color="#4a6fa5"];
+    mp  -> sales    [label="HTTP", color="#4a6fa5"];
+    ta  -> spa      [label="装载 dist", color="#4a6fa5"];
+    cl  -> fin      [label="运维写路径", color="#4a6fa5", style=dotted];
+}

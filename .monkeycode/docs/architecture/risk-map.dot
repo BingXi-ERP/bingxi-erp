@@ -1,0 +1,103 @@
+// 风险关系地图：风险 × 受影响架构要素 × 缓解门
+// 产出：risk-quality-reviewer + graphviz ｜ 2026-11-26
+// 读法：菱形=风险节点（标签含 P级/置信度）；方框=架构要素；蓝框=已存在的缓解门（CI/静态门）；
+//       红色实线=风险直达；灰虚线=缓解关系；⛔ 标记 = 该风险当前无任何自动化门拦得住。
+// 严重度口径：P1=错了不报错且影响资金/权限/数据正确性；P2=影响演进与运维；证据 high/medium/low 同 architecture-contract。
+
+digraph risk_map {
+    rankdir=TB;
+    nodesep=0.5;
+    ranksep=1.1;
+    fontname="Helvetica";
+    labelloc="t";
+    fontsize=17;
+    label="布行 ERP 架构风险地图　·　8 项 P1 / 9 项 P2　·　共同特征：错了不报错（silent-wrong），而非会崩\n⛔ = 当前无自动化门禁可拦";
+
+    node [shape=box, style="rounded,filled", fontsize=10, fillcolor="#f7f9fc"];
+    edge [fontsize=9, arrowsize=0.6];
+
+    // ================= 风险节点 =================
+    F1 [shape=diamond, label="F1 RLS fail-open\n仅 13 实体有 dept 列\nP1 · high", fillcolor="#f4cccc", color="#cc0000"];
+    F2 [shape=diamond, label="F2 状态词表大小写双轨\n门控恒 false 不抛错\nP1 · high", fillcolor="#f4cccc", color="#cc0000"];
+    F3 [shape=diamond, label="F3 信封四类旁路\n前端 132 文件兜底试探\nP1 · high", fillcolor="#f4cccc", color="#cc0000"];
+    F4 [shape=diamond, label="F4 三端契约不对称\n共用段仅 13/92/19\n权限键随 URL 段漂移\nP1 · high", fillcolor="#f4cccc", color="#cc0000"];
+    F5 [shape=diamond, label="F5 24 条层级环\ncontainer 自身成环\nP1 · high", fillcolor="#fce5cd", color="#d79b00"];
+    F6 [shape=diamond, label="F6 迁移手工注册\n未注册即被复用库跳过\nP1 · high", fillcolor="#f4cccc", color="#cc0000"];
+    F7 [shape=diamond, label="F7 无 TLS 无容器化\n443 已移除需手工 include\nP1 · high", fillcolor="#f4cccc", color="#cc0000"];
+    F8 [shape=diamond, label="F8 Redis/Kafka 静默降级\n限流·JTI·权限缓存·WS 同时失效\nP1(Redis) · high / P2(Kafka) · medium", fillcolor="#fce5cd", color="#d79b00"];
+    F9 [shape=diamond, label="F9 巨型文件\n2262/1958/1862 行\nP2 · high", fillcolor="#fff2cc", color="#b45f06"];
+    F10[shape=diamond, label="F10 allow 抑制 879 处\nallow(dead_code) 1162\nP2 · high", fillcolor="#fff2cc", color="#b45f06"];
+    F11[shape=diamond, label="F11 unwrap 111 / expect 78 / panic 23\nP2 · high", fillcolor="#fff2cc", color="#b45f06"];
+    F13[shape=diamond, label="F13 软删口径不统一\nis_deleted 34 表 / deleted_at 0\nsales_orders 无列但索引假定有\nP2 · high", fillcolor="#fff2cc", color="#b45f06"];
+    F14[shape=diamond, label="F14 观测端口冲突\n后端 8082 vs Prometheus 抓 8080\nP2 · high", fillcolor="#fff2cc", color="#b45f06"];
+    F15[shape=diamond, label="F15 覆盖率门 informational\n零必需状态检查\nP2 · high", fillcolor="#fff2cc", color="#b45f06"];
+    F17[shape=diamond, label="F17 版本号 7 处不同源\n仅 VERSION 被部署消费\nP2 · high", fillcolor="#fff2cc", color="#b45f06"];
+
+    // ================= 受影响架构要素 =================
+    subgraph cluster_targets {
+        label="受影响的架构要素"; style="rounded"; color="#08427b"; fontcolor="#08427b"; fontsize=12;
+        t_perm   [label="middleware/permission.rs\nURL 段→权限键 :212-223,318-364"];
+        t_rls    [label="middleware/rls_context.rs:13-21\n+ task-local GUC → 池钩子"];
+        t_sched  [label="8 个后台 Scheduler\nservice_bootstrap.rs:870-976\n（无请求上下文 ⇒ 无 GUC）"];
+        t_status [label="models/status/（14 文件）\n+ utils/{sales,purchase}-status.ts"];
+        t_env    [label="utils/response.rs:17-45\nutils/error.rs（1260 行）"];
+        t_fe     [label="frontend/src/views（114 域，132 文件兜底）\nfrontend/src/api（0 兜底）"];
+        t_routes [label="routes/（44 文件 · 301 资源段）"];
+        t_mp     [label="miniprogram/libs/services\n179 处硬编码全前缀"];
+        t_mig    [label="backend/migration/src/lib.rs:286-379\n134 个 m0*.rs"];
+        t_layers [label="services ↔ container/middleware/handlers\n24 条层级环"];
+        t_deploy [label="单 Linux + systemd + nginx\n无 Dockerfile/compose"];
+        t_obs    [label="monitoring/prometheus.yml:32-37\n/metrics（自建 prometheus 0.13）"];
+        t_db     [label="PostgreSQL 单库\n365 实体 / is_deleted 34 表"];
+    }
+
+    // ================= 现有缓解门 =================
+    subgraph cluster_gates {
+        label="已存在的自动化缓解"; style="rounded"; color="#38761d"; fontcolor="#38761d"; fontsize=12;
+        node [fillcolor="#cfe2f3", color="#08427b", shape=box];
+        g_i18n   [label="check-i18n.mjs\nlabelKey 存在性"];
+        g_env    [label="check-api-envelope.mjs"];
+        g_path   [label="check-api-paths.mjs\ncheck-route-mount.mjs"];
+        g_snap   [label="route-snapshot.mjs --check\n逐字节不变"];
+        g_mpep   [label="mp-endpoint-check.cjs\n按 /api/v1/erp 调用点对账"];
+        g_pair   [label="e2e-pairing.yml\n功能↔用例配对棘轮"];
+        g_auth   [label="e2e-authenticity-guard\n防 mock 假绿"];
+        g_clean  [label="ci-cleanup-retry\nneeds 27 job 聚合"];
+        g_dead   [label="dead-code-audit.yml\nstrip allow 后统计"];
+        g_link   [label="e2e-linkage 矩阵门（#1306 已入主干）"];
+    }
+
+    // ================= 风险 → 要素 =================
+    F1 -> t_rls;  F1 -> t_perm;  F1 -> t_sched;
+    F2 -> t_status; F2 -> t_fe; F2 -> t_db;
+    F3 -> t_env;  F3 -> t_fe;  F3 -> t_routes;
+    F4 -> t_routes; F4 -> t_fe; F4 -> t_mp; F4 -> t_perm;
+    F5 -> t_layers;
+    F6 -> t_mig;  F6 -> t_db;
+    F7 -> t_deploy;
+    F8 -> t_perm; F8 -> t_deploy;
+    F9 -> t_layers; F10 -> t_layers; F11 -> t_db;
+    F13 -> t_db; F13 -> t_mig;
+    F14 -> t_obs; F14 -> t_deploy;
+    F15 -> t_fe;
+    F17 -> t_deploy;
+
+    // ================= 门 → 缓解的风险 =================
+    g_i18n -> F2 [label="缓解", color="#38761d", style=dashed];
+    g_env  -> F3 [label="部分缓解", color="#38761d", style=dashed];
+    g_path -> F4 [label="部分缓解", color="#38761d", style=dashed];
+    g_snap -> F4 [label="缓解挂载面变更", color="#38761d", style=dashed];
+    g_mpep -> F4 [label="端点存在性，不管前缀写法", color="#38761d", style=dashed];
+    g_pair -> F3 [label="弱", color="#38761d", style=dashed];
+    g_auth -> F2 [label="弱", color="#38761d", style=dashed];
+    g_link -> F4 [label="弱", color="#38761d", style=dashed];
+    g_dead -> F10 [label="缓解", color="#38761d", style=dashed];
+    g_clean -> F5 [label="无关（聚合门）", color="#999999", style=dotted];
+
+    // ================= 无人拦截（关键） =================
+    note_uncovered [shape=note, fontsize=10, fillcolor="#ffffff", color="#cc0000",
+label="⛔ 当前无任何自动化门可拦：\nF1 RLS 覆盖面 · F5 层级环 · F6 迁移是否注册 ·\nF7 TLS/容器化 · F8 可选依赖降级 · F14 端口口径 · F17 版本同源\n（F2 有 check-i18n 只管 labelKey 存在，不管大小写同义）"];
+    F1 -> note_uncovered [style=dashed, color="#cc0000"];
+    F6 -> note_uncovered [style=dashed, color="#cc0000"];
+    F7 -> note_uncovered [style=dashed, color="#cc0000"];
+}
