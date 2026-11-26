@@ -1,8 +1,20 @@
 # Bingxi Management Platform 系统架构文档
 
-> 过时提示：本文技术栈与 ER 段保留历史背景，不再作为改动依据。当前以后端 `Cargo.toml`、
-> `backend/src/models/`、`backend/migration/`、`.monkeycode/docs/CODEBASE_INTERNALS.md` 与
-> `.monkeycode/docs/INTERFACES.md` 及实码为准；已知差异包括 Axum 0.8、`i32` 主键和独立迁移 crate。
+> ⚠️ **部分技术事实已过时（2026-11-26 代码复核）**。本文的子系统叙述与模块划分仍可参考，
+> 改动前请交叉核对 `architecture/system-model.structurizr.dsl` 与同目录 `CODEBASE_INTERNALS.md`。
+> 下列条目与主干代码不符：
+> - Web 框架：本文写 Axum 0.7 —— 实际 `backend/Cargo.toml:12` 为 **Axum 0.8**
+> - 迁移位置：本文写 `backend/migrations/` —— 实际为独立 crate **`backend/migration/src/domain/`**
+>   （134 个 `m0*.rs`，最大编号 m0141）
+> - ER 图主键：本文写 `uuid id PK` —— 实际全部为 **`id: i32`**（`models/sales_order.rs:11`）
+> - ER 图列名：本文写 `order_number` / `user_id` —— 实际为 **`order_no`** / **`created_by`**
+> - 文件计数：models 326 → **365**；views 81 → **114**；api 96 → 约 **120**；middleware 20 → **22**
+> - 数据存储：本文未提 Elasticsearch / Kafka / 本地文件存储三者的可选降级关系；
+>  且本项目为**单租户**，不设也不恢复 `tenant_id` 类隔离列
+>
+> 数据库版本口径（本文写 PostgreSQL 15+ / Redis 7.0+）代码未硬编，CI 服务镜像下限见
+> `compose.scan-baseline.yml:19-21`（postgres:16-alpine、redis:7-alpine）。
+> `.monkeycode/docs/INTERFACES.md` 是早期设想稿，不作为当前接口或技术事实依据。
 
 ## 概述
 
