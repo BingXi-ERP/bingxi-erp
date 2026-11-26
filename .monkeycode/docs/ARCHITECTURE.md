@@ -1,5 +1,20 @@
 # Bingxi Management Platform 系统架构文档
 
+> ⚠️ **部分技术事实已过时（2026-11-26 代码复核）**。本文的子系统叙述与模块划分仍可参考，
+> 改动前请交叉核对 `architecture/system-model.structurizr.dsl` 与同目录 `CODEBASE_INTERNALS.md`。
+> 下列条目与主干代码不符：
+> - Web 框架：本文写 Axum 0.7 —— 实际 `backend/Cargo.toml:12` 为 **Axum 0.8**
+> - 迁移位置：本文写 `backend/migrations/` —— 实际为独立 crate **`backend/migration/src/domain/`**
+>   （134 个 `m0*.rs`，最大编号 m0141）
+> - ER 图主键：本文写 `uuid id PK` —— 实际全部为 **`id: i32`**（`models/sales_order.rs:11`）
+> - ER 图列名：本文写 `order_number` / `user_id` —— 实际为 **`order_no`** / **`created_by`**
+> - 文件计数：models 326 → **365**；views 81 → **114**；api 96 → 约 **120**；middleware 20 → **22**
+> - 数据存储：本文未提 Elasticsearch / Kafka / 本地文件存储三者的可选降级关系；
+>   且本项目为**单租户**，不设也不恢复 `tenant_id` 类隔离列
+>
+> 数据库版本口径（本文写 PostgreSQL 15+ / Redis 7.0+）代码未硬编，CI 服务镜像下限见
+> `compose.scan-baseline.yml:19-21`（postgres:16-alpine、redis:7-alpine）。
+
 ## 概述
 
 Bingxi Management Platform 是一个面向面料纺织行业的现代化企业资源计划平台，集成了采购、销售、库存、生产、财务、CRM 等核心业务模块，并引入 AI 智能分析能力。系统采用前后端分离架构，后端使用 Rust + Axum 构建 REST 服务（实时推送走 WebSocket），前端使用 Vue 3 + Element Plus 构建响应式管理界面。系统具备完整的权限管理（RBAC + 数据范围 + 字段级权限）、审计日志、工作流引擎和法律合规（个人信息保护法/数据安全法/网络安全法）。
