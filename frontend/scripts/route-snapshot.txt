@@ -1093,6 +1093,7 @@ POST	/api/v1/erp/audit-logs/record-print	audit_log_handler::record_print_event	s
 POST	/api/v1/erp/auth/agree-terms	auth_handler_misc::agree_to_terms	auth
 POST	/api/v1/erp/auth/login	auth_handler::login	auth
 POST	/api/v1/erp/auth/logout	auth_handler_session::logout	auth
+POST	/api/v1/erp/auth/miniapp/login	auth_handler::miniapp_login	auth
 POST	/api/v1/erp/auth/refresh	auth_handler_misc::refresh_token	auth
 POST	/api/v1/erp/auth/totp/enable	auth_handler_misc::enable_totp	auth
 POST	/api/v1/erp/auth/totp/recovery-codes	auth_handler_misc::generate_recovery_codes	auth
