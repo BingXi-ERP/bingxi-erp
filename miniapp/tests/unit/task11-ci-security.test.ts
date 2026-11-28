@@ -35,6 +35,7 @@ describe('Task 11 CI security regressions', () => {
     )
     expect(workflow).toContain("Join-Path $_.FullName 'Default'")
     expect(workflow).toContain('New-Item -ItemType Directory -Force')
+    expect(workflow).toContain('2ca4252ffa87560ea1fd48b913e45179')
   })
 
   it('strips URLs from every WeChat reqwest error', () => {
