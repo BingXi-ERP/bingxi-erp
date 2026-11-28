@@ -166,6 +166,7 @@ jobs:
           $userData = Join-Path $env:LOCALAPPDATA '微信开发者工具\User Data'
           $pinnedProfile = Join-Path $userData '2ca4252ffa87560ea1fd48b913e45179'
           New-Item -ItemType Directory -Force -Path (Join-Path $pinnedProfile 'Default') | Out-Null
+          Set-Content -Path (Join-Path $pinnedProfile 'Default/.ide-status') -Value 'On' -NoNewline
           if (Test-Path -LiteralPath $userData) {
             Get-ChildItem -LiteralPath $userData -Directory | ForEach-Object {
               New-Item -ItemType Directory -Force -Path (Join-Path $_.FullName 'Default') | Out-Null
