@@ -284,7 +284,7 @@ const loadRules = async () => {
   loading.value = true;
   try {
     const res = await getSeasonalRuleList({});
-    rules.value = res.items || [];
+    rules.value = res.data.items;
   } catch (e: unknown) {
     ElMessage.error(e instanceof Error ? e.message : String(e));
   } finally {
@@ -313,19 +313,20 @@ const handleEdit = async (row: SeasonalPriceRule) => {
   dialogVisible.value = true;
   try {
     const detail = await getSeasonalRule(row.id);
+    const rule = detail.data;
     Object.assign(form, {
-      rule_name: detail.rule_name,
-      season: detail.season as 'SS' | 'AW' | 'HOLIDAY',
+      rule_name: rule.rule_name,
+      season: rule.season as 'SS' | 'AW' | 'HOLIDAY',
       product_category_id:
-        detail.product_category_id === null || detail.product_category_id === undefined
+        rule.product_category_id === null || rule.product_category_id === undefined
           ? ''
-          : String(detail.product_category_id),
-      adjustment_type: detail.adjustment_type as 'percentage' | 'fixed',
-      adjustment_value: numericView(Number(detail.adjustment_value), 2),
-      valid_from: detail.valid_from,
-      valid_until: detail.valid_until || '',
-      description: detail.description || '',
-      is_active: detail.is_active,
+          : String(rule.product_category_id),
+      adjustment_type: rule.adjustment_type as 'percentage' | 'fixed',
+      adjustment_value: numericView(Number(rule.adjustment_value), 2),
+      valid_from: rule.valid_from,
+      valid_until: rule.valid_until || '',
+      description: rule.description || '',
+      is_active: rule.is_active,
     });
   } catch (e: unknown) {
     ElMessage.error(e instanceof Error ? e.message : String(e));

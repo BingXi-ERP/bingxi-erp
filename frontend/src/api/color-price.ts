@@ -289,22 +289,22 @@ export function getColorPriceList(params: ListColorPricesQuery) {
 
 // 2. 创建
 export function createColorPrice(data: CreateColorPriceDto) {
-  return request.post<ColorPriceDetail>(BASE_URL, data);
+  return request.post<ApiResponse<ColorPriceDetail>>(BASE_URL, data);
 }
 
 // 3. 详情
 export function getColorPrice(id: number) {
-  return request.get<ColorPriceDetail>(`${BASE_URL}/${id}`);
+  return request.get<ApiResponse<ColorPriceDetail>>(`${BASE_URL}/${id}`);
 }
 
 // 4. 更新
 export function updateColorPrice(id: number, data: UpdateColorPriceDto) {
-  return request.put<ColorPriceDetail>(`${BASE_URL}/${id}`, data);
+  return request.put<ApiResponse<ColorPriceDetail>>(`${BASE_URL}/${id}`, data);
 }
 
 // 5. 删除
 export function deleteColorPrice(id: number) {
-  return request.delete<ColorPriceDetail>(`${BASE_URL}/${id}`);
+  return request.delete<ApiResponse<ColorPriceDetail>>(`${BASE_URL}/${id}`);
 }
 
 // 6. 批量调价
@@ -320,12 +320,12 @@ export function batchAdjustColorPrices(data: BatchAdjustDto) {
 
 // 7. 审批
 export function approveColorPrice(id: number, data: ApproveDto) {
-  return request.post<ColorPriceDetail>(`${BASE_URL}/${id}/approve`, data);
+  return request.post<ApiResponse<ColorPriceDetail>>(`${BASE_URL}/${id}/approve`, data);
 }
 
 // 8. 价格历史
 export function getColorPriceHistory(id: number) {
-  return request.get<PagedResponse<PriceHistoryItem>>(`${BASE_URL}/${id}/history`);
+  return request.get<ApiResponse<PagedResponse<PriceHistoryItem>>>(`${BASE_URL}/${id}/history`);
 }
 
 // 9. 价格计算
@@ -345,29 +345,34 @@ export function calculateColorPrice(params: {
 
 // 10. 阶梯价列表
 export function getTierList(priceId: number) {
-  return request.get<{ items: PriceTier[]; total: number }>(`${BASE_URL}/tiers/${priceId}`);
+  return request.get<ApiResponse<{ items: PriceTier[]; total: number }>>(
+    `${BASE_URL}/tiers/${priceId}`
+  );
 }
 
 // 11. 阶梯价创建
 export function createTier(data: CreatePriceTierDto) {
-  return request.post<PriceTier>(`${BASE_URL}/tiers/${data.product_color_price_id}`, data);
+  return request.post<ApiResponse<PriceTier>>(
+    `${BASE_URL}/tiers/${data.product_color_price_id}`,
+    data
+  );
 }
 
 // 12. 阶梯价删除
 export function deleteTier(tierId: number) {
-  return request.delete<{ deleted: number }>(`${BASE_URL}/tiers/item/${tierId}`);
+  return request.delete<ApiResponse<{ deleted: number }>>(`${BASE_URL}/tiers/item/${tierId}`);
 }
 
 // 13. 客户专属价列表
 export function getCustomerSpecialPriceList() {
-  return request.get<{ items: CustomerColorPrice[]; total: number }>(
+  return request.get<ApiResponse<{ items: CustomerColorPrice[]; total: number }>>(
     `${BASE_URL}/customer-special`
   );
 }
 
 // 14. 客户专属价创建
 export function createCustomerSpecialPrice(data: CreateCustomerColorPriceDto) {
-  return request.post<CustomerColorPrice>(`${BASE_URL}/customer-special`, data);
+  return request.post<ApiResponse<CustomerColorPrice>>(`${BASE_URL}/customer-special`, data);
 }
 
 // 15. 季节规则列表
@@ -378,32 +383,34 @@ export function getSeasonalRuleList(params: {
   is_active?: boolean;
   product_category_id?: number;
 }) {
-  return request.get<{
-    items: SeasonalPriceRule[];
-    total: number;
-    page: number;
-    page_size: number;
-  }>(`${BASE_URL}/seasonal-rules`, { params });
+  return request.get<
+    ApiResponse<{
+      items: SeasonalPriceRule[];
+      total: number;
+      page: number;
+      page_size: number;
+    }>
+  >(`${BASE_URL}/seasonal-rules`, { params });
 }
 
 // 16. 季节规则创建
 export function createSeasonalRule(data: CreateSeasonalRuleDto) {
-  return request.post<SeasonalPriceRule>(`${BASE_URL}/seasonal-rules`, data);
+  return request.post<ApiResponse<SeasonalPriceRule>>(`${BASE_URL}/seasonal-rules`, data);
 }
 
 // 17. 季节规则详情
 export function getSeasonalRule(id: number) {
-  return request.get<SeasonalPriceRule>(`${BASE_URL}/seasonal-rules/${id}`);
+  return request.get<ApiResponse<SeasonalPriceRule>>(`${BASE_URL}/seasonal-rules/${id}`);
 }
 
 // 18. 季节规则更新
 export function updateSeasonalRule(id: number, data: UpdateSeasonalRuleDto) {
-  return request.put<SeasonalPriceRule>(`${BASE_URL}/seasonal-rules/${id}`, data);
+  return request.put<ApiResponse<SeasonalPriceRule>>(`${BASE_URL}/seasonal-rules/${id}`, data);
 }
 
 // 19. 季节规则删除
 export function deleteSeasonalRule(id: number) {
-  return request.delete<{ deleted: number }>(`${BASE_URL}/seasonal-rules/${id}`);
+  return request.delete<ApiResponse<{ deleted: number }>>(`${BASE_URL}/seasonal-rules/${id}`);
 }
 
 // ----------------------------------------------------------------------

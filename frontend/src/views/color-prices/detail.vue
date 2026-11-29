@@ -367,11 +367,12 @@ const priceId = Number(route.params.id);
 const loadData = async () => {
   loading.value = true;
   try {
-    price.value = await getColorPrice(priceId);
+    const detail = await getColorPrice(priceId);
+    price.value = detail.data;
     const h = await getColorPriceHistory(priceId);
-    history.value = h.items;
+    history.value = h.data.items;
     const tierRes = await getTierList(priceId);
-    tiers.value = tierRes.items;
+    tiers.value = tierRes.data.items;
   } catch (e: unknown) {
     // v11 批次 174 P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
