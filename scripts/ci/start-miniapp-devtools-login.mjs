@@ -7,10 +7,18 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
+import {
+  freePort,
+  killIdeProcess,
+  resolveIdeExecutable,
+  resolveProfile,
+  startIde,
+  waitForIdePort,
+} from "./start-miniapp-automator.mjs";
 
 const QR_PATTERN = /data:image\/(png|jpe?g);base64,([A-Za-z0-9+/=]+)/i;
 const LOGIN_FAILURE_PATTERN = /login failed|二维码超时|QR_PATH_NOT_VALID/i;
@@ -175,9 +183,13 @@ function removeLoginFiles(resultsDir) {
 }
 
 function cleanup(resultsDir) {
+  killIdeProcess(resultsDir);
   if (existsSync(statePath(resultsDir))) {
     const state = readState(resultsDir);
     killProcessTree(state.pid);
+    if (typeof state.userDirPath === "string") {
+      rmSync(join(state.userDirPath, ".ide"), { force: true });
+    }
   }
   removeLoginFiles(resultsDir);
 }
@@ -197,30 +209,45 @@ function runLogin(cliPath, rawLogPathValue) {
   });
 }
 
-async function prepareProfile(cliPath, timeoutMs) {
-  const output = await runCliCapture(
-    cliPath,
-    ["--lang", "en", "--debug"],
-    timeoutMs,
+async function prepareProfile(cliPath, resultsDir, timeoutMs, pollMs) {
+  const profile = await resolveProfile(cliPath, resultsDir, timeoutMs);
+  mkdirSync(profile.userDirPath, { recursive: true });
+  writeFileSync(join(profile.userDirPath, ".ide-status"), "On");
+  rmSync(join(profile.userDirPath, ".ide"), { force: true });
+  const ideExecutable = resolveIdeExecutable(
+    profile.installPath,
+    profile.appPath,
   );
-  const userDirPath = output
-    .match(/\[info\]\s+userDirPath\s+(.+)$/m)?.[1]
-    ?.trim();
-  if (
-    !userDirPath ||
-    !isAbsolute(userDirPath) ||
-    basename(userDirPath) !== "Default"
-  ) {
-    throw new Error("无法从 CLI 调试输出解析 userDirPath");
-  }
-  mkdirSync(userDirPath, { recursive: true });
-  writeFileSync(join(userDirPath, ".ide-status"), "On");
+  const idePort = await freePort();
+  let remotePort = await freePort();
+  while (remotePort === idePort) remotePort = await freePort();
+  const ide = startIde(
+    ideExecutable,
+    idePort,
+    remotePort,
+    profile.userDirPath,
+    resultsDir,
+    "ide-process.log",
+  );
+  await waitForIdePort(
+    join(profile.userDirPath, ".ide"),
+    ide,
+    resultsDir,
+    timeoutMs,
+    pollMs,
+  );
+  return profile.userDirPath;
 }
 
 async function start(cliPath, resultsDir, timeoutMs, pollMs) {
   cleanup(resultsDir);
   mkdirSync(resultsDir, { recursive: true });
-  await prepareProfile(cliPath, timeoutMs);
+  const userDirPath = await prepareProfile(
+    cliPath,
+    resultsDir,
+    timeoutMs,
+    pollMs,
+  );
   const rawPath = rawLogPath(resultsDir);
   writeFileSync(rawPath, "");
   const child = spawn(
@@ -248,7 +275,7 @@ async function start(cliPath, resultsDir, timeoutMs, pollMs) {
   child.unref();
   writeFileSync(
     statePath(resultsDir),
-    `${JSON.stringify({ pid: child.pid, rawLogPath: rawPath, qrPath: "", startedAt: Date.now() })}\n`,
+    `${JSON.stringify({ pid: child.pid, userDirPath, rawLogPath: rawPath, qrPath: "", startedAt: Date.now() })}\n`,
   );
 
   const deadline = Date.now() + timeoutMs;
@@ -267,15 +294,19 @@ async function start(cliPath, resultsDir, timeoutMs, pollMs) {
     }
     if (!isProcessRunning(child.pid)) {
       writeSanitizedLog(resultsDir, output);
+      cleanup(resultsDir);
       throw new Error(
         `开发者工具登录在生成二维码前退出：${sanitizeLoginOutput(output)}`,
       );
     }
     await sleep(pollMs);
   }
-  killProcessTree(child.pid);
-  writeSanitizedLog(resultsDir, readFileSync(rawPath, "utf8"));
-  throw new Error(`开发者工具登录二维码生成超时（${timeoutMs}ms）`);
+  const output = readFileSync(rawPath, "utf8");
+  writeSanitizedLog(resultsDir, output);
+  cleanup(resultsDir);
+  throw new Error(
+    `开发者工具登录二维码生成超时（${timeoutMs}ms）：${sanitizeLoginOutput(output)}`,
+  );
 }
 
 function runCliCapture(cliPath, args, timeoutMs) {
@@ -317,7 +348,7 @@ async function wait(cliPath, resultsDir, timeoutMs, pollMs) {
   const deadline = Date.now() + timeoutMs;
   while (isProcessRunning(state.pid)) {
     if (Date.now() >= deadline) {
-      killProcessTree(state.pid);
+      cleanup(resultsDir);
       throw new Error(`等待开发者工具扫码登录超时（${timeoutMs}ms）`);
     }
     await sleep(pollMs);
@@ -326,15 +357,15 @@ async function wait(cliPath, resultsDir, timeoutMs, pollMs) {
   const output = readFileSync(state.rawLogPath, "utf8");
   writeSanitizedLog(resultsDir, output);
   if (LOGIN_FAILURE_PATTERN.test(output)) {
-    removeLoginFiles(resultsDir);
+    cleanup(resultsDir);
     throw new Error(`开发者工具登录失败：${sanitizeLoginOutput(output)}`);
   }
   const isLoginOutput = await runCliCapture(cliPath, ["islogin"], timeoutMs);
   if (!parseIsLogin(isLoginOutput)) {
-    removeLoginFiles(resultsDir);
+    cleanup(resultsDir);
     throw new Error("开发者工具未登录，不能继续 automator E2E");
   }
-  removeLoginFiles(resultsDir);
+  cleanup(resultsDir);
   console.log("MINIAPP_DEVTOOLS_LOGIN_OK");
 }
 

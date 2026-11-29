@@ -18,12 +18,19 @@ const tinyPng =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII='
 const fakeCliSource = `#!/usr/bin/env node
 const fs = require('node:fs')
+const path = require('node:path')
 const args = process.argv.slice(2)
 if (args[0] === '--lang' && args.includes('--debug')) {
   console.log('[info] userDirPath ' + process.env.FAKE_PROFILE_DIR)
+  console.log('[info] installPath ' + process.env.FAKE_INSTALL_PATH)
+  console.log('[info] appPath ' + (process.platform === 'win32' ? 'fake-ide.cmd' : 'fake-ide'))
   process.exit(0)
 }
 if (args[0] === 'login') {
+  if (!fs.existsSync(path.join(process.env.FAKE_PROFILE_DIR, '.ide'))) {
+    console.log('[error] login failed Error: wait IDE port timeout')
+    process.exit(1)
+  }
   console.log('- waiting for scan and login')
   console.log('data:image/png;base64,${tinyPng}')
   if (process.env.FAKE_LOGIN_FAIL === '1') {
@@ -47,26 +54,46 @@ if (args[0] === 'login') {
 }
 `
 
+const fakeIdeSource = `#!/usr/bin/env node
+const fs = require('node:fs')
+const net = require('node:net')
+const path = require('node:path')
+const server = net.createServer()
+server.listen(0, '127.0.0.1', () => {
+  fs.writeFileSync(path.join(process.env.FAKE_PROFILE_DIR, '.ide'), String(server.address().port))
+})
+setInterval(() => {}, 1000)
+`
+
 let root = ''
 let results = ''
 let cli = ''
 let approveFile = ''
 let profileDir = ''
+let installPath = ''
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'bingxi-devtools-login-'))
   results = join(root, 'results')
   approveFile = join(root, 'approve')
-  profileDir = join(root, 'profile', 'Default')
+  profileDir = join(root, '0123456789abcdef0123456789abcdef', 'Default')
+  installPath = join(root, 'install')
   mkdirSync(results, { recursive: true })
+  mkdirSync(installPath, { recursive: true })
   const source = join(root, 'fake-cli.js')
+  const ideSource = join(root, 'fake-ide.js')
   writeFileSync(source, fakeCliSource)
+  writeFileSync(ideSource, fakeIdeSource)
   cli = process.platform === 'win32' ? join(root, 'fake-cli.cmd') : join(root, 'fake-cli')
+  const ide = join(installPath, process.platform === 'win32' ? 'fake-ide.cmd' : 'fake-ide')
   if (process.platform === 'win32') {
     writeFileSync(cli, `@echo off\r\n"${process.execPath}" "${source}" %*\r\n`)
+    writeFileSync(ide, `@echo off\r\n"${process.execPath}" "${ideSource}" %*\r\n`)
   } else {
     writeFileSync(cli, `#!/bin/sh\nexec "${process.execPath}" "${source}" "$@"\n`)
+    writeFileSync(ide, `#!/bin/sh\nexec "${process.execPath}" "${ideSource}" "$@"\n`)
     chmodSync(cli, 0o755)
+    chmodSync(ide, 0o755)
   }
 })
 
@@ -88,6 +115,7 @@ function runScript(mode: 'start' | 'wait' | 'cleanup', extraEnv: Record<string, 
         ...process.env,
         FAKE_LOGIN_APPROVE: approveFile,
         FAKE_PROFILE_DIR: profileDir,
+        FAKE_INSTALL_PATH: installPath,
         FAKE_LOGIN_FAIL: '0',
         FAKE_IS_LOGIN: 'true',
         ...extraEnv,
@@ -103,6 +131,8 @@ describe('devtools interactive login', () => {
     expect(started.status, started.stderr).toBe(0)
     expect(started.stdout).toContain('MINIAPP_DEVTOOLS_LOGIN_QR_READY')
     expect(readFileSync(join(profileDir, '.ide-status'), 'utf8')).toBe('On')
+    expect(existsSync(join(profileDir, '.ide'))).toBe(true)
+    expect(existsSync(join(results, 'ide.pid'))).toBe(true)
 
     const qrPath = join(results, 'devtools-login-qr.png')
     expect(existsSync(qrPath)).toBe(true)
@@ -116,6 +146,8 @@ describe('devtools interactive login', () => {
     expect(waited.stdout).toContain('MINIAPP_DEVTOOLS_LOGIN_OK')
     expect(existsSync(join(results, 'devtools-login-state.json'))).toBe(false)
     expect(existsSync(join(results, '.devtools-login-raw.log'))).toBe(false)
+    expect(existsSync(join(profileDir, '.ide'))).toBe(false)
+    expect(existsSync(join(results, 'ide.pid'))).toBe(false)
   })
 
   it('rejects a zero-exit CLI login failure instead of treating it as success', () => {

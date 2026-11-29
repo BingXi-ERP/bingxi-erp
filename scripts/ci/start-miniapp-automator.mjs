@@ -15,6 +15,7 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { createConnection, createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
+import { fileURLToPath } from "node:url";
 
 const valueOptions = new Set([
   "--cli",
@@ -619,7 +620,21 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(`[miniapp-automator] ${error.message}`);
-  process.exitCode = 1;
-});
+export {
+  freePort,
+  killIdeProcess,
+  resolveIdeExecutable,
+  resolveProfile,
+  startIde,
+  waitForIdePort,
+};
+
+if (
+  process.argv[1] !== undefined &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main().catch((error) => {
+    console.error(`[miniapp-automator] ${error.message}`);
+    process.exitCode = 1;
+  });
+}
