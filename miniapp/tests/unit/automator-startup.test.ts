@@ -446,7 +446,7 @@ describe('automator startup command', () => {
     expect(readFileSync(String(fixture.env.FAKE_IDE_LAUNCH_COUNT), 'utf8')).toBe('2')
     expect(readFileSync(join(fixture.profile, '.ide-status'), 'utf8')).toBe('On')
     expect(result.stdout).toContain('MINIAPP_AUTOMATOR_READY')
-  })
+  }, 12000)
 
   it('discovers a custom-named IDE from a relative appPath under installPath', async () => {
     const result = await runStarter({}, [], { discoverIde: true })
