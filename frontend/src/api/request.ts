@@ -118,6 +118,19 @@ function serializeParams(params: Record<string, unknown>): string {
   return search.toString();
 }
 
+export function buildAuditPagePath(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  const auditParams = new URLSearchParams();
+  for (const key of ['workspace_tab', 'tab']) {
+    const value = params.get(key);
+    if (value && /^[A-Za-z0-9_-]{1,100}$/.test(value)) {
+      auditParams.set(key, value);
+    }
+  }
+  const query = auditParams.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+
 class Request {
   private instance: AxiosInstance;
 
@@ -151,6 +164,12 @@ class Request {
         // - csrf_token 由后端以非 httpOnly Cookie 形式下发，前端从 document.cookie 读取后注入头
         const method = (config.method || 'get').toLowerCase();
         const url = config.url || '';
+        if (typeof window !== 'undefined') {
+          config.headers['X-Page-Path'] = buildAuditPagePath(
+            window.location.pathname,
+            window.location.search
+          );
+        }
         if (
           method !== 'get' &&
           method !== 'head' &&
