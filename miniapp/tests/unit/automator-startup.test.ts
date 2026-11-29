@@ -440,7 +440,7 @@ describe('automator startup command', () => {
   })
 
   it('re-enables the service port after first-run user data migration', async () => {
-    const result = await runStarter({ FAKE_IDE_MIGRATE: '1' })
+    const result = await runStarter({ FAKE_IDE_MIGRATE: '1' }, ['--ide-timeout-ms', '5000'])
 
     expect(result.status, result.stderr).toBe(0)
     expect(readFileSync(String(fixture.env.FAKE_IDE_LAUNCH_COUNT), 'utf8')).toBe('2')
