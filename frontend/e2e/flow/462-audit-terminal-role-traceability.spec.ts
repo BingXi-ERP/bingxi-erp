@@ -230,8 +230,8 @@ test.describe.serial('462 审计定位维度落库与追溯链', () => {
     ).toBe(TERMINAL_PC);
     expect(
       item.operation_page,
-      `页面维应取自同源 Referer 的 /departments，实际 ${String(item.operation_page)}`
-    ).toBe('/departments');
+      `页面维应保留迁移后的工作台页签，实际 ${String(item.operation_page)}`
+    ).toBe('/users?workspace_tab=departments');
     expect(
       item.role_code,
       '角色维应等于本会话真实持有的角色码 admin（并行在途支 role_code 列口径；' +
@@ -259,19 +259,16 @@ test.describe.serial('462 审计定位维度落库与追溯链', () => {
     // 详情通道断快照（状态跃迁类断言不走列表）
     const detail = await apiCallRaw<AuditDetailItem>(page, 'GET', `/audit-logs/${deptAuditId}`);
     expect(Number(detail.id), '详情 id 应与定位到的列表行一致').toBe(deptAuditId);
-    expect(
-      detail.terminal_type,
-      '详情的终端维应与列表行同值（同一落库行的两个读面）'
-    ).toBe(TERMINAL_PC);
+    expect(detail.terminal_type, '详情的终端维应与列表行同值（同一落库行的两个读面）').toBe(
+      TERMINAL_PC
+    );
     expect(detail.after_snapshot, 'CREATE 详情应含变更后快照').not.toBeNull();
-    expect(
-      Number((detail.after_snapshot as Row).id),
-      'after_snapshot 应回显新建部门 id'
-    ).toBe(deptId);
-    expect(
-      String(detail.description),
-      '描述应为写入方文案口径 创建部门: {名称}'
-    ).toBe(`创建部门: ${String(dept.name)}`);
+    expect(Number((detail.after_snapshot as Row).id), 'after_snapshot 应回显新建部门 id').toBe(
+      deptId
+    );
+    expect(String(detail.description), '描述应为写入方文案口径 创建部门: {名称}').toBe(
+      `创建部门: ${String(dept.name)}`
+    );
     expect(detail.before_snapshot, 'CREATE 无变更前镜像，before_snapshot 应为 null').toBeNull();
   });
 

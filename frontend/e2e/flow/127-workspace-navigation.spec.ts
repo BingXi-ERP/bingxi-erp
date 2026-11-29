@@ -12,7 +12,11 @@ test.describe('业务工作台导航与旧路径迁移', () => {
     );
     await expect(page.locator('a[href="/supplier-evaluation"]')).toHaveCount(0);
     await expect(page.locator('a[href="/supplier-enhanced"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/supplier"]').first()).toBeVisible();
+    const supplierMenu = page.getByRole('menuitem', { name: '供应商管理', exact: true });
+    if (!(await supplierMenu.isVisible())) {
+      await page.getByRole('menuitem', { name: '供应链', exact: true }).click();
+    }
+    await expect(supplierMenu).toBeVisible();
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/supplier\?workspace_tab=evaluation$/);
@@ -92,7 +96,7 @@ test.describe('业务工作台导航与旧路径迁移', () => {
   });
 
   test('纺织品安全旧深链保留市场要求页签与工作台归属', async ({ page }) => {
-    await page.goto(`${BASE_URL}/textile-safety?tab=requirements`, {
+    await page.goto(`${BASE_URL}/textile-safety-master?tab=requirements`, {
       waitUntil: 'domcontentloaded',
     });
 
@@ -100,7 +104,7 @@ test.describe('业务工作台导航与旧路径迁移', () => {
       const target = new URL(url);
       return (
         target.pathname === '/business-trace' &&
-        target.searchParams.get('workspace_tab') === 'textile-safety' &&
+        target.searchParams.get('workspace_tab') === 'textile-master' &&
         target.searchParams.get('tab') === 'requirements'
       );
     });
@@ -153,6 +157,10 @@ test.describe('业务工作台导航与旧路径迁移', () => {
       'aria-selected',
       'true'
     );
-    await expect(page.locator('a[href="/supplier"]').first()).toBeVisible();
+    const supplierMenu = page.getByRole('menuitem', { name: '供应商管理', exact: true });
+    if (!(await supplierMenu.isVisible())) {
+      await page.getByRole('menuitem', { name: '供应链', exact: true }).click();
+    }
+    await expect(supplierMenu).toBeVisible();
   });
 });
