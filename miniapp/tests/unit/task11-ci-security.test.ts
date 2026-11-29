@@ -28,11 +28,12 @@ describe('Task 11 CI security regressions', () => {
     expect(runner).toContain("body.status !== 'healthy' && body.status !== 'degraded'")
     expect(backendScript).toContain("-H 'X-Requested-With: XMLHttpRequest'")
     const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
-    const initToken = workflow.match(/INIT_TOKEN:\s*([^\n]+)/)?.[1] ?? ''
-    expect(initToken.length).toBeGreaterThanOrEqual(32)
-    expect(initToken.toLowerCase()).not.toMatch(
-      /change-me|changeme|please-change-me|init-token|default|secret/,
-    )
+    const configStep = workflow.match(
+      /- name: 校验运行时 E2E 配置\r?\n([\s\S]*?)(?=\r?\n {6}- )/,
+    )?.[1]
+    expect(workflow).not.toMatch(/INIT_TOKEN:\s*[^\n]+/)
+    expect(configStep).toContain('INIT_TOKEN=$initToken')
+    expect(configStep).toContain("[guid]::NewGuid().ToString('N')")
     expect(workflow).toContain('node scripts/ci/start-miniapp-automator.mjs')
     expect(workflow).toContain('--cleanup --cli $env:WECHAT_DEVTOOLS_CLI')
     expect(workflow).not.toContain('2ca4252ffa87560ea1fd48b913e45179')

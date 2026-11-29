@@ -44,7 +44,6 @@ jobs:
       COOKIE_SECRET: ci-only-miniapp-e2e-cookie-secret-32bytes
       WEBHOOK_SECRET: ci-only-miniapp-e2e-webhook-secret-32bytes
       AUDIT_SECRET_KEY: ci-only-miniapp-e2e-audit-secret-32bytes
-      INIT_TOKEN: ci-only-init-token
       APP_ENV: development
       ENV: development
       KAFKA_ENABLED: "false"
@@ -88,6 +87,8 @@ jobs:
             throw 'MINIAPP_TEST_APPID 必须是专用测试号的合法微信 AppID；touristappid 不能运行 automator E2E'
           }
           Write-Host 'MINIAPP_E2E_CONFIG_OK'
+          $initToken = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+          Add-Content -Path $env:GITHUB_ENV -Value "INIT_TOKEN=$initToken"
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
