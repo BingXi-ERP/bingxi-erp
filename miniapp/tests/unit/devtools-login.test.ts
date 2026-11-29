@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -52,6 +60,7 @@ beforeEach(() => {
     writeFileSync(cli, `@echo off\r\n"${process.execPath}" "${source}" %*\r\n`)
   } else {
     writeFileSync(cli, `#!/bin/sh\nexec "${process.execPath}" "${source}" "$@"\n`)
+    chmodSync(cli, 0o755)
   }
 })
 
