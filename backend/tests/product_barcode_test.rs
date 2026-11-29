@@ -59,6 +59,23 @@ fn test_update_product_request_barcode_semantics() {
     );
 }
 
+#[test]
+fn test_update_product_request_safety_category_tristate() {
+    let absent: UpdateProductRequest =
+        serde_json::from_str(r#"{"name":"纯棉坯布"}"#).expect("更新产品请求反序列化失败");
+    assert_eq!(absent.safety_category, None);
+
+    let cleared: UpdateProductRequest =
+        serde_json::from_str(r#"{"name":"纯棉坯布","safety_category":null}"#)
+            .expect("显式 null 应可反序列化");
+    assert_eq!(cleared.safety_category, Some(None));
+
+    let assigned: UpdateProductRequest =
+        serde_json::from_str(r#"{"name":"纯棉坯布","safety_category":"A"}"#)
+            .expect("合法安全类别应可反序列化");
+    assert_eq!(assigned.safety_category, Some(Some("A".to_string())));
+}
+
 /// 条码长度上限与列定义 VARCHAR(100) 一致：101 字符按校验失败拒绝
 #[test]
 fn test_barcode_length_limited_to_column_width() {

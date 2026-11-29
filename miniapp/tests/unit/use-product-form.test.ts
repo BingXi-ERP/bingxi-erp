@@ -142,4 +142,19 @@ describe('useProductForm', () => {
     expect(update).not.toHaveBeenCalled()
     expect(create).not.toHaveBeenCalled()
   })
+
+  it('blocks an invalid edit id instead of falling back to create', async () => {
+    const form = useProductForm()
+
+    await form.loadForEdit(Number('not-a-number'))
+    expect(form.isEdit.value).toBe(true)
+    expect(form.error.value).toBe(t('catalog.invalidProductId'))
+    expect(detail).not.toHaveBeenCalled()
+
+    form.form.text.name = '不应新建'
+    form.form.product_type = FABRIC_TYPE_TOKENS.accessory
+    await expect(form.submit()).resolves.toBeNull()
+    expect(create).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
+  })
 })

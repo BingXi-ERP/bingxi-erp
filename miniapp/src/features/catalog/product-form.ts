@@ -21,9 +21,6 @@ import type {
  * services/product_service.rs 的创建校验，逐字段对齐；类型与长度防线在 types.ts 的输入 schema。
  */
 
-/** DECIMAL 入参的合法线格式（rust_decimal 接受十进制字符串，与实体出参同口径）。 */
-const DECIMAL_REGEX = /^-?\d+(?:\.\d+)?$/
-
 /**
  * 出参键与 backend/src/handlers/product_handler.rs 逐一对齐：列表与详情都直接序列化实体
  * （snake_case 列名）并只补 snake 别名（product_name/price/is_active 等），没有 camelCase DTO；
@@ -49,23 +46,57 @@ export const PRODUCT_TEXT_FIELDS = [
 
 export type TextFieldKey = (typeof PRODUCT_TEXT_FIELDS)[number]['key']
 
-/** DECIMAL 列：max 取数据库精度上限（validator 的 max_length 同源）。 */
+/**
+ * DECIMAL 列：precision/scale 取 products 表真实列精度（types.ts 头注出处，m0106/system 迁移），
+ * domain 取后端与 DB CHECK 的取值域：
+ * - positive：幅宽/克重（validate_product_numeric_domains，创建与更新共用）与带针幅宽
+ *   （m0108 chk_products_width_needle_included_cm），出现值必须严格大于 0；
+ * - nonNegative：价格两列与订量（numeric_domains 非负）、克重公差
+ *   （m0108 chk_products_weight_tolerance 非负，目标值在 gram_weight，本列只记允差幅度）；
+ * - percent：氨纶含量（m0108 chk_products_spandex_percent，0~100 闭区间）。
+ */
 export const PRODUCT_DECIMAL_FIELDS = [
-  { key: 'standard_price', max: 10 },
-  { key: 'cost_price', max: 10 },
-  { key: 'width', max: 10 },
-  { key: 'gram_weight', max: 10 },
-  { key: 'width_needle_included_cm', max: 8 },
-  { key: 'weight_tolerance', max: 8 },
-  { key: 'spandex_percent', max: 5 },
-  { key: 'min_order_quantity', max: 10 },
-] as const satisfies readonly { key: string; max: number }[]
+  { key: 'standard_price', precision: 18, scale: 4, domain: 'nonNegative' },
+  { key: 'cost_price', precision: 18, scale: 4, domain: 'nonNegative' },
+  { key: 'width', precision: 10, scale: 2, domain: 'positive' },
+  { key: 'gram_weight', precision: 10, scale: 2, domain: 'positive' },
+  { key: 'width_needle_included_cm', precision: 10, scale: 2, domain: 'positive' },
+  { key: 'weight_tolerance', precision: 10, scale: 2, domain: 'nonNegative' },
+  { key: 'spandex_percent', precision: 5, scale: 2, domain: 'percent' },
+  { key: 'min_order_quantity', precision: 12, scale: 2, domain: 'nonNegative' },
+] as const satisfies readonly {
+  key: string
+  precision: number
+  scale: number
+  domain: 'positive' | 'nonNegative' | 'percent'
+}[]
 
 export type DecimalFieldKey = (typeof PRODUCT_DECIMAL_FIELDS)[number]['key']
 
 /** lead_time 两侧都是整数列，输入框按字符串收集、出站转数字。 */
 export const PRODUCT_NUMBER_FIELDS = [{ key: 'lead_time' }] as const
 export type NumberFieldKey = (typeof PRODUCT_NUMBER_FIELDS)[number]['key']
+
+/**
+ * 更新侧三态 DECIMAL/整数键（UpdateProductRequest 的 double_option 键，cost_price 除外——
+ * 它另受写侧权限门按变更发送）。出参经过字段级权限过滤（product_handler 的 hidden_fields），
+ * 被隐藏的列在详情响应里整键缺席；缺席键对用户不可见，更新载荷必须原样缺席（服务端保持原值），
+ * 无条件发 null 会清空用户从未见过的列。
+ */
+export const PRODUCT_TRISTATE_KEYS = [
+  'standard_price',
+  'width',
+  'gram_weight',
+  'width_needle_included_cm',
+  'weight_tolerance',
+  'spandex_percent',
+  'min_order_quantity',
+  'lead_time',
+] as const satisfies readonly (DecimalFieldKey | NumberFieldKey)[]
+export type TriStateFieldKey = (typeof PRODUCT_TRISTATE_KEYS)[number]
+
+/** i32 列上界（products.lead_time 为 INTEGER，反序列化超界即 400）。 */
+const I32_MAX = 2_147_483_647
 
 const FABRIC_TYPE_VALUES = Object.values(FABRIC_TYPE_TOKENS) as FabricTypeToken[]
 const PRODUCT_GRADE_VALUES = Object.values(PRODUCT_GRADE_TOKENS) as ProductGradeToken[]
@@ -88,7 +119,8 @@ export interface ProductFormState {
 
 /**
  * 编辑基线快照：更新是部分更新，只有与快照不同的键才值得发送；
- * cost_price 还叠加后端权限门（非 admin 提交该键即被业务错误拒绝），未改动时必须整键缺席。
+ * cost_price 还叠加后端权限门（非 admin 提交该键即被业务错误拒绝），未改动时必须整键缺席；
+ * presentTriState 记录加载响应里三态键的存在性（字段级权限可整键剔除），缺席即不可见、不可发送。
  */
 export interface ProductFormBaseline {
   text: Record<TextFieldKey, string>
@@ -96,6 +128,7 @@ export interface ProductFormBaseline {
   productType: string
   productGrade: string
   safetyCategory: string
+  presentTriState: Record<TriStateFieldKey, boolean>
 }
 
 export function emptyProductFormState(): ProductFormState {
@@ -145,6 +178,11 @@ function asToken<T extends string>(value: string, allowed: readonly T[]): T | ''
   return (allowed as readonly string[]).includes(value) ? (value as T) : ''
 }
 
+/** 三态键的出参存在性：键在响应里（哪怕值为 null）才是用户可见、可由更新载荷表达清空/覆盖的列。 */
+function hasKey(product: Product, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(product, key)
+}
+
 /** 把已加载的商品灌进表单状态，并返回构造更新载荷所需的基线快照。 */
 export function applyProductToForm(state: ProductFormState, product: Product): ProductFormBaseline {
   const baseline: ProductFormBaseline = {
@@ -153,6 +191,7 @@ export function applyProductToForm(state: ProductFormState, product: Product): P
     productType: '',
     productGrade: '',
     safetyCategory: '',
+    presentTriState: {} as Record<TriStateFieldKey, boolean>,
   }
   for (const field of PRODUCT_TEXT_FIELDS) {
     const value = readString(product, field.key)
@@ -164,6 +203,9 @@ export function applyProductToForm(state: ProductFormState, product: Product): P
   }
   for (const field of PRODUCT_NUMBER_FIELDS) {
     state.numbers[field.key] = readNumberField(product, field.key)
+  }
+  for (const key of PRODUCT_TRISTATE_KEYS) {
+    baseline.presentTriState[key] = hasKey(product, key)
   }
   baseline.costPrice = state.decimals.cost_price
   const rawType = readString(product, 'product_type')
@@ -239,15 +281,14 @@ export function buildProductCreatePayload(state: ProductFormState): ProductCreat
 }
 
 /**
- * 单层 Option 文本键的变更判定：与快照一致不发；有新值才发；
- * 清空诉求（空值且基线非空）无法表达——该键的入参校验 min_length=1 会拒绝空串，
- * 发 null 会被 DTO 形状校验拒绝，强行发送只会把本可成功保存的其余字段一起打挂，
- * 因此按未变更缺席处理。清空能力缺失属服务端契约限制，已在交付报告申报。
+ * 单层 Option 文本键的变更判定：与快照一致不发；有差异显式发送，清空发空串——
+ * UpdateProductRequest 的文本键只有 length(max) 无 min_length，服务端把 Some(空串) 原样
+ * Set 落库（product_ops/crud.rs apply_product_basic_fields / apply_product_fabric_fields），
+ * 回显再读为空串，清空通道真实可用。
  */
 function changedText(value: string, baseline: string): string | undefined {
   const v = trimmed(value)
-  if (v === baseline || v === '') return undefined
-  return v
+  return v === baseline ? undefined : v
 }
 
 function changedToken(value: string, baseline: string): string | undefined {
@@ -256,12 +297,9 @@ function changedToken(value: string, baseline: string): string | undefined {
 
 /**
  * 更新载荷（UpdateProductRequest 形状，绝不含 code / category_id）：
- * - 三态键（standard_price、width、gram_weight、width_needle_included_cm、weight_tolerance、
- *   spandex_percent、min_order_quantity、lead_time）恒发且全量：空输入必须显式 null 清空，
- *   缺席会被服务端静默保持原值，违背「清空即清空」的口径；
- * - cost_price 是 DECIMAL 三态键且受非 admin 权限门约束，只在用户改动过（与快照不同）时发送，
- *   改动后清空发显式 null；
- * - 其余单层 Option 键只在值变更且非空时发送。
+ * - 可见三态键空输入显式 null 清空；字段级权限剔掉的键必须缺席，避免清空用户不可见的列；
+ * - cost_price 另受非 admin 写侧门约束，只在用户改动过（与快照不同）时发送；
+ * - 单层 Option 文本键只在变更时发送，清空发送空串。
  */
 export function buildProductUpdatePayload(
   state: ProductFormState,
@@ -270,14 +308,14 @@ export function buildProductUpdatePayload(
   const payload: ProductUpdateInput = {
     name: trimmed(state.text.name),
     status: normalizeProductStatus(state.status),
-    standard_price: triString(state.decimals.standard_price),
-    width: triString(state.decimals.width),
-    gram_weight: triString(state.decimals.gram_weight),
-    width_needle_included_cm: triString(state.decimals.width_needle_included_cm),
-    weight_tolerance: triString(state.decimals.weight_tolerance),
-    spandex_percent: triString(state.decimals.spandex_percent),
-    min_order_quantity: triString(state.decimals.min_order_quantity),
-    lead_time: triNumber(state.numbers.lead_time),
+  }
+  for (const key of PRODUCT_TRISTATE_KEYS) {
+    if (!baseline.presentTriState[key]) continue
+    if (key === 'lead_time') {
+      payload.lead_time = triNumber(state.numbers.lead_time)
+    } else {
+      payload[key] = triString(state.decimals[key])
+    }
   }
   if (trimmed(state.decimals.cost_price) !== baseline.costPrice) {
     payload.cost_price = triString(state.decimals.cost_price)
@@ -291,24 +329,37 @@ export function buildProductUpdatePayload(
     const token = asToken<FabricTypeToken>(productType, FABRIC_TYPE_VALUES)
     if (token) payload.product_type = token
   }
-  const productGrade = changedToken(state.product_grade, baseline.productGrade)
-  if (productGrade !== undefined) {
-    const token = asToken<ProductGradeToken>(productGrade, PRODUCT_GRADE_VALUES)
-    if (token) payload.product_grade = token
+  if (state.product_grade !== baseline.productGrade) {
+    if (state.product_grade === '') {
+      payload.product_grade = ''
+    } else {
+      const token = asToken<ProductGradeToken>(state.product_grade, PRODUCT_GRADE_VALUES)
+      if (token) payload.product_grade = token
+    }
   }
-  const safetyCategory = changedToken(state.safety_category, baseline.safetyCategory)
-  if (safetyCategory !== undefined) {
-    const token = asToken<SafetyClass>(safetyCategory, SAFETY_CLASSES)
-    if (token) payload.safety_category = token
+  if (state.safety_category !== baseline.safetyCategory) {
+    if (state.safety_category === '') {
+      payload.safety_category = null
+    } else {
+      const token = asToken<SafetyClass>(state.safety_category, SAFETY_CLASSES)
+      if (!token) throw new Error('INVALID_SAFETY_CATEGORY')
+      payload.safety_category = token
+    }
   }
   return payload
 }
 
+/** 按 PostgreSQL DECIMAL(precision, scale) 校验整数位与小数位，不使用 f64 往返。 */
+function decimalPattern(precision: number, scale: number): RegExp {
+  const intDigits = precision - scale
+  return scale === 0
+    ? new RegExp(`^-?\\d{1,${intDigits}}$`)
+    : new RegExp(`^-?\\d{1,${intDigits}}(?:\\.\\d{1,${scale}})?$`)
+}
+
 /**
- * 提交前的本地校验，规则与服务端对齐：必填 name；创建必填 product_type；
- * 坯布/成品布必须有门幅、克重与布种成分（validate_product_create_fields 同规则）；
- * 长度不超 validator max；DECIMAL 形态与非负（允差列可负）；lead_time 非负整数。
- * 返回 i18n 键由调用方渲染，不在此拼接文案。
+ * 提交前的本地校验：必填 name；创建必填 product_type；面料必填门只用于创建；
+ * DECIMAL 位数与 domain 对齐后端/DB CHECK，lead_time 为非负 i32。
  */
 export function validateProductForm(
   state: ProductFormState,
@@ -323,17 +374,24 @@ export function validateProductForm(
   for (const field of PRODUCT_DECIMAL_FIELDS) {
     const value = trimmed(state.decimals[field.key])
     if (value === '') continue
-    if (!DECIMAL_REGEX.test(value)) return 'catalog.decimalInvalid'
-    if (field.key !== 'weight_tolerance' && Number(value) < 0) return 'catalog.valueNotPositive'
+    if (!decimalPattern(field.precision, field.scale).test(value)) return 'catalog.decimalInvalid'
+    const numeric = Number(value)
+    if (field.domain === 'positive' && numeric <= 0) return 'catalog.valueMustBePositive'
+    if (field.domain === 'nonNegative' && numeric < 0) return 'catalog.valueNotPositive'
+    if (field.domain === 'percent' && (numeric < 0 || numeric > 100)) {
+      return 'catalog.valueOutOfRange'
+    }
   }
   const leadTime = trimmed(state.numbers.lead_time)
   if (leadTime !== '') {
     if (!/^\d+$/.test(leadTime) || !Number.isSafeInteger(Number(leadTime))) {
       return 'catalog.integerInvalid'
     }
+    if (Number(leadTime) > I32_MAX) return 'catalog.integerInvalid'
   }
 
   if (
+    mode === 'create' &&
     (state.product_type === FABRIC_TYPE_TOKENS.greige ||
       state.product_type === FABRIC_TYPE_TOKENS.finished) &&
     (!trimmed(state.decimals.width) ||

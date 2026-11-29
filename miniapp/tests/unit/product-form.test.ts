@@ -152,7 +152,7 @@ describe('buildProductUpdatePayload', () => {
     expect(buildProductUpdatePayload(form, baseline)).not.toHaveProperty('cost_price')
   })
 
-  it('omits unchanged option text keys, sends changed ones, drops clear attempts', () => {
+  it('sends an empty string when an optional text value is cleared', () => {
     const form = state()
     const baseline = applyProductToForm(form, loadedProduct)
 
@@ -161,9 +161,10 @@ describe('buildProductUpdatePayload', () => {
     form.text.yarn_count = '32S'
     expect(buildProductUpdatePayload(form, baseline).yarn_count).toBe('32S')
 
-    // 单层 Option 键服务端不收 null/空串：清空诉求按缺席处理（契约限制已写入交付报告）。
-    form.text.yarn_count = ''
-    expect(buildProductUpdatePayload(form, baseline)).not.toHaveProperty('yarn_count')
+    form.text.yarn_count = '   '
+    const cleared = buildProductUpdatePayload(form, baseline)
+    expect(cleared).toHaveProperty('yarn_count', '')
+    expect(updateProductInputSchema.safeParse(cleared).success).toBe(true)
   })
 
   it('sends product_type only when it moved off the snapshot', () => {
@@ -174,6 +175,45 @@ describe('buildProductUpdatePayload', () => {
 
     form.product_type = FABRIC_TYPE_TOKENS.accessory
     expect(buildProductUpdatePayload(form, baseline).product_type).toBe('辅料')
+  })
+
+  it('clears product_grade with the empty-string channel supported by the backend', () => {
+    const form = state()
+    const baseline = applyProductToForm(form, loadedProduct)
+
+    form.product_grade = ''
+    const payload = buildProductUpdatePayload(form, baseline)
+
+    expect(payload).toHaveProperty('product_grade', '')
+    expect(updateProductInputSchema.safeParse(payload).success).toBe(true)
+  })
+
+  it('clears safety_category with an explicit null tri-state value', () => {
+    const form = state()
+    const baseline = applyProductToForm(form, loadedProduct)
+
+    form.safety_category = ''
+    const payload = buildProductUpdatePayload(form, baseline)
+
+    expect(payload).toHaveProperty('safety_category', null)
+    expect(updateProductInputSchema.safeParse(payload).success).toBe(true)
+  })
+
+  it('never clears tri-state columns hidden by field permissions', () => {
+    const form = state()
+    const masked = { ...loadedProduct } as Partial<Product>
+    delete masked.width
+    delete masked.lead_time
+    const baseline = applyProductToForm(form, masked as Product)
+
+    form.decimals.width = '170'
+    form.numbers.lead_time = '12'
+    const payload = buildProductUpdatePayload(form, baseline)
+
+    expect(payload).not.toHaveProperty('width')
+    expect(payload).not.toHaveProperty('lead_time')
+    expect(payload.standard_price).toBe('25.50')
+    expect(updateProductInputSchema.safeParse(payload).success).toBe(true)
   })
 })
 
@@ -220,7 +260,7 @@ describe('validateProductForm', () => {
     expect(validateProductForm(form, 'update')).toBeNull()
   })
 
-  it('mirrors the server fabric rule: greige/finished need width, gram weight and composition', () => {
+  it('applies the server fabric required rule only when creating', () => {
     const form = state()
     form.text.name = '布'
     form.product_type = FABRIC_TYPE_TOKENS.greige
@@ -230,6 +270,11 @@ describe('validateProductForm', () => {
     expect(validateProductForm(form, 'create')).toBe('catalog.fabricFieldsRequired')
     form.text.fabric_composition = '棉'
     expect(validateProductForm(form, 'create')).toBeNull()
+
+    form.decimals.width = ''
+    form.decimals.gram_weight = ''
+    form.text.fabric_composition = ''
+    expect(validateProductForm(form, 'update')).toBeNull()
   })
 
   it('checks DECIMAL shape, sign rules and integer lead_time', () => {
@@ -241,14 +286,64 @@ describe('validateProductForm', () => {
 
     form.decimals.standard_price = '12.50'
     form.decimals.gram_weight = '-1'
-    expect(validateProductForm(form, 'create')).toBe('catalog.valueNotPositive')
+    expect(validateProductForm(form, 'create')).toBe('catalog.valueMustBePositive')
 
     form.decimals.gram_weight = '180'
-    form.decimals.weight_tolerance = '-2.5'
+    form.decimals.weight_tolerance = '2.5'
     expect(validateProductForm(form, 'create')).toBeNull()
 
     form.numbers.lead_time = '7.5'
     expect(validateProductForm(form, 'create')).toBe('catalog.integerInvalid')
+  })
+
+  it.each([
+    ['width', '0', 'catalog.valueMustBePositive'],
+    ['gram_weight', '0', 'catalog.valueMustBePositive'],
+    ['width_needle_included_cm', '0', 'catalog.valueMustBePositive'],
+    ['weight_tolerance', '-0.01', 'catalog.valueNotPositive'],
+    ['spandex_percent', '-0.01', 'catalog.valueOutOfRange'],
+    ['spandex_percent', '100.01', 'catalog.valueOutOfRange'],
+  ] as const)('rejects %s=%s according to the database domain', (key, value, message) => {
+    const form = state()
+    form.text.name = '布'
+    form.product_type = FABRIC_TYPE_TOKENS.accessory
+    form.decimals[key] = value
+
+    expect(validateProductForm(form, 'create')).toBe(message)
+  })
+
+  it('accepts zero where the database allows it and the spandex upper bound', () => {
+    const form = state()
+    form.text.name = '布'
+    form.product_type = FABRIC_TYPE_TOKENS.accessory
+    form.decimals.standard_price = '0'
+    form.decimals.cost_price = '0'
+    form.decimals.weight_tolerance = '0'
+    form.decimals.min_order_quantity = '0'
+    form.decimals.spandex_percent = '100.00'
+    form.numbers.lead_time = '0'
+
+    expect(validateProductForm(form, 'create')).toBeNull()
+  })
+
+  it('accepts decimal strings at the database precision boundary', () => {
+    const values = {
+      standard_price: '99999999999999.9999',
+      cost_price: '99999999999999.9999',
+      width: '99999999.99',
+      gram_weight: '99999999.99',
+      width_needle_included_cm: '99999999.99',
+      weight_tolerance: '99999999.99',
+      spandex_percent: '100.00',
+      min_order_quantity: '9999999999.99',
+    } as const
+
+    for (const [key, value] of Object.entries(values)) {
+      expect(createProductInputSchema.safeParse({ [key]: value }).success, key).toBe(true)
+    }
+    expect(
+      createProductInputSchema.safeParse({ standard_price: '999999999999999.9999' }).success,
+    ).toBe(false)
   })
 
   it('enforces validator max lengths client-side', () => {

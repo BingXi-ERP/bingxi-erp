@@ -26,21 +26,35 @@ export const productSafetyClassSchema = z.enum(SAFETY_CLASSES)
  * CreateProductRequest / UpdateProductRequest，字段、长度、DECIMAL 字符串形态逐字段对齐。
  * 要点：
  * - DECIMAL 列入参统一是 rust_decimal，十进制字符串形态与实体出参同口径，不走 f64 往返；
- *   DECIMAL_REGEX 即它的合法线格式。长度上限取 validator 的 max_length（数据库精度）。
+ *   decimalIn 按 products 表真实列精度（precision, scale）校验整数位与小数位：
+ *   standard_price/cost_price DECIMAL(18,4)、width/gram_weight/width_needle_included_cm/
+ *   weight_tolerance DECIMAL(10,2)、spandex_percent DECIMAL(5,2)、min_order_quantity DECIMAL(12,2)
+ *   （backend/migration/src/domain/system/mod.rs 与 product_spec_extension_columns/m0106）。
  * - 更新侧没有 code / category_id 键，任何更新请求都不得发送它们。
  * - 更新侧三态键（standard_price、cost_price、width、gram_weight、width_needle_included_cm、
  *   weight_tolerance、spandex_percent、min_order_quantity、lead_time）：键缺席保持原值、
- *   显式 null 清空为 NULL、有值覆盖，因此 schema 里必须是不带 optional 的可空形态。
- * - min_order_quantity 在创建与更新两侧都是 DECIMAL 字符串；lead_time 两侧都是整数。
+ *   显式 null 清空为 NULL、有值覆盖；字段级权限剔掉的键必须允许缺席。
+ * - 更新侧单层 Option 文本键无 min_length（UpdateProductRequest 只有 length(max)），
+ *   显式空串是合法的「清空该列」表达（product_ops/crud.rs apply_product_* 原样 Set），schema 放行 ''。
+ * - min_order_quantity 在创建与更新两侧都是 DECIMAL 字符串；lead_time 两侧都是非负整数，
+ *   上限是 i32（列 INTEGER，反序列化超界直接 400）。
  * 本 schema 只把守出站载荷的序列化错误（字段名漂移、形态错误、漏掉三态键），
  * 用户输入的自由文本校验在表单侧按 validator 等长的规则先行拦截。
  */
-const DECIMAL_REGEX = /^-?\d+(?:\.\d+)?$/
 
-/** DECIMAL 列的入参形态：十进制字符串（服务端同时接受 JSON 数字，出参恒为字符串）。 */
-function decimalIn(maxLength: number) {
-  return z.string().regex(DECIMAL_REGEX).max(maxLength)
+/**
+ * DECIMAL 列的入参形态：十进制字符串 + 真实列精度位数（整数位 ≤ precision-scale、小数位 ≤ scale）。
+ * 超 scale 会被 PostgreSQL 静默四舍五入、超 precision 会撞数值溢出，两者都在出站前按位数拒绝。
+ */
+function decimalIn(precision: number, scale: number) {
+  const intDigits = precision - scale
+  const pattern =
+    scale === 0 ? `^-?\\d{1,${intDigits}}$` : `^-?\\d{1,${intDigits}}(?:\\.\\d{1,${scale}})?$`
+  return z.string().regex(new RegExp(pattern))
 }
+
+/** lead_time 的整数线：非负（validate_product_numeric_domains）且不超 i32 列上界。 */
+const i32LeadTime = z.number().int().min(0).max(2_147_483_647)
 
 export const createProductInputSchema = z.strictObject({
   name: z.string().min(1).max(200).optional(),
@@ -48,25 +62,25 @@ export const createProductInputSchema = z.strictObject({
   barcode: z.string().min(1).max(100).nullable().optional(),
   specification: z.string().min(1).max(500).nullable().optional(),
   unit: z.string().min(1).max(20).nullable().optional(),
-  standard_price: decimalIn(10).nullable().optional(),
-  cost_price: decimalIn(10).nullable().optional(),
+  standard_price: decimalIn(18, 4).nullable().optional(),
+  cost_price: decimalIn(18, 4).nullable().optional(),
   description: z.string().min(1).max(1000).nullable().optional(),
   status: productStatusSchema.optional(),
   product_type: fabricTypeTokenSchema.nullable().optional(),
   fabric_composition: z.string().min(1).max(200).nullable().optional(),
   yarn_count: z.string().min(1).max(50).nullable().optional(),
   density: z.string().min(1).max(50).nullable().optional(),
-  width: decimalIn(10).nullable().optional(),
-  gram_weight: decimalIn(10).nullable().optional(),
+  width: decimalIn(10, 2).nullable().optional(),
+  gram_weight: decimalIn(10, 2).nullable().optional(),
   structure: z.string().min(1).max(50).nullable().optional(),
   finish: z.string().min(1).max(100).nullable().optional(),
-  width_needle_included_cm: decimalIn(8).nullable().optional(),
-  weight_tolerance: decimalIn(8).nullable().optional(),
-  spandex_percent: decimalIn(5).nullable().optional(),
+  width_needle_included_cm: decimalIn(10, 2).nullable().optional(),
+  weight_tolerance: decimalIn(10, 2).nullable().optional(),
+  spandex_percent: decimalIn(5, 2).nullable().optional(),
   usage: z.string().min(1).max(200).nullable().optional(),
   safety_category: productSafetyClassSchema.nullable().optional(),
-  min_order_quantity: decimalIn(10).nullable().optional(),
-  lead_time: z.number().int().nullable().optional(),
+  min_order_quantity: decimalIn(12, 2).nullable().optional(),
+  lead_time: i32LeadTime.nullable().optional(),
   execution_standard: z.string().min(1).max(50).nullable().optional(),
   factory_name: z.string().min(1).max(200).nullable().optional(),
   factory_address: z.string().min(1).max(500).nullable().optional(),
@@ -75,32 +89,34 @@ export const createProductInputSchema = z.strictObject({
 
 export const updateProductInputSchema = z.strictObject({
   name: z.string().min(1).max(200),
-  barcode: z.string().min(1).max(100).optional(),
-  specification: z.string().min(1).max(500).optional(),
-  unit: z.string().min(1).max(20).optional(),
-  standard_price: decimalIn(10).nullable(),
-  cost_price: decimalIn(10).nullable().optional(),
-  description: z.string().min(1).max(1000).optional(),
+  // 单层 Option 文本键无 min_length（UpdateProductRequest 仅 length(max)），显式空串是合法清空通道。
+  barcode: z.string().max(100).optional(),
+  specification: z.string().max(500).optional(),
+  unit: z.string().max(20).optional(),
+  standard_price: decimalIn(18, 4).nullable().optional(),
+  cost_price: decimalIn(18, 4).nullable().optional(),
+  description: z.string().max(1000).optional(),
   status: productStatusSchema.optional(),
   product_type: fabricTypeTokenSchema.optional(),
-  fabric_composition: z.string().min(1).max(200).optional(),
-  yarn_count: z.string().min(1).max(50).optional(),
-  density: z.string().min(1).max(50).optional(),
-  width: decimalIn(10).nullable(),
-  gram_weight: decimalIn(10).nullable(),
-  structure: z.string().min(1).max(50).optional(),
-  finish: z.string().min(1).max(100).optional(),
-  width_needle_included_cm: decimalIn(8).nullable(),
-  weight_tolerance: decimalIn(8).nullable(),
-  spandex_percent: decimalIn(5).nullable(),
-  usage: z.string().min(1).max(200).optional(),
-  safety_category: productSafetyClassSchema.optional(),
-  min_order_quantity: decimalIn(10).nullable(),
-  lead_time: z.number().int().nullable(),
-  execution_standard: z.string().min(1).max(50).optional(),
-  factory_name: z.string().min(1).max(200).optional(),
-  factory_address: z.string().min(1).max(500).optional(),
-  product_grade: productGradeTokenSchema.optional(),
+  fabric_composition: z.string().max(200).optional(),
+  yarn_count: z.string().max(50).optional(),
+  density: z.string().max(50).optional(),
+  width: decimalIn(10, 2).nullable().optional(),
+  gram_weight: decimalIn(10, 2).nullable().optional(),
+  structure: z.string().max(50).optional(),
+  finish: z.string().max(100).optional(),
+  width_needle_included_cm: decimalIn(10, 2).nullable().optional(),
+  weight_tolerance: decimalIn(10, 2).nullable().optional(),
+  spandex_percent: decimalIn(5, 2).nullable().optional(),
+  usage: z.string().max(200).optional(),
+  safety_category: productSafetyClassSchema.nullable().optional(),
+  min_order_quantity: decimalIn(12, 2).nullable().optional(),
+  lead_time: i32LeadTime.nullable().optional(),
+  execution_standard: z.string().max(50).optional(),
+  factory_name: z.string().max(200).optional(),
+  factory_address: z.string().max(500).optional(),
+  // 等级清空走显式空串：服务端把去空白后的空值特判为落 NULL（product_ops/crud.rs 等级分支）。
+  product_grade: z.union([productGradeTokenSchema, z.literal('')]).optional(),
 })
 
 export type ProductCreateInput = z.infer<typeof createProductInputSchema>
@@ -109,6 +125,15 @@ export type FabricTypeToken = z.infer<typeof fabricTypeTokenSchema>
 export type ProductGradeToken = z.infer<typeof productGradeTokenSchema>
 export type ProductSafetyClass = z.infer<typeof productSafetyClassSchema>
 
+/**
+ * 响应解析契约：出参恒为实体 serde 序列化（snake_case）+ 别名/派生键补丁。
+ * 必填面以 backend/src/models/product.rs 实体列为准：id/name/code/unit/status/is_deleted/
+ * created_at/updated_at/product_type 是 NOT NULL 列，实体恒下发（serde 无 skip），必须必填；
+ * 可选面只有两类：实体 Option 列（未录入下发 null，键在）与 cost_price
+ * （skip_serializing_if，DB NULL 时整键缺席）；别名与 category_name 按装配条件缺席合法。
+ * 字段级权限（hidden_fields）剔键的响应会在这里显式解析失败（INVALID_RESPONSE），
+ * 属 fail-closed，不做第二套宽松 schema 掩盖缺键。
+ */
 export const productSchema = z.strictObject({
   id: z.number().int(),
   name: z.string(),
@@ -116,15 +141,15 @@ export const productSchema = z.strictObject({
   barcode: z.string().nullable().optional(),
   category_id: z.number().int().nullable().optional(),
   specification: z.string().nullable().optional(),
-  unit: z.string().optional(),
+  unit: z.string(),
   standard_price: z.string().nullable().optional(),
   cost_price: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
   status: productStatusSchema,
-  is_deleted: z.boolean().optional(),
-  created_at: z.string().optional(),
-  updated_at: z.string().optional(),
-  product_type: z.string().optional(),
+  is_deleted: z.boolean(),
+  created_at: z.string(),
+  updated_at: z.string(),
+  product_type: z.string(),
   fabric_composition: z.string().nullable().optional(),
   yarn_count: z.string().nullable().optional(),
   density: z.string().nullable().optional(),

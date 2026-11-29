@@ -30,13 +30,21 @@ export function useProductForm() {
 
   async function loadForEdit(id: number): Promise<void> {
     isEdit.value = true
-    productId.value = id
     error.value = ''
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      productId.value = 0
+      baseline.value = null
+      error.value = t('catalog.invalidProductId')
+      logger.error('products.form_load_failed', { code: 'INVALID_PRODUCT_ID' })
+      return
+    }
+    productId.value = id
     try {
       const product: Product = await productService.detail(id)
       baseline.value = applyProductToForm(form, product)
       logger.info('products.form_loaded', { id })
     } catch (loadError) {
+      baseline.value = null
       error.value = isAppError(loadError) ? loadError.message : t('catalog.loadFailed')
       logger.error('products.form_load_failed', {
         code: isAppError(loadError) ? loadError.code : 'UNKNOWN_ERROR',
@@ -46,11 +54,11 @@ export function useProductForm() {
 
   async function submit(): Promise<Product | null> {
     if (submitting.value) return null
-    error.value = ''
     if (isEdit.value && !baseline.value) {
-      error.value = t('catalog.loadFailed')
+      if (!error.value) error.value = t('catalog.loadFailed')
       return null
     }
+    error.value = ''
     const invalidKey = validateProductForm(form, isEdit.value ? 'update' : 'create')
     if (invalidKey) {
       error.value = t(invalidKey)

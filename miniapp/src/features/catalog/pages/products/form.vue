@@ -107,9 +107,8 @@ const safetyOptions = safetyClassOptions()
 const statusOpts = productStatusOptions()
 
 onLoad((query) => {
-  const id = Number(query?.id)
-  if (query?.id && Number.isInteger(id) && id > 0) {
-    void loadForEdit(id)
+  if (query?.id !== undefined) {
+    void loadForEdit(Number(query.id))
   }
 })
 </script>

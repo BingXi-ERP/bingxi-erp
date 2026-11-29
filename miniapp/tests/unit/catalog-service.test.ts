@@ -13,6 +13,7 @@ import {
 } from '../../src/shared/api/contracts'
 import { colorCardService } from '../../src/features/catalog/services/colorCards'
 import { productService } from '../../src/features/catalog/services/products'
+import { productSchema } from '../../src/features/catalog/types'
 
 const product = {
   id: 3,
@@ -174,6 +175,16 @@ describe('catalog services', () => {
       code: 'INVALID_RESPONSE',
     })
   })
+
+  it.each(['unit', 'is_deleted', 'created_at', 'updated_at', 'product_type'])(
+    'rejects product responses missing the NOT NULL entity key %s',
+    (key) => {
+      const missing: Record<string, unknown> = { ...product }
+      delete missing[key]
+
+      expect(productSchema.safeParse(missing).success).toBe(false)
+    },
+  )
 
   it('updates products through PUT /products/{id} with path params', async () => {
     put.mockResolvedValue(product)

@@ -147,11 +147,11 @@ pub struct UpdateProductRequest {
     pub weight_tolerance: Option<Option<Decimal>>,
     #[serde(default, deserialize_with = "double_option")]
     pub spandex_percent: Option<Option<Decimal>>,
-    // 用途与安全类别为文本列，单层条件更新（键缺席即不更新该列），语义同组织与后整理。
+    // 用途维持单层条件更新；安全类别为可空文本列，显式 null 清空。
     #[validate(length(max = 200, message = "用途长度不能超过200个字符"))]
     pub usage: Option<String>,
-    #[validate(length(max = 1, message = "安全类别长度不能超过1个字符"))]
-    pub safety_category: Option<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    pub safety_category: Option<Option<String>>,
     #[serde(default, deserialize_with = "double_option")]
     pub min_order_quantity: Option<Option<Decimal>>,
     // 交货期为数值列，清空诉求与 DECIMAL 各列同型，一并走三态：键缺席保持原值、显式 null 清空、有值覆盖。

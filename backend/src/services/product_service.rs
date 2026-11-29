@@ -209,8 +209,8 @@ pub struct UpdateProductArgs {
     pub spandex_percent: Option<Option<Decimal>>,
     /// 用途（自由文本，单层条件更新，键缺席即不更新该列），语义同组织结构与后整理。
     pub usage: Option<String>,
-    /// 安全类别（GB 18401-2010 的 A/B/C，单层条件更新，键缺席即不更新该列），语义同用途。
-    pub safety_category: Option<String>,
+    /// 安全类别（GB 18401-2010 的 A/B/C，三态部分更新）：键缺席保持、显式 null 清空、有值覆盖。
+    pub safety_category: Option<Option<String>>,
     /// 每匹米数（匹↔米换算元数据，三态部分更新）。外层 None 即键缺席、本列保持原值，
     /// Some(None) 即显式 null、清空为 NULL，Some(Some(v)) 即覆盖为该值。
     /// 一卷即一匹的现网口径下，按卷换算腿共用本列。
