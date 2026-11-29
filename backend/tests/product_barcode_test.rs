@@ -14,7 +14,7 @@
 use bingxi_backend::handlers::product_handler::{CreateProductRequest, UpdateProductRequest};
 use bingxi_backend::models::product;
 use bingxi_backend::models::status::master_data;
-use bingxi_backend::services::product_service::ProductService;
+use bingxi_backend::services::product_service::{ProductService, validate_product_safety_category};
 use validator::Validate;
 
 /// 13 位 EAN-13 样例条码
@@ -74,6 +74,15 @@ fn test_update_product_request_safety_category_tristate() {
         serde_json::from_str(r#"{"name":"纯棉坯布","safety_category":"A"}"#)
             .expect("合法安全类别应可反序列化");
     assert_eq!(assigned.safety_category, Some(Some("A".to_string())));
+}
+
+#[test]
+fn test_product_safety_category_rejects_blank_and_whitespace_values() {
+    assert!(validate_product_safety_category(None).is_ok());
+    assert!(validate_product_safety_category(Some("A")).is_ok());
+    assert!(validate_product_safety_category(Some("")).is_err());
+    assert!(validate_product_safety_category(Some(" A ")).is_err());
+    assert!(validate_product_safety_category(Some("D")).is_err());
 }
 
 /// 条码长度上限与列定义 VARCHAR(100) 一致：101 字符按校验失败拒绝

@@ -341,16 +341,16 @@ pub fn validate_product_numeric_domains(
 /// crud::create_product 与 crud::update_product，以及批量建品逐行前置检查；判据一份，多路同门。
 /// 存什么：不落库，只做拒绝。
 ///
-/// 规则。出现值时必须在 product_safety_category::ALL_CLASSES（A/B/C）内，词表外值点名拒绝；
-/// 空白串等同未录入放行（必填性不属本判据）。A 类另须满足 GB 31701-2015 这一条件判据是
+/// 规则。出现值时必须逐字符为 A/B/C，词表外值、空串或带空白值均点名拒绝；
+/// 未定级应省略字段（更新侧显式 null 清空），不能把空串当作合法落库值。
 /// 跨标准联动的考核口径，落在检验判定侧，不在本入参校验里伪装成拒绝。
 /// 文案走 validation_displayable：只描述用户自己提交字段的取值规则，不涉表名与 SQL。
 pub fn validate_product_safety_category(value: Option<&str>) -> Result<(), AppError> {
-    if let Some(v) = value.map(str::trim).filter(|s| !s.is_empty())
-        && !product_safety_category::ALL_CLASSES.contains(&v)
+    if let Some(v) = value
+        && (v.is_empty() || v.trim() != v || !product_safety_category::ALL_CLASSES.contains(&v))
     {
         return Err(AppError::validation_displayable(format!(
-            "安全类别「{v}」不在词表内，允许值：A、B、C（GB 18401-2010）"
+            "安全类别「{v}」不在词表内，允许值：A、B、C；未定级请省略或传 null（GB 18401-2010）"
         )));
     }
     Ok(())

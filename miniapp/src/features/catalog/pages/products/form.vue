@@ -32,11 +32,13 @@
           v-model="form.product_grade"
           :label="t('catalog.productGrade')"
           :options="gradeOptions"
+          clearable
         />
         <WSelect
           v-model="form.safety_category"
           :label="t('catalog.safetyCategory')"
           :options="safetyOptions"
+          clearable
         />
         <WInput v-model="form.text.fabric_composition" :label="t('catalog.fabricComposition')" />
         <WInput v-model="form.text.yarn_count" :label="t('catalog.yarnCount')" />

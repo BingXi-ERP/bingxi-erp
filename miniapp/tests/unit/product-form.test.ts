@@ -204,14 +204,17 @@ describe('buildProductUpdatePayload', () => {
     const masked = { ...loadedProduct } as Partial<Product>
     delete masked.width
     delete masked.lead_time
+    delete masked.safety_category
     const baseline = applyProductToForm(form, masked as Product)
 
     form.decimals.width = '170'
     form.numbers.lead_time = '12'
+    form.safety_category = SAFETY_CLASSES[0]
     const payload = buildProductUpdatePayload(form, baseline)
 
     expect(payload).not.toHaveProperty('width')
     expect(payload).not.toHaveProperty('lead_time')
+    expect(payload).not.toHaveProperty('safety_category')
     expect(payload.standard_price).toBe('25.50')
     expect(updateProductInputSchema.safeParse(payload).success).toBe(true)
   })

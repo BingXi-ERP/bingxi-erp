@@ -692,7 +692,11 @@ impl ProductService {
             args.cost_price.flatten(),
         )?;
         // 安全类别出现时按词表判据把关（与创建侧共用同一函数，不抄第二套），键缺席不判。
-        validate_product_safety_category(args.safety_category.flatten().as_deref())?;
+        validate_product_safety_category(
+            args.safety_category
+                .as_ref()
+                .and_then(|value| value.as_deref()),
+        )?;
         // 产品等级出现时按词表判据把关（与创建侧共用同一函数，不抄第二套），键缺席不判。
         validate_product_grade(args.product_grade.as_deref())?;
 

@@ -128,6 +128,7 @@ export interface ProductFormBaseline {
   productType: string
   productGrade: string
   safetyCategory: string
+  presentSafetyCategory: boolean
   presentTriState: Record<TriStateFieldKey, boolean>
 }
 
@@ -191,6 +192,7 @@ export function applyProductToForm(state: ProductFormState, product: Product): P
     productType: '',
     productGrade: '',
     safetyCategory: '',
+    presentSafetyCategory: false,
     presentTriState: {} as Record<TriStateFieldKey, boolean>,
   }
   for (const field of PRODUCT_TEXT_FIELDS) {
@@ -217,6 +219,7 @@ export function applyProductToForm(state: ProductFormState, product: Product): P
   const rawSafety = readString(product, 'safety_category')
   state.safety_category = readToken(rawSafety, SAFETY_CLASSES)
   baseline.safetyCategory = rawSafety
+  baseline.presentSafetyCategory = hasKey(product, 'safety_category')
   state.status = product.status
   return baseline
 }
@@ -337,7 +340,7 @@ export function buildProductUpdatePayload(
       if (token) payload.product_grade = token
     }
   }
-  if (state.safety_category !== baseline.safetyCategory) {
+  if (baseline.presentSafetyCategory && state.safety_category !== baseline.safetyCategory) {
     if (state.safety_category === '') {
       payload.safety_category = null
     } else {
