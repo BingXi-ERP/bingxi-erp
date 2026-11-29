@@ -409,11 +409,15 @@ async fn build_app(auth: AuthContext) -> (Router, Arc<sea_orm::DatabaseConnectio
 }
 
 struct ShareRlsEvidence {
+    current_user: String,
+    is_superuser: bool,
+    has_bypassrls: bool,
     bound_user_id: Option<String>,
     bound_dept_ids: Option<String>,
     rls_enabled: bool,
     rls_forced: bool,
     has_customers_policy: bool,
+    customer_rows: Vec<(i32, i32, Option<i32>)>,
     customer_ids: Vec<i32>,
     share_ids: Vec<i64>,
     customer_a_revoked_ids: Vec<i64>,
@@ -434,6 +438,25 @@ async fn collect_share_rls_evidence(
         dept_ids: auth.dept_ids.clone(),
     };
     with_rls_context(Some(guc), async {
+        let identity = db
+            .query_one_raw(Statement::from_string(
+                DbBackend::Postgres,
+                "SELECT current_user AS current_user, \
+                        rolsuper AS is_superuser, \
+                        rolbypassrls AS has_bypassrls \
+                 FROM pg_catalog.pg_roles WHERE rolname = current_user"
+                    .to_string(),
+            ))
+            .await?
+            .ok_or_else(|| {
+                bingxi_backend::utils::error::AppError::database(
+                    "RLS 当前角色探针查询未返回行".to_string(),
+                )
+            })?;
+        let current_user = identity.try_get::<String>("", "current_user")?;
+        let is_superuser = identity.try_get::<bool>("", "is_superuser")?;
+        let has_bypassrls = identity.try_get::<bool>("", "has_bypassrls")?;
+
         let settings = db
             .query_one_raw(Statement::from_string(
                 DbBackend::Postgres,
@@ -471,13 +494,14 @@ async fn collect_share_rls_evidence(
         let rls_forced = policy.try_get::<bool>("", "rls_forced")?;
         let has_customers_policy = policy.try_get::<bool>("", "has_policy")?;
 
-        let mut customer_ids: Vec<i32> = customer::Entity::find()
+        let mut customer_rows: Vec<(i32, i32, Option<i32>)> = customer::Entity::find()
             .all(db)
             .await?
             .into_iter()
-            .map(|row| row.id)
+            .map(|row| (row.id, row.owner_id, row.department_id))
             .collect();
-        customer_ids.sort_unstable();
+        customer_rows.sort_by_key(|row| row.0);
+        let customer_ids = customer_rows.iter().map(|row| row.0).collect();
 
         let shares = service
             .list_visible_customer_shares(None, None, &ctx)
@@ -515,11 +539,15 @@ async fn collect_share_rls_evidence(
             .collect();
 
         Ok(ShareRlsEvidence {
+            current_user,
+            is_superuser,
+            has_bypassrls,
             bound_user_id,
             bound_dept_ids,
             rls_enabled,
             rls_forced,
             has_customers_policy,
+            customer_rows,
             customer_ids,
             share_ids,
             customer_a_revoked_ids,
@@ -1285,38 +1313,91 @@ async fn share_root_list_all_scope_returns_all_rows_and_applies_filters() {
 async fn share_root_list_received_survives_customers_rls_and_hides_nonreceived_rows() {
     let fixture = test_common::setup_test_db().await;
     seed(&fixture).await;
-    drop(fixture);
 
     let url = std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL must be set");
-    let mut options = ConnectOptions::new(url);
+    let role_suffix = uuid::Uuid::new_v4().simple().to_string();
+    let role_name = format!("rls_share_reader_{role_suffix}");
+    let role_password = uuid::Uuid::new_v4().simple().to_string();
+    let database_name = fixture
+        .query_one_raw(Statement::from_string(
+            DbBackend::Postgres,
+            "SELECT current_database() AS database_name".to_string(),
+        ))
+        .await
+        .unwrap()
+        .expect("RLS 夹具必须能读取当前数据库名")
+        .try_get::<String>("", "database_name")
+        .unwrap();
+    let database_ident = database_name.replace('"', "\"\"");
+    fixture
+        .execute_unprepared(&format!(
+            "CREATE ROLE \"{role_name}\" LOGIN PASSWORD '{role_password}' \
+             NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT; \
+             GRANT CONNECT ON DATABASE \"{database_ident}\" TO \"{role_name}\"; \
+             GRANT USAGE ON SCHEMA public TO \"{role_name}\"; \
+             GRANT SELECT ON TABLE customers, customer_share TO \"{role_name}\"; \
+             GRANT EXECUTE ON FUNCTION app_dept_ids() TO \"{role_name}\""
+        ))
+        .await
+        .expect("RLS 夹具必须能创建非超级用户只读角色");
+
+    // 官方 PostgreSQL 镜像的 POSTGRES_USER 是超级用户，FORCE RLS 对它无效；
+    // 取证必须切换到专用非超级用户连接，才能真正验证 customers 行级策略。
+    fixture
+        .execute_raw(Statement::from_string(
+            DbBackend::Postgres,
+            "ALTER TABLE customers FORCE ROW LEVEL SECURITY".to_string(),
+        ))
+        .await
+        .unwrap();
+
+    let mut reader_url = url::Url::parse(&url).expect("TEST_DATABASE_URL 必须是有效 URL");
+    reader_url
+        .set_username(&role_name)
+        .expect("RLS 夹具角色名必须可写入 URL");
+    reader_url
+        .set_password(Some(&role_password))
+        .expect("RLS 夹具密码必须可写入 URL");
+    let mut options = ConnectOptions::new(reader_url.to_string());
     options.max_connections(1).min_connections(1);
     install_rls_pool_hooks(&mut options);
     let db = Arc::new(Database::connect(options).await.unwrap());
 
-    // 迁移账号是 customers 表所有者，普通 ENABLE RLS 会被所有者绕过；
-    // 仅在取证期间强制策略，结束先恢复，再执行断言。
-    db.execute_raw(Statement::from_string(
-        DbBackend::Postgres,
-        "ALTER TABLE customers FORCE ROW LEVEL SECURITY".to_string(),
-    ))
-    .await
-    .unwrap();
     let service = CustomerTeamShareService::new(db.clone());
     let recipient = collect_share_rls_evidence(&db, &service, make_auth(USER_C)).await;
     let owner = collect_share_rls_evidence(&db, &service, make_auth(USER_A)).await;
     let dept =
         collect_share_rls_evidence(&db, &service, make_auth_dept(USER_A, &[USER_A, USER_C])).await;
-    db.execute_raw(Statement::from_string(
-        DbBackend::Postgres,
-        "ALTER TABLE customers NO FORCE ROW LEVEL SECURITY".to_string(),
-    ))
-    .await
-    .unwrap();
+    db.close_by_ref()
+        .await
+        .expect("RLS 取证连接必须显式关闭后才能删除夹具角色");
+    fixture
+        .execute_raw(Statement::from_string(
+            DbBackend::Postgres,
+            "ALTER TABLE customers NO FORCE ROW LEVEL SECURITY".to_string(),
+        ))
+        .await
+        .unwrap();
+    fixture
+        .execute_unprepared(&format!(
+            "DROP OWNED BY \"{role_name}\"; DROP ROLE \"{role_name}\""
+        ))
+        .await
+        .expect("RLS 夹具角色清理失败");
 
     let recipient = recipient.unwrap();
     let owner = owner.unwrap();
     let dept = dept.unwrap();
     for evidence in [&recipient, &owner, &dept] {
+        assert_eq!(
+            evidence.current_user, role_name,
+            "取证必须使用专用 RLS 角色"
+        );
+        assert!(!evidence.is_superuser, "超级用户会绕过 RLS，取证无效");
+        assert!(
+            !evidence.has_bypassrls,
+            "BYPASSRLS 角色会绕过 RLS，取证无效"
+        );
         assert!(evidence.rls_enabled, "customers 必须启用真实 RLS");
         assert!(evidence.rls_forced, "取证必须避开表所有者绕过 RLS");
         assert!(
@@ -1326,7 +1407,11 @@ async fn share_root_list_received_survives_customers_rls_and_hides_nonreceived_r
     }
     assert_eq!(recipient.bound_user_id.as_deref(), Some("7103"));
     assert_eq!(recipient.bound_dept_ids, None);
-    assert!(recipient.customer_ids.is_empty());
+    assert!(
+        recipient.customer_ids.is_empty(),
+        "self 接收方不得枚举客户行: {:?}",
+        recipient.customer_rows
+    );
     assert_eq!(
         recipient.share_ids,
         vec![SHARE_C_ACTIVE, SHARE_C_REVOKED],
