@@ -175,6 +175,9 @@ describe('Task 11 CI security regressions', () => {
     expect(workflow).toContain('start-miniapp-devtools-login.mjs start')
     expect(workflow).toContain('start-miniapp-devtools-login.mjs wait')
     expect(workflow).toContain('start-miniapp-devtools-login.mjs cleanup')
+    expect(workflow).toContain('start --cli "$env:WECHAT_DEVTOOLS_CLI"')
+    expect(workflow).toContain('wait --cli "$env:WECHAT_DEVTOOLS_CLI"')
+    expect(workflow).toContain('--results "$env:GITHUB_WORKSPACE/miniapp/test-results"')
   })
 
   it('requires a dedicated real test appid for automator E2E', () => {

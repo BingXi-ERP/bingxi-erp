@@ -152,7 +152,7 @@ jobs:
         run: ./scripts/ci/install-wechat-devtools.ps1
 
       - name: 生成开发者工具一次性登录二维码
-        run: node scripts/ci/start-miniapp-devtools-login.mjs start --cli "$WECHAT_DEVTOOLS_CLI" --results "$GITHUB_WORKSPACE/miniapp/test-results" --timeout-ms 30000
+        run: node scripts/ci/start-miniapp-devtools-login.mjs start --cli "$env:WECHAT_DEVTOOLS_CLI" --results "$env:GITHUB_WORKSPACE/miniapp/test-results" --timeout-ms 30000
 
       - name: 上传一次性登录二维码
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -163,7 +163,7 @@ jobs:
           retention-days: 1
 
       - name: 等待测试微信扫码登录
-        run: node scripts/ci/start-miniapp-devtools-login.mjs wait --cli "$WECHAT_DEVTOOLS_CLI" --results "$GITHUB_WORKSPACE/miniapp/test-results" --timeout-ms 180000
+        run: node scripts/ci/start-miniapp-devtools-login.mjs wait --cli "$env:WECHAT_DEVTOOLS_CLI" --results "$env:GITHUB_WORKSPACE/miniapp/test-results" --timeout-ms 180000
 
       - name: 构建小程序
         run: npm --prefix miniapp run build:mp-weixin
