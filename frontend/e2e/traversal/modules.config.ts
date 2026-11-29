@@ -33,16 +33,41 @@ export interface TraversalModule {
 
 const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
   '/dashboard': ['main'],
-  '/customer': ['profile', 'credit', 'pool', 'assignment', 'leads', 'opportunities', 'collaboration', 'analytics'],
+  '/customer': [
+    'profile',
+    'credit',
+    'pool',
+    'assignment',
+    'leads',
+    'opportunities',
+    'collaboration',
+    'analytics',
+  ],
   '/quotations': ['main'],
   '/sales': ['orders', 'returns', 'contracts', 'custom'],
   '/color-cards/list': ['cards', 'issues', 'color-prices', 'batch-adjust', 'sales-price'],
   '/sales-analysis': ['main'],
   '/supplier': ['profile', 'evaluation', '360'],
-  '/purchase': ['orders', 'receipts', 'inspections', 'returns', 'contracts', 'prices', 'outsourcing'],
+  '/purchase': [
+    'orders',
+    'receipts',
+    'inspections',
+    'returns',
+    'contracts',
+    'prices',
+    'outsourcing',
+  ],
   '/product': ['products', 'sku-mapping', 'supplier-products', 'greige'],
   '/production': ['plan', 'capacity', 'shortage', 'scheduling', 'gantt'],
-  '/dye-batch': ['batches', 'recipes', 'lab-dip', 'bulk-approval', 'production-recipes', 'flow-cards', 'chemicals'],
+  '/dye-batch': [
+    'batches',
+    'recipes',
+    'lab-dip',
+    'bulk-approval',
+    'production-recipes',
+    'flow-cards',
+    'chemicals',
+  ],
   '/wage': ['main', 'labor-contracts', 'social-insurance', 'occupational-health'],
   '/inventory': ['main', 'batches', 'five-dimension'],
   '/warehouse': ['main', 'count', 'transfer', 'adjustment'],
@@ -61,7 +86,15 @@ const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
   '/users': ['users', 'roles', 'departments', 'company', 'security'],
   '/permissions': ['permissions', 'fields', 'data', 'governance'],
   '/print-templates': ['templates', 'targets', 'export-approvals'],
-  '/notification': ['notifications', 'oa', 'email', 'webhooks', 'api-gateway', 'payment-channels', 'import'],
+  '/notification': [
+    'notifications',
+    'oa',
+    'email',
+    'webhooks',
+    'api-gateway',
+    'payment-channels',
+    'import',
+  ],
   '/system-update': ['main', 'failover', 'number-rules'],
   '/advanced': ['main'],
 };
@@ -82,18 +115,43 @@ const BASE_TRAVERSAL_MODULES: TraversalModule[] = [
   { id: 'components-demo', route: '/components-demo', domain: 'core', tier: 'C', noCreate: true },
   { id: 'workflow', route: '/workflow', domain: 'core', tier: 'C', noCreate: true },
   // print-templates 为内置模板只读展示（后端无创建端点），新建断言跳过
-  { id: 'print-templates', route: '/print-templates', domain: 'system', tier: 'A', listApi: '/print-templates', noCreate: true },
+  {
+    id: 'print-templates',
+    route: '/print-templates',
+    domain: 'system',
+    tier: 'A',
+    listApi: '/print-templates',
+    noCreate: true,
+  },
   { id: 'system-update', route: '/system-update', domain: 'system', tier: 'C', noCreate: true },
   { id: 'system-profile', route: '/system/profile', domain: 'system', tier: 'C', noCreate: true },
-  { id: 'security-two-factor', route: '/security/two-factor-setup', domain: 'system', tier: 'C', noCreate: true },
-  { id: 'security-change-password', route: '/security/change-password', domain: 'system', tier: 'C', noCreate: true },
+  {
+    id: 'security-two-factor',
+    route: '/security/two-factor-setup',
+    domain: 'system',
+    tier: 'C',
+    noCreate: true,
+  },
+  {
+    id: 'security-change-password',
+    route: '/security/change-password',
+    domain: 'system',
+    tier: 'C',
+    noCreate: true,
+  },
 
   // ===== finance 域 =====
   { id: 'finance', route: '/finance', domain: 'finance', tier: 'C', noCreate: true },
   { id: 'wage', route: '/wage', domain: 'finance', tier: 'C', noCreate: true },
   { id: 'voucher', route: '/voucher', domain: 'finance', tier: 'B', listApi: '/vouchers' },
   { id: 'finance-report', route: '/finance-report', domain: 'finance', tier: 'C', noCreate: true },
-  { id: 'fixed-assets', route: '/fixed-assets', domain: 'finance', tier: 'B', listApi: '/fixed-assets' },
+  {
+    id: 'fixed-assets',
+    route: '/fixed-assets',
+    domain: 'finance',
+    tier: 'B',
+    listApi: '/fixed-assets',
+  },
   { id: 'ap', route: '/ap', domain: 'finance', tier: 'B', listApi: '/ap/invoices' },
   { id: 'ar', route: '/ar', domain: 'finance', tier: 'B', listApi: '/ar/invoices' },
 
@@ -111,18 +169,51 @@ const BASE_TRAVERSAL_MODULES: TraversalModule[] = [
   // ===== purchase 域 =====
   { id: 'purchase', route: '/purchase', domain: 'purchase', tier: 'C', noCreate: true },
   // 客户集合 GET 在 /crm 组下（mod.rs:515 nest /api/v1/erp/crm）：route-snapshot.txt:359
-  { id: 'customer', route: '/customer', domain: 'crm', tier: 'A', listApi: '/crm/customers', uniqueKey: 'name' },
+  {
+    id: 'customer',
+    route: '/customer',
+    domain: 'crm',
+    tier: 'A',
+    listApi: '/crm/customers',
+    uniqueKey: 'name',
+  },
 
   // ===== supplier 域 =====
   // 供应商集合 GET 在 /purchase 组下（route-snapshot.txt:834）；根级只注册了
   // /suppliers/select 别名（snapshot:934），不存在根级集合 GET——不带前缀的 /suppliers
   // 打 GET 落 404，且 seg3 "suppliers" 虽在白名单（path_utils 词表）也无 GET 契约可寻。
-  { id: 'supplier', route: '/supplier', domain: 'supplier', tier: 'A', listApi: '/purchase/suppliers', uniqueKey: 'name' },
+  {
+    id: 'supplier',
+    route: '/supplier',
+    domain: 'supplier',
+    tier: 'A',
+    listApi: '/purchase/suppliers',
+    uniqueKey: 'name',
+  },
 
   // ===== product/fabric 域 =====
-  { id: 'product', route: '/product', domain: 'product', tier: 'A', listApi: '/products', uniqueKey: 'name' },
-  { id: 'color-cards-list', route: '/color-cards/list', domain: 'fabric', tier: 'B', listApi: '/color-cards' },
-  { id: 'dye-batch', route: '/dye-batch', domain: 'fabric', tier: 'B', listApi: '/production/dye-batches' },
+  {
+    id: 'product',
+    route: '/product',
+    domain: 'product',
+    tier: 'A',
+    listApi: '/products',
+    uniqueKey: 'name',
+  },
+  {
+    id: 'color-cards-list',
+    route: '/color-cards/list',
+    domain: 'fabric',
+    tier: 'B',
+    listApi: '/color-cards',
+  },
+  {
+    id: 'dye-batch',
+    route: '/dye-batch',
+    domain: 'fabric',
+    tier: 'B',
+    listApi: '/production/dye-batches',
+  },
 
   // ===== inventory 域 =====
   { id: 'inventory', route: '/inventory', domain: 'inventory', tier: 'C', noCreate: true },
