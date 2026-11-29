@@ -149,7 +149,11 @@ test.describe('业务工作台导航与旧路径迁移', () => {
         await expect(row).toHaveCount(1);
         await expect(row.getByRole('checkbox', { name: '选择当前行' })).toBeChecked();
       }
-      await expect(page.getByText(`共 ${ids.length} 条`, { exact: true })).toBeVisible();
+      await expect(
+        page
+          .getByRole('form', { name: '色卡价格批量调整表单', exact: true })
+          .getByText(`共 ${ids.length} 条`, { exact: true })
+      ).toBeVisible();
     };
 
     await expectSelectedPriceIds();
