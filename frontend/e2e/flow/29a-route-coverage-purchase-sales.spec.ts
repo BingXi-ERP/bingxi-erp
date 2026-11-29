@@ -1,5 +1,6 @@
 import { test, expect } from '../diagnose-fixture';
 import { loginViaUI, BASE_URL } from './helpers';
+import { visibleWorkspaceElement, visibleWorkspaceTable } from './ui-helpers';
 
 test.describe('100% 前端路由 UI 交互全覆盖', () => {
   test.beforeEach(async ({ page }) => {
@@ -12,7 +13,7 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await page.waitForTimeout(2000);
     const container = page
       .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-form, .el-empty, .el-tabs, .dashboard-container, canvas, .el-result, .error-page, body'
+        '.el-table:visible, .el-table-v2:visible, [role="table"]:visible, .v2-table-wrapper:visible, .el-card:visible, .el-form:visible, .el-empty:visible, .el-tabs:visible, .dashboard-container:visible, canvas:visible, .el-result:visible, .error-page:visible, body:visible'
       )
       .first();
     await container.waitFor({ state: 'visible', timeout: 30_000 });
@@ -21,11 +22,7 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
 
   // 辅助：验证表格+表头
   async function verifyTable(page: import('@playwright/test').Page) {
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const visible = await table.isVisible();
     if (visible) {
@@ -38,7 +35,7 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
 
   // 辅助：验证新建按钮+弹窗
   async function verifyNewButton(page: import('@playwright/test').Page, btnText: string) {
-    const btn = page.locator(`button:has-text("${btnText}")`).first();
+    const btn = visibleWorkspaceElement(page, `button:has-text("${btnText}")`).first();
     await btn.waitFor({ state: 'visible', timeout: 5000 });
     const visible = await btn.isVisible();
     if (visible) {

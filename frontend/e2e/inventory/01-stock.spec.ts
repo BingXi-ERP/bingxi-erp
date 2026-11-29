@@ -21,8 +21,12 @@ test.describe('01 库存调整', () => {
     const transferEntry = page.getByRole('button', { name: /库存调拨/ });
     await expect(transferEntry, '/inventory 应存在"库存调拨"入口').toBeVisible({ timeout: 30000 });
     await transferEntry.click();
-    await expect(page, '点击调拨入口应路由到正规页 /inventory-transfer').toHaveURL(
-      /\/inventory-transfer/
+    await expect(page, '点击调拨入口应路由到仓库工作台调拨页签').toHaveURL(
+      /\/warehouse\?workspace_tab=transfer$/
+    );
+    expect(new URL(page.url()).pathname, '调拨落点 pathname').toBe('/warehouse');
+    expect(new URL(page.url()).search, '调拨工作台 canonical query').toBe(
+      '?workspace_tab=transfer'
     );
     await expect(page.getByRole('heading', { name: '库存调拨' })).toBeVisible({ timeout: 30000 });
   });

@@ -5,6 +5,7 @@
 // 存哪里：本文件，随 e2e/flow 一起被 87 号作业矩阵收集。
 import { test, expect, type Page } from '../diagnose-fixture';
 import { BASE_URL, loginViaUI } from './helpers';
+import { activeWorkspacePane, visibleWorkspaceTable } from './ui-helpers';
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -31,11 +32,9 @@ test.describe('561 销售与胚布域新适配列表响应式', () => {
     test(`${item.label}桌面表格与手机卡片分支`, async ({ page }) => {
       await gotoRoute(page, item.route);
 
-      const card = page.locator(`.${item.mobile}`);
+      const card = activeWorkspacePane(page).locator(`.${item.mobile}`);
       await expect(card, `${item.label}：桌面视口不应渲染手机卡片容器`).toHaveCount(0);
-      const table = page
-        .locator('.main-content .el-table, .main-content .v2-table-wrapper')
-        .first();
+      const table = visibleWorkspaceTable(page).first();
       await expect(table, `${item.label}：桌面视口应显示表格`).toBeVisible();
 
       await page.setViewportSize(PHONE);

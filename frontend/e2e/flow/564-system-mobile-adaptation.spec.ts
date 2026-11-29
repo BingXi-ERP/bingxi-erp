@@ -7,6 +7,7 @@
 // 存哪里：本文件，随 e2e/flow 一起被 87 号作业矩阵收集。
 import { test, expect, type Page } from '../diagnose-fixture';
 import { BASE_URL, loginViaUI } from './helpers';
+import { activeWorkspacePane, visibleWorkspaceTable, workspaceOuterTabs } from './ui-helpers';
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -16,19 +17,16 @@ const CASES = [
     route: '/bpm',
     label: 'BPM审批管理',
     mobile: 'bpm-mobile',
-    table: '.main-content .el-table',
   },
   {
     route: '/data-permission',
     label: '数据权限',
     mobile: 'data-permission-mobile',
-    table: '.main-content .el-table',
   },
   {
     route: '/omni-audit',
     label: '全域审计',
     mobile: 'omni-audit-mobile',
-    table: '.main-content .el-table:visible',
     logsTab: true,
   },
 ];
@@ -48,12 +46,12 @@ test.describe('564 系统管理域四页响应式', () => {
     test(`${item.label}桌面表格与手机卡片分支`, async ({ page }) => {
       await gotoRoute(page, item.route);
       if (item.logsTab) {
-        await page.locator('.el-tabs__item').nth(1).click();
+        await workspaceOuterTabs(page).getByRole('tab', { name: '审计日志', exact: true }).click();
       }
 
-      const card = page.locator(`.${item.mobile}`);
+      const card = activeWorkspacePane(page).locator(`.${item.mobile}`);
       await expect(card, `${item.label}：桌面视口不应渲染手机卡片容器`).toHaveCount(0);
-      const table = page.locator(item.table).first();
+      const table = visibleWorkspaceTable(page).first();
       await expect(table, `${item.label}：桌面视口应显示表格`).toBeVisible();
 
       await page.setViewportSize(PHONE);

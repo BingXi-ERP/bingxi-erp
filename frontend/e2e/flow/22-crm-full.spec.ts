@@ -24,6 +24,12 @@ import {
   isCsrfRejection,
   type IsolatedAuthedSession,
 } from './helpers';
+import {
+  activeWorkspacePane,
+  expectPageLocation,
+  visibleWorkspaceElement,
+  visibleWorkspaceTable,
+} from './ui-helpers';
 
 /**
  * 隔离会话的**原始**鉴权请求：返回服务端原样响应体（与 apiCallExpectFail 一样不收窄），
@@ -1089,23 +1095,19 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
     await page.goto(`${BASE_URL}/customer`);
     await page.waitForTimeout(3000);
     // 等待 Tab 加载
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-tabs')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证搜索输入框存在
-    const searchInput = page
-      .locator(
-        'input[placeholder*="客户编码"], input[placeholder*="客户"], input[placeholder*="线索"]'
-      )
-      .first();
+    const searchInput = visibleWorkspaceElement(
+      page,
+      'input[placeholder*="客户编码"], input[placeholder*="客户"], input[placeholder*="线索"]'
+    ).first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchInput.isVisible();
     if (searchVisible) {
       await searchInput.fill('测试');
       await page.waitForTimeout(500);
       // 点击查询按钮
-      const queryBtn = page.locator('button:has-text("查询")').first();
+      const queryBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
       await queryBtn.waitFor({ state: 'visible', timeout: 3000 });
       const btnVisible = await queryBtn.isVisible();
       if (btnVisible) {
@@ -1113,14 +1115,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
         await page.waitForTimeout(2000);
       }
       // 验证表格不崩溃
-      const tableOk = await page
-        .locator(
-          '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-        )
-        .first()
-        .waitFor({ state: 'visible', timeout: 5000 })
-        .then(() => true);
-      expect(tableOk).toBe(true);
+      await expect(visibleWorkspaceTable(page).first()).toBeVisible({ timeout: 5000 });
       // 清空搜索
       await searchInput.clear();
     }
@@ -1129,12 +1124,9 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   test('客户列表 UI：点击新建客户→弹窗→表单校验', async ({ page }) => {
     await page.goto(`${BASE_URL}/customer`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-tabs')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 点击新建客户按钮
-    const newBtn = page.locator('button:has-text("新建客户")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建客户")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -1181,16 +1173,9 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   test('CRM 线索列表 UI：搜索+表格+状态标签', async ({ page }) => {
     await page.goto(`${BASE_URL}/crm/leads`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证表格加载
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
@@ -1199,49 +1184,35 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
     const headerCount = await headers.count();
     expect(headerCount).toBeGreaterThan(0);
     // 验证搜索框
-    const searchInput = page
-      .locator(
-        'input[placeholder*="线索"], input[placeholder*="公司"], input[placeholder*="联系人"]'
-      )
-      .first();
+    const searchInput = visibleWorkspaceElement(
+      page,
+      'input[placeholder*="线索"], input[placeholder*="公司"], input[placeholder*="联系人"]'
+    ).first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchInput.isVisible();
     if (searchVisible) {
       await searchInput.fill('测试');
-      const queryBtn = page.locator('button:has-text("查询")').first();
+      const queryBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
       await queryBtn.waitFor({ state: 'visible', timeout: 3000 });
       const btnVisible = await queryBtn.isVisible();
       if (btnVisible) {
         await queryBtn.click();
         await page.waitForTimeout(2000);
       }
-      const tableOk = await page
-        .locator(
-          '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-        )
-        .first()
-        .isVisible();
-      expect(tableOk).toBe(true);
+      await expect(visibleWorkspaceTable(page).first()).toBeVisible({ timeout: 5000 });
     }
   });
 
   test('CRM 商机列表 UI：表格+新建按钮', async ({ page }) => {
     await page.goto(`${BASE_URL}/crm/opportunities`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
     // 验证新建商机按钮存在
-    const newBtn = page.locator('button:has-text("新建商机")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建商机")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -1257,45 +1228,24 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
 
   test('CRM 公海池+分配 UI 页面', async ({ page }) => {
     await page.goto(`${BASE_URL}/crm/pool`);
-    await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const bodyVisible = await page.locator('body').isVisible();
-    expect(bodyVisible).toBe(true);
+    await expectPageLocation(page, '/customer', '?workspace_tab=pool');
+    await expect(page.locator('.pool-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('CRM 五维管理+销售分析 UI 页面', async ({ page }) => {
     await page.goto(`${BASE_URL}/five-dimension`);
-    await page.waitForTimeout(3000);
-    await page
-      .locator('.el-card, .el-table, .el-empty, body')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await expectPageLocation(page, '/inventory', '?workspace_tab=five-dimension');
+    await expect(page.locator('.five-dimension-page')).toBeVisible({ timeout: 30_000 });
     await page.goto(`${BASE_URL}/sales-analysis`);
-    await page.waitForTimeout(3000);
-    // isVisible 立即返回，组件异步挂载可能未渲染 → 改用 waitFor 等待可见
-    const container = page.locator('.el-card, .el-table, .el-empty, body').first();
-    await container.waitFor({ state: 'visible', timeout: 15_000 });
-    const visible = await container.isVisible();
-    expect(visible).toBe(true);
+    await expectPageLocation(page, '/sales-analysis', '');
+    await expect(page.locator('.sales-analysis-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('客户管理 UI 页面', async ({ page }) => {
     await page.goto(`${BASE_URL}/customer`);
     await page.waitForTimeout(3000);
-    await page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty, body'
-      )
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     if (tableVisible) {

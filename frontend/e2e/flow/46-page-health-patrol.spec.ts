@@ -1,5 +1,6 @@
 import { test, expect } from '../diagnose-fixture';
 import { loginViaUI, BASE_URL } from './helpers';
+import { visibleWorkspaceElement } from './ui-helpers';
 
 /**
  * 页面崩溃巡检防线（flow/46-page-health-patrol）
@@ -133,12 +134,17 @@ test.describe.serial('页面崩溃巡检（生产崩溃回归防线）', () => {
       const errors: string[] = [];
       page.on('pageerror', err => errors.push(String(err)));
       await page.goto(`${BASE_URL}${path}`, { waitUntil: 'domcontentloaded' });
-      await page
-        .locator('.el-table, .el-card, .el-empty')
-        .first()
-        .waitFor({ state: 'visible', timeout: 15000 });
+      const container =
+        path === '/sales-analysis'
+          ? page
+              .locator(
+                '.sales-analysis-page .el-table:visible, .sales-analysis-page .el-card:visible, .sales-analysis-page .el-empty:visible'
+              )
+              .first()
+          : visibleWorkspaceElement(page, '.el-table, .el-card, .el-empty').first();
+      await container.waitFor({ state: 'visible', timeout: 15000 });
       expect(errors, `${label}(${path}) 不应有未捕获异常`).toHaveLength(0);
-      const hasTable = await page.locator('.el-table, .el-card, .el-empty').first().isVisible();
+      const hasTable = await container.isVisible();
       expect(hasTable, `${label}(${path}) 表格/卡片容器应渲染`).toBe(true);
     }
   });

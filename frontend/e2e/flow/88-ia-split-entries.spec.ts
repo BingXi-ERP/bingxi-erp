@@ -20,6 +20,8 @@ import {
   formItemByExactLabel,
   openFieldDropdownByLabel,
   dropdownItems,
+  expectPageLocation,
+  workspaceOuterTabs,
 } from './ui-helpers';
 import { columnCellTexts, rowCount } from './table-column';
 
@@ -39,13 +41,14 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
     await loginViaUI(page);
   });
 
-  test('旧聚合地址只重定向到用户管理页，侧栏无聚合入口且六个功能页入口齐全', async ({ page }) => {
+  test('旧聚合地址只重定向到用户工作台，三个系统入口唯一且原功能页签可达', async ({ page }) => {
     await page.goto(`${BASE_URL}/system`);
-    await expect(page, '访问 /system 应落到用户管理页').toHaveURL(/\/users$/, {
-      timeout: 30_000,
-    });
-    // 地址栏真实落点（history 路由下 pathname 即路由路径，防止 query 或 hash 伪装成命中）
-    expect(new URL(page.url()).pathname, `实际落点 ${page.url()}`).toBe('/users');
+    await expectPageLocation(
+      page,
+      '/users',
+      '?workspace_tab=users',
+      '访问 /system 应落到用户工作台的用户管理页签'
+    );
 
     await expect(
       page.getByRole('heading', { level: 2, name: '用户管理' }),
@@ -59,12 +62,35 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       '侧栏仍保留系统设置聚合入口'
     ).toHaveCount(0);
 
-    const entries = ['用户管理', '角色管理', '公司信息', '权限管理', '字段权限', 'Webhook 配置'];
+    const entries = ['用户管理', '权限管理', '通知管理'];
     for (const label of entries) {
       await expect(
-        menu.locator('.el-menu-item', { hasText: label }),
-        `侧栏缺少功能页入口 ${label}`
+        menu.getByRole('menuitem', { name: label, exact: true }),
+        `侧栏缺少工作台入口 ${label}`
       ).toHaveCount(1);
+    }
+    for (const label of ['角色管理', '公司信息', '字段权限', 'Webhook 配置']) {
+      await expect(
+        menu.getByRole('menuitem', { name: label, exact: true }),
+        `${label} 已并入工作台，侧栏不得保留旧叶子`
+      ).toHaveCount(0);
+    }
+
+    const tabCases = [
+      ['/users?workspace_tab=users', '用户管理'],
+      ['/users?workspace_tab=roles', '角色管理'],
+      ['/users?workspace_tab=company', '公司信息'],
+      ['/permissions?workspace_tab=permissions', '权限管理'],
+      ['/permissions?workspace_tab=fields', '字段权限'],
+      ['/notification?workspace_tab=webhooks', 'Webhook 配置'],
+    ] as const;
+    for (const [path, label] of tabCases) {
+      await page.goto(`${BASE_URL}${path}`);
+      await expectPageLocation(page, path.split('?')[0], `?${path.split('?')[1]}`);
+      await expect(
+        workspaceOuterTabs(page).getByRole('tab', { name: label, exact: true }),
+        `${label} 页签未激活`
+      ).toHaveAttribute('aria-selected', 'true');
     }
   });
 

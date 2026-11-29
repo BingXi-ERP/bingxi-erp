@@ -40,6 +40,8 @@ import {
   readDyedPieceByNo,
 } from '../flow/helpers';
 
+const SALES_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+
 interface SalesOrderLite {
   id: number;
   order_no: string;
@@ -142,13 +144,14 @@ test.describe('13 UI 发货出库 → 库存四维回写扣减 + 匹号消耗', 
     // UI 发货：/sales 列表按唯一订单号筛本例行 → 「发货」→ 选仓→选库存行(缸号锚定)→
     // 选匹号(第四维)→填数量→确定发货
     await page.goto('/sales');
-    await page.getByPlaceholder('订单号').fill(order.order_no);
-    await page.getByRole('button', { name: '查询', exact: true }).click();
+    const pane = page.locator(SALES_PANE);
+    await pane.getByPlaceholder('订单号', { exact: true }).fill(order.order_no);
+    await pane.getByRole('button', { name: '查询', exact: true }).click();
     await expect(
-      page.getByRole('row').filter({ hasText: order.order_no }).first(),
+      pane.getByRole('row').filter({ hasText: order.order_no }),
       `销售列表应筛出 ${order.order_no}`
     ).toBeVisible({ timeout: 30000 });
-    await page.getByRole('button', { name: '发货', exact: true }).first().click();
+    await pane.getByRole('button', { name: '发货', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: '销售发货' });
     await expect(dialog).toBeVisible();
     await pickSelectIn(dialog, page, '仓库', { optionText: target.name });

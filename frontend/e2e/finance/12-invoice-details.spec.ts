@@ -32,6 +32,8 @@ import {
   BASE_URL,
 } from '../flow/helpers';
 
+const AR_INVOICE_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+
 const CLEANUP: Array<{ path: string; label: string }> = [];
 test.afterEach(async ({ page }) => {
   for (const c of CLEANUP.slice().reverse()) await tryCleanup(page, 'DELETE', c.path, c.label);
@@ -388,7 +390,8 @@ test.describe('12 发票管理建→审批→核销全链回读', () => {
       waitUntil: 'domcontentloaded',
       timeout: 30000,
     });
-    const headerCells = page.locator('.el-table__header-wrapper th .cell');
+    const invoicePane = page.locator(AR_INVOICE_PANE);
+    const headerCells = invoicePane.locator('.el-table__header-wrapper th .cell');
     await expect(headerCells.first(), '发票列表表头应已渲染').toBeVisible({ timeout: 30000 });
     const headerTexts = (await headerCells.allTextContents()).map(t => t.trim());
     const idxStatus = headerTexts.indexOf(INVOICE_COLUMN.STATUS);
@@ -407,7 +410,9 @@ test.describe('12 发票管理建→审批→核销全链回读', () => {
       expect(idx, `表头应含列 ${name}，实际表头=${JSON.stringify(headerTexts)}`).not.toBe(-1);
     }
 
-    const row = page.getByRole('row').filter({ has: page.getByText(invoiceNo, { exact: true }) });
+    const row = invoicePane
+      .getByRole('row')
+      .filter({ has: page.getByText(invoiceNo, { exact: true }) });
     await expect(row, `页面应渲染出该发票行`).toHaveCount(1);
     // 按列下标取格子前先硬断格子数与表头列数一致（防止错位取格把别列文本当判据）。
     const tdCount = await row.locator('td').count();

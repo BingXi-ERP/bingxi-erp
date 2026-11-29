@@ -8,7 +8,7 @@ import {
   genCode,
   BASE_URL,
 } from './helpers';
-import { safeGoto } from './ui-helpers';
+import { expectPageLocation, safeGoto, workspaceOuterTabs } from './ui-helpers';
 
 /**
  * 55 角色 × 页面/列表端点 正/反双向"真断言"（补权限假绿与覆盖缺口）
@@ -413,10 +413,33 @@ test.describe('反向：越权页面/端点看不到且被拒', () => {
     );
   });
 
-  test('accountant：越权读客户/采购单/销售订单/用户 + /customer 页被挡 /403', async ({ page }) => {
+  test('accountant：客户额度页签可达、客户列表页签不渲染，客户/采购/销售/用户端点仍越权', async ({
+    page,
+  }) => {
     await loginAsRole(page, 'accountant');
-    // accountant 权限集不含 customers / purchase-orders / orders / users
-    await assertPageGuardDenied(page, '/customer', 'accountant 越权 /customer');
+    // 工作台入口取页签权限并集：accountant 有 customer-credits:read、无 customers:read。
+    await page.goto(`${BASE_URL}/customer?workspace_tab=credit`, {
+      waitUntil: 'domcontentloaded',
+    });
+    await expectPageLocation(
+      page,
+      '/customer',
+      '?workspace_tab=credit',
+      'accountant 应落到唯一有权的客户额度页签'
+    );
+    const outerTabs = workspaceOuterTabs(page);
+    await expect(
+      outerTabs.getByRole('tab', { name: '客户额度', exact: true }),
+      'accountant 应保留客户额度页签'
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect(
+      outerTabs.getByRole('tab', { name: '客户管理', exact: true }),
+      'accountant 无 customers:read，客户列表页签不得渲染'
+    ).toHaveCount(0);
+    const creditPanel = page.getByRole('tabpanel', { name: '客户额度', exact: true });
+    await expect(creditPanel, 'accountant 的客户额度业务面板应可见').toBeVisible();
+    await expect(creditPanel.locator('.customer-credit .el-table')).toBeVisible();
+
     await assertEndpointDenied(page, '/crm/customers?page=1&page_size=5', 'accountant 越权读客户');
     await assertEndpointDenied(
       page,

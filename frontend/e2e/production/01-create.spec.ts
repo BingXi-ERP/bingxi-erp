@@ -5,19 +5,22 @@ import { applyAuthMocks } from '../smoke/_helpers';
 import { apiCall, ensureTestEntities, getCtx } from '../flow/helpers';
 import { pickSelectIn, fillFieldByLabel, escRe, pickListArray } from '../flow/ui-helpers';
 
+const PRODUCTION_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+
 /**
  * 按状态筛选生产订单列表。
  * 用于把目标状态行集中呈现，确保"造出的工单"对应的状态操作按钮一定在屏内。
  * （本 helper 仅服务状态维度；按单号定位用 filterByOrderNo。）
  */
 async function filterByStatus(page: Page, statusLabel: string): Promise<void> {
-  await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
+  const pane = page.locator(PRODUCTION_PANE);
+  await expect(pane.getByRole('table')).toBeVisible({ timeout: 30000 });
   // 状态筛选是 el-select：不可用 placeholder 正则锚到只读 combobox 的内层 input
   // （click 超时），改为以筛选表单容器（aria-label=生产订单筛选表单）为 root、
   // 精确 label「状态」经 pickSelectIn 锚定，按整串匹配目标状态项。
-  const filterForm = page.getByLabel('生产订单筛选表单');
+  const filterForm = pane.getByLabel('生产订单筛选表单');
   await pickSelectIn(filterForm, page, '状态', { optionText: new RegExp(`^${statusLabel}$`) });
-  await page.getByRole('button', { name: /查询/ }).click();
+  await filterForm.getByRole('button', { name: '查询', exact: true }).click();
 }
 
 /**
@@ -26,9 +29,11 @@ async function filterByStatus(page: Page, statusLabel: string): Promise<void> {
  * like 过滤。用于把列表精确收敛到目标单号。
  */
 async function filterByOrderNo(page: Page, orderNo: string): Promise<void> {
-  await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
-  await page.getByLabel(/订单编号/).fill(orderNo);
-  await page.getByRole('button', { name: /查询/ }).click();
+  const pane = page.locator(PRODUCTION_PANE);
+  await expect(pane.getByRole('table')).toBeVisible({ timeout: 30000 });
+  const filterForm = pane.getByLabel('生产订单筛选表单');
+  await filterForm.getByLabel('订单编号', { exact: true }).fill(orderNo);
+  await filterForm.getByRole('button', { name: '查询', exact: true }).click();
 }
 
 /**
@@ -67,9 +72,9 @@ test.describe('生产计划 - 01 工单创建与排产', () => {
 
   test('生产计划页面可访问', async ({ page }) => {
     await page.goto('/production');
-    await expect(page.getByRole('heading', { name: /生产计划|生产工单/ })).toBeVisible({
-      timeout: 30000,
-    });
+    await expect(
+      page.locator(PRODUCTION_PANE).getByRole('heading', { name: /生产计划|生产工单/ })
+    ).toBeVisible({ timeout: 30000 });
   });
 
   test('新建生产工单', async ({ page }) => {
@@ -101,7 +106,7 @@ test.describe('生产计划 - 01 工单创建与排产', () => {
     }
 
     await page.goto('/production');
-    await page.getByRole('button', { name: '新建订单' }).click();
+    await page.locator(PRODUCTION_PANE).getByRole('button', { name: '新建订单' }).click();
     await expect(page.locator('.el-dialog')).toBeVisible({ timeout: 30000 });
     // 限定到可见 .el-dialog 消除与筛选栏「订单编号」同名 strict；提交按钮真实文案「确定」
     // （production.form.buttonConfirm）；成功提示 production.index.messageCreateSuccess=「创建生产订单成功」。
@@ -155,10 +160,11 @@ test.describe('生产计划 - 01 工单创建与排产', () => {
     await filterByOrderNo(page, target.order_no);
 
     // 真实生效证据：结果含目标单号，且不含干扰单号（证明 order_no 过滤真的下推到 SQL）
-    await expect(page.getByText(target.order_no)).toBeVisible({ timeout: 30000 });
-    await expect(page.getByText(distractor.order_no)).toHaveCount(0);
+    const pane = page.locator(PRODUCTION_PANE);
+    await expect(pane.getByText(target.order_no, { exact: true })).toBeVisible({ timeout: 30000 });
+    await expect(pane.getByText(distractor.order_no, { exact: true })).toHaveCount(0);
 
-    const editBtn = page.getByRole('button', { name: '编辑', exact: true }).first();
+    const editBtn = pane.getByRole('button', { name: '编辑', exact: true });
     await expect(editBtn, '草稿工单应渲染"编辑"按钮').toBeVisible({ timeout: 30000 });
     await editBtn.click();
     // 表单对话框字段标签与筛选栏"订单编号"同名，作用域限定到对话框避免多匹配
@@ -185,7 +191,9 @@ test.describe('生产计划 - 01 工单创建与排产', () => {
     await page.goto('/production');
     await filterByStatus(page, '已审批');
 
-    const planBtn = page.getByRole('button', { name: '计划', exact: true }).first();
+    const planBtn = page
+      .locator(PRODUCTION_PANE)
+      .getByRole('button', { name: '计划', exact: true });
     await expect(planBtn, '已审批工单应渲染"计划"排产按钮').toBeVisible({ timeout: 30000 });
     await planBtn.click();
     await page.getByRole('button', { name: /确定/ }).click();

@@ -36,6 +36,8 @@ import {
   genCode,
 } from '../flow/helpers';
 
+const SALES_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+
 /** 后端 SalesOrderDetail 中本套件用到的字段（create / GET /orders/{id} 均返回） */
 interface SalesOrderLite {
   id: number;
@@ -119,9 +121,10 @@ async function seedSalesOrder(
  */
 async function locateRowByOrderNo(page: Page, orderNo: string) {
   await page.goto('/sales');
-  await page.getByPlaceholder('订单号').fill(orderNo);
-  await page.getByRole('button', { name: '查询', exact: true }).click();
-  const row = page.getByRole('row').filter({ hasText: orderNo });
+  const pane = page.locator(SALES_PANE);
+  await pane.getByPlaceholder('订单号', { exact: true }).fill(orderNo);
+  await pane.getByRole('button', { name: '查询', exact: true }).click();
+  const row = pane.getByRole('row').filter({ hasText: orderNo });
   await expect(row, `按订单号 ${orderNo} 应筛选出本例专属行`).toHaveCount(1, {
     timeout: 30000,
   });
@@ -129,7 +132,7 @@ async function locateRowByOrderNo(page: Page, orderNo: string) {
 
 /** 筛选到本例唯一行后，在页面作用域按精确名取行内操作按钮（V2Table 固定列与主行分属不同 DOM row） */
 function orderActionBtn(page: Page, name: string) {
-  return page.getByRole('button', { name, exact: true }).first();
+  return page.locator(SALES_PANE).getByRole('button', { name, exact: true });
 }
 
 test.describe('03 销售订单审批', () => {

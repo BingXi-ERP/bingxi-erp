@@ -38,8 +38,11 @@ test.describe('system 页面冒烟测试', () => {
     // /system 只保留重定向，旧地址必须可达且不落 404，落点是 /users
     await gotoWithRetry(page, '/system');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
-    await expect(page, '/system 应重定向到 /users').toHaveURL(/\/users$/);
+    await expect(page, '/system 应重定向到 /users?workspace_tab=users').toHaveURL(
+      /\/users\?workspace_tab=users$/
+    );
     expect(new URL(page.url()).pathname, '重定向落点 pathname').toBe('/users');
+    expect(new URL(page.url()).search, '用户工作台 canonical query').toBe('?workspace_tab=users');
     await expect(page.getByRole('heading', { name: '用户管理' })).toBeVisible({ timeout: 30_000 });
   });
 });

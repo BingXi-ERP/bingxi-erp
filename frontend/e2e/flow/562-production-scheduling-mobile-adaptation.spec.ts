@@ -5,6 +5,7 @@
 // 存哪里：本文件，随 e2e/flow 一起被 87 号作业矩阵收集。
 import { test, expect, type Page } from '../diagnose-fixture';
 import { BASE_URL, loginViaUI } from './helpers';
+import { activeWorkspacePane, visibleWorkspaceElement, visibleWorkspaceTable } from './ui-helpers';
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -63,21 +64,15 @@ test.describe('562 生产与排程域新适配响应式', () => {
     test(`${item.label}桌面表格与手机分支`, async ({ page }) => {
       await gotoRoute(page, item.route);
 
-      const card = page.locator(`.${item.mobile}`);
+      const card = activeWorkspacePane(page).locator(`.${item.mobile}`);
       await expect(card, `${item.label}：桌面视口不应渲染手机卡片或滚动提示`).toHaveCount(0);
-      const main = page
-        .locator(
-          '.main-content .el-table, .main-content .v2-table-wrapper, .main-content .gantt-chart-container'
-        )
-        .first();
+      const main = visibleWorkspaceElement(page, `${item.desktop}, .gantt-chart-container`).first();
       await expect(main, `${item.label}：桌面视口应渲染主内容`).toBeVisible();
 
       await page.setViewportSize(PHONE);
       await expect(card, `${item.label}：手机视口卡片容器或滚动提示必须出现`).toBeVisible();
       if (item.desktopExits) {
-        const table = page
-          .locator('.main-content .el-table, .main-content .v2-table-wrapper')
-          .first();
+        const table = visibleWorkspaceTable(page).first();
         await expect(table, `${item.label}：手机视口表格必须退场`).toBeHidden();
       }
 

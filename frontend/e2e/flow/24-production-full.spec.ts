@@ -14,6 +14,12 @@ import {
   verifyDownloadEndpointHealthy,
   ensureTestEntities,
 } from './helpers';
+import {
+  activeWorkspacePane,
+  expectPageLocation,
+  visibleWorkspaceElement,
+  visibleWorkspaceTable,
+} from './ui-helpers';
 
 test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
   test.beforeEach(async ({ page }) => {
@@ -256,16 +262,16 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
   test('产能分析 UI：筛选+图表', async ({ page }) => {
     await page.goto(`${BASE_URL}/capacity`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-card, .el-table, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证日期选择器存在
-    const datePicker = page.locator('.el-date-editor, input[placeholder*="日期"]').first();
+    const datePicker = visibleWorkspaceElement(
+      page,
+      '.el-date-editor, input[placeholder*="日期"]'
+    ).first();
     await datePicker.waitFor({ state: 'visible', timeout: 5000 });
     const dateVisible = await datePicker.isVisible();
     // 验证工作中心选择
-    const select = page.locator('.el-select').first();
+    const select = visibleWorkspaceElement(page, '.el-select').first();
     await select.waitFor({ state: 'visible', timeout: 5000 });
     const selectVisible = await select.isVisible();
     expect(dateVisible || selectVisible).toBe(true);
@@ -273,28 +279,16 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
 
   test('排程 UI：表格+甘特图入口', async ({ page }) => {
     await page.goto(`${BASE_URL}/scheduling`);
-    await page.waitForTimeout(3000);
-    await page
-      .locator('.el-card, .el-table, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const bodyOk = await page.locator('body').isVisible();
-    expect(bodyOk).toBe(true);
+    await expectPageLocation(page, '/production', '?workspace_tab=scheduling');
+    await expect(page.locator('.scheduling-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('染色配方 UI：搜索+新建弹窗+色号字段', async ({ page }) => {
     await page.goto(`${BASE_URL}/dye-recipe`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证表格有数据
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
@@ -308,7 +302,7 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
     const hasColorName = headerTexts.some(h => h.includes('颜色') || h.includes('色名'));
     expect(hasColorNo || hasColorName).toBe(true);
     // 新建配方
-    const newBtn = page.locator('button:has-text("新建配方")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建配方")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -334,20 +328,13 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
   test('缸号列表 UI：搜索+新建+状态标签', async ({ page }) => {
     await page.goto(`${BASE_URL}/dye-batch`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
     // 新建批次
-    const newBtn = page.locator('button:has-text("新建批次")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建批次")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -364,11 +351,8 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
   test('质量标准 UI：列表+新建', async ({ page }) => {
     await page.goto(`${BASE_URL}/quality`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-tabs')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const newBtn = page.locator('button:has-text("新建标准")').first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建标准")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -384,31 +368,19 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
 
   test('成本归集 UI：列表+分析', async ({ page }) => {
     await page.goto(`${BASE_URL}/cost`);
-    await page.waitForTimeout(3000);
-    await page
-      .locator('.el-card, .el-table, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const bodyOk = await page.locator('body').isVisible();
-    expect(bodyOk).toBe(true);
+    await expectPageLocation(page, '/fixed-assets', '?workspace_tab=cost');
+    await expect(page.locator('.cost-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('缺料预警 UI 页面', async ({ page }) => {
     await page.goto(`${BASE_URL}/material-shortage`);
-    await page.waitForTimeout(3000);
-    await page
-      .locator('.el-card, .el-table, .el-empty, body')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const bodyOk = await page.locator('body').isVisible();
-    expect(bodyOk).toBe(true);
+    await expectPageLocation(page, '/production', '?workspace_tab=shortage');
+    await expect(page.locator('.material-shortage-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('排程甘特图 UI 页面', async ({ page }) => {
     await page.goto(`${BASE_URL}/scheduling/gantt`);
-    await page.waitForTimeout(3000);
-    await page.locator('.el-card, body').first().waitFor({ state: 'visible', timeout: 30_000 });
-    const bodyOk = await page.locator('body').isVisible();
-    expect(bodyOk).toBe(true);
+    await expectPageLocation(page, '/production', '?workspace_tab=gantt');
+    await expect(page.locator('.scheduling-gantt')).toBeVisible({ timeout: 30_000 });
   });
 });

@@ -12,6 +12,7 @@ import {
   safePostAction,
   verifyEndpointHealthy,
 } from './helpers';
+import { activeWorkspacePane, visibleWorkspaceElement, visibleWorkspaceTable } from './ui-helpers';
 
 test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test.beforeEach(async ({ page }) => {
@@ -128,27 +129,19 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test('固定资产列表 UI：搜索+新建弹窗+折旧按钮', async ({ page }) => {
     await page.goto(`${BASE_URL}/fixed-assets`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 搜索
-    const searchBtn = page.locator('button:has-text("查询")').first();
+    const searchBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
     await searchBtn.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchBtn.isVisible();
     if (searchVisible) {
       await searchBtn.click();
       await page.waitForTimeout(2000);
-      const tableOk = await page
-        .locator(
-          '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-        )
-        .first()
-        .isVisible();
+      const tableOk = await visibleWorkspaceTable(page).first().isVisible();
       expect(tableOk).toBe(true);
     }
     // 新建资产
-    const newBtn = page.locator('button:has-text("新建资产")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建资产")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -171,11 +164,8 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test('预算列表 UI：搜索+新建弹窗', async ({ page }) => {
     await page.goto(`${BASE_URL}/budget`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const newBtn = page.locator('button:has-text("新建方案")').first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建方案")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -192,11 +182,8 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test('资金管理 UI：新建账户+转账按钮', async ({ page }) => {
     await page.goto(`${BASE_URL}/fund`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-tabs')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const newBtn = page.locator('button:has-text("新建账户")').first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建账户")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -210,11 +197,14 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
     }
     // 验证转账按钮：按钮在“转账记录”Tab 内（默认激活 account），需先切 Tab
     // 真实按钮文本是“新建转账”（fund.transferTab.buttonNewTransfer），非“账户转账”
-    const transferTabItem = page.locator('.el-tabs__item:has-text("转账记录")').first();
+    const transferTabItem = visibleWorkspaceElement(
+      page,
+      '.el-tabs__item:has-text("转账记录")'
+    ).first();
     await transferTabItem.waitFor({ state: 'visible', timeout: 10_000 });
     await transferTabItem.click();
     // 等 Tab 面板激活（aria-selected 或按钮可见）
-    const transferBtn = page.locator('button:has-text("新建转账")').first();
+    const transferBtn = visibleWorkspaceElement(page, 'button:has-text("新建转账")').first();
     await transferBtn.waitFor({ state: 'visible', timeout: 10_000 });
     const transferVisible = await transferBtn.isVisible();
     expect(transferVisible).toBe(true);
@@ -223,11 +213,8 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test('币种管理 UI：新建币种+新增汇率', async ({ page }) => {
     await page.goto(`${BASE_URL}/currency`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-tabs')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const newBtn = page.locator('button:has-text("新建币种")').first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建币种")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -244,11 +231,8 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test('会计期间 UI：新建期间+初始化年度', async ({ page }) => {
     await page.goto(`${BASE_URL}/accounting-period`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const newBtn = page.locator('button:has-text("新建期间")').first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建期间")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -261,7 +245,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
       await page.locator('.el-dialog__headerbtn').first().click();
     }
     // 验证初始化年度按钮（dialog 关闭动画可能遮挡，给足 10s）
-    const initBtn = page.locator('button:has-text("初始化年度")').first();
+    const initBtn = visibleWorkspaceElement(page, 'button:has-text("初始化年度")').first();
     await initBtn.waitFor({ state: 'visible', timeout: 10_000 });
     const initVisible = await initBtn.isVisible();
     expect(initVisible).toBe(true);
@@ -270,11 +254,11 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test('应收对账 UI：新建对账+搜索', async ({ page }) => {
     await page.goto(`${BASE_URL}/ar-reconciliation`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const newBtn = page.locator('button:has-text("新增对账"), button:has-text("新建对账")').first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const newBtn = visibleWorkspaceElement(
+      page,
+      'button:has-text("新增对账"), button:has-text("新建对账")'
+    ).first();
     await newBtn.waitFor({ state: 'visible', timeout: 10_000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -290,17 +274,15 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test('应付管理 UI 页面', async ({ page }) => {
     await page.goto(`${BASE_URL}/ap`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-tabs')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    const apPage = page.locator('.ap-page');
+    await apPage.waitFor({ state: 'visible', timeout: 30_000 });
     // “生成对账”按钮在“对账管理”Tab 内（默认激活 invoice），需先切 Tab
-    const recTabItem = page.locator('.el-tabs__item:has-text("对账管理")').first();
+    const recTabItem = apPage.locator('.el-tabs__item:has-text("对账管理")').first();
     await recTabItem.waitFor({ state: 'visible', timeout: 10_000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     await recTabItem.click({ force: true });
-    const genBtn = page.locator('button:has-text("生成对账")').first();
+    const genBtn = apPage.getByRole('button', { name: '生成对账', exact: true });
     await genBtn.waitFor({ state: 'visible', timeout: 10_000 });
     const genVisible = await genBtn.isVisible();
     expect(genVisible).toBe(true);
@@ -309,16 +291,13 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   test('财务报表 UI：生成+导出', async ({ page }) => {
     await page.goto(`${BASE_URL}/finance-report`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-card, .el-table, .el-form')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证生成报表按钮
-    const genBtn = page.locator('button:has-text("生成报表")').first();
+    const genBtn = visibleWorkspaceElement(page, 'button:has-text("生成报表")').first();
     await genBtn.waitFor({ state: 'visible', timeout: 5000 });
     const genVisible = await genBtn.isVisible();
     // 验证导出按钮
-    const exportBtn = page.locator('button:has-text("导出")').first();
+    const exportBtn = visibleWorkspaceElement(page, 'button:has-text("导出")').first();
     await exportBtn.waitFor({ state: 'visible', timeout: 5000 });
     const exportVisible = await exportBtn.isVisible();
     expect(genVisible || exportVisible).toBe(true);

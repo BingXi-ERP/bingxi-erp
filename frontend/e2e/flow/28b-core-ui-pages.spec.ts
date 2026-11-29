@@ -6,6 +6,7 @@ import {
   clickNewAndVerifyDialog,
   verifyRequiredValidation,
   closeDialogByX,
+  expectPageLocation,
 } from './ui-helpers';
 
 test.describe('核心业务流程真实 UI 交互验证', () => {
@@ -99,13 +100,8 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   // ================================================================
   test('成本归集列表 UI', async ({ page }) => {
     await page.goto(`${BASE_URL}/cost`);
-    await page.waitForTimeout(3000);
-    await page
-      .locator('.el-card, .el-table, .el-empty, body')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const bodyOk = await page.locator('body').isVisible();
-    expect(bodyOk).toBe(true);
+    await expectPageLocation(page, '/fixed-assets', '?workspace_tab=cost');
+    await expect(page.locator('.cost-page')).toBeVisible({ timeout: 30_000 });
   });
 
   // ================================================================

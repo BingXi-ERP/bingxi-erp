@@ -391,7 +391,7 @@ test.describe('22 质检到退货全流程契约链', () => {
     });
     await completeViaUI(page, insp.inspection_no, '150', '50', 'fail', '不合格');
 
-    // 行操作「生成退货」→ /purchase-return 新建对话框（预填派生）
+    // 行操作「生成退货」→ 采购工作台退货页签；触发参数消费后只保留 canonical URL
     const inspRow = page.getByRole('row').filter({ hasText: insp.inspection_no }).first();
     const rtnBtn = inspRow.getByRole('button', { name: '生成退货', exact: true });
     await expect(
@@ -401,7 +401,12 @@ test.describe('22 质检到退货全流程契约链', () => {
       timeout: 10_000,
     });
     await rtnBtn.click();
-    await page.waitForURL('**/purchase-return**', { timeout: 30_000 });
+    await page.waitForURL(/\/purchase\?workspace_tab=returns$/, { timeout: 30_000 });
+    await expect(page).not.toHaveURL(/fromInspection|purchase-return/);
+    await expect(page.getByRole('tab', { name: '采购退货', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
     const dlg = page.locator('.el-dialog:visible').first();
     await expect(dlg).toBeVisible({ timeout: 30_000 });
 

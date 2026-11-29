@@ -14,6 +14,7 @@ import {
   seedDyedOutboundBundle,
   readDyedPieceByNo,
 } from './helpers';
+import { visibleWorkspaceTable } from './ui-helpers';
 
 test.describe('采购退货完整流程', () => {
   test.beforeEach(async ({ page }) => {
@@ -147,12 +148,7 @@ test.describe('采购退货完整流程', () => {
     // UI 验证：访问采购退货列表页
     await page.goto('/purchase-return');
     await page.waitForTimeout(2000);
-    const tableVisible = await page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first()
-      .isVisible();
+    const tableVisible = await visibleWorkspaceTable(page).first().isVisible();
     expect(tableVisible).toBe(true);
   });
 

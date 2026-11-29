@@ -1,5 +1,6 @@
 import { test, expect } from '../diagnose-fixture';
 import { loginViaUI, apiCallRaw, apiCallExpectFail, BASE_URL } from './helpers';
+import { visibleWorkspaceElement, visibleWorkspaceTable } from './ui-helpers';
 
 /**
  * Wave E P6 打印目标持久化与校验锁，兼 BUG-002 假成功族回归
@@ -41,7 +42,9 @@ test.describe('打印目标持久化与校验', () => {
         enabled: true,
       });
       createdId = Number(created?.id);
-      expect(createdId, `新建应返回带主键的行，实际：${JSON.stringify(created)}`).toBeGreaterThan(0);
+      expect(createdId, `新建应返回带主键的行，实际：${JSON.stringify(created)}`).toBeGreaterThan(
+        0
+      );
       expect(created.kind).toBe('network');
       expect(created.host).toBe('127.0.0.1');
       expect(created.port).toBe(9100);
@@ -143,13 +146,16 @@ test.describe('打印目标持久化与校验', () => {
         `模板出参应回显单据类型查找键，实得：${JSON.stringify(created).slice(0, 200)}`
       ).toBe('sales_order');
 
-      const list = await apiCallRaw<Array<Record<string, unknown>>>(page, 'GET', '/print-templates');
+      const list = await apiCallRaw<Array<Record<string, unknown>>>(
+        page,
+        'GET',
+        '/print-templates'
+      );
       const mine = list.find(r => r.template_code === tcode);
       expect(mine, `刷新读回列表应含模板 ${tcode}，证明落库非内存影子存储`).toBeTruthy();
-      expect(
-        String(mine?.doc_type ?? ''),
-        '读回的模板必须保留 doc_type（列表与详情同口径）'
-      ).toBe('sales_order');
+      expect(String(mine?.doc_type ?? ''), '读回的模板必须保留 doc_type（列表与详情同口径）').toBe(
+        'sales_order'
+      );
     } finally {
       if (tid) await apiCallRaw(page, 'DELETE', `/print-templates/${tid}`);
     }
@@ -212,7 +218,7 @@ test.describe('打印目标持久化与校验', () => {
   test('打印目标页可达且健康', async ({ page }) => {
     await page.goto(`${BASE_URL}/print-targets`);
     expect(page.url(), '超管应能进入打印目标页，不应被重定向到登录').not.toContain('/login');
-    await expect(page.locator('.page-title')).toBeVisible();
-    await expect(page.locator('.el-table').first()).toBeVisible();
+    await expect(visibleWorkspaceElement(page, '.page-title').first()).toBeVisible();
+    await expect(visibleWorkspaceTable(page).first()).toBeVisible();
   });
 });
