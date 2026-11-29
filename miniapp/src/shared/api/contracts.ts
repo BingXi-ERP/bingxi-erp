@@ -38,6 +38,8 @@ export const PRODUCTS_PATH = `${API_BASE_PATH}/products`
 
 export const PRODUCT_COLORS_PATH = `${API_BASE_PATH}/products/{id}/colors`
 
+export const PRODUCT_COLOR_DETAIL_PATH = `${PRODUCT_COLORS_PATH}/{color_id}`
+
 export const PRODUCT_DETAIL_PATH = `${API_BASE_PATH}/products/{id}`
 
 export const PRODUCT_SELECT_PATH = `${API_BASE_PATH}/products/select`

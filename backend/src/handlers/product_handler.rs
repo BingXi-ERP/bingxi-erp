@@ -183,7 +183,7 @@ pub struct CreateProductColorRequest {
     pub pantone_code: Option<String>,
     pub color_type: String,
     pub dye_formula: Option<String>,
-    pub extra_cost: f64,
+    pub extra_cost: Decimal,
     /// 色牢度等级（GB 18401 九档，可空即未录入）。取值域由服务层词表判定。
     pub color_fastness_grade: Option<String>,
 }
@@ -196,7 +196,7 @@ pub struct UpdateProductColorRequest {
     pub pantone_code: Option<String>,
     pub color_type: Option<String>,
     pub dye_formula: Option<String>,
-    pub extra_cost: Option<f64>,
+    pub extra_cost: Option<Decimal>,
     pub is_active: Option<bool>,
     /// 色牢度等级（单层条件更新，键缺席即不改；显式空串按清空该列处理）
     pub color_fastness_grade: Option<String>,
@@ -665,13 +665,35 @@ pub async fn create_product_color(
     )))
 }
 
+async fn require_product_color(
+    state: &AppState,
+    product_id: i32,
+    color_id: i32,
+) -> Result<(), AppError> {
+    use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
+
+    let exists = product_color::Entity::find_by_id(color_id)
+        .filter(product_color::Column::ProductId.eq(product_id))
+        .one(&*state.db)
+        .await?
+        .is_some();
+    if !exists {
+        return Err(AppError::not_found(format!(
+            "产品色号 ID {} 不存在",
+            color_id
+        )));
+    }
+    Ok(())
+}
+
 /// 更新产品色号
 pub async fn update_product_color(
     State(state): State<AppState>,
     auth: AuthContext,
-    Path((_product_id, color_id)): Path<(i32, i32)>,
+    Path((product_id, color_id)): Path<(i32, i32)>,
     Json(req): Json<UpdateProductColorRequest>,
 ) -> Result<Json<ApiResponse<product_color::Model>>, AppError> {
+    require_product_color(&state, product_id, color_id).await?;
     let product_service = ProductService::new(state.db.clone(), state.search_client.clone());
 
     // 批次 330 v10 复审 P3 修复：使用参数对象替代多参数
@@ -698,8 +720,9 @@ pub async fn update_product_color(
 pub async fn delete_product_color(
     State(state): State<AppState>,
     auth: AuthContext,
-    Path((_product_id, color_id)): Path<(i32, i32)>,
+    Path((product_id, color_id)): Path<(i32, i32)>,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
+    require_product_color(&state, product_id, color_id).await?;
     let product_service = ProductService::new(state.db.clone(), state.search_client.clone());
     // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
     product_service

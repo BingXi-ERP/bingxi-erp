@@ -34,7 +34,7 @@ pub struct CreateProductColorInput {
     pub pantone_code: Option<String>,
     pub color_type: String,
     pub dye_formula: Option<String>,
-    pub extra_cost: f64,
+    pub extra_cost: Decimal,
     /// 色牢度等级（GB 18401 九档，可空即未考核或未录入）。取值域由 color_fastness 词表判定。
     pub color_fastness_grade: Option<String>,
 }
@@ -53,7 +53,7 @@ pub struct UpdateProductColorParams {
     /// 染色配方
     pub dye_formula: Option<String>,
     /// 额外成本
-    pub extra_cost: Option<f64>,
+    pub extra_cost: Option<Decimal>,
     /// 是否启用
     pub is_active: Option<bool>,
     /// 色牢度等级（GB 18401 九档，单层条件更新，键缺席即不改，空串按清空语义处理）
@@ -375,6 +375,15 @@ pub fn validate_product_grade(value: Option<&str>) -> Result<(), AppError> {
         return Err(AppError::validation_displayable(format!(
             "产品等级「{v}」不在词表内，允许值：优等品、一等品、合格品"
         )));
+    }
+    Ok(())
+}
+
+pub fn validate_product_color_extra_cost(value: Decimal) -> Result<(), AppError> {
+    if value < Decimal::ZERO || value > Decimal::new(9_999_999_999, 2) || value.scale() > 2 {
+        return Err(AppError::validation_displayable(
+            "色号额外成本必须为非负数，最多两位小数且不超过 99999999.99",
+        ));
     }
     Ok(())
 }

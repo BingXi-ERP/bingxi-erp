@@ -13,6 +13,7 @@ import {
   COLOR_CARD_ITEM_DETAIL_PATH,
   COLOR_CARD_ITEMS_PATH,
   COLOR_CARDS_PATH,
+  PRODUCT_COLOR_DETAIL_PATH,
   PRODUCT_COLORS_PATH,
   PRODUCT_DETAIL_PATH,
   PRODUCT_SELECT_PATH,
@@ -20,7 +21,11 @@ import {
 } from '../../src/shared/api/contracts'
 import { colorCardService } from '../../src/features/catalog/services/colorCards'
 import { productService } from '../../src/features/catalog/services/products'
-import { productSchema } from '../../src/features/catalog/types'
+import {
+  productColorInputSchema,
+  productSchema,
+  updateProductColorInputSchema,
+} from '../../src/features/catalog/types'
 
 const product = {
   id: 3,
@@ -247,6 +252,67 @@ describe('catalog services', () => {
     const payload = { name: '全棉坯布', standard_price: '25.50', width: null }
     await expect(productService.create(payload)).resolves.toEqual(product)
     expect(post).toHaveBeenCalledWith(PRODUCTS_PATH, payload)
+  })
+
+  it('creates, updates and deletes product colors through resolved paths', async () => {
+    post.mockResolvedValue(color)
+    put.mockResolvedValue(color)
+    del.mockResolvedValue(undefined)
+    const payload = {
+      color_no: '黑色',
+      color_name: '黑色',
+      color_type: '常规色',
+      extra_cost: '12.34',
+    }
+
+    await expect(productService.createColor(3, payload)).resolves.toEqual(color)
+    await expect(productService.updateColor(3, 5, payload)).resolves.toEqual(color)
+    await productService.deleteColor(3, 5)
+    expect(post).toHaveBeenCalledWith(PRODUCT_COLORS_PATH, payload, { pathParams: { id: 3 } })
+    expect(put).toHaveBeenCalledWith(PRODUCT_COLOR_DETAIL_PATH, payload, {
+      pathParams: { id: 3, color_id: 5 },
+    })
+    expect(del).toHaveBeenCalledWith(PRODUCT_COLOR_DETAIL_PATH, {
+      pathParams: { id: 3, color_id: 5 },
+    })
+  })
+
+  it('preserves explicit empty strings when clearing optional product color fields', async () => {
+    post.mockResolvedValue(color)
+    put.mockResolvedValue(color)
+    const payload = {
+      pantone_code: '',
+      dye_formula: '',
+      color_fastness_grade: '',
+    }
+
+    expect(updateProductColorInputSchema.parse(payload)).toEqual(payload)
+    await productService.updateColor(3, 5, payload)
+    expect(put).toHaveBeenCalledWith(PRODUCT_COLOR_DETAIL_PATH, payload, {
+      pathParams: { id: 3, color_id: 5 },
+    })
+  })
+
+  it('enforces product color cost and nullable field contracts at the input boundary', () => {
+    expect(
+      productColorInputSchema.safeParse({
+        color_no: 'BLACK',
+        color_name: '黑色',
+        color_type: '常规色',
+        extra_cost: '99999999.99',
+      }).success,
+    ).toBe(true)
+    for (const extra_cost of ['100000000.00', '1.234', '-0.01']) {
+      expect(
+        productColorInputSchema.safeParse({
+          color_no: 'BLACK',
+          color_name: '黑色',
+          color_type: '常规色',
+          extra_cost,
+        }).success,
+      ).toBe(false)
+    }
+    expect(updateProductColorInputSchema.safeParse({ pantone_code: null }).success).toBe(false)
   })
 
   it('rejects drifted create responses instead of trusting them', async () => {

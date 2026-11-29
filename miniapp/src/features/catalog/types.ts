@@ -194,11 +194,28 @@ export const productColorSchema = z.strictObject({
   extra_cost: z.string(),
   color_fastness_grade: z.string().nullable().optional(),
   is_active: z.boolean(),
-  created_at: z.string().optional(),
-  updated_at: z.string().optional(),
+  created_at: z.string(),
+  updated_at: z.string(),
 })
 
 export type ProductColor = z.infer<typeof productColorSchema>
+
+export const productColorInputSchema = z.strictObject({
+  color_no: z.string().min(1),
+  color_name: z.string().min(1),
+  pantone_code: z.string().optional(),
+  color_type: z.string().min(1),
+  dye_formula: z.string().optional(),
+  extra_cost: z.string().regex(/^\d{1,8}(?:\.\d{1,2})?$/),
+  color_fastness_grade: z.string().optional(),
+})
+
+export const updateProductColorInputSchema = productColorInputSchema.partial().extend({
+  is_active: z.boolean().optional(),
+})
+
+export type ProductColorInput = z.infer<typeof productColorInputSchema>
+export type UpdateProductColorInput = z.infer<typeof updateProductColorInputSchema>
 
 export const colorCardStatusSchema = z.enum([
   'draft',

@@ -19,12 +19,49 @@
           <MoneyText :value="product.standard_price" currency />
         </view>
         <view class="catalog__colors">
-          <text class="catalog__section-title">{{ t('catalog.colors') }}</text>
+          <view class="catalog__colors-title">
+            <text class="catalog__section-title">{{ t('catalog.colors') }}</text>
+            <PermissionButton
+              permission="products:update"
+              :can="session.can"
+              size="small"
+              @click="addColor"
+            >
+              {{ t('catalog.addProductColor') }}
+            </PermissionButton>
+          </view>
           <view v-for="color in colors" :key="color.id" class="catalog__color">
-            <text>{{ color.color_no }} {{ color.color_name }}</text>
-            <MoneyText :value="color.extra_cost" currency />
+            <view>
+              <text>{{ color.color_no }} {{ color.color_name }}</text>
+              <MoneyText :value="color.extra_cost" currency />
+            </view>
+            <view class="catalog__color-actions">
+              <PermissionButton
+                permission="products:update"
+                :can="session.can"
+                size="small"
+                @click="editColor(color)"
+              >
+                {{ t('catalog.editProductColor') }}
+              </PermissionButton>
+              <PermissionButton
+                permission="products:update"
+                :can="session.can"
+                size="small"
+                @click="deleteColor(color)"
+              >
+                {{ t('catalog.deleteProductColor') }}
+              </PermissionButton>
+            </view>
           </view>
         </view>
+        <ProductColorEditor
+          v-if="editorOpen"
+          :product-id="product.id"
+          :color="editingColor"
+          @saved="onColorSaved"
+          @cancel="editorOpen = false"
+        />
       </view>
     </StateView>
 
@@ -55,6 +92,7 @@ import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
 import StatusTag from '../../../../shared/ui/StatusTag.vue'
 import DetailPageTemplate from '../../../../shared/ui/templates/DetailPageTemplate.vue'
+import ProductColorEditor from '../../components/ProductColorEditor.vue'
 import { PRODUCT_SAVED_EVENT } from '../../composables/useProductForm'
 import { productService } from '../../services/products'
 import type { Product, ProductColor } from '../../types'
@@ -65,6 +103,8 @@ const colors = ref<ProductColor[]>([])
 const status = ref<'loading' | 'empty' | 'error' | 'success'>('loading')
 const message = ref('')
 const productId = ref(0)
+const editorOpen = ref(false)
+const editingColor = ref<ProductColor | null>(null)
 
 onLoad((query) => {
   productId.value = Number(query?.id)
@@ -79,6 +119,41 @@ onHide(() => uni.$off(PRODUCT_SAVED_EVENT, onProductSaved))
 
 function editProduct() {
   uni.navigateTo({ url: `/features/catalog/pages/products/form?id=${productId.value}` })
+}
+
+function addColor() {
+  editingColor.value = null
+  editorOpen.value = true
+}
+
+function editColor(color: ProductColor) {
+  editingColor.value = color
+  editorOpen.value = true
+}
+
+async function onColorSaved() {
+  editorOpen.value = false
+  editingColor.value = null
+  await load()
+}
+
+function deleteColor(color: ProductColor) {
+  uni.showModal({
+    content: t('catalog.deleteProductColorConfirm'),
+    success: async (result) => {
+      if (!result.confirm) return
+      try {
+        await productService.deleteColor(productId.value, color.id)
+        uni.showToast({ title: t('catalog.productColorDeleted'), icon: 'success' })
+        await load()
+      } catch (error) {
+        message.value = isAppError(error) ? error.message : t('catalog.productColorDeleteFailed')
+        logger.error('products.color_delete_failed', {
+          code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
+        })
+      }
+    },
+  })
 }
 
 async function load() {
@@ -139,6 +214,17 @@ async function load() {
 
 .catalog__colors {
   margin-top: var(--space-3);
+}
+
+.catalog__colors-title,
+.catalog__color-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.catalog__colors-title {
+  align-items: center;
+  justify-content: space-between;
 }
 
 .catalog__section-title {

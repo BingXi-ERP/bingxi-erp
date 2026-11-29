@@ -28,3 +28,6 @@ export const PRODUCT_GRADE_TOKENS = {
 /** 安全类别的落库值是 ASCII 码（A/B/C），展示标签（A类等）才走 i18n。 */
 export const SAFETY_CLASSES = ['A', 'B', 'C'] as const
 export type SafetyClass = (typeof SAFETY_CLASSES)[number]
+
+export const COLOR_FASTNESS_GRADES = ['1', '1-2', '2', '2-3', '3', '3-4', '4', '4-5', '5'] as const
+export type ColorFastnessGrade = (typeof COLOR_FASTNESS_GRADES)[number]
