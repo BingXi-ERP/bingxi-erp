@@ -388,6 +388,7 @@ export function usePrRtn() {
         }));
       if (formData.items.length === 0) {
         logger.error('[purchase-return] 质检单无不合格明细，退货单无可派生行', { inspectionId });
+        return false;
       }
       return true;
     } catch (error) {
