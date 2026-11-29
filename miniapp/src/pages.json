@@ -67,6 +67,12 @@
       }
     },
     {
+      "path": "features/catalog/pages/color-cards/form",
+      "style": {
+        "navigationBarTitleText": "色卡编辑"
+      }
+    },
+    {
       "path": "features/orders/pages/list/index",
       "style": {
         "navigationBarTitleText": "销售订单"

@@ -48,6 +48,8 @@ export const COLOR_CARD_DETAIL_PATH = `${COLOR_CARDS_PATH}/{id}`
 
 export const COLOR_CARD_ITEMS_PATH = `${COLOR_CARD_DETAIL_PATH}/items`
 
+export const COLOR_CARD_ITEM_DETAIL_PATH = `${COLOR_CARD_ITEMS_PATH}/{item_id}`
+
 export const ORDERS_PATH = `${API_BASE_PATH}/sales/orders`
 
 export const ORDER_DETAIL_PATH = `${ORDERS_PATH}/{id}`

@@ -32,12 +32,25 @@
         {{ t('stateView.loading') }}
       </WButton>
     </StateView>
+
+    <template #footer>
+      <PermissionButton
+        permission="color-cards:create"
+        :can="session.can"
+        block
+        @click="createCard"
+      >
+        {{ t('catalog.createColorCard') }}
+      </PermissionButton>
+    </template>
   </ListPageTemplate>
 </template>
 
 <script setup lang="ts">
 import { onLoad, onReachBottom } from '@dcloudio/uni-app'
+import { useSessionStore } from '../../../auth'
 import { t } from '../../../../shared/i18n'
+import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
 import StatusTag from '../../../../shared/ui/StatusTag.vue'
 import ListPageTemplate from '../../../../shared/ui/templates/ListPageTemplate.vue'
@@ -46,9 +59,14 @@ import WInput from '../../../../shared/ui/wot/WInput.vue'
 import { useColorCards } from '../../composables/useColorCards'
 
 const { items, status, message, filters, loading, hasMore, load, loadMore } = useColorCards()
+const session = useSessionStore()
 
 onLoad(() => void load())
 onReachBottom(() => void loadMore())
+
+function createCard() {
+  uni.navigateTo({ url: '/features/catalog/pages/color-cards/form' })
+}
 
 function openCard(id: number) {
   uni.navigateTo({ url: `/features/catalog/pages/color-cards/detail?id=${id}` })

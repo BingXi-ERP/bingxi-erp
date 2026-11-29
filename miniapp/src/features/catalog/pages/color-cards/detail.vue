@@ -15,38 +15,136 @@
           <text>{{ card.stock_quantity - card.issued_quantity }}</text>
         </view>
         <view class="catalog__colors">
-          <text class="catalog__section-title">{{ t('catalog.colors') }}</text>
+          <view class="catalog__colors-title">
+            <text class="catalog__section-title">{{ t('catalog.colors') }}</text>
+            <PermissionButton
+              v-if="card.status !== 'archived'"
+              permission="color-cards:update"
+              :can="session.can"
+              size="small"
+              @click="addColor"
+            >
+              {{ t('catalog.addColor') }}
+            </PermissionButton>
+          </view>
           <view v-for="item in card.items" :key="item.id" class="catalog__color">
-            <text>{{ item.color_code }} {{ item.color_name }}</text>
-            <text>{{ item.hex_value }}</text>
+            <view>
+              <text>{{ item.color_code }} {{ item.color_name }}</text>
+              <text>{{ item.hex_value }}</text>
+            </view>
+            <view class="catalog__color-actions">
+              <PermissionButton
+                v-if="card.status !== 'archived'"
+                permission="color-cards:update"
+                :can="session.can"
+                size="small"
+                @click="editColor(item)"
+              >
+                {{ t('catalog.editColor') }}
+              </PermissionButton>
+              <PermissionButton
+                v-if="card.status !== 'archived'"
+                permission="color-cards:update"
+                :can="session.can"
+                size="small"
+                @click="deleteColor(item)"
+              >
+                {{ t('catalog.deleteColor') }}
+              </PermissionButton>
+            </view>
           </view>
         </view>
+        <ColorItemEditor
+          v-if="editorOpen"
+          :card-id="card.id"
+          :item="editingItem"
+          @saved="onColorSaved"
+          @cancel="editorOpen = false"
+        />
       </view>
     </StateView>
+
+    <template #footer>
+      <PermissionButton
+        v-if="card && card.status !== 'archived'"
+        permission="color-cards:update"
+        :can="session.can"
+        block
+        @click="editCard"
+      >
+        {{ t('catalog.editColorCard') }}
+      </PermissionButton>
+    </template>
   </DetailPageTemplate>
 </template>
 
 <script setup lang="ts">
 import { onLoad } from '@dcloudio/uni-app'
 import { ref } from 'vue'
+import { useSessionStore } from '../../../auth'
 import { logger } from '../../../../shared/api/logger'
 import { isAppError } from '../../../../shared/api/response'
 import { t } from '../../../../shared/i18n'
+import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
 import StatusTag from '../../../../shared/ui/StatusTag.vue'
 import DetailPageTemplate from '../../../../shared/ui/templates/DetailPageTemplate.vue'
+import ColorItemEditor from '../../components/ColorItemEditor.vue'
 import { colorCardService } from '../../services/colorCards'
-import type { ColorCardDetail } from '../../types'
+import type { ColorCardDetail, ColorCardItem } from '../../types'
 
 const card = ref<ColorCardDetail | null>(null)
+const session = useSessionStore()
 const status = ref<'loading' | 'empty' | 'error' | 'success'>('loading')
 const message = ref('')
 const cardId = ref(0)
+const editorOpen = ref(false)
+const editingItem = ref<ColorCardItem | null>(null)
 
 onLoad((query) => {
   cardId.value = Number(query?.id)
   void load()
 })
+
+function editCard() {
+  if (!card.value) return
+  uni.navigateTo({ url: `/features/catalog/pages/color-cards/form?id=${card.value.id}` })
+}
+
+function addColor() {
+  editingItem.value = null
+  editorOpen.value = true
+}
+
+function editColor(item: ColorCardItem) {
+  editingItem.value = item
+  editorOpen.value = true
+}
+
+async function onColorSaved() {
+  editorOpen.value = false
+  editingItem.value = null
+  await load()
+}
+
+function deleteColor(item: ColorCardItem) {
+  uni.showModal({
+    content: t('catalog.deleteColorConfirm'),
+    success: async (result) => {
+      if (!result.confirm) return
+      try {
+        await colorCardService.deleteItem(cardId.value, item.id)
+        uni.showToast({ title: t('catalog.colorDeleted'), icon: 'success' })
+        await load()
+      } catch (error) {
+        message.value = isAppError(error) ? error.message : t('catalog.colorDeleteFailed')
+        logger.error('color_cards.item_delete_failed', {
+          code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
+        })
+      }
+    },
+  })
+}
 
 async function load() {
   status.value = 'loading'
@@ -100,6 +198,17 @@ async function load() {
 
 .catalog__colors {
   margin-top: var(--space-3);
+}
+
+.catalog__colors-title,
+.catalog__color-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.catalog__colors-title {
+  align-items: center;
+  justify-content: space-between;
 }
 
 .catalog__section-title {

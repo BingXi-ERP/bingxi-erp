@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
-vi.mock('../../src/shared/api/client', () => ({ apiClient: { get, post, put } }))
+const { get, post, put, del } = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  del: vi.fn(),
+}))
+vi.mock('../../src/shared/api/client', () => ({ apiClient: { get, post, put, delete: del } }))
 
 import {
   COLOR_CARD_DETAIL_PATH,
+  COLOR_CARD_ITEM_DETAIL_PATH,
+  COLOR_CARD_ITEMS_PATH,
   COLOR_CARDS_PATH,
   PRODUCT_COLORS_PATH,
   PRODUCT_DETAIL_PATH,
@@ -92,11 +99,41 @@ const colorCard = {
   created_at: '2026-11-28T00:00:00Z',
 }
 
+const colorCardItem = {
+  id: 12,
+  color_card_id: 9,
+  color_code: 'RED-01',
+  color_name: '红色',
+  rgb_r: 255,
+  rgb_g: 0,
+  rgb_b: 0,
+  cmyk_c: '0.00',
+  cmyk_m: '100.00',
+  cmyk_y: '100.00',
+  cmyk_k: '0.00',
+  lab_l: '53.24',
+  lab_a: '80.09',
+  lab_b: '67.20',
+  pantone_code: null,
+  cncs_code: null,
+  custom_code: null,
+  hex_value: '#FF0000',
+  dye_recipe_id: null,
+  product_color_price_id: null,
+  swatch_image_url: null,
+  sequence: 1,
+  created_at: '2026-11-28T00:00:00Z',
+  updated_at: '2026-11-28T00:00:00Z',
+  product_name: '全棉坯布',
+  product_code: 'P-0003',
+}
+
 describe('catalog services', () => {
   beforeEach(() => {
     get.mockReset()
     post.mockReset()
     put.mockReset()
+    del.mockReset()
   })
 
   it('loads a standard product page', async () => {
@@ -151,6 +188,50 @@ describe('catalog services', () => {
     expect(get).toHaveBeenNthCalledWith(1, COLOR_CARDS_PATH, { page: 1, page_size: 20 })
     expect(get).toHaveBeenNthCalledWith(2, COLOR_CARD_DETAIL_PATH, undefined, {
       pathParams: { id: 9 },
+    })
+  })
+
+  it('creates and updates color cards through their registered routes', async () => {
+    post.mockResolvedValue(colorCard)
+    put.mockResolvedValue(colorCard)
+    const createPayload = {
+      card_no: 'CC-9',
+      card_name: '秋季色卡',
+      card_type: '样品',
+    }
+    const updatePayload = { card_name: '秋季色卡', stock_quantity: 10 }
+
+    await expect(colorCardService.create(createPayload)).resolves.toEqual(colorCard)
+    await expect(colorCardService.update(9, updatePayload)).resolves.toEqual(colorCard)
+    expect(post).toHaveBeenCalledWith(COLOR_CARDS_PATH, createPayload)
+    expect(put).toHaveBeenCalledWith(COLOR_CARD_DETAIL_PATH, updatePayload, {
+      pathParams: { id: 9 },
+    })
+  })
+
+  it('creates, updates and deletes color items with both path parameters', async () => {
+    post.mockResolvedValue(colorCardItem)
+    put.mockResolvedValue(colorCardItem)
+    del.mockResolvedValue(undefined)
+    const payload = {
+      color_code: 'RED-01',
+      color_name: '红色',
+      rgb_r: 255,
+      rgb_g: 0,
+      rgb_b: 0,
+      hex_value: '#FF0000',
+      sequence: 1,
+    }
+
+    await expect(colorCardService.createItem(9, payload)).resolves.toEqual(colorCardItem)
+    await expect(colorCardService.updateItem(9, 12, payload)).resolves.toEqual(colorCardItem)
+    await colorCardService.deleteItem(9, 12)
+    expect(post).toHaveBeenCalledWith(COLOR_CARD_ITEMS_PATH, payload, { pathParams: { id: 9 } })
+    expect(put).toHaveBeenCalledWith(COLOR_CARD_ITEM_DETAIL_PATH, payload, {
+      pathParams: { id: 9, item_id: 12 },
+    })
+    expect(del).toHaveBeenCalledWith(COLOR_CARD_ITEM_DETAIL_PATH, {
+      pathParams: { id: 9, item_id: 12 },
     })
   })
 

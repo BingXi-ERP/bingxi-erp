@@ -233,6 +233,13 @@ export const colorCardItemSchema = z.strictObject({
   product_color_price_id: z.number().int().nullable().optional(),
   swatch_image_url: z.string().nullable().optional(),
   sequence: z.number().int(),
+  product_name: z.string().nullable().optional(),
+  product_code: z.string().nullable().optional(),
+})
+
+export const colorCardItemEntitySchema = colorCardItemSchema.extend({
+  created_at: z.string(),
+  updated_at: z.string(),
 })
 
 export const colorCardSchema = z.strictObject({
@@ -258,3 +265,55 @@ export const colorCardDetailSchema = colorCardSchema.extend({
 
 export type ColorCard = z.infer<typeof colorCardSchema>
 export type ColorCardDetail = z.infer<typeof colorCardDetailSchema>
+export type ColorCardItem = z.infer<typeof colorCardItemSchema>
+
+const optionalText = z.string().nullable().optional()
+const decimalString = z.string().regex(/^-?\d+(?:\.\d+)?$/)
+const nonNegativeInteger = z.number().int().min(0)
+
+export const createColorCardInputSchema = z.strictObject({
+  card_no: z.string().min(1).max(50),
+  card_name: z.string().min(1).max(200),
+  card_type: z.string().min(1).max(50),
+  season: optionalText,
+  brand: optionalText,
+  description: optionalText,
+  cover_image_url: optionalText,
+})
+
+export const updateColorCardInputSchema = z.strictObject({
+  card_name: z.string().min(1).max(200).optional(),
+  card_type: z.string().min(1).max(50).optional(),
+  season: optionalText,
+  brand: optionalText,
+  description: optionalText,
+  cover_image_url: optionalText,
+  stock_quantity: nonNegativeInteger.optional(),
+})
+
+export const colorItemInputSchema = z.strictObject({
+  color_code: z.string().min(1).max(50),
+  color_name: z.string().min(1).max(200),
+  rgb_r: z.number().int().min(0).max(255),
+  rgb_g: z.number().int().min(0).max(255),
+  rgb_b: z.number().int().min(0).max(255),
+  cmyk_c: decimalString.nullable().optional(),
+  cmyk_m: decimalString.nullable().optional(),
+  cmyk_y: decimalString.nullable().optional(),
+  cmyk_k: decimalString.nullable().optional(),
+  lab_l: decimalString.nullable().optional(),
+  lab_a: decimalString.nullable().optional(),
+  lab_b: decimalString.nullable().optional(),
+  pantone_code: optionalText,
+  cncs_code: optionalText,
+  custom_code: optionalText,
+  hex_value: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  dye_recipe_id: z.number().int().positive().nullable().optional(),
+  product_color_price_id: z.number().int().positive().nullable().optional(),
+  swatch_image_url: optionalText,
+  sequence: nonNegativeInteger.optional(),
+})
+
+export type CreateColorCardInput = z.infer<typeof createColorCardInputSchema>
+export type UpdateColorCardInput = z.infer<typeof updateColorCardInputSchema>
+export type ColorItemInput = z.infer<typeof colorItemInputSchema>
