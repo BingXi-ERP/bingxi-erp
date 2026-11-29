@@ -22,13 +22,15 @@
       >
         <el-form-item :label="$t('colorPrices.create.productId')" prop="product_id">
           <el-input
-            v-model.number="form.product_id"
+            v-model="form.product_id"
+            inputmode="numeric"
             :placeholder="$t('colorPrices.create.productId')"
           />
         </el-form-item>
         <el-form-item :label="$t('colorPrices.create.colorId')" prop="color_id">
           <el-input
-            v-model.number="form.color_id"
+            v-model="form.color_id"
+            inputmode="numeric"
             :placeholder="$t('colorPrices.create.colorId')"
           />
         </el-form-item>
@@ -45,7 +47,8 @@
         </el-form-item>
         <el-form-item :label="$t('colorPrices.create.basePrice')" prop="base_price">
           <el-input
-            v-model.number="form.base_price"
+            v-model="form.base_price"
+            inputmode="decimal"
             :placeholder="$t('colorPrices.create.basePrice')"
           />
         </el-form-item>
@@ -92,21 +95,24 @@
             <el-option :label="$t('colorPrices.season.HOLIDAY')" value="HOLIDAY" />
           </el-select>
         </el-form-item>
-        <el-form-item :label="$t('colorPrices.create.customerId')">
+        <el-form-item :label="$t('colorPrices.create.customerId')" prop="customer_id">
           <el-input
-            v-model.number="form.customer_id"
+            v-model="form.customer_id"
+            inputmode="numeric"
             :placeholder="$t('colorPrices.create.customerIdPlaceholder')"
           />
         </el-form-item>
-        <el-form-item :label="$t('colorPrices.create.minQuantity')">
+        <el-form-item :label="$t('colorPrices.create.minQuantity')" prop="min_quantity">
           <el-input
-            v-model.number="form.min_quantity"
+            v-model="form.min_quantity"
+            inputmode="decimal"
             :placeholder="$t('colorPrices.create.minQuantityPlaceholder')"
           />
         </el-form-item>
-        <el-form-item :label="$t('colorPrices.create.maxQuantity')">
+        <el-form-item :label="$t('colorPrices.create.maxQuantity')" prop="max_quantity">
           <el-input
-            v-model.number="form.max_quantity"
+            v-model="form.max_quantity"
+            inputmode="decimal"
             :placeholder="$t('colorPrices.create.maxQuantityPlaceholder')"
           />
         </el-form-item>
@@ -141,7 +147,11 @@ import { useRouter } from 'vue-router';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import { createColorPrice, type CreateColorPriceDto } from '@/api/color-price';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { numberInputRules } from '@/utils/number-input';
+import {
+  numberInputRules,
+  validateNumberInput,
+  type NumberInputRuleOptions,
+} from '@/utils/number-input';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -151,50 +161,98 @@ const formRef = ref<FormInstance>();
 const submitting = ref(false);
 
 // 表单状态：与 CreateColorPriceDto 对齐
-const form = reactive<{
-  product_id: number | undefined;
-  color_id: number | undefined;
+type ColorPriceForm = {
+  product_id: string;
+  color_id: string;
   currency: string;
-  base_price: number | undefined;
+  base_price: string;
   effective_from: string;
   effective_to: string | null;
   customer_level: string | null;
   season: string | null;
-  customer_id: number | null;
-  min_quantity: number | null;
-  max_quantity: number | null;
+  customer_id: string;
+  min_quantity: string;
+  max_quantity: string;
   priority: string;
   notes: string | null;
-}>({
-  product_id: undefined,
-  color_id: undefined,
+};
+
+const form = reactive<ColorPriceForm>({
+  product_id: '',
+  color_id: '',
   currency: 'CNY',
-  base_price: undefined,
+  base_price: '',
   effective_from: '',
   effective_to: null,
   customer_level: null,
   season: null,
-  customer_id: null,
-  min_quantity: null,
-  max_quantity: null,
+  customer_id: '',
+  min_quantity: '',
+  max_quantity: '',
   priority: '0',
   notes: null,
 });
 
 // 表单校验规则（响应式：随语言切换自动更新提示文案）
+type NumericField =
+  | 'product_id'
+  | 'color_id'
+  | 'base_price'
+  | 'customer_id'
+  | 'min_quantity'
+  | 'max_quantity'
+  | 'priority';
+
+const numericFieldRules = computed<Record<NumericField, NumberInputRuleOptions>>(() => ({
+  product_id: {
+    label: t('colorPrices.create.productId'),
+    required: true,
+    min: 1,
+    integer: true,
+  },
+  color_id: {
+    label: t('colorPrices.create.colorId'),
+    required: true,
+    min: 1,
+    integer: true,
+  },
+  base_price: {
+    label: t('colorPrices.create.basePrice'),
+    required: true,
+    min: 0,
+    precision: 2,
+  },
+  customer_id: {
+    label: t('colorPrices.create.customerId'),
+    min: 1,
+    integer: true,
+  },
+  min_quantity: {
+    label: t('colorPrices.create.minQuantity'),
+    min: 0,
+    precision: 2,
+  },
+  max_quantity: {
+    label: t('colorPrices.create.maxQuantity'),
+    min: 0,
+    precision: 2,
+  },
+  priority: {
+    label: t('colorPrices.create.priority'),
+    required: true,
+    min: 0,
+    max: 1000,
+    integer: true,
+  },
+}));
+
 const rules = computed<FormRules>(() => ({
-  product_id: [
-    { required: true, message: t('colorPrices.validation.productIdRequired'), trigger: 'blur' },
-  ],
-  color_id: [
-    { required: true, message: t('colorPrices.validation.colorIdRequired'), trigger: 'blur' },
-  ],
+  product_id: numberInputRules(numericFieldRules.value.product_id),
+  color_id: numberInputRules(numericFieldRules.value.color_id),
   currency: [
     { required: true, message: t('colorPrices.validation.currencyRequired'), trigger: 'change' },
   ],
-  base_price: [
-    { required: true, message: t('colorPrices.validation.basePriceRequired'), trigger: 'blur' },
-  ],
+  base_price: numberInputRules(numericFieldRules.value.base_price),
   effective_from: [
     {
       required: true,
@@ -202,51 +260,53 @@ const rules = computed<FormRules>(() => ({
       trigger: 'change',
     },
   ],
-  // 优先级手写录入，范围靠校验器（numberInputRules 单源），不靠步进按钮
-  priority: numberInputRules({
-    label: t('colorPrices.create.priority'),
-    required: true,
-    min: 0,
-    max: 1000,
-    integer: true,
-  }),
+  customer_id: numberInputRules(numericFieldRules.value.customer_id),
+  min_quantity: numberInputRules(numericFieldRules.value.min_quantity),
+  max_quantity: numberInputRules(numericFieldRules.value.max_quantity),
+  priority: numberInputRules(numericFieldRules.value.priority),
 }));
 
 // 提交处理：调用创建 API，成功后跳转到列表页
 const handleSubmit = async () => {
   if (!formRef.value) return;
-  await formRef.value.validate(async valid => {
-    if (!valid) return;
-    submitting.value = true;
-    try {
-      const payload: CreateColorPriceDto = {
-        product_id: form.product_id!,
-        color_id: form.color_id!,
-        currency: form.currency,
-        base_price: form.base_price!,
-        effective_from: form.effective_from,
-        effective_to: form.effective_to,
-        customer_level: form.customer_level,
-        season: form.season,
-        customer_id: form.customer_id,
-        min_quantity: form.min_quantity,
-        max_quantity: form.max_quantity,
-        priority: Number(form.priority),
-        notes: form.notes,
-      };
-      await createColorPrice(payload);
-      ElMessage.success(t('colorPrices.message.createSuccess'));
-      router.push('/color-prices/list');
-    } catch (e: unknown) {
-      ElMessage.error(
-        t('colorPrices.message.createFailed', {
-          msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
-        })
-      );
-    } finally {
-      submitting.value = false;
+  const valid = await formRef.value.validate().catch(() => false);
+  if (!valid) return;
+  for (const field of Object.keys(numericFieldRules.value) as NumericField[]) {
+    const message = validateNumberInput(form[field], numericFieldRules.value[field]);
+    if (message) {
+      ElMessage.error(message);
+      return;
     }
-  });
+  }
+  submitting.value = true;
+  try {
+    const payload: CreateColorPriceDto = {
+      product_id: Number(form.product_id),
+      color_id: Number(form.color_id),
+      currency: form.currency,
+      base_price: Number(form.base_price),
+      effective_from: form.effective_from,
+      effective_to: form.effective_to,
+      customer_level: form.customer_level,
+      season: form.season,
+      customer_id: form.customer_id === '' ? null : Number(form.customer_id),
+      min_quantity: form.min_quantity === '' ? null : Number(form.min_quantity),
+      max_quantity: form.max_quantity === '' ? null : Number(form.max_quantity),
+      priority: Number(form.priority),
+      notes: form.notes,
+    };
+    await createColorPrice(payload);
+    ElMessage.success(t('colorPrices.message.createSuccess'));
+    router.push('/color-prices/list');
+  } catch (e: unknown) {
+    ElMessage.error(
+      t('colorPrices.message.createFailed', {
+        msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
+      })
+    );
+  } finally {
+    submitting.value = false;
+  }
 };
 </script>
 
