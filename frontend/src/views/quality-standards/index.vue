@@ -102,19 +102,15 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="created_by_name"
+          prop="created_by"
           :label="$t('qualityStandards.table.createdBy')"
           width="100"
         />
         <el-table-column
-          prop="approved_by_name"
+          prop="approved_by"
           :label="$t('qualityStandards.table.approvedBy')"
           width="100"
-        >
-          <template #default="{ row }">
-            {{ row.approved_by_name || '-' }}
-          </template>
-        </el-table-column>
+        />
         <el-table-column
           prop="created_at"
           :label="$t('qualityStandards.table.createdAt')"

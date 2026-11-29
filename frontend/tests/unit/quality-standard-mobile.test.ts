@@ -40,8 +40,8 @@ describe('质量标准 Tab 手机端适配契约锁', () => {
       'standard_type',
       'version',
       'status',
-      'created_by_name',
-      'approved_by_name',
+      'created_by',
+      'approved_by',
       'approved_at',
     ]) {
       expect(pk, `手机卡缺少字段 ${f}`).toContain(f);
@@ -49,7 +49,9 @@ describe('质量标准 Tab 手机端适配契约锁', () => {
     expect(pk).toContain('getTypeLabel');
     expect(pk).toContain('getStatusLabel');
     expect(pk).toContain('getStatusType');
-    expect(pk).toContain("row.approved_by_name || '-'");
+    expect(pk).not.toContain('created_by_name');
+    expect(pk).not.toContain('approved_by_name');
+    expect(pk).not.toContain("row.approved_by || '-'");
   });
 
   it('手机卡保留 6 动作与状态/权限门控', () => {

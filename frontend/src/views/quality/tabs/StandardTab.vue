@@ -56,11 +56,11 @@
               </div>
               <div class="field">
                 <dt>{{ t('quality.standardTab.colCreatedBy') }}</dt>
-                <dd>{{ row.created_by_name }}</dd>
+                <dd>{{ row.created_by }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quality.standardTab.colApprovedBy') }}</dt>
-                <dd>{{ row.approved_by_name || '-' }}</dd>
+                <dd>{{ row.approved_by }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quality.standardTab.colApprovedAt') }}</dt>
@@ -145,19 +145,15 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="created_by_name"
+          prop="created_by"
           :label="t('quality.standardTab.colCreatedBy')"
           width="100"
         />
         <el-table-column
-          prop="approved_by_name"
+          prop="approved_by"
           :label="t('quality.standardTab.colApprovedBy')"
           width="100"
-        >
-          <template #default="{ row }">
-            {{ row.approved_by_name || '-' }}
-          </template>
-        </el-table-column>
+        />
         <el-table-column
           prop="approved_at"
           :label="t('quality.standardTab.colApprovedAt')"
@@ -298,7 +294,7 @@ const fetchStandards = async () => {
   try {
     const { getQualityStandardList } = await import('@/api/quality');
     const res = await getQualityStandardList();
-    standards.value = (res.data as QualityStandard[] | undefined) || [];
+    standards.value = res.data;
   } catch (error) {
     logAuxLoadFailure(t('quality.standardTab.messageFetchFailed'), error);
   } finally {
@@ -317,7 +313,7 @@ const openEdit = (row: QualityStandard) => {
 const handleView = async (row: QualityStandard) => {
   try {
     const res = await getQualityStandard(row.id);
-    actions?.openStandardDialog((res.data as QualityStandard | undefined) || null);
+    actions?.openStandardDialog(res.data);
   } catch (error) {
     const err = error as Error;
     ElMessage.error(err.message || t('quality.standardTab.messageFetchDetailFailed'));
@@ -382,7 +378,7 @@ const buildPrintRows = (): string => {
       <td>${escapeHtml(item.standard_code)}</td><td>${escapeHtml(item.standard_name)}</td>
       <td>${escapeHtml(getTypeLabel(item.standard_type))}</td>
       <td>${escapeHtml(item.version)}</td><td>${escapeHtml(getStatusLabel(item.status))}</td>
-      <td>${escapeHtml(item.created_by_name || '-')}</td>
+      <td>${escapeHtml(item.created_by)}</td>
     </tr>
   `
     )

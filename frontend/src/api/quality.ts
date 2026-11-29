@@ -49,11 +49,9 @@ export interface QualityStandard {
   // 幽灵键 attachments 已删：后端实体无此列（models/quality_standard.rs:8-31 全列核对）、
   // create/update DTO 均不接收（quality_standard_handler.rs:35-52/57-68），
   // 读取恒 undefined、提交被 serde 静默丢弃，属纯假字段（红线：不保留假字段）。
-  created_by: number;
-  created_by_name: string;
-  approved_by: number;
-  approved_by_name: string;
-  approved_at: string;
+  created_by: number | null;
+  approved_by: number | null;
+  approved_at: string | null;
   created_at: string;
   updated_at: string;
 }
