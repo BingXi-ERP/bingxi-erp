@@ -15,7 +15,9 @@ const PRODUCTION_PANE =
  */
 async function filterByStatus(page: Page, statusLabel: string): Promise<void> {
   const pane = page.locator(PRODUCTION_PANE);
-  await expect(pane.getByRole('table')).toBeVisible({ timeout: 30000 });
+  await expect(pane.getByRole('table', { name: '虚拟滚动数据表格', exact: true })).toBeVisible({
+    timeout: 30000,
+  });
   // 状态筛选是 el-select：不可用 placeholder 正则锚到只读 combobox 的内层 input
   // （click 超时），改为以筛选表单容器（aria-label=生产订单筛选表单）为 root、
   // 精确 label「状态」经 pickSelectIn 锚定，按整串匹配目标状态项。
@@ -31,7 +33,9 @@ async function filterByStatus(page: Page, statusLabel: string): Promise<void> {
  */
 async function filterByOrderNo(page: Page, orderNo: string): Promise<void> {
   const pane = page.locator(PRODUCTION_PANE);
-  await expect(pane.getByRole('table')).toBeVisible({ timeout: 30000 });
+  await expect(pane.getByRole('table', { name: '虚拟滚动数据表格', exact: true })).toBeVisible({
+    timeout: 30000,
+  });
   const filterForm = pane.getByLabel('生产订单筛选表单');
   await filterForm.getByLabel('订单编号', { exact: true }).fill(orderNo);
   await filterForm.getByRole('button', { name: '查询', exact: true }).click();
