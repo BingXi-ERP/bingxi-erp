@@ -233,6 +233,10 @@ function routeObjectSource(source: string, routePath: string): string {
 
 describe('旧路径下线台账', () => {
   it('主线新增系统页纳入既有工作台并保留细粒度权限', () => {
+    const routerSource = readFrontendSource('src/router/index.ts');
+    expect(routeObjectSource(routerSource, '/system/payment-channels')).toContain(
+      "title: i18n.global.t('paymentChannels.title')"
+    );
     expect(LEGACY_ROUTE_RETIREMENTS).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

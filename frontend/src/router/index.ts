@@ -1499,7 +1499,7 @@ const routes: RouteRecordRaw[] = [
         name: 'PaymentChannels',
         redirect: legacyRouteRedirect('/notification?workspace_tab=payment-channels'),
         meta: {
-          title: '支付通道',
+          title: i18n.global.t('paymentChannels.title'),
           icon: 'Setting',
           permission: 'payment-channels:read',
           requiresAuth: true,
