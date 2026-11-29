@@ -141,11 +141,22 @@ test.describe('业务工作台导航与旧路径迁移', () => {
         target.searchParams.get('ids') === ids.join(',')
       );
     });
-    await expect(page.locator('.batch-adjust .el-table__row.is-selected')).toHaveCount(ids.length);
+    const expectSelectedPriceIds = async () => {
+      for (const id of ids) {
+        const row = page.locator('.batch-adjust .el-table__row').filter({
+          has: page.locator('td:nth-child(2)').filter({ hasText: new RegExp(`^${id}$`) }),
+        });
+        await expect(row).toHaveCount(1);
+        await expect(row.getByRole('checkbox', { name: '选择当前行' })).toBeChecked();
+      }
+      await expect(page.getByText(`共 ${ids.length} 条`, { exact: true })).toBeVisible();
+    };
+
+    await expectSelectedPriceIds();
     await expect(page.getByRole('button', { name: '提交', exact: true })).toBeEnabled();
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.batch-adjust .el-table__row.is-selected')).toHaveCount(ids.length);
+    await expectSelectedPriceIds();
   });
 
   test('手机宽度下工作台页签与旧路径迁移保持一致', async ({ page }) => {
