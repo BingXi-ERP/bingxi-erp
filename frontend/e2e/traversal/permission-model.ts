@@ -29,7 +29,7 @@
  *     页签深链不重复计入入口基线，矩阵另按 tab 自身权限验证可见集合与激活项。
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync } from 'fs';
 import type { Page } from '@playwright/test';
 import { TRAVERSAL_MODULES } from './modules.config';
 
