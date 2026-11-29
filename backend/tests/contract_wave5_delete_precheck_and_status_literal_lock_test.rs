@@ -9,12 +9,31 @@
 //! 2. `services/quality_standard_service.rs::delete_standard`：原实现 `let referenced_count = 0;`
 //!    + 死分支 + 注释声称"检查是否有引用"（注释在撒谎，实际永远不拦）。现要求真实计数查询，
 //!    且引用列必须与迁移/写入方一致（`custom_orders.quality_standard_id` 无 FK；
-//!    `quality_standards.previous_version_id` 版本链自引用）。
+//!    `quality_standards.previous_version_id` 版本链自引用）。删除还必须在同一事务内锁行，
+//!    仅放行草稿，防止调用方绕过前端状态按钮直接删除已审批、已发布或已驳回标准。
 //! 3. `handlers/dye_batch_handler.rs`：缸号状态写入/比较点不得再写字面量，必须引
 //!    `models/status/quality_dyeing.rs::dye_batch_lifecycle_status` 权威常量（写入方即词表唯一来源）。
 //!
 //! 手法与 `tests/contract_wave5_reference_precheck_and_family_test.rs` 的源码扫描锁一致：
-//! 这些不变量是"代码形态"级别的（结构回潮不会被行为用例覆盖到），用 include_str! 直接固化。
+//! 结构性不变量用 include_str! 固化；质量标准删除门另用真实 PostgreSQL 行为用例验证，
+//! 非草稿拒绝后记录必须仍存在，草稿且无引用时必须能成功删除。
+
+mod test_common;
+
+use bingxi_backend::models::quality_standard;
+use bingxi_backend::models::status::master_data;
+use bingxi_backend::models::status::quality_dyeing::quality_standard as qs_status;
+use bingxi_backend::services::quality_standard_service::{
+    CreateVersionHistoryRequest, QualityStandardService,
+};
+use bingxi_backend::utils::error::AppError;
+use chrono::Utc;
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set,
+    TransactionTrait,
+};
+use std::sync::Arc;
+use std::time::Duration;
 
 // ---------------------------------------------------------------------------
 // 1) SKU 映射删除预检
@@ -107,8 +126,25 @@ fn quality_standard_delete_must_run_real_reference_count() {
         "delete_standard 不得保留永不成立的死分支"
     );
     assert!(
-        body.contains(".count(&*self.db)"),
-        "delete_standard 必须发起真实计数查询，实际函数体:\n{body}"
+        body.contains("let txn = (*self.db).begin().await?;"),
+        "delete_standard 必须在事务内完成锁行、状态门、引用预检和删除"
+    );
+    assert!(
+        body.contains(".lock_exclusive()") && body.contains(".one(&txn)"),
+        "delete_standard 必须在事务内锁定目标行后再读取状态，实际函数体:\n{body}"
+    );
+    assert!(
+        body.contains("qs_status::DRAFT"),
+        "delete_standard 必须用 quality_standard 权威词表校验草稿态"
+    );
+    assert_eq!(
+        body.matches(".count(&txn)").count(),
+        2,
+        "两条引用预检都必须复用同一事务，实际函数体:\n{body}"
+    );
+    assert!(
+        body.contains(".exec(&txn)") && body.contains("txn.commit().await?"),
+        "删除与提交必须落在同一事务，实际函数体:\n{body}"
     );
 
     // ② 引用列必须覆盖 grep 出来的全部引用面（无 FK 的列尤其只能靠应用层预检）
@@ -132,6 +168,31 @@ fn quality_standard_delete_must_run_real_reference_count() {
             "出参文案不得含表名/约束名/SQL 细节，命中: {forbidden}"
         );
     }
+}
+
+#[test]
+fn quality_standard_reference_writers_must_lock_the_standard_row() {
+    let custom_order_src =
+        include_str!("../src/services/custom_order_crud_service.rs").replace('\r', "");
+    let customer_approve = fn_body(&custom_order_src, "pub async fn customer_approve(");
+    assert!(
+        customer_approve.contains("QualityStandardEntity::find_by_id(qs_id)")
+            && customer_approve.contains(".lock_exclusive()")
+            && customer_approve.contains(".one(&txn)"),
+        "定制品单客户签字写 quality_standard_id 前必须锁定标准行，实际函数体:\n{customer_approve}"
+    );
+
+    let quality_src = include_str!("../src/services/quality_standard_service.rs").replace('\r', "");
+    let create_version = fn_body(&quality_src, "pub async fn create_version_history(");
+    assert!(
+        create_version.contains("let txn = (*self.db).begin().await?;")
+            && create_version.contains("quality_standard::Entity::find_by_id(req.standard_id)")
+            && create_version.contains(".lock_exclusive()")
+            && create_version.contains(".one(&txn)")
+            && create_version.contains("active_standard.insert(&txn)")
+            && create_version.contains("txn.commit().await?"),
+        "版本链写入必须与删除共用标准行锁和事务，实际函数体:\n{create_version}"
+    );
 }
 
 /// 注释不得再声称"检查是否有引用"而实现不查：注释与实现必须一致
@@ -160,6 +221,245 @@ fn quality_standard_delete_doc_comment_matches_implementation() {
             head.contains(documented),
             "删除预检的文档注释必须写明引用面 {documented}（与实现一致），实际注释:\n{head}"
         );
+    }
+}
+
+async fn insert_standard(
+    db: &DatabaseConnection,
+    standard_code: &str,
+    status: &str,
+) -> quality_standard::Model {
+    let now = Utc::now();
+    let active = quality_standard::ActiveModel {
+        standard_code: Set(standard_code.to_string()),
+        standard_name: Set(format!("Delete gate {status}")),
+        standard_type: Set("general".to_string()),
+        version: Set("1.0".to_string()),
+        content: Set(String::new()),
+        effective_date: Set(now.date_naive()),
+        status: Set(status.to_string()),
+        created_at: Set(now),
+        updated_at: Set(now),
+        ..Default::default()
+    };
+    active
+        .insert(db)
+        .await
+        .expect("质量标准测试数据必须写入真实 PostgreSQL")
+}
+
+/// 非草稿删除必须返回可外显业务错误，且原记录不得被硬删。
+#[tokio::test]
+async fn quality_standard_delete_rejects_non_draft_and_preserves_record() {
+    let db = Arc::new(test_common::setup_test_db().await);
+    let service = QualityStandardService::new(Arc::clone(&db));
+
+    for status in [
+        qs_status::APPROVED,
+        master_data::ACTIVE,
+        qs_status::REJECTED,
+        master_data::ARCHIVED,
+    ] {
+        let standard = insert_standard(&db, &format!("QS-DELETE-{status}"), status).await;
+        let err = service
+            .delete_standard(standard.id, 1)
+            .await
+            .expect_err("非草稿质量标准不得通过服务层删除通道");
+
+        assert_eq!(err.error_code(), "BUSINESS_ERROR", "实得 {err:?}");
+        assert!(
+            matches!(&err, AppError::BusinessErrorDisplayable(_)),
+            "状态门拒绝必须可外显，实得 {err:?}"
+        );
+        let message = match err {
+            AppError::BusinessErrorDisplayable(message) => message,
+            other => panic!("状态门拒绝必须为 BusinessErrorDisplayable，实得 {other:?}"),
+        };
+        assert!(
+            message.contains("草稿"),
+            "拒绝文案必须说明仅草稿可删除，实际文案: {message}"
+        );
+
+        let persisted = quality_standard::Entity::find_by_id(standard.id)
+            .one(&db)
+            .await
+            .expect("拒绝后必须能重新读取质量标准")
+            .expect("非草稿质量标准被拒绝后仍必须存在");
+        assert_eq!(
+            persisted, standard,
+            "状态 {status} 的删除拒绝必须整行零漂移"
+        );
+    }
+}
+
+/// 无引用的草稿仍保留真实删除通道，不能被状态门修复误伤。
+#[tokio::test]
+async fn quality_standard_delete_allows_unreferenced_draft() {
+    let db = Arc::new(test_common::setup_test_db().await);
+    let service = QualityStandardService::new(Arc::clone(&db));
+    let standard = insert_standard(&db, "QS-DELETE-DRAFT", qs_status::DRAFT).await;
+
+    service
+        .delete_standard(standard.id, 1)
+        .await
+        .expect("无引用的草稿质量标准必须删除成功");
+
+    let persisted = quality_standard::Entity::find_by_id(standard.id)
+        .one(&db)
+        .await
+        .expect("删除后必须能重新查询质量标准");
+    assert!(persisted.is_none(), "草稿删除成功后记录不得仍存在");
+}
+
+#[tokio::test]
+async fn quality_standard_version_creation_uses_unique_version_code() {
+    let db = Arc::new(test_common::setup_test_db().await);
+    let service = QualityStandardService::new(Arc::clone(&db));
+    let standard = insert_standard(&db, "QS-VERSION-CODE", qs_status::DRAFT).await;
+    let request = CreateVersionHistoryRequest {
+        standard_id: standard.id,
+        version: "2.0".to_string(),
+        change_reason: "version code regression".to_string(),
+        change_content: "版本编码回归".to_string(),
+    };
+
+    let created = service
+        .create_version_history(request, 1)
+        .await
+        .expect("版本创建必须成功且不得撞标准编码唯一约束");
+    assert_eq!(created.standard_code, "QS-VERSION-CODE-V2.0");
+    assert_eq!(created.previous_version_id, Some(standard.id));
+
+    let duplicate = service
+        .create_version_history(
+            CreateVersionHistoryRequest {
+                standard_id: standard.id,
+                version: "2.0".to_string(),
+                change_reason: "duplicate".to_string(),
+                change_content: "重复版本".to_string(),
+            },
+            1,
+        )
+        .await
+        .expect_err("重复版本编码必须被显式拒绝");
+    assert!(matches!(duplicate, AppError::BusinessErrorDisplayable(_)));
+
+    quality_standard::Entity::delete_by_id(created.id)
+        .exec(&*db)
+        .await
+        .expect("必须能清理版本测试数据");
+    service
+        .delete_standard(standard.id, 1)
+        .await
+        .expect("清理版本后原草稿必须可删除");
+}
+
+#[tokio::test]
+async fn quality_standard_delete_and_version_creation_serialize_without_dangling_reference() {
+    let db = Arc::new(test_common::setup_test_db().await);
+    let standard = insert_standard(&db, "QS-DELETE-LOCK-VERSION", qs_status::DRAFT).await;
+
+    let txn = db.begin().await.expect("必须能开启标准行锁事务");
+    let _locked = quality_standard::Entity::find_by_id(standard.id)
+        .lock_exclusive()
+        .one(&txn)
+        .await
+        .expect("必须能锁定质量标准")
+        .expect("被锁质量标准必须存在");
+
+    let writer_db = Arc::clone(&db);
+    let standard_id = standard.id;
+    let mut writer = tokio::spawn(async move {
+        QualityStandardService::new(writer_db)
+            .create_version_history(
+                CreateVersionHistoryRequest {
+                    standard_id,
+                    version: "2.0".to_string(),
+                    change_reason: "concurrency regression".to_string(),
+                    change_content: "锁竞争回归".to_string(),
+                },
+                1,
+            )
+            .await
+    });
+    let deleter_db = Arc::clone(&db);
+    let mut deleter = tokio::spawn(async move {
+        QualityStandardService::new(deleter_db)
+            .delete_standard(standard_id, 1)
+            .await
+    });
+
+    assert!(
+        tokio::time::timeout(Duration::from_millis(100), &mut writer)
+            .await
+            .is_err(),
+        "标准行仍被锁定时，版本创建必须等待"
+    );
+    assert!(
+        tokio::time::timeout(Duration::from_millis(100), &mut deleter)
+            .await
+            .is_err(),
+        "标准行仍被锁定时，删除必须等待"
+    );
+    txn.rollback().await.expect("必须能释放测试标准行锁");
+
+    let version_result = writer.await.expect("版本创建任务不得 panic");
+    let delete_result = deleter.await.expect("删除任务不得 panic");
+    match (version_result, delete_result) {
+        (Ok(created), Err(delete_error)) => {
+            assert_eq!(created.previous_version_id, Some(standard.id));
+            assert_eq!(created.standard_code, "QS-DELETE-LOCK-VERSION-V2.0");
+            assert!(
+                quality_standard::Entity::find_by_id(standard.id)
+                    .one(&*db)
+                    .await
+                    .expect("版本先提交后必须能读回旧标准")
+                    .is_some(),
+                "版本先提交时删除必须因引用预检失败并保留旧标准"
+            );
+            assert!(
+                matches!(&delete_error, AppError::BusinessErrorDisplayable(_)),
+                "删除失败必须走可外显业务错误，实得 {delete_error:?}"
+            );
+            quality_standard::Entity::delete_by_id(created.id)
+                .exec(&*db)
+                .await
+                .expect("必须能清理新版本测试数据");
+            QualityStandardService::new(Arc::clone(&db))
+                .delete_standard(standard.id, 1)
+                .await
+                .expect("清理版本链后原草稿必须可删除");
+        }
+        (Err(version_error), Ok(())) => {
+            assert!(
+                quality_standard::Entity::find_by_id(standard.id)
+                    .one(&*db)
+                    .await
+                    .expect("删除先提交后必须能读回旧标准")
+                    .is_none(),
+                "删除先提交时旧标准必须已删除"
+            );
+            assert!(
+                quality_standard::Entity::find()
+                    .filter(quality_standard::Column::PreviousVersionId.eq(standard.id))
+                    .one(&*db)
+                    .await
+                    .expect("必须能检查是否留下悬空版本")
+                    .is_none(),
+                "删除先提交时版本创建必须失败且不得留下悬空版本"
+            );
+            assert!(
+                matches!(&version_error, AppError::NotFound(_)),
+                "删除先提交时版本创建必须返回不存在，实得 {version_error:?}"
+            );
+        }
+        (Ok(created), Ok(())) => panic!(
+            "删除与版本创建不得同时成功并留下悬空版本，实得版本 id={}",
+            created.id
+        ),
+        (Err(version_error), Err(delete_error)) => {
+            panic!("删除与版本创建不得同时失败，version={version_error:?}, delete={delete_error:?}")
+        }
     }
 }
 

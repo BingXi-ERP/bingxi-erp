@@ -20,6 +20,7 @@ use crate::models::custom_order_create_dto::{
     CancelCustomOrderDto, CreateCustomOrderDto, UpdateCustomOrderDto,
 };
 use crate::models::process_node::{self, ActiveModel as NodeActive, Entity as NodeEntity};
+use crate::models::quality_standard::Entity as QualityStandardEntity;
 use crate::models::status::custom_order as co_status;
 use crate::models::status::process_node as node_status;
 use crate::utils::data_scope::{DataScopeContext, apply_data_scope};
@@ -383,6 +384,11 @@ impl CustomOrderCrudService {
         active.customer_approved_at = Set(Some(Utc::now()));
         active.customer_approval_comment = Set(comment);
         if let Some(qs_id) = quality_standard_id {
+            QualityStandardEntity::find_by_id(qs_id)
+                .lock_exclusive()
+                .one(&txn)
+                .await?
+                .ok_or(CrudError::NotFound)?;
             active.quality_standard_id = Set(Some(qs_id));
         }
         active.updated_at = Set(Utc::now());
