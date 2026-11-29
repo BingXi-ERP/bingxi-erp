@@ -289,9 +289,9 @@ const handleSubmit = async () => {
       effective_to: form.effective_to,
       customer_level: form.customer_level,
       season: form.season,
-      customer_id: form.customer_id === '' ? null : Number(form.customer_id),
-      min_quantity: form.min_quantity === '' ? null : Number(form.min_quantity),
-      max_quantity: form.max_quantity === '' ? null : Number(form.max_quantity),
+      customer_id: form.customer_id.trim() === '' ? null : Number(form.customer_id),
+      min_quantity: form.min_quantity.trim() === '' ? null : Number(form.min_quantity),
+      max_quantity: form.max_quantity.trim() === '' ? null : Number(form.max_quantity),
       priority: Number(form.priority),
       notes: form.notes,
     };

@@ -52,6 +52,7 @@ const numericInputIndexes = {
   customer_id: 3,
   min_quantity: 4,
   max_quantity: 5,
+  priority: 6,
 } as const;
 
 describe('色价创建页数值输入', () => {
@@ -70,6 +71,9 @@ describe('色价创建页数值输入', () => {
     ['customer_id', 'abc'],
     ['min_quantity', '-1'],
     ['max_quantity', '9.999'],
+    ['priority', 'abc'],
+    ['base_price', '1e-3'],
+    ['base_price', '0x10'],
   ])('非法 %s=%s 在校验失败时不得提交', async (field, value) => {
     const wrapper = mountForm();
     await fillRequiredFields(wrapper);
@@ -86,13 +90,13 @@ describe('色价创建页数值输入', () => {
     wrapper.unmount();
   });
 
-  it('合法文本输入按数字 DTO 提交，空的可选数值保持 null', async () => {
+  it.each(['', '   '])('合法文本输入按数字 DTO 提交，可选数值空值 %j 保持 null', async empty => {
     const wrapper = mountForm();
     await fillRequiredFields(wrapper);
     const inputs = wrapper.findAll('input');
-    await inputs[numericInputIndexes.customer_id]!.setValue('');
-    await inputs[numericInputIndexes.min_quantity]!.setValue('');
-    await inputs[numericInputIndexes.max_quantity]!.setValue('');
+    await inputs[numericInputIndexes.customer_id]!.setValue(empty);
+    await inputs[numericInputIndexes.min_quantity]!.setValue(empty);
+    await inputs[numericInputIndexes.max_quantity]!.setValue(empty);
 
     await wrapper.findAll('button')[0]!.trigger('click');
     await flushPromises();
