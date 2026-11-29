@@ -174,7 +174,7 @@ describe('业务工作台注册表', () => {
 
   it('工作台深链按 tab 自身权限选择，无权页签回落到首有权页签', () => {
     const tabs = parseWorkspaceTabPermissions(readFrontendSource('src/config/workspaces.ts'));
-    expect(tabs['/production']).toEqual({
+    expect(Object.fromEntries(tabs['/production'])).toEqual({
       plan: ['production-orders:read'],
       capacity: ['capacity:read'],
       shortage: 'material-shortage:read',
@@ -195,6 +195,20 @@ describe('业务工作台注册表', () => {
       allowedKeys: [],
       activeKey: undefined,
     });
+  });
+
+  it('供应商权限模型保留数字页签键的源顺序与首个有权页签', () => {
+    const tabs = parseWorkspaceTabPermissions(readFrontendSource('src/config/workspaces.ts'));
+    expect(resolveWorkspaceTabSelection('/supplier', ['suppliers:read'], tabs)).toEqual({
+      allowedKeys: ['profile', 'evaluation', '360'],
+      activeKey: 'profile',
+    });
+    expect(
+      resolveWorkspaceTabSelection('/supplier?workspace_tab=evaluation', ['suppliers:read'], tabs)
+    ).toEqual({ allowedKeys: ['profile', 'evaluation', '360'], activeKey: 'evaluation' });
+    expect(
+      resolveWorkspaceTabSelection('/supplier?workspace_tab=360', ['suppliers:read'], tabs)
+    ).toEqual({ allowedKeys: ['profile', 'evaluation', '360'], activeKey: '360' });
   });
 
   it('供应商工作台保留档案、评估与 360 三个能力', () => {

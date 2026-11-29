@@ -134,7 +134,7 @@ test.describe(`P5.14 角色权限矩阵: ${role}`, () => {
         let workspaceTabDetail: string | undefined;
         const workspacePath = traversalRoutePath(mod.route);
         const tabDefinitions = workspaceTabPerms[workspacePath];
-        if (actual === 'reachable' && tabDefinitions && Object.keys(tabDefinitions).length > 1) {
+        if (actual === 'reachable' && tabDefinitions && tabDefinitions.size > 1) {
           const selection = resolveWorkspaceTabSelection(
             mod.route,
             userPermissions,

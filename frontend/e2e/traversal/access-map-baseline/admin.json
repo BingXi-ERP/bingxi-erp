@@ -5,7 +5,6 @@
     "/ai-extend",
     "/ap",
     "/ar",
-    "/ar?workspace_tab=reconciliation",
     "/bpm",
     "/business-trace",
     "/color-cards/list",
@@ -37,6 +36,7 @@
     "/system/profile",
     "/users",
     "/voucher",
+    "/wage",
     "/warehouse",
     "/workflow"
   ]

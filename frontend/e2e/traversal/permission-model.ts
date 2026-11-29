@@ -324,11 +324,11 @@ export function parseRouterPermissions(
   return inheritRedirectPermissions(map, aliases);
 }
 
-export type WorkspaceTabPermissions = Record<string, Record<string, RoutePermValue>>;
+export type WorkspaceTabPermissions = Record<string, ReadonlyMap<string, RoutePermValue>>;
 
 interface WorkspacePermissionDefinition {
   entry: string[];
-  tabs: Record<string, RoutePermValue>;
+  tabs: ReadonlyMap<string, RoutePermValue>;
 }
 
 /** 工作台入口与页签权限同源于 workspaces.ts，避免两套解析口径漂移。 */
@@ -345,14 +345,16 @@ function parseWorkspacePermissionDefinitions(
     const end = i + 1 < starts.length ? starts[i + 1].index : source.length;
     const block = source.slice(starts[i].index, end);
     const permissions = new Set<string>();
-    const tabs: Record<string, RoutePermValue> = {};
+    // Map 保留源码声明顺序；普通对象的整数索引键（如供应商页签 "360"）会被
+    // Object.entries 自动提前，导致派生顺序和首个回落页签偏离真实 UI。
+    const tabs = new Map<string, RoutePermValue>();
     const tabPattern =
       /tab\(\s*'([^']+)'\s*,[\s\S]*?import\(\s*'[^']+'\s*\)\s*,\s*(\[[^\]]*\]|'[^']*')\s*\)/g;
     for (const tab of block.matchAll(tabPattern)) {
       const required = tab[2].startsWith('[')
         ? [...tab[2].matchAll(/'([^']*)'/g)].map(match => match[1])
         : tab[2].slice(1, -1);
-      tabs[tab[1]] = required;
+      tabs.set(tab[1], required);
       for (const permission of Array.isArray(required) ? required : [required]) {
         permissions.add(permission);
       }
@@ -725,7 +727,7 @@ export function resolveWorkspaceTabSelection(
 ): WorkspaceTabSelection {
   const tabs = workspaceTabs[traversalRoutePath(route)];
   if (!tabs) return { allowedKeys: [], activeKey: undefined };
-  const allowedKeys = Object.entries(tabs)
+  const allowedKeys = [...tabs.entries()]
     .filter(([, required]) => hasRoutePermission(required, userPermissions))
     .map(([key]) => key);
   const requestedKey = new URL(route, 'https://workspace.invalid').searchParams.get(

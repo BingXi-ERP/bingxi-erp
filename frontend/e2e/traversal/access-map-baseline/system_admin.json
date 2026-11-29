@@ -16,6 +16,8 @@
     "/security/two-factor-setup",
     "/system-update",
     "/system/profile",
-    "/users"
+    "/users",
+    "/wage",
+    "/workflow"
   ]
 }

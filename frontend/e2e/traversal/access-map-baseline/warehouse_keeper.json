@@ -2,16 +2,20 @@
   "role": "warehouse_keeper",
   "reachableRoutes": [
     "/ai-extend",
+    "/business-trace",
     "/color-cards/list",
     "/dashboard",
+    "/dye-batch",
     "/inventory",
     "/logistics",
     "/notification",
     "/product",
     "/purchase",
+    "/quality",
     "/sales",
     "/sales-analysis",
     "/supplier",
+    "/wage",
     "/warehouse"
   ]
 }

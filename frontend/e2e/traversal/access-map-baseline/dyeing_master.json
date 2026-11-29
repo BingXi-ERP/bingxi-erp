@@ -1,4 +1,4 @@
 {
   "role": "dyeing_master",
-  "reachableRoutes": ["/dashboard", "/dye-batch", "/notification"]
+  "reachableRoutes": ["/dashboard", "/dye-batch", "/notification", "/wage"]
 }

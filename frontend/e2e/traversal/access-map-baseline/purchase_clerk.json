@@ -4,13 +4,16 @@
     "/ai-extend",
     "/color-cards/list",
     "/dashboard",
+    "/dye-batch",
     "/inventory",
     "/logistics",
     "/notification",
     "/product",
     "/purchase",
+    "/quality",
     "/sales",
     "/supplier",
+    "/wage",
     "/warehouse"
   ]
 }

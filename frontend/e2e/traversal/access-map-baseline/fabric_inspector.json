@@ -1,6 +1,7 @@
 {
   "role": "fabric_inspector",
   "reachableRoutes": [
+    "/business-trace",
     "/color-cards/list",
     "/dashboard",
     "/dye-batch",
@@ -9,6 +10,7 @@
     "/purchase",
     "/quality",
     "/sales",
-    "/sales-analysis"
+    "/sales-analysis",
+    "/wage"
   ]
 }

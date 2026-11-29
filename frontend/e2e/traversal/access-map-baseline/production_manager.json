@@ -2,6 +2,7 @@
   "role": "production_manager",
   "reachableRoutes": [
     "/bpm",
+    "/business-trace",
     "/color-cards/list",
     "/dashboard",
     "/dye-batch",
@@ -12,6 +13,7 @@
     "/sales",
     "/sales-analysis",
     "/supplier",
+    "/wage",
     "/workflow"
   ]
 }

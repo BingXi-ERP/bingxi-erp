@@ -1,4 +1,4 @@
 {
   "role": "sourcing_specialist",
-  "reachableRoutes": ["/dashboard", "/notification", "/product", "/purchase", "/supplier"]
+  "reachableRoutes": ["/dashboard", "/notification", "/product", "/purchase", "/supplier", "/wage"]
 }

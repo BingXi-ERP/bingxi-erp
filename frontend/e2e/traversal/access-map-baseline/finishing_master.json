@@ -1,4 +1,11 @@
 {
   "role": "finishing_master",
-  "reachableRoutes": ["/dashboard", "/dye-batch", "/notification", "/production"]
+  "reachableRoutes": [
+    "/dashboard",
+    "/dye-batch",
+    "/notification",
+    "/production",
+    "/quality",
+    "/wage"
+  ]
 }

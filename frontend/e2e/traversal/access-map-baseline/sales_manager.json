@@ -3,6 +3,7 @@
   "reachableRoutes": [
     "/ar",
     "/bpm",
+    "/business-trace",
     "/color-cards/list",
     "/customer",
     "/dashboard",
@@ -16,6 +17,7 @@
     "/sales",
     "/sales-analysis",
     "/voucher",
+    "/wage",
     "/workflow"
   ]
 }

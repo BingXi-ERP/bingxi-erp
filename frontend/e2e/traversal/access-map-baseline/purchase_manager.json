@@ -4,8 +4,10 @@
     "/ai-extend",
     "/ar",
     "/bpm",
+    "/business-trace",
     "/color-cards/list",
     "/dashboard",
+    "/dye-batch",
     "/finance",
     "/finance-report",
     "/fixed-assets",
@@ -14,10 +16,12 @@
     "/notification",
     "/product",
     "/purchase",
+    "/quality",
     "/sales",
     "/sales-analysis",
     "/supplier",
     "/voucher",
+    "/wage",
     "/warehouse",
     "/workflow"
   ]

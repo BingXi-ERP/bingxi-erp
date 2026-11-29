@@ -9,6 +9,7 @@
     "/purchase",
     "/quality",
     "/sales",
-    "/sales-analysis"
+    "/sales-analysis",
+    "/wage"
   ]
 }

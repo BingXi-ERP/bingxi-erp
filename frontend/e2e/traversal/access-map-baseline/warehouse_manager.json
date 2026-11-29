@@ -1,6 +1,7 @@
 {
   "role": "warehouse_manager",
   "reachableRoutes": [
+    "/business-trace",
     "/color-cards/list",
     "/dashboard",
     "/notification",
@@ -8,6 +9,7 @@
     "/purchase",
     "/sales",
     "/sales-analysis",
-    "/supplier"
+    "/supplier",
+    "/wage"
   ]
 }

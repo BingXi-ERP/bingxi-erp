@@ -1,6 +1,7 @@
 {
   "role": "salesperson",
   "reachableRoutes": [
+    "/business-trace",
     "/color-cards/list",
     "/customer",
     "/dashboard",
@@ -8,7 +9,8 @@
     "/quotations",
     "/quotations/new",
     "/sales",
-    "/sales-analysis"
+    "/sales-analysis",
+    "/wage"
   ],
   "provenance": "ci-mirrored"
 }
