@@ -23,8 +23,8 @@
 
 use chrono::{DateTime, Duration, Utc};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter,
-    QueryOrder, Set, SqlErr, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, JoinType, PaginatorTrait,
+    QueryFilter, QueryOrder, Set, SqlErr, TransactionTrait,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -33,7 +33,9 @@ use tracing::{error, info};
 use crate::models::customer_share as share_model;
 use crate::models::customer_team_member as team_model;
 use crate::models::{customer, customer_share, customer_team_member, user};
-use crate::utils::data_scope::{DataScope, DataScopeContext, check_resource_owner};
+use crate::utils::data_scope::{
+    DataScope, DataScopeContext, build_data_scope_condition, check_resource_owner,
+};
 use crate::utils::error::AppError;
 
 // =====================================================
@@ -686,6 +688,47 @@ impl CustomerTeamShareService {
         );
 
         Ok(updated.into())
+    }
+
+    /// 列出登录人数据范围内可见或本人收到的共享记录
+    ///
+    /// 客户维度沿用 `build_data_scope_condition` 的 owner/department 口径；收到的共享
+    /// 即使客户不在本人数据范围内也可见，避免共享授权后列表仍为空。
+    pub async fn list_visible_customer_shares(
+        &self,
+        customer_id: Option<i32>,
+        status: Option<String>,
+        ctx: &DataScopeContext,
+    ) -> Result<Vec<CustomerShareDto>, AppError> {
+        let customer_scope = build_data_scope_condition(
+            ctx,
+            customer::Column::OwnerId,
+            customer::Column::DepartmentId,
+        );
+        let received_scope = customer_share::Column::SharedToUserId.eq(ctx.user_id);
+        let mut q = customer_share::Entity::find()
+            .join(
+                JoinType::InnerJoin,
+                customer_share::Relation::Customer.def(),
+            )
+            .filter(
+                sea_orm::sea_query::Condition::any()
+                    .add(customer_scope)
+                    .add(received_scope),
+            );
+
+        if let Some(id) = customer_id {
+            q = q.filter(customer_share::Column::CustomerId.eq(id));
+        }
+        if let Some(s) = status {
+            q = q.filter(customer_share::Column::Status.eq(s));
+        }
+
+        let shares = q
+            .order_by(customer_share::Column::SharedAt, sea_orm::Order::Desc)
+            .all(&*self.db)
+            .await?;
+        Ok(shares.into_iter().map(Into::into).collect())
     }
 
     /// 列出客户的共享记录

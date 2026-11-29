@@ -37,7 +37,8 @@ pub fn shares() -> Router<AppState> {
     Router::new()
         .route(
             "/customer-shares",
-            post(customer_team_share_handler::share_customer),
+            get(customer_team_share_handler::list_visible_customer_shares)
+                .post(customer_team_share_handler::share_customer),
         )
         .route(
             "/customer-shares/revoke",

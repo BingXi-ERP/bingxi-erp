@@ -35,7 +35,7 @@ use axum::{
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::customer_team_share_handler::{
     check_share_permission, is_team_member, list_customer_shares, list_team_members,
-    list_user_shares, list_user_teams,
+    list_user_shares, list_user_teams, list_visible_customer_shares,
 };
 use bingxi_backend::handlers::lab_dip_handler::{
     approve_ok_sample, complete_request, delete_request, delete_sample, reject_and_redo,
@@ -351,6 +351,7 @@ async fn build_app(auth: AuthContext) -> (Router, Arc<sea_orm::DatabaseConnectio
         )
         .route("/customer-team-members/by-user", get(list_user_teams))
         .route("/customer-team-members/check", get(is_team_member))
+        .route("/customer-shares", get(list_visible_customer_shares))
         .route("/customer-shares/by-customer", get(list_customer_shares))
         .route("/customer-shares/by-user", get(list_user_shares))
         .route("/customer-shares/check", get(check_share_permission))
@@ -1029,6 +1030,65 @@ async fn lab_dip_delete_sample_other_is_403_and_not_deleted() {
         !reload_sample(&db, S_B_PENDING).await.is_deleted,
         "403 后他人小样不得被软删"
     );
+}
+
+// ============================================================================
+// customer_team_share：根列表（客户数据范围 + 本人收到的共享）
+// ============================================================================
+
+#[tokio::test]
+async fn share_root_list_self_scope_only_returns_visible_or_received_rows() {
+    let (app, _db) = build_app(make_auth(USER_A)).await;
+    let (status, v) = call(&app, Method::GET, "/customer-shares", None).await;
+    assert_eq!(status, StatusCode::OK, "根共享列表应 2xx: {v}");
+    let rows = v["data"].as_array().unwrap();
+    let ids: Vec<i64> = rows.iter().map(|row| row["id"].as_i64().unwrap()).collect();
+    assert_eq!(
+        ids,
+        vec![SHARE_A],
+        "self 仅可见本人客户或本人收到的共享: {v}"
+    );
+}
+
+#[tokio::test]
+async fn share_root_list_dept_scope_excludes_nonvisible_customer_rows() {
+    let (app, _db) = build_app(make_auth_dept(USER_A, &[USER_A, USER_C])).await;
+    let (status, v) = call(&app, Method::GET, "/customer-shares", None).await;
+    assert_eq!(status, StatusCode::OK, "部门根共享列表应 2xx: {v}");
+    let rows = v["data"].as_array().unwrap();
+    let ids: Vec<i64> = rows.iter().map(|row| row["id"].as_i64().unwrap()).collect();
+    assert_eq!(ids, vec![SHARE_A], "部门范围不得枚举非可见客户共享: {v}");
+}
+
+#[tokio::test]
+async fn share_root_list_all_scope_returns_all_rows_and_applies_filters() {
+    let auth = AuthContext {
+        data_scope: Some("all".to_string()),
+        ..make_auth(USER_A)
+    };
+    let (app, _db) = build_app(auth).await;
+    let (status, v) = call(&app, Method::GET, "/customer-shares", None).await;
+    assert_eq!(status, StatusCode::OK, "all 根共享列表应 2xx: {v}");
+    let mut ids: Vec<i64> = v["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_i64().unwrap())
+        .collect();
+    ids.sort();
+    assert_eq!(ids, vec![SHARE_A, SHARE_B], "all 应返回全部共享: {v}");
+
+    let (status, v) = call(
+        &app,
+        Method::GET,
+        &format!("/customer-shares?customer_id={CUST_A}&status=active"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "筛选共享列表应 2xx: {v}");
+    let rows = v["data"].as_array().unwrap();
+    assert_eq!(rows.len(), 1, "customer_id/status 筛选必须同时生效: {v}");
+    assert_eq!(rows[0]["id"], json!(SHARE_A));
 }
 
 // ============================================================================

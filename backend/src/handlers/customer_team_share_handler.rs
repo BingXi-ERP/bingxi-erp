@@ -21,6 +21,14 @@ pub struct CustomerIdQuery {
     pub status: Option<String>,
 }
 
+/// 根共享列表查询参数：客户与状态均可选，数据范围由登录身份决定
+#[allow(dead_code, reason = "反序列化输入字段")]
+#[derive(Debug, Deserialize)]
+pub struct CustomerSharesQuery {
+    pub customer_id: Option<i32>,
+    pub status: Option<String>,
+}
+
 /// 查询参数：user_id + active_only
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
@@ -124,6 +132,20 @@ pub async fn revoke_share(
     let service = CustomerTeamShareService::new(state.db.clone());
     let dto = service.revoke_share(req, auth.user_id).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(dto)?)))
+}
+
+/// 列出登录人数据范围内可见或本人收到的共享记录
+pub async fn list_visible_customer_shares(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Query(q): Query<CustomerSharesQuery>,
+) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    let ctx = auth.to_data_scope_context();
+    let service = CustomerTeamShareService::new(state.db.clone());
+    let list = service
+        .list_visible_customer_shares(q.customer_id, q.status, &ctx)
+        .await?;
+    Ok(Json(ApiResponse::success(serde_json::to_value(list)?)))
 }
 
 /// 列出客户共享记录
