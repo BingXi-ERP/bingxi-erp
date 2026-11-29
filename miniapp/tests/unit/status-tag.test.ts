@@ -11,7 +11,14 @@ const TagStub = defineComponent({
 })
 
 function mountStatusTag(props: {
-  domain: 'sales-order' | 'sales-return' | 'payment' | 'customer' | 'product' | 'color-card'
+  domain:
+    | 'sales-order'
+    | 'sales-return'
+    | 'payment'
+    | 'print-task'
+    | 'customer'
+    | 'product'
+    | 'color-card'
   value: string
 }) {
   return mount(StatusTag, {
@@ -71,6 +78,18 @@ describe('StatusTag', () => {
   })
 
   it.each([
+    ['pending', '待处理', 'warning'],
+    ['queued', '排队中', 'warning'],
+    ['dispatched', '已派发', 'primary'],
+    ['succeeded', '已完成', 'success'],
+    ['failed', '失败', 'danger'],
+  ] as const)('renders print task status %s', (value, label, type) => {
+    const wrapper = mountStatusTag({ domain: 'print-task', value })
+    expect(wrapper.text()).toBe(label)
+    expect(wrapper.findComponent(TagStub).props('type')).toBe(type)
+  })
+
+  it.each([
     ['active', '活跃', 'success'],
     ['inactive', '停用', 'default'],
     ['merged', '已合并', 'primary'],
@@ -106,6 +125,7 @@ describe('StatusTag', () => {
 
   it.each([
     ['payment', 'PENDING', 'Unknown payment status'],
+    ['print-task', 'PENDING', 'Unknown print task status'],
     ['customer', 'ACTIVE', 'Unknown customer status'],
     ['product', 'INACTIVE', 'Unknown product status'],
     ['color-card', 'DRAFT', 'Unknown color card status'],
@@ -115,6 +135,7 @@ describe('StatusTag', () => {
 
   it.each([
     ['payment', 'Unknown payment status'],
+    ['print-task', 'Unknown print task status'],
     ['customer', 'Unknown customer status'],
     ['product', 'Unknown product status'],
     ['color-card', 'Unknown color card status'],

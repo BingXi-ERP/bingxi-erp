@@ -93,6 +93,22 @@
         >
           {{ t('payments.title') }}
         </PermissionButton>
+        <PrintTaskSubmitButton
+          doc-type="sales_order"
+          :doc-id="order.id"
+          :target-name="order.order_no"
+          permission="print-tasks:create"
+          :can="session.can"
+        />
+        <PermissionButton
+          permission="orders:print"
+          :can="session.can"
+          :loading="printing"
+          data-test="order-print"
+          @click="printOrder"
+        >
+          {{ t('orders.print') }}
+        </PermissionButton>
         <PermissionButton
           v-if="order.status === 'draft'"
           permission="orders:cancel"
@@ -121,6 +137,8 @@ import DetailPageTemplate from '../../../../shared/ui/templates/DetailPageTempla
 import OrderActionEditor from '../../components/OrderActionEditor.vue'
 import { orderService } from '../../services/orders'
 import { compareDecimals } from '../../../../shared/trade'
+import { ORDER_PRINT_PATH } from '../../../../shared/api/contracts'
+import { downloadDocument, previewDocument, PrintTaskSubmitButton } from '../../../printing'
 import type { SalesOrder } from '../../types'
 
 const session = useSessionStore()
@@ -128,6 +146,7 @@ const order = ref<SalesOrder | null>(null)
 const status = ref<'loading' | 'empty' | 'error' | 'success'>('loading')
 const message = ref('')
 const submitting = ref(false)
+const printing = ref(false)
 const action = ref<'approve' | 'reject' | 'ship' | null>(null)
 const orderId = ref(0)
 
@@ -163,6 +182,25 @@ async function submitOrder() {
     })
   } finally {
     submitting.value = false
+  }
+}
+
+async function printOrder() {
+  if (!order.value || printing.value) return
+  printing.value = true
+  try {
+    const document = await downloadDocument(
+      ORDER_PRINT_PATH,
+      { id: order.value.id },
+      order.value.order_no,
+    )
+    await previewDocument(document)
+    logger.info('orders.print_previewed', { orderId: order.value.id, file: document.fileName })
+  } catch (error) {
+    message.value = isAppError(error) ? error.message : t('orders.printFailed')
+    logger.error('orders.print_failed', { code: isAppError(error) ? error.code : 'UNKNOWN_ERROR' })
+  } finally {
+    printing.value = false
   }
 }
 

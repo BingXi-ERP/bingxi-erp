@@ -26,6 +26,7 @@ export const SALES_RETURN_STATUSES = [
 ] as const
 const PAYMENT_STATUSES = ['pending', 'confirmed', 'cancelled'] as const
 const CUSTOMER_STATUSES = ['active', 'inactive', 'merged', 'blacklist'] as const
+const PRINT_TASK_STATUSES = ['pending', 'queued', 'dispatched', 'succeeded', 'failed'] as const
 const PRODUCT_STATUSES = ['active', 'inactive'] as const
 const COLOR_CARD_STATUSES = [
   'draft',
@@ -41,6 +42,7 @@ export type SalesOrderStatus = (typeof SALES_ORDER_STATUSES)[number]
 export type SalesReturnStatus = (typeof SALES_RETURN_STATUSES)[number]
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number]
+export type PrintTaskStatus = (typeof PRINT_TASK_STATUSES)[number]
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number]
 export type ColorCardStatus = (typeof COLOR_CARD_STATUSES)[number]
 
@@ -164,6 +166,13 @@ export function normalizeCustomerStatus(value: string): CustomerStatus {
     throw new Error(`Unknown customer status: ${value}`)
   }
   return value as CustomerStatus
+}
+
+export function normalizePrintTaskStatus(value: string): PrintTaskStatus {
+  if (!(PRINT_TASK_STATUSES as readonly string[]).includes(value)) {
+    throw new Error(`Unknown print task status: ${value}`)
+  }
+  return value as PrintTaskStatus
 }
 
 export function normalizeProductStatus(value: string): ProductStatus {

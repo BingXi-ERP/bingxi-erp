@@ -91,6 +91,12 @@
       }
     },
     {
+      "path": "features/printing/pages/task/index",
+      "style": {
+        "navigationBarTitleText": "打印任务"
+      }
+    },
+    {
       "path": "features/payments/pages/list/index",
       "style": {
         "navigationBarTitleText": "收款记录"

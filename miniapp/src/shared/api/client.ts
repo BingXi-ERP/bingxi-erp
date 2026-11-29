@@ -23,6 +23,11 @@ export interface RequestOptions {
   pathParams?: ApiPathParams
 }
 
+export interface DownloadedFile {
+  data: ArrayBuffer
+  contentType: string
+}
+
 /**
  * 后端 csrf.rs 中仅有的两个「带恢复令牌即可重放」的失败码（MISSING/INVALID 会双通道下发
  * x-new-csrf-token）；BINDING_MISMATCH、FORBIDDEN 一类 403 属授权/绑定语义，重放无意义且只会加压。
@@ -362,6 +367,58 @@ async function request<T = unknown>(config: RequestConfig): Promise<T> {
   })
 }
 
+async function download(path: string, options?: RequestOptions): Promise<DownloadedFile> {
+  const resolvedPath = resolveApiPath(path, options?.pathParams)
+  const startedAt = Date.now()
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await rawRequest({
+      url: buildUrl(resolvedPath),
+      method: 'GET',
+      responseType: 'arraybuffer',
+      header: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'App-User-Agent': `Miniapp/${runtimeConfig.envName}`,
+        terminalSource: String(runtimeConfig.terminalSource),
+      },
+    })
+    const ctx = {
+      method: 'GET' as const,
+      path: resolvedPath,
+      status: response.statusCode,
+      durationMs: Date.now() - startedAt,
+    }
+    logger.info('request.download_completed', ctx)
+    if (response.statusCode === 401 && attempt === 0 && (await verifySession())) {
+      logger.warn('session.retry_download_after_readback', ctx)
+      continue
+    }
+    if (response.statusCode >= 400) {
+      const error = normalizeError(response.data, response.statusCode)
+      throw new AppError({
+        code: error.code,
+        message: error.message,
+        traceId: error.traceId,
+        timestamp: error.timestamp,
+        httpStatus: error.httpStatus,
+      })
+    }
+    if (!(response.data instanceof ArrayBuffer) || response.data.byteLength === 0) {
+      throw new AppError({
+        code: 'INVALID_RESPONSE',
+        message: `Invalid binary response from ${resolvedPath}`,
+        httpStatus: response.statusCode,
+      })
+    }
+    const headers = (response.header ?? {}) as Record<string, unknown>
+    const contentType = String(headers['content-type'] ?? headers['Content-Type'] ?? '')
+    return { data: response.data, contentType }
+  }
+  throw new AppError({
+    code: 'NETWORK_ERROR',
+    message: `Download retry exhausted: ${resolvedPath}`,
+  })
+}
+
 export const apiClient = {
   get: <T = unknown>(path: string, query?: Record<string, unknown>, options?: RequestOptions) =>
     request<T>({ method: 'GET', path: resolveApiPath(path, options?.pathParams), query }),
@@ -371,6 +428,7 @@ export const apiClient = {
     request<T>({ method: 'PUT', path: resolveApiPath(path, options?.pathParams), data }),
   delete: <T = unknown>(path: string, data?: unknown, options?: RequestOptions) =>
     request<T>({ method: 'DELETE', path: resolveApiPath(path, options?.pathParams), data }),
+  download,
 }
 
 export { AppError }

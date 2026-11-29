@@ -35,6 +35,22 @@
 
     <template #footer>
       <view v-if="payment" class="payments__actions">
+        <PrintTaskSubmitButton
+          doc-type="ar_collection"
+          :doc-id="payment.id"
+          :target-name="payment.payment_no"
+          permission="print-tasks:create"
+          :can="session.can"
+        />
+        <PermissionButton
+          permission="payments:print"
+          :can="session.can"
+          :loading="printing"
+          data-test="payment-print"
+          @click="printPayment"
+        >
+          {{ t('payments.print') }}
+        </PermissionButton>
         <PermissionButton
           v-if="payment.status === 'pending'"
           permission="payments:confirm"
@@ -72,6 +88,8 @@ import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
 import StatusTag from '../../../../shared/ui/StatusTag.vue'
 import DetailPageTemplate from '../../../../shared/ui/templates/DetailPageTemplate.vue'
+import { AR_COLLECTION_PRINT_PATH } from '../../../../shared/api/contracts'
+import { downloadDocument, previewDocument, PrintTaskSubmitButton } from '../../../printing'
 import { paymentService, type ArPayment } from '../../services/payments'
 
 const session = useSessionStore()
@@ -79,6 +97,7 @@ const payment = ref<ArPayment | null>(null)
 const status = ref<'loading' | 'empty' | 'error' | 'success'>('loading')
 const message = ref('')
 const submitting = ref(false)
+const printing = ref(false)
 const paymentId = ref(0)
 
 onLoad((query) => {
@@ -99,6 +118,30 @@ async function load() {
     logger.error('payments.detail_failed', {
       code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
     })
+  }
+}
+
+async function printPayment() {
+  if (!payment.value || printing.value) return
+  printing.value = true
+  try {
+    const document = await downloadDocument(
+      AR_COLLECTION_PRINT_PATH,
+      { id: payment.value.id },
+      payment.value.payment_no,
+    )
+    await previewDocument(document)
+    logger.info('payments.print_previewed', {
+      paymentId: payment.value.id,
+      file: document.fileName,
+    })
+  } catch (error) {
+    message.value = isAppError(error) ? error.message : t('payments.printFailed')
+    logger.error('payments.print_failed', {
+      code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
+    })
+  } finally {
+    printing.value = false
   }
 }
 

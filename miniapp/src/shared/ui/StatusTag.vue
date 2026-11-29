@@ -10,19 +10,21 @@ import {
   normalizeColorCardStatus,
   normalizeCustomerStatus,
   normalizePaymentStatus,
+  normalizePrintTaskStatus,
   normalizeProductStatus,
   normalizeSalesOrderStatus,
   normalizeSalesReturnStatus,
   type ColorCardStatus,
   type CustomerStatus,
   type PaymentStatus,
+  type PrintTaskStatus,
   type ProductStatus,
   type SalesOrderStatus,
   type SalesReturnStatus,
 } from '../trade'
 
 type StatusDomain =
-  'sales-order' | 'sales-return' | 'payment' | 'customer' | 'product' | 'color-card'
+  'sales-order' | 'sales-return' | 'payment' | 'print-task' | 'customer' | 'product' | 'color-card'
 
 interface StatusPresentation {
   labelKey: MessageKey
@@ -52,6 +54,14 @@ const paymentPresentations: Record<PaymentStatus, StatusPresentation> = {
   pending: { labelKey: 'statusTag.paymentPending', type: 'warning' },
   confirmed: { labelKey: 'statusTag.paymentConfirmed', type: 'success' },
   cancelled: { labelKey: 'statusTag.paymentCancelled', type: 'default' },
+}
+
+const printTaskPresentations: Record<PrintTaskStatus, StatusPresentation> = {
+  pending: { labelKey: 'statusTag.printTaskPending', type: 'warning' },
+  queued: { labelKey: 'statusTag.printTaskQueued', type: 'warning' },
+  dispatched: { labelKey: 'statusTag.printTaskDispatched', type: 'primary' },
+  succeeded: { labelKey: 'statusTag.printTaskSucceeded', type: 'success' },
+  failed: { labelKey: 'statusTag.printTaskFailed', type: 'danger' },
 }
 
 const customerPresentations: Record<CustomerStatus, StatusPresentation> = {
@@ -90,6 +100,9 @@ const presentation = computed<StatusPresentation>(() => {
   }
   if (props.domain === 'payment') {
     return paymentPresentations[normalizePaymentStatus(props.value)]
+  }
+  if (props.domain === 'print-task') {
+    return printTaskPresentations[normalizePrintTaskStatus(props.value)]
   }
   if (props.domain === 'customer') {
     return customerPresentations[normalizeCustomerStatus(props.value)]

@@ -27,6 +27,7 @@ interface SentOptions {
   url: string
   method: string
   header: Record<string, string>
+  responseType?: string
 }
 function sentOptions(i: number): SentOptions | undefined {
   return request.mock.calls[i]?.[0] as SentOptions | undefined
@@ -59,6 +60,31 @@ describe('apiClient', () => {
     })
     // 空串与 null 筛选双侧剔除（与 frontend request.ts / 后端 normalize_empty_query_params 对齐）
     expect(first?.url).toBe('https://erp.example.test/api/v1/erp/products?page=1&page_size=10')
+  })
+
+  it('downloads binary responses without parsing them as JSON envelopes', async () => {
+    const bytes = new Uint8Array([1, 2, 3]).buffer
+    request.mockResolvedValue({
+      statusCode: 200,
+      data: bytes,
+      header: { 'Content-Type': 'application/pdf' },
+    })
+
+    await expect(
+      apiClient.download('/api/v1/erp/sales/orders/{id}/print', { pathParams: { id: 42 } }),
+    ).resolves.toEqual({ data: bytes, contentType: 'application/pdf' })
+    expect(sentOptions(0)).toMatchObject({
+      url: 'https://erp.example.test/api/v1/erp/sales/orders/42/print',
+      method: 'GET',
+      responseType: 'arraybuffer',
+    })
+  })
+
+  it('rejects empty or non-binary download responses', async () => {
+    request.mockResolvedValue({ statusCode: 200, data: 'not-a-file', header: {} })
+    await expect(apiClient.download('/api/v1/erp/sales/orders/42/print')).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    })
   })
 
   it('resolves path parameters before sending the request', async () => {
