@@ -22,6 +22,8 @@
 import { describe, expect, it } from 'vitest';
 import { NAV_TREE } from '@/config/navigation';
 import type { NavGroup, NavLeaf, NavNode } from '@/config/navigation';
+import { LEGACY_ROUTE_RETIREMENTS } from '@/config/route-retirement';
+import { WORKSPACES } from '@/config/workspaces';
 import {
   ROUTER_SRC,
   collectShellLeaves,
@@ -37,40 +39,21 @@ const TRAVERSAL_SRC = readFrontendSource('e2e/traversal/modules.config.ts');
  * 存量未纳入 e2e 遍历的导航叶子：历史上就没有 traversal 配置，本波不补齐，
  * 但不得再新增。补齐某个页面后必须同步从此表移除（表内残留会被下面的断言判红）。
  */
-const KNOWN_UNTRAVERSED_NAV_PATHS = new Set([
-  '/bad-debts',
-  '/budgets',
-  '/bulk-color-approval',
-  '/chemicals',
-  '/customer-collab',
-  '/environmental-compliance',
-  '/export-compliance',
-  '/fabric-inspections',
-  '/flow-cards',
-  '/invoice-details',
-  '/lab-dip',
-  '/labor-contracts',
-  '/occupational-health',
-  '/outsourcing',
-  '/period-adjustments',
-  '/production-recipes',
-  '/purchase/sku-mapping',
-  '/purchase/supplier-product',
-  '/quality-8d',
-  '/social-insurance',
-  '/supplier-enhanced',
-  '/system-governance',
-  '/system/oa-announcements',
-  '/wage',
-]);
+const KNOWN_UNTRAVERSED_NAV_PATHS = new Set<string>();
 
-/** 已被同域合并撤除的旧入口：只能以重定向存在，不得再登记为可遍历模块 */
-const WITHDRAWN_LEGACY_PATHS = [
+/** 菜单整合前已经撤除、不属于本轮工作台台账的历史路径。 */
+const PREEXISTING_WITHDRAWN_NAV_PATHS = [
   '/fabric',
   '/crm',
   '/bi/sales-analysis',
   '/ar-reconciliation/enhanced',
   '/periods',
+];
+
+/** 已被同域合并撤除的旧入口：只能以重定向存在，不得再登记为可遍历模块 */
+const WITHDRAWN_LEGACY_PATHS = [
+  ...PREEXISTING_WITHDRAWN_NAV_PATHS,
+  ...LEGACY_ROUTE_RETIREMENTS.map(retirement => retirement.from),
 ];
 
 function collectTraversalRoutes(src: string): Set<string> {
@@ -95,7 +78,8 @@ describe('导航树与路由表闭合', () => {
   const routable = collectShellLeaves(ROUTER_SRC);
 
   it('解析器本身有效（外壳叶子数量落在合理区间，防解析塌缩成空集）', () => {
-    expect(routable.size).toBeGreaterThan(100);
+    expect(routable.size).toBe(32);
+    expect([...routable].sort()).toEqual([...navPaths].sort());
     expect(routable.has('/dashboard')).toBe(true);
     expect(routable.has('/login')).toBe(false);
   });
@@ -111,9 +95,10 @@ describe('导航树与路由表闭合', () => {
     expect(duplicated.sort()).toEqual([]);
   });
 
-  it('同一页面组件不得挂到两个可见路由', () => {
+  it('同一业务页面组件不得挂到两个可见路由（共享工作台外壳除外）', () => {
     const byComponent = new Map<string, string[]>();
     for (const entry of shellEntries) {
+      if (entry.component === 'WorkspaceShell') continue;
       const paths = byComponent.get(entry.component) ?? [];
       paths.push(entry.path);
       byComponent.set(entry.component, paths);
@@ -122,6 +107,18 @@ describe('导航树与路由表闭合', () => {
       .filter(([, paths]) => paths.length > 1)
       .map(([component, paths]) => `${component} 同时出现在 ${paths.sort().join(' 与 ')}`);
     expect(duplicated).toEqual([]);
+  });
+
+  it('多页签工作台主路径必须且只能使用共享外壳', () => {
+    const expected = Object.values(WORKSPACES)
+      .filter(workspace => workspace.tabs.length > 1)
+      .map(workspace => workspace.path)
+      .sort();
+    const actual = shellEntries
+      .filter(entry => entry.component === 'WorkspaceShell')
+      .map(entry => entry.path)
+      .sort();
+    expect(actual).toEqual(expected);
   });
 
   it('每个节点都持完整字面 i18n 键（供 check-i18n 静态判定）', () => {
@@ -153,7 +150,7 @@ describe('导航入口与 e2e 遍历清单覆盖棘轮', () => {
   const traversed = collectTraversalRoutes(TRAVERSAL_SRC);
 
   it('遍历清单解析器本身有效（防解析塌缩成空集）', () => {
-    expect(traversed.size).toBeGreaterThan(80);
+    expect(traversed.size).toBe(38);
     expect(traversed.has('/customer')).toBe(true);
   });
 
@@ -172,16 +169,33 @@ describe('导航入口与 e2e 遍历清单覆盖棘轮', () => {
   });
 
   it('同域合并后的唯一入口必须被遍历覆盖', () => {
-    const mergedEntries = [
-      '/customer',
-      '/crm-enhanced',
-      '/sales-analysis',
-      '/ar-reconciliation',
-      '/greige-fabrics',
-      '/dye-batch',
-      '/dye-recipe',
-    ];
+    const mergedEntries = ['/customer', '/sales-analysis', '/ar', '/product', '/dye-batch'];
     expect(mergedEntries.filter(p => !traversed.has(p)).sort()).toEqual([]);
+  });
+
+  it('隐藏旧路径台账与导航、遍历清单完全闭合', () => {
+    const navSet = new Set(navPaths);
+    expect(LEGACY_ROUTE_RETIREMENTS).toHaveLength(89);
+    expect(WITHDRAWN_LEGACY_PATHS).toHaveLength(
+      PREEXISTING_WITHDRAWN_NAV_PATHS.length + LEGACY_ROUTE_RETIREMENTS.length
+    );
+    expect(WITHDRAWN_LEGACY_PATHS.filter(path => navSet.has(path)).sort()).toEqual([]);
+    expect(WITHDRAWN_LEGACY_PATHS.filter(path => traversed.has(path)).sort()).toEqual([]);
+  });
+
+  it('每条隐藏旧路径都落到真实工作台与真实页签', () => {
+    for (const retirement of LEGACY_ROUTE_RETIREMENTS) {
+      const target = new URL(retirement.to, 'https://workspace.invalid');
+      const workspace = WORKSPACES[target.pathname];
+      expect(workspace, `${retirement.from} 目标工作台不存在：${target.pathname}`).toBeDefined();
+      const tabKey = target.searchParams.get('workspace_tab');
+      if (tabKey !== null) {
+        expect(
+          workspace.tabs.map(tab => tab.key),
+          `${retirement.from} 目标页签不存在：${tabKey}`
+        ).toContain(tabKey);
+      }
+    }
   });
 
   it('已撤除的旧入口不得重新登记为可遍历模块', () => {

@@ -26,14 +26,30 @@ const DISPOSITIONS: RouteOverlapEntry['disposition'][] = [
 ];
 
 /** 待裁组数基线，只准下调：每收口一组就把它改小，涨即判红 */
-const PENDING_SIGN_OFF_BASELINE = 7;
+const PENDING_SIGN_OFF_BASELINE = 0;
 
 const entries = collectShellRouteEntries(ROUTER_SRC);
 const routablePaths = new Set(entries.map(entry => entry.path));
 
 const SUFFIXES = [
-  '管理', '审批', '列表', '明细', '查询', '分析', '设置', '配置', '中心',
-  '高级', '增强版', '概览', '统计', '计划', '记录', '台账', '核验', '360',
+  '管理',
+  '审批',
+  '列表',
+  '明细',
+  '查询',
+  '分析',
+  '设置',
+  '配置',
+  '中心',
+  '高级',
+  '增强版',
+  '概览',
+  '统计',
+  '计划',
+  '记录',
+  '台账',
+  '核验',
+  '360',
 ];
 
 /** 标题去后缀词干：机器可判的重叠信号，只用于"必须入账"，不用于判定是否重复 */
@@ -55,7 +71,7 @@ const collisionGroups = [...stemGroups.entries()].filter(([, paths]) => paths.le
 
 describe('重叠入口登记册', () => {
   it('解析器有效且登记册非空（防塌缩成空集后假绿）', () => {
-    expect(entries.length).toBeGreaterThan(100);
+    expect(entries).toHaveLength(32);
     expect(routablePaths.has('/dashboard')).toBe(true);
     expect(routablePaths.has('/login')).toBe(false);
     expect(ROUTE_OVERLAPS.length).toBeGreaterThan(0);

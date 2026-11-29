@@ -24,10 +24,12 @@
  *   - 首轮无基线 → 派生/实际一致性断言之外仍判红（"无基线不算通过"纪律保留），并把候选
  *     快照写到 e2e/.auth/access-map/<role>.baseline-candidate.json（CI 制品目录已含此路径），
  *     供人工审阅后移入基线目录提交；禁止把当轮自动生成结果直接提交成基线换绿。
- *   - 有基线：现场 drift 必须为 0，且实际可达集合与基线 reachableRoutes 全等——
+ *   - 有基线：现场 drift 必须为 0，且实际工作台入口集合与基线 reachableRoutes 全等——
  *     前者防"守卫行为 vs 权威派生"分叉，后者防权限种子/路由门控回归。
+ *     页签深链不重复计入入口基线，矩阵另按 tab 自身权限验证可见集合与激活项。
  */
 
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { TRAVERSAL_MODULES } from './modules.config';
 
@@ -43,6 +45,8 @@ export interface RoleAccessEntry {
   derived: 'reachable' | 'denied';
   actual: 'reachable' | 'denied' | 'error';
   match: boolean;
+  /** 多页签工作台的细粒度权限实测明细；失败时用于定位多渲染/少渲染/激活错页签。 */
+  workspaceTabDetail?: string;
 }
 
 export interface RoleAccessMap {
@@ -56,7 +60,7 @@ export interface RoleAccessMap {
   summary: { total: number; match: number; drift: number };
 }
 
-/** 基线统一 schema（读写同一份）：某角色经人工评审的可达路由全集 */
+/** 基线统一 schema（读写同一份）：某角色经人工评审的工作台入口可达全集 */
 /**
  * 基线来源（可机读字段，不是注释）：
  * - backend-seeded：该岗位权限码来自后端 init 角色矩阵授权，基线可达集能证明后端授权面；
@@ -121,20 +125,40 @@ const CANDIDATE_DIR = 'e2e/.auth/access-map';
  * 值来源：按 src/router/index.ts 现值人工逐条核对录入。
  */
 export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
-  dashboard: 'dashboard:read',
-  // 原 /system 聚合页拆成六个功能页，门控值沿用拆分前该入口的 users:read，不扩权限面
-  users: 'users:read',
-  roles: 'users:read',
-  company: 'users:read',
-  permissions: 'users:read',
-  'field-permissions': 'users:read',
-  webhooks: 'users:read',
-  'system-audit-log': 'audit-logs:read',
-  'system-number-rules': 'number-rules:read',
-  'system-export-approvals': 'audit-logs:read',
-  'system-slow-query': 'audit-logs:read',
-  'payment-channels': 'payment-channels:read',
-  finance: 'finance:read',
+  dashboard: ['dashboard:read'],
+  notification: [
+    'notifications:read',
+    'oa-announcements:read',
+    'users:read',
+    'payment-channels:read',
+  ],
+  'omni-audit': ['audit-logs:read'],
+  'business-trace': [
+    'audit-logs:read',
+    'sales:read',
+    'users:read',
+    'textile-submissions:read',
+    'textile-test-items:read',
+  ],
+  'print-templates': ['users:read', 'audit-logs:read'],
+  'system-update': ['system-update-check:read', 'users:read', 'number-rules:read'],
+  'finance-report': ['finance:read', 'audit-logs:read'],
+  'color-cards-list': ['inventory:read', 'color_card_issue:read', 'sales:read'],
+  'dye-batch': [
+    'dye-batches:read',
+    'dye-recipes:read',
+    'lab-dip:read',
+    'inventory:read',
+    'production-recipes:read',
+    'flow-cards:read',
+    'chemicals:read',
+  ],
+  warehouse: ['warehouses:read', 'inventory:read'],
+  'ai-extend': ['inventory:read'],
+  // 工作台入口门控取所属 Tab 权限并集；每个 Tab 仍按原细粒度权限过滤。
+  users: ['users:read'],
+  permissions: ['users:read', 'admin:read'],
+  finance: ['finance:read'],
   // /ap 的门控已从粗域键收成九枚应付族细键（六页签入口判据的并集），
   // 值顺序与 router 源文本内的字面量数组逐项对应；出纳等只持财务域其他细读权的岗位
   // 由此不再被并集放行进入应付壳页。
@@ -149,33 +173,48 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
     'ap-monthly:read',
     'ap-statistics:read',
   ],
-  ar: 'finance:read',
-  customer: 'customers:read',
-  supplier: 'suppliers:read',
-  product: 'products:read',
-  inventory: 'inventory:read',
-  sales: 'sales:read',
+  ar: ['finance:read'],
+  customer: ['customers:read', 'customer-credits:read'],
+  supplier: ['suppliers:read'],
+  product: ['products:read', 'sku-mappings:read', 'supplier-products:read', 'greige-fabrics:read'],
+  inventory: ['inventory:read', 'users:read'],
+  sales: ['sales:read', 'inventory:read'],
   // 以下 5 项门控值按 router 真值钉住：若沿用 purchase:read 族旧值，会把持
   // purchases:read 的角色整片误判 denied。router 若改动这些门控，防漂移门禁会判红并要求人工复核。
-  purchase: 'purchases:read',
-  quality: ['quality-standards:read', 'quality-inspections:read'],
-  production: ['production-orders:read'],
+  purchase: ['purchases:read', 'outsourcing-orders:read', 'outsourcing-receipts:read'],
+  quality: [
+    'quality-standards:read',
+    'quality-inspections:read',
+    'inventory:read',
+    'fabric-inspections:read',
+  ],
+  production: [
+    'production-orders:read',
+    'capacity:read',
+    'material-shortage:read',
+    'scheduling:read',
+  ],
   // BPM 四页门控取后端真实派生键（bpm 是 URL 模块前缀，第四段经 RESOURCE_NAME_MAP 消歧）：
   // /bpm 开页需要待办列表或全局监控面之一，/bpm/approval 需要待办列表或审批执行入口之一。
-  bpm: ['bpm-tasks:read', 'bpm-monitor:read'],
-  'bpm-definitions': 'bpm-definitions:read',
-  'bpm-templates': 'bpm-templates:read',
-  'bpm-approval': ['bpm-tasks:read', 'bpm-approvals:create'],
-  // 原 /crm 列表已并入 /customer，客户分级页签迁入 /crm-enhanced（同一 customers:read 门控）
-  'crm-enhanced': 'customers:read',
-  // 客户信用管理页的门控与其列表请求派生键同源，钉住现值防被改回粗键后派生侧跟着一起错
-  'customer-credit': 'customer-credits:read',
-  'sales-analysis': 'sales:read',
+  bpm: [
+    'bpm-tasks:read',
+    'bpm-monitor:read',
+    'bpm-definitions:read',
+    'bpm-templates:read',
+    'bpm-approvals:create',
+  ],
+  'sales-analysis': ['sales:read'],
   // /workflow 是纯别名（router 里 `redirect: '/bpm'`），门控事实来源是
   // 目标路由 /bpm 的 meta——登记本条不是为了参与派生（派生走 redirect 链继承，见
   // parseRouterPermissions），而是把"workflow→bpm 的对应关系"钉进人工评审锚：
   // /bpm 或 /workflow 任一侧被改动（如 redirect 换目标、bpm 换权限码）都会触发防漂移判红。
-  workflow: ['bpm-tasks:read', 'bpm-monitor:read'],
+  workflow: [
+    'bpm-tasks:read',
+    'bpm-monitor:read',
+    'bpm-definitions:read',
+    'bpm-templates:read',
+    'bpm-approvals:create',
+  ],
 };
 
 // ==================== 派生侧：权限码 × 路由 meta（均为真实来源） ====================
@@ -221,7 +260,10 @@ const ROUTES_END = 'createRouter(';
  * 解析不出边界（结构改版）、别名目标缺失/成环/非字符串字面量时抛错判红，绝不静默降级为空表
  * 或"登录即可达"。
  */
-export function parseRouterPermissions(source: string): Record<string, RoutePermValue> {
+export function parseRouterPermissions(
+  source: string,
+  workspaceSource?: string
+): Record<string, RoutePermValue> {
   const start = source.indexOf(ROUTES_START);
   const end = source.indexOf(ROUTES_END);
   if (start < 0 || end < 0 || end <= start) {
@@ -242,13 +284,21 @@ export function parseRouterPermissions(source: string): Record<string, RoutePerm
   }
 
   const map: Record<string, RoutePermValue> = {};
+  const resolvedWorkspaceSource =
+    workspaceSource ??
+    (source.includes('workspaceEntryPermissions')
+      ? readFileSync('src/config/workspaces.ts', 'utf-8')
+      : undefined);
+  const workspacePermissions = resolvedWorkspaceSource
+    ? parseWorkspaceEntryPermissions(resolvedWorkspaceSource)
+    : undefined;
   /** 纯别名路由：path → redirect 字面量目标（完整路径） */
   const aliases: Record<string, string> = {};
   for (let i = 0; i < hits.length; i++) {
     const blockEnd = i + 1 < hits.length ? hits[i + 1].from : body.length;
     const block = body.slice(hits[i].to, blockEnd);
     const fullPath = hits[i].raw.startsWith('/') ? hits[i].raw : `/${hits[i].raw}`;
-    const perm = extractBlockPermission(block);
+    const perm = extractBlockPermission(block, fullPath, workspacePermissions);
     if (fullPath in map) {
       if (JSON.stringify(map[fullPath]) !== JSON.stringify(perm)) {
         throw new Error(
@@ -274,7 +324,87 @@ export function parseRouterPermissions(source: string): Record<string, RoutePerm
   return inheritRedirectPermissions(map, aliases);
 }
 
-function extractBlockPermission(block: string): RoutePermValue {
+export type WorkspaceTabPermissions = Record<string, Record<string, RoutePermValue>>;
+
+interface WorkspacePermissionDefinition {
+  entry: string[];
+  tabs: Record<string, RoutePermValue>;
+}
+
+/** 工作台入口与页签权限同源于 workspaces.ts，避免两套解析口径漂移。 */
+function parseWorkspacePermissionDefinitions(
+  source: string
+): Record<string, WorkspacePermissionDefinition> {
+  const starts = [...source.matchAll(/^\s*'([^']+)': workspace\(/gm)];
+  if (starts.length === 0) {
+    throw new Error('workspaces.ts 未解析到工作台声明——工作台门控派生无输入，判红交人工。');
+  }
+  const result: Record<string, WorkspacePermissionDefinition> = {};
+  for (let i = 0; i < starts.length; i++) {
+    const path = starts[i][1];
+    const end = i + 1 < starts.length ? starts[i + 1].index : source.length;
+    const block = source.slice(starts[i].index, end);
+    const permissions = new Set<string>();
+    const tabs: Record<string, RoutePermValue> = {};
+    const tabPattern =
+      /tab\(\s*'([^']+)'\s*,[\s\S]*?import\(\s*'[^']+'\s*\)\s*,\s*(\[[^\]]*\]|'[^']*')\s*\)/g;
+    for (const tab of block.matchAll(tabPattern)) {
+      const required = tab[2].startsWith('[')
+        ? [...tab[2].matchAll(/'([^']*)'/g)].map(match => match[1])
+        : tab[2].slice(1, -1);
+      tabs[tab[1]] = required;
+      for (const permission of Array.isArray(required) ? required : [required]) {
+        permissions.add(permission);
+      }
+    }
+    if (permissions.size === 0) {
+      throw new Error(`工作台 ${path} 未解析到 Tab 权限——禁止按登录即可达派生。`);
+    }
+    result[path] = { entry: [...permissions], tabs };
+  }
+  return result;
+}
+
+/** 工作台入口权限的唯一来源：workspaces.ts 中各 Tab 权限的去重并集。 */
+function parseWorkspaceEntryPermissions(source: string): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.entries(parseWorkspacePermissionDefinitions(source)).map(([path, definition]) => [
+      path,
+      definition.entry,
+    ])
+  );
+}
+
+/** 页签细粒度权限：用于验证深链只渲染有权页签，而不是靠入口并集放行全部内容。 */
+export function parseWorkspaceTabPermissions(source: string): WorkspaceTabPermissions {
+  return Object.fromEntries(
+    Object.entries(parseWorkspacePermissionDefinitions(source)).map(([path, definition]) => [
+      path,
+      definition.tabs,
+    ])
+  );
+}
+
+function extractBlockPermission(
+  block: string,
+  fullPath: string,
+  workspacePermissions: Record<string, string[]> | undefined
+): RoutePermValue {
+  const workspaceCall = block.match(
+    /permission:\s*workspaceEntryPermissions\(WORKSPACES\['([^']+)'\]\)/
+  );
+  if (workspaceCall) {
+    const permissions = workspacePermissions?.[workspaceCall[1]];
+    if (!permissions) {
+      throw new Error(
+        `路由 ${fullPath} 使用工作台并集门控，但缺少 workspaces.ts 取源或工作台 ${workspaceCall[1]} 不存在——禁止静默派生。`
+      );
+    }
+    return permissions;
+  }
+  if (/permission:\s*workspaceEntryPermissions/.test(block)) {
+    throw new Error(`路由 ${fullPath} 的工作台门控表达式不符合静态解析口径，判红交人工。`);
+  }
   const arr = block.match(/permission:\s*\[([^\]]*)\]/);
   if (arr) {
     return [...arr[1].matchAll(/'([^']*)'/g)].map(x => x[1]);
@@ -293,19 +423,20 @@ function extractBlockRedirectAlias(block: string, fullPath: string): string | un
   if (!block.includes('redirect:')) return undefined;
   // component/children 出现在块内 ⇒ 非纯别名（如 MainLayout 父级 '/' 的块窗口）
   if (/\b(component|children):/.test(block)) return undefined;
-  const lit = block.match(/redirect:\s*'([^']*)'/);
-  if (!lit) {
+  const lit = block.match(/redirect:\s*(?:'([^']*)'|legacyRouteRedirect\(\s*'([^']*)'\s*\))/);
+  const target = lit?.[1] ?? lit?.[2];
+  if (target === undefined) {
     throw new Error(
       `别名路由 ${fullPath} 的 redirect 目标不是单引号字符串字面量（函数/对象/命名路由形态）` +
         `——静态解析无法跟随，禁止把它按"登录即可达"静默派生，需人工复核本解析口径。`
     );
   }
-  if (!lit[1].startsWith('/')) {
+  if (!target.startsWith('/')) {
     throw new Error(
-      `别名路由 ${fullPath} 的 redirect 目标 '${lit[1]}' 不是绝对路径——相对目标的解析父级无法由扁平文本口径确定，需人工复核。`
+      `别名路由 ${fullPath} 的 redirect 目标 '${target}' 不是绝对路径——相对目标的解析父级无法由扁平文本口径确定，需人工复核。`
     );
   }
-  return lit[1];
+  return target;
 }
 
 /**
@@ -365,7 +496,27 @@ export async function loadRouterPermissions(): Promise<Record<string, RoutePermV
         `——派生侧无输入，判红。`
     );
   }
-  return parseRouterPermissions(fs.readFileSync(routerPath, 'utf-8'));
+  const workspacePath = 'src/config/workspaces.ts';
+  if (!fs.existsSync(workspacePath)) {
+    throw new Error(
+      `工作台权限真实来源文件不存在：${workspacePath}（相对 Playwright worker 工作目录 frontend/）` +
+        `——工作台并集门控派生无输入，判红。`
+    );
+  }
+  return parseRouterPermissions(
+    fs.readFileSync(routerPath, 'utf-8'),
+    fs.readFileSync(workspacePath, 'utf-8')
+  );
+}
+
+/** 读取工作台页签细粒度权限，来源与入口并集解析完全相同。 */
+export async function loadWorkspaceTabPermissions(): Promise<WorkspaceTabPermissions> {
+  const fs = await import('fs');
+  const workspacePath = 'src/config/workspaces.ts';
+  if (!fs.existsSync(workspacePath)) {
+    throw new Error(`工作台权限真实来源文件不存在：${workspacePath}——页签权限派生无输入，判红。`);
+  }
+  return parseWorkspaceTabPermissions(fs.readFileSync(workspacePath, 'utf-8'));
 }
 
 /** 拆分权限码 `"{resource}:{action}"`（与 router/index.ts:1514-1519 同源实现） */
@@ -555,6 +706,37 @@ export function hasRoutePermission(
 }
 
 /**
+ * 遍历深链的守卫判定只看 pathname；查询参数由工作台 composable 消费，不属于 router meta 键。
+ */
+export function traversalRoutePath(route: string): string {
+  return route.split('?')[0];
+}
+
+export interface WorkspaceTabSelection {
+  allowedKeys: string[];
+  activeKey: string | undefined;
+}
+
+/** 深链页签期望：请求页签无权时与 useWorkspaceTabs 一样回落到首个有权页签。 */
+export function resolveWorkspaceTabSelection(
+  route: string,
+  userPermissions: readonly string[],
+  workspaceTabs: WorkspaceTabPermissions
+): WorkspaceTabSelection {
+  const tabs = workspaceTabs[traversalRoutePath(route)];
+  if (!tabs) return { allowedKeys: [], activeKey: undefined };
+  const allowedKeys = Object.entries(tabs)
+    .filter(([, required]) => hasRoutePermission(required, userPermissions))
+    .map(([key]) => key);
+  const requestedKey = new URL(route, 'https://workspace.invalid').searchParams.get(
+    'workspace_tab'
+  );
+  const activeKey =
+    requestedKey && allowedKeys.includes(requestedKey) ? requestedKey : allowedKeys[0];
+  return { allowedKeys, activeKey };
+}
+
+/**
  * 推导角色可达路由集合（派生输入全部来自真实来源：/auth/me 权限码 + router meta）。
  */
 export function deriveReachableRoutes(
@@ -563,12 +745,13 @@ export function deriveReachableRoutes(
 ): Map<string, boolean> {
   const result = new Map<string, boolean>();
   for (const mod of TRAVERSAL_MODULES) {
-    if (!(mod.route in routePerms)) {
+    const pathname = traversalRoutePath(mod.route);
+    if (!(pathname in routePerms)) {
       // router 无此路由 ⇒ 守卫跳 /404，任何角色都不可达
       result.set(mod.id, false);
       continue;
     }
-    result.set(mod.id, hasRoutePermission(routePerms[mod.route], userPermissions));
+    result.set(mod.id, hasRoutePermission(routePerms[pathname], userPermissions));
   }
   return result;
 }
@@ -612,11 +795,11 @@ export function assertRoutePermissionsInSync(routePerms: Record<string, RoutePer
 
 // ==================== 基线轨：读写共用 RoleBaseline schema ====================
 
-/** 当前实测的可达路由集合（drift===0 断言通过后调用，实际==派生） */
+/** 当前实测的工作台入口可达集合；页签深链的内容权限由矩阵单独断言，不重复计入入口基线。 */
 export function currentReachableRoutes(accessMap: RoleAccessMap): string[] {
   return accessMap.entries
-    .filter(e => e.actual === 'reachable')
-    .map(e => e.route)
+    .filter(entry => entry.actual === 'reachable' && !entry.route.includes('?'))
+    .map(entry => entry.route)
     .sort();
 }
 

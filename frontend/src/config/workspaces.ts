@@ -1,0 +1,706 @@
+import { defineAsyncComponent, type AsyncComponentLoader, type Component } from 'vue';
+
+export interface WorkspaceTabDefinition {
+  key: string;
+  labelKey: string;
+  component: Component;
+  permissions: string | string[];
+}
+
+export interface WorkspaceDefinition {
+  path: string;
+  titleKey: string;
+  tabs: WorkspaceTabDefinition[];
+}
+
+export type WorkspacePermissionPredicate = (permission: string | string[]) => boolean;
+
+const MENU_LABEL_KEYS = {
+  accountSubject: 'layout.menu.accountSubject',
+  accountingPeriod: 'layout.menu.accountingPeriod',
+  advanced: 'layout.menu.advanced',
+  aiExtend: 'layout.menu.aiExtend',
+  aiProcessOptimization: 'layout.menu.aiProcessOptimization',
+  aiQualityPrediction: 'layout.menu.aiQualityPrediction',
+  ap: 'layout.menu.ap',
+  apiGateway: 'layout.menu.apiGateway',
+  ar: 'layout.menu.ar',
+  arReconciliation: 'layout.menu.arReconciliation',
+  assistAccounting: 'layout.menu.assistAccounting',
+  auditLog: 'layout.menu.auditLog',
+  badDebts: 'layout.menu.badDebts',
+  barcodeScanner: 'layout.menu.barcodeScanner',
+  bpm: 'layout.menu.bpm',
+  bpmApproval: 'layout.menu.bpmApproval',
+  bpmDefinitions: 'layout.menu.bpmDefinitions',
+  bpmTemplates: 'layout.menu.bpmTemplates',
+  budget: 'layout.menu.budget',
+  budgetApprovals: 'layout.menu.budgetApprovals',
+  bulkColorApproval: 'layout.menu.bulkColorApproval',
+  businessTrace: 'layout.menu.businessTrace',
+  capacity: 'layout.menu.capacity',
+  chemicals: 'layout.menu.chemicals',
+  colorCardsIssue: 'layout.menu.colorCardsIssue',
+  colorCardsList: 'layout.menu.colorCardsList',
+  colorPricesBatchAdjust: 'layout.menu.colorPricesBatchAdjust',
+  colorPricesList: 'layout.menu.colorPricesList',
+  companyProfile: 'layout.menu.companyProfile',
+  cost: 'layout.menu.cost',
+  crmAssignment: 'layout.menu.crmAssignment',
+  crmEnhanced: 'layout.menu.crmEnhanced',
+  crmLeads: 'layout.menu.crmLeads',
+  crmOpportunities: 'layout.menu.crmOpportunities',
+  crmPool: 'layout.menu.crmPool',
+  currency: 'layout.menu.currency',
+  customOrders: 'layout.menu.customOrders',
+  customer: 'layout.menu.customer',
+  customerCollab: 'layout.menu.customerCollab',
+  customerCredit: 'layout.menu.customerCredit',
+  dashboard: 'layout.menu.dashboard',
+  dataImport: 'layout.menu.dataImport',
+  dataPermission: 'layout.menu.dataPermission',
+  departments: 'layout.menu.departments',
+  dyeBatch: 'layout.menu.dyeBatch',
+  dyeRecipe: 'layout.menu.dyeRecipe',
+  email: 'layout.menu.email',
+  environmentalCompliance: 'layout.menu.environmentalCompliance',
+  exportApprovals: 'layout.menu.exportApprovals',
+  exportCompliance: 'layout.menu.exportCompliance',
+  fabricInspections: 'layout.menu.fabricInspections',
+  failover: 'layout.menu.failover',
+  fieldPermissions: 'layout.menu.fieldPermissions',
+  financeOverview: 'layout.menu.financeOverview',
+  financeReport: 'layout.menu.financeReport',
+  financialAnalysis: 'layout.menu.financialAnalysis',
+  fiveDimension: 'layout.menu.fiveDimension',
+  fixedAssets: 'layout.menu.fixedAssets',
+  flowCards: 'layout.menu.flowCards',
+  fund: 'layout.menu.fund',
+  gantt: 'layout.menu.gantt',
+  greigeFabrics: 'layout.menu.greigeFabrics',
+  inventoryAdjustment: 'layout.menu.inventoryAdjustment',
+  inventoryBatch: 'layout.menu.inventoryBatch',
+  inventoryCount: 'layout.menu.inventoryCount',
+  inventoryList: 'layout.menu.inventoryList',
+  inventoryTransfer: 'layout.menu.inventoryTransfer',
+  invoiceDetails: 'layout.menu.invoiceDetails',
+  labDip: 'layout.menu.labDip',
+  laborContracts: 'layout.menu.laborContracts',
+  logistics: 'layout.menu.logistics',
+  materialShortage: 'layout.menu.materialShortage',
+  notification: 'layout.menu.notification',
+  numberRules: 'layout.menu.numberRules',
+  oaAnnouncements: 'layout.menu.oaAnnouncements',
+  occupationalHealth: 'layout.menu.occupationalHealth',
+  omniAudit: 'layout.menu.omniAudit',
+  outsourcing: 'layout.menu.outsourcing',
+  paymentChannels: 'layout.menu.paymentChannels',
+  periodAdjustments: 'layout.menu.periodAdjustments',
+  printTargets: 'layout.menu.printTargets',
+  printTemplates: 'layout.menu.printTemplates',
+  product: 'layout.menu.product',
+  productionPlan: 'layout.menu.productionPlan',
+  productionRecipes: 'layout.menu.productionRecipes',
+  purchaseContract: 'layout.menu.purchaseContract',
+  purchaseInspection: 'layout.menu.purchaseInspection',
+  purchaseOrder: 'layout.menu.purchaseOrder',
+  purchasePrice: 'layout.menu.purchasePrice',
+  purchaseReceipt: 'layout.menu.purchaseReceipt',
+  purchaseReturn: 'layout.menu.purchaseReturn',
+  quality: 'layout.menu.quality',
+  quality8d: 'layout.menu.quality8d',
+  quotations: 'layout.menu.quotations',
+  reportTemplates: 'layout.menu.reportTemplates',
+  rolePermissions: 'layout.menu.rolePermissions',
+  roles: 'layout.menu.roles',
+  salesAnalysis: 'layout.menu.salesAnalysis',
+  salesContract: 'layout.menu.salesContract',
+  salesOrder: 'layout.menu.salesOrder',
+  salesPrice: 'layout.menu.salesPrice',
+  salesReturns: 'layout.menu.salesReturns',
+  scheduling: 'layout.menu.scheduling',
+  security: 'layout.menu.security',
+  skuMapping: 'layout.menu.skuMapping',
+  slowQuery: 'layout.menu.slowQuery',
+  socialInsurance: 'layout.menu.socialInsurance',
+  supplier: 'layout.menu.supplier',
+  supplierEnhanced: 'layout.menu.supplierEnhanced',
+  supplierEvaluation: 'layout.menu.supplierEvaluation',
+  supplierProduct: 'layout.menu.supplierProduct',
+  systemGovernance: 'layout.menu.systemGovernance',
+  systemUpdate: 'layout.menu.systemUpdate',
+  textileSafety: 'layout.menu.textileSafety',
+  textileSafetyMaster: 'layout.menu.textileSafetyMaster',
+  users: 'layout.menu.users',
+  voucher: 'layout.menu.voucher',
+  wage: 'layout.menu.wage',
+  warehouse: 'layout.menu.warehouse',
+  webhooks: 'layout.menu.webhooks',
+} as const;
+
+type MenuLabel = keyof typeof MENU_LABEL_KEYS;
+
+const tab = (
+  key: string,
+  label: MenuLabel,
+  component: AsyncComponentLoader,
+  permissions: string | string[]
+): WorkspaceTabDefinition => ({
+  key,
+  labelKey: MENU_LABEL_KEYS[label],
+  component: defineAsyncComponent(component),
+  permissions,
+});
+
+const workspace = (
+  path: string,
+  title: MenuLabel,
+  tabs: WorkspaceTabDefinition[]
+): WorkspaceDefinition => ({ path, titleKey: MENU_LABEL_KEYS[title], tabs });
+
+export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
+  '/dashboard': workspace('/dashboard', 'dashboard', [
+    tab('main', 'dashboard', () => import('@/views/Dashboard.vue'), 'dashboard:read'),
+  ]),
+  '/customer': workspace('/customer', 'customer', [
+    tab('profile', 'customer', () => import('@/views/customer/index.vue'), 'customers:read'),
+    tab(
+      'credit',
+      'customerCredit',
+      () => import('@/views/customer-credit/index.vue'),
+      'customer-credits:read'
+    ),
+    tab('pool', 'crmPool', () => import('@/views/crm/pool.vue'), 'customers:read'),
+    tab(
+      'assignment',
+      'crmAssignment',
+      () => import('@/views/crm/assignment.vue'),
+      'customers:read'
+    ),
+    tab('leads', 'crmLeads', () => import('@/views/crm/leads/index.vue'), 'customers:read'),
+    tab(
+      'opportunities',
+      'crmOpportunities',
+      () => import('@/views/crm/opportunities/index.vue'),
+      'customers:read'
+    ),
+    tab(
+      'collaboration',
+      'customerCollab',
+      () => import('@/views/customer-collab/index.vue'),
+      'customers:read'
+    ),
+    tab(
+      'analytics',
+      'crmEnhanced',
+      () => import('@/views/crm/enhanced/index.vue'),
+      'customers:read'
+    ),
+  ]),
+  '/quotations': workspace('/quotations', 'quotations', [
+    tab('main', 'quotations', () => import('@/views/quotations/list.vue'), 'quotations:read'),
+  ]),
+  '/sales': workspace('/sales', 'salesOrder', [
+    tab('orders', 'salesOrder', () => import('@/views/sales/index.vue'), 'sales:read'),
+    tab('returns', 'salesReturns', () => import('@/views/sales-returns/index.vue'), 'sales:read'),
+    tab(
+      'contracts',
+      'salesContract',
+      () => import('@/views/sales-contract/index.vue'),
+      'sales:read'
+    ),
+    tab('custom', 'customOrders', () => import('@/views/custom-orders/list.vue'), 'inventory:read'),
+  ]),
+  '/color-cards/list': workspace('/color-cards/list', 'colorCardsList', [
+    tab('cards', 'colorCardsList', () => import('@/views/color-cards/list.vue'), 'inventory:read'),
+    tab(
+      'issues',
+      'colorCardsIssue',
+      () => import('@/views/color-cards/issues.vue'),
+      'color_card_issue:read'
+    ),
+    tab(
+      'color-prices',
+      'colorPricesList',
+      () => import('@/views/color-prices/list.vue'),
+      'inventory:read'
+    ),
+    tab(
+      'batch-adjust',
+      'colorPricesBatchAdjust',
+      () => import('@/views/color-prices/batch-adjust.vue'),
+      'inventory:read'
+    ),
+    tab('sales-price', 'salesPrice', () => import('@/views/sales-price/index.vue'), 'sales:read'),
+  ]),
+  '/sales-analysis': workspace('/sales-analysis', 'salesAnalysis', [
+    tab('main', 'salesAnalysis', () => import('@/views/sales-analysis/index.vue'), 'sales:read'),
+  ]),
+  '/supplier': workspace('/supplier', 'supplier', [
+    tab('profile', 'supplier', () => import('@/views/supplier/index.vue'), 'suppliers:read'),
+    tab(
+      'evaluation',
+      'supplierEvaluation',
+      () => import('@/views/supplier-evaluation/index.vue'),
+      'suppliers:read'
+    ),
+    tab(
+      '360',
+      'supplierEnhanced',
+      () => import('@/views/supplier/enhanced/index.vue'),
+      'suppliers:read'
+    ),
+  ]),
+  '/purchase': workspace('/purchase', 'purchaseOrder', [
+    tab('orders', 'purchaseOrder', () => import('@/views/purchase/index.vue'), 'purchases:read'),
+    tab(
+      'receipts',
+      'purchaseReceipt',
+      () => import('@/views/purchase-receipt/index.vue'),
+      'purchases:read'
+    ),
+    tab(
+      'inspections',
+      'purchaseInspection',
+      () => import('@/views/purchase-inspection/index.vue'),
+      'purchases:read'
+    ),
+    tab(
+      'returns',
+      'purchaseReturn',
+      () => import('@/views/purchase-return/index.vue'),
+      'purchases:read'
+    ),
+    tab(
+      'contracts',
+      'purchaseContract',
+      () => import('@/views/purchase-contract/index.vue'),
+      'purchases:read'
+    ),
+    tab(
+      'prices',
+      'purchasePrice',
+      () => import('@/views/purchase-price/index.vue'),
+      'purchases:read'
+    ),
+    tab('outsourcing', 'outsourcing', () => import('@/views/outsourcing/index.vue'), [
+      'outsourcing-orders:read',
+      'outsourcing-receipts:read',
+    ]),
+  ]),
+  '/product': workspace('/product', 'product', [
+    tab('products', 'product', () => import('@/views/product/index.vue'), 'products:read'),
+    tab(
+      'sku-mapping',
+      'skuMapping',
+      () => import('@/views/sku-mapping/index.vue'),
+      'sku-mappings:read'
+    ),
+    tab(
+      'supplier-products',
+      'supplierProduct',
+      () => import('@/views/supplier-product/index.vue'),
+      'supplier-products:read'
+    ),
+    tab('greige', 'greigeFabrics', () => import('@/views/greige-fabrics/index.vue'), [
+      'greige-fabrics:read',
+    ]),
+  ]),
+  '/production': workspace('/production', 'productionPlan', [
+    tab('plan', 'productionPlan', () => import('@/views/production/index.vue'), [
+      'production-orders:read',
+    ]),
+    tab('capacity', 'capacity', () => import('@/views/capacity/index.vue'), ['capacity:read']),
+    tab(
+      'shortage',
+      'materialShortage',
+      () => import('@/views/material-shortage/index.vue'),
+      'material-shortage:read'
+    ),
+    tab('scheduling', 'scheduling', () => import('@/views/scheduling/index.vue'), [
+      'scheduling:read',
+    ]),
+    tab('gantt', 'gantt', () => import('@/views/scheduling/gantt.vue'), ['scheduling:read']),
+  ]),
+  '/dye-batch': workspace('/dye-batch', 'dyeBatch', [
+    tab('batches', 'dyeBatch', () => import('@/views/dye-batch/index.vue'), ['dye-batches:read']),
+    tab('recipes', 'dyeRecipe', () => import('@/views/dye-recipe/index.vue'), ['dye-recipes:read']),
+    tab('lab-dip', 'labDip', () => import('@/views/lab-dip/index.vue'), ['lab-dip:read']),
+    tab(
+      'bulk-approval',
+      'bulkColorApproval',
+      () => import('@/views/bulk-color-approval/index.vue'),
+      'inventory:read'
+    ),
+    tab(
+      'production-recipes',
+      'productionRecipes',
+      () => import('@/views/production-recipes/index.vue'),
+      ['production-recipes:read']
+    ),
+    tab('flow-cards', 'flowCards', () => import('@/views/flow-cards/index.vue'), [
+      'flow-cards:read',
+    ]),
+    tab('chemicals', 'chemicals', () => import('@/views/chemicals/index.vue'), ['chemicals:read']),
+  ]),
+  '/wage': workspace('/wage', 'wage', [
+    tab('main', 'wage', () => import('@/views/wage/index.vue'), 'production:read'),
+    tab(
+      'labor-contracts',
+      'laborContracts',
+      () => import('@/views/labor-contracts/index.vue'),
+      'users:read'
+    ),
+    tab(
+      'social-insurance',
+      'socialInsurance',
+      () => import('@/views/social-insurance/index.vue'),
+      'users:read'
+    ),
+    tab(
+      'occupational-health',
+      'occupationalHealth',
+      () => import('@/views/occupational-health/index.vue'),
+      'users:read'
+    ),
+  ]),
+  '/inventory': workspace('/inventory', 'inventoryList', [
+    tab('main', 'inventoryList', () => import('@/views/inventory/index.vue'), 'inventory:read'),
+    tab(
+      'batches',
+      'inventoryBatch',
+      () => import('@/views/inventory-batch/index.vue'),
+      'inventory:read'
+    ),
+    tab(
+      'five-dimension',
+      'fiveDimension',
+      () => import('@/views/five-dimension/index.vue'),
+      'users:read'
+    ),
+  ]),
+  '/warehouse': workspace('/warehouse', 'warehouse', [
+    tab('main', 'warehouse', () => import('@/views/warehouse/index.vue'), 'warehouses:read'),
+    tab(
+      'count',
+      'inventoryCount',
+      () => import('@/views/inventory-count/index.vue'),
+      'inventory:read'
+    ),
+    tab(
+      'transfer',
+      'inventoryTransfer',
+      () => import('@/views/inventory-transfer/index.vue'),
+      'inventory:read'
+    ),
+    tab(
+      'adjustment',
+      'inventoryAdjustment',
+      () => import('@/views/inventory-adjustment/index.vue'),
+      'inventory:read'
+    ),
+  ]),
+  '/logistics': workspace('/logistics', 'logistics', [
+    tab('main', 'logistics', () => import('@/views/logistics/index.vue'), 'inventory:read'),
+    tab(
+      'scanner',
+      'barcodeScanner',
+      () => import('@/views/barcode-scanner/index.vue'),
+      'inventory:read'
+    ),
+  ]),
+  '/finance': workspace('/finance', 'financeOverview', [
+    tab('main', 'financeOverview', () => import('@/views/finance/index.vue'), 'finance:read'),
+  ]),
+  '/ar': workspace('/ar', 'ar', [
+    tab('main', 'ar', () => import('@/views/ar/index.vue'), 'finance:read'),
+    tab(
+      'reconciliation',
+      'arReconciliation',
+      () => import('@/views/ar-reconciliation/index.vue'),
+      'finance:read'
+    ),
+    tab('bad-debts', 'badDebts', () => import('@/views/bad-debts/index.vue'), 'finance:read'),
+    tab(
+      'invoices',
+      'invoiceDetails',
+      () => import('@/views/invoice-details/index.vue'),
+      'finance:read'
+    ),
+  ]),
+  '/ap': workspace('/ap', 'ap', [
+    tab('main', 'ap', () => import('@/views/ap/index.vue'), [
+      'ap-invoices:read',
+      'ap-payments:read',
+      'ap-payment-requests:read',
+      'ap-verifications:read',
+      'ap-reconciliations:read',
+      'ap-aging:read',
+      'ap-daily:read',
+      'ap-monthly:read',
+      'ap-statistics:read',
+    ]),
+  ]),
+  '/voucher': workspace('/voucher', 'voucher', [
+    tab('vouchers', 'voucher', () => import('@/views/voucher/index.vue'), 'finance:read'),
+    tab(
+      'subjects',
+      'accountSubject',
+      () => import('@/views/account-subject/index.vue'),
+      'finance:read'
+    ),
+    tab(
+      'periods',
+      'accountingPeriod',
+      () => import('@/views/accounting-period/index.vue'),
+      'finance:read'
+    ),
+    tab(
+      'adjustments',
+      'periodAdjustments',
+      () => import('@/views/period-adjustments/index.vue'),
+      'finance:read'
+    ),
+    tab(
+      'assist',
+      'assistAccounting',
+      () => import('@/views/assist-accounting/index.vue'),
+      'finance:read'
+    ),
+  ]),
+  '/fixed-assets': workspace('/fixed-assets', 'fixedAssets', [
+    tab('assets', 'fixedAssets', () => import('@/views/fixed-assets/index.vue'), 'finance:read'),
+    tab('fund', 'fund', () => import('@/views/fund/index.vue'), 'finance:read'),
+    tab('budget', 'budget', () => import('@/views/budget/index.vue'), 'finance:read'),
+    tab(
+      'budget-approvals',
+      'budgetApprovals',
+      () => import('@/views/budgets/index.vue'),
+      'finance:read'
+    ),
+    tab('cost', 'cost', () => import('@/views/cost/index.vue'), 'finance:read'),
+    tab('currency', 'currency', () => import('@/views/currency/index.vue'), 'finance:read'),
+  ]),
+  '/finance-report': workspace('/finance-report', 'financeReport', [
+    tab(
+      'reports',
+      'financeReport',
+      () => import('@/views/finance-report/index.vue'),
+      'finance:read'
+    ),
+    tab(
+      'templates',
+      'reportTemplates',
+      () => import('@/views/report-templates/index.vue'),
+      'audit-logs:read'
+    ),
+    tab(
+      'analysis',
+      'financialAnalysis',
+      () => import('@/views/financial-analysis/index.vue'),
+      'finance:read'
+    ),
+  ]),
+  '/quality': workspace('/quality', 'quality', [
+    tab('main', 'quality', () => import('@/views/quality/index.vue'), [
+      'quality-standards:read',
+      'quality-inspections:read',
+    ]),
+    tab('8d', 'quality8d', () => import('@/views/quality-8d/index.vue'), 'inventory:read'),
+    tab(
+      'fabric-inspections',
+      'fabricInspections',
+      () => import('@/views/fabric-inspections/index.vue'),
+      ['fabric-inspections:read']
+    ),
+  ]),
+  '/business-trace': workspace('/business-trace', 'businessTrace', [
+    tab(
+      'trace',
+      'businessTrace',
+      () => import('@/views/business-trace/index.vue'),
+      'audit-logs:read'
+    ),
+    tab(
+      'export',
+      'exportCompliance',
+      () => import('@/views/export-compliance/index.vue'),
+      'sales:read'
+    ),
+    tab(
+      'environmental',
+      'environmentalCompliance',
+      () => import('@/views/environmental-compliance/index.vue'),
+      'users:read'
+    ),
+    tab('textile-safety', 'textileSafety', () => import('@/views/textile-safety/index.vue'), [
+      'textile-submissions:read',
+    ]),
+    tab(
+      'textile-master',
+      'textileSafetyMaster',
+      () => import('@/views/textile-safety/master.vue'),
+      ['textile-test-items:read']
+    ),
+  ]),
+  '/bpm': workspace('/bpm', 'bpm', [
+    tab('main', 'bpm', () => import('@/views/bpm/index.vue'), [
+      'bpm-tasks:read',
+      'bpm-monitor:read',
+    ]),
+    tab(
+      'definitions',
+      'bpmDefinitions',
+      () => import('@/views/bpm/definitions.vue'),
+      'bpm-definitions:read'
+    ),
+    tab(
+      'templates',
+      'bpmTemplates',
+      () => import('@/views/bpm/templates.vue'),
+      'bpm-templates:read'
+    ),
+    tab('approval', 'bpmApproval', () => import('@/views/bpm/approval/index.vue'), [
+      'bpm-tasks:read',
+      'bpm-approvals:create',
+    ]),
+  ]),
+  '/ai-extend': workspace('/ai-extend', 'aiExtend', [
+    tab('overview', 'aiExtend', () => import('@/views/ai-extend/index.vue'), 'inventory:read'),
+    tab(
+      'process-optimization',
+      'aiProcessOptimization',
+      () => import('@/views/ai-extend/process-optimization.vue'),
+      'inventory:read'
+    ),
+    tab(
+      'quality-prediction',
+      'aiQualityPrediction',
+      () => import('@/views/ai-extend/quality-prediction.vue'),
+      'inventory:read'
+    ),
+  ]),
+  '/omni-audit': workspace('/omni-audit', 'omniAudit', [
+    tab('omni', 'omniAudit', () => import('@/views/omni-audit/index.vue'), 'audit-logs:read'),
+    tab('logs', 'auditLog', () => import('@/views/system/audit-log/index.vue'), 'audit-logs:read'),
+    tab(
+      'slow-query',
+      'slowQuery',
+      () => import('@/views/system/slow-query/index.vue'),
+      'audit-logs:read'
+    ),
+  ]),
+  '/users': workspace('/users', 'users', [
+    tab('users', 'users', () => import('@/views/users/index.vue'), 'users:read'),
+    tab('roles', 'roles', () => import('@/views/roles/index.vue'), 'users:read'),
+    tab('departments', 'departments', () => import('@/views/departments/index.vue'), 'users:read'),
+    tab('company', 'companyProfile', () => import('@/views/company/index.vue'), 'users:read'),
+    tab('security', 'security', () => import('@/views/security/index.vue'), 'users:read'),
+  ]),
+  '/permissions': workspace('/permissions', 'rolePermissions', [
+    tab(
+      'permissions',
+      'rolePermissions',
+      () => import('@/views/permissions/index.vue'),
+      'users:read'
+    ),
+    tab(
+      'fields',
+      'fieldPermissions',
+      () => import('@/views/field-permissions/index.vue'),
+      'users:read'
+    ),
+    tab('data', 'dataPermission', () => import('@/views/data-permission/index.vue'), 'users:read'),
+    tab(
+      'governance',
+      'systemGovernance',
+      () => import('@/views/system-governance/index.vue'),
+      'admin:read'
+    ),
+  ]),
+  '/print-templates': workspace('/print-templates', 'printTemplates', [
+    tab(
+      'templates',
+      'printTemplates',
+      () => import('@/views/print-templates/index.vue'),
+      'users:read'
+    ),
+    tab('targets', 'printTargets', () => import('@/views/print-targets/index.vue'), 'users:read'),
+    tab(
+      'export-approvals',
+      'exportApprovals',
+      () => import('@/views/system/ExportApprovals.vue'),
+      'audit-logs:read'
+    ),
+  ]),
+  '/notification': workspace('/notification', 'notification', [
+    tab(
+      'notifications',
+      'notification',
+      () => import('@/views/notification/index.vue'),
+      'notifications:read'
+    ),
+    tab(
+      'oa',
+      'oaAnnouncements',
+      () => import('@/views/system/oa-announcements/index.vue'),
+      'oa-announcements:read'
+    ),
+    tab('email', 'email', () => import('@/views/email/index.vue'), 'users:read'),
+    tab('webhooks', 'webhooks', () => import('@/views/webhooks/index.vue'), 'users:read'),
+    tab('api-gateway', 'apiGateway', () => import('@/views/api-gateway/index.vue'), 'users:read'),
+    tab(
+      'payment-channels',
+      'paymentChannels',
+      () => import('@/views/system/payment-channels/index.vue'),
+      'payment-channels:read'
+    ),
+    tab('import', 'dataImport', () => import('@/views/data-import/index.vue'), 'users:read'),
+  ]),
+  '/system-update': workspace('/system-update', 'systemUpdate', [
+    tab(
+      'main',
+      'systemUpdate',
+      () => import('@/views/system-update/index.vue'),
+      'system-update-check:read'
+    ),
+    tab('failover', 'failover', () => import('@/views/admin/failover.vue'), 'users:read'),
+    tab(
+      'number-rules',
+      'numberRules',
+      () => import('@/views/system/number-rules/index.vue'),
+      'number-rules:read'
+    ),
+  ]),
+  '/advanced': workspace('/advanced', 'advanced', [
+    tab('main', 'advanced', () => import('@/views/advanced/index.vue'), 'users:read'),
+  ]),
+};
+
+export function getVisibleWorkspaceTabs(
+  workspace: WorkspaceDefinition,
+  canAccess: WorkspacePermissionPredicate
+): WorkspaceTabDefinition[] {
+  return workspace.tabs.filter(tab => canAccess(tab.permissions));
+}
+
+export function resolveWorkspaceTab(
+  workspace: WorkspaceDefinition,
+  requestedKey: unknown,
+  canAccess: WorkspacePermissionPredicate
+): WorkspaceTabDefinition | undefined {
+  const visibleTabs = getVisibleWorkspaceTabs(workspace, canAccess);
+  if (visibleTabs.length === 0) return undefined;
+  if (typeof requestedKey !== 'string') return visibleTabs[0];
+  return visibleTabs.find(tab => tab.key === requestedKey) ?? visibleTabs[0];
+}
+
+export function workspaceEntryPermissions(workspace: WorkspaceDefinition): string[] {
+  return [
+    ...new Set(
+      workspace.tabs.flatMap(tab =>
+        Array.isArray(tab.permissions) ? tab.permissions : [tab.permissions]
+      )
+    ),
+  ];
+}

@@ -1,7 +1,4 @@
 {
   "role": "customer_service",
-  "reachableRoutes": [
-    "/dashboard",
-    "/notification"
-  ]
+  "reachableRoutes": ["/dashboard", "/notification"]
 }

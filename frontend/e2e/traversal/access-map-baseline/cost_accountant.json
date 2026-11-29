@@ -1,23 +1,14 @@
 {
   "role": "cost_accountant",
   "reachableRoutes": [
-    "/account-subject",
-    "/accounting-period",
     "/ar",
-    "/ar-reconciliation",
-    "/assist-accounting",
-    "/budget",
-    "/cost",
-    "/currency",
     "/dashboard",
     "/dye-batch",
     "/finance",
     "/finance-report",
-    "/financial-analysis",
     "/fixed-assets",
-    "/fund",
-    "/greige-fabrics",
     "/notification",
+    "/product",
     "/production",
     "/voucher"
   ]

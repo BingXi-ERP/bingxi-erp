@@ -1,9 +1,4 @@
 {
   "role": "dyeing_master",
-  "reachableRoutes": [
-    "/dashboard",
-    "/dye-batch",
-    "/dye-recipe",
-    "/notification"
-  ]
+  "reachableRoutes": ["/dashboard", "/dye-batch", "/notification"]
 }

@@ -14,7 +14,10 @@ import {
   deriveReachableRoutes,
   fetchSelfPermissions,
   loadRouterPermissions,
+  loadWorkspaceTabPermissions,
   resolveRoleBaseline,
+  resolveWorkspaceTabSelection,
+  traversalRoutePath,
   type RoleAccessMap,
   type RoleAccessEntry,
 } from './permission-model';
@@ -76,6 +79,7 @@ test.describe(`P5.14 角色权限矩阵: ${role}`, () => {
     const userPermissions = await fetchSelfPermissions(page);
     // 2) 路由 meta.permission：对 router 源文件实时解析
     const routePerms = await loadRouterPermissions();
+    const workspaceTabPerms = await loadWorkspaceTabPermissions();
     // 防漂移门禁：人工评审快照表必须与 router 现值一致，分叉即判红交人工
     assertRoutePermissionsInSync(routePerms);
 
@@ -84,9 +88,9 @@ test.describe(`P5.14 角色权限矩阵: ${role}`, () => {
     // 配置与实现分叉信号：模块已登记但 router 无该路由（全角色 404）。
     // 可达性上与"人人被拒"一致、不混入权限漂移；作为独立缺陷清单外显（P1，交编排判责），
     // 待用户拍板"补路由 or 删登记"后可升级为判红项。
-    const routerMissingRoutes = TRAVERSAL_MODULES.filter(mod => !(mod.route in routePerms)).map(
-      mod => `${mod.id} ${mod.route}`
-    );
+    const routerMissingRoutes = TRAVERSAL_MODULES.filter(
+      mod => !(traversalRoutePath(mod.route) in routePerms)
+    ).map(mod => `${mod.id} ${mod.route}`);
     if (routerMissingRoutes.length > 0) {
       console.error(
         `[44-role-matrix] TRAVERSAL_MODULES 已登记但 router 不存在的路由（全角色不可达）：${routerMissingRoutes.join(
@@ -125,11 +129,34 @@ test.describe(`P5.14 角色权限矩阵: ${role}`, () => {
           actual = 'denied';
         }
 
+        let workspaceTabMatch = true;
+        let workspaceTabDetail: string | undefined;
+        const workspacePath = traversalRoutePath(mod.route);
+        const tabDefinitions = workspaceTabPerms[workspacePath];
+        if (actual === 'reachable' && tabDefinitions && Object.keys(tabDefinitions).length > 1) {
+          const selection = resolveWorkspaceTabSelection(
+            mod.route,
+            userPermissions,
+            workspaceTabPerms
+          );
+          const renderedTabKeys = await page
+            .locator('.workspace-tabs .el-tabs__item')
+            .evaluateAll(nodes => nodes.map(node => (node.id || '').replace(/^tab-/, '')));
+          const activeTabId = await page
+            .locator('.workspace-tabs .el-tabs__item[aria-selected="true"]')
+            .getAttribute('id');
+          workspaceTabMatch =
+            JSON.stringify(renderedTabKeys) === JSON.stringify(selection.allowedKeys) &&
+            activeTabId === `tab-${selection.activeKey}`;
+          workspaceTabDetail = `期望页签=${selection.allowedKeys.join(',') || '<无>'}; 实际页签=${renderedTabKeys.join(',') || '<无>'}; 期望激活=${selection.activeKey ?? '<无>'}; 实际激活=${activeTabId ?? '<无>'}`;
+        }
+
         entries.push({
           route: mod.route,
           derived: 'reachable',
           actual,
-          match: actual === 'reachable',
+          match: actual === 'reachable' && workspaceTabMatch,
+          ...(workspaceTabDetail ? { workspaceTabDetail } : {}),
         });
       } else {
         // 应被拒 → 直接输 URL 应被守卫拦截（跳 /login、/403 或 /404）

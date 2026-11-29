@@ -1,8 +1,5 @@
 {
   "role": "fixed_assets_accountant",
-  "reachableRoutes": [
-    "/dashboard",
-    "/notification"
-  ],
+  "reachableRoutes": ["/dashboard", "/notification"],
   "provenance": "ci-mirrored"
 }

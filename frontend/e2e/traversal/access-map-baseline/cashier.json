@@ -1,20 +1,11 @@
 {
   "role": "cashier",
   "reachableRoutes": [
-    "/account-subject",
-    "/accounting-period",
     "/ar",
-    "/ar-reconciliation",
-    "/assist-accounting",
-    "/budget",
-    "/cost",
-    "/currency",
     "/dashboard",
     "/finance",
     "/finance-report",
-    "/financial-analysis",
     "/fixed-assets",
-    "/fund",
     "/notification",
     "/voucher"
   ]

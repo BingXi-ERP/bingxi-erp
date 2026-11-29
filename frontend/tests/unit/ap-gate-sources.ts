@@ -23,8 +23,10 @@ export const REPO_ROOT = path.resolve(FRONTEND_ROOT, '..');
 export const BACKEND_REGISTRY_RS = 'backend/src/services/init_service.rs';
 /** 后端角色授权矩阵（哪个角色持有哪些资源×动作） */
 export const BACKEND_MATRIX_RS = 'backend/src/services/init_service_ops/permission.rs';
-/** 前端路由守卫（含粗域展开表 COARSE_DOMAIN_RESOURCES） */
+/** 前端路由（/ap 入口判据等路由声明的来源） */
 export const ROUTER_TS = 'frontend/src/router/index.ts';
+/** 前端权限匹配与粗域展开表（路由守卫和工作台共用的唯一事实来源） */
+export const PERMISSIONS_TS = 'frontend/src/utils/permissions.ts';
 /** 应付壳页容器（页签登记表 AP_TABS 的唯一形态来源） */
 export const AP_SHELL_VUE = 'frontend/src/views/ap/index.vue';
 /** e2e 权限模型（router 粗域表的同源镜像 + ROUTE_PERMISSIONS 人工评审锚） */

@@ -1,7 +1,4 @@
 {
   "role": "e2e_readonly",
-  "reachableRoutes": [
-    "/dashboard",
-    "/notification"
-  ]
+  "reachableRoutes": ["/dashboard", "/notification"]
 }

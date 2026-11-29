@@ -1,21 +1,13 @@
 {
   "role": "warehouse_manager",
   "reachableRoutes": [
+    "/color-cards/list",
     "/dashboard",
-    "/greige-fabrics",
     "/notification",
+    "/product",
     "/purchase",
-    "/purchase-contract",
-    "/purchase-inspection",
-    "/purchase-price",
-    "/purchase-receipt",
-    "/purchase-return",
     "/sales",
     "/sales-analysis",
-    "/sales-contract",
-    "/sales-price",
-    "/sales-returns",
-    "/supplier",
-    "/supplier-evaluation"
+    "/supplier"
   ]
 }

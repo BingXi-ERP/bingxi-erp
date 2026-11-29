@@ -1,16 +1,4 @@
 {
   "role": "sourcing_specialist",
-  "reachableRoutes": [
-    "/dashboard",
-    "/notification",
-    "/product",
-    "/purchase",
-    "/purchase-contract",
-    "/purchase-inspection",
-    "/purchase-price",
-    "/purchase-receipt",
-    "/purchase-return",
-    "/supplier",
-    "/supplier-evaluation"
-  ]
+  "reachableRoutes": ["/dashboard", "/notification", "/product", "/purchase", "/supplier"]
 }
