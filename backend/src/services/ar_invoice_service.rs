@@ -6,8 +6,8 @@ use chrono::{NaiveDate, Utc};
 // 应收账款业务逻辑层
 
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, Expr,
-    ExprTrait, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, ExprTrait,
+    Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait, sea_query::Expr,
 };
 use std::sync::Arc;
 use tracing::info;
@@ -342,7 +342,7 @@ impl ArInvoiceService {
             .into_tuple::<Option<Decimal>>()
             .one(&*self.db)
             .await?;
-        Ok(total.unwrap_or(Decimal::ZERO))
+        Ok(total.flatten().unwrap_or(Decimal::ZERO))
     }
 
     /// 查询应收单详情
