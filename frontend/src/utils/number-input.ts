@@ -115,11 +115,9 @@ export function numberInputRules(opts: NumberInputRuleOptions): FormItemRule[] {
       trigger: 'blur',
     });
   }
-  // 必填拦截已由上一条规则负责 这里按非必填判定同一份边界 避免空值被报两次
-  const bounds: NumberInputRuleOptions = { ...opts, required: false };
   rules.push({
     validator: (_rule, value, callback) => {
-      const message = validateNumberInput(value, bounds);
+      const message = validateNumberInput(value, opts);
       if (message) {
         callback(new Error(message));
       } else {
