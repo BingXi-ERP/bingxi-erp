@@ -33,11 +33,10 @@ describe('Task 11 CI security regressions', () => {
     expect(initToken.toLowerCase()).not.toMatch(
       /change-me|changeme|please-change-me|init-token|default|secret/,
     )
-    expect(workflow).toContain("Join-Path $_.FullName 'Default'")
-    expect(workflow).toContain('New-Item -ItemType Directory -Force')
-    expect(workflow).toContain('2ca4252ffa87560ea1fd48b913e45179')
-    expect(workflow).toContain("Join-Path $pinnedProfile 'Default/.ide-status'")
-    expect(workflow).toContain("-Value 'On' -NoNewline")
+    expect(workflow).toContain('node scripts/ci/start-miniapp-automator.mjs')
+    expect(workflow).toContain('--cleanup --cli $env:WECHAT_DEVTOOLS_CLI')
+    expect(workflow).not.toContain('2ca4252ffa87560ea1fd48b913e45179')
+    expect(workflow).not.toContain('--appid touristappid')
   })
 
   it('strips URLs from every WeChat reqwest error', () => {
@@ -71,6 +70,36 @@ describe('Task 11 CI security regressions', () => {
     )?.[1]
 
     expect(pullRequestPaths).toContain('scripts/ci/miniapp-write-step-summary.mjs')
+  })
+
+  it('triggers both miniapp workflows for starter-only changes', () => {
+    for (const path of [
+      '.github/workflows/miniapp-checks.yml',
+      '.github/workflows/miniapp-e2e.yml',
+    ]) {
+      const workflow = readRepoFile(path)
+      expect(workflow).toContain('scripts/ci/start-miniapp-automator.mjs')
+      const pullRequestPaths = workflow.match(
+        /[ ]{2}pull_request:\r?\n[ ]{4}paths:\r?\n([\s\S]*?)(?=\r?\n[ ]{2}(?:push|workflow_dispatch):)/,
+      )?.[1]
+      expect(pullRequestPaths).toContain('scripts/ci/start-miniapp-automator.mjs')
+    }
+  })
+
+  it('runs automator behavior tests on Windows before installing the real IDE', () => {
+    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
+    const installIndex = workflow.indexOf('- name: 安装小程序依赖')
+    const testIndex = workflow.indexOf('- name: 验证 Windows automator 启动器')
+    const ideIndex = workflow.indexOf('- name: 安装微信开发者工具')
+
+    expect(installIndex).toBeGreaterThanOrEqual(0)
+    expect(testIndex).toBeGreaterThan(installIndex)
+    expect(ideIndex).toBeGreaterThan(testIndex)
+    expect(workflow).toContain(
+      'npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts',
+    )
+    expect(workflow).toContain('$cleanupExitCode = $LASTEXITCODE')
+    expect(workflow).toContain('throw "automator/IDE 清理失败，退出码：$cleanupExitCode"')
   })
 
   it('uses the Windows runner PostgreSQL service instead of Linux Docker images', () => {

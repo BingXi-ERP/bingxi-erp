@@ -7,6 +7,7 @@ on:
       - "backend/**"
       - "rust-toolchain.toml"
       - "scripts/ci/install-wechat-devtools.ps1"
+      - "scripts/ci/start-miniapp-automator.mjs"
       - "scripts/ci/start-miniapp-e2e-backend.sh"
       - "scripts/ci/scan-miniapp-e2e-artifacts.mjs"
       - "scripts/ci/miniapp-write-step-summary.mjs"
@@ -100,6 +101,9 @@ jobs:
       - name: 安装小程序依赖
         run: npm --prefix miniapp ci
 
+      - name: 验证 Windows automator 启动器
+        run: npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts
+
       - name: 制品敏感信息扫描器反向自证
         run: node scripts/ci/scan-miniapp-e2e-artifacts.mjs --self-test
 
@@ -156,44 +160,12 @@ jobs:
         run: bash scripts/ci/start-miniapp-e2e-backend.sh
 
       - name: 启动 automator 服务
-        shell: pwsh
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          $cli = $env:WECHAT_DEVTOOLS_CLI
-          $project = Join-Path $env:GITHUB_WORKSPACE 'miniapp/dist/build/mp-weixin'
-          $stdout = Join-Path $env:GITHUB_WORKSPACE 'miniapp/test-results/automator.stdout.log'
-          $stderr = Join-Path $env:GITHUB_WORKSPACE 'miniapp/test-results/automator.stderr.log'
-          $userData = Join-Path $env:LOCALAPPDATA '微信开发者工具\User Data'
-          $pinnedProfile = Join-Path $userData '2ca4252ffa87560ea1fd48b913e45179'
-          New-Item -ItemType Directory -Force -Path (Join-Path $pinnedProfile 'Default') | Out-Null
-          Set-Content -Path (Join-Path $pinnedProfile 'Default/.ide-status') -Value 'On' -NoNewline
-          if (Test-Path -LiteralPath $userData) {
-            Get-ChildItem -LiteralPath $userData -Directory | ForEach-Object {
-              New-Item -ItemType Directory -Force -Path (Join-Path $_.FullName 'Default') | Out-Null
-            }
-          }
-          $process = Start-Process -FilePath $cli `
-            -ArgumentList @('auto', '--project', $project, '--auto-port', '9420') `
-            -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-          $process.Id | Set-Content -Path 'miniapp/test-results/automator.pid'
-          $ready = $false
-          for ($i = 0; $i -lt 90; $i++) {
-            $listener = Get-NetTCPConnection -LocalPort 9420 -State Listen -ErrorAction SilentlyContinue
-            if ($listener) { $ready = $true; break }
-            if ($process.HasExited) {
-              Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue
-              Get-Content -LiteralPath $stderr -ErrorAction SilentlyContinue
-              throw "automator 服务提前退出，退出码：$($process.ExitCode)"
-            }
-            Start-Sleep -Seconds 1
-          }
-          if (-not $ready) {
-            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
-            Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue
-            Get-Content -LiteralPath $stderr -ErrorAction SilentlyContinue
-            throw 'automator 服务未在 90 秒内监听 9420 端口'
-          }
-          Write-Host 'MINIAPP_E2E_AUTOMATOR_READY port=9420'
+          node scripts/ci/start-miniapp-automator.mjs \
+            --cli "$WECHAT_DEVTOOLS_CLI" \
+            --project "$GITHUB_WORKSPACE/miniapp/dist/build/mp-weixin" \
+            --results "$GITHUB_WORKSPACE/miniapp/test-results"
 
       - name: 运行真实运行时 E2E
         id: e2e
@@ -209,13 +181,13 @@ jobs:
             $backendPid = [int](Get-Content -LiteralPath $backendPidFile -Raw).Trim()
             Stop-Process -Id $backendPid -Force -ErrorAction SilentlyContinue
           }
-          $automatorPidFile = 'miniapp/test-results/automator.pid'
-          if (Test-Path -LiteralPath $automatorPidFile) {
-            $automatorPid = [int](Get-Content -LiteralPath $automatorPidFile -Raw).Trim()
-            Stop-Process -Id $automatorPid -Force -ErrorAction SilentlyContinue
-          }
+          node scripts/ci/start-miniapp-automator.mjs --cleanup --cli $env:WECHAT_DEVTOOLS_CLI --results "$env:GITHUB_WORKSPACE/miniapp/test-results"
+          $cleanupExitCode = $LASTEXITCODE
           if (Get-Service -Name 'postgresql-x64-17' -ErrorAction SilentlyContinue) {
             Stop-Service -Name 'postgresql-x64-17' -ErrorAction SilentlyContinue
+          }
+          if ($cleanupExitCode -ne 0) {
+            throw "automator/IDE 清理失败，退出码：$cleanupExitCode"
           }
           exit 0
 
@@ -235,8 +207,10 @@ jobs:
             miniapp/test-results/exit-code.txt
             miniapp/test-results/backend.log
             miniapp/test-results/backend.stderr.log
-            miniapp/test-results/automator.stdout.log
-            miniapp/test-results/automator.stderr.log
+            miniapp/test-results/devtools-debug.log
+            miniapp/test-results/ide-open.log
+            miniapp/test-results/automator.log
+            miniapp/test-results/devtools-quit.log
             miniapp/test-results/readiness.json
             miniapp/test-results/init-status.json
           if-no-files-found: error

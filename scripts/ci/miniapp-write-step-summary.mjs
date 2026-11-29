@@ -17,8 +17,10 @@ const E2E_ARTIFACT_FILES = [
   "exit-code.txt",
   "backend.log",
   "backend.stderr.log",
-  "automator.stdout.log",
-  "automator.stderr.log",
+  "devtools-debug.log",
+  "ide-open.log",
+  "automator.log",
+  "devtools-quit.log",
   "readiness.json",
   "init-status.json",
 ];

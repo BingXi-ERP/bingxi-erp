@@ -198,10 +198,7 @@ export function runSelfTest() {
     sanitizeArtifacts(root, env);
     assert.equal(scanArtifacts(root, env).ok, true);
 
-    writeFileSync(
-      join(root, "automator.stdout.log"),
-      `password=${env.E2E_PASSWORD}`,
-    );
+    writeFileSync(join(root, "automator.log"), `password=${env.E2E_PASSWORD}`);
     assert.equal(scanArtifacts(root, env).ok, false);
     sanitizeArtifacts(root, env);
     assert.equal(scanArtifacts(root, env).ok, true);

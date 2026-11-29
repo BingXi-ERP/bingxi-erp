@@ -5,6 +5,7 @@ on:
     paths:
       - "miniapp/**"
       - "scripts/ci/miniapp-*"
+      - "scripts/ci/start-miniapp-automator.mjs"
       - "scripts/ci/fixtures/miniapp/**"
       - "backend/**"
       - "frontend/scripts/route-snapshot.txt"
@@ -15,6 +16,7 @@ on:
     paths:
       - "miniapp/**"
       - "scripts/ci/miniapp-*"
+      - "scripts/ci/start-miniapp-automator.mjs"
       - "scripts/ci/fixtures/miniapp/**"
       - "backend/**"
       - "frontend/scripts/route-snapshot.txt"
