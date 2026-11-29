@@ -46,7 +46,13 @@ test.describe('564 系统管理域四页响应式', () => {
     test(`${item.label}桌面表格与手机卡片分支`, async ({ page }) => {
       await gotoRoute(page, item.route);
       if (item.logsTab) {
-        await workspaceOuterTabs(page).getByRole('tab', { name: '审计日志', exact: true }).click();
+        const omniAuditTab = workspaceOuterTabs(page).getByRole('tab', {
+          name: '全审计',
+          exact: true,
+        });
+        await omniAuditTab.click();
+        await expect(omniAuditTab).toHaveAttribute('aria-selected', 'true');
+        await activeWorkspacePane(page).getByRole('tab', { name: '审计日志', exact: true }).click();
       }
 
       const card = activeWorkspacePane(page).locator(`.${item.mobile}`);
