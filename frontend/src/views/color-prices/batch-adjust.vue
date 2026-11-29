@@ -286,10 +286,11 @@ const loadPrices = async () => {
   loading.value = true;
   try {
     const res = await getColorPriceList(filterForm);
-    prices.value = res.items;
+    const items = res.data.items;
+    prices.value = items;
     const rawIds = route.query.ids;
     const ids = typeof rawIds === 'string' ? rawIds.split(',').map(Number).filter(Boolean) : [];
-    const selectedByIds = ids.length > 0 ? res.items.filter(p => ids.includes(p.id)) : [];
+    const selectedByIds = ids.length > 0 ? items.filter(p => ids.includes(p.id)) : [];
     await nextTick();
     tableRef.value?.clearSelection();
     selectedRows.value = selectedByIds;
@@ -330,10 +331,11 @@ const handleSubmit = async () => {
       adjustment_value:
         form.mode === 'percentage' ? Number(form.percentage) / 100 : Number(form.fixedAmount),
     }));
-    const r = await batchAdjustColorPrices({
+    const response = await batchAdjustColorPrices({
       items,
       change_reason: form.changeReason,
     });
+    const r = response.data;
     result.value = r;
     ElMessage.success(
       t('colorPrices.message.batchAdjustSuccess', {
@@ -359,7 +361,7 @@ const handleCalculate = async () => {
   }
   const sample = selectedRows.value[0];
   try {
-    const r = await calculateColorPrice({
+    const response = await calculateColorPrice({
       product_id: sample.product_id,
       color_id: sample.color_id,
       customer_level: sample.customer_level || 'NORMAL',
@@ -367,6 +369,7 @@ const handleCalculate = async () => {
       season: sample.season || undefined,
       currency: sample.currency,
     });
+    const r = response.data;
     ElMessage.success(
       t('colorPrices.message.priceCalc', {
         base: r.base_price,

@@ -4,6 +4,7 @@
 // 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md
 
 import { request } from '@/api/request';
+import type { ApiResponse } from '@/types/api';
 
 // ----------------------------------------------------------------------
 // 枚举
@@ -283,7 +284,7 @@ const BASE_URL = '/color-prices';
 
 // 1. 列表
 export function getColorPriceList(params: ListColorPricesQuery) {
-  return request.get<PagedResponse<ColorPriceListItem>>(BASE_URL, { params });
+  return request.get<ApiResponse<PagedResponse<ColorPriceListItem>>>(BASE_URL, { params });
 }
 
 // 2. 创建
@@ -308,11 +309,13 @@ export function deleteColorPrice(id: number) {
 
 // 6. 批量调价
 export function batchAdjustColorPrices(data: BatchAdjustDto) {
-  return request.post<{
-    auto_approved: number[];
-    pending_approval: number[];
-    total: number;
-  }>(`${BASE_URL}/batch-adjust`, data);
+  return request.post<
+    ApiResponse<{
+      auto_approved: number[];
+      pending_approval: number[];
+      total: number;
+    }>
+  >(`${BASE_URL}/batch-adjust`, data);
 }
 
 // 7. 审批
@@ -337,7 +340,7 @@ export function calculateColorPrice(params: {
   currency?: string;
   calc_date?: string;
 }) {
-  return request.get<PriceCalcResult>(`${BASE_URL}/calculate`, { params });
+  return request.get<ApiResponse<PriceCalcResult>>(`${BASE_URL}/calculate`, { params });
 }
 
 // 10. 阶梯价列表
