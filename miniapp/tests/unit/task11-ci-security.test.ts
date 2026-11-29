@@ -111,7 +111,7 @@ describe('Task 11 CI security regressions', () => {
     expect(testIndex).toBeGreaterThan(installIndex)
     expect(ideIndex).toBeGreaterThan(testIndex)
     expect(workflow).toContain(
-      'npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts',
+      'npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts tests/unit/devtools-login.test.ts',
     )
     expect(workflow).toContain('$cleanupExitCode = $LASTEXITCODE')
     expect(workflow).toContain('throw "automator/IDE 清理失败，退出码：$cleanupExitCode"')
@@ -137,13 +137,13 @@ describe('Task 11 CI security regressions', () => {
     expect(script).toContain('$env:GITHUB_ENV')
   })
 
-  it('uploads artifacts only after a successful sensitive-information scan', () => {
+  it('uploads E2E result artifacts only after a successful sensitive-information scan', () => {
     const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
     const scanStep = workflow.match(
       /- name: 脱敏并强制扫描 E2E 制品\r?\n([\s\S]*?)(?=\r?\n {6}- )/,
     )?.[1]
     const uploadStep = workflow
-      .slice(workflow.indexOf('- uses: actions/upload-artifact@'))
+      .slice(workflow.indexOf('name: miniapp-e2e-results') - 200)
       .split(/\r?\n {6}- /, 1)[0]
 
     const configStep = workflow.match(
@@ -156,9 +156,25 @@ describe('Task 11 CI security regressions', () => {
       "if: always() && steps.config.outcome == 'success' && steps.scan_artifacts.outcome == 'success'",
     )
     expect(uploadStep).not.toMatch(/\r?\n {8}if: always\(\)\r?\n/)
-    expect(workflow).not.toContain('path: miniapp/test-results/')
+    expect(workflow).not.toContain('miniapp/test-results/.devtools-login-raw.log')
     expect(workflow).toContain('miniapp/test-results/e2e.json')
     expect(workflow).toContain('miniapp/test-results/exit-code.txt')
+  })
+
+  it('uploads only the one-time login QR and always cleans the login process', () => {
+    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
+    const qrUpload = workflow
+      .slice(workflow.indexOf('- name: 上传一次性登录二维码'))
+      .split(/\r?\n {6}- /, 1)[0]
+
+    expect(qrUpload).toContain('name: miniapp-devtools-login-qr')
+    expect(qrUpload).toContain('path: miniapp/test-results/devtools-login-qr.*')
+    expect(qrUpload).toContain('retention-days: 1')
+    expect(qrUpload).not.toContain('devtools-login.log')
+    expect(qrUpload).not.toContain('.devtools-login-raw.log')
+    expect(workflow).toContain('start-miniapp-devtools-login.mjs start')
+    expect(workflow).toContain('start-miniapp-devtools-login.mjs wait')
+    expect(workflow).toContain('start-miniapp-devtools-login.mjs cleanup')
   })
 
   it('requires a dedicated real test appid for automator E2E', () => {
