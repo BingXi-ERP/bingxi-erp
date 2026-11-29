@@ -40,7 +40,8 @@ import {
   readDyedPieceByNo,
 } from '../flow/helpers';
 
-const SALES_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+const SALES_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
 
 interface SalesOrderLite {
   id: number;

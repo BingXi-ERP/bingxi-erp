@@ -27,7 +27,8 @@ import {
 import { pickSelect } from '../flow/ui-helpers';
 import type { Page } from '@playwright/test';
 
-const PURCHASE_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+const PURCHASE_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
 
 const CLEANUP: Array<{ path: string; label: string }> = [];
 test.afterEach(async ({ page }) => {

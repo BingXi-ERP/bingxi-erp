@@ -541,7 +541,7 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
     const workspacePane = activeWorkspacePane(page);
     await workspacePane.getByRole('tab', { name: '批次管理', exact: true }).click();
     const activeInnerPane = workspacePane.locator(
-      '.el-tabs__content > .el-tab-pane.is-active:visible'
+      '.el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible'
     );
     await expect(
       activeInnerPane.locator('.el-table:visible').first(),

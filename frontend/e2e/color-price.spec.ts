@@ -13,7 +13,8 @@
 
 import { test, expect } from './diagnose-fixture';
 
-const COLOR_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+const COLOR_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
 
 test.describe('面料多色号定价扩展', () => {
   test('1. 登录并访问色号价格列表', async ({ page }) => {

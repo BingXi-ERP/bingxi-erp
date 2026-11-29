@@ -53,7 +53,8 @@ import {
   readDyedPieceByNo,
 } from '../flow/helpers';
 
-const SALES_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+const SALES_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
 
 /** 后端 SalesOrderDetail 中本套件用到的字段 */
 interface SalesOrderLite {

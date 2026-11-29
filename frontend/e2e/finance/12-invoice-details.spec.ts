@@ -32,7 +32,8 @@ import {
   BASE_URL,
 } from '../flow/helpers';
 
-const AR_INVOICE_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+const AR_INVOICE_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
 
 const CLEANUP: Array<{ path: string; label: string }> = [];
 test.afterEach(async ({ page }) => {

@@ -12,7 +12,8 @@
 import { test, expect } from './diagnose-fixture';
 import { pickSelectIn } from './flow/ui-helpers';
 
-const COLOR_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+const COLOR_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
 
 test.describe('色卡仓储管理 E2E 业务流程', () => {
   test('色卡列表加载：等待表格渲染 + 断言核心列存在', async ({ page }) => {

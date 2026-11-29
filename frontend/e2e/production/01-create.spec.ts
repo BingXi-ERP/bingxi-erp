@@ -5,7 +5,8 @@ import { applyAuthMocks } from '../smoke/_helpers';
 import { apiCall, ensureTestEntities, getCtx } from '../flow/helpers';
 import { pickSelectIn, fillFieldByLabel, escRe, pickListArray } from '../flow/ui-helpers';
 
-const PRODUCTION_PANE = '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+const PRODUCTION_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
 
 /**
  * 按状态筛选生产订单列表。

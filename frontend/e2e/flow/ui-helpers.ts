@@ -24,7 +24,7 @@ function _genName(prefix: string): string {
 // ---------------------------------------------------------------------------
 
 const WORKSPACE_ACTIVE_PANE =
-  '.workspace-tabs > .el-tabs__content > .el-tab-pane.is-active:visible';
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
 const WORKSPACE_TABLE = '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper';
 
 /** 工作台当前可见业务面板；隐藏面板仍留在 DOM，不能作为全页定位器的搜索范围。 */
