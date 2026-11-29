@@ -1,12 +1,18 @@
 import { z } from 'zod'
 import { apiClient } from '../../../shared/api/client'
 import {
+  SALES_RETURN_APPROVE_PATH,
   SALES_RETURN_DETAIL_PATH,
+  SALES_RETURN_EXECUTE_PATH,
   SALES_RETURN_ITEMS_PATH,
+  SALES_RETURN_REJECT_PATH,
+  SALES_RETURN_SUBMIT_PATH,
   SALES_RETURNS_PATH,
 } from '../../../shared/api/contracts'
 import { AppError } from '../../../shared/api/response'
 import {
+  createSalesReturnHeaderSchema,
+  createSalesReturnItemSchema,
   salesReturnEntitySchema,
   salesReturnItemEntitySchema,
   salesReturnItemSchema,
@@ -49,6 +55,20 @@ function requireReturnId(id: number) {
   if (!Number.isInteger(id) || id < 1) throw new Error('Sales return id must be a positive integer')
 }
 
+function validateInput<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
+  const result = schema.safeParse(value)
+  if (!result.success) {
+    const fields = result.error.issues
+      .map((issue) => `${issue.path.join('.') || '<root>'}:${issue.code}`)
+      .join(', ')
+    throw new AppError({
+      code: 'VALIDATION_ERROR',
+      message: `Invalid ${label} payload: ${fields}`,
+    })
+  }
+  return result.data
+}
+
 export const salesReturnService = {
   async list(query: SalesReturnListQuery) {
     const value = await apiClient.get<unknown>(SALES_RETURNS_PATH, { ...query })
@@ -72,15 +92,57 @@ export const salesReturnService = {
   },
 
   async createHeader(payload: CreateSalesReturnHeader) {
-    const value = await apiClient.post<unknown>(SALES_RETURNS_PATH, payload)
+    const validated = validateInput(createSalesReturnHeaderSchema, payload, 'sales return header')
+    const value = await apiClient.post<unknown>(SALES_RETURNS_PATH, validated)
     return parse(salesReturnEntitySchema, value, SALES_RETURNS_PATH)
   },
 
   async createItem(id: number, payload: CreateSalesReturnItem) {
     requireReturnId(id)
-    const value = await apiClient.post<unknown>(SALES_RETURN_ITEMS_PATH, payload, {
+    const validated = validateInput(createSalesReturnItemSchema, payload, 'sales return item')
+    const value = await apiClient.post<unknown>(SALES_RETURN_ITEMS_PATH, validated, {
       pathParams: { id },
     })
     return parse(salesReturnItemEntitySchema, value, SALES_RETURN_ITEMS_PATH)
+  },
+
+  async submit(id: number): Promise<SalesReturn> {
+    requireReturnId(id)
+    const value = await apiClient.post<unknown>(SALES_RETURN_SUBMIT_PATH, undefined, {
+      pathParams: { id },
+    })
+    parse(salesReturnEntitySchema, value, SALES_RETURN_SUBMIT_PATH)
+    return salesReturnService.detail(id)
+  },
+
+  async approve(id: number): Promise<SalesReturn> {
+    requireReturnId(id)
+    const value = await apiClient.post<unknown>(SALES_RETURN_APPROVE_PATH, undefined, {
+      pathParams: { id },
+    })
+    parse(salesReturnEntitySchema, value, SALES_RETURN_APPROVE_PATH)
+    return salesReturnService.detail(id)
+  },
+
+  async reject(id: number, reason: string): Promise<SalesReturn> {
+    requireReturnId(id)
+    const rejectedReason = reason.trim()
+    if (!rejectedReason) throw new Error('Rejection reason is required')
+    const value = await apiClient.post<unknown>(
+      SALES_RETURN_REJECT_PATH,
+      { reason: rejectedReason },
+      { pathParams: { id } },
+    )
+    parse(salesReturnEntitySchema, value, SALES_RETURN_REJECT_PATH)
+    return salesReturnService.detail(id)
+  },
+
+  async execute(id: number): Promise<SalesReturn> {
+    requireReturnId(id)
+    const value = await apiClient.post<unknown>(SALES_RETURN_EXECUTE_PATH, undefined, {
+      pathParams: { id },
+    })
+    parse(salesReturnEntitySchema, value, SALES_RETURN_EXECUTE_PATH)
+    return salesReturnService.detail(id)
   },
 }

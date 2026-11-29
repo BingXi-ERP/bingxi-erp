@@ -113,6 +113,24 @@
       "style": {
         "navigationBarTitleText": "收款登记"
       }
+    },
+    {
+      "path": "features/sales-returns/pages/list/index",
+      "style": {
+        "navigationBarTitleText": "销售退货"
+      }
+    },
+    {
+      "path": "features/sales-returns/pages/detail/index",
+      "style": {
+        "navigationBarTitleText": "退货详情"
+      }
+    },
+    {
+      "path": "features/sales-returns/pages/create/index",
+      "style": {
+        "navigationBarTitleText": "新建退货"
+      }
     }
   ],
   "tabBar": {

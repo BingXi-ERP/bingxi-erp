@@ -86,6 +86,15 @@
           {{ t('orders.complete') }}
         </PermissionButton>
         <PermissionButton
+          v-if="canCreateReturn"
+          permission="sales-returns:create"
+          :can="session.can"
+          data-test="order-return"
+          @click="createReturn"
+        >
+          {{ t('salesReturns.create') }}
+        </PermissionButton>
+        <PermissionButton
           v-if="order.balance_amount && compareDecimals(order.balance_amount, '0') > 0"
           permission="payments:create"
           :can="session.can"
@@ -124,7 +133,7 @@
 
 <script setup lang="ts">
 import { onLoad } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useSessionStore } from '../../../auth'
 import { logger } from '../../../../shared/api/logger'
 import { isAppError } from '../../../../shared/api/response'
@@ -149,6 +158,12 @@ const submitting = ref(false)
 const printing = ref(false)
 const action = ref<'approve' | 'reject' | 'ship' | null>(null)
 const orderId = ref(0)
+const canCreateReturn = computed(
+  () =>
+    order.value?.status === 'shipped' ||
+    order.value?.status === 'partial_shipped' ||
+    order.value?.status === 'completed',
+)
 
 onLoad((query) => {
   orderId.value = Number(query?.id)
@@ -221,6 +236,13 @@ async function completeOrder() {
   } finally {
     submitting.value = false
   }
+}
+
+function createReturn() {
+  if (!order.value || !canCreateReturn.value) return
+  uni.navigateTo({
+    url: `/features/sales-returns/pages/create/index?order_id=${order.value.id}`,
+  })
 }
 
 function collectPayment() {

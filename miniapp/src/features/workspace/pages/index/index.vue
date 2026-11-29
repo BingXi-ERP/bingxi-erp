@@ -57,6 +57,15 @@
         >
           {{ t('workspace.paymentsRead') }}
         </PermissionButton>
+        <PermissionButton
+          permission="sales-returns:read"
+          :can="session.can"
+          data-permission="sales-returns:read"
+          block
+          @click="openSalesReturns"
+        >
+          {{ t('workspace.salesReturnsRead') }}
+        </PermissionButton>
       </view>
     </StateView>
 
@@ -90,6 +99,10 @@ function createOrder() {
 
 function openPayments() {
   uni.navigateTo({ url: '/features/payments/pages/list/index' })
+}
+
+function openSalesReturns() {
+  uni.navigateTo({ url: '/features/sales-returns/pages/list/index' })
 }
 
 function returnToLogin() {

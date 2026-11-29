@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import WorkspacePage from '../../src/features/workspace/pages/index/index.vue'
 
-const { dashboard, reLaunch, session, switchTab } = vi.hoisted(() => {
+const { dashboard, navigateTo, reLaunch, session, switchTab } = vi.hoisted(() => {
   const session = {
     user: {
       id: 1,
@@ -41,10 +41,10 @@ const { dashboard, reLaunch, session, switchTab } = vi.hoisted(() => {
       fabric_count: 9,
     }),
   }
-  return { dashboard, reLaunch: vi.fn(), session, switchTab: vi.fn() }
+  return { dashboard, navigateTo: vi.fn(), reLaunch: vi.fn(), session, switchTab: vi.fn() }
 })
 
-vi.stubGlobal('uni', { reLaunch, switchTab })
+vi.stubGlobal('uni', { navigateTo, reLaunch, switchTab })
 vi.mock('../../src/features/auth/stores/session', () => ({
   useSessionStore: () => session,
 }))
@@ -112,6 +112,21 @@ describe('WorkspacePage', () => {
     expect(switchTab).toHaveBeenCalledWith(
       expect.objectContaining({ url: '/features/workspace/pages/index/index' }),
     )
+  })
+
+  it('opens sales returns through the registered route when permitted', async () => {
+    session.can.mockImplementation((permission: string | string[]) => {
+      const required = Array.isArray(permission) ? permission : [permission]
+      return required.includes('sales-returns:read')
+    })
+    const wrapper = mount(WorkspacePage, { global })
+    await flushPromises()
+
+    await wrapper.find('[data-permission="sales-returns:read"]').trigger('click')
+
+    expect(navigateTo).toHaveBeenCalledWith({
+      url: '/features/sales-returns/pages/list/index',
+    })
   })
 
   it.each(['none', 'invalid'] as const)(

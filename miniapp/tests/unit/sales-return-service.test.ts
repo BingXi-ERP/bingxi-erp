@@ -3,10 +3,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('../../src/shared/api/client', () => ({ apiClient: { get, post } }))
 
-import { SALES_RETURN_ITEMS_PATH, SALES_RETURNS_PATH } from '../../src/shared/api/contracts'
+import {
+  SALES_RETURN_APPROVE_PATH,
+  SALES_RETURN_DETAIL_PATH,
+  SALES_RETURN_EXECUTE_PATH,
+  SALES_RETURN_ITEMS_PATH,
+  SALES_RETURN_REJECT_PATH,
+  SALES_RETURN_SUBMIT_PATH,
+  SALES_RETURNS_PATH,
+} from '../../src/shared/api/contracts'
 import { salesReturnService } from '../../src/features/sales-returns/services/salesReturns'
 
-const salesReturn = {
+const salesReturnEntity = {
   id: 4,
   return_no: 'SR-4',
   sales_order_id: 11,
@@ -23,6 +31,12 @@ const salesReturn = {
   created_by: 1,
   created_at: '2026-11-28T00:00:00Z',
   updated_at: '2026-11-28T00:00:00Z',
+}
+
+const salesReturn = {
+  ...salesReturnEntity,
+  status: 'SUBMITTED',
+  total_amount: '113.00',
   customer_name: '测试客户',
   sales_order_no: 'SO-11',
 }
@@ -133,5 +147,75 @@ describe('salesReturnService', () => {
     get.mockResolvedValue({ ...salesReturn, status: 'draft' })
 
     await expect(salesReturnService.detail(4)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+
+  it.each([
+    ['submit', SALES_RETURN_SUBMIT_PATH],
+    ['approve', SALES_RETURN_APPROVE_PATH],
+    ['execute', SALES_RETURN_EXECUTE_PATH],
+  ] as const)('%s uses the real action endpoint and reloads the detail', async (action, path) => {
+    post.mockResolvedValue(salesReturnEntity)
+    get.mockResolvedValue(salesReturn)
+
+    await expect(salesReturnService[action](4)).resolves.toEqual(salesReturn)
+
+    expect(post).toHaveBeenCalledWith(path, undefined, { pathParams: { id: 4 } })
+    expect(get).toHaveBeenCalledWith(SALES_RETURN_DETAIL_PATH, undefined, {
+      pathParams: { id: 4 },
+    })
+  })
+
+  it('trims and sends the rejection reason before reloading the detail', async () => {
+    post.mockResolvedValue({ ...salesReturnEntity, status: 'REJECTED' })
+    get.mockResolvedValue({ ...salesReturn, status: 'REJECTED', rejected_reason: '商品破损' })
+
+    await expect(salesReturnService.reject(4, '  商品破损  ')).resolves.toMatchObject({
+      status: 'REJECTED',
+      rejected_reason: '商品破损',
+    })
+
+    expect(post).toHaveBeenCalledWith(
+      SALES_RETURN_REJECT_PATH,
+      { reason: '商品破损' },
+      { pathParams: { id: 4 } },
+    )
+  })
+
+  it('rejects an empty rejection reason before calling the backend', async () => {
+    await expect(salesReturnService.reject(4, '   ')).rejects.toThrow(
+      'Rejection reason is required',
+    )
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('rejects an invalid return header before calling the backend', async () => {
+    await expect(
+      salesReturnService.createHeader({
+        customer_id: 0,
+        return_date: '2026-11-28',
+        warehouse_id: 2,
+        reason_type: '质量问题',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('rejects a non-positive return item quantity before calling the backend', async () => {
+    await expect(
+      salesReturnService.createItem(4, { product_id: 3, quantity: '0', unit_price: '25' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('rejects a return tax percentage above 100 before calling the backend', async () => {
+    await expect(
+      salesReturnService.createItem(4, {
+        product_id: 3,
+        quantity: '1',
+        unit_price: '25',
+        tax_percent: '101',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+    expect(post).not.toHaveBeenCalled()
   })
 })

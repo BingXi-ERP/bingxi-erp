@@ -44,6 +44,7 @@
 
 <script setup lang="ts">
 import { onLoad, onReachBottom } from '@dcloudio/uni-app'
+import { ref } from 'vue'
 import { useSessionStore } from '../../../auth'
 import { t } from '../../../../shared/i18n'
 import AppTabBar from '../../../../shared/ui/AppTabBar.vue'
@@ -57,13 +58,20 @@ import WInput from '../../../../shared/ui/wot/WInput.vue'
 import { useOrders } from '../../composables/useOrders'
 
 const session = useSessionStore()
+const selectReturnMode = ref(false)
 const { items, status, message, filters, loading, hasMore, load, loadMore } = useOrders()
 
-onLoad(() => void load())
+onLoad((query) => {
+  selectReturnMode.value = query?.mode === 'select-return'
+  void load()
+})
 onReachBottom(() => void loadMore())
 
 function openOrder(id: number) {
-  uni.navigateTo({ url: `/features/orders/pages/detail/index?id=${id}` })
+  const url = selectReturnMode.value
+    ? `/features/sales-returns/pages/create/index?order_id=${id}`
+    : `/features/orders/pages/detail/index?id=${id}`
+  uni.navigateTo({ url })
 }
 
 function createOrder() {

@@ -1,14 +1,35 @@
 import { z } from 'zod'
 import { compareDecimals, SALES_RETURN_STATUSES } from '../../shared/trade'
 
-const decimalString = z.string().refine((value) => {
+const decimalString = z
+  .string()
+  .trim()
+  .refine((value) => {
+    try {
+      compareDecimals(value, '0')
+      return true
+    } catch {
+      return false
+    }
+  }, 'Invalid decimal')
+
+const positiveDecimalString = decimalString.refine(
+  (value) => compareDecimals(value, '0') > 0,
+  'Must be greater than zero',
+)
+
+const nonNegativeDecimalString = decimalString.refine(
+  (value) => compareDecimals(value, '0') >= 0,
+  'Must not be negative',
+)
+
+const percentageString = decimalString.refine((value) => {
   try {
-    compareDecimals(value, '0')
-    return true
+    return compareDecimals(value, '0') >= 0 && compareDecimals(value, '100') <= 0
   } catch {
     return false
   }
-}, 'Invalid decimal')
+}, 'Percentage must be between 0 and 100')
 
 export const salesReturnStatusSchema = z.enum(SALES_RETURN_STATUSES)
 
@@ -67,23 +88,26 @@ export const salesReturnItemSchema = salesReturnItemEntitySchema.extend({
 export type SalesReturn = z.infer<typeof salesReturnSchema>
 export type SalesReturnItem = z.infer<typeof salesReturnItemSchema>
 
-export interface CreateSalesReturnHeader {
-  order_id?: number
-  customer_id: number
-  return_date: string
-  warehouse_id: number
-  reason_type: string
-  reason_detail?: string
-  notes?: string
-}
+export const createSalesReturnHeaderSchema = z.strictObject({
+  order_id: z.number().int().positive().optional(),
+  customer_id: z.number().int().positive(),
+  return_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  warehouse_id: z.number().int().positive(),
+  reason_type: z.string().trim().min(1).max(100),
+  reason_detail: z.string().trim().max(500).optional(),
+  notes: z.string().trim().max(500).optional(),
+})
 
-export interface CreateSalesReturnItem {
-  line_no?: number
-  product_id: number
-  quantity: string
-  unit_price: string
-  tax_percent?: string
-  discount_percent?: string
-  quantity_alt?: string
-  reason?: string
-}
+export const createSalesReturnItemSchema = z.strictObject({
+  line_no: z.number().int().positive().optional(),
+  product_id: z.number().int().positive(),
+  quantity: positiveDecimalString,
+  unit_price: positiveDecimalString,
+  tax_percent: percentageString.optional(),
+  discount_percent: percentageString.optional(),
+  quantity_alt: nonNegativeDecimalString.optional(),
+  reason: z.string().trim().max(500).optional(),
+})
+
+export type CreateSalesReturnHeader = z.infer<typeof createSalesReturnHeaderSchema>
+export type CreateSalesReturnItem = z.infer<typeof createSalesReturnItemSchema>
