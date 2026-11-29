@@ -19,6 +19,10 @@ const tinyPng =
 const fakeCliSource = `#!/usr/bin/env node
 const fs = require('node:fs')
 const args = process.argv.slice(2)
+if (args[0] === '--lang' && args.includes('--debug')) {
+  console.log('[info] userDirPath ' + process.env.FAKE_PROFILE_DIR)
+  process.exit(0)
+}
 if (args[0] === 'login') {
   console.log('- waiting for scan and login')
   console.log('data:image/png;base64,${tinyPng}')
@@ -47,11 +51,13 @@ let root = ''
 let results = ''
 let cli = ''
 let approveFile = ''
+let profileDir = ''
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'bingxi-devtools-login-'))
   results = join(root, 'results')
   approveFile = join(root, 'approve')
+  profileDir = join(root, 'profile', 'Default')
   mkdirSync(results, { recursive: true })
   const source = join(root, 'fake-cli.js')
   writeFileSync(source, fakeCliSource)
@@ -81,6 +87,7 @@ function runScript(mode: 'start' | 'wait' | 'cleanup', extraEnv: Record<string, 
       env: {
         ...process.env,
         FAKE_LOGIN_APPROVE: approveFile,
+        FAKE_PROFILE_DIR: profileDir,
         FAKE_LOGIN_FAIL: '0',
         FAKE_IS_LOGIN: 'true',
         ...extraEnv,
@@ -95,6 +102,7 @@ describe('devtools interactive login', () => {
     const started = runScript('start')
     expect(started.status, started.stderr).toBe(0)
     expect(started.stdout).toContain('MINIAPP_DEVTOOLS_LOGIN_QR_READY')
+    expect(readFileSync(join(profileDir, '.ide-status'), 'utf8')).toBe('On')
 
     const qrPath = join(results, 'devtools-login-qr.png')
     expect(existsSync(qrPath)).toBe(true)

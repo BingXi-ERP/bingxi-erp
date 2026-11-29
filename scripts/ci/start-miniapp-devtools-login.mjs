@@ -7,7 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
@@ -197,9 +197,30 @@ function runLogin(cliPath, rawLogPathValue) {
   });
 }
 
+async function prepareProfile(cliPath, timeoutMs) {
+  const output = await runCliCapture(
+    cliPath,
+    ["--lang", "en", "--debug"],
+    timeoutMs,
+  );
+  const userDirPath = output
+    .match(/\[info\]\s+userDirPath\s+(.+)$/m)?.[1]
+    ?.trim();
+  if (
+    !userDirPath ||
+    !isAbsolute(userDirPath) ||
+    basename(userDirPath) !== "Default"
+  ) {
+    throw new Error("无法从 CLI 调试输出解析 userDirPath");
+  }
+  mkdirSync(userDirPath, { recursive: true });
+  writeFileSync(join(userDirPath, ".ide-status"), "On");
+}
+
 async function start(cliPath, resultsDir, timeoutMs, pollMs) {
   cleanup(resultsDir);
   mkdirSync(resultsDir, { recursive: true });
+  await prepareProfile(cliPath, timeoutMs);
   const rawPath = rawLogPath(resultsDir);
   writeFileSync(rawPath, "");
   const child = spawn(
