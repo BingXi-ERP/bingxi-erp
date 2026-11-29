@@ -159,6 +159,7 @@ test.describe('业务工作台导航与旧路径迁移', () => {
     );
     const supplierMenu = page.getByRole('menuitem', { name: '供应商管理', exact: true });
     if (!(await supplierMenu.isVisible())) {
+      await page.getByRole('button', { name: '展开或收起侧边栏菜单', exact: true }).click();
       await page.getByRole('menuitem', { name: '供应链', exact: true }).click();
     }
     await expect(supplierMenu).toBeVisible();
