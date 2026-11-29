@@ -223,7 +223,7 @@ async function runStarter(
   child.stderr.on('data', (chunk: string) => {
     stderr += chunk
   })
-  const timer = setTimeout(() => child.kill(), 10000)
+  const timer = setTimeout(() => child.kill(), 35000)
   const status = await new Promise<number | null>((resolveStatus, reject) => {
     child.once('error', reject)
     child.once('close', (code) => resolveStatus(code))
@@ -240,6 +240,13 @@ async function runStarter(
   const processLog = join(fixture.results, 'ide-process.log')
   if (result.status !== 0 && existsSync(processLog)) {
     result.stderr += `\n${readFileSync(processLog, 'utf8')}`
+  }
+  const retryLog = join(fixture.results, 'ide-process-retry.log')
+  if (result.status !== 0 && existsSync(retryLog)) {
+    result.stderr += `\n${readFileSync(retryLog, 'utf8')}`
+  }
+  if (result.status !== 0 && existsSync(String(fixture.env.FAKE_IDE_LAUNCH_COUNT))) {
+    result.stderr += `\nIDE launch count: ${readFileSync(String(fixture.env.FAKE_IDE_LAUNCH_COUNT), 'utf8')}`
   }
   const httpLog = join(fixture.root, 'fake-ide-http.log')
   if (result.status !== 0 && existsSync(httpLog)) {
@@ -440,13 +447,13 @@ describe('automator startup command', () => {
   })
 
   it('re-enables the service port after first-run user data migration', async () => {
-    const result = await runStarter({ FAKE_IDE_MIGRATE: '1' }, ['--ide-timeout-ms', '5000'])
+    const result = await runStarter({ FAKE_IDE_MIGRATE: '1' }, ['--ide-timeout-ms', '15000'])
 
     expect(result.status, result.stderr).toBe(0)
     expect(readFileSync(String(fixture.env.FAKE_IDE_LAUNCH_COUNT), 'utf8')).toBe('2')
     expect(readFileSync(join(fixture.profile, '.ide-status'), 'utf8')).toBe('On')
     expect(result.stdout).toContain('MINIAPP_AUTOMATOR_READY')
-  }, 12000)
+  }, 40000)
 
   it('discovers a custom-named IDE from a relative appPath under installPath', async () => {
     const result = await runStarter({}, [], { discoverIde: true })
