@@ -84,8 +84,10 @@
 
           <el-table
             v-if="!isPhone"
+            ref="tableRef"
             v-loading="loading"
             :data="prices"
+            row-key="id"
             border
             stripe
             max-height="500"
@@ -214,11 +216,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive, computed } from 'vue';
+import { ref, onMounted, reactive, computed, nextTick } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import { ElMessage, type FormInstance, type FormRules, type TableInstance } from 'element-plus';
 import {
   getColorPriceList,
   batchAdjustColorPrices,
@@ -254,6 +256,7 @@ const filterForm = reactive<ListColorPricesQuery>({
 });
 
 const formRef = ref<FormInstance>();
+const tableRef = ref<TableInstance>();
 
 const form = reactive({
   mode: 'percentage' as 'percentage' | 'fixed' | 'tier',
@@ -284,11 +287,12 @@ const loadPrices = async () => {
   try {
     const res = await getColorPriceList(filterForm);
     prices.value = res.items;
-    // 处理 query 参数 ids
-    const ids = (route.query.ids as string)?.split(',').map(Number).filter(Boolean) || [];
-    if (ids.length > 0) {
-      selectedRows.value = res.items.filter(p => ids.includes(p.id));
-    }
+    const rawIds = route.query.ids;
+    const ids = typeof rawIds === 'string' ? rawIds.split(',').map(Number).filter(Boolean) : [];
+    selectedRows.value = ids.length > 0 ? res.items.filter(p => ids.includes(p.id)) : [];
+    await nextTick();
+    tableRef.value?.clearSelection();
+    tableRef.value?.toggleRowSelection(selectedRows.value, true);
   } catch (e: unknown) {
     ElMessage.error(
       t('colorPrices.message.loadFailed', {
