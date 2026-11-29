@@ -27,22 +27,39 @@
         </view>
       </view>
     </StateView>
+
+    <template #footer>
+      <PermissionButton
+        v-if="product"
+        permission="products:update"
+        :can="session.can"
+        block
+        data-test="product-edit"
+        @click="editProduct"
+      >
+        {{ t('catalog.edit') }}
+      </PermissionButton>
+    </template>
   </DetailPageTemplate>
 </template>
 
 <script setup lang="ts">
-import { onLoad } from '@dcloudio/uni-app'
+import { onHide, onLoad, onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
+import { useSessionStore } from '../../../auth'
 import { logger } from '../../../../shared/api/logger'
 import { isAppError } from '../../../../shared/api/response'
 import { t } from '../../../../shared/i18n'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
+import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
 import StatusTag from '../../../../shared/ui/StatusTag.vue'
 import DetailPageTemplate from '../../../../shared/ui/templates/DetailPageTemplate.vue'
+import { PRODUCT_SAVED_EVENT } from '../../composables/useProductForm'
 import { productService } from '../../services/products'
 import type { Product, ProductColor } from '../../types'
 
+const session = useSessionStore()
 const product = ref<Product | null>(null)
 const colors = ref<ProductColor[]>([])
 const status = ref<'loading' | 'empty' | 'error' | 'success'>('loading')
@@ -53,6 +70,16 @@ onLoad((query) => {
   productId.value = Number(query?.id)
   void load()
 })
+
+function onProductSaved() {
+  void load()
+}
+onShow(() => uni.$on(PRODUCT_SAVED_EVENT, onProductSaved))
+onHide(() => uni.$off(PRODUCT_SAVED_EVENT, onProductSaved))
+
+function editProduct() {
+  uni.navigateTo({ url: `/features/catalog/pages/products/form?id=${productId.value}` })
+}
 
 async function load() {
   status.value = 'loading'

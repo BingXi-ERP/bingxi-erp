@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }))
-vi.mock('../../src/shared/api/client', () => ({ apiClient: { get } }))
+const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
+vi.mock('../../src/shared/api/client', () => ({ apiClient: { get, post, put } }))
 
 import {
   COLOR_CARD_DETAIL_PATH,
@@ -92,7 +92,11 @@ const colorCard = {
 }
 
 describe('catalog services', () => {
-  beforeEach(() => get.mockReset())
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+    put.mockReset()
+  })
 
   it('loads a standard product page', async () => {
     get.mockResolvedValue({ items: [product], total: 1, page: 1, page_size: 10 })
@@ -153,5 +157,45 @@ describe('catalog services', () => {
     get.mockResolvedValue({ ...colorCard, status: 'active' })
 
     await expect(colorCardService.detail(9)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+
+  it('creates products through POST /products with strict response parsing', async () => {
+    post.mockResolvedValue(product)
+
+    const payload = { name: '全棉坯布', standard_price: '25.50', width: null }
+    await expect(productService.create(payload)).resolves.toEqual(product)
+    expect(post).toHaveBeenCalledWith(PRODUCTS_PATH, payload)
+  })
+
+  it('rejects drifted create responses instead of trusting them', async () => {
+    post.mockResolvedValue({ ...product, unexpected_key: 1 })
+
+    await expect(productService.create({ name: 'x' })).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    })
+  })
+
+  it('updates products through PUT /products/{id} with path params', async () => {
+    put.mockResolvedValue(product)
+
+    const payload = {
+      name: '全棉坯布',
+      status: 'active' as const,
+      standard_price: '25.50',
+      width: '160.00',
+      gram_weight: '180.00',
+      width_needle_included_cm: null,
+      weight_tolerance: null,
+      spandex_percent: null,
+      min_order_quantity: '100.00',
+      lead_time: 7,
+    }
+    await expect(productService.update(3, payload)).resolves.toEqual(product)
+    expect(put).toHaveBeenCalledWith(PRODUCT_DETAIL_PATH, payload, { pathParams: { id: 3 } })
+  })
+
+  it('refuses malformed product ids before touching the wire', async () => {
+    await expect(productService.update(0, { name: 'x' } as never)).rejects.toThrow()
+    expect(put).not.toHaveBeenCalled()
   })
 })

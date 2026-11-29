@@ -49,6 +49,12 @@
       }
     },
     {
+      "path": "features/catalog/pages/products/form",
+      "style": {
+        "navigationBarTitleText": "商品编辑"
+      }
+    },
+    {
       "path": "features/catalog/pages/color-cards/index",
       "style": {
         "navigationBarTitleText": "色卡管理"

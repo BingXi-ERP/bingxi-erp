@@ -7,7 +7,14 @@ import {
   PRODUCTS_PATH,
 } from '../../../shared/api/contracts'
 import { AppError } from '../../../shared/api/response'
-import { productColorSchema, productSchema, type Product, type ProductColor } from '../types'
+import {
+  productColorSchema,
+  productSchema,
+  type Product,
+  type ProductColor,
+  type ProductCreateInput,
+  type ProductUpdateInput,
+} from '../types'
 
 const productPageSchema = z.strictObject({
   items: z.array(productSchema),
@@ -67,5 +74,28 @@ export const productService = {
   async select(search?: string): Promise<Product[]> {
     const value = await apiClient.get<unknown>(PRODUCT_SELECT_PATH, { search })
     return parse(productPageSchema, value, PRODUCT_SELECT_PATH).items
+  },
+
+  /**
+   * 创建走 POST /products（routes/catalog.rs 的 products() 路由），载荷由表单侧
+   * buildProductCreatePayload 按 CreateProductRequest 构造；响应按 productSchema 严格校验，
+   * 键缺失或形态漂移直接抛 INVALID_RESPONSE，不做兜底。
+   */
+  async create(payload: ProductCreateInput): Promise<Product> {
+    const value = await apiClient.post<unknown>(PRODUCTS_PATH, payload)
+    return parse(productSchema, value, PRODUCTS_PATH)
+  },
+
+  /**
+   * 更新走 PUT /products/{id}（pathParams 由 apiClient 在路径校验前替换）。
+   * 载荷必须按 UpdateProductRequest 构造：不含 code / category_id，
+   * 三态键的缺席 / null / 值语义由 buildProductUpdatePayload 保证。
+   */
+  async update(id: number, payload: ProductUpdateInput): Promise<Product> {
+    requireProductId(id)
+    const value = await apiClient.put<unknown>(PRODUCT_DETAIL_PATH, payload, {
+      pathParams: { id },
+    })
+    return parse(productSchema, value, PRODUCT_DETAIL_PATH)
   },
 }

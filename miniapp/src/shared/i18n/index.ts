@@ -1,3 +1,4 @@
+import { enUS } from './en-US'
 import { zhCN } from './zh-CN'
 
 export type MessageDictionary = {
@@ -9,6 +10,7 @@ export type MessageLocale = keyof typeof dictionaries
 
 export const dictionaries = {
   'zh-CN': zhCN,
+  'en-US': enUS,
 } as const satisfies Record<string, MessageDictionary>
 
 type MessageSection = keyof MessageDictionary
