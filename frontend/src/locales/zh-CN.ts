@@ -586,6 +586,13 @@ export default {
       workflowIntelligence: '流程与智能',
       system: '系统管理',
     },
+    section: {
+      organization: '组织与用户',
+      governance: '权限与治理',
+      printExport: '打印与导出',
+      integration: '通知与集成',
+      ops: '运维与高级',
+    },
     main: {
       notifications: '通知中心',
       breadcrumbAriaLabel: '面包屑导航',

@@ -36,6 +36,15 @@ async function headerTextsOf(table: Locator): Promise<string[]> {
   return (await headers.allInnerTexts()).map(text => text.trim());
 }
 
+async function expandMenuGroup(menu: Locator, label: string): Promise<void> {
+  const group = menu.getByRole('menuitem', { name: label, exact: true });
+  await expect(group, `侧栏缺少分组 ${label}`).toHaveCount(1);
+  if ((await group.getAttribute('aria-expanded')) !== 'true') {
+    await group.click();
+  }
+  await expect(group, `侧栏分组 ${label} 未展开`).toHaveAttribute('aria-expanded', 'true');
+}
+
 test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
   test.beforeEach(async ({ page }) => {
     await loginViaUI(page);
@@ -62,12 +71,24 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       '侧栏仍保留系统设置聚合入口'
     ).toHaveCount(0);
 
-    const entries = ['用户管理', '权限管理', '通知管理'];
-    for (const label of entries) {
-      await expect(
-        menu.getByRole('menuitem', { name: label, exact: true }),
-        `侧栏缺少工作台入口 ${label}`
-      ).toHaveCount(1);
+    await expandMenuGroup(menu, '系统管理');
+    const entries = [
+      ['用户管理', '组织与用户', '/users?workspace_tab=users'],
+      ['权限管理', '权限与治理', '/permissions?workspace_tab=permissions'],
+      ['通知管理', '通知与集成', '/notification?workspace_tab=notifications'],
+    ] as const;
+    for (const [label, section, path] of entries) {
+      await expandMenuGroup(menu, section);
+      const entry = menu.getByRole('menuitem', { name: label, exact: true });
+      await expect(entry, `侧栏缺少工作台入口 ${label}`).toHaveCount(1);
+      await expect(entry, `侧栏工作台入口 ${label} 不可见`).toBeVisible();
+      await entry.click();
+      await expectPageLocation(
+        page,
+        path.split('?')[0],
+        `?${path.split('?')[1]}`,
+        `侧栏入口 ${label} 未导航到目标工作台`
+      );
     }
     for (const label of ['角色管理', '公司信息', '字段权限', 'Webhook 配置']) {
       await expect(

@@ -23,7 +23,10 @@ import { describe, expect, it } from 'vitest';
 import { NAV_TREE } from '@/config/navigation';
 import type { NavGroup, NavLeaf, NavNode } from '@/config/navigation';
 import { LEGACY_ROUTE_RETIREMENTS } from '@/config/route-retirement';
-import { WORKSPACES } from '@/config/workspaces';
+import { WORKSPACES, workspaceEntryPermissions } from '@/config/workspaces';
+import zhCN from '@/locales/zh-CN';
+import enUS from '@/locales/en-US';
+import { hasRoutePermission } from '@/utils/permissions';
 import {
   ROUTER_SRC,
   collectShellLeaves,
@@ -69,6 +72,13 @@ function flatten(nodes: NavNode[]): NavLeaf[] {
   return nodes.flatMap(node =>
     isLeaf(node) ? [node] : isGroup(node) ? flatten(node.children) : []
   );
+}
+
+function translationAt(messages: unknown, key: string): unknown {
+  return key.split('.').reduce<unknown>((value, segment) => {
+    if (!value || typeof value !== 'object' || !(segment in value)) return undefined;
+    return (value as Record<string, unknown>)[segment];
+  }, messages);
 }
 
 describe('导航树与路由表闭合', () => {
@@ -136,6 +146,80 @@ describe('导航树与路由表闭合', () => {
       .filter(g => !/^layout\.(group|section)\.[A-Za-z0-9]+$/.test(g.labelKey))
       .map(g => `${g.key} -> ${g.labelKey}`);
     expect(badGroups).toEqual([]);
+  });
+
+  it('权限管理固定在系统管理的权限治理分段，入口权限与工作台页签并集同源', () => {
+    const system = NAV_TREE.find(node => isGroup(node) && node.key === 'system');
+    expect(system).toBeDefined();
+    const governance = system?.children.find(node => isGroup(node) && node.key === 'governance');
+    expect(governance).toBeDefined();
+    const permissionLeaf = governance?.children.find(
+      node => isLeaf(node) && node.path === '/permissions'
+    );
+    expect(permissionLeaf).toMatchObject({
+      kind: 'leaf',
+      path: '/permissions',
+      labelKey: 'layout.menu.rolePermissions',
+    });
+
+    const workspace = WORKSPACES['/permissions'];
+    const entryPermissions = workspaceEntryPermissions(workspace);
+    expect(entryPermissions).toEqual(['users:read', 'admin:read']);
+    expect(hasRoutePermission(entryPermissions, ['*:*'])).toBe(true);
+    expect(hasRoutePermission(entryPermissions, ['users:read'])).toBe(true);
+    expect(hasRoutePermission(entryPermissions, ['admin:read'])).toBe(true);
+    expect(hasRoutePermission(entryPermissions, ['sales:read'])).toBe(false);
+  });
+
+  it('系统管理各分段在中英语言包中都有可渲染文案', () => {
+    const system = NAV_TREE.find(node => isGroup(node) && node.key === 'system');
+    const sections = system?.children.filter(isGroup) ?? [];
+    expect(sections.map(section => section.key)).toEqual([
+      'organization',
+      'governance',
+      'printExport',
+      'integration',
+      'ops',
+    ]);
+    for (const section of sections) {
+      for (const [locale, messages] of [
+        ['zh-CN', zhCN],
+        ['en-US', enUS],
+      ] as const) {
+        const label = translationAt(messages, section.labelKey);
+        expect(typeof label, `${locale} 缺少 ${section.labelKey}`).toBe('string');
+        expect(
+          (label as string).trim().length,
+          `${locale} 的 ${section.labelKey} 不得为空`
+        ).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('所有导航节点标签都必须在语言包中解析为非空文案', () => {
+    const groups: NavGroup[] = NAV_TREE.filter(isGroup).flatMap(function walk(
+      node: NavGroup
+    ): NavGroup[] {
+      return [node, ...node.children.filter(isGroup).flatMap(walk)];
+    });
+    const nodes: Array<NavLeaf | NavGroup> = [...navLeaves, ...groups];
+    const resolveLabel = (locale: typeof zhCN, key: string): unknown =>
+      key.split('.').reduce<unknown>((value, segment) => {
+        if (typeof value !== 'object' || value === null) return undefined;
+        return (value as Record<string, unknown>)[segment];
+      }, locale);
+    for (const [localeName, locale] of [
+      ['zh-CN', zhCN],
+      ['en-US', enUS],
+    ] as const) {
+      const unresolved = nodes
+        .filter(node => {
+          const label = resolveLabel(locale, node.labelKey);
+          return typeof label !== 'string' || label.trim() === '' || label === node.labelKey;
+        })
+        .map(node => `${node.kind === 'leaf' ? node.path : node.key} -> ${node.labelKey}`);
+      expect(unresolved, `${localeName} 存在不可解析的导航标签`).toEqual([]);
+    }
   });
 
   it('MainLayout 不得再维护第二份 path 清单', () => {

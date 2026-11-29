@@ -591,6 +591,13 @@ export default {
       workflowIntelligence: 'Workflow & Intelligence',
       system: 'System Administration',
     },
+    section: {
+      organization: 'Organization & Users',
+      governance: 'Permissions & Governance',
+      printExport: 'Print & Export',
+      integration: 'Notifications & Integrations',
+      ops: 'Operations & Advanced',
+    },
     main: {
       notifications: 'Notifications',
       breadcrumbAriaLabel: 'Breadcrumb navigation',
