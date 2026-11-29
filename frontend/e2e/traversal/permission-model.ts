@@ -756,6 +756,18 @@ export function deriveReachableRoutes(
   return result;
 }
 
+/** 派生结果缺失属于测量失败，不能默认按可达放行。 */
+export function resolveDerivedReachability(
+  derived: ReadonlyMap<string, boolean>,
+  moduleId: string
+): boolean {
+  const reachable = derived.get(moduleId);
+  if (reachable === undefined) {
+    throw new Error(`模块 ${moduleId} 缺少权限派生结果——角色矩阵无法判定，判红。`);
+  }
+  return reachable;
+}
+
 // ==================== 防漂移门禁：ROUTE_PERMISSIONS 快照 vs router 现值 ====================
 
 /**

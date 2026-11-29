@@ -15,6 +15,7 @@ import {
   fetchSelfPermissions,
   loadRouterPermissions,
   loadWorkspaceTabPermissions,
+  resolveDerivedReachability,
   resolveRoleBaseline,
   resolveWorkspaceTabSelection,
   traversalRoutePath,
@@ -109,7 +110,7 @@ test.describe(`P5.14 角色权限矩阵: ${role}`, () => {
     const fs = await import('fs');
 
     for (const mod of TRAVERSAL_MODULES) {
-      const expectedReachable = derived.get(mod.id) ?? true;
+      const expectedReachable = resolveDerivedReachability(derived, mod.id);
 
       if (expectedReachable) {
         // 应可达 → 访问 + 健康断言

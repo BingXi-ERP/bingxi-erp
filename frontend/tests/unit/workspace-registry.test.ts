@@ -13,6 +13,7 @@ import {
   deriveReachableRoutes,
   parseRouterPermissions,
   parseWorkspaceTabPermissions,
+  resolveDerivedReachability,
   resolveWorkspaceTabSelection,
   type RoleAccessMap,
 } from '../../e2e/traversal/permission-model';
@@ -123,6 +124,13 @@ describe('业务工作台注册表', () => {
     const supplierReachable = deriveReachableRoutes(['suppliers:read'], routePerms);
     expect(supplierReachable.get('supplier-tab-evaluation')).toBe(true);
     expect(supplierReachable.get('customer-tab-credit')).toBe(false);
+  });
+
+  it('权限派生缺失时显式判红，不能默认按可达放行', () => {
+    expect(resolveDerivedReachability(new Map([['supplier', false]]), 'supplier')).toBe(false);
+    expect(() => resolveDerivedReachability(new Map(), 'supplier')).toThrow(
+      /模块 supplier 缺少权限派生结果/
+    );
   });
 
   it('所有工作台主路径门控等于全部页签权限并集（/ap 保留九枚字面量）', () => {
