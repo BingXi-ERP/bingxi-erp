@@ -95,6 +95,15 @@
               >
                 {{ t('quality.standardTab.buttonPublish') }}
               </el-button>
+              <el-button
+                v-if="row.status === 'draft'"
+                v-permission="PERMISSIONS.QUALITY_STANDARD_DELETE"
+                type="danger"
+                plain
+                @click="handleDelete(row)"
+              >
+                {{ t('quality.standardTab.buttonDelete') }}
+              </el-button>
             </div>
           </li>
         </ul>
@@ -158,7 +167,7 @@
             {{ row.approved_at || '-' }}
           </template>
         </el-table-column>
-        <el-table-column :label="t('quality.standardTab.colActions')" width="300" fixed="right">
+        <el-table-column :label="t('quality.standardTab.colActions')" width="360" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="handleView(row)">{{
               t('quality.standardTab.buttonView')
@@ -197,6 +206,15 @@
               @click="handlePublish(row)"
               >{{ t('quality.standardTab.buttonPublish') }}</el-button
             >
+            <el-button
+              v-if="row.status === 'draft'"
+              v-permission="PERMISSIONS.QUALITY_STANDARD_DELETE"
+              type="danger"
+              link
+              size="small"
+              @click="handleDelete(row)"
+              >{{ t('quality.standardTab.buttonDelete') }}</el-button
+            >
           </template>
         </el-table-column>
       </el-table>
@@ -212,7 +230,12 @@ import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Plus, Download, Printer } from '@element-plus/icons-vue';
-import { getQualityStandard, publishQualityStandard, type QualityStandard } from '@/api/quality';
+import {
+  deleteQualityStandard,
+  getQualityStandard,
+  publishQualityStandard,
+  type QualityStandard,
+} from '@/api/quality';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { escapeHtml } from '@/utils/print';
 // V15 P0-S12 修复（Batch 475d）：导出改用后端带水印 xlsx 接口
@@ -298,6 +321,26 @@ const handleView = async (row: QualityStandard) => {
   } catch (error) {
     const err = error as Error;
     ElMessage.error(err.message || t('quality.standardTab.messageFetchDetailFailed'));
+  }
+};
+
+const handleDelete = async (row: QualityStandard) => {
+  try {
+    await ElMessageBox.confirm(
+      t('quality.standardTab.messageDeleteConfirm'),
+      t('quality.standardTab.messageDeleteConfirmTitle'),
+      { type: 'warning' }
+    );
+    await deleteQualityStandard(row.id);
+    ElMessage.success(t('quality.standardTab.messageDeleteSuccess'));
+    await fetchStandards();
+  } catch (error) {
+    if (!isDialogDismissal(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('quality.standardTab.messageDeleteFailed')
+      );
+    }
   }
 };
 

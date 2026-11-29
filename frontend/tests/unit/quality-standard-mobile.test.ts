@@ -52,7 +52,7 @@ describe('质量标准 Tab 手机端适配契约锁', () => {
     expect(pk).toContain("row.approved_by_name || '-'");
   });
 
-  it('手机卡保留 5 动作与状态/权限门控', () => {
+  it('手机卡保留 6 动作与状态/权限门控', () => {
     const pk = phoneBlock();
     for (const ev of [
       'handleView',
@@ -60,6 +60,7 @@ describe('质量标准 Tab 手机端适配契约锁', () => {
       'openEdit',
       "emit('openApprove'",
       'handlePublish',
+      'handleDelete',
     ]) {
       expect(pk, `手机卡缺少动作 ${ev}`).toContain(ev);
     }
@@ -67,6 +68,26 @@ describe('质量标准 Tab 手机端适配契约锁', () => {
     expect(pk).toContain("row.status === 'draft'");
     expect(pk).toContain("row.status === 'approved'");
     expect(pk).toContain('PERMISSIONS.QUALITY_STANDARD_UPDATE');
+    expect(pk).toContain('PERMISSIONS.QUALITY_STANDARD_DELETE');
+  });
+
+  it('桌面表格保留草稿删除动作与独立删除权限', () => {
+    const start = SRC.indexOf('<el-table');
+    expect(start, '缺少桌面表格').toBeGreaterThanOrEqual(0);
+    const tableBlock = SRC.slice(start, SRC.indexOf('</el-table>', start));
+    expect(tableBlock).toContain('@click="handleDelete(row)"');
+    expect(tableBlock).toContain('PERMISSIONS.QUALITY_STANDARD_DELETE');
+    expect(tableBlock).toContain("row.status === 'draft'");
+  });
+
+  it('删除处理保留确认、取消判定、真实 API 与刷新', () => {
+    const start = SRC.indexOf('const handleDelete');
+    expect(start, '缺少删除处理').toBeGreaterThanOrEqual(0);
+    const handler = SRC.slice(start, SRC.indexOf('const handlePublish', start));
+    expect(handler).toContain('ElMessageBox.confirm');
+    expect(handler).toContain('deleteQualityStandard(row.id)');
+    expect(handler).toContain('isDialogDismissal(error)');
+    expect(handler).toContain('fetchStandards()');
   });
 
   it('桌面表格保留在 v-if=!isPhone 分支', () => {
