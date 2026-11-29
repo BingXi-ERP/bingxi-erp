@@ -4859,10 +4859,7 @@ export default {
       submit: '立即创建',
     },
     validation: {
-      productIdRequired: '请输入产品 ID',
-      colorIdRequired: '请输入色号 ID',
       currencyRequired: '请选择币种',
-      basePriceRequired: '请输入基础价',
       effectiveFromRequired: '请选择生效日期',
       minQuantityRequired: '请输入起订量',
       tierPriceRequired: '请输入阶梯价',

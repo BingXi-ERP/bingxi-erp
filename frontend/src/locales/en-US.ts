@@ -4903,10 +4903,7 @@ export default {
       submit: 'Create Now',
     },
     validation: {
-      productIdRequired: 'Please enter product ID',
-      colorIdRequired: 'Please enter color ID',
       currencyRequired: 'Please select currency',
-      basePriceRequired: 'Please enter base price',
       effectiveFromRequired: 'Please select effective date',
       minQuantityRequired: 'Please enter min quantity',
       tierPriceRequired: 'Please enter tier price',
