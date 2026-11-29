@@ -52,7 +52,7 @@ test.describe('564 系统管理域四页响应式', () => {
         });
         await omniAuditTab.click();
         await expect(omniAuditTab).toHaveAttribute('aria-selected', 'true');
-        await activeWorkspacePane(page).getByRole('tab', { name: '审计日志', exact: true }).click();
+        await activeWorkspacePane(page).getByRole('tab', { name: '日志', exact: true }).click();
       }
 
       const card = activeWorkspacePane(page).locator(`.${item.mobile}`);
