@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.ts', 'tests/contract/**/*.test.ts'],
+    // automator 用例会真实启动多轮 Windows 进程；文件并行会造成进程创建资源争用。
+    fileParallelism: false,
     /**
      * wot-design-uni 只发 .ts 源码（没有预编译产物，也没有 .d.ts）。
      * Vitest 默认把 node_modules 依赖外部化、直接交给 Node 解析，.ts 在 Node 侧加载不了，
