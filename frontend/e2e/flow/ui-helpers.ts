@@ -44,7 +44,7 @@ export function visibleWorkspaceTable(page: Page): Locator {
 
 /** 工作台外层页签导航，避免与业务面板内部的 el-tabs 混在一起计数或点击。 */
 export function workspaceOuterTabs(page: Page): Locator {
-  return page.locator('.workspace-tabs > .el-tabs__header > .el-tabs__nav');
+  return page.locator('.workspace-tabs > .el-tabs__header [role="tablist"]');
 }
 
 /** 精确等待 canonical URL 的 pathname 与 query；工作台页签参数不得被忽略。 */
