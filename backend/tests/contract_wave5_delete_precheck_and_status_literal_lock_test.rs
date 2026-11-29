@@ -29,7 +29,7 @@ use bingxi_backend::services::quality_standard_service::{
 use bingxi_backend::utils::error::AppError;
 use chrono::Utc;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QuerySelect, Set,
     TransactionTrait,
 };
 use std::sync::Arc;
@@ -281,7 +281,7 @@ async fn quality_standard_delete_rejects_non_draft_and_preserves_record() {
         );
 
         let persisted = quality_standard::Entity::find_by_id(standard.id)
-            .one(&db)
+            .one(db.as_ref())
             .await
             .expect("拒绝后必须能重新读取质量标准")
             .expect("非草稿质量标准被拒绝后仍必须存在");
@@ -305,7 +305,7 @@ async fn quality_standard_delete_allows_unreferenced_draft() {
         .expect("无引用的草稿质量标准必须删除成功");
 
     let persisted = quality_standard::Entity::find_by_id(standard.id)
-        .one(&db)
+        .one(db.as_ref())
         .await
         .expect("删除后必须能重新查询质量标准");
     assert!(persisted.is_none(), "草稿删除成功后记录不得仍存在");
