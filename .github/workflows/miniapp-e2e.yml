@@ -209,6 +209,7 @@ jobs:
             miniapp/test-results/backend.stderr.log
             miniapp/test-results/devtools-debug.log
             miniapp/test-results/ide-process.log
+            miniapp/test-results/ide-process-retry.log
             miniapp/test-results/ide-open.log
             miniapp/test-results/automator.log
             miniapp/test-results/devtools-quit.log

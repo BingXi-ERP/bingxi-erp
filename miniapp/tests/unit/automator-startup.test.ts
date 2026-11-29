@@ -75,6 +75,14 @@ fs.writeFileSync(process.env.FAKE_IDE_INVOCATION_LOG, JSON.stringify({
   electronRunAsNode: process.env.ELECTRON_RUN_AS_NODE ?? null,
 }))
 if (process.env.FAKE_IDE_EXIT === '1') process.exit(3)
+const countFile = process.env.FAKE_IDE_LAUNCH_COUNT
+const count = fs.existsSync(countFile) ? Number(fs.readFileSync(countFile, 'utf8')) + 1 : 1
+fs.writeFileSync(countFile, String(count))
+if (process.env.FAKE_IDE_MIGRATE === '1' && count === 1) {
+  fs.writeFileSync(path.join(process.env.FAKE_PROFILE_DIR, '.ide-status'), 'Off')
+  console.log('[devtools] migrated user data from legacy temp-derived path')
+  setInterval(() => {}, 1000)
+} else {
 const writePort = () => {
   if (process.env.FAKE_WRITE_IDE !== '0') {
     fs.writeFileSync(path.join(process.env.FAKE_PROFILE_DIR, '.ide'), process.env.FAKE_IDE_PORT)
@@ -84,6 +92,7 @@ const delay = Number(process.env.FAKE_IDE_WRITE_DELAY_MS || 0)
 if (delay > 0) setTimeout(writePort, delay)
 else writePort()
 setInterval(() => {}, 1000)
+}
 `
 
 const fakeServiceSource = `#!/usr/bin/env node
@@ -190,6 +199,8 @@ async function runStarter(
       '2000',
       '--ide-timeout-ms',
       '2000',
+      '--ide-warmup-ms',
+      '200',
       '--auto-timeout-ms',
       '3000',
       '--poll-ms',
@@ -309,6 +320,7 @@ beforeEach(async () => {
   const servicePid = join(root, 'fake-service.pid')
   const serviceReady = join(root, 'fake-service.ready')
   const ideInvocationLog = join(root, 'fake-ide-invocation.json')
+  const ideLaunchCount = join(root, 'fake-ide-launch-count')
   const cli = process.platform === 'win32' ? join(root, 'fake-cli.cmd') : join(root, 'fake-cli')
   const ideName =
     process.platform === 'win32' ? 'custom ide executable.cmd' : 'custom ide executable'
@@ -370,6 +382,7 @@ beforeEach(async () => {
       FAKE_INSTALL_PATH: installPath,
       FAKE_APP_PATH: ideName,
       FAKE_IDE_INVOCATION_LOG: ideInvocationLog,
+      FAKE_IDE_LAUNCH_COUNT: ideLaunchCount,
       FAKE_IDE_PORT: String(idePort),
       FAKE_SERVICE_PATH: servicePath,
       FAKE_SERVICE_PID: servicePid,
@@ -424,6 +437,15 @@ describe('automator startup command', () => {
     expect(requestUrl.pathname).toBe('/v2/open')
     expect([...requestUrl.searchParams.keys()]).toEqual(['project'])
     expect(requestUrl.searchParams.get('project')).toBe(fixture.project)
+  })
+
+  it('re-enables the service port after first-run user data migration', async () => {
+    const result = await runStarter({ FAKE_IDE_MIGRATE: '1' })
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(readFileSync(String(fixture.env.FAKE_IDE_LAUNCH_COUNT), 'utf8')).toBe('2')
+    expect(readFileSync(join(fixture.profile, '.ide-status'), 'utf8')).toBe('On')
+    expect(result.stdout).toContain('MINIAPP_AUTOMATOR_READY')
   })
 
   it('discovers a custom-named IDE from a relative appPath under installPath', async () => {

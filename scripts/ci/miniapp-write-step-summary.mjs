@@ -19,6 +19,7 @@ const E2E_ARTIFACT_FILES = [
   "backend.stderr.log",
   "devtools-debug.log",
   "ide-process.log",
+  "ide-process-retry.log",
   "ide-open.log",
   "automator.log",
   "devtools-quit.log",

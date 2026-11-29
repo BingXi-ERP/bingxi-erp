@@ -46,6 +46,7 @@ describe('Task 11 CI security regressions', () => {
     expect(starter).toContain('installPath/appPath')
     expect(starter).toContain('--enable-service-port')
     expect(starter).toContain('--ide-http-port')
+    expect(starter).toContain('--ide-warmup-ms')
     expect(starter).toContain('/v2/open?')
     expect(starter).toContain('new URLSearchParams({ project })')
     expect(starter).toContain('response.status !== 200')

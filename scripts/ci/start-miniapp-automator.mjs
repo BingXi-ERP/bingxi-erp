@@ -24,6 +24,7 @@ const valueOptions = new Set([
   "--auto-port",
   "--open-timeout-ms",
   "--ide-timeout-ms",
+  "--ide-warmup-ms",
   "--auto-timeout-ms",
   "--cleanup-timeout-ms",
   "--poll-ms",
@@ -120,8 +121,15 @@ function freePort() {
   });
 }
 
-function startIde(ideExecutable, idePort, remotePort, userDirPath, resultsDir) {
-  const logPath = join(resultsDir, "ide-process.log");
+function startIde(
+  ideExecutable,
+  idePort,
+  remotePort,
+  userDirPath,
+  resultsDir,
+  logName,
+) {
+  const logPath = join(resultsDir, logName);
   const logDescriptor = openSync(logPath, "w");
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -153,6 +161,9 @@ function startIde(ideExecutable, idePort, remotePort, userDirPath, resultsDir) {
         )
       : spawn(ideExecutable, args, spawnOptions);
   closeSync(logDescriptor);
+  child.once("error", (error) => {
+    appendFileSync(logPath, `spawn error: ${error.message}\n`);
+  });
   child.unref();
   writeFileSync(join(resultsDir, "ide.pid"), `${child.pid}\n`);
   return child;
@@ -180,6 +191,21 @@ function killIdeProcess(resultsDir) {
     }
   }
   rmSync(pidPath, { force: true });
+}
+
+async function waitForChildExit(child, timeoutMs) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  await new Promise((resolveExit) => {
+    const timer = setTimeout(() => {
+      child.off("exit", onExit);
+      resolveExit();
+    }, timeoutMs);
+    const onExit = () => {
+      clearTimeout(timer);
+      resolveExit();
+    };
+    child.once("exit", onExit);
+  });
 }
 
 async function runCli(cliPath, args, resultsDir, timeoutMs, logName) {
@@ -524,23 +550,48 @@ async function main() {
   if (!existsSync(ideExecutable)) {
     throw new Error(`未找到微信开发者工具 IDE：${ideExecutable}`);
   }
+  const ideWarmupMs = integerOption(options, "ide-warmup-ms", 5000);
   const idePort = await freePort();
   let remotePort = await freePort();
   while (remotePort === idePort) remotePort = await freePort();
-  const ide = startIde(
+  let ide = startIde(
     ideExecutable,
     idePort,
     remotePort,
     userDirPath,
     resultsDir,
+    "ide-process.log",
   );
-  const actualIdePort = await waitForIdePort(
-    idePortFile,
-    ide,
-    resultsDir,
-    ideTimeoutMs,
-    pollMs,
-  );
+  let actualIdePort;
+  try {
+    actualIdePort = await waitForIdePort(
+      idePortFile,
+      ide,
+      resultsDir,
+      ideWarmupMs,
+      pollMs,
+    );
+  } catch {
+    killProcessTree(ide);
+    await waitForChildExit(ide, 5000);
+    rmSync(join(resultsDir, "ide.pid"), { force: true });
+    writeFileSync(join(userDirPath, ".ide-status"), "On");
+    ide = startIde(
+      ideExecutable,
+      idePort,
+      remotePort,
+      userDirPath,
+      resultsDir,
+      "ide-process-retry.log",
+    );
+    actualIdePort = await waitForIdePort(
+      idePortFile,
+      ide,
+      resultsDir,
+      ideTimeoutMs,
+      pollMs,
+    );
+  }
   const statePath = join(resultsDir, "ide-state.json");
   writeIdeState(statePath, { idePort: actualIdePort, autoPort, userDirPath });
 
