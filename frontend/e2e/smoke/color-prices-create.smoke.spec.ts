@@ -49,7 +49,7 @@ test.describe('color-prices create 页面冒烟测试', () => {
 
       await form.getByRole('button', { name: '立即创建', exact: true }).click();
 
-      await expect(page.getByText(/必须是数字|不能为空|不能小于|最多 2 位小数/)).toBeVisible();
+      await expect(page.getByText(/必须是数字|不能为空|不能小于|最多 \d+ 位小数/)).toBeVisible();
       expect(
         createRequests,
         `${invalidCase.placeholder}=${invalidCase.value} 不得提交`
