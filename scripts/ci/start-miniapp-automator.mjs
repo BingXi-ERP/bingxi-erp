@@ -623,9 +623,11 @@ async function main() {
 export {
   freePort,
   killIdeProcess,
+  killProcessTree,
   resolveIdeExecutable,
   resolveProfile,
   startIde,
+  waitForChildExit,
   waitForIdePort,
 };
 

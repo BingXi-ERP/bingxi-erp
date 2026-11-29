@@ -58,11 +58,19 @@ const fakeIdeSource = `#!/usr/bin/env node
 const fs = require('node:fs')
 const net = require('node:net')
 const path = require('node:path')
-const server = net.createServer()
-server.listen(0, '127.0.0.1', () => {
-  fs.writeFileSync(path.join(process.env.FAKE_PROFILE_DIR, '.ide'), String(server.address().port))
-})
-setInterval(() => {}, 1000)
+const countFile = process.env.FAKE_IDE_LAUNCH_COUNT
+const count = fs.existsSync(countFile) ? Number(fs.readFileSync(countFile, 'utf8')) + 1 : 1
+fs.writeFileSync(countFile, String(count))
+if (process.env.FAKE_IDE_MIGRATE === '1' && count === 1) {
+  fs.writeFileSync(path.join(process.env.FAKE_PROFILE_DIR, '.ide-status'), 'Off')
+  setInterval(() => {}, 1000)
+} else {
+  const server = net.createServer()
+  server.listen(0, '127.0.0.1', () => {
+    fs.writeFileSync(path.join(process.env.FAKE_PROFILE_DIR, '.ide'), String(server.address().port))
+  })
+  setInterval(() => {}, 1000)
+}
 `
 
 let root = ''
@@ -71,6 +79,7 @@ let cli = ''
 let approveFile = ''
 let profileDir = ''
 let installPath = ''
+let ideLaunchCount = ''
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'bingxi-devtools-login-'))
@@ -78,6 +87,7 @@ beforeEach(() => {
   approveFile = join(root, 'approve')
   profileDir = join(root, '0123456789abcdef0123456789abcdef', 'Default')
   installPath = join(root, 'install')
+  ideLaunchCount = join(root, 'ide-launch-count')
   mkdirSync(results, { recursive: true })
   mkdirSync(installPath, { recursive: true })
   const source = join(root, 'fake-cli.js')
@@ -116,6 +126,8 @@ function runScript(mode: 'start' | 'wait' | 'cleanup', extraEnv: Record<string, 
         FAKE_LOGIN_APPROVE: approveFile,
         FAKE_PROFILE_DIR: profileDir,
         FAKE_INSTALL_PATH: installPath,
+        FAKE_IDE_LAUNCH_COUNT: ideLaunchCount,
+        FAKE_IDE_MIGRATE: '0',
         FAKE_LOGIN_FAIL: '0',
         FAKE_IS_LOGIN: 'true',
         ...extraEnv,
@@ -149,6 +161,15 @@ describe('devtools interactive login', () => {
     expect(existsSync(join(profileDir, '.ide'))).toBe(false)
     expect(existsSync(join(results, 'ide.pid'))).toBe(false)
   })
+
+  it('restarts the IDE after first-run migration disables the service port', () => {
+    const started = runScript('start', { FAKE_IDE_MIGRATE: '1' })
+    expect(started.status, started.stderr).toBe(0)
+    expect(started.stdout).toContain('MINIAPP_DEVTOOLS_LOGIN_QR_READY')
+    expect(readFileSync(ideLaunchCount, 'utf8')).toBe('2')
+    expect(readFileSync(join(profileDir, '.ide-status'), 'utf8')).toBe('On')
+    expect(existsSync(join(profileDir, '.ide'))).toBe(true)
+  }, 15_000)
 
   it('rejects a zero-exit CLI login failure instead of treating it as success', () => {
     const started = runScript('start', { FAKE_LOGIN_FAIL: '1' })

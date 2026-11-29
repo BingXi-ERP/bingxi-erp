@@ -14,9 +14,11 @@ import { stripVTControlCharacters } from "node:util";
 import {
   freePort,
   killIdeProcess,
+  killProcessTree as killIdeTree,
   resolveIdeExecutable,
   resolveProfile,
   startIde,
+  waitForChildExit,
   waitForIdePort,
 } from "./start-miniapp-automator.mjs";
 
@@ -221,7 +223,7 @@ async function prepareProfile(cliPath, resultsDir, timeoutMs, pollMs) {
   const idePort = await freePort();
   let remotePort = await freePort();
   while (remotePort === idePort) remotePort = await freePort();
-  const ide = startIde(
+  let ide = startIde(
     ideExecutable,
     idePort,
     remotePort,
@@ -229,13 +231,35 @@ async function prepareProfile(cliPath, resultsDir, timeoutMs, pollMs) {
     resultsDir,
     "ide-process.log",
   );
-  await waitForIdePort(
-    join(profile.userDirPath, ".ide"),
-    ide,
-    resultsDir,
-    timeoutMs,
-    pollMs,
-  );
+  try {
+    await waitForIdePort(
+      join(profile.userDirPath, ".ide"),
+      ide,
+      resultsDir,
+      5000,
+      pollMs,
+    );
+  } catch {
+    killIdeTree(ide);
+    await waitForChildExit(ide, 5000);
+    rmSync(join(resultsDir, "ide.pid"), { force: true });
+    writeFileSync(join(profile.userDirPath, ".ide-status"), "On");
+    ide = startIde(
+      ideExecutable,
+      idePort,
+      remotePort,
+      profile.userDirPath,
+      resultsDir,
+      "ide-process-retry.log",
+    );
+    await waitForIdePort(
+      join(profile.userDirPath, ".ide"),
+      ide,
+      resultsDir,
+      timeoutMs,
+      pollMs,
+    );
+  }
   return profile.userDirPath;
 }
 
