@@ -49,6 +49,15 @@ describe('工作台 URL 与权限同步', () => {
     expect(router.currentRoute.value.query.workspace_tab).toBe('evaluation');
   });
 
+  it('尾斜杠深链仍解析为同一工作台', async () => {
+    const { router, wrapper } = await createHarness('/supplier/?workspace_tab=evaluation', [
+      'suppliers:read',
+    ]);
+    expect(wrapper.get('[data-testid="active"]').text()).toBe('evaluation');
+    expect(router.currentRoute.value.path).toBe('/supplier/');
+    expect(router.currentRoute.value.query.workspace_tab).toBe('evaluation');
+  });
+
   it('内层 tab 查询参数不参与外层页签解析且不被改写', async () => {
     const { router, wrapper } = await createHarness('/supplier?tab=quality', ['suppliers:read']);
     expect(wrapper.get('[data-testid="active"]').text()).toBe('profile');

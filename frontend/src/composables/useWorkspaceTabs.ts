@@ -9,7 +9,9 @@ export function useWorkspaceTabs() {
   const route = useRoute();
   const router = useRouter();
   const userStore = useUserStore();
-  const workspace = computed(() => WORKSPACES[route.path]);
+  const workspace = computed(
+    () => WORKSPACES[route.matched[route.matched.length - 1]?.path ?? route.path]
+  );
   const permissions = computed<readonly string[]>(() => userStore.userInfo?.permissions ?? []);
   const canAccess = (required: string | string[]) =>
     hasRoutePermission(required, permissions.value);
