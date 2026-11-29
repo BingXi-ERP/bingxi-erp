@@ -184,8 +184,10 @@ async function handleFromInspection() {
   const value = Array.isArray(raw) ? raw[0] : raw;
   const id = Number(value);
   if (!Number.isFinite(id) || id <= 0) return;
-  // 清除 query 避免刷新后重复触发
-  router.replace({ path: '/purchase-return' });
+  // 清除触发参数，避免刷新后重复预填；保留工作台路径与页签，不能回跳已下线旧路径
+  const remainingQuery = { ...route.query };
+  delete remainingQuery.fromInspection;
+  void router.replace({ path: route.path, query: remainingQuery, hash: route.hash });
   isEdit.value = false;
   const ok = await prRtn.prepareFromInspection(id);
   if (ok) {

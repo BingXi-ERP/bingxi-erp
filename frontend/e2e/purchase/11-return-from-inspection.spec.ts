@@ -1,6 +1,7 @@
 // 采购 E2E 套件 — 11 质检不合格生成退货（跨页联动）
 //
-// 覆盖：completed + fail 的质检单行「生成退货」按钮 → 跳 /purchase-return?fromInspection=<id>
+// 覆盖：completed + fail 的质检单行「生成退货」按钮 → 旧深链迁移到采购工作台退货页签
+//   → fromInspection 触发预填后清除，URL 保留 /purchase?workspace_tab=returns
 //   → 退货新建对话框以新建态预填（供应商/原因/退货日期/明细非空）→ 提交 → 断言新退货单落库。
 //
 // 与 quotation copy 同构：以源单 id 载入派生数据、以新建态呈现、保存走 POST /purchase/returns。
@@ -224,8 +225,13 @@ test.describe('11 质检不合格生成退货', () => {
     await expect(btn).toBeVisible({ timeout: 10_000 });
     await btn.click();
 
-    // 跳转后应到 /purchase-return（URL 含 purchase-return）
-    await page.waitForURL('**/purchase-return**', { timeout: 30_000 });
+    // 旧深链进入采购工作台退货页签，预填触发参数消费后必须清除且不能回跳旧路径
+    await page.waitForURL(/\/purchase\?workspace_tab=returns$/, { timeout: 30_000 });
+    await expect(page).not.toHaveURL(/fromInspection|purchase-return/);
+    await expect(page.getByRole('tab', { name: '采购退货', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
 
     // 退货新建对话框可见
     const dlg = page.locator('.el-dialog:visible').first();
@@ -301,7 +307,7 @@ test.describe('11 质检不合格生成退货', () => {
     await expect(inspRow).toBeVisible({ timeout: 30_000 });
     await inspRow.getByRole('button', { name: '生成退货', exact: true }).click();
 
-    await page.waitForURL('**/purchase-return**', { timeout: 30_000 });
+    await page.waitForURL(/\/purchase\?workspace_tab=returns$/, { timeout: 30_000 });
 
     const dlg = page.locator('.el-dialog:visible').first();
     await expect(dlg).toBeVisible({ timeout: 30_000 });
