@@ -31,7 +31,7 @@ export const orderItemSchema = z.strictObject({
   tax_amount: decimalString.optional(),
   discount_amount: decimalString.optional(),
   total_amount: decimalString.optional(),
-  shipped_quantity: decimalString.optional(),
+  shipped_quantity: decimalString,
   notes: z.string().nullable().optional(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
@@ -98,6 +98,28 @@ export const salesOrderSchema = z.strictObject({
 
 export type SalesOrder = z.infer<typeof salesOrderSchema>
 export type SalesOrderItem = z.infer<typeof orderItemSchema>
+
+const optionalDimension = z.string().max(50).optional()
+
+export const shipOrderSchema = z.strictObject({
+  order_id: z.number().int().positive(),
+  warehouse_code: z.string().trim().min(1).max(50),
+  items: z
+    .array(
+      z.strictObject({
+        product_id: z.number().int().positive(),
+        quantity: positiveDecimalString,
+        batch_no: optionalDimension,
+        color_no: optionalDimension,
+        dye_lot_no: optionalDimension,
+        piece_no: optionalDimension,
+      }),
+    )
+    .min(1),
+  remarks: z.string().max(500).optional(),
+})
+
+export type ShipOrderPayload = Omit<z.infer<typeof shipOrderSchema>, 'order_id'>
 
 export const createOrderItemSchema = z.strictObject({
   product_id: z.number().int().positive(),

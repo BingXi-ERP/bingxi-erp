@@ -28,6 +28,13 @@
             </view>
           </view>
         </view>
+        <OrderActionEditor
+          v-if="action"
+          :order="order"
+          :action="action"
+          @saved="onActionSaved"
+          @cancel="action = null"
+        />
       </view>
     </StateView>
 
@@ -43,7 +50,43 @@
           {{ t('orders.submit') }}
         </PermissionButton>
         <PermissionButton
-          v-if="order.balance_amount"
+          v-if="order.status === 'pending'"
+          permission="orders:approve"
+          :can="session.can"
+          :loading="submitting"
+          @click="action = 'approve'"
+        >
+          {{ t('orders.approve') }}
+        </PermissionButton>
+        <PermissionButton
+          v-if="order.status === 'pending'"
+          permission="orders:reject"
+          :can="session.can"
+          :loading="submitting"
+          @click="action = 'reject'"
+        >
+          {{ t('orders.reject') }}
+        </PermissionButton>
+        <PermissionButton
+          v-if="order.status === 'approved' || order.status === 'partial_shipped'"
+          permission="orders:ship"
+          :can="session.can"
+          :loading="submitting"
+          @click="action = 'ship'"
+        >
+          {{ t('orders.ship') }}
+        </PermissionButton>
+        <PermissionButton
+          v-if="order.status === 'shipped' || order.status === 'partial_shipped'"
+          permission="orders:complete"
+          :can="session.can"
+          :loading="submitting"
+          @click="completeOrder"
+        >
+          {{ t('orders.complete') }}
+        </PermissionButton>
+        <PermissionButton
+          v-if="order.balance_amount && compareDecimals(order.balance_amount, '0') > 0"
           permission="payments:create"
           :can="session.can"
           @click="collectPayment"
@@ -75,7 +118,9 @@ import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
 import StatusTag from '../../../../shared/ui/StatusTag.vue'
 import DetailPageTemplate from '../../../../shared/ui/templates/DetailPageTemplate.vue'
+import OrderActionEditor from '../../components/OrderActionEditor.vue'
 import { orderService } from '../../services/orders'
+import { compareDecimals } from '../../../../shared/trade'
 import type { SalesOrder } from '../../types'
 
 const session = useSessionStore()
@@ -83,6 +128,7 @@ const order = ref<SalesOrder | null>(null)
 const status = ref<'loading' | 'empty' | 'error' | 'success'>('loading')
 const message = ref('')
 const submitting = ref(false)
+const action = ref<'approve' | 'reject' | 'ship' | null>(null)
 const orderId = ref(0)
 
 onLoad((query) => {
@@ -113,6 +159,25 @@ async function submitOrder() {
   } catch (error) {
     message.value = isAppError(error) ? error.message : t('orders.submitFailed')
     logger.error('orders.submit_action_failed', {
+      code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
+    })
+  } finally {
+    submitting.value = false
+  }
+}
+
+function onActionSaved() {
+  action.value = null
+  void load()
+}
+
+async function completeOrder() {
+  submitting.value = true
+  try {
+    order.value = await orderService.complete(orderId.value)
+  } catch (error) {
+    message.value = isAppError(error) ? error.message : t('orders.actionFailed')
+    logger.error('orders.complete_action_failed', {
       code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
     })
   } finally {
@@ -178,6 +243,7 @@ async function cancelOrder() {
 
 .orders__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 </style>

@@ -14,8 +14,10 @@ import { AppError } from '../../../shared/api/response'
 import {
   createOrderSchema,
   salesOrderSchema,
+  shipOrderSchema,
   type CreateOrderPayload,
   type SalesOrder,
+  type ShipOrderPayload,
 } from '../types'
 
 const orderPageSchema = z.strictObject({
@@ -54,6 +56,15 @@ function requireOrderId(id: number) {
   if (!Number.isInteger(id) || id < 1) throw new Error('Order id must be a positive integer')
 }
 
+const orderActionAckSchema = z.union([
+  z.object({ id: z.number().int(), status: salesOrderSchema.shape.status }).passthrough(),
+  z.strictObject({ message: z.string() }),
+])
+
+function parseActionAck(value: unknown, path: string) {
+  parse(orderActionAckSchema, value, path)
+}
+
 export const orderService = {
   async list(query: OrderListQuery) {
     const value = await apiClient.get<unknown>(ORDERS_PATH, { ...query })
@@ -88,21 +99,33 @@ export const orderService = {
     const value = await apiClient.post<unknown>(ORDER_SUBMIT_PATH, undefined, {
       pathParams: { id },
     })
-    return parse(salesOrderSchema, value, ORDER_SUBMIT_PATH)
+    parseActionAck(value, ORDER_SUBMIT_PATH)
+    return orderService.detail(id)
   },
 
-  approve(id: number, reason?: string) {
-    return apiClient
-      .post<unknown>(ORDER_APPROVE_PATH, reason === undefined ? undefined : { reason }, {
-        pathParams: { id },
-      })
-      .then((value) => parse(salesOrderSchema, value, ORDER_APPROVE_PATH))
+  async approve(id: number, reason?: string): Promise<SalesOrder> {
+    requireOrderId(id)
+    const approvalReason = reason?.trim()
+    const value = await apiClient.post<unknown>(
+      ORDER_APPROVE_PATH,
+      approvalReason ? { approval_reason: approvalReason } : undefined,
+      { pathParams: { id } },
+    )
+    parseActionAck(value, ORDER_APPROVE_PATH)
+    return orderService.detail(id)
   },
 
-  reject(id: number, reason: string) {
-    return apiClient
-      .post<unknown>(ORDER_REJECT_PATH, { reason }, { pathParams: { id } })
-      .then((value) => parse(salesOrderSchema, value, ORDER_REJECT_PATH))
+  async reject(id: number, reason: string): Promise<SalesOrder> {
+    requireOrderId(id)
+    const rejectedReason = reason.trim()
+    if (!rejectedReason) throw new Error('Rejection reason is required')
+    const value = await apiClient.post<unknown>(
+      ORDER_REJECT_PATH,
+      { reason: rejectedReason },
+      { pathParams: { id } },
+    )
+    parseActionAck(value, ORDER_REJECT_PATH)
+    return orderService.detail(id)
   },
 
   async cancel(id: number): Promise<SalesOrder> {
@@ -110,13 +133,26 @@ export const orderService = {
     const value = await apiClient.post<unknown>(ORDER_CANCEL_PATH, undefined, {
       pathParams: { id },
     })
-    return parse(salesOrderSchema, value, ORDER_CANCEL_PATH)
+    parseActionAck(value, ORDER_CANCEL_PATH)
+    return orderService.detail(id)
   },
 
-  ship(id: number, payload: unknown) {
-    return apiClient
-      .post<unknown>(ORDER_SHIP_PATH, payload, { pathParams: { id } })
-      .then((value) => parse(salesOrderSchema, value, ORDER_SHIP_PATH))
+  async ship(id: number, payload: ShipOrderPayload): Promise<SalesOrder> {
+    const validated = shipOrderSchema.safeParse({ ...payload, order_id: id })
+    if (!validated.success) {
+      const fields = validated.error.issues
+        .map((issue) => `${issue.path.join('.') || '<root>'}:${issue.code}`)
+        .join(', ')
+      throw new AppError({
+        code: 'VALIDATION_ERROR',
+        message: `Invalid order shipment payload: ${fields}`,
+      })
+    }
+    const value = await apiClient.post<unknown>(ORDER_SHIP_PATH, validated.data, {
+      pathParams: { id },
+    })
+    parseActionAck(value, ORDER_SHIP_PATH)
+    return orderService.detail(id)
   },
 
   async complete(id: number): Promise<SalesOrder> {
@@ -124,6 +160,7 @@ export const orderService = {
     const value = await apiClient.post<unknown>(ORDER_COMPLETE_PATH, undefined, {
       pathParams: { id },
     })
-    return parse(salesOrderSchema, value, ORDER_COMPLETE_PATH)
+    parseActionAck(value, ORDER_COMPLETE_PATH)
+    return orderService.detail(id)
   },
 }

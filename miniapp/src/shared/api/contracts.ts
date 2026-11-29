@@ -44,6 +44,8 @@ export const PRODUCT_DETAIL_PATH = `${API_BASE_PATH}/products/{id}`
 
 export const PRODUCT_SELECT_PATH = `${API_BASE_PATH}/products/select`
 
+export const WAREHOUSE_SELECT_PATH = `${API_BASE_PATH}/warehouses/select`
+
 export const COLOR_CARDS_PATH = `${API_BASE_PATH}/color-cards`
 
 export const COLOR_CARD_DETAIL_PATH = `${COLOR_CARDS_PATH}/{id}`

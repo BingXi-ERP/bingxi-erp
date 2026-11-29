@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('../../src/shared/api/client', () => ({ apiClient: { get, post } }))
 
-import { ORDER_DETAIL_PATH, ORDER_SUBMIT_PATH, ORDERS_PATH } from '../../src/shared/api/contracts'
+import {
+  ORDER_APPROVE_PATH,
+  ORDER_COMPLETE_PATH,
+  ORDER_DETAIL_PATH,
+  ORDER_REJECT_PATH,
+  ORDER_SHIP_PATH,
+  ORDER_SUBMIT_PATH,
+  ORDERS_PATH,
+} from '../../src/shared/api/contracts'
 import { orderService } from '../../src/features/orders/services/orders'
 
 const order = {
@@ -130,11 +138,73 @@ describe('orderService', () => {
     })
   })
 
-  it('posts submit to the registered action path', async () => {
-    post.mockResolvedValue({ ...order, status: 'pending' })
+  it('posts submit to the registered action path and reloads the detail', async () => {
+    post.mockResolvedValue({ id: 11, status: 'pending' })
+    get.mockResolvedValue({ ...order, status: 'pending' })
 
     await expect(orderService.submit(11)).resolves.toMatchObject({ status: 'pending' })
     expect(post).toHaveBeenCalledWith(ORDER_SUBMIT_PATH, undefined, { pathParams: { id: 11 } })
+    expect(get).toHaveBeenCalledWith(ORDER_DETAIL_PATH, undefined, { pathParams: { id: 11 } })
+  })
+
+  it('uses the backend approval reason key and accepts the rejection acknowledgement shape', async () => {
+    post.mockResolvedValueOnce({ id: 11, status: 'approved' })
+    get.mockResolvedValueOnce({ ...order, status: 'approved' })
+    await expect(orderService.approve(11, ' 通过 ')).resolves.toMatchObject({ status: 'approved' })
+    expect(post).toHaveBeenCalledWith(
+      ORDER_APPROVE_PATH,
+      { approval_reason: '通过' },
+      { pathParams: { id: 11 } },
+    )
+
+    post.mockResolvedValueOnce({ message: '订单已拒绝' })
+    get.mockResolvedValueOnce({ ...order, status: 'rejected' })
+    await expect(orderService.reject(11, ' 数量不足 ')).resolves.toMatchObject({
+      status: 'rejected',
+    })
+    expect(post).toHaveBeenLastCalledWith(
+      ORDER_REJECT_PATH,
+      { reason: '数量不足' },
+      { pathParams: { id: 11 } },
+    )
+  })
+
+  it('validates shipment dimensions and forces the path order id', async () => {
+    post.mockResolvedValue({ id: 11, status: 'partial_shipped' })
+    get.mockResolvedValue({ ...order, status: 'partial_shipped' })
+    const payload = {
+      warehouse_code: 'WH-01',
+      items: [
+        {
+          product_id: 3,
+          quantity: '2.00',
+          batch_no: 'B-01',
+          color_no: '黑色',
+          dye_lot_no: 'D-01',
+          piece_no: 'P-01',
+        },
+      ],
+    }
+
+    await orderService.ship(11, payload)
+    expect(post).toHaveBeenCalledWith(
+      ORDER_SHIP_PATH,
+      { ...payload, order_id: 11 },
+      { pathParams: { id: 11 } },
+    )
+    await expect(orderService.ship(11, { ...payload, warehouse_code: '' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    })
+    await expect(orderService.reject(11, '   ')).rejects.toThrow('Rejection reason is required')
+  })
+
+  it('reloads detail after completing an order', async () => {
+    post.mockResolvedValue({ id: 11, status: 'completed' })
+    get.mockResolvedValue({ ...order, status: 'completed' })
+
+    await expect(orderService.complete(11)).resolves.toMatchObject({ status: 'completed' })
+    expect(post).toHaveBeenCalledWith(ORDER_COMPLETE_PATH, undefined, { pathParams: { id: 11 } })
+    expect(get).toHaveBeenCalledWith(ORDER_DETAIL_PATH, undefined, { pathParams: { id: 11 } })
   })
 
   it('rejects unknown order status tokens', async () => {
