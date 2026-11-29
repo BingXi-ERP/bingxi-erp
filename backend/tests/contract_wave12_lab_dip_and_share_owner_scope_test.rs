@@ -42,13 +42,18 @@ use bingxi_backend::handlers::lab_dip_handler::{
     restart_sampling, start_sampling, submit_to_customer, update_request, update_sample,
 };
 use bingxi_backend::middleware::auth_context::AuthContext;
+use bingxi_backend::middleware::rls_context::{RlsGuc, install_rls_pool_hooks, with_rls_context};
 use bingxi_backend::models::status::lab_dip_request as req_status;
 use bingxi_backend::models::status::lab_dip_sample as sample_status;
 use bingxi_backend::models::{
     customer, customer_share, customer_team_member, lab_dip_request, lab_dip_sample, user,
 };
-use chrono::Utc;
-use sea_orm::{ActiveModelTrait, ActiveValue::Set, ColumnTrait, EntityTrait, QueryFilter};
+use bingxi_backend::services::crm::customer_team_share_service::CustomerTeamShareService;
+use chrono::{Duration, Utc};
+use sea_orm::{
+    ActiveModelTrait, ActiveValue::Set, ColumnTrait, ConnectOptions, ConnectionTrait, Database,
+    DatabaseConnection, DbBackend, EntityTrait, QueryFilter, Statement,
+};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use tower::ServiceExt;
@@ -86,6 +91,8 @@ const TEAM_A: i64 = 7501;
 const TEAM_B: i64 = 7502;
 const SHARE_A: i64 = 7601;
 const SHARE_B: i64 = 7602;
+const SHARE_C_ACTIVE: i64 = 7603;
+const SHARE_C_REVOKED: i64 = 7604;
 
 fn make_auth(user_id: i32) -> AuthContext {
     AuthContext {
@@ -295,11 +302,48 @@ async fn seed(db: &sea_orm::DatabaseConnection) {
         .unwrap();
     }
 
-    // 共享记录（表无 Default 派生，逐列 Set）：A 收到 B 的共享、B 收到 A 的共享
-    for (shid, cid, by_u, to_u, perm) in [
-        (SHARE_A, CUST_A, USER_B, USER_A, "view"),
-        (SHARE_B, CUST_B, USER_A, USER_B, "full"),
-    ] {
+    // 共享记录（表无 Default 派生，逐列 Set）：C 收到两条跨 self 范围共享，
+    // 其中一条已撤销；A/B 各自的共享用于锁定非接收方不得枚举。
+    let now = Utc::now();
+    for (ordinal, (shid, cid, by_u, to_u, perm, status)) in [
+        (
+            SHARE_A,
+            CUST_A,
+            USER_B,
+            USER_A,
+            "view",
+            customer_share::SHARE_STATUS_ACTIVE,
+        ),
+        (
+            SHARE_B,
+            CUST_B,
+            USER_A,
+            USER_B,
+            "full",
+            customer_share::SHARE_STATUS_ACTIVE,
+        ),
+        (
+            SHARE_C_ACTIVE,
+            CUST_B,
+            USER_B,
+            USER_C,
+            "edit",
+            customer_share::SHARE_STATUS_ACTIVE,
+        ),
+        (
+            SHARE_C_REVOKED,
+            CUST_A,
+            USER_B,
+            USER_C,
+            "view",
+            customer_share::SHARE_STATUS_REVOKED,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let shared_at = now - Duration::seconds((4 - ordinal) as i64);
+        let revoked = status == customer_share::SHARE_STATUS_REVOKED;
         customer_share::ActiveModel {
             id: Set(shid),
             customer_id: Set(cid),
@@ -308,15 +352,19 @@ async fn seed(db: &sea_orm::DatabaseConnection) {
             shared_to_user_id: Set(to_u),
             shared_to_user_name: Set(Some(format!("owner_scope_{to_u}"))),
             permission: Set(perm.to_string()),
-            status: Set(customer_share::SHARE_STATUS_ACTIVE.to_string()),
-            shared_at: Set(Utc::now()),
+            status: Set(status.to_string()),
+            shared_at: Set(shared_at),
             expire_at: Set(None),
-            revoked_at: Set(None),
-            revoked_by: Set(None),
-            revoke_reason: Set(None),
+            revoked_at: Set(if revoked { Some(shared_at) } else { None }),
+            revoked_by: Set(if revoked { Some(by_u) } else { None }),
+            revoke_reason: Set(if revoked {
+                Some("share scope fixture revoked".to_string())
+            } else {
+                None
+            }),
             share_reason: Set(None),
-            created_at: Set(Utc::now()),
-            updated_at: Set(Utc::now()),
+            created_at: Set(shared_at),
+            updated_at: Set(shared_at),
         }
         .insert(db)
         .await
@@ -358,6 +406,128 @@ async fn build_app(auth: AuthContext) -> (Router, Arc<sea_orm::DatabaseConnectio
         .with_state(state)
         .layer(from_fn_with_state(auth, inject_auth));
     (app, db)
+}
+
+struct ShareRlsEvidence {
+    bound_user_id: Option<String>,
+    bound_dept_ids: Option<String>,
+    rls_enabled: bool,
+    rls_forced: bool,
+    has_customers_policy: bool,
+    customer_ids: Vec<i32>,
+    share_ids: Vec<i64>,
+    customer_a_revoked_ids: Vec<i64>,
+    customer_a_active_ids: Vec<i64>,
+    customer_b_active_ids: Vec<i64>,
+}
+
+/// 在真实连接池钩子设置的 GUC 下取证客户 RLS 与共享列表；所有查询错误原样返回，
+/// 由调用方先恢复表策略再断言，避免把环境缺失变成跳过或假绿。
+async fn collect_share_rls_evidence(
+    db: &DatabaseConnection,
+    service: &CustomerTeamShareService,
+    auth: AuthContext,
+) -> Result<ShareRlsEvidence, bingxi_backend::utils::error::AppError> {
+    let ctx = auth.to_data_scope_context();
+    let guc = RlsGuc {
+        user_id: auth.user_id,
+        dept_ids: auth.dept_ids.clone(),
+    };
+    with_rls_context(Some(guc), async {
+        let settings = db
+            .query_one_raw(Statement::from_string(
+                DbBackend::Postgres,
+                "SELECT current_setting('app.user_id', true) AS user_id, \
+                 current_setting('app.dept_ids', true) AS dept_ids"
+                    .to_string(),
+            ))
+            .await?
+            .ok_or_else(|| {
+                bingxi_backend::utils::error::AppError::database(
+                    "RLS GUC 探针查询未返回行".to_string(),
+                )
+            })?;
+        let bound_user_id = settings.try_get::<Option<String>>("", "user_id")?;
+        let bound_dept_ids = settings.try_get::<Option<String>>("", "dept_ids")?;
+
+        let policy = db
+            .query_one_raw(Statement::from_string(
+                DbBackend::Postgres,
+                "SELECT c.relrowsecurity AS rls_enabled, \
+                        c.relforcerowsecurity AS rls_forced, \
+                        EXISTS (SELECT 1 FROM pg_catalog.pg_policy p \
+                                WHERE p.polrelid = 'customers'::regclass \
+                                  AND p.polname = 'customers_isolation') AS has_policy \
+                 FROM pg_catalog.pg_class c WHERE c.oid = 'customers'::regclass"
+                    .to_string(),
+            ))
+            .await?
+            .ok_or_else(|| {
+                bingxi_backend::utils::error::AppError::database(
+                    "customers RLS 策略探针查询未返回行".to_string(),
+                )
+            })?;
+        let rls_enabled = policy.try_get::<bool>("", "rls_enabled")?;
+        let rls_forced = policy.try_get::<bool>("", "rls_forced")?;
+        let has_customers_policy = policy.try_get::<bool>("", "has_policy")?;
+
+        let mut customer_ids: Vec<i32> = customer::Entity::find()
+            .all(db)
+            .await?
+            .into_iter()
+            .map(|row| row.id)
+            .collect();
+        customer_ids.sort_unstable();
+
+        let shares = service
+            .list_visible_customer_shares(None, None, &ctx)
+            .await?;
+        let share_ids = shares.into_iter().map(|row| row.id).collect();
+        let customer_a_revoked_ids = service
+            .list_visible_customer_shares(
+                Some(CUST_A),
+                Some(customer_share::SHARE_STATUS_REVOKED.to_string()),
+                &ctx,
+            )
+            .await?
+            .into_iter()
+            .map(|row| row.id)
+            .collect();
+        let customer_a_active_ids = service
+            .list_visible_customer_shares(
+                Some(CUST_A),
+                Some(customer_share::SHARE_STATUS_ACTIVE.to_string()),
+                &ctx,
+            )
+            .await?
+            .into_iter()
+            .map(|row| row.id)
+            .collect();
+        let customer_b_active_ids = service
+            .list_visible_customer_shares(
+                Some(CUST_B),
+                Some(customer_share::SHARE_STATUS_ACTIVE.to_string()),
+                &ctx,
+            )
+            .await?
+            .into_iter()
+            .map(|row| row.id)
+            .collect();
+
+        Ok(ShareRlsEvidence {
+            bound_user_id,
+            bound_dept_ids,
+            rls_enabled,
+            rls_forced,
+            has_customers_policy,
+            customer_ids,
+            share_ids,
+            customer_a_revoked_ids,
+            customer_a_active_ids,
+            customer_b_active_ids,
+        })
+    })
+    .await
 }
 
 async fn reload_request(db: &sea_orm::DatabaseConnection, id: i32) -> lab_dip_request::Model {
@@ -1045,8 +1215,21 @@ async fn share_root_list_self_scope_only_returns_visible_or_received_rows() {
     let ids: Vec<i64> = rows.iter().map(|row| row["id"].as_i64().unwrap()).collect();
     assert_eq!(
         ids,
-        vec![SHARE_A],
-        "self 仅可见本人客户或本人收到的共享: {v}"
+        vec![SHARE_C_REVOKED, SHARE_A],
+        "self 仅可见本人客户或本人收到的共享，且同一条记录不得重复: {v}"
+    );
+
+    let (status, v) = call(
+        &app,
+        Method::GET,
+        &format!("/customer-shares?customer_id={CUST_B}&status=active"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "self 隐藏客户筛选应 2xx: {v}");
+    assert!(
+        v["data"].as_array().unwrap().is_empty(),
+        "self 非接收方不得按 customer_id 枚举隐藏客户的共享: {v}"
     );
 }
 
@@ -1057,7 +1240,11 @@ async fn share_root_list_dept_scope_excludes_nonvisible_customer_rows() {
     assert_eq!(status, StatusCode::OK, "部门根共享列表应 2xx: {v}");
     let rows = v["data"].as_array().unwrap();
     let ids: Vec<i64> = rows.iter().map(|row| row["id"].as_i64().unwrap()).collect();
-    assert_eq!(ids, vec![SHARE_A], "部门范围不得枚举非可见客户共享: {v}");
+    assert_eq!(
+        ids,
+        vec![SHARE_C_REVOKED, SHARE_A],
+        "部门范围按可见成员过滤，不得枚举非可见成员客户的共享: {v}"
+    );
 }
 
 #[tokio::test]
@@ -1069,14 +1256,17 @@ async fn share_root_list_all_scope_returns_all_rows_and_applies_filters() {
     let (app, _db) = build_app(auth).await;
     let (status, v) = call(&app, Method::GET, "/customer-shares", None).await;
     assert_eq!(status, StatusCode::OK, "all 根共享列表应 2xx: {v}");
-    let mut ids: Vec<i64> = v["data"]
+    let ids: Vec<i64> = v["data"]
         .as_array()
         .unwrap()
         .iter()
         .map(|row| row["id"].as_i64().unwrap())
         .collect();
-    ids.sort();
-    assert_eq!(ids, vec![SHARE_A, SHARE_B], "all 应返回全部共享: {v}");
+    assert_eq!(
+        ids,
+        vec![SHARE_C_REVOKED, SHARE_C_ACTIVE, SHARE_B, SHARE_A],
+        "all 应返回全部共享且保持 shared_at 降序: {v}"
+    );
 
     let (status, v) = call(
         &app,
@@ -1089,6 +1279,100 @@ async fn share_root_list_all_scope_returns_all_rows_and_applies_filters() {
     let rows = v["data"].as_array().unwrap();
     assert_eq!(rows.len(), 1, "customer_id/status 筛选必须同时生效: {v}");
     assert_eq!(rows[0]["id"], json!(SHARE_A));
+}
+
+#[tokio::test]
+async fn share_root_list_received_survives_customers_rls_and_hides_nonreceived_rows() {
+    let fixture = test_common::setup_test_db().await;
+    seed(&fixture).await;
+    drop(fixture);
+
+    let url = std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL must be set");
+    let mut options = ConnectOptions::new(url);
+    options.max_connections(1).min_connections(1);
+    install_rls_pool_hooks(&mut options);
+    let db = Arc::new(Database::connect(options).await.unwrap());
+
+    // 迁移账号是 customers 表所有者，普通 ENABLE RLS 会被所有者绕过；
+    // 仅在取证期间强制策略，结束先恢复，再执行断言。
+    db.execute_raw(Statement::from_string(
+        DbBackend::Postgres,
+        "ALTER TABLE customers FORCE ROW LEVEL SECURITY".to_string(),
+    ))
+    .await
+    .unwrap();
+    let service = CustomerTeamShareService::new(db.clone());
+    let recipient = collect_share_rls_evidence(&db, &service, make_auth(USER_C)).await;
+    let owner = collect_share_rls_evidence(&db, &service, make_auth(USER_A)).await;
+    let dept =
+        collect_share_rls_evidence(&db, &service, make_auth_dept(USER_A, &[USER_A, USER_C])).await;
+    db.execute_raw(Statement::from_string(
+        DbBackend::Postgres,
+        "ALTER TABLE customers NO FORCE ROW LEVEL SECURITY".to_string(),
+    ))
+    .await
+    .unwrap();
+
+    let recipient = recipient.unwrap();
+    let owner = owner.unwrap();
+    let dept = dept.unwrap();
+    for evidence in [&recipient, &owner, &dept] {
+        assert!(evidence.rls_enabled, "customers 必须启用真实 RLS");
+        assert!(evidence.rls_forced, "取证必须避开表所有者绕过 RLS");
+        assert!(
+            evidence.has_customers_policy,
+            "customers_isolation 必须来自真实迁移策略"
+        );
+    }
+    assert_eq!(recipient.bound_user_id.as_deref(), Some("7103"));
+    assert_eq!(recipient.bound_dept_ids, None);
+    assert!(recipient.customer_ids.is_empty());
+    assert_eq!(
+        recipient.share_ids,
+        vec![SHARE_C_ACTIVE, SHARE_C_REVOKED],
+        "接收方必须看到跨 self 范围的显式共享，并按 shared_at 降序去重"
+    );
+    assert_eq!(
+        recipient.customer_a_revoked_ids,
+        vec![SHARE_C_REVOKED],
+        "received 支路必须保留 customer_id/status 筛选"
+    );
+    assert!(
+        recipient.customer_a_active_ids.is_empty(),
+        "接收方不得借筛选枚举同客户下发给非本人的 active 共享"
+    );
+    assert_eq!(
+        recipient.customer_b_active_ids,
+        vec![SHARE_C_ACTIVE],
+        "接收方只能看到本人收到的那条，不得枚举同客户下发给 B 的共享"
+    );
+
+    assert_eq!(owner.bound_user_id.as_deref(), Some("7101"));
+    assert_eq!(owner.customer_ids, vec![CUST_A]);
+    assert_eq!(
+        owner.share_ids,
+        vec![SHARE_C_REVOKED, SHARE_A],
+        "self 可见客户支路保持精确，且可见与 received 重叠只返回一次"
+    );
+    assert_eq!(owner.customer_a_active_ids, vec![SHARE_A]);
+    assert!(
+        owner.customer_b_active_ids.is_empty(),
+        "self 非接收方不得枚举隐藏客户共享"
+    );
+
+    assert_eq!(dept.bound_user_id.as_deref(), Some("7101"));
+    assert_eq!(dept.bound_dept_ids.as_deref(), Some("1"));
+    assert_eq!(dept.customer_ids, vec![CUST_A, CUST_B]);
+    assert_eq!(
+        dept.share_ids,
+        vec![SHARE_C_REVOKED, SHARE_A],
+        "Dept 可见客户仍按应用层可见成员集合精确过滤，不因 RLS 部门更宽而放大"
+    );
+    assert_eq!(dept.customer_a_active_ids, vec![SHARE_A]);
+    assert!(
+        dept.customer_b_active_ids.is_empty(),
+        "Dept 非可见成员客户共享不得枚举"
+    );
 }
 
 // ============================================================================
