@@ -141,10 +141,10 @@ test.describe(`P5.14 角色权限矩阵: ${role}`, () => {
             workspaceTabPerms
           );
           const renderedTabKeys = await page
-            .locator('.workspace-tabs .el-tabs__item')
+            .locator('.workspace-tabs > .el-tabs__header .el-tabs__item')
             .evaluateAll(nodes => nodes.map(node => (node.id || '').replace(/^tab-/, '')));
           const activeTabId = await page
-            .locator('.workspace-tabs .el-tabs__item[aria-selected="true"]')
+            .locator('.workspace-tabs > .el-tabs__header .el-tabs__item[aria-selected="true"]')
             .getAttribute('id');
           workspaceTabMatch =
             JSON.stringify(renderedTabKeys) === JSON.stringify(selection.allowedKeys) &&
