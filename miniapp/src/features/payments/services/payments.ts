@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { apiClient } from '../../../shared/api/client'
 import {
+  AR_CUSTOMER_OUTSTANDING_PATH,
   PAYMENT_CANCEL_PATH,
   PAYMENT_CONFIRM_PATH,
   PAYMENT_DETAIL_PATH,
@@ -37,6 +38,11 @@ const paymentPageSchema = z.strictObject({
   total: z.number().int(),
   page: z.number().int(),
   page_size: z.number().int(),
+})
+
+const outstandingSchema = z.strictObject({
+  customer_id: z.number().int(),
+  outstanding_amount: z.string(),
 })
 
 export type ArPayment = z.infer<typeof paymentSchema>
@@ -96,6 +102,24 @@ export const paymentService = {
   async list(query: PaymentListQuery) {
     const value = await apiClient.get<unknown>(PAYMENTS_PATH, { ...query })
     return parse(paymentPageSchema, value, PAYMENTS_PATH)
+  },
+
+  async customerOutstanding(customerId: number): Promise<string> {
+    if (!Number.isInteger(customerId) || customerId < 1) {
+      throw new Error('Customer id must be a positive integer')
+    }
+    const value = await apiClient.get<unknown>(AR_CUSTOMER_OUTSTANDING_PATH, {
+      customer_id: customerId,
+    })
+    const result = outstandingSchema.safeParse(value)
+    if (!result.success || result.data.customer_id !== customerId) {
+      throw new AppError({
+        code: 'INVALID_RESPONSE',
+        message: `Invalid customer outstanding response from ${AR_CUSTOMER_OUTSTANDING_PATH}`,
+      })
+    }
+    compareDecimals(result.data.outstanding_amount, '0')
+    return result.data.outstanding_amount
   },
 
   async detail(id: number): Promise<ArPayment> {

@@ -35,6 +35,7 @@
           :can="session.can"
           data-permission="orders:read"
           block
+          @click="openOrders"
         >
           {{ t('workspace.ordersRead') }}
         </PermissionButton>
@@ -43,8 +44,18 @@
           :can="session.can"
           data-permission="orders:create"
           block
+          @click="createOrder"
         >
           {{ t('workspace.ordersCreate') }}
+        </PermissionButton>
+        <PermissionButton
+          permission="payments:read"
+          :can="session.can"
+          data-permission="payments:read"
+          block
+          @click="openPayments"
+        >
+          {{ t('workspace.paymentsRead') }}
         </PermissionButton>
       </view>
     </StateView>
@@ -68,6 +79,18 @@ import { useDashboard } from '../../composables/useDashboard'
 
 const session = useSessionStore()
 const { status, message, overview, load: loadDashboard } = useDashboard()
+
+function openOrders() {
+  uni.navigateTo({ url: '/features/orders/pages/list/index' })
+}
+
+function createOrder() {
+  uni.navigateTo({ url: '/features/orders/pages/create/index' })
+}
+
+function openPayments() {
+  uni.navigateTo({ url: '/features/payments/pages/list/index' })
+}
 
 function returnToLogin() {
   uni.reLaunch({ url: '/pages/login/index' })

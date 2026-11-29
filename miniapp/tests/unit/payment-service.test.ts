@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('../../src/shared/api/client', () => ({ apiClient: { get, post } }))
 
-import { PAYMENT_CONFIRM_PATH, PAYMENTS_PATH } from '../../src/shared/api/contracts'
+import {
+  AR_CUSTOMER_OUTSTANDING_PATH,
+  PAYMENT_CANCEL_PATH,
+  PAYMENT_CONFIRM_PATH,
+  PAYMENTS_PATH,
+} from '../../src/shared/api/contracts'
 import {
   paymentService,
   validatePaymentAmount,
@@ -73,6 +78,28 @@ describe('paymentService', () => {
 
     await expect(paymentService.confirm(5)).resolves.toMatchObject({ status: 'confirmed' })
     expect(post).toHaveBeenCalledWith(PAYMENT_CONFIRM_PATH, undefined, { pathParams: { id: 5 } })
+  })
+
+  it('loads the authoritative customer outstanding amount', async () => {
+    get.mockResolvedValue({ customer_id: 7, outstanding_amount: '230.50' })
+
+    await expect(paymentService.customerOutstanding(7)).resolves.toBe('230.50')
+    expect(get).toHaveBeenCalledWith(AR_CUSTOMER_OUTSTANDING_PATH, { customer_id: 7 })
+  })
+
+  it('rejects an outstanding response for another customer', async () => {
+    get.mockResolvedValue({ customer_id: 8, outstanding_amount: '230.50' })
+
+    await expect(paymentService.customerOutstanding(7)).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    })
+  })
+
+  it('cancels a payment through the registered action path', async () => {
+    post.mockResolvedValue({ ...payment, status: 'cancelled' })
+
+    await expect(paymentService.cancel(5)).resolves.toMatchObject({ status: 'cancelled' })
+    expect(post).toHaveBeenCalledWith(PAYMENT_CANCEL_PATH, undefined, { pathParams: { id: 5 } })
   })
 })
 
