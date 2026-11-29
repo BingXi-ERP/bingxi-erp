@@ -24,13 +24,13 @@
 mod test_common;
 
 use axum::{
-    Router,
     body::Body,
     extract::State,
     http::{Method, Request, StatusCode},
-    middleware::{Next, from_fn_with_state},
+    middleware::{from_fn_with_state, Next},
     response::Response,
     routing::{delete, get, post, put},
+    Router,
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::customer_team_share_handler::{
@@ -42,7 +42,7 @@ use bingxi_backend::handlers::lab_dip_handler::{
     restart_sampling, start_sampling, submit_to_customer, update_request, update_sample,
 };
 use bingxi_backend::middleware::auth_context::AuthContext;
-use bingxi_backend::middleware::rls_context::{RlsGuc, install_rls_pool_hooks, with_rls_context};
+use bingxi_backend::middleware::rls_context::{install_rls_pool_hooks, with_rls_context, RlsGuc};
 use bingxi_backend::models::status::lab_dip_request as req_status;
 use bingxi_backend::models::status::lab_dip_sample as sample_status;
 use bingxi_backend::models::{
@@ -54,7 +54,7 @@ use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, ConnectOptions, ConnectionTrait, Database,
     DatabaseConnection, DbBackend, EntityTrait, QueryFilter, Statement,
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::sync::Arc;
 use tower::ServiceExt;
 
@@ -438,7 +438,7 @@ async fn collect_share_rls_evidence(
             .query_one_raw(Statement::from_string(
                 DbBackend::Postgres,
                 "SELECT current_setting('app.user_id', true) AS user_id, \
-                 current_setting('app.dept_ids', true) AS dept_ids"
+                 NULLIF(current_setting('app.dept_ids', true), '') AS dept_ids"
                     .to_string(),
             ))
             .await?
