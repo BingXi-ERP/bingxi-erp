@@ -294,7 +294,9 @@ const loadPrices = async () => {
     await nextTick();
     tableRef.value?.clearSelection();
     selectedRows.value = selectedByIds;
-    tableRef.value?.toggleRowSelection(selectedByIds, true);
+    for (const row of selectedByIds) {
+      tableRef.value?.toggleRowSelection(row, true);
+    }
   } catch (e: unknown) {
     ElMessage.error(
       t('colorPrices.message.loadFailed', {
