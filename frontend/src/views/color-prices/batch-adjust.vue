@@ -289,10 +289,11 @@ const loadPrices = async () => {
     prices.value = res.items;
     const rawIds = route.query.ids;
     const ids = typeof rawIds === 'string' ? rawIds.split(',').map(Number).filter(Boolean) : [];
-    selectedRows.value = ids.length > 0 ? res.items.filter(p => ids.includes(p.id)) : [];
+    const selectedByIds = ids.length > 0 ? res.items.filter(p => ids.includes(p.id)) : [];
     await nextTick();
     tableRef.value?.clearSelection();
-    tableRef.value?.toggleRowSelection(selectedRows.value, true);
+    selectedRows.value = selectedByIds;
+    tableRef.value?.toggleRowSelection(selectedByIds, true);
   } catch (e: unknown) {
     ElMessage.error(
       t('colorPrices.message.loadFailed', {
