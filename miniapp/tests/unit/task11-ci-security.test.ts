@@ -39,6 +39,19 @@ describe('Task 11 CI security regressions', () => {
     expect(workflow).not.toContain('--appid touristappid')
   })
 
+  it('discovers the IDE executable and validates the project open response', () => {
+    const starter = readRepoFile('scripts/ci/start-miniapp-automator.mjs')
+
+    expect(starter).toContain('resolveIdeExecutable')
+    expect(starter).toContain('installPath/appPath')
+    expect(starter).toContain('--enable-service-port')
+    expect(starter).toContain('--ide-http-port')
+    expect(starter).toContain('/v2/open?')
+    expect(starter).toContain('new URLSearchParams({ project })')
+    expect(starter).toContain('response.status !== 200')
+    expect(starter).toContain('ide-process.log')
+  })
+
   it('strips URLs from every WeChat reqwest error', () => {
     const service = readRepoFile('backend/src/services/wechat_miniapp_service.rs')
     const reqwestErrorMappings = (service.match(/map_err\(\|error\|[\s\S]*?\}\)\?/g) ?? []).filter(

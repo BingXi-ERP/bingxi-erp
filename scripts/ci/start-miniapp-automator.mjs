@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import {
+  appendFileSync,
   closeSync,
   existsSync,
   mkdirSync,
@@ -7,15 +8,17 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { createConnection } from "node:net";
+import { createConnection, createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 
 const valueOptions = new Set([
   "--cli",
+  "--ide-executable",
   "--project",
   "--results",
   "--auto-port",
@@ -99,6 +102,86 @@ function killProcessTree(child) {
   }
 }
 
+function freePort() {
+  return new Promise((resolvePort, rejectPort) => {
+    const server = createServer();
+    server.once("error", rejectPort);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        server.close();
+        rejectPort(new Error("无法分配空闲端口"));
+        return;
+      }
+      server.close((error) =>
+        error ? rejectPort(error) : resolvePort(address.port),
+      );
+    });
+  });
+}
+
+function startIde(ideExecutable, idePort, remotePort, userDirPath, resultsDir) {
+  const logPath = join(resultsDir, "ide-process.log");
+  const logDescriptor = openSync(logPath, "w");
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  // CLI 的 Electron 启动分支以 <profile>Default 为 cwd，避免 IDE 落到另一份用户数据。
+  const ideCwd = `${dirname(userDirPath)}Default`;
+  mkdirSync(ideCwd, { recursive: true });
+  const args = [
+    "--cli",
+    "--remote-port",
+    String(remotePort),
+    "--enable-service-port",
+    "--ide-http-port",
+    String(idePort),
+    "--disable-gpu",
+  ];
+  const spawnOptions = {
+    cwd: ideCwd,
+    detached: true,
+    windowsHide: true,
+    env,
+    stdio: ["ignore", logDescriptor, logDescriptor],
+  };
+  const child =
+    process.platform === "win32" && ideExecutable.toLowerCase().endsWith(".cmd")
+      ? spawn(
+          "cmd.exe",
+          ["/d", "/s", "/c", windowsCommandLine(ideExecutable, args)],
+          { ...spawnOptions, windowsVerbatimArguments: true },
+        )
+      : spawn(ideExecutable, args, spawnOptions);
+  closeSync(logDescriptor);
+  child.unref();
+  writeFileSync(join(resultsDir, "ide.pid"), `${child.pid}\n`);
+  return child;
+}
+
+function killIdeProcess(resultsDir) {
+  const pidPath = join(resultsDir, "ide.pid");
+  if (!existsSync(pidPath)) return;
+  const pid = Number(readFileSync(pidPath, "utf8").trim());
+  if (!Number.isSafeInteger(pid) || pid <= 0) {
+    throw new Error(`IDE PID 文件非法：${pidPath}`);
+  }
+  if (process.platform === "win32") {
+    const result = spawnSync("taskkill", ["/pid", String(pid), "/t", "/f"], {
+      stdio: "ignore",
+    });
+    if (result.status !== 0 && result.status !== 128) {
+      throw new Error(`终止 IDE 进程失败，PID ${pid}，退出码 ${result.status}`);
+    }
+  } else {
+    try {
+      process.kill(-pid, "SIGKILL");
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  }
+  rmSync(pidPath, { force: true });
+}
+
 async function runCli(cliPath, args, resultsDir, timeoutMs, logName) {
   const logPath = join(resultsDir, logName);
   const logDescriptor = openSync(logPath, "w");
@@ -127,10 +210,15 @@ async function runCli(cliPath, args, resultsDir, timeoutMs, logName) {
     child.once("exit", (code, signal) => {
       closeSync(logDescriptor);
       if (code === 0) {
-        finish(
-          resolveRun,
-          stripVTControlCharacters(readFileSync(logPath, "utf8")),
-        );
+        const output = stripVTControlCharacters(readFileSync(logPath, "utf8"));
+        if (output.includes("initialize error:")) {
+          finish(
+            rejectRun,
+            new Error(`CLI ${args[0]} 报告初始化失败，日志：${logPath}`),
+          );
+        } else {
+          finish(resolveRun, output);
+        }
       } else {
         finish(
           rejectRun,
@@ -172,24 +260,92 @@ async function resolveProfile(cliPath, resultsDir, timeoutMs) {
     "devtools-debug.log",
   );
   const match = output.match(/\[info\]\s+userDirPath\s+(.+)$/m);
+  const installPath = output
+    .match(/\[info\]\s+installPath\s+(.+)$/m)?.[1]
+    ?.trim();
+  const appPath = output.match(/\[info\]\s+appPath\s+(.+)$/m)?.[1]?.trim();
   const userDirPath = match?.[1]?.trim();
   if (
     !userDirPath ||
     !isAbsolute(userDirPath) ||
-    basename(userDirPath) !== "Default"
+    basename(userDirPath) !== "Default" ||
+    !installPath ||
+    !isAbsolute(installPath) ||
+    !appPath
   ) {
-    throw new Error("无法从 CLI 调试输出解析 userDirPath");
+    throw new Error("无法从 CLI 调试输出解析 userDirPath/installPath/appPath");
   }
   const profileId = basename(dirname(userDirPath));
   if (!/^[0-9a-f]{32}$/.test(profileId))
     throw new Error("CLI 返回的 profile ID 不合法");
-  return { userDirPath, profileId };
+  return { userDirPath, profileId, installPath, appPath };
 }
 
-async function waitForIdePort(idePortFile, timeoutMs, pollMs) {
+function resolveIdeExecutable(installPath, appPath) {
+  const candidates = isAbsolute(appPath)
+    ? [appPath]
+    : [
+        resolve(installPath, appPath),
+        resolve(dirname(installPath), appPath),
+        resolve(dirname(dirname(installPath)), appPath),
+      ];
+  const executable = candidates.find(
+    (candidate) => existsSync(candidate) && statSync(candidate).isFile(),
+  );
+  if (!executable) {
+    throw new Error(
+      `无法从 CLI installPath/appPath 定位 IDE：${candidates.join(", ")}`,
+    );
+  }
+  return executable;
+}
+
+async function openProject(idePort, project, resultsDir, timeoutMs) {
+  const logPath = join(resultsDir, "ide-open.log");
+  const query = new URLSearchParams({ project });
+  const url = `http://127.0.0.1:${idePort}/v2/open?${query.toString()}`;
+  appendFileSync(logPath, `request=${url}\n`);
+  let response;
+  try {
+    response = await fetch(url, {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      appendFileSync(logPath, `status=timeout\n${error.message}\n`);
+      throw new Error(
+        `IDE open 请求超时（${timeoutMs}ms）：${url}，日志：${logPath}`,
+      );
+    }
+    appendFileSync(logPath, `status=error\n${error.message}\n`);
+    throw new Error(
+      `IDE open 请求失败：${error.message}；${url}，日志：${logPath}`,
+    );
+  }
+  const body = await response.text();
+  appendFileSync(logPath, `status=${response.status}\n${body}\n`);
+  if (response.status !== 200) {
+    throw new Error(
+      `IDE open 请求失败：HTTP ${response.status}，日志：${logPath}`,
+    );
+  }
+}
+
+async function waitForIdePort(
+  idePortFile,
+  child,
+  resultsDir,
+  timeoutMs,
+  pollMs,
+) {
   const deadline = Date.now() + timeoutMs;
   let lastError = new Error("尚未读取到端口");
   while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(
+        `IDE 进程提前退出，退出码 ${child.exitCode ?? child.signalCode}，日志：${join(resultsDir, "ide-process.log")}`,
+      );
+    }
     try {
       const content = readFileSync(idePortFile, "utf8").trim();
       if (!/^\d+$/.test(content)) {
@@ -247,7 +403,7 @@ function writeIdeState(statePath, state) {
   renameSync(temporaryPath, statePath);
 }
 
-async function waitForPortsClosed(ports, idePortFile, timeoutMs, pollMs) {
+async function waitForPortsClosed(ports, timeoutMs, pollMs) {
   const deadline = Date.now() + timeoutMs;
   let lastError = new Error("尚未确认关闭");
   while (Date.now() < deadline) {
@@ -262,11 +418,7 @@ async function waitForPortsClosed(ports, idePortFile, timeoutMs, pollMs) {
         unresolvedPorts.push({ port, error });
       }
     }
-    if (
-      openPorts.length === 0 &&
-      unresolvedPorts.length === 0 &&
-      !existsSync(idePortFile)
-    ) {
+    if (openPorts.length === 0 && unresolvedPorts.length === 0) {
       return;
     }
     lastError = new Error(
@@ -279,7 +431,6 @@ async function waitForPortsClosed(ports, idePortFile, timeoutMs, pollMs) {
               )
               .join(",")}`
           : "",
-        existsSync(idePortFile) ? "IDE 端口文件仍存在" : "",
       ]
         .filter(Boolean)
         .join("；"),
@@ -311,22 +462,25 @@ async function cleanup(cliPath, resultsDir, timeoutMs) {
   }
 
   const startedAt = Date.now();
-  await runCli(
-    cliPath,
-    ["quit"],
-    resultsDir,
-    Math.max(1, Math.floor(timeoutMs / 2)),
-    "devtools-quit.log",
-  );
+  let quitError;
+  try {
+    await runCli(
+      cliPath,
+      ["quit"],
+      resultsDir,
+      Math.max(1, Math.floor(timeoutMs / 2)),
+      "devtools-quit.log",
+    );
+  } catch (error) {
+    quitError = error;
+  }
+  killIdeProcess(resultsDir);
+  if (quitError) throw quitError;
   if (state) {
     const remainingMs = timeoutMs - (Date.now() - startedAt);
     if (remainingMs <= 0) throw new Error("IDE/automator 清理超时");
-    await waitForPortsClosed(
-      [state.idePort, state.autoPort],
-      join(state.userDirPath, ".ide"),
-      remainingMs,
-      100,
-    );
+    await waitForPortsClosed([state.idePort, state.autoPort], remainingMs, 100);
+    rmSync(join(state.userDirPath, ".ide"), { force: true });
     rmSync(statePath, { force: true });
   }
 }
@@ -354,7 +508,7 @@ async function main() {
   const autoTimeoutMs = integerOption(options, "auto-timeout-ms", 90000);
   const pollMs = integerOption(options, "poll-ms", 250);
 
-  const { userDirPath, profileId } = await resolveProfile(
+  const { userDirPath, profileId, installPath, appPath } = await resolveProfile(
     cliPath,
     resultsDir,
     openTimeoutMs,
@@ -364,16 +518,33 @@ async function main() {
   rmSync(idePortFile, { force: true });
   writeFileSync(join(userDirPath, ".ide-status"), "On");
 
-  await runCli(
-    cliPath,
-    ["open", "--project", project],
+  const ideExecutable = options["ide-executable"]
+    ? requiredOption(options, "ide-executable")
+    : resolveIdeExecutable(installPath, appPath);
+  if (!existsSync(ideExecutable)) {
+    throw new Error(`未找到微信开发者工具 IDE：${ideExecutable}`);
+  }
+  const idePort = await freePort();
+  let remotePort = await freePort();
+  while (remotePort === idePort) remotePort = await freePort();
+  const ide = startIde(
+    ideExecutable,
+    idePort,
+    remotePort,
+    userDirPath,
     resultsDir,
-    openTimeoutMs,
-    "ide-open.log",
   );
-  const idePort = await waitForIdePort(idePortFile, ideTimeoutMs, pollMs);
+  const actualIdePort = await waitForIdePort(
+    idePortFile,
+    ide,
+    resultsDir,
+    ideTimeoutMs,
+    pollMs,
+  );
   const statePath = join(resultsDir, "ide-state.json");
-  writeIdeState(statePath, { idePort, autoPort, userDirPath });
+  writeIdeState(statePath, { idePort: actualIdePort, autoPort, userDirPath });
+
+  await openProject(actualIdePort, project, resultsDir, openTimeoutMs);
 
   const autoStartedAt = Date.now();
   const autoOutput = await runCli(
@@ -384,12 +555,16 @@ async function main() {
     "automator.log",
   );
   const actualAutoPort = parseAutoPort(autoOutput);
-  writeIdeState(statePath, { idePort, autoPort: actualAutoPort, userDirPath });
+  writeIdeState(statePath, {
+    idePort: actualIdePort,
+    autoPort: actualAutoPort,
+    userDirPath,
+  });
   const remainingMs = autoTimeoutMs - (Date.now() - autoStartedAt);
   if (remainingMs <= 0) throw new Error("cli auto 调用超时");
   await waitForPort(actualAutoPort, remainingMs, pollMs, "automator");
   console.log(
-    `MINIAPP_AUTOMATOR_READY autoPort=${actualAutoPort} idePort=${idePort} profile=${profileId}`,
+    `MINIAPP_AUTOMATOR_READY autoPort=${actualAutoPort} idePort=${actualIdePort} profile=${profileId}`,
   );
 }
 

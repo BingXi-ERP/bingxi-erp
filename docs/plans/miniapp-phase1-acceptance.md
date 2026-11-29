@@ -11,22 +11,22 @@
 
 ## 1. 验收结论与阻断边界
 
-| 类别         | 当前结论                                                                 | 证据 / 下一步                                                                                                 | 负责人           |
-| ------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 生产依赖安全 | 本次审计 `productionBlockers=0`，不代表代码无缺陷或验收通过              | 最终修复波 npm audit 分类报告；仍需新 HEAD 复扫与 scoped 复审                                                 | 小程序依赖维护者 |
-| 开发依赖安全 | Vite 6.4.6 升级后 dev critical/high 均为 0                               | 本地审计 `high=0 critical=0`；风险接受文件保持未签署，但当前无需接受包                                        | 安全负责人       |
-| 本地质量     | Vite 升级后 typecheck、lint、Prettier、完整 Vitest、npm 审计门均通过     | 36 files / 470 tests；`npm ls` 无 invalid dependency；此前最终波与残余波证据保留                              | 质量交付工程师   |
-| 审计门       | **通过**                                                                 | 退出码 0；`productionBlockers=0`、`devBlockers=0`、`devRiskStatus=pending`（无待接受包）                      | 安全负责人       |
-| CI           | 当前 HEAD 静态门通过；E2E 在 automator 启动前失败                        | `miniapp-checks` run `46200746719`：static success；`miniapp-e2e` run `46200746725`：failure                  | 仓库维护者       |
-| 运行时       | 测试 Secrets、原生 PostgreSQL 17、迁移与后端启动已通过；automator 未执行 | 失败步骤为“启动 automator 服务”：固定 profile 的 `.ide` 端口文件缺失；主包 405KB / 2048KB，0 条运行时用例执行 | CI/测试负责人    |
-| 微信真机     | 真实手机号授权登录未验收                                                 | automator 只覆盖拒绝授权/缺码路径；真实授权是人工发布门                                                       | 产品/测试负责人  |
-| 旧版保护     | `miniprogram/` 与 `.github/workflows/ci-cd.yml` 无 diff                  | 本次 `git diff --name-only` 输出为空；旧版可部署性未重新构建                                                  | 仓库维护者       |
+| 类别         | 当前结论                                                                           | 证据 / 下一步                                                                            | 负责人           |
+| ------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------- |
+| 生产依赖安全 | 本次审计 `productionBlockers=0`，不代表代码无缺陷或验收通过                        | 最终修复波 npm audit 分类报告；仍需新 HEAD 复扫与 scoped 复审                            | 小程序依赖维护者 |
+| 开发依赖安全 | Vite 6.4.6 升级后 dev critical/high 均为 0                                         | 本地审计 `high=0 critical=0`；风险接受文件保持未签署，但当前无需接受包                   | 安全负责人       |
+| 本地质量     | Vite 升级后 typecheck、lint、Prettier、完整 Vitest、npm 审计门均通过               | 38 files / 520 tests；`npm ls` 无 invalid dependency；此前最终波与残余波证据保留         | 质量交付工程师   |
+| 审计门       | **通过**                                                                           | 退出码 0；`productionBlockers=0`、`devBlockers=0`、`devRiskStatus=pending`（无待接受包） | 安全负责人       |
+| CI           | 远端 HEAD 静态门通过；E2E 在 IDE 启动阶段失败                                      | `miniapp-checks` run `46210308667`：success；`miniapp-e2e` run `46210308613`：failure    | 仓库维护者       |
+| 运行时       | 远端 HEAD 的 `cli open` 启动 IDE 超时；已改动态发现 IDE、直接启动并调用 `/v2/open` | 失败 job `141182306155`；本机 22 条启动器行为测试通过，直接启动修复待新 CI HEAD 验证     | CI/测试负责人    |
+| 微信真机     | 真实手机号授权登录未验收                                                           | automator 只覆盖拒绝授权/缺码路径；真实授权是人工发布门                                  | 产品/测试负责人  |
+| 旧版保护     | `miniprogram/` 与 `.github/workflows/ci-cd.yml` 无 diff                            | 本次 `git diff --name-only` 输出为空；旧版可部署性未重新构建                             | 仓库维护者       |
 
 ### 阻断判定
 
 1. **代码侧最终复审已通过**：最终复审登记的 8 项 findings 及残余波 F2/F3/F5/F6、N1 均已修复，独立 scoped re-review 为 PASS（5/5 ADDRESSED），未发现新增 Critical/Important。
 2. **Vite 风险已通过升级消除**：Vite 6.4.6 升级后本地 dev critical/high 为 0，审计门通过；风险接受文件仍保持未签署，但没有待接受包，不得伪造批准。
-3. **运行时与真机证据未闭环**：真实 uni-app 微信构建已通过，六个测试 Secrets、原生 PostgreSQL、迁移与后端启动已通过，但 automator 因 IDE 端口文件缺失尚未执行，真实微信设备验收也未完成。未完成前不得合并或发布。
+3. **运行时与真机证据未闭环**：真实 uni-app 微信构建、六个测试 Secrets、原生 PostgreSQL、迁移与后端启动已通过；远端 HEAD 的 Windows E2E 在 IDE 启动阶段失败，直接启动修复与真实微信设备验收尚未完成。未完成前不得合并或发布。
 4. 生产依赖 critical/high 不接受风险。若后续复扫出现生产 critical/high，必须升级、移除或隔离，不允许用 dev 风险接受覆盖。
 5. 本任务已提交并推送至 `feat/miniapp-rebuild-phase1`，PR #1404 已创建；独立工作流尚未成为分支保护必需检查，仓库管理员仍须将两条工作流设为 PR 必需检查。
 
@@ -52,30 +52,30 @@
 | --- | ------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | 1   | 干净 checkout 可不经人工步骤运行 `miniapp-checks.yml` 与 `miniapp-e2e.yml`      | 部分通过               | 工作流存在；action 全量固定；YAML 解析通过；干净 `npm ci` 已验证                          | `miniapp-checks` 已通过；`miniapp-e2e` 已通过配置、依赖、数据库、迁移与后端启动，automator 启动失败 | 仓库维护者：修复 IDE 启动顺序后以新 HEAD 重跑 E2E             |
 | 2   | 新应用可用密码与微信测试凭据登录，验证 `/auth/me` 并渲染工作台                  | 部分实现，未验收       | 单元测试覆盖会话与页面；密码 E2E 已定义；登录成功路径会回读 `/auth/me`                    | 密码运行时 E2E 未跑；真实微信手机号登录未跑                                                         | 测试负责人：先跑 Windows E2E，再执行人工微信验收              |
-| 3   | API client、CSRF queue、error model、permission model、session store 有单元覆盖 | 本地与 CI 通过         | 完整 Vitest：36 files / 470 tests，全部通过                                               | 当前 HEAD `miniapp-checks` static success                                                           | 前端负责人：保持覆盖并接入 PR 必需检查                        |
+| 3   | API client、CSRF queue、error model、permission model、session store 有单元覆盖 | 本地与 CI 通过         | 完整 Vitest：38 files / 520 tests，全部通过                                               | 当前 HEAD `miniapp-checks` static success                                                           | 前端负责人：保持覆盖并接入 PR 必需检查                        |
 | 4   | 契约门证明零旧端点、零旧分页键                                                  | 本地与 CI 通过         | `MINIAPP_CONTRACT calls=37 failures=0`；自证通过                                          | 当前 HEAD CI 同样为 `calls=37 failures=0`                                                           | 前端负责人：新增端点必须继续通过 AST 契约门                   |
 | 5   | 195 页后端缺口台账完整并已评审                                                  | 本地通过               | 195 pages / 4381 rows；重新生成与提交候选文件 `cmp` 一致；Task 9 已独立复审               | 无额外 CI 运行记录                                                                                  | 后端负责人：Phase 2 按域评审 `manual-review` 与缺口           |
 | 6   | 后端小程序登录为增量实现，经 PostgreSQL 测试且不自动建用户                      | 代码完成，动态证据缺失 | migration 有 `(appid,openid)` 唯一键；测试覆盖未知手机号不建用户、重复绑定、唯一约束/外键 | Rust/PostgreSQL 集成测试未在本次实跑；Windows E2E 工作流只构建后端，不替代 Rust 测试 job            | 后端负责人：在真实 PostgreSQL CI 中运行新增集成测试并记录结果 |
-| 7   | 运行时 E2E 使用真实微信开发者工具、真实后端、真实 PostgreSQL，无 mock/拦截      | 运行中                 | E2E 源码使用 automator；工作流使用原生 PostgreSQL 17、迁移并启动后端                      | 当前 HEAD 已通过配置、依赖、数据库、迁移与后端启动；automator 因 `.ide` 缺失失败，0 条运行时用例    | CI/测试负责人：以新 HEAD 重跑并审查白名单制品                 |
+| 7   | 运行时 E2E 使用真实微信开发者工具、真实后端、真实 PostgreSQL，无 mock/拦截      | 失败，已修复待复跑     | E2E 源码使用 automator；工作流使用原生 PostgreSQL 17、迁移并启动后端                      | 远端 HEAD `46210308613` 在 IDE 启动阶段失败；直接启动修复待新 HEAD 验证，不伪造通过                 | CI/测试负责人：复跑并审查白名单制品与逐步日志                 |
 | 8   | 旧 `miniprogram/` 在 Phase 4 切换前保持不变且可部署                             | 本地部分通过           | 受保护路径无 diff                                                                         | 旧版未重新构建，可部署性无新证据                                                                    | 仓库维护者：保持旧版门禁与回退入口，Phase 4 再统一下线        |
 
 ## 4. Task 12 验收清单
 
-| 验收项                                           | 状态                     | 证据与限制                                                                                   | 负责人 / 下一步                                                |
-| ------------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `miniapp/` 在 CI 中完成微信构建                  | **CI 通过**              | 当前 HEAD `static` success；`DONE Build complete`                                            | CI 负责人：保持门禁                                            |
-| TypeScript、ESLint、Prettier、单测、契约测试通过 | **本地与 CI 通过**       | 当前 HEAD CI：36 files / 470 tests；typecheck、lint、Prettier 均通过                         | CI 负责人：保持门禁                                            |
-| 契约门零 `/app-api`、`/oauth-api`、旧分页键      | **本地与 CI 通过**       | 当前 HEAD CI：`calls=37 failures=0`；反向自证通过                                            | 前端负责人：持续门禁                                           |
-| 页面检查零缺失                                   | **本地与 CI 通过**       | 当前 HEAD CI：`MINIAPP_PAGES declared=13 missing=0`                                          | 前端负责人：新增页面同步 `pages.json`                          |
-| 主包 ≤ 2048KB                                    | **CI 通过**              | 当前 HEAD 真实产物：`MINIAPP_SIZE totalKb=405 limitKb=2048`                                  | CI 负责人：持续监控包体积                                      |
-| 运行时 E2E 连接真实开发者工具、后端、PostgreSQL  | 运行中                   | 已通过 Secrets、依赖、原生 PostgreSQL 17、迁移与后端启动；automator 因 `.ide` 缺失失败       | CI/测试负责人：以新 HEAD 重跑并提供 `miniapp-e2e-results` 制品 |
-| 密码登录与 `/auth/me` 验证通过                   | 待执行                   | `smoke.spec.ts` 定义真实密码登录并断言工作台用户名；session store 回读 `/auth/me`            | 测试负责人：运行时确认                                         |
-| 微信登录仅匹配既有手机号且不创建 ERP 用户        | 人工待验收               | 后端测试已覆盖未知手机号不建用户；automator 不操作原生授权框                                 | 产品/测试负责人：真机授权并核对用户/绑定数量                   |
-| 身份绑定唯一约束由集成测试验证                   | 代码完成 / CI 待执行     | `miniapp_identity_unique_key_and_user_foreign_key_are_enforced` 直接插库断言重复键与外键失败 | 后端负责人：真实 PostgreSQL CI 证据                            |
-| 195 页缺口台账完整且确定性生成                   | 本地通过                 | 195 / 4381，`cmp` 一致                                                                       | 后端负责人：Phase 2 域级评审                                   |
-| 无 Secret 或真实主机值被跟踪                     | 静态检查通过 / CI 待执行 | env 示例均为占位值；制品扫描器自证通过；未做全仓真实 Secret 鉴定                             | 安全负责人：复核 diff 与 CI 制品                               |
-| 旧 `miniprogram/` 保持不变                       | 本地通过                 | 无 diff                                                                                      | 仓库维护者：Phase 4 前持续保护                                 |
-| 风险接受单独变更触发新 HEAD 审计门               | 静态通过 / CI 待执行     | 文件已加入 PR 与 main push 的 `paths`；YAML 解析通过                                         | 安全负责人：签署提交后以新 HEAD 的 run 与报告判定放行          |
+| 验收项                                           | 状态                     | 证据与限制                                                                                   | 负责人 / 下一步                                            |
+| ------------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `miniapp/` 在 CI 中完成微信构建                  | **CI 通过**              | 当前 HEAD `static` success；`DONE Build complete`                                            | CI 负责人：保持门禁                                        |
+| TypeScript、ESLint、Prettier、单测、契约测试通过 | **本地与 CI 通过**       | 当前 HEAD CI：38 files / 520 tests；typecheck、lint、Prettier 均通过                         | CI 负责人：保持门禁                                        |
+| 契约门零 `/app-api`、`/oauth-api`、旧分页键      | **本地与 CI 通过**       | 当前 HEAD CI：`calls=37 failures=0`；反向自证通过                                            | 前端负责人：持续门禁                                       |
+| 页面检查零缺失                                   | **本地与 CI 通过**       | 当前 HEAD CI：`MINIAPP_PAGES declared=13 missing=0`                                          | 前端负责人：新增页面同步 `pages.json`                      |
+| 主包 ≤ 2048KB                                    | **CI 通过**              | 当前 HEAD 真实产物：`MINIAPP_SIZE totalKb=405 limitKb=2048`                                  | CI 负责人：持续监控包体积                                  |
+| 运行时 E2E 连接真实开发者工具、后端、PostgreSQL  | 失败，已修复待复跑       | 远端 HEAD 在 IDE 启动阶段失败；启动器 22 条本机行为测试通过，直接启动修复待 CI 验证          | CI/测试负责人：复跑并提供并审查 `miniapp-e2e-results` 制品 |
+| 密码登录与 `/auth/me` 验证通过                   | 待执行                   | `smoke.spec.ts` 定义真实密码登录并断言工作台用户名；session store 回读 `/auth/me`            | 测试负责人：运行时确认                                     |
+| 微信登录仅匹配既有手机号且不创建 ERP 用户        | 人工待验收               | 后端测试已覆盖未知手机号不建用户；automator 不操作原生授权框                                 | 产品/测试负责人：真机授权并核对用户/绑定数量               |
+| 身份绑定唯一约束由集成测试验证                   | 代码完成 / CI 待执行     | `miniapp_identity_unique_key_and_user_foreign_key_are_enforced` 直接插库断言重复键与外键失败 | 后端负责人：真实 PostgreSQL CI 证据                        |
+| 195 页缺口台账完整且确定性生成                   | 本地通过                 | 195 / 4381，`cmp` 一致                                                                       | 后端负责人：Phase 2 域级评审                               |
+| 无 Secret 或真实主机值被跟踪                     | 静态检查通过 / CI 待执行 | env 示例均为占位值；制品扫描器自证通过；未做全仓真实 Secret 鉴定                             | 安全负责人：复核 diff 与 CI 制品                           |
+| 旧 `miniprogram/` 保持不变                       | 本地通过                 | 无 diff                                                                                      | 仓库维护者：Phase 4 前持续保护                             |
+| 风险接受单独变更触发新 HEAD 审计门               | 静态通过 / CI 待执行     | 文件已加入 PR 与 main push 的 `paths`；YAML 解析通过                                         | 安全负责人：签署提交后以新 HEAD 的 run 与报告判定放行      |
 
 ## 5. 本地验证记录
 
@@ -86,7 +86,7 @@
 | typecheck           | `npm --prefix miniapp run typecheck`                                                                                         | 退出码 0                                                                                                                              |
 | lint                | `npm --prefix miniapp run lint`                                                                                              | 退出码 0                                                                                                                              |
 | Prettier            | `npm --prefix miniapp exec -- prettier --check miniapp/src miniapp/tests miniapp/*.ts miniapp/*.json miniapp/shims-uni.d.ts` | 退出码 0；显式包含 shim                                                                                                               |
-| 完整 Vitest         | `npm --prefix miniapp run test:run`                                                                                          | 36 files / 470 tests 通过，退出码 0                                                                                                   |
+| 完整 Vitest         | `npm --prefix miniapp run test:run`                                                                                          | 38 files / 520 tests 通过，退出码 0                                                                                                   |
 | 架构扫描 self-test  | `node scripts/ci/miniapp-architecture-check.mjs --self-test`                                                                 | `MINIAPP_ARCHITECTURE_SELFTEST_OK`，退出码 0                                                                                          |
 | 架构实际扫描        | `node scripts/ci/miniapp-architecture-check.mjs`                                                                             | `MINIAPP_ARCHITECTURE_OK`，退出码 0                                                                                                   |
 | 源码扫描 self-test  | `node scripts/ci/miniapp-source-scan.mjs --self-test`                                                                        | `MINIAPP_SOURCE_SCAN_SELFTEST_OK`，退出码 0                                                                                           |
@@ -118,16 +118,16 @@ Vite 6.4.6 升级后的审计摘要：`{"info":0,"low":13,"moderate":20,"high":0
 
 ## 6. CI 证据登记
 
-| 字段             | `miniapp-checks.yml`                                                             | `miniapp-e2e.yml`                                                                |
-| ---------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 工作流           | [miniapp-checks.yml](../../.github/workflows/miniapp-checks.yml)                 | [miniapp-e2e.yml](../../.github/workflows/miniapp-e2e.yml)                       |
-| head SHA         | `699afa8d2410c19cff623145e474b94cfe900d46`                                       | `699afa8d2410c19cff623145e474b94cfe900d46`                                       |
-| Workflow run     | [46200746719](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46200746719) | [46200746725](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46200746725) |
-| Job / conclusion | `static`: **success**                                                            | `e2e`: **failure**，启动 automator 前固定 profile 的 `.ide` 端口文件缺失         |
-| 主包体积         | **405KB / 2048KB**                                                               | 不适用                                                                           |
-| E2E 数量         | 不适用                                                                           | 源码定义 2 条；实际执行 0 条                                                     |
-| E2E 制品         | 不适用                                                                           | 无有效运行时制品；automator 未启动，2 条运行时用例未执行                         |
-| 制品路径         | `miniapp-npm-audit-report`                                                       | automator 启动后才可生成并审查 `miniapp-e2e-results`                             |
+| 字段             | `miniapp-checks.yml`                                                             | `miniapp-e2e.yml`                                                                      |
+| ---------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 工作流           | [miniapp-checks.yml](../../.github/workflows/miniapp-checks.yml)                 | [miniapp-e2e.yml](../../.github/workflows/miniapp-e2e.yml)                             |
+| head SHA         | `c42abf8168af4638c1a0eec272a73e737cd6233f`                                       | `c42abf8168af4638c1a0eec272a73e737cd6233f`                                             |
+| Workflow run     | [46210308667](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46210308667) | [46210308613](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46210308613)       |
+| Job / conclusion | `static`: **success**                                                            | `e2e`: **failure**，job `141182306155` 在 IDE 启动阶段失败；直接启动修复待新 HEAD 验证 |
+| 主包体积         | **405KB / 2048KB**                                                               | 不适用                                                                                 |
+| E2E 数量         | 不适用                                                                           | 源码定义 2 条；实际执行 0 条                                                           |
+| E2E 制品         | 不适用                                                                           | 无有效运行时制品；automator 未启动，2 条运行时用例未执行                               |
+| 制品路径         | `miniapp-npm-audit-report`                                                       | automator 启动后才可生成并审查 `miniapp-e2e-results`                                   |
 
 此外必须在现有 Rust CI 中记录新增后端集成测试的 PostgreSQL job 名称、run URL、head SHA 与 conclusion。不得用 Windows E2E 的“后端构建成功”替代数据库集成测试证据。
 
