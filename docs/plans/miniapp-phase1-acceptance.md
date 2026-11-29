@@ -121,12 +121,12 @@ Vite 6.4.6 升级后的审计摘要：`{"info":0,"low":13,"moderate":20,"high":0
 | 字段             | `miniapp-checks.yml`                                                             | `miniapp-e2e.yml`                                                                |
 | ---------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | 工作流           | [miniapp-checks.yml](../../.github/workflows/miniapp-checks.yml)                 | [miniapp-e2e.yml](../../.github/workflows/miniapp-e2e.yml)                       |
-| head SHA         | `fc428a8da409820da80ab553274353bd9047c507`                                       | `fc428a8da409820da80ab553274353bd9047c507`                                       |
-| Workflow run     | [46224547350](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46224547350) | [46224547321](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46224547321) |
-| Job / conclusion | `static`: **success**                                                            | `e2e`: **in_progress**，真实 Windows automator 结果待回读                        |
+| head SHA         | `fc428a8da409820da80ab553274353bd9047c507`                                       | `0a56e736ebfce59d598256bb047a0584295eb978`                                       |
+| Workflow run     | [46224547350](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46224547350) | [46235574341](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46235574341) |
+| Job / conclusion | `static`: **success**                                                            | `e2e`: **failure**；`touristappid` 被自动化项目导入拒绝                         |
 | 主包体积         | **436KB / 2048KB**                                                               | 不适用                                                                           |
 | E2E 数量         | 不适用                                                                           | 源码定义 2 条；实际执行 0 条                                                     |
-| E2E 制品         | 不适用                                                                           | 无有效运行时制品；automator 未启动，2 条运行时用例未执行                         |
+| E2E 制品         | 不适用                                                                           | `ide-open.log` 为 HTTP 500 / code 10；IDE 日志确认 AppID 无效                     |
 | 制品路径         | `miniapp-npm-audit-report`                                                       | automator 启动后才可生成并审查 `miniapp-e2e-results`                             |
 
 此外必须在现有 Rust CI 中记录新增后端集成测试的 PostgreSQL job 名称、run URL、head SHA 与 conclusion。不得用 Windows E2E 的“后端构建成功”替代数据库集成测试证据。
@@ -164,8 +164,8 @@ Task 12 不代签、不把 `pending` 伪改为 `approved`。新风险出现时�
 ### 7.3 CI 运行时验收
 
 1. PR #1404 已创建，两条独立工作流由该 PR 触发；不得仅手动运行旧分支或伪造 run。风险接受签署提交也必须通过 PR 路径触发，并以新候选 HEAD 的审计结果为准。
-2. 配置六个 Secrets：`MINIAPP_TEST_APPID`、`MINIAPP_TEST_SECRET`、`WECHAT_DEVTOOLS_INSTALLER_URL`、`WECHAT_DEVTOOLS_CLI`、`MINIAPP_E2E_USERNAME`、`MINIAPP_E2E_PASSWORD`。CI 密码/拒绝路径可使用官方 `touristappid` 与随机测试 Secret；不得使用旧生产 AppID。
-3. 确认 `MINIAPP_TEST_APPID` 为 `touristappid` 或符合 `wx` + 16 位十六进制格式；真实微信登录人工验收仍必须使用真实测试号，不能用 `touristappid` 代替。
+2. 配置六个 Secrets：`MINIAPP_TEST_APPID`、`MINIAPP_TEST_SECRET`、`WECHAT_DEVTOOLS_INSTALLER_URL`、`WECHAT_DEVTOOLS_CLI`、`MINIAPP_E2E_USERNAME`、`MINIAPP_E2E_PASSWORD`。Windows automator 必须使用专用真实测试 AppID；`touristappid` 只能用于本地静态/构建检查，不得用于完整运行时 E2E，也不得复用旧生产 AppID。
+3. `MINIAPP_TEST_APPID` 必须符合 `wx` + 16 位十六进制格式；真实微信登录人工验收同样必须使用该测试号，不能用 `touristappid` 代替。2026-11-29 run 46235574341 已实证当前开发者工具拒绝导入 `touristappid` 自动化项目。
 4. 审查 Windows PostgreSQL、Rust release 构建、微信开发者工具安装、uni-app 构建、迁移、automator 与 2 条 E2E 的逐步日志。
 5. 审查 npm 审计报告、真实包体积和 E2E 白名单制品；敏感信息扫描失败时不得上传或采信制品。
 6. 将两条工作流设为 PR 必需检查后，才可讨论合并。

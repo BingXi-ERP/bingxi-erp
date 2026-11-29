@@ -80,14 +80,14 @@ docs/security/miniapp-dev-dependency-risk-acceptance.json
 
 从 `miniapp/.env.example` 复制为本地 `.env`，或由 CI 注入。`.env` 不入库。
 
-| 变量                   | 必填 | 说明                                                                           |
-| ---------------------- | ---- | ------------------------------------------------------------------------------ |
-| `VITE_API_BASE_URL`    | 是   | ERP 主机地址，不含 `/api/v1/erp`；末尾斜杠会归一化                             |
-| `VITE_APP_ID`          | 是   | 微信 AppID；CI 密码/拒绝路径 E2E 可用 `touristappid`，真机登录必须用真实测试号 |
-| `VITE_ENV_NAME`        | 是   | 仅允许 `development`、`test`、`production`                                     |
-| `VITE_TERMINAL_SOURCE` | 是   | 正整数渠道标识；CI 使用 `81`                                                   |
+| 变量                   | 必填 | 说明                                                                                           |
+| ---------------------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`    | 是   | ERP 主机地址，不含 `/api/v1/erp`；末尾斜杠会归一化                                             |
+| `VITE_APP_ID`          | 是   | 微信 AppID；本地静态/构建可用 `touristappid`，Windows automator E2E 与真机登录必须用真实测试号 |
+| `VITE_ENV_NAME`        | 是   | 仅允许 `development`、`test`、`production`                                                     |
+| `VITE_TERMINAL_SOURCE` | 是   | 正整数渠道标识；CI 使用 `81`                                                                   |
 
-`manifest.config.ts` 在 AppID 缺失时可用官方 `touristappid` 生成可打开的本地项目，但运行时配置仍要求显式 `VITE_APP_ID`。`touristappid` 可用于本地静态/构建检查，以及 CI 的密码登录与微信授权拒绝路径；不能作为真实微信登录或发布证据。
+`manifest.config.ts` 在 AppID 缺失时可用官方 `touristappid` 生成可打开的本地项目，但运行时配置仍要求显式 `VITE_APP_ID`。`touristappid` 可用于本地静态/构建检查；当前微信开发者工具拒绝将其导入 automator 项目，因此不能作为 Windows 运行时 E2E、真实微信登录或发布证据。
 
 ### 3.2 后端微信小程序登录变量
 
@@ -105,14 +105,14 @@ docs/security/miniapp-dev-dependency-risk-acceptance.json
 
 工作流需要以下 GitHub Secrets：
 
-| Secret                          | 用途                                                     |
-| ------------------------------- | -------------------------------------------------------- |
-| `MINIAPP_TEST_APPID`            | CI 测试号：`touristappid` 或 `wx` + 16 位十六进制 AppID  |
-| `MINIAPP_TEST_SECRET`           | 测试号 AppSecret；`touristappid` 模式使用随机 CI-only 值 |
-| `WECHAT_DEVTOOLS_INSTALLER_URL` | 可信 HTTPS 开发者工具安装包地址                          |
-| `WECHAT_DEVTOOLS_CLI`           | Windows runner 上开发者工具 CLI 可执行文件路径           |
-| `MINIAPP_E2E_USERNAME`          | CI 专用初始化管理员用户名                                |
-| `MINIAPP_E2E_PASSWORD`          | CI 专用初始化管理员密码                                  |
+| Secret                          | 用途                                                          |
+| ------------------------------- | ------------------------------------------------------------- |
+| `MINIAPP_TEST_APPID`            | 专用测试号：`wx` + 16 位十六进制 AppID；不接受 `touristappid` |
+| `MINIAPP_TEST_SECRET`           | 同一测试号的 AppSecret                                        |
+| `WECHAT_DEVTOOLS_INSTALLER_URL` | 可信 HTTPS 开发者工具安装包地址                               |
+| `WECHAT_DEVTOOLS_CLI`           | Windows runner 上开发者工具 CLI 可执行文件路径                |
+| `MINIAPP_E2E_USERNAME`          | CI 专用初始化管理员用户名                                     |
+| `MINIAPP_E2E_PASSWORD`          | CI 专用初始化管理员密码                                       |
 
 工作流还在同 job 内设置本机后端地址、独立 CI 密钥、PostgreSQL 连接和 automator WebSocket。数据库密码与 JWT/Cookie/Webhook/Audit/Init 密钥均为 CI-only 值，不得复制到生产或仓库。
 
@@ -285,7 +285,7 @@ automator 不点击原生手机号授权框，因此这 2 条用例通过也不�
 | 架构扫描失败            | 将共享能力下沉到 `shared`，跨 feature 改走公开 `index.ts`；不得添加豁免                          |
 | 源码扫描失败            | 移除真实凭据/公网主机值，将界面中文迁入 i18n；占位值必须明确且不得掩盖真实配置                   |
 | npm 审计门失败          | 查看 `miniapp-npm-audit.json` 的生产/dev 分类；生产 critical/high 必须修复，dev 需安全负责人签署 |
-| Windows E2E 配置失败    | 检查六个 Secrets、AppID 格式和 CLI 路径；不得改用 touristappid 或 mock                           |
+| Windows E2E 配置失败    | 检查六个 Secrets、专用测试 AppID 格式和 CLI 路径；不得改用 touristappid、旧生产 AppID 或 mock    |
 | automator 连接失败      | 查看 `automator.stdout.log`、`automator.stderr.log` 与 9420 端口探活；不得跳过用例               |
 | 后端 readiness 失败     | 查看 `backend.log`、`backend.stderr.log`、迁移与初始化日志；不得用假健康响应替代                 |
 | E2E 制品未上传          | 先检查敏感信息扫描结论；扫描失败时修复泄露源，不得强行上传                                       |
