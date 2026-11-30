@@ -1,7 +1,10 @@
 import { test, expect } from '../diagnose-fixture';
 import {
+  APP_ERROR_CODES,
+  apiCallExpectFail,
   apiCallRaw,
   ensureTestEntities,
+  failureCode,
   genCode,
   genDyeLotNo,
   getCtx,
@@ -144,5 +147,25 @@ test.describe('匹号列表：数据范围 × 精确筛选 × 分页 total 同�
     } finally {
       await salesSession.close();
     }
+  });
+
+  test('匹号状态过滤只接受后端权威词表，非法状态必须 400 VALIDATION_ERROR', async ({ page }) => {
+    const allowedStatuses = ['AVAILABLE', 'RESERVED', 'SHIPPED', 'DEFECT', 'UNAVAILABLE', 'SAMPLE'];
+    for (const status of allowedStatuses) {
+      const result = await fetchPiecePage(page, { status, page: 1, page_size: 1 });
+      expect(typeof result.total, `合法状态 ${status} 必须由后端返回 total，不能靠前端词表猜`).toBe(
+        'number'
+      );
+    }
+
+    const illegal = await apiCallExpectFail(
+      page,
+      'GET',
+      piecesPath({ status: 'IN_PROGRESS', page: 1, page_size: 1 })
+    );
+    expect(illegal.status, '非法状态不得静默返回空 200').toBe(400);
+    expect(failureCode(illegal), '非法状态必须返回统一错误信封的 VALIDATION_ERROR 机器码').toBe(
+      APP_ERROR_CODES.VALIDATION_ERROR
+    );
   });
 });
