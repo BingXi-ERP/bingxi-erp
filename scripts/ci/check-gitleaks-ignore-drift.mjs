@@ -4,11 +4,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const EXPECTED = Object.freeze({
-  leakCommit: '89d63ce8ecc6f07fd6641569992520d278cbf21a',
+  fingerprint: null,
   file: '.github/workflows/miniapp-e2e.yml',
-  line: 46,
-  fingerprint:
-    '89d63ce8ecc6f07fd6641569992520d278cbf21a:.github/workflows/miniapp-e2e.yml:generic-api-key:46',
 });
 
 function git(cwd, args) {
@@ -26,6 +23,24 @@ export function validateIgnore({ cwd = process.cwd(), expected = EXPECTED } = {}
     .split(/\r?\n/)
     .map(line => line.trim())
     .filter(line => line && !line.startsWith('#'));
+  if (expected.fingerprint === null) {
+    if (entries.length !== 0) {
+      throw new Error('当前分支不允许历史泄露忽略指纹');
+    }
+    const atHead = git(cwd, ['ls-tree', '-r', '--name-only', 'HEAD', '--', expected.file]);
+    if (atHead.status !== 0) throw new Error('无法读取当前 HEAD 文件树');
+    const fileAtHead = atHead.stdout.trim();
+    if (fileAtHead) throw new Error('历史泄露文件仍存在于当前 HEAD，禁止继续忽略');
+    return {
+      valid: true,
+      leak_commit: null,
+      file: expected.file,
+      fingerprint: null,
+      ancestry: 'not-applicable',
+      file_at_head: null,
+      historical_line: null,
+    };
+  }
   if (entries.length !== 1 || entries[0] !== expected.fingerprint) {
     throw new Error('gitleaks 忽略清单必须唯一包含已批准的精确历史指纹');
   }

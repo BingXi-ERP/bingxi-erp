@@ -34,7 +34,7 @@ pub struct CreateProductColorInput {
     pub pantone_code: Option<String>,
     pub color_type: String,
     pub dye_formula: Option<String>,
-    pub extra_cost: f64,
+    pub extra_cost: Decimal,
     /// 色牢度等级（GB 18401 九档，可空即未考核或未录入）。取值域由 color_fastness 词表判定。
     pub color_fastness_grade: Option<String>,
 }
@@ -53,7 +53,7 @@ pub struct UpdateProductColorParams {
     /// 染色配方
     pub dye_formula: Option<String>,
     /// 额外成本
-    pub extra_cost: Option<f64>,
+    pub extra_cost: Option<Decimal>,
     /// 是否启用
     pub is_active: Option<bool>,
     /// 色牢度等级（GB 18401 九档，单层条件更新，键缺席即不改，空串按清空语义处理）
@@ -209,8 +209,8 @@ pub struct UpdateProductArgs {
     pub spandex_percent: Option<Option<Decimal>>,
     /// 用途（自由文本，单层条件更新，键缺席即不更新该列），语义同组织结构与后整理。
     pub usage: Option<String>,
-    /// 安全类别（GB 18401-2010 的 A/B/C，单层条件更新，键缺席即不更新该列），语义同用途。
-    pub safety_category: Option<String>,
+    /// 安全类别（GB 18401-2010 的 A/B/C，三态部分更新）：键缺席保持、显式 null 清空、有值覆盖。
+    pub safety_category: Option<Option<String>>,
     /// 每匹米数（匹↔米换算元数据，三态部分更新）。外层 None 即键缺席、本列保持原值，
     /// Some(None) 即显式 null、清空为 NULL，Some(Some(v)) 即覆盖为该值。
     /// 一卷即一匹的现网口径下，按卷换算腿共用本列。
@@ -341,16 +341,16 @@ pub fn validate_product_numeric_domains(
 /// crud::create_product 与 crud::update_product，以及批量建品逐行前置检查；判据一份，多路同门。
 /// 存什么：不落库，只做拒绝。
 ///
-/// 规则。出现值时必须在 product_safety_category::ALL_CLASSES（A/B/C）内，词表外值点名拒绝；
-/// 空白串等同未录入放行（必填性不属本判据）。A 类另须满足 GB 31701-2015 这一条件判据是
+/// 规则。出现值时必须逐字符为 A/B/C，词表外值、空串或带空白值均点名拒绝；
+/// 未定级应省略字段（更新侧显式 null 清空），不能把空串当作合法落库值。
 /// 跨标准联动的考核口径，落在检验判定侧，不在本入参校验里伪装成拒绝。
 /// 文案走 validation_displayable：只描述用户自己提交字段的取值规则，不涉表名与 SQL。
 pub fn validate_product_safety_category(value: Option<&str>) -> Result<(), AppError> {
-    if let Some(v) = value.map(str::trim).filter(|s| !s.is_empty())
-        && !product_safety_category::ALL_CLASSES.contains(&v)
+    if let Some(v) = value
+        && (v.is_empty() || v.trim() != v || !product_safety_category::ALL_CLASSES.contains(&v))
     {
         return Err(AppError::validation_displayable(format!(
-            "安全类别「{v}」不在词表内，允许值：A、B、C（GB 18401-2010）"
+            "安全类别「{v}」不在词表内，允许值：A、B、C；未定级请省略或传 null（GB 18401-2010）"
         )));
     }
     Ok(())
@@ -375,6 +375,15 @@ pub fn validate_product_grade(value: Option<&str>) -> Result<(), AppError> {
         return Err(AppError::validation_displayable(format!(
             "产品等级「{v}」不在词表内，允许值：优等品、一等品、合格品"
         )));
+    }
+    Ok(())
+}
+
+pub fn validate_product_color_extra_cost(value: Decimal) -> Result<(), AppError> {
+    if value < Decimal::ZERO || value > Decimal::new(9_999_999_999, 2) || value.scale() > 2 {
+        return Err(AppError::validation_displayable(
+            "色号额外成本必须为非负数，最多两位小数且不超过 99999999.99",
+        ));
     }
     Ok(())
 }

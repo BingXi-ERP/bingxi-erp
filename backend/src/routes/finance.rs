@@ -871,6 +871,10 @@ fn ar_invoice_routes() -> Router<AppState> {
     Router::new()
         .route("/ar/invoices", get(ar_invoice_handler::list_ar_invoices))
         .route("/ar/invoices", post(ar_invoice_handler::create_ar_invoice))
+        .route(
+            "/ar/invoices/customer-outstanding",
+            get(ar_invoice_handler::get_customer_outstanding),
+        )
         // V15 P0-S12 修复（Batch 475e）：应收发票导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/ar/invoices/export",

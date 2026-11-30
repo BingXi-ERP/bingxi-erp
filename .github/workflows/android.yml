@@ -720,7 +720,7 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          disable-animations: true
+          disable-animations: false
           script: |
             # runner 逐行以独立 sh 执行，跨行变量与续行均不保留。赋值守卫使用须同处一行。
             # 跨 step 传值只认前序 step 写入 GITHUB_ENV 的变量（APK 由 定位待安装 APK 并导出 步导出，
@@ -732,6 +732,8 @@ jobs:
             # sys.boot_completed 置 1 早于 package 服务可用，此时装包只会得到找不到 package 服务的报错。
             # 装包前先轮询 package 服务，装包本身再做有界重试，把启动竞态与真正的装包失败区分开。
             i=0; until adb shell service check package 2>/dev/null | grep -q found; do i=$((i+1)); if [ "$i" -ge 40 ]; then echo 'E2E: package 服务 120 秒内未就绪'; adb shell service list | head -20; exit 1; fi; sleep 3; done; echo 'E2E: package 服务已就绪'
+            # sys.boot_completed 早于 settings 服务稳定；动画关闭必须有界重试，不能把瞬时 Broken pipe 当应用失败。
+            i=0; until adb shell settings put global window_animation_scale 0.0 && adb shell settings put global transition_animation_scale 0.0 && adb shell settings put global animator_animation_scale 0.0; do i=$((i+1)); if [ "$i" -ge 20 ]; then echo 'E2E: settings 服务 60 秒内未稳定'; exit 1; fi; sleep 3; done; echo 'E2E: 动画已关闭'
             # 装包重试的预算按墙上时间给 900 秒总窗口，不按固定次数计，超窗即断，窗口保持有界。
             # 为什么 上限按实测物理耗时定。universal debug 包实测 429211995 字节，成功轮单次
             #        adb install 实测 378 秒。单次上限取在该实测耗时之下（180 秒）必然把健康装包

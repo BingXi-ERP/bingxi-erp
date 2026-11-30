@@ -14,6 +14,7 @@ import {
   type DeferredCleanup,
 } from './helpers';
 import { PRODUCT_TYPE } from '../../src/constants/product-type';
+import { countInventoryAlertsForProduct } from './notification-count';
 
 /**
  * 501 定时任务与后台作业：预警推送对象正确性与重复触发的幂等守恒
@@ -83,7 +84,13 @@ const STOCK_ALERT_TYPES = [
   'discrepancy',
 ] as const;
 
-type InboxRow = { id: number; title: string; content?: string };
+type InboxRow = {
+  id: number;
+  title: string;
+  content?: string;
+  business_type?: string | null;
+  business_id?: number | null;
+};
 
 type AlertRule = {
   id: number;
@@ -658,11 +665,14 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     expect(alerts2.data.total, '501-04 重复读取的告警总数应守恒').toBe(total1);
 
     const inboxAfter = await readInbox(page);
-    const before = countTitle(inboxBefore, '库存预警', '501-04 触发前收件箱');
-    const after = countTitle(inboxAfter, '库存预警', '501-04 两次触发后收件箱');
-    expect(after, `501-04 两次触发之间本会话的库存预警站内信应守恒，实际 ${before}→${after}`).toBe(
-      before
-    );
+    // 共享 admin 收件箱会接收定时扫描和并发用例对其他商品的合法预警；
+    // 守恒判据必须限定到本用例创建的唯一商品，才能证明 HTTP 触发腿没有重复投递。
+    const before = countInventoryAlertsForProduct(inboxBefore, productId);
+    const after = countInventoryAlertsForProduct(inboxAfter, productId);
+    expect(
+      after,
+      `501-04 两次触发之间本会话的专属商品库存预警站内信应守恒，实际 ${before}→${after}`
+    ).toBe(before);
 
     // 仓库管理员腿按差值守恒断言：定时扫描腿的收件人角色集合法含 warehouse_manager
     // （stock_alert_notification_scheduler 拉收件人），共享库上绝对零会被定时信假红；
