@@ -1,22 +1,13 @@
 {
   "role": "accountant",
   "reachableRoutes": [
-    "/account-subject",
-    "/accounting-period",
     "/ap",
     "/ar",
-    "/ar-reconciliation",
-    "/assist-accounting",
-    "/budget",
-    "/cost",
-    "/currency",
-    "/customer-credit",
+    "/customer",
     "/dashboard",
     "/finance",
     "/finance-report",
-    "/financial-analysis",
     "/fixed-assets",
-    "/fund",
     "/notification",
     "/voucher"
   ]

@@ -1,22 +1,16 @@
 {
   "role": "fabric_inspector",
   "reachableRoutes": [
+    "/business-trace",
+    "/color-cards/list",
     "/dashboard",
     "/dye-batch",
     "/notification",
     "/product",
     "/purchase",
-    "/purchase-contract",
-    "/purchase-inspection",
-    "/purchase-price",
-    "/purchase-receipt",
-    "/purchase-return",
     "/quality",
-    "/quality-standards",
     "/sales",
     "/sales-analysis",
-    "/sales-contract",
-    "/sales-price",
-    "/sales-returns"
+    "/wage"
   ]
 }

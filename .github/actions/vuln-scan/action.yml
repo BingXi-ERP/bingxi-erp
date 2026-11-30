@@ -265,6 +265,12 @@ runs:
         ( cd frontend && npm ls --all --json ) > "$D/npm-ls.json" 2> "$D/npm-ls.txt"
         echo "npm ls 顶层依赖数: $(jq '.dependencies | length' "$D/npm-ls.json" 2>/dev/null || echo N/A)"
 
+    - name: 校验历史泄露豁免边界（精确指纹 + 祖先链 + HEAD 文件）
+      shell: bash
+      run: |
+        node scripts/ci/check-gitleaks-ignore-drift.mjs
+        node --test scripts/ci/check-gitleaks-ignore-drift.test.mjs
+
     - name: 秘密泄露扫描（gitleaks）
       # 防"前序步骤红 → 密钥扫描整轮从未执行"的零覆盖盲区（实测存在因此整轮没扫过密钥的轮次）：
       # 仍保持 fail-closed——本步失败照样判负，只是不再被别人的失败遮掉。
@@ -272,6 +278,8 @@ runs:
       uses: gacts/gitleaks@4fd785dcdaf557fda64e05b0ae033b8f7d82fb81 # v1
       continue-on-error: false
       with:
+        # 固定已核验支持精确 Fingerprint 豁免的版本，避免 latest 静默漂移。
+        version: 8.30.1
         # 配置走仓库根 .gitleaks.toml（默认读取，含测试/文档合成凭据 allowlist）
         config-path: .gitleaks.toml
 

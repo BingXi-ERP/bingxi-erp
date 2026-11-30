@@ -58,12 +58,18 @@ export interface NumberInputRuleOptions {
  * 入参 待判值与边界词表
  * 传给谁 返回值是面向用户的失败文案 由 rules 包成 Error 或由调用方外显
  */
+const DECIMAL_TEXT_RE = /^-?(\d+(\.\d*)?|\.\d+)$/;
+
 export function validateNumberInput(value: unknown, opts: NumberInputRuleOptions): string | null {
   const m = opts.messages || {};
-  if (value === undefined || value === null || value === '') {
+  const text = typeof value === 'string' ? value.trim() : String(value);
+  if (value === undefined || value === null || text === '') {
     return opts.required ? m.empty || `${opts.label}不能为空` : null;
   }
-  const num = Number(value);
+  if (typeof value === 'string' && !DECIMAL_TEXT_RE.test(text)) {
+    return m.notNumber || `${opts.label}必须是数字`;
+  }
+  const num = Number(text);
   if (!Number.isFinite(num)) {
     return m.notNumber || `${opts.label}必须是数字`;
   }
@@ -80,7 +86,7 @@ export function validateNumberInput(value: unknown, opts: NumberInputRuleOptions
     return m.tooLarge || `${opts.label}不能大于 ${opts.max}`;
   }
   // 按字符串原始形态数小数位 避开浮点表示误差
-  const fractionDigits = (String(value).split('.')[1] || '').length;
+  const fractionDigits = (text.split('.')[1] || '').length;
   const maxFraction = opts.integer ? 0 : opts.precision;
   if (maxFraction !== undefined && fractionDigits > maxFraction) {
     return m.tooPrecise || `${opts.label}最多 ${maxFraction} 位小数`;
@@ -109,11 +115,9 @@ export function numberInputRules(opts: NumberInputRuleOptions): FormItemRule[] {
       trigger: 'blur',
     });
   }
-  // 必填拦截已由上一条规则负责 这里按非必填判定同一份边界 避免空值被报两次
-  const bounds: NumberInputRuleOptions = { ...opts, required: false };
   rules.push({
     validator: (_rule, value, callback) => {
-      const message = validateNumberInput(value, bounds);
+      const message = validateNumberInput(value, opts);
       if (message) {
         callback(new Error(message));
       } else {

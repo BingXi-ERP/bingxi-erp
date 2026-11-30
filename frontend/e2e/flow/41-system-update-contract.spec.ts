@@ -19,6 +19,7 @@
 // 断言全部基于真实响应结构，无放宽、无 mock。诚实：空表就断空，非空就断对象契约。
 import { test, expect } from '../diagnose-fixture';
 import { API_BASE, API_PREFIX, BASE_URL, loginViaUI, apiCallRaw } from './helpers';
+import { activeWorkspacePane } from './ui-helpers';
 
 /** 后端分页信封（utils/response.rs 的 PaginatedResponse 序列化形状，键名与 serde 输出一致） */
 interface PaginatedEnvelope<T> {
@@ -164,13 +165,13 @@ test.describe('系统更新 列表端点正名 + 版本契约（真实 API 级�
     // 用「tab 数量 === 2」这一不依赖 i18n 文案的结构不变式作主锁；
     // 再叠加「无 name 恰为『版本』整词的 tab」防文案级回退（精确整词，不误伤含『版本』子串的其它 tab）。
     await page.goto(`${BASE_URL}/system-update`);
-    await expect(page.locator('.el-tabs__item').first(), '系统更新页应渲染 tabs').toBeVisible({
+    const businessTabs = activeWorkspacePane(page).locator('.el-tabs__item:visible');
+    await expect(businessTabs.first(), '系统更新页应渲染业务 tabs').toBeVisible({
       timeout: 30_000,
     });
-    await expect(
-      page.locator('.el-tabs__item'),
-      '版本 tab 移除后应仅剩 2 个 tab（任务、备份）'
-    ).toHaveCount(2);
+    await expect(businessTabs, '版本 tab 移除后业务面板应仅剩 2 个 tab（任务、备份）').toHaveCount(
+      2
+    );
     await expect(
       page.getByRole('tab', { name: /^版本$/ }),
       '不应再存在名为『版本』的 tab'

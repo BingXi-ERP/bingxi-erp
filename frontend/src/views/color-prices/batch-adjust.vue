@@ -84,8 +84,10 @@
 
           <el-table
             v-if="!isPhone"
+            ref="tableRef"
             v-loading="loading"
             :data="prices"
+            row-key="id"
             border
             stripe
             max-height="500"
@@ -214,11 +216,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive, computed } from 'vue';
+import { ref, onMounted, reactive, computed, nextTick } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import { ElMessage, type FormInstance, type FormRules, type TableInstance } from 'element-plus';
 import {
   getColorPriceList,
   batchAdjustColorPrices,
@@ -254,6 +256,7 @@ const filterForm = reactive<ListColorPricesQuery>({
 });
 
 const formRef = ref<FormInstance>();
+const tableRef = ref<TableInstance>();
 
 const form = reactive({
   mode: 'percentage' as 'percentage' | 'fixed' | 'tier',
@@ -283,11 +286,16 @@ const loadPrices = async () => {
   loading.value = true;
   try {
     const res = await getColorPriceList(filterForm);
-    prices.value = res.items;
-    // 处理 query 参数 ids
-    const ids = (route.query.ids as string)?.split(',').map(Number).filter(Boolean) || [];
-    if (ids.length > 0) {
-      selectedRows.value = res.items.filter(p => ids.includes(p.id));
+    const items = res.data.items;
+    prices.value = items;
+    const rawIds = route.query.ids;
+    const ids = typeof rawIds === 'string' ? rawIds.split(',').map(Number).filter(Boolean) : [];
+    const selectedByIds = ids.length > 0 ? items.filter(p => ids.includes(p.id)) : [];
+    await nextTick();
+    tableRef.value?.clearSelection();
+    selectedRows.value = selectedByIds;
+    for (const row of selectedByIds) {
+      tableRef.value?.toggleRowSelection(row, true);
     }
   } catch (e: unknown) {
     ElMessage.error(
@@ -325,10 +333,11 @@ const handleSubmit = async () => {
       adjustment_value:
         form.mode === 'percentage' ? Number(form.percentage) / 100 : Number(form.fixedAmount),
     }));
-    const r = await batchAdjustColorPrices({
+    const response = await batchAdjustColorPrices({
       items,
       change_reason: form.changeReason,
     });
+    const r = response.data;
     result.value = r;
     ElMessage.success(
       t('colorPrices.message.batchAdjustSuccess', {
@@ -354,7 +363,7 @@ const handleCalculate = async () => {
   }
   const sample = selectedRows.value[0];
   try {
-    const r = await calculateColorPrice({
+    const response = await calculateColorPrice({
       product_id: sample.product_id,
       color_id: sample.color_id,
       customer_level: sample.customer_level || 'NORMAL',
@@ -362,6 +371,7 @@ const handleCalculate = async () => {
       season: sample.season || undefined,
       currency: sample.currency,
     });
+    const r = response.data;
     ElMessage.success(
       t('colorPrices.message.priceCalc', {
         base: r.base_price,

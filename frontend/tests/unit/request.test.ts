@@ -10,7 +10,12 @@ vi.mock('@/api/auth', () => ({
   refreshToken: vi.fn(),
 }));
 
-import { SAFE_ERROR_MESSAGES, getSafeErrorMessage, shouldRetry } from '@/api/request';
+import {
+  SAFE_ERROR_MESSAGES,
+  buildAuditPagePath,
+  getSafeErrorMessage,
+  shouldRetry,
+} from '@/api/request';
 
 // 测试 request 模块中的纯函数逻辑（从源文件真实导入）
 describe('Request 工具函数测试', () => {
@@ -46,6 +51,38 @@ describe('Request 工具函数测试', () => {
 
     it('应该正确处理 401 状态码', () => {
       expect(getSafeErrorMessage(401)).toBe('未授权，请重新登录');
+    });
+  });
+
+  describe('buildAuditPagePath', () => {
+    it('保留工作台页签维度', () => {
+      expect(buildAuditPagePath('/users', '?workspace_tab=departments')).toBe(
+        '/users?workspace_tab=departments'
+      );
+    });
+
+    it('外层工作台与内层页签分别保留', () => {
+      expect(buildAuditPagePath('/ar', '?workspace_tab=reconciliation&tab=enhanced')).toBe(
+        '/ar?workspace_tab=reconciliation&tab=enhanced'
+      );
+    });
+
+    it('剥离筛选和敏感查询参数', () => {
+      expect(buildAuditPagePath('/users', '?page=2&token=secret&workspace_tab=users')).toBe(
+        '/users?workspace_tab=users'
+      );
+    });
+
+    it('无页签参数时只记录路径', () => {
+      expect(buildAuditPagePath('/dashboard', '')).toBe('/dashboard');
+      expect(buildAuditPagePath('/dashboard', '?page=2')).toBe('/dashboard');
+    });
+
+    it('拒绝非法页签值并保留合法页签', () => {
+      expect(buildAuditPagePath('/users', '?workspace_tab=departments%0D%0Aevil&tab=users')).toBe(
+        '/users?tab=users'
+      );
+      expect(buildAuditPagePath('/users', `?workspace_tab=${'a'.repeat(101)}`)).toBe('/users');
     });
   });
 

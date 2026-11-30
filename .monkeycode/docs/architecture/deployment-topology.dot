@@ -1,0 +1,99 @@
+// 运行与发布拓扑（当前态，与逻辑视图分离）
+// 产出：explore 路由下的 deployment 事实 ｜ 2026-11-26 ｜ 本图只描述"跑在哪、怎么发、怎么被验证"
+// 与 system-model.structurizr.dsl（逻辑容器）、dependency-map.dot（编译期依赖）不混用。
+
+digraph deployment_topology {
+    rankdir=TB;
+    nodesep=0.55;
+    ranksep=1.05;
+    fontname="Helvetica";
+    labelloc="t";
+    fontsize=17;
+    label="运行拓扑：单台 Linux 主机 + systemd + 同机 nginx　·　全仓无 Dockerfile / 无编排清单（compose.scan-baseline.yml:9 自陈）\n验证拓扑：GitHub Actions 托管 runner 28 job　·　⚠ 标记为已核实冲突";
+
+    node [shape=box, style="rounded,filled", fontsize=10];
+    edge [fontsize=9, arrowsize=0.6];
+
+    // ================= 使用者 =================
+    users [label="内部操作员浏览器 / 微信小程序 / 安卓壳 WebView", shape=ellipse, fillcolor="#dbe5f1"];
+
+    // ================= 生产主机 =================
+    subgraph cluster_host {
+        label="生产主机（Linux，root 装到 /opt/bingxi-erp，运行用户 bingxi）";
+        style="rounded"; color="#38761d"; fontcolor="#38761d"; fontsize=12;
+
+        nginx [label="nginx（listen 80）\n静态 root /opt/bingxi-erp/frontend/dist\nupstream bingxi_backend 反代 /api/v1/erp\n/api/v1/erp/ws/* 透传 Upgrade\ndeploy/nginx.conf:39,56-66,58", fillcolor="#d9ead3"];
+        tls   [label="⚠ HTTPS 443 块已从主配置移除\n需部署方手工 include /etc/nginx/bingxi-ssl.conf\ndeploy/nginx.conf:83-86", fillcolor="#f4cccc", color="#cc0000"];
+        svc   [label="systemd: bingxi-backend.service\nExecStart=/opt/bingxi-erp/backend/server\nEnvironmentFile=/etc/bingxi/.env · User=bingxi\nRestart=always · SIGTERM 优雅停机 30s · journal\n:9-37", fillcolor="#d9ead3"];
+        app   [label="后端进程（默认端口 8082）\nHTTP REST + WebSocket + /static/* + /metrics\n内置 8 个 tokio Scheduler（非独立 bin、非系统 cron）\nconfig.yaml.example:14-16；BINGXI_PORT 可覆盖 settings.rs:1189-1191", fillcolor="#fce5cd"];
+        cli   [label="bingxi CLI（同机运维）\nAdmin / Migrate / Util（备份·恢复·升级）\nbin/cli.rs:9-13；install.sh:43 称迁移由 bingxi migrate run 内置", fillcolor="#eeeeee"];
+
+        pg [label="PostgreSQL（单实例）\nmax_connections>=120（池 100）\nstatement_timeout=30000 / idle_in_txn=15000", shape=cylinder, fillcolor="#d9ead3"];
+        rd [label="Redis（可选）\n未配 REDIS_URL ⇒ 限流/JTI/权限缓存/WS 全部 no-op\nredis_cache.rs:40-54", shape=cylinder, fillcolor="#fff2cc"];
+        es [label="Elasticsearch（可选）\n启动 ensure_indices，reqwest 裸 HTTP", shape=cylinder, fillcolor="#e4d7f0"];
+        disk [label="本机磁盘\n/opt/bingxi-erp/{frontend/dist, backend/server, VERSION}\n上传件与导出件；无对象存储", shape=folder, fillcolor="#fff2cc"];
+    }
+
+    users -> nginx [label=":80 明文（除非已补 443）", color="#cc0000"];
+    nginx -> tls [style=dotted, color="#cc0000"];
+    nginx -> svc [label="proxy_pass upstream", color="#38761d"];
+    svc -> app [label="拉起/守护", color="#38761d"];
+    app -> pg [label="SQL（RLS GUC 钩子）", color="#38761d"];
+    app -> rd [label="RESP（可选）", color="#b45f06", style=dashed];
+    app -> es [label="HTTP", color="#674ea7", style=dashed];
+    app -> disk [label="读写文件", color="#7f6000"];
+    cli -> pg [label="迁移/备份", color="#38761d", style=dashed];
+
+    // ================= 监控面 =================
+    subgraph cluster_obs {
+        label="监控栈（monitoring/）"; style="rounded"; color="#45818d"; fontcolor="#45818d"; fontsize=12;
+        prom [label="Prometheus（15s 抓取）\n⚠ job bingxi-backend 抓 localhost:8080\n而服务默认 8082 → 可能恒无数据\nprometheus.yml:5,32-37", fillcolor="#f4cccc", color="#cc0000"];
+        nexp [label="node-exporter :9100", fillcolor="#cfe2f3"];
+        pexp [label="postgres exporter :9187", fillcolor="#cfe2f3"];
+        graf [label="Grafana：bingxi-erp-overview.json\nfailover-dashboard.json", fillcolor="#cfe2f3"];
+        alrt [label="Alertmanager + alert_rules.yml\n+ failover-alert-rules.yml", fillcolor="#cfe2f3"];
+        jgr  [label="Jaeger :16686（config.rs 口径声明）\n实际 OTel 导出默认关闭\ntelemetry.rs:19-20", fillcolor="#eeeeee", style="rounded,dashed"];
+    }
+    app -> prom [label="/metrics（自建 prometheus 0.13）", color="#45818d"];
+    prom -> graf [color="#45818d"];
+    prom -> alrt [color="#45818d"];
+    nexp -> prom [style=dotted, color="#45818d"];
+    pexp -> prom [style=dotted, color="#45818d"];
+
+    // ================= 发布链 =================
+    subgraph cluster_release {
+        label="发布链（GitHub Actions → Releases → 主机）"; style="rounded"; color="#08427b"; fontcolor="#08427b"; fontsize=12;
+        ci [label="CI/CD Pipeline（ci-cd.yml 5380 行）\n28 job 全 ubuntu-latest · timeout 360m\n触发：pull_request(main/master) + v* tag + workflow_dispatch\n⚠ 主干 push 不触发（on.push 仅 v* tag :36-45）", fillcolor="#d0e4f7"];
+        pkg [label="package-release → 单一 Linux release-<版本>.tar.gz\n:2813,2905-2915（needs security-vulnerability-scan，扫描判红不出包）", fillcolor="#d0e4f7"];
+        gh  [label="github-release（needs package-release + ci-android-apk）\n附已签名 APK 到同一 Release :2921-2930", fillcolor="#d0e4f7"];
+        ver [label="版本注入：build.rs BINGXI_RELEASE_VERSION（:8-22）\nCI 发版轮 sed 改 Cargo 版本（:2521-2530）\n⚠ 7 处版本声明不同源，仅 VERSION 被 deploy 消费", fillcolor="#fff2cc"];
+        dep [label="部署方式（三选一，均非容器）\ndeploy/deploy.sh 本机装\ndeploy/deploy-latest.sh 开发机 SSH 推（强制 BINGXI_SERVER_IP）\n快速部署/install.sh curl|sudo bash -s {install|update|start|stop|status|restart}", fillcolor="#d9ead3"];
+        mirror [label="⚠ install.sh 从 GitHub Releases API 取 .zip\n带多镜像加速下载（:73）\n未见校验和验证证据", fillcolor="#f4cccc", color="#cc0000"];
+    }
+    ci -> pkg [label="tag v* 或未 skip 的手动轮", color="#08427b"];
+    pkg -> gh [color="#08427b"];
+    ver -> pkg [style=dotted, color="#b45f06"];
+    gh -> dep [color="#38761d"];
+    dep -> mirror [style=dotted, color="#cc0000"];
+    dep -> svc [label="替换二进制 + 同步 dist + systemctl", color="#38761d"];
+    dep -> disk [label="SCP/rsync 产物", color="#7f6000", style=dotted];
+
+    // ================= 旁路验证 =================
+    subgraph cluster_side {
+        label="旁路定期验证（各自 cron，不构成主干全量）"; style="rounded,dashed"; color="#999999"; fontcolor="#666666"; fontsize=11;
+        s1 [label="coverage.yml 每日 18:20\ncargo llvm-cov → Codecov（informational）", fillcolor="#ffffff"];
+        s2 [label="vuln-scan-daily.yml 每日 02:30\ncargo audit + npm audit + gitleaks + zizmor + trivy 镜像层", fillcolor="#ffffff"];
+        s3 [label="dead-code-audit.yml 周一 01:00 + PR closed\nstrip allow(dead_code) 后统计", fillcolor="#ffffff"];
+        s4 [label="e2e-pairing.yml 每日 02:37 + PR/push 路径触发\n功能↔用例配对棘轮基线", fillcolor="#ffffff"];
+        s5 [label="e2e-batch.yml 仅 workflow_dispatch\n每 30 批次手动全量（60 分钟预算）", fillcolor="#ffffff"];
+        s6 [label="miniprogram-checks.yml / android.yml\n路径限定 + workflow_call 复用", fillcolor="#ffffff"];
+        s7 [label="compose.scan-baseline.yml（非编排）\n仅声明 postgres:16 / redis:7 / nginx:1.30 版本下限\n供 trivy 与 check-middleware-version-floor.mjs 消费", fillcolor="#ffffff"];
+    }
+    ci -> s1 [style=dotted, color="#999999"];
+    ci -> s3 [style=dotted, color="#999999"];
+    s2 -> s7 [style=dotted, color="#999999"];
+
+    note [shape=note, fontsize=10, fillcolor="#ffffff", color="#333333",
+label="两套 nginx 拓扑并存：deploy/nginx.conf（systemd 同机，80→upstream）\n与 frontend/nginx.conf（容器风格，8080→backend:8082）。\n无 Dockerfile/compose ⇒ 后者不在本仓任何编排中被使用，属遗留或外部编排假设。"];
+    prom -> note [style=invis];
+}

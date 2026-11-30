@@ -9,7 +9,6 @@ import ElementPlus, {
   ElMessage,
   ElMessageBox,
   ElPagination,
-  ElTable,
 } from 'element-plus';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -412,8 +411,8 @@ describe('AI overview responsive presentation', () => {
     expect(cards).toHaveLength(3);
     for (const card of cards) await card.trigger('click');
     expect(routerState.push.mock.calls.map(call => call[0])).toEqual([
-      '/ai-extend/process-optimization',
-      '/ai-extend/quality-prediction',
+      '/ai-extend?workspace_tab=process-optimization',
+      '/ai-extend?workspace_tab=quality-prediction',
       '/ai-extend/process-detail/1',
     ]);
   });

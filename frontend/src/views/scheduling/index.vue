@@ -86,7 +86,7 @@ const schMProc = useSchMProc({
 
 /** 跳转到甘特图 */
 const onGotoGantt = () => {
-  router.push('/scheduling/gantt');
+  router.push('/production?workspace_tab=gantt');
 };
 
 /** 确认调整 */

@@ -15,7 +15,14 @@
 import { test, expect, type Page } from '../diagnose-fixture';
 import type { Browser } from '@playwright/test';
 import { applyAuthMocks } from '../smoke/_helpers';
-import { API_BASE, API_PREFIX, apiCallRaw, getRoleCredential, tryCleanup } from './helpers';
+import {
+  API_BASE,
+  API_PREFIX,
+  apiCallRaw,
+  getRoleCredential,
+  testPassword,
+  tryCleanup,
+} from './helpers';
 
 interface AuditRow {
   id: number;
@@ -122,9 +129,10 @@ test('554-01 错旧口令失败留整请求 REDACTED 审计，三方 trace 同�
   try {
     const s = stamp();
     const username = `e2ea554${s}`;
-    const password = ['Aa9', s, 'Zx7', '#'].join('');
+    // 复用已通过强度校验的 worker 口令，避免建号阶段提前拒绝。
+    const password = testPassword();
     const wrongOld = ['WrongOld', s, '#Qq8'].join('');
-    const nextPassword = ['NewPwd', s, '#Zx9', 'a'].join('');
+    const nextPassword = `Vq8!${password}Nx3#`;
     const created = await apiCallRaw<{ id: number }>(admin.page, 'POST', '/users', {
       username,
       password,

@@ -20,7 +20,7 @@
             </el-tag>
           </div>
           <div>
-            <el-button @click="$router.push('/custom-orders')">{{
+            <el-button @click="$router.push('/sales?workspace_tab=custom')">{{
               t('customOrders.detail.buttonBack')
             }}</el-button>
             <el-button

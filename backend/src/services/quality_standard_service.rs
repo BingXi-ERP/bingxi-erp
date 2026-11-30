@@ -303,6 +303,7 @@ impl QualityStandardService {
 
     /// 删除质量标准
     ///
+    /// 仅草稿状态允许删除；行锁与状态校验、引用预检、删除必须在同一事务内完成。
     /// 引用预检（真实计数，不是占位）：
     /// 1. `custom_orders.quality_standard_id`——客户专属质量标准（写入方
     ///    `services/custom_order_crud_service.rs:368`；列由
@@ -315,15 +316,26 @@ impl QualityStandardService {
     pub async fn delete_standard(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         info!("用户 {} 正在删除质量标准：{}", user_id, id);
 
-        let _standard = self.get_standard_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let standard = quality_standard::Entity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("质量标准不存在：{}", id)))?;
+
+        if standard.status != qs_status::DRAFT {
+            return Err(AppError::business_displayable(
+                "只有草稿状态的质量标准可以删除".to_string(),
+            ));
+        }
 
         let referenced_by_custom_orders = custom_order::Entity::find()
             .filter(custom_order::Column::QualityStandardId.eq(id))
-            .count(&*self.db)
+            .count(&txn)
             .await?;
         let referenced_by_version_chain = quality_standard::Entity::find()
             .filter(quality_standard::Column::PreviousVersionId.eq(id))
-            .count(&*self.db)
+            .count(&txn)
             .await?;
         info!(
             "质量标准删除预检：id={}, 定制品单引用 {} 条, 版本链后继引用 {} 条",
@@ -338,12 +350,13 @@ impl QualityStandardService {
 
         let result = quality_standard::Entity::delete_many()
             .filter(quality_standard::Column::Id.eq(id))
-            .exec(&*self.db)
+            .exec(&txn)
             .await?;
         if result.rows_affected == 0 {
             return Err(AppError::not_found(format!("质量标准不存在：{}", id)));
         }
 
+        txn.commit().await?;
         info!("质量标准删除成功：{}", id);
         Ok(())
     }
@@ -375,16 +388,42 @@ impl QualityStandardService {
             user_id, req.standard_id
         );
 
-        let old_standard = self.get_standard_by_id(req.standard_id).await?;
+        let txn = (*self.db).begin().await?;
+        let old_standard = quality_standard::Entity::find_by_id(req.standard_id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("质量标准不存在：{}", req.standard_id)))?;
+
+        let version = req.version.trim();
+        if version.is_empty() {
+            return Err(AppError::validation("质量标准版本号不能为空".to_string()));
+        }
+        let standard_code = format!("{}-V{}", old_standard.standard_code, version);
+        if standard_code.chars().count() > 50 {
+            return Err(AppError::validation(
+                "质量标准版本编码超过 50 个字符".to_string(),
+            ));
+        }
+        if quality_standard::Entity::find()
+            .filter(quality_standard::Column::StandardCode.eq(&standard_code))
+            .one(&txn)
+            .await?
+            .is_some()
+        {
+            return Err(AppError::business_displayable(
+                "质量标准版本编码已存在".to_string(),
+            ));
+        }
 
         // 创建新版本
         let active_standard = quality_standard::ActiveModel {
-            standard_code: Set(old_standard.standard_code),
+            standard_code: Set(standard_code),
             standard_name: Set(old_standard.standard_name),
             standard_type: Set(old_standard.standard_type),
             product_id: Set(old_standard.product_id),
             product_category_id: Set(old_standard.product_category_id),
-            version: Set(req.version),
+            version: Set(version.to_string()),
             previous_version_id: Set(Some(req.standard_id)),
             content: Set(req.change_content),
             technical_requirements: Set(old_standard.technical_requirements),
@@ -396,7 +435,8 @@ impl QualityStandardService {
             ..Default::default()
         };
 
-        let new_standard = active_standard.insert(&*self.db).await?;
+        let new_standard = active_standard.insert(&txn).await?;
+        txn.commit().await?;
         info!("质量标准版本历史创建成功：{}", new_standard.standard_code);
         Ok(new_standard)
     }

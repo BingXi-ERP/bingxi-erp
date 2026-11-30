@@ -1,0 +1,1148 @@
+{
+  "generated": "2026-11-26",
+  "method": "静态抽取 use crate::<layer> 与前端 /api/v1/erp/<seg> 字面量；未编译、未运行",
+  "filesScanned": 1160,
+  "layerEdges": [
+    {
+      "edge": "services->utils",
+      "count": 329,
+      "samples": [
+        "backend/src/services/accounting_period_service.rs",
+        "backend/src/services/account_subject_service.rs",
+        "backend/src/services/aging_alert_rule_service.rs",
+        "backend/src/services/ai/detect.rs"
+      ]
+    },
+    {
+      "edge": "services->models",
+      "count": 328,
+      "samples": [
+        "backend/src/services/accounting_period_service.rs",
+        "backend/src/services/account_subject_service.rs",
+        "backend/src/services/aging_alert_rule_service.rs",
+        "backend/src/services/ai/detect.rs"
+      ]
+    },
+    {
+      "edge": "handlers->utils",
+      "count": 186,
+      "samples": [
+        "backend/src/handlers/accounting_period_handler.rs",
+        "backend/src/handlers/account_subject_handler.rs",
+        "backend/src/handlers/advanced/analytics.rs",
+        "backend/src/handlers/advanced/decide.rs"
+      ]
+    },
+    {
+      "edge": "handlers->container",
+      "count": 183,
+      "samples": [
+        "backend/src/handlers/accounting_period_handler.rs",
+        "backend/src/handlers/account_subject_handler.rs",
+        "backend/src/handlers/advanced/analytics.rs",
+        "backend/src/handlers/advanced/decide.rs"
+      ]
+    },
+    {
+      "edge": "handlers->middleware",
+      "count": 173,
+      "samples": [
+        "backend/src/handlers/accounting_period_handler.rs",
+        "backend/src/handlers/account_subject_handler.rs",
+        "backend/src/handlers/advanced/analytics.rs",
+        "backend/src/handlers/advanced/decide.rs"
+      ]
+    },
+    {
+      "edge": "handlers->services",
+      "count": 169,
+      "samples": [
+        "backend/src/handlers/accounting_period_handler.rs",
+        "backend/src/handlers/account_subject_handler.rs",
+        "backend/src/handlers/advanced/analytics.rs",
+        "backend/src/handlers/advanced/decide.rs"
+      ]
+    },
+    {
+      "edge": "handlers->models",
+      "count": 123,
+      "samples": [
+        "backend/src/handlers/accounting_period_handler.rs",
+        "backend/src/handlers/account_subject_handler.rs",
+        "backend/src/handlers/advanced/analytics.rs",
+        "backend/src/handlers/advanced/forecast.rs"
+      ]
+    },
+    {
+      "edge": "routes->container",
+      "count": 46,
+      "samples": [
+        "backend/src/routes/ai_model.rs",
+        "backend/src/routes/analytics.rs",
+        "backend/src/routes/auth.rs",
+        "backend/src/routes/bad_debt.rs"
+      ]
+    },
+    {
+      "edge": "routes->handlers",
+      "count": 43,
+      "samples": [
+        "backend/src/routes/ai_model.rs",
+        "backend/src/routes/analytics.rs",
+        "backend/src/routes/auth.rs",
+        "backend/src/routes/bad_debt.rs"
+      ]
+    },
+    {
+      "edge": "services->container",
+      "count": 22,
+      "samples": [
+        "backend/src/services/bad_debt_service.rs",
+        "backend/src/services/bulk_color_approval_service.rs",
+        "backend/src/services/collection_task_service.rs",
+        "backend/src/services/color_card_crud_service.rs"
+      ]
+    },
+    {
+      "edge": "middleware->utils",
+      "count": 12,
+      "samples": [
+        "backend/src/middleware/auth.rs",
+        "backend/src/middleware/auth_context.rs",
+        "backend/src/middleware/circuit_breaker.rs",
+        "backend/src/middleware/csrf.rs"
+      ]
+    },
+    {
+      "edge": "services->middleware",
+      "count": 12,
+      "samples": [
+        "backend/src/services/ap_invoice_ops/crud.rs",
+        "backend/src/services/ap_verification_service.rs",
+        "backend/src/services/ar_invoice_service.rs",
+        "backend/src/services/ar_ops/verification_ops/manual.rs"
+      ]
+    },
+    {
+      "edge": "services->config",
+      "count": 11,
+      "samples": [
+        "backend/src/services/collection_task_scheduler.rs",
+        "backend/src/services/es_reconcile_scheduler.rs",
+        "backend/src/services/event_bus_ops/kafka.rs",
+        "backend/src/services/event_kafka.rs"
+      ]
+    },
+    {
+      "edge": "middleware->container",
+      "count": 8,
+      "samples": [
+        "backend/src/middleware/auth.rs",
+        "backend/src/middleware/csrf.rs",
+        "backend/src/middleware/idempotency.rs",
+        "backend/src/middleware/omni_audit.rs"
+      ]
+    },
+    {
+      "edge": "services->search",
+      "count": 8,
+      "samples": [
+        "backend/src/services/customer_ops/update.rs",
+        "backend/src/services/customer_service.rs",
+        "backend/src/services/es_reconcile_scheduler.rs",
+        "backend/src/services/event_bus_ops/listener.rs"
+      ]
+    },
+    {
+      "edge": "middleware->services",
+      "count": 7,
+      "samples": [
+        "backend/src/middleware/auth.rs",
+        "backend/src/middleware/auth_context.rs",
+        "backend/src/middleware/csrf.rs",
+        "backend/src/middleware/metrics.rs"
+      ]
+    },
+    {
+      "edge": "utils->models",
+      "count": 5,
+      "samples": [
+        "backend/src/utils/admin_checker.rs",
+        "backend/src/utils/number_generator.rs",
+        "backend/src/utils/price_calculator.rs",
+        "backend/src/utils/process_state_machine.rs"
+      ]
+    },
+    {
+      "edge": "middleware->models",
+      "count": 4,
+      "samples": [
+        "backend/src/middleware/dynamic_router.rs",
+        "backend/src/middleware/idempotency.rs",
+        "backend/src/middleware/permission.rs",
+        "backend/src/middleware/slow_query.rs"
+      ]
+    },
+    {
+      "edge": "routes->middleware",
+      "count": 4,
+      "samples": [
+        "backend/src/routes/analytics.rs",
+        "backend/src/routes/auth.rs",
+        "backend/src/routes/mod.rs",
+        "backend/src/routes/system.rs"
+      ]
+    },
+    {
+      "edge": "utils->middleware",
+      "count": 4,
+      "samples": [
+        "backend/src/utils/audit.rs",
+        "backend/src/utils/cache.rs",
+        "backend/src/utils/error.rs",
+        "backend/src/utils/response.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->middleware",
+      "count": 3,
+      "samples": [
+        "backend/src/bootstrap/infra_bootstrap.rs",
+        "backend/src/bootstrap/middleware_bootstrap.rs",
+        "backend/src/bootstrap/routes_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->utils",
+      "count": 3,
+      "samples": [
+        "backend/src/bootstrap/infra_bootstrap.rs",
+        "backend/src/bootstrap/routes_bootstrap.rs",
+        "backend/src/bootstrap/service_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "services->constants",
+      "count": 3,
+      "samples": [
+        "backend/src/services/color_price_crud_service.rs",
+        "backend/src/services/crm/customer_transfer_approval_service.rs",
+        "backend/src/services/environmental_tax_service.rs"
+      ]
+    },
+    {
+      "edge": "services->handlers",
+      "count": 3,
+      "samples": [
+        "backend/src/services/inventory_stock_query.rs",
+        "backend/src/services/material_shortage_service.rs",
+        "backend/src/services/print_template_seed.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->config",
+      "count": 2,
+      "samples": [
+        "backend/src/bootstrap/infra_bootstrap.rs",
+        "backend/src/bootstrap/service_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->container",
+      "count": 2,
+      "samples": [
+        "backend/src/bootstrap/middleware_bootstrap.rs",
+        "backend/src/bootstrap/service_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "cli->utils",
+      "count": 2,
+      "samples": [
+        "backend/src/cli/util/backup.rs",
+        "backend/src/cli/util/upgrade.rs"
+      ]
+    },
+    {
+      "edge": "middleware->observability",
+      "count": 2,
+      "samples": [
+        "backend/src/middleware/audit_context.rs",
+        "backend/src/middleware/trace_context.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->routes",
+      "count": 1,
+      "samples": [
+        "backend/src/bootstrap/middleware_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->constants",
+      "count": 1,
+      "samples": [
+        "backend/src/bootstrap/middleware_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->handlers",
+      "count": 1,
+      "samples": [
+        "backend/src/bootstrap/routes_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->services",
+      "count": 1,
+      "samples": [
+        "backend/src/bootstrap/routes_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "bootstrap->models",
+      "count": 1,
+      "samples": [
+        "backend/src/bootstrap/service_bootstrap.rs"
+      ]
+    },
+    {
+      "edge": "cli->services",
+      "count": 1,
+      "samples": [
+        "backend/src/cli/util/upgrade.rs"
+      ]
+    },
+    {
+      "edge": "constants->utils",
+      "count": 1,
+      "samples": [
+        "backend/src/constants/customer_type.rs"
+      ]
+    },
+    {
+      "edge": "container->services",
+      "count": 1,
+      "samples": [
+        "backend/src/container/mod.rs"
+      ]
+    },
+    {
+      "edge": "container->search",
+      "count": 1,
+      "samples": [
+        "backend/src/container/mod.rs"
+      ]
+    },
+    {
+      "edge": "container->utils",
+      "count": 1,
+      "samples": [
+        "backend/src/container/mod.rs"
+      ]
+    },
+    {
+      "edge": "handlers->config",
+      "count": 1,
+      "samples": [
+        "backend/src/handlers/print_task_handler.rs"
+      ]
+    },
+    {
+      "edge": "other:main.rs->bootstrap",
+      "count": 1,
+      "samples": [
+        "backend/src/main.rs"
+      ]
+    },
+    {
+      "edge": "other:main.rs->config",
+      "count": 1,
+      "samples": [
+        "backend/src/main.rs"
+      ]
+    },
+    {
+      "edge": "middleware->constants",
+      "count": 1,
+      "samples": [
+        "backend/src/middleware/idempotency.rs"
+      ]
+    },
+    {
+      "edge": "routes->services",
+      "count": 1,
+      "samples": [
+        "backend/src/routes/mod.rs"
+      ]
+    },
+    {
+      "edge": "routes->search",
+      "count": 1,
+      "samples": [
+        "backend/src/routes/search_api.rs"
+      ]
+    },
+    {
+      "edge": "routes->utils",
+      "count": 1,
+      "samples": [
+        "backend/src/routes/search_api.rs"
+      ]
+    },
+    {
+      "edge": "routes->websocket",
+      "count": 1,
+      "samples": [
+        "backend/src/routes/system.rs"
+      ]
+    },
+    {
+      "edge": "search->utils",
+      "count": 1,
+      "samples": [
+        "backend/src/search/elastic.rs"
+      ]
+    },
+    {
+      "edge": "services->websocket",
+      "count": 1,
+      "samples": [
+        "backend/src/services/notification_service.rs"
+      ]
+    },
+    {
+      "edge": "websocket->middleware",
+      "count": 1,
+      "samples": [
+        "backend/src/websocket/notifications.rs"
+      ]
+    },
+    {
+      "edge": "websocket->utils",
+      "count": 1,
+      "samples": [
+        "backend/src/websocket/notifications.rs"
+      ]
+    }
+  ],
+  "fanIn": [
+    [
+      "utils",
+      537
+    ],
+    [
+      "models",
+      461
+    ],
+    [
+      "container",
+      261
+    ],
+    [
+      "middleware",
+      197
+    ],
+    [
+      "services",
+      180
+    ],
+    [
+      "handlers",
+      47
+    ],
+    [
+      "config",
+      15
+    ],
+    [
+      "search",
+      10
+    ],
+    [
+      "constants",
+      5
+    ],
+    [
+      "observability",
+      2
+    ],
+    [
+      "websocket",
+      2
+    ],
+    [
+      "routes",
+      1
+    ],
+    [
+      "bootstrap",
+      1
+    ]
+  ],
+  "fanOut": [
+    [
+      "handlers",
+      835
+    ],
+    [
+      "services",
+      717
+    ],
+    [
+      "routes",
+      97
+    ],
+    [
+      "middleware",
+      34
+    ],
+    [
+      "bootstrap",
+      15
+    ],
+    [
+      "utils",
+      9
+    ],
+    [
+      "cli",
+      3
+    ],
+    [
+      "container",
+      3
+    ],
+    [
+      "other:main.rs",
+      2
+    ],
+    [
+      "websocket",
+      2
+    ],
+    [
+      "constants",
+      1
+    ],
+    [
+      "search",
+      1
+    ]
+  ],
+  "cycles": [
+    "middleware → container → services → utils → middleware",
+    "middleware → container → services → middleware",
+    "container → services → container",
+    "middleware → container → services → constants → utils → middleware",
+    "middleware → container → services → search → utils → middleware",
+    "container → services → handlers → container",
+    "middleware → container → services → handlers → middleware",
+    "services → handlers → services",
+    "middleware → container → services → handlers → utils → middleware",
+    "middleware → container → services → websocket → middleware",
+    "middleware → container → services → websocket → utils → middleware",
+    "middleware → container → search → utils → middleware",
+    "middleware → container → utils → middleware",
+    "middleware → services → utils → middleware",
+    "middleware → services → middleware",
+    "middleware → services → constants → utils → middleware",
+    "middleware → services → search → utils → middleware",
+    "middleware → services → handlers → container → search → utils → middleware",
+    "middleware → services → handlers → middleware",
+    "middleware → services → handlers → utils → middleware",
+    "middleware → services → websocket → middleware",
+    "middleware → services → websocket → utils → middleware",
+    "middleware → utils → middleware",
+    "middleware → constants → utils → middleware"
+  ],
+  "layeringViolations": [
+    [
+      "handlers->container",
+      183,
+      "backend/src/handlers/accounting_period_handler.rs | backend/src/handlers/account_subject_handler.rs | backend/src/handlers/advanced/analytics.rs | backend/src/handlers/advanced/decide.rs"
+    ],
+    [
+      "handlers->middleware",
+      173,
+      "backend/src/handlers/accounting_period_handler.rs | backend/src/handlers/account_subject_handler.rs | backend/src/handlers/advanced/analytics.rs | backend/src/handlers/advanced/decide.rs"
+    ],
+    [
+      "routes->container",
+      46,
+      "backend/src/routes/ai_model.rs | backend/src/routes/analytics.rs | backend/src/routes/auth.rs | backend/src/routes/bad_debt.rs"
+    ],
+    [
+      "services->container",
+      22,
+      "backend/src/services/bad_debt_service.rs | backend/src/services/bulk_color_approval_service.rs | backend/src/services/collection_task_service.rs | backend/src/services/color_card_crud_service.rs"
+    ],
+    [
+      "services->middleware",
+      12,
+      "backend/src/services/ap_invoice_ops/crud.rs | backend/src/services/ap_verification_service.rs | backend/src/services/ar_invoice_service.rs | backend/src/services/ar_ops/verification_ops/manual.rs"
+    ],
+    [
+      "middleware->container",
+      8,
+      "backend/src/middleware/auth.rs | backend/src/middleware/csrf.rs | backend/src/middleware/idempotency.rs | backend/src/middleware/omni_audit.rs"
+    ],
+    [
+      "utils->middleware",
+      4,
+      "backend/src/utils/audit.rs | backend/src/utils/cache.rs | backend/src/utils/error.rs | backend/src/utils/response.rs"
+    ],
+    [
+      "services->handlers",
+      3,
+      "backend/src/services/inventory_stock_query.rs | backend/src/services/material_shortage_service.rs | backend/src/services/print_template_seed.rs"
+    ],
+    [
+      "constants->utils",
+      1,
+      "backend/src/constants/customer_type.rs"
+    ],
+    [
+      "other:main.rs->bootstrap",
+      1,
+      "backend/src/main.rs"
+    ],
+    [
+      "other:main.rs->config",
+      1,
+      "backend/src/main.rs"
+    ],
+    [
+      "services->websocket",
+      1,
+      "backend/src/services/notification_service.rs"
+    ]
+  ],
+  "inboundModuleRefFiles": [
+    [
+      "utils",
+      555
+    ],
+    [
+      "models",
+      464
+    ],
+    [
+      "services",
+      384
+    ],
+    [
+      "container",
+      261
+    ],
+    [
+      "middleware",
+      207
+    ],
+    [
+      "handlers",
+      53
+    ],
+    [
+      "config",
+      15
+    ],
+    [
+      "search",
+      13
+    ],
+    [
+      "constants",
+      5
+    ],
+    [
+      "observability",
+      2
+    ],
+    [
+      "websocket",
+      2
+    ],
+    [
+      "routes",
+      1
+    ],
+    [
+      "bootstrap",
+      1
+    ]
+  ],
+  "clientPrefixFanout": [
+    {
+      "seg": "sales",
+      "spa": 2,
+      "mp": 41,
+      "spaFiles": [
+        "frontend\\src\\api\\sales-fabric-order.ts",
+        "frontend\\src\\api\\sales.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesOrder.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesReturn.js",
+        "miniprogram\\packageA\\services\\services-demand.js",
+        "miniprogram\\libs\\utils\\permEntries.js",
+        "miniprogram\\libs\\services\\orderCreate.js"
+      ]
+    },
+    {
+      "seg": "auth",
+      "spa": 3,
+      "mp": 38,
+      "spaFiles": [
+        "frontend\\src\\api\\auth.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\app.js",
+        "miniprogram\\pages\\register\\submission\\submission.js",
+        "miniprogram\\pages\\register\\registered\\registered.js",
+        "miniprogram\\pages\\register\\fabric-guide\\index.js",
+        "miniprogram\\packageB\\pages\\register\\professer-category\\professer-category.js"
+      ]
+    },
+    {
+      "seg": "products",
+      "spa": 0,
+      "mp": 38,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\releaseCargoPass.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesCard.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesPrint.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesReturn.js",
+        "miniprogram\\libs\\utils\\permEntries.js"
+      ]
+    },
+    {
+      "seg": "crm",
+      "spa": 20,
+      "mp": 12,
+      "spaFiles": [
+        "frontend\\src\\api\\crm-enhanced.ts",
+        "frontend\\src\\api\\crm.ts",
+        "frontend\\src\\api\\customer.ts"
+      ],
+      "mpFiles": [
+        "miniprogram\\libs\\utils\\permEntries.js",
+        "miniprogram\\libs\\services\\ServicesCardType.js",
+        "miniprogram\\libs\\services\\ServicesCustomer.js"
+      ]
+    },
+    {
+      "seg": "users",
+      "spa": 1,
+      "mp": 20,
+      "spaFiles": [
+        "frontend\\src\\views\\security\\ChangePassword.vue"
+      ],
+      "mpFiles": [
+        "miniprogram\\pages\\register\\registering\\registering.js",
+        "miniprogram\\pages\\register\\fabric-guide\\index.js",
+        "miniprogram\\pages\\order\\list\\index.js",
+        "miniprogram\\packageB\\pages\\personal-center\\setting\\accountsetting\\accountsetting.js",
+        "miniprogram\\packageB\\pages\\personal-center\\setting\\accountsetting\\phone-code\\phone-code.js"
+      ]
+    },
+    {
+      "seg": "behavior",
+      "spa": 0,
+      "mp": 20,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesSubscription.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesUserLog.js",
+        "miniprogram\\packageA\\services\\services-demand.js",
+        "miniprogram\\packageA\\services\\ServicesDataCenter.js",
+        "miniprogram\\packageA\\services\\ServicesUserLog.js"
+      ]
+    },
+    {
+      "seg": "bi",
+      "spa": 0,
+      "mp": 15,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\packageA\\services\\ServicesDataCenter.js",
+        "miniprogram\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "purchase",
+      "spa": 13,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\purchase.ts",
+        "frontend\\src\\api\\supplier.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "product-categories",
+      "spa": 0,
+      "mp": 11,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesCard.js",
+        "miniprogram\\libs\\utils\\permEntries.js",
+        "miniprogram\\libs\\services\\ServicesCard.js",
+        "miniprogram\\libs\\services\\ServicesCardType.js"
+      ]
+    },
+    {
+      "seg": "user",
+      "spa": 0,
+      "mp": 10,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\pages\\personal-center\\edit-info\\edit-info.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\libs\\services\\ServicesCenter.js"
+      ]
+    },
+    {
+      "seg": "page-view",
+      "spa": 0,
+      "mp": 9,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\pages\\index\\index.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesShop.js",
+        "miniprogram\\packageA\\services\\ServicesDataCenter.js",
+        "miniprogram\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "dashboard",
+      "spa": 0,
+      "mp": 9,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\libs\\utils\\permEntries.js",
+        "miniprogram\\libs\\services\\ServicesCustomer.js",
+        "miniprogram\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "inventory",
+      "spa": 7,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\inventory.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "roles",
+      "spa": 1,
+      "mp": 4,
+      "spaFiles": [
+        "frontend\\src\\views\\legal\\TermsView.vue"
+      ],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\libs\\services\\ServicesCenter.js"
+      ]
+    },
+    {
+      "seg": "ar",
+      "spa": 0,
+      "mp": 5,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesOrder.js",
+        "miniprogram\\packageA\\services\\services-demand.js",
+        "miniprogram\\libs\\services\\ServicesOrder.js"
+      ]
+    },
+    {
+      "seg": "color-cards",
+      "spa": 0,
+      "mp": 5,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesSearch.js",
+        "miniprogram\\packageA\\services\\ServicesDataCenter.js",
+        "miniprogram\\libs\\services\\ServicesCustomer.js"
+      ]
+    },
+    {
+      "seg": "init",
+      "spa": 4,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\views\\Setup.vue",
+        "frontend\\src\\router\\index.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "ws",
+      "spa": 4,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\utils\\websocket.ts",
+        "frontend\\src\\composables\\useNotificationWs.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "finance",
+      "spa": 4,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\accounting-period.ts",
+        "frontend\\src\\api\\invoice-detail.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "company-profile",
+      "spa": 0,
+      "mp": 4,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\packageB\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\libs\\services\\ServicesCenter.js",
+        "miniprogram\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "notifications",
+      "spa": 0,
+      "mp": 4,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\libs\\services\\ServicesIndex.js",
+        "miniprogram\\libs\\services\\ServicesCustomer.js",
+        "miniprogram\\libs\\services\\ServicesIndex.js"
+      ]
+    },
+    {
+      "seg": "health",
+      "spa": 3,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\views\\Setup.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "system-update",
+      "spa": 2,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\views\\legal\\TermsView.vue",
+        "frontend\\src\\api\\system-update.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "tracking",
+      "spa": 2,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\utils\\monitor.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "system",
+      "spa": 2,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\store\\system.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "export-inspections",
+      "spa": 2,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\certificate-of-origin.ts",
+        "frontend\\src\\api\\export-inspection.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "lock-status",
+      "spa": 2,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\security.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "login-logs",
+      "spa": 2,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\security.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "locked-accounts",
+      "spa": 2,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\security.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "alerts",
+      "spa": 2,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\security.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "search",
+      "spa": 0,
+      "mp": 2,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\libs\\utils\\permEntries.js",
+        "miniprogram\\libs\\services\\ServicesCard.js"
+      ]
+    },
+    {
+      "seg": "slow-queries",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\views\\system\\slow-query\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "audit-logs",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\views\\system\\audit-log\\index.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "export-approvals",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\views\\legal\\TermsView.vue"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "performance",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\utils\\performance.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "quotations",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\router\\index.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "send",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\email.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "email-templates",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\email.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "email-records",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\email.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "email-statistics",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\email.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "period-adjustments",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\period-adjustment.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "stats",
+      "spa": 1,
+      "mp": 0,
+      "spaFiles": [
+        "frontend\\src\\api\\security.ts"
+      ],
+      "mpFiles": []
+    },
+    {
+      "seg": "production",
+      "spa": 0,
+      "mp": 1,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageB\\pages\\personal-center\\setting\\feedback\\feedback.js"
+      ]
+    },
+    {
+      "seg": "ar-reconciliations",
+      "spa": 0,
+      "mp": 1,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\packageA\\services\\services-demand.js"
+      ]
+    },
+    {
+      "seg": "oa-announcements",
+      "spa": 0,
+      "mp": 1,
+      "spaFiles": [],
+      "mpFiles": [
+        "miniprogram\\libs\\services\\ServicesIndex.js"
+      ]
+    }
+  ]
+}

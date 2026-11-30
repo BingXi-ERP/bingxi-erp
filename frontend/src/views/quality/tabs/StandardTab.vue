@@ -56,11 +56,11 @@
               </div>
               <div class="field">
                 <dt>{{ t('quality.standardTab.colCreatedBy') }}</dt>
-                <dd>{{ row.created_by_name }}</dd>
+                <dd>{{ row.created_by }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quality.standardTab.colApprovedBy') }}</dt>
-                <dd>{{ row.approved_by_name || '-' }}</dd>
+                <dd>{{ row.approved_by }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quality.standardTab.colApprovedAt') }}</dt>
@@ -94,6 +94,15 @@
                 @click="handlePublish(row)"
               >
                 {{ t('quality.standardTab.buttonPublish') }}
+              </el-button>
+              <el-button
+                v-if="row.status === 'draft'"
+                v-permission="PERMISSIONS.QUALITY_STANDARD_DELETE"
+                type="danger"
+                plain
+                @click="handleDelete(row)"
+              >
+                {{ t('quality.standardTab.buttonDelete') }}
               </el-button>
             </div>
           </li>
@@ -136,19 +145,15 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="created_by_name"
+          prop="created_by"
           :label="t('quality.standardTab.colCreatedBy')"
           width="100"
         />
         <el-table-column
-          prop="approved_by_name"
+          prop="approved_by"
           :label="t('quality.standardTab.colApprovedBy')"
           width="100"
-        >
-          <template #default="{ row }">
-            {{ row.approved_by_name || '-' }}
-          </template>
-        </el-table-column>
+        />
         <el-table-column
           prop="approved_at"
           :label="t('quality.standardTab.colApprovedAt')"
@@ -158,7 +163,7 @@
             {{ row.approved_at || '-' }}
           </template>
         </el-table-column>
-        <el-table-column :label="t('quality.standardTab.colActions')" width="300" fixed="right">
+        <el-table-column :label="t('quality.standardTab.colActions')" width="360" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="handleView(row)">{{
               t('quality.standardTab.buttonView')
@@ -197,6 +202,15 @@
               @click="handlePublish(row)"
               >{{ t('quality.standardTab.buttonPublish') }}</el-button
             >
+            <el-button
+              v-if="row.status === 'draft'"
+              v-permission="PERMISSIONS.QUALITY_STANDARD_DELETE"
+              type="danger"
+              link
+              size="small"
+              @click="handleDelete(row)"
+              >{{ t('quality.standardTab.buttonDelete') }}</el-button
+            >
           </template>
         </el-table-column>
       </el-table>
@@ -212,7 +226,12 @@ import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Plus, Download, Printer } from '@element-plus/icons-vue';
-import { getQualityStandard, publishQualityStandard, type QualityStandard } from '@/api/quality';
+import {
+  deleteQualityStandard,
+  getQualityStandard,
+  publishQualityStandard,
+  type QualityStandard,
+} from '@/api/quality';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { escapeHtml } from '@/utils/print';
 // V15 P0-S12 修复（Batch 475d）：导出改用后端带水印 xlsx 接口
@@ -275,7 +294,7 @@ const fetchStandards = async () => {
   try {
     const { getQualityStandardList } = await import('@/api/quality');
     const res = await getQualityStandardList();
-    standards.value = (res.data as QualityStandard[] | undefined) || [];
+    standards.value = res.data;
   } catch (error) {
     logAuxLoadFailure(t('quality.standardTab.messageFetchFailed'), error);
   } finally {
@@ -294,10 +313,30 @@ const openEdit = (row: QualityStandard) => {
 const handleView = async (row: QualityStandard) => {
   try {
     const res = await getQualityStandard(row.id);
-    actions?.openStandardDialog((res.data as QualityStandard | undefined) || null);
+    actions?.openStandardDialog(res.data);
   } catch (error) {
     const err = error as Error;
     ElMessage.error(err.message || t('quality.standardTab.messageFetchDetailFailed'));
+  }
+};
+
+const handleDelete = async (row: QualityStandard) => {
+  try {
+    await ElMessageBox.confirm(
+      t('quality.standardTab.messageDeleteConfirm'),
+      t('quality.standardTab.messageDeleteConfirmTitle'),
+      { type: 'warning' }
+    );
+    await deleteQualityStandard(row.id);
+    ElMessage.success(t('quality.standardTab.messageDeleteSuccess'));
+    await fetchStandards();
+  } catch (error) {
+    if (!isDialogDismissal(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('quality.standardTab.messageDeleteFailed')
+      );
+    }
   }
 };
 
@@ -339,7 +378,7 @@ const buildPrintRows = (): string => {
       <td>${escapeHtml(item.standard_code)}</td><td>${escapeHtml(item.standard_name)}</td>
       <td>${escapeHtml(getTypeLabel(item.standard_type))}</td>
       <td>${escapeHtml(item.version)}</td><td>${escapeHtml(getStatusLabel(item.status))}</td>
-      <td>${escapeHtml(item.created_by_name || '-')}</td>
+      <td>${escapeHtml(item.created_by)}</td>
     </tr>
   `
     )

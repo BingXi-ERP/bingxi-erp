@@ -15,6 +15,7 @@ import {
   getFieldValue,
   formItemByExactLabel,
   waitForToast,
+  activeWorkspacePane,
 } from './ui-helpers';
 // 产品类型单源常量（与后端 product_type 词表同源）：建品夹具取值必须经成员引用。
 import { PRODUCT_TYPE } from '../../src/constants/product-type';
@@ -51,7 +52,9 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
 
   // 经 API 造一个可用产品与一条挂在该产品上的生产订单，返回两者主数据。
   // 产品名用带随机后缀的唯一串，便于在下拉选项与派生字段回读中做严格相等断言。
-  const seedProductAndOrder = async (page: import('@playwright/test').Page): Promise<{
+  const seedProductAndOrder = async (
+    page: import('@playwright/test').Page
+  ): Promise<{
     product: CreatedProduct;
     order: CreatedOrder;
   }> => {
@@ -61,9 +64,10 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
       '/product-categories?page=1&page_size=5'
     );
     const categoryId = Number(cats?.items?.[0]?.id);
-    expect(categoryId, '须有已种入的产品分类作建产品必填来源，为空即暴露缺种子判红').toBeGreaterThan(
-      0
-    );
+    expect(
+      categoryId,
+      '须有已种入的产品分类作建产品必填来源，为空即暴露缺种子判红'
+    ).toBeGreaterThan(0);
 
     const productName = genCode('E2EFCPROD');
     const product = await apiCallRaw<{ id?: number }>(page, 'POST', '/products', {
@@ -74,9 +78,10 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
       product_type: PRODUCT_TYPE.auxiliary,
     });
     const productId = Number(product?.id);
-    expect(productId, `建产品应返回主键，响应 ${JSON.stringify(product).slice(0, 160)}`).toBeGreaterThan(
-      0
-    );
+    expect(
+      productId,
+      `建产品应返回主键，响应 ${JSON.stringify(product).slice(0, 160)}`
+    ).toBeGreaterThan(0);
     CLEANUP.push({ path: `/products/${productId}`, label: '[flow79] 产品' });
 
     // 建单载荷对齐后端 CreateProductionOrderPayload，product_id 与 planned_quantity 必填，
@@ -93,18 +98,23 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
     );
     const orderId = Number(order?.id);
     const orderNo = order?.order_no ?? '';
-    expect(orderId, `建生产订单应返回主键，响应 ${JSON.stringify(order).slice(0, 160)}`).toBeGreaterThan(
-      0
-    );
-    expect(orderNo.length, `生产订单服务端应回填单号，实际 ${JSON.stringify(order).slice(0, 160)}`).toBeGreaterThanOrEqual(
-      2
-    );
+    expect(
+      orderId,
+      `建生产订单应返回主键，响应 ${JSON.stringify(order).slice(0, 160)}`
+    ).toBeGreaterThan(0);
+    expect(
+      orderNo.length,
+      `生产订单服务端应回填单号，实际 ${JSON.stringify(order).slice(0, 160)}`
+    ).toBeGreaterThanOrEqual(2);
     CLEANUP.push({
       path: `/production/production-orders/orders/${orderId}`,
       label: '[flow79] 生产订单',
     });
 
-    return { product: { id: productId, name: productName }, order: { id: orderId, order_no: orderNo } };
+    return {
+      product: { id: productId, name: productName },
+      order: { id: orderId, order_no: orderNo },
+    };
   };
 
   test('输入单号筛出订单，选中自动带出产品并挂单落库', async ({ page }) => {
@@ -112,10 +122,7 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
 
     const collector = trackPageHealth(page);
     await page.goto(`${BASE_URL}/flow-cards`, { waitUntil: 'domcontentloaded' });
-    await page
-      .locator('.el-table, .el-empty, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     await expect(
       page.getByRole('button', { name: '新建流转卡' }).first(),
       '流转卡页应渲染新建按钮，健康页判据之一'
@@ -137,15 +144,16 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
     const filledName = await getFieldValue(dialog, '产品名称');
     expect(filledName, '产品名称派生字段应等于所选订单的产品名').toBe(product.name);
     const filledId = await getFieldValue(dialog, '产品 ID');
-    expect(
-      filledId,
-      `产品 ID 派生字段应等于该产品主键 ${product.id}，实际 ${filledId}`
-    ).toBe(String(product.id));
+    expect(filledId, `产品 ID 派生字段应等于该产品主键 ${product.id}，实际 ${filledId}`).toBe(
+      String(product.id)
+    );
 
     await submitDialog(dialog, /确定/);
 
     const toast = await waitForToast(page, 10_000);
-    expect(toast, `提交后应出现成功提示，实际 toast ${JSON.stringify(toast)}`).toContain('创建成功');
+    expect(toast, `提交后应出现成功提示，实际 toast ${JSON.stringify(toast)}`).toContain(
+      '创建成功'
+    );
     await dialog.waitFor({ state: 'hidden', timeout: 10_000 });
 
     // 后端复核，新流转卡确实挂在所建生产订单上且派生字段随单持久。
@@ -161,14 +169,10 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
       path: `/production/flow-cards/${Number(created?.id)}`,
       label: '[flow79] 流转卡',
     });
-    expect(
-      String(created?.product_name ?? ''),
-      '落库流转卡的产品名应与所选一致'
-    ).toBe(product.name);
-    expect(
-      String(created?.card_no ?? ''),
-      '落库流转卡应有服务端生成的卡号'
-    ).toBeTruthy();
+    expect(String(created?.product_name ?? ''), '落库流转卡的产品名应与所选一致').toBe(
+      product.name
+    );
+    expect(String(created?.card_no ?? ''), '落库流转卡应有服务端生成的卡号').toBeTruthy();
   });
 
   test('未选择生产订单直接提交被必填校验拦截且不建单', async ({ page }) => {
@@ -176,10 +180,7 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
     const { order } = await seedProductAndOrder(page);
 
     await page.goto(`${BASE_URL}/flow-cards`, { waitUntil: 'domcontentloaded' });
-    await page
-      .locator('.el-table, .el-empty, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
 
     const dialog = await openDialog(page, '新建流转卡');
 
@@ -204,9 +205,6 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
       'GET',
       `/production/flow-cards?production_order_id=${order.id}&page=1&page_size=20`
     );
-    expect(
-      (list?.items ?? []).length,
-      '被必填拦截的提交不应在后端落任何卡'
-    ).toBe(0);
+    expect((list?.items ?? []).length, '被必填拦截的提交不应在后端落任何卡').toBe(0);
   });
 });

@@ -1,8 +1,5 @@
 {
   "role": "tax_accountant",
-  "reachableRoutes": [
-    "/dashboard",
-    "/notification"
-  ],
+  "reachableRoutes": ["/dashboard", "/notification"],
   "provenance": "ci-mirrored"
 }

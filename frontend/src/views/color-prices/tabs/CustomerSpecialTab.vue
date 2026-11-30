@@ -253,7 +253,7 @@ const loadList = async () => {
   loading.value = true;
   try {
     const res = await getCustomerSpecialPriceList();
-    items.value = res.items || [];
+    items.value = res.data.items;
   } catch (e: unknown) {
     ElMessage.error(e instanceof Error ? e.message : String(e));
   } finally {

@@ -12,6 +12,9 @@
 import { test, expect } from './diagnose-fixture';
 import { pickSelectIn } from './flow/ui-helpers';
 
+const COLOR_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
+
 test.describe('色卡仓储管理 E2E 业务流程', () => {
   test('色卡列表加载：等待表格渲染 + 断言核心列存在', async ({ page }) => {
     // waitForResponse 必须注册在导航前：SPA 挂载即发 GET /color-cards，goto 之后再注册会漏接该请求
@@ -30,7 +33,7 @@ test.describe('色卡仓储管理 E2E 业务流程', () => {
       `GET /color-cards 应 200（4xx=权限或契约回归，不得当"已加载"放过），实际 ${listRes.status()} ${listBody.slice(0, 200)}`
     ).toBe(200);
     // 页面标题为 el-card header 内 <span> 纯文本（colorCards.list.title='色卡列表'），非 heading 角色
-    await expect(page.getByText('色卡列表').first()).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(COLOR_PANE).getByText('色卡列表')).toBeVisible({ timeout: 30000 });
 
     // 断言筛选条件区域可见（核心业务组件存在）
     await expect(page.getByText('色卡类型')).toBeVisible({ timeout: 30000 });
@@ -50,7 +53,10 @@ test.describe('色卡仓储管理 E2E 业务流程', () => {
     ).toBe(200);
 
     // 点击第一行的详情入口（不硬编码 id=1）
-    const firstDetail = page.locator('a:has-text("详情"), button:has-text("详情")').first();
+    const firstDetail = page
+      .locator(COLOR_PANE)
+      .getByRole('button', { name: '详情', exact: true })
+      .first();
     await expect(firstDetail, '列表应有可进入详情的入口').toBeVisible({ timeout: 30000 });
     // 同列表腿：waitForResponse 必须注册在 click 前，详情接口同机响应快，
     // click 之后再注册会漏接该请求恒 30s 超时。先建 promise，再 click，最后 await。
@@ -83,12 +89,14 @@ test.describe('色卡仓储管理 E2E 业务流程', () => {
     ).toBe(200);
     // 发放页标题为 el-card header 内 <span>（colorCards.issue.title='色卡发放管理'），非 heading 角色；
     // breadcrumb 也渲染 route meta.title='色卡发放管理'，需 .first() 避免 strict 多命中
-    await expect(page.getByText('色卡发放管理').first()).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(COLOR_PANE).getByText('色卡发放管理')).toBeVisible({
+      timeout: 30000,
+    });
   });
 
   test('色卡筛选条件区域：所有筛选项均可交互', async ({ page }) => {
     await page.goto('/color-cards/list');
-    await expect(page.getByText('色卡列表').first()).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(COLOR_PANE).getByText('色卡列表')).toBeVisible({ timeout: 30000 });
 
     // 断言筛选下拉框可打开。原代码直接 click 裸 .el-select，EP 把只读 combobox 内层 input
     // 叠在其上 → 偶发 placeholder 拦 pointer / element not stable → click 30s 超时（既往假红根因）。

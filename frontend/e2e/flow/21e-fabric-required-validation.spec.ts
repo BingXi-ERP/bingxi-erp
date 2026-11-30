@@ -12,6 +12,7 @@ import {
   failureCode,
   APP_ERROR_CODES,
 } from './helpers';
+import { activeWorkspacePane, visibleWorkspaceElement } from './ui-helpers';
 
 test.describe('面料单据专用字段全链路验证', () => {
   test.beforeEach(async ({ page }) => {
@@ -218,7 +219,7 @@ test.describe('面料单据专用字段全链路验证', () => {
     // 销售订单列表由 V2Table（el-table-v2 虚拟表格）渲染：表头单元格落在
     // .el-table-v2__header-cell（无障碍角色 columnheader），旧 el-table 的
     // .el-table__header th 在本页恒不存在，等它等于必超时。
-    const headers = page.locator('.el-table-v2__header-cell');
+    const headers = visibleWorkspaceElement(page, '.el-table-v2__header-cell');
     // 列表表头是真渲染出来的，不是固定等待几秒就能撞上：CI 上 workers=3 并发时
     // 首屏渲染常慢过 3 秒，固定 sleep 会让下面的计数拿到 0 而误报"表头没渲染"。
     await headers.first().waitFor({ state: 'visible', timeout: 30_000 });
@@ -245,13 +246,10 @@ test.describe('面料单据专用字段全链路验证', () => {
     await page.goto(`${BASE_URL}/inventory-transfer`);
     await page.waitForTimeout(3000);
 
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
 
     // 点击新建
-    const newBtn = page.locator('button:has-text("新建")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {

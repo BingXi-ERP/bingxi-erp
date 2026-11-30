@@ -220,7 +220,7 @@ const selectFromSearch = (item: FiveDimensionItem) => {
 </script>
 
 <template>
-  <div class="app-container">
+  <div class="app-container five-dimension-page">
     <div class="filter-container">
       <ElCard :title="t('fiveDimension.index.cardTitleParse')" class="parse-card">
         <ElRow :gutter="20">

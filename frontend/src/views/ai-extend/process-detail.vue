@@ -57,7 +57,7 @@ async function handleDelete() {
   try {
     await deleteProcessOptimization(model.value.id);
     ElMessage.success(t('aiExtend.process.deleted'));
-    router.replace('/ai-extend/process-optimization');
+    router.replace('/ai-extend?workspace_tab=process-optimization');
   } catch (e) {
     ElMessage.error(t('message.deleteFailed'));
   }

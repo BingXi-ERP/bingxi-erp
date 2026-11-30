@@ -1,0 +1,202 @@
+// 单据生命周期全景（状态词表 = 结构证据；流转边 = 行为证据，二者分开画）
+// 产出：flow-visualizer + graphviz ｜ 生成日期：2026-11-26
+// 关键判据（architecture-contract / business-application-fitness）：
+//   枚举值存在 ≠ 业务动作发生。backend/src/models/status/ 只证明词表与写入初值；
+//   一条流转边要有实线，需要 workflow/service 动作路径、状态机规则表或测试证据。
+//   虚线红边 = 词表支持该流转，但本轮未见动作路径证据（needs validation）。
+// 大小写：混用是刻意的（同一文件内并存两套），比较点与门控值必须逐字符相同。
+
+digraph lifecycle_states {
+    rankdir=TB;
+    nodesep=0.32;
+    ranksep=0.7;
+    fontname="Helvetica";
+    labelloc="t";
+    fontsize=17;
+    label="单据生命周期状态全景　·　来源 backend/src/models/status/（14 个词表文件，mod.rs:16-40 为 facade）\n实线 = 有动作路径证据　·　红虚线 = 词表支持但流转未证　·　蓝点线 = 终态";
+
+    node [shape=doublecircle, fontsize=10, style=filled, fillcolor="#eeeeee"];
+    edge [fontsize=9, arrowsize=0.6];
+
+    // ==================== 销售订单（证据最完整） ====================
+    subgraph cluster_so {
+        label="sales_order（小写词表）\nstatus/sales.rs:14-65　CREATE_INITIAL=draft　EDIT_OUT_EDGES=[]";
+        style="rounded"; color="#b45f06"; fontcolor="#b45f06"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#fce5cd", color="#b45f06"];
+
+        so_draft   [label="draft\n（写入初值，已证）"];
+        so_pending [label="pending"];
+        so_appr    [label="approved"];
+        so_rej     [label="rejected"];
+        so_pship   [label="partial_shipped"];
+        so_ship    [label="shipped"];
+        so_done    [label="completed", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+        so_cancel  [label="cancelled", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+
+        so_draft   -> so_pending [label="submit()\nso/order_workflow.rs:43", color="#38761d"];
+        so_pending -> so_appr    [label="approve()\norder_workflow.rs:127", color="#38761d"];
+        so_pending -> so_rej     [label="reject()", color="#38761d"];
+        so_appr    -> so_pship   [label="ship() 部分", color="#38761d"];
+        so_pship   -> so_ship    [label="ship()", color="#38761d"];
+        so_appr    -> so_ship    [label="ship() 整单", color="#38761d"];
+        so_ship    -> so_done    [label="完结", color="#38761d"];
+        so_appr    -> so_cancel  [label="cancel()", color="#38761d"];
+
+        so_note [label="PUT 不得手写状态：EDIT_OUT_EDGES=[]\n（status/sales.rs 常量，禁旁路改态）", shape=note, fontsize=9, fillcolor="#ffffff", color="#999999"];
+        so_draft -> so_note [style=invis];
+    }
+
+    // ==================== 销售退货（同文件内大写并存） ====================
+    subgraph cluster_sr {
+        label="sales_return（大写词表，与 sales_order 同文件并存）\nstatus/sales.rs:85-110";
+        style="rounded"; color="#cc0000"; fontcolor="#cc0000"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#f4cccc", color="#cc0000"];
+        sr_draft [label="DRAFT"];
+        sr_sub   [label="SUBMITTED"];
+        sr_appr  [label="APPROVED"];
+        sr_rej   [label="REJECTED"];
+        sr_done  [label="COMPLETED", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+
+        sr_draft -> sr_sub  [label="提交（services/sales_return_service.rs 1705 行）", color="#38761d"];
+        sr_sub   -> sr_appr [label="审批", color="#38761d"];
+        sr_sub   -> sr_rej  [label="驳回", color="#38761d", style=dotted];
+        sr_appr  -> sr_done [label="完成（红字对冲联动）", color="#38761d", style=dotted];
+    }
+
+    // ==================== 采购订单 ====================
+    subgraph cluster_po {
+        label="purchase_order（大写 9 态）\nstatus/purchase_inventory.rs:13-31";
+        style="rounded"; color="#7f6000"; fontcolor="#7f6000"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#fff2cc", color="#7f6000"];
+        po_draft [label="DRAFT"];
+        po_pend  [label="PENDING_APPROVAL"];
+        po_sub   [label="SUBMITTED"];
+        po_appr  [label="APPROVED"];
+        po_rej   [label="REJECTED"];
+        po_prec  [label="PARTIAL_RECEIVED"];
+        po_done  [label="COMPLETED", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+        po_close [label="CLOSED", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+        po_cxl   [label="CANCELLED", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+
+        po_draft -> po_pend [label="提交", color="#38761d"];
+        po_pend  -> po_appr [label="审批通过", color="#38761d"];
+        po_pend  -> po_rej  [label="驳回", color="#38761d", style=dotted];
+        po_appr  -> po_prec [label="收货（超收容差判定在此）", color="#38761d"];
+        po_prec  -> po_done [label="收满", color="#38761d", style=dotted];
+        po_appr  -> po_close [label="关闭", color="#38761d", style=dotted];
+        po_appr  -> po_cxl   [label="作废", color="#38761d", style=dotted];
+        po_sub   [label="SUBMITTED\n⚠ 与 PENDING_APPROVAL 并存，\n写入方与门控值是否同义未证", color="#cc0000", style="rounded,dashed", fillcolor="#ffffff"];
+    }
+
+    // ==================== 库存预留 ====================
+    subgraph cluster_res {
+        label="inventory_reservation（小写）\nstatus/purchase_inventory.rs";
+        style="rounded"; color="#674ea7"; fontcolor="#674ea7"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#e4d7f0", color="#674ea7"];
+        rs_p [label="pending"]; rs_l [label="locked"]; rs_c [label="consumed"]; rs_r [label="released"]; rs_x [label="cancelled"];
+        rs_p -> rs_l [label="提交锁定（stock 明细路径）", color="#38761d"];
+        rs_l -> rs_c [label="出库消耗", color="#38761d"];
+        rs_l -> rs_r [label="释放", color="#38761d", style=dotted];
+        rs_p -> rs_x [label="作废", color="#38761d", style=dotted];
+    }
+
+    // ==================== 盘点（注意：无 in_progress） ====================
+    subgraph cluster_cnt {
+        label="inventory_count（小写三态，⚠ 没有 in_progress）\nstatus/purchase_inventory.rs";
+        style="rounded"; color="#38761d"; fontcolor="#38761d"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#d9ead3", color="#38761d"];
+        ic_p [label="pending"]; ic_r [label="in_review"]; ic_c [label="completed", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+        ic_p -> ic_r [label="提交复核", color="#38761d", style=dotted];
+        ic_r -> ic_c [label="完成", color="#38761d", style=dotted];
+        ic_fake [label="in_progress —— 不存在\n任何按 in_progress 写的门控恒 false", shape=note, fontsize=9, fillcolor="#ffffff", color="#cc0000"];
+    }
+
+    // ==================== 流转卡（大小写双轨，风险点） ====================
+    subgraph cluster_fc {
+        label="flow_card（⚠ 小写九态 + 大写镜像态并存，双轨）\nstatus/production.rs:71-102";
+        style="rounded"; color="#45818d"; fontcolor="#45818d"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#cfe2f3", color="#45818d"];
+        fc_p [label="pending"]; fc_s [label="scheduled"]; fc_pr [label="preparing"]; fc_d [label="dyeing"];
+        fc_dd [label="dyed"]; fc_i [label="inspecting"]; fc_c [label="completed"]; fc_sh [label="shipped"]; fc_t [label="terminated"];
+        fc_upper [label="大写镜像：PENDING / SCHEDULED / COMPLETED / SHIPPED / TERMINATED\n⚠ 同义两套值，比较点必须逐字符对齐写入值", fillcolor="#ffffff", color="#cc0000", style="rounded,dashed"];
+        fc_p -> fc_s [label="排程", style=dotted, color="#38761d"];
+        fc_s -> fc_pr [label="准备", style=dotted, color="#38761d"];
+        fc_pr -> fc_d [label="领料进缸", color="#38761d"];
+        fc_d -> fc_dd [label="染色完成", color="#38761d", style=dotted];
+        fc_dd -> fc_i [label="检验", color="#38761d", style=dotted];
+        fc_i -> fc_c [label="合格", color="#38761d"];
+        fc_c -> fc_sh [label="出库", color="#38761d", style=dotted];
+        fc_p -> fc_t [label="终止", style=dotted, color="#38761d"];
+    }
+
+    // ==================== 缸号（DB 规则表驱动，16 态） ====================
+    subgraph cluster_db {
+        label="dye_batch 缸号　·　16 态由 DB 规则表驱动（范式①）\nstatus/quality_dyeing.rs:11-221 + services/dye_batch_state_machine_service.rs:1-14\n流转码/返工类型/操作类型另有词表";
+        style="rounded"; color="#660066"; fontcolor="#660066"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#ead1dc", color="#660066"];
+        db_p [label="pending_schedule"]; db_s [label="scheduled"]; db_pr [label="preparing"];
+        db_d [label="dyeing"]; db_w [label="washing"]; db_f [label="fixing"]; db_de [label="dehydrating"];
+        db_dr [label="drying"]; db_i [label="inspecting"]; db_st [label="stored"]; db_sh [label="shipped"];
+        db_rw [label="rework"]; db_oh [label="on_hold"]; db_c [label="cancelled"]; db_t [label="terminated"]; db_f2 [label="failed"];
+        db_p -> db_s [label="规则表允许", color="#38761d", style=dotted];
+        db_s -> db_pr [label="", color="#38761d", style=dotted];
+        db_pr -> db_d [label="进缸", color="#38761d"];
+        db_d -> db_w [label="", color="#38761d", style=dotted];
+        db_w -> db_f [label="", color="#38761d", style=dotted];
+        db_f -> db_de [label="", color="#38761d", style=dotted];
+        db_de -> db_dr [label="", color="#38761d", style=dotted];
+        db_dr -> db_i [label="", color="#38761d", style=dotted];
+        db_i -> db_st [label="合格入库", color="#38761d"];
+        db_i -> db_rw [label="返工（rework_type/status 词表）", color="#38761d", style=dotted];
+        db_i -> db_f2 [label="判废", color="#38761d", style=dotted];
+        db_st -> db_sh [label="出库", color="#38761d"];
+        db_d -> db_oh [label="挂起", color="#38761d", style=dotted];
+        db_rw -> db_d [label="返工回缸", color="#38761d", style=dotted];
+    }
+
+    // ==================== 定制订单（纯函数状态机，范式③） ====================
+    subgraph cluster_co {
+        label="custom_order　·　11 态，纯函数状态机（范式③）\nstatus/sales.rs:114-190 + utils/process_state_machine.rs:13-54";
+        style="rounded"; color="#134f5c"; fontcolor="#134f5c"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#d0e0e3", color="#134f5c"];
+        co_d [label="draft"]; co_l [label="lab_dip"]; co_q [label="quotation"]; co_y [label="yarn_purchasing"];
+        co_dy [label="dyeing"]; co_f [label="finishing"]; co_de [label="delivery"]; co_a [label="after_sales"];
+        co_c [label="change_pending"]; co_done [label="completed", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"]; co_x [label="cancelled", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+        co_d -> co_l -> co_q -> co_y -> co_dy -> co_f -> co_de [color="#38761d"];
+        co_de -> co_done [color="#38761d"];
+        co_done -> co_a [label="售后", color="#38761d", style=dotted];
+        co_q -> co_c [label="变更", color="#38761d", style=dotted];
+        co_c -> co_q [label="变更后回到报价", color="#38761d", style=dotted];
+        co_d -> co_x [label="作废", color="#38761d", style=dotted];
+    }
+
+    // ==================== 财务凭证与关账 ====================
+    subgraph cluster_fin {
+        label="voucher / accounting_period / ar / ap_reconciliation\nstatus/finance.rs:11-277";
+        style="rounded"; color="#45818d"; fontcolor="#45818d"; fontsize=12;
+        node [shape=box, style="rounded,filled", fillcolor="#cfe2f3", color="#45818d"];
+        v_d [label="voucher draft"]; v_s [label="submitted"]; v_r [label="reviewed"]; v_p [label="posted"];
+        v_d -> v_s [color="#38761d"]; v_s -> v_r [color="#38761d", style=dotted]; v_r -> v_p [label="过账", color="#38761d", style=dotted];
+        p_open [label="period OPEN"]; p_close [label="period CLOSE", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+        p_open -> p_close [label="关账", color="#38761d"];
+        ar_d [label="ar 对账 draft"]; ar_sent [label="sent"]; ar_conf [label="confirmed"]; ar_disp [label="disputed"]; ar_cl [label="closed", shape=doublecircle, fillcolor="#cfe2f3", color="#08427b"];
+        ar_d -> ar_sent [color="#38761d", style=dotted]; ar_sent -> ar_conf [color="#38761d", style=dotted];
+        ar_sent -> ar_disp [color="#38761d", style=dotted]; ar_conf -> ar_cl [color="#38761d", style=dotted];
+    }
+
+    // ==================== 状态机四范式并存（架构事实） ====================
+    subgraph cluster_meta {
+        label="统一状态机 trait 下并存 4 种范式（utils/state_machine_trait.rs:1-5）";
+        style="rounded,dashed"; color="#999999"; fontcolor="#666666"; fontsize=11;
+        node [shape=box, style="rounded,filled", fillcolor="#ffffff", color="#999999", fontsize=9];
+        m1 [label="① DB 规则表驱动\n缸号 dye_batch"];
+        m2 [label="② 枚举 + payload\n8D 质量报告"];
+        m3 [label="③ 纯函数状态机\n定制订单 custom_order"];
+        m4 [label="④ JSON 图遍历\nBPM 流程定义"];
+        m5 [label="⑤ 无框架：多数单据\n直接 service 内写 status 字符串"];
+    }
+
+    // 词表存在但流转未证 → 以注记形式点明，不画成已确认路径
+    gap_note [label="本轮未证的动作路径（不画实线）：\n· sales_return 的 COMPLETED 是否联动红字对冲\n· purchase_order 中 SUBMITTED 与 PENDING_APPROVAL 是否同义\n· flow_card 大写镜像态由谁写入", shape=note, fontsize=9, fillcolor="#ffffff", color="#cc0000"];
+    m5 -> gap_note [label="范式⑤ 的盲区", color="#cc0000", style=dashed];
+}

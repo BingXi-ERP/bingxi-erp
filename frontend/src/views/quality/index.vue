@@ -150,7 +150,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="created_by_name"
+          prop="created_by"
           :label="$t('quality.versionHistory.createdBy')"
           width="100"
         />
@@ -160,14 +160,10 @@
           width="160"
         />
         <el-table-column
-          prop="approved_by_name"
+          prop="approved_by"
           :label="$t('quality.versionHistory.approvedBy')"
           width="100"
-        >
-          <template #default="{ row }">
-            {{ row.approved_by_name || '-' }}
-          </template>
-        </el-table-column>
+        />
         <el-table-column
           prop="approved_at"
           :label="$t('quality.versionHistory.approvedAt')"
@@ -352,8 +348,7 @@ const fetchStandards = async () => {
   try {
     // v11 批次 173 P2-1 修复：const res: any 改为直接使用 API 返回类型
     const res = await getQualityStandardList();
-    // 安全检查：防止后端返回 data 为 null 时崩溃
-    standards.value = res.data || [];
+    standards.value = res.data;
   } catch (e: unknown) {
     logAuxLoadFailure('质量标准列表加载失败', e);
   } finally {
@@ -565,7 +560,7 @@ const viewVersionHistory = async (row: QualityStandard) => {
     // v11 批次 173 P2-1 修复：const res: any 改为直接使用 API 返回类型
     const res = await getQualityStandardVersions(row.id);
     // 安全检查：防止后端返回 data 为 null 时崩溃
-    versionHistoryList.value = res.data || [];
+    versionHistoryList.value = res.data;
     versionHistoryVisible.value = true;
   } catch (e: unknown) {
     // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫

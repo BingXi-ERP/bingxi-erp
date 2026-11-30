@@ -1,11 +1,8 @@
 {
   "role": "salesperson",
   "reachableRoutes": [
-    "/crm-enhanced",
-    "/crm/assignment",
-    "/crm/leads",
-    "/crm/opportunities",
-    "/crm/pool",
+    "/business-trace",
+    "/color-cards/list",
     "/customer",
     "/dashboard",
     "/notification",
@@ -13,9 +10,7 @@
     "/quotations/new",
     "/sales",
     "/sales-analysis",
-    "/sales-contract",
-    "/sales-price",
-    "/sales-returns"
+    "/wage"
   ],
   "provenance": "ci-mirrored"
 }

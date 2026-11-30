@@ -15,7 +15,7 @@ import {
   tryCleanup,
   type DyedSeedPiece,
 } from './helpers';
-import { pickListArray } from './ui-helpers';
+import { pickListArray, visibleWorkspaceTable } from './ui-helpers';
 import { columnIndex, rowByText, rowCellText, waitFirstRow } from './table-column';
 
 /**
@@ -138,7 +138,7 @@ async function openInspectionTable(page: Page): Promise<Locator> {
     page.getByRole('button', { name: '新建验布单' }),
     `未渲染验布管理页入口按钮，实际落点 ${page.url()}`
   ).toBeVisible({ timeout: 30_000 });
-  const table = page.locator('.el-table').first();
+  const table = visibleWorkspaceTable(page).first();
   await table.waitFor({ state: 'visible', timeout: 30_000 });
   await waitFirstRow(table);
   return table;

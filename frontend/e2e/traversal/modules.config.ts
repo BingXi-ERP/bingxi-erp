@@ -31,88 +31,136 @@ export interface TraversalModule {
   noCreate?: boolean;
 }
 
+const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
+  '/dashboard': ['main'],
+  '/customer': [
+    'profile',
+    'credit',
+    'pool',
+    'assignment',
+    'leads',
+    'opportunities',
+    'collaboration',
+    'analytics',
+  ],
+  '/quotations': ['main'],
+  '/sales': ['orders', 'returns', 'contracts', 'custom'],
+  '/color-cards/list': ['cards', 'issues', 'color-prices', 'batch-adjust', 'sales-price'],
+  '/sales-analysis': ['main'],
+  '/supplier': ['profile', 'evaluation', '360'],
+  '/purchase': [
+    'orders',
+    'receipts',
+    'inspections',
+    'returns',
+    'contracts',
+    'prices',
+    'outsourcing',
+  ],
+  '/product': ['products', 'sku-mapping', 'supplier-products', 'greige'],
+  '/production': ['plan', 'capacity', 'shortage', 'scheduling', 'gantt'],
+  '/dye-batch': [
+    'batches',
+    'recipes',
+    'lab-dip',
+    'bulk-approval',
+    'production-recipes',
+    'flow-cards',
+    'chemicals',
+  ],
+  '/wage': ['main', 'labor-contracts', 'social-insurance', 'occupational-health'],
+  '/inventory': ['main', 'batches', 'five-dimension'],
+  '/warehouse': ['main', 'count', 'transfer', 'adjustment'],
+  '/logistics': ['main', 'scanner'],
+  '/finance': ['main'],
+  '/ar': ['main', 'reconciliation', 'bad-debts', 'invoices'],
+  '/ap': ['main'],
+  '/voucher': ['vouchers', 'subjects', 'periods', 'adjustments', 'assist'],
+  '/fixed-assets': ['assets', 'fund', 'budget', 'budget-approvals', 'cost', 'currency'],
+  '/finance-report': ['reports', 'templates', 'analysis'],
+  '/quality': ['main', '8d', 'fabric-inspections'],
+  '/business-trace': ['trace', 'export', 'environmental', 'textile-safety', 'textile-master'],
+  '/bpm': ['main', 'definitions', 'templates', 'approval'],
+  '/ai-extend': ['overview', 'process-optimization', 'quality-prediction'],
+  '/omni-audit': ['omni', 'logs', 'slow-query'],
+  '/users': ['users', 'roles', 'departments', 'company', 'security'],
+  '/permissions': ['permissions', 'fields', 'data', 'governance'],
+  '/print-templates': ['templates', 'targets', 'export-approvals'],
+  '/notification': [
+    'notifications',
+    'oa',
+    'email',
+    'webhooks',
+    'api-gateway',
+    'payment-channels',
+    'import',
+  ],
+  '/system-update': ['main', 'failover', 'number-rules'],
+  '/advanced': ['main'],
+};
+
 /**
  * 全量模块清单（router/index.ts 真实路由映射）
  */
-export const TRAVERSAL_MODULES: TraversalModule[] = [
+const BASE_TRAVERSAL_MODULES: TraversalModule[] = [
   // ===== 核心域（router 根级）=====
   { id: 'dashboard', route: '/dashboard', domain: 'core', tier: 'C', noCreate: true },
   // 系统管理域的功能页：原 /system 聚合 Tab 已拆成独立路由，遍历面按页面逐条登记。
   // 一律 tier C 且 noCreate：与拆分前唯一的 /system 条目保持同等遍历强度，不新增写侧断言。
   { id: 'users', route: '/users', domain: 'core', tier: 'C', noCreate: true },
-  { id: 'roles', route: '/roles', domain: 'core', tier: 'C', noCreate: true },
-  { id: 'company', route: '/company', domain: 'core', tier: 'C', noCreate: true },
   { id: 'permissions', route: '/permissions', domain: 'core', tier: 'C', noCreate: true },
-  { id: 'field-permissions', route: '/field-permissions', domain: 'core', tier: 'C', noCreate: true },
-  { id: 'webhooks', route: '/webhooks', domain: 'core', tier: 'C', noCreate: true },
-  { id: 'departments', route: '/departments', domain: 'core', tier: 'A', listApi: '/departments' },
   { id: 'notification', route: '/notification', domain: 'core', tier: 'C', noCreate: true },
-  { id: 'data-permission', route: '/data-permission', domain: 'core', tier: 'C', noCreate: true },
   { id: 'omni-audit', route: '/omni-audit', domain: 'core', tier: 'C', noCreate: true },
   { id: 'business-trace', route: '/business-trace', domain: 'core', tier: 'C', noCreate: true },
   { id: 'components-demo', route: '/components-demo', domain: 'core', tier: 'C', noCreate: true },
   { id: 'workflow', route: '/workflow', domain: 'core', tier: 'C', noCreate: true },
-
-  // ===== system 域 =====
-  { id: 'payment-channels', route: '/system/payment-channels', domain: 'system', tier: 'C', listApi: '/payment-channels', noCreate: true },
-  { id: 'system-audit-log', route: '/system/audit-log', domain: 'system', tier: 'C', listApi: '/audit-logs', noCreate: true },
-  { id: 'system-number-rules', route: '/system/number-rules', domain: 'system', tier: 'C', listApi: '/system/number-rules', noCreate: true },
-  { id: 'system-export-approvals', route: '/system/export-approvals', domain: 'system', tier: 'C', listApi: '/export-approvals', noCreate: true },
-  { id: 'system-slow-query', route: '/system/slow-query', domain: 'system', tier: 'C', noCreate: true },
-  // listApi 必须是页面真正消费的那个端点：本页读 /reports/enhanced/templates（DB 表），
-  // 而 /report-templates 是 report_engine 的"预置模板"只读视图，指它会验到一条 UI 已不再走的链路。
-  { id: 'report-templates', route: '/report-templates', domain: 'system', tier: 'A', listApi: '/reports/enhanced/templates' },
   // print-templates 为内置模板只读展示（后端无创建端点），新建断言跳过
-  { id: 'print-templates', route: '/print-templates', domain: 'system', tier: 'A', listApi: '/print-templates', noCreate: true },
-  // print-targets 为打印机/池配置页：新建须按 kind 携带必需连接字段，通用遍历无法合成合法载荷，
-  // 故 noCreate（列表健康由 strict 探测覆盖，真实增删改由 74-... 打印目标持久化 spec 显式断言）。
-  { id: 'print-targets', route: '/print-targets', domain: 'system', tier: 'A', listApi: '/print-targets', noCreate: true },
-  { id: 'api-gateway', route: '/api-gateway', domain: 'system', tier: 'C', noCreate: true },
+  {
+    id: 'print-templates',
+    route: '/print-templates',
+    domain: 'system',
+    tier: 'A',
+    listApi: '/print-templates',
+    noCreate: true,
+  },
   { id: 'system-update', route: '/system-update', domain: 'system', tier: 'C', noCreate: true },
   { id: 'system-profile', route: '/system/profile', domain: 'system', tier: 'C', noCreate: true },
-  { id: 'admin-failover', route: '/admin/failover', domain: 'system', tier: 'C', noCreate: true },
-  { id: 'email', route: '/email', domain: 'system', tier: 'A', listApi: '/email-templates' },
-  { id: 'security', route: '/security', domain: 'system', tier: 'C', noCreate: true },
-  { id: 'security-two-factor', route: '/security/two-factor-setup', domain: 'system', tier: 'C', noCreate: true },
-  { id: 'security-change-password', route: '/security/change-password', domain: 'system', tier: 'C', noCreate: true },
-  { id: 'data-import', route: '/data-import', domain: 'system', tier: 'C', noCreate: true },
+  {
+    id: 'security-two-factor',
+    route: '/security/two-factor-setup',
+    domain: 'system',
+    tier: 'C',
+    noCreate: true,
+  },
+  {
+    id: 'security-change-password',
+    route: '/security/change-password',
+    domain: 'system',
+    tier: 'C',
+    noCreate: true,
+  },
 
   // ===== finance 域 =====
   { id: 'finance', route: '/finance', domain: 'finance', tier: 'C', noCreate: true },
+  { id: 'wage', route: '/wage', domain: 'finance', tier: 'C', noCreate: true },
   { id: 'voucher', route: '/voucher', domain: 'finance', tier: 'B', listApi: '/vouchers' },
-  // 科目集合 GET 注册在根级而非 /finance 前缀下：gl()（finance.rs:187 `.route("/subjects", get)`）
-  // 经 sub_routes()（finance.rs:1163/1165 merge）在 mod.rs:513 挂 /api/v1/erp
-  //（route-snapshot.txt:930 `GET /api/v1/erp/subjects`）。
-  { id: 'account-subject', route: '/account-subject', domain: 'finance', tier: 'A', listApi: '/subjects' },
-  // route-snapshot.txt:494 `GET /api/v1/erp/finance/accounting-periods`（账期挂在 /finance 前缀下）
-  { id: 'accounting-period', route: '/accounting-period', domain: 'finance', tier: 'A', listApi: '/finance/accounting-periods' },
   { id: 'finance-report', route: '/finance-report', domain: 'finance', tier: 'C', noCreate: true },
-  // 增强对账已并入本页第二页签（?tab=enhanced），旧 /ar-reconciliation/enhanced 仅为重定向，
-  // 重定向路由无组件不再登记为独立可达模块
-  { id: 'ar-reconciliation', route: '/ar-reconciliation', domain: 'finance', tier: 'B', listApi: '/ar-reconciliations' },
-  { id: 'fixed-assets', route: '/fixed-assets', domain: 'finance', tier: 'B', listApi: '/fixed-assets' },
-  { id: 'cost', route: '/cost', domain: 'finance', tier: 'C', noCreate: true },
-  { id: 'budget', route: '/budget', domain: 'finance', tier: 'B', listApi: '/budgets' },
-  { id: 'fund', route: '/fund', domain: 'finance', tier: 'C', noCreate: true },
-  { id: 'financial-analysis', route: '/financial-analysis', domain: 'finance', tier: 'C', noCreate: true },
-  { id: 'currency', route: '/currency', domain: 'finance', tier: 'A', listApi: '/exchange-rates' },
+  {
+    id: 'fixed-assets',
+    route: '/fixed-assets',
+    domain: 'finance',
+    tier: 'B',
+    listApi: '/fixed-assets',
+  },
   { id: 'ap', route: '/ap', domain: 'finance', tier: 'B', listApi: '/ap/invoices' },
   { id: 'ar', route: '/ar', domain: 'finance', tier: 'B', listApi: '/ar/invoices' },
-  { id: 'assist-accounting', route: '/assist-accounting', domain: 'finance', tier: 'C', noCreate: true },
 
   // ===== sales 域 =====
   { id: 'sales', route: '/sales', domain: 'sales', tier: 'C', noCreate: true },
-  // 三个 sales 子资源的集合 GET 均在 /sales 组下注册（mod.rs:462 nest /api/v1/erp/sales；
-  // sales_return_handler.rs:43 为 check-route-mount 白名单内的 handler 委托 router）：
-  // route-snapshot.txt:900 /sales/sales-returns、:890 /sales/sales-contracts、:895 /sales/sales-prices
-  { id: 'sales-returns', route: '/sales-returns', domain: 'sales', tier: 'B', listApi: '/sales/sales-returns' },
-  { id: 'sales-contract', route: '/sales-contract', domain: 'sales', tier: 'B', listApi: '/sales/sales-contracts' },
-  { id: 'sales-price', route: '/sales-price', domain: 'sales', tier: 'A', listApi: '/sales/sales-prices' },
   // 经营分析与 BI 多维分析合并为单入口双页签，登记唯一入口（旧 /bi/sales-analysis 为重定向）
   { id: 'sales-analysis', route: '/sales-analysis', domain: 'sales', tier: 'C', noCreate: true },
   { id: 'quotations', route: '/quotations', domain: 'sales', tier: 'B', listApi: '/quotations' },
   { id: 'quotations-new', route: '/quotations/new', domain: 'sales', tier: 'B', noCreate: true },
-  { id: 'custom-orders', route: '/custom-orders', domain: 'sales', tier: 'B', listApi: '/custom-orders' },
   // 本清单不登记 after-sales 模块：src/router/index.ts 无 /after-sales 路由，
   // 直达该地址人人 404。售后业务面真实入口是 /sales-returns 页面与
   // /custom-orders/{id}/after-sales/* 后端端点（打印族见 endpoints.config）。
@@ -120,77 +168,59 @@ export const TRAVERSAL_MODULES: TraversalModule[] = [
 
   // ===== purchase 域 =====
   { id: 'purchase', route: '/purchase', domain: 'purchase', tier: 'C', noCreate: true },
-  { id: 'purchase-receipt', route: '/purchase-receipt', domain: 'purchase', tier: 'B', listApi: '/purchase/receipts' },
-  // 两个 purchase 子资源集合 GET 在 /purchase 组下（mod.rs:511 nest；purchase.rs:227 合同
-  // get(list_contracts)、:273 价格 get(list_prices)）：route-snapshot.txt:798 /purchase/purchase-contracts、
-  // :802 /purchase/purchase-prices
-  { id: 'purchase-contract', route: '/purchase-contract', domain: 'purchase', tier: 'B', listApi: '/purchase/purchase-contracts' },
-  { id: 'purchase-price', route: '/purchase-price', domain: 'purchase', tier: 'A', listApi: '/purchase/purchase-prices' },
-  { id: 'purchase-inspection', route: '/purchase-inspection', domain: 'purchase', tier: 'B', listApi: '/purchase/inspections' },
-  { id: 'purchase-return', route: '/purchase-return', domain: 'purchase', tier: 'B', listApi: '/purchase/returns' },
-  {
-    id: 'supplier-evaluation',
-    route: '/supplier-evaluation',
-    domain: 'purchase',
-    tier: 'A',
-    // 真实注册路径在 /purchase 组下（route-snapshot.txt:820，且 src/api/supplier-evaluation.ts
-    // 的 13 处调用全部带前缀）；不带前缀会被权限中间件的白名单层
-    // （middleware/permission.rs:121 validate_route_whitelist）判 403——该层早于
-    // check_permission 内的 admin 短路（同文件 :497/:544），且 seg3 白名单是
-    // utils/path_utils.rs:12 is_module_prefix + :177 is_direct_resource 两个词表
-    // （:284-299 的枚举里有 suppliers 而无 supplier-evaluations），词表里没登记的
-    // 模块连 admin 也一样 403 ⇒ 与角色授权无关，补权限播种解不了这条红。
-    listApi: '/purchase/supplier-evaluations',
-  },
-
-  // ===== crm 域 =====
-  // 客户列表唯一入口为 /customer；原 /crm 页签并入 /crm-enhanced（含客户分级页签），
-  // 旧 /crm 仅为重定向不再登记
-  { id: 'crm-enhanced', route: '/crm-enhanced', domain: 'crm', tier: 'C', noCreate: true },
-  { id: 'crm-pool', route: '/crm/pool', domain: 'crm', tier: 'C', noCreate: true },
-  { id: 'crm-assignment', route: '/crm/assignment', domain: 'crm', tier: 'C', noCreate: true },
-  { id: 'crm-leads', route: '/crm/leads', domain: 'crm', tier: 'A', listApi: '/crm/leads' },
-  { id: 'crm-opportunities', route: '/crm/opportunities', domain: 'crm', tier: 'A', listApi: '/crm/opportunities' },
   // 客户集合 GET 在 /crm 组下（mod.rs:515 nest /api/v1/erp/crm）：route-snapshot.txt:359
-  { id: 'customer', route: '/customer', domain: 'crm', tier: 'A', listApi: '/crm/customers', uniqueKey: 'name' },
-  { id: 'customer-credit', route: '/customer-credit', domain: 'crm', tier: 'C', noCreate: true },
+  {
+    id: 'customer',
+    route: '/customer',
+    domain: 'crm',
+    tier: 'A',
+    listApi: '/crm/customers',
+    uniqueKey: 'name',
+  },
 
   // ===== supplier 域 =====
   // 供应商集合 GET 在 /purchase 组下（route-snapshot.txt:834）；根级只注册了
   // /suppliers/select 别名（snapshot:934），不存在根级集合 GET——不带前缀的 /suppliers
   // 打 GET 落 404，且 seg3 "suppliers" 虽在白名单（path_utils 词表）也无 GET 契约可寻。
-  { id: 'supplier', route: '/supplier', domain: 'supplier', tier: 'A', listApi: '/purchase/suppliers', uniqueKey: 'name' },
+  {
+    id: 'supplier',
+    route: '/supplier',
+    domain: 'supplier',
+    tier: 'A',
+    listApi: '/purchase/suppliers',
+    uniqueKey: 'name',
+  },
 
   // ===== product/fabric 域 =====
-  { id: 'product', route: '/product', domain: 'product', tier: 'A', listApi: '/products', uniqueKey: 'name' },
-  // 坯布/染整三资源集合 GET 在 /production 组下（mod.rs:514 nest；route-snapshot.txt:722
-  // /production/greige-fabrics、:687 /production/dye-recipes、:681 /production/dye-batches）
-  { id: 'greige-fabrics', route: '/greige-fabrics', domain: 'fabric', tier: 'A', listApi: '/production/greige-fabrics' },
-  { id: 'color-cards-list', route: '/color-cards/list', domain: 'fabric', tier: 'B', listApi: '/color-cards' },
-  { id: 'color-cards-issues', route: '/color-cards/issues', domain: 'fabric', tier: 'B', listApi: '/color-cards/issues' },
-  { id: 'color-prices-list', route: '/color-prices/list', domain: 'fabric', tier: 'A', listApi: '/color-prices' },
-  { id: 'color-prices-batch', route: '/color-prices/batch-adjust', domain: 'fabric', tier: 'C', noCreate: true },
-  { id: 'dye-recipe', route: '/dye-recipe', domain: 'fabric', tier: 'B', listApi: '/production/dye-recipes' },
-  { id: 'dye-batch', route: '/dye-batch', domain: 'fabric', tier: 'B', listApi: '/production/dye-batches' },
+  {
+    id: 'product',
+    route: '/product',
+    domain: 'product',
+    tier: 'A',
+    listApi: '/products',
+    uniqueKey: 'name',
+  },
+  {
+    id: 'color-cards-list',
+    route: '/color-cards/list',
+    domain: 'fabric',
+    tier: 'B',
+    listApi: '/color-cards',
+  },
+  {
+    id: 'dye-batch',
+    route: '/dye-batch',
+    domain: 'fabric',
+    tier: 'B',
+    listApi: '/production/dye-batches',
+  },
 
   // ===== inventory 域 =====
   { id: 'inventory', route: '/inventory', domain: 'inventory', tier: 'C', noCreate: true },
   { id: 'warehouse', route: '/warehouse', domain: 'inventory', tier: 'A', listApi: '/warehouses' },
-  { id: 'inventory-count', route: '/inventory-count', domain: 'inventory', tier: 'B', listApi: '/inventory/counts' },
-  // 调拨/调整集合 GET 在 /inventory 组下（route-snapshot.txt:576 /inventory/transfers、
-  // :552 /inventory/adjustments；根级无同名 GET——/transfers 只出现在 /fund-management/transfers(:540)，不同资源）
-  { id: 'inventory-transfer', route: '/inventory-transfer', domain: 'inventory', tier: 'B', listApi: '/inventory/transfers' },
-  { id: 'inventory-adjustment', route: '/inventory-adjustment', domain: 'inventory', tier: 'B', listApi: '/inventory/adjustments' },
-  { id: 'inventory-batch', route: '/inventory-batch', domain: 'inventory', tier: 'C', noCreate: true },
-  { id: 'five-dimension', route: '/five-dimension', domain: 'inventory', tier: 'C', noCreate: true },
-  { id: 'barcode-scanner', route: '/barcode-scanner', domain: 'inventory', tier: 'C', noCreate: true },
 
   // ===== production 域 =====
   { id: 'production', route: '/production', domain: 'production', tier: 'C', noCreate: true },
-  { id: 'capacity', route: '/capacity', domain: 'production', tier: 'C', noCreate: true },
-  { id: 'material-shortage', route: '/material-shortage', domain: 'production', tier: 'C', noCreate: true },
-  { id: 'scheduling', route: '/scheduling', domain: 'production', tier: 'C', noCreate: true },
-  { id: 'scheduling-gantt', route: '/scheduling/gantt', domain: 'production', tier: 'C', noCreate: true },
   // process-routes 不在本清单：前端 router/index.ts 无 /process-routes 路由、src/views
   // 下亦无对应页面组件，page.goto('/process-routes') 落到 catch-all/空白路由，
   // Tier A 的「新建」按钮断言必然 waitFor 超时。
@@ -199,31 +229,34 @@ export const TRAVERSAL_MODULES: TraversalModule[] = [
 
   // ===== quality 域 =====
   { id: 'quality', route: '/quality', domain: 'quality', tier: 'C', noCreate: true },
-  { id: 'quality-standards', route: '/quality-standards', domain: 'quality', tier: 'A', listApi: '/quality-standards' },
-  // 纺织品安全送检页与判定主数据页：两页各有「新建」入口，故取 Tier A。
-  // listApi 登记该页首次加载实际请求的集合腿，送检页取送检单列表。主数据页首屏并发请求
-  // 检测项目、限值规则、出口要求三条集合腿，本探针只登记其中检测项目一条作健康判据，
-  // 另两条腿的显式断言属待补的域内 spec 面。
-  { id: 'textile-safety', route: '/textile-safety', domain: 'quality', tier: 'A', listApi: '/textile-submissions' },
-  {
-    id: 'textile-safety-master',
-    route: '/textile-safety-master',
-    domain: 'quality',
-    tier: 'A',
-    listApi: '/textile-test-items',
-  },
 
   // ===== bpm 域 =====
   { id: 'bpm', route: '/bpm', domain: 'bpm', tier: 'C', noCreate: true },
-  { id: 'bpm-definitions', route: '/bpm/definitions', domain: 'bpm', tier: 'C', noCreate: true },
-  { id: 'bpm-templates', route: '/bpm/templates', domain: 'bpm', tier: 'C', noCreate: true },
-  { id: 'bpm-approval', route: '/bpm/approval', domain: 'bpm', tier: 'C', noCreate: true },
 
   // ===== advanced/ai 域 =====
   { id: 'advanced', route: '/advanced', domain: 'advanced', tier: 'C', noCreate: true },
   { id: 'ai-extend', route: '/ai-extend', domain: 'advanced', tier: 'C', noCreate: true },
-  { id: 'ai-extend-process-opt', route: '/ai-extend/process-optimization', domain: 'advanced', tier: 'C', noCreate: true },
-  { id: 'ai-extend-quality-pred', route: '/ai-extend/quality-prediction', domain: 'advanced', tier: 'C', noCreate: true },
+];
+
+function workspaceTabModules(): TraversalModule[] {
+  return Object.entries(WORKSPACE_TAB_KEYS).flatMap(([workspacePath, tabKeys]) => {
+    const base = BASE_TRAVERSAL_MODULES.find(module => module.route === workspacePath);
+    if (!base) {
+      throw new Error(`工作台 ${workspacePath} 缺少遍历基线，禁止静默跳过页签`);
+    }
+    return tabKeys.map(tabKey => ({
+      id: `${base.id}-tab-${tabKey}`,
+      route: `${workspacePath}?workspace_tab=${tabKey}`,
+      domain: base.domain,
+      tier: 'C',
+      noCreate: true,
+    }));
+  });
+}
+
+export const TRAVERSAL_MODULES: TraversalModule[] = [
+  ...BASE_TRAVERSAL_MODULES,
+  ...workspaceTabModules(),
 ];
 
 /**

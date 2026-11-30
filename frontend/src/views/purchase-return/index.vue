@@ -101,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { logger } from '@/utils/logger';
@@ -179,26 +179,74 @@ const onView = async (row: PurchaseReturn) => {
  * 从质检单跳转过来时（query.fromInspection），加载质检数据以新建态预填退货表单。
  * 与 quotation copy 同构：按源单 id 载入 → 新建态预填 → 保存走 POST 建新单。
  */
-async function handleFromInspection() {
-  const raw = route.query.fromInspection;
+function getInspectionId(raw = route.query.fromInspection) {
   const value = Array.isArray(raw) ? raw[0] : raw;
   const id = Number(value);
-  if (!Number.isFinite(id) || id <= 0) return;
-  // 清除 query 避免刷新后重复触发
-  router.replace({ path: '/purchase-return' });
-  isEdit.value = false;
-  const ok = await prRtn.prepareFromInspection(id);
-  if (ok) {
-    dialogVisible.value = true;
-  } else {
-    ElMessage.error(t('purchaseReturn.message.inspectionLoadFailed'));
+  return Number.isFinite(id) && id > 0 ? id : undefined;
+}
+
+let activeInspectionId: number | undefined;
+let queuedInspectionId: number | undefined;
+let completedInspectionId: number | undefined;
+
+async function processInspectionQueue() {
+  while (queuedInspectionId !== undefined) {
+    const inspectionId = queuedInspectionId;
+    queuedInspectionId = undefined;
+    if (getInspectionId() !== inspectionId) continue;
+    activeInspectionId = inspectionId;
+
+    let ok = false;
+    try {
+      ok = await prRtn.prepareFromInspection(inspectionId);
+    } catch (error) {
+      logger.error('Failed to prepare purchase return from inspection', { inspectionId, error });
+    }
+    activeInspectionId = undefined;
+
+    if (!ok) {
+      logger.error('Purchase return inspection prefill did not complete', { inspectionId });
+      if (getInspectionId() === inspectionId) {
+        ElMessage.error(t('purchaseReturn.message.inspectionLoadFailed'));
+      }
+      continue;
+    }
+    if (getInspectionId() !== inspectionId) continue;
+
+    try {
+      const remainingQuery = { ...route.query };
+      delete remainingQuery.fromInspection;
+      await router.replace({ path: route.path, query: remainingQuery, hash: route.hash });
+      if (getInspectionId() !== undefined) continue;
+      completedInspectionId = inspectionId;
+      isEdit.value = false;
+      dialogVisible.value = true;
+      logger.info('Purchase return inspection prefill completed', { inspectionId });
+    } catch (error) {
+      logger.error('Failed to clear purchase return inspection trigger', { inspectionId, error });
+      if (getInspectionId() === inspectionId) {
+        ElMessage.error(t('purchaseReturn.message.inspectionLoadFailed'));
+      }
+    }
   }
 }
 
-// 列表由 useTableApi setup 自动加载，onMounted 仅加载辅助数据 + 处理 fromInspection 预填
-onMounted(async () => {
+watch(
+  () => route.query.fromInspection,
+  raw => {
+    const inspectionId = getInspectionId(raw);
+    if (inspectionId === undefined) return;
+    if (inspectionId === activeInspectionId || inspectionId === completedInspectionId) return;
+    completedInspectionId = undefined;
+    queuedInspectionId = inspectionId;
+    if (activeInspectionId === undefined) void processInspectionQueue();
+  },
+  { immediate: true }
+);
+
+// 列表由 useTableApi setup 自动加载，onMounted 仅加载辅助数据
+onMounted(() => {
   prRtn.initLoad();
-  await handleFromInspection();
 });
 </script>
 

@@ -27,6 +27,9 @@ import {
 import { pickSelect } from '../flow/ui-helpers';
 import type { Page } from '@playwright/test';
 
+const PURCHASE_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
+
 const CLEANUP: Array<{ path: string; label: string }> = [];
 test.afterEach(async ({ page }) => {
   for (const c of CLEANUP.reverse()) await tryCleanup(page, 'DELETE', c.path, c.label);
@@ -88,17 +91,23 @@ test.describe('09 采购价格', () => {
 
   test('09-01 进入采购价格列表页', async ({ page }) => {
     await page.goto('/purchase-price');
-    await expect(page.getByText('采购价格管理')).toBeVisible({ timeout: 30000 });
-    await expect(page.getByRole('button', { name: '新建价格' })).toBeVisible();
-    await expect(page.locator('.el-table')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(PURCHASE_PANE).getByText('采购价格管理')).toBeVisible({
+      timeout: 30000,
+    });
+    await expect(
+      page.locator(PURCHASE_PANE).getByRole('button', { name: '新建价格' })
+    ).toBeVisible();
+    await expect(page.locator(PURCHASE_PANE).locator('.el-table')).toBeVisible({ timeout: 30000 });
   });
 
   test('09-02 新建采购价格（UI 建单 → 列表按 product_id 检索 + 详情回读确认落库）', async ({
     page,
   }) => {
     await page.goto('/purchase-price');
-    await expect(page.getByText('采购价格管理')).toBeVisible({ timeout: 30000 });
-    await page.getByRole('button', { name: '新建价格' }).click();
+    await expect(page.locator(PURCHASE_PANE).getByText('采购价格管理')).toBeVisible({
+      timeout: 30000,
+    });
+    await page.locator(PURCHASE_PANE).getByRole('button', { name: '新建价格' }).click();
     const dlg = page.locator('.el-dialog:visible');
     await expect(dlg).toBeVisible({ timeout: 30000 });
 
@@ -175,11 +184,13 @@ test.describe('09 采购价格', () => {
     const { id, price } = await seedPendingPrice(page);
 
     await page.goto('/purchase-price');
-    await expect(page.getByText('采购价格管理')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(PURCHASE_PANE).getByText('采购价格管理')).toBeVisible({
+      timeout: 30000,
+    });
     const row = page
+      .locator(PURCHASE_PANE)
       .locator('.el-table__row')
-      .filter({ hasText: `¥${price}` })
-      .first();
+      .filter({ hasText: `¥${price}` });
     await expect(row, '新建 pending 行应出现在列表第一页（后端 ID DESC）').toBeVisible({
       timeout: 30000,
     });

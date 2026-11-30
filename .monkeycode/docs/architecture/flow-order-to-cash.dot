@@ -1,0 +1,118 @@
+// 核心业务链路：销售订单 → 出库 → 应收 → 对账（当前态，含证据分层）
+// 产出：flow-visualizer + graphviz ｜ 生成日期：2026-11-26
+// 读法：
+//   节点主标签 = 业务动作（角色/动作/结果）；次行 = 技术证据位置。
+//   前缀 UI: = 仅由前端路由/表单/视图证实的界面可供性，不证明后端效果。
+//   实线深蓝框 = 后端行为已证实（service/事务/迁移/测试）；
+//   虚线灰框   = 结构支持但动作路径未逐一证实（inferred）；
+//   虚线红框   = unknown，本轮明确不可当作已验证。
+//   横向 = 同步 HTTP；点线 = 异步/周期/事件。
+// 布局 rankdir=TB（密集关系图面向 Canvas 预览首选纵向）。
+
+digraph flow_sales_order_to_cash {
+    rankdir=TB;
+    nodesep=0.4;
+    ranksep=0.75;
+    fontname="Helvetica";
+    labelloc="t";
+    fontsize=17;
+    label="销售到回款主链路　·　状态词表以写入方为准（backend/src/models/status/）\n事务边界：(*db).begin()，无 .transaction() 闭包（services 内命中 0）";
+
+    node [shape=box, style="rounded,filled", fontsize=10, fillcolor="#f7f9fc"];
+    edge [fontsize=9, color="#5b5b5b", arrowsize=0.6];
+
+    // ---------- 泳道 1：销售内勤 ----------
+    subgraph cluster_lane_sales {
+        label="角色：销售内勤"; style="rounded"; color="#b45f06"; fontcolor="#b45f06";
+        ui_create [label="UI: 新建销售订单表单\n提交 payload（不含 status 手改）\nfrontend/src/views/sales/", fillcolor="#fff2cc", color="#999999", style="rounded,dashed"];
+        h_create  [label="建单落库\n主表 + 明细 + 单据号同事务\nservices/so/order_crud.rs:103,510,735", fillcolor="#d9ead3", color="#38761d"];
+        docno     [label="单据号取号\n{前缀}{YYYYMMDD}{流水}\npg_advisory_xact_lock + UNIQUE 兜底重试\nutils/number_generator.rs:11,257-270,150-249", fillcolor="#d9ead3", color="#38761d"];
+        t_so      [label="Table: sales_orders\nid i32 / order_no / status=draft\ncustomer_id→customers FK\ncreated_by（无 user_id 列）", shape=cylinder, fillcolor="#cfe2f3", color="#38761d"];
+        t_items   [label="Table: sales_order_items\norder_id→sales_orders FK\nproduct_id→products FK", shape=cylinder, fillcolor="#cfe2f3", color="#38761d"];
+        so_status [label="状态 draft\nCREATE_INITIAL=draft\nEDIT_OUT_EDGES=[]（PUT 不得手写状态）\nstatus/sales.rs:14-65", fillcolor="#fce5cd", color="#38761d"];
+    }
+
+    // ---------- 泳道 2：审批 ----------
+    subgraph cluster_lane_approve {
+        label="角色：审批人（BPM）"; style="rounded"; color="#08427b"; fontcolor="#08427b";
+        ui_submit [label="UI: 提交审批按钮\nutils/sales-status.ts:61 可转合同态", fillcolor="#fff2cc", color="#999999", style="rounded,dashed"];
+        h_submit  [label="submit / approve / reject\n事务内流转 + 补偿事务\nservices/so/order_workflow.rs:43,127（compensating :335）", fillcolor="#d9ead3", color="#38761d"];
+        bpm       [label="BPM 实例/任务\nbpm_instance PROCESSING/COMPLETED/…\nbpm_task pending/completed/…\n会签/或签/加签由 config.node_modes 驱动", fillcolor="#d0e4f7", color="#38761d"];
+        st_flow   [label="draft → pending → approved | rejected\nstatus/sales.rs:14-65", fillcolor="#fce5cd", color="#38761d"];
+    }
+
+    // ---------- 泳道 3：仓库与履约 ----------
+    subgraph cluster_lane_fulfill {
+        label="角色：仓库 / 生产"; style="rounded"; color="#674ea7"; fontcolor="#674ea7";
+        fulfill   [label="履约来源判定\nfulfillment_source = production | stock | purchase（+NULL 合法）\nstatus/sales.rs:214-333", fillcolor="#e4d7f0", color="#38761d"];
+        h_reserve [label="库存预留\npending → locked → consumed | released | cancelled\nstatus/purchase_inventory.rs", fillcolor="#e4d7f0", color="#38761d"];
+        lock_dye  [label="锁缸（仅 stock 明细提交时锁）\n同事务、FIFO、不足整单拒绝、作废释放\n⚠ 口径已拍板，落地范围待回读主干实现", fillcolor="#ffffff", color="#d79b00", style="rounded,dashed"];
+        ui_ship   [label="UI: 出库单页面\nfrontend/src/views/sales (delivery)", fillcolor="#fff2cc", color="#999999", style="rounded,dashed"];
+        h_ship    [label="ship 流转 + 出库单落库\nsales_delivery: pending/shipped/cancelled", fillcolor="#d9ead3", color="#38761d"];
+        t_deliv   [label="Table: sales_delivery / sales_delivery_item\norder_id→sales_orders, customer_id→customers,\nwarehouse_id→warehouses（真实 FK）\nmigration/…/m0011:58-60,82-83", shape=cylinder, fillcolor="#cfe2f3", color="#38761d"];
+        st_ship   [label="approved → partial_shipped → shipped → completed", fillcolor="#fce5cd", color="#38761d"];
+    }
+
+    // ---------- 泳道 4：财务 ----------
+    subgraph cluster_lane_finance {
+        label="角色：财务"; style="rounded"; color="#45818d"; fontcolor="#45818d";
+        h_ar      [label="生成应收\nar 收款 pending/confirmed/cancelled\nservices/ar/ + ar_ops/", fillcolor="#cfe2f3", color="#38761d"];
+        t_so_amt  [label="Table: sales_orders 金额列\nsubtotal/tax_amount/discount_amount/\nshipping_cost/total_amount/paid_amount/balance_amount\n全 Decimal", shape=cylinder, fillcolor="#cfe2f3", color="#38761d"];
+        h_recon   [label="应收对账\nar_reconciliation: draft/sent/confirmed/disputed/closed\nMATCHED / PARTIAL / UNMATCHED", fillcolor="#cfe2f3", color="#38761d"];
+        t_recon   [label="Table: ar_reconciliations + items\nitems.reconciliation_id → ar_reconciliations（真实 FK）\n…/m0012_add_ap_ar_finance_analysis.rs:312", shape=cylinder, fillcolor="#cfe2f3", color="#38761d"];
+        h_bad     [label="账龄 → 坏账转销\naging_bucket current/30_days…over_1_year\nbad_debt_writeoff pending→finance_approved→approved", fillcolor="#f4cccc", color="#38761d"];
+        masking   [label="出参脱敏（非库内密文）\n非 admin 移除金额列\nservices/amount_visibility.rs:1-54,143", fillcolor="#fce5cd", color="#38761d"];
+    }
+
+    // ---------- 横切：控制面 ----------
+    subgraph cluster_lane_control {
+        label="横切控制面（每个业务动作都要过）"; style="rounded,dashed"; color="#cc0000"; fontcolor="#cc0000";
+        gate_perm [label="权限判定\n键由 URL 段推导 api/v1/erp/{seg3}/{seg4}\n未知资源 fail-closed 403\nmiddleware/permission.rs:212-223,318-364,125-127", fillcolor="#f4cccc", color="#38761d"];
+        gate_rls  [label="RLS 行级过滤\ntask-local GUC → 连接池 set_config\n⚠ 策略 fail-open（GUC 未设时放行）\n应用层 apply_data_scope 兜底\nmiddleware/rls_context.rs:1-21,42-49", fillcolor="#f4cccc", color="#cc0000"];
+        gate_idem [label="幂等 + HTTP 去重\nmiddleware/idempotency.rs / http_idempotency_guard", fillcolor="#f4cccc"];
+        gate_audit [label="审计落库（只追加）\naudit_log / omni_audit_log / pii_reveal_audit\nm0136_guard_audit_logs_append_only", fillcolor="#f4cccc", color="#38761d"];
+        gate_env  [label="响应信封\nApiResponse{code,data,message,total}\nPaginatedResponse{items,total,page,page_size}\nutils/response.rs:17-45", fillcolor="#fce5cd", color="#38761d"];
+        gate_ws   [label="实时通知\nPOST /ws/ticket 一次性票据 → GET /ws/notifications\n多实例广播经 Redis Pub/Sub\nwebsocket/notifications.rs + service_bootstrap.rs:144-154", fillcolor="#d0e4f7", color="#38761d"];
+    }
+
+    // ---------- 主路径（同步） ----------
+    ui_create -> h_create  [label="POST 提交表单（UI 证据止于此）", color="#b45f06"];
+    h_create  -> docno     [label="同事务取号", color="#38761d"];
+    h_create  -> t_so      [label="INSERT", color="#38761d"];
+    h_create  -> t_items   [label="INSERT 明细", color="#38761d"];
+    h_create  -> so_status [label="初始态", color="#b45f06"];
+    t_so      -> t_items   [label="1:N（DB FK）", color="#674ea7", style=dotted];
+    t_so      -> t_so_amt  [label="金额守恒列", color="#45818d", style=dotted];
+
+    ui_submit -> h_submit  [label="提交动作", color="#08427b"];
+    h_submit  -> bpm       [label="驱动审批实例", color="#08427b"];
+    h_submit  -> st_flow   [label="同事务流转", color="#b45f06"];
+    st_flow   -> fulfill   [label="approved 之后", color="#674ea7"];
+
+    fulfill   -> h_reserve [label="stock 来源", color="#674ea7"];
+    fulfill   -> lock_dye  [label="仅 stock 明细路径", color="#d79b00"];
+    fulfill   -> ui_ship   [label="production/purchase 来源先补齐", color="#999999", style=dotted];
+    ui_ship   -> h_ship    [label="UI 提交出库", color="#674ea7"];
+    h_ship    -> t_deliv   [label="INSERT（DB FK 已证）", color="#38761d"];
+    h_ship    -> st_ship   [label="shipped", color="#b45f06"];
+    h_reserve -> h_ship    [label="locked → consumed", color="#674ea7", style=dotted];
+
+    h_ship    -> h_ar      [label="出库驱动应收", color="#45818d"];
+    h_ar      -> h_recon   [label="对账", color="#45818d"];
+    h_recon   -> t_recon   [label="INSERT items", color="#38761d"];
+    h_recon   -> h_bad     [label="disputed / 超账龄", color="#cc0000", style=dotted];
+    h_ar      -> masking   [label="出参裁剪", color="#b45f06", style=dotted];
+
+    // ---------- 横切关系 ----------
+    gate_perm -> gate_rls  [label="CSRF 之后→鉴权→RLS", color="#cc0000", style=dotted];
+    ui_create -> gate_perm [label="每个入口都过", color="#cc0000", style=dotted];
+    h_submit  -> gate_audit [label="拒绝与流转都落审计", color="#cc0000", style=dotted];
+    h_ship    -> gate_ws   [label="状态变更推送", color="#08427b", style=dotted];
+    gate_env  -> ui_create [label="信封回给前端（键名=实体字段名）", color="#45818d", style=dotted];
+    gate_idem -> h_create [label="非幂等重放防护", color="#cc0000", style=dotted];
+
+    // ---------- 明确未验证的分支 ----------
+    payback [label="客户付款 → 通道回调\n⚠ UNKNOWN：本仓库未证实回调端点\n/webhooks 属 analytics 域", fillcolor="#ffffff", color="#cc0000", style="rounded,dashed"];
+    h_ar -> payback [label="收款结果回填（未证实来源）", color="#cc0000", style=dashed];
+    payback -> t_so_amt [label="paid_amount/balance_amount 更新路径 unknown", color="#cc0000", style=dashed];
+}

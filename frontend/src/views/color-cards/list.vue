@@ -8,7 +8,7 @@
             <el-button type="primary" :icon="Plus" @click="$router.push('/color-cards/create')">
               {{ $t('colorCards.list.create') }}
             </el-button>
-            <el-button :icon="Box" @click="$router.push('/color-cards/issues')">
+            <el-button :icon="Box" @click="$router.push('/color-cards/list?workspace_tab=issues')">
               {{ $t('colorCards.list.issueManagement') }}
             </el-button>
           </div>

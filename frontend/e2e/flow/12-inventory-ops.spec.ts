@@ -1,5 +1,5 @@
 import { test, expect } from '../diagnose-fixture';
-import { pickListArray } from './ui-helpers';
+import { pickListArray, visibleWorkspaceTable } from './ui-helpers';
 import {
   loginViaUI,
   apiCall,
@@ -200,12 +200,7 @@ test.describe('库存调拨完整流程', () => {
     // UI 验证：访问调拨列表页
     await page.goto('/inventory-transfer');
     await page.waitForTimeout(2000);
-    const tableVisible = await page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first()
-      .isVisible();
+    const tableVisible = await visibleWorkspaceTable(page).first().isVisible();
     expect(tableVisible).toBe(true);
   });
 

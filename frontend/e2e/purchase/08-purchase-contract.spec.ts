@@ -29,6 +29,9 @@ import {
 } from '../flow/helpers';
 import type { Page } from '@playwright/test';
 
+const PURCHASE_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
+
 const CLEANUP: Array<{ path: string; label: string }> = [];
 test.afterEach(async ({ page }) => {
   for (const c of CLEANUP.reverse()) await tryCleanup(page, 'DELETE', c.path, c.label);
@@ -78,13 +81,19 @@ async function gotoContractList(page: Page): Promise<void> {
   // 本批 08-03/08-04 的红是非确定性（同页 08-01/08-02 绿、且两例失败点不同）→ 属 CI 冷加载
   // 竞态而非源码/用例文案错。断言文案保持不变（不放宽），仅让导航容忍冷编译竞态。
   await safeGoto(page, '/purchase-contract');
-  await expect(page.getByText('采购合同管理')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(PURCHASE_PANE).getByText('采购合同管理')).toBeVisible({
+    timeout: 30000,
+  });
 }
 
 /** 在筛选栏按关键词（合同编号/名称）检索并触发查询 */
 async function filterByKeyword(page: Page, keyword: string): Promise<void> {
   // 以「关键词」label 锚定专属 el-input（PurchaseContractFilter.vue 唯一含该 label 的 form-item）
-  const keywordItem = page.locator('.el-form-item').filter({ hasText: '关键词' }).first();
+  const keywordItem = page
+    .locator(PURCHASE_PANE)
+    .locator('.el-form-item')
+    .filter({ hasText: '关键词' })
+    .first();
   const keywordInput = keywordItem.locator('input').first();
   // 先等待真实存在的关键词输入框可见，把「fill 30s 超时（元素不在/未挂载）」转成显式可见性
   // 断言——若筛选栏确未渲染，这里会以明确信息失败，而非泛化的 fill 超时（不掩盖真缺陷）。
@@ -92,7 +101,7 @@ async function filterByKeyword(page: Page, keyword: string): Promise<void> {
   // fill 超时（同页 08-01/08-02 用例绿），断言值与匹配方式保持不变，仅加显式可见等待。
   await expect(keywordInput, '采购合同筛选栏关键词输入框应可见').toBeVisible({ timeout: 30_000 });
   await keywordInput.fill(keyword);
-  await page.getByRole('button', { name: '查询', exact: true }).click();
+  await page.locator(PURCHASE_PANE).getByRole('button', { name: '查询', exact: true }).click();
 }
 
 test.describe('08 采购合同', () => {
@@ -103,8 +112,10 @@ test.describe('08 采购合同', () => {
 
   test('08-01 进入采购合同列表页', async ({ page }) => {
     await gotoContractList(page);
-    await expect(page.getByRole('button', { name: '新建合同' })).toBeVisible();
-    await expect(page.locator('.el-table')).toBeVisible({ timeout: 30000 });
+    await expect(
+      page.locator(PURCHASE_PANE).getByRole('button', { name: '新建合同' })
+    ).toBeVisible();
+    await expect(page.locator(PURCHASE_PANE).locator('.el-table')).toBeVisible({ timeout: 30000 });
   });
 
   test('08-02 新建采购合同（UI 建单 → 关键词回读确认落库且字段正确）', async ({ page }) => {
@@ -114,7 +125,7 @@ test.describe('08 采购合同', () => {
     const contractName = `E2E 合同 ${tag}`;
 
     await gotoContractList(page);
-    await page.getByRole('button', { name: '新建合同' }).click();
+    await page.locator(PURCHASE_PANE).getByRole('button', { name: '新建合同' }).click();
     const dlg = page.locator('.el-dialog:visible');
     await expect(dlg).toBeVisible({ timeout: 30000 });
 
@@ -211,7 +222,10 @@ test.describe('08 采购合同', () => {
 
     await gotoContractList(page);
     await filterByKeyword(page, contractNo);
-    const row = page.locator('.el-table__row').filter({ hasText: contractNo }).first();
+    const row = page
+      .locator(PURCHASE_PANE)
+      .locator('.el-table__row')
+      .filter({ hasText: contractNo });
     await expect(row, `列表未定位到草稿合同 ${contractNo}`).toBeVisible({ timeout: 10000 });
     await row.getByRole('button', { name: '审批', exact: true }).click();
     // approve 现要求通过理由必填：usePcProc.handleApprove 先经 promptApprovalReason(true) 采集
@@ -243,7 +257,10 @@ test.describe('08 采购合同', () => {
 
     await gotoContractList(page);
     await filterByKeyword(page, contractNo);
-    const row = page.locator('.el-table__row').filter({ hasText: contractNo }).first();
+    const row = page
+      .locator(PURCHASE_PANE)
+      .locator('.el-table__row')
+      .filter({ hasText: contractNo });
     // 执行按钮门控在 status==='active'（PurchaseContractTable.vue:120）——
     // 这是枢纽 Tab 从未满足过的渲染条件（其错用不存在的 pending）
     await expect(row.getByRole('button', { name: '执行', exact: true })).toBeVisible({

@@ -7,6 +7,8 @@ import {
   verifyRequiredValidation,
   closeDialogByX,
   formItemByExactLabel,
+  activeWorkspacePane,
+  visibleWorkspaceElement,
 } from './ui-helpers';
 
 test.describe('核心业务流程真实 UI 交互验证', () => {
@@ -28,16 +30,15 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
     expect(headerCount).toBeGreaterThan(0);
 
     // 搜索
-    const searchInput = page
-      .locator(
-        '.filter-card input, .filter-form input, input[placeholder*="订单"], input[placeholder*="供应商"]'
-      )
-      .first();
+    const searchInput = visibleWorkspaceElement(
+      page,
+      '.filter-card input, .filter-form input, input[placeholder*="订单"], input[placeholder*="供应商"]'
+    ).first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchInput.isVisible();
     if (searchVisible) {
       await searchInput.fill('测试');
-      const queryBtn = page.locator('button:has-text("查询")').first();
+      const queryBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
       await queryBtn.waitFor({ state: 'visible', timeout: 3000 });
       const queryVisible = await queryBtn.isVisible();
       if (queryVisible) {
@@ -77,15 +78,11 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   test('P2P 采购收货列表 UI', async ({ page }) => {
     await page.goto(`${BASE_URL}/purchase-receipt`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const table = visibleWorkspaceElement(
+      page,
+      '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper'
+    ).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
@@ -100,14 +97,15 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
     expect(tableVisible).toBe(true);
 
     // 搜索
-    const searchInput = page
-      .locator('input[placeholder*="订单"], input[placeholder*="客户"]')
-      .first();
+    const searchInput = visibleWorkspaceElement(
+      page,
+      'input[placeholder*="订单"], input[placeholder*="客户"]'
+    ).first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchInput.isVisible();
     if (searchVisible) {
       await searchInput.fill('测试');
-      const queryBtn = page.locator('button:has-text("查询")').first();
+      const queryBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
       await queryBtn.waitFor({ state: 'visible', timeout: 3000 });
       const queryVisible = await queryBtn.isVisible();
       if (queryVisible) {
@@ -304,7 +302,9 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
     ).toBeVisible();
 
     // 搜索：关键词框按表单 label 锚定（不用 placeholder 子串/位置选择器）
-    const searchInput = formItemByExactLabel(page, '关键词').locator('input').first();
+    const searchInput = formItemByExactLabel(activeWorkspacePane(page), '关键词')
+      .locator('input')
+      .first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     await searchInput.fill('admin');
     const queryBtn = page.getByRole('button', { name: '查询' }).first();
@@ -329,7 +329,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
     await page.goto(`${BASE_URL}/system/audit-log`);
     const filterForm = page.locator('[aria-label="审计日志筛选表单"]');
     await filterForm.waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page.locator('.el-table-v2').first();
+    const table = visibleWorkspaceElement(page, '.el-table-v2').first();
     await table.waitFor({ state: 'visible', timeout: 30_000 });
 
     const queryBtn = page.getByRole('button', { name: '查询' }).first();
@@ -351,7 +351,10 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
     expect(tableVisible).toBe(true);
 
     // 验证搜索区
-    const searchArea = page.locator('.el-card.filter-card, .filter-form, .el-form').first();
+    const searchArea = visibleWorkspaceElement(
+      page,
+      '.el-card.filter-card, .filter-form, .el-form'
+    ).first();
     await searchArea.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchArea.isVisible();
     if (searchVisible) {

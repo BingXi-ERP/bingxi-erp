@@ -23,6 +23,49 @@ function _genName(prefix: string): string {
 // 公共 UI 操作原语
 // ---------------------------------------------------------------------------
 
+const WORKSPACE_ACTIVE_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
+const WORKSPACE_TABLE = '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper';
+
+/** 工作台当前可见业务面板；隐藏面板仍留在 DOM，不能作为全页定位器的搜索范围。 */
+export function activeWorkspacePane(page: Page): Locator {
+  return page.locator(WORKSPACE_ACTIVE_PANE);
+}
+
+/** 在当前可见业务面板内定位可见元素；visible 过滤同时排除业务面板内部的未激活页签。 */
+export function visibleWorkspaceElement(page: Page, selector: string): Locator {
+  return activeWorkspacePane(page).locator(selector).filter({ visible: true });
+}
+
+/** 当前可见业务面板内的可见表格，保留标准表与虚拟表两种真实 DOM 形态。 */
+export function visibleWorkspaceTable(page: Page): Locator {
+  return visibleWorkspaceElement(page, WORKSPACE_TABLE);
+}
+
+/** 工作台外层页签导航，避免与业务面板内部的 el-tabs 混在一起计数或点击。 */
+export function workspaceOuterTabs(page: Page): Locator {
+  return page.locator('.workspace-tabs > .el-tabs__header [role="tablist"]');
+}
+
+/** 精确等待 canonical URL 的 pathname 与 query；工作台页签参数不得被忽略。 */
+export async function expectPageLocation(
+  page: Page,
+  pathname: string,
+  search: string,
+  message?: string,
+  timeout = 30_000
+): Promise<void> {
+  await expect
+    .poll(
+      () => {
+        const url = new URL(page.url());
+        return { pathname: url.pathname, search: url.search };
+      },
+      { message, timeout }
+    )
+    .toEqual({ pathname, search });
+}
+
 /** 通用对话框字段 kind 只按值类型区分 不指向任何具体控件形态 */
 type UiField =
   | { kind: 'input'; label: string; value: string }
@@ -2199,20 +2242,18 @@ export async function waitForToastGone(page: Page, timeout = 5000): Promise<void
 /** 访问页面并验证表格/容器已加载，返回表格 Locator */
 export async function visitAndVerifyTable(page: Page, path: string): Promise<Locator> {
   await page.goto(`${BASE_URL}${path}`);
-  const container = page
-    .locator(
-      '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty, .el-form'
-    )
-    .first();
-  await container
-    .waitFor({ state: 'visible', timeout: 30_000 })
-    .catch(e => console.error('[E2E] 操作失败:', (e as Error).message));
-  return page.locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper').first();
+  const workspace = page.locator('.workspace-tabs').first();
+  const table =
+    (await workspace.count()) > 0
+      ? visibleWorkspaceTable(page).first()
+      : page.locator(WORKSPACE_TABLE).filter({ visible: true }).first();
+  await table.waitFor({ state: 'visible', timeout: 30_000 });
+  return table;
 }
 
 /** 验证按钮可见且可点击 */
 export async function verifyButton(page: Page, text: string): Promise<boolean> {
-  const btn = page.locator(`button:has-text("${text}")`).first();
+  const btn = visibleWorkspaceElement(page, `button:has-text("${text}")`).first();
   await btn
     .waitFor({ state: 'visible', timeout: 5000 })
     .catch(e => console.error('[E2E] 操作失败:', (e as Error).message));
@@ -2226,7 +2267,7 @@ export async function verifyButton(page: Page, text: string): Promise<boolean> {
 
 /** 点击新建按钮并验证弹窗出现（基于 openDialog，消除 waitForTimeout(1000)） */
 export async function clickNewAndVerifyDialog(page: Page, btnText: string): Promise<boolean> {
-  const btn = page.locator(`button:has-text("${btnText}")`).first();
+  const btn = visibleWorkspaceElement(page, `button:has-text("${btnText}")`).first();
   // 按钮不可见或弹窗未出现=页面异常，直接失败暴露（失败必须修复，禁止静默返回 false）
   await btn.waitFor({ state: 'visible', timeout: 5000 });
   await btn.click();

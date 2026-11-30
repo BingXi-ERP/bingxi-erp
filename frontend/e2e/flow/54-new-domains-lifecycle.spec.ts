@@ -15,6 +15,7 @@ import {
   pickSelectIn,
   formItemByExactLabel,
   pickListArray,
+  visibleWorkspaceElement,
 } from './ui-helpers';
 // 产品类型单源常量（与后端 product_type 词表同源）：建品夹具取值必须经成员引用。
 import { PRODUCT_TYPE } from '../../src/constants/product-type';
@@ -55,7 +56,7 @@ test.describe.serial('新域业务流转链', () => {
     await loginViaUI(page);
     await ensureTestEntities(page);
     await page.goto(`${BASE_URL}/quality-8d`);
-    await expect(page.locator('.page')).toBeVisible();
+    await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     // 前置：创建真实客户+产品（外键约束 custom_orders_customer_id_fkey）
     const ts = Date.now().toString().slice(-6);
@@ -140,7 +141,7 @@ test.describe.serial('新域业务流转链', () => {
   test('坏账：计提（period_year/period_month）→ 确认 → 冲销状态呈现', async ({ page }) => {
     await loginViaUI(page);
     await page.goto(`${BASE_URL}/bad-debts`);
-    await expect(page.locator('.page')).toBeVisible();
+    await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     await page.getByRole('button', { name: '运行计提' }).click();
     // RunProvisionRequest { period_year, period_month } —— 默认值即当前年月
@@ -153,7 +154,7 @@ test.describe.serial('新域业务流转链', () => {
   test('验布：定级（inspected_yards 必填）→ 关闭', async ({ page }) => {
     await loginViaUI(page);
     await page.goto(`${BASE_URL}/fabric-inspections`);
-    await expect(page.locator('.page')).toBeVisible();
+    await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     // 新建：表单只预填验布日期（后端唯一必填项），其余留空即可建单。
     // run 4623 这里失败的真实原因是建单表单提交的是 fabric_batch_no/total_length_m
@@ -197,7 +198,9 @@ test.describe.serial('新域业务流转链', () => {
     await expect(page.locator('.el-message--success').first()).toBeVisible({ timeout: 8000 });
 
     // 定级：GradeInspectionRequest { inspected_yards, qualification_rate? }
-    const row = page.locator('.el-table__row').filter({ hasText: inspectionNo }).first();
+    const row = visibleWorkspaceElement(page, '.el-table__row')
+      .filter({ hasText: inspectionNo })
+      .first();
     await expect(row, `列表首页找不到刚建的验布单 ${inspectionNo}`).toBeVisible({
       timeout: 10_000,
     });
@@ -225,7 +228,7 @@ test.describe.serial('新域业务流转链', () => {
   test('社保：标记已缴（payment_date 必填）', async ({ page }) => {
     await loginViaUI(page);
     await page.goto(`${BASE_URL}/social-insurance`);
-    await expect(page.locator('.page')).toBeVisible();
+    await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     await page.getByRole('button', { name: '新建参保记录' }).click();
     // 对话框数值项为纯手写 el-input（步进控件已全项目禁用），按表单项标签定位真实 input。
@@ -254,7 +257,7 @@ test.describe.serial('新域业务流转链', () => {
     // mark_paid 门槛也要求 "pending"（social_insurance_service.rs:200-203/287）；前端
     // INSURANCE_STATUS_LABEL 与"标记已缴"v-if 已对齐 pending（标签值仍显示"未缴"），
     // 故此行显"未缴"、按钮可渲染。
-    const row = page.locator('.el-table__row', { hasText: '未缴' }).first();
+    const row = visibleWorkspaceElement(page, '.el-table__row').filter({ hasText: '未缴' }).first();
     await row.getByRole('button', { name: '标记已缴' }).click();
     // MarkPaidRequest { payment_date } 必填，默认今天
     const today = new Date().toISOString().slice(0, 10);
@@ -268,7 +271,7 @@ test.describe.serial('新域业务流转链', () => {
     await ensureTestEntities(page);
     const ctx = getCtx();
     await page.goto(`${BASE_URL}/outsourcing`);
-    await expect(page.locator('.page')).toBeVisible();
+    await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     // 前置说明，源码对发料匹号 fail-closed 属正确校验，须先造真实 AVAILABLE 生产匹再登记明细
     // 委外发料门控对 issue 无条件生效（outsourcing_ops/order.rs::issue_order 事务内
@@ -537,7 +540,7 @@ test.describe.serial('新域业务流转链', () => {
   test('客户协作：合同签署（contract_id+signed_by_user_id）→ 列表呈现', async ({ page }) => {
     await loginViaUI(page);
     await page.goto(`${BASE_URL}/customer-collab`);
-    await expect(page.locator('.page')).toBeVisible();
+    await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     await page.getByRole('button', { name: '签署合同' }).click();
     // 作用域限定到对话框：页面另有工具栏「签署合同」按钮，其可访问名包含「签署」子串，

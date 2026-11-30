@@ -51,11 +51,11 @@
           <el-icon><Download /></el-icon>
           {{ $t('exportApprovals.downloadMine') }}
         </el-button>
-        <el-button @click="router.push('/crm/pool')">
+        <el-button @click="router.push('/customer?workspace_tab=pool')">
           <el-icon><Coin /></el-icon>
           {{ $t('customer.index.button.pool') }}
         </el-button>
-        <el-button @click="router.push('/crm/assignment')">
+        <el-button @click="router.push('/customer?workspace_tab=assignment')">
           <el-icon><Share /></el-icon>
           {{ $t('customer.index.button.assignment') }}
         </el-button>

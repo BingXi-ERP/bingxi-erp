@@ -13,19 +13,28 @@
 
 import { test, expect } from './diagnose-fixture';
 
+const COLOR_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
+
 test.describe('面料多色号定价扩展', () => {
   test('1. 登录并访问色号价格列表', async ({ page }) => {
     await page.goto('/color-prices/list');
-    // 页面标题为 el-card header 内 <span>（colorPrices.list.title='色号价格列表'），非 heading 角色；
-    // breadcrumb 也渲染 route meta.title='色号价格列表'，需 .first() 避免 strict
-    await expect(page.getByText('色号价格列表').first()).toBeVisible({ timeout: 30000 });
+    // 卡片标题与内层页签同名，限定页头节点避免 strict mode violation。
+    await expect(
+      page.locator(COLOR_PANE).locator('.color-price-list .card-header span', {
+        hasText: '色号价格列表',
+      })
+    ).toBeVisible({ timeout: 30000 });
   });
 
   test('2. 详情页查看历史图表', async ({ page }) => {
     await page.goto('/color-prices/list');
     await page.waitForLoadState('networkidle');
     // 点击第一个详情链接（列表页应渲染详情入口；无入口=列表为空或页面异常，必须失败暴露）
-    const detailLink = page.locator('a:has-text("详情"), button:has-text("详情")').first();
+    const detailLink = page
+      .locator(COLOR_PANE)
+      .getByRole('button', { name: '详情', exact: true })
+      .first();
     await expect(detailLink, '[color-prices] 详情链接应可见').toBeVisible({ timeout: 30000 });
     await detailLink.click();
     await page.waitForLoadState('networkidle');

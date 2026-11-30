@@ -28,6 +28,9 @@ import {
 } from '../flow/helpers';
 import { pickSelect, pickSelectIn } from '../flow/ui-helpers';
 
+const PURCHASE_PANE =
+  '.workspace-tabs > .el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible';
+
 const CLEANUP: Array<{ path: string; label: string }> = [];
 test.afterEach(async ({ page }) => {
   for (const c of CLEANUP.reverse()) await tryCleanup(page, 'DELETE', c.path, c.label);
@@ -43,15 +46,19 @@ test.describe('10 采购退货', () => {
 
   test('10-01 进入采购退货列表页', async ({ page }) => {
     await page.goto('/purchase-return');
-    await expect(page.getByText('采购退货').first()).toBeVisible({ timeout: 30000 });
-    await expect(page.getByRole('button', { name: '新建退货单' })).toBeVisible();
-    await expect(page.locator('.el-table').first()).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(PURCHASE_PANE).getByText('采购退货')).toBeVisible({ timeout: 30000 });
+    await expect(
+      page.locator(PURCHASE_PANE).getByRole('button', { name: '新建退货单' })
+    ).toBeVisible();
+    await expect(page.locator(PURCHASE_PANE).locator('.el-table')).toBeVisible({ timeout: 30000 });
   });
 
   test('10-02 新建采购退货单（UI 建单 → 详情回读 + 列表按单号检索确认落库）', async ({ page }) => {
     await page.goto('/purchase-return');
-    await expect(page.getByRole('button', { name: '新建退货单' })).toBeVisible();
-    await page.getByRole('button', { name: '新建退货单' }).click();
+    await expect(
+      page.locator(PURCHASE_PANE).getByRole('button', { name: '新建退货单' })
+    ).toBeVisible();
+    await page.locator(PURCHASE_PANE).getByRole('button', { name: '新建退货单' }).click();
     const dlg = page.locator('.el-dialog:visible');
     await expect(dlg).toBeVisible({ timeout: 30000 });
 

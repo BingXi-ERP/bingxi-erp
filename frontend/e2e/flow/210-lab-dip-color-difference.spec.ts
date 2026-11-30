@@ -11,7 +11,7 @@ import {
   loginViaUI,
   tryCleanup,
 } from './helpers';
-import { pickListArray } from './ui-helpers';
+import { pickListArray, visibleWorkspaceTable } from './ui-helpers';
 import { columnIndex, rowByText, rowCellText, waitFirstRow } from './table-column';
 
 /**
@@ -128,7 +128,7 @@ async function openLabDipTable(page: Page): Promise<Locator> {
     page.getByRole('heading', { level: 2, name: '打样通知管理' }),
     `未渲染打样通知页标题，实际落点 ${page.url()}`
   ).toBeVisible({ timeout: 30_000 });
-  const table = page.locator('.el-table').first();
+  const table = visibleWorkspaceTable(page).first();
   await table.waitFor({ state: 'visible', timeout: 30_000 });
   await waitFirstRow(table);
   return table;

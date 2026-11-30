@@ -220,7 +220,7 @@ const canConvertContract = computed(() => {
 /** 转换成功（草稿合同已建）：跳到销售合同页继续审阅/提交审批 */
 function onConvertSuccess(contractId: number) {
   void contractId;
-  router.push('/sales-contract');
+  router.push('/sales?workspace_tab=contracts');
 }
 
 onMounted(async () => {

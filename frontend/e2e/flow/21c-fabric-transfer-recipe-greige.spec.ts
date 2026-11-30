@@ -12,6 +12,7 @@ import {
   seedDyedOutboundBundle,
   tryCleanup,
 } from './helpers';
+import { activeWorkspacePane, visibleWorkspaceElement } from './ui-helpers';
 // 产品类型单源常量（与后端 product_type 词表同源）：建品夹具取值必须经成员引用。
 import { PRODUCT_TYPE } from '../../src/constants/product-type';
 
@@ -326,13 +327,13 @@ test.describe('面料单据专用字段全链路验证', () => {
     await page.goto(`${BASE_URL}/dye-recipe`);
     await page.waitForTimeout(3000);
 
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
 
     // 验证列表有色号列
-    const headers = page.locator('.el-table__header th, .el-table__header-wrapper th');
+    const headers = visibleWorkspaceElement(
+      page,
+      '.el-table__header th, .el-table__header-wrapper th'
+    );
     const headerCount = await headers.count();
     const headerTexts: string[] = [];
     for (let i = 0; i < headerCount; i++) {

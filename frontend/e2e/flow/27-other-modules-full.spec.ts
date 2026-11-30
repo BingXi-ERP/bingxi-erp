@@ -15,6 +15,12 @@ import {
   trackPageHealth,
   assertPageHealthy,
 } from './helpers';
+import {
+  activeWorkspacePane,
+  expectPageLocation,
+  visibleWorkspaceElement,
+  visibleWorkspaceTable,
+} from './ui-helpers';
 
 test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   test.beforeEach(async ({ page }) => {
@@ -88,25 +94,19 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   test('采购合同列表 UI：搜索+新建', async ({ page }) => {
     await page.goto(`${BASE_URL}/purchase-contract`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const searchBtn = page.locator('button:has-text("查询")').first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const searchBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
     await searchBtn.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchBtn.isVisible();
     if (searchVisible) {
       await searchBtn.click();
       await page.waitForTimeout(2000);
-      const tableOk = await page
-        .locator(
-          '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-        )
-        .first()
-        .isVisible();
-      expect(tableOk).toBe(true);
+      await expect(visibleWorkspaceTable(page).first()).toBeVisible({ timeout: 5000 });
     }
-    const newBtn = page.locator('button:has-text("新建"), button:has-text("新增")').first();
+    const newBtn = visibleWorkspaceElement(
+      page,
+      'button:has-text("新建"), button:has-text("新增")'
+    ).first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -123,15 +123,8 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   test('采购价格列表 UI', async ({ page }) => {
     await page.goto(`${BASE_URL}/purchase-price`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
@@ -140,35 +133,27 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   test('供应商列表 UI：搜索+新建供应商弹窗', async ({ page }) => {
     await page.goto(`${BASE_URL}/supplier`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 搜索
-    const searchInput = page
-      .locator('input[placeholder*="供应商"], input[placeholder*="名称"]')
-      .first();
+    const searchInput = visibleWorkspaceElement(
+      page,
+      'input[placeholder*="供应商"], input[placeholder*="名称"]'
+    ).first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchInput.isVisible();
     if (searchVisible) {
       await searchInput.fill('测试');
-      const queryBtn = page.locator('button:has-text("查询")').first();
+      const queryBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
       await queryBtn.waitFor({ state: 'visible', timeout: 3000 });
       const btnVisible = await queryBtn.isVisible();
       if (btnVisible) {
         await queryBtn.click();
         await page.waitForTimeout(2000);
       }
-      const tableOk = await page
-        .locator(
-          '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-        )
-        .first()
-        .isVisible();
-      expect(tableOk).toBe(true);
+      await expect(visibleWorkspaceTable(page).first()).toBeVisible({ timeout: 5000 });
     }
     // 新建供应商
-    const newBtn = page.locator('button:has-text("新建供应商")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建供应商")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -203,15 +188,8 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   test('销售合同列表 UI', async ({ page }) => {
     await page.goto(`${BASE_URL}/sales-contract`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
@@ -220,15 +198,8 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   test('库存调整列表 UI', async ({ page }) => {
     await page.goto(`${BASE_URL}/inventory-adjustment`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
@@ -237,11 +208,11 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   test('定制订单列表 UI：新建+状态显示', async ({ page }) => {
     await page.goto(`${BASE_URL}/custom-orders`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const newBtn = page.locator('button:has-text("新建"), button:has-text("新增")').first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const newBtn = visibleWorkspaceElement(
+      page,
+      'button:has-text("新建"), button:has-text("新增")'
+    ).first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -303,31 +274,15 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
 
   test('坯布管理 UI 页面', async ({ page }) => {
     await page.goto(`${BASE_URL}/greige-fabrics`);
-    await page.waitForTimeout(3000);
-    await page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty, body'
-      )
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const bodyOk = await page.locator('body').isVisible();
-    expect(bodyOk).toBe(true);
+    await expectPageLocation(page, '/product', '?workspace_tab=greige');
+    await expect(page.locator('.greige-fabrics-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('销售退货列表 UI 页面', async ({ page }) => {
     await page.goto(`${BASE_URL}/sales-returns`);
     await page.waitForTimeout(3000);
-    await page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty, body'
-      )
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
-    const table = page
-      .locator(
-        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-      )
-      .first();
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
+    const table = visibleWorkspaceTable(page).first();
     await table.waitFor({ state: 'visible', timeout: 10_000 });
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
