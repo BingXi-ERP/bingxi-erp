@@ -68,11 +68,10 @@ pub struct AuthService {
 
 impl AuthService {
     /// 创建新的认证服务实例（# 参数；`db`: 数据库连接；`secret`: JWT 密钥）
-    pub fn new(db: Arc<DatabaseConnection>, secret: String) -> Self {
-        Self {
-            db,
-            encoding_key: EncodingKey::from_secret(secret.as_bytes()),
-        }
+    pub fn new(db: Arc<DatabaseConnection>, secret: String) -> Result<Self, AuthError> {
+        let encoding_key = EncodingKey::from_secret(secret.as_bytes())
+            .map_err(|e| AuthError::JwtError(e.to_string()))?;
+        Ok(Self { db, encoding_key })
     }
 }
 

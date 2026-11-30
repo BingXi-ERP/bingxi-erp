@@ -434,7 +434,7 @@ pub(crate) fn normalize_versions_for_compare(a: &str, b: &str) -> (Vec<u32>, Vec
 /// 解压单个 zip 条目到指定目录（含路径校验 + 权限掩码）
 /// 批次 323 v9 复审低危修复：从 extract_update_package 拆分，保持单一职责。；原函数 60+ 行混合了目录准备、循环遍历、路径校验、权限设置多种职责。；`pub(crate)`：apply 子模块的 `extract_update_package` 调用。；# 安全；路径校验：`enclosed_name` + `starts_with` 双重防护 Tar Slip 路径穿越；权限掩码：`set_safe_permissions` 重置 SUID/SGID/sticky bit（P0-2 修复）
 pub(crate) fn extract_zip_entry(
-    zip_entry: &mut zip::read::ZipFile,
+    zip_entry: &mut zip::read::ZipFile<'_, impl std::io::Read>,
     extract_dir: &Path,
 ) -> Result<u64, UpdateError> {
     // P1-03-6 修复：返回单文件解压字节数，供调用方累计总解压大小防 zip bomb
@@ -450,7 +450,7 @@ pub(crate) fn extract_zip_entry(
         ));
     }
 
-    if zip_entry.name().ends_with('/') {
+    if zip_entry.is_dir() {
         std::fs::create_dir_all(&outpath)?;
         // P0-2 修复（v9 复审）：目录权限掩码必须在目录分支内设置
         #[cfg(unix)]

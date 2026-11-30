@@ -235,7 +235,7 @@ pub async fn login(
     let (recent_ip_failures, recent_user_failures) =
         check_account_lockout(&state, &payload.username, &client_ip).await?;
 
-    let auth_service = AuthService::new(state.db.clone(), state.jwt_secret.clone());
+    let auth_service = AuthService::new(state.db.clone(), state.jwt_secret.clone())?;
     match auth_service
         .authenticate(&payload.username, &payload.password)
         .await
