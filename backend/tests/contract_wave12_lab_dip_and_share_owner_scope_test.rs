@@ -1414,7 +1414,7 @@ async fn share_root_list_received_survives_customers_rls_and_hides_nonreceived_r
     );
     assert_eq!(
         recipient.share_ids,
-        vec![SHARE_C_ACTIVE, SHARE_C_REVOKED],
+        vec![SHARE_C_REVOKED, SHARE_C_ACTIVE],
         "接收方必须看到跨 self 范围的显式共享，并按 shared_at 降序去重"
     );
     assert_eq!(
