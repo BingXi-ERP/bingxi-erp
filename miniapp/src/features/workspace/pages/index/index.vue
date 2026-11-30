@@ -92,7 +92,7 @@
 import { onShow, onUnload } from '@dcloudio/uni-app'
 import { onMounted, ref } from 'vue'
 import { useSessionStore } from '../../../auth'
-import { notificationService } from '../../../notifications/services/notifications'
+import { notificationService } from '../../../notifications'
 import { logger } from '../../../../shared/api/logger'
 import { isAppError } from '../../../../shared/api/response'
 import { t } from '../../../../shared/i18n'
