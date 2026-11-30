@@ -17,30 +17,37 @@ export function useNotificationCenter() {
   const unreadCount = ref(0)
   const status = ref<FeedStatus>('loading')
   const message = ref('')
+  let requestVersion = 0
+  let pendingFeeds: Promise<void[]> = Promise.resolve([])
 
-  async function refreshUnreadCount(): Promise<boolean> {
+  async function refreshUnreadCount(version: number): Promise<boolean> {
     try {
-      unreadCount.value = await notificationService.unreadCount()
-      logger.info('notifications.unread_count_refreshed', { count: unreadCount.value })
+      const count = await notificationService.unreadCount()
+      if (version === requestVersion) {
+        unreadCount.value = count
+        logger.info('notifications.unread_count_refreshed', { count })
+      }
       return true
     } catch (error) {
-      message.value = isAppError(error) ? error.message : t('notifications.loadFailed')
       logger.error('notifications.unread_count_failed', {
         code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
       })
+      if (version === requestVersion) {
+        message.value = isAppError(error) ? error.message : t('notifications.loadFailed')
+      }
       return false
     }
   }
 
   async function refresh() {
+    const version = ++requestVersion
     status.value = 'loading'
     message.value = ''
     // 三个读取并行发起；load()/refreshUnreadCount() 内部自捕获并置位状态，不会 reject
-    const [countOk] = await Promise.all([
-      refreshUnreadCount(),
-      notifications.load(),
-      announcements.load(),
-    ])
+    const count = refreshUnreadCount(version)
+    pendingFeeds = Promise.all([notifications.load(), announcements.load()])
+    const [countOk] = await Promise.all([count, pendingFeeds])
+    if (version !== requestVersion) return
     const failed =
       !countOk || notifications.status.value === 'error' || announcements.status.value === 'error'
     if (failed) {
@@ -68,8 +75,11 @@ export function useNotificationCenter() {
    * 以服务端计数为唯一事实源重拉，不做本地加减猜测；失败显式置 error。
    */
   async function onNotificationChanged() {
+    const version = ++requestVersion
     message.value = ''
-    const ok = await refreshUnreadCount()
+    // 计数回读接管聚合时，仍需等待当前列表读取完成后再计算最终状态。
+    const [ok] = await Promise.all([refreshUnreadCount(version), pendingFeeds])
+    if (version !== requestVersion) return
     if (!ok) {
       status.value = 'error'
     } else if (notifications.status.value === 'error') {

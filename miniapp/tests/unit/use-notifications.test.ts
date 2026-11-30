@@ -306,10 +306,12 @@ const announcement: OaAnnouncement = {
 
 function deferred<T>() {
   let resolve!: (value: T) => void
-  const promise = new Promise<T>((accept) => {
+  let reject!: (error: Error) => void
+  const promise = new Promise<T>((accept, fail) => {
     resolve = accept
+    reject = fail
   })
-  return { promise, resolve }
+  return { promise, resolve, reject }
 }
 
 describe.each(['notifications', 'announcements'] as const)('%s request ordering', (feed) => {
@@ -509,6 +511,107 @@ describe('useNotificationCenter', () => {
     const state = useNotificationCenter()
     await state.refresh()
     expect(state.status.value).toBe('empty')
+    expect(state.message.value).toBe('')
+  })
+
+  describe.each([
+    ['refresh', 'refresh'],
+    ['refresh', 'onNotificationChanged'],
+    ['onNotificationChanged', 'refresh'],
+    ['onNotificationChanged', 'onNotificationChanged'],
+  ] as const)('%s followed by %s', (olderAction, newerAction) => {
+    it.each([
+      { olderFails: false, newerFails: false },
+      { olderFails: false, newerFails: true },
+      { olderFails: true, newerFails: false },
+    ])(
+      'ignores stale count/state writes (olderFails=$olderFails, newerFails=$newerFails)',
+      async ({ olderFails, newerFails }) => {
+        successResponses()
+        const state = useNotificationCenter()
+        await state.refresh()
+        const oldCount = deferred<number>()
+        unreadCount.mockReturnValueOnce(oldCount.promise)
+        const older = state[olderAction]()
+        if (newerFails) {
+          unreadCount.mockRejectedValueOnce(
+            new AppError({ code: 'FORBIDDEN', message: 'newer failure' }),
+          )
+        } else {
+          unreadCount.mockResolvedValueOnce(3)
+        }
+        await state[newerAction]()
+
+        const expectLatestState = () => {
+          expect(state.unreadCount.value).toBe(newerFails ? 7 : 3)
+          expect(state.status.value).toBe(newerFails ? 'error' : 'success')
+          expect(state.message.value).toBe(newerFails ? 'newer failure' : '')
+        }
+        expectLatestState()
+        if (olderFails) {
+          oldCount.reject(new AppError({ code: 'NETWORK_ERROR', message: 'older failure' }))
+        } else {
+          oldCount.resolve(9)
+        }
+        await older
+
+        expectLatestState()
+        if (olderFails) {
+          expect(logger.error).toHaveBeenCalledWith('notifications.unread_count_failed', {
+            code: 'NETWORK_ERROR',
+          })
+        }
+      },
+    )
+  })
+
+  it('does not let an older refresh finish the aggregate while newer feeds are pending', async () => {
+    successResponses()
+    const state = useNotificationCenter()
+    await state.refresh()
+    const oldCount = deferred<number>()
+    unreadCount.mockReturnValueOnce(oldCount.promise)
+    const older = state.refresh()
+    const newNotifications = deferred<unknown>()
+    const newAnnouncements = deferred<unknown>()
+    list.mockReturnValueOnce(newNotifications.promise)
+    announcementList.mockReturnValueOnce(newAnnouncements.promise)
+    unreadCount.mockResolvedValueOnce(3)
+    const newer = state.refresh()
+
+    oldCount.resolve(9)
+    await older
+    expect(state.status.value).toBe('loading')
+    expect(state.message.value).toBe('')
+    expect(state.unreadCount.value).toBe(3)
+
+    newNotifications.resolve({ items: [], total: 0, page: 1, page_size: 10 })
+    newAnnouncements.resolve({ items: [], total: 0, page: 1, page_size: 10 })
+    await newer
+    expect(state.status.value).toBe('empty')
+    expect(state.message.value).toBe('')
+    expect(state.unreadCount.value).toBe(3)
+  })
+
+  it('finishes aggregation after a count-only update supersedes a refresh with pending feeds', async () => {
+    successResponses()
+    const notifications = deferred<unknown>()
+    const announcements = deferred<unknown>()
+    list.mockReturnValueOnce(notifications.promise)
+    announcementList.mockReturnValueOnce(announcements.promise)
+    const state = useNotificationCenter()
+    const refresh = state.refresh()
+    unreadCount.mockResolvedValueOnce(3)
+    const changed = state.onNotificationChanged()
+    await vi.waitFor(() => expect(state.unreadCount.value).toBe(3))
+    expect(state.status.value).toBe('loading')
+
+    notifications.resolve({ items: [unread], total: 1, page: 1, page_size: 10 })
+    announcements.resolve({ items: [announcement], total: 1, page: 1, page_size: 10 })
+    await Promise.all([refresh, changed])
+
+    expect(state.unreadCount.value).toBe(3)
+    expect(state.status.value).toBe('success')
     expect(state.message.value).toBe('')
   })
 
