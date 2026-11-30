@@ -337,6 +337,12 @@ export const enUS = {
     loadFailed: 'Failed to load messages, please retry',
     receivedAt: 'Received at',
     empty: 'No messages',
+    businessType: 'Business type',
+    openRelated: 'Open related item',
+    invalidRoute: 'Invalid page parameters',
+    status: 'Status',
+    type: 'Type',
+    all: 'All',
   },
   announcements: {
     title: 'Announcements',
@@ -347,6 +353,7 @@ export const enUS = {
     summary: 'Summary',
     empty: 'No announcements',
     loadFailed: 'Failed to load announcements, please retry',
+    forbidden: 'No permission to view announcements',
   },
   statusTag: {
     salesOrderDraft: 'Draft',

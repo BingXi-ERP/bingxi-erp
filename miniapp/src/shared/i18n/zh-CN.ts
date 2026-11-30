@@ -332,6 +332,12 @@ export const zhCN = {
     loadFailed: '消息加载失败，请重试',
     receivedAt: '接收时间',
     empty: '暂无消息',
+    businessType: '业务类型',
+    openRelated: '查看相关内容',
+    invalidRoute: '无效的页面参数',
+    status: '状态',
+    type: '类型',
+    all: '全部',
   },
   announcements: {
     title: '公告',
@@ -342,6 +348,7 @@ export const zhCN = {
     summary: '摘要',
     empty: '暂无公告',
     loadFailed: '公告加载失败，请重试',
+    forbidden: '无权查看公告',
   },
   statusTag: {
     salesOrderDraft: '草稿',

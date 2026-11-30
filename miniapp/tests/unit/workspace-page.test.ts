@@ -2,6 +2,37 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import WorkspacePage from '../../src/features/workspace/pages/index/index.vue'
 
+const harness = vi.hoisted(() => {
+  const listeners = new Map<string, Set<(...args: unknown[]) => void>>()
+  const on = vi.fn((event: string, callback: (...args: unknown[]) => void) => {
+    const callbacks = listeners.get(event) ?? new Set()
+    callbacks.add(callback)
+    listeners.set(event, callbacks)
+  })
+  const off = vi.fn((event: string, callback: (...args: unknown[]) => void) => {
+    listeners.get(event)?.delete(callback)
+  })
+  const emit = vi.fn((event: string, ...args: unknown[]) => {
+    listeners.get(event)?.forEach((callback) => callback(...args))
+  })
+  return {
+    on,
+    off,
+    emit,
+    listeners,
+    unreadCount: vi.fn(),
+    showHandlers: [] as Array<() => void>,
+    unloadHandlers: [] as Array<() => void>,
+  }
+})
+
+const { on, off, emit, unreadCount } = harness
+
+vi.mock('@dcloudio/uni-app', () => ({
+  onShow: (callback: () => void) => harness.showHandlers.push(callback),
+  onUnload: (callback: () => void) => harness.unloadHandlers.push(callback),
+}))
+
 const { dashboard, navigateTo, reLaunch, session, switchTab } = vi.hoisted(() => {
   const session = {
     user: {
@@ -44,9 +75,19 @@ const { dashboard, navigateTo, reLaunch, session, switchTab } = vi.hoisted(() =>
   return { dashboard, navigateTo: vi.fn(), reLaunch: vi.fn(), session, switchTab: vi.fn() }
 })
 
-vi.stubGlobal('uni', { navigateTo, reLaunch, switchTab })
+vi.stubGlobal('uni', {
+  navigateTo,
+  reLaunch,
+  switchTab,
+  $on: on,
+  $off: off,
+  $emit: emit,
+})
 vi.mock('../../src/features/auth/stores/session', () => ({
   useSessionStore: () => session,
+}))
+vi.mock('../../src/features/notifications/services/notifications', () => ({
+  notificationService: { unreadCount: harness.unreadCount },
 }))
 vi.mock('../../src/features/workspace/services/dashboard', () => ({
   dashboardService: dashboard,
@@ -67,7 +108,11 @@ const global = {
 describe('WorkspacePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    harness.listeners.clear()
+    harness.showHandlers.length = 0
+    harness.unloadHandlers.length = 0
     session.verify.mockResolvedValue('valid')
+    unreadCount.mockResolvedValue(3)
   })
 
   it('shows the authenticated user and only permission-controlled entries', async () => {
@@ -112,6 +157,44 @@ describe('WorkspacePage', () => {
     expect(switchTab).toHaveBeenCalledWith(
       expect.objectContaining({ url: '/features/workspace/pages/index/index' }),
     )
+  })
+
+  it('opens the notification center through the registered route with the real unread count', async () => {
+    const wrapper = mount(WorkspacePage, { global })
+    await flushPromises()
+
+    expect(unreadCount).toHaveBeenCalledOnce()
+    expect(wrapper.find('[data-test="workspace-unread-badge"]').text()).toContain('3')
+    await wrapper.find('[data-test="workspace-notifications"]').trigger('click')
+
+    expect(navigateTo).toHaveBeenCalledWith({
+      url: '/features/notifications/pages/center/index',
+    })
+  })
+
+  it('re-reads the unread count when notifications change', async () => {
+    unreadCount.mockResolvedValueOnce(3).mockResolvedValue(7)
+    const wrapper = mount(WorkspacePage, { global })
+    await flushPromises()
+
+    emit('notifications:changed')
+    await flushPromises()
+
+    expect(unreadCount).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="workspace-unread-badge"]').text()).toContain('7')
+  })
+
+  it('refreshes the unread count when the workspace is shown again', async () => {
+    unreadCount.mockResolvedValueOnce(3).mockResolvedValue(5)
+    mount(WorkspacePage, { global })
+    await flushPromises()
+
+    // 首次 onShow 紧随 onMounted，第二次出现才回读。
+    harness.showHandlers.at(-1)?.()
+    harness.showHandlers.at(-1)?.()
+    await flushPromises()
+
+    expect(unreadCount).toHaveBeenCalledTimes(2)
   })
 
   it('opens sales returns through the registered route when permitted', async () => {
