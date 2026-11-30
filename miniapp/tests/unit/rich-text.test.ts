@@ -50,6 +50,18 @@ describe('sanitizeRichText', () => {
     expect(JSON.stringify(nodes)).toContain('keep me')
   })
 
+  it('strips href from non-anchor allowed tags even when the route is whitelisted', () => {
+    const nodes = sanitizeRichText(
+      '<p href="/features/orders/pages/detail/index?id=1">para</p><strong href="/features/customers/pages/detail/index">bold</strong>',
+    )
+    expect(nodes).toHaveLength(2)
+    expect(nodes[0]?.name).toBe('p')
+    expect(nodes[0]?.attrs).toBeUndefined()
+    expect(nodes[1]?.name).toBe('strong')
+    expect(nodes[1]?.attrs).toBeUndefined()
+    expect(JSON.stringify(nodes)).not.toContain('href')
+  })
+
   it.each(['onclick', 'onerror', 'onload', 'style'] as const)(
     'drops the %s attribute from allowed tags',
     (attr) => {

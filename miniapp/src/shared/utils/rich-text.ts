@@ -81,8 +81,10 @@ function walk(node: DomNode): RichTextNode[] {
     if (DROP_TAGS.has(node.name)) return []
     if (!ALLOWED_TAGS.has(node.name)) return DomUtils.getChildren(node).flatMap(walk)
     const result: RichTextNode = { name: node.name }
-    const href = node.attribs.href ? safeHref(node.attribs.href) : undefined
-    if (href) result.attrs = { href }
+    if (node.name === 'a') {
+      const href = node.attribs.href ? safeHref(node.attribs.href) : undefined
+      if (href) result.attrs = { href }
+    }
     const children = DomUtils.getChildren(node).flatMap(walk)
     if (children.length > 0) result.children = children
     return [result]
