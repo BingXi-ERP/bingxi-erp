@@ -7,7 +7,6 @@ on:
       - "backend/**"
       - "rust-toolchain.toml"
       - "scripts/ci/install-wechat-devtools.ps1"
-      - "scripts/ci/start-miniapp-devtools-login.mjs"
       - "scripts/ci/start-miniapp-automator.mjs"
       - "scripts/ci/start-miniapp-e2e-backend.sh"
       - "scripts/ci/scan-miniapp-e2e-artifacts.mjs"
@@ -101,7 +100,7 @@ jobs:
         run: npm --prefix miniapp ci
 
       - name: 验证 Windows automator 启动器
-        run: npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts tests/unit/devtools-login.test.ts
+        run: npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts
 
       - name: 制品敏感信息扫描器反向自证
         run: node scripts/ci/scan-miniapp-e2e-artifacts.mjs --self-test
@@ -151,20 +150,6 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/install-wechat-devtools.ps1
 
-      - name: 生成开发者工具一次性登录二维码
-        run: node scripts/ci/start-miniapp-devtools-login.mjs start --cli "$env:WECHAT_DEVTOOLS_CLI" --results "$env:GITHUB_WORKSPACE/miniapp/test-results" --timeout-ms 120000
-
-      - name: 上传一次性登录二维码
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: miniapp-devtools-login-qr
-          path: miniapp/test-results/devtools-login-qr.*
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: 等待测试微信扫码登录
-        run: node scripts/ci/start-miniapp-devtools-login.mjs wait --cli "$env:WECHAT_DEVTOOLS_CLI" --results "$env:GITHUB_WORKSPACE/miniapp/test-results" --timeout-ms 180000
-
       - name: 构建小程序
         run: npm --prefix miniapp run build:mp-weixin
 
@@ -194,7 +179,6 @@ jobs:
             $backendPid = [int](Get-Content -LiteralPath $backendPidFile -Raw).Trim()
             Stop-Process -Id $backendPid -Force -ErrorAction SilentlyContinue
           }
-          node scripts/ci/start-miniapp-devtools-login.mjs cleanup --results "$env:GITHUB_WORKSPACE/miniapp/test-results"
           node scripts/ci/start-miniapp-automator.mjs --cleanup --cli $env:WECHAT_DEVTOOLS_CLI --results "$env:GITHUB_WORKSPACE/miniapp/test-results"
           $cleanupExitCode = $LASTEXITCODE
           if (Get-Service -Name 'postgresql-x64-17' -ErrorAction SilentlyContinue) {

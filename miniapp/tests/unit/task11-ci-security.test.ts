@@ -111,7 +111,7 @@ describe('Task 11 CI security regressions', () => {
     expect(testIndex).toBeGreaterThan(installIndex)
     expect(ideIndex).toBeGreaterThan(testIndex)
     expect(workflow).toContain(
-      'npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts tests/unit/devtools-login.test.ts',
+      'npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts',
     )
     expect(workflow).toContain('$cleanupExitCode = $LASTEXITCODE')
     expect(workflow).toContain('throw "automator/IDE 清理失败，退出码：$cleanupExitCode"')
@@ -161,24 +161,15 @@ describe('Task 11 CI security regressions', () => {
     expect(workflow).toContain('miniapp/test-results/exit-code.txt')
   })
 
-  it('uploads only the one-time login QR and always cleans the login process', () => {
+  it('keeps human QR login out of CI and retains the real automator runtime', () => {
     const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
-    const qrUpload = workflow
-      .slice(workflow.indexOf('- name: 上传一次性登录二维码'))
-      .split(/\r?\n {6}- /, 1)[0]
 
-    expect(qrUpload).toContain('name: miniapp-devtools-login-qr')
-    expect(qrUpload).toContain('path: miniapp/test-results/devtools-login-qr.*')
-    expect(qrUpload).toContain('retention-days: 1')
-    expect(qrUpload).not.toContain('devtools-login.log')
-    expect(qrUpload).not.toContain('.devtools-login-raw.log')
-    expect(workflow).toContain('start-miniapp-devtools-login.mjs start')
-    expect(workflow).toContain('start-miniapp-devtools-login.mjs wait')
-    expect(workflow).toContain('start-miniapp-devtools-login.mjs cleanup')
-    expect(workflow).toContain('start --cli "$env:WECHAT_DEVTOOLS_CLI"')
-    expect(workflow).toContain('wait --cli "$env:WECHAT_DEVTOOLS_CLI"')
-    expect(workflow).toContain('--timeout-ms 120000')
-    expect(workflow).toContain('--results "$env:GITHUB_WORKSPACE/miniapp/test-results"')
+    expect(workflow).not.toContain('start-miniapp-devtools-login.mjs')
+    expect(workflow).not.toContain('devtools-login-qr')
+    expect(workflow).not.toContain('等待测试微信扫码登录')
+    expect(workflow).toContain('node scripts/ci/start-miniapp-automator.mjs')
+    expect(workflow).toContain('npm --prefix miniapp run test:e2e')
+    expect(workflow).toContain('--cleanup --cli $env:WECHAT_DEVTOOLS_CLI')
   })
 
   it('requires a dedicated real test appid for automator E2E', () => {

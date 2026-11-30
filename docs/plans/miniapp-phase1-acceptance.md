@@ -9,6 +9,12 @@
 
 > 本文件不把“未运行”写成通过，不伪造 workflow run、制品、包体积或风险批准。勾选只在对应证据存在后更新。
 
+### 2026-11-30 运行时登录口径修正
+
+- CI 不再生成/上传开发者工具二维码，也不等待人工扫码；隔离的未登录 profile 已证明真实 IDE 与 automator 可启动，且运行时 `wx.login` 返回 32 位 code、`errMsg=login:ok`。
+- 本机微信开发者工具 MCP 已验证 `loginExpired=false`、项目打开、登录页渲染、未登录工作台路由守卫、空账号真实 `/auth/login` 失败提示；完整业务 E2E 仍必须由真实后端证明。
+- 本次静态门复验：43 files / 581 tests、contract 53/0、pages 21/0、architecture/source/size 均通过，`MINIAPP_SIZE totalKb=575 limitKb=2048`。总体状态继续为 **BLOCKED / NOT ACCEPTED**。
+
 ## 1. 验收结论与阻断边界
 
 | 类别         | 当前结论                                                             | 证据 / 下一步                                                                             | 负责人           |
@@ -123,10 +129,10 @@ Vite 6.4.6 升级后的审计摘要：`{"info":0,"low":13,"moderate":20,"high":0
 | 工作流           | [miniapp-checks.yml](../../.github/workflows/miniapp-checks.yml)                 | [miniapp-e2e.yml](../../.github/workflows/miniapp-e2e.yml)                       |
 | head SHA         | `fc428a8da409820da80ab553274353bd9047c507`                                       | `0a56e736ebfce59d598256bb047a0584295eb978`                                       |
 | Workflow run     | [46224547350](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46224547350) | [46235574341](https://github.com/BingXi-ERP/bingxi-erp/actions/runs/46235574341) |
-| Job / conclusion | `static`: **success**                                                            | `e2e`: **failure**；`touristappid` 被自动化项目导入拒绝                         |
+| Job / conclusion | `static`: **success**                                                            | `e2e`: **failure**；`touristappid` 被自动化项目导入拒绝                          |
 | 主包体积         | **436KB / 2048KB**                                                               | 不适用                                                                           |
 | E2E 数量         | 不适用                                                                           | 源码定义 2 条；实际执行 0 条                                                     |
-| E2E 制品         | 不适用                                                                           | `ide-open.log` 为 HTTP 500 / code 10；IDE 日志确认 AppID 无效                     |
+| E2E 制品         | 不适用                                                                           | `ide-open.log` 为 HTTP 500 / code 10；IDE 日志确认 AppID 无效                    |
 | 制品路径         | `miniapp-npm-audit-report`                                                       | automator 启动后才可生成并审查 `miniapp-e2e-results`                             |
 
 此外必须在现有 Rust CI 中记录新增后端集成测试的 PostgreSQL job 名称、run URL、head SHA 与 conclusion。不得用 Windows E2E 的“后端构建成功”替代数据库集成测试证据。
