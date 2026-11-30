@@ -316,6 +316,7 @@ export function collectLegacyNavigationReferences(
     const file = path.relative(FRONTEND_ROOT, absolutePath).split(path.sep).join('/');
     if (NAVIGATION_REGISTRY_FILES.has(file)) continue;
     const source = readFrontendSource(file);
+    if (!retiredPaths.some(retiredPath => source.includes(retiredPath))) continue;
     if (file.endsWith('.vue')) {
       references.push(...collectVueReferences(source, file, retiredPathSet));
     } else {

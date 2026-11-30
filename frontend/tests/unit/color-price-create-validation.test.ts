@@ -113,7 +113,7 @@ describe('色价创建页数值输入', () => {
         priority: 0,
       })
     );
-    expect(push).toHaveBeenCalledWith('/color-prices/list');
+    expect(push).toHaveBeenCalledWith('/color-cards/list?workspace_tab=color-prices');
     wrapper.unmount();
   });
 });
