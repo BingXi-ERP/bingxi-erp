@@ -135,6 +135,7 @@
     {
       "path": "features/notifications/pages/center/index",
       "style": {
+        "enablePullDownRefresh": true,
         "navigationBarTitleText": "消息中心"
       }
     },

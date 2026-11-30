@@ -39,6 +39,8 @@ const harness = vi.hoisted(() => {
     hideHandlers: [] as Array<() => void>,
     unloadHandlers: [] as Array<() => void>,
     reachBottomHandlers: [] as Array<() => void>,
+    pullDownHandlers: [] as Array<() => void>,
+    stopPullDownRefresh: vi.fn(),
     session: { can: vi.fn((_permission: string | string[]) => true) },
   }
 })
@@ -60,6 +62,8 @@ const {
   hideHandlers,
   unloadHandlers,
   reachBottomHandlers,
+  pullDownHandlers,
+  stopPullDownRefresh,
   session,
 } = harness
 
@@ -69,9 +73,11 @@ vi.mock('@dcloudio/uni-app', () => ({
   onHide: (callback: () => void) => harness.hideHandlers.push(callback),
   onUnload: (callback: () => void) => harness.unloadHandlers.push(callback),
   onReachBottom: (callback: () => void) => harness.reachBottomHandlers.push(callback),
+  onPullDownRefresh: (callback: () => void) => harness.pullDownHandlers.push(callback),
 }))
 vi.stubGlobal('uni', {
   navigateTo: harness.navigateTo,
+  stopPullDownRefresh: harness.stopPullDownRefresh,
   $on: harness.on,
   $off: harness.off,
   $emit: harness.emit,
@@ -185,6 +191,7 @@ describe('notification pages', () => {
     hideHandlers.length = 0
     unloadHandlers.length = 0
     reachBottomHandlers.length = 0
+    pullDownHandlers.length = 0
     listeners.clear()
     session.can.mockReturnValue(true)
     list.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20 })
@@ -210,6 +217,45 @@ describe('notification pages', () => {
     const wrapper = mount(NotificationCenterPage, { global })
     await flushPromises()
     expect(wrapper.text()).not.toContain('公告')
+  })
+
+  it('re-reads the center on pull-down refresh and stops the indicator', async () => {
+    mount(NotificationCenterPage, { global })
+    await flushPromises()
+    const initialCalls = unreadCount.mock.calls.length
+    expect(pullDownHandlers).toHaveLength(1)
+
+    pullDownHandlers[0]?.()
+    await flushPromises()
+
+    expect(unreadCount.mock.calls.length).toBeGreaterThan(initialCalls)
+    expect(stopPullDownRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops the pull-down indicator when the center refresh fails', async () => {
+    const wrapper = mount(NotificationCenterPage, { global: globalWithStateView })
+    await flushPromises()
+    unreadCount.mockRejectedValueOnce(new Error('network unavailable'))
+
+    pullDownHandlers[0]?.()
+    await flushPromises()
+
+    expect(wrapper.find('.state-view__retry').exists()).toBe(true)
+    expect(stopPullDownRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops the pull-down indicator when the no-permission refresh fails', async () => {
+    session.can.mockReturnValue(false)
+    const wrapper = mount(NotificationCenterPage, { global: globalWithStateView })
+    await flushPromises()
+    unreadCount.mockRejectedValueOnce(new Error('network unavailable'))
+
+    pullDownHandlers[0]?.()
+    await flushPromises()
+
+    expect(wrapper.find('.state-view__retry').exists()).toBe(true)
+    expect(stopPullDownRefresh).toHaveBeenCalledTimes(1)
+    expect(announcementList).not.toHaveBeenCalled()
   })
 
   it('does not request announcements without oa permission', async () => {

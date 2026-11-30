@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { onLoad, onShow, onUnload } from '@dcloudio/uni-app'
+import { onLoad, onPullDownRefresh, onShow, onUnload } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { useSessionStore } from '../../../auth'
 import { logger } from '../../../../shared/api/logger'
@@ -210,6 +210,20 @@ function onRemove(id: number) {
     },
   })
 }
+
+onPullDownRefresh(() => {
+  // 三个数据源由 refresh() 统一重拉；无论成功或失败都必须收起系统刷新指示器。
+  void refresh()
+    .catch((error) => {
+      logger.error('notification_center.pull_down_refresh_unexpected', {
+        code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
+      })
+    })
+    .finally(() => {
+      uni.stopPullDownRefresh()
+      logger.info('notification_center.pull_down_refresh_done', { feedStatus: status.value })
+    })
+})
 
 onLoad((query) => {
   void refresh()
