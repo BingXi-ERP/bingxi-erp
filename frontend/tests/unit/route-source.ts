@@ -135,7 +135,7 @@ const NAVIGATION_REGISTRY_FILES = new Set([
   'src/router/index.ts',
   'src/config/route-retirement.ts',
 ]);
-const NAVIGATION_PATTERN = /(?:\$?router\s*\.\s*(?:push|replace|resolve)|RouterLink|router-link)/;
+const NAVIGATION_PATTERN = /(?:\$?router|RouterLink|router-link)/;
 
 function findRetiredPathCandidates(retiredPaths: readonly string[]): string[] {
   let output: string;
@@ -327,6 +327,40 @@ function collectVueReferences(
   return references;
 }
 
+function collectLegacyNavigationReferencesFromFile(
+  source: string,
+  file: string,
+  retiredPaths: ReadonlySet<string>,
+  retiredPathPattern: RegExp
+): LegacyNavigationReference[] {
+  if (NAVIGATION_REGISTRY_FILES.has(file)) return [];
+  if (!NAVIGATION_PATTERN.test(source)) return [];
+  if (!retiredPathPattern.test(source)) return [];
+  if (file.endsWith('.vue')) {
+    return collectVueReferences(source, file, retiredPaths);
+  }
+  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  return collectRouterCallReferences(sourceFile, file, 0, retiredPaths);
+}
+
+export function collectLegacyNavigationReferencesFromSource(
+  source: string,
+  file: string,
+  retiredPaths: readonly string[]
+): LegacyNavigationReference[] {
+  if (retiredPaths.length === 0) return [];
+  const retiredPathSet = new Set(retiredPaths);
+  const retiredPathPattern = new RegExp(
+    retiredPaths.map(retiredPath => retiredPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  );
+  return collectLegacyNavigationReferencesFromFile(
+    source,
+    file,
+    retiredPathSet,
+    retiredPathPattern
+  );
+}
+
 export function collectLegacyNavigationReferences(
   retiredPaths: readonly string[]
 ): LegacyNavigationReference[] {
@@ -337,16 +371,10 @@ export function collectLegacyNavigationReferences(
   );
   const references: LegacyNavigationReference[] = [];
   for (const file of findRetiredPathCandidates(retiredPaths)) {
-    if (NAVIGATION_REGISTRY_FILES.has(file)) continue;
     const source = readFrontendSource(file);
-    if (!NAVIGATION_PATTERN.test(source)) continue;
-    if (!retiredPathPattern.test(source)) continue;
-    if (file.endsWith('.vue')) {
-      references.push(...collectVueReferences(source, file, retiredPathSet));
-    } else {
-      const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-      references.push(...collectRouterCallReferences(sourceFile, file, 0, retiredPathSet));
-    }
+    references.push(
+      ...collectLegacyNavigationReferencesFromFile(source, file, retiredPathSet, retiredPathPattern)
+    );
   }
   return references.sort((left, right) =>
     `${left.file}:${left.line}`.localeCompare(`${right.file}:${right.line}`)
