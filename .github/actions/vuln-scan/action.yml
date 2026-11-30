@@ -61,11 +61,13 @@ runs:
         fi
         command -v cargo-audit >/dev/null || { echo "::error::cargo-audit 未安装成功"; exit 1; }
         actual_version="$(cargo audit --version)"
-        expected_version="cargo-audit 0.23.0"
-        if [ "$actual_version" != "$expected_version" ]; then
-          echo "::error::cargo-audit 版本不匹配：期望 $expected_version，实际 $actual_version"
-          exit 1
-        fi
+        case "$actual_version" in
+          "cargo-audit 0.23.0"|"cargo-audit-audit 0.23.0") ;;
+          *)
+            echo "::error::cargo-audit 版本不匹配：只接受 cargo-audit 0.23.0（官方包名为 cargo-audit-audit 时输出 cargo-audit-audit 0.23.0），实际 $actual_version"
+            exit 1
+            ;;
+        esac
         echo "$actual_version"
 
     - name: cargo audit 严重度门禁自测
