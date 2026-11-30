@@ -297,7 +297,7 @@ const handleSubmit = async () => {
     };
     await createColorPrice(payload);
     ElMessage.success(t('colorPrices.message.createSuccess'));
-    router.push('/color-prices/list');
+    router.push('/color-cards/list?workspace_tab=color-prices');
   } catch (e: unknown) {
     ElMessage.error(
       t('colorPrices.message.createFailed', {

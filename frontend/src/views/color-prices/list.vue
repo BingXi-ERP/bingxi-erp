@@ -16,7 +16,7 @@
             <el-button
               type="success"
               :icon="Edit"
-              @click="$router.push('/color-prices/batch-adjust')"
+              @click="$router.push('/color-cards/list?workspace_tab=batch-adjust')"
             >
               {{ $t('colorPrices.list.batchAdjust') }}
             </el-button>
@@ -417,7 +417,7 @@ const handleView = (row: ColorPriceListItem) => {
 };
 
 const handleAdjust = (row: ColorPriceListItem) => {
-  router.push(`/color-prices/batch-adjust?ids=${row.id}`);
+  router.push(`/color-cards/list?workspace_tab=batch-adjust&ids=${row.id}`);
 };
 
 const handleDelete = async (row: ColorPriceListItem) => {

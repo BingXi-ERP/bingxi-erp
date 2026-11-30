@@ -17,9 +17,11 @@
  *   - 无 `component:` 的（纯 redirect 容器）不参与叶子集；
  *   - `hidden: true` 与 `public: true` 排除在叶子集外。
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as ts from 'typescript';
+import { parse as parseSfc } from 'vue/compiler-sfc';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const FRONTEND_ROOT = path.resolve(HERE, '../..');
@@ -103,4 +105,225 @@ export function collectShellRouteEntries(src: string): ShellRouteEntry[] {
 /** 可路由叶子 path 集（闭合锁用它与导航树双向比对） */
 export function collectShellLeaves(src: string): Set<string> {
   return new Set(collectShellRouteEntries(src).map(entry => entry.path));
+}
+
+export interface LegacyNavigationReference {
+  file: string;
+  line: number;
+  target: string;
+  retiredFrom: string;
+}
+
+interface VueTemplateNode {
+  tag?: string;
+  props?: VueTemplateProp[];
+  children?: VueTemplateNode[];
+  loc?: { start: { line: number } };
+}
+
+interface VueTemplateProp {
+  name: string;
+  value?: { content: string };
+  exp?: { content: string };
+  arg?: { content: string };
+  loc?: { start: { line: number } };
+}
+
+const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.vue']);
+const NAVIGATION_REGISTRY_FILES = new Set([
+  'src/router/index.ts',
+  'src/config/route-retirement.ts',
+]);
+
+function listFrontendSourceFiles(directory: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const absolutePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...listFrontendSourceFiles(absolutePath));
+    } else if (entry.isFile() && SOURCE_EXTENSIONS.has(path.extname(entry.name))) {
+      files.push(absolutePath);
+    }
+  }
+  return files.sort();
+}
+
+function staticRouteText(node: ts.Expression, sourceFile: ts.SourceFile): string | undefined {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  if (ts.isTemplateExpression(node)) return node.head.text;
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) {
+    return staticRouteText(node.expression, sourceFile);
+  }
+  if (ts.isObjectLiteralExpression(node)) {
+    const pathProperty = node.properties.find(
+      property =>
+        ts.isPropertyAssignment(property) &&
+        (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+        property.name.text === 'path'
+    );
+    if (pathProperty && ts.isPropertyAssignment(pathProperty)) {
+      return staticRouteText(pathProperty.initializer, sourceFile);
+    }
+  }
+  return undefined;
+}
+
+function retiredPathForTarget(
+  target: string | undefined,
+  retiredPaths: ReadonlySet<string>
+): string | undefined {
+  if (!target?.startsWith('/') || target.startsWith('//')) return undefined;
+  const pathname = new URL(target, 'https://workspace.invalid').pathname;
+  return retiredPaths.has(pathname) ? pathname : undefined;
+}
+
+function collectRouterCallReferences(
+  sourceFile: ts.SourceFile,
+  file: string,
+  lineOffset: number,
+  retiredPaths: ReadonlySet<string>
+): LegacyNavigationReference[] {
+  const references: LegacyNavigationReference[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      const method = node.expression.name.text;
+      const receiver = node.expression.expression.getText(sourceFile);
+      if (
+        ['push', 'replace', 'resolve'].includes(method) &&
+        /(?:^|\.)\$?router$/.test(receiver) &&
+        node.arguments.length > 0
+      ) {
+        const target = staticRouteText(node.arguments[0], sourceFile);
+        const retiredFrom = retiredPathForTarget(target, retiredPaths);
+        if (retiredFrom) {
+          references.push({
+            file,
+            line:
+              lineOffset +
+              sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line +
+              1,
+            target: target!,
+            retiredFrom,
+          });
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return references;
+}
+
+function parseExpressionReferences(
+  expression: string,
+  file: string,
+  lineOffset: number,
+  retiredPaths: ReadonlySet<string>,
+  includeDirectRoute = false
+): LegacyNavigationReference[] {
+  const sourceFile = ts.createSourceFile(
+    `${file}.expression.ts`,
+    expression,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const references = collectRouterCallReferences(sourceFile, file, lineOffset, retiredPaths);
+  const statement = sourceFile.statements[0];
+  if (includeDirectRoute && statement && ts.isExpressionStatement(statement)) {
+    const retiredFrom = retiredPathForTarget(
+      staticRouteText(statement.expression, sourceFile),
+      retiredPaths
+    );
+    if (retiredFrom) {
+      references.push({
+        file,
+        line: lineOffset + 1,
+        target: statement.expression.getText(sourceFile),
+        retiredFrom,
+      });
+    }
+  }
+  return references;
+}
+
+function collectVueReferences(
+  source: string,
+  file: string,
+  retiredPaths: ReadonlySet<string>
+): LegacyNavigationReference[] {
+  const parsed = parseSfc(source, { filename: file });
+  if (parsed.errors.length > 0) {
+    throw new Error(
+      `${file} SFC 解析失败: ${parsed.errors.map(error => error.message).join('; ')}`
+    );
+  }
+  const references: LegacyNavigationReference[] = [];
+  for (const block of [parsed.descriptor.script, parsed.descriptor.scriptSetup]) {
+    if (!block) continue;
+    const sourceFile = ts.createSourceFile(
+      `${file}.${block.setup ? 'setup' : 'script'}.ts`,
+      block.content,
+      ts.ScriptTarget.Latest,
+      true
+    );
+    references.push(
+      ...collectRouterCallReferences(sourceFile, file, block.loc.start.line - 1, retiredPaths)
+    );
+  }
+  const template = parsed.descriptor.template;
+  if (!template) return references;
+  const visit = (node: VueTemplateNode) => {
+    for (const prop of node.props ?? []) {
+      const propLineOffset = (prop.loc?.start.line ?? 1) - 1;
+      if (node.tag === 'RouterLink' || node.tag === 'router-link') {
+        if (prop.name === 'to' && prop.value) {
+          const retiredFrom = retiredPathForTarget(prop.value.content, retiredPaths);
+          if (retiredFrom) {
+            references.push({
+              file,
+              line: propLineOffset,
+              target: prop.value.content,
+              retiredFrom,
+            });
+          }
+        } else if (prop.name === 'bind' && prop.arg?.content === 'to' && prop.exp) {
+          references.push(
+            ...parseExpressionReferences(prop.exp.content, file, propLineOffset, retiredPaths, true)
+          );
+        } else if (prop.exp) {
+          references.push(
+            ...parseExpressionReferences(prop.exp.content, file, propLineOffset, retiredPaths)
+          );
+        }
+      } else if (prop.exp) {
+        references.push(
+          ...parseExpressionReferences(prop.exp.content, file, propLineOffset, retiredPaths)
+        );
+      }
+    }
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(template.ast as unknown as VueTemplateNode);
+  return references;
+}
+
+export function collectLegacyNavigationReferences(
+  retiredPaths: readonly string[]
+): LegacyNavigationReference[] {
+  const retiredPathSet = new Set(retiredPaths);
+  const references: LegacyNavigationReference[] = [];
+  for (const absolutePath of listFrontendSourceFiles(path.join(FRONTEND_ROOT, 'src'))) {
+    const file = path.relative(FRONTEND_ROOT, absolutePath).split(path.sep).join('/');
+    if (NAVIGATION_REGISTRY_FILES.has(file)) continue;
+    const source = readFrontendSource(file);
+    if (file.endsWith('.vue')) {
+      references.push(...collectVueReferences(source, file, retiredPathSet));
+    } else {
+      const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+      references.push(...collectRouterCallReferences(sourceFile, file, 0, retiredPathSet));
+    }
+  }
+  return references.sort((left, right) =>
+    `${left.file}:${left.line}`.localeCompare(`${right.file}:${right.line}`)
+  );
 }

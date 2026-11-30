@@ -17,7 +17,7 @@ import {
   resolveWorkspaceTabSelection,
   type RoleAccessMap,
 } from '../../e2e/traversal/permission-model';
-import { readFrontendSource } from './route-source';
+import { collectLegacyNavigationReferences, readFrontendSource } from './route-source';
 
 describe('业务工作台注册表', () => {
   it('全站收敛为 32 个业务工作台', () => {
@@ -254,6 +254,15 @@ function routeObjectSource(source: string, routePath: string): string {
 }
 
 describe('旧路径下线台账', () => {
+  it('业务源码导航不得继续指向已退役旧路径', () => {
+    const references = collectLegacyNavigationReferences(
+      LEGACY_ROUTE_RETIREMENTS.map(retirement => retirement.from)
+    );
+    expect(
+      references.map(reference => `${reference.file}:${reference.line} -> ${reference.target}`)
+    ).toEqual([]);
+  });
+
   it('主线新增系统页纳入既有工作台并保留细粒度权限', () => {
     const routerSource = readFrontendSource('src/router/index.ts');
     expect(routeObjectSource(routerSource, '/system/payment-channels')).toContain(

@@ -130,7 +130,7 @@ const applyRateColor = computed(() => {
         <el-card
           shadow="hover"
           class="action-card"
-          @click="router.push('/ai-extend/process-optimization')"
+          @click="router.push('/ai-extend?workspace_tab=process-optimization')"
         >
           <div class="action-icon" style="background: #ecf5ff; color: #409eff">
             <el-icon :size="32"><MagicStick /></el-icon>
@@ -145,7 +145,7 @@ const applyRateColor = computed(() => {
         <el-card
           shadow="hover"
           class="action-card"
-          @click="router.push('/ai-extend/quality-prediction')"
+          @click="router.push('/ai-extend?workspace_tab=quality-prediction')"
         >
           <div class="action-icon" style="background: #fef0f0; color: #f56c6c">
             <el-icon :size="32"><DataAnalysis /></el-icon>

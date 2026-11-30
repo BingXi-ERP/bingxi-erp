@@ -457,7 +457,7 @@ async function onSubmit() {
 
 function goExisting(contractId: number) {
   emit('update:visible', false);
-  router.push('/sales-contract');
+  router.push('/sales?workspace_tab=contracts');
   void contractId;
 }
 </script>
