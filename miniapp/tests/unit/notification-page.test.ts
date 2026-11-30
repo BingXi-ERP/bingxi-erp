@@ -226,6 +226,73 @@ describe('notification pages', () => {
     expect(wrapper.text()).not.toContain('公告')
   })
 
+  it('keeps failed unread count unknown without oa permission and shows the real count after retry', async () => {
+    session.can.mockImplementation(
+      (permission: string | string[]) => permission !== 'oa-announcements:read',
+    )
+    unreadCount.mockRejectedValueOnce(new Error('network unavailable')).mockResolvedValue(6)
+    const wrapper = mount(NotificationCenterPage, { global: globalWithStateView })
+    await flushPromises()
+
+    expect(wrapper.vm).toHaveProperty('unreadCount', null)
+    expect(wrapper.find('[data-test="unread-badge"]').exists()).toBe(false)
+    expect(wrapper.find('.state-view__retry').exists()).toBe(true)
+
+    await wrapper.find('.state-view__retry').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="unread-badge"]').text()).toBe('6')
+    expect(announcementList).not.toHaveBeenCalled()
+  })
+
+  it('clears the previous unread count when a later refresh fails without oa permission', async () => {
+    session.can.mockImplementation(
+      (permission: string | string[]) => permission !== 'oa-announcements:read',
+    )
+    unreadCount.mockResolvedValueOnce(5).mockRejectedValueOnce(new Error('network unavailable'))
+    const wrapper = mount(NotificationCenterPage, { global: globalWithStateView })
+    await flushPromises()
+    expect(wrapper.find('[data-test="unread-badge"]').text()).toBe('5')
+
+    showHandlers.forEach((callback) => callback())
+    showHandlers.forEach((callback) => callback())
+    await flushPromises()
+
+    expect(wrapper.vm).toHaveProperty('unreadCount', null)
+    expect(wrapper.find('[data-test="unread-badge"]').exists()).toBe(false)
+    expect(wrapper.find('.state-view__retry').exists()).toBe(true)
+  })
+
+  it('hides the unread badge after event readback fails without oa permission and restores the real count', async () => {
+    session.can.mockImplementation(
+      (permission: string | string[]) => permission !== 'oa-announcements:read',
+    )
+    unreadCount
+      .mockResolvedValueOnce(4)
+      .mockRejectedValueOnce(new Error('network unavailable'))
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(0)
+    const wrapper = mount(NotificationCenterPage, { global })
+    await flushPromises()
+    expect(wrapper.find('[data-test="unread-badge"]').text()).toBe('4')
+
+    emit('notifications:changed')
+    await flushPromises()
+
+    expect(wrapper.vm).toHaveProperty('unreadCount', null)
+    expect(wrapper.find('[data-test="unread-badge"]').exists()).toBe(false)
+
+    emit('notifications:changed')
+    await flushPromises()
+    expect(wrapper.find('[data-test="unread-badge"]').text()).toBe('2')
+
+    emit('notifications:changed')
+    await flushPromises()
+    expect(wrapper.vm).toHaveProperty('unreadCount', 0)
+    expect(wrapper.find('[data-test="unread-badge"]').exists()).toBe(false)
+    expect(announcementList).not.toHaveBeenCalled()
+  })
+
   it('renders real notification and announcement cards and switches tabs', async () => {
     list.mockResolvedValue({ items: [notification()], total: 1, page: 1, page_size: 10 })
     announcementList.mockResolvedValue({

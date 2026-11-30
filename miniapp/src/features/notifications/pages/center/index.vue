@@ -3,7 +3,11 @@
     <template #filter>
       <view class="notifications__header">
         <text>{{ t('notifications.title') }}</text>
-        <text v-if="unreadCount > 0" data-test="unread-badge" class="notifications__badge">
+        <text
+          v-if="unreadCount !== null && unreadCount > 0"
+          data-test="unread-badge"
+          class="notifications__badge"
+        >
           {{ unreadCount }}
         </text>
       </view>
@@ -80,7 +84,7 @@ const localUnreadCount = ref<number | null>(null)
 const localStatus = ref<FeedStatus>('loading')
 const localMessage = ref('')
 const unreadCount = computed(() =>
-  canReadAnnouncements.value ? center.unreadCount.value : (localUnreadCount.value ?? 0),
+  canReadAnnouncements.value ? center.unreadCount.value : localUnreadCount.value,
 )
 const status = computed(() =>
   canReadAnnouncements.value ? center.status.value : localStatus.value,
@@ -92,6 +96,7 @@ const activeTab = ref<'notification' | 'announcement'>('notification')
 let shown = false
 
 function countFailed(error: unknown): void {
+  localUnreadCount.value = null
   localStatus.value = 'error'
   localMessage.value = isAppError(error) ? error.message : t('notifications.loadFailed')
   logger.error('notification_center.unread_count_failed', {
