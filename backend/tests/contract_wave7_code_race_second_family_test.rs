@@ -170,13 +170,14 @@ fn assert_reject_envelope(v: &Value, status: StatusCode, code_in_msg: &str) {
         msg.contains(code_in_msg),
         "文案须回显用户自己提交的编码/单号：{msg}"
     );
+    // 用户单号可能含 23505，不能把业务数据误判为 SQLSTATE；泄漏判据查 SQLSTATE 关键字。
     for needle in [
         "warehouses",
         "suppliers",
         "outsourcing",
         "SQL",
         "INSERT",
-        "23505",
+        "SQLSTATE",
         "unique",
         "UNIQUE",
         "constraint",
@@ -187,6 +188,16 @@ fn assert_reject_envelope(v: &Value, status: StatusCode, code_in_msg: &str) {
             "message 不得含表名/SQL/约束细节「{needle}」：{msg}"
         );
     }
+}
+
+#[test]
+fn w7s_reject_envelope_allows_user_code_with_sqlstate_digits() {
+    let code = "OW-W7S-23505";
+    let value = json!({
+        "code": "BUSINESS_ERROR",
+        "message": format!("{code} 已存在，请更换单号后重试"),
+    });
+    assert_reject_envelope(&value, StatusCode::BAD_REQUEST, code);
 }
 
 // =========================================================

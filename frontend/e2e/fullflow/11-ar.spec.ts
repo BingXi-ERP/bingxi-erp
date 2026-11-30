@@ -219,6 +219,27 @@ test.describe('11 AR 应收全流程契约链', () => {
     ).toBe(true);
   });
 
+  test('11-02b 客户待收金额只汇总已审批且未取消应收单', async ({ page }) => {
+    const custId = await seedCustomer(page, '待收汇总');
+    const first = await createArInvoice(page, custId, 'E2E待收汇总客户', {
+      invoice_amount: 100.25,
+    });
+    const second = await createArInvoice(page, custId, 'E2E待收汇总客户', {
+      invoice_amount: 200.5,
+    });
+    await createArInvoice(page, custId, 'E2E待收汇总客户', { invoice_amount: 999 });
+    await apiCall(page, 'POST', `/ar/invoices/${requireId(first, '第一张应收单')}/approve`);
+    await apiCall(page, 'POST', `/ar/invoices/${requireId(second, '第二张应收单')}/approve`);
+
+    const outstanding = await apiCallRaw<Record<string, unknown>>(
+      page,
+      'GET',
+      `/ar/invoices/customer-outstanding?customer_id=${custId}`
+    );
+    expectKeyValue(outstanding, 'customer_id', custId, '客户待收金额');
+    expectKeyValue(outstanding, 'outstanding_amount', '300.75', '已审批应收单精确汇总');
+  });
+
   test('11-03 AR 建单非法值负例：客户缺失/金额为负/日期格式错均 400+VALIDATION_ERROR+具体原因', async ({
     page,
   }) => {

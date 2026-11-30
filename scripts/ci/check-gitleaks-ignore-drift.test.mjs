@@ -66,6 +66,28 @@ function makeRepo(t, mode = 'valid') {
   return { cwd, expected };
 }
 
+test('零忽略模式只接受空清单且 HEAD 无泄露文件', t => {
+  const { cwd } = makeRepo(t);
+  const expected = { fingerprint: null, file: FILE };
+  writeFileSync(path.join(cwd, '.gitleaksignore'), '# no approved ignores\n');
+  const result = validateIgnore({ cwd, expected });
+  assert.equal(result.valid, true);
+  assert.equal(result.fingerprint, null);
+  assert.equal(result.ancestry, 'not-applicable');
+
+  writeFileSync(path.join(cwd, '.gitleaksignore'), `${'0'.repeat(40)}:other.yml:generic-api-key:1\n`);
+  assert.throws(() => validateIgnore({ cwd, expected }), /不允许历史泄露忽略指纹/);
+});
+
+test('零忽略模式在 HEAD 重新出现泄露文件时拒绝', t => {
+  const { cwd } = makeRepo(t, 'file-present');
+  writeFileSync(path.join(cwd, '.gitleaksignore'), '');
+  assert.throws(
+    () => validateIgnore({ cwd, expected: { fingerprint: null, file: FILE } }),
+    /仍存在于当前 HEAD/
+  );
+});
+
 test('精确历史指纹、非祖先且 HEAD 无文件时接受', t => {
   const { cwd, expected } = makeRepo(t);
   const result = validateIgnore({ cwd, expected });

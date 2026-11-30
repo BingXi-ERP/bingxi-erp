@@ -9,7 +9,6 @@
 //! - `delete_product_color`：删除（审计日志）
 
 use chrono::Utc;
-use rust_decimal::Decimal;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, EntityTrait, Order, QueryFilter, QueryOrder,
     QuerySelect, Set,
@@ -70,6 +69,7 @@ impl ProductService {
         crate::services::product_service::validate_product_color_fastness_grade(
             input.color_fastness_grade.as_deref(),
         )?;
+        crate::services::product_service::validate_product_color_extra_cost(input.extra_cost)?;
         // 色号唯一性前置判据：product_colors 建表只有 product_id 索引，库级没有
         // (product_id, color_no) 唯一约束，服务层此前也不查重，同一产品下重复色号会静默落多行。
         // 表无约束则按仓内既有范式在服务层前置查重（供应商色号同范式），冲突点名色号外显；
@@ -95,9 +95,7 @@ impl ProductService {
             pantone_code: Set(input.pantone_code),
             color_type: Set(input.color_type),
             dye_formula: Set(input.dye_formula),
-            extra_cost: Set(
-                crate::utils::decimal::from_f64(input.extra_cost).unwrap_or(Decimal::ZERO)
-            ),
+            extra_cost: Set(input.extra_cost),
             // 色牢度等级（GB 18401 九档，m0106 加列、m0108 收 CHECK），未录入落 NULL
             color_fastness_grade: Set(input.color_fastness_grade),
             is_active: Set(true),
@@ -164,7 +162,8 @@ impl ProductService {
             color.dye_formula = Set(Some(df));
         }
         if let Some(ec) = extra_cost {
-            color.extra_cost = Set(crate::utils::decimal::from_f64(ec).unwrap_or(Decimal::ZERO));
+            crate::services::product_service::validate_product_color_extra_cost(ec)?;
+            color.extra_cost = Set(ec);
         }
         if let Some(active) = is_active {
             color.is_active = Set(active);

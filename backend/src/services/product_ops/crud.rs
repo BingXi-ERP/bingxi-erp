@@ -692,7 +692,11 @@ impl ProductService {
             args.cost_price.flatten(),
         )?;
         // 安全类别出现时按词表判据把关（与创建侧共用同一函数，不抄第二套），键缺席不判。
-        validate_product_safety_category(args.safety_category.as_deref())?;
+        validate_product_safety_category(
+            args.safety_category
+                .as_ref()
+                .and_then(|value| value.as_deref()),
+        )?;
         // 产品等级出现时按词表判据把关（与创建侧共用同一函数，不抄第二套），键缺席不判。
         validate_product_grade(args.product_grade.as_deref())?;
 
@@ -815,12 +819,12 @@ impl ProductService {
         if let Some(v) = args.spandex_percent.take() {
             product.spandex_percent = Set(v);
         }
-        // 用途与安全类别为文本列，单层条件更新（键缺席即不更新该列），语义同组织与后整理。
+        // 用途维持单层条件更新；安全类别为三态，显式 null 清空为 NULL。
         if let Some(v) = args.usage.take() {
             product.usage = Set(Some(v));
         }
         if let Some(v) = args.safety_category.take() {
-            product.safety_category = Set(Some(v));
+            product.safety_category = Set(v);
         }
         // 每匹米数三态部分更新。外层 None 即键缺席、本列保持原值（遵循可选数值
         // 字段条件 Set 惯例）。外层 Some 即本次带了这个键，内层 Option 的取值原样落 Set，

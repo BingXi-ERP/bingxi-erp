@@ -11,10 +11,16 @@
 //! 建产品带条码 → 详情返回该值 → 用条码作 keyword 搜到 → 改条码 的完整链路
 //! 需要真实 PostgreSQL schema，见文件末 `#[ignore]` 用例。
 
-use bingxi_backend::handlers::product_handler::{CreateProductRequest, UpdateProductRequest};
+use bingxi_backend::handlers::product_handler::{
+    CreateProductColorRequest, CreateProductRequest, UpdateProductColorRequest,
+    UpdateProductRequest,
+};
 use bingxi_backend::models::product;
 use bingxi_backend::models::status::master_data;
-use bingxi_backend::services::product_service::ProductService;
+use bingxi_backend::services::product_service::{
+    ProductService, validate_product_color_extra_cost, validate_product_safety_category,
+};
+use rust_decimal::Decimal;
 use validator::Validate;
 
 /// 13 位 EAN-13 样例条码
@@ -57,6 +63,65 @@ fn test_update_product_request_barcode_semantics() {
         without_barcode.barcode.is_none(),
         "请求未携带 barcode 时应为 None"
     );
+}
+
+#[test]
+fn test_update_product_request_safety_category_tristate() {
+    let absent: UpdateProductRequest =
+        serde_json::from_str(r#"{"name":"纯棉坯布"}"#).expect("更新产品请求反序列化失败");
+    assert_eq!(absent.safety_category, None);
+
+    let cleared: UpdateProductRequest =
+        serde_json::from_str(r#"{"name":"纯棉坯布","safety_category":null}"#)
+            .expect("显式 null 应可反序列化");
+    assert_eq!(cleared.safety_category, Some(None));
+
+    let assigned: UpdateProductRequest =
+        serde_json::from_str(r#"{"name":"纯棉坯布","safety_category":"A"}"#)
+            .expect("合法安全类别应可反序列化");
+    assert_eq!(assigned.safety_category, Some(Some("A".to_string())));
+}
+
+#[test]
+fn test_product_safety_category_rejects_blank_and_whitespace_values() {
+    assert!(validate_product_safety_category(None).is_ok());
+    assert!(validate_product_safety_category(Some("A")).is_ok());
+    assert!(validate_product_safety_category(Some("")).is_err());
+    assert!(validate_product_safety_category(Some(" A ")).is_err());
+    assert!(validate_product_safety_category(Some("D")).is_err());
+}
+
+#[test]
+fn test_product_color_extra_cost_uses_decimal_wire_contract() {
+    let request: CreateProductColorRequest = serde_json::from_str(
+        r#"{"color_no":"BLACK","color_name":"黑色","color_type":"常规色","extra_cost":"12.34"}"#,
+    )
+    .expect("十进制字符串额外成本应可反序列化");
+    assert_eq!(request.extra_cost.to_string(), "12.34");
+
+    let invalid = serde_json::from_str::<CreateProductColorRequest>(
+        r#"{"color_no":"BLACK","color_name":"黑色","color_type":"常规色","extra_cost":"not-a-number"}"#,
+    );
+    assert!(invalid.is_err());
+}
+
+#[test]
+fn test_product_color_update_preserves_clear_semantics() {
+    let request: UpdateProductColorRequest =
+        serde_json::from_str(r#"{"pantone_code":"","dye_formula":"","color_fastness_grade":""}"#)
+            .expect("空串清空字段应可反序列化");
+    assert_eq!(request.pantone_code.as_deref(), Some(""));
+    assert_eq!(request.dye_formula.as_deref(), Some(""));
+    assert_eq!(request.color_fastness_grade.as_deref(), Some(""));
+}
+
+#[test]
+fn test_product_color_extra_cost_rejects_out_of_range_values() {
+    assert!(validate_product_color_extra_cost(Decimal::new(0, 2)).is_ok());
+    assert!(validate_product_color_extra_cost(Decimal::new(9_999_999_999, 2)).is_ok());
+    assert!(validate_product_color_extra_cost(Decimal::new(-1, 2)).is_err());
+    assert!(validate_product_color_extra_cost(Decimal::new(10_000_000_000, 2)).is_err());
+    assert!(validate_product_color_extra_cost(Decimal::new(1, 3)).is_err());
 }
 
 /// 条码长度上限与列定义 VARCHAR(100) 一致：101 字符按校验失败拒绝
