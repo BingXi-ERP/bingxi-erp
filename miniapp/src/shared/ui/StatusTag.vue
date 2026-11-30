@@ -9,6 +9,8 @@ import { t, type MessageKey } from '../i18n'
 import {
   normalizeColorCardStatus,
   normalizeCustomerStatus,
+  normalizeNotificationStatus,
+  normalizeOaAnnouncementStatus,
   normalizePaymentStatus,
   normalizePrintTaskStatus,
   normalizeProductStatus,
@@ -16,6 +18,8 @@ import {
   normalizeSalesReturnStatus,
   type ColorCardStatus,
   type CustomerStatus,
+  type NotificationStatus,
+  type OaAnnouncementStatus,
   type PaymentStatus,
   type PrintTaskStatus,
   type ProductStatus,
@@ -24,7 +28,15 @@ import {
 } from '../trade'
 
 type StatusDomain =
-  'sales-order' | 'sales-return' | 'payment' | 'print-task' | 'customer' | 'product' | 'color-card'
+  | 'sales-order'
+  | 'sales-return'
+  | 'payment'
+  | 'print-task'
+  | 'customer'
+  | 'product'
+  | 'color-card'
+  | 'notification'
+  | 'oa-announcement'
 
 interface StatusPresentation {
   labelKey: MessageKey
@@ -86,6 +98,19 @@ const colorCardPresentations: Record<ColorCardStatus, StatusPresentation> = {
   lost: { labelKey: 'statusTag.colorCardLost', type: 'danger' },
 }
 
+const notificationPresentations: Record<NotificationStatus, StatusPresentation> = {
+  UNREAD: { labelKey: 'statusTag.notificationUnread', type: 'warning' },
+  READ: { labelKey: 'statusTag.notificationRead', type: 'default' },
+  PROCESSED: { labelKey: 'statusTag.notificationProcessed', type: 'success' },
+  DELETED: { labelKey: 'statusTag.notificationDeleted', type: 'danger' },
+}
+
+const oaAnnouncementPresentations: Record<OaAnnouncementStatus, StatusPresentation> = {
+  DRAFT: { labelKey: 'statusTag.announcementDraft', type: 'default' },
+  PUBLISHED: { labelKey: 'statusTag.announcementPublished', type: 'success' },
+  ARCHIVED: { labelKey: 'statusTag.announcementArchived', type: 'primary' },
+}
+
 const props = defineProps<{
   domain: StatusDomain
   value: string
@@ -109,6 +134,12 @@ const presentation = computed<StatusPresentation>(() => {
   }
   if (props.domain === 'product') {
     return productPresentations[normalizeProductStatus(props.value)]
+  }
+  if (props.domain === 'notification') {
+    return notificationPresentations[normalizeNotificationStatus(props.value)]
+  }
+  if (props.domain === 'oa-announcement') {
+    return oaAnnouncementPresentations[normalizeOaAnnouncementStatus(props.value)]
   }
   return colorCardPresentations[normalizeColorCardStatus(props.value)]
 })
