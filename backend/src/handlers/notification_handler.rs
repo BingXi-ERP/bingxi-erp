@@ -41,6 +41,23 @@ pub struct UpdateSettingRequest {
     pub enable_sms: bool,
 }
 
+/// 查询参数 `notification_type` 的显式解析（纯函数，供契约测试直接钉口径）：
+/// 仅接受已批准的 4 个查询值；`WEBHOOK` 等其余取值一律按未知值返回 400。
+pub fn parse_notification_type_filter(
+    raw: Option<&str>,
+) -> Result<Option<NotificationType>, AppError> {
+    match raw {
+        None => Ok(None),
+        Some("INTERNAL") => Ok(Some(NotificationType::Internal)),
+        Some("EMAIL") => Ok(Some(NotificationType::Email)),
+        Some("SMS") => Ok(Some(NotificationType::Sms)),
+        Some("SYSTEM") => Ok(Some(NotificationType::System)),
+        Some(value) => Err(AppError::validation_displayable(format!(
+            "Invalid notification type: {value}"
+        ))),
+    }
+}
+
 /// 获取用户通知列表
 pub async fn list_notifications(
     auth: AuthContext,
@@ -66,21 +83,10 @@ pub async fn list_notifications(
         }
     };
 
-    // notification_type 同口径：词表与 models/notification.rs 的 string_value 逐字对齐
-    // （含 WEBHOOK，是合法入库值而非"未知值"），未知取值 400。
-    let notification_type = match query.notification_type.as_deref() {
-        None => None,
-        Some("INTERNAL") => Some(NotificationType::Internal),
-        Some("EMAIL") => Some(NotificationType::Email),
-        Some("SMS") => Some(NotificationType::Sms),
-        Some("SYSTEM") => Some(NotificationType::System),
-        Some("WEBHOOK") => Some(NotificationType::Webhook),
-        Some(value) => {
-            return Err(AppError::validation_displayable(format!(
-                "Invalid notification type: {value}"
-            )));
-        }
-    };
+    // notification_type 查询口径以已批准规格为准：仅接受 INTERNAL/EMAIL/SMS/SYSTEM。
+    // WEBHOOK 是 Model 侧渠道词表值（入库/投递路由用），不是对外开放的查询维度，
+    // 按未知值处理返回 400。
+    let notification_type = parse_notification_type_filter(query.notification_type.as_deref())?;
 
     let (notifications, total) = service
         .list_user_notifications(auth.user_id, status, notification_type, page, page_size)

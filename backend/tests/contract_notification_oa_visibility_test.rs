@@ -8,14 +8,18 @@
 //!    时读者仅可见 PUBLISHED 且 visibility_scope 命中的公告：草稿/归档/不可见
 //!    公告不得出现在列表，详情面统一 404（不得经 ID 探测存在性）；显式请求
 //!    非 PUBLISHED 筛选按 403 拒绝，而非静默清空；`can_manage=true` 保留全状态。
+//! 3. `notification_type` 查询面只接受已批准的 INTERNAL/EMAIL/SMS/SYSTEM 四值；
+//!    `WEBHOOK` 是 Model 侧入库渠道词表值、不是查询维度，必须按未知值 400 拒绝
+//!    （已批准规格口径，纯函数测试直接钉住，不依赖数据库）。
 //!
-//! 依赖真实 PostgreSQL（`setup_test_db` 缺 `TEST_DATABASE_URL` 直接 panic），
-//! 由远程 CI 复验。
+//! 依赖真实 PostgreSQL（`setup_test_db` 缺 `TEST_DATABASE_URL` 直接 panic）的用例
+//! 由远程 CI 复验；类型筛选口径测试为纯函数测试，无需数据库。
 
 mod test_common;
 
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
+use bingxi_backend::handlers::notification_handler::parse_notification_type_filter;
 use bingxi_backend::models::notification::{
     ActiveModel as NotificationActive, Entity as NotificationEntity, NotificationPriority,
     NotificationStatus, NotificationType,
@@ -326,4 +330,46 @@ async fn oa_reader_cannot_list_or_read_unpublished_or_invisible_announcement() {
             .unwrap()
             .is_some()
     );
+}
+
+/// 查询口径钉：`notification_type` 仅接受已批准的 4 个查询值；
+/// `WEBHOOK`（Model 词表合法入库值）在查询面必须按未知值 400 拒绝。
+#[test]
+fn webhook_is_not_a_queryable_notification_type_and_returns_400() {
+    // WEBHOOK 负例：显式点名拒绝，不得放行、不得静默降级为"无筛选"
+    let err = parse_notification_type_filter(Some("WEBHOOK"))
+        .expect_err("WEBHOOK 是 Model 入库渠道词表值，不是查询维度，必须被拒");
+    assert_eq!(
+        err.into_response().status(),
+        StatusCode::BAD_REQUEST,
+        "WEBHOOK 查询值必须映射为 400，不得是 500/403"
+    );
+
+    // 大小写/拼写变体同样按未知值拒绝（比较点与规格词表逐字符相同）
+    for bogus in ["webhook", "Webhook", "PUSH", "unread", ""] {
+        let err =
+            parse_notification_type_filter(Some(bogus)).expect_err("非批准查询值不得被解析放行");
+        assert_eq!(err.into_response().status(), StatusCode::BAD_REQUEST);
+    }
+
+    // 正向钉：已批准的 4 个查询值仍各自解析为对应变体
+    assert_eq!(
+        parse_notification_type_filter(Some("INTERNAL")).unwrap(),
+        Some(NotificationType::Internal)
+    );
+    assert_eq!(
+        parse_notification_type_filter(Some("EMAIL")).unwrap(),
+        Some(NotificationType::Email)
+    );
+    assert_eq!(
+        parse_notification_type_filter(Some("SMS")).unwrap(),
+        Some(NotificationType::Sms)
+    );
+    assert_eq!(
+        parse_notification_type_filter(Some("SYSTEM")).unwrap(),
+        Some(NotificationType::System)
+    );
+
+    // 缺省不筛选：Ok(None)，不得报错
+    assert_eq!(parse_notification_type_filter(None).unwrap(), None);
 }
