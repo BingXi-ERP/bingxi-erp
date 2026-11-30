@@ -349,7 +349,7 @@ pub async fn miniapp_login(
             .filter(|value| !value.is_empty())
             .ok_or_else(|| AppError::service_unavailable("MINIAPP_APPID 未配置"))?;
         let user = resolve_miniapp_user(&state, appid, openid, &phone).await?;
-        let auth_service = AuthService::new(state.db.clone(), state.jwt_secret.clone());
+        let auth_service = AuthService::new(state.db.clone(), state.jwt_secret.clone())?;
         let token = auth_service
             .generate_token(user.id, &user.username, user.role_id)
             .map_err(|error| AppError::internal(format!("生成令牌失败：{error}")))?;
@@ -1123,7 +1123,7 @@ pub(crate) async fn complete_login(
     let (csrf_token, session_id) = prepare_csrf_state(state, &token, audit_ctx, client_ip, &user)?;
 
     // 生成 refresh_token：JWT 形式（P1 7-1 修复），session_id 与 access_token 共享
-    let auth_service = AuthService::new(state.db.clone(), state.jwt_secret.clone());
+    let auth_service = AuthService::new(state.db.clone(), state.jwt_secret.clone())?;
     let refresh_token = auth_service
         .generate_refresh_token(user.id, &user.username, user.role_id, &session_id)
         .map_err(|e| AppError::internal(format!("生成刷新令牌失败：{}", e)))?;
