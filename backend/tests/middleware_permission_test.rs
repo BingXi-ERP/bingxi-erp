@@ -228,6 +228,34 @@ fn test_extract_action_from_path_fdzgjzfh_none() {
     assert_eq!(extract_action_from_path("/api/v1/erp/users/profile"), None);
 }
 
+#[test]
+fn notification_read_routes_derive_read_only_for_notifications() {
+    // 通知"已读"族端点（POST /{id}/read、/batch-read、/read-all）派生 read 而非
+    // 回落方法派生的 create：用户仅持 notifications:read 即应能推进自己的收件箱状态。
+    assert_eq!(
+        extract_action_from_path("/api/v1/erp/notifications/123/read"),
+        Some("read".to_string())
+    );
+    assert_eq!(
+        extract_action_from_path("/api/v1/erp/notifications/batch-read"),
+        Some("read".to_string())
+    );
+    assert_eq!(
+        extract_action_from_path("/api/v1/erp/notifications/read-all"),
+        Some("read".to_string())
+    );
+    // 收口负例：非 notifications 资源的 /read 末段不被本特例污染（仍回落方法派生），
+    // notifications 下非数字 ID 腿也不命中（防 /notifications/foo/read 误配键）。
+    assert_eq!(
+        extract_action_from_path("/api/v1/erp/sales/orders/123/read"),
+        None
+    );
+    assert_eq!(
+        extract_action_from_path("/api/v1/erp/notifications/abc/read"),
+        None
+    );
+}
+
 // ===== method_to_action 测试 =====
 
 #[test]

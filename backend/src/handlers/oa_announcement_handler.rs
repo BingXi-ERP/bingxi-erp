@@ -1,7 +1,8 @@
 //! OA 公告 Handler（P0-D17 / Batch 488 + 缺陷 7.2 可见性过滤）
 //!
-//! 通过 `define_tuple_crud_handlers!` 宏生成 4 个基础 CRUD：
-//! get/create/update/delete（list 因缺陷 7.2 需按 visibility_scope 过滤，手写覆盖）。
+//! 通过 `define_tuple_crud_handlers!` 宏生成基础 CRUD，其中 `list`（缺陷 7.2 需按
+//! visibility_scope 过滤）与 `get`（需按 can_manage 收口状态面）由本文件手写覆盖，
+//! 仅重新导出 create/update/delete。
 //!
 //! 额外手写 2 个状态转换端点：
 //! - POST /:id/publish  发布（DRAFT → PUBLISHED）
@@ -25,7 +26,12 @@ use crate::services::oa_announcement_service::{
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 
-// 缺陷 7.2 修复：宏生成 CRUD 在私有模块内，避免 list 与本文件手写版本冲突
+// 手写 get（可见性过滤版）覆盖宏生成的无条件详情后，generated::get 不再重新导出；
+// 整模块 allow(dead_code) 兜住这一个未导出的生成项，其余 CRUD 仍经 pub use 出口生效。
+#[allow(
+    dead_code,
+    reason = "宏生成的 get 被本文件手写可见性过滤版本取代，不再导出"
+)]
 mod generated {
     use super::*;
 
@@ -44,11 +50,55 @@ mod generated {
     );
 }
 
-// 重新导出 get/create/update/delete（list 由本文件手写覆盖）
-pub use generated::{create, delete, get, update};
+// 重新导出 create/update/delete；list 与 get 由本文件手写覆盖（缺陷 7.2 可见性过滤 +
+// can_manage 状态收口），宏生成的 get/list 不再导出。
+pub use generated::{create, delete, update};
+
+/// "可管理"判定的唯一事实源：与鉴权中间件共用 `check_permission`（含 admin 短路、
+/// 角色权限缓存与黑名单链），键为 `oa-announcements:create`（能建公告即可管理草稿/
+/// 归档态）。无角色用户一律 false（fail-closed）。
+async fn compute_can_manage(state: &AppState, auth: &AuthContext) -> bool {
+    match auth.role_id {
+        Some(role_id) => {
+            crate::middleware::permission::check_permission(
+                &state.db,
+                role_id,
+                "oa-announcements",
+                None,
+                "create",
+            )
+            .await
+        }
+        None => false,
+    }
+}
+
+/// GET /api/v1/erp/oa-announcements/{id} - 详情（缺陷 7.2 修复：宏生成的裸 get 对
+/// 任何登录用户按 ID 直读任意状态公告，可经 ID 探测草稿/归档内容；改为按
+/// can_manage 分流——读者仅可见"PUBLISHED 且 visibility_scope 命中"，其余统一 404）
+pub async fn get(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<i32>,
+) -> Result<Json<ApiResponse<crate::models::oa_announcement::Model>>, AppError> {
+    let can_manage = compute_can_manage(&state, &auth).await;
+    let service = OaAnnouncementService::new(state.db.clone());
+    let announcement = service
+        .get_for_user(
+            id,
+            auth.user_id,
+            auth.department_id,
+            auth.role_id,
+            can_manage,
+        )
+        .await?
+        .ok_or_else(|| AppError::not_found("公告不存在"))?;
+    Ok(Json(ApiResponse::success(announcement)))
+}
 
 /// GET /api/v1/erp/oa-announcements - 列表（缺陷 7.2 修复：按 visibility_scope
-/// 过滤）；调用 service.list_for_user 按 ALL/DEPT/ROLE/CUSTOM 范围过滤可见公告；
+/// 过滤）；调用 service.list_for_user 按 ALL/DEPT/ROLE/CUSTOM 范围过滤可见公告，
+/// 并以 can_manage 收口状态面（非管理者强制只看 PUBLISHED）；
 /// 出参载荷为统一分页信封 PaginatedResponse（顶层键 items/total/page/page_size）。
 pub async fn list(
     State(state): State<AppState>,
@@ -62,9 +112,16 @@ pub async fn list(
     >,
     AppError,
 > {
+    let can_manage = compute_can_manage(&state, &auth).await;
     let service = OaAnnouncementService::new(state.db.clone());
     let result = service
-        .list_for_user(params, auth.user_id, auth.department_id, auth.role_id)
+        .list_for_user(
+            params,
+            auth.user_id,
+            auth.department_id,
+            auth.role_id,
+            can_manage,
+        )
         .await?;
     Ok(Json(ApiResponse::success(result)))
 }
