@@ -329,6 +329,7 @@ export const zhCN = {
     markedAllRead: '已全部标记为已读',
     deleted: '消息已删除',
     failed: '操作失败，请重试',
+    loadFailed: '消息加载失败，请重试',
     receivedAt: '接收时间',
     empty: '暂无消息',
   },
@@ -340,6 +341,7 @@ export const zhCN = {
     pinned: '置顶',
     summary: '摘要',
     empty: '暂无公告',
+    loadFailed: '公告加载失败，请重试',
   },
   statusTag: {
     salesOrderDraft: '草稿',

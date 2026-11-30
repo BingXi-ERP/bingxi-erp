@@ -334,6 +334,7 @@ export const enUS = {
     markedAllRead: 'All messages marked as read',
     deleted: 'Message deleted',
     failed: 'Operation failed, please retry',
+    loadFailed: 'Failed to load messages, please retry',
     receivedAt: 'Received at',
     empty: 'No messages',
   },
@@ -345,6 +346,7 @@ export const enUS = {
     pinned: 'Pinned',
     summary: 'Summary',
     empty: 'No announcements',
+    loadFailed: 'Failed to load announcements, please retry',
   },
   statusTag: {
     salesOrderDraft: 'Draft',
