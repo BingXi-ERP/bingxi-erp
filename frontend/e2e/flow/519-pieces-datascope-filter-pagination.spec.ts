@@ -53,7 +53,14 @@ async function fetchPiecePage(page: import('@playwright/test').Page, params: Pie
     `GET ${piecesPath(params)}`
   ) as unknown as PieceRow[];
   expect(typeof response.total, `GET ${piecesPath(params)} 必须返回 total`).toBe('number');
-  return { items, total: Number(response.total) };
+  expect(typeof response.page, `GET ${piecesPath(params)} 必须返回 page`).toBe('number');
+  expect(typeof response.page_size, `GET ${piecesPath(params)} 必须返回 page_size`).toBe('number');
+  return {
+    items,
+    total: Number(response.total),
+    page: Number(response.page),
+    pageSize: Number(response.page_size),
+  };
 }
 
 test.describe('匹号列表：数据范围 × 精确筛选 × 分页 total 同源（真实后端链路）', () => {
@@ -147,6 +154,14 @@ test.describe('匹号列表：数据范围 × 精确筛选 × 分页 total 同�
     } finally {
       await salesSession.close();
     }
+  });
+
+  test('分页参数越界由后端收敛到合法边界，total 仍来自同一筛选集合', async ({ page }) => {
+    const clamped = await fetchPiecePage(page, { page: 5000, page_size: 500 });
+    expect(clamped.page, 'page 超过 1000 必须由后端收敛到 1000').toBe(1000);
+    expect(clamped.pageSize, 'page_size 超过 100 必须由后端收敛到 100').toBe(100);
+    expect(Array.isArray(clamped.items), '收敛后仍应返回 items 数组').toBe(true);
+    expect(clamped.items.length, '收敛后每页不得超过 100 条').toBeLessThanOrEqual(100);
   });
 
   test('匹号状态过滤只接受后端权威词表，非法状态必须 400 VALIDATION_ERROR', async ({ page }) => {
