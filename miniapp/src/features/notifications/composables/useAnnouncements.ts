@@ -8,7 +8,7 @@ import type { AnnouncementListQuery, OaAnnouncement } from '../types'
 import type { FeedStatus } from './useNotifications'
 
 /**
- * 公告列表状态源（读者视角，仅 PUBLISHED/ARCHIVED 可见面）。
+ * 公告列表状态源（读者视角，仅 PUBLISHED 可见面）。
  * 与 useNotifications 同一失败口径：错误置位不清数据，禁止假空态。
  */
 export function useAnnouncements() {

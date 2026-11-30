@@ -65,6 +65,22 @@ describe('announcementService', () => {
     })
   })
 
+  it('rejects archived announcements for the reader model', async () => {
+    get.mockResolvedValue({ ...announcement, status: 'ARCHIVED' })
+    await expect(announcementService.detail(1)).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    })
+    get.mockResolvedValue({
+      items: [{ ...announcement, status: 'ARCHIVED' }],
+      total: 1,
+      page: 1,
+      page_size: 20,
+    })
+    await expect(announcementService.list({ page: 1, page_size: 20 })).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    })
+  })
+
   it('rejects lowercase status tokens', async () => {
     get.mockResolvedValue({ ...announcement, status: 'published' })
     await expect(announcementService.detail(1)).rejects.toMatchObject({

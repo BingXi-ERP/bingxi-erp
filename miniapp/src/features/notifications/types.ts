@@ -57,11 +57,12 @@ export interface NotificationListQuery {
  * OA 公告出参词表与 backend/src/models/oa_announcement.rs + services/oa_announcement_service.rs
  * 的写入校验逐字对齐：announcement_type NOTICE/ANNOUNCEMENT/NEWS，visibility_scope ALL/DEPT/ROLE/CUSTOM。
  * 读者状态面：后端 get_for_user/list_for_user 对无管理权用户强制 PUBLISHED，
- * DRAFT 属管理面数据，读者模型直接拒收（ARCHIVED 仅在持 can_manage 的详情响应中出现）。
+ * 非 PUBLISHED（DRAFT/ARCHIVED）属管理面数据，读者模型逐字拒收。
+ * 管理面模型另立，本切片不消费，不为它放宽读者 schema。
  */
 export const OA_ANNOUNCEMENT_TYPES = ['NOTICE', 'ANNOUNCEMENT', 'NEWS'] as const
 export const OA_VISIBILITY_SCOPES = ['ALL', 'DEPT', 'ROLE', 'CUSTOM'] as const
-export const OA_READER_STATUSES = ['PUBLISHED', 'ARCHIVED'] as const
+export const OA_READER_STATUSES = ['PUBLISHED'] as const
 
 export type OaAnnouncementType = (typeof OA_ANNOUNCEMENT_TYPES)[number]
 
