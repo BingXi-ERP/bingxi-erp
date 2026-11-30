@@ -17,7 +17,8 @@
  *   - 无 `component:` 的（纯 redirect 容器）不参与叶子集；
  *   - `hidden: true` 与 `public: true` 排除在叶子集外。
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ts from 'typescript';
@@ -134,18 +135,37 @@ const NAVIGATION_REGISTRY_FILES = new Set([
   'src/router/index.ts',
   'src/config/route-retirement.ts',
 ]);
+const NAVIGATION_PATTERN = /(?:\$?router\s*\.\s*(?:push|replace|resolve)|RouterLink|router-link)/;
 
-function listFrontendSourceFiles(directory: string): string[] {
-  const files: string[] = [];
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const absolutePath = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...listFrontendSourceFiles(absolutePath));
-    } else if (entry.isFile() && SOURCE_EXTENSIONS.has(path.extname(entry.name))) {
-      files.push(absolutePath);
-    }
+function findRetiredPathCandidates(retiredPaths: readonly string[]): string[] {
+  let output: string;
+  try {
+    output = execFileSync(
+      'git',
+      [
+        '-C',
+        FRONTEND_ROOT,
+        'grep',
+        '--no-index',
+        '-l',
+        '-z',
+        '-I',
+        '-F',
+        ...retiredPaths.flatMap(retiredPath => ['-e', retiredPath]),
+        '--',
+        'src',
+      ],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    );
+  } catch (error) {
+    if ((error as { status?: number }).status !== 1) throw error;
+    output = (error as { stdout?: string }).stdout ?? '';
   }
-  return files.sort();
+  return output
+    .split('\0')
+    .filter(Boolean)
+    .filter(file => SOURCE_EXTENSIONS.has(path.extname(file)))
+    .sort();
 }
 
 function staticRouteText(node: ts.Expression, sourceFile: ts.SourceFile): string | undefined {
@@ -311,12 +331,16 @@ export function collectLegacyNavigationReferences(
   retiredPaths: readonly string[]
 ): LegacyNavigationReference[] {
   const retiredPathSet = new Set(retiredPaths);
+  if (retiredPaths.length === 0) return [];
+  const retiredPathPattern = new RegExp(
+    retiredPaths.map(retiredPath => retiredPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  );
   const references: LegacyNavigationReference[] = [];
-  for (const absolutePath of listFrontendSourceFiles(path.join(FRONTEND_ROOT, 'src'))) {
-    const file = path.relative(FRONTEND_ROOT, absolutePath).split(path.sep).join('/');
+  for (const file of findRetiredPathCandidates(retiredPaths)) {
     if (NAVIGATION_REGISTRY_FILES.has(file)) continue;
     const source = readFrontendSource(file);
-    if (!retiredPaths.some(retiredPath => source.includes(retiredPath))) continue;
+    if (!NAVIGATION_PATTERN.test(source)) continue;
+    if (!retiredPathPattern.test(source)) continue;
     if (file.endsWith('.vue')) {
       references.push(...collectVueReferences(source, file, retiredPathSet));
     } else {
