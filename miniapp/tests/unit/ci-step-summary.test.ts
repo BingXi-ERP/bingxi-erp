@@ -147,7 +147,7 @@ describe('CI Step Summary evidence', () => {
     expect(summary).toContain('exit-code：`0`')
     expect(summary).toContain('测试数量：total=2 passed=2 failed=0 pending=0 todo=0')
     expect(summary).toContain('测试结果：`passed`')
-    expect(summary).toContain('制品路径：`miniapp-e2e-results`')
+    expect(summary).toContain('制品路径：`local-miniapp-e2e-results`')
     expect(summary).toContain('制品上传：`success`')
   })
 

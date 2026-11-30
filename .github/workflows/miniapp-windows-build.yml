@@ -1,0 +1,93 @@
+name: 新小程序 Windows 构建检查
+
+on:
+  pull_request:
+    paths:
+      - "miniapp/**"
+      - "backend/**"
+      - "rust-toolchain.toml"
+      - "scripts/ci/start-miniapp-automator.mjs"
+      - "scripts/ci/miniapp-check-size.mjs"
+      - ".github/workflows/miniapp-windows-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miniapp-windows-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      VITE_API_BASE_URL: http://127.0.0.1:8082
+      VITE_APP_ID: ${{ secrets.MINIAPP_TEST_APPID }}
+      VITE_ENV_NAME: test
+      VITE_TERMINAL_SOURCE: "81"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: 校验 Windows 构建配置
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable('VITE_APP_ID'))) {
+            throw '缺少必需 Secrets 配置：MINIAPP_TEST_APPID'
+          }
+          $appId = [Environment]::GetEnvironmentVariable('VITE_APP_ID').Trim()
+          if ($appId -notmatch '^wx[0-9a-fA-F]{16}$') {
+            throw 'MINIAPP_TEST_APPID 必须是专用测试号的合法微信 AppID；touristappid 不能作为 Windows 运行时验收证据'
+          }
+          Write-Host 'MINIAPP_WINDOWS_BUILD_CONFIG_OK'
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: miniapp/package-lock.json
+
+      - name: 安装小程序依赖
+        run: npm --prefix miniapp ci
+
+      - name: 验证 Windows automator 启动器行为
+        run: npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@efa25f7f19611383d5b0ccf2d1c8914531636bf9
+        with:
+          toolchain: "1.94"
+
+      - name: 在 Windows 构建真实后端
+        shell: pwsh
+        working-directory: backend
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build --locked --release --bin server --bin bingxi
+          if ($LASTEXITCODE -ne 0) { throw 'Windows 后端构建失败' }
+          Write-Host 'MINIAPP_WINDOWS_BACKEND_BUILD_OK'
+
+      - name: 构建小程序
+        run: npm --prefix miniapp run build:mp-weixin
+
+      - name: 校验小程序包体积
+        run: node scripts/ci/miniapp-check-size.mjs miniapp/dist/build/mp-weixin 2048
+
+      - name: 写入 Windows 构建 Step Summary（成功或失败）
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          JOB_STATUS: ${{ job.status }}
+        shell: pwsh
+        run: |
+          $summary = @"
+          ## 新小程序 Windows 构建检查
+
+          - HEAD_SHA: $env:HEAD_SHA
+          - Job status: $env:JOB_STATUS
+          - Scope: Windows Rust release backend + uni-app WeChat build + package size
+          - Runtime E2E: local-only; requires a logged-in WeChat DevTools profile and real backend
+          "@
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary

@@ -1,15 +1,15 @@
 # Bingxi Miniapp
 
-`miniapp/` 是秉羲纺织 ERP 的新一代微信小程序工程，使用 uni-app、Vue 3、TypeScript、Pinia、Wot Design Uni、Zod 与 Vitest。当前仅完成 Phase 1 平台底座：登录、会话、权限、契约 API、工作台、静态门与运行时 E2E 骨架；不是可发布的全量业务版本。
+`miniapp/` 是秉羲纺织 ERP 的新一代微信小程序工程，使用 uni-app、Vue 3、TypeScript、Pinia、Wot Design Uni、Zod 与 Vitest。当前已实现第一阶段平台底座和第二阶段工作台、客户、商品/色卡、订单、收款、打印、销售退货核心交易链路；仍不是可发布的全量业务版本。
 
 旧 `miniprogram/` 在 Phase 4 切换前必须保持不变。新应用只允许调用真实 `/api/v1/erp` 端点，禁止 `/app-api`、`/oauth-api`、假数据、404 占位和静默兜底。
 
 ## 1. 当前验收状态
 
-- Phase 1 状态：**BLOCKED / NOT ACCEPTED**，不可合并 main、不可发布。
-- 最终复审 8 项 findings 已完成本地修复；完整 Vitest 为 18 files / 305 tests，typecheck、lint、Prettier、契约/页面、架构/源码扫描与静态自证均通过，但仍等待 scoped 复审。
-- npm 审计门按设计失败：生产依赖 `productionBlockers=0`，dev critical=0，dev high=1；`vite@5.2.8` 的 Windows dev-server 风险接受仍为 `pending`。
-- Windows GitHub Actions、uni-app 微信构建、automator 运行时 E2E 未实跑；真实微信手机号登录是人工发布门。
+- Phase 1/2 状态：**BLOCKED / NOT ACCEPTED**，不可合并 main、不可发布。
+- 当前本地完整 Vitest 为 43 files / 579 tests，typecheck、lint、Prettier、contract 53/0、pages 21/0、architecture/source/size 均通过；独立扫码移除复审为 Go。
+- npm 审计门：生产依赖 `productionBlockers=0`，dev critical/high 均为 0；风险接受文件保持未签署。
+- PR CI 只执行静态门和 Windows 后端/小程序构建；真实 automator 运行时 E2E 必须在已登录的本机微信开发者工具中通过 MCP/automator 执行，真实微信手机号登录仍是人工发布门。
 - 不伪造 CI 全绿、不代签风险接受、不在未获授权时提交或推送。
 
 验收清单、最终复审 findings、证据边界、CI 登记和 Phase 2 交接见 [Phase 1 Acceptance](../docs/plans/miniapp-phase1-acceptance.md)；逐项修复明细见 [final-fix-report.md](../.superpowers/sdd/2026-11-27-miniapp-phase1-foundation/final-fix-report.md)，原始输出见 [final-fix-evidence.txt](../.superpowers/sdd/2026-11-27-miniapp-phase1-foundation/final-fix-evidence.txt)。
@@ -54,7 +54,7 @@ miniapp/
 
 ```text
 .github/workflows/miniapp-checks.yml       # 静态门、审计、单测、微信构建、体积
-.github/workflows/miniapp-e2e.yml          # Windows 真实运行时 E2E
+.github/workflows/miniapp-windows-build.yml # Windows 后端与小程序构建检查（不含登录依赖运行时）
 scripts/ci/miniapp-contract-check.mjs      # AST 契约门
 scripts/ci/miniapp-contract-ast.mjs        # TypeScript AST 解析
 scripts/ci/miniapp-check-pages.mjs         # 页面对账
@@ -80,14 +80,14 @@ docs/security/miniapp-dev-dependency-risk-acceptance.json
 
 从 `miniapp/.env.example` 复制为本地 `.env`，或由 CI 注入。`.env` 不入库。
 
-| 变量                   | 必填 | 说明                                                                                           |
-| ---------------------- | ---- | ---------------------------------------------------------------------------------------------- |
-| `VITE_API_BASE_URL`    | 是   | ERP 主机地址，不含 `/api/v1/erp`；末尾斜杠会归一化                                             |
-| `VITE_APP_ID`          | 是   | 微信 AppID；本地静态/构建可用 `touristappid`，Windows automator E2E 与真机登录必须用真实测试号 |
-| `VITE_ENV_NAME`        | 是   | 仅允许 `development`、`test`、`production`                                                     |
-| `VITE_TERMINAL_SOURCE` | 是   | 正整数渠道标识；CI 使用 `81`                                                                   |
+| 变量                   | 必填 | 说明                                                                                          |
+| ---------------------- | ---- | --------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`    | 是   | ERP 主机地址，不含 `/api/v1/erp`；末尾斜杠会归一化                                            |
+| `VITE_APP_ID`          | 是   | 微信 AppID；本地静态/构建可用 `touristappid`，本机 automator 运行时与真机登录必须用真实测试号 |
+| `VITE_ENV_NAME`        | 是   | 仅允许 `development`、`test`、`production`                                                    |
+| `VITE_TERMINAL_SOURCE` | 是   | 正整数渠道标识；CI 使用 `81`                                                                  |
 
-`manifest.config.ts` 在 AppID 缺失时可用官方 `touristappid` 生成可打开的本地项目，但运行时配置仍要求显式 `VITE_APP_ID`。`touristappid` 可用于本地静态/构建检查；当前微信开发者工具拒绝将其导入 automator 项目，因此不能作为 Windows 运行时 E2E、真实微信登录或发布证据。
+`manifest.config.ts` 在 AppID 缺失时可用官方 `touristappid` 生成可打开的本地项目，但运行时配置仍要求显式 `VITE_APP_ID`。`touristappid` 只能用于本地静态/构建检查；真实测试 AppID 的 automator 项目打开要求开发者工具已登录，因此不能把未登录 CI 或 touristappid 运行时当作验收证据。
 
 ### 3.2 后端微信小程序登录变量
 
@@ -101,20 +101,20 @@ docs/security/miniapp-dev-dependency-risk-acceptance.json
 
 小程序登录凭据与公众号模板通知的 `WECHAT_MP_APPID`、`WECHAT_MP_SECRET` 完全分离，不得复用。缺少小程序凭据时服务可启动，但登录端点必须显式返回不可用。
 
-### 3.3 Windows 运行时 E2E 变量
+### 3.3 本机运行时 E2E 变量
 
-工作流需要以下 GitHub Secrets：
+Windows 构建工作流只要求 `MINIAPP_TEST_APPID`。本机运行时 E2E 还需要以下值，可从本地安全环境或已有 CI-only Secrets 读取，但不得写入仓库：
 
 | Secret                          | 用途                                                          |
 | ------------------------------- | ------------------------------------------------------------- |
 | `MINIAPP_TEST_APPID`            | 专用测试号：`wx` + 16 位十六进制 AppID；不接受 `touristappid` |
 | `MINIAPP_TEST_SECRET`           | 同一测试号的 AppSecret                                        |
 | `WECHAT_DEVTOOLS_INSTALLER_URL` | 可信 HTTPS 开发者工具安装包地址                               |
-| `WECHAT_DEVTOOLS_CLI`           | Windows runner 上开发者工具 CLI 可执行文件路径                |
-| `MINIAPP_E2E_USERNAME`          | CI 专用初始化管理员用户名                                     |
-| `MINIAPP_E2E_PASSWORD`          | CI 专用初始化管理员密码                                       |
+| `WECHAT_DEVTOOLS_CLI`           | 本机开发者工具 CLI 可执行文件路径                             |
+| `MINIAPP_E2E_USERNAME`          | 本机测试数据库初始化管理员用户名                              |
+| `MINIAPP_E2E_PASSWORD`          | 本机测试数据库初始化管理员密码                                |
 
-工作流还在同 job 内设置本机后端地址、独立 CI 密钥、PostgreSQL 连接和 automator WebSocket。数据库密码与 JWT/Cookie/Webhook/Audit/Init 密钥均为 CI-only 值，不得复制到生产或仓库。
+本机运行时还需要配置后端地址、独立测试密钥、PostgreSQL 连接和 automator WebSocket。数据库密码与 JWT/Cookie/Webhook/Audit/Init 密钥均为测试环境值，不得复制到生产或仓库。
 
 真实微信手机号登录的人工验收要求：测试微信号授权手机号必须已经存在于 ERP `users.phone`。后端不会自动创建 ERP 用户；未匹配手机号必须登录失败。
 
@@ -231,36 +231,35 @@ npm --prefix miniapp run test:e2e
 
 ### 6.1 工作流 Step Summary 证据
 
-两条工作流都在最后增加 `if: always()` 的摘要步骤，成功、失败、跳过和取消路径都会尝试写入：
+两条 PR 工作流都在最后增加 `if: always()` 的摘要步骤，成功、失败、跳过和取消路径都会尝试写入：
 
-- 完整 40 位 `github.sha` 与 `job.status`；
+- 完整 40 位 PR head SHA（非 PR 回退 `github.sha`）与 `job.status`；
 - 静态门：npm audit 汇总与生产/dev 分类、架构扫描、源码扫描、声明页数、体积门结果；构建产物存在时按真实文件字节统计包体积，不存在时明确写 `not-generated`；
-- E2E：步骤结论、`exit-code.txt`、Vitest JSON 的 total/passed/failed/pending/todo、测试结果、敏感信息扫描、制品名/白名单与上传结论；
+- Windows 构建：Rust release 后端、uni-app 微信构建与包体积检查范围，并明确运行时 E2E 为 local-only；
 - 审计报告缺失或畸形时明确写 `not-generated`/`report-parse-error`，不伪造通过结论。
 
-摘要写入器为 `scripts/ci/miniapp-write-step-summary.mjs`，其 6 条单元测试覆盖静态成功、审计阻断、畸形报告、E2E 成功、E2E 失败和短 SHA 拒绝。工作流尚未实跑，因此这些只是待 CI 验证的证据机制，不是已取得的 run 结论。
+摘要写入器为 `scripts/ci/miniapp-write-step-summary.mjs`，其 6 条单元测试覆盖静态成功、审计阻断、畸形报告、E2E 成功、E2E 失败和短 SHA 拒绝；Windows 构建摘要由工作流直接写入，并经过 PR head SHA 回归测试。摘要机制本身不等于对应 run 已通过。
 
-## 7. 运行时 E2E
+## 7. 本机运行时 E2E
 
-运行时链路必须全部真实：
+运行时 E2E 不再放入 PR CI：真实测试 AppID 打开项目要求开发者工具已登录，而 GitHub-hosted runner 无法完成人工扫码。PR CI 只做静态门和 Windows 构建检查；运行时验收在本机已登录的微信开发者工具中通过 MCP/automator 执行。
 
-1. GitHub Windows runner 启动 PostgreSQL 16 容器，并以 `pg_isready` 判就绪。
-2. 同一 Windows job 构建 Rust `server` 与 `bingxi`。
-3. 安装并校验微信开发者工具 CLI。
-4. 构建 `miniapp/dist/build/mp-weixin`。
-5. 执行真实 migration、初始化测试管理员、启动后端并检查 `/api/v1/erp/health/readiness`。
-6. 启动 automator 并等待 `9420` 端口监听。
-7. 运行真实密码登录与微信拒绝授权/缺码用例。
-8. 无论测试成功或失败，都执行制品脱敏与敏感信息扫描；扫描失败不得上传制品。
+本机运行时链路必须全部真实：
 
-当前源码定义 2 条运行时用例：
+1. 准备 Windows 原生 PostgreSQL 17 测试数据库，并以 `pg_isready` 判就绪。
+2. 使用已在 Windows CI 构建通过的 Rust `server` 与 `bingxi` 产物，或按用户授权在本机构建。
+3. 构建 `miniapp/dist/build/mp-weixin`，使用专用测试 AppID，禁止 `touristappid`。
+4. 执行真实 migration、初始化测试管理员、启动后端并检查公开 `/health/readiness`。
+5. 确认本机微信开发者工具 `loginExpired=false`，通过 MCP 打开项目并验证 automator 可连接。
+6. 运行真实密码登录与微信拒绝授权/缺码用例；完整业务 E2E 必须回读真实后端数据。
+7. 保存脱敏日志、截图和断言证据；运行时禁止 mock、路由拦截、假响应和跳过。
+
+当前源码定义 2 条基础运行时用例：
 
 - `smoke.spec.ts`：真实密码登录 → `/auth/me` 会话验证 → 工作台用户名断言。
 - `wechat-login.spec.ts`：微信按钮 `open-type=getPhoneNumber`；拒绝授权/缺码时显示错误并停留登录页。
 
-automator 不点击原生手机号授权框，因此这 2 条用例通过也不能替代真实微信登录人工验收。运行时禁止 mock、路由拦截和假响应；安装、连接、迁移、构建或测试失败必须判红，不得跳过。
-
-预期制品名 `miniapp-e2e-results`，仅包含工作流白名单中的 8 个文件：`e2e.json`、`exit-code.txt`、`backend.log`、`backend.stderr.log`、`automator.stdout.log`、`automator.stderr.log`、`readiness.json`、`init-status.json`。审查时先确认制品扫描成功，再核对用例数、退出码和后端日志。
+automator 不点击原生手机号授权框，因此基础用例通过也不能替代真实微信登录人工验收。第二阶段销售退货等业务运行时用例同样只在本机验收，不得把 CI 未执行写成通过。
 
 ## 8. 测试号与人工微信验收
 
@@ -285,17 +284,17 @@ automator 不点击原生手机号授权框，因此这 2 条用例通过也不�
 | 架构扫描失败            | 将共享能力下沉到 `shared`，跨 feature 改走公开 `index.ts`；不得添加豁免                          |
 | 源码扫描失败            | 移除真实凭据/公网主机值，将界面中文迁入 i18n；占位值必须明确且不得掩盖真实配置                   |
 | npm 审计门失败          | 查看 `miniapp-npm-audit.json` 的生产/dev 分类；生产 critical/high 必须修复，dev 需安全负责人签署 |
-| Windows E2E 配置失败    | 检查六个 Secrets、专用测试 AppID 格式和 CLI 路径；不得改用 touristappid、旧生产 AppID 或 mock    |
-| automator 连接失败      | 查看 `automator.stdout.log`、`automator.stderr.log` 与 9420 端口探活；不得跳过用例               |
+| Windows 构建配置失败    | 检查 `MINIAPP_TEST_APPID` 格式；不得改用 touristappid、旧生产 AppID 或 mock                      |
+| 本机 automator 连接失败 | 确认开发者工具已登录、项目已打开、9420 端口探活；不得跳过用例                                    |
 | 后端 readiness 失败     | 查看 `backend.log`、`backend.stderr.log`、迁移与初始化日志；不得用假健康响应替代                 |
-| E2E 制品未上传          | 先检查敏感信息扫描结论；扫描失败时修复泄露源，不得强行上传                                       |
+| 运行时制品未生成        | 本机运行时先保存脱敏日志和断言证据；PR CI 不生成运行时制品                                       |
 
 ## 10. 下一步
 
 1. 对最终复审 8 项 findings 的执行范围进行 scoped 复审，并审查架构/源码扫描器的误报与漏报边界。
 2. 安全负责人审阅并决定是否签署 Vite dev-only 风险接受；未签署前保持门禁关闭。
-3. 获授权推送后运行两条独立工作流，记录最终 head SHA、run URL、job conclusion、真实包体积与 E2E 制品。
+3. 获授权推送后运行两条 PR 工作流，记录最终 head SHA、run URL、job conclusion 与真实包体积；运行时 E2E 另存本机证据。
 4. 在真实 PostgreSQL CI 中运行新增小程序登录集成测试。
-5. 完成 Windows automator E2E 与真实微信手机号人工验收。
-6. 将两条工作流设为 PR 必需检查；所有阻断解除前不得合并 main 或发布。
+5. 在本机已登录开发者工具中完成 automator 运行时 E2E，并完成真实微信手机号人工验收。
+6. 将 `miniapp-checks` 与 `miniapp-windows-build` 设为 PR 必需检查；所有阻断解除前不得合并 main 或发布。
 7. Phase 2 从订单、收款、客户、商品/色卡、销售退货开始，按缺口台账逐域补齐后端能力。

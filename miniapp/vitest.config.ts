@@ -22,7 +22,7 @@ export default defineConfig({
     /**
      * 单元与契约测试不连真实后端：这里给一份只在测试进程生效的构建期变量，
      * 使被导入的业务模块在初始化运行配置时能通过校验（占位主机不对应任何真实环境）。
-     * 运行时 E2E 使用 vitest.e2e.config.ts，由 CI 注入真实环境变量。
+     * 运行时 E2E 使用 vitest.e2e.config.ts，由本机已登录的开发者工具与真实后端环境注入变量。
      */
     env: {
       VITE_API_BASE_URL: 'https://erp.example.test',

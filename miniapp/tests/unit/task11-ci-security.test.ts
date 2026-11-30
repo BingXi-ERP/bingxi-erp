@@ -17,7 +17,7 @@ describe('Task 11 CI security regressions', () => {
     expect(script).toContain('trap cleanup_init_payload EXIT')
   })
 
-  it('uses the public top-level readiness endpoint', () => {
+  it('uses the public top-level readiness endpoint for local runtime E2E', () => {
     const backendScript = readRepoFile('scripts/ci/start-miniapp-e2e-backend.sh')
     const runner = readRepoFile('miniapp/tests/e2e/run.mjs')
 
@@ -27,17 +27,6 @@ describe('Task 11 CI security regressions', () => {
     expect(backendScript).toContain("body.status === 'healthy' || body.status === 'degraded'")
     expect(runner).toContain("body.status !== 'healthy' && body.status !== 'degraded'")
     expect(backendScript).toContain("-H 'X-Requested-With: XMLHttpRequest'")
-    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
-    const configStep = workflow.match(
-      /- name: 校验运行时 E2E 配置\r?\n([\s\S]*?)(?=\r?\n {6}- )/,
-    )?.[1]
-    expect(workflow).not.toMatch(/INIT_TOKEN:\s*[^\n]+/)
-    expect(configStep).toContain('INIT_TOKEN=$initToken')
-    expect(configStep).toContain("[guid]::NewGuid().ToString('N')")
-    expect(workflow).toContain('node scripts/ci/start-miniapp-automator.mjs')
-    expect(workflow).toContain('--cleanup --cli $env:WECHAT_DEVTOOLS_CLI')
-    expect(workflow).not.toContain('2ca4252ffa87560ea1fd48b913e45179')
-    expect(workflow).not.toContain('--appid touristappid')
   })
 
   it('discovers the IDE executable and validates the project open response', () => {
@@ -69,7 +58,7 @@ describe('Task 11 CI security regressions', () => {
   it('passes the PR head SHA to both step summaries', () => {
     for (const path of [
       '.github/workflows/miniapp-checks.yml',
-      '.github/workflows/miniapp-e2e.yml',
+      '.github/workflows/miniapp-windows-build.yml',
     ]) {
       const workflow = readRepoFile(path)
       expect(workflow).toContain(
@@ -78,19 +67,22 @@ describe('Task 11 CI security regressions', () => {
     }
   })
 
-  it('triggers runtime E2E when the step summary script changes', () => {
-    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
+  it('triggers Windows build for miniapp, backend and starter changes', () => {
+    const workflow = readRepoFile('.github/workflows/miniapp-windows-build.yml')
     const pullRequestPaths = workflow.match(
       /[ ]{2}pull_request:\r?\n[ ]{4}paths:\r?\n([\s\S]*?)(?=\r?\n[ ]{2}workflow_dispatch:)/,
     )?.[1]
 
-    expect(pullRequestPaths).toContain('scripts/ci/miniapp-write-step-summary.mjs')
+    expect(pullRequestPaths).toContain('miniapp/**')
+    expect(pullRequestPaths).toContain('backend/**')
+    expect(pullRequestPaths).toContain('scripts/ci/start-miniapp-automator.mjs')
+    expect(pullRequestPaths).toContain('.github/workflows/miniapp-windows-build.yml')
   })
 
-  it('triggers both miniapp workflows for starter-only changes', () => {
+  it('triggers both miniapp PR workflows for starter-only changes', () => {
     for (const path of [
       '.github/workflows/miniapp-checks.yml',
-      '.github/workflows/miniapp-e2e.yml',
+      '.github/workflows/miniapp-windows-build.yml',
     ]) {
       const workflow = readRepoFile(path)
       expect(workflow).toContain('scripts/ci/start-miniapp-automator.mjs')
@@ -101,34 +93,42 @@ describe('Task 11 CI security regressions', () => {
     }
   })
 
-  it('runs automator behavior tests on Windows before installing the real IDE', () => {
-    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
+  it('runs automator behavior tests on Windows before building the backend', () => {
+    const workflow = readRepoFile('.github/workflows/miniapp-windows-build.yml')
     const installIndex = workflow.indexOf('- name: 安装小程序依赖')
-    const testIndex = workflow.indexOf('- name: 验证 Windows automator 启动器')
-    const ideIndex = workflow.indexOf('- name: 安装微信开发者工具')
+    const testIndex = workflow.indexOf('- name: 验证 Windows automator 启动器行为')
+    const rustIndex = workflow.indexOf('- name: 安装 Rust 工具链')
+    const backendIndex = workflow.indexOf('- name: 在 Windows 构建真实后端')
 
     expect(installIndex).toBeGreaterThanOrEqual(0)
     expect(testIndex).toBeGreaterThan(installIndex)
-    expect(ideIndex).toBeGreaterThan(testIndex)
+    expect(rustIndex).toBeGreaterThan(testIndex)
+    expect(backendIndex).toBeGreaterThan(rustIndex)
     expect(workflow).toContain(
       'npm --prefix miniapp run test:run -- tests/unit/automator-startup.test.ts',
     )
-    expect(workflow).toContain('$cleanupExitCode = $LASTEXITCODE')
-    expect(workflow).toContain('throw "automator/IDE 清理失败，退出码：$cleanupExitCode"')
+    expect(workflow).toContain('cargo build --locked --release --bin server --bin bingxi')
+    expect(workflow).toContain('npm --prefix miniapp run build:mp-weixin')
   })
 
-  it('uses the Windows runner PostgreSQL service instead of Linux Docker images', () => {
-    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
+  it('keeps login-dependent runtime E2E out of PR CI', () => {
+    const workflow = readRepoFile('.github/workflows/miniapp-windows-build.yml')
 
-    expect(workflow).toContain("$service = 'postgresql-x64-17'")
-    expect(workflow).toContain('Set-Service -Name $service -StartupType Manual')
-    expect(workflow).toContain('Start-Service -Name $service')
-    expect(workflow).toContain('bingxi_miniapp_test')
-    expect(workflow).not.toContain('docker run')
-    expect(workflow).not.toContain('postgres:16')
+    expect(workflow).toContain('name: 新小程序 Windows 构建检查')
+    expect(workflow).not.toContain('install-wechat-devtools.ps1')
+    expect(workflow).not.toContain('start-miniapp-e2e-backend.sh')
+    expect(workflow).not.toMatch(/run:\s*node scripts\/ci\/start-miniapp-automator\.mjs/)
+    expect(workflow).not.toContain('cli auto')
+    expect(workflow).not.toContain('npm --prefix miniapp run test:e2e')
+    expect(workflow).not.toContain('postgresql-x64-17')
+    expect(workflow).not.toContain('miniapp-e2e-results')
+    expect(workflow).not.toContain('devtools-login-qr')
+    expect(workflow).not.toContain('等待测试微信扫码登录')
+    expect(readRepoFile('scripts/ci/start-miniapp-automator.mjs')).toContain('cli auto')
+    expect(readRepoFile('miniapp/tests/e2e/run.mjs')).toContain('MINIAPP_AUTOMATOR_WS')
   })
 
-  it('discovers the installed devtools CLI and exports it to later steps', () => {
+  it('discovers the installed devtools CLI for local runtime use', () => {
     const script = readRepoFile('scripts/ci/install-wechat-devtools.ps1')
 
     expect(script).toContain('function Find-DevtoolsCli')
@@ -137,49 +137,14 @@ describe('Task 11 CI security regressions', () => {
     expect(script).toContain('$env:GITHUB_ENV')
   })
 
-  it('uploads E2E result artifacts only after a successful sensitive-information scan', () => {
-    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
-    const scanStep = workflow.match(
-      /- name: 脱敏并强制扫描 E2E 制品\r?\n([\s\S]*?)(?=\r?\n {6}- )/,
-    )?.[1]
-    const uploadStep = workflow
-      .slice(workflow.indexOf('name: miniapp-e2e-results') - 200)
-      .split(/\r?\n {6}- /, 1)[0]
-
+  it('requires a dedicated test appid without claiming runtime acceptance', () => {
+    const workflow = readRepoFile('.github/workflows/miniapp-windows-build.yml')
     const configStep = workflow.match(
-      /- name: 校验运行时 E2E 配置\r?\n([\s\S]*?)(?=\r?\n {6}- )/,
-    )?.[1]
-    expect(configStep).toContain('id: config')
-    expect(scanStep).toContain('id: scan_artifacts')
-    expect(scanStep).toContain('if: always()')
-    expect(uploadStep).toContain(
-      "if: always() && steps.config.outcome == 'success' && steps.scan_artifacts.outcome == 'success'",
-    )
-    expect(uploadStep).not.toMatch(/\r?\n {8}if: always\(\)\r?\n/)
-    expect(workflow).not.toContain('miniapp/test-results/.devtools-login-raw.log')
-    expect(workflow).toContain('miniapp/test-results/e2e.json')
-    expect(workflow).toContain('miniapp/test-results/exit-code.txt')
-  })
-
-  it('keeps human QR login out of CI and retains the real automator runtime', () => {
-    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
-
-    expect(workflow).not.toContain('start-miniapp-devtools-login.mjs')
-    expect(workflow).not.toContain('devtools-login-qr')
-    expect(workflow).not.toContain('等待测试微信扫码登录')
-    expect(workflow).toContain('node scripts/ci/start-miniapp-automator.mjs')
-    expect(workflow).toContain('npm --prefix miniapp run test:e2e')
-    expect(workflow).toContain('--cleanup --cli $env:WECHAT_DEVTOOLS_CLI')
-  })
-
-  it('requires a dedicated real test appid for automator E2E', () => {
-    const workflow = readRepoFile('.github/workflows/miniapp-e2e.yml')
-    const configStep = workflow.match(
-      /- name: 校验运行时 E2E 配置\r?\n([\s\S]*?)(?=\r?\n {6}- )/,
+      /- name: 校验 Windows 构建配置\r?\n([\s\S]*?)(?=\r?\n {6}- )/,
     )?.[1]
 
     expect(configStep).toContain("$appId -notmatch '^wx[0-9a-fA-F]{16}$'")
-    expect(configStep).toContain('touristappid 不能运行 automator E2E')
+    expect(configStep).toContain('touristappid 不能作为 Windows 运行时验收证据')
     expect(configStep).not.toContain('scope=password-and-denial-only')
   })
 

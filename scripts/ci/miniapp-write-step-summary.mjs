@@ -170,7 +170,7 @@ export function buildE2ESummary(context) {
 
   lines.push(
     `- 制品敏感信息扫描：\`${outcome(context.scanOutcome)}\``,
-    `- 制品路径：\`miniapp-e2e-results\`（本地目录 \`${E2E_RESULTS}/\`）`,
+    `- 制品路径：\`local-miniapp-e2e-results\`（本地目录 \`${E2E_RESULTS}/\`）`,
     `- 制品白名单：${E2E_ARTIFACT_FILES.map((file) => `\`${file}\``).join("、")}`,
     `- 制品上传：\`${outcome(context.uploadOutcome)}\``,
     "",
