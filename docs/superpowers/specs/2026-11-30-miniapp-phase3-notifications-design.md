@@ -218,3 +218,20 @@ features/notifications/
 - 无假入口、假保存、假删除、空成功提示或静默失败。
 - 静态门、Windows 构建和本机运行时证据齐全。
 - 阶段 3 整体仍未完成；数据中心、需求、营销、个人中心、设置、设备、搜索、注册按后续切片继续。
+
+## 11. Task 5 验收证据追加（2026-12-01，本机 UTC+08:00）
+
+本节只追加执行事实，不修改上文设计或完成定义。详细记录与运行时前置条件见 [阶段验收记录 §10](../../plans/miniapp-phase1-acceptance.md#10-阶段-3-消息通知切片task-5-交付记录)。
+
+- 范围：`E:/work/bingxi/wt-miniapp-phase3`，分支 `feat/miniapp-phase3-notifications`；静态复验的源码 HEAD 为 `53d4d322f551bcc673109552d74dba51ad1663da`，另含本次新增运行时 spec。Task 5 测试/文档提交完整 SHA 由指定任务报告登记；没有新 HEAD 的远程 CI 结论。
+- 运行时源码：`miniapp/tests/e2e/notifications.spec.ts`，静态收集 9 条，覆盖密码登录/中心计数、详情自动已读与角标回读、原生确认删除、无公告权限入口、草稿 404，以及 `ALL/DEPT/ROLE/CUSTOM` 的列表/详情可见性；后三类还断言未命中读者列表不可见、详情 404。
+- 数据链路约束：真实 API 创建 UUID 隔离的角色、部门、用户、通知和公告；只读 psql 验证 PostgreSQL 及同库用户、通知持久化状态。必须使用隔离 `_test` 数据库、管理员测试凭据、真实后端及已登录开发者工具；没有 mock、路由拦截或共享列表恰好一行假设。当前仅写源码和静态收集，没有执行数据创建或业务请求。
+- 完整静态门：移除生成 manifest 后执行 `MINIAPP_SKIP_INSTALL=1 npm --prefix miniapp run check:static`，最终退出码 0，`MINIAPP_STATIC_GREEN`。单元/契约测试 **48 files / 728 tests**；契约 **62/0**；页面 **24/0**；架构、源码扫描均通过；微信构建完成，包体积 **684KB / 2048KB**。构建不是开发者工具运行时验收。
+- 静态门曾发现工作台跨 feature 导入内部 service，已在 `53d4d322f` 中改为现有公开入口，未修改判定器或放宽断言；完整静态门随后复跑通过。
+- 路由快照：**1852 条端点逐字节一致**，退出码 0，没有重写快照。
+- Rust 格式：计划原文根目录 cargo 命令缺 manifest，指定 backend 后触发 Windows 命令长度限制；改按仓库约定对 backend（含 migration）全部 **1983 个跟踪 Rust 文件 / 20 批**执行 `rustfmt --check --edition 2024 --config-path backend/rustfmt.toml`，**0 失败**。未执行 Rust 编译、测试或真实 PostgreSQL 集成测试。
+- 验证过程保留一条既有基础设施间歇失败：首次迁移的 automator 启动测试曾因 `.ide` 端口文件超时失败，日志 `IDE launch count: 1`，证据指向 200ms warmup 与 Windows 子进程启动/迁移夹具的时序竞争；未改断言、超时或测试源码。原场景定向复测通过，随后完整复跑 728/728、静态门通过；不宣称该历史竞态已修复。
+- 工具链警告保留：既有单测 `picker` 组件解析警告、Zod 的 Rollup 注释位置警告未消除或抑制；静态门成功不代表零警告。
+- 相对切片基线 `901ac3d2129678b827d8a510c77d19341340dd8e`，旧 `miniprogram/` 与 `.github/workflows/ci-cd.yml` 无 diff。没有 push、创建/更新 PR、合并或生成仓库外 PR 正文源。
+- **本机 MCP 待重连验收，完整业务 E2E 未执行**。本次没有 `loginExpired=false`、currentPage/pageStack、WXML、截图或真实 `wx.login` code 证据；不把历史阶段 1 证据移作本切片通过结论。
+- 总体继续为 **BLOCKED / NOT ACCEPTED**。本节不宣称消息/通知运行时已验收，不宣称阶段 3/4 完成，不解除真机与远程 CI 阻断。
