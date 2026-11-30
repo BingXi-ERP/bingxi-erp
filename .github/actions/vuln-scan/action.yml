@@ -278,6 +278,8 @@ runs:
       uses: gacts/gitleaks@4fd785dcdaf557fda64e05b0ae033b8f7d82fb81 # v1
       continue-on-error: false
       with:
+        # 固定已核验支持精确 Fingerprint 豁免的版本，避免 latest 静默漂移。
+        version: 8.30.1
         # 配置走仓库根 .gitleaks.toml（默认读取，含测试/文档合成凭据 allowlist）
         config-path: .gitleaks.toml
 

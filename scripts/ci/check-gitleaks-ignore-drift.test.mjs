@@ -39,21 +39,21 @@ function makeRepo(t, mode = 'valid') {
   );
   const leakCommit = commit(cwd, 'historical leak fixture');
 
-  if (mode === 'valid') {
-    rmSync(path.join(cwd, FILE));
-    commit(cwd, 'delete leaked file');
-  } else if (mode === 'ancestor') {
+  if (mode === 'ancestor') {
     writeFileSync(path.join(cwd, 'keep-history.txt'), 'head descends from leak\n');
     commit(cwd, 'head descends from historical leak');
-  } else if (mode === 'file-present') {
+  } else {
     git(cwd, ['checkout', '--quiet', '--orphan', 'current-without-leak-ancestor']);
     git(cwd, ['rm', '-rf', '.']);
-    commit(cwd, 'independent head');
-    mkdirSync(path.dirname(path.join(cwd, FILE)), { recursive: true });
-    writeFileSync(path.join(cwd, FILE), 'INIT_TOKEN: "redacted-test-value"\n');
-    commit(cwd, 'file present on independent head');
-  } else {
-    throw new Error(`未知测试形态：${mode}`);
+    if (mode === 'file-present') {
+      mkdirSync(path.dirname(path.join(cwd, FILE)), { recursive: true });
+      writeFileSync(path.join(cwd, FILE), 'INIT_TOKEN: "redacted-test-value"\n');
+      commit(cwd, 'file present on independent head');
+    } else if (mode === 'valid') {
+      commit(cwd, 'independent head without leaked file');
+    } else {
+      throw new Error(`未知测试形态：${mode}`);
+    }
   }
 
   const expected = {
