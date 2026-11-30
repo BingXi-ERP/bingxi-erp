@@ -1335,7 +1335,7 @@ async fn share_root_list_received_survives_customers_rls_and_hides_nonreceived_r
              NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT; \
              GRANT CONNECT ON DATABASE \"{database_ident}\" TO \"{role_name}\"; \
              GRANT USAGE ON SCHEMA public TO \"{role_name}\"; \
-             GRANT SELECT ON TABLE customers, customer_share TO \"{role_name}\"; \
+             GRANT SELECT ON TABLE customers, customer_shares TO \"{role_name}\"; \
              GRANT EXECUTE ON FUNCTION app_dept_ids() TO \"{role_name}\""
         ))
         .await
