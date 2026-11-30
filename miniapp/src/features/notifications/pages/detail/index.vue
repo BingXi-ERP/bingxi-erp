@@ -60,6 +60,7 @@ import pagesConfig from '../../../../pages.json'
 import { useSessionStore } from '../../../auth'
 import { logger } from '../../../../shared/api/logger'
 import { isAppError } from '../../../../shared/api/response'
+import { resolveInternalRoute } from '../../../../shared/utils/internal-route'
 import { t } from '../../../../shared/i18n'
 import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
 import SafeRichText from '../../../../shared/ui/SafeRichText.vue'
@@ -73,67 +74,12 @@ import type { FeedStatus } from '../../composables/useNotifications'
 
 /** 只放行 pages.json 已注册的整段路径，未知页面、外链与协议相对地址一律拒绝。 */
 const ALLOWED_ROUTES: readonly string[] = pagesConfig.pages.map((page) => `/${page.path}`)
-const REDIRECT_KEYS = new Set([
-  'redirect',
-  'redirect_uri',
-  'redirect_url',
-  'redirect_to',
-  'url',
-  'uri',
-  'to',
-  'target',
-  'path',
-  'return',
-  'return_url',
-  'return_to',
-  'back',
-  'next',
-  'goto',
-  'callback',
-  'forward',
-])
-const FORBIDDEN_VALUE = /^(?:[a-z][a-z\d+.-]*:|\/\/|\/\\|\\\\)/i
 
 /**
- * service 只校验 action_url 是字符串，导航许可在这里裁定。
- * 路径必须精确命中已注册页面；查询串逐项解码后检查 redirect 类键与外部地址值。
+ * service 只校验 action_url 是字符串，导航许可交给与富文本 href 共用的站内路由校验器裁定。
  */
 function resolveActionUrl(raw: string | null): string | null {
-  if (raw === null) return null
-  if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\') || raw.includes('#'))
-    return null
-  if ([...raw].some((char) => char.charCodeAt(0) <= 0x1f || char.charCodeAt(0) === 0x7f))
-    return null
-  const queryIndex = raw.indexOf('?')
-  const path = queryIndex === -1 ? raw : raw.slice(0, queryIndex)
-  if (!ALLOWED_ROUTES.includes(path)) return null
-  if (queryIndex === -1) return raw
-
-  const query = raw.slice(queryIndex + 1)
-  for (const pair of query.split('&')) {
-    if (pair.length === 0) return null
-    const separator = pair.indexOf('=')
-    const rawKey = separator === -1 ? pair : pair.slice(0, separator)
-    const rawValue = separator === -1 ? '' : pair.slice(separator + 1)
-    let key: string
-    let value: string
-    try {
-      key = decodeURIComponent(rawKey)
-      value = decodeURIComponent(rawValue)
-    } catch {
-      return null
-    }
-    if (REDIRECT_KEYS.has(key.toLowerCase())) return null
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return null
-    if (
-      FORBIDDEN_VALUE.test(value) ||
-      value.includes('\\') ||
-      value.includes('?') ||
-      value.includes('#')
-    )
-      return null
-  }
-  return raw
+  return raw === null ? null : resolveInternalRoute(raw, ALLOWED_ROUTES)
 }
 
 const session = useSessionStore()

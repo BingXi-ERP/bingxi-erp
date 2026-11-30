@@ -419,6 +419,7 @@ describe('notification pages', () => {
     ['/features/orders/pages/detail/index?redirect=https://evil.example', false],
     ['/features/orders/pages/detail/index?url=%2F%2Fevil.example', false],
     ['/features/orders/pages/detail/index?red%69rect=https://evil.example', false],
+    ['/features/orders/pages/detail/index?id=7&page=../admin', false],
   ])('handles action_url %s (allowed=%s)', async (actionUrl, allowed) => {
     detail.mockResolvedValue(notification({ action_url: actionUrl }))
     const wrapper = mount(NotificationDetailPage, { global })

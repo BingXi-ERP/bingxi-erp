@@ -1,4 +1,5 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
+import { resolveInternalRoute } from './internal-route'
 
 /**
  * 富文本净化器：把后端公告正文解析为只含安全节点的树。
@@ -56,7 +57,7 @@ const DROP_TAGS = new Set([
   'math',
 ])
 
-/** 公告正文允许跳转的 app 内页面；比对时对 path 做整段前缀隔离，防 orders-x 之类蹭前缀。 */
+/** 公告正文允许跳转的 app 内页面；路径必须精确命中，不按前缀放行，遍历段与危险 query 一律拒绝。 */
 const ALLOWED_ROUTES = [
   '/features/orders/pages/detail/index',
   '/features/customers/pages/detail/index',
@@ -66,11 +67,7 @@ const ALLOWED_ROUTES = [
 ]
 
 function safeHref(value: string): string | undefined {
-  if (!value.startsWith('/') || value.startsWith('//')) return undefined
-  const path = value.split('?')[0] ?? ''
-  return ALLOWED_ROUTES.some((route) => path === route || path.startsWith(`${route}/`))
-    ? value
-    : undefined
+  return resolveInternalRoute(value, ALLOWED_ROUTES) ?? undefined
 }
 
 function walk(node: DomNode): RichTextNode[] {

@@ -33,6 +33,31 @@ describe('sanitizeRichText', () => {
     ['data URI', '<a href="data:text/html,base64">x</a>'],
     ['non-whitelisted internal route', '<a href="/features/auth/pages/login/index">x</a>'],
     ['route prefix collision', '<a href="/features/orders-x/pages/detail/index">x</a>'],
+    [
+      'whitelisted route plus foreign path segment',
+      '<a href="/features/orders/pages/detail/index/../../admin/pages/index">x</a>',
+    ],
+    [
+      'traversal segment in query value',
+      '<a href="/features/orders/pages/detail/index?id=1&page=../admin">x</a>',
+    ],
+    [
+      'redirect query key',
+      '<a href="/features/orders/pages/detail/index?id=1&redirect=https://evil.test">x</a>',
+    ],
+    [
+      'encoded redirect query key',
+      '<a href="/features/orders/pages/detail/index?id=1&red%69rect=https://evil.test">x</a>',
+    ],
+    [
+      'external link in query value',
+      '<a href="/features/orders/pages/detail/index?id=1&url=https://evil.test">x</a>',
+    ],
+    [
+      'protocol relative link in query value',
+      '<a href="/features/orders/pages/detail/index?id=1&next=//evil.test">x</a>',
+    ],
+    ['fragment suffix', '<a href="/features/orders/pages/detail/index?id=1#evil.test">x</a>'],
   ])('drops href for %s', (_case, markup) => {
     const text = JSON.stringify(sanitizeRichText(markup))
     expect(text).not.toContain('href')
@@ -40,6 +65,12 @@ describe('sanitizeRichText', () => {
     expect(text).not.toContain('javascript:')
     expect(text).not.toContain('data:')
     expect(text).not.toContain('login')
+  })
+
+  it('keeps an exact whitelisted route with safe query keys', () => {
+    const href = '/features/customers/pages/detail/index?id=2&tab=orders'
+    const nodes = sanitizeRichText(`<a href="${href}">customer</a>`)
+    expect(nodes[0]?.attrs?.href).toBe(href)
   })
 
   it('keeps the anchor element but strips a rejected href', () => {
