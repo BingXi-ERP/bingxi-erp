@@ -31,4 +31,9 @@ regexes = [
   '''REDACTED''',
   '''trace_id=[0-9a-f]{16}|span_id=[0-9a-f]{16}''',
   '''example|placeholder|change-me|dummy|sample|test-token|fake-token|ci-setup-wizard-real-token''',
+  # miniapp 制品扫描器自测的合成私钥历史串（非真实凭据；精确匹配，不放行整文件）
+  '''c2VsZi10ZXN0LW5vdC1hLXJlYWwta2V[5]''',
+  # 2026-11-28 miniapp E2E 曾把 CI-only 初始化令牌写入工作流；它不是微信/ERP 凭据。
+  # 现行工作流已改为每次运行随机生成；此条仅放行该历史合成值，通用 API Key 规则仍启用。
+  '''Q7m4V9n2X8k5R1t6Y3u0I4o9P8s2D7fG''',
 ]

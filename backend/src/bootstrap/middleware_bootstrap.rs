@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::http::{HeaderValue, Method, Request};
+use axum::http::{HeaderValue, Request};
 use tower_http::classify::ServerErrorsFailureClass;
 use tower_http::cors::CorsLayer;
 use tower_http::set_header::SetResponseHeaderLayer;
@@ -33,43 +33,7 @@ use crate::routes::create_router;
 // 同源再导出，保持 `middleware_bootstrap::MAX_HTTP_BODY_BYTES` 既有引用路径不变。
 pub use crate::constants::MAX_HTTP_BODY_BYTES;
 
-/// 构建 CORS 中间件层，基于配置白名单动态校验 Origin。
-pub fn build_cors_layer(allowed_origins: Vec<String>) -> CorsLayer {
-    CorsLayer::new()
-        .allow_origin(tower_http::cors::AllowOrigin::predicate(
-            move |origin: &HeaderValue, _request_parts: &axum::http::request::Parts| {
-                // 动态验证 Origin 是否在白名单中
-                let origin_str = origin.to_str().unwrap_or("");
-
-                // 拒绝通配符，仅允许精确匹配
-                allowed_origins.iter().any(|allowed| allowed == origin_str)
-            },
-        ))
-        .allow_methods([
-            Method::GET,
-            Method::POST,
-            Method::PUT,
-            // P2 2-6 修复：补齐 PATCH 方法，支持 PATCH 部分更新场景的 CORS 预检通过
-            Method::PATCH,
-            Method::DELETE,
-            Method::OPTIONS,
-        ])
-        .allow_headers([
-            axum::http::header::AUTHORIZATION,
-            axum::http::header::CONTENT_TYPE,
-            axum::http::header::ACCEPT,
-            axum::http::header::HeaderName::from_static("x-requested-with"),
-            // 引导页（/setup）的 test-database / initialize-with-db 必带自定义头；
-            // 跨域部署（Origin 白名单直连后端）时浏览器预检要求显式允许，
-            // 缺失会拦截真实请求导致首次部署初始化调用全部失败（同源部署无感）
-            axum::http::header::HeaderName::from_static("x-init-token"),
-            // 写请求的幂等键：H5 与小程序跨域直连后端时，预检不放行该头会让带键的
-            // 提交在浏览器侧就被挡掉，重复提交防护形同虚设
-            axum::http::header::HeaderName::from_static("idempotency-key"),
-        ])
-        .allow_credentials(true) // 因为改成了 Cookie 鉴权，必须设置为 true
-        .max_age(Duration::from_secs(86400)) // 24小时
-}
+pub use crate::middleware::cors::build_cors_layer;
 
 /// 为完整模式路由应用全部中间件链。
 /// 执行顺序（外→内）：trace_ctx → catch_panic → normalize_query → timeout →

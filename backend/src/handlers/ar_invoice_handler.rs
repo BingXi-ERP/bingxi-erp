@@ -94,6 +94,27 @@ pub async fn list_ar_invoices(
     )))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct CustomerOutstandingQuery {
+    pub customer_id: i32,
+}
+
+pub async fn get_customer_outstanding(
+    Query(params): Query<CustomerOutstandingQuery>,
+    State(state): State<AppState>,
+    auth: AuthContext,
+) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    let service = ArInvoiceService::new(state.db.clone());
+    let data_scope_ctx = auth.to_data_scope_context();
+    let outstanding = service
+        .customer_outstanding(params.customer_id, Some(&data_scope_ctx))
+        .await?;
+    Ok(Json(ApiResponse::success(serde_json::json!({
+        "customer_id": params.customer_id,
+        "outstanding_amount": outstanding.to_string(),
+    }))))
+}
+
 /// 创建应收单
 #[axum::debug_handler]
 pub async fn create_ar_invoice(

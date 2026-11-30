@@ -25,7 +25,7 @@
           ? $t('quality.standardDialog.editTitle')
           : $t('quality.standardDialog.createTitle')
       "
-      width="700px"
+      :width="isPhone ? '95%' : '700px'"
       :aria-label="$t('quality.standardDialog.ariaLabel')"
     >
       <el-form
@@ -33,6 +33,7 @@
         :model="standardForm"
         :rules="standardFormRules"
         label-width="100px"
+        :label-position="isPhone ? 'top' : 'right'"
         :aria-label="$t('quality.standardDialog.formAriaLabel')"
       >
         <el-form-item :label="$t('quality.standardDialog.standardCode')" prop="standard_code">
@@ -86,7 +87,7 @@
     <el-dialog
       v-model="approveDialogVisible"
       :title="$t('quality.approveDialog.title')"
-      width="500px"
+      :width="isPhone ? '95%' : '500px'"
       :aria-label="$t('quality.approveDialog.ariaLabel')"
     >
       <el-form
@@ -94,6 +95,7 @@
         :model="approveForm"
         :rules="approveFormRules"
         label-width="80px"
+        :label-position="isPhone ? 'top' : 'right'"
         :aria-label="$t('quality.approveDialog.formAriaLabel')"
       >
         <el-form-item :label="$t('quality.approveDialog.standardCode')">
@@ -130,7 +132,7 @@
     <el-dialog
       v-model="versionHistoryVisible"
       :title="$t('quality.versionHistory.title')"
-      width="800px"
+      :width="isPhone ? '95%' : '800px'"
       :aria-label="$t('quality.versionHistory.ariaLabel')"
     >
       <el-table
@@ -148,7 +150,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="created_by_name"
+          prop="created_by"
           :label="$t('quality.versionHistory.createdBy')"
           width="100"
         />
@@ -158,14 +160,10 @@
           width="160"
         />
         <el-table-column
-          prop="approved_by_name"
+          prop="approved_by"
           :label="$t('quality.versionHistory.approvedBy')"
           width="100"
-        >
-          <template #default="{ row }">
-            {{ row.approved_by_name || '-' }}
-          </template>
-        </el-table-column>
+        />
         <el-table-column
           prop="approved_at"
           :label="$t('quality.versionHistory.approvedAt')"
@@ -190,7 +188,7 @@
           ? $t('quality.recordDialog.editTitle')
           : $t('quality.recordDialog.createTitle')
       "
-      width="700px"
+      :width="isPhone ? '95%' : '700px'"
       :aria-label="$t('quality.recordDialog.ariaLabel')"
     >
       <el-form
@@ -198,6 +196,7 @@
         :model="recordForm"
         :rules="recordFormRules"
         label-width="100px"
+        :label-position="isPhone ? 'top' : 'right'"
         :aria-label="$t('quality.recordDialog.formAriaLabel')"
       >
         <el-form-item :label="$t('quality.recordDialog.recordNo')" prop="inspection_no">
@@ -293,6 +292,7 @@
 import { isDialogDismissal } from '@/utils/monitor';
 import NumericInput from '@/components/NumericInput.vue';
 import { computed, ref, reactive, onMounted, provide } from 'vue';
+import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -332,6 +332,8 @@ type TagType = 'success' | 'warning' | 'info' | 'primary' | 'danger';
 // RecordTab 通过 useTableApi 自动消费分页元数据，无需在此维护分页状态
 
 const { t } = useI18n({ useScope: 'global' });
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 
 // 为 StandardTab/RecordTab 提供 actions（inject('qualityActions')）
 // 注意：provide 移到所有函数定义之后，避免 hoisting 问题（vue-tsc 报 used before declaration）
@@ -346,8 +348,7 @@ const fetchStandards = async () => {
   try {
     // v11 批次 173 P2-1 修复：const res: any 改为直接使用 API 返回类型
     const res = await getQualityStandardList();
-    // 安全检查：防止后端返回 data 为 null 时崩溃
-    standards.value = res.data || [];
+    standards.value = res.data;
   } catch (e: unknown) {
     logAuxLoadFailure('质量标准列表加载失败', e);
   } finally {
@@ -559,7 +560,7 @@ const viewVersionHistory = async (row: QualityStandard) => {
     // v11 批次 173 P2-1 修复：const res: any 改为直接使用 API 返回类型
     const res = await getQualityStandardVersions(row.id);
     // 安全检查：防止后端返回 data 为 null 时崩溃
-    versionHistoryList.value = res.data || [];
+    versionHistoryList.value = res.data;
     versionHistoryVisible.value = true;
   } catch (e: unknown) {
     // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫

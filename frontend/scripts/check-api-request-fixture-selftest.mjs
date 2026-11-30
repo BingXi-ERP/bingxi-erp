@@ -115,6 +115,25 @@ const structIndex = {
       { name: 'note', type: 'String' },
     ],
   },
+  FlattenPayload: {
+    attrs: '',
+    allFields: [
+      { name: 'version', type: 'i32' },
+      {
+        name: 'extra_fields',
+        type: 'BTreeMap<String,serde_json::Value>',
+        attrs: '#[serde(flatten)]',
+      },
+      { name: 'periods', type: 'Vec<i32>', attrs: '#[serde(default)]' },
+    ],
+  },
+  RenamedFieldPayload: {
+    attrs: '',
+    allFields: [
+      { name: 'template_name', type: 'String' },
+      { name: 'template_type', type: 'Option<String>', attrs: '#[serde(rename = "type")]' },
+    ],
+  },
 };
 
 console.log('=== fixture 自测：check-api-request 四类盲区解析器 ===');
@@ -239,6 +258,23 @@ console.log('\n[b] Partial<T>：键集展开 + 可选化，后端漂移仍照判
   );
   const r3 = feKeysOf({ sig: 'data: WidgetPatch' }, 'data', tsIndex); // alias: Partial<WidgetDto>
   ok(r3.kind === 'keys' && r3.keys.length === 3, '(b4) type X = Partial<T> alias 同样展开');
+  const flattenFields = rustFieldsOf('FlattenPayload', structIndex);
+  ok(
+    flattenFields && flattenFields.length === 3,
+    '(b5) 字段级 serde(flatten) 后仍解析完整字段集',
+    JSON.stringify(flattenFields)
+  );
+  const version = flattenFields?.find(f => f.name === 'version');
+  const extraFields = flattenFields?.find(f => f.name === 'extra_fields');
+  const periods = flattenFields?.find(f => f.name === 'periods');
+  ok(version && version.optional === false, '(b6) 展平结构中的真实必填字段仍判必填');
+  ok(extraFields && extraFields.optional === true, '(b7) 字段级 serde(flatten) 按可选处理');
+  ok(
+    extraFields && leafTypeText(extraFields.type) === 'Map<String,...>',
+    '(b8) 展平字段叶子类型仍进未覆盖清单',
+    extraFields?.type
+  );
+  ok(periods && periods.optional === true, '(b9) 字段级 serde(default) 按可选处理');
 }
 
 // ---------- (c) 交叉类型 A & B ----------
@@ -494,6 +530,30 @@ console.log('\n[i] 同名跨文件副本调用点补录');
   );
   const again = supplementMissedCallSites(feFunctions, [{ rel: '/src/api/twin.ts', src: twinSrc }]);
   ok(again === 0, '(i3) 重复执行不双计（幂等）');
+}
+
+// ---------- (j) 字段级 serde(rename) 必须参与线上键名比对 ----------
+console.log('\n[j] 字段级 serde(rename)：template_type ↔ type 不应误报');
+{
+  const fields = rustFieldsOf('RenamedFieldPayload', structIndex);
+  const renamed = fields && fields.find(f => f.name === 'template_type');
+  ok(
+    renamed && renamed.renamed === 'type',
+    '(j1) 字段级 rename 覆盖 rename_all 结果',
+    JSON.stringify(renamed)
+  );
+  const cmp = compareKeys(
+    [
+      { name: 'template_name', optional: false },
+      { name: 'type', optional: true },
+    ],
+    fields
+  );
+  ok(
+    cmp.status === 'ok',
+    '(j2) 前端 type 与后端 #[serde(rename="type")] 判定一致',
+    JSON.stringify(cmp)
+  );
 }
 
 console.log('\n---- fixture 自测结论 ----');

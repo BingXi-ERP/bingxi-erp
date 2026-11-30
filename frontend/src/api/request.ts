@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/api/base-url';
 import axios from 'axios';
 import type { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { ElMessage } from 'element-plus';
@@ -117,12 +118,25 @@ function serializeParams(params: Record<string, unknown>): string {
   return search.toString();
 }
 
+export function buildAuditPagePath(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  const auditParams = new URLSearchParams();
+  for (const key of ['workspace_tab', 'tab']) {
+    const value = params.get(key);
+    if (value && /^[A-Za-z0-9_-]{1,100}$/.test(value)) {
+      auditParams.set(key, value);
+    }
+  }
+  const query = auditParams.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+
 class Request {
   private instance: AxiosInstance;
 
   constructor() {
     this.instance = axios.create({
-      baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1/erp',
+      baseURL: API_BASE_URL,
       timeout: 30000,
       // Wave B-3：开启凭据发送，使 httpOnly Cookie（access_token / refresh_token）能随请求到达后端
       // 这是 httpOnly Cookie 鉴权方案的**关键开关**：未开启则浏览器拒绝发送 Set-Cookie 之外的 Cookie
@@ -150,6 +164,12 @@ class Request {
         // - csrf_token 由后端以非 httpOnly Cookie 形式下发，前端从 document.cookie 读取后注入头
         const method = (config.method || 'get').toLowerCase();
         const url = config.url || '';
+        if (typeof window !== 'undefined') {
+          config.headers['X-Page-Path'] = buildAuditPagePath(
+            window.location.pathname,
+            window.location.search
+          );
+        }
         if (
           method !== 'get' &&
           method !== 'head' &&

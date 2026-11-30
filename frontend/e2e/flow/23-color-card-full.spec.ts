@@ -15,6 +15,7 @@ import {
   seedColorCardArchive,
   failureCode,
 } from './helpers';
+import { activeWorkspacePane, visibleWorkspaceElement } from './ui-helpers';
 
 test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   test.beforeEach(async ({ page }) => {
@@ -241,36 +242,34 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   test('色卡列表 UI：搜索+表格+新建跳转', async ({ page }) => {
     await page.goto(`${BASE_URL}/color-cards/list`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证搜索框
-    const searchInput = page
-      .locator('input[placeholder*="卡号"], input[placeholder*="卡名"]')
-      .first();
+    const searchInput = visibleWorkspaceElement(
+      page,
+      'input[placeholder*="卡号"], input[placeholder*="卡名"]'
+    ).first();
     await searchInput.waitFor({ state: 'visible', timeout: 5000 });
     const searchVisible = await searchInput.isVisible();
     if (searchVisible) {
       await searchInput.fill('测试');
-      const queryBtn = page.locator('button:has-text("查询")').first();
+      const queryBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
       await queryBtn.waitFor({ state: 'visible', timeout: 3000 });
       const btnVisible = await queryBtn.isVisible();
       if (btnVisible) {
         await queryBtn.click();
         await page.waitForTimeout(2000);
       }
-      const tableOk = await page
-        .locator(
-          '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-table-v2, [role="table"], .v2-table-wrapper'
-        )
+      const tableOk = await visibleWorkspaceElement(
+        page,
+        '.el-table, .el-table-v2, [role="table"], .v2-table-wrapper'
+      )
         .first()
         .isVisible();
       expect(tableOk).toBe(true);
       await searchInput.clear();
     }
     // 验证新建色卡按钮
-    const newBtn = page.locator('button:has-text("新建色卡")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建色卡")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -299,12 +298,9 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   test('色卡价格列表 UI：表格+搜索+新建跳转', async ({ page }) => {
     await page.goto(`${BASE_URL}/color-prices/list`);
     await page.waitForTimeout(3000);
-    await page
-      .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper, .el-card, .el-empty')
-      .first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证新建价格按钮
-    const newBtn = page.locator('button:has-text("新建价格")').first();
+    const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建价格")').first();
     await newBtn.waitFor({ state: 'visible', timeout: 5000 });
     const newBtnVisible = await newBtn.isVisible();
     if (newBtnVisible) {
@@ -319,7 +315,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
     await page.goto(`${BASE_URL}/color-prices/batch-adjust`);
     await page.waitForTimeout(3000);
     // isVisible 立即返回，组件异步挂载可能尚未渲染 → 改用 waitFor 等待可见
-    const container = page.locator('.el-card, .el-form, .el-table, .el-empty, body').first();
+    const container = activeWorkspacePane(page);
     await container.waitFor({ state: 'visible', timeout: 15_000 });
     const visible = await container.isVisible();
     expect(visible).toBe(true);
@@ -330,8 +326,10 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
     // 页面 el-tabs 默认 activeTab='issue'（发放表单，views/color-cards/issues.vue:385），
     // "发放中"（:94-177）与"历史"（:180+）两张 el-table 在未激活的 pane 里（display:none），
     // 不切 tab 直接等表格必然拿到 hidden/超时。先真实点击"发放中"tab，再断该 pane 内真实列。
-    await page.getByRole('tab', { name: /发放中/ }).click();
-    const table = page.locator('.el-table:visible').first();
+    await activeWorkspacePane(page)
+      .getByRole('tab', { name: /发放中/ })
+      .click();
+    const table = visibleWorkspaceElement(page, '.el-table').first();
     await expect(table, '切到"发放中"tab 后应见其表格').toBeVisible({ timeout: 15_000 });
     // 真实表头列（对照 colorCards.issue.activeTable.*）
     const headers = await table.locator('th').allTextContents();

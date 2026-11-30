@@ -1,4 +1,4 @@
-# layers=8 endpoints=1809
+# layers=8 endpoints=1852
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -160,6 +160,7 @@ GET	/api/v1/erp/alerts	login_security_handler::get_security_alerts	analytics
 GET	/api/v1/erp/ap/invoices	ap_invoice_handler::list_ap_invoices	finance
 GET	/api/v1/erp/ap/invoices/*	ap_invoice_handler::get_ap_invoice	finance
 GET	/api/v1/erp/ap/invoices/*/print	print_handler::ap_invoice_print_docx	finance
+GET	/api/v1/erp/ap/invoices/*/print-xlsx	print_xlsx_finance_handler::ap_invoice_print_xlsx	finance
 GET	/api/v1/erp/ap/invoices/*/relations	ap_reconciliation_handler::get_invoice_relations	finance
 GET	/api/v1/erp/ap/invoices/aging	ap_invoice_handler::get_aging_analysis	finance
 GET	/api/v1/erp/ap/invoices/balance	ap_invoice_handler::get_balance_summary	finance
@@ -168,13 +169,17 @@ GET	/api/v1/erp/ap/invoices/statistics	ap_invoice_handler::get_statistics	financ
 GET	/api/v1/erp/ap/payment-requests	ap_payment_request_handler::list_requests	finance
 GET	/api/v1/erp/ap/payment-requests/*	ap_payment_request_handler::get_request	finance
 GET	/api/v1/erp/ap/payment-requests/*/print	print_handler::ap_payment_request_print_docx	finance
+GET	/api/v1/erp/ap/payment-requests/*/print-xlsx	print_xlsx_finance_handler::ap_payment_request_print_xlsx	finance
+GET	/api/v1/erp/ap/payment-requests/payment-methods	crate::handlers::payment_channel_handler::list_payment_channel_options	finance
 GET	/api/v1/erp/ap/payments	ap_payment_handler::list_payments	finance
 GET	/api/v1/erp/ap/payments/*	ap_payment_handler::get_payment	finance
 GET	/api/v1/erp/ap/payments/*/print	print_handler::ap_payment_print_docx	finance
+GET	/api/v1/erp/ap/payments/*/print-xlsx	print_xlsx_finance_handler::ap_payment_print_xlsx	finance
 GET	/api/v1/erp/ap/payments/schedule	ap_payment_handler::get_payment_schedule	finance
 GET	/api/v1/erp/ap/reconciliations	ap_reconciliation_handler::list_reconciliations	finance
 GET	/api/v1/erp/ap/reconciliations/*	ap_reconciliation_handler::get_reconciliation	finance
 GET	/api/v1/erp/ap/reconciliations/*/print	print_handler::ap_reconciliation_print_docx	finance
+GET	/api/v1/erp/ap/reconciliations/*/print-xlsx	print_xlsx_finance_handler::ap_reconciliation_print_xlsx	finance
 GET	/api/v1/erp/ap/reconciliations/summary	ap_reconciliation_handler::get_supplier_summary	finance
 GET	/api/v1/erp/ap/reports/aging	ap_report_handler::get_aging_report	finance
 GET	/api/v1/erp/ap/reports/daily	ap_report_handler::get_daily_report	finance
@@ -189,7 +194,7 @@ GET	/api/v1/erp/api-gateway/endpoints/*	api_gateway_handler::get_api_endpoint	an
 GET	/api/v1/erp/api-gateway/stats	api_gateway_handler::get_api_stats	analytics
 GET	/api/v1/erp/ar-reconciliations	ar_reconciliation_handler::list_reconciliations	finance
 GET	/api/v1/erp/ar-reconciliations-enhanced/*/details	ar_reconciliation_enhanced_handler::get_reconciliation_details	finance
-GET	/api/v1/erp/ar-reconciliations-enhanced/*/pdf	ar_reconciliation_enhanced_handler::export_reconciliation_pdf	finance
+GET	/api/v1/erp/ar-reconciliations-enhanced/*/docx	ar_reconciliation_enhanced_handler::export_reconciliation_docx	finance
 GET	/api/v1/erp/ar-reconciliations-enhanced/aging-report	ar_reconciliation_enhanced_handler::aging_report	finance
 GET	/api/v1/erp/ar-reconciliations-enhanced/auto-reconcile/results	ar_reconciliation_enhanced_handler::list_results	finance
 GET	/api/v1/erp/ar-reconciliations-enhanced/confirmations	ar_reconciliation_enhanced_handler::list_confirmations	finance
@@ -197,9 +202,12 @@ GET	/api/v1/erp/ar-reconciliations-enhanced/disputes	ar_reconciliation_enhanced_
 GET	/api/v1/erp/ar-reconciliations-enhanced/disputes/*	ar_reconciliation_enhanced_handler::get_dispute	finance
 GET	/api/v1/erp/ar-reconciliations/*	ar_reconciliation_handler::get_reconciliation	finance
 GET	/api/v1/erp/ar-reconciliations/*/print	print_handler::ar_reconciliation_print_docx	finance
+GET	/api/v1/erp/ar-reconciliations/*/print-xlsx	print_xlsx_finance_handler::ar_reconciliation_print_xlsx	finance
 GET	/api/v1/erp/ar/collections/*/print	print_handler::ar_collection_print_docx	finance
+GET	/api/v1/erp/ar/collections/*/print-xlsx	print_xlsx_finance_handler::ar_collection_print_xlsx	finance
 GET	/api/v1/erp/ar/invoices	ar_invoice_handler::list_ar_invoices	finance
 GET	/api/v1/erp/ar/invoices/*	ar_invoice_handler::get_ar_invoice	finance
+GET	/api/v1/erp/ar/invoices/customer-outstanding	ar_invoice_handler::get_customer_outstanding	finance
 GET	/api/v1/erp/ar/invoices/export	ar_invoice_handler::export_ar_invoices	finance
 GET	/api/v1/erp/ar/payments	ar_payment_handler::list_payments	finance
 GET	/api/v1/erp/ar/payments/*	ar_payment_handler::get_payment	finance
@@ -234,6 +242,7 @@ GET	/api/v1/erp/bad-debts/*	bad_debt_handler::get_provision	bad_debt
 GET	/api/v1/erp/bad-debts/writeoffs	bad_debt_handler::list_writeoffs	bad_debt
 GET	/api/v1/erp/bad-debts/writeoffs/*	bad_debt_handler::get_writeoff	bad_debt
 GET	/api/v1/erp/bad-debts/writeoffs/*/print	crate::handlers::print_handler::bad_debt_writeoff_print_docx	bad_debt
+GET	/api/v1/erp/bad-debts/writeoffs/*/print-xlsx	crate::handlers::print_xlsx_finance_handler::bad_debt_writeoff_print_xlsx	bad_debt
 GET	/api/v1/erp/bi/sales/by-category	crate::handlers::bi_handler::sales_by_category	analytics
 GET	/api/v1/erp/bi/sales/by-customer	crate::handlers::bi_handler::sales_by_customer	analytics
 GET	/api/v1/erp/bi/sales/by-product	crate::handlers::bi_handler::sales_by_product	analytics
@@ -424,8 +433,20 @@ GET	/api/v1/erp/custom-orders/*/after-sales/print	print_handler::after_sales_pri
 GET	/api/v1/erp/custom-orders/*/issues	custom_order_handler::list_quality_issues	custom_order
 GET	/api/v1/erp/custom-orders/*/nodes	custom_order_handler::get_timeline	custom_order
 GET	/api/v1/erp/custom-orders/*/print	print_handler::custom_order_print_docx	custom_order
+GET	/api/v1/erp/custom-orders/*/print-xlsx	print_handler::custom_order_print_xlsx	custom_order
 GET	/api/v1/erp/custom-orders/*/timeline	custom_order_handler::get_timeline	custom_order
 GET	/api/v1/erp/custom-orders/issues/*/print	print_handler::quality_issue_print_docx	custom_order
+GET	/api/v1/erp/customer-portal/ar-reconciliations	customer_portal::list_portal_reconciliations	customer_portal
+GET	/api/v1/erp/customer-portal/color-cards	customer_portal::list_portal_color_cards	customer_portal
+GET	/api/v1/erp/customer-portal/dashboard	customer_portal::get_portal_dashboard	customer_portal
+GET	/api/v1/erp/customer-portal/orders	customer_portal::list_portal_orders	customer_portal
+GET	/api/v1/erp/customer-portal/payments	customer_portal::list_portal_payments	customer_portal
+GET	/api/v1/erp/customer-portal/products	customer_portal::list_portal_products	customer_portal
+GET	/api/v1/erp/customer-portal/reconciliations	customer_portal::list_portal_reconciliations	customer_portal
+GET	/api/v1/erp/customer-portal/sales-orders	customer_portal::list_portal_orders	customer_portal
+GET	/api/v1/erp/customer-portal/sales-orders/*	customer_portal::get_portal_order	customer_portal
+GET	/api/v1/erp/customer-portal/sales-returns	customer_portal::list_portal_returns	customer_portal
+GET	/api/v1/erp/customer-shares	customer_team_share_handler::list_visible_customer_shares	customer_team_share
 GET	/api/v1/erp/customer-shares/by-customer	customer_team_share_handler::list_customer_shares	customer_team_share
 GET	/api/v1/erp/customer-shares/by-user	customer_team_share_handler::list_user_shares	customer_team_share
 GET	/api/v1/erp/customer-shares/check	customer_team_share_handler::check_share_permission	customer_team_share
@@ -469,6 +490,7 @@ GET	/api/v1/erp/environmental-tax/tax-declarations	environmental_tax_handler::ge
 GET	/api/v1/erp/excel/*	import_export_handler::export_excel_type	analytics
 GET	/api/v1/erp/exchange-rates	currency_handler::list_exchange_rates	finance
 GET	/api/v1/erp/exchange-rates/*/print	print_handler::foreign_exchange_verification_print_docx	finance
+GET	/api/v1/erp/exchange-rates/*/print-xlsx	print_xlsx_finance_handler::foreign_exchange_verification_print_xlsx	finance
 GET	/api/v1/erp/exchange-rates/query	currency_handler::get_exchange_rate	finance
 GET	/api/v1/erp/execute	report_engine_handler::execute_report	analytics
 GET	/api/v1/erp/export	report_engine_handler::export_report	analytics
@@ -485,6 +507,7 @@ GET	/api/v1/erp/export-inspections/*/print	print_handler::export_inspection_prin
 GET	/api/v1/erp/export-inspections/certificates/*	certificate_of_origin_handler::get_certificate	export_inspection_routes
 GET	/api/v1/erp/export-inspections/certificates/*/print	print_handler::certificate_of_origin_print_docx	export_inspection_routes
 GET	/api/v1/erp/export-refunds/*/print	print_handler::export_refund_declaration_print_docx	export_refund
+GET	/api/v1/erp/export-refunds/*/print-xlsx	crate::handlers::print_xlsx_finance_handler::export_refund_declaration_print_xlsx	export_refund
 GET	/api/v1/erp/export-refunds/refund-declarations	export_refund_handler::list_refund_declarations	export_refund
 GET	/api/v1/erp/export-refunds/sales-orders/*/documents-verification	export_refund_handler::verify_documents_completeness	export_refund
 GET	/api/v1/erp/field-permissions	field_permission_handler::list_field_permissions	iam
@@ -563,6 +586,7 @@ GET	/api/v1/erp/inventory/logistics	logistics_handler::list_waybills	inventory
 GET	/api/v1/erp/inventory/logistics/*	logistics_handler::get_waybill	inventory
 GET	/api/v1/erp/inventory/pieces	crate::handlers::inventory_piece_handler::list_pieces	inventory
 GET	/api/v1/erp/inventory/pieces/*/print	print_handler::inventory_piece_label_print_docx	inventory
+GET	/api/v1/erp/inventory/pieces/*/trace	crate::handlers::inventory_piece_handler::get_piece_trace	inventory
 GET	/api/v1/erp/inventory/reservations	inventory_reservation_handler::list_reservations	inventory
 GET	/api/v1/erp/inventory/stock	inventory_stock_handler::list_stock	inventory
 GET	/api/v1/erp/inventory/stock/*	inventory_stock_handler::get_stock	inventory
@@ -615,6 +639,8 @@ GET	/api/v1/erp/occupational-health/ppe-distributions/*/print	crate::handlers::p
 GET	/api/v1/erp/optimize-inventory	ai_analysis_handler::optimize_inventory	analytics
 GET	/api/v1/erp/page-view/stats	tracking_handler::get_page_view_stats	analytics
 GET	/api/v1/erp/page-view/stats/by-day	tracking_handler::get_page_view_stats_by_day	analytics
+GET	/api/v1/erp/payment-channels	crate::handlers::payment_channel_handler::list_payment_channels	system
+GET	/api/v1/erp/payment-channels/*	crate::handlers::payment_channel_handler::get_payment_channel	system
 GET	/api/v1/erp/period-adjustments	period_adjustment_handler::list_adjustments	period_adjustment
 GET	/api/v1/erp/period-adjustments/*	period_adjustment_handler::get_adjustment	period_adjustment
 GET	/api/v1/erp/period-report-snapshots	crate::handlers::period_report_snapshot_handler::list_snapshots	finance
@@ -658,7 +684,7 @@ GET	/api/v1/erp/production/capacity/load-analysis	capacity_handler::get_load_ana
 GET	/api/v1/erp/production/capacity/overload-check	capacity_handler::check_capacity_overload	production
 GET	/api/v1/erp/production/capacity/overview	capacity_handler::get_capacity_overview	production
 GET	/api/v1/erp/production/capacity/summary	capacity_handler::get_capacity_overview	production
-GET	/api/v1/erp/production/capacity/trend	capacity_handler::get_load_analysis	production
+GET	/api/v1/erp/production/capacity/trend	capacity_handler::get_capacity_trend	production
 GET	/api/v1/erp/production/capacity/work-centers	capacity_handler::list_work_centers	production
 GET	/api/v1/erp/production/capacity/work-centers/*/available	capacity_handler::get_available_capacity	production
 GET	/api/v1/erp/production/capacity/work-centers/*/forecast	capacity_handler::forecast_capacity	production
@@ -712,6 +738,7 @@ GET	/api/v1/erp/production/fabric-defects/*	fabric_inspection_handler::get_defec
 GET	/api/v1/erp/production/fabric-inspections	fabric_inspection_handler::list_inspections	production
 GET	/api/v1/erp/production/fabric-inspections/*	fabric_inspection_handler::get_inspection	production
 GET	/api/v1/erp/production/fabric-inspections/*/defects	fabric_inspection_handler::list_defects_by_inspection	production
+GET	/api/v1/erp/production/fabric-inspections/*/physical-tests	fabric_inspection_handler::list_physical_tests_by_inspection	production
 GET	/api/v1/erp/production/fabric-inspections/*/print	print_handler::fabric_inspection_print_docx	production
 GET	/api/v1/erp/production/fabric-inspections/by-no/*	fabric_inspection_handler::get_by_no	production
 GET	/api/v1/erp/production/flow-cards	flow_card_handler::list_flow_cards	production
@@ -742,6 +769,7 @@ GET	/api/v1/erp/production/outsourcing-orders/report	outsourcing_handler::get_ou
 GET	/api/v1/erp/production/outsourcing-receipts	outsourcing_handler::list_outsourcing_receipts	production
 GET	/api/v1/erp/production/outsourcing-receipts/*	outsourcing_handler::get_outsourcing_receipt	production
 GET	/api/v1/erp/production/outsourcing-receipts/*/print	print_handler::outsourcing_receipt_print_docx	production
+GET	/api/v1/erp/production/outsourcing-receipts/*/print-xlsx	print_xlsx_purchase_handler::outsourcing_receipt_print_xlsx	production
 GET	/api/v1/erp/production/outsourcing-receipts/by-no/*	outsourcing_handler::get_outsourcing_receipt_by_no	production
 GET	/api/v1/erp/production/outsourcing-vouchers	outsourcing_handler::list_outsourcing_vouchers	production
 GET	/api/v1/erp/production/outsourcing-vouchers/by-no/*	outsourcing_handler::get_outsourcing_voucher_by_no	production
@@ -793,6 +821,7 @@ GET	/api/v1/erp/purchase/orders	purchase_order_handler::list_orders	purchase
 GET	/api/v1/erp/purchase/orders/*	purchase_order_handler::get_order	purchase
 GET	/api/v1/erp/purchase/orders/*/items	purchase_order_handler::list_order_items	purchase
 GET	/api/v1/erp/purchase/orders/*/print	print_handler::purchase_order_print_docx	purchase
+GET	/api/v1/erp/purchase/orders/*/print-xlsx	print_xlsx_purchase_handler::purchase_order_print_xlsx	purchase
 GET	/api/v1/erp/purchase/orders/export	purchase_order_handler::export_orders	purchase
 GET	/api/v1/erp/purchase/orders/generate-no	purchase_order_handler::generate_order_no	purchase
 GET	/api/v1/erp/purchase/purchase-contracts	purchase_contract_handler::list_contracts	purchase
@@ -809,6 +838,7 @@ GET	/api/v1/erp/purchase/receipts	purchase_receipt_handler::list_receipts	purcha
 GET	/api/v1/erp/purchase/receipts/*	purchase_receipt_handler::get_receipt	purchase
 GET	/api/v1/erp/purchase/receipts/*/items	purchase_receipt_handler::list_receipt_items	purchase
 GET	/api/v1/erp/purchase/receipts/*/print	print_handler::purchase_receipt_print_docx	purchase
+GET	/api/v1/erp/purchase/receipts/*/print-xlsx	print_xlsx_purchase_handler::purchase_receipt_print_xlsx	purchase
 GET	/api/v1/erp/purchase/receipts/generate-no	purchase_receipt_handler::generate_no	purchase
 GET	/api/v1/erp/purchase/returns	purchase_return_handler::list_purchase_returns	purchase
 GET	/api/v1/erp/purchase/returns/*	purchase_return_handler::get_purchase_return	purchase
@@ -882,9 +912,12 @@ GET	/api/v1/erp/sales/fabric-orders/*	sales_fabric_order_handler::get_fabric_ord
 GET	/api/v1/erp/sales/orders	sales_order_handler::list_orders	sales
 GET	/api/v1/erp/sales/orders/*	sales_order_handler::get_order	sales
 GET	/api/v1/erp/sales/orders/*/deliveries	sales_order_handler::get_order_deliveries	sales
+GET	/api/v1/erp/sales/orders/*/deliveries/*/codex-sheet	print_handler::sales_delivery_codex_sheet_xlsx	sales
 GET	/api/v1/erp/sales/orders/*/deliveries/*/print	print_handler::sales_delivery_print_docx	sales
+GET	/api/v1/erp/sales/orders/*/deliveries/*/print-xlsx	print_handler::sales_delivery_print_xlsx	sales
 GET	/api/v1/erp/sales/orders/*/history	sales_order_handler::get_order_history	sales
 GET	/api/v1/erp/sales/orders/*/print	print_handler::sales_order_print_docx	sales
+GET	/api/v1/erp/sales/orders/*/print-xlsx	print_handler::sales_order_print_xlsx	sales
 GET	/api/v1/erp/sales/orders/export	sales_order_handler::export_orders	sales
 GET	/api/v1/erp/sales/orders/generate-no	sales_order_handler::generate_order_no	sales
 GET	/api/v1/erp/sales/orders/statistics	sales_order_handler::get_order_statistics	sales
@@ -892,6 +925,7 @@ GET	/api/v1/erp/sales/sales-contracts	sales_contract_handler::list_contracts	sal
 GET	/api/v1/erp/sales/sales-contracts/*	sales_contract_handler::get_contract	sales
 GET	/api/v1/erp/sales/sales-contracts/*/items	sales_contract_handler::get_contract_items	sales
 GET	/api/v1/erp/sales/sales-contracts/*/print	print_handler::sales_contract_print_docx	sales
+GET	/api/v1/erp/sales/sales-contracts/*/print-xlsx	print_handler::sales_contract_print_xlsx	sales
 GET	/api/v1/erp/sales/sales-contracts/export	sales_contract_handler::export_contracts	sales
 GET	/api/v1/erp/sales/sales-contracts/preview-from-order/*	sales_contract_handler::preview_convert_from_order	sales
 GET	/api/v1/erp/sales/sales-prices	sales_price_handler::list_prices	sales
@@ -902,10 +936,12 @@ GET	/api/v1/erp/sales/sales-returns	list_sales_returns	sales_return_handler
 GET	/api/v1/erp/sales/sales-returns/*	get_sales_return	sales_return_handler
 GET	/api/v1/erp/sales/sales-returns/*/items	list_return_items	sales_return_handler
 GET	/api/v1/erp/sales/sales-returns/*/print	crate::handlers::print_handler::sales_return_print_docx	sales_return_handler
+GET	/api/v1/erp/sales/sales-returns/*/print-xlsx	crate::handlers::print_handler::sales_return_print_xlsx	sales_return_handler
 GET	/api/v1/erp/scanner/history	barcode_scanner_handler::scan_history	analytics
 GET	/api/v1/erp/scanner/scan-inventory	barcode_scanner_handler::scan_inventory	analytics
 GET	/api/v1/erp/scanner/scan-statistics	barcode_scanner_handler::scan_statistics	analytics
 GET	/api/v1/erp/scanner/scan-to-ship	barcode_scanner_handler::scan_to_ship_get	analytics
+GET	/api/v1/erp/scheduler/data-integrity/report	crate::handlers::scheduler_handler::data_integrity_report	mod
 GET	/api/v1/erp/scheduler/jobs	crate::handlers::scheduler_handler::list_jobs	mod
 GET	/api/v1/erp/scheduler/jobs/runs	crate::handlers::scheduler_handler::list_job_runs	mod
 GET	/api/v1/erp/scheduling/conflicts	scheduling_handler::detect_conflicts	mod
@@ -943,6 +979,8 @@ GET	/api/v1/erp/system-update/tasks/*	system_update_handler::get_update_task_by_
 GET	/api/v1/erp/system-update/update-status	system_update_handler::get_update_status	system
 GET	/api/v1/erp/system-update/version	system_update_handler::get_version	system
 GET	/api/v1/erp/system-update/versions/*	system_update_handler::get_system_version_by_id	mod
+GET	/api/v1/erp/system/number-rules	system_number_rule_handler::list_number_rules	system
+GET	/api/v1/erp/system/number-rules/*	system_number_rule_handler::get_number_rule	system
 GET	/api/v1/erp/templates/download/*	import_export_handler::download_template	analytics
 GET	/api/v1/erp/templates/meta/*	import_export_handler::describe_import_template	analytics
 GET	/api/v1/erp/textile-export-requirements	textile_safety_master_handler::list_export_requirements	textile_safety
@@ -961,6 +999,7 @@ GET	/api/v1/erp/users/me	user_handler::get_user_me	iam
 GET	/api/v1/erp/vouchers	voucher_handler::list_vouchers	finance
 GET	/api/v1/erp/vouchers/*	voucher_handler::get_voucher	finance
 GET	/api/v1/erp/vouchers/*/print	crate::handlers::print_handler::voucher_print_docx	finance
+GET	/api/v1/erp/vouchers/*/print-xlsx	print_xlsx_finance_handler::voucher_print_xlsx	finance
 GET	/api/v1/erp/vouchers/export	voucher_handler::export_vouchers	finance
 GET	/api/v1/erp/vouchers/generate-no	voucher_handler::generate_voucher_no	finance
 GET	/api/v1/erp/vouchers/types	voucher_handler::get_voucher_types	finance
@@ -1055,6 +1094,7 @@ POST	/api/v1/erp/audit-logs/record-print	audit_log_handler::record_print_event	s
 POST	/api/v1/erp/auth/agree-terms	auth_handler_misc::agree_to_terms	auth
 POST	/api/v1/erp/auth/login	auth_handler::login	auth
 POST	/api/v1/erp/auth/logout	auth_handler_session::logout	auth
+POST	/api/v1/erp/auth/miniapp/login	auth_handler::miniapp_login	auth
 POST	/api/v1/erp/auth/refresh	auth_handler_misc::refresh_token	auth
 POST	/api/v1/erp/auth/totp/enable	auth_handler_misc::enable_totp	auth
 POST	/api/v1/erp/auth/totp/recovery-codes	auth_handler_misc::generate_recovery_codes	auth
@@ -1080,6 +1120,7 @@ POST	/api/v1/erp/bpm/instances/*/cancel	bpm_handler::cancel_instance	system
 POST	/api/v1/erp/bpm/process/start	bpm_handler::start_process	system
 POST	/api/v1/erp/bpm/tasks/*/transfer	bpm_handler::transfer_task	system
 POST	/api/v1/erp/bpm/tasks/*/urge	bpm_handler::urge_task	system
+POST	/api/v1/erp/bpm/tasks/add-sign	bpm_handler::add_sign	system
 POST	/api/v1/erp/bpm/tasks/approve	bpm_handler::approve_task	system
 POST	/api/v1/erp/bpm/templates/*/create	bpm_definition_handler::create_from_template	system
 POST	/api/v1/erp/bpm/versions/*/activate	bpm_definition_handler::activate_version_by_id	system
@@ -1544,7 +1585,6 @@ POST	/api/v1/erp/quotations/calculate-price	quotation_handler::calculate_price	q
 POST	/api/v1/erp/quotations/color-prices/*	quotation_handler::set_color_price	quotations
 POST	/api/v1/erp/report-templates	report_engine_handler::create_custom_template	analytics
 POST	/api/v1/erp/reports/enhanced/export/excel	report_enhanced_handler::export_excel	analytics
-POST	/api/v1/erp/reports/enhanced/export/pdf	report_enhanced_handler::export_pdf	analytics
 POST	/api/v1/erp/reports/enhanced/subscriptions	report_enhanced_handler::subscriptions::create	analytics
 POST	/api/v1/erp/reports/enhanced/subscriptions/*/send	report_enhanced_handler::send_subscription_now	analytics
 POST	/api/v1/erp/reports/enhanced/subscriptions/*/toggle	report_enhanced_handler::toggle_subscription	analytics
@@ -1610,6 +1650,7 @@ POST	/api/v1/erp/system-update/update	system_update_handler::download_and_update
 POST	/api/v1/erp/system-update/upload	system_update_handler::upload_and_update	system
 POST	/api/v1/erp/system-update/versions/*/download	system_update_handler::download_version_update	mod
 POST	/api/v1/erp/system-update/versions/*/install	system_update_handler::install_version_update	mod
+POST	/api/v1/erp/system/number-rules/*/rollback	system_number_rule_handler::rollback_number_rule	system
 POST	/api/v1/erp/textile-export-requirements	textile_safety_master_handler::create_export_requirement	textile_safety
 POST	/api/v1/erp/textile-limit-rules	textile_safety_master_handler::create_limit_rule	textile_safety
 POST	/api/v1/erp/textile-reports	textile_safety_report_handler::create_report	textile_safety
@@ -1715,6 +1756,7 @@ PUT	/api/v1/erp/labor-contracts/*	labor_contract_handler::update	labor_contract
 PUT	/api/v1/erp/material-shortage/*/status	material_shortage_handler::update_shortage_status	mod
 PUT	/api/v1/erp/notifications/settings	notification_handler::update_setting	analytics
 PUT	/api/v1/erp/oa-announcements/*	oa_announcement_handler::update	oa_announcement
+PUT	/api/v1/erp/payment-channels/*	crate::handlers::payment_channel_handler::update_payment_channel	system
 PUT	/api/v1/erp/pollution-monitoring/solid-waste-disposals/*/status	pollution_monitoring_handler::update_waste_status	pollution_monitoring
 PUT	/api/v1/erp/print-targets/*	print_target_handler::update_print_target	mod
 PUT	/api/v1/erp/print-templates/*	print_handler::update_print_template	mod
@@ -1791,6 +1833,7 @@ PUT	/api/v1/erp/scheduling/*	scheduling_handler::adjust_schedule	mod
 PUT	/api/v1/erp/scheduling/tasks/*/adjust	scheduling_handler::adjust_schedule_task	mod
 PUT	/api/v1/erp/slow-queries/*/optimization	slow_query_handler::update_slow_query_optimization	system
 PUT	/api/v1/erp/subjects/*	account_subject_handler::update_subject	finance
+PUT	/api/v1/erp/system/number-rules/*	system_number_rule_handler::update_number_rule	system
 PUT	/api/v1/erp/textile-export-requirements/*	textile_safety_master_handler::update_export_requirement	textile_safety
 PUT	/api/v1/erp/textile-limit-rules/*	textile_safety_master_handler::update_limit_rule	textile_safety
 PUT	/api/v1/erp/textile-reports/*	textile_safety_report_handler::update_report	textile_safety

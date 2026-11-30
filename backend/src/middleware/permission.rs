@@ -1,6 +1,8 @@
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
-use crate::middleware::public_routes::{is_auth_only_path, is_public_path};
+use crate::middleware::public_routes::{
+    is_auth_only_path, is_customer_portal_read_path, is_public_path, is_self_service_path,
+};
 use crate::models::audit_log::{OperationType, Severity};
 use crate::models::role_permission;
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
@@ -69,15 +71,16 @@ fn validate_route_whitelist(path: &str) -> Result<(), Box<Response>> {
     Ok(())
 }
 
-/// 综合提取路由信息：resource_type + resource_id + action（query > path > method）
+/// 综合提取路由信息：resource_type + resource_id + action（path > query > method）。
+/// 路径末段已明确表达写操作时，查询参数不得把它降级为 print/export 等弱权限。
 fn extract_route_info(
     path: &str,
     uri: &axum::http::Uri,
     method: &Method,
 ) -> (String, Option<i32>, String) {
     let (resource_type, resource_id) = extract_resource_info(path);
-    let action = extract_action_from_query(uri)
-        .or_else(|| extract_action_from_path(path))
+    let action = extract_action_from_path(path)
+        .or_else(|| extract_action_from_query(uri))
         .unwrap_or_else(|| method_to_action(method));
     (resource_type, resource_id, action)
 }
@@ -101,13 +104,15 @@ pub async fn permission_middleware(
 
     // 认证豁免 RBAC 路径（自服务端点）：仅需 JWT 认证，不查业务权限码，
     // 也不要求 role_id。
-    // 本判定必须在 extract_role_id **之前**：白名单里三个端点（/auth/me、/ws/ticket、
-    // /users/change-password）都只按调用者自身身份工作、不需要任何业务权限码；
-    // 若先取 role_id，未分配角色的账号连"读自己的身份/改自己的密码"都会被
-    // extract_role_id 的固定 403「没有关联角色」拦死（与 /auth/me 曾有的
+    // 本判定必须在 extract_role_id **之前**：这些端点都只按调用者自身身份工作、
+    // 不需要任何业务权限码；若先取 role_id，未分配角色的账号连"读自己的身份/改自己的密码"
+    // 都会被 extract_role_id 的固定 403「没有关联角色」拦死（与 /auth/me 曾有的
     // 「刷新即 403 跳登录」同型故障，只是命中的是改密自助面）。
     // 越权面不因此放宽：跳过 RBAC 后各 handler 自身的"只操作 auth.user_id"约束不变。
-    if is_auth_only_path(path) {
+    if is_auth_only_path(path)
+        || is_self_service_path(path)
+        || is_customer_portal_read_path(path, method.as_str())
+    {
         tracing::debug!(
             "认证豁免 RBAC 路径放行: path={}, user_id={}",
             path,
@@ -253,12 +258,19 @@ const PATH_ACTION_KEYWORDS: &[&str] = &[
 /// 客户转移审批两腿的 URL 末段带连字符（`/manager-approve` 与 `/director-approve`，
 /// 路径保持原形——改 URL 会波及前端调用与路由快照），故经本表映射为
 /// `managerapprove` 与 `directorapprove` 两枚合规动作码。
+/// `print-xlsx` 是打印端点的 xlsx 腿末段（GET .../{id}/print-xlsx），与 docx 版
+/// `print` 末段同族映射为同一动作码，xlsx 与 docx 打印腿共用一套 print 权限键。
 /// 映射按表点名而**不是**"去掉连字符"式的清洗：未登记进左列的末段一律按原形
 /// 判定、不被静默改写。调用方：`extract_action_from_path`（运行期键派生）与
 /// `assignable_actions`（可授予动作全集，授权目录与鉴权同源）。
 const PATH_ACTION_SEGMENT_MAP: &[(&str, &str)] = &[
     ("manager-approve", "managerapprove"),
     ("director-approve", "directorapprove"),
+    // xlsx 打印腿末段（GET .../{id}/print-xlsx）：显式映射为与 docx 版相同的 `print` 动作，
+    // 保证 xlsx 腿与 docx 腿鉴权键逐字符一致（不映射则回退方法派生 read，弱于 docx 的 print 门）。
+    ("print-xlsx", "print"),
+    // 加签端点与审批同权限口径（拥有 bpm-tasks:approve 的处理人可加签）
+    ("add-sign", "approve"),
 ];
 
 /// 判定一个路径段是否为"动作段形态"：命中关键字表或映射表左列即是。
@@ -277,6 +289,21 @@ fn is_path_action_segment(segment: &str) -> bool {
 pub fn extract_action_from_path(path: &str) -> Option<String> {
     // rfind 从后向前取第一个非空段，等价于 filter().next_back()
     let last_segment = path.split('/').rfind(|p| !p.is_empty())?;
+    // 编码规则回滚是更新当前配置的写操作，但只在该精确路由派生 update；
+    // 不恢复全局 rollback->update，避免污染 /system-update/rollback 的 create 权限。
+    if last_segment == "rollback" {
+        let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
+        if parts.len() == 7
+            && parts[0] == "api"
+            && parts[1] == "v1"
+            && parts[2] == "erp"
+            && parts[3] == "system"
+            && parts[4] == "number-rules"
+            && parts[5].parse::<i32>().is_ok()
+        {
+            return Some(ACTION_UPDATE.to_string());
+        }
+    }
     if let Some((_, action)) = PATH_ACTION_SEGMENT_MAP
         .iter()
         .find(|(seg, _)| *seg == last_segment)
@@ -725,4 +752,27 @@ pub fn matches_permission(
             (Some(pid), Some(rid)) => pid == rid,
         };
     resource_match && (p.action == action || p.action == "*") && id_match
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::Uri;
+
+    #[test]
+    fn explicit_path_write_action_cannot_be_downgraded_by_query() {
+        let uri = Uri::from_static("/api/v1/erp/system/number-rules/42/rollback?action=print");
+        let info = extract_route_info(uri.path(), &uri, &Method::POST);
+        assert_eq!(
+            info,
+            ("number-rules".to_string(), Some(42), "update".to_string())
+        );
+    }
+
+    #[test]
+    fn resource_id_keeps_query_print_permission() {
+        let uri = Uri::from_static("/api/v1/erp/sales/orders/42?action=print");
+        let info = extract_route_info(uri.path(), &uri, &Method::GET);
+        assert_eq!(info.2, "print");
+    }
 }

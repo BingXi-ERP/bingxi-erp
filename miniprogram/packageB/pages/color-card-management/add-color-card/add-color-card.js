@@ -1,5 +1,4 @@
 var t = require("../../../../@babel/runtime/helpers/interopRequireDefault").default;
-require("../../../../@babel/runtime/helpers/Arrayincludes");
 var e,
   a,
   o,
@@ -11,7 +10,6 @@ var e,
   c = require("../../../../@babel/runtime/helpers/regeneratorRuntime"),
   l = require("../../../../@babel/runtime/helpers/asyncToGenerator"),
   u = require("../../../../@babel/runtime/helpers/defineProperty"),
-  mta_analysis = t(require("../../../../utils/mta_analysis.js")),
   util = require("../../../../libs/utils/util"),
   uploadGateway = require("../../../../libs/utils/uploadGateway.js"),
   ServicesUserLog = require("../../../../libs/services/ServicesUserLog.js"),
@@ -39,13 +37,13 @@ Page({
     initPrice: !1,
     backupEvent: "",
     icon: {
-      add: "".concat(app.config.imgHost, "/img/customer/ic_tianjia@4.5x.png"),
-      enter: "".concat(app.config.imgHost, "/img/customer/duibuIcon/enter.png"),
-      upload: "".concat(app.config.imgHost, "/img/customer/upload@2x.png"),
+      add: "/assets/icons/color_add@2x.png",
+      enter: "/packageB/assets/icons/enter.png",
+      upload: "/packageB/assets/icons/upload@2x.png",
     },
     typeFrom: "",
     typeId: "",
-    delImgIcon: "".concat(app.config.imgHost, "/img/customer/Icon_Delete.png?imageView2/2/w/50"),
+    delImgIcon: "/assets/icons/Icon_Delete.png",
     showClassification: 0,
     showAdd: 0,
     showType: "addclassify",
@@ -54,7 +52,7 @@ Page({
     imageList: [],
     remoteImageFiles: [],
     detailImageFiles: [],
-    duibuImageFiles: [
+    detailImageFiles: [
       {
         label: "2倍正面",
         value: "",
@@ -169,10 +167,10 @@ Page({
     isIphone6: !1,
     productNameError: "",
     shelvesNumberError: "",
-    Fabricdemo: ["".concat(app.config.imgHost, "/img/customer/Fabric.jpg?imageView2/2/w/800")],
-    SampleClothes: ["".concat(app.config.imgHost, "/SampleClothes.jpg?imageView2/2/w/800")],
-    detailDemo: ["".concat(app.config.imgHost, "/detail.jpg?imageView2/2/w/800")],
-    colorImgSample: ["".concat(app.config.imgHost, "/img/demo/colorImgSample.jpg")],
+    Fabricdemo: ["/assets/icons/bg.png"],
+    SampleClothes: ["/assets/icons/no_img.png"],
+    detailDemo: ["/assets/icons/no_img.png"],
+    colorImgSample: ["/assets/icons/color_add@2x.png"],
   },
   getDictData: function (t, e) {
     var a = this;
@@ -424,9 +422,9 @@ Page({
       urls: i,
     });
   },
-  detailImgDuibuTap: function (t) {
+  detailImgTap: function (t) {
     var e = t.currentTarget.dataset.index,
-      a = this.data.duibuImageFiles;
+      a = this.data.detailImageFiles;
     if (a[e].value) {
       var o,
         i = [],
@@ -891,7 +889,6 @@ Page({
     switch (
       (console.log(app.config.imgHost),
       this.getCategoryGoodsList(),
-      mta_analysis.default.Page.init(),
       this.getDictData("weightUnit", "array3"),
       this.getDictData("clothWidthUnit", "array4"),
       this.setData({
@@ -1013,17 +1010,17 @@ Page({
       c,
       l = this.data.detailInfo,
       u = l.price,
-      mta_analysis = l.priceUnit;
+      mpValue = l.priceUnit;
     ("" != a && null != a
       ? this.setData({
           minPrice: wx.getStorageSync("miniNum") || u,
           maxPrice: wx.getStorageSync("maxNum") || u,
-          unitName: wx.getStorageSync("unitName") || mta_analysis,
+          unitName: wx.getStorageSync("unitName") || mpValue,
         })
       : this.setData({
           minPrice: u || "",
           maxPrice: u || "",
-          unitName: mta_analysis || "",
+          unitName: mpValue || "",
         }),
     "" != o && null != o) &&
       (this.setData({
@@ -1339,7 +1336,7 @@ Page({
           createForOfIteratorHelper,
           l,
           u,
-          mta_analysis,
+          mpValue,
           ServicesUserLog,
           ServicesBase,
           f,
@@ -1529,10 +1526,10 @@ Page({
                       commodityType: l,
                     })),
                   "" != u && null != u && (createForOfIteratorHelper.bottomCardIds = u),
-                  "" != mta_analysis && null != mta_analysis
+                  "" != mpValue && null != mpValue
                     ? ((m = []),
-                      null == mta_analysis ||
-                        mta_analysis.map(function (t) {
+                      null == mpValue ||
+                        mpValue.map(function (t) {
                           1 == t.checked && ServicesUserLog.push(t.id);
                         }),
                       (createForOfIteratorHelper.classifyIds = ServicesUserLog))
@@ -1602,7 +1599,7 @@ Page({
             c,
             l,
             u,
-            mta_analysis,
+            mpValue,
             ServicesUserLog,
             ServicesBase = e.data;
           if (
@@ -1673,9 +1670,9 @@ Page({
               }),
               wx.setStorageSync(
                 "goodsPriceJson",
-                (null === (g = ServicesBase.priceResp) || void 0 === mta_analysis
+                (null === (g = ServicesBase.priceResp) || void 0 === mpValue
                   ? void 0
-                  : mta_analysis.bulkPriceResps.length) > 0
+                  : mpValue.bulkPriceResps.length) > 0
                   ? null === (m = ServicesBase.priceResp) || void 0 === ServicesUserLog
                     ? void 0
                     : ServicesUserLog.bulkPriceResps
@@ -1774,7 +1771,7 @@ Page({
                   ),
                 );
               }),
-            t.data.duibuImageFiles.forEach(function (t) {
+            t.data.detailImageFiles.forEach(function (t) {
               t.value = util.utils.replImage(ServicesBase.detailImage[t.prop], 300);
             }),
             t.setData({
@@ -1787,7 +1784,7 @@ Page({
               categoryGoodsList: t.data.categoryGoodsList,
               detailImageFiles: t.data.detailImageFiles,
               goodsSampleImgList: t.data.goodsSampleImgList,
-              duibuImageFiles: t.data.duibuImageFiles,
+              detailImageFiles: t.data.detailImageFiles,
               goodsColorImgList: t.data.goodsColorImgList,
               editSourceProductName: ServicesBase.businessProductName,
               editSourceSpuNumber: ServicesBase.spuNumber,
@@ -2016,8 +2013,8 @@ Page({
     e > createForOfIteratorHelper && e < c && (a = !0);
     var l = ((t - this.data.s_h) / (this.data.u_w + this.data.s_h)) >> 0,
       u = this.data.s_h + l * (this.data.u_w + this.data.s_h),
-      mta_analysis = u + this.data.u_w;
-    if ((t > u && t < mta_analysis && (o = !0), a && o)) {
+      mpValue = u + this.data.u_w;
+    if ((t > u && t < mpValue && (o = !0), a && o)) {
       var util = objectSpread2 * i + l;
       return util > this.data.remoteImageFiles.length - 1 ? null : util;
     }
@@ -2035,8 +2032,8 @@ Page({
     e > createForOfIteratorHelper && e < c && (a = !0);
     var l = ((t - this.data.s_h2) / (this.data.u_w2 + this.data.s_h2)) >> 0,
       u = this.data.s_h2 + l * (this.data.u_w2 + this.data.s_h2),
-      mta_analysis = u + this.data.u_w2;
-    if ((t > u && t < mta_analysis && (o = !0), a && o)) {
+      mpValue = u + this.data.u_w2;
+    if ((t > u && t < mpValue && (o = !0), a && o)) {
       var util = objectSpread2 * i + l;
       return util > this.data.detailImageFiles.length - 1 ? null : util;
     }
@@ -2054,8 +2051,8 @@ Page({
     e > createForOfIteratorHelper && e < c && (a = !0);
     var l = ((t - this.data.s_h3) / (this.data.u_w3 + this.data.s_h3)) >> 0,
       u = this.data.s_h3 + l * (this.data.u_w3 + this.data.s_h3),
-      mta_analysis = u + this.data.u_w3;
-    if ((t > u && t < mta_analysis && (o = !0), a && o)) {
+      mpValue = u + this.data.u_w3;
+    if ((t > u && t < mpValue && (o = !0), a && o)) {
       var util = objectSpread2 * i + l;
       return util > this.data.goodsSampleImgList.length - 1 ? null : util;
     }
@@ -2073,8 +2070,8 @@ Page({
     e > createForOfIteratorHelper && e < c && (a = !0);
     var l = ((t - this.data.s_h4) / (this.data.u_w4 + this.data.s_h4)) >> 0,
       u = this.data.s_h4 + l * (this.data.u_w4 + this.data.s_h4),
-      mta_analysis = u + this.data.u_w4;
-    if ((t > u && t < mta_analysis && (o = !0), a && o)) {
+      mpValue = u + this.data.u_w4;
+    if ((t > u && t < mpValue && (o = !0), a && o)) {
       var util = objectSpread2 * i + l;
       return util > this.data.goodsColorImgList.length - 1 ? null : util;
     }

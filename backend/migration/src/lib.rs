@@ -278,6 +278,13 @@
 //!    （否则复用库删了行、新装库矩阵又种回）。mrp-history 是另一枚独立键、属缺省占位路由族、不删。
 //!    down 只回基线持有人 production_manager 的两枚键（ON CONFLICT 命中真实唯一索引列集合，重复回退
 //!    等价），属不完全可逆。置于链尾为新的顶层条目，依赖 system 建表与 v15 建的权限唯一索引早于本域
+//! 45. sample_dispatch: 调样单实体数据地基域（m0142）——新建 sample_dispatch_orders 主表
+//!    （document_no 唯一索引兜底取号并发，格式 {前缀}{YYMM}-{3位流水} 样例 BX-DY2607-1356；
+//!    customer_id 外键指 customers；opening_balance/total_amount/total_collections/closing_balance
+//!    四账务列与 ar_reconciliations 同语义位，开单时由调用方写入）与 sample_dispatch_items 明细表
+//!    （缸号/色号/成分/米数/单价/金额直接落列，成分免 product JOIN）。只新增两表，不改既有表、
+//!    不回填。置于链尾为新的顶层条目（并入 business 建表域会被台账整体跳过、建表永不执行），
+//!    customers 与 products 建表早于本域
 
 pub use sea_orm_migration::prelude::*;
 
@@ -375,6 +382,27 @@ impl MigratorTrait for Migrator {
             Box::new(domain::like_acceleration::Migration),
             // 周期任务执行历史表，链尾独立域（存量复用库上属 pending 必然执行）
             Box::new(domain::scheduler_observability::Migration),
+            // 调样单两表建表域（sample_dispatch_orders/sample_dispatch_items），链尾独立域
+            // （存量复用库上属 pending 必然执行；并入 business 域会被台账整体跳过、建表永不执行）
+            Box::new(domain::sample_dispatch::Migration),
+            Box::new(domain::business::m0098_payment_channel_configs::Migration),
+            // 批色库存联动失败持久化待补标记两列，链尾独立域（存量复用库上属 pending 必然执行）
+            Box::new(domain::bulk_color_stock_sync_pending::Migration),
+            // 批色 ΔE 判定等级两列（high_light_sensitive / delta_e_result），链尾独立域
+            // （存量复用库上属 pending 必然执行；bulk_color_approval 建表早于本域）
+            Box::new(domain::bulk_color_delta_e_level::Migration),
+            // 验布修边实测两列，链尾独立域（存量复用库上属 pending 必然执行）
+            Box::new(domain::fabric_inspection_edge_trim::Migration),
+            // 质量标准允差来源/检测方法与三项允差列，链尾独立域（存量复用库上属 pending 必然执行）
+            Box::new(domain::quality_standard_tolerance::Migration),
+            // 客户门户绑定列（users.customer_id），链尾独立域（存量复用库上属 pending 必然执行）
+            Box::new(domain::customer_portal_binding::Migration),
+            // BI 利润字段读权限存量补授，链尾独立域（field_permissions 与 roles 均早于本域）
+            Box::new(domain::bi_profit_field_grant::Migration),
+            // 可配置单据号规则与追加版本快照，链尾独立域（复用库上属 pending 必然执行）
+            Box::new(domain::system_number_rules::Migration),
+            // 微信小程序身份绑定表，链尾独立域（users 由 system 域先建）
+            Box::new(domain::miniapp_identity::Migration),
         ]
     }
 }

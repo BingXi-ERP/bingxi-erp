@@ -259,7 +259,7 @@ const onConvertContract = (row: SalesOrder) => {
 const onConvertSuccess = (contractId: number) => {
   // 生成的是草稿合同，跳到销售合同页供用户继续审阅/提交审批
   void contractId;
-  router.push('/sales-contract');
+  router.push('/sales?workspace_tab=contracts');
 };
 
 /** 发货提交（出库四维扣减：warehouse_code 从已选仓库带出，后端按编码查仓） */
@@ -311,5 +311,16 @@ onMounted(() => {
   font-weight: 600;
   color: #303133;
   margin: 0;
+}
+
+@media (max-width: 767px) {
+  .sales-page {
+    padding: 12px;
+  }
+
+  .page-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
 }
 </style>

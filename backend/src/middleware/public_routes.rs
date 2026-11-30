@@ -3,9 +3,10 @@
 //! 安全原则：最小化公开端点，仅保留认证必需和基础设施健康检查。
 //! 所有业务端点必须经过 JWT 验证。
 //!
-//! 两类清单语义不同，均集中在此模块维护，避免各中间件各存一份副本而产生豁免漂移：
+//! 三类清单语义不同，均集中在此模块维护，避免各中间件各存一份副本而产生豁免漂移：
 //! - [`PUBLIC_PATHS`]：完全匿名，跳过 JWT 认证
 //! - [`AUTH_ONLY_PATHS`]：仍需 JWT 认证，但跳过 CSRF 一次性 token 消费与 RBAC 权限码校验
+//! - [`SELF_SERVICE_PATHS`]：仍需 JWT 认证与 CSRF 校验，仅跳过 RBAC 权限码校验
 
 pub const PUBLIC_PATHS: &[&str] = &[
     // 基础设施健康检查（负载均衡器 / 监控探针，无需认证）
@@ -19,6 +20,7 @@ pub const PUBLIC_PATHS: &[&str] = &[
     "/health/readiness",
     // 认证流程必需端点
     "/api/v1/erp/auth/login",
+    "/api/v1/erp/auth/miniapp/login",
     "/api/v1/erp/auth/refresh",
     // 安全审计 P1-08-1：登录页 handleUsernameBlur 预检查账号锁定状态
     // （GET /security/lock-status），属登录前公开接口（未登录时无 cookie），
@@ -110,9 +112,64 @@ pub const AUTH_ONLY_PATHS: &[&str] = &[
     "/api/v1/erp/audit-logs/record-print",
     "/api/v1/erp/ws/ticket",
     "/api/v1/erp/auth/me",
+    // 登出与 /auth/me 同族——自服务身份端点，handler 只吊销调用者自己的 token
+    // （process_logout_token 仅取 auth.user_id 黑名单化），无跨用户数据面；
+    // 若按 URL 段走 RBAC 会派生出 auth:logout 权限码，无该权限码的角色登出必 403，
+    // 导致所有非特权账号无法退出登录。
+    "/api/v1/erp/auth/logout",
     "/api/v1/erp/users/change-password",
     "/api/v1/erp/company-profile",
 ];
+
+/// 自服务路径：仅跳过 RBAC，不跳过 CSRF。
+///
+/// 这些端点都只按 `auth.user_id` 读写调用者本人数据，但 `/user/profile` 与 `/user/avatar`
+/// 是写操作，必须继续消费 CSRF 令牌；不能放进 `AUTH_ONLY_PATHS`。普通员工也不应被迫持有
+/// `users:create/update` 等管理员权限才能维护自己的资料。
+pub const SELF_SERVICE_PATHS: &[&str] = &[
+    "/api/v1/erp/users/me",
+    "/api/v1/erp/user/profile",
+    "/api/v1/erp/user/avatar",
+];
+
+/// 路径是否仅需认证的自服务端点（精确匹配，不做前缀放行）。
+pub fn is_self_service_path(path: &str) -> bool {
+    let clean_path = path.split(['?', '#']).next().unwrap_or(path);
+    SELF_SERVICE_PATHS.contains(&clean_path)
+}
+
+/// 客户门户只读路径（独立于 [`AUTH_ONLY_PATHS`] 的精确清单）。
+///
+/// 安全边界：只放行 GET，且只覆盖已落地的八个门户读端点与订单详情的数字 ID 形态。
+/// 未来该前缀若新增写端点，不会因本函数被误放行；服务层仍以
+/// `role.code == "customer"` 与 `users.customer_id` 绑定做双重硬门。
+pub fn is_customer_portal_read_path(path: &str, method: &str) -> bool {
+    if !method.eq_ignore_ascii_case("GET") {
+        return false;
+    }
+    let clean_path = path.split(['?', '#']).next().unwrap_or(path);
+    let Some(rest) = clean_path.strip_prefix("/api/v1/erp/customer-portal/") else {
+        return false;
+    };
+    const EXACT_PATHS: &[&str] = &[
+        "orders",
+        "sales-orders",
+        "sales-returns",
+        "payments",
+        "reconciliations",
+        "ar-reconciliations",
+        "products",
+        "color-cards",
+        "dashboard",
+    ];
+    if EXACT_PATHS.contains(&rest) {
+        return true;
+    }
+    match rest.strip_prefix("sales-orders/") {
+        Some(id) => !id.is_empty() && !id.contains('/') && id.bytes().all(|b| b.is_ascii_digit()),
+        None => false,
+    }
+}
 
 /// 路径是否仅需认证（严格精确匹配，语义与 [`is_public_path`] 一致，不做子路径前缀放行）
 pub fn is_auth_only_path(path: &str) -> bool {

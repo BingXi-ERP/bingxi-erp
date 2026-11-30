@@ -44,19 +44,27 @@ normalize_empty_query_params → timeout → security_headers → rate_limiting
 要点（都是踩过坑的位置）：
 - **RLS 必须在 auth 内侧**：`middleware_bootstrap.rs:88-99` 记录了原缺陷——RLS 注册在 auth 链外侧时
   永远读不到 `AuthContext`，`SET LOCAL app.user_id` 静默跳过，PostgreSQL RLS 从未生效。
+- **RLS 当前边界**：数据库策略只覆盖 `customers`、`suppliers`、`sales_orders`、`crm_lead`、
+  `crm_opportunity` 五张表；`service_bootstrap.rs` 的 13 个 Scheduler 没有请求级 GUC，CLI/初始化路径亦然。
+  策略在 GUC 缺失时仍 fail-open，实际隔离依赖 service 层数据范围过滤；这是企业内部数据范围边界，不是多租户隔离。
 - `normalize_empty_query_params`（`utils/query_params.rs:55`）在**最外层**把空串/纯空白的 query 值剔除，
   所以 `?status=` 到 handler 是"键不存在"→ `None`。这是"空筛选条件恒 0 行"这一类缺陷的全局根治点，
   字段级替代方案是 `empty_str_as_none` / `empty_str_vec_as_none`（`query_params.rs:85,99`，
   目前仅 `purchase_order_handler.rs:515,522` 使用）。前端对应的一半是 `request.ts:95 serializeParams`。
 - 权限是**按 URL 段推导**的，不是按 handler 声明：`middleware/permission.rs:85 permission_middleware`
-  → `:259 extract_resource_info`（取 `/api/v1/erp/{seg3}/{seg4}` 作 resource_type，
+  → `:343 extract_resource_info`（取 `/api/v1/erp/{seg3}/{seg4}` 作 resource_type，
   经 `utils/path_utils.rs:12 is_module_prefix` / `:102 resolve_module_prefixed_resource` 白名单）
-  → `:72 extract_route_info` 决定 action（`?action=` 白名单 print/export/download → 路径末段关键词
-  → `:317 method_to_action`：GET=read / POST=create / PUT,PATCH=update / DELETE=delete）
-  → `:524 check_permission` 查 `role_permission` 表（模型 `models/role_permission.rs:8`，
-  `resource_type`/`action` 支持 `"*"`，缓存 `:354 PERMISSION_CACHE`，管理员短路 `:524`）。
+  → `:76 extract_route_info` 决定 action（path > query > method；路径写操作不能被 `?action=` 降级）
+  → `:414 method_to_action`：GET=read / POST=create / PUT,PATCH=update / DELETE=delete）
+  → `:647 check_permission` 查 `role_permission` 表（模型 `models/role_permission.rs:8`，
+  `resource_type`/`action` 支持 `"*"`，缓存 `:477 PERMISSION_CACHE`，管理员在查询前短路）。
   **推论：路由挂载形状直接决定鉴权键。路径写法不统一 = 权限键不统一 = 可能静默放行或静默 403。**
   这就是"路由挂载唯一约定"（`.monkeycode/MEMORY.md:98`）的安全依据。
+- **自服务路径只免 RBAC**：`public_routes.rs::SELF_SERVICE_PATHS` 精确覆盖 `/users/me`、
+  `/user/profile`、`/user/avatar`，在 `extract_role_id` 前放行，因此无角色账号也可维护本人资料；
+  这些路径不在 `AUTH_ONLY_PATHS`，JWT 与写操作 CSRF 仍保留，`/users/{id}` 管理面不外溢。
+- **跨层常量保持叶子单源**：`X_TRACE_ID_HEADER` 与 `CLIENT_IP_UNRESOLVED` 定义在 `constants.rs`，
+  middleware 与 utils 共同引用；`utils/error.rs`、`utils/response.rs`、`utils/cache.rs` 不得反向依赖 middleware。
 - 认证：httpOnly Cookie 方案，`AuthContext`（`middleware/auth_context.rs:47`）由 `FromRequestParts`（`:159`）
   注入，缺失即 `AuthRejection::unauthorized`（`:170`）。只记录"可能未登录"的端点用 `OptionalAuthContext`（`:176`）。
   数据权限：`auth.to_data_scope_context() -> DataScopeContext`（`:90`），配合 `utils/data_scope.rs:177 apply_data_scope`。
@@ -123,7 +131,7 @@ init_token 的数字码 `40101`+`detail` 也并入同一构造器。
 | `common` / `payment` / `login_log` / `email_log` / `active_status` / `batch_trace_operation_type` | 大写 | `general.rs:16,37,105,127,177` |
 | `work_center` | 大写 `IDLE/OVERLOADED`（只有负载项两态） | `production.rs:64` |
 | `mrp` / `scheduling` / 顶层 `PRODUCTION_*` | 大写 | `production.rs:16,26,...` |
-| `flow_card` / `step_record` / `process_node` | 小写（flow_card 另有 `*_UPPER` 别名） | `production.rs:72,101` |
+| `flow_card` / `step_record` / `process_node` | 小写（各实体只保留一套 DB 写入词表，无大写镜像别名） | `production.rs:45,81,111` |
 | `ap_invoice` / `ap_payment_request` / `accounting_period` / `ap_reconciliation` / `ap_verification` | 大写 `AUDITED/APPROVING/...` | `status/finance.rs` |
 | `voucher` / `finance_invoice` / `finance_payment` / `ar_collection` / `ar_reconciliation` / `bad_debt_*` | 小写 | `status/finance.rs` |
 | `contract` / `budget` / `bpm_task` / `crm_lead` / `logistics_event_type` | 小写（`contract` = `draft/active/cancelled`） | `status/bpm_crm_contract.rs:34` |
@@ -156,7 +164,7 @@ init_token 的数字码 `40101`+`detail` 也并入同一构造器。
 
 | 能力 | 入口 | 备注 |
 |---|---|---|
-| 单据号生成 | `utils/number_generator.rs:13,29,78,94 DocumentNumberGenerator::generate_no{,_with_width,_with_txn,_with_width_txn}` | 格式 `{PREFIX}{YYYYMMDD}{seq}`，`pg_advisory_xact_lock` 防并发重号（`:50-57`）；服务侧用 `impl_generate_no!` 宏 |
+| 单据号生成 | `utils/number_generator.rs:33,53,136,152,204,220 DocumentNumberGenerator::resolve_rule/generate_no{,_with_width,_with_txn,_with_width_txn}` | 配置规则格式 `{prefix}{period}{seq}`（day/month/never），legacy 保留 `{PREFIX}{YYYYMMDD}{seq}`；实际输出前缀与周期共同进入 `pg_advisory_xact_lock`（`:360`），配置在取号事务内即时读取；服务侧用 `impl_generate_no!` 宏 |
 | 单据号查重 | `GET /document-no/check` → `handlers/document_no_handler.rs:19`，返回 `ApiResponse<bool>`（true=已占用） | 7 类 doc_type 的 `exists` 匹配在 `:39-78` |
 | 分页 | `utils/pagination.rs:10 paginate_with_total` | 与 `Query<T>` 的 `page.unwrap_or(1).clamp(1,1000)`、`page_size.unwrap_or(10).clamp(1,100)` 配合（例 `warehouse_handler.rs:145`） |
 | CRUD 骨架 | `utils/crud_macro.rs:4 define_service!` / `:21 impl_generate_no!` / `:47 define_crud_handlers!` / `:182 define_tuple_crud_handlers!` | 宏**不注册路由**，路由仍在 `routes/*.rs`；`Service` 必须实现 `list/get/create/update/delete`（tuple 版是 `list→(Vec,u64)`、`get_by_id→Option`）；出参 `ApiResponse<serde_json::Value>` |

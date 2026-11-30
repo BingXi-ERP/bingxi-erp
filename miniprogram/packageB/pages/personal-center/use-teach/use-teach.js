@@ -1,13 +1,10 @@
-var n = (0, require("../../../../@babel/runtime/helpers/interopRequireDefault").default)(
-  require("../../../../utils/mta_analysis.js"),
-);
 getApp();
 Page({
-  data: {
-    demo: "https://bdd-admin.jzcang.cn/resource",
-  },
   onLoad: function (e) {
-    (n.default.Page.init(), wx.hideShareMenu());
+    (wx.hideShareMenu());
+    wx.redirectTo({
+      url: "/packageB/pages/personal-center/teach-video/index",
+    });
   },
   onReady: function () {},
   onShow: function () {},

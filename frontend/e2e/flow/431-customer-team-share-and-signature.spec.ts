@@ -6,8 +6,8 @@
 // 只按被查询主体（shared_to_user_id / user_id）出行，判定通道正反两例各自成立，
 // 批量过期只动"已过期且仍 active"的行且复跑不二次写入，签署腿的留痕列真实落库
 // 且重复签署被状态门拒绝。
-// 调用方：后端 handlers/customer_team_share_handler.rs（list_user_shares、list_user_teams、
-// is_team_member、check_share_permission、expire_overdue_shares）与
+// 调用方：后端 handlers/customer_team_share_handler.rs（list_visible_customer_shares、
+// list_user_shares、list_user_teams、is_team_member、check_share_permission、expire_overdue_shares）与
 // handlers/contract_signature_handler.rs（sign_contract、verify_signature），
 // 服务层 services/crm/customer_team_share_service.rs 与 services/contract_signature_service.rs；
 // 前端调用面 frontend/src/api/customer-share.ts。本文件用 flow/helpers 的 apiCall 系列直连契约面。
@@ -43,8 +43,8 @@
 //   并回读 status 仍为 draft 以钉死"签署不推进合同状态"这一真实口径（不自造 active）。
 //
 // 端点全集（逐条对 frontend/scripts/route-snapshot.txt 核实存在）：
-//   GET  /customer-shares/by-user            GET  /customer-team-members/by-user
-//   GET  /customer-team-members/check        GET  /customer-shares/check
+//   GET  /customer-shares                   GET  /customer-shares/by-user
+//   GET  /customer-team-members/by-user      GET  /customer-team-members/check
 //   POST /customer-shares/expire-overdue     POST /customer-shares
 //   POST /customer-shares/revoke             POST /customer-team-members
 //   DELETE /customer-team-members/{id}       POST /contract-signatures/sign
@@ -59,7 +59,7 @@
 // timestamp 为 i64 秒值。权限拒绝文案永久脱敏，因此只断机器码与信封形状，永不读取文案内容。
 // 无权限岗位选择依据：资源段 customer-shares、customer-team-members、contract-signatures
 // 只在 backend/src/utils/path_utils.rs 的白名单在册，未出现在 backend/src/services/init_service_ops
-// 的任一角色授权分组，因此非 admin 岗位（本文件取 cashier）在这五条腿上必然被权限门 403 拒绝；
+// 的任一角色授权分组，因此非 admin 岗位（本文件取 cashier）在这六条腿上必然被权限门 403 拒绝；
 // admin 在 permission.rs 的 check_permission 走管理员短路，故正腿以默认会话跑。
 
 import { test, expect, type Page } from '../diagnose-fixture';
@@ -303,6 +303,44 @@ test.describe.serial('431 客户团队共享与合同签署数据范围隔离链
       share_reason: 'E2E 主体乙',
     });
     log('01', '两笔共享已写入', { shareAId: shareA.id, shareBId: shareB.id });
+
+    // 根列表：登录人数据范围内可见或本人收到的共享，按 shared_at 倒序且 id 不重复
+    const visibleShares = await apiCallRaw<ShareRow[]>(page, 'GET', '/customer-shares');
+    expect(Array.isArray(visibleShares), '根共享列表 data 应为数组').toBe(true);
+    const visibleIds = visibleShares.map(row => row.id);
+    expect(new Set(visibleIds).size, '根共享列表不得因可见范围与接收范围重叠而重复').toBe(
+      visibleIds.length
+    );
+    expect(
+      visibleShares.some(row => row.id === shareA.id),
+      `根共享列表应回读当前登录人创建的共享 ${shareA.id}`
+    ).toBe(true);
+    expect(
+      visibleShares.some(row => row.id === shareB.id),
+      `根共享列表应回读当前登录人创建的另一笔共享 ${shareB.id}`
+    ).toBe(true);
+    for (let i = 1; i < visibleShares.length; i++) {
+      expect(
+        Date.parse(visibleShares[i - 1].shared_at) >= Date.parse(visibleShares[i].shared_at),
+        '根共享列表应按 shared_at 倒序返回'
+      ).toBe(true);
+    }
+
+    const activeSharesOfA = await apiCallRaw<ShareRow[]>(
+      page,
+      'GET',
+      `/customer-shares?customer_id=${custA.id}&status=${SHARE_STATUS_ACTIVE}`
+    );
+    expect(
+      activeSharesOfA.map(row => row.id),
+      '客户与状态组合筛选应只回读目标 active 共享'
+    ).toEqual([shareA.id]);
+    expect(activeSharesOfA[0].customer_id, '组合筛选结果必须属于指定客户').toBe(custA.id);
+    expect(activeSharesOfA[0].status, '组合筛选结果必须是指定状态').toBe(SHARE_STATUS_ACTIVE);
+    log('01', '根共享列表与组合筛选回读通过', {
+      total: visibleShares.length,
+      filteredIds: activeSharesOfA.map(row => row.id),
+    });
 
     // 写入口回读：状态、权限、归属与两侧留痕名逐字段核对
     expect(shareA.status, '新建共享的 status 应为词表 active').toBe(SHARE_STATUS_ACTIVE);
@@ -858,7 +896,7 @@ test.describe.serial('431 客户团队共享与合同签署数据范围隔离链
     await tryCleanup(page, 'DELETE', `/crm/customers/${cust.id}`, 'customer_G');
   });
 
-  test('431-06 无权限岗位调用五条腿均被后端拒，失败体是统一四键信封且 code 为字符串机器码', async ({
+  test('431-06 无权限岗位调用六条腿均被后端拒，失败体是统一四键信封且 code 为字符串机器码', async ({
     page,
     browser,
   }) => {
@@ -880,8 +918,9 @@ test.describe.serial('431 客户团队共享与合同签署数据范围隔离链
 
     const session = await loginInIsolatedContext(browser, cred.username, cred.password);
     try {
-      // 三条 GET 腿：统一失败信封四键逐键断言（GET 不消费 CSRF，直接裸取原始响应体）
+      // 四条 GET 腿：统一失败信封四键逐键断言（GET 不消费 CSRF，直接裸取原始响应体）
       const getLegs: Array<[string, string]> = [
+        ['共享根列表', '/customer-shares'],
         ['共享按用户回读', `/customer-shares/by-user?user_id=${subjectA}`],
         ['团队按用户回读', `/customer-team-members/by-user?user_id=${subjectA}`],
         ['成员判定', `/customer-team-members/check?customer_id=${cust.id}&user_id=${subjectA}`],

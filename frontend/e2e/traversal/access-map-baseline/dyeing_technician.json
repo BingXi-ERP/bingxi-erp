@@ -1,8 +1,5 @@
 {
   "role": "dyeing_technician",
-  "reachableRoutes": [
-    "/dashboard",
-    "/notification"
-  ],
+  "reachableRoutes": ["/dashboard", "/notification"],
   "provenance": "ci-mirrored"
 }

@@ -2,7 +2,6 @@ var a,
   e,
   t = require("../../../../@babel/runtime/helpers/interopRequireDefault").default,
   i = require("../../../../@babel/runtime/helpers/defineProperty"),
-  mta_analysis = t(require("../../../../utils/mta_analysis.js")),
   util = require("../../../../libs/utils/util"),
   ServicesUserLog = require("../../../../libs/services/ServicesUserLog.js"),
   ServicesCardType = require("../../../../libs/services/ServicesCardType.js").ServicesCardType,
@@ -13,9 +12,9 @@ Page(
     data:
       ((a = {
         icon: {
-          edit: "".concat(app.config.imgHost, "/img/customer/ic_bianjidika.svg"),
-          add: "".concat(app.config.imgHost, "/img/customer/ic_tianjia@4.5x.png"),
-          phone: "".concat(app.config.imgHost, "/img/customer/duibuIcon/icon/phone.png"),
+          edit: "/assets/icons/no_img.png",
+          add: "/assets/icons/color_add@2x.png",
+          phone: "/packageB/assets/icons/icon/phone.png",
         },
         uploadPiece: 6,
         priceUnitChange: {
@@ -95,7 +94,7 @@ Page(
           ),
           "icon",
           {
-            add: "".concat(app.config.imgHost, "/img/customer/ic_tianjia@4.5x.png"),
+            add: "/assets/icons/color_add@2x.png",
           },
         ),
         "colorLength",
@@ -164,7 +163,7 @@ Page(
             "gbcId",
             "",
           ),
-          "duibuImageFiles",
+          "detailImageFiles",
           [
             {
               label: "2倍正面",
@@ -385,7 +384,7 @@ Page(
             }),
             wx.setStorageSync("commodityType", i),
             wx.setStorageSync("colorColorCardList", a.data.colorList));
-          var mta_analysis = a.data.imgList.map(function (a) {
+          var mpValue = a.data.imgList.map(function (a) {
             return util.utils.replImage(a.storagePath);
           });
           (a.data.detailImage.imageFive0 && a.data.detailImage.imageTwo0
@@ -395,13 +394,13 @@ Page(
             : t.setData({
                 isShowTwo: !1,
               }),
-            e.data.duibuImageFiles.forEach(function (e) {
+            e.data.detailImageFiles.forEach(function (e) {
               e.value = util.utils.replImage(a.data.detailImage[e.prop]);
             }),
             t.setData({
               cardDetailsInfo: t.data.cardDetailsInfo,
-              imageList: mta_analysis,
-              duibuImageFiles: e.data.duibuImageFiles,
+              imageList: mpValue,
+              detailImageFiles: e.data.detailImageFiles,
             }));
         } else
           wx.showToast({
@@ -474,8 +473,7 @@ Page(
         }));
     },
     onLoad: function (a) {
-      (mta_analysis.default.Page.init(),
-        a.goodsId &&
+      (a.goodsId &&
           (this.setData({
             goodsId: a.goodsId,
           }),
@@ -695,11 +693,11 @@ Page(
                 });
               },
             ),
-            "detailImgDuibuTap",
+            "detailImgTap",
             function (a) {
               var e = a.currentTarget.dataset.index,
                 t = [];
-              (this.data.duibuImageFiles.forEach(function (a) {
+              (this.data.detailImageFiles.forEach(function (a) {
                 t.push(a.value + "?imageView2/2/w/1000");
               }),
                 wx.previewImage({
@@ -726,7 +724,7 @@ Page(
           ) {
             var t,
               i = a,
-              mta_analysis =
+              mpValue =
                 null === (t = a.imgList) || void 0 === t
                   ? void 0
                   : t.map(function (a) {
@@ -734,7 +732,7 @@ Page(
                     });
             this.setData({
               cardDetailsInfo: i,
-              imageList: mta_analysis,
+              imageList: mpValue,
             });
           }
         },

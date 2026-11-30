@@ -1,7 +1,4 @@
-var t = (0, require("../../../@babel/runtime/helpers/interopRequireDefault").default)(
-    require("../../../utils/mta_analysis.js"),
-  ),
-  ServicesIndex = require("../../../libs/services/ServicesIndex.js").ServicesIndex,
+var ServicesIndex = require("../../../libs/services/ServicesIndex.js").ServicesIndex,
   app = getApp();
 Page({
   data: {
@@ -10,8 +7,8 @@ Page({
     userId: null,
     colorCardReceiveList: [],
     listUpDowm: 0,
-    defBg: "".concat(app.config.imgHost, "/img/customer/duibuIcon/no_img.png"),
-    noDataBg: "".concat(app.config.imgHost, "/img/customer/img_wuxinx@3x.png"),
+    defBg: "/assets/icons/no_img.png",
+    noDataBg: "/assets/icons/img_wuxinx@3x.png",
     colorCardOrder: {
       up: "../../../assets/images/icon2nd/ic_shangxuan01@2x.png",
       dowm: "../../../assets/images/icon2nd/ic_xiaxuan01@2x.png",
@@ -27,8 +24,7 @@ Page({
     });
   },
   onLoad: function (a) {
-    (t.default.Page.init(),
-      this.setData({
+    (this.setData({
         globalApp: app,
         shopId: a.shopId,
         userId: a.userId,

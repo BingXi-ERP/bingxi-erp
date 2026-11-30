@@ -10,10 +10,11 @@
 > - ER 图列名：本文写 `order_number` / `user_id` —— 实际为 **`order_no`** / **`created_by`**
 > - 文件计数：models 326 → **365**；views 81 → **114**；api 96 → 约 **120**；middleware 20 → **22**
 > - 数据存储：本文未提 Elasticsearch / Kafka / 本地文件存储三者的可选降级关系；
->   且本项目为**单租户**，不设也不恢复 `tenant_id` 类隔离列
+>  且本项目为**单租户**，不设也不恢复 `tenant_id` 类隔离列
 >
 > 数据库版本口径（本文写 PostgreSQL 15+ / Redis 7.0+）代码未硬编，CI 服务镜像下限见
 > `compose.scan-baseline.yml:19-21`（postgres:16-alpine、redis:7-alpine）。
+> `.monkeycode/docs/INTERFACES.md` 是早期设想稿，不作为当前接口或技术事实依据。
 
 ## 概述
 

@@ -1,8 +1,7 @@
 var t = require("../../../../@babel/runtime/helpers/interopRequireDefault").default,
   createForOfIteratorHelper = require("../../../../@babel/runtime/helpers/createForOfIteratorHelper"),
   a =
-    (require("../../../libs/services/ServicesUserLog.js"),
-    t(require("../../../utils/mta_analysis.js"))),
+    (require("../../../libs/services/ServicesUserLog.js")),
   app = getApp(),
   releaseCargoPass = require("../../../libs/services/releaseCargoPass.js").servicesCargoPass;
 Page({
@@ -13,9 +12,9 @@ Page({
     typeId: "",
     categoryList: [],
     icon: {
-      checked: "".concat(app.config.imgHost, "/img/v2.7.4/Control_Choiced@2x.png"),
-      noCheck: "".concat(app.config.imgHost, "/img/v2.7.4/Control_NotChoice@2x.png"),
-      noAllChecked: "".concat(app.config.imgHost, "/img/v2.7.4/Icon_Not_Select@2x.png"),
+      checked: "/assets/icons/select_s@2x.png",
+      noCheck: "/assets/icons/select_s@2x.png",
+      noAllChecked: "/assets/icons/no_img.png",
     },
     hideDel: !1,
     inputValue: "",
@@ -233,8 +232,7 @@ Page({
     }
   },
   onLoad: function (t) {
-    (a.default.Page.init(),
-      this.setData({
+    (this.setData({
         userAuthList: app.userAuthList,
       }),
       "" != t.id && null != t.id
@@ -253,7 +251,7 @@ Page({
           return "" === t.name
             ? {
                 name: "下架",
-                icon: "".concat(app.config.imgHost, "/img/v2.7.4/Icon_Off_Shelves_Dark@2x.png"),
+                icon: "/assets/icons/no_img.png",
                 action: "off",
               }
             : t;
@@ -263,7 +261,7 @@ Page({
           return "" === t.name
             ? {
                 name: "上架",
-                icon: "".concat(app.config.imgHost, "/img/v2.7.4/Icon_Shelves_Dark@2x.png"),
+                icon: "/assets/icons/no_img.png",
                 action: "on",
               }
             : t;

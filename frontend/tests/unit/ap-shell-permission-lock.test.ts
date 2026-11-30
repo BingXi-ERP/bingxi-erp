@@ -26,6 +26,7 @@ import { parseRouterPermissions } from '../../e2e/traversal/permission-model';
 import {
   AP_SHELL_VUE,
   BACKEND_REGISTRY_RS,
+  PERMISSIONS_TS,
   PERMISSION_MODEL_TS,
   ROUTER_TS,
   parseApTabRegistrations,
@@ -36,6 +37,7 @@ import {
 } from './ap-gate-sources';
 
 const ROUTER_SRC = readRepoSource(ROUTER_TS);
+const PERMISSIONS_SRC = readRepoSource(PERMISSIONS_TS);
 const PERMISSION_MODEL_SRC = readRepoSource(PERMISSION_MODEL_TS);
 const AP_SHELL_SRC = readRepoSource(AP_SHELL_VUE);
 /** 后端资源名注册表（本锁的"键是否真实存在"唯一判据源） */
@@ -94,7 +96,7 @@ describe('应付壳页 /ap 门控：只认后端在册细键', () => {
 
   it('门控为非空细键集合，且不含任何粗域键', () => {
     expect(gate.length, '应付壳页门控为空集等于把页面锁死给超管').toBeGreaterThan(0);
-    const coarseDomains = Object.keys(parseCoarseDomainResources(ROUTER_SRC));
+    const coarseDomains = Object.keys(parseCoarseDomainResources(PERMISSIONS_SRC));
     const offenders = coarseOffenders(gate, coarseDomains);
     expect(
       offenders,
@@ -122,7 +124,7 @@ describe('应付壳页 /ap 门控：只认后端在册细键', () => {
 
   it('router 与 e2e 权限模型的 COARSE_DOMAIN_RESOURCES 逐字相同（人工镜像表不得分叉）', () => {
     expect(parseCoarseDomainResources(PERMISSION_MODEL_SRC)).toEqual(
-      parseCoarseDomainResources(ROUTER_SRC)
+      parseCoarseDomainResources(PERMISSIONS_SRC)
     );
   });
 });
@@ -178,7 +180,7 @@ describe('检测力自证：四类单边改动必须被上面的锁抓到', () =
     const mutated = ROUTER_SRC.replace("'ap-invoices:read',", "'finance:read',");
     expect(mutated, '夹具替换未生效（router 文本形态已变，本自证需同步修订）').not.toBe(ROUTER_SRC);
     const mutatedGate = shellGateFromRouter(mutated);
-    const coarseDomains = Object.keys(parseCoarseDomainResources(ROUTER_SRC));
+    const coarseDomains = Object.keys(parseCoarseDomainResources(PERMISSIONS_SRC));
     expect(coarseDomains).toContain('finance');
     expect(
       coarseOffenders(mutatedGate, coarseDomains),

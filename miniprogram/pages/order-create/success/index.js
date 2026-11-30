@@ -1,14 +1,13 @@
 var e = require("../../../@babel/runtime/helpers/interopRequireDefault").default,
   toast = e(require("../../../miniprogram_npm/@vant/weapp/toast/toast")),
   orderCreate = require("../../../libs/services/orderCreate"),
-  mta_analysis = e(require("../../../utils/mta_analysis")),
   ServicesUserLog = require("../../../libs/services/ServicesUserLog"),
   app = getApp();
 Page({
   data: {
     icon: {
-      editorOk: "".concat(app.config.imgHost, "/img/customer/duibuIcon/editor_ok@2x.png"),
-      weixin: "".concat(app.config.imgHost, "/img/customer/duibuIcon/weixin@2x.png"),
+      editorOk: "/assets/icons/editor_ok@2x.png",
+      weixin: "/assets/icons/weixin@2x.png",
     },
     isFromPin: "0",
     showShareImage: !1,
@@ -25,7 +24,6 @@ Page({
     QRCode: "",
   },
   onLoad: function (e) {
-    mta_analysis.default.Page.init();
     var toast = e.billingId,
       orderCreate = e.billingNo,
       ServicesUserLog = e.orderAmount,
@@ -78,7 +76,7 @@ Page({
     });
   },
   handleShowShareOrder: function (e) {
-    var mta_analysis = this,
+    var mpValue = this,
       i = e.currentTarget.dataset.id;
     (wx.showLoading({
       title: "正在生成图片",
@@ -91,7 +89,7 @@ Page({
             wx.hideLoading(),
             0 === e.code
               ? (ServicesUserLog.servicesUserLog.setUserHandleLog(207),
-                mta_analysis.setData({
+                mpValue.setData({
                   QRCode: orderCreate,
                   showShareImage: !0,
                 }))
@@ -166,13 +164,13 @@ Page({
   handleOrderPrint: function (e) {
     var toast = e.currentTarget.dataset.id,
       orderCreate = "orderId=".concat(toast),
-      mta_analysis = "/pages/printing/order/index?".concat(orderCreate, "&printType=order");
+      mpValue = "/pages/printing/order/index?".concat(orderCreate, "&printType=order");
     wx.navigateTo({
-      url: mta_analysis,
+      url: mpValue,
     });
   },
   drawShareImage: function () {
-    var e = "".concat(app.config.imgHost, "/img/customer/img_fenxiangdingdan@2x.png"),
+    var e = "/assets/icons/img_fenxiangdingdan@2x.png",
       toast = wx.createCanvasContext("orderCanvas");
     (toast.setFillStyle("red"),
       toast.fillRect(0, 0, 150, 75),

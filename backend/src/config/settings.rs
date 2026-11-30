@@ -125,6 +125,9 @@ pub struct AppSettings {
     /// 通知腿据此标记不可用并显式记日志，禁止静默跳过、禁止把未配置当成功。
     #[serde(default)]
     pub wechat_mp: WechatMpConfig,
+    /// 微信小程序登录凭证与接口地址。未配置时服务可启动，登录端点显式返回不可用。
+    #[serde(default)]
+    pub miniapp: MiniappConfig,
     /// 环保税适用税额（元/污染当量；env 覆盖键 `ENV_TAX_RATE_PER_EQUIVALENT`）——
     /// **地方可变值**：《环境保护税法》附表规定法定幅度为每污染当量 **1.2–12 元**，
     /// 具体适用税额由省级人民政府在本行政区域内确定（运维取值须落在该法定幅度内）。
@@ -265,6 +268,9 @@ impl Default for SlowQuerySettings {
 pub struct BackgroundJobsConfig {
     /// 财务预警扫描调度（定时调用财务预警服务全量扫描，生成应收逾期/库存积压/现金缺口/预算超支四类预警）
     pub finance_alert_scan: FinanceAlertScanJob,
+    /// 脏数据定期巡检（孤立明细/重复单据/负库存/金额为空四类存量扫描；
+    /// 自动修复默认关闭，开启后也仅限有确定口径的两类并留审计痕迹）
+    pub data_integrity_scan: DataIntegrityScanJob,
     /// 催收任务自动生成调度（按应收账龄定时扫描逾期发票并幂等生成催收任务）
     pub collection_task_auto_generate: CollectionTaskAutoGenerateJob,
     /// 劳动合同到期扫描调度（定时执行到期档位扫描，并把已到期合同自动流转为过期态）
@@ -292,6 +298,41 @@ impl Default for FinanceAlertScanJob {
             enabled: true,
             interval_secs: 21_600,
             initial_delay_secs: 180,
+        }
+    }
+}
+
+/// 脏数据巡检 job 配置（`background_jobs.data_integrity_scan`）。
+///
+/// 默认只扫不改：repair_enabled=false 时整条链路零写入；开启后每轮最多修复
+/// repair_batch_size 条，避免大事务长锁。sample_limit 上限 20，与巡检 SQL
+/// 常量 LIMIT 对齐，防止配置值虚高误导报告消费者。
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(default)]
+pub struct DataIntegrityScanJob {
+    /// 是否启用脏数据巡检调度
+    pub enabled: bool,
+    /// 扫描间隔（秒），默认 6 小时
+    pub interval_secs: u64,
+    /// 首轮延迟（秒），错开启动初始化
+    pub initial_delay_secs: u64,
+    /// 每类回传样本上限
+    pub sample_limit: usize,
+    /// 是否执行确定性自动修复（默认关闭）
+    pub repair_enabled: bool,
+    /// 单轮单类修复条数上限
+    pub repair_batch_size: usize,
+}
+
+impl Default for DataIntegrityScanJob {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            interval_secs: 21_600,
+            initial_delay_secs: 240,
+            sample_limit: 20,
+            repair_enabled: false,
+            repair_batch_size: 200,
         }
     }
 }
@@ -721,6 +762,40 @@ impl WechatMpConfig {
     }
 }
 
+fn default_miniapp_api_base_url() -> String {
+    "https://api.weixin.qq.com".to_string()
+}
+
+/// 微信小程序登录配置，与公众号通知凭据完全分离。
+#[derive(Clone, Deserialize)]
+#[serde(default)]
+pub struct MiniappConfig {
+    pub appid: Option<String>,
+    pub secret: Option<String>,
+    #[serde(default = "default_miniapp_api_base_url")]
+    pub api_base_url: String,
+}
+
+impl Default for MiniappConfig {
+    fn default() -> Self {
+        Self {
+            appid: None,
+            secret: None,
+            api_base_url: default_miniapp_api_base_url(),
+        }
+    }
+}
+
+impl std::fmt::Debug for MiniappConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MiniappConfig")
+            .field("appid_configured", &self.appid.is_some())
+            .field("secret_configured", &self.secret.is_some())
+            .field("api_base_url_configured", &!self.api_base_url.is_empty())
+            .finish()
+    }
+}
+
 impl AppSettings {
     pub fn new() -> Result<Self, ConfigError> {
         let mut app_settings = Self::load_from_env()?;
@@ -732,6 +807,7 @@ impl AppSettings {
         Self::load_update_from_env(&mut app_settings);
         Self::load_print_from_env(&mut app_settings);
         Self::load_wechat_mp_from_env(&mut app_settings);
+        Self::load_miniapp_from_env(&mut app_settings);
         // 镜像清单 fail-fast 校验（非法 https/内网/IP 字面量 → 拒绝启动），
         // 校验通过后再写入进程级单例供下载链路读取，避免带病镜像进入运行期。
         Self::validate_update_mirrors(&app_settings)?;
@@ -1058,6 +1134,38 @@ impl AppSettings {
                     env_name
                 );
             }
+        }
+    }
+
+    /// 从扁平环境变量加载小程序登录配置；空白值按未配置处理，接口地址只接受非空覆盖。
+    fn load_miniapp_from_env(app_settings: &mut AppSettings) {
+        let read_env = |name: &str| -> Option<String> {
+            match std::env::var(name) {
+                Ok(raw) => {
+                    let trimmed = raw.trim();
+                    if trimmed.is_empty() {
+                        warn!("环境变量 {} 已设置但为空，按未配置处理", name);
+                        None
+                    } else {
+                        Some(trimmed.to_string())
+                    }
+                }
+                Err(_) => None,
+            }
+        };
+
+        if let Some(appid) = read_env("MINIAPP_APPID") {
+            app_settings.miniapp.appid = Some(appid);
+        }
+        if let Some(secret) = read_env("MINIAPP_SECRET") {
+            app_settings.miniapp.secret = Some(secret);
+        }
+        if let Some(api_base_url) = read_env("MINIAPP_API_BASE_URL") {
+            app_settings.miniapp.api_base_url = api_base_url;
+        }
+
+        if app_settings.miniapp.appid.is_none() || app_settings.miniapp.secret.is_none() {
+            warn!("小程序登录不可用：MINIAPP_APPID 与 MINIAPP_SECRET 必须同时配置");
         }
     }
 

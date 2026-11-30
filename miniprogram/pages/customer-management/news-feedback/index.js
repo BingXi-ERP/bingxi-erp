@@ -1,7 +1,6 @@
 var e = require("../../../@babel/runtime/helpers/interopRequireDefault").default,
   toConsumableArray = require("../../../@babel/runtime/helpers/toConsumableArray"),
   formatRichText = require("../../../utils/formatRichText.js"),
-  mta_analysis = e(require("../../../utils/mta_analysis.js")),
   app = getApp(),
   ServicesCustomer = require("../../../libs/services/ServicesCustomer.js").servicesCustomer;
 Page({
@@ -11,8 +10,8 @@ Page({
     pageSize: 5,
     isDone: !1,
     icon: {
-      bg: "".concat(app.config.imgHost, "/img/customer/shop-news-bg.png?imageView2/2/w/750"),
-      noData: "".concat(app.config.imgHost, "/img/customer/img_wuxinx@3x.png?imageView2/2/w/750"),
+      bg: "/assets/icons/bg.png",
+      noData: "/assets/icons/img_wuxinx@3x.png",
     },
   },
   getShopNews: function () {
@@ -57,7 +56,7 @@ Page({
     });
   },
   onLoad: function (e) {
-    (mta_analysis.default.Page.init(), wx.hideShareMenu(), this.getShopNews());
+    (wx.hideShareMenu(), this.getShopNews());
   },
   onReady: function () {},
   onShow: function () {},

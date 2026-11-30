@@ -20,8 +20,8 @@ use crate::handlers::{
     business_mode_handler, capacity_handler, cost_collection_handler, dye_batch_handler,
     dye_batch_state_machine_handler, dye_recipe_handler, energy_handler, fabric_inspection_handler,
     flow_card_handler, flow_card_material_handler, greige_fabric_handler, lab_dip_handler,
-    outsourcing_handler, print_handler, production_order_handler, production_recipe_handler,
-    quality_inspection_handler, wage_handler,
+    outsourcing_handler, print_handler, print_xlsx_purchase_handler, production_order_handler,
+    production_recipe_handler, quality_inspection_handler, wage_handler,
 };
 
 /// 缸号管理路由（path 前缀 /dye-batches）
@@ -322,6 +322,11 @@ pub fn fabric_inspections() -> Router<AppState> {
             "/fabric-inspections/physical-tests",
             post(fabric_inspection_handler::add_physical_test),
         )
+        // 按验布单读物理测试明细（匹级追溯读出口；此前物理测试只有 POST 无 GET）
+        .route(
+            "/fabric-inspections/{inspection_id}/physical-tests",
+            get(fabric_inspection_handler::list_physical_tests_by_inspection),
+        )
 }
 
 /// 产量工资路由（path 前缀 /wage-rates、/wage-records、/wage-details）；v14 批次 427：产量工资核算贯通 真实业务流程：工序流转扫码
@@ -456,6 +461,10 @@ pub fn outsourcing() -> Router<AppState> {
         // ===== 委外打印路由 =====
         .route("/outsourcing-orders/{id}/print", get(print_handler::outsourcing_order_print_docx))
         .route("/outsourcing-receipts/{id}/print", get(print_handler::outsourcing_receipt_print_docx))
+        .route(
+            "/outsourcing-receipts/{id}/print-xlsx",
+            get(print_xlsx_purchase_handler::outsourcing_receipt_print_xlsx),
+        )
         // ===== batch-13 P3: 委外加工报表 =====
         .route("/outsourcing-orders/report", get(outsourcing_handler::get_outsourcing_report))
 }
@@ -693,7 +702,7 @@ pub fn capacity() -> Router<AppState> {
             "/capacity/bottlenecks",
             get(capacity_handler::get_load_analysis),
         )
-        .route("/capacity/trend", get(capacity_handler::get_load_analysis))
+        .route("/capacity/trend", get(capacity_handler::get_capacity_trend))
         .route(
             "/capacity/work-centers",
             get(capacity_handler::list_work_centers).post(capacity_handler::create_work_center),

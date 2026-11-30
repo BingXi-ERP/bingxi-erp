@@ -18,7 +18,7 @@ import {
   type ApiFailureResult,
   type DeferredCleanup,
 } from './helpers';
-import { fillFieldByLabel } from './ui-helpers';
+import { activeWorkspacePane, fillFieldByLabel } from './ui-helpers';
 
 /**
  * 62 染化料台账 → 批次 → 领用 → 消耗/追溯链路
@@ -163,9 +163,10 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
 
   test('62-01 页面可达 + 台账/批次/领用/分类端点严格健康', async ({ page }) => {
     await page.goto(`${BASE_URL}/chemicals`);
-    await expect(page.getByRole('tab', { name: '染化料', exact: true })).toBeVisible();
-    await expect(page.getByRole('tab', { name: '批次管理', exact: true })).toBeVisible();
-    await expect(page.getByRole('tab', { name: '分类管理', exact: true })).toBeVisible();
+    const workspacePane = activeWorkspacePane(page);
+    await expect(workspacePane.getByRole('tab', { name: '染化料', exact: true })).toBeVisible();
+    await expect(workspacePane.getByRole('tab', { name: '批次管理', exact: true })).toBeVisible();
+    await expect(workspacePane.getByRole('tab', { name: '分类管理', exact: true })).toBeVisible();
 
     // 判据：除 2xx 外还显式断信封形状（PaginatedResponse
     // 键缺、tree 由裸数组改对象包裹）全抓不到。apiCallRaw 非 2xx 即抛（404/403/5xx 判红不变），
@@ -247,7 +248,10 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
 
     // UI 列表回读（页面 mount 即 GET /chemicals，列表按 id 倒序，新行在首页）
     await page.goto(`${BASE_URL}/chemicals`);
-    const row = page.locator('.el-table__row').filter({ hasText: code }).first();
+    const row = activeWorkspacePane(page)
+      .locator('.el-table__row:visible')
+      .filter({ hasText: code })
+      .first();
     await expect(row, `染化料列表应回读 ${code}`).toBeVisible({ timeout: 15_000 });
 
     // UI 编辑改名（编辑链路 payload 与 UpdateChemicalMasterRequest 对齐，是页面真实可用的写路径）
@@ -330,11 +334,11 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
 
     // 来料检验合格 → 落库回读
     await apiCall(page, 'POST', `/chemical-lots/${lot1}/pass-inspection`, {
-      inspection_report_url: '/reports/e2e-62.pdf',
+      inspection_report_url: '/reports/e2e-62.png',
     });
     const passed = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/chemical-lots/${lot1}`);
     expect(passed.inspection_status, '检验后状态应落库 passed').toBe('passed');
-    expect(passed.inspection_report_url, '报告地址应落库').toBe('/reports/e2e-62.pdf');
+    expect(passed.inspection_report_url, '报告地址应落库').toBe('/reports/e2e-62.png');
 
     // 负例：批号重复 / 不存在的化料 id / 负数量
     const dup = await apiCallExpectFail(page, 'POST', '/chemical-lots', {
@@ -534,14 +538,18 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
     page,
   }) => {
     await page.goto(`${BASE_URL}/chemicals`);
-    await page.getByRole('tab', { name: '批次管理', exact: true }).click();
+    const workspacePane = activeWorkspacePane(page);
+    await workspacePane.getByRole('tab', { name: '批次管理', exact: true }).click();
+    const activeInnerPane = workspacePane.locator(
+      '.el-tabs__content > .el-tab-pane[role="tabpanel"][aria-hidden="false"]:visible'
+    );
     await expect(
-      page.locator('.el-tabs__content .el-table').nth(1),
+      activeInnerPane.locator('.el-table:visible').first(),
       '批次管理 Tab 表格容器应渲染'
     ).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('tab', { name: '分类管理', exact: true }).click();
+    await workspacePane.getByRole('tab', { name: '分类管理', exact: true }).click();
     await expect(
-      page.getByRole('button', { name: '新建分类' }),
+      activeInnerPane.getByRole('button', { name: '新建分类' }),
       '分类管理 Tab 工具栏应渲染'
     ).toBeVisible({ timeout: 15_000 });
     // 说明：切 Tab 不触发数据加载（chemicals/index.vue:269 onMounted 仅 load()，

@@ -1,7 +1,6 @@
 var e = require("../../../../@babel/runtime/helpers/interopRequireDefault").default,
   toConsumableArray = require("../../../../@babel/runtime/helpers/toConsumableArray"),
   ServicesUserLog = require("../../../../libs/services/ServicesUserLog.js"),
-  mta_analysis = e(require("../../../../utils/mta_analysis.js")),
   dialog = e(require("../../../../miniprogram_npm/@vant/weapp/dialog/dialog")),
   app = getApp(),
   ServicesCard = require("../../../../libs/services/ServicesCard.js").servicesCard,
@@ -13,14 +12,11 @@ Page({
     goodsId: "",
     goodsInfo: {},
     icon: {
-      noColorBg: "".concat(app.config.imgHost, "/img/customer/duibuIcon/icon2nd/emptyColor@2x.png"),
-      share: "".concat(app.config.imgHost, "/img/customer/share.png"),
-      rightArrow: "".concat(app.config.imgHost, "/img/customer/ic_jinru.png"),
-      baozhuang: "".concat(
-        app.config.imgHost,
-        "/img/customer/duibuIcon/icon/ic_baozhuang@4.5x.png",
-      ),
-      delete: "".concat(app.config.imgHost, "/img/customer/duibuIcon/icon/del@2x.png"),
+      noColorBg: "/packageB/assets/icons/icon2nd/emptyColor@2x.png",
+      share: "/assets/icons/img_fenxiangdingdan@2x.png",
+      rightArrow: "/assets/icons/ic_jinru.png",
+      baozhuang: "/packageB/assets/icons/icon/ic_baozhuang@4.5x.png",
+      delete: "/assets/icons/icon/del@2x.png",
     },
     swiper: {
       indicatorDots: !1,
@@ -52,7 +48,7 @@ Page({
     showPropoty: !1,
     showChooseAttr: !1,
     showOther: !1,
-    duibuImgFields: ["imageTwo0", "imageTwoBack0", "imageFive0", "imageFiveBack0"],
+    detailImageFields: ["imageTwo0", "imageTwoBack0", "imageFive0", "imageFiveBack0"],
     topShowImage: [],
     botShowImage: [],
     detailTypeImage: [
@@ -70,7 +66,7 @@ Page({
       },
       {
         title: "盒子图",
-        field: "duibuImages",
+        field: "boxImages",
         type: 3,
         images: [],
       },
@@ -89,13 +85,13 @@ Page({
   colorCardDetail: function () {
     var e = this,
       ServicesUserLog = this.data,
-      mta_analysis = ServicesUserLog.goodsId,
+      mpValue = ServicesUserLog.goodsId,
       dialog = ServicesUserLog.goodsInfo,
-      app = ServicesUserLog.duibuImgFields,
+      app = ServicesUserLog.detailImageFields,
       ServicesShop = ServicesUserLog.detailTypeImage;
-    ServicesCard.ColorCardDetail({}, mta_analysis).then(function (a) {
+    ServicesCard.ColorCardDetail({}, mpValue).then(function (a) {
       if (0 === a.code) {
-        var mta_analysis = a.data.detailImage || {};
+        var mpValue = a.data.detailImage || {};
         (ServicesShop.forEach(function (e) {
           (1 === e.type &&
             (e.images = [].concat(
@@ -107,7 +103,7 @@ Page({
               (e.images = app
                 .map(function (e) {
                   return {
-                    storagePath: mta_analysis[e],
+                    storagePath: mpValue[e],
                   };
                 })
                 .filter(function (e) {
@@ -135,12 +131,12 @@ Page({
   previewImg: function (e) {
     var toConsumableArray = e.currentTarget.dataset,
       ServicesUserLog = toConsumableArray.detailtype,
-      mta_analysis = toConsumableArray.url,
+      mpValue = toConsumableArray.url,
       dialog = this.data.detailTypeImage[Number(ServicesUserLog) - 1].images.map(function (e) {
         return e.storagePath;
       });
     wx.previewImage({
-      current: mta_analysis,
+      current: mpValue,
       urls: dialog,
     });
   },
@@ -192,9 +188,9 @@ Page({
       var ServicesUserLog = e.data.detailTypeImage[0].images.length
           ? e.data.detailTypeImage[0].images[0].storagePath
           : "",
-        mta_analysis = util.replImage(ServicesUserLog);
+        mpValue = util.replImage(ServicesUserLog);
       wx.getImageInfo({
-        src: mta_analysis + "?x-oss-process=image/auto-orient,1",
+        src: mpValue + "?x-oss-process=image/auto-orient,1",
         success: function (a) {
           (e.setData({
             "tempImgUrl.goodUrl": a.path,
@@ -206,7 +202,7 @@ Page({
   },
   drawCanvas: function (e, t) {
     var ServicesUserLog = t.goodTempUrl,
-      mta_analysis = t.qrTempUrl,
+      mpValue = t.qrTempUrl,
       dialog = t.item_name,
       app = t.item_price,
       ServicesCard = t.notice_txt,
@@ -228,7 +224,7 @@ Page({
     (e.setFillStyle("white"),
       e.fillRect(0, 0, ServicesShop, g),
       e.drawImage(ServicesUserLog, u, l, h, p),
-      e.drawImage(mta_analysis, d, m, f, f),
+      e.drawImage(mpValue, d, m, f, f),
       e.setFontSize(v),
       e.setFillStyle("#333333"),
       e.setTextAlign("left"),
@@ -254,9 +250,9 @@ Page({
       Promise.all([this.getCanvasImg(), this.getQRCode()]).then(function () {
         var toConsumableArray = e.data.popupInit.canvas.canvasId,
           ServicesUserLog = toConsumableArray.shareCanvas,
-          mta_analysis = toConsumableArray.photoCanvas,
+          mpValue = toConsumableArray.photoCanvas,
           dialog = wx.createCanvasContext(ServicesUserLog),
-          app = wx.createCanvasContext(mta_analysis),
+          app = wx.createCanvasContext(mpValue),
           ServicesCard = e.data.goodsInfo.businessProductName,
           util = e.getPriceText(),
           ServicesShop = "长按识别",
@@ -410,20 +406,19 @@ Page({
     var e = this.data,
       toConsumableArray = e.userAuthList,
       ServicesUserLog = e.searchId,
-      mta_analysis = e.goodsInfo;
+      mpValue = e.goodsInfo;
     toConsumableArray["search:supplier:view"]
       ? wx.navigateTo({
           url: "../../../packageB/pages/search-supplier/index?searchId="
             .concat(ServicesUserLog, "&uuid=")
-            .concat(mta_analysis.uuid, "&spuNumber=")
-            .concat(mta_analysis.platformSpuNumber),
+            .concat(mpValue.uuid, "&spuNumber=")
+            .concat(mpValue.platformSpuNumber),
         })
       : dialog.default.alert({
           message: "您好，您的平台检索结果暂时无法提供商家信息，请联系平台工作人员为您提供服务~",
         });
   },
   onLoad: function (e) {
-    mta_analysis.default.Page.init();
     var toConsumableArray = util.formatUrlQuery(e);
     (this.setData({
       globalApp: app,
@@ -446,12 +441,12 @@ Page({
     var e = this.data,
       toConsumableArray = e.goodsId,
       ServicesUserLog = e.goodsInfo,
-      mta_analysis = "/packageB/pages/color-card-management/preview/preview?goodsId=".concat(
+      mpValue = "/packageB/pages/color-card-management/preview/preview?goodsId=".concat(
         toConsumableArray,
       );
     return {
       title: ServicesUserLog.goodsName,
-      path: mta_analysis,
+      path: mpValue,
       imageUrl: ServicesUserLog.imageSampleList[0],
     };
   },

@@ -20,11 +20,9 @@
         <el-select
           v-model="cp.selectedWorkCenter"
           :placeholder="t('capacityModule.workCenterPlaceholder')"
-          clearable
           style="width: 200px; margin-left: 12px"
           @change="cp.handleWorkCenterChange"
         >
-          <el-option :label="t('capacityModule.allWorkCenters')" :value="undefined" />
           <el-option v-for="wc in cp.workCenters" :key="wc.id" :label="wc.name" :value="wc.id" />
         </el-select>
       </div>
@@ -114,5 +112,11 @@ onMounted(() => {
 
 :deep(.el-card__body) {
   padding: 20px;
+}
+
+@media (max-width: 767px) {
+  .capacity-page {
+    padding: 12px;
+  }
 }
 </style>

@@ -15,6 +15,7 @@ pub mod department_handler;
 pub mod dual_unit_converter_handler;
 pub mod finance_invoice_handler;
 pub mod finance_payment_handler;
+pub mod payment_channel_handler;
 pub mod finance_report_handler;
 pub mod five_dimension_handler;
 pub mod health_handler;
@@ -37,6 +38,7 @@ pub mod role_handler;
 pub mod role_change_approval_handler;
 pub mod sales_fabric_order_handler;
 pub mod sales_order_handler;
+pub mod customer_portal;
 // 销售报价单 handler（Week 1）
 pub mod quotation_handler;
 pub mod tracking_handler;
@@ -111,6 +113,7 @@ pub mod outsourcing_handler;
 pub mod production_recipe_handler;
 pub mod sales_return_handler;
 pub mod system_update_handler;
+pub mod system_number_rule_handler;
 // 生产计划与扫码/物流/切箱 handler 组
 pub mod barcode_scanner_handler;
 pub mod logistics_handler;
@@ -177,8 +180,11 @@ pub mod scheduling_handler;
 pub mod field_permission_handler;
 // 通用打印模块
 pub mod print_handler;
+pub mod print_xlsx_finance_handler;
 pub mod print_target_handler;
 pub mod print_task_handler;
+// 采购域单据 xlsx 打印腿（独立文件：print_handler.rs 为多车道共享热点，见模块注释）
+pub mod print_xlsx_purchase_handler;
 // 公司档案(单例抬头主数据,打印 letterhead 的数据源)
 pub mod company_profile_handler;
 // 缺失的 handler 补充

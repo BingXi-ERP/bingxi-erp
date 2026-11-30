@@ -1,6 +1,11 @@
 import { test, expect, type Locator, type Page } from '../diagnose-fixture';
 import { loginViaUI, BASE_URL, API_PREFIX, apiCallRaw, genCode, tryCleanup } from './helpers';
-import { openSelectDropdownItems } from './ui-helpers';
+import {
+  expectPageLocation,
+  openSelectDropdownItems,
+  visibleWorkspaceTable,
+  workspaceOuterTabs,
+} from './ui-helpers';
 
 /**
  * 移动端内容层适配与重复提交防重
@@ -135,7 +140,7 @@ test.describe('移动端内容层适配', () => {
 
   test('列表表格字号在竖屏下不小于 12.5 像素', async ({ page }) => {
     await gotoRoute(page, '/print-targets');
-    const table = page.locator('.main-content .el-table').first();
+    const table = visibleWorkspaceTable(page).first();
     await expect(table).toBeVisible();
 
     const fontSize = await table.evaluate(el =>
@@ -424,12 +429,26 @@ test.describe('重复提交与重复入口', () => {
   test('旧会计期间路径重定向且侧栏仅一条入口', async ({ page }) => {
     await page.goto(`${BASE_URL}/periods`, { waitUntil: 'domcontentloaded' });
 
-    await expect(page, '旧路径应重定向到会计期间管理页').toHaveURL(/\/accounting-period$/, {
-      timeout: 15000,
-    });
+    await expectPageLocation(
+      page,
+      '/voucher',
+      '?workspace_tab=periods',
+      '旧路径应重定向到凭证工作台的会计期间页签'
+    );
 
-    const periodEntries = page.locator('.aside .el-menu-item').filter({ hasText: '会计期间' });
-    await expect(periodEntries, '会计期间只允许存在一个菜单入口').toHaveCount(1);
+    const menu = page.locator('.menu');
+    await expect(
+      menu.getByRole('menuitem', { name: '会计期间', exact: true }),
+      '会计期间已并入凭证工作台，侧栏不得保留旧叶子'
+    ).toHaveCount(0);
+    await expect(
+      menu.getByRole('menuitem', { name: '凭证管理', exact: true }),
+      '凭证工作台入口必须唯一'
+    ).toHaveCount(1);
+    await expect(
+      workspaceOuterTabs(page).getByRole('tab', { name: '会计期间', exact: true }),
+      '旧会计期间深链应激活凭证工作台的会计期间页签'
+    ).toHaveAttribute('aria-selected', 'true');
   });
 });
 

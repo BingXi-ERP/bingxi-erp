@@ -149,6 +149,7 @@ pub mod voucher_ops;
 pub mod audit_log_service;
 pub mod bpm_service;
 pub mod bpm_service_dto;
+pub mod bpm_timeout_scheduler;
 // 批次 D10 拆分：bpm_service.rs facade 的业务实现子模块（instance/task/monitor）
 pub mod bpm_ops;
 // 批次 95 P3-15：bpm_service_stub.rs 重命名为 bpm_process_definition_service.rs（消除 stub 误导）
@@ -195,6 +196,7 @@ pub mod sales_contract_service;
 pub mod sales_contract_convert_service;
 pub mod sales_price_service;
 pub mod sales_return_service;
+pub mod customer_portal_service;
 // 销售报价单 Service（P12 批 1 P0 port PR-2：DTO + 基础 Service）
 pub mod quotation_pricing_service;
 // 报价超折扣审批门：阈值单行配置读取与折扣判定单点（提交腿与阈值配置面共用）
@@ -207,6 +209,8 @@ pub mod quotation_convert_service;
 pub mod system_update_service;
 // D10 拆分：system_update_service.rs facade 的业务实现子模块（status/apply/backup/github）
 pub mod system_update_ops;
+pub mod system_number_rule_dto;
+pub mod system_number_rule_service;
 pub mod totp_service;
 // v11 批次 143 P1-2：用户行为追踪分析服务
 pub mod tracking_service;
@@ -238,6 +242,7 @@ pub mod amount_visibility;
 pub mod email_service;
 // 公众号模板消息通知腿，与邮件同属出件通道
 pub mod wechat_mp_service;
+pub mod wechat_miniapp_service;
 pub mod event_notification_service;
 pub mod notification_scheduler;
 pub mod notification_service;
@@ -351,6 +356,7 @@ pub mod finance_alert_service;
 // 后台周期扫描/补偿调度器（由启动链按 background_jobs 配置挂载，见 bootstrap/service_bootstrap.rs）
 pub mod collection_task_scheduler;
 pub mod es_reconcile_scheduler;
+pub mod data_integrity_scan_service;
 pub mod finance_alert_scheduler;
 pub mod labor_contract_expiry_scheduler;
 // P0-D17（Batch 488）：OA 公告 service（CRUD + 发布/归档状态转换）

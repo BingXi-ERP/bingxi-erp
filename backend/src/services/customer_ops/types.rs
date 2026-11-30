@@ -36,6 +36,7 @@ pub(super) fn select_customer_column(
         "bank_name" => query.column(Column::BankName),
         "bank_account" => query.column(Column::BankAccount),
         "status" => query.column(Column::Status),
+        "owner_id" => query.column(Column::OwnerId),
         "customer_type" => query.column(Column::CustomerType),
         "notes" => query.column(Column::Notes),
         "created_by" => query.column(Column::CreatedBy),

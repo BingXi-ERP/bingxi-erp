@@ -1,0 +1,680 @@
+{
+  "version": 1,
+  "note": "链路影响登记，供 PR 联动门禁与 report-e2e-linkage.mjs 共用。命中模块后由 ci-cd.yml 的 ci-e2e-linkage job 真实执行 chains.specs；无命中仅记 NOT_APPLICABLE，不冒充回归通过。modules[].match 为规范化后的仓库相对路径前缀或模块关键词（按子串匹配，分隔符统一为 /）。chains 的 specs 均为真实存在的 e2e 文件。",
+  "chains": {
+    "sale-to-cash": {
+      "description": "报价→订单→锁缸→出库→送货→对账→开票→收款（销售到回款全链）",
+      "specs": [
+        "frontend/e2e/fullflow/21-sale-to-cash.spec.ts",
+        "frontend/e2e/fullflow/40-quotation-role-journey.spec.ts",
+        "frontend/e2e/flow/513-delivery-signoff-and-reconciliation-gate.spec.ts",
+        "frontend/e2e/flow/91-ship-auto-ar-amounts.spec.ts",
+        "frontend/e2e/flow/468-ar-invoice-precheck-statement-confirmed.spec.ts"
+      ]
+    },
+    "purchase-to-pay": {
+      "description": "采购→入库→质检→库存→应付→付款（采购到付款全链）",
+      "specs": [
+        "frontend/e2e/fullflow/20-purchase-to-pay.spec.ts",
+        "frontend/e2e/flow/95-purchase-receipt-pay-chain.spec.ts",
+        "frontend/e2e/flow/461-purchase-receipt-to-ap-conservation.spec.ts",
+        "frontend/e2e/flow/97-quality-standard-and-8d-chain.spec.ts"
+      ]
+    },
+    "outsource-to-cost": {
+      "description": "委外→回布→入库→成本→对账（外协加工到成本核算）",
+      "specs": [
+        "frontend/e2e/fullflow/23-outsource-issue-receipt.spec.ts",
+        "frontend/e2e/flow/21d-fabric-outsourcing-costing-voucher-batch.spec.ts",
+        "frontend/e2e/flow/457-outsource-rework-and-rejection-deduction.spec.ts"
+      ]
+    },
+    "returns-to-report": {
+      "description": "退货→库存→应收→成本→报表（退货回溯与财务口径）",
+      "specs": [
+        "frontend/e2e/flow/11-returns.spec.ts",
+        "frontend/e2e/flow/522-ar-recon-source-amount-redflush.spec.ts",
+        "frontend/e2e/fullflow/11-ar.spec.ts",
+        "frontend/e2e/fullflow/22-inspection-to-return.spec.ts"
+      ]
+    }
+  },
+  "modules": [
+    {
+      "match": "backend/src/routes/sales.rs",
+      "chains": ["sale-to-cash", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/routes/quotations.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/logistics_tracking.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/finance.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/routes/purchase.rs",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/routes/inventory.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/handlers/sales_",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/quotation_",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/ar_",
+      "chains": ["sale-to-cash", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/handlers/logistics",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/purchase_",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/handlers/ap_",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/handlers/quality_",
+      "chains": ["purchase-to-pay", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/handlers/outsourcing_",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/greige_fabric_",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/cost_collection_",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/sales_return_",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "backend/src/handlers/report_",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "backend/src/handlers/inventory_",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/services/sales_",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/services/so/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/services/quotation_",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/services/ar",
+      "chains": ["sale-to-cash", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/services/logistics_",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/services/dye_vat_occupation",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/services/purchase_",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/services/po/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/services/ap",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/services/quality_",
+      "chains": ["purchase-to-pay", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/services/outsourcing_",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/services/cost_collection_",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/services/dye_batch_cost_bridge",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/services/sales_return",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "backend/src/services/report",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "backend/src/services/inventory_",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/services/inv/",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/models/sales_order",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/models/sales_delivery",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/models/sales_quotation",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/models/quotation_",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/models/ar_",
+      "chains": ["sale-to-cash", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/models/logistics_",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/models/dye_vat_occupation",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/models/purchase_",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/models/ap_",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/models/quality_",
+      "chains": ["purchase-to-pay", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/models/outsourcing_order",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/models/cost_",
+      "chains": ["outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/models/sales_return",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "backend/src/models/after_sales",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "backend/src/models/report_",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "backend/src/models/inventory_",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/models/warehouse",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/routes/bad_debt.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/bulk_color_approval.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/color_card.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/color_price.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/contract_signature.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/contract_template.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/customer_team_share.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/custom_order.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/export_refund.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/finance_alert.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/routes/labor_contract.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/routes/period_adjustment.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/bad_debt_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/bulk_color_approval_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/color_price_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/contract_signature_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/contract_template_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/crm_customer_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/customer_address_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/customer_credit_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/customer_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/customer_merge_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/customer_team_share_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/customer_transfer_approval_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/custom_order_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/export_refund_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/fabric_inspection_handler.rs",
+      "chains": ["sale-to-cash", "outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/finance_alert_handler.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/handlers/finance_invoice_handler.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/handlers/finance_payment_handler.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/handlers/finance_report_handler.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/handlers/labor_contract_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/period_adjustment_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/print_xlsx_finance_handler.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/handlers/supplier_product_color_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/voucher_handler.rs",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "backend/src/handlers/warehouse_handler.rs",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/routes/quality_8d.rs",
+      "chains": ["purchase-to-pay", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/handlers/advanced/quality_pred.rs",
+      "chains": ["purchase-to-pay", "returns-to-report"]
+    },
+    {
+      "match": "backend/src/handlers/print_xlsx_purchase_handler.rs",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "backend/src/routes/production.rs",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/dye_batch_handler.rs",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/dye_batch_state_machine_handler.rs",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/dye_recipe_handler.rs",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/production_order_handler.rs",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/production_recipe_handler.rs",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "backend/src/handlers/period_report_snapshot_handler.rs",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "backend/src/handlers/textile_safety_report_handler.rs",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/sales/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/sales-contract/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/sales-price/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/sales-returns/",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/sales-analysis/",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/quotations/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/custom-orders/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/color-cards/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/color-prices/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/bulk-color-approval/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/lab-dip/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/logistics/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/customer/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/customer-collab/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/customer-credit/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/crm/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/ar/",
+      "chains": ["sale-to-cash", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/ar-reconciliation/",
+      "chains": ["sale-to-cash", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/invoice-details/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/bad-debts/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/tax-rebates/",
+      "chains": ["sale-to-cash"]
+    },
+    {
+      "match": "frontend/src/views/finance/",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/finance-report/",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/financial-analysis/",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/voucher/",
+      "chains": ["sale-to-cash", "purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/bi/",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/report-templates/",
+      "chains": ["returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/purchase/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/purchase-contract/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/purchase-inspection/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/purchase-price/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/purchase-receipt/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/purchase-return/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/ap/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/supplier/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/supplier-evaluation/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/supplier-product/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/quality/",
+      "chains": ["purchase-to-pay", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/quality-8d/",
+      "chains": ["purchase-to-pay", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/quality-standards/",
+      "chains": ["purchase-to-pay", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/fabric-inspections/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/chemicals/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/material-shortage/",
+      "chains": ["purchase-to-pay"]
+    },
+    {
+      "match": "frontend/src/views/outsourcing/",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "frontend/src/views/greige-fabrics/",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "frontend/src/views/dye-batch/",
+      "chains": ["sale-to-cash", "outsource-to-cost"]
+    },
+    {
+      "match": "frontend/src/views/dye-recipe/",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "frontend/src/views/production/",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "frontend/src/views/production-recipes/",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "frontend/src/views/scheduling/",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "frontend/src/views/capacity/",
+      "chains": ["outsource-to-cost"]
+    },
+    {
+      "match": "frontend/src/views/cost/",
+      "chains": ["outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/inventory/",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/inventory-adjustment/",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/inventory-batch/",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/inventory-count/",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/inventory-transfer/",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    },
+    {
+      "match": "frontend/src/views/warehouse/",
+      "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
+    }
+  ]
+}

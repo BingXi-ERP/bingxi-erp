@@ -4,6 +4,8 @@
     "/dashboard",
     "/dye-batch",
     "/notification",
-    "/production"
+    "/production",
+    "/quality",
+    "/wage"
   ]
 }

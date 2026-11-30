@@ -5,6 +5,7 @@ use crate::models::status::quality_dyeing::quality_standard as qs_status;
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
 use chrono::NaiveDate;
+use rust_decimal::Decimal;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, Order, PaginatorTrait,
     QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
@@ -17,6 +18,54 @@ use tracing::info;
 /// migration/src/domain/system/m0005_add_basic_data_and_system_tables.rs:110
 /// `"standard_code" VARCHAR(50) NOT NULL UNIQUE`）
 const STANDARD_CODE_PREFIX: &str = "QS-";
+
+/// 允差来源词表（落库 token）；与 frontend/src/constants/quality-tolerance.ts 保持同一集合
+pub(crate) const TOLERANCE_SOURCES: [&str; 3] =
+    ["product_standard", "order_agreement", "confirmed_sample"];
+
+fn normalize_optional_trimmed(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(ToString::to_string)
+}
+
+fn validate_tolerance_config(
+    source: Option<&str>,
+    method: Option<&str>,
+    delta_e_tolerance: Option<Decimal>,
+    weight_tolerance: Option<Decimal>,
+    width_tolerance: Option<Decimal>,
+) -> Result<(), AppError> {
+    let values = [delta_e_tolerance, weight_tolerance, width_tolerance];
+    let has_value = values.iter().any(|v| v.is_some());
+    let source = source.map(str::trim).filter(|s| !s.is_empty());
+    let method = method.map(str::trim).filter(|s| !s.is_empty());
+
+    if has_value && (source.is_none() || method.is_none()) {
+        return Err(AppError::business_displayable(
+            "填写任一允差值时，必须同时选择允差来源并填写检测方法",
+        ));
+    }
+    if !has_value && (source.is_some() || method.is_some()) {
+        return Err(AppError::business_displayable(
+            "选择允差来源或填写检测方法时，必须至少填写一项允差值",
+        ));
+    }
+    if let Some(source) = source {
+        if !TOLERANCE_SOURCES.contains(&source) {
+            return Err(AppError::business_displayable(
+                "允差来源只能是产品标准、订单约定或确认样",
+            ));
+        }
+    }
+    for value in values.into_iter().flatten() {
+        if value.is_sign_negative() {
+            return Err(AppError::business_displayable("允差值不能为负数"));
+        }
+    }
+    Ok(())
+}
 
 /// 质量标准查询参数
 #[derive(Debug, Clone, Default)]
@@ -35,18 +84,30 @@ pub struct CreateQualityStandardRequest {
     pub standard_type: Option<String>,
     pub version: Option<String>,
     pub content: Option<String>,
+    pub tolerance_source: Option<String>,
+    pub detection_method: Option<String>,
+    pub delta_e_tolerance: Option<Decimal>,
+    pub weight_tolerance: Option<Decimal>,
+    pub width_tolerance: Option<Decimal>,
     pub effective_date: Option<NaiveDate>,
     pub expiry_date: Option<NaiveDate>,
     pub remark: Option<String>,
 }
 
 /// 更新质量标准请求
+///
+/// 允差五键走三态：外层 `None` = 不变更，`Some(None)` = 清空，`Some(Some(v))` = 覆盖。
 #[derive(Debug, Clone)]
 pub struct UpdateQualityStandardRequest {
     pub standard_name: Option<String>,
     pub standard_type: Option<String>,
     pub content: Option<String>,
     pub status: Option<String>,
+    pub tolerance_source: Option<Option<String>>,
+    pub detection_method: Option<Option<String>>,
+    pub delta_e_tolerance: Option<Option<Decimal>>,
+    pub weight_tolerance: Option<Option<Decimal>>,
+    pub width_tolerance: Option<Option<Decimal>>,
     pub remark: Option<String>,
 }
 
@@ -116,6 +177,17 @@ impl QualityStandardService {
         let auto_code = req.standard_code.is_none();
         let manual_code = req.standard_code.clone().unwrap_or_default();
 
+        let tolerance_source = normalize_optional_trimmed(req.tolerance_source.as_deref());
+        let detection_method = normalize_optional_trimmed(req.detection_method.as_deref());
+
+        validate_tolerance_config(
+            tolerance_source.as_deref(),
+            detection_method.as_deref(),
+            req.delta_e_tolerance,
+            req.weight_tolerance,
+            req.width_tolerance,
+        )?;
+
         let build_active = |standard_code: String| quality_standard::ActiveModel {
             standard_code: Set(standard_code),
             standard_name: Set(req.standard_name.clone()),
@@ -125,6 +197,11 @@ impl QualityStandardService {
                 .unwrap_or_else(|| "general".to_string())),
             version: Set(req.version.clone().unwrap_or_else(|| "1.0".to_string())),
             content: Set(req.content.clone().unwrap_or_default()),
+            tolerance_source: Set(tolerance_source.clone()),
+            detection_method: Set(detection_method.clone()),
+            delta_e_tolerance: Set(req.delta_e_tolerance),
+            weight_tolerance: Set(req.weight_tolerance),
+            width_tolerance: Set(req.width_tolerance),
             status: Set(qs_status::DRAFT.to_string()),
             effective_date: Set(req
                 .effective_date
@@ -167,7 +244,13 @@ impl QualityStandardService {
     ) -> Result<quality_standard::Model, AppError> {
         info!("用户 {} 正在更新质量标准：{}", user_id, id);
 
-        let mut standard: quality_standard::ActiveModel = self.get_standard_by_id(id).await?.into();
+        let existing = self.get_standard_by_id(id).await?;
+        let mut effective_source = existing.tolerance_source.clone();
+        let mut effective_method = existing.detection_method.clone();
+        let mut effective_delta_e = existing.delta_e_tolerance;
+        let mut effective_weight = existing.weight_tolerance;
+        let mut effective_width = existing.width_tolerance;
+        let mut standard: quality_standard::ActiveModel = existing.into();
 
         if let Some(standard_name) = req.standard_name {
             standard.standard_name = Set(standard_name);
@@ -181,6 +264,36 @@ impl QualityStandardService {
         if let Some(status) = req.status {
             standard.status = Set(status);
         }
+        if let Some(value) = req.tolerance_source {
+            let normalized = normalize_optional_trimmed(value.as_deref());
+            effective_source = normalized.clone();
+            standard.tolerance_source = Set(normalized);
+        }
+        if let Some(value) = req.detection_method {
+            let normalized = normalize_optional_trimmed(value.as_deref());
+            effective_method = normalized.clone();
+            standard.detection_method = Set(normalized);
+        }
+        if let Some(value) = req.delta_e_tolerance {
+            effective_delta_e = value;
+            standard.delta_e_tolerance = Set(value);
+        }
+        if let Some(value) = req.weight_tolerance {
+            effective_weight = value;
+            standard.weight_tolerance = Set(value);
+        }
+        if let Some(value) = req.width_tolerance {
+            effective_width = value;
+            standard.width_tolerance = Set(value);
+        }
+
+        validate_tolerance_config(
+            effective_source.as_deref(),
+            effective_method.as_deref(),
+            effective_delta_e,
+            effective_weight,
+            effective_width,
+        )?;
 
         standard.save(&*self.db).await?;
         let updated = self.get_standard_by_id(id).await?;
@@ -190,6 +303,7 @@ impl QualityStandardService {
 
     /// 删除质量标准
     ///
+    /// 仅草稿状态允许删除；行锁与状态校验、引用预检、删除必须在同一事务内完成。
     /// 引用预检（真实计数，不是占位）：
     /// 1. `custom_orders.quality_standard_id`——客户专属质量标准（写入方
     ///    `services/custom_order_crud_service.rs:368`；列由
@@ -202,15 +316,26 @@ impl QualityStandardService {
     pub async fn delete_standard(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         info!("用户 {} 正在删除质量标准：{}", user_id, id);
 
-        let _standard = self.get_standard_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let standard = quality_standard::Entity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("质量标准不存在：{}", id)))?;
+
+        if standard.status != qs_status::DRAFT {
+            return Err(AppError::business_displayable(
+                "只有草稿状态的质量标准可以删除".to_string(),
+            ));
+        }
 
         let referenced_by_custom_orders = custom_order::Entity::find()
             .filter(custom_order::Column::QualityStandardId.eq(id))
-            .count(&*self.db)
+            .count(&txn)
             .await?;
         let referenced_by_version_chain = quality_standard::Entity::find()
             .filter(quality_standard::Column::PreviousVersionId.eq(id))
-            .count(&*self.db)
+            .count(&txn)
             .await?;
         info!(
             "质量标准删除预检：id={}, 定制品单引用 {} 条, 版本链后继引用 {} 条",
@@ -225,12 +350,13 @@ impl QualityStandardService {
 
         let result = quality_standard::Entity::delete_many()
             .filter(quality_standard::Column::Id.eq(id))
-            .exec(&*self.db)
+            .exec(&txn)
             .await?;
         if result.rows_affected == 0 {
             return Err(AppError::not_found(format!("质量标准不存在：{}", id)));
         }
 
+        txn.commit().await?;
         info!("质量标准删除成功：{}", id);
         Ok(())
     }
@@ -262,16 +388,42 @@ impl QualityStandardService {
             user_id, req.standard_id
         );
 
-        let old_standard = self.get_standard_by_id(req.standard_id).await?;
+        let txn = (*self.db).begin().await?;
+        let old_standard = quality_standard::Entity::find_by_id(req.standard_id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("质量标准不存在：{}", req.standard_id)))?;
+
+        let version = req.version.trim();
+        if version.is_empty() {
+            return Err(AppError::validation("质量标准版本号不能为空".to_string()));
+        }
+        let standard_code = format!("{}-V{}", old_standard.standard_code, version);
+        if standard_code.chars().count() > 50 {
+            return Err(AppError::validation(
+                "质量标准版本编码超过 50 个字符".to_string(),
+            ));
+        }
+        if quality_standard::Entity::find()
+            .filter(quality_standard::Column::StandardCode.eq(&standard_code))
+            .one(&txn)
+            .await?
+            .is_some()
+        {
+            return Err(AppError::business_displayable(
+                "质量标准版本编码已存在".to_string(),
+            ));
+        }
 
         // 创建新版本
         let active_standard = quality_standard::ActiveModel {
-            standard_code: Set(old_standard.standard_code),
+            standard_code: Set(standard_code),
             standard_name: Set(old_standard.standard_name),
             standard_type: Set(old_standard.standard_type),
             product_id: Set(old_standard.product_id),
             product_category_id: Set(old_standard.product_category_id),
-            version: Set(req.version),
+            version: Set(version.to_string()),
             previous_version_id: Set(Some(req.standard_id)),
             content: Set(req.change_content),
             technical_requirements: Set(old_standard.technical_requirements),
@@ -283,7 +435,8 @@ impl QualityStandardService {
             ..Default::default()
         };
 
-        let new_standard = active_standard.insert(&*self.db).await?;
+        let new_standard = active_standard.insert(&txn).await?;
+        txn.commit().await?;
         info!("质量标准版本历史创建成功：{}", new_standard.standard_code);
         Ok(new_standard)
     }

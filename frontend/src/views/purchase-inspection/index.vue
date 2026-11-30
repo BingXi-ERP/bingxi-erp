@@ -84,7 +84,10 @@ const piProc = usePiProc(pi);
 
 /** 跳转采购退货新建页，以 query 携带质检单 id（与 quotation copy 同构模式） */
 function onCreateReturn(row: PurchaseInspection) {
-  router.push({ path: '/purchase-return', query: { fromInspection: String(row.id) } });
+  router.push({
+    path: '/purchase',
+    query: { workspace_tab: 'returns', fromInspection: String(row.id) },
+  });
 }
 
 // 列表由 useTableApi setup 自动加载，onMounted 仅加载辅助数据（供应商/入库单）
@@ -108,5 +111,11 @@ onMounted(() => {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .purchase-inspection {
+    padding: 12px;
+  }
 }
 </style>

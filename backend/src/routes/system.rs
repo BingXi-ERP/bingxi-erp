@@ -18,7 +18,7 @@ use axum::{
 use crate::handlers::{
     ai_extend_handler, bpm_definition_handler, bpm_handler, company_profile_handler,
     dashboard_handler, export_approval_handler, health_handler, init_handler,
-    system_update_handler,
+    system_number_rule_handler, system_update_handler,
 };
 use crate::websocket;
 
@@ -135,6 +135,7 @@ fn bpm_process_task_routes() -> Router<AppState> {
     Router::new()
         .route("/bpm/process/start", post(bpm_handler::start_process))
         .route("/bpm/tasks/approve", post(bpm_handler::approve_task))
+        .route("/bpm/tasks/add-sign", post(bpm_handler::add_sign))
         .route("/bpm/tasks", get(bpm_handler::query_tasks))
         .route("/bpm/tasks/pending", get(bpm_handler::get_pending_tasks))
         .route(
@@ -266,6 +267,24 @@ pub fn document_no() -> Router<AppState> {
         "/document-no/check",
         get(crate::handlers::document_no_handler::check_doc_no),
     )
+}
+
+/// 编码规则管理路由；system 为模块前缀，运行时权限资源为 number-rules。
+pub fn number_rules() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/system/number-rules",
+            get(system_number_rule_handler::list_number_rules),
+        )
+        .route(
+            "/system/number-rules/{id}",
+            get(system_number_rule_handler::get_number_rule)
+                .put(system_number_rule_handler::update_number_rule),
+        )
+        .route(
+            "/system/number-rules/{id}/rollback",
+            post(system_number_rule_handler::rollback_number_rule),
+        )
 }
 
 /// 审计日志查询路由（/audit-logs：列表/详情/xlsx 导出/前端打印埋点/导出二次审计记录）
@@ -511,5 +530,15 @@ pub fn routes() -> Router<AppState> {
         .merge(audit_logs())
         .merge(slow_queries())
         .merge(document_no())
+        .merge(number_rules())
         .merge(company_profile())
+        .route(
+            "/payment-channels",
+            get(crate::handlers::payment_channel_handler::list_payment_channels),
+        )
+        .route(
+            "/payment-channels/{channel_code}",
+            get(crate::handlers::payment_channel_handler::get_payment_channel)
+                .put(crate::handlers::payment_channel_handler::update_payment_channel),
+        )
 }

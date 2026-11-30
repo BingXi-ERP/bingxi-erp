@@ -24,6 +24,7 @@ import {
   readFirstEntityId,
   readEntityIds,
 } from './ui-helpers';
+import { withNumberRuleConfigLock } from './number-rule-config-lock.mjs';
 // 产品类型单源常量（与后端 models/status/general.rs::product_type 同源）：
 // 补建产品的 product_type 取值必须经 PRODUCT_TYPE.<键> 引用，禁止散落中文面值。
 import { PRODUCT_TYPE } from '../../src/constants/product-type';
@@ -417,58 +418,66 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
     }
   }
 
-  // ---- 3. 产品色号（仍用 API，因为色号在详情页创建且依赖 product_id）----
-  // ---- 3. 产品色号（自建专属产品承载，不复用共享行）----
-  // 共享产品（readEntityIds 读到的列表行，如 seed id=2）可能在本 worker 建色时
+  // ---- 3. 产品色号（建色宿主产品自建自持，色号真实创建）----
+  // 共享产品（readEntityIds 读到的列表行，如 seed id=20）可能在本 worker 建色时
   // 已被并行 worker 的收尾清理，POST /products/{id}/colors 会撞
-  // fk_product_colors_product 外键违例回 500 DATABASE_ERROR（三 run 同文红实证）。
-  // 故建色一律打本 worker 刚自建的产品（补齐段末位必存在且归属本 worker），
-  // 与供应商段"自建自持不复用共享行"同范式。
-  try {
-    const ownProductId = ctx.productIds[ctx.productIds.length - 1];
-    if (!ownProductId) {
-      throw new Error('自建产品不存在：补齐段应保证至少一支本 worker 专属产品');
+  // fk_product_colors_product 外键违例回 500 DATABASE_ERROR（既往 CI run 实证
+  // POST /products/20/colors）。且上面的补齐段只在基数不足 3 时才建产品：库中
+  // 已有 ≥3 支共享行时一支都不建，末位并不归属本 worker。故建色宿主一律现建
+  // 一支本 worker 专属产品（新建行不会进任何分片的收尾清理名单），与供应商/客户段
+  // "自建自持不复用共享行"同范式；新建产品天然无色号，色号走真实创建
+  // （CreateProductColorRequest），非占位兜底。
+  const hostCatId = ctx.productCategoryIds[0];
+  expect(hostCatId, '[ensureTestEntities] 建色宿主产品需产品分类 id').toBeTruthy();
+  // 字段口径与上面补齐段建产品一致（CreateProductRequest 必填 code/name/category_id；
+  // 克重/幅宽供米↔公斤换算、面料必录门要求面料成分），编码/名称带唯一后缀防重名。
+  // 时间戳末 6 位周期短，并行 worker 同秒重跑会撞产品编码/色号唯一约束；补三位随机尾。
+  const parallelTail = Math.floor(Math.random() * 1000)
+    .toString()
+    .padStart(3, '0');
+  const hostSuffix = `${Date.now().toString().slice(-6)}${ctx.productIds.length}${parallelTail}`;
+  const hostProduct = await apiCall<{ id?: number }>(page, 'POST', '/products', {
+    code: `E2E-P${hostSuffix}`,
+    name: `E2E产品${hostSuffix}`,
+    unit: '米',
+    category_id: hostCatId,
+    product_type: PRODUCT_TYPE.finished,
+    fabric_composition: '100%涤纶',
+    gram_weight: 180,
+    width: 150,
+    meters_per_piece: 50,
+  });
+  const hostProductId = Number(hostProduct.data?.id);
+  expect(
+    hostProductId,
+    `建色宿主产品创建失败：${JSON.stringify(hostProduct.data)}`
+  ).toBeGreaterThan(0);
+  // color_no 只算一次：创建载荷与 ctx.colorNos 必须是同一字符串，两处各自取
+  // Date.now() 会在毫秒跳变时记下与落库不一致的色号；随机三位尾防并行撞唯一约束。
+  const colorNo = `E2E-C${Date.now().toString().slice(-6)}${parallelTail}`;
+  const created = await apiCall<{ id?: number }>(
+    page,
+    'POST',
+    `/products/${hostProductId}/colors`,
+    {
+      color_no: colorNo,
+      color_name: 'E2E色号',
+      // CreateProductColorRequest 必填：color_type/extra_cost
+      color_type: '纯色',
+      extra_cost: 0,
     }
-    // 真实端点：GET /products/{id}/colors（返回数组，非分页包装）
-    const colors = await apiCallRaw<Array<{ id: number; color_no: string }>>(
-      page,
-      'GET',
-      `/products/${ownProductId}/colors`
-    );
-    ctx.productColorIds = colors?.map(c => c.id) || [];
-    ctx.colorNos = colors?.map(c => c.color_no) || [];
-    if (ctx.colorNos.length > 0) {
-      // 与建色段同一契约锚点：colorNos 挂在本专属产品上，把该产品提到
-      // productIds[0]，保住「productIds[0] 拥有 colorNos[0]」配对假设。
-      ctx.productIds = [ownProductId, ...ctx.productIds.filter(id => id !== ownProductId)];
-    }
-  } catch (e) {
-    throw new Error(`[ensureTestEntities] 色号查询失败: ${(e as Error).message}`);
+  );
+  if (!created.data?.id) {
+    throw new Error(`[ensureTestEntities] 色号创建失败: ${JSON.stringify(created)}`);
   }
-  if (ctx.colorNos.length === 0) {
-    // 新建产品天然无色号——真实创建一个（CreateProductColorRequest），非占位兜底
-    const ownProductId = ctx.productIds[ctx.productIds.length - 1];
-    const created = await apiCall<{ id?: number }>(
-      page,
-      'POST',
-      `/products/${ownProductId}/colors`,
-      {
-        color_no: `E2E-C${Date.now().toString().slice(-6)}`,
-        color_name: 'E2E色号',
-        // CreateProductColorRequest 必填：color_type/extra_cost
-        color_type: '纯色',
-        extra_cost: 0,
-      }
-    );
-    if (!created.data?.id) {
-      throw new Error(`[ensureTestEntities] 色号创建失败: ${JSON.stringify(created)}`);
-    }
-    ctx.productColorIds = [created.data.id];
-    ctx.colorNos = [`E2E-C${Date.now().toString().slice(-6)}`];
-    // 契约锚点恢复：既有用例（21a 等）以「productIds[0] 拥有 colorNos[0]」取配对，
-    // 自建色号挂在末位产品上，把该专属产品提到首位保住这条配对假设。
-    ctx.productIds = [ownProductId, ...ctx.productIds.filter(id => id !== ownProductId)];
-  }
+  ctx.productColorIds = [created.data.id];
+  ctx.colorNos = [colorNo];
+  console.log(
+    `[ensureTestEntities] 建色宿主产品已建 id=${hostProductId}，专属色号 ${colorNo} 已创建`
+  );
+  // 契约锚点：既有用例（21a 等）以「productIds[0] 拥有 colorNos[0]」取配对，
+  // 自建色号挂在宿主产品上，把该产品提到首位保住这条配对假设。
+  ctx.productIds = [hostProductId, ...ctx.productIds];
 
   // ---- 4. 供应商（本 worker 自建自持，不复用库里的共享行）----
   // 委外建单与各应付链按 supplier_id 引用供应商，而后端 suppliers 的删除守门只在被应付发票或
@@ -642,11 +651,13 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
       } else {
         console.error('[ensureTestEntities] 库存兜底创建未返回 id:', JSON.stringify(stock));
       }
-      const result = await apiCall<{ id?: number }>(page, 'POST', '/sales/orders', {
-        customer_id: ctx.customerId,
-        order_date: new Date().toISOString(),
-        items: [{ product_id: ctx.productIds[0], quantity: '1', unit_price: '1' }],
-      });
+      const result = await withNumberRuleConfigLock(() =>
+        apiCall<{ id?: number }>(page, 'POST', '/sales/orders', {
+          customer_id: ctx.customerId,
+          order_date: new Date().toISOString(),
+          items: [{ product_id: ctx.productIds[0], quantity: '1', unit_price: '1' }],
+        })
+      );
       ctx.salesOrderId = result.data?.id;
     } catch (e) {
       console.error('[ensureTestEntities] salesOrderId 创建失败:', (e as Error).message);
@@ -804,8 +815,19 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
     }
   }
 
-  // 生成缸号
-  if (!ctx.dyeLotNo) ctx.dyeLotNo = genDyeLotNo();
+  // 缸号兜底：新建批次分支已按提交值写入；命中既有批次时必须回读该批次行的
+  // 真实缸号——genDyeLotNo 新造的号不在 batch_dye_lot 表中，下游打卷门会拒。
+  if (!ctx.dyeLotNo) {
+    if (ctx.dyeBatchId) {
+      const batchRow = await apiCall<{ dye_lot_no?: string }>(
+        page,
+        'GET',
+        `/production/dye-batches/${ctx.dyeBatchId}`
+      );
+      ctx.dyeLotNo = batchRow.data?.dye_lot_no;
+    }
+    if (!ctx.dyeLotNo) ctx.dyeLotNo = genDyeLotNo();
+  }
 
   // ---- 12. 染色配方（UI 创建）----
   try {
@@ -2816,66 +2838,80 @@ export async function verifyAuditLog(
   // 会被其它 worker 的请求挤出首页而误判未命中。按服务端真实筛选逐页下翻
   // （每页取服务端上限 100 条，至多三页），命中即通过，翻到不足一页即停止；
   // 判定口径不变，仍要求库里真实存在同时匹配动作与资源的行。
+  // omni_audit 经异步 channel 落库，接口返回不等于审计行已可见；有界轮询只等待
+  // 真实写入，不改变动作/资源/路径判据，也不把查询失败当作命中。
   const PAGE_SIZE = 100;
   const MAX_PAGES = 3;
-  try {
-    for (let pageNo = 1; pageNo <= MAX_PAGES; pageNo++) {
-      const omniPath =
-        `/finance/audit/search?event_type=${encodeURIComponent(action)}` +
-        `&page=${pageNo}&page_size=${PAGE_SIZE}`;
-      const omni = await apiCallRaw<{
-        items: Array<{ module?: string; resource_type?: string; request_path?: string }>;
-      }>(page, 'GET', omniPath);
-      const omniHit =
-        omni.items?.some(
-          l =>
-            l.module === action &&
-            (!resourceType || l.resource_type === resourceType) &&
-            (!pathIncludes || (l.request_path ?? '').includes(pathIncludes))
-        ) || false;
-      if (omniHit) {
-        console.log(
-          `[verifyAuditLog] omni 管道命中: action=${action} resource_type=${resourceType} ` +
-            `pathIncludes=${pathIncludes ?? '-'} page=${pageNo}`
-        );
-        return true;
+  const VISIBILITY_TIMEOUT_MS = 5000;
+  const POLL_INTERVAL_MS = 100;
+
+  const searchOnce = async (): Promise<boolean> => {
+    try {
+      for (let pageNo = 1; pageNo <= MAX_PAGES; pageNo++) {
+        const omniPath =
+          `/finance/audit/search?event_type=${encodeURIComponent(action)}` +
+          `&page=${pageNo}&page_size=${PAGE_SIZE}`;
+        const omni = await apiCallRaw<{
+          items: Array<{ module?: string; resource_type?: string; request_path?: string }>;
+        }>(page, 'GET', omniPath);
+        const omniHit =
+          omni.items?.some(
+            l =>
+              l.module === action &&
+              (!resourceType || l.resource_type === resourceType) &&
+              (!pathIncludes || (l.request_path ?? '').includes(pathIncludes))
+          ) || false;
+        if (omniHit) {
+          console.log(
+            `[verifyAuditLog] omni 管道命中: action=${action} resource_type=${resourceType} ` +
+              `pathIncludes=${pathIncludes ?? '-'} page=${pageNo}`
+          );
+          return true;
+        }
+        if ((omni.items?.length ?? 0) < PAGE_SIZE) break;
       }
-      if ((omni.items?.length ?? 0) < PAGE_SIZE) break;
+    } catch (e) {
+      // omni 查询失败（如非 admin 角色无权限）不阻塞，继续查 audit-logs 管道
+      console.warn(`[verifyAuditLog] omni 管道查询失败: ${(e as Error).message}`);
     }
-  } catch (e) {
-    // omni 查询失败（如非 admin 角色无权限）不阻塞，继续查 audit-logs 管道
-    console.warn(`[verifyAuditLog] omni 管道查询失败: ${(e as Error).message}`);
+
+    try {
+      for (let pageNo = 1; pageNo <= MAX_PAGES; pageNo++) {
+        let path = `/audit-logs?page=${pageNo}&page_size=${PAGE_SIZE}`;
+        if (resourceType) path += `&resource_type=${encodeURIComponent(resourceType)}`;
+        const logs = await apiCallRaw<{
+          items: Array<{ operation_type?: string; action?: string; resource_type?: string }>;
+        }>(page, 'GET', path);
+        const hit =
+          logs.items?.some(
+            l =>
+              (l.operation_type ?? l.action) === action &&
+              (!resourceType || l.resource_type === resourceType)
+          ) || false;
+        if (hit) return true;
+        if ((logs.items?.length ?? 0) < PAGE_SIZE) break;
+      }
+    } catch (e) {
+      console.error(`[verifyAuditLog] audit-logs 管道查询失败: ${(e as Error).message}`);
+    }
+    return false;
+  };
+
+  const deadline = Date.now() + VISIBILITY_TIMEOUT_MS;
+  while (true) {
+    if (await searchOnce()) return true;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    await new Promise(resolve => setTimeout(resolve, Math.min(POLL_INTERVAL_MS, remaining)));
   }
 
-  try {
-    let lastCount = 0;
-    for (let pageNo = 1; pageNo <= MAX_PAGES; pageNo++) {
-      let path = `/audit-logs?page=${pageNo}&page_size=${PAGE_SIZE}`;
-      if (resourceType) path += `&resource_type=${encodeURIComponent(resourceType)}`;
-      const logs = await apiCallRaw<{
-        items: Array<{ operation_type?: string; action?: string; resource_type?: string }>;
-      }>(page, 'GET', path);
-      lastCount = logs.items?.length ?? 0;
-      const hit =
-        logs.items?.some(
-          l =>
-            (l.operation_type ?? l.action) === action &&
-            (!resourceType || l.resource_type === resourceType)
-        ) || false;
-      if (hit) return true;
-      if (lastCount < PAGE_SIZE) break;
-    }
-    if (resourceType) {
-      console.warn(
-        `[verifyAuditLog] 两管道均未命中: action=${action} resource_type=${resourceType} ` +
-          `audit-logs 末页返回 ${lastCount} 条`
-      );
-    }
-    return false;
-  } catch (e) {
-    console.error(`[verifyAuditLog] audit-logs 管道查询失败: ${(e as Error).message}`);
-    return false;
+  if (resourceType) {
+    console.warn(
+      `[verifyAuditLog] 有界轮询后两管道均未命中: action=${action} resource_type=${resourceType} ` +
+        `pathIncludes=${pathIncludes ?? '-'}`
+    );
   }
+  return false;
 }
 
 export async function verifyFrontendStatusDisplay(
@@ -3512,11 +3548,26 @@ export async function assertPageHealthy(
     );
   }
 
-  // 4. 主容器非白屏（innerText 长度阈值）
-  const mainContent = await page.evaluate(() => {
-    const main = document.querySelector('.app-container, .el-main, main, #app');
-    return main ? (main.textContent?.trim().length ?? 0) : 0;
-  });
+  // 4. 主容器非白屏（innerText 长度阈值）。
+  // 仪表盘统计卡等异步渲染存在"首帧尚未挂载即采样"的瞬时 0 字符窗口，单点采样会把
+  // 渲染竞态误报成白屏（失败时页面快照实际已整页渲染完毕）；故在宽限窗内重采样，
+  // 窗口耗尽仍空白才判白屏，不放松对真白屏的拒绝。
+  const readMainContentLength = (): Promise<number> =>
+    page.evaluate(() => {
+      const main = document.querySelector('.app-container, .el-main, main, #app');
+      return main ? (main.textContent?.trim().length ?? 0) : 0;
+    });
+  let mainContent = await readMainContentLength();
+  const MAIN_CONTENT_GRACE_MS = 5000;
+  const MAIN_CONTENT_POLL_MS = 500;
+  for (
+    let waited = 0;
+    mainContent < 10 && waited < MAIN_CONTENT_GRACE_MS;
+    waited += MAIN_CONTENT_POLL_MS
+  ) {
+    await page.waitForTimeout(MAIN_CONTENT_POLL_MS);
+    mainContent = await readMainContentLength();
+  }
   if (mainContent < 10) {
     throw new Error(`${tag}页面主容器内容过少（${mainContent} 字符），疑似白屏`);
   }

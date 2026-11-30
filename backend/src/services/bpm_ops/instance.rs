@@ -13,8 +13,8 @@
 //! - create_first_task 调用 facade 的 BpmService::resolve_first_task_node（pub(crate)）
 
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
-    TransactionTrait,
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseBackend, DatabaseTransaction,
+    EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set, Statement, TransactionTrait,
 };
 
 use crate::models::department;
@@ -23,6 +23,7 @@ use crate::models::dto::bpm_dto::{StartProcessRequest, StartProcessResponse};
 use crate::models::status::bpm_instance as instance_status;
 use crate::models::status::bpm_task as task_status;
 use crate::models::{bpm_process_definition, bpm_process_instance, bpm_task};
+use crate::services::bpm_ops::sign_mode::{self, node_assignee_ids, node_sign_mode};
 use crate::services::bpm_ops::{ApplicantDept, applicant_department};
 use crate::services::bpm_service::BpmService;
 use crate::services::bpm_service::evaluate_bpm_condition;
@@ -30,6 +31,11 @@ use crate::services::bpm_service_dto::{
     ApprovalChainNode, BpmBusinessRelation, ProcessInstanceDetail,
 };
 use crate::utils::error::AppError;
+
+pub(crate) struct StartProcessOutcome {
+    pub response: StartProcessResponse,
+    pub pending_notifications: Vec<(bpm_task::Model, bpm_process_instance::Model)>,
+}
 
 impl BpmService {
     /// 创建首个任务：发起流程必须解析出可执行的审批节点并落到真实审批人。
@@ -47,7 +53,7 @@ impl BpmService {
         txn: &sea_orm::DatabaseTransaction,
         definition: &bpm_process_definition::Model,
         instance: &bpm_process_instance::Model,
-    ) -> Result<bpm_task::Model, AppError> {
+    ) -> Result<Vec<bpm_task::Model>, AppError> {
         let flow_def = definition.config.as_ref().ok_or_else(|| {
             AppError::validation_displayable(format!(
                 "流程定义 {} 未配置审批节点，无法发起审批，请先在流程定义中配置节点与审批人",
@@ -98,11 +104,13 @@ impl BpmService {
             )));
         }
 
-        // 审批人解析失败属定义配置缺陷：拒绝发起、事务回滚，绝不建无人可审的孤儿工单。
-        let assignee_id = super::resolve_node_assignee(first_task_node, instance, txn).await?;
+        // 签署模式从流程定义节点配置读取（顶层 node_modes）；多人节点每位处理人各一枚工单。
+        let node_id = first_task_node
+            .get("id")
+            .and_then(|i| i.as_str())
+            .unwrap_or("unknown")
+            .to_string();
 
-        // 发起期链干跑（裁定口径：条件分支全部不匹配的分支语义缺陷必须在发起时给结论，
-        // 不允许"实例已创建却在首个批准后自动完成"的形态存在）。
         validate_forward_path(
             &definition.code,
             first_task_node,
@@ -110,58 +118,157 @@ impl BpmService {
             &instance.variables,
         )?;
 
-        // 创建首个用户任务。审批人必须解析得出，否则工单落库后在按人过滤的待办里永不可见。
-        let task_model = bpm_task::ActiveModel {
-            instance_id: Set(instance.id),
-            process_definition_id: Set(definition.id),
-            // 任务号在同一事务内向取号器申请，保证并发下唯一
-            task_no: Set(
-                crate::utils::number_generator::DocumentNumberGenerator::generate_no_with_txn(
-                    txn,
-                    "TSK",
-                    bpm_task::Entity,
-                    bpm_task::Column::TaskNo,
-                )
-                .await?,
-            ),
-            node_id: Set(first_task_node
-                .get("id")
-                .and_then(|i| i.as_str())
-                .unwrap_or("unknown")
-                .to_string()),
-            node_name: Set(first_task_node
-                .get("name")
-                .and_then(|n| n.as_str())
-                .unwrap_or("Task")
-                .to_string()),
-            node_type: Set("user_task".to_string()),
-            task_type: Set(Some("user_task".to_string())),
-            actual_handler_id: Set(assignee_id),
-            status: Set(Some(task_status::PENDING.to_string())),
-            created_at: Set(Some(chrono::Utc::now())),
-            updated_at: Set(Some(chrono::Utc::now())),
-            ..Default::default()
+        let mode = node_sign_mode(definition.config.as_ref(), &node_id)?;
+        let multi_ids = if mode == sign_mode::SINGLE {
+            Vec::new()
+        } else {
+            node_assignee_ids(first_task_node)?
         };
-        Ok(task_model.insert(txn).await?)
+        if mode != sign_mode::SINGLE && multi_ids.is_empty() {
+            return Err(AppError::validation_displayable(format!(
+                "流程定义 {} 的多人签署节点未配置处理人，无法发起审批",
+                definition.code
+            )));
+        }
+        let single_assignee = if mode == sign_mode::SINGLE {
+            super::resolve_node_assignee(first_task_node, instance, txn).await?
+        } else {
+            None
+        };
+        let multi_assignees = if multi_ids.is_empty() {
+            Vec::new()
+        } else {
+            sign_mode::resolve_assignees(txn, &multi_ids).await?
+        };
+        let timeout_policy = super::timeout::node_timeout_policy(first_task_node)?;
+        if let Some(policy) = timeout_policy.as_ref() {
+            super::timeout::validate_timeout_target(txn, policy).await?;
+        }
+        let now = chrono::Utc::now();
+
+        // 创建首个用户任务：单人走原解析；会签/或签每位处理人各一枚同节点工单，
+        // 工单实际处理人逐人落列，待办按人过滤时每人都可见。
+        let mut created = Vec::new();
+        let assignees: Vec<(Option<i32>, Option<String>, serde_json::Value)> =
+            if multi_assignees.is_empty() {
+                vec![(single_assignee, None, serde_json::Value::Null)]
+            } else {
+                multi_assignees
+                    .iter()
+                    .map(|(id, name)| {
+                        (
+                            Some(*id),
+                            Some(name.clone()),
+                            sign_mode::init_variables(&mode),
+                        )
+                    })
+                    .collect()
+            };
+        for (handler_id, _handler_name, variables) in assignees {
+            let (variables, due_date) =
+                super::timeout::apply_timeout_snapshot(variables, timeout_policy.as_ref(), now)?;
+            let task_model = bpm_task::ActiveModel {
+                instance_id: Set(instance.id),
+                process_definition_id: Set(definition.id),
+                // 任务号在同一事务内向取号器申请，保证并发下唯一
+                task_no: Set(
+                    crate::utils::number_generator::DocumentNumberGenerator::generate_no_with_txn(
+                        txn,
+                        "TSK",
+                        bpm_task::Entity,
+                        bpm_task::Column::TaskNo,
+                    )
+                    .await?,
+                ),
+                node_id: Set(node_id.clone()),
+                node_name: Set(first_task_node
+                    .get("name")
+                    .and_then(|n| n.as_str())
+                    .unwrap_or("Task")
+                    .to_string()),
+                node_type: Set("user_task".to_string()),
+                task_type: Set(Some("user_task".to_string())),
+                actual_handler_id: Set(handler_id),
+                assignee_ids: Set(if multi_ids.is_empty() {
+                    None
+                } else {
+                    Some(serde_json::Value::Array(
+                        multi_ids
+                            .iter()
+                            .map(|id| serde_json::Value::from(*id))
+                            .collect(),
+                    ))
+                }),
+                assignee_names: Set(if multi_ids.is_empty() {
+                    None
+                } else {
+                    Some(serde_json::Value::Array(
+                        multi_assignees
+                            .iter()
+                            .map(|(_, name)| serde_json::Value::String(name.clone()))
+                            .collect(),
+                    ))
+                }),
+                task_variables: Set(if variables.is_null() {
+                    None
+                } else {
+                    Some(variables)
+                }),
+                status: Set(Some(task_status::PENDING.to_string())),
+                due_date: Set(due_date),
+                created_at: Set(Some(now)),
+                updated_at: Set(Some(now)),
+                ..Default::default()
+            };
+            created.push(task_model.insert(txn).await?);
+        }
+        Ok(created)
     }
 
     pub async fn start_process(
         &self,
         req: StartProcessRequest,
     ) -> Result<StartProcessResponse, AppError> {
-        // 幂等预检：同一 (business_type, business_id) 已有在途实例时复用之，不再叠第二张工单。
-        // 历史缺陷：无此检查，重复提交会产生并行实例，各实例独立审批 → 单据与工单进入分裂态。
+        let txn = self.db.begin().await?;
+        let started = self.start_process_in_txn(&txn, req).await?;
+        txn.commit().await?;
+        self.notify_started_process(&started).await;
+        Ok(started.response)
+    }
+
+    pub(crate) async fn notify_started_process(&self, started: &StartProcessOutcome) {
+        for (task, instance) in &started.pending_notifications {
+            super::notify_task_pending(&self.db, task, instance, "新工单已生成").await;
+        }
+    }
+
+    pub(crate) async fn start_process_in_txn(
+        &self,
+        txn: &DatabaseTransaction,
+        req: StartProcessRequest,
+    ) -> Result<StartProcessOutcome, AppError> {
+        // 同一业务单据的发起临界区必须互斥：仅靠事务外预检无法挡住并发请求。
+        // 锁键含业务类型与主键，持锁到实例和首任务提交；后到请求复查后复用既有实例。
+        let business_lock_key = format!("bpm:start:{}:{}", req.business_type, req.business_id);
+        txn.execute_raw(Statement::from_sql_and_values(
+            DatabaseBackend::Postgres,
+            "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+            [business_lock_key.into()],
+        ))
+        .await?;
+
+        // 幂等复查：同一 (business_type, business_id) 已有在途实例时复用之，不再叠第二张工单。
         if let Some(existing) = bpm_process_instance::Entity::find()
             .filter(bpm_process_instance::Column::BusinessType.eq(&req.business_type))
             .filter(bpm_process_instance::Column::BusinessId.eq(req.business_id))
             .filter(bpm_process_instance::Column::Status.eq(instance_status::PROCESSING))
             .order_by_desc(bpm_process_instance::Column::Id)
-            .one(&*self.db)
+            .one(txn)
             .await?
         {
             let task_ids = bpm_task::Entity::find()
                 .filter(bpm_task::Column::InstanceId.eq(existing.id))
-                .all(&*self.db)
+                .all(txn)
                 .await?
                 .into_iter()
                 .map(|t| t.id)
@@ -172,19 +279,20 @@ impl BpmService {
                 business_id = req.business_id,
                 "该单据已有在途审批实例，复用既有实例而不重复建单"
             );
-            return Ok(StartProcessResponse {
-                instance_id: existing.id,
-                instance_no: existing.instance_no,
-                task_ids,
+            return Ok(StartProcessOutcome {
+                response: StartProcessResponse {
+                    instance_id: existing.id,
+                    instance_no: existing.instance_no,
+                    task_ids,
+                },
+                pending_notifications: Vec::new(),
             });
         }
-
-        let txn = self.db.begin().await?;
 
         let definition = bpm_process_definition::Entity::find()
             .filter(bpm_process_definition::Column::Code.eq(&req.process_key))
             .filter(bpm_process_definition::Column::Status.eq("ACTIVE"))
-            .one(&txn)
+            .one(txn)
             .await?
             .ok_or_else(|| {
                 // 缺定义是"无法发起审批"的根因，点名 process_key 供管理员直接行动
@@ -202,7 +310,7 @@ impl BpmService {
         // 原实现基于时间戳 + business_id，同秒并发 + 同 business_id 会产生重复单号
         let instance_no =
             crate::utils::number_generator::DocumentNumberGenerator::generate_no_with_txn(
-                &txn,
+                txn,
                 "BPM",
                 bpm_process_instance::Entity,
                 bpm_process_instance::Column::InstanceNo,
@@ -216,7 +324,7 @@ impl BpmService {
         // 由 dept_superior 节点解析时按各自形状 fail-closed 并点名该配置什么。
         let initiator_department_id = match req.initiator_department_id {
             Some(d) => {
-                if department::Entity::find_by_id(d).one(&txn).await?.is_none() {
+                if department::Entity::find_by_id(d).one(txn).await?.is_none() {
                     tracing::warn!(
                         initiator_id = req.initiator_id,
                         declared_department_id = d,
@@ -228,7 +336,7 @@ impl BpmService {
                 }
                 Some(d)
             }
-            None => match applicant_department(&txn, req.initiator_id).await? {
+            None => match applicant_department(txn, req.initiator_id).await? {
                 ApplicantDept::Unique(d) => Some(d),
                 ApplicantDept::Ambiguous | ApplicantDept::Unresolvable => None,
             },
@@ -250,21 +358,24 @@ impl BpmService {
             ..Default::default()
         };
 
-        let instance = instance_model.insert(&txn).await?;
+        let instance = instance_model.insert(txn).await?;
 
         // 创建首个任务：解析/落库失败在此直接返回错误，事务整体回滚，
         // 实例与任务都不落库，也不会产生任何流程结束事件。
-        let first_task = self.create_first_task(&txn, &definition, &instance).await?;
+        let first_tasks = self.create_first_task(txn, &definition, &instance).await?;
+        let task_ids = first_tasks.iter().map(|task| task.id).collect();
+        let pending_notifications = first_tasks
+            .into_iter()
+            .map(|task| (task, instance.clone()))
+            .collect();
 
-        txn.commit().await?;
-
-        // 工单已真实落库才通知处理人：审批任务生成即"有人被叫醒"，不再靠人工翻待办列表
-        super::notify_task_pending(&self.db, &first_task, &instance, "新工单已生成").await;
-
-        Ok(StartProcessResponse {
-            instance_id: instance.id,
-            instance_no,
-            task_ids: vec![first_task.id],
+        Ok(StartProcessOutcome {
+            response: StartProcessResponse {
+                instance_id: instance.id,
+                instance_no,
+                task_ids,
+            },
+            pending_notifications,
         })
     }
 
@@ -340,6 +451,7 @@ impl BpmService {
         let pending_event = match (business_id, user_id) {
             (Some(bid), Some(uid)) => Some(
                 crate::services::event_bus::BusinessEvent::BpmProcessFinished {
+                    instance_id: Some(instance_id),
                     business_type,
                     business_id: bid,
                     approved: false,

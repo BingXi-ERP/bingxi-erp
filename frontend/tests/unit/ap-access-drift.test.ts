@@ -36,6 +36,7 @@ import { hasRoutePermission, parseRouterPermissions } from '../../e2e/traversal/
 import {
   BACKEND_MATRIX_RS,
   BACKEND_REGISTRY_RS,
+  PERMISSIONS_TS,
   ROUTER_TS,
   parseBackendResourceRegistry,
   parseBackendRoleGrantGroups,
@@ -44,12 +45,13 @@ import {
 } from './ap-gate-sources';
 
 const ROUTER_SRC = readRepoSource(ROUTER_TS);
+const PERMISSIONS_SRC = readRepoSource(PERMISSIONS_TS);
 const BACKEND_RESOURCES = parseBackendResourceRegistry(readRepoSource(BACKEND_REGISTRY_RS));
 /** 后端角色授权矩阵现值（角色码 → 资源:动作 列表） */
 const MATRIX_GROUPS = parseBackendRoleGrantGroups(readRepoSource(BACKEND_MATRIX_RS));
 /** 粗域键 finance 展开后的细资源段集（旧口径"持该域任一细资源读权即放行整域壳页"的判据来源） */
-const FINANCE_COARSE_RESOURCES = parseCoarseDomainResources(ROUTER_SRC).finance;
-const COARSE_DOMAIN_KEYS = Object.keys(parseCoarseDomainResources(ROUTER_SRC));
+const FINANCE_COARSE_RESOURCES = parseCoarseDomainResources(PERMISSIONS_SRC).finance;
+const COARSE_DOMAIN_KEYS = Object.keys(parseCoarseDomainResources(PERMISSIONS_SRC));
 
 /** /ap 收细键后的新门控（守卫实际消费的同一份值，由 e2e 解析器从 router 源文本取） */
 const NEW_SHELL_GATE: string[] = (() => {
@@ -270,7 +272,7 @@ describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面�
   it('恰好六份基线失去 /ap，三份保留（含超管），无岗位新增', () => {
     const table = buildDriftTable();
     // 漂移表进 CI 日志：基线重采按这张表逐份核对，不再另抄清单
-    console.table(table);
+    console.warn(`[ap-access-drift] ${JSON.stringify(table)}`);
     const losers = table
       .filter(r => r.before && !r.after)
       .map(r => r.role)

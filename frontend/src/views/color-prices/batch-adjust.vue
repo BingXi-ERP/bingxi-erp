@@ -8,10 +8,10 @@
     <el-page-header :content="$t('colorPrices.batchAdjust.back')" @back="$router.back()" />
 
     <el-row :gutter="20" style="margin-top: 20px">
-      <el-col :span="14">
+      <el-col :span="isPhone ? 24 : 14">
         <el-card :header="$t('colorPrices.batchAdjust.selectColor')">
           <el-form
-            :inline="true"
+            :inline="!isPhone"
             :model="filterForm"
             class="filter-form"
             :aria-label="$t('colorPrices.batchAdjust.filter.ariaLabel')"
@@ -43,9 +43,51 @@
               }}</el-button>
             </el-form-item>
           </el-form>
+          <!-- 手机端：价格单列卡片，字段与桌面表格等价 -->
+          <section v-if="isPhone" class="batch-price-mobile">
+            <ul class="card-list" :aria-label="$t('colorPrices.batchAdjust.table.ariaLabel')">
+              <li v-for="(row, index) in prices" :key="row.id ?? index" class="card-item">
+                <dl class="card-fields">
+                  <div class="field field-emphasis">
+                    <dt>{{ $t('colorPrices.batchAdjust.table.id') }}</dt>
+                    <dd>{{ row.id }}</dd>
+                  </div>
+                  <div class="field">
+                    <dt>{{ $t('colorPrices.batchAdjust.table.product') }}</dt>
+                    <dd>{{ row.product_id }}</dd>
+                  </div>
+                  <div class="field">
+                    <dt>{{ $t('colorPrices.batchAdjust.table.color') }}</dt>
+                    <dd>{{ row.color_id }}</dd>
+                  </div>
+                  <div class="field">
+                    <dt>{{ $t('colorPrices.batchAdjust.table.customerLevel') }}</dt>
+                    <dd>
+                      <el-tag v-if="row.customer_level" :type="getLevelColor(row.customer_level)">
+                        {{ getLevelLabel(row.customer_level) }}
+                      </el-tag>
+                      <span v-else>-</span>
+                    </dd>
+                  </div>
+                  <div class="field">
+                    <dt>{{ $t('colorPrices.batchAdjust.table.basePrice') }}</dt>
+                    <dd>{{ formatPrice(row.base_price, row.currency) }}</dd>
+                  </div>
+                  <div class="field">
+                    <dt>{{ $t('colorPrices.batchAdjust.table.currency') }}</dt>
+                    <dd>{{ row.currency }}</dd>
+                  </div>
+                </dl>
+              </li>
+            </ul>
+          </section>
+
           <el-table
+            v-if="!isPhone"
+            ref="tableRef"
             v-loading="loading"
             :data="prices"
+            row-key="id"
             border
             stripe
             max-height="500"
@@ -86,7 +128,7 @@
         </el-card>
       </el-col>
 
-      <el-col :span="10">
+      <el-col :span="isPhone ? 24 : 10">
         <el-card :header="$t('colorPrices.batchAdjust.adjustSetting')">
           <el-form
             ref="formRef"
@@ -174,10 +216,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive, computed } from 'vue';
+import { ref, onMounted, reactive, computed, nextTick } from 'vue';
+import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import { ElMessage, type FormInstance, type FormRules, type TableInstance } from 'element-plus';
 import {
   getColorPriceList,
   batchAdjustColorPrices,
@@ -190,6 +233,8 @@ import {
 import { numberInputRules } from '@/utils/number-input';
 
 const { t } = useI18n({ useScope: 'global' });
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 
 // 状态码 → 本地化标签（响应式：随语言切换自动更新）
 const getLevelLabel = (level: string | null | undefined) =>
@@ -211,6 +256,7 @@ const filterForm = reactive<ListColorPricesQuery>({
 });
 
 const formRef = ref<FormInstance>();
+const tableRef = ref<TableInstance>();
 
 const form = reactive({
   mode: 'percentage' as 'percentage' | 'fixed' | 'tier',
@@ -240,11 +286,16 @@ const loadPrices = async () => {
   loading.value = true;
   try {
     const res = await getColorPriceList(filterForm);
-    prices.value = res.items;
-    // 处理 query 参数 ids
-    const ids = (route.query.ids as string)?.split(',').map(Number).filter(Boolean) || [];
-    if (ids.length > 0) {
-      selectedRows.value = res.items.filter(p => ids.includes(p.id));
+    const items = res.data.items;
+    prices.value = items;
+    const rawIds = route.query.ids;
+    const ids = typeof rawIds === 'string' ? rawIds.split(',').map(Number).filter(Boolean) : [];
+    const selectedByIds = ids.length > 0 ? items.filter(p => ids.includes(p.id)) : [];
+    await nextTick();
+    tableRef.value?.clearSelection();
+    selectedRows.value = selectedByIds;
+    for (const row of selectedByIds) {
+      tableRef.value?.toggleRowSelection(row, true);
     }
   } catch (e: unknown) {
     ElMessage.error(
@@ -282,10 +333,11 @@ const handleSubmit = async () => {
       adjustment_value:
         form.mode === 'percentage' ? Number(form.percentage) / 100 : Number(form.fixedAmount),
     }));
-    const r = await batchAdjustColorPrices({
+    const response = await batchAdjustColorPrices({
       items,
       change_reason: form.changeReason,
     });
+    const r = response.data;
     result.value = r;
     ElMessage.success(
       t('colorPrices.message.batchAdjustSuccess', {
@@ -311,7 +363,7 @@ const handleCalculate = async () => {
   }
   const sample = selectedRows.value[0];
   try {
-    const r = await calculateColorPrice({
+    const response = await calculateColorPrice({
       product_id: sample.product_id,
       color_id: sample.color_id,
       customer_level: sample.customer_level || 'NORMAL',
@@ -319,6 +371,7 @@ const handleCalculate = async () => {
       season: sample.season || undefined,
       currency: sample.currency,
     });
+    const r = response.data;
     ElMessage.success(
       t('colorPrices.message.priceCalc', {
         base: r.base_price,
@@ -346,5 +399,40 @@ onMounted(() => {
 }
 .filter-form {
   margin-bottom: 16px;
+}
+
+.batch-price-mobile .card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.batch-price-mobile .card-item {
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.batch-price-mobile .card-fields > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.batch-price-mobile .card-fields dt {
+  color: #909399;
+  flex-shrink: 0;
+}
+
+.batch-price-mobile .card-fields dd {
+  margin: 0;
+  text-align: right;
+  word-break: break-all;
+}
+
+.batch-price-mobile .field-emphasis dd {
+  font-weight: 500;
 }
 </style>

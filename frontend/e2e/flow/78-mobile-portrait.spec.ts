@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '../diagnose-fixture';
 import { loginViaUI, BASE_URL, apiCall, genCode, tryCleanup } from './helpers';
+import { expectPageLocation } from './ui-helpers';
 
 /**
  * 移动端竖屏布局与操作锁（补 CI 桌面视口测不到移动端的盲区）
@@ -223,13 +224,23 @@ for (const vp of MOBILE_VIEWPORTS) {
         const option = page.getByRole('option').filter({ hasText: name });
         await expect(option, '真实索引客户必须出现在 UI，不以单字符输入代替搜索').toBeVisible();
         await option.click();
-        await expect(page).toHaveURL(`${BASE_URL}/customer?id=${id}`);
+        await expectPageLocation(
+          page,
+          '/customer',
+          `?id=${id}&workspace_tab=profile`,
+          '选择客户后应保留客户 id 与工作台资料页签'
+        );
         await expect(panel, '选择客户后应收起搜索面板').toBeHidden();
         console.log(`[mobile-search] 已选择客户 id=${id}，检查同路径 query 回退`);
         await search.click();
         await expect(panel).toBeVisible();
         await page.goBack();
-        await expect(page).toHaveURL(`${BASE_URL}/customer`);
+        await expectPageLocation(
+          page,
+          '/customer',
+          '?workspace_tab=profile',
+          '回退应落到 canonical 客户资料页签'
+        );
         await expect(panel, '仅 query 变化也应通过 fullPath watcher 收起面板').toBeHidden();
         await expect(search).toHaveAttribute('aria-expanded', 'false');
       } finally {

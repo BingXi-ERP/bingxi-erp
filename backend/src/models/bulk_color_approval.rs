@@ -58,12 +58,23 @@ pub struct Model {
     pub customer_feedback: Option<String>,
     /// CIE D65 色差值 ΔE
     pub delta_e_value: Option<Decimal>,
+    /// 高光敏感色判定标志：客户批色确认 approve 请求写入，true 时 ΔE 通过阈值取 0.8（普通料 1.2）
+    pub high_light_sensitive: bool,
+    /// 客户批色 ΔE 判定等级：pass / conditional_accept；reject 不落 approved 故无该值，
+    /// NULL 表示尚未采集（写入方 bulk_color_approval_service::customer_approve）
+    pub delta_e_result: Option<String>,
     /// 拒绝/返工原因
     pub reject_reason: Option<String>,
     /// 交货门禁标志（true 时阻止发货）
     pub delivery_blocking: bool,
     /// 附件 URL（样布照片/批色单扫描件）
     pub attachment_url: Option<String>,
+    /// 库存等级降级待补标记（downgraded 联动 inventory_stocks.grade 失败时置 true，
+    /// 补降成功后清回 false；写入方 bulk_color_approval_service，读取方为人工对账）
+    pub stock_grade_sync_pending: bool,
+    /// 库存报废标记待补标记（scrapped 联动 inventory_stocks.stock_status/quality_status
+    /// 失败时置 true，补执行成功后清回 false；写入方同上，读取方为人工对账）
+    pub stock_scrap_sync_pending: bool,
     /// 备注
     pub remark: Option<String>,
     pub created_at: DateTime<Utc>,

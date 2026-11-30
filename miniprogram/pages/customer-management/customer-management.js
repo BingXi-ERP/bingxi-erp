@@ -1,7 +1,6 @@
 var t = require("../../@babel/runtime/helpers/interopRequireDefault").default,
   toConsumableArray = require("../../@babel/runtime/helpers/toConsumableArray"),
   objectSpread2 = require("../../@babel/runtime/helpers/objectSpread2"),
-  mta_analysis = t(require("../../utils/mta_analysis")),
   o = (require("../../libs/services/global"), require("../../libs/services/ServicesUserLog")),
   app = getApp(),
   ServicesCustomer = require("../../libs/services/ServicesCustomer.js").servicesCustomer,
@@ -23,35 +22,32 @@ Page({
       text: "搜索用户姓名、手机号",
     },
     icon: {
-      allCustomerBg: "".concat(app.config.imgHost, "/img/customer/img_quanbu@3x.png"),
-      allCustomer: "".concat(app.config.imgHost, "/img/customer/ic_kehuquanbu@3x.png"),
-      newsCenter: "".concat(app.config.imgHost, "/img/customer/ic_xiaoxi@3x.png"),
-      addBtn: "".concat(app.config.imgHost, "/img/customer/ic_tianjia.svg"),
-      up: "".concat(
-        app.config.imgHost,
-        "/img/customer/duibuIcon/icon/Icon_Sorting_Down_Gray@2x.png",
-      ),
+      allCustomerBg: "/assets/icons/no_img.png",
+      allCustomer: "/assets/icons/account@2x.png",
+      newsCenter: "/assets/icons/news@2x.png",
+      addBtn: "/assets/icons/color_add@2x.png",
+      up: "/assets/icons/icon/Icon_Sorting_Down_Gray@2x.png",
       down: "/assets/images/icon2nd/Icon_Sorting_Up_Gray@2x.png",
-      addIcon: "".concat(app.config.imgHost, "/img/v2.12.0/lxkh@2x.png"),
+      addIcon: "/assets/icons/no_img.png",
     },
     panel: [
       {
-        img: "".concat(app.config.imgHost, "/img/customer/Icon_Inportant_Client@3x.png"),
+        img: "/assets/icons/account@2x.png",
         title: "重点跟进",
         customerType: 1,
       },
       {
-        img: "".concat(app.config.imgHost, "/img/customer/Icon_Smart_Client@3x.png"),
+        img: "/assets/icons/account@2x.png",
         title: "潜在客户",
         customerType: 2,
       },
       {
-        img: "".concat(app.config.imgHost, "/img/customer/Icon_Vistors @3x.png"),
+        img: "/assets/icons/account@2x.png",
         title: "访客",
         customerType: 3,
       },
       {
-        img: "".concat(app.config.imgHost, "/img/customer/Icon_Black_List@3x.png"),
+        img: "/assets/icons/no_img.png",
         title: "黑名单",
         customerType: -1,
       },
@@ -102,7 +98,7 @@ Page({
   handleClickCustom: function (t) {
     var toConsumableArray = t.currentTarget.dataset,
       objectSpread2 = toConsumableArray.id,
-      mta_analysis = toConsumableArray.fullname,
+      mpValue = toConsumableArray.fullname,
       o = toConsumableArray.mobile,
       app = getCurrentPages(),
       ServicesCustomer = app.find(function (t) {
@@ -111,7 +107,7 @@ Page({
     if (ServicesCustomer)
       (ServicesCustomer.updateCustomer({
         id: objectSpread2,
-        fullname: mta_analysis,
+        fullname: mpValue,
         mobile: o,
       }),
         wx.navigateBack({
@@ -131,10 +127,10 @@ Page({
     for (
       var toConsumableArray = t.importantCount,
         objectSpread2 = t.potentialCount,
-        mta_analysis = t.visitorCount,
+        mpValue = t.visitorCount,
         o = t.blackCount,
         app = t.totalCount,
-        ServicesCustomer = [toConsumableArray, objectSpread2, mta_analysis, o],
+        ServicesCustomer = [toConsumableArray, objectSpread2, mpValue, o],
         util = this.data.panel,
         login = 0;
       login < util.length;
@@ -165,7 +161,7 @@ Page({
     });
   },
   getAllCustomer: function (t) {
-    var mta_analysis = this;
+    var mpValue = this;
     wx.showLoading();
     this.data.customerList;
     var o = {
@@ -178,7 +174,7 @@ Page({
       if (0 === t.code) {
         var o = t.data.pageResult,
           app = t.data.customerGroupResp;
-        mta_analysis.getIndexData(app);
+        mpValue.getIndexData(app);
         var ServicesCustomer = o.content.map(function (t) {
           return objectSpread2(
             objectSpread2({}, t),
@@ -188,15 +184,15 @@ Page({
             },
           );
         });
-        (mta_analysis.setData({
+        (mpValue.setData({
           customerList:
-            1 === mta_analysis.data.searchParams.pageNum
+            1 === mpValue.data.searchParams.pageNum
               ? ServicesCustomer
               : [].concat(
-                  toConsumableArray(mta_analysis.data.customerList),
+                  toConsumableArray(mpValue.data.customerList),
                   toConsumableArray(ServicesCustomer),
                 ),
-          isDone: o.totalPage <= mta_analysis.data.searchParams.pageNum,
+          isDone: o.totalPage <= mpValue.data.searchParams.pageNum,
           totalPage: o.totalPage,
         }),
           wx.hideLoading());
@@ -209,8 +205,7 @@ Page({
     });
   },
   onLoad: function (t) {
-    (mta_analysis.default.Page.init(),
-      login.getUserInfo(),
+    (login.getUserInfo(),
       wx.hideShareMenu(),
       this.setData({
         userAuthList: app.userAuthList,

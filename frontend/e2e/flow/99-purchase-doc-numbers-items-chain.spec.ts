@@ -150,15 +150,18 @@ test.describe.serial('99 采购单据族链', () => {
     const items = await apiCallRaw<Row[]>(page, 'GET', `/purchase/orders/${orderId}/items`);
     expect(Array.isArray(items), '明细列表必须是数组').toBe(true);
     expect(items.length, '两行建单后明细应为 2 行').toBe(2);
-    const victim = items[0];
-    const survivor = items[1];
+    const victim = items.find(item => toNum(item.amount) === 125);
+    const survivor = items.find(item => toNum(item.amount) === 100);
+    if (!victim || !survivor) {
+      throw new Error(`明细金额与建单输入不一致：${JSON.stringify(items)}`);
+    }
     // 明细列表口的视图对象把外键序列化成 material_id（提交键也叫 material_id），
     // 读 product_id 会恒 undefined——同键比同键才是「提交什么回读什么」这条锁的本意。
     expect(String(victim.material_id), `明细回读 material_id 必须等于提交物料 ${productId}`).toBe(
       String(productId)
     );
 
-    // 5) 删除第一行（A 档删口），行数与总额双口径回读重算真实发生
+    // 5) 删除 125 元明细行（A 档删口），行数与总额双口径回读重算真实发生
     await apiCall(page, 'DELETE', `/purchase/orders/${orderId}/items/${Number(victim.id)}`);
     const itemsAfter = await apiCallRaw<Row[]>(page, 'GET', `/purchase/orders/${orderId}/items`);
     expect(itemsAfter.length, '删行后明细必须剩 1 行').toBe(1);

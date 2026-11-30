@@ -6,8 +6,8 @@ use chrono::{NaiveDate, Utc};
 // 应收账款业务逻辑层
 
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, Order,
-    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, ExprTrait,
+    Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait, sea_query::Expr,
 };
 use std::sync::Arc;
 use tracing::info;
@@ -308,6 +308,41 @@ impl ArInvoiceService {
 
         info!("应收单列表查询成功，共 {} 条", total);
         Ok((invoices, total))
+    }
+
+    pub async fn customer_outstanding(
+        &self,
+        customer_id: i32,
+        data_scope: Option<&DataScopeContext>,
+    ) -> Result<Decimal, AppError> {
+        if customer_id <= 0 {
+            return Err(AppError::validation_displayable("客户 ID 必须大于 0"));
+        }
+        let mut query = ar_invoice::Entity::find()
+            .filter(ar_invoice::Column::CustomerId.eq(customer_id))
+            .filter(
+                ar_invoice::Column::ApprovalStatus.eq(crate::models::status::approval::APPROVED),
+            )
+            .filter(ar_invoice::Column::Status.ne(crate::models::status::common::STATUS_CANCELLED))
+            .filter(ar_invoice::Column::UnpaidAmount.gt(Decimal::ZERO));
+        if let Some(ctx) = data_scope {
+            query = apply_data_scope(
+                query,
+                ctx,
+                ar_invoice::Column::CreatedBy,
+                ar_invoice::Column::CreatedBy,
+            );
+        }
+        let total = query
+            .select_only()
+            .column_as(
+                Expr::col(ar_invoice::Column::UnpaidAmount).sum(),
+                "outstanding_amount",
+            )
+            .into_tuple::<Option<Decimal>>()
+            .one(&*self.db)
+            .await?;
+        Ok(total.flatten().unwrap_or(Decimal::ZERO))
     }
 
     /// 查询应收单详情

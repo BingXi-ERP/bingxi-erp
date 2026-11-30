@@ -1,8 +1,5 @@
 var interopRequireWildcard =
     require("../../../../@babel/runtime/helpers/interopRequireWildcard").default,
-  a = (0, require("../../../../@babel/runtime/helpers/interopRequireDefault").default)(
-    require("../../../..//utils/mta_analysis.js"),
-  ),
   echarts = interopRequireWildcard(require("../../../components/ec-canvas/echarts")),
   ServicesDataCenter = require("../../../services/ServicesDataCenter.js").ServicesDataCenter,
   i = (require("../../../../libs/utils/util").utils, getApp()),
@@ -25,12 +22,9 @@ Page({
     },
     initImgApp: i,
     icon: {
-      gantan: "".concat(i.config.imgHost, "/img/customer/duibuIcon/icon/ic_gantan@2x.png"),
-      noDataBg: "".concat(i.config.imgHost, "/img/customer/img_wuxinx@3x.png"),
-      sales: "".concat(
-        i.config.imgHost,
-        "/img/customer/duibuIcon/icon/Icon_DataCenter_Sales@2x.png",
-      ),
+      gantan: "/packageA/assets/icons/icon/ic_gantan@2x.png",
+      noDataBg: "/assets/icons/img_wuxinx@3x.png",
+      sales: "/packageA/assets/icons/icon/Icon_DataCenter_Sales@2x.png",
     },
     tabActive: 1,
     startDate: "",
@@ -113,8 +107,7 @@ Page({
     chooseRole: 1,
   },
   onLoad: function (t) {
-    (a.default.Page.init(),
-      this.setData({
+    (this.setData({
         userAuthList: i.userAuthList,
       }));
   },

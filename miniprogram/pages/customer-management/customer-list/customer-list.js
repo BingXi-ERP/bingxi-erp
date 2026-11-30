@@ -1,6 +1,5 @@
 var e = require("../../../@babel/runtime/helpers/interopRequireDefault").default,
   ServicesUserLog = require("../../../libs/services/ServicesUserLog.js"),
-  mta_analysis = e(require("../../../utils/mta_analysis.js")),
   app = getApp(),
   ServicesCustomer = require("../../../libs/services/ServicesCustomer.js").servicesCustomer,
   util = require("../../../libs/utils/util.js").utils;
@@ -37,7 +36,7 @@ Page({
           title: "黑名单",
           explain: "系统会自动将你停用的客户添加到此分类下",
           subTitle: "所有被停用的客户",
-          icon: "".concat(app.config.imgHost, "/img/customer/ic_tingyong@3x.png"),
+          icon: "/assets/icons/no_img.png",
           message: "被停用",
           tag: "黑名单",
         };
@@ -50,7 +49,7 @@ Page({
           title: "重点跟进客户",
           explain: "实时追踪订单动态积极维护好客户关系能提高客户的复购率！",
           subTitle: "30天内开单的客户",
-          icon: "".concat(app.config.imgHost, "/img/customer/ic_goumai@2x.png"),
+          icon: "/assets/icons/color_add@2x.png",
           message: "购买了【金貂绒】，共计：2米，合计：30元",
           tag: "重点跟进",
         };
@@ -59,7 +58,7 @@ Page({
           title: "潜在客户",
           explain: "以下是最近领取了色卡的客户，掌握客户动态让客户不再流失",
           subTitle: "所有领取色卡未交易的客户",
-          icon: "".concat(app.config.imgHost, "/img/customer/ic_chakanseka@3x.png"),
+          icon: "/assets/icons/color_add@2x.png",
           message: "领取了品名：005的色卡",
           tag: "潜在客户",
         };
@@ -68,7 +67,7 @@ Page({
           title: "访客",
           explain: "以下是浏览访问了店铺的客户，经常更新色卡能获取更多的关注",
           subTitle: "仅线上浏览店铺或商品的客户",
-          icon: "".concat(app.config.imgHost, "/img/customer/ic_fangke@3x%20%283%29.png"),
+          icon: "/assets/icons/no_img.png",
           message: "访问了您的店铺",
           tag: "访客",
         };
@@ -103,14 +102,14 @@ Page({
   },
   getCustomersList: function (e) {
     var ServicesUserLog = this,
-      mta_analysis = arguments.length > 1 && void 0 !== arguments[1] ? arguments[1] : "desc";
+      mpValue = arguments.length > 1 && void 0 !== arguments[1] ? arguments[1] : "desc";
     return new Promise(function (a, n) {
       wx.showLoading();
       var c = {
           grouping: e,
           size: ServicesUserLog.data.pageSize,
           page: ServicesUserLog.data.pageNum,
-          sort: mta_analysis,
+          sort: mpValue,
         },
         r = ServicesUserLog.data.customerList;
       ServicesCustomer.customersList(c)
@@ -162,9 +161,9 @@ Page({
   },
   filterTap: function (e) {
     var ServicesUserLog = e.detail,
-      mta_analysis = (ServicesUserLog.value, ServicesUserLog.sortType),
+      mpValue = (ServicesUserLog.value, ServicesUserLog.sortType),
       app = this.data.sort;
-    switch (mta_analysis) {
+    switch (mpValue) {
       case "all":
         a = "";
         break;
@@ -184,16 +183,16 @@ Page({
   },
   tabBlock: function (e) {
     var ServicesUserLog = this.data.grouping,
-      mta_analysis = e.detail.id;
+      mpValue = e.detail.id;
     3 == ServicesUserLog
       ? wx.navigateTo({
           url: "/pages/customer-management/edit-customer-info/edit-customer-info?customerId=".concat(
-            mta_analysis,
+            mpValue,
           ),
         })
       : wx.navigateTo({
           url: "/pages/customer-management/all-customer-detail/all-customer-detail?customerId=".concat(
-            mta_analysis,
+            mpValue,
           ),
         });
   },
@@ -215,7 +214,6 @@ Page({
     }
   },
   onLoad: function (e) {
-    mta_analysis.default.Page.init();
     var ServicesUserLog = e.grouping;
     (this.setEnterPageLog(ServicesUserLog),
       wx.setNavigationBarTitle({
@@ -244,7 +242,7 @@ Page({
   onReachBottom: function () {
     var e = this.data,
       ServicesUserLog = e.pageNum,
-      mta_analysis = e.grouping,
+      mpValue = e.grouping,
       app = e.isDone,
       ServicesCustomer = e.sort;
     app
@@ -256,7 +254,7 @@ Page({
         this.setData({
           pageNum: ServicesUserLog,
         }),
-        this.getCustomersList(mta_analysis, ServicesCustomer));
+        this.getCustomersList(mpValue, ServicesCustomer));
   },
   onShareAppMessage: function () {},
 });

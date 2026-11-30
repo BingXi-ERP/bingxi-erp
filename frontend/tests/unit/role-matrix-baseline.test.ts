@@ -46,6 +46,7 @@ import {
   resolveRoleBaseline,
   type RoleAccessMap,
 } from '../../e2e/traversal/permission-model';
+import { TRAVERSAL_MODULES } from '../../e2e/traversal/modules.config';
 
 /**
  * 基线目录绝对路径（与 permission-model.ts 的 BASELINE_DIR 相对口径同源：
@@ -149,7 +150,11 @@ describe('角色权限矩阵基线目录：契约锁', () => {
     expect(actual).toEqual(expected);
   });
 
-  it('甲类基线 schema 与内容不变量（RoleBaseline 定义对齐）', () => {
+  it('基线 schema 与工作台入口不变量（RoleBaseline 定义对齐）', () => {
+    const entryRoutes = TRAVERSAL_MODULES.filter(module => !module.route.includes('?')).map(
+      module => module.route
+    );
+    const entryRouteSet = new Set(entryRoutes);
     for (const file of APPROVED_BASELINES) {
       const role = file.replace(/\.json$/, '');
       const parsed = JSON.parse(readFileSync(join(BASELINE_DIR, file), 'utf-8')) as {
@@ -165,6 +170,10 @@ describe('角色权限矩阵基线目录：契约锁', () => {
       routes.forEach(r => {
         expect(typeof r, `${file}: 条目必须是字符串`).toBe('string');
         expect(r.startsWith('/'), `${file}: 条目必须是完整路由路径`).toBe(true);
+        expect(
+          entryRouteSet.has(r),
+          `${file}: 基线只能包含无 query 的已登记工作台入口，页签权限由矩阵单独守护`
+        ).toBe(true);
       });
       expect(new Set(routes).size, `${file}: 可达路由不允许重复条目`).toBe(routes.length);
       expect([...routes].sort(), `${file}: 可达路由应处于排序形态（生成口径 sort 后入库）`).toEqual(
@@ -175,11 +184,8 @@ describe('角色权限矩阵基线目录：契约锁', () => {
     const admin = JSON.parse(readFileSync(join(BASELINE_DIR, 'admin.json'), 'utf-8') as string) as {
       reachableRoutes: string[];
     };
-    // admin 注入 *:*（后端 auth_handler 口径），可达集=全模块全集：非空、含核心域入口
-    expect(admin.reachableRoutes.length, 'admin 基线可达集为空与超管权限策略矛盾').toBeGreaterThan(
-      0
-    );
-    expect(admin.reachableRoutes).toContain('/dashboard');
+    // admin 注入 *:*，可达集必须等于全部无 query 遍历入口（含纯别名），不能漏页签入口或混入深链。
+    expect(admin.reachableRoutes).toEqual([...new Set(entryRoutes)].sort());
 
     // 空权限边界角色的设计意图：可达集恒为空数组
     const noperm = JSON.parse(

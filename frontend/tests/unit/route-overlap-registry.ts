@@ -43,10 +43,10 @@ export const ROUTE_OVERLAPS: RouteOverlapEntry[] = [
     id: 'finance-container-vs-financial-analysis',
     members: ['/finance', '/financial-analysis'],
     detectedBy: 'title-stem',
-    disposition: 'distinct-after-review',
+    disposition: 'resolved-by-redirect',
     decidedBy: '57231307',
-    note: '财务管理是凭证、科目、账期等 Tab 的容器页，财务分析是报表族的独立计算页，'
-      + '二者读写的端点与承担动作不同，不构成重复入口。',
+    note: '财务分析已并入财务报表工作台的分析页签，旧路径改为隐藏重定向。',
+    survivor: '/finance-report',
   },
   {
     id: 'sales-container-vs-sales-analysis',
@@ -60,55 +60,45 @@ export const ROUTE_OVERLAPS: RouteOverlapEntry[] = [
     id: 'budget-draft-vs-approval',
     members: ['/budget', '/budgets'],
     detectedBy: 'title-stem',
-    disposition: 'pending-sign-off',
-    proposal: '保留预算审批一侧为唯一入口，预算编制改为该页内的动作或 Tab',
-    decidedBy: '待产品裁定',
-    note: '两条都在 finance:read 下，标题只差编制与审批，属同一业务流的两段被拆成两个入口。'
-      + '合并会变更可达集，牵动 access-map 基线重采与人工签署，不得单方面改路由。',
+    disposition: 'resolved-by-redirect',
+    decidedBy: '57231307',
+    note: '预算编制与预算审批已并入固定资产工作台的预算及预算审批页签。',
+    survivor: '/fixed-assets',
   },
   {
     id: 'supplier-management-vs-supplier-360',
     members: ['/supplier', '/supplier-enhanced'],
     detectedBy: 'title-stem',
-    disposition: 'pending-sign-off',
-    proposal: '保留供应商管理为主入口，供应商 360 收成该页内的一个视图',
-    decidedBy: '待产品裁定',
-    note: '两条同为 suppliers:read，供应商 360 是聚合视图，与主档管理页存在字段与动作重叠。'
-      + '合并同样变更可达集，需基线重采加人工签署。',
+    disposition: 'resolved-by-redirect',
+    decidedBy: '57231307',
+    note: '供应商 360 已并入供应商工作台的 360 页签，旧路径改为隐藏重定向。',
+    survivor: '/supplier',
   },
   {
     id: 'voucher-entry-duplication',
     members: ['/voucher', '/finance'],
     detectedBy: 'declared',
-    disposition: 'pending-sign-off',
-    proposal: '保留财务管理页内的凭证 Tab 为主入口，凭证管理页改重定向，'
-      + '并把建单表单收敛为同一组件',
-    decidedBy: '待产品裁定',
-    note: '两套独立的凭证新建 UI，标题不同所以机器判不出来。实测差异：财务侧建单按钮绑了'
-      + '在途锁并有按钮级权限常量（含 VOUCHER_CREATE），凭证侧此前既无锁也无按钮级门，'
-      + '只在最近的提交里补上锁；全部既有凭证 UI 用例都走财务侧。'
-      + '收口会变更可达集（凭证管理登记在遍历集里），必须走基线重采与人工签署。',
+    disposition: 'distinct-after-review',
+    decidedBy: '57231307',
+    note: '财务管理仅保留财务概览，凭证管理是独立工作台，两者不再承载重复入口。',
   },
   {
     id: 'crm-vs-crm-enhanced',
     members: ['/crm', '/crm-enhanced'],
     detectedBy: 'declared',
     disposition: 'resolved-by-redirect',
-    survivor: '/crm-enhanced',
+    survivor: '/customer',
     decidedBy: '57231307',
-    note: '客户列表是两条页的真重叠面：/crm 容器已撤，标签列与负责人列并入 /customer，'
-      + '/crm 改为重定向；CRM 高级分析留在 /crm-enhanced 为唯一入口，客户分级页签由'
-      + '原 /crm 的 rfm 页签迁入。此行留账，防止有人把 /crm 再加回导航。',
+    note: '客户列表与 CRM 高级分析已并入客户工作台，旧 /crm 与 /crm-enhanced 均改为隐藏重定向。',
   },
   {
     id: 'supplier-evaluation-vs-supplier-enhanced',
     members: ['/supplier-evaluation', '/supplier-enhanced'],
     detectedBy: 'declared',
-    disposition: 'pending-sign-off',
-    proposal: '与供应商 360 那条一起裁，避免同域两次改动可达集',
-    decidedBy: '待产品裁定',
-    note: '供应商评估与供应商 360 都读供应商主数据并给出评价类字段，'
-      + '是否重复取决于评估指标是否已在 360 视图中呈现，尚未逐列核对。',
+    disposition: 'resolved-by-redirect',
+    decidedBy: '57231307',
+    note: '供应商评估已并入供应商工作台的评估页签，旧路径改为隐藏重定向。',
+    survivor: '/supplier',
   },
   {
     id: 'sales-analysis-vs-bi-sales-analysis',
@@ -117,27 +107,26 @@ export const ROUTE_OVERLAPS: RouteOverlapEntry[] = [
     disposition: 'resolved-by-redirect',
     survivor: '/sales-analysis',
     decidedBy: '57231307',
-    note: '裁定为同页双页签合一：/sales-analysis 保留经营分析与多维分析两个页签，页签态以'
-      + ' route.query.tab 为唯一真相，/bi/sales-analysis 带 tab 重定向；两侧不再各出一数。',
+    note:
+      '裁定为同页双页签合一：/sales-analysis 保留经营分析与多维分析两个页签，页签态以' +
+      ' route.query.tab 为唯一真相，/bi/sales-analysis 带 tab 重定向；两侧不再各出一数。',
   },
   {
     id: 'ar-reconciliation-vs-enhanced',
     members: ['/ar-reconciliation', '/ar-reconciliation/enhanced'],
     detectedBy: 'declared',
     disposition: 'resolved-by-redirect',
-    survivor: '/ar-reconciliation',
+    survivor: '/ar',
     decidedBy: '57231307',
-    note: '裁定为标准对账与增强对账合并为 /ar-reconciliation 双页签，增强页签懒加载，'
-      + '/ar-reconciliation/enhanced 带 tab 重定向；子路径不再是第二入口。',
+    note: '应收对账已并入应收工作台，标准与增强旧地址均通过重定向收敛到 /ar。',
   },
   {
     id: 'accounting-period-entry-collapse',
     members: ['/periods', '/accounting-period'],
     detectedBy: 'title-stem',
     disposition: 'resolved-by-redirect',
-    survivor: '/accounting-period',
+    survivor: '/voucher',
     decidedBy: '57231307',
-    note: '旧会计期间页已删视图，/periods 改为 hidden 重定向到会计期间管理，'
-      + '导航树同步移除该叶子，侧栏只剩一条入口。此行留账，防止有人把旧入口再加回来。',
+    note: '会计期间已并入凭证工作台的会计期间页签，旧路径通过重定向链收敛到 /voucher。',
   },
 ];
