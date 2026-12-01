@@ -129,6 +129,23 @@ describe('WorkspacePage', () => {
     })
   })
 
+  it('shows the search entry only with a real derived search read key', async () => {
+    const wrapper = mount(WorkspacePage, { global })
+    await flushPromises()
+    // 默认只授 orders:read，搜索入口必须不渲染。
+    expect(wrapper.find('[data-test="workspace-search"]').exists()).toBe(false)
+
+    session.can.mockImplementation((permission: string | string[]) => {
+      const required = Array.isArray(permission) ? permission : [permission]
+      return required.includes('products:read')
+    })
+    const permitted = mount(WorkspacePage, { global })
+    await flushPromises()
+    await permitted.find('[data-test="workspace-search"]').trigger('click')
+
+    expect(navigateTo).toHaveBeenCalledWith({ url: '/features/search/pages/index/index' })
+  })
+
   it.each(['none', 'invalid'] as const)(
     'returns to login when session verification is %s',
     async (result) => {

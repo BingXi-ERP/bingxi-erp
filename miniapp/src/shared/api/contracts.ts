@@ -21,6 +21,17 @@ export const API_BASE_PATH = '/api/v1/erp'
  * 任何页面与 service 读分页都必须走它，禁止探测 content/pageNo/totalPage 旧键。
  */
 
+/** Search is an endpoint-specific exception: q/from/size in; hits/total/took_ms out.
+ * The search feature strictly parses that DTO and explicitly adapts UI offsets, not page keys.
+ */
+export const SEARCH_PRODUCTS_PATH = `${API_BASE_PATH}/search/products`
+
+export const SEARCH_CUSTOMERS_PATH = `${API_BASE_PATH}/search/customers`
+
+export const SEARCH_SALES_ORDERS_PATH = `${API_BASE_PATH}/search/sales-orders`
+
+export const SEARCH_DOC_TYPES_PATH = `${API_BASE_PATH}/search/doc-types`
+
 export const AUTH_LOGIN_PATH = `${API_BASE_PATH}/auth/login`
 
 export const AUTH_LOGOUT_PATH = `${API_BASE_PATH}/auth/logout`

@@ -131,6 +131,30 @@
       "style": {
         "navigationBarTitleText": "新建退货"
       }
+    },
+    {
+      "path": "features/search/pages/index/index",
+      "style": {
+        "navigationBarTitleText": "搜索"
+      }
+    },
+    {
+      "path": "features/search/pages/result/index",
+      "style": {
+        "navigationBarTitleText": "搜索结果"
+      }
+    },
+    {
+      "path": "features/search/pages/records/index",
+      "style": {
+        "navigationBarTitleText": "搜索记录"
+      }
+    },
+    {
+      "path": "features/search/pages/image/index",
+      "style": {
+        "navigationBarTitleText": "图片搜索"
+      }
     }
   ],
   "tabBar": {

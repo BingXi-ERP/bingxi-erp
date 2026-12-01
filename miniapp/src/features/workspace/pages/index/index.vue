@@ -40,6 +40,15 @@
           {{ t('workspace.ordersRead') }}
         </PermissionButton>
         <PermissionButton
+          :permission="SEARCH_READ_PERMISSIONS"
+          :can="session.can"
+          data-test="workspace-search"
+          block
+          @click="openSearch"
+        >
+          {{ t('workspace.search') }}
+        </PermissionButton>
+        <PermissionButton
           permission="orders:create"
           :can="session.can"
           data-permission="orders:create"
@@ -76,6 +85,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useSessionStore } from '../../../auth'
+import { SEARCH_READ_PERMISSIONS } from '../../../search'
 import { logger } from '../../../../shared/api/logger'
 import { isAppError } from '../../../../shared/api/response'
 import { t } from '../../../../shared/i18n'
@@ -91,6 +101,10 @@ const { status, message, overview, load: loadDashboard } = useDashboard()
 
 function openOrders() {
   uni.navigateTo({ url: '/features/orders/pages/list/index' })
+}
+
+function openSearch() {
+  uni.navigateTo({ url: '/features/search/pages/index/index' })
 }
 
 function createOrder() {
