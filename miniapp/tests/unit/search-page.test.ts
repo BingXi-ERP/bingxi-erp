@@ -204,6 +204,76 @@ describe('search pages', () => {
     expect(docTypes).toHaveBeenCalledTimes(1)
   })
 
+  it('decodes an encoded keyword before querying and shows the decoded text in the form', async () => {
+    route.query = { type: 'products', keyword: 'Cotton%20%26%20silk' }
+    const wrapper = render(ResultPage)
+    await flushPromises()
+    expect(products).toHaveBeenCalledExactlyOnceWith({
+      keyword: 'Cotton & silk',
+      from: 0,
+      size: 20,
+    })
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('Cotton & silk')
+  })
+
+  it('decodes non-ASCII keywords instead of sending the percent-encoded string', async () => {
+    route.query = { type: 'products', keyword: encodeURIComponent('坯布 春亚纺') }
+    const wrapper = render(ResultPage)
+    await flushPromises()
+    expect(products).toHaveBeenCalledExactlyOnceWith({
+      keyword: '坯布 春亚纺',
+      from: 0,
+      size: 20,
+    })
+    expect(wrapper.get('[data-test="search-result"]').text()).toContain('Cotton')
+  })
+
+  it.each(['%E5%', '%', '%ZZ'])(
+    'rejects a malformed encoded keyword %s without issuing a request',
+    async (keyword) => {
+      route.query = { type: 'products', keyword }
+      const wrapper = render(ResultPage)
+      await flushPromises()
+      expect(wrapper.text()).toContain('请输入有效的搜索类型和关键词')
+      expect(products).not.toHaveBeenCalled()
+      expect(customers).not.toHaveBeenCalled()
+      expect(salesOrders).not.toHaveBeenCalled()
+      expect(warnSpy).toHaveBeenCalledWith('[miniapp] search.query_decode_failed', {
+        code: 'VALIDATION_ERROR',
+        reason: 'INVALID_ENCODING',
+      })
+    },
+  )
+
+  it('carries a Chinese keyword with spaces from the search page to the result page', async () => {
+    const searchPage = render(SearchPage)
+    await flushPromises()
+    await searchPage.get('input').setValue('坯布 春亚纺')
+    await searchPage.get('[data-test="search-submit"]').trigger('click')
+    const target = navigateTo.mock.calls.at(-1)?.[0] as { url: string }
+    // 只切分查询串、不做解码：结果页必须自己把编码串还原成用户输入的原文。
+    const query = Object.fromEntries(
+      target.url
+        .slice(target.url.indexOf('?') + 1)
+        .split('&')
+        .map((pair) => {
+          const index = pair.indexOf('=')
+          return [pair.slice(0, index), pair.slice(index + 1)]
+        }),
+    )
+    expect(query).toEqual({ type: 'products', keyword: encodeURIComponent('坯布 春亚纺') })
+
+    route.query = query
+    const resultPage = render(ResultPage)
+    await flushPromises()
+    expect(products).toHaveBeenCalledExactlyOnceWith({
+      keyword: '坯布 春亚纺',
+      from: 0,
+      size: 20,
+    })
+    expect((resultPage.get('input').element as HTMLInputElement).value).toBe('坯布 春亚纺')
+  })
+
   it('loads keywords with from/size and opens the real product detail', async () => {
     const wrapper = render(ResultPage)
     await flushPromises()

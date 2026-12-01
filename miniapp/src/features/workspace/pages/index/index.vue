@@ -11,24 +11,27 @@
           <view class="workspace__user-name">{{ session.user?.username }}</view>
         </view>
 
-        <view v-if="overview" class="workspace__metrics">
-          <view class="workspace__metric" data-test="metric-orders">
-            <text class="workspace__metric-label">{{ t('workspace.totalOrders') }}</text>
-            <text class="workspace__metric-value">{{ overview.total_orders }}</text>
+        <!-- 概览指标单独占一个状态槽：概览 403/失败只影响指标区，入口与用户信息照常可达。 -->
+        <StateView :status="overviewStatus" :message="overviewMessage" :retry="loadDashboard">
+          <view v-if="overview" class="workspace__metrics">
+            <view class="workspace__metric" data-test="metric-orders">
+              <text class="workspace__metric-label">{{ t('workspace.totalOrders') }}</text>
+              <text class="workspace__metric-value">{{ overview.total_orders }}</text>
+            </view>
+            <view class="workspace__metric" data-test="metric-sales">
+              <text class="workspace__metric-label">{{ t('workspace.totalSales') }}</text>
+              <MoneyText :value="overview.total_sales" currency />
+            </view>
+            <view class="workspace__metric" data-test="metric-customers">
+              <text class="workspace__metric-label">{{ t('workspace.totalCustomers') }}</text>
+              <text class="workspace__metric-value">{{ overview.customer_count }}</text>
+            </view>
+            <view class="workspace__metric" data-test="metric-pending">
+              <text class="workspace__metric-label">{{ t('workspace.pendingOrders') }}</text>
+              <text class="workspace__metric-value">{{ overview.pending_orders }}</text>
+            </view>
           </view>
-          <view class="workspace__metric" data-test="metric-sales">
-            <text class="workspace__metric-label">{{ t('workspace.totalSales') }}</text>
-            <MoneyText :value="overview.total_sales" currency />
-          </view>
-          <view class="workspace__metric" data-test="metric-customers">
-            <text class="workspace__metric-label">{{ t('workspace.totalCustomers') }}</text>
-            <text class="workspace__metric-value">{{ overview.customer_count }}</text>
-          </view>
-          <view class="workspace__metric" data-test="metric-pending">
-            <text class="workspace__metric-label">{{ t('workspace.pendingOrders') }}</text>
-            <text class="workspace__metric-value">{{ overview.pending_orders }}</text>
-          </view>
-        </view>
+        </StateView>
 
         <PermissionButton
           permission="orders:read"
@@ -83,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useSessionStore } from '../../../auth'
 import { SEARCH_READ_PERMISSIONS } from '../../../search'
 import { logger } from '../../../../shared/api/logger'
@@ -97,7 +100,16 @@ import ListPageTemplate from '../../../../shared/ui/templates/ListPageTemplate.v
 import { useDashboard } from '../../composables/useDashboard'
 
 const session = useSessionStore()
-const { status, message, overview, load: loadDashboard } = useDashboard()
+// 会话校验状态与概览加载状态必须分开：概览 403/失败只该关掉指标区，
+// 不能连带把用户信息与搜索入口一起藏进 StateView 的错误分支。
+const status = ref<'loading' | 'empty' | 'error' | 'success'>('loading')
+const message = ref('')
+const {
+  status: overviewStatus,
+  message: overviewMessage,
+  overview,
+  load: loadDashboard,
+} = useDashboard()
 
 function openOrders() {
   uni.navigateTo({ url: '/features/orders/pages/list/index' })
@@ -129,6 +141,7 @@ async function load() {
   try {
     const result = await session.verify()
     if (result === 'valid') {
+      status.value = 'success'
       await loadDashboard()
       logger.info('workspace.session_verified')
       return

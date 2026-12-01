@@ -54,7 +54,7 @@ import StateView from '../../../../shared/ui/StateView.vue'
 import ListPageTemplate from '../../../../shared/ui/templates/ListPageTemplate.vue'
 import WButton from '../../../../shared/ui/wot/WButton.vue'
 import SearchForm from '../../components/SearchForm.vue'
-import { useSearch } from '../../composables/useSearch'
+import { decodeRouteKeyword, useSearch } from '../../composables/useSearch'
 
 const session = useSessionStore()
 const {
@@ -81,7 +81,14 @@ const keyword = ref<string | number>('')
 onLoad((query) => {
   uni.setNavigationBarTitle({ title: t('search.resultsTitle') })
   type.value = typeof query?.type === 'string' ? query.type : ''
-  keyword.value = typeof query?.keyword === 'string' ? query.keyword : ''
+  const decoded = decodeRouteKeyword(query?.keyword)
+  if (!decoded.ok) {
+    // 非法编码：不把乱码当关键词发出去，也不猜测原文；空关键词直接走无效查询分支进错误态。
+    keyword.value = ''
+    void load({ type: type.value, keyword: '' })
+    return
+  }
+  keyword.value = decoded.keyword
   void load({ type: type.value, keyword: keyword.value })
 })
 </script>

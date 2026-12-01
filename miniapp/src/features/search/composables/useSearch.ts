@@ -18,6 +18,26 @@ function logError(event: string, cause: unknown): void {
   })
 }
 
+/**
+ * 结果页 onLoad 拿到的是**未解码**的原始查询串：搜索页用 encodeURIComponent 写入关键词，
+ * 这里必须还原一次，否则中文与空格会以 `%E5%9D%AF%E5%B8%83%20...` 编码串直接进搜索请求。
+ * 非法编码（`%`、`%E5%`、`%ZZ`）显式失败：留痕后返回 ok:false，由调用方按无效查询处理，
+ * 不静默回退成原文继续查——那会把一段乱码当成用户关键词发给后端。
+ * 不抛异常：onLoad 是同步入口，抛错只会变成一条无人接的未捕获异常，页面停在空白态。
+ */
+export function decodeRouteKeyword(raw: unknown): { ok: true; keyword: string } | { ok: false } {
+  if (typeof raw !== 'string') return { ok: true, keyword: '' }
+  try {
+    return { ok: true, keyword: decodeURIComponent(raw) }
+  } catch {
+    logger.warn('search.query_decode_failed', {
+      code: 'VALIDATION_ERROR',
+      reason: 'INVALID_ENCODING',
+    })
+    return { ok: false }
+  }
+}
+
 export function useSearch(can: CanRead) {
   const allowedTypes = computed(() => SEARCH_TYPES.filter((type) => can(type.permission)))
   const entries = ref<SearchEntry[]>([])
