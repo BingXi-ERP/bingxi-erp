@@ -15,12 +15,15 @@ use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::ar_invoice;
 use crate::models::logistics_waybill;
+use crate::models::purchase_order;
 use crate::models::sales_order;
 use crate::models::status::common as common_status;
 use crate::models::status::logistics_waybill as waybill_status;
 use crate::models::status::sales_order as so_status;
 use crate::services::ar_invoice_service::ArInvoiceService;
+use crate::services::logistics_service::LogisticsService;
 use crate::utils::admin_checker;
+use crate::utils::data_scope::{DataScope, DataScopeContext, check_resource_owner_by_member_scope};
 use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
@@ -45,10 +48,43 @@ fn to_decimal(value: f64, field: &str) -> Result<Decimal, AppError> {
         .ok_or_else(|| AppError::bad_request(format!("{} 金额非法：{}", field, value)))
 }
 
+/// 可见父单 ID 集合：运单归属由 order_type 指向的多态父单 created_by 推导。
+/// All 返回 None 表示列表不加归属过滤；Self/Dept 返回可见销售单与采购单 ID。
+/// 空成员集合会让 is_in 恒假，保持 fail-closed。
+async fn visible_order_ids(
+    db: &sea_orm::DatabaseConnection,
+    ctx: &DataScopeContext,
+) -> Result<Option<(Vec<i32>, Vec<i32>)>, AppError> {
+    let owners: Vec<i32> = match ctx.scope {
+        DataScope::All => return Ok(None),
+        DataScope::Self_ => vec![ctx.user_id],
+        DataScope::Dept => ctx.dept_member_user_ids.clone(),
+    };
+    let so_ids = sales_order::Entity::find()
+        .filter(sales_order::Column::CreatedBy.is_in(owners.clone()))
+        .all(db)
+        .await?
+        .into_iter()
+        .map(|m| m.id)
+        .collect();
+    let po_ids = purchase_order::Entity::find()
+        .filter(purchase_order::Column::CreatedBy.is_in(owners))
+        .all(db)
+        .await?
+        .into_iter()
+        .map(|m| m.id)
+        .collect();
+    Ok(Some((so_ids, po_ids)))
+}
+
+/// 创建运单：校验目标销售单归属；自建运单显式写 order_type=sales_order，
+/// 使签收触发应收确认时有明确的父单类型依据。
 pub async fn create_waybill(
     State(state): State<AppState>,
+    auth: AuthContext,
     Json(req): Json<CreateWaybillRequest>,
 ) -> Result<Json<ApiResponse<logistics_waybill::Model>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let txn = state.db.begin().await?;
 
     if req.logistics_company.trim().is_empty() {
@@ -58,11 +94,22 @@ pub async fn create_waybill(
         return Err(AppError::bad_request("快递单号不能为空"));
     }
 
-    // Verify order exists
     let order = sales_order::Entity::find_by_id(req.order_id)
         .one(&txn)
         .await?
         .ok_or_else(|| AppError::not_found("订单不存在"))?;
+    if !check_resource_owner_by_member_scope(&ctx, order.created_by) {
+        tracing::warn!(
+            actor_id = ctx.user_id,
+            order_id = req.order_id,
+            owner_id = ?order.created_by,
+            scope = ?ctx.scope,
+            "创建物流运单校验订单数据范围拒绝"
+        );
+        return Err(AppError::permission_denied(
+            "无权为该订单创建运单（数据范围限制）",
+        ));
+    }
 
     // Create waybill
     let freight = match req.freight_fee {
@@ -76,6 +123,7 @@ pub async fn create_waybill(
     let new_waybill = logistics_waybill::ActiveModel {
         id: sea_orm::ActiveValue::NotSet,
         order_id: Set(req.order_id),
+        order_type: Set(Some("sales_order".to_string())),
         logistics_company: Set(req.logistics_company),
         tracking_number: Set(req.tracking_number),
         driver_name: Set(req.driver_name),
@@ -189,10 +237,33 @@ pub async fn list_waybills(
     auth: AuthContext,
     Query(params): Query<ListWaybillsQuery>,
 ) -> Result<Json<ApiResponse<PaginatedResponse<serde_json::Value>>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let page = params.page.unwrap_or(1).clamp(1, 1000);
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
 
     let mut query = logistics_waybill::Entity::find();
+
+    // 归属过滤必须在 paginate 之前下推，否则 total 与可见行数不一致。
+    if let Some((so_ids, po_ids)) = visible_order_ids(&*state.db, &ctx).await? {
+        query = query.filter(
+            Condition::any()
+                .add(
+                    Condition::all()
+                        .add(logistics_waybill::Column::OrderType.is_null())
+                        .add(logistics_waybill::Column::OrderId.is_in(so_ids.clone())),
+                )
+                .add(
+                    Condition::all()
+                        .add(logistics_waybill::Column::OrderType.eq("sales_order"))
+                        .add(logistics_waybill::Column::OrderId.is_in(so_ids)),
+                )
+                .add(
+                    Condition::all()
+                        .add(logistics_waybill::Column::OrderType.eq("purchase_order"))
+                        .add(logistics_waybill::Column::OrderId.is_in(po_ids)),
+                ),
+        );
+    }
 
     if let Some(status) = params.status.as_deref().filter(|s| !s.is_empty()) {
         query = query
@@ -286,13 +357,18 @@ pub struct UpdateWaybillReq {
 /// 送达后这些是签收与应收确认的事实依据，不再允许覆盖。
 pub async fn update_waybill(
     State(state): State<AppState>,
+    auth: AuthContext,
     Path(id): Path<i32>,
     Json(req): Json<UpdateWaybillReq>,
 ) -> Result<Json<ApiResponse<logistics_waybill::Model>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let waybill = logistics_waybill::Entity::find_by_id(id)
         .one(&*state.db)
         .await?
         .ok_or_else(|| AppError::not_found("运单不存在"))?;
+    LogisticsService::new(state.db.clone())
+        .ensure_waybill_visible(&waybill, &ctx)
+        .await?;
 
     let has_field_edits = req.logistics_company.is_some()
         || req.tracking_number.is_some()
@@ -417,6 +493,10 @@ pub async fn sign_waybill(
         .one(&txn)
         .await?
         .ok_or_else(|| AppError::not_found("运单不存在"))?;
+    let ctx = auth.to_data_scope_context();
+    LogisticsService::new(state.db.clone())
+        .ensure_waybill_visible(&waybill, &ctx)
+        .await?;
 
     // 校验：仅 DELIVERED 状态允许签收
     let current_status = waybill.status.as_deref().unwrap_or("");
@@ -458,12 +538,19 @@ pub async fn sign_waybill(
     // 注：ar_invoice.source_bill_id 为多态单据 ID，列与模型均为 BIGINT/int64，
     // waybill.order_id 是 i32，按 i64 无损加宽后绑定（与建单写入侧同源），
     // 避免把 i32(4 字节) 绑进 int8(8 字节) 列触发“incorrect binary data format in bind parameter”。
-    let ar_invoice_to_confirm = ar_invoice::Entity::find()
-        .filter(ar_invoice::Column::SourceType.eq("SALES_ORDER"))
-        .filter(ar_invoice::Column::SourceBillId.eq(i64::from(updated.order_id)))
-        .filter(ar_invoice::Column::Status.eq(common_status::STATUS_DRAFT))
-        .one(&txn)
-        .await?;
+    // 仅有销售父单的运单才能触发应收确认。采购运单的 order_id 是采购单 ID，
+    // 若误拿它去匹配 ar_invoices.source_bill_id 会命中同数字 ID 的销售应收。
+    let is_sales_waybill = matches!(updated.order_type.as_deref(), None | Some("sales_order"));
+    let ar_invoice_to_confirm = if is_sales_waybill {
+        ar_invoice::Entity::find()
+            .filter(ar_invoice::Column::SourceType.eq("SALES_ORDER"))
+            .filter(ar_invoice::Column::SourceBillId.eq(i64::from(updated.order_id)))
+            .filter(ar_invoice::Column::Status.eq(common_status::STATUS_DRAFT))
+            .one(&txn)
+            .await?
+    } else {
+        None
+    };
 
     if let Some(draft_invoice) = ar_invoice_to_confirm {
         let invoice_id = draft_invoice.id;
@@ -493,10 +580,14 @@ pub async fn get_waybill(
     State(state): State<AppState>,
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let waybill = logistics_waybill::Entity::find_by_id(id)
         .one(&*state.db)
         .await?
         .ok_or_else(|| AppError::not_found("运单不存在"))?;
+    LogisticsService::new(state.db.clone())
+        .ensure_waybill_visible(&waybill, &ctx)
+        .await?;
 
     // 非管理员对运单详情司机手机号脱敏；关联销售订单号由 order_id 回查补齐。
     // admin 判定走唯一权威源 admin_checker::is_admin_role（口径同 list_waybills：
@@ -528,10 +619,14 @@ pub async fn delete_waybill(
     State(state): State<AppState>,
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let waybill = logistics_waybill::Entity::find_by_id(id)
         .one(&*state.db)
         .await?
         .ok_or_else(|| AppError::not_found("运单不存在"))?;
+    LogisticsService::new(state.db.clone())
+        .ensure_waybill_visible(&waybill, &ctx)
+        .await?;
 
     // 删除范围：运单一律为「已创建、货物在途」状态起步（无待发货态），故仅允许撤销在途的误建运单；
     // 已送达起进入签收与应收确认链路，已签收记录更是财务凭证，两者均不可删除
