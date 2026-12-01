@@ -143,7 +143,7 @@ pub const SUPPORTED_DOC_TYPES: &[&str] = &[
     "inventory_piece_label",
 ];
 
-/// 已启用行级归属门的打印单据类型（本批＝财务域 7 枚，前七枚表模型均含 created_by）。
+/// 已启用行级归属门的打印单据类型（财务单据与成品布匹标签，表模型均含 created_by）。
 ///
 /// 判定逻辑：在 `get_print_data` 中，当 doc_type 属于本集合时，先按实体主键取 `created_by`
 /// 列值，经 `check_resource_owner_by_member_scope` 做单行归属门——不在调用方数据范围内的单据
@@ -157,6 +157,7 @@ pub const PRINT_SCOPE_GATED: &[&str] = &[
     "ap_reconciliation",
     "ar_collection",
     "ar_reconciliation",
+    "inventory_piece_label",
 ];
 
 /// 永久无归属列的打印单据类型（豁免行级门，每条写清为什么无法过门）。
@@ -200,8 +201,8 @@ pub const PRINT_SCOPE_NO_OWNER: &[&str] = &[
 
 /// 待启用行级归属门的打印单据类型（逐条点名，归属后续工单按域启用）。
 ///
-/// 这些单据的表模型含有 `created_by` 列，技术上可以过行级门，但本批只对财务域启用，
-/// 其余域须按业务裁定逐批纳入 `PRINT_SCOPE_GATED`。契约锁断言：任何不在 GATED 也不在
+/// 这些单据的表模型含有 `created_by` 列，技术上可以过行级门，但尚未启用，
+/// 须按业务裁定逐批纳入 `PRINT_SCOPE_GATED`。契约锁断言：任何不在 GATED 也不在
 /// NO_OWNER 的 doc_type 必须在此集合中——不存在"未登记"状态的单据类型。
 pub const PRINT_SCOPE_PENDING: &[&str] = &[
     "sales_order",
@@ -244,7 +245,6 @@ pub const PRINT_SCOPE_PENDING: &[&str] = &[
     "custom_order",
     "ppe_distribution",
     "customer_credit",
-    "inventory_piece_label",
 ];
 
 pub mod asset_hr;
@@ -319,6 +319,10 @@ impl PrintService {
                 .await?
                 .map(|row| Some(row.created_by)),
             "ar_reconciliation" => crate::models::ar_reconciliation::Entity::find_by_id(doc_id)
+                .one(db)
+                .await?
+                .map(|row| row.created_by),
+            "inventory_piece_label" => crate::models::inventory_piece::Entity::find_by_id(doc_id)
                 .one(db)
                 .await?
                 .map(|row| row.created_by),

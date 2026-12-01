@@ -32,6 +32,7 @@ use axum::{
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::{
     inventory_piece_handler, outsourcing_handler, piece_split_handler, print_handler,
+    print_task_handler,
 };
 use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::models::status::{
@@ -39,18 +40,20 @@ use bingxi_backend::models::status::{
     purchase_inventory::inventory_piece as piece_status,
 };
 use bingxi_backend::models::{
-    inventory_piece, outsourcing_order, outsourcing_receipt, print_template, product, warehouse,
+    inventory_piece, outsourcing_order, outsourcing_receipt, print_target, print_task,
+    print_template, product, warehouse,
 };
 use bingxi_backend::services::piece_domain_service::PIECE_TYPE_DYED;
 use rust_decimal::Decimal;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, ConnectionTrait, DbBackend, EntityTrait,
-    QueryFilter, Statement, Value,
+    PaginatorTrait, QueryFilter, Statement, Value,
 };
 use serde_json::{Value as Json, json};
 use std::io::Read;
 use std::str::FromStr;
 use std::sync::Arc;
+use tokio::time::{Duration, Instant, sleep};
 use tower::ServiceExt;
 
 // ---------------------------------------------------------------------------
@@ -107,7 +110,7 @@ async fn inject_auth(
     next.run(request).await
 }
 
-/// 被测端点：收回单 CRUD/confirm、拆匹、匹列表、成品布入库标签
+/// 被测端点：收回单 CRUD/confirm、拆匹、匹列表与追溯、成品布入库标签
 fn build_app(db: &Arc<sea_orm::DatabaseConnection>, auth: AuthContext) -> Router {
     let state = AppState {
         db: db.clone(),
@@ -135,8 +138,20 @@ fn build_app(db: &Arc<sea_orm::DatabaseConnection>, auth: AuthContext) -> Router
             get(inventory_piece_handler::list_pieces),
         )
         .route(
+            "/erp/inventory/pieces/{id}/trace",
+            get(inventory_piece_handler::get_piece_trace),
+        )
+        .route(
             "/erp/inventory/pieces/{id}/print",
             get(print_handler::inventory_piece_label_print_docx),
+        )
+        .route(
+            "/erp/print-tasks",
+            post(print_task_handler::create_print_task),
+        )
+        .route(
+            "/erp/print-tasks/{id}",
+            get(print_task_handler::get_print_task),
         )
         .with_state(state)
         .layer(axum::middleware::from_fn_with_state(auth, inject_auth))
@@ -217,6 +232,53 @@ fn docx_label_text(bytes: &[u8]) -> String {
     }
     assert!(!text.is_empty(), "标签正文应至少含一个 <w:t> 文本跑");
     text
+}
+
+/// 同一真实匹的标签正反向断言：放行必须产出含匹号/缸号的 DOCX，拒绝必须是无数据的统一 403。
+async fn assert_piece_label_scope(
+    app: &Router,
+    piece: &inventory_piece::Model,
+    can_read: bool,
+    case: &str,
+) -> StatusCode {
+    let (status, bytes) = send(
+        app,
+        Method::GET,
+        &format!("/erp/inventory/pieces/{}/print", piece.id),
+        None,
+    )
+    .await;
+    if can_read {
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "{case}: 合法匹标签被误拒绝: {}",
+            String::from_utf8_lossy(&bytes)
+        );
+        let text = docx_label_text(&bytes);
+        assert!(
+            text.contains(&piece.piece_no),
+            "{case}: 标签必须包含真实匹号"
+        );
+        assert!(
+            text.contains(&piece.dye_lot_no),
+            "{case}: 标签必须包含真实缸号"
+        );
+    } else {
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "{case}: 不可见匹不得按 ID 打印"
+        );
+        let error = json_body(&bytes);
+        assert_eq!(error["code"], json!("FORBIDDEN"));
+        assert!(
+            error.get("data").is_none(),
+            "{case}: 越权信封不得携带标签数据"
+        );
+    }
+    eprintln!("[piece-print-scope] case={case} status={status} assertions=passed");
+    status
 }
 
 // ---------------------------------------------------------------------------
@@ -459,6 +521,272 @@ async fn split(app: &Router, body: Json) -> (StatusCode, Json) {
 // ① + ② 收回实测值逐列直落匹行（不回落主数据），且该匹能打标签
 // ---------------------------------------------------------------------------
 
+/// 列表、按 ID 追溯与按 ID 打印必须使用相同的归属范围；身份在处理器契约层注入，完整认证/RBAC 由 E2E 验证。
+#[tokio::test]
+async fn receipt_piece_list_trace_and_print_share_owner_and_department_scope() {
+    let db = seeded_db().await;
+    let owner = make_auth();
+    let app = build_app(&db, owner.clone());
+    let created = create_receipt(
+        &app,
+        "OSR-220-SCOPE",
+        LOT_MEASURED,
+        Some((dec("21.5"), dec("185.0"), dec("200.0"))),
+    )
+    .await;
+    let receipt_id = created["id"].as_i64().expect("收回单必须返回 id") as i32;
+    confirm_receipt(&app, receipt_id).await;
+    let piece = piece_of_lot(&db, LOT_MEASURED).await;
+    assert_eq!(
+        piece.created_by,
+        Some(owner.user_id),
+        "确认回仓必须保留产匹归属"
+    );
+    let other_user_id = owner.user_id + 1;
+
+    for (name, user_id, scope, members, can_read) in [
+        ("owner-self", owner.user_id, Some("self"), None, true),
+        (
+            "owner-dept-no-members",
+            owner.user_id,
+            Some("dept"),
+            None,
+            true,
+        ),
+        (
+            "department-member",
+            other_user_id,
+            Some("dept"),
+            Some(owner.user_id.to_string()),
+            true,
+        ),
+        ("other-self", other_user_id, Some("self"), None, false),
+        (
+            "other-dept-no-members",
+            other_user_id,
+            Some("dept"),
+            None,
+            false,
+        ),
+        (
+            "other-dept-excludes-owner",
+            other_user_id,
+            Some("dept"),
+            Some(other_user_id.to_string()),
+            false,
+        ),
+        ("other-all", other_user_id, Some("all"), None, true),
+        ("owner-unloaded-scope", owner.user_id, None, None, true),
+        ("other-unloaded-scope", other_user_id, None, None, false),
+    ] {
+        let mut auth = owner.clone();
+        auth.user_id = user_id;
+        auth.username = format!("receipt_scope_{name}");
+        auth.data_scope = scope.map(str::to_string);
+        auth.dept_member_user_ids = members.map(Arc::new);
+        let scoped_app = build_app(&db, auth);
+        eprintln!(
+            "[piece-scope] case={name} user_id={user_id} piece_id={} expected_read={can_read}",
+            piece.id
+        );
+
+        let (list_status, list_bytes) = send(
+            &scoped_app,
+            Method::GET,
+            &format!(
+                "/erp/inventory/pieces?piece_no={}&page=1&page_size=20",
+                piece.piece_no
+            ),
+            None,
+        )
+        .await;
+        let list = json_body(&list_bytes);
+        assert_eq!(list_status, StatusCode::OK, "{name}: 列表失败 {list}");
+        let items = list["data"]["items"]
+            .as_array()
+            .expect("列表必须返回 items 数组");
+        let expected_count = if can_read { 1 } else { 0 };
+        assert_eq!(
+            items.len(),
+            expected_count,
+            "{name}: 列表归属范围错误 {list}"
+        );
+        assert_eq!(
+            list["data"]["total"],
+            json!(expected_count),
+            "{name}: total 必须与可见行同源"
+        );
+        if can_read {
+            assert_eq!(
+                items[0]["id"],
+                json!(piece.id),
+                "{name}: 列表必须是同一真实匹"
+            );
+        }
+
+        let (trace_status, trace_bytes) = send(
+            &scoped_app,
+            Method::GET,
+            &format!("/erp/inventory/pieces/{}/trace", piece.id),
+            None,
+        )
+        .await;
+        let trace = json_body(&trace_bytes);
+        if can_read {
+            assert_eq!(
+                trace_status,
+                StatusCode::OK,
+                "{name}: 合法追溯被误拒绝 {trace}"
+            );
+            assert_eq!(trace["data"]["piece"]["id"], json!(piece.id));
+            assert_eq!(trace["data"]["piece"]["piece_no"], json!(piece.piece_no));
+            assert_eq!(trace["data"]["piece"]["created_by"], json!(owner.user_id));
+        } else {
+            assert_eq!(
+                trace_status,
+                StatusCode::FORBIDDEN,
+                "{name}: 不可见匹被按 ID 绕过 {trace}"
+            );
+            assert_eq!(trace["code"], json!("FORBIDDEN"));
+            assert!(
+                trace.get("data").is_none(),
+                "{name}: 越权错误信封不得携带追溯数据"
+            );
+        }
+        let print_status = assert_piece_label_scope(&scoped_app, &piece, can_read, name).await;
+        eprintln!(
+            "[piece-scope] case={name} list_status={list_status} trace_status={trace_status} print_status={print_status} assertions=passed"
+        );
+    }
+}
+
+/// 历史无主匹只允许 all 范围读取；读链路不得根据当前会话猜测并回填归属。
+#[tokio::test]
+async fn ownerless_piece_is_hidden_from_restricted_scopes_without_reassigning_owner() {
+    let db = seeded_db().await;
+    let owner = make_auth();
+    let app = build_app(&db, owner.clone());
+    let created = create_receipt(
+        &app,
+        "OSR-220-OWNERLESS",
+        LOT_MEASURED,
+        Some((dec("21.5"), dec("185.0"), dec("200.0"))),
+    )
+    .await;
+    let receipt_id = created["id"].as_i64().expect("收回单必须返回 id") as i32;
+    confirm_receipt(&app, receipt_id).await;
+    let piece = piece_of_lot(&db, LOT_MEASURED).await;
+    assert_eq!(piece.created_by, Some(owner.user_id));
+
+    // 仅在测试库将本轮真实产匹置为历史无主状态，不改变生产写入路径。
+    let historical = inventory_piece::ActiveModel {
+        id: Set(piece.id),
+        created_by: Set(None),
+        ..Default::default()
+    }
+    .update(db.as_ref())
+    .await
+    .expect("必须成功落库历史无主匹前置");
+    assert_eq!(historical.id, piece.id);
+    assert_eq!(historical.created_by, None);
+    eprintln!(
+        "[piece-ownerless] fixture piece_id={} created_by=null",
+        piece.id
+    );
+
+    for (name, scope, can_read) in [
+        ("self", Some("self"), false),
+        ("dept", Some("dept"), false),
+        ("unloaded", None, false),
+        ("all", Some("all"), true),
+    ] {
+        let mut auth = owner.clone();
+        auth.data_scope = scope.map(str::to_string);
+        auth.dept_member_user_ids = Some(Arc::new(owner.user_id.to_string()));
+        let scoped_app = build_app(&db, auth);
+        eprintln!(
+            "[piece-ownerless] case={name} piece_id={} expected_read={can_read}",
+            piece.id
+        );
+        let (list_status, list_bytes) = send(
+            &scoped_app,
+            Method::GET,
+            &format!(
+                "/erp/inventory/pieces?piece_no={}&page=1&page_size=20",
+                piece.piece_no
+            ),
+            None,
+        )
+        .await;
+        let list = json_body(&list_bytes);
+        assert_eq!(list_status, StatusCode::OK, "{name}: 列表失败 {list}");
+        let items = list["data"]["items"]
+            .as_array()
+            .expect("列表必须返回 items");
+        let expected_count = if can_read { 1 } else { 0 };
+        assert_eq!(
+            items.len(),
+            expected_count,
+            "{name}: 无主匹列表范围错误 {list}"
+        );
+        assert_eq!(list["data"]["total"], json!(expected_count));
+        if can_read {
+            assert_eq!(items[0]["id"], json!(piece.id));
+        }
+
+        let (trace_status, trace_bytes) = send(
+            &scoped_app,
+            Method::GET,
+            &format!("/erp/inventory/pieces/{}/trace", piece.id),
+            None,
+        )
+        .await;
+        let trace = json_body(&trace_bytes);
+        if can_read {
+            assert_eq!(
+                trace_status,
+                StatusCode::OK,
+                "{name}: all 范围误拒绝 {trace}"
+            );
+            assert_eq!(trace["data"]["piece"]["id"], json!(piece.id));
+            assert_eq!(trace["data"]["piece"]["piece_no"], json!(piece.piece_no));
+            assert_eq!(
+                trace["data"]["piece"].get("created_by"),
+                Some(&Json::Null),
+                "{name}: 必须显式返回 null 归属，缺键不能冒充 null"
+            );
+        } else {
+            assert_eq!(
+                trace_status,
+                StatusCode::FORBIDDEN,
+                "{name}: 无主匹不得向受限范围放行 {trace}"
+            );
+            assert_eq!(trace["code"], json!("FORBIDDEN"));
+            assert!(
+                trace.get("data").is_none(),
+                "{name}: 拒绝时不得泄漏追溯数据"
+            );
+        }
+        let print_status = assert_piece_label_scope(&scoped_app, &piece, can_read, name).await;
+        eprintln!(
+            "[piece-ownerless] case={name} list_status={list_status} trace_status={trace_status} print_status={print_status} assertions=passed"
+        );
+    }
+    let after_reads = inventory_piece::Entity::find_by_id(piece.id)
+        .one(db.as_ref())
+        .await
+        .expect("必须能查询历史无主匹")
+        .expect("读链路不得删除历史无主匹");
+    assert_eq!(
+        after_reads.created_by, None,
+        "读链路不得猜测归属并写回数据库"
+    );
+    eprintln!(
+        "[piece-ownerless] persisted piece_id={} created_by=null assertions=passed",
+        piece.id
+    );
+}
+
 #[tokio::test]
 async fn receipt_measured_values_land_on_piece_and_enable_label() {
     let db = seeded_db().await;
@@ -510,6 +838,11 @@ async fn receipt_measured_values_land_on_piece_and_enable_label() {
 
     // 匹行三列 = 收回单实测值（**不是** products 的 150/300 标称值）
     let piece = piece_of_lot(&db, LOT_MEASURED).await;
+    assert_eq!(
+        piece.created_by,
+        Some(make_auth().user_id),
+        "委外回仓产匹必须保留真实确认人的归属，不能生成对 self/dept 不可见的无主匹"
+    );
     assert_eq!(piece.weight, Some(dec("21.5")));
     assert_eq!(piece.width, Some(dec("185.0")));
     assert_eq!(piece.gram_weight, Some(dec("200.0")));
@@ -623,6 +956,378 @@ async fn missing_measured_values_keep_piece_null_and_label_names_three_columns()
     assert!(
         msg.contains(&piece.piece_no),
         "message 须带用户可见匹号，实际: {msg}"
+    );
+}
+
+/// 直接渲染与任务受理都须先校验归属，越权不得借缺实测值探出匹号，拒绝不得落任务行。
+#[tokio::test]
+async fn piece_print_task_rejects_out_of_scope_before_measured_validation_without_persisting() {
+    let db = seeded_db().await;
+    let owner = make_auth();
+    let app = build_app(&db, owner.clone());
+    let created = create_receipt(&app, "OSR-220-PRINT-SCOPE", LOT_UNMEASURED, None).await;
+    let receipt_id = created["id"].as_i64().expect("收回单必须返回 id") as i32;
+    confirm_receipt(&app, receipt_id).await;
+    let piece = piece_of_lot(&db, LOT_UNMEASURED).await;
+    assert_eq!(piece.created_by, Some(owner.user_id));
+    assert_eq!(
+        (piece.weight, piece.width, piece.gram_weight),
+        (None, None, None)
+    );
+
+    // 目标仅供同步受理解析：池成员没有设备登记，也不含任何设备地址或命令。
+    // 本用例所有请求都须在任务落库/派发之前拒绝，不把硬件不可达当权限通过。
+    let target_code = "OS220-SCOPE-POOL";
+    print_target::ActiveModel {
+        target_code: Set(target_code.to_string()),
+        display_name: Set("权限契约隔离池".to_string()),
+        kind: Set("cups".to_string()),
+        is_pool: Set(true),
+        pool_members: Set(json!(["OS220-NO-DEVICE"])),
+        default_copies: Set(1),
+        enabled: Set(true),
+        created_at: Set(now().into()),
+        updated_at: Set(now().into()),
+        ..Default::default()
+    }
+    .insert(db.as_ref())
+    .await
+    .expect("同步受理解析用启用目标必须成功落库");
+    let before = print_task::Entity::find()
+        .count(db.as_ref())
+        .await
+        .expect("任务基线可读");
+
+    for ownerless in [false, true] {
+        if ownerless {
+            inventory_piece::ActiveModel {
+                id: Set(piece.id),
+                created_by: Set(None),
+                ..Default::default()
+            }
+            .update(db.as_ref())
+            .await
+            .expect("历史无主匹前置必须落库");
+        }
+        for (name, user_id, scope, members, visible_when_owned) in [
+            ("owner-self", owner.user_id, Some("self"), None, true),
+            ("owner-dept", owner.user_id, Some("dept"), None, true),
+            (
+                "department-member",
+                owner.user_id + 1,
+                Some("dept"),
+                Some(owner.user_id.to_string()),
+                true,
+            ),
+            ("other-self", owner.user_id + 1, Some("self"), None, false),
+            ("other-dept", owner.user_id + 1, Some("dept"), None, false),
+            ("owner-unloaded", owner.user_id, None, None, true),
+            ("other-unloaded", owner.user_id + 1, None, None, false),
+            ("other-all", owner.user_id + 1, Some("all"), None, true),
+        ] {
+            let mut auth = owner.clone();
+            auth.user_id = user_id;
+            auth.data_scope = scope.map(str::to_string);
+            auth.dept_member_user_ids = members.map(Arc::new);
+            let scoped_app = build_app(&db, auth);
+            let visible = scope == Some("all") || (!ownerless && visible_when_owned);
+            let expected_status = if visible {
+                StatusCode::BAD_REQUEST
+            } else {
+                StatusCode::FORBIDDEN
+            };
+            let expected_code = if visible {
+                "VALIDATION_ERROR"
+            } else {
+                "FORBIDDEN"
+            };
+            for (method, path, body) in [
+                (
+                    Method::GET,
+                    format!("/erp/inventory/pieces/{}/print", piece.id),
+                    None,
+                ),
+                (
+                    Method::POST,
+                    "/erp/print-tasks".to_string(),
+                    Some(json!({
+                        "doc_type": "inventory_piece_label",
+                        "doc_id": piece.id,
+                        "target_name": target_code,
+                    })),
+                ),
+            ] {
+                let (status, bytes) = send(&scoped_app, method.clone(), &path, body).await;
+                let error = json_body(&bytes);
+                assert_eq!(
+                    status, expected_status,
+                    "{name} ownerless={ownerless} {method} {path}: {error}"
+                );
+                assert_eq!(error["code"], json!(expected_code));
+                assert!(error.get("data").is_none(), "拒绝不得携带文档/任务 data");
+                let message = error["message"]
+                    .as_str()
+                    .expect("错误必须有 message 字符串");
+                if visible {
+                    for field in [
+                        "重量(weight)",
+                        "幅宽(width)",
+                        "克重(gram_weight)",
+                        piece.piece_no.as_str(),
+                    ] {
+                        assert!(
+                            message.contains(field),
+                            "合法范围须进入实测校验并点名 {field}: {message}"
+                        );
+                    }
+                } else {
+                    for secret in [
+                        piece.piece_no.as_str(),
+                        piece.dye_lot_no.as_str(),
+                        "weight",
+                        "width",
+                        "gram_weight",
+                    ] {
+                        assert!(
+                            !message.contains(secret),
+                            "越权响应不得泄漏匹信息或缺列 {secret}: {message}"
+                        );
+                    }
+                }
+                assert_eq!(
+                    print_task::Entity::find()
+                        .count(db.as_ref())
+                        .await
+                        .expect("拒绝后任务表必须可读"),
+                    before,
+                    "拒绝不能留下 pending/failed 等任务行"
+                );
+                eprintln!(
+                    "[piece-print-accept] case={name} ownerless={ownerless} method={method} status={status} persisted_delta=0 assertions=passed"
+                );
+            }
+
+            // 同一请求者/同一目标下换成不存在的 ID，须到达取数层返回 NOT_FOUND，不能一律 403。
+            let (missing_status, missing_bytes) = send(
+                &scoped_app,
+                Method::POST,
+                "/erp/print-tasks",
+                Some(json!({
+                    "doc_type": "inventory_piece_label", "doc_id": -1, "target_name": target_code,
+                })),
+            )
+            .await;
+            let missing = json_body(&missing_bytes);
+            assert_eq!(
+                missing_status,
+                StatusCode::NOT_FOUND,
+                "任务入口必须可达: {missing}"
+            );
+            assert_eq!(missing["code"], json!("NOT_FOUND"));
+            assert!(missing.get("data").is_none());
+            assert_eq!(
+                print_task::Entity::find()
+                    .count(db.as_ref())
+                    .await
+                    .expect("不存在 ID 拒绝后任务表必须可读"),
+                before
+            );
+        }
+    }
+    let after = inventory_piece::Entity::find_by_id(piece.id)
+        .one(db.as_ref())
+        .await
+        .expect("匹回读必须成功")
+        .expect("拒绝链路不能删除匹");
+    assert_eq!(
+        after.created_by, None,
+        "打印取数不得给历史无主匹猜测并回填归属"
+    );
+    assert_eq!(
+        (after.weight, after.width, after.gram_weight),
+        (None, None, None),
+        "拒绝不得补造实测值"
+    );
+}
+
+/// 同步校验后的归属漂移必须被后台执行腿重新拒绝。
+#[tokio::test]
+async fn print_background_job_rechecks_owner_after_acceptance() {
+    use futures::FutureExt;
+    use std::panic::AssertUnwindSafe;
+    let db = seeded_db().await;
+    let owner = make_auth();
+    let setup_app = build_app(&db, owner.clone());
+    let created = create_receipt(
+        &setup_app,
+        "OSR-220-PRINT-BG",
+        "OS220LOTPRINTBG",
+        Some((dec("12.34"), dec("152.00"), dec("235.00"))),
+    )
+    .await;
+    let receipt_id = created["id"].as_i64().expect("收回单必须返回 id") as i32;
+    confirm_receipt(&setup_app, receipt_id).await;
+    let piece = piece_of_lot(&db, "OS220LOTPRINTBG").await;
+    assert_eq!(piece.created_by, Some(owner.user_id));
+    assert_ne!(
+        (piece.weight, piece.width, piece.gram_weight),
+        (None, None, None),
+        "后台执行用例必须使用已补录实测值的匹，避免把字段校验当权限通过"
+    );
+
+    let isolation_key = uuid::Uuid::new_v4().simple().to_string();
+    let target_code = format!("OS220-BG-SCOPE-{isolation_key}");
+    let function_name = format!("piece_print_scope_{isolation_key}");
+    let trigger_name = format!("{function_name}_trg");
+    print_target::ActiveModel {
+        target_code: Set(target_code.clone()),
+        display_name: Set("后台权限契约隔离池".to_string()),
+        kind: Set("cups".to_string()),
+        is_pool: Set(true),
+        pool_members: Set(json!(["OS220-NO-DEVICE"])),
+        default_copies: Set(1),
+        enabled: Set(true),
+        created_at: Set(now().into()),
+        updated_at: Set(now().into()),
+        ..Default::default()
+    }
+    .insert(db.as_ref())
+    .await
+    .expect("后台执行用例目标必须成功落库");
+
+    let shifted_owner = owner.user_id + 1200;
+    let mut requester = owner.clone();
+    requester.data_scope = Some("self".to_string());
+    let app = build_app(&db, requester);
+    let acceptance = AssertUnwindSafe(async {
+        for sql in [
+            format!(
+                r#"CREATE FUNCTION {function_name}() RETURNS trigger AS $$
+                BEGIN
+                    UPDATE inventory_piece
+                    SET created_by = {shifted_owner}
+                    WHERE id = NEW.doc_id::int;
+                    RETURN NEW;
+                END;
+                $$ LANGUAGE plpgsql"#
+            ),
+            // 唯一目标门阻止进程中止后残留的触发器命中其他用例复用的匹 ID。
+            format!(
+                "CREATE TRIGGER {trigger_name}
+                AFTER INSERT ON print_tasks
+                FOR EACH ROW WHEN (
+                    NEW.doc_type = 'inventory_piece_label'
+                    AND NEW.doc_id = {}
+                    AND NEW.target_name = '{target_code}'
+                ) EXECUTE FUNCTION {function_name}()",
+                piece.id
+            ),
+        ] {
+            db.execute_unprepared(&sql)
+                .await
+                .expect("创建归属漂移触发器失败");
+            eprintln!("[piece-print-background] trigger={trigger_name} install_sql=passed");
+        }
+        tokio::time::timeout(
+            Duration::from_secs(15),
+            send(
+                &app,
+                Method::POST,
+                "/erp/print-tasks",
+                Some(json!({
+                    "doc_type": "inventory_piece_label",
+                    "doc_id": piece.id,
+                    "target_name": target_code,
+                })),
+            ),
+        )
+        .await
+        .expect("打印任务受理未在 15 秒内返回")
+    })
+    .catch_unwind()
+    .await;
+
+    let mut cleanup_errors = Vec::new();
+    for sql in [
+        format!("DROP TRIGGER IF EXISTS {trigger_name} ON print_tasks"),
+        format!("DROP FUNCTION IF EXISTS {function_name}()"),
+    ] {
+        match db.execute_unprepared(&sql).await {
+            Ok(_) => eprintln!("[piece-print-background] cleanup_sql={sql} status=passed"),
+            Err(error) => {
+                eprintln!("[piece-print-background] cleanup_sql={sql} status=failed error={error}");
+                cleanup_errors.push(error.to_string());
+            }
+        }
+    }
+    let (status, bytes) = match acceptance {
+        Ok(response) => response,
+        Err(payload) => std::panic::resume_unwind(payload),
+    };
+    assert!(
+        cleanup_errors.is_empty(),
+        "归属漂移触发器清理失败: {cleanup_errors:?}"
+    );
+    let accepted = json_body(&bytes);
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "受理时归属仍在范围内，且实测值已补录，应成功受理: {accepted}"
+    );
+    let job_id = accepted["data"]["id"]
+        .as_i64()
+        .expect("受理必须返回任务 id") as i32;
+    let shifted = inventory_piece::Entity::find_by_id(piece.id)
+        .one(db.as_ref())
+        .await
+        .expect("归属漂移后匹回读失败")
+        .expect("归属漂移不能删除匹");
+    assert_eq!(
+        shifted.created_by,
+        Some(shifted_owner),
+        "触发器必须让后台腿读到范围外归属"
+    );
+
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let final_body = loop {
+        let (poll_status, poll_bytes) = send(
+            &app,
+            Method::GET,
+            &format!("/erp/print-tasks/{job_id}"),
+            None,
+        )
+        .await;
+        assert_eq!(poll_status, StatusCode::OK, "任务详情端点必须可达");
+        let body = json_body(&poll_bytes);
+        let state = body["data"]["status"]
+            .as_str()
+            .expect("任务详情必须带 status 字符串");
+        if state == "failed" || state == "succeeded" {
+            break body;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "后台任务未在 15 秒内到达终态，最后状态={state}"
+        );
+        sleep(Duration::from_millis(20)).await;
+    };
+    assert_eq!(
+        final_body["data"]["status"],
+        json!("failed"),
+        "后台腿必须因范围外归属失败，不得进入设备派发或误判成功"
+    );
+    let message = final_body["data"]["error_message"]
+        .as_str()
+        .expect("failed 任务必须写 error_message");
+    assert!(
+        message.contains("无权打印该单据（数据范围限制）"),
+        "后台失败原因必须是归属门，而不是无设备目标/字段校验: {message}"
+    );
+    assert!(
+        final_body["data"]
+            .get("external_job_id")
+            .is_some_and(|value| value.is_null()),
+        "越权失败必须显式返回 external_job_id=null 且不得产生外部作业号"
     );
 }
 
