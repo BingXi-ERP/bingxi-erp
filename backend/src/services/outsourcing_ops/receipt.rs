@@ -121,9 +121,14 @@ impl OutsourcingReceiptService {
     }
 
     /// 创建委外收回入库单（draft 状态）
+    ///
+    /// `operator_id` 是本次请求的认证身份（handler 由 `AuthContext.user_id` 透传）：
+    /// 收回单 `created_by` 必须落真实创建人，不得写 NULL——NULL 会让后续按归属人做
+    /// 数据范围判定的列表/详情/追溯把这些单判成"无主"，也让审计无从追责。
     pub async fn create(
         &self,
         req: CreateOutsourcingReceiptRequest,
+        operator_id: Option<i32>,
     ) -> Result<ReceiptModel, AppError> {
         // 收回数量的取值域门（不是负数门）：0 米/0 公斤收回在委外加工里没有业务含义
         // ——空跑、全损耗、录入错误三者在下游会污染成本链（损耗率恒 100% 判异常、
@@ -137,7 +142,7 @@ impl OutsourcingReceiptService {
         Self::validate_create_request(&self.db, &req).await?;
 
         let now = crate::utils::date_utils::utc_now_fixed();
-        let active = Self::build_receipt_active_model(&req, now);
+        let active = Self::build_receipt_active_model(&req, now, operator_id);
 
         active
             .insert(&*self.db)
@@ -239,6 +244,7 @@ impl OutsourcingReceiptService {
     fn build_receipt_active_model(
         req: &CreateOutsourcingReceiptRequest,
         now: chrono::DateTime<chrono::FixedOffset>,
+        operator_id: Option<i32>,
     ) -> ReceiptActiveModel {
         ReceiptActiveModel {
             id: Default::default(),
@@ -276,7 +282,9 @@ impl OutsourcingReceiptService {
             status: Set(outsourcing_receipt_status::DRAFT.to_string()),
             remarks: Set(req.remarks.clone()),
             is_deleted: Set(false),
-            created_by: Set(None),
+            // 创建归属取认证身份（handler 透传），不写 NULL：NULL 会让归属判定判成"无主"。
+            // 未加载身份（如内部脚本未透传）时保持 NULL，由调用方决定是否允许——路由侧恒为 Some。
+            created_by: Set(operator_id),
             created_at: Set(now),
             updated_at: Set(now),
             inspection_id: Set(None),
@@ -654,7 +662,8 @@ impl OutsourcingReceiptService {
             .map_err(|e| AppError::database(format!("委外订单收回状态更新失败: {}", e)))?;
 
         let inspection_id =
-            Self::trigger_quality_inspection(&txn, &updated_receipt, &updated_order).await?;
+            Self::trigger_quality_inspection(&txn, &updated_receipt, &updated_order, operator_id)
+                .await?;
         let final_receipt = if let Some(insp_id) = inspection_id {
             let patch = ReceiptActiveModel {
                 id: sea_orm::ActiveValue::Set(updated_receipt.id),
@@ -679,10 +688,16 @@ impl OutsourcingReceiptService {
     }
 
     /// 委外收回确认后自动创建质检记录，返回质检记录 ID
+    ///
+    /// `operator_id` 是本次确认的认证身份。质检记录的检验人必须是**执行确认的这个人**
+    /// （确认动作就是"收货并判定"的动作），而不是收回单创建人：创建与确认常由不同岗位完成，
+    /// 取创建人等于把检验责任挂到错误账号上。身份缺失时显式报错，不回落到 0 号用户——
+    /// 0 不是合法用户，写进去只会让审计与"按检验人筛选"静默失真。
     async fn trigger_quality_inspection(
         txn: &DatabaseTransaction,
         receipt: &ReceiptModel,
         order: &OrderModel,
+        operator_id: Option<i32>,
     ) -> Result<Option<i32>, AppError> {
         use crate::services::quality_inspection_service::{
             CreateInspectionRecordRequest, QualityInspectionService,
@@ -739,6 +754,15 @@ impl OutsourcingReceiptService {
             None
         };
 
+        // 检验人取本次确认的认证身份；缺失即拒绝建质检记录（不回落到 0 号用户，
+        // 也不回落到收回单创建人——那是另一个人，会污染检验责任归属）。
+        let inspector_id = operator_id.ok_or_else(|| {
+            AppError::internal(format!(
+                "委外收回单 {} 确认时缺少认证身份，无法登记检验人",
+                receipt.receipt_no
+            ))
+        })?;
+
         let req = CreateInspectionRecordRequest {
             inspection_no,
             inspection_type: quality_inspection_type::OUTSOURCING_RECEIPT.to_string(),
@@ -749,7 +773,7 @@ impl OutsourcingReceiptService {
             supplier_id: Some(order.supplier_id),
             customer_id: None,
             inspection_date,
-            inspector_id: receipt.created_by,
+            inspector_id: Some(inspector_id),
             total_qty: receipt.return_quantity,
             inspected_qty: receipt.return_quantity,
             qualified_qty: Some(qualified_qty),
@@ -765,12 +789,7 @@ impl OutsourcingReceiptService {
             piece_id: None,
         };
 
-        let record = QualityInspectionService::create_record_in_txn(
-            txn,
-            req,
-            receipt.created_by.unwrap_or(0),
-        )
-        .await?;
+        let record = QualityInspectionService::create_record_in_txn(txn, req, inspector_id).await?;
 
         if !is_accepted {
             tracing::warn!(

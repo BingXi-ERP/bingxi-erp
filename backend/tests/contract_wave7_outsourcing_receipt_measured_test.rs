@@ -41,7 +41,7 @@ use bingxi_backend::models::status::{
 };
 use bingxi_backend::models::{
     inventory_piece, outsourcing_order, outsourcing_receipt, print_target, print_task,
-    print_template, product, warehouse,
+    print_template, product, quality_inspection_record, warehouse,
 };
 use bingxi_backend::services::piece_domain_service::PIECE_TYPE_DYED;
 use rust_decimal::Decimal;
@@ -521,28 +521,142 @@ async fn split(app: &Router, body: Json) -> (StatusCode, Json) {
 // ① + ② 收回实测值逐列直落匹行（不回落主数据），且该匹能打标签
 // ---------------------------------------------------------------------------
 
+#[tokio::test]
+async fn receipt_confirm_without_actor_rolls_back_receipt_order_piece_voucher_and_inspection() {
+    use bingxi_backend::models::outsourcing_voucher;
+    use bingxi_backend::services::outsourcing_service::OutsourcingReceiptService;
+
+    let db = seeded_db().await;
+    let operator = make_auth();
+    let app = build_app(&db, operator.clone());
+    let created = create_receipt(
+        &app,
+        "OS220-RECEIPT-NO-ACTOR",
+        "OS220LOTNOACTOR",
+        Some((dec("30.0"), dec("185.0"), dec("200.0"))),
+    )
+    .await;
+    let receipt_id = created["id"].as_i64().expect("收回单必须返回 id") as i32;
+    let receipt_before = receipt_row(&db, receipt_id).await;
+    assert_eq!(receipt_before.created_by, Some(operator.user_id));
+    let order_before = outsourcing_order::Entity::find_by_id(ORDER_ID)
+        .one(db.as_ref())
+        .await
+        .expect("读取委外订单初始快照失败")
+        .expect("委外订单种子必须存在");
+    let service = OutsourcingReceiptService::new(db.clone());
+    let err = service
+        .confirm(receipt_id, None)
+        .await
+        .expect_err("缺少确认身份必须拒绝，不得回退到创建人或 0 号用户");
+    eprintln!(
+        "[receipt-actor] missing_actor_error={} receipt_id={receipt_id}",
+        err.error_code()
+    );
+    assert_eq!(err.error_code(), "INTERNAL_ERROR");
+    assert!(
+        err.to_string().contains("缺少认证身份"),
+        "必须命中身份缺失分支，实得 {err}"
+    );
+    assert_eq!(
+        receipt_row(&db, receipt_id).await,
+        receipt_before,
+        "失败确认必须回滚收回单全部字段"
+    );
+    let order_after = outsourcing_order::Entity::find_by_id(ORDER_ID)
+        .one(db.as_ref())
+        .await
+        .expect("失败确认后回读委外订单失败")
+        .expect("委外订单不得丢失");
+    assert_eq!(
+        order_after, order_before,
+        "失败确认必须回滚订单状态、数量与成本"
+    );
+    assert_eq!(
+        inventory_piece::Entity::find()
+            .filter(inventory_piece::Column::DyeLotNo.eq("OS220LOTNOACTOR"))
+            .count(db.as_ref())
+            .await
+            .expect("回读产匹数量失败"),
+        0,
+        "失败确认不得遗留产匹"
+    );
+    assert_eq!(
+        outsourcing_voucher::Entity::find()
+            .filter(outsourcing_voucher::Column::OutsourcingOrderId.eq(ORDER_ID))
+            .count(db.as_ref())
+            .await
+            .expect("回读委外凭证数量失败"),
+        0,
+        "失败确认不得遗留入库或损耗凭证"
+    );
+    assert_eq!(
+        quality_inspection_record::Entity::find()
+            .filter(quality_inspection_record::Column::RelatedType.eq("outsourcing_receipt"))
+            .filter(quality_inspection_record::Column::RelatedId.eq(receipt_id))
+            .count(db.as_ref())
+            .await
+            .expect("回读自动质检数量失败"),
+        0,
+        "失败确认不得遗留自动质检记录"
+    );
+    confirm_receipt(&app, receipt_id).await;
+    assert_eq!(
+        piece_of_lot(&db, "OS220LOTNOACTOR").await.created_by,
+        Some(operator.user_id)
+    );
+    eprintln!("[receipt-actor] authenticated_retry=passed receipt_id={receipt_id}");
+}
+
 /// 列表、按 ID 追溯与按 ID 打印必须使用相同的归属范围；身份在处理器契约层注入，完整认证/RBAC 由 E2E 验证。
 #[tokio::test]
 async fn receipt_piece_list_trace_and_print_share_owner_and_department_scope() {
     let db = seeded_db().await;
     let owner = make_auth();
+    let other_user_id = owner.user_id + 1;
+    let mut creator = owner.clone();
+    creator.user_id = other_user_id;
+    creator.username = "receipt_scope_creator".to_string();
+    let creator_app = build_app(&db, creator);
     let app = build_app(&db, owner.clone());
+    eprintln!(
+        "[piece-scope] create_actor={other_user_id} confirm_actor={} expected_piece_owner={}",
+        owner.user_id, owner.user_id
+    );
     let created = create_receipt(
-        &app,
+        &creator_app,
         "OSR-220-SCOPE",
         LOT_MEASURED,
         Some((dec("21.5"), dec("185.0"), dec("200.0"))),
     )
     .await;
     let receipt_id = created["id"].as_i64().expect("收回单必须返回 id") as i32;
+    // 创建归属必须由认证身份落库（不是手工种入的夹具）：写 NULL 会让归属判定判成"无主"。
+    assert_eq!(
+        receipt_row(&db, receipt_id).await.created_by,
+        Some(other_user_id),
+        "收回单创建归属必须取创建请求的认证身份"
+    );
     confirm_receipt(&app, receipt_id).await;
     let piece = piece_of_lot(&db, LOT_MEASURED).await;
     assert_eq!(
         piece.created_by,
         Some(owner.user_id),
-        "确认回仓必须保留产匹归属"
+        "产匹归属必须取确认人，而非收回单创建人"
     );
-    let other_user_id = owner.user_id + 1;
+    // 自动质检的检验人同样取确认人（确认即判定），不得回落创建人、更不得回落 0 号用户。
+    let inspection = quality_inspection_record::Entity::find()
+        .filter(quality_inspection_record::Column::RelatedType.eq("outsourcing_receipt"))
+        .filter(quality_inspection_record::Column::RelatedId.eq(receipt_id))
+        .one(db.as_ref())
+        .await
+        .expect("查询自动质检记录失败")
+        .expect("确认收回单必须产出一条质检记录");
+    assert_eq!(
+        inspection.inspector_id,
+        Some(owner.user_id),
+        "质检检验人必须取确认人，而非收回单创建人或 0 号用户"
+    );
 
     for (name, user_id, scope, members, can_read) in [
         ("owner-self", owner.user_id, Some("self"), None, true),
