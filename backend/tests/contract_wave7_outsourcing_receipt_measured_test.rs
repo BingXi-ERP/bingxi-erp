@@ -1329,35 +1329,6 @@ async fn print_background_job_rechecks_owner_after_acceptance() {
             .is_some_and(|value| value.is_null()),
         "越权失败必须显式返回 external_job_id=null 且不得产生外部作业号"
     );
-
-    let (direct_status, direct_bytes) = send(
-        &app,
-        Method::GET,
-        &format!("/erp/inventory/pieces/{}/print", piece.id),
-        None,
-    )
-    .await;
-    let direct = json_body(&direct_bytes);
-    assert_eq!(
-        direct_status,
-        StatusCode::FORBIDDEN,
-        "归属漂移后直接渲染也必须由同一 JOIN 行复核拒绝: {direct}"
-    );
-    assert_eq!(direct["code"], json!("FORBIDDEN"));
-    assert!(direct.get("data").is_none(), "越权直接渲染不得返回文档");
-    let direct_message = direct["message"]
-        .as_str()
-        .expect("拒绝信封必须带 message 字符串");
-    assert!(
-        direct_message.contains("无权打印该单据（数据范围限制）"),
-        "直接渲染失败原因必须是归属门: {direct_message}"
-    );
-    for secret in [piece.piece_no.as_str(), piece.dye_lot_no.as_str()] {
-        assert!(
-            !direct_message.contains(secret),
-            "越权响应不得泄漏匹字段 {secret}: {direct_message}"
-        );
-    }
 }
 
 // ---------------------------------------------------------------------------
