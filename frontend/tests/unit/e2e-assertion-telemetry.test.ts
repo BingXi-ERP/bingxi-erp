@@ -47,6 +47,13 @@ describe('零断言门禁', () => {
     expect(result.stdout).toContain('E2E-ZERO-ASSERT-COUNT 1');
   });
 
+  it('拒绝多份报告计数相互抵消', () => {
+    const result = run('count-cancel-run');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('stats 执行数=0 与报告树执行用例数=1 不一致');
+    expect(result.stderr).toContain('stats 跳过数=0 与报告树跳过用例数=1 不一致');
+  });
+
   it('缺 JSON 报告时不默认通过', () => {
     const result = run('empty-shard-run');
     expect(result.status).toBe(2);

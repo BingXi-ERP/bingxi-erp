@@ -401,6 +401,8 @@ function modeZeroAssertion(opts) {
   let checkedPassed = 0;
   for (const { file, report } of reports) {
     const stats = statsFromJson(report);
+    let reportTreeExecuted = 0;
+    let reportTreeSkipped = 0;
     statsExecuted += stats.executed;
     statsSkipped += stats.skipped;
     const specs = [];
@@ -409,9 +411,11 @@ function modeZeroAssertion(opts) {
       const label = `文件=${specFile} 标题=${titlePath.join(" > ")}（取自报告 ${file}）`;
       for (const test of spec.tests || []) {
         if (test.status === "skipped") {
+          reportTreeSkipped++;
           treeSkipped++;
           continue;
         }
+        reportTreeExecuted++;
         treeExecuted++;
         const results = Array.isArray(test.results) ? test.results : [];
         if (results.length === 0) {
@@ -437,6 +441,16 @@ function modeZeroAssertion(opts) {
           }
         }
       }
+    }
+    if (reportTreeExecuted !== stats.executed) {
+      offenders.push(
+        `报告 ${file} stats 执行数=${stats.executed} 与报告树执行用例数=${reportTreeExecuted} 不一致`,
+      );
+    }
+    if (reportTreeSkipped !== stats.skipped) {
+      offenders.push(
+        `报告 ${file} stats 跳过数=${stats.skipped} 与报告树跳过用例数=${reportTreeSkipped} 不一致`,
+      );
     }
   }
 
