@@ -11,24 +11,25 @@ import { request } from './request';
 /**
  * 钻取：客户 → 订单的订单行。
  * 键集与类型对齐后端 backend/src/services/bi_analysis_ops/drilldown.rs 的 json! 构造点：
- * order_id 为整数、amount 经 dec_to_f64 出 JSON number（非 rust_decimal 字符串）、
+ * order_id 为整数、amount 经 dec_to_money_string 出十进制字符串（BiMoney，非 JSON number）、
  * date 为 YYYY-MM-DD 字符串（无值时为空串）。
  */
 export interface DrilldownCustomerOrderItem {
   order_id: number;
-  amount: number;
+  amount: BiMoney;
   date: string;
 }
 
 /**
  * 钻取：产品 → 订单的订单行。
  * 键集与类型对齐后端 backend/src/services/bi_analysis_ops/drilldown.rs 的 json! 构造点：
- * quantity 与 amount 均经 dec_to_f64 出 JSON number；此端点不输出日期键。
+ * quantity 经 dec_to_f64 出 JSON number；amount 经 dec_to_money_string 出十进制字符串（BiMoney）；
+ * 此端点不输出日期键。
  */
 export interface DrilldownProductOrderItem {
   order_id: number;
   quantity: number;
-  amount: number;
+  amount: BiMoney;
 }
 
 /**
@@ -73,20 +74,28 @@ export interface PivotResult {
   [key: string]: unknown;
 }
 
+/**
+ * 金额出参口径（与 backend/src/services/bi_analysis_ops/types.rs 逐字段同源）：
+ * 金额一律 `string`（十进制文本，源自聚合查询的 `Decimal`），`number` 只留给
+ * 数量/占比/增长率这类非金额量。金额写成 `number` 会让 `formatCurrency` 拿到
+ * 已被二进制改写的末位，`toFixed`/`toLocaleString` 直接抛错或显示错值。
+ */
+export type BiMoney = string;
+
 /** 时间序列点 */
 export interface TimeSeriesPoint {
   period: string;
-  total_amount: number;
+  total_amount: BiMoney;
   order_count: number;
   quantity: number;
-  profit_amount: number;
+  profit_amount: BiMoney;
 }
 
 /** 客户排行 */
 export interface CustomerRank {
   customer_id: number;
   customer_name: string;
-  total_amount: number;
+  total_amount: BiMoney;
   order_count: number;
   percentage: number;
 }
@@ -97,7 +106,7 @@ export interface ProductRank {
   product_name: string;
   product_code: string;
   category: string;
-  total_amount: number;
+  total_amount: BiMoney;
   quantity: number;
   order_count: number;
 }
@@ -105,7 +114,7 @@ export interface ProductRank {
 /** 区域统计 */
 export interface RegionStat {
   region: string;
-  total_amount: number;
+  total_amount: BiMoney;
   order_count: number;
   customer_count: number;
 }
@@ -113,26 +122,26 @@ export interface RegionStat {
 /** 品类统计 */
 export interface CategoryStat {
   category: string;
-  total_amount: number;
+  total_amount: BiMoney;
   percentage: number;
 }
 
 /** 利润分析 */
 export interface ProfitAnalysis {
-  total_revenue: number;
-  total_cost?: number;
-  total_profit?: number;
+  total_revenue: BiMoney;
+  total_cost?: BiMoney;
+  total_profit?: BiMoney;
   gross_margin?: number;
   order_count: number;
-  avg_order_value: number;
+  avg_order_value: BiMoney;
 }
 
 /** KPI 概览 */
 export interface KpiSummary {
-  total_sales: number;
+  total_sales: BiMoney;
   order_count: number;
   customer_count: number;
-  avg_order_value: number;
+  avg_order_value: BiMoney;
   /** 同比增长率百分比；后端无可比同期基期时为 null（非 0%） */
   yoy_growth: number | null;
   /** 环比增长率百分比；后端无可比上月基期时为 null（非 0%） */

@@ -51,6 +51,29 @@ export function formatDecimalAmount(
 }
 
 /**
+ * 十进制文本展示格式化：把后端 DecimalWire（十进制字符串）按千分位分组并去除小数尾零，
+ * 全程在字符串域完成，**不经 Number 中转**——`Number`/`Intl.NumberFormat` 会先做二进制转换，
+ * 把超过 2^53 或高标度的金额末位改写（如 9007199254740993 会被就近成 ...992）。
+ * 入参必须是十进制字符串（可带前导负号、整数部分、可选小数部分）；
+ * 科学计数法（1e3）、空白、NaN、number 类型一律视为脏数据并显式抛出，避免静默显示错值。
+ * 调用方：BI 图表 tooltip/轴标签、只读金额文本展示；不参与落库回写。
+ */
+export function formatDecimalText(value: string): string {
+  if (typeof value !== 'string') {
+    throw new Error(`formatDecimalText 仅接受十进制字符串，收到 ${typeof value}: ${String(value)}`);
+  }
+  if (!/^-?\d+(?:\.\d+)?$/.test(value)) {
+    throw new Error(`formatDecimalText 收到非十进制文本: ${value}`);
+  }
+  const negative = value.startsWith('-');
+  const unsigned = negative ? value.slice(1) : value;
+  const [integer = '', fraction = ''] = unsigned.split('.');
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const decimals = fraction.replace(/0+$/, '');
+  return `${negative ? '-' : ''}${grouped}${decimals === '' ? '' : `.${decimals}`}`;
+}
+
+/**
  * 写线格式（编辑态 number → DecimalWire string）。
  * undefined = 缺值 ⇒ 返回 undefined，由载荷构造处省略键（严禁伪造 0/'' 上送）；
  * 0 是合法业务值，会被如实转成 "0" 与「缺值」可区分。
