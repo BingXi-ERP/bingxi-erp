@@ -42,6 +42,23 @@ export const MINIAPP_LOGIN_PATH = `${API_BASE_PATH}/auth/miniapp/login`
 
 export const DASHBOARD_OVERVIEW_PATH = `${API_BASE_PATH}/dashboard/overview`
 
+/** Read-only aggregates: none of these endpoints returns page/page_size/total.
+ * BI retains a code:0/message/data envelope inside ApiResponse; parse both layers separately.
+ */
+export const BI_SALES_BY_TIME_PATH = `${API_BASE_PATH}/bi/sales/by-time`
+
+export const BI_SALES_KPI_PATH = `${API_BASE_PATH}/bi/sales/kpi`
+
+export const BI_SALES_BY_CUSTOMER_PATH = `${API_BASE_PATH}/bi/sales/by-customer`
+
+export const BI_SALES_BY_PRODUCT_PATH = `${API_BASE_PATH}/bi/sales/by-product`
+
+export const PAGE_VIEW_DAILY_PATH = `${API_BASE_PATH}/page-view/stats/by-day`
+
+export const COLOR_CARD_DAILY_PATH = `${API_BASE_PATH}/color-cards/statistics/daily`
+
+export const DASHBOARD_SALES_STATS_PATH = `${API_BASE_PATH}/dashboard/sales-stats`
+
 export const CUSTOMERS_PATH = `${API_BASE_PATH}/crm/customers`
 
 export const CUSTOMER_DETAIL_PATH = `${CUSTOMERS_PATH}/{id}`

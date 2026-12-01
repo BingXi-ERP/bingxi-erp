@@ -147,6 +147,21 @@ describe('WorkspacePage', () => {
     expect(navigateTo).toHaveBeenCalledWith({ url: '/features/search/pages/index/index' })
   })
 
+  it('shows the data center entry only with a real data-center read key and opens its registered route', async () => {
+    const denied = mount(WorkspacePage, { global })
+    await flushPromises()
+    expect(denied.find('[data-test="workspace-data-center"]').exists()).toBe(false)
+
+    session.can.mockImplementation((permission: string | string[]) => {
+      const required = Array.isArray(permission) ? permission : [permission]
+      return required.includes('bi-analysis:read')
+    })
+    const permitted = mount(WorkspacePage, { global })
+    await flushPromises()
+    await permitted.find('[data-test="workspace-data-center"]').trigger('click')
+    expect(navigateTo).toHaveBeenCalledWith({ url: '/features/data-center/pages/index/index' })
+  })
+
   it.each([
     [
       '403 permission denial',

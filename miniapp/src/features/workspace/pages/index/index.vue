@@ -51,6 +51,14 @@
         >
           {{ t('workspace.search') }}
         </PermissionButton>
+        <WButton
+          v-if="canReadDataCenter(session.can)"
+          data-test="workspace-data-center"
+          block
+          @click="openDataCenter"
+        >
+          {{ t('workspace.dataCenter') }}
+        </WButton>
         <PermissionButton
           permission="orders:create"
           :can="session.can"
@@ -88,6 +96,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useSessionStore } from '../../../auth'
+import { canReadDataCenter } from '../../../data-center'
 import { SEARCH_READ_PERMISSIONS } from '../../../search'
 import { logger } from '../../../../shared/api/logger'
 import { isAppError } from '../../../../shared/api/response'
@@ -97,6 +106,7 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
 import ListPageTemplate from '../../../../shared/ui/templates/ListPageTemplate.vue'
+import WButton from '../../../../shared/ui/wot/WButton.vue'
 import { useDashboard } from '../../composables/useDashboard'
 
 const session = useSessionStore()
@@ -117,6 +127,10 @@ function openOrders() {
 
 function openSearch() {
   uni.navigateTo({ url: '/features/search/pages/index/index' })
+}
+
+function openDataCenter() {
+  uni.navigateTo({ url: '/features/data-center/pages/index/index' })
 }
 
 function createOrder() {

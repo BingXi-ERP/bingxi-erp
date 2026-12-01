@@ -155,6 +155,18 @@
       "style": {
         "navigationBarTitleText": "图片搜索"
       }
+    },
+    {
+      "path": "features/data-center/pages/index/index",
+      "style": {
+        "navigationBarTitleText": "数据中心"
+      }
+    },
+    {
+      "path": "features/data-center/pages/ranking/index",
+      "style": {
+        "navigationBarTitleText": "销售排行"
+      }
     }
   ],
   "tabBar": {
