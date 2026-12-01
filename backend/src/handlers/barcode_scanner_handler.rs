@@ -13,6 +13,7 @@ use crate::models::inventory_piece;
 // 批次 236 v13 P1-1：库存裁片状态常量接入（规则 0）
 use crate::models::status::inventory_piece as piece_status;
 use crate::services::scan_inbound::{ScanInboundCommand, register_scanned_roll};
+use crate::utils::data_scope::check_resource_owner_by_member_scope;
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 
@@ -53,6 +54,7 @@ pub struct ScanHistoryQuery {
 
 pub async fn scan_to_ship_get(
     State(state): State<AppState>,
+    auth: AuthContext,
     Query(query): Query<ScanToShipQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     // 如果没有 barcode 参数，返回扫码记录列表
@@ -73,18 +75,20 @@ pub async fn scan_to_ship_get(
     let order_id = query
         .order_id
         .ok_or_else(|| AppError::validation_displayable("扫码发货缺少 order_id 参数"))?;
-    scan_to_ship_impl(state, barcode, order_id).await
+    scan_to_ship_impl(state, &auth, barcode, order_id).await
 }
 
 pub async fn scan_to_ship_post(
     State(state): State<AppState>,
+    auth: AuthContext,
     Json(req): Json<ScanToShipRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
-    scan_to_ship_impl(state, req.barcode, req.order_id).await
+    scan_to_ship_impl(state, &auth, req.barcode, req.order_id).await
 }
 
 async fn scan_to_ship_impl(
     state: AppState,
+    auth: &AuthContext,
     barcode: String,
     _order_id: i32,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
@@ -95,6 +99,21 @@ async fn scan_to_ship_impl(
         .one(&txn)
         .await?
         .ok_or_else(|| AppError::not_found("未找到该条码对应的布卷"))?;
+
+    // 扫码出库与列表/拆匹共用归属判据，受限范围不得发货他人或无主布卷。
+    let ctx = auth.to_data_scope_context();
+    if !check_resource_owner_by_member_scope(&ctx, piece.created_by) {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            piece_id = piece.id,
+            resource_owner = ?piece.created_by,
+            "拒绝扫码出库：布卷归属不在调用方数据范围内"
+        );
+        return Err(AppError::permission_denied(
+            "无权对该布卷扫码出库（数据范围限制）",
+        ));
+    }
 
     if piece.status == piece_status::SHIPPED {
         return Err(AppError::bad_request("该布卷已发货"));
@@ -156,6 +175,7 @@ pub struct ShipByPieceNoRequest {
 /// batch-13 P3: 按匹号发货
 pub async fn ship_by_piece_no(
     State(state): State<AppState>,
+    auth: AuthContext,
     Json(req): Json<ShipByPieceNoRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let txn = state.db.begin().await?;
@@ -165,6 +185,21 @@ pub async fn ship_by_piece_no(
         .one(&txn)
         .await?
         .ok_or_else(|| AppError::not_found("未找到该匹号对应的布卷"))?;
+
+    // 按匹发货与列表/拆匹共用归属判据，受限范围不得发货他人或无主布卷。
+    let ctx = auth.to_data_scope_context();
+    if !check_resource_owner_by_member_scope(&ctx, piece.created_by) {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            piece_id = piece.id,
+            resource_owner = ?piece.created_by,
+            "拒绝按匹发货：布卷归属不在调用方数据范围内"
+        );
+        return Err(AppError::permission_denied(
+            "无权对该布卷按匹发货（数据范围限制）",
+        ));
+    }
 
     if piece.status == piece_status::SHIPPED {
         return Err(AppError::bad_request("该布卷已发货"));

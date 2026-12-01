@@ -31,8 +31,8 @@ use axum::{
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::{
-    inventory_piece_handler, outsourcing_handler, piece_split_handler, print_handler,
-    print_task_handler,
+    barcode_scanner_handler, inventory_piece_handler, outsourcing_handler, piece_split_handler,
+    print_handler, print_task_handler,
 };
 use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::models::status::{
@@ -152,6 +152,15 @@ fn build_app(db: &Arc<sea_orm::DatabaseConnection>, auth: AuthContext) -> Router
         .route(
             "/erp/print-tasks/{id}",
             get(print_task_handler::get_print_task),
+        )
+        // 扫码出库 / 按匹号发货：两个写端点共用同一归属判据（#95）
+        .route(
+            "/erp/scanner/scan-to-ship",
+            post(barcode_scanner_handler::scan_to_ship_post),
+        )
+        .route(
+            "/erp/scanner/ship-by-piece",
+            post(barcode_scanner_handler::ship_by_piece_no),
         )
         .with_state(state)
         .layer(axum::middleware::from_fn_with_state(auth, inject_auth))
@@ -2309,4 +2318,146 @@ async fn m0075_column_shape_and_positive_check_are_live() {
         leftovers.is_empty(),
         "被 CHECK 拒掉的写入应零落库（不得留下半行）"
     );
+}
+
+// ---------------------------------------------------------------------------
+// ⑧ 扫码出库 / 按匹发货的归属门（#95）：两个写端点都必须按行级归属判据拦截，
+//    受限范围不得把他人或无主布卷置为 SHIPPED，拒绝时库内零变化；All 范围可正常发货。
+// ---------------------------------------------------------------------------
+
+async fn scan_to_ship(app: &Router, barcode: &str, order_id: i32) -> (StatusCode, Json) {
+    let (status, bytes) = send(
+        app,
+        Method::POST,
+        "/erp/scanner/scan-to-ship",
+        Some(json!({ "barcode": barcode, "order_id": order_id })),
+    )
+    .await;
+    (status, json_body(&bytes))
+}
+
+async fn ship_by_piece(app: &Router, piece_no: &str, order_id: i32) -> (StatusCode, Json) {
+    // 结构体字段是 `_order_id`（私有占位），线缆键名以 serde 实际反序列化为准；
+    // 同时给两种写法，避免因前导下划线处理差异导致缺必填字段。
+    let (status, bytes) = send(
+        app,
+        Method::POST,
+        "/erp/scanner/ship-by-piece",
+        Some(json!({
+            "piece_no": piece_no,
+            "order_id": order_id,
+            "_order_id": order_id,
+        })),
+    )
+    .await;
+    (status, json_body(&bytes))
+}
+
+async fn piece_status_of(db: &Arc<sea_orm::DatabaseConnection>, id: i32) -> inventory_piece::Model {
+    inventory_piece::Entity::find_by_id(id)
+        .one(db.as_ref())
+        .await
+        .expect("回读布卷失败")
+        .expect("布卷必须存在")
+}
+
+#[tokio::test]
+async fn scanner_ship_endpoints_reject_out_of_scope_pieces_and_allow_in_scope() {
+    let db = seeded_db().await;
+    // 三匹：本人所有 / 他人所有 / 历史无主，全部初始 AVAILABLE
+    for (id, piece_no, owner) in [
+        (131, "OS220-SCAN-OWN", Some(221)),
+        (132, "OS220-SCAN-OTHER", Some(999)),
+        (133, "OS220-SCAN-NULL", None),
+    ] {
+        seed_parent(
+            &db,
+            ParentSeed {
+                id,
+                piece_no,
+                dye_lot_no: "OS220LOTSCAN",
+                width: Some(dec("185.0")),
+                gram_weight: Some(dec("200.0")),
+                weight: Some(dec("20.0")),
+                created_by: owner,
+            },
+        )
+        .await;
+    }
+
+    // 受限范围（self，user 222）对三个端点入口都必须拒绝且零写入
+    let mut restricted = make_auth();
+    restricted.user_id = 222;
+    restricted.data_scope = Some("self".to_string());
+    let restricted_app = build_app(&db, restricted);
+
+    for (piece_id, piece_no, barcode) in [
+        (131, "OS220-SCAN-OWN", "OS220-SCAN-OWN"),
+        (132, "OS220-SCAN-OTHER", "OS220-SCAN-OTHER"),
+        (133, "OS220-SCAN-NULL", "OS220-SCAN-NULL"),
+    ] {
+        let before = piece_status_of(&db, piece_id).await;
+
+        let (status, v) = scan_to_ship(&restricted_app, barcode, ORDER_ID).await;
+        eprintln!("[scanner-gate] case=scan-to-ship piece={piece_no} status={status}");
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "扫码出库越权必须 403，信封: {v}"
+        );
+        assert_eq!(v["code"], json!("FORBIDDEN"));
+        assert_eq!(
+            piece_status_of(&db, piece_id).await,
+            before,
+            "扫码出库被拒后布卷任一字段不得变化（{piece_no}）"
+        );
+
+        let (status, v) = ship_by_piece(&restricted_app, piece_no, ORDER_ID).await;
+        eprintln!("[scanner-gate] case=ship-by-piece piece={piece_no} status={status}");
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "按匹发货越权必须 403，信封: {v}"
+        );
+        assert_eq!(v["code"], json!("FORBIDDEN"));
+        assert_eq!(
+            piece_status_of(&db, piece_id).await,
+            before,
+            "按匹发货被拒后布卷任一字段不得变化（{piece_no}）"
+        );
+    }
+
+    // All 范围（本人 221）可正常发货：扫码出库改 status，按匹发货同样改 status
+    let operator_app = build_app(&db, make_auth());
+    let (status, v) = scan_to_ship(&operator_app, "OS220-SCAN-OWN", ORDER_ID).await;
+    eprintln!("[scanner-gate] case=scan-to-ship-allowed status={status}");
+    assert_eq!(status, StatusCode::OK, "All 范围扫码出库应成功，信封: {v}");
+    assert_eq!(
+        piece_status_of(&db, 131).await.status,
+        piece_status::SHIPPED.to_string(),
+        "扫码出库成功后布卷状态必须落 SHIPPED"
+    );
+
+    let (status, v) = ship_by_piece(&operator_app, "OS220-SCAN-OTHER", ORDER_ID).await;
+    eprintln!("[scanner-gate] case=ship-by-piece-allowed status={status}");
+    assert_eq!(status, StatusCode::OK, "All 范围按匹发货应成功，信封: {v}");
+    assert_eq!(
+        piece_status_of(&db, 132).await.status,
+        piece_status::SHIPPED.to_string(),
+        "按匹发货成功后布卷状态必须落 SHIPPED"
+    );
+
+    // 已发货再扫必须被状态门拦下（归属门在前，状态门仍生效）
+    let (status, v) = scan_to_ship(&operator_app, "OS220-SCAN-OWN", ORDER_ID).await;
+    eprintln!("[scanner-gate] case=scan-to-ship-twice status={status}");
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "重复扫码出库必须 400，信封: {v}"
+    );
+
+    // 不存在的条码仍是 404，不能被归属门改写成 403（错误语义不可串）
+    let (status, v) = scan_to_ship(&operator_app, "OS220-SCAN-MISSING", ORDER_ID).await;
+    eprintln!("[scanner-gate] case=scan-to-ship-missing status={status}");
+    assert_eq!(status, StatusCode::NOT_FOUND, "未知条码必须 404，信封: {v}");
 }
