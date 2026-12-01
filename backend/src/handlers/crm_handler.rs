@@ -1863,11 +1863,12 @@ pub async fn get_forecast_accuracy(
 /// GET /api/v1/erp/crm/opportunities/weighted-forecast - 加权销售预测
 pub async fn get_weighted_forecast(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Query(params): Query<OwnerQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let service = CrmService::new(state.db.clone());
-    let result = service.weighted_forecast(params.owner_id).await?;
+    let result = service.weighted_forecast(&ctx, params.owner_id).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(result)?)))
 }
 

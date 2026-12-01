@@ -788,9 +788,15 @@ impl CrmService {
     /// V15 P1 18.2-D4：加权销售预测（加权预测金额 = 商机金额 × 赢率（win_probability / 100）；返回所有 open 状态商机的加权预测汇总与明细。）
     pub async fn weighted_forecast(
         &self,
+        scope: &DataScopeContext,
         owner_id: Option<i32>,
     ) -> Result<WeightedForecastResult, AppError> {
-        let mut query = crm_opportunity::Entity::find();
+        let mut query = apply_department_scope(
+            crm_opportunity::Entity::find(),
+            scope,
+            crm_opportunity::Column::OwnerId,
+            crm_opportunity::Column::DepartmentId,
+        );
         if let Some(oid) = owner_id {
             query = query.filter(crm_opportunity::Column::OwnerId.eq(oid));
         }
