@@ -144,11 +144,13 @@ pub const SUPPORTED_DOC_TYPES: &[&str] = &[
     "inventory_piece_label",
 ];
 
-/// 已启用行级归属门的打印单据类型（财务单据与成品布匹标签，表模型均含 created_by）。
+/// 已启用行级归属门的打印单据类型（财务单据与成品布匹标签、物流运单）。
 ///
-/// 判定逻辑：`get_print_data` 中，除 `inventory_piece_label` 外的类型先按实体主键取
-/// `created_by` 列值，经 `check_resource_owner_by_member_scope` 做单行归属门；标签类型改为在
-/// `get_inventory_piece_label_print_data` 的单次 JOIN 行上复核同一归属，避免预检与装配两次查询
+/// 判定逻辑：`get_print_data` 中，`inventory_piece_label` 与 `logistics_waybill` 之外的类型
+/// 先按实体主键取 `created_by` 列值，经 `check_resource_owner_by_member_scope` 做单行归属门；
+/// 标签类型改为在 `get_inventory_piece_label_print_data` 的单次 JOIN 行上复核同一归属，
+/// 运单类型在 `get_logistics_waybill_print_data` 装配行上复用 LogisticsService
+/// `ensure_waybill_visible`（归属由父单 created_by 推导），避免预检与装配两次查询
 /// 之间的归属漂移。不在调用方数据范围内的单据返回 403（固定脱敏常量），不降级为空结果。
 /// 后续工单扩展其他域只需在此登记 doc_type，由 `ensure_print_row_scope` 对三集合之外的
 /// doc_type 留 error 痕点名，登记缺口从此可查。
@@ -160,6 +162,10 @@ pub const PRINT_SCOPE_GATED: &[&str] = &[
     "ap_reconciliation",
     "ar_collection",
     "ar_reconciliation",
+    // 归属由父单（order_type → sales_order/purchase_order 的 created_by）推导，表自身无归属列；
+    // 通用 created_by 直取门在 get_print_data 跳过，装配行上复用 LogisticsService
+    // ensure_waybill_visible（与列表/详情腿同一判定器），越权 403。
+    "logistics_waybill",
     "inventory_piece_label",
 ];
 
@@ -177,8 +183,6 @@ pub const PRINT_SCOPE_NO_OWNER: &[&str] = &[
     "bulk_color_approval",
     // quality_inspection_record 表无归属用户列
     "quality_inspection_record",
-    // logistics_waybill 表无归属用户列
-    "logistics_waybill",
     // unqualified_product 表无归属用户列
     "unqualified_product",
     // purchase_inspection 表无归属用户列
@@ -296,6 +300,11 @@ impl PrintService {
             return Ok(());
         }
         let db = self.db.as_ref();
+        // logistics_waybill 归属由父单推导（表无 created_by），通用直取门在此跳过；
+        // 正常路径由 get_logistics_waybill_print_data 在装配行上复用 ensure_waybill_visible。
+        if doc_type == "logistics_waybill" {
+            return Ok(());
+        }
         let owner = match doc_type {
             "voucher" => crate::models::voucher::Entity::find_by_id(doc_id)
                 .one(db)
@@ -369,7 +378,7 @@ impl PrintService {
         doc_type: &str,
         doc_id: i32,
     ) -> Result<PrintData, AppError> {
-        if doc_type != "inventory_piece_label" {
+        if doc_type != "inventory_piece_label" && doc_type != "logistics_waybill" {
             self.ensure_print_row_scope(ctx, doc_type, doc_id).await?;
         }
         match doc_type {
@@ -399,7 +408,7 @@ impl PrintService {
             "purchase_return" => self.get_purchase_return_print_data(doc_id).await,
             "outsourcing_order" => self.get_outsourcing_order_print_data(doc_id).await,
             "outsourcing_receipt" => self.get_outsourcing_receipt_print_data(doc_id).await,
-            "logistics_waybill" => self.get_logistics_waybill_print_data(doc_id).await,
+            "logistics_waybill" => self.get_logistics_waybill_print_data(ctx, doc_id).await,
             "certificate_of_origin" => self.get_certificate_of_origin_print_data(doc_id).await,
             "export_customs_declaration" => {
                 self.get_export_customs_declaration_print_data(doc_id).await
