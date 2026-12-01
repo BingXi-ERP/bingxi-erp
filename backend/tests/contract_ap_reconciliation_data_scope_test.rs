@@ -1798,7 +1798,8 @@ async fn invoice_relations_gate_foreign_invoice_and_scope_payment_rows() {
         let members_csv = with_mate.then(|| format!("{},{}", f.op, f.mate));
         let app = build_app(&f.db, auth_for(f.op, name, scope, members_csv.as_deref()));
 
-        // 拒绝：他人发票 403，信封不回显关联明细
+        // 他人发票：self/dept 403 且信封不回显关联明细；All 范围放行
+        // （ensure_visible_by_scope 对 all 不过滤归属，付费行应为 want_pay 全集）
         let (status, v) = send(
             &app,
             Method::GET,
@@ -1806,12 +1807,33 @@ async fn invoice_relations_gate_foreign_invoice_and_scope_payment_rows() {
             None,
         )
         .await;
-        assert_eq!(
-            status,
-            StatusCode::FORBIDDEN,
-            "{name}: 他人发票关联必须 403: {v}"
-        );
-        assert_forbidden(&v, &format!("{name}/foreign-invoice"));
+        if scope == Some("all") {
+            assert_eq!(
+                status,
+                StatusCode::OK,
+                "{name}: All 范围查他人发票关联应 200: {v}"
+            );
+            let rows = v["data"].as_array().expect("data 必须是关联数组");
+            let mut pay_ids: Vec<i32> = rows
+                .iter()
+                .filter(|r| r["source_type"] == json!("PAYMENT"))
+                .map(|r| r["source_id"].as_i64().expect("付款行须带 source_id") as i32)
+                .collect();
+            pay_ids.sort_unstable();
+            let mut want = want_pay.clone();
+            want.sort_unstable();
+            assert_eq!(
+                pay_ids, want,
+                "{name}: All 范围付款行必须恰为全量可见集合 {v}"
+            );
+        } else {
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "{name}: 他人发票关联必须 403: {v}"
+            );
+            assert_forbidden(&v, &format!("{name}/foreign-invoice"));
+        }
 
         // 对照：不存在发票 404（归属门不是 blanket 拒绝）
         let (nf_status, nf) = send(
