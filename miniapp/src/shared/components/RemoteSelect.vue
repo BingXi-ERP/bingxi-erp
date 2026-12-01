@@ -48,6 +48,30 @@ interface RemoteSelectOption {
   label: string
 }
 
+/**
+ * loader 是选项的唯一数据源，返回值必须逐项严格校验：非数组、缺键、错类型一律显式抛错，
+ * 由 load 的 catch 统一落错误态与日志；空数组只可能是 loader 真实返回的合法空结果。
+ */
+function assertOptions(value: unknown): RemoteSelectOption[] {
+  if (!Array.isArray(value)) {
+    throw new Error('RemoteSelect loader must resolve to an array of options')
+  }
+  value.forEach((option: unknown, index) => {
+    if (
+      typeof option !== 'object' ||
+      option === null ||
+      Array.isArray(option) ||
+      !Number.isInteger((option as Record<string, unknown>).id) ||
+      typeof (option as Record<string, unknown>).label !== 'string'
+    ) {
+      throw new Error(
+        `RemoteSelect loader option ${index} must contain an integer id and a string label`,
+      )
+    }
+  })
+  return value as RemoteSelectOption[]
+}
+
 const props = withDefaults(
   defineProps<{
     loader: (keyword: string) => Promise<RemoteSelectOption[]>
@@ -85,10 +109,10 @@ async function load(): Promise<void> {
   try {
     const loaded = await props.loader(keyword.value)
     if (disposed || current !== requestId) return
-    options.value = loaded
+    options.value = assertOptions(loaded)
   } catch (cause) {
     if (disposed || current !== requestId) return
-    options.value = []
+    // 失败不伪造空选项列表：保留上一次有效结果（被错误态遮挡），错误与日志如实暴露失败。
     error.value = 'remoteSelect.loadFailed'
     logger.error('remoteSelect.load_failed', {
       reason: cause instanceof Error ? cause.message : String(cause),

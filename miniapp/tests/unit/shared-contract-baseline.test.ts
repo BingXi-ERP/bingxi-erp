@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../src/shared/api/client'
+import { AppError, isAppError } from '../../src/shared/api/response'
 import { createTranslator, dictionaries, type MessageKey } from '../../src/shared/i18n'
 import { normalizePaginatedEnvelope, normalizeSalesReturnStatus } from '../../src/shared/trade'
 
@@ -61,6 +62,35 @@ describe('shared API contract baseline', () => {
     await expect(apiClient.getPaginated('/api/v1/erp/products')).rejects.toThrow(
       'Paginated response is missing items array',
     )
+  })
+
+  it('converts malformed paginated payloads into the shared AppError model', async () => {
+    request.mockResolvedValueOnce({
+      statusCode: 200,
+      data: { code: 200, data: { content: [], pageNo: 1, totalPage: 0 } },
+      header: {},
+    })
+    const failure = await apiClient
+      .getPaginated('/api/v1/erp/products')
+      .catch((cause: unknown) => cause)
+
+    expect(isAppError(failure)).toBe(true)
+    expect(failure).toBeInstanceOf(AppError)
+    expect(failure).toMatchObject({ code: 'INVALID_RESPONSE', name: 'AppError' })
+    expect((failure as Error).message).toContain('Paginated response is missing items array')
+
+    request.mockResolvedValueOnce({
+      statusCode: 200,
+      data: { code: 200, data: { items: [], total: 0, page: 1, page_size: '20' } },
+      header: {},
+    })
+    const typeFailure = await apiClient
+      .getPaginated('/api/v1/erp/products')
+      .catch((cause: unknown) => cause)
+
+    expect(isAppError(typeFailure)).toBe(true)
+    expect(typeFailure).toMatchObject({ code: 'INVALID_RESPONSE' })
+    expect((typeFailure as Error).message).toContain('Paginated response page_size must be')
   })
 })
 

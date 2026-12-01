@@ -1,5 +1,5 @@
 // miniapp/src/shared/api/client.ts
-import { normalizePaginatedEnvelope } from '../trade'
+import { normalizePaginatedEnvelope, type PaginatedEnvelope } from '../trade'
 import { runtimeConfig } from '../config/runtime'
 import { AUTH_ME_PATH } from './contracts'
 import { CSRF_KEY, csrfQueue } from './csrf'
@@ -420,6 +420,28 @@ async function download(path: string, options?: RequestOptions): Promise<Downloa
   })
 }
 
+/**
+ * 分页信封校验只放在客户端边界：normalizePaginatedEnvelope 抛出的裸 Error 在这里转成统一
+ * AppError（INVALID_RESPONSE），不让非统一错误越过 shared/api 边界；合法响应原样返回。
+ */
+async function requestPaginated<T = unknown>(config: RequestConfig): Promise<PaginatedEnvelope<T>> {
+  const payload = await request<unknown>(config)
+  try {
+    return normalizePaginatedEnvelope<T>(payload)
+  } catch (cause) {
+    if (isAppError(cause)) throw cause
+    logger.warn('response.malformed_paginated_envelope', {
+      method: config.method,
+      path: config.path,
+    })
+    const message = cause instanceof Error ? cause.message : String(cause)
+    throw new AppError({
+      code: 'INVALID_RESPONSE',
+      message: `Invalid paginated response: ${message}`,
+    })
+  }
+}
+
 export const apiClient = {
   get: <T = unknown>(path: string, query?: Record<string, unknown>, options?: RequestOptions) =>
     request<T>({ method: 'GET', path: resolveApiPath(path, options?.pathParams), query }),
@@ -428,11 +450,11 @@ export const apiClient = {
     query?: Record<string, unknown>,
     options?: RequestOptions,
   ) =>
-    request<unknown>({
+    requestPaginated<T>({
       method: 'GET',
       path: resolveApiPath(path, options?.pathParams),
       query,
-    }).then((payload) => normalizePaginatedEnvelope<T>(payload)),
+    }),
   post: <T = unknown>(path: string, data?: unknown, options?: RequestOptions) =>
     request<T>({ method: 'POST', path: resolveApiPath(path, options?.pathParams), data }),
   put: <T = unknown>(path: string, data?: unknown, options?: RequestOptions) =>

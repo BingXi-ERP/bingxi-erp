@@ -71,6 +71,47 @@ describe('RemoteSelect', () => {
     expect(wrapper.find('[data-test="error"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="option-3"]').exists()).toBe(true)
   })
+  it('rejects a non-array loader payload instead of falling back to an empty option list', async () => {
+    const loader = vi.fn().mockResolvedValueOnce({ items: [{ id: 1, label: 'Supplier A' }] })
+    const wrapper = mount(RemoteSelect, {
+      props: { loader, modelValue: null },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="empty"]').exists()).toBe(false)
+    expect(errorSpy).toHaveBeenCalledWith('[miniapp] remoteSelect.load_failed', {
+      reason: 'RemoteSelect loader must resolve to an array of options',
+    })
+  })
+
+  it('rejects loader options with missing keys or wrong types on every load', async () => {
+    const loader = vi
+      .fn()
+      .mockResolvedValueOnce([{ id: 1 }])
+      .mockResolvedValueOnce([
+        { id: 1, label: 'Supplier A' },
+        { id: '2', label: 'Supplier B' },
+      ])
+    const wrapper = mount(RemoteSelect, {
+      props: { loader, modelValue: null },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="error-message"]').text()).toBe('选项加载失败，请重试')
+    expect(wrapper.findAll('[data-test^="option-"]')).toHaveLength(0)
+    expect(errorSpy).toHaveBeenCalledWith('[miniapp] remoteSelect.load_failed', {
+      reason: 'RemoteSelect loader option 0 must contain an integer id and a string label',
+    })
+
+    await wrapper.get('[data-test="retry"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="error"]').exists()).toBe(true)
+    expect(errorSpy).toHaveBeenCalledWith('[miniapp] remoteSelect.load_failed', {
+      reason: 'RemoteSelect loader option 1 must contain an integer id and a string label',
+    })
+  })
 })
 
 describe('FieldGroup', () => {
