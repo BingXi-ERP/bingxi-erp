@@ -979,7 +979,7 @@ pub struct OrderStatisticsQuery {
 }
 
 pub async fn get_order_statistics(
-    _auth: AuthContext,
+    auth: AuthContext,
     State(state): State<AppState>,
     Query(q): Query<OrderStatisticsQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
@@ -996,8 +996,9 @@ pub async fn get_order_statistics(
         params.insert("customer_id".to_string(), serde_json::Value::from(v));
     }
 
+    let data_scope_ctx = auth.to_data_scope_context();
     let statistics = sales_service
-        .get_order_statistics(serde_json::Value::Object(params))
+        .get_order_statistics(serde_json::Value::Object(params), Some(&data_scope_ctx))
         .await?;
 
     Ok(Json(ApiResponse::success(statistics)))

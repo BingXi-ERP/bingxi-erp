@@ -215,10 +215,13 @@ fn stats_service(db: sea_orm::DatabaseConnection) -> SalesService {
 async fn order_statistics_date_range_pushdown_returns_only_in_window_row() {
     let svc = stats_service(setup_stats_db().await);
     let stats = svc
-        .get_order_statistics(serde_json::json!({
-            "start_date": "2026-01-01",
-            "end_date": "2026-01-31"
-        }))
+        .get_order_statistics(
+            serde_json::json!({
+                "start_date": "2026-01-01",
+                "end_date": "2026-01-31"
+            }),
+            None,
+        )
         .await
         .expect("统计查询应成功");
 
@@ -240,7 +243,7 @@ async fn order_statistics_date_range_pushdown_returns_only_in_window_row() {
 async fn order_statistics_without_date_range_returns_all_rows() {
     let svc = stats_service(setup_stats_db().await);
     let stats = svc
-        .get_order_statistics(serde_json::json!({}))
+        .get_order_statistics(serde_json::json!({}), None)
         .await
         .expect("统计查询应成功");
     assert_eq!(as_count(&stats, "total_orders"), 2, "无区间应回全量 2 单");
@@ -256,7 +259,7 @@ async fn order_statistics_without_date_range_returns_all_rows() {
 async fn order_statistics_invalid_date_returns_validation_error_not_500() {
     let svc = stats_service(setup_stats_db().await);
     let err = svc
-        .get_order_statistics(serde_json::json!({ "start_date": "2026-13-99" }))
+        .get_order_statistics(serde_json::json!({ "start_date": "2026-13-99" }), None)
         .await
         .expect_err("非法日期必须被拒绝");
     assert_eq!(err.error_code(), "VALIDATION_ERROR", "实际: {err:?}");

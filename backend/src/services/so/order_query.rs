@@ -523,6 +523,7 @@ impl SalesService {
     pub async fn get_order_statistics(
         &self,
         query: serde_json::Value,
+        data_scope: Option<&DataScopeContext>,
     ) -> Result<serde_json::Value, AppError> {
         use sea_orm::QuerySelect;
 
@@ -552,7 +553,20 @@ impl SalesService {
             .and_then(|v| v.as_i64())
             .map(|v| v as i32);
 
-        let mut query = SalesOrderEntity::find()
+        let mut query = SalesOrderEntity::find();
+
+        // 统计口径必须与订单列表同源：聚合前按登录者行级数据范围过滤，
+        // 否则受限范围可拿全库销售金额汇总（跨 owner/跨部门越权读）。
+        if let Some(ctx) = data_scope {
+            query = apply_department_scope(
+                query,
+                ctx,
+                sales_order::Column::CreatedBy,
+                sales_order::Column::DepartmentId,
+            );
+        }
+
+        let mut query = query
             .select_only()
             .column_as(sales_order::Column::Id.count(), "total_orders")
             .column_as(sales_order::Column::TotalAmount.sum(), "total_amount");
