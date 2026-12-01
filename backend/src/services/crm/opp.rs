@@ -17,8 +17,8 @@ use crate::models::status::crm_opportunity as opp_status;
 use crate::models::status::crm_lead as lead_status;
 // V15 P0-S01：行级数据权限工具
 use crate::utils::data_scope::{
-    DataScope, DataScopeContext, PoolVisibility, apply_data_scope, apply_department_scope,
-    apply_department_scope_with_pool, check_resource_owner,
+    apply_data_scope, apply_department_scope, apply_department_scope_with_pool,
+    check_resource_owner, DataScope, DataScopeContext, PoolVisibility,
 };
 use crate::utils::error::AppError;
 use crate::utils::xlsx_export::XlsxTable;

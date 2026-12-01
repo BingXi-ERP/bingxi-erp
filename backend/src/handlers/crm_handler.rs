@@ -18,8 +18,8 @@ use crate::utils::field_mask;
 use crate::utils::messages::biz_msg;
 use crate::utils::response::ApiResponse;
 use axum::{
-    Json,
     extract::{Multipart, Path, Query, State},
+    Json,
 };
 use chrono::Datelike;
 // 归属门需按主键取行：find_by_id 由 EntityTrait 提供，不入作用域则方法不可见
@@ -2230,14 +2230,12 @@ mod export_row_shape_guard_tests {
             "extra".to_string(),
         ]]);
         let pii_fields: &[&str] = &["col_a"];
-        assert!(
-            apply_default_export_actions(
-                &mut t2,
-                &COLUMNS,
-                &[(pii_fields, ExportColumnAction::MaskPhone)]
-            )
-            .is_err()
-        );
+        assert!(apply_default_export_actions(
+            &mut t2,
+            &COLUMNS,
+            &[(pii_fields, ExportColumnAction::MaskPhone)]
+        )
+        .is_err());
     }
 
     #[test]
