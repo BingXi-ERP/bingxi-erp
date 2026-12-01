@@ -21,6 +21,7 @@ use crate::services::ap_reconciliation_ops::types::{
     AutoReconciliationResult, GenerateReconciliationRequest,
 };
 use crate::services::ap_reconciliation_service::ApReconciliationService;
+use crate::utils::data_scope::apply_data_scope;
 use crate::utils::error::AppError;
 
 impl ApReconciliationService {
@@ -30,20 +31,33 @@ impl ApReconciliationService {
         start_date: NaiveDate,
         end_date: NaiveDate,
         user_id: i32,
+        ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> Result<Vec<AutoReconciliationResult>, AppError> {
         // P3 维度 6 修复（批次 87）：补 LIMIT 兜底防止全表加载
         let suppliers = Self::fetch_all_suppliers(&self.db).await?;
         let supplier_ids: Vec<i32> = suppliers.iter().map(|s| s.id).collect();
 
         // v12 批次 39 修复：批量预加载所有供应商的发票数和付款数，避免 for_each_concurrent 内逐个 count（N+1，2N 次查询）
-        let invoice_counts =
-            Self::fetch_invoice_counts_by_supplier(&self.db, &supplier_ids, start_date, end_date)
-                .await?;
-        let payment_counts =
-            Self::fetch_payment_counts_by_supplier(&self.db, &supplier_ids, start_date, end_date)
-                .await?;
+        // 行级数据范围下推：计数只统计可见归属行，与 generate_reconciliation 的汇总口径一致。
+        let invoice_counts = Self::fetch_invoice_counts_by_supplier(
+            &self.db,
+            &supplier_ids,
+            start_date,
+            end_date,
+            ctx,
+        )
+        .await?;
+        let payment_counts = Self::fetch_payment_counts_by_supplier(
+            &self.db,
+            &supplier_ids,
+            start_date,
+            end_date,
+            ctx,
+        )
+        .await?;
 
         let results = Arc::new(Mutex::new(Vec::new()));
+        let ctx = Arc::new(ctx.clone());
 
         stream::iter(suppliers)
             .for_each_concurrent(10, |sup| {
@@ -52,6 +66,7 @@ impl ApReconciliationService {
                 // v12 批次 39 修复：克隆预加载的计数 map 供并发任务读取（避免在闭包内查询 DB）
                 let invoice_counts = invoice_counts.clone();
                 let payment_counts = payment_counts.clone();
+                let ctx = ctx.clone();
                 async move {
                     let result = Self::process_supplier_reconciliation(
                         db,
@@ -61,6 +76,7 @@ impl ApReconciliationService {
                         end_date,
                         invoice_counts,
                         payment_counts,
+                        &ctx,
                     )
                     .await;
                     let mut results_guard = results.lock().await;
@@ -92,28 +108,34 @@ impl ApReconciliationService {
         supplier_ids: &[i32],
         start_date: NaiveDate,
         end_date: NaiveDate,
+        ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> Result<std::collections::HashMap<i32, usize>, AppError> {
         if supplier_ids.is_empty() {
             return Ok(std::collections::HashMap::<i32, usize>::new());
         }
-        Ok(ap_invoice::Entity::find()
-            .filter(ap_invoice::Column::SupplierId.is_in(supplier_ids.to_vec()))
-            .filter(ap_invoice::Column::InvoiceStatus.is_not_in([
-                crate::models::status::general::common::STATUS_CANCELLED,
-                crate::models::status::general::common::STATUS_DRAFT,
-            ]))
-            .filter(ap_invoice::Column::InvoiceDate.gte(start_date))
-            .filter(ap_invoice::Column::InvoiceDate.lte(end_date))
-            .all(db)
-            .await?
-            .into_iter()
-            .fold(
-                std::collections::HashMap::<i32, usize>::new(),
-                |mut acc, inv| {
-                    *acc.entry(inv.supplier_id).or_default() += 1;
-                    acc
-                },
-            ))
+        Ok(apply_data_scope(
+            ap_invoice::Entity::find()
+                .filter(ap_invoice::Column::SupplierId.is_in(supplier_ids.to_vec()))
+                .filter(ap_invoice::Column::InvoiceStatus.is_not_in([
+                    crate::models::status::general::common::STATUS_CANCELLED,
+                    crate::models::status::general::common::STATUS_DRAFT,
+                ]))
+                .filter(ap_invoice::Column::InvoiceDate.gte(start_date))
+                .filter(ap_invoice::Column::InvoiceDate.lte(end_date)),
+            ctx,
+            ap_invoice::Column::CreatedBy,
+            ap_invoice::Column::CreatedBy,
+        )
+        .all(db)
+        .await?
+        .into_iter()
+        .fold(
+            std::collections::HashMap::<i32, usize>::new(),
+            |mut acc, inv| {
+                *acc.entry(inv.supplier_id).or_default() += 1;
+                acc
+            },
+        ))
     }
 
     async fn fetch_payment_counts_by_supplier(
@@ -121,28 +143,34 @@ impl ApReconciliationService {
         supplier_ids: &[i32],
         start_date: NaiveDate,
         end_date: NaiveDate,
+        ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> Result<std::collections::HashMap<i32, usize>, AppError> {
         if supplier_ids.is_empty() {
             return Ok(std::collections::HashMap::<i32, usize>::new());
         }
-        Ok(ap_payment::Entity::find()
-            .filter(ap_payment::Column::SupplierId.is_in(supplier_ids.to_vec()))
-            .filter(
-                ap_payment::Column::PaymentStatus
-                    .eq(crate::models::status::general::payment::PAYMENT_CONFIRMED),
-            )
-            .filter(ap_payment::Column::PaymentDate.gte(start_date))
-            .filter(ap_payment::Column::PaymentDate.lte(end_date))
-            .all(db)
-            .await?
-            .into_iter()
-            .fold(
-                std::collections::HashMap::<i32, usize>::new(),
-                |mut acc, pay| {
-                    *acc.entry(pay.supplier_id).or_default() += 1;
-                    acc
-                },
-            ))
+        Ok(apply_data_scope(
+            ap_payment::Entity::find()
+                .filter(ap_payment::Column::SupplierId.is_in(supplier_ids.to_vec()))
+                .filter(
+                    ap_payment::Column::PaymentStatus
+                        .eq(crate::models::status::general::payment::PAYMENT_CONFIRMED),
+                )
+                .filter(ap_payment::Column::PaymentDate.gte(start_date))
+                .filter(ap_payment::Column::PaymentDate.lte(end_date)),
+            ctx,
+            ap_payment::Column::CreatedBy,
+            ap_payment::Column::CreatedBy,
+        )
+        .all(db)
+        .await?
+        .into_iter()
+        .fold(
+            std::collections::HashMap::<i32, usize>::new(),
+            |mut acc, pay| {
+                *acc.entry(pay.supplier_id).or_default() += 1;
+                acc
+            },
+        ))
     }
 
     fn build_auto_reconciliation_request(
@@ -209,6 +237,7 @@ impl ApReconciliationService {
         }
     }
 
+    #[allow(clippy::too_many_arguments, reason = "7 业务参 + ctx 数据范围随行")]
     async fn process_supplier_reconciliation(
         db: Arc<DatabaseConnection>,
         sup: supplier::Model,
@@ -217,6 +246,7 @@ impl ApReconciliationService {
         end_date: NaiveDate,
         invoice_counts: std::collections::HashMap<i32, usize>,
         payment_counts: std::collections::HashMap<i32, usize>,
+        ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> AutoReconciliationResult {
         let supplier_id = sup.id;
         // v12 批次 39 修复：从预加载的计数 map 中取，避免循环内逐个 count（N+1）
@@ -226,7 +256,7 @@ impl ApReconciliationService {
         let service = ApReconciliationService::new(db);
         let req = Self::build_auto_reconciliation_request(&sup, start_date, end_date);
 
-        match service.generate_reconciliation(req, user_id).await {
+        match service.generate_reconciliation(req, user_id, ctx).await {
             Ok(rec) => Self::build_success_reconciliation_result(
                 rec,
                 supplier_id,
