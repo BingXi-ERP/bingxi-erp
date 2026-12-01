@@ -180,13 +180,28 @@ pub async fn create_color_price(
 
 /// GET /api/v1/erp/color-prices/:id - 色号价格详情
 pub async fn get_color_price(
-    _auth: AuthContext,
+    auth: AuthContext,
     State(state): State<AppState>,
     Path(id): Path<i64>,
 ) -> Result<Json<ApiResponse<ColorPriceDetail>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let service = ColorPriceCrudService::from_state(&state);
 
     let m = service.get_by_id(id).await.map_err(crud_err)?;
+    // 列表侧 list_color_prices 已按 CreatedBy 下推 data_scope；详情同实体必须对称，
+    // 否则可绕过列表直接按 ID 读取他人客户专属底价。
+    if !check_resource_owner_by_member_scope(&ctx, m.created_by) {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            price_id = id,
+            resource_owner = ?m.created_by,
+            "拒绝色号价格详情读取：归属不在调用方数据范围内"
+        );
+        return Err(AppError::permission_denied(
+            "无权读取该色号价格（数据范围限制）",
+        ));
+    }
     Ok(Json(ApiResponse::success(model_to_detail(m))))
 }
 
@@ -259,10 +274,29 @@ pub async fn approve_color_price(
 
 /// GET /api/v1/erp/color-prices/:id/history - 价格历史
 pub async fn get_color_price_history(
-    _auth: AuthContext,
+    auth: AuthContext,
     State(state): State<AppState>,
     Path(id): Path<i64>,
 ) -> Result<Json<ApiResponse<PagedResponse<PriceHistoryItem>>>, AppError> {
+    let ctx = auth.to_data_scope_context();
+
+    // 价格历史表无归属列，可见性继承父价格实体；与 list_tiers 的父门同构。
+    let parent = product_color_price::Entity::find_by_id(id)
+        .one(&*state.db)
+        .await
+        .map_err(|e| AppError::database(e.to_string()))?
+        .ok_or_else(|| AppError::not_found("色号价格不存在"))?;
+    if !check_resource_owner_by_member_scope(&ctx, parent.created_by) {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            price_id = id,
+            resource_owner = ?parent.created_by,
+            "拒绝色号价格历史读取：父价格归属不在调用方数据范围内"
+        );
+        return Err(AppError::permission_denied("无权查看该资源的关联数据"));
+    }
+
     let service = ColorPriceHistoryService::from_state(&state);
 
     let (items, total) = service
