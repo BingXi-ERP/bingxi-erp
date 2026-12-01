@@ -52,7 +52,7 @@ pub async fn refresh_token(
     let token = extract_refresh_token(&state, &headers, &jar)?;
     let claims = validate_refresh_claims(&state, &token).await?;
 
-    let auth_service = AuthService::new(state.db.clone(), state.jwt_secret.clone());
+    let auth_service = AuthService::new(state.db.clone(), state.jwt_secret.clone())?;
     let (new_token, new_session_id, new_refresh_token) =
         generate_new_tokens(&state, &auth_service, &claims)?;
     revoke_old_token(&state, &token, &claims).await;

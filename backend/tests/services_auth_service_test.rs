@@ -7,7 +7,7 @@ use chrono::{Duration, Utc};
 use jsonwebtoken::{EncodingKey, Header, encode};
 use std::sync::Once;
 
-// jsonwebtoken 11.0: 进程级 CryptoProvider 安装（仅执行一次）
+// 进程级 CryptoProvider 安装（仅执行一次）
 static INIT_CRYPTO: Once = Once::new();
 fn ensure_crypto_provider() {
     INIT_CRYPTO.call_once(|| {
@@ -26,12 +26,8 @@ fn verify_pwd_ok(plain: &str, hash: &str) -> bool {
 
 // P9-1: 集中 encode 调用，避免 4 处重复 .expect
 fn encode_test_token(claims: &AppClaims, secret: &str) -> String {
-    encode(
-        &Header::default(),
-        claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .expect("P9-1: 测试夹具 令牌编码失败")
+    let key = EncodingKey::from_secret(secret.as_bytes()).expect("P9-1: 测试夹具 密钥构造失败");
+    encode(&Header::default(), claims, &key).expect("P9-1: 测试夹具 令牌编码失败")
 }
 
 fn validate_test_token(token: &str, secret: &str) -> AppClaims {
