@@ -2,12 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { TestCase, TestResult, TestStep } from '@playwright/test/reporter';
 import AssertionTelemetryReporter, {
   ASSERTION_TELEMETRY_NAME,
 } from '../../e2e/assertion-telemetry-reporter';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const root = resolve(HERE, '..', '..');
+const root = resolve(HERE, '..', '..', '..');
 const script = resolve(root, 'scripts', 'ci', 'check-e2e-shard-red-forensics.mjs');
 const fixtures = resolve(root, 'scripts', 'ci', 'fixtures', 'e2e-shard-forensics');
 
@@ -51,18 +52,18 @@ describe('零断言门禁', () => {
 describe('断言遥测 Reporter', () => {
   it('累计 expect 步骤并写入唯一附件', () => {
     const reporter = new AssertionTelemetryReporter();
-    const test = { expectedStatus: 'passed' } as never;
+    const test = { expectedStatus: 'passed' } as TestCase;
     const result = {
       status: 'passed',
       workerIndex: 2,
       retry: 1,
       attachments: [{ name: ASSERTION_TELEMETRY_NAME, contentType: 'text/plain' }],
-    };
+    } as TestResult;
 
-    reporter.onStepEnd(test, result as never, { category: 'expect' } as never);
-    reporter.onStepEnd(test, result as never, { category: 'expect' } as never);
-    reporter.onStepEnd(test, result as never, { category: 'test.step' } as never);
-    reporter.onTestEnd(test, result as never);
+    reporter.onStepEnd(test, result, { category: 'expect' } as TestStep);
+    reporter.onStepEnd(test, result, { category: 'expect' } as TestStep);
+    reporter.onStepEnd(test, result, { category: 'test.step' } as TestStep);
+    reporter.onTestEnd(test, result);
 
     expect(result.attachments).toHaveLength(1);
     const payload = JSON.parse(result.attachments[0]!.body!.toString('utf8'));
