@@ -1,0 +1,78 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import AssertionTelemetryReporter, {
+  ASSERTION_TELEMETRY_NAME,
+} from '../../e2e/assertion-telemetry-reporter';
+
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const root = resolve(HERE, '..', '..');
+const script = resolve(root, 'scripts', 'ci', 'check-e2e-shard-red-forensics.mjs');
+const fixtures = resolve(root, 'scripts', 'ci', 'fixtures', 'e2e-shard-forensics');
+
+function run(scenario: string) {
+  return spawnSync(
+    process.execPath,
+    [script, '--mode', 'zero-assertion', '--artifacts', resolve(fixtures, scenario)],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    }
+  );
+}
+
+describe('零断言门禁', () => {
+  it('接受带运行时断言计数的报告', () => {
+    const result = run('assert-ok-run');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('共核 1 个执行用例、1 个通过 result');
+  });
+
+  it('拒绝运行时零断言用例', () => {
+    const result = run('zero-assert-run');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('运行时断言计数为 0');
+  });
+
+  it('拒绝缺失断言遥测的报告', () => {
+    const result = run('missing-telemetry-run');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('断言遥测附件数=0');
+  });
+
+  it('缺 JSON 报告时不默认通过', () => {
+    const result = run('empty-shard-run');
+    expect(result.status).toBe(2);
+    expect(result.stdout).toContain('E2E-FORENSICS-SKIP');
+  });
+});
+
+describe('断言遥测 Reporter', () => {
+  it('累计 expect 步骤并写入唯一附件', () => {
+    const reporter = new AssertionTelemetryReporter();
+    const test = { expectedStatus: 'passed' } as never;
+    const result = {
+      status: 'passed',
+      workerIndex: 2,
+      retry: 1,
+      attachments: [{ name: ASSERTION_TELEMETRY_NAME, contentType: 'text/plain' }],
+    };
+
+    reporter.onStepEnd(test, result as never, { category: 'expect' } as never);
+    reporter.onStepEnd(test, result as never, { category: 'expect' } as never);
+    reporter.onStepEnd(test, result as never, { category: 'test.step' } as never);
+    reporter.onTestEnd(test, result as never);
+
+    expect(result.attachments).toHaveLength(1);
+    const payload = JSON.parse(result.attachments[0]!.body!.toString('utf8'));
+    expect(payload).toEqual({
+      schema: 1,
+      assertionCount: 2,
+      expectedStatus: 'passed',
+      resultStatus: 'passed',
+      workerIndex: 2,
+      retry: 1,
+    });
+  });
+});
