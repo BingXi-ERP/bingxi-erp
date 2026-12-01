@@ -253,6 +253,14 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "bi-analysis",
     "dashboard",
     "sales-analysis",
+    // 页面访问统计读面（`GET /page-view/stats`、`GET /page-view/stats/by-day`）：`page-view` 在
+    // utils/path_utils.rs 里是根级直接资源（is_misc_direct_resource），seg3 即资源码，运行时键
+    // `page-view:read`。它是与 `bi-analysis` 并列的另一条资源码，`bi-analysis:*` 不覆盖它。
+    // 未登记即权限目录勾不到、种子授不了（矩阵闸门①直接判红），除超管通配外任何岗位读
+    // 页面访问统计一律 403。读授权与 `bi-analysis` 读授权同批岗位（见
+    // init_service_ops/permission.rs 各域分组）；`data_analyst` 持 `bi-analysis:*` 通配，
+    // 已覆盖本键，不再单列授权行。记录写入面 `POST /page-view` 按方法派生 create，本轮不授。
+    "page-view",
     // ===== 通知与 OA 域 =====
     "notifications",
     "email-templates",

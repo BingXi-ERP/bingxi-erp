@@ -69,7 +69,6 @@ me
 occupational-health
 optimize-inventory
 order-related
-page-view
 permission-delegations
 pollution-monitoring
 pollution-permits
