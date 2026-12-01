@@ -46,7 +46,9 @@ pub async fn record_tracking_event(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let ctx = auth.to_data_scope_context();
     let service = LogisticsService::new(state.db.clone());
-    let model = service.record_tracking_event(waybill_id, event, &ctx).await?;
+    let model = service
+        .record_tracking_event(waybill_id, event, &ctx)
+        .await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(model)?)))
 }
 

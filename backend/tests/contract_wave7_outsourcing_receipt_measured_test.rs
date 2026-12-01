@@ -23,11 +23,11 @@
 mod test_common;
 
 use axum::{
+    Router,
     body::Body,
-    http::{header, Method, Request, StatusCode},
+    http::{Method, Request, StatusCode, header},
     response::Response,
     routing::{get, post, put},
-    Router,
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::{
@@ -49,11 +49,11 @@ use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, ConnectionTrait, DbBackend, EntityTrait,
     PaginatorTrait, QueryFilter, Statement, Value,
 };
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 use std::io::Read;
 use std::str::FromStr;
 use std::sync::Arc;
-use tokio::time::{sleep, Duration, Instant};
+use tokio::time::{Duration, Instant, sleep};
 use tower::ServiceExt;
 
 // ---------------------------------------------------------------------------

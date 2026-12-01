@@ -102,19 +102,19 @@ impl LogisticsService {
         waybill: &logistics_waybill::Model,
     ) -> Result<Option<i32>, AppError> {
         match waybill.order_type.as_deref() {
-            Some("purchase_order") => Ok(
-                crate::models::purchase_order::Entity::find_by_id(waybill.order_id)
-                    .one(&*self.db)
-                    .await?
-                    .map(|po| po.created_by),
-            ),
+            Some("purchase_order") => Ok(crate::models::purchase_order::Entity::find_by_id(
+                waybill.order_id,
+            )
+            .one(&*self.db)
+            .await?
+            .map(|po| po.created_by)),
             // 建单默认写 sales_order 语义（未显式设 order_type 的历史行也按销售订单解析）
-            None | Some("sales_order") => Ok(
-                crate::models::sales_order::Entity::find_by_id(waybill.order_id)
-                    .one(&*self.db)
-                    .await?
-                    .and_then(|so| so.created_by),
-            ),
+            None | Some("sales_order") => Ok(crate::models::sales_order::Entity::find_by_id(
+                waybill.order_id,
+            )
+            .one(&*self.db)
+            .await?
+            .and_then(|so| so.created_by)),
             Some(other) => {
                 tracing::warn!(
                     waybill_id = waybill.id,
@@ -144,7 +144,9 @@ impl LogisticsService {
                 scope = ?ctx.scope,
                 "物流运单数据范围校验拒绝"
             );
-            return Err(AppError::permission_denied("无权访问该运单（数据范围限制）"));
+            return Err(AppError::permission_denied(
+                "无权访问该运单（数据范围限制）",
+            ));
         }
         Ok(())
     }
