@@ -26,10 +26,10 @@
 //!
 //! TEST_DATABASE_URL 缺失/指 sqlite 时 setup_test_db 夹具直接 panic（不静默 skip、不回退）。
 
-use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
+use axum::Json;
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::sales_order_handler;
 use bingxi_backend::middleware::auth_context::AuthContext;
