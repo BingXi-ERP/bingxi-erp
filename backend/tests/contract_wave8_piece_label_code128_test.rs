@@ -128,10 +128,14 @@ fn docx_media_pngs(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
     for i in 0..archive.len() {
         let mut file = archive.by_index(i).expect("docx zip 条目可读");
-        if file.name().starts_with("word/media/") && file.name().ends_with(".png") {
+        let name = file.name_raw().to_vec();
+        if name.starts_with(b"word/media/") && name.ends_with(b".png") {
             let mut buf = Vec::new();
             file.read_to_end(&mut buf).expect("media 条目可读为字节");
-            out.push((file.name().to_string(), buf));
+            out.push((
+                String::from_utf8(name).expect("media 条目名应为 UTF-8"),
+                buf,
+            ));
         }
     }
     out
@@ -144,7 +148,7 @@ fn docx_document_xml(bytes: &[u8]) -> String {
     let mut xml = String::new();
     for i in 0..archive.len() {
         let mut file = archive.by_index(i).expect("docx zip 条目可读");
-        if file.name() == "word/document.xml" {
+        if file.name_raw() == b"word/document.xml" {
             file.read_to_string(&mut xml)
                 .expect("document.xml 应为 UTF-8");
         }

@@ -207,7 +207,7 @@ fn docx_document_xml(bytes: &[u8]) -> String {
     let mut xml = String::new();
     for i in 0..archive.len() {
         let mut file = archive.by_index(i).expect("docx zip 条目可读");
-        if file.name() == "word/document.xml" {
+        if file.name_raw() == b"word/document.xml" {
             file.read_to_string(&mut xml)
                 .expect("document.xml 应为 UTF-8");
         }

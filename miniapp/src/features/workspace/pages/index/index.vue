@@ -30,6 +30,21 @@
           </view>
         </view>
 
+        <view
+          class="workspace__entry"
+          data-test="workspace-notifications"
+          @click="openNotifications"
+        >
+          <text>{{ t('notifications.title') }}</text>
+          <text
+            v-if="unreadCount !== null && unreadCount > 0"
+            class="workspace__badge"
+            data-test="workspace-unread-badge"
+          >
+            {{ unreadCount }}
+          </text>
+        </view>
+
         <PermissionButton
           permission="orders:read"
           :can="session.can"
@@ -74,8 +89,10 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onShow, onUnload } from '@dcloudio/uni-app'
+import { onMounted, ref } from 'vue'
 import { useSessionStore } from '../../../auth'
+import { notificationService } from '../../../notifications'
 import { logger } from '../../../../shared/api/logger'
 import { isAppError } from '../../../../shared/api/response'
 import { t } from '../../../../shared/i18n'
@@ -88,6 +105,31 @@ import { useDashboard } from '../../composables/useDashboard'
 
 const session = useSessionStore()
 const { status, message, overview, load: loadDashboard } = useDashboard()
+// null 表示尚未取到或未取到未读数，不能拿 0 冒充“已知无未读”。
+const unreadCount = ref<number | null>(null)
+const NOTIFICATIONS_CHANGED = 'notifications:changed'
+let shown = false
+
+async function loadUnreadCount() {
+  try {
+    const count = await notificationService.unreadCount()
+    unreadCount.value = count
+    logger.info('workspace.unread_count_loaded', { count })
+  } catch (error) {
+    unreadCount.value = null
+    logger.error('workspace.unread_count_failed', {
+      code: isAppError(error) ? error.code : 'UNKNOWN_ERROR',
+    })
+  }
+}
+
+function onNotificationsChanged() {
+  void loadUnreadCount()
+}
+
+function openNotifications() {
+  uni.navigateTo({ url: '/features/notifications/pages/center/index' })
+}
 
 function openOrders() {
   uni.navigateTo({ url: '/features/orders/pages/list/index' })
@@ -116,6 +158,7 @@ async function load() {
     const result = await session.verify()
     if (result === 'valid') {
       await loadDashboard()
+      await loadUnreadCount()
       logger.info('workspace.session_verified')
       return
     }
@@ -139,6 +182,16 @@ async function load() {
 }
 
 onMounted(load)
+onShow(() => {
+  // 首次 onShow 紧随 onMounted，只有再次出现才需要回读未读数。
+  if (!shown) {
+    shown = true
+    return
+  }
+  void loadUnreadCount()
+})
+uni.$on(NOTIFICATIONS_CHANGED, onNotificationsChanged)
+onUnload(() => uni.$off(NOTIFICATIONS_CHANGED, onNotificationsChanged))
 </script>
 
 <style scoped>
@@ -197,5 +250,24 @@ onMounted(load)
   color: var(--color-text);
   font-size: var(--font-lg);
   font-weight: 600;
+}
+
+.workspace__entry {
+  align-items: center;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding: var(--space-4);
+}
+
+.workspace__badge {
+  background: var(--color-danger);
+  border-radius: var(--radius-sm);
+  color: var(--color-surface);
+  font-size: var(--font-sm);
+  padding: 0 var(--space-2);
 }
 </style>

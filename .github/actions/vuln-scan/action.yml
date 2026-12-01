@@ -3,8 +3,9 @@
 # 功能：对一个已检出的工作区跑六个判定面 —— cargo audit（backend 全量含 dev-dependencies）、
 #   npm audit（frontend）、cargo tree --locked（lockfile 漂移即判负）、gitleaks（秘密泄露）、
 #   semgrep 社区规则（只记录）、zizmor（审工作流与 action 定义自身）。
-#   依赖漏洞两面的 high 与 critical 一律阻塞；zizmor 面的阻塞档是 high（它的 severity 上限
-#   就是 high，没有 critical 档）；semgrep 面只做记录。扫描器没跑成（命令缺失、异常退出、
+#   依赖漏洞两面的 high 与 critical 一律阻塞，cargo audit 的 severity 未知或无法识别同样
+#   fail-closed；zizmor 面的阻塞档是 high（它的 severity 上限就是 high，没有 critical 档）；
+#   semgrep 面只做记录。扫描器没跑成（命令缺失、异常退出、
 #   输出不可解析、报告自相矛盾）同样阻塞，不退化成"跳过判定"，不加 || true。
 # 调用方：.github/workflows/ci-cd.yml 的 job「🛡️ 全面漏洞检测」（PR 与 v 前缀标签两轮，
 #   拦合并与拦正式发版）与 .github/workflows/vuln-scan-daily.yml 的主干每日轮。
@@ -56,10 +57,22 @@ runs:
         if command -v cargo-audit >/dev/null 2>&1; then
           echo "cargo-audit 已就绪，跳过安装"
         else
-          cargo install cargo-audit --locked --quiet
+          cargo install cargo-audit --version 0.23.0 --locked --quiet
         fi
         command -v cargo-audit >/dev/null || { echo "::error::cargo-audit 未安装成功"; exit 1; }
-        cargo audit --version
+        actual_version="$(cargo audit --version)"
+        case "$actual_version" in
+          "cargo-audit 0.23.0"|"cargo-audit-audit 0.23.0") ;;
+          *)
+            echo "::error::cargo-audit 版本不匹配：只接受 cargo-audit 0.23.0（官方包名为 cargo-audit-audit 时输出 cargo-audit-audit 0.23.0），实际 $actual_version"
+            exit 1
+            ;;
+        esac
+        echo "$actual_version"
+
+    - name: cargo audit 严重度门禁自测
+      shell: bash
+      run: python3 scripts/ci/test-cargo-audit-severity-gate.py
 
     - name: Rust 依赖漏洞审计（cargo audit · high/critical 阻塞 CI）
       shell: bash
@@ -78,44 +91,181 @@ runs:
           tail -30 "$R/cargo-audit.log" || true
           exit 1
         fi
-        python3 - "$R" <<'PY'
-        import json, sys, os
+        python3 - "$R" "$RC" <<'PY'
+        import json, sys, os, math
         R = sys.argv[1]
+        RC = int(sys.argv[2])
         def die(msg):
             print('::error::' + msg)
             sys.exit(1)
+        if RC not in (0, 1):
+            die('cargo audit 退出码无效: %r' % RC)
         try:
-            d = json.load(open(os.path.join(R, 'cargo-audit.json')))
+            with open(os.path.join(R, 'cargo-audit.json'), encoding='utf-8') as report_file:
+                d = json.load(report_file)
         except Exception as e:
             die('cargo audit 输出无法解析（扫描器未正常执行）: %s' % e)
-        v = d.get('vulnerabilities') or {}
-        items = v.get('list') or []
-        def sev(x):
-            return str(((x.get('advisory') or {}).get('severity')) or '?').lower()
-        lines = []
-        for x in items:
-            a = x.get('advisory') or {}
-            pk = x.get('package') or {}
-            lines.append('[%s] %s %s - %s %s' % (sev(x), pk.get('name'), pk.get('version'), a.get('id'), a.get('title') or ''))
-        open(os.path.join(R, 'cargo-audit-details.txt'), 'w').write('\n'.join(lines) + ('\n' if lines else ''))
-        high = [l for l in lines if l.startswith('[high]') or l.startswith('[critical]')]
-        print('cargo audit: 已知漏洞 %d 条，其中 high/critical %d 条' % (len(items), len(high)))
-        for l in lines[:50]:
-            print('  - ' + l)
+        if not isinstance(d, dict):
+            die('cargo audit 报告根节点不是对象（输出异常，无法判定）')
+        v = d.get('vulnerabilities')
+        if not isinstance(v, dict):
+            die('cargo audit 报告缺少 vulnerabilities 对象（输出异常，无法判定）')
+        items = v.get('list')
+        if not isinstance(items, list):
+            die('cargo audit 报告 vulnerabilities.list 不是数组（输出异常，无法判定）')
+        if (RC == 0) != (len(items) == 0):
+            die('cargo audit 退出码 %d 与报告条目数 %d 不一致（输出异常，无法判定）' % (RC, len(items)))
+        found = v.get('found')
         count = v.get('count')
-        # 输出自相一致校验：任何不一致都按"扫描器未正常执行"处理（fail closed）
-        if v.get('found') is True and not items:
-            die('cargo audit 报告 found=true 但 list 为空（输出异常，无法判定）')
-        if isinstance(count, int) and count > len(items):
-            die('cargo audit 报告 count=%d 大于可解析条目数=%d（输出被截断，无法判定）' % (count, len(items)))
-        # 门禁 1（原 ci-audit）：severity 字段精确命中 high/critical
+        if not isinstance(found, bool):
+            die('cargo audit 报告 vulnerabilities.found 不是布尔值（输出异常，无法判定）')
+        if found != bool(items):
+            die('cargo audit 报告 found=%s 与 list 条目数不一致（输出异常，无法判定）' % found)
+        if not isinstance(count, int) or isinstance(count, bool) or count != len(items):
+            die('cargo audit 报告 count=%r 与 list 条目数=%d 不一致（输出异常，无法判定）' % (count, len(items)))
+
+        severity_rank = {'low': 1, 'medium': 2, 'high': 3, 'critical': 4}
+        av_weight = {'N': 0.85, 'A': 0.62, 'L': 0.55, 'P': 0.2}
+        ac_weight = {'L': 0.77, 'H': 0.44}
+        ui_weight = {'N': 0.85, 'R': 0.62}
+        cia_weight = {'N': 0.0, 'L': 0.22, 'H': 0.56}
+        pr_weight = {
+            'U': {'N': 0.85, 'L': 0.62, 'H': 0.27},
+            'C': {'N': 0.85, 'L': 0.68, 'H': 0.5},
+        }
+        allowed_metrics = {
+            'AV': set(av_weight), 'AC': set(ac_weight), 'PR': {'N', 'L', 'H'},
+            'UI': set(ui_weight), 'S': {'U', 'C'}, 'C': set(cia_weight),
+            'I': set(cia_weight), 'A': set(cia_weight),
+        }
+
+        def roundup(value):
+            return math.ceil((value - 1e-10) * 10) / 10
+
+        def cvss_v31_score(vector):
+            if not isinstance(vector, str):
+                raise ValueError('cvss 不是字符串')
+            parts = vector.split('/')
+            if len(parts) != 9 or parts[0] not in ('CVSS:3.0', 'CVSS:3.1'):
+                raise ValueError('仅支持完整 CVSS 3.0/3.1 基础向量')
+            metrics = {}
+            for part in parts[1:]:
+                if ':' not in part:
+                    raise ValueError('CVSS 指标格式无效')
+                key, value = part.split(':', 1)
+                if key in metrics:
+                    raise ValueError('CVSS 指标重复: %s' % key)
+                metrics[key] = value
+            if set(metrics) != set(allowed_metrics):
+                raise ValueError('CVSS 基础指标缺失或包含未知指标')
+            for key, values in allowed_metrics.items():
+                if metrics[key] not in values:
+                    raise ValueError('CVSS 指标值无效: %s=%s' % (key, metrics[key]))
+            scope = metrics['S']
+            impact_score = 1 - (
+                (1 - cia_weight[metrics['C']]) *
+                (1 - cia_weight[metrics['I']]) *
+                (1 - cia_weight[metrics['A']])
+            )
+            if scope == 'U':
+                impact = 6.42 * impact_score
+            else:
+                impact = 7.52 * (impact_score - 0.029) - 3.25 * (impact_score - 0.02) ** 15
+            exploitability = (
+                8.22 * av_weight[metrics['AV']] * ac_weight[metrics['AC']] *
+                pr_weight[scope][metrics['PR']] * ui_weight[metrics['UI']]
+            )
+            if impact <= 0:
+                return 0.0
+            if scope == 'C':
+                return roundup(min(1.08 * (impact + exploitability), 10))
+            return roundup(min(impact + exploitability, 10))
+
+        def cvss_severity(score):
+            if score >= 9.0:
+                return 'critical'
+            if score >= 7.0:
+                return 'high'
+            if score >= 4.0:
+                return 'medium'
+            return 'low'
+
+        def classify(item):
+            if not isinstance(item, dict):
+                raise ValueError('漏洞条目不是对象')
+            advisory = item.get('advisory')
+            package = item.get('package')
+            if not isinstance(advisory, dict) or not isinstance(package, dict):
+                raise ValueError('漏洞条目缺少 advisory/package 对象')
+            raw_severity = advisory.get('severity')
+            explicit = None
+            if raw_severity is not None:
+                if not isinstance(raw_severity, str):
+                    raise ValueError('severity 不是字符串')
+                explicit = raw_severity.strip().lower()
+                if explicit == 'moderate':
+                    explicit = 'medium'
+                if explicit not in severity_rank:
+                    raise ValueError('severity 无法识别: %r' % raw_severity)
+            vector = advisory.get('cvss')
+            derived = None
+            score = None
+            if vector is not None:
+                if isinstance(vector, str) and vector.startswith('CVSS:4.0/'):
+                    raise ValueError('CVSS 4.0 尚未支持，禁止猜测严重度')
+                score = cvss_v31_score(vector)
+                derived = cvss_severity(score)
+            if explicit is None and derived is None:
+                raise ValueError('severity 与 cvss 均缺失')
+            if explicit is not None and derived is not None:
+                effective = explicit if severity_rank[explicit] >= severity_rank[derived] else derived
+                source = 'severity+cvss'
+            elif explicit is not None:
+                effective, source = explicit, 'severity'
+            else:
+                effective, source = derived, 'cvss'
+            return effective, source, score, advisory, package
+
+        lines = []
+        high = []
+        unknown = []
+        cvss_derived = 0
+        for item in items:
+            try:
+                effective, source, score, advisory, package = classify(item)
+            except ValueError as error:
+                advisory = item.get('advisory') if isinstance(item, dict) else {}
+                package = item.get('package') if isinstance(item, dict) else {}
+                advisory = advisory if isinstance(advisory, dict) else {}
+                package = package if isinstance(package, dict) else {}
+                advisory_id = advisory.get('id') or '?'
+                unknown.append((advisory_id, str(error)))
+                lines.append('[unknown] %s %s - %s %s' % (
+                    package.get('name'), package.get('version'), advisory_id, advisory.get('title') or ''
+                ))
+                continue
+            if source == 'cvss':
+                cvss_derived += 1
+            if effective in ('high', 'critical'):
+                high.append(advisory.get('id') or '?')
+            score_text = '' if score is None else ' cvss=%.1f' % score
+            lines.append('[%s] %s %s - %s %s source=%s%s' % (
+                effective, package.get('name'), package.get('version'), advisory.get('id'),
+                advisory.get('title') or '', source, score_text
+            ))
+        with open(os.path.join(R, 'cargo-audit-details.txt'), 'w', encoding='utf-8') as details_file:
+            details_file.write('\n'.join(lines) + ('\n' if lines else ''))
+        print('cargo audit: 漏洞 %d 条，high/critical %d 条，CVSS 派生 %d 条，未知/无法识别 %d 条' % (
+            len(items), len(high), cvss_derived, len(unknown)
+        ))
+        for line in lines[:50]:
+            print('  - ' + line)
+        if unknown:
+            details = ', '.join('%s (%s)' % (advisory_id, reason) for advisory_id, reason in unknown[:10])
+            die('检测到 %d 个严重度未知/无法识别的 Rust 依赖公告，阻塞 CI（%s）' % (len(unknown), details))
         if high:
             die('检测到 %d 个 high/critical 级别 Rust 依赖漏洞，阻塞 CI（详见 reports/audit/cargo-audit-details.txt）' % len(high))
-        # 门禁 2（原全面漏洞检测 job）：有漏洞且详情文本出现 critical/high ⇒ 同样阻塞
         if items:
-            txt = open(os.path.join(R, 'cargo-audit-details.txt')).read().lower()
-            if 'critical' in txt or 'high' in txt:
-                die('cargo audit 发现 High/Critical 依赖漏洞（severity 字段缺失，按详情文本判定）')
             print('::warning::cargo audit 发现 %d 个低危/中危依赖漏洞（记录在案，不阻塞）' % len(items))
         PY
 

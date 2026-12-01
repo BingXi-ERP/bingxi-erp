@@ -41,6 +41,23 @@ pub struct UpdateSettingRequest {
     pub enable_sms: bool,
 }
 
+/// 查询参数 `notification_type` 的显式解析（纯函数，供契约测试直接钉口径）：
+/// 仅接受已批准的 4 个查询值；`WEBHOOK` 等其余取值一律按未知值返回 400。
+pub fn parse_notification_type_filter(
+    raw: Option<&str>,
+) -> Result<Option<NotificationType>, AppError> {
+    match raw {
+        None => Ok(None),
+        Some("INTERNAL") => Ok(Some(NotificationType::Internal)),
+        Some("EMAIL") => Ok(Some(NotificationType::Email)),
+        Some("SMS") => Ok(Some(NotificationType::Sms)),
+        Some("SYSTEM") => Ok(Some(NotificationType::System)),
+        Some(value) => Err(AppError::validation_displayable(format!(
+            "Invalid notification type: {value}"
+        ))),
+    }
+}
+
 /// 获取用户通知列表
 pub async fn list_notifications(
     auth: AuthContext,
@@ -52,20 +69,24 @@ pub async fn list_notifications(
     let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 
-    let status = query.status.and_then(|s| match s.as_str() {
-        "UNREAD" => Some(NotificationStatus::Unread),
-        "READ" => Some(NotificationStatus::Read),
-        "PROCESSED" => Some(NotificationStatus::Processed),
-        _ => None,
-    });
+    // 筛选值显式点名：未知取值直接 400，不再静默降级为"无筛选"。
+    // 降级会让拼错的筛选（如 unread/status 小写）返回全量列表，调用方误以为筛选生效。
+    let status = match query.status.as_deref() {
+        None => None,
+        Some("UNREAD") => Some(NotificationStatus::Unread),
+        Some("READ") => Some(NotificationStatus::Read),
+        Some("PROCESSED") => Some(NotificationStatus::Processed),
+        Some(value) => {
+            return Err(AppError::validation_displayable(format!(
+                "Invalid notification status: {value}"
+            )));
+        }
+    };
 
-    let notification_type = query.notification_type.and_then(|t| match t.as_str() {
-        "INTERNAL" => Some(NotificationType::Internal),
-        "EMAIL" => Some(NotificationType::Email),
-        "SMS" => Some(NotificationType::Sms),
-        "SYSTEM" => Some(NotificationType::System),
-        _ => None,
-    });
+    // notification_type 查询口径以已批准规格为准：仅接受 INTERNAL/EMAIL/SMS/SYSTEM。
+    // WEBHOOK 是 Model 侧渠道词表值（入库/投递路由用），不是对外开放的查询维度，
+    // 按未知值处理返回 400。
+    let notification_type = parse_notification_type_filter(query.notification_type.as_deref())?;
 
     let (notifications, total) = service
         .list_user_notifications(auth.user_id, status, notification_type, page, page_size)
