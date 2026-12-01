@@ -129,6 +129,45 @@ export function normalizePageQuery(query: Record<string, unknown>): {
   return { page: page as number, page_size: pageSize as number }
 }
 
+export interface PaginatedEnvelope<T> {
+  items: T[]
+  total: number
+  page: number
+  page_size: number
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * 统一分页信封：后端 PaginatedResponse 只有 items/total/page/page_size 四个字段。
+ * 缺键、错类型与旧工程的 content/pageNo/totalPage 一律显式失败，不探测、不兜底。
+ */
+export function normalizePaginatedEnvelope<T = unknown>(raw: unknown): PaginatedEnvelope<T> {
+  if (!isRecord(raw)) {
+    throw new Error('Paginated response must be an object')
+  }
+  if (!Array.isArray(raw.items)) {
+    throw new Error('Paginated response is missing items array')
+  }
+  if (!Number.isInteger(raw.total) || (raw.total as number) < 0) {
+    throw new Error('Paginated response total must be a non-negative integer')
+  }
+  if (!Number.isInteger(raw.page) || (raw.page as number) < 1) {
+    throw new Error('Paginated response page must be a positive integer')
+  }
+  if (!Number.isInteger(raw.page_size) || (raw.page_size as number) < 1) {
+    throw new Error('Paginated response page_size must be a positive integer')
+  }
+  return {
+    items: raw.items as T[],
+    total: raw.total as number,
+    page: raw.page as number,
+    page_size: raw.page_size as number,
+  }
+}
+
 export function mergeUniqueById<T extends { id: number | string }>(
   current: readonly T[],
   incoming: readonly T[],
@@ -140,51 +179,41 @@ export function mergeUniqueById<T extends { id: number | string }>(
   return [...merged.values()]
 }
 
-export function normalizeSalesOrderStatus(value: string): SalesOrderStatus {
-  if (!(SALES_ORDER_STATUSES as readonly string[]).includes(value)) {
-    throw new Error(`Unknown sales order status: ${value}`)
+export function normalizeStatusToken<T extends string>(
+  vocabulary: readonly T[],
+  value: string,
+  domain: string,
+): T {
+  if (!vocabulary.includes(value as T)) {
+    throw new Error(`Unknown ${domain} status: ${value}`)
   }
-  return value as SalesOrderStatus
+  return value as T
+}
+
+export function normalizeSalesOrderStatus(value: string): SalesOrderStatus {
+  return normalizeStatusToken(SALES_ORDER_STATUSES, value, 'sales order')
 }
 
 export function normalizeSalesReturnStatus(value: string): SalesReturnStatus {
-  if (!(SALES_RETURN_STATUSES as readonly string[]).includes(value)) {
-    throw new Error(`Unknown sales return status: ${value}`)
-  }
-  return value as SalesReturnStatus
+  return normalizeStatusToken(SALES_RETURN_STATUSES, value, 'sales return')
 }
 
 export function normalizePaymentStatus(value: string): PaymentStatus {
-  if (!(PAYMENT_STATUSES as readonly string[]).includes(value)) {
-    throw new Error(`Unknown payment status: ${value}`)
-  }
-  return value as PaymentStatus
+  return normalizeStatusToken(PAYMENT_STATUSES, value, 'payment')
 }
 
 export function normalizeCustomerStatus(value: string): CustomerStatus {
-  if (!(CUSTOMER_STATUSES as readonly string[]).includes(value)) {
-    throw new Error(`Unknown customer status: ${value}`)
-  }
-  return value as CustomerStatus
+  return normalizeStatusToken(CUSTOMER_STATUSES, value, 'customer')
 }
 
 export function normalizePrintTaskStatus(value: string): PrintTaskStatus {
-  if (!(PRINT_TASK_STATUSES as readonly string[]).includes(value)) {
-    throw new Error(`Unknown print task status: ${value}`)
-  }
-  return value as PrintTaskStatus
+  return normalizeStatusToken(PRINT_TASK_STATUSES, value, 'print task')
 }
 
 export function normalizeProductStatus(value: string): ProductStatus {
-  if (!(PRODUCT_STATUSES as readonly string[]).includes(value)) {
-    throw new Error(`Unknown product status: ${value}`)
-  }
-  return value as ProductStatus
+  return normalizeStatusToken(PRODUCT_STATUSES, value, 'product')
 }
 
 export function normalizeColorCardStatus(value: string): ColorCardStatus {
-  if (!(COLOR_CARD_STATUSES as readonly string[]).includes(value)) {
-    throw new Error(`Unknown color card status: ${value}`)
-  }
-  return value as ColorCardStatus
+  return normalizeStatusToken(COLOR_CARD_STATUSES, value, 'color card')
 }

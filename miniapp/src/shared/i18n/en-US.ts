@@ -359,6 +359,33 @@ export const enUS = {
     colorCardArchived: 'Archived',
     colorCardLost: 'Lost',
   },
+  remoteSelect: {
+    placeholder: 'Type to search',
+    loading: 'Loading...',
+    empty: 'No options available',
+    loadFailed: 'Failed to load options, please retry',
+    retry: 'Retry',
+  },
+  fieldGroup: {
+    required: 'Required',
+  },
+  chartPanel: {
+    empty: 'No chart data',
+  },
+  uploadField: {
+    empty: 'No file uploaded',
+    pick: 'Choose file',
+    uploading: 'Uploading...',
+    clear: 'Remove',
+    failed: 'Upload failed, please retry',
+  },
+  paginationBar: {
+    previous: 'Previous',
+    next: 'Next',
+    page: 'Page',
+    total: 'Total',
+    pageSize: 'Page size',
+  },
   tokens: {
     typeGreige: '坯布',
     typeFinished: '成品布',

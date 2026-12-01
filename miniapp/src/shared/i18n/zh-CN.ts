@@ -354,6 +354,33 @@ export const zhCN = {
     colorCardArchived: '已归档',
     colorCardLost: '已丢失',
   },
+  remoteSelect: {
+    placeholder: '输入关键词搜索',
+    loading: '加载中...',
+    empty: '暂无可选项',
+    loadFailed: '选项加载失败，请重试',
+    retry: '重试',
+  },
+  fieldGroup: {
+    required: '必填',
+  },
+  chartPanel: {
+    empty: '暂无图表数据',
+  },
+  uploadField: {
+    empty: '未上传文件',
+    pick: '选择文件',
+    uploading: '上传中...',
+    clear: '移除',
+    failed: '上传失败，请重试',
+  },
+  paginationBar: {
+    previous: '上一页',
+    next: '下一页',
+    page: '页码',
+    total: '共',
+    pageSize: '每页条数',
+  },
   /**
    * 业务 token 词表区：这些值会以字面量落库并参与后端比较，禁止英文化，
    * 中英文两侧字典必须保持同值（en-US 的 tokens 节同样存中文官方值）。

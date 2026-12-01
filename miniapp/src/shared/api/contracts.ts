@@ -16,6 +16,11 @@
  */
 export const API_BASE_PATH = '/api/v1/erp'
 
+/**
+ * 分页信封的四个字段由后端 PaginatedResponse 定义；唯一严格解析点在 shared/trade.ts，
+ * 任何页面与 service 读分页都必须走它，禁止探测 content/pageNo/totalPage 旧键。
+ */
+
 export const AUTH_LOGIN_PATH = `${API_BASE_PATH}/auth/login`
 
 export const AUTH_LOGOUT_PATH = `${API_BASE_PATH}/auth/logout`

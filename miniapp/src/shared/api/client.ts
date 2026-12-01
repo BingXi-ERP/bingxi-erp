@@ -1,4 +1,5 @@
 // miniapp/src/shared/api/client.ts
+import { normalizePaginatedEnvelope } from '../trade'
 import { runtimeConfig } from '../config/runtime'
 import { AUTH_ME_PATH } from './contracts'
 import { CSRF_KEY, csrfQueue } from './csrf'
@@ -422,6 +423,16 @@ async function download(path: string, options?: RequestOptions): Promise<Downloa
 export const apiClient = {
   get: <T = unknown>(path: string, query?: Record<string, unknown>, options?: RequestOptions) =>
     request<T>({ method: 'GET', path: resolveApiPath(path, options?.pathParams), query }),
+  getPaginated: <T = unknown>(
+    path: string,
+    query?: Record<string, unknown>,
+    options?: RequestOptions,
+  ) =>
+    request<unknown>({
+      method: 'GET',
+      path: resolveApiPath(path, options?.pathParams),
+      query,
+    }).then((payload) => normalizePaginatedEnvelope<T>(payload)),
   post: <T = unknown>(path: string, data?: unknown, options?: RequestOptions) =>
     request<T>({ method: 'POST', path: resolveApiPath(path, options?.pathParams), data }),
   put: <T = unknown>(path: string, data?: unknown, options?: RequestOptions) =>
