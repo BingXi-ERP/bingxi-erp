@@ -1596,7 +1596,7 @@ async function ensureGlobalBusinessSeed(
   // 故补 warehouse_id 的同时必须一并补 department_id，否则只是把 400 挪到下一行。
   const resolveDepartmentId = async (): Promise<number | undefined> => {
     try {
-      const resp = await ctx.get(`${API_PREFIX}/departments&page=1&page_size=1`, { headers });
+      const resp = await ctx.get(`${API_PREFIX}/departments?page=1&page_size=1`, { headers });
       const body = await safeJson(resp);
       const existing = extractItems<{ id: number }>(body)[0]?.id;
       if (existing) {
@@ -1938,7 +1938,7 @@ async function ensureGlobalBusinessSeed(
   // 提交送审在 BPM 启动失败时会回滚并拒绝（不再有"停在审批中却无工单"的死单），
   // 因此凡后续要做 submit/approve 的种子，都必须先有对应 process_key 的 ACTIVE 定义。
   try {
-    const bpmResp = await ctx.get(`${API_PREFIX}/bpm/definitions&page=1&page_size=50`, { headers });
+    const bpmResp = await ctx.get(`${API_PREFIX}/bpm/definitions?page=1&page_size=50`, { headers });
     const bpmBody = await safeJson(bpmResp);
     const existing = extractItems<{ code?: string }>(bpmBody);
     const approverId = currentUserId;

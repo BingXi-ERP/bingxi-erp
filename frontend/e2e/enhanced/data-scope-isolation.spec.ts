@@ -119,7 +119,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       const listB = await apiCallRaw<{ items: Array<{ id: number; lead_no: string }> }>(
         userB.page,
         'GET',
-        '/crm/leads&page=1&page_size=100'
+        '/crm/leads?page=1&page_size=100'
       );
       const itemsB = leadRows(listB, 'User B');
       const aLeadInBList = itemsB.find(l => l.id === userA.leadId);
@@ -132,7 +132,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       const listA = await apiCallRaw<{ items: Array<{ id: number; lead_no: string }> }>(
         userA.page,
         'GET',
-        '/crm/leads&page=1&page_size=100'
+        '/crm/leads?page=1&page_size=100'
       );
       const itemsA = leadRows(listA, 'User A');
       const ownLeadInAList = itemsA.find(l => l.id === userA.leadId);
@@ -208,7 +208,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       const adminList = await apiCallRaw<{ items: Array<{ id: number; lead_no: string }> }>(
         page,
         'GET',
-        `/crm/leads&keyword=${encodeURIComponent(prefix)}&page=1&page_size=50`
+        `/crm/leads?keyword=${encodeURIComponent(prefix)}&page=1&page_size=50`
       );
       const adminItems = leadRows(adminList, 'admin keyword 正向对照');
       const adminA = adminItems.find(l => l.id === userA.leadId);
@@ -227,7 +227,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       const bList = await apiCallRaw<{ items: Array<{ id: number }> }>(
         userB.page,
         'GET',
-        `/crm/leads&keyword=${encodeURIComponent(prefix)}&page=1&page_size=50`
+        `/crm/leads?keyword=${encodeURIComponent(prefix)}&page=1&page_size=50`
       );
       const itemsB = leadRows(bList, 'User B keyword 隔离');
       expect(
@@ -267,7 +267,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       }>(
         page,
         'GET',
-        `/crm/leads&keyword=${encodeURIComponent('E2E-ADMIN-VIEW')}&page=1&page_size=50`
+        `/crm/leads?keyword=${encodeURIComponent('E2E-ADMIN-VIEW')}&page=1&page_size=50`
       );
       const items = leadRows(list, 'admin');
       const found = items.find(l => l.id === userA.leadId);
