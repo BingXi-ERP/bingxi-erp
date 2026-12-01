@@ -43,7 +43,7 @@ async function seedDefinition(
   page: import('@playwright/test').Page
 ): Promise<{ id: number; processKey: string }> {
   const processKey = genCode('e2e-flow');
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
     name: `E2E 测试流程 ${processKey}`,
     code: processKey,
     description: 'E2E 测试流程定义',
@@ -76,13 +76,13 @@ test.describe('01 流程定义', () => {
   test('01-01 进入流程定义页面', async ({ page }) => {
     // 真实新建按钮文案为「新建流程」（src/views/bpm/definitions.vue:13 → i18n bpm.definitions.create='新建流程'），
     // 非臆测的「新增」
-    await page.goto('/bpm/definitions');
+    await page.goto('/bpm?workspace_tab=definitions');
     await expect(page.getByRole('heading', { name: '流程定义' })).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('button', { name: '新建流程' })).toBeVisible();
   });
 
   test('01-02 创建新流程定义', async ({ page }) => {
-    await page.goto('/bpm/definitions');
+    await page.goto('/bpm?workspace_tab=definitions');
     // 点击前先等待「新建流程」按钮进入稳定可见态，避免首屏列表加载中/重绘导致的瞬时点击超时
     await expect(page.getByRole('button', { name: '新建流程' })).toBeVisible({ timeout: 15000 });
     await page.getByRole('button', { name: '新建流程' }).click();
@@ -145,7 +145,7 @@ test.describe('01 流程定义', () => {
         description?: string | null;
         config?: { nodes?: Array<{ type: string }> } | null;
       }>;
-    }>(page, 'GET', '/bpm/definitions?page=1&page_size=50');
+    }>(page, 'GET', '/bpm?workspace_tab=definitions&page=1&page_size=50');
     const created = createdDefs?.items?.find(d => d.code === processKey);
     expect(created, `回读应能按流程标识 ${processKey} 找到刚建的定义`).toBeDefined();
     expect(created!.name, '流程名称应按表单输入落库').toBe('E2E 测试流程');
@@ -160,13 +160,13 @@ test.describe('01 流程定义', () => {
     // 筛选表单的真实控件：流程分类 combobox + 查询/重置按钮。
     // 本用例对真实控件验证"筛选功能可用"：选分类 → 查询请求真实携带
     // category=finance（waitForRequest 注册在点击前；不发请求/不带条件即自然超时判红，不吞）。
-    await page.goto('/bpm/definitions');
+    await page.goto('/bpm?workspace_tab=definitions');
     await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
     const filterForm = page.getByLabel('流程定义筛选表单');
     await pickSelectIn(filterForm, page, '流程分类', { optionText: '财务' });
     const queried = page.waitForRequest(
       r =>
-        r.url().includes('/bpm/definitions') &&
+        r.url().includes('/bpm?workspace_tab=definitions') &&
         r.method() === 'GET' &&
         new URL(r.url()).searchParams.get('category') === 'finance',
       { timeout: 15000 }
@@ -181,7 +181,7 @@ test.describe('01 流程定义', () => {
   test('01-04 流程定义可编辑', async ({ page }) => {
     // 方法一：建一条定义 → 定位自身行点编辑 → 断言对话框回填流程标识
     const { processKey } = await seedDefinition(page);
-    await page.goto('/bpm/definitions');
+    await page.goto('/bpm?workspace_tab=definitions');
     await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
     const row = page.getByRole('row').filter({ hasText: processKey });
     const editBtn = row.getByRole('button', { name: /编辑/ }).first();

@@ -322,7 +322,7 @@ test.describe('448 业务流时序门控与客户信用额度', () => {
   test('448-04 定制订单跳步推进到生产阶段被拒绝，顺序推进并回读工艺时间线', async ({ page }) => {
     const ctx = getCtx();
     if (!ctx.customerId || !ctx.productIds[0]) throw new Error('前置缺失：customerId / productIds');
-    const created = await apiCallRaw<Row>(page, 'POST', '/custom-orders', {
+    const created = await apiCallRaw<Row>(page, 'POST', '/sales?workspace_tab=custom', {
       order_no: genCode('CO'),
       customer_id: ctx.customerId,
       product_id: ctx.productIds[0],
@@ -372,7 +372,7 @@ test.describe('448 业务流时序门控与客户信用额度', () => {
   test('448-05 未确认 OK 样不得推进到报价阶段，未审批报价不得推进到生产阶段', async ({ page }) => {
     const ctx = getCtx();
     if (!ctx.customerId || !ctx.productIds[0]) throw new Error('前置缺失：customerId / productIds');
-    const created = await apiCallRaw<Row>(page, 'POST', '/custom-orders', {
+    const created = await apiCallRaw<Row>(page, 'POST', '/sales?workspace_tab=custom', {
       order_no: genCode('CO'),
       customer_id: ctx.customerId,
       product_id: ctx.productIds[0],

@@ -177,13 +177,13 @@ test.describe.serial('53 审批纵深：防自审批+双人约束（跨用户）
     const rolesResp = await apiCallRaw<{ roles: Array<{ id: number; code: string }> }>(
       page,
       'GET',
-      '/roles?page=1&page_size=50'
+      '/users?workspace_tab=roles&page=1&page_size=50'
     );
     // /roles -> RoleListResponse.roles（不是 items，也不是裸数组）
     const roleList = pickListArray<{ id: number; code: string }>(
       rolesResp,
       'roles',
-      '53 角色列表 /roles'
+      '53 角色列表 /users?workspace_tab=roles'
     );
     const adminRole = roleList.find(r => r.code === 'admin') ?? roleList[0];
     expect(adminRole, '无可用角色').toBeTruthy();
@@ -207,12 +207,12 @@ test.describe.serial('53 审批纵深：防自审批+双人约束（跨用户）
     const roleResp = await apiCallRaw<{ roles: Array<{ id: number; code: string }> }>(
       page,
       'GET',
-      '/roles?page=1&page_size=50'
+      '/users?workspace_tab=roles&page=1&page_size=50'
     );
     const roleList = pickListArray<{ id: number; code: string }>(
       roleResp,
       'roles',
-      '53 敏感角色列表 /roles'
+      '53 敏感角色列表 /users?workspace_tab=roles'
     );
     const sensitive = pickSensitiveRole(roleList);
     expect(
@@ -281,7 +281,7 @@ test.describe.serial('53 审批纵深：防自审批+双人约束（跨用户）
     const roles = await apiCallRaw<{ roles: Array<{ id: number; code: string }>; total: number }>(
       page,
       'GET',
-      '/roles'
+      '/users?workspace_tab=roles'
     );
     expect(
       Array.isArray(roles?.roles),
@@ -349,12 +349,12 @@ test.describe.serial('53 审批纵深：防自审批+双人约束（跨用户）
     const rolesData = await apiCallRaw<{ roles?: Array<{ id: number; code: string }> }>(
       page,
       'GET',
-      '/roles?page=1&page_size=50'
+      '/users?workspace_tab=roles&page=1&page_size=50'
     );
     const roleList = pickListArray<{ id: number; code: string }>(
       rolesData,
       'roles',
-      '53 角色列表 /roles'
+      '53 角色列表 /users?workspace_tab=roles'
     );
     const normal = roleList.find(
       r => !['admin', 'super_admin', 'finance', 'finance_admin'].includes(r.code)

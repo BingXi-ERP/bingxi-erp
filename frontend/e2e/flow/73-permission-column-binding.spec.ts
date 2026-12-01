@@ -34,7 +34,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/roles'
+      '/users?workspace_tab=roles'
     );
     expect(roles.roles.length, '无角色可用，无法造带角色的用户').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -42,18 +42,18 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     let depts = await apiCallRaw<{ items: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/departments?page=1&page_size=5'
+      '/users?workspace_tab=departments&page=1&page_size=5'
     );
     if (!depts.items || depts.items.length === 0) {
       const code = `e2e-col-d-${String(Date.now()).slice(-6)}`;
-      await apiCallRaw<{ id: number }>(page, 'POST', '/departments', {
+      await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=departments', {
         name: `列回归部门${code}`,
         code,
       });
       depts = await apiCallRaw<{ items: Array<{ id: number; name: string }> }>(
         page,
         'GET',
-        '/departments?page=1&page_size=5'
+        '/users?workspace_tab=departments&page=1&page_size=5'
       );
     }
     expect(depts.items.length, '无部门可用，无法造带部门的用户').toBeGreaterThan(0);
@@ -91,7 +91,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/roles'
+      '/users?workspace_tab=roles'
     );
     expect(roles.roles.length, '无角色可挂数据权限').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -102,7 +102,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
       scope_type: 'DEPT',
     });
 
-    await page.goto(`${BASE_URL}/data-permission`);
+    await page.goto(`${BASE_URL}/permissions?workspace_tab=data`);
     const table = page.locator('.el-table[aria-label="数据权限列表"]').first();
     // 本页以角色为取数归属：角色名渲染在左侧角色菜单与右侧面板标题里，不在表格列内
     const roleEntry = page.getByRole('menuitem', { name: role.name, exact: true });
@@ -141,7 +141,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/roles'
+      '/users?workspace_tab=roles'
     );
     expect(roles.roles.length, '无角色可挂数据权限').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -151,7 +151,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
       scope_type: 'DEPT',
     });
 
-    await page.goto(`${BASE_URL}/data-permission`);
+    await page.goto(`${BASE_URL}/permissions?workspace_tab=data`);
     const table = page.locator('.el-table[aria-label="数据权限列表"]').first();
     await page.getByRole('menuitem', { name: role.name, exact: true }).click();
     await table.waitFor({ state: 'visible', timeout: 30_000 });
@@ -166,12 +166,12 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/roles'
+      '/users?workspace_tab=roles'
     );
     expect(roles.roles.length, '无角色可挂字段权限').toBeGreaterThan(0);
     const role = roles.roles[0];
     const field = `e2e_col_${String(Date.now()).slice(-6)}`;
-    await apiCallRaw(page, 'POST', '/field-permissions', {
+    await apiCallRaw(page, 'POST', '/permissions?workspace_tab=fields', {
       role_id: role.id,
       resource_type: 'customer',
       field_name: field,
@@ -179,7 +179,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
       can_write: false,
     });
 
-    const table = await openPageTable(page, '/field-permissions', '字段权限', '字段权限列表');
+    const table = await openPageTable(page, '/permissions?workspace_tab=fields', '字段权限', '字段权限列表');
     await expectPositiveRowCount(table, '字段权限列表行数应为正');
 
     const roleIdx = await columnIndex(table, '角色');
@@ -229,7 +229,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const name = `列回归角色${stamp}`;
     const code = `e2ecolrole${stamp}`;
     const description = `列回归角色描述${stamp}`;
-    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/roles', {
+    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=roles', {
       name,
       code,
       description,
@@ -238,7 +238,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
       true
     );
     try {
-      const table = await openPageTable(page, '/roles', '角色管理', '角色列表');
+      const table = await openPageTable(page, '/users?workspace_tab=roles', '角色管理', '角色列表');
       await expectPositiveRowCount(table, '角色列表行数应为正');
 
       const nameIdx = await columnIndex(table, '角色名称');

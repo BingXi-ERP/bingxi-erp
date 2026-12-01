@@ -44,7 +44,7 @@ function num(obj: Record<string, unknown>, key: string): number {
 
 async function seedDepartment(page: import('@playwright/test').Page): Promise<number> {
   const code = genCode('E2E-BDEPT');
-  const res = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
+  const res = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
     name: `E2E 预算部门${code}`,
     code,
   });
@@ -86,7 +86,7 @@ test.describe('09 预算端到端与一致性', () => {
     const planId = await seedPlan(page, deptId, 1000);
 
     // 建明细：年度计划 1000，按月分解 400 + 600。
-    const item = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/budgets', {
+    const item = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/fixed-assets?workspace_tab=budget-approvals', {
       item_name: `E2E 预算明细${genCode('ITM')}`,
       plan_id: planId,
       budget_year: 2031,
@@ -163,7 +163,7 @@ test.describe('09 预算端到端与一致性', () => {
     const deptId = await seedDepartment(page);
     const planId = await seedPlan(page, deptId, 1000);
 
-    const fail = await apiCallExpectFail(page, 'POST', '/budgets', {
+    const fail = await apiCallExpectFail(page, 'POST', '/fixed-assets?workspace_tab=budget-approvals', {
       item_name: `E2E 不平明细${genCode('ITM')}`,
       plan_id: planId,
       budget_year: 2031,
@@ -210,7 +210,7 @@ test.describe('09 预算端到端与一致性', () => {
     const deptId = await seedDepartment(page);
     // 方案总额 1000，但只建一条计划 700 的明细 → Σ明细(700) ≠ 总额(1000)。
     const planId = await seedPlan(page, deptId, 1000);
-    const item = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/budgets', {
+    const item = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/fixed-assets?workspace_tab=budget-approvals', {
       item_name: `E2E 短明细${genCode('ITM')}`,
       plan_id: planId,
       budget_year: 2031,

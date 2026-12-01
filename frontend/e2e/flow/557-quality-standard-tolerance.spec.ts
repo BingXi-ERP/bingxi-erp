@@ -42,7 +42,7 @@ async function createStandard(
   page: Page,
   overrides: Record<string, unknown> = {}
 ): Promise<QualityStandardRow> {
-  return await apiCallRaw<QualityStandardRow>(page, 'POST', '/quality-standards', {
+  return await apiCallRaw<QualityStandardRow>(page, 'POST', '/quality', {
     ...basePayload,
     standard_name: genCode('TOL'),
     ...overrides,
@@ -103,14 +103,14 @@ test.describe('557 质量标准允差配置', () => {
   });
 
   test('有允差值但缺来源或方法应被拒绝', async ({ page }) => {
-    const failure = await apiCallExpectFail(page, 'POST', '/quality-standards', {
+    const failure = await apiCallExpectFail(page, 'POST', '/quality', {
       ...basePayload,
       standard_name: genCode('TOL'),
       tolerance_source: undefined,
     });
     expect(failure.status, '缺允差来源必须返回业务错误').toBe(400);
 
-    const failureWithoutMethod = await apiCallExpectFail(page, 'POST', '/quality-standards', {
+    const failureWithoutMethod = await apiCallExpectFail(page, 'POST', '/quality', {
       ...basePayload,
       standard_name: genCode('TOL'),
       detection_method: undefined,
@@ -119,7 +119,7 @@ test.describe('557 质量标准允差配置', () => {
   });
 
   test('有来源或方法但没有任何允差值应被拒绝', async ({ page }) => {
-    const failure = await apiCallExpectFail(page, 'POST', '/quality-standards', {
+    const failure = await apiCallExpectFail(page, 'POST', '/quality', {
       standard_name: genCode('TOL'),
       standard_type: 'product',
       tolerance_source: 'order_agreement',
@@ -129,7 +129,7 @@ test.describe('557 质量标准允差配置', () => {
   });
 
   test('非法允差来源应被拒绝', async ({ page }) => {
-    const failure = await apiCallExpectFail(page, 'POST', '/quality-standards', {
+    const failure = await apiCallExpectFail(page, 'POST', '/quality', {
       ...basePayload,
       standard_name: genCode('TOL'),
       tolerance_source: 'customer_preference',

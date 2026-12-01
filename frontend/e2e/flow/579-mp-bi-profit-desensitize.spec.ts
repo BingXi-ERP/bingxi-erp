@@ -50,7 +50,7 @@ async function findRoleId(admin: Page, code: string): Promise<number> {
   const resp = await apiCallRaw<{ roles?: Array<Row & { code?: string }> }>(
     admin,
     'GET',
-    '/roles?page=1&page_size=100'
+    '/users?workspace_tab=roles&page=1&page_size=100'
   );
   expect(Array.isArray(resp.roles), '角色列表必须返回 data.roles').toBe(true);
   const hit = resp.roles!.find(r => r.code === code);
@@ -93,7 +93,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     expect(Number(bound.customer_id), '绑定归属写口回读').toBe(customerId);
 
     // scratch 授权角色：仅授予 bi-analysis:read（/bi/sales/* 的派生权限键）
-    const role = await apiCallRaw<Row>(page, 'POST', '/roles', {
+    const role = await apiCallRaw<Row>(page, 'POST', '/users?workspace_tab=roles', {
       name: `BI脱敏回归角色${stamp}`,
       code: biRoleCode,
     });
@@ -145,7 +145,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     }
 
     for (const field of sensitiveFields) {
-      const permission = await apiCallRaw<FieldPermissionRow>(page, 'POST', '/field-permissions', {
+      const permission = await apiCallRaw<FieldPermissionRow>(page, 'POST', '/permissions?workspace_tab=fields', {
         role_id: biRoleId,
         resource_type: 'bi-analysis',
         field_name: field,
@@ -168,7 +168,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     const permissions = await apiCallRaw<FieldPermissionRow[]>(
       page,
       'GET',
-      `/field-permissions?role_id=${biRoleId}&resource_type=bi-analysis`
+      `/permissions?workspace_tab=fields&role_id=${biRoleId}&resource_type=bi-analysis`
     );
     expect(Array.isArray(permissions), '字段权限列表必须返回裸数组').toBe(true);
     for (const field of sensitiveFields) {
@@ -200,7 +200,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     const afterRevoke = await apiCallRaw<FieldPermissionRow[]>(
       page,
       'GET',
-      `/field-permissions?role_id=${biRoleId}&resource_type=bi-analysis`
+      `/permissions?workspace_tab=fields&role_id=${biRoleId}&resource_type=bi-analysis`
     );
     expect(
       afterRevoke.find(item => item.id === totalCostPermissionId)?.is_enabled,

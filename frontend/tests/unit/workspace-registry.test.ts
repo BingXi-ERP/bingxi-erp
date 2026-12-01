@@ -5,7 +5,6 @@ import {
   resolveWorkspaceTab,
   workspaceEntryPermissions,
 } from '@/config/workspaces';
-import { LEGACY_ROUTE_RETIREMENTS } from '@/config/route-retirement';
 import { TRAVERSAL_MODULES } from '../../e2e/traversal/modules.config';
 import {
   assertRoutePermissionsInSync,
@@ -17,7 +16,7 @@ import {
   resolveWorkspaceTabSelection,
   type RoleAccessMap,
 } from '../../e2e/traversal/permission-model';
-import { collectLegacyNavigationReferences, readFrontendSource } from './route-source';
+import { readFrontendSource } from './route-source';
 
 describe('业务工作台注册表', () => {
   it('全站收敛为 32 个业务工作台', () => {
@@ -92,20 +91,20 @@ describe('业务工作台注册表', () => {
     expect(invalid).toEqual([]);
   });
 
-  it('权限派生跟随保留 query 的迁移重定向字面量目标', () => {
-    const source = `const routes: RouteRecordRaw[] = [
-      { path: 'purchase-return', redirect: legacyRouteRedirect('/purchase?workspace_tab=returns'), permission: 'inventory:write' },
+  it('别名路由 redirect 目标必须是单引号字符串字面量，否则显式判红', () => {
+    const literalSource = `const routes: RouteRecordRaw[] = [
       { path: 'purchase', permission: 'purchase:read' },
+      { path: 'purchase-return', redirect: '/purchase?workspace_tab=returns' },
     ];
     createRouter(`;
-    expect(parseRouterPermissions(source)).toEqual({
-      '/purchase-return': 'purchase:read',
+    expect(parseRouterPermissions(literalSource)).toEqual({
       '/purchase': 'purchase:read',
+      '/purchase-return': 'purchase:read',
     });
 
-    const dynamicSource = source.replace(
-      "legacyRouteRedirect('/purchase?workspace_tab=returns')",
-      "makeRedirect('/purchase?workspace_tab=returns')"
+    const dynamicSource = literalSource.replace(
+      "redirect: '/purchase?workspace_tab=returns'",
+      'redirect: makeRedirect()'
     );
     expect(() => parseRouterPermissions(dynamicSource)).toThrow(
       /redirect 目标不是单引号字符串字面量/
@@ -236,156 +235,5 @@ describe('业务工作台注册表', () => {
     expect(
       resolveWorkspaceTab(workspace, 'evaluation', permission => permission !== 'suppliers:read')
     ).toBeUndefined();
-  });
-});
-
-function routeObjectSource(source: string, routePath: string): string {
-  const pathPattern = new RegExp(`path:\\s*['"]${routePath.slice(1)}['"]`);
-  const pathMatch = pathPattern.exec(source);
-  if (!pathMatch) return '';
-  const start = source.lastIndexOf('{', pathMatch.index);
-  let depth = 0;
-  for (let index = start; index < source.length; index += 1) {
-    if (source[index] === '{') depth += 1;
-    if (source[index] === '}') depth -= 1;
-    if (depth === 0) return source.slice(start, index + 1);
-  }
-  throw new Error(`路由 ${routePath} 对象未闭合`);
-}
-
-describe('旧路径下线台账', () => {
-  it('业务源码导航不得继续指向已退役旧路径', () => {
-    const references = collectLegacyNavigationReferences(
-      LEGACY_ROUTE_RETIREMENTS.map(retirement => retirement.from)
-    );
-    expect(
-      references.map(reference => `${reference.file}:${reference.line} -> ${reference.target}`)
-    ).toEqual([]);
-  });
-
-  it('主线新增系统页纳入既有工作台并保留细粒度权限', () => {
-    const routerSource = readFrontendSource('src/router/index.ts');
-    expect(routeObjectSource(routerSource, '/system/payment-channels')).toContain(
-      "title: i18n.global.t('paymentChannels.title')"
-    );
-    expect(LEGACY_ROUTE_RETIREMENTS).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          from: '/system/payment-channels',
-          to: '/notification?workspace_tab=payment-channels',
-          status: 'migrating',
-        }),
-        expect.objectContaining({
-          from: '/system/number-rules',
-          to: '/system-update?workspace_tab=number-rules',
-          status: 'migrating',
-        }),
-      ])
-    );
-    expect(WORKSPACES['/notification'].tabs.find(tab => tab.key === 'payment-channels')).toEqual(
-      expect.objectContaining({
-        labelKey: 'layout.menu.paymentChannels',
-        permissions: 'payment-channels:read',
-      })
-    );
-    expect(WORKSPACES['/system-update'].tabs.find(tab => tab.key === 'number-rules')).toEqual(
-      expect.objectContaining({
-        labelKey: 'layout.menu.numberRules',
-        permissions: 'number-rules:read',
-      })
-    );
-  });
-
-  it('供应商旧路径必须登记目标、批次与下线版本', () => {
-    expect(LEGACY_ROUTE_RETIREMENTS).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          from: '/supplier-evaluation',
-          to: '/supplier?workspace_tab=evaluation',
-          batch: 'workspace-phase-1',
-          retireVersion: '2026.12',
-          status: 'migrating',
-        }),
-        expect.objectContaining({
-          from: '/supplier-enhanced',
-          to: '/supplier?workspace_tab=360',
-          batch: 'workspace-phase-1',
-          retireVersion: '2026.12',
-          status: 'migrating',
-        }),
-      ])
-    );
-  });
-
-  it('隐藏重定向保留业务 query，并用目标页签参数覆盖冲突值', async () => {
-    const module = await import('@/config/route-retirement');
-    const factory = (
-      module as unknown as {
-        legacyRouteRedirect?: (
-          target: string
-        ) => (to: {
-          query: Record<string, string | string[] | null | undefined>;
-          hash: string;
-        }) => { path: string; query: Record<string, unknown>; hash: string };
-      }
-    ).legacyRouteRedirect;
-    expect(factory).toBeTypeOf('function');
-
-    const purchaseReturn = factory!('/purchase?workspace_tab=returns');
-    expect(
-      purchaseReturn({
-        query: { fromInspection: '17', workspace_tab: 'inspections' },
-        hash: '#items',
-      })
-    ).toEqual({
-      path: '/purchase',
-      query: { fromInspection: '17', workspace_tab: 'returns' },
-      hash: '#items',
-    });
-
-    const arEnhanced = factory!('/ar?workspace_tab=reconciliation&tab=enhanced');
-    expect(arEnhanced({ query: { tab: 'standard', customer_id: '23' }, hash: '' })).toEqual({
-      path: '/ar',
-      query: { tab: 'enhanced', customer_id: '23', workspace_tab: 'reconciliation' },
-      hash: '',
-    });
-  });
-
-  it('每条隐藏旧路径都使用保留 query 的重定向工厂', () => {
-    const routerSource = readFrontendSource('src/router/index.ts');
-    for (const retirement of LEGACY_ROUTE_RETIREMENTS) {
-      expect(routeObjectSource(routerSource, retirement.from)).toContain(
-        `redirect: legacyRouteRedirect('${retirement.to}')`
-      );
-    }
-  });
-
-  it('应收标准与增强对账旧深链迁入真实工作台并保留内层 enhanced 参数', () => {
-    const routerSource = readFrontendSource('src/router/index.ts');
-    expect(routeObjectSource(routerSource, '/ar-reconciliation')).toContain(
-      "redirect: legacyRouteRedirect('/ar?workspace_tab=reconciliation')"
-    );
-    expect(routeObjectSource(routerSource, '/ar-reconciliation/enhanced')).toContain(
-      "redirect: legacyRouteRedirect('/ar?workspace_tab=reconciliation&tab=enhanced')"
-    );
-    expect(WORKSPACES['/ar'].tabs.map(tab => tab.key)).toContain('reconciliation');
-  });
-
-  it('非工作台内层页签继续使用 tab，不能被外层参数迁移误改', () => {
-    const routerSource = readFrontendSource('src/router/index.ts');
-    expect(routeObjectSource(routerSource, '/bi/sales-analysis')).toContain(
-      "redirect: '/sales-analysis?tab=bi'"
-    );
-  });
-
-  it('每个台账旧路径都在 router 中注册为隐藏重定向', () => {
-    const routerSource = readFrontendSource('src/router/index.ts');
-    for (const retirement of LEGACY_ROUTE_RETIREMENTS) {
-      const routeSource = routeObjectSource(routerSource, retirement.from);
-      expect(routeSource, `${retirement.from} 必须存在于 router`).not.toBe('');
-      expect(routeSource).toContain(`redirect: legacyRouteRedirect('${retirement.to}')`);
-      expect(routeSource).toMatch(/hidden:\s*true/);
-      expect(routeSource).not.toMatch(/\bcomponent:/);
-    }
   });
 });

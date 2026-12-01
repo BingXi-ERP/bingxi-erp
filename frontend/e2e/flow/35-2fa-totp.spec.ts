@@ -42,7 +42,7 @@ test.describe('P5.5 2FA TOTP', () => {
     const roles = await apiCall<{ roles?: Array<{ id: number; code?: string; name?: string }> }>(
       page,
       'GET',
-      '/roles'
+      '/users?workspace_tab=roles'
     );
     const admin = roles.data?.roles?.find(r => r.code === 'admin' || r.name === 'admin');
     if (!admin?.id) {

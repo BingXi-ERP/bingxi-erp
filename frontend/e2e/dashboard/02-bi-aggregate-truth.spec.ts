@@ -85,7 +85,7 @@ test.describe('BI/销售聚合报表 - 02 数值真值', () => {
       // ---- seed 两个商机 ----
       for (let i = 0; i < 2; i++) {
         const oppNo = `${genCode('E2E-BIOPP')}-${i}`;
-        const opp = await apiCall<{ id?: number }>(page, 'POST', '/crm/opportunities', {
+        const opp = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=opportunities', {
           opportunity_no: oppNo,
           opportunity_name: oppNo,
           customer_id: customerId,

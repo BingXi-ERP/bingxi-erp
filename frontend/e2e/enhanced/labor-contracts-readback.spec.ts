@@ -95,7 +95,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
   test('LC-01 建约 详情 在有效查 局部更新保原值 终止 全链回读', async ({ page }) => {
     const workerId = workerFor(1);
     const payload = contractPayload(workerId);
-    const created = await apiCallRaw<Row>(page, 'POST', '/labor-contracts', payload);
+    const created = await apiCallRaw<Row>(page, 'POST', '/wage?workspace_tab=labor-contracts', payload);
     const id = num(created.id);
     expect(
       Number.isInteger(id) && id > 0,
@@ -208,7 +208,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
     const badType = await apiCallExpectFail(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerId, { contract_type: 'wrong_type' })
     );
     expect(badType.status, `无效类型应恰 400，实际 ${badType.status}`).toBe(400);
@@ -219,7 +219,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
     const badHours = await apiCallExpectFail(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerId, { working_hours_system: 'night_only' })
     );
     expect(badHours.status).toBe(400);
@@ -229,7 +229,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
     const noEnd = await apiCallExpectFail(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerId, { end_date: null })
     );
     expect(noEnd.status).toBe(400);
@@ -239,7 +239,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
     const negSalary = await apiCallExpectFail(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerId, { regular_salary: -1 })
     );
     expect(negSalary.status).toBe(400);
@@ -258,13 +258,13 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
     const first = await apiCallRaw<Row>(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerFor(3), { contract_no: dupNo })
     );
     const dup = await apiCallExpectFail(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerFor(4), { contract_no: dupNo })
     );
     expect(dup.status, `重复合同号应恰 400，实际 ${dup.status}`).toBe(400);
@@ -326,7 +326,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
     const longProbation = await apiCallExpectFail(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerFor(5), {
         probation_end_date: new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10),
       })
@@ -341,7 +341,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
     const lowProbSalary = await apiCallExpectFail(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerFor(6), { probation_salary: 7000 })
     );
     expect(lowProbSalary.status).toBe(400);
@@ -367,7 +367,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
     const created = await apiCallRaw<Row>(
       page,
       'POST',
-      '/labor-contracts',
+      '/wage?workspace_tab=labor-contracts',
       contractPayload(workerFor(7), {
         end_date: soon.ymd,
         probation_end_date: null,

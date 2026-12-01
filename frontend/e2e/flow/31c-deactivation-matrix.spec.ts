@@ -233,7 +233,7 @@ test.describe.serial('P0 停用矩阵：编辑弹窗 UI 切状态→API 回读�
     const rolesResp = await apiCallRaw<{ roles?: Array<{ id: number }> }>(
       page,
       'GET',
-      '/roles?page=1&page_size=1'
+      '/users?workspace_tab=roles&page=1&page_size=1'
     );
     const roleId = rolesResp?.roles?.[0]?.id;
     const r = await apiCall<{ id?: number }>(page, 'POST', '/users', {
@@ -338,7 +338,7 @@ test.describe.serial('P0 停用矩阵：编辑弹窗 UI 切状态→API 回读�
   test('部门：UI 编辑弹窗停用→API 回读 status=0→删除清理', async ({ page }) => {
     test.setTimeout(180_000);
     const name = `P0停用部门${TS}`;
-    const r = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
+    const r = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
       name,
       description: 'P0停用部门',
     });
@@ -346,7 +346,7 @@ test.describe.serial('P0 停用矩阵：编辑弹窗 UI 切状态→API 回读�
     expect(id, '[31c-部门] 自建部门未返回 id，POST /departments 前置失败').toBeTruthy();
     console.log(`[31c-部门] 创建成功 id=${id}`);
 
-    const opened = await openEditDialog(page, '/departments', name);
+    const opened = await openEditDialog(page, '/users?workspace_tab=departments', name);
     expect(opened, `[31c-部门] 无法打开自建部门 ${name} 编辑弹窗：${editFailReason}`).toBe(true);
     const toggled = await toggleStatusInDialog(page, '停用', /确定|确认|保存/);
     expect(toggled, '[31c-部门] 编辑弹窗内未找到/未能切换「停用」状态控件').toBe(true);

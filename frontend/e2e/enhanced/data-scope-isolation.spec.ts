@@ -70,7 +70,7 @@ async function createUserAndSeedLead(
 
   // 建一条线索
   const leadNo = genCode(leadCompanyPrefix);
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
     lead_no: leadNo,
     lead_status: 'new',
     company_name: `隔离测试 ${leadNo}`,
@@ -119,7 +119,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       const listB = await apiCallRaw<{ items: Array<{ id: number; lead_no: string }> }>(
         userB.page,
         'GET',
-        '/crm/leads?page=1&page_size=100'
+        '/customer?workspace_tab=leads&page=1&page_size=100'
       );
       const itemsB = leadRows(listB, 'User B');
       const aLeadInBList = itemsB.find(l => l.id === userA.leadId);
@@ -132,7 +132,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       const listA = await apiCallRaw<{ items: Array<{ id: number; lead_no: string }> }>(
         userA.page,
         'GET',
-        '/crm/leads?page=1&page_size=100'
+        '/customer?workspace_tab=leads&page=1&page_size=100'
       );
       const itemsA = leadRows(listA, 'User A');
       const ownLeadInAList = itemsA.find(l => l.id === userA.leadId);
@@ -208,7 +208,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       const adminList = await apiCallRaw<{ items: Array<{ id: number; lead_no: string }> }>(
         page,
         'GET',
-        `/crm/leads?keyword=${encodeURIComponent(prefix)}&page=1&page_size=50`
+        `/customer?workspace_tab=leads&keyword=${encodeURIComponent(prefix)}&page=1&page_size=50`
       );
       const adminItems = leadRows(adminList, 'admin keyword 正向对照');
       const adminA = adminItems.find(l => l.id === userA.leadId);
@@ -227,7 +227,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       const bList = await apiCallRaw<{ items: Array<{ id: number }> }>(
         userB.page,
         'GET',
-        `/crm/leads?keyword=${encodeURIComponent(prefix)}&page=1&page_size=50`
+        `/customer?workspace_tab=leads&keyword=${encodeURIComponent(prefix)}&page=1&page_size=50`
       );
       const itemsB = leadRows(bList, 'User B keyword 隔离');
       expect(
@@ -267,7 +267,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
       }>(
         page,
         'GET',
-        `/crm/leads?keyword=${encodeURIComponent('E2E-ADMIN-VIEW')}&page=1&page_size=50`
+        `/customer?workspace_tab=leads&keyword=${encodeURIComponent('E2E-ADMIN-VIEW')}&page=1&page_size=50`
       );
       const items = leadRows(list, 'admin');
       const found = items.find(l => l.id === userA.leadId);
@@ -307,7 +307,7 @@ test.describe('数据范围行级隔离（self scope）', () => {
 
     try {
       const resp = await anonPage.request.fetch(
-        `${API_BASE}${API_PREFIX}/crm/leads?page=1&page_size=1`,
+        `${API_BASE}${API_PREFIX}/customer?workspace_tab=leads&page=1&page_size=1`,
         { method: 'GET', headers: { 'X-Requested-With': 'XMLHttpRequest' } }
       );
       // 无 auth cookie → 401

@@ -76,7 +76,7 @@ test.describe('P5.6 预览', () => {
     const listResp = await apiCall<Array<{ id?: string | number; name?: string }>>(
       page,
       'GET',
-      '/report-templates'
+      '/finance-report?workspace_tab=templates'
     );
     const items = listResp.data;
     expect(

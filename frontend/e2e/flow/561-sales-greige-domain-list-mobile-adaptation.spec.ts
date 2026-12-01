@@ -11,10 +11,10 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
 const CASES = [
-  { route: '/sales-returns', label: '销售退货', mobile: 'returns-mobile' },
-  { route: '/sales-contract', label: '销售合同', mobile: 'contract-mobile' },
-  { route: '/sales-price', label: '销售价格', mobile: 'price-mobile' },
-  { route: '/greige-fabrics', label: '坯布档案', mobile: 'greige-mobile' },
+  { route: '/sales?workspace_tab=returns', label: '销售退货', mobile: 'returns-mobile' },
+  { route: '/sales?workspace_tab=contracts', label: '销售合同', mobile: 'contract-mobile' },
+  { route: '/color-cards/list?workspace_tab=sales-price', label: '销售价格', mobile: 'price-mobile' },
+  { route: '/product?workspace_tab=greige', label: '坯布档案', mobile: 'greige-mobile' },
 ];
 
 async function gotoRoute(page: Page, route: string): Promise<void> {

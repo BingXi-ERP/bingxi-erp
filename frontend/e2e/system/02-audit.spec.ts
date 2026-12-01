@@ -23,7 +23,7 @@ test.describe('02 审计日志', () => {
     // 原 getByText('审计日志筛选表单') 臆测：该串仅为 el-form 的 aria-label 属性
     // （auditLog.filter.ariaLabel），页面无此可见文本，getByText 恒不命中。
     // 改断言该页真实可见的专属控件：导出 CSV 按钮（auditLog.filter.exportCsv）+ 查询按钮 + 列表。
-    await page.goto(`${BASE_URL}/system/audit-log`);
+    await page.goto(`${BASE_URL}/omni-audit?workspace_tab=logs`);
     await expect(page.getByRole('button', { name: '导出 CSV' })).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('button', { name: '查询' })).toBeVisible();
     await expect(page.getByRole('table').first()).toBeVisible({
@@ -32,7 +32,7 @@ test.describe('02 审计日志', () => {
   });
 
   test('02-02 审计日志筛选功能可用', async ({ page }) => {
-    await page.goto(`${BASE_URL}/system/audit-log`);
+    await page.goto(`${BASE_URL}/omni-audit?workspace_tab=logs`);
     await expect(page.getByLabel('关键字')).toBeVisible({ timeout: 30000 });
     // 点查询 → 断言筛选参数真实下发到后端（列表请求带 keyword=）
     const keywordReq = page.waitForRequest(
@@ -51,7 +51,7 @@ test.describe('02 审计日志', () => {
   });
 
   test('02-03 审计日志详情可查看', async ({ page }) => {
-    await page.goto(`${BASE_URL}/system/audit-log`);
+    await page.goto(`${BASE_URL}/omni-audit?workspace_tab=logs`);
     // 真实登录已写入 LOGIN 审计 → 列表必然有行且渲染「详情」按钮（el-button link，role=button）
     const detailBtn = page.getByRole('button', { name: '详情' }).first();
     await expect(
@@ -68,7 +68,7 @@ test.describe('02 审计日志', () => {
   });
 
   test('02-04 审计日志支持按操作类型筛选', async ({ page }) => {
-    await page.goto(`${BASE_URL}/system/audit-log`);
+    await page.goto(`${BASE_URL}/omni-audit?workspace_tab=logs`);
     await expect(page.getByLabel('操作类型', { exact: true })).toBeVisible({ timeout: 30000 });
     // 选项标签来自 auditLog.operationType.login = 「登录」（值 LOGIN）。审计页为独立路由（非对话框），
     // 以 page 为 root，用唯一事实源 helper pickSelectIn 以精确 label「操作类型」锚 form-item、

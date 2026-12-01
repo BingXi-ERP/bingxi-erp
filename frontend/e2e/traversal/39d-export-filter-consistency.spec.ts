@@ -64,7 +64,7 @@ async function createIssuableCustomer(page: import('@playwright/test').Page, tag
 async function issueOne(page: import('@playwright/test').Page, customerId: number, tag: string) {
   const seed = await seedColorCardArchive(page, { context: `39d-${tag}` });
   await apiCall(page, 'PUT', `/color-cards/${seed.cardId}`, { stock_quantity: 10 });
-  const issued = await apiCall<{ id?: number }>(page, 'POST', '/color-cards/issues', {
+  const issued = await apiCall<{ id?: number }>(page, 'POST', '/color-cards/list?workspace_tab=issues', {
     color_card_id: seed.cardId,
     customer_id: customerId,
     issue_qty: 1,
@@ -93,12 +93,12 @@ test.describe('39d 导出内容与筛选一致', () => {
     const listA = await apiCallRaw<{ items: unknown[]; total: number }>(
       page,
       'GET',
-      `/color-cards/issues?customer_id=${custA}&page=1&page_size=100`
+      `/color-cards/list?workspace_tab=issues&customer_id=${custA}&page=1&page_size=100`
     );
     const listB = await apiCallRaw<{ items: unknown[]; total: number }>(
       page,
       'GET',
-      `/color-cards/issues?customer_id=${custB}&page=1&page_size=100`
+      `/color-cards/list?workspace_tab=issues&customer_id=${custB}&page=1&page_size=100`
     );
     expect(
       Array.isArray(listA.items),

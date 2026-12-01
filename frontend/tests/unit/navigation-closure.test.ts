@@ -22,7 +22,6 @@
 import { describe, expect, it } from 'vitest';
 import { NAV_TREE } from '@/config/navigation';
 import type { NavGroup, NavLeaf, NavNode } from '@/config/navigation';
-import { LEGACY_ROUTE_RETIREMENTS } from '@/config/route-retirement';
 import { WORKSPACES, workspaceEntryPermissions } from '@/config/workspaces';
 import zhCN from '@/locales/zh-CN';
 import enUS from '@/locales/en-US';
@@ -43,21 +42,6 @@ const TRAVERSAL_SRC = readFrontendSource('e2e/traversal/modules.config.ts');
  * 但不得再新增。补齐某个页面后必须同步从此表移除（表内残留会被下面的断言判红）。
  */
 const KNOWN_UNTRAVERSED_NAV_PATHS = new Set<string>();
-
-/** 菜单整合前已经撤除、不属于本轮工作台台账的历史路径。 */
-const PREEXISTING_WITHDRAWN_NAV_PATHS = [
-  '/fabric',
-  '/crm',
-  '/bi/sales-analysis',
-  '/ar-reconciliation/enhanced',
-  '/periods',
-];
-
-/** 已被同域合并撤除的旧入口：只能以重定向存在，不得再登记为可遍历模块 */
-const WITHDRAWN_LEGACY_PATHS = [
-  ...PREEXISTING_WITHDRAWN_NAV_PATHS,
-  ...LEGACY_ROUTE_RETIREMENTS.map(retirement => retirement.from),
-];
 
 function collectTraversalRoutes(src: string): Set<string> {
   const routes = new Set<string>();
@@ -255,34 +239,5 @@ describe('导航入口与 e2e 遍历清单覆盖棘轮', () => {
   it('同域合并后的唯一入口必须被遍历覆盖', () => {
     const mergedEntries = ['/customer', '/sales-analysis', '/ar', '/product', '/dye-batch'];
     expect(mergedEntries.filter(p => !traversed.has(p)).sort()).toEqual([]);
-  });
-
-  it('隐藏旧路径台账与导航、遍历清单完全闭合', () => {
-    const navSet = new Set(navPaths);
-    expect(LEGACY_ROUTE_RETIREMENTS).toHaveLength(89);
-    expect(WITHDRAWN_LEGACY_PATHS).toHaveLength(
-      PREEXISTING_WITHDRAWN_NAV_PATHS.length + LEGACY_ROUTE_RETIREMENTS.length
-    );
-    expect(WITHDRAWN_LEGACY_PATHS.filter(path => navSet.has(path)).sort()).toEqual([]);
-    expect(WITHDRAWN_LEGACY_PATHS.filter(path => traversed.has(path)).sort()).toEqual([]);
-  });
-
-  it('每条隐藏旧路径都落到真实工作台与真实页签', () => {
-    for (const retirement of LEGACY_ROUTE_RETIREMENTS) {
-      const target = new URL(retirement.to, 'https://workspace.invalid');
-      const workspace = WORKSPACES[target.pathname];
-      expect(workspace, `${retirement.from} 目标工作台不存在：${target.pathname}`).toBeDefined();
-      const tabKey = target.searchParams.get('workspace_tab');
-      if (tabKey !== null) {
-        expect(
-          workspace.tabs.map(tab => tab.key),
-          `${retirement.from} 目标页签不存在：${tabKey}`
-        ).toContain(tabKey);
-      }
-    }
-  });
-
-  it('已撤除的旧入口不得重新登记为可遍历模块', () => {
-    expect(WITHDRAWN_LEGACY_PATHS.filter(p => traversed.has(p)).sort()).toEqual([]);
   });
 });

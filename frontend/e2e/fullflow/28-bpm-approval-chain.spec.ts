@@ -91,7 +91,7 @@ async function createActivatedDefinition(
 ): Promise<{ id: number; code: string }> {
   const ctx = getCtx();
   const code = genCode(`F28${tag}`);
-  const def = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/bpm/definitions', {
+  const def = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/bpm?workspace_tab=definitions', {
     name: `E2E两级审批流程-${code}`,
     code,
     config: twoStepFlowConfig(assigneeId ?? ctx.userIds[0]),
@@ -166,7 +166,7 @@ test.describe('28 BPM 审批链契约', () => {
   }) => {
     const ctx = getCtx();
     const code = genCode('F28D');
-    const def = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/bpm/definitions', {
+    const def = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/bpm?workspace_tab=definitions', {
       name: `E2E门控流程-${code}`,
       code,
       config: twoStepFlowConfig(ctx.userIds[0]),
@@ -203,7 +203,7 @@ test.describe('28 BPM 审批链契约', () => {
     expect(instanceId > 0, '发起成功返回实例 id').toBe(true);
 
     // 编码重复 → 400 BUSINESS（bpm_process_definition_service.rs:39-55）
-    const dup = await apiCallExpectFail(page, 'POST', '/bpm/definitions', {
+    const dup = await apiCallExpectFail(page, 'POST', '/bpm?workspace_tab=definitions', {
       name: `E2E重复编码-${code}`,
       code,
       config: twoStepFlowConfig(ctx.userIds[0]),

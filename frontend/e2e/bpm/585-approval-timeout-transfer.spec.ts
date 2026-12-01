@@ -82,7 +82,7 @@ async function createApprover(
     .toString()
     .padStart(3, '0')}`;
   const roleCode = `e2e_timeout_${label}_${suffix}`;
-  const role = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
+  const role = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
     name: `E2E 超时转交角色 ${label} ${suffix}`,
     code: roleCode,
     description: '585 审批超时转交专用角色',
@@ -156,7 +156,7 @@ test('585-01 超时会签同节点任务全部转交并由代理人继承各原�
 
   try {
     const processKey = genCode('e2e-timeout');
-    const definition = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
+    const definition = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
       name: `E2E 审批超时转交 ${processKey}`,
       code: processKey,
       description: '585 会签超时自动转交',

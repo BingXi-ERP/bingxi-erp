@@ -52,12 +52,12 @@ test.describe('03 染色配方', () => {
   });
 
   test('03-01 染色配方页可正常加载', async ({ page }) => {
-    await page.goto('/dye-recipe');
+    await page.goto('/dye-batch?workspace_tab=recipes');
     await expect(page.getByLabel('配方列表表格')).toBeVisible({ timeout: 30000 });
   });
 
   test('03-02 新建染色配方', async ({ page }) => {
-    await page.goto('/dye-recipe');
+    await page.goto('/dye-batch?workspace_tab=recipes');
     await page.getByRole('button', { name: '新建配方' }).click();
     const dlg = page.locator('.el-dialog:visible').last();
     await expect(dlg).toBeVisible({ timeout: 30000 });
@@ -189,7 +189,7 @@ test.describe('03 染色配方', () => {
   test('03-03 草稿配方可审批（端到端点击 + 断真实 toast）', async ({ page }) => {
     // 硬断言：造 draft 配方 → 状态标签「草稿」、审批按钮渲染 → 真实点击 + 确认 → 断成功 toast。
     const { recipeNo } = await seedDraftRecipe(page);
-    await page.goto('/dye-recipe');
+    await page.goto('/dye-batch?workspace_tab=recipes');
     await expect(page.getByLabel('配方列表表格')).toBeVisible({ timeout: 30000 });
     const row = page.getByRole('row').filter({ hasText: recipeNo }).first();
     await expect(row.getByText('草稿'), `配方 ${recipeNo} 应渲染为「草稿」状态`).toBeVisible({

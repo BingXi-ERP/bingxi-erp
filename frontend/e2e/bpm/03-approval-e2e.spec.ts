@@ -34,7 +34,7 @@ async function seedPendingTask(
 
   const processKey = genCode('e2e-approval');
   // 创建流程定义，config 含 user_task 节点且 assignee_value = 当前用户 ID
-  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
+  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
     name: `E2E 审批流程 ${processKey}`,
     code: processKey,
     description: 'E2E 审批端到端测试',

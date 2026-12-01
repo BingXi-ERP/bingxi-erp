@@ -118,10 +118,10 @@ test.describe.serial('47 边界值/审批纵深/幂等/审计完整性', () => {
     const role = await apiCallRaw<{ roles: Array<{ id: number }> }>(
       page,
       'GET',
-      '/roles?page=1&page_size=1'
+      '/users?workspace_tab=roles&page=1&page_size=1'
     );
     // /roles -> RoleListResponse.roles（audit_log_handler 同款具名键，既不是 items 也不是裸数组）
-    const roleList = pickListArray<{ id: number }>(role, 'roles', '47-I1 角色列表 /roles');
+    const roleList = pickListArray<{ id: number }>(role, 'roles', '47-I1 角色列表 /users?workspace_tab=roles');
     expect(roleList.length, '角色表为空，无法构造用户').toBeGreaterThan(0);
     const roleId = roleList[0].id;
     expect(roleId, '无可用角色').toBeTruthy();
@@ -149,7 +149,7 @@ test.describe.serial('47 边界值/审批纵深/幂等/审计完整性', () => {
   test('47-I2 角色编码重复创建被拒（role_permission_service.rs:167-174）', async ({ page }) => {
     await ensureTestEntities(page);
     const code = `47r_${genCode('c').slice(-5)}`.toLowerCase().replace(/-/g, '_');
-    const r1 = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
+    const r1 = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
       name: `47幂等角色${code}`,
       code,
       description: '47-I2',
@@ -158,7 +158,7 @@ test.describe.serial('47 边界值/审批纵深/幂等/审计完整性', () => {
     if (rid) CLEANUP.push({ path: `/roles/${rid}`, label: '[47-I2] 角色' });
     expect(rid, '首个角色创建失败').toBeTruthy();
 
-    const r2 = await apiCallExpectFail(page, 'POST', '/roles', {
+    const r2 = await apiCallExpectFail(page, 'POST', '/users?workspace_tab=roles', {
       name: `47幂等角色重复${code}`,
       code,
       description: '47-I2 重复',
@@ -173,7 +173,7 @@ test.describe.serial('47 边界值/审批纵深/幂等/审计完整性', () => {
     page,
   }) => {
     const name = `47审计部门${Date.now().toString().slice(-8)}`;
-    const r = await apiCall<{ id?: number }>(page, 'POST', '/departments', { name });
+    const r = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', { name });
     const id = r?.data?.id;
     expect(id, '部门创建失败').toBeTruthy();
     CLEANUP.push({ path: `/departments/${id}`, label: '[47-AU1] 部门' });

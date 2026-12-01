@@ -66,7 +66,7 @@ async function readDetail(page: Parameters<typeof apiCall>[0]): Promise<NumberRu
   const list = await apiCall<PaginatedResponse<NumberRule>>(
     page,
     'GET',
-    `/system/number-rules?page=1&page_size=20`
+    `/system-update?workspace_tab=number-rules&page=1&page_size=20`
   );
   expect(list.code, '编码规则列表应返回成功信封').toBe(200);
   const rule = list.data.items.find(item => item.rule_key === RULE_KEY);
@@ -210,7 +210,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
     const response = await apiCall<PaginatedResponse<NumberRule>>(
       page,
       'GET',
-      `/system/number-rules?page=1&page_size=20`
+      `/system-update?workspace_tab=number-rules&page=1&page_size=20`
     );
     expect(response.code).toBe(200);
     expect(response.data.total, '种子规则总数必须为六').toBe(6);
@@ -218,7 +218,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
       [...SEED_RULE_KEYS].sort()
     );
 
-    await page.goto('/system/number-rules');
+    await page.goto('/system-update?workspace_tab=number-rules');
     await expect(page.getByTestId('number-rules-page')).toBeVisible();
     await expect(page.getByTestId('number-rules-table')).toBeVisible();
     for (const ruleKey of SEED_RULE_KEYS) {
@@ -233,7 +233,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
     const changed = changedConfig(snapshot, 'UI');
 
     try {
-      await page.goto('/system/number-rules');
+      await page.goto('/system-update?workspace_tab=number-rules');
       await page.getByTestId(`number-rule-${RULE_KEY}-edit`).click();
       await expect(page.getByTestId('number-rule-edit-dialog')).toBeVisible();
       await expect(page.getByTestId('number-rule-number-example')).toHaveText(
@@ -323,7 +323,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
     const retryChange = changedConfig(snapshot, 'LCV2');
 
     try {
-      await page.goto('/system/number-rules');
+      await page.goto('/system-update?workspace_tab=number-rules');
       await page.getByTestId(`number-rule-${RULE_KEY}-edit`).click();
       await fillEditForm(page, retryChange, 'E2E：刷新版本后重试编辑');
 
@@ -526,7 +526,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
       const listDenied = await apiCallExpectFail(
         session.page,
         'GET',
-        `/system/number-rules?page=1&page_size=20`
+        `/system-update?workspace_tab=number-rules&page=1&page_size=20`
       );
       expectDenied(listDenied, 'salesperson 读取编码规则列表');
 

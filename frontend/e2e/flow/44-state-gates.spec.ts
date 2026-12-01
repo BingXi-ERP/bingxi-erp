@@ -280,14 +280,14 @@ test.describe.serial('44g 唯一性/幂等负例（盘点规则抽样）', () =>
 
   test('44g-1 部门名称重复创建被拒（department_service.rs:83-91 先查后插）', async ({ page }) => {
     const name = `44g唯一部门${genCode('U')}`;
-    const r1 = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
+    const r1 = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
       name,
       description: '44g 唯一性负例',
     });
     const id = r1?.data?.id;
     expect(id, '首次创建应成功').toBeTruthy();
     if (id) CLEANUP.push({ path: `/departments/${id}`, label: '[44g] 部门' });
-    const r2 = await apiCallExpectFail(page, 'POST', '/departments', {
+    const r2 = await apiCallExpectFail(page, 'POST', '/users?workspace_tab=departments', {
       name,
       description: '44g 唯一性负例-重名',
     });

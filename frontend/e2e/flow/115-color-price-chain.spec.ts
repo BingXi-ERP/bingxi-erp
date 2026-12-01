@@ -498,7 +498,7 @@ test.describe.serial('115 色卡价格族链', () => {
     //    P2 +20 percentage 越阈 走 pending 分支 base_price 保持 200 只改 approval_status 到 PENDING
     //    P3 fixed -50 越阈 走 pending 分支 base_price 保持 300 approval_status 到 PENDING
     //    P4 fixed +10 未越阈 走 auto 分支 落新价 410 APPROVED
-    const batch = await apiCallRaw<BatchAdjustResp>(page, 'POST', '/color-prices/batch-adjust', {
+    const batch = await apiCallRaw<BatchAdjustResp>(page, 'POST', '/color-cards/list?workspace_tab=batch-adjust', {
       items: [
         { price_id: Number(p1.id), adjustment_type: 'percentage', adjustment_value: '0.05' },
         { price_id: Number(p2.id), adjustment_type: 'percentage', adjustment_value: '0.20' },
@@ -589,7 +589,7 @@ test.describe.serial('115 色卡价格族链', () => {
     priceIds.push(Number(p5.id));
     const p6 = await seedPrice(page, host, `${tag}P6`, '600.00');
     priceIds.push(Number(p6.id));
-    const badType = await apiCallExpectFail(page, 'POST', '/color-prices/batch-adjust', {
+    const badType = await apiCallExpectFail(page, 'POST', '/color-cards/list?workspace_tab=batch-adjust', {
       items: [
         { price_id: Number(p5.id), adjustment_type: 'fixed', adjustment_value: '10.00' },
         { price_id: Number(p6.id), adjustment_type: 'percent', adjustment_value: '0.10' },
@@ -615,7 +615,7 @@ test.describe.serial('115 色卡价格族链', () => {
     // 5) 不存在的 price_id 走 fetch_prices_map 拒绝 404 且同批合法项也不落
     const p7 = await seedPrice(page, host, `${tag}P7`, '700.00');
     priceIds.push(Number(p7.id));
-    const batchMissing = await apiCallExpectFail(page, 'POST', '/color-prices/batch-adjust', {
+    const batchMissing = await apiCallExpectFail(page, 'POST', '/color-cards/list?workspace_tab=batch-adjust', {
       items: [
         { price_id: Number(p7.id), adjustment_type: 'fixed', adjustment_value: '5.00' },
         { price_id: ABSENT_PROBE_ID, adjustment_type: 'fixed', adjustment_value: '5.00' },
@@ -634,7 +634,7 @@ test.describe.serial('115 色卡价格族链', () => {
 
     // 6) items 空数组 后端未做非空阻断 handler 未显式调用 dto.validate 契约即返回三键零
     //    这里不假装拒绝 只钉当前真实形状 若日后加了非空门 本用例改为期望 400 即会红 提醒同步
-    const emptyItems = await apiCallRaw<BatchAdjustResp>(page, 'POST', '/color-prices/batch-adjust', {
+    const emptyItems = await apiCallRaw<BatchAdjustResp>(page, 'POST', '/color-cards/list?workspace_tab=batch-adjust', {
       items: [],
     });
     expect(toNum(emptyItems.total), '空 items 出参 total 必须为 0').toBe(0);
@@ -666,7 +666,7 @@ test.describe.serial('115 色卡价格族链', () => {
     for (const p of [p1, p2, p3]) {
       priceIds.push(Number(p.id));
     }
-    const toPending = await apiCallRaw<BatchAdjustResp>(page, 'POST', '/color-prices/batch-adjust', {
+    const toPending = await apiCallRaw<BatchAdjustResp>(page, 'POST', '/color-cards/list?workspace_tab=batch-adjust', {
       items: [
         { price_id: Number(p1.id), adjustment_type: 'percentage', adjustment_value: '0.20' },
         { price_id: Number(p2.id), adjustment_type: 'percentage', adjustment_value: '-0.20' },

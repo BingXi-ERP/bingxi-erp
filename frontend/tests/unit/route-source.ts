@@ -131,10 +131,7 @@ interface VueTemplateProp {
 }
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.vue']);
-const NAVIGATION_REGISTRY_FILES = new Set([
-  'src/router/index.ts',
-  'src/config/route-retirement.ts',
-]);
+const NAVIGATION_REGISTRY_FILES = new Set(['src/router/index.ts']);
 const NAVIGATION_PATTERN = /(?:\$?router|RouterLink|router-link)/;
 
 function findRetiredPathCandidates(retiredPaths: readonly string[]): string[] {

@@ -125,7 +125,7 @@ test.describe.serial('124 webhooks 核心面与集成面真实契约', () => {
   });
 
   test('SSRF 守卫显式拒绝：非法协议点名、loopback 400', async ({ page }) => {
-    const ftp = await apiCallExpectFail(page, 'POST', '/webhooks', {
+    const ftp = await apiCallExpectFail(page, 'POST', '/notification?workspace_tab=webhooks', {
       name: `e2c-ftp-${uniqTag()}`,
       url: 'ftp://example.invalid/x',
       events: ['test'],
@@ -134,7 +134,7 @@ test.describe.serial('124 webhooks 核心面与集成面真实契约', () => {
     expect(ftp.code).toBe(APP_ERROR_CODES.VALIDATION_ERROR);
     expect(ftp.message).toBe('URL 协议不允许：ftp（仅允许 http/https）');
 
-    const loopback = await apiCallExpectFail(page, 'POST', '/webhooks', {
+    const loopback = await apiCallExpectFail(page, 'POST', '/notification?workspace_tab=webhooks', {
       name: `e2c-lb-${uniqTag()}`,
       url: 'http://127.0.0.1:9/hook',
       events: ['test'],
@@ -142,7 +142,7 @@ test.describe.serial('124 webhooks 核心面与集成面真实契约', () => {
     expect(loopback.status).toBe(400);
     expect(loopback.code).toBe(APP_ERROR_CODES.VALIDATION_ERROR);
 
-    const blockedHost = await apiCallExpectFail(page, 'POST', '/webhooks', {
+    const blockedHost = await apiCallExpectFail(page, 'POST', '/notification?workspace_tab=webhooks', {
       name: `e2c-host-${uniqTag()}`,
       url: 'https://localhost/hook',
       events: ['test'],
@@ -153,7 +153,7 @@ test.describe.serial('124 webhooks 核心面与集成面真实契约', () => {
 
   test('创建-列表-日志-重试前置拒绝-测试后状态持久化-软删回读全链', async ({ page }) => {
     const name = `e2c-core-${uniqTag()}`;
-    const created = await apiCallRaw<WebhookRow>(page, 'POST', '/webhooks', {
+    const created = await apiCallRaw<WebhookRow>(page, 'POST', '/notification?workspace_tab=webhooks', {
       name,
       url: `${TESTNET_BASE}/${name}`,
       events: ['test', 'order.created'],
@@ -165,7 +165,7 @@ test.describe.serial('124 webhooks 核心面与集成面真实契约', () => {
     expect(created.is_active).toBe(true);
     expect(created).not.toHaveProperty('secret');
 
-    const listed = await apiCallRaw<WebhookRow[]>(page, 'GET', '/webhooks');
+    const listed = await apiCallRaw<WebhookRow[]>(page, 'GET', '/notification?workspace_tab=webhooks');
     expect(listed.some(w => w.id === created.id)).toBe(true);
 
     const freshLog = await apiCallRaw<WebhookLogEntry>(page, 'GET', `/webhooks/${created.id}/logs`);
@@ -203,7 +203,7 @@ test.describe.serial('124 webhooks 核心面与集成面真实契约', () => {
     expect(del.code).toBe(200);
     expect(del.message).toBe('删除成功');
 
-    const afterDelete = await apiCallRaw<WebhookRow[]>(page, 'GET', '/webhooks');
+    const afterDelete = await apiCallRaw<WebhookRow[]>(page, 'GET', '/notification?workspace_tab=webhooks');
     expect(afterDelete.some(w => w.id === created.id)).toBe(false);
 
     // 软删的库侧事实：行还在，logs 可读且 is_active=false
@@ -222,7 +222,7 @@ test.describe.serial('124 webhooks 核心面与集成面真实契约', () => {
 
   test('事件订阅不匹配时测试触发被拒', async ({ page }) => {
     const name = `e2c-evt-${uniqTag()}`;
-    const created = await apiCallRaw<WebhookRow>(page, 'POST', '/webhooks', {
+    const created = await apiCallRaw<WebhookRow>(page, 'POST', '/notification?workspace_tab=webhooks', {
       name,
       url: `${TESTNET_BASE}/${name}`,
       events: ['order.created'],

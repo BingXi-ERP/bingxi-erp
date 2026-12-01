@@ -80,7 +80,7 @@ async function gotoContractList(page: Page): Promise<void> {
   // 的 <el-form-item :label="t('purchaseContract.filter.keyword')">→'关键词' 内含 el-input）。
   // 本批 08-03/08-04 的红是非确定性（同页 08-01/08-02 绿、且两例失败点不同）→ 属 CI 冷加载
   // 竞态而非源码/用例文案错。断言文案保持不变（不放宽），仅让导航容忍冷编译竞态。
-  await safeGoto(page, '/purchase-contract');
+  await safeGoto(page, '/purchase?workspace_tab=contracts');
   await expect(page.locator(PURCHASE_PANE).getByText('采购合同管理')).toBeVisible({
     timeout: 30000,
   });

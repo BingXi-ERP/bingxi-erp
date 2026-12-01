@@ -324,7 +324,7 @@ test.describe('39c 导出内容断言', () => {
     // 发放闸门要求可用库存不少于发放数量；库存登记入口是 PUT /color-cards/:id 的 stock_quantity，
     // 新卡库存恒为 0，不先登记则会以业务门拒绝（不是导出腿的问题）。
     await apiCall(page, 'PUT', `/color-cards/${seed.cardId}`, { stock_quantity: 10 });
-    const issued = await apiCall<{ id?: number }>(page, 'POST', '/color-cards/issues', {
+    const issued = await apiCall<{ id?: number }>(page, 'POST', '/color-cards/list?workspace_tab=issues', {
       color_card_id: seed.cardId,
       customer_id: customerId,
       issue_qty: 1,
@@ -335,7 +335,7 @@ test.describe('39c 导出内容断言', () => {
     const list = await apiCallRaw<{ items: unknown[]; total: number }>(
       page,
       'GET',
-      '/color-cards/issues?page=1&page_size=100'
+      '/color-cards/list?workspace_tab=issues&page=1&page_size=100'
     );
     expect(
       Array.isArray(list.items),

@@ -96,7 +96,7 @@ async function createChemicalApi(
   overrides: Record<string, unknown> = {}
 ): Promise<{ model: Record<string, unknown>; code: string }> {
   const code = genCode('E2E-CH');
-  const res = await apiCall<Record<string, unknown>>(page, 'POST', '/chemicals', {
+  const res = await apiCall<Record<string, unknown>>(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
     chemical_code: code,
     chemical_name: `62号化料${code}`,
     chemical_type: 'chemical',
@@ -162,7 +162,7 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
   });
 
   test('62-01 页面可达 + 台账/批次/领用/分类端点严格健康', async ({ page }) => {
-    await page.goto(`${BASE_URL}/chemicals`);
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=chemicals`);
     const workspacePane = activeWorkspacePane(page);
     await expect(workspacePane.getByRole('tab', { name: '染化料', exact: true })).toBeVisible();
     await expect(workspacePane.getByRole('tab', { name: '批次管理', exact: true })).toBeVisible();
@@ -178,9 +178,9 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
     const chemicals = await apiCallRaw<{ items?: unknown; total?: unknown }>(
       page,
       'GET',
-      '/chemicals?page=1&page_size=5'
+      '/dye-batch?workspace_tab=chemicals&page=1&page_size=5'
     );
-    const chemItems = requireItems(chemicals, 'GET /chemicals?page=1&page_size=5');
+    const chemItems = requireItems(chemicals, 'GET /dye-batch?workspace_tab=chemicals&page=1&page_size=5');
     expect(
       typeof chemicals.total,
       `/chemicals total 必须为 number，实际 ${JSON.stringify(chemicals)}`
@@ -247,7 +247,7 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
     expect(byCode.unit, '单位应落库 kg').toBe('kg');
 
     // UI 列表回读（页面 mount 即 GET /chemicals，列表按 id 倒序，新行在首页）
-    await page.goto(`${BASE_URL}/chemicals`);
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=chemicals`);
     const row = activeWorkspacePane(page)
       .locator('.el-table__row:visible')
       .filter({ hasText: code })
@@ -537,7 +537,7 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
   test('62-07 批次管理/分类管理 Tab 容器渲染（列表自动加载缺失属前端缺陷，见报告）', async ({
     page,
   }) => {
-    await page.goto(`${BASE_URL}/chemicals`);
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=chemicals`);
     const workspacePane = activeWorkspacePane(page);
     await workspacePane.getByRole('tab', { name: '批次管理', exact: true }).click();
     const activeInnerPane = workspacePane.locator(

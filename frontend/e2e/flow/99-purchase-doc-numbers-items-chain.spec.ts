@@ -115,7 +115,7 @@ test.describe.serial('99 采购单据族链', () => {
     const departments = await apiCallRaw<{ items: Row[]; total: number }>(
       page,
       'GET',
-      '/departments?page=1&page_size=1'
+      '/users?workspace_tab=departments&page=1&page_size=1'
     );
     expect(
       departments.items.length,

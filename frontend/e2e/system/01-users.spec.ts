@@ -52,7 +52,7 @@ test.describe('01 用户与角色', () => {
 
   test('01-04 角色列表可正常加载', async ({ page }) => {
     // 入口是功能页 /roles，断言页头标题"角色管理"与该页表格。
-    await page.goto('/roles');
+    await page.goto('/users?workspace_tab=roles');
     await expect(page.getByRole('heading', { name: '角色管理' })).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
   });

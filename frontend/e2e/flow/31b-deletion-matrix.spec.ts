@@ -411,7 +411,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: '部门',
-      createApi: '/departments',
+      createApi: '/users?workspace_tab=departments',
       payload: { name: `P0部门${TS}`, description: 'P0部门描述' },
     },
     {
@@ -487,7 +487,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: '角色',
-      createApi: '/roles',
+      createApi: '/users?workspace_tab=roles',
       // role_handler::list_roles → ApiResponse<RoleListResponse{roles}> → data={roles}
       listKey: 'roles',
       // role_permission_service.rs:153-159 要求 code 仅含小写字母/数字/下划线且长度 3-50。
@@ -498,7 +498,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: '预算',
-      createApi: '/budgets',
+      createApi: '/fixed-assets?workspace_tab=budget-approvals',
       payload: {
         item_name: `P0预算${TS}`,
         item_code: `P0-BUD-${TS}`,
@@ -739,7 +739,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: 'Webhook',
-      createApi: '/webhooks',
+      createApi: '/notification?workspace_tab=webhooks',
       // webhook_handler.rs::list_webhooks → ApiResponse<Vec<WebhookResponse>>，data 裸数组；
       // analytics.rs 的 webhooks() 对 /{id} 只挂 delete，GET 预检必得 405，
       // 删前删后证据只能走列表通道。
@@ -815,7 +815,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: 'CRM线索',
-      createApi: '/crm/leads',
+      createApi: '/customer?workspace_tab=leads',
       payload: {
         lead_no: `P0-LD-${TS}`,
         lead_source: '展会',
@@ -830,7 +830,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: 'CRM商机',
-      createApi: '/crm/opportunities',
+      createApi: '/customer?workspace_tab=opportunities',
       payload: {
         opportunity_name: `P0商机${TS}`,
         customer_id: 1,
@@ -1222,12 +1222,12 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     test.setTimeout(90_000);
     const codeA = `p0ra_${TS}`,
       codeB = `p0rb_${TS}`;
-    const ra = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
+    const ra = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
       name: `P0角色A${TS}`,
       code: codeA,
       description: 'P0互斥角色A',
     });
-    const rb = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
+    const rb = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
       name: `P0角色B${TS}`,
       code: codeB,
       description: 'P0互斥角色B',
@@ -1286,7 +1286,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
   test('数据权限：角色→权限记录→删除→回读', async ({ page }) => {
     // ensureTestEntities 已提为 beforeAll 整 worker 一次；本例（含 inline 依赖前置）仅 ms 级 API 往返，90s 相称
     test.setTimeout(90_000);
-    const r = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
+    const r = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
       name: `P0DP角色${TS}`,
       code: `p0dp_${TS}`,
       description: 'P0数据权限角色',

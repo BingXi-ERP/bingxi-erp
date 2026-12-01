@@ -69,12 +69,12 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const visible = await tab.isVisible();
     expect(visible).toBe(true);
   });
-  test('应收对账增强页签 /ar-reconciliation?tab=enhanced', async ({ page }) => {
-    await visitPage(page, '/ar-reconciliation?tab=enhanced');
+  test('应收对账增强页签 /ar?workspace_tab=reconciliation&tab=enhanced', async ({ page }) => {
+    await visitPage(page, '/ar?workspace_tab=reconciliation&tab=enhanced');
     await verifyTable(page);
   });
-  test('辅助核算 /assist-accounting', async ({ page }) => {
-    await visitPage(page, '/assist-accounting');
+  test('辅助核算 /voucher?workspace_tab=assist', async ({ page }) => {
+    await visitPage(page, '/voucher?workspace_tab=assist');
     await verifyTable(page);
   });
   test('财务总页 /finance', async ({ page }) => {
@@ -84,8 +84,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const visible = await tab.isVisible();
     expect(visible).toBe(true);
   });
-  test('财务分析 /financial-analysis', async ({ page }) => {
-    await visitPage(page, '/financial-analysis');
+  test('财务分析 /finance-report?workspace_tab=analysis', async ({ page }) => {
+    await visitPage(page, '/finance-report?workspace_tab=analysis');
     const card = page.locator('.financial-analysis-page');
     await card.waitFor({ state: 'visible', timeout: 15_000 });
     const visible = await card.isVisible();
@@ -112,8 +112,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await expect(headers.filter({ hasText: /^部门$/ }).first()).toBeVisible();
   });
 
-  test('角色管理 /roles', async ({ page }) => {
-    await page.goto(`${BASE_URL}/roles`);
+  test('角色管理 /users?workspace_tab=roles', async ({ page }) => {
+    await page.goto(`${BASE_URL}/users?workspace_tab=roles`);
     await expect(
       page.getByRole('heading', { level: 2, name: '角色管理' }),
       `未渲染角色管理页标题，实际落点 ${page.url()}`
@@ -126,8 +126,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await expect(headers.filter({ hasText: /^角色编码$/ }).first()).toBeVisible();
   });
 
-  test('公司信息 /company', async ({ page }) => {
-    await page.goto(`${BASE_URL}/company`);
+  test('公司信息 /users?workspace_tab=company', async ({ page }) => {
+    await page.goto(`${BASE_URL}/users?workspace_tab=company`);
     await expect(
       page.getByRole('heading', { level: 2, name: '公司信息设置' }),
       `未渲染公司信息页标题，实际落点 ${page.url()}`
@@ -153,8 +153,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await expect(headers.filter({ hasText: /^操作$/ }).first()).toBeVisible();
   });
 
-  test('字段权限 /field-permissions', async ({ page }) => {
-    await page.goto(`${BASE_URL}/field-permissions`);
+  test('字段权限 /permissions?workspace_tab=fields', async ({ page }) => {
+    await page.goto(`${BASE_URL}/permissions?workspace_tab=fields`);
     await expect(
       page.getByRole('heading', { level: 2, name: '字段权限' }),
       `未渲染字段权限页标题，实际落点 ${page.url()}`
@@ -167,8 +167,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await expect(headers.filter({ hasText: /^可写$/ }).first()).toBeVisible();
   });
 
-  test('Webhook 配置 /webhooks', async ({ page }) => {
-    await page.goto(`${BASE_URL}/webhooks`);
+  test('Webhook 配置 /notification?workspace_tab=webhooks', async ({ page }) => {
+    await page.goto(`${BASE_URL}/notification?workspace_tab=webhooks`);
     await expect(
       page.getByRole('heading', { level: 2, name: 'Webhook 配置' }),
       `未渲染 Webhook 配置页标题，实际落点 ${page.url()}`
@@ -195,8 +195,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const visible = await form.isVisible();
     expect(visible).toBe(true);
   });
-  test('慢查询 /system/slow-query', async ({ page }) => {
-    await visitPage(page, '/system/slow-query');
+  test('慢查询 /omni-audit?workspace_tab=slow-query', async ({ page }) => {
+    await visitPage(page, '/omni-audit?workspace_tab=slow-query');
     await verifyTable(page);
   });
   test('全量审计 /omni-audit', async ({ page }) => {
@@ -204,19 +204,19 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await workspaceOuterTabs(page).getByRole('tab', { name: '审计日志', exact: true }).click();
     await verifyTable(page);
   });
-  test('数据导入 /data-import', async ({ page }) => {
-    await visitPage(page, '/data-import');
+  test('数据导入 /notification?workspace_tab=import', async ({ page }) => {
+    await visitPage(page, '/notification?workspace_tab=import');
     const card = activeWorkspacePane(page);
     await card.waitFor({ state: 'visible', timeout: 15_000 });
     const visible = await card.isVisible();
     expect(visible).toBe(true);
   });
-  test('报表中心 /report-templates', async ({ page }) => {
-    await visitPage(page, '/report-templates');
+  test('报表中心 /finance-report?workspace_tab=templates', async ({ page }) => {
+    await visitPage(page, '/finance-report?workspace_tab=templates');
     await verifyTable(page);
   });
-  test('邮件管理 /email', async ({ page }) => {
-    await visitPage(page, '/email');
+  test('邮件管理 /notification?workspace_tab=email', async ({ page }) => {
+    await visitPage(page, '/notification?workspace_tab=email');
     const card = activeWorkspacePane(page);
     await card.waitFor({ state: 'visible', timeout: 15_000 });
     const visible = await card.isVisible();
@@ -229,8 +229,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const visible = await card.isVisible();
     expect(visible).toBe(true);
   });
-  test('主备隔离 /admin/failover', async ({ page }) => {
-    await visitPage(page, '/admin/failover');
+  test('主备隔离 /system-update?workspace_tab=failover', async ({ page }) => {
+    await visitPage(page, '/system-update?workspace_tab=failover');
     const card = activeWorkspacePane(page);
     await card.waitFor({ state: 'visible', timeout: 15_000 });
     const visible = await card.isVisible();

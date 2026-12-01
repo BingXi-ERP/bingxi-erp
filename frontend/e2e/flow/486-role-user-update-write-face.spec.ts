@@ -58,7 +58,7 @@ async function createScratchRole(page: Page, tag: string): Promise<RoleDetailRow
   const s = stamp();
   const code = `e2eru${tag}${s}`;
   const name = `E2E改口角色${tag}${s}`;
-  const created = await apiCallRaw<{ id: number }>(page, 'POST', '/roles', {
+  const created = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=roles', {
     name,
     code,
     description: `初始描述${s}`,

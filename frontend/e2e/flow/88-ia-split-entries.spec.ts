@@ -119,7 +119,7 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/roles'
+      '/users?workspace_tab=roles'
     );
     expect(roles.roles.length, '无角色可用，无法验证概览取数').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -130,7 +130,7 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       scope_type: 'DEPT',
     });
 
-    await page.goto(`${BASE_URL}/data-permission`);
+    await page.goto(`${BASE_URL}/permissions?workspace_tab=data`);
     const overviewEntry = page.getByRole('menuitem', { name: '全部角色', exact: true });
     await overviewEntry.waitFor({ state: 'visible', timeout: 30_000 });
     await overviewEntry.click();

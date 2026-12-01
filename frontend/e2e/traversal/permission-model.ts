@@ -425,8 +425,8 @@ function extractBlockRedirectAlias(block: string, fullPath: string): string | un
   if (!block.includes('redirect:')) return undefined;
   // component/children 出现在块内 ⇒ 非纯别名（如 MainLayout 父级 '/' 的块窗口）
   if (/\b(component|children):/.test(block)) return undefined;
-  const lit = block.match(/redirect:\s*(?:'([^']*)'|legacyRouteRedirect\(\s*'([^']*)'\s*\))/);
-  const target = lit?.[1] ?? lit?.[2];
+  const lit = block.match(/redirect:\s*'([^']*)'/);
+  const target = lit?.[1];
   if (target === undefined) {
     throw new Error(
       `别名路由 ${fullPath} 的 redirect 目标不是单引号字符串字面量（函数/对象/命名路由形态）` +

@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('ai-extend quality-prediction 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/ai-extend/quality-prediction');
+    await gotoWithRetry(page, '/ai-extend?workspace_tab=quality-prediction');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

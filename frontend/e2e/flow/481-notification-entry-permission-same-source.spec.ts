@@ -38,7 +38,7 @@ async function createScratchRole(page: Page, tag: string): Promise<RoleRow> {
       .padStart(3, '0');
   const code = `e2np${tag.toLowerCase()}${stamp}`;
   const name = `E2E通知权限${tag}${stamp}`;
-  const created = await apiCallRaw<{ id: number }>(page, 'POST', '/roles', { name, code });
+  const created = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=roles', { name, code });
   expect(Number.isFinite(created.id), `建角色应返回 id，实际：${JSON.stringify(created)}`).toBe(
     true
   );

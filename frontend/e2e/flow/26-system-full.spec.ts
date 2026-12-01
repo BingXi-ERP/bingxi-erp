@@ -80,7 +80,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     await verifyEndpointHealthy(page, '/bi/sales/profit');
     await verifyEndpointHealthy(page, '/bi/sales/kpi');
     // Webhook（webhooks() 在 analytics.rs:354 注册 GET /，nest 到 /webhooks → strict）
-    await verifyEndpointHealthy(page, '/webhooks?page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/notification?workspace_tab=webhooks&page=1&page_size=5');
     // Webhook 集成（analytics.rs:611 nest /webhooks/integrations + 内部 GET /（analytics.rs:283）
     // → 最终 GET /webhooks/integrations；list_integrations（webhook_integration_handler.rs:85-88）
     // 无 Query 入参、仅 AuthContext，admin 必 2xx → strict，不再 optional 吞 404）
@@ -116,7 +116,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     // 报表（A 类：/report-templates 已注册（analytics.rs:336-341 reports() 经 605 merge
     // 到 /api/v1/erp 根）；list_templates（report_engine_handler.rs:55-65）无 Query 入参，
     // 返回内置预定义模板、不依赖 seed → admin 必 2xx，迁 strict）
-    await verifyEndpointHealthy(page, '/report-templates?page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/finance-report?workspace_tab=templates&page=1&page_size=5');
     // 报表增强：reports_enhanced()(analytics.rs:122，nest 到 /reports/enhanced) 无 GET / 根，
     // 旧探针 /reports/enhanced 打裸路径必 404（臆造）。真实 list 端点为 /reports/enhanced/templates
     // （report_enhanced_handler::list_report_templates，Query 字段全 Option）→ 改为真实路径并 strict。
@@ -132,8 +132,8 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     // 权限+审计
     await verifyEndpointHealthy(page, '/data-permissions?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/users?page=1&page_size=5');
-    await verifyEndpointHealthy(page, '/roles?page=1&page_size=5');
-    await verifyEndpointHealthy(page, '/departments?page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/users?workspace_tab=roles&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/users?workspace_tab=departments&page=1&page_size=5');
     await verifyEndpointHealthy(page, '/audit-logs?page=1&page_size=5');
     // 慢查询审计（B 类：真实路径无 /system 前缀——system.rs:302 注册 GET /slow-queries，
     // system::routes() 经 mod.rs:419 merge 到 /api/v1/erp 根；list_slow_queries 入参
@@ -152,7 +152,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     // 用带时间戳的唯一部门名把这一行筛出来，避免在并发数据里翻分页，也不依赖部门页的内部结构。
     const stamp = String(Date.now()).slice(-6);
     const deptName = `审计回归部门${stamp}`;
-    const dept = await apiCallRaw<{ id: number }>(page, 'POST', '/departments', {
+    const dept = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=departments', {
       name: deptName,
       code: `e2eaud${stamp}`,
     });
@@ -179,7 +179,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
         )
         .toBeGreaterThan(0);
 
-      await page.goto(`${BASE_URL}/system/audit-log`);
+      await page.goto(`${BASE_URL}/omni-audit?workspace_tab=logs`);
       const grid = await v2MainGrid(page);
 
       // 表头文案齐全是本页列定义在位的判据，资源名称列是这一波新加的那一列
@@ -217,7 +217,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
   });
 
   test('API 网关 UI：页标题与两个页签文案在位，新建接口对话框字段齐全', async ({ page }) => {
-    await page.goto(`${BASE_URL}/api-gateway`);
+    await page.goto(`${BASE_URL}/notification?workspace_tab=api-gateway`);
     await expect(
       page.getByRole('heading', { level: 2, name: 'API 网关' }),
       '未渲染 API 网关页标题'
@@ -313,7 +313,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/roles'
+      '/users?workspace_tab=roles'
     );
     expect(roles.roles.length, '无角色可用，无法验证按角色视图').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -323,7 +323,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
       scope_type: 'DEPT',
     });
 
-    await page.goto(`${BASE_URL}/data-permission`);
+    await page.goto(`${BASE_URL}/permissions?workspace_tab=data`);
     await expect(
       page.locator('.data-permission .card-header').getByText('数据权限管理', { exact: true }),
       '未渲染数据权限页面标题文案'
@@ -368,7 +368,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     const stamp = String(Date.now()).slice(-6);
     const name = `回归部门${stamp}`;
     const code = `e2edep${stamp}`;
-    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/departments', {
+    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=departments', {
       name,
       code,
     });
@@ -376,7 +376,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
       true
     );
     try {
-      const table = await openPageTable(page, '/departments', '部门管理', '部门列表');
+      const table = await openPageTable(page, '/users?workspace_tab=departments', '部门管理', '部门列表');
       const nameIdx = await columnIndex(table, '部门名称');
       const codeIdx = await columnIndex(table, '部门编码');
       const statusIdx = await columnIndex(table, '状态');
@@ -495,7 +495,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
       )
       .toBeGreaterThan(0);
 
-    await page.goto(`${BASE_URL}/security`);
+    await page.goto(`${BASE_URL}/users?workspace_tab=security`);
     // 该页标题层级是 h1，这里按文案锚定标题角色，不写死级别
     await expect(
       page.getByRole('heading', { name: '登录安全' }),

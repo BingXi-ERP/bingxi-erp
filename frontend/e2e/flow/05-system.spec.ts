@@ -68,7 +68,7 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
     const roles = await apiCallRaw<{
       roles: Array<{ id: number; code: string; name: string }>;
       total: number;
-    }>(page, 'GET', '/roles');
+    }>(page, 'GET', '/users?workspace_tab=roles');
     expect(
       Array.isArray(roles?.roles),
       `角色列表应返回 roles 数组，实际：${JSON.stringify(roles).slice(0, 200)}`
@@ -80,7 +80,7 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
     const depts = await apiCallRaw<{
       items: Array<{ id: number; name: string; code?: string; parent_id?: number | null }>;
       total: number;
-    }>(page, 'GET', '/departments?page=1&page_size=10');
+    }>(page, 'GET', '/users?workspace_tab=departments&page=1&page_size=10');
     expect(
       Array.isArray(depts?.items),
       `部门列表应返回 items 数组，实际：${JSON.stringify(depts).slice(0, 200)}`
@@ -123,7 +123,7 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
     const defs = await apiCallRaw<{ items: Array<{ id: number }> }>(
       page,
       'GET',
-      '/bpm/definitions?page=1&page_size=5'
+      '/bpm?workspace_tab=definitions&page=1&page_size=5'
     );
     console.log(`[5-5] BPM 流程定义 items 长度=${defs?.items?.length ?? '(缺 key)'}`);
     expect(Array.isArray(defs?.items), 'BPM 流程定义应返回 items 数组').toBe(true);
@@ -173,7 +173,7 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
   test('5-7 定制订单 7 阶段状态机', async ({ page }) => {
     await ensureTestEntities(page);
     const ctx = getCtx();
-    const result = await apiCall<{ id?: number }>(page, 'POST', '/custom-orders', {
+    const result = await apiCall<{ id?: number }>(page, 'POST', '/sales?workspace_tab=custom', {
       order_no: genCode('CO'),
       customer_id: ctx.customerId,
       product_id: ctx.productIds[0] || 1,

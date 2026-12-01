@@ -324,7 +324,7 @@ test.describe('面料单据专用字段全链路验证', () => {
   });
 
   test('染色配方 UI：列表显示色号列+表单色号必填', async ({ page }) => {
-    await page.goto(`${BASE_URL}/dye-recipe`);
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=recipes`);
     await page.waitForTimeout(3000);
 
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
@@ -439,7 +439,7 @@ test.describe('面料单据专用字段全链路验证', () => {
     const fabricType = '针织';
 
     // 坯布管理已是独立页面，编码由后端自动生成（前端只读）
-    await page.goto(`${BASE_URL}/greige-fabrics`);
+    await page.goto(`${BASE_URL}/product?workspace_tab=greige`);
     await expect(page.getByLabel('坯布列表表格')).toBeVisible({ timeout: 30000 });
 
     // 点击"新建坯布"按钮

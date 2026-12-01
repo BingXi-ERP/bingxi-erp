@@ -45,7 +45,7 @@ test.describe('10 采购退货', () => {
   });
 
   test('10-01 进入采购退货列表页', async ({ page }) => {
-    await page.goto('/purchase-return');
+    await page.goto('/purchase?workspace_tab=returns');
     await expect(page.locator(PURCHASE_PANE).getByText('采购退货')).toBeVisible({ timeout: 30000 });
     await expect(
       page.locator(PURCHASE_PANE).getByRole('button', { name: '新建退货单' })
@@ -54,7 +54,7 @@ test.describe('10 采购退货', () => {
   });
 
   test('10-02 新建采购退货单（UI 建单 → 详情回读 + 列表按单号检索确认落库）', async ({ page }) => {
-    await page.goto('/purchase-return');
+    await page.goto('/purchase?workspace_tab=returns');
     await expect(
       page.locator(PURCHASE_PANE).getByRole('button', { name: '新建退货单' })
     ).toBeVisible();

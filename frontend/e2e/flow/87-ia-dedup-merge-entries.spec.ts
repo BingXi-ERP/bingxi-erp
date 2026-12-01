@@ -88,7 +88,7 @@ test.describe('同域多入口合并后的唯一入口', () => {
   });
 
   test('应收对账双页签共用一个入口且以 query 为状态源', async ({ page }) => {
-    await page.goto(`${BASE_URL}/ar-reconciliation`);
+    await page.goto(`${BASE_URL}/ar?workspace_tab=reconciliation`);
     const tabs = activeWorkspacePane(page).locator('.el-tabs__nav:visible').filter({
       hasText: '标准对账',
     });
@@ -105,7 +105,7 @@ test.describe('同域多入口合并后的唯一入口', () => {
   });
 
   test('坯布页作为面料域权威入口，表头与出入库数据列齐全', async ({ page }) => {
-    await page.goto(`${BASE_URL}/greige-fabrics`);
+    await page.goto(`${BASE_URL}/product?workspace_tab=greige`);
     const table = visibleWorkspaceTable(page).first();
     await expect(table).toBeVisible({ timeout: 30000 });
     await expect(table.locator('th', { hasText: '坯布编码' })).toHaveCount(1);

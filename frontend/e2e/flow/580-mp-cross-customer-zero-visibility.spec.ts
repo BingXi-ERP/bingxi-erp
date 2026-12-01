@@ -82,7 +82,7 @@ async function findRoleId(admin: Page, code: string): Promise<number> {
   const resp = await apiCallRaw<{ roles?: Array<Row & { code?: string }> }>(
     admin,
     'GET',
-    '/roles?page=1&page_size=100'
+    '/users?workspace_tab=roles&page=1&page_size=100'
   );
   expect(Array.isArray(resp.roles), '角色列表必须返回 data.roles').toBe(true);
   const hit = resp.roles!.find(r => r.code === code);
@@ -105,7 +105,7 @@ async function issueCardTo(
   const seed = await seedColorCardArchive(admin, { context });
   const cardName = `E2E 档案前置色卡 ${seed.colorCode}`;
   await apiCallRaw(admin, 'PUT', `/color-cards/${seed.cardId}`, { stock_quantity: 10 });
-  const issue = await apiCallRaw<Row>(admin, 'POST', '/color-cards/issues', {
+  const issue = await apiCallRaw<Row>(admin, 'POST', '/color-cards/list?workspace_tab=issues', {
     color_card_id: seed.cardId,
     customer_id: customerId,
     issue_qty: 1,

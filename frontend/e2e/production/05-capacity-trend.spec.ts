@@ -120,7 +120,7 @@ test.describe.serial('产能趋势真实契约', () => {
         expect(failureCode(failed)).toBe(APP_ERROR_CODES.BAD_REQUEST);
       }
 
-      await page.goto('/capacity');
+      await page.goto('/production?workspace_tab=capacity');
       const workCenterSelect = page.locator('.header-actions .el-select');
       const workCenterPanel = await openScopedDropdown(workCenterSelect, page);
       const workCenterOption = dropdownItems(workCenterPanel).filter({ hasText: name });

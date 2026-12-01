@@ -543,8 +543,8 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
     try {
       ctx.departmentIds = await readEntityIds(
         page,
-        '/departments',
-        `${API_PREFIX}/departments`,
+        '/users?workspace_tab=departments',
+        `${API_PREFIX}/users?workspace_tab=departments`,
         // department_handler.rs:53 define_crud_handlers! → department_service::list PaginatedResponse → {items}
         'items'
       );
@@ -555,7 +555,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
   }
   if (ctx.departmentIds.length === 0) {
     try {
-      const result = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
+      const result = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
         name: `E2E部门${Date.now().toString().slice(-6)}`,
         code: `E2E-D${Date.now().toString().slice(-6)}`,
       });
@@ -956,7 +956,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
     const bs = await apiCallRaw<{ items: Array<{ id: number }> }>(
       page,
       'GET',
-      '/budgets?page=1&page_size=1'
+      '/fixed-assets?workspace_tab=budget-approvals&page=1&page_size=1'
     );
     ctx.budgetId = bs.items?.[0]?.id;
   } catch (e) {
@@ -992,8 +992,8 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
   try {
     ctx.customOrderId = await readFirstEntityId(
       page,
-      '/custom-orders',
-      `${API_PREFIX}/custom-orders`,
+      '/sales?workspace_tab=custom',
+      `${API_PREFIX}/sales?workspace_tab=custom`,
       // custom_order_handler.rs:136 list_custom_orders → PagedResponse{items,...} → {items}
       'items'
     );
@@ -1048,7 +1048,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
     const roles = await apiCallRaw<{ items: Array<{ id: number }> }>(
       page,
       'GET',
-      '/roles?page=1&page_size=1'
+      '/users?workspace_tab=roles&page=1&page_size=1'
     );
     ctx.roleId = roles.items?.[0]?.id;
   } catch (e) {
@@ -1080,7 +1080,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
     const existingDefs = await apiCallRaw<{ items?: Array<{ code?: string }> }>(
       page,
       'GET',
-      '/bpm/definitions?page=1&page_size=100'
+      '/bpm?workspace_tab=definitions&page=1&page_size=100'
     );
     const existingCodes = new Set((existingDefs?.items ?? []).map(d => d.code));
     const approverId = ctx.userIds[0];
@@ -1089,7 +1089,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
         console.log(`[ensureTestEntities] BPM ${def.code} 已存在，跳过创建`);
         continue;
       }
-      const res = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
+      const res = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
         name: `E2E ${def.name}`,
         code: def.code,
         description: `E2E 测试用 ${def.name}`,
@@ -1452,7 +1452,7 @@ async function replayAfterCsrfRejection(
  * 探测请求异常未能取得时返回 null（由调用方决定是否判红）。
  */
 async function probeCsrfLiveness(page: Page): Promise<string | null> {
-  const url = `${API_BASE}${API_PREFIX}/webhooks`;
+  const url = `${API_BASE}${API_PREFIX}/notification?workspace_tab=webhooks`;
   const token = await getCsrfToken(page).catch(e => {
     console.warn(`[loginViaUI] csrf 活性探测：读取当前 csrf_token 失败: ${(e as Error).message}`);
     return '';

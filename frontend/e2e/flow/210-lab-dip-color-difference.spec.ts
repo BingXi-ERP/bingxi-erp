@@ -123,7 +123,7 @@ function dateInDays(daysFromNow: number): string {
  * 存哪里 无。
  */
 async function openLabDipTable(page: Page): Promise<Locator> {
-  await page.goto(`${BASE_URL}/lab-dip`);
+  await page.goto(`${BASE_URL}/dye-batch?workspace_tab=lab-dip`);
   await expect(
     page.getByRole('heading', { level: 2, name: '打样通知管理' }),
     `未渲染打样通知页标题，实际落点 ${page.url()}`

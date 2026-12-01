@@ -91,7 +91,7 @@ test.describe('库存管理 - 03 库存调拨（正规页 /inventory-transfer）
 
   test('库存调拨页列表加载', async ({ page }) => {
     // 列表加载场景：直达正规页并断言列表真实渲染（/inventory 上的调拨 Tab 已不存在）。
-    await page.goto('/inventory-transfer');
+    await page.goto('/warehouse?workspace_tab=transfer');
     await expect(page.getByRole('heading', { name: '库存调拨' })).toBeVisible({ timeout: 30000 });
     // TransferListTab 的 el-table aria-label=库存调拨列表（transferList.table.ariaLabel，zh-CN.ts:2260）。
     // strict mode violation 风险：同页 el-pagination 的 aria-label=库存调拨列表分页
@@ -103,7 +103,7 @@ test.describe('库存管理 - 03 库存调拨（正规页 /inventory-transfer）
 
   test('创建库存调拨单（经正规页新建对话框，明细从真实库存行选四维）', async ({ page }) => {
     const seed = await seedTransferSource(page);
-    await page.goto('/inventory-transfer');
+    await page.goto('/warehouse?workspace_tab=transfer');
 
     // 「新建」按钮：TransferListTab 内 v-permission='inventory:create'，文案 transferList.button.create
     const createBtn = page.getByRole('button', { name: '新建', exact: true }).first();
@@ -310,7 +310,7 @@ test.describe('库存管理 - 03 库存调拨（正规页 /inventory-transfer）
     ).toBeTruthy();
 
     // 进入正规页，按单号精确过滤，确保点击的是本用例刚造的 pending 单（非并发他人行）。
-    await page.goto('/inventory-transfer');
+    await page.goto('/warehouse?workspace_tab=transfer');
     const filter = page.getByLabel('库存调拨筛选表单');
     await fillFieldByLabel(filter, page, '调拨单号', String(transferNo));
     await filter.getByRole('button', { name: '查询', exact: true }).click();

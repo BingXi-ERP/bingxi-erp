@@ -229,7 +229,7 @@ async function createDefinition(
 ): Promise<{ id: number; code: string; name: string }> {
   const code = genCode(`E109${tag}`);
   const name = `E2E BPM109 ${tag} 两级审批流程`;
-  const created = await apiCallRaw<Dict>(page, 'POST', '/bpm/definitions', {
+  const created = await apiCallRaw<Dict>(page, 'POST', '/bpm?workspace_tab=definitions', {
     name,
     code,
     description: `E2E BPM109 ${tag} 专属流程定义`,

@@ -55,7 +55,7 @@ test.describe.serial('新域业务流转链', () => {
   test('质量 8D：定制单→上报质量问题→启动→推进 D1（tagged enum）', async ({ page }) => {
     await loginViaUI(page);
     await ensureTestEntities(page);
-    await page.goto(`${BASE_URL}/quality-8d`);
+    await page.goto(`${BASE_URL}/quality?workspace_tab=8d`);
     await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     // 前置：创建真实客户+产品（外键约束 custom_orders_customer_id_fkey）
@@ -87,7 +87,7 @@ test.describe.serial('新域业务流转链', () => {
     expect(productId, '产品创建失败').toBeTruthy();
 
     // 前置：quality_issues 外键必须有真实记录——创建定制订单+上报质量问题
-    const co = await apiCall<{ id?: number }>(page, 'POST', '/custom-orders', {
+    const co = await apiCall<{ id?: number }>(page, 'POST', '/sales?workspace_tab=custom', {
       customer_id: customerId,
       product_id: productId,
       spec: 'E2E-8D-SPEC',
@@ -140,7 +140,7 @@ test.describe.serial('新域业务流转链', () => {
 
   test('坏账：计提（period_year/period_month）→ 确认 → 冲销状态呈现', async ({ page }) => {
     await loginViaUI(page);
-    await page.goto(`${BASE_URL}/bad-debts`);
+    await page.goto(`${BASE_URL}/ar?workspace_tab=bad-debts`);
     await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     await page.getByRole('button', { name: '运行计提' }).click();
@@ -153,7 +153,7 @@ test.describe.serial('新域业务流转链', () => {
 
   test('验布：定级（inspected_yards 必填）→ 关闭', async ({ page }) => {
     await loginViaUI(page);
-    await page.goto(`${BASE_URL}/fabric-inspections`);
+    await page.goto(`${BASE_URL}/quality?workspace_tab=fabric-inspections`);
     await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     // 新建：表单只预填验布日期（后端唯一必填项），其余留空即可建单。
@@ -227,7 +227,7 @@ test.describe.serial('新域业务流转链', () => {
 
   test('社保：标记已缴（payment_date 必填）', async ({ page }) => {
     await loginViaUI(page);
-    await page.goto(`${BASE_URL}/social-insurance`);
+    await page.goto(`${BASE_URL}/wage?workspace_tab=social-insurance`);
     await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     await page.getByRole('button', { name: '新建参保记录' }).click();
@@ -270,7 +270,7 @@ test.describe.serial('新域业务流转链', () => {
     await loginViaUI(page);
     await ensureTestEntities(page);
     const ctx = getCtx();
-    await page.goto(`${BASE_URL}/outsourcing`);
+    await page.goto(`${BASE_URL}/purchase?workspace_tab=outsourcing`);
     await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     // 前置说明，源码对发料匹号 fail-closed 属正确校验，须先造真实 AVAILABLE 生产匹再登记明细
@@ -539,7 +539,7 @@ test.describe.serial('新域业务流转链', () => {
 
   test('客户协作：合同签署（contract_id+signed_by_user_id）→ 列表呈现', async ({ page }) => {
     await loginViaUI(page);
-    await page.goto(`${BASE_URL}/customer-collab`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=collaboration`);
     await expect(visibleWorkspaceElement(page, '.page').first()).toBeVisible();
 
     await page.getByRole('button', { name: '签署合同' }).click();

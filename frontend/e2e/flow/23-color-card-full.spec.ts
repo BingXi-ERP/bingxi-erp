@@ -105,7 +105,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
     // EDITABLE_CARD_STATUSES=[DRAFT] 允许维护色号），拿 itemId 喂此端点。
     const arch = await seedColorCardArchive(page, { context: 'flow/23-scan-by-id' });
     await verifyEndpointHealthy(page, `/color-cards/scan-by-id/${arch.itemId}`);
-    await verifyEndpointHealthy(page, '/color-cards/issues?page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/color-cards/list?workspace_tab=issues&page=1&page_size=5');
     // 色卡发放报表三端点（color_card.rs:80/88/96 已注册，仅分页入参可选、admin 经
     // check_permission 角色绕过 require_issue_permission，应 2xx）：迁回严格，不再 optional 吞 404。
     await verifyEndpointHealthy(page, '/color-cards/reports/issue-detail?page=1&page_size=5');
@@ -175,7 +175,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
     const issues = await apiCallRaw<{ items: Array<{ id: number }> }>(
       page,
       'GET',
-      '/color-cards/issues?page=1&page_size=1'
+      '/color-cards/list?workspace_tab=issues&page=1&page_size=1'
     );
     const issueId = issues.items?.[0]?.id;
     if (issueId) {
@@ -296,7 +296,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   });
 
   test('色卡价格列表 UI：表格+搜索+新建跳转', async ({ page }) => {
-    await page.goto(`${BASE_URL}/color-prices/list`);
+    await page.goto(`${BASE_URL}/color-cards/list?workspace_tab=color-prices`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证新建价格按钮
@@ -312,7 +312,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   });
 
   test('色卡价格批量调价 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/color-prices/batch-adjust`);
+    await page.goto(`${BASE_URL}/color-cards/list?workspace_tab=batch-adjust`);
     await page.waitForTimeout(3000);
     // isVisible 立即返回，组件异步挂载可能尚未渲染 → 改用 waitFor 等待可见
     const container = activeWorkspacePane(page);
@@ -322,7 +322,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   });
 
   test('色卡借出记录 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/color-cards/issues`);
+    await page.goto(`${BASE_URL}/color-cards/list?workspace_tab=issues`);
     // 页面 el-tabs 默认 activeTab='issue'（发放表单，views/color-cards/issues.vue:385），
     // "发放中"（:94-177）与"历史"（:180+）两张 el-table 在未激活的 pane 里（display:none），
     // 不切 tab 直接等表格必然拿到 hidden/超时。先真实点击"发放中"tab，再断该 pane 内真实列。

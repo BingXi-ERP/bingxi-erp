@@ -64,8 +64,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
   }
 
   // ===== CRM 域剩余路由 =====
-  test('客户分配 /crm/assignment', async ({ page }) => {
-    await visitPage(page, '/crm/assignment');
+  test('客户分配 /customer?workspace_tab=assignment', async ({ page }) => {
+    await visitPage(page, '/customer?workspace_tab=assignment');
     await verifyTable(page);
   });
   test('客户360 /crm/detail/:id', async ({ page }) => {
@@ -114,8 +114,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await addressList.waitFor({ state: 'visible', timeout: 15_000 });
     expect(await addressList.isVisible(), '收货地址区块应实际渲染').toBe(true);
   });
-  test('客户信用 /customer-credit', async ({ page }) => {
-    await visitPage(page, '/customer-credit');
+  test('客户信用 /customer?workspace_tab=credit', async ({ page }) => {
+    await visitPage(page, '/customer?workspace_tab=credit');
     await verifyTable(page);
   });
 
@@ -172,8 +172,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const visible = await card.isVisible();
     expect(visible).toBe(true);
   });
-  test('AI质量预测 /ai-extend/quality-prediction', async ({ page }) => {
-    await visitPage(page, '/ai-extend/quality-prediction');
+  test('AI质量预测 /ai-extend?workspace_tab=quality-prediction', async ({ page }) => {
+    await visitPage(page, '/ai-extend?workspace_tab=quality-prediction');
     const card = page.locator('.el-card, .el-table, body').first();
     await card.waitFor({ state: 'visible', timeout: 15_000 });
     const visible = await card.isVisible();
@@ -191,16 +191,16 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const visible = await tab.isVisible();
     expect(visible).toBe(true);
   });
-  test('BPM审批 /bpm/approval', async ({ page }) => {
-    await visitPage(page, '/bpm/approval');
+  test('BPM审批 /bpm?workspace_tab=approval', async ({ page }) => {
+    await visitPage(page, '/bpm?workspace_tab=approval');
     await verifyTable(page);
   });
-  test('BPM定义 /bpm/definitions', async ({ page }) => {
-    await visitPage(page, '/bpm/definitions');
+  test('BPM定义 /bpm?workspace_tab=definitions', async ({ page }) => {
+    await visitPage(page, '/bpm?workspace_tab=definitions');
     await verifyTable(page);
   });
-  test('BPM模板 /bpm/templates', async ({ page }) => {
-    await visitPage(page, '/bpm/templates');
+  test('BPM模板 /bpm?workspace_tab=templates', async ({ page }) => {
+    await visitPage(page, '/bpm?workspace_tab=templates');
     await verifyTable(page);
   });
 
@@ -212,8 +212,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const visible = await card.isVisible();
     expect(visible).toBe(true);
   });
-  test('扫码 /barcode-scanner', async ({ page }) => {
-    await visitPage(page, '/barcode-scanner');
+  test('扫码 /logistics?workspace_tab=scanner', async ({ page }) => {
+    await visitPage(page, '/logistics?workspace_tab=scanner');
     const card = page.locator('.el-card, .el-input, body').first();
     await card.waitFor({ state: 'visible', timeout: 15_000 });
     const visible = await card.isVisible();

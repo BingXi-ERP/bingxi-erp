@@ -27,7 +27,7 @@ test.describe.serial('扩展: 定制订单全流程（打样→报价→客户�
   test('C1-1 创建定制订单', async ({ page }) => {
     const ctx = getCtx();
     try {
-      const result = await apiCall<{ id?: number }>(page, 'POST', '/custom-orders', {
+      const result = await apiCall<{ id?: number }>(page, 'POST', '/sales?workspace_tab=custom', {
         order_no: genCode('CO'),
         customer_id: ctx.customerId,
         product_id: ctx.productIds[0] || 1,
@@ -48,7 +48,7 @@ test.describe.serial('扩展: 定制订单全流程（打样→报价→客户�
       const list = await apiCallRaw<{ items: Array<{ id: number }> }>(
         page,
         'GET',
-        '/custom-orders?page=1&page_size=1'
+        '/sales?workspace_tab=custom&page=1&page_size=1'
       );
       ctx.customOrderId = list.items?.[0]?.id;
     }

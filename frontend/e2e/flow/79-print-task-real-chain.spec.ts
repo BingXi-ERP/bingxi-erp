@@ -137,7 +137,7 @@ test.describe('打印任务真实受理链路', () => {
     let targetId = 0;
     let templateId = 0;
     try {
-      const target = await apiCallRaw<{ id?: number }>(page, 'POST', '/print-targets', {
+      const target = await apiCallRaw<{ id?: number }>(page, 'POST', '/print-templates?workspace_tab=targets', {
         target_code: targetCode,
         display_name: `e2e打印目标${targetCode}`,
         kind: 'network',
@@ -215,7 +215,7 @@ test.describe('打印任务真实受理链路', () => {
     let targetId = 0;
     let templateId = 0;
     try {
-      const target = await apiCallRaw<{ id?: number }>(page, 'POST', '/print-targets', {
+      const target = await apiCallRaw<{ id?: number }>(page, 'POST', '/print-templates?workspace_tab=targets', {
         target_code: targetCode,
         display_name: `e2e删模板目标${targetCode}`,
         kind: 'network',
@@ -269,7 +269,7 @@ test.describe('打印任务真实受理链路', () => {
     let targetId = 0;
     let templateId = 0;
     try {
-      const target = await apiCallRaw<{ id?: number }>(page, 'POST', '/print-targets', {
+      const target = await apiCallRaw<{ id?: number }>(page, 'POST', '/print-templates?workspace_tab=targets', {
         target_code: targetCode,
         display_name: `e2e清空目标${targetCode}`,
         kind: 'network',

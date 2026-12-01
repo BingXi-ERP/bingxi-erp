@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('data-import 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/data-import');
+    await gotoWithRetry(page, '/notification?workspace_tab=import');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

@@ -124,7 +124,7 @@ test.describe.serial('65 售后工单编辑-重开回读闭环', () => {
     const createdOrder = await apiCall<{ id?: number; order_no?: string }>(
       page,
       'POST',
-      '/custom-orders',
+      '/sales?workspace_tab=custom',
       {
         customer_id: customerId,
         product_id: productId,

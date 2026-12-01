@@ -51,6 +51,11 @@ import {
   loginInIsolatedContext,
   type IsolatedAuthedSession,
   APP_ERROR_CODES,
+  genCode,
+  genDyeLotNo,
+  getCtx,
+  pickDyeableWarehouse,
+  seedDyedPieceChain,
 } from '../flow/helpers';
 import { pickListArray } from '../flow/ui-helpers';
 
@@ -88,7 +93,7 @@ async function seedRoleAndUser(
   tag: string
 ): Promise<{ roleId: number; userId: number; username: string; password: string }> {
   const ts = Date.now().toString().slice(-6);
-  const role = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/roles', {
+  const role = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/users?workspace_tab=roles', {
     name: `E2F29角色${ts}${tag}`,
     // 角色编码：小写字母/数字/下划线 3-50（role_permission_service.rs:151-158）
     code: `e2f29_${tag.toLowerCase()}_${ts}`,
@@ -140,7 +145,7 @@ async function grantPermission(
 
 /** admin 会话建一条线索（本用例自用），返回 id */
 async function seedLeadAsAdmin(page: Page, tag: string): Promise<number> {
-  const lead = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/crm/leads', {
+  const lead = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/customer?workspace_tab=leads', {
     company_name: `E2F29Admin线索${tag}${Date.now().toString().slice(-6)}`,
     contact_name: `归属人甲${tag}`,
     mobile_phone: '13800002901',
@@ -179,9 +184,9 @@ test.describe('29 权限键与数据范围契约链', () => {
       const deniedList = await apiCallExpectFail(
         session.page,
         'GET',
-        '/crm/leads?page=1&page_size=10'
+        '/customer?workspace_tab=leads&page=1&page_size=10'
       );
-      expectForbidden(deniedList, `零授权用户 ${username} GET /crm/leads`);
+      expectForbidden(deniedList, `零授权用户 ${username} GET /customer?workspace_tab=leads`);
       // 对照：同端点 admin 会话可达且能看见自己的线索（证明 403 是权限判定，不是端点坏了）
       const adminList = await listLeadsRaw(page);
       expect(
@@ -219,7 +224,7 @@ test.describe('29 权限键与数据范围契约链', () => {
       // U 自建线索（create 已授权；owner 落 U 自己，lead.rs:53）
       // 注：crm_lead 的联系方式列名是 mobile_phone/email，P1-08-5 默认脱敏分支实际命中的是
       // email（mask）与 address（remove）（crm_handler.rs:86-98 逐键取 contact_phone/email）
-      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/crm/leads', {
+      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/customer?workspace_tab=leads', {
         company_name: `E2F29U线索${Date.now().toString().slice(-6)}`,
         contact_name: '归属人乙',
         mobile_phone: '13800002902',
@@ -253,9 +258,9 @@ test.describe('29 权限键与数据范围契约链', () => {
       const deniedDept = await apiCallExpectFail(
         session.page,
         'GET',
-        '/departments?page=1&page_size=10'
+        '/users?workspace_tab=departments&page=1&page_size=10'
       );
-      expectForbidden(deniedDept, `仅授 leads 的用户 GET /departments`);
+      expectForbidden(deniedDept, `仅授 leads 的用户 GET /users?workspace_tab=departments`);
     } finally {
       await session?.close();
     }
@@ -300,7 +305,7 @@ test.describe('29 权限键与数据范围契约链', () => {
       expect(intact.lead_status ?? null, '线索状态不被越权请求改写').toBeNull();
 
       // 对照：U 自己的线索 GET 200
-      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/crm/leads', {
+      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/customer?workspace_tab=leads', {
         company_name: `E2F29对照${Date.now().toString().slice(-6)}`,
         contact_name: '本人可达',
       });
@@ -347,7 +352,7 @@ test.describe('29 权限键与数据范围契约链', () => {
       expectForbidden(deniedWrite, '非授权用户写数据权限');
 
       // U 先建一条自己的线索：配置前 email"存在但被打码"
-      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/crm/leads', {
+      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/customer?workspace_tab=leads', {
         company_name: `E2F29脱敏对照${Date.now().toString().slice(-6)}`,
         contact_name: '脱敏实验',
         email: 'e2f29hide@example.com',
@@ -742,7 +747,7 @@ test.describe('29 权限键与数据范围契约链', () => {
   }) => {
     const departmentIds: number[] = [];
     for (const tag of ['A', 'B']) {
-      const department = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/departments', {
+      const department = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/users?workspace_tab=departments', {
         name: `E2F29部门${tag}${Date.now()}`,
         parent_id: null,
       });
@@ -881,5 +886,139 @@ test.describe('29 权限键与数据范围契约链', () => {
     } finally {
       await Promise.all(sessions.map(session => session.close()));
     }
+  });
+
+  test('29-09 扫码发货 SELF：三入口拒绝他人匹且零写入，管理员按匹发货持久化', async ({
+    page,
+    browser,
+  }) => {
+    const { roleId, userId, username, password } = await seedRoleAndUser(page, 'Z9');
+    const scope = await apiCallRaw<Record<string, unknown>>(
+      page,
+      'PATCH',
+      `/roles/${roleId}/data-scope`,
+      { data_scope: 'self' }
+    );
+    expect(scope.data_scope, '扫码操作员范围显式设为 self').toBe('self');
+    const role = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/roles/${roleId}`);
+    expect(role.data_scope, '扫码操作员范围必须真实落库').toBe('self');
+    await grantPermission(page, roleId, 'scan-to-ship', 'read');
+    await grantPermission(page, roleId, 'scan-to-ship', 'create');
+    await grantPermission(page, roleId, 'ship-by-piece', 'create');
+
+    const admin = await apiCallRaw<{ id: number }>(page, 'GET', '/users/me');
+    expect(admin.id, '扫码操作员必须与产匹账号不同').not.toBe(userId);
+    const ctx = getCtx();
+    const productId = ctx.productIds[0];
+    const orderId = requireNum(ctx.salesOrderId, '扫码发货关联销售单');
+    expect(productId, '产匹必须使用真实产品').toBeGreaterThan(0);
+    const warehouse = await pickDyeableWarehouse(page);
+    const seeded = await seedDyedPieceChain(page, {
+      productId,
+      warehouseId: warehouse.id,
+      dyeLotNo: genDyeLotNo(),
+      colorNo: genCode('F29SCAN'),
+      pieceCount: 1,
+      lengthPerPieceMeters: 120,
+      context: 'F29SCAN',
+    });
+    expect(seeded.length, '真实委外回仓链必须生成本例唯一布卷').toBe(1);
+    const tracePath = `/inventory/pieces/${seeded[0].id}/trace`;
+    const baseline = await apiCallRaw<{ piece: Record<string, unknown> }>(page, 'GET', tracePath);
+    expect(baseline.piece.id, '追溯必须回读本例布卷').toBe(seeded[0].id);
+    expect(baseline.piece.piece_no, '匹号必须与产匹结果一致').toBe(seeded[0].piece_no);
+    expect(baseline.piece.created_by, '越权目标必须真实归属产匹账号，不能是无主行').toBe(admin.id);
+    expect(baseline.piece.status, '越权前布卷必须可发货').toBe('AVAILABLE');
+    expect(Number(baseline.piece.length), '越权前真实米数必须为 120').toBe(120);
+    const barcode = baseline.piece.barcode;
+    if (typeof barcode !== 'string' || barcode.length === 0) {
+      throw new Error('扫码发货前置：真实布卷必须有非空卷码');
+    }
+    const missing = genCode('F29NOSCAN');
+    const attempts = [
+      {
+        method: 'GET',
+        path: `/scanner/scan-to-ship?barcode=${encodeURIComponent(barcode)}&order_id=${orderId}`,
+        body: undefined,
+        missingPath: `/scanner/scan-to-ship?barcode=${encodeURIComponent(missing)}&order_id=${orderId}`,
+        missingBody: undefined,
+      },
+      {
+        method: 'POST',
+        path: '/scanner/scan-to-ship',
+        body: { barcode, order_id: orderId },
+        missingPath: '/scanner/scan-to-ship',
+        missingBody: { barcode: missing, order_id: orderId },
+      },
+      {
+        method: 'POST',
+        path: '/scanner/ship-by-piece',
+        body: { piece_no: seeded[0].piece_no, _order_id: orderId },
+        missingPath: '/scanner/ship-by-piece',
+        missingBody: { piece_no: missing, _order_id: orderId },
+      },
+    ] as const;
+
+    const session = await loginInIsolatedContext(browser, username, password);
+    try {
+      const actor = await apiCallRaw<{ id: number; role_id: number }>(
+        session.page,
+        'GET',
+        '/users/me'
+      );
+      expect(actor.id, '隔离会话必须是本例扫码操作员').toBe(userId);
+      expect(actor.role_id, '隔离会话必须使用本例 SELF 角色').toBe(roleId);
+      for (const attempt of attempts) {
+        const label = `${attempt.method} ${attempt.path}`;
+        console.warn(`[29-09] ${label}：验证同会话不存在资源可达对照`);
+        const reachable = await apiCallExpectFail(
+          session.page,
+          attempt.method,
+          attempt.missingPath,
+          attempt.missingBody
+        );
+        console.warn(
+          `[29-09] ${label}：可达对照 status=${reachable.status} code=${failureCode(reachable)}`
+        );
+        expect(reachable.status, `${label} 不能用 RBAC/CSRF 全拒绝冒充对象隔离`).toBe(404);
+        expect(failureCode(reachable), `${label} 可达对照必须为 NOT_FOUND`).toBe(
+          APP_ERROR_CODES.NOT_FOUND
+        );
+
+        const denied = await apiCallExpectFail(
+          session.page,
+          attempt.method,
+          attempt.path,
+          attempt.body
+        );
+        console.warn(`[29-09] ${label}：越权 status=${denied.status} code=${failureCode(denied)}`);
+        expectForbidden(denied, `${label} 有操作权限但无布卷归属权限`);
+        const afterDenied = await apiCallRaw<{ piece: Record<string, unknown> }>(
+          page,
+          'GET',
+          tracePath
+        );
+        expect(afterDenied.piece, `${label} 被拒后布卷全部字段必须零变化`).toEqual(baseline.piece);
+        console.warn(`[29-09] ${label}：管理员回读证实布卷零变化`);
+      }
+    } finally {
+      await session.close();
+    }
+
+    const shipped = await apiCallRaw<{ piece_no: string; barcode: string }>(
+      page,
+      'POST',
+      '/scanner/ship-by-piece',
+      { piece_no: seeded[0].piece_no, _order_id: orderId }
+    );
+    expect(shipped.piece_no, '合法发货必须命中同一匹号').toBe(seeded[0].piece_no);
+    expect(shipped.barcode, '合法发货必须回显同一卷码').toBe(barcode);
+    const persisted = await apiCallRaw<{ piece: Record<string, unknown> }>(page, 'GET', tracePath);
+    expect(persisted.piece, '成功后只允许状态和更新时间变化，数量与归属保持原值').toEqual({
+      ...baseline.piece,
+      status: 'SHIPPED',
+      updated_at: expect.any(String),
+    });
+    console.warn(`[29-09] 匹 ${seeded[0].piece_no}：合法发货持久化为 SHIPPED，米数与归属不变`);
   });
 });

@@ -18,7 +18,7 @@ const COLOR_PANE =
 
 test.describe('面料多色号定价扩展', () => {
   test('1. 登录并访问色号价格列表', async ({ page }) => {
-    await page.goto('/color-prices/list');
+    await page.goto('/color-cards/list?workspace_tab=color-prices');
     // 卡片标题与内层页签同名，限定页头节点避免 strict mode violation。
     await expect(
       page.locator(COLOR_PANE).locator('.color-price-list .card-header span', {
@@ -28,7 +28,7 @@ test.describe('面料多色号定价扩展', () => {
   });
 
   test('2. 详情页查看历史图表', async ({ page }) => {
-    await page.goto('/color-prices/list');
+    await page.goto('/color-cards/list?workspace_tab=color-prices');
     await page.waitForLoadState('networkidle');
     // 点击第一个详情链接（列表页应渲染详情入口；无入口=列表为空或页面异常，必须失败暴露）
     const detailLink = page
@@ -42,7 +42,7 @@ test.describe('面料多色号定价扩展', () => {
 
   test('3. 批量调价页面加载', async ({ page }) => {
     // 真实路由为 /color-prices/batch-adjust（router index.ts path:'color-prices/batch-adjust'）
-    await page.goto('/color-prices/batch-adjust');
+    await page.goto('/color-cards/list?workspace_tab=batch-adjust');
     await page.waitForLoadState('networkidle');
   });
 });

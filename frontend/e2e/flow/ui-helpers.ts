@@ -534,7 +534,7 @@ export async function createDepartmentUI(page: Page): Promise<number | undefined
   // 部门表单 status 必填（trigger:change，select 选项 启用/禁用），
   // 缺该字段会触发 formRef.validate 失败 → 提交请求不发 → waitCreateResponse 超时
   // 路由 chunk 偶发加载失败（页面只有 layout 无组件内容），先 reload 保证组件挂载
-  await safeGoto(page, '/departments');
+  await safeGoto(page, '/users?workspace_tab=departments');
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(e => {
     console.warn(`[E2E] 断言容错（元素可能未渲染）: ${(e as Error).message}`);
   });
@@ -546,8 +546,8 @@ export async function createDepartmentUI(page: Page): Promise<number | undefined
   ];
   return uiCreateDialog(
     page,
-    '/departments',
-    `${API_PREFIX}/departments`,
+    '/users?workspace_tab=departments',
+    `${API_PREFIX}/users?workspace_tab=departments`,
     /新建部门/,
     /确认|保存/,
     fields
@@ -794,7 +794,7 @@ export async function createDyeRecipeUI(page: Page): Promise<number | undefined>
   ];
   return uiCreateDialog(
     page,
-    '/dye-recipe',
+    '/dye-batch?workspace_tab=recipes',
     `${API_PREFIX}/production/dye-recipes`,
     /新建配方/,
     /确认|确定|保存/,
@@ -847,7 +847,7 @@ export async function createCustomOrderUI(page: Page): Promise<number | undefine
     const submitBtn = page.getByRole('button', { name: /保存草稿|保存|确定/ }).first();
     await submitBtn.waitFor({ state: 'visible', timeout: 20000 });
     await submitBtn.click();
-    const data = await waitCreateResponse(page, `${API_PREFIX}/custom-orders`, 45000);
+    const data = await waitCreateResponse(page, `${API_PREFIX}/sales?workspace_tab=custom`, 45000);
     if (data?.id !== undefined && typeof data.id === 'number') return data.id;
     await diagnoseFailure(page, 'custom-order');
     console.error(`[createCustomOrderUI] 创建失败: 响应=${JSON.stringify(data)}`);

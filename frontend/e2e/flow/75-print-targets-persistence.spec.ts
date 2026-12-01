@@ -32,7 +32,7 @@ test.describe('打印目标持久化与校验', () => {
     const code = `PT-NET-${suffix}`;
     let createdId = 0;
     try {
-      const created = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/print-targets', {
+      const created = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/print-templates?workspace_tab=targets', {
         target_code: code,
         display_name: `e2e-net-${suffix}`,
         kind: 'network',
@@ -51,7 +51,7 @@ test.describe('打印目标持久化与校验', () => {
       expect(created.queue_name).toBeNull();
 
       // 读回（模拟刷新重进列表）：列表须含该编码，详情字段一致
-      const list = await apiCallRaw<Array<Record<string, unknown>>>(page, 'GET', '/print-targets');
+      const list = await apiCallRaw<Array<Record<string, unknown>>>(page, 'GET', '/print-templates?workspace_tab=targets');
       expect(Array.isArray(list), `列表 data 应为数组：${JSON.stringify(list).slice(0, 120)}`).toBe(
         true
       );
@@ -77,7 +77,7 @@ test.describe('打印目标持久化与校验', () => {
 
   test('非法入参 fail-visible 400，不落 500', async ({ page }) => {
     // 缺 cups 必需 queue_name
-    const missing = await apiCallExpectFail(page, 'POST', '/print-targets', {
+    const missing = await apiCallExpectFail(page, 'POST', '/print-templates?workspace_tab=targets', {
       target_code: `PT-CUPS-${suffix}`,
       display_name: `e2e-cups-${suffix}`,
       kind: 'cups',
@@ -85,7 +85,7 @@ test.describe('打印目标持久化与校验', () => {
     expect(missing.status, `缺连接字段应 400，实际 ${missing.status}`).toBe(400);
 
     // 非法 kind 白名单外
-    const badKind = await apiCallExpectFail(page, 'POST', '/print-targets', {
+    const badKind = await apiCallExpectFail(page, 'POST', '/print-templates?workspace_tab=targets', {
       target_code: `PT-BAD-${suffix}`,
       display_name: `e2e-bad-${suffix}`,
       kind: 'serial_port',
@@ -94,7 +94,7 @@ test.describe('打印目标持久化与校验', () => {
     expect(badKind.status, `非法 kind 应 400，实际 ${badKind.status}`).toBe(400);
 
     // 池行无成员
-    const emptyPool = await apiCallExpectFail(page, 'POST', '/print-targets', {
+    const emptyPool = await apiCallExpectFail(page, 'POST', '/print-templates?workspace_tab=targets', {
       target_code: `PT-POOL-${suffix}`,
       display_name: `e2e-pool-${suffix}`,
       kind: 'cups',
@@ -107,14 +107,14 @@ test.describe('打印目标持久化与校验', () => {
     const dupCode = `PT-DUP-${suffix}`;
     let firstId = 0;
     try {
-      const ok = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/print-targets', {
+      const ok = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/print-templates?workspace_tab=targets', {
         target_code: dupCode,
         display_name: `e2e-dup-${suffix}`,
         kind: 'system_command',
         command_template: 'echo {file}',
       });
       firstId = Number(ok?.id);
-      const dup = await apiCallExpectFail(page, 'POST', '/print-targets', {
+      const dup = await apiCallExpectFail(page, 'POST', '/print-templates?workspace_tab=targets', {
         target_code: dupCode,
         display_name: `e2e-dup2-${suffix}`,
         kind: 'system_command',
@@ -167,7 +167,7 @@ test.describe('打印目标持久化与校验', () => {
     let targetId = 0;
     let templateId = 0;
     try {
-      const target = await apiCallRaw<{ id?: number }>(page, 'POST', '/print-targets', {
+      const target = await apiCallRaw<{ id?: number }>(page, 'POST', '/print-templates?workspace_tab=targets', {
         target_code: tcode,
         display_name: `e2e被引用目标${tcode}`,
         kind: 'network',
@@ -216,7 +216,7 @@ test.describe('打印目标持久化与校验', () => {
   });
 
   test('打印目标页可达且健康', async ({ page }) => {
-    await page.goto(`${BASE_URL}/print-targets`);
+    await page.goto(`${BASE_URL}/print-templates?workspace_tab=targets`);
     expect(page.url(), '超管应能进入打印目标页，不应被重定向到登录').not.toContain('/login');
     await expect(visibleWorkspaceElement(page, '.page-title').first()).toBeVisible();
     await expect(visibleWorkspaceTable(page).first()).toBeVisible();

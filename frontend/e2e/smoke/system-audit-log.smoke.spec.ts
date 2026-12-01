@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('system audit-log 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/system/audit-log');
+    await gotoWithRetry(page, '/omni-audit?workspace_tab=logs');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

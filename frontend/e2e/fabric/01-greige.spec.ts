@@ -156,7 +156,7 @@ async function seedWarehouse(
 }
 
 async function openGreigeTabAndLocateRow(page: import('@playwright/test').Page, name: string) {
-  await page.goto('/greige-fabrics');
+  await page.goto('/product?workspace_tab=greige');
   // 坯布列表唯一入口为 /greige-fabrics，表格按 aria-label「坯布列表表格」精确定位
   await expect(page.getByLabel('坯布列表表格')).toBeVisible({ timeout: 30000 });
   return page.getByRole('row').filter({ hasText: name }).first();
@@ -169,7 +169,7 @@ test.describe('01 坯布管理', () => {
   });
 
   test('01-01 进入坯布管理页面', async ({ page }) => {
-    await page.goto('/greige-fabrics');
+    await page.goto('/product?workspace_tab=greige');
     await expect(page.getByRole('heading', { name: '坯布管理' })).toBeVisible({
       timeout: 30000,
     });
@@ -178,7 +178,7 @@ test.describe('01 坯布管理', () => {
 
   test('01-02 新建坯布（API 造数 + UI 列表回显验证）', async ({ page }) => {
     const { name } = await seedGreige(page);
-    await page.goto('/greige-fabrics');
+    await page.goto('/product?workspace_tab=greige');
     await expect(page.getByLabel('坯布列表表格')).toBeVisible({ timeout: 30000 });
     const row = page.getByRole('row').filter({ hasText: name }).first();
     await expect(row, `新建坯布「${name}」应出现在 /greige-fabrics 坯布列表`).toBeVisible({

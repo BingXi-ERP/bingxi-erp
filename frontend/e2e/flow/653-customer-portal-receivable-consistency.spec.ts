@@ -85,7 +85,7 @@ async function findRoleId(page: Page, code: string): Promise<number> {
   const response = await apiCallRaw<{ roles?: Array<Row & { code?: string }> }>(
     page,
     'GET',
-    '/roles?page=1&page_size=100'
+    '/users?workspace_tab=roles&page=1&page_size=100'
   );
   expect(Array.isArray(response.roles), '角色列表必须返回 data.roles').toBe(true);
   const role = response.roles!.find(item => item.code === code);

@@ -22,7 +22,7 @@ import {
  * 以本 worker 专属账号建立登录态后所有请求才带认证凭据与 CSRF 头。
  */
 const CARD_PATH = '/color-cards';
-const ISSUES_PATH = '/color-cards/issues';
+const ISSUES_PATH = '/color-cards/list?workspace_tab=issues';
 const CARD_LIST_PATH = '/color-cards/list';
 
 const uniq = () => `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)}`;

@@ -6,10 +6,10 @@ import { gotoWithRetry } from './_goto';
 // 列表页以页头标题（各页自身的 h2）加表格作为内容判据
 const LIST_PAGES: Array<{ path: string; title: string }> = [
   { path: '/users', title: '用户管理' },
-  { path: '/roles', title: '角色管理' },
+  { path: '/users?workspace_tab=roles', title: '角色管理' },
   { path: '/permissions', title: '权限管理' },
-  { path: '/field-permissions', title: '字段权限' },
-  { path: '/webhooks', title: 'Webhook 配置' },
+  { path: '/permissions?workspace_tab=fields', title: '字段权限' },
+  { path: '/notification?workspace_tab=webhooks', title: 'Webhook 配置' },
 ];
 
 test.describe('system 页面冒烟测试', () => {
@@ -26,7 +26,7 @@ test.describe('system 页面冒烟测试', () => {
 
   test('/company 页面加载', async ({ page }) => {
     // 公司信息页是表单页（无列表），以表单自身作为内容判据
-    await gotoWithRetry(page, '/company');
+    await gotoWithRetry(page, '/users?workspace_tab=company');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('heading', { name: '公司信息设置' })).toBeVisible({
       timeout: 30_000,

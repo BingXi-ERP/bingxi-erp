@@ -71,7 +71,7 @@ async function createOrder(page: Page): Promise<number> {
 
 async function createTargetAndTemplate(page: Page, tag: string): Promise<string> {
   const targetCode = genCode(`E496PRN${tag}`);
-  const target = await apiCallRaw<{ id?: unknown }>(page, 'POST', '/print-targets', {
+  const target = await apiCallRaw<{ id?: unknown }>(page, 'POST', '/print-templates?workspace_tab=targets', {
     target_code: targetCode,
     display_name: `e2e打印目标${targetCode}`,
     kind: 'network',

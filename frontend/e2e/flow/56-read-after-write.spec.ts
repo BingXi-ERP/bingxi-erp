@@ -245,7 +245,7 @@ test.describe.serial('56 读回可见性（保存显示成功→刷新→目标�
     const recipeId = Number(created.data?.id);
     expect(recipeId, `[56-01] 配方建单应回 id：${JSON.stringify(created)}`).toBeGreaterThan(0);
 
-    await safeGoto(page, '/dye-recipe');
+    await safeGoto(page, '/dye-batch?workspace_tab=recipes');
 
     // 服务端按配方编号过滤（后端 list 对 recipe_no contains），把目标行收敛到第 1 页，规避分页。
     const listEpFrag = '/api/v1/erp/production/dye-recipes';
@@ -386,7 +386,7 @@ test.describe.serial('56 读回可见性（保存显示成功→刷新→目标�
   });
 
   test('56-03 生产配方新建→刷新：UI 提交真 2xx →「面料名称」列显示唯一面料名', async ({ page }) => {
-    await safeGoto(page, '/production-recipes');
+    await safeGoto(page, '/dye-batch?workspace_tab=production-recipes');
     await page.getByRole('button', { name: '新建配方' }).first().click();
     const dlg = await waitForDialog(page);
 
@@ -486,7 +486,7 @@ test.describe.serial('56 读回可见性（保存显示成功→刷新→目标�
     // 刷新一次以模拟用户「保存后看不到」的真实回读路径（入库单已由 API 建好，
     // reload 强制重新拉后端、清空 SPA 内存态）。列表按 created_at 倒序，自建单必在第 1 页，
     // 故同 56-03 直接按入库单号定位自建行，不用供应商下拉绕行（下拉过滤异步填充易超时，属脆弱实现）。
-    await safeGoto(page, '/purchase-receipt');
+    await safeGoto(page, '/purchase?workspace_tab=receipts');
     await page.reload();
 
     const row = await locateRow(page, receiptNo);

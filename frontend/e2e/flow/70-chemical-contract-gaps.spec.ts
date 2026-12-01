@@ -163,7 +163,7 @@ async function createChemical(
   overrides: Record<string, unknown> = {}
 ): Promise<{ id: number; code: string }> {
   const code = genCode('E2E70CH');
-  const res = await apiCall<Row>(page, 'POST', '/chemicals', {
+  const res = await apiCall<Row>(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
     chemical_code: code,
     chemical_name: `70号化料${code}`,
     chemical_type: 'chemical',
@@ -465,13 +465,13 @@ test.describe.serial('70 染化料契约缺口：分类/状态机/检验闭包/�
     page,
   }) => {
     // dye 缺 dye_category、auxiliary 缺 auxiliary_category 必拒（chemical_ops/master.rs 必填对门 → business）
-    const dyeMiss = await apiCallExpectFail(page, 'POST', '/chemicals', {
+    const dyeMiss = await apiCallExpectFail(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
       chemical_code: genCode('E2E70DM'),
       chemical_name: '缺染料类别',
       chemical_type: 'dye',
     });
     expectRejected(dyeMiss, 'dye 缺 dye_category', APP_ERROR_CODES.BUSINESS_ERROR);
-    const auxMiss = await apiCallExpectFail(page, 'POST', '/chemicals', {
+    const auxMiss = await apiCallExpectFail(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
       chemical_code: genCode('E2E70AM'),
       chemical_name: '缺助剂类别',
       chemical_type: 'auxiliary',
@@ -479,7 +479,7 @@ test.describe.serial('70 染化料契约缺口：分类/状态机/检验闭包/�
     expectRejected(auxMiss, 'auxiliary 缺 auxiliary_category', APP_ERROR_CODES.BUSINESS_ERROR);
     // 词表外类型 'other'（UI 弹窗第三项，62 号头部缺陷③）→ 必须被拒
     //（chemical_service.rs::validate_chemical_type → validation_displayable）
-    const otherType = await apiCallExpectFail(page, 'POST', '/chemicals', {
+    const otherType = await apiCallExpectFail(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
       chemical_code: genCode('E2E70OT'),
       chemical_name: '词表外 other',
       chemical_type: 'other',
@@ -518,8 +518,8 @@ test.describe.serial('70 染化料契约缺口：分类/状态机/检验闭包/�
     await apiCall(page, 'PUT', `/chemicals/${id}`, { status: 'discontinued' });
     const discList = await readPaged(
       page,
-      '/chemicals?status=discontinued&page=1&page_size=100',
-      'GET /chemicals?status=discontinued'
+      '/dye-batch?workspace_tab=chemicals&status=discontinued&page=1&page_size=100',
+      'GET /dye-batch?workspace_tab=chemicals&status=discontinued'
     );
     expect(
       findRowById(discList, id, 'list?status=discontinued 过滤').status,
@@ -565,15 +565,15 @@ test.describe.serial('70 染化料契约缺口：分类/状态机/检验闭包/�
     expect(goneById.status, '软删后详情应 404').toBe(404);
     const kwList = await readPaged(
       page,
-      `/chemicals?keyword=${encodeURIComponent(code)}&page=1&page_size=50`,
-      'GET /chemicals?keyword（软删后）'
+      `/dye-batch?workspace_tab=chemicals&keyword=${encodeURIComponent(code)}&page=1&page_size=50`,
+      'GET /dye-batch?workspace_tab=chemicals&keyword（软删后）'
     );
     expect(
       kwList.filter(it => it.chemical_code === code).length,
       '软删记录不得再出现在列表（keyword 命中集）'
     ).toBe(0);
     // 软删后编码可复用（唯一性只查未删，master.rs:99-115）
-    const revived = await apiCall<Row>(page, 'POST', '/chemicals', {
+    const revived = await apiCall<Row>(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
       chemical_code: code,
       chemical_name: `70重建${code}`,
       chemical_type: 'chemical',
@@ -603,7 +603,7 @@ test.describe.serial('70 染化料契约缺口：分类/状态机/检验闭包/�
       Number(byCodeAfterRebuild.id),
       `by-code 应命中软删后重建的新行 id=${newId}（已软删旧 id=${id} 不可见）`
     ).toBe(newId);
-    await page.goto(`${BASE_URL}/chemicals`);
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=chemicals`);
     await expect(page.getByRole('tab', { name: '染化料', exact: true })).toBeVisible();
   });
 

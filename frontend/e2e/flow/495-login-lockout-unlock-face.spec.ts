@@ -110,7 +110,7 @@ test.describe('495 登录安全锁定与解锁面', () => {
     if (createdUserIds.length > 0) {
       return;
     }
-    const rolePage = await apiCallRaw<RolePage>(page, 'GET', '/roles?page=1&page_size=50');
+    const rolePage = await apiCallRaw<RolePage>(page, 'GET', '/users?workspace_tab=roles&page=1&page_size=50');
     const nonAdmin = rolePage.roles.find(r => r.code !== 'admin');
     if (!nonAdmin) {
       throw new Error('[495] 岗位列表里没有非 admin 岗，无法构造越权会话');

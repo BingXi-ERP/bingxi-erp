@@ -133,7 +133,7 @@ function assertTimestampOut(value: unknown, label: string): number {
  * 存哪里 无。
  */
 async function openInspectionTable(page: Page): Promise<Locator> {
-  await page.goto(`${BASE_URL}/fabric-inspections`);
+  await page.goto(`${BASE_URL}/quality?workspace_tab=fabric-inspections`);
   await expect(
     page.getByRole('button', { name: '新建验布单' }),
     `未渲染验布管理页入口按钮，实际落点 ${page.url()}`

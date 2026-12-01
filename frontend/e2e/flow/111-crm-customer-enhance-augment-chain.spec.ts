@@ -181,7 +181,7 @@ test.describe.serial('111 客户增强面对象读写链', () => {
   test('T2 线索标签数组写读回显 空数组被拒且零漂移', async ({ page }) => {
     const tag = genCode('LEAD111');
 
-    const lead = await apiCallRaw<Row>(page, 'POST', '/crm/leads', {
+    const lead = await apiCallRaw<Row>(page, 'POST', '/customer?workspace_tab=leads', {
       company_name: `111公司${tag}`,
       contact_name: `111联系${tag}`,
       mobile_phone: uniquePhone(),
@@ -235,7 +235,7 @@ test.describe.serial('111 客户增强面对象读写链', () => {
     const tag = genCode('ENH111');
 
     // 增强对象口读写 crm_lead 行，用真实线索 id 走 GET enhanced 与 DELETE enhanced
-    const lead = await apiCallRaw<Row>(page, 'POST', '/crm/leads', {
+    const lead = await apiCallRaw<Row>(page, 'POST', '/customer?workspace_tab=leads', {
       company_name: `111增强${tag}`,
       contact_name: `111增强联系${tag}`,
       mobile_phone: uniquePhone(),

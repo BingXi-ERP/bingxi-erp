@@ -76,7 +76,7 @@ async function roleIdByCode(page: Page, code: string): Promise<number> {
   const listed = await apiCallRaw<{
     roles?: Array<{ id?: number; code?: string }>;
     total?: number;
-  }>(page, 'GET', '/roles');
+  }>(page, 'GET', '/users?workspace_tab=roles');
   expect(
     Array.isArray(listed?.roles),
     `[505] /roles 须返回 roles 数组，实际=${JSON.stringify(listed)}`
@@ -135,7 +135,7 @@ test.describe('505 权限变更审计矩阵', () => {
 
       const marker = genCode('E505');
       const roleCode = marker.toLowerCase().replace('-', '_');
-      const createdRole = await apiCallRaw<{ id?: number; code?: string }>(page, 'POST', '/roles', {
+      const createdRole = await apiCallRaw<{ id?: number; code?: string }>(page, 'POST', '/users?workspace_tab=roles', {
         name: `E505 ${marker}`,
         code: roleCode,
       });

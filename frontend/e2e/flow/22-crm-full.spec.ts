@@ -120,7 +120,7 @@ async function seedOpportunityInSession(
   customerId: number,
   name: string
 ): Promise<number> {
-  const created = await apiCallRaw<{ id?: number }>(sessionPage, 'POST', '/crm/opportunities', {
+  const created = await apiCallRaw<{ id?: number }>(sessionPage, 'POST', '/customer?workspace_tab=opportunities', {
     opportunity_name: name,
     customer_id: customerId,
   });
@@ -350,7 +350,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
     // 不是本仓通用分页信封 {items,total,page,page_size}；读法与 global-setup.ts:204-230 一致。
     const roleId =
       ctx.roleId ??
-      (await apiCallRaw<{ roles: Array<{ id: number }> }>(page, 'GET', '/roles')).roles?.[0]?.id;
+      (await apiCallRaw<{ roles: Array<{ id: number }> }>(page, 'GET', '/users?workspace_tab=roles')).roles?.[0]?.id;
     expect(
       roleId,
       '无法获取任何角色 id（ensureTestEntities.ctx.roleId 缺失且 /roles 出参 roles 数组为空）'
@@ -503,7 +503,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('线索管理：创建+转换+分配+评分+漏斗', async ({ page }) => {
-    await apiCallRaw(page, 'GET', '/crm/leads?page=1&page_size=5');
+    await apiCallRaw(page, 'GET', '/customer?workspace_tab=leads&page=1&page_size=5');
     await apiCallRaw(page, 'GET', '/crm/leads/conversion-stats');
     // channel-roi 契约复核（判责报告有出入，以代码为准）：handler crm_handler.rs:1178-1190 用
     // Query<ChannelRoiQuery>（结构体 crm_handler.rs:1549-1552，start_date/end_date 皆 Option<NaiveDate>），
@@ -522,7 +522,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
     await verifyEndpointHealthy(page, '/crm/leads/nurture-plans');
     await verifyEndpointHealthy(page, '/crm/leads/funnel-report');
     // 后端 CreateLeadRequest 字段：company_name/contact_name/mobile_phone/lead_source 等
-    const result = await apiCallExpectFail(page, 'POST', '/crm/leads', {
+    const result = await apiCallExpectFail(page, 'POST', '/customer?workspace_tab=leads', {
       company_name: 'E2E 线索公司',
       contact_name: 'E2E 联系人',
       mobile_phone: '13800000000',
@@ -534,7 +534,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
       const list = await apiCallRaw<{ items: Array<{ id: number }> }>(
         page,
         'GET',
-        '/crm/leads?page=1&page_size=1'
+        '/customer?workspace_tab=leads&page=1&page_size=1'
       );
       leadId = list.items?.[0]?.id;
     }
@@ -551,7 +551,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('商机管理：创建+阶段+竞争对手+跟进+预测+漏斗', async ({ page }) => {
-    await apiCallRaw(page, 'GET', '/crm/opportunities?page=1&page_size=5');
+    await apiCallRaw(page, 'GET', '/customer?workspace_tab=opportunities&page=1&page_size=5');
     await apiCallRaw(page, 'GET', '/crm/opportunities/stage-stats');
     await verifyEndpointHealthy(page, '/crm/opportunities/stage-duration');
     await verifyEndpointHealthy(page, '/crm/opportunities/forecast-accuracy');
@@ -561,7 +561,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
     const list = await apiCallRaw<{ items: Array<{ id: number }> }>(
       page,
       'GET',
-      '/crm/opportunities?page=1&page_size=1'
+      '/customer?workspace_tab=opportunities&page=1&page_size=1'
     );
     const oppId = list.items?.[0]?.id;
     if (oppId) {
@@ -576,7 +576,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('公海池+分配+转移审批+回收规则+标签+竞争对手', async ({ page }) => {
-    await apiCallRaw(page, 'GET', '/crm/pool?page=1&page_size=5');
+    await apiCallRaw(page, 'GET', '/customer?workspace_tab=pool&page=1&page_size=5');
     await apiCallRaw(page, 'GET', '/crm/pool/rules');
     await apiCallRaw(page, 'GET', '/crm/assignments?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/crm/assignments/history');
@@ -1171,7 +1171,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('CRM 线索列表 UI：搜索+表格+状态标签', async ({ page }) => {
-    await page.goto(`${BASE_URL}/crm/leads`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=leads`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证表格加载
@@ -1204,7 +1204,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('CRM 商机列表 UI：表格+新建按钮', async ({ page }) => {
-    await page.goto(`${BASE_URL}/crm/opportunities`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=opportunities`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const table = visibleWorkspaceTable(page).first();
@@ -1227,13 +1227,13 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('CRM 公海池+分配 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/crm/pool`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=pool`);
     await expectPageLocation(page, '/customer', '?workspace_tab=pool');
     await expect(page.locator('.pool-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('CRM 五维管理+销售分析 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/five-dimension`);
+    await page.goto(`${BASE_URL}/inventory?workspace_tab=five-dimension`);
     await expectPageLocation(page, '/inventory', '?workspace_tab=five-dimension');
     await expect(page.locator('.five-dimension-page')).toBeVisible({ timeout: 30_000 });
     await page.goto(`${BASE_URL}/sales-analysis`);

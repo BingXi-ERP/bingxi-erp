@@ -156,7 +156,7 @@ test.describe('列表交互与状态显示', () => {
   });
 
   test('Tab 切换触发数据重新加载', async ({ page }) => {
-    await page.goto(`${BASE_URL}/api-gateway`);
+    await page.goto(`${BASE_URL}/notification?workspace_tab=api-gateway`);
     await page.waitForTimeout(3000);
 
     // 等待 el-tabs 加载

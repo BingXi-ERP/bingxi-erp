@@ -46,7 +46,7 @@ test.describe('移动端缺口带显示回归', () => {
   });
 
   test('缺口带内走移动分支，侧栏收成抽屉并可经汉堡入口展开', async ({ page }) => {
-    await gotoRoute(page, '/crm/leads');
+    await gotoRoute(page, '/customer?workspace_tab=leads');
 
     await expect(
       page.locator('.aside'),
@@ -70,14 +70,14 @@ test.describe('移动端缺口带显示回归', () => {
 
   test('对照段，视口不小于 992 时回到桌面侧栏且无汉堡入口', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await gotoRoute(page, '/crm/leads');
+    await gotoRoute(page, '/customer?workspace_tab=leads');
 
     await expect(page.locator('.aside'), '桌面段应渲染常驻侧栏').toBeVisible();
     await expect(page.locator('.hamburger-btn'), '桌面段不应出现移动汉堡入口').toHaveCount(0);
   });
 
   test('缺口带内 800px 声明宽的建档弹窗收进视口且内部不横向滚动', async ({ page }) => {
-    await gotoRoute(page, '/crm/leads');
+    await gotoRoute(page, '/customer?workspace_tab=leads');
     const dialog = await openLeadCreateDialog(page);
 
     const viewport = page.viewportSize();
@@ -101,7 +101,7 @@ test.describe('移动端缺口带显示回归', () => {
   });
 
   test('缺口带内列表页无文档级横向溢出', async ({ page }) => {
-    await gotoRoute(page, '/crm/leads');
+    await gotoRoute(page, '/customer?workspace_tab=leads');
 
     const overflow = await page.evaluate(() => {
       const doc = document.documentElement;
@@ -116,7 +116,7 @@ test.describe('移动端缺口带显示回归', () => {
 
   test('窄屏竖屏段的既有适配不因缺口带补丁回退', async ({ page }) => {
     await page.setViewportSize(MOBILE_NARROW);
-    await gotoRoute(page, '/crm/leads');
+    await gotoRoute(page, '/customer?workspace_tab=leads');
     const dialog = await openLeadCreateDialog(page);
 
     const viewport = page.viewportSize();

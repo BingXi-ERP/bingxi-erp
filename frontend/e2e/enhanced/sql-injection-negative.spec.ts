@@ -28,7 +28,7 @@ async function searchLeads(
   const payload = await apiCallRaw<{ items: LeadRow[] }>(
     page,
     'GET',
-    `/crm/leads?keyword=${encodeURIComponent(keyword)}&page=1&page_size=100`
+    `/customer?workspace_tab=leads&keyword=${encodeURIComponent(keyword)}&page=1&page_size=100`
   );
   expect(
     Array.isArray(payload?.items),
@@ -42,7 +42,7 @@ async function seedLead(
   prefix: string
 ): Promise<LeadRow & { leadNo: string }> {
   const leadNo = genCode(prefix);
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
     lead_no: leadNo,
     lead_status: 'new',
     company_name: `注入测试 ${leadNo}`,

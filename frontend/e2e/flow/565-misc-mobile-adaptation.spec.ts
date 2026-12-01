@@ -28,13 +28,13 @@ const CASES = [
     table: '.logistics .v2-table-wrapper',
   },
   {
-    route: '/data-import',
+    route: '/notification?workspace_tab=import',
     label: '数据导入',
     mobile: 'data-import-mobile',
     table: '.data-import-page .el-table',
   },
   {
-    route: '/system/payment-channels',
+    route: '/notification?workspace_tab=payment-channels',
     label: '支付通道',
     mobile: 'payment-channels-mobile',
     table: '.payment-channels .channel-grid',
@@ -58,7 +58,7 @@ const CLEANUP: Array<{ path: string; label: string }> = [];
 async function seedCustomOrderRoute(page: Page): Promise<string> {
   await ensureTestEntities(page);
   const ctx = getCtx();
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/custom-orders', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/sales?workspace_tab=custom', {
     order_no: genCode('CO565'),
     customer_id: ctx.customerId,
     product_id: ctx.productIds[0] || 1,

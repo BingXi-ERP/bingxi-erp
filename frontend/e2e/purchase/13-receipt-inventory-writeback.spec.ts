@@ -174,7 +174,7 @@ async function readStockFourDim(
 
 /** 筛选入库单列表到本例 receipt_no 行并返回该行定位器（唯一单号收敛，杜绝共享行）。 */
 async function locateReceiptRow(page: Page, receiptNo: string) {
-  await page.goto('/purchase-receipt');
+  await page.goto('/purchase?workspace_tab=receipts');
   await page.getByPlaceholder('入库单号').fill(receiptNo);
   await page.getByRole('button', { name: '查询', exact: true }).click();
   const row = page.getByRole('row').filter({ hasText: receiptNo }).first();

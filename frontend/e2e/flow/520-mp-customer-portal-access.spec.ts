@@ -122,7 +122,7 @@ async function findRoleId(admin: Page, code: string): Promise<number> {
   const resp = await apiCallRaw<{ roles?: Array<Row & { code?: string }> }>(
     admin,
     'GET',
-    '/roles?page=1&page_size=100'
+    '/users?workspace_tab=roles&page=1&page_size=100'
   );
   expect(Array.isArray(resp.roles), '角色列表必须返回 data.roles').toBe(true);
   const hit = resp.roles!.find(r => r.code === code);
