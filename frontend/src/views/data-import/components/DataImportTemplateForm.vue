@@ -95,9 +95,8 @@
                 }
               "
             >
+              <!-- 数据导入模板固定为 xlsx 格式，与后端 import_export_service 的模板口径一致。 -->
               <el-option label="Excel" value="xlsx" />
-              <el-option label="CSV" value="csv" />
-              <el-option label="JSON" value="json" />
             </el-select>
           </el-form-item>
         </el-col>

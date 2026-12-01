@@ -30,7 +30,7 @@
       ref="uploadRef"
       :auto-upload="false"
       :limit="1"
-      accept=".xlsx,.xls,.csv"
+      accept=".xlsx"
       :on-change="handleFileChange"
       drag
     >

@@ -44,7 +44,7 @@
       drag
       action="#"
       :auto-upload="false"
-      accept=".xlsx,.xls,.csv"
+      accept=".xlsx"
       :show-file-list="false"
       :on-change="onFileChange"
     >
