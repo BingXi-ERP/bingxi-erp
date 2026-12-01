@@ -1150,6 +1150,75 @@ async fn piece_print_task_rejects_out_of_scope_before_measured_validation_withou
     );
 }
 
+/// 同步渲染腿必须按单次 JOIN 行的 created_by 判定范围，不能沿用受理时快照。
+#[tokio::test]
+async fn piece_label_render_rechecks_owner_from_joined_row() {
+    let db = seeded_db().await;
+    let owner = make_auth();
+    let setup_app = build_app(&db, owner.clone());
+    let created = create_receipt(
+        &setup_app,
+        "OSR-220-PRINT-SYNC",
+        "OS220LOTPRINTSYNC",
+        Some((dec("12.34"), dec("152.00"), dec("235.00"))),
+    )
+    .await;
+    let receipt_id = created["id"].as_i64().expect("收回单必须返回 id") as i32;
+    confirm_receipt(&setup_app, receipt_id).await;
+    let piece = piece_of_lot(&db, "OS220LOTPRINTSYNC").await;
+    assert_eq!(piece.created_by, Some(owner.user_id));
+    assert_ne!(
+        (piece.weight, piece.width, piece.gram_weight),
+        (None, None, None),
+        "同步渲染用例必须使用已补录实测值的匹，避免把字段校验当权限通过"
+    );
+
+    // 直接改写归属，证明渲染腿读取的是本次 JOIN 行而非受理时的归属快照。
+    let shifted_owner = owner.user_id + 1300;
+    let update_sql = format!(
+        "UPDATE inventory_piece SET created_by = {shifted_owner} WHERE id = {}",
+        piece.id
+    );
+    db.execute_unprepared(&update_sql)
+        .await
+        .expect("归属漂移 SQL 必须执行成功");
+    let shifted = inventory_piece::Entity::find_by_id(piece.id)
+        .one(db.as_ref())
+        .await
+        .expect("归属漂移后匹回读失败")
+        .expect("归属漂移不能删除匹");
+    assert_eq!(shifted.created_by, Some(shifted_owner));
+
+    let mut requester = owner.clone();
+    requester.data_scope = Some("self".to_string());
+    let app = build_app(&db, requester);
+    let (status, bytes) = send(
+        &app,
+        Method::GET,
+        &format!("/erp/inventory/pieces/{}/print", piece.id),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "归属漂移后同步渲染必须拒绝");
+    let error = json_body(&bytes);
+    assert_eq!(error["code"], json!("FORBIDDEN"));
+    assert_eq!(error["message"], json!("无权限"), "越权响应必须统一脱敏");
+    assert!(error.get("data").is_none(), "拒绝不得携带标签文档");
+    let body = String::from_utf8_lossy(&bytes);
+    for secret in [
+        piece.piece_no.as_str(),
+        piece.dye_lot_no.as_str(),
+        "weight",
+        "width",
+        "gram_weight",
+    ] {
+        assert!(
+            !body.contains(secret),
+            "越权响应不得泄漏匹信息或缺列 {secret}: {body}"
+        );
+    }
+}
+
 /// 同步校验后的归属漂移必须被后台执行腿重新拒绝。
 #[tokio::test]
 async fn print_background_job_rechecks_owner_after_acceptance() {

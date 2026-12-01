@@ -146,10 +146,12 @@ pub const SUPPORTED_DOC_TYPES: &[&str] = &[
 
 /// 已启用行级归属门的打印单据类型（财务单据与成品布匹标签，表模型均含 created_by）。
 ///
-/// 判定逻辑：在 `get_print_data` 中，当 doc_type 属于本集合时，先按实体主键取 `created_by`
-/// 列值，经 `check_resource_owner_by_member_scope` 做单行归属门——不在调用方数据范围内的单据
-/// 返回 403（固定脱敏常量），不降级为空结果。后续工单扩展其他域只需在此登记 doc_type，
-/// 由 `ensure_print_row_scope` 对三集合之外的 doc_type 留 error 痕点名，登记缺口从此可查。
+/// 判定逻辑：`get_print_data` 中，除 `inventory_piece_label` 外的类型先按实体主键取
+/// `created_by` 列值，经 `check_resource_owner_by_member_scope` 做单行归属门；标签类型改为在
+/// `get_inventory_piece_label_print_data` 的单次 JOIN 行上复核同一归属，避免预检与装配两次查询
+/// 之间的归属漂移。不在调用方数据范围内的单据返回 403（固定脱敏常量），不降级为空结果。
+/// 后续工单扩展其他域只需在此登记 doc_type，由 `ensure_print_row_scope` 对三集合之外的
+/// doc_type 留 error 痕点名，登记缺口从此可查。
 pub const PRINT_SCOPE_GATED: &[&str] = &[
     "voucher",
     "ap_invoice",
@@ -357,15 +359,18 @@ impl PrintService {
 
     /// 获取打印数据（渲染腿与任务腿统一入口）。
     ///
-    /// 入参：`ctx` 调用方数据范围上下文，先经 [`Self::ensure_print_row_scope`] 行级归属门
-    /// （仅对 `PRINT_SCOPE_GATED` 登记的类型生效），再进入按 doc_type 的装配分支。
+    /// 入参：`ctx` 调用方数据范围上下文。除 `inventory_piece_label` 外，先经
+    /// [`Self::ensure_print_row_scope`] 行级归属门（仅对 `PRINT_SCOPE_GATED` 登记的类型生效），
+    /// 再进入按 doc_type 的装配分支；标签类型在单次 JOIN 装配行上自行复核归属。
     pub async fn get_print_data(
         &self,
         ctx: &crate::utils::data_scope::DataScopeContext,
         doc_type: &str,
         doc_id: i32,
     ) -> Result<PrintData, AppError> {
-        self.ensure_print_row_scope(ctx, doc_type, doc_id).await?;
+        if doc_type != "inventory_piece_label" {
+            self.ensure_print_row_scope(ctx, doc_type, doc_id).await?;
+        }
         match doc_type {
             "sales_order" => self.get_sales_order_print_data(doc_id).await,
             "sales_contract" => self.get_sales_contract_print_data(doc_id).await,

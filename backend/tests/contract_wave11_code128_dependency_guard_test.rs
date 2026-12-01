@@ -223,4 +223,9 @@ fn piece_label_fetch_rechecks_owner_from_same_joined_row() {
         dispatch.contains("get_inventory_piece_label_print_data(ctx, doc_id)"),
         "get_print_data 必须把 ctx 传入标签取数，不能只靠前置预检"
     );
+    assert!(
+        dispatch.contains("if doc_type != \"inventory_piece_label\"")
+            && dispatch.contains("ensure_print_row_scope(ctx, doc_type, doc_id)"),
+        "标签类型必须跳过通用预检，改为在单次 JOIN 行上完成同一归属门"
+    );
 }
