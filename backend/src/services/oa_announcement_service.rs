@@ -214,6 +214,33 @@ impl OaAnnouncementService {
         Ok(model)
     }
 
+    /// 按用户上下文获取公告详情（与 `list_for_user` 同一可见性口径）：
+    /// `can_manage=true` 直连 `get_by_id`（管理面可见全部状态）；普通读者仅可见
+    /// "PUBLISHED 且 visibility_scope 命中"的公告，其余（不存在/草稿/归档/不可见）
+    /// 统一按"公告不存在"404 拒绝——不可见草稿不得经详情端点探测其存在性。
+    pub async fn get_for_user(
+        &self,
+        id: i32,
+        user_id: i32,
+        department_id: Option<i32>,
+        role_id: Option<i32>,
+        can_manage: bool,
+    ) -> Result<Option<OaAnnouncementModel>, AppError> {
+        if can_manage {
+            return self.get_by_id(id).await;
+        }
+        let model = self
+            .get_by_id(id)
+            .await?
+            .ok_or_else(|| AppError::not_found("公告不存在"))?;
+        if model.status != "PUBLISHED"
+            || !Self::is_visible_to_user(&model, user_id, department_id, role_id)
+        {
+            return Err(AppError::not_found("公告不存在"));
+        }
+        Ok(Some(model))
+    }
+
     /// 更新公告
     pub async fn update(
         &self,
@@ -402,13 +429,26 @@ impl OaAnnouncementService {
     /// 缺陷 7.2 修复：按用户上下文过滤可见公告列表；返回统一分页信封 `PaginatedResponse`
     /// （page/page_size 为经默认值与 clamp 后的实际生效值，与切片行为同源）
     /// 过滤规则：ALL：所有用户可见；DEPT：仅当用户 department_id 在 visible_scope_config.department_ids 中时可见；ROLE：仅当用户 role_id 在 visible_scope_config.role_ids 中时可见；CUSTOM：仅当用户 user_id 在 visible_scope_config.user_ids 中时可见
+    /// 可见性口径：`can_manage=false` 的普通读者只能命中 PUBLISHED——DRAFT/ARCHIVED
+    /// 属管理面数据，显式传非 PUBLISHED 筛选直接拒绝（而非静默清空，避免"筛选生效但
+    /// 列表恒空"的假象）；`can_manage=true` 保留全状态筛选能力。
     pub async fn list_for_user(
         &self,
-        query: OaAnnouncementQuery,
+        mut query: OaAnnouncementQuery,
         user_id: i32,
         department_id: Option<i32>,
         role_id: Option<i32>,
+        can_manage: bool,
     ) -> Result<crate::utils::response::PaginatedResponse<OaAnnouncementModel>, AppError> {
+        if !can_manage {
+            if let Some(status) = query.status.as_deref() {
+                if status != "PUBLISHED" {
+                    return Err(AppError::permission_denied("只能查看已发布公告"));
+                }
+            }
+            query.status = Some("PUBLISHED".to_string());
+        }
+
         let page = query.page.unwrap_or(1);
         let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 

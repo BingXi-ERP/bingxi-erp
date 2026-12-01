@@ -19,6 +19,8 @@ function mountStatusTag(props: {
     | 'customer'
     | 'product'
     | 'color-card'
+    | 'notification'
+    | 'oa-announcement'
   value: string
 }) {
   return mount(StatusTag, {
@@ -148,6 +150,37 @@ describe('StatusTag', () => {
     await wrapper.setProps({ value: 'completed' })
     expect(wrapper.text()).toBe('已完成')
     expect(wrapper.findComponent(TagStub).props('type')).toBe('success')
+  })
+
+  it.each([
+    ['UNREAD', '未读', 'warning'],
+    ['READ', '已读', 'default'],
+    ['PROCESSED', '已处理', 'success'],
+    ['DELETED', '已删除', 'danger'],
+  ] as const)('renders notification status %s', (value, label, type) => {
+    const wrapper = mountStatusTag({ domain: 'notification', value })
+    expect(wrapper.text()).toBe(label)
+    expect(wrapper.findComponent(TagStub).props('type')).toBe(type)
+  })
+
+  it.each([
+    ['DRAFT', '草稿', 'default'],
+    ['PUBLISHED', '已发布', 'success'],
+    ['ARCHIVED', '已归档', 'primary'],
+  ] as const)('renders OA announcement status %s', (value, label, type) => {
+    const wrapper = mountStatusTag({ domain: 'oa-announcement', value })
+    expect(wrapper.text()).toBe(label)
+    expect(wrapper.findComponent(TagStub).props('type')).toBe(type)
+  })
+
+  it.each([
+    ['notification', 'unread', 'Unknown notification status'],
+    ['notification', 'read', 'Unknown notification status'],
+    ['oa-announcement', 'published', 'Unknown OA announcement status'],
+    ['notification', 'unknown', 'Unknown notification status'],
+    ['oa-announcement', 'unknown', 'Unknown OA announcement status'],
+  ] as const)('rejects wrong-case or unknown %s status token %s', (domain, value, message) => {
+    expect(() => mountStatusTag({ domain, value })).toThrow(message)
   })
 })
 
