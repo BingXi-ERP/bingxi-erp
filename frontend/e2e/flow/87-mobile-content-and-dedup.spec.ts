@@ -266,7 +266,7 @@ test.describe('重复提交与重复入口', () => {
     let createdId = 0;
     try {
       const createdPayloads: Array<Record<string, unknown>> = [];
-      const probe = createCreatePostProbe(page, `${API_PREFIX}/print-templates?workspace_tab=targets`);
+      const probe = createCreatePostProbe(page, `${API_PREFIX}/print-targets`);
       // 拦截只做两件事：登记并发出请求体 + 延迟放行到真实后端，响应一律由后端给出。
       // 延迟让提交锁在请求在途期间真实生效，连点的第二下必须被挡在锁外。
       await page.route('**/api/v1/erp/print-targets', async route => {
@@ -320,7 +320,7 @@ test.describe('重复提交与重复入口', () => {
       }
 
       // 真实接口回读：后端落库的恰是一行，且各列就是表单提交值——成功不是拦截器喂出来的。
-      const list = await apiCallRaw<Array<Record<string, unknown>>>(page, 'GET', '/print-templates?workspace_tab=targets');
+      const list = await apiCallRaw<Array<Record<string, unknown>>>(page, 'GET', '/print-targets');
       const rows = list.filter(row => row.target_code === targetCode);
       expect(rows, `接口应读回恰一行 ${targetCode}，实得 ${rows.length} 行`).toHaveLength(1);
       createdId = Number(rows[0].id);

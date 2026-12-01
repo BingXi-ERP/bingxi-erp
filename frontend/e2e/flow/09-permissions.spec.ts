@@ -195,7 +195,7 @@ test.describe.serial('扩展: 权限深度测试（SoD/字段级/黑名单/缓�
     // （field_permission_handler.rs:76-80）：data 是字段权限裸数组。
     const perms = await apiCallRaw<
       Array<{ id: number; role_id: number; resource_type: string; field_name: string }>
-    >(page, 'GET', '/permissions?workspace_tab=fields');
+    >(page, 'GET', '/permissions/fields');
     expect(
       Array.isArray(perms),
       `字段权限列表 data 非裸数组（后端 list_field_permissions 返回 Vec）：${JSON.stringify(perms).slice(0, 200)}`
@@ -213,7 +213,7 @@ test.describe.serial('扩展: 权限深度测试（SoD/字段级/黑名单/缓�
     // 真实端点：GET /crm/customers/field-permissions/{role_id}
     // （routes/crm.rs:522 → crm_handler.rs:900-910，service 返回 Vec<customer_field_permission::Model>，
     //  data 为按 role_id 过滤后的裸数组）。
-    const roleList = await apiCallRaw<{ roles: Array<{ id: number }> }>(page, 'GET', '/users?workspace_tab=roles');
+    const roleList = await apiCallRaw<{ roles: Array<{ id: number }> }>(page, 'GET', '/roles');
     expect(
       Array.isArray(roleList?.roles) ? roleList.roles.length : -1,
       `未取得任何角色，无法验证客户字段权限端点：${JSON.stringify(roleList).slice(0, 200)}`
@@ -242,8 +242,8 @@ test.describe.serial('扩展: 权限深度测试（SoD/字段级/黑名单/缓�
     // 这里绕过 apiCall 的令牌注入，直接发一个不带 X-CSRF-Token 的写请求：
     // 会话 Cookie 仍在（已登录），因此被拒只能是因为 CSRF 令牌缺失。
     // 必须打后端绝对地址（与 helpers.apiCall 同一拼法）：vite 只代理 /api/**，
-    // 相对路径 '/users?workspace_tab=departments' 会落到 SPA history fallback（200 + HTML），测的是前端不是中间件。
-    const url = `${API_BASE}${API_PREFIX}/users?workspace_tab=departments`;
+    // 相对路径 '/departments' 会落到 SPA history fallback（200 + HTML），测的是前端不是中间件。
+    const url = `${API_BASE}${API_PREFIX}/departments`;
     const res = await page.request.fetch(url, {
       method: 'POST',
       headers: {

@@ -227,7 +227,7 @@ async function ensureShardUserViaApi(): Promise<void> {
   }
 
   // 2) 查询 admin 角色 id
-  const rolesResp = await loginCtx.get(`${API_PREFIX}/users?workspace_tab=roles&page=1&page_size=50`, {
+  const rolesResp = await loginCtx.get(`${API_PREFIX}/roles`, {
     headers: { 'X-CSRF-Token': csrfCookie.value, 'X-Requested-With': 'XMLHttpRequest' },
   });
   interface RoleRow {
@@ -352,10 +352,9 @@ async function fetchAdminRoleId(
     code?: string;
   }
   const headers = await csrfHeadersOf(ctx, 'fetchAdminRoleId');
-  const resp = await (ctx as unknown as CsrfCapableRequestContext).get(
-    `${API_PREFIX}/users?workspace_tab=roles&page=1&page_size=50`,
-    { headers }
-  );
+  const resp = await (ctx as unknown as CsrfCapableRequestContext).get(`${API_PREFIX}/roles`, {
+    headers,
+  });
   if (!resp.ok()) {
     const body = await resp.text().catch(() => '');
     throw new Error(
@@ -528,7 +527,7 @@ async function ensureAiUser(username: string): Promise<void> {
   };
 
   // 查询 admin 角色 id
-  const rolesResp = await loginCtx.get(`${API_PREFIX}/users?workspace_tab=roles`, { headers });
+  const rolesResp = await loginCtx.get(`${API_PREFIX}/roles`, { headers });
   if (!rolesResp.ok()) {
     const body = await rolesResp.text();
     await loginCtx.dispose();
@@ -697,7 +696,7 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
   // salesperson 对齐 permission.rs 的 sales_rep 权限集：可读销售订单（保密扫描用例
   // "响应体不含 supplier_ 键"要求 200 才有效），但绝不授任何 purchase/supplier 侧权限，
   // 保证 sku-mappings/supplier-products/supplier-product-colors 三端点 403 负向真实成立。
-  // crm-leads:* —— enhanced/data-scope-isolation.spec.ts 的 User A：POST/GET/DELETE /customer?workspace_tab=leads
+  // crm-leads:* —— enhanced/data-scope-isolation.spec.ts 的 User A：POST/GET/DELETE /crm/leads
   // 需真实通过 RBAC。运行时键由 URL 段消歧得到（path_utils 的 ("crm","leads") → crm-leads），
   // 与注册表权威名 crm-leads 和前端 constants/permissions 的 CRM_LEAD_* 同源；缺码则建线索被
   // RBAC 403 拦下，self 隔离前提整体不存在（用例红且根因难查）。
@@ -1104,7 +1103,7 @@ export async function ensureRoleUsers(): Promise<void> {
   // （backend/src/handlers/role_handler.rs:113-116 签名、:78-81 结构体定义），
   // 且该 handler 不接收分页参数，故不再拼 page/page_size；也不再用 `roles ?? items ?? []`
   // 探测多形态——形状漂移必须在这里就抛错，而不是让 36 个分片各自读到空清单后乱失败。
-  const rolesResp = await loginCtx.get(`${API_PREFIX}/users?workspace_tab=roles`, { headers });
+  const rolesResp = await loginCtx.get(`${API_PREFIX}/roles`, { headers });
   if (!rolesResp.ok()) {
     const body = await rolesResp.text().catch(() => '');
     await loginCtx.dispose();
@@ -1172,7 +1171,7 @@ export async function ensureRoleUsers(): Promise<void> {
     const createRoleResp = await requestWithCsrfRecovery(
       loginCtx,
       'post',
-      `${API_PREFIX}/users?workspace_tab=roles`,
+      `${API_PREFIX}/roles`,
       headers,
       { code: role.code, name: role.name }
     );
@@ -1223,7 +1222,7 @@ export async function ensureRoleUsers(): Promise<void> {
   // 无条件重拉：角色已存在（409 分支）时 roleCodeToId 也可能缺 id（步骤 2 解析不全），
   // 只有重拉才能保证步骤 4 为全部角色创建测试账号
   {
-    const reFetch = await loginCtx.get(`${API_PREFIX}/users?workspace_tab=roles`, { headers });
+    const reFetch = await loginCtx.get(`${API_PREFIX}/roles`, { headers });
     if (!reFetch.ok()) {
       const body = await reFetch.text().catch(() => '');
       await loginCtx.dispose();
@@ -1597,14 +1596,14 @@ async function ensureGlobalBusinessSeed(
   // 故补 warehouse_id 的同时必须一并补 department_id，否则只是把 400 挪到下一行。
   const resolveDepartmentId = async (): Promise<number | undefined> => {
     try {
-      const resp = await ctx.get(`${API_PREFIX}/users?workspace_tab=departments&page=1&page_size=1`, { headers });
+      const resp = await ctx.get(`${API_PREFIX}/departments&page=1&page_size=1`, { headers });
       const body = await safeJson(resp);
       const existing = extractItems<{ id: number }>(body)[0]?.id;
       if (existing) {
         return existing;
       }
       const ts = Date.now().toString().slice(-6);
-      const createResp = await seedPost(`${API_PREFIX}/users?workspace_tab=departments`, {
+      const createResp = await seedPost(`${API_PREFIX}/departments`, {
         name: `E2E全局部门${ts}`,
         code: `E2E-D${ts}`,
       });
@@ -1939,7 +1938,7 @@ async function ensureGlobalBusinessSeed(
   // 提交送审在 BPM 启动失败时会回滚并拒绝（不再有"停在审批中却无工单"的死单），
   // 因此凡后续要做 submit/approve 的种子，都必须先有对应 process_key 的 ACTIVE 定义。
   try {
-    const bpmResp = await ctx.get(`${API_PREFIX}/bpm?workspace_tab=definitions&page=1&page_size=50`, { headers });
+    const bpmResp = await ctx.get(`${API_PREFIX}/bpm/definitions&page=1&page_size=50`, { headers });
     const bpmBody = await safeJson(bpmResp);
     const existing = extractItems<{ code?: string }>(bpmBody);
     const approverId = currentUserId;
@@ -1951,7 +1950,7 @@ async function ensureGlobalBusinessSeed(
     ];
     for (const def of approvalDefinitions) {
       if (existing.some(d => d.code === def.code)) continue;
-      const bpmCreate = await seedPost(`${API_PREFIX}/bpm?workspace_tab=definitions`, {
+      const bpmCreate = await seedPost(`${API_PREFIX}/bpm/definitions`, {
         name: def.name,
         code: def.code,
         description: `E2E 测试用${def.name}定义`,

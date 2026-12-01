@@ -547,7 +547,7 @@ export async function createDepartmentUI(page: Page): Promise<number | undefined
   return uiCreateDialog(
     page,
     '/users?workspace_tab=departments',
-    `${API_PREFIX}/users?workspace_tab=departments`,
+    `${API_PREFIX}/departments`,
     /新建部门/,
     /确认|保存/,
     fields
@@ -847,7 +847,7 @@ export async function createCustomOrderUI(page: Page): Promise<number | undefine
     const submitBtn = page.getByRole('button', { name: /保存草稿|保存|确定/ }).first();
     await submitBtn.waitFor({ state: 'visible', timeout: 20000 });
     await submitBtn.click();
-    const data = await waitCreateResponse(page, `${API_PREFIX}/sales?workspace_tab=custom`, 45000);
+    const data = await waitCreateResponse(page, `${API_PREFIX}/custom-orders`, 45000);
     if (data?.id !== undefined && typeof data.id === 'number') return data.id;
     await diagnoseFailure(page, 'custom-order');
     console.error(`[createCustomOrderUI] 创建失败: 响应=${JSON.stringify(data)}`);

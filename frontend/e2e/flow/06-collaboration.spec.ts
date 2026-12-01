@@ -45,7 +45,7 @@ test.describe.serial('Shard 6: 多角色协作 + 权限隔离 + 状态显示', (
   });
 
   test('6-2 创建测试角色（采购员）', async ({ page }) => {
-    const result = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
+    const result = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
       // CreateRoleRequest 仅接受 name/code/description/is_system（data_scope 由角色管理页维护）
       name: genName('E2E采购员'),
       code: 'role_pur_' + Date.now().toString().slice(-6),
@@ -85,7 +85,7 @@ test.describe.serial('Shard 6: 多角色协作 + 权限隔离 + 状态显示', (
     const roles = await apiCallRaw<{
       roles: Array<{ id: number; code: string; name: string }>;
       total: number;
-    }>(page, 'GET', '/users?workspace_tab=roles');
+    }>(page, 'GET', '/roles');
     expect(
       Array.isArray(roles?.roles),
       `角色列表应返回 roles 数组，实际：${JSON.stringify(roles).slice(0, 200)}`
@@ -112,7 +112,7 @@ test.describe.serial('Shard 6: 多角色协作 + 权限隔离 + 状态显示', (
     const roles = await apiCallRaw<{
       roles: Array<{ id: number; code: string; name: string }>;
       total: number;
-    }>(page, 'GET', '/users?workspace_tab=roles');
+    }>(page, 'GET', '/roles');
     expect(
       Array.isArray(roles?.roles),
       `角色列表应返回 roles 数组，实际：${JSON.stringify(roles).slice(0, 200)}`
@@ -169,7 +169,7 @@ test.describe.serial('Shard 6: 多角色协作 + 权限隔离 + 状态显示', (
   test('6-7 验证审计日志记录所有操作', async ({ page }) => {
     // 前面的测试创建了角色/用户，审计日志应该有记录
     // 6-2 已真实创建测试角色，审计动作枚举为大写 CREATE 且请求路径含 roles 段。
-    const hasLog = await verifyAuditLog(page, 'CREATE', undefined, '/users?workspace_tab=roles');
+    const hasLog = await verifyAuditLog(page, 'CREATE', undefined, '/roles');
     expect(
       hasLog,
       '[6-7] 6-2 创建测试角色后，审计管道应存在 CREATE 且请求路径含 roles 的记录'
@@ -250,7 +250,7 @@ test.describe.serial('Shard 6: 多角色协作 + 权限隔离 + 状态显示', (
     // **恰 403 + 机器码 CSRF_TOKEN_INVALID**（csrf.rs:40 CODE_INVAL，统一错误体
     // response::unified_error_response）。判状态+机器码，不判文案。
     const csrfToken = 'invalid-token';
-    const response = await page.request.fetch(`${API_BASE}${API_PREFIX}/users?workspace_tab=departments`, {
+    const response = await page.request.fetch(`${API_BASE}${API_PREFIX}/departments`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
