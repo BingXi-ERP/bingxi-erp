@@ -11,7 +11,7 @@ use crate::models::{
     fabric_defect_record, fabric_inspection_record, fabric_physical_test_record, inventory_piece,
     quality_inspection_record, warehouse,
 };
-use crate::utils::data_scope::apply_data_scope;
+use crate::utils::data_scope::{apply_data_scope, check_resource_owner_by_member_scope};
 use crate::utils::error::AppError;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
 use axum::{
@@ -230,12 +230,28 @@ pub struct PieceTraceResponse {
 /// GET /api/v1/erp/inventory/pieces/:id/trace - 匹级聚合追溯
 pub async fn get_piece_trace(
     State(state): State<AppState>,
+    auth: AuthContext,
     Path(piece_id): Path<i32>,
 ) -> Result<Json<ApiResponse<PieceTraceResponse>>, AppError> {
     let piece = inventory_piece::Entity::find_by_id(piece_id)
         .one(state.db.as_ref())
         .await?
         .ok_or_else(|| AppError::not_found(format!("匹不存在：{}", piece_id)))?;
+
+    let scope = auth.to_data_scope_context();
+    if !check_resource_owner_by_member_scope(&scope, piece.created_by) {
+        tracing::warn!(
+            user_id = auth.user_id,
+            piece_id,
+            "拒绝匹级追溯：资源不在当前用户数据范围"
+        );
+        return Err(AppError::permission_denied("无权查看该匹的追溯详情"));
+    }
+    tracing::debug!(
+        user_id = auth.user_id,
+        piece_id,
+        "允许匹级追溯：资源归属通过数据范围校验"
+    );
 
     let inspection = match piece.inspection_id {
         Some(inspection_id) => Some(
