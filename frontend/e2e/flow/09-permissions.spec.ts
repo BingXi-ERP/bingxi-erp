@@ -195,7 +195,7 @@ test.describe.serial('扩展: 权限深度测试（SoD/字段级/黑名单/缓�
     // （field_permission_handler.rs:76-80）：data 是字段权限裸数组。
     const perms = await apiCallRaw<
       Array<{ id: number; role_id: number; resource_type: string; field_name: string }>
-    >(page, 'GET', '/permissions/fields');
+    >(page, 'GET', '/field-permissions');
     expect(
       Array.isArray(perms),
       `字段权限列表 data 非裸数组（后端 list_field_permissions 返回 Vec）：${JSON.stringify(perms).slice(0, 200)}`
