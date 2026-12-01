@@ -153,7 +153,7 @@ fn build_app(db: &Arc<sea_orm::DatabaseConnection>, auth: AuthContext) -> Router
             "/erp/print-tasks/{id}",
             get(print_task_handler::get_print_task),
         )
-        // 扫码出库 / 按匹号发货：两个写端点共用同一归属判据（#95）
+        // 扫码出库 / 按匹号发货：两个写端点共用同一归属判据
         .route(
             "/erp/scanner/scan-to-ship",
             post(barcode_scanner_handler::scan_to_ship_post),
@@ -2321,7 +2321,7 @@ async fn m0075_column_shape_and_positive_check_are_live() {
 }
 
 // ---------------------------------------------------------------------------
-// ⑧ 扫码出库 / 按匹发货的归属门（#95）：两个写端点都必须按行级归属判据拦截，
+// ⑧ 扫码出库 / 按匹发货的归属门：两个写端点都必须按行级归属判据拦截，
 //    受限范围不得把他人或无主布卷置为 SHIPPED，拒绝时库内零变化；All 范围可正常发货。
 // ---------------------------------------------------------------------------
 
