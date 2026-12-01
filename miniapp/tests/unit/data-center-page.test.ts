@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -92,13 +92,13 @@ describe('data center source contracts (not HTTP/runtime acceptance)', () => {
       expect(moneySchema.safeParse(invalid).success).toBe(false)
   })
 
-  it('registers the two URL-derived resources and removes their obsolete debt exemptions', () => {
+  it('registers the two URL-derived resources once and clears their debt exemptions', () => {
     const registry = read('backend/src/services/init_service.rs')
       .split('pub const PERMISSION_RESOURCES:')[1]!
       .split('];')[0]!
     const baseline = read('backend/tests/resource_key_baseline.txt').split('\n')
     for (const resource of ['page-view', 'statistics']) {
-      expect(registry).toContain(`"${resource}"`)
+      expect(registry.split(`"${resource}",`)).toHaveLength(2)
       expect(baseline).not.toContain(resource)
     }
     const snapshot = read('frontend/scripts/route-snapshot.txt')
@@ -106,40 +106,41 @@ describe('data center source contracts (not HTTP/runtime acceptance)', () => {
     expect(snapshot).toContain('GET\t/api/v1/erp/color-cards/statistics/daily\t')
   })
 
-  it('grants only the two targeted read keys in the seed matrix', () => {
+  it('grants each read key to the same role cohort as the resource it feeds', () => {
     const matrix = read('backend/src/services/init_service_ops/permission.rs')
-    const grants = [...matrix.matchAll(/\("(page-view|statistics)", "([^"]+)"\)/g)]
-    expect(grants.map((match) => [match[1], match[2]]).sort()).toEqual([
-      ['page-view', 'read'],
-      ['statistics', 'read'],
-    ])
-    expect(roleBlock(matrix, 'data_analyst')).toContain('("page-view", "read")')
-    expect(roleBlock(matrix, 'sales_manager')).toContain('("statistics", "read")')
-    expect(roleBlock(matrix, 'sales_manager')).toContain('("color-cards", "*")')
+    const roles = [...matrix.matchAll(/^ {16}"([a-z_]+)",$/gm)].map((match) => match[1]!)
+    const has = (role: string, resource: string) =>
+      new RegExp(`\\("${resource}", "[^"]+"\\)`).test(roleBlock(matrix, role))
+    // 色卡日统计区块需要 statistics:read 与 color-cards:read 同时成立；
+    // 缺前者则拿到色卡读权的岗位仍看不到统计区块，故两者必须同批授予。
+    const colorCardRoles = roles.filter((role) => has(role, 'color-cards'))
+    expect(colorCardRoles.length).toBeGreaterThan(0)
+    for (const role of colorCardRoles) expect(has(role, 'statistics'), role).toBe(true)
+    // 页面访问统计与 BI 分析读面同批授予，保证分析岗位不因新资源码被挡在 403。
+    const biReadRoles = roles.filter((role) =>
+      roleBlock(matrix, role).includes('("bi-analysis", "read")'),
+    )
+    expect(biReadRoles.length).toBeGreaterThan(0)
+    for (const role of biReadRoles) expect(has(role, 'page-view'), role).toBe(true)
+    // 通配岗位已覆盖新资源码，不重复登记授权行。
+    expect(roleBlock(matrix, 'data_analyst')).toContain('("bi-analysis", "*")')
+    expect(roleBlock(matrix, 'data_analyst')).not.toContain('("page-view", "read")')
   })
 
-  it('registers a pending migration for existing databases with no write grants or denial overwrite', () => {
-    const file = 'backend/migration/src/domain/data_center_read_grant.rs'
-    expect(existsSync(root(file))).toBe(true)
-    const migration = read(file)
-    expect(migration).toContain("('data_analyst', 'page-view', 'read')")
-    expect(migration).toContain("('sales_manager', 'statistics', 'read')")
-    expect(migration).toContain('rp.resource_id IS NULL')
-    expect(migration).toContain('NOT EXISTS')
-    expect(migration).not.toContain('ON CONFLICT')
-    expect(migration).not.toContain('UPDATE role_permissions')
-    expect(migration).toContain('RETURNING id')
-    expect(migration).toContain('data_center_read_grant_records')
-    expect(read('backend/migration/src/domain/mod.rs')).toContain('pub mod data_center_read_grant;')
-    expect(read('backend/migration/src/lib.rs')).toContain(
-      'Box::new(domain::data_center_read_grant::Migration)',
-    )
+  it('relies on the idempotent seed matrix replay for existing databases', () => {
+    // 存量库补授走 init 的逐条对账重放，而不是另写一条与种子表双份维护的迁移。
+    const matrix = read('backend/src/services/init_service_ops/permission.rs')
+    expect(matrix).toContain('逐条对账')
+    expect(matrix).toContain('("statistics", "read")')
+    expect(matrix).toContain('("page-view", "read")')
   })
 
   it('registers both pages and matching non-empty Chinese/English labels', () => {
     const pages = JSON.parse(read('miniapp/src/pages.json')).pages as Array<{ path: string }>
     for (const name of ['index', 'ranking'])
-      expect(pages.some((page) => page.path === `features/data-center/pages/${name}/index`)).toBe(true)
+      expect(pages.some((page) => page.path === `features/data-center/pages/${name}/index`)).toBe(
+        true,
+      )
     expect(Object.keys(dictionaries['en-US'].dataCenter).sort()).toEqual(
       Object.keys(dictionaries['zh-CN'].dataCenter).sort(),
     )
