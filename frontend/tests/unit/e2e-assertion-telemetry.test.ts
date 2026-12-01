@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { TestCase, TestResult, TestStep } from '@playwright/test/reporter';
@@ -7,8 +6,7 @@ import AssertionTelemetryReporter, {
   ASSERTION_TELEMETRY_NAME,
 } from '../../e2e/assertion-telemetry-reporter';
 
-const HERE = fileURLToPath(new URL('.', import.meta.url));
-const root = resolve(HERE, '..', '..', '..');
+const root = resolve(process.cwd(), '..');
 const script = resolve(root, 'scripts', 'ci', 'check-e2e-shard-red-forensics.mjs');
 const fixtures = resolve(root, 'scripts', 'ci', 'fixtures', 'e2e-shard-forensics');
 
@@ -40,6 +38,13 @@ describe('零断言门禁', () => {
     const result = run('missing-telemetry-run');
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('断言遥测附件数=0');
+  });
+
+  it('部分分片缺报告时不默认通过', () => {
+    const result = run('partial-missing-run');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('缺 Playwright JSON 报告，零断言无法核验');
+    expect(result.stdout).toContain('E2E-ZERO-ASSERT-COUNT 1');
   });
 
   it('缺 JSON 报告时不默认通过', () => {

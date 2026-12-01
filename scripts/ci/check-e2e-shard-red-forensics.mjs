@@ -35,7 +35,8 @@
  * 判据二只认运行在 Playwright Reporter 中采集并写入 result.attachments 的断言计数：
  * JSON reporter 只序列化 test.step，expect 步骤根本不在 steps 树里，因此不再从 steps
  * 推断断言。附件缺失、schema/状态不符、断言数为 0、统计与树不一致或核验数为 0 均判红。
- * JSON 报告缺失时本判据不向文本降级，按数据缺失记 SKIP。
+ * 全部 JSON 报告缺失时本判据不向文本降级，按数据缺失记 SKIP；部分分片缺报告则
+ * 点名判红，不能让其他有效分片掩盖取证缺口。
  * 判据三只扫仓库源码，注释内的同名字样经字符串感知的状态机剔除后不计，字符串
  * 内容保留计数，字面量里出现 skip 或 only 字样按可疑形态计入并要求人工澄清；
  * 状态机不处理正则字面量内部引号这类极端边界，遇到时按普通字符
@@ -373,9 +374,14 @@ function modeZeroAssertion(opts) {
     );
   }
   const reports = [];
+  const missingReportShards = [];
   for (const d of dirs) {
-    for (const j of findJsonReports(d.dir))
-      reports.push({ ...j, shard: d.shard });
+    const jsons = findJsonReports(d.dir);
+    if (jsons.length === 0) {
+      missingReportShards.push(d);
+      continue;
+    }
+    for (const j of jsons) reports.push({ ...j, shard: d.shard });
   }
   if (reports.length === 0) {
     failNamedSkip(
@@ -384,6 +390,10 @@ function modeZeroAssertion(opts) {
   }
 
   const offenders = [];
+  for (const d of missingReportShards)
+    offenders.push(
+      `分片 ${d.shard}（制品 ${d.name}）缺 Playwright JSON 报告，零断言无法核验`,
+    );
   let statsExecuted = 0;
   let statsSkipped = 0;
   let treeExecuted = 0;
