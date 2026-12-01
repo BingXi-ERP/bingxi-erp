@@ -23,11 +23,11 @@
 mod test_common;
 
 use axum::{
-    Router,
     body::Body,
-    http::{Method, Request, StatusCode, header},
+    http::{header, Method, Request, StatusCode},
     response::Response,
     routing::{get, post, put},
+    Router,
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::{
@@ -49,11 +49,11 @@ use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, ConnectionTrait, DbBackend, EntityTrait,
     PaginatorTrait, QueryFilter, Statement, Value,
 };
-use serde_json::{Value as Json, json};
+use serde_json::{json, Value as Json};
 use std::io::Read;
 use std::str::FromStr;
 use std::sync::Arc;
-use tokio::time::{Duration, Instant, sleep};
+use tokio::time::{sleep, Duration, Instant};
 use tower::ServiceExt;
 
 // ---------------------------------------------------------------------------
@@ -2337,15 +2337,12 @@ async fn scan_to_ship(app: &Router, barcode: &str, order_id: i32) -> (StatusCode
 }
 
 async fn ship_by_piece(app: &Router, piece_no: &str, order_id: i32) -> (StatusCode, Json) {
-    // 结构体字段是 `_order_id`（私有占位），线缆键名以 serde 实际反序列化为准；
-    // 同时给两种写法，避免因前导下划线处理差异导致缺必填字段。
     let (status, bytes) = send(
         app,
         Method::POST,
         "/erp/scanner/ship-by-piece",
         Some(json!({
             "piece_no": piece_no,
-            "order_id": order_id,
             "_order_id": order_id,
         })),
     )
@@ -2364,11 +2361,12 @@ async fn piece_status_of(db: &Arc<sea_orm::DatabaseConnection>, id: i32) -> inve
 #[tokio::test]
 async fn scanner_ship_endpoints_reject_out_of_scope_pieces_and_allow_in_scope() {
     let db = seeded_db().await;
-    // 三匹：本人所有 / 他人所有 / 历史无主，全部初始 AVAILABLE
     for (id, piece_no, owner) in [
         (131, "OS220-SCAN-OWN", Some(221)),
         (132, "OS220-SCAN-OTHER", Some(999)),
         (133, "OS220-SCAN-NULL", None),
+        (134, "OS220-SCAN-SELF", Some(221)),
+        (135, "OS220-PIECE-SELF", Some(221)),
     ] {
         seed_parent(
             &db,
@@ -2427,7 +2425,31 @@ async fn scanner_ship_endpoints_reject_out_of_scope_pieces_and_allow_in_scope() 
         );
     }
 
-    // All 范围（本人 221）可正常发货：扫码出库改 status，按匹发货同样改 status
+    let mut owner_auth = make_auth();
+    owner_auth.data_scope = Some("self".to_string());
+    let owner_app = build_app(&db, owner_auth);
+    for (id, piece_no, by_barcode) in [
+        (134, "OS220-SCAN-SELF", true),
+        (135, "OS220-PIECE-SELF", false),
+    ] {
+        let before = piece_status_of(&db, id).await;
+        assert_eq!(before.created_by, Some(221));
+        assert_eq!(before.status, piece_status::AVAILABLE);
+        let (status, body) = if by_barcode {
+            scan_to_ship(&owner_app, piece_no, ORDER_ID).await
+        } else {
+            ship_by_piece(&owner_app, piece_no, ORDER_ID).await
+        };
+        eprintln!("[scanner-gate] case=self-owned piece={piece_no} status={status}");
+        assert_eq!(status, StatusCode::OK, "SELF 本人布卷应可发货：{body}");
+        assert_eq!(body["data"]["piece_no"], json!(piece_no));
+        let after = piece_status_of(&db, id).await;
+        let mut expected = before;
+        expected.status = piece_status::SHIPPED.to_string();
+        expected.updated_at = after.updated_at;
+        assert_eq!(after, expected, "SELF 发货只能改变状态和更新时间");
+    }
+
     let operator_app = build_app(&db, make_auth());
     let (status, v) = scan_to_ship(&operator_app, "OS220-SCAN-OWN", ORDER_ID).await;
     eprintln!("[scanner-gate] case=scan-to-ship-allowed status={status}");
