@@ -4,6 +4,7 @@ use bingxi_backend::services::ap_reconciliation_ops::types::GenerateReconciliati
 use bingxi_backend::decs;
 use bingxi_backend::models::status::{common, payment};
 use bingxi_backend::services::test_common::{connect_empty_schema_db, setup_test_db};
+use bingxi_backend::utils::data_scope::{DataScope, DataScopeContext};
 use bingxi_backend::utils::error::AppError;
 use bingxi_backend::ymd;
 // ymd 函数在测试中不可用，使用 NaiveDate::from_ymd_opt 替代
@@ -402,7 +403,17 @@ async fn test_scdzd_xyzssjk() {
     };
 
     let err = service
-        .generate_reconciliation(req, 1)
+        .generate_reconciliation(
+            req,
+            1,
+            &DataScopeContext {
+                scope: DataScope::All,
+                user_id: 1,
+                department_id: None,
+                dept_ids: Vec::new(),
+                dept_member_user_ids: Vec::new(),
+            },
+        )
         .await
         .expect_err("schema 缺失（无 ap_reconciliation 表）时必须返回 Err 而非 panic");
     assert_eq!(
@@ -429,7 +440,17 @@ async fn test_qrdzd_xyzssjk() {
     let service = ApReconciliationService::new(Arc::new(db));
 
     let err = service
-        .confirm_reconciliation(99999, 1)
+        .confirm_reconciliation(
+            99999,
+            1,
+            &DataScopeContext {
+                scope: DataScope::All,
+                user_id: 1,
+                department_id: None,
+                dept_ids: Vec::new(),
+                dept_member_user_ids: Vec::new(),
+            },
+        )
         .await
         .expect_err("已建库空表上 confirm 不存在的对账单必须返回 Err 而非 panic");
     assert_eq!(
@@ -456,7 +477,21 @@ async fn test_hqdzdlb_xyzssjk() {
     let service = ApReconciliationService::new(Arc::new(db));
 
     let (items, total) = service
-        .get_list(None, None, None, None, 1, 10)
+        .get_list(
+            None,
+            None,
+            None,
+            None,
+            1,
+            10,
+            &DataScopeContext {
+                scope: DataScope::All,
+                user_id: 1,
+                department_id: None,
+                dept_ids: Vec::new(),
+                dept_member_user_ids: Vec::new(),
+            },
+        )
         .await
         .expect("已建库空表上 get_list 应返回 Ok 空集，而非 Err/panic");
     assert!(
