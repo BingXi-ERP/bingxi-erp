@@ -223,9 +223,21 @@ fn piece_label_fetch_rechecks_owner_from_same_joined_row() {
         dispatch.contains("get_inventory_piece_label_print_data(ctx, doc_id)"),
         "get_print_data 必须把 ctx 传入标签取数，不能只靠前置预检"
     );
+    let skip_guard_pos = dispatch
+        .find("if doc_type != \"inventory_piece_label\"")
+        .expect("标签类型必须显式跳过通用预检");
+    let ensure_call_pos = dispatch
+        .find("ensure_print_row_scope(ctx, doc_type, doc_id)")
+        .expect("非标签类型仍应走通用预检");
+    let match_start_pos = dispatch
+        .find("match doc_type")
+        .expect("get_print_data 必须保留按 doc_type 分派");
     assert!(
-        dispatch.contains("if doc_type != \"inventory_piece_label\"")
-            && dispatch.contains("ensure_print_row_scope(ctx, doc_type, doc_id)"),
-        "标签类型必须跳过通用预检，改为在单次 JOIN 行上完成同一归属门"
+        !dispatch[..skip_guard_pos].contains("ensure_print_row_scope"),
+        "通用预检只能位于标签排除守卫之后"
+    );
+    assert!(
+        skip_guard_pos < ensure_call_pos && ensure_call_pos < match_start_pos,
+        "通用预检必须在排除守卫内且早于分派，标签类型不能落到两次查询的归属门"
     );
 }

@@ -1150,7 +1150,12 @@ async fn piece_print_task_rejects_out_of_scope_before_measured_validation_withou
     );
 }
 
-/// 同步渲染腿必须按单次 JOIN 行的 created_by 判定范围，不能沿用受理时快照。
+/// 同步渲染腿必须按请求时刻的归属判定范围，不得沿用受理/缓存时的归属快照。
+///
+/// 覆盖点：标签取数不再经过通用预检，归属门落在单次 JOIN 行上，因此归属漂移后
+/// 同步渲染必须直接读到新归属并拒绝。两次查询之间的极窄窗口由后台腿用例
+/// （`print_background_job_rechecks_owner_after_acceptance` 的 AFTER INSERT 触发器）
+/// 证明，本用例只证明"渲染腿执行的是当前归属"。
 #[tokio::test]
 async fn piece_label_render_rechecks_owner_from_joined_row() {
     let db = seeded_db().await;

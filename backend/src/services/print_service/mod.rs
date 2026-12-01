@@ -325,6 +325,7 @@ impl PrintService {
                 .one(db)
                 .await?
                 .map(|row| row.created_by),
+            // 该分支保留 GATED 对称性；get_print_data 已跳过通用门，正常路径由单次 JOIN 行复核归属。
             "inventory_piece_label" => crate::models::inventory_piece::Entity::find_by_id(doc_id)
                 .one(db)
                 .await?
