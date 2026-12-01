@@ -528,6 +528,7 @@ impl OutsourcingReceiptService {
                 width: updated_receipt.width,
                 gram_weight: updated_receipt.gram_weight,
                 grade: updated_receipt.grade.as_deref(),
+                operator_id,
                 remarks: &format!(
                     "委外回仓 {} 生成（订单 {}）",
                     updated_receipt.receipt_no, order.order_no
