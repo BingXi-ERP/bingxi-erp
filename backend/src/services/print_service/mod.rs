@@ -69,6 +69,7 @@ pub(crate) struct PieceLabelView {
     warehouse_in_at: Option<chrono::DateTime<chrono::Utc>>,
     product_code: Option<String>,
     product_name: Option<String>,
+    created_by: Option<i32>,
 }
 
 /// 渲染链路支持的单据类型全集（与 [`PrintService::get_print_data`] 的 match 分支一一对应）。
@@ -446,7 +447,7 @@ impl PrintService {
             "after_sales" => self.get_after_sales_print_data(doc_id).await,
             "quality_issue" => self.get_quality_issue_print_data(doc_id).await,
             "ar_reconciliation" => self.get_ar_reconciliation_print_data(doc_id).await,
-            "inventory_piece_label" => self.get_inventory_piece_label_print_data(doc_id).await,
+            "inventory_piece_label" => self.get_inventory_piece_label_print_data(ctx, doc_id).await,
             _ => Err(AppError::not_found(format!(
                 "Unknown document type: {}",
                 doc_type

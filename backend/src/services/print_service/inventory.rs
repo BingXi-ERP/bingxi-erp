@@ -321,6 +321,7 @@ impl super::PrintService {
     /// 5. 保密口径：标签绝不出现 supplier_piece_no、供应商侧商品/色号编码、供应商名称、成本单价。
     pub(super) async fn get_inventory_piece_label_print_data(
         &self,
+        ctx: &crate::utils::data_scope::DataScopeContext,
         piece_id: i32,
     ) -> Result<PrintData, AppError> {
         use crate::models::inventory_piece;
@@ -336,6 +337,20 @@ impl super::PrintService {
             .one(&*self.db)
             .await?
             .ok_or_else(|| AppError::not_found(format!("库存匹 {} 未找到", piece_id)))?;
+
+        // 预检与装配是两次查询，归属判定必须落在本次 JOIN 结果上，防预检后归属漂移。
+        if !crate::utils::data_scope::check_resource_owner_by_member_scope(ctx, view.created_by) {
+            tracing::warn!(
+                actor = ctx.user_id,
+                scope = ctx.scope.as_str(),
+                piece_id = view.id,
+                resource_owner = ?view.created_by,
+                "成品布标签取数被拒：同一 JOIN 行归属人不在调用方数据范围内"
+            );
+            return Err(AppError::permission_denied(
+                "无权打印该单据（数据范围限制）".to_string(),
+            ));
+        }
 
         // —— 状态门控：样布与生产匹（greige 等非 dyed）不打入库卷唛，业务族拒绝（真实原因进日志）——
         if view.status == piece_status::SAMPLE {

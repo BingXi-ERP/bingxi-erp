@@ -120,6 +120,7 @@ fn render_code128_png_produces_valid_png_for_single_char_input() {
 /// `AppError::validation_displayable(...)`（HTTP 400 + VALIDATION_ERROR），
 /// 而非静默跳过。此扫描锁钉死该保护不被削弱或删除。
 const PRINT_SERVICE_SRC: &str = include_str!("../src/services/print_service/inventory.rs");
+const PRINT_SERVICE_MOD_SRC: &str = include_str!("../src/services/print_service/mod.rs");
 
 /// 断言 `get_inventory_piece_label_print_data` 函数体内，`render_code128_png` 调用
 /// 之前存在对 `barcode` 字段的 `is_empty` 检查（fail-closed 不可移除）。
@@ -172,5 +173,54 @@ fn render_function_has_no_fallback_or_default_for_empty_input() {
     assert!(
         !barcode_src.contains("unwrap_or("),
         "render_code128_png 不应使用 unwrap_or 兜底"
+    );
+}
+
+/// 归属复核必须与标签字段来自同一行 JOIN 结果，禁止只依赖前置预检。
+#[test]
+fn piece_label_fetch_rechecks_owner_from_same_joined_row() {
+    let fn_body = PRINT_SERVICE_SRC
+        .split("async fn get_inventory_piece_label_print_data")
+        .nth(1)
+        .expect("应存在 get_inventory_piece_label_print_data 函数定义");
+
+    let view_struct = PRINT_SERVICE_MOD_SRC
+        .split("struct PieceLabelView")
+        .nth(1)
+        .expect("应存在 PieceLabelView 定义")
+        .split('}')
+        .next()
+        .expect("PieceLabelView 定义应闭合");
+    assert!(
+        view_struct.contains("created_by: Option<i32>"),
+        "标签视图必须携带同 JOIN 行的 created_by，供装配前复核归属"
+    );
+
+    assert!(
+        fn_body.contains("ctx: &crate::utils::data_scope::DataScopeContext"),
+        "标签取数必须接收调用方数据范围上下文"
+    );
+    let scope_check_pos = fn_body
+        .find("check_resource_owner_by_member_scope(ctx, view.created_by)")
+        .expect("标签取数必须用同一 JOIN 行的 created_by 复核数据范围");
+    let state_gate_pos = fn_body
+        .find("piece_status::SAMPLE")
+        .expect("标签取数应保留样布状态门");
+    assert!(
+        scope_check_pos < state_gate_pos,
+        "归属复核必须先于业务状态门，避免越权请求探测匹状态/字段"
+    );
+    assert!(
+        fn_body.contains("无权打印该单据（数据范围限制）"),
+        "归属失败必须返回固定脱敏文案，不得泄漏匹字段"
+    );
+
+    let dispatch = PRINT_SERVICE_MOD_SRC
+        .split("pub async fn get_print_data")
+        .nth(1)
+        .expect("应存在 get_print_data 定义");
+    assert!(
+        dispatch.contains("get_inventory_piece_label_print_data(ctx, doc_id)"),
+        "get_print_data 必须把 ctx 传入标签取数，不能只靠前置预检"
     );
 }
