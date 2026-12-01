@@ -12,6 +12,7 @@ use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use crate::services::report::{
     AggregateRequest, AggregationType, DataSource, ReportEngineService, ReportFilter,
 };
+use crate::utils::data_scope::DataScope;
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 use std::sync::Arc;
@@ -308,9 +309,24 @@ pub struct AggregateReportResponse {
 
 pub async fn aggregate_report(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Json(request): Json<AggregateReportRequest>,
 ) -> Result<Json<ApiResponse<AggregateReportResponse>>, AppError> {
+    // 聚合端点跨销售/采购/库存/财务四域汇总金额，service 层无逐源行级过滤参数；
+    // 受限范围一律不进入查询，避免用聚合结果反推他人金额。all 只用于读全域。
+    let ctx = auth.to_data_scope_context();
+    if ctx.scope != DataScope::All {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            data_source = request.data_source.as_str(),
+            "拒绝跨组织报表聚合：调用方数据范围不足"
+        );
+        return Err(AppError::permission_denied(
+            "无权执行该报表聚合（数据范围限制）",
+        ));
+    }
+
     let service = ReportEngineService::new(state.db);
     let aggregate_request = build_aggregate_request(request)?;
     // v11 批次 154 P2-A：接入 DataSource::as_str / AggregationType::as_str 到诊断日志
