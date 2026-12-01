@@ -482,6 +482,7 @@ struct ParentSeed {
     width: Option<Decimal>,
     gram_weight: Option<Decimal>,
     weight: Option<Decimal>,
+    created_by: Option<i32>,
 }
 
 async fn seed_parent(db: &Arc<sea_orm::DatabaseConnection>, s: ParentSeed) {
@@ -502,6 +503,7 @@ async fn seed_parent(db: &Arc<sea_orm::DatabaseConnection>, s: ParentSeed) {
         quality_status: Set(Some("合格".to_string())),
         barcode: Set(Some(s.piece_no.to_string())),
         warehouse_in_at: Set(Some(now())),
+        created_by: Set(s.created_by),
         created_at: Set(now()),
         updated_at: Set(now()),
         ..Default::default()
@@ -1625,6 +1627,7 @@ async fn piece_split_inherits_parent_measured_width_and_gram() {
             width: Some(dec("185.0")),
             gram_weight: Some(dec("200.0")),
             weight: Some(dec("30.0")),
+            created_by: Some(221),
         },
     )
     .await;
@@ -1718,6 +1721,7 @@ async fn piece_split_with_null_parent_keeps_child_null_and_label_still_refuses()
             width: None,
             gram_weight: None,
             weight: Some(dec("30.0")),
+            created_by: Some(221),
         },
     )
     .await;
@@ -1775,6 +1779,285 @@ async fn piece_split_with_null_parent_keeps_child_null_and_label_still_refuses()
 }
 
 // ---------------------------------------------------------------------------
+// ⑤c 拆匹写门：行级数据范围门先于任何扣减/建子；受限范围越权零写入
+// ---------------------------------------------------------------------------
+
+/// 拆匹入口归属门（写前）与子匹归属：
+/// - 受限账号（self / dept 成员集合不含归属人）对他人母卷必须 403，且母卷长度/重量/原始值
+///   与子行数完全不变（门在任何写入之前，事务回滚后零痕迹）；
+/// - 本人与部门成员可拆，子匹 `created_by` 取本次操作人（与生产报工/扫码入库/收回确认
+///   同口径），母卷归属不被改写；
+/// - 拆出的子匹对操作人的 self 范围下游列表可见，对无关账号不可见（归属门与列表判据同源）。
+#[tokio::test]
+async fn piece_split_rejects_out_of_scope_parent_without_any_write_and_assigns_child_to_operator() {
+    let db = seeded_db().await;
+    let owner_id = 221;
+    let other_id = 222;
+    seed_parent(
+        &db,
+        ParentSeed {
+            id: 120,
+            piece_no: "OS220-S120",
+            dye_lot_no: "OS220LOTSPLITGATE",
+            width: Some(dec("185.0")),
+            gram_weight: Some(dec("200.0")),
+            weight: Some(dec("30.0")),
+            created_by: Some(owner_id),
+        },
+    )
+    .await;
+    let parent_before = inventory_piece::Entity::find_by_id(120)
+        .one(db.as_ref())
+        .await
+        .unwrap()
+        .expect("母卷种子应已落库");
+
+    let split_body = |barcode: String| {
+        json!({
+            "parent_piece_id": 120,
+            "cut_length": "10.0000",
+            "cut_weight": "5.0000",
+            "new_barcode": barcode,
+        })
+    };
+
+    for (name, user_id, scope, members) in [
+        ("other-self", other_id, Some("self"), None),
+        ("other-scope-unloaded", other_id, None, None),
+        ("other-dept-no-members", other_id, Some("dept"), None),
+        (
+            "other-dept-excludes-owner",
+            other_id,
+            Some("dept"),
+            Some(other_id.to_string()),
+        ),
+    ] {
+        let mut auth = make_auth();
+        auth.user_id = user_id;
+        auth.data_scope = scope.map(str::to_string);
+        auth.dept_member_user_ids = members.map(Arc::new);
+        let app = build_app(&db, auth);
+        let (status, v) = split(&app, split_body(format!("OS220-SPLIT-{name}"))).await;
+        eprintln!("[piece-split-gate] case={name} user_id={user_id} status={status}");
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "{name}: 越权拆匹必须 403，信封: {v}"
+        );
+        assert_eq!(v["code"], json!("FORBIDDEN"), "{name}: {v}");
+        assert!(v.get("data").is_none(), "{name}: 拒绝信封不得携带母子实体");
+
+        let parent_after = inventory_piece::Entity::find_by_id(120)
+            .one(db.as_ref())
+            .await
+            .unwrap()
+            .expect("越权拆匹不得删除母卷");
+        assert_eq!(
+            parent_after.length, parent_before.length,
+            "{name}: 越权拆匹不得扣减母卷长度"
+        );
+        assert_eq!(
+            parent_after.weight, parent_before.weight,
+            "{name}: 越权拆匹不得扣减母卷重量"
+        );
+        assert_eq!(
+            parent_after.original_length, None,
+            "{name}: 越权拆匹不得写原始长度"
+        );
+        assert_eq!(
+            parent_after.original_weight, None,
+            "{name}: 越权拆匹不得写原始重量"
+        );
+        assert_eq!(
+            parent_after.updated_at, parent_before.updated_at,
+            "{name}: 越权拆匹不得触碰母卷更新时间"
+        );
+        let children = inventory_piece::Entity::find()
+            .filter(inventory_piece::Column::ParentPieceId.eq(120))
+            .count(db.as_ref())
+            .await
+            .unwrap();
+        assert_eq!(children, 0, "{name}: 越权拆匹不得建子卷");
+    }
+
+    // 本人 self 与部门成员（归属人 ∈ 可见成员集合）均可拆；子匹归属取操作人
+    for (name, user_id, scope, members) in [
+        ("owner-self", owner_id, Some("self"), None),
+        (
+            "department-member",
+            other_id,
+            Some("dept"),
+            Some(owner_id.to_string()),
+        ),
+    ] {
+        let mut auth = make_auth();
+        auth.user_id = user_id;
+        auth.data_scope = scope.map(str::to_string);
+        auth.dept_member_user_ids = members.map(Arc::new);
+        let app = build_app(&db, auth);
+        let (status, v) = split(&app, split_body(format!("OS220-SPLIT-OK-{name}"))).await;
+        eprintln!("[piece-split-gate] case={name} user_id={user_id} status={status}");
+        assert_eq!(status, StatusCode::OK, "{name}: 合法拆匹应成功，信封: {v}");
+        assert_eq!(
+            v["data"]["new_piece"]["created_by"],
+            json!(user_id),
+            "{name}: 子匹归属必须取本次操作人"
+        );
+        assert_eq!(
+            v["data"]["parent_piece"]["created_by"],
+            json!(owner_id),
+            "{name}: 母卷归属不得被拆匹改写"
+        );
+    }
+
+    let parent_after = inventory_piece::Entity::find_by_id(120)
+        .one(db.as_ref())
+        .await
+        .unwrap()
+        .expect("母卷应存在");
+    assert_eq!(
+        parent_after.length,
+        dec("30.00"),
+        "两刀各 10 米后母卷应余 30 米"
+    );
+    assert_eq!(
+        parent_after.weight,
+        Some(dec("20.0")),
+        "两刀各 5 公斤后母卷应余 20 公斤"
+    );
+    assert_eq!(parent_after.original_length, Some(dec("50.00")));
+
+    // 子匹归属正确后，下游列表对操作人 self 可见、对无关账号不可见
+    let child_no = "OS220-SPLIT-OK-department-member";
+    for (name, user_id, can_read) in [
+        ("creator-self", other_id, true),
+        ("unrelated-self", owner_id + 100, false),
+    ] {
+        let mut auth = make_auth();
+        auth.user_id = user_id;
+        auth.data_scope = Some("self".to_string());
+        let app = build_app(&db, auth);
+        let (status, bytes) = send(
+            &app,
+            Method::GET,
+            &format!("/erp/inventory/pieces?piece_no={child_no}&page=1&page_size=20"),
+            None,
+        )
+        .await;
+        let list = json_body(&bytes);
+        assert_eq!(status, StatusCode::OK, "{name}: 列表失败 {list}");
+        let items = list["data"]["items"]
+            .as_array()
+            .expect("列表必须返回 items");
+        let expected = if can_read { 1 } else { 0 };
+        assert_eq!(
+            items.len(),
+            expected,
+            "{name}: 子匹下游列表可见性与归属不一致 {list}"
+        );
+        eprintln!(
+            "[piece-split-gate] case={name} visible={} assertions=passed",
+            items.len()
+        );
+    }
+}
+
+/// 历史无主母卷（created_by = NULL）不得被受限范围认领：受限账号一律 403 零写入；
+/// All 范围可拆，但子匹归属仍是本次操作人，母卷 NULL 归属保持原样（不擅自补归属）。
+#[tokio::test]
+async fn piece_split_does_not_claim_ownerless_parent_under_restricted_scope() {
+    let db = seeded_db().await;
+    seed_parent(
+        &db,
+        ParentSeed {
+            id: 121,
+            piece_no: "OS220-S121",
+            dye_lot_no: "OS220LOTSPLITNULL",
+            width: Some(dec("185.0")),
+            gram_weight: Some(dec("200.0")),
+            weight: Some(dec("30.0")),
+            created_by: None,
+        },
+    )
+    .await;
+
+    let parent_before = inventory_piece::Entity::find_by_id(121)
+        .one(db.as_ref())
+        .await
+        .expect("读取无主母卷初始快照失败")
+        .expect("无主母卷种子必须存在");
+    let mut restricted = make_auth();
+    restricted.user_id = 222;
+    restricted.data_scope = Some("self".to_string());
+    let restricted_app = build_app(&db, restricted);
+    let (status, v) = split(
+        &restricted_app,
+        json!({
+            "parent_piece_id": 121,
+            "cut_length": "10.0000",
+            "cut_weight": "5.0000",
+            "new_barcode": "OS220-SPLIT-NULL-DENIED",
+        }),
+    )
+    .await;
+    eprintln!("[piece-split-gate] case=ownerless-restricted status={status}");
+    assert_eq!(
+        status,
+        StatusCode::FORBIDDEN,
+        "无主母卷不得向受限范围放行，信封: {v}"
+    );
+    assert_eq!(v["code"], json!("FORBIDDEN"));
+    assert!(v.get("data").is_none(), "拒绝信封不得携带母子实体");
+    let parent_after_denial = inventory_piece::Entity::find_by_id(121)
+        .one(db.as_ref())
+        .await
+        .expect("拒绝后回读无主母卷失败")
+        .expect("拒绝后无主母卷必须存在");
+    assert_eq!(
+        parent_after_denial, parent_before,
+        "拒绝不得改写母卷任一字段"
+    );
+    assert_eq!(
+        inventory_piece::Entity::find()
+            .filter(inventory_piece::Column::ParentPieceId.eq(121))
+            .count(db.as_ref())
+            .await
+            .unwrap(),
+        0,
+        "拒绝后不得建子卷"
+    );
+
+    let operator = make_auth();
+    let app = build_app(&db, operator.clone());
+    let (status, v) = split(
+        &app,
+        json!({
+            "parent_piece_id": 121,
+            "cut_length": "10.0000",
+            "cut_weight": "5.0000",
+            "new_barcode": "OS220-SPLIT-NULL-ALLOWED",
+        }),
+    )
+    .await;
+    eprintln!("[piece-split-gate] case=ownerless-all status={status}");
+    assert_eq!(status, StatusCode::OK, "All 范围可拆，信封: {v}");
+    assert_eq!(
+        v["data"]["new_piece"]["created_by"],
+        json!(operator.user_id),
+        "子匹归属必须取本次操作人，不得沿用母卷 NULL"
+    );
+    let parent = inventory_piece::Entity::find_by_id(121)
+        .one(db.as_ref())
+        .await
+        .unwrap()
+        .expect("母卷应存在");
+    assert_eq!(
+        parent.created_by, None,
+        "拆匹不得擅自给历史无主母卷补写归属"
+    );
+}
+
+// ---------------------------------------------------------------------------
 // ⑥ 回读闭环：PieceResponse 回传三列 + barcode（三实测列缺值如实回 null；barcode 非缺值
 //    考察对象，按生产口径恒为 piece_no 派生值，见用例内族F 注记）
 // ---------------------------------------------------------------------------
@@ -1807,6 +2090,7 @@ async fn pieces_list_returns_measured_columns_and_barcode() {
             width: Some(dec("185.0")),
             gram_weight: Some(dec("200.0")),
             weight: Some(dec("21.5")),
+            created_by: Some(221),
         },
     )
     .await;
@@ -1819,6 +2103,7 @@ async fn pieces_list_returns_measured_columns_and_barcode() {
             width: None,
             gram_weight: None,
             weight: None,
+            created_by: Some(221),
         },
     )
     .await;

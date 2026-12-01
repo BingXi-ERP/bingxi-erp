@@ -413,8 +413,20 @@ async fn split_rejects_zero_cut_weight_and_whole_roll_split() {
     .await
     .expect("种子母卷失败");
 
-    // 被测端点的真实形状：`split_fabric_piece(State, Json)` 不取 AuthContext
-    // （鉴权由 nest 层中间件负责），本测只验取值域门，不额外挂中间件伪造前提。
+    // 拆匹入口取 AuthContext 且含归属门：本例只验取值域门，注入全量范围身份
+    // 让请求能走到校验阶段（不注入则提取器 401，取值域门永远测不到）。
+    use axum::{middleware::Next, response::Response};
+    use bingxi_backend::middleware::auth_context::AuthContext;
+
+    async fn inject_auth(
+        auth: axum::extract::State<AuthContext>,
+        mut request: Request<Body>,
+        next: Next,
+    ) -> Response {
+        request.extensions_mut().insert(auth.0);
+        next.run(request).await
+    }
+
     let app = Router::new()
         .route(
             "/inventory/piece-split",
@@ -423,7 +435,19 @@ async fn split_rejects_zero_cut_weight_and_whole_roll_split() {
         .with_state(AppState {
             db: db.clone(),
             ..Default::default()
-        });
+        })
+        .layer(axum::middleware::from_fn_with_state(
+            AuthContext {
+                user_id: 221,
+                username: "wave8_piece_measured".to_string(),
+                role_id: Some(2),
+                department_id: Some(1),
+                data_scope: Some("all".to_string()),
+                dept_ids: None,
+                dept_member_user_ids: None,
+            },
+            inject_auth,
+        ));
 
     let call = |body: Json| {
         let app = app.clone();
