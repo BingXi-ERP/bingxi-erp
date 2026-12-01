@@ -1324,6 +1324,11 @@ async fn manual_verify_gates_foreign_resources_with_zero_write_and_persists_visi
             "{name}: 拒绝后本人应付单金额行必须零变化"
         );
         assert_eq!(
+            invoice_row(&f.db, inv_mate.id).await,
+            inv_mate_before,
+            "{name}: 拒绝后同事应付单金额行必须零变化"
+        );
+        assert_eq!(
             invoice_row(&f.db, inv_ext.id).await,
             inv_ext_before,
             "{name}: 拒绝后他人应付单金额行必须零变化"
@@ -1837,6 +1842,12 @@ async fn cancel_verify_gates_foreign_and_out_of_scope_links_and_restores_amounts
     );
     eprintln!(
         "[ap-verify-scope] cancel-reject out-of-scope-link verification_id={v_cross_id} persisted_delta=0"
+    );
+
+    assert_eq!(
+        invoice_row(&f.db, inv_a.id).await,
+        inv_a_before,
+        "越权取消不得影响本人其他核销单关联的发票"
     );
 
     // 正向 1：本人 SELF 取消，两条发票金额精确恢复（paid>0→PARTIAL_PAID，paid=0→AUDITED）
