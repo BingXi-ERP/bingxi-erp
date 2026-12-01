@@ -709,10 +709,72 @@ git commit -m "docs(miniapp): 完成阶段末交接与必需检查记录"
 
 ---
 
+### Task 14: 阶段末前置与产品裁定收口
+
+**Files:**
+
+- Modify: `docs/plans/miniapp-phase1-acceptance.md`
+- Create: `docs/plans/miniapp-phase4-decisions.md`
+- Modify: `miniapp/src/shared/config/runtime.ts`
+- Modify: `backend/src/services/wechat_miniapp_service.rs`
+- Modify: `backend/src/services/sales_return_service.rs`
+- Modify: `backend/src/services/bi_analysis_service.rs`
+- Modify: `docs/plans/miniapp-final-handover.md`
+
+**Interfaces:**
+
+- Consumes: Task 1–13 的所有证据、`.env`/Secrets schema、产品裁定记录。
+- Produces: 正式 AppID/灰度、TOTP、access_token 多实例、销售退货累计与行追溯、BI 利润脱敏、真实支付回调、RLS provisioning、风险接受的明确状态与可执行收口。
+
+- [ ] **Step 1: 建立裁定台账**
+
+`miniapp-phase4-decisions.md` 每项记录 `decision | owner | evidence | status | blocker`。至少包含：
+
+1. 正式新 AppID 与测试号隔离、切换时点、灰度范围。
+2. TOTP 用户是否支持小程序二次验证；未裁定前保持拒绝，不绕过 2FA。
+3. 微信 `access_token` 多实例部署是否改分布式缓存或统一取号实例。
+4. 销售退货跨多单累计已发数量上限、原订单行/出库行引用与多行/多批次退货支持。
+5. BI 利润字段脱敏口径与真实支付回调授权。
+6. RLS fail-closed 迁移与非 superuser 运行角色 provisioning；ignored 真库用例必须实际执行。
+7. npm/cargo 审计风险接受签署状态；未签署保持阻断。
+
+- [ ] **Step 2: 写失败测试**
+
+```ts
+it('requires an explicit phase4 decision for every blocking item', () => {
+  const ledger = readFileSync('docs/plans/miniapp-phase4-decisions.md', 'utf8')
+  for (const item of [
+    '正式新 AppID',
+    'TOTP',
+    'access_token',
+    '销售退货累计',
+    'BI 利润字段',
+    '真实支付回调',
+    'RLS provisioning',
+    '风险接受',
+  ]) {
+    expect(ledger).toContain(item)
+  }
+})
+```
+
+- [ ] **Step 3: 实现或记录不可实现项**
+
+可代码收口的项目补代码与测试；需产品/授权裁定的项目保持 `BLOCKED`，不得用默认口径推进。正式 AppID 与灰度配置不得写入仓库，只记录 Secret 名称与切换证据路径。
+
+- [ ] **Step 4: 提交**
+
+```bash
+git add docs/plans miniapp/src/shared/config/runtime.ts backend/src/services
+git commit -m "docs(miniapp): 收口阶段末前置与产品裁定台账"
+```
+
+---
+
 ## Execution Order and Acceptance Gate
 
 1. Task 1 必须先完成，后续域共享组件与契约不能各写一套。
 2. Task 2–9 按依赖顺序推进；遇产品口径未定时，只暂停该域，不阻塞其他域。
-3. Task 10–13 只有在所有业务域真实接入且静态门通过后启动。
-4. 阶段末完成定义：195 页逐页证据齐全、权限矩阵通过、异常态/包体积/性能/安全通过、全量运行时与真机验收通过、必需检查配置完成、CI 全绿。
+3. Task 10–14 只有在所有业务域真实接入且静态门通过后启动。
+4. 阶段末完成定义：195 页逐页证据齐全、权限矩阵通过、异常态/包体积/性能/安全通过、全量运行时与真机验收通过、必需检查配置完成、阶段末前置与产品裁定收口、CI 全绿。
 5. 旧 `miniprogram/` 下线不在本计划内；删除旧静态门/旧发布入口也不在本计划内。
