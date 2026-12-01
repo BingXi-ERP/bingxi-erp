@@ -16,13 +16,14 @@
 //! - V15 P0-B10：所有查询注入行级数据权限过滤
 
 use chrono::Datelike;
+use rust_decimal::Decimal;
 use sea_orm::{FromQueryResult, Statement};
 
 use crate::models::status::sales::sales_order;
 use crate::services::bi_analysis_ops::types::{
     KpiCurrentMetrics, KpiRow, KpiSummary, MoMRow, ProfitAnalysis, ProfitRow, YoYRow,
 };
-use crate::services::bi_analysis_service::{BiAnalysisService, build_bi_cache_key, dec_to_f64};
+use crate::services::bi_analysis_service::{BiAnalysisService, build_bi_cache_key, dec_or_zero};
 use crate::utils::error::AppError;
 
 impl BiAnalysisService {
@@ -69,28 +70,35 @@ impl BiAnalysisService {
             order_count: None,
         });
 
-        let total_revenue = dec_to_f64(row.total_revenue);
-        let total_cost = dec_to_f64(row.total_cost);
+        // 金额三腿（收入/成本/利润）全程在 Decimal 域内算完再转文本：SUM 取回的就是
+        // NUMERIC，任何一步落 f64 都会改写十进制末位（前端严格 schema 会判 INVALID_RESPONSE）。
+        let total_revenue = dec_or_zero(row.total_revenue);
+        let total_cost = dec_or_zero(row.total_cost);
         let total_profit = total_revenue - total_cost;
         let order_count = row.order_count.unwrap_or(0);
-        let gross_margin = if total_revenue > 0.0 {
-            total_profit / total_revenue * 100.0
+        // 毛利率是比率（非金额），保持 f64 语义
+        let revenue_f64 = total_revenue.to_string().parse::<f64>().unwrap_or(0.0);
+        let profit_f64 = total_profit.to_string().parse::<f64>().unwrap_or(0.0);
+        let gross_margin = if revenue_f64 > 0.0 {
+            profit_f64 / revenue_f64 * 100.0
         } else {
             0.0
         };
+        // 客单价是金额：Decimal 除法后按货币标度 round_dp(2)（显式四舍五入到分，
+        // 不是"用浮点补精度"）。order_count 为 0 时客单价取 0，与旧行为一致。
         let avg_order_value = if order_count > 0 {
-            total_revenue / order_count as f64
+            (total_revenue / Decimal::from(order_count)).round_dp(2)
         } else {
-            0.0
+            Decimal::ZERO
         };
 
         let result = ProfitAnalysis {
-            total_revenue,
-            total_cost: Some(total_cost),
-            total_profit: Some(total_profit),
+            total_revenue: total_revenue.to_string(),
+            total_cost: Some(total_cost.to_string()),
+            total_profit: Some(total_profit.to_string()),
             gross_margin: Some(gross_margin),
             order_count,
-            avg_order_value,
+            avg_order_value: avg_order_value.to_string(),
         };
 
         // 缺陷 3.1 修复：写入缓存供后续相同查询命中
@@ -111,10 +119,10 @@ impl BiAnalysisService {
         let yoy_growth = self.fetch_yoy_growth(now).await?;
         let mom_growth = self.fetch_mom_growth(now).await?;
         let result = KpiSummary {
-            total_sales: current.total_sales,
+            total_sales: current.total_sales.to_string(),
             order_count: current.order_count,
             customer_count: current.customer_count,
-            avg_order_value: current.avg_order_value,
+            avg_order_value: current.avg_order_value.to_string(),
             yoy_growth,
             mom_growth,
         };
@@ -148,13 +156,14 @@ impl BiAnalysisService {
             .one(&*self.db)
             .await?
             .ok_or_else(|| AppError::internal("KPI 查询失败"))?;
-        let total_sales = dec_to_f64(row.total_sales);
+        let total_sales = dec_or_zero(row.total_sales);
         let order_count = row.order_count.unwrap_or(0);
         let customer_count = row.customer_count.unwrap_or(0);
+        // 客单价是金额：Decimal 除法 + round_dp(2)（显式四舍五入到分，非浮点补偿）
         let avg_order_value = if order_count > 0 {
-            total_sales / order_count as f64
+            (total_sales / Decimal::from(order_count)).round_dp(2)
         } else {
-            0.0
+            Decimal::ZERO
         };
         Ok(KpiCurrentMetrics {
             total_sales,
@@ -208,13 +217,18 @@ impl BiAnalysisService {
         values.extend(scope_values_2);
         let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::Postgres, sql, values);
         let row: Option<YoYRow> = YoYRow::find_by_statement(stmt).one(&*self.db).await?;
+        // 金额两腿在 Decimal 域内比较；只有最终比率落 f64（增长率是比率，非金额）
         let (this_year_sales, last_year_sales) = if let Some(r) = row {
-            (dec_to_f64(r.this_year), dec_to_f64(r.last_year))
+            (dec_or_zero(r.this_year), dec_or_zero(r.last_year))
         } else {
-            (0.0, 0.0)
+            (Decimal::ZERO, Decimal::ZERO)
         };
-        let growth = if last_year_sales > 0.0 {
-            Some((this_year_sales - last_year_sales) / last_year_sales * 100.0)
+        let growth = if last_year_sales > Decimal::ZERO {
+            let delta = (this_year_sales - last_year_sales).to_string();
+            let base = last_year_sales.to_string();
+            let delta_f64 = delta.parse::<f64>().unwrap_or(0.0);
+            let base_f64 = base.parse::<f64>().unwrap_or(0.0);
+            Some(delta_f64 / base_f64 * 100.0)
         } else {
             None
         };
@@ -274,13 +288,18 @@ impl BiAnalysisService {
         values.extend(scope_values_2);
         let stmt = Statement::from_sql_and_values(sea_orm::DatabaseBackend::Postgres, sql, values);
         let row: Option<MoMRow> = MoMRow::find_by_statement(stmt).one(&*self.db).await?;
+        // 同 yoy：金额比较留在 Decimal，只有最终比率落 f64
         let (this_month_sales, last_month_sales) = if let Some(r) = row {
-            (dec_to_f64(r.this_month), dec_to_f64(r.last_month))
+            (dec_or_zero(r.this_month), dec_or_zero(r.last_month))
         } else {
-            (0.0, 0.0)
+            (Decimal::ZERO, Decimal::ZERO)
         };
-        let growth = if last_month_sales > 0.0 {
-            Some((this_month_sales - last_month_sales) / last_month_sales * 100.0)
+        let growth = if last_month_sales > Decimal::ZERO {
+            let delta = (this_month_sales - last_month_sales).to_string();
+            let base = last_month_sales.to_string();
+            let delta_f64 = delta.parse::<f64>().unwrap_or(0.0);
+            let base_f64 = base.parse::<f64>().unwrap_or(0.0);
+            Some(delta_f64 / base_f64 * 100.0)
         } else {
             None
         };

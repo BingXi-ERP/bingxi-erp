@@ -15,6 +15,7 @@
 //! - 利润 = 销售额 - 成本，成本 = SUM(sales_order_items.quantity * products.cost_price)
 //! - V15 P0-B10：所有查询注入行级数据权限过滤
 
+use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, FromQueryResult, Statement};
 
 use crate::models::status::sales::sales_order;
@@ -22,7 +23,9 @@ use crate::services::bi_analysis_ops::types::{
     CategoryStat, CategoryStatRow, CustomerRank, CustomerRankRow, ProductRank, ProductRankRow,
     RegionStat, RegionStatRow, TimeSeriesPoint, TimeSeriesRow, TotalRow,
 };
-use crate::services::bi_analysis_service::{BiAnalysisService, build_bi_cache_key, dec_to_f64};
+use crate::services::bi_analysis_service::{
+    BiAnalysisService, build_bi_cache_key, dec_or_zero, dec_to_f64, dec_to_money_string,
+};
 use crate::utils::data_scope::{DataScopeContext, build_data_scope_sql};
 use crate::utils::error::AppError;
 
@@ -116,17 +119,22 @@ impl BiAnalysisService {
     }
 
     /// 将查询行映射为 TimeSeriesPoint（profit_amount = 收入 - 成本）
+    ///
+    /// 金额两腿（收入、成本）都取自 `Decimal` 聚合列，差值也在 `Decimal` 域内算完再转文本；
+    /// 只有数量 `quantity` 走 f64（非金额语义）。
     fn map_time_series_rows(rows: Vec<TimeSeriesRow>) -> Vec<TimeSeriesPoint> {
         rows.into_iter()
             .map(|r| {
-                let revenue = dec_to_f64(r.total_amount);
-                let cost = dec_to_f64(r.profit_amount);
+                let revenue = dec_or_zero(r.total_amount);
+                // SQL 列名沿用历史叫法 profit_amount，实际聚合的是成本
+                // （SUM(si.quantity * p.cost_price)），见本文件方法体注释。
+                let cost = dec_or_zero(r.profit_amount);
                 TimeSeriesPoint {
                     period: r.period,
-                    total_amount: revenue,
+                    total_amount: dec_to_money_string(r.total_amount),
                     order_count: r.order_count.unwrap_or(0),
                     quantity: dec_to_f64(r.quantity),
-                    profit_amount: revenue - cost,
+                    profit_amount: (revenue - cost).to_string(),
                 }
             })
             .collect()
@@ -191,10 +199,13 @@ impl BiAnalysisService {
     }
 
     /// 查询全部销售额（应用数据范围过滤，用于 percentage 计算）
+    ///
+    /// 返回 `Decimal` 而非 f64：`percentage` 是比率可以容忍浮点误差，但同一行的
+    /// `total_amount` 出参必须是原始十进制，二者不得共用一条 f64 通道。
     async fn query_total_sales(
         db: &DatabaseConnection,
         scope_ctx: &DataScopeContext,
-    ) -> Result<f64, AppError> {
+    ) -> Result<Decimal, AppError> {
         // 参数顺序：$1=cancelled、$2=draft、$3 起=数据范围
         let (total_scope_sql, total_scope_values) =
             build_data_scope_sql(scope_ctx, "sales_orders", 3);
@@ -212,23 +223,29 @@ impl BiAnalysisService {
             total_values,
         );
         let total_row: Option<TotalRow> = TotalRow::find_by_statement(total_stmt).one(db).await?;
-        Ok(total_row.map(|r| dec_to_f64(r.total)).unwrap_or(0.0))
+        Ok(total_row
+            .map(|r| dec_or_zero(r.total))
+            .unwrap_or(Decimal::ZERO))
     }
 
     /// 将原始行转换为客户排行结果（计算 percentage）
-    fn build_customer_ranks(rows: Vec<CustomerRankRow>, total_sales: f64) -> Vec<CustomerRank> {
+    ///
+    /// `total_amount` 出参直接取行上的 `Decimal` 文本；`percentage` 是比率，走 f64 计算。
+    fn build_customer_ranks(rows: Vec<CustomerRankRow>, total_sales: Decimal) -> Vec<CustomerRank> {
+        let total_f64 = total_sales.to_string().parse::<f64>().unwrap_or(0.0);
         rows.into_iter()
             .map(|r| {
-                let amount = dec_to_f64(r.total_amount);
-                let percentage = if total_sales > 0.0 {
-                    amount / total_sales * 100.0
+                let amount = dec_or_zero(r.total_amount);
+                let amount_f64 = amount.to_string().parse::<f64>().unwrap_or(0.0);
+                let percentage = if total_f64 > 0.0 {
+                    amount_f64 / total_f64 * 100.0
                 } else {
                     0.0
                 };
                 CustomerRank {
                     customer_id: r.customer_id as i64,
                     customer_name: r.customer_name,
-                    total_amount: amount,
+                    total_amount: amount.to_string(),
                     order_count: r.order_count.unwrap_or(0),
                     percentage,
                 }
@@ -293,7 +310,7 @@ impl BiAnalysisService {
                 product_name: r.product_name,
                 product_code: r.product_code,
                 category: r.category.unwrap_or("未分类".to_string()),
-                total_amount: dec_to_f64(r.total_amount),
+                total_amount: dec_to_money_string(r.total_amount),
                 quantity: dec_to_f64(r.quantity),
                 order_count: r.order_count.unwrap_or(0),
             })
@@ -346,7 +363,7 @@ impl BiAnalysisService {
             .into_iter()
             .map(|r| RegionStat {
                 region: r.region,
-                total_amount: dec_to_f64(r.total_amount),
+                total_amount: dec_to_money_string(r.total_amount),
                 order_count: r.order_count.unwrap_or(0),
                 customer_count: r.customer_count.unwrap_or(0),
             })
@@ -395,20 +412,23 @@ impl BiAnalysisService {
             .all(&*self.db)
             .await?;
 
-        let total: f64 = rows.iter().map(|r| dec_to_f64(r.total_amount)).sum();
+        // 占比分母同样是金额：在 Decimal 域内累加，避免 f64 中转改写各品类金额
+        let total: Decimal = rows.iter().map(|r| dec_or_zero(r.total_amount)).sum();
+        let total_f64 = total.to_string().parse::<f64>().unwrap_or(0.0);
 
         let results = rows
             .into_iter()
             .map(|r| {
-                let amount = dec_to_f64(r.total_amount);
-                let percentage = if total > 0.0 {
-                    amount / total * 100.0
+                let amount = dec_or_zero(r.total_amount);
+                let amount_f64 = amount.to_string().parse::<f64>().unwrap_or(0.0);
+                let percentage = if total_f64 > 0.0 {
+                    amount_f64 / total_f64 * 100.0
                 } else {
                     0.0
                 };
                 CategoryStat {
                     category: r.category,
-                    total_amount: amount,
+                    total_amount: amount.to_string(),
                     percentage,
                 }
             })
@@ -425,5 +445,50 @@ impl BiAnalysisService {
         let end = chrono::Local::now().date_naive();
         let start = end - chrono::Duration::days(days as i64);
         self.sales_by_time(start, end, "day").await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 行映射锁：金额两腿在 Decimal 域内出十进制文本并逐字符保留刻度，
+    /// 利润差（收入 − 成本）在 Decimal 上算完再转文本——
+    /// 任何 `dec_to_f64` 中转都会让 1000.50 − 600.25 的末位被二进制改写，本用例判红。
+    #[test]
+    fn time_series_money_legs_stay_on_decimal_text() {
+        let points = BiAnalysisService::map_time_series_rows(vec![TimeSeriesRow {
+            period: "2026-01".to_string(),
+            total_amount: Some(Decimal::new(100050, 2)),
+            order_count: Some(2),
+            quantity: Some(Decimal::new(5000, 2)),
+            profit_amount: Some(Decimal::new(60025, 2)),
+        }]);
+        assert_eq!(points[0].total_amount, "1000.50");
+        assert_eq!(
+            points[0].profit_amount, "400.25",
+            "利润必须等于收入 − 成本在 Decimal 域内的精确差"
+        );
+        // 数量是非金额量：保持 f64 语义（序列化为 JSON number）
+        assert_eq!(points[0].quantity, 50.0);
+    }
+
+    /// 序列化形状锁：金额键必须出 JSON 字符串、数量/计数出 number——
+    /// 与前端严格十进制 schema（moneySchema 只收十进制文本）逐键同源。
+    #[test]
+    fn time_series_point_serializes_money_as_text() {
+        let points = BiAnalysisService::map_time_series_rows(vec![TimeSeriesRow {
+            period: "2026-02".to_string(),
+            total_amount: Some(Decimal::new(75, 2)),
+            order_count: Some(1),
+            quantity: Some(Decimal::new(5, 2)),
+            profit_amount: Some(Decimal::new(25, 2)),
+        }]);
+        let value = serde_json::to_value(&points[0]).expect("TimeSeriesPoint 必须可序列化");
+        assert!(value["total_amount"].is_string(), "实际: {value}");
+        assert!(value["profit_amount"].is_string(), "实际: {value}");
+        assert_eq!(value["total_amount"], "0.75");
+        assert!(value["quantity"].is_number(), "实际: {value}");
+        assert!(value["order_count"].is_i64(), "实际: {value}");
     }
 }

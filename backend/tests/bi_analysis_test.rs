@@ -225,14 +225,29 @@ async fn test_pivot_invalid_measure_rejected_before_db() {
 /// 真值断言走 `make_seeded_service`： 判责 §A.2 定性为"BI 无 seed"——
 /// fetch_current_kpi（bi_analysis_ops/profit.rs:128-165）对 TRUNCATE 后的空
 /// sales_orders 聚合恒得 0，断 >0 必红；本仓裁定是**种真实数据**而非放宽断言。
+/// 金额出参是十进制文本（`bi_analysis_ops/types.rs` 金额口径）：断言必须先
+/// `parse::<Decimal>()` 再比大小，直接与 `0.0` 比较在类型上就编译不过——
+/// 这正是"金额不许经 f64 中转"的编译期护栏。
 #[tokio::test]
 #[ignore = "需要 PostgreSQL 测试数据库"]
 async fn test_kpi_summary_returns_valid() {
     let service = make_seeded_service().await;
     let kpi = service.kpi_summary().await.unwrap();
-    assert!(kpi.total_sales > 0.0, "total_sales 应大于 0");
+    assert!(
+        kpi.total_sales
+            .parse::<Decimal>()
+            .is_ok_and(|v| v > Decimal::ZERO),
+        "total_sales 必须是大于 0 的十进制文本，实际: {:?}",
+        kpi.total_sales
+    );
     assert!(kpi.order_count > 0, "order_count 应大于 0");
-    assert!(kpi.avg_order_value > 0.0, "avg_order_value 应大于 0");
+    assert!(
+        kpi.avg_order_value
+            .parse::<Decimal>()
+            .is_ok_and(|v| v > Decimal::ZERO),
+        "avg_order_value 必须是大于 0 的十进制文本，实际: {:?}",
+        kpi.avg_order_value
+    );
 }
 
 /// 单元测试：kpi_summary 无业务 schema 时返回 Err（不标记 ignore，验证非崩溃）
@@ -283,7 +298,15 @@ async fn test_drilldown_month_to_day() {
 async fn test_profit_analysis() {
     let service = make_seeded_service().await;
     let p = service.profit_analysis().await.unwrap();
-    assert!(p.total_revenue > 0.0);
+    // 金额出参是十进制文本（types.rs 金额口径）：与 0.0 的数值比较编译不过，
+    // 必须先 parse 回 Decimal 再断言——既是断言，也是"金额不经 f64"的编译期护栏
+    assert!(
+        p.total_revenue
+            .parse::<Decimal>()
+            .is_ok_and(|v| v > Decimal::ZERO),
+        "total_revenue 必须是大于 0 的十进制文本，实际: {:?}",
+        p.total_revenue
+    );
     assert!(p.gross_margin.is_some_and(|margin| margin > 0.0));
 }
 

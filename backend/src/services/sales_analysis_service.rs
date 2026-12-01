@@ -44,9 +44,12 @@ pub struct SalesTrendQueryParams {
 
 /// 销售趋势出参行 —— 按粒度分桶的时间序列（`data` 恒为数组，无销量窗口为 `[]`）。
 ///
-/// 金额类键为固定两位小数的字符串（本仓 Decimal=字符串口径，对齐同域 targets DTO）：
-/// `amount`/`profit` 的刻度与成交列 `sales_orders.total_amount` 的 DECIMAL(14,2) 一致；
-/// `quantity` 亦按契约示例（"5.00"）的两位小数形态渲染。
+/// 金额类键 `amount`/`profit` 直接沿用复用点产出的十进制文本（本仓 Decimal=字符串口径，
+/// 对齐同域 targets DTO）：文本由 `sales_orders.total_amount`（DECIMAL(14,2)）的 `Decimal`
+/// 聚合直接 `to_string()` 得到，**不在此处二次格式化、不经 `f64` 中转**——金额一旦先落
+/// `f64`（`dec_to_f64`/`utils::decimal::from_f64`），再渲染就是"浮点转字符串补救"，
+/// 末位被二进制改写（判据与示例见 `bi_analysis_ops/types.rs` 的金额口径注释）。
+/// `quantity` 是数量（非金额），仍按两位小数渲染，对齐契约示例 `"5.00"`。
 /// Model 列 `total_amount` → 出参键 `amount` 的改名**只发生在**
 /// `SalesAnalysisService::to_trend_point` 这一处，全仓禁止第二个映射点。
 #[derive(Debug, Clone, Serialize)]
@@ -54,21 +57,40 @@ pub struct SalesTrendPoint {
     /// 桶键（day: `YYYY-MM-DD`、week: `IYYY-IW`、month: `YYYY-MM`、
     /// quarter: 与 BI 聚合实现点当前产出形态一致、year: `YYYY`）
     pub period: String,
-    /// 该桶销售额（`sales_orders.total_amount` 求和）
+    /// 该桶销售额（`sales_orders.total_amount` 求和，十进制文本原样透传）
     pub amount: String,
     /// 该桶订单数
     pub order_count: i64,
-    /// 该桶销售数量（明细行数量求和）
+    /// 该桶销售数量（明细行数量求和，两位小数文本）
     pub quantity: String,
-    /// 该桶利润（销售额 − 成本，成本口径见聚合实现点业务规则注释）
+    /// 该桶利润（销售额 − 成本，十进制文本原样透传；成本口径见聚合实现点业务规则注释）
     pub profit: String,
 }
 
-/// 金额类出参的字符串形态：固定两位小数。BI 聚合点 `TimeSeriesPoint` 已将 Decimal
-/// 固化为 f64（`dec_to_f64` 走 to_string/parse，业务金额的有限十进制数无损），
-/// 此处按成交列 DECIMAL(14,2) 的刻度还原为字符串，不输出 JSON number（财务口径禁浮点线形态）。
-fn format_trend_decimal(v: f64) -> String {
+/// 数量类出参的字符串形态：固定两位小数。
+///
+/// 只服务 `quantity`（数量不是货币金额，不参与金额精度契约）：复用点把数量聚合值
+/// 以 `f64` 出参，此处按两位小数渲染成文本，不输出 JSON number。
+fn format_trend_quantity(v: f64) -> String {
     format!("{v:.2}")
+}
+
+/// 金额文本 → `Decimal`：文本由复用点 `dec_to_money_string` 产出，恒为合法十进制字面量。
+///
+/// 解析失败只可能来自上游金额口径被改动（不再走 `Decimal` 文本），故 `warn!` 留痕后
+/// 返回 `None`，由调用方按"该值不可用"处置（比率出 `null`），绝不 `0` 兜底冒充真实成交。
+fn parse_trend_money(raw: &str) -> Option<Decimal> {
+    match raw.parse::<Decimal>() {
+        Ok(value) => Some(value),
+        Err(error) => {
+            warn!(
+                raw = %raw,
+                error = %error,
+                "销售分析收到的金额文本不是合法十进制（复用点金额口径被改动？），该值按不可用处理"
+            );
+            None
+        }
+    }
 }
 
 /// 粒度入参归一：合法值原样透传；非法值回落缺省月桶并 `warn` 留痕。
@@ -280,13 +302,15 @@ impl SalesAnalysisService {
     /// 唯一映射点：BI 聚合行 `TimeSeriesPoint` → 销售分析出参行 `SalesTrendPoint`。
     /// `total_amount→amount`、`profit_amount→profit` 的键名改名**只允许存在于本函数**，
     /// 全仓出现第二处改名（无论后端 DTO 还是前端适配层）即视为映射点失守。
+    /// 金额两键原样透传复用点的十进制文本（不经 `f64` 中转、不二次格式化）；
+    /// 只有 `quantity`（数量）按两位小数渲染成文本。
     fn to_trend_point(p: TimeSeriesPoint) -> SalesTrendPoint {
         SalesTrendPoint {
             period: p.period,
-            amount: format_trend_decimal(p.total_amount),
+            amount: p.total_amount,
             order_count: p.order_count,
-            quantity: format_trend_decimal(p.quantity),
-            profit: format_trend_decimal(p.profit_amount),
+            quantity: format_trend_quantity(p.quantity),
+            profit: p.profit_amount,
         }
     }
 
@@ -321,9 +345,10 @@ impl SalesAnalysisService {
     /// 键存在且值为 0 ＝ 窗口内真无成交（"零完成"）；键不存在 ＝ 周期形态无法对齐任何桶
     /// 口径（"实际额无法判定"，调用方出参渲染 null，禁止 0 兜底掩盖）；
     /// 稀疏桶缺失由 `sales_by_time` 语义决定，插 0 前已确认窗口覆盖该键。
-    /// 金额线格式：复用点 Decimal 已固化为 f64（`dec_to_f64` 无损十进制字符串往返），
-    /// 此处经 `utils::decimal::from_f64` 还原后再按成交列 DECIMAL(14,2) 刻度定点，
-    /// 保持出参字符串线格式与库侧刻度一致。
+    /// 金额线格式：复用点出参已是十进制文本（`dec_to_money_string`，源自聚合 `Decimal`），
+    /// 此处直接 `parse::<Decimal>()` 回到 `Decimal` 域，后续完成率/差额全在 `Decimal` 上算，
+    /// **不经 `f64` 中转**（`utils::decimal::from_f64` 会按最宽刻度舍二进制尾数，
+    /// 对已经是十进制文本的金额是多余的二次改写）。
     async fn fetch_actual_amounts(
         &self,
         periods: &[String],
@@ -351,23 +376,28 @@ impl SalesAnalysisService {
         let mut result = HashMap::new();
         for (granularity, (start, end, keys)) in groups {
             let points = bi.sales_by_time(start, end, granularity).await?;
-            let bucket_amounts: HashMap<&str, f64> = points
+            let bucket_amounts: HashMap<&str, &str> = points
                 .iter()
-                .map(|pt| (pt.period.as_str(), pt.total_amount))
+                .map(|pt| (pt.period.as_str(), pt.total_amount.as_str()))
                 .collect();
             for key in keys {
-                let amount = bucket_amounts.get(key.as_str()).copied().unwrap_or(0.0);
-                match crate::utils::decimal::from_f64(amount) {
-                    Some(d) => {
-                        result.insert(key.clone(), d.round_dp(2));
+                match bucket_amounts.get(key.as_str()) {
+                    Some(raw) => match parse_trend_money(raw) {
+                        Some(amount) => {
+                            result.insert(key.clone(), amount);
+                        }
+                        // 上游金额文本不可解析：留痕后不落键，
+                        // 调用方按"键不存在＝实际额无法判定"渲染 null，不 0 兜底、不整列 500
+                        None => warn!(
+                            period = %key,
+                            raw = %raw,
+                            "目标实际额文本不是合法十进制，该周期出参按 null 处理"
+                        ),
+                    },
+                    // 窗口内该周期无桶（稀疏桶）：零完成，与旧行为一致
+                    None => {
+                        result.insert(key.clone(), Decimal::ZERO);
                     }
-                    // 仅非有限值（inf/nan 级数据损坏）可达：留痕后不落键，
-                    // 调用方按"键不存在＝实际额无法判定"渲染 null，不 0 兜底、不整列 500
-                    None => warn!(
-                        period = %key,
-                        raw = amount,
-                        "目标实际额 f64 转 Decimal 失败（桶金额为非有限值），该周期出参按 null 处理"
-                    ),
                 }
             }
         }
@@ -513,15 +543,19 @@ impl SalesAnalysisService {
 
     /// 环比百分比：`(本 - 上) / 上 * 100`。上桶缺失或为 0 ⇒ None（无基数不可比，
     /// 禁止 0 兜底冒充"持平"）；本桶缺失按真 0 参与计算（当月无成交是事实，不是缺数据）。
-    /// 数值形态取 f64：复用点 `TimeSeriesPoint` 已将聚合值固化为 f64（`dec_to_f64`
-    /// 无损十进制字符串往返），与 `fetch_actual_amounts` 的消费形态一致。
-    fn pct_change(cur: Option<f64>, prev: Option<f64>) -> Option<f64> {
+    ///
+    /// 入参是 `Decimal`：金额两腿来自复用点的十进制文本，比较与差值都在 `Decimal` 域内完成，
+    /// 只有最终比率落 `f64`（增长率是比率，不参与金额精度契约；出参形态为 JSON number）。
+    fn pct_change(cur: Option<Decimal>, prev: Option<Decimal>) -> Option<f64> {
         let prev = prev?;
-        if prev == 0.0 {
+        if prev.is_zero() {
             return None;
         }
-        let cur = cur.unwrap_or(0.0);
-        Some((cur - prev) / prev * 100.0)
+        let cur = cur.unwrap_or(Decimal::ZERO);
+        let delta = cur - prev;
+        // 比率落 f64：Decimal 本身不支持除后取浮点，此处显式在比率上转换，
+        // 不把金额本身改写（金额出参早已以文本形态离开本函数）
+        Some(delta.as_f64() / prev.as_f64() * 100.0)
     }
 
     /// 窗口内活跃客户数：`sales_orders` 上 `COUNT(DISTINCT customer_id)` 的唯一只读腿
@@ -601,41 +635,19 @@ impl SalesAnalysisService {
 
         // 本桶缺失 = 当月真无成交：真 0，不是"无法判定"
         let month_orders = cur.map(|p| p.order_count).unwrap_or(0);
-        let month_amount = match cur {
-            Some(p) => match crate::utils::decimal::from_f64(p.total_amount) {
-                Some(d) => d.round_dp(2),
-                // 仅非有限值（inf/nan 级数据损坏）可达：留痕后按 0 处理，
-                // 同桶成交额 0 ⇒ 毛利率走 None，处置与 fetch_actual_amounts 先例同法
-                None => {
-                    warn!(
-                        period = %cur_key,
-                        raw = p.total_amount,
-                        "概览月桶成交额 f64 转 Decimal 失败（桶金额为非有限值），按 0 处理"
-                    );
-                    Decimal::ZERO
-                }
-            },
-            None => Decimal::ZERO,
-        };
+        // 金额四腿：复用点的十进制文本解析回 Decimal（不经 f64 中转）；
+        // 文本不可解析时 `parse_trend_money` 已 `warn!` 留痕，此处按"不可用"落到 None
+        let cur_amount = cur.and_then(|p| parse_trend_money(p.total_amount.as_str()));
+        let cur_profit = cur.and_then(|p| parse_trend_money(p.profit_amount.as_str()));
+        let prev_amount = prev.and_then(|p| parse_trend_money(p.total_amount.as_str()));
+        let prev_profit = prev.and_then(|p| parse_trend_money(p.profit_amount.as_str()));
+        // 本桶成交额出参（Decimal）：不可用时按 0（同桶成交额 0 ⇒ 毛利率走 None）
+        let month_amount = cur_amount.unwrap_or(Decimal::ZERO);
 
         // 毛利率：分母（本桶成交额）缺失或 ≤0 一律 None（无除法口径，不 0 兜底）
-        let gross_profit_rate = match cur {
-            Some(p) if p.total_amount > 0.0 => {
-                match (
-                    crate::utils::decimal::from_f64(p.profit_amount),
-                    crate::utils::decimal::from_f64(p.total_amount),
-                ) {
-                    (Some(profit), Some(amount)) => {
-                        Some((profit / amount * Decimal::from(100)).round_dp(2))
-                    }
-                    _ => {
-                        warn!(
-                            period = %cur_key,
-                            "概览月桶利润/成交额含非有限值，毛利率按 null 处理"
-                        );
-                        None
-                    }
-                }
+        let gross_profit_rate = match (cur_amount, cur_profit) {
+            (Some(amount), Some(profit)) if amount > Decimal::ZERO => {
+                Some((profit / amount * Decimal::from(100)).round_dp(2))
             }
             _ => None,
         };
@@ -653,20 +665,14 @@ impl SalesAnalysisService {
             gross_profit_rate,
             active_customers: cur_customers,
             order_trend: Self::pct_change(
-                cur.map(|p| p.order_count as f64),
-                prev.map(|p| p.order_count as f64),
+                cur.map(|p| Decimal::from(p.order_count)),
+                prev.map(|p| Decimal::from(p.order_count)),
             ),
-            amount_trend: Self::pct_change(
-                cur.map(|p| p.total_amount),
-                prev.map(|p| p.total_amount),
-            ),
-            profit_trend: Self::pct_change(
-                cur.map(|p| p.profit_amount),
-                prev.map(|p| p.profit_amount),
-            ),
+            amount_trend: Self::pct_change(cur_amount, prev_amount),
+            profit_trend: Self::pct_change(cur_profit, prev_profit),
             customer_trend: Self::pct_change(
-                Some(cur_customers as f64),
-                Some(prev_customers as f64),
+                Some(Decimal::from(cur_customers)),
+                Some(Decimal::from(prev_customers)),
             ),
         })
     }
@@ -922,5 +928,68 @@ impl SalesAnalysisService {
             rows,
         };
         crate::utils::xlsx_export::build_xlsx(&table)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 唯一映射点锁定：金额键逐字符透传复用点的十进制文本（含两位刻度），
+    /// 只有数量按两位小数渲染。金额任何"再格式化/再转 f64"都会被本用例判红。
+    #[test]
+    fn to_trend_point_passes_money_text_through_verbatim() {
+        let point = SalesAnalysisService::to_trend_point(TimeSeriesPoint {
+            period: "2026-01".to_string(),
+            total_amount: "1000.50".to_string(),
+            order_count: 2,
+            quantity: 50.0,
+            profit_amount: "400.25".to_string(),
+        });
+        assert_eq!(point.amount, "1000.50");
+        assert_eq!(point.profit, "400.25");
+        assert_eq!(point.order_count, 2);
+        assert_eq!(
+            point.quantity, "50.00",
+            "数量按两位小数渲染（契约示例 \"5.00\" 同型）"
+        );
+    }
+
+    /// 金额文本解析锁：合法十进制逐值还原（含 0 与宽刻度），坏文本显式 `None`
+    /// （调用方按"不可用"处置），绝不 0 兜底把坏值冒充真零。
+    #[test]
+    fn parse_trend_money_rejects_non_decimal_text() {
+        assert_eq!(parse_trend_money("3000.75"), Some(Decimal::new(300075, 2)));
+        assert_eq!(parse_trend_money("0"), Some(Decimal::ZERO));
+        assert_eq!(parse_trend_money("0.3000"), Some(Decimal::new(3000, 4)));
+        assert_eq!(parse_trend_money("NaN"), None);
+        assert_eq!(parse_trend_money(""), None);
+    }
+
+    /// 环比比率锁：金额两腿在 Decimal 域内，只有比率落 f64；
+    /// 无基数（上值缺席或为 0）必须出 None，不 0 兜底冒充"持平"。
+    #[test]
+    fn pct_change_uses_decimal_legs_and_f64_ratio_only() {
+        let up = SalesAnalysisService::pct_change(
+            Some(Decimal::new(1100, 2)),
+            Some(Decimal::new(1000, 2)),
+        );
+        assert!(up.is_some_and(|v| (v - 10.0).abs() < 1e-12), "实际: {up:?}");
+        // 本桶缺席按真 0：0 − 10 ÷ 10 = −10%
+        let down = SalesAnalysisService::pct_change(None, Some(Decimal::new(1000, 2)));
+        assert!(
+            down.is_some_and(|v| (v + 10.0).abs() < 1e-12),
+            "实际: {down:?}"
+        );
+        assert_eq!(
+            SalesAnalysisService::pct_change(Some(Decimal::new(1100, 2)), Some(Decimal::ZERO)),
+            None,
+            "上值为 0 无基数"
+        );
+        assert_eq!(
+            SalesAnalysisService::pct_change(Some(Decimal::new(1100, 2)), None),
+            None,
+            "上桶缺席无基数"
+        );
     }
 }

@@ -49,10 +49,30 @@ pub(crate) fn build_bi_cache_key(scope: &DataScopeContext, key_parts: &[&str]) -
 
 // ==================== 模块级私有 helper（pub(crate) 供 ops 子模块使用） ====================
 
-/// Decimal → f64 安全转换（避免精度损失，使用 to_string().parse()）
+/// Decimal → f64 安全转换（仅用于非金额派生量：数量、占比、增长率；金额禁用本函数，
+/// 见 [`dec_or_zero`] 与 [`dec_to_money_string`]）
 pub(crate) fn dec_to_f64(d: Option<Decimal>) -> f64 {
     d.map(|v| v.to_string().parse::<f64>().unwrap_or(0.0))
         .unwrap_or(0.0)
+}
+
+/// Decimal 取值（NULL 视作 0），供金额算术在 `Decimal` 域内完成。
+///
+/// 为什么金额不许先落 f64：`f64` 只有 15~17 位有效数字，`SUM(total_amount)` 的
+/// `NUMERIC` 结果经 `f64` 往返会被改写（如 `0.30 - 0.02` 得 `0.27999999999999997`），
+/// 前端严格十进制 schema 会判 `INVALID_RESPONSE`。聚合行本来就以 `Decimal` 取回，
+/// 差值/均值必须在 `Decimal` 上算完再转文本。
+pub(crate) fn dec_or_zero(d: Option<Decimal>) -> Decimal {
+    d.unwrap_or(Decimal::ZERO)
+}
+
+/// Decimal → 金额十进制字符串（唯一金额出参形态）。
+///
+/// 值直接取自聚合查询的 `Decimal` 源（含其列标度，如 `0.30`、`0.0200`），
+/// 不做任何数值改写、不四舍五入、不经 `f64` 中转。前端 `moneySchema` 按十进制文本校验，
+/// 并在展示侧用 BigInt 归一，因此列标度差异（`0.30` 与 `0.3000`）不影响展示与比较。
+pub(crate) fn dec_to_money_string(d: Option<Decimal>) -> String {
+    dec_or_zero(d).to_string()
 }
 
 /// 维度到 SQL 表达式映射（v11 批次 144 P1-3：透视矩阵维度映射）
