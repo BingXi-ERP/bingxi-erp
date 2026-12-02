@@ -229,7 +229,7 @@ async function createDefinition(
 ): Promise<{ id: number; code: string; name: string }> {
   const code = genCode(`E109${tag}`);
   const name = `E2E BPM109 ${tag} 两级审批流程`;
-  const created = await apiCallRaw<Dict>(page, 'POST', '/bpm?workspace_tab=definitions', {
+  const created = await apiCallRaw<Dict>(page, 'POST', '/bpm/definitions', {
     name,
     code,
     description: `E2E BPM109 ${tag} 专属流程定义`,
@@ -434,7 +434,11 @@ async function seedProductionOrder(page: Page, productId: number): Promise<Dict>
 /** 提交工单审批（服务层用固定流程编码拉起实例并把单据置为待审批），返回 business_id */
 async function submitOrderForApproval(page: Page, orderId: number): Promise<void> {
   await apiCall(page, 'POST', `/production/production-orders/orders/${orderId}/submit-approval`);
-  const after = await apiCallRaw<Dict>(page, 'GET', `/production/production-orders/orders/${orderId}`);
+  const after = await apiCallRaw<Dict>(
+    page,
+    'GET',
+    `/production/production-orders/orders/${orderId}`
+  );
   expect(
     readStr(after, 'status', '生产工单提交后读回'),
     '提交后应逐字符等于写入方词表值 PENDING_APPROVAL'
@@ -459,18 +463,16 @@ async function transferToSelf(
   });
   const detail = await instanceDetail(page, instanceId);
   const task = pickTaskById(detail.tasks, taskId, '转办后实例详情');
-  expect(
-    readNum(task, 'actual_handler_id', '转办后工单'),
-    '转办后处理人应等于受让人本人'
-  ).toBe(myId);
+  expect(readNum(task, 'actual_handler_id', '转办后工单'), '转办后处理人应等于受让人本人').toBe(
+    myId
+  );
   expect(
     readStr(task, 'approval_opinion', '转办后工单'),
     '转办理由应由写入方加前缀落进 approval_opinion'
   ).toContain('E2E109 对齐处理人身份');
-  expect(
-    readStr(task, 'status', '转办后工单'),
-    '转办不应改变工单状态，仍应为 pending'
-  ).toBe(TASK.PENDING);
+  expect(readStr(task, 'status', '转办后工单'), '转办不应改变工单状态，仍应为 pending').toBe(
+    TASK.PENDING
+  );
 }
 
 const CLEANUP: Array<{ path: string; label: string }> = [];
@@ -495,14 +497,10 @@ test.describe('109 BPM 审批实例深度链', () => {
     const def = await createDefinition(page, 'A', myId);
     const created = await apiCallRaw<Dict>(page, 'GET', `/bpm/definitions/${def.id}`);
 
-    expect(
-      readStr(created, 'status', '新定义未激活前读回'),
-      '未传 status 时写入方应落 DRAFT'
-    ).toBe('DRAFT');
-    expect(
-      readStr(created, 'version', '新定义读回'),
-      '未传 version 时写入方应落 v1'
-    ).toBe('v1');
+    expect(readStr(created, 'status', '新定义未激活前读回'), '未传 status 时写入方应落 DRAFT').toBe(
+      'DRAFT'
+    );
+    expect(readStr(created, 'version', '新定义读回'), '未传 version 时写入方应落 v1').toBe('v1');
     expect(readStr(created, 'code', '新定义读回'), '实体真源键 code').toBe(def.code);
     expect(
       readStr(created, 'process_key', '新定义读回'),
@@ -520,10 +518,9 @@ test.describe('109 BPM 审批实例深度链', () => {
 
     await activateDefinition(page, def.id);
     const activated = await apiCallRaw<Dict>(page, 'GET', `/bpm/definitions/${def.id}`);
-    expect(
-      readStr(activated, 'status', '激活后读回'),
-      '激活写入方词表值 ACTIVE，逐字符比较'
-    ).toBe('ACTIVE');
+    expect(readStr(activated, 'status', '激活后读回'), '激活写入方词表值 ACTIVE，逐字符比较').toBe(
+      'ACTIVE'
+    );
 
     const businessType = genCode('E109BIZA');
     const businessId = Number(String(Date.now()).slice(-8));
@@ -558,10 +555,9 @@ test.describe('109 BPM 审批实例深度链', () => {
       readNum(detail.inst, 'initiator_id', '实例读回'),
       '发起人 id 应被覆写为已认证登录用户，而非请求体申报值'
     ).toBe(myId);
-    expect(
-      readNum(detail.inst, 'applicant_id', '实例读回'),
-      '申请人 id 应与发起人同源落库'
-    ).toBe(myId);
+    expect(readNum(detail.inst, 'applicant_id', '实例读回'), '申请人 id 应与发起人同源落库').toBe(
+      myId
+    );
     expect(
       readStr(detail.inst, 'initiator_name', '实例读回'),
       '写入方把 initiator_name 落空串，请求体申报的姓名不入库'
@@ -572,10 +568,7 @@ test.describe('109 BPM 审批实例深度链', () => {
     ).toBe(def.id);
     expect(readStr(detail.inst, 'business_type', '实例读回')).toBe(businessType);
     expect(readNum(detail.inst, 'business_id', '实例读回')).toBe(businessId);
-    expect(
-      readKey(detail.inst, 'started_at', '实例读回'),
-      '在途实例应有开始时间'
-    ).not.toBeNull();
+    expect(readKey(detail.inst, 'started_at', '实例读回'), '在途实例应有开始时间').not.toBeNull();
     expectNull(detail.inst, 'completed_at', '在途实例');
     expect(detail.definitionName, '详情里的定义名应是本用例自建定义').toBe(def.name);
 
@@ -585,14 +578,12 @@ test.describe('109 BPM 审批实例深度链', () => {
     expect(readNum(first, 'id', '首工单'), '发起出参工单 id 应与落库工单一致').toBe(
       started.taskIds[0]
     );
-    expect(
-      readStr(first, 'status', '首工单'),
-      '工单状态应逐字符等于写入方小写词表值 pending'
-    ).toBe(TASK.PENDING);
-    expect(
-      readStr(first, 'task_no', '首工单'),
-      '工单单号应由写入方以 TSK 前缀取号'
-    ).toContain('TSK');
+    expect(readStr(first, 'status', '首工单'), '工单状态应逐字符等于写入方小写词表值 pending').toBe(
+      TASK.PENDING
+    );
+    expect(readStr(first, 'task_no', '首工单'), '工单单号应由写入方以 TSK 前缀取号').toContain(
+      'TSK'
+    );
     expect(readStr(first, 'node_name', '首工单'), '节点名应原样落库').toBe('一级审批');
     expect(readStr(first, 'node_type', '首工单'), '节点类型应原样落库').toBe('user_task');
     expect(readNum(first, 'instance_id', '首工单')).toBe(started.instanceId);
@@ -608,9 +599,10 @@ test.describe('109 BPM 审批实例深度链', () => {
     expect(detail.chain, '审批链应覆盖定义的 4 个节点').toHaveLength(4);
     const t1Node = pickChainNode(detail.chain, 't1', '审批链');
     expect(readStr(t1Node, 'status', '审批链一级节点')).toBe(TASK.PENDING);
-    expect(readNum(t1Node, 'assignee_id', '审批链一级节点'), '链上处理人取工单 actual_handler_id').toBe(
-      myId
-    );
+    expect(
+      readNum(t1Node, 'assignee_id', '审批链一级节点'),
+      '链上处理人取工单 actual_handler_id'
+    ).toBe(myId);
     expectNull(t1Node, 'comment', '审批链一级节点');
     const t2Node = pickChainNode(detail.chain, 't2', '审批链');
     expect(
@@ -692,10 +684,7 @@ test.describe('109 BPM 审批实例深度链', () => {
       readStr(t1, 'status', '一级工单'),
       '一级工单应逐字符等于写入方小写词表值 completed'
     ).toBe(TASK.COMPLETED);
-    expect(
-      readStr(t1, 'approval_opinion', '一级工单'),
-      '审批意见应原样落库'
-    ).toBe(opinion1);
+    expect(readStr(t1, 'approval_opinion', '一级工单'), '审批意见应原样落库').toBe(opinion1);
     expect(
       readStr(t1, 'actual_handler_name', '一级工单'),
       '处理人姓名应由后端按已认证用户解析，请求体申报的冒名不入库'
@@ -717,14 +706,10 @@ test.describe('109 BPM 审批实例深度链', () => {
     const t2 = pickTaskByNode(after1.tasks, 't2', '一级审批后实例详情');
     expect(readStr(t2, 'status', '二级工单'), '推进出的二级工单应为 pending').toBe(TASK.PENDING);
     expect(readNum(t2, 'actual_handler_id', '二级工单')).toBe(myId);
-    expect(
-      readStr(t2, 'task_no', '二级工单'),
-      '二级工单应独立取号'
-    ).toContain('TSK');
-    expect(
-      readStr(t2, 'task_no', '二级工单'),
-      '二级工单号不应与一级重号'
-    ).not.toBe(readStr(t1, 'task_no', '一级工单'));
+    expect(readStr(t2, 'task_no', '二级工单'), '二级工单应独立取号').toContain('TSK');
+    expect(readStr(t2, 'task_no', '二级工单'), '二级工单号不应与一级重号').not.toBe(
+      readStr(t1, 'task_no', '一级工单')
+    );
 
     const rel1 = await businessRelation(page, businessType, businessId);
     expect(readNum(rel1, 'task_count', '一级审批后关联计数')).toBe(2);
@@ -848,7 +833,12 @@ test.describe('109 BPM 审批实例深度链', () => {
     ).toBe(await expectedActorName(page, myId));
 
     // 事件在事务提交后异步回写业务单据，这是本用例的核心断言
-    const docAfter = await pollUntil(page, '生产工单审批联动', `/production/production-orders/orders/${orderId}`, PROD.APPROVED);
+    const docAfter = await pollUntil(
+      page,
+      '生产工单审批联动',
+      `/production/production-orders/orders/${orderId}`,
+      PROD.APPROVED
+    );
     expect(
       readStr(docAfter, 'status', '生产工单联动终态'),
       '联动后应逐字符等于写入方词表值 APPROVED'
@@ -892,10 +882,9 @@ test.describe('109 BPM 审批实例深度链', () => {
     ).toBe(INSTANCE.TERMINATED);
     expect(readKey(detail1After.inst, 'completed_at', '驳回后实例')).not.toBeNull();
     const task1After = pickTaskById(detail1After.tasks, task1, '驳回后实例详情');
-    expect(
-      readStr(task1After, 'status', '驳回后工单'),
-      '工单应逐字符等于小写词表值 rejected'
-    ).toBe(TASK.REJECTED);
+    expect(readStr(task1After, 'status', '驳回后工单'), '工单应逐字符等于小写词表值 rejected').toBe(
+      TASK.REJECTED
+    );
     expect(
       readStr(task1After, 'approval_opinion', '驳回后工单'),
       '驳回意见应覆写转办时写入的理由并原样落库'
@@ -922,10 +911,9 @@ test.describe('109 BPM 审批实例深度链', () => {
       `/production/production-orders/orders/${orderId}/submit-approval`
     );
     expect(resubmitBlocked.status, '驳回态直接重提应 HTTP 400').toBe(400);
-    expect(
-      failureCode(resubmitBlocked),
-      '驳回态重提机器码应为 BUSINESS_ERROR（状态机拒绝）'
-    ).toBe(APP_ERROR_CODES.BUSINESS_ERROR);
+    expect(failureCode(resubmitBlocked), '驳回态重提机器码应为 BUSINESS_ERROR（状态机拒绝）').toBe(
+      APP_ERROR_CODES.BUSINESS_ERROR
+    );
 
     await apiCall(page, 'PUT', `/production/production-orders/orders/${orderId}/status`, {
       status: PROD.DRAFT,

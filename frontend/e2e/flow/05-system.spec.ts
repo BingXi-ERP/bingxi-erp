@@ -4,8 +4,6 @@ import {
   apiCall,
   apiCallRaw,
   apiCallExpectFail,
-  verifyPermissionDenied,
-  verifyAuditLog,
   getCtx,
   genCode,
   ensureTestEntities,
@@ -68,7 +66,7 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
     const roles = await apiCallRaw<{
       roles: Array<{ id: number; code: string; name: string }>;
       total: number;
-    }>(page, 'GET', '/users?workspace_tab=roles');
+    }>(page, 'GET', '/roles');
     expect(
       Array.isArray(roles?.roles),
       `角色列表应返回 roles 数组，实际：${JSON.stringify(roles).slice(0, 200)}`
@@ -80,7 +78,7 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
     const depts = await apiCallRaw<{
       items: Array<{ id: number; name: string; code?: string; parent_id?: number | null }>;
       total: number;
-    }>(page, 'GET', '/users?workspace_tab=departments&page=1&page_size=10');
+    }>(page, 'GET', '/departments?page=1&page_size=10');
     expect(
       Array.isArray(depts?.items),
       `部门列表应返回 items 数组，实际：${JSON.stringify(depts).slice(0, 200)}`
@@ -123,9 +121,9 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
     const defs = await apiCallRaw<{ items: Array<{ id: number }> }>(
       page,
       'GET',
-      '/bpm?workspace_tab=definitions&page=1&page_size=5'
+      '/bpm/definitions?page=1&page_size=5'
     );
-    console.log(`[5-5] BPM 流程定义 items 长度=${defs?.items?.length ?? '(缺 key)'}`);
+    process.stdout.write(`[5-5] BPM 流程定义 items 长度=${defs?.items?.length ?? '(缺 key)'}\n`);
     expect(Array.isArray(defs?.items), 'BPM 流程定义应返回 items 数组').toBe(true);
     // 流程定义为出厂种子在册，列表须非空，否则下面的逐行核对会空转退化成假绿。
     expect(defs.items.length, 'BPM 流程定义种子应在册，列表不应为空').toBeGreaterThan(0);
@@ -173,7 +171,7 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
   test('5-7 定制订单 7 阶段状态机', async ({ page }) => {
     await ensureTestEntities(page);
     const ctx = getCtx();
-    const result = await apiCall<{ id?: number }>(page, 'POST', '/sales?workspace_tab=custom', {
+    const result = await apiCall<{ id?: number }>(page, 'POST', '/custom-orders', {
       order_no: genCode('CO'),
       customer_id: ctx.customerId,
       product_id: ctx.productIds[0] || 1,

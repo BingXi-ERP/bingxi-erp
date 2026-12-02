@@ -158,13 +158,13 @@ test.describe('P5.11b 专用审批流', () => {
     const roles = await apiCallRaw<{ roles: Array<{ id: number; code: string }> }>(
       page,
       'GET',
-      '/users?workspace_tab=roles'
+      '/roles'
     );
     // /roles -> RoleListResponse.roles（既不是 items 也不是裸数组），缺 roles 键即契约破坏
     const roleList = pickListArray<{ id: number; code: string }>(
       roles,
       'roles',
-      '41b 角色列表 /users?workspace_tab=roles'
+      '41b 角色列表 /roles'
     );
     const sensitive = pickSensitiveRole(roleList);
     expect(
@@ -262,7 +262,7 @@ test.describe('P5.11c BPM 引擎全流程', () => {
   });
 
   test('BPM 定义与模板列表', async ({ page }) => {
-    for (const ep of ['/bpm?workspace_tab=definitions', '/bpm?workspace_tab=templates']) {
+    for (const ep of ['/bpm/definitions', '/bpm/templates']) {
       const resp = await page.request.get(`${API_BASE}${API_PREFIX}${ep}?page=1&page_size=5`);
       expect(resp.status()).toBeLessThan(500);
     }

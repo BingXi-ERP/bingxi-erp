@@ -77,7 +77,7 @@ async function seedPendingTask(
   }
 
   const processKey = genCode('e2e-gate');
-  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
+  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
     name: `E2E 状态门流程 ${processKey}`,
     code: processKey,
     description: 'E2E 04 状态门负例专用（本例自建）',

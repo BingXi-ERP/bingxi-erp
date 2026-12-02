@@ -94,7 +94,7 @@ async function seedMultiSignInstance(
   assigneeIds: number[]
 ): Promise<{ defId: number; instanceId: number; taskIds: number[] }> {
   const processKey = genCode('e2e-ms');
-  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
+  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
     name: `E2E ${mode} 流程 ${processKey}`,
     code: processKey,
     description: `584 ${mode}：配置驱动的签署分支`,
@@ -149,7 +149,7 @@ async function seedSingleInstance(
   meId: number
 ): Promise<{ defId: number; instanceId: number; taskId: number }> {
   const processKey = genCode('e2e-single');
-  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
+  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
     name: `E2E 单人审批流程 ${processKey}`,
     code: processKey,
     description: '584 加签负例：单人节点不支持加签',
@@ -206,7 +206,7 @@ async function ensureSecondApprover(
   const roleCode = `e2e_ms_role_${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)
     .toString()
     .padStart(3, '0')}`;
-  const roleResp = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
+  const roleResp = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
     name: `E2E 签署审批角色 ${roleCode}`,
     code: roleCode,
     description: '584 第二处理人专用角色',

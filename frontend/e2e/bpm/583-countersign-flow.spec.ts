@@ -113,7 +113,7 @@ async function seedCountersignInstance(
   assigneeIds: number[]
 ): Promise<{ defId: number; instanceId: number; taskIds: number[] }> {
   const processKey = genCode('e2e-cs');
-  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
+  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
     name: `E2E 会签流程 ${processKey}`,
     code: processKey,
     description: '583 会签：全部通过才推进，任一驳回即终止',
@@ -171,7 +171,7 @@ async function ensureSecondApprover(
   const roleCode = `e2e_cs_role_${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)
     .toString()
     .padStart(3, '0')}`;
-  const roleResp = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
+  const roleResp = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
     name: `E2E 会签审批角色 ${roleCode}`,
     code: roleCode,
     description: '583 会签第二审批人专用角色',

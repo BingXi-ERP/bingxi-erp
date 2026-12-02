@@ -102,7 +102,7 @@ async function seedPendingTask(
   }
 
   const processKey = genCode('e2e-urge');
-  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm?workspace_tab=definitions', {
+  const defResp = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
     name: `E2E 催办通知流程 ${processKey}`,
     code: processKey,
     description: 'E2E 519 催办通知专用（本例自建）',
