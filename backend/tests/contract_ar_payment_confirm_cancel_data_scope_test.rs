@@ -21,14 +21,16 @@
 
 mod test_common;
 
+use test_common::setup_test_db;
+
 use axum::{
+    Router,
     body::Body,
     extract::State,
     http::{Method, Request, StatusCode},
-    middleware::{from_fn_with_state, Next},
+    middleware::{Next, from_fn_with_state},
     response::Response,
     routing::post,
-    Router,
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::ar_payment_handler;
@@ -40,7 +42,7 @@ use bingxi_backend::models::status::ar::{
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{ActiveModelTrait, ConnectionTrait, DbBackend, EntityTrait, Set, Statement};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 use std::str::FromStr;
 use std::sync::Arc;
 use tower::ServiceExt;
@@ -149,7 +151,7 @@ fn dec(value: &str) -> Decimal {
 }
 
 async fn seed_user(db: &sea_orm::DatabaseConnection, id: i32) {
-    db.execute(Statement::from_sql_and_values(
+    db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         r#"INSERT INTO users (id, username, password_hash, is_active, is_totp_enabled, department_id, created_at, updated_at)
            VALUES ($1, $2, $3, TRUE, FALSE, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"#,
@@ -160,7 +162,7 @@ async fn seed_user(db: &sea_orm::DatabaseConnection, id: i32) {
 }
 
 async fn seed_customer(db: &sea_orm::DatabaseConnection) {
-    db.execute(Statement::from_sql_and_values(
+    db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         r#"INSERT INTO customers (id, customer_code, customer_name, credit_limit, payment_terms, status, customer_type, owner_id, created_at, updated_at)
            VALUES ($1, $2, $3, 0, 30, 'active', 'retail', $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"#,
