@@ -21,11 +21,11 @@
 mod test_common;
 
 use axum::{
+    Router,
     body::Body,
     http::{Method, Request, StatusCode},
     response::Response,
     routing::get,
-    Router,
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::color_price_handler;
@@ -36,7 +36,7 @@ use bingxi_backend::models::{
 use chrono::{NaiveDate, Utc};
 use rust_decimal_macros::dec;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set, DatabaseConnection};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 use std::sync::Arc;
 use tower::ServiceExt;
 

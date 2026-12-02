@@ -30,11 +30,11 @@
 mod test_common;
 
 use axum::{
+    Router,
     body::Body,
-    http::{header, Method, Request, StatusCode},
+    http::{Method, Request, StatusCode, header},
     response::Response,
     routing::get,
-    Router,
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::barcode_scanner_handler;
@@ -45,7 +45,7 @@ use bingxi_backend::services::piece_domain_service::PIECE_TYPE_DYED;
 use chrono::Utc;
 use rust_decimal::Decimal;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set, DatabaseConnection};
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 use std::str::FromStr;
 use std::sync::Arc;
 use tower::ServiceExt;
