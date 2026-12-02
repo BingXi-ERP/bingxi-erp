@@ -28,7 +28,7 @@ use bingxi_backend::models::{customer, sales_quotation, user};
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{ActiveModelTrait, DatabaseConnection, EntityTrait, Set};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::str::FromStr;
 use std::sync::Arc;
 use test_common::setup_test_db;
@@ -369,9 +369,13 @@ async fn list_endpoint_returns_both_reason_columns_verbatim() {
     )
     .await;
     assert_eq!(status, axum::http::StatusCode::OK, "列表必须 200：{body}");
-    let items = body["data"]["list"]
+    let items = body["data"]["items"]
         .as_array()
-        .expect("列表信封 data.list 必须是数组");
+        .expect("列表信封 data.items 必须是数组");
+    assert!(
+        body["data"].get("list").is_none(),
+        "列表不得再输出旧 list 键: {body}"
+    );
 
     let approved_row = items
         .iter()

@@ -296,23 +296,23 @@ test.describe.serial('469 跨业务员报价与客户隔离', () => {
 
   test('469-03 本人列表非空，精确搜单及伪造 sales_user_id 不能串入他人数据', async ({ page }) => {
     const { a, b, marker } = setup;
-    const own = await apiCallRaw<{ list: Quotation[]; total: number }>(
+    const own = await apiCallRaw<{ items: Quotation[]; total: number }>(
       a.session.page,
       'GET',
       '/quotations?page=1&page_size=100'
     );
-    expect(Array.isArray(own.list), '报价列表契约是 data.list，不是 data.items').toBe(true);
-    expect(own.list.map(row => row.id)).toEqual([a.quotation.id]);
+    expect(Array.isArray(own.items), '报价列表契约是 data.items，不是 data.list').toBe(true);
+    expect(own.items.map(row => row.id)).toEqual([a.quotation.id]);
     expect(own.total).toBe(1);
-    expect(own.list.every(row => row.sales_user_id === a.id)).toBe(true);
+    expect(own.items.every(row => row.sales_user_id === a.id)).toBe(true);
     const keyword = encodeURIComponent(b.quotation.quotation_no);
-    const adminMatch = await apiCallRaw<{ list: Quotation[]; total: number }>(
+    const adminMatch = await apiCallRaw<{ items: Quotation[]; total: number }>(
       page,
       'GET',
       `/quotations?keyword=${keyword}&sales_user_id=${b.id}`
     );
     expect(
-      adminMatch.list.map(row => row.id),
+      adminMatch.items.map(row => row.id),
       '管理员先证实查询条件确实能命中 B 单'
     ).toEqual([b.quotation.id]);
     expect(adminMatch.total).toBe(1);
@@ -321,12 +321,12 @@ test.describe.serial('469 跨业务员报价与客户隔离', () => {
       `sales_user_id=${b.id}`,
       `keyword=${keyword}&sales_user_id=${b.id}`,
     ]) {
-      const result = await apiCallRaw<{ list: Quotation[]; total: number }>(
+      const result = await apiCallRaw<{ items: Quotation[]; total: number }>(
         a.session.page,
         'GET',
         `/quotations?${query}`
       );
-      expect(result.list, '外部筛选不得覆盖 apply_data_scope 的 self 约束').toEqual([]);
+      expect(result.items, '外部筛选不得覆盖 apply_data_scope 的 self 约束').toEqual([]);
       expect(result.total, '不得经 total 泄露他人单据数量').toBe(0);
     }
     const customers = await apiCallRaw<{ items: Customer[]; total: number }>(
@@ -363,14 +363,14 @@ test.describe.serial('469 跨业务员报价与客户隔离', () => {
       Number(UNIT_PRICE)
     );
     expectNoCostKeys(detail, 'quotation.detail');
-    const result = await apiCallRaw<{ list: Quotation[]; total: number }>(
+    const result = await apiCallRaw<{ items: Quotation[]; total: number }>(
       a.session.page,
       'GET',
       `/quotations?keyword=${encodeURIComponent(a.quotation.quotation_no)}`
     );
-    expect(result.list.map(row => row.id)).toEqual([a.quotation.id]);
+    expect(result.items.map(row => row.id)).toEqual([a.quotation.id]);
     expect(result.total).toBe(1);
-    expectNoCostKeys(result.list, 'quotation.list');
+    expectNoCostKeys(result.items, 'quotation.list');
     for (const path of [`/products/${productId}`, '/products?page=1&page_size=100']) {
       expectDenied(
         await apiCallExpectFail(a.session.page, 'GET', path),

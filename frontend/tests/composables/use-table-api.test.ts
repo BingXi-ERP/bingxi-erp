@@ -137,6 +137,17 @@ describe('useTableApi · 契约错误抛错且不重试', () => {
     expect(mockRequestGet).toHaveBeenCalledTimes(1);
   });
 
+  it('strictListKey 只认指定键：旧 list 键不会被兜底命中', async () => {
+    mockRequestGet.mockResolvedValue({ code: 200, data: { list: [{ id: 1 }], total: 1 } });
+    const { api } = mountTable({ url: '/strict-items', listKey: 'items', strictListKey: true });
+    await flushPromises();
+    mockRequestGet.mockClear();
+    const err = await api.refresh().catch(e => e);
+    expect(err).toBeInstanceOf(SchemaMismatchError);
+    expect((err as SchemaMismatchError).kind).toBe('list');
+    expect(mockRequestGet).toHaveBeenCalledTimes(1); // 契约错误不重试
+  });
+
   it('初始悬浮加载：契约错误不向上抛成未处理 rejection，但已在通道留痕', async () => {
     mockRequestGet.mockResolvedValue({ code: 200, data: { items: [{ id: 1 }] } });
     // 不 await refresh()：仅触发 setup 里的悬浮 fetchData(0,false)。
