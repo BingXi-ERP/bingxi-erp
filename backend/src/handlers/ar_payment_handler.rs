@@ -1,8 +1,8 @@
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use axum::{
-    Json,
     extract::{Path, Query, State},
+    Json,
 };
 use serde::{Deserialize, Serialize};
 use validator::Validate;
@@ -239,6 +239,10 @@ pub async fn confirm_payment(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = crate::services::ar_service::ArService::new(state.db.clone());
 
+    // 与 update_payment 同源：写前先过详情归属门，越权行不得进入状态机与凭证生成。
+    let data_scope_ctx = auth.to_data_scope_context();
+    service.get_payment(id, Some(&data_scope_ctx)).await?;
+
     let payment = service.confirm_payment(id, auth.user_id).await?;
 
     Ok(Json(ApiResponse::success(payment)))
@@ -252,6 +256,10 @@ pub async fn cancel_payment(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = crate::services::ar_service::ArService::new(state.db.clone());
+
+    // 与 update_payment 同源：写前先过详情归属门，越权行不得进入取消/核销回滚链路。
+    let data_scope_ctx = auth.to_data_scope_context();
+    service.get_payment(id, Some(&data_scope_ctx)).await?;
 
     let payment = service.cancel_collection(id, auth.user_id).await?;
 
