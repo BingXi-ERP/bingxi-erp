@@ -24,13 +24,13 @@ mod test_common;
 use test_common::setup_test_db;
 
 use axum::{
-    Router,
     body::Body,
     extract::State,
     http::{Method, Request, StatusCode},
-    middleware::{Next, from_fn_with_state},
+    middleware::{from_fn_with_state, Next},
     response::Response,
     routing::post,
+    Router,
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::ar_payment_handler;
@@ -42,7 +42,7 @@ use bingxi_backend::models::status::ar::{
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{ActiveModelTrait, ConnectionTrait, DbBackend, EntityTrait, Set, Statement};
-use serde_json::{Value as Json, json};
+use serde_json::{json, Value as Json};
 use std::str::FromStr;
 use std::sync::Arc;
 use tower::ServiceExt;
