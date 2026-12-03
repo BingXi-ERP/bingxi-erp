@@ -184,9 +184,9 @@ test.describe('29 权限键与数据范围契约链', () => {
       const deniedList = await apiCallExpectFail(
         session.page,
         'GET',
-        '/customer?workspace_tab=leads&page=1&page_size=10'
+        '/crm/leads?page=1&page_size=10'
       );
-      expectForbidden(deniedList, `零授权用户 ${username} GET /customer?workspace_tab=leads`);
+      expectForbidden(deniedList, `零授权用户 ${username} GET /crm/leads`);
       // 对照：同端点 admin 会话可达且能看见自己的线索（证明 403 是权限判定，不是端点坏了）
       const adminList = await listLeadsRaw(page);
       expect(

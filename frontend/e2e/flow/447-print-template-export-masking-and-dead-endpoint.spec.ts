@@ -30,17 +30,17 @@ import {
  * 端点存在性的唯一事实来源是 frontend/scripts/route-snapshot.txt，本文件只使用下列已注册腿：
  * - GET/POST `/print-templates`、GET/PUT/DELETE `/print-templates/{id}`、PUT `/print-templates/{id}/set-default`
  *   （print_handler 的 list/create/get/update/delete/set_default，mod 组）；
- * - GET/POST `/print-templates?workspace_tab=targets`、GET/PUT/DELETE `/print-targets/{id}`
+ * - GET/POST `/print-targets`、GET/PUT/DELETE `/print-targets/{id}`
  *   （print_target_handler 的 list/create/get/update/delete，mod 组）；
  * - GET `/color-cards/{request_id}/lab-dip/print`（print_handler::lab_dip_request_print_docx，
  *   doc_type 恒为 `lab_dip_request`，路径参数是打样申请主键而非色卡主键）；
  * - GET `/custom-orders/{id}/print`（print_handler::custom_order_print_docx，doc_type `custom_order`）；
  * - GET/POST `/crm/customers`、GET `/crm/customers/enhanced`、GET `/crm/customers/{id}/contacts`、
  *   GET `/crm/customers/export`、DELETE `/crm/customers/{id}`、DELETE `/crm/customers/enhanced/{id}`、
- *   GET `/color-cards/list?workspace_tab=issues`、GET `/color-cards/issues/{id}`、GET `/color-cards/issues/export`、
+ *   GET `/color-cards/issues`、GET `/color-cards/issues/{id}`、GET `/color-cards/issues/export`、
  *   GET `/audit-logs/export`；
  * - 成本列分面的造数腿：POST `/color-cards`、GET `/color-cards/{id}`、PUT `/color-cards/{id}`、
- *   DELETE `/color-cards/{id}`、POST `/color-cards/list?workspace_tab=issues`、POST `/color-cards/issues/{id}/damaged`
+ *   DELETE `/color-cards/{id}`、POST `/color-cards/issues`、POST `/color-cards/issues/{id}/damaged`
  *   （发放记录族只有 GET 与 POST 两类挂载，没有 DELETE 腿，见 447-4 的收尾说明）；
  * - POST `/export-approvals`、GET `/export-approvals`、GET `/export-approvals/{id}`、
  *   GET `/export-approvals/{id}/token-once`、GET `/export-approvals/verify-token`、
@@ -381,7 +381,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
     deferCleanup(queue, 'DELETE', `/print-targets/${id}`, `print-target-${id}`);
 
     const list1 = rowsOf(
-      await apiCallRaw<unknown>(page, 'GET', '/print-targets&page=1&page_size=200'),
+      await apiCallRaw<unknown>(page, 'GET', '/print-targets?page=1&page_size=200'),
       '目标列表'
     );
     const hit = list1.find(r => Number(r.id) === id);
@@ -418,7 +418,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
 
     await apiCall(page, 'DELETE', `/print-targets/${id}`);
     const list2 = rowsOf(
-      await apiCallRaw<unknown>(page, 'GET', '/print-targets&page=1&page_size=200'),
+      await apiCallRaw<unknown>(page, 'GET', '/print-targets?page=1&page_size=200'),
       '目标列表删后'
     );
     expect(
@@ -773,7 +773,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
       await apiCallRaw<unknown>(
         page,
         'GET',
-        `/color-cards/list?workspace_tab=issues&page=1&page_size=20&customer_id=${ownedCustomerId}`
+        `/color-cards/issues?page=1&page_size=20&customer_id=${ownedCustomerId}`
       ),
       '色卡发放列表(admin)'
     );
@@ -813,7 +813,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
       await apiCallRaw<unknown>(
         page,
         'GET',
-        `/color-cards/list?workspace_tab=issues&page=1&page_size=20&customer_id=${ownedCustomerId}`
+        `/color-cards/issues?page=1&page_size=20&customer_id=${ownedCustomerId}`
       ),
       '色卡发放列表(业务员)'
     );
@@ -1240,7 +1240,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
     }
 
     const issueRows = rowsOf(
-      await apiCallRaw<unknown>(page, 'GET', '/color-cards/issues&page=1&page_size=5'),
+      await apiCallRaw<unknown>(page, 'GET', '/color-cards/issues?page=1&page_size=5'),
       '色卡发放列表(admin 前置)'
     );
     if (issueRows.length > 0) {

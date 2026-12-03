@@ -28,7 +28,7 @@ async function searchLeads(
   const payload = await apiCallRaw<{ items: LeadRow[] }>(
     page,
     'GET',
-    `/customer?workspace_tab=leads&keyword=${encodeURIComponent(keyword)}&page=1&page_size=100`
+    `/crm/leads?keyword=${encodeURIComponent(keyword)}&page=1&page_size=100`
   );
   expect(
     Array.isArray(payload?.items),

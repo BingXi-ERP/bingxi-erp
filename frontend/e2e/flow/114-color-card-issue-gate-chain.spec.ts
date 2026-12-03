@@ -117,7 +117,7 @@ async function issueTotal(page: Page): Promise<number> {
   const list = await apiCallRaw<Paged<IssueRow>>(
     page,
     'GET',
-    '/color-cards/list?workspace_tab=issues&page=1&page_size=1'
+    '/color-cards/issues?page=1&page_size=1'
   );
   expect(
     Array.isArray(list.items) && typeof list.total === 'number',
@@ -233,7 +233,7 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     const clamped = await apiCallRaw<Paged<IssueRow>>(
       page,
       'GET',
-      '/color-cards/list?workspace_tab=issues&page=0&page_size=500'
+      '/color-cards/issues?page=0&page_size=500'
     );
     expect(toNum(clamped.page), `page=0 必须归一到 1，实际 ${str(clamped.page)}`).toBe(1);
     expect(
@@ -246,14 +246,14 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     const byCustomer = await apiCallRaw<Paged<IssueRow>>(
       page,
       'GET',
-      `/color-cards/list?workspace_tab=issues&customer_id=${customerId}&page=1&page_size=20`
+      `/color-cards/issues?customer_id=${customerId}&page=1&page_size=20`
     );
     expect(toNum(byCustomer.total), '本用例自建客户的发放数必须为 0').toBe(0);
     expect(byCustomer.items.length, '过滤口行数必须与 total 同值').toBe(0);
     const byStatus = await apiCallRaw<Paged<IssueRow>>(
       page,
       'GET',
-      '/color-cards/list?workspace_tab=issues&status=issued&page=1&page_size=20'
+      '/color-cards/issues?status=issued&page=1&page_size=20'
     );
     expect(
       toNum(byStatus.total),
@@ -568,7 +568,7 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     const ledgerByFilter = await apiCallRaw<Paged<IssueRow>>(
       page,
       'GET',
-      `/color-cards/list?workspace_tab=issues&customer_id=${customerId}&page=1&page_size=20`
+      `/color-cards/issues?customer_id=${customerId}&page=1&page_size=20`
     );
     expect(toNum(ledgerByFilter.total), '台账口与发放列表口必须同为空（两通道同筛选同口径）').toBe(
       ledger.length
@@ -584,7 +584,7 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     const relatedByFilter = await apiCallRaw<Paged<IssueRow>>(
       page,
       'GET',
-      `/color-cards/list?workspace_tab=issues&sales_order_id=${ABSENT_RECORD_ID}&page=1&page_size=20`
+      `/color-cards/issues?sales_order_id=${ABSENT_RECORD_ID}&page=1&page_size=20`
     );
     expect(toNum(relatedByFilter.total), '订单关联口与发放列表口按同一订单键必须同为空').toBe(
       orderRelated.length

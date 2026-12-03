@@ -66,7 +66,7 @@ async function readDetail(page: Parameters<typeof apiCall>[0]): Promise<NumberRu
   const list = await apiCall<PaginatedResponse<NumberRule>>(
     page,
     'GET',
-    `/system-update?workspace_tab=number-rules&page=1&page_size=20`
+    `/system/number-rules?page=1&page_size=20`
   );
   expect(list.code, '编码规则列表应返回成功信封').toBe(200);
   const rule = list.data.items.find(item => item.rule_key === RULE_KEY);
@@ -210,7 +210,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
     const response = await apiCall<PaginatedResponse<NumberRule>>(
       page,
       'GET',
-      `/system-update?workspace_tab=number-rules&page=1&page_size=20`
+      `/system/number-rules?page=1&page_size=20`
     );
     expect(response.code).toBe(200);
     expect(response.data.total, '种子规则总数必须为六').toBe(6);
@@ -526,7 +526,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
       const listDenied = await apiCallExpectFail(
         session.page,
         'GET',
-        `/system-update?workspace_tab=number-rules&page=1&page_size=20`
+        `/system/number-rules?page=1&page_size=20`
       );
       expectDenied(listDenied, 'salesperson 读取编码规则列表');
 

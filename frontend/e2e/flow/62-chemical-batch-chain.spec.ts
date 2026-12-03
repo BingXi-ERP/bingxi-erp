@@ -178,9 +178,9 @@ test.describe.serial('62 染化料台账→批次→领用→消耗/追溯链路
     const chemicals = await apiCallRaw<{ items?: unknown; total?: unknown }>(
       page,
       'GET',
-      '/dye-batch?workspace_tab=chemicals&page=1&page_size=5'
+      '/chemicals?page=1&page_size=5'
     );
-    const chemItems = requireItems(chemicals, 'GET /dye-batch?workspace_tab=chemicals&page=1&page_size=5');
+    const chemItems = requireItems(chemicals, 'GET /chemicals?page=1&page_size=5');
     expect(
       typeof chemicals.total,
       `/chemicals total 必须为 number，实际 ${JSON.stringify(chemicals)}`

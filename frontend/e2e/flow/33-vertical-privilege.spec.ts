@@ -1,6 +1,12 @@
 import { test, expect } from '../diagnose-fixture';
 import type { Page } from '@playwright/test';
-import { loginAsRole, apiCallExpectFail, expectDenied, failureCode, baseAdminPassword } from './helpers';
+import {
+  loginAsRole,
+  apiCallExpectFail,
+  expectDenied,
+  failureCode,
+  baseAdminPassword,
+} from './helpers';
 
 /**
  * P5.3 垂直越权端点矩阵
@@ -36,7 +42,7 @@ const ADMIN_READONLY_ENDPOINTS = [
   '/users?page=1&page_size=5',
   '/roles?page=1&page_size=5',
   '/data-permissions?page=1&page_size=5',
-  '/permissions?workspace_tab=fields&page=1&page_size=5',
+  '/field-permissions?page=1&page_size=5',
   '/system-update/version',
   '/system-update/status',
   '/audit-logs?page=1&page_size=5',

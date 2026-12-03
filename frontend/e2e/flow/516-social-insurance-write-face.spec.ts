@@ -63,7 +63,7 @@ import { pickListArray } from './ui-helpers';
 type Row = Record<string, unknown>;
 
 /** 社保域前缀：routes/mod.rs nest /api/v1/erp 加 routes/social_insurance.rs /social-insurance */
-const SI = '/wage?workspace_tab=social-insurance';
+const SI = '/social-insurance';
 
 const num = (v: unknown): number => Number(String(v));
 const str = (v: unknown): string => String(v);

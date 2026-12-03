@@ -335,7 +335,7 @@ test.describe('39c 导出内容断言', () => {
     const list = await apiCallRaw<{ items: unknown[]; total: number }>(
       page,
       'GET',
-      '/color-cards/list?workspace_tab=issues&page=1&page_size=100'
+      '/color-cards/issues?page=1&page_size=100'
     );
     expect(
       Array.isArray(list.items),

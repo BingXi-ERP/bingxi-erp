@@ -242,7 +242,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
 
     // 3) 自动商机回读：QUALIFICATION/OPEN/赢率20（lead.rs:649-673；大写词表 bpm_crm_contract.rs:153-187）
     const oppList = listData(
-      await apiCallRaw<unknown>(page, 'GET', '/crm/opportunities&page=1&page_size=100'),
+      await apiCallRaw<unknown>(page, 'GET', '/crm/opportunities?page=1&page_size=100'),
       '27-02 转化后商机列表'
     );
     const autoOpp = oppList.find(o => Number(o.lead_id) === leadId);
@@ -445,7 +445,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
 
     // 公海列表真实出现（handler 出 {items,...}：crm_pool_handler.rs:121-126，'items' 单形状）
     const poolItems = pickListArray<Record<string, unknown>>(
-      await apiCallRaw<unknown>(page, 'GET', '/crm/pool&page=1&page_size=100'),
+      await apiCallRaw<unknown>(page, 'GET', '/crm/pool?page=1&page_size=100'),
       'items',
       '27-06 公海列表'
     );

@@ -93,12 +93,12 @@ test.describe('39d 导出内容与筛选一致', () => {
     const listA = await apiCallRaw<{ items: unknown[]; total: number }>(
       page,
       'GET',
-      `/color-cards/list?workspace_tab=issues&customer_id=${custA}&page=1&page_size=100`
+      `/color-cards/issues?customer_id=${custA}&page=1&page_size=100`
     );
     const listB = await apiCallRaw<{ items: unknown[]; total: number }>(
       page,
       'GET',
-      `/color-cards/list?workspace_tab=issues&customer_id=${custB}&page=1&page_size=100`
+      `/color-cards/issues?customer_id=${custB}&page=1&page_size=100`
     );
     expect(
       Array.isArray(listA.items),

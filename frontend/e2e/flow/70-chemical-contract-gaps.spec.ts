@@ -518,8 +518,8 @@ test.describe.serial('70 染化料契约缺口：分类/状态机/检验闭包/�
     await apiCall(page, 'PUT', `/chemicals/${id}`, { status: 'discontinued' });
     const discList = await readPaged(
       page,
-      '/dye-batch?workspace_tab=chemicals&status=discontinued&page=1&page_size=100',
-      'GET /dye-batch?workspace_tab=chemicals&status=discontinued'
+      '/chemicals?status=discontinued&page=1&page_size=100',
+      'GET /chemicals?status=discontinued'
     );
     expect(
       findRowById(discList, id, 'list?status=discontinued 过滤').status,
@@ -565,8 +565,8 @@ test.describe.serial('70 染化料契约缺口：分类/状态机/检验闭包/�
     expect(goneById.status, '软删后详情应 404').toBe(404);
     const kwList = await readPaged(
       page,
-      `/dye-batch?workspace_tab=chemicals&keyword=${encodeURIComponent(code)}&page=1&page_size=50`,
-      'GET /dye-batch?workspace_tab=chemicals&keyword（软删后）'
+      `/chemicals?keyword=${encodeURIComponent(code)}&page=1&page_size=50`,
+      'GET /chemicals?keyword（软删后）'
     );
     expect(
       kwList.filter(it => it.chemical_code === code).length,
