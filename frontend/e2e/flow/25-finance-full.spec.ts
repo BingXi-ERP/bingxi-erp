@@ -91,7 +91,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
     await verifyEndpointHealthy(page, '/ar/invoices?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/ar/payments?page=1&page_size=5');
     // 预算
-    await verifyEndpointHealthy(page, '/fixed-assets?workspace_tab=budget-approvals&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/budgets/items&page=1&page_size=5');
     await verifyEndpointHealthy(page, '/budgets/plans?page=1&page_size=5');
     // 预算执行预警（finance.rs:407 已注册）：budget_year 缺省时后端取当前年度，admin 应 2xx → 迁回严格。
     await verifyEndpointHealthy(page, '/budgets/execution-warnings');
@@ -122,7 +122,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
     // page 缺省 1、page_size 缺省 20 并 clamp；service query_assist_records 无过滤即全表分页，
     // 空表仍 200（assist_accounting_service.rs:151-171，fetch_page 已做 1→0 对齐）。
     await verifyEndpointHealthy(page, '/assist-accounting/records?page=1&page_size=5');
-    await verifyEndpointHealthy(page, '/voucher?workspace_tab=adjustments&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/period-adjustments&page=1&page_size=5');
   });
 
   // ===== 真实 UI 交互验证 =====

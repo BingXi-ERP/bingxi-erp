@@ -145,7 +145,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     }
 
     for (const field of sensitiveFields) {
-      const permission = await apiCallRaw<FieldPermissionRow>(page, 'POST', '/permissions?workspace_tab=fields', {
+      const permission = await apiCallRaw<FieldPermissionRow>(page, 'POST', '/field-permissions', {
         role_id: biRoleId,
         resource_type: 'bi-analysis',
         field_name: field,

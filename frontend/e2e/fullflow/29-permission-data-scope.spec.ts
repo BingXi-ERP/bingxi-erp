@@ -145,7 +145,7 @@ async function grantPermission(
 
 /** admin 会话建一条线索（本用例自用），返回 id */
 async function seedLeadAsAdmin(page: Page, tag: string): Promise<number> {
-  const lead = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/customer?workspace_tab=leads', {
+  const lead = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/crm/leads', {
     company_name: `E2F29Admin线索${tag}${Date.now().toString().slice(-6)}`,
     contact_name: `归属人甲${tag}`,
     mobile_phone: '13800002901',
@@ -224,7 +224,7 @@ test.describe('29 权限键与数据范围契约链', () => {
       // U 自建线索（create 已授权；owner 落 U 自己，lead.rs:53）
       // 注：crm_lead 的联系方式列名是 mobile_phone/email，P1-08-5 默认脱敏分支实际命中的是
       // email（mask）与 address（remove）（crm_handler.rs:86-98 逐键取 contact_phone/email）
-      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/customer?workspace_tab=leads', {
+      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/crm/leads', {
         company_name: `E2F29U线索${Date.now().toString().slice(-6)}`,
         contact_name: '归属人乙',
         mobile_phone: '13800002902',
@@ -305,7 +305,7 @@ test.describe('29 权限键与数据范围契约链', () => {
       expect(intact.lead_status ?? null, '线索状态不被越权请求改写').toBeNull();
 
       // 对照：U 自己的线索 GET 200
-      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/customer?workspace_tab=leads', {
+      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/crm/leads', {
         company_name: `E2F29对照${Date.now().toString().slice(-6)}`,
         contact_name: '本人可达',
       });
@@ -352,7 +352,7 @@ test.describe('29 权限键与数据范围契约链', () => {
       expectForbidden(deniedWrite, '非授权用户写数据权限');
 
       // U 先建一条自己的线索：配置前 email"存在但被打码"
-      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/customer?workspace_tab=leads', {
+      const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/crm/leads', {
         company_name: `E2F29脱敏对照${Date.now().toString().slice(-6)}`,
         contact_name: '脱敏实验',
         email: 'e2f29hide@example.com',

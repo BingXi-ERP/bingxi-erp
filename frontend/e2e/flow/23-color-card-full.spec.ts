@@ -105,7 +105,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
     // EDITABLE_CARD_STATUSES=[DRAFT] 允许维护色号），拿 itemId 喂此端点。
     const arch = await seedColorCardArchive(page, { context: 'flow/23-scan-by-id' });
     await verifyEndpointHealthy(page, `/color-cards/scan-by-id/${arch.itemId}`);
-    await verifyEndpointHealthy(page, '/color-cards/list?workspace_tab=issues&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/color-cards/issues&page=1&page_size=5');
     // 色卡发放报表三端点（color_card.rs:80/88/96 已注册，仅分页入参可选、admin 经
     // check_permission 角色绕过 require_issue_permission，应 2xx）：迁回严格，不再 optional 吞 404。
     await verifyEndpointHealthy(page, '/color-cards/reports/issue-detail?page=1&page_size=5');

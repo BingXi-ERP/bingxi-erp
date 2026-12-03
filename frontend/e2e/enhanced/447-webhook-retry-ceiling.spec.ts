@@ -43,7 +43,7 @@ async function readLogs(page: Page, id: number, tag: string): Promise<WebhookLog
 test('447-01 投递失败重试计数递增至 5 封顶并置永久失败，再重试不再增长', async ({ page }) => {
   await loginViaUI(page);
   const name = `e2e447-retry-${genCode('W')}`;
-  const created = await apiCallRaw<WebhookRow>(page, 'POST', '/notification?workspace_tab=webhooks', {
+  const created = await apiCallRaw<WebhookRow>(page, 'POST', '/webhooks', {
     name,
     url: `${TESTNET_BASE}/${name}`,
     events: ['test'],

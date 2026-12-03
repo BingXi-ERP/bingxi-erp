@@ -88,7 +88,7 @@ test.describe('CRM 分配·共享·合并流程', () => {
 
     // 建一条 new 线索（owner=当前用户）
     const leadNo = genCode('E2E-ASG');
-    const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
+    const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
       lead_no: leadNo,
       lead_status: 'new',
       lead_source: 'WEBSITE',
@@ -160,7 +160,7 @@ test.describe('CRM 分配·共享·合并流程', () => {
     const [assigneeA] = targets.ids;
 
     const leadNo = genCode('E2E-CLAIM');
-    const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
+    const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
       lead_no: leadNo,
       lead_status: 'new',
       lead_source: 'WEBSITE',
@@ -191,7 +191,7 @@ test.describe('CRM 分配·共享·合并流程', () => {
       ).toBe(LEAD_STATUS_ASSIGNED);
 
       // 认领（claim）：new 状态线索被 assigneeA 主动认领，owner 落库为认领人
-      const claimLead = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
+      const claimLead = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
         lead_no: genCode('E2E-CLAIM2'),
         lead_status: 'new',
         lead_source: 'WEBSITE',
@@ -259,7 +259,7 @@ test.describe('CRM 分配·共享·合并流程', () => {
     const sharedPhone = `139${Date.now().toString().slice(-8)}`;
     const ids: number[] = [];
     for (let i = 0; i < 2; i++) {
-      const c = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
+      const c = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
         lead_no: genCode('E2E-DUP'),
         lead_status: 'new',
         lead_source: 'WEBSITE',

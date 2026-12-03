@@ -120,7 +120,7 @@ async function seedOpportunityInSession(
   customerId: number,
   name: string
 ): Promise<number> {
-  const created = await apiCallRaw<{ id?: number }>(sessionPage, 'POST', '/customer?workspace_tab=opportunities', {
+  const created = await apiCallRaw<{ id?: number }>(sessionPage, 'POST', '/crm/opportunities', {
     opportunity_name: name,
     customer_id: customerId,
   });
@@ -503,7 +503,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('线索管理：创建+转换+分配+评分+漏斗', async ({ page }) => {
-    await apiCallRaw(page, 'GET', '/customer?workspace_tab=leads&page=1&page_size=5');
+    await apiCallRaw(page, 'GET', '/crm/leads&page=1&page_size=5');
     await apiCallRaw(page, 'GET', '/crm/leads/conversion-stats');
     // channel-roi 契约复核（判责报告有出入，以代码为准）：handler crm_handler.rs:1178-1190 用
     // Query<ChannelRoiQuery>（结构体 crm_handler.rs:1549-1552，start_date/end_date 皆 Option<NaiveDate>），
@@ -522,7 +522,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
     await verifyEndpointHealthy(page, '/crm/leads/nurture-plans');
     await verifyEndpointHealthy(page, '/crm/leads/funnel-report');
     // 后端 CreateLeadRequest 字段：company_name/contact_name/mobile_phone/lead_source 等
-    const result = await apiCallExpectFail(page, 'POST', '/customer?workspace_tab=leads', {
+    const result = await apiCallExpectFail(page, 'POST', '/crm/leads', {
       company_name: 'E2E 线索公司',
       contact_name: 'E2E 联系人',
       mobile_phone: '13800000000',
@@ -551,7 +551,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('商机管理：创建+阶段+竞争对手+跟进+预测+漏斗', async ({ page }) => {
-    await apiCallRaw(page, 'GET', '/customer?workspace_tab=opportunities&page=1&page_size=5');
+    await apiCallRaw(page, 'GET', '/crm/opportunities&page=1&page_size=5');
     await apiCallRaw(page, 'GET', '/crm/opportunities/stage-stats');
     await verifyEndpointHealthy(page, '/crm/opportunities/stage-duration');
     await verifyEndpointHealthy(page, '/crm/opportunities/forecast-accuracy');
@@ -576,7 +576,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('公海池+分配+转移审批+回收规则+标签+竞争对手', async ({ page }) => {
-    await apiCallRaw(page, 'GET', '/customer?workspace_tab=pool&page=1&page_size=5');
+    await apiCallRaw(page, 'GET', '/crm/pool&page=1&page_size=5');
     await apiCallRaw(page, 'GET', '/crm/pool/rules');
     await apiCallRaw(page, 'GET', '/crm/assignments?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/crm/assignments/history');

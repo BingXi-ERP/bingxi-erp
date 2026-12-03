@@ -64,7 +64,7 @@ async function createIssuableCustomer(page: import('@playwright/test').Page, tag
 async function issueOne(page: import('@playwright/test').Page, customerId: number, tag: string) {
   const seed = await seedColorCardArchive(page, { context: `39d-${tag}` });
   await apiCall(page, 'PUT', `/color-cards/${seed.cardId}`, { stock_quantity: 10 });
-  const issued = await apiCall<{ id?: number }>(page, 'POST', '/color-cards/list?workspace_tab=issues', {
+  const issued = await apiCall<{ id?: number }>(page, 'POST', '/color-cards/issues', {
     color_card_id: seed.cardId,
     customer_id: customerId,
     issue_qty: 1,

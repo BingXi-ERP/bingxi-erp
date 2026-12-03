@@ -83,7 +83,7 @@ test.describe.serial('52 L3 化料/信用负值 + L5 通知去重', () => {
 
   test('52-B1 化料标准价为负拒绝', async ({ page }) => {
     const code = `52A${genCode('C').slice(-5)}`;
-    const r = await apiCallExpectFail(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
+    const r = await apiCallExpectFail(page, 'POST', '/chemicals', {
       ...chemBase(code),
       standard_price: '-1.00',
     });
@@ -94,7 +94,7 @@ test.describe.serial('52 L3 化料/信用负值 + L5 通知去重', () => {
 
   test('52-B2 化料成本价为负拒绝', async ({ page }) => {
     const code = `52B${genCode('C').slice(-5)}`;
-    const r = await apiCallExpectFail(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
+    const r = await apiCallExpectFail(page, 'POST', '/chemicals', {
       ...chemBase(code),
       cost_price: '-0.50',
     });
@@ -105,7 +105,7 @@ test.describe.serial('52 L3 化料/信用负值 + L5 通知去重', () => {
 
   test('52-B3 化料安全库存为负拒绝', async ({ page }) => {
     const code = `52C${genCode('C').slice(-5)}`;
-    const r = await apiCallExpectFail(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
+    const r = await apiCallExpectFail(page, 'POST', '/chemicals', {
       ...chemBase(code),
       safety_stock: '-5',
     });
@@ -117,7 +117,7 @@ test.describe.serial('52 L3 化料/信用负值 + L5 通知去重', () => {
 
   test('52-B4 化料再订货点为负拒绝', async ({ page }) => {
     const code = `52D${genCode('C').slice(-5)}`;
-    const r = await apiCallExpectFail(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
+    const r = await apiCallExpectFail(page, 'POST', '/chemicals', {
       ...chemBase(code),
       reorder_point: '-2',
     });
@@ -128,7 +128,7 @@ test.describe.serial('52 L3 化料/信用负值 + L5 通知去重', () => {
 
   test('52-B5 化料正常创建正例（对照负例防规则过紧）', async ({ page }) => {
     const code = `52E${genCode('C').slice(-5)}`;
-    const r = await apiCall<{ id?: number }>(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
+    const r = await apiCall<{ id?: number }>(page, 'POST', '/chemicals', {
       ...chemBase(code),
       standard_price: '10.50',
       safety_stock: '5',
@@ -164,7 +164,7 @@ test.describe.serial('52 L3 化料/信用负值 + L5 通知去重', () => {
 
     // 显式提交金额列要能逐列回读，防"提交被丢"与"落库被改写"两类真回归
     const pricedCode = `52F${genCode('C').slice(-5)}`;
-    const priced = await apiCall<{ id?: number }>(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
+    const priced = await apiCall<{ id?: number }>(page, 'POST', '/chemicals', {
       ...chemBase(pricedCode),
       cost_price: '3.25',
       reorder_point: '12',

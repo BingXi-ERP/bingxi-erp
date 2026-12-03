@@ -295,7 +295,7 @@ test.describe('30 系统配置契约链', () => {
     page,
   }) => {
     // 用服务端取号生成的真实线索号做"已占用"样本（不自造号段）
-    const lead = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/customer?workspace_tab=leads', {
+    const lead = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/crm/leads', {
       company_name: `E2F30查重${Date.now().toString().slice(-6)}`,
       contact_name: '查重样本',
     });

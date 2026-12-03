@@ -368,7 +368,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
     const displayName = genName('P447TGT');
     // kind 必须落 models/status/print.rs 的 print_target_kind 词表（cups/ipp/network/system_command），
     // 且非池行要带该 kind 必需的连接字段：cups 要 queue_name（handlers/print_target_handler.rs 校验）。
-    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/print-templates?workspace_tab=targets', {
+    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/print-targets', {
       target_code: targetCode,
       display_name: displayName,
       kind: 'cups',
@@ -381,7 +381,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
     deferCleanup(queue, 'DELETE', `/print-targets/${id}`, `print-target-${id}`);
 
     const list1 = rowsOf(
-      await apiCallRaw<unknown>(page, 'GET', '/print-templates?workspace_tab=targets&page=1&page_size=200'),
+      await apiCallRaw<unknown>(page, 'GET', '/print-targets&page=1&page_size=200'),
       '目标列表'
     );
     const hit = list1.find(r => Number(r.id) === id);
@@ -394,7 +394,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
 
     // 唯一性门的判据对象必须是「还在册的行」：载荷与正例同样合法（cups 加
     // queue_name），否则它会因缺连接字段被拒，断言就打不到唯一性这条判据上。
-    const dup = await apiCallExpectFail(page, 'POST', '/print-templates?workspace_tab=targets', {
+    const dup = await apiCallExpectFail(page, 'POST', '/print-targets', {
       target_code: targetCode,
       display_name: displayName,
       kind: 'cups',
@@ -418,7 +418,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
 
     await apiCall(page, 'DELETE', `/print-targets/${id}`);
     const list2 = rowsOf(
-      await apiCallRaw<unknown>(page, 'GET', '/print-templates?workspace_tab=targets&page=1&page_size=200'),
+      await apiCallRaw<unknown>(page, 'GET', '/print-targets&page=1&page_size=200'),
       '目标列表删后'
     );
     expect(
@@ -429,7 +429,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
     // 删除腿是硬删（print_targets 无软删列），唯一键随行释放：同一 target_code
     // 删后必须能重建并回读，且落在新主键上。这一条同时钉住两种失效形态——
     // 「删除只置状态不释放唯一键」与「删除根本没写库」。
-    const rebuilt = await apiCallRaw<{ id: number }>(page, 'POST', '/print-templates?workspace_tab=targets', {
+    const rebuilt = await apiCallRaw<{ id: number }>(page, 'POST', '/print-targets', {
       target_code: targetCode,
       display_name: displayName,
       kind: 'cups',
@@ -729,7 +729,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
     ).toBe(0);
 
     // 发放：purpose 与 remark 都写入本用例标记，用于在库里定位残留行（依据见文末清理说明）。
-    const issued = await apiCallRaw<{ id: unknown }>(page, 'POST', '/color-cards/list?workspace_tab=issues', {
+    const issued = await apiCallRaw<{ id: unknown }>(page, 'POST', '/color-cards/issues', {
       color_card_id: cardId,
       customer_id: ownedCustomerId,
       issue_qty: 1,
@@ -1240,7 +1240,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
     }
 
     const issueRows = rowsOf(
-      await apiCallRaw<unknown>(page, 'GET', '/color-cards/list?workspace_tab=issues&page=1&page_size=5'),
+      await apiCallRaw<unknown>(page, 'GET', '/color-cards/issues&page=1&page_size=5'),
       '色卡发放列表(admin 前置)'
     );
     if (issueRows.length > 0) {

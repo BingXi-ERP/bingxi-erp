@@ -397,7 +397,7 @@ test.describe('460 CRM 合同与跟单跟进链', () => {
     eqScaled2(afterRename.win_probability, '10', '改名不得牵连赢率');
 
     // 列表腿可见（{data,total,page,page_size} 信封），本轮行按名称精确命中
-    const list = await apiCallRaw<Row>(page, 'GET', '/customer?workspace_tab=opportunities&page=1&page_size=100');
+    const list = await apiCallRaw<Row>(page, 'GET', '/crm/opportunities&page=1&page_size=100');
     const rows = pickListArray<Row>(list, 'data', '商机列表');
     expect(Number(list.total) >= 1, 'total 至少含本轮一行').toBe(true);
     const hit = findOppByName(rows, renamed);
@@ -519,7 +519,7 @@ test.describe('460 CRM 合同与跟单跟进链', () => {
     // 必填缺失（去 customer_id，解码层收口 400）与引用不存在客户（404）均不落库
     const noCust = oppPayload(tag, ctx.customerId);
     delete noCust.customer_id;
-    const fMissing = await apiCallExpectFail(page, 'POST', '/customer?workspace_tab=opportunities', noCust);
+    const fMissing = await apiCallExpectFail(page, 'POST', '/crm/opportunities', noCust);
     expect(fMissing.status, '缺 customer_id 建单必 400').toBe(400);
     expect(failureCode(fMissing), '缺必填机器码 VALIDATION_ERROR').toBe(
       APP_ERROR_CODES.VALIDATION_ERROR
@@ -533,7 +533,7 @@ test.describe('460 CRM 合同与跟单跟进链', () => {
     expect(fGhost.status, '引用不存在客户建商机必 404').toBe(404);
     expect(failureCode(fGhost), '客户不存在机器码 NOT_FOUND').toBe(APP_ERROR_CODES.NOT_FOUND);
     // 落库守恒按标记行判（created_at 倒序，任何非法新行必在首页）：三枚非法请求零残留
-    const listAfter = await apiCallRaw<Row>(page, 'GET', '/customer?workspace_tab=opportunities&page=1&page_size=100');
+    const listAfter = await apiCallRaw<Row>(page, 'GET', '/crm/opportunities&page=1&page_size=100');
     const scanned = pickListArray<Row>(listAfter, 'data', '非法建单后商机列表');
     const leakedOpps = scanned.filter(r => String(r.opportunity_name).includes(tag));
     expect(leakedOpps.length, '三枚非法建单都不得落库（本轮标记行必须为零）').toBe(0);

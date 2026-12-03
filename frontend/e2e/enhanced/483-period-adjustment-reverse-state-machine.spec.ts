@@ -59,7 +59,7 @@ test.describe('4.3 期末调整红冲状态机', () => {
   test('483-01 draft→confirmed→reversed 正向流转，非法跳转恰 400/BUSINESS_ERROR', async ({
     page,
   }) => {
-    const created = await apiCallRaw<Adj>(page, 'POST', '/voucher?workspace_tab=adjustments', {
+    const created = await apiCallRaw<Adj>(page, 'POST', '/period-adjustments', {
       ...base,
       description: `483红冲状态机_${genCode('E483')}`,
     });

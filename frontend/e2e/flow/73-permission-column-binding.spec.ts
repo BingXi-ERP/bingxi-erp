@@ -171,7 +171,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     expect(roles.roles.length, '无角色可挂字段权限').toBeGreaterThan(0);
     const role = roles.roles[0];
     const field = `e2e_col_${String(Date.now()).slice(-6)}`;
-    await apiCallRaw(page, 'POST', '/permissions?workspace_tab=fields', {
+    await apiCallRaw(page, 'POST', '/field-permissions', {
       role_id: role.id,
       resource_type: 'customer',
       field_name: field,

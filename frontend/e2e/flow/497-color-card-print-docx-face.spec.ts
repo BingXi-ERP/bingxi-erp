@@ -229,7 +229,7 @@ test.describe('497 色卡打印 docx 下载面', () => {
       `发放闸门 3 的输入必须成立，客户信用额度须为正数，实际 ${str(customer.credit_limit)}`
     ).toBe(true);
 
-    const issued = await apiCallRaw<{ id?: unknown }>(page, 'POST', '/color-cards/list?workspace_tab=issues', {
+    const issued = await apiCallRaw<{ id?: unknown }>(page, 'POST', '/color-cards/issues', {
       color_card_id: cardId,
       customer_id: customerId,
       issue_qty: 1,

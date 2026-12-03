@@ -80,7 +80,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     await verifyEndpointHealthy(page, '/bi/sales/profit');
     await verifyEndpointHealthy(page, '/bi/sales/kpi');
     // Webhook（webhooks() 在 analytics.rs:354 注册 GET /，nest 到 /webhooks → strict）
-    await verifyEndpointHealthy(page, '/notification?workspace_tab=webhooks&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/webhooks&page=1&page_size=5');
     // Webhook 集成（analytics.rs:611 nest /webhooks/integrations + 内部 GET /（analytics.rs:283）
     // → 最终 GET /webhooks/integrations；list_integrations（webhook_integration_handler.rs:85-88）
     // 无 Query 入参、仅 AuthContext，admin 必 2xx → strict，不再 optional 吞 404）
@@ -116,7 +116,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     // 报表（A 类：/report-templates 已注册（analytics.rs:336-341 reports() 经 605 merge
     // 到 /api/v1/erp 根）；list_templates（report_engine_handler.rs:55-65）无 Query 入参，
     // 返回内置预定义模板、不依赖 seed → admin 必 2xx，迁 strict）
-    await verifyEndpointHealthy(page, '/finance-report?workspace_tab=templates&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/reports/enhanced/templates&page=1&page_size=5');
     // 报表增强：reports_enhanced()(analytics.rs:122，nest 到 /reports/enhanced) 无 GET / 根，
     // 旧探针 /reports/enhanced 打裸路径必 404（臆造）。真实 list 端点为 /reports/enhanced/templates
     // （report_enhanced_handler::list_report_templates，Query 字段全 Option）→ 改为真实路径并 strict。

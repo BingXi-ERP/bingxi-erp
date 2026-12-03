@@ -28,7 +28,7 @@ async function seedLead(
   leadStatus: string
 ): Promise<{ id: number; leadNo: string }> {
   const leadNo = genCode('E2E-RB');
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
     lead_no: leadNo,
     lead_status: leadStatus,
     lead_source: 'WEBSITE',
@@ -66,7 +66,7 @@ async function seedOpportunity(
   }
 
   const oppNo = genCode('E2E-OPP-RB');
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=opportunities', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/opportunities', {
     opportunity_no: oppNo,
     opportunity_name: oppNo,
     customer_id: customerId,
@@ -206,7 +206,7 @@ test.describe('04 线索/商机状态流转回读', () => {
   });
 
   test('04-06 创建线索时传入非法状态返回 400', async ({ page }) => {
-    const fail = await apiCallExpectFail(page, 'POST', '/customer?workspace_tab=leads', {
+    const fail = await apiCallExpectFail(page, 'POST', '/crm/leads', {
       lead_no: genCode('E2E-BAD'),
       lead_status: 'not_a_valid_status',
       company_name: '非法状态测试',

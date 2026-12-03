@@ -48,7 +48,7 @@ async function seedOpportunity(
 ): Promise<{ id: number; oppNo: string }> {
   const customerId = await ensureCustomerId(page);
   const oppNo = genCode('E2E-OPP');
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=opportunities', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/opportunities', {
     opportunity_no: oppNo,
     opportunity_name: oppNo,
     customer_id: customerId,

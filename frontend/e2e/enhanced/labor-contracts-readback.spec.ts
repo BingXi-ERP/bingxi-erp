@@ -95,7 +95,7 @@ test.describe('劳动合同 建约与全生命周期回读', () => {
   test('LC-01 建约 详情 在有效查 局部更新保原值 终止 全链回读', async ({ page }) => {
     const workerId = workerFor(1);
     const payload = contractPayload(workerId);
-    const created = await apiCallRaw<Row>(page, 'POST', '/wage?workspace_tab=labor-contracts', payload);
+    const created = await apiCallRaw<Row>(page, 'POST', '/labor-contracts', payload);
     const id = num(created.id);
     expect(
       Number.isInteger(id) && id > 0,

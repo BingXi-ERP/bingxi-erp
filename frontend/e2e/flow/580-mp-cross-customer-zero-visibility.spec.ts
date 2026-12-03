@@ -105,7 +105,7 @@ async function issueCardTo(
   const seed = await seedColorCardArchive(admin, { context });
   const cardName = `E2E 档案前置色卡 ${seed.colorCode}`;
   await apiCallRaw(admin, 'PUT', `/color-cards/${seed.cardId}`, { stock_quantity: 10 });
-  const issue = await apiCallRaw<Row>(admin, 'POST', '/color-cards/list?workspace_tab=issues', {
+  const issue = await apiCallRaw<Row>(admin, 'POST', '/color-cards/issues', {
     color_card_id: seed.cardId,
     customer_id: customerId,
     issue_qty: 1,

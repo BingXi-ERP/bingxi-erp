@@ -91,7 +91,7 @@ async function seedLead(
   tag: string
 ): Promise<{ id: number; lead: Record<string, unknown> }> {
   const marker = genCode(tag);
-  const lead = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/customer?workspace_tab=leads', {
+  const lead = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/crm/leads', {
     company_name: `E2E纺城${marker}`,
     contact_name: `联系人${marker}`,
     mobile_phone: '13800000001',
@@ -120,7 +120,7 @@ async function seedOpportunity(
   customerId: number,
   estimatedAmount: string
 ): Promise<Record<string, unknown>> {
-  const opp = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/customer?workspace_tab=opportunities', {
+  const opp = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/crm/opportunities', {
     opportunity_name: `E2E商机${genCode('F27')}`,
     customer_id: customerId,
     estimated_amount: estimatedAmount,
@@ -181,7 +181,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     expect(failureCode(missing), '404 机器码').toBe(ERR_NOT_FOUND);
 
     // 建单入口同门禁（lead.rs:60-65）
-    const badCreate = await apiCallExpectFail(page, 'POST', '/customer?workspace_tab=leads', {
+    const badCreate = await apiCallExpectFail(page, 'POST', '/crm/leads', {
       company_name: `E2E非法${genCode('F27B')}`,
       lead_status: 'bogus',
     });
@@ -242,7 +242,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
 
     // 3) 自动商机回读：QUALIFICATION/OPEN/赢率20（lead.rs:649-673；大写词表 bpm_crm_contract.rs:153-187）
     const oppList = listData(
-      await apiCallRaw<unknown>(page, 'GET', '/customer?workspace_tab=opportunities&page=1&page_size=100'),
+      await apiCallRaw<unknown>(page, 'GET', '/crm/opportunities&page=1&page_size=100'),
       '27-02 转化后商机列表'
     );
     const autoOpp = oppList.find(o => Number(o.lead_id) === leadId);
@@ -271,7 +271,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     page,
   }) => {
     // 负例 1：customer_id 不存在 → 404（opp.rs:75-78）
-    const missingCust = await apiCallExpectFail(page, 'POST', '/customer?workspace_tab=opportunities', {
+    const missingCust = await apiCallExpectFail(page, 'POST', '/crm/opportunities', {
       opportunity_name: `E2E幽灵商机${genCode('F27D')}`,
       customer_id: 99999999,
     });
@@ -281,7 +281,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     const customerId = await seedCustomer(page, 'F27E');
 
     // 负例 2：阶段越表 → 400 VALIDATION（opp.rs:56-63，取值源 ALL_STAGES）
-    const badStage = await apiCallExpectFail(page, 'POST', '/customer?workspace_tab=opportunities', {
+    const badStage = await apiCallExpectFail(page, 'POST', '/crm/opportunities', {
       opportunity_name: `E2E非法阶段${genCode('F27F')}`,
       customer_id: customerId,
       opportunity_stage: 'QUALIFED_TYPO',
@@ -445,7 +445,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
 
     // 公海列表真实出现（handler 出 {items,...}：crm_pool_handler.rs:121-126，'items' 单形状）
     const poolItems = pickListArray<Record<string, unknown>>(
-      await apiCallRaw<unknown>(page, 'GET', '/customer?workspace_tab=pool&page=1&page_size=100'),
+      await apiCallRaw<unknown>(page, 'GET', '/crm/pool&page=1&page_size=100'),
       'items',
       '27-06 公海列表'
     );

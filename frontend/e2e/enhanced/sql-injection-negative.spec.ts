@@ -42,7 +42,7 @@ async function seedLead(
   prefix: string
 ): Promise<LeadRow & { leadNo: string }> {
   const leadNo = genCode(prefix);
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
     lead_no: leadNo,
     lead_status: 'new',
     company_name: `注入测试 ${leadNo}`,

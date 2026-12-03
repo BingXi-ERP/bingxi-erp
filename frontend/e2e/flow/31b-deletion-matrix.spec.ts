@@ -498,7 +498,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: '预算',
-      createApi: '/fixed-assets?workspace_tab=budget-approvals',
+      createApi: '/budgets/items',
       payload: {
         item_name: `P0预算${TS}`,
         item_code: `P0-BUD-${TS}`,
@@ -739,7 +739,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: 'Webhook',
-      createApi: '/notification?workspace_tab=webhooks',
+      createApi: '/webhooks',
       // webhook_handler.rs::list_webhooks → ApiResponse<Vec<WebhookResponse>>，data 裸数组；
       // analytics.rs 的 webhooks() 对 /{id} 只挂 delete，GET 预检必得 405，
       // 删前删后证据只能走列表通道。
@@ -815,7 +815,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: 'CRM线索',
-      createApi: '/customer?workspace_tab=leads',
+      createApi: '/crm/leads',
       payload: {
         lead_no: `P0-LD-${TS}`,
         lead_source: '展会',
@@ -830,7 +830,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: 'CRM商机',
-      createApi: '/customer?workspace_tab=opportunities',
+      createApi: '/crm/opportunities',
       payload: {
         opportunity_name: `P0商机${TS}`,
         customer_id: 1,

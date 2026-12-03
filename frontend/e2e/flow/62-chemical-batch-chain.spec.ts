@@ -96,7 +96,7 @@ async function createChemicalApi(
   overrides: Record<string, unknown> = {}
 ): Promise<{ model: Record<string, unknown>; code: string }> {
   const code = genCode('E2E-CH');
-  const res = await apiCall<Record<string, unknown>>(page, 'POST', '/dye-batch?workspace_tab=chemicals', {
+  const res = await apiCall<Record<string, unknown>>(page, 'POST', '/chemicals', {
     chemical_code: code,
     chemical_name: `62号化料${code}`,
     chemical_type: 'chemical',

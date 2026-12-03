@@ -45,7 +45,7 @@ export class TestDataFactory {
     const amount = overrides.amount ?? '50000';
     const leadNo = genCode(prefix);
     // 载荷对照 02-write-idor.spec.ts 已验证的线索建单字段，避免自造键导致 CI 红
-    const created = await apiCall<{ id?: number }>(this.page, 'POST', '/customer?workspace_tab=leads', {
+    const created = await apiCall<{ id?: number }>(this.page, 'POST', '/crm/leads', {
       lead_no: leadNo,
       lead_status: 'new',
       company_name: `工厂造数 ${leadNo}`,

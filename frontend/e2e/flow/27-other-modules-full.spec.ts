@@ -72,7 +72,7 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
     await verifyEndpointHealthy(page, '/bulk-color-approvals?page=1&page_size=5');
     // 8D/坏账/催收/预警/OA/PDA/商检
     await verifyEndpointHealthy(page, '/quality-8d-reports?page=1&page_size=5');
-    await verifyEndpointHealthy(page, '/ar?workspace_tab=bad-debts&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/bad-debts&page=1&page_size=5');
     await verifyEndpointHealthy(page, '/collection-tasks?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/finance-alerts?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/oa-announcements?page=1&page_size=5');

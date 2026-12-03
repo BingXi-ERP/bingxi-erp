@@ -96,7 +96,7 @@ test.describe('4.21 批量调价阈值等值门', () => {
     const equalId = Number(equal.id);
     const overId = Number(over.id);
 
-    const batch = await apiCallRaw<BatchResp>(page, 'POST', '/color-cards/list?workspace_tab=batch-adjust', {
+    const batch = await apiCallRaw<BatchResp>(page, 'POST', '/color-prices/batch-adjust', {
       items: [
         { price_id: equalId, adjustment_type: 'percentage', adjustment_value: '0.10' },
         { price_id: overId, adjustment_type: 'percentage', adjustment_value: '0.1001' },

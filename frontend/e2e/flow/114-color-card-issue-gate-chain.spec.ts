@@ -164,7 +164,7 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     expect(str(card.status), '靶卡初态必须 draft').toBe('draft');
 
     // 1) 闸门 2（库存不足）拒绝。草稿卡且库存由服务端写 0，发放数量 1 必然不可用
-    const stockReject = await apiCallExpectFail(page, 'POST', '/color-cards/list?workspace_tab=issues', {
+    const stockReject = await apiCallExpectFail(page, 'POST', '/color-cards/issues', {
       color_card_id: cardId,
       customer_id: customerId,
       issue_qty: 1,
@@ -187,7 +187,7 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     expect(str(cardAfterStockReject.status), '被拒的发放不许动色卡状态').toBe('draft');
 
     // 2) 发放数量 0 同样被闸门 2 拒（数量下限与库存充足是同一道门的两支）
-    const qtyReject = await apiCallExpectFail(page, 'POST', '/color-cards/list?workspace_tab=issues', {
+    const qtyReject = await apiCallExpectFail(page, 'POST', '/color-cards/issues', {
       color_card_id: cardId,
       customer_id: customerId,
       issue_qty: 0,
@@ -199,7 +199,7 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     await apiCall(page, 'DELETE', `/color-cards/${cardId}`, { reason: `114归档以测闸门1${tag}` });
     const archivedCard = await apiCallRaw<CardRow>(page, 'GET', `/color-cards/${cardId}`);
     expect(str(archivedCard.status), '归档后必须 archived').toBe('archived');
-    const gateOne = await apiCallExpectFail(page, 'POST', '/color-cards/list?workspace_tab=issues', {
+    const gateOne = await apiCallExpectFail(page, 'POST', '/color-cards/issues', {
       color_card_id: cardId,
       customer_id: customerId,
       issue_qty: 1,
@@ -215,7 +215,7 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     expect(toNum(cardAfterGateOne.issued_quantity), '被拒的发放不许动已发放数').toBe(0);
 
     // 4) 色卡不存在必须 404（NOT_FOUND 族，不是把缺卡当成库存不足的 400）
-    const missingCard = await apiCallExpectFail(page, 'POST', '/color-cards/list?workspace_tab=issues', {
+    const missingCard = await apiCallExpectFail(page, 'POST', '/color-cards/issues', {
       color_card_id: ABSENT_RECORD_ID,
       customer_id: customerId,
       issue_qty: 1,
@@ -224,7 +224,7 @@ test.describe.serial('114 色卡发放链门控与发放面读口', () => {
     expect(failureCode(missingCard)).toBe(APP_ERROR_CODES.NOT_FOUND);
 
     // 5) 缺体必须被请求解码门拒（400 加校验码），发放表仍 0 行
-    const noBody = await apiCallExpectFail(page, 'POST', '/color-cards/list?workspace_tab=issues');
+    const noBody = await apiCallExpectFail(page, 'POST', '/color-cards/issues');
     expect(noBody.status, `发放缺体必须 400，实际 ${noBody.status}`).toBe(400);
     expect(failureCode(noBody)).toBe(APP_ERROR_CODES.VALIDATION_ERROR);
     expect(await issueTotal(page), '被拒的缺体发放不许产生行').toBe(totalBefore);

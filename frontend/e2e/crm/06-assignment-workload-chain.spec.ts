@@ -111,7 +111,7 @@ test.describe('06 分配负载 workload 契约', () => {
       ).toBe(0);
 
       const leadNo = genCode('E2E-WLX');
-      const createdLead = await apiCall<{ id?: number }>(session.page, 'POST', '/customer?workspace_tab=leads', {
+      const createdLead = await apiCall<{ id?: number }>(session.page, 'POST', '/crm/leads', {
         lead_no: leadNo,
         lead_status: 'new',
         lead_source: 'WEBSITE',

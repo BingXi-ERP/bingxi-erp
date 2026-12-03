@@ -38,7 +38,7 @@ async function seedLead(
   leadStatus: string
 ): Promise<{ id: number; leadNo: string }> {
   const leadNo = genCode('E2E-LD');
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/customer?workspace_tab=leads', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/crm/leads', {
     lead_no: leadNo,
     lead_status: leadStatus,
     lead_source: 'WEBSITE',

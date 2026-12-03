@@ -208,7 +208,7 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
     // GanttQuery 三字段全 Option（scheduling_handler.rs:134-138），无 query 参也返回
     // 2xx 结构体（空数据 items 为空数组）→ admin 必 2xx，迁 strict，不再 optional 吞 404；
     // conflicts 后端已注册须 strict）
-    await verifyEndpointHealthy(page, '/production?workspace_tab=gantt');
+    await verifyEndpointHealthy(page, '/scheduling/gantt');
     await verifyEndpointHealthy(page, '/scheduling/conflicts');
     await verifyEndpointHealthy(page, '/scheduling/tasks?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/scheduling/history?page=1&page_size=5');
