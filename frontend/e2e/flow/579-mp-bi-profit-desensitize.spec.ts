@@ -168,7 +168,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     const permissions = await apiCallRaw<FieldPermissionRow[]>(
       page,
       'GET',
-      `/permissions?workspace_tab=fields&role_id=${biRoleId}&resource_type=bi-analysis`
+      `/field-permissions?role_id=${biRoleId}&resource_type=bi-analysis`
     );
     expect(Array.isArray(permissions), '字段权限列表必须返回裸数组').toBe(true);
     for (const field of sensitiveFields) {
@@ -200,7 +200,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     const afterRevoke = await apiCallRaw<FieldPermissionRow[]>(
       page,
       'GET',
-      `/permissions?workspace_tab=fields&role_id=${biRoleId}&resource_type=bi-analysis`
+      `/field-permissions?role_id=${biRoleId}&resource_type=bi-analysis`
     );
     expect(
       afterRevoke.find(item => item.id === totalCostPermissionId)?.is_enabled,

@@ -9,7 +9,7 @@ import { BASE_URL, loginViaUI } from './helpers';
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
-// 桌面锚点：凭证与销售分析用 el-table；BI 路由重定向到销售分析的多维分析页签，图表本体不卡片化，锚 ECharts 容器。
+// 桌面锚点：凭证与销售分析用 el-table；BI 通过销售分析工作台的多维分析页签进入，图表本体不卡片化，锚 ECharts 容器。
 const CASES = [
   {
     route: '/voucher',
@@ -26,7 +26,7 @@ const CASES = [
     desktopExits: true,
   },
   {
-    route: '/bi/sales-analysis',
+    route: '/sales-analysis?workspace_tab=main&tab=bi',
     label: 'BI 销售多维分析',
     mobile: 'bi-scroll-hint',
     desktop: '.bi-chart-container',
