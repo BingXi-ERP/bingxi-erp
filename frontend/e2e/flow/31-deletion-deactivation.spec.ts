@@ -643,7 +643,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
       '部门',
       '/departments',
       { name: `P0部门${EXT_TS}`, code: `P0-DEPT-${EXT_TS}` },
-      '/departments',
+      '/users/departments',
       `P0部门${EXT_TS}`,
       // department_handler define_crud → PaginatedResponse → {items}
       'items'
