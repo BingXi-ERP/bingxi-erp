@@ -33,13 +33,13 @@
 mod test_common;
 
 use axum::{
+    Router,
     body::Body,
     extract::State,
     http::{Method, Request, StatusCode},
-    middleware::{from_fn_with_state, Next},
+    middleware::{Next, from_fn_with_state},
     response::Response,
     routing::get,
-    Router,
 };
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::quotation_handler::{
@@ -51,7 +51,7 @@ use bingxi_backend::models::{customer, sales_quotation, sales_quotation_term, us
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{ActiveValue::Set, ColumnTrait, EntityTrait, QueryFilter};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::Arc;
 use tower::ServiceExt;
 
