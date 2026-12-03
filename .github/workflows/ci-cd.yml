@@ -2432,7 +2432,7 @@ jobs:
             echo ""
             echo "## 回归阈值"
             echo ""
-            echo "- 回归 > 10% 时 criterion 自动在日志中标记 `Performance has regressed`"
+            echo "- 回归 > 10% 时 criterion 自动在日志中标记 \`Performance has regressed\`"
             echo "- 检测到性能回归即判红（本 job 是门禁，不是信息项）"
             echo "- 详细日志见 artifacts: \`perf-bench-report\`"
           } > reports/perf-bench-report.md

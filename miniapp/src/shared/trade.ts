@@ -37,6 +37,8 @@ const COLOR_CARD_STATUSES = [
   'archived',
   'lost',
 ] as const
+export const NOTIFICATION_STATUSES = ['UNREAD', 'READ', 'PROCESSED', 'DELETED'] as const
+export const OA_ANNOUNCEMENT_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const
 
 export type SalesOrderStatus = (typeof SALES_ORDER_STATUSES)[number]
 export type SalesReturnStatus = (typeof SALES_RETURN_STATUSES)[number]
@@ -45,6 +47,8 @@ export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number]
 export type PrintTaskStatus = (typeof PRINT_TASK_STATUSES)[number]
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number]
 export type ColorCardStatus = (typeof COLOR_CARD_STATUSES)[number]
+export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number]
+export type OaAnnouncementStatus = (typeof OA_ANNOUNCEMENT_STATUSES)[number]
 
 function parseDecimal(value: string): DecimalParts {
   const normalized = value.trim()
@@ -216,4 +220,18 @@ export function normalizeProductStatus(value: string): ProductStatus {
 
 export function normalizeColorCardStatus(value: string): ColorCardStatus {
   return normalizeStatusToken(COLOR_CARD_STATUSES, value, 'color card')
+}
+
+export function normalizeNotificationStatus(value: string): NotificationStatus {
+  if (!(NOTIFICATION_STATUSES as readonly string[]).includes(value)) {
+    throw new Error(`Unknown notification status: ${value}`)
+  }
+  return value as NotificationStatus
+}
+
+export function normalizeOaAnnouncementStatus(value: string): OaAnnouncementStatus {
+  if (!(OA_ANNOUNCEMENT_STATUSES as readonly string[]).includes(value)) {
+    throw new Error(`Unknown OA announcement status: ${value}`)
+  }
+  return value as OaAnnouncementStatus
 }

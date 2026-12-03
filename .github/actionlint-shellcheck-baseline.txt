@@ -27,7 +27,6 @@
 .github/workflows/ci-cd.yml|44:6|SC2086
 .github/workflows/ci-cd.yml|4:30|SC2086
 .github/workflows/ci-cd.yml|50:6|SC2086
-.github/workflows/ci-cd.yml|54:41|SC2006
 .github/workflows/ci-cd.yml|5:1|SC2034
 .github/workflows/dead-code-audit.yml|2:31|SC2086
 .github/workflows/e2e-batch.yml|1:1|SC2129

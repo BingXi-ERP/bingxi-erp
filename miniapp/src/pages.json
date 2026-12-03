@@ -167,6 +167,25 @@
       "style": {
         "navigationBarTitleText": "销售排行"
       }
+    },
+    {
+      "path": "features/notifications/pages/center/index",
+      "style": {
+        "enablePullDownRefresh": true,
+        "navigationBarTitleText": "消息中心"
+      }
+    },
+    {
+      "path": "features/notifications/pages/list/index",
+      "style": {
+        "navigationBarTitleText": "消息列表"
+      }
+    },
+    {
+      "path": "features/notifications/pages/detail/index",
+      "style": {
+        "navigationBarTitleText": "消息详情"
+      }
     }
   ],
   "tabBar": {

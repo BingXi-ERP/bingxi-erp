@@ -216,3 +216,83 @@ Phase 2 范围：工作台、订单列表/详情/建单/收款/打印、客户�
 - 剩余 moderate/low 漏洞已分类，但需随工具链升级持续治理；它们本次不作为 critical/high 门禁放行理由。
 - 当前英文文案尚未展开；中文默认与后续多语言结构是 Phase 1 口径，不据此声称全量多语言验收完成。
 - 旧 `miniprogram/` 未改动，但本次没有重新构建旧版，因此只证明“未改”，不证明“重新可部署”。
+
+## 10. 阶段 3 消息/通知切片：Task 5 交付记录
+
+### 10.1 范围与结论
+
+- 复验时间：2026-12-01（本机 UTC+08:00）。工作树 `E:/work/bingxi/wt-miniapp-phase3`，分支 `feat/miniapp-phase3-notifications`。
+- 规格：[阶段 3 消息/通知设计](../superpowers/specs/2026-11-30-miniapp-phase3-notifications-design.md)；计划：[阶段 3 消息/通知实施计划](../superpowers/plans/2026-11-30-miniapp-phase3-notifications.md)。
+- 本次仅交付 Task 5 Step 1 运行时用例源码、Step 3 完整静态门和 Step 4 验收记录；静态收集到 9 条通知运行时用例，不代表执行通过。
+- **本机 MCP 待重连验收，完整业务 E2E 未执行**。本次未连接开发者工具、未验证 `loginExpired=false`、currentPage/pageStack、WXML、截图或真实 `wx.login` code；不沿用阶段 1 的历史证据冒充本切片证据。
+- 总体状态继续为 **BLOCKED / NOT ACCEPTED**，不得合并或发布。消息/通知只是阶段 3 的一个切片，不据此宣称阶段 3 或阶段 4 完成。
+- 未执行 push、创建/更新 PR 或合并；未生成计划中的仓库外 PR 正文源 `E:/tmp/pr-phase3-notifications-body.md`。指定任务报告是唯一获准写入主工作树的文件。
+
+### 10.2 提交与保护范围
+
+本切片代码以 `901ac3d2129678b827d8a510c77d19341340dd8e` 为基线；本轮静态复验的源码 HEAD 为 `53d4d322f551bcc673109552d74dba51ad1663da`，加上本次新增的 `miniapp/tests/e2e/notifications.spec.ts`。本记录与运行时用例由后续 `test(miniapp): 补齐消息通知运行时验收证据` 提交承载，最终完整 SHA 登记在 Task 5 报告中；本地结果不是该提交的 CI 结论。
+
+| 范围 | 提交 | 说明 |
+| --- | --- | --- |
+| 后端安全与契约 | `7715df398`、`e4ab60b0a` | 精确通知已读权限、状态推进、OA 读者可见性及查询类型收口 |
+| 共享契约与富文本 | `aab10f47a`、`e279e95f6` | 通知/OA schema、词表、安全富文本与 href 标签边界 |
+| 数据服务与并发 | `3f96d9b0b`、`07207739f` | 真实 service、composable、旧请求防覆盖 |
+| 页面与未知态 | `587ca694e`、`cc0d51971` | 三页、导航、未读回读失败保留未知态 |
+| 静态门发现的源码修复 | `53d4d322f` | 工作台通过通知 feature 公开入口导入 service，未放宽架构判定器 |
+
+相对上述基线，`miniprogram/` 与 `.github/workflows/ci-cd.yml` 的 `git diff --name-only` 均为空。本任务没有改后端 URL、权限配置或 CI 工作流；角色权限只在将来实际运行用例时为新建的专用测试角色设置。
+
+### 10.3 静态验证证据
+
+命令均在指定工作树执行；完整静态门是本任务明确授权的本地例外（包含 Vitest 和微信构建），不是允许启动本地后端或运行业务 E2E。
+
+| 检查 | 本次结果 | 边界 |
+| --- | --- | --- |
+| 干净生成清单起点 | 执行 `rm -f miniapp/src/manifest.json`，随后 `MINIAPP_SKIP_INSTALL=1 npm --prefix miniapp run check:static` | 不重装依赖；manifest 为生成文件，不提交 |
+| TypeScript / ESLint / Prettier | 全部退出码 0 | 覆盖新 E2E 源码，但不执行其测试钩子 |
+| 完整单元/契约测试 | **48 files / 728 tests passed** | 默认 Vitest 只包含 unit/contract，不包含运行时 E2E |
+| API 契约 | `MINIAPP_CONTRACT calls=62 failures=0` | 通知 `data.list` 与公告 `data.items` 分别建模 |
+| 页面 | `MINIAPP_PAGES declared=24 missing=0` | 消息中心、列表、详情三个新页面均已注册 |
+| 架构 / 源码 | `MINIAPP_ARCHITECTURE_OK`、`MINIAPP_SOURCE_SCAN_OK` | 首次架构门发现工作台跨 feature 内部导入，修正 import 后完整复跑通过 |
+| 微信构建 / 包体积 | `DONE Build complete.`；`MINIAPP_SIZE totalKb=684 limitKb=2048` | 真实静态门产物；未在开发者工具打开，不是运行时证据 |
+| 完整静态门 | **`MINIAPP_STATIC_GREEN`，退出码 0** | 不覆盖 npm audit 或远程 CI，不能据此声称新 HEAD CI 全绿 |
+| 路由快照 | `node frontend/scripts/route-snapshot.mjs --check` 退出码 0，**1852 条端点逐字节一致** | 没有重写快照 |
+| Rust 格式 | backend 下全部 **1983 个跟踪 `.rs` 文件 / 20 批 / 0 失败** | `rustfmt --check --edition 2024 --config-path backend/rustfmt.toml`，每批最多 100 文件；不代表 Rust 类型或 PostgreSQL 集成测试通过 |
+| 运行时用例收集 | `vitest list --config vitest.e2e.config.ts tests/e2e/notifications.spec.ts --json` 退出码 0，**9 条** | 仅收集，beforeAll、HTTP、PostgreSQL 和 automator 均未运行 |
+
+Rust 命令适配记录：计划原文根目录 `cargo fmt --all --check` 因根目录没有 `Cargo.toml` 退出 1；加 `--manifest-path backend/Cargo.toml` 后因 Windows `os error 206` 退出 1。没有删除检查范围或更改格式配置，而是按仓库 Windows 约定对 backend（含 migration）的全量跟踪 Rust 文件分批检查，最终 0 失败。
+
+最终完整复跑前曾出现一次既有基础设施测试失败：`tests/unit/automator-startup.test.ts` 的 `re-enables the service port after first-run user data migration` 在 15000ms 内未读到 `.ide`，该轮为 727 passed / 1 failed，未进入后续门。日志只有 `IDE launch count: 1`；结合该夹具的 200ms warmup 及启动脚本杀进程后仅重启一次的流程，证据指向 Windows 子进程启动/首次迁移夹具的时序竞争，未据此宣称根因已完整实测或修复。未修改测试源码、断言、超时或重试设置；同一场景定向复测为 1 passed（其余 23 条因定向筛选未选中，非完整门通过），随后单独完整复跑为 48 files / 728 passed、`MINIAPP_STATIC_GREEN`。该历史间歇失败仍登记为 concern，不用最终成功抹去失败事实。
+
+未消除的工具链警告如实保留：既有组件单测的 `Failed to resolve component: picker`，以及 Zod 的两处 Rollup 注释位置警告；本任务未抑制警告，也不把这些警告描述为已修复。静态门退出码为 0 不等于无警告。
+
+### 10.4 运行时用例与执行前置条件
+
+`miniapp/tests/e2e/notifications.spec.ts` 定义以下 9 条用例，**全部未执行**：
+
+1. 真实密码登录后点击工作台消息入口，中心未读数等于完整分页读取的 UNREAD 列表数量，中心卡片与真实第一页一致。
+2. 打开唯一测试未读通知详情，以 PostgreSQL `status=READ` / `read_at`、后端列表及返回中心角标共同证明自动已读；不把详情返回的旧快照误判为失败。
+3. 点击列表删除按钮并操作原生确认框，核对 PostgreSQL `DELETED`、后端全分页列表消失、UI 卡片消失、未读数递减且不增加。
+4. 无 `oa-announcements:read` 的专用角色看不到公告 tab，真实 OA 列表请求为 403。
+5. 普通读者读取真实存在的草稿详情为 404，且草稿不在其列表中。
+6. `ALL` 对两个不同部门/角色的普通读者均可见，列表与详情一致，命中读者的小程序公告详情可渲染。
+7. `DEPT` 对命中部门读者可见；未命中读者列表无该 ID、详情为 404。
+8. `ROLE` 对命中角色读者可见；未命中读者列表无该 ID、详情为 404。
+9. `CUSTOM` 对指定用户可见；其他读者列表无该 ID、详情为 404。
+
+执行前必须人工确认：
+
+- 微信开发者工具 MCP 已重连且已登录；导入本切片真实 `miniapp/dist/build/mp-weixin` 产物，使用真实测试 AppID，完成登录态、页面栈、WXML、截图和 `wx.login` code 的脱敏取证。
+- 后端运行在隔离、已迁移的 PostgreSQL 测试库上；事件通知服务已启用。禁止连接生产或业务共享环境：发布 `ALL` 公告会真实通知该测试库的所有用户。
+- 配置 `E2E_BASE_URL`、`E2E_USERNAME`、`E2E_PASSWORD`、`MINIAPP_AUTOMATOR_WS`，与既有 E2E runner 一致。管理员凭据只用于真实 API 创建唯一测试角色、部门、用户、通知及公告；不修改既有角色权限。小程序构建使用的 API origin 必须与此后端相同。
+- 另配置 `E2E_NOTIFICATION_DATABASE_URL`，指向同一个数据库；数据库名必须以 `_test` 结尾，PATH 中必须有 `psql`。用例以只读 psql 查询 PostgreSQL 版本、用户落库及通知状态；连接凭据不进入日志、命令参数或仓库。前置条件缺失直接失败，不 skip、不回退 SQLite。
+- 每次运行使用 UUID 隔离用户/角色/部门/标题；列表完整翻页、校验分页与 ID 去重，不假设共享列表只有一行。不使用网络路由拦截、`wx.request` mock、伪登录或伪响应；删除操作使用 automator 原生确认框，不 mock 弹窗。
+- 测试数据保留在隔离测试库以供失败诊断，日志记录 runId 与实体 ID，由测试负责人后续清理；此行为不是业务数据清理授权。MCP 重连并完成上述准备后，通知定向执行命令为从 `miniapp/` 运行 `node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts tests/e2e/notifications.spec.ts`；全量入口仍为 `npm --prefix miniapp run test:e2e`，本次两者均未执行。
+
+### 10.5 仍未完成的验收
+
+- **本机 MCP 待重连验收，完整业务 E2E 未执行**；9 条运行时用例只有源码及静态收集证据，原生确认框和真实 UI 行为尚未实测。
+- 自审核对已安装的 `miniprogram-automator/out/Page.js`：`Page.waitFor(string)` 等待的是元素选择器，不是路由。既有 `tests/e2e/automator.ts` 的登录/工作台 helper 把路由字符串传入该方法，本次通知用例不复用这些 helper，而是单独断言真实 currentPage/pageStack，再等待元素；既有 smoke、微信登录、销售退货用例未在本任务扩展修复。后续运行全量 `test:e2e` 前需单独处理该历史基础设施问题，不能让它阻断后把通知用例记为已执行。
+- 当前最终 head 的 `miniapp-checks`、Windows Rust/微信构建及后端 PostgreSQL 集成测试 CI 均待授权推送后取证；没有 workflow run 或远程全绿声明。
+- 真机微信手机号授权、正式 AppID、全量权限矩阵、异常态、195 页对照、性能、安全及发布验收仍未完成。
+- 阶段 3 的数据中心、需求、营销、个人中心族、设置/设备、搜索/注册及阶段 4 的全量验收继续按后续切片推进。

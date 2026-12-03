@@ -437,6 +437,13 @@ impl NotificationService {
             return Err(AppError::permission_denied("无权操作此通知"));
         }
 
+        // 状态机正向推进只允许 UNREAD→READ：PROCESSED 是业务处理的终态（由处理动作
+        // 写入 processed_at），点开详情/批量已读不得把它降级为 READ 并覆盖时间戳；
+        // READ 重入也直接幂等返回，不再空刷 updated_at。
+        if notification.status != NotificationStatus::Unread {
+            return Ok(());
+        }
+
         let mut active_model: notification::ActiveModel = notification.into();
         active_model.status = Set(NotificationStatus::Read);
         active_model.read_at = Set(Some(Utc::now()));

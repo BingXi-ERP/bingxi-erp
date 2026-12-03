@@ -304,6 +304,22 @@ pub fn extract_action_from_path(path: &str) -> Option<String> {
             return Some(ACTION_UPDATE.to_string());
         }
     }
+    // 通知"已读"族端点派生 read 动作：POST /notifications/{id}/read、POST
+    // /notifications/batch-read、POST /notifications/read-all 是用户对自己收件箱的
+    // 状态推进（UNREAD→READ），不是新建资源。若不在此点名，末段 read/batch-read/
+    // read-all 均不在动作关键字表，回落到方法派生后 POST 得 create——用户仅持
+    // notifications:read 时标记已读必 403，或反过来被迫给用户角色授 notifications:create。
+    // 限定资源段为 notifications 且 ID 腿必须为纯数字，避免污染其它域的 /read 类路径
+    // （如 /sales/orders/{id}/read 仍按 None 回落方法派生）。
+    let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
+    let notification_read = match (parts.len(), last_segment) {
+        (6, "read") if parts[3] == "notifications" && parts[4].parse::<i32>().is_ok() => true,
+        (5, "batch-read" | "read-all") if parts[3] == "notifications" => true,
+        _ => false,
+    };
+    if notification_read {
+        return Some(ACTION_READ.to_string());
+    }
     if let Some((_, action)) = PATH_ACTION_SEGMENT_MAP
         .iter()
         .find(|(seg, _)| *seg == last_segment)
@@ -646,7 +662,10 @@ async fn is_action_denied_for_role(
     false
 }
 
-async fn check_permission(
+/// 判定角色是否持有 `resource_type:action`（含 admin 短路、print/export 黑名单与
+/// 记录级垂直越权匹配）。`pub(crate)` 供 handler 层复用同一权限事实源（如 OA 公告
+/// 的"可管理"判定），禁止各 handler 另写一套角色/权限查询。
+pub(crate) async fn check_permission(
     db: &sea_orm::DatabaseConnection,
     role_id: i32,
     resource_type: &str,

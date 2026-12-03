@@ -118,7 +118,8 @@ impl AuthService {
     /// 静态方法：验证 JWT 令牌
     /// 不依赖 AuthService 实例，使用提供的密钥验证令牌；用于密钥轮换场景（先尝试当前密钥，失败后再尝试旧密钥）；# 参数；`token`: JWT 令牌字符串；`secret`: JWT 密钥；# 返回；`Ok(claims)`: 验证成功，返回令牌声明；`Err(AuthError::InvalidToken)`: 令牌无效或已过期
     pub fn validate_token_static(token: &str, secret: &str) -> Result<AppClaims, AuthError> {
-        let decoding_key = DecodingKey::from_secret(secret.as_bytes());
+        let decoding_key = DecodingKey::from_secret(secret.as_bytes())
+            .map_err(|e| AuthError::InvalidToken(e.to_string()))?;
         let mut validation = Validation::new(Algorithm::HS256);
         validation.validate_exp = true;
         // P2 7-10 修复：leeway 从 60 秒降至 5 秒，避免 Token 过期后仍有 60 秒有效窗口
