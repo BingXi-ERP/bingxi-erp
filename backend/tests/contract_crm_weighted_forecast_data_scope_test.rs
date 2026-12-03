@@ -35,7 +35,7 @@ use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::models::crm_opportunity;
 use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
-use sea_orm::{ActiveModelTrait, ConnectionTrait, DbBackend, Set, Statement};
+use sea_orm::{ActiveModelTrait, ConnectionTrait, Set};
 use serde_json::{Value as Json, json};
 use std::sync::Arc;
 use tower::ServiceExt;

@@ -50,7 +50,6 @@ const USER_B: i32 = 60;
 const USER_OUTSIDE: i32 = 70;
 const DEPT_A: i32 = 1;
 const DEPT_OUTSIDE: i32 = 2;
-const TS: &str = "2026-12-01T00:00:00Z";
 
 fn auth_for(
     user_id: i32,

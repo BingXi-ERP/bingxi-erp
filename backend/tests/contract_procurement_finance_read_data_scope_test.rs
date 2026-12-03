@@ -37,10 +37,7 @@ use bingxi_backend::models::{cost_collection, product, purchase_price, supplier,
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
-use sea_orm::{
-    ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
-    QuerySelect,
-};
+use sea_orm::{ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, QuerySelect};
 use serde_json::{Value as Json, json};
 use std::sync::Arc;
 use tower::ServiceExt;
@@ -386,7 +383,6 @@ async fn seed_price(
         rejected_reason: Set(None),
         created_by: Set(owner),
         created_at: Set(now()),
-        updated_at: Set(now()),
         ..Default::default()
     }
     .insert(db.as_ref())

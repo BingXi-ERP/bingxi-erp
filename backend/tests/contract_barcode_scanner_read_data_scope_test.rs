@@ -32,7 +32,7 @@ mod test_common;
 use axum::{
     Router,
     body::Body,
-    http::{Method, Request, StatusCode, header},
+    http::{Method, Request, StatusCode},
     response::Response,
     routing::get,
 };
