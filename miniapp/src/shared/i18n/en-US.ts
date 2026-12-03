@@ -15,6 +15,17 @@ export const enUS = {
     empty: 'No data',
     error: 'Failed to load, please retry',
     retry: 'Retry',
+    errors: {
+      unauthorized: 'Your session has expired, please sign in again',
+      forbidden: 'Your account does not have permission for this action',
+      notFound: 'The requested data does not exist or was deleted',
+      validation: 'The submitted content failed validation, check and retry',
+      business: 'Business processing failed, retry or contact an administrator',
+      network: 'Network connection failed, check your connection and retry',
+      invalidResponse: 'The service returned an unparsable response',
+      unknown: 'Operation failed, please retry',
+      server: 'The service is temporarily unavailable, please retry later',
+    },
   },
   login: {
     subtitle: 'Sign in to enter the workspace',

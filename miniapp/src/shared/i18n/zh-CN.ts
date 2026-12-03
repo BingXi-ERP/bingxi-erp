@@ -10,6 +10,17 @@ export const zhCN = {
     empty: '暂无数据',
     error: '加载失败，请重试',
     retry: '重试',
+    errors: {
+      unauthorized: '登录状态已失效，请重新登录',
+      forbidden: '当前账号没有该操作的权限',
+      notFound: '请求的数据不存在或已删除',
+      validation: '提交内容未通过校验，请检查后重试',
+      business: '业务处理失败，请重试或联系管理员',
+      network: '网络连接失败，请检查网络后重试',
+      invalidResponse: '服务返回了无法解析的响应',
+      unknown: '操作失败，请重试',
+      server: '服务暂时不可用，请稍后重试',
+    },
   },
   login: {
     subtitle: '登录后进入工作台',
