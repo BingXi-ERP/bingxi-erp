@@ -62,7 +62,7 @@ fn scope_ctx(scope: DataScope, user_id: i32, dept_ids: Vec<i32>) -> DataScopeCon
         scope,
         user_id,
         department_id: dept_ids.first().copied(),
-        dept_ids,
+        dept_ids: dept_ids.clone(),
         dept_member_user_ids: dept_ids.clone(),
     }
 }
