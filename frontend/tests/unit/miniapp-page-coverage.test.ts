@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Task 10 静态覆盖锁：逐页审计台账必须覆盖最终声明页、PR #1418 消息通知页与旧小程序 195 页审计集。
+// Task 10 静态覆盖锁：逐页审计台账必须覆盖最终声明页、消息通知三页与旧小程序 195 页审计集。
 const read = (file: string) =>
   readFileSync(resolve(process.cwd(), '..', file), 'utf8').replace(/\r\n/g, '\n');
 

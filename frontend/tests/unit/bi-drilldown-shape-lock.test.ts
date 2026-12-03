@@ -108,11 +108,12 @@ describe('BI 订单钻取形状锁（后端构造点 ↔ 前端声明 ↔ 消费
     // 外层信封是对象：两键（*_id + orders），不是裸数组
     expect([...customerOuterKeys].sort()).toEqual(['customer_id', 'orders']);
     expect([...productOuterKeys].sort()).toEqual(['orders', 'product_id']);
-    // 金额/数量出 JSON number 的载体证据：dec_to_f64；date 出字符串的载体证据：format("%Y-%m-%d")
-    expect(customerFnBody).toContain('dec_to_f64(r.amount)');
+    // 金额经 dec_to_money_string 出十进制文本、数量经 dec_to_f64 出 JSON number；
+    // date 出字符串的载体证据：format("%Y-%m-%d")
+    expect(customerFnBody).toContain('dec_to_money_string(r.amount)');
     expect(customerFnBody).toContain('d.format("%Y-%m-%d")');
     expect(productFnBody).toContain('dec_to_f64(r.quantity)');
-    expect(productFnBody).toContain('dec_to_f64(r.amount)');
+    expect(productFnBody).toContain('dec_to_money_string(r.amount)');
   });
 
   it('前端声明：行/载荷键集 ⊆ 后端构造点键集，且零幽灵键、零索引签名', () => {
@@ -155,9 +156,10 @@ describe('BI 订单钻取形状锁（后端构造点 ↔ 前端声明 ↔ 消费
       '[key: string]'
     );
     expect(tsInterfaceBody(BI_API_SRC, 'DrilldownProductOrderItem')).not.toContain('[key: string]');
-    // 类型逐键钉死：dec_to_f64 出数 ⇒ number；date 为字符串
+    // 类型逐键钉死：dec_to_money_string 出十进制文本 ⇒ amount: BiMoney；
+    // quantity 经 dec_to_f64 出数 ⇒ number；date 为字符串
     expect(tsInterfaceBody(BI_API_SRC, 'DrilldownCustomerOrderItem')).toMatch(
-      /^ {2}amount: number;$/m
+      /^ {2}amount: BiMoney;$/m
     );
     expect(tsInterfaceBody(BI_API_SRC, 'DrilldownCustomerOrderItem')).toMatch(
       /^ {2}date: string;$/m
@@ -166,7 +168,7 @@ describe('BI 订单钻取形状锁（后端构造点 ↔ 前端声明 ↔ 消费
       /^ {2}quantity: number;$/m
     );
     expect(tsInterfaceBody(BI_API_SRC, 'DrilldownProductOrderItem')).toMatch(
-      /^ {2}amount: number;$/m
+      /^ {2}amount: BiMoney;$/m
     );
     // API 函数返回类型必须是对象载荷信封，不得回流数组形态声明
     expect(BI_API_SRC).toContain('BiEnvelope<CustomerOrderDrilldown>');
@@ -199,8 +201,8 @@ describe('BI 订单钻取形状锁（后端构造点 ↔ 前端声明 ↔ 消费
   it('检测力自证：复现历史失配形态的夹具必被上述判据抓到（防判据静默失效）', () => {
     // 夹具 A：把幽灵键 order_no 加回行声明，子集判据必须抓到
     const mutatedRow = BI_API_SRC.replace(
-      '  amount: number;\n  date: string;',
-      '  amount: number;\n  order_no: string;\n  date: string;'
+      '  amount: BiMoney;\n  date: string;',
+      '  amount: BiMoney;\n  order_no: string;\n  date: string;'
     );
     expect(mutatedRow, '夹具替换本身必须生效').not.toBe(BI_API_SRC);
     const mutatedKeys = tsInterfaceKeys(mutatedRow, 'DrilldownCustomerOrderItem');

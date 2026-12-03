@@ -44,9 +44,9 @@
 | features/search/pages/result/index | search | manual-review | /api/v1/erp/search/customers, /api/v1/erp/search/doc-types, /api/v1/erp/search/products, /api/v1/erp/search/sales-orders | read | NOT ACCEPTED（静态盘点，无运行时证据） | miniapp/src/features/search/pages/result/index.vue |
 | features/workspace/pages/index/index | workspace | orders:read | /api/v1/erp/dashboard/overview | read | NOT ACCEPTED（静态盘点，无运行时证据） | miniapp/src/features/workspace/pages/index/index.vue |
 | pages/login/index | legacy | manual-review | legacy-only | legacy-call | NOT ACCEPTED（静态盘点，无运行时证据） | miniapp/src/pages/login/index.vue |
-| features/notifications/pages/center/index | notifications | manual-review | PR #1418 消息通知切片 | read+write | NOT ACCEPTED（当前工作树未检出 PR #1418 页面与源码） | PR #1418：当前分支未检出（pages.json 与源码缺失） |
-| features/notifications/pages/list/index | notifications | manual-review | PR #1418 消息通知切片 | read+write | NOT ACCEPTED（当前工作树未检出 PR #1418 页面与源码） | PR #1418：当前分支未检出（pages.json 与源码缺失） |
-| features/notifications/pages/detail/index | notifications | manual-review | PR #1418 消息通知切片 | read+write | NOT ACCEPTED（当前工作树未检出 PR #1418 页面与源码） | PR #1418：当前分支未检出（pages.json 与源码缺失） |
+| features/notifications/pages/center/index | notifications | manual-review | PR #1418 消息通知切片 | read+write | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/notifications/pages/center/index.vue |
+| features/notifications/pages/list/index | notifications | manual-review | PR #1418 消息通知切片 | read+write | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/notifications/pages/list/index.vue |
+| features/notifications/pages/detail/index | notifications | manual-review | PR #1418 消息通知切片 | read+write | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/notifications/pages/detail/index.vue |
 | components/search-new-bar/index | legacy | not-applicable | manual-review | no-static-call | NOT ACCEPTED（静态盘点，无运行时证据） | docs/plans/miniapp-backend-gap-ledger.md; legacy-source-not-checked-out |
 | packageA/pages/banner/intro/index | legacy | not-applicable | manual-review | no-static-call | NOT ACCEPTED（静态盘点，无运行时证据） | docs/plans/miniapp-backend-gap-ledger.md; legacy-source-not-checked-out |
 | packageA/pages/bddintro/index | legacy | not-applicable | manual-review | no-static-call | NOT ACCEPTED（静态盘点，无运行时证据） | docs/plans/miniapp-backend-gap-ledger.md; legacy-source-not-checked-out; ledger-only（当前 app.json 未声明） |
