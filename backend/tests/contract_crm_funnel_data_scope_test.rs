@@ -58,12 +58,21 @@ fn as_amount(v: &JsonValue, key: &str) -> f64 {
 }
 
 fn scope_ctx(scope: DataScope, user_id: i32, dept_ids: Vec<i32>) -> DataScopeContext {
+    member_scope_ctx(scope, user_id, dept_ids, vec![user_id])
+}
+
+fn member_scope_ctx(
+    scope: DataScope,
+    user_id: i32,
+    dept_ids: Vec<i32>,
+    dept_member_user_ids: Vec<i32>,
+) -> DataScopeContext {
     DataScopeContext {
         scope,
         user_id,
         department_id: dept_ids.first().copied(),
-        dept_ids: dept_ids.clone(),
-        dept_member_user_ids: dept_ids.clone(),
+        dept_ids,
+        dept_member_user_ids,
     }
 }
 
@@ -322,7 +331,12 @@ async fn forecast_accuracy_applies_owner_and_department_data_scope() {
         svc.forecast_accuracy(
             year,
             month,
-            Some(&scope_ctx(DataScope::Dept, OWNER_A, vec![1])),
+            Some(&member_scope_ctx(
+                DataScope::Dept,
+                OWNER_A,
+                vec![1],
+                vec![OWNER_A, OWNER_C],
+            )),
         )
         .await
         .expect("dept 预测应成功"),
@@ -429,9 +443,17 @@ async fn conversion_rate_analysis_applies_owner_and_department_data_scope() {
 
     // dept：本人 + 同部门他人
     let result = json(
-        svc.conversion_rate_analysis(12, Some(&scope_ctx(DataScope::Dept, OWNER_A, vec![1])))
-            .await
-            .expect("dept 转化率应成功"),
+        svc.conversion_rate_analysis(
+            12,
+            Some(&member_scope_ctx(
+                DataScope::Dept,
+                OWNER_A,
+                vec![1],
+                vec![OWNER_A, OWNER_C],
+            )),
+        )
+        .await
+        .expect("dept 转化率应成功"),
     );
     assert_eq!(
         as_count(&result, "total_opportunities"),
@@ -563,7 +585,12 @@ async fn sales_funnel_report_applies_multi_table_data_scope() {
         svc.sales_funnel_report(
             None,
             None,
-            Some(&scope_ctx(DataScope::Dept, OWNER_A, vec![1])),
+            Some(&member_scope_ctx(
+                DataScope::Dept,
+                OWNER_A,
+                vec![1],
+                vec![OWNER_A, OWNER_C],
+            )),
         )
         .await
         .expect("dept 漏斗应成功"),

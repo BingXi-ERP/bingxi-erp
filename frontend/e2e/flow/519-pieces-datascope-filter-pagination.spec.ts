@@ -168,77 +168,92 @@ test.describe('匹号列表：数据范围 × 精确筛选 × 分页 total 同�
       expect(Number(row.length), `匹 ${row.id} 米数必须为 120`).toBe(120);
     }
 
-    const salesCredential = getRoleCredential('salesperson');
+    const isolatedCredential = getRoleCredential('inventory_manager');
     expect(
-      salesCredential,
-      'salesperson 角色凭证未就绪，不能把 setup 缺陷伪装成隔离通过'
+      isolatedCredential,
+      '仓管角色凭证未就绪，不能把 setup 缺陷伪装成隔离通过'
     ).not.toBeNull();
-    if (!salesCredential) return;
+    if (!isolatedCredential) return;
 
-    const salesSession = await loginInIsolatedContext(
+    const isolatedSession = await loginInIsolatedContext(
       browser,
-      salesCredential.username,
-      salesCredential.password
+      isolatedCredential.username,
+      isolatedCredential.password
     );
     try {
-      const salesperson = await apiCallRaw<{ id: number }>(salesSession.page, 'GET', '/auth/me');
-      expect(salesperson.id, '业务员隔离会话必须回读有效账号 ID').toBeGreaterThan(0);
-      expect(salesperson.id, '跨账号用例不得复用管理员身份').not.toBe(admin.id);
-      const salespersonMissingTrace = await apiCallExpectFail(
-        salesSession.page,
+      const isolated = await apiCallRaw<{ id: number }>(
+        isolatedSession.page,
+        'GET',
+        '/auth/me'
+      );
+      expect(isolated.id, '仓管隔离会话必须回读有效账号 ID').toBeGreaterThan(0);
+      expect(isolated.id, '跨账号用例不得复用管理员身份').not.toBe(admin.id);
+      const isolatedMissingTrace = await apiCallExpectFail(
+        isolatedSession.page,
         'GET',
         missingTracePath
       );
       expect(
-        salespersonMissingTrace.status,
-        '业务员必须能进入追溯处理器，不能用 RBAC 全拒绝冒充对象隔离'
+        isolatedMissingTrace.status,
+        '仓管必须能进入追溯处理器，不能用 RBAC 全拒绝冒充对象隔离'
       ).toBe(404);
       expect(
-        failureCode(salespersonMissingTrace),
+        failureCode(isolatedMissingTrace),
         '追溯入口可达必须由统一 NOT_FOUND 信封证明'
       ).toBe(APP_ERROR_CODES.NOT_FOUND);
-      const salespersonMissingPrint = await apiCallExpectFail(
-        salesSession.page,
+      const isolatedMissingPrint = await apiCallExpectFail(
+        isolatedSession.page,
         'GET',
         missingPrintPath
       );
       expect(
-        salespersonMissingPrint.status,
-        '业务员必须能进入标签处理器，不能用打印 RBAC 全拒绝冒充对象隔离'
+        isolatedMissingPrint.status,
+        '仓管必须能进入标签处理器，不能用打印 RBAC 全拒绝冒充对象隔离'
       ).toBe(404);
       expect(
-        failureCode(salespersonMissingPrint),
+        failureCode(isolatedMissingPrint),
         '标签入口可达必须由统一 NOT_FOUND 信封证明'
       ).toBe(APP_ERROR_CODES.NOT_FOUND);
-      const selfResult = await fetchPiecePage(salesSession.page, {
+      const selfResult = await fetchPiecePage(isolatedSession.page, {
         ...exactFilter,
         page: 1,
         page_size: 100,
       });
-      expect(selfResult.items.length, 'salesperson(self) 不得看到 admin 拥有的匹').toBe(0);
-      expect(selfResult.total, 'salesperson(self) 的 total 必须与可见行同口径为 0').toBe(0);
+      expect(selfResult.items.length, '仓管(self) 不得看到 admin 拥有的匹').toBe(0);
+      expect(
+        selfResult.total,
+        '仓管(self) 的 total 必须与可见行同口径为 0'
+      ).toBe(0);
       for (const piece of seeded) {
         const forbidden = await apiCallExpectFail(
-          salesSession.page,
+          isolatedSession.page,
           'GET',
           `/inventory/pieces/${piece.id}/trace`
         );
-        expect(forbidden.status, '列表不可见的匹不能通过按 ID 追溯绕过数据范围').toBe(403);
-        expect(failureCode(forbidden), '追溯越权必须返回统一 FORBIDDEN 错误码').toBe(
-          APP_ERROR_CODES.FORBIDDEN
-        );
+        expect(
+          forbidden.status,
+          '列表不可见的匹不能通过按 ID 追溯绕过数据范围'
+        ).toBe(403);
+        expect(
+          failureCode(forbidden),
+          '追溯越权必须返回统一 FORBIDDEN 错误码'
+        ).toBe(APP_ERROR_CODES.FORBIDDEN);
         const forbiddenPrint = await apiCallExpectFail(
-          salesSession.page,
+          isolatedSession.page,
           'GET',
           `/inventory/pieces/${piece.id}/print`
         );
-        expect(forbiddenPrint.status, '列表不可见的匹不能通过按 ID 打印泄漏标签数据').toBe(403);
-        expect(failureCode(forbiddenPrint), '打印越权必须返回统一 FORBIDDEN 错误码').toBe(
-          APP_ERROR_CODES.FORBIDDEN
-        );
+        expect(
+          forbiddenPrint.status,
+          '列表不可见的匹不能通过按 ID 打印泄漏标签数据'
+        ).toBe(403);
+        expect(
+          failureCode(forbiddenPrint),
+          '打印越权必须返回统一 FORBIDDEN 错误码'
+        ).toBe(APP_ERROR_CODES.FORBIDDEN);
       }
     } finally {
-      await salesSession.close();
+      await isolatedSession.close();
     }
   });
 
