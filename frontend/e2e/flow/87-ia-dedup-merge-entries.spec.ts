@@ -51,12 +51,12 @@ test.describe('同域多入口合并后的唯一入口', () => {
       '/bi/sales-analysis 已下架，销售分析工作台的多维分析页签应可直接打开'
     );
 
-    await page.goto(`${BASE_URL}/ar-reconciliation/enhanced`);
+    await page.goto(`${BASE_URL}/ar?workspace_tab=reconciliation`);
     await expectPageLocation(
       page,
       '/ar',
-      '?workspace_tab=reconciliation&tab=enhanced',
-      '/ar-reconciliation/enhanced 应重定向到应收工作台的增强对账状态'
+      '?workspace_tab=reconciliation',
+      '/ar-reconciliation/enhanced 已下架，应收工作台的对账页签应可直接打开'
     );
   });
 
