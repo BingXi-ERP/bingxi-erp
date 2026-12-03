@@ -853,7 +853,7 @@ test.describe('SKU 对照表 - 转采购翻译 hook', () => {
         await apiCallRaw<{ items: Array<{ id: number }> }>(
           page,
           'GET',
-          '/users?workspace_tab=departments&page=1&page_size=1'
+          '/departments?page=1&page_size=1'
         )
       )?.items?.[0]?.id ?? 0;
     salesOrderId =

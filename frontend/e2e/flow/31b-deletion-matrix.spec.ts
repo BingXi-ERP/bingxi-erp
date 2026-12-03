@@ -411,7 +411,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: '部门',
-      createApi: '/users?workspace_tab=departments',
+      createApi: '/departments',
       payload: { name: `P0部门${TS}`, description: 'P0部门描述' },
     },
     {
@@ -487,7 +487,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: '角色',
-      createApi: '/users?workspace_tab=roles',
+      createApi: '/roles',
       // role_handler::list_roles → ApiResponse<RoleListResponse{roles}> → data={roles}
       listKey: 'roles',
       // role_permission_service.rs:153-159 要求 code 仅含小写字母/数字/下划线且长度 3-50。
@@ -1222,12 +1222,12 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     test.setTimeout(90_000);
     const codeA = `p0ra_${TS}`,
       codeB = `p0rb_${TS}`;
-    const ra = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
+    const ra = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
       name: `P0角色A${TS}`,
       code: codeA,
       description: 'P0互斥角色A',
     });
-    const rb = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
+    const rb = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
       name: `P0角色B${TS}`,
       code: codeB,
       description: 'P0互斥角色B',
@@ -1286,7 +1286,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
   test('数据权限：角色→权限记录→删除→回读', async ({ page }) => {
     // ensureTestEntities 已提为 beforeAll 整 worker 一次；本例（含 inline 依赖前置）仅 ms 级 API 往返，90s 相称
     test.setTimeout(90_000);
-    const r = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=roles', {
+    const r = await apiCall<{ id?: number }>(page, 'POST', '/roles', {
       name: `P0DP角色${TS}`,
       code: `p0dp_${TS}`,
       description: 'P0数据权限角色',

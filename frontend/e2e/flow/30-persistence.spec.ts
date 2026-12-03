@@ -73,7 +73,7 @@ async function ensureSharedEntities(page: import('@playwright/test').Page): Prom
     code: uniqueKey('P0-SWH-'),
   });
   shared.whId = wh?.data?.id;
-  const dept = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+  const dept = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
     name: `P0共享部门${TS}`,
   });
   shared.deptId = dept?.data?.id;
@@ -528,7 +528,7 @@ test.describe.serial('P0 数据持久性：全字段填写→创建→回读→�
       code: uniqueKey('P0-WHP-'),
     });
     const whId = wh?.data?.id;
-    const dept = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+    const dept = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
       name: `P0采购部门${TS}`,
     });
     const deptId = dept?.data?.id;

@@ -119,7 +119,7 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/users?workspace_tab=roles'
+      '/roles'
     );
     expect(roles.roles.length, '无角色可用，无法验证概览取数').toBeGreaterThan(0);
     const role = roles.roles[0];

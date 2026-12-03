@@ -34,7 +34,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/users?workspace_tab=roles'
+      '/roles'
     );
     expect(roles.roles.length, '无角色可用，无法造带角色的用户').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -42,18 +42,18 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     let depts = await apiCallRaw<{ items: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/users?workspace_tab=departments&page=1&page_size=5'
+      '/departments?page=1&page_size=5'
     );
     if (!depts.items || depts.items.length === 0) {
       const code = `e2e-col-d-${String(Date.now()).slice(-6)}`;
-      await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=departments', {
+      await apiCallRaw<{ id: number }>(page, 'POST', '/departments', {
         name: `列回归部门${code}`,
         code,
       });
       depts = await apiCallRaw<{ items: Array<{ id: number; name: string }> }>(
         page,
         'GET',
-        '/users?workspace_tab=departments&page=1&page_size=5'
+        '/departments?page=1&page_size=5'
       );
     }
     expect(depts.items.length, '无部门可用，无法造带部门的用户').toBeGreaterThan(0);
@@ -91,7 +91,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/users?workspace_tab=roles'
+      '/roles'
     );
     expect(roles.roles.length, '无角色可挂数据权限').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -141,7 +141,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/users?workspace_tab=roles'
+      '/roles'
     );
     expect(roles.roles.length, '无角色可挂数据权限').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -166,7 +166,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/users?workspace_tab=roles'
+      '/roles'
     );
     expect(roles.roles.length, '无角色可挂字段权限').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -229,7 +229,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
     const name = `列回归角色${stamp}`;
     const code = `e2ecolrole${stamp}`;
     const description = `列回归角色描述${stamp}`;
-    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=roles', {
+    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/roles', {
       name,
       code,
       description,

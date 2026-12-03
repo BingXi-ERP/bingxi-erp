@@ -1820,7 +1820,7 @@ test.describe('441 委外染整链：缸号/批次持久化 · 缸差与缩率�
       label: string
     ): Promise<{ roleId: number; username: string; password: string }> => {
       const password = testPassword();
-      const role = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/users?workspace_tab=roles', {
+      const role = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/roles', {
         name: `E2E委外染整${label}${genCode(codeSuffix)}`,
         code: `${codeSuffix.toLowerCase()}${Date.now().toString().slice(-6)}`,
         description: `441 跨角色可见性专用${label}岗`,

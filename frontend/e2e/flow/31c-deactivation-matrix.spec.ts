@@ -233,7 +233,7 @@ test.describe.serial('P0 停用矩阵：编辑弹窗 UI 切状态→API 回读�
     const rolesResp = await apiCallRaw<{ roles?: Array<{ id: number }> }>(
       page,
       'GET',
-      '/users?workspace_tab=roles&page=1&page_size=1'
+      '/roles?page=1&page_size=1'
     );
     const roleId = rolesResp?.roles?.[0]?.id;
     const r = await apiCall<{ id?: number }>(page, 'POST', '/users', {
@@ -338,7 +338,7 @@ test.describe.serial('P0 停用矩阵：编辑弹窗 UI 切状态→API 回读�
   test('部门：UI 编辑弹窗停用→API 回读 status=0→删除清理', async ({ page }) => {
     test.setTimeout(180_000);
     const name = `P0停用部门${TS}`;
-    const r = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+    const r = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
       name,
       description: 'P0停用部门',
     });

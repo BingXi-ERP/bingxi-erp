@@ -350,7 +350,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
     // 不是本仓通用分页信封 {items,total,page,page_size}；读法与 global-setup.ts:204-230 一致。
     const roleId =
       ctx.roleId ??
-      (await apiCallRaw<{ roles: Array<{ id: number }> }>(page, 'GET', '/users?workspace_tab=roles')).roles?.[0]?.id;
+      (await apiCallRaw<{ roles: Array<{ id: number }> }>(page, 'GET', '/roles')).roles?.[0]?.id;
     expect(
       roleId,
       '无法获取任何角色 id（ensureTestEntities.ctx.roleId 缺失且 /roles 出参 roles 数组为空）'

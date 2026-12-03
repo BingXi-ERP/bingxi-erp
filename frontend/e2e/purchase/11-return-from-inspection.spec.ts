@@ -66,7 +66,7 @@ async function seedCompletedFailInspection(page: import('@playwright/test').Page
   expect(warehouseId, '种子缺仓库').toBeTruthy();
 
   const departments = pickListArray<{ id: number }>(
-    await apiCallRaw(page, 'GET', '/users?workspace_tab=departments&page=1&page_size=1'),
+    await apiCallRaw(page, 'GET', '/departments?page=1&page_size=1'),
     'items',
     'seed department'
   );

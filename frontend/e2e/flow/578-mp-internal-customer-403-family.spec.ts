@@ -35,7 +35,7 @@ async function findRoleId(admin: Page, code: string): Promise<number> {
   const resp = await apiCallRaw<{ roles?: Array<Row & { code?: string }> }>(
     admin,
     'GET',
-    '/users?workspace_tab=roles&page=1&page_size=100'
+    '/roles?page=1&page_size=100'
   );
   expect(Array.isArray(resp.roles), '角色列表必须返回 data.roles').toBe(true);
   const hit = resp.roles!.find(r => r.code === code);
@@ -110,7 +110,7 @@ test.describe.serial('578 小程序内部面 customer 403 家族回归', () => {
       { path: '/crm/customers?page=1&page_size=10', why: '客户档案列表' },
       { path: `/crm/customers/${customerId}`, why: '客户档案详情' },
       { path: '/users?page=1&page_size=10', why: '用户管理列表' },
-      { path: '/users?workspace_tab=roles&page=1&page_size=100', why: '角色列表' },
+      { path: '/roles?page=1&page_size=100', why: '角色列表' },
       { path: '/company-profile/full', why: '公司档案全量' },
     ];
     expect(family.length, '家族清单不得被静默截断').toBe(12);

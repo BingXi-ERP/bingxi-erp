@@ -132,8 +132,8 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     // 权限+审计
     await verifyEndpointHealthy(page, '/data-permissions?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/users?page=1&page_size=5');
-    await verifyEndpointHealthy(page, '/users?workspace_tab=roles&page=1&page_size=5');
-    await verifyEndpointHealthy(page, '/users?workspace_tab=departments&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/roles?page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/departments?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/audit-logs?page=1&page_size=5');
     // 慢查询审计（B 类：真实路径无 /system 前缀——system.rs:302 注册 GET /slow-queries，
     // system::routes() 经 mod.rs:419 merge 到 /api/v1/erp 根；list_slow_queries 入参
@@ -152,7 +152,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     // 用带时间戳的唯一部门名把这一行筛出来，避免在并发数据里翻分页，也不依赖部门页的内部结构。
     const stamp = String(Date.now()).slice(-6);
     const deptName = `审计回归部门${stamp}`;
-    const dept = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=departments', {
+    const dept = await apiCallRaw<{ id: number }>(page, 'POST', '/departments', {
       name: deptName,
       code: `e2eaud${stamp}`,
     });
@@ -313,7 +313,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     const roles = await apiCallRaw<{ roles: Array<{ id: number; name: string }> }>(
       page,
       'GET',
-      '/users?workspace_tab=roles'
+      '/roles'
     );
     expect(roles.roles.length, '无角色可用，无法验证按角色视图').toBeGreaterThan(0);
     const role = roles.roles[0];
@@ -368,7 +368,7 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     const stamp = String(Date.now()).slice(-6);
     const name = `回归部门${stamp}`;
     const code = `e2edep${stamp}`;
-    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=departments', {
+    const created = await apiCallRaw<{ id: number }>(page, 'POST', '/departments', {
       name,
       code,
     });

@@ -84,7 +84,7 @@ function requireId(obj: Record<string, unknown>, label: string): number {
 
 async function seedDepartment(page: import('@playwright/test').Page, tag: string): Promise<number> {
   const code = genCode(`DPT${tag}`);
-  const res = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+  const res = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
     name: `E2E13部门${code}`,
     code,
   });

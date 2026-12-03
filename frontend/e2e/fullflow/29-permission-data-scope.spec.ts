@@ -93,7 +93,7 @@ async function seedRoleAndUser(
   tag: string
 ): Promise<{ roleId: number; userId: number; username: string; password: string }> {
   const ts = Date.now().toString().slice(-6);
-  const role = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/users?workspace_tab=roles', {
+  const role = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/roles', {
     name: `E2F29角色${ts}${tag}`,
     // 角色编码：小写字母/数字/下划线 3-50（role_permission_service.rs:151-158）
     code: `e2f29_${tag.toLowerCase()}_${ts}`,
@@ -258,9 +258,9 @@ test.describe('29 权限键与数据范围契约链', () => {
       const deniedDept = await apiCallExpectFail(
         session.page,
         'GET',
-        '/users?workspace_tab=departments&page=1&page_size=10'
+        '/departments?page=1&page_size=10'
       );
-      expectForbidden(deniedDept, `仅授 leads 的用户 GET /users?workspace_tab=departments`);
+      expectForbidden(deniedDept, `仅授 leads 的用户 GET /departments`);
     } finally {
       await session?.close();
     }
@@ -747,7 +747,7 @@ test.describe('29 权限键与数据范围契约链', () => {
   }) => {
     const departmentIds: number[] = [];
     for (const tag of ['A', 'B']) {
-      const department = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/users?workspace_tab=departments', {
+      const department = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/departments', {
         name: `E2F29部门${tag}${Date.now()}`,
         parent_id: null,
       });

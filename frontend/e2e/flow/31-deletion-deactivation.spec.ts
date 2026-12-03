@@ -641,9 +641,9 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
     await createThenUiDelete(
       page,
       '部门',
-      '/users?workspace_tab=departments',
+      '/departments',
       { name: `P0部门${EXT_TS}`, code: `P0-DEPT-${EXT_TS}` },
-      '/users?workspace_tab=departments',
+      '/departments',
       `P0部门${EXT_TS}`,
       // department_handler define_crud → PaginatedResponse → {items}
       'items'

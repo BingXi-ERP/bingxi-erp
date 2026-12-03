@@ -141,7 +141,7 @@ async function createActor(
 async function prepare(admin: Page, browser: Browser): Promise<Setup> {
   const roles = await apiCallRaw<{
     roles: Array<{ id: number; code: string }>;
-  }>(admin, 'GET', '/users?workspace_tab=roles');
+  }>(admin, 'GET', '/roles');
   expect(Array.isArray(roles.roles), '角色列表契约必须为 data.roles').toBe(true);
   const role = roles.roles.find(row => row.code === 'sales_rep');
   if (!role) {

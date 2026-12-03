@@ -46,7 +46,7 @@ test.describe.serial('Shard 0: 部署初始化 + 基础数据（面料规格版�
       { name: genName('财务部'), code: genCode('DEPT-FIN'), sort_order: 4, is_active: true },
     ]) {
       try {
-        const id = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=departments', dept).then(
+        const id = await apiCallRaw<{ id: number }>(page, 'POST', '/departments', dept).then(
           r => r.id
         );
         ctx.departmentIds.push(id);
@@ -55,7 +55,7 @@ test.describe.serial('Shard 0: 部署初始化 + 基础数据（面料规格版�
         const list = await apiCallRaw<{ items: Array<{ id: number }> }>(
           page,
           'GET',
-          '/users?workspace_tab=departments&page=1&page_size=10'
+          '/departments?page=1&page_size=10'
         );
         if (list.items?.[0]?.id) ctx.departmentIds.push(list.items[0].id);
       }

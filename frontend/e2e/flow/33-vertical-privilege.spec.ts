@@ -34,7 +34,7 @@ const API_PREFIX = '/api/v1/erp';
 /** admin 专属只读端点（GET，越权测试主要面） */
 const ADMIN_READONLY_ENDPOINTS = [
   '/users?page=1&page_size=5',
-  '/users?workspace_tab=roles&page=1&page_size=5',
+  '/roles?page=1&page_size=5',
   '/data-permissions?page=1&page_size=5',
   '/permissions?workspace_tab=fields&page=1&page_size=5',
   '/system-update/version',
@@ -57,7 +57,7 @@ const ADMIN_WRITE_ENDPOINTS: Array<{
     // 缺失即由 baseAdminPassword 点名失败，不再写死字面量
     body: () => ({ username: 'e2e_vpriv_user', password: baseAdminPassword(), role_id: 1 }),
   },
-  { method: 'POST', path: '/users?workspace_tab=roles', body: { code: 'e2e_vpriv_role', name: 'VPriv 测试角色' } },
+  { method: 'POST', path: '/roles', body: { code: 'e2e_vpriv_role', name: 'VPriv 测试角色' } },
   { method: 'POST', path: '/data-permissions', body: { scope_type: 'self' } },
 ];
 

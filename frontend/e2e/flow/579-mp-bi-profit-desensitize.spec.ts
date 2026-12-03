@@ -50,7 +50,7 @@ async function findRoleId(admin: Page, code: string): Promise<number> {
   const resp = await apiCallRaw<{ roles?: Array<Row & { code?: string }> }>(
     admin,
     'GET',
-    '/users?workspace_tab=roles&page=1&page_size=100'
+    '/roles?page=1&page_size=100'
   );
   expect(Array.isArray(resp.roles), '角色列表必须返回 data.roles').toBe(true);
   const hit = resp.roles!.find(r => r.code === code);
@@ -93,7 +93,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     expect(Number(bound.customer_id), '绑定归属写口回读').toBe(customerId);
 
     // scratch 授权角色：仅授予 bi-analysis:read（/bi/sales/* 的派生权限键）
-    const role = await apiCallRaw<Row>(page, 'POST', '/users?workspace_tab=roles', {
+    const role = await apiCallRaw<Row>(page, 'POST', '/roles', {
       name: `BI脱敏回归角色${stamp}`,
       code: biRoleCode,
     });

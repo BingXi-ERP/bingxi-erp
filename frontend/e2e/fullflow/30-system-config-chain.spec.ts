@@ -70,7 +70,7 @@ function stampSafe(ts: string): string {
 /** 部门列表恒 PaginatedResponse{items,...}（define_crud_handlers → service::list，
  *  与 helpers.ts:469 注释同源）；单形状直读，漂移即红 */
 async function listDepartments(page: Page): Promise<Record<string, unknown>[]> {
-  const res = await apiCallRaw<unknown>(page, 'GET', '/users?workspace_tab=departments&page=1&page_size=100');
+  const res = await apiCallRaw<unknown>(page, 'GET', '/departments?page=1&page_size=100');
   return pickListArray<Record<string, unknown>>(res, 'items', 'F30 /departments 列表');
 }
 
@@ -85,7 +85,7 @@ async function seedDepartment(page: Page, nameTag: string, parentId?: number): P
     name: `E2F30部门${nameTag}${Date.now().toString().slice(-6)}`,
   };
   if (parentId !== undefined) body.parent_id = parentId;
-  const created = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/users?workspace_tab=departments', body);
+  const created = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/departments', body);
   const id = requireNum(created.id, '建部门');
   CLEANUP.push({ path: `/departments/${id}`, label: `department#${id}` });
   return id;
@@ -101,7 +101,7 @@ test.describe('30 系统配置契约链', () => {
     page,
   }) => {
     // 缺 code 创建 → 后端自动生成 DEPT_{ts}（department_service.rs:174-178）
-    const parent = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/users?workspace_tab=departments', {
+    const parent = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/departments', {
       name: `E2F30父${genCode('P')}`,
     });
     const parentId = requireNum(parent.id, '建父部门');
@@ -126,14 +126,14 @@ test.describe('30 系统配置契约链', () => {
     ).toBe(true);
 
     // 负例 1：名称重复 → 400 BUSINESS（:147-158，business() 脱敏文案，只断码）
-    const dup = await apiCallExpectFail(page, 'POST', '/users?workspace_tab=departments', {
+    const dup = await apiCallExpectFail(page, 'POST', '/departments', {
       name: String(parent.name),
     });
     expect(dup.status, '部门重名应 400').toBe(400);
     expect(failureCode(dup), '重名机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
 
     // 负例 2：parent_id 不存在 → 404（:160-167）
-    const ghost = await apiCallExpectFail(page, 'POST', '/users?workspace_tab=departments', {
+    const ghost = await apiCallExpectFail(page, 'POST', '/departments', {
       name: `E2F30幽灵父${genCode('G')}`,
       parent_id: 99999999,
     });

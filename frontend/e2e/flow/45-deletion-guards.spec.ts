@@ -37,7 +37,7 @@ test.describe.serial('45 删除约束矩阵（每条对应后端删除前置校�
 
   test('45-1 部门：存在子部门禁止删除（department_service.rs:266）', async ({ page }) => {
     const ts = Date.now().toString().slice(-8);
-    const parent = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+    const parent = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
       name: `45删除守卫父部门${ts}`,
       description: '45-1 父',
     });
@@ -45,7 +45,7 @@ test.describe.serial('45 删除约束矩阵（每条对应后端删除前置校�
     expect(parentId, '父部门创建失败').toBeTruthy();
     CLEANUP.push({ path: `/departments/${parentId}`, label: '[45-1] 父部门' });
 
-    const child = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+    const child = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
       name: `45删除守卫子部门${ts}`,
       description: '45-1 子',
     });
@@ -168,7 +168,7 @@ test.describe.serial('45 删除约束矩阵（每条对应后端删除前置校�
 
   test('45-5 对照组：无关联资源可正常删除（防规则过紧回归）', async ({ page }) => {
     const name = `45对照部门${Date.now().toString().slice(-8)}`;
-    const r = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+    const r = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
       name,
       description: '45-5 对照',
     });

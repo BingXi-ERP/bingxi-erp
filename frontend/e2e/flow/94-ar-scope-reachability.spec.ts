@@ -260,7 +260,7 @@ test.describe('94 销售单据数据范围纵深（可达内容 + 被拒零漂�
 
     // 回读通道按契约选择：/roles 列表项只下发 id/name/code 等基础列、不含 data_scope，
     // 该列由角色详情端点逐角色下发；先用列表定位角色 id，再经详情回读真实口径。
-    const roles = await apiCallRaw<Row>(page, 'GET', '/users?workspace_tab=roles');
+    const roles = await apiCallRaw<Row>(page, 'GET', '/roles');
     if (!Array.isArray(roles.roles)) {
       throw new Error(
         `角色清单契约失配：GET /roles 应出参 data.roles 数组，实际键=${Object.keys(roles).join(',')}`

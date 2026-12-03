@@ -520,7 +520,7 @@ test.describe.serial('66 提交契约族正向回归（提交必失败路径 →
     const created = await submitMustNotBeRejected<Row>(
       page,
       'POST',
-      '/users?workspace_tab=departments',
+      '/departments',
       { name: deptName, code: codeA },
       '[66-05] 部门创建'
     );

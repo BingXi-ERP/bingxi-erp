@@ -76,7 +76,7 @@ async function openRolePage(
 }
 
 async function createDepartment(page: Page, marker: string): Promise<number> {
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
     name: marker,
     code: `${marker}-C`,
     description: `555 ${marker}`,

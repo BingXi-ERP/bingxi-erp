@@ -44,7 +44,7 @@ function num(obj: Record<string, unknown>, key: string): number {
 
 async function seedDepartment(page: import('@playwright/test').Page): Promise<number> {
   const code = genCode('E2E-BDEPT');
-  const res = await apiCall<{ id?: number }>(page, 'POST', '/users?workspace_tab=departments', {
+  const res = await apiCall<{ id?: number }>(page, 'POST', '/departments', {
     name: `E2E 预算部门${code}`,
     code,
   });

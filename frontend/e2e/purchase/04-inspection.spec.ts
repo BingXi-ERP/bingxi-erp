@@ -75,7 +75,7 @@ async function seedConfirmedReceipt(page: import('@playwright/test').Page): Prom
   expect(warehouseId, '种子缺仓库（/warehouses 无 items[0].id）').toBeTruthy();
 
   const departments = pickListArray<{ id: number }>(
-    await apiCallRaw(page, 'GET', '/users?workspace_tab=departments&page=1&page_size=1'),
+    await apiCallRaw(page, 'GET', '/departments?page=1&page_size=1'),
     'items',
     'seed 部门'
   );

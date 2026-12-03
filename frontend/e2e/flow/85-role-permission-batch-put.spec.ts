@@ -72,7 +72,7 @@ async function createScratchRole(page: Page, tag: string): Promise<RoleRow> {
     .padStart(3, '0')}`;
   const code = `e2bput${tag.toLowerCase()}${stamp}`;
   const name = `E2E整批授权${tag}${stamp}`;
-  const created = await apiCallRaw<{ id: number }>(page, 'POST', '/users?workspace_tab=roles', { name, code });
+  const created = await apiCallRaw<{ id: number }>(page, 'POST', '/roles', { name, code });
   expect(Number.isFinite(created.id), `建角色应返回 id，实际：${JSON.stringify(created)}`).toBe(
     true
   );
@@ -380,7 +380,7 @@ test.describe('角色授权整批替换契约与权限目录词表化', () => {
     // 内置角色是后端会真实拒绝整批替换的对象：service 在角色行锁内按 is_system 拒绝，
     // 并把拒绝原因按可外显文案返回。用例不改动任何内置角色的数据（请求必被拒），
     // 拒绝面因此来自后端规则而不是任何被拦截或改写的响应。
-    const roleList = await apiCallRaw<{ roles: RoleRow[]; total: number }>(page, 'GET', '/users?workspace_tab=roles');
+    const roleList = await apiCallRaw<{ roles: RoleRow[]; total: number }>(page, 'GET', '/roles');
     const target = roleList.roles.find(row => row.code === 'auditor');
     expect(
       target,
