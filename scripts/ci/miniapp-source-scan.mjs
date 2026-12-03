@@ -59,6 +59,9 @@ function exempt(file, root) {
   return (
     /^(?:src\/)?shared\/i18n\/(?:zh-CN|en-US)\.ts$/.test(path) ||
     /(?:^|\/)pages\.json$/.test(path) ||
+    // manifest.json 由 prepare:manifest 从 src/manifest.config.ts 生成（未被 Git 跟踪），
+    // 名称与描述取自 shared/i18n，属构建产物而非源码；真实来源 manifest.config.ts 仍参与扫描。
+    /^src\/manifest\.json$/.test(path) ||
     /(?:^|\/)package-lock\.json$/.test(path)
   );
 }
