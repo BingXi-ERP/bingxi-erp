@@ -14,6 +14,8 @@
 
 mod test_common;
 
+use test_common::setup_test_db;
+
 use bingxi_backend::search::{ElasticClient, SearchClient};
 use bingxi_backend::services::so::order::SalesService;
 use bingxi_backend::utils::data_scope::{DataScope, DataScopeContext};
@@ -54,7 +56,7 @@ fn scope_ctx(scope: DataScope, user_id: i32, dept_ids: Vec<i32>) -> DataScopeCon
         user_id,
         department_id: dept_ids.first().copied(),
         dept_ids,
-        dept_member_user_ids: dept_ids,
+        dept_member_user_ids: dept_ids.clone(),
     }
 }
 

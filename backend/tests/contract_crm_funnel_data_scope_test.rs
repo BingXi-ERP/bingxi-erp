@@ -20,8 +20,11 @@
 
 mod test_common;
 
-use bingxi_backend::services::crm::opp::CrmService;
+use test_common::setup_test_db;
+
+use bingxi_backend::services::crm::cust::CrmService;
 use bingxi_backend::utils::data_scope::{DataScope, DataScopeContext};
+use chrono::Datelike;
 use rust_decimal::Decimal;
 use sea_orm::{ConnectionTrait, DbBackend, Statement};
 use serde_json::Value as JsonValue;
@@ -60,7 +63,7 @@ fn scope_ctx(scope: DataScope, user_id: i32, dept_ids: Vec<i32>) -> DataScopeCon
         user_id,
         department_id: dept_ids.first().copied(),
         dept_ids,
-        dept_member_user_ids: dept_ids,
+        dept_member_user_ids: dept_ids.clone(),
     }
 }
 
@@ -106,7 +109,6 @@ async fn seed_opportunity(
     stage: Option<&str>,
 ) {
     let stage_val: Option<String> = stage.map(|s| s.to_string());
-    let actual_close_val: Option<chrono::NaiveDate> = actual_close;
     let actual_amount: Decimal = actual_close.map(|_| estimated).unwrap_or(Decimal::ZERO);
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
@@ -124,7 +126,7 @@ async fn seed_opportunity(
             estimated.into(),
             actual_amount.into(),
             expected_close.into(),
-            actual_close_val.map(|d| d.into()).unwrap_or_default(),
+            actual_close.into(),
             stage_val.into(),
             format!("owner-{owner}").into(),
         ],
@@ -217,6 +219,10 @@ async fn seed_order(
     .unwrap_or_else(|e| panic!("种子销售订单 {order_no} 插入失败: {e}"));
 }
 
+fn json<T: serde::Serialize>(value: T) -> JsonValue {
+    serde_json::to_value(value).expect("聚合结果必须可序列化")
+}
+
 fn funnel_service(db: sea_orm::DatabaseConnection) -> CrmService {
     CrmService::new(Arc::new(db))
 }
@@ -280,17 +286,18 @@ async fn forecast_accuracy_applies_owner_and_department_data_scope() {
     )
     .await;
 
-    let svc = funnel_service(db).await;
+    let svc = funnel_service(db);
 
     // self：只汇总本人行
-    let result = svc
-        .forecast_accuracy(
+    let result = json(
+        svc.forecast_accuracy(
             year,
             month,
             Some(&scope_ctx(DataScope::Self_, OWNER_A, vec![1])),
         )
         .await
-        .expect("self 预测应成功");
+        .expect("self 预测应成功"),
+    );
     assert_eq!(
         as_count(&result, "forecast_count"),
         1,
@@ -311,14 +318,15 @@ async fn forecast_accuracy_applies_owner_and_department_data_scope() {
     );
 
     // dept：本人行 OR 部门∈集合（含 C 的同部门他人行）
-    let result = svc
-        .forecast_accuracy(
+    let result = json(
+        svc.forecast_accuracy(
             year,
             month,
             Some(&scope_ctx(DataScope::Dept, OWNER_A, vec![1])),
         )
         .await
-        .expect("dept 预测应成功");
+        .expect("dept 预测应成功"),
+    );
     assert_eq!(
         as_count(&result, "forecast_count"),
         2,
@@ -330,14 +338,15 @@ async fn forecast_accuracy_applies_owner_and_department_data_scope() {
     );
 
     // all：全量
-    let result = svc
-        .forecast_accuracy(
+    let result = json(
+        svc.forecast_accuracy(
             year,
             month,
             Some(&scope_ctx(DataScope::All, OWNER_A, vec![1])),
         )
         .await
-        .expect("all 预测应成功");
+        .expect("all 预测应成功"),
+    );
     assert_eq!(
         as_count(&result, "forecast_count"),
         3,
@@ -349,10 +358,11 @@ async fn forecast_accuracy_applies_owner_and_department_data_scope() {
     );
 
     // 无范围：内部受信调用保持全量口径
-    let result = svc
-        .forecast_accuracy(year, month, None)
-        .await
-        .expect("无范围预测应成功");
+    let result = json(
+        svc.forecast_accuracy(year, month, None)
+            .await
+            .expect("无范围预测应成功"),
+    );
     assert_eq!(
         as_count(&result, "forecast_count"),
         3,
@@ -403,13 +413,14 @@ async fn conversion_rate_analysis_applies_owner_and_department_data_scope() {
     )
     .await;
 
-    let svc = funnel_service(db).await;
+    let svc = funnel_service(db);
 
     // self：仅本人
-    let result = svc
-        .conversion_rate_analysis(12, Some(&scope_ctx(DataScope::Self_, OWNER_A, vec![1])))
-        .await
-        .expect("self 转化率应成功");
+    let result = json(
+        svc.conversion_rate_analysis(12, Some(&scope_ctx(DataScope::Self_, OWNER_A, vec![1])))
+            .await
+            .expect("self 转化率应成功"),
+    );
     assert_eq!(
         as_count(&result, "total_opportunities"),
         1,
@@ -417,10 +428,11 @@ async fn conversion_rate_analysis_applies_owner_and_department_data_scope() {
     );
 
     // dept：本人 + 同部门他人
-    let result = svc
-        .conversion_rate_analysis(12, Some(&scope_ctx(DataScope::Dept, OWNER_A, vec![1])))
-        .await
-        .expect("dept 转化率应成功");
+    let result = json(
+        svc.conversion_rate_analysis(12, Some(&scope_ctx(DataScope::Dept, OWNER_A, vec![1])))
+            .await
+            .expect("dept 转化率应成功"),
+    );
     assert_eq!(
         as_count(&result, "total_opportunities"),
         2,
@@ -428,10 +440,11 @@ async fn conversion_rate_analysis_applies_owner_and_department_data_scope() {
     );
 
     // all：全量
-    let result = svc
-        .conversion_rate_analysis(12, Some(&scope_ctx(DataScope::All, OWNER_A, vec![1])))
-        .await
-        .expect("all 转化率应成功");
+    let result = json(
+        svc.conversion_rate_analysis(12, Some(&scope_ctx(DataScope::All, OWNER_A, vec![1])))
+            .await
+            .expect("all 转化率应成功"),
+    );
     assert_eq!(
         as_count(&result, "total_opportunities"),
         3,
@@ -439,10 +452,11 @@ async fn conversion_rate_analysis_applies_owner_and_department_data_scope() {
     );
 
     // 无范围：全量
-    let result = svc
-        .conversion_rate_analysis(12, None)
-        .await
-        .expect("无范围转化率应成功");
+    let result = json(
+        svc.conversion_rate_analysis(12, None)
+            .await
+            .expect("无范围转化率应成功"),
+    );
     assert_eq!(
         as_count(&result, "total_opportunities"),
         3,
@@ -510,17 +524,18 @@ async fn sales_funnel_report_applies_multi_table_data_scope() {
     seed_order(&db, "FUNNEL-ORD-B", Decimal::new(20000, 2), OWNER_B, 2).await;
     seed_order(&db, "FUNNEL-ORD-C", Decimal::new(30000, 2), OWNER_C, 1).await;
 
-    let svc = funnel_service(db).await;
+    let svc = funnel_service(db);
 
     // self：线索本人行 + 公海行；商机/订单仅本人行；报价仅本人行
-    let result = svc
-        .sales_funnel_report(
+    let result = json(
+        svc.sales_funnel_report(
             None,
             None,
             Some(&scope_ctx(DataScope::Self_, OWNER_A, vec![1])),
         )
         .await
-        .expect("self 漏斗应成功");
+        .expect("self 漏斗应成功"),
+    );
     // 线索：本人 A 的非公海行 + 公海行 = 2
     assert_eq!(
         as_count(&result, "lead_count"),
@@ -544,14 +559,15 @@ async fn sales_funnel_report_applies_multi_table_data_scope() {
     );
 
     // dept：线索本人行 + 同部门他人行 + 公海行；商机/订单含同部门他人
-    let result = svc
-        .sales_funnel_report(
+    let result = json(
+        svc.sales_funnel_report(
             None,
             None,
             Some(&scope_ctx(DataScope::Dept, OWNER_A, vec![1])),
         )
         .await
-        .expect("dept 漏斗应成功");
+        .expect("dept 漏斗应成功"),
+    );
     // 线索：A 非公海 + C 非公海 + 公海 = 3
     assert_eq!(
         as_count(&result, "lead_count"),
@@ -575,14 +591,15 @@ async fn sales_funnel_report_applies_multi_table_data_scope() {
     );
 
     // all：全量（含公海行）
-    let result = svc
-        .sales_funnel_report(
+    let result = json(
+        svc.sales_funnel_report(
             None,
             None,
             Some(&scope_ctx(DataScope::All, OWNER_A, vec![1])),
         )
         .await
-        .expect("all 漏斗应成功");
+        .expect("all 漏斗应成功"),
+    );
     assert_eq!(
         as_count(&result, "lead_count"),
         4,
@@ -605,10 +622,11 @@ async fn sales_funnel_report_applies_multi_table_data_scope() {
     );
 
     // 无范围：全量口径
-    let result = svc
-        .sales_funnel_report(None, None, None)
-        .await
-        .expect("无范围漏斗应成功");
+    let result = json(
+        svc.sales_funnel_report(None, None, None)
+            .await
+            .expect("无范围漏斗应成功"),
+    );
     assert_eq!(
         as_count(&result, "lead_count"),
         4,

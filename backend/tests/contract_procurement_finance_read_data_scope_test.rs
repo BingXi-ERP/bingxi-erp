@@ -375,7 +375,7 @@ async fn seed_price(
         price: Set(price),
         currency: Set("CNY".to_string()),
         unit: Set("米".to_string()),
-        min_order_qty: Set(dec!("1")),
+        min_order_qty: Set(dec!(1)),
         price_type: Set("standard".to_string()),
         effective_date: Set(effective_date),
         expiry_date: Set(None),
@@ -412,13 +412,13 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         "BATCH-A",
         date(2026, 3, 1),
         Some(owner_a),
-        dec!("10.00"),
-        dec!("2.00"),
-        dec!("2.00"),
-        dec!("2.00"),
-        dec!("4.00"),
-        dec!("10.00"),
-        dec!("4.00"),
+        dec!(10.00),
+        dec!(2.00),
+        dec!(2.00),
+        dec!(2.00),
+        dec!(4.00),
+        dec!(10.00),
+        dec!(4.00),
     )
     .await;
     seed_cost(
@@ -428,13 +428,13 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         "BATCH-B",
         date(2026, 3, 2),
         Some(owner_a),
-        dec!("20.00"),
-        dec!("4.00"),
-        dec!("4.00"),
-        dec!("4.00"),
-        dec!("8.00"),
-        dec!("20.00"),
-        dec!("8.00"),
+        dec!(20.00),
+        dec!(4.00),
+        dec!(4.00),
+        dec!(4.00),
+        dec!(8.00),
+        dec!(20.00),
+        dec!(8.00),
     )
     .await;
     seed_cost(
@@ -444,13 +444,13 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         "BATCH-A",
         date(2026, 3, 3),
         Some(owner_b),
-        dec!("100.00"),
-        dec!("20.00"),
-        dec!("20.00"),
-        dec!("20.00"),
-        dec!("40.00"),
-        dec!("100.00"),
-        dec!("40.00"),
+        dec!(100.00),
+        dec!(20.00),
+        dec!(20.00),
+        dec!(20.00),
+        dec!(40.00),
+        dec!(100.00),
+        dec!(40.00),
     )
     .await;
     seed_cost(
@@ -460,13 +460,13 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         "BATCH-C",
         date(2026, 3, 4),
         Some(owner_c),
-        dec!("1000.00"),
-        dec!("200.00"),
-        dec!("200.00"),
-        dec!("200.00"),
-        dec!("400.00"),
-        dec!("1000.00"),
-        dec!("400.00"),
+        dec!(1000.00),
+        dec!(200.00),
+        dec!(200.00),
+        dec!(200.00),
+        dec!(400.00),
+        dec!(1000.00),
+        dec!(400.00),
     )
     .await;
     seed_cost(
@@ -476,13 +476,13 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         "BATCH-A",
         date(2026, 2, 1),
         None,
-        dec!("5000.00"),
-        dec!("1000.00"),
-        dec!("1000.00"),
-        dec!("1000.00"),
-        dec!("2000.00"),
-        dec!("1000.00"),
-        dec!("400.00"),
+        dec!(5000.00),
+        dec!(1000.00),
+        dec!(1000.00),
+        dec!(1000.00),
+        dec!(2000.00),
+        dec!(1000.00),
+        dec!(400.00),
     )
     .await;
 
@@ -493,7 +493,7 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         product_a,
         supplier_id,
         Some(owner_a),
-        dec!("12.34"),
+        dec!(12.34),
         date(2026, 1, 1),
     )
     .await;
@@ -503,7 +503,7 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         product_a,
         supplier_id,
         Some(owner_b),
-        dec!("56.78"),
+        dec!(56.78),
         date(2026, 2, 1),
     )
     .await;
@@ -513,7 +513,7 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         product_a,
         supplier_id,
         Some(owner_c),
-        dec!("99.00"),
+        dec!(99.00),
         date(2026, 3, 1),
     )
     .await;
@@ -523,7 +523,7 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         product_a,
         supplier_id,
         None,
-        dec!("777.77"),
+        dec!(777.77),
         date(2026, 4, 1),
     )
     .await;
@@ -533,7 +533,7 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
         product_b,
         supplier_id,
         Some(owner_b),
-        dec!("45.00"),
+        dec!(45.00),
         date(2026, 1, 15),
     )
     .await;

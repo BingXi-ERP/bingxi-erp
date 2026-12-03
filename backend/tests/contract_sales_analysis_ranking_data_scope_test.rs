@@ -194,7 +194,7 @@ async fn seeded_db() -> Arc<sea_orm::DatabaseConnection> {
          '2026-12-01T00:00:00Z','2026-12-01T00:00:00Z','C001',30,0,0,0,0,0)",
     )
     .await;
-    db
+    Arc::new(db)
 }
 
 fn assert_ok(status: StatusCode, v: &Json, case: &str) {

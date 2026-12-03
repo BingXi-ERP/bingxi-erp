@@ -205,7 +205,7 @@ async fn seeded_db() -> Arc<sea_orm::DatabaseConnection> {
     .await;
     insert_opp(&db, OPP_A, USER_A, "业务员A", 1_000).await;
     insert_opp(&db, OPP_B, USER_B, "业务员B", 2_000).await;
-    db
+    Arc::new(db)
 }
 
 fn assert_ok(status: StatusCode, v: &Json, case: &str) {

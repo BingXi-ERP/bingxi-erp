@@ -234,7 +234,7 @@ async fn seed_piece(db: &Arc<DatabaseConnection>, s: PieceSeed) {
 
 #[tokio::test]
 async fn scan_read_endpoints_enforce_owner_data_scope() {
-    let db = test_common::setup_test_db().await;
+    let db = Arc::new(test_common::setup_test_db().await);
     let owner_a = seed_user(&db, "a").await;
     let owner_b = seed_user(&db, "b").await;
 
