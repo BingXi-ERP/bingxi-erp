@@ -43,12 +43,12 @@ test.describe('同域多入口合并后的唯一入口', () => {
       timeout: 30000,
     });
 
-    await page.goto(`${BASE_URL}/bi/sales-analysis`);
+    await page.goto(`${BASE_URL}/sales-analysis?tab=bi`);
     await expectPageLocation(
       page,
       '/sales-analysis',
       '?tab=bi',
-      '/bi/sales-analysis 应重定向到销售分析页面的多维分析页签'
+      '/bi/sales-analysis 已下架，销售分析工作台的多维分析页签应可直接打开'
     );
 
     await page.goto(`${BASE_URL}/ar-reconciliation/enhanced`);
