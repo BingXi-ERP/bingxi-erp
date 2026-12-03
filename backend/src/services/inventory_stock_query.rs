@@ -5,7 +5,7 @@
 
 use chrono::Utc;
 use rust_decimal::Decimal;
-use sea_orm::{ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder};
+use sea_orm::{ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder};
 
 use crate::handlers::inventory_stock_handler_dto::{
     InventorySummaryItem, StockAlertQuery, StockAlertRow,
@@ -454,11 +454,11 @@ impl InventoryStockService {
 
         let target_role_ids: Vec<i32> = role::Entity::find()
             .filter(
-                RoleColumn::Code
-                    .eq("admin")
-                    .or(RoleColumn::Code.eq("manager"))
-                    .or(RoleColumn::Code.eq("planner"))
-                    .or(RoleColumn::Code.eq("warehouse_manager")),
+                Condition::any()
+                    .add(RoleColumn::Code.eq("admin"))
+                    .add(RoleColumn::Code.eq("manager"))
+                    .add(RoleColumn::Code.eq("planner"))
+                    .add(RoleColumn::Code.eq("warehouse_manager")),
             )
             .all(&*self.db)
             .await
