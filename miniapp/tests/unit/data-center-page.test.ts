@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createTranslator, dictionaries, type MessageKey } from '../../src/shared/i18n'
 import { hasPermission } from '../../src/shared/stores/permissions'
@@ -18,7 +17,7 @@ import {
 
 // Pure permission/schema checks and source contracts only. These do not mount a page,
 // replace authentication/HTTP, or claim to prove a live backend or rendered loading state.
-const root = (file: string) => fileURLToPath(new URL(`../../../${file}`, import.meta.url))
+const root = (file: string) => resolve(process.cwd(), '..', file)
 const read = (file: string) => readFileSync(root(file), 'utf8').replace(/\r\n/g, '\n')
 const can = (grants: string[]) => (required: string | string[]) => hasPermission(required, grants)
 
@@ -75,7 +74,7 @@ describe('data center source contracts (not HTTP/runtime acceptance)', () => {
       expect(body, `Missing Rust DTO ${name}`).not.toBeNull()
       for (const key of keys) {
         expect(body![1]).toContain(`pub ${key}: String,`)
-        expect(schema.shape[key]).toBe(moneySchema)
+        expect((schema.shape as Record<string, unknown>)[key]).toBe(moneySchema)
       }
     }
   })
