@@ -50,7 +50,7 @@ async function seedCustomOrder(page: Page): Promise<{ id: number; orderNo: strin
       })}）`
     );
   }
-  const res = await apiCall<{ id?: number; order_no?: string }>(page, 'POST', '/sales?workspace_tab=custom', {
+  const res = await apiCall<{ id?: number; order_no?: string }>(page, 'POST', '/custom-orders', {
     customer_id: customerId,
     product_id: productId,
     spec: 'E2E 100% 棉 200g/m²',

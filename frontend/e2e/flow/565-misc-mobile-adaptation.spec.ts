@@ -58,7 +58,7 @@ const CLEANUP: Array<{ path: string; label: string }> = [];
 async function seedCustomOrderRoute(page: Page): Promise<string> {
   await ensureTestEntities(page);
   const ctx = getCtx();
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/sales?workspace_tab=custom', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/custom-orders', {
     order_no: genCode('CO565'),
     customer_id: ctx.customerId,
     product_id: ctx.productIds[0] || 1,

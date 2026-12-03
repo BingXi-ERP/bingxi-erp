@@ -144,7 +144,7 @@ test.describe('514 定制订单工艺节点写链', () => {
 
     let orderId: number | undefined;
     try {
-      const created = await apiCallRaw<OrderRow>(page, 'POST', '/sales?workspace_tab=custom', {
+      const created = await apiCallRaw<OrderRow>(page, 'POST', '/custom-orders', {
         customer_id: customerId,
         product_id: productId,
         spec: `${genCode('E514')} 65%棉35%涤 40S 133x72 150cm`,

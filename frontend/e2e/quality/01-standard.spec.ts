@@ -30,7 +30,7 @@ async function seedStandard(
   page: import('@playwright/test').Page
 ): Promise<{ id: number; code: string }> {
   const code = genCode('E2E-QS');
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/quality', {
+  const created = await apiCall<{ id?: number }>(page, 'POST', '/quality-standards', {
     standard_code: code,
     standard_name: `E2E 测试质量标准 ${code}`,
     standard_type: 'product',

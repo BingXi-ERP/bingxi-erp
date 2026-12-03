@@ -522,7 +522,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
         })}），自建定制订单无从落库`
       );
     }
-    const co = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/sales?workspace_tab=custom', {
+    const co = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/custom-orders', {
       customer_id: ctx.customerId,
       product_id: ctx.productIds[0],
       color_id: ctx.productColorIds[0],
@@ -1192,7 +1192,7 @@ test.describe('447 打印模板与导出的脱敏一致性 + 死端点侦测', (
     ).toBeGreaterThan(0);
 
     const coRows = rowsOf(
-      await apiCallRaw<unknown>(page, 'GET', '/sales?workspace_tab=custom&page=1&page_size=5'),
+      await apiCallRaw<unknown>(page, 'GET', '/custom-orders?page=1&page_size=5'),
       '定制订单列表'
     );
     const labRows = rowsOf(

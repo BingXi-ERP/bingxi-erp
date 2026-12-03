@@ -36,7 +36,7 @@ async function createCustomOrder(
   page: import('@playwright/test').Page
 ): Promise<CustomOrderResponse> {
   const ctx = getCtx();
-  const created = await apiCallRaw<CustomOrderResponse>(page, 'POST', '/sales?workspace_tab=custom', {
+  const created = await apiCallRaw<CustomOrderResponse>(page, 'POST', '/custom-orders', {
     customer_id: ctx.customerId || 1,
     product_id: ctx.productIds[0] || 1,
     spec: '65%棉35%涤 40S 150cm',

@@ -783,9 +783,9 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
     await createThenUiDelete(
       page,
       '质检标准',
-      '/quality',
+      '/quality-standards',
       { standard_name: `P0待删标准${EXT_TS}`, standard_type: 'product' },
-      '/quality',
+      '/quality-standards',
       `P0待删标准${EXT_TS}`,
       // quality_standard_handler::list_standards → ApiResponse<Vec> → 裸数组
       'bare'

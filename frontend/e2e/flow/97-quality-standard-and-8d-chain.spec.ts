@@ -71,7 +71,7 @@ test.describe.serial('97 质量标准生命周期链', () => {
     const contentV2 = `修订条款 ${tag}`;
 
     // 1) 建单（auto code），初态 draft，回显行与后续 GET 详情互证
-    const created = await apiCallRaw<Row>(page, 'POST', '/quality', {
+    const created = await apiCallRaw<Row>(page, 'POST', '/quality-standards', {
       standard_name: `97号标准${tag}`,
       standard_type: 'product',
       version: '1.0',
@@ -203,7 +203,7 @@ test.describe.serial('97 8D 全阶段推进链', () => {
     expect(productId > 0, `产品自建失败 ${JSON.stringify(product)}`).toBe(true);
 
     // 前置第二级 定制订单（quality_issue 的父链，8D 归属门经它判权）
-    const order = await apiCallRaw<Row>(page, 'POST', '/sales?workspace_tab=custom', {
+    const order = await apiCallRaw<Row>(page, 'POST', '/custom-orders', {
       customer_id: customerId,
       product_id: productId,
       spec: `97SPEC${tag}`,

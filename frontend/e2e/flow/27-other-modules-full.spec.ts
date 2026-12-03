@@ -67,7 +67,7 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
     await verifyEndpointHealthy(page, `/purchase/suppliers/${supId}/qualifications`);
     await verifyEndpointHealthy(page, `/purchase/suppliers/${supId}/evaluations`);
     // 定制订单
-    await verifyEndpointHealthy(page, '/sales?workspace_tab=custom&page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/custom-orders?page=1&page_size=5');
     // 大货批色
     await verifyEndpointHealthy(page, '/bulk-color-approvals?page=1&page_size=5');
     // 8D/坏账/催收/预警/OA/PDA/商检

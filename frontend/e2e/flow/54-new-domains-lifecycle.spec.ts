@@ -87,7 +87,7 @@ test.describe.serial('新域业务流转链', () => {
     expect(productId, '产品创建失败').toBeTruthy();
 
     // 前置：quality_issues 外键必须有真实记录——创建定制订单+上报质量问题
-    const co = await apiCall<{ id?: number }>(page, 'POST', '/sales?workspace_tab=custom', {
+    const co = await apiCall<{ id?: number }>(page, 'POST', '/custom-orders', {
       customer_id: customerId,
       product_id: productId,
       spec: 'E2E-8D-SPEC',

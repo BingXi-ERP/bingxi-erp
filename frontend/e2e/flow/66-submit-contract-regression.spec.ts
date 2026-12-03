@@ -235,7 +235,7 @@ test.describe.serial('66 提交契约族正向回归（提交必失败路径 →
     const order1 = await submitMustNotBeRejected<Row>(
       page,
       'POST',
-      '/sales?workspace_tab=custom',
+      '/custom-orders',
       orderBody('E2E66/SPEC/ONE'),
       '[66-02] 定制订单1创建'
     );
@@ -243,7 +243,7 @@ test.describe.serial('66 提交契约族正向回归（提交必失败路径 →
     const order2 = await submitMustNotBeRejected<Row>(
       page,
       'POST',
-      '/sales?workspace_tab=custom',
+      '/custom-orders',
       orderBody('E2E66/SPEC/TWO'),
       '[66-02] 定制订单2创建'
     );
