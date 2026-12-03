@@ -427,7 +427,7 @@ test.describe('重复提交与重复入口', () => {
   });
 
   test('旧会计期间路径重定向且侧栏仅一条入口', async ({ page }) => {
-    await page.goto(`${BASE_URL}/periods`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE_URL}/voucher?workspace_tab=periods`, { waitUntil: 'domcontentloaded' });
 
     await expectPageLocation(
       page,

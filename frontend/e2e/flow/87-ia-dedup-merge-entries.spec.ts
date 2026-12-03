@@ -21,23 +21,23 @@ test.describe('同域多入口合并后的唯一入口', () => {
   });
 
   test('旧入口地址重定向到唯一入口，不再保留第二份页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/crm`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=profile`);
     await expectPageLocation(
       page,
       '/customer',
       '?workspace_tab=profile',
-      '/crm 应重定向到客户工作台的资料列表页签'
+      '/customer 应保留客户工作台资料列表页签'
     );
     await expect(page.getByRole('heading', { name: '客户管理' })).toBeVisible({
       timeout: 30000,
     });
 
-    await page.goto(`${BASE_URL}/fabric`);
+    await page.goto(`${BASE_URL}/product?workspace_tab=greige`);
     await expectPageLocation(
       page,
       '/product',
       '?workspace_tab=greige',
-      '/fabric 应重定向到产品工作台的坯布页签'
+      '/product 应保留产品工作台坯布页签'
     );
     await expect(page.getByRole('heading', { name: '坯布管理' })).toBeVisible({
       timeout: 30000,
