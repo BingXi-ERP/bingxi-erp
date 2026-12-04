@@ -199,6 +199,33 @@ function isForCustomer(a: AlertRow, custId: number): boolean {
   return a.target_module === 'customer' && a.target_id === custId;
 }
 
+/**
+ * trigger-scan 对同 alert_type+target 的 active/acknowledged 预警会跳过
+ * （服务端 alert_already_exists）。复用被其它用例留下未处理账龄预警的客户，
+ * 会让“首次扫描应建 1 条”因去重假红；这里挑一个当前无未处理账龄预警的客户。
+ */
+async function pickCustomerWithoutPendingOverdueAlert(
+  page: Page,
+  rows: CustRow[]
+): Promise<CustRow> {
+  const blocked = new Set<number>();
+  for (const status of ['active', 'acknowledged'] as const) {
+    const ledger = await apiCall<AlertPage>(
+      page,
+      'GET',
+      `/finance-alerts?alert_type=ar_overdue&target_module=customer&status=${status}&page=1&page_size=200`
+    );
+    for (const row of requireItems(ledger.data, `ar_overdue ${status}`)) {
+      if (row.target_id !== null) blocked.add(row.target_id);
+    }
+  }
+  const picked = rows.find(row => !blocked.has(Number(row.id)));
+  if (!picked) {
+    throw new Error('前置不成立：所有客户均已有未处理账龄预警，无法构造“首次扫描建 1 条”的事实');
+  }
+  return picked;
+}
+
 test.describe.serial('501 定时任务幂等与预警推送对象', () => {
   const cleanup: DeferredCleanup[] = [];
   // 账号与会话态一律由 helpers 的惰性函数在用例内取，describe 体顶层不求值 worker 环境量。
@@ -241,7 +268,7 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     if (custRows.length === 0) {
       throw new Error('501-01 前置不成立：/crm/customers 返回 0 行，无法构造按客户聚合的逾期事实');
     }
-    const customer = custRows[0];
+    const customer = await pickCustomerWithoutPendingOverdueAlert(page, custRows);
 
     const invoice = await apiCallRaw<{ id: number }>(page, 'POST', '/ar/invoices', {
       customer_id: customer.id,
@@ -380,7 +407,7 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     if (custRows.length === 0) {
       throw new Error('501-02 前置不成立：/crm/customers 返回 0 行，无法构造逾期事实');
     }
-    const customer = custRows[0];
+    const customer = await pickCustomerWithoutPendingOverdueAlert(page, custRows);
     const invoice = await apiCallRaw<{ id: number }>(page, 'POST', '/ar/invoices', {
       customer_id: customer.id,
       customer_name: `${customer.customer_name}-501rcv${tag}`,
