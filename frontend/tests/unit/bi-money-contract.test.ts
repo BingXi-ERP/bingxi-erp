@@ -1,14 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as money from '@/utils/money';
 
 // Static source evidence, not PostgreSQL/HTTP execution. Runtime decimal formatting uses real code.
 const read = (file: string) =>
-  readFileSync(fileURLToPath(new URL(`../../../${file}`, import.meta.url)), 'utf8').replace(
-    /\r\n/g,
-    '\n'
-  );
+  readFileSync(resolve(__dirname, '../../../', file), 'utf8').replace(/\r\n/g, '\n');
 const types = read('backend/src/services/bi_analysis_ops/types.rs');
 const drill = read('backend/src/services/bi_analysis_ops/drilldown.rs');
 const olap = read('backend/src/services/bi_analysis_ops/olap.rs');
