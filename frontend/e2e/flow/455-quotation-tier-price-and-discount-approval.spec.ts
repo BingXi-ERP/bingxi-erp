@@ -559,7 +559,7 @@ test.describe('455 报价阶梯价与超折扣审批门', () => {
     );
     const totalAfter = Number(listAfter.total);
     expect(totalAfter, '非法建单后本客户报价单总数不得增加（无半成品落库）').toBe(totalBefore);
-    const rowsAfter = pickListArray<Row>(listAfter, 'items', '非法建单后列表');
+    const rowsAfter = pickListArray<Row>({data: listAfter}, 'items', '非法建单后列表');
     const rejectedMarkers = [`${tag}-EMPTY`, `${tag}-NOCUST`, `${tag}-BADUNIT`];
     const leaked = rowsAfter.filter(r => {
       const note = r.notes;
