@@ -139,6 +139,8 @@ const {
 } = useDashboard()
 // null 表示尚未取到或未取到未读数，不能拿 0 冒充“已知无未读”。
 const unreadCount = ref<number | null>(null)
+const NOTIFICATIONS_CHANGED = 'notifications:changed'
+let shown = false
 
 async function loadUnreadCount() {
   try {
