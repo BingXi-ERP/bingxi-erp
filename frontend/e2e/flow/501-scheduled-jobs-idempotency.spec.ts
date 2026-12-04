@@ -337,7 +337,7 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     const rule = await apiCallRaw<AlertRule>(page, 'POST', '/aging-alert-rules', {
       rule_name: `E2E-501-ROLE-${tag}`,
       rule_code: `e2e501role${tag}`.slice(0, 40),
-      aging_bucket: '30_days',
+      aging_bucket: '60_days',
       threshold_days: 15,
       alert_level: 'info',
       notify_method: 'system',
