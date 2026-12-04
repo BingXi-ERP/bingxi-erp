@@ -403,7 +403,6 @@ test.describe('库位维护族全腿', () => {
     if (typeof id !== 'number') {
       throw new Error(`[465-T5] 建单未返回 data.id，实际 ${JSON.stringify(created)}`.slice(0, 300));
     }
-    await apiCall(page, 'DELETE', `/warehouses/locations/${id}`);
 
     await loginAsRole(page, 'warehouse_keeper');
     const keeperList = await apiCallRaw<{ items?: unknown }>(
