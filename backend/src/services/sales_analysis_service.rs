@@ -975,10 +975,10 @@ mod tests {
             Some(Decimal::new(1000, 2)),
         );
         assert!(up.is_some_and(|v| (v - 10.0).abs() < 1e-12), "实际: {up:?}");
-        // 本桶缺席按真 0：0 − 10 ÷ 10 = −10%
+        // 本桶缺席按真 0：(0 − 10) ÷ 10 × 100 = −100%
         let down = SalesAnalysisService::pct_change(None, Some(Decimal::new(1000, 2)));
         assert!(
-            down.is_some_and(|v| (v + 10.0).abs() < 1e-12),
+            down.is_some_and(|v| (v + 100.0).abs() < 1e-12),
             "实际: {down:?}"
         );
         assert_eq!(
