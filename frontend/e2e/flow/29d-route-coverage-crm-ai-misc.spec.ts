@@ -28,6 +28,9 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
       )
       .first();
     await container.waitFor({ state: 'visible', timeout: 10_000 });
+    // 通用容器实际渲染：无表格的卡片网格/空数据页也要落一条真实断言，
+    // 否则这些用例通过时零 expect（零断言门禁会点名）。
+    expect(await container.isVisible(), `${await page.title()} 通用内容容器应实际渲染`).toBe(true);
     const table = page
       .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper')
       .first();

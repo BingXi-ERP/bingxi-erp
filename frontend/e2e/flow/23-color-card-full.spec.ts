@@ -177,6 +177,8 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
       'GET',
       '/color-cards/issues?page=1&page_size=1'
     );
+    // 领用单列表必须返回数组结构（无数据时至少是空数组），这是一条真实判定。
+    expect(Array.isArray(issues.items), '色卡领用单列表应返回 items 数组').toBe(true);
     const issueId = issues.items?.[0]?.id;
     if (issueId) {
       await apiCallRaw(page, 'GET', `/color-cards/issues/${issueId}`);

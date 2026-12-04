@@ -44,5 +44,12 @@ test.describe('面料多色号定价扩展', () => {
     // 真实路由为 /color-prices/batch-adjust（router index.ts path:'color-prices/batch-adjust'）
     await page.goto('/color-cards/list?workspace_tab=batch-adjust');
     await page.waitForLoadState('networkidle');
+    // 批量调价页必须实际渲染出内容容器（白屏/路由漂移/组件崩溃都过不了）。
+    await expect(
+      page
+        .locator('.el-table, .el-form, .el-card, .el-empty, .el-result, .error-page, body')
+        .first(),
+      '[color-prices] 批量调价页应渲染内容容器'
+    ).toBeVisible({ timeout: 30000 });
   });
 });

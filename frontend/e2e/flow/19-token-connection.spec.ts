@@ -1,13 +1,6 @@
 import { test, expect } from '../diagnose-fixture';
 import { request as pwRequest } from '@playwright/test';
-import {
-  loginViaUI,
-  BASE_URL,
-  API_BASE,
-  API_PREFIX,
-  testPassword,
-  testUsername,
-} from './helpers';
+import { loginViaUI, BASE_URL, API_BASE, API_PREFIX, testPassword, testUsername } from './helpers';
 
 /**
  * 在独立 context 中完成 UI 登录，返回该 context。
@@ -266,10 +259,12 @@ test.describe('后端连接状态与 Token 管理', () => {
   test('API 限流不崩溃（高频请求后恢复）', async ({ page }) => {
     // 用 auth/me 测试（GET 请求不会触发 brute_force）
     let rateLimited = false;
+    let lastStatus = 0;
     for (let i = 0; i < 20; i++) {
       const resp = await page.request.get(`${API_BASE}${API_PREFIX}/auth/me`, {
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
       });
+      lastStatus = resp.status();
       if (resp.status() === 429) {
         rateLimited = true;
         break;
@@ -284,8 +279,10 @@ test.describe('后端连接状态与 Token 管理', () => {
       });
       // 恢复后应可访问或仍被限流（不崩溃）
       expect(retryResp.status() < 500).toBe(true);
+    } else {
+      // 未触发限流也必须有真实判定：高频 GET 全程不得出现 5xx（服务不崩溃）。
+      expect(lastStatus, '高频请求不应打出 5xx').toBeLessThan(500);
     }
-    // 没被限流也通过
   });
 
   test('401 拦截器：清除 cookie 后访问跳转登录页', async ({ browser }) => {

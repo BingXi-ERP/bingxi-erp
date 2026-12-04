@@ -370,5 +370,13 @@ test.describe.serial('522 应收对账三项账务口径（聚合唯一性/金�
     for (const id of createdCustomerIds) {
       await tryCleanup(page, 'DELETE', `/crm/customers/${id}`, `522 客户 ${id}`);
     }
+    // 清理后客户列表必须仍可正常回读（apiCallRaw 对非 2xx/非成功信封会抛），
+    // 落一条真实断言，避免本用例在通过时零 expect 被零断言门禁点名。
+    const remain = await apiCallRaw<{ items: Array<{ id: number }> }>(
+      page,
+      'GET',
+      '/crm/customers?page=1&page_size=1'
+    );
+    expect(Array.isArray(remain.items), '清理后客户列表应可正常回读').toBe(true);
   });
 });
