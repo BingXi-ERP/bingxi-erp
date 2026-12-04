@@ -3346,16 +3346,23 @@ export async function verifyEndpointHealthy(
   opts: EndpointHealthOptions = {}
 ): Promise<void> {
   let status = 0;
+  let okData: unknown;
+  let ok = false;
   try {
     // apiCallRaw 成功即 2xx 且统一信封 code=0/200（非此会抛）。
-    const res = await apiCallRaw<unknown>(page, 'GET', path);
-    // 成功路径的真实契约断言：统一信封必带 data 键（缺键=信封畸形）。
-    // 同时让零断言门禁看到本探针在通过时确有断言步骤，而非“空跑通过”。
-    expect(res, `GET ${path} 成功响应应带 data`).not.toBeUndefined();
-    return;
+    okData = await apiCallRaw<unknown>(page, 'GET', path);
+    ok = true;
   } catch (e) {
     const err = e as { status?: number; message?: string };
     status = err.status || 0;
+  }
+
+  if (ok) {
+    // 成功路径的真实契约断言：统一信封必带 data 键（缺键=信封畸形）。
+    // 放在 try 外，避免断言失败被上面的 catch 改写成“请求异常（status=0）”。
+    // 同时让零断言门禁看到本探针在通过时确有断言步骤，而非“空跑通过”。
+    expect(okData, `GET ${path} 成功响应应带 data`).not.toBeUndefined();
+    return;
   }
 
   if (status >= 500) {
