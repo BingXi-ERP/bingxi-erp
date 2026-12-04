@@ -246,7 +246,17 @@ fn assert_history(status: StatusCode, v: &Json, case: &str, expected: &[(i32, &s
     assert_eq!(items.len(), expected.len(), "{case}: 历史条目数错配: {v}");
     for (item, (id, price)) in items.iter().zip(expected.iter()) {
         assert_eq!(item["id"], json!(id), "{case}: 历史价目 ID 错配: {v}");
-        assert_eq!(item["price"], json!(price), "{case}: 历史进价金额错配: {v}");
+        // price 列为 DECIMAL(18,6)，回读序列化固定 6 位小数（"12.340000"），
+        // 与夹具字面量 "12.34" 的字符串形态不等，故按数值比较金额本身。
+        let got: Decimal = item["price"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{case}: 历史进价必须是字符串: {v}"))
+            .parse()
+            .unwrap_or_else(|e| panic!("{case}: 历史进价不是合法 Decimal: {e}: {v}"));
+        let want: Decimal = price
+            .parse()
+            .unwrap_or_else(|e| panic!("{case}: 期望进价字面量非法 {price}: {e}"));
+        assert_eq!(got, want, "{case}: 历史进价金额错配: {v}");
     }
 }
 
