@@ -134,10 +134,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
       '面级授权必须返回非空聚合行，不能恒空假绿'
     ).toBeGreaterThan(0);
     const revenue = defaultAnalysis.total_revenue;
-    expect(
-      typeof revenue === 'string',
-      '非敏感收入字段必须为十进制文本'
-    ).toBe(true);
+    expect(typeof revenue === 'string', '非敏感收入字段必须为十进制文本').toBe(true);
     for (const field of sensitiveFields) {
       expect(Object.hasOwn(defaultAnalysis, field), `未授权字段 ${field} 不得出现在响应中`).toBe(
         false
@@ -188,8 +185,8 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
       );
       const value = grantedAnalysis[field];
       expect(
-        typeof value === 'number' && Number.isFinite(value),
-        `授权字段 ${field} 必须是有限数值`
+        typeof value === 'string' && Number.isFinite(Number(value)),
+        `授权字段 ${field} 必须是有限数值的十进制文本`
       ).toBe(true);
     }
 
@@ -216,10 +213,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     for (const field of ['total_profit', 'gross_margin'] as const) {
       expect(Object.hasOwn(revokedAnalysis, field), `撤销成本权限不得误伤 ${field}`).toBe(true);
       const value = revokedAnalysis[field];
-      expect(
-        typeof value === 'string',
-        `保留授权字段 ${field} 必须仍为十进制文本`
-      ).toBe(true);
+      expect(typeof value === 'string', `保留授权字段 ${field} 必须仍为十进制文本`).toBe(true);
     }
   });
 
