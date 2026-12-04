@@ -114,7 +114,6 @@ type AlertRow = {
 type RulePage = { items?: AlertRule[]; total?: number };
 type AlertPage = { items?: AlertRow[]; total?: number };
 type ScanResult = { created: AlertRow[]; created_count: number };
-type CustRow = { id: number; customer_name: string };
 type StockAlertRow = { id: number; product_id: number; alert_type: string };
 type BcaRow = { id: number; approval_status: string; approver_id: number | null };
 type BcaPage = { items?: BcaRow[]; total?: number };
@@ -198,6 +197,29 @@ function countTitle(rows: InboxRow[], title: string, where: string): number {
 function isForCustomer(a: AlertRow, custId: number): boolean {
   return a.target_module === 'customer' && a.target_id === custId;
 }
+/**
+ * 功能：分页读回指定客户的 active 账期预警全集。
+ * 调用方：501-01/501-02 的扫描后台账判据（共享库并发下不能只信本次 created 数组）。
+ * 入参：page 为当前会话；custId 为客户主键。
+ * 判据来源：服务端按 alert_type/target_module/status 过滤，无 target_id 过滤，
+ * 故本地按 target_id 过滤，并按信封 total 翻页到闭合、绝不把"没翻到"当成"没有"。
+ * 传给谁：仅用例内判据与取证。存什么/存哪里：不落库。
+ */
+async function listActiveArAlertsForCustomer(page: Page, custId: number): Promise<AlertRow[]> {
+  const mine: AlertRow[] = [];
+  for (let pageNo = 1; ; pageNo++) {
+    const body = await apiCall<AlertPage>(
+      page,
+      'GET',
+      `/finance-alerts?alert_type=ar_overdue&target_module=customer&status=active&page=${pageNo}&page_size=200`
+    );
+    const items = requireItems(body.data, '501 /finance-alerts active 台账');
+    mine.push(...items.filter(r => r.target_id === custId));
+    const total = body.data?.total;
+    if (typeof total !== 'number' || items.length === 0 || pageNo * 200 >= total) break;
+  }
+  return mine;
+}
 
 test.describe.serial('501 定时任务幂等与预警推送对象', () => {
   const cleanup: DeferredCleanup[] = [];
@@ -232,20 +254,22 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     ).toBe(true);
     deferCleanup(cleanup, 'DELETE', `/aging-alert-rules/${rule.id}`, `501-01 rule-${tag}`);
 
-    const custs = await apiCall<{ items?: CustRow[] }>(
-      page,
-      'GET',
-      '/crm/customers?page=1&page_size=50'
-    );
-    const custRows = requireItems(custs.data, '501-01 /crm/customers');
-    if (custRows.length === 0) {
-      throw new Error('501-01 前置不成立：/crm/customers 返回 0 行，无法构造按客户聚合的逾期事实');
+    // 自建专属客户：trigger-scan 是全局扫描且按 (alert_type,target_module,target_id) 幂等，
+    // 若复用共享库的公共客户，其它并发分片的扫描可能先给该客户建了 active 预警，
+    // 本次扫描就会被幂等跳过、created 恒为 0（跨用例共享状态竞争，非产品缺陷）。
+    const custName = `e2e-501-age-${tag}`;
+    const customer = await apiCallRaw<{ id: number }>(page, 'POST', '/crm/customers', {
+      customer_name: custName,
+      status: 'active',
+    });
+    if (!Number.isInteger(customer.id) || customer.id <= 0) {
+      throw new Error(`501-01 前置不成立：自建客户未回主键 id，实际 ${JSON.stringify(customer)}`);
     }
-    const customer = custRows[0];
+    deferCleanup(cleanup, 'DELETE', `/crm/customers/${customer.id}`, `501-01 customer-${tag}`);
 
     const invoice = await apiCallRaw<{ id: number }>(page, 'POST', '/ar/invoices', {
       customer_id: customer.id,
-      customer_name: `${customer.customer_name}-501dup${tag}`,
+      customer_name: `${custName}-501dup${tag}`,
       invoice_amount: 6123.45,
       invoice_date: pastDate(60),
       due_date: pastDate(45),
@@ -255,14 +279,16 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     const scan1 = await apiCallRaw<ScanResult>(page, 'POST', '/finance-alerts/trigger-scan', {
       alert_type: 'ar_overdue',
     });
-    const first = scan1.created.filter(a => isForCustomer(a, customer.id));
-    if (first.length !== 1) {
+    // 共享库并发下 trigger-scan 可能被其它分片先行建行，判据落台账终态：
+    // 本客户 active 预警恰 1 条（由 target_id 唯一确定，别的客户行不影响本判据）。
+    const firstLedger = await listActiveArAlertsForCustomer(page, customer.id);
+    if (firstLedger.length !== 1) {
       throw new Error(
-        `501-01 前置不成立：首次扫描为该客户建了 ${first.length} 条预警（应为 1 条），` +
-          `created_count=${scan1.created_count} created 总数=${scan1.created.length}`
+        `501-01 前置不成立：首次扫描后该客户 active 预警应恰 1 条，实际 ${firstLedger.length} 条，` +
+          `created_count=${scan1.created_count}`
       );
     }
-    const target = first[0];
+    const target = firstLedger[0];
     const before = await apiCallRaw<AlertRow>(page, 'GET', `/finance-alerts/${target.id}`);
 
     // 同条件再扫一次：幂等窗口内不得再建，服务端台账计数与关键字段都必须守恒
@@ -281,14 +307,7 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     expect(after.notification_id, '501-01 主通知号不应被二次触发改动').toBe(before.notification_id);
     expect(after.title, '501-01 标题不应被二次触发改动').toBe(before.title);
 
-    const ledger = await apiCall<AlertPage>(
-      page,
-      'GET',
-      '/finance-alerts?alert_type=ar_overdue&target_module=customer&status=active&page=1&page_size=200'
-    );
-    const ledgerMine = requireItems(ledger.data, '501-01 /finance-alerts active 台账').filter(
-      r => r.target_id === customer.id
-    );
+    const ledgerMine = await listActiveArAlertsForCustomer(page, customer.id);
     expect(
       ledgerMine.length,
       `501-01 同客户未处理预警应恰为 1 条，实际 ${ledgerMine.length} 条：` +
@@ -309,13 +328,9 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     expect(res.status, '501-01 解决后状态应为 resolved').toBe('resolved');
     await apiCall(page, 'POST', `/ar/invoices/${invoice.id}/cancel`, { reason: '501 用例回收' });
 
-    const resolvedLedger = await apiCall<AlertPage>(
-      page,
-      'GET',
-      '/finance-alerts?alert_type=ar_overdue&target_module=customer&status=active&page=1&page_size=200'
-    );
+    const resolvedLedger = await listActiveArAlertsForCustomer(page, customer.id);
     expect(
-      requireItems(resolvedLedger.data, '501-01 终结后 active 台账').some(r => r.id === target.id),
+      resolvedLedger.some(r => r.id === target.id),
       '501-01 已 resolved 的条不应残留 active 集合'
     ).toBe(false);
 
@@ -371,19 +386,19 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
       );
     }
 
-    const custs = await apiCall<{ items?: CustRow[] }>(
-      page,
-      'GET',
-      '/crm/customers?page=1&page_size=50'
-    );
-    const custRows = requireItems(custs.data, '501-02 /crm/customers');
-    if (custRows.length === 0) {
-      throw new Error('501-02 前置不成立：/crm/customers 返回 0 行，无法构造逾期事实');
+    // 自建专属客户（理由同 501-01）：规避并发分片对公共客户的全局扫描先建行的竞争。
+    const custName = `e2e-501-role-${tag}`;
+    const customer = await apiCallRaw<{ id: number }>(page, 'POST', '/crm/customers', {
+      customer_name: custName,
+      status: 'active',
+    });
+    if (!Number.isInteger(customer.id) || customer.id <= 0) {
+      throw new Error(`501-02 前置不成立：自建客户未回主键 id，实际 ${JSON.stringify(customer)}`);
     }
-    const customer = custRows[0];
+    deferCleanup(cleanup, 'DELETE', `/crm/customers/${customer.id}`, `501-02 customer-${tag}`);
     const invoice = await apiCallRaw<{ id: number }>(page, 'POST', '/ar/invoices', {
       customer_id: customer.id,
-      customer_name: `${customer.customer_name}-501rcv${tag}`,
+      customer_name: `${custName}-501rcv${tag}`,
       invoice_amount: 7234.56,
       invoice_date: pastDate(70),
       due_date: pastDate(50),
@@ -394,10 +409,11 @@ test.describe.serial('501 定时任务幂等与预警推送对象', () => {
     const scan1 = await apiCallRaw<ScanResult>(page, 'POST', '/finance-alerts/trigger-scan', {
       alert_type: 'ar_overdue',
     });
-    const mine = scan1.created.filter(a => isForCustomer(a, customer.id));
+    // 判据落台账终态而非"本次 created 恰 1 条"：共享库并发下行可能由其它分片扫描先建。
+    const mine = await listActiveArAlertsForCustomer(page, customer.id);
     if (mine.length !== 1) {
       throw new Error(
-        `501-02 前置不成立：首次扫描为该客户建了 ${mine.length} 条预警（应为 1 条），` +
+        `501-02 前置不成立：首次扫描后该客户 active 预警应恰 1 条，实际 ${mine.length} 条，` +
           `created_count=${scan1.created_count}`
       );
     }
