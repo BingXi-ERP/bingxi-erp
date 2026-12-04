@@ -40,7 +40,7 @@ use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::barcode_scanner_handler;
 use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::models::status::inventory_piece as piece_status;
-use bingxi_backend::models::{inventory_piece, user};
+use bingxi_backend::models::{inventory_piece, product, user, warehouse};
 use bingxi_backend::services::piece_domain_service::PIECE_TYPE_DYED;
 use chrono::Utc;
 use rust_decimal::Decimal;
@@ -232,9 +232,45 @@ async fn seed_piece(db: &Arc<DatabaseConnection>, s: PieceSeed) {
     .unwrap_or_else(|e| panic!("种子布卷 {} 插入失败: {}", s.id, e));
 }
 
+async fn seed_product(db: &Arc<DatabaseConnection>, id: i32) {
+    product::ActiveModel {
+        id: Set(id),
+        name: Set(format!("扫码范围测试产品-{id}")),
+        code: Set(format!("SCAN-SCOPE-{id}")),
+        unit: Set("米".to_string()),
+        status: Set("active".to_string()),
+        is_deleted: Set(false),
+        product_type: Set("fabric".to_string()),
+        created_at: Set(Utc::now()),
+        updated_at: Set(Utc::now()),
+        ..Default::default()
+    }
+    .insert(db.as_ref())
+    .await
+    .unwrap_or_else(|e| panic!("种子产品 {id} 插入失败: {}", e));
+}
+
+async fn seed_warehouse(db: &Arc<DatabaseConnection>, id: i32) {
+    warehouse::ActiveModel {
+        id: Set(id),
+        warehouse_code: Set(format!("SCAN-WH-{id:04}")),
+        name: Set(format!("扫码范围测试仓库-{id}")),
+        is_default: Set(false),
+        is_active: Set(true),
+        created_at: Set(Utc::now()),
+        updated_at: Set(Utc::now()),
+        ..Default::default()
+    }
+    .insert(db.as_ref())
+    .await
+    .unwrap_or_else(|e| panic!("种子仓库 {id} 插入失败: {}", e));
+}
+
 #[tokio::test]
 async fn scan_read_endpoints_enforce_owner_data_scope() {
     let db = Arc::new(test_common::setup_test_db().await);
+    seed_product(&db, PRODUCT_ID).await;
+    seed_warehouse(&db, WH_ID).await;
     let owner_a = seed_user(&db, "a").await;
     let owner_b = seed_user(&db, "b").await;
 

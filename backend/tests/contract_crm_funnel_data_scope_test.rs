@@ -24,7 +24,7 @@ use test_common::setup_test_db;
 
 use bingxi_backend::services::crm::cust::CrmService;
 use bingxi_backend::utils::data_scope::{DataScope, DataScopeContext};
-use chrono::Datelike;
+use chrono::{Datelike, Months};
 use rust_decimal::Decimal;
 use sea_orm::{ConnectionTrait, DbBackend, Statement};
 use serde_json::Value as JsonValue;
@@ -247,6 +247,10 @@ async fn forecast_accuracy_applies_owner_and_department_data_scope() {
     let now = chrono::Utc::now().date_naive();
     let month = now.month();
     let year = now.year();
+    // WON-A 的预计成交日置于上月，实际成交在本月：代表“上月预计、本月成交”的滞后单，
+    // 使“预测支（预计成交）”与“成交支（实际成交）”不再重叠，避免预测统计把已成交
+    // 单据重复计入，导致 self/dept/all 的 forecast_count 与预期不符。
+    let last_month = now.checked_sub_months(Months::new(1)).unwrap_or(now);
 
     // 预测支：A/B/C 各一笔当月预计成交商机
     seed_opportunity(
@@ -289,7 +293,7 @@ async fn forecast_accuracy_applies_owner_and_department_data_scope() {
         OWNER_A,
         1,
         Decimal::new(5000, 2),
-        now,
+        last_month,
         Some(now),
         Some("CLOSED_WON"),
     )

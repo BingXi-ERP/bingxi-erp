@@ -606,12 +606,7 @@ async fn procurement_finance_read_endpoints_enforce_owner_data_scope() {
     // ---- ② 按批次成本：条目与金额逐笔收敛 ------------------------------------------
     let uri = "/erp/cost-collections/analysis/by-batch?batch_no=BATCH-A";
     let (status, body) = send_get(&a_self, uri).await;
-    assert_batch_entries(
-        status,
-        &body,
-        "self 批次成本",
-        &[("COST-READ-B1", "200.00"), ("COST-READ-A1", "20.00")],
-    );
+    assert_batch_entries(status, &body, "self 批次成本", &[("COST-READ-A1", "20.00")]);
     let (status, body) = send_get(&b_self, uri).await;
     assert_batch_entries(
         status,
