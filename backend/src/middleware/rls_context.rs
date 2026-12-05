@@ -120,19 +120,19 @@ pub async fn rls_context_middleware(
             .unwrap_or(false);
 
         if is_admin_scope {
-            return Some((None, RlsMode::Admin));
+            return (None, RlsMode::Admin);
         }
 
         // dept_ids 串：dept 用户由 auth 预加载（Arc<String>），self 用户为 None
         let dept_ids_csv = auth.dept_ids.clone().filter(|csv| !csv.is_empty());
 
-        Some((
+        (
             Some(RlsGuc {
                 user_id: auth.user_id,
                 dept_ids: dept_ids_csv,
             }),
             RlsMode::User,
-        ))
+        )
     });
 
     if let Some((guc, mode)) = rls {
