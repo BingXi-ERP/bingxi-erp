@@ -6,7 +6,7 @@
 // 提交 DTO 内 Decimal 字段同样按 string 上送，缺值整键省略（严禁伪造 ''/0 冒充未填）。
 
 import { request } from './request';
-import type { ApiResponse } from '@/types/api';
+import type { ApiResponse, PaginatedResponse } from '@/types/api';
 import { numberToDecimalWire } from '@/utils/money';
 
 /** 报价单状态（后端 DTO 7 种） */
@@ -264,25 +264,17 @@ export interface RejectRequest {
   reason: string;
 }
 
-/** 列表响应信封类型；真实列表键以各端点出参注为准（见 getQuotationList/getColorPrices 函数注） */
-export interface ListResponse {
-  items: QuotationResponseDto[];
-  total: number;
-}
-
 /**
  * 列出报价单（分页）
  * @param params 查询参数
- * 后端出参 { list, total, page, page_size }，真实列表键为 list（非裸数组）。
+ * 后端出参为全局 PaginatedResponse 信封：data = { items, total, page, page_size }。
  */
 export function getQuotationList(
   params: QuotationListQuery = {}
-): Promise<
-  ApiResponse<{ list: QuotationResponseDto[]; total: number; page: number; page_size: number }>
-> {
-  return request.get<
-    ApiResponse<{ list: QuotationResponseDto[]; total: number; page: number; page_size: number }>
-  >('/quotations', { params });
+): Promise<ApiResponse<PaginatedResponse<QuotationResponseDto>>> {
+  return request.get<ApiResponse<PaginatedResponse<QuotationResponseDto>>>('/quotations', {
+    params,
+  });
 }
 
 /**

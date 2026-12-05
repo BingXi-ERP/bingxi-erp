@@ -50,11 +50,21 @@ test.describe('01 报价单创建', () => {
     await expect(page.getByText('草稿保存成功')).toBeVisible({ timeout: 30000 });
   });
 
-  test('01-03 报价单列表可正常加载', async ({ page }) => {
+  test('01-03 报价单列表按 items 返回真实非空数据', async ({ page }) => {
     await page.goto('/quotations');
+    const apiBase = process.env.API_BASE || 'http://localhost:8082';
+    const response = await page.request.get(`${apiBase}/api/v1/erp/quotations?page=1&page_size=20`);
+    expect(response.ok(), `报价列表 API 应 2xx，实际 ${response.status()}`).toBe(true);
+    const payload = await response.json();
+    expect(Array.isArray(payload?.data?.items), '报价列表唯一键必须是 data.items').toBe(true);
+    expect(payload?.data?.list, '报价列表不得再输出旧 list 键').toBeUndefined();
+    expect(payload.data.items.length, '01-02 建单后列表必须非空').toBeGreaterThan(0);
+    expect(typeof payload.data.total, '分页总数必须是数字').toBe('number');
     // 列表 el-table 包装 div 带 aria-label '报价单列表'（quotationList.tableAriaLabel）。
     // 原 `page.locator('table, .el-table')` 在 strict 模式下命中 3 个（外层 div + 内层
     // header/body <table>）→ "strict mode violation" 假红。改按唯一 aria-label 锚定包装元素。
-    await expect(page.locator('[aria-label="报价单列表"]')).toBeVisible({ timeout: 30000 });
+    const table = page.locator('[aria-label="报价单列表"]');
+    await expect(table).toBeVisible({ timeout: 30000 });
+    await expect(table.locator('.el-table__row').first()).toBeVisible({ timeout: 30000 });
   });
 });

@@ -57,6 +57,11 @@ test.describe('P5.11 审批端点全量矩阵', () => {
         expect(data.code, `${resolvedPath} 业务码应 200`).toBe(200);
       } catch (e) {
         const msg = (e as Error).message;
+        // 注意：上面 expect 失败也会进 catch，必须原样重抛，不能被下面的
+        // 错误码分类逻辑吞掉或改写。
+        if (e instanceof Error && !/code=/.test(msg) && !/returned non-JSON/.test(msg)) {
+          throw e;
+        }
         // apiCall 对无法 JSON 解析的响应抛 "returned non-JSON (status NNN)"。
         // 裸 404/405（后端对未注册路由/方法不匹配返回空体）→ 路由未注册，判红；
         // 请求解码失败已由 trace_context.rs normalize_extractor_rejection 收进统一信封
@@ -79,18 +84,17 @@ test.describe('P5.11 审批端点全量矩阵', () => {
         // 权限拒绝：admin 持 *:* 被拒为真缺陷
         // forbidden_response 业务码为 FORBIDDEN（error.rs 的 error_code），另有数字 403 形态。
         // 判定只看机器码/状态，message 维持脱敏常量口径（本仓硬约束，不期待真实原因外显）。
-        if (
+        const forbidden =
           bizCode === '403' ||
           bizCode === 'FORBIDDEN' ||
           bizCode.includes('PERMISSION') ||
-          bizCode.includes('FORBIDDEN')
-        ) {
-          throw new Error(`${resolvedPath} admin 账号被权限拒绝——${msg}`);
-        }
+          bizCode.includes('FORBIDDEN');
+        expect(forbidden, `${resolvedPath} admin 账号被权限拒绝——${msg}`).toBe(false);
         // 处理器内部错误 / 数据库错误（后端映射为 5xx 状态）→ 真崩溃，判红
-        if (bizCode === 'INTERNAL_ERROR' || bizCode === 'DATABASE_ERROR') {
-          throw new Error(`${resolvedPath} 处理器内部错误（${bizCode}）——${msg.slice(0, 160)}`);
-        }
+        const crashed = bizCode === 'INTERNAL_ERROR' || bizCode === 'DATABASE_ERROR';
+        expect(crashed, `${resolvedPath} 处理器内部错误（${bizCode}）——${msg.slice(0, 160)}`).toBe(
+          false
+        );
         // 按机器码判"已注册"（取代改前依赖 422 纯文本的判据）：VALIDATION_ERROR =
         // 请求已过路由/方法匹配、进入后端解码/校验层（id=1 缺省 {comments} 未过 serde
         // 必填校验，或校验器拒绝）。可达性已达成，记录。
@@ -106,11 +110,10 @@ test.describe('P5.11 审批端点全量矩阵', () => {
         }
         // 其余：端点已注册，仅 id=1 无数据 / 状态机拒绝。未知错误码仍判红，避免把
         // 新的处理器缺陷伪装成"数据缺失"。
-        if (!REGISTERED_REJECT_CODES.includes(bizCode)) {
-          throw new Error(
-            `${resolvedPath} 返回未预期错误码 ${bizCode || '(未解析)'}——${msg.slice(0, 160)}`
-          );
-        }
+        expect(
+          REGISTERED_REJECT_CODES,
+          `${resolvedPath} 返回未预期错误码 ${bizCode || '(未解析)'}——${msg.slice(0, 160)}`
+        ).toContain(bizCode);
         test.info().annotations.push({
           type: 'registered-no-seed',
           description: `${entity} 端点已注册，id=1 无数据/状态机拒绝（${bizCode}）；真实审批链见 41b-c 与四套专用流 spec`,

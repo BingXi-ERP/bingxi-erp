@@ -76,7 +76,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   });
 
   test('P2P 采购收货列表 UI', async ({ page }) => {
-    await page.goto(`${BASE_URL}/purchase-receipt`);
+    await page.goto(`${BASE_URL}/purchase?workspace_tab=receipts`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const table = visibleWorkspaceElement(
@@ -181,7 +181,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   });
 
   test('染色配方列表 UI：色号列+新建弹窗+色号必填', async ({ page }) => {
-    const table = await visitAndVerifyTable(page, '/dye-recipe');
+    const table = await visitAndVerifyTable(page, '/dye-batch?workspace_tab=recipes');
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
 
@@ -261,7 +261,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   });
 
   test('会计科目 UI：树形表格+新建科目', async ({ page }) => {
-    const table = await visitAndVerifyTable(page, '/account-subject');
+    const table = await visitAndVerifyTable(page, '/voucher?workspace_tab=subjects');
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
 
@@ -326,7 +326,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   // 审计日志页 UI
   // ================================================================
   test('审计日志页 UI：筛选表单+查询+列表', async ({ page }) => {
-    await page.goto(`${BASE_URL}/system/audit-log`);
+    await page.goto(`${BASE_URL}/omni-audit?workspace_tab=logs`);
     const filterForm = page.locator('[aria-label="审计日志筛选表单"]');
     await filterForm.waitFor({ state: 'visible', timeout: 30_000 });
     const table = visibleWorkspaceElement(page, '.el-table-v2').first();
@@ -386,7 +386,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   // 角色管理页 UI
   // ================================================================
   test('角色管理页 UI：列表+权限分配入口', async ({ page }) => {
-    const table = await visitAndVerifyTable(page, '/roles');
+    const table = await visitAndVerifyTable(page, '/users?workspace_tab=roles');
     expect(await table.isVisible(), '角色列表未渲染').toBe(true);
     await expect(
       page.getByRole('heading', { level: 2, name: '角色管理' }),

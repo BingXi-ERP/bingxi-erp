@@ -63,7 +63,7 @@ async function seedOpportunity(
 }
 
 async function gotoOpportunities(page: import('@playwright/test').Page): Promise<void> {
-  await page.goto('/crm/opportunities');
+  await page.goto('/customer?workspace_tab=opportunities');
   await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
 }
 
@@ -75,13 +75,13 @@ test.describe('03 商机管理', () => {
 
   test('03-01 进入商机管理页面', async ({ page }) => {
     // 真实新建按钮文案为「新建商机」（src/views/crm/opportunities/index.vue:24 → crmOpportunities.create='新建商机'）
-    await page.goto('/crm/opportunities');
+    await page.goto('/customer?workspace_tab=opportunities');
     await expect(page.getByRole('heading', { name: '商机管理' })).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('button', { name: '新建商机' })).toBeVisible();
   });
 
   test('03-02 创建新商机', async ({ page }) => {
-    await page.goto('/crm/opportunities');
+    await page.goto('/customer?workspace_tab=opportunities');
     await page.getByRole('button', { name: '新建商机' }).click();
     await expect(page.locator('.el-dialog')).toBeVisible({ timeout: 30000 });
     // 弹窗字段真实 label（crmOpportunityForm.*）：商机名称/客户/商机类型/商机阶段/预估金额/成交概率/预计成交；

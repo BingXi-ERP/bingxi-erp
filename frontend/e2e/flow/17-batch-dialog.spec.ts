@@ -18,6 +18,13 @@ test.describe('批量操作与弹窗确认', () => {
       .first()
       .waitFor({ state: 'visible', timeout: 30_000 });
 
+    // 采购订单页必须真实渲染出表格容器（无数据时至少有表头/空态）；
+    // 下方 checkbox/批量按钮断言在无数据时不触发，故此处落一条基础真实断言。
+    await expect(
+      page.locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper').first(),
+      '[purchase] 采购订单列表容器应渲染'
+    ).toBeVisible({ timeout: 30_000 });
+
     // 查找多选列 checkbox
     const checkboxes = page.locator('.el-table .el-checkbox');
     const checkboxCount = await checkboxes.count();

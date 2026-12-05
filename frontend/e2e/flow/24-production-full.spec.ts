@@ -260,7 +260,7 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
   // ===== 真实 UI 交互验证 =====
 
   test('产能分析 UI：筛选+图表', async ({ page }) => {
-    await page.goto(`${BASE_URL}/capacity`);
+    await page.goto(`${BASE_URL}/production?workspace_tab=capacity`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证日期选择器存在
@@ -278,13 +278,13 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('排程 UI：表格+甘特图入口', async ({ page }) => {
-    await page.goto(`${BASE_URL}/scheduling`);
+    await page.goto(`${BASE_URL}/production?workspace_tab=scheduling`);
     await expectPageLocation(page, '/production', '?workspace_tab=scheduling');
     await expect(page.locator('.scheduling-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('染色配方 UI：搜索+新建弹窗+色号字段', async ({ page }) => {
-    await page.goto(`${BASE_URL}/dye-recipe`);
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=recipes`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证表格有数据
@@ -367,19 +367,19 @@ test.describe('生产模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('成本归集 UI：列表+分析', async ({ page }) => {
-    await page.goto(`${BASE_URL}/cost`);
+    await page.goto(`${BASE_URL}/fixed-assets?workspace_tab=cost`);
     await expectPageLocation(page, '/fixed-assets', '?workspace_tab=cost');
     await expect(page.locator('.cost-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('缺料预警 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/material-shortage`);
+    await page.goto(`${BASE_URL}/production?workspace_tab=shortage`);
     await expectPageLocation(page, '/production', '?workspace_tab=shortage');
     await expect(page.locator('.material-shortage-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('排程甘特图 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/scheduling/gantt`);
+    await page.goto(`${BASE_URL}/production?workspace_tab=gantt`);
     await expectPageLocation(page, '/production', '?workspace_tab=gantt');
     await expect(page.locator('.scheduling-gantt')).toBeVisible({ timeout: 30_000 });
   });

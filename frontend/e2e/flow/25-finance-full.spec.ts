@@ -91,7 +91,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
     await verifyEndpointHealthy(page, '/ar/invoices?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/ar/payments?page=1&page_size=5');
     // 预算
-    await verifyEndpointHealthy(page, '/budgets?page=1&page_size=5');
+    await verifyEndpointHealthy(page, '/budgets/items?page=1&page_size=5');
     await verifyEndpointHealthy(page, '/budgets/plans?page=1&page_size=5');
     // 预算执行预警（finance.rs:407 已注册）：budget_year 缺省时后端取当前年度，admin 应 2xx → 迁回严格。
     await verifyEndpointHealthy(page, '/budgets/execution-warnings');
@@ -112,10 +112,10 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
     }
     // 科目
     await verifyEndpointHealthy(page, '/subjects?page=1&page_size=50');
-    // assist-accounting 域为 nest 挂载（routes/analytics.rs:596 .nest("/assist-accounting", …)），
+    // assist-accounting 域为 nest 挂载（routes/analytics.rs:596 .nest("/voucher?workspace_tab=assist", …)），
     // 注册面只有子路径 dimensions/records/records/business/records/five-dimension/{id}/
     // summary/drill-down/balance/check-balance（analytics.rs:44-79，
-    // route-snapshot.txt:219-226 逐一在册）；裸 "/assist-accounting" 根路径【本就无路由】，
+    // route-snapshot.txt:219-226 逐一在册）；裸 "/voucher?workspace_tab=assist" 根路径【本就无路由】，
     // 404 是注册面事实而非缺口——该域功能齐全（前端 api/assist-accounting.ts 也只消费子路径），
     // 旧裸前缀探针属路径写错，改钉真实子路径，不进任何豁免清单。
     // /records 契约：AssistRecordQueryParams 全 Option（assist_accounting_handler.rs:83-90），
@@ -162,7 +162,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('预算列表 UI：搜索+新建弹窗', async ({ page }) => {
-    await page.goto(`${BASE_URL}/budget`);
+    await page.goto(`${BASE_URL}/fixed-assets?workspace_tab=budget`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建方案")').first();
@@ -180,7 +180,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('资金管理 UI：新建账户+转账按钮', async ({ page }) => {
-    await page.goto(`${BASE_URL}/fund`);
+    await page.goto(`${BASE_URL}/fixed-assets?workspace_tab=fund`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建账户")').first();
@@ -211,7 +211,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('币种管理 UI：新建币种+新增汇率', async ({ page }) => {
-    await page.goto(`${BASE_URL}/currency`);
+    await page.goto(`${BASE_URL}/fixed-assets?workspace_tab=currency`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建币种")').first();
@@ -229,7 +229,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('会计期间 UI：新建期间+初始化年度', async ({ page }) => {
-    await page.goto(`${BASE_URL}/accounting-period`);
+    await page.goto(`${BASE_URL}/voucher?workspace_tab=periods`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const newBtn = visibleWorkspaceElement(page, 'button:has-text("新建期间")').first();
@@ -252,7 +252,7 @@ test.describe('财务模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('应收对账 UI：新建对账+搜索', async ({ page }) => {
-    await page.goto(`${BASE_URL}/ar-reconciliation`);
+    await page.goto(`${BASE_URL}/ar?workspace_tab=reconciliation`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const newBtn = visibleWorkspaceElement(

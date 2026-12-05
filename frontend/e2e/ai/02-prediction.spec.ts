@@ -122,12 +122,12 @@ test.describe('02 AI 质量预测', () => {
   });
 
   test('02-01 进入质量预测页面', async ({ page }) => {
-    await page.goto('/ai-extend/quality-prediction');
+    await page.goto('/ai-extend?workspace_tab=quality-prediction');
     await expect(page.getByRole('heading', { name: /质量预测/ })).toBeVisible({ timeout: 30000 });
   });
 
   test('02-02 新建质量预测', async ({ page }) => {
-    await page.goto('/ai-extend/quality-prediction');
+    await page.goto('/ai-extend?workspace_tab=quality-prediction');
     // 页面顶部有「新建预测」「批量预测」两个含「预测」的按钮，getByRole('button',{name:/新建|预测/})
     // 会 strict-mode 命中 2 个 → 改精确「新建预测」（aiExtend.qualityPrediction.newPredict）。
     await page.getByRole('button', { name: '新建预测' }).click();
@@ -150,7 +150,7 @@ test.describe('02 AI 质量预测', () => {
   });
 
   test('02-03 质量预测列表可正常加载', async ({ page }) => {
-    await page.goto('/ai-extend/quality-prediction');
+    await page.goto('/ai-extend?workspace_tab=quality-prediction');
     await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
   });
 
@@ -162,7 +162,7 @@ test.describe('02 AI 质量预测', () => {
     // 定位自身行 → 硬断言确认按钮渲染 → 点击 → 断言真实 toast「确认成功」。
     // 取数走 seedUnacknowledgedPrediction：每次仅新建一条未确认预测，命中 429 退避重试（不放宽限流）。
     const id = await seedUnacknowledgedPrediction(page);
-    await page.goto('/ai-extend/quality-prediction');
+    await page.goto('/ai-extend?workspace_tab=quality-prediction');
     // 「AI 质量预测列表」aria-label 同时挂在 el-table 根与分页组件上 → getByLabel strict 命中 2 个。
     // 这里只需断言列表容器可见，用 .first() 收敛（不放宽存在性）。
     await expect(page.getByLabel('AI 质量预测列表').first()).toBeVisible({ timeout: 30000 });

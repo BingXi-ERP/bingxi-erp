@@ -179,7 +179,7 @@ async function createInspectionViaUI(
   page: import('@playwright/test').Page,
   rcvNo: string
 ): Promise<Locator> {
-  await page.goto('/purchase-inspection');
+  await page.goto('/purchase?workspace_tab=inspections');
   const createBtn = page.getByRole('button', { name: '新建检验单', exact: true });
   await expect(createBtn).toBeVisible({ timeout: 30_000 });
   await createBtn.click();

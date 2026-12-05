@@ -92,7 +92,7 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
 
   // ===== 真实 UI 交互验证 =====
   test('采购合同列表 UI：搜索+新建', async ({ page }) => {
-    await page.goto(`${BASE_URL}/purchase-contract`);
+    await page.goto(`${BASE_URL}/purchase?workspace_tab=contracts`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const searchBtn = visibleWorkspaceElement(page, 'button:has-text("查询")').first();
@@ -121,7 +121,7 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('采购价格列表 UI', async ({ page }) => {
-    await page.goto(`${BASE_URL}/purchase-price`);
+    await page.goto(`${BASE_URL}/purchase?workspace_tab=prices`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const table = visibleWorkspaceTable(page).first();
@@ -186,7 +186,7 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('销售合同列表 UI', async ({ page }) => {
-    await page.goto(`${BASE_URL}/sales-contract`);
+    await page.goto(`${BASE_URL}/sales?workspace_tab=contracts`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const table = visibleWorkspaceTable(page).first();
@@ -196,7 +196,7 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('库存调整列表 UI', async ({ page }) => {
-    await page.goto(`${BASE_URL}/inventory-adjustment`);
+    await page.goto(`${BASE_URL}/warehouse?workspace_tab=adjustment`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const table = visibleWorkspaceTable(page).first();
@@ -206,7 +206,7 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('定制订单列表 UI：新建+状态显示', async ({ page }) => {
-    await page.goto(`${BASE_URL}/custom-orders`);
+    await page.goto(`${BASE_URL}/sales?workspace_tab=custom`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const newBtn = visibleWorkspaceElement(
@@ -273,13 +273,13 @@ test.describe('其他模块全量：API 端点 + 真实 UI 交互', () => {
   });
 
   test('坯布管理 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/greige-fabrics`);
+    await page.goto(`${BASE_URL}/product?workspace_tab=greige`);
     await expectPageLocation(page, '/product', '?workspace_tab=greige');
     await expect(page.locator('.greige-fabrics-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('销售退货列表 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/sales-returns`);
+    await page.goto(`${BASE_URL}/sales?workspace_tab=returns`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const table = visibleWorkspaceTable(page).first();

@@ -62,24 +62,24 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const bodyOk = await page.locator('body').isVisible();
     expect(bodyOk).toBe(true);
   });
-  test('采购合同 /purchase-contract', async ({ page }) => {
-    await visitPage(page, '/purchase-contract');
+  test('采购合同 /purchase?workspace_tab=contracts', async ({ page }) => {
+    await visitPage(page, '/purchase?workspace_tab=contracts');
     await verifyTable(page);
   });
-  test('采购检验 /purchase-inspection', async ({ page }) => {
-    await visitPage(page, '/purchase-inspection');
+  test('采购检验 /purchase?workspace_tab=inspections', async ({ page }) => {
+    await visitPage(page, '/purchase?workspace_tab=inspections');
     await verifyTable(page);
   });
-  test('采购价格 /purchase-price', async ({ page }) => {
-    await visitPage(page, '/purchase-price');
+  test('采购价格 /purchase?workspace_tab=prices', async ({ page }) => {
+    await visitPage(page, '/purchase?workspace_tab=prices');
     await verifyTable(page);
   });
-  test('采购收货 /purchase-receipt', async ({ page }) => {
-    await visitPage(page, '/purchase-receipt');
+  test('采购收货 /purchase?workspace_tab=receipts', async ({ page }) => {
+    await visitPage(page, '/purchase?workspace_tab=receipts');
     await verifyTable(page);
   });
-  test('采购退货 /purchase-return', async ({ page }) => {
-    await visitPage(page, '/purchase-return');
+  test('采购退货 /purchase?workspace_tab=returns', async ({ page }) => {
+    await visitPage(page, '/purchase?workspace_tab=returns');
     await verifyTable(page);
   });
   test('供应商 /supplier', async ({ page }) => {
@@ -87,8 +87,8 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     const tableOk = await verifyTable(page);
     if (tableOk) await verifyNewButton(page, '新建供应商');
   });
-  test('供应商评估 /supplier-evaluation', async ({ page }) => {
-    await visitPage(page, '/supplier-evaluation');
+  test('供应商评估 /supplier?workspace_tab=evaluation', async ({ page }) => {
+    await visitPage(page, '/supplier?workspace_tab=evaluation');
     await verifyTable(page);
   });
 
@@ -97,12 +97,12 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await visitPage(page, '/sales');
     await verifyTable(page);
   });
-  test('销售合同 /sales-contract', async ({ page }) => {
-    await visitPage(page, '/sales-contract');
+  test('销售合同 /sales?workspace_tab=contracts', async ({ page }) => {
+    await visitPage(page, '/sales?workspace_tab=contracts');
     await verifyTable(page);
   });
-  test('销售价格 /sales-price', async ({ page }) => {
-    await visitPage(page, '/sales-price');
+  test('销售价格 /color-cards/list?workspace_tab=sales-price', async ({ page }) => {
+    await visitPage(page, '/color-cards/list?workspace_tab=sales-price');
     await verifyTable(page);
   });
   test('报价单新建 /quotations/new', async ({ page }) => {

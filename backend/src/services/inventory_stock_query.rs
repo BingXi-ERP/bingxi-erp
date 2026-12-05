@@ -1,20 +1,18 @@
-//! 库存事务记录 + 汇总查询方法（list_transactions / summary / alerts）
+//! 库存汇总查询方法（summary / alerts）
 //!
-//! 拆分自 inventory_stock_service.rs：原 6 个事务记录与汇总方法独立成文件。
+//! 拆分自 inventory_stock_service.rs：汇总与告警查询独立成文件。
 //! 批次 400 修复：移除 record_transaction 非事务版本（已被 inventory_stock_txn.rs 的 record_transaction_txn 事务版本取代）。
 
 use chrono::Utc;
 use rust_decimal::Decimal;
-use sea_orm::{
-    ColumnTrait, EntityTrait, ExprTrait, Order, PaginatorTrait, QueryFilter, QueryOrder,
-};
+use sea_orm::{ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder};
 
 use crate::handlers::inventory_stock_handler_dto::{
     InventorySummaryItem, StockAlertQuery, StockAlertRow,
 };
+use crate::models::inventory_stock;
 use crate::models::status::purchase_inventory::inventory_stock_quality_status as quality_status;
 use crate::models::status::purchase_inventory::inventory_stock_status;
-use crate::models::{inventory_stock, inventory_transaction};
 use crate::services::stock_alert::{
     ALERT_TYPE_NORMAL, AlertType, EXPIRING_THRESHOLD_DAYS, SLOW_MOVING_THRESHOLD_DAYS,
 };
@@ -68,30 +66,6 @@ pub fn compute_alert_type(s: &inventory_stock::Model) -> &'static str {
 }
 
 use super::inventory_stock_service::{InventoryStockService, InventorySummaryQueryResult};
-
-/// 库存流水查询参数对象
-/// 批次 335 v10 复审 P3 修复：引入参数对象消除 list_transactions 的 too_many_arguments 警告。；聚合分页与过滤条件，避免函数签名携带 9 个参数。；与 handler 层的 `ListTransactionParams` 分离，service 层不依赖 axum 的 Deserialize。
-#[derive(Debug, Clone)]
-pub struct ListTransactionsQuery {
-    /// 页码（1-based，service 内部转换为 0-based）
-    pub page: u64,
-    /// 每页大小
-    pub page_size: u64,
-    /// 批次号过滤
-    pub batch_no: Option<String>,
-    /// 色号过滤
-    pub color_no: Option<String>,
-    /// 产品 ID 过滤
-    pub product_id: Option<i32>,
-    /// 仓库 ID 过滤
-    pub warehouse_id: Option<i32>,
-    /// 事务类型过滤
-    pub transaction_type: Option<String>,
-    /// 起始日期过滤
-    pub start_date: Option<chrono::NaiveDateTime>,
-    /// 结束日期过滤
-    pub end_date: Option<chrono::NaiveDateTime>,
-}
 
 /// 库存流水记录参数对象
 /// 批次 338 v10 复审 P3 修复：引入参数对象消除 record_transaction 的 too_many_arguments 警告。；聚合库存流水记录所需的全部字段，避免函数签名携带 18 个参数。；批次 400 修复：record_transaction 非事务版本已移除，此参数对象由 inventory_stock_txn.rs 的 record_transaction_txn 事务版本复用。
@@ -148,64 +122,6 @@ pub struct InventorySummaryQuery {
 }
 
 impl InventoryStockService {
-    /// 查询库存流水（批次 335 v10 复审 P3 修复：签名从 9 参数改为单一参数对象 `ListTransactionsQuery`，；消除 `clippy::too_many_arguments` 警告。）
-    pub async fn list_transactions(
-        &self,
-        query: ListTransactionsQuery,
-    ) -> Result<(Vec<inventory_transaction::Model>, u64), AppError> {
-        // 解构参数对象，便于函数体内按字段名访问
-        let ListTransactionsQuery {
-            page,
-            page_size,
-            batch_no,
-            color_no,
-            product_id,
-            warehouse_id,
-            transaction_type,
-            start_date,
-            end_date,
-        } = query;
-
-        let mut q = inventory_transaction::Entity::find()
-            .order_by(inventory_transaction::Column::CreatedAt, Order::Asc);
-
-        if let Some(batch) = batch_no {
-            q = q.filter(inventory_transaction::Column::BatchNo.eq(batch));
-        }
-
-        if let Some(color) = color_no {
-            q = q.filter(inventory_transaction::Column::ColorNo.eq(color));
-        }
-
-        if let Some(pid) = product_id {
-            q = q.filter(inventory_transaction::Column::ProductId.eq(pid));
-        }
-
-        if let Some(wid) = warehouse_id {
-            q = q.filter(inventory_transaction::Column::WarehouseId.eq(wid));
-        }
-
-        if let Some(transaction_type) = transaction_type {
-            q = q.filter(inventory_transaction::Column::TransactionType.eq(transaction_type));
-        }
-
-        if let Some(start_date) = start_date {
-            q = q.filter(inventory_transaction::Column::CreatedAt.gte(start_date));
-        }
-
-        if let Some(end_date) = end_date {
-            q = q.filter(inventory_transaction::Column::CreatedAt.lte(end_date));
-        }
-
-        // 批次 263 修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。
-        // paginate_with_total 内部已做 page.saturating_sub(1) 偏移，调用方不可再减 1。
-        // 补 clamp(1, 1000) 防 DoS（恶意请求 page=999999 不会导致超大偏移查询）。
-        let paginator = q.paginate(&*self.db, page_size);
-        let (transactions, total) = paginate_with_total(paginator, page.clamp(1, 1000)).await?;
-
-        Ok((transactions, total))
-    }
-
     /// 获取库存汇总（按批次 + 色号）
     /// # 参数；`warehouse_id`: 仓库ID筛选；`product_id`: 产品ID筛选；`batch_no`: 批次号筛选；`color_no`: 色号筛选；`grade`: 等级筛选；`page`: 页码（从1开始）；`page_size`: 每页大小；# 返回；返回分页结果，包含数据列表和总记录数
     pub async fn get_inventory_summary(
@@ -538,11 +454,11 @@ impl InventoryStockService {
 
         let target_role_ids: Vec<i32> = role::Entity::find()
             .filter(
-                RoleColumn::Code
-                    .eq("admin")
-                    .or(RoleColumn::Code.eq("manager"))
-                    .or(RoleColumn::Code.eq("planner"))
-                    .or(RoleColumn::Code.eq("warehouse_manager")),
+                Condition::any()
+                    .add(RoleColumn::Code.eq("admin"))
+                    .add(RoleColumn::Code.eq("manager"))
+                    .add(RoleColumn::Code.eq("planner"))
+                    .add(RoleColumn::Code.eq("warehouse_manager")),
             )
             .all(&*self.db)
             .await

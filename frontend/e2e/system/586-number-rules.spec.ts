@@ -218,7 +218,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
       [...SEED_RULE_KEYS].sort()
     );
 
-    await page.goto('/system/number-rules');
+    await page.goto('/system-update?workspace_tab=number-rules');
     await expect(page.getByTestId('number-rules-page')).toBeVisible();
     await expect(page.getByTestId('number-rules-table')).toBeVisible();
     for (const ruleKey of SEED_RULE_KEYS) {
@@ -233,7 +233,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
     const changed = changedConfig(snapshot, 'UI');
 
     try {
-      await page.goto('/system/number-rules');
+      await page.goto('/system-update?workspace_tab=number-rules');
       await page.getByTestId(`number-rule-${RULE_KEY}-edit`).click();
       await expect(page.getByTestId('number-rule-edit-dialog')).toBeVisible();
       await expect(page.getByTestId('number-rule-number-example')).toHaveText(
@@ -323,7 +323,7 @@ test.describe('系统管理 - 586 编码规则参数化', () => {
     const retryChange = changedConfig(snapshot, 'LCV2');
 
     try {
-      await page.goto('/system/number-rules');
+      await page.goto('/system-update?workspace_tab=number-rules');
       await page.getByTestId(`number-rule-${RULE_KEY}-edit`).click();
       await fillEditForm(page, retryChange, 'E2E：刷新版本后重试编辑');
 

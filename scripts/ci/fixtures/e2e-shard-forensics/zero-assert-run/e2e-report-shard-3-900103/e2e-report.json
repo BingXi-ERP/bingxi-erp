@@ -12,42 +12,23 @@
           "ok": true,
           "tests": [
             {
-              "timeout": 30000,
-              "annotations": [],
+              "expectedStatus": "passed",
+              "status": "expected",
               "results": [
                 {
                   "workerIndex": 0,
-                  "status": "expected",
+                  "status": "passed",
                   "duration": 1200,
-                  "steps": []
-                }
-              ],
-              "status": "expected"
-            }
-          ]
-        },
-        {
-          "title": "有断言的正常用例",
-          "ok": true,
-          "tests": [
-            {
-              "timeout": 30000,
-              "annotations": [],
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "status": "expected",
-                  "duration": 1500,
-                  "steps": [
+                  "steps": [],
+                  "attachments": [
                     {
-                      "title": "expect(locator).toBeVisible()",
-                      "duration": 12,
-                      "category": "assert"
+                      "name": "e2e-assertion-telemetry",
+                      "contentType": "application/json",
+                      "body": "eyJzY2hlbWEiOjEsImFzc2VydGlvbkNvdW50IjowLCJleHBlY3RlZFN0YXR1cyI6InBhc3NlZCIsInJlc3VsdFN0YXR1cyI6InBhc3NlZCIsIndvcmtlckluZGV4IjowLCJyZXRyeSI6MH0="
                     }
                   ]
                 }
-              ],
-              "status": "expected"
+              ]
             }
           ]
         }
@@ -58,7 +39,7 @@
   "stats": {
     "startTime": "2026-01-01T00:00:00.000Z",
     "duration": 3000,
-    "expected": 2,
+    "expected": 1,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

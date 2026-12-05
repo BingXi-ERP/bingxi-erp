@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('data-permission 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/data-permission');
+    await gotoWithRetry(page, '/permissions?workspace_tab=data');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

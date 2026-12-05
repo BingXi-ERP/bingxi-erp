@@ -107,10 +107,14 @@ impl ApReconciliationService {
     }
 
     /// 确认对账单（PENDING → CONFIRMED，lock_exclusive 串行化，确认后生成对账确认凭证）
+    ///
+    /// 归属门在状态流转之前：行锁读出后先判 created_by 可见性，越权直接 403，
+    /// 不触发任何状态写入与凭证生成（零副作用）。
     pub async fn confirm_reconciliation(
         &self,
         id: i32,
         user_id: i32,
+        ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> Result<ap_reconciliation::Model, AppError> {
         let txn = (*self.db).begin().await?;
 
@@ -119,6 +123,8 @@ impl ApReconciliationService {
             .one(&txn)
             .await?
             .ok_or_else(|| AppError::not_found(format!("对账单 {}", id)))?;
+
+        Self::ensure_visible_by_scope(ctx, reconciliation.created_by)?;
 
         if reconciliation.reconciliation_status != reconciliation_status::PENDING {
             return Err(AppError::business(format!(
@@ -172,6 +178,7 @@ impl ApReconciliationService {
         id: i32,
         reason: String,
         user_id: i32,
+        ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> Result<ap_reconciliation::Model, AppError> {
         let txn = (*self.db).begin().await?;
 
@@ -181,6 +188,9 @@ impl ApReconciliationService {
             .one(&txn)
             .await?
             .ok_or_else(|| AppError::not_found(format!("对账单 {}", id)))?;
+
+        // 归属门先于状态门：越权方不得探测单据状态，更不得写入争议字段。
+        Self::ensure_visible_by_scope(ctx, reconciliation.created_by)?;
 
         // 2. 检查状态
         if reconciliation.reconciliation_status == reconciliation_status::CONFIRMED {

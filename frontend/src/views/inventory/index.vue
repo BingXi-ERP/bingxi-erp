@@ -382,7 +382,7 @@ const onSubmitAdjustment = async (form: AdjustmentForm) => {
 };
 
 const goToTransferPage = () => {
-  router.push({ name: 'InventoryTransfer' });
+  router.push({ path: '/warehouse', query: { workspace_tab: 'transfer' } });
 };
 
 // 库存记录新建/编辑对话框（createStock / updateStock）

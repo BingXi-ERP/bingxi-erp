@@ -102,7 +102,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
       scope_type: 'DEPT',
     });
 
-    await page.goto(`${BASE_URL}/data-permission`);
+    await page.goto(`${BASE_URL}/permissions?workspace_tab=data`);
     const table = page.locator('.el-table[aria-label="数据权限列表"]').first();
     // 本页以角色为取数归属：角色名渲染在左侧角色菜单与右侧面板标题里，不在表格列内
     const roleEntry = page.getByRole('menuitem', { name: role.name, exact: true });
@@ -151,7 +151,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
       scope_type: 'DEPT',
     });
 
-    await page.goto(`${BASE_URL}/data-permission`);
+    await page.goto(`${BASE_URL}/permissions?workspace_tab=data`);
     const table = page.locator('.el-table[aria-label="数据权限列表"]').first();
     await page.getByRole('menuitem', { name: role.name, exact: true }).click();
     await table.waitFor({ state: 'visible', timeout: 30_000 });
@@ -179,7 +179,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
       can_write: false,
     });
 
-    const table = await openPageTable(page, '/field-permissions', '字段权限', '字段权限列表');
+    const table = await openPageTable(page, '/permissions?workspace_tab=fields', '字段权限', '字段权限列表');
     await expectPositiveRowCount(table, '字段权限列表行数应为正');
 
     const roleIdx = await columnIndex(table, '角色');
@@ -238,7 +238,7 @@ test.describe.serial('权限域列绑定回归：真实数据逐格出值（防�
       true
     );
     try {
-      const table = await openPageTable(page, '/roles', '角色管理', '角色列表');
+      const table = await openPageTable(page, '/users?workspace_tab=roles', '角色管理', '角色列表');
       await expectPositiveRowCount(table, '角色列表行数应为正');
 
       const nameIdx = await columnIndex(table, '角色名称');

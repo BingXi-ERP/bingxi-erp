@@ -230,7 +230,7 @@ test.describe('正向：有权岗位看得到真实数据（非 assertPageHealth
     // 数据前置：本位币 CNY 由 e2e 直连 DB 幂等预置，rows>=1 有据。
     await loginAsRole(page, 'accountant');
     await assertEndpointRows(page, '/currencies', 'accountant→/currencies');
-    await assertPageRendersRows(page, '/currency', '/erp/currencies', 'accountant→/currency 页');
+    await assertPageRendersRows(page, '/fixed-assets?workspace_tab=currency', '/erp/currencies', 'accountant→/currency 页');
   });
 
   test('sales_manager 自建客户后 GET /crm/customers 见该行 + /customer 页渲染该行', async ({

@@ -270,8 +270,18 @@ async fn self_user_list_only_own_quotations_total_matches() {
     let (status, v) = call(&app, Method::GET, "/quotations?page=1&page_size=99", None).await;
     assert_eq!(status, StatusCode::OK, "list 应 2xx: {v}");
     let data = &v["data"];
-    let items = data["list"].as_array().expect("list 应为数组");
+    assert!(
+        data.get("list").is_none(),
+        "报价列表不得再回旧 list 键: {data}"
+    );
+    let items = data["items"].as_array().expect("items 应为数组");
     let total = data["total"].as_u64().expect("total 应为数字");
+    assert_eq!(data["page"], json!(1), "分页回显 page 应为 1: {data}");
+    assert_eq!(
+        data["page_size"],
+        json!(99),
+        "分页回显 page_size 应为 99: {data}"
+    );
     // OWNER_A 名下有 QT_OWN 和 QT_OWN_APPROVED 两条（不含 QT_CROSS）
     assert_eq!(
         total, 2,
@@ -286,6 +296,29 @@ async fn self_user_list_only_own_quotations_total_matches() {
             "列表不得包含他人报价：{item}"
         );
     }
+}
+
+// =============================================================
+// D15 列表信封：只输出全局 PaginatedResponse 四键，旧 list 键不得回潮
+// =============================================================
+#[tokio::test]
+async fn list_quotations_uses_global_paginated_envelope() {
+    let (app, _db) = seeded_db_app(make_auth_self(OWNER_A)).await;
+    let (status, v) = call(&app, Method::GET, "/quotations?page=2&page_size=1", None).await;
+    assert_eq!(status, StatusCode::OK, "list 应 2xx: {v}");
+    let data = v["data"].as_object().expect("data 必须是分页对象");
+    assert_eq!(
+        data.len(),
+        4,
+        "分页信封必须恰好 items/total/page/page_size 四键: {v}"
+    );
+    for key in ["items", "total", "page", "page_size"] {
+        assert!(data.contains_key(key), "分页信封缺 {key}: {v}");
+    }
+    assert!(data.get("list").is_none(), "旧 list 键不得回潮: {v}");
+    assert!(data["items"].as_array().is_some(), "items 必须是数组: {v}");
+    assert_eq!(data["page"], json!(2), "page 应原样回显: {v}");
+    assert_eq!(data["page_size"], json!(1), "page_size 应原样回显: {v}");
 }
 
 // =============================================================

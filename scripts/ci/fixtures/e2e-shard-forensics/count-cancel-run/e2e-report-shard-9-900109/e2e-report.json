@@ -1,0 +1,33 @@
+{
+  "config": {
+    "rootDir": "e2e"
+  },
+  "suites": [
+    {
+      "title": "e2e/demo/cancel-b.spec.ts",
+      "file": "e2e/demo/cancel-b.spec.ts",
+      "specs": [
+        {
+          "title": "stats 多记但报告树只有跳过用例",
+          "ok": true,
+          "tests": [
+            {
+              "expectedStatus": "passed",
+              "status": "skipped",
+              "results": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-01-01T00:00:00.000Z",
+    "duration": 2000,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

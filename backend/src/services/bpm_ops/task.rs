@@ -1043,7 +1043,7 @@ impl BpmService {
                         priority: crate::models::notification::NotificationPriority::High,
                         business_type: Some("BPM".to_string()),
                         business_id: Some(i64::from(task.instance_id)),
-                        action_url: Some("/bpm/approval".to_string()),
+                        action_url: Some(super::BPM_APPROVAL_PATH.to_string()),
                         sender_id: None,
                         sender_name: Some("系统".to_string()),
                         dedup_key: None,

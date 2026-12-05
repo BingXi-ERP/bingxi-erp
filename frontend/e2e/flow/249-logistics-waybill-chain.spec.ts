@@ -66,6 +66,7 @@ import {
   API_PREFIX,
   apiCall,
   apiCallExpectFail,
+  failureCode,
   genCode,
   loginAsRole,
   loginViaUI,
@@ -421,15 +422,19 @@ test.describe('物流面单链路 轨迹_运费_关联_打印 契约回读', () 
     expect(pickupRow.data_source).toBe('manual');
     expect(Date.parse(pickupRow.event_time)).toBe(Date.parse(baseTime));
 
-    const foreign = await apiCall<TrackingEventRow[]>(
+    const foreign = await apiCallExpectFail(
       page,
       'GET',
       `${waybillPath(chain.waybillId + 1000)}/tracking-events`
     );
     expect(
-      foreign.data.filter(row => row.waybill_id === chain.waybillId).length,
-      '事件按 waybill_id 过滤，不相干运单不得串入本轮事件'
-    ).toBe(0);
+      foreign.status,
+      '不存在的运单读取跟踪事件必须如实 404，不能伪装为空事件列表'
+    ).toBe(404);
+    expect(
+      failureCode(foreign),
+      '不存在的运单必须返回统一 NOT_FOUND 错误码'
+    ).toBe(APP_ERROR_CODES.NOT_FOUND);
   });
 
   test('轨迹拒绝腿：词表外事件类型给出逐字文案，不存在运单给出脱敏 404', async ({ page }) => {

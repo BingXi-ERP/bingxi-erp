@@ -23,9 +23,9 @@ use crate::models::{bpm_process_instance, bpm_task, department, user, user_depar
 use crate::services::notification_service::{CreateNotificationRequest, NotificationService};
 use crate::utils::error::AppError;
 
-/// 待办列表页路由（前端 `router/index.ts` BPMApproval 的完整路径）。
+/// 待办列表页路由（前端 BPM 工作台的审批页签）。
 /// 通知的 `action_url` 必须指向真实存在的路由，否则用户点开通知会落空。
-const BPM_APPROVAL_PATH: &str = "/bpm/approval";
+const BPM_APPROVAL_PATH: &str = "/bpm?workspace_tab=approval";
 
 /// 流程标识（process_key，即 `bpm_process_definition.code`）取值的唯一事实来源。
 ///

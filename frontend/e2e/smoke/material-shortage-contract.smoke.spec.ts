@@ -192,7 +192,7 @@ test.describe('缺料预警取值与列表契约', () => {
   });
 
   test('页面筛选下拉只列出后端真实取值', async ({ page }) => {
-    await gotoWithRetry(page, '/material-shortage');
+    await gotoWithRetry(page, '/production?workspace_tab=shortage');
     const selects = page.locator('.filter-bar .el-select');
     await expect(selects.first()).toBeVisible({ timeout: 30_000 });
     // 收起时必须等浮层真的消失：Element Plus 的下拉面板是 teleport 到 body 的浮层，

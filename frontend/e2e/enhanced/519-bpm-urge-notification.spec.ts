@@ -240,7 +240,7 @@ test.describe('519 BPM 催办通知落库链', () => {
     expect(note.status, '新建通知未读状态大写 UNREAD').toBe(NOTIFICATION_STATUS_UNREAD);
     expect(note.business_type, '业务类型逐字符 BPM').toBe('BPM');
     expect(Number(note.business_id), '业务 id 必须指向本例流程实例').toBe(instanceId);
-    expect(note.action_url, '跳转链接取写入方常量').toBe('/bpm/approval');
+    expect(note.action_url, '跳转链接取写入方常量').toBe('/bpm?workspace_tab=approval');
     expect(note.sender_id, '催办通知无具体发送人，DB NULL 出参 null').toBeNull();
     expect(note.sender_name, '发送人显示名为系统').toBe('系统');
     expect(note.dedup_key, '催办不走去重，dedup_key 为 null').toBeNull();

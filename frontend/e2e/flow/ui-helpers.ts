@@ -534,7 +534,7 @@ export async function createDepartmentUI(page: Page): Promise<number | undefined
   // 部门表单 status 必填（trigger:change，select 选项 启用/禁用），
   // 缺该字段会触发 formRef.validate 失败 → 提交请求不发 → waitCreateResponse 超时
   // 路由 chunk 偶发加载失败（页面只有 layout 无组件内容），先 reload 保证组件挂载
-  await safeGoto(page, '/departments');
+  await safeGoto(page, '/users?workspace_tab=departments');
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(e => {
     console.warn(`[E2E] 断言容错（元素可能未渲染）: ${(e as Error).message}`);
   });
@@ -546,7 +546,7 @@ export async function createDepartmentUI(page: Page): Promise<number | undefined
   ];
   return uiCreateDialog(
     page,
-    '/departments',
+    '/users?workspace_tab=departments',
     `${API_PREFIX}/departments`,
     /新建部门/,
     /确认|保存/,
@@ -794,7 +794,7 @@ export async function createDyeRecipeUI(page: Page): Promise<number | undefined>
   ];
   return uiCreateDialog(
     page,
-    '/dye-recipe',
+    '/dye-batch?workspace_tab=recipes',
     `${API_PREFIX}/production/dye-recipes`,
     /新建配方/,
     /确认|确定|保存/,

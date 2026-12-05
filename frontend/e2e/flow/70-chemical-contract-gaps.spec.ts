@@ -603,7 +603,7 @@ test.describe.serial('70 染化料契约缺口：分类/状态机/检验闭包/�
       Number(byCodeAfterRebuild.id),
       `by-code 应命中软删后重建的新行 id=${newId}（已软删旧 id=${id} 不可见）`
     ).toBe(newId);
-    await page.goto(`${BASE_URL}/chemicals`);
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=chemicals`);
     await expect(page.getByRole('tab', { name: '染化料', exact: true })).toBeVisible();
   });
 

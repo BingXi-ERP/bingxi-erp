@@ -12,35 +12,22 @@
           "ok": true,
           "tests": [
             {
-              "timeout": 30000,
-              "annotations": [],
+              "expectedStatus": "passed",
+              "status": "expected",
               "results": [
                 {
                   "workerIndex": 0,
-                  "status": "expected",
+                  "status": "passed",
                   "duration": 1500,
-                  "steps": [
+                  "attachments": [
                     {
-                      "title": "expect(locator).toHaveText(text)",
-                      "duration": 10,
-                      "category": "assert"
-                    },
-                    {
-                      "title": "beforeEach hook",
-                      "duration": 200,
-                      "category": "test",
-                      "steps": [
-                        {
-                          "title": "expect(response).toBeOK()",
-                          "duration": 8,
-                          "category": "assert"
-                        }
-                      ]
+                      "name": "e2e-assertion-telemetry",
+                      "contentType": "application/json",
+                      "body": "eyJzY2hlbWEiOjEsImFzc2VydGlvbkNvdW50IjoxLCJleHBlY3RlZFN0YXR1cyI6InBhc3NlZCIsInJlc3VsdFN0YXR1cyI6InBhc3NlZCIsIndvcmtlckluZGV4IjowLCJyZXRyeSI6MH0="
                     }
                   ]
                 }
-              ],
-              "status": "expected"
+              ]
             }
           ]
         }

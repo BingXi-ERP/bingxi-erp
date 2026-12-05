@@ -1171,7 +1171,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('CRM 线索列表 UI：搜索+表格+状态标签', async ({ page }) => {
-    await page.goto(`${BASE_URL}/crm/leads`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=leads`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证表格加载
@@ -1204,7 +1204,7 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('CRM 商机列表 UI：表格+新建按钮', async ({ page }) => {
-    await page.goto(`${BASE_URL}/crm/opportunities`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=opportunities`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     const table = visibleWorkspaceTable(page).first();
@@ -1227,13 +1227,13 @@ test.describe('CRM 模块：API 端点 + 真实 UI 交互', () => {
   });
 
   test('CRM 公海池+分配 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/crm/pool`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=pool`);
     await expectPageLocation(page, '/customer', '?workspace_tab=pool');
     await expect(page.locator('.pool-page')).toBeVisible({ timeout: 30_000 });
   });
 
   test('CRM 五维管理+销售分析 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/five-dimension`);
+    await page.goto(`${BASE_URL}/inventory?workspace_tab=five-dimension`);
     await expectPageLocation(page, '/inventory', '?workspace_tab=five-dimension');
     await expect(page.locator('.five-dimension-page')).toBeVisible({ timeout: 30_000 });
     await page.goto(`${BASE_URL}/sales-analysis`);

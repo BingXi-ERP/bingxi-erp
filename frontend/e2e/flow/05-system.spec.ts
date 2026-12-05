@@ -4,8 +4,6 @@ import {
   apiCall,
   apiCallRaw,
   apiCallExpectFail,
-  verifyPermissionDenied,
-  verifyAuditLog,
   getCtx,
   genCode,
   ensureTestEntities,
@@ -125,7 +123,7 @@ test.describe.serial('Shard 5: 系统管理 + 权限 + 合规', () => {
       'GET',
       '/bpm/definitions?page=1&page_size=5'
     );
-    console.log(`[5-5] BPM 流程定义 items 长度=${defs?.items?.length ?? '(缺 key)'}`);
+    process.stdout.write(`[5-5] BPM 流程定义 items 长度=${defs?.items?.length ?? '(缺 key)'}\n`);
     expect(Array.isArray(defs?.items), 'BPM 流程定义应返回 items 数组').toBe(true);
     // 流程定义为出厂种子在册，列表须非空，否则下面的逐行核对会空转退化成假绿。
     expect(defs.items.length, 'BPM 流程定义种子应在册，列表不应为空').toBeGreaterThan(0);

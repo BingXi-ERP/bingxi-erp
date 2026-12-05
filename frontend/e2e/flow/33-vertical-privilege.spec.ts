@@ -1,6 +1,12 @@
 import { test, expect } from '../diagnose-fixture';
 import type { Page } from '@playwright/test';
-import { loginAsRole, apiCallExpectFail, expectDenied, failureCode, baseAdminPassword } from './helpers';
+import {
+  loginAsRole,
+  apiCallExpectFail,
+  expectDenied,
+  failureCode,
+  baseAdminPassword,
+} from './helpers';
 
 /**
  * P5.3 垂直越权端点矩阵

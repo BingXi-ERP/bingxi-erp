@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('bpm templates 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/bpm/templates');
+    await gotoWithRetry(page, '/bpm?workspace_tab=templates');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

@@ -543,7 +543,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
     try {
       ctx.departmentIds = await readEntityIds(
         page,
-        '/departments',
+        '/users?workspace_tab=departments',
         `${API_PREFIX}/departments`,
         // department_handler.rs:53 define_crud_handlers! → department_service::list PaginatedResponse → {items}
         'items'
@@ -992,7 +992,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
   try {
     ctx.customOrderId = await readFirstEntityId(
       page,
-      '/custom-orders',
+      '/sales?workspace_tab=custom',
       `${API_PREFIX}/custom-orders`,
       // custom_order_handler.rs:136 list_custom_orders → PagedResponse{items,...} → {items}
       'items'
@@ -3345,15 +3345,24 @@ export async function verifyEndpointHealthy(
   path: string,
   opts: EndpointHealthOptions = {}
 ): Promise<void> {
-  let status: number;
+  let status = 0;
+  let okData: unknown;
+  let ok = false;
   try {
-    const res = await apiCallRaw(page, 'GET', path);
-    // apiCallRaw 成功即 2xx（非 2xx 会抛），无返回值也视为健康
-    void res;
-    return;
+    // apiCallRaw 成功即 2xx 且统一信封 code=0/200（非此会抛）。
+    okData = await apiCallRaw<unknown>(page, 'GET', path);
+    ok = true;
   } catch (e) {
     const err = e as { status?: number; message?: string };
     status = err.status || 0;
+  }
+
+  if (ok) {
+    // 成功路径的真实契约断言：统一信封必带 data 键（缺键=信封畸形）。
+    // 放在 try 外，避免断言失败被上面的 catch 改写成“请求异常（status=0）”。
+    // 同时让零断言门禁看到本探针在通过时确有断言步骤，而非“空跑通过”。
+    expect(okData, `GET ${path} 成功响应应带 data`).not.toBeUndefined();
+    return;
   }
 
   if (status >= 500) {
@@ -3519,34 +3528,27 @@ export async function assertPageHealthy(
 ): Promise<void> {
   const tag = options?.label ? `${options.label}: ` : '';
   // 1. 零 pageerror
-  if (collector.pageErrors.length > 0) {
-    throw new Error(`${tag}页面存在未捕获错误: ${collector.pageErrors.slice(0, 5).join('; ')}`);
-  }
+  expect(collector.pageErrors.slice(0, 5), `${tag}页面存在未捕获错误`).toEqual([]);
 
   // 2. 零未豁免的 console.error
   const noise = options?.consoleNoisePatterns ?? [];
   const realConsoleErrors = collector.consoleErrors.filter(
     text => !noise.some(re => re.test(text))
   );
-  if (realConsoleErrors.length > 0) {
-    throw new Error(
-      `${tag}控制台存在 error 输出: ${realConsoleErrors.slice(0, 5).join('; ')}（豁免模式 ${noise.length} 个）`
-    );
-  }
+  expect(
+    realConsoleErrors.slice(0, 5),
+    `${tag}控制台存在 error 输出（豁免模式 ${noise.length} 个）`
+  ).toEqual([]);
 
   // 3. 零 5xx 响应（白名单路径可配）
   const whiteList = options?.whiteListPaths ?? [];
   const realServerErrors = collector.serverErrors.filter(
     e => !whiteList.some(p => e.url.includes(p))
   );
-  if (realServerErrors.length > 0) {
-    throw new Error(
-      `${tag}存在 5xx 服务器错误: ${realServerErrors
-        .slice(0, 5)
-        .map(e => `${e.status} ${e.url}`)
-        .join('; ')}`
-    );
-  }
+  expect(
+    realServerErrors.slice(0, 5).map(e => `${e.status} ${e.url}`),
+    `${tag}存在 5xx 服务器错误`
+  ).toEqual([]);
 
   // 4. 主容器非白屏（innerText 长度阈值）。
   // 仪表盘统计卡等异步渲染存在"首帧尚未挂载即采样"的瞬时 0 字符窗口，单点采样会把
@@ -3568,9 +3570,7 @@ export async function assertPageHealthy(
     await page.waitForTimeout(MAIN_CONTENT_POLL_MS);
     mainContent = await readMainContentLength();
   }
-  if (mainContent < 10) {
-    throw new Error(`${tag}页面主容器内容过少（${mainContent} 字符），疑似白屏`);
-  }
+  expect(mainContent, `${tag}页面主容器内容过少，疑似白屏`).toBeGreaterThanOrEqual(10);
 }
 
 /**

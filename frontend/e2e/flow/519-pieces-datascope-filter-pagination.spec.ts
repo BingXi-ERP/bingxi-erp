@@ -35,6 +35,14 @@ interface PiecePageResponse {
   page_size?: number;
 }
 
+interface PieceTraceResponse {
+  piece: {
+    id: number;
+    piece_no: string;
+    created_by: number | null;
+  };
+}
+
 type PieceQuery = Record<string, string | number>;
 
 function piecesPath(params: PieceQuery): string {
@@ -117,6 +125,35 @@ test.describe('匹号列表：数据范围 × 精确筛选 × 分页 total 同�
       seeded.map(piece => piece.id).sort((a, b) => a - b)
     );
 
+    const admin = await apiCallRaw<{ id: number }>(page, 'GET', '/auth/me');
+    expect(admin.id, '管理员会话必须回读有效账号 ID').toBeGreaterThan(0);
+    for (const piece of seeded) {
+      const trace = await apiCallRaw<PieceTraceResponse>(
+        page,
+        'GET',
+        `/inventory/pieces/${piece.id}/trace`
+      );
+      expect(trace.piece.id, '管理员必须能读取本轮真实匹的追溯详情').toBe(piece.id);
+      expect(trace.piece.piece_no, '管理员追溯回读必须是同一匹号').toBe(piece.piece_no);
+      expect(trace.piece.created_by, '染色匹归属必须是创建链路的管理员，不能用无主行冒充').toBe(
+        admin.id
+      );
+    }
+
+    const missingTracePath = '/inventory/pieces/-1/trace';
+    const adminMissingTrace = await apiCallExpectFail(page, 'GET', missingTracePath);
+    expect(adminMissingTrace.status, '追溯权限探针必须先由管理员确认记录不存在').toBe(404);
+    expect(failureCode(adminMissingTrace), '不存在的匹必须返回统一 NOT_FOUND 错误码').toBe(
+      APP_ERROR_CODES.NOT_FOUND
+    );
+
+    const missingPrintPath = '/inventory/pieces/-1/print';
+    const adminMissingPrint = await apiCallExpectFail(page, 'GET', missingPrintPath);
+    expect(adminMissingPrint.status, '打印权限探针必须先由管理员确认记录不存在').toBe(404);
+    expect(failureCode(adminMissingPrint), '不存在的匹标签必须返回统一 NOT_FOUND 错误码').toBe(
+      APP_ERROR_CODES.NOT_FOUND
+    );
+
     for (const row of paged) {
       const expected = expectedById.get(row.id);
       expect(expected, `分页行 ${row.id} 必须来自本轮真实染色链`).toBeDefined();
@@ -131,37 +168,146 @@ test.describe('匹号列表：数据范围 × 精确筛选 × 分页 total 同�
       expect(Number(row.length), `匹 ${row.id} 米数必须为 120`).toBe(120);
     }
 
-    const salesCredential = getRoleCredential('salesperson');
+    const isolatedCredential = getRoleCredential('inventory_manager');
     expect(
-      salesCredential,
-      'salesperson 角色凭证未就绪，不能把 setup 缺陷伪装成隔离通过'
+      isolatedCredential,
+      '仓管角色凭证未就绪，不能把 setup 缺陷伪装成隔离通过'
     ).not.toBeNull();
-    if (!salesCredential) return;
+    if (!isolatedCredential) return;
 
-    const salesSession = await loginInIsolatedContext(
+    const isolatedSession = await loginInIsolatedContext(
       browser,
-      salesCredential.username,
-      salesCredential.password
+      isolatedCredential.username,
+      isolatedCredential.password
     );
     try {
-      const selfResult = await fetchPiecePage(salesSession.page, {
+      const isolated = await apiCallRaw<{ id: number }>(
+        isolatedSession.page,
+        'GET',
+        '/auth/me'
+      );
+      expect(isolated.id, '仓管隔离会话必须回读有效账号 ID').toBeGreaterThan(0);
+      expect(isolated.id, '跨账号用例不得复用管理员身份').not.toBe(admin.id);
+      const isolatedMissingTrace = await apiCallExpectFail(
+        isolatedSession.page,
+        'GET',
+        missingTracePath
+      );
+      expect(
+        isolatedMissingTrace.status,
+        '仓管必须能进入追溯处理器，不能用 RBAC 全拒绝冒充对象隔离'
+      ).toBe(404);
+      expect(
+        failureCode(isolatedMissingTrace),
+        '追溯入口可达必须由统一 NOT_FOUND 信封证明'
+      ).toBe(APP_ERROR_CODES.NOT_FOUND);
+      const isolatedMissingPrint = await apiCallExpectFail(
+        isolatedSession.page,
+        'GET',
+        missingPrintPath
+      );
+      expect(
+        isolatedMissingPrint.status,
+        '仓管必须能进入标签处理器，不能用打印 RBAC 全拒绝冒充对象隔离'
+      ).toBe(404);
+      expect(
+        failureCode(isolatedMissingPrint),
+        '标签入口可达必须由统一 NOT_FOUND 信封证明'
+      ).toBe(APP_ERROR_CODES.NOT_FOUND);
+      const selfResult = await fetchPiecePage(isolatedSession.page, {
         ...exactFilter,
         page: 1,
         page_size: 100,
       });
-      expect(selfResult.items.length, 'salesperson(self) 不得看到 admin 拥有的匹').toBe(0);
-      expect(selfResult.total, 'salesperson(self) 的 total 必须与可见行同口径为 0').toBe(0);
+      expect(selfResult.items.length, '仓管(self) 不得看到 admin 拥有的匹').toBe(0);
+      expect(
+        selfResult.total,
+        '仓管(self) 的 total 必须与可见行同口径为 0'
+      ).toBe(0);
+      for (const piece of seeded) {
+        const forbidden = await apiCallExpectFail(
+          isolatedSession.page,
+          'GET',
+          `/inventory/pieces/${piece.id}/trace`
+        );
+        expect(
+          forbidden.status,
+          '列表不可见的匹不能通过按 ID 追溯绕过数据范围'
+        ).toBe(403);
+        expect(
+          failureCode(forbidden),
+          '追溯越权必须返回统一 FORBIDDEN 错误码'
+        ).toBe(APP_ERROR_CODES.FORBIDDEN);
+        const forbiddenPrint = await apiCallExpectFail(
+          isolatedSession.page,
+          'GET',
+          `/inventory/pieces/${piece.id}/print`
+        );
+        expect(
+          forbiddenPrint.status,
+          '列表不可见的匹不能通过按 ID 打印泄漏标签数据'
+        ).toBe(403);
+        expect(
+          failureCode(forbiddenPrint),
+          '打印越权必须返回统一 FORBIDDEN 错误码'
+        ).toBe(APP_ERROR_CODES.FORBIDDEN);
+      }
     } finally {
-      await salesSession.close();
+      await isolatedSession.close();
     }
   });
 
-  test('分页参数越界由后端收敛到合法边界，total 仍来自同一筛选集合', async ({ page }) => {
-    const clamped = await fetchPiecePage(page, { page: 5000, page_size: 500 });
+  test('分页参数默认值与上下界收敛正确，越界空页的 total 仍为本轮真实 2 匹', async ({ page }) => {
+    await ensureTestEntities(page);
+    const ctx = getCtx();
+    expect(ctx.productIds.length, '分页边界用例的产品夹具未就绪').toBeGreaterThan(0);
+    const warehouse = await pickDyeableWarehouse(page);
+    const dyeLotNo = genDyeLotNo();
+    const seeded = await seedDyedPieceChain(page, {
+      productId: ctx.productIds[0],
+      warehouseId: warehouse.id,
+      colorNo: genCode('E2EPAGECLR'),
+      dyeLotNo,
+      pieceCount: 2,
+      lengthPerPieceMeters: 120,
+      context: 'PIECEPAGEBOUND',
+    });
+    expect(seeded.length, '分页边界用例必须独立生成 2 匹染色匹').toBe(2);
+    const exactFilter = { dye_lot_no: dyeLotNo, batch_no: dyeLotNo, piece_type: 'dyed' };
+    const expectedIds = seeded.map(piece => piece.id).sort((a, b) => a - b);
+
+    const defaults = await fetchPiecePage(page, exactFilter);
+    expect(defaults.page, '未传 page 时必须默认第一页').toBe(1);
+    expect(defaults.pageSize, '未传 page_size 时必须默认 20').toBe(20);
+    expect(defaults.total, '默认分页必须精确命中本轮 2 匹').toBe(2);
+    expect(defaults.items.map(row => row.id).sort((a, b) => a - b)).toEqual(expectedIds);
+
+    const lower = await fetchPiecePage(page, { ...exactFilter, page: 0, page_size: 0 });
+    expect(lower.page, 'page=0 必须收敛到第一页').toBe(1);
+    expect(lower.pageSize, 'page_size=0 必须收敛到 1，而非默认 20').toBe(1);
+    expect(lower.total, '下界收敛不得改变筛选集合总数').toBe(2);
+    expect(lower.items.length, '下界收敛后第一页只能返回 1 匹').toBe(1);
+
+    const next = await fetchPiecePage(page, { ...exactFilter, page: 2, page_size: 0 });
+    expect(next.page, '合法第二页必须原样回读').toBe(2);
+    expect(next.pageSize, '第二页的 page_size=0 仍须收敛到 1').toBe(1);
+    expect(next.total, '第二页 total 仍为同一筛选集合的 2 匹').toBe(2);
+    expect(next.items.length, '下界收敛后第二页返回剩余 1 匹').toBe(1);
+    expect([...lower.items, ...next.items].map(row => row.id).sort((a, b) => a - b)).toEqual(
+      expectedIds
+    );
+
+    const upper = await fetchPiecePage(page, { ...exactFilter, page: 1, page_size: 500 });
+    expect(upper.page, '每页上界收敛不能改变第一页').toBe(1);
+    expect(upper.pageSize, 'page_size 超过 100 必须收敛到 100').toBe(100);
+    expect(upper.total, '上界收敛后仍须精确命中本轮 2 匹').toBe(2);
+    expect(upper.items.map(row => row.id).sort((a, b) => a - b)).toEqual(expectedIds);
+
+    const clamped = await fetchPiecePage(page, { ...exactFilter, page: 5000, page_size: 500 });
     expect(clamped.page, 'page 超过 1000 必须由后端收敛到 1000').toBe(1000);
     expect(clamped.pageSize, 'page_size 超过 100 必须由后端收敛到 100').toBe(100);
-    expect(Array.isArray(clamped.items), '收敛后仍应返回 items 数组').toBe(true);
-    expect(clamped.items.length, '收敛后每页不得超过 100 条').toBeLessThanOrEqual(100);
+    expect(clamped.total, '越界空页不能把 total 错算为 0 或全库总数').toBe(2);
+    expect(clamped.items.length, '本轮仅 2 匹，第 1000 页必须为空而非重复第一页').toBe(0);
   });
 
   test('匹号状态过滤只接受后端权威词表，非法状态必须 400 VALIDATION_ERROR', async ({ page }) => {

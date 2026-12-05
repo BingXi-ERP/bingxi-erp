@@ -6,12 +6,14 @@ use crate::services::purchase_price_service::{
     CreatePurchasePriceInput, PurchasePriceService, PurchasePriceView,
 };
 use crate::utils::ApiResponse;
+use crate::utils::data_scope::apply_data_scope;
 use crate::utils::error::AppError;
 use crate::utils::optional_json::OptionalJson;
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use sea_orm::{ColumnTrait, EntityTrait, Order, PaginatorTrait, QueryFilter, QueryOrder};
 use serde::Deserialize;
 use tracing::{info, warn};
 use validator::Validate;
@@ -269,12 +271,42 @@ pub async fn get_price_history(
 pub async fn get_price_history_by_product(
     State(state): State<AppState>,
     Path(product_id): Path<i32>,
-    _auth: AuthContext,
+    auth: AuthContext,
 ) -> Result<Json<ApiResponse<Vec<purchase_price::Model>>>, AppError> {
-    info!("正在按产品 ID {} 查询采购价格历史", product_id);
+    let ctx = auth.to_data_scope_context();
+    info!(
+        "用户 {} 正在按产品 ID {} 查询采购价格历史（范围 {}）",
+        auth.user_id,
+        product_id,
+        ctx.scope.as_str()
+    );
 
-    let service = PurchasePriceService::new(state.db.clone());
-    let history = service.get_price_history(product_id).await?;
+    // 价格历史继承价目行的 created_by 归属，与列表端点同口径：过滤在读取前下推，
+    // 供应商进价不因历史端点绕过列表的数据范围。
+    let base =
+        || purchase_price::Entity::find().filter(purchase_price::Column::ProductId.eq(product_id));
+    let visible_query = apply_data_scope(
+        base(),
+        &ctx,
+        purchase_price::Column::CreatedBy,
+        purchase_price::Column::CreatedBy,
+    );
+    let total = base().count(&*state.db).await?;
+    if total > 0 && visible_query.clone().count(&*state.db).await? == 0 {
+        warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            product_id,
+            "拒绝采购价格历史读取：该产品全部价目行均在调用方数据范围外"
+        );
+        return Err(AppError::permission_denied(
+            "无权查看该产品的采购价格历史（数据范围限制）",
+        ));
+    }
+    let history = visible_query
+        .order_by(purchase_price::Column::EffectiveDate, Order::Desc)
+        .all(&*state.db)
+        .await?;
     info!("按产品 ID 的价格历史查询成功，共 {} 条记录", history.len());
 
     Ok(Json(ApiResponse::success(history)))

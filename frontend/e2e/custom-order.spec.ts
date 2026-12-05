@@ -78,7 +78,7 @@ test.describe('定制订单全流程跟踪 E2E', () => {
     expect(productId, 'ensureTestEntities 未提供 productId').toBeTruthy();
 
     // 进入定制订单列表
-    await page.goto('/custom-orders');
+    await page.goto('/sales?workspace_tab=custom');
     await expect(page.getByText('定制订单列表')).toBeVisible({ timeout: 30_000 });
 
     // 点击新建（真实按钮文案 list.createButton=「新建订单」）

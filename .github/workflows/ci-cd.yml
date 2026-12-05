@@ -4433,21 +4433,82 @@ jobs:
               be_routes.update(re.findall(r'\.route\(\s*"(/[^"]+)"', open(f, encoding='utf-8').read()))
 
           # 3. 用户协议声明的功能域（TermsView 服务说明 3.1 条）
-          # 前端 router path 无前导 /（vue-router 子路由写法），比对时规范化
+          # 工作台功能须同时具备入口路由、对应页签、页面导入和实际页面文件。
+          from pathlib import Path
           terms = open('frontend/src/views/legal/TermsView.vue', encoding='utf-8').read()
+          workspaces = open('frontend/src/config/workspaces.ts', encoding='utf-8').read()
           declared = {
               '客户管理': 'customer', '供应商管理': 'supplier', '产品管理': 'product',
-              '染料配方': 'dye-recipe', '色卡': 'color-cards/list',
+              '染料配方': 'dye-batch', '色卡': 'color-cards/list',
               '采购管理': 'purchase', '销售管理': 'sales', '库存管理': 'inventory',
               '生产管理': 'production', '质量管理': 'quality', '财务核算': 'finance',
-              '审批流程': 'bpm', '审计日志': 'system/audit-log', '系统管理': 'system',
+              '审批流程': 'bpm', '审计日志': 'omni-audit', '系统管理': 'permissions',
           }
-          fe_norm = {r.lstrip('/') for r in fe_routes}
-          missing = [f'{k}({v})' for k, v in declared.items() if v not in fe_norm]
+          workspace_features = {
+              '染料配方': ('recipes', '@/views/dye-recipe/index.vue'),
+              '审计日志': ('logs', '@/views/system/audit-log/index.vue'),
+              '系统管理': ('governance', '@/views/system-governance/index.vue'),
+          }
+
+          def component_exists(component):
+              return (Path('frontend/src') / component.removeprefix('@/')).is_file()
+
+          def missing_features(routes, workspace_source, page_exists):
+              missing = [f'{name}({route})' for name, route in declared.items() if route not in routes]
+              for name, (tab_id, component) in workspace_features.items():
+                  route = declared[name]
+                  if route not in routes:
+                      continue
+                  block = re.search(
+                      rf"^  '/{re.escape(route)}': workspace\('/{re.escape(route)}',.*?^  \]\),",
+                      workspace_source,
+                      re.MULTILINE | re.DOTALL,
+                  )
+                  if block is None:
+                      missing.append(f'{name}({route}: 工作台未定义)')
+                      continue
+                  tab = re.search(
+                      rf"\btab\(\s*'{re.escape(tab_id)}'\s*,\s*'[^']+'\s*,\s*\(\)\s*=>\s*import\(\s*'([^']+)'\s*\)",
+                      block.group(0),
+                  )
+                  if tab is None or tab.group(1) != component:
+                      missing.append(f'{name}({route}?tab={tab_id}: 功能页签或页面导入缺失)')
+                  elif not page_exists(component):
+                      missing.append(f'{name}({route}?tab={tab_id}: 页面文件不存在)')
+              return missing
+
+          def require_missing(name, issues, case):
+              if not any(issue.startswith(f'{name}(') for issue in issues):
+                  raise AssertionError(f'功能完整性反例未被检出: {name} / {case}')
+
+          fe_norm = {route.lstrip('/') for route in fe_routes}
+          negative_controls = 0
+          for name, (tab_id, component) in workspace_features.items():
+              require_missing(
+                  name, missing_features(fe_norm - {declared[name]}, workspaces, component_exists),
+                  '入口路由删除',
+              )
+              require_missing(
+                  name,
+                  missing_features(fe_norm, workspaces.replace(f"'{tab_id}'", "'missing-feature-tab'"), component_exists),
+                  '功能页签删除',
+              )
+              require_missing(
+                  name,
+                  missing_features(fe_norm, workspaces.replace(component, '@/views/missing-feature.vue'), component_exists),
+                  '页面导入删除',
+              )
+              require_missing(
+                  name, missing_features(fe_norm, workspaces, lambda candidate: candidate != component and component_exists(candidate)),
+                  '页面文件删除',
+              )
+              negative_controls += 4
+          report.append(f'功能完整性反例检查通过: {negative_controls} 项')
+          missing = missing_features(fe_norm, workspaces, component_exists)
           if missing:
-              report.append(f'❌ 用户协议声明但前端路由缺失: {missing}')
+              report.append(f'❌ 用户协议声明但前端路由或功能页面缺失: {missing}')
           else:
-              report.append('✅ 用户协议声明的 15 项功能域全部有前端路由')
+              report.append(f'✅ 用户协议声明的 {len(declared)} 项功能域全部有前端入口，工作台页签与页面文件存在')
 
           # 4. 前端路由指向的后端 API 抽样核对（listApi 前缀模式）
           fe_count, be_count = len(fe_routes), len(be_routes)

@@ -5,7 +5,6 @@ import { watchEffect } from 'vue';
 import MainLayout from '@/components/Layout/MainLayout.vue';
 import WorkspaceShell from '@/components/WorkspaceShell.vue';
 import { WORKSPACES, workspaceEntryPermissions } from '@/config/workspaces';
-import { legacyRouteRedirect } from '@/config/route-retirement';
 import { useUserStore } from '@/store/user';
 import { logger } from '@/utils/logger';
 // 公司档案服务端化：document.title 品牌段读共享档案（无则回退 i18n 字面量）。
@@ -79,13 +78,6 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
-        // 旧聚合入口只留重定向：系统管理域的功能已各自成页并挂在导航树对应二级段下
-        path: 'system',
-        name: 'SystemLegacy',
-        redirect: '/users',
-        meta: { title: '系统管理', requiresAuth: true, hidden: true },
-      },
-      {
         path: 'users',
         name: 'Users',
         component: WorkspaceShell,
@@ -94,30 +86,6 @@ const routes: RouteRecordRaw[] = [
           icon: 'User',
           permission: workspaceEntryPermissions(WORKSPACES['/users']),
           requiresAuth: true,
-        },
-      },
-      {
-        path: 'roles',
-        name: 'Roles',
-        redirect: legacyRouteRedirect('/users?workspace_tab=roles'),
-        meta: {
-          title: '角色管理',
-          icon: 'UserFilled',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'company',
-        name: 'CompanyProfile',
-        redirect: legacyRouteRedirect('/users?workspace_tab=company'),
-        meta: {
-          title: '公司信息',
-          icon: 'OfficeBuilding',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
         },
       },
       {
@@ -132,90 +100,6 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
-        path: 'field-permissions',
-        name: 'FieldPermissions',
-        redirect: legacyRouteRedirect('/permissions?workspace_tab=fields'),
-        meta: {
-          title: '字段权限',
-          icon: 'Lock',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'webhooks',
-        name: 'Webhooks',
-        redirect: legacyRouteRedirect('/notification?workspace_tab=webhooks'),
-        meta: {
-          title: 'Webhook 配置',
-          icon: 'Connection',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'system/oa-announcements',
-        name: 'SystemOaAnnouncements',
-        redirect: legacyRouteRedirect('/notification?workspace_tab=oa'),
-        meta: {
-          title: 'OA公告管理',
-          icon: 'Bell',
-          permission: 'oa-announcements:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'system/audit-log',
-        name: 'SystemAuditLog',
-        redirect: legacyRouteRedirect('/omni-audit?workspace_tab=logs'),
-        meta: {
-          title: '审计日志',
-          icon: 'Setting',
-          permission: 'audit-logs:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'system/number-rules',
-        name: 'SystemNumberRules',
-        redirect: legacyRouteRedirect('/system-update?workspace_tab=number-rules'),
-        meta: {
-          title: i18n.global.t('system.numberRules.title'),
-          icon: 'SetUp',
-          permission: 'number-rules:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'system/export-approvals',
-        name: 'SystemExportApprovals',
-        redirect: legacyRouteRedirect('/print-templates?workspace_tab=export-approvals'),
-        meta: {
-          title: '导出审批',
-          icon: 'Lock',
-          permission: 'audit-logs:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'system/slow-query',
-        name: 'SystemSlowQuery',
-        redirect: legacyRouteRedirect('/omni-audit?workspace_tab=slow-query'),
-        meta: {
-          title: '慢查询审计',
-          icon: 'Histogram',
-          permission: 'audit-logs:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
         path: 'finance',
         name: 'Finance',
         component: () => import('@/views/finance/index.vue'),
@@ -224,55 +108,6 @@ const routes: RouteRecordRaw[] = [
           icon: 'Money',
           permission: workspaceEntryPermissions(WORKSPACES['/finance']),
           requiresAuth: true,
-        },
-      },
-      {
-        path: 'period-adjustments',
-        name: 'PeriodAdjustments',
-        redirect: legacyRouteRedirect('/voucher?workspace_tab=adjustments'),
-        meta: {
-          title: '期末调整',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'budgets',
-        name: 'BudgetApprovals',
-        redirect: legacyRouteRedirect('/fixed-assets?workspace_tab=budget-approvals'),
-        meta: {
-          title: '预算审批',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'invoice-details',
-        name: 'InvoiceDetails',
-        redirect: legacyRouteRedirect('/ar?workspace_tab=invoices'),
-        meta: {
-          title: '发票审批',
-          icon: 'Tickets',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        // 旧会计期间页已由 /accounting-period 取代，保留路径做书签与旧链接重定向。
-        path: 'periods',
-        name: 'AccountingPeriods',
-        redirect: '/accounting-period',
-        meta: {
-          title: '会计期间',
-          icon: 'Calendar',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
         },
       },
       {
@@ -316,14 +151,6 @@ const routes: RouteRecordRaw[] = [
       // 面料三域各自以独立页为权威入口（坯布/染色批次/染色配方），旧容器 /fabric 与
       // 深链 /fabric/greige 一律收敛到坯布页；坯布页同时承接原容器的入库出库操作。
       {
-        path: 'fabric',
-        redirect: '/greige-fabrics',
-      },
-      {
-        path: 'fabric/greige',
-        redirect: '/greige-fabrics',
-      },
-      {
         path: 'inventory',
         name: 'Inventory',
         component: WorkspaceShell,
@@ -365,30 +192,6 @@ const routes: RouteRecordRaw[] = [
           icon: 'ShoppingCart',
           permission: workspaceEntryPermissions(WORKSPACES['/purchase']),
           requiresAuth: true,
-        },
-      },
-      {
-        path: 'purchase/sku-mapping',
-        name: 'SkuMapping',
-        redirect: legacyRouteRedirect('/product?workspace_tab=sku-mapping'),
-        meta: {
-          title: 'SKU对照表',
-          icon: 'Link',
-          permission: 'sku-mappings:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'purchase/supplier-product',
-        name: 'SupplierProduct',
-        redirect: legacyRouteRedirect('/product?workspace_tab=supplier-products'),
-        meta: {
-          title: '供应商商品',
-          icon: 'Goods',
-          permission: 'supplier-products:read',
-          requiresAuth: true,
-          hidden: true,
         },
       },
       {
@@ -436,109 +239,6 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
-        path: 'departments',
-        name: 'Departments',
-        redirect: legacyRouteRedirect('/users?workspace_tab=departments'),
-        meta: {
-          title: '部门管理',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'greige-fabrics',
-        name: 'GreigeFabrics',
-        redirect: legacyRouteRedirect('/product?workspace_tab=greige'),
-        meta: {
-          title: '坯布管理',
-          icon: 'Goods',
-          permission: ['greige-fabrics:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'sales-returns',
-        name: 'SalesReturns',
-        redirect: legacyRouteRedirect('/sales?workspace_tab=returns'),
-        meta: {
-          title: '销售退货管理',
-          icon: 'ShoppingCart',
-          permission: 'sales:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'supplier-evaluation',
-        name: 'SupplierEvaluation',
-        redirect: legacyRouteRedirect('/supplier?workspace_tab=evaluation'),
-        meta: { title: '供应商评估', requiresAuth: true, hidden: true },
-      },
-      {
-        path: 'customer-credit',
-        name: 'CustomerCredit',
-        redirect: legacyRouteRedirect('/customer?workspace_tab=credit'),
-        meta: {
-          title: '客户信用管理',
-          icon: 'User',
-          // 进入键与本列表请求派生键同源，防止持粗键进页而列表被后端按细键拒绝
-          permission: 'customer-credits:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'inventory-count',
-        name: 'InventoryCount',
-        redirect: legacyRouteRedirect('/warehouse?workspace_tab=count'),
-        meta: {
-          title: '库存盘点',
-          icon: 'Box',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'inventory-transfer',
-        name: 'InventoryTransfer',
-        redirect: legacyRouteRedirect('/warehouse?workspace_tab=transfer'),
-        meta: {
-          title: '库存调拨',
-          icon: 'Box',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'inventory-adjustment',
-        name: 'InventoryAdjustment',
-        redirect: legacyRouteRedirect('/warehouse?workspace_tab=adjustment'),
-        meta: {
-          title: '库存调整',
-          icon: 'Box',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'ar-reconciliation',
-        name: 'ArReconciliation',
-        redirect: legacyRouteRedirect('/ar?workspace_tab=reconciliation'),
-        meta: {
-          title: '应收对账',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
         path: 'finance-report',
         name: 'FinanceReport',
         component: WorkspaceShell,
@@ -547,18 +247,6 @@ const routes: RouteRecordRaw[] = [
           icon: 'Money',
           permission: workspaceEntryPermissions(WORKSPACES['/finance-report']),
           requiresAuth: true,
-        },
-      },
-      {
-        path: 'purchase-receipt',
-        name: 'PurchaseReceipt',
-        redirect: legacyRouteRedirect('/purchase?workspace_tab=receipts'),
-        meta: {
-          title: '采购入库',
-          icon: 'ShoppingCart',
-          permission: 'purchases:read',
-          requiresAuth: true,
-          hidden: true,
         },
       },
       {
@@ -598,36 +286,6 @@ const routes: RouteRecordRaw[] = [
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       {
-        // 客户列表唯一入口为 /customer（标签与负责人列已并入）；旧 /crm 保留字面量重定向，
-        // 不 404 也不保留第二份列表实现。原客户分级页签迁入 /customer 工作台。
-        path: 'crm',
-        redirect: '/customer',
-      },
-      {
-        path: 'crm/pool',
-        name: 'CRMPool',
-        redirect: legacyRouteRedirect('/customer?workspace_tab=pool'),
-        meta: {
-          title: '公海客户池',
-          icon: 'User',
-          permission: 'customers:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'crm/assignment',
-        name: 'CRMAssignment',
-        redirect: legacyRouteRedirect('/customer?workspace_tab=assignment'),
-        meta: {
-          title: '客户分配',
-          icon: 'User',
-          permission: 'customers:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
         path: 'crm/detail/:id',
         name: 'CRMDetail',
         component: () => import('@/views/crm/detail.vue'),
@@ -640,31 +298,7 @@ const routes: RouteRecordRaw[] = [
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       // 新增路由 - CRM线索管理
-      {
-        path: 'crm/leads',
-        name: 'CRMLeads',
-        redirect: legacyRouteRedirect('/customer?workspace_tab=leads'),
-        meta: {
-          title: '线索管理',
-          icon: 'User',
-          permission: 'customers:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // 新增路由 - CRM商机管理
-      {
-        path: 'crm/opportunities',
-        name: 'CRMOpportunities',
-        redirect: legacyRouteRedirect('/customer?workspace_tab=opportunities'),
-        meta: {
-          title: '商机管理',
-          icon: 'User',
-          permission: 'customers:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       {
         path: 'advanced',
         name: 'Advanced',
@@ -688,114 +322,6 @@ const routes: RouteRecordRaw[] = [
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       {
-        path: 'customer-collab',
-        name: 'CustomerCollab',
-        redirect: legacyRouteRedirect('/customer?workspace_tab=collaboration'),
-        meta: {
-          title: '合同签署与客户协作',
-          icon: 'Stamp',
-          permission: 'customers:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'labor-contracts',
-        name: 'LaborContracts',
-        redirect: legacyRouteRedirect('/wage?workspace_tab=labor-contracts'),
-        meta: {
-          title: '劳动合同',
-          icon: 'Postcard',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'social-insurance',
-        name: 'SocialInsurance',
-        redirect: legacyRouteRedirect('/wage?workspace_tab=social-insurance'),
-        meta: {
-          title: '社保管理',
-          icon: 'Umbrella',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'environmental-compliance',
-        name: 'EnvironmentalCompliance',
-        redirect: legacyRouteRedirect('/business-trace?workspace_tab=environmental'),
-        meta: {
-          title: '环保合规',
-          icon: 'Leaf',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'occupational-health',
-        name: 'OccupationalHealth',
-        redirect: legacyRouteRedirect('/wage?workspace_tab=occupational-health'),
-        meta: {
-          title: '职业健康',
-          icon: 'FirstAidKit',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'system-governance',
-        name: 'SystemGovernance',
-        redirect: legacyRouteRedirect('/permissions?workspace_tab=governance'),
-        meta: {
-          title: '系统治理中心',
-          icon: 'Setting',
-          permission: 'admin:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'export-compliance',
-        name: 'ExportCompliance',
-        redirect: legacyRouteRedirect('/business-trace?workspace_tab=export'),
-        meta: {
-          title: '外贸合规中心',
-          icon: 'Ship',
-          permission: 'sales:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'textile-safety',
-        name: 'TextileSafety',
-        redirect: legacyRouteRedirect('/business-trace?workspace_tab=textile-safety'),
-        meta: {
-          title: '纺织品安全送检',
-          icon: 'CircleCheck',
-          permission: ['textile-submissions:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'textile-safety-master',
-        name: 'TextileSafetyMaster',
-        redirect: legacyRouteRedirect('/business-trace?workspace_tab=textile-master'),
-        meta: {
-          title: '纺织品安全判定主数据',
-          icon: 'SetUp',
-          permission: ['textile-test-items:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
         path: 'wage',
         name: 'Wage',
         component: WorkspaceShell,
@@ -804,198 +330,6 @@ const routes: RouteRecordRaw[] = [
           icon: 'Coin',
           permission: workspaceEntryPermissions(WORKSPACES['/wage']),
           requiresAuth: true,
-        },
-      },
-      {
-        path: 'chemicals',
-        name: 'Chemicals',
-        redirect: legacyRouteRedirect('/dye-batch?workspace_tab=chemicals'),
-        meta: {
-          title: '染化料管理',
-          icon: 'Connection',
-          permission: ['chemicals:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'fabric-inspections',
-        name: 'FabricInspections',
-        redirect: legacyRouteRedirect('/quality?workspace_tab=fabric-inspections'),
-        meta: {
-          title: '验布管理',
-          icon: 'Search',
-          permission: ['fabric-inspections:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'quality-8d',
-        name: 'Quality8d',
-        redirect: legacyRouteRedirect('/quality?workspace_tab=8d'),
-        meta: {
-          title: '质量 8D',
-          icon: 'Checked',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'bad-debts',
-        name: 'BadDebts',
-        redirect: legacyRouteRedirect('/ar?workspace_tab=bad-debts'),
-        meta: {
-          title: '坏账管理',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'outsourcing',
-        name: 'Outsourcing',
-        redirect: legacyRouteRedirect('/purchase?workspace_tab=outsourcing'),
-        meta: {
-          title: '委外管理',
-          icon: 'Box',
-          permission: ['outsourcing-orders:read', 'outsourcing-receipts:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'flow-cards',
-        name: 'FlowCards',
-        redirect: legacyRouteRedirect('/dye-batch?workspace_tab=flow-cards'),
-        meta: {
-          title: '流转卡管理',
-          icon: 'Tickets',
-          permission: ['flow-cards:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'lab-dip',
-        name: 'LabDip',
-        redirect: legacyRouteRedirect('/dye-batch?workspace_tab=lab-dip'),
-        meta: {
-          title: '打样管理',
-          icon: 'Brush',
-          permission: ['lab-dip:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'bulk-color-approval',
-        name: 'BulkColorApproval',
-        redirect: legacyRouteRedirect('/dye-batch?workspace_tab=bulk-approval'),
-        meta: {
-          title: '大货批色审批',
-          icon: 'Checked',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'production-recipes',
-        name: 'ProductionRecipes',
-        redirect: legacyRouteRedirect('/dye-batch?workspace_tab=production-recipes'),
-        meta: {
-          title: '生产配方',
-          icon: 'Document',
-          permission: ['production-recipes:read'],
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'capacity',
-        name: 'Capacity',
-        redirect: legacyRouteRedirect('/production?workspace_tab=capacity'),
-        meta: {
-          title: '产能分析',
-          icon: 'Cpu',
-          permission: ['capacity:read'],
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'material-shortage',
-        name: 'MaterialShortage',
-        redirect: legacyRouteRedirect('/production?workspace_tab=shortage'),
-        meta: {
-          title: '缺料预警',
-          icon: 'Cpu',
-          permission: ['material-shortage:read'],
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'cost',
-        name: 'Cost',
-        redirect: legacyRouteRedirect('/fixed-assets?workspace_tab=cost'),
-        meta: {
-          title: '成本归集',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'budget',
-        name: 'Budget',
-        redirect: legacyRouteRedirect('/fixed-assets?workspace_tab=budget'),
-        meta: {
-          title: '预算管理',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'fund',
-        name: 'Fund',
-        redirect: legacyRouteRedirect('/fixed-assets?workspace_tab=fund'),
-        meta: {
-          title: '资金管理',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'financial-analysis',
-        name: 'FinancialAnalysis',
-        redirect: legacyRouteRedirect('/finance-report?workspace_tab=analysis'),
-        meta: {
-          title: '财务分析',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'currency',
-        name: 'Currency',
-        redirect: legacyRouteRedirect('/fixed-assets?workspace_tab=currency'),
-        meta: {
-          title: '多币种管理',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
         },
       },
       {
@@ -1010,54 +344,6 @@ const routes: RouteRecordRaw[] = [
         }, // 通知中心读面端点 GET /notifications 的鉴权键即 notifications:read，路由入口与读面同源
       },
       {
-        path: 'data-permission',
-        name: 'DataPermission',
-        redirect: legacyRouteRedirect('/permissions?workspace_tab=data'),
-        meta: {
-          title: '数据权限管理',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'inventory-batch',
-        name: 'InventoryBatch',
-        redirect: legacyRouteRedirect('/inventory?workspace_tab=batches'),
-        meta: {
-          title: '批次管理',
-          icon: 'Box',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'five-dimension',
-        name: 'FiveDimension',
-        redirect: legacyRouteRedirect('/inventory?workspace_tab=five-dimension'),
-        meta: {
-          title: '五维管理',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'assist-accounting',
-        name: 'AssistAccounting',
-        redirect: legacyRouteRedirect('/voucher?workspace_tab=assist'),
-        meta: {
-          title: '辅助核算',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
         path: 'business-trace',
         name: 'BusinessTrace',
         component: WorkspaceShell,
@@ -1066,18 +352,6 @@ const routes: RouteRecordRaw[] = [
           icon: 'List',
           permission: workspaceEntryPermissions(WORKSPACES['/business-trace']),
           requiresAuth: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'barcode-scanner',
-        name: 'BarcodeScanner',
-        redirect: legacyRouteRedirect('/logistics?workspace_tab=scanner'),
-        meta: {
-          title: '扫码功能',
-          icon: 'List',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       {
@@ -1090,30 +364,6 @@ const routes: RouteRecordRaw[] = [
           permission: workspaceEntryPermissions(WORKSPACES['/omni-audit']),
           requiresAuth: true,
         },
-      },
-      {
-        path: 'scheduling',
-        name: 'Scheduling',
-        redirect: legacyRouteRedirect('/production?workspace_tab=scheduling'),
-        meta: {
-          title: '生产排程',
-          icon: 'Cpu',
-          permission: ['scheduling:read'],
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'scheduling/gantt',
-        name: 'SchedulingGantt',
-        redirect: legacyRouteRedirect('/production?workspace_tab=gantt'),
-        meta: {
-          title: '排程甘特图',
-          icon: 'Cpu',
-          permission: ['scheduling:read'],
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       {
         path: 'components-demo',
@@ -1140,115 +390,14 @@ const routes: RouteRecordRaw[] = [
         },
       },
       // 新增路由 - 会计科目管理
-      {
-        path: 'account-subject',
-        name: 'AccountSubject',
-        redirect: legacyRouteRedirect('/voucher?workspace_tab=subjects'),
-        meta: {
-          title: '会计科目管理',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
       // 新增路由 - 会计期间管理
-      {
-        path: 'accounting-period',
-        name: 'AccountingPeriod',
-        redirect: legacyRouteRedirect('/voucher?workspace_tab=periods'),
-        meta: {
-          title: '会计期间管理',
-          icon: 'Money',
-          permission: 'finance:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-
       // 新增路由 - 报表模板
-      {
-        path: 'report-templates',
-        name: 'ReportTemplates',
-        redirect: legacyRouteRedirect('/finance-report?workspace_tab=templates'),
-        meta: {
-          title: '报表中心',
-          icon: 'Setting',
-          permission: 'audit-logs:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // 新增路由 - BPM流程定义
-      {
-        path: 'bpm/definitions',
-        name: 'BPMDefinitions',
-        redirect: legacyRouteRedirect('/bpm?workspace_tab=definitions'),
-        meta: {
-          title: '流程定义管理',
-          icon: 'List',
-          // 页面数据面是 GET /bpm/definitions，资源段消歧后为 bpm-definitions
-          permission: 'bpm-definitions:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // 新增路由 - BPM流程模板
-      {
-        path: 'bpm/templates',
-        name: 'BPMTemplates',
-        redirect: legacyRouteRedirect('/bpm?workspace_tab=templates'),
-        meta: {
-          title: '流程模板管理',
-          icon: 'List',
-          // 页面数据面是 GET /bpm/templates，资源段消歧后为 bpm-templates
-          permission: 'bpm-templates:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // 新增路由 - BPM审批中心
-      {
-        path: 'bpm/approval',
-        name: 'BPMApproval',
-        redirect: legacyRouteRedirect('/bpm?workspace_tab=approval'),
-        meta: {
-          title: '审批中心',
-          icon: 'List',
-          // 本页两个数据面：待办/已办列表（GET /bpm/tasks/pending、/completed →
-          // bpm-tasks:read）与审批执行入口（POST /bpm/approval/execute → bpm-approvals:create，
-          // 该面只有 POST，没有 read 形态的派生键）
-          permission: ['bpm-tasks:read', 'bpm-approvals:create'],
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // 新增路由 - 增强版应收对账
-      {
-        // 增强对账并入应收工作台的对账页签，并保留该页内 enhanced 状态
-        path: 'ar-reconciliation/enhanced',
-        redirect: legacyRouteRedirect('/ar?workspace_tab=reconciliation&tab=enhanced'),
-      },
       // 新增路由 - CRM 高级分析
-      {
-        path: 'crm-enhanced',
-        name: 'CrmEnhanced',
-        redirect: legacyRouteRedirect('/customer?workspace_tab=analytics'),
-        meta: {
-          title: 'CRM 高级分析',
-          icon: 'User',
-          permission: 'customers:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
       // 新增路由 - 供应商 360
-      {
-        path: 'supplier-enhanced',
-        name: 'SupplierEnhanced',
-        redirect: legacyRouteRedirect('/supplier?workspace_tab=360'),
-        meta: { title: '供应商 360', requiresAuth: true, hidden: true },
-      },
       // 新增路由 - 销售分析
       {
         path: 'sales-analysis',
@@ -1262,18 +411,6 @@ const routes: RouteRecordRaw[] = [
         },
       },
       // 新增路由 - 安全管理
-      {
-        path: 'security',
-        name: 'Security',
-        redirect: legacyRouteRedirect('/users?workspace_tab=security'),
-        meta: {
-          title: '安全管理',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // 新增路由 - 双因素认证(修复 user-profile 死链)
       {
         path: 'security/two-factor-setup',
@@ -1301,18 +438,6 @@ const routes: RouteRecordRaw[] = [
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       {
-        path: 'dye-recipe',
-        name: 'DyeRecipe',
-        redirect: legacyRouteRedirect('/dye-batch?workspace_tab=recipes'),
-        meta: {
-          title: '染色配方',
-          icon: 'Cpu',
-          permission: ['dye-recipes:read'],
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
         path: 'dye-batch',
         name: 'DyeBatch',
         component: WorkspaceShell,
@@ -1323,106 +448,10 @@ const routes: RouteRecordRaw[] = [
           requiresAuth: true,
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
-      {
-        path: 'purchase-contract',
-        name: 'PurchaseContract',
-        redirect: legacyRouteRedirect('/purchase?workspace_tab=contracts'),
-        meta: {
-          title: '采购合同',
-          icon: 'ShoppingCart',
-          permission: 'purchases:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'sales-contract',
-        name: 'SalesContract',
-        redirect: legacyRouteRedirect('/sales?workspace_tab=contracts'),
-        meta: {
-          title: '销售合同',
-          icon: 'ShoppingCart',
-          permission: 'sales:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'purchase-price',
-        name: 'PurchasePrice',
-        redirect: legacyRouteRedirect('/purchase?workspace_tab=prices'),
-        meta: {
-          title: '采购价格',
-          icon: 'ShoppingCart',
-          permission: 'purchases:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
-      {
-        path: 'sales-price',
-        name: 'SalesPrice',
-        redirect: legacyRouteRedirect('/color-cards/list?workspace_tab=sales-price'),
-        meta: {
-          title: '销售价格',
-          icon: 'ShoppingCart',
-          permission: 'sales:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
       // 新增路由 - 邮件管理
-      {
-        path: 'email',
-        name: 'Email',
-        redirect: legacyRouteRedirect('/notification?workspace_tab=email'),
-        meta: {
-          title: '邮件管理',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // 新增路由 - 主备隔离监控
-      {
-        path: 'admin/failover',
-        name: 'AdminFailover',
-        redirect: legacyRouteRedirect('/system-update?workspace_tab=failover'),
-        meta: {
-          title: '主备隔离监控',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // 新增路由 - 采购检验
-      {
-        path: 'purchase-inspection',
-        name: 'PurchaseInspection',
-        redirect: legacyRouteRedirect('/purchase?workspace_tab=inspections'),
-        meta: {
-          title: '采购检验',
-          icon: 'ShoppingCart',
-          permission: 'purchases:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
       // 新增路由 - 采购退货
-      {
-        path: 'purchase-return',
-        name: 'PurchaseReturn',
-        redirect: legacyRouteRedirect('/purchase?workspace_tab=returns'),
-        meta: {
-          title: '采购退货',
-          icon: 'ShoppingCart',
-          permission: 'purchases:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
       // 新增路由 - 物流管理
       {
         path: 'logistics',
@@ -1436,30 +465,6 @@ const routes: RouteRecordRaw[] = [
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       {
-        path: 'quality-standards',
-        name: 'QualityStandards',
-        redirect: legacyRouteRedirect('/quality'),
-        meta: {
-          title: '质量标准',
-          icon: 'Cpu',
-          permission: ['quality-standards:read'],
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'data-import',
-        name: 'DataImport',
-        redirect: legacyRouteRedirect('/notification?workspace_tab=import'),
-        meta: {
-          title: '数据导入',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
         path: 'print-templates',
         name: 'PrintTemplates',
         component: WorkspaceShell,
@@ -1469,42 +474,6 @@ const routes: RouteRecordRaw[] = [
           permission: workspaceEntryPermissions(WORKSPACES['/print-templates']),
           requiresAuth: true,
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'print-targets',
-        name: 'PrintTargets',
-        redirect: legacyRouteRedirect('/print-templates?workspace_tab=targets'),
-        meta: {
-          title: '打印目标',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'api-gateway',
-        name: 'ApiGateway',
-        redirect: legacyRouteRedirect('/notification?workspace_tab=api-gateway'),
-        meta: {
-          title: 'API网关',
-          icon: 'Setting',
-          permission: 'users:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'system/payment-channels',
-        name: 'PaymentChannels',
-        redirect: legacyRouteRedirect('/notification?workspace_tab=payment-channels'),
-        meta: {
-          title: i18n.global.t('paymentChannels.title'),
-          icon: 'Setting',
-          permission: 'payment-channels:read',
-          requiresAuth: true,
-          hidden: true,
-        },
       },
       {
         path: 'system-update',
@@ -1595,18 +564,6 @@ const routes: RouteRecordRaw[] = [
       },
       // 定制订单模块 - 列表 + 新建 + 详情 + 跟踪
       {
-        path: 'custom-orders',
-        name: 'CustomOrderList',
-        redirect: legacyRouteRedirect('/sales?workspace_tab=custom'),
-        meta: {
-          title: '定制订单管理',
-          icon: 'Cpu',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
         path: 'custom-orders/new',
         name: 'CustomOrderCreate',
         component: () => import('@/views/custom-orders/create.vue'),
@@ -1689,32 +646,7 @@ const routes: RouteRecordRaw[] = [
           hidden: true,
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
-      {
-        path: 'color-cards/issues',
-        name: 'ColorCardIssue',
-        redirect: legacyRouteRedirect('/color-cards/list?workspace_tab=issues'),
-        // V15 P1 10.6-5：路由权限改为 color_card_issue:read（与 init_admin_permissions.sql 一致）
-        meta: {
-          title: '色卡发放管理',
-          icon: 'Goods',
-          permission: 'color_card_issue:read',
-          requiresAuth: true,
-          hidden: true,
-        },
-      },
       // 面料多色号定价扩展模块（P0-5）
-      {
-        path: 'color-prices/list',
-        name: 'ColorPriceList',
-        redirect: legacyRouteRedirect('/color-cards/list?workspace_tab=color-prices'),
-        meta: {
-          title: '色号价格列表',
-          icon: 'Goods',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       {
         path: 'color-prices/create',
         name: 'ColorPriceCreate',
@@ -1740,18 +672,6 @@ const routes: RouteRecordRaw[] = [
           hidden: true,
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
-      {
-        path: 'color-prices/batch-adjust',
-        name: 'ColorPriceBatchAdjust',
-        redirect: legacyRouteRedirect('/color-cards/list?workspace_tab=batch-adjust'),
-        meta: {
-          title: '批量调价',
-          icon: 'Goods',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
       // P2-4 AI 分析深化（工艺优化 + 质量预测）
       {
         path: 'ai-extend',
@@ -1765,18 +685,6 @@ const routes: RouteRecordRaw[] = [
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       {
-        path: 'ai-extend/process-optimization',
-        name: 'AiExtendProcessOptimization',
-        redirect: legacyRouteRedirect('/ai-extend?workspace_tab=process-optimization'),
-        meta: {
-          title: 'AI 工艺优化',
-          icon: 'MagicStick',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
         path: 'ai-extend/process-detail/:id',
         name: 'AiExtendProcessDetail',
         component: () => import('@/views/ai-extend/process-detail.vue'),
@@ -1787,23 +695,6 @@ const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           hidden: true,
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        path: 'ai-extend/quality-prediction',
-        name: 'AiExtendQualityPrediction',
-        redirect: legacyRouteRedirect('/ai-extend?workspace_tab=quality-prediction'),
-        meta: {
-          title: 'AI 质量预测',
-          icon: 'MagicStick',
-          permission: 'inventory:read',
-          requiresAuth: true,
-          hidden: true,
-        }, // 该入口要求下方 meta.permission 列出的模块读权限键
-      },
-      {
-        // BI 多维分析并入 /sales-analysis 的第二页签（?tab=bi），旧地址保留重定向
-        path: 'bi/sales-analysis',
-        redirect: '/sales-analysis?tab=bi',
       },
     ],
   },

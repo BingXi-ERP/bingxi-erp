@@ -201,7 +201,7 @@ test.describe('11 质检不合格生成退货', () => {
 
   test('11-01 质检 completed+fail 行显示「生成退货」按钮', async ({ page }) => {
     const { inspectionNo } = await seedCompletedFailInspection(page);
-    await page.goto('/purchase-inspection');
+    await page.goto('/purchase?workspace_tab=inspections');
     const row = page.getByRole('row').filter({ hasText: inspectionNo }).first();
     await expect(row).toBeVisible({ timeout: 30_000 });
     await expect(row.getByRole('button', { name: '生成退货', exact: true })).toBeVisible({
@@ -212,7 +212,7 @@ test.describe('11 质检不合格生成退货', () => {
   test('11-02 点击「生成退货」跳转退货新建对话框且预填非空', async ({ page }) => {
     const { inspectionId } = await seedCompletedFailInspection(page);
 
-    await page.goto('/purchase-inspection');
+    await page.goto('/purchase?workspace_tab=inspections');
     // 通过 API 获取 inspectionNo 用于行定位
     const inspDetail = await apiCallRaw<{ inspection_no: string }>(
       page,
@@ -297,7 +297,7 @@ test.describe('11 质检不合格生成退货', () => {
   test('11-03 提交预填退货单后生成新退货单并落库', async ({ page }) => {
     const { inspectionId, supplierId } = await seedCompletedFailInspection(page);
 
-    await page.goto('/purchase-inspection');
+    await page.goto('/purchase?workspace_tab=inspections');
     const inspDetail = await apiCallRaw<{ inspection_no: string }>(
       page,
       'GET',

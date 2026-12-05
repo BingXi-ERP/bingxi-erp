@@ -5,14 +5,18 @@
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::dto::PageRequest;
+use crate::models::inventory_transaction;
 use crate::services::inventory_stock_service::InventoryStockService;
+use crate::utils::data_scope::{DataScopeContext, apply_data_scope};
 use crate::utils::error::AppError;
+use crate::utils::pagination::paginate_with_total;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
 use rust_decimal::Decimal;
+use sea_orm::{ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder};
 
 use super::inventory_stock_handler_dto::{
     InventorySummaryItem, ListStockFabricParams, ListTransactionParams, StockAlertQuery,
@@ -21,30 +25,21 @@ use super::inventory_stock_handler_dto::{
 
 pub async fn list_transactions(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Query(params): Query<ListTransactionParams>,
 ) -> Result<Json<ApiResponse<PaginatedResponse<TransactionResponse>>>, AppError> {
-    let service = InventoryStockService::new(state.db.clone());
-
-    // 页码采用 1-based 约定，由 service 内部转换为 0-based
+    // 页码采用 1-based 约定，由 paginate_with_total 内部转换为 0-based
     let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
 
-    let (transactions, total) = service
-        .list_transactions(
-            crate::services::inventory_stock_query::ListTransactionsQuery {
-                page,
-                page_size,
-                batch_no: params.batch_no,
-                color_no: params.color_no,
-                product_id: params.product_id,
-                warehouse_id: params.warehouse_id,
-                transaction_type: params.transaction_type,
-                start_date: params.start_date,
-                end_date: params.end_date,
-            },
-        )
-        .await?;
+    let (transactions, total) = list_transactions_in_scope(
+        &state.db,
+        params,
+        page,
+        page_size,
+        &auth.to_data_scope_context(),
+    )
+    .await?;
 
     let transaction_responses: Vec<TransactionResponse> = transactions
         .into_iter()
@@ -72,6 +67,52 @@ pub async fn list_transactions(
     Ok(Json(crate::utils::response::ApiResponse::success(
         PaginatedResponse::new(transaction_responses, total, page, page_size),
     )))
+}
+
+/// 库存流水归属过滤：created_by 是本表真实写入列，行级范围在构造查询时下推，
+/// items 与 total 取自同一查询；筛选/排序/分页口径与库存流水服务的列表查询一致。
+/// 本表无 department_id 列，dept 分支按可见部门成员集合过滤归属人。
+async fn list_transactions_in_scope(
+    db: &sea_orm::DatabaseConnection,
+    params: ListTransactionParams,
+    page: u64,
+    page_size: u64,
+    ctx: &DataScopeContext,
+) -> Result<(Vec<inventory_transaction::Model>, u64), AppError> {
+    let mut query = apply_data_scope(
+        inventory_transaction::Entity::find(),
+        ctx,
+        inventory_transaction::Column::CreatedBy,
+        inventory_transaction::Column::CreatedBy,
+    )
+    .order_by(
+        inventory_transaction::Column::CreatedAt,
+        sea_orm::Order::Asc,
+    );
+
+    if let Some(batch) = params.batch_no {
+        query = query.filter(inventory_transaction::Column::BatchNo.eq(batch));
+    }
+    if let Some(color) = params.color_no {
+        query = query.filter(inventory_transaction::Column::ColorNo.eq(color));
+    }
+    if let Some(pid) = params.product_id {
+        query = query.filter(inventory_transaction::Column::ProductId.eq(pid));
+    }
+    if let Some(wid) = params.warehouse_id {
+        query = query.filter(inventory_transaction::Column::WarehouseId.eq(wid));
+    }
+    if let Some(transaction_type) = params.transaction_type {
+        query = query.filter(inventory_transaction::Column::TransactionType.eq(transaction_type));
+    }
+    if let Some(start_date) = params.start_date {
+        query = query.filter(inventory_transaction::Column::CreatedAt.gte(start_date));
+    }
+    if let Some(end_date) = params.end_date {
+        query = query.filter(inventory_transaction::Column::CreatedAt.lte(end_date));
+    }
+
+    paginate_with_total(query.paginate(db, page_size), page).await
 }
 
 /// 获取库存汇总（按批次 + 色号）；查询参数 - `page`: 页码，默认为1 - `page_size`: 每页大小，默认为20 - `warehouse_id`:

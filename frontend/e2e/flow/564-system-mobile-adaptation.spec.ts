@@ -19,7 +19,7 @@ const CASES = [
     mobile: 'bpm-mobile',
   },
   {
-    route: '/data-permission',
+    route: '/permissions?workspace_tab=data',
     label: '数据权限',
     mobile: 'data-permission-mobile',
   },

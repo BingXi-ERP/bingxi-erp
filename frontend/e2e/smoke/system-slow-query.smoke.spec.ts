@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('system slow-query 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/system/slow-query');
+    await gotoWithRetry(page, '/omni-audit?workspace_tab=slow-query');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

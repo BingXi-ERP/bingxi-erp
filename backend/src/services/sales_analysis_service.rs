@@ -6,7 +6,9 @@ use crate::models::sales_order;
 // 硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::models::status::sales::sales_order as so_status;
-use crate::services::bi_analysis_service::{BiAnalysisService, TimeSeriesPoint};
+use crate::services::bi_analysis_service::{
+    BiAnalysisService, CustomerRank, ProductRank, TimeSeriesPoint,
+};
 use crate::utils::cache::AppCache;
 use crate::utils::data_scope::{DataScopeContext, apply_department_scope};
 use crate::utils::error::AppError;
@@ -671,39 +673,47 @@ impl SalesAnalysisService {
         })
     }
 
-    /// 获取产品销售排名（v11 批次 152 P2-A：接入 dimension_type 字段；默认 "product"：按产品维度排名；自定义值（如 "product_category"）：按指定维度排名）
+    /// 获取产品销售排名 —— 现算 `sales_orders`，复用 `BiAnalysisService::sales_by_product`
+    /// （自带行级数据范围注入、状态排除门与缓存），本方法不重写第二套聚合 SQL。
+    ///
+    /// 数据源换到 `sales_orders` 的决定性事实：`sales_statistics` 对本表实际销售**零写入方**
+    /// （全仓 `sales_analysis::ActiveModel` 仅 `create_target`/`update_target` 两处，均写
+    /// `statistic_type="target"`），继续读该表无论怎么过滤都结构性恒空；真实成交只由订单模块
+    /// 落在 `sales_orders`。聚合本体复用 `BiAnalysisService`，数据范围由登录者 `DataScopeContext`
+    /// 透传注入，避免跨账号越权汇总他人销售。
+    ///
+    /// `dimension_type`/`period` 入参原为过滤死表 `sales_statistics` 的维度与周期键，该表无实际
+    /// 销售写入方，故这两个过滤此前结构性恒空；现算路径只服务默认产品维度，入参保留仅为兼容前端
+    /// 查询解析，不参与现算过滤。
     pub async fn product_ranking(
         &self,
         params: ProductRankingParams,
+        scope: DataScopeContext,
+        cache: Arc<AppCache>,
     ) -> Result<Vec<ProductRankingItem>, AppError> {
-        info!("获取产品销售排名，参数：{:?}", params);
+        info!(
+            "获取产品销售排名（现算 sales_orders，limit：{:?}",
+            params.limit
+        );
 
         let limit = params.limit.unwrap_or(10);
-        // v11 批次 152 P2-A：接入 dimension_type，默认 "product"
-        let dimension_type = params
-            .dimension_type
-            .unwrap_or_else(|| "product".to_string());
+        let bi = BiAnalysisService::new_with_cache(self.db.clone(), scope, cache);
+        let ranks: Vec<ProductRank> = bi.sales_by_product(limit).await?;
 
-        let mut query = sales_analysis::Entity::find()
-            .filter(sales_analysis::Column::DimensionType.eq(dimension_type));
+        // ProductRank 无 percentage 字段，按返回行 total_amount 之和现算占比（与
+        // sales_by_customer 的 build_customer_ranks 同口径：分母为 0 时占比 0）。
+        let total: Decimal = ranks
+            .iter()
+            .filter_map(|r| crate::utils::decimal::from_f64(r.total_amount))
+            .sum();
 
-        if let Some(p) = &params.period {
-            query = query.filter(sales_analysis::Column::Period.eq(p));
-        }
-
-        let records = query
-            .order_by_desc(sales_analysis::Column::TotalAmount)
-            .limit(limit as u64)
-            .all(&*self.db)
-            .await?;
-
-        let total: Decimal = records.iter().map(|r| r.total_amount).sum();
-
-        let items: Vec<ProductRankingItem> = records
+        let items: Vec<ProductRankingItem> = ranks
             .into_iter()
             .map(|r| {
+                let amount = crate::utils::decimal::from_f64(r.total_amount).unwrap_or_default();
+                let quantity = crate::utils::decimal::from_f64(r.quantity).unwrap_or_default();
                 let percentage = if total > Decimal::ZERO {
-                    (r.total_amount / total * Decimal::from(100)).round_dp_with_strategy(
+                    (amount / total * Decimal::from(100)).round_dp_with_strategy(
                         2,
                         rust_decimal::RoundingStrategy::MidpointAwayFromZero,
                     )
@@ -711,9 +721,9 @@ impl SalesAnalysisService {
                     Decimal::ZERO
                 };
                 ProductRankingItem {
-                    product_name: r.dimension_name.unwrap_or_else(|| "未知产品".to_string()),
-                    amount: r.total_amount,
-                    quantity: r.total_qty,
+                    product_name: r.product_name,
+                    amount,
+                    quantity,
                     percentage,
                 }
             })
@@ -722,51 +732,47 @@ impl SalesAnalysisService {
         Ok(items)
     }
 
-    /// 获取客户销售排名（v11 批次 152 P2-A：接入 dimension_type 字段；默认 "customer"：按客户维度排名；自定义值（如 "customer_industry"）：按指定维度排名）
+    /// 获取客户销售排名 —— 现算 `sales_orders`，复用 `BiAnalysisService::sales_by_customer`
+    /// （自带行级数据范围注入、状态排除门与缓存），本方法不重写第二套聚合 SQL。
+    ///
+    /// 数据源换到 `sales_orders` 的决定性事实：`sales_statistics` 对本表实际销售**零写入方**
+    /// （全仓 `sales_analysis::ActiveModel` 仅 `create_target`/`update_target` 两处，均写
+    /// `statistic_type="target"`），继续读该表无论怎么过滤都结构性恒空；真实成交只由订单模块
+    /// 落在 `sales_orders`。聚合本体复用 `BiAnalysisService`，数据范围由登录者 `DataScopeContext`
+    /// 透传注入，避免跨账号越权汇总他人销售。
+    ///
+    /// `dimension_type`/`period` 入参原为过滤死表 `sales_statistics` 的维度与周期键，该表无实际
+    /// 销售写入方，故这两个过滤此前结构性恒空；现算路径只服务默认客户维度，入参保留仅为兼容前端
+    /// 查询解析，不参与现算过滤。
     pub async fn customer_ranking(
         &self,
         params: CustomerRankingParams,
+        scope: DataScopeContext,
+        cache: Arc<AppCache>,
     ) -> Result<Vec<CustomerRankingItem>, AppError> {
-        info!("获取客户销售排名，参数：{:?}", params);
+        info!(
+            "获取客户销售排名（现算 sales_orders，limit：{:?}",
+            params.limit
+        );
 
         let limit = params.limit.unwrap_or(10);
-        // v11 批次 152 P2-A：接入 dimension_type，默认 "customer"
-        let dimension_type = params
-            .dimension_type
-            .unwrap_or_else(|| "customer".to_string());
+        let bi = BiAnalysisService::new_with_cache(self.db.clone(), scope, cache);
+        let ranks: Vec<CustomerRank> = bi.sales_by_customer(limit).await?;
 
-        let mut query = sales_analysis::Entity::find()
-            .filter(sales_analysis::Column::DimensionType.eq(dimension_type));
-
-        if let Some(p) = &params.period {
-            query = query.filter(sales_analysis::Column::Period.eq(p));
-        }
-
-        let records = query
-            .order_by_desc(sales_analysis::Column::TotalAmount)
-            .limit(limit as u64)
-            .all(&*self.db)
-            .await?;
-
-        let total: Decimal = records.iter().map(|r| r.total_amount).sum();
-
-        let items: Vec<CustomerRankingItem> = records
+        let items: Vec<CustomerRankingItem> = ranks
             .into_iter()
-            .map(|r| {
-                let percentage = if total > Decimal::ZERO {
-                    (r.total_amount / total * Decimal::from(100)).round_dp_with_strategy(
-                        2,
-                        rust_decimal::RoundingStrategy::MidpointAwayFromZero,
-                    )
-                } else {
-                    Decimal::ZERO
-                };
-                CustomerRankingItem {
-                    customer_name: r.dimension_name.unwrap_or_else(|| "未知客户".to_string()),
-                    amount: r.total_amount,
-                    order_count: r.order_count,
-                    percentage,
-                }
+            .map(|r| CustomerRankingItem {
+                customer_name: r.customer_name,
+                amount: crate::utils::decimal::from_f64(r.total_amount).unwrap_or_default(),
+                order_count: r.order_count as i32,
+                percentage: crate::utils::decimal::from_f64(r.percentage)
+                    .map(|d| {
+                        d.round_dp_with_strategy(
+                            2,
+                            rust_decimal::RoundingStrategy::MidpointAwayFromZero,
+                        )
+                    })
+                    .unwrap_or_default(),
             })
             .collect();
 

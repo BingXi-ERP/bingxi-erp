@@ -6,7 +6,7 @@
 //   services/quotation_ops/crud.rs:231-264 `format!("%{}%", k)` 后
 //   `QuotationEntity::find().filter(sales_quotation::Column::QuotationNo.like(pattern))`；
 //   :243-250 data_scope 在查询构造处下推（非 post-filter），分页 total 与可见集一致。
-//   出参 ListQuotationsResponse{list,total,page,page_size}，list[] 为 QuotationResponseDto，
+//   出参 PaginatedResponse{items,total,page,page_size}，items[] 为 QuotationResponseDto，
 //   models/quotation_response_dto.rs 含 id/quotation_no。
 // 与既有覆盖分工：enhanced 441/444/451/453/454 与 flow/02-o2c 都只 POST 建单，
 //   无一条 GET /quotations?keyword= 断言；414c 只测客户名空格归一化（sales/orders），
@@ -27,10 +27,10 @@ interface QuoteRow {
   quotation_no?: string;
 }
 interface QuotePage {
-  list?: QuoteRow[];
-  total?: number;
-  page?: number;
-  page_size?: number;
+  items: QuoteRow[];
+  total: number;
+  page: number;
+  page_size: number;
 }
 
 async function search(page: Page, keyword: string): Promise<QuotePage> {
@@ -86,12 +86,12 @@ test.describe('4.14 报价单号模糊搜索', () => {
       expect(fragment, '[458] 报价单号须可截取非空中段').not.toBe('');
 
       const hit = await search(page, fragment);
-      expect(Array.isArray(hit.list), '[458] keyword 搜索缺 list 数组').toBe(true);
+      expect(Array.isArray(hit.items), '[458] keyword 搜索缺 items 数组').toBe(true);
       expect(
-        hit.list?.some(r => Number(r.id) === id),
-        `[458] keyword="${fragment}" 须命中目标报价单 ${no}，实际命中 ${JSON.stringify(hit.list?.map(r => r.quotation_no))}`
+        hit.items.some(r => Number(r.id) === id),
+        `[458] keyword="${fragment}" 须命中目标报价单 ${no}，实际命中 ${JSON.stringify(hit.items.map(r => r.quotation_no))}`
       ).toBe(true);
-      for (const row of hit.list ?? []) {
+      for (const row of hit.items) {
         expect(
           String(row.quotation_no ?? '').includes(fragment),
           `[458] 命中行 ${row.quotation_no} 的报价单号须含 keyword`
@@ -101,7 +101,7 @@ test.describe('4.14 报价单号模糊搜索', () => {
       const missKey = `E458NOEXIST${genCode('M')}`;
       const miss = await search(page, missKey);
       expect(
-        miss.list?.some(r => Number(r.id) === id),
+        miss.items.some(r => Number(r.id) === id),
         '[458] 不存在片段不得命中目标单；若仍出现则 keyword 被吞掉返回全量'
       ).toBe(false);
       expect(Number(miss.total), `[458] 不存在片段的总数须为 0，实际 ${miss.total}`).toBe(0);

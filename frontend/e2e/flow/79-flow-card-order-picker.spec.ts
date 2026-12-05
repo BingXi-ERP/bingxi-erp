@@ -121,7 +121,7 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
     const { product, order } = await seedProductAndOrder(page);
 
     const collector = trackPageHealth(page);
-    await page.goto(`${BASE_URL}/flow-cards`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=flow-cards`, { waitUntil: 'domcontentloaded' });
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     await expect(
       page.getByRole('button', { name: '新建流转卡' }).first(),
@@ -179,7 +179,7 @@ test.describe('流转卡新建，生产订单可搜索下拉', () => {
     // 造一条可用订单，让下拉确有候选，以证拦截来自必填而非空候选。
     const { order } = await seedProductAndOrder(page);
 
-    await page.goto(`${BASE_URL}/flow-cards`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE_URL}/dye-batch?workspace_tab=flow-cards`, { waitUntil: 'domcontentloaded' });
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
 
     const dialog = await openDialog(page, '新建流转卡');

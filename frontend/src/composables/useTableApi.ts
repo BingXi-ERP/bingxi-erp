@@ -77,6 +77,8 @@ export interface UseTableApiOptions {
   pageSizeKey?: string;
   totalKey?: string;
   listKey?: string;
+  /** 只接受 listKey 指定键；响应漂移为旧键或裸数组时按契约错误失败，不做多键探测 */
+  strictListKey?: boolean;
   retryCount?: number;
   retryDelay?: number;
   onError?: (err: unknown) => void;
@@ -112,6 +114,7 @@ export function useTableApi<T = unknown>(
     pageSizeKey = 'page_size',
     totalKey = 'total',
     listKey = 'list',
+    strictListKey = false,
     retryCount = 2,
     retryDelay = 1000,
     onError,
@@ -132,9 +135,26 @@ export function useTableApi<T = unknown>(
    * 用户看到的是空表而不是失败，缺陷永远暴露不出来。
    */
   const detectList = (payload: ListResponsePayload | unknown[]): T[] => {
+    const obj = payload as ListResponsePayload | null;
+    if (strictListKey) {
+      if (!listKey) {
+        throw new SchemaMismatchError(
+          'list',
+          url,
+          `[useTableApi] ${url} 启用 strictListKey 但未指定 listKey`
+        );
+      }
+      const strictValue = obj?.[listKey as keyof ListResponsePayload];
+      if (Array.isArray(strictValue)) return strictValue as unknown as T[];
+      throw new SchemaMismatchError(
+        'list',
+        url,
+        `[useTableApi] ${url} 响应缺少唯一列表键 ${listKey}：` +
+          `实际键为 ${JSON.stringify(Object.keys(obj ?? {}))}`
+      );
+    }
     if (Array.isArray(payload)) return payload as T[];
     // 优先按 listKey 指定的字段名取
-    const obj = payload as ListResponsePayload;
     if (listKey && Array.isArray(obj?.[listKey as keyof ListResponsePayload])) {
       return obj[listKey as keyof ListResponsePayload] as unknown as T[];
     }
@@ -146,7 +166,7 @@ export function useTableApi<T = unknown>(
       'list',
       url,
       `[useTableApi] ${url} 响应里没有可识别的列表字段：` +
-        `期望 ${listKey ?? 'list/items/data/results'}，实际键为 ${JSON.stringify(Object.keys(obj))}`
+        `期望 ${listKey ?? 'list/items/data/results'}，实际键为 ${JSON.stringify(Object.keys(obj ?? {}))}`
     );
   };
 

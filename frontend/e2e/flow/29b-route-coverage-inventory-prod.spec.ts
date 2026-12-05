@@ -61,20 +61,20 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await visitPage(page, '/inventory');
     await verifyTable(page);
   });
-  test('库存调整(旧路径) /inventory-adjustment', async ({ page }) => {
-    await visitPage(page, '/inventory-adjustment');
+  test('库存调整(旧路径) /warehouse?workspace_tab=adjustment', async ({ page }) => {
+    await visitPage(page, '/warehouse?workspace_tab=adjustment');
     await verifyTable(page);
   });
-  test('库存批次 /inventory-batch', async ({ page }) => {
-    await visitPage(page, '/inventory-batch');
+  test('库存批次 /inventory?workspace_tab=batches', async ({ page }) => {
+    await visitPage(page, '/inventory?workspace_tab=batches');
     await verifyTable(page);
   });
-  test('库存盘点(旧路径) /inventory-count', async ({ page }) => {
-    await visitPage(page, '/inventory-count');
+  test('库存盘点(旧路径) /warehouse?workspace_tab=count', async ({ page }) => {
+    await visitPage(page, '/warehouse?workspace_tab=count');
     await verifyTable(page);
   });
-  test('库存调拨(旧路径) /inventory-transfer', async ({ page }) => {
-    await visitPage(page, '/inventory-transfer');
+  test('库存调拨(旧路径) /warehouse?workspace_tab=transfer', async ({ page }) => {
+    await visitPage(page, '/warehouse?workspace_tab=transfer');
     await verifyTable(page);
   });
   test('物流 /logistics', async ({ page }) => {
@@ -87,17 +87,17 @@ test.describe('100% 前端路由 UI 交互全覆盖', () => {
     await visitPage(page, '/production');
     await verifyTable(page);
   });
-  test('质量标准 /quality-standards', async ({ page }) => {
-    await visitPage(page, '/quality-standards');
+  test('质量标准 /quality', async ({ page }) => {
+    await visitPage(page, '/quality');
     await verifyTable(page);
   });
   // 面料域由 /fabric 单页拆为三个独立页，原三个页签各自成为唯一入口
-  test('坯布管理 /greige-fabrics', async ({ page }) => {
-    await visitPage(page, '/greige-fabrics');
+  test('坯布管理 /product?workspace_tab=greige', async ({ page }) => {
+    await visitPage(page, '/product?workspace_tab=greige');
     await verifyTable(page);
   });
-  test('染色配方 /dye-recipe', async ({ page }) => {
-    await visitPage(page, '/dye-recipe');
+  test('染色配方 /dye-batch?workspace_tab=recipes', async ({ page }) => {
+    await visitPage(page, '/dye-batch?workspace_tab=recipes');
     await verifyTable(page);
   });
   test('染色批次 /dye-batch', async ({ page }) => {

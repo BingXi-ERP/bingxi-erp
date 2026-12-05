@@ -79,18 +79,18 @@ test.describe('01 AI 工艺优化', () => {
   });
 
   test('01-02 进入工艺优化页面', async ({ page }) => {
-    await page.goto('/ai-extend/process-optimization');
+    await page.goto('/ai-extend?workspace_tab=process-optimization');
     await expect(page.getByRole('heading', { name: /工艺优化/ })).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('button', { name: /新建|推荐/ })).toBeVisible();
   });
 
   test('01-03 工艺优化列表可正常加载', async ({ page }) => {
-    await page.goto('/ai-extend/process-optimization');
+    await page.goto('/ai-extend?workspace_tab=process-optimization');
     await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
   });
 
   test('01-04 新建工艺优化推荐', async ({ page }) => {
-    await page.goto('/ai-extend/process-optimization');
+    await page.goto('/ai-extend?workspace_tab=process-optimization');
     await page.getByRole('button', { name: '新建推荐' }).click();
     await expect(page.locator('.el-dialog')).toBeVisible({ timeout: 30000 });
     // 「色号」「面料类型」label 在筛选栏与创建对话框中同名（aiExtend.process.colColorNo/colFabricType），

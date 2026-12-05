@@ -3,8 +3,9 @@
 // 覆盖范围：流程定义创建 → 编辑 → 版本管理
 import { test, expect } from '../diagnose-fixture';
 import { applyAuthMocks } from '../smoke/_helpers';
-import { apiCall, apiCallRaw, genCode, tryCleanup } from '../flow/helpers';
+import { API_BASE, API_PREFIX, apiCall, apiCallRaw, genCode, tryCleanup } from '../flow/helpers';
 import { pickSelect, pickSelectIn } from '../flow/ui-helpers';
+import { readBpmSeedDefinitions } from '../bpm-seed-read';
 
 /**
  * 01-04 编辑流程定义的前置构造：
@@ -40,14 +41,15 @@ async function pickRowOption(
 
 /** 建一条流程定义，返回 { id, processKey } */
 async function seedDefinition(
-  page: import('@playwright/test').Page
+  page: import('@playwright/test').Page,
+  category = 'sales'
 ): Promise<{ id: number; processKey: string }> {
   const processKey = genCode('e2e-flow');
   const created = await apiCall<{ id?: number }>(page, 'POST', '/bpm/definitions', {
     name: `E2E 测试流程 ${processKey}`,
     code: processKey,
     description: 'E2E 测试流程定义',
-    category: 'sales',
+    category,
     version: '1.0',
     config: {
       nodes: [
@@ -76,13 +78,13 @@ test.describe('01 流程定义', () => {
   test('01-01 进入流程定义页面', async ({ page }) => {
     // 真实新建按钮文案为「新建流程」（src/views/bpm/definitions.vue:13 → i18n bpm.definitions.create='新建流程'），
     // 非臆测的「新增」
-    await page.goto('/bpm/definitions');
+    await page.goto('/bpm?workspace_tab=definitions');
     await expect(page.getByRole('heading', { name: '流程定义' })).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('button', { name: '新建流程' })).toBeVisible();
   });
 
   test('01-02 创建新流程定义', async ({ page }) => {
-    await page.goto('/bpm/definitions');
+    await page.goto('/bpm?workspace_tab=definitions');
     // 点击前先等待「新建流程」按钮进入稳定可见态，避免首屏列表加载中/重绘导致的瞬时点击超时
     await expect(page.getByRole('button', { name: '新建流程' })).toBeVisible({ timeout: 15000 });
     await page.getByRole('button', { name: '新建流程' }).click();
@@ -160,7 +162,7 @@ test.describe('01 流程定义', () => {
     // 筛选表单的真实控件：流程分类 combobox + 查询/重置按钮。
     // 本用例对真实控件验证"筛选功能可用"：选分类 → 查询请求真实携带
     // category=finance（waitForRequest 注册在点击前；不发请求/不带条件即自然超时判红，不吞）。
-    await page.goto('/bpm/definitions');
+    await page.goto('/bpm?workspace_tab=definitions');
     await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
     const filterForm = page.getByLabel('流程定义筛选表单');
     await pickSelectIn(filterForm, page, '流程分类', { optionText: '财务' });
@@ -181,7 +183,7 @@ test.describe('01 流程定义', () => {
   test('01-04 流程定义可编辑', async ({ page }) => {
     // 方法一：建一条定义 → 定位自身行点编辑 → 断言对话框回填流程标识
     const { processKey } = await seedDefinition(page);
-    await page.goto('/bpm/definitions');
+    await page.goto('/bpm?workspace_tab=definitions');
     await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
     const row = page.getByRole('row').filter({ hasText: processKey });
     const editBtn = row.getByRole('button', { name: /编辑/ }).first();
@@ -192,5 +194,38 @@ test.describe('01 流程定义', () => {
     await expect(page.locator('.el-dialog')).toBeVisible();
     await expect(page.getByLabel(/流程标识/)).toBeVisible();
     await page.getByRole('button', { name: /取消/ }).click();
+  });
+
+  test('01-05 种子定义读取覆盖尾页且重复读取不漏已有编码', async ({ page }) => {
+    // 独占分类隔离并发建单；页宽为 1，最早创建的定义必须位于第三页。
+    const category = genCode('bpm-read');
+    const oldest = await seedDefinition(page, category);
+    const middle = await seedDefinition(page, category);
+    const newest = await seedDefinition(page, category);
+    const expected = [newest, middle, oldest]
+      .map(({ id, processKey }) => ({ id, code: processKey }))
+      .sort((a, b) => a.id - b.id);
+    process.stdout.write(`[01-05] 已创建独占分类 ${category} 的三条定义\n`);
+    const fetchPage = async (pageNumber: number, pageSize: number) => {
+      const path = `/bpm/definitions?category=${encodeURIComponent(category)}&page=${pageNumber}&page_size=${pageSize}`;
+      const response = await page.request.get(`${API_BASE}${API_PREFIX}${path}`);
+      process.stdout.write(`[01-05] GET ${path} HTTP ${response.status()}\n`);
+      return response;
+    };
+    const first = await readBpmSeedDefinitions(fetchPage, 1);
+    expect(
+      first.slice().sort((a, b) => a.id - b.id),
+      '第一次读取必须包含真实落库的全部三页 id/code'
+    ).toEqual(expected);
+    expect(
+      first.some(item => item.code === oldest.processKey),
+      '尾页编码不能被误判为不存在'
+    ).toBe(true);
+    const second = await readBpmSeedDefinitions(fetchPage, 1);
+    expect(
+      second.slice().sort((a, b) => a.id - b.id),
+      '重复读取应保持三条定义，不丢行、不重复'
+    ).toEqual(expected);
+    process.stdout.write('[01-05] 两次完整读取的 id/code 与创建记录一致\n');
   });
 });

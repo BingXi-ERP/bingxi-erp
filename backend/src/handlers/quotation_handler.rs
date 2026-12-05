@@ -52,16 +52,6 @@ pub struct ListQuotationsQuery {
     pub keyword: Option<String>,
 }
 
-/// 列表响应
-#[allow(dead_code, reason = "序列化输出字段")]
-#[derive(Debug, Serialize)]
-pub struct ListQuotationsResponse {
-    pub list: Vec<QuotationResponseDto>,
-    pub total: u64,
-    pub page: u64,
-    pub page_size: u64,
-}
-
 /// 拒绝请求体
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
@@ -118,7 +108,7 @@ pub async fn list_quotations(
     auth: AuthContext,
     State(state): State<AppState>,
     Query(query): Query<ListQuotationsQuery>,
-) -> Result<Json<ApiResponse<ListQuotationsResponse>>, AppError> {
+) -> Result<Json<ApiResponse<PaginatedResponse<QuotationResponseDto>>>, AppError> {
     let service = QuotationService::from_state(&state);
     let page = query.page.unwrap_or(1).clamp(1, 1000);
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
@@ -137,12 +127,9 @@ pub async fn list_quotations(
         )
         .await?;
 
-    Ok(Json(ApiResponse::success(ListQuotationsResponse {
-        list: dtos,
-        total,
-        page,
-        page_size,
-    })))
+    Ok(Json(ApiResponse::success(PaginatedResponse::new(
+        dtos, total, page, page_size,
+    ))))
 }
 
 /// GET /api/v1/erp/quotations/:id

@@ -316,7 +316,7 @@ test.describe.serial('68 可选字段留空形态（省略键 + 原值不被覆�
     const contractId = Number(created.data?.id);
     expect(contractId, `[68-03] 合同创建应回 id：${JSON.stringify(created)}`).toBeGreaterThan(0);
 
-    await safeGoto(page, '/sales-contract');
+    await safeGoto(page, '/sales?workspace_tab=contracts');
     const row = await findTableRow(page, contractNo, 1, contractNo);
     expect(row, `[68-03] 列表应定位到自建合同 ${contractNo}`).toBeTruthy();
     // 操作列 fixed:'right'（SalesContractTable.vue:176-183）被 el-table-v2 拆层渲染：

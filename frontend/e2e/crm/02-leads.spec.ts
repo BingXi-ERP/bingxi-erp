@@ -54,7 +54,7 @@ async function seedLead(
 }
 
 async function gotoLeads(page: import('@playwright/test').Page): Promise<void> {
-  await page.goto('/crm/leads');
+  await page.goto('/customer?workspace_tab=leads');
   await expect(page.getByRole('table').first()).toBeVisible({ timeout: 30000 });
 }
 
@@ -66,13 +66,13 @@ test.describe('02 线索管理', () => {
 
   test('02-01 进入线索管理页面', async ({ page }) => {
     // 真实新建按钮文案为「新建线索」（src/views/crm/leads/index.vue:27 → i18n crmLeads.create='新建线索'）
-    await page.goto('/crm/leads');
+    await page.goto('/customer?workspace_tab=leads');
     await expect(page.getByRole('heading', { name: '线索管理' })).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole('button', { name: '新建线索' })).toBeVisible();
   });
 
   test('02-02 创建新线索', async ({ page }) => {
-    await page.goto('/crm/leads');
+    await page.goto('/customer?workspace_tab=leads');
     await page.getByRole('button', { name: '新建线索' }).click();
     await expect(page.locator('.el-dialog')).toBeVisible({ timeout: 30000 });
     // 弹窗内「线索来源」与筛选栏同名 label，限定到 .el-dialog 作用域避免 strict-mode 命中多元素；

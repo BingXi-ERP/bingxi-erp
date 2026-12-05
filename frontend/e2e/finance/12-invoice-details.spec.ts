@@ -387,7 +387,7 @@ test.describe('12 发票管理建→审批→核销全链回读', () => {
     await advanceTo(page, id, 'verified');
     const detail = await readInvoice(page, id);
 
-    await page.goto(`${BASE_URL}/invoice-details`, {
+    await page.goto(`${BASE_URL}/ar?workspace_tab=invoices`, {
       waitUntil: 'domcontentloaded',
       timeout: 30000,
     });
