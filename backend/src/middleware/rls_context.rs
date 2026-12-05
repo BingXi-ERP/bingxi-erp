@@ -110,7 +110,7 @@ pub async fn rls_context_middleware(
     request: Request<axum::body::Body>,
     next: Next,
 ) -> Response {
-    let rls = request.extensions().get::<AuthContext>().and_then(|auth| {
+    let rls = request.extensions().get::<AuthContext>().map(|auth| {
         // admin/data_scope=all 跳过行级过滤，但显式写入 admin 模式，
         // 与「没有上下文」的公开/后台路径区分开。
         let is_admin_scope = auth
