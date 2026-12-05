@@ -44,8 +44,40 @@ pub struct RlsGuc {
     pub dept_ids: Option<Arc<String>>,
 }
 
+/// 显式 RLS 模式：与 user_id/dept_ids 分开存放，避免改变既有 RlsGuc 构造点。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RlsMode {
+    User,
+    System,
+    Admin,
+}
+
+impl RlsMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::User => "user",
+            Self::System => "system",
+            Self::Admin => "admin",
+        }
+    }
+}
+
 tokio::task_local! {
     pub static RLS_GUC: Option<RlsGuc>;
+    pub static RLS_MODE: Option<RlsMode>;
+}
+
+/// 在当前 future 上绑定 system 模式，供后台任务/CLI/Setup 显式绕过 RLS。
+pub async fn with_system_rls_context<F, R>(fut: F) -> R
+where
+    F: std::future::Future<Output = R>,
+{
+    RLS_MODE.scope(Some(RlsMode::System), fut).await
+}
+
+/// 读取当前 task 的显式 RLS 模式（None = 未绑定，连接池钩子走 RESET）。
+pub fn current_rls_mode() -> Option<RlsMode> {
+    RLS_MODE.try_with(|v| *v).ok().flatten()
 }
 
 /// 在当前 future 上安装 RLS 上下文并执行（测试与内部工具用）。
@@ -68,18 +100,19 @@ pub fn current_rls_guc() -> Option<RlsGuc> {
     RLS_GUC.try_with(|v| v.clone()).ok().flatten()
 }
 
-/// RLS 上下文中间件：把非 admin 用户构造 RlsGuc 绑定到请求 task。
+/// RLS 上下文中间件：把非 admin 用户构造 RlsGuc 绑定到请求 task，并显式写入模式。
 ///
 /// 在 auth 中间件之后调用（需要 AuthContext 已注入到 request extensions）。
-/// admin/data_scope=all 用户不设置上下文（钩子 RESET → GUC NULL → 策略放行）；
-/// self 用户：dept_ids=None；dept 用户：dept_ids=逗号分隔串（由 auth 预加载）。
+/// admin/data_scope=all 用户写 `app.rls_mode=admin`；self/dept 用户写 `user`；
+/// 没有 AuthContext 的公开路径保持无模式（旧 fail-open 过渡语义）。
 pub async fn rls_context_middleware(
     State(_state): State<AppState>,
     request: Request<axum::body::Body>,
     next: Next,
 ) -> Response {
-    let guc = request.extensions().get::<AuthContext>().and_then(|auth| {
-        // admin/data_scope=all 跳过 RLS（全权限，无需行级隔离）
+    let rls = request.extensions().get::<AuthContext>().and_then(|auth| {
+        // admin/data_scope=all 跳过行级过滤，但显式写入 admin 模式，
+        // 与「没有上下文」的公开/后台路径区分开。
         let is_admin_scope = auth
             .data_scope
             .as_deref()
@@ -87,21 +120,28 @@ pub async fn rls_context_middleware(
             .unwrap_or(false);
 
         if is_admin_scope {
-            return None;
+            return Some((None, RlsMode::Admin));
         }
 
         // dept_ids 串：dept 用户由 auth 预加载（Arc<String>），self 用户为 None
         let dept_ids_csv = auth.dept_ids.clone().filter(|csv| !csv.is_empty());
 
-        Some(RlsGuc {
-            user_id: auth.user_id,
-            dept_ids: dept_ids_csv,
-        })
+        Some((
+            Some(RlsGuc {
+                user_id: auth.user_id,
+                dept_ids: dept_ids_csv,
+            }),
+            RlsMode::User,
+        ))
     });
 
-    // task-local 作用域覆盖 handler 及其全部查询（同一 tokio task，连接池钩子
-    // 在查询借出连接时即可读到该值）
-    RLS_GUC.scope(guc, next.run(request)).await
+    if let Some((guc, mode)) = rls {
+        RLS_GUC
+            .scope(guc, RLS_MODE.scope(Some(mode), next.run(request)))
+            .await
+    } else {
+        next.run(request).await
+    }
 }
 
 /// 为 PostgreSQL 连接池安装 RLS 会话上下文钩子（A.21.1 + dept 扩展）。
@@ -121,9 +161,15 @@ pub async fn rls_context_middleware(
 pub fn install_rls_pool_hooks(db_opts: &mut ConnectOptions) {
     db_opts.map_sqlx_postgres_before_acquire(|conn, _meta| {
         Box::pin(async move {
+            let mode = current_rls_mode();
             match current_rls_guc() {
-                Some(guc) => set_rls_guc(conn, &guc).await,
-                None => reset_rls_guc(conn).await,
+                Some(guc) => set_rls_guc(conn, &guc, mode).await,
+                None => {
+                    reset_rls_guc(conn).await;
+                    if let Some(mode) = mode {
+                        set_rls_mode(conn, mode).await;
+                    }
+                }
             }
             Ok(true)
         })
@@ -132,8 +178,11 @@ pub fn install_rls_pool_hooks(db_opts: &mut ConnectOptions) {
     db_opts.map_sqlx_postgres_pool_opts(|pool_opts| {
         pool_opts.after_connect(|conn, _meta| {
             Box::pin(async move {
+                let mode = current_rls_mode();
                 if let Some(guc) = current_rls_guc() {
-                    set_rls_guc(conn, &guc).await;
+                    set_rls_guc(conn, &guc, mode).await;
+                } else if let Some(mode) = mode {
+                    set_rls_mode(conn, mode).await;
                 }
                 // 新建连接本无残留，无上下文时无需 RESET
                 Ok(())
@@ -142,21 +191,24 @@ pub fn install_rls_pool_hooks(db_opts: &mut ConnectOptions) {
     });
 }
 
-/// 在连接上设置会话级 app.user_id（与 app.dept_ids，若 guc.dept_ids 有值）。
+/// 在连接上设置会话级 app.user_id / app.dept_ids / app.rls_mode（若提供）。
 /// 失败仅 warn：GUC 保持/变为 NULL，策略 fail-open，应用层兜底。
-async fn set_rls_guc(conn: &mut sqlx::postgres::PgConnection, guc: &RlsGuc) {
+async fn set_rls_guc(conn: &mut sqlx::postgres::PgConnection, guc: &RlsGuc, mode: Option<RlsMode>) {
     // user_id 为 i32，无注入面；dept_ids 由 auth 层构造的逗号分隔整数串，无注入面
-    // （部门 ID 来自 DB 主键）。set_config(text, text, bool) 第三参 false = 会话级。
+    // （部门 ID 来自 DB 主键）；mode 由本模块 enum 的 as_str() 产出，同样无注入面。
     let uid_str = guc.user_id.to_string();
+    let mode_sql = mode
+        .map(|m| format!(", set_config('app.rls_mode', '{}', false)", m.as_str()))
+        .unwrap_or_default();
     let sql = match &guc.dept_ids {
         Some(csv) if !csv.is_empty() => format!(
             "SELECT set_config('app.user_id', '{uid}', false), \
-             set_config('app.dept_ids', '{csv}', false)",
+             set_config('app.dept_ids', '{csv}', false){mode_sql}",
             uid = uid_str,
             csv = csv.replace('\'', "''"),
         ),
         _ => format!(
-            "SELECT set_config('app.user_id', '{uid}', false)",
+            "SELECT set_config('app.user_id', '{uid}', false){mode_sql}",
             uid = uid_str
         ),
     };
@@ -166,6 +218,28 @@ async fn set_rls_guc(conn: &mut sqlx::postgres::PgConnection, guc: &RlsGuc) {
             user_id = guc.user_id,
             "RLS set_config 失败（本连接以无 RLS 上下文借出，策略 fail-open，应用层 apply_data_scope 兜底）"
         );
+    }
+    if mode.is_none() {
+        if let Err(e) = sqlx::query(sqlx::AssertSqlSafe("RESET app.rls_mode".to_owned()))
+            .execute(&mut *conn)
+            .await
+        {
+            tracing::debug!(error = %e, "RESET app.rls_mode 失败（可忽略，下次借出会重试清理）");
+        }
+    }
+}
+
+/// 仅设置显式模式（无 user/dept 的 system/admin 路径）。
+async fn set_rls_mode(conn: &mut sqlx::postgres::PgConnection, mode: RlsMode) {
+    let sql = format!(
+        "SELECT set_config('app.rls_mode', '{}', false)",
+        mode.as_str()
+    );
+    if let Err(e) = sqlx::query(sqlx::AssertSqlSafe(sql))
+        .execute(&mut *conn)
+        .await
+    {
+        tracing::warn!(error = %e, "RLS set_config(app.rls_mode) 失败（策略 fail-open 过渡态）");
     }
 }
 
@@ -185,5 +259,11 @@ async fn reset_rls_guc(conn: &mut sqlx::postgres::PgConnection) {
         .await
     {
         tracing::debug!(error = %e, "RESET app.dept_ids 失败（可忽略，下次借出会重试清理）");
+    }
+    if let Err(e) = sqlx::query(sqlx::AssertSqlSafe("RESET app.rls_mode".to_owned()))
+        .execute(&mut *conn)
+        .await
+    {
+        tracing::debug!(error = %e, "RESET app.rls_mode 失败（可忽略，下次借出会重试清理）");
     }
 }
