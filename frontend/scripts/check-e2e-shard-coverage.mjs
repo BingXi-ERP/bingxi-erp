@@ -70,9 +70,17 @@ if (isolationTestFiles.length === 0) {
     }
   );
   if (result.status !== 0) {
-    fail(
-      `D0. 编码规则隔离自测失败（exit=${result.status}）：\n${(result.stdout || result.stderr || '').split('\n').slice(-40).join('\n')}`
+    // 只保留末 40 行会把前段失败子测试（not ok）截断，导致无法定位具体用例。
+    // 这里额外把每个 not ok 子测试及其后 15 行诊断块提到最前面，尾部摘要仍保留。
+    const rawLines = (result.stdout || result.stderr || '').split('\n');
+    const failBlocks = [];
+    rawLines.forEach((line, idx) => {
+      if (/^not ok\b/.test(line)) failBlocks.push(...rawLines.slice(idx, idx + 16));
+    });
+    const detail = [...new Set([...failBlocks, '--- tail 40 ---', ...rawLines.slice(-40)])].join(
+      '\n'
     );
+    fail(`D0. 编码规则隔离自测失败（exit=${result.status}）：\n${detail}`);
   } else {
     note(`编码规则隔离自测：${isolationTestFiles.join(', ')} 全部通过`);
   }

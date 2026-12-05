@@ -16,6 +16,19 @@
 - 本机微信开发者工具 MCP 已验证 `loginExpired=false`、项目打开、登录页渲染、未登录工作台路由守卫、空账号真实 `/auth/login` 失败提示；完整业务 E2E 仍必须由真实后端证明。
 - 本次静态门复验：43 files / 579 tests、contract 53/0、pages 21/0、architecture/source/size 均通过，`MINIAPP_SIZE totalKb=575 limitKb=2048`。总体状态继续为 **BLOCKED / NOT ACCEPTED**。
 
+### 2026-12-01 Task 10-11 收口
+
+- **Task 10（195 页功能对照与权限矩阵）**：生成逐页审计台账 `docs/plans/miniapp-phase4-page-audit.md`，共 225 行 = 当前声明页 27 + PR #1418 消息通知 3 + 旧小程序 195 页审计集。每行七列（page_path/feature/permission/data_source/action/exception_state/evidence）；因 Task 12 运行时与真机证据未产出，所有行保持 **NOT ACCEPTED**，不批量标绿。覆盖锁：`frontend/tests/unit/miniapp-page-coverage.test.ts` 断言声明页、PR #1418 页与旧 195 页逐页有行且无重复；`miniapp/tests/e2e/195-page-audit.spec.ts` 作为运行时验收夹具，缺 `MINIAPP_AUTOMATOR_WS` 时硬失败，不跳过。
+- **Task 11（异常态、性能、安全收口）**：`StateView.vue` 支持 `AppError` 差异化硬失败文案，`client.ts::errorStateMessageKey` 按后端码/HTTP 状态映射，i18n 补 `stateView.errors.*`；`miniapp/tests/unit/error-state.test.ts` 锁 401/403/404/422/500 不落空态。性能预算 `MINIAPP_SIZE totalKb=655 limitKb=2048`，`performance-budget.test.ts` 锁定门禁与台账同口径。安全扫描与契约门实测见 `docs/plans/miniapp-phase4-security-audit.md`。
+- **放行状态**：异常态、性能与静态/契约门证据已齐；npm dev 依赖 `cross-spawn` critical 风险接受未签署（状态 pending、approvedBy/approvedAt 缺失、包名覆盖不全），**阶段末仍为 BLOCKED / NOT ACCEPTED**。
+
+### 2026-12-01 Task 12-14 阶段末证据更新
+
+- 任务工作树为 `E:/work/bingxi/wt-miniapp-final-plan`，HEAD `f7cd2c98bb0185d110d47cc99365d7e5b6f29e90`，分支 `feat/miniapp-final-planning`；本轮只新增 Task 12-14 交付物，未提交、未推送、未改 `.github/workflows/**`。
+- Task 12：已新增 `miniapp/tests/e2e/phase4-full.spec.ts`，覆盖当前 `pages.json` 已声明的 27 页真实运行时骨架（登录、工作台、客户、产品、订单、付款、销售退货/色卡/打印入口、搜索、数据中心、排行、错误态），并动态校验页面集合，防止新增页面静默漏覆盖。本机微信开发者工具 CLI 与 `islogin=true` 已取证；完整后端 + PostgreSQL E2E 因缺少数据库、后端构建产物、测试账号与 AppID/Secret 未执行。仓库外证据：`E:/tmp/phase4-runtime-evidence.md`。Task 12 仍为 **BLOCKED / NOT ACCEPTED**。
+- Task 13：`docs/plans/miniapp-final-handover.md` 已建立阶段末交接骨架。`miniapp-checks` 与 `miniapp-windows-build` 尚未配置为 PR 必需检查；本轮未获当轮授权，不改 workflow、不回读伪造 CI 结论。
+- Task 14：已新增 `docs/plans/miniapp-phase4-decisions.md` 与 `miniapp/tests/unit/phase4-decisions.test.ts`，逐项登记正式新 AppID、TOTP、access_token、销售退货累计、BI 利润字段、真实支付回调、RLS provisioning、风险接受；全部未取得当轮授权，状态保持 `BLOCKED`，并写明证据路径，不代签、不绕过 2FA/支付/权限。
+
 ## 1. 验收结论与阻断边界
 
 | 类别         | 当前结论                                                             | 证据 / 下一步                                                                            | 负责人           |

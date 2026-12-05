@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AppError } from '../../src/shared/api/response'
 import WorkspacePage from '../../src/features/workspace/pages/index/index.vue'
 
 const harness = vi.hoisted(() => {
@@ -211,6 +212,64 @@ describe('WorkspacePage', () => {
       url: '/features/sales-returns/pages/list/index',
     })
   })
+
+  it('shows the search entry only with a real derived search read key', async () => {
+    const wrapper = mount(WorkspacePage, { global })
+    await flushPromises()
+    // 默认只授 orders:read，搜索入口必须不渲染。
+    expect(wrapper.find('[data-test="workspace-search"]').exists()).toBe(false)
+
+    session.can.mockImplementation((permission: string | string[]) => {
+      const required = Array.isArray(permission) ? permission : [permission]
+      return required.includes('products:read')
+    })
+    const permitted = mount(WorkspacePage, { global })
+    await flushPromises()
+    await permitted.find('[data-test="workspace-search"]').trigger('click')
+
+    expect(navigateTo).toHaveBeenCalledWith({ url: '/features/search/pages/index/index' })
+  })
+
+  it('shows the data center entry only with a real data-center read key and opens its registered route', async () => {
+    const denied = mount(WorkspacePage, { global })
+    await flushPromises()
+    expect(denied.find('[data-test="workspace-data-center"]').exists()).toBe(false)
+
+    session.can.mockImplementation((permission: string | string[]) => {
+      const required = Array.isArray(permission) ? permission : [permission]
+      return required.includes('bi-analysis:read')
+    })
+    const permitted = mount(WorkspacePage, { global })
+    await flushPromises()
+    await permitted.find('[data-test="workspace-data-center"]').trigger('click')
+    expect(navigateTo).toHaveBeenCalledWith({ url: '/features/data-center/pages/index/index' })
+  })
+
+  it.each([
+    [
+      '403 permission denial',
+      () => new AppError({ code: 'FORBIDDEN', message: 'Forbidden', httpStatus: 403 }),
+    ],
+    ['network failure', () => new Error('network unavailable')],
+  ])(
+    'keeps the search entry reachable when the overview fails with %s',
+    async (_label, failure) => {
+      session.can.mockImplementation((permission: string | string[]) => {
+        const required = Array.isArray(permission) ? permission : [permission]
+        return required.includes('products:read')
+      })
+      dashboard.overview.mockRejectedValueOnce(failure())
+      const wrapper = mount(WorkspacePage, { global })
+      await flushPromises()
+
+      // 概览失败只影响指标槽：用户信息与搜索入口都必须仍在，且错误仍可见可重试。
+      expect(wrapper.find('[data-test="metric-orders"]').exists()).toBe(false)
+      expect(wrapper.find('.state-view__retry').exists()).toBe(true)
+      expect(wrapper.find('[data-test="workspace-user"]').text()).toContain('alice')
+      await wrapper.find('[data-test="workspace-search"]').trigger('click')
+      expect(navigateTo).toHaveBeenCalledWith({ url: '/features/search/pages/index/index' })
+    },
+  )
 
   it.each(['none', 'invalid'] as const)(
     'returns to login when session verification is %s',

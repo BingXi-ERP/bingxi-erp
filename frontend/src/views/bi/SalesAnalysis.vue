@@ -35,6 +35,7 @@ import {
 } from '@/api/bi';
 import { unwrapBi } from '@/api/bi';
 import type {
+  BiMoney,
   KpiSummary,
   TimeSeriesPoint,
   CustomerRank,
@@ -47,6 +48,7 @@ import type {
 } from '@/api/bi';
 import logger, { logAuxLoadFailure } from '@/utils/logger';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { formatDecimalText } from '@/utils/money';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -120,7 +122,7 @@ function renderCharts() {
     trendChart = echarts.init(trendChartRef.value);
     trendChart.setOption({
       title: { text: t('biSalesAnalysis.chart.salesTrendTitle'), left: 'center' },
-      tooltip: { trigger: 'axis' },
+      tooltip: { trigger: 'axis', valueFormatter: chartMoneyText },
       xAxis: { type: 'category', data: trend.value.map(p => p.period) },
       yAxis: { type: 'value' },
       series: [
@@ -147,7 +149,7 @@ function renderCharts() {
     customerChart = echarts.init(customerChartRef.value);
     customerChart.setOption({
       title: { text: t('biSalesAnalysis.chart.customerRankTitle'), left: 'center' },
-      tooltip: { trigger: 'axis' },
+      tooltip: { trigger: 'axis', valueFormatter: chartMoneyText },
       xAxis: { type: 'value' },
       yAxis: { type: 'category', data: customers.value.map(c => c.customer_name).reverse() },
       series: [
@@ -165,13 +167,16 @@ function renderCharts() {
     productChart = echarts.init(productChartRef.value);
     productChart.setOption({
       title: { text: t('biSalesAnalysis.chart.productDistTitle'), left: 'center' },
-      tooltip: { trigger: 'item' },
+      tooltip: { trigger: 'item', valueFormatter: chartMoneyText },
       series: [
         {
           name: t('biSalesAnalysis.chart.salesAmount'),
           type: 'pie',
           radius: '50%',
-          data: products.value.map(p => ({ name: p.product_name, value: p.total_amount })),
+          data: products.value.map(p => ({
+            name: p.product_name,
+            value: p.total_amount,
+          })),
         },
       ],
     });
@@ -182,7 +187,7 @@ function renderCharts() {
     regionChart = echarts.init(regionChartRef.value);
     regionChart.setOption({
       title: { text: t('biSalesAnalysis.chart.regionDistTitle'), left: 'center' },
-      tooltip: { trigger: 'axis' },
+      tooltip: { trigger: 'axis', valueFormatter: chartMoneyText },
       xAxis: { type: 'category', data: regions.value.map(r => r.region) },
       yAxis: { type: 'value' },
       series: [
@@ -196,9 +201,25 @@ function renderCharts() {
   }
 }
 
-function formatCurrency(n: number | undefined) {
-  if (n === undefined) return '—';
-  return `¥${n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`;
+/**
+ * 金额展示：后端 BI 金额一律是十进制文本（`BiMoney`），不得经 Number 中转后再格式化
+ * ——`Intl.NumberFormat`/`Number` 会先做二进制转换，把 `999999999999.99` 一类金额的末位改写。
+ * 这里交给 formatDecimalText 做纯文本千分位分组、去尾零；非法文本显示占位符。
+ */
+function formatCurrency(value: BiMoney | undefined) {
+  if (value === undefined) return '—';
+  if (!/^-?\d+(?:\.\d+)?$/.test(value)) return '—';
+  return `¥${formatDecimalText(value)}`;
+}
+
+/**
+ * 图表 tooltip/轴标签的金额文本：ECharts 绘图内部会按需把数据值转成坐标，
+ * 但展示文本必须回到十进制字符串域，禁止在源码里把金额 `Number()` 化。
+ * 合法十进制文本交给 formatDecimalText（千分位、去尾零）；其余原样回显，避免脏值抛错打断渲染。
+ */
+function chartMoneyText(value: unknown): string {
+  const text = typeof value === 'string' ? value : String(value);
+  return /^-?\d+(?:\.\d+)?$/.test(text) ? formatDecimalText(text) : text;
 }
 
 // ===== 品类统计 =====

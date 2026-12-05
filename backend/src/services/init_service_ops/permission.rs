@@ -480,6 +480,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("vouchers", "read"),
                     ("reports", "read"),
                     ("bi-analysis", "read"),
+                    ("page-view", "read"),
                     ("dashboard", "read"),
                     ("export-approvals", "create"),
                     ("export-approvals", "read"),
@@ -544,6 +545,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("wages", "read"),
                     ("reports", "read"),
                     ("bi-analysis", "read"),
+                    ("page-view", "read"),
                     ("dashboard", "read"),
                     ("ai-forecast", "read"),
                     ("ai-inventory-opt", "read"),
@@ -585,6 +587,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("wages", "read"),
                     ("reports", "read"),
                     ("bi-analysis", "read"),
+                    ("page-view", "read"),
                     ("dashboard", "read"),
                     ("ai-forecast", "read"),
                     ("ai-inventory-opt", "read"),
@@ -635,6 +638,8 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("quotation-discount-config", "read"),
                     ("custom-orders", "*"),
                     ("color-cards", "*"),
+                    // 色卡日统计读面（GET /color-cards/statistics/daily）与色卡读面同批授予。
+                    ("statistics", "read"),
                     // 大货批色单读面：批色审批由主管岗推进，读权限与色卡读面同归销售主管；
                     // 只给 read，降等与发送客户等写面仍不在本岗授权内。
                     ("bulk-color-approvals", "read"),
@@ -646,6 +651,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("textile-export-requirements", "read"),
                     ("reports", "read"),
                     ("bi-analysis", "read"),
+                    ("page-view", "read"),
                     ("sales-analysis", "read"),
                     // BPM 审批面：键由 `/api/v1/erp/bpm/{第四段}` 经消歧派生。审批提交端点是
                     // POST /bpm/tasks/approve（末段 approve 属路径动作关键字）；审批中心执行入口是
@@ -713,6 +719,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("sales-returns", "read"),
                     ("sales-returns", "create"),
                     ("color-cards", "read"),
+                    ("statistics", "read"),
                     ("sales-prices", "read"),
                     // 发货对话框第四维匹号候选来自 GET /inventory/pieces（只读，不授打印）
                     ("pieces", "read"),
@@ -741,6 +748,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("transfer-approvals", "read"),
                     ("transfer-approvals", "directorapprove"),
                     ("bi-analysis", "read"),
+                    ("page-view", "read"),
                 ],
             ),
         ]
@@ -1049,6 +1057,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("lab-dip", "*"),
                     ("dye-batches", "read"),
                     ("color-cards", "*"),
+                    ("statistics", "read"),
                     ("color-prices", "read"),
                     ("chemicals", "read"),
                     ("chemical-lots", "read"),
@@ -1071,6 +1080,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("dye-batches", "update"),
                     ("production-recipes", "*"),
                     ("color-cards", "*"),
+                    ("statistics", "read"),
                     ("color-prices", "*"),
                     ("chemicals", "read"),
                     ("chemical-lots", "read"),
@@ -1258,6 +1268,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("wages", "read"),
                     ("reports", "read"),
                     ("bi-analysis", "read"),
+                    ("page-view", "read"),
                     // 客户信用面（资源段 customer-credits 由 /api/v1/erp/crm/customer-credits
                     // 的第四段派生，已在 init_service.rs 的 PERMISSION_RESOURCES 在册）：
                     // 授信、调整、占用释放与停用都归财务审核处置岗，故五枚动作全授。
@@ -1294,6 +1305,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("ar-reconciliations", "read"),
                     ("ar-reconciliations", "create"),
                     ("bi-analysis", "read"),
+                    ("page-view", "read"),
                     // ===== 应付族（AP）·制单与记账面 =====
                     // 口径为“会计有 AP 读，出纳不要”，故五枚业务面全给读，报表四本不给本岗
                     // （ap-aging、ap-daily、ap-monthly、ap-statistics 归 finance_manager）。
@@ -1386,6 +1398,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("sales-analysis", "*"),
                     ("reports", "read"),
                     ("bi-analysis", "read"),
+                    ("page-view", "read"),
                 ],
             ),
             (

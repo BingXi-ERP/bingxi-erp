@@ -17,7 +17,7 @@
       :limit="1"
       :on-exceed="handleExceed"
       :on-change="handleFileChange"
-      accept=".xlsx,.csv,.json"
+      accept=".xlsx"
     >
       <template #trigger>
         <el-button type="primary">{{ t('dataImport.upload.selectFile') }}</el-button>

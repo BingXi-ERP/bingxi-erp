@@ -133,6 +133,42 @@
       }
     },
     {
+      "path": "features/search/pages/index/index",
+      "style": {
+        "navigationBarTitleText": "搜索"
+      }
+    },
+    {
+      "path": "features/search/pages/result/index",
+      "style": {
+        "navigationBarTitleText": "搜索结果"
+      }
+    },
+    {
+      "path": "features/search/pages/records/index",
+      "style": {
+        "navigationBarTitleText": "搜索记录"
+      }
+    },
+    {
+      "path": "features/search/pages/image/index",
+      "style": {
+        "navigationBarTitleText": "图片搜索"
+      }
+    },
+    {
+      "path": "features/data-center/pages/index/index",
+      "style": {
+        "navigationBarTitleText": "数据中心"
+      }
+    },
+    {
+      "path": "features/data-center/pages/ranking/index",
+      "style": {
+        "navigationBarTitleText": "销售排行"
+      }
+    },
+    {
       "path": "features/notifications/pages/center/index",
       "style": {
         "enablePullDownRefresh": true,

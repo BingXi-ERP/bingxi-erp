@@ -3581,12 +3581,14 @@ export async function expectSingleToast(page: Page, textPattern?: string | RegEx
   let matching = toasts;
   if (textPattern) {
     const pattern = typeof textPattern === 'string' ? new RegExp(textPattern) : textPattern;
-    const texts: string[] = [];
+    // 同步过滤：filter 回调必须返回布尔值。async 回调返回 Promise（恒为真）会让过滤整体
+    // 失效、把所有 toast 计入，在页面上并存不同文案的提示时误报“重复”。
+    const filtered: typeof toasts = [];
     for (const t of toasts) {
       const text = (await t.textContent()) ?? '';
-      if (pattern.test(text)) texts.push(text);
+      if (pattern.test(text)) filtered.push(t);
     }
-    matching = toasts.filter(async (_, i) => pattern.test(texts[i] ?? ''));
+    matching = filtered;
   }
   const count = matching.length;
   if (count > 1) {

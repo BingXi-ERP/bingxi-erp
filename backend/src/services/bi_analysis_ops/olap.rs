@@ -20,7 +20,7 @@ use sea_orm::{FromQueryResult, Statement};
 use crate::models::status::sales::sales_order;
 use crate::services::bi_analysis_ops::types::PivotRow;
 use crate::services::bi_analysis_service::{
-    BiAnalysisService, dec_to_f64, dim_to_expr, measure_to_expr,
+    BiAnalysisService, dec_to_f64, dec_to_money_string, dim_to_expr, measure_to_expr,
 };
 use crate::utils::error::AppError;
 
@@ -214,6 +214,14 @@ impl BiAnalysisService {
     }
 
     /// 从查询结果构建交叉聚合矩阵
+    ///
+    /// 单元格形态按 `measure` 分支，同一矩阵内不混两种形态：
+    /// - 金额度量（`total_amount` / `profit_amount`）：出十进制文本，值由聚合列的
+    ///   `Decimal` 直接转文本（与 `dec_to_money_string` 同一形态）。经 `f64` 中转会
+    ///   丢掉刻度（`0.30` → JSON number `0.3`）、并把 `2^53` 之上的大额末位改写，
+    ///   前端严格十进制 schema 会判 `INVALID_RESPONSE`；
+    /// - 非金额度量（`order_count` 计数、`quantity` 数量）：出 JSON number，与
+    ///   `TimeSeriesPoint.order_count`/`quantity` 的数值语义一致。
     fn build_pivot_matrix(
         rows: Vec<PivotRow>,
         row_dim: &str,
@@ -225,14 +233,21 @@ impl BiAnalysisService {
             std::collections::BTreeMap::new();
         let mut col_set: std::collections::BTreeMap<String, String> =
             std::collections::BTreeMap::new();
-        let mut matrix: std::collections::HashMap<String, f64> = std::collections::HashMap::new();
+        // 单元格值保留 serde_json::Value：金额是文本、计数/数量是数值，形态由下面一次分支决定
+        let mut matrix: std::collections::HashMap<String, serde_json::Value> =
+            std::collections::HashMap::new();
+        let money_measure = matches!(measure, "total_amount" | "profit_amount");
 
         for r in rows {
             let row_key = r.row_key.unwrap_or_default();
             let row_label = r.row_label.unwrap_or_else(|| row_key.clone());
             let col_key = r.col_key.unwrap_or_default();
             let col_label = r.col_label.unwrap_or_else(|| col_key.clone());
-            let value = dec_to_f64(r.measure_value);
+            let value = if money_measure {
+                serde_json::Value::String(dec_to_money_string(r.measure_value))
+            } else {
+                serde_json::json!(dec_to_f64(r.measure_value))
+            };
 
             row_set.entry(row_key.clone()).or_insert(row_label);
             col_set.entry(col_key.clone()).or_insert(col_label);
@@ -247,10 +262,8 @@ impl BiAnalysisService {
             .iter()
             .map(|(k, v)| serde_json::json!({ "key": k, "label": v }))
             .collect();
-        let matrix_json: serde_json::Value = matrix
-            .into_iter()
-            .map(|(k, v)| (k, serde_json::json!(v)))
-            .collect();
+        let matrix_json: serde_json::Value =
+            serde_json::Value::Object(matrix.into_iter().collect());
 
         serde_json::json!({
             "row_dim": row_dim,
@@ -275,5 +288,88 @@ impl BiAnalysisService {
         let rows = self.execute_pivot_query(row_dim, col_dim, measure).await?;
 
         Ok(Self::build_pivot_matrix(rows, row_dim, col_dim, measure))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rust_decimal::Decimal;
+
+    /// 构造一行透视聚合（无需数据库：`build_pivot_matrix` 是纯函数）
+    fn pivot_row(row_key: &str, col_key: &str, measure_value: Option<Decimal>) -> PivotRow {
+        PivotRow {
+            row_key: Some(row_key.to_string()),
+            row_label: Some(row_key.to_string()),
+            col_key: Some(col_key.to_string()),
+            col_label: Some(col_key.to_string()),
+            measure_value,
+        }
+    }
+
+    /// 金额度量（total_amount/profit_amount）：单元格必须是十进制文本，且逐字符保留
+    /// Decimal 刻度（0.30 ≠ 0.3）。任何把 measure_value 经 f64 中转的实现都会被本用例判红。
+    #[test]
+    fn money_measures_emit_decimal_text_cells() {
+        for measure in ["total_amount", "profit_amount"] {
+            let matrix = BiAnalysisService::build_pivot_matrix(
+                vec![pivot_row("2026-01", "P1", Some(Decimal::new(30, 2)))],
+                "time",
+                "product",
+                measure,
+            );
+            let cell = &matrix["matrix"]["2026-01|P1"];
+            assert!(
+                cell.is_string(),
+                "度量 {measure} 的单元格必须是 JSON 字符串，实际: {cell}"
+            );
+            assert_eq!(
+                cell.as_str(),
+                Some("0.30"),
+                "金额单元格必须逐字符保留 Decimal 刻度（f64 中转会产出 0.3）"
+            );
+        }
+    }
+
+    /// 计数/数量度量（order_count/quantity）：保持 JSON number——它们不是金额，
+    /// 不参与金额文本契约，但也不许被金额分支吞掉。
+    #[test]
+    fn count_and_quantity_measures_keep_numeric_cells() {
+        for measure in ["order_count", "quantity"] {
+            let matrix = BiAnalysisService::build_pivot_matrix(
+                vec![pivot_row("2026-01", "P1", Some(Decimal::new(1200, 2)))],
+                "time",
+                "product",
+                measure,
+            );
+            let cell = &matrix["matrix"]["2026-01|P1"];
+            assert!(
+                cell.is_number(),
+                "度量 {measure} 的单元格必须是 JSON number，实际: {cell}"
+            );
+            assert!(!cell.is_string(), "非金额度量不许落成文本单元格");
+            assert_eq!(cell.as_f64(), Some(12.0));
+        }
+    }
+
+    /// NULL 单元格：金额度量补 "0"、数量度量补 0.0——与行映射点（dec_to_money_string /
+    /// dec_to_f64 的 None 分支）同一口径，同一矩阵内不出现双形态。
+    #[test]
+    fn null_measure_cells_follow_the_measure_shape() {
+        let money = BiAnalysisService::build_pivot_matrix(
+            vec![pivot_row("2026-01", "P1", None)],
+            "time",
+            "product",
+            "total_amount",
+        );
+        assert_eq!(money["matrix"]["2026-01|P1"].as_str(), Some("0"));
+
+        let numeric = BiAnalysisService::build_pivot_matrix(
+            vec![pivot_row("2026-01", "P1", None)],
+            "time",
+            "product",
+            "quantity",
+        );
+        assert_eq!(numeric["matrix"]["2026-01|P1"].as_f64(), Some(0.0));
     }
 }

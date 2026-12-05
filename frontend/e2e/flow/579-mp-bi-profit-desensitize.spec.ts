@@ -30,6 +30,8 @@ type FieldPermissionRow = Row & {
 };
 
 const sensitiveFields = ['total_cost', 'total_profit', 'gross_margin'] as const;
+// 金额字段经后端 Decimal 序列化为十进制字符串；gross_margin 是 f64 比率，导出 JSON number。
+const MONEY_FIELDS = new Set<string>(['total_cost', 'total_profit']);
 
 function analysisFrom(payload: Row): Row {
   const analysis = payload.data;
@@ -134,10 +136,7 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
       '面级授权必须返回非空聚合行，不能恒空假绿'
     ).toBeGreaterThan(0);
     const revenue = defaultAnalysis.total_revenue;
-    expect(
-      typeof revenue === 'number' && Number.isFinite(revenue),
-      '非敏感收入字段必须可达且为有限数值'
-    ).toBe(true);
+    expect(typeof revenue === 'string', '非敏感收入字段必须为十进制文本').toBe(true);
     for (const field of sensitiveFields) {
       expect(Object.hasOwn(defaultAnalysis, field), `未授权字段 ${field} 不得出现在响应中`).toBe(
         false
@@ -187,10 +186,17 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
         true
       );
       const value = grantedAnalysis[field];
-      expect(
-        typeof value === 'number' && Number.isFinite(value),
-        `授权字段 ${field} 必须是有限数值`
-      ).toBe(true);
+      if (MONEY_FIELDS.has(field)) {
+        expect(
+          typeof value === 'string' && Number.isFinite(Number(value)),
+          `授权金额字段 ${field} 必须是有限数值的十进制文本`
+        ).toBe(true);
+      } else {
+        expect(
+          typeof value === 'number' && Number.isFinite(value),
+          `授权比率字段 ${field} 必须是有限数值`
+        ).toBe(true);
+      }
     }
 
     expect(totalCostPermissionId, '成本字段权限 id 必须已记录').toBeGreaterThan(0);
@@ -216,10 +222,16 @@ test.describe.serial('579 BI 利润面脱敏钉子', () => {
     for (const field of ['total_profit', 'gross_margin'] as const) {
       expect(Object.hasOwn(revokedAnalysis, field), `撤销成本权限不得误伤 ${field}`).toBe(true);
       const value = revokedAnalysis[field];
-      expect(
-        typeof value === 'number' && Number.isFinite(value),
-        `保留授权字段 ${field} 必须仍为有限数值`
-      ).toBe(true);
+      if (MONEY_FIELDS.has(field)) {
+        expect(typeof value === 'string', `保留授权金额字段 ${field} 必须仍为十进制文本`).toBe(
+          true
+        );
+      } else {
+        expect(
+          typeof value === 'number' && Number.isFinite(value),
+          `保留授权比率字段 ${field} 必须仍为有限数值`
+        ).toBe(true);
+      }
     }
   });
 

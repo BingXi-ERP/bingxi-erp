@@ -23,7 +23,9 @@ use crate::models::status::sales::sales_order;
 use crate::services::bi_analysis_ops::types::{
     CustomerOrderRow, ProductOrderRow, TimeSeriesPoint, TimeSeriesRow,
 };
-use crate::services::bi_analysis_service::{BiAnalysisService, dec_to_f64};
+use crate::services::bi_analysis_service::{
+    BiAnalysisService, dec_or_zero, dec_to_f64, dec_to_money_string,
+};
 use crate::utils::data_scope::{DataScopeContext, build_data_scope_sql};
 use crate::utils::error::AppError;
 
@@ -84,20 +86,23 @@ impl BiAnalysisService {
     }
 
     /// 构建 12 个月完整时间序列，缺失月份补 0
+    ///
+    /// 金额两腿在 Decimal 域内算差；缺失月份的零值用 `Decimal::ZERO.to_string()`，
+    /// 与有数据月份的出参同为十进制文本，不出现"有的月是数字、有的是字符串"的双形态。
     fn fill_year_month_points(rows: Vec<TimeSeriesRow>, year: i32) -> Vec<TimeSeriesPoint> {
         let mut period_map: std::collections::HashMap<String, TimeSeriesPoint> =
             std::collections::HashMap::new();
         for r in rows {
-            let revenue = dec_to_f64(r.total_amount);
-            let cost = dec_to_f64(r.profit_amount);
+            let revenue = dec_or_zero(r.total_amount);
+            let cost = dec_or_zero(r.profit_amount);
             period_map.insert(
                 r.period.clone(),
                 TimeSeriesPoint {
                     period: r.period,
-                    total_amount: revenue,
+                    total_amount: dec_to_money_string(r.total_amount),
                     order_count: r.order_count.unwrap_or(0),
                     quantity: dec_to_f64(r.quantity),
-                    profit_amount: revenue - cost,
+                    profit_amount: (revenue - cost).to_string(),
                 },
             );
         }
@@ -108,10 +113,10 @@ impl BiAnalysisService {
                     Some(point) => point,
                     None => TimeSeriesPoint {
                         period,
-                        total_amount: 0.0,
+                        total_amount: "0".to_string(),
                         order_count: 0,
                         quantity: 0.0,
-                        profit_amount: 0.0,
+                        profit_amount: "0".to_string(),
                     },
                 }
             })
@@ -195,16 +200,16 @@ impl BiAnalysisService {
         let mut period_map: std::collections::HashMap<String, TimeSeriesPoint> =
             std::collections::HashMap::new();
         for r in rows {
-            let revenue = dec_to_f64(r.total_amount);
-            let cost = dec_to_f64(r.profit_amount);
+            let revenue = dec_or_zero(r.total_amount);
+            let cost = dec_or_zero(r.profit_amount);
             period_map.insert(
                 r.period.clone(),
                 TimeSeriesPoint {
                     period: r.period,
-                    total_amount: revenue,
+                    total_amount: dec_to_money_string(r.total_amount),
                     order_count: r.order_count.unwrap_or(0),
                     quantity: dec_to_f64(r.quantity),
-                    profit_amount: revenue - cost,
+                    profit_amount: (revenue - cost).to_string(),
                 },
             );
         }
@@ -225,10 +230,10 @@ impl BiAnalysisService {
                     Some(point) => point,
                     None => TimeSeriesPoint {
                         period,
-                        total_amount: 0.0,
+                        total_amount: "0".to_string(),
                         order_count: 0,
                         quantity: 0.0,
-                        profit_amount: 0.0,
+                        profit_amount: "0".to_string(),
                     },
                 }
             })
@@ -236,6 +241,9 @@ impl BiAnalysisService {
     }
 
     /// 钻取：客户 → 订单（返回指定客户的最近 100 笔订单明细。）
+    ///
+    /// 出参 `amount` 是金额：经 `dec_to_money_string` 出十进制文本（与 `types.rs`
+    /// 金额口径同源），`date` 为 YYYY-MM-DD 字符串（无值时空串）。
     pub async fn drilldown_customer_to_order(
         &self,
         customer_id: i64,
@@ -281,7 +289,7 @@ impl BiAnalysisService {
             .map(|r| {
                 serde_json::json!({
                     "order_id": r.order_id,
-                    "amount": dec_to_f64(r.amount),
+                    "amount": dec_to_money_string(r.amount),
                     "date": r.order_date.map(|d| d.format("%Y-%m-%d").to_string()).unwrap_or_default(),
                 })
             })
@@ -294,6 +302,9 @@ impl BiAnalysisService {
     }
 
     /// 钻取：产品 → 订单（返回包含指定产品的最近 100 笔订单明细。）
+    ///
+    /// 出参 `amount` 是金额（十进制文本）、`quantity` 是数量（JSON number）；
+    /// 此端点不输出日期键。
     pub async fn drilldown_product_to_order(
         &self,
         product_id: i64,
@@ -341,7 +352,7 @@ impl BiAnalysisService {
                 serde_json::json!({
                     "order_id": r.order_id,
                     "quantity": dec_to_f64(r.quantity),
-                    "amount": dec_to_f64(r.amount),
+                    "amount": dec_to_money_string(r.amount),
                 })
             })
             .collect();

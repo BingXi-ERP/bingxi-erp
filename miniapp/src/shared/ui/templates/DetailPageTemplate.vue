@@ -1,5 +1,8 @@
 <template>
   <view class="page detail-page">
+    <view v-if="$slots.notice" class="detail-page__notice">
+      <slot name="notice" />
+    </view>
     <view class="detail-page__content">
       <slot />
     </view>
@@ -11,8 +14,8 @@
 
 <script setup lang="ts">
 /**
- * 详情页模板：主体是只读明细，审批、提交之类的行级操作放在底部操作区。
- * 操作区随权限决定是否渲染（由调用方控制 footer 插槽），模板自身不做权限判断。
+ * 详情页模板：主体是只读明细，异常提示放在主体上方，审批、提交之类的行级操作放在底部操作区。
+ * 提示区与操作区随权限与状态决定是否渲染（由调用方控制插槽），模板自身不做权限判断。
  */
 </script>
 
@@ -25,6 +28,13 @@
 
 .detail-page__content {
   flex: 1;
+}
+
+.detail-page__notice {
+  background: var(--color-primary-light);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
 }
 
 .detail-page__footer {

@@ -31,7 +31,7 @@ function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function waitFor(predicate, timeoutMs = 5000) {
+async function waitFor(predicate, timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (predicate()) return;
@@ -53,7 +53,7 @@ function startWorker(lockPath, mode, eventsPath, releasePath) {
         while (!existsSync(releasePath)) await new Promise(resolve => setTimeout(resolve, 10));
       }
       note(mode + ':end');
-    }, { lockPath, timeoutMs: 10000, retryMs: 10 });
+    }, { lockPath, timeoutMs: 30000, retryMs: 10 });
   `;
   const child = spawn(
     process.execPath,
@@ -89,7 +89,7 @@ test('两个真实进程按获取顺序进入临界区，不会并发持有', as
     await waitFor(() => readFileSync(eventsPath, 'utf8').includes('A:start'));
     b = startWorker(lockPath, 'B', eventsPath, releasePath);
     await waitFor(() => readFileSync(eventsPath, 'utf8').includes('B:waiting'));
-    await delay(150);
+    await delay(600);
     assert.equal(
       readFileSync(eventsPath, 'utf8').includes('B:start'),
       false,

@@ -58,4 +58,9 @@ export default defineConfig({
       '@': resolve(__dirname, 'src'),
     },
   },
+  server: {
+    fs: {
+      allow: [resolve(__dirname, '..')],
+    },
+  },
 })

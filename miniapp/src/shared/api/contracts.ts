@@ -16,6 +16,22 @@
  */
 export const API_BASE_PATH = '/api/v1/erp'
 
+/**
+ * 分页信封的四个字段由后端 PaginatedResponse 定义；唯一严格解析点在 shared/trade.ts，
+ * 任何页面与 service 读分页都必须走它，禁止探测 content/pageNo/totalPage 旧键。
+ */
+
+/** Search is an endpoint-specific exception: q/from/size in; hits/total/took_ms out.
+ * The search feature strictly parses that DTO and explicitly adapts UI offsets, not page keys.
+ */
+export const SEARCH_PRODUCTS_PATH = `${API_BASE_PATH}/search/products`
+
+export const SEARCH_CUSTOMERS_PATH = `${API_BASE_PATH}/search/customers`
+
+export const SEARCH_SALES_ORDERS_PATH = `${API_BASE_PATH}/search/sales-orders`
+
+export const SEARCH_DOC_TYPES_PATH = `${API_BASE_PATH}/search/doc-types`
+
 export const AUTH_LOGIN_PATH = `${API_BASE_PATH}/auth/login`
 
 export const AUTH_LOGOUT_PATH = `${API_BASE_PATH}/auth/logout`
@@ -25,6 +41,23 @@ export const AUTH_ME_PATH = `${API_BASE_PATH}/auth/me`
 export const MINIAPP_LOGIN_PATH = `${API_BASE_PATH}/auth/miniapp/login`
 
 export const DASHBOARD_OVERVIEW_PATH = `${API_BASE_PATH}/dashboard/overview`
+
+/** Read-only aggregates: none of these endpoints returns page/page_size/total.
+ * BI retains a code:0/message/data envelope inside ApiResponse; parse both layers separately.
+ */
+export const BI_SALES_BY_TIME_PATH = `${API_BASE_PATH}/bi/sales/by-time`
+
+export const BI_SALES_KPI_PATH = `${API_BASE_PATH}/bi/sales/kpi`
+
+export const BI_SALES_BY_CUSTOMER_PATH = `${API_BASE_PATH}/bi/sales/by-customer`
+
+export const BI_SALES_BY_PRODUCT_PATH = `${API_BASE_PATH}/bi/sales/by-product`
+
+export const PAGE_VIEW_DAILY_PATH = `${API_BASE_PATH}/page-view/stats/by-day`
+
+export const COLOR_CARD_DAILY_PATH = `${API_BASE_PATH}/color-cards/statistics/daily`
+
+export const DASHBOARD_SALES_STATS_PATH = `${API_BASE_PATH}/dashboard/sales-stats`
 
 export const CUSTOMERS_PATH = `${API_BASE_PATH}/crm/customers`
 

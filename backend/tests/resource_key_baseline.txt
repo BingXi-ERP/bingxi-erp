@@ -69,7 +69,6 @@ me
 occupational-health
 optimize-inventory
 order-related
-page-view
 permission-delegations
 pollution-monitoring
 pollution-permits
@@ -106,7 +105,6 @@ send
 ship-by-piece
 snapshot
 social-insurance
-statistics
 stats
 status
 stream

@@ -1,4 +1,6 @@
 // miniapp/src/shared/api/client.ts
+import { normalizePaginatedEnvelope, type PaginatedEnvelope } from '../trade'
+import type { MessageKey } from '../i18n'
 import { runtimeConfig } from '../config/runtime'
 import { AUTH_ME_PATH } from './contracts'
 import { CSRF_KEY, csrfQueue } from './csrf'
@@ -419,9 +421,41 @@ async function download(path: string, options?: RequestOptions): Promise<Downloa
   })
 }
 
+/**
+ * 分页信封校验只放在客户端边界：normalizePaginatedEnvelope 抛出的裸 Error 在这里转成统一
+ * AppError（INVALID_RESPONSE），不让非统一错误越过 shared/api 边界；合法响应原样返回。
+ */
+async function requestPaginated<T = unknown>(config: RequestConfig): Promise<PaginatedEnvelope<T>> {
+  const payload = await request<unknown>(config)
+  try {
+    return normalizePaginatedEnvelope<T>(payload)
+  } catch (cause) {
+    if (isAppError(cause)) throw cause
+    logger.warn('response.malformed_paginated_envelope', {
+      method: config.method,
+      path: config.path,
+    })
+    const message = cause instanceof Error ? cause.message : String(cause)
+    throw new AppError({
+      code: 'INVALID_RESPONSE',
+      message: `Invalid paginated response: ${message}`,
+    })
+  }
+}
+
 export const apiClient = {
   get: <T = unknown>(path: string, query?: Record<string, unknown>, options?: RequestOptions) =>
     request<T>({ method: 'GET', path: resolveApiPath(path, options?.pathParams), query }),
+  getPaginated: <T = unknown>(
+    path: string,
+    query?: Record<string, unknown>,
+    options?: RequestOptions,
+  ) =>
+    requestPaginated<T>({
+      method: 'GET',
+      path: resolveApiPath(path, options?.pathParams),
+      query,
+    }),
   post: <T = unknown>(path: string, data?: unknown, options?: RequestOptions) =>
     request<T>({ method: 'POST', path: resolveApiPath(path, options?.pathParams), data }),
   put: <T = unknown>(path: string, data?: unknown, options?: RequestOptions) =>
@@ -429,6 +463,52 @@ export const apiClient = {
   delete: <T = unknown>(path: string, data?: unknown, options?: RequestOptions) =>
     request<T>({ method: 'DELETE', path: resolveApiPath(path, options?.pathParams), data }),
   download,
+}
+
+/**
+ * AppError 到 StateView 文案键的映射：优先按后端字符串 code，码表未覆盖时按真实 HTTP 状态码。
+ * 未识别错误显式落 unknown 文案，不用空串或空态兜底，避免把硬失败画成"暂无数据"。
+ */
+const CSRF_MISSING_CODE = 'CSRF_TOKEN_MISSING'
+const CSRF_INVALID_CODE = 'CSRF_TOKEN_INVALID'
+const CSRF_BINDING_MISMATCH_CODE = 'CSRF_TOKEN_BINDING_MISMATCH'
+
+const ERROR_STATE_MESSAGE_KEYS: Readonly<Record<string, MessageKey>> = {
+  UNAUTHORIZED: 'stateView.errors.unauthorized',
+  FORBIDDEN: 'stateView.errors.forbidden',
+  [CSRF_MISSING_CODE]: 'stateView.errors.forbidden',
+  [CSRF_INVALID_CODE]: 'stateView.errors.forbidden',
+  [CSRF_BINDING_MISMATCH_CODE]: 'stateView.errors.forbidden',
+  NOT_FOUND: 'stateView.errors.notFound',
+  BAD_REQUEST: 'stateView.errors.validation',
+  VALIDATION_ERROR: 'stateView.errors.validation',
+  BUSINESS_ERROR: 'stateView.errors.business',
+  TIMEOUT: 'stateView.errors.network',
+  NETWORK_ERROR: 'stateView.errors.network',
+  INVALID_RESPONSE: 'stateView.errors.invalidResponse',
+  UNKNOWN_ERROR: 'stateView.errors.unknown',
+  DATABASE_ERROR: 'stateView.errors.server',
+  INTERNAL_ERROR: 'stateView.errors.server',
+}
+
+export function errorStateMessageKey(error: unknown): MessageKey {
+  if (!isAppError(error)) return 'stateView.errors.unknown'
+  const byCode = ERROR_STATE_MESSAGE_KEYS[error.code]
+  if (byCode) return byCode
+  switch (error.httpStatus) {
+    case 401:
+      return 'stateView.errors.unauthorized'
+    case 403:
+      return 'stateView.errors.forbidden'
+    case 404:
+      return 'stateView.errors.notFound'
+    case 422:
+      return 'stateView.errors.validation'
+    case 500:
+      return 'stateView.errors.server'
+    default:
+      return 'stateView.errors.unknown'
+  }
 }
 
 export { AppError }

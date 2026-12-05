@@ -14,17 +14,20 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { errorStateMessageKey } from '../api/client'
 import { t } from '../i18n'
 
 /**
  * 列表与详情的统一状态外壳：加载中、空态、错误态（带重试）与正常内容共用一个占位区域，
  * 页面只负责给出状态与文案，不再各自画一套空盒子。
- * 默认文案集中在这里，页面传入 message 时以页面文案为准。
+ * 默认文案集中在这里，页面传入 message 时以页面文案为准；error 传入 AppError 时按错误码
+ * 给差异化文案，硬失败不会退回空态。
  */
 const props = withDefaults(
   defineProps<{
     status: 'loading' | 'empty' | 'error' | 'success'
     message?: string
+    error?: unknown
     retry?: () => void
   }>(),
   {
@@ -35,7 +38,11 @@ const props = withDefaults(
 )
 
 const emptyText = computed(() => (props.message.length > 0 ? props.message : t('stateView.empty')))
-const errorText = computed(() => (props.message.length > 0 ? props.message : t('stateView.error')))
+const errorText = computed(() => {
+  if (props.message.length > 0) return props.message
+  if (props.error !== undefined) return t(errorStateMessageKey(props.error))
+  return t('stateView.error')
+})
 
 function onRetry() {
   // 重试按钮只在 retry 存在时渲染，这里不需要再判一次存在性。
