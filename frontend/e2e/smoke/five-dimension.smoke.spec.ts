@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('five-dimension 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/five-dimension');
+    await gotoWithRetry(page, '/inventory?workspace_tab=five-dimension');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

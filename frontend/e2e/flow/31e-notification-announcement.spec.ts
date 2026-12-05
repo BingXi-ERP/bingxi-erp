@@ -140,7 +140,7 @@ test.describe.serial('P0 OA 公告 + 通知公告直发', () => {
 
   test('3. OA 公告 UI 管理：导航→列表→新建→弹窗可交互', async ({ page }) => {
     test.setTimeout(120_000);
-    await safeGoto(page, '/system/oa-announcements');
+    await safeGoto(page, '/notification?workspace_tab=oa');
     await page.waitForTimeout(2000);
 
     await expect(page.locator('.page-title').first(), '[31e-3] OA 公告页面标题应可见').toBeVisible({

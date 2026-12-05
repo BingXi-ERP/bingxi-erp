@@ -373,7 +373,7 @@ test.describe('SKU 对照表 - 销售域保密与角色矩阵', () => {
 test.describe('SKU 对照表 - 前端路由与菜单矩阵', () => {
   test('purchase_clerk 可达维护页且「新增对照」按钮可见（授予 create）', async ({ page }) => {
     await loginAsRole(page, 'purchase_clerk');
-    await safeGoto(page, '/purchase/sku-mapping');
+    await safeGoto(page, '/product?workspace_tab=sku-mapping');
     await page.waitForTimeout(500);
     const createBtn = page.getByRole('button', { name: /新增对照/ }).first();
     await expect(createBtn).toBeVisible({ timeout: 15000 });
@@ -381,7 +381,7 @@ test.describe('SKU 对照表 - 前端路由与菜单矩阵', () => {
 
   test('salesperson 无对照表入口：直接导航被路由守卫拦截（不渲染维护页表格）', async ({ page }) => {
     await loginAsRole(page, 'salesperson');
-    await safeGoto(page, '/purchase/sku-mapping');
+    await safeGoto(page, '/product?workspace_tab=sku-mapping');
     await page.waitForTimeout(800);
     const createBtn = page.getByRole('button', { name: /新增对照|新增|新建/ });
     await expect(createBtn).toHaveCount(0);
@@ -402,7 +402,7 @@ test.describe('SKU 对照表 - 级联交互（purchase_clerk 供应商侧）', (
     const fx = await discoverDemoFixture(page);
     await loginAsRole(page, 'purchase_clerk');
 
-    await safeGoto(page, '/purchase/sku-mapping');
+    await safeGoto(page, '/product?workspace_tab=sku-mapping');
     await page
       .getByRole('button', { name: /新增对照/ })
       .first()
@@ -481,7 +481,7 @@ test.describe('SKU 对照表 - 完整 UI happy-path（admin 全权路径）', ()
       }
     }
 
-    await safeGoto(page, '/purchase/sku-mapping');
+    await safeGoto(page, '/product?workspace_tab=sku-mapping');
     await page
       .getByRole('button', { name: /新增对照/ })
       .first()
@@ -585,7 +585,7 @@ test.describe('SKU 对照表 - 完整 UI happy-path（purchase_clerk 自证）',
     // ── 切换到 purchase_clerk，以目标角色身份执行全流程 ──
     await loginAsRole(page, 'purchase_clerk');
 
-    await safeGoto(page, '/purchase/sku-mapping');
+    await safeGoto(page, '/product?workspace_tab=sku-mapping');
     await page
       .getByRole('button', { name: /新增对照/ })
       .first()
@@ -1118,7 +1118,7 @@ test.describe('SKU 对照表 - 批量导入（真实文件上传）', () => {
           timeout: 30_000,
         });
 
-      await safeGoto(page, '/purchase/sku-mapping');
+      await safeGoto(page, '/product?workspace_tab=sku-mapping');
       await page
         .getByRole('button', { name: /批量导入/ })
         .first()

@@ -106,7 +106,7 @@ test.describe('移动端内容层适配', () => {
   });
 
   test('弹窗收进视口且表单标签置顶、输入框占满内容宽', async ({ page }) => {
-    await gotoRoute(page, '/print-targets');
+    await gotoRoute(page, '/print-templates?workspace_tab=targets');
     const dialog = await openCreateDialog(page);
 
     const viewport = page.viewportSize();
@@ -139,7 +139,7 @@ test.describe('移动端内容层适配', () => {
   });
 
   test('列表表格字号在竖屏下不小于 12.5 像素', async ({ page }) => {
-    await gotoRoute(page, '/print-targets');
+    await gotoRoute(page, '/print-templates?workspace_tab=targets');
     const table = visibleWorkspaceTable(page).first();
     await expect(table).toBeVisible();
 
@@ -201,7 +201,7 @@ test.describe('移动端内容层适配', () => {
   });
 
   test('数据权限页角色栏与权限面板在竖屏上下堆叠', async ({ page }) => {
-    await gotoRoute(page, '/data-permission');
+    await gotoRoute(page, '/permissions?workspace_tab=data');
     const layout = page.locator('.data-permission .layout');
     await expect(layout).toBeVisible();
 
@@ -259,7 +259,7 @@ test.describe('重复提交与重复入口', () => {
   });
 
   test('连点两次提交只发出一条建单请求', async ({ page }) => {
-    await gotoRoute(page, '/print-targets');
+    await gotoRoute(page, '/print-templates?workspace_tab=targets');
 
     // 编码带时间戳与随机位：真实回读按编码计数，才能证明"只建了一条"而不是把历史残留算进来。
     const targetCode = genCode('E2E-DEDUP');
@@ -427,7 +427,7 @@ test.describe('重复提交与重复入口', () => {
   });
 
   test('旧会计期间路径重定向且侧栏仅一条入口', async ({ page }) => {
-    await page.goto(`${BASE_URL}/periods`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE_URL}/voucher?workspace_tab=periods`, { waitUntil: 'domcontentloaded' });
 
     await expectPageLocation(
       page,
@@ -557,7 +557,7 @@ test.describe('打印目标页蓝牙权限用时申请契约', () => {
   test('常驻权限入口已移除且用户在拒绝授权后拿到可见反馈', async ({ page }) => {
     await installBluetoothBridgeStub(page, { promptGrants: false });
     await loginViaUI(page);
-    await gotoRoute(page, '/print-targets');
+    await gotoRoute(page, '/print-templates?workspace_tab=targets');
 
     await expect(page.locator('.bluetooth-card')).toBeVisible();
     // 新契约，页面不再常驻申请蓝牙权限按钮，也不再常驻未授权告警条
@@ -586,7 +586,7 @@ test.describe('打印目标页蓝牙权限用时申请契约', () => {
   test('用户在系统弹窗允许后同一次连接完成连接打印机', async ({ page }) => {
     await installBluetoothBridgeStub(page, { promptGrants: true });
     await loginViaUI(page);
-    await gotoRoute(page, '/print-targets');
+    await gotoRoute(page, '/print-templates?workspace_tab=targets');
 
     await expect(page.locator('.bluetooth-card')).toBeVisible();
     // 未授权时列表为空，点连接才调起系统授权，授权后前端自动重读一轮适配器状态

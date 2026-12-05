@@ -80,7 +80,7 @@ test.describe('色卡仓储管理 E2E 业务流程', () => {
       resp => resp.url().includes('/color-cards') && resp.request().method() === 'GET',
       { timeout: 30000 }
     );
-    await page.goto('/color-cards/issues');
+    await page.goto('/color-cards/list?workspace_tab=issues');
     // 同 1：读请求真 200 才算页面已加载，4xx 命中不算
     const issuesRes = await listResp;
     expect(

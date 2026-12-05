@@ -4,7 +4,9 @@
 
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
-use crate::services::ap_verification_service::{ApVerificationService, ManualVerifyRequest};
+use crate::services::ap_verification_service::{
+    ApVerificationListQuery, ApVerificationService, ManualVerifyRequest,
+};
 use crate::utils::error::AppError;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
 use axum::{
@@ -40,15 +42,19 @@ pub async fn list_verifications(
         auth.username, params.supplier_id
     );
 
+    let ctx = auth.to_data_scope_context();
     let service = ApVerificationService::new(state.db.clone());
     let (verifications, total) = service
         .get_list(
-            params.supplier_id,
-            params.verification_type,
-            params.start_date,
-            params.end_date,
-            params.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
-            params.page_size.unwrap_or(20).clamp(1, 100),
+            ApVerificationListQuery {
+                supplier_id: params.supplier_id,
+                verification_type: params.verification_type,
+                start_date: params.start_date,
+                end_date: params.end_date,
+                page: params.page.unwrap_or(1).clamp(1, 1000),
+                page_size: params.page_size.unwrap_or(20).clamp(1, 100),
+            },
+            &ctx,
         )
         .await?;
 
@@ -73,8 +79,9 @@ pub async fn get_verification(
 ) -> Result<Json<ApiResponse<JsonValue>>, AppError> {
     info!("用户 {} 查询核销详情 ID: {}", auth.username, id);
 
+    let ctx = auth.to_data_scope_context();
     let service = ApVerificationService::new(state.db.clone());
-    let verification = service.get_by_id(id).await?;
+    let verification = service.get_by_id(id, &ctx).await?;
 
     info!(
         "用户 {} 查询核销详情成功：{}",
@@ -103,8 +110,11 @@ pub async fn auto_verify(
         auth.username, req.supplier_id
     );
 
+    let ctx = auth.to_data_scope_context();
     let service = ApVerificationService::new(state.db.clone());
-    let verification = service.auto_verify(req.supplier_id, auth.user_id).await?;
+    let verification = service
+        .auto_verify(req.supplier_id, auth.user_id, &ctx)
+        .await?;
 
     info!(
         "用户 {} 自动核销成功：{}",
@@ -134,8 +144,9 @@ pub async fn manual_verify(
         AppError::from(e)
     })?;
 
+    let ctx = auth.to_data_scope_context();
     let service = ApVerificationService::new(state.db.clone());
-    let verification = service.manual_verify(req, auth.user_id).await?;
+    let verification = service.manual_verify(req, auth.user_id, &ctx).await?;
 
     info!(
         "用户 {} 手工核销成功：{}",
@@ -166,8 +177,9 @@ pub async fn cancel_verification(
         auth.username, id, req.reason
     );
 
+    let ctx = auth.to_data_scope_context();
     let service = ApVerificationService::new(state.db.clone());
-    let verification = service.cancel(id, req.reason, auth.user_id).await?;
+    let verification = service.cancel(id, req.reason, auth.user_id, &ctx).await?;
 
     info!(
         "用户 {} 取消核销成功：{}",
@@ -196,8 +208,9 @@ pub async fn get_unverified_invoices(
         auth.username, supplier_id
     );
 
+    let ctx = auth.to_data_scope_context();
     let service = ApVerificationService::new(state.db.clone());
-    let invoices = service.get_unverified_invoices(supplier_id).await?;
+    let invoices = service.get_unverified_invoices(supplier_id, &ctx).await?;
 
     info!(
         "用户 {} 查询未核销应付单成功，共 {} 条",
@@ -224,8 +237,9 @@ pub async fn get_unverified_payments(
         auth.username, supplier_id
     );
 
+    let ctx = auth.to_data_scope_context();
     let service = ApVerificationService::new(state.db.clone());
-    let payments = service.get_unverified_payments(supplier_id).await?;
+    let payments = service.get_unverified_payments(supplier_id, &ctx).await?;
 
     info!(
         "用户 {} 查询未核销付款单成功，共 {} 条",

@@ -243,7 +243,7 @@ test.describe('面料单据专用字段全链路验证', () => {
   });
 
   test('UI 缺失记录：库存调拨表单无面料字段', async ({ page }) => {
-    await page.goto(`${BASE_URL}/inventory-transfer`);
+    await page.goto(`${BASE_URL}/warehouse?workspace_tab=transfer`);
     await page.waitForTimeout(3000);
 
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });

@@ -28,13 +28,13 @@ const CASES = [
     table: '.logistics .v2-table-wrapper',
   },
   {
-    route: '/data-import',
+    route: '/notification?workspace_tab=import',
     label: '数据导入',
     mobile: 'data-import-mobile',
     table: '.data-import-page .el-table',
   },
   {
-    route: '/system/payment-channels',
+    route: '/notification?workspace_tab=payment-channels',
     label: '支付通道',
     mobile: 'payment-channels-mobile',
     table: '.payment-channels .channel-grid',

@@ -5,9 +5,11 @@ use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, Set, Tran
 use serde::{Deserialize, Serialize};
 
 use crate::container::AppState;
+use crate::middleware::auth_context::AuthContext;
 use crate::models::inventory_piece;
 // 批次 236 v13 P1-1：库存裁片状态常量接入（规则 0）
 use crate::models::status::inventory_piece as piece_status;
+use crate::utils::data_scope::check_resource_owner_by_member_scope;
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 
@@ -33,6 +35,7 @@ pub struct SplitPieceResponse {
 }
 
 pub async fn split_fabric_piece(
+    auth: AuthContext,
     State(state): State<AppState>,
     Json(req): Json<SplitPieceRequest>,
 ) -> Result<Json<ApiResponse<SplitPieceResponse>>, AppError> {
@@ -43,6 +46,21 @@ pub async fn split_fabric_piece(
         .one(&txn)
         .await?
         .ok_or_else(|| AppError::not_found("未找到母卷(原始布卷)"))?;
+
+    // 拆匹与列表共用归属判据，受限范围不得操作他人或无主母卷。
+    let ctx = auth.to_data_scope_context();
+    if !check_resource_owner_by_member_scope(&ctx, parent.created_by) {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            parent_piece_id = parent.id,
+            resource_owner = ?parent.created_by,
+            "拒绝拆匹：母卷归属不在调用方数据范围内"
+        );
+        return Err(AppError::permission_denied(
+            "无权拆分该布卷（数据范围限制）",
+        ));
+    }
 
     validate_parent_piece(&parent, req.cut_length, req.cut_weight)?;
 
@@ -77,6 +95,7 @@ pub async fn split_fabric_piece(
         new_piece_no,
         original_length,
         original_weight,
+        auth.user_id,
     );
     let inserted_piece = new_piece.insert(&txn).await?;
 
@@ -211,6 +230,7 @@ fn build_new_piece(
     new_piece_no: String,
     original_length: Decimal,
     original_weight: Option<Decimal>,
+    operator_id: i32,
 ) -> inventory_piece::ActiveModel {
     inventory_piece::ActiveModel {
         id: sea_orm::ActiveValue::NotSet,
@@ -253,7 +273,8 @@ fn build_new_piece(
         // 母卷已判定则子卷同一判定，否则同一匹布会出现母卷"合格"、子卷"待检"两个结论。
         // 母卷未验（NULL）时子卷同为 NULL，不写死"待检"也不回落默认值。
         quality_status: Set(parent.quality_status.clone()),
-        created_by: sea_orm::ActiveValue::NotSet,
+        // 子匹归本次操作人，母卷（含历史 NULL）归属保持不变。
+        created_by: Set(Some(operator_id)),
         updated_by: sea_orm::ActiveValue::NotSet,
         // 拆匹后子匹必须继承母卷的 color_no/dye_lot_no 字符串字段
         // 禁止 NotSet 导致子卷 dye_lot_no 为 NULL，破坏缸号字符串维度追溯

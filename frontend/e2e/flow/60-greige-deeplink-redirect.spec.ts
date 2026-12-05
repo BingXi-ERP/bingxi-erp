@@ -1,17 +1,17 @@
-// 坯布深链重定向 E2E 锁定
-// 覆盖 BUG-007，历史误链 /fabric/greige 应重定向到产品工作台的坯布页签，不再 404
+// 坯布工作台深链 E2E 锁定
+// /fabric/greige 已下架，产品工作台的坯布页签必须可直接承载该业务深链。
 import { test, expect } from '../diagnose-fixture';
 import { loginViaUI, BASE_URL } from './helpers';
 import { expectPageLocation } from './ui-helpers';
 
-test.describe('坯布深链重定向', () => {
+test.describe('坯布工作台深链', () => {
   test.beforeEach(async ({ page }) => {
     await loginViaUI(page);
   });
 
-  test('访问 fabric/greige 重定向到产品工作台坯布页签', async ({ page }) => {
-    await page.goto(`${BASE_URL}/fabric/greige`);
-    // 重定向生效，地址落到权威入口而非 404
+  test('坯布业务深链落在产品工作台坯布页签', async ({ page }) => {
+    await page.goto(`${BASE_URL}/product?workspace_tab=greige`);
+    // 权威入口直接承载坯布业务深链，不落 404
     await expectPageLocation(
       page,
       '/product',

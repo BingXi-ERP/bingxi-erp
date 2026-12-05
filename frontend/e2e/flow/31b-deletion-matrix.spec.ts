@@ -498,7 +498,7 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     },
     {
       label: '预算',
-      createApi: '/budgets',
+      createApi: '/budgets/items',
       payload: {
         item_name: `P0预算${TS}`,
         item_code: `P0-BUD-${TS}`,

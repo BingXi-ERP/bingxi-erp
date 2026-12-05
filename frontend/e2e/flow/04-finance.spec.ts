@@ -203,7 +203,7 @@ test.describe.serial('Shard 4: 财务核算闭环', () => {
     await ensureTestEntities(page);
     const ctx = getCtx();
     const planId = await ensureBudgetPlan(page);
-    const result = await apiCall<{ id?: number }>(page, 'POST', '/budgets', {
+    const result = await apiCall<{ id?: number }>(page, 'POST', '/budgets/items', {
       // 后端 CreateBudgetDto 必填 item_name + planned_amount + plan_id（NOT NULL 外键）
       plan_id: planId,
       item_name: genName('E2E预算'),

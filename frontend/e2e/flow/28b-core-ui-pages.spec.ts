@@ -50,7 +50,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   // 采购退货流程 UI
   // ================================================================
   test('采购退货列表 UI：表格+状态标签', async ({ page }) => {
-    const table = await visitAndVerifyTable(page, '/purchase-return');
+    const table = await visitAndVerifyTable(page, '/purchase?workspace_tab=returns');
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
 
@@ -66,7 +66,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   // 库存调拨流程 UI
   // ================================================================
   test('库存调拨列表 UI：搜索+新建弹窗+仓库选择', async ({ page }) => {
-    const table = await visitAndVerifyTable(page, '/inventory-transfer');
+    const table = await visitAndVerifyTable(page, '/warehouse?workspace_tab=transfer');
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
 
@@ -85,7 +85,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   // 库存盘点流程 UI
   // ================================================================
   test('库存盘点列表 UI：搜索+新建', async ({ page }) => {
-    const table = await visitAndVerifyTable(page, '/inventory-count');
+    const table = await visitAndVerifyTable(page, '/warehouse?workspace_tab=count');
     const tableVisible = await table.isVisible();
     expect(tableVisible).toBe(true);
 
@@ -99,7 +99,7 @@ test.describe('核心业务流程真实 UI 交互验证', () => {
   // 成本核算流程 UI
   // ================================================================
   test('成本归集列表 UI', async ({ page }) => {
-    await page.goto(`${BASE_URL}/cost`);
+    await page.goto(`${BASE_URL}/fixed-assets?workspace_tab=cost`);
     await expectPageLocation(page, '/fixed-assets', '?workspace_tab=cost');
     await expect(page.locator('.cost-page')).toBeVisible({ timeout: 30_000 });
   });

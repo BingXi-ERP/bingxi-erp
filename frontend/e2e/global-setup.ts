@@ -2,6 +2,7 @@ import { request, type FullConfig } from '@playwright/test';
 import { execSync } from 'child_process';
 import { writeFileSync, mkdirSync } from 'fs';
 import { WORKER_SESSIONS_MANIFEST_PATH, buildWorkerSessions } from './worker-auth';
+import { readBpmSeedDefinitions } from './bpm-seed-read';
 // 镜像岗位花名册（唯一名源）：本文件补建角色时用它点名权限码来源，
 // 与角色权限矩阵基线轨的 provenance 判据同源，禁止在本文件另列一份岗位名单。
 import { CI_MIRRORED_ROLES } from './traversal/permission-model';
@@ -227,7 +228,7 @@ async function ensureShardUserViaApi(): Promise<void> {
   }
 
   // 2) 查询 admin 角色 id
-  const rolesResp = await loginCtx.get(`${API_PREFIX}/roles?page=1&page_size=50`, {
+  const rolesResp = await loginCtx.get(`${API_PREFIX}/roles`, {
     headers: { 'X-CSRF-Token': csrfCookie.value, 'X-Requested-With': 'XMLHttpRequest' },
   });
   interface RoleRow {
@@ -352,10 +353,9 @@ async function fetchAdminRoleId(
     code?: string;
   }
   const headers = await csrfHeadersOf(ctx, 'fetchAdminRoleId');
-  const resp = await (ctx as unknown as CsrfCapableRequestContext).get(
-    `${API_PREFIX}/roles?page=1&page_size=50`,
-    { headers }
-  );
+  const resp = await (ctx as unknown as CsrfCapableRequestContext).get(`${API_PREFIX}/roles`, {
+    headers,
+  });
   if (!resp.ok()) {
     const body = await resp.text().catch(() => '');
     throw new Error(
@@ -1939,9 +1939,15 @@ async function ensureGlobalBusinessSeed(
   // 提交送审在 BPM 启动失败时会回滚并拒绝（不再有"停在审批中却无工单"的死单），
   // 因此凡后续要做 submit/approve 的种子，都必须先有对应 process_key 的 ACTIVE 定义。
   try {
-    const bpmResp = await ctx.get(`${API_PREFIX}/bpm/definitions?page=1&page_size=50`, { headers });
-    const bpmBody = await safeJson(bpmResp);
-    const existing = extractItems<{ code?: string }>(bpmBody);
+    // 完整读取全部分页后才进入创建循环；读取失败不能被解释为定义不存在。
+    const existing = await readBpmSeedDefinitions(async (page, pageSize) => {
+      const path = `${API_PREFIX}/bpm/definitions?page=${page}&page_size=${pageSize}`;
+      process.stdout.write(`[globalSeed] 读取 BPM 定义 GET ${path}\n`);
+      const response = await ctx.get(path, { headers });
+      process.stdout.write(`[globalSeed] 读取 BPM 定义 page=${page} HTTP ${response.status()}\n`);
+      return response;
+    });
+    process.stdout.write(`[globalSeed] BPM 定义完整读取通过，共 ${existing.length} 条\n`);
     const approverId = currentUserId;
     const approvalDefinitions: Array<{ code: string; name: string; category: string }> = [
       { code: 'sales_order_approval', name: '销售订单审批流程', category: 'sales' },
@@ -1950,7 +1956,10 @@ async function ensureGlobalBusinessSeed(
       { code: 'quotation_approval', name: '报价单审批流程', category: 'sales' },
     ];
     for (const def of approvalDefinitions) {
-      if (existing.some(d => d.code === def.code)) continue;
+      if (existing.some(d => d.code === def.code)) {
+        process.stdout.write(`[globalSeed] BPM ${def.code} 已存在，无需补建\n`);
+        continue;
+      }
       const bpmCreate = await seedPost(`${API_PREFIX}/bpm/definitions`, {
         name: def.name,
         code: def.code,
@@ -1976,7 +1985,7 @@ async function ensureGlobalBusinessSeed(
         status: 'ACTIVE',
       });
       if (!bpmCreate.ok()) await reportSeedWrite(bpmCreate, `BPM 定义创建 ${def.code}`);
-      else console.log(`[globalSeed] 创建 BPM ${def.code}`);
+      else process.stdout.write(`[globalSeed] 创建 BPM ${def.code}\n`);
     }
   } catch (e) {
     recordSeedFailure('BPM 定义检查/创建', (e as Error).message);

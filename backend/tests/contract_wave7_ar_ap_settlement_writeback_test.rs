@@ -51,6 +51,7 @@ use bingxi_backend::services::ap_verification_service::{
 };
 use bingxi_backend::services::ar_service::ArService;
 use bingxi_backend::services::finance_report_service::FinanceReportService;
+use bingxi_backend::utils::data_scope::{DataScope, DataScopeContext};
 use bingxi_backend::utils::error::AppError;
 
 fn dec(s: &str) -> Decimal {
@@ -472,6 +473,13 @@ async fn ap_manual_verification_adds_and_cancel_rolls_back_exact_amounts() {
     let payment_id = seed_confirmed_payment(&db, supplier_id, user_id, "600.00").await;
 
     let service = ApVerificationService::new(Arc::new(db.clone()));
+    let scope = DataScopeContext {
+        scope: DataScope::Self_,
+        user_id,
+        department_id: None,
+        dept_ids: Vec::new(),
+        dept_member_user_ids: Vec::new(),
+    };
     let verification = service
         .manual_verify(
             ManualVerifyRequest {
@@ -485,6 +493,7 @@ async fn ap_manual_verification_adds_and_cancel_rolls_back_exact_amounts() {
                 notes: None,
             },
             user_id,
+            &scope,
         )
         .await
         .expect("手工核销应成功");
@@ -506,8 +515,31 @@ async fn ap_manual_verification_adds_and_cancel_rolls_back_exact_amounts() {
         "结清状态必须落库"
     );
 
+    let outsider_id = seed_user(&db, "w7_ap_outsider").await;
+    let outsider_scope = DataScopeContext {
+        user_id: outsider_id,
+        ..scope.clone()
+    };
+    let denied = service
+        .cancel(
+            verification.id,
+            "越权取消不得回退金额".to_string(),
+            outsider_id,
+            &outsider_scope,
+        )
+        .await
+        .expect_err("SELF 不得取消他人的核销单")
+        .into_response();
+    assert_eq!(denied.status(), axum::http::StatusCode::FORBIDDEN);
+    assert_eq!(reload_ap_invoice(&db, invoice_id).await, after);
+
     service
-        .cancel(verification.id, "W7 契约测回退".to_string(), user_id)
+        .cancel(
+            verification.id,
+            "W7 契约测回退".to_string(),
+            user_id,
+            &scope,
+        )
         .await
         .expect("取消核销应成功");
 

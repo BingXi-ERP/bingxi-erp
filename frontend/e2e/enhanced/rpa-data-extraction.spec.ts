@@ -151,6 +151,11 @@ test.describe('RPA：表单自动化', () => {
     // 「全局搜索（订单/客户/产品）」输入框但无「搜索」文本按钮。原用例按「搜索」定位
     // 恒超时。改为定位并点击真实存在的「查询」按钮，验证 autoClickButton 命中并点击成功。
     await autoClickButton(page, '查询', { timeout: 15_000 });
+    // autoClickButton 只负责点击，落一条真实断言证明「查询」按钮确实渲染且可点。
+    await expect(
+      page.locator('button:has-text("查询")').first(),
+      '[rpa] 销售列表「查询」按钮应渲染且可点'
+    ).toBeVisible({ timeout: 15_000 });
   });
 });
 

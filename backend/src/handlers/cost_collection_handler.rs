@@ -6,6 +6,8 @@ use axum::{
     Json,
     extract::{Query, State},
 };
+use chrono::NaiveDate;
+use sea_orm::{ColumnTrait, EntityTrait, Order, QueryFilter, QueryOrder};
 use serde::Deserialize;
 use std::sync::Arc;
 use tracing::{info, warn};
@@ -16,8 +18,9 @@ use crate::models::audit_log::{OperationType, Severity};
 use crate::models::cost_collection;
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use crate::services::cost_collection_service::{
-    CostCollectionService, CreateCostCollectionRequest,
+    BatchCostAnalysis, CostAnalysisSummary, CostCollectionService, CreateCostCollectionRequest,
 };
+use crate::utils::data_scope::{DataScopeContext, apply_data_scope};
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_with_watermark};
@@ -249,19 +252,99 @@ pub struct CostAnalysisQuery {
     pub end_date: Option<String>,
 }
 
+/// 按调用方归属范围取成本归集行：汇总与按批次分析共用列表/导出端点的同一可见集合，
+/// 过滤在读取与聚合之前下推，范围外行不进入任何金额合计。
+async fn fetch_scoped_cost_collections(
+    state: &AppState,
+    ctx: &DataScopeContext,
+    start_date: Option<NaiveDate>,
+    end_date: Option<NaiveDate>,
+    batch_no: Option<String>,
+) -> Result<Vec<cost_collection::Model>, AppError> {
+    let mut query = apply_data_scope(
+        cost_collection::Entity::find(),
+        ctx,
+        cost_collection::Column::CreatedBy,
+        cost_collection::Column::CreatedBy,
+    );
+    if let Some(start) = start_date {
+        query = query.filter(cost_collection::Column::CollectionDate.gte(start));
+    }
+    if let Some(end) = end_date {
+        query = query.filter(cost_collection::Column::CollectionDate.lte(end));
+    }
+    if let Some(batch) = batch_no {
+        query = query.filter(cost_collection::Column::BatchNo.eq(batch));
+    }
+    Ok(query
+        .order_by(cost_collection::Column::CollectionDate, Order::Desc)
+        .all(&*state.db)
+        .await?)
+}
+
+#[derive(Default)]
+struct ScopedCostTotals {
+    record_count: i32,
+    direct_material: Decimal,
+    direct_labor: Decimal,
+    overhead: Decimal,
+    processing: Decimal,
+    dyeing: Decimal,
+    cost: Decimal,
+    output_meters: Decimal,
+    output_kg: Decimal,
+}
+
+/// 汇总口径与成本分析 service 完全一致，输入仅限已按归属范围过滤的行。
+fn summarize_scoped_costs(collections: &[cost_collection::Model]) -> CostAnalysisSummary {
+    let mut totals = ScopedCostTotals::default();
+    for c in collections {
+        totals.direct_material += c.direct_material;
+        totals.direct_labor += c.direct_labor;
+        totals.overhead += c.manufacturing_overhead;
+        totals.processing += c.processing_fee;
+        totals.dyeing += c.dyeing_fee;
+        totals.cost += c.total_cost;
+        if let Some(m) = c.output_quantity_meters {
+            totals.output_meters += m;
+        }
+        if let Some(k) = c.output_quantity_kg {
+            totals.output_kg += k;
+        }
+        totals.record_count += 1;
+    }
+    CostAnalysisSummary {
+        record_count: totals.record_count,
+        total_direct_material: totals.direct_material,
+        total_direct_labor: totals.direct_labor,
+        total_overhead: totals.overhead,
+        total_processing: totals.processing,
+        total_dyeing: totals.dyeing,
+        total_cost: totals.cost,
+        total_output_meters: totals.output_meters,
+        total_output_kg: totals.output_kg,
+        avg_unit_cost_meters: (totals.output_meters > Decimal::ZERO)
+            .then(|| totals.cost / totals.output_meters),
+        avg_unit_cost_kg: (totals.output_kg > Decimal::ZERO)
+            .then(|| totals.cost / totals.output_kg),
+        material_ratio: (totals.cost > Decimal::ZERO).then(|| totals.direct_material / totals.cost),
+        labor_ratio: (totals.cost > Decimal::ZERO).then(|| totals.direct_labor / totals.cost),
+        overhead_ratio: (totals.cost > Decimal::ZERO).then(|| totals.overhead / totals.cost),
+    }
+}
+
 /// 获取成本分析汇总
 pub async fn get_cost_analysis_summary(
     Query(params): Query<CostAnalysisQuery>,
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
-    let start_date = params.start_date.and_then(|s| s.parse().ok());
-    let end_date = params.end_date.and_then(|s| s.parse().ok());
-
-    let service = CostCollectionService::new(state.db.clone());
-    let summary = service
-        .get_cost_analysis_summary(start_date, end_date)
-        .await?;
+    let start_date: Option<NaiveDate> = params.start_date.and_then(|s| s.parse().ok());
+    let end_date: Option<NaiveDate> = params.end_date.and_then(|s| s.parse().ok());
+    let ctx = auth.to_data_scope_context();
+    let collections =
+        fetch_scoped_cost_collections(&state, &ctx, start_date, end_date, None).await?;
+    let summary = summarize_scoped_costs(&collections);
 
     Ok(Json(ApiResponse::success(serde_json::to_value(summary)?)))
 }
@@ -277,13 +360,34 @@ pub struct CostByBatchQuery {
 pub async fn get_cost_by_batch(
     Query(params): Query<CostByBatchQuery>,
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
 ) -> Result<
     Json<ApiResponse<Vec<crate::services::cost_collection_service::BatchCostAnalysis>>>,
     AppError,
 > {
-    let service = CostCollectionService::new(state.db.clone());
-    let analyses = service.get_cost_by_batch(params.batch_no).await?;
+    let ctx = auth.to_data_scope_context();
+    let collections =
+        fetch_scoped_cost_collections(&state, &ctx, None, None, params.batch_no).await?;
+    let analyses: Vec<BatchCostAnalysis> = collections
+        .into_iter()
+        .map(|c| BatchCostAnalysis {
+            collection_no: c.collection_no,
+            batch_no: c.batch_no,
+            color_no: c.color_no,
+            collection_date: Some(c.collection_date),
+            direct_material: c.direct_material,
+            direct_labor: c.direct_labor,
+            manufacturing_overhead: c.manufacturing_overhead,
+            processing_fee: c.processing_fee,
+            dyeing_fee: c.dyeing_fee,
+            total_cost: c.total_cost,
+            output_quantity_meters: c.output_quantity_meters,
+            output_quantity_kg: c.output_quantity_kg,
+            unit_cost_meters: c.unit_cost_meters,
+            unit_cost_kg: c.unit_cost_kg,
+            status: c.status,
+        })
+        .collect();
 
     Ok(Json(ApiResponse::success(analyses)))
 }

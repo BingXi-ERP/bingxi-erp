@@ -17,7 +17,7 @@ test.describe('01 库存调整', () => {
     await expect(page.getByRole('tab', { name: /库存台账/ })).toBeVisible();
     await expect(page.getByRole('tab', { name: /库存预警/ })).toBeVisible();
     // 老「库存调拨」Tab 已随源码物理删除，调拨入口改为页头「库存调拨」按钮
-    // （goToTransferPage → router.push({ name:'InventoryTransfer' })）。改测该真实入口及其路由可达性。
+    // （goToTransferPage → /warehouse?workspace_tab=transfer）。改测该真实入口及其路由可达性。
     const transferEntry = page.getByRole('button', { name: /库存调拨/ });
     await expect(transferEntry, '/inventory 应存在"库存调拨"入口').toBeVisible({ timeout: 30000 });
     await transferEntry.click();

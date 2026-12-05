@@ -16,7 +16,7 @@ import { safeGoto, openScopedDropdown, dropdownItems } from './ui-helpers';
 // 造数走真实后端，回读按唯一名称命中后端落库的主键与自动取号的编码，不信任创建响应体形状。
 
 const supplierPath = '/purchase/suppliers';
-const enhancedPath = '/supplier-enhanced';
+const enhancedPath = '/supplier?workspace_tab=360';
 
 // 页头选择器的可见名称（取自 locales/zh-CN.ts supplier.enhanced.picker.placeholder，逐字符一致）
 const PLACEHOLDER_PICKER = '输入供应商名称或编码搜索';

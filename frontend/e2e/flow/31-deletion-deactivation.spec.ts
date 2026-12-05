@@ -643,7 +643,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
       '部门',
       '/departments',
       { name: `P0部门${EXT_TS}`, code: `P0-DEPT-${EXT_TS}` },
-      '/departments',
+      '/users?workspace_tab=departments',
       `P0部门${EXT_TS}`,
       // department_handler define_crud → PaginatedResponse → {items}
       'items'
@@ -723,7 +723,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
       // 原写成 /assist-accounting（views/assist-accounting/index.vue）错误——该页 records 表
       // 无科目名称列、操作列只有 View 按钮，findRowAction 按科目名找不到行也找不到删除按钮，
       // 删除链路根本发不起（测试导航错，非源码缺陷）。
-      '/account-subject',
+      '/voucher?workspace_tab=subjects',
       `P0待删科目${EXT_TS}`,
       // account_subject_handler::list_subjects → ApiResponse<Vec> → 裸数组
       'bare'
@@ -755,7 +755,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
     await createThenUiDelete(
       page,
       '报表模板',
-      // 页面列表读的是 DB 支撑的 report_enhanced 组；report_engine 的 GET /report-templates
+      // 页面列表读的是 DB 支撑的 report_enhanced 组；report_engine 的 GET /finance-report?workspace_tab=templates
       // 只回代码内预置模板（list_templates → get_predefined_templates），从这里建的记录永远不会出现在页面里。
       '/reports/enhanced/templates',
       {
@@ -771,7 +771,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
         parameters: [],
         supported_formats: ['xlsx'],
       },
-      '/report-templates',
+      '/finance-report?workspace_tab=templates',
       `P0待删报表${EXT_TS}`,
       // report_enhanced_handler::list_report_templates → json!{items,...} → {items}
       'items'
@@ -785,7 +785,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
       '质检标准',
       '/quality-standards',
       { standard_name: `P0待删标准${EXT_TS}`, standard_type: 'product' },
-      '/quality-standards',
+      '/quality',
       `P0待删标准${EXT_TS}`,
       // quality_standard_handler::list_standards → ApiResponse<Vec> → 裸数组
       'bare'
@@ -805,7 +805,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
         total_amount: 10000,
         delivery_date: new Date().toISOString().slice(0, 10),
       },
-      '/sales-contract',
+      '/sales?workspace_tab=contracts',
       `P0-SC-${EXT_TS}`,
       // sales_contract_handler::list_contracts → ApiResponse<Vec> → 裸数组
       'bare',
@@ -827,7 +827,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
         total_amount: 8000,
         delivery_date: new Date().toISOString().slice(0, 10),
       },
-      '/purchase-contract',
+      '/purchase?workspace_tab=contracts',
       `P0-PC-${EXT_TS}`,
       // purchase_contract_handler::list_contracts → ApiResponse<Vec> → 裸数组
       'bare',
@@ -843,7 +843,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
       '染料配方',
       '/production/dye-recipes',
       { recipe_name: `P0待删配方${EXT_TS}`, customer_id: 1 },
-      '/dye-recipe',
+      '/dye-batch?workspace_tab=recipes',
       `P0待删配方${EXT_TS}`,
       // dye_recipe_handler::list_dye_recipes → success_paginated → {items}
       'items'
@@ -928,7 +928,7 @@ test.describe.serial('P0 扩展删除：12 资源系统性覆盖', () => {
       stockedOut?.data?.status,
       `[P0-删除-坯布] 出库后状态应为已出库方可删，实际 ${stockedOut?.data?.status}`
     ).toBe('已出库');
-    const deleted = await uiDeleteRow(page, '/greige-fabrics', {
+    const deleted = await uiDeleteRow(page, '/product?workspace_tab=greige', {
       column: 'name',
       value: fabricName,
     });

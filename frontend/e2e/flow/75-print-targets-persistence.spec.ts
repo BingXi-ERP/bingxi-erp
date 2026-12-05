@@ -216,7 +216,7 @@ test.describe('打印目标持久化与校验', () => {
   });
 
   test('打印目标页可达且健康', async ({ page }) => {
-    await page.goto(`${BASE_URL}/print-targets`);
+    await page.goto(`${BASE_URL}/print-templates?workspace_tab=targets`);
     expect(page.url(), '超管应能进入打印目标页，不应被重定向到登录').not.toContain('/login');
     await expect(visibleWorkspaceElement(page, '.page-title').first()).toBeVisible();
     await expect(visibleWorkspaceTable(page).first()).toBeVisible();

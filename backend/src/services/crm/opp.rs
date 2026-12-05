@@ -13,9 +13,12 @@
 use crate::models::{crm_opportunity, customer, sales_order};
 // 批次 236 v13 P1-1：商机状态常量接入（规则 0）
 use crate::models::status::crm_opportunity as opp_status;
+// CRM 线索状态常量（公海池语义，sales_funnel_report 线索阶段使用）
+use crate::models::status::crm_lead as lead_status;
 // V15 P0-S01：行级数据权限工具
 use crate::utils::data_scope::{
-    DataScope, DataScopeContext, apply_department_scope, check_resource_owner,
+    DataScope, DataScopeContext, PoolVisibility, apply_data_scope, apply_department_scope,
+    apply_department_scope_with_pool, check_resource_owner,
 };
 use crate::utils::error::AppError;
 use crate::utils::xlsx_export::XlsxTable;
@@ -719,10 +722,14 @@ impl CrmService {
 
     /// V15 P1 18.2-D3：预测准确率分析
     /// 月度预测准确率 = 实际成交金额 / 预测金额 × 100%；预测金额 = 当月 expected_close_date 的商机 estimated_amount 之和；实际成交金额 = 当月 actual_close_date 且 CLOSED_WON 的商机 actual_amount 之和
+    /// 传入 `data_scope` 时，预测与实际成交两路查询均在日期筛选前按行级数据范围收敛
+    /// （与 `weighted_forecast`/商机列表同一 `apply_department_scope` 判定源口径），
+    /// 否则受限范围可拿全库商机金额汇总（跨 owner/跨部门越权读）。
     pub async fn forecast_accuracy(
         &self,
         year: i32,
         month: u32,
+        data_scope: Option<&DataScopeContext>,
     ) -> Result<ForecastAccuracyResult, AppError> {
         use chrono::NaiveDate;
 
@@ -736,7 +743,16 @@ impl CrmService {
         .unwrap_or(month_start);
 
         // 预测金额：当月预计成交的商机预估金额之和
-        let forecast_opps = crm_opportunity::Entity::find()
+        let mut forecast_q = crm_opportunity::Entity::find();
+        if let Some(ctx) = data_scope {
+            forecast_q = apply_department_scope(
+                forecast_q,
+                ctx,
+                crm_opportunity::Column::OwnerId,
+                crm_opportunity::Column::DepartmentId,
+            );
+        }
+        let forecast_opps = forecast_q
             .filter(crm_opportunity::Column::ExpectedCloseDate.gte(month_start))
             .filter(crm_opportunity::Column::ExpectedCloseDate.lt(month_end))
             .all(&*self.db)
@@ -749,7 +765,16 @@ impl CrmService {
         let forecast_count = forecast_opps.len() as i64;
 
         // 实际成交金额：当月实际成交的商机金额之和
-        let won_opps = crm_opportunity::Entity::find()
+        let mut won_q = crm_opportunity::Entity::find();
+        if let Some(ctx) = data_scope {
+            won_q = apply_department_scope(
+                won_q,
+                ctx,
+                crm_opportunity::Column::OwnerId,
+                crm_opportunity::Column::DepartmentId,
+            );
+        }
+        let won_opps = won_q
             .filter(crm_opportunity::Column::ActualCloseDate.gte(month_start))
             .filter(crm_opportunity::Column::ActualCloseDate.lt(month_end))
             .filter(crm_opportunity::Column::OpportunityStage.eq(opp_status::CLOSED_WON))
@@ -788,9 +813,15 @@ impl CrmService {
     /// V15 P1 18.2-D4：加权销售预测（加权预测金额 = 商机金额 × 赢率（win_probability / 100）；返回所有 open 状态商机的加权预测汇总与明细。）
     pub async fn weighted_forecast(
         &self,
+        scope: &DataScopeContext,
         owner_id: Option<i32>,
     ) -> Result<WeightedForecastResult, AppError> {
-        let mut query = crm_opportunity::Entity::find();
+        let mut query = apply_department_scope(
+            crm_opportunity::Entity::find(),
+            scope,
+            crm_opportunity::Column::OwnerId,
+            crm_opportunity::Column::DepartmentId,
+        );
         if let Some(oid) = owner_id {
             query = query.filter(crm_opportunity::Column::OwnerId.eq(oid));
         }
@@ -846,16 +877,29 @@ impl CrmService {
     }
 
     /// V15 P1 18.5-D1：CRM 专用转化率分析（按月统计商机各阶段转化率，识别转化瓶颈。）
+    /// 传入 `data_scope` 时，在日期筛选前按行级数据范围收敛商机集合
+    /// （与 `weighted_forecast`/商机列表同一 `apply_department_scope` 判定源口径），
+    /// 否则受限范围可拿全库商机统计转化，属跨 owner/跨部门越权读。
     pub async fn conversion_rate_analysis(
         &self,
         months_back: u32,
+        data_scope: Option<&DataScopeContext>,
     ) -> Result<ConversionRateAnalysis, AppError> {
         let now = chrono::Utc::now();
         let start = now
             .checked_sub_signed(chrono::Duration::days((months_back as i64) * 30))
             .unwrap_or(now);
 
-        let all_opps = crm_opportunity::Entity::find()
+        let mut opp_q = crm_opportunity::Entity::find();
+        if let Some(ctx) = data_scope {
+            opp_q = apply_department_scope(
+                opp_q,
+                ctx,
+                crm_opportunity::Column::OwnerId,
+                crm_opportunity::Column::DepartmentId,
+            );
+        }
+        let all_opps = opp_q
             .filter(crm_opportunity::Column::CreatedAt.gte(start))
             .all(&*self.db)
             .await?;
@@ -911,10 +955,17 @@ impl CrmService {
     }
 
     /// V15 P1 18.5-D2：完整销售漏斗报表（线索→商机→报价→订单→回款 完整漏斗，各阶段数量与金额。）
+    /// 传入 `data_scope` 时，四张表（crm_lead / crm_opportunity / sales_quotation / sales_order）
+    /// 各自在日期筛选前按行级数据范围收敛：crm_lead 走公海池语义（`apply_department_scope_with_pool`
+    /// + `PoolVisibility::Open`，与线索列表同源），crm_opportunity/sales_order 走
+    /// `apply_department_scope`（OwnerId/CreatedBy + DepartmentId），sales_quotation 无
+    /// department_id 列走 `apply_data_scope`（CreatedBy 成员集合语义）；否则受限范围可拿全库
+    /// 漏斗聚合，属跨 owner/跨部门越权读。
     pub async fn sales_funnel_report(
         &self,
         start_date: Option<chrono::NaiveDate>,
         end_date: Option<chrono::NaiveDate>,
+        data_scope: Option<&DataScopeContext>,
     ) -> Result<SalesFunnelReport, AppError> {
         use crate::models::{crm_lead, sales_quotation};
 
@@ -932,8 +983,18 @@ impl CrmService {
             _ => (None, None),
         };
 
-        // 1. 线索数
+        // 1. 线索数（crm_lead 带公海池语义：归属条件 OR 公海条件，与线索列表同源）
         let mut lead_q = crm_lead::Entity::find();
+        if let Some(ctx) = data_scope {
+            lead_q = apply_department_scope_with_pool(
+                lead_q,
+                ctx,
+                crm_lead::Column::OwnerId,
+                crm_lead::Column::DepartmentId,
+                crm_lead::Column::LeadStatus.eq(lead_status::POOL),
+                PoolVisibility::Open,
+            );
+        }
         if let (Some(s), Some(e)) = (start_dt, end_dt) {
             lead_q = lead_q
                 .filter(crm_lead::Column::CreatedAt.gte(s))
@@ -943,6 +1004,14 @@ impl CrmService {
 
         // 2. 商机数与金额
         let mut opp_q = crm_opportunity::Entity::find();
+        if let Some(ctx) = data_scope {
+            opp_q = apply_department_scope(
+                opp_q,
+                ctx,
+                crm_opportunity::Column::OwnerId,
+                crm_opportunity::Column::DepartmentId,
+            );
+        }
         if let (Some(s), Some(e)) = (start_dt, end_dt) {
             opp_q = opp_q
                 .filter(crm_opportunity::Column::CreatedAt.gte(s))
@@ -969,8 +1038,16 @@ impl CrmService {
             })
             .sum();
 
-        // 4. 报价数
+        // 4. 报价数（sales_quotation 无 department_id，走归属人成员集合语义）
         let mut quot_q = sales_quotation::Entity::find();
+        if let Some(ctx) = data_scope {
+            quot_q = apply_data_scope(
+                quot_q,
+                ctx,
+                sales_quotation::Column::CreatedBy,
+                sales_quotation::Column::CreatedBy,
+            );
+        }
         if let (Some(_s), Some(_e)) = (start_dt, end_dt) {
             quot_q = quot_q
                 .filter(sales_quotation::Column::QuotationDate.gte(start_date.unwrap()))
@@ -980,6 +1057,14 @@ impl CrmService {
 
         // 5. 订单数与金额
         let mut order_q = sales_order::Entity::find();
+        if let Some(ctx) = data_scope {
+            order_q = apply_department_scope(
+                order_q,
+                ctx,
+                sales_order::Column::CreatedBy,
+                sales_order::Column::DepartmentId,
+            );
+        }
         if let (Some(s), Some(e)) = (start_dt, end_dt) {
             order_q = order_q
                 .filter(sales_order::Column::CreatedAt.gte(s))

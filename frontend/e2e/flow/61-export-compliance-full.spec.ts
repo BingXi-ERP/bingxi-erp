@@ -79,7 +79,7 @@ test.describe.serial('61 出口合规：退税要素 + Incoterms + 环保税', (
   });
 
   test('61-01 页面可达 + 已注册 GET 端点严格健康', async ({ page }) => {
-    await page.goto(`${BASE_URL}/export-compliance`);
+    await page.goto(`${BASE_URL}/business-trace?workspace_tab=export`);
     await expect(page.getByRole('tab', { name: '出口退税', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: '贸易术语', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: '环保税', exact: true })).toBeVisible();
@@ -145,7 +145,7 @@ test.describe.serial('61 出口合规：退税要素 + Incoterms + 环保税', (
     if (!ctx.salesOrderId) throw new Error('前置缺失：ctx.salesOrderId 未就绪');
     const no = declNo();
 
-    await page.goto(`${BASE_URL}/export-compliance`);
+    await page.goto(`${BASE_URL}/business-trace?workspace_tab=export`);
     await page.getByRole('tab', { name: '出口退税', exact: true }).click();
     await page.getByRole('button', { name: '新建报关单' }).click();
     const dialog = page.getByRole('dialog', { name: '新建报关单' });
@@ -376,7 +376,7 @@ test.describe.serial('61 出口合规：退税要素 + Incoterms + 环保税', (
     expect(pc.transport_mode, 'FOB 仅适用海运/内河').toBe('海运/内河运输');
 
     // UI 贸易术语 tab：填报价单ID → 查询价格构成 → 结果框回显 FOB 真值
-    await page.goto(`${BASE_URL}/export-compliance`);
+    await page.goto(`${BASE_URL}/business-trace?workspace_tab=export`);
     await page.getByRole('tab', { name: '贸易术语', exact: true }).click();
     const form = page.locator('.el-form--inline');
     await form.locator('.el-form-item', { hasText: '报价单ID' }).locator('input').fill(String(q));

@@ -505,6 +505,8 @@ pub struct OutsourcingReceiptPieceContext<'a> {
     pub width: Option<rust_decimal::Decimal>,
     pub gram_weight: Option<rust_decimal::Decimal>,
     pub grade: Option<&'a str>,
+    /// 确认回仓的真实操作人，作为产匹归属用于 self/dept 数据范围。
+    pub operator_id: Option<i32>,
     pub remarks: &'a str,
 }
 
@@ -532,6 +534,7 @@ pub async fn create_piece_from_outsourcing_receipt<C: ConnectionTrait>(
         width,
         gram_weight,
         grade,
+        operator_id,
         remarks,
     } = ctx;
     // 透传落库前的取值域门：收回单侧已有同口径门（outsourcing_ops/receipt.rs:65-87 +
@@ -662,7 +665,7 @@ pub async fn create_piece_from_outsourcing_receipt<C: ConnectionTrait>(
         remarks: Set(Some(remarks.to_string())),
         created_at: Set(now_utc),
         updated_at: Set(now_utc),
-        created_by: Set(None),
+        created_by: Set(operator_id),
         updated_by: Set(None),
         original_length: Set(None),
         original_weight: Set(None),

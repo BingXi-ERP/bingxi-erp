@@ -8,16 +8,20 @@ use crate::middleware::audit_context::{
 };
 use crate::models::status::general::common;
 use crate::models::{ap_invoice, ap_payment, ap_verification, ap_verification_item};
+use crate::utils::data_scope::{
+    DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
+};
 use crate::utils::error::AppError;
 // 批次 259 修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, Order, PaginatorTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, JoinType, Order,
+    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait, Set, TransactionTrait,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::sync::Arc;
 use validator::Validate;
 
@@ -49,11 +53,12 @@ impl ApVerificationService {
         &self,
         supplier_id: i32,
         user_id: i32,
+        ctx: &DataScopeContext,
     ) -> Result<ap_verification::Model, AppError> {
         let txn = (*self.db).begin().await?;
 
-        let invoices = Self::query_unverified_invoices_txn(&txn, supplier_id).await?;
-        let payments = Self::query_confirmed_payments_txn(&txn, supplier_id).await?;
+        let invoices = Self::query_unverified_invoices_txn(&txn, supplier_id, ctx).await?;
+        let payments = Self::query_confirmed_payments_txn(&txn, supplier_id, ctx).await?;
         let available_payments = Self::filter_available_payments_txn(&txn, payments).await?;
         let (verification_items, total_amount) =
             Self::match_invoices_payments(&invoices, &available_payments);
@@ -82,79 +87,103 @@ impl ApVerificationService {
     async fn query_unverified_invoices_txn(
         txn: &sea_orm::DatabaseTransaction,
         supplier_id: i32,
+        ctx: &DataScopeContext,
     ) -> Result<Vec<ap_invoice::Model>, AppError> {
-        Ok(ap_invoice::Entity::find()
-            .filter(ap_invoice::Column::SupplierId.eq(supplier_id))
-            .filter(
-                ap_invoice::Column::InvoiceStatus
-                    .is_not_in([common::STATUS_CANCELLED, common::STATUS_DRAFT]),
-            )
-            .filter(ap_invoice::Column::UnpaidAmount.gt(Decimal::ZERO))
-            .order_by(ap_invoice::Column::DueDate, Order::Asc)
-            .all(txn)
-            .await?)
+        Ok(apply_data_scope(
+            ap_invoice::Entity::find(),
+            ctx,
+            ap_invoice::Column::CreatedBy,
+            ap_invoice::Column::CreatedBy,
+        )
+        .filter(ap_invoice::Column::SupplierId.eq(supplier_id))
+        .filter(
+            ap_invoice::Column::InvoiceStatus
+                .is_not_in([common::STATUS_CANCELLED, common::STATUS_DRAFT]),
+        )
+        .filter(ap_invoice::Column::UnpaidAmount.gt(Decimal::ZERO))
+        .order_by(ap_invoice::Column::Id, Order::Asc)
+        .lock_exclusive()
+        .all(txn)
+        .await?)
     }
 
     async fn query_confirmed_payments_txn(
         txn: &sea_orm::DatabaseTransaction,
         supplier_id: i32,
+        ctx: &DataScopeContext,
     ) -> Result<Vec<ap_payment::Model>, AppError> {
-        Ok(ap_payment::Entity::find()
-            .filter(ap_payment::Column::SupplierId.eq(supplier_id))
-            .filter(
-                ap_payment::Column::PaymentStatus
-                    .eq(crate::models::status::general::payment::PAYMENT_CONFIRMED),
+        Ok(apply_data_scope(
+            ap_payment::Entity::find(),
+            ctx,
+            ap_payment::Column::CreatedBy,
+            ap_payment::Column::CreatedBy,
+        )
+        .filter(ap_payment::Column::SupplierId.eq(supplier_id))
+        .filter(
+            ap_payment::Column::PaymentStatus
+                .eq(crate::models::status::general::payment::PAYMENT_CONFIRMED),
+        )
+        .order_by(ap_payment::Column::Id, Order::Asc)
+        .lock_exclusive()
+        .all(txn)
+        .await?)
+    }
+
+    async fn verified_payment_amounts<C: sea_orm::ConnectionTrait>(
+        db: &C,
+        payment_ids: Vec<i32>,
+    ) -> Result<HashMap<i32, Decimal>, AppError> {
+        let mut amounts = HashMap::new();
+        if payment_ids.is_empty() {
+            return Ok(amounts);
+        }
+        let items = ap_verification_item::Entity::find()
+            .join(
+                JoinType::InnerJoin,
+                ap_verification_item::Relation::Verification.def(),
             )
-            .all(txn)
-            .await?)
+            .filter(ap_verification_item::Column::PaymentId.is_in(payment_ids))
+            .filter(ap_verification::Column::VerificationStatus.eq(common::STATUS_COMPLETED))
+            .all(db)
+            .await?;
+        for item in items {
+            *amounts.entry(item.payment_id).or_insert(Decimal::ZERO) += item.verify_amount;
+        }
+        Ok(amounts)
     }
 
     async fn filter_available_payments_txn(
         txn: &sea_orm::DatabaseTransaction,
         payments: Vec<ap_payment::Model>,
-    ) -> Result<Vec<ap_payment::Model>, AppError> {
-        let payment_ids: Vec<i32> = payments.iter().map(|p| p.id).collect();
-        let existing_verification_payments = ap_verification_item::Entity::find()
-            .filter(ap_verification_item::Column::PaymentId.is_in(payment_ids))
-            .all(txn)
-            .await?;
-
-        // v13 批次 40 修复 + v14 批次 41 清理：
-        // 原代码第 91-97 行循环内逐个查询已核销金额（N+1 查询）。
-        // 批量查询已得到 existing_verification_payments，按 payment_id 分组取
-        // 已核销付款 id 集合（verified_payment_ids），过滤掉任何有核销记录的付款。
-        // 由于 available_payments 已过滤掉所有有核销记录的付款，循环内
-        // verified_amount 必为 0，无需再查/再减，remaining 直接等于 payment_amount。
-        let verified_payment_ids: std::collections::HashSet<i32> = existing_verification_payments
-            .iter()
-            .map(|item| item.payment_id)
-            .collect();
-
+    ) -> Result<Vec<(ap_payment::Model, Decimal)>, AppError> {
+        let amounts =
+            Self::verified_payment_amounts(txn, payments.iter().map(|p| p.id).collect()).await?;
         Ok(payments
             .into_iter()
-            .filter(|p| !verified_payment_ids.contains(&p.id))
+            .filter_map(|payment| {
+                let remaining = payment.payment_amount
+                    - amounts.get(&payment.id).copied().unwrap_or(Decimal::ZERO);
+                (remaining > Decimal::ZERO).then_some((payment, remaining))
+            })
             .collect())
     }
 
     fn match_invoices_payments(
         invoices: &[ap_invoice::Model],
-        available_payments: &[ap_payment::Model],
+        available_payments: &[(ap_payment::Model, Decimal)],
     ) -> (Vec<ApVerificationItemDto>, Decimal) {
         let mut verification_items = Vec::new();
         let mut total_amount = Decimal::ZERO;
-        // A.22 修复：按到期日升序排序后再核销（先清最早到期的发票，符合财务最佳实践）
-        // 原按 invoices.iter() 迭代顺序（DB 返回的 id 顺序）核销，未考虑账期优先级
+        // 行锁按主键排序，业务匹配另按到期日优先，同日以主键确定顺序。
         let mut sorted_invoices: Vec<&ap_invoice::Model> = invoices.iter().collect();
-        sorted_invoices.sort_by_key(|inv| inv.due_date);
+        sorted_invoices.sort_by_key(|inv| (inv.due_date, inv.id));
         let mut invoice_remaining: std::collections::HashMap<i32, Decimal> = invoices
             .iter()
             .map(|inv| (inv.id, inv.unpaid_amount))
             .collect();
 
-        for payment in available_payments.iter() {
-            // available_payments 已过滤掉所有有核销记录的付款，
-            // remaining 直接等于 payment_amount（无需减 verified_amount）
-            let mut remaining = payment.payment_amount;
+        for (payment, available_amount) in available_payments {
+            let mut remaining = *available_amount;
 
             if remaining <= Decimal::ZERO {
                 continue;
@@ -230,6 +259,7 @@ impl ApVerificationService {
                 use sea_orm::QuerySelect;
                 ap_invoice::Entity::find()
                     .filter(ap_invoice::Column::Id.is_in(invoice_ids))
+                    .order_by(ap_invoice::Column::Id, Order::Asc)
                     .lock_exclusive()
                     .all(txn)
                     .await?
@@ -310,6 +340,7 @@ impl ApVerificationService {
         txn: &sea_orm::DatabaseTransaction,
         invoice_ids: Vec<i32>,
         payment_ids: Vec<i32>,
+        ctx: &DataScopeContext,
     ) -> Result<
         (
             std::collections::HashMap<i32, ap_invoice::Model>,
@@ -324,6 +355,7 @@ impl ApVerificationService {
                 use sea_orm::QuerySelect;
                 ap_invoice::Entity::find()
                     .filter(ap_invoice::Column::Id.is_in(invoice_ids))
+                    .order_by(ap_invoice::Column::Id, Order::Asc)
                     .lock_exclusive()
                     .all(txn)
                     .await?
@@ -338,6 +370,7 @@ impl ApVerificationService {
                 use sea_orm::QuerySelect;
                 ap_payment::Entity::find()
                     .filter(ap_payment::Column::Id.is_in(payment_ids))
+                    .order_by(ap_payment::Column::Id, Order::Asc)
                     .lock_exclusive()
                     .all(txn)
                     .await?
@@ -345,34 +378,61 @@ impl ApVerificationService {
                     .map(|p| (p.id, p))
                     .collect()
             };
+        for invoice in invoice_map.values() {
+            Self::ensure_visible_by_scope(ctx, invoice.created_by)?;
+        }
+        for payment in payment_map.values() {
+            Self::ensure_visible_by_scope(ctx, payment.created_by)?;
+        }
         Ok((invoice_map, payment_map))
+    }
+
+    fn ensure_visible_by_scope(ctx: &DataScopeContext, created_by: i32) -> Result<(), AppError> {
+        if !check_resource_owner_by_member_scope(ctx, Some(created_by)) {
+            tracing::warn!(actor_id = ctx.user_id, owner_id = created_by, scope = ?ctx.scope, "应付核销数据范围校验拒绝");
+            return Err(AppError::permission_denied(
+                "无权访问应付核销数据（数据范围限制）",
+            ));
+        }
+        Ok(())
     }
 
     /// 验证所有核销明细的应付单和付款单，返回核销总金额
     fn validate_verify_items(
+        supplier_id: i32,
         items: &[ApVerificationItemDto],
-        invoice_map: &std::collections::HashMap<i32, ap_invoice::Model>,
-        payment_map: &std::collections::HashMap<i32, ap_payment::Model>,
+        invoice_map: &HashMap<i32, ap_invoice::Model>,
+        payment_map: &HashMap<i32, ap_payment::Model>,
+        verified_by_payment: &HashMap<i32, Decimal>,
     ) -> Result<Decimal, AppError> {
+        if items.is_empty() {
+            return Err(AppError::business("核销明细不能为空"));
+        }
+        let mut invoice_amounts = HashMap::new();
+        let mut payment_amounts = HashMap::new();
         let mut total_amount = Decimal::ZERO;
         for item in items {
-            // 验证应付单（v16 批次 44 修复：从批量查询结果获取）
+            if item.verify_amount <= Decimal::ZERO || item.verify_amount.normalize().scale() > 2 {
+                return Err(AppError::business("核销金额必须大于零且最多保留两位小数"));
+            }
             let invoice = invoice_map
                 .get(&item.invoice_id)
                 .ok_or_else(|| AppError::not_found(format!("应付单 {}", item.invoice_id)))?;
-
-            if invoice.unpaid_amount < item.verify_amount {
-                return Err(AppError::business(format!(
-                    "应付单{}未付金额{}小于核销金额{}",
-                    invoice.invoice_no, invoice.unpaid_amount, item.verify_amount
-                )));
-            }
-
-            // 验证付款单（v16 批次 44 修复：从批量查询结果获取）
             let payment = payment_map
                 .get(&item.payment_id)
                 .ok_or_else(|| AppError::not_found(format!("付款单 ID: {}", item.payment_id)))?;
-
+            if invoice.supplier_id != supplier_id || payment.supplier_id != supplier_id {
+                return Err(AppError::business("核销单、应付单和付款单的供应商必须一致"));
+            }
+            if matches!(
+                invoice.invoice_status.as_str(),
+                common::STATUS_DRAFT | common::STATUS_CANCELLED
+            ) {
+                return Err(AppError::business(format!(
+                    "应付单{}状态为{}，不可核销",
+                    invoice.invoice_no, invoice.invoice_status
+                )));
+            }
             if payment.payment_status != crate::models::status::general::payment::PAYMENT_CONFIRMED
             {
                 return Err(AppError::business(format!(
@@ -380,7 +440,26 @@ impl ApVerificationService {
                     payment.payment_no, payment.payment_status
                 )));
             }
-
+            let invoice_amount = invoice_amounts.entry(invoice.id).or_insert(Decimal::ZERO);
+            *invoice_amount += item.verify_amount;
+            if *invoice_amount > invoice.unpaid_amount {
+                return Err(AppError::business(format!(
+                    "应付单{}未付金额{}小于累计核销金额{}",
+                    invoice.invoice_no, invoice.unpaid_amount, invoice_amount
+                )));
+            }
+            let payment_amount = payment_amounts.entry(payment.id).or_insert(Decimal::ZERO);
+            *payment_amount += item.verify_amount;
+            let verified = verified_by_payment
+                .get(&payment.id)
+                .copied()
+                .unwrap_or(Decimal::ZERO);
+            if verified + *payment_amount > payment.payment_amount {
+                return Err(AppError::business(format!(
+                    "付款单{}剩余可核销金额不足",
+                    payment.payment_no
+                )));
+            }
             total_amount += item.verify_amount;
         }
         Ok(total_amount)
@@ -448,6 +527,7 @@ impl ApVerificationService {
         &self,
         req: ManualVerifyRequest,
         user_id: i32,
+        ctx: &DataScopeContext,
     ) -> Result<ap_verification::Model, AppError> {
         let txn = (*self.db).begin().await?;
 
@@ -455,10 +535,18 @@ impl ApVerificationService {
         let invoice_ids: Vec<i32> = req.items.iter().map(|i| i.invoice_id).collect();
         let payment_ids: Vec<i32> = req.items.iter().map(|i| i.payment_id).collect();
         let (invoice_map, payment_map) =
-            Self::batch_lock_invoices_and_payments(&txn, invoice_ids, payment_ids).await?;
+            Self::batch_lock_invoices_and_payments(&txn, invoice_ids, payment_ids, ctx).await?;
+        let verified_by_payment =
+            Self::verified_payment_amounts(&txn, payment_map.keys().copied().collect()).await?;
 
         // 2. 验证所有核销明细
-        let total_amount = Self::validate_verify_items(&req.items, &invoice_map, &payment_map)?;
+        let total_amount = Self::validate_verify_items(
+            req.supplier_id,
+            &req.items,
+            &invoice_map,
+            &payment_map,
+            &verified_by_payment,
+        )?;
 
         // 3. 创建核销单
         // P1 5-11 修复（批次 60）：传入外层 txn，确保单号生成与 INSERT 在同一事务内
@@ -495,9 +583,10 @@ impl ApVerificationService {
         id: i32,
         reason: String,
         user_id: i32,
+        ctx: &DataScopeContext,
     ) -> Result<ap_verification::Model, AppError> {
         let txn = (*self.db).begin().await?;
-        let verification = Self::fetch_verification_for_cancel(&txn, id).await?;
+        let verification = Self::fetch_verification_for_cancel(&txn, id, ctx).await?;
         // 审计定位维度登记：单号取本次真正被冲销那张核销单的 ap_verification.verification_no 列
         //（上一步行锁读出的这一行），不从路径 id 反推、不用 ID 拼号；原因取请求体
         // CancelVerificationRequest.reason 原样透传（同一枚值随后写进 cancelled_reason 专列）。
@@ -511,7 +600,7 @@ impl ApVerificationService {
         // 并按回退后的金额重定状态，属资金反向操作，不是把草稿单作废。
         mark_audit_high_risk(RISK_REVERSE);
         let items = Self::fetch_verification_items_for_cancel(&txn, id).await?;
-        let invoice_map = Self::lock_invoices_for_cancel(&txn, &items).await?;
+        let invoice_map = Self::lock_invoices_for_cancel(&txn, &items, ctx).await?;
         Self::restore_invoices_on_cancel(&txn, invoice_map, items, user_id).await?;
         let verification =
             Self::update_verification_to_cancelled(&txn, verification, reason, user_id).await?;
@@ -523,12 +612,14 @@ impl ApVerificationService {
     async fn fetch_verification_for_cancel(
         txn: &sea_orm::DatabaseTransaction,
         id: i32,
+        ctx: &DataScopeContext,
     ) -> Result<ap_verification::Model, AppError> {
         let verification = ap_verification::Entity::find_by_id(id)
             .lock_exclusive()
             .one(txn)
             .await?
             .ok_or_else(|| AppError::not_found(format!("核销单 ID: {}", id)))?;
+        Self::ensure_visible_by_scope(ctx, verification.created_by)?;
         if verification.verification_status == common::STATUS_CANCELLED {
             return Err(AppError::business("核销单已取消"));
         }
@@ -547,24 +638,17 @@ impl ApVerificationService {
             .map_err(Into::into)
     }
 
-    /// 取消核销：批量锁应付单（循环外批量查询并锁定，避免循环内 N+1）
+    /// 取消核销：批量锁定并校验关联应付单和付款单的当前归属。
     async fn lock_invoices_for_cancel(
         txn: &sea_orm::DatabaseTransaction,
         items: &[ap_verification_item::Model],
+        ctx: &DataScopeContext,
     ) -> Result<std::collections::HashMap<i32, ap_invoice::Model>, AppError> {
         let invoice_ids: Vec<i32> = items.iter().map(|i| i.invoice_id).collect();
-        if invoice_ids.is_empty() {
-            return Ok(std::collections::HashMap::new());
-        }
-        let map = ap_invoice::Entity::find()
-            .filter(ap_invoice::Column::Id.is_in(invoice_ids))
-            .lock_exclusive()
-            .all(txn)
-            .await?
-            .into_iter()
-            .map(|inv| (inv.id, inv))
-            .collect();
-        Ok(map)
+        let payment_ids: Vec<i32> = items.iter().map(|i| i.payment_id).collect();
+        let (invoice_map, _) =
+            Self::batch_lock_invoices_and_payments(txn, invoice_ids, payment_ids, ctx).await?;
+        Ok(invoice_map)
     }
 
     /// 取消核销：恢复应付单状态（paid_amount/unpaid_amount/invoice_status 三态恢复 + 审计）
@@ -633,26 +717,39 @@ impl ApVerificationService {
     }
 
     /// 获取核销单详情
-    pub async fn get_by_id(&self, id: i32) -> Result<ap_verification::Model, AppError> {
+    pub async fn get_by_id(
+        &self,
+        id: i32,
+        ctx: &DataScopeContext,
+    ) -> Result<ap_verification::Model, AppError> {
         let verification = ap_verification::Entity::find_by_id(id)
             .one(&*self.db)
             .await?
             .ok_or_else(|| AppError::not_found(format!("核销单 {}", id)))?;
-
+        Self::ensure_visible_by_scope(ctx, verification.created_by)?;
         Ok(verification)
     }
 
     /// 获取核销单列表
     pub async fn get_list(
         &self,
-        supplier_id: Option<i32>,
-        verification_type: Option<String>,
-        start_date: Option<NaiveDate>,
-        end_date: Option<NaiveDate>,
-        page: u64,
-        page_size: u64,
+        params: ApVerificationListQuery,
+        ctx: &DataScopeContext,
     ) -> Result<(Vec<ap_verification::Model>, u64), AppError> {
-        let mut query = ap_verification::Entity::find();
+        let ApVerificationListQuery {
+            supplier_id,
+            verification_type,
+            start_date,
+            end_date,
+            page,
+            page_size,
+        } = params;
+        let mut query = apply_data_scope(
+            ap_verification::Entity::find(),
+            ctx,
+            ap_verification::Column::CreatedBy,
+            ap_verification::Column::CreatedBy,
+        );
 
         // 筛选条件
         if let Some(sid) = supplier_id {
@@ -681,17 +778,23 @@ impl ApVerificationService {
     pub async fn get_unverified_invoices(
         &self,
         supplier_id: i32,
+        ctx: &DataScopeContext,
     ) -> Result<Vec<ap_invoice::Model>, AppError> {
-        let invoices = ap_invoice::Entity::find()
-            .filter(ap_invoice::Column::SupplierId.eq(supplier_id))
-            .filter(
-                ap_invoice::Column::InvoiceStatus
-                    .is_not_in([common::STATUS_CANCELLED, common::STATUS_DRAFT]),
-            )
-            .filter(ap_invoice::Column::UnpaidAmount.gt(Decimal::ZERO))
-            .order_by(ap_invoice::Column::DueDate, Order::Asc)
-            .all(&*self.db)
-            .await?;
+        let invoices = apply_data_scope(
+            ap_invoice::Entity::find(),
+            ctx,
+            ap_invoice::Column::CreatedBy,
+            ap_invoice::Column::CreatedBy,
+        )
+        .filter(ap_invoice::Column::SupplierId.eq(supplier_id))
+        .filter(
+            ap_invoice::Column::InvoiceStatus
+                .is_not_in([common::STATUS_CANCELLED, common::STATUS_DRAFT]),
+        )
+        .filter(ap_invoice::Column::UnpaidAmount.gt(Decimal::ZERO))
+        .order_by(ap_invoice::Column::DueDate, Order::Asc)
+        .all(&*self.db)
+        .await?;
 
         Ok(invoices)
     }
@@ -700,32 +803,26 @@ impl ApVerificationService {
     pub async fn get_unverified_payments(
         &self,
         supplier_id: i32,
+        ctx: &DataScopeContext,
     ) -> Result<Vec<ap_payment::Model>, AppError> {
-        let payments = ap_payment::Entity::find()
-            .filter(ap_payment::Column::SupplierId.eq(supplier_id))
-            .filter(
-                ap_payment::Column::PaymentStatus
-                    .eq(crate::models::status::general::payment::PAYMENT_CONFIRMED),
-            )
-            .order_by(ap_payment::Column::PaymentDate, Order::Asc)
-            .all(&*self.db)
-            .await?;
+        let payments = apply_data_scope(
+            ap_payment::Entity::find(),
+            ctx,
+            ap_payment::Column::CreatedBy,
+            ap_payment::Column::CreatedBy,
+        )
+        .filter(ap_payment::Column::SupplierId.eq(supplier_id))
+        .filter(
+            ap_payment::Column::PaymentStatus
+                .eq(crate::models::status::general::payment::PAYMENT_CONFIRMED),
+        )
+        .order_by(ap_payment::Column::PaymentDate, Order::Asc)
+        .all(&*self.db)
+        .await?;
 
-        // v11 批次 37 修复：批量查询所有付款单的核销明细，按 payment_id 分组求和，避免循环内逐个查询（N+1）
-        let payment_ids: Vec<i32> = payments.iter().map(|p| p.id).collect();
-        let verified_items = if payment_ids.is_empty() {
-            Vec::new()
-        } else {
-            ap_verification_item::Entity::find()
-                .filter(ap_verification_item::Column::PaymentId.is_in(payment_ids))
-                .all(&*self.db)
-                .await?
-        };
-        let mut verified_map: std::collections::HashMap<i32, Decimal> =
-            std::collections::HashMap::new();
-        for item in &verified_items {
-            *verified_map.entry(item.payment_id).or_insert(Decimal::ZERO) += item.verify_amount;
-        }
+        let verified_map =
+            Self::verified_payment_amounts(&*self.db, payments.iter().map(|p| p.id).collect())
+                .await?;
 
         // 过滤掉已核销的付款单
         let result = payments
@@ -742,6 +839,15 @@ impl ApVerificationService {
 // =====================================================
 // 数据传输对象（DTO）
 // =====================================================
+
+pub struct ApVerificationListQuery {
+    pub supplier_id: Option<i32>,
+    pub verification_type: Option<String>,
+    pub start_date: Option<NaiveDate>,
+    pub end_date: Option<NaiveDate>,
+    pub page: u64,
+    pub page_size: u64,
+}
 
 /// 核销明细 DTO
 #[derive(Debug, Clone, Serialize, Deserialize)]

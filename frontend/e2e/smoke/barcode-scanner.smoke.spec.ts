@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('barcode-scanner 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/barcode-scanner');
+    await gotoWithRetry(page, '/logistics?workspace_tab=scanner');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

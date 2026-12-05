@@ -341,8 +341,7 @@ const filters = reactive({
   status: undefined as QuotationStatus | undefined,
 });
 
-// 批次 268：接入 useTableApi，消除手写 pagination + loadData 重复
-// API 返回兼容数组或 { list/items, total }，useTableApi detectList 自动探测
+// 报价列表数据由 useTableApi 统一取数；后端出参为 PaginatedResponse{items,total,page,page_size}
 const {
   data: quotations,
   loading,
@@ -353,8 +352,9 @@ const {
   setQueryParam,
 } = useTableApi<QuotationResponseDto>({
   url: '/quotations',
-  // 钉到后端真实键（quotation_handler::list_quotations → ListQuotationsResponse{ list, total }）
-  listKey: 'list',
+  // 后端 list_quotations 只输出 items；strictListKey 禁止旧 list 键误命中
+  listKey: 'items',
+  strictListKey: true,
   onError: (e: unknown) =>
     ElMessage.error(
       (e instanceof Error ? e.message : String(e)) || t('quotations.list.loadFailed')
@@ -374,9 +374,11 @@ async function loadCustomers() {
     // 后端返回 PaginatedResponse { items, total }，兼容历史 list 字段
     const payload = res.data as {
       items?: Array<{ id: number; customer_name?: string; name?: string }>;
-      list?: Array<{ id: number; customer_name?: string; name?: string }>;
     } | null;
-    customers.value = payload?.items || payload?.list || [];
+    if (!Array.isArray(payload?.items)) {
+      throw new Error('[quotations] customer list response missing items');
+    }
+    customers.value = payload.items;
   } catch (error) {
     logAuxLoadFailure(t('quotations.list.customerLoadFailed'), error);
     customers.value = [];
@@ -561,9 +563,11 @@ const showExpiring = async (expired: boolean) => {
   expiringRows.value = [];
   try {
     const res = expired ? await getExpiredQuotationList() : await getExpiringQuotationList();
-    const d = res.data as unknown as
-      QuotationResponseDto[] | { list?: QuotationResponseDto[]; items?: QuotationResponseDto[] };
-    expiringRows.value = Array.isArray(d) ? d : d?.list || d?.items || [];
+    const d = res.data as unknown;
+    if (!Array.isArray(d)) {
+      throw new Error('[quotations] expiring/expired response must be an array');
+    }
+    expiringRows.value = d as QuotationResponseDto[];
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('common.failed'));

@@ -304,9 +304,14 @@ pub async fn list_outsourcing_receipts(
 /// POST /api/v1/erp/outsourcing-receipts - 创建委外收回单
 pub async fn create_outsourcing_receipt(
     State(state): State<AppState>,
+    auth: AuthContext,
     Json(req): Json<CreateOutsourcingReceiptRequest>,
 ) -> Result<Json<ApiResponse<outsourcing_receipt::Model>>, AppError> {
-    let model = receipt_service(&state).create(req).await?;
+    // 认证身份必须落库为创建归属：写 NULL 会让列表/详情/追溯按归属人判定时判成"无主"，
+    // 审计也无从追责（本 handler 已由 auth 中间件保证有身份，这里恒为 Some）。
+    let model = receipt_service(&state)
+        .create(req, Some(auth.user_id))
+        .await?;
     Ok(Json(ApiResponse::success(model)))
 }
 

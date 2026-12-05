@@ -177,6 +177,8 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
       'GET',
       '/color-cards/issues?page=1&page_size=1'
     );
+    // 领用单列表必须返回数组结构（无数据时至少是空数组），这是一条真实判定。
+    expect(Array.isArray(issues.items), '色卡领用单列表应返回 items 数组').toBe(true);
     const issueId = issues.items?.[0]?.id;
     if (issueId) {
       await apiCallRaw(page, 'GET', `/color-cards/issues/${issueId}`);
@@ -296,7 +298,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   });
 
   test('色卡价格列表 UI：表格+搜索+新建跳转', async ({ page }) => {
-    await page.goto(`${BASE_URL}/color-prices/list`);
+    await page.goto(`${BASE_URL}/color-cards/list?workspace_tab=color-prices`);
     await page.waitForTimeout(3000);
     await activeWorkspacePane(page).waitFor({ state: 'visible', timeout: 30_000 });
     // 验证新建价格按钮
@@ -312,7 +314,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   });
 
   test('色卡价格批量调价 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/color-prices/batch-adjust`);
+    await page.goto(`${BASE_URL}/color-cards/list?workspace_tab=batch-adjust`);
     await page.waitForTimeout(3000);
     // isVisible 立即返回，组件异步挂载可能尚未渲染 → 改用 waitFor 等待可见
     const container = activeWorkspacePane(page);
@@ -322,7 +324,7 @@ test.describe('色卡+色卡价格：API 端点 + 真实 UI 交互', () => {
   });
 
   test('色卡借出记录 UI 页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/color-cards/issues`);
+    await page.goto(`${BASE_URL}/color-cards/list?workspace_tab=issues`);
     // 页面 el-tabs 默认 activeTab='issue'（发放表单，views/color-cards/issues.vue:385），
     // "发放中"（:94-177）与"历史"（:180+）两张 el-table 在未激活的 pane 里（display:none），
     // 不切 tab 直接等表格必然拿到 hidden/超时。先真实点击"发放中"tab，再断该 pane 内真实列。

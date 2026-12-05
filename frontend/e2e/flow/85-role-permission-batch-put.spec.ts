@@ -128,7 +128,7 @@ function trackGrantRequests(page: Page): {
 
 /** 进角色管理页，按角色名打开其权限配置对话框 */
 async function openPermissionDialog(page: Page, roleName: string): Promise<Locator> {
-  await page.goto(`${BASE_URL}/roles`);
+  await page.goto(`${BASE_URL}/users?workspace_tab=roles`);
   const table = page.locator('.el-table[aria-label="角色列表"]').first();
   await table.waitFor({ state: 'visible', timeout: 30_000 });
   const row = table

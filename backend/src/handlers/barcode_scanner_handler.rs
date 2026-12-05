@@ -13,6 +13,7 @@ use crate::models::inventory_piece;
 // 批次 236 v13 P1-1：库存裁片状态常量接入（规则 0）
 use crate::models::status::inventory_piece as piece_status;
 use crate::services::scan_inbound::{ScanInboundCommand, register_scanned_roll};
+use crate::utils::data_scope::{apply_data_scope, check_resource_owner_by_member_scope};
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 
@@ -53,6 +54,7 @@ pub struct ScanHistoryQuery {
 
 pub async fn scan_to_ship_get(
     State(state): State<AppState>,
+    auth: AuthContext,
     Query(query): Query<ScanToShipQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     // 如果没有 barcode 参数，返回扫码记录列表
@@ -73,18 +75,20 @@ pub async fn scan_to_ship_get(
     let order_id = query
         .order_id
         .ok_or_else(|| AppError::validation_displayable("扫码发货缺少 order_id 参数"))?;
-    scan_to_ship_impl(state, barcode, order_id).await
+    scan_to_ship_impl(state, &auth, barcode, order_id).await
 }
 
 pub async fn scan_to_ship_post(
     State(state): State<AppState>,
+    auth: AuthContext,
     Json(req): Json<ScanToShipRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
-    scan_to_ship_impl(state, req.barcode, req.order_id).await
+    scan_to_ship_impl(state, &auth, req.barcode, req.order_id).await
 }
 
 async fn scan_to_ship_impl(
     state: AppState,
+    auth: &AuthContext,
     barcode: String,
     _order_id: i32,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
@@ -95,6 +99,21 @@ async fn scan_to_ship_impl(
         .one(&txn)
         .await?
         .ok_or_else(|| AppError::not_found("未找到该条码对应的布卷"))?;
+
+    // 扫码出库与列表/拆匹共用归属判据，受限范围不得发货他人或无主布卷。
+    let ctx = auth.to_data_scope_context();
+    if !check_resource_owner_by_member_scope(&ctx, piece.created_by) {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            piece_id = piece.id,
+            resource_owner = ?piece.created_by,
+            "拒绝扫码出库：布卷归属不在调用方数据范围内"
+        );
+        return Err(AppError::permission_denied(
+            "无权对该布卷扫码出库（数据范围限制）",
+        ));
+    }
 
     if piece.status == piece_status::SHIPPED {
         return Err(AppError::bad_request("该布卷已发货"));
@@ -118,7 +137,7 @@ async fn scan_to_ship_impl(
 pub async fn scan_inventory(
     State(state): State<AppState>,
     Query(params): Query<ScanInventoryParams>,
-    _auth: AuthContext,
+    auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let barcode = params
         .barcode
@@ -129,6 +148,22 @@ pub async fn scan_inventory(
         .one(&*state.db)
         .await?
         .ok_or_else(|| AppError::not_found("未找到该条码对应的布卷"))?;
+
+    // 扫码盘库读详情与发货/列表共用归属判据：受限范围不得读取他人或无主布卷。
+    // 无主布卷（created_by 为 None）在 Self/Dept 下被拒绝，All 放行，与单行门同源。
+    let ctx = auth.to_data_scope_context();
+    if !check_resource_owner_by_member_scope(&ctx, piece.created_by) {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            piece_id = piece.id,
+            resource_owner = ?piece.created_by,
+            "拒绝扫码盘库读取：布卷归属不在调用方数据范围内"
+        );
+        return Err(AppError::permission_denied(
+            "无权读取该布卷详情（数据范围限制）",
+        ));
+    }
 
     Ok(Json(ApiResponse::success(serde_json::json!({
         "barcode": piece.barcode,
@@ -156,6 +191,7 @@ pub struct ShipByPieceNoRequest {
 /// batch-13 P3: 按匹号发货
 pub async fn ship_by_piece_no(
     State(state): State<AppState>,
+    auth: AuthContext,
     Json(req): Json<ShipByPieceNoRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let txn = state.db.begin().await?;
@@ -165,6 +201,21 @@ pub async fn ship_by_piece_no(
         .one(&txn)
         .await?
         .ok_or_else(|| AppError::not_found("未找到该匹号对应的布卷"))?;
+
+    // 按匹发货与列表/拆匹共用归属判据，受限范围不得发货他人或无主布卷。
+    let ctx = auth.to_data_scope_context();
+    if !check_resource_owner_by_member_scope(&ctx, piece.created_by) {
+        tracing::warn!(
+            actor = auth.user_id,
+            scope = ctx.scope.as_str(),
+            piece_id = piece.id,
+            resource_owner = ?piece.created_by,
+            "拒绝按匹发货：布卷归属不在调用方数据范围内"
+        );
+        return Err(AppError::permission_denied(
+            "无权对该布卷按匹发货（数据范围限制）",
+        ));
+    }
 
     if piece.status == piece_status::SHIPPED {
         return Err(AppError::bad_request("该布卷已发货"));
@@ -188,14 +239,22 @@ pub async fn ship_by_piece_no(
 pub async fn scan_history(
     State(state): State<AppState>,
     Query(params): Query<ScanHistoryQuery>,
-    _auth: AuthContext,
+    auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     // 页码采用 1-based 约定，与全局分页契约保持一致
     let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
     // v11 批次 36 修复：page_size clamp 防止 DoS（用户传超大值导致内存爆炸）
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
 
-    let mut query = inventory_piece::Entity::find();
+    let data_scope_ctx = auth.to_data_scope_context();
+    // 扫码历史与匹号列表共用归属判据（inventory_piece 无 department_id 列，
+    // owner/dept 两列均传 CreatedBy）；过滤在构造处下推，total 取自同一 paginator。
+    let mut query = apply_data_scope(
+        inventory_piece::Entity::find(),
+        &data_scope_ctx,
+        inventory_piece::Column::CreatedBy,
+        inventory_piece::Column::CreatedBy,
+    );
 
     // v11 批次 153 P2-A：接入 scan_type filter（精确匹配 scan_type 列）
     if let Some(scan_type) = &params.scan_type {
@@ -242,12 +301,23 @@ pub async fn scan_history(
 /// 扫码统计：按状态统计库存匹数
 pub async fn scan_statistics(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     use sea_orm::QuerySelect;
     use sea_orm::sea_query::Expr;
 
-    let row = inventory_piece::Entity::find()
+    let data_scope_ctx = auth.to_data_scope_context();
+    // 扫码统计与匹号列表/发货共用归属判据（inventory_piece 无 department_id 列，
+    // owner/dept 两列均传 CreatedBy）。下推在 select_only 之前，聚合口径与可见行同源，
+    // 受限范围不得汇总他人或无主布卷。
+    let base_query = apply_data_scope(
+        inventory_piece::Entity::find(),
+        &data_scope_ctx,
+        inventory_piece::Column::CreatedBy,
+        inventory_piece::Column::CreatedBy,
+    );
+
+    let row = base_query
         .select_only()
         .column_as(
             Expr::cust(format!(

@@ -194,7 +194,7 @@ test.describe('供应商对比页签端到端', () => {
     supplierNames = [await readSupplierName(page, idA), await readSupplierName(page, idB)];
 
     // 3) 进评估管理并切到对比页签
-    await safeGoto(page, '/supplier-evaluation');
+    await safeGoto(page, '/supplier?workspace_tab=evaluation');
     await page.waitForTimeout(500);
     await assertPageHealthy(page, collector, {
       consoleNoisePatterns: BROWSER_NETWORK_NOISE,
@@ -262,7 +262,7 @@ test.describe('供应商对比页签端到端', () => {
   test('未选供应商就点开始对比给出选择提示', async ({ page }) => {
     const collector = trackPageHealth(page);
 
-    await safeGoto(page, '/supplier-evaluation');
+    await safeGoto(page, '/supplier?workspace_tab=evaluation');
     await page.waitForTimeout(500);
     await assertPageHealthy(page, collector, {
       consoleNoisePatterns: BROWSER_NETWORK_NOISE,

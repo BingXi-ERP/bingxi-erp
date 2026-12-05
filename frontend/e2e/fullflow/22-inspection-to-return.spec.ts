@@ -215,7 +215,7 @@ async function createInspectionViaUI(
   rcvNo: string,
   anchors: { rcvId: number; poId: number; supplierId: number }
 ): Promise<{ id: number; inspection_no: string; notes: unknown }> {
-  await page.goto('/purchase-inspection');
+  await page.goto('/purchase?workspace_tab=inspections');
   const createBtn = page.getByRole('button', { name: '新建检验单', exact: true });
   await expect(createBtn).toBeVisible({ timeout: 30_000 });
   await createBtn.click();

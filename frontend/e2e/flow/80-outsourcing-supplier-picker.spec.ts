@@ -112,7 +112,7 @@ test.describe('委外新建单供应商可搜索选择器端到端', () => {
     createdSupplierCode = row!.supplier_code ?? '';
 
     // 2. 导航到委外管理页并断言页面健康
-    await safeGoto(page, '/outsourcing');
+    await safeGoto(page, '/purchase?workspace_tab=outsourcing');
     await page.waitForTimeout(500);
     await assertPageHealthy(page, collector, {
       consoleNoisePatterns: BROWSER_NETWORK_NOISE,
@@ -178,7 +178,7 @@ test.describe('委外新建单供应商可搜索选择器端到端', () => {
 
   test('负向：不选供应商直接提交被必填拦截且不建单', async ({ page }) => {
     trackPageHealth(page);
-    await safeGoto(page, '/outsourcing');
+    await safeGoto(page, '/purchase?workspace_tab=outsourcing');
     await page.waitForTimeout(500);
 
     const dialog = await openDialog(page, '新建委外单');

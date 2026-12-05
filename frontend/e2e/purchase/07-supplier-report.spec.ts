@@ -24,7 +24,7 @@ test.describe('07 供应商评估（真实视图）', () => {
   });
 
   test('07-01 供应商评估页可访问并渲染主 Tab', async ({ page }) => {
-    await page.goto('/supplier-evaluation');
+    await page.goto('/supplier?workspace_tab=evaluation');
     await expect(page.getByText('供应商评估管理').first()).toBeVisible();
     await expect(page.getByRole('tab', { name: '评估记录' })).toBeVisible();
     await expect(page.getByRole('tab', { name: '供应商排名' })).toBeVisible();
@@ -32,7 +32,7 @@ test.describe('07 供应商评估（真实视图）', () => {
   });
 
   test('07-02 供应商排名 Tab 可刷新并渲染排名表', async ({ page }) => {
-    await page.goto('/supplier-evaluation');
+    await page.goto('/supplier?workspace_tab=evaluation');
     await page.getByRole('tab', { name: '供应商排名' }).click();
     // aria-label='供应商排名列表' 落在 el-table 根 div 上（Vue 属性透传），内层 <table> 无此名称，
     // 故 getByRole('table',{name}) 无法命中；改用属性选择器定位包装元素再查内部列头
@@ -47,7 +47,7 @@ test.describe('07 供应商评估（真实视图）', () => {
   });
 
   test('07-03 评估指标 Tab 渲染指标编码列', async ({ page }) => {
-    await page.goto('/supplier-evaluation');
+    await page.goto('/supplier?workspace_tab=evaluation');
     await page.getByRole('tab', { name: '评估指标' }).click();
     // 指标 Tab 表格根 div 带 aria-label='评估指标列表'（index.vue:130）。
     // 记录 Tab 也有一列 label 同为 '指标名称'（column.indicatorName），且记录 pane 停用时
@@ -59,7 +59,7 @@ test.describe('07 供应商评估（真实视图）', () => {
   });
 
   test('07-04 评估记录 Tab 提供新建评估入口', async ({ page }) => {
-    await page.goto('/supplier-evaluation');
+    await page.goto('/supplier?workspace_tab=evaluation');
     // '新建评估' 按钮在“评估记录”“评估管理”两个工具栏各有一个；默认停“评估记录” Tab，取其首个可见者
     await expect(page.getByRole('button', { name: '新建评估' }).first()).toBeVisible();
   });

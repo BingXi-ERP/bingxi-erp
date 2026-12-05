@@ -201,32 +201,38 @@ pub async fn get_stats(
 }
 
 /// GET /api/v1/erp/sales-analysis/product-ranking - 产品销售排名
+/// 现算 `sales_orders`，数据范围由登录者身份注入，避免跨账号越权汇总他人销售。
 pub async fn get_product_ranking(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Query(params): Query<ProductRankingParams>,
 ) -> Result<
     Json<ApiResponse<Vec<crate::services::sales_analysis_service::ProductRankingItem>>>,
     AppError,
 > {
-    info!("正在获取产品销售排名");
+    info!("用户 {} 正在获取产品销售排名", auth.user_id);
     let service = SalesAnalysisService::new(state.db.clone());
-    let list = service.product_ranking(params).await?;
+    let list = service
+        .product_ranking(params, auth.to_data_scope_context(), state.cache.clone())
+        .await?;
     Ok(Json(ApiResponse::success(list)))
 }
 
 /// GET /api/v1/erp/sales-analysis/customer-ranking - 客户销售排名
+/// 现算 `sales_orders`，数据范围由登录者身份注入，避免跨账号越权汇总他人销售。
 pub async fn get_customer_ranking(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Query(params): Query<CustomerRankingParams>,
 ) -> Result<
     Json<ApiResponse<Vec<crate::services::sales_analysis_service::CustomerRankingItem>>>,
     AppError,
 > {
-    info!("正在获取客户销售排名");
+    info!("用户 {} 正在获取客户销售排名", auth.user_id);
     let service = SalesAnalysisService::new(state.db.clone());
-    let list = service.customer_ranking(params).await?;
+    let list = service
+        .customer_ranking(params, auth.to_data_scope_context(), state.cache.clone())
+        .await?;
     Ok(Json(ApiResponse::success(list)))
 }
 

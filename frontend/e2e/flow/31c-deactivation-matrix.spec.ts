@@ -346,7 +346,7 @@ test.describe.serial('P0 停用矩阵：编辑弹窗 UI 切状态→API 回读�
     expect(id, '[31c-部门] 自建部门未返回 id，POST /departments 前置失败').toBeTruthy();
     console.log(`[31c-部门] 创建成功 id=${id}`);
 
-    const opened = await openEditDialog(page, '/departments', name);
+    const opened = await openEditDialog(page, '/users?workspace_tab=departments', name);
     expect(opened, `[31c-部门] 无法打开自建部门 ${name} 编辑弹窗：${editFailReason}`).toBe(true);
     const toggled = await toggleStatusInDialog(page, '停用', /确定|确认|保存/);
     expect(toggled, '[31c-部门] 编辑弹窗内未找到/未能切换「停用」状态控件').toBe(true);

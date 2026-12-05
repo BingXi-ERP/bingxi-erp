@@ -158,7 +158,7 @@ test.describe.serial('69 职业健康合规：危害监测 + 体检档案 + PPE 
   });
 
   test('69-01 页面可达 + 三列表端点严格健康 + Tab 渲染（404/403 即判红）', async ({ page }) => {
-    await page.goto(`${BASE_URL}/occupational-health`);
+    await page.goto(`${BASE_URL}/wage?workspace_tab=occupational-health`);
     await expect(page.getByRole('tab', { name: '职业健康体检', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: '危害因素监测', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: '劳保用品发放', exact: true })).toBeVisible();
@@ -336,7 +336,7 @@ test.describe.serial('69 职业健康合规：危害监测 + 体检档案 + PPE 
     ).toBe(false);
 
     // UI 列表回读：页面 mount 即 GET 三列表（unwrapList 读 data.list）
-    await page.goto(`${BASE_URL}/occupational-health`);
+    await page.goto(`${BASE_URL}/wage?workspace_tab=occupational-health`);
     await page.getByRole('tab', { name: '危害因素监测', exact: true }).click();
 
     // 先用表内唯一锚点（首列 ID = 本用例自建行）定位，再断**该行渲染出来的单元格内容**：
@@ -527,7 +527,7 @@ test.describe.serial('69 职业健康合规：危害监测 + 体检档案 + PPE 
     expect(expHit?.level, '已过期应分级 Expired').toBe('Expired');
 
     // UI 列表回读（体检 Tab 默认页；exam_organization 唯一值可见）
-    await page.goto(`${BASE_URL}/occupational-health`);
+    await page.goto(`${BASE_URL}/wage?workspace_tab=occupational-health`);
     const orgText = String(preRec.exam_organization);
     const examRow = page.locator('.el-table__row').filter({ hasText: orgText }).first();
     await expect(examRow, `体检表格应回读机构 ${orgText}`).toBeVisible({ timeout: 15_000 });
@@ -694,7 +694,7 @@ test.describe.serial('69 职业健康合规：危害监测 + 体检档案 + PPE 
 
     // UI 列表回读（劳保 Tab；唯一 ppe_name 可见）——注意页面"过期扫描"按钮是假按钮（缺陷③），
     // 不在 UI 点击它，只验证真实数据经 GET 渲染进表格
-    await page.goto(`${BASE_URL}/occupational-health`);
+    await page.goto(`${BASE_URL}/wage?workspace_tab=occupational-health`);
     await page.getByRole('tab', { name: '劳保用品发放', exact: true }).click();
     const ppeName = String(dist.data?.ppe_name);
     const ppeRow = page.locator('.el-table__row').filter({ hasText: ppeName }).first();

@@ -94,7 +94,7 @@ test.describe.serial('60 环保合规：排污许可证 + 污染物监测 + 固�
   });
 
   test('60-01 页面可达 + 已注册端点严格健康（404/403 即判红）', async ({ page }) => {
-    await page.goto(`${BASE_URL}/environmental-compliance`);
+    await page.goto(`${BASE_URL}/business-trace?workspace_tab=environmental`);
     await expect(page.getByRole('tab', { name: '排污许可证', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: '污染物监测', exact: true })).toBeVisible();
 
@@ -158,7 +158,7 @@ test.describe.serial('60 环保合规：排污许可证 + 污染物监测 + 固�
     page,
   }) => {
     const permitNo = genCode('E2E-PP');
-    await page.goto(`${BASE_URL}/environmental-compliance`);
+    await page.goto(`${BASE_URL}/business-trace?workspace_tab=environmental`);
     await page.getByRole('button', { name: '新建许可证' }).click();
     const dialog = page.getByRole('dialog', { name: '新建排污许可证' });
     await expect(dialog).toBeVisible();
@@ -225,7 +225,7 @@ test.describe.serial('60 环保合规：排污许可证 + 污染物监测 + 固�
     });
     const id = Number(created.id);
 
-    await page.goto(`${BASE_URL}/environmental-compliance`);
+    await page.goto(`${BASE_URL}/business-trace?workspace_tab=environmental`);
     const row = page.locator('.el-table__row').filter({ hasText: permitNo }).first();
     await expect(row, `撤销前列表应可见许可证 ${permitNo}`).toBeVisible({ timeout: 15_000 });
     await row.getByRole('button', { name: '撤销' }).click();
@@ -296,7 +296,7 @@ test.describe.serial('60 环保合规：排污许可证 + 污染物监测 + 固�
   }) => {
     const point = genCode('E2E-MP');
     const monitoringTime = new Date().toISOString();
-    await page.goto(`${BASE_URL}/environmental-compliance`);
+    await page.goto(`${BASE_URL}/business-trace?workspace_tab=environmental`);
     await page.getByRole('tab', { name: '污染物监测', exact: true }).click();
     await page.getByRole('button', { name: '新建监测记录' }).click();
     const dialog = page.getByRole('dialog', { name: '新建监测记录' });

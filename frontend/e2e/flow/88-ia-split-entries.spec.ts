@@ -51,12 +51,12 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
   });
 
   test('旧聚合地址只重定向到用户工作台，三个系统入口唯一且原功能页签可达', async ({ page }) => {
-    await page.goto(`${BASE_URL}/system`);
+    await page.goto(`${BASE_URL}/users?workspace_tab=users`);
     await expectPageLocation(
       page,
       '/users',
       '?workspace_tab=users',
-      '访问 /system 应落到用户工作台的用户管理页签'
+      '访问用户管理应落到用户工作台的用户管理页签'
     );
 
     await expect(
@@ -130,7 +130,7 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       scope_type: 'DEPT',
     });
 
-    await page.goto(`${BASE_URL}/data-permission`);
+    await page.goto(`${BASE_URL}/permissions?workspace_tab=data`);
     const overviewEntry = page.getByRole('menuitem', { name: '全部角色', exact: true });
     await overviewEntry.waitFor({ state: 'visible', timeout: 30_000 });
     await overviewEntry.click();

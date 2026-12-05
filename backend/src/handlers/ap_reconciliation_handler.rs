@@ -43,6 +43,8 @@ pub async fn list_reconciliations(
     );
 
     let service = ApReconciliationService::new(state.db.clone());
+    // 行级数据范围：构造 ctx 下推 created_by 归属过滤，分页 total 与可见集一致
+    let ctx = auth.to_data_scope_context();
     let (reconciliations, total) = service
         .get_list(
             params.supplier_id,
@@ -51,6 +53,7 @@ pub async fn list_reconciliations(
             params.end_date,
             params.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
             params.page_size.unwrap_or(20).clamp(1, 100),
+            &ctx,
         )
         .await?;
 
@@ -75,7 +78,9 @@ pub async fn get_reconciliation(
     info!("用户 {} 查询对账单详情 ID: {}", auth.username, id);
 
     let service = ApReconciliationService::new(state.db.clone());
-    let reconciliation = service.get_by_id(id).await?;
+    // 行级数据范围归属门：跨范围对账单返回 403 而非整实体
+    let ctx = auth.to_data_scope_context();
+    let reconciliation = service.get_by_id(id, &ctx).await?;
 
     info!(
         "用户 {} 查询对账单详情成功：{}",
@@ -105,7 +110,11 @@ pub async fn generate_reconciliation(
     })?;
 
     let service = ApReconciliationService::new(state.db.clone());
-    let reconciliation = service.generate_reconciliation(req, auth.user_id).await?;
+    // 生成侧数据范围：汇总候选按 ctx 下推，Self/Dept 只汇总可见应付/付款
+    let ctx = auth.to_data_scope_context();
+    let reconciliation = service
+        .generate_reconciliation(req, auth.user_id, &ctx)
+        .await?;
 
     info!(
         "用户 {} 生成对账单成功：{}",
@@ -127,7 +136,10 @@ pub async fn confirm_reconciliation(
     info!("用户 {} 确认对账单 ID: {}", auth.username, id);
 
     let service = ApReconciliationService::new(state.db.clone());
-    let reconciliation = service.confirm_reconciliation(id, auth.user_id).await?;
+    let ctx = auth.to_data_scope_context();
+    let reconciliation = service
+        .confirm_reconciliation(id, auth.user_id, &ctx)
+        .await?;
 
     info!(
         "用户 {} 确认对账单成功：{}",
@@ -159,7 +171,8 @@ pub async fn dispute_reconciliation(
     );
 
     let service = ApReconciliationService::new(state.db.clone());
-    let reconciliation = service.dispute(id, req.reason, auth.user_id).await?;
+    let ctx = auth.to_data_scope_context();
+    let reconciliation = service.dispute(id, req.reason, auth.user_id, &ctx).await?;
 
     info!(
         "用户 {} 提出对账单争议成功：{}",
@@ -184,7 +197,10 @@ pub async fn get_supplier_summary(
     );
 
     let service = ApReconciliationService::new(state.db.clone());
-    let summary = service.get_supplier_summary(params.supplier_id).await?;
+    let ctx = auth.to_data_scope_context();
+    let summary = service
+        .get_supplier_summary(params.supplier_id, &ctx)
+        .await?;
 
     info!("User {} query supplier AP summary success", auth.username);
 
@@ -211,8 +227,9 @@ pub async fn auto_reconcile_all(
     );
 
     let service = ApReconciliationService::new(state.db.clone());
+    let ctx = auth.to_data_scope_context();
     let results = service
-        .auto_reconcile_all(req.start_date, req.end_date, auth.user_id)
+        .auto_reconcile_all(req.start_date, req.end_date, auth.user_id, &ctx)
         .await?;
 
     let success_count = results
@@ -247,7 +264,8 @@ pub async fn get_invoice_relations(
     );
 
     let service = ApReconciliationService::new(state.db.clone());
-    let relations = service.get_invoice_relations(invoice_id).await?;
+    let ctx = auth.to_data_scope_context();
+    let relations = service.get_invoice_relations(invoice_id, &ctx).await?;
 
     Ok(Json(ApiResponse::success(serde_json::to_value(relations)?)))
 }

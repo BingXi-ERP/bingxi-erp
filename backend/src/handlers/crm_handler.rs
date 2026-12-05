@@ -1849,37 +1849,40 @@ pub async fn get_customer_clv(
 /// GET /api/v1/erp/crm/opportunities/forecast-accuracy - 预测准确性分析
 pub async fn get_forecast_accuracy(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Query(params): Query<ForecastAccuracyQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let service = CrmService::new(state.db.clone());
     let now = chrono::Utc::now();
     let year = params.year.unwrap_or(now.year());
     let month = params.month.unwrap_or(now.month());
-    let result = service.forecast_accuracy(year, month).await?;
+    let result = service.forecast_accuracy(year, month, Some(&ctx)).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(result)?)))
 }
 
 /// GET /api/v1/erp/crm/opportunities/weighted-forecast - 加权销售预测
 pub async fn get_weighted_forecast(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Query(params): Query<OwnerQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let service = CrmService::new(state.db.clone());
-    let result = service.weighted_forecast(params.owner_id).await?;
+    let result = service.weighted_forecast(&ctx, params.owner_id).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(result)?)))
 }
 
 /// GET /api/v1/erp/crm/opportunities/conversion-rate - 转化率分析
 pub async fn get_conversion_rate(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Query(params): Query<MonthsBackQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let service = CrmService::new(state.db.clone());
     let result = service
-        .conversion_rate_analysis(params.months_back.unwrap_or(12))
+        .conversion_rate_analysis(params.months_back.unwrap_or(12), Some(&ctx))
         .await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(result)?)))
 }
@@ -1887,12 +1890,13 @@ pub async fn get_conversion_rate(
 /// GET /api/v1/erp/crm/opportunities/sales-funnel - 销售漏斗报告
 pub async fn get_sales_funnel(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Query(params): Query<FunnelDateQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    let ctx = auth.to_data_scope_context();
     let service = CrmService::new(state.db.clone());
     let result = service
-        .sales_funnel_report(params.start_date, params.end_date)
+        .sales_funnel_report(params.start_date, params.end_date, Some(&ctx))
         .await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(result)?)))
 }

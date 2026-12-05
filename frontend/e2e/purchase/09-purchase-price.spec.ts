@@ -90,7 +90,7 @@ test.describe('09 采购价格', () => {
   });
 
   test('09-01 进入采购价格列表页', async ({ page }) => {
-    await page.goto('/purchase-price');
+    await page.goto('/purchase?workspace_tab=prices');
     await expect(page.locator(PURCHASE_PANE).getByText('采购价格管理')).toBeVisible({
       timeout: 30000,
     });
@@ -103,7 +103,7 @@ test.describe('09 采购价格', () => {
   test('09-02 新建采购价格（UI 建单 → 列表按 product_id 检索 + 详情回读确认落库）', async ({
     page,
   }) => {
-    await page.goto('/purchase-price');
+    await page.goto('/purchase?workspace_tab=prices');
     await expect(page.locator(PURCHASE_PANE).getByText('采购价格管理')).toBeVisible({
       timeout: 30000,
     });
@@ -183,7 +183,7 @@ test.describe('09 采购价格', () => {
   }) => {
     const { id, price } = await seedPendingPrice(page);
 
-    await page.goto('/purchase-price');
+    await page.goto('/purchase?workspace_tab=prices');
     await expect(page.locator(PURCHASE_PANE).getByText('采购价格管理')).toBeVisible({
       timeout: 30000,
     });

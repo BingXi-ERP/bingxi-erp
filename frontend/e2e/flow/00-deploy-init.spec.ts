@@ -362,7 +362,7 @@ test.describe.serial('Shard 0: 部署初始化 + 基础数据（面料规格版�
         const list = await apiCallRaw<{ items: Array<{ id: number }> }>(
           page,
           'GET',
-          '/greige-fabrics?page=1&page_size=1'
+          '/production/greige-fabrics?page=1&page_size=1'
         );
         ctx.greigeFabricId = list.items?.[0]?.id;
       } catch (e) {

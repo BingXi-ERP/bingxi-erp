@@ -6,10 +6,10 @@ import { gotoWithRetry } from './_goto';
 // 列表页以页头标题（各页自身的 h2）加表格作为内容判据
 const LIST_PAGES: Array<{ path: string; title: string }> = [
   { path: '/users', title: '用户管理' },
-  { path: '/roles', title: '角色管理' },
+  { path: '/users?workspace_tab=roles', title: '角色管理' },
   { path: '/permissions', title: '权限管理' },
-  { path: '/field-permissions', title: '字段权限' },
-  { path: '/webhooks', title: 'Webhook 配置' },
+  { path: '/permissions?workspace_tab=fields', title: '字段权限' },
+  { path: '/notification?workspace_tab=webhooks', title: 'Webhook 配置' },
 ];
 
 test.describe('system 页面冒烟测试', () => {
@@ -26,7 +26,7 @@ test.describe('system 页面冒烟测试', () => {
 
   test('/company 页面加载', async ({ page }) => {
     // 公司信息页是表单页（无列表），以表单自身作为内容判据
-    await gotoWithRetry(page, '/company');
+    await gotoWithRetry(page, '/users?workspace_tab=company');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('heading', { name: '公司信息设置' })).toBeVisible({
       timeout: 30_000,
@@ -34,14 +34,14 @@ test.describe('system 页面冒烟测试', () => {
     await expect(page.getByLabel('公司名称')).toBeVisible({ timeout: 30_000 });
   });
 
-  test('/system 旧地址重定向到用户管理页', async ({ page }) => {
-    // /system 只保留重定向，旧地址必须可达且不落 404，落点是 /users
-    await gotoWithRetry(page, '/system');
+  test('/users 用户管理页加载', async ({ page }) => {
+    // /system 聚合地址已下架，用户工作台是系统管理域的唯一入口
+    await gotoWithRetry(page, '/users?workspace_tab=users');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
-    await expect(page, '/system 应重定向到 /users?workspace_tab=users').toHaveURL(
+    await expect(page, '/users 用户管理页必须可从系统管理唯一入口直接打开').toHaveURL(
       /\/users\?workspace_tab=users$/
     );
-    expect(new URL(page.url()).pathname, '重定向落点 pathname').toBe('/users');
+    expect(new URL(page.url()).pathname, '用户工作台落点 pathname').toBe('/users');
     expect(new URL(page.url()).search, '用户工作台 canonical query').toBe('?workspace_tab=users');
     await expect(page.getByRole('heading', { name: '用户管理' })).toBeVisible({ timeout: 30_000 });
   });

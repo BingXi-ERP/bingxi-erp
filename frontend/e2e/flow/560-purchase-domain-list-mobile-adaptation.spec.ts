@@ -11,11 +11,11 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
 const CASES = [
-  { route: '/purchase-receipt', label: '采购收货', mobile: 'receipt-mobile' },
-  { route: '/purchase-contract', label: '采购合同', mobile: 'contract-mobile' },
-  { route: '/purchase-price', label: '采购价格', mobile: 'price-mobile' },
-  { route: '/purchase-inspection', label: '采购质检', mobile: 'inspection-mobile' },
-  { route: '/purchase-return', label: '采购退货', mobile: 'return-mobile' },
+  { route: '/purchase?workspace_tab=receipts', label: '采购收货', mobile: 'receipt-mobile' },
+  { route: '/purchase?workspace_tab=contracts', label: '采购合同', mobile: 'contract-mobile' },
+  { route: '/purchase?workspace_tab=prices', label: '采购价格', mobile: 'price-mobile' },
+  { route: '/purchase?workspace_tab=inspections', label: '采购质检', mobile: 'inspection-mobile' },
+  { route: '/purchase?workspace_tab=returns', label: '采购退货', mobile: 'return-mobile' },
 ];
 
 async function gotoRoute(page: Page, route: string): Promise<void> {

@@ -3,7 +3,7 @@ import { gotoWithRetry } from './_goto';
 
 test.describe('customer-credit 页面冒烟测试', () => {
   test('页面加载', async ({ page }) => {
-    await gotoWithRetry(page, '/customer-credit');
+    await gotoWithRetry(page, '/customer?workspace_tab=credit');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
     await expect(
       page

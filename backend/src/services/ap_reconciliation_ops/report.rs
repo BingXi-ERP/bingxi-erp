@@ -17,25 +17,36 @@ use crate::utils::error::AppError;
 
 impl ApReconciliationService {
     /// 获取供应商应付汇总（从物化视图）
+    ///
+    /// 行级数据范围下推：Self/Dept 用户只汇总可见归属的应付单，避免经汇总口径
+    /// 反推他人单据金额（与 ap_invoice 列表端点同源）。
     pub async fn get_supplier_summary(
         &self,
         supplier_id: Option<i32>,
+        ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> Result<Vec<SupplierApSummary>, AppError> {
-        let invoices = Self::query_invoices_for_summary(&self.db, supplier_id).await?;
+        let invoices = Self::query_invoices_for_summary(&self.db, supplier_id, ctx).await?;
         let mut summary_map = Self::aggregate_invoices_by_supplier(&invoices);
         Self::enrich_supplier_names(&self.db, &mut summary_map).await?;
         Ok(summary_map.into_values().collect())
     }
 
-    /// 查询应付发票（按 supplier_id 可选过滤）
+    /// 查询应付发票（按 supplier_id 可选过滤 + 行级数据范围下推）
     async fn query_invoices_for_summary(
         db: &sea_orm::DatabaseConnection,
         supplier_id: Option<i32>,
+        ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> Result<Vec<ap_invoice::Model>, AppError> {
         let mut invoice_query = ap_invoice::Entity::find();
         if let Some(sid) = supplier_id {
             invoice_query = invoice_query.filter(ap_invoice::Column::SupplierId.eq(sid));
         }
+        invoice_query = crate::utils::data_scope::apply_data_scope(
+            invoice_query,
+            ctx,
+            ap_invoice::Column::CreatedBy,
+            ap_invoice::Column::CreatedBy,
+        );
         invoice_query.all(db).await.map_err(AppError::from)
     }
 

@@ -11,6 +11,7 @@ impl super::PrintService {
     /// 物流运单打印数据
     pub(super) async fn get_logistics_waybill_print_data(
         &self,
+        ctx: &crate::utils::data_scope::DataScopeContext,
         id: i32,
     ) -> Result<PrintData, AppError> {
         use crate::models::logistics_waybill;
@@ -19,6 +20,11 @@ impl super::PrintService {
             .one(&*self.db)
             .await?
             .ok_or_else(|| AppError::not_found(format!("物流运单 {} 未找到", id)))?;
+        // 打印腿复用列表/详情腿唯一归属判定器：运单无 created_by，归属由父单推导，
+        // 越权 403 先于模板解析，不降级为空结果。
+        crate::services::logistics_service::LogisticsService::new(self.db.clone())
+            .ensure_waybill_visible(&record, ctx)
+            .await?;
 
         let mut data = HashMap::new();
         data.insert("order_id".to_string(), serde_json::json!(record.order_id));

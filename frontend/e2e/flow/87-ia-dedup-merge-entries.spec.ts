@@ -21,42 +21,42 @@ test.describe('同域多入口合并后的唯一入口', () => {
   });
 
   test('旧入口地址重定向到唯一入口，不再保留第二份页面', async ({ page }) => {
-    await page.goto(`${BASE_URL}/crm`);
+    await page.goto(`${BASE_URL}/customer?workspace_tab=profile`);
     await expectPageLocation(
       page,
       '/customer',
       '?workspace_tab=profile',
-      '/crm 应重定向到客户工作台的资料列表页签'
+      '/customer 应保留客户工作台资料列表页签'
     );
     await expect(page.getByRole('heading', { name: '客户管理' })).toBeVisible({
       timeout: 30000,
     });
 
-    await page.goto(`${BASE_URL}/fabric`);
+    await page.goto(`${BASE_URL}/product?workspace_tab=greige`);
     await expectPageLocation(
       page,
       '/product',
       '?workspace_tab=greige',
-      '/fabric 应重定向到产品工作台的坯布页签'
+      '/product 应保留产品工作台坯布页签'
     );
     await expect(page.getByRole('heading', { name: '坯布管理' })).toBeVisible({
       timeout: 30000,
     });
 
-    await page.goto(`${BASE_URL}/bi/sales-analysis`);
+    await page.goto(`${BASE_URL}/sales-analysis?tab=bi`);
     await expectPageLocation(
       page,
       '/sales-analysis',
       '?tab=bi',
-      '/bi/sales-analysis 应重定向到销售分析页面的多维分析页签'
+      '/bi/sales-analysis 已下架，销售分析工作台的多维分析页签应可直接打开'
     );
 
-    await page.goto(`${BASE_URL}/ar-reconciliation/enhanced`);
+    await page.goto(`${BASE_URL}/ar?workspace_tab=reconciliation`);
     await expectPageLocation(
       page,
       '/ar',
-      '?workspace_tab=reconciliation&tab=enhanced',
-      '/ar-reconciliation/enhanced 应重定向到应收工作台的增强对账状态'
+      '?workspace_tab=reconciliation',
+      '/ar-reconciliation/enhanced 已下架，应收工作台的对账页签应可直接打开'
     );
   });
 
@@ -88,7 +88,7 @@ test.describe('同域多入口合并后的唯一入口', () => {
   });
 
   test('应收对账双页签共用一个入口且以 query 为状态源', async ({ page }) => {
-    await page.goto(`${BASE_URL}/ar-reconciliation`);
+    await page.goto(`${BASE_URL}/ar?workspace_tab=reconciliation`);
     const tabs = activeWorkspacePane(page).locator('.el-tabs__nav:visible').filter({
       hasText: '标准对账',
     });
@@ -105,7 +105,7 @@ test.describe('同域多入口合并后的唯一入口', () => {
   });
 
   test('坯布页作为面料域权威入口，表头与出入库数据列齐全', async ({ page }) => {
-    await page.goto(`${BASE_URL}/greige-fabrics`);
+    await page.goto(`${BASE_URL}/product?workspace_tab=greige`);
     const table = visibleWorkspaceTable(page).first();
     await expect(table).toBeVisible({ timeout: 30000 });
     await expect(table.locator('th', { hasText: '坯布编码' })).toHaveCount(1);

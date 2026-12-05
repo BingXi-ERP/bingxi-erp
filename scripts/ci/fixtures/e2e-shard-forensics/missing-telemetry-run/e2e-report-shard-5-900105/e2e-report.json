@@ -1,0 +1,40 @@
+{
+  "config": {
+    "rootDir": "e2e"
+  },
+  "suites": [
+    {
+      "title": "e2e/demo/c.spec.ts",
+      "file": "e2e/demo/c.spec.ts",
+      "specs": [
+        {
+          "title": "通过但没有断言遥测",
+          "ok": true,
+          "tests": [
+            {
+              "expectedStatus": "passed",
+              "status": "expected",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "status": "passed",
+                  "duration": 900,
+                  "steps": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-01-01T00:00:00.000Z",
+    "duration": 900,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

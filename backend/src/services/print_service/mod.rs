@@ -69,6 +69,7 @@ pub(crate) struct PieceLabelView {
     warehouse_in_at: Option<chrono::DateTime<chrono::Utc>>,
     product_code: Option<String>,
     product_name: Option<String>,
+    created_by: Option<i32>,
 }
 
 /// 渲染链路支持的单据类型全集（与 [`PrintService::get_print_data`] 的 match 分支一一对应）。
@@ -143,12 +144,16 @@ pub const SUPPORTED_DOC_TYPES: &[&str] = &[
     "inventory_piece_label",
 ];
 
-/// 已启用行级归属门的打印单据类型（本批＝财务域 7 枚，前七枚表模型均含 created_by）。
+/// 已启用行级归属门的打印单据类型（财务单据与成品布匹标签、物流运单）。
 ///
-/// 判定逻辑：在 `get_print_data` 中，当 doc_type 属于本集合时，先按实体主键取 `created_by`
-/// 列值，经 `check_resource_owner_by_member_scope` 做单行归属门——不在调用方数据范围内的单据
-/// 返回 403（固定脱敏常量），不降级为空结果。后续工单扩展其他域只需在此登记 doc_type，
-/// 由 `ensure_print_row_scope` 对三集合之外的 doc_type 留 error 痕点名，登记缺口从此可查。
+/// 判定逻辑：`get_print_data` 中，`inventory_piece_label` 与 `logistics_waybill` 之外的类型
+/// 先按实体主键取 `created_by` 列值，经 `check_resource_owner_by_member_scope` 做单行归属门；
+/// 标签类型改为在 `get_inventory_piece_label_print_data` 的单次 JOIN 行上复核同一归属，
+/// 运单类型在 `get_logistics_waybill_print_data` 装配行上复用 LogisticsService
+/// `ensure_waybill_visible`（归属由父单 created_by 推导），避免预检与装配两次查询
+/// 之间的归属漂移。不在调用方数据范围内的单据返回 403（固定脱敏常量），不降级为空结果。
+/// 后续工单扩展其他域只需在此登记 doc_type，由 `ensure_print_row_scope` 对三集合之外的
+/// doc_type 留 error 痕点名，登记缺口从此可查。
 pub const PRINT_SCOPE_GATED: &[&str] = &[
     "voucher",
     "ap_invoice",
@@ -157,6 +162,11 @@ pub const PRINT_SCOPE_GATED: &[&str] = &[
     "ap_reconciliation",
     "ar_collection",
     "ar_reconciliation",
+    // 归属由父单（order_type → sales_order/purchase_order 的 created_by）推导，表自身无归属列；
+    // 通用 created_by 直取门在 get_print_data 跳过，装配行上复用 LogisticsService
+    // ensure_waybill_visible（与列表/详情腿同一判定器），越权 403。
+    "logistics_waybill",
+    "inventory_piece_label",
 ];
 
 /// 永久无归属列的打印单据类型（豁免行级门，每条写清为什么无法过门）。
@@ -173,8 +183,6 @@ pub const PRINT_SCOPE_NO_OWNER: &[&str] = &[
     "bulk_color_approval",
     // quality_inspection_record 表无归属用户列
     "quality_inspection_record",
-    // logistics_waybill 表无归属用户列
-    "logistics_waybill",
     // unqualified_product 表无归属用户列
     "unqualified_product",
     // purchase_inspection 表无归属用户列
@@ -200,8 +208,8 @@ pub const PRINT_SCOPE_NO_OWNER: &[&str] = &[
 
 /// 待启用行级归属门的打印单据类型（逐条点名，归属后续工单按域启用）。
 ///
-/// 这些单据的表模型含有 `created_by` 列，技术上可以过行级门，但本批只对财务域启用，
-/// 其余域须按业务裁定逐批纳入 `PRINT_SCOPE_GATED`。契约锁断言：任何不在 GATED 也不在
+/// 这些单据的表模型含有 `created_by` 列，技术上可以过行级门，但尚未启用，
+/// 须按业务裁定逐批纳入 `PRINT_SCOPE_GATED`。契约锁断言：任何不在 GATED 也不在
 /// NO_OWNER 的 doc_type 必须在此集合中——不存在"未登记"状态的单据类型。
 pub const PRINT_SCOPE_PENDING: &[&str] = &[
     "sales_order",
@@ -244,7 +252,6 @@ pub const PRINT_SCOPE_PENDING: &[&str] = &[
     "custom_order",
     "ppe_distribution",
     "customer_credit",
-    "inventory_piece_label",
 ];
 
 pub mod asset_hr;
@@ -293,6 +300,11 @@ impl PrintService {
             return Ok(());
         }
         let db = self.db.as_ref();
+        // logistics_waybill 归属由父单推导（表无 created_by），通用直取门在此跳过；
+        // 正常路径由 get_logistics_waybill_print_data 在装配行上复用 ensure_waybill_visible。
+        if doc_type == "logistics_waybill" {
+            return Ok(());
+        }
         let owner = match doc_type {
             "voucher" => crate::models::voucher::Entity::find_by_id(doc_id)
                 .one(db)
@@ -319,6 +331,11 @@ impl PrintService {
                 .await?
                 .map(|row| Some(row.created_by)),
             "ar_reconciliation" => crate::models::ar_reconciliation::Entity::find_by_id(doc_id)
+                .one(db)
+                .await?
+                .map(|row| row.created_by),
+            // 该分支保留 GATED 对称性；get_print_data 已跳过通用门，正常路径由单次 JOIN 行复核归属。
+            "inventory_piece_label" => crate::models::inventory_piece::Entity::find_by_id(doc_id)
                 .one(db)
                 .await?
                 .map(|row| row.created_by),
@@ -352,15 +369,18 @@ impl PrintService {
 
     /// 获取打印数据（渲染腿与任务腿统一入口）。
     ///
-    /// 入参：`ctx` 调用方数据范围上下文，先经 [`Self::ensure_print_row_scope`] 行级归属门
-    /// （仅对 `PRINT_SCOPE_GATED` 登记的类型生效），再进入按 doc_type 的装配分支。
+    /// 入参：`ctx` 调用方数据范围上下文。除 `inventory_piece_label` 外，先经
+    /// [`Self::ensure_print_row_scope`] 行级归属门（仅对 `PRINT_SCOPE_GATED` 登记的类型生效），
+    /// 再进入按 doc_type 的装配分支；标签类型在单次 JOIN 装配行上自行复核归属。
     pub async fn get_print_data(
         &self,
         ctx: &crate::utils::data_scope::DataScopeContext,
         doc_type: &str,
         doc_id: i32,
     ) -> Result<PrintData, AppError> {
-        self.ensure_print_row_scope(ctx, doc_type, doc_id).await?;
+        if doc_type != "inventory_piece_label" && doc_type != "logistics_waybill" {
+            self.ensure_print_row_scope(ctx, doc_type, doc_id).await?;
+        }
         match doc_type {
             "sales_order" => self.get_sales_order_print_data(doc_id).await,
             "sales_contract" => self.get_sales_contract_print_data(doc_id).await,
@@ -388,7 +408,7 @@ impl PrintService {
             "purchase_return" => self.get_purchase_return_print_data(doc_id).await,
             "outsourcing_order" => self.get_outsourcing_order_print_data(doc_id).await,
             "outsourcing_receipt" => self.get_outsourcing_receipt_print_data(doc_id).await,
-            "logistics_waybill" => self.get_logistics_waybill_print_data(doc_id).await,
+            "logistics_waybill" => self.get_logistics_waybill_print_data(ctx, doc_id).await,
             "certificate_of_origin" => self.get_certificate_of_origin_print_data(doc_id).await,
             "export_customs_declaration" => {
                 self.get_export_customs_declaration_print_data(doc_id).await
@@ -442,7 +462,7 @@ impl PrintService {
             "after_sales" => self.get_after_sales_print_data(doc_id).await,
             "quality_issue" => self.get_quality_issue_print_data(doc_id).await,
             "ar_reconciliation" => self.get_ar_reconciliation_print_data(doc_id).await,
-            "inventory_piece_label" => self.get_inventory_piece_label_print_data(doc_id).await,
+            "inventory_piece_label" => self.get_inventory_piece_label_print_data(ctx, doc_id).await,
             _ => Err(AppError::not_found(format!(
                 "Unknown document type: {}",
                 doc_type
