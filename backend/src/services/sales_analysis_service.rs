@@ -708,16 +708,29 @@ impl SalesAnalysisService {
 
         // ProductRank 无 percentage 字段，按返回行 total_amount 之和现算占比（与
         // sales_by_customer 的 build_customer_ranks 同口径：分母为 0 时占比 0）。
-        let total: Decimal = ranks
+        let amounts = ranks
             .iter()
-            .filter_map(|r| crate::utils::decimal::from_f64(r.total_amount))
-            .sum();
+            .map(|r| {
+                r.total_amount.parse::<Decimal>().map_err(|e| {
+                    AppError::validation_displayable(format!(
+                        "产品销售排名金额不是合法十进制文本：{}（{e}）",
+                        r.total_amount
+                    ))
+                })
+            })
+            .collect::<Result<Vec<Decimal>, AppError>>()?;
+        let total: Decimal = amounts.iter().copied().sum();
 
         let items: Vec<ProductRankingItem> = ranks
             .into_iter()
-            .map(|r| {
-                let amount = crate::utils::decimal::from_f64(r.total_amount).unwrap_or_default();
-                let quantity = crate::utils::decimal::from_f64(r.quantity).unwrap_or_default();
+            .zip(amounts)
+            .map(|(r, amount)| {
+                let quantity = Decimal::from_f64_retain(r.quantity).ok_or_else(|| {
+                    AppError::validation_displayable(format!(
+                        "产品销售排名数量不是有限数值：{}",
+                        r.quantity
+                    ))
+                })?;
                 let percentage = if total > Decimal::ZERO {
                     (amount / total * Decimal::from(100)).round_dp_with_strategy(
                         2,
@@ -767,20 +780,30 @@ impl SalesAnalysisService {
 
         let items: Vec<CustomerRankingItem> = ranks
             .into_iter()
-            .map(|r| CustomerRankingItem {
-                customer_name: r.customer_name,
-                amount: crate::utils::decimal::from_f64(r.total_amount).unwrap_or_default(),
-                order_count: r.order_count as i32,
-                percentage: crate::utils::decimal::from_f64(r.percentage)
-                    .map(|d| {
-                        d.round_dp_with_strategy(
-                            2,
-                            rust_decimal::RoundingStrategy::MidpointAwayFromZero,
-                        )
-                    })
-                    .unwrap_or_default(),
+            .map(|r| {
+                let amount = r.total_amount.parse::<Decimal>().map_err(|e| {
+                    AppError::validation_displayable(format!(
+                        "客户销售排名金额不是合法十进制文本：{}（{e}）",
+                        r.total_amount
+                    ))
+                })?;
+                let percentage = Decimal::from_f64_retain(r.percentage).ok_or_else(|| {
+                    AppError::validation_displayable(format!(
+                        "客户销售排名占比不是有限数值：{}",
+                        r.percentage
+                    ))
+                })?;
+                Ok(CustomerRankingItem {
+                    customer_name: r.customer_name,
+                    amount,
+                    order_count: r.order_count as i32,
+                    percentage: percentage.round_dp_with_strategy(
+                        2,
+                        rust_decimal::RoundingStrategy::MidpointAwayFromZero,
+                    ),
+                })
             })
-            .collect();
+            .collect::<Result<Vec<CustomerRankingItem>, AppError>>()?;
 
         Ok(items)
     }
