@@ -29,7 +29,8 @@ use axum::{
 use bingxi_backend::container::AppState;
 use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::middleware::rls_context::{
-    RlsGuc, current_rls_guc, rls_context_middleware, with_rls_context,
+    RlsGuc, RlsMode, current_rls_guc, current_rls_mode, rls_context_middleware, with_rls_context,
+    with_system_rls_context,
 };
 use common::setup_test_db;
 use std::sync::Arc;
@@ -351,4 +352,23 @@ async fn test_rls_guc_visible_in_same_pool_pg() {
     })
     .await;
     assert_eq!(dept_csv2, None, "无上下文借出应 RESET app.dept_ids");
+}
+
+#[tokio::test]
+async fn test_system_rls_mode_is_scoped_and_isolated() {
+    let outside = with_rls_context(
+        Some(RlsGuc {
+            user_id: 7,
+            dept_ids: None,
+        }),
+        async { current_rls_mode() },
+    )
+    .await;
+    assert_eq!(outside, None, "旧 with_rls_context 不应隐式写入 mode");
+
+    let inside = with_system_rls_context(async {
+        (current_rls_mode(), current_rls_guc().map(|g| g.user_id))
+    })
+    .await;
+    assert_eq!(inside, (Some(RlsMode::System), None));
 }

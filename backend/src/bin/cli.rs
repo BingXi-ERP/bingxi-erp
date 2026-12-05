@@ -11,5 +11,5 @@ use clap::Parser;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cmd = Command::parse();
-    dispatch(cmd).await
+    bingxi_backend::middleware::rls_context::with_system_rls_context(dispatch(cmd)).await
 }

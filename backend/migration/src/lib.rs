@@ -304,6 +304,7 @@ impl MigratorTrait for Migrator {
             Box::new(domain::v15::Migration),
             Box::new(domain::rls_dept::Migration),
             Box::new(domain::rls_dept_user_sync::Migration),
+            Box::new(domain::rls_mode::Migration),
             Box::new(domain::crm_lead_claim_record::Migration),
             Box::new(domain::crm_vocab_check::Migration),
             Box::new(domain::price_vocab_check::Migration),

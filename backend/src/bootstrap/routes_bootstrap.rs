@@ -13,6 +13,7 @@ use axum::{
 
 use crate::handlers::init_handler::{InitWithDbRequest, TestDatabaseResponse};
 use crate::middleware::init_token::init_token_middleware;
+use crate::middleware::rls_context::with_system_rls_context;
 use crate::services::init_service::{DatabaseConfig, InitError, InitService, InitializationResult};
 use crate::utils::response::ApiResponse;
 
@@ -101,13 +102,15 @@ async fn initialize_with_db(
     Json<ApiResponse<InitializationResult>>,
     (axum::http::StatusCode, Json<InitErrorResponse>),
 > {
-    match InitService::initialize_with_db(
-        &payload.db_config,
-        &payload.admin_username,
-        &payload.admin_password,
-    )
-    .await
-    {
+    let result = with_system_rls_context(async {
+        InitService::initialize_with_db(
+            &payload.db_config,
+            &payload.admin_username,
+            &payload.admin_password,
+        )
+        .await
+    });
+    match result.await {
         Ok(result) => {
             // 标记 setup 模式下的初始化已完成，便于 `get_init_status`
             // 在同一进程内返回 initialized = true，避免前端在跳转登录页时

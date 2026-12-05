@@ -64,6 +64,18 @@ async fn run_once_recorded(
     db: Option<&Arc<DatabaseConnection>>,
     trigger: &str,
 ) -> Result<(), String> {
+    crate::middleware::rls_context::with_system_rls_context(async {
+        run_once_recorded_inner(scheduler, db, trigger).await
+    })
+    .await
+}
+
+/// 实际执行体与历史落库：由 `run_once_recorded` 统一注入 system RLS 上下文。
+async fn run_once_recorded_inner(
+    scheduler: &dyn Scheduler,
+    db: Option<&Arc<DatabaseConnection>>,
+    trigger: &str,
+) -> Result<(), String> {
     let run_id: Option<i32> = match db {
         Some(db) => {
             let placeholder = scheduler_job_run::ActiveModel {

@@ -130,6 +130,7 @@ pub mod finance;
 pub mod v15;
 pub mod rls_dept;
 pub mod rls_dept_user_sync;
+pub mod rls_mode;
 pub mod crm_lead_claim_record;
 pub mod crm_vocab_check;
 pub mod price_vocab_check;
