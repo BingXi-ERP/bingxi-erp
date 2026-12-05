@@ -739,14 +739,14 @@ impl SalesAnalysisService {
                 } else {
                     Decimal::ZERO
                 };
-                ProductRankingItem {
+                Ok(ProductRankingItem {
                     product_name: r.product_name,
                     amount,
                     quantity,
                     percentage,
-                }
+                })
             })
-            .collect();
+            .collect::<Result<Vec<ProductRankingItem>, AppError>>()?;
 
         Ok(items)
     }
