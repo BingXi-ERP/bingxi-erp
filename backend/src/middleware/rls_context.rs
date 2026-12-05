@@ -212,7 +212,10 @@ async fn set_rls_guc(conn: &mut sqlx::postgres::PgConnection, guc: &RlsGuc, mode
             uid = uid_str
         ),
     };
-    if let Err(e) = sqlx::query(sqlx::AssertSqlSafe(sql)).execute(conn).await {
+    if let Err(e) = sqlx::query(sqlx::AssertSqlSafe(sql))
+        .execute(&mut *conn)
+        .await
+    {
         tracing::warn!(
             error = %e,
             user_id = guc.user_id,
