@@ -13,7 +13,7 @@ export function useOrders() {
   const pageSize = ref(10)
   const status = ref<'loading' | 'empty' | 'error' | 'success'>('loading')
   const message = ref('')
-  const filters = reactive<OrderListQuery>({ order_no: '' })
+  const filters = reactive<OrderListQuery>({ order_no: '', customer_name: '' })
   const loading = computed(() => status.value === 'loading')
   const hasMore = computed(() => page.value * pageSize.value < total.value)
 
