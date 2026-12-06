@@ -101,6 +101,9 @@
         >
           {{ t('workspace.salesReturnsRead') }}
         </PermissionButton>
+        <WButton data-test="workspace-profile" block @click="openProfile">
+          {{ t('profile.title') }}
+        </WButton>
       </view>
     </StateView>
 
@@ -169,6 +172,10 @@ function openOrders() {
 
 function openSearch() {
   uni.navigateTo({ url: '/features/search/pages/index/index' })
+}
+
+function openProfile() {
+  uni.navigateTo({ url: '/features/profile/pages/index/index' })
 }
 
 function openDataCenter() {
