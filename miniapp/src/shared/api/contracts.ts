@@ -40,6 +40,12 @@ export const AUTH_ME_PATH = `${API_BASE_PATH}/auth/me`
 
 export const MINIAPP_LOGIN_PATH = `${API_BASE_PATH}/auth/miniapp/login`
 
+export const USER_ME_PATH = `${API_BASE_PATH}/users/me`
+
+export const USER_CHANGE_PASSWORD_PATH = `${API_BASE_PATH}/users/change-password`
+
+export const USER_AVATAR_PATH = `${API_BASE_PATH}/user/avatar`
+
 export const DASHBOARD_OVERVIEW_PATH = `${API_BASE_PATH}/dashboard/overview`
 
 /** Read-only aggregates: none of these endpoints returns page/page_size/total.

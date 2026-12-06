@@ -186,6 +186,18 @@
       "style": {
         "navigationBarTitleText": "消息详情"
       }
+    },
+    {
+      "path": "features/profile/pages/index/index",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "features/profile/pages/change-password/index",
+      "style": {
+        "navigationBarTitleText": "修改密码"
+      }
     }
   ],
   "tabBar": {
