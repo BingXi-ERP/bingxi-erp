@@ -68,8 +68,8 @@ import { t } from '../../../../shared/i18n'
 import StateView from '../../../../shared/ui/StateView.vue'
 import DetailPageTemplate from '../../../../shared/ui/templates/DetailPageTemplate.vue'
 import WButton from '../../../../shared/ui/wot/WButton.vue'
-import { useProfile } from '../composables/useProfile'
-import { profileService } from '../services/profile'
+import { useProfile } from '../../composables/useProfile'
+import { profileService } from '../../services/profile'
 
 const { profile, status, message, load } = useProfile()
 const uploading = ref(false)

@@ -7,7 +7,12 @@ import {
   USER_PROFILE_PATH,
 } from '../../../shared/api/contracts'
 import { AppError } from '../../../shared/api/response'
-import { profileSchema, type ChangePasswordInput, type Profile } from '../types'
+import {
+  profileSchema,
+  type ChangePasswordInput,
+  type Profile,
+  type UpdateProfileInput,
+} from '../types'
 
 const changePasswordResultSchema = z.strictObject({
   success: z.literal(true),
