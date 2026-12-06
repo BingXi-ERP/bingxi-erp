@@ -167,3 +167,5 @@ export const OA_ANNOUNCEMENT_DETAIL_PATH = `${OA_ANNOUNCEMENTS_PATH}/{id}`
 export const REPLENISHMENT_SUGGESTIONS_PATH = `${API_BASE_PATH}/material-shortage/replenishment`
 
 export const SHORTAGE_THRESHOLD_PATH = `${API_BASE_PATH}/material-shortage/threshold`
+
+export const COMPANY_PROFILE_PATH = `${API_BASE_PATH}/company-profile`

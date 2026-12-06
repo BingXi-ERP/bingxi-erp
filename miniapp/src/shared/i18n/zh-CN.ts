@@ -5,6 +5,13 @@ export const zhCN = {
     environment: '环境：',
     terminalSource: '终端来源：',
   },
+  about: {
+    title: '关于我们',
+    version: '版本',
+    versionUnavailable: '未知',
+    description: '应用说明',
+    loadFailed: '公司信息加载失败，请重试',
+  },
   stateView: {
     loading: '加载中...',
     empty: '暂无数据',

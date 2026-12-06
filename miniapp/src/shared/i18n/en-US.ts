@@ -10,6 +10,13 @@ export const enUS = {
     environment: 'Environment: ',
     terminalSource: 'Source: ',
   },
+  about: {
+    title: 'About us',
+    version: 'Version',
+    versionUnavailable: 'Unknown',
+    description: 'About this app',
+    loadFailed: 'Failed to load company info',
+  },
   stateView: {
     loading: 'Loading...',
     empty: 'No data',

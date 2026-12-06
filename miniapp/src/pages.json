@@ -240,6 +240,12 @@
       "style": {
         "navigationBarTitleText": "商品对比"
       }
+    },
+    {
+      "path": "features/about/pages/index/index",
+      "style": {
+        "navigationBarTitleText": "关于我们"
+      }
     }
   ],
   "tabBar": {
