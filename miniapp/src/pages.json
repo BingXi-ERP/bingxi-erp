@@ -91,6 +91,12 @@
       }
     },
     {
+      "path": "features/orders/pages/create-success/index",
+      "style": {
+        "navigationBarTitleText": "订单创建成功"
+      }
+    },
+    {
       "path": "features/printing/pages/task/index",
       "style": {
         "navigationBarTitleText": "打印任务"

@@ -88,7 +88,7 @@ function selectProduct({ product }: { product: Product }) {
 async function submit() {
   const order = await draft.submit()
   if (order) {
-    uni.redirectTo({ url: `/features/orders/pages/detail/index?id=${order.id}` })
+    uni.redirectTo({ url: `/features/orders/pages/create-success/index?id=${order.id}` })
   }
 }
 </script>
