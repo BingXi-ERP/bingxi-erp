@@ -159,3 +159,7 @@ export const NOTIFICATION_READ_ALL_PATH = `${NOTIFICATIONS_PATH}/read-all`
 export const OA_ANNOUNCEMENTS_PATH = `${API_BASE_PATH}/oa-announcements`
 
 export const OA_ANNOUNCEMENT_DETAIL_PATH = `${OA_ANNOUNCEMENTS_PATH}/{id}`
+
+export const REPLENISHMENT_SUGGESTIONS_PATH = `${API_BASE_PATH}/material-shortage/replenishment`
+
+export const SHORTAGE_THRESHOLD_PATH = `${API_BASE_PATH}/material-shortage/threshold`
