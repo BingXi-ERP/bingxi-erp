@@ -2949,10 +2949,14 @@ export function genName(prefix: string): string {
 export function genDyeLotNo(): string {
   const date = new Date();
   const ymd = `${date.getFullYear()}${(date.getMonth() + 1).toString().padStart(2, '0')}${date.getDate().toString().padStart(2, '0')}`;
-  const rand = Math.floor(Math.random() * 1000)
+  // 8 个 PR × 多分片并发共用同一后端库：仅「同日 + 0-999 随机」碰撞概率不可忽略
+  // （实测 211 假缸号被其他分片真实建档后打卷返回 200 而非 400）。追加毫秒与
+  // 6 位随机，把同日碰撞概率压到实际为零；号段仍满足 DL-YYYYMMDD-* 前缀约定。
+  const ms = date.getTime().toString().slice(-6);
+  const rand = Math.floor(Math.random() * 1_000_000)
     .toString()
-    .padStart(3, '0');
-  return `DL-${ymd}-${rand}`;
+    .padStart(6, '0');
+  return `DL-${ymd}-${ms}${rand}`;
 }
 
 export function genPieceNo(dyeLotNo: string, seq: number): string {
