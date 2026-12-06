@@ -84,6 +84,15 @@
         >
           {{ t('restock.title') }}
         </PermissionButton>
+        <PermissionButton
+          permission="products:read"
+          :can="session.can"
+          data-test="workspace-product-compare"
+          block
+          @click="openProductCompare"
+        >
+          {{ t('productCompare.title') }}
+        </PermissionButton>
         <WButton
           v-if="canReadDataCenter(session.can)"
           data-test="workspace-data-center"
@@ -202,6 +211,10 @@ function openPrintTasks() {
 
 function openRestock() {
   uni.navigateTo({ url: '/features/restock/pages/suggestions/index' })
+}
+
+function openProductCompare() {
+  uni.navigateTo({ url: '/features/product-compare/pages/index/index' })
 }
 
 function openDataCenter() {
