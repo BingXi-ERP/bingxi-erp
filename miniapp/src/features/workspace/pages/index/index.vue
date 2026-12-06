@@ -75,6 +75,15 @@
         >
           {{ t('printing.listTitle') }}
         </PermissionButton>
+        <PermissionButton
+          permission="material-shortage:read"
+          :can="session.can"
+          data-test="workspace-restock"
+          block
+          @click="openRestock"
+        >
+          {{ t('restock.title') }}
+        </PermissionButton>
         <WButton
           v-if="canReadDataCenter(session.can)"
           data-test="workspace-data-center"
@@ -189,6 +198,10 @@ function openProfile() {
 
 function openPrintTasks() {
   uni.navigateTo({ url: '/features/printing/pages/list/index' })
+}
+
+function openRestock() {
+  uni.navigateTo({ url: '/features/restock/pages/suggestions/index' })
 }
 
 function openDataCenter() {

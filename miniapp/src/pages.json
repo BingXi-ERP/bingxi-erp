@@ -216,6 +216,18 @@
       "style": {
         "navigationBarTitleText": "编辑资料"
       }
+    },
+    {
+      "path": "features/restock/pages/suggestions/index",
+      "style": {
+        "navigationBarTitleText": "补货建议"
+      }
+    },
+    {
+      "path": "features/restock/pages/threshold/index",
+      "style": {
+        "navigationBarTitleText": "补货阈值"
+      }
     }
   ],
   "tabBar": {
