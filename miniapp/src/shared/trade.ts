@@ -39,6 +39,7 @@ const COLOR_CARD_STATUSES = [
 ] as const
 export const NOTIFICATION_STATUSES = ['UNREAD', 'READ', 'PROCESSED', 'DELETED'] as const
 export const OA_ANNOUNCEMENT_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const
+export const SALES_DELIVERY_STATUSES = ['pending', 'shipped', 'cancelled'] as const
 
 export type SalesOrderStatus = (typeof SALES_ORDER_STATUSES)[number]
 export type SalesReturnStatus = (typeof SALES_RETURN_STATUSES)[number]
@@ -48,6 +49,7 @@ export type PrintTaskStatus = (typeof PRINT_TASK_STATUSES)[number]
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number]
 export type ColorCardStatus = (typeof COLOR_CARD_STATUSES)[number]
 export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number]
+export type SalesDeliveryStatus = (typeof SALES_DELIVERY_STATUSES)[number]
 export type OaAnnouncementStatus = (typeof OA_ANNOUNCEMENT_STATUSES)[number]
 
 function parseDecimal(value: string): DecimalParts {
@@ -200,6 +202,9 @@ export function normalizeSalesOrderStatus(value: string): SalesOrderStatus {
 
 export function normalizeSalesReturnStatus(value: string): SalesReturnStatus {
   return normalizeStatusToken(SALES_RETURN_STATUSES, value, 'sales return')
+}
+export function normalizeSalesDeliveryStatus(value: string): SalesDeliveryStatus {
+  return normalizeStatusToken(SALES_DELIVERY_STATUSES, value, 'sales delivery')
 }
 
 export function normalizePaymentStatus(value: string): PaymentStatus {

@@ -85,6 +85,12 @@
       }
     },
     {
+      "path": "features/orders/pages/deliveries/index",
+      "style": {
+        "navigationBarTitleText": "发货单"
+      }
+    },
+    {
       "path": "features/orders/pages/create/index",
       "style": {
         "navigationBarTitleText": "新建订单"
