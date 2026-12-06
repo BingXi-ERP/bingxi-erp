@@ -431,24 +431,19 @@ test.describe.serial('454 预警配置与通知触达契约链', () => {
     expect(ruleRead.notify_roles, '454-04 收件人角色集应原样读回').toEqual([NOTIFY_ROLE]);
     expect(ruleRead.is_active, '454-04 收件人规则必须为启用态').toBe(true);
 
-    const custs = await apiCall<{ items?: CustRow[] }>(
-      page,
-      'GET',
-      '/crm/customers?page=1&page_size=50'
-    );
-    const custList = requireItems(custs.data, '454-04 /crm/customers');
-    if (custList.length === 0) {
-      throw new Error('454-04 前置不成立：客户主数据为空，无法构造真实逾期应收单');
-    }
-    const customer = custList[0];
-    if (typeof customer.customer_name !== 'string' || customer.customer_name === '') {
-      throw new Error(
-        `454-04 前置不成立：客户 id=${customer.id} 缺 customer_name，实际键集=${JSON.stringify(
-          Object.keys(customer)
-        )}`
-      );
-    }
-    const custName = `${customer.customer_name}-454${tag}`;
+    // 自建专属客户：trigger-scan 是全局扫描且按 (alert_type,target_module,target_id) 幂等，
+    // 共享客户可能已被本分片或并发分片留下 active 账龄预警，导致“首次扫描建 1 条”假红。
+    const custName = `e2e-454-overdue-${tag}`;
+    const customer = await apiCallRaw<{ id: number }>(page, 'POST', '/crm/customers', {
+      customer_name: custName,
+      status: 'active',
+    });
+    const customerId = customer?.id;
+    expect(
+      Number.isInteger(customerId) && customerId > 0,
+      `454-04 自建客户应返回正整数 id，实际 ${String(customer.id)}`
+    ).toBe(true);
+    deferCleanup(cleanup, 'DELETE', `/crm/customers/${customerId}`, `454-04 客户-${tag}`);
 
     const invoice = await apiCallRaw<{
       id: number;
@@ -456,7 +451,7 @@ test.describe.serial('454 预警配置与通知触达契约链', () => {
       status: string;
       approval_status: string;
     }>(page, 'POST', '/ar/invoices', {
-      customer_id: customer.id,
+      customer_id: customerId,
       customer_name: custName,
       invoice_amount: 8888.88,
       invoice_date: pastDate(45),
@@ -479,7 +474,7 @@ test.describe.serial('454 预警配置与通知触达契约链', () => {
     expect(scan.created_count, '454-04 created_count 应等于 created 条数').toBe(
       scan.created.length
     );
-    const mine = scan.created.filter(a => isForCustomer(a, customer.id));
+    const mine = scan.created.filter(a => isForCustomer(a, customerId));
     if (mine.length === 0) {
       throw new Error(
         `454-04 前置不成立：逾期应收单已审批且到期日 ${pastDate(40)} 已过，扫描仍无该客户预警；` +
