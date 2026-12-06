@@ -55,6 +55,28 @@ export interface CreatePrintTaskPayload {
   barcode_enabled?: boolean
 }
 
+/** GET /api/v1/erp/print-tasks 列表查询参数：doc_type/status 空串由 client 归一为 undefined。 */
+export interface PrintTaskListQuery {
+  doc_type?: string
+  status?: string
+  page?: number
+  page_size?: number
+}
+
+export interface PrintTaskListResult {
+  items: PrintTask[]
+  total: number
+  page: number
+  page_size: number
+}
+
+const printTaskPageSchema = z.strictObject({
+  items: z.array(printTaskSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  page_size: z.number().int(),
+})
+
 function parse<T>(schema: z.ZodType<T>, value: unknown, path: string): T {
   const result = schema.safeParse(value)
   if (!result.success) {
@@ -74,6 +96,26 @@ export function isPrintTaskTerminal(status: PrintTask['status']): boolean {
 }
 
 export const printingService = {
+  async list(query: PrintTaskListQuery = {}): Promise<PrintTaskListResult> {
+    const value = await apiClient.get<unknown>(PRINT_TASKS_PATH, {
+      doc_type: query.doc_type,
+      status: query.status,
+      page: query.page,
+      page_size: query.page_size,
+    })
+    const result = printTaskPageSchema.safeParse(value)
+    if (!result.success) {
+      const fields = result.error.issues
+        .map((issue) => `${issue.path.join('.') || '<root>'}:${issue.code}`)
+        .join(', ')
+      throw new AppError({
+        code: 'INVALID_RESPONSE',
+        message: `Invalid print task list response from ${PRINT_TASKS_PATH}: ${fields}`,
+      })
+    }
+    return result.data
+  },
+
   async create(payload: CreatePrintTaskPayload): Promise<PrintTaskRef> {
     const value = await apiClient.post<unknown>(PRINT_TASKS_PATH, payload)
     return parse(printTaskRefSchema, value, PRINT_TASKS_PATH)
