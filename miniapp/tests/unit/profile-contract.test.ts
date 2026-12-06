@@ -31,7 +31,8 @@ describe('profileSchema contract', () => {
   })
 
   it('rejects a payload missing required fields', () => {
-    const { department_name: _omit, ...broken } = valid
+    const broken: Record<string, unknown> = { ...valid }
+    delete broken.department_name
     expect(() => profileSchema.parse(broken)).toThrow()
   })
 
