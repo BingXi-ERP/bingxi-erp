@@ -59,7 +59,7 @@ export const zhCN = {
   restock: {
     title: '补货建议',
     threshold: '补货阈值',
-    totalSuggestions: '共 {count} 条补货建议',
+    totalSuggestions: '补货建议',
     shortage: '缺量',
     suggest: '建议补货',
     priority: '优先级',

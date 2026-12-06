@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { compareDecimals } from '../../../shared/trade'
+import { compareDecimals } from '../../shared/trade'
 
 const decimalString = z.string().refine((value) => {
   try {

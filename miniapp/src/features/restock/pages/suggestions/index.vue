@@ -2,7 +2,7 @@
   <ListPageTemplate>
     <StateView :status="status" :message="message" :retry="load">
       <view v-if="total > 0" class="restock__summary" data-test="restock-total">
-        {{ t('restock.totalSuggestions', { count: total }) }}
+        {{ t('restock.totalSuggestions') }}：{{ total }}
       </view>
       <view class="restock__list">
         <view

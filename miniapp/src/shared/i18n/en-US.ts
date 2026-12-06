@@ -64,7 +64,7 @@ export const enUS = {
   restock: {
     title: 'Replenishment',
     threshold: 'Restock thresholds',
-    totalSuggestions: '{count} replenishment suggestions',
+    totalSuggestions: 'Replenishment suggestions',
     shortage: 'Shortage',
     suggest: 'Suggested',
     priority: 'Priority',
