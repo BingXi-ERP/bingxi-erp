@@ -97,6 +97,12 @@
       }
     },
     {
+      "path": "features/printing/pages/list/index",
+      "style": {
+        "navigationBarTitleText": "打印记录"
+      }
+    },
+    {
       "path": "features/payments/pages/list/index",
       "style": {
         "navigationBarTitleText": "收款记录"

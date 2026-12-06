@@ -177,6 +177,8 @@ export const enUS = {
     backend: 'Print backend',
     copies: 'Copies',
     externalJob: 'External job',
+    docType: 'Document type',
+    listTitle: 'Print records',
     loadFailed: 'Failed to load print task, please retry',
   },
   orders: {

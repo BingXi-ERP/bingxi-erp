@@ -66,6 +66,15 @@
         >
           {{ t('workspace.search') }}
         </PermissionButton>
+        <PermissionButton
+          permission="print-tasks:read"
+          :can="session.can"
+          data-test="workspace-print-tasks"
+          block
+          @click="openPrintTasks"
+        >
+          {{ t('printing.listTitle') }}
+        </PermissionButton>
         <WButton
           v-if="canReadDataCenter(session.can)"
           data-test="workspace-data-center"
@@ -176,6 +185,10 @@ function openSearch() {
 
 function openProfile() {
   uni.navigateTo({ url: '/features/profile/pages/index/index' })
+}
+
+function openPrintTasks() {
+  uni.navigateTo({ url: '/features/printing/pages/list/index' })
 }
 
 function openDataCenter() {

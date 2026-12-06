@@ -172,6 +172,8 @@ export const zhCN = {
     backend: '打印后端',
     copies: '份数',
     externalJob: '外部任务号',
+    docType: '单据类型',
+    listTitle: '打印记录',
     loadFailed: '打印任务加载失败，请重试',
   },
   orders: {
