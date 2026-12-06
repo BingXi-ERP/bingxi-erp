@@ -1,4 +1,5 @@
 export { profileService } from './services/profile'
 export { useProfile } from './composables/useProfile'
 export { useChangePassword } from './composables/useChangePassword'
-export type { Profile, ChangePasswordInput } from './types'
+export { useEditProfile } from './composables/useEditProfile'
+export type { Profile, ChangePasswordInput, UpdateProfileInput } from './types'

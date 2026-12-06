@@ -250,3 +250,4 @@
 | pages/server-config/index | legacy | manual-review | not-in-gap-ledger | no-ledger-row | NOT ACCEPTED（静态盘点，无运行时证据） | app.json 声明，未进 195 页缺口台账; legacy-source-not-checked-out |
 | features/profile/pages/index/index | profile | 登录用户本人 | /api/v1/erp/users/me | read | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/profile/pages/index/index.vue |
 | features/profile/pages/change-password/index | profile | 登录用户本人 | /api/v1/erp/users/change-password | write | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/profile/pages/change-password/index.vue |
+| features/profile/pages/edit/index | profile | 登录用户本人 | /api/v1/erp/user/profile | read+write | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/profile/pages/edit/index.vue |

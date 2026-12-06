@@ -45,6 +45,7 @@ export const USER_ME_PATH = `${API_BASE_PATH}/users/me`
 export const USER_CHANGE_PASSWORD_PATH = `${API_BASE_PATH}/users/change-password`
 
 export const USER_AVATAR_PATH = `${API_BASE_PATH}/user/avatar`
+export const USER_PROFILE_PATH = `${API_BASE_PATH}/user/profile`
 
 export const DASHBOARD_OVERVIEW_PATH = `${API_BASE_PATH}/dashboard/overview`
 

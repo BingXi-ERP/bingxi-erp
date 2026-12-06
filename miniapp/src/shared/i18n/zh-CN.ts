@@ -554,5 +554,12 @@ export const zhCN = {
     passwordChangeFailed: '密码修改失败',
     submit: '提交',
     loadFailed: '个人资料加载失败',
+    edit: '编辑资料',
+    save: '保存',
+    updateSuccess: '资料已更新',
+    updateFailed: '资料更新失败',
+    realNamePlaceholder: '请输入姓名',
+    emailPlaceholder: '请输入邮箱',
+    phonePlaceholder: '请输入手机号',
   },
 } as const

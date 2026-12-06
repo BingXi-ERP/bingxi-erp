@@ -198,6 +198,12 @@
       "style": {
         "navigationBarTitleText": "修改密码"
       }
+    },
+    {
+      "path": "features/profile/pages/edit/index",
+      "style": {
+        "navigationBarTitleText": "编辑资料"
+      }
     }
   ],
   "tabBar": {

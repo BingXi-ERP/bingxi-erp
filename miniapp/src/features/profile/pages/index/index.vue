@@ -45,6 +45,9 @@
 
     <template #footer>
       <view class="profile__actions">
+        <WButton data-test="profile-edit" @click="openEdit">
+          {{ t('profile.edit') }}
+        </WButton>
         <WButton data-test="profile-change-avatar" :loading="uploading" @click="changeAvatar">
           {{ t('profile.changeAvatar') }}
         </WButton>
@@ -88,6 +91,10 @@ onShow(() => {
 
 function openChangePassword() {
   uni.navigateTo({ url: '/features/profile/pages/change-password/index' })
+}
+
+function openEdit() {
+  uni.navigateTo({ url: '/features/profile/pages/edit/index' })
 }
 
 function changeAvatar() {

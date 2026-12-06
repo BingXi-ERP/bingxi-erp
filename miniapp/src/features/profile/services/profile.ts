@@ -4,6 +4,7 @@ import {
   USER_AVATAR_PATH,
   USER_CHANGE_PASSWORD_PATH,
   USER_ME_PATH,
+  USER_PROFILE_PATH,
 } from '../../../shared/api/contracts'
 import { AppError } from '../../../shared/api/response'
 import { profileSchema, type ChangePasswordInput, type Profile } from '../types'
@@ -38,6 +39,12 @@ export const profileService = {
   async changePassword(input: ChangePasswordInput): Promise<void> {
     const value = await apiClient.post<unknown>(USER_CHANGE_PASSWORD_PATH, input)
     parse(changePasswordResultSchema, value, USER_CHANGE_PASSWORD_PATH)
+  },
+
+  /** PUT /user/profile：自助更新当前用户姓名/邮箱/电话（PUT /users/{id} 需 admin，不可用于本人）。 */
+  async updateProfile(input: UpdateProfileInput): Promise<Profile> {
+    const value = await apiClient.put<unknown>(USER_PROFILE_PATH, input)
+    return parse(profileSchema, value, USER_PROFILE_PATH)
   },
 
   /** 头像走 multipart 上传：文件字段名固定为 avatar，与后端 upload_avatar 读取的字段一致。 */

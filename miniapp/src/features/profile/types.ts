@@ -27,3 +27,10 @@ export interface ChangePasswordInput {
   old_password: string
   new_password: string
 }
+
+/** PUT /user/profile 入参：仅姓名/邮箱/电话三字段可选，对齐 UpdateCurrentUserProfileRequest。 */
+export interface UpdateProfileInput {
+  real_name?: string
+  email?: string
+  phone?: string
+}

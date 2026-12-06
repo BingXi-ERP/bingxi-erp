@@ -558,5 +558,12 @@ export const enUS = {
     passwordChangeFailed: 'Failed to change password',
     submit: 'Submit',
     loadFailed: 'Failed to load profile',
+    edit: 'Edit profile',
+    save: 'Save',
+    updateSuccess: 'Profile updated',
+    updateFailed: 'Failed to update profile',
+    realNamePlaceholder: 'Enter name',
+    emailPlaceholder: 'Enter email',
+    phonePlaceholder: 'Enter phone',
   },
 } as const
