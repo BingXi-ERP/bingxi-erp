@@ -68,7 +68,7 @@ async function load() {
   status.value = 'loading'
   message.value = ''
   try {
-    order.value = await orderService.get(orderId.value)
+    order.value = await orderService.detail(orderId.value)
     status.value = 'success'
     logger.info('orders.success_loaded', { orderId: orderId.value })
   } catch (error) {
