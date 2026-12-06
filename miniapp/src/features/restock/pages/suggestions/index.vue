@@ -45,7 +45,7 @@
 
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { t } from '../../../../shared/i18n'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
