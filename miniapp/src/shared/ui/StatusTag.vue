@@ -14,6 +14,7 @@ import {
   normalizePaymentStatus,
   normalizePrintTaskStatus,
   normalizeProductStatus,
+  normalizeSalesDeliveryStatus,
   normalizeSalesOrderStatus,
   normalizeSalesReturnStatus,
   type ColorCardStatus,
@@ -23,6 +24,7 @@ import {
   type PaymentStatus,
   type PrintTaskStatus,
   type ProductStatus,
+  type SalesDeliveryStatus,
   type SalesOrderStatus,
   type SalesReturnStatus,
 } from '../trade'
@@ -30,6 +32,7 @@ import {
 type StatusDomain =
   | 'sales-order'
   | 'sales-return'
+  | 'sales-delivery'
   | 'payment'
   | 'print-task'
   | 'customer'
@@ -60,6 +63,12 @@ const salesReturnPresentations: Record<SalesReturnStatus, StatusPresentation> = 
   APPROVED: { labelKey: 'statusTag.salesReturnApproved', type: 'primary' },
   REJECTED: { labelKey: 'statusTag.salesReturnRejected', type: 'danger' },
   COMPLETED: { labelKey: 'statusTag.salesReturnCompleted', type: 'success' },
+}
+
+const salesDeliveryPresentations: Record<SalesDeliveryStatus, StatusPresentation> = {
+  pending: { labelKey: 'statusTag.salesDeliveryPending', type: 'warning' },
+  shipped: { labelKey: 'statusTag.salesDeliveryShipped', type: 'success' },
+  cancelled: { labelKey: 'statusTag.salesDeliveryCancelled', type: 'default' },
 }
 
 const paymentPresentations: Record<PaymentStatus, StatusPresentation> = {
@@ -122,6 +131,9 @@ const presentation = computed<StatusPresentation>(() => {
   }
   if (props.domain === 'sales-return') {
     return salesReturnPresentations[normalizeSalesReturnStatus(props.value)]
+  }
+  if (props.domain === 'sales-delivery') {
+    return salesDeliveryPresentations[normalizeSalesDeliveryStatus(props.value)]
   }
   if (props.domain === 'payment') {
     return paymentPresentations[normalizePaymentStatus(props.value)]

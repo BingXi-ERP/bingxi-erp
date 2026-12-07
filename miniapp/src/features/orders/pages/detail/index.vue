@@ -85,6 +85,17 @@
         >
           {{ t('orders.complete') }}
         </PermissionButton>
+        <WButton
+          v-if="
+            order.status === 'approved' ||
+            order.status === 'partial_shipped' ||
+            order.status === 'shipped'
+          "
+          data-test="order-deliveries"
+          @click="openDeliveries"
+        >
+          {{ t('deliveries.title') }}
+        </WButton>
         <PermissionButton
           v-if="canCreateReturn"
           permission="sales-returns:create"
@@ -140,6 +151,7 @@ import { isAppError } from '../../../../shared/api/response'
 import { t } from '../../../../shared/i18n'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import PermissionButton from '../../../../shared/ui/PermissionButton.vue'
+import WButton from '../../../../shared/ui/wot/WButton.vue'
 import StateView from '../../../../shared/ui/StateView.vue'
 import StatusTag from '../../../../shared/ui/StatusTag.vue'
 import DetailPageTemplate from '../../../../shared/ui/templates/DetailPageTemplate.vue'
@@ -243,6 +255,11 @@ function createReturn() {
   uni.navigateTo({
     url: `/features/sales-returns/pages/create/index?order_id=${order.value.id}`,
   })
+}
+
+function openDeliveries() {
+  if (!order.value) return
+  uni.navigateTo({ url: `/features/orders/pages/deliveries/index?id=${order.value.id}` })
 }
 
 function collectPayment() {

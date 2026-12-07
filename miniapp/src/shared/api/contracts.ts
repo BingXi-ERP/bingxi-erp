@@ -114,6 +114,10 @@ export const ORDER_COMPLETE_PATH = `${ORDER_DETAIL_PATH}/complete`
 
 export const ORDER_PRINT_PATH = `${ORDER_DETAIL_PATH}/print`
 
+export const ORDER_DELIVERIES_PATH = `${ORDER_DETAIL_PATH}/deliveries`
+export const ORDER_DELIVERY_CANCEL_PATH = `${ORDER_DETAIL_PATH}/deliveries/{delivery_id}/cancel`
+export const ORDER_DELIVERY_SIGN_PATH = `${ORDER_DETAIL_PATH}/deliveries/{delivery_id}/sign`
+
 export const PAYMENTS_PATH = `${API_BASE_PATH}/ar/payments`
 
 export const PAYMENT_DETAIL_PATH = `${PAYMENTS_PATH}/{id}`

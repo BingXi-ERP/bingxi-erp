@@ -255,3 +255,4 @@
 | features/orders/pages/create-success/index | orders | sales-orders:read | /api/v1/erp/sales/orders/{id} | read | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/orders/pages/create-success/index.vue |
 | features/restock/pages/suggestions/index | restock | material-shortage:read | /api/v1/erp/material-shortage/replenishment | read | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/restock/pages/suggestions/index.vue |
 | features/restock/pages/threshold/index | restock | material-shortage:read | /api/v1/erp/material-shortage/threshold | read+write | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/restock/pages/threshold/index.vue |
+| features/orders/pages/deliveries/index | orders | orders:read | /api/v1/erp/sales/orders/{id}/deliveries | read+write | NOT ACCEPTED（源码已检出，运行时证据未产出） | miniapp/src/features/orders/pages/deliveries/index.vue |
