@@ -2,8 +2,7 @@ import { ref } from 'vue'
 import { logger } from '../../../shared/api/logger'
 import { isAppError } from '../../../shared/api/response'
 import { t } from '../../../shared/i18n'
-import { productService } from '../../catalog/services/products'
-import type { Product } from '../../catalog/types'
+import { productService, type Product } from '../../catalog'
 
 const MAX_COMPARE = 4
 

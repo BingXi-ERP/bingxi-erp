@@ -70,7 +70,7 @@ import StateView from '../../../../shared/ui/StateView.vue'
 import ListPageTemplate from '../../../../shared/ui/templates/ListPageTemplate.vue'
 import WButton from '../../../../shared/ui/wot/WButton.vue'
 import WInput from '../../../../shared/ui/wot/WInput.vue'
-import type { Product } from '../../../catalog/types'
+import type { Product } from '../../../catalog'
 import { useProductCompare } from '../../composables/useProductCompare'
 
 const {
