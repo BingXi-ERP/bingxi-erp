@@ -93,6 +93,9 @@
         >
           {{ t('productCompare.title') }}
         </PermissionButton>
+        <WButton data-test="workspace-about" block @click="openAbout">
+          {{ t('about.title') }}
+        </WButton>
         <WButton
           v-if="canReadDataCenter(session.can)"
           data-test="workspace-data-center"
@@ -215,6 +218,10 @@ function openRestock() {
 
 function openProductCompare() {
   uni.navigateTo({ url: '/features/product-compare/pages/index/index' })
+}
+
+function openAbout() {
+  uni.navigateTo({ url: '/features/about/pages/index/index' })
 }
 
 function openDataCenter() {
