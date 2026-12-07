@@ -12,13 +12,13 @@ export function useProductCompare() {
   const keyword = ref('')
   const candidates = ref<Product[]>([])
   const selected = ref<Product[]>([])
-  const status = ref<'idle' | 'loading' | 'error' | 'success'>('idle')
+  const status = ref<'empty' | 'loading' | 'error' | 'success'>('empty')
   const message = ref('')
 
   async function search() {
     if (keyword.value.trim().length === 0) {
       candidates.value = []
-      status.value = 'idle'
+      status.value = 'empty'
       return
     }
     status.value = 'loading'
@@ -30,7 +30,7 @@ export function useProductCompare() {
         page_size: 20,
       })
       candidates.value = result.items
-      status.value = result.items.length === 0 ? 'idle' : 'success'
+      status.value = result.items.length === 0 ? 'empty' : 'success'
       logger.info('product_compare.searched', { total: result.total })
     } catch (error) {
       candidates.value = []
