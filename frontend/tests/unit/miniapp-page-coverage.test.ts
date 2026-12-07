@@ -2,14 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Task 10 静态覆盖锁：逐页审计台账必须覆盖最终声明页、消息通知三页与旧小程序 195 页审计集。
+// Task 10 静态覆盖锁：逐页审计台账必须覆盖最终声明页与消息通知三页。
+// 旧小程序已下线（miniprogram/ 目录删除），其 195 页审计集随之退出，不再校验。
 const read = (file: string) =>
   readFileSync(resolve(process.cwd(), '..', file), 'utf8').replace(/\r\n/g, '\n');
 
 const normalize = (path: string) => path.replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
 
 const pagesJson = JSON.parse(read('miniapp/src/pages.json'));
-const legacyApp = JSON.parse(read('miniprogram/app.json'));
 const auditText = read('docs/plans/miniapp-phase4-page-audit.md');
 // 只解析「逐页审计」表，不把计数口径表误当逐页行。
 const auditSection = auditText.split('## 逐页审计')[1] ?? '';
@@ -20,16 +20,6 @@ const notificationSlice = [
   'features/notifications/pages/center/index',
   'features/notifications/pages/list/index',
   'features/notifications/pages/detail/index',
-];
-
-const legacyAll = [
-  ...(legacyApp.pages || []).map((page: string) => normalize(page)),
-  ...(
-    (legacyApp.subpackages || legacyApp.subPackages || []) as Array<{
-      root: string;
-      pages: string[];
-    }>
-  ).flatMap(sub => (sub.pages || []).map((page: string) => normalize(`${sub.root}/${page}`))),
 ];
 
 const auditLines = auditSection
@@ -45,7 +35,7 @@ function auditLineFor(path: string): string {
   return line;
 }
 
-describe('miniapp 195-page audit coverage', () => {
+describe('miniapp page audit coverage', () => {
   it('covers every declared miniapp page', () => {
     for (const path of declaredPages) {
       expect(auditRowSet.has(path), `declared page ${path} must have an audit row`).toBe(true);
@@ -55,12 +45,6 @@ describe('miniapp 195-page audit coverage', () => {
   it('covers the PR #1418 notification slice', () => {
     for (const path of notificationSlice) {
       expect(auditRowSet.has(path), `PR #1418 page ${path} must have an audit row`).toBe(true);
-    }
-  });
-
-  it('covers every legacy audited page from the gap ledger', () => {
-    for (const path of legacyAll) {
-      expect(auditRowSet.has(path), `legacy page ${path} must have an audit row`).toBe(true);
     }
   });
 

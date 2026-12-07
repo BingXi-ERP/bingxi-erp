@@ -1,6 +1,0 @@
-{
-  "navigationBarTitleText": "开店",
-  "usingComponents": {
-    "van-image": "/./miniprogram_npm/@vant/weapp/image/index"
-  }
-}

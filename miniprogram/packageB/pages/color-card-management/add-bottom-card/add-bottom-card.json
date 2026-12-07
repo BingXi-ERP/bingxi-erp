@@ -1,8 +1,0 @@
-{
-  "navigationBarTitleText": "新增底卡",
-  "usingComponents": {
-    "upload-img": "/components/upload-img/upload-img",
-    "van-field": "/miniprogram_npm/@vant/weapp/field/index",
-    "van-image": "/./miniprogram_npm/@vant/weapp/image/index"
-  }
-}

@@ -1,6 +1,0 @@
-{
-  "navigationBarTitleText": "店铺动态",
-  "usingComponents": {
-    "van-image": "/./miniprogram_npm/@vant/weapp/image/index"
-  }
-}

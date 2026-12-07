@@ -2526,10 +2526,9 @@ jobs:
           CARGO_VERSION="${VY}.$((10#$VM * 100 + 10#$VD)).$((10#$VT))"
           echo "app_version=$VERSION" >> $GITHUB_OUTPUT
           echo "cargo_version=$CARGO_VERSION" >> $GITHUB_OUTPUT
-          # 对外 4 段只写小程序 package.json；tauri.conf.json 与 Cargo.toml 用 3 段
+          # 对外 4 段只写 tauri.conf.json 的版本；Cargo.toml 用 3 段
           # （Tauri 对 tauri.conf.json version 强制 semver 解析，4 段直接 build 报错）
           sed -i "s/\"version\": \".*\"/\"version\": \"$CARGO_VERSION\"/" mobile-app/src-tauri/tauri.conf.json
-          sed -i "s/\"version\": \".*\"/\"version\": \"$VERSION\"/" miniprogram/package.json
           sed -i "s/^version = \".*\"/version = \"$CARGO_VERSION\"/" mobile-app/src-tauri/Cargo.toml
           echo "对外版本 $VERSION / Cargo 版本 $CARGO_VERSION"
 
@@ -2915,9 +2914,6 @@ jobs:
           cp -r release/frontend/dist release/bingxi-erp/frontend/
 
           cp -r deploy/* release/bingxi-erp/deploy/
-
-          # 小程序源码随成品包交付（同版本）
-          cp -r miniprogram release/bingxi-erp/miniprogram
 
           if [ -d "backend/database" ]; then
             cp -r backend/database release/bingxi-erp/ 2>/dev/null || true
