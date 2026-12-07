@@ -234,6 +234,12 @@
       "style": {
         "navigationBarTitleText": "补货阈值"
       }
+    },
+    {
+      "path": "features/product-compare/pages/index/index",
+      "style": {
+        "navigationBarTitleText": "商品对比"
+      }
     }
   ],
   "tabBar": {
