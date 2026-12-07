@@ -1,7 +1,0 @@
-<view class="box">
-  <image
-    class="img"
-    mode="widthFix"
-    src="/packageA/assets/images/restock-banner.jpg"
-  ></image>
-</view>

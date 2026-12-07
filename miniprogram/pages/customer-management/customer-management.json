@@ -1,8 +1,0 @@
-{
-  "navigationBarTitleText": "客户管理",
-  "component": true,
-  "usingComponents": {
-    "search-input": "/components/search-input/search-input",
-    "van-image": "/./miniprogram_npm/@vant/weapp/image/index"
-  }
-}
