@@ -1,5 +1,5 @@
 {
-  "total": 68,
+  "total": 64,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -74,15 +74,6 @@
         "CapacitySummary.busy_count",
         "CapacitySummary.normal_count",
         "CapacitySummary.overload_count"
-      ]
-    },
-    "frontend/src/api/crm-enhanced.ts": {
-      "count": 4,
-      "keys": [
-        "AssignmentRecord.assign_type",
-        "AssignmentRecord.assigned_from",
-        "AssignmentRecord.assigned_from_name",
-        "AssignmentRecord.assigned_to_name"
       ]
     },
     "frontend/src/api/dashboard.ts": {
