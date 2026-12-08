@@ -153,7 +153,7 @@ pub async fn list_payments(
         .await?;
 
     let result = serde_json::json!({
-        "list": payments,
+        "items": payments,
         "total": total,
         "page": page,
         "page_size": page_size,

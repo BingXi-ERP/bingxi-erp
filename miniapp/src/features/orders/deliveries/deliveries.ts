@@ -9,7 +9,7 @@ import { AppError } from '../../../shared/api/response'
 import { deliverySchema, type CreateDeliveryInput, type Delivery } from './types'
 
 const deliveryListSchema = z.strictObject({
-  list: z.array(deliverySchema),
+  items: z.array(deliverySchema),
   total: z.number().int(),
 })
 
@@ -32,7 +32,7 @@ export const deliveryService = {
     const value = await apiClient.get<unknown>(ORDER_DELIVERIES_PATH, undefined, {
       pathParams: { id: orderId },
     })
-    return parse(deliveryListSchema, value, ORDER_DELIVERIES_PATH).list
+    return parse(deliveryListSchema, value, ORDER_DELIVERIES_PATH).items
   },
 
   async create(orderId: number, input: CreateDeliveryInput): Promise<Delivery> {

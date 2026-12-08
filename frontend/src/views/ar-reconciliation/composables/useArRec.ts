@@ -60,8 +60,8 @@ export function useArRec() {
         start_date: searchForm.value.start_date || undefined,
         end_date: searchForm.value.end_date || undefined,
       });
-      // 对账结果列表端点返回分页信封，列表承载在 list 键，总数在 total 键
-      tableData.value = res.data.list;
+      // 对账结果列表端点返回分页信封，列表承载在 items 键，总数在 total 键
+      tableData.value = res.data.items;
       total.value = res.data.total;
     } catch {
       ElMessage.error(t('arReconciliationModule.loadResultsFailed'));
@@ -135,8 +135,8 @@ export function useArRec() {
         page: 1,
         page_size: 20,
       });
-      // 后端 list_confirmations 以 json!({"list","total",...}) 承载，显式读取 list
-      confirmData.value = res.data.list;
+      // 后端 list_confirmations 以 json!({"items","total",...}) 承载，显式读取 items
+      confirmData.value = res.data.items;
       confirmTotal.value = res.data.total;
       confirmDialogVisible.value = true;
     } catch {

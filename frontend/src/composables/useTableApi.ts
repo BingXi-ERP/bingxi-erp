@@ -113,7 +113,7 @@ export function useTableApi<T = unknown>(
     pageKey = 'page',
     pageSizeKey = 'page_size',
     totalKey = 'total',
-    listKey = 'list',
+    listKey = 'items',
     strictListKey = false,
     retryCount = 2,
     retryDelay = 1000,
@@ -130,7 +130,7 @@ export function useTableApi<T = unknown>(
   /**
    * 从响应中取列表字段
    * - 优先匹配 options.listKey 指定字段名
-   * - 后备：list / items / data / results（本仓既有端点确实分用这几个键）
+   * - 后备：items / data / results（本仓既有端点分用这几个键；分页规范键只有 items）
    * 都不匹配时**必须报错**：这里返回 [] 会把"契约漂移"伪装成"这张表没有数据"，
    * 用户看到的是空表而不是失败，缺陷永远暴露不出来。
    */
@@ -158,7 +158,6 @@ export function useTableApi<T = unknown>(
     if (listKey && Array.isArray(obj?.[listKey as keyof ListResponsePayload])) {
       return obj[listKey as keyof ListResponsePayload] as unknown as T[];
     }
-    if (Array.isArray(obj?.list)) return obj.list as unknown as T[];
     if (Array.isArray(obj?.items)) return obj.items as unknown as T[];
     if (Array.isArray(obj?.data)) return obj.data as unknown as T[];
     if (Array.isArray(obj?.results)) return obj.results as unknown as T[];

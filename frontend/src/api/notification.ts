@@ -77,10 +77,11 @@ export interface AnnouncementResult {
 }
 
 // 后端 notification_handler::list_notifications 返回 ApiResponse<serde_json::Value>，
-// 其 data 由 json!({ "list": notifications, "total": total }) 构造，真实列表键为 list（非 items）。
+// data 由 json!({ "items": .., "total": .. }) 构造，承载键与 PaginatedResponse 一致，
+// 但不回显 page/page_size。
 export function getNotificationList(
   params?: NotificationQueryParams
-): Promise<ApiResponse<{ list: Notification[]; total: number }>> {
+): Promise<ApiResponse<{ items: Notification[]; total: number }>> {
   return request.get('/notifications', { params });
 }
 

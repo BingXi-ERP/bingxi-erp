@@ -45,9 +45,9 @@ const notification = {
 describe('notificationService', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('parses the real list pagination exception', async () => {
+  it('parses the unified items pagination envelope', async () => {
     get.mockResolvedValue({
-      list: [notification],
+      items: [notification],
       total: 1,
       page: 1,
       page_size: 20,

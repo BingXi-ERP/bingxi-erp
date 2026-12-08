@@ -506,7 +506,7 @@ async fn d09_history_of_own_order_is_2xx_and_truthful() {
     .await;
     assert_eq!(status, StatusCode::OK, "own 订单历史应 2xx: {v}");
     assert_eq!(v["code"], 200);
-    let rows = v["data"]["list"]
+    let rows = v["data"]["items"]
         .as_array()
         .unwrap_or_else(|| panic!("data.list 应为历史数组: {v}"));
     assert!(
@@ -603,7 +603,7 @@ async fn d11_deliveries_of_own_order_is_2xx_and_truthful() {
     .await;
     assert_eq!(status, StatusCode::OK, "own 发货记录应 2xx: {v}");
     assert_eq!(v["code"], 200);
-    let rows = v["data"]["list"]
+    let rows = v["data"]["items"]
         .as_array()
         .unwrap_or_else(|| panic!("data.list 应为发货数组: {v}"));
     assert!(

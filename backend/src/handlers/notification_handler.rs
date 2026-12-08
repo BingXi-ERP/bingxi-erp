@@ -93,7 +93,7 @@ pub async fn list_notifications(
         .await?;
 
     let result = serde_json::json!({
-        "list": notifications,
+        "items": notifications,
         "total": total,
         "page": page,
         "page_size": page_size,

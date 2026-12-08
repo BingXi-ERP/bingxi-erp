@@ -371,7 +371,7 @@ async fn lc_list_self_a_returns_only_own_rows_and_narrowed_total() {
     let (status, v) = get_list(&app, "/labor-contracts?page_size=100").await;
     assert_eq!(status, StatusCode::OK, "A 会话劳动合同列表应 200: {v}");
 
-    let items = v["data"]["list"].as_array().cloned().unwrap_or_default();
+    let items = v["data"]["items"].as_array().cloned().unwrap_or_default();
     assert_eq!(
         ids_of(&items),
         vec![LC_A1 as i64, LC_A2 as i64],
@@ -396,7 +396,7 @@ async fn lc_list_self_b_returns_only_own_rows_and_narrowed_total() {
     let (status, v) = get_list(&app, "/labor-contracts?page_size=100").await;
     assert_eq!(status, StatusCode::OK, "B 会话劳动合同列表应 200: {v}");
 
-    let items = v["data"]["list"].as_array().cloned().unwrap_or_default();
+    let items = v["data"]["items"].as_array().cloned().unwrap_or_default();
     assert_eq!(
         ids_of(&items),
         vec![LC_B1 as i64],

@@ -79,7 +79,7 @@ pub async fn list_reservations(
         .await?;
 
     let result = serde_json::json!({
-        "list": reservations,
+        "items": reservations,
         "total": total,
         "page": page,
         "page_size": page_size,

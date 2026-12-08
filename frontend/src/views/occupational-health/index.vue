@@ -352,7 +352,7 @@ const examWorkerField = useNumberField(toRef(examForm, 'worker_id'), examWorkerS
 async function loadExams() {
   loading.value = true;
   try {
-    exams.value = (await getHealthExamList()).data.list;
+    exams.value = (await getHealthExamList()).data.items;
   } catch (error: unknown) {
     ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
   } finally {
@@ -458,7 +458,7 @@ const hazardLimitField = useNumberField(
 async function loadHazards() {
   loadingHazard.value = true;
   try {
-    hazards.value = (await getHazardMonitoringList()).data.list;
+    hazards.value = (await getHazardMonitoringList()).data.items;
   } catch (error: unknown) {
     ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
   } finally {
@@ -544,7 +544,7 @@ const ppeQtyField = useNumberField(toRef(ppeForm, 'quantity'), ppeQtySpec);
 async function loadPpe() {
   loadingPpe.value = true;
   try {
-    ppe.value = (await getPpeDistributionList()).data.list;
+    ppe.value = (await getPpeDistributionList()).data.items;
   } catch (error: unknown) {
     ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
   } finally {

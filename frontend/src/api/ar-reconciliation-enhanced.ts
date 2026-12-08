@@ -4,12 +4,12 @@ import type { ArReconciliationEntity } from './ar-reconciliation';
 
 /**
  * 应收对账增强域列表分页信封。
- * 后端 ar_reconciliation_enhanced_handler 的 list_results / list_confirmations / list_disputes
- * 均以 `json!({"list","total","page","page_size"})` 承载列表，承载键固定为 `list`
- * （区别于全域 PaginatedResponse 的 items）。显式命名，避免万能 PageResult 掩盖信封漂移。
+ * 后端 list_results / list_confirmations / list_disputes 以
+ * `json!({"items","total","page","page_size"})` 承载列表，与全域 PaginatedResponse
+ * 同形。显式命名，避免万能 PageResult 掩盖信封漂移。
  */
 export interface ArListPage<T> {
-  list: T[];
+  items: T[];
   total: number;
   page: number;
   page_size: number;

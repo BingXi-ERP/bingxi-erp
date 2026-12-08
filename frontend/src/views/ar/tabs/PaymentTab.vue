@@ -277,8 +277,8 @@ const fetchPayments = async () => {
   loading.value = true;
   try {
     const res = await getARPaymentList();
-    // 后端 ar_payment_handler::list_payments 载荷承载数组的键为 `list`
-    payments.value = res.data.list;
+    // 后端 ar_payment_handler::list_payments 载荷承载数组的键为 `items`
+    payments.value = res.data.items;
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('common.failed'));

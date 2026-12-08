@@ -732,7 +732,7 @@ pub async fn list_results(
     let (items, total) = service.list(query, Some(&data_scope_ctx)).await?;
 
     Ok(Json(ApiResponse::success(serde_json::json!({
-        "list": serde_json::to_value(items)?,
+        "items": serde_json::to_value(items)?,
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -784,7 +784,7 @@ pub async fn list_confirmations(
     let (items, total) = service.list(query, Some(&data_scope_ctx)).await?;
 
     Ok(Json(ApiResponse::success(serde_json::json!({
-        "list": serde_json::to_value(items)?,
+        "items": serde_json::to_value(items)?,
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -881,7 +881,7 @@ pub async fn list_disputes(
     let (items, total) = service.list(query, Some(&data_scope_ctx)).await?;
 
     Ok(Json(ApiResponse::success(serde_json::json!({
-        "list": serde_json::to_value(items)?,
+        "items": serde_json::to_value(items)?,
         "total": total,
         "page": page,
         "page_size": page_size,

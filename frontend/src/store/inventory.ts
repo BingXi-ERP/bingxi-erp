@@ -22,16 +22,15 @@ export const useInventoryStore = defineStore('inventory', () => {
     loading.value = true;
     try {
       const res = await getStockList(params);
-      // 兼容 PaginatedResponse { items, total }（当前后端格式）与历史 { list, total }
-      const payload = res.data as {
-        items?: InventoryStock[];
-        list?: InventoryStock[];
-        total?: number;
-      } | null;
-      if (payload) {
-        stocks.value = payload.items || payload.list || [];
-        total.value = payload.total || stocks.value.length;
+      // api 层已定型 ApiResponse<PaginatedResponse<InventoryStock>>，
+      // 分页唯一承载键是 items；缺键即显式判红，不再兼容不存在的历史 list 形状。
+      if (!Array.isArray(res.data?.items)) {
+        throw new Error(
+          `库存列表出参缺少 items 数组，实际：${JSON.stringify(res.data).slice(0, 200)}`
+        );
       }
+      stocks.value = res.data.items;
+      total.value = res.data.total ?? stocks.value.length;
     } catch (error) {
       logger.error('获取库存列表失败:', error);
       msg.error('inventory.fetchFailed');

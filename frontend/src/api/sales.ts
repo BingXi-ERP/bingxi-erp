@@ -234,7 +234,7 @@ export const createSalesDelivery = (orderId: number, data: CreateSalesDeliveryPa
   request.post<ApiResponse<SalesDelivery>>(`/sales/orders/${orderId}/deliveries`, data);
 
 export const getSalesDeliveryList = (orderId: number) =>
-  request.get<ApiResponse<{ list: SalesDelivery[]; total: number }>>(
+  request.get<ApiResponse<{ items: SalesDelivery[]; total: number }>>(
     `/sales/orders/${orderId}/deliveries`
   );
 

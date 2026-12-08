@@ -36,7 +36,7 @@ pub async fn list_hazard_monitorings(
     let ctx = auth.to_data_scope_context();
     let service = OccupationalHealthService::new(state.db.clone());
     let (list, total) = service.list_hazard_monitorings(params, Some(&ctx)).await?;
-    let value = serde_json::json!({ "list": list, "total": total });
+    let value = serde_json::json!({ "items": list, "total": total });
     Ok(Json(ApiResponse::success(value)))
 }
 
@@ -61,7 +61,7 @@ pub async fn list_health_exams(
     let ctx = auth.to_data_scope_context();
     let service = OccupationalHealthService::new(state.db.clone());
     let (list, total) = service.list_health_exams(params, Some(&ctx)).await?;
-    let value = serde_json::json!({ "list": list, "total": total });
+    let value = serde_json::json!({ "items": list, "total": total });
     Ok(Json(ApiResponse::success(value)))
 }
 
@@ -97,7 +97,7 @@ pub async fn list_ppe_distributions(
     let ctx = auth.to_data_scope_context();
     let service = OccupationalHealthService::new(state.db.clone());
     let (list, total) = service.list_ppe_distributions(params, Some(&ctx)).await?;
-    let value = serde_json::json!({ "list": list, "total": total });
+    let value = serde_json::json!({ "items": list, "total": total });
     Ok(Json(ApiResponse::success(value)))
 }
 

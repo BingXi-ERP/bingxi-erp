@@ -386,7 +386,7 @@ async fn labor_dept_member_set_sees_a_and_b_not_c() {
     let (status, v) = call(&app, "/erp/labor-contracts?page_size=100").await;
     assert_eq!(status, StatusCode::OK, "本人 Dept 会话列表应 2xx: {v}");
 
-    let ids = extract_ids(&v, "list");
+    let ids = extract_ids(&v, "items");
     assert_eq!(
         ids,
         vec![LC_A as i64, LC_B as i64],
@@ -416,7 +416,7 @@ async fn labor_all_scope_sees_every_row() {
 
     let (status, v) = call(&app, "/erp/labor-contracts?page_size=100").await;
     assert_eq!(status, StatusCode::OK, "All 会话列表应 2xx: {v}");
-    let ids = extract_ids(&v, "list");
+    let ids = extract_ids(&v, "items");
     assert_eq!(
         ids,
         vec![LC_A as i64, LC_B as i64, LC_C as i64],
@@ -430,7 +430,7 @@ async fn labor_self_scope_sees_only_own_row() {
     let (app, _db) = seeded_app(self_auth(USER_A)).await;
     let (status, v) = call(&app, "/erp/labor-contracts?page_size=100").await;
     assert_eq!(status, StatusCode::OK, "Self 会话列表应 2xx: {v}");
-    let ids = extract_ids(&v, "list");
+    let ids = extract_ids(&v, "items");
     assert_eq!(ids, vec![LC_A as i64], "Self 会话只看本人行: {ids:?}");
 }
 
@@ -441,7 +441,7 @@ async fn labor_dept_empty_member_set_degrades_to_self_only() {
     let (app, _db) = seeded_app(dept_auth(USER_A, "")).await;
     let (status, v) = call(&app, "/erp/labor-contracts?page_size=100").await;
     assert_eq!(status, StatusCode::OK, "空成员 Dept 会话列表应 2xx: {v}");
-    let ids = extract_ids(&v, "list");
+    let ids = extract_ids(&v, "items");
     assert_eq!(
         ids,
         vec![LC_A as i64],

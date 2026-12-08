@@ -224,7 +224,7 @@ async function createActor(label: string, oaRead: boolean): Promise<Actor> {
   return { id, roleId, departmentId, username, password, api }
 }
 
-async function allRows(api: RealApi, path: string, key: 'list' | 'items'): Promise<RecordValue[]> {
+async function allRows(api: RealApi, path: string): Promise<RecordValue[]> {
   const collected: RecordValue[] = []
   for (let page = 1; page <= 1000; page += 1) {
     const separator = path.includes('?') ? '&' : '?'
@@ -232,7 +232,7 @@ async function allRows(api: RealApi, path: string, key: 'list' | 'items'): Promi
     expect(data.page).toBe(page)
     expect(data.page_size).toBe(100)
     const total = integer(data.total)
-    const items = rows(data[key])
+    const items = rows(data.items)
     collected.push(...items)
     expect(new Set(collected.map((item) => integer(item.id, 1))).size).toBe(collected.length)
     if (collected.length === total) return collected
@@ -243,7 +243,7 @@ async function allRows(api: RealApi, path: string, key: 'list' | 'items'): Promi
 }
 
 async function unreadSnapshot(actor: Actor): Promise<number> {
-  const unread = await allRows(actor.api, '/notifications?status=UNREAD', 'list')
+  const unread = await allRows(actor.api, '/notifications?status=UNREAD')
   expect(unread.every((item) => item.user_id === actor.id && item.status === 'UNREAD')).toBe(true)
   const count = integer(await actor.api.request('GET', '/notifications/unread-count'))
   expect(count).toBe(unread.length)
@@ -260,7 +260,7 @@ async function deliver(label: string): Promise<RecordValue> {
     }),
   )
   expect(delivery.delivered_count).toBe(1)
-  const matched = (await allRows(reader.api, '/notifications', 'list')).filter(
+  const matched = (await allRows(reader.api, '/notifications')).filter(
     (item) => item.title === title,
   )
   // 唯一标题只约束本次投递，不假定共享列表总共恰好一条。
@@ -450,7 +450,7 @@ describe('miniapp notifications: real backend and PostgreSQL', () => {
         await badge(center, count)
         const titles = (await center.$$('[data-test="notification-title"]')) as Element[]
         expect(await Promise.all(titles.map(async (node) => (await node.text()).trim()))).toEqual(
-          rows(first.list).map((item) => item.title),
+          rows(first.items).map((item) => item.title),
         )
       })
     })
@@ -474,7 +474,7 @@ describe('miniapp notifications: real backend and PostgreSQL', () => {
         await expect
           .poll(async () => persistedNotification(id), { timeout: 30_000 })
           .toEqual({ id, status: 'READ', has_read_at: true })
-        const storedList = await allRows(reader.api, '/notifications?status=READ', 'list')
+        const storedList = await allRows(reader.api, '/notifications?status=READ')
         expect(storedList.map((row) => row.id)).toContain(id)
         expect(await unreadSnapshot(reader)).toBe(before - 1)
         await miniProgram.navigateBack()
@@ -513,9 +513,7 @@ describe('miniapp notifications: real backend and PostgreSQL', () => {
           )
           .not.toContain(item.title)
         await ready(list)
-        expect(
-          (await allRows(reader.api, '/notifications', 'list')).map((row) => row.id),
-        ).not.toContain(id)
+        expect((await allRows(reader.api, '/notifications')).map((row) => row.id)).not.toContain(id)
         const after = await unreadSnapshot(reader)
         expect(after).toBe(before - 1)
         expect(after).toBeLessThanOrEqual(before)
@@ -550,9 +548,9 @@ describe('miniapp notifications: real backend and PostgreSQL', () => {
       const draft = record(await admin.request('GET', `/oa-announcements/${draftId}`))
       expect(draft.status).toBe('DRAFT')
       await reader.api.request('GET', `/oa-announcements/${draftId}`, undefined, 404)
-      expect(
-        (await allRows(reader.api, '/oa-announcements', 'items')).map((row) => row.id),
-      ).not.toContain(draftId)
+      expect((await allRows(reader.api, '/oa-announcements')).map((row) => row.id)).not.toContain(
+        draftId,
+      )
     })
   })
 
@@ -564,12 +562,8 @@ describe('miniapp notifications: real backend and PostgreSQL', () => {
         expect(detail.id).toBe(id)
         expect(detail.status).toBe('PUBLISHED')
         expect(detail.visibility_scope).toBe(scope)
-        expect(
-          (await allRows(reader.api, '/oa-announcements', 'items')).map((row) => row.id),
-        ).toContain(id)
-        const outsideIds = (await allRows(outsider.api, '/oa-announcements', 'items')).map(
-          (row) => row.id,
-        )
+        expect((await allRows(reader.api, '/oa-announcements')).map((row) => row.id)).toContain(id)
+        const outsideIds = (await allRows(outsider.api, '/oa-announcements')).map((row) => row.id)
         if (scope === 'ALL') {
           expect(outsideIds).toContain(id)
           expect(record(await outsider.api.request('GET', `/oa-announcements/${id}`)).id).toBe(id)
