@@ -447,13 +447,16 @@ const fetchInvoices = async () => {
   invoiceLoading.value = true;
   try {
     const res = await getAPInvoiceList(invoiceQuery);
-    const d = res.data as
-      { list?: APInvoice[]; items?: APInvoice[]; data?: APInvoice[] } | APInvoice[] | undefined;
-    if (d && typeof d === 'object' && !Array.isArray(d)) {
-      invoices.value = d.list || d.items || d.data || [];
-    } else {
-      invoices.value = (d as APInvoice[]) || [];
+    // 后端 list_ap_invoices 以 PaginatedResponse::new 构造（ap_invoice_handler.rs:72），
+    // api 层已定型 ApiResponse<PaginatedResponse<APInvoice>>（ap.ts:171-175）：
+    // 分页唯一承载键是 items，不再试探 list/data，缺键即显式判红。
+    const payload = res.data as { items?: APInvoice[] } | undefined;
+    if (!Array.isArray(payload?.items)) {
+      throw new Error(
+        `应付单列表出参缺少 items 数组，实际：${JSON.stringify(payload).slice(0, 200)}`
+      );
     }
+    invoices.value = payload.items;
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('apModule.invoice.fetchListFailed'));
