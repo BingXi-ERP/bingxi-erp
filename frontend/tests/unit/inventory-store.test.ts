@@ -35,7 +35,7 @@ import {
 } from '../fixtures';
 
 // 测试用响应类型别名（提升可读性）
-type StockListResponse = ApiResponse<{ list: InventoryStock[]; total: number }>;
+type StockListResponse = ApiResponse<{ items: InventoryStock[]; total: number }>;
 type StockAlertsResponse = ApiResponse<Paginated<StockAlert>>;
 type AdjustmentResponse = ApiResponse<{ id: number; adjustment_no: string }>;
 
@@ -56,7 +56,7 @@ describe('Inventory Store 测试', () => {
   it('fetchStocks 应该获取库存列表', async () => {
     const mockStocks = createInventoryStockListMock();
     vi.mocked(getStockList).mockResolvedValue({
-      data: { list: mockStocks, total: 2 },
+      data: { items: mockStocks, total: 2 },
     } as unknown as StockListResponse);
 
     const store = useInventoryStore();
@@ -94,7 +94,7 @@ describe('Inventory Store 测试', () => {
 
     expect(store.loading).toBe(true);
 
-    resolvePromise!({ code: 0, message: 'ok', data: { list: [], total: 0 } });
+    resolvePromise!({ code: 0, message: 'ok', data: { items: [], total: 0 } });
     await fetchPromise;
 
     expect(store.loading).toBe(false);
@@ -148,7 +148,7 @@ describe('Inventory Store 测试', () => {
   it('createAdjustment 应该创建调整并刷新列表', async () => {
     vi.mocked(createStockAdjustment).mockResolvedValue({} as unknown as AdjustmentResponse);
     vi.mocked(getStockList).mockResolvedValue({
-      data: { list: [{ id: 1 }], total: 1 },
+      data: { items: [{ id: 1 }], total: 1 },
     } as unknown as StockListResponse);
 
     const store = useInventoryStore();

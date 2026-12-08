@@ -196,9 +196,7 @@ async fn non_admin_fabric_list_and_detail_are_masked() {
     let (status, v) = get_and_check(&app, "/erp/sales/fabric-orders?page=1&page_size=10").await;
     assert_eq!(status, StatusCode::OK, "列表应成功: {v}");
     // 面料列表出参是 PaginatedResponse（items 键）
-    let items = v["data"]["items"]
-        .as_array()
-        .expect("列表数组缺失");
+    let items = v["data"]["items"].as_array().expect("列表数组缺失");
     assert!(!items.is_empty(), "订单行应返回");
     assert_order_masked(&items[0], "GET /sales/fabric-orders 列表行");
 

@@ -178,7 +178,7 @@ beforeEach(() => {
   api.getUnverifiedAPPayments.mockResolvedValue({ data: [] });
   api.getARInvoiceList.mockResolvedValue({ data: { items: invoices, total: invoices.length } });
   api.getARInvoice.mockResolvedValue({ data: invoices[1] });
-  api.getARPaymentList.mockResolvedValue({ data: { list: payments } });
+  api.getARPaymentList.mockResolvedValue({ data: { items: payments } });
   api.getARPayment.mockResolvedValue({ data: payments[0] });
   api.printARCollectionDocx.mockResolvedValue(new Blob(['x']));
   vi.mocked(getSupplierList).mockResolvedValue(supplierListResponse);
@@ -338,7 +338,7 @@ for (const breakpoint of [320, 767, 768, 1280]) {
     it('shows the empty state only on the active breakpoint surface', async () => {
       api.getAPVerificationList.mockResolvedValue({ data: { items: [] } });
       api.getARInvoiceList.mockResolvedValue({ data: { items: [], total: 0 } });
-      api.getARPaymentList.mockResolvedValue({ data: { list: [] } });
+      api.getARPaymentList.mockResolvedValue({ data: { items: [] } });
       const verification = await loaded(VerificationTab);
       const invoice = await loaded(InvoiceTab);
       const payment = await loaded(ArPaymentTab);

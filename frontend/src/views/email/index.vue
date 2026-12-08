@@ -365,7 +365,7 @@ const isPhone = computed(() => width.value < 768);
 const activeTab = ref('templates');
 const hasLoaded = createLazyLoader();
 
-// 批次 280：模板表格 useTableApi（getEmailTemplateList 返回 { data: { items, total } }）
+// 模板表格 useTableApi：getEmailTemplateList 返回 { data: { items, total } }
 const {
   data: templates,
   loading: templatesLoading,
@@ -402,7 +402,7 @@ const templateRules = {
   ],
 };
 
-// 批次 280：记录表格 useTableApi（getEmailRecordList 返回 { data: { items, total } }）
+// 记录表格 useTableApi：getEmailRecordList 返回 { data: { items, total } }
 const {
   data: records,
   loading: recordsLoading,

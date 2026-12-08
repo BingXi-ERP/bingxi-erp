@@ -171,7 +171,7 @@ beforeEach(() => {
   api.getARReconciliationList.mockResolvedValue({
     data: { items: reconciliations, total: reconciliations.length, page: 1, page_size: 10 },
   });
-  api.getARVerificationList.mockResolvedValue({ data: { list: verifications } });
+  api.getARVerificationList.mockResolvedValue({ data: { items: verifications } });
   api.getARVerification.mockImplementation(async (id: number) => ({
     data: verifications.find(item => item.id === id) ?? verifications[0],
   }));
@@ -330,7 +330,7 @@ for (const breakpoint of [320, 767, 768, 1280]) {
 
     it('shows the empty state only on the active surface for all four pages', async () => {
       api.getARReconciliationList.mockResolvedValue({ data: { items: [] } });
-      api.getARVerificationList.mockResolvedValue({ data: { list: [] } });
+      api.getARVerificationList.mockResolvedValue({ data: { items: [] } });
       api.getFundAccountList.mockResolvedValue({ data: [] });
       api.getAPStatisticsReport.mockResolvedValue({ data: { list: [] } });
       const cases = [

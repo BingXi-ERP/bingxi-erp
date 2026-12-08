@@ -326,7 +326,7 @@ function disputeProps(data: DisputeRecord[] = disputes) {
 
 function setItemResponse(data: BudgetItem[] = items) {
   requestGet.mockImplementation(async () => ({
-    data: { list: data, total: data.length, page: 1, page_size: 20 },
+    data: { items: data, total: data.length, page: 1, page_size: 20 },
   }));
 }
 
