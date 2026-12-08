@@ -134,9 +134,13 @@ export function useVchr() {
   const fetchSubjects = async () => {
     try {
       const res = await getSubjectTree();
-      const d = res.data as
-        AccountSubject[] | { items?: AccountSubject[]; data?: AccountSubject[] };
-      subjects.value = Array.isArray(d) ? d : d?.items || d?.data || [];
+      // 后端 get_subject_tree 返回 ApiResponse<Vec<SubjectTreeNode>>（裸数组），
+      // 非数组即契约不符，显式判红，不试探 items/data 掩盖缺键。
+      const d = res.data;
+      if (!Array.isArray(d)) {
+        throw new Error(`科目树出参应为数组，实际：${JSON.stringify(d).slice(0, 200)}`);
+      }
+      subjects.value = d;
     } catch (error) {
       const err = error as Error;
       logger.warn('获取科目列表失败', err.message);
