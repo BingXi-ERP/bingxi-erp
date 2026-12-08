@@ -1,32 +1,37 @@
 import { request } from './request';
 import type { ApiResponse } from '@/types/api';
 
-// GET /fixed-assets 直接序列化 SeaORM 实体 models/fixed_asset.rs::Model
-// （handlers/fixed_asset_handler.rs::list_assets 返回 Vec<fixed_asset::Model>，无 DTO 改名）。
-// ⚠️ 本接口的 asset_code/purchase_amount/useful_life_months/department_id/department_name/
-// category/location/custodian 等键在后端实体中不存在（真实键为 asset_no/original_value/
-// useful_life/use_department_id/use_location/asset_category 等），键名错位属独立契约漂移，
-// 交付报告已立案交主编排处理；本批只按实体真实列修值类型形态。
+// GET /fixed-assets 序列化 FixedAssetDto（services/fixed_asset_service.rs）：实体全列 +
+// LEFT JOIN 富化 use_department_name（departments.name）、responsible_person_name
+// （users.real_name）。金额键 rust_decimal 出参十进制字符串。
 export interface FixedAsset {
   id: number;
-  asset_code: string;
+  asset_no: string;
   asset_name: string;
-  category: string;
-  department_id?: number;
-  department_name?: string;
-  purchase_date: string;
-  purchase_amount: number;
-  /** 残值：后端 models/fixed_asset.rs:23 salvage_value 为 Option<rust_decimal>，出参十进制字符串或 null */
+  asset_category: string | null;
+  asset_category_id: number | null;
+  specification: string | null;
+  model: string | null;
+  use_department_id: number | null;
+  /** 使用部门名：LEFT JOIN departments，缺失为 null（不造假名） */
+  use_department_name: string | null;
+  use_location: string | null;
+  responsible_person_id: number | null;
+  /** 管理人姓名：LEFT JOIN users.real_name，缺失为 null */
+  responsible_person_name: string | null;
+  /** 原值：后端 original_value 为 Decimal，出参十进制字符串 */
+  original_value: string;
+  /** 残值：后端 salvage_value 为 Option<Decimal>，出参十进制字符串或 null */
   salvage_value: string | null;
-  useful_life_months: number;
-  depreciation_method: string;
-  /** 累计折旧：后端 models/fixed_asset.rs:29 accumulated_depreciation 为 rust_decimal NOT NULL，出参十进制字符串 */
+  /** 使用年限（年）：后端 useful_life 为 Option<i32>，单位是年不是月 */
+  useful_life: number | null;
+  /** 累计折旧：后端 accumulated_depreciation 为 Decimal NOT NULL，出参十进制字符串 */
   accumulated_depreciation: string;
-  /** 净值：后端 models/fixed_asset.rs:30 net_value 为 Option<rust_decimal>，出参十进制字符串或 null */
+  /** 净值：后端 net_value 为 Option<Decimal>，出参十进制字符串或 null */
   net_value: string | null;
+  depreciation_method: string | null;
   status: string;
-  location?: string;
-  custodian?: string;
+  purchase_date: string | null;
   created_at: string;
   updated_at: string;
 }

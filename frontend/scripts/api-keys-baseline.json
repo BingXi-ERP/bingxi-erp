@@ -1,5 +1,5 @@
 {
-  "total": 47,
+  "total": 50,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -15,19 +15,18 @@
         "APReconciliation.total_payment_amount"
       ]
     },
+    "frontend/src/api/ar-reconciliation-enhanced.ts": {
+      "count": 3,
+      "keys": [
+        "CustomerConfirmation.confirm_amount",
+        "CustomerConfirmation.confirm_status",
+        "CustomerConfirmation.disputed_amount"
+      ]
+    },
     "frontend/src/api/ar.ts": {
       "count": 1,
       "keys": [
         "ARVerification.verification_amount"
-      ]
-    },
-    "frontend/src/api/asset.ts": {
-      "count": 4,
-      "keys": [
-        "FixedAsset.asset_code",
-        "FixedAsset.custodian",
-        "FixedAsset.purchase_amount",
-        "FixedAsset.useful_life_months"
       ]
     },
     "frontend/src/api/audit.ts": {
@@ -76,6 +75,14 @@
         "EmailStatistics.today_sent",
         "EmailStatistics.total_failed",
         "EmailStatistics.total_sent"
+      ]
+    },
+    "frontend/src/api/fund.ts": {
+      "count": 3,
+      "keys": [
+        "FundAccount.account_code",
+        "FundTransferRecord.from_account_name",
+        "FundTransferRecord.to_account_name"
       ]
     },
     "frontend/src/api/notification.ts": {
@@ -131,6 +138,12 @@
         "ScheduleTask.has_conflict",
         "SchedulingParams.optimization_target",
         "SchedulingParams.priority_mode"
+      ]
+    },
+    "frontend/src/api/supplier-evaluation.ts": {
+      "count": 1,
+      "keys": [
+        "SupplierScore.rank"
       ]
     }
   }

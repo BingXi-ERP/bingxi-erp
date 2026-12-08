@@ -2547,7 +2547,7 @@ export default {
       purchaseDatePlaceholder: 'Select date',
       originalValue: 'Original Value',
 
-      usefulLifeMonths: 'Useful Life (months)',
+      usefulLife: 'Useful Life (years)',
       depreciationMethod: 'Depreciation Method',
       location: 'Location',
 

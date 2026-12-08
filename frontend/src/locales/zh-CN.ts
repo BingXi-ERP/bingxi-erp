@@ -2527,7 +2527,7 @@ export default {
       purchaseDatePlaceholder: '选择日期',
       originalValue: '原值',
 
-      usefulLifeMonths: '使用年限(月)',
+      usefulLife: '使用年限(年)',
       depreciationMethod: '折旧方法',
       location: '位置',
 
