@@ -587,53 +587,78 @@ export interface APInvoiceRelation {
   status: string;
 }
 
-// 统计报表数据
-// 金额键为后端 rust_decimal（ap_report_service.rs::ApStatisticsReport 金额字段全部
-// Decimal(:814/:817/:820/:835）），serde 序列化为十进制字符串；声明 number 属类型谎言
-// （`.toFixed` 运行期崩）。
-// ⚠️ 本接口键名与后端现行 ApStatisticsReport 出参键（total_invoice_amount/total_paid_amount/
-// total_unpaid_amount）整体错位是尚未修复的既有契约漂移，用本接口渲染列前先对照后端出参键。
-export interface APStatisticsData {
-  total_invoices: number;
-  total_amount: string;
-  paid_amount: string;
-  unpaid_amount: string;
-  overdue_amount: string;
-  period: string;
+/** 统计报表按状态分组行（后端 ApStatisticsReport.by_status 元素） */
+export interface ApReportStatusStatistics {
+  status: string;
+  count: number;
+  /** 后端 rust_decimal 出参 = 十进制字符串 */
+  amount: string;
 }
 
-// 日报数据（后端 ApDailyReport：new_invoice_amount/due_invoice_amount/payment_amount 均
-// Decimal → 十进制字符串，ap_report_service.rs:886 等；同上：键名错位属独立漂移）
+/** 统计报表按类型分组行（后端 ApStatisticsReport.by_type 元素） */
+export interface ApReportTypeStatistics {
+  invoice_type: string;
+  count: number;
+  amount: string;
+  unpaid_amount: string;
+}
+
+// 统计报表：后端 get_statistics_report 出参为单个聚合对象（非数组），
+// 标量键为汇总主体，by_status/by_type 为分组明细行集。
+// 金额键为 rust_decimal（未启 serde-floats），序列化为十进制字符串；声明 number 属类型谎言。
+export interface APStatisticsData {
+  period_start: string;
+  period_end: string;
+  total_invoice_count: number;
+  total_invoice_amount: string;
+  total_paid_amount: string;
+  total_unpaid_amount: string;
+  paid_invoice_count: number;
+  partial_paid_count: number;
+  unpaid_count: number;
+  overdue_count: number;
+  overdue_amount: string;
+  by_status: ApReportStatusStatistics[];
+  by_type: ApReportTypeStatistics[];
+}
+
+// 日报：后端 get_daily_report 出参为单个聚合对象，全部为标量键（无分组明细）。
 export interface APDailyReportData {
-  date: string;
-  invoice_count: number;
-  invoice_amount: string;
+  report_date: string;
+  supplier_id: number | null;
+  new_invoice_count: number;
+  new_invoice_amount: string;
+  due_invoice_count: number;
+  due_invoice_amount: string;
   payment_count: number;
   payment_amount: string;
-  verification_count: number;
-  verification_amount: string;
 }
 
-// 月报数据（金额键同口径：rust_decimal 出参=十进制字符串）
+/** 账龄区间行（后端 ApAgingReport.aging_buckets 元素，占比同为 Decimal 字符串） */
+export interface ApReportAgingBucket {
+  bucket_name: string;
+  invoice_count: number;
+  total_amount: string;
+  percentage: string;
+}
+
+// 月报：后端 get_monthly_report 出参为单个聚合对象，statistics 内嵌整张统计报表。
 export interface APMonthlyReportData {
   year: number;
   month: number;
-  invoice_count: number;
-  invoice_amount: string;
-  payment_count: number;
-  payment_amount: string;
-  verification_count: number;
-  verification_amount: string;
+  supplier_id: number | null;
+  opening_balance: string;
+  closing_balance: string;
+  statistics: APStatisticsData;
 }
 
-// 账龄报表数据
+// 账龄分析：后端 get_aging_report 出参为单个聚合对象，
+// 报表主体在 aging_buckets 行集（口径见 e2e 链路用例：账龄恒六桶，含零值桶）。
 export interface APAgingReportData {
-  current: number;
-  days_30: number;
-  days_60: number;
-  days_90: number;
-  over_90: number;
-  total: number;
+  report_date: string;
+  supplier_id: number | null;
+  total_unpaid_amount: string;
+  aging_buckets: ApReportAgingBucket[];
 }
 
 export function getAPInvoiceRelations(id: number): Promise<ApiResponse<APInvoiceRelation[]>> {
@@ -651,8 +676,10 @@ export interface ApStatisticsQueryParams {
   end_date: string;
 }
 
+// 后端 ApStatisticsQueryParams 的 start_date/end_date 为非 Option 的 NaiveDate（必填），
+// 缺期间直接在 Query 抽取层收口为 400 VALIDATION_ERROR，故本封装的参数不可省。
 export function getAPStatisticsReport(
-  params?: ApStatisticsQueryParams
+  params: ApStatisticsQueryParams
 ): Promise<ApiResponse<APStatisticsData>> {
   return request.get('/ap/reports/statistics', { params });
 }
