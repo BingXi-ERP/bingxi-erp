@@ -376,9 +376,9 @@ const totalAmount = computed(() =>
 async function loadCustomers() {
   try {
     const res = await getCustomerList({ page: 1, page_size: 1000 });
-    // 后端 list_customers 以 PaginatedResponse::new 构造（customer_handler.rs:215），
-    // api 层已定型 ApiResponse<{items,total}>（customer.ts:51-53）：
-    // 分页唯一承载键是 items，不再试探 list，也不用 || {} 掩盖缺 data。
+    // 后端 list_customers 以 PaginatedResponse::new 构造，api 层已定型
+    // ApiResponse<{items,total}>：分页唯一承载键是 items，不再试探 list，
+    // 也不用 || {} 掩盖缺 data。
     if (!Array.isArray(res.data?.items)) {
       throw new Error(
         `客户列表出参缺少 items 数组，实际：${JSON.stringify(res.data).slice(0, 200)}`

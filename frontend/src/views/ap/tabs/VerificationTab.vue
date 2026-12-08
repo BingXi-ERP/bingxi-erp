@@ -315,9 +315,9 @@ const fetchVerifications = async () => {
   verificationLoading.value = true;
   try {
     const res = await getAPVerificationList();
-    // 后端以 PaginatedResponse::new 构造（ap_verification_handler.rs:63），
-    // api 层已定型 ApiResponse<PaginatedResponse<APVerification>>（ap.ts:445-447）：
-    // 分页唯一承载键是 items，不再试探 list，缺键即显式判红。
+    // 后端以 PaginatedResponse::new 构造，api 层已定型
+    // ApiResponse<PaginatedResponse<APVerification>>：分页唯一承载键是 items，
+    // 不再试探 list，缺键即显式判红。
     const payload = res.data as { items?: APVerification[] } | undefined;
     if (!Array.isArray(payload?.items)) {
       throw new Error(

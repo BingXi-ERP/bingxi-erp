@@ -312,9 +312,9 @@ const fetchReconciliations = async () => {
   reconciliationLoading.value = true;
   try {
     const res = await getAPReconciliationList();
-    // 后端以 PaginatedResponse::new 构造（ap_reconciliation_handler.rs:62），
-    // api 层已定型 ApiResponse<PaginatedResponse<APReconciliation>>（ap.ts:516-518）：
-    // 分页唯一承载键是 items，不再试探 list，缺键即显式判红。
+    // 后端以 PaginatedResponse::new 构造，api 层已定型
+    // ApiResponse<PaginatedResponse<APReconciliation>>：分页唯一承载键是 items，
+    // 不再试探 list，缺键即显式判红。
     const payload = res.data as { items?: APReconciliation[] } | undefined;
     if (!Array.isArray(payload?.items)) {
       throw new Error(

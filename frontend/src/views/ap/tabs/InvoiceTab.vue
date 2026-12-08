@@ -447,9 +447,9 @@ const fetchInvoices = async () => {
   invoiceLoading.value = true;
   try {
     const res = await getAPInvoiceList(invoiceQuery);
-    // 后端 list_ap_invoices 以 PaginatedResponse::new 构造（ap_invoice_handler.rs:72），
-    // api 层已定型 ApiResponse<PaginatedResponse<APInvoice>>（ap.ts:171-175）：
-    // 分页唯一承载键是 items，不再试探 list/data，缺键即显式判红。
+    // 后端 list_ap_invoices 以 PaginatedResponse::new 构造，api 层已定型
+    // ApiResponse<PaginatedResponse<APInvoice>>：分页唯一承载键是 items，
+    // 不再试探 list/data，缺键即显式判红。
     const payload = res.data as { items?: APInvoice[] } | undefined;
     if (!Array.isArray(payload?.items)) {
       throw new Error(
