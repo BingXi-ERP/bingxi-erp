@@ -95,8 +95,6 @@ export interface PurchaseOrderQueryParams {
   keyword?: string;
   supplier_id?: number;
   status?: string;
-  order_date_from?: string;
-  order_date_to?: string;
 }
 
 export interface PurchaseReceipt {
@@ -120,7 +118,6 @@ export interface PurchaseReceiptItem {
   product_id: number;
   product_name?: string;
   product_code?: string;
-  expected_quantity?: number;
   received_quantity: number;
   unit?: string;
   remark?: string;

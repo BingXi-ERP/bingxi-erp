@@ -235,7 +235,7 @@
             style="margin-bottom: 16px"
           >
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="operation" label="操作" width="120" />
+            <el-table-column prop="action" label="操作" width="120" />
             <el-table-column prop="created_at" label="时间" width="170" />
           </el-table>
 

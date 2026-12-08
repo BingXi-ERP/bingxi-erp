@@ -26,28 +26,13 @@ export interface DyeRecipe {
   chemical_formula: string | null;
   version: number;
   status: DyeRecipeStatus;
-  recipe_items: RecipeItem[];
-  process_parameters: Record<string, unknown>;
   created_by: number;
-  created_by_name: string;
-  approved_by: number;
-  approved_by_name: string;
-  approved_at: string;
+  approved_by: number | null;
+  approved_at: string | null;
   /** 审批拒绝理由（后端 dye_recipe.rejected_reason，TEXT 可空列 ⇒ 键恒存在、无值为 null） */
   rejected_reason: string | null;
   created_at: string;
   updated_at: string;
-}
-
-export interface RecipeItem {
-  id: number;
-  recipe_id: number;
-  chemical_name: string;
-  chemical_code: string;
-  dosage: number;
-  dosage_unit: string;
-  sequence: number;
-  remark: string;
 }
 
 /**

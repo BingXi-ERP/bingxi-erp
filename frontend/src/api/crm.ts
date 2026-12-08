@@ -33,7 +33,6 @@ export interface Lead {
   created_by: number;
   created_by_name: string;
   assigned_to: number;
-  assigned_to_name: string;
   created_at: string;
   updated_at: string;
 }

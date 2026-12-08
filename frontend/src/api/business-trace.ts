@@ -89,7 +89,6 @@ export const backwardTrace = (params?: TraceQueryParams) =>
 
 // P2-9c 修复（批次 82 v1 复审）：创建追溯快照请求 DTO
 export interface TraceSnapshotCreateDto {
-  snapshot_type?: string;
   remark?: string;
   metadata?: unknown;
 }

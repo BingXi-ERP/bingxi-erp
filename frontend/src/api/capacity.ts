@@ -70,9 +70,8 @@ export interface CapacitySummary {
   total_work_centers: number;
   normal_count: number;
   busy_count: number;
-  overload_count: number;
-  bottleneck_count: number;
-  avg_load_rate: number;
+  /** 后端 CapacityOverview.overloaded_count（负荷率 > 100 的工作中心数） */
+  overloaded_count: number;
 }
 
 // D14 Batch 5b：原 capacityApi.getSummary 转为风格 B 函数

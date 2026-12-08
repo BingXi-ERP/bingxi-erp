@@ -13,8 +13,6 @@ export interface ProcessDefinition {
   version?: string;
   status: 'draft' | 'active' | 'suspended' | 'deprecated';
   category?: string;
-  // 动态 JSON Schema 字段：类型用 Record<string, unknown>，不用 any
-  form_schema?: Record<string, unknown>;
   nodes?: ProcessNode[];
   // 后端持久化真源：节点与边存于 config.nodes / config.edges
   // （解析首任务节点见 bpm_service.rs 的 resolve_first_task_node，推进见 bpm_ops/task.rs 的

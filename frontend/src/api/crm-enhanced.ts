@@ -99,14 +99,19 @@ export interface RecycleRule {
 
 export interface AssignmentRecord {
   id: number;
-  customer_id: number;
-  customer_name: string;
-  assigned_from: number;
-  assigned_from_name: string;
-  assigned_to: number;
-  assigned_to_name: string;
-  assign_type: 'manual' | 'auto' | 'batch';
-  reason: string;
+  lead_id: number;
+  lead_no: string;
+  company_name: string | null;
+  from_user_id: number | null;
+  from_user_name: string | null;
+  to_user_id: number | null;
+  to_user_name: string | null;
+  /** 操作类型（后端 assignment_history.action，如 transfer/reclaim） */
+  action: string;
+  reason: string | null;
+  notes: string | null;
+  operated_by: number;
+  operated_by_name: string;
   created_at: string;
 }
 
