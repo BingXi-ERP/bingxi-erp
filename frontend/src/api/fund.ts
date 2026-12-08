@@ -16,9 +16,11 @@ export interface FundAccount {
   account_code?: string;
   account_name: string;
   account_type: string;
-  balance?: number;
-  frozen_balance?: number;
-  available_balance?: number;
+  // 后端 fund_management::Model 的三个金额列均为 rust_decimal::Decimal，
+  // 经 serde 序列化为十进制字符串；前端按字符串消费，数值运算前显式 Number() 归一。
+  balance?: string;
+  frozen_balance?: string;
+  available_balance?: string;
   status: string;
   bank_name?: string;
   bank_account?: string;

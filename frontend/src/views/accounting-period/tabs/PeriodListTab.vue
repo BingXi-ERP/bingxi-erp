@@ -283,18 +283,13 @@ const fetchPeriods = async () => {
   loading.value = true;
   try {
     const res = await getAccountingPeriodList();
-    const d = (res as { data?: unknown }).data as
-      | AccountingPeriodDetail[]
-      | {
-          items?: AccountingPeriodDetail[];
-          data?: AccountingPeriodDetail[];
-          list?: AccountingPeriodDetail[];
-        };
-    if (Array.isArray(d)) {
-      periodList.value = d;
-    } else {
-      periodList.value = d?.items || d?.data || d?.list || [];
+    // 后端 GET /finance/accounting-periods 返回 ApiResponse<AccountingPeriodDetail[]>（裸数组），
+    // 出参形状以接口声明为准；非数组即契约不符，显式判红，不试探 items/data/list 掩盖缺键。
+    const d = (res as { data?: unknown }).data;
+    if (!Array.isArray(d)) {
+      throw new Error(`会计期间列表出参应为数组，实际：${JSON.stringify(d).slice(0, 200)}`);
     }
+    periodList.value = d;
   } catch (e) {
     const err = e as Error;
     ElMessage.error(err.message || t('accountingPeriod.message.fetchListFailed'));

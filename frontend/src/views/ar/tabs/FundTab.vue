@@ -365,8 +365,20 @@ const fundRules: FormRules = {
   ],
 };
 
-const formatMoney = (amount?: number | null) => {
-  return amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || '0.00';
+// 后端 Decimal 列经 serde 序列化为十进制字符串，缺列/非数字一律显式判红，不兜底成 0。
+const toAmount = (amount?: string | number | null): number => {
+  if (amount === null || amount === undefined || amount === '') {
+    throw new Error('金额列缺失：后端未返回该字段');
+  }
+  const n = Number(amount);
+  if (!Number.isFinite(n)) {
+    throw new Error(`金额列无法归一为数字：${JSON.stringify(amount)}`);
+  }
+  return n;
+};
+
+const formatMoney = (amount?: string | number | null): string => {
+  return toAmount(amount).toLocaleString('zh-CN', { minimumFractionDigits: 2 });
 };
 
 const getAccountTypeLabel = (type: string) => {
@@ -380,12 +392,12 @@ const getAccountTypeLabel = (type: string) => {
   return key ? t(key) : type;
 };
 
-const totalBalance = computed(() => funds.value.reduce((sum, f) => sum + (f.balance || 0), 0));
+const totalBalance = computed(() => funds.value.reduce((sum, f) => sum + toAmount(f.balance), 0));
 const totalFrozen = computed(() =>
-  funds.value.reduce((sum, f) => sum + (f.frozen_balance || 0), 0)
+  funds.value.reduce((sum, f) => sum + toAmount(f.frozen_balance), 0)
 );
 const totalAvailable = computed(() =>
-  funds.value.reduce((sum, f) => sum + (f.available_balance || 0), 0)
+  funds.value.reduce((sum, f) => sum + toAmount(f.available_balance), 0)
 );
 
 const fetchFunds = async () => {
