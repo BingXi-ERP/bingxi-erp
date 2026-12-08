@@ -466,7 +466,6 @@ const accountForm = reactive<Partial<FundAccount>>({
   account_type: 'cash',
   bank_name: '',
   bank_account: '',
-  balance: 0,
   status: 'active',
   remark: '',
 });

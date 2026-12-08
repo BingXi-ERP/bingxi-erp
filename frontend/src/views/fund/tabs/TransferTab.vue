@@ -305,9 +305,16 @@ const selectedFromAccount = computed(() => {
 });
 
 const availableBalance = computed(() => {
-  return selectedFromAccount.value
-    ? selectedFromAccount.value.available_balance || selectedFromAccount.value.balance || 0
-    : 999999999;
+  if (!selectedFromAccount.value) return 999999999;
+  const raw = selectedFromAccount.value.available_balance ?? selectedFromAccount.value.balance;
+  if (raw === null || raw === undefined || raw === '') {
+    throw new Error('可用余额列缺失：后端未返回该字段');
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n)) {
+    throw new Error(`可用余额列无法归一为数字：${JSON.stringify(raw)}`);
+  }
+  return n;
 });
 
 /** 格式化转出账户下拉选项标签 */
