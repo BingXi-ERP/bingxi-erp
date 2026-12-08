@@ -1,5 +1,5 @@
 {
-  "total": 64,
+  "total": 59,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -81,16 +81,6 @@
       "keys": [
         "Activity.time",
         "DashboardOverview.recent_activities"
-      ]
-    },
-    "frontend/src/api/dye-recipe.ts": {
-      "count": 5,
-      "keys": [
-        "DyeRecipe.process_parameters",
-        "DyeRecipe.recipe_items",
-        "RecipeItem.dosage",
-        "RecipeItem.dosage_unit",
-        "RecipeItem.recipe_id"
       ]
     },
     "frontend/src/api/email.ts": {
