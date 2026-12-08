@@ -1,6 +1,6 @@
 [package]
 name = "bingxi-backend"
-version = "2026.810.1"
+version = "2026.1207.1"
 edition = "2024"
 # SeaORM 2.0.2 要求 Rust 1.94.0+
 rust-version = "1.94"
