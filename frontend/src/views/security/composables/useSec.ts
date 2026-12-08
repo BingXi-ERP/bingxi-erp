@@ -8,10 +8,22 @@ import type { LoginLog, LockedAccount, SecurityAlert } from '@/api/security';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
 
+/**
+ * 统计卡视图模型：由三个端点装配。锁定与告警两卡是各自端点返回数组的条数，
+ * /security/stats 只出登录口径的四个键，不含这两个键。
+ */
+export interface SecurityStatCards {
+  todayLogins: number;
+  todayFailures: number;
+  lockedAccounts: number;
+  securityAlerts: number;
+}
+
 /** security 主业务 composable（返回 reactive 包装的字段，父组件可直接 .字段 解包） */
 export const useSec = () => {
-  // 统计数据
-  const stats = reactive({
+  // 统计数据：键名逐字面对齐 /security/stats 出参，卡片文案按登录口径取数。
+  // 锁定/告警两卡是各自端点返回数组的条数，stats 端点不产出这两个键。
+  const stats = reactive<SecurityStatCards>({
     todayLogins: 0,
     todayFailures: 0,
     lockedAccounts: 0,
@@ -46,12 +58,17 @@ export const useSec = () => {
   const alertLoading = ref(false);
   const securityAlerts = ref<SecurityAlert[]>([]);
 
-  // 获取统计数据
+  /**
+   * 获取统计数据：/security/stats 出 total_login_attempts/successful_logins/
+   * failed_logins/success_rate。卡面「今日登录次数」取成功登录数——失败的几次
+   * 已计入「今日失败次数」，若两卡都取尝试数就会把失败重复计数。
+   */
   const getStats = async () => {
     try {
       const res = await getSecurityStats();
       if (res.data) {
-        Object.assign(stats, res.data);
+        stats.todayLogins = res.data.successful_logins;
+        stats.todayFailures = res.data.failed_logins;
       }
     } catch (error) {
       logAuxLoadFailure('获取统计数据失败:', error);
@@ -64,6 +81,7 @@ export const useSec = () => {
     try {
       const res = await getLockedAccountList();
       lockedAccounts.value = res.data || [];
+      stats.lockedAccounts = lockedAccounts.value.length;
     } catch (error) {
       logAuxLoadFailure('获取锁定账户失败:', error);
     } finally {
@@ -77,6 +95,7 @@ export const useSec = () => {
     try {
       const res = await getSecurityAlertList();
       securityAlerts.value = res.data || [];
+      stats.securityAlerts = securityAlerts.value.length;
     } catch (error) {
       logAuxLoadFailure('获取安全告警失败:', error);
     } finally {

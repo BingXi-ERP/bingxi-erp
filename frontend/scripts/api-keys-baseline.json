@@ -1,5 +1,5 @@
 {
-  "total": 82,
+  "total": 78,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -206,15 +206,6 @@
         "ScheduleTask.has_conflict",
         "SchedulingParams.optimization_target",
         "SchedulingParams.priority_mode"
-      ]
-    },
-    "frontend/src/api/security.ts": {
-      "count": 4,
-      "keys": [
-        "SecurityStats.lockedAccounts",
-        "SecurityStats.securityAlerts",
-        "SecurityStats.todayFailures",
-        "SecurityStats.todayLogins"
       ]
     },
     "frontend/src/api/supplier-evaluation.ts": {

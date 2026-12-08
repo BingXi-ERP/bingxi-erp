@@ -12,11 +12,12 @@ export interface LockStatus {
   max_attempts: number;
 }
 
+/** 登录安全统计（后端 /security/stats 出参，键名以 handler 为准） */
 export interface SecurityStats {
-  todayLogins: number;
-  todayFailures: number;
-  lockedAccounts: number;
-  securityAlerts: number;
+  total_login_attempts: number;
+  successful_logins: number;
+  failed_logins: number;
+  success_rate: number;
 }
 
 export interface LoginLog {

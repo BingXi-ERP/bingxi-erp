@@ -64,11 +64,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { User, Warning, Lock, Bell } from '@element-plus/icons-vue';
-import type { SecurityStats } from '@/api/security';
+import type { SecurityStatCards } from '../composables/useSec';
 
 const { t } = useI18n({ useScope: 'global' });
 
-defineProps<{ stats: SecurityStats }>();
+defineProps<{ stats: SecurityStatCards }>();
 </script>
 
 <style scoped>
