@@ -13,7 +13,7 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('capacityModule.stat.totalWorkCenters') }}</div>
-            <div class="stat-value">{{ summary.total_work_centers || 0 }}</div>
+            <div class="stat-value">{{ summary.total_work_centers }}</div>
           </div>
         </div>
       </el-card>
@@ -26,7 +26,7 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('capacityModule.stat.normal') }}</div>
-            <div class="stat-value">{{ summary.normal_count || 0 }}</div>
+            <div class="stat-value">{{ summary.normal_count }}</div>
           </div>
         </div>
       </el-card>
@@ -39,7 +39,7 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('capacityModule.stat.busy') }}</div>
-            <div class="stat-value">{{ summary.busy_count || 0 }}</div>
+            <div class="stat-value">{{ summary.busy_count }}</div>
           </div>
         </div>
       </el-card>

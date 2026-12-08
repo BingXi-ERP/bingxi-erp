@@ -51,7 +51,12 @@ export const useCp = () => {
   });
 
   // 业务数据
-  const summary = ref<CapacitySummary>({} as CapacitySummary);
+  const summary = ref<CapacitySummary>({
+    total_work_centers: 0,
+    normal_count: 0,
+    busy_count: 0,
+    overloaded_count: 0,
+  });
   const bottlenecks = ref<CapacityLoadItem[]>([]);
   const bottleneckLoading = ref(false);
   // 负荷分析数据（与 work-centers 列表按 id 关联合并进产能表）
@@ -88,7 +93,12 @@ export const useCp = () => {
       ElMessage.error(
         (error instanceof Error ? error.message : '') || msg.translate('loadCapacityOverviewFailed')
       );
-      summary.value = {} as CapacitySummary;
+      summary.value = {
+        total_work_centers: 0,
+        normal_count: 0,
+        busy_count: 0,
+        overloaded_count: 0,
+      };
     }
   };
 

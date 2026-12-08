@@ -175,6 +175,8 @@ fn test_capacity_overview_creation() {
         bottleneck_work_centers: vec![],
         overloaded_count: 1,
         idle_count: 0,
+        normal_count: 3,
+        busy_count: 1,
     };
 
     assert_eq!(overview.total_work_centers, 5);
