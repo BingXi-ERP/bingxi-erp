@@ -140,7 +140,6 @@ export interface FinanceReportQueryParams {
   period?: string;
   start_date?: string;
   end_date?: string;
-  company_id?: number;
   department_id?: number;
 }
 

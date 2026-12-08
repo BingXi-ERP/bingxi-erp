@@ -173,8 +173,6 @@ export interface SalesDeliveryQueryParams {
   keyword?: string;
   order_id?: number;
   status?: string;
-  delivery_date_from?: string;
-  delivery_date_to?: string;
 }
 
 /**
@@ -191,8 +189,10 @@ export interface SalesStatisticsParams {
 export interface SalesStatisticsData {
   total_amount: number;
   total_orders: number;
-  total_customers: number;
-  trends: { date: string; amount: number; orders: number }[];
+  completed_orders: number;
+  cancelled_orders: number;
+  pending_orders: number;
+  approved_orders: number;
 }
 
 export const getSalesOrderList = (params?: SalesOrderQueryParams) =>
