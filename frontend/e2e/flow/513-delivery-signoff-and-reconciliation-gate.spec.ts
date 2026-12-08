@@ -132,14 +132,14 @@ async function shipFullAndReadDelivery(
       },
     ],
   });
-  const res = await apiCallRaw<{ list: Array<Row>; total: number }>(
+  const res = await apiCallRaw<{ items: Array<Row>; total: number }>(
     page,
     'GET',
     `/sales/orders/${orderId}/deliveries`
   );
-  expect(Array.isArray(res.list), '送货记录响应必须提供 list 数组').toBe(true);
-  expect(res.total, '送货记录总数必须与实际返回条数一致').toBe(res.list.length);
-  const delivery = res.list.find(d => String(d.status) === 'shipped');
+  expect(Array.isArray(res.items), '送货记录响应必须提供 items 数组').toBe(true);
+  expect(res.total, '送货记录总数必须与实际返回条数一致').toBe(res.items.length);
+  const delivery = res.items.find(d => String(d.status) === 'shipped');
   if (!delivery) throw new Error('发货后不存在 shipped 送货单');
   return {
     deliveryId: readNumber(delivery.id, '送货单 id'),
@@ -181,14 +181,14 @@ test('513-01 签收事实三列落库，状态列不动', async ({ page }) => {
   const { deliveryId } = await shipFullAndReadDelivery(page, orderId, productId, qty, batchNo);
 
   // 签收前三列必须全空
-  const before = await apiCallRaw<{ list: Array<Row>; total: number }>(
+  const before = await apiCallRaw<{ items: Array<Row>; total: number }>(
     page,
     'GET',
     `/sales/orders/${orderId}/deliveries`
   );
-  expect(Array.isArray(before.list), '签收前送货记录必须提供 list 数组').toBe(true);
-  expect(before.total, '签收前送货记录总数一致').toBe(before.list.length);
-  const beforeRow = before.list.find(d => Number(d.id) === deliveryId);
+  expect(Array.isArray(before.items), '签收前送货记录必须提供 items 数组').toBe(true);
+  expect(before.total, '签收前送货记录总数一致').toBe(before.items.length);
+  const beforeRow = before.items.find(d => Number(d.id) === deliveryId);
   if (!beforeRow) throw new Error('签收前送货单行不存在');
   expect(beforeRow.delivered_at, '签收前 delivered_at 为空').toBeNull();
   expect(beforeRow.signed_at, '签收前 signed_at 为空').toBeNull();
@@ -207,14 +207,14 @@ test('513-01 签收事实三列落库，状态列不动', async ({ page }) => {
   expectStatusChar(signed.status, 'shipped', '签收后送货单状态列不动');
 
   // 读回路径二次确认（不采信签收响应自带值）
-  const after = await apiCallRaw<{ list: Array<Row>; total: number }>(
+  const after = await apiCallRaw<{ items: Array<Row>; total: number }>(
     page,
     'GET',
     `/sales/orders/${orderId}/deliveries`
   );
-  expect(Array.isArray(after.list), '签收后送货记录必须提供 list 数组').toBe(true);
-  expect(after.total, '签收后送货记录总数一致').toBe(after.list.length);
-  const afterRow = after.list.find(d => Number(d.id) === deliveryId);
+  expect(Array.isArray(after.items), '签收后送货记录必须提供 items 数组').toBe(true);
+  expect(after.total, '签收后送货记录总数一致').toBe(after.items.length);
+  const afterRow = after.items.find(d => Number(d.id) === deliveryId);
   if (!afterRow) throw new Error('签收后送货单行不存在');
   expect(afterRow.delivered_at, '读回 delivered_at 与签收响应一致').toBe(signed.delivered_at);
   expect(afterRow.signed_at, '读回 signed_at 与签收响应一致').toBe(signed.signed_at);
@@ -258,12 +258,12 @@ test('513-02 pending 送货单签收被拒，已签收重复签收被拒', async
   // 发货后签收一次成功，再签一次被拒
   const shipped = await shipFullAndReadDelivery(page, orderId, productId, '50', batchNo);
   await apiCall(page, 'POST', `/sales/orders/${orderId}/deliveries/${shipped.deliveryId}/sign`);
-  const firstRead = await apiCallRaw<{ list: Array<Row>; total: number }>(
+  const firstRead = await apiCallRaw<{ items: Array<Row>; total: number }>(
     page,
     'GET',
     `/sales/orders/${orderId}/deliveries`
   );
-  const firstRow = firstRead.list.find(d => Number(d.id) === shipped.deliveryId);
+  const firstRow = firstRead.items.find(d => Number(d.id) === shipped.deliveryId);
   if (!firstRow) throw new Error('首次签收后送货单行不存在');
   expect(firstRow.delivered_at, '首次签收送达时间已落库').toBeTruthy();
   expect(firstRow.signed_at, '首次签收时间已落库').toBeTruthy();
@@ -275,12 +275,12 @@ test('513-02 pending 送货单签收被拒，已签收重复签收被拒', async
   );
   expect(fRepeatSign.status, `重复签收应 400，实际=${JSON.stringify(fRepeatSign)}`).toBe(400);
   expect(JSON.stringify(fRepeatSign), '重复签收拒因可外显').toContain('不可重复签收');
-  const repeatRead = await apiCallRaw<{ list: Array<Row>; total: number }>(
+  const repeatRead = await apiCallRaw<{ items: Array<Row>; total: number }>(
     page,
     'GET',
     `/sales/orders/${orderId}/deliveries`
   );
-  const repeatRow = repeatRead.list.find(d => Number(d.id) === shipped.deliveryId);
+  const repeatRow = repeatRead.items.find(d => Number(d.id) === shipped.deliveryId);
   if (!repeatRow) throw new Error('重复签收被拒后送货单行不存在');
   expect(repeatRead.total, '拒绝重复签收不增减送货记录').toBe(firstRead.total);
   expect(repeatRow.delivered_at, '拒绝重复签收不改送达时间').toBe(firstRow.delivered_at);
@@ -404,12 +404,12 @@ test('513-04 部分签收仍拦对账，全签后明细与余额守恒', async (
   expect(partial.status, `部分签收仍应 400，实际=${JSON.stringify(partial)}`).toBe(400);
   expect(JSON.stringify(partial), '部分签收拒因可外显').toContain('未签收的送货单');
 
-  const secondDeliveries = await apiCallRaw<{ list: Array<Row>; total: number }>(
+  const secondDeliveries = await apiCallRaw<{ items: Array<Row>; total: number }>(
     page,
     'GET',
     `/sales/orders/${second.orderId}/deliveries`
   );
-  const secondPending = secondDeliveries.list.find(d => Number(d.id) === secondShip.deliveryId);
+  const secondPending = secondDeliveries.items.find(d => Number(d.id) === secondShip.deliveryId);
   if (!secondPending) throw new Error('第二张送货单读回不存在');
   expect(secondPending.signed_at, '第二张送货单签收前 signed_at 为空').toBeNull();
 

@@ -70,7 +70,7 @@ async function listInbox(
   status: 'UNREAD' | 'READ',
   tag: string
 ): Promise<NotificationRow[]> {
-  const body = await apiCallRaw<{ list?: NotificationRow[] }>(
+  const body = await apiCallRaw<{ items?: NotificationRow[] }>(
     page,
     'GET',
     `/notifications?status=${status}&page=1&page_size=100`
@@ -78,12 +78,12 @@ async function listInbox(
   if (body === undefined) {
     throw new Error(`[515] ${tag} /notifications?status=${status} 无响应体`);
   }
-  if (!Array.isArray(body.list)) {
+  if (!Array.isArray(body.items)) {
     throw new Error(
-      `[515] ${tag} /notifications?status=${status} 缺少 list 数组，实际 ${JSON.stringify(body)}`
+      `[515] ${tag} /notifications?status=${status} 缺少 items 数组，实际 ${JSON.stringify(body)}`
     );
   }
-  return body.list;
+  return body.items;
 }
 
 function pickByTitle(rows: NotificationRow[], title: string, tag: string): NotificationRow {

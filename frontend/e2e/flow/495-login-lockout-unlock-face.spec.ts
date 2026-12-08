@@ -44,9 +44,9 @@ interface LockedRow {
   unlock_at: string | null;
 }
 
-/** 登录日志分页出参（list / total / page / page_size） */
+/** 登录日志分页出参（items / total / page / page_size） */
 interface LoginLogPage {
-  list: Array<{ id: number; username: string; status: string }>;
+  items: Array<{ id: number; username: string; status: string }>;
   total: number;
   page: number;
   page_size: number;

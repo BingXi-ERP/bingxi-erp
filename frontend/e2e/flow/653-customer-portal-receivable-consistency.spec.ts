@@ -241,26 +241,26 @@ async function shipOrder(
       },
     ],
   });
-  const deliveries = await apiCallRaw<{ list?: DeliveryRow[]; total?: number }>(
+  const deliveries = await apiCallRaw<{ items?: DeliveryRow[]; total?: number }>(
     page,
     'GET',
     `/sales/orders/${orderId}/deliveries`
   );
-  expect(Array.isArray(deliveries.list), '发货回读必须返回 list').toBe(true);
-  const shipped = deliveries.list!.find(item => item.status === 'shipped');
+  expect(Array.isArray(deliveries.items), '发货回读必须返回 items').toBe(true);
+  const shipped = deliveries.items!.find(item => item.status === 'shipped');
   expect(shipped, '发货后必须存在 shipped 发货单').toBeTruthy();
   positiveId(shipped!.id, '发货单');
   return shipped!;
 }
 
 async function readDeliveries(page: Page, orderId: number): Promise<DeliveryRow[]> {
-  const response = await apiCallRaw<{ list?: DeliveryRow[]; total?: number }>(
+  const response = await apiCallRaw<{ items?: DeliveryRow[]; total?: number }>(
     page,
     'GET',
     `/sales/orders/${orderId}/deliveries`
   );
-  expect(Array.isArray(response.list), '发货单列表必须返回 list').toBe(true);
-  return response.list!;
+  expect(Array.isArray(response.items), '发货单列表必须返回 items').toBe(true);
+  return response.items!;
 }
 
 async function cleanupOrder(

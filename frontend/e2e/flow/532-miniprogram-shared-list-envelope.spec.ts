@@ -12,10 +12,9 @@
 // 四者键名一致（items/total/page/page_size），逐字段对后端结构体核过，非臆造。
 // 端点出参键以对应 handler/DTO 为准，不写行号（行号随迭代飘移，指文件名即可）。
 //
-// 为何不含 /sales/orders：其 service 返回 PaginatedResponse（items），但 handler
-// 走 get_mut("list") → fallback get_mut("data") 做脱敏过滤（sales_order_handler.rs），
-// 运行时列表键不固定为 items；在未钉死该端点契约前不写死键名断言，避免假绿。
-// 该端点的列表形状另由既有 120/213 等 spec 覆盖。
+// 为何不含 /sales/orders：其 service 返回 PaginatedResponse（items），handler 的字段权限
+// 过滤与脱敏也统一作用在 items 承载键上；该端点的列表形状已由既有 120/213 等 spec
+// 覆盖，本文件不重复钉它的键名断言。
 //
 // 调用方：CI flow 分片（按当轮用例全集哈希均分，新 spec 进入分片）。
 // 入参：无。全部只读 GET、空条件默认全量，不依赖库里有数据、不写库、不 mock、

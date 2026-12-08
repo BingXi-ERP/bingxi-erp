@@ -26,8 +26,7 @@ import {
  *
  * 验证模式：触发业务动作 → 查询通知列表 → 断言通知产生（标题/内容匹配）→ 清理
  *
- * iter23 修正：本地 getUnreadNotifications 按 data.items 取列表，而后端
- * list_notifications 的 key 是 data.list（notification_handler.rs:75），返回恒为空数组，
+ * iter23 修正：旧实现读取的承载键与后端 list_notifications 返回键不一致，列表恒为空数组，
  * 导致"没找到通知就只 warn"的分支全部空转、A/B/C 三条链路一条断言都没跑到；
  * 现统一改用 helpers.listNotifications，并把 A/B/C 的软分支改成真实断言。
  */

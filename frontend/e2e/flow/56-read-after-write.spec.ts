@@ -330,15 +330,15 @@ test.describe.serial('56 读回可见性（保存显示成功→刷新→目标�
     ).toBeGreaterThan(0);
 
     // 后端落库侧先钉一次：读列表端点确认 notes 已持久（把「DB 有值」与「前端列渲染」分开定位）。
-    const raw = await apiCallRaw<{ list?: Row[]; items?: Row[] }>(
+    const raw = await apiCallRaw<{ items?: Row[] }>(
       page,
       'GET',
       `/inventory/reservations?product_id=${productId}&warehouse_id=${warehouseId}&page=1&page_size=100`
     );
-    const listArr = raw.list ?? raw.items ?? [];
+    const listArr = raw.items ?? [];
     expect(
       Array.isArray(listArr),
-      `[56-02] 预留列表出参必须含 list/items 数组，实际 ${JSON.stringify(raw).slice(0, 200)}`
+      `[56-02] 预留列表出参必须含 items 数组，实际 ${JSON.stringify(raw).slice(0, 200)}`
     ).toBe(true);
     const dbRow = listArr.find(it => Number(it.id) === reservationId);
     expect(dbRow, `[56-02] 后端列表应回读自建预留 id=${reservationId}`).toBeTruthy();

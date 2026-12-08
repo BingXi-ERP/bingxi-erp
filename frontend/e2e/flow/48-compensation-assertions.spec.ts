@@ -230,14 +230,14 @@ test.describe.serial('48 静默降级补偿断言（P2C/O2C 全链）', () => {
     // 凭证里没有订单 ID，此前用 soId 在凭证 JSON 里找订单号，链路再好也不会命中。
     // 先取本订单的发货单，再按发货单号在凭证列表里定位那一笔转字凭证。
     // apiCall 返回 {code,data,message} 信封，apiCallRaw 才给 data 本体；
-    // 该端点 data 结构是 {list: [...]}（sales_order_handler.rs:654）
-    const deliveries = await apiCallRaw<{ list?: Array<Record<string, unknown>> }>(
+    // 该端点 data 结构是统一分页信封 {items: [...], total, page, page_size}
+    const deliveries = await apiCallRaw<{ items?: Array<Record<string, unknown>> }>(
       page,
       'GET',
       `/sales/orders/${soId}/deliveries`
     );
-    expect(Array.isArray(deliveries?.list), `发货记录 data 缺少 list 数组`).toBe(true);
-    const deliveryList = deliveries.list as Array<Record<string, unknown>>;
+    expect(Array.isArray(deliveries?.items), `发货记录 data 缺少 items 数组`).toBe(true);
+    const deliveryList = deliveries.items as Array<Record<string, unknown>>;
     const deliveryNo = String(deliveryList?.[0]?.delivery_no ?? '');
     expect(deliveryNo, `订单 ${soId} 应有发货单号可追`).toBeTruthy();
 

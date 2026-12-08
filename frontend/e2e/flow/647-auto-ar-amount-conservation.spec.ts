@@ -171,14 +171,14 @@ test.describe.serial('647 订单→全额发货→自动应收三额差额归零
     expect(order.order_no, '[647-1] 订单号必须为建单回读值').toBe(orderNo);
     const orderAmount = toScaled(order.total_amount, '[647-1] 订单 total_amount');
 
-    const deliveries = await apiCallRaw<{ list?: DeliveryRow[]; total?: number }>(
+    const deliveries = await apiCallRaw<{ items?: DeliveryRow[]; total?: number }>(
       page,
       'GET',
       `/sales/orders/${orderId}/deliveries`
     );
-    expect(Array.isArray(deliveries.list), '[647-1] 发货回读必须为 {list,total} 信封').toBe(true);
+    expect(Array.isArray(deliveries.items), '[647-1] 发货回读必须为 {items,total} 信封').toBe(true);
     expect(deliveries.total, '[647-1] 全额一次发货应恰有 1 张发货单').toBe(1);
-    const deliverySum = (deliveries.list ?? []).reduce(
+    const deliverySum = (deliveries.items ?? []).reduce(
       (acc, row) => acc + toScaled(row.total_amount, '[647-1] 发货单 total_amount'),
       0n
     );

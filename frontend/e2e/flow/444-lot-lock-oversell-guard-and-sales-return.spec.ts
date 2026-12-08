@@ -204,7 +204,7 @@ async function createReservation(page: Page, quantity: string, notes: string): P
 /**
  * 按产品与状态过滤预留列表并断言恰命中一条。调用方 T2 T4 T6。
  * 传给谁 GET /inventory/reservations?product_id&status。
- * 存什么，返回命中行，信封键为 list（该端点不是 items，逐字对 handler 出参）。
+ * 存什么，返回命中行，信封键为 items（统一分页信封，逐字对 handler 出参）。
  */
 async function readReservation(
   page: Page,
@@ -218,11 +218,11 @@ async function readReservation(
     `/inventory/reservations?product_id=${bag.productId}&status=${status}&page=1&page_size=100`
   );
   expect(
-    Object.prototype.hasOwnProperty.call(list, 'list'),
-    `${label} 预留列表信封必须含键 list，实际键集 ${JSON.stringify(Object.keys(list))}`
+    Object.prototype.hasOwnProperty.call(list, 'items'),
+    `${label} 预留列表信封必须含键 items，实际键集 ${JSON.stringify(Object.keys(list))}`
   ).toBe(true);
-  const rows = list.list as Row[];
-  expect(Array.isArray(rows), `${label} 预留列表 list 必须是数组`).toBe(true);
+  const rows = list.items as Row[];
+  expect(Array.isArray(rows), `${label} 预留列表 items 必须是数组`).toBe(true);
   const hit = rows.find(r => num(r.id) === reservationId);
   expect(hit, `${label} 必须命中预留 ${reservationId}，实际 ${JSON.stringify(rows)}`).toBeDefined();
   expect(String(hit!.status), `${label} 状态必须为 ${status}`).toBe(status);
@@ -381,7 +381,7 @@ test.describe.serial('444 订单锁缸防超卖与销售退货反向腿', () => 
       'GET',
       `/inventory/reservations?product_id=${bag.productId}&status=pending&page=1&page_size=100`
     );
-    const gone = (listPending.list as Row[]).find(r => num(r.id) === overId);
+    const gone = (listPending.items as Row[]).find(r => num(r.id) === overId);
     expect(gone, '删除后的 pending 行不许再出现在 pending 过滤列表').toBeUndefined();
     console.log(`[444 T3] 超额契约与删除门完成 over=${overId} locked=${lockedId}`);
   });
@@ -715,8 +715,8 @@ test.describe.serial('444 订单锁缸防超卖与销售退货反向腿', () => 
     expect(afterReserved, '出库被拒不许改锁定量列').toBe(reserved);
     const dlvList = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${orderId}/deliveries`);
     expect(
-      (dlvList.list as Row[]).length,
-      `被拒的出库不许落发货单，实际 ${JSON.stringify(dlvList.list)}`
+      (dlvList.items as Row[]).length,
+      `被拒的出库不许落发货单，实际 ${JSON.stringify(dlvList.items)}`
     ).toBe(0);
     console.log(`[444 T7] 重新锁定与守恒完成 reservation=${relockId}`);
   });

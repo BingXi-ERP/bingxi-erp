@@ -252,7 +252,7 @@ function assertStock(row: Row, label: string, available: bigint): void {
   ).toBe(0n);
 }
 
-/** 按 product_id+warehouse_id 翻完所有页：信封键为 list/total/page/page_size。 */
+/** 按 product_id+warehouse_id 翻完所有页：信封键为 items/total/page/page_size。 */
 async function readAllReservations(
   page: Page,
   productId: number,
@@ -262,7 +262,7 @@ async function readAllReservations(
     `/inventory/reservations?product_id=${productId}&warehouse_id=${warehouseId}&page=${pageNo}&page_size=${PAGE_SIZE}`;
   const first = await apiCallRaw<Row>(page, 'GET', path(1));
   const total = requireCount(first.total, '[510] 预留列表 total');
-  const firstList = requireList(first.list, '[510] 预留列表第 1 页 list');
+  const firstList = requireList(first.items, '[510] 预留列表第 1 页 items');
   expect(first.page, '[510] 预留列表回显 page').toBe(1);
   expect(first.page_size, '[510] 预留列表回显 page_size').toBe(PAGE_SIZE);
   const rows: Row[] = [...firstList];
@@ -270,7 +270,7 @@ async function readAllReservations(
   for (let pageNo = 2; pageNo <= pages; pageNo += 1) {
     const current = await apiCallRaw<Row>(page, 'GET', path(pageNo));
     expect(current.page, `[510] 预留列表第 ${pageNo} 页回显 page`).toBe(pageNo);
-    rows.push(...requireList(current.list, `[510] 预留列表第 ${pageNo} 页 list`));
+    rows.push(...requireList(current.items, `[510] 预留列表第 ${pageNo} 页 items`));
   }
   expect(rows.length, '[510] 全页回读行数须与 total 一致').toBe(total);
   console.log(`[510] 预留全页回读 product=${productId} warehouse=${warehouseId} total=${total}`);

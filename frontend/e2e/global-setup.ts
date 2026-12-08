@@ -2965,11 +2965,11 @@ async function ensureGlobalBusinessSeed(
           headers,
         });
         const arPayListBody = await safeJson(arPayListResp);
-        // AR payment list 返回 { list: [], total: n }（handlers/ar_payment_handler.rs:82）
+        // AR payment list 返回统一分页信封 { items: [], total: n }
         const arPayData = arPayListBody?.data as Record<string, unknown> | undefined;
         existingArPayments =
           (arPayData?.total as number) ??
-          (Array.isArray(arPayData?.list) ? (arPayData.list as unknown[]).length : 0);
+          (Array.isArray(arPayData?.items) ? (arPayData.items as unknown[]).length : 0);
       } catch (e) {
         console.warn('[globalSeed] AR 收款计数查询异常:', (e as Error).message);
       }

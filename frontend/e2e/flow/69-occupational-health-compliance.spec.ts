@@ -34,8 +34,8 @@ import { findTableRow } from './ui-helpers';
  * 不给未注册端点写断言（详见交付报告）。
  *
  * 响应信封真相（逐 handler 核对，禁止 items/total 想当然）：
- * - 三个列表端点 data={list,total}（occupational_health_handler.rs:36/:60/:94
- *   `json!({"list":..,"total":..})`，**不是** PaginatedResponse 的 items 形状，也没有 page/page_size 回显）；
+ * - 三个列表端点 data={items,total}（occupational_health_handler 已统一为
+ *   PaginatedResponse 的 items 形状，无 page/page_size 回显）；
  * - scan-expiry-warnings data=Vec<ExamExpiryWarning>（{exam,level,days_until_expiry}，handler :65-72）裸数组；
  * - scan-expired data=Vec<PpeModel>（handler :110-117）裸数组；
  * - 创建/回收 data=对应 Model 单对象（models/occupational_hazard_monitoring.rs /
@@ -116,22 +116,22 @@ function expectExtractorReject(r: ApiFailureResult, what: string): void {
   ).toBe(APP_ERROR_CODES.VALIDATION_ERROR);
 }
 
-/** 列表信封钉桩：本域三个列表端点 data={list,total}（handler :36/:60/:94），非 items 形状 */
+/** 列表信封钉桩：本域三个列表端点 data={items,total}（统一分页信封，无 page/page_size 回显） */
 async function readList(
   page: Page,
   path: string,
   endpoint: string
 ): Promise<Array<Record<string, unknown>>> {
-  const data = await apiCallRaw<{ list?: unknown; total?: unknown }>(page, 'GET', path);
+  const data = await apiCallRaw<{ items?: unknown; total?: unknown }>(page, 'GET', path);
   expect(
-    Array.isArray(data?.list),
-    `${endpoint} 响应 data.list 必须为数组（真实信封 {list,total}），实际 ${JSON.stringify(data)}`
+    Array.isArray(data?.items),
+    `${endpoint} 响应 data.items 必须为数组（真实信封 {items,total}），实际 ${JSON.stringify(data)}`
   ).toBe(true);
   expect(
     typeof data.total,
     `${endpoint} total 必须存在且为数字（禁 ?? 0 兜底），实际 ${JSON.stringify(data)}`
   ).toBe('number');
-  return data.list as Array<Record<string, unknown>>;
+  return data.items as Array<Record<string, unknown>>;
 }
 
 /** 裸数组信封钉桩（scan 类端点 to_value(Vec)） */
@@ -335,7 +335,7 @@ test.describe.serial('69 职业健康合规：危害监测 + 体检档案 + PPE 
       `UI 复刻被拒后不得落库监测点 ${driftPoint}`
     ).toBe(false);
 
-    // UI 列表回读：页面 mount 即 GET 三列表（unwrapList 读 data.list）
+    // UI 列表回读：页面 mount 即 GET 三列表（unwrapList 读 data.items）
     await page.goto(`${BASE_URL}/wage?workspace_tab=occupational-health`);
     await page.getByRole('tab', { name: '危害因素监测', exact: true }).click();
 

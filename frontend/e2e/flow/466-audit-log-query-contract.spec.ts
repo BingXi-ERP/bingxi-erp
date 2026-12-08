@@ -15,7 +15,7 @@ import { loginViaUI, loginAsRole, apiCall, apiCallExpectFail } from './helpers';
  *   验证不会把包含匹配的行带进来。
  *
  * 端点唯一事实来源 frontend/scripts/route-snapshot.txt（GET /audit-logs → list_audit_logs，
- * system 域）。另一套日志处理器挂 analytics 域 /logs、出参键 list，与本端点不可混用。
+ * system 域）。另一套日志处理器挂 analytics 域 /logs（出参键已统一为 items），与本端点不可混用。
  * 失败一律钉 HTTP 码 + 机器码在场；不用兜底掩盖缺键、不把 404/403 当健康绿。
  */
 

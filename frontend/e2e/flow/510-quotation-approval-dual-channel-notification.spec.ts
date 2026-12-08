@@ -44,15 +44,15 @@ function isoDate(offsetDays: number): string {
 }
 
 async function readInbox(page: Page, tag: string): Promise<NotificationRow[]> {
-  const res = await apiCall<{ list?: NotificationRow[] }>(
+  const res = await apiCall<{ items?: NotificationRow[] }>(
     page,
     'GET',
     '/notifications?page=1&page_size=50'
   );
-  const rows = res.data?.list;
+  const rows = res.data?.items;
   expect(
     Array.isArray(rows),
-    `[510] ${tag} 通知列表应带 list 数组，实际 ${JSON.stringify(res.data)}`
+    `[510] ${tag} 通知列表应带 items 数组，实际 ${JSON.stringify(res.data)}`
   ).toBe(true);
   return rows as NotificationRow[];
 }

@@ -181,17 +181,17 @@ test.describe.serial('482 系统公告发送门控前后端同源', () => {
     expect(sentTag, '482-02 需要 482-01 先发出公告').not.toBe('');
     await loginViaUI(page, target.username, target.password, true);
 
-    const res = await apiCallRaw<{ list?: unknown[] }>(
+    const res = await apiCallRaw<{ items?: unknown[] }>(
       page,
       'GET',
       '/notifications?page=1&page_size=50'
     );
     expect(
-      Array.isArray(res.list),
-      `list 应为数组，实际 keys=${JSON.stringify(Object.keys(res))}`
+      Array.isArray(res.items),
+      `items 应为数组，实际 keys=${JSON.stringify(Object.keys(res))}`
     ).toBe(true);
 
-    const items = res.list as Array<{ title?: string }>;
+    const items = res.items as Array<{ title?: string }>;
     expect(
       items.some(n => n.title?.includes(sentTag)),
       `收件人列表应含标识 ${sentTag} 的公告，实际标题集：${JSON.stringify(items.map(n => n.title))}`

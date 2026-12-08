@@ -288,7 +288,7 @@ test.describe('缸号并发锁库与并发单据号', () => {
       `/sales/orders/${loserOrder.orderId}/deliveries`
     );
     expect(
-      pickListArray<Record<string, unknown>>(loserDeliveries, 'list', '被拒订单发货单列表').length,
+      pickListArray<Record<string, unknown>>(loserDeliveries, 'items', '被拒订单发货单列表').length,
       '被拒订单不得留下发货单'
     ).toBe(0);
 
@@ -373,7 +373,7 @@ test.describe('缸号并发锁库与并发单据号', () => {
       'GET',
       `/inventory/reservations?product_id=${productId}&warehouse_id=${warehouseId}&page=1&page_size=100`
     );
-    const rows = pickListArray<Record<string, unknown>>(listed, 'list', '预留列表回读');
+    const rows = pickListArray<Record<string, unknown>>(listed, 'items', '预留列表回读');
     const mine = rows.filter(r => [reservationIdA, reservationIdB].includes(Number(r.id)));
     expect(mine.length, '两笔并发预留应均能在列表端点回读').toBe(2);
 
@@ -394,7 +394,7 @@ test.describe('缸号并发锁库与并发单据号', () => {
     );
     const rowsAfter = pickListArray<Record<string, unknown>>(
       listedAfter,
-      'list',
+      'items',
       '预留删除后列表回读'
     );
     const lingering = rowsAfter.filter(r =>

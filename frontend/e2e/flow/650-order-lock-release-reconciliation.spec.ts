@@ -81,15 +81,15 @@ async function reservationsForOrder(
 ): Promise<ReservationRow[]> {
   const rows: ReservationRow[] = [];
   for (let pageNo = 1; pageNo <= 20; pageNo += 1) {
-    const res = await apiCallRaw<{ list?: ReservationRow[]; total?: number }>(
+    const res = await apiCallRaw<{ items?: ReservationRow[]; total?: number }>(
       page,
       'GET',
       `/inventory/reservations?product_id=${productId}&warehouse_id=${warehouseId}&status=${status}&page=${pageNo}&page_size=100`
     );
-    if (!Array.isArray(res.list)) {
-      throw new Error(`[650] /inventory/reservations 未返回 list 数组：status=${status}`);
+    if (!Array.isArray(res.items)) {
+      throw new Error(`[650] /inventory/reservations 未返回 items 数组：status=${status}`);
     }
-    rows.push(...res.list.filter(row => Number(row.order_id) === orderId));
+    rows.push(...res.items.filter(row => Number(row.order_id) === orderId));
     const total = Number(res.total ?? 0);
     if (pageNo * 100 >= total) break;
   }
