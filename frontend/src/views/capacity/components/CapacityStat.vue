@@ -52,7 +52,7 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('capacityModule.stat.overload') }}</div>
-            <div class="stat-value">{{ summary.overload_count || 0 }}</div>
+            <div class="stat-value">{{ summary.overloaded_count }}</div>
           </div>
         </div>
       </el-card>
