@@ -133,8 +133,8 @@ describe('notificationService', () => {
     })
   })
 
-  it('rejects items pagination instead of silently returning an empty notification page', async () => {
-    get.mockResolvedValue({ items: [notification], total: 1, page: 1, page_size: 20 })
+  it('rejects the retired list envelope instead of silently returning an empty notification page', async () => {
+    get.mockResolvedValue({ list: [notification], total: 1, page: 1, page_size: 20 })
     await expect(notificationService.list({})).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
 
