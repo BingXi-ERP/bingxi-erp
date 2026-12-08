@@ -102,11 +102,9 @@ pub async fn list_orders(
             }
         };
         if let Some(permission) = permission {
-            let mut list_opt = orders_json.get_mut("list");
-            if list_opt.is_none() {
-                list_opt = orders_json.get_mut("data");
-            }
-            if let Some(list) = list_opt.and_then(|v| v.as_array_mut()) {
+            // 载荷是 PaginatedResponse，列表承载键为 items；字段权限过滤与
+            // 联系方式脱敏都作用在该数组上。
+            if let Some(list) = orders_json.get_mut("items").and_then(|v| v.as_array_mut()) {
                 state.data_permission_service.filter_fields_batch(
                     list,
                     &permission.allowed_fields,
@@ -133,11 +131,9 @@ pub async fn list_orders(
             // services::amount_visibility 单源内完成，每请求判定一次、命中与不命中都记日志。
             // 联系方式掩码留在本调用侧：单源只管金额列，把掩码一并收进单源会给
             // 不含这些列的采购出参新增行为，PII 门不在单源。
-            let mut list_opt = orders_json.get_mut("list");
-            if list_opt.is_none() {
-                list_opt = orders_json.get_mut("data");
-            }
-            if let Some(list) = list_opt.and_then(|v| v.as_array_mut()) {
+            // 载荷是 PaginatedResponse，列表承载键为 items；字段权限过滤与
+            // 联系方式脱敏都作用在该数组上。
+            if let Some(list) = orders_json.get_mut("items").and_then(|v| v.as_array_mut()) {
                 let hiding = apply_default_amount_hiding(
                     &state.db,
                     role_id,
@@ -585,7 +581,7 @@ pub async fn get_order_history(
         .await?;
 
     let result = serde_json::json!({
-        "list": histories,
+        "items": histories,
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -846,7 +842,7 @@ pub async fn get_order_deliveries(
     let deliveries = sales_service.get_order_deliveries(id).await?;
 
     let result = serde_json::json!({
-        "list": deliveries,
+        "items": deliveries,
         "total": deliveries.len(),
     });
 

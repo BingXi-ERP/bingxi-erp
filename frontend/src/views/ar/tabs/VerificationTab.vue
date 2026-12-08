@@ -258,8 +258,8 @@ const fetchVerifications = async () => {
   loading.value = true;
   try {
     const res = await getARVerificationList();
-    // 后端 ar_verification_handler::list_verifications 载荷承载数组的键为 `list`
-    verifications.value = res.data.list;
+    // 后端 ar_verification_handler::list_verifications 载荷承载数组的键为 `items`
+    verifications.value = res.data.items;
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('common.failed'));

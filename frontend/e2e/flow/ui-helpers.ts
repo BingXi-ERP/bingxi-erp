@@ -395,15 +395,14 @@ async function waitCreateResponse(
  *       purchase_contract_handler::list_contracts、role_relation_handler::get_relation_between
  * - 'items' → handler 返回 ApiResponse<PaginatedResponse<T>>（data={items,total,page,page_size}）。
  *   例：warehouse/product/department/supplier/dye_batch/inventory_stock/customer/
- *       dye_recipe/greige_fabric/custom_order/color_card/business_mode/product_category 各列表
- * - 'list'  → notification_handler::list_notifications 手搓 {list,total,page,page_size}
+ *       dye_recipe/greige_fabric/custom_order/color_card/business_mode/product_category 各列表；
+ *       通知、AR 收款/核销、库存预留、订单发货单等原手搓 list 信封的端点已统一为 items
  * - 'roles' / 'users' → 角色/用户列表以专属键返回（05-system spec 已核实）
  * - 'data'  → 个别端点在 data 下再嵌一层 data 数组
  */
 export type ListShapeKey =
   | 'bare'
   | 'items'
-  | 'list'
   | 'roles'
   | 'users'
   | 'data'

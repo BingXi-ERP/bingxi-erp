@@ -101,7 +101,7 @@ pub async fn list_verifications(
         .await?;
 
     let result = serde_json::json!({
-        "list": verifications,
+        "items": verifications,
         "total": total,
         "page": page,
         "page_size": page_size,

@@ -324,7 +324,7 @@ export const deleteStock = (id: number) =>
 
 // D14 Batch 5b：原 inventoryApi.getStockByProduct 转为风格 B 函数
 export const getStockByProduct = (productId: number) =>
-  request.get<ApiResponse<{ list: InventoryStock[]; total: number }>>(
+  request.get<ApiResponse<{ items: InventoryStock[]; total: number }>>(
     `/inventory/stock/product/${productId}`
   );
 
@@ -334,7 +334,7 @@ export const createStockAdjustment = (data: StockAdjustmentData) =>
 
 // D14 Batch 5b：原 inventoryApi.getReservations 转为风格 B 函数
 export const getReservationList = (params?: InventoryQueryParams) =>
-  request.get<ApiResponse<{ list: InventoryReservation[]; total: number }>>(
+  request.get<ApiResponse<{ items: InventoryReservation[]; total: number }>>(
     '/inventory/reservations',
     { params }
   );

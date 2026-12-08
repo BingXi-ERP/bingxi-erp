@@ -45,9 +45,9 @@ const notification = {
 describe('notificationService', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('parses the real list pagination exception', async () => {
+  it('parses the unified items pagination envelope', async () => {
     get.mockResolvedValue({
-      list: [notification],
+      items: [notification],
       total: 1,
       page: 1,
       page_size: 20,
@@ -133,8 +133,8 @@ describe('notificationService', () => {
     })
   })
 
-  it('rejects items pagination instead of silently returning an empty notification page', async () => {
-    get.mockResolvedValue({ items: [notification], total: 1, page: 1, page_size: 20 })
+  it('rejects the retired list envelope instead of silently returning an empty notification page', async () => {
+    get.mockResolvedValue({ list: [notification], total: 1, page: 1, page_size: 20 })
     await expect(notificationService.list({})).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
 

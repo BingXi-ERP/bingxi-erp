@@ -43,7 +43,7 @@ import {
  *   合法引用 draft 行 → disputed。
  * - POST /auto-match：start_date/end_date 为 NaiveDate 必填，
  *   出参数组 + message「自动对账完成，共处理 N 个客户」整句模式。
- * - GET /auto-reconcile/results：分页信封 {list,total,page,page_size}，
+ * - GET /auto-reconcile/results：分页信封 {items,total,page,page_size}，
  *   customer_id 过滤下自建三单必全部入选。
  * - GET /aging-report：AgingReport{analysis_date,total_receivable(DECIMAL 出参字符串),
  *   customer_summaries,overall_buckets} 结构真实成立。
@@ -79,7 +79,7 @@ type DetailsBody = {
 };
 
 type PagedBody = {
-  list: ReconciliationRow[];
+  items: ReconciliationRow[];
   total: number;
   page: number;
   page_size: number;
@@ -235,8 +235,8 @@ test.describe.serial('125 ar-reconciliations-enhanced 全链契约回读', () =>
     expect(listed.page).toBe(1);
     expect(listed.page_size).toBe(50);
     expect(listed.total).toBeGreaterThanOrEqual(1);
-    expect(listed.list.some(r => r.id === recMain)).toBe(true);
-    for (const row of listed.list) {
+    expect(listed.items.some(r => r.id === recMain)).toBe(true);
+    for (const row of listed.items) {
       expect(row.reconciliation_status).toBe('confirmed');
     }
   });
@@ -303,8 +303,8 @@ test.describe.serial('125 ar-reconciliations-enhanced 全链契约回读', () =>
       'GET',
       `/ar-reconciliations-enhanced/disputes?customer_id=${customerId}&page=1&page_size=50`
     );
-    expect(listed.list.some(r => r.id === recDispute)).toBe(true);
-    for (const row of listed.list) {
+    expect(listed.items.some(r => r.id === recDispute)).toBe(true);
+    for (const row of listed.items) {
       expect(row.reconciliation_status).toBe('disputed');
     }
 
@@ -418,8 +418,8 @@ test.describe.serial('125 ar-reconciliations-enhanced 全链契约回读', () =>
     expect(results.total).toBeGreaterThanOrEqual(3);
     for (const id of [recMain, recDispute, recDispute2]) {
       expect(
-        results.list.some(r => r.id === id),
-        `auto-reconcile/results 应含自建对账单 ${id}，实际返回 id 集 ${JSON.stringify(results.list.map(r => r.id))}`
+        results.items.some(r => r.id === id),
+        `auto-reconcile/results 应含自建对账单 ${id}，实际返回 id 集 ${JSON.stringify(results.items.map(r => r.id))}`
       ).toBe(true);
     }
 

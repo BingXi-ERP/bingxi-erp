@@ -312,20 +312,20 @@ test.describe('11 AR 应收全流程契约链', () => {
     // 并钉住反向不变量：未提交支票号时该键必须是 null，防止备注再次污染 check_no。
     expectKeyValue(pay, 'check_no', null, '收款建单不得把备注写入 check_no');
 
-    // 列表真实形状 {list,total,page,page_size}（ar_payment_handler.rs:81-87）
+    // 列表真实形状 {items,total,page,page_size}（PaginatedResponse，承载键 items）
     const list = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
       `/ar/payments?customer_id=${custId}&page=1&page_size=20`
     );
-    for (const k of ['list', 'total', 'page', 'page_size']) {
+    for (const k of ['items', 'total', 'page', 'page_size']) {
       expect(Object.prototype.hasOwnProperty.call(list, k), `AR收款列表缺键 ${k}`).toBe(true);
     }
     expect(
-      Array.isArray(list['list']),
-      `AR收款列表 list 应为数组，实得=${JSON.stringify(list['list'])}`
+      Array.isArray(list['items']),
+      `AR收款列表 items 应为数组，实得=${JSON.stringify(list['items'])}`
     ).toBe(true);
-    const rows = list.list as Array<Record<string, unknown>>;
+    const rows = list.items as Array<Record<string, unknown>>;
     const row = rows.find(r => Number(r.id) === id);
     if (!row) throw new Error(`AR收款列表未含自建 id=${id}`);
     expectDecimal(row, 'amount', 2500.75, 'AR收款列表行');

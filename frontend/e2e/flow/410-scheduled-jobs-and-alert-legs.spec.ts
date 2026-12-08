@@ -134,9 +134,9 @@ type TriggerScanResult = {
   created_count: number;
 };
 
-/** list_notifications 的外层键是 list，形状按 handler 的 json 宏字面量 */
+/** list_notifications 的外层承载键是 items（统一分页信封） */
 type NotificationListPage = {
-  list: Array<{
+  items: Array<{
     id: number;
     user_id: number;
     notification_type: string;
@@ -565,7 +565,7 @@ test.describe.serial('410 定时任务与后台作业的可断腿', () => {
     );
     for (const alert of first.created) {
       expect(
-        triggerInbox.list.some(n => n.id === alert.notification_id),
+        triggerInbox.items.some(n => n.id === alert.notification_id),
         `触发人岗位不在角色集 ${RECIPIENT_ROLE} 内，不应收到预警 ${alert.alert_no} 的通知`
       ).toBe(false);
     }
@@ -607,13 +607,13 @@ test.describe.serial('410 定时任务与后台作业的可断腿', () => {
       '/notifications?notification_type=SYSTEM&status=UNREAD&page=1&page_size=100'
     );
     for (const alert of first.created) {
-      const matched = inbox.list.filter(
+      const matched = inbox.items.filter(
         n => n.business_type === 'finance_alert' && n.business_id === alert.id
       );
       expect(
         matched.length,
         `预警 ${alert.alert_no} 必须在角色集内岗位 ${RECIPIENT_ROLE} 的收件箱按 business_type ` +
-          `与 business_id 回读到，收件箱共 ${inbox.list.length} 行`
+          `与 business_id 回读到，收件箱共 ${inbox.items.length} 行`
       ).toBe(1);
       expect(
         matched[0].user_id,

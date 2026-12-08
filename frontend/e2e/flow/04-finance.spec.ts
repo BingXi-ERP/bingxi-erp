@@ -171,14 +171,14 @@ test.describe.serial('Shard 4: 财务核算闭环', () => {
       '/ap/payments?page=1&page_size=5'
     );
     expect(Array.isArray(apPayments?.items), 'AP 付款应返回 items 数组').toBe(true);
-    const arPayments = await apiCallRaw<{ list: Array<{ id: number }> }>(
+    const arPayments = await apiCallRaw<{ items: Array<{ id: number }> }>(
       page,
       'GET',
       '/ar/payments?page=1&page_size=5'
     );
-    // ar_payment_handler.rs:26 用 json!({"list": ...})，key 是 list 而非 items
-    console.log(`[4-7] AR 收款 list 长度=${arPayments?.list?.length ?? '(缺 key)'}`);
-    expect(Array.isArray(arPayments?.list), 'AR 收款应返回 list 数组').toBe(true);
+    // ar_payment_handler 已统一为 PaginatedResponse 形状，承载键 items
+    console.log(`[4-7] AR 收款 items 长度=${arPayments?.items?.length ?? '(缺 key)'}`);
+    expect(Array.isArray(arPayments?.items), 'AR 收款应返回 items 数组').toBe(true);
   });
 
   test('4-8 创建固定资产（染缸设备）', async ({ page }) => {

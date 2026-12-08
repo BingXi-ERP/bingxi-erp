@@ -316,8 +316,8 @@ const {
   setQueryParam,
 } = useTableApi<Notification>({
   url: '/notifications',
-  // 钉到后端真实键（notification_handler::list_notifications → json!({ list, total })）
-  listKey: 'list',
+  // 钉到后端真实键（notification_handler::list_notifications → json!({ items, total })）
+  listKey: 'items',
   pageSizeKey: 'page_size',
   onError: () => ElMessage.error(t('notification.index.messageLoadListFailed')),
 });

@@ -22,7 +22,7 @@ import { safeGoto } from './ui-helpers';
  * 5. 通知 CRUD：列表查询 → 单条已读 → 批量已读 → 全部已读 → 删除
  *
  * iter23 修正：原实现把接口地址硬编码为 http://localhost:8082（绕过 API_BASE 与 CSRF 注入），
- * 并按 data.items 读通知列表——后端 list_notifications 的 key 是 data.list，
+ * 读取通知列表用的承载键与后端 list_notifications 返回键不一致，
  * 于是读取恒为 0 条，所有「没找到通知就只 warn」的分支全部空转，
  * 本文件实际上一条业务断言都没有跑到（31e-5 的 >=3 断言正是因此失败）。
  * 现统一走 helpers 的 apiCall/apiCallRaw，软分支改为真实断言。

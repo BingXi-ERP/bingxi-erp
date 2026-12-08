@@ -17,11 +17,11 @@ export interface PpeDistribution {
 }
 
 /**
- * 本域三个列表端点出参信封为 {list,total}（occupational_health_handler.rs:36/:60/:94
- * json!({"list":..,"total":..})），不是 PaginatedResponse 的 items 形状，也没有 page 回显。
+ * 本域三个列表端点出参信封为 {items,total}：承载键与全域 PaginatedResponse 一致，
+ * 但该三面不回显 page/page_size，故不复用 PaginatedResponse 类型。
  */
 export interface ListEnvelope<T> {
-  list: T[];
+  items: T[];
   total: number;
 }
 

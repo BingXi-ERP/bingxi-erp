@@ -43,11 +43,11 @@ describe('paymentService', () => {
     post.mockReset()
   })
 
-  it('reads the AR list envelope instead of standard items', async () => {
-    get.mockResolvedValue({ list: [payment], total: 1, page: 1, page_size: 10 })
+  it('reads the unified items envelope', async () => {
+    get.mockResolvedValue({ items: [payment], total: 1, page: 1, page_size: 10 })
 
     await expect(paymentService.list({ page: 1, page_size: 10 })).resolves.toEqual({
-      list: [payment],
+      items: [payment],
       total: 1,
       page: 1,
       page_size: 10,

@@ -25,16 +25,15 @@ export const useSalesStore = defineStore('sales', () => {
     loading.value = true;
     try {
       const res = await getSalesOrderList(params);
-      // 兼容 PaginatedResponse { items, total }（当前后端格式）与历史 { list, total }
-      const payload = res.data as {
-        items?: SalesOrder[];
-        list?: SalesOrder[];
-        total?: number;
-      } | null;
-      if (payload) {
-        orders.value = payload.items || payload.list || [];
-        total.value = payload.total || orders.value.length;
+      // api 层已定型 items 承载，分页唯一承载键是 items；
+      // 缺键即显式判红，不再兼容不存在的历史 list 形状。
+      if (!Array.isArray(res.data?.items)) {
+        throw new Error(
+          `销售订单列表出参缺少 items 数组，实际：${JSON.stringify(res.data).slice(0, 200)}`
+        );
       }
+      orders.value = res.data.items;
+      total.value = res.data.total ?? orders.value.length;
     } catch (error) {
       logger.error('获取订单列表失败:', error);
       msg.error('sales.fetchFailed');

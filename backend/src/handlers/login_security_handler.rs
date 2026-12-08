@@ -143,7 +143,7 @@ pub async fn list_login_logs(
         .collect();
 
     Ok(Json(ApiResponse::success(serde_json::json!({
-        "list": items,
+        "items": items,
         "total": total,
         "page": page,
         "page_size": page_size,

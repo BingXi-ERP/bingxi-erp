@@ -1071,7 +1071,7 @@ test.describe.serial('452 多计量换算与缩率守恒链', () => {
     const dlvRaw = await apiCallRaw<unknown>(page, 'GET', `/sales/orders/${order.id}/deliveries`);
     const dlvRows = pickListArray<Row>(
       dlvRaw,
-      'list',
+      'items',
       `452-05 发货单列表 /sales/orders/{id}/deliveries 订单 ${order.order_no}`
     );
     expect(

@@ -609,7 +609,7 @@ test.describe('442 对账确认与红冲联动', () => {
       'GET',
       `/ar-reconciliations-enhanced/confirmations?customer_id=${ctx.customerId}&page=1&page_size=100`
     );
-    const confRows = pickListArray<Row>(confList, 'list', '客户确认记录列表');
+    const confRows = pickListArray<Row>(confList, 'items', '客户确认记录列表');
     const hits = confRows.filter(r => Number(r.id) === id);
     expect(hits.length, '同一对账单在确认记录列表必须恰出现一次').toBe(1);
     expect(String(hits[0].reconciliation_status), '列表侧确认状态与详情一致').toBe('confirmed');
@@ -644,7 +644,7 @@ test.describe('442 对账确认与红冲联动', () => {
       'GET',
       `/ar/payments?customer_id=${ctx.customerId}&payment_no=${encodeURIComponent(pay.collection_no)}&page=1&page_size=20`
     );
-    const rowsBefore = pickListArray<Row>(payListBefore, 'list', '按单号查收款');
+    const rowsBefore = pickListArray<Row>(payListBefore, 'items', '按单号查收款');
     expect(rowsBefore.length, '新建收款按单号应恰命中一条').toBe(1);
     await apiCall(page, 'POST', `/ar/payments/${pay.id}/cancel`);
     const cancelled = await readPayment(page, pay.id);
@@ -661,7 +661,7 @@ test.describe('442 对账确认与红冲联动', () => {
       `/ar/payments?customer_id=${ctx.customerId}&payment_no=${encodeURIComponent(pay.collection_no)}&page=1&page_size=20`
     );
     expect(
-      pickListArray<Row>(payListAfter, 'list', '作废后按单号查收款').length,
+      pickListArray<Row>(payListAfter, 'items', '作废后按单号查收款').length,
       '作废不得复制出第二张同单号收款'
     ).toBe(1);
 
@@ -1027,13 +1027,13 @@ test.describe('442 对账确认与红冲联动', () => {
     const listRows = pickListArray<Row>(listBody, 'items', 'base 面列表');
     const myList = listRows.filter(r => Number(r.id) === moneyId);
     expect(myList.length, '列表内该对账单恰出现一次').toBe(1);
-    // 读面 4：enhanced 面结果列表（别名分页信封 {list,...}）
+    // 读面 4：enhanced 面结果列表（统一分页信封 {items,...}）
     const resultsBody = await apiCallRaw<Row>(
       page,
       'GET',
       `/ar-reconciliations-enhanced/auto-reconcile/results?customer_id=${ctx.customerId}&page=1&page_size=100`
     );
-    const myResult = pickListArray<Row>(resultsBody, 'list', 'enhanced 结果列表').filter(
+    const myResult = pickListArray<Row>(resultsBody, 'items', 'enhanced 结果列表').filter(
       r => Number(r.id) === moneyId
     );
     expect(myResult.length, 'enhanced 结果列表内该对账单恰出现一次').toBe(1);

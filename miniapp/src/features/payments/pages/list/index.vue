@@ -79,7 +79,7 @@ async function load() {
   filters.value.page = 1
   try {
     const result = await paymentService.list(filters.value)
-    items.value = result.list
+    items.value = result.items
     total.value = result.total
     hasMore.value = items.value.length < total.value
     status.value = items.value.length === 0 ? 'empty' : 'success'
@@ -102,7 +102,7 @@ async function loadMore() {
       ...filters.value,
       page: (filters.value.page ?? 1) + 1,
     })
-    items.value.push(...result.list)
+    items.value.push(...result.items)
     filters.value.page = result.page
     total.value = result.total
     hasMore.value = items.value.length < total.value

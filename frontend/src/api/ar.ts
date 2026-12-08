@@ -259,9 +259,8 @@ export function updateARReconciliationStatus(
 }
 
 /**
- * 收款列表：后端 `ar_payment_handler::list_payments` 以 json! 手搓载荷，
- * 承载数组的键为 `list`（data = {list,total,page,page_size}）。
- * 注意：与 AP 侧同类列表用 `items` 键不一致 —— 见汇报「需后端统一」。
+ * 收款列表：后端 `ar_payment_handler::list_payments` 以 json! 构造载荷，
+ * 承载数组的键为 `items`（data = {items,total,page,page_size}），与 AP 侧同类列表同形。
  */
 /**
  * 收款列表查询参数：对齐后端 `ar_payment_handler::ArPaymentQuery`
@@ -277,7 +276,7 @@ export interface ArPaymentQuery {
 
 export function getARPaymentList(
   params?: ArPaymentQuery
-): Promise<ApiResponse<{ list: ARPayment[]; total: number; page: number; page_size: number }>> {
+): Promise<ApiResponse<{ items: ARPayment[]; total: number; page: number; page_size: number }>> {
   return request.get('/ar/payments', { params });
 }
 
@@ -313,8 +312,8 @@ export async function printARCollectionDocx(id: number): Promise<Blob> {
 }
 
 /**
- * 核销列表：后端 `ar_verification_handler::list_verifications` 以 json! 手搓载荷，
- * 承载数组的键为 `list`（data = {list,total,page,page_size}）。
+ * 核销列表：后端 `ar_verification_handler::list_verifications` 以 json! 构造载荷，
+ * 承载数组的键为 `items`（data = {items,total,page,page_size}）。
  */
 /**
  * 核销列表查询参数：对齐后端 `ar_verification_handler::ArVerificationQuery`
@@ -331,7 +330,7 @@ export interface ArVerificationQuery {
 export function getARVerificationList(
   params?: ArVerificationQuery
 ): Promise<
-  ApiResponse<{ list: ARVerification[]; total: number; page: number; page_size: number }>
+  ApiResponse<{ items: ARVerification[]; total: number; page: number; page_size: number }>
 > {
   return request.get('/ar/verifications', { params });
 }

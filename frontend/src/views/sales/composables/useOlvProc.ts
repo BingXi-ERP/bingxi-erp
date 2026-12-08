@@ -243,7 +243,7 @@ export function useOlvProc(refresh: RefreshCallbacks) {
   const handleDetail = async (row: SalesOrder) => {
     try {
       const res = await getSalesDeliveryList(row.id);
-      const list = res.data.list;
+      const list = res.data.items;
       const lines = [
         `发货记录 ${list.length} 条`,
         ...list.slice(0, 5).map(d => `${d.delivery_no || d.id}（${d.status}）`),

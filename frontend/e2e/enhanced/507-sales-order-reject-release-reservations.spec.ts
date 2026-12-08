@@ -220,7 +220,7 @@ async function readReservations(page: Page, productId: number): Promise<Row[]> {
     'GET',
     `/inventory/reservations?product_id=${productId}&page=1&page_size=100`
   );
-  return requireArray(body.list, '预留列表 data.list');
+  return requireArray(body.items, '预留列表 data.items');
 }
 
 function rowById(rows: Row[], id: number, label: string): Row {

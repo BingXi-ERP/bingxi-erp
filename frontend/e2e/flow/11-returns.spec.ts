@@ -207,13 +207,13 @@ test.describe('采购退货完整流程', () => {
       ],
     });
     // 出库单必须真实生成（否则回写无来源、断言失去前提）
-    const deliveries = await apiCallRaw<{ list?: Array<Record<string, unknown>> }>(
+    const deliveries = await apiCallRaw<{ items?: Array<Record<string, unknown>> }>(
       page,
       'GET',
       `/sales/orders/${soId}/deliveries`
     );
     expect(
-      deliveries?.list?.length ?? 0,
+      deliveries?.items?.length ?? 0,
       `订单 ${soId} 应已生成出库单，作为退货追溯权威来源`
     ).toBeGreaterThan(0);
     // 第四维消耗回读（写后必回读）：该匹必须 AVAILABLE→SHIPPED

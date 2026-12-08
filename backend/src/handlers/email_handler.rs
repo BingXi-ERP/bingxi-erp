@@ -279,7 +279,7 @@ pub async fn get_email_records(
     let (items, total) = service.list(query).await?;
 
     Ok(Json(ApiResponse::success(serde_json::json!({
-        "list": items,
+        "items": items,
         "total": total,
     }))))
 }

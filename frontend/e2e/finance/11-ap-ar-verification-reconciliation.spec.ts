@@ -175,7 +175,7 @@ interface ArVerificationListItem extends Record<string, unknown> {
   id: number;
 }
 interface ArVerificationList {
-  list: ArVerificationListItem[];
+  items: ArVerificationListItem[];
   total: number;
 }
 interface ArVerificationDetail extends Record<string, unknown> {
@@ -410,9 +410,11 @@ test.describe('11 AP/AR 核销闭环 + AP 对账 + 付款申请提交门控', ()
       'GET',
       `/ar/verifications?invoice_id=${invoiceId}&payment_id=${collectionId1}`
     );
-    expect(autoList.list.length, `auto 核销单应恰 1 条，实际=${autoList.list.length}`).toBe(1);
-    const autoRecId = requireId(autoList.list[0], 'auto 核销单');
-    expect(String(autoList.list[0].reconciliation_status), 'auto 核销单应为 closed').toBe('closed');
+    expect(autoList.items.length, `auto 核销单应恰 1 条，实际=${autoList.items.length}`).toBe(1);
+    const autoRecId = requireId(autoList.items[0], 'auto 核销单');
+    expect(String(autoList.items[0].reconciliation_status), 'auto 核销单应为 closed').toBe(
+      'closed'
+    );
 
     // 手工核销：第二笔确认收款 700 ↔ 同一发票剩余 700 → 结清。
     const c2 = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/ar/payments', {

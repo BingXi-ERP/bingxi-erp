@@ -354,14 +354,14 @@ test.describe('90 销售订单→出库 逐行账实链', () => {
     expect(txB1.length, '第一笔后 B 出库流水应恰 1 行').toBe(1);
     expectQty(txB1[0].quantity_meters, '-20', 'B 出库流水行负向扣减量');
 
-    // 发货单回读：信封键 {list,total}（缺键即红，不得 ?? [] 吞掉）
+    // 发货单回读：信封键 {items,total}（缺键即红，不得 ?? [] 吞掉）
     const dlv1 = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${order.id}/deliveries`);
-    for (const k of ['list', 'total']) {
+    for (const k of ['items', 'total']) {
       expect(Object.prototype.hasOwnProperty.call(dlv1, k), `发货记录回读应含信封键 ${k}`).toBe(
         true
       );
     }
-    const dlvRows1 = pickListArray<Row>(dlv1, 'list', '发货单列表');
+    const dlvRows1 = pickListArray<Row>(dlv1, 'items', '发货单列表');
     expect(dlvRows1.length, '第一笔发货后应恰 1 张发货单').toBe(1);
     const dlv1Row = dlvRows1[0];
     expect(dlv1Row.status, '发货单状态词值（写入方小写 shipped）').toBe('shipped');
@@ -415,7 +415,7 @@ test.describe('90 销售订单→出库 逐行账实链', () => {
     expectCents(stockA2.quantity_available, '100', 'A 全额后可用量=200-100');
     expectCents(stockA2.quantity_shipped, '100', 'A 全额后已发量=100');
     const dlv2 = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${order.id}/deliveries`);
-    const dlvRows2 = pickListArray<Row>(dlv2, 'list', '第二笔后发货单列表');
+    const dlvRows2 = pickListArray<Row>(dlv2, 'items', '第二笔后发货单列表');
     expect(dlvRows2.length, '两笔发货应有两张发货单（分批留痕，不是覆盖）').toBe(2);
     const firstDlv = dlvRows2.find(r => Number(r.id) === Number(dlv1Row.id));
     expect(firstDlv, '第一张发货单必须仍在列表（分批不覆盖既有出库单）').toBeTruthy();
@@ -489,7 +489,7 @@ test.describe('90 销售订单→出库 逐行账实链', () => {
     expectCents(stock0.quantity_shipped, '0', '超发被拒后已发量不得预埋');
     const dlv0 = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${order0.id}/deliveries`);
     expect(
-      pickListArray<Row>(dlv0, 'list', '被拒后的发货单列表').length,
+      pickListArray<Row>(dlv0, 'items', '被拒后的发货单列表').length,
       '被拒发货不得留下发货单'
     ).toBe(0);
 

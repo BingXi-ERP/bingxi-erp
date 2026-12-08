@@ -194,7 +194,7 @@ pub async fn get_stock_by_product(
         .await?;
 
     let result = serde_json::json!({
-        "list": stocks,
+        "items": stocks,
         "total": total,
         "page": page,
         "page_size": page_size,

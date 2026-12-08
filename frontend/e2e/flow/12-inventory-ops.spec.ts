@@ -542,14 +542,14 @@ test.describe('库存调拨完整流程', () => {
     expect(String(created.data?.status), '创建预留响应状态应为 pending').toBe('pending');
 
     // 写后必回读：GET /reservations 列表（data_scope=all 的默认账号可见本人行）
-    const listAfterCreate = await apiCallRaw<{ list: Array<Record<string, unknown>> }>(
+    const listAfterCreate = await apiCallRaw<{ items: Array<Record<string, unknown>> }>(
       page,
       'GET',
       `/inventory/reservations?product_id=${productId}&warehouse_id=${warehouseId}&page=1&page_size=100`
     );
     const rowCreate = pickListArray<Record<string, unknown>>(
       listAfterCreate,
-      'list',
+      'items',
       '12 预留列表 /inventory/reservations'
     ).find(r => Number(r.id) === reservationId);
     expect(rowCreate, `回读：预留 ${reservationId} 应出现在 GET /reservations 列表`).toBeTruthy();
@@ -572,14 +572,14 @@ test.describe('库存调拨完整流程', () => {
 
     // ---- 2. 锁定：pending→locked（非法态负例 + 非法写后状态不变回读）----
     await apiCall(page, 'POST', `/inventory/reservations/${reservationId}/lock`);
-    const listAfterLock = await apiCallRaw<{ list: Array<Record<string, unknown>> }>(
+    const listAfterLock = await apiCallRaw<{ items: Array<Record<string, unknown>> }>(
       page,
       'GET',
       `/inventory/reservations?product_id=${productId}&warehouse_id=${warehouseId}&page=1&page_size=100`
     );
     const rowLock = pickListArray<Record<string, unknown>>(
       listAfterLock,
-      'list',
+      'items',
       '12 预留列表 /inventory/reservations（锁定后）'
     ).find(r => Number(r.id) === reservationId);
     expect(
@@ -595,14 +595,14 @@ test.describe('库存调拨完整流程', () => {
     );
     expectBusinessRejection(illegalRelock, 'locked 状态重复锁定应被业务拒绝');
     // 非法写被拒后回读：状态必须仍是 locked（失败写不得改变状态）
-    const listAfterIllegal = await apiCallRaw<{ list: Array<Record<string, unknown>> }>(
+    const listAfterIllegal = await apiCallRaw<{ items: Array<Record<string, unknown>> }>(
       page,
       'GET',
       `/inventory/reservations?product_id=${productId}&warehouse_id=${warehouseId}&page=1&page_size=100`
     );
     const rowAfterIllegal = pickListArray<Record<string, unknown>>(
       listAfterIllegal,
-      'list',
+      'items',
       '12 预留列表 /inventory/reservations（非法重复锁定后）'
     ).find(r => Number(r.id) === reservationId);
     expect(
@@ -618,14 +618,14 @@ test.describe('库存调拨完整流程', () => {
 
     // ---- 3. 释放：locked→released ----
     await apiCall(page, 'POST', `/inventory/reservations/${reservationId}/release`);
-    const listAfterRelease = await apiCallRaw<{ list: Array<Record<string, unknown>> }>(
+    const listAfterRelease = await apiCallRaw<{ items: Array<Record<string, unknown>> }>(
       page,
       'GET',
       `/inventory/reservations?product_id=${productId}&warehouse_id=${warehouseId}&page=1&page_size=100`
     );
     const rowRelease = pickListArray<Record<string, unknown>>(
       listAfterRelease,
-      'list',
+      'items',
       '12 预留列表 /inventory/reservations（释放后）'
     ).find(r => Number(r.id) === reservationId);
     expect(

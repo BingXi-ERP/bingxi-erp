@@ -1,5 +1,5 @@
 {
-  "total": 90,
+  "total": 82,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -9,16 +9,8 @@
       ]
     },
     "frontend/src/api/ap.ts": {
-      "count": 10,
+      "count": 2,
       "keys": [
-        "APAgingReportData.days_30",
-        "APAgingReportData.days_60",
-        "APAgingReportData.days_90",
-        "APAgingReportData.over_90",
-        "APDailyReportData.verification_amount",
-        "APDailyReportData.verification_count",
-        "APMonthlyReportData.verification_amount",
-        "APMonthlyReportData.verification_count",
         "APReconciliation.difference_amount",
         "APReconciliation.total_payment_amount"
       ]

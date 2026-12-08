@@ -71,10 +71,10 @@ export const getSecurityStats = () => request.get<ApiResponse<SecurityStats>>('/
 
 // D14 Batch 5b：原 securityApi.getLoginLogs 转为风格 B 函数
 // 后端路由 GET /api/v1/erp/login-logs。
-// 注意：该端点分页承载键为 "list"（后端 json!({list,total,page,page_size}) 手拼，
-// 偏离统一 PaginatedResponse{items}——后端信封漂移已登记串行清单，读取处按真实键取）。
+// 该端点分页承载键为 items，键集与统一 PaginatedResponse{items,total,page,page_size}
+// 一致（后端以 json! 手拼同形键集）。
 export const getLoginLogList = (params?: SecurityQueryParams) =>
-  request.get<ApiResponse<{ list: LoginLog[]; total: number; page: number; page_size: number }>>(
+  request.get<ApiResponse<{ items: LoginLog[]; total: number; page: number; page_size: number }>>(
     '/login-logs',
     {
       params,

@@ -155,25 +155,25 @@ function requireItems<T>(data: { items?: T[] } | null | undefined, where: string
  * 只取本页会低估命中数，故带回的 total 大于本页行数即点名抛出，不把"没读到"当成"没有"。
  */
 async function readInbox(page: Page): Promise<InboxRow[]> {
-  const body = await apiCallRaw<{ list?: InboxRow[]; total?: number }>(
+  const body = await apiCallRaw<{ items?: InboxRow[]; total?: number }>(
     page,
     'GET',
     '/notifications?status=UNREAD&page=1&page_size=100'
   );
-  if (!Array.isArray(body?.list)) {
+  if (!Array.isArray(body?.items)) {
     throw new Error(
-      `GET /notifications 响应缺少 list 数组，实际 keys=${JSON.stringify(Object.keys(body ?? {}))}`
+      `GET /notifications 响应缺少 items 数组，实际 keys=${JSON.stringify(Object.keys(body ?? {}))}`
     );
   }
   if (typeof body.total !== 'number') {
     throw new Error(`GET /notifications 响应缺少 total 数值，实际 ${String(body.total)}`);
   }
-  if (body.list.length < body.total) {
+  if (body.items.length < body.total) {
     throw new Error(
-      `GET /notifications 未读列表只带回 ${body.list.length}/${body.total} 行，命中数判据失去守恒意义`
+      `GET /notifications 未读列表只带回 ${body.items.length}/${body.total} 行，命中数判据失去守恒意义`
     );
   }
-  return body.list;
+  return body.items;
 }
 
 /**

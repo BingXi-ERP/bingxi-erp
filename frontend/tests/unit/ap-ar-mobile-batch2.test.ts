@@ -145,16 +145,56 @@ const funds = [
   },
 ];
 
-const reportRows = [
-  {
-    period: '2026-11',
-    invoice_count: 12,
-    invoice_amount: 1234.5,
-    paid_amount: '900.00',
-    unpaid_amount: null,
-    overdue_amount: 0,
-  },
-];
+// 夹具形状逐字段对齐后端 ap_report_service 四个报表结构体（Decimal 出参=十进制字符串）。
+const statisticsReport = {
+  period_start: '2026-12-01',
+  period_end: '2026-12-08',
+  total_invoice_count: 2,
+  total_invoice_amount: '4000.00',
+  total_paid_amount: '0.00',
+  total_unpaid_amount: '4000.00',
+  paid_invoice_count: 0,
+  partial_paid_count: 0,
+  unpaid_count: 2,
+  overdue_count: 1,
+  overdue_amount: '3000.00',
+  by_status: [{ status: 'AUDITED', count: 2, amount: '4000.00' }],
+  by_type: [{ invoice_type: 'PURCHASE', count: 2, amount: '4000.00', unpaid_amount: '4000.00' }],
+};
+
+const dailyReport = {
+  report_date: '2026-12-08',
+  supplier_id: null,
+  new_invoice_count: 2,
+  new_invoice_amount: '4000.00',
+  due_invoice_count: 1,
+  due_invoice_amount: '3000.00',
+  payment_count: 0,
+  payment_amount: '0.00',
+};
+
+const monthlyReport = {
+  year: 2026,
+  month: 12,
+  supplier_id: null,
+  opening_balance: '0.00',
+  closing_balance: '4000.00',
+  statistics: statisticsReport,
+};
+
+const agingReport = {
+  report_date: '2026-12-08',
+  supplier_id: null,
+  total_unpaid_amount: '4000.00',
+  aging_buckets: [
+    { bucket_name: '未到期', invoice_count: 1, total_amount: '1000.00', percentage: '25.00' },
+    { bucket_name: '逾期 1-30 天', invoice_count: 1, total_amount: '3000.00', percentage: '75.00' },
+    { bucket_name: '逾期 31-60 天', invoice_count: 0, total_amount: '0.00', percentage: '0.00' },
+    { bucket_name: '逾期 61-90 天', invoice_count: 0, total_amount: '0.00', percentage: '0.00' },
+    { bucket_name: '逾期 91-180 天', invoice_count: 0, total_amount: '0.00', percentage: '0.00' },
+    { bucket_name: '逾期 180 天以上', invoice_count: 0, total_amount: '0.00', percentage: '0.00' },
+  ],
+};
 
 const wrappers: VueWrapper[] = [];
 
@@ -171,15 +211,15 @@ beforeEach(() => {
   api.getARReconciliationList.mockResolvedValue({
     data: { items: reconciliations, total: reconciliations.length, page: 1, page_size: 10 },
   });
-  api.getARVerificationList.mockResolvedValue({ data: { list: verifications } });
+  api.getARVerificationList.mockResolvedValue({ data: { items: verifications } });
   api.getARVerification.mockImplementation(async (id: number) => ({
     data: verifications.find(item => item.id === id) ?? verifications[0],
   }));
   api.getFundAccountList.mockResolvedValue({ data: funds });
-  api.getAPStatisticsReport.mockResolvedValue({ data: { list: reportRows } });
-  api.getAPDailyReport.mockResolvedValue({ data: { list: reportRows } });
-  api.getAPMonthlyReport.mockResolvedValue({ data: { list: reportRows } });
-  api.getAPAgingReport.mockResolvedValue({ data: { list: reportRows } });
+  api.getAPStatisticsReport.mockResolvedValue({ data: statisticsReport });
+  api.getAPDailyReport.mockResolvedValue({ data: dailyReport });
+  api.getAPMonthlyReport.mockResolvedValue({ data: monthlyReport });
+  api.getAPAgingReport.mockResolvedValue({ data: agingReport });
 });
 
 afterEach(() => {
@@ -234,6 +274,19 @@ function buttonIn(container: DOMWrapper<Element> | VueWrapper, label: string) {
 
 function actionLabels(row: DOMWrapper<Element> | VueWrapper): string[] {
   return row.findAll('button').map(button => button.text());
+}
+
+// 单元格文本按后端出参线格式还原：number 走千分位本地化，Decimal 字符串原样，空值补 '-'。
+function renderedRow(row: Record<string, unknown>): string[] {
+  return Object.values(row).map(value =>
+    typeof value === 'number'
+      ? value.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+      : String(value ?? '-')
+  );
+}
+
+function cellsIn(row: DOMWrapper<Element> | VueWrapper, source: Record<string, unknown>): string[] {
+  return Object.keys(source).map((key, index) => field(row, key, index).text());
 }
 
 for (const breakpoint of [320, 767, 768, 1280]) {
@@ -313,26 +366,42 @@ for (const breakpoint of [320, 767, 768, 1280]) {
       }
     });
 
-    it('AP report keeps every dynamic column and its exact numeric format', async () => {
+    it('AP report renders the aggregate summary row plus every group-detail section', async () => {
       const wrapper = await loaded(ApReportTab);
       await buttonIn(wrapper, common.search).trigger('click');
       await flushPromises();
       expect(api.getAPStatisticsReport).toHaveBeenCalledTimes(1);
+      // 统计端点的期间是后端必填 NaiveDate：本期起固定当月 1 日，本期止落在同一自然月内。
+      const query = api.getAPStatisticsReport.mock.calls[0][0] as {
+        start_date: string;
+        end_date: string;
+      };
+      expect(query.start_date.slice(8)).toBe('01');
+      expect(query.start_date.slice(0, 7)).toBe(query.end_date.slice(0, 7));
+
+      const summaryRow = Object.fromEntries(
+        Object.entries(statisticsReport).filter(([, value]) => !Array.isArray(value))
+      );
+      const detailRows = [statisticsReport.by_status, statisticsReport.by_type];
       const list = surface(wrapper, 'ap-report-mobile');
-      expect(list).toHaveLength(reportRows.length);
-      const expected = ['2026-11', '12', '1,234.5', '900.00', '-', '0'];
-      const columns = Object.keys(reportRows[0]);
-      expect(columns).toHaveLength(expected.length);
-      for (const [index, column] of columns.entries()) {
-        expect(field(list[0], column, index).text()).toBe(expected[index]);
+      expect(wrapper.findAll('.ap-report-section')).toHaveLength(1 + detailRows.length);
+      expect(list).toHaveLength(1 + detailRows.length);
+      expect(wrapper.findAll('.section-title').map(item => item.text())).toEqual([
+        zhCN.apModule.report.statistics,
+        'by_status',
+        'by_type',
+      ]);
+      expect(cellsIn(list[0], summaryRow)).toEqual(renderedRow(summaryRow));
+      for (const [index, rows] of detailRows.entries()) {
+        expect(cellsIn(list[index + 1], rows[0])).toEqual(renderedRow(rows[0]));
       }
     });
 
     it('shows the empty state only on the active surface for all four pages', async () => {
       api.getARReconciliationList.mockResolvedValue({ data: { items: [] } });
-      api.getARVerificationList.mockResolvedValue({ data: { list: [] } });
+      api.getARVerificationList.mockResolvedValue({ data: { items: [] } });
       api.getFundAccountList.mockResolvedValue({ data: [] });
-      api.getAPStatisticsReport.mockResolvedValue({ data: { list: [] } });
+      api.getAPStatisticsReport.mockResolvedValue({ data: {} });
       const cases = [
         [await loaded(ReconciliationTab), 'ar-reconciliation-mobile'],
         [await loaded(VerificationTab), 'ar-verification-mobile'],
@@ -470,7 +539,8 @@ describe('AP/AR responsive dialogs and original actions', () => {
       expect(surface(reconciliation, 'ar-reconciliation-mobile')).toHaveLength(3);
       expect(surface(verification, 'ar-verification-mobile')).toHaveLength(2);
       expect(surface(fund, 'ar-fund-mobile')).toHaveLength(2);
-      expect(surface(report, 'ap-report-mobile')).toHaveLength(1);
+      // 汇总一行 + by_status/by_type 各一行。
+      expect(surface(report, 'ap-report-mobile')).toHaveLength(3);
     }
     expect([
       api.getARReconciliationList.mock.calls.length,

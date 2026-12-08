@@ -38,7 +38,7 @@
                 <el-option
                   v-for="c in customers"
                   :key="c.id"
-                  :label="c.customer_name || c.name"
+                  :label="c.customer_name"
                   :value="c.id"
                 />
               </el-select>
@@ -341,7 +341,7 @@ const rules: FormRules = {
   ],
 };
 
-const customers = ref<Array<{ id: number; customer_name?: string; name?: string }>>([]);
+const customers = ref<Array<{ id: number; customer_name: string }>>([]);
 
 /** 金额计算：编辑态 quantity/unit_price/tax_rate 是 number，直接算得本地展示值；提交时才转字符串 */
 const subtotal = computed(
@@ -376,10 +376,18 @@ const totalAmount = computed(() =>
 async function loadCustomers() {
   try {
     const res = await getCustomerList({ page: 1, page_size: 1000 });
-    // v11 批次 163 P2-1 修复：res.data as any 改为运行时安全访问
-    const data = (res.data || {}) as { list?: unknown[]; items?: unknown[] };
-    const list = data.list || data.items || [];
-    customers.value = list as { id: number; name: string }[];
+    // 后端 list_customers 以 PaginatedResponse::new 构造，api 层已定型
+    // ApiResponse<{items,total}>：分页唯一承载键是 items，不再试探 list，
+    // 也不用 || {} 掩盖缺 data。
+    if (!Array.isArray(res.data?.items)) {
+      throw new Error(
+        `客户列表出参缺少 items 数组，实际：${JSON.stringify(res.data).slice(0, 200)}`
+      );
+    }
+    customers.value = res.data.items.map(c => ({
+      id: c.id,
+      customer_name: c.customer_name,
+    }));
   } catch (error) {
     logAuxLoadFailure(t('quotations.create.customerLoadFailed'), error);
     customers.value = [];

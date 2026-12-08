@@ -315,7 +315,7 @@ test.describe('93 销售链路非法流转与取消发货回滚', () => {
     expect(toScaled(stockRow!.quantity_shipped, 4, '被拒后已发量')).toBe(0n);
     const dlv = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${order.id}/deliveries`);
     expect(
-      pickListArray<Row>(dlv, 'list', '被拒后发货单列表').length,
+      pickListArray<Row>(dlv, 'items', '被拒后发货单列表').length,
       '被拒发货不得产生发货单'
     ).toBe(0);
   });
@@ -355,7 +355,7 @@ test.describe('93 销售链路非法流转与取消发货回滚', () => {
     const shipped = await readOrder(page, order.id);
     expect(shipped.status, '发货后 shipped').toBe('shipped');
     const dlvEnv = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${order.id}/deliveries`);
-    const dlvRow = pickListArray<Row>(dlvEnv, 'list', '发货单列表')[0];
+    const dlvRow = pickListArray<Row>(dlvEnv, 'items', '发货单列表')[0];
     expect(dlvRow, '前置：应有一张发货单').toBeTruthy();
     const deliveryId = requireNum(dlvRow.id, '发货单 id');
 
@@ -369,7 +369,7 @@ test.describe('93 销售链路非法流转与取消发货回滚', () => {
     );
     expect(toScaled(orderLine(reverted, productId).shipped_quantity, 4, '取消后行已发量')).toBe(0n);
     const dlvAfter = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${order.id}/deliveries`);
-    const dlvRowAfter = pickListArray<Row>(dlvAfter, 'list', '取消后发货单列表').find(
+    const dlvRowAfter = pickListArray<Row>(dlvAfter, 'items', '取消后发货单列表').find(
       r => Number(r.id) === deliveryId
     );
     expect(dlvRowAfter, '取消不删行：发货单仍应可回读（留痕）').toBeTruthy();
@@ -432,7 +432,7 @@ test.describe('93 销售链路非法流转与取消发货回滚', () => {
     expect(fPendingCancel.status, 'pending 发货单取消应 400').toBe(400);
     expect(failureCode(fPendingCancel), 'pending 取消机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
     const pendingStill = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${order.id}/deliveries`);
-    const pendingRow = pickListArray<Row>(pendingStill, 'list', '取消被拒后的发货单列表').find(
+    const pendingRow = pickListArray<Row>(pendingStill, 'items', '取消被拒后的发货单列表').find(
       r => Number(r.id) === pendingId
     );
     expect(pendingRow!.status, '被拒后 pending 发货单状态不变').toBe('pending');

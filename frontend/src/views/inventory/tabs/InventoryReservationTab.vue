@@ -170,7 +170,7 @@ const fetchReservations = async () => {
   loading.value = true;
   try {
     const res = await getReservationList({ page: 1, page_size: 100 });
-    reservations.value = res.data.list;
+    reservations.value = res.data.items;
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('common.failed'));

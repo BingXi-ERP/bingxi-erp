@@ -106,17 +106,17 @@ async function listNotificationRows(
   status?: 'UNREAD' | 'READ' | 'PROCESSED'
 ): Promise<NotificationRow[]> {
   const q = `page=1&page_size=100${status ? `&status=${status}` : ''}`;
-  const body = await apiCallRaw<{ list?: NotificationRow[]; total: number }>(
+  const body = await apiCallRaw<{ items?: NotificationRow[]; total: number }>(
     page,
     'GET',
     `/notifications?${q}`
   );
-  if (!Array.isArray(body?.list)) {
+  if (!Array.isArray(body?.items)) {
     throw new Error(
-      `[504] /notifications 响应缺少 list 数组，实际 keys=${JSON.stringify(Object.keys(body ?? {}))}`
+      `[504] /notifications 响应缺少 items 数组，实际 keys=${JSON.stringify(Object.keys(body ?? {}))}`
     );
   }
-  return body.list;
+  return body.items;
 }
 
 test.describe.serial('4.7 通知链路：收件人隔离 / 敏感面 / 防重复投递', () => {

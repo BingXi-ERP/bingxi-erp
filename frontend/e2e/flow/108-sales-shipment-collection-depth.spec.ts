@@ -137,7 +137,7 @@ async function readOrderDetail(
   return apiCallRaw<Record<string, unknown>>(page, 'GET', `/sales/orders/${orderId}`);
 }
 
-/** 读回订单的发货单列表，本端点出参是手搓信封，数组键为 list。 */
+/** 读回订单的发货单列表，本端点出参是统一分页信封，数组承载键为 items。 */
 async function readDeliveries(
   page: import('@playwright/test').Page,
   orderId: number
@@ -147,7 +147,7 @@ async function readDeliveries(
     'GET',
     `/sales/orders/${orderId}/deliveries`
   );
-  const rows = pickListArray<Record<string, unknown>>(res, 'list', '订单发货单列表');
+  const rows = pickListArray<Record<string, unknown>>(res, 'items', '订单发货单列表');
   const total = readNumber(res, 'total', '订单发货单列表总数');
   expect(total, `发货单列表 total 应等于数组行数，实际 total=${total} 行数=${rows.length}`).toBe(
     rows.length
@@ -743,7 +743,7 @@ test.describe('销售发货到收款深度链路', () => {
     );
     const recRows = pickListArray<Record<string, unknown>>(
       listByInvoice,
-      'list',
+      'items',
       '按发票反查核销列表'
     );
     expect(
@@ -827,7 +827,7 @@ test.describe('销售发货到收款深度链路', () => {
     );
     const recRowsByPay = pickListArray<Record<string, unknown>>(
       listByPayment,
-      'list',
+      'items',
       '按收款反查核销列表'
     );
     expect(

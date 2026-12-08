@@ -146,9 +146,9 @@ async function readDelivery(
   orderId: number
 ): Promise<{ id: number; deliveryNo: string; totalAmount: number }> {
   const res = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${orderId}/deliveries`);
-  if (!Array.isArray(res.list))
-    throw new Error(`发货单列表缺 list 数组：${JSON.stringify(res).slice(0, 200)}`);
-  const rows = res.list as Row[];
+  if (!Array.isArray(res.items))
+    throw new Error(`发货单列表缺 items 数组：${JSON.stringify(res).slice(0, 200)}`);
+  const rows = res.items as Row[];
   const total = Number(res.total);
   if (!Number.isFinite(total))
     throw new Error(`发货单列表 total 非数：${JSON.stringify(res.total)}`);

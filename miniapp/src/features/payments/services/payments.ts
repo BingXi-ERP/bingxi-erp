@@ -34,7 +34,7 @@ const paymentSchema = z.strictObject({
 })
 
 const paymentPageSchema = z.strictObject({
-  list: z.array(paymentSchema),
+  items: z.array(paymentSchema),
   total: z.number().int(),
   page: z.number().int(),
   page_size: z.number().int(),

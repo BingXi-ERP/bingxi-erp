@@ -105,7 +105,7 @@ pub async fn list(
     let ctx = auth.to_data_scope_context();
     let service = LaborContractService::new(state.db.clone());
     let (list, total) = service.list(params, Some(&ctx)).await?;
-    let value = serde_json::json!({ "list": list, "total": total });
+    let value = serde_json::json!({ "items": list, "total": total });
     Ok(Json(ApiResponse::success(value)))
 }
 

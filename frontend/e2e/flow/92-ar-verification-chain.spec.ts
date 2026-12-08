@@ -347,7 +347,7 @@ test.describe('92 收款→核销→应收余额 资金链路', () => {
       'GET',
       `/ar/verifications?invoice_id=${inv.id}&payment_id=${payId}&page=1&page_size=50`
     );
-    const vRows = pickListArray<Row>(vList, 'list', '核销列表（发票+收款双过滤）');
+    const vRows = pickListArray<Row>(vList, 'items', '核销列表（发票+收款双过滤）');
     const ids = vRows.map(r => Number(r.id));
     expect(ids.includes(v1Id), '取消的核销单仍应可查（留痕）').toBe(true);
     expect(ids.includes(v2Id), '双过滤应含同收款第二笔').toBe(true);

@@ -377,20 +377,19 @@ test.describe('21 销售到收款全流程契约链', () => {
       `匹 ${bundle.pieces[0].piece_no} 应被第一笔出库消耗为 SHIPPED（词表 inventory_piece 大写），实际 ${p1!.status}`
     ).toBe('SHIPPED');
 
-    // 发货单回读：信封键 = {list,total}（sales_order_handler.rs:687-702，**非** items——
-    // 前端若按 items 读该端点将恒空，列入契约表）
+    // 发货单回读：信封键 = {items,total}（统一分页信封 PaginatedResponse）
     const dlv = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
       `/sales/orders/${soId}/deliveries`
     );
-    for (const k of ['list', 'total']) {
+    for (const k of ['items', 'total']) {
       expect(
         Object.prototype.hasOwnProperty.call(dlv, k),
-        `发货单回读应含信封键 "${k}"（handler:696-699），实际键=${Object.keys(dlv).join(',')}`
+        `发货单回读应含信封键 "${k}"，实际键=${Object.keys(dlv).join(',')}`
       ).toBe(true);
     }
-    const dlvRows = pickListArray<Record<string, unknown>>(dlv, 'list', '发货单列表');
+    const dlvRows = pickListArray<Record<string, unknown>>(dlv, 'items', '发货单列表');
     expect(dlvRows.length, '第一笔发货后应恰有 1 张发货单').toBe(1);
     expectKeyValue(
       dlvRows[0],

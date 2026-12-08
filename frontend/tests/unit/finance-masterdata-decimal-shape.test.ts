@@ -8,10 +8,10 @@
  * 调用方：vitest（tests/unit，CI vitest job）。
  * 入参：仅 fs 读取仓库内源码文本，不执行后端代码、不发网络请求。
  * 传给谁：纯断言，无下游；存什么/存哪里：不落盘、不存储。
- * 范围说明：键名与后端真实出参整体错位的接口（APReconciliation/APStatisticsData/
- * APDailyReportData/APMonthlyReportData/APAgingReportData/Budget/FixedAsset 的
+ * 范围说明：键名与后端真实出参整体错位的接口（APReconciliation/Budget/FixedAsset 的
  * asset_code/purchase_amount/useful_life_months 等）属独立契约漂移、已另行立案，
- * 其键名不参与本锁的后端对锁；本批已钉为 string 的线格式形态由既有源码注释维持判据。
+ * 其键名不参与本锁的后端对锁；AP 应付报表四个出参接口的键名已与后端聚合结构体逐字段
+ * 对齐，其金额/计数键参与本锁。
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -291,6 +291,79 @@ const REQUEST_DECIMAL_CONTRACTS: DecimalContract[] = [
     rsMarker: 'pub total_amount: Option<Decimal>',
     tsDecl: '  total_amount?: string;',
   },
+  // —— AP 应付报表族（GET /ap/reports/* 序列化 services/ap_report_service.rs 聚合结构体） ——
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APStatisticsData',
+    rsMarker: 'pub total_invoice_amount: Decimal',
+    tsDecl: '  total_invoice_amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APStatisticsData',
+    rsMarker: 'pub total_paid_amount: Decimal',
+    tsDecl: '  total_paid_amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APStatisticsData',
+    rsMarker: 'pub total_unpaid_amount: Decimal',
+    tsDecl: '  total_unpaid_amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APStatisticsData',
+    rsMarker: 'pub overdue_amount: Decimal',
+    tsDecl: '  overdue_amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'ApReportStatusStatistics',
+    rsMarker: 'pub amount: Decimal',
+    tsDecl: '  amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'ApReportTypeStatistics',
+    rsMarker: 'pub unpaid_amount: Decimal',
+    tsDecl: '  unpaid_amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APDailyReportData',
+    rsMarker: 'pub new_invoice_amount: Decimal',
+    tsDecl: '  new_invoice_amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APDailyReportData',
+    rsMarker: 'pub due_invoice_amount: Decimal',
+    tsDecl: '  due_invoice_amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APDailyReportData',
+    rsMarker: 'pub payment_amount: Decimal',
+    tsDecl: '  payment_amount: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APMonthlyReportData',
+    rsMarker: 'pub opening_balance: Decimal',
+    tsDecl: '  opening_balance: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'APMonthlyReportData',
+    rsMarker: 'pub closing_balance: Decimal',
+    tsDecl: '  closing_balance: string;',
+  },
+  {
+    tsFile: 'src/api/ap.ts',
+    iface: 'ApReportAgingBucket',
+    rsMarker: 'pub percentage: Decimal',
+    tsDecl: '  percentage: string;',
+  },
 ];
 
 /** 后端 Rust 源（相对 backend/src/）——对锁文本来自这些文件 */
@@ -309,6 +382,7 @@ const BACKEND_SOURCES = [
   'services/ap_invoice_ops/types.rs',
   'services/ap_reconciliation_ops/types.rs',
   'services/ap_verification_service.rs',
+  'services/ap_report_service.rs',
   'services/budget_management_service.rs',
   'handlers/fixed_asset_handler.rs',
   'handlers/budget_management_handler.rs',
@@ -354,6 +428,19 @@ describe('财务主数据族金额键线格式形状锁（后端 Rust 声明 ↔
       expect(summaryBody, `APSupplierSummary 缺少计数键声明 "${k}"`).toContain(k);
     }
     expect(backendText).toContain('pub total_invoice_count: i64');
+    const statisticsBody = tsInterfaceBody(apTs, 'APStatisticsData');
+    for (const k of [
+      '  total_invoice_count: number;',
+      '  paid_invoice_count: number;',
+      '  partial_paid_count: number;',
+      '  unpaid_count: number;',
+      '  overdue_count: number;',
+    ]) {
+      expect(statisticsBody, `APStatisticsData 缺少计数键声明 "${k}"`).toContain(k);
+    }
+    expect(backendText).toContain('pub partial_paid_count: i64');
+    expect(backendText).toContain('pub unpaid_count: i64');
+    expect(backendText).toContain('pub overdue_count: i64');
     const agingBody = tsInterfaceBody(apTs, 'APAgingItem');
     expect(agingBody).toContain('  invoice_count: number;');
     expect(backendText).toContain('pub invoice_count: i64');

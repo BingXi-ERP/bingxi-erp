@@ -38,16 +38,16 @@ function isoDate(offsetDays: number): string {
 }
 
 async function readInbox(page: Page, tag: string): Promise<NotificationRow[]> {
-  const res = await apiCall<{ list?: NotificationRow[] }>(
+  const res = await apiCall<{ items?: NotificationRow[] }>(
     page,
     'GET',
     '/notifications?page=1&page_size=50'
   );
   expect(
-    Array.isArray(res.data?.list),
-    `[445] ${tag} 通知列表应带 list 数组，实际 ${JSON.stringify(res.data)}`
+    Array.isArray(res.data?.items),
+    `[445] ${tag} 通知列表应带 items 数组，实际 ${JSON.stringify(res.data)}`
   ).toBe(true);
-  return res.data!.list!;
+  return res.data!.items!;
 }
 
 function countForQuotation(rows: NotificationRow[], quotationNo: string): number {

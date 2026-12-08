@@ -56,18 +56,18 @@ interface ReservationRow {
   notes?: string | null;
 }
 
-/** 按 product_id 过滤读回该产品的预留行列表（data.list，非 items；缺键/形状漂移即判红） */
+/** 按 product_id 过滤读回该产品的预留行列表（承载键 data.items；缺键/形状漂移即判红） */
 async function readReservationRows(page: import('@playwright/test').Page, productId: number) {
-  const res = await apiCallRaw<{ list?: unknown; total?: number }>(
+  const res = await apiCallRaw<{ items?: unknown; total?: number }>(
     page,
     'GET',
     `/inventory/reservations?product_id=${productId}&page=1&page_size=100`
   );
   expect(
-    Array.isArray(res?.list),
-    `GET /inventory/reservations 响应 data.list 必须为数组（handler :77-82 信封 {list,total,page,page_size}），实际 ${JSON.stringify(res)}`
+    Array.isArray(res?.items),
+    `GET /inventory/reservations 响应 data.items 必须为数组（信封 {items,total,page,page_size}），实际 ${JSON.stringify(res)}`
   ).toBe(true);
-  return res.list as ReservationRow[];
+  return res.items as ReservationRow[];
 }
 
 /** 用 id 精确回读单条预留（product 维度过滤后前端定位，避免全局分页漏读） */

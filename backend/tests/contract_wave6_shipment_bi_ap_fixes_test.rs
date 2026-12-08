@@ -383,9 +383,9 @@ async fn stock_by_product_success_returns_200_shape() {
     .await;
     assert_eq!(status, StatusCode::OK, "成功路径不得回归 5xx: {v}");
     assert_eq!(v["data"]["total"], 1);
-    assert_eq!(v["data"]["list"].as_array().unwrap().len(), 1);
+    assert_eq!(v["data"]["items"].as_array().unwrap().len(), 1);
     assert!(
-        v["data"]["list"][0]["quantity_available"].is_string(),
+        v["data"]["items"][0]["quantity_available"].is_string(),
         "rust_decimal 出参必须是十进制字符串"
     );
 }

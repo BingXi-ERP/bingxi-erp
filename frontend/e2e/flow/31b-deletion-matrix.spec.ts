@@ -1309,8 +1309,8 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
   });
 
   // ===== 通知：自带创建端点（POST /notifications/announcement），据此构造可删对象 =====
-  // 原实现从 data.items 取列表，而 list_notifications 的 key 是 data.list（handler:75），
-  // 于是 items 恒为 undefined → 走 skip 分支，删除→回读从未真正验证过。
+  // 原实现读错承载键（当时端点返回 data.list，代码却取 data.items）→
+  // 恒为 undefined → 走 skip 分支，删除→回读从未真正验证过；该端点现已统一为 items。
   // 通知为软删除（notification_service.rs:506 置 status=Deleted），get_notification 不过滤，
   // 故回读返回 200 并携带 status 字段；断言该字段以验证删除确实生效。
   test('通知：公告直发创建→删除→回读软删标记(DELETED)', async ({ page }) => {
@@ -1332,13 +1332,13 @@ test.describe('P0 删除矩阵：全资源 API 创建→删除→回读验证', 
     expect(sent?.delivered_count, '[31b-通知] 公告直发应投递 1 条').toBe(1);
     await page.waitForTimeout(3000);
 
-    const listResp = await apiCallRaw<{ list: Array<{ id: number; title: string }> }>(
+    const listResp = await apiCallRaw<{ items: Array<{ id: number; title: string }> }>(
       page,
       'GET',
       '/notifications?page=1&page_size=20'
     );
-    expect(Array.isArray(listResp?.list), '[31b-通知] 列表应返回 list 数组').toBe(true);
-    const created = listResp.list.filter(n => n.title === `删除矩阵通知${uniq}`);
+    expect(Array.isArray(listResp?.items), '[31b-通知] 列表应返回 items 数组').toBe(true);
+    const created = listResp.items.filter(n => n.title === `删除矩阵通知${uniq}`);
     expect(created.length, `[31b-通知] 应能查到刚创建的「删除矩阵通知${uniq}」`).toBe(1);
     const targetId = created[0].id;
     console.log(`[31b-通知] 自造通知 id=${targetId} 待删除`);

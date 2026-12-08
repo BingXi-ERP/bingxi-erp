@@ -12,13 +12,12 @@ import { AppError } from '../../../shared/api/response'
 import { notificationSchema, type Notification, type NotificationListQuery } from '../types'
 
 /**
- * 通知列表分页异常：handler::list_notifications 直接 json!({"list": ...})，
- * 键名是 list 而非统一信封的 items（PaginatedResponse 的唯一旁路）。service 显式解析 list，
- * 出参归一成 items 供上层消费；缺 list 键（后端改回统一信封）会被 strict 判 INVALID_RESPONSE，
- * 而不是被 `?? []` 兜成空态。
+ * 通知列表信封：handler::list_notifications 以 json! 构造 {items,total,page,page_size}，
+ * 与统一 PaginatedResponse 同形。service 用 strict 解析，缺 items 键即判
+ * INVALID_RESPONSE，不用 `?? []` 兜成空态。
  */
 const notificationPageSchema = z.strictObject({
-  list: z.array(notificationSchema),
+  items: z.array(notificationSchema),
   total: z.number().int().nonnegative(),
   page: z.number().int().positive(),
   page_size: z.number().int().positive(),
@@ -48,7 +47,7 @@ export const notificationService = {
     const value = await apiClient.get<unknown>(NOTIFICATIONS_PATH, { ...query })
     const page = parse(notificationPageSchema, value, NOTIFICATIONS_PATH)
     return {
-      items: page.list,
+      items: page.items,
       total: page.total,
       page: page.page,
       page_size: page.page_size,

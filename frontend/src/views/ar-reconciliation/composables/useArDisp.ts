@@ -47,8 +47,8 @@ export function useArDisp(loadData: () => Promise<void>) {
         page: 1,
         page_size: 10,
       });
-      // 后端 list_disputes 以 json!({"list","total",...}) 承载，显式读取 list
-      disputes.value = res.data.list;
+      // 后端 list_disputes 以 json!({"items","total",...}) 承载，显式读取 items
+      disputes.value = res.data.items;
       disputesTotal.value = res.data.total;
     } catch {
       logger.warn(t('arReconciliationModule.loadDisputesFailed'));

@@ -249,7 +249,7 @@ test.describe('94 销售单据数据范围纵深（可达内容 + 被拒零漂�
     expect(String(after.notes), '越权改写不得落库').toBe(owner.notes);
     expect(String(after.order_no), '单号不因越权尝试漂移').toBe(owner.order_no);
     const dlv = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${owner.id}/deliveries`);
-    expect(((dlv as Row).list as Row[]).length, '越权发货被拒后不得产生发货单').toBe(0);
+    expect(((dlv as Row).items as Row[]).length, '越权发货被拒后不得产生发货单').toBe(0);
   });
 
   test('94-02 角色数据范围口径坐实：sales_manager 先回读真实 data_scope 再按语义验可见集；department_manager 未持销售读码时如实钉 RBAC 层', async ({

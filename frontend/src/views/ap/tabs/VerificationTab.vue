@@ -315,13 +315,16 @@ const fetchVerifications = async () => {
   verificationLoading.value = true;
   try {
     const res = await getAPVerificationList();
-    const d = res.data as
-      { list?: APVerification[]; items?: APVerification[] } | APVerification[] | undefined;
-    if (d && typeof d === 'object' && !Array.isArray(d)) {
-      verifications.value = d.list || d.items || [];
-    } else {
-      verifications.value = (d as APVerification[]) || [];
+    // 后端以 PaginatedResponse::new 构造，api 层已定型
+    // ApiResponse<PaginatedResponse<APVerification>>：分页唯一承载键是 items，
+    // 不再试探 list，缺键即显式判红。
+    const payload = res.data as { items?: APVerification[] } | undefined;
+    if (!Array.isArray(payload?.items)) {
+      throw new Error(
+        `应付核销列表出参缺少 items 数组，实际：${JSON.stringify(payload).slice(0, 200)}`
+      );
     }
+    verifications.value = payload.items;
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('apModule.verification.fetchListFailed'));

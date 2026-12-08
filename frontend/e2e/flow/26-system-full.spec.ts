@@ -489,12 +489,12 @@ test.describe('系统与分析模块全量：API 端点 + 真实 UI 交互', () 
     await expect
       .poll(
         async () => {
-          const logs = await apiCallRaw<{ list: Array<{ username: string }> }>(
+          const logs = await apiCallRaw<{ items: Array<{ username: string }> }>(
             page,
             'GET',
             `/login-logs?page=1&page_size=20&username=${encodeURIComponent(username ?? '')}`
           );
-          return logs.list.filter(row => row.username === username).length;
+          return logs.items.filter(row => row.username === username).length;
         },
         { timeout: 30_000, message: `登录日志接口取不到用户 ${username} 的记录` }
       )

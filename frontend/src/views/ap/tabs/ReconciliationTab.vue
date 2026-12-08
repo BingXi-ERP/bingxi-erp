@@ -312,13 +312,16 @@ const fetchReconciliations = async () => {
   reconciliationLoading.value = true;
   try {
     const res = await getAPReconciliationList();
-    const d = res.data as
-      { list?: APReconciliation[]; items?: APReconciliation[] } | APReconciliation[] | undefined;
-    if (d && typeof d === 'object' && !Array.isArray(d)) {
-      reconciliations.value = d.list || d.items || [];
-    } else {
-      reconciliations.value = (d as APReconciliation[]) || [];
+    // 后端以 PaginatedResponse::new 构造，api 层已定型
+    // ApiResponse<PaginatedResponse<APReconciliation>>：分页唯一承载键是 items，
+    // 不再试探 list，缺键即显式判红。
+    const payload = res.data as { items?: APReconciliation[] } | undefined;
+    if (!Array.isArray(payload?.items)) {
+      throw new Error(
+        `应付对账列表出参缺少 items 数组，实际：${JSON.stringify(payload).slice(0, 200)}`
+      );
     }
+    reconciliations.value = payload.items;
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('apModule.reconciliation.fetchListFailed'));

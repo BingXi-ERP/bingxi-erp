@@ -77,7 +77,7 @@ interface NotificationLite {
 }
 
 interface NotificationPage {
-  list: NotificationLite[];
+  items: NotificationLite[];
   total: number;
   page: number;
   page_size: number;
@@ -169,7 +169,7 @@ async function fetchTask(page: Page, instanceId: number, taskId: number): Promis
 }
 
 /**
- * 通知列表只在服务端按 status/notification_type 过滤（notification_handler.rs:20-25），
+ * 通知列表只在服务端按 status/notification_type 过滤，
  * business_type 不是查询参数；所以按本例 instance_id 在客户端精确筛选，绝不断全局 total。
  */
 async function listBpmNotifications(page: Page, instanceId: number): Promise<NotificationLite[]> {
@@ -178,10 +178,10 @@ async function listBpmNotifications(page: Page, instanceId: number): Promise<Not
     'GET',
     `/notifications?status=${NOTIFICATION_STATUS_UNREAD}&notification_type=${NOTIFICATION_TYPE_INTERNAL}&page=1&page_size=100`
   );
-  if (!Array.isArray(page1?.list)) {
-    throw new Error(`GET /notifications 未返回 list 数组：${JSON.stringify(page1).slice(0, 300)}`);
+  if (!Array.isArray(page1?.items)) {
+    throw new Error(`GET /notifications 未返回 items 数组：${JSON.stringify(page1).slice(0, 300)}`);
   }
-  return page1.list.filter(n => n.business_type === 'BPM' && Number(n.business_id) === instanceId);
+  return page1.items.filter(n => n.business_type === 'BPM' && Number(n.business_id) === instanceId);
 }
 
 /** 把本例产生的 BPM 通知登记清理；DELETE /notifications/{id} 在册（routes/analytics.rs:427-430）。 */

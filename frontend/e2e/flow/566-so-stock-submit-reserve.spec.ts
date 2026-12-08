@@ -60,15 +60,15 @@ async function orderReservations(
   orderId: number,
   status: 'locked' | 'pending' | 'released' | 'cancelled'
 ): Promise<Row[]> {
-  const listed = await apiCallRaw<{ list?: Row[]; total?: number }>(
+  const listed = await apiCallRaw<{ items?: Row[]; total?: number }>(
     page,
     'GET',
     `/inventory/reservations?product_id=${productId}&status=${status}&page=1&page_size=100`
   );
-  if (!Array.isArray(listed.list)) {
-    throw new Error(`[566] 预留列表未返回 list 数组：status=${status}`);
+  if (!Array.isArray(listed.items)) {
+    throw new Error(`[566] 预留列表未返回 items 数组：status=${status}`);
   }
-  return listed.list.filter(row => num(row.order_id, '[566] 预留行 order_id') === orderId);
+  return listed.items.filter(row => num(row.order_id, '[566] 预留行 order_id') === orderId);
 }
 
 async function createStockOrder(

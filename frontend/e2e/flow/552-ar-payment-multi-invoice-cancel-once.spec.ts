@@ -116,14 +116,14 @@ async function readVerification(page: Page, id: number): Promise<Row> {
 }
 
 async function verificationIdForInvoice(page: Page, invoiceId: number): Promise<number> {
-  const list = await apiCallRaw<{ list: Row[]; total: number }>(
+  const list = await apiCallRaw<{ items: Row[]; total: number }>(
     page,
     'GET',
     `/ar/verifications?invoice_id=${invoiceId}&page=1&page_size=100`
   );
-  if (!Array.isArray(list.list)) throw new Error('核销列表出参缺 list 数组');
+  if (!Array.isArray(list.items)) throw new Error('核销列表出参缺 items 数组');
   expect(list.total, `发票 ${invoiceId} 只应挂一张直连核销单`).toBe(1);
-  const row = list.list.find(item => Number(item.id) > 0);
+  const row = list.items.find(item => Number(item.id) > 0);
   if (!row) throw new Error(`发票 ${invoiceId} 的核销列表无有效行`);
   return requireNum(row.id, `发票 ${invoiceId} 的核销单`);
 }

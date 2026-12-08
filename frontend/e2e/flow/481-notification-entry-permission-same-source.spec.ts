@@ -181,18 +181,18 @@ test.describe('481 通知中心路由权限键与读面同源', () => {
     await loginViaUI(page, scratchUsername, scratchPassword, true);
 
     // 直连 API（不经 UI），200 即读面鉴权键真正放行，而非前端隐藏绕开
-    const res = await apiCallRaw<{ list?: unknown[] }>(
+    const res = await apiCallRaw<{ items?: unknown[] }>(
       page,
       'GET',
       '/notifications?page=1&page_size=50'
     );
     expect(
-      Array.isArray(res.list),
-      `list 应为数组，实际 keys=${JSON.stringify(Object.keys(res))}`
+      Array.isArray(res.items),
+      `items 应为数组，实际 keys=${JSON.stringify(Object.keys(res))}`
     ).toBe(true);
 
     // 自举数据保证至少一条，且标题含本用例标识（按自身用户返回）
-    const items = res.list as Array<{ title?: string }>;
+    const items = res.items as Array<{ title?: string }>;
     expect(items.length, '通知列表应含自举公告').toBeGreaterThanOrEqual(1);
     expect(
       items.some(n => n.title?.includes('E2E-481')),
