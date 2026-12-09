@@ -85,17 +85,30 @@ export interface ReconciliationWithDetails {
   details: ReconciliationDetailItem[];
 }
 
+/**
+ * 客户确认记录：`GET /ar-reconciliations-enhanced/confirmations` 实际返回对账单实体
+ * （backend ar_reconciliation::Model，status=confirmed 过滤），并非独立确认 DTO。
+ * 三态由 confirmed_by_customer + dispute_reason 派生（见组件 derivedStatus）。
+ */
 export interface CustomerConfirmation {
   id: number;
-  reconciliation_id: number;
+  reconciliation_no: string;
+  reconciliation_date: string;
   customer_id: number;
-  customer_name: string;
-  confirm_status: 'pending' | 'confirmed' | 'disputed';
-  confirm_amount: number;
-  disputed_amount: number;
-  confirmed_at?: string;
-  confirmed_by?: string;
-  remark?: string;
+  customer_name: string | null;
+  /** 对账应收/应付总额（后端 total_invoices，Decimal → 十进制字符串） */
+  total_invoices: string;
+  /** 已收/已付合计（后端 total_collections） */
+  total_collections: string;
+  /** 期末余额（后端 closing_balance） */
+  closing_balance: string;
+  reconciliation_status: string | null;
+  /** 客户已确认位；true=已确认，false/null 且无 dispute_reason=待确认 */
+  confirmed_by_customer: boolean | null;
+  /** 争议原因；非空即「有争议」 */
+  dispute_reason: string | null;
+  confirmed_at: string | null;
+  notes: string | null;
 }
 
 /**
