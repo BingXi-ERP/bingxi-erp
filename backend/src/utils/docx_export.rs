@@ -192,11 +192,20 @@ pub fn build_docx_response(table: &DocxTable, filename: &str) -> Result<Response
 /// 仍是入库标签的居中条码槽，抬头只走 `letterhead` 这一新增独立入参。
 /// `layout` 驱动页面尺寸与四边边距：纸张仅支持 A4，其余纸张以 `AppError` 点名未支持尺寸；
 /// 方向为 landscape 时交换页面宽高，边距按毫米换算 twips 写入 docx 页面设置。
-pub fn build_docx_with_kv_and_image(
+/// 合同条款段落（标题 + 正文成品文本），签约固化的快照行按 sort 顺序渲染为独立段落块。
+#[derive(Debug, Clone)]
+pub struct DocxClause {
+    pub title: String,
+    pub body: String,
+}
+
+/// 主表 + 明细 + 可选条款段落的完整渲染内核（build_docx_with_kv_and_image / _with_clauses 共用）。
+fn build_docx_inner(
     title: &str,
     kv: &DocxKeyValue,
     detail_headers: &[String],
     detail_rows: &[Vec<String>],
+    clauses: &[DocxClause],
     image: Option<&DocxImage>,
     layout: &DocxPageLayout,
     letterhead: Option<(Option<&DocxImage>, &str)>,
@@ -285,6 +294,22 @@ pub fn build_docx_with_kv_and_image(
         docx = docx.add_table(detail_table);
     }
 
+    // 合同条款段落：签约时固化的快照行按 sort 顺序逐条输出，标题加粗、正文独立成段。
+    // 这是条款正文唯一进入打印件的通道，模板后续改版不回读（快照 body_rendered 已固化）。
+    if !clauses.is_empty() {
+        docx = docx.add_paragraph(Paragraph::new());
+        let clauses_title =
+            Paragraph::new().add_run(Run::new().add_text("合同条款").bold().size(24));
+        docx = docx.add_paragraph(clauses_title);
+        for clause in clauses {
+            let heading =
+                Paragraph::new().add_run(Run::new().add_text(&clause.title).bold().size(22));
+            docx = docx.add_paragraph(heading);
+            let body = Paragraph::new().add_run(Run::new().add_text(&clause.body).size(21));
+            docx = docx.add_paragraph(body);
+        }
+    }
+
     // 正文不落墙钟生成时间：同一单据多次打印须逐字符一致，渲染 instant 属元数据
     // （docx core properties 与审计日志已记），写进正文会因秒级漂移让两次渲染不相等。
 
@@ -292,6 +317,51 @@ pub fn build_docx_with_kv_and_image(
     docx.pack(&mut buf)
         .map_err(|e| AppError::internal(format!("docx 序列化失败: {}", e)))?;
     Ok(buf.into_inner())
+}
+
+/// 旧签名兼容包装：主表 + 明细 + 可选嵌图，无条款段落。
+pub fn build_docx_with_kv_and_image(
+    title: &str,
+    kv: &DocxKeyValue,
+    detail_headers: &[String],
+    detail_rows: &[Vec<String>],
+    image: Option<&DocxImage>,
+    layout: &DocxPageLayout,
+    letterhead: Option<(Option<&DocxImage>, &str)>,
+) -> Result<Vec<u8>, AppError> {
+    build_docx_inner(
+        title,
+        kv,
+        detail_headers,
+        detail_rows,
+        &[],
+        image,
+        layout,
+        letterhead,
+    )
+}
+
+/// 合同打印：主表 + 明细 + 签约固化条款段落 + 可选嵌图。
+pub fn build_docx_with_clauses(
+    title: &str,
+    kv: &DocxKeyValue,
+    detail_headers: &[String],
+    detail_rows: &[Vec<String>],
+    clauses: &[DocxClause],
+    image: Option<&DocxImage>,
+    layout: &DocxPageLayout,
+    letterhead: Option<(Option<&DocxImage>, &str)>,
+) -> Result<Vec<u8>, AppError> {
+    build_docx_inner(
+        title,
+        kv,
+        detail_headers,
+        detail_rows,
+        clauses,
+        image,
+        layout,
+        letterhead,
+    )
 }
 
 /// 构建表格行（cells 为单元格文本列表，is_header 标识是否为表头行）

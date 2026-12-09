@@ -215,7 +215,7 @@ impl super::PrintService {
         &self,
         id: i32,
     ) -> Result<PrintData, AppError> {
-        use crate::models::{customer, sales_contract};
+        use crate::models::{contract_clause, customer, sales_contract};
 
         let contract = sales_contract::Entity::find_by_id(id)
             .one(&*self.db)
@@ -315,6 +315,26 @@ impl super::PrintService {
             serde_json::json!(contract.delivery_location.unwrap_or_default()),
         );
         data.insert("status".to_string(), serde_json::json!(contract.status));
+
+        // 签约固化的条款快照：按 sort 逐条写入 clauses 段（采购/销售同口径）。
+        let clause_rows = contract_clause::Entity::find()
+            .filter(contract_clause::Column::ContractKind.eq("sales"))
+            .filter(contract_clause::Column::ContractId.eq(id))
+            .order_by(contract_clause::Column::Sort, Order::Asc)
+            .all(&*self.db)
+            .await?;
+        let clauses: Vec<serde_json::Value> = clause_rows
+            .iter()
+            .map(|c| {
+                serde_json::json!({
+                    "title": c.title,
+                    "body": c.body_rendered,
+                })
+            })
+            .collect();
+        if !clauses.is_empty() {
+            data.insert("clauses".to_string(), serde_json::json!(clauses));
+        }
 
         Ok(PrintData {
             template: "sales_contract".to_string(),

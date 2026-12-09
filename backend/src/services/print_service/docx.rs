@@ -80,9 +80,30 @@ impl PrintService {
             other => other,
         };
 
+        // `clauses` 是合同打印专用键（签约固化条款段落），不是主表字段：
+        // 摘出后按段落渲染，不混入键值表（否则长正文会塞进单元格且破坏字典序）。
+        let contract_clauses: Vec<crate::utils::docx_export::DocxClause> = print_data
+            .data
+            .get("clauses")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|c| {
+                        let title = c.get("title")?.as_str()?.to_string();
+                        let body = c.get("body")?.as_str()?.to_string();
+                        Some(crate::utils::docx_export::DocxClause { title, body })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
         // 主表键值对：data 是 HashMap，迭代次序不固定，同一单据两次打印会栏次漂移，
-        // 渲染前按键排序出稳定次序
-        let mut ordered: Vec<(&String, &serde_json::Value)> = print_data.data.iter().collect();
+        // 渲染前按键排序出稳定次序；clauses 段已摘出，不进主表。
+        let mut ordered: Vec<(&String, &serde_json::Value)> = print_data
+            .data
+            .iter()
+            .filter(|(k, _)| k.as_str() != "clauses")
+            .collect();
         ordered.sort_unstable_by(|(left, _), (right, _)| left.cmp(right));
         let mut keys = Vec::with_capacity(ordered.len());
         let mut values = Vec::with_capacity(ordered.len());
@@ -139,11 +160,12 @@ impl PrintService {
             .as_ref()
             .map(|(img, name)| (img.as_ref(), name.as_str()));
 
-        crate::utils::docx_export::build_docx_with_kv_and_image(
+        crate::utils::docx_export::build_docx_with_clauses(
             title,
             &kv,
             &detail_headers,
             &detail_rows,
+            &contract_clauses,
             image,
             layout,
             letterhead_arg,
