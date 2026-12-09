@@ -471,6 +471,7 @@ import {
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import OpportunityFormTab from './tabs/OpportunityFormTab.vue';
 import OpportunityFollowTab from './tabs/OpportunityFollowTab.vue';
+import { triggerBlobDownload } from '@/utils/export';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -684,17 +685,10 @@ const handleExport = async () => {
     const blob = await exportOpportunities({
       opportunity_stage: queryParams.opportunity_stage || undefined,
     });
-    const url = window.URL.createObjectURL(new Blob([blob]));
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute(
-      'download',
+    triggerBlobDownload(
+      blob,
       `${t('crmOpportunities.message.exportFilename')}_${new Date().toISOString().split('T')[0]}.xlsx`
     );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
     ElMessage.success(t('crmOpportunities.message.exportSuccess'));
   } catch (error) {
     logger.error(t('crmOpportunities.message.exportFailed'), error);

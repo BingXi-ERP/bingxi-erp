@@ -412,6 +412,7 @@ import { logger } from '@/utils/logger';
 import { LEAD_STATUS, leadStatusLabelKey, leadStatusTagType } from '@/utils/crm-status';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import LeadFormTab from './tabs/LeadFormTab.vue';
+import { triggerBlobDownload } from '@/utils/export';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -687,17 +688,10 @@ const handleExport = async () => {
       source: queryParams.source || undefined,
       lead_status: queryParams.lead_status || undefined,
     });
-    const url = window.URL.createObjectURL(new Blob([blob]));
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute(
-      'download',
+    triggerBlobDownload(
+      blob,
       `${t('crmLeads.exportFile.filename')}_${new Date().toISOString().split('T')[0]}.xlsx`
     );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
     ElMessage.success(t('crmLeads.message.exportSuccess'));
   } catch (error) {
     logger.error(t('crmLeads.message.exportFailed'), error);

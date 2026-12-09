@@ -8,7 +8,7 @@
  * 入参：仅 fs 读取源码文本，不执行组件、不发网络请求。
  * 传给谁：纯断言，无下游；存什么/存哪里：不落盘、不存储。
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,5 +49,42 @@ describe('导出下载行为契约锁', () => {
     expect(occurrences?.length ?? 0, '两条导出路径都需空/JSON 校验').toBe(2);
     // 校验失败必须抛错（进入 catch 报错），而不是继续 triggerBlobDownload
     expect(SRC).toMatch(/throw new Error\(detail \|\| msg\.translate\('exportFailed'\)\)/);
+  });
+
+  it('下载统一收敛：新增页面不得散落 createObjectURL 自研下载', () => {
+    const srcDir = path.join(FRONTEND_ROOT, 'src');
+    // 允许 createObjectURL 的白名单：统一底座、api 层响应注释、api 层 save 函数、附件预览
+    const allowed = new Set([
+      'src/utils/export.ts',
+      'src/api/import-template.ts',
+      'src/views/supplier/enhanced/index.vue',
+      // 以下 api 文件只在注释里说明「返回 blob，前端 createObjectURL 下载」，无实际调用
+      'src/api/audit.ts',
+      'src/api/crm.ts',
+      'src/api/purchase-contract.ts',
+      'src/api/ap.ts',
+      'src/api/ar.ts',
+      'src/api/inventory-transfer.ts',
+      'src/api/request.ts',
+    ]);
+    const files = readdirSync(srcDir, { recursive: true })
+      .filter(f => typeof f === 'string' && /\.(vue|ts)$/.test(f))
+      .map(f => f.replace(/\\/g, '/'));
+    const offenders: string[] = [];
+    for (const rel of files) {
+      if (allowed.has('src/' + rel)) continue;
+      const content = readFileSync(path.join(srcDir, rel), 'utf8');
+      // 只看真实调用（有 .createObjectURL( 且后面跟 URL/Blob 构造），忽略纯注释行
+      const lines = content.split(/\r?\n/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('*') || trimmed.startsWith('//')) continue;
+        if (/createObjectURL\s*\(/.test(line)) {
+          offenders.push('src/' + rel);
+          break;
+        }
+      }
+    }
+    expect(offenders, '下载必须走 triggerBlobDownload，禁止散落 createObjectURL').toEqual([]);
   });
 });

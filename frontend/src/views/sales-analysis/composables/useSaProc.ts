@@ -5,6 +5,7 @@
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
+import { triggerBlobDownload } from '@/utils/export';
 import {
   getSalesTargetList,
   updateSalesTarget,
@@ -51,14 +52,7 @@ export const useSaProc = () => {
   const handleExport = async () => {
     try {
       const res = await exportSalesAnalysisReport();
-      const url = window.URL.createObjectURL(new Blob([res]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', '销售分析报表.xlsx');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      triggerBlobDownload(res as Blob, '销售分析报表.xlsx');
       msg.success('exportSuccess');
     } catch (error) {
       logger.error('导出失败:', error);

@@ -447,6 +447,7 @@ import {
   INSPECTION_STATUS_LABEL,
   type FabricInspection,
 } from '@/api/fabric-inspection';
+import { triggerBlobDownload } from '@/utils/export';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -894,15 +895,7 @@ async function onPrintPieceLabel(row: InventoryPieceRow) {
       return;
     }
     const blob = await printInventoryPieceLabelDocx(row.id);
-    // 下载范式照 ap/tabs/PaymentTab.vue printPayment（createObjectURL + a[download] + revoke）
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${row.piece_no}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(blob, `${row.piece_no}.docx`);
     // 后端已记 OperationType::Print 审计留痕；前端侧留成功回执日志（logger.info 仅开发态，
     // 可观测主链路在服务端审计，不双写假账）
     logger.info(t('fabricInspections.label.printSuccess'), { pieceNo: row.piece_no });

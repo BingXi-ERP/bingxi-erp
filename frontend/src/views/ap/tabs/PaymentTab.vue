@@ -246,6 +246,7 @@ import { getAPPaymentRequestList, printAPPaymentDocx, type APPaymentRequest } fr
 import { getSupplierList, type Supplier } from '@/api/supplier';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import { paymentMethodLabel } from '@/composables/usePaymentMethods';
+import { triggerBlobDownload } from '@/utils/export';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -423,14 +424,7 @@ const confirmPayment = async (row: APPayment) => {
 const printPayment = async (row: APPayment) => {
   try {
     const blob = await printAPPaymentDocx(row.id);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${row.payment_no}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(blob, `${row.payment_no}.docx`);
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('apModule.payment.printFailed'));
