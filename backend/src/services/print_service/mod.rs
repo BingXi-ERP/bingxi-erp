@@ -260,6 +260,7 @@ pub mod docx;
 pub mod export_trade;
 pub mod finance;
 pub mod inventory;
+pub mod label_map;
 pub mod production;
 pub mod purchase;
 pub mod quality;
