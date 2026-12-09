@@ -201,9 +201,13 @@ class Request {
         // 任意成功响应证明网络恢复，重置网络断开兜底文案的一次性提示标记与去重集合
         _networkErrorToastShown = false;
         _recentErrors.clear();
-        // Blob 响应（文件下载/导出）无 code 信封，直接放行交给调用方处理二进制
+        // Blob 响应（文件下载/导出）无 code 信封，直接放行二进制本体给调用方。
+        // 必须返回 response.data（Blob）而不是整个 AxiosResponse：所有 api 层导出函数
+        // 都声明 Promise<Blob>，返回完整信封会让调用方把 {data,headers,status} 当 Blob
+        // 传给 createObjectURL，表现为「提示导出成功但没有任何文件落盘」。
+        // 已在 ap/ar 等处显式归一化 payload.data 的调用方对「直接 Blob」同样兼容。
         if (response.config.responseType === 'blob' || response.data instanceof Blob) {
-          return response;
+          return response.data as unknown as AxiosResponse;
         }
         // 2xx 响应体即成功：后端成功信封的 code 恒为 200，失败一律以非 2xx 状态码返回并
         // 出参统一失败信封 `{code: "<字符串机器码>", message, trace_id, timestamp}`
