@@ -269,29 +269,11 @@ impl MigrationTrait for Migration {
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        // 只撤本种子写入的骨架行，不碰人工后续新增的模板/条款。
-        manager
-            .get_connection()
-            .execute_unprepared(
-                "DELETE FROM contract_template_clauses WHERE legal_review_status = 'pending' \
-                 AND legal_reviewed_by IS NULL AND template_id IN \
-                 (SELECT id FROM contract_templates WHERE template_code LIKE 'TPL-%' AND created_by = 0)",
-            )
-            .await?;
-        manager
-            .get_connection()
-            .execute_unprepared(
-                "DELETE FROM contract_templates WHERE template_code LIKE 'TPL-%' \
-                 AND created_by = 0 AND status = 'draft'",
-            )
-            .await?;
-        manager
-            .get_connection()
-            .execute_unprepared(
-                "DELETE FROM clause_library WHERE created_by = 0 AND status = 'draft'",
-            )
-            .await?;
+    async fn down(&self, _manager: &SchemaManager) -> Result<(), DbErr> {
+        // 回滚不删种子数据行：本域契约规定 down 侧只允许 DROP 与显式 no-op，
+        // 绝不写业务数据行。种子行（clause_library / contract_templates /
+        // contract_template_clauses）一旦落库即业务数据，撤域不回收，
+        // 存量脏值一律交只读探测点名后人工处置，避免 down 误删人工已复核/启用的模板。
         Ok(())
     }
 }

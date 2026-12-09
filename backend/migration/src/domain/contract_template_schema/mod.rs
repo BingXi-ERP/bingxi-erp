@@ -95,7 +95,8 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        // 逆序回滚：先撤种子行（不碰人工后续内容），再按外键反向逐张撤表结构。
+        // 逆序回滚：m0119 种子侧为显式 no-op（不回收种子行，存量交只读探测人工处置），
+        // 其余按外键反向逐张撤表结构（DROP 表/索引）。
         m0119_seed_contract_templates::Migration
             .down(manager)
             .await?;
