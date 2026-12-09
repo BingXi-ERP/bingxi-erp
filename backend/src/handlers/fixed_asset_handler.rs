@@ -90,7 +90,7 @@ pub async fn list_assets(
     Query(params): Query<AssetQuery>,
     State(state): State<AppState>,
     auth: AuthContext,
-) -> Result<Json<ApiResponse<Vec<fixed_asset::Model>>>, AppError> {
+) -> Result<Json<ApiResponse<Vec<crate::services::fixed_asset_service::FixedAssetDto>>>, AppError> {
     info!("用户 {} 正在查询资产列表", auth.user_id);
 
     let service = FixedAssetService::new(state.db.clone());
@@ -114,11 +114,11 @@ pub async fn get_asset(
     Path(id): Path<i32>,
     State(state): State<AppState>,
     auth: AuthContext,
-) -> Result<Json<ApiResponse<fixed_asset::Model>>, AppError> {
+) -> Result<Json<ApiResponse<crate::services::fixed_asset_service::FixedAssetDto>>, AppError> {
     info!("用户 {} 正在查询资产详情：{}", auth.user_id, id);
 
     let service = FixedAssetService::new(state.db.clone());
-    let asset = service.get_by_id(id).await?;
+    let asset = service.get_detail(id).await?;
     info!("资产详情查询成功：{}", asset.asset_no);
 
     Ok(Json(ApiResponse::success(asset)))

@@ -156,7 +156,9 @@ test.describe.serial('553 omni 审计 PII 字段掩码、敏感列按需与 trac
       const username = `e2ea553${s}`;
       const newPhone = `13${s.slice(0, 9)}`;
       const newEmail = `a553${s}@example.com`;
-      const password = ['Aa9', s, 'Zx7', '#'].join('');
+      // 时间戳 stamp 含连续数字（如 1234）会命中后端键盘序列检测（数字行 1234567890），
+      // 用非数字字符打断相邻数字；.join() 拼接而非字面量，遵守 e2e 口令字面量门禁。
+      const password = ['Aa9!Kp2', s.replace(/(\d)(?=\d)/g, '$1x'), 'Wm7#Lt5'].join('');
       const created = await apiCallRaw<{ id: number }>(admin.page, 'POST', '/users', {
         username,
         password,

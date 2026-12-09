@@ -42,5 +42,33 @@ pub struct Model {
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
-pub enum Relation {}
+pub enum Relation {
+    /// 使用部门（fixed_assets.use_department_id → departments.id）
+    #[sea_orm(
+        belongs_to = "crate::models::department::Entity",
+        from = "Column::UseDepartmentId",
+        to = "crate::models::department::Column::Id"
+    )]
+    Department,
+    /// 管理人（fixed_assets.responsible_person_id → users.id）
+    #[sea_orm(
+        belongs_to = "crate::models::user::Entity",
+        from = "Column::ResponsiblePersonId",
+        to = "crate::models::user::Column::Id"
+    )]
+    ResponsiblePerson,
+}
+
+impl Related<crate::models::department::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::Department.def()
+    }
+}
+
+impl Related<crate::models::user::Entity> for Entity {
+    fn to() -> RelationDef {
+        Relation::ResponsiblePerson.def()
+    }
+}
+
 impl ActiveModelBehavior for ActiveModel {}
