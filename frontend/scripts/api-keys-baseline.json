@@ -1,5 +1,5 @@
 {
-  "total": 56,
+  "total": 54,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -65,12 +65,10 @@
       ]
     },
     "frontend/src/api/capacity.ts": {
-      "count": 4,
+      "count": 2,
       "keys": [
         "CapacityRow.bottleneck",
-        "CapacityRow.load_status",
-        "CapacitySummary.busy_count",
-        "CapacitySummary.normal_count"
+        "CapacityRow.load_status"
       ]
     },
     "frontend/src/api/dashboard.ts": {

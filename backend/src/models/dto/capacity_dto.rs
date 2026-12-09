@@ -121,6 +121,10 @@ pub struct CapacityOverview {
     pub bottleneck_work_centers: Vec<CapacityLoadItem>,
     pub overloaded_count: i64,
     pub idle_count: i64,
+    /// 正常负荷工作中心数（负荷率 20%~80%，即 status == "NORMAL"）
+    pub normal_count: i64,
+    /// 繁忙工作中心数（负荷率 80%~100%，即 status == "HIGH"）
+    pub busy_count: i64,
 }
 
 /// 产能负荷查询参数

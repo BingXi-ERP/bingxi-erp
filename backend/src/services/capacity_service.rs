@@ -580,6 +580,10 @@ impl CapacityService {
 
         let idle_count = load_items.iter().filter(|i| i.status == "IDLE").count() as i64;
 
+        let normal_count = load_items.iter().filter(|i| i.status == "NORMAL").count() as i64;
+
+        let busy_count = load_items.iter().filter(|i| i.status == "HIGH").count() as i64;
+
         Ok(CapacityOverview {
             total_work_centers,
             active_work_centers,
@@ -589,6 +593,8 @@ impl CapacityService {
             bottleneck_work_centers,
             overloaded_count,
             idle_count,
+            normal_count,
+            busy_count,
         })
     }
 
