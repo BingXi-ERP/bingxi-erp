@@ -1,5 +1,5 @@
 {
-  "total": 50,
+  "total": 43,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -13,14 +13,6 @@
       "keys": [
         "APReconciliation.difference_amount",
         "APReconciliation.total_payment_amount"
-      ]
-    },
-    "frontend/src/api/ar-reconciliation-enhanced.ts": {
-      "count": 3,
-      "keys": [
-        "CustomerConfirmation.confirm_amount",
-        "CustomerConfirmation.confirm_status",
-        "CustomerConfirmation.disputed_amount"
       ]
     },
     "frontend/src/api/ar.ts": {
@@ -77,14 +69,6 @@
         "EmailStatistics.total_sent"
       ]
     },
-    "frontend/src/api/fund.ts": {
-      "count": 3,
-      "keys": [
-        "FundAccount.account_code",
-        "FundTransferRecord.from_account_name",
-        "FundTransferRecord.to_account_name"
-      ]
-    },
     "frontend/src/api/notification.ts": {
       "count": 1,
       "keys": [
@@ -138,12 +122,6 @@
         "ScheduleTask.has_conflict",
         "SchedulingParams.optimization_target",
         "SchedulingParams.priority_mode"
-      ]
-    },
-    "frontend/src/api/supplier-evaluation.ts": {
-      "count": 1,
-      "keys": [
-        "SupplierScore.rank"
       ]
     }
   }
