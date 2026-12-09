@@ -60,7 +60,7 @@
             <dl class="card-fields">
               <div class="field-emphasis">
                 <dt>{{ $t('arModule.fund.accountCode') }}</dt>
-                <dd>{{ row.account_code }}</dd>
+                <dd>{{ row.account_no }}</dd>
               </div>
               <div>
                 <dt>{{ $t('arModule.fund.accountName') }}</dt>
@@ -87,8 +87,8 @@
                 <dd>{{ row.bank_name }}</dd>
               </div>
               <div>
-                <dt>{{ $t('arModule.fund.bankAccount') }}</dt>
-                <dd>{{ row.bank_account }}</dd>
+                <dt>{{ $t('arModule.fund.currency') }}</dt>
+                <dd>{{ row.currency }}</dd>
               </div>
               <div>
                 <dt>{{ $t('common.status') }}</dt>
@@ -128,7 +128,7 @@
         stripe
         :aria-label="$t('arModule.fund.listAria')"
       >
-        <el-table-column prop="account_code" :label="$t('arModule.fund.accountCode')" width="120" />
+        <el-table-column prop="account_no" :label="$t('arModule.fund.accountCode')" width="120" />
         <el-table-column
           prop="account_name"
           :label="$t('arModule.fund.accountName')"
@@ -155,7 +155,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="bank_name" :label="$t('arModule.fund.bankName')" width="150" />
-        <el-table-column prop="bank_account" :label="$t('arModule.fund.bankAccount')" width="180" />
+        <el-table-column prop="currency" :label="$t('arModule.fund.currency')" width="100" />
         <el-table-column prop="status" :label="$t('common.status')" width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">
@@ -203,9 +203,9 @@
         :label-position="isPhone ? 'top' : 'right'"
         :aria-label="$t('arModule.fund.formAria')"
       >
-        <el-form-item :label="$t('arModule.fund.accountCode')" prop="account_code">
+        <el-form-item :label="$t('arModule.fund.accountCode')" prop="account_no">
           <el-input
-            v-model="fundForm.account_code"
+            v-model="fundForm.account_no"
             :placeholder="$t('arModule.fund.accountCodePlaceholder')"
           />
         </el-form-item>
@@ -233,10 +233,10 @@
             :placeholder="$t('arModule.fund.bankNamePlaceholder')"
           />
         </el-form-item>
-        <el-form-item :label="$t('arModule.fund.bankAccount')">
+        <el-form-item :label="$t('arModule.fund.currency')" prop="currency">
           <el-input
-            v-model="fundForm.bank_account"
-            :placeholder="$t('arModule.fund.bankAccountPlaceholder')"
+            v-model="fundForm.currency"
+            :placeholder="$t('arModule.fund.currencyPlaceholder')"
           />
         </el-form-item>
       </el-form>
@@ -346,15 +346,15 @@ const fundOperationRemark = ref('');
 const currentFundAccount = ref<FundAccount | null>(null);
 
 const fundForm = reactive({
-  account_code: '',
+  account_no: '',
   account_name: '',
   account_type: 'bank',
   bank_name: '',
-  bank_account: '',
+  currency: 'CNY',
 });
 
 const fundRules: FormRules = {
-  account_code: [
+  account_no: [
     { required: true, message: t('arModule.fund.accountCodeRequired'), trigger: 'blur' },
   ],
   account_name: [
@@ -416,11 +416,11 @@ const fetchFunds = async () => {
 
 const openFundDialog = () => {
   fundFormRef.value?.resetFields();
-  fundForm.account_code = '';
+  fundForm.account_no = '';
   fundForm.account_name = '';
   fundForm.account_type = 'bank';
   fundForm.bank_name = '';
-  fundForm.bank_account = '';
+  fundForm.currency = 'CNY';
   fundDialogVisible.value = true;
 };
 

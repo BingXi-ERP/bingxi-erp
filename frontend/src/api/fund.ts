@@ -12,8 +12,8 @@ export const FUND_ACCOUNT_STATUS: Record<string, { label: string; type: FundAcco
 
 export interface FundAccount {
   id: number;
-  account_no?: string;
-  account_code?: string;
+  /** 账户编号：后端 fund_management.account_no（NOT NULL） */
+  account_no: string;
   account_name: string;
   account_type: string;
   // 后端 fund_management::Model 的三个金额列均为 rust_decimal::Decimal，
@@ -23,21 +23,39 @@ export interface FundAccount {
   available_balance?: string;
   status: string;
   bank_name?: string;
-  bank_account?: string;
+  currency: string;
+  opened_date?: string | null;
   remark?: string;
   created_at?: string;
+}
+
+/** 创建资金账户请求：字段集对齐后端 CreateFundAccountRequest（无 account_code/bank_account）。 */
+export interface CreateFundAccountRequest {
+  account_name: string;
+  account_no: string;
+  account_type: string;
+  bank_name?: string;
+  currency: string;
+  opened_date?: string;
+  remark?: string;
 }
 
 export interface FundTransferRecord {
   id: number;
   transfer_no: string;
-  from_account_id: number;
-  from_account_name?: string;
-  to_account_id: number;
-  to_account_name?: string;
-  amount: number;
-  status: string;
-  remark?: string;
+  from_account_id: number | null;
+  /** 调出账户名：后端 LEFT JOIN fund_accounts 富化，缺失为 null */
+  from_account_name?: string | null;
+  to_account_id: number | null;
+  /** 调入账户名：后端 LEFT JOIN fund_accounts 富化，缺失为 null */
+  to_account_name?: string | null;
+  /** 金额：后端 rust_decimal 出参十进制字符串 */
+  amount: string;
+  transfer_type: string;
+  transfer_date: string;
+  purpose?: string | null;
+  status: string | null;
+  remark?: string | null;
   created_at: string;
 }
 
@@ -60,7 +78,9 @@ export function getFundAccount(id: number): Promise<ApiResponse<FundAccount>> {
   return request.get(`/fund-management/accounts/${id}`);
 }
 
-export function createFundAccount(data: Partial<FundAccount>): Promise<ApiResponse<FundAccount>> {
+export function createFundAccount(
+  data: CreateFundAccountRequest
+): Promise<ApiResponse<FundAccount>> {
   return request.post('/fund-management/accounts', data);
 }
 
