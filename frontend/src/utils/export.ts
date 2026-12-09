@@ -32,7 +32,7 @@ const exportAxios = axios.create({
  * 就失去引用，表现为「提示导出成功但没有任何文件落到磁盘」。延迟撤销是浏览器下载
  * 的必要时序，不是兜底掩盖。
  */
-function triggerBlobDownload(blob: Blob, downloadName: string): void {
+export function triggerBlobDownload(blob: Blob, downloadName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

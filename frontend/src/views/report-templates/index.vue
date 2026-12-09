@@ -242,6 +242,7 @@ import DOMPurify from 'dompurify';
 // v14 中风险安全修复（批次 243）：引入 escapeHtml 对单元格值做 HTML 转义，
 // 防止后端数据中包含的恶意 HTML/脚本经 v-html 渲染后误导用户（DOMPurify 默认允许 <img>/<a> 等标签）
 import { escapeHtml } from '@/utils/print';
+import { triggerBlobDownload } from '@/utils/export';
 import {
   createReportTemplate,
   updateReportTemplate,
@@ -497,11 +498,7 @@ const handleGenerate = async (row: ReportTemplate) => {
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     const blob = new Blob([bytes], { type: contentType });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    triggerBlobDownload(blob, filename);
     ElMessage.success(t('reportTemplates.message.generateSuccess'));
   } catch (error: unknown) {
     // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫

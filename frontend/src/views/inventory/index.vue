@@ -176,7 +176,7 @@ import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
-import { exportFromBackend } from '@/utils/export';
+import { exportFromBackend, triggerBlobDownload } from '@/utils/export';
 import type { InventoryStock, StockAlert } from '@/api/inventory';
 import type { Warehouse } from '@/api/warehouse';
 import type { Product } from '@/api/product';
@@ -493,13 +493,10 @@ const handleExportStock = async () => {
   try {
     const { exportStock } = await import('@/api/inventory');
     const res = await exportStock(queryParams);
-    const blob = res as unknown as Blob;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `inventory-${new Date().toISOString().split('T')[0]}.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(
+      res as unknown as Blob,
+      `inventory-${new Date().toISOString().split('T')[0]}.xlsx`
+    );
   } catch (error: unknown) {
     ElMessage.error((error instanceof Error ? error.message : String(error)) || t('common.failed'));
   }

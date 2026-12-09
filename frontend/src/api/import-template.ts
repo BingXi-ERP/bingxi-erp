@@ -43,5 +43,6 @@ export function saveTemplateBlob(blob: Blob, fileName: string): void {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  // 延迟撤销：同步 revoke 会让浏览器在消费 blob URL 前失去引用，导致无文件落盘
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
