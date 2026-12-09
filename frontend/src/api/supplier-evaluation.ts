@@ -84,7 +84,6 @@ export interface SupplierScore {
   rating: string;
   latest_evaluation_date: string | null;
   supplier_name: string | null;
-  rank?: number;
 }
 
 // 后端 CreateEvaluationIndicatorRequest 无 rename_all，wire 为 snake_case。

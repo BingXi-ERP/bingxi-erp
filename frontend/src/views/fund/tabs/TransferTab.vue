@@ -439,18 +439,18 @@ const viewTransferDetail = async (row: FundTransferRecord) => {
   }
 };
 
-const getTransferStatusType = (status: string) => {
+const getTransferStatusType = (status: string | null | undefined) => {
   const map: Record<string, string> = {
     success: 'success',
     pending: 'warning',
     failed: 'danger',
     processing: 'info',
   };
-  return map[status] || 'info';
+  return map[status ?? ''] || 'info';
 };
 
 /** 转账状态 → i18n 标签（语言切换响应） */
-const getTransferStatusLabel = (status: string): string => {
+const getTransferStatusLabel = (status: string | null | undefined): string => {
   switch (status) {
     case 'success':
       return t('fund.transferTab.statusSuccess');
@@ -461,7 +461,7 @@ const getTransferStatusLabel = (status: string): string => {
     case 'processing':
       return t('fund.transferTab.statusProcessing');
     default:
-      return status;
+      return status ?? '-';
   }
 };
 

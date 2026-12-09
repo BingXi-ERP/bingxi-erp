@@ -366,6 +366,7 @@ import {
 import { getGreigeFabricList, type GreigeFabric } from '@/api/greige-fabric';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
+import { triggerBlobDownload } from '@/utils/export';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -562,14 +563,7 @@ const handleDelete = async (row: DyeBatch) => {
 const handleExport = async () => {
   try {
     const res = await exportDyeBatches(queryParams);
-    const url = window.URL.createObjectURL(new Blob([res]));
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', t('dyeBatch.index.exportFileName'));
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    triggerBlobDownload(res as Blob, t('dyeBatch.index.exportFileName'));
     ElMessage.success(t('dyeBatch.index.messageExportSuccess'));
   } catch (error) {
     logger.error(t('dyeBatch.index.messageExportFailed'), error);

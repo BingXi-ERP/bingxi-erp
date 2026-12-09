@@ -257,13 +257,10 @@
             :placeholder="t('fund.accountTab.placeholderBankName')"
           />
         </el-form-item>
-        <el-form-item
-          v-if="accountForm.account_type === 'bank'"
-          :label="t('fund.accountTab.fieldBankAccount')"
-        >
+        <el-form-item :label="t('fund.accountTab.fieldCurrency')" prop="currency">
           <el-input
-            v-model="accountForm.bank_account"
-            :placeholder="t('fund.accountTab.placeholderBankAccount')"
+            v-model="accountForm.currency"
+            :placeholder="t('fund.accountTab.placeholderCurrency')"
           />
         </el-form-item>
         <el-form-item :label="t('fund.accountTab.fieldStatus')" prop="status">
@@ -303,7 +300,7 @@
     >
       <el-descriptions :column="2" border :aria-label="t('fund.accountTab.detailAriaLabel')">
         <el-descriptions-item :label="t('fund.accountTab.fieldAccountNo')">{{
-          currentAccount?.account_no || currentAccount?.account_code
+          currentAccount?.account_no
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('fund.accountTab.fieldAccountName')">{{
           currentAccount?.account_name
@@ -412,6 +409,7 @@ import {
   withdrawFund,
   FUND_ACCOUNT_STATUS,
   type FundAccount,
+  type CreateFundAccountRequest,
 } from '@/api/fund';
 // 批次 278：迁移到 useTableApi composable，自动管理分页与 loading
 import { useTableApi } from '@/composables/useTableApi';
@@ -461,11 +459,10 @@ const handleSizeChange = (_s: number) => {
 
 const accountForm = reactive<Partial<FundAccount>>({
   account_no: '',
-  account_code: '',
   account_name: '',
   account_type: 'cash',
   bank_name: '',
-  bank_account: '',
+  currency: 'CNY',
   status: 'active',
   remark: '',
 });
@@ -539,12 +536,10 @@ const resetForm = () => {
   Object.assign(accountForm, {
     id: undefined,
     account_no: '',
-    account_code: '',
     account_name: '',
     account_type: 'cash',
     bank_name: '',
-    bank_account: '',
-    balance: 0,
+    currency: 'CNY',
     status: 'active',
     remark: '',
   });
@@ -558,7 +553,17 @@ const handleSubmitForm = async () => {
     submitLoading.value = true;
     try {
       if (dialogType.value === 'create') {
-        await createFundAccount(accountForm);
+        // 显式构造创建载荷，对齐后端 CreateFundAccountRequest（必填 account_no/currency）
+        const payload: CreateFundAccountRequest = {
+          account_name: accountForm.account_name ?? '',
+          account_no: accountForm.account_no ?? '',
+          account_type: accountForm.account_type ?? 'cash',
+          bank_name: accountForm.bank_name || undefined,
+          currency: accountForm.currency ?? 'CNY',
+          opened_date: accountForm.opened_date ?? undefined,
+          remark: accountForm.remark || undefined,
+        };
+        await createFundAccount(payload);
         ElMessage.success(t('fund.accountTab.messageCreateSuccess'));
       } else {
         if (accountForm.id) {
@@ -630,7 +635,7 @@ const openTransferDialog = (_fromAccount?: FundAccount) => {
 const handleDelete = async (row: FundAccount) => {
   try {
     await ElMessageBox.confirm(
-      t('fund.accountTab.confirmDeleteMessage', { value: row.account_no || row.account_code }),
+      t('fund.accountTab.confirmDeleteMessage', { value: row.account_no }),
       t('fund.accountTab.confirmDeleteTitle'),
       {
         type: 'warning',

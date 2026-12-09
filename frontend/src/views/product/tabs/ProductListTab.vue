@@ -568,6 +568,7 @@ import {
 import { useUserStore } from '@/store/user';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { triggerBlobDownload } from '@/utils/export';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -814,14 +815,7 @@ const handleDownloadWithToken = async (row: ExportApprovalRequest) => {
     const blob = payload instanceof Blob ? payload : payload.data;
     // file_format 后端契约仅 xlsx/docx 二值，扩展名按申请时刻的格式
     const ext = row.file_format === 'docx' ? 'docx' : 'xlsx';
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `products-${Date.now()}.${ext}`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    triggerBlobDownload(blob, `products-${Date.now()}.${ext}`);
     logger.info(t('product.productListTab.exportDownloadedLog', { id: row.id }));
     msg.exportOk();
     // 令牌用后即失效：回源列表把该行刷新为已使用态，供再次申请

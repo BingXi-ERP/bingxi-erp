@@ -6,6 +6,7 @@ import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessageBox } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
+import { triggerBlobDownload } from '@/utils/export';
 import {
   unlockAccount,
   exportLoginLogs,
@@ -83,14 +84,7 @@ export const useSecProc = () => {
   const handleExport = async (sec: SecContext) => {
     try {
       const res = await exportLoginLogs(sec.queryParams as SecurityQueryParams);
-      const url = window.URL.createObjectURL(new Blob([res]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', t('security.logTable.downloadFilename'));
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      triggerBlobDownload(res as Blob, t('security.logTable.downloadFilename'));
       msg.success('exportSuccess');
     } catch (error) {
       logger.error(t('security.message.exportFailed'), error);

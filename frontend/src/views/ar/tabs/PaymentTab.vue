@@ -236,6 +236,7 @@ import {
   printARCollectionDocx,
   type ARPayment,
 } from '@/api/ar';
+import { triggerBlobDownload } from '@/utils/export';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -416,14 +417,7 @@ const showDetail = async (row: ARPayment) => {
 const printCollection = async (row: ARPayment) => {
   try {
     const blob = await printARCollectionDocx(row.id);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${row.payment_no}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(blob, `${row.payment_no}.docx`);
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('arModule.payment.printFailed'));

@@ -1,5 +1,4 @@
-use crate::models::fund_management;
-use crate::models::fund_transfer_record;
+use crate::models::{fund_account, fund_management, fund_transfer_record};
 // 批次 210 P2-5 修复（v12 复审）：资金账户状态字符串替换为 master_data 常量
 use crate::models::status::master_data;
 // 行级数据权限：读列表下推 scope 过滤 + 单行详情归属门（无 department_id 列的表走成员集合语义）
@@ -12,8 +11,8 @@ use crate::utils::pagination::paginate_with_total;
 use chrono::{Duration, Local, NaiveDate};
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, IntoActiveModel, Order,
-    PaginatorTrait, QueryFilter, QueryOrder, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, FromQueryResult,
+    IntoActiveModel, Order, PaginatorTrait, QueryFilter, QueryOrder, Set, TransactionTrait,
 };
 use std::sync::Arc;
 use tracing::info;
@@ -63,6 +62,32 @@ fn auto_approve_threshold() -> Decimal {
 fn two_level_approval_threshold() -> Decimal {
     // 10 万（100,000.00）
     Decimal::new(100_000, 0)
+}
+
+/// 转账记录列表出参：实体全列 + 调出/调入账户名（LEFT JOIN fund_accounts 富化）。
+/// 账户名经 LeftJoin fund_account 富化，关联缺失为 null，不造假名。
+#[derive(Debug, Clone, serde::Serialize, FromQueryResult)]
+pub struct FundTransferRecordDto {
+    pub id: i32,
+    pub transfer_no: String,
+    pub from_account_id: Option<i32>,
+    pub to_account_id: Option<i32>,
+    pub amount: Decimal,
+    pub transfer_type: String,
+    pub transfer_date: NaiveDate,
+    pub purpose: Option<String>,
+    pub status: Option<String>,
+    pub applied_by: Option<i32>,
+    pub approved_by: Option<i32>,
+    pub approved_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+    pub executed_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+    pub remark: Option<String>,
+    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
+    /// 调出账户名（fund_accounts.account_name，LEFT JOIN）
+    pub from_account_name: Option<String>,
+    /// 调入账户名（fund_accounts.account_name，LEFT JOIN）
+    pub to_account_name: Option<String>,
 }
 
 pub struct FundManagementService {
@@ -473,6 +498,53 @@ impl FundManagementService {
         Ok(record)
     }
 
+    /// 转账详情（富化调出/调入账户名，口径与列表一致；内部审批等仍走 get_transfer_record 取实体）
+    pub async fn get_transfer_detail(
+        &self,
+        transfer_id: i32,
+        data_scope: Option<&DataScopeContext>,
+    ) -> Result<FundTransferRecordDto, AppError> {
+        let r = self.get_transfer_record(transfer_id, data_scope).await?;
+        let mut ids = std::collections::HashSet::new();
+        if let Some(id) = r.from_account_id {
+            ids.insert(id);
+        }
+        if let Some(id) = r.to_account_id {
+            ids.insert(id);
+        }
+        let names: std::collections::HashMap<i32, String> = if ids.is_empty() {
+            std::collections::HashMap::new()
+        } else {
+            fund_account::Entity::find()
+                .filter(fund_account::Column::Id.is_in(ids))
+                .all(&*self.db)
+                .await?
+                .into_iter()
+                .map(|a| (a.id, a.account_name))
+                .collect()
+        };
+        Ok(FundTransferRecordDto {
+            id: r.id,
+            transfer_no: r.transfer_no,
+            from_account_id: r.from_account_id,
+            to_account_id: r.to_account_id,
+            amount: r.amount,
+            transfer_type: r.transfer_type,
+            transfer_date: r.transfer_date,
+            purpose: r.purpose,
+            status: r.status,
+            applied_by: r.applied_by,
+            approved_by: r.approved_by,
+            approved_at: r.approved_at,
+            executed_at: r.executed_at,
+            remark: r.remark,
+            created_at: r.created_at,
+            updated_at: r.updated_at,
+            from_account_name: r.from_account_id.and_then(|id| names.get(&id).cloned()),
+            to_account_name: r.to_account_id.and_then(|id| names.get(&id).cloned()),
+        })
+    }
+
     /// V15 P1 17.6-D5：审批通过转账
     pub async fn approve_transfer(
         &self,
@@ -668,7 +740,7 @@ impl FundManagementService {
         page: u64,
         page_size: u64,
         data_scope: Option<&DataScopeContext>,
-    ) -> Result<Vec<fund_transfer_record::Model>, AppError> {
+    ) -> Result<Vec<FundTransferRecordDto>, AppError> {
         let mut query = fund_transfer_record::Entity::find();
 
         if let Some(from_id) = from_account_id {
@@ -696,7 +768,52 @@ impl FundManagementService {
             .fetch_page(page.saturating_sub(1))
             .await?;
 
-        Ok(records)
+        // 账户名批量填充：一次 IN 查询取回本页涉及的调出/调入账户（非 N+1），
+        // 同名表双 JOIN 会产生别名冲突，故在应用层按主键映射，缺失账户名保持 None。
+        let mut account_ids = std::collections::HashSet::new();
+        for r in &records {
+            if let Some(id) = r.from_account_id {
+                account_ids.insert(id);
+            }
+            if let Some(id) = r.to_account_id {
+                account_ids.insert(id);
+            }
+        }
+        let names: std::collections::HashMap<i32, String> = if account_ids.is_empty() {
+            std::collections::HashMap::new()
+        } else {
+            fund_account::Entity::find()
+                .filter(fund_account::Column::Id.is_in(account_ids))
+                .all(&*self.db)
+                .await?
+                .into_iter()
+                .map(|a| (a.id, a.account_name))
+                .collect()
+        };
+
+        Ok(records
+            .into_iter()
+            .map(|r| FundTransferRecordDto {
+                id: r.id,
+                transfer_no: r.transfer_no,
+                from_account_id: r.from_account_id,
+                to_account_id: r.to_account_id,
+                amount: r.amount,
+                transfer_type: r.transfer_type,
+                transfer_date: r.transfer_date,
+                purpose: r.purpose,
+                status: r.status,
+                applied_by: r.applied_by,
+                approved_by: r.approved_by,
+                approved_at: r.approved_at,
+                executed_at: r.executed_at,
+                remark: r.remark,
+                created_at: r.created_at,
+                updated_at: r.updated_at,
+                from_account_name: r.from_account_id.and_then(|id| names.get(&id).cloned()),
+                to_account_name: r.to_account_id.and_then(|id| names.get(&id).cloned()),
+            })
+            .collect())
     }
 
     /// V15 P1 17.6-D2：现金流预测

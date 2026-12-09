@@ -29,18 +29,18 @@
               <div>
                 <dt>{{ $t('arReconciliationModule.confirmStatus') }}</dt>
                 <dd>
-                  <el-tag size="small" :type="getConfirmType(row.confirm_status)">
-                    {{ $t(getConfirmLabel(row.confirm_status)) }}
+                  <el-tag size="small" :type="getConfirmType(derivedStatus(row))">
+                    {{ $t(getConfirmLabel(derivedStatus(row))) }}
                   </el-tag>
                 </dd>
               </div>
               <div>
                 <dt>{{ $t('arReconciliationModule.confirmAmount') }}</dt>
-                <dd>{{ Number(row.confirm_amount ?? 0).toFixed(2) }}</dd>
+                <dd>{{ Number(row.total_invoices ?? 0).toFixed(2) }}</dd>
               </div>
               <div>
-                <dt>{{ $t('arReconciliationModule.disputeAmount') }}</dt>
-                <dd>{{ fmtNum(row.disputed_amount) }}</dd>
+                <dt>{{ $t('arReconciliationModule.disputeDescription') }}</dt>
+                <dd>{{ row.dispute_reason || '-' }}</dd>
               </div>
               <div>
                 <dt>{{ $t('arReconciliationModule.confirmTime') }}</dt>
@@ -48,12 +48,12 @@
               </div>
               <div>
                 <dt>{{ $t('arReconciliationModule.remark') }}</dt>
-                <dd>{{ row.remark }}</dd>
+                <dd>{{ row.notes }}</dd>
               </div>
             </dl>
             <div class="card-actions">
               <el-button
-                v-if="row.confirm_status === 'pending'"
+                v-if="derivedStatus(row) === 'pending'"
                 size="small"
                 type="success"
                 @click="emit('confirm-status', row, 'confirmed')"
@@ -61,7 +61,7 @@
                 <el-icon><CircleCheck /></el-icon> {{ $t('common.confirm') }}
               </el-button>
               <el-button
-                v-if="row.confirm_status === 'pending'"
+                v-if="derivedStatus(row) === 'pending'"
                 size="small"
                 type="danger"
                 @click="emit('confirm-status', row, 'disputed')"
@@ -87,39 +87,38 @@
         />
         <el-table-column :label="$t('arReconciliationModule.confirmStatus')" width="100">
           <template #default="scope">
-            <el-tag size="small" :type="getConfirmType(scope.row.confirm_status)">
-              {{ $t(getConfirmLabel(scope.row.confirm_status)) }}
+            <el-tag size="small" :type="getConfirmType(derivedStatus(scope.row))">
+              {{ $t(getConfirmLabel(derivedStatus(scope.row))) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column
-          prop="confirm_amount"
+          prop="total_invoices"
           :label="$t('arReconciliationModule.confirmAmount')"
           width="120"
           align="right"
         >
           <template #default="scope">{{
-            Number(scope.row.confirm_amount ?? 0).toFixed(2)
+            Number(scope.row.total_invoices ?? 0).toFixed(2)
           }}</template>
         </el-table-column>
         <el-table-column
-          prop="disputed_amount"
-          :label="$t('arReconciliationModule.disputeAmount')"
-          width="120"
-          align="right"
+          prop="dispute_reason"
+          :label="$t('arReconciliationModule.disputeDescription')"
+          width="160"
         >
-          <template #default="scope">{{ fmtNum(scope.row.disputed_amount) }}</template>
+          <template #default="scope">{{ scope.row.dispute_reason || '-' }}</template>
         </el-table-column>
         <el-table-column
           prop="confirmed_at"
           :label="$t('arReconciliationModule.confirmTime')"
           width="160"
         />
-        <el-table-column prop="remark" :label="$t('arReconciliationModule.remark')" />
+        <el-table-column prop="notes" :label="$t('arReconciliationModule.remark')" />
         <el-table-column :label="$t('common.operation')" width="180" align="center">
           <template #default="scope">
             <el-button
-              v-if="scope.row.confirm_status === 'pending'"
+              v-if="derivedStatus(scope.row) === 'pending'"
               size="small"
               type="success"
               @click="emit('confirm-status', scope.row, 'confirmed')"
@@ -127,7 +126,7 @@
               <el-icon><CircleCheck /></el-icon> {{ $t('common.confirm') }}
             </el-button>
             <el-button
-              v-if="scope.row.confirm_status === 'pending'"
+              v-if="derivedStatus(scope.row) === 'pending'"
               size="small"
               type="danger"
               @click="emit('confirm-status', scope.row, 'disputed')"
@@ -152,8 +151,15 @@ import { useBreakpoint } from '@/composables/useBreakpoint';
 const phoneDialogWidth =
   'calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))';
 
-// 金额单元格统一转数字格式化（后端 Decimal 序列化为字符串，直接 toFixed 会崩溃）
-const fmtNum = (v: unknown): string => Number(v ?? 0).toFixed(2);
+// 三态派生：后端 confirmation 列表返回对账单实体，无单一 confirm_status；
+// 由 dispute_reason（非空=有争议）与 confirmed_by_customer（true=已确认）派生。
+const derivedStatus = (row: CustomerConfirmation): 'pending' | 'confirmed' | 'disputed' => {
+  // 已确认优先：客户确认后仍可能补记争议描述，此时状态仍为「已确认」；
+  // 仅当未确认且存在争议描述时才派生为「有争议」。
+  if (row.confirmed_by_customer) return 'confirmed';
+  if (row.dispute_reason) return 'disputed';
+  return 'pending';
+};
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();

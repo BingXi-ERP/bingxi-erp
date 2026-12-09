@@ -27,16 +27,22 @@ const exportAxios = axios.create({
 /**
  * 触发浏览器保存 Blob 的唯一下落点（a[download] + createObjectURL + revoke）。
  * downloadName 由调用方决定（Content-Disposition 优先，回退前缀+时间戳）。
+ *
+ * revokeObjectURL 必须与 click 异步错开：同步撤销会让浏览器在真正消费 blob URL 前
+ * 就失去引用，表现为「提示导出成功但没有任何文件落到磁盘」。延迟撤销是浏览器下载
+ * 的必要时序，不是兜底掩盖。
  */
-function triggerBlobDownload(blob: Blob, downloadName: string): void {
+export function triggerBlobDownload(blob: Blob, downloadName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = downloadName;
+  link.style.display = 'none';
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  // 下一任务可能仍在浏览器下载调度之前；1s 后再撤销，覆盖大文件与慢调度。
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** 从 Content-Disposition 提取下载文件名；缺失时回退 filename 前缀 + 时间戳 */
@@ -71,7 +77,14 @@ export async function exportFromBackend<TParams extends Record<string, unknown>>
       params,
       responseType: 'blob',
     });
-    triggerBlobDownload(response.data, resolveDownloadName(response, filename));
+    const blob = response.data;
+    // 空响应或 JSON 错误信封（状态 200 但非二进制）不得假报导出成功
+    const contentType = String(response.headers?.['content-type'] ?? '').toLowerCase();
+    if (blob.size === 0 || contentType.includes('application/json')) {
+      const detail = await extractBlobErrorDetail({ response });
+      throw new Error(detail || msg.translate('exportFailed'));
+    }
+    triggerBlobDownload(blob, resolveDownloadName(response, filename));
     msg.exportOk();
   } catch (err) {
     const errDetail = err instanceof Error ? err.message : msg.translate('exportFailed');
@@ -120,7 +133,13 @@ export async function downloadExportWithToken(options: {
       params: { ...options.params, download_token: options.token },
       responseType: 'blob',
     });
-    triggerBlobDownload(response.data, resolveDownloadName(response, options.filenamePrefix));
+    const blob = response.data;
+    const contentType = String(response.headers?.['content-type'] ?? '').toLowerCase();
+    if (blob.size === 0 || contentType.includes('application/json')) {
+      const detail = await extractBlobErrorDetail({ response });
+      throw new Error(detail || msg.translate('exportFailed'));
+    }
+    triggerBlobDownload(blob, resolveDownloadName(response, options.filenamePrefix));
     msg.exportOk();
   } catch (err) {
     const backendMessage = await extractBlobErrorDetail(err);

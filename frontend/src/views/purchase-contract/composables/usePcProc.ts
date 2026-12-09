@@ -4,6 +4,7 @@
  */
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
+import { triggerBlobDownload } from '@/utils/export';
 import { i18n } from '@/i18n';
 import {
   promptApprovalReason,
@@ -118,14 +119,7 @@ export function usePcProc(refresh: RefreshCallbacks) {
   const handleExport = async () => {
     try {
       const blob = await exportPurchaseContracts();
-      const url = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `采购合同_${new Date().toISOString().split('T')[0]}.xlsx`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      triggerBlobDownload(blob as Blob, `采购合同_${new Date().toISOString().split('T')[0]}.xlsx`);
       msg.success('exportSuccess');
     } catch (error) {
       logger.error('导出失败:', error);

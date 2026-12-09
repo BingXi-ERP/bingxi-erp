@@ -23,6 +23,7 @@ import {
   type UpdateImportTemplateRequest,
 } from '@/api/data-import';
 import { logger } from '@/utils/logger';
+import { triggerBlobDownload } from '@/utils/export';
 
 /**
  * 模板表单字段类型（所有字段可选，兼容 Partial<ImportTemplate>）
@@ -223,10 +224,7 @@ export function useDiProc(cb: DiCallbacks) {
   const handleDownloadTemplate = async (row: ImportTemplate) => {
     try {
       const blob = await downloadImportTemplate(row.id);
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `${row.template_name}_模板.${row.file_format}`;
-      link.click();
+      triggerBlobDownload(blob, `${row.template_name}_模板.${row.file_format}`);
       msg.success('templateDownloaded');
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : '下载失败';
@@ -322,10 +320,7 @@ export function useDiProc(cb: DiCallbacks) {
   const handleDownloadErrorLog = async (row: ImportTask) => {
     try {
       const blob = await downloadErrorLog(row.id);
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `错误日志_${row.task_code}.txt`;
-      link.click();
+      triggerBlobDownload(blob, `错误日志_${row.task_code}.txt`);
       msg.success('errorLogDownloaded');
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : '下载失败';

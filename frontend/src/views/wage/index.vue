@@ -401,6 +401,7 @@ import {
 } from '@/composables/useNumberField';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import { logAuxLoadFailure } from '@/utils/logger';
+import { triggerBlobDownload } from '@/utils/export';
 import {
   calculateWageRecord,
   cancelWageRecord,
@@ -591,12 +592,7 @@ async function onDeleteRecord(row: WageRecord) {
 async function onExportDetails(row: WageRecord) {
   try {
     const blob = await exportWageRecordDetails(row.id);
-    const url = URL.createObjectURL(blob as unknown as Blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `wage_details_${row.id}.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(blob as unknown as Blob, `wage_details_${row.id}.xlsx`);
     ElMessage.success(t('wage.messages.exported'));
   } catch (e) {
     ElMessage.error((e as Error).message || t('wage.messages.exportFailed'));
