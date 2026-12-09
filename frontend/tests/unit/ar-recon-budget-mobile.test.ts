@@ -99,22 +99,34 @@ const results: AutoReconciliationResult[] = [
 const confirmations: CustomerConfirmation[] = [
   {
     id: 1,
-    reconciliation_id: 1,
+    reconciliation_no: 'REC-1',
+    reconciliation_date: '2026-11-16',
     customer_id: 7,
     customer_name: 'Customer A',
-    confirm_status: 'pending',
-    confirm_amount: 1000,
-    disputed_amount: 0,
+    // 三态由 confirmed_by_customer / dispute_reason 派生
+    total_invoices: '1000.00',
+    total_collections: '0.00',
+    closing_balance: '1000.00',
+    reconciliation_status: 'confirmed',
+    confirmed_by_customer: false,
+    dispute_reason: null,
+    confirmed_at: null,
+    notes: null,
   },
   {
     id: 2,
-    reconciliation_id: 2,
+    reconciliation_no: 'REC-2',
+    reconciliation_date: '2026-11-17',
     customer_id: 8,
     customer_name: 'Customer B',
-    confirm_status: 'confirmed',
-    confirm_amount: 900,
-    disputed_amount: 12.5,
+    total_invoices: '900.00',
+    total_collections: '887.50',
+    closing_balance: '-12.50',
+    reconciliation_status: 'confirmed',
+    confirmed_by_customer: true,
+    dispute_reason: '金额不符',
     confirmed_at: '2026-11-17T09:00:00Z',
+    notes: null,
   },
 ];
 
@@ -503,10 +515,10 @@ for (const width of widths) {
       expect(fieldText(rows[0], ar.customerName, 0)).toBe('Customer A');
       expect(fieldText(rows[0], ar.confirmStatus, 1)).toBe(ar.confirmStatusPending);
       expect(fieldText(rows[0], ar.confirmAmount, 2)).toBe('1000.00');
-      expect(fieldText(rows[0], ar.disputeAmount, 3)).toBe('0.00');
+      expect(fieldText(rows[0], ar.disputeDescription, 3)).toBe('-');
       expect(fieldText(rows[0], ar.confirmTime, 4)).toBe('');
       expect(fieldText(rows[0], ar.remark, 5)).toBe('');
-      expect(fieldText(rows[1], ar.disputeAmount, 3)).toBe('12.50');
+      expect(fieldText(rows[1], ar.disputeDescription, 3)).toBe('金额不符');
       expect(fieldText(rows[1], ar.confirmStatus, 1)).toBe(ar.confirmStatusConfirmed);
       expect(actionLabels(rows[0])).toEqual([common.confirm, ar.dispute]);
       expect(actionLabels(rows[1])).toEqual([]);

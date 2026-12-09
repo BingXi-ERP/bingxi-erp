@@ -123,24 +123,26 @@ const verifications = [
 const funds = [
   {
     id: 1,
-    account_code: 'ACC-1',
+    // 后端 FundAccount 真实键：account_no（不是 account_code），金额为 Decimal 字符串
+    account_no: 'ACC-1',
     account_name: 'Main account',
     account_type: 'bank',
-    balance: 1234.5,
-    frozen_balance: 0,
-    available_balance: 1234.5,
+    balance: '1234.50',
+    frozen_balance: '0.00',
+    available_balance: '1234.50',
     bank_name: 'Bank A',
-    bank_account: 'BA-1',
+    currency: 'CNY',
     status: 'active',
   },
   {
     id: 2,
-    account_code: 'ACC-2',
+    account_no: 'ACC-2',
     account_name: 'Petty cash',
     account_type: 'cash',
-    balance: 0,
-    frozen_balance: 50,
-    available_balance: 50,
+    balance: '0.00',
+    frozen_balance: '50.00',
+    available_balance: '50.00',
+    currency: 'CNY',
     status: 'frozen',
   },
 ];
@@ -355,11 +357,11 @@ for (const breakpoint of [320, 767, 768, 1280]) {
       expect(field(list[0], ar.fund.frozenBalance, 4).text()).toBe('0.00');
       expect(field(list[0], ar.fund.availableBalance, 5).text()).toBe('1,234.50');
       expect(field(list[0], ar.fund.bankName, 6).text()).toBe('Bank A');
-      expect(field(list[0], ar.fund.bankAccount, 7).text()).toBe('BA-1');
+      expect(field(list[0], ar.fund.currency, 7).text()).toBe('CNY');
       expect(field(list[0], common.status, 8).text()).toBe(ar.fund.statusActive);
       expect(field(list[1], ar.fund.balance, 3).text()).toBe('0.00');
       expect(field(list[1], ar.fund.bankName, 6).text()).toBe('');
-      expect(field(list[1], ar.fund.bankAccount, 7).text()).toBe('');
+      expect(field(list[1], ar.fund.currency, 7).text()).toBe('CNY');
       expect(field(list[1], common.status, 8).text()).toBe(ar.fund.statusFrozen);
       for (const row of list) {
         expect(actionLabels(row)).toEqual([ar.fund.deposit, ar.fund.withdraw, ar.fund.freeze]);
