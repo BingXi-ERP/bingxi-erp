@@ -261,9 +261,6 @@
               <el-descriptions-item :label="t('supplierEvaluation.index.score.rating')">{{
                 scoreResult.rating
               }}</el-descriptions-item>
-              <el-descriptions-item :label="t('supplierEvaluation.index.score.rank')">{{
-                scoreResult.rank
-              }}</el-descriptions-item>
             </el-descriptions>
           </div>
         </el-tab-pane>
@@ -554,7 +551,8 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 const activeTab = ref('records');
-const rankingList = ref<SupplierScore[]>([]);
+// 排名榜：后端 get_supplier_rankings 已按 average_score 降序返回，rank 为前端派生序号
+const rankingList = ref<(SupplierScore & { rank: number })[]>([]);
 const supplierList = ref<Supplier[]>([]);
 
 // 批次 268：接入 useTableApi，消除手写 recordPagination + fetchRecords 重复
@@ -623,7 +621,7 @@ const fetchRankings = async () => {
         rank: index + 1,
       }));
     }
-  } catch (e) {
+  } catch {
     ElMessage.error(t('supplierEvaluation.index.message.fetchRankingsFailed'));
   }
 };
