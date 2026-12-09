@@ -704,7 +704,8 @@ impl RolePermissionService {
             | "purchase-contracts"
             | "purchase-prices"
             | "suppliers"
-            | "supplier-evaluations" => "purchase".to_string(),
+            | "supplier-evaluations"
+            | "contract-templates" => "purchase".to_string(),
             // 库存模块
             "inventory" | "stock" | "transfers" | "adjustments" | "reservations" | "counts"
             | "batches" | "stock-alerts" | "piece-split" => "inventory".to_string(),
