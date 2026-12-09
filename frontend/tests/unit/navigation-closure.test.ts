@@ -72,7 +72,7 @@ describe('导航树与路由表闭合', () => {
   const routable = collectShellLeaves(ROUTER_SRC);
 
   it('解析器本身有效（外壳叶子数量落在合理区间，防解析塌缩成空集）', () => {
-    expect(routable.size).toBe(32);
+    expect(routable.size).toBe(33);
     expect([...routable].sort()).toEqual([...navPaths].sort());
     expect(routable.has('/dashboard')).toBe(true);
     expect(routable.has('/login')).toBe(false);
@@ -218,7 +218,7 @@ describe('导航入口与 e2e 遍历清单覆盖棘轮', () => {
   const traversed = collectTraversalRoutes(TRAVERSAL_SRC);
 
   it('遍历清单解析器本身有效（防解析塌缩成空集）', () => {
-    expect(traversed.size).toBe(38);
+    expect(traversed.size).toBe(39);
     expect(traversed.has('/customer')).toBe(true);
   });
 

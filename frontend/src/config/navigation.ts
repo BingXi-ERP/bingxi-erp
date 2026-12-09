@@ -43,6 +43,7 @@ export const NAV_TREE: NavNode[] = [
       L('/sales', 'layout.menu.salesOrder'),
       L('/color-cards/list', 'layout.menu.colorCardsList'),
       L('/sales-analysis', 'layout.menu.salesAnalysis'),
+      L('/contract-templates', 'layout.menu.contractTemplates'),
     ],
     'ShoppingCart'
   ),

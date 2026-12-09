@@ -478,7 +478,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'contract-templates',
         name: 'ContractTemplates',
-        component: WorkspaceShell,
+        component: () => import('@/views/contract-templates/index.vue'),
         meta: {
           title: '合同模板',
           icon: 'Document',
