@@ -476,6 +476,17 @@ const routes: RouteRecordRaw[] = [
         }, // 该入口要求下方 meta.permission 列出的模块读权限键
       },
       {
+        path: 'contract-templates',
+        name: 'ContractTemplates',
+        component: WorkspaceShell,
+        meta: {
+          title: '合同模板',
+          icon: 'Document',
+          permission: workspaceEntryPermissions(WORKSPACES['/contract-templates']),
+          requiresAuth: true,
+        },
+      },
+      {
         path: 'system-update',
         name: 'SystemUpdate',
         component: WorkspaceShell,
