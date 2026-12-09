@@ -86,6 +86,7 @@ const MENU_LABEL_KEYS = {
   invoiceDetails: 'layout.menu.invoiceDetails',
   labDip: 'layout.menu.labDip',
   laborContracts: 'layout.menu.laborContracts',
+  contractTemplates: 'layout.menu.contractTemplates',
   logistics: 'layout.menu.logistics',
   materialShortage: 'layout.menu.materialShortage',
   notification: 'layout.menu.notification',
@@ -342,6 +343,14 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'flow-cards:read',
     ]),
     tab('chemicals', 'chemicals', () => import('@/views/chemicals/index.vue'), ['chemicals:read']),
+  ]),
+  '/contract-templates': workspace('/contract-templates', 'contractTemplates', [
+    tab(
+      'main',
+      'contractTemplates',
+      () => import('@/views/contract-templates/index.vue'),
+      'contract-templates:read'
+    ),
   ]),
   '/wage': workspace('/wage', 'wage', [
     tab('main', 'wage', () => import('@/views/wage/index.vue'), 'production:read'),
