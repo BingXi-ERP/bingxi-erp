@@ -80,22 +80,14 @@ impl PrintService {
             other => other,
         };
 
-        // 主表键值对：data 是 HashMap，迭代次序不固定。按 label_map 的业务顺序权重排；
-        // 同权重按键名，未登记键（权重 u16::MAX）按字母落末尾。显示用中文标签，未登记回落原键。
+        // 主表键值对：data 是 HashMap，迭代次序不固定，同一单据两次打印会栏次漂移，
+        // 渲染前按键排序出稳定次序
         let mut ordered: Vec<(&String, &serde_json::Value)> = print_data.data.iter().collect();
-        ordered.sort_by(|(left, _), (right, _)| {
-            super::label_map::order_of(left)
-                .cmp(&super::label_map::order_of(right))
-                .then_with(|| left.cmp(right))
-        });
+        ordered.sort_unstable_by(|(left, _), (right, _)| left.cmp(right));
         let mut keys = Vec::with_capacity(ordered.len());
         let mut values = Vec::with_capacity(ordered.len());
         for (k, v) in ordered {
-            keys.push(
-                super::label_map::label_for(k)
-                    .map(str::to_string)
-                    .unwrap_or_else(|| k.clone()),
-            );
+            keys.push(k.clone());
             let v_str = match v {
                 serde_json::Value::String(s) => s.clone(),
                 _ => v.to_string(),
@@ -104,37 +96,23 @@ impl PrintService {
         }
         let kv = crate::utils::docx_export::DocxKeyValue { keys, values };
 
-        // 明细：keys 用于从行取数（原英文键），labels 用于表头显示（中文标签）；
-        // 顺序按 label_map 业务权重，未登记键按字母落末尾。items 为空不出明细表。
-        let (detail_keys, detail_labels): (Vec<String>, Vec<String>) =
-            if print_data.items.is_empty() {
-                (Vec::new(), Vec::new())
-            } else {
-                let mut keys: Vec<String> = print_data
-                    .items
-                    .first()
-                    .map(|first| first.keys().cloned().collect())
-                    .unwrap_or_default();
-                keys.sort_by(|a, b| {
-                    super::label_map::order_of(a)
-                        .cmp(&super::label_map::order_of(b))
-                        .then_with(|| a.cmp(b))
-                });
-                let labels = keys
-                    .iter()
-                    .map(|k| {
-                        super::label_map::label_for(k)
-                            .map(str::to_string)
-                            .unwrap_or_else(|| k.clone())
-                    })
-                    .collect();
-                (keys, labels)
-            };
+        // 明细表头与行：若 items 为空，则不输出明细表；表头次序同主表按列名排序固定
+        let detail_headers: Vec<String> = if print_data.items.is_empty() {
+            Vec::new()
+        } else {
+            let mut headers: Vec<String> = print_data
+                .items
+                .first()
+                .map(|first| first.keys().cloned().collect())
+                .unwrap_or_default();
+            headers.sort();
+            headers
+        };
         let detail_rows: Vec<Vec<String>> = print_data
             .items
             .iter()
             .map(|row| {
-                detail_keys
+                detail_headers
                     .iter()
                     .map(|h| {
                         row.get(h)
@@ -164,7 +142,7 @@ impl PrintService {
         crate::utils::docx_export::build_docx_with_kv_and_image(
             title,
             &kv,
-            &detail_labels,
+            &detail_headers,
             &detail_rows,
             image,
             layout,

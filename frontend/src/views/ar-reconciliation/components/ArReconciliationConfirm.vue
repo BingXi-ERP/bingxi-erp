@@ -154,8 +154,10 @@ const phoneDialogWidth =
 // 三态派生：后端 confirmation 列表返回对账单实体，无单一 confirm_status；
 // 由 dispute_reason（非空=有争议）与 confirmed_by_customer（true=已确认）派生。
 const derivedStatus = (row: CustomerConfirmation): 'pending' | 'confirmed' | 'disputed' => {
-  if (row.dispute_reason) return 'disputed';
+  // 已确认优先：客户确认后仍可能补记争议描述，此时状态仍为「已确认」；
+  // 仅当未确认且存在争议描述时才派生为「有争议」。
   if (row.confirmed_by_customer) return 'confirmed';
+  if (row.dispute_reason) return 'disputed';
   return 'pending';
 };
 
