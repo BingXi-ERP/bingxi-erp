@@ -312,7 +312,10 @@ pub async fn list_transfer_records(
     Query(params): Query<FundTransferQuery>,
     State(state): State<AppState>,
     auth: AuthContext,
-) -> Result<Json<ApiResponse<Vec<crate::models::fund_transfer_record::Model>>>, AppError> {
+) -> Result<
+    Json<ApiResponse<Vec<crate::services::fund_management_service::FundTransferRecordDto>>>,
+    AppError,
+> {
     info!("用户 {} 正在查询资金转账记录列表", auth.username);
     let service = FundManagementService::new(state.db.clone());
     let data_scope_ctx = auth.to_data_scope_context();
@@ -336,12 +339,15 @@ pub async fn get_transfer_record(
     Path(id): Path<i32>,
     State(state): State<AppState>,
     auth: AuthContext,
-) -> Result<Json<ApiResponse<crate::models::fund_transfer_record::Model>>, AppError> {
+) -> Result<
+    Json<ApiResponse<crate::services::fund_management_service::FundTransferRecordDto>>,
+    AppError,
+> {
     info!("用户 {} 正在查询转账记录详情：{}", auth.username, id);
     let service = FundManagementService::new(state.db.clone());
     let data_scope_ctx = auth.to_data_scope_context();
     let record = service
-        .get_transfer_record(id, Some(&data_scope_ctx))
+        .get_transfer_detail(id, Some(&data_scope_ctx))
         .await?;
     Ok(Json(ApiResponse::success(record)))
 }
