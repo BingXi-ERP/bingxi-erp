@@ -70,17 +70,21 @@
         stripe
         :aria-label="$t('fixedAssets.table.ariaLabel')"
       >
-        <el-table-column prop="asset_code" :label="$t('fixedAssets.table.assetCode')" width="120" />
+        <el-table-column prop="asset_no" :label="$t('fixedAssets.table.assetCode')" width="120" />
         <el-table-column
           prop="asset_name"
           :label="$t('fixedAssets.table.assetName')"
           min-width="150"
         />
-        <el-table-column prop="category" :label="$t('fixedAssets.table.category')" width="100">
-          <template #default="{ row }">{{ getCategoryLabel(row.category) }}</template>
+        <el-table-column
+          prop="asset_category"
+          :label="$t('fixedAssets.table.category')"
+          width="100"
+        >
+          <template #default="{ row }">{{ getCategoryLabel(row.asset_category) }}</template>
         </el-table-column>
         <el-table-column
-          prop="department_name"
+          prop="use_department_name"
           :label="$t('fixedAssets.table.department')"
           width="120"
         />
@@ -90,7 +94,7 @@
           width="120"
         />
         <el-table-column :label="$t('fixedAssets.table.originalValue')" width="120" align="right">
-          <template #default="{ row }">¥{{ Number(row.purchase_amount ?? 0).toFixed(2) }}</template>
+          <template #default="{ row }">¥{{ Number(row.original_value ?? 0).toFixed(2) }}</template>
         </el-table-column>
         <el-table-column
           :label="$t('fixedAssets.table.accumulatedDepreciation')"
@@ -209,11 +213,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item
-              :label="$t('fixedAssets.dialog.usefulLifeMonths')"
-              prop="useful_life_months"
-            >
-              <el-input v-model="form.useful_life_months" inputmode="numeric" style="width: 100%" />
+            <el-form-item :label="$t('fixedAssets.dialog.usefulLife')" prop="useful_life">
+              <el-input v-model="form.useful_life" inputmode="numeric" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -323,9 +324,11 @@
     <!-- 资产详情（getAsset 回源） -->
     <el-dialog v-model="detailVisible" :title="$t('fixedAssets.table.detailTitle')" width="560">
       <el-descriptions v-if="detailAsset" :column="isPhone ? 1 : 2" border>
-        <el-descriptions-item label="资产编码">{{ detailAsset.asset_code }}</el-descriptions-item>
+        <el-descriptions-item label="资产编码">{{ detailAsset.asset_no }}</el-descriptions-item>
         <el-descriptions-item label="资产名称">{{ detailAsset.asset_name }}</el-descriptions-item>
-        <el-descriptions-item label="类别">{{ detailAsset.category || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="类别">{{
+          detailAsset.asset_category || '-'
+        }}</el-descriptions-item>
         <el-descriptions-item label="状态">
           <el-tag :type="getStatusType(detailAsset.status)">{{
             getStatusLabel(detailAsset.status)
@@ -335,22 +338,22 @@
           detailAsset.purchase_date || '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="购置金额">{{
-          detailAsset.purchase_amount ?? '-'
+          detailAsset.original_value ?? '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="残值">{{
           detailAsset.salvage_value ?? '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="使用年限(月)">{{
-          detailAsset.useful_life_months ?? '-'
+        <el-descriptions-item label="使用年限(年)">{{
+          detailAsset.useful_life ?? '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="折旧方法">{{
           detailAsset.depreciation_method || '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="存放位置">{{
-          detailAsset.location || '-'
+          detailAsset.use_location || '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="保管人">{{
-          detailAsset.custodian || '-'
+          detailAsset.responsible_person_name || '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="累计折旧">{{
           detailAsset.accumulated_depreciation ?? '-'
@@ -492,7 +495,7 @@ const handleSizeChange = (_s: number) => {
 };
 
 // 表单模型（视图态）：字段名对齐后端 CreateAssetRequestDto；
-// useful_life_months 仅用于 UI（后端 useful_life 单位为年，提交时换算）。
+// useful_life 单位为年（后端直线法 (原值-残值)/(useful_life*12)），不再用月换算。
 const form = reactive({
   id: undefined as number | undefined,
   asset_no: '',
@@ -500,7 +503,7 @@ const form = reactive({
   asset_category: 'equipment',
   purchase_date: new Date().toISOString().split('T')[0],
   original_value: '0',
-  useful_life_months: '60',
+  useful_life: '10',
   depreciation_method: 'straight_line',
   location: '',
 });
@@ -526,8 +529,8 @@ const rules: FormRules = {
     precision: 2,
     messages: { empty: t('fixedAssets.validation.purchaseAmountRequired') },
   }),
-  useful_life_months: numberInputRules({
-    label: t('fixedAssets.dialog.usefulLifeMonths'),
+  useful_life: numberInputRules({
+    label: t('fixedAssets.dialog.usefulLife'),
     required: true,
     min: 1,
     integer: true,
@@ -542,7 +545,7 @@ const rules: FormRules = {
   ],
 };
 
-const getCategoryLabel = (category: string) => {
+const getCategoryLabel = (category: string | null | undefined) => {
   const map: Record<string, string> = {
     building: t('fixedAssets.category.building'),
     equipment: t('fixedAssets.category.equipment'),
@@ -550,7 +553,7 @@ const getCategoryLabel = (category: string) => {
     electronic: t('fixedAssets.category.electronic'),
     furniture: t('fixedAssets.category.furniture'),
   };
-  return map[category] || category;
+  return category ? map[category] || category : '-';
 };
 
 const getStatusLabel = (status: string) => {
@@ -607,14 +610,14 @@ const openDialog = (row?: FixedAsset) => {
   formRef.value?.resetFields();
   if (row) {
     form.id = row.id;
-    form.asset_no = row.asset_code;
+    form.asset_no = row.asset_no;
     form.asset_name = row.asset_name;
-    form.asset_category = row.category;
-    form.purchase_date = row.purchase_date;
-    form.original_value = String(row.purchase_amount);
-    form.useful_life_months = String(row.useful_life_months);
-    form.depreciation_method = row.depreciation_method;
-    form.location = row.location ?? '';
+    form.asset_category = row.asset_category ?? 'equipment';
+    form.purchase_date = row.purchase_date ?? '';
+    form.original_value = String(row.original_value);
+    form.useful_life = String(row.useful_life ?? 10);
+    form.depreciation_method = row.depreciation_method ?? 'straight_line';
+    form.location = row.use_location ?? '';
   } else {
     form.id = undefined;
     form.asset_no = '';
@@ -622,7 +625,7 @@ const openDialog = (row?: FixedAsset) => {
     form.asset_category = 'equipment';
     form.purchase_date = new Date().toISOString().split('T')[0];
     form.original_value = '0';
-    form.useful_life_months = '60';
+    form.useful_life = '10';
     form.depreciation_method = 'straight_line';
     form.location = '';
   }
@@ -644,7 +647,7 @@ const handleSubmit = async () => {
         await updateAsset(form.id, updateData);
         ElMessage.success(t('fixedAssets.message.updateSuccess'));
       } else {
-        // 后端 useful_life 单位为年：将按月录入的使用寿命换算为整年
+        // useful_life 单位为年（与后端 CreateAssetRequestDto 同源），不再按月换算。
         const payload: FixedAssetCreateRequest = {
           asset_no: form.asset_no || undefined,
           asset_name: form.asset_name,
@@ -653,7 +656,7 @@ const handleSubmit = async () => {
           // 后端 CreateAssetRequestDto.original_value 为 rust_decimal（serde-floats 未启用，
           // JSON 浮点字面量反序列化即拒）：视图态字符串经必填与精度校验后转两位小数十进制字符串下发
           original_value: Number(form.original_value).toFixed(2),
-          useful_life: Math.round(Number(form.useful_life_months) / 12),
+          useful_life: Number(form.useful_life),
           depreciation_method: form.depreciation_method,
           purchase_date: form.purchase_date,
         };

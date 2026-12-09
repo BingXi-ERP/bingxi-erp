@@ -1,6 +1,6 @@
 use crate::models::fixed_asset;
 // 资产盘点模型
-use crate::models::{fixed_asset_count, fixed_asset_count_item};
+use crate::models::{department, fixed_asset_count, fixed_asset_count_item, user};
 // 级联删除关联记录所需（处置/折旧明细）
 use crate::models::{fixed_asset_depreciation_record, fixed_asset_disposal};
 // 资产减值测试 + 折旧政策变更
@@ -11,12 +11,13 @@ use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
 use crate::utils::pagination::paginate_with_total;
 use crate::utils::sql_escape::safe_like_pattern;
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, ExprTrait, Order,
-    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, ExprTrait, FromQueryResult,
+    JoinType, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait, Set,
+    TransactionTrait,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -49,6 +50,46 @@ pub struct AssetQueryParams {
     pub asset_category: Option<String>,
     pub page: i64,
     pub page_size: i64,
+}
+
+/// 固定资产列表/详情出参：实体全列 + 使用部门名、管理人姓名（JOIN 富化）。
+/// 名称列经 LeftJoin departments / users 富化，关联缺失时为 null，不造假名。
+/// 读法照 PurchaseOrderDto（services/po/order.rs column_as + LeftJoin + IntoModel）范式。
+#[derive(Debug, Clone, serde::Serialize, FromQueryResult)]
+pub struct FixedAssetDto {
+    pub id: i32,
+    pub asset_no: String,
+    pub asset_name: String,
+    pub asset_category: Option<String>,
+    pub asset_category_id: Option<i32>,
+    pub specification: Option<String>,
+    pub model: Option<String>,
+    pub use_department_id: Option<i32>,
+    pub use_location: Option<String>,
+    pub responsible_person_id: Option<i32>,
+    pub original_value: Decimal,
+    pub salvage_value: Option<Decimal>,
+    pub salvage_rate: Option<Decimal>,
+    pub depreciable_value: Option<Decimal>,
+    pub depreciation_method: Option<String>,
+    pub useful_life: Option<i32>,
+    pub monthly_depreciation: Option<Decimal>,
+    pub accumulated_depreciation: Decimal,
+    pub net_value: Option<Decimal>,
+    pub status: String,
+    pub purchase_date: Option<NaiveDate>,
+    pub in_service_date: Option<NaiveDate>,
+    pub depreciation_start_date: Option<NaiveDate>,
+    pub disposal_date: Option<NaiveDate>,
+    pub supplier_id: Option<i32>,
+    pub supplier_name: Option<String>,
+    pub created_by: i32,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    /// 使用部门名（departments.name，LEFT JOIN）
+    pub use_department_name: Option<String>,
+    /// 管理人姓名（users.real_name，LEFT JOIN）
+    pub responsible_person_name: Option<String>,
 }
 
 /// 折旧政策变更请求参数
@@ -216,13 +257,15 @@ impl FixedAssetService {
     pub async fn get_list(
         &self,
         params: AssetQueryParams,
-    ) -> Result<(Vec<fixed_asset::Model>, u64), AppError> {
+    ) -> Result<(Vec<FixedAssetDto>, u64), AppError> {
         let query = self.build_asset_query(&params);
 
         // 分页统一走 paginate_with_total（count 与取页共用一套口径）
         // page_size.clamp(1, 100) 防超大页宽 DoS，page 另设 clamp(1, 1000) 上限
+        // into_model 把 LEFT JOIN 富化列（use_department_name/responsible_person_name）映射进 DTO
         let paginator = query
             .order_by(fixed_asset::Column::Id, Order::Desc)
+            .into_model::<FixedAssetDto>()
             .paginate(&*self.db, params.page_size.clamp(1, 100) as u64);
         let (assets, total) =
             paginate_with_total(paginator, params.page.clamp(1, 1000) as u64).await?;
@@ -275,13 +318,28 @@ impl FixedAssetService {
         Ok((rows, total))
     }
 
-    /// 获取资产详情
+    /// 获取资产实体（写路径：update/depreciate/dispose 等按主键锁行用，无富化）
     pub async fn get_by_id(&self, id: i32) -> Result<fixed_asset::Model, AppError> {
-        let asset = fixed_asset::Entity::find_by_id(id)
+        fixed_asset::Entity::find_by_id(id)
             .one(&*self.db)
             .await?
-            .ok_or_else(|| AppError::not_found(format!("固定资产不存在：{}", id)))?;
-        Ok(asset)
+            .ok_or_else(|| AppError::not_found(format!("固定资产不存在：{}", id)))
+    }
+
+    /// 获取资产详情（LEFT JOIN 富化使用部门名、管理人姓名，口径与列表一致）
+    pub async fn get_detail(&self, id: i32) -> Result<FixedAssetDto, AppError> {
+        fixed_asset::Entity::find_by_id(id)
+            .column_as(department::Column::Name, "use_department_name")
+            .column_as(user::Column::RealName, "responsible_person_name")
+            .join(JoinType::LeftJoin, fixed_asset::Relation::Department.def())
+            .join(
+                JoinType::LeftJoin,
+                fixed_asset::Relation::ResponsiblePerson.def(),
+            )
+            .into_model::<FixedAssetDto>()
+            .one(&*self.db)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("固定资产不存在：{}", id)))
     }
 
     /// 计算月折旧额（纯计算函数，无 IO）

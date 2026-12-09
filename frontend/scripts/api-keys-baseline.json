@@ -1,5 +1,5 @@
 {
-  "total": 47,
+  "total": 43,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -19,15 +19,6 @@
       "count": 1,
       "keys": [
         "ARVerification.verification_amount"
-      ]
-    },
-    "frontend/src/api/asset.ts": {
-      "count": 4,
-      "keys": [
-        "FixedAsset.asset_code",
-        "FixedAsset.custodian",
-        "FixedAsset.purchase_amount",
-        "FixedAsset.useful_life_months"
       ]
     },
     "frontend/src/api/audit.ts": {
