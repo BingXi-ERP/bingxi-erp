@@ -401,6 +401,13 @@ export const PERMISSIONS = {
   SUBJECT_DELETE: 'subjects:delete',
   SUBJECT_EXPORT: 'subjects:export',
 
+  // 财务预警（后端资源：finance-alerts，nest 在 /api/v1/erp/finance-alerts）。
+  // 动作键由 middleware/permission.rs 派生：GET → read；POST 的末段 acknowledge/resolve/
+  // trigger-scan 不在 PATH_ACTION_KEYWORDS 内，故按方法派生为 create（该域没有 PUT 路由，
+  // 不存在 update 键）。按钮必须勾 create，勾 update 会让非超管恒 403。
+  FINANCE_ALERT_READ: 'finance-alerts:read',
+  FINANCE_ALERT_CREATE: 'finance-alerts:create',
+
   // 财务分析（后端资源：financial-analysis，根级直接资源；读写面走 /financial-analysis/reports）
   FINANCIAL_ANALYSIS_UPDATE: 'financial-analysis:update',
   FINANCIAL_ANALYSIS_DELETE: 'financial-analysis:delete',

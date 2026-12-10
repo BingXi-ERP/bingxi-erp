@@ -21,6 +21,9 @@
       <el-tab-pane :label="t('finance.index.tabVoucher')" name="voucher">
         <VoucherTab />
       </el-tab-pane>
+      <el-tab-pane :label="t('finance.index.tabAlert')" name="alert">
+        <FinanceAlertTab />
+      </el-tab-pane>
     </el-tabs>
   </div>
 </template>
@@ -30,6 +33,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SubjectTab from './tabs/SubjectTab.vue';
 import VoucherTab from './tabs/VoucherTab.vue';
+import FinanceAlertTab from './tabs/FinanceAlertTab.vue';
 
 const { t } = useI18n({ useScope: 'global' });
 
