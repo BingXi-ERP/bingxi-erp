@@ -21,7 +21,8 @@
 | P0 | 0 | 无 |
 | P1 | 0 | 无 |
 | P2 | 1 类（6 域） | 生产域状态机 TOCTOU 并发，偏离既定标准范式 |
-| P3 | 3 | 脆弱写法，当前安全但易随 schema 变化出错 || P4 | 2 | 已登记功能缺口 / 历史勘误 |
+| P3 | 3 | 脆弱写法，当前安全但易随 schema 变化出错 |
+| P4 | 2 | 已登记功能缺口 / 历史勘误 |
 | ENV | 1 | Windows 本地工具链路径限制 |
 
 ---
@@ -192,7 +193,7 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 |------|------|
 | `backend/src/handlers/slow_query_handler.rs:360` | 采集阈值硬编码 100ms/100 行，TODO 从 AppState 读 |
 | `backend/src/services/purchase_delivery_calculator.rs:62` | 交货周期按"物料复杂度"简化，非真实测算 |
-| `backend/src/services/ai/rec.rs:439` | 平均库存取当前库存，周转率失真 |
+| `backend/src/services/ai/rec.rs:439` | 平均库存取当前库存，库存周转计算失真 |
 | `backend/src/services/report/exp.rs:52` | Excel 导出"简化实现"手拼 xlsx |
 | `backend/src/services/system_update_ops/backup.rs:138` | 回滚后无健康检查，TODO 自动探活 |
 | `backend/src/services/print_service/codex_sheet.rs:43,297` | 电话、总重量占位留空 |
@@ -211,3 +212,17 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 - 生产代码无 `todo!()`/`unimplemented!()` 实际调用
 - `textile_safety` 28 端点零调用为误报（前端用自建 axios 实例，`request.*` 扫描器看不见）
 - 迁移 down 的显式 no-op 为设计性行为，非半成品
+
+### D. 第三维扫描补充（数据库/功能域半成品）
+
+**后端整模块前端零调用（确认）**
+- `backend/src/routes/customer_portal.rs`：10 个路由，前端 API 目录零匹配（客户门户整模块未接线）
+- `backend/src/routes/finance_alert.rs`：5 个路由，前端零调用（财务告警整模块未接线）
+- `collection_task`/`environmental_tax`/`contract_signature`：各有 1 处前端引用，需核实是否为完整接线（非整模块缺失）
+
+**E2E 显式 skip（合理环境限制，非缺陷，但需部署环境人工验证）**
+- `frontend/e2e/flow/41-system-update-contract.spec.ts:188`：`/system-update/check` release_notes 内容核验 —— 依赖 api.github.com 外网，CI 不可测
+- `:197`：更新下载多镜像 + SHA-256/MD5 强校验 —— 依赖真实 release 资产下载（会替换二进制，高危）
+- `:203`：摄像头扫码（getUserMedia）—— 需 HTTPS + 真实摄像头 + 用户授权
+
+**说明**：上述 3 个 skip 均有中文原因说明 + `expect(true).toBe(false)` 占位防误删，符合"不写假断言"红线，不计入半成品缺陷；但属于"功能已实现但 CI 未覆盖"，建议在部署环境人工验证清单中登记。
