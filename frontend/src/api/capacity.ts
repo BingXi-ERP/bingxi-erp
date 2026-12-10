@@ -74,6 +74,37 @@ export interface CapacitySummary {
   overloaded_count: number;
 }
 
+// 可用产能（后端 GET /capacity/work-centers/{id}/available → AvailableCapacity，
+// models/dto/capacity_dto.rs；handler 用 to_value 直接序列化，键 = DTO 字段名。
+// Decimal 列出参为十进制字符串，日期列为 YYYY-MM-DD）
+export interface AvailableCapacity {
+  work_center_id: number;
+  work_center_code: string;
+  work_center_name: string;
+  daily_capacity: string;
+  capacity_unit: string | null;
+  date_from: string;
+  date_to: string;
+  total_capacity: string;
+  used_capacity: string;
+  available_capacity: string;
+  load_rate: string;
+}
+
+// 产能负荷预警（后端 GET /capacity/overload-check → Vec<CapacityOverloadAlert>，
+// models/dto/capacity_dto.rs）
+export interface CapacityOverloadAlert {
+  work_center_id: number;
+  work_center_code: string;
+  work_center_name: string;
+  daily_capacity: string;
+  current_demand: string;
+  load_rate: string;
+  threshold: string;
+  alert_level: string;
+  message: string;
+}
+
 // D14 Batch 5b：原 capacityApi.getSummary 转为风格 B 函数
 export const getCapacitySummary = () =>
   request.get<ApiResponse<CapacitySummary>>('/production/capacity/summary');
@@ -106,3 +137,19 @@ export const getLoadAnalysis = (params?: {
 // 返回 Vec<CapacityLoadItem>（非 WorkCenter[]）。瓶颈侧栏按负荷项渲染。
 export const getCapacityBottlenecks = () =>
   request.get<ApiResponse<CapacityLoadItem[]>>('/production/capacity/bottlenecks');
+
+// GET /capacity/work-centers/{id}/available → AvailableCapacity。
+// date_from/date_to 为必填（后端 AvailableCapacityQuery 非 Option），格式 YYYY-MM-DD，
+// 非法格式后端返回 400。
+export const getAvailableCapacity = (workCenterId: number, dateFrom: string, dateTo: string) =>
+  request.get<ApiResponse<AvailableCapacity>>(
+    `/production/capacity/work-centers/${workCenterId}/available`,
+    { params: { date_from: dateFrom, date_to: dateTo } }
+  );
+
+// GET /capacity/overload-check → Vec<CapacityOverloadAlert>。
+// threshold 可选，后端缺省 90（Decimal）；传入为十进制字符串。
+export const checkCapacityOverload = (threshold?: string) =>
+  request.get<ApiResponse<CapacityOverloadAlert[]>>('/production/capacity/overload-check', {
+    params: threshold ? { threshold } : undefined,
+  });
