@@ -28,7 +28,9 @@ describe('安全中心手机端适配契约锁', () => {
     ],
     [
       'src/views/security/components/SecurityAlertTable.vue',
-      ['alert_type', 'username', 'ip_address', 'description', 'created_at', 'status'],
+      // 字段集 = 后端 login_security_handler::SecurityAlert 真实出参（detected_at 与
+      // location 是此前被前端漏掉的真实键；created_at/status 是后端不返回的编造键，已摘除）。
+      ['alert_type', 'username', 'ip_address', 'location', 'description', 'detected_at'],
     ],
   ];
   for (const [f, fields] of tables) {
