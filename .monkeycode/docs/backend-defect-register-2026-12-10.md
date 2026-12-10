@@ -183,9 +183,40 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 | `frontend/src/api/currency.ts:47-49` | POST `/currencies` 前端定义，后端 `currency_handler.rs` 无 create_currency、routes/finance.rs 无此路由 | API 缺口 |
 | `frontend/src/api/system-update.ts:149-150` | GET `/backups/{id}` 前端定义，后端 system.rs 无详情路由 | API 缺口 |
 | `backend/src/api/contract-template.ts:98,101,104,107,110,116,122,135` | 合同模板 8 个写 API 前端零调用（视图只接了列表/详情/activate） | 未接线 |
-| `backend/src/routes/customer_portal.rs:27-40` | 客户门户 10 端点（订单/退货/支付/对账/产品/色卡/dashboard）前端无 API 文件、零调用 | 整模块未接线 |
-| `backend/src/routes/finance_alert.rs:26-40` | 财务告警 6 端点前端零调用 | 整模块未接线 |
-| `backend/src/routes/production.rs:719,727` + `models/dto/capacity_dto.rs:11,27` | 产能两路由前端零调用；AvailableCapacity/CapacityOverloadAlert DTO 前端 capacity.ts 无定义 | 双缺口 |
+| `backend/src/routes/customer_portal.rs:27-40` | 客户门户 10 端点（订单/退货/支付/对账/产品/色卡/dashboard）前端无 API 文件、零调用 | 整模块未接线 → **已修 #1449** |
+| `backend/src/routes/finance_alert.rs:26-40` | 财务告警 6 端点前端零调用 | 整模块未接线 → **已修 #1445(API)+#1448(UI)** |
+| `backend/src/routes/production.rs:719,727` + `models/dto/capacity_dto.rs:11,27` | 产能两路由前端零调用；AvailableCapacity/CapacityOverloadAlert DTO 前端 capacity.ts 无定义 | 双缺口 → **已修 #1445** |
+
+#### 接线时暴露的门禁盲区：routes 与 handlers 同名模块
+
+- **现象**：给 `/customer-portal/*` 加前端调用点后，`scripts/check-api-envelope.mjs` 把
+  `customer_portal::list_portal_orders` 等六个 handler 判为「handler 符号未定义」并 FAIL；
+  而这六个 `pub async fn` 在 `backend/src/handlers/customer_portal.rs` 中真实存在。
+- **根因**：该门按**模块名**建 handler 符号表（脚本头明确"绝不为凑答案按裸函数名全局回退，
+  那条假判定路径本文件已写明教训"）。`backend/src/handlers/customer_portal.rs` 与
+  `backend/src/routes/customer_portal.rs` 是全仓 **routes↔handlers 唯一一对同名文件**
+  （其余 175 个 handler 均为 `<域>_handler.rs`），同名导致路由模块覆盖 handler 模块。
+  此前没有前端调用方命中这十条端点，符号解析根本不发生，盲区长期不显形。
+- **判责**：源码侧命名不规范，不是门禁过严。**不改门判定逻辑、不加豁免、不放宽断言**，
+  而是把 handler 侧改名 `customer_portal_handler.rs` 对齐主流命名（#1449 提交 1）。
+  路由 nest 前缀与十条路径逐字节不变，`route-snapshot.txt` 只有 handler 符号列变化
+  （方法+路径两列 diff 为空）。
+- **可复用判据**：静态门突然把**确实存在**的符号判成"未定义"时，先查是否存在
+  `handlers/<x>.rs` 与 `routes/<x>.rs` 同名，而不是先怀疑门坏了。
+
+#### 修复批次里两次门禁真红的归因（都不是 flaky，不可重跑蒙过）
+
+| 门 | 现象 | 根因 | 处置 |
+|----|------|------|------|
+| 📝 注释规范性检查（#1446） | `结论：FAIL（失败项 1）`，硬红档命中 3 处 | 该门对 **diff 面的新增/修改行**按禁止形态判定（R2.批次号 / R2.v编号 / R3.run号 / R1.看板引用 / R4.md章节引用），**存量有基线豁免、改动行没有**。本支改到 `stock_alert.rs` 的阈值 doc 注释，把里面原本就违规的「批次 126 v8 复审 P2 修复」「v11 批次 144 P1-4/P1-5 新增」带进了 diff 面 | 按行为口径重写该文件全部同类注释（阈值判定条件 + 运行期取值走哪个函数），不删注释、不改门禁、不加豁免 |
+| 🔍 Rust Clippy（#1445） | `基线警告数: 4274 / 新增警告数: 1 → ❌ CI 失败` | 主 clippy 退出码是 **0**，红在**告警棘轮**：批量计数改动加了 `FromQueryResult` 导入，但实际用 `select_only().column(X).into_tuple::<i32>()` 只取单列元组，`i32` 的 `FromQueryResult` 由 sea-orm 内部实现，本文件没有 `derive(FromQueryResult)` 目标 → 冗余导入 | 摘除该导入（源码问题，不是把基线调高），`rustfmt --check` 后复推 |
+
+**可复用判据两条**：
+
+1. 判 clippy 红要先看**是主运行退出码还是棘轮计数**——日志里 `主 clippy 退出码: 0` 与
+   `新增警告数: N` 是两件事，后者才是本仓 CI 的红源；棘轮只比 `^(warning|error):` 摘要行。
+2. 注释棘轮是 **diff-only 硬红**：只要改动行落在注释禁止形态上就必红，与"本支没写新注释"无关。
+   因此在既有含「批次 N / vM」措辞的文件里做无关修改时，必须顺手把所触行改为行为口径。
 
 ### B. 中价值（简化实现/字段缺失）
 

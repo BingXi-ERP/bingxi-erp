@@ -40,19 +40,52 @@
 - **验证**：组件单测：无 actions 时按钮 disabled；有 actions 时触发对应 handler。
 - **规模**：1 组件 + 1 单测。
 
-### T-05 客户门户整模块前端接线（10 端点）
+### T-05 客户门户整模块前端接线（10 端点）— ✅ 已实现，PR #1449
 - **问题**：`routes/customer_portal.rs:27-40` 10 端点（订单/退货/支付/对账/产品/色卡/dashboard）前端零调用、无 API 文件。
 - **任务**：新建 `frontend/src/api/customer-portal.ts` 封装 10 端点；按业务域接入对应视图（客户门户页面是否存在需确认——若前端无门户页面，则属**后端超前实现**，任务改为"确认是否需要前端门户页面"，若产品不需要则**标记后端为预留端点，不做前端**）。
 - **影响评估**：高风险（10 端点 + 可能新页面）；需产品确认客户门户是否是规划功能。**建议先做决策点，不要盲目接线**。
 - **验证**：若实现，E2E 覆盖门户主链路（订单列表→退货→支付→对账）。
 - **规模**：10 API 函数 + 1~N 页面，待产品确认。
 
-### T-06 财务告警整模块前端接线（5 端点）
+- **落地结论（2026-12-10）**：落点由用户裁定为 **Web 端独立门户路由树**（非小程序、非预留端点）。
+  已建 `/portal` 路由树（PortalLayout + 概览/订单/订单详情/退货/收款/对账/商品/色卡）、
+  `api/customer-portal.ts`、`utils/portal-status.ts` 词表件、路由守卫按 `role_name` 双向准入、
+  `e2e/flow/655-customer-portal-web.spec.ts` UI 级回归。
+- **附带根因修复**：`handlers/customer_portal.rs` 与 `routes/customer_portal.rs` 是全仓唯一一对
+  routes↔handlers 同名文件；`check-api-envelope.mjs` 按模块名建 handler 符号表，同名导致路由模块
+  覆盖 handler 模块。此前无前端调用方命中这十条端点，盲区不显形；一接线就把六个真实存在的
+  `pub async fn` 判成「handler 符号未定义」而 FAIL。修法是把 handler 侧改名
+  `customer_portal_handler.rs` 对齐主流 175:1 命名，**不改门禁逻辑、不加豁免**，
+  路由路径与 `route-snapshot` 的方法/路径两列逐字节不变。
+- **两处刻意不做控件**：对账单不给状态筛选（`ar_reconciliations.reconciliation_status` 由
+  `sales_crm/mod.rs:434` 以可空列加入、AR 域无写入点，`recon_ops/crud.rs` 走等值过滤，
+  选了恒 0 行）；商品不给状态筛选（`product_ops/crud.rs:258` 透传 `args.status`，
+  本域未收口常量词表源，不猜取值）。
+- **未闭环项**：门户没有任何角色种子授予行（`PERMISSION_RESOURCES` 在册但无 grant 行），
+  员工面账号访问门户端点恒 403 属预期；是否给非 admin 岗位发放属扩权裁定，未自签。
+
+### T-06 财务告警整模块前端接线（5 端点）— ✅ 已实现，PR #1448
 - **问题**：`routes/finance_alert.rs:26-40` 5 端点前端零调用。
 - **任务**：新建 `frontend/src/api/finance-alert.ts` 封装 5 端点；接入财务工作台（finance/index.vue 或 ap/ar 页）告警展示区。
 - **影响评估**：中风险——新增 UI 元素可能影响现有布局；纯增量不影响后端。
 - **验证**：E2E 验证告警列表/确认/解决链路。
 - **规模**：5 API + 1 组件 + 1 测试。
+
+- **落地结论（2026-12-10）**：API 层随 #1445 落，UI 随 #1448 落
+  （`/finance` 第三个业务 tab + `utils/finance-alert-status.ts` 三套词表 + 详情按 ID 读回 + `e2e/flow/654`）。
+- **三处按红线纠正的判断**（原草稿均不成立，记录以免复现）：
+  1. 状态是 `active` 不是 `pending`——`list_alerts` 白名单为
+     `["active","acknowledged","resolved","expired"]`，写入方 `AlertStatus::Active.as_str()`；
+     选 `pending` 会被 `FinanceAlertError::Validation` 直接拒。
+  2. 按钮门槛取状态机真值——`acknowledge` 校验 `expected=active`、`resolve` 校验
+     `expected=acknowledged`，故确认只给 active、解决只给 acknowledged；
+     原草稿 `row.status !== 'resolved'` 会让 active 行露出必 409 的「解决」按钮。
+  3. 权限键是 `finance-alerts:create` 不是 `update`——`acknowledge`/`resolve`/`trigger-scan`
+     不在 `PATH_ACTION_KEYWORDS` 内，POST 按方法派生为 create，且该域无 PUT 路由，
+     `finance-alerts:update` 是后端永不派生、勾上也不命中的死键。
+     未往 `PATH_ACTION_KEYWORDS` 加 `acknowledge`/`resolve`：那是全局中间件表，
+     会让所有域同名末段一起改键，冲击存量授权行。
+- **未闭环项**：同 T-05，`finance-alerts` 无角色授予行，非超管恒 403，扩权待裁。
 
 ---
 
