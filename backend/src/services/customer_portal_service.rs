@@ -3,7 +3,7 @@
 //! ## 六要素
 //! - **功能**：解析登录账号与 CRM 客户档案的显式绑定（users.customer_id，见迁移
 //!   m_customer_portal_binding），为 /customer-portal/* 读端点提供唯一的数据范围依据。
-//! - **调用方**：handlers/customer_portal 的八个列表/详情/汇总端点。
+//! - **调用方**：handlers/customer_portal_handler 的八个列表/详情/汇总端点。
 //! - **入参**：数据库连接、当前用户 ID 与角色 ID（来自 AuthContext）。
 //! - **传给谁**：返回绑定的 customers::Model（含客户名），供门户端点做归属过滤与展示。
 //! - **存什么**：不写库，只读 users.customer_id、roles.code 与 customers 行存在性。

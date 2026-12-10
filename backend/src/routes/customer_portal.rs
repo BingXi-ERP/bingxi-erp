@@ -19,28 +19,46 @@
 use axum::{Router, routing::get};
 
 use crate::container::AppState;
-use crate::handlers::customer_portal;
+use crate::handlers::customer_portal_handler;
 
 /// 客户门户路由（nest 到 /api/v1/erp/customer-portal）
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/orders", get(customer_portal::list_portal_orders))
-        .route("/sales-orders", get(customer_portal::list_portal_orders))
-        .route("/sales-orders/{id}", get(customer_portal::get_portal_order))
-        .route("/sales-returns", get(customer_portal::list_portal_returns))
-        .route("/payments", get(customer_portal::list_portal_payments))
+        .route("/orders", get(customer_portal_handler::list_portal_orders))
+        .route(
+            "/sales-orders",
+            get(customer_portal_handler::list_portal_orders),
+        )
+        .route(
+            "/sales-orders/{id}",
+            get(customer_portal_handler::get_portal_order),
+        )
+        .route(
+            "/sales-returns",
+            get(customer_portal_handler::list_portal_returns),
+        )
+        .route(
+            "/payments",
+            get(customer_portal_handler::list_portal_payments),
+        )
         .route(
             "/reconciliations",
-            get(customer_portal::list_portal_reconciliations),
+            get(customer_portal_handler::list_portal_reconciliations),
         )
         .route(
             "/ar-reconciliations",
-            get(customer_portal::list_portal_reconciliations),
+            get(customer_portal_handler::list_portal_reconciliations),
         )
-        .route("/products", get(customer_portal::list_portal_products))
+        .route(
+            "/products",
+            get(customer_portal_handler::list_portal_products),
+        )
         .route(
             "/color-cards",
-            get(customer_portal::list_portal_color_cards),
+            get(customer_portal_handler::list_portal_color_cards),
         )
-        .route("/dashboard", get(customer_portal::get_portal_dashboard))
+        .route(
+            "/dashboard",
+            get(customer_portal_handler::get_portal_dashboard),
+        )
 }
