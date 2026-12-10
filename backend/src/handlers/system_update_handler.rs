@@ -1338,6 +1338,24 @@ pub async fn list_backup_tasks(
     ))))
 }
 
+/// 备份详情：按 id 取单条，不存在返回 404（前端 getSystemBackup 期望 ApiResponse<SystemBackup>）。
+pub async fn get_backup_task(
+    State(state): State<AppState>,
+    Path(backup_id): Path<i32>,
+    _auth: AuthContext,
+) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
+    use sea_orm::EntityTrait;
+
+    let backup = system_update_backup::Entity::find_by_id(backup_id)
+        .one(state.db.as_ref())
+        .await?
+        .ok_or_else(|| AppError::not_found(format!("备份记录 {} 不存在", backup_id)))?;
+
+    tracing::info!("[system_update] get_backup_task 返回备份 {}", backup_id);
+
+    Ok(Json(ApiResponse::success(backup_to_frontend_json(&backup))))
+}
+
 #[cfg(test)]
 mod task_state_tests {
     use super::*;

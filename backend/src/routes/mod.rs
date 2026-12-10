@@ -269,6 +269,11 @@ fn system_update_extra_routes() -> Router<AppState> {
             get(system_update_handler::list_backup_tasks)
                 .post(system_update_handler::create_backup_task),
         )
+        // 备份详情（对应前端 api/system-update.ts getSystemBackup）
+        .route(
+            "/system-update/backups/{id}",
+            get(system_update_handler::get_backup_task),
+        )
         // 更新任务详情/取消（对应前端 api/system-update.ts getUpdateTask / cancelUpdateTask）
         .route(
             "/system-update/tasks/{id}",
