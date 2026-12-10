@@ -54,9 +54,35 @@ impl AlertType {
 /// 正常库存的 alert_type 字符串（批次 126 v8 复审 P2 修复：当库存状态正常（无告警）时返回此值。）
 pub const ALERT_TYPE_NORMAL: &str = "normal";
 
-/// 即将过期的阈值天数（默认 30 天）（批次 126 v8 复审 P2 修复：expiry_date 距当前时间 ≤ 此天数视为"即将过期"。；TODO(tech-debt): 后续可改为从配置读取，支持按产品类别差异化配置。）
+/// 即将过期的阈值天数（缺省 30 天）（批次 126 v8 复审 P2 修复：expiry_date 距当前时间 ≤ 此天数视为"即将过期"。）
 pub const EXPIRING_THRESHOLD_DAYS: i64 = 30;
 
-/// 滞销阈值天数（默认 90 天）
-/// v11 批次 144 P1-4/P1-5 新增：last_movement_date 距当前时间 > 此天数视为"滞销"。；当 last_movement_date 为 NULL 且 quantity_available > 0 时，也视为滞销；（有库存但从未发生过库存变动）。；TODO(tech-debt): 后续可改为从配置读取，支持按产品类别差异化配置。
+/// 滞销阈值天数（缺省 90 天）
+/// v11 批次 144 P1-4/P1-5 新增：last_movement_date 距当前时间 > 此天数视为"滞销"。；当 last_movement_date 为 NULL 且 quantity_available > 0 时，也视为滞销；（有库存但从未发生过库存变动）。
 pub const SLOW_MOVING_THRESHOLD_DAYS: i64 = 90;
+
+/// 即将过期阈值天数：环境变量 STOCK_EXPIRING_THRESHOLD_DAYS 覆盖，缺省 `EXPIRING_THRESHOLD_DAYS`。
+/// 非法值（非数字或 ≤0）回退缺省，不 panic。LazyLock 只读一次，避免逐行库存判定时重复读环境。
+pub fn expiring_threshold_days() -> i64 {
+    static VALUE: std::sync::LazyLock<i64> = std::sync::LazyLock::new(|| {
+        std::env::var("STOCK_EXPIRING_THRESHOLD_DAYS")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(EXPIRING_THRESHOLD_DAYS)
+    });
+    *VALUE
+}
+
+/// 滞销阈值天数：环境变量 STOCK_SLOW_MOVING_THRESHOLD_DAYS 覆盖，缺省 `SLOW_MOVING_THRESHOLD_DAYS`。
+/// 非法值（非数字或 ≤0）回退缺省，不 panic。LazyLock 只读一次。
+pub fn slow_moving_threshold_days() -> i64 {
+    static VALUE: std::sync::LazyLock<i64> = std::sync::LazyLock::new(|| {
+        std::env::var("STOCK_SLOW_MOVING_THRESHOLD_DAYS")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(SLOW_MOVING_THRESHOLD_DAYS)
+    });
+    *VALUE
+}
