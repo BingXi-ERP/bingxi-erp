@@ -8,7 +8,7 @@
 use rust_decimal::Decimal;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, NotSet, Order,
-    PaginatorTrait, QueryFilter, QueryOrder, Set,
+    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
 };
 use std::str::FromStr;
 use std::sync::Arc;
@@ -127,9 +127,29 @@ impl SupplierProductColorService {
         &self,
         req: CreateSupplierProductColorRequest,
     ) -> Result<supplier_product_color::Model, AppError> {
-        self.ensure_product_exists(req.supplier_product_id).await?;
-        self.ensure_color_unique(req.supplier_product_id, &req.color_no, None)
-            .await?;
+        // P3-4 修复：事务内对父表 supplier_product 行加 lock_exclusive 串行化同一商品下的
+        // 并发创建，再在事务内复查色号唯一并 insert（原 ensure_product_exists/
+        // ensure_color_unique 为裸连接查重，并发可落重复色号行）。
+        let txn = (*self.db).begin().await?;
+        supplier_product::Entity::find_by_id(req.supplier_product_id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| {
+                AppError::validation(format!("供应商商品 ID {} 不存在", req.supplier_product_id))
+            })?;
+
+        let duplicate = supplier_product_color::Entity::find()
+            .filter(supplier_product_color::Column::SupplierProductId.eq(req.supplier_product_id))
+            .filter(supplier_product_color::Column::ColorNo.eq(&req.color_no))
+            .one(&txn)
+            .await?
+            .is_some();
+        if duplicate {
+            return Err(AppError::business_displayable(
+                "该供应商色号在此商品下已存在，请勿重复创建",
+            ));
+        }
         let extra_cost = parse_extra_cost(req.extra_cost.as_deref())?;
 
         let now = chrono::Utc::now();
@@ -145,7 +165,8 @@ impl SupplierProductColorService {
             updated_at: Set(now),
             remarks: Set(None),
         };
-        let inserted = active.insert(&*self.db).await?;
+        let inserted = active.insert(&txn).await?;
+        txn.commit().await?;
         Ok(inserted)
     }
 

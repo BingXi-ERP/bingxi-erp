@@ -11,7 +11,7 @@
 use chrono::Utc;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, EntityTrait, Order, QueryFilter, QueryOrder,
-    QuerySelect, Set,
+    QuerySelect, Set, TransactionTrait,
 };
 
 use crate::models::product_color::{self, Entity as ProductColorEntity};
@@ -72,14 +72,25 @@ impl ProductService {
         crate::services::product_service::validate_product_color_extra_cost(input.extra_cost)?;
         // 色号唯一性前置判据：product_colors 建表只有 product_id 索引，库级没有
         // (product_id, color_no) 唯一约束，服务层此前也不查重，同一产品下重复色号会静默落多行。
-        // 表无约束则按仓内既有范式在服务层前置查重（供应商色号同范式），冲突点名色号外显；
-        // 不在这里补 DB 约束，存量重复行会把建约束的迁移直接挡在建库期。
-        use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
+        // P3-4 修复：事务内先对父表 product 行加 lock_exclusive（串行化同一 product_id 下的
+        // 并发创建），再在同一事务内复查 (product_id, color_no) 并 insert。并发请求 B 在 A
+        // 提交前被行锁阻塞，A 提交后 B 复查命中即拒绝，杜绝双行。不改 DB 约束（存量重复
+        // 行会挡建库期，见上方注释）。
         let color_no = input.color_no.clone();
+
+        // 事务 + 对父表 product 行加 lock_exclusive（串行化同一 product_id 下的并发创建）
+        let txn = (*self.db).begin().await?;
+        let _product_exists = crate::models::product::Entity::find_by_id(product_id)
+            .filter(crate::models::product::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("产品 {} 不存在", product_id)))?;
+
         let existing = product_color::Entity::find()
             .filter(product_color::Column::ProductId.eq(product_id))
             .filter(product_color::Column::ColorNo.eq(&color_no))
-            .one(&*self.db)
+            .one(&txn)
             .await?;
         if existing.is_some() {
             return Err(AppError::business_displayable(format!(
@@ -103,7 +114,8 @@ impl ProductService {
             updated_at: Set(Utc::now()),
         };
 
-        let result = active_model.insert(&*self.db).await?;
+        let result = active_model.insert(&txn).await?;
+        txn.commit().await?;
         Ok(result)
     }
 
