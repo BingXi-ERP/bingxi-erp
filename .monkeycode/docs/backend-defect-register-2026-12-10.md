@@ -122,7 +122,14 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 | `/api/v1/erp/currencies POST` | 后端 `currency_handler` 无 `create_currency`，币种只读+设本位币 | [frontend/src/api/currency.ts](file:///E:/work/bingxi/repo1/frontend/src/api/currency.ts) |
 | `/api/v1/erp/system-update/backups/* GET` | 后端仅有备份列表，无备份详情 | [frontend/src/api/system-update.ts](file:///E:/work/bingxi/repo1/frontend/src/api/system-update.ts) |
 
-- **状态**：待产品/后端确认（非静默豁免，已逐条登记）
+- **状态**：**已实现，待 #1442 合并**。核实证据：
+  - 后端 `create_currency` 与 `POST /currencies` 挂载已在 #1442 head（`5151c39ba`）落地，
+    并补了 code 唯一性前置校验与本位币互斥（同支一个事务内完成）。
+  - `routes/mod.rs:274` 已注册 `/system-update/backups/{id}`，`system_update_handler.rs::get_backup_task`
+    出参为 SystemBackup 对象；`frontend/e2e/flow/41-system-update-contract.spec.ts` 配套新增详情用例
+    （正项逐键对齐列表行 + 负项恒断 404），不是用 `test.skip` 绕开配对门。
+  - 合并前 main 的 `check-api-paths.mjs::KNOWN_GAPS:502,529` 仍在册，**不得提前摘除**，
+    否则该门会把这两条判成 A 类漂移。
 
 ---
 
@@ -248,8 +255,26 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 
 **后端整模块前端零调用（确认）**
 - `backend/src/routes/customer_portal.rs`：10 个路由，前端 API 目录零匹配（客户门户整模块未接线）
+  → **已接线 #1449**（Web 端 `/portal` 独立路由树 + 7 页 + 守卫准入 + `e2e/flow/655`）
 - `backend/src/routes/finance_alert.rs`：5 个路由，前端零调用（财务告警整模块未接线）
+  → **已接线 #1445(API) + #1448(UI)**（`/finance` 第三个业务 tab + `e2e/flow/654`）
 - `collection_task`/`environmental_tax`/`contract_signature`：各有 1 处前端引用，需核实是否为完整接线（非整模块缺失）
+  → 已核实完成，非缺口（见修复任务规划 T-23/T-24/T-25）
+
+## 待用户裁定的修复项（2026-12-10 批次 5 调查产出）
+
+这四项已完成取证，**结论是"动之前必须有口径裁定"**，不作为可直接开工的待办：
+
+| 项 | 取证结论 | 待裁内容 |
+|----|---------|---------|
+| T-08 交货周期测算 | 现算法是 `estimate_production_days`（`purchase_delivery_calculator.rs:145-169`）按订购量硬分档（>1000→5 / >500→3 / >100→2 / 其余1，多行取 max×1.2）；`OrderItemInfo.product_id` 完全未用。数据源齐备：`purchase_orders.order_date`/`actual_delivery_date`（后者由 `purchase_receipt_private.rs:172-219` 收货回写），另有 `product_supplier_mappings.lead_time` 人工列 | 用供应商×物料历史均值、用录入 lead_time、还是保留分档为设计口径。**注意**：`e2e/enhanced/513-*.spec.ts:44,56-72` 逐值锁死 `avg_lead_time_days=7`、10件→1、60/501→3、建议到货日，且 `backend/tests/contract_wave4_purchase_delivery_status_test.rs:299-314` 用源码扫描锁住该 SQL 形态——改口径必须同步改这两处断言，属改客户可见交期建议算法 |
+| T-09 库存周转平均库存 | `ai/rec.rs:439` 确实用当前库存快照充当平均库存，但 `get_inventory_turnover`/`build_turnover_results` **全仓零调用方**，`ai/mod.rs:82` 的结果结构体挂 `#[allow(dead_code, reason="预留…待接入")]`；前端展示的 `turnover_rate` 来自另一实现（`dashboard_service.rs:1014` 裸 SQL）。可用数据源存在：`inventory_transactions.quantity_before_meters/after_meters + created_at`，且 `services/report/ds.rs:1239-1339` 已有期初期末均值口径可参照 | 删除死代码（符合"占位模块应删"先例）、还是按 ds.rs 口径重算并接入（顺带统一 rec.rs 用中文流水类型串 vs ds.rs 用 `SALES_DELIVERY` 的词表不一致）。仅"改算法不接入"= 空转，不建议 |
+| T-11 回滚后健康检查 | 同进程内**不可实现**：`system_update_handler.rs:612` 的 `maybe_schedule_restart` 之后 `process::exit(0)`(:201)，回滚成功即自退；`apply.rs` 内部回滚时进程仍是旧代码。现成探活已在 CLI 独立进程侧（`cli/util/upgrade.rs:216-228` 15 次重试、`:714-730 start_and_health_check`）。健康端点本身齐备：`handlers/health_handler.rs:82/320/350` + 路由 `routes/mod.rs:586-595` + 白名单 `middleware/public_routes.rs:13-20`。既有测试全是权限面，无一条断言回滚后探活 | 探活放部署后置门禁（复用 CLI）、还是只补 handler 返回契约 + 前端"需重启后人工确认"提示、还是做启动期自报健康。服务内新造 HTTP 自探属重复建设 |
+| T-12 细码单总重量 | `codex_sheet.rs:297` 注释称"本切片无数据源留空"，但并非本质无解：`sales_delivery_item` 只有 `quantity`(米) 无重量列；可经 `stock_id` 取 `inventory_stock.quantity_kg`（实测），或用 `product.width × gram_weight × 米数` 经 `utils/dual_unit_converter.rs:10-29 meters_to_kg` 折算。**硬约束**：`piece_domain_service.rs:502` 明令不得拿标称克重/幅宽兜底实测重量，且 `product.width`/`gram_weight` 均为 `Option`。另注意打印正文英文键名与字典序是 E2E 锁契约（`e2e/flow/497-color-card-print-docx-face.spec.ts:14-15,49-58,268-277`），可动的只有中文版式文案与取值注入 | 定"取不到实测重量时留空还是点名报错"，再决定接哪条路径；不得填 0 造数 |
+
+**已在不需裁定的前提下落地的两项**：细码单抬头电话改取公司档案（#1450），
+`advanced/index.vue` 三个伪懒加载器摘除（#1450，T-19 原判定"补一行调用即可"经查不成立，
+已改记为设计形态）。
 
 **E2E 显式 skip（合理环境限制，非缺陷，但需部署环境人工验证）**
 - `frontend/e2e/flow/41-system-update-contract.spec.ts:188`：`/system-update/check` release_notes 内容核验 —— 依赖 api.github.com 外网，CI 不可测
