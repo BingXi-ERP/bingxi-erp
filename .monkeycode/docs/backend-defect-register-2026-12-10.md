@@ -1,0 +1,167 @@
+# 后端缺陷台账 — 2026-12-10 深度体检
+
+> 本文档汇总 2026-12-10 对 `main`（基线 `6214e598f`）的全方位深度体检发现。
+> 所有条目均可复现，证据含 `文件:行号`。状态列：`确证` / `待核实` / `已核实良性` / `已修复`。
+> 维护规则：修复时更新状态并补一行「处理记录（PR/commit）」，不删除历史条目。
+
+## 元信息
+
+| 项 | 值 |
+|----|-----|
+| 基线 | `origin/main` @ `6214e598f` |
+| 体检日期 | 2026-12-10 |
+| 方法 | 静态扫描（node 脚本切分 `#[cfg(test)]`）+ 关键点人工取证 + 本地门禁实跑 |
+| 范围 | 后端 handler 199 / service 454 / model 372 / route 47 / 迁移 70 域 144 子迁移；前端 view 380 / api 127 / E2E 659 |
+| 边界 | 后端类型编译与 E2E 运行时真绿依赖远程 CI（本地不可跑） |
+
+## 问题总览
+
+| 级别 | 数量 | 说明 |
+|------|------|------|
+| P0 | 0 | 无 |
+| P1 | 0 | 无 |
+| P2 | 1 类（6 域） | 生产域状态机 TOCTOU 并发，偏离既定标准范式 |
+| P3 | 3 | 脆弱写法，当前安全但易随 schema 变化出错 || P4 | 2 | 已登记功能缺口 / 历史勘误 |
+| ENV | 1 | Windows 本地工具链路径限制 |
+
+---
+
+## P2 — 生产域状态机 TOCTOU 并发（系统性，6 域）
+
+### 判定依据：偏离既定标准范式
+
+本项目**正确的并发状态变更范式**（标杆，已实现）：
+
+```rust
+// sales_contract_service.rs:617-687（so/contract/delivery/order_crud/ap_invoice/
+// purchase_receipt/production_order/quotation/voucher/ar/po/inv 均遵循）
+let txn = db.begin().await?;
+let model = Entity::find_by_id(id).lock_exclusive().one(&txn).await?...; // 行锁读
+if model.status != EXPECTED { return Err(...); }                         // 校验
+update(model).exec(&txn).await?;                                         // 同事务写
+txn.commit().await?;
+```
+
+**缺陷范式**（以下 6 域，独立读 + 应用层校验 + 无条件 update，无事务无锁）：
+
+```rust
+let model = self.get_by_id(id).await?;        // 独立查询，无锁
+if model.status != EXPECTED { return Err(...); } // 校验基于过期快照
+active.status = Set(NEXT);
+active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带 status
+```
+
+### P2-1 `dye_batch` 回修单（已详细取证）
+
+- **位置**：[rework.rs:164-196](file:///E:/work/bingxi/repo1/backend/src/services/dye_batch_state_machine_ops/rework.rs#L164)（complete_rework / cancel_rework）、approve/start 同模式（:127-161）；handler 无事务 [dye_batch_state_machine_handler.rs:318-350](file:///E:/work/bingxi/repo1/backend/src/handlers/dye_batch_state_machine_handler.rs#L318)
+- **并发场景**：complete_rework（IN_PROGRESS→COMPLETED）与 cancel_rework（非终态→CANCELLED）同时读 IN_PROGRESS 通过校验，后写覆盖先写 → 已完成回修单被取消
+- **影响**：单条状态错乱（lost update），非批量损坏
+- **修复**：update 加 `WHERE id=? AND status=expected` 乐观锁并检查 affected_rows；或 handler 包 `begin()+lock_exclusive`
+- **状态**：确证
+
+### P2-2 其余 5 个 0 锁域（逐点核实结果）
+
+| ID | 域 | 已核实方法（均为"独立读→校验→无条件 update"，无 lock_exclusive） | handler txn | service lock | 状态 |
+|----|-----|------|-------------|--------------|------|
+| P2-2 | `chemical_ops` | [requisition.rs:204-267](file:///E:/work/bingxi/repo1/backend/src/services/chemical_ops/requisition.rs#L204) `approve/issue/close/cancel`（仅 create 有 txn） | 0 | 0 | 确证 |
+| P2-3 | `energy_ops` | [allocation_record.rs](file:///E:/work/bingxi/repo1/backend/src/services/energy_ops/allocation_record.rs#L275) `delete/confirm/cancel`；[consumption.rs](file:///E:/work/bingxi/repo1/backend/src/services/energy_ops/consumption.rs#L400) `delete/confirm/cancel` | 0 | 0 | 确证 |
+| P2-4 | `wage_ops` | [record.rs:141-190](file:///E:/work/bingxi/repo1/backend/src/services/wage_ops/record.rs#L141) `delete/confirm/cancel`。**confirm 额外高危**：状态校验无锁且副作用（过账/凭证生成）在状态写入前，并发双确认可**双过账** | 0 | 0 | 确证（confirm 含副作用放大） |
+| P2-5 | `flow_card_ops` | [card_state.rs:100-145](file:///E:/work/bingxi/repo1/backend/src/services/flow_card_ops/card_state.rs#L100) `start_inspecting/complete/ship/...` 全状态机方法 TOCTOU（create/feedback 有 txn，状态机无） | 0 | 0 | 确证 |
+| P2-6 | `outsourcing_ops` | [order.rs:530-575](file:///E:/work/bingxi/repo1/backend/src/services/outsourcing_ops/order.rs#L530) `issue_order`：状态读在 txn 外+无锁（虽有 txn+CAS 占用匹号下游防护）；[order.rs:663-720](file:///E:/work/bingxi/repo1/backend/src/services/outsourcing_ops/order.rs#L663) `settle` 同模式；`close_order`/`cancel`（非占用分支）纯 TOCTOU 无 txn 无锁 | 0 | 部分 | 确证（混合：部分有 txn 但状态门在 txn 外） |
+
+> 全域分级：**有锁正确** `ar(9/26/3), ar_ops(7/11/6), inv(8/7/13), so(16/29/17), voucher_ops(7/19/6), quotation_ops(3/5/2), lab_dip_ops(4/2/2), customer_ops(6/10/1), crm(11/3/1), purchase_receipt_ops(10/21/*), ap_invoice_ops(8/15/*), production_order_ops(10/17/*), fixed_asset(*/lock成对/*)`。
+> **缺陷**：dye_batch / chemical / energy / wage / flow_card / outsourcing（上表）。`production_recipe_ops.delete`（[recipe_crud.rs:264-273](file:///E:/work/bingxi/repo1/backend/src/services/production_recipe_ops/recipe_crud.rs#L264)）有 txn 但状态读无 lock_exclusive（低危，删除冲突）。`lab_dip_ops`/`quotation_ops` 关键路径已核实有 `begin+lock_exclusive`。
+
+---
+
+## P3 — 脆弱写法（当前安全，schema 变化即出错）
+
+### P3-1 四处 "Model→ActiveModel 后 unwrap"
+
+| 位置 | 写法 | 当前安全原因 | 风险 |
+|------|------|------------|------|
+| [role_change_approval_service.rs:228](file:///E:/work/bingxi/repo1/backend/src/services/role_change_approval_service.rs#L228) | `active.current_level.clone().unwrap()` | Model `current_level: i32`（非 Option） | 列改可空即 panic |
+| [sku_mapping_service.rs:612](file:///E:/work/bingxi/repo1/backend/src/services/sku_mapping_service.rs#L612)（+613/617） | `active.is_primary.unwrap()` 等 | `is_primary:bool`/`priority:i32`/`is_enabled:bool` 非 Option | 同上 |
+| [supplier_product_color_service.rs:169](file:///E:/work/bingxi/repo1/backend/src/services/supplier_product_color_service.rs#L169) | `active.is_enabled.unwrap()` | `is_enabled: bool` | 同上 |
+| [supplier_product_service.rs:171](file:///E:/work/bingxi/repo1/backend/src/services/supplier_product_service.rs#L171) | `active.is_enabled.unwrap()` | `is_enabled: bool` | 同上 |
+
+- **修复**：改 `unwrap_or_default()` 或用 `if let ActiveValue::Unchanged(v)/Set(v)` 取默认
+- **状态**：确证（脆弱，非现存 bug）
+
+### P3-2 `crm/opp.rs` 守卫变量与 unwrap 变量不一致
+
+- **位置**：[opp.rs:1051-1054](file:///E:/work/bingxi/repo1/backend/src/services/crm/opp.rs#L1051)
+- **描述**：`if let (Some(_s), Some(_e)) = (start_dt, end_dt)` 守卫 `start_dt`，却 `.unwrap()` 的是 `start_date`/`end_date`。因 [opp.rs:972-984](file:///E:/work/bingxi/repo1/backend/src/services/crm/opp.rs#L972) 的 `match (Some,Some)=>(Some,Some)` 保证二者等价，当前**安全**。
+- **修复**：unwrap `_s`/`_e`（即 `start_dt`/`end_dt`），使名实一致，降低误读
+- **状态**：确证（可读性/可维护性）
+
+### P3-3 `rls_dept` 回滚空实现（历史勘误，已发布不可改写）
+
+- **位置**：[rls_dept/mod.rs:232-237](file:///E:/work/bingxi/repo1/backend/migration/src/domain/rls_dept/mod.rs#L232)（注释称"恢复 finance 域原策略"，函数体实为 `Ok(())`）
+- **影响**：该迁移不可回滚，仅可前向修复；已在 [rls_dept_user_sync/mod.rs](file:///E:/work/bingxi/repo1/backend/migration/src/domain/rls_dept_user_sync/mod.rs) 头注释固化事实
+- **修复**：不改写已发布迁移；如需回滚走前向修复（重跑 finance 域策略段或手工 DROP/CREATE POLICY）
+- **状态**：确证（已知不可逆，文档已记录）
+
+### P3-4 产品色号/供应商色号 并发重复（无 DB 唯一约束 + 查重无锁）
+
+- **位置**：[product_ops/color.rs:63-104](file:///E:/work/bingxi/repo1/backend/src/services/product_ops/color.rs#L63)（`create_product_color` 独立 `find().one()` 查重后独立 `insert`，无事务无锁）；注释自陈"供应商色号同范式"（`supplier_product_color_service` 同模式）
+- **风险**：`product_colors(product_id, color_no)` 库级**无**唯一约束（注释明确不补，因存量重复会挡建约束），并发两请求同时通过查重 → 静默落重复色号行
+- **对比**：客户手工编码查重走**事务内 `lock_exclusive`**（[customer_ops/crud.rs:46](file:///E:/work/bingxi/repo1/backend/src/services/customer_ops/crud.rs#L46) 正确范式），色号查重未加锁
+- **修复**：查重查询纳入事务 + `lock_exclusive`（照 customer 范式），或补 `(product_id, color_no)` 部分唯一约束（需先清存量重复）
+- **状态**：确证（P3，低概率并发，影响为重复主数据行而非状态错乱）
+
+---
+
+## P4 — 已登记功能缺口 / 文档
+
+### P4-1 两条前端调用无后端实现（check-api-paths 显式登记）
+
+| 前端调用 | 原因 | 位置 |
+|---------|------|------|
+| `/api/v1/erp/currencies POST` | 后端 `currency_handler` 无 `create_currency`，币种只读+设本位币 | [frontend/src/api/currency.ts](file:///E:/work/bingxi/repo1/frontend/src/api/currency.ts) |
+| `/api/v1/erp/system-update/backups/* GET` | 后端仅有备份列表，无备份详情 | [frontend/src/api/system-update.ts](file:///E:/work/bingxi/repo1/frontend/src/api/system-update.ts) |
+
+- **状态**：待产品/后端确认（非静默豁免，已逐条登记）
+
+---
+
+## ENV — 本地环境限制
+
+### ENV-1 Windows `cargo fmt --all` 路径超长
+
+- **现象**：`cargo fmt --all -- --check` 报 `os error 206 文件名或扩展名太长`
+- **影响**：仅本地；CI（Linux）不受影响。本地可用 `rustfmt --edition 2021 --check <file>` 逐文件替代
+- **状态**：环境事实（非代码缺陷）
+
+---
+
+## 已核实良性（防止后续重复排查，含证据）
+
+| 项 | 结论 | 证据 |
+|----|------|------|
+| 生产代码 unwrap/expect | 57 处，**零可被外部输入触发 panic** | 4 处高危全部验证安全（见 P3-1/2）；其余为常量正则/NaiveTime 0 点/HeaderValue/前置守卫/fail-closed 校验；测试代码 398 处已排除 |
+| 单据号生成并发 | 健壮 | `pg_advisory_xact_lock` + `lock_exclusive` + `max(...)+1` + UNIQUE 冲突重试同事务（[number_generator.rs:243-434](file:///E:/work/bingxi/repo1/backend/src/utils/number_generator.rs#L243)） |
+| 库存扣减超卖 | 教科书级双保险 | `SELECT ... FOR UPDATE` + 防御性 `UPDATE WHERE quantity_available >= 扣减量`（[so/delivery_ops/inventory.rs:270-329](file:///E:/work/bingxi/repo1/backend/src/services/so/delivery_ops/inventory.rs#L270)） |
+| 凭证/工资/委外无行级范围门 | 业务正确 | 权限键 RBAC 保护（`vouchers:read`→会计/财务经理；`wages:read`→cost_accountant；`outsourcing-orders:read`→成本会计需全量核算），集中调度/核算岗需全量视图 |
+| 销售域数据范围 | 四重保护 | handler 8+ 处 `to_data_scope_context` + service `apply_department_scope`+`check_resource_owner` + RLS（sales_orders 在 RLS 5 表内） |
+| crm 域 23 处 f64 | 无金额泄漏 | 全为转化率 `*100.0` / RFM 评分 / 分档阈值，非金额传输 |
+| 静默失败 `let _=` | 良性 | 全局 5 处 `let _=...await?` 均带 `?` 传播；2 处真吞错（慢查询告警"尽力而为"、调度任务内部已写台账+`tracing::warn`） |
+| model 层金额 f64 | 无 | 仅 trend 百分比 / progress / execution_time 等度量值用 f64 |
+| 数据库迁移完整性 | 98% 健康 | 74/74 域 up+down、144/144 子迁移完整、80 迁移名唯一、链序正确、231 处 RAISE EXCEPTION 守卫、93 处 ON CONFLICT |
+| 静态门禁 | 全绿 | check-i18n/contract/envelope/route-mount/route-snapshot(1852端点)/api-paths/api-request + vue-tsc(Exit 0) |
+| CI 门禁完整性 | 100% | 28 个 job 全部在 `ci-cleanup-retry.needs`，无遗漏无多余 |
+| **auth 鉴权核心** | 健壮 | Argon2 密码哈希（[auth.rs:145](file:///E:/work/bingxi/repo1/backend/src/services/auth_service_ops/auth.rs#L145)）+ JWT jti 黑名单/用户级吊销/登出与刷新旋转吊销/middleware 每请求校验（[jti.rs:1-18](file:///E:/work/bingxi/repo1/backend/src/services/auth_service_ops/jti.rs#L1)）+ per-IP/per-username 双阈值登录锁定、DB 错误 fail-safe 不放行（[auth_handler.rs:639-667](file:///E:/work/bingxi/repo1/backend/src/handlers/auth_handler.rs#L639)） |
+| **AP/AR 资金勾稽** | 双侧对称健康 | 自动核销 `min(remaining, unpaid)` 贪心双递减不超核销（[ap_verification_service.rs:202](file:///E:/work/bingxi/repo1/backend/src/services/ap_verification_service.rs#L202)、[ar/collection.rs:361](file:///E:/work/bingxi/repo1/backend/src/services/ar_ops/collection.rs#L361)）；AP 手工核销显式 `verify_amount > unpaid_amount` 拒绝超核销（[ap_verification_service.rs:445](file:///E:/work/bingxi/repo1/backend/src/services/ap_verification_service.rs#L445)） |
+| **采购收货勾稽** | 健壮 | 超收按 `订单量×(1+容差)` 上界界外拒绝且点名（[purchase_receipt_ops/crud.rs:201-268](file:///E:/work/bingxi/repo1/backend/src/services/purchase_receipt_ops/crud.rs#L201)）；总额=Σ明细 Decimal 累加；**create/update/delete/明细操作均 `begin()+lock_exclusive` 成对**（crud/items 全路径） |
+| **正确范式对照域** | 事务+锁成对 | `so`/`sales_contract`/`ap_invoice_ops`/`ar`/`ar_ops`/`po`/`inv`/`voucher_ops`/`quotation_ops`/`production_order_ops`/`purchase_receipt_ops`/`fixed_asset`/`lab_dip_ops`/`customer_ops`/`crm` 均有 `begin()+lock_exclusive`（脚本+抽样验证） |
+
+---
+
+## 后续深挖计划（尚未逐点人工定性的域）
+
+以下域已完成机械扫描（无 P0/P1 信号，多为分析类 f64 合理或已有充分锁/门），待逐点人工深审：
+`ai`、`bi_analysis_ops`、`report`、`import_export_ops`、`init_service_ops`、`event_bus_ops`、`product_ops`、`customer_ops`、`lab_dip_ops`、`purchase_receipt_ops`、`quotation_ops`、`production_order_ops`、`production_recipe_ops`、`business_mode_ops`、`inventory_finance_bridge_ops`、`fixed_asset`、`security`、`print_service`/`print_dispatch`（#1437 已修导出根因，待回归确认）。
+
+**已完成深挖**：`auth`（鉴权核心）、`ap_invoice_ops`（资金勾稽）、`so`/`sales_contract`（数据范围+锁范式标杆）、`outsourcing`/`voucher`/`wage`（无行级门业务正确性）、`dye_batch`/`chemical_ops`（TOCTOU 取证）。
+
+优先顺序：`purchase_receipt_ops`（收货勾稽）→ `product_ops`/`customer_ops`（主数据唯一性）→ 其余。
