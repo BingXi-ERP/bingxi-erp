@@ -416,7 +416,7 @@ impl super::PrintService {
         &self,
         id: i32,
     ) -> Result<PrintData, AppError> {
-        use crate::models::purchase_contract;
+        use crate::models::{contract_clause, purchase_contract};
 
         let record = purchase_contract::Entity::find_by_id(id)
             .one(&*self.db)
@@ -489,6 +489,27 @@ impl super::PrintService {
             "status".to_string(),
             serde_json::json!(record.status.clone()),
         );
+
+        // 签约固化的条款快照：按 sort 逐条写入 clauses 段，docx 渲染为其独立段落。
+        // 模板后续改版不影响这里读到的 body_rendered（已固化的成品文本）。
+        let clause_rows = contract_clause::Entity::find()
+            .filter(contract_clause::Column::ContractKind.eq("purchase"))
+            .filter(contract_clause::Column::ContractId.eq(id))
+            .order_by(contract_clause::Column::Sort, Order::Asc)
+            .all(&*self.db)
+            .await?;
+        let clauses: Vec<serde_json::Value> = clause_rows
+            .iter()
+            .map(|c| {
+                serde_json::json!({
+                    "title": c.title,
+                    "body": c.body_rendered,
+                })
+            })
+            .collect();
+        if !clauses.is_empty() {
+            data.insert("clauses".to_string(), serde_json::json!(clauses));
+        }
 
         Ok(PrintData {
             template: "purchase_contract".to_string(),

@@ -148,6 +148,13 @@ export const PERMISSIONS = {
   // 列表页打印入口只做浏览器本地打印、不落后端端点，门控取读面键 SALES_CONTRACT_READ
   SALES_CONTRACT_EXPORT: 'sales-contracts:export',
 
+  // 合同模板体系（后端资源：contract-templates；14 端点动作由方法与末段派生）
+  CONTRACT_TEMPLATE_READ: 'contract-templates:read',
+  CONTRACT_TEMPLATE_CREATE: 'contract-templates:create',
+  CONTRACT_TEMPLATE_UPDATE: 'contract-templates:update',
+  CONTRACT_TEMPLATE_DELETE: 'contract-templates:delete',
+  CONTRACT_TEMPLATE_APPROVE: 'contract-templates:approve',
+
   // 生产工单（后端资源：production-orders；URL /production/production-orders/orders/{id}，
   // production 与 production-orders 是双层模块前缀、资源名落第五段 orders 再经消歧映射
   // 回权威名 production-orders，动作按方法派生）

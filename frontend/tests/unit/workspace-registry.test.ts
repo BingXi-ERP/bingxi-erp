@@ -19,7 +19,7 @@ import {
 import { readFrontendSource } from './route-source';
 
 describe('业务工作台注册表', () => {
-  it('全站收敛为 32 个业务工作台', () => {
+  it('全站收敛为 33 个业务工作台', () => {
     expect(Object.keys(WORKSPACES).sort()).toEqual(
       [
         '/advanced',
@@ -29,6 +29,7 @@ describe('业务工作台注册表', () => {
         '/bpm',
         '/business-trace',
         '/color-cards/list',
+        '/contract-templates',
         '/customer',
         '/dashboard',
         '/dye-batch',
@@ -71,7 +72,7 @@ describe('业务工作台注册表', () => {
     );
     expect(missing).toEqual([]);
     const tabModules = TRAVERSAL_MODULES.filter(module => module.route.includes('?workspace_tab='));
-    expect(tabModules).toHaveLength(120);
+    expect(tabModules).toHaveLength(121);
     expect(new Set(tabModules.map(module => module.id)).size).toBe(tabModules.length);
   });
 

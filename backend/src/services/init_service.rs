@@ -77,6 +77,9 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     // `init_service_ops/permission.rs` 的仓储执行岗分组，存量库同口径补授见迁移
     // `scan_receipt_grant` 域。
     "scan-receipt",
+    // ===== 合同模板域 =====
+    // 合同模板体系（模板主数据 + 条款项 + 逐条法务复核），handler 注释与 URL 段同源。
+    "contract-templates",
     // ===== 销售域 =====
     "orders",
     "fabric-orders",

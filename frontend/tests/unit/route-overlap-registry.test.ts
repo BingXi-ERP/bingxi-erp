@@ -71,7 +71,7 @@ const collisionGroups = [...stemGroups.entries()].filter(([, paths]) => paths.le
 
 describe('重叠入口登记册', () => {
   it('解析器有效且登记册非空（防塌缩成空集后假绿）', () => {
-    expect(entries).toHaveLength(32);
+    expect(entries).toHaveLength(33);
     expect(routablePaths.has('/dashboard')).toBe(true);
     expect(routablePaths.has('/login')).toBe(false);
     expect(ROUTE_OVERLAPS.length).toBeGreaterThan(0);

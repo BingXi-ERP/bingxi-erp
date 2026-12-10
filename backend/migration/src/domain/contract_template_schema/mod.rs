@@ -34,6 +34,7 @@ mod m0115_create_clause_library;
 mod m0116_create_contract_template_clauses;
 mod m0117_create_contract_clauses;
 mod m0118_add_contract_main_clause_columns;
+mod m0119_seed_contract_templates;
 
 /// 合同类别词表,十类,与模板清单逐一对应。
 /// 内销销售 出口销售 面料与纱线采购 辅料与包装物采购 外协加工 染整加工
@@ -89,11 +90,16 @@ impl MigrationTrait for Migration {
         m0118_add_contract_main_clause_columns::Migration
             .up(manager)
             .await?;
+        m0119_seed_contract_templates::Migration.up(manager).await?;
         Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        // 逆序回滚。先撤补列,再按外键反向逐张删表,不留半张表在库里。
+        // 逆序回滚：m0119 种子侧为显式 no-op（不回收种子行，存量交只读探测人工处置），
+        // 其余按外键反向逐张撤表结构（DROP 表/索引）。
+        m0119_seed_contract_templates::Migration
+            .down(manager)
+            .await?;
         m0118_add_contract_main_clause_columns::Migration
             .down(manager)
             .await?;

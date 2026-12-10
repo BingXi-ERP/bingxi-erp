@@ -86,6 +86,7 @@ const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
   '/users': ['users', 'roles', 'departments', 'company', 'security'],
   '/permissions': ['permissions', 'fields', 'data', 'governance'],
   '/print-templates': ['templates', 'targets', 'export-approvals'],
+  '/contract-templates': ['main'],
   '/notification': [
     'notifications',
     'oa',
@@ -161,6 +162,15 @@ const BASE_TRAVERSAL_MODULES: TraversalModule[] = [
   { id: 'sales-analysis', route: '/sales-analysis', domain: 'sales', tier: 'C', noCreate: true },
   { id: 'quotations', route: '/quotations', domain: 'sales', tier: 'B', listApi: '/quotations' },
   { id: 'quotations-new', route: '/quotations/new', domain: 'sales', tier: 'B', noCreate: true },
+  // 合同模板为法务条款复核与启用的只读管理页，新建断言跳过
+  {
+    id: 'contract-templates',
+    route: '/contract-templates',
+    domain: 'sales',
+    tier: 'A',
+    listApi: '/contract-templates',
+    noCreate: true,
+  },
   // 本清单不登记 after-sales 模块：src/router/index.ts 无 /after-sales 路由，
   // 直达该地址人人 404。售后业务面真实入口是 /sales-returns 页面与
   // /custom-orders/{id}/after-sales/* 后端端点（打印族见 endpoints.config）。
