@@ -165,3 +165,49 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 **已完成深挖**：`auth`（鉴权核心）、`ap_invoice_ops`（资金勾稽）、`so`/`sales_contract`（数据范围+锁范式标杆）、`outsourcing`/`voucher`/`wage`（无行级门业务正确性）、`dye_batch`/`chemical_ops`（TOCTOU 取证）。
 
 优先顺序：`purchase_receipt_ops`（收货勾稽）→ `product_ops`/`customer_ops`（主数据唯一性）→ 其余。
+
+---
+
+## 未完成/半成品功能清单（2026-12-10 深度扫描）
+
+> 来源：3 个 Explore 子代理并行深挖（未完成标记/API 契约缺口/数据库与功能域半成品）。
+> 本清单记录"存在但没做完"的功能，供后续排期；与前述 P0-P3 缺陷分开管理。
+
+### A. 高价值半成品（真功能缺失/假数据）
+
+| 位置 | 问题 | 分类 |
+|------|------|------|
+| `backend/src/services/supplier_service.rs:1459` | `item_count: 0 // TODO: 查询明细数量`，采购历史明细数硬编码假值 | 假数据 |
+| `frontend/src/components/BatchActions.vue:136,146,153` | 默认批量删除/审批/编辑 handler 均为空函数，未传自定义 actions 时点击无效 | 空实现 |
+| `frontend/src/api/currency.ts:47-49` | POST `/currencies` 前端定义，后端 `currency_handler.rs` 无 create_currency、routes/finance.rs 无此路由 | API 缺口 |
+| `frontend/src/api/system-update.ts:149-150` | GET `/backups/{id}` 前端定义，后端 system.rs 无详情路由 | API 缺口 |
+| `backend/src/api/contract-template.ts:98,101,104,107,110,116,122,135` | 合同模板 8 个写 API 前端零调用（视图只接了列表/详情/activate） | 未接线 |
+| `backend/src/routes/customer_portal.rs:27-40` | 客户门户 10 端点（订单/退货/支付/对账/产品/色卡/dashboard）前端无 API 文件、零调用 | 整模块未接线 |
+| `backend/src/routes/finance_alert.rs:26-40` | 财务告警 6 端点前端零调用 | 整模块未接线 |
+| `backend/src/routes/production.rs:719,727` + `models/dto/capacity_dto.rs:11,27` | 产能两路由前端零调用；AvailableCapacity/CapacityOverloadAlert DTO 前端 capacity.ts 无定义 | 双缺口 |
+
+### B. 中价值（简化实现/字段缺失）
+
+| 位置 | 问题 |
+|------|------|
+| `backend/src/handlers/slow_query_handler.rs:360` | 采集阈值硬编码 100ms/100 行，TODO 从 AppState 读 |
+| `backend/src/services/purchase_delivery_calculator.rs:62` | 交货周期按"物料复杂度"简化，非真实测算 |
+| `backend/src/services/ai/rec.rs:439` | 平均库存取当前库存，周转率失真 |
+| `backend/src/services/report/exp.rs:52` | Excel 导出"简化实现"手拼 xlsx |
+| `backend/src/services/system_update_ops/backup.rs:138` | 回滚后无健康检查，TODO 自动探活 |
+| `backend/src/services/print_service/codex_sheet.rs:43,297` | 电话、总重量占位留空 |
+| `backend/src/services/fixed_asset_service.rs:72-85` vs `frontend/src/api/asset.ts:7-37` | salvage_rate/depreciable_value/monthly_depreciation/in_service_date 等 8 字段前端未定义 |
+| `backend/src/handlers/login_security_handler.rs:90` vs `frontend/src/api/security.ts:45-53` | location 字段前端未定义 |
+
+### C. 低价值（占位模块/技术债 TODO）
+
+- `backend/src/services/so/price.rs:3`：纯占位模块（专属价目表/批量调价/价格审批未实现）
+- `backend/src/handlers/business_mode_handler.rs:71,76`、`outsourcing_handler.rs:78`：空查询参数结构体
+- `frontend/src/views/advanced/index.vue:102,104,105`：ai/recipe/quality 三个 tab 懒加载空函数
+- Redis 缓存一致性（`middleware/auth.rs:48`）、Mutex 迁移（`utils/di_container.rs:9`）、`stock_alert.rs:57,61` 阈值配置化
+- `backend/src/routes/collection_task.rs:27-36`（催收写端点）、`environmental_tax.rs:13-21` 前端零调用
+
+### 排除项（避免误报）
+- 生产代码无 `todo!()`/`unimplemented!()` 实际调用
+- `textile_safety` 28 端点零调用为误报（前端用自建 axios 实例，`request.*` 扫描器看不见）
+- 迁移 down 的显式 no-op 为设计性行为，非半成品
