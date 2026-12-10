@@ -167,8 +167,9 @@ impl SupplierProductService {
         self.ensure_code_unique(req.supplier_id, &req.product_code, Some(id))
             .await?;
 
+        // 从 Model 直接读原启用位（字段非 Option），避免 ActiveValue::unwrap 脆弱写法。
+        let cur_enabled = existing.is_enabled;
         let mut active: supplier_product::ActiveModel = existing.into();
-        let cur_enabled = active.is_enabled.unwrap();
         active.supplier_id = Set(req.supplier_id);
         active.product_code = Set(req.product_code);
         active.product_name = Set(req.product_name);

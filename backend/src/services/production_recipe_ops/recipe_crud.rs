@@ -9,8 +9,8 @@
 
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, Set,
-    SqlErr, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
+    Set, SqlErr, TransactionTrait,
 };
 
 use crate::models::production_recipe::{
@@ -261,14 +261,22 @@ impl ProductionRecipeService {
     }
 
     /// 软删除大货处方（仅 draft 状态可删除）
+    /// P3 修复：软删状态门与 update 同事务并经 lock_exclusive 串行化（原 get_by_id 裸读 + 裸 update）。
     pub async fn delete(&self, id: i32) -> Result<(), AppError> {
-        let model = self.get_by_id(id, None).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RecipeEntity::find_by_id(id)
+            .filter(production_recipe::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("大货处方 {} 不存在", id)))?;
         Self::validate_can_delete(&model.status)?;
 
         let mut active: RecipeActiveModel = model.into();
         active.is_deleted = Set(true);
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        active.update(&*self.db).await?;
+        active.update(&txn).await?;
+        txn.commit().await?;
         Ok(())
     }
 

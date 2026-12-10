@@ -1048,10 +1048,10 @@ impl CrmService {
                 sales_quotation::Column::CreatedBy,
             );
         }
-        if let (Some(_s), Some(_e)) = (start_dt, end_dt) {
+        if let (Some(s), Some(e)) = (start_dt, end_dt) {
             quot_q = quot_q
-                .filter(sales_quotation::Column::QuotationDate.gte(start_date.unwrap()))
-                .filter(sales_quotation::Column::QuotationDate.lte(end_date.unwrap()));
+                .filter(sales_quotation::Column::QuotationDate.gte(s.date_naive()))
+                .filter(sales_quotation::Column::QuotationDate.lte(e.date_naive()));
         }
         let quotation_count = quot_q.count(&*self.db).await?;
 

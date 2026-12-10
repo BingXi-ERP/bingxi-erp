@@ -603,18 +603,23 @@ impl SkuMappingService {
 
         self.validate_refs(&input).await?;
 
+        // 从 Model 直接读原值（字段非 Option），避免 ActiveValue::unwrap 脆弱写法；
+        // 语义不变：入参未给时保留原值。
+        let cur_is_primary = existing.is_primary;
+        let cur_priority = existing.priority;
+        let cur_is_enabled = existing.is_enabled;
         let mut active: product_supplier_mapping::ActiveModel = existing.into();
         active.product_id = Set(input.product_id);
         active.product_color_id = Set(input.product_color_id);
         active.supplier_id = Set(input.supplier_id);
         active.supplier_product_id = Set(input.supplier_product_id);
         active.supplier_product_color_id = Set(input.supplier_product_color_id);
-        active.is_primary = Set(input.is_primary.unwrap_or(active.is_primary.unwrap()));
-        active.priority = Set(input.priority.unwrap_or(active.priority.unwrap()));
+        active.is_primary = Set(input.is_primary.unwrap_or(cur_is_primary));
+        active.priority = Set(input.priority.unwrap_or(cur_priority));
         active.supplier_price = Set(input.supplier_price);
         active.min_order_quantity = Set(input.min_order_quantity);
         active.lead_time = Set(input.lead_time);
-        active.is_enabled = Set(input.is_enabled.unwrap_or(active.is_enabled.unwrap()));
+        active.is_enabled = Set(input.is_enabled.unwrap_or(cur_is_enabled));
         active.remarks = Set(input.remarks);
         active.updated_at = Set(chrono::Utc::now());
         active.updated_by = Set(Some(user_id));
