@@ -1592,8 +1592,6 @@ export default {
     loadMaterialShortageFailed: '获取缺料列表失败',
     notificationSent: '已发送通知',
     markedAsResolved: '已标记为已解决',
-    resolveSuccess: '处理成功',
-    resolveFailed: '处理失败',
     issueFailed: '发放失败',
     returnFailed: '归还失败',
     markLostFailed: '遗失登记失败',
@@ -8257,27 +8255,20 @@ export default {
     alertTable: {
       title: '安全告警',
       ariaLabel: '安全告警表',
-      confirmResolve: '确定将告警 #{id} 标记为已处理吗？',
       column: {
         index: '序号',
         alertType: '告警类型',
         username: '用户名',
         ipAddress: 'IP地址',
+        location: '归属地',
         description: '告警描述',
-        createdAt: '告警时间',
-        status: '状态',
+        detectedAt: '检出时间',
       },
       alertType: {
         BRUTE_FORCE: '暴力破解',
         SUSPICIOUS_IP: '可疑IP',
         MULTIPLE_FAILURES: '多次失败',
         UNUSUAL_LOCATION: '异常地点',
-      },
-      status: {
-        PENDING: '待处理',
-        PROCESSING: '处理中',
-        RESOLVED: '已解决',
-        IGNORED: '已忽略',
       },
     },
     lockTable: {
@@ -8416,7 +8407,6 @@ export default {
     },
     message: {
       unlockFailed: '解锁失败',
-      resolveFailed: '处理告警失败',
       exportFailed: '导出失败',
     },
     twoFactor: {

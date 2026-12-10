@@ -34,20 +34,16 @@
               <dd>{{ row.ip_address }}</dd>
             </div>
             <div class="field">
+              <dt>{{ t('security.alertTable.column.location') }}</dt>
+              <dd>{{ row.location ?? '-' }}</dd>
+            </div>
+            <div class="field">
               <dt>{{ t('security.alertTable.column.description') }}</dt>
               <dd>{{ row.description }}</dd>
             </div>
             <div class="field">
-              <dt>{{ t('security.alertTable.column.createdAt') }}</dt>
-              <dd>{{ row.created_at }}</dd>
-            </div>
-            <div class="field">
-              <dt>{{ t('security.alertTable.column.status') }}</dt>
-              <dd>
-                <el-tag :type="getAlertStatusType(row.status)">
-                  {{ getAlertStatusLabel(row.status) }}
-                </el-tag>
-              </dd>
+              <dt>{{ t('security.alertTable.column.detectedAt') }}</dt>
+              <dd>{{ row.detected_at }}</dd>
             </div>
           </dl>
         </li>
@@ -91,29 +87,25 @@
         show-overflow-tooltip
       />
       <el-table-column
+        prop="location"
+        :label="t('security.alertTable.column.location')"
+        width="130"
+        show-overflow-tooltip
+      >
+        <template #default="{ row }">{{ row.location ?? '-' }}</template>
+      </el-table-column>
+      <el-table-column
         prop="description"
         :label="t('security.alertTable.column.description')"
         min-width="200"
         show-overflow-tooltip
       />
       <el-table-column
-        prop="created_at"
-        :label="t('security.alertTable.column.createdAt')"
+        prop="detected_at"
+        :label="t('security.alertTable.column.detectedAt')"
         width="180"
         align="center"
       />
-      <el-table-column
-        prop="status"
-        :label="t('security.alertTable.column.status')"
-        width="100"
-        align="center"
-      >
-        <template #default="{ row }">
-          <el-tag :type="getAlertStatusType(row.status)">{{
-            getAlertStatusLabel(row.status)
-          }}</el-tag>
-        </template>
-      </el-table-column>
     </el-table>
   </el-card>
 </template>
@@ -123,7 +115,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import type { SecurityAlert } from '@/api/security';
-import { getAlertType, getAlertStatusType } from '../composables/secFmts';
+import { getAlertType } from '../composables/secFmts';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -131,9 +123,8 @@ const isPhone = computed(() => width.value < 768);
 
 defineProps<{ data: SecurityAlert[]; loading: boolean }>();
 
-// 告警类型/状态码 → 本地化标签（动态 t() 调用确保语言切换响应）
+// 告警类型码 → 本地化标签（动态 t() 调用确保语言切换响应）
 const getAlertLabel = (type: string) => t(`security.alertTable.alertType.${type}`);
-const getAlertStatusLabel = (status: string) => t(`security.alertTable.status.${status}`);
 </script>
 
 <style scoped>

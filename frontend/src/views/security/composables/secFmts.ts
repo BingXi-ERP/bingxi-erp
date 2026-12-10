@@ -50,25 +50,3 @@ export const getAlertLabel = (type: string) => {
   };
   return map[type] || type;
 };
-
-/** 告警状态 → ElTag type */
-export const getAlertStatusType = (status: string) => {
-  const map: Record<string, string> = {
-    PENDING: 'warning',
-    PROCESSING: 'primary',
-    RESOLVED: 'success',
-    IGNORED: 'info',
-  };
-  return map[status] || 'info';
-};
-
-/** 告警状态码 → 中文标签 */
-export const getAlertStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    PENDING: '待处理',
-    PROCESSING: '处理中',
-    RESOLVED: '已解决',
-    IGNORED: '已忽略',
-  };
-  return map[status] || status;
-};
