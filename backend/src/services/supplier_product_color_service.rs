@@ -186,8 +186,9 @@ impl SupplierProductColorService {
             .await?;
         let extra_cost = parse_extra_cost(req.extra_cost.as_deref())?;
 
+        // 从 Model 直接读原启用位（字段非 Option），避免 ActiveValue::unwrap 脆弱写法。
+        let cur_enabled = existing.is_enabled;
         let mut active: supplier_product_color::ActiveModel = existing.into();
-        let cur_enabled = active.is_enabled.unwrap();
         active.supplier_product_id = Set(req.supplier_product_id);
         active.color_no = Set(req.color_no);
         active.color_name = Set(req.color_name);

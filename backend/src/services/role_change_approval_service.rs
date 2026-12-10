@@ -222,10 +222,12 @@ impl RoleChangeApprovalService {
         }
 
         let now = Utc::now();
+        // 从 Model 直接读当前层级（字段非 Option，无 unwrap），避免 ActiveValue::unwrap 脆弱写法。
+        let current_level = model.current_level;
         let mut active: ApprovalActiveModel = model.into();
 
         // 根据当前层级设置审批人
-        if active.current_level.clone().unwrap() == 1 {
+        if current_level == 1 {
             active.approver1_id = Set(Some(approver_id));
             active.approver1_comment = Set(req.comments);
             active.approver1_at = Set(Some(now.into()));
