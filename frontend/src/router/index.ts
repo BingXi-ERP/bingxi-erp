@@ -918,6 +918,23 @@ router.beforeEach(async (to, _from, next) => {
       }
     }
 
+    // 客户门户准入必须先于权限码校验：门户面只向 role.code = customer 开放
+    // （后端 require_portal_customer 是角色门 + 绑定门双闸，这里只是把越权与"进错面"
+    // 在前端引导掉，不替代后端判定）。
+    // 顺序很关键——员工路由带 meta.permission，而 customer 账号**没有任何员工权限码**，
+    // 若先跑权限校验，customer 会被 /dashboard 弹到 /403，永远进不了门户。
+    const roleCode = userStore.userInfo?.role_name;
+    if (to.meta.portal && roleCode !== 'customer') {
+      logger.warn(`客户门户仅向 customer 角色开放，当前角色=${roleCode ?? '未分配'}，跳转 /403`);
+      next({ path: '/403' });
+      return;
+    }
+    if (!to.meta.portal && roleCode === 'customer') {
+      logger.info(`检测到 customer 角色账号访问员工面 ${to.path}，引导至 /portal`);
+      next({ path: '/portal' });
+      return;
+    }
+
     // 批次 3：路由 meta.permission 权限码校验
     // 批次 22 v5 P0-6 修复：移除"空权限放行"，空权限码用户应被拒绝（保守安全）
     // P2 1-12 修复：删除 role_name !== 'admin' 字符串硬编码绕过，
@@ -933,21 +950,6 @@ router.beforeEach(async (to, _from, next) => {
         next({ path: '/403' });
         return;
       }
-    }
-
-    // 客户门户准入：门户面只向 role.code = customer 开放（后端 require_portal_customer
-    // 是双门，这里只是把越权与"进错面"在前端引导掉，不替代后端判定）。
-    const roleCode = userStore.userInfo?.role_name;
-    if (to.meta.portal && roleCode !== 'customer') {
-      logger.warn(`客户门户仅向 customer 角色开放，当前角色=${roleCode ?? '未分配'}，跳转 /403`);
-      next({ path: '/403' });
-      return;
-    }
-    if (!to.meta.portal && roleCode === 'customer') {
-      // 客户账号没有任何员工权限码，留在员工面只会逐屏 403，直接引导进门户。
-      logger.info(`检测到 customer 角色账号访问员工面 ${to.path}，引导至 /portal`);
-      next({ path: '/portal' });
-      return;
     }
   }
 
