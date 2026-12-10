@@ -6,7 +6,10 @@
 //! new 构造函数保留在 facade。
 
 use sea_orm::DatabaseConnection;
-use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, Set};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+    TransactionTrait,
+};
 
 use crate::models::process_route::{self, Entity as RouteEntity};
 use crate::models::process_step_record::{
@@ -152,7 +155,15 @@ impl StepRecordService {
         id: i32,
         req: CompleteStepRequest,
     ) -> Result<StepModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        // P2 TOCTOU 修复：状态门读 + 状态写入同事务并经 lock_exclusive 串行化；
+        // 事件副作用保留在状态提交之后。
+        let txn = (*self.db).begin().await?;
+        let model = StepEntity::find_by_id(id)
+            .filter(process_step_record::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("工序记录 {} 不存在", id)))?;
         if model.status != step_status::IN_PROGRESS {
             return Err(AppError::business(format!(
                 "工序记录状态为 {}，仅 in_progress 状态可完成",
@@ -190,7 +201,8 @@ impl StepRecordService {
         active.status = Set(new_status);
         active.updated_at = Set(now);
 
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
 
         // V15 Batch05-P1-3：发布 ProcessStepReported 事件（工序进度实时感知）
         crate::services::event_bus::EVENT_BUS.publish(

@@ -18,8 +18,8 @@
 
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, Set,
-    SqlErr,
+    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set, SqlErr, TransactionTrait,
 };
 
 use crate::models::chemical_lot::{
@@ -202,22 +202,37 @@ impl ChemicalLotService {
     }
 
     /// 软删除染化料批次
+    /// P2 TOCTOU 修复：软删除与 update 同事务并经 lock_exclusive 串行化。
     pub async fn delete(&self, id: i32) -> Result<(), AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = LotEntity::find_by_id(id)
+            .filter(chemical_lot::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料批次 {} 不存在", id)))?;
         let mut active: LotActiveModel = model.into();
         active.is_deleted = Set(true);
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        active.update(&*self.db).await?;
+        active.update(&txn).await?;
+        txn.commit().await?;
         Ok(())
     }
 
     /// 来料检验合格（pending → passed）
+    /// P2 TOCTOU 修复：检验状态门 + update 同事务并经 lock_exclusive 串行化。
     pub async fn pass_inspection(
         &self,
         id: i32,
         inspection_report_url: Option<String>,
     ) -> Result<LotModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = LotEntity::find_by_id(id)
+            .filter(chemical_lot::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料批次 {} 不存在", id)))?;
         if model.inspection_status != chemical_inspection_status::PENDING
             && model.inspection_status != chemical_inspection_status::QUARANTINE
         {
@@ -232,17 +247,25 @@ impl ChemicalLotService {
             active.inspection_report_url = Set(Some(url));
         }
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 来料检验不合格（pending → failed）
+    /// P2 TOCTOU 修复：同范式，事务 + 行锁串行化。
     pub async fn fail_inspection(
         &self,
         id: i32,
         inspection_report_url: Option<String>,
     ) -> Result<LotModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = LotEntity::find_by_id(id)
+            .filter(chemical_lot::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料批次 {} 不存在", id)))?;
         if model.inspection_status != chemical_inspection_status::PENDING
             && model.inspection_status != chemical_inspection_status::QUARANTINE
         {
@@ -257,13 +280,21 @@ impl ChemicalLotService {
             active.inspection_report_url = Set(Some(url));
         }
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 消耗批次（active → consumed，当可用库存归零时）
+    /// P2 TOCTOU 修复：同范式，事务 + 行锁串行化；置库存归零与状态同事务原子提交。
     pub async fn consume(&self, id: i32) -> Result<LotModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = LotEntity::find_by_id(id)
+            .filter(chemical_lot::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料批次 {} 不存在", id)))?;
         if model.status != chemical_lot_status::ACTIVE {
             return Err(AppError::business(format!(
                 "仅可用(active)状态可标记耗尽，当前状态: {}",
@@ -274,13 +305,21 @@ impl ChemicalLotService {
         active.quantity_available = Set(Decimal::ZERO);
         active.status = Set(chemical_lot_status::CONSUMED.to_string());
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 报废批次（active → scrapped）
+    /// P2 TOCTOU 修复：同范式，事务 + 行锁串行化。
     pub async fn scrap(&self, id: i32) -> Result<LotModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = LotEntity::find_by_id(id)
+            .filter(chemical_lot::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料批次 {} 不存在", id)))?;
         if model.status != chemical_lot_status::ACTIVE {
             return Err(AppError::business(format!(
                 "仅可用(active)状态可报废，当前状态: {}",
@@ -290,7 +329,8 @@ impl ChemicalLotService {
         let mut active: LotActiveModel = model.into();
         active.status = Set(chemical_lot_status::SCRAPPED.to_string());
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 

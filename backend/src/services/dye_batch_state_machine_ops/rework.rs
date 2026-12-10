@@ -10,7 +10,7 @@
 
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
-    Set,
+    QuerySelect, Set, TransactionTrait,
 };
 
 use crate::models::dye_batch_rework::{
@@ -97,12 +97,18 @@ impl DyeBatchReworkService {
 
     /// 软删除回修记录
     pub async fn delete(&self, id: i32) -> Result<(), AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ReworkEntity::find_by_id(id)
+            .filter(dye_batch_rework::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("缸号回修记录 {} 不存在", id)))?;
         if model.status == dye_batch_rework_status::IN_PROGRESS
             || model.status == dye_batch_rework_status::COMPLETED
         {
             // 删除腿状态门：回修中/已完成前置状态不满足删除条件，归业务族；
-            // 文案点名公开规则，不回显词表原值与任何标识，可外显
+            // 文案点名公开规则，不回显词表原值与标识，可外显
             return Err(AppError::business_displayable(
                 "回修中或已完成的回修单不可删除",
             ));
@@ -110,7 +116,8 @@ impl DyeBatchReworkService {
         let mut active: ReworkActiveModel = model.into();
         active.is_deleted = Set(true);
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        active.update(&*self.db).await?;
+        active.update(&txn).await?;
+        txn.commit().await?;
         Ok(())
     }
 
@@ -124,8 +131,16 @@ impl DyeBatchReworkService {
     }
 
     /// 审批回修单（draft → approved）
+    ///
+    /// P2 TOCTOU 修复：状态门查询 + 状态写入同事务并经 `lock_exclusive` 串行化并发，
+    /// 防止并发基于过期快照的状态覆盖（lost update）。
     pub async fn approve(&self, id: i32, approved_by: i32) -> Result<ReworkModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ReworkEntity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("缸号回修记录 {} 不存在", id)))?;
         if model.status != dye_batch_rework_status::DRAFT {
             return Err(AppError::business(format!(
                 "只有草稿状态的回修单可审批，当前状态: {}",
@@ -138,13 +153,21 @@ impl DyeBatchReworkService {
         active.approved_by = Set(Some(approved_by));
         active.approved_at = Set(Some(now));
         active.updated_at = Set(now);
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 开始回修（approved → in_progress）
+    ///
+    /// P2 TOCTOU 修复：同 approve，事务 + 行锁串行化。
     pub async fn start_rework(&self, id: i32) -> Result<ReworkModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ReworkEntity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("缸号回修记录 {} 不存在", id)))?;
         if model.status != dye_batch_rework_status::APPROVED {
             return Err(AppError::business(format!(
                 "只有已审批的回修单可开始回修，当前状态: {}",
@@ -156,13 +179,21 @@ impl DyeBatchReworkService {
         active.status = Set(dye_batch_rework_status::IN_PROGRESS.to_string());
         active.started_at = Set(Some(now));
         active.updated_at = Set(now);
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 完成回修（in_progress → completed）
+    ///
+    /// P2 TOCTOU 修复：同 approve，事务 + 行锁串行化。
     pub async fn complete_rework(&self, id: i32) -> Result<ReworkModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ReworkEntity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("缸号回修记录 {} 不存在", id)))?;
         if model.status != dye_batch_rework_status::IN_PROGRESS {
             return Err(AppError::business(format!(
                 "只有回修中的回修单可完成回修，当前状态: {}",
@@ -174,13 +205,21 @@ impl DyeBatchReworkService {
         active.status = Set(dye_batch_rework_status::COMPLETED.to_string());
         active.completed_at = Set(Some(now));
         active.updated_at = Set(now);
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 取消回修单（非 completed → cancelled）
+    ///
+    /// P2 TOCTOU 修复：同 approve，事务 + 行锁串行化；终态判定也在事务内读锁快照上完成。
     pub async fn cancel_rework(&self, id: i32) -> Result<ReworkModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ReworkEntity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("缸号回修记录 {} 不存在", id)))?;
         if model.status == dye_batch_rework_status::COMPLETED {
             return Err(AppError::business("已完成的回修单不可取消"));
         }
@@ -191,7 +230,8 @@ impl DyeBatchReworkService {
         let mut active: ReworkActiveModel = model.into();
         active.status = Set(dye_batch_rework_status::CANCELLED.to_string());
         active.updated_at = Set(now);
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 

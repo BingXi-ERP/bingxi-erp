@@ -16,8 +16,8 @@
 
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, Set,
-    SqlErr, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set, SqlErr, TransactionTrait,
 };
 
 use crate::models::status::wage_record_status;
@@ -139,10 +139,16 @@ impl WageRecordService {
 
     /// 软删除工资记录（仅 draft 状态可删除，连带删除明细）
     pub async fn delete(&self, id: i32) -> Result<(), AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RecordEntity::find_by_id(id)
+            .filter(wage_record::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("工资记录 {} 不存在", id)))?;
         if model.status != wage_record_status::DRAFT {
             // 删除腿状态门：仅草稿可删除，前置状态未满足，归业务族；
-            // 文案点名公开规则，不回显词表原值与任何标识，可外显
+            // 文案点名公开规则，不回显词表原值与标识，可外显
             return Err(AppError::business_displayable(
                 "仅草稿状态的工资记录可以删除",
             ));
@@ -150,14 +156,24 @@ impl WageRecordService {
         let mut active: RecordActiveModel = model.into();
         active.is_deleted = Set(true);
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        active.update(&*self.db).await?;
+        active.update(&txn).await?;
+        txn.commit().await?;
         Ok(())
     }
 
     /// 确认工资（draft → confirmed）
     /// V15 Batch04-P1-3：确认时生成"应付工资"凭证并发布 WageConfirmed 事件
     pub async fn confirm(&self, id: i32, confirmed_by: i32) -> Result<RecordModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        // P2 TOCTOU 修复：状态门读 + 状态写入同事务并经 lock_exclusive 串行化，并发双
+        // confirm 仅首方能通过 draft 门；凭证/事件副作用保留原「状态写入后、独立连接、
+        // 失败仅 warn 不阻断」语义。
+        let txn = (*self.db).begin().await?;
+        let model = RecordEntity::find_by_id(id)
+            .filter(wage_record::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("工资记录 {} 不存在", id)))?;
         if model.status != wage_record_status::DRAFT {
             return Err(AppError::business(format!(
                 "仅草稿(draft)状态可确认，当前状态: {}",
@@ -181,7 +197,8 @@ impl WageRecordService {
         active.confirmed_by = Set(Some(confirmed_by));
         active.confirmed_at = Set(Some(crate::utils::date_utils::utc_now_fixed()));
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
 
         // V15 Batch04-P1-3：生成"应付工资"凭证（借：生产成本-直接人工，贷：应付职工薪酬）
         if let Err(e) = self
@@ -207,8 +224,16 @@ impl WageRecordService {
 
     /// 发放工资（confirmed → paid）
     /// V15 Batch04-P1-3：发放时生成"工资发放"凭证并发布 WagePaid 事件
+    /// P2 TOCTOU 修复：状态门读 + 状态写入同事务并经 lock_exclusive 串行化；凭证副作用
+    /// 保留原「状态写入后、独立连接、非阻断（失败落死信补偿）」语义。
     pub async fn pay(&self, id: i32, paid_by: i32) -> Result<RecordModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RecordEntity::find_by_id(id)
+            .filter(wage_record::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("工资记录 {} 不存在", id)))?;
         if model.status != wage_record_status::CONFIRMED {
             return Err(AppError::business(format!(
                 "仅已确认(confirmed)状态可发放，当前状态: {}",
@@ -220,7 +245,8 @@ impl WageRecordService {
         active.paid_by = Set(Some(paid_by));
         active.paid_at = Set(Some(crate::utils::date_utils::utc_now_fixed()));
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
 
         // V15 Batch04-P1-3：生成"工资发放"凭证（借：应付职工薪酬，贷：银行存款/现金）
         // 非阻断：失败落 event_dead_letters 死信补偿记录等待补生成
@@ -403,8 +429,15 @@ impl WageRecordService {
     }
 
     /// 取消工资（draft/confirmed → cancelled）
+    /// P2 TOCTOU 修复：状态门与写入同事务并经 lock_exclusive 串行化。
     pub async fn cancel(&self, id: i32) -> Result<RecordModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RecordEntity::find_by_id(id)
+            .filter(wage_record::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("工资记录 {} 不存在", id)))?;
         if model.status != wage_record_status::DRAFT
             && model.status != wage_record_status::CONFIRMED
         {
@@ -416,7 +449,8 @@ impl WageRecordService {
         let mut active: RecordActiveModel = model.into();
         active.status = Set(wage_record_status::CANCELLED.to_string());
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 

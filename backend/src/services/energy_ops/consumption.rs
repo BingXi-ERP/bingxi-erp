@@ -9,7 +9,7 @@ use rust_decimal::Decimal;
 use sea_orm::DatabaseConnection;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, PaginatorTrait, QueryFilter,
-    QueryOrder, Set, TransactionTrait,
+    QueryOrder, QuerySelect, Set, TransactionTrait,
 };
 use serde::Deserialize;
 use std::sync::Arc;
@@ -399,11 +399,18 @@ impl EnergyConsumptionService {
     }
 
     /// 软删除能耗记录（仅 draft 状态可删除）
+    /// P2 TOCTOU 修复：删除腿状态门 + update 同事务并经 lock_exclusive 串行化。
     pub async fn delete(&self, id: i32) -> Result<(), AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ConsumptionEntity::find_by_id(id)
+            .filter(energy_consumption_record::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("能耗记录 {} 不存在", id)))?;
         if model.status != energy_record_status::DRAFT {
             // 删除腿状态门：仅草稿可删除，前置状态未满足，归业务族；
-            // 文案点名公开规则，不回显词表原值与任何标识，可外显
+            // 文案点名公开规则，不回显词表原值与标识，可外显
             return Err(AppError::business_displayable(
                 "仅草稿状态的能耗记录可以删除",
             ));
@@ -411,17 +418,25 @@ impl EnergyConsumptionService {
         let mut active: ConsumptionActiveModel = model.into();
         active.is_deleted = Set(true);
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        active.update(&*self.db).await?;
+        active.update(&txn).await?;
+        txn.commit().await?;
         Ok(())
     }
 
     /// 确认能耗记录（draft → confirmed）
+    /// P2 TOCTOU 修复：状态门与写入同事务并经 lock_exclusive 串行化。
     pub async fn confirm(
         &self,
         id: i32,
         _confirmed_by: Option<i32>,
     ) -> Result<ConsumptionModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ConsumptionEntity::find_by_id(id)
+            .filter(energy_consumption_record::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("能耗记录 {} 不存在", id)))?;
         if model.status != energy_record_status::DRAFT {
             return Err(AppError::business(format!(
                 "仅草稿(draft)状态可确认，当前状态: {}",
@@ -431,20 +446,29 @@ impl EnergyConsumptionService {
         let mut active: ConsumptionActiveModel = model.into();
         active.status = Set(energy_record_status::CONFIRMED.to_string());
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 取消能耗记录（draft/confirmed → cancelled）
+    /// P2 TOCTOU 修复：同范式，事务 + 行锁串行化；终态判定在事务内读锁快照完成。
     pub async fn cancel(&self, id: i32) -> Result<ConsumptionModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ConsumptionEntity::find_by_id(id)
+            .filter(energy_consumption_record::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("能耗记录 {} 不存在", id)))?;
         if model.status == energy_record_status::CANCELLED {
             return Err(AppError::business("记录已取消，不能重复取消"));
         }
         let mut active: ConsumptionActiveModel = model.into();
         active.status = Set(energy_record_status::CANCELLED.to_string());
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
