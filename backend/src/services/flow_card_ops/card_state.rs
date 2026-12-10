@@ -6,12 +6,12 @@
 //! 状态流转校验纯函数 validate_status_transition 保留在 facade，本模块通过 Self:: 调用。
 
 use rust_decimal::Decimal;
-use sea_orm::{ActiveModelTrait, EntityTrait, QueryFilter, Set, TransactionTrait};
-
-use crate::models::production_flow_card::{
-    Column as CardColumn, Entity as CardEntity,
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QuerySelect, Set, TransactionTrait,
 };
+
 use crate::models::production_flow_card::{ActiveModel as CardActiveModel, Model as CardModel};
+use crate::models::production_flow_card::{Column as CardColumn, Entity as CardEntity};
 use crate::models::status::flow_card as card_status;
 use crate::services::flow_card_service::FlowCardService;
 use crate::utils::error::AppError;

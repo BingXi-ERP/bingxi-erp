@@ -10,7 +10,7 @@
 
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
-    Set, TransactionTrait,
+    QuerySelect, Set, TransactionTrait,
 };
 
 use crate::models::dye_batch_rework::{
@@ -18,8 +18,8 @@ use crate::models::dye_batch_rework::{
 };
 use crate::models::status::dye_batch_rework_status;
 use crate::services::dye_batch_state_machine_service::{
-    CreateReworkRequest, DyeBatchReworkService, ReworkQuery, UpdateReworkRequest,
-    check_rework_eligibility, validate_lifecycle_status, validate_rework_type,
+    check_rework_eligibility, validate_lifecycle_status, validate_rework_type, CreateReworkRequest,
+    DyeBatchReworkService, ReworkQuery, UpdateReworkRequest,
 };
 use crate::utils::error::AppError;
 

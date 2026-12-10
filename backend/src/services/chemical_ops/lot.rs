@@ -18,8 +18,8 @@
 
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, Set,
-    SqlErr, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set, SqlErr, TransactionTrait,
 };
 
 use crate::models::chemical_lot::{
@@ -33,7 +33,7 @@ use crate::utils::error::AppError;
 use crate::services::chemical_ops::types::{
     ChemicalLotQuery, CreateChemicalLotRequest, UpdateChemicalLotRequest,
 };
-use crate::services::chemical_service::{ChemicalLotService, compute_total_cost};
+use crate::services::chemical_service::{compute_total_cost, ChemicalLotService};
 
 impl ChemicalLotService {
     /// 创建染化料批次；建单人取服务端会话身份，请求体不承载身份

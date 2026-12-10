@@ -15,7 +15,7 @@
 use rust_decimal::Decimal;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
-    Set, SqlErr, TransactionTrait,
+    QuerySelect, Set, SqlErr, TransactionTrait,
 };
 
 use crate::models::outsourcing_order::{
@@ -37,8 +37,8 @@ use crate::services::outsourcing_ops::types::{
     CreateOutsourcingOrderRequest, OutsourcingOrderQuery, UpdateOutsourcingOrderRequest,
 };
 use crate::services::outsourcing_service::{
-    OutsourcingOrderService, classify_loss, compute_abnormal_loss_amount, compute_loss_rate,
-    compute_standard_loss_rate, compute_total_cost, compute_unit_cost, validate_order_type,
+    classify_loss, compute_abnormal_loss_amount, compute_loss_rate, compute_standard_loss_rate,
+    compute_total_cost, compute_unit_cost, validate_order_type, OutsourcingOrderService,
 };
 
 /// 校验收回前置条件：订单状态与收回数量
