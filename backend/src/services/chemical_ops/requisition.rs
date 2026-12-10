@@ -145,7 +145,13 @@ impl ChemicalRequisitionService {
         id: i32,
         req: UpdateChemicalRequisitionRequest,
     ) -> Result<RequisitionModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RequisitionEntity::find_by_id(id)
+            .filter(chemical_requisition::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料领用单 {} 不存在", id)))?;
         if model.status != chemical_requisition_status::DRAFT {
             return Err(AppError::business(format!(
                 "仅草稿(draft)状态可更新，当前状态: {}",
@@ -178,30 +184,45 @@ impl ChemicalRequisitionService {
         }
 
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 软删除染化料领用单（仅 draft 状态可删除）
     pub async fn delete(&self, id: i32) -> Result<(), AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RequisitionEntity::find_by_id(id)
+            .filter(chemical_requisition::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料领用单 {} 不存在", id)))?;
         if model.status != chemical_requisition_status::DRAFT {
             // 删除腿状态门：仅草稿可删除，前置状态未满足，归业务族；
-            // 文案点名公开规则，不回显词表原值与任何标识，可外显
+            // 文案点名公开规则，不回显词表原值与标识，可外显
             return Err(AppError::business_displayable("仅草稿状态的领用单可以删除"));
         }
         let mut active: RequisitionActiveModel = model.into();
         active.is_deleted = Set(true);
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        active.update(&*self.db).await?;
+        active.update(&txn).await?;
+        txn.commit().await?;
         Ok(())
     }
 
     /// 审批领用单（draft → approved）
     // approved_by 由 handler 从服务端会话取（AuthContext.user_id），不接受请求体身份：
     // 审批归属可伪造/可缺省落 NULL 的通道已关闭，签名收为必填 i32。
+    // P2 TOCTOU 修复：状态门与写入同事务并经 lock_exclusive 串行化并发。
     pub async fn approve(&self, id: i32, approved_by: i32) -> Result<RequisitionModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RequisitionEntity::find_by_id(id)
+            .filter(chemical_requisition::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料领用单 {} 不存在", id)))?;
         if model.status != chemical_requisition_status::DRAFT {
             return Err(AppError::business(format!(
                 "仅草稿(draft)状态可审批，当前状态: {}",
@@ -212,14 +233,22 @@ impl ChemicalRequisitionService {
         active.status = Set(chemical_requisition_status::APPROVED.to_string());
         active.approved_by = Set(Some(approved_by));
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 发料（approved → issued）
     // 同上：发料人身份取会话，签名收为必填 i32。
+    // P2 TOCTOU 修复：同上，事务 + 行锁串行化。
     pub async fn issue(&self, id: i32, issued_by: i32) -> Result<RequisitionModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RequisitionEntity::find_by_id(id)
+            .filter(chemical_requisition::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料领用单 {} 不存在", id)))?;
         if model.status != chemical_requisition_status::APPROVED {
             return Err(AppError::business(format!(
                 "仅已审批(approved)状态可发料，当前状态: {}",
@@ -230,13 +259,21 @@ impl ChemicalRequisitionService {
         active.status = Set(chemical_requisition_status::ISSUED.to_string());
         active.issued_by = Set(Some(issued_by));
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 关闭领用单（issued/partial_returned → closed）
+    /// P2 TOCTOU 修复：同上，事务 + 行锁串行化。
     pub async fn close(&self, id: i32) -> Result<RequisitionModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RequisitionEntity::find_by_id(id)
+            .filter(chemical_requisition::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料领用单 {} 不存在", id)))?;
         if model.status != chemical_requisition_status::ISSUED
             && model.status != chemical_requisition_status::PARTIAL_RETURNED
         {
@@ -248,13 +285,21 @@ impl ChemicalRequisitionService {
         let mut active: RequisitionActiveModel = model.into();
         active.status = Set(chemical_requisition_status::CLOSED.to_string());
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 取消领用单（任意非 closed/cancelled 状态 → cancelled）
+    /// P2 TOCTOU 修复：同上，事务 + 行锁串行化；终态判定在事务内读锁快照完成。
     pub async fn cancel(&self, id: i32) -> Result<RequisitionModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = RequisitionEntity::find_by_id(id)
+            .filter(chemical_requisition::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("染化料领用单 {} 不存在", id)))?;
         if model.status == chemical_requisition_status::CLOSED {
             return Err(AppError::business("已关闭状态不可取消"));
         }
@@ -264,7 +309,8 @@ impl ChemicalRequisitionService {
         let mut active: RequisitionActiveModel = model.into();
         active.status = Set(chemical_requisition_status::CANCELLED.to_string());
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
