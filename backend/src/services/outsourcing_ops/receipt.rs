@@ -323,7 +323,13 @@ impl OutsourcingReceiptService {
             ));
         }
 
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ReceiptEntity::find_by_id(id)
+            .filter(outsourcing_receipt::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("委外收回单 {} 不存在", id)))?;
         if model.status != outsourcing_receipt_status::DRAFT {
             return Err(AppError::business(format!(
                 "仅草稿(draft)状态可更新，当前状态: {}",
@@ -395,16 +401,24 @@ impl OutsourcingReceiptService {
         }
 
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
     /// 软删除委外收回入库单（仅 draft 状态可删除）
+    /// P2 TOCTOU 修复：删除腿状态门 + update 同事务并经 lock_exclusive 串行化。
     pub async fn delete(&self, id: i32) -> Result<(), AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = ReceiptEntity::find_by_id(id)
+            .filter(outsourcing_receipt::Column::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("委外收回单 {} 不存在", id)))?;
         if model.status != outsourcing_receipt_status::DRAFT {
             // 删除腿状态门：仅草稿可删除，前置状态未满足，归业务族；
-            // 文案点名公开规则，不回显词表原值与任何标识，可外显
+            // 文案点名公开规则，不回显词表原值与标识，可外显
             return Err(AppError::business_displayable(
                 "仅草稿状态的委外收回入库单可以删除",
             ));
@@ -412,7 +426,8 @@ impl OutsourcingReceiptService {
         let mut active: ReceiptActiveModel = model.into();
         active.is_deleted = Set(true);
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        active.update(&*self.db).await?;
+        active.update(&txn).await?;
+        txn.commit().await?;
         Ok(())
     }
 

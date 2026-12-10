@@ -19,7 +19,8 @@ use sea_orm::{
 };
 
 use crate::models::outsourcing_order::{
-    self, ActiveModel as OrderActiveModel, Entity as OrderEntity, Model as OrderModel,
+    self, ActiveModel as OrderActiveModel, Column as OrderColumn, Entity as OrderEntity,
+    Model as OrderModel,
 };
 use crate::models::outsourcing_order_item::{self, Entity as ItemEntity, Model as ItemModel};
 use crate::models::outsourcing_voucher::{
@@ -532,17 +533,24 @@ impl OutsourcingOrderService {
         id: i32,
         operator_id: Option<i32>,
     ) -> Result<OrderModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let now = crate::utils::date_utils::utc_now_fixed();
+
+        let txn = (*self.db).begin().await?;
+
+        // P2 TOCTOU 修复：状态门读移入事务并经 lock_exclusive 串行化，与后续明细
+        // CAS 占用、凭证取号同事务原子提交，消除「事务外只读校验→事务内提交」窗口。
+        let model = OrderEntity::find_by_id(id)
+            .filter(OrderColumn::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("委外订单 {} 不存在", id)))?;
         if model.status != outsourcing_order_status::DRAFT {
             return Err(AppError::business(format!(
                 "仅草稿(draft)状态可发料，当前状态: {}",
                 model.status
             )));
         }
-
-        let now = crate::utils::date_utils::utc_now_fixed();
-
-        let txn = (*self.db).begin().await?;
 
         // 匹号领域二期：明细读取与占用全部在事务内——染色/印花外发必须精确到生产匹，
         // 且匹存在、状态可用；占用以 CAS 条件更新落库（归因文案由域服务统一）。
@@ -661,7 +669,19 @@ impl OutsourcingOrderService {
     /// 任一步失败都会留下半成品数据。把凭证创建和主单更新放进同一数据库事务，
     /// 事件发布在事务 commit 后执行。
     pub async fn settle(&self, id: i32) -> Result<OrderModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let now = crate::utils::date_utils::utc_now_fixed();
+
+        let txn = (*self.db).begin().await?;
+
+        // P2 TOCTOU 修复：状态门读移入事务并经 lock_exclusive 串行化（原读在事务外，
+        // 双 settle 可基于过期快照双写）。fee 零费用守卫仍 fail-closed 于事务内，
+        // 拒绝时事务自动回滚，无副作用。
+        let model = OrderEntity::find_by_id(id)
+            .filter(OrderColumn::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("委外订单 {} 不存在", id)))?;
         if model.status != outsourcing_order_status::RECEIVED {
             return Err(AppError::business(format!(
                 "仅已收回(received)状态可结算，当前状态: {}",
@@ -674,10 +694,9 @@ impl OutsourcingOrderService {
         // 空壳 OVFE 凭证（并把它回写 voucher_no_fee、随事件外发），与状态语义矛盾，
         // 还会污染以金额为导向的审计抽样——零金额凭证是 SAP/金蝶等同类系统的典型审计问题。
         // 口径取"拒绝结算"而非"允许结算不出凭证"：后者会让 settled 名不副实。
-        // 放在取号与 begin() 之前，拒绝时零副作用（也使其可在 sqlite 真实跑全链）。
         // 守卫取 `<= 0` 而非 `== 0`：负值虽已被 create/update 的「不能为负」挡在写入侧
         // （本文件 :415-444），但结算读的是库中既有行——legacy/手工改库可能带负，
-        // 负金额凭证比空壳凭证更坏，故此处 fail-closed。文案因此按「合计需大于 0」陈述，
+        // 负金额凭证比空壳凭证更坏，故此处 fail-closed。文案按「合计需大于 0」陈述，
         // 与守卫逐字符对应，不写成只描述 0 的「均为 0」（复审 G4）。
         let fee_amount = model.processing_fee + model.freight_fee;
         if fee_amount <= Decimal::ZERO {
@@ -685,10 +704,6 @@ impl OutsourcingOrderService {
                 "加工费与运费合计需大于 0 才能结算，请先补录委外加工成本",
             ));
         }
-
-        let now = crate::utils::date_utils::utc_now_fixed();
-
-        let txn = (*self.db).begin().await?;
 
         // 生成加工费凭证号（统一生成器，事务内取号：`OVFE{YYYYMMDD}{3位流水}`）
         let voucher_no = DocumentNumberGenerator::generate_no_with_txn(
@@ -775,8 +790,15 @@ impl OutsourcingOrderService {
     }
 
     /// 关闭：settled → closed
+    /// P2 TOCTOU 修复：状态门读 + 状态写入同事务并经 lock_exclusive 串行化；事件在 commit 后发布。
     pub async fn close_order(&self, id: i32) -> Result<OrderModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        let txn = (*self.db).begin().await?;
+        let model = OrderEntity::find_by_id(id)
+            .filter(OrderColumn::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("委外订单 {} 不存在", id)))?;
         if model.status != outsourcing_order_status::SETTLED {
             return Err(AppError::business(format!(
                 "仅已结算(settled)状态可关闭，当前状态: {}",
@@ -786,7 +808,8 @@ impl OutsourcingOrderService {
         let mut active: OrderActiveModel = model.into();
         active.status = Set(outsourcing_order_status::CLOSED.to_string());
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
 
         // V15 Batch04-P1-5：发布委外完成事件，供库存入库/成本结转订阅
         crate::services::event_bus::EVENT_BUS.publish(
@@ -811,7 +834,14 @@ impl OutsourcingOrderService {
     /// draft 单从未占用匹；received/settled 单的匹已在收回确认时转 SHIPPED，
     /// 取消不得把它们回退成 AVAILABLE——这两类路径维持原有单行更新，不触碰库存。
     pub async fn cancel(&self, id: i32, operator_id: Option<i32>) -> Result<OrderModel, AppError> {
-        let model = self.get_by_id(id).await?;
+        // P2 TOCTOU 修复：状态门读经 lock_exclusive 串行化，取消分支与占用释放同事务。
+        let txn = (*self.db).begin().await?;
+        let model = OrderEntity::find_by_id(id)
+            .filter(OrderColumn::IsDeleted.eq(false))
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("委外订单 {} 不存在", id)))?;
         if model.status == outsourcing_order_status::CLOSED {
             return Err(AppError::business("已关闭状态不可取消"));
         }
@@ -823,7 +853,6 @@ impl OutsourcingOrderService {
         let now = crate::utils::date_utils::utc_now_fixed();
 
         if holds_reserved_pieces {
-            let txn = (*self.db).begin().await?;
             let items: Vec<ItemModel> = ItemEntity::find()
                 .filter(outsourcing_order_item::Column::OutsourcingOrderId.eq(id))
                 .order_by_desc(outsourcing_order_item::Column::Id)
@@ -847,7 +876,8 @@ impl OutsourcingOrderService {
         let mut active: OrderActiveModel = model.into();
         active.status = Set(outsourcing_order_status::CANCELLED.to_string());
         active.updated_at = Set(now);
-        let updated = active.update(&*self.db).await?;
+        let updated = active.update(&txn).await?;
+        txn.commit().await?;
         Ok(updated)
     }
 
