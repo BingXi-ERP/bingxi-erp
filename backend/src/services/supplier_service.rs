@@ -13,8 +13,9 @@ use crate::utils::response::PaginatedResponse;
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, ExprTrait, Order,
-    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, ExprTrait,
+    FromQueryResult, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+    TransactionTrait,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -1438,6 +1439,7 @@ impl SupplierService {
         limit: Option<u64>,
     ) -> Result<Vec<PurchaseHistoryItem>, AppError> {
         use crate::models::purchase_order::{self, Entity as PurchaseOrderEntity};
+        use crate::models::purchase_order_item;
 
         let limit = std::cmp::Ord::min(limit.unwrap_or(50), 200);
 
@@ -1448,6 +1450,23 @@ impl SupplierService {
             .all(&*self.db)
             .await?;
 
+        // 明细数量按 order_id 批量取一次再分组计数（单次查询，避免逐单 N+1）；
+        // 只取 order_id 列，不整行解码。明细表无软删列，硬删除语义下全量计入。
+        let order_ids: Vec<i32> = orders.iter().map(|o| o.id).collect();
+        let mut item_counts: std::collections::HashMap<i32, i32> = std::collections::HashMap::new();
+        if !order_ids.is_empty() {
+            let item_order_ids = purchase_order_item::Entity::find()
+                .select_only()
+                .column(purchase_order_item::Column::OrderId)
+                .filter(purchase_order_item::Column::OrderId.is_in(order_ids))
+                .into_tuple::<i32>()
+                .all(&*self.db)
+                .await?;
+            for oid in item_order_ids {
+                *item_counts.entry(oid).or_insert(0) += 1;
+            }
+        }
+
         let history: Vec<PurchaseHistoryItem> = orders
             .into_iter()
             .map(|o| PurchaseHistoryItem {
@@ -1456,7 +1475,8 @@ impl SupplierService {
                 order_date: o.order_date.to_string(),
                 total_amount: o.total_amount,
                 status: o.order_status,
-                item_count: 0, // TODO: 查询明细数量
+                // 无明细行的订单计数为 0（真实值，非占位）
+                item_count: item_counts.get(&o.id).copied().unwrap_or(0),
             })
             .collect();
 

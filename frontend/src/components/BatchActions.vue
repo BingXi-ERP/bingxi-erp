@@ -156,7 +156,9 @@ const defaultActions = computed<BatchActionItem<T>[]>(() => [
 
 const computedActions = computed(() => {
   if (props.actions.length > 0) return props.actions;
-  return defaultActions.value;
+  // 未传自定义 actions 时默认项的 handler 是空实现：点击会走完进度条并显示「执行完成」
+  // 却什么都没做（假成功）。故一律标记 disabled，不给可点的假按钮。
+  return defaultActions.value.map(action => ({ ...action, disabled: true }));
 });
 
 const confirmDialogVisible = ref(false);
