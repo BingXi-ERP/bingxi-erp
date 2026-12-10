@@ -34,7 +34,7 @@ use crate::utils::number_generator::DocumentNumberGenerator;
 use crate::services::chemical_ops::types::{
     ChemicalRequisitionQuery, CreateChemicalRequisitionRequest, UpdateChemicalRequisitionRequest,
 };
-use crate::services::chemical_service::{validate_requisition_type, ChemicalRequisitionService};
+use crate::services::chemical_service::{ChemicalRequisitionService, validate_requisition_type};
 
 /// 染化料领用单号（chemical_requisition.requisition_no）自动编码前缀：
 /// 沿用原手写格式 "CR-{时间戳}-{随机}" 的业务前缀 CR，
