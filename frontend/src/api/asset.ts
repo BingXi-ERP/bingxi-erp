@@ -23,6 +23,12 @@ export interface FixedAsset {
   original_value: string;
   /** 残值：后端 salvage_value 为 Option<Decimal>，出参十进制字符串或 null */
   salvage_value: string | null;
+  /** 残值率：后端 salvage_rate 为 Option<Decimal>，出参十进制字符串或 null */
+  salvage_rate: string | null;
+  /** 应计折旧基数：后端 depreciable_value 为 Option<Decimal>，出参十进制字符串或 null */
+  depreciable_value: string | null;
+  /** 月折旧额：后端 monthly_depreciation 为 Option<Decimal>，出参十进制字符串或 null */
+  monthly_depreciation: string | null;
   /** 使用年限（年）：后端 useful_life 为 Option<i32>，单位是年不是月 */
   useful_life: number | null;
   /** 累计折旧：后端 accumulated_depreciation 为 Decimal NOT NULL，出参十进制字符串 */
@@ -32,6 +38,16 @@ export interface FixedAsset {
   depreciation_method: string | null;
   status: string;
   purchase_date: string | null;
+  /** 投入使用日期：后端 in_service_date 为 Option<NaiveDate>，出参 YYYY-MM-DD 或 null */
+  in_service_date: string | null;
+  /** 折旧起始日期：后端 depreciation_start_date 为 Option<NaiveDate>，出参 YYYY-MM-DD 或 null */
+  depreciation_start_date: string | null;
+  /** 处置日期：后端 disposal_date 为 Option<NaiveDate>，出参 YYYY-MM-DD 或 null */
+  disposal_date: string | null;
+  /** 供应商 ID：后端 supplier_id 为 Option<i32>，无供应商为 null */
+  supplier_id: number | null;
+  /** 供应商名称：后端 supplier_name 为 Option<String>，无供应商为 null（不造假名） */
+  supplier_name: string | null;
   created_at: string;
   updated_at: string;
 }
