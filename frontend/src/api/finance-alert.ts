@@ -53,7 +53,7 @@ export interface FinanceAlertQuery {
   page_size?: number;
 }
 
-/** 创建入参：models/finance_alert_dto.rs::CreateAlertRequest（必填四项 + 可选上下文） */
+/** 创建入参：models/finance_alert_dto.rs::CreateAlertRequest（必填四项 + 可选上下文，无 remark） */
 export interface FinanceAlertCreateRequest {
   alert_type: string;
   alert_level: string;
@@ -64,7 +64,6 @@ export interface FinanceAlertCreateRequest {
   threshold_value?: string;
   actual_value?: string;
   value_unit?: string;
-  remark?: string;
 }
 
 /** 确认入参：AcknowledgeAlertRequest（remark 可选） */
