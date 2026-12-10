@@ -72,6 +72,78 @@ impl CurrencyService {
         Ok(model)
     }
 
+    /// 新建币种：code 唯一预检（撞 UNIQUE 会退化成 DATABASE_ERROR，须前置转业务错误）+
+    /// is_base 互斥（与 set_base_currency 同范式，事务内先把既有本位币置 false）。
+    pub async fn create_currency(
+        &self,
+        code: String,
+        name: String,
+        symbol: Option<String>,
+        is_base: bool,
+        precision: Option<i32>,
+    ) -> Result<CurrencyModel, AppError> {
+        let code = code.trim().to_uppercase();
+        let name = name.trim().to_string();
+        if code.is_empty() {
+            return Err(AppError::validation_displayable("币种代码不能为空"));
+        }
+        if name.is_empty() {
+            return Err(AppError::validation_displayable("币种名称不能为空"));
+        }
+        if let Some(p) = precision {
+            if !(0..=8).contains(&p) {
+                return Err(AppError::validation_displayable(
+                    "币种精度必须在 0 到 8 之间",
+                ));
+            }
+        }
+
+        let txn = self.db.begin().await?;
+
+        // code 唯一预检：库级有 UNIQUE，但裸撞约束对外只剩脱敏「数据库错误」，故前置点名。
+        let dup = CurrencyEntity::find()
+            .filter(crate::models::currency::Column::Code.eq(&code))
+            .one(&txn)
+            .await?;
+        if dup.is_some() {
+            return Err(AppError::business_displayable(format!(
+                "币种代码 {} 已存在",
+                code
+            )));
+        }
+
+        // is_base 互斥：同事务内把既有本位币置 false，保证全局只有一枚本位币。
+        if is_base {
+            let all_currencies = CurrencyEntity::find().all(&txn).await?;
+            for c in all_currencies {
+                if c.is_base == Some(true) {
+                    let mut active: crate::models::currency::ActiveModel = c.into();
+                    active.is_base = Set(Some(false));
+                    active.update(&txn).await?;
+                }
+            }
+        }
+
+        let now = Utc::now();
+        let active = crate::models::currency::ActiveModel {
+            id: sea_orm::ActiveValue::NotSet,
+            code: Set(code),
+            name: Set(name),
+            symbol: Set(symbol),
+            precision: Set(precision),
+            is_base: Set(Some(is_base)),
+            is_active: Set(Some(true)),
+            is_deleted: Set(Some(false)),
+            created_at: Set(now),
+            updated_at: Set(now),
+        };
+        let created = active.insert(&txn).await?;
+
+        txn.commit().await?;
+
+        Ok(created)
+    }
+
     /// 设置基础币种（本位币）：事务内先将所有币种 is_base 置 false，再将目标币种置 true
     pub async fn set_base_currency(&self, currency_id: i32) -> Result<CurrencyModel, AppError> {
         let txn = self.db.begin().await?;
