@@ -14,7 +14,7 @@ use crate::models::inventory_stock;
 use crate::models::status::purchase_inventory::inventory_stock_quality_status as quality_status;
 use crate::models::status::purchase_inventory::inventory_stock_status;
 use crate::services::stock_alert::{
-    ALERT_TYPE_NORMAL, AlertType, EXPIRING_THRESHOLD_DAYS, SLOW_MOVING_THRESHOLD_DAYS,
+    ALERT_TYPE_NORMAL, AlertType, expiring_threshold_days, slow_moving_threshold_days,
 };
 use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
@@ -44,7 +44,7 @@ pub fn compute_alert_type(s: &inventory_stock::Model) -> &'static str {
     // 5. 即将过期（expiry_date 距今 ≤ 阈值天数）
     if let Some(expiry) = s.expiry_date {
         let now = Utc::now();
-        if (expiry - now).num_days() <= EXPIRING_THRESHOLD_DAYS {
+        if (expiry - now).num_days() <= expiring_threshold_days() {
             return AlertType::Expiring.code();
         }
     }
@@ -54,7 +54,7 @@ pub fn compute_alert_type(s: &inventory_stock::Model) -> &'static str {
     // last_movement_date 为 NULL 表示从未发生过库存变动（视为滞销）。
     if let Some(last_move) = s.last_movement_date {
         let now = Utc::now();
-        if (now - last_move).num_days() > SLOW_MOVING_THRESHOLD_DAYS {
+        if (now - last_move).num_days() > slow_moving_threshold_days() {
             return AlertType::SlowMoving.code();
         }
     } else if s.quantity_available > Decimal::ZERO {

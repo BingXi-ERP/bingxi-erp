@@ -8,16 +8,11 @@
 //!
 //! 拆分自原 `report_engine_service.rs` 的"报表导出"段。
 use chrono::Utc;
-use std::io::Write;
 use tracing::info;
-use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use crate::utils::error::AppError;
 
 use super::{DocxExportResult, ExcelExportResult, ExportFormat, ReportData, ReportEngineService};
-
-/// XLSX 命名空间
-const XLSX_NS: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
 impl ReportEngineService {
     /// 统一报表导出入口
@@ -49,7 +44,7 @@ impl ReportEngineService {
         data: &ReportData,
         template_name: &str,
     ) -> Result<ExcelExportResult, AppError> {
-        // 简化实现: 使用 zip 库手动构建 xlsx 文件
+        // 走 build_xlsx → utils::xlsx_export（与全仓其它 xlsx 导出同一实现）
         let buffer = self.build_xlsx(data, template_name)?;
         let now = Utc::now().format("%Y%m%d_%H%M%S").to_string();
 
@@ -69,286 +64,38 @@ impl ReportEngineService {
         })
     }
 
-    /// 构建 XLSX 文件（ZIP 容器）
+    /// 构建 XLSX 文件：复用 utils::xlsx_export::build_xlsx（原为手拼 ZIP + OOXML，
+    /// 已随本方法一并摘除）。单元格取值规则与原实现逐字保持一致：
+    /// String 取原值、Number 取字面量、其余取 to_string 并去外层引号、缺失取空串。
     fn build_xlsx(&self, data: &ReportData, template_name: &str) -> Result<Vec<u8>, AppError> {
-        let mut zip = ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        let options = SimpleFileOptions::default()
-            .compression_method(CompressionMethod::Deflated)
-            .unix_permissions(0o644);
-
-        Self::write_content_types_xml(&mut zip, options)?;
-        Self::write_rels_xml(&mut zip, options)?;
-        Self::write_workbook_rels_xml(&mut zip, options)?;
-        Self::write_workbook_xml(&mut zip, options, template_name)?;
-        Self::write_styles_xml(&mut zip, options)?;
-        self.write_shared_strings_and_sheet_xml(&mut zip, options, data)?;
-
-        let cursor = zip
-            .finish()
-            .map_err(|e| AppError::internal(format!("ZIP 结束失败: {}", e)))?;
-        Ok(cursor.into_inner())
-    }
-
-    /// 写入 [Content_Types].xml
-    fn write_content_types_xml(
-        zip: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
-        options: SimpleFileOptions,
-    ) -> Result<(), AppError> {
-        zip.start_file("[Content_Types].xml", options)
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        let content_types = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-<Default Extension="xml" ContentType="application/xml"/>
-<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
-<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-</Types>"#;
-        zip.write_all(content_types.as_bytes())
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        Ok(())
-    }
-
-    /// 写入 _rels/.rels
-    fn write_rels_xml(
-        zip: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
-        options: SimpleFileOptions,
-    ) -> Result<(), AppError> {
-        zip.start_file("_rels/.rels", options)
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        let rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-</Relationships>"#;
-        zip.write_all(rels.as_bytes())
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        Ok(())
-    }
-
-    /// 写入 xl/_rels/workbook.xml.rels
-    fn write_workbook_rels_xml(
-        zip: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
-        options: SimpleFileOptions,
-    ) -> Result<(), AppError> {
-        zip.start_file("xl/_rels/workbook.xml.rels", options)
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        let wb_rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>
-<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>"#;
-        zip.write_all(wb_rels.as_bytes())
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        Ok(())
-    }
-
-    /// 写入 xl/workbook.xml
-    fn write_workbook_xml(
-        zip: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
-        options: SimpleFileOptions,
-        template_name: &str,
-    ) -> Result<(), AppError> {
-        zip.start_file("xl/workbook.xml", options)
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        let workbook = format!(
-            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="{}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets>
-<sheet name="{}" sheetId="1" r:id="rId1"/>
-</sheets>
-</workbook>"#,
-            XLSX_NS, template_name
-        );
-        zip.write_all(workbook.as_bytes())
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        Ok(())
-    }
-
-    /// 写入 xl/styles.xml
-    fn write_styles_xml(
-        zip: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
-        options: SimpleFileOptions,
-    ) -> Result<(), AppError> {
-        zip.start_file("xl/styles.xml", options)
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        let styles = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
-<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
-<borders count="1"><border/></borders>
-<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>
-<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
-</styleSheet>"#;
-        zip.write_all(styles.as_bytes())
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        Ok(())
-    }
-
-    /// 写入 xl/sharedStrings.xml + xl/worksheets/sheet1.xml
-    fn write_shared_strings_and_sheet_xml(
-        &self,
-        zip: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
-        options: SimpleFileOptions,
-        data: &ReportData,
-    ) -> Result<(), AppError> {
-        let (shared_strings, string_lookup) = self.build_shared_strings_xml(data);
-        zip.start_file("xl/sharedStrings.xml", options)
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        zip.write_all(shared_strings.as_bytes())
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-
-        let sheet_xml = self.build_sheet_xml(data, &string_lookup);
-        zip.start_file("xl/worksheets/sheet1.xml", options)
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        zip.write_all(sheet_xml.as_bytes())
-            .map_err(|e| AppError::internal(format!("ZIP写入失败: {}", e)))?;
-        Ok(())
-    }
-
-    /// 构建 sharedStrings.xml
-    fn build_shared_strings_xml(
-        &self,
-        data: &ReportData,
-    ) -> (String, std::collections::HashMap<String, usize>) {
-        let mut strings = Vec::new();
-        let mut lookup = std::collections::HashMap::new();
-
-        // 添加列标签到共享字符串
-        for column in &data.columns {
-            let key = column.label.clone();
-            lookup.insert(key.clone(), strings.len());
-            strings.push(key);
-        }
-
-        // 添加所有行值到共享字符串
-        for row in &data.rows {
-            for column in &data.columns {
-                let value = row
-                    .get(&column.key)
-                    .map(|v| match v {
-                        serde_json::Value::String(s) => s.clone(),
-                        _ => v.to_string().trim_matches('"').to_string(),
+        let headers: Vec<String> = data.columns.iter().map(|c| c.label.clone()).collect();
+        let rows: Vec<Vec<String>> = data
+            .rows
+            .iter()
+            .map(|row| {
+                data.columns
+                    .iter()
+                    .map(|column| {
+                        row.get(&column.key)
+                            .map(|v| match v {
+                                serde_json::Value::String(s) => s.clone(),
+                                serde_json::Value::Number(n) => n.to_string(),
+                                _ => v.to_string().trim_matches('"').to_string(),
+                            })
+                            .unwrap_or_default()
                     })
-                    .unwrap_or_default();
-                if !value.is_empty() && !lookup.contains_key(&value) {
-                    lookup.insert(value.clone(), strings.len());
-                    strings.push(value);
-                }
-            }
-        }
+                    .collect()
+            })
+            .collect();
 
-        let mut xml = String::from(
-            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count=""#,
-        );
-        xml.push_str(&strings.len().to_string());
-        xml.push_str(r#"" uniqueCount=""#);
-        xml.push_str(&strings.len().to_string());
-        xml.push_str(r#"">"#);
-
-        for s in strings {
-            xml.push_str("<si><t xml:space=\"preserve\">");
-            xml.push_str(
-                &s.replace('&', "&amp;")
-                    .replace('<', "&lt;")
-                    .replace('>', "&gt;"),
-            );
-            xml.push_str("</t></si>");
-        }
-
-        xml.push_str("</sst>");
-        (xml, lookup)
-    }
-
-    /// 构建 sheet1.xml
-    fn build_sheet_xml(
-        &self,
-        data: &ReportData,
-        string_lookup: &std::collections::HashMap<String, usize>,
-    ) -> String {
-        let mut xml = Self::build_sheet_xml_opening();
-        xml.push_str(&Self::build_sheet_header_row(data, string_lookup));
-        xml.push_str(&Self::build_sheet_data_rows(data, string_lookup));
-        xml.push_str("</sheetData></worksheet>");
-        xml
-    }
-
-    /// 构建 sheet XML 开头（声明 + worksheet + sheetData）
-    fn build_sheet_xml_opening() -> String {
-        String::from(
-            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<sheetData>"#,
-        )
-    }
-
-    /// 构建表头行 XML
-    fn build_sheet_header_row(
-        data: &ReportData,
-        string_lookup: &std::collections::HashMap<String, usize>,
-    ) -> String {
-        let mut xml = String::from("<row r=\"1\">");
-        for (idx, column) in data.columns.iter().enumerate() {
-            let cell_ref = format!("{}{}", Self::column_letter(idx + 1), 1);
-            let string_idx = string_lookup
-                .get(&column.label)
-                .copied()
-                .unwrap_or_default();
-            xml.push_str(&format!(
-                r#"<c r="{}" t="s" s="1"><v>{}</v></c>"#,
-                cell_ref, string_idx
-            ));
-        }
-        xml.push_str("</row>");
-        xml
-    }
-
-    /// 构建数据行 XML
-    fn build_sheet_data_rows(
-        data: &ReportData,
-        string_lookup: &std::collections::HashMap<String, usize>,
-    ) -> String {
-        let mut xml = String::new();
-        for (row_idx, row) in data.rows.iter().enumerate() {
-            let row_num = row_idx + 2;
-            xml.push_str(&format!("<row r=\"{}\">", row_num));
-            for (col_idx, column) in data.columns.iter().enumerate() {
-                let cell_ref = format!("{}{}", Self::column_letter(col_idx + 1), row_num);
-                let value = row
-                    .get(&column.key)
-                    .map(|v| match v {
-                        serde_json::Value::String(s) => s.clone(),
-                        serde_json::Value::Number(n) => n.to_string(),
-                        _ => v.to_string().trim_matches('"').to_string(),
-                    })
-                    .unwrap_or_default();
-                if let Some(&string_idx) = string_lookup.get(&value) {
-                    xml.push_str(&format!(
-                        r#"<c r="{}" t="s"><v>{}</v></c>"#,
-                        cell_ref, string_idx
-                    ));
-                } else {
-                    xml.push_str(&format!(r#"<c r="{}"><v>{}</v></c>"#, cell_ref, value));
-                }
-            }
-            xml.push_str("</row>");
-        }
-        xml
-    }
-
-    /// 数字转 Excel 列字母 (1->A, 26->Z, 27->AA)
-    fn column_letter(col_num: usize) -> String {
-        let mut result = String::new();
-        let mut n = col_num;
-        while n > 0 {
-            let rem = (n - 1) % 26;
-            result.insert(0, (b'A' + rem as u8) as char);
-            n = (n - 1) / 26;
-        }
-        result
+        // 工作表名沿用 template_name；Excel 限 31 字符，超长截断（原手拼不校验会产出损坏文件）。
+        let sheet_name: String = template_name.chars().take(31).collect();
+        let table = crate::utils::xlsx_export::XlsxTable {
+            sheet_name,
+            headers,
+            rows,
+        };
+        crate::utils::xlsx_export::build_xlsx(&table)
     }
 
     // 公开字节流版本（无元信息，便于 API 直接返回）

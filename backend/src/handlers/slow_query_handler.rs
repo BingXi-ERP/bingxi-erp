@@ -356,16 +356,34 @@ pub async fn refresh_slow_queries(
     State(state): State<AppState>,
     _auth: AuthContext,
 ) -> Result<Json<ApiResponse<SlowQueryRefreshResponse>>, AppError> {
-    // batch-17 P3: 使用默认阈值配置（100ms / 100 rows）
-    // TODO: 从 AppState.settings 读取配置，需要将 settings 存入 AppState
-    let collector = Arc::new(SlowQueryCollector::new(state.db.clone(), 100.0, 100));
+    // 采集阈值从环境变量读（SLOW_QUERY_THRESHOLD_MS / SLOW_QUERY_LIMIT_ROWS），
+    // 缺省保持原值 100ms / 100 rows，行为不变。非法值（非数字或 ≤0）回退缺省，不 panic。
+    let threshold_ms = std::env::var("SLOW_QUERY_THRESHOLD_MS")
+        .ok()
+        .and_then(|v| v.parse::<f64>().ok())
+        .filter(|v| *v > 0.0)
+        .unwrap_or(100.0);
+    let limit_rows = std::env::var("SLOW_QUERY_LIMIT_ROWS")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(100);
+    let collector = Arc::new(SlowQueryCollector::new(
+        state.db.clone(),
+        threshold_ms,
+        limit_rows,
+    ));
 
     // 扩展缺失由 collector 返回 None，端点明确降级为零条；其他采集错误原样透传。
     // 采集失败的排障详情由 collector 侧的 ERROR 日志承载（不在此脱敏重包）。
     let (inserted, message) = match collector.collect_once().await? {
         Some(0) => (
             0,
-            "本次未发现新的慢查询（最近 5 分钟内无 mean_exec_time > 100ms 的查询）".to_string(),
+            // 文案带实际生效阈值，不写死 100ms（配置化后与真实口径保持一致）。
+            format!(
+                "本次未发现新的慢查询（最近 5 分钟内无 mean_exec_time > {}ms 的查询）",
+                threshold_ms
+            ),
         ),
         Some(inserted) => (inserted, format!("本次采集写入 {} 条慢查询记录", inserted)),
         None => (
