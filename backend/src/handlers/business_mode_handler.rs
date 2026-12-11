@@ -65,17 +65,6 @@ pub struct BusinessModeListQuery {
     pub keyword: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
-#[allow(
-    dead_code,
-    reason = "预留：按业务模式查询流程节点参数，待实现（反序列化输入字段）"
-)]
-pub struct FlowStepListByModeQuery {}
-
-#[derive(Debug, Deserialize)]
-#[allow(dead_code, reason = "预留：按业务模式查询规则参数，待实现")]
-pub struct RuleListByModeQuery {}
-
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
 pub struct OrderLinkListQuery {
