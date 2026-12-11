@@ -14,7 +14,11 @@
 -->
 <template>
   <div class="finance-page">
-    <el-tabs v-model="activeTab" @tab-change="(tab: string | number) => (activeTab = String(tab))">
+    <el-tabs
+      v-model="activeTab"
+      lazy
+      @tab-change="(tab: string | number) => (activeTab = String(tab))"
+    >
       <el-tab-pane :label="t('finance.index.tabSubject')" name="subject">
         <SubjectTab />
       </el-tab-pane>
