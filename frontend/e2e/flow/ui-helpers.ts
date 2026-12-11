@@ -872,7 +872,7 @@ export async function readFirstEntityId(
     // 每次都白等满 20s，把整片分片拖到作业级超时。
     const armed = page
       .waitForResponse(r => r.url().includes(listApiPath) && r.request().method() === 'GET', {
-        timeout: 20000,
+        timeout: 45000,
       })
       .then(r =>
         r.json().catch(e => {
