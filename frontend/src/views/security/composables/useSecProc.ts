@@ -2,7 +2,6 @@
 // 拆分自 security/index.vue（P14 批 2 I-3 第 6 批）
 // 业务领域：登录安全（解锁账户 + 导出日志 + 查询）
 // 批次 282：移除 handleSizeChange/handleCurrentChange（useTableApi watch 自动处理分页）
-import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessageBox } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
@@ -10,10 +9,8 @@ import { triggerBlobDownload } from '@/utils/export';
 import {
   unlockAccount,
   exportLoginLogs,
-  resolveSecurityAlert,
   type LockedAccount,
   type SecurityQueryParams,
-  type SecurityAlert,
 } from '@/api/security';
 import { logger } from '@/utils/logger';
 
@@ -60,26 +57,6 @@ export const useSecProc = () => {
     }
   };
 
-  // 处理安全告警（resolveSecurityAlert）
-  const handleResolveAlert = async (row: SecurityAlert, sec: SecContext) => {
-    try {
-      await ElMessageBox.confirm(
-        t('security.alertTable.confirmResolve', { id: row.id }),
-        t('security.alertTable.title'),
-        { type: 'warning' }
-      );
-      await resolveSecurityAlert(row.id);
-      msg.success('resolveSuccess');
-      sec.getSecurityAlerts();
-      sec.getStats();
-    } catch (error) {
-      if (!isDialogDismissal(error)) {
-        logger.error(t('security.message.resolveFailed'), error);
-        msg.error('resolveFailed');
-      }
-    }
-  };
-
   // 导出日志
   const handleExport = async (sec: SecContext) => {
     try {
@@ -94,7 +71,6 @@ export const useSecProc = () => {
   return {
     handleQuery,
     handleUnlock,
-    handleResolveAlert,
     handleExport,
   };
 };

@@ -42,14 +42,21 @@ export interface LockedAccount {
   unlock_at?: string;
 }
 
+/**
+ * 安全告警出参 = `login_security_handler::SecurityAlert`（GET /alerts，handler 用
+ * serde 直接序列化，键 = DTO 字段名，无 id/status/created_at）。
+ * 告警由 24h 内多 IP 登录实时聚合而成，无持久化行，故无主键与处理态。
+ */
 export interface SecurityAlert {
-  id: number;
   alert_type: string;
+  user_id: number;
   username: string;
   ip_address: string;
+  /** 归属地：后端当前恒为 null（未接入 IP 归属库），如实保留可空，不折叠成空串 */
+  location: string | null;
+  /** 检出时间（后端 detected_at，RFC3339） */
+  detected_at: string;
   description: string;
-  created_at: string;
-  status: string;
 }
 
 /**
@@ -95,11 +102,6 @@ export const unlockAccount = (id: number) =>
 // D14 Batch 5b：原 securityApi.getSecurityAlerts 转为风格 B 函数
 // 后端路由 GET /api/v1/erp/alerts
 export const getSecurityAlertList = () => request.get<ApiResponse<SecurityAlert[]>>('/alerts');
-
-// D14 Batch 5b：原 securityApi.resolveAlert 转为风格 B 函数
-// 后端路由 POST /api/v1/erp/alerts/:id/resolve
-export const resolveSecurityAlert = (id: number) =>
-  request.post<ApiResponse<void>>(`/alerts/${id}/resolve`);
 
 // D14 Batch 5b：原 securityApi.exportLoginLogs 转为风格 B 函数
 // 后端路由 GET /api/v1/erp/login-logs/export

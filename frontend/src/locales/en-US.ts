@@ -1606,8 +1606,6 @@ export default {
     loadMaterialShortageFailed: 'Failed to load material shortage list',
     notificationSent: 'Notification sent',
     markedAsResolved: 'Marked as resolved',
-    resolveSuccess: 'Resolved successfully',
-    resolveFailed: 'Failed to resolve',
     issueFailed: 'Failed to issue',
     returnFailed: 'Failed to return',
     markLostFailed: 'Failed to record loss',
@@ -8318,27 +8316,20 @@ export default {
     alertTable: {
       title: 'Security Alerts',
       ariaLabel: 'Security Alert Table',
-      confirmResolve: 'Mark alert #{id} as resolved?',
       column: {
         index: 'Index',
         alertType: 'Alert Type',
         username: 'Username',
         ipAddress: 'IP Address',
+        location: 'Location',
         description: 'Alert Description',
-        createdAt: 'Alert Time',
-        status: 'Status',
+        detectedAt: 'Detected At',
       },
       alertType: {
         BRUTE_FORCE: 'Brute Force',
         SUSPICIOUS_IP: 'Suspicious IP',
         MULTIPLE_FAILURES: 'Multiple Failures',
         UNUSUAL_LOCATION: 'Unusual Location',
-      },
-      status: {
-        PENDING: 'Pending',
-        PROCESSING: 'Processing',
-        RESOLVED: 'Resolved',
-        IGNORED: 'Ignored',
       },
     },
     lockTable: {
@@ -8477,7 +8468,6 @@ export default {
     },
     message: {
       unlockFailed: 'Unlock failed',
-      resolveFailed: 'Failed to resolve alert',
       exportFailed: 'Export failed',
     },
     twoFactor: {
