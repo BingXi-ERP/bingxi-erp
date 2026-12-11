@@ -21,7 +21,7 @@
       <el-tab-pane :label="t('finance.index.tabVoucher')" name="voucher">
         <VoucherTab />
       </el-tab-pane>
-      <el-tab-pane :label="t('finance.index.tabAlert')" name="alert">
+      <el-tab-pane v-if="canReadAlertTab" :label="t('finance.index.tabAlert')" name="alert">
         <FinanceAlertTab />
       </el-tab-pane>
     </el-tabs>
@@ -29,13 +29,26 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { hasRoutePermission } from '@/utils/permissions';
+import { PERMISSIONS } from '@/constants/permissions';
+import { useUserStore } from '@/store/user';
 import SubjectTab from './tabs/SubjectTab.vue';
 import VoucherTab from './tabs/VoucherTab.vue';
 import FinanceAlertTab from './tabs/FinanceAlertTab.vue';
 
 const { t } = useI18n({ useScope: 'global' });
+
+const userStore = useUserStore();
+
+// 财务预警 tab 的挂载门控（照抄 bpm/index.vue canReadMonitorFace 先例）：
+// finance-alerts:read 只授财务岗，其余角色（qc_manager 等）访问 /finance 时
+// 若 tab 无门控，onMounted 的 fetchAlerts 开页即 403，控制台 error 触发
+// 44-role-matrix 的页面健康断言判红。
+const canReadAlertTab = computed(() =>
+  hasRoutePermission(PERMISSIONS.FINANCE_ALERT_READ, userStore.userInfo?.permissions || [])
+);
 
 // 当前激活的 Tab；数据懒加载由各子组件 onMounted 内部处理
 const activeTab = ref('subject');
