@@ -233,9 +233,11 @@ test.describe.serial('655 客户门户 Web 面（守卫准入 + 列表详情真�
     await expect(descriptions, '详情应渲染描述列表').toBeVisible({ timeout: 30_000 });
     await expect(descriptions).toContainText(orderNo);
     // 后端该视图不含订单行明细，页面不得凭空造出一张明细表。
-    await expect(page.locator('.el-descriptions__label'), '详情应含"要求交期"字段').toHaveText(
-      /要求交期/
-    );
+    // 描述列表有 16 个 label 单元格，strict mode 禁止多命中，故 .first() 后断言文本。
+    await expect(
+      page.locator('.el-descriptions__label').filter({ hasText: '要求交期' }).first(),
+      '详情应含"要求交期"字段'
+    ).toBeVisible();
   });
 
   test('空数据门户页如实空态，不用假行填充', async ({ page }) => {
