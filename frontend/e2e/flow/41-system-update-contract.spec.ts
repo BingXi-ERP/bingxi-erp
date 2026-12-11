@@ -117,6 +117,49 @@ test.describe('系统更新 列表端点正名 + 版本契约（真实 API 级�
     }
   });
 
+  test('GET /system-update/backups/{id} 返回单条 SystemBackup（与列表同行一致），不存在则 404', async ({
+    page,
+  }) => {
+    // 详情端点为新增（前端 api/system-update.ts getSystemBackup 已定义，后端此前缺失）。
+    // 后端 get_backup_task 按 id 取单条，不存在返回 404，出参复用 backup_to_frontend_json
+    // （与 list 同一转换），故详情与列表同行的字段必须逐键一致。
+    const env = await apiCallRaw<PaginatedEnvelope<Record<string, unknown>>>(
+      page,
+      'GET',
+      '/system-update/backups?page=1&page_size=20'
+    );
+    expect(Array.isArray(env.items), 'backups.data.items 应为数组').toBe(true);
+
+    if (env.items.length > 0) {
+      // 正向：列表首行 id 取详情，断言返回同一行（id 与 backup_code 一致）且字段集不窄于列表。
+      const first = env.items[0] as Record<string, unknown>;
+      const id = first.id;
+      expect(typeof id, `backups item 应含数值 id：实际=${JSON.stringify(first)}`).toBe('number');
+
+      const detail = await apiCallRaw<Record<string, unknown>>(
+        page,
+        'GET',
+        `/system-update/backups/${id}`
+      );
+      expect(detail, '详情响应 data 应存在').toBeTruthy();
+      expect(Array.isArray(detail), '详情不应是数组（是单条对象）').toBe(false);
+      expect(detail.id, `详情 id 应等于请求 id(${id})`).toBe(id);
+      expect(detail.backup_code, '详情 backup_code 应与列表同行一致').toBe(first.backup_code);
+      // 详情与列表同一转换函数，逐键对齐：列表行有的键详情必须有。
+      for (const key of Object.keys(first)) {
+        expect(detail, `详情应含列表同行的键 ${key}`).toHaveProperty(key);
+      }
+    }
+
+    // 负向恒成立（不依赖库内有无备份）：不存在的 id 必须 404，不得 200 空对象或 500。
+    const missingId = 2147483647;
+    const res = await page.request.fetch(
+      `${API_BASE}${API_PREFIX}/system-update/backups/${missingId}`,
+      { method: 'GET', headers: { 'X-Requested-With': 'XMLHttpRequest' } }
+    );
+    expect(res.status(), `不存在的备份 id(${missingId}) 应 404，实际=${res.status()}`).toBe(404);
+  });
+
   test('GET /system-update/current-version 契约对齐 release_date（version 非空、含 release_date 键）', async ({
     page,
   }) => {

@@ -60,6 +60,29 @@ pub async fn get_base_currency(
     }
 }
 
+/// 新建币种入参（对齐前端 `CreateCurrencyRequest`：code/name/symbol/is_base/precision）。
+#[derive(Debug, Deserialize)]
+pub struct CreateCurrencyApiRequest {
+    pub code: String,
+    pub name: String,
+    pub symbol: Option<String>,
+    #[serde(default)]
+    pub is_base: bool,
+    pub precision: Option<i32>,
+}
+
+/// 新建币种
+pub async fn create_currency(
+    State(state): State<AppState>,
+    Json(req): Json<CreateCurrencyApiRequest>,
+) -> Result<Json<ApiResponse<CurrencyResponse>>, AppError> {
+    let service = CurrencyService::new(state.db);
+    let model = service
+        .create_currency(req.code, req.name, req.symbol, req.is_base, req.precision)
+        .await?;
+    Ok(Json(ApiResponse::success(CurrencyResponse::from(model))))
+}
+
 /// 设置基础币种（本位币）
 pub async fn set_base_currency(
     Path(id): Path<i32>,

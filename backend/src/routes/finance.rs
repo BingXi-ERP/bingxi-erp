@@ -1105,7 +1105,10 @@ pub fn ar_reconciliations() -> Router<AppState> {
 /// 多币种路由（path 前缀 /currencies）
 pub fn currencies() -> Router<AppState> {
     Router::new()
-        .route("/currencies", get(currency_handler::list_currencies))
+        .route(
+            "/currencies",
+            get(currency_handler::list_currencies).post(currency_handler::create_currency),
+        )
         .route("/currencies/base", get(currency_handler::get_base_currency))
         .route(
             "/currencies/{id}/set-base",

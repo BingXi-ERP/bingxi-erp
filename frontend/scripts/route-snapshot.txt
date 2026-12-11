@@ -1,4 +1,4 @@
-# layers=8 endpoints=1852
+# layers=8 endpoints=1854
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -970,6 +970,7 @@ GET	/api/v1/erp/subjects/export	account_subject_handler::export_subjects	finance
 GET	/api/v1/erp/subjects/tree	account_subject_handler::get_subject_tree	finance
 GET	/api/v1/erp/suppliers/select	crate::handlers::supplier_handler::list_suppliers	mod
 GET	/api/v1/erp/system-update/backups	system_update_handler::list_backup_tasks	mod
+GET	/api/v1/erp/system-update/backups/*	system_update_handler::get_backup_task	mod
 GET	/api/v1/erp/system-update/check	system_update_handler::check_for_updates	system
 GET	/api/v1/erp/system-update/current-version	system_update_handler::get_version	mod
 GET	/api/v1/erp/system-update/local-check	system_update_handler::check_for_local_updates	system
@@ -1247,6 +1248,7 @@ POST	/api/v1/erp/crm/transfer-approvals	customer_transfer_approval_handler::crea
 POST	/api/v1/erp/crm/transfer-approvals/*/cancel	customer_transfer_approval_handler::cancel_approval	crm
 POST	/api/v1/erp/crm/transfer-approvals/*/director-approve	customer_transfer_approval_handler::director_approve	crm
 POST	/api/v1/erp/crm/transfer-approvals/*/manager-approve	customer_transfer_approval_handler::manager_approve	crm
+POST	/api/v1/erp/currencies	currency_handler::create_currency	finance
 POST	/api/v1/erp/currencies/*/set-base	currency_handler::set_base_currency	finance
 POST	/api/v1/erp/currencies/convert	currency_enhanced_handler::convert_amount	finance
 POST	/api/v1/erp/currencies/sync-all	currency_enhanced_handler::sync_all_rates	finance
