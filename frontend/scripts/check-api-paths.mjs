@@ -508,7 +508,7 @@ const KNOWN_GAPS = new Map([
   ],
   // ---- D 类：范围外前置契约漂移（后端操作位于别处或语义待确认）----
   // 注：`/currencies POST`、`/system-update/backups/* GET` 原在此登记为 G 类缺口，
-  // #1442 补齐后端 create_currency 与备份详情后摘除（台账 backend-defect-register T-01/T-02）。
+  // 后端补齐 create_currency 与备份详情端点后已摘除（币种/备份详情收口见缺陷台账）。
   [
     `${BASE_URL}/report-templates/* GET`,
     'D: 报表模板详情后端在 /reports/enhanced/templates/{id}（同 get/put/delete handler），report-templates.ts 走的是不存在的 /report-templates/{id}',
