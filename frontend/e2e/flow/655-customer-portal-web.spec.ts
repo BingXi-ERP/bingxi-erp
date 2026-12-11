@@ -148,7 +148,16 @@ test.describe.serial('655 客户门户 Web 面（守卫准入 + 列表详情真�
     );
   });
 
+  // fixture 每个 test 都从 worker 的 storageState（员工账号）新建 context，
+  // test1 的 customer 登录只在它自己的 context 内生效、不写回会话态文件。
+  // 故 customer 侧各用例开头必须强制重登 customer，否则守卫会把员工身份弹回
+  // 员工仪表盘，门户端点从未发出（表现为 waitForResponse 超时）。
+  async function loginCustomer(page: Page): Promise<void> {
+    await loginViaUI(page, username, testPassword(), true);
+  }
+
   test('概览三卡取自真实 dashboard 响应，订单数覆盖本用例造单', async ({ page }) => {
+    await loginCustomer(page);
     const respPromise = page.waitForResponse(
       res => res.url().includes('/customer-portal/dashboard'),
       { timeout: 30_000 }
@@ -176,6 +185,7 @@ test.describe.serial('655 客户门户 Web 面（守卫准入 + 列表详情真�
   });
 
   test('订单列表真实渲染本用例单据，金额列是后端十进制字符串的格式化', async ({ page }) => {
+    await loginCustomer(page);
     const respPromise = page.waitForResponse(res => res.url().includes('/customer-portal/orders'), {
       timeout: 30_000,
     });
@@ -203,6 +213,7 @@ test.describe.serial('655 客户门户 Web 面（守卫准入 + 列表详情真�
   });
 
   test('点单号进详情走 sales-orders/{id}，展示同一条记录', async ({ page }) => {
+    await loginCustomer(page);
     await page.goto(`${BASE_URL}/portal/orders`);
     const link = page.locator('.el-table__row', { hasText: orderNo }).first().getByRole('button');
     await expect(link, `应有可点的单号 ${orderNo}`).toBeVisible({ timeout: 30_000 });
@@ -228,6 +239,7 @@ test.describe.serial('655 客户门户 Web 面（守卫准入 + 列表详情真�
   });
 
   test('空数据门户页如实空态，不用假行填充', async ({ page }) => {
+    await loginCustomer(page);
     for (const path of ['/portal/returns', '/portal/payments', '/portal/reconciliations']) {
       await page.goto(`${BASE_URL}${path}`);
       const table = page.locator('.el-table');
