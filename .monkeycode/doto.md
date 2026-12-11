@@ -2398,3 +2398,19 @@ CI 的 clippy 口径实测为：不加 `-D warnings`，但**新增 warning 文�
 ### 同类残留（已登记未改）
 - `views/bi/SalesAnalysis.vue:360/367`：`kpi?.yoy_growth?.toFixed(1) ?? '0'` 把"指标缺失"显示成 0%，
   属"用默认值掩盖数据缺失"；改成显式空态需要 BI 卡片设计决策（显示 '—' 还是不渲染该卡），未盲改。
+
+## iter39：2026-12-11 体检批次收尾（部分 iter36/38 缺口已闭合）
+
+2026-12-10 体检台账的 25 项（T-01~T-25）已通过 9 支 PR（#1442~#1450）squash 合入 main（顶端
+`73491a57f`），其中闭合了本文件此前登记的两处后端端点缺失：
+- 币种新增 `POST /currencies`（create_currency，含 code 唯一性/本位币互斥）—— #1442 T-01；
+- 系统备份详情 `GET /system-update/backups/{id}`（get_backup_task）—— #1442 T-02。
+
+两处闭合后已从 `scripts/check-api-paths.mjs` 的 `KNOWN_GAPS` 摘除对应 G 类登记
+（`be.has(key)` 已 true，属冗余死登记），摘后门禁实测 `A 类=0 / 已登记功能缺口=0`。
+
+仍未闭合（维持 iter36/38 记录，未在本批范围）：导入模板新建、客户共享全量列表、
+数据权限两段路径、采购合同导出、系统备份删除/恢复/下载、AR 明细行新增、
+AR 增强自动对账只读列表、交货周期真实测算（T-08）、库存周转真实平均库存（T-09）、
+回滚后健康检查（T-11）、细码单总重量占位（T-12 电话已修）。
+完整台账见 `docs/backend-defect-register-2026-12-10.md`（A/B/C 段已逐项回写状态）。

@@ -152,18 +152,19 @@ node scripts/check-api-paths.mjs
 | 指标 | 数量 |
 |---|---|
 | 后端 (path, method) 组合 | 1776 |
-| 后端路径去重 | 1356 |
-| 前端 (path, method) 组合 | 1146 |
-| 后端存在但前端该路径零调用 | 588 |
-| 前端调用而后端不存在，且已登记为功能缺口 | 3 |
+| 后端路径去重 | 1414 |
+| 前端 (path, method) 组合 | 1161 |
+| 后端存在但前端该路径零调用 | 645 |
+| 前端调用而后端不存在 | 0（A 类 0 / 已登记功能缺口 0，实测 `scripts/check-api-paths.mjs`）|
 
-三条已登记缺口逐条附原因，登记在 `check-api-paths.mjs` 的例外表内，不是静默豁免：
+此前登记在 `check-api-paths.mjs::KNOWN_GAPS` 的缺口已全部闭合并摘除（摘除后门禁实测
+A 类 0 / 功能缺口 0 / E 类 0）：
 
-| 端点 | 原因 |
+| 端点 | 闭合方式 |
 |---|---|
-| `POST /api/v1/erp/currencies` | 前端 `createCurrency` 新增币种，后端 `currency_handler` 无 `create_currency`，币种主数据目前只读并只可设本位币 |
-| `GET /api/v1/erp/customer-shares` | 客户共享清单读侧未提供 |
-| `GET /api/v1/erp/system-update/backups/*` | 备份详情读侧未提供 |
+| `POST /api/v1/erp/currencies` | #1442 补后端 `create_currency` + 路由（code 唯一性/本位币互斥同事务） |
+| `GET /api/v1/erp/system-update/backups/*` | #1442 补备份详情 `get_backup_task` + 配套 41-system-update-contract.spec |
+| `GET /api/v1/erp/customer-shares` | 后端 `list_visible_customer_shares` 路由已存在，前端调用点已收敛，登记为冗余 |
 
 同目录还有两支相关门禁，接口改动需一并满足：
 `scripts/check-api-keys.mjs` 维护前端接口键基线（当前 108 枚），

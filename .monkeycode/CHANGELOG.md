@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-11
+
+| PR | 一句话总结 |
+|----|-----------|
+| PR #1442 | P4 缺口补齐——补 `create_currency` 与 `POST /currencies`（code 唯一性前置校验 + 本位币互斥，同事务）、`GET /system-update/backups/{id}` 备份详情（配套 41-system-update-contract.spec 正负项，不用 skip 绕配对门）；前端 `asset.ts` 补固定资产 DTO 8 字段类型、`capacity.ts` 补可用产能/超载预警 DTO 与类型（T-01/02/13/15）。摘除 check-api-paths KNOWN_GAPS 两条 G 类死登记（后端补齐后 be.has 为 true）。 |
+| PR #1443 | 安全告警前端接口对齐后端 DTO——`security.ts` 补 `location` 字段，修状态/时间列恒空（P1，T-14）。 |
+| PR #1444 | 低价值清理——删除 `so/price.rs` 纯占位模块（功能由 color_price 16 端点完整实现），补 `business_mode_handler`/`outsourcing_handler` 空查询参数结构体（T-16/17/18）。 |
+| PR #1445 | 高价值半成品——采购历史明细数由硬编码 0 改真实聚合（T-03）；BatchActions 补齐空 handler（T-04）；财务告警前端 API 层 `finance-alert.ts`（T-06 API 段）。 |
+| PR #1446 | 配置化——慢查询采集阈值从 AppState 环境变量化（T-07）、库存告警阈值配置化（T-22）、Excel 导出复用 utils/xlsx_export 摘手拼（T-10）。 |
+| PR #1447 | docs——第三维扫描结论 + 修复任务规划文档（台账载体）。 |
+| PR #1450 | 细码单电话取公司档案 + 摘除 advanced 页三个伪懒加载器（T-12 电话/T-19）；配套 layout_company_phone 断言。 |
+| PR #1448 | 财务告警 UI——`/finance` 第三个业务 tab（FinanceAlertTab 词表复用件 + 详情抽屉 + 列头锁）+ 654 E2E；tab 加 canReadAlertTab 权限门控、el-tab-pane lazy（修 5 个角色矩阵红与 654 五用例时序红）。 |
+| PR #1449 | 客户门户——`/portal` 独立路由树（PortalLayout + 7 页 + 守卫准入）+ 655 E2E；修 handler 改名消歧（customer_portal_handler 对齐 175:1 命名）、33 spec 正向面改权限码断言（绕行级数据范围门）、491 spec 容忍跨分片并发残留。 |
+
+---
+
 ## 2026-10-02
 
 | PR | 一句话总结 |

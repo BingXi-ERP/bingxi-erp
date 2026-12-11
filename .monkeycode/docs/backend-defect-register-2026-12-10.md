@@ -122,14 +122,15 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 | `/api/v1/erp/currencies POST` | 后端 `currency_handler` 无 `create_currency`，币种只读+设本位币 | [frontend/src/api/currency.ts](file:///E:/work/bingxi/repo1/frontend/src/api/currency.ts) |
 | `/api/v1/erp/system-update/backups/* GET` | 后端仅有备份列表，无备份详情 | [frontend/src/api/system-update.ts](file:///E:/work/bingxi/repo1/frontend/src/api/system-update.ts) |
 
-- **状态**：**已实现，待 #1442 合并**。核实证据：
+- **状态**：**已实现并合并 #1442**（`041ed8dca`，2026-12-11）。核实证据：
   - 后端 `create_currency` 与 `POST /currencies` 挂载已在 #1442 head（`5151c39ba`）落地，
     并补了 code 唯一性前置校验与本位币互斥（同支一个事务内完成）。
   - `routes/mod.rs:274` 已注册 `/system-update/backups/{id}`，`system_update_handler.rs::get_backup_task`
     出参为 SystemBackup 对象；`frontend/e2e/flow/41-system-update-contract.spec.ts` 配套新增详情用例
     （正项逐键对齐列表行 + 负项恒断 404），不是用 `test.skip` 绕开配对门。
-  - 合并前 main 的 `check-api-paths.mjs::KNOWN_GAPS:502,529` 仍在册，**不得提前摘除**，
-    否则该门会把这两条判成 A 类漂移。
+  - **合并后门禁已收口**：`check-api-paths.mjs::KNOWN_GAPS` 的 currencies POST、backups GET
+    两条 G 类登记已摘除（#1442 补齐后端后 `be.has(key)` 为 true，属冗余死登记），
+    摘后门禁实测 `A 类=0 / 已登记功能缺口=0`。
 
 ---
 
