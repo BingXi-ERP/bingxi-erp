@@ -528,9 +528,27 @@ test.describe.serial('491 纺织品安全送检单写面', () => {
       { extra_item_codes: [s.custCode] }
     );
     const firstCodes = new Set(first.items.map(i => i.item_code));
-    expect([...firstCodes].sort(), '推导集合等于 GB18401∪GB31701∪点名项').toEqual(
-      [...expected].sort()
+    // 集合不做精确相等：读主数据（GET basis=GB18401/GB31701）与后端 derive（POST items）
+    // 是两次非原子请求，而并行跑的 492 等用例会往全库并发增删 basis=GB18401 的 E2E-* 项，
+    // 落在两次请求之间即令两侧集合差出并发项（CI shard-14 实测：derive 多出 492 的
+    // E2E-RINUM-* → expected 恒少一项，精确相等必红）。
+    // 改锁两件真事：
+    //  ① 系统 GB 组项（非 E2E 前缀）与本 spec 自建的三项一个都不能漏（无漏项硬门）；
+    //  ② 推导多出的项只能是并发 E2E-* 残留，不得多算任何系统项（无错算硬门）。
+    const specCodes = [s.gb18401Code, s.childMeasCode, s.custCode];
+    const criticalMissing = [...expected].filter(
+      code => !firstCodes.has(code) && (!code.startsWith('E2E-') || specCodes.includes(code))
     );
+    expect(
+      criticalMissing,
+      `推导不得漏系统 GB 组项与本 spec 造的项，漏: ${criticalMissing.join(',')}`
+    ).toEqual([]);
+    const extra = [...firstCodes].filter(code => !expected.has(code));
+    const extraNonE2e = extra.filter(code => !code.startsWith('E2E-'));
+    expect(
+      extraNonE2e,
+      `推导多出的项只能是并发 E2E 用例残留，实际多出非 E2E 项: ${extraNonE2e.join(',')}`
+    ).toEqual([]);
     expect(first.needs_attention, '内销无出口推荐缺口，needs_attention 应为 false').toBe(false);
     const custRow = first.items.find(i => i.item_code === s.custCode);
     expect(custRow?.source, '点名项归因 CUSTOMER').toBe(SOURCE.CUSTOMER);
