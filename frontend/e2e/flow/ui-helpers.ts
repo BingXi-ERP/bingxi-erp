@@ -872,7 +872,7 @@ export async function readFirstEntityId(
     // 每次都白等满 20s，把整片分片拖到作业级超时。
     const armed = page
       .waitForResponse(r => r.url().includes(listApiPath) && r.request().method() === 'GET', {
-        timeout: 45000,
+        timeout: 15000,
       })
       .then(r =>
         r.json().catch(e => {
@@ -887,10 +887,7 @@ export async function readFirstEntityId(
           `readFirstEntityId ${listApiPath}`
         )
       )
-      .catch(e => {
-        console.warn(`[readFirstEntityId] 等待 GET ${listApiPath} 失败: ${(e as Error).message}`);
-        return [] as unknown[];
-      });
+      .catch(() => [] as unknown[]);
     await safeGoto(page, route);
     const items = await armed;
     const id = firstId(items);
