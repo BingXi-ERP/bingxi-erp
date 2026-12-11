@@ -29,6 +29,8 @@ declare module 'vue-router' {
     hidden?: boolean;
     // P3 4-6 修复：新增 public 标识，公开路由免登录/初始化检查（如 /403 /404 /login）
     public?: boolean;
+    /** 客户门户面：仅 role.code = customer 的账号可达，与员工端权限码体系无关 */
+    portal?: boolean;
   }
 }
 
@@ -60,6 +62,64 @@ const routes: RouteRecordRaw[] = [
     name: 'Setup',
     component: () => import('@/views/Setup.vue'),
     meta: { title: '系统初始化' },
+  },
+  {
+    // 客户门户：后端 /customer-portal/* 由 is_customer_portal_read_path 精确豁免 RBAC，
+    // 行级归属取 users.customer_id，员工账号调用恒 403，因此这里挂在 MainLayout 之外，
+    // 不参与员工菜单树与权限码判定，准入由路由守卫按 role_name 把关。
+    path: '/portal',
+    component: () => import('@/components/Layout/PortalLayout.vue'),
+    meta: { requiresAuth: true, portal: true },
+    children: [
+      {
+        path: '',
+        name: 'PortalDashboard',
+        component: () => import('@/views/portal/PortalDashboard.vue'),
+        meta: { title: '客户门户', requiresAuth: true, portal: true },
+      },
+      {
+        path: 'orders',
+        name: 'PortalOrders',
+        component: () => import('@/views/portal/PortalOrders.vue'),
+        meta: { title: '我的订单', requiresAuth: true, portal: true },
+      },
+      {
+        path: 'orders/:id',
+        name: 'PortalOrderDetail',
+        component: () => import('@/views/portal/PortalOrderDetail.vue'),
+        meta: { title: '订单详情', requiresAuth: true, portal: true },
+      },
+      {
+        path: 'returns',
+        name: 'PortalReturns',
+        component: () => import('@/views/portal/PortalReturns.vue'),
+        meta: { title: '我的退货', requiresAuth: true, portal: true },
+      },
+      {
+        path: 'payments',
+        name: 'PortalPayments',
+        component: () => import('@/views/portal/PortalPayments.vue'),
+        meta: { title: '我的收款', requiresAuth: true, portal: true },
+      },
+      {
+        path: 'reconciliations',
+        name: 'PortalReconciliations',
+        component: () => import('@/views/portal/PortalReconciliations.vue'),
+        meta: { title: '我的对账单', requiresAuth: true, portal: true },
+      },
+      {
+        path: 'products',
+        name: 'PortalProducts',
+        component: () => import('@/views/portal/PortalProducts.vue'),
+        meta: { title: '商品档案', requiresAuth: true, portal: true },
+      },
+      {
+        path: 'color-cards',
+        name: 'PortalColorCards',
+        component: () => import('@/views/portal/PortalColorCards.vue'),
+        meta: { title: '我的色卡', requiresAuth: true, portal: true },
+      },
+    ],
   },
   {
     path: '/',
@@ -856,6 +916,23 @@ router.beforeEach(async (to, _from, next) => {
         next({ path: '/login', query: { redirect: to.fullPath } });
         return;
       }
+    }
+
+    // 客户门户准入必须先于权限码校验：门户面只向 role.code = customer 开放
+    // （后端 require_portal_customer 是角色门 + 绑定门双闸，这里只是把越权与"进错面"
+    // 在前端引导掉，不替代后端判定）。
+    // 顺序很关键——员工路由带 meta.permission，而 customer 账号**没有任何员工权限码**，
+    // 若先跑权限校验，customer 会被 /dashboard 弹到 /403，永远进不了门户。
+    const roleCode = userStore.userInfo?.role_name;
+    if (to.meta.portal && roleCode !== 'customer') {
+      logger.warn(`客户门户仅向 customer 角色开放，当前角色=${roleCode ?? '未分配'}，跳转 /403`);
+      next({ path: '/403' });
+      return;
+    }
+    if (!to.meta.portal && roleCode === 'customer') {
+      logger.info(`检测到 customer 角色账号访问员工面 ${to.path}，引导至 /portal`);
+      next({ path: '/portal' });
+      return;
     }
 
     // 批次 3：路由 meta.permission 权限码校验
