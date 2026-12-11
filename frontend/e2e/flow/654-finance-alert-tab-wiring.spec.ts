@@ -18,7 +18,7 @@
 // 诚实口径：库里没有对应状态的预警时，只断「该类按钮不出现」，不虚构一行来凑断言。
 import { test, expect, type Page } from '../diagnose-fixture';
 import { BASE_URL, loginViaUI } from './helpers';
-import { activeWorkspacePane } from './ui-helpers';
+import { activeWorkspacePane, openSelectDropdownItems } from './ui-helpers';
 
 /** 后端分页信封（handlers/finance_alert_handler.rs 的 PagedResponse 序列化形状） */
 interface AlertEnvelope {
@@ -39,9 +39,8 @@ const TYPE_LABELS = ['应收逾期', '库存积压', '现金流不足', '预算�
 
 /** 打开第 index 个筛选下拉，返回其可见选项文案（含首项「全部」） */
 async function openFilterOptions(page: Page, index: number): Promise<string[]> {
-  const selects = activeWorkspacePane(page).locator('.filter-card .el-select');
-  await selects.nth(index).click();
-  const options = page.locator('.el-select-dropdown__item:visible');
+  const select = activeWorkspacePane(page).locator('.filter-card .el-select').nth(index);
+  const options = await openSelectDropdownItems(page, select);
   await expect(options.first(), '筛选下拉应展开出选项').toBeVisible({ timeout: 10_000 });
   const texts = (await options.allInnerTexts()).map(text => text.trim());
   await page.keyboard.press('Escape');
@@ -168,11 +167,8 @@ test.describe('财务预警 Tab 接线（真实 UI + 真实列表响应）', () 
     await expect(typeSelect).toBeVisible({ timeout: 30_000 });
 
     // el-select 的 @change 触发 fetchAlerts；点开后选第一项非「全部」。
-    await typeSelect.click();
-    const target = page
-      .locator('.el-select-dropdown__item:visible')
-      .filter({ hasText: TYPE_LABELS[0] })
-      .first();
+    const options = await openSelectDropdownItems(page, typeSelect);
+    const target = options.filter({ hasText: TYPE_LABELS[0] }).first();
     await expect(target).toBeVisible({ timeout: 10_000 });
 
     const requestPromise = page.waitForRequest(
