@@ -31,7 +31,7 @@ Bingxi Management Platform 是一套面向面料纺织行业的自托管企业�
 
 数据持久化在 PostgreSQL。热点读与 TTL 缓存走进程内 moka 缓存，Redis 承载限流计数与令牌撤销（JTI）等需要跨实例共享的状态，实时推送走 WebSocket；鉴权采用 JWT 配合服务端权限校验与 PostgreSQL 行级安全，配置由 `.env` 与 `config.yaml` 提供，服务以 systemd 直部署运行并支持 `bingxi update` 增量升级（SHA256 校验）。本文只描述**如何把它跑起来和改起来**；业务域划分与实现细节见「文档索引」中的架构与接口文档。
 
-测试面以真实后端 + 真实 PostgreSQL 的 E2E 为主：463 个 Playwright spec 按 flow / smoke / traversal / extras 目录组织，CI 上按分片矩阵并行执行，并配「新增功能与 E2E 用例配对门」——新增业务端点必须配套 E2E 用例否则判红，防止功能与测试脱钩。
+测试面以真实后端 + 真实 PostgreSQL 的 E2E 为主：661 个 Playwright spec 按 flow / smoke / traversal / extras 目录组织，CI 上按分片矩阵并行执行，并配「新增功能与 E2E 用例配对门」——新增业务端点必须配套 E2E 用例否则判红，防止功能与测试脱钩。
 
 ---
 

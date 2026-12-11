@@ -4,18 +4,18 @@
 
 | 类别 | 技术 | 版本 |
 |------|------|------|
-| 框架 | Vue 3 | ^3.4.0 |
-| 构建工具 | Vite | ^6.4.3 |
-| 类型系统 | TypeScript | ~5.4.0 |
-| UI 框架 | Element Plus | ^2.6.0 |
-| 状态管理 | Pinia | ^2.1.0 |
-| 路由 | Vue Router | ^4.3.0 |
-| HTTP 客户端 | Axios | ^1.6.0 |
+| 框架 | Vue 3 | ^3.5.41 |
+| 构建工具 | Vite | ^8.2.1 |
+| 类型系统 | TypeScript | ~5.9.0 |
+| UI 框架 | Element Plus | ^2.14.4 |
+| 状态管理 | Pinia | ^4.0.3 |
+| 路由 | Vue Router | ^5.2.0 |
+| HTTP 客户端 | Axios | ^1.19.0 |
 | 图表库 | ECharts | ^6.1.0 |
 | 拖拽排序 | vuedraggable | ^4.1.0 |
 | 打印 | print-js | ^1.6.0 |
-| 代码规范 | ESLint + Prettier | 8.56 + 3.2 |
-| 测试框架 | Vitest + Playwright | 2.1 + 1.60 |
+| 代码规范 | ESLint + Prettier | — |
+| 测试框架 | Vitest + Playwright | ^4.1.11 + ^1.63.0 |
 
 ## 二、目录结构
 

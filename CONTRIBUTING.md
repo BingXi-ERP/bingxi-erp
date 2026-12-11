@@ -415,9 +415,9 @@ COMMIT;
 
 | 层级 | 数量 | 速度 | 工具 | 覆盖率 |
 |------|------|------|------|-------|
-| 单元测试 | 152 | < 1s | cargo test / vitest | 75% |
-| 集成测试 | 78 | < 30s | cargo test (integration) | — |
-| E2E 测试 | 45 | < 5min | Playwright | — |
+| 单元测试 | ~152（前端单测）+ 后端内联 #[cfg(test)] | < 1s | vitest / cargo test | — |
+| 集成测试 | 584 个 backend/tests 文件（其中 contract_* 真库契约 255 个，CI 以 #[ignore] 真库 job 执行） | 分钟级 | cargo nextest | — |
+| E2E 测试 | 661 个 Playwright spec（flow/smoke/traversal/extras 四目录，CI 45 分片并行） | < 10min/分片 | Playwright | — |
 | 混沌测试 | 3 | < 30min | chaos-mesh | — |
 
 ### 编写测试
