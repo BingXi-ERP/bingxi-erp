@@ -185,10 +185,10 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 
 | 位置 | 问题 | 分类 |
 |------|------|------|
-| `backend/src/services/supplier_service.rs:1459` | `item_count: 0 // TODO: 查询明细数量`，采购历史明细数硬编码假值 | 假数据 |
-| `frontend/src/components/BatchActions.vue:136,146,153` | 默认批量删除/审批/编辑 handler 均为空函数，未传自定义 actions 时点击无效 | 空实现 |
-| `frontend/src/api/currency.ts:47-49` | POST `/currencies` 前端定义，后端 `currency_handler.rs` 无 create_currency、routes/finance.rs 无此路由 | API 缺口 |
-| `frontend/src/api/system-update.ts:149-150` | GET `/backups/{id}` 前端定义，后端 system.rs 无详情路由 | API 缺口 |
+| `backend/src/services/supplier_service.rs:1459` | `item_count: 0 // TODO: 查询明细数量`，采购历史明细数硬编码假值 | 假数据 → **已修 #1445**（真实聚合） |
+| `frontend/src/components/BatchActions.vue:136,146,153` | 默认批量删除/审批/编辑 handler 均为空函数，未传自定义 actions 时点击无效 | 空实现 → **已修 #1445**（BatchActions 补齐） |
+| `frontend/src/api/currency.ts:47-49` | POST `/currencies` 前端定义，后端 `currency_handler.rs` 无 create_currency、routes/finance.rs 无此路由 | API 缺口 → **已修 #1442** |
+| `frontend/src/api/system-update.ts:149-150` | GET `/backups/{id}` 前端定义，后端 system.rs 无详情路由 | API 缺口 → **已修 #1442** |
 | `backend/src/api/contract-template.ts:98,101,104,107,110,116,122,135` | 合同模板 8 个写 API 前端零调用（视图只接了列表/详情/activate） | 未接线 |
 | `backend/src/routes/customer_portal.rs:27-40` | 客户门户 10 端点（订单/退货/支付/对账/产品/色卡/dashboard）前端无 API 文件、零调用 | 整模块未接线 → **已修 #1449** |
 | `backend/src/routes/finance_alert.rs:26-40` | 财务告警 6 端点前端零调用 | 整模块未接线 → **已修 #1445(API)+#1448(UI)** |
@@ -227,23 +227,24 @@ active.update(&*self.db).await?;              // UPDATE ... WHERE id=? ，不带
 
 ### B. 中价值（简化实现/字段缺失）
 
-| 位置 | 问题 |
-|------|------|
-| `backend/src/handlers/slow_query_handler.rs:360` | 采集阈值硬编码 100ms/100 行，TODO 从 AppState 读 |
-| `backend/src/services/purchase_delivery_calculator.rs:62` | 交货周期按"物料复杂度"简化，非真实测算 |
-| `backend/src/services/ai/rec.rs:439` | 平均库存取当前库存，库存周转计算失真 |
-| `backend/src/services/report/exp.rs:52` | Excel 导出"简化实现"手拼 xlsx |
-| `backend/src/services/system_update_ops/backup.rs:138` | 回滚后无健康检查，TODO 自动探活 |
-| `backend/src/services/print_service/codex_sheet.rs:43,297` | 电话、总重量占位留空 |
-| `backend/src/services/fixed_asset_service.rs:72-85` vs `frontend/src/api/asset.ts:7-37` | salvage_rate/depreciable_value/monthly_depreciation/in_service_date 等 8 字段前端未定义 |
-| `backend/src/handlers/login_security_handler.rs:90` vs `frontend/src/api/security.ts:45-53` | location 字段前端未定义 |
+| 位置 | 问题 | 状态 |
+|------|------|------|
+| `backend/src/handlers/slow_query_handler.rs:360` | 采集阈值硬编码 100ms/100 行，TODO 从 AppState 读 | **已修 #1446**（阈值环境变量化） |
+| `backend/src/services/purchase_delivery_calculator.rs:62` | 交货周期按"物料复杂度"简化，非真实测算 | 未修（待交货周期口径裁定，T-08） |
+| `backend/src/services/ai/rec.rs:439` | 平均库存取当前库存，库存周转计算失真 | 未修（待平均库存口径裁定，T-09） |
+| `backend/src/services/report/exp.rs:52` | Excel 导出"简化实现"手拼 xlsx | **已修 #1446**（复用 utils/xlsx_export） |
+| `backend/src/services/system_update_ops/backup.rs:138` | 回滚后无健康检查，TODO 自动探活 | 未修（T-11 待排期） |
+| `backend/src/services/print_service/codex_sheet.rs:43,297` | 电话、总重量占位留空 | **电话已修 #1450**（取公司档案）；总重量仍占位 |
+| `backend/src/services/fixed_asset_service.rs:72-85` vs `frontend/src/api/asset.ts:7-37` | salvage_rate/depreciable_value/monthly_depreciation/in_service_date 等 8 字段前端未定义 | **已修 #1442**（asset.ts 补 8 字段类型） |
+| `backend/src/handlers/login_security_handler.rs:90` vs `frontend/src/api/security.ts:45-53` | location 字段前端未定义 | **已修 #1443**（security.ts 对齐 DTO） |
 
 ### C. 低价值（占位模块/技术债 TODO）
 
-- `backend/src/services/so/price.rs:3`：纯占位模块（专属价目表/批量调价/价格审批未实现）
-- `backend/src/handlers/business_mode_handler.rs:71,76`、`outsourcing_handler.rs:78`：空查询参数结构体
-- `frontend/src/views/advanced/index.vue:102,104,105`：ai/recipe/quality 三个 tab 懒加载空函数
-- Redis 缓存一致性（`middleware/auth.rs:48`）、Mutex 迁移（`utils/di_container.rs:9`）、`stock_alert.rs:57,61` 阈值配置化
+- `backend/src/services/so/price.rs:3`：纯占位模块（专属价目表/批量调价/价格审批未实现）→ **已删除 #1444**（功能由 `color_price` 16 端点完整实现）
+- `backend/src/handlers/business_mode_handler.rs:71,76`、`outsourcing_handler.rs:78`：空查询参数结构体 → **已补查询参数 #1444**
+- `frontend/src/views/advanced/index.vue:102,104,105`：ai/recipe/quality 三个 tab 懒加载空函数 → **已实现 #1450**（接 useAi/useRcp/useQlt）
+- Redis 缓存一致性（`middleware/auth.rs:48`）、Mutex 迁移（`utils/di_container.rs:9`）→ **保留 TODO**（架构级，单独立项）
+- `stock_alert.rs:57,61` 阈值配置化 → **已修 #1446**
 - `backend/src/routes/collection_task.rs:27-36`（催收写端点）、`environmental_tax.rs:13-21` 前端零调用
 
 ### 排除项（避免误报）
