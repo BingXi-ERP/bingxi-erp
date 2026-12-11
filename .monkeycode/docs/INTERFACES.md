@@ -25,7 +25,7 @@
 
 装配入口是 `backend/src/routes/mod.rs` 的 `create_router`，它把
 `backend/src/routes/` 下的各业务域子路由文件用 `nest` 与 `merge` 组合成最终 Router。
-当前该目录有 44 个路由模块文件。
+当前该目录有 47 个路由模块文件。
 
 主要挂载前缀与对应模块，摘自 `routes/mod.rs` 的路径规划注释：
 

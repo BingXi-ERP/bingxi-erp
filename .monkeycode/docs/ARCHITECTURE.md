@@ -1,14 +1,15 @@
 # Bingxi Management Platform 系统架构文档
 
-> ⚠️ **部分技术事实已过时（2026-11-26 代码复核）**。本文的子系统叙述与模块划分仍可参考，
+> ⚠️ **部分技术事实已过时（2026-12-11 代码复核）**。本文的子系统叙述与模块划分仍可参考，
 > 改动前请交叉核对 `architecture/system-model.structurizr.dsl` 与同目录 `CODEBASE_INTERNALS.md`。
 > 下列条目与主干代码不符：
 > - Web 框架：本文写 Axum 0.7 —— 实际 `backend/Cargo.toml:12` 为 **Axum 0.8**
 > - 迁移位置：本文写 `backend/migrations/` —— 实际为独立 crate **`backend/migration/src/domain/`**
->   （134 个 `m0*.rs`，最大编号 m0141）
+>   （144 个 `m0*.rs`）
 > - ER 图主键：本文写 `uuid id PK` —— 实际全部为 **`id: i32`**（`models/sales_order.rs:11`）
 > - ER 图列名：本文写 `order_number` / `user_id` —— 实际为 **`order_no`** / **`created_by`**
-> - 文件计数：models 326 → **365**；views 81 → **114**；api 96 → 约 **120**；middleware 20 → **22**
+> - 文件计数（`backend/src` 1185 个 .rs）：handlers 199、models 372、services 453、routes 47、
+>   middleware 23；前端 `frontend/src`（762 个 .ts+vue）：api 129、views 111 目录、components 32
 > - 数据存储：本文未提 Elasticsearch / Kafka / 本地文件存储三者的可选降级关系；
 >  且本项目为**单租户**，不设也不恢复 `tenant_id` 类隔离列
 >
@@ -74,23 +75,23 @@ workspace/
 │   │   ├── lib.rs          # 库入口
 │   │   ├── config/         # 配置模块
 │   │   ├── database/       # 数据库连接池
-│   │   ├── handlers/       # HTTP 处理器 (180 个文件)
-│   │   ├── middleware/      # 中间件 (20 个文件)
-│   │   ├── models/         # 数据模型 (326 个文件)
-│   │   ├── routes/         # 路由配置 (43 个文件)
-│   │   ├── services/       # 业务服务层 (410 个文件，按子域拆分)
+│   │   ├── handlers/       # HTTP 处理器 (199 个文件)
+│   │   ├── middleware/      # 中间件 (23 个文件)
+│   │   ├── models/         # 数据模型 (372 个文件)
+│   │   ├── routes/         # 路由配置 (47 个文件)
+│   │   ├── services/       # 业务服务层 (453 个文件，按子域拆分)
 │   │   ├── utils/          # 工具模块
 │   │   └── bin/            # 二进制工具
-│   ├── migrations/         # 数据库迁移
+│   ├── migration/          # 数据库迁移（独立 crate，domain/ 下 144 个 m0*.rs）
 │   ├── tests/              # 测试
 │   └── Cargo.toml
 ├── frontend/               # Vue 前端
 │   ├── src/
-│   │   ├── api/           # API 调用层 (96 个文件)
-│   │   ├── components/    # 通用组件
+│   │   ├── api/           # API 调用层 (129 个文件)
+│   │   ├── components/    # 通用组件 (32 个文件)
 │   │   ├── router/        # 路由配置
 │   │   ├── store/         # 状态管理
-│   │   ├── views/         # 页面组件 (81 个目录)
+│   │   ├── views/         # 页面组件 (111 个目录)
 │   │   └── utils/         # 工具函数
 │   ├── tests/             # 测试
 │   └── package.json
@@ -115,7 +116,7 @@ workspace/
 
 ### 2. 业务逻辑子系统
 **目的**: 实现核心业务逻辑，包括采购、销售、库存、生产等
-**位置**: `backend/src/services/` (410 个服务文件)
+**位置**: `backend/src/services/` (453 个服务文件)
 **关键文件**: `sales_order_service.rs`, `purchase_order_service.rs`, `inventory_service.rs`
 **依赖**: 数据模型、数据库、事件总线
 **被依赖**: HTTP 处理器
