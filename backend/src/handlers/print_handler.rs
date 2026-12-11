@@ -29,7 +29,7 @@ use axum::{
     extract::{Path, State},
     response::Response,
 };
-use tracing::info;
+use tracing::{info, warn};
 
 /// 按单据类型渲染打印 docx：先装配打印数据（字段缺失/业务门控以既有 400 形态暴露，
 /// `PRINT_SCOPE_GATED` 单据的行级归属门在取数入口生效，越权 403），
@@ -1991,7 +1991,8 @@ pub async fn sales_delivery_codex_sheet_xlsx(
     auth: AuthContext,
 ) -> Result<Response, AppError> {
     use crate::models::{
-        ar_reconciliation, customer, product, sales_delivery, sales_delivery_item, user,
+        ar_reconciliation, company_profile, customer, product, sales_delivery, sales_delivery_item,
+        user,
     };
     use crate::services::print_service::codex_sheet::{
         self, CodexSheetCompanyInfo, CodexSheetInput, DEFAULT_BRANCH_OFFICE_ADDRESS,
@@ -2064,6 +2065,33 @@ pub async fn sales_delivery_codex_sheet_xlsx(
                 )
             })
             .unwrap_or((Decimal::ZERO, Decimal::ZERO, Decimal::ZERO, Decimal::ZERO));
+    // 抬头电话取公司档案单例行（与 services/print_service/docx.rs 的 load_letterhead 同源）。
+    // 档案行缺失或该列为空时留空而不阻断打印：细码单是成品单据，电话只缺版式一格，
+    // 整单打不出来才是事故；但两种缺失都点名记日志，不静默。
+    let company_phone = match company_profile::Entity::find_by_id(
+        crate::services::company_profile_service::COMPANY_PROFILE_ID,
+    )
+    .one(db)
+    .await?
+    {
+        Some(profile) => match profile.phone.filter(|phone| !phone.trim().is_empty()) {
+            Some(phone) => phone,
+            None => {
+                warn!(
+                    delivery_id,
+                    "细码单抬头电话留空：公司档案已存在但 phone 列为空或未填"
+                );
+                DEFAULT_PHONE.to_string()
+            }
+        },
+        None => {
+            warn!(
+                delivery_id,
+                "细码单抬头电话留空：company_profile 单例行(ID=1)缺失，属迁移播种异常或被误删"
+            );
+            DEFAULT_PHONE.to_string()
+        }
+    };
     let input = CodexSheetInput {
         // 单号占位参数：本切片直接用发货单号，不接单据号生成器
         sheet_no: delivery.delivery_no.clone(),
@@ -2084,7 +2112,7 @@ pub async fn sales_delivery_codex_sheet_xlsx(
             hq_address: DEFAULT_HQ_ADDRESS.to_string(),
             branch_office_name: DEFAULT_BRANCH_OFFICE_NAME.to_string(),
             branch_office_address: DEFAULT_BRANCH_OFFICE_ADDRESS.to_string(),
-            phone: DEFAULT_PHONE.to_string(),
+            phone: company_phone,
         },
     };
     let mut total_amount = rust_decimal::Decimal::ZERO;

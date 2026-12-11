@@ -97,12 +97,13 @@ const rpt = useRpt();
 const rcp = useRcp();
 const qlt = useQlt();
 
-// 各 tab 懒加载映射
+// 各 tab 懒加载映射：只登记「进入 tab 时有可预取的列表数据」的面。
+// ai / recipe / quality 三个面是用户点按钮触发的计算面板（runSalesForecast /
+// getRecommendations / runRecipeOptimization / runQualityPrediction），取数依赖面板内
+// 表单入参，未运行前由面板自身的 el-empty 空态承接，不存在挂载期预取语义，
+// 因此不给它们挂空函数装成加载器。
 const tabLoaders: Record<string, () => void> = {
-  ai: () => {},
   report: rpt.fetchReportTemplates,
-  recipe: () => {},
-  quality: () => {},
 };
 
 const loadTab = (tabName: string | number) => {

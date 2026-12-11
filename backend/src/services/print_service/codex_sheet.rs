@@ -595,6 +595,22 @@ mod tests {
         );
     }
 
+    /// 电话是调用方从公司档案注入的：这里锁「注入即落到办事处那一格」，
+    /// 防止版式把 phone 字段丢掉而上面的空值用例仍然绿。
+    #[test]
+    fn layout_company_phone_renders_injected_value() {
+        let items = vec![item(1, "G1", "大红", dec!(10.5), dec!(2.5))];
+        let rows = group_items_by_dye_lot(&items, &names(1)).expect("聚合应成功");
+        let mut input = sample_input(rows);
+        input.company.phone = "028-88886666".to_string();
+        let bytes = build_codex_sheet_xlsx(&input, None).expect("构建应成功");
+        let (range, _merged) = read_back(&bytes);
+        assert_eq!(
+            cell_text(&range, 2, 0),
+            "佛山办事处：佛山市禅城区张槎街道清水二街19号    电话：028-88886666"
+        );
+    }
+
     #[test]
     fn layout_sheet_no_row_fields() {
         let (bytes, _input) = build_sample_bytes();
