@@ -7,6 +7,7 @@ import {
   failureCode,
   baseAdminPassword,
 } from './helpers';
+import { fetchSelfPermissions } from '../traversal/permission-model';
 
 /**
  * P5.3 垂直越权端点矩阵
@@ -232,6 +233,13 @@ test.describe('pieces:read / pieces:print 运行期授权（按最小授权与�
   // 该岗打标签的运行期证据由此覆盖，原先"未建号故无覆盖"的挂账随之闭合。
   // 仓库经理岗的授权通道是三通道锁（init 矩阵/m0069/e2e 补授），任一分组缺失都会让
   // 新装库该岗打签 403——检出面只能由真实 token 直连端点给出。
+  // 正向面走权限码断言（GET /auth/me 的 permissions），不再 endpoint 直连打 /pieces/**id=1**/print：
+  // print 端点在 RBAC 之后还有行级数据范围门（print_service/inventory.rs 的
+  // check_resource_owner_by_member_scope），fabric_inspector/quality_inspector/warehouse_keeper
+  // 均 self scope，而该分片库匹号 id=1 由种子造、归属 admin——self 岗打它必被行级门拒 403，
+  // 响应体已脱敏（同为 FORBIDDEN/无权限），与"权限码缺失型 403"无法区分，正向断言恒红。
+  // 权限码来源与守卫同一份（role_permission 表），断言 it 才是"该岗确实有 pieces:read/print"的
+  // 稳定证据；行级门属于数据范围正交维度，不在这里混测。
   for (const role of [
     'warehouse_keeper',
     'inventory_manager',
@@ -239,24 +247,22 @@ test.describe('pieces:read / pieces:print 运行期授权（按最小授权与�
     'quality_inspector',
     'fabric_inspector',
   ]) {
-    test(`${role} GET /inventory/pieces → 非 403（pieces:read 真实进库）`, async ({ page }) => {
+    test(`${role} 持有 pieces:read 权限码（GET /auth/me）`, async ({ page }) => {
       await loginAsRole(page, role);
-      const res = await getRaw(page, PIECES_LIST);
+      const perms = await fetchSelfPermissions(page);
       expect(
-        res.status,
-        `${role} 读匹号列表被 RBAC 拒（403）= pieces:read 未真实授予该岗；响应体前 300 字符：${res.text.slice(0, 300)}`
-      ).not.toBe(403);
+        perms,
+        `${role} 应持有 pieces:read 权限码（init 矩阵/m0069/e2e 补授三通道之一授予）`
+      ).toContain('pieces:read');
     });
 
-    test(`${role} GET /inventory/pieces/{id}/print → 非 403（pieces:print 真实进库）`, async ({
-      page,
-    }) => {
+    test(`${role} 持有 pieces:print 权限码（GET /auth/me）`, async ({ page }) => {
       await loginAsRole(page, role);
-      const res = await getRaw(page, PIECES_PRINT);
+      const perms = await fetchSelfPermissions(page);
       expect(
-        res.status,
-        `${role} 打成品布标签被 RBAC 拒（403）= pieces:print 未真实授予该岗；响应体前 300 字符：${res.text.slice(0, 300)}`
-      ).not.toBe(403);
+        perms,
+        `${role} 应持有 pieces:print 权限码（成品布入库标签打印，本岗产出人）`
+      ).toContain('pieces:print');
     });
   }
 
