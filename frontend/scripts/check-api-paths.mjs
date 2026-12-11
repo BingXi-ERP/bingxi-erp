@@ -499,10 +499,6 @@ const KNOWN_GAPS = new Map([
     'G: 前端 createReconciliationDetail 想为已有对账单新增明细行，后端无 /ar-reconciliations/{id} 的 POST 写端点（且该封装未被页面接线）',
   ],
   [
-    `${BASE_URL}/currencies POST`,
-    'G: 前端 createCurrency 新增币种，后端 currency_handler 无 create_currency，币种主数据目前只读+设本位币',
-  ],
-  [
     `${BASE_URL}/customer-shares GET`,
     'G: 前端 listCustomerShares 想全量列出共享记录，后端仅提供 by-customer/by-user 过滤查询，无全量 GET 列表',
   ],
@@ -511,6 +507,8 @@ const KNOWN_GAPS = new Map([
     'G: 前端 createImportTemplate 新建导入模板，后端 import_export_handler 无 create_import_template',
   ],
   // ---- D 类：范围外前置契约漂移（后端操作位于别处或语义待确认）----
+  // 注：`/currencies POST`、`/system-update/backups/* GET` 原在此登记为 G 类缺口，
+  // 后端补齐 create_currency 与备份详情端点后已摘除（币种/备份详情收口见缺陷台账）。
   [
     `${BASE_URL}/report-templates/* GET`,
     'D: 报表模板详情后端在 /reports/enhanced/templates/{id}（同 get/put/delete handler），report-templates.ts 走的是不存在的 /report-templates/{id}',
@@ -524,10 +522,6 @@ const KNOWN_GAPS = new Map([
   [
     `${BASE_URL}/report-templates/*/generate POST`,
     'D: 生成后端在 /reports/enhanced/templates/{id}/execute（命名差异），且无 /generate，需确认映射',
-  ],
-  [
-    `${BASE_URL}/system-update/backups/* GET`,
-    'G: 后端 system_update 仅有 /system-update/backups 列表，无备份详情 /backups/{id}',
   ],
   [
     `${BASE_URL}/customers/select GET`,
