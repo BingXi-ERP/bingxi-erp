@@ -2,6 +2,11 @@
 
 生成日期 2026-11-26　对象 `E:\work\bingxi\repo1`（github.com/BingXi-ERP/bingxi-erp）工作树 `main`
 产出技能：`explore` 路由 → `system-modeler` / `flow-visualizer` / `dependency-impact-analyzer` / `risk-quality-reviewer`，基座 `c4model` + `graphviz`
+
+> **📌 2026-12-11 更新**：本批 9 支 PR（#1442–#1450）已 squash 合入 main（顶端 `73491a57f`），
+> open PR 归零。本目录为 2026-11-26 时点的架构评审/取证快照，未随该批重生成；
+> 文件计数与结构结论请以最新 [INDEX.md](../INDEX.md) 项目状态行与
+> [ARCHITECTURE.md](../ARCHITECTURE.md) 为准。
 ## git 状态（2026-11-26 实测更正）
 
 `.monkeycode/` **是受跟踪目录**（`git ls-files .monkeycode` = 196 个文件）；本目录以

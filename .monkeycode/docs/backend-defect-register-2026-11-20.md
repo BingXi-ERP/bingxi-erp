@@ -1,5 +1,5 @@
 # 后端缺陷台账 2026-11-20 分册
-
+> **📌 最新主线状态（2026-12-11）**：12-10 体检台账的 T-01~T-25 项已通过 9 支 PR（#1442–#1450）全部 squash 合并入 main（顶端 `73491a57f`），open PR 归零。本报告为时点快照，文中计数/结论可能已演进；此后状态以 [INDEX.md](./INDEX.md) 项目状态行与 [缺陷台账](./backend-defect-register-2026-12-10.md) 为准。
 ## D-67 Web Cookie-only 登出未吊销 JTI，旧 token 在有效期内仍可重放（P1，会话安全，已闭环）
 
 闭环证据（2026-11-25）：主干提交 `122c6d90d2cf3bcce10c7ee59b2be246c72b5113`（`fix(auth): 登出 Cookie 路径吊销 JTI 并加固旧令牌重放验证 (#1365)`）已在 `backend/src/handlers/auth_handler_session.rs` 增加 Cookie 路径验证与吊销，并在 `frontend/e2e/flow/19-token-connection.spec.ts` 使用独立 bare context 重放旧 token 断言 401。当前 PR #1397 相对主干无该文件差异，不重复修复。

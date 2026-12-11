@@ -1,5 +1,5 @@
 # 小程序静态门首轮实跑结论 2026-11-09
-
+> **📌 最新主线状态（2026-12-11）**：本文所载状态断言为撰写时点快照。此后 12-10 体检台账的 T-01~T-25 项已通过 9 支 PR（#1442–#1450）全部 squash 合并入 main（顶端 `73491a57f`），open PR 归零，本地/远端仅剩 `main`。文中涉及的『待修/未实现/挂账/未接线』类结论请以最新 [缺陷台账](./backend-defect-register-2026-12-10.md) 与 [修复任务规划](./fix-task-plan-2026-12-10.md) 为准。
 载体：工作树 E:\work\bingxi\wt-mp-land，分支 feat/wechat-miniprogram-domain，顶端 32091a75c（本地三笔，未推）。参照面 origin/main（本地 main 落后 24，本轮已 fetch 成功一次后网络又断，取数按已落盘的 origin/main）。
 
 ## 一 门禁本体自证通过

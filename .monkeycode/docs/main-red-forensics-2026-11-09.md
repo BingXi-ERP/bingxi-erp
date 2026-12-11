@@ -1,5 +1,5 @@
 # 主线红取证 2026-11-09
-
+> **📌 最新主线状态（2026-12-11）**：本文所载状态断言为撰写时点快照。此后 12-10 体检台账的 T-01~T-25 项已通过 9 支 PR（#1442–#1450）全部 squash 合并入 main（顶端 `73491a57f`），open PR 归零，本地/远端仅剩 `main`。文中涉及的『待修/未实现/挂账/未接线』类结论请以最新 [缺陷台账](./backend-defect-register-2026-12-10.md) 与 [修复任务规划](./fix-task-plan-2026-12-10.md) 为准。
 ## 结论一 flow16 红不是主干继承红，是同一份未修测试文件在六支里各带一份
 
 主干顶点 6a0ca600e 的 frontend/e2e/flow 目录实测有 183 份 spec，其中 456-attachment-flow-and-print-data-chain、458-inventory-count-diff-and-transfer-persistence、461-purchase-receipt-to-ap-conservation 三份整档不存在（按 origin/main 树名清单与逐档行数双口径复核，两份口径互相独立，三份行数均为 0）。因此六支同时在 flow(16/20) 变红不构成"主干侧红"，只能是各支自带的副本自带破腿。
