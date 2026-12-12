@@ -9,8 +9,8 @@
 //! 拆分自原 `ai_analysis_service.rs` 的 `// 库存优化` + `// 智能推荐` 两段方法集合。
 
 use chrono::{Duration, Utc};
-use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
+use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QuerySelect};
 use std::collections::HashMap;
 
@@ -23,8 +23,8 @@ use crate::models::sales_order_item::Entity as SalesOrderItemEntity;
 use crate::utils::error::AppError;
 
 use super::{
-    AbcClassification, AiAnalysisService, InventorySuggestion, InventoryTurnover,
-    SmartRecommendation, mean, std_deviation,
+    mean, std_deviation, AbcClassification, AiAnalysisService, InventorySuggestion,
+    InventoryTurnover, SmartRecommendation,
 };
 
 /// 共现统计结果（拆分复杂元组返回类型，避免 clippy::type_complexity）
@@ -352,12 +352,8 @@ impl AiAnalysisService {
         let stocks = Self::fetch_turnover_stocks(&self.db, product_id).await?;
         let outbound_map = Self::aggregate_outbound_by_product(&transactions);
         let stock_map = Self::aggregate_stock_by_product(&stocks);
-        let avg_stock_map = Self::build_time_weighted_avg_stock(
-            &transactions,
-            &stock_map,
-            start_date,
-            now,
-        );
+        let avg_stock_map =
+            Self::build_time_weighted_avg_stock(&transactions, &stock_map, start_date, now);
         let mut results = Self::build_turnover_results(&outbound_map, &avg_stock_map, days);
         // 按周转率降序排列
         results.sort_by(|a, b| {
@@ -443,8 +439,7 @@ impl AiAnalysisService {
         now: chrono::DateTime<Utc>,
     ) -> std::collections::HashMap<i32, f64> {
         use chrono::TimeZone;
-        let start_dt = Utc
-            .from_utc_datetime(&start_date.and_hms_opt(0, 0, 0).unwrap_or_default());
+        let start_dt = Utc.from_utc_datetime(&start_date.and_hms_opt(0, 0, 0).unwrap_or_default());
 
         let mut by_pid: std::collections::HashMap<i32, Vec<(chrono::DateTime<Utc>, f64)>> =
             std::collections::HashMap::new();
@@ -480,8 +475,7 @@ impl AiAnalysisService {
                         last_time = seg_end;
                         level = *after;
                     }
-                    let final_hours =
-                        (now - last_time.max(start_dt)).num_hours().max(0) as f64;
+                    let final_hours = (now - last_time.max(start_dt)).num_hours().max(0) as f64;
                     weighted_sum += level * final_hours;
                     let total_hours = (now - start_dt).num_hours().max(1) as f64;
                     avg_map.insert(pid, weighted_sum / total_hours);

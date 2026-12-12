@@ -11,8 +11,8 @@ use crate::utils::error::AppError;
 use crate::utils::redis_cache::redis_runtime_status;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
 use axum::{
-    Json,
     extract::{Multipart, Path, State},
+    Json,
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder, Set,
@@ -663,8 +663,8 @@ pub struct CheckLocalUpdateResponse {
     pub error: Option<String>,
 }
 
-pub async fn check_for_local_updates()
--> Result<Json<ApiResponse<CheckLocalUpdateResponse>>, AppError> {
+pub async fn check_for_local_updates(
+) -> Result<Json<ApiResponse<CheckLocalUpdateResponse>>, AppError> {
     let service = SystemUpdateService::new();
     let result = service.check_local_updates();
 

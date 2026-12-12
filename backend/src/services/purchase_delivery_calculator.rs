@@ -161,11 +161,7 @@ impl PurchaseDeliveryCalculator {
 
         for item in items {
             // 优先产品级标准天数（查表）；未维护时兜底按订购数量分档
-            let base_days = match lead_time_map
-                .get(&item.product_id)
-                .copied()
-                .flatten()
-            {
+            let base_days = match lead_time_map.get(&item.product_id).copied().flatten() {
                 Some(days) if days > 0 => days,
                 _ => {
                     if item.quantity > Decimal::from(1000) {
