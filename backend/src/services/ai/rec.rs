@@ -587,13 +587,13 @@ impl AiAnalysisService {
         Ok(recommendations)
     }
 
-    /// 查询近 N 天销售订单明细
-    async fn query_recent_sales_items(
-        &self,
-        days: i64,
-    ) -> Result<Vec<crate::models::sales_order_item::Model>, AppError> {
+    /// 查询近 N 天销售订单明细（只投影 order_id/product_id 两列，共现统计无需整行）
+    async fn query_recent_sales_items(&self, days: i64) -> Result<Vec<(i32, i32)>, AppError> {
         let start_date = Utc::now().date_naive() - Duration::days(days);
         SalesOrderItemEntity::find()
+            .select_only()
+            .column(crate::models::sales_order_item::Column::OrderId)
+            .column(crate::models::sales_order_item::Column::ProductId)
             .filter(
                 crate::models::sales_order_item::Column::CreatedAt.gte(
                     start_date
@@ -602,21 +602,20 @@ impl AiAnalysisService {
                         .and_utc(),
                 ),
             )
+            .into_tuple::<(i32, i32)>()
             .all(&*self.db)
             .await
             .map_err(AppError::from)
     }
 
     /// 按订单分组产品并计算共现频率与产品频次
-    fn compute_co_occurrence_stats(
-        items: &[crate::models::sales_order_item::Model],
-    ) -> CoOccurrenceStats {
+    fn compute_co_occurrence_stats(items: &[(i32, i32)]) -> CoOccurrenceStats {
         let mut order_products: HashMap<i32, Vec<i32>> = HashMap::new();
-        for item in items {
+        for (order_id, product_id) in items {
             order_products
-                .entry(item.order_id)
+                .entry(*order_id)
                 .or_default()
-                .push(item.product_id);
+                .push(*product_id);
         }
         let mut co_occurrence: HashMap<(i32, i32), usize> = HashMap::new();
         let mut product_count: HashMap<i32, usize> = HashMap::new();
@@ -697,27 +696,28 @@ impl AiAnalysisService {
     }
 
     /// 查询指定时间区间内的销售明细（start 含, end 不含）
+    /// 只投影 product_id/quantity_meters 两列，趋势聚合无需整行 Model
     async fn query_sales_items_between(
         db: &sea_orm::DatabaseConnection,
         start: chrono::DateTime<Utc>,
         end: Option<chrono::DateTime<Utc>>,
-    ) -> Result<Vec<crate::models::sales_order_item::Model>, AppError> {
+    ) -> Result<Vec<(i32, Decimal)>, AppError> {
         let mut query = SalesOrderItemEntity::find()
+            .select_only()
+            .column(crate::models::sales_order_item::Column::ProductId)
+            .column(crate::models::sales_order_item::Column::QuantityMeters)
             .filter(crate::models::sales_order_item::Column::CreatedAt.gte(start));
         if let Some(end) = end {
             query = query.filter(crate::models::sales_order_item::Column::CreatedAt.lt(end));
         }
-        Ok(query.all(db).await?)
+        Ok(query.into_tuple::<(i32, Decimal)>().all(db).await?)
     }
 
     /// 按产品聚合同期销售数量（product_id -> 总数量 f64）
-    fn aggregate_sales_by_product(
-        items: &[crate::models::sales_order_item::Model],
-    ) -> HashMap<i32, f64> {
+    fn aggregate_sales_by_product(items: &[(i32, Decimal)]) -> HashMap<i32, f64> {
         let mut sales: HashMap<i32, f64> = HashMap::new();
-        for item in items {
-            *sales.entry(item.product_id).or_insert(0.0) +=
-                item.quantity_meters.to_f64().unwrap_or(0.0);
+        for (product_id, quantity_meters) in items {
+            *sales.entry(*product_id).or_insert(0.0) += quantity_meters.to_f64().unwrap_or(0.0);
         }
         sales
     }
@@ -817,24 +817,34 @@ impl AiAnalysisService {
             .await?;
 
         let start_date = Utc::now().date_naive() - Duration::days(30);
-        let transactions = InventoryTransactionEntity::find()
-            .filter(
-                crate::models::inventory_transaction::Column::CreatedAt.gte(
+        // 出库量聚合下推 SQL：只回 (product_id, 总出库量)，不把 30 天整行流水拉进内存
+        let outbound_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                SELECT product_id,
+                       SUM(quantity_meters)::DOUBLE PRECISION AS outbound
+                FROM inventory_transactions
+                WHERE created_at >= $1::TIMESTAMPTZ
+                  AND transaction_type IN ('销售出库', '出库')
+                GROUP BY product_id
+                "#,
+                vec![
                     start_date
                         .and_hms_opt(0, 0, 0)
                         .unwrap_or_default()
-                        .and_utc(),
-                ),
-            )
-            .all(&*self.db)
+                        .and_utc()
+                        .into(),
+                ],
+            ))
             .await?;
 
         let mut outbound_map: HashMap<i32, f64> = HashMap::new();
-        for tx in &transactions {
-            if tx.transaction_type == "销售出库" || tx.transaction_type == "出库" {
-                *outbound_map.entry(tx.product_id).or_insert(0.0) +=
-                    tx.quantity_meters.to_f64().unwrap_or(0.0);
-            }
+        for row in outbound_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let qty: f64 = row.try_get_by_index(1).unwrap_or(0.0);
+            outbound_map.insert(pid, qty);
         }
 
         let mut recommendations = Vec::new();
