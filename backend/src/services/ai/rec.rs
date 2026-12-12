@@ -9,8 +9,8 @@
 //! 拆分自原 `ai_analysis_service.rs` 的 `// 库存优化` + `// 智能推荐` 两段方法集合。
 
 use chrono::{Duration, Utc};
-use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::Decimal;
+use rust_decimal::prelude::ToPrimitive;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QuerySelect};
 use std::collections::HashMap;
 
@@ -23,8 +23,8 @@ use crate::models::sales_order_item::Entity as SalesOrderItemEntity;
 use crate::utils::error::AppError;
 
 use super::{
-    mean, std_deviation, AbcClassification, AiAnalysisService, InventorySuggestion,
-    InventoryTurnover, SmartRecommendation,
+    AbcClassification, AiAnalysisService, InventorySuggestion, InventoryTurnover,
+    SmartRecommendation, mean, std_deviation,
 };
 
 /// 共现统计结果（拆分复杂元组返回类型，避免 clippy::type_complexity）
@@ -462,7 +462,8 @@ impl AiAnalysisService {
                     avg_map.insert(pid, stock_map.get(&pid).copied().unwrap_or(0.0));
                     continue;
                 }
-                Some(mut txs) => {
+                Some(txs) => {
+                    let mut txs = txs.clone();
                     txs.sort_by_key(|t| t.0);
                     let mut weighted_sum = 0.0_f64;
                     let mut last_time = start_dt;

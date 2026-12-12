@@ -20,7 +20,7 @@
 
 use crate::models::sales_delivery_item;
 use crate::utils::error::AppError;
-use crate::utils::xlsx_export::{build_xlsx_rich, XlsxRichCell, XlsxRichTable};
+use crate::utils::xlsx_export::{XlsxRichCell, XlsxRichTable, build_xlsx_rich};
 use rust_decimal::Decimal;
 use std::collections::HashMap;
 
@@ -207,27 +207,33 @@ pub fn build_codex_sheet_xlsx(
 
     // 1. 标题行（合并横跨，无框居中加粗）
     let title = format!("{} {}", input.company.company_name, input.company.doc_name);
-    rows.push(vec![XlsxRichCell::merged(title, total_cols)
-        .bold()
-        .center()
-        .no_border()]);
+    rows.push(vec![
+        XlsxRichCell::merged(title, total_cols)
+            .bold()
+            .center()
+            .no_border(),
+    ]);
 
     // 2. 公司信息两行（合并横跨，无框左对齐）
-    rows.push(vec![XlsxRichCell::merged(
-        format!("总部地址：{}", input.company.hq_address),
-        total_cols,
-    )
-    .no_border()]);
-    rows.push(vec![XlsxRichCell::merged(
-        format!(
-            "{}：{}    电话：{}",
-            input.company.branch_office_name,
-            input.company.branch_office_address,
-            input.company.phone
-        ),
-        total_cols,
-    )
-    .no_border()]);
+    rows.push(vec![
+        XlsxRichCell::merged(
+            format!("总部地址：{}", input.company.hq_address),
+            total_cols,
+        )
+        .no_border(),
+    ]);
+    rows.push(vec![
+        XlsxRichCell::merged(
+            format!(
+                "{}：{}    电话：{}",
+                input.company.branch_office_name,
+                input.company.branch_office_address,
+                input.company.phone
+            ),
+            total_cols,
+        )
+        .no_border(),
+    ]);
 
     // 3. 单号行（五段合并，无框）
     let header_segments = [
@@ -304,7 +310,7 @@ pub fn build_codex_sheet_xlsx(
 
     // 8. 条款行（合并横跨，无框）
     rows.push(vec![
-        XlsxRichCell::merged(TERMS_LINE, total_cols).no_border()
+        XlsxRichCell::merged(TERMS_LINE, total_cols).no_border(),
     ]);
 
     let table = XlsxRichTable {
@@ -328,11 +334,7 @@ fn merged_label_row(segments: &[String], total_cols: u16, boxed: bool) -> Vec<Xl
         .zip(segments.iter())
         .map(|(span, text)| {
             let cell = XlsxRichCell::merged(text.clone(), span);
-            if boxed {
-                cell
-            } else {
-                cell.no_border()
-            }
+            if boxed { cell } else { cell.no_border() }
         })
         .collect()
 }
@@ -350,11 +352,7 @@ fn split_evenly(total: u16, parts: u16) -> Vec<u16> {
 /// 数字单元格（居中；`bold` 控制表头行加粗）
 fn center_cell(text: impl Into<String>, bold: bool) -> XlsxRichCell {
     let cell = XlsxRichCell::new(text).center();
-    if bold {
-        cell.bold()
-    } else {
-        cell
-    }
+    if bold { cell.bold() } else { cell }
 }
 
 /// Decimal 出格口径：去尾零（60.75 → "60.75"，60.00 → "60"），不用浮点

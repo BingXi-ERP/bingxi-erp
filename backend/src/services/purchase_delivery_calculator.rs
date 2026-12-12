@@ -4,7 +4,9 @@
 
 use chrono::{Datelike, NaiveDate};
 use rust_decimal::Decimal;
-use sea_orm::{ConnectionTrait, DatabaseConnection, Statement};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter, Statement,
+};
 use std::sync::Arc;
 
 use crate::models::status::purchase_order;

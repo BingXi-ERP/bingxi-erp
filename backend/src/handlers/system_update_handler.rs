@@ -11,8 +11,8 @@ use crate::utils::error::AppError;
 use crate::utils::redis_cache::redis_runtime_status;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
 use axum::{
-    extract::{Multipart, Path, State},
     Json,
+    extract::{Multipart, Path, State},
 };
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder, Set,
@@ -618,7 +618,7 @@ pub async fn rollback_version(
             let db_alive = state.db.ping().await.is_ok();
             let redis_alive = matches!(
                 redis_runtime_status().await,
-                crate::utils::redis_cache::RedisRuntimeStatus::Connected
+                crate::utils::redis_cache::RedisRuntimeStatus::Healthy
             );
             tracing::warn!(
                 db_alive,
@@ -663,8 +663,8 @@ pub struct CheckLocalUpdateResponse {
     pub error: Option<String>,
 }
 
-pub async fn check_for_local_updates(
-) -> Result<Json<ApiResponse<CheckLocalUpdateResponse>>, AppError> {
+pub async fn check_for_local_updates()
+-> Result<Json<ApiResponse<CheckLocalUpdateResponse>>, AppError> {
     let service = SystemUpdateService::new();
     let result = service.check_local_updates();
 
