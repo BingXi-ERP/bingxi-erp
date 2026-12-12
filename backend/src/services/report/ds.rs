@@ -14,7 +14,10 @@
 
 use chrono::Utc;
 // 批次 357 v13 复审 baseline 清零：移除 unused import ActiveModelTrait
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    QuerySelect,
+};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Instant;
 use tracing::info;
@@ -182,19 +185,35 @@ impl ReportEngineService {
         &self,
         _req: AggregateRequest,
     ) -> Result<Vec<AggregateResult>, AppError> {
-        let stocks = InventoryStockEntity::find().all(&*self.db).await?;
+        // 分组聚合下推 SQL：不再把整张 inventory_stock 表物化为 Model 后在内存 SUM。
+        // 两条轻量聚合各返回 (id, SUM(quantity_on_hand))，与原内存版口径逐值一致。
+        let warehouse_rows: Vec<(i32, rust_decimal::Decimal)> = InventoryStockEntity::find()
+            .select_only()
+            .column(crate::models::inventory_stock::Column::WarehouseId)
+            .column_as(
+                crate::models::inventory_stock::Column::QuantityOnHand.sum(),
+                "total",
+            )
+            .group_by(crate::models::inventory_stock::Column::WarehouseId)
+            .into_tuple()
+            .all(&*self.db)
+            .await?;
+        let product_rows: Vec<(i32, rust_decimal::Decimal)> = InventoryStockEntity::find()
+            .select_only()
+            .column(crate::models::inventory_stock::Column::ProductId)
+            .column_as(
+                crate::models::inventory_stock::Column::QuantityOnHand.sum(),
+                "total",
+            )
+            .group_by(crate::models::inventory_stock::Column::ProductId)
+            .into_tuple()
+            .all(&*self.db)
+            .await?;
 
-        let mut group_by_warehouse: HashMap<i32, rust_decimal::Decimal> = HashMap::new();
-        let mut group_by_product: HashMap<i32, rust_decimal::Decimal> = HashMap::new();
-
-        for stock in stocks {
-            *group_by_warehouse
-                .entry(stock.warehouse_id)
-                .or_insert(rust_decimal::Decimal::ZERO) += stock.quantity_on_hand;
-            *group_by_product
-                .entry(stock.product_id)
-                .or_insert(rust_decimal::Decimal::ZERO) += stock.quantity_on_hand;
-        }
+        let group_by_warehouse: HashMap<i32, rust_decimal::Decimal> =
+            warehouse_rows.into_iter().collect();
+        let group_by_product: HashMap<i32, rust_decimal::Decimal> =
+            product_rows.into_iter().collect();
 
         let mut results = Vec::new();
 
