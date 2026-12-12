@@ -39,8 +39,7 @@ impl AiAnalysisService {
     fn compute_inventory_suggestion(
         &self,
         stock: &InventoryStockModel,
-        outbound_qtys: Option<&Vec<f64>>,
-        transactions: &[crate::models::inventory_transaction::Model],
+        daily_outbound: Option<&HashMap<chrono::NaiveDate, f64>>,
         abc: &str,
         lead_time_days: i32,
     ) -> InventorySuggestion {
@@ -55,7 +54,7 @@ impl AiAnalysisService {
             reorder_point,
             reorder_quantity,
             suggested,
-        ) = self.compute_demand_stats(pid, outbound_qtys, transactions, abc, lead_time_days);
+        ) = self.compute_demand_stats(daily_outbound, abc, lead_time_days);
 
         let reason = Self::build_suggestion_reason(
             current,
@@ -79,14 +78,11 @@ impl AiAnalysisService {
     /// 计算需求统计：日均值、标准差、安全库存、再订货点、建议量（返回 (avg, std, safety_stock, reorder_point, reorder_quantity, suggested)）
     fn compute_demand_stats(
         &self,
-        pid: i32,
-        outbound_qtys: Option<&Vec<f64>>,
-        transactions: &[crate::models::inventory_transaction::Model],
+        daily_outbound: Option<&HashMap<chrono::NaiveDate, f64>>,
         abc: &str,
         lead_time_days: i32,
     ) -> (f64, f64, f64, f64, f64, f64) {
-        if let Some(qtys) = outbound_qtys {
-            let daily_map = self.aggregate_daily_from_transactions(pid, transactions);
+        if let Some(daily_map) = daily_outbound {
             let daily_values: Vec<f64> = daily_map.values().copied().collect();
             let avg = if daily_values.is_empty() {
                 0.0
@@ -98,7 +94,6 @@ impl AiAnalysisService {
             } else {
                 avg * 0.3
             };
-            let _total: f64 = qtys.iter().sum();
 
             // ABC 分类影响服务水平
             let service_level_z = match abc {
@@ -174,33 +169,42 @@ impl AiAnalysisService {
             return Ok(Vec::new());
         }
 
-        // 获取所有产品的出库历史数据：只取两列（product_id, quantity_meters）下推过滤，
-        // 不再把整行 Model（含批次/色号/多列 Decimal 等宽字段）全量搬进内存
+        // 出库历史按「产品×日」在库端聚合（一次 GROUP BY），不把整行流水搬进内存：
+        // 产品合计供 ABC 分类，逐日序列供需求统计（日均/标准差）。
         let start_dt = Utc::now() - Duration::days(90);
-        let outbound_rows = self
+        let daily_rows = self
             .db
             .query_all_raw(sea_orm::Statement::from_sql_and_values(
                 sea_orm::DatabaseBackend::Postgres,
                 r#"
-                SELECT product_id, quantity_meters::DOUBLE PRECISION AS qty
+                SELECT product_id,
+                       created_at::date AS day,
+                       SUM(quantity_meters)::DOUBLE PRECISION AS qty
                 FROM inventory_transactions
                 WHERE created_at >= $1::TIMESTAMPTZ
                   AND transaction_type IN ('销售出库', '出库')
+                GROUP BY product_id, created_at::date
                 "#,
                 vec![start_dt.into()],
             ))
             .await?;
 
-        // 按产品聚合出库数据（保持逐笔出库量序列：需求统计要算均值与标准差）
-        let mut outbound_by_product: HashMap<i32, Vec<f64>> = HashMap::new();
-        for row in outbound_rows {
+        let mut daily_by_product: HashMap<i32, HashMap<chrono::NaiveDate, f64>> = HashMap::new();
+        let mut outbound_totals: HashMap<i32, f64> = HashMap::new();
+        for row in daily_rows {
             let pid: i32 = row.try_get_by_index(0)?;
-            let qty: f64 = row.try_get_by_index(1).unwrap_or(0.0);
-            outbound_by_product.entry(pid).or_default().push(qty);
+            let day: chrono::NaiveDate = row.try_get_by_index(1)?;
+            let qty: f64 = row.try_get_by_index(2).unwrap_or(0.0);
+            *daily_by_product
+                .entry(pid)
+                .or_default()
+                .entry(day)
+                .or_insert(0.0) += qty;
+            *outbound_totals.entry(pid).or_insert(0.0) += qty;
         }
 
         // ABC 分类
-        let abc_classifications = self.compute_abc_classification(&stocks, &outbound_by_product);
+        let abc_classifications = self.compute_abc_classification(&stocks, &outbound_totals);
         let abc_map: HashMap<i32, &str> = abc_classifications
             .iter()
             .map(|c| (c.product_id, c.category.as_str()))
@@ -227,8 +231,7 @@ impl AiAnalysisService {
 
             let suggestion = self.compute_inventory_suggestion(
                 &stock,
-                outbound_by_product.get(&pid),
-                &transactions,
+                daily_by_product.get(&pid),
                 abc,
                 lead_time_days,
             );
@@ -277,16 +280,13 @@ impl AiAnalysisService {
     fn compute_abc_classification(
         &self,
         stocks: &[InventoryStockModel],
-        outbound_by_product: &HashMap<i32, Vec<f64>>,
+        outbound_totals: &HashMap<i32, f64>,
     ) -> Vec<AbcClassification> {
         // 计算每个产品的总出库量
         let mut product_sales: Vec<(i32, f64)> = stocks
             .iter()
             .map(|s| {
-                let total = outbound_by_product
-                    .get(&s.product_id)
-                    .map(|v| v.iter().sum::<f64>())
-                    .unwrap_or(0.0);
+                let total = outbound_totals.get(&s.product_id).copied().unwrap_or(0.0);
                 (s.product_id, total)
             })
             .collect();
