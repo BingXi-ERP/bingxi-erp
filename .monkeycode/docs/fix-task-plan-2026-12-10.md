@@ -165,12 +165,16 @@
 | #1448 | T-06 财务告警 UI（Tab + 详情抽屉）+ 654 E2E | `09e63de34` |
 | #1449 | T-05 客户门户 Web 面 + 655 E2E + handler 改名消歧 | `73491a57f` |
 
+### 方案 A 落地（2026-12-12，PR #1453）
+
+- **T-08 交货周期**：`estimate_production_days` 优先用产品主数据 `product.lead_time`（产品档案可维护）作标准生产天数，多行取 max 后上浮 20%；未维护时兜底沿用按订购量分档历史口径（`purchase_delivery_calculator.rs`）。
+- **T-09 库存周转**：新增 `build_time_weighted_avg_stock`，对窗口内流水按持续时长做时间加权平均库存，替换 `avg_stock = current_stock` 简化口径；无流水产品回落当前库存（`ai/rec.rs`）。
+- **T-11 回滚探活**：`rollback_version` 成功分支回滚后探测 DB 连通性（`state.db.ping()`）与 Redis 运行时状态，结论追加进返回 message；不做失败自动二次回滚（`system_update_handler.rs`）。
+- **T-12 细码单总重量**：按明细 `stock_id` 批量取 `inventory_piece.weight` 求和（一次 IN 查询禁逐行再查），`CodexSheetInput` 加 `total_weight` 字段，版式签单区接真实值（`print_handler.rs` + `codex_sheet.rs`）。
+- **T-05 客户门户授权**：经取证确认 main 已闭环——`customer-portal` 有 grant、RBAC 对门户 GET 精确豁免、服务层「角色码 + customer_id 绑定」双行级硬门；当前仅 admin 可用是因门户目标用户是外部客户账号（`users.customer_id` 绑定），员工岗本应排除，台账「在册无 grant 恒 403」为 #1449 之前旧状态，无需开发。
+- **T-06 财务告警授权**：授权结构完整无缺陷——finance_manager/admin 可用，其余角色 tab 被前端 `canReadAlertTab` 门控隐藏（不 403）。维持「仅 finance_manager」最小授权；若要下放只读给采购/库存岗，需先做按预警类型可见性过滤（避免业务岗看到纯财务预警），另计。
+
 ### 仍未落地（挂账，非本批范围）
-- **T-08 交货周期真实测算**、**T-09 库存周转真实平均库存**：待业务口径裁定（动之前必须确认历史数据有无 E2E 断言）。
-- **T-11 回滚后健康检查**：未排期。
-- **T-12 总重量占位**：电话已修（#1450），总重量仍占位，待明细聚合口径裁定。
-- **T-20/T-21**：按决策保留 TODO，单独立项。
-- **T-05/T-06 授权缺口**：客户门户与财务告警均无角色种子授予行（在册无 grant），非超管访问恒 403 属预期，扩权待用户裁定。
 
 ### 实施中的门禁真红（全部改源码闭环，无改测试/放宽断言）
 见台账 `backend-defect-register-2026-12-10.md` 门禁归因小节与本仓记忆 `PR-merge-status.md`，
