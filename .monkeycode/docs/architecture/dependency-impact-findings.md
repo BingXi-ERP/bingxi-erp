@@ -57,5 +57,5 @@
 1. `services→handlers` 那 3 处的具体调用语义（是复用返回构造还是真调业务逻辑）——决定它是 P1 还是可直接删。
 2. `container` 是否已被 `dead-code-audit.yml`（周一 cron，strip `#![allow(dead_code)]` 后统计）判出未用字段。
 3. 跨端 13 个共用段的**字段名是否也共用**——本分析只到资源段粒度，未到响应键粒度；键级对齐要按 `check-contract.mjs` 的输出逐段核。
-4. SPA 独有的 79 个段里，哪些落在 `.monkeycode/docs/e2e-coverage-gap-2026-11-10.md` 的"非业务链域"——两份清单交叉后才是"改动无 e2e 兜底"的真实集合。
+4. SPA 独有的 79 个段里，哪些落在 `.monkeycode/docs/archives/2026-11/e2e-gap/e2e-coverage-gap-2026-11-10.md` 的"非业务链域"——两份清单交叉后才是"改动无 e2e 兜底"的真实集合。
 5. 本图为编译期依赖，**不代表运行时调用**；运行时是否真按此方向调用，需要 CI 侧 trace 或 `/metrics` 数据佐证（当前无运行时观测证据）。
