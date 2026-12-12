@@ -11,13 +11,12 @@
 use chrono::{Duration, Utc};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
-use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QuerySelect};
+use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QuerySelect};
 use std::collections::HashMap;
 
 use crate::models::inventory_stock::{
     Entity as InventoryStockEntity, Model as InventoryStockModel,
 };
-use crate::models::inventory_transaction::Entity as InventoryTransactionEntity;
 use crate::models::product::Entity as ProductEntity;
 use crate::models::sales_order_item::Entity as SalesOrderItemEntity;
 use crate::utils::error::AppError;
@@ -250,31 +249,34 @@ impl AiAnalysisService {
             .all(&*self.db)
             .await?;
 
-        let start_date = Utc::now().date_naive() - Duration::days(90);
-        let transactions = InventoryTransactionEntity::find()
-            .filter(
-                crate::models::inventory_transaction::Column::CreatedAt.gte(
-                    start_date
-                        .and_hms_opt(0, 0, 0)
-                        .unwrap_or_default()
-                        .and_utc(),
-                ),
-            )
-            .all(&*self.db)
+        // 出库历史按「产品×日」在库端聚合（一次 GROUP BY），不再整行流水入内存；
+        // ABC 分类只需每产品 90 天出库合计。
+        let start_dt = Utc::now() - Duration::days(90);
+        let daily_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                SELECT product_id,
+                       created_at::date AS day,
+                       SUM(quantity_meters)::DOUBLE PRECISION AS qty
+                FROM inventory_transactions
+                WHERE created_at >= $1::TIMESTAMPTZ
+                  AND transaction_type IN ('销售出库', '出库')
+                GROUP BY product_id, created_at::date
+                "#,
+                vec![start_dt.into()],
+            ))
             .await?;
 
-        let mut outbound_by_product: HashMap<i32, Vec<f64>> = HashMap::new();
-        for tx in &transactions {
-            if tx.transaction_type == "销售出库" || tx.transaction_type == "出库" {
-                let qty = tx.quantity_meters.to_f64().unwrap_or(0.0);
-                outbound_by_product
-                    .entry(tx.product_id)
-                    .or_default()
-                    .push(qty);
-            }
+        let mut outbound_totals: HashMap<i32, f64> = HashMap::new();
+        for row in daily_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let qty: f64 = row.try_get_by_index(2).unwrap_or(0.0);
+            *outbound_totals.entry(pid).or_insert(0.0) += qty;
         }
 
-        Ok(self.compute_abc_classification(&stocks, &outbound_by_product))
+        Ok(self.compute_abc_classification(&stocks, &outbound_totals))
     }
 
     fn compute_abc_classification(
