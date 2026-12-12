@@ -39,4 +39,4 @@
 
 - 静态：`check-api-envelope.mjs`、`check-api-paths.mjs`、`check-contract.mjs`、`check-i18n.mjs`（状态 labelKey 完整性）、`route-snapshot.mjs --check`。
 - E2E：`frontend/e2e/sales/`、`frontend/e2e/fullflow/` 分域用例（全仓 470 个 spec），配对门 `e2e-pairing.yml`（棘轮基线）与真实性门 `e2e-authenticity-guard`。
-- 覆盖缺口台账：`.monkeycode/docs/e2e-coverage-gap-2026-11-10.md`、`e2e-uncovered-backlog-2026-11-02.md`——本链路哪些环节尚无 e2e，以该台账为准，不据本文件推断。
+- 覆盖缺口台账：`.monkeycode/docs/archives/2026-11/e2e-gap/e2e-coverage-gap-2026-11-10.md`、`e2e-uncovered-backlog-2026-11-02.md`——本链路哪些环节尚无 e2e，以该台账为准，不据本文件推断。
