@@ -4,7 +4,8 @@
 //! - 销售异常（Z-score）：SPIKE 突增 / DROP 突降，CRITICAL 与 WARNING 两级
 //! - 库存异常（IQR）：ZERO_STOCK / LOW_STOCK / OVERSTOCK / SLOW_MOVING 滞销
 //!
-//! 拆分自原 `ai_analysis_service.rs` 的 `detect_anomalies` 方法。
+//! 拆分自原 `ai_analysis_service.rs` 的 `detect_anomalies` 与
+//! `aggregate_daily_from_transactions` 两个方法。
 
 use chrono::{Duration, NaiveDate, Utc};
 use rust_decimal::prelude::ToPrimitive;
@@ -105,6 +106,25 @@ impl AiAnalysisService {
             .limit(10_000)
             .all(&*self.db)
             .await?)
+    }
+
+    /// 从交易记录中聚合每日出库量（供 optimize_inventory 调用，跨子模块）
+    pub(crate) fn aggregate_daily_from_transactions(
+        &self,
+        product_id: i32,
+        transactions: &[crate::models::inventory_transaction::Model],
+    ) -> HashMap<NaiveDate, f64> {
+        let mut daily: HashMap<NaiveDate, f64> = HashMap::new();
+        for tx in transactions {
+            if tx.product_id == product_id
+                && (tx.transaction_type == "销售出库" || tx.transaction_type == "出库")
+            {
+                let date = tx.created_at.date_naive();
+                let qty = tx.quantity_meters.to_f64().unwrap_or(0.0);
+                *daily.entry(date).or_insert(0.0) += qty;
+            }
+        }
+        daily
     }
 }
 
