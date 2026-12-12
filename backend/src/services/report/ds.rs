@@ -14,7 +14,10 @@
 
 use chrono::Utc;
 // 批次 357 v13 复审 baseline 清零：移除 unused import ActiveModelTrait
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    QuerySelect,
+};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Instant;
 use tracing::info;
