@@ -35,23 +35,6 @@ struct CoOccurrenceStats {
 }
 
 impl AiAnalysisService {
-    /// 按产品聚合出库数据
-    fn collect_outbound_by_product(
-        transactions: &[crate::models::inventory_transaction::Model],
-    ) -> HashMap<i32, Vec<f64>> {
-        let mut outbound_by_product: HashMap<i32, Vec<f64>> = HashMap::new();
-        for tx in transactions {
-            if tx.transaction_type == "销售出库" || tx.transaction_type == "出库" {
-                let qty = tx.quantity_meters.to_f64().unwrap_or(0.0);
-                outbound_by_product
-                    .entry(tx.product_id)
-                    .or_default()
-                    .push(qty);
-            }
-        }
-        outbound_by_product
-    }
-
     /// 计算单产品的需求统计（日均值、标准差）和库存优化建议
     fn compute_inventory_suggestion(
         &self,
@@ -191,22 +174,30 @@ impl AiAnalysisService {
             return Ok(Vec::new());
         }
 
-        // 获取所有产品的出库历史数据
-        let start_date = Utc::now().date_naive() - Duration::days(90);
-        let transactions = InventoryTransactionEntity::find()
-            .filter(
-                crate::models::inventory_transaction::Column::CreatedAt.gte(
-                    start_date
-                        .and_hms_opt(0, 0, 0)
-                        .unwrap_or_default()
-                        .and_utc(),
-                ),
-            )
-            .all(&*self.db)
+        // 获取所有产品的出库历史数据：只取两列（product_id, quantity_meters）下推过滤，
+        // 不再把整行 Model（含批次/色号/多列 Decimal 等宽字段）全量搬进内存
+        let start_dt = Utc::now() - Duration::days(90);
+        let outbound_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                SELECT product_id, quantity_meters::DOUBLE PRECISION AS qty
+                FROM inventory_transactions
+                WHERE created_at >= $1::TIMESTAMPTZ
+                  AND transaction_type IN ('销售出库', '出库')
+                "#,
+                vec![start_dt.into()],
+            ))
             .await?;
 
-        // 按产品聚合出库数据
-        let outbound_by_product = Self::collect_outbound_by_product(&transactions);
+        // 按产品聚合出库数据（保持逐笔出库量序列：需求统计要算均值与标准差）
+        let mut outbound_by_product: HashMap<i32, Vec<f64>> = HashMap::new();
+        for row in outbound_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let qty: f64 = row.try_get_by_index(1).unwrap_or(0.0);
+            outbound_by_product.entry(pid).or_default().push(qty);
+        }
 
         // ABC 分类
         let abc_classifications = self.compute_abc_classification(&stocks, &outbound_by_product);
