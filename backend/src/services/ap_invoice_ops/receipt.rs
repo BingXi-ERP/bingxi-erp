@@ -481,6 +481,31 @@ impl ApInvoiceService {
             return;
         }
 
+        // 幂等查重：同一应付单（source_type + source_bill_id 唯一锚点）已生成应付凭证即跳过。
+        // 自动生成为 commit 后副作用，重复触发（重入/事件重复投递/人工补生成与正常路径并发）
+        // 会产出同一来源单据号的多张凭证，破坏「来源单据号↔凭证」唯一锚点。
+        let existing = voucher::Entity::find()
+            .filter(voucher::Column::SourceType.eq(AP_SOURCE_TYPE_PURCHASE_RECEIPT))
+            .filter(voucher::Column::SourceBillId.eq(i64::from(ctx.invoice_id)))
+            .limit(1)
+            .all(&**db)
+            .await
+            .unwrap_or_else(|e| {
+                tracing::error!(
+                    invoice_no = %ctx.invoice_no,
+                    "应付凭证幂等查重失败，按未存在继续尝试生成（失败会落死信补偿）: {}",
+                    e
+                );
+                Vec::new()
+            });
+        if !existing.is_empty() {
+            tracing::info!(
+                "应付单 {} 的应付凭证已存在，幂等跳过重复生成",
+                ctx.invoice_no
+            );
+            return;
+        }
+
         let voucher_items = Self::build_receipt_voucher_items(&ctx);
         let voucher_req = CreateVoucherRequest {
             voucher_type: "转".to_string(),
