@@ -146,6 +146,7 @@ impl PurchaseDeliveryCalculator {
     ///   基准生产天数；多行取最大值（整体并行生产时上浮 20%），最少 1 天。
     /// - 产品未维护 `lead_time`（NULL）时兜底沿用按订购数量分档的历史口径（>1000→5 /
     ///   >100→2 / >500→3 / 其余 1），保证主数据未补齐的产品仍有可解释的估算，不造缺省 0。
+    ///
     /// 入参 `items` 是订单行的产品与订购数量；出参取各行基准天数的最大值。
     async fn estimate_production_days(&self, items: &[OrderItemInfo]) -> Result<i32, AppError> {
         // 批量取产品主数据的 lead_time（一次 IN 查询，禁逐行查）
