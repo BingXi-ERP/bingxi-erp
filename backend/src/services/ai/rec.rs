@@ -11,13 +11,12 @@
 use chrono::{Duration, Utc};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
-use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QuerySelect};
+use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QuerySelect};
 use std::collections::HashMap;
 
 use crate::models::inventory_stock::{
     Entity as InventoryStockEntity, Model as InventoryStockModel,
 };
-use crate::models::inventory_transaction::Entity as InventoryTransactionEntity;
 use crate::models::product::Entity as ProductEntity;
 use crate::models::sales_order_item::Entity as SalesOrderItemEntity;
 use crate::utils::error::AppError;
@@ -35,29 +34,11 @@ struct CoOccurrenceStats {
 }
 
 impl AiAnalysisService {
-    /// 按产品聚合出库数据
-    fn collect_outbound_by_product(
-        transactions: &[crate::models::inventory_transaction::Model],
-    ) -> HashMap<i32, Vec<f64>> {
-        let mut outbound_by_product: HashMap<i32, Vec<f64>> = HashMap::new();
-        for tx in transactions {
-            if tx.transaction_type == "销售出库" || tx.transaction_type == "出库" {
-                let qty = tx.quantity_meters.to_f64().unwrap_or(0.0);
-                outbound_by_product
-                    .entry(tx.product_id)
-                    .or_default()
-                    .push(qty);
-            }
-        }
-        outbound_by_product
-    }
-
     /// 计算单产品的需求统计（日均值、标准差）和库存优化建议
     fn compute_inventory_suggestion(
         &self,
         stock: &InventoryStockModel,
-        outbound_qtys: Option<&Vec<f64>>,
-        transactions: &[crate::models::inventory_transaction::Model],
+        daily_outbound: Option<&HashMap<chrono::NaiveDate, f64>>,
         abc: &str,
         lead_time_days: i32,
     ) -> InventorySuggestion {
@@ -72,7 +53,7 @@ impl AiAnalysisService {
             reorder_point,
             reorder_quantity,
             suggested,
-        ) = self.compute_demand_stats(pid, outbound_qtys, transactions, abc, lead_time_days);
+        ) = self.compute_demand_stats(daily_outbound, abc, lead_time_days);
 
         let reason = Self::build_suggestion_reason(
             current,
@@ -96,14 +77,11 @@ impl AiAnalysisService {
     /// 计算需求统计：日均值、标准差、安全库存、再订货点、建议量（返回 (avg, std, safety_stock, reorder_point, reorder_quantity, suggested)）
     fn compute_demand_stats(
         &self,
-        pid: i32,
-        outbound_qtys: Option<&Vec<f64>>,
-        transactions: &[crate::models::inventory_transaction::Model],
+        daily_outbound: Option<&HashMap<chrono::NaiveDate, f64>>,
         abc: &str,
         lead_time_days: i32,
     ) -> (f64, f64, f64, f64, f64, f64) {
-        if let Some(qtys) = outbound_qtys {
-            let daily_map = self.aggregate_daily_from_transactions(pid, transactions);
+        if let Some(daily_map) = daily_outbound {
             let daily_values: Vec<f64> = daily_map.values().copied().collect();
             let avg = if daily_values.is_empty() {
                 0.0
@@ -115,7 +93,6 @@ impl AiAnalysisService {
             } else {
                 avg * 0.3
             };
-            let _total: f64 = qtys.iter().sum();
 
             // ABC 分类影响服务水平
             let service_level_z = match abc {
@@ -191,25 +168,42 @@ impl AiAnalysisService {
             return Ok(Vec::new());
         }
 
-        // 获取所有产品的出库历史数据
-        let start_date = Utc::now().date_naive() - Duration::days(90);
-        let transactions = InventoryTransactionEntity::find()
-            .filter(
-                crate::models::inventory_transaction::Column::CreatedAt.gte(
-                    start_date
-                        .and_hms_opt(0, 0, 0)
-                        .unwrap_or_default()
-                        .and_utc(),
-                ),
-            )
-            .all(&*self.db)
+        // 出库历史按「产品×日」在库端聚合（一次 GROUP BY），不把整行流水搬进内存：
+        // 产品合计供 ABC 分类，逐日序列供需求统计（日均/标准差）。
+        let start_dt = Utc::now() - Duration::days(90);
+        let daily_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                SELECT product_id,
+                       created_at::date AS day,
+                       SUM(quantity_meters)::DOUBLE PRECISION AS qty
+                FROM inventory_transactions
+                WHERE created_at >= $1::TIMESTAMPTZ
+                  AND transaction_type IN ('销售出库', '出库')
+                GROUP BY product_id, created_at::date
+                "#,
+                vec![start_dt.into()],
+            ))
             .await?;
 
-        // 按产品聚合出库数据
-        let outbound_by_product = Self::collect_outbound_by_product(&transactions);
+        let mut daily_by_product: HashMap<i32, HashMap<chrono::NaiveDate, f64>> = HashMap::new();
+        let mut outbound_totals: HashMap<i32, f64> = HashMap::new();
+        for row in daily_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let day: chrono::NaiveDate = row.try_get_by_index(1)?;
+            let qty: f64 = row.try_get_by_index(2).unwrap_or(0.0);
+            *daily_by_product
+                .entry(pid)
+                .or_default()
+                .entry(day)
+                .or_insert(0.0) += qty;
+            *outbound_totals.entry(pid).or_insert(0.0) += qty;
+        }
 
         // ABC 分类
-        let abc_classifications = self.compute_abc_classification(&stocks, &outbound_by_product);
+        let abc_classifications = self.compute_abc_classification(&stocks, &outbound_totals);
         let abc_map: HashMap<i32, &str> = abc_classifications
             .iter()
             .map(|c| (c.product_id, c.category.as_str()))
@@ -236,8 +230,7 @@ impl AiAnalysisService {
 
             let suggestion = self.compute_inventory_suggestion(
                 &stock,
-                outbound_by_product.get(&pid),
-                &transactions,
+                daily_by_product.get(&pid),
                 abc,
                 lead_time_days,
             );
@@ -256,46 +249,46 @@ impl AiAnalysisService {
             .all(&*self.db)
             .await?;
 
-        let start_date = Utc::now().date_naive() - Duration::days(90);
-        let transactions = InventoryTransactionEntity::find()
-            .filter(
-                crate::models::inventory_transaction::Column::CreatedAt.gte(
-                    start_date
-                        .and_hms_opt(0, 0, 0)
-                        .unwrap_or_default()
-                        .and_utc(),
-                ),
-            )
-            .all(&*self.db)
+        // 出库历史按「产品×日」在库端聚合（一次 GROUP BY），不再整行流水入内存；
+        // ABC 分类只需每产品 90 天出库合计。
+        let start_dt = Utc::now() - Duration::days(90);
+        let daily_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                SELECT product_id,
+                       created_at::date AS day,
+                       SUM(quantity_meters)::DOUBLE PRECISION AS qty
+                FROM inventory_transactions
+                WHERE created_at >= $1::TIMESTAMPTZ
+                  AND transaction_type IN ('销售出库', '出库')
+                GROUP BY product_id, created_at::date
+                "#,
+                vec![start_dt.into()],
+            ))
             .await?;
 
-        let mut outbound_by_product: HashMap<i32, Vec<f64>> = HashMap::new();
-        for tx in &transactions {
-            if tx.transaction_type == "销售出库" || tx.transaction_type == "出库" {
-                let qty = tx.quantity_meters.to_f64().unwrap_or(0.0);
-                outbound_by_product
-                    .entry(tx.product_id)
-                    .or_default()
-                    .push(qty);
-            }
+        let mut outbound_totals: HashMap<i32, f64> = HashMap::new();
+        for row in daily_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let qty: f64 = row.try_get_by_index(2).unwrap_or(0.0);
+            *outbound_totals.entry(pid).or_insert(0.0) += qty;
         }
 
-        Ok(self.compute_abc_classification(&stocks, &outbound_by_product))
+        Ok(self.compute_abc_classification(&stocks, &outbound_totals))
     }
 
     fn compute_abc_classification(
         &self,
         stocks: &[InventoryStockModel],
-        outbound_by_product: &HashMap<i32, Vec<f64>>,
+        outbound_totals: &HashMap<i32, f64>,
     ) -> Vec<AbcClassification> {
         // 计算每个产品的总出库量
         let mut product_sales: Vec<(i32, f64)> = stocks
             .iter()
             .map(|s| {
-                let total = outbound_by_product
-                    .get(&s.product_id)
-                    .map(|v| v.iter().sum::<f64>())
-                    .unwrap_or(0.0);
+                let total = outbound_totals.get(&s.product_id).copied().unwrap_or(0.0);
                 (s.product_id, total)
             })
             .collect();
@@ -340,20 +333,117 @@ impl AiAnalysisService {
     }
 
     /// 库存周转率计算
+    ///
+    /// 聚合全部下推 SQL：出库量与时间加权平均库存各一条 GROUP BY 查询在库端算完，
+    /// 不把窗口内全量流水拉进内存（原实现 90 天流水全量加载，大库下为性能热点）。
+    /// 口径与原内存版逐段等价：窗口起点到首条流水段用 before 水位（缺 before 用 after），
+    /// 流水间各段用 after 水位，末段延展到当前时刻；无流水产品回落当前库存。
     pub async fn get_inventory_turnover(
         &self,
         product_id: Option<i32>,
         days: i64,
     ) -> Result<Vec<InventoryTurnover>, AppError> {
         let now = Utc::now();
-        let start_date = now.date_naive() - Duration::days(days);
-        let transactions =
-            Self::fetch_turnover_transactions(&self.db, product_id, start_date).await?;
+        let start_dt = now - Duration::days(days);
+
+        // 出库量聚合（transaction_type 字面量与写入方词表逐字一致，禁止英文化）
+        let outbound_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                SELECT product_id,
+                       SUM(quantity_meters)::DOUBLE PRECISION AS outbound
+                FROM inventory_transactions
+                WHERE created_at >= $1::TIMESTAMPTZ
+                  AND transaction_type IN ('销售出库', '出库')
+                  AND ($2::INT IS NULL OR product_id = $2)
+                GROUP BY product_id
+                "#,
+                vec![start_dt.into(), product_id.into()],
+            ))
+            .await?;
+        let mut outbound_map: HashMap<i32, f64> = HashMap::new();
+        for row in outbound_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let qty: f64 = row.try_get_by_index(1).unwrap_or(0.0);
+            outbound_map.insert(pid, qty);
+        }
+
+        // 时间加权平均库存：段级窗口函数一次算完
+        let avg_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                WITH tx AS (
+                    SELECT product_id, created_at,
+                           quantity_before_meters AS before_m,
+                           quantity_after_meters AS after_m
+                    FROM inventory_transactions
+                    WHERE created_at >= $1::TIMESTAMPTZ
+                      AND quantity_after_meters IS NOT NULL
+                      AND ($2::INT IS NULL OR product_id = $2)
+                ),
+                first_seg AS (
+                    SELECT DISTINCT ON (product_id)
+                           product_id,
+                           created_at AS t_end,
+                           COALESCE(before_m, after_m)::DOUBLE PRECISION AS level
+                    FROM tx
+                    ORDER BY product_id, created_at
+                ),
+                steps AS (
+                    SELECT product_id,
+                           created_at AS t_start,
+                           LEAD(created_at) OVER (
+                               PARTITION BY product_id ORDER BY created_at
+                           ) AS t_next,
+                           after_m::DOUBLE PRECISION AS level
+                    FROM tx
+                ),
+                segments AS (
+                    SELECT product_id, $1::TIMESTAMPTZ AS t_start, t_end, level
+                    FROM first_seg
+                    UNION ALL
+                    SELECT product_id, t_start, COALESCE(t_next, $3::TIMESTAMPTZ), level
+                    FROM steps
+                )
+                SELECT product_id,
+                       SUM(
+                           GREATEST(
+                               EXTRACT(EPOCH FROM (
+                                   LEAST(t_end, $3::TIMESTAMPTZ)
+                                   - GREATEST(t_start, $1::TIMESTAMPTZ)
+                               )),
+                               0
+                           ) * level
+                       ) AS weighted_sum,
+                       EXTRACT(EPOCH FROM ($3::TIMESTAMPTZ - $1::TIMESTAMPTZ))
+                           ::DOUBLE PRECISION AS denom_seconds
+                FROM segments
+                GROUP BY product_id
+                "#,
+                vec![start_dt.into(), product_id.into(), now.into()],
+            ))
+            .await?;
+        let mut avg_stock_map: HashMap<i32, f64> = HashMap::new();
+        for row in avg_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let weighted_sum: f64 = row.try_get_by_index(1).unwrap_or(0.0);
+            let denom: f64 = row.try_get_by_index(2).unwrap_or(0.0);
+            if denom > 0.0 {
+                avg_stock_map.insert(pid, weighted_sum / denom);
+            }
+        }
+
+        // 窗口内无流水的回落当前库存（库存恒定，等价于简化口径），不造数、不除零
         let stocks = Self::fetch_turnover_stocks(&self.db, product_id).await?;
-        let outbound_map = Self::aggregate_outbound_by_product(&transactions);
         let stock_map = Self::aggregate_stock_by_product(&stocks);
-        let avg_stock_map =
-            Self::build_time_weighted_avg_stock(&transactions, &stock_map, start_date, now);
+        for (pid, qty) in &stock_map {
+            avg_stock_map.entry(*pid).or_insert(*qty);
+        }
+
         let mut results = Self::build_turnover_results(&outbound_map, &avg_stock_map, days);
         // 按周转率降序排列
         results.sort_by(|a, b| {
@@ -362,27 +452,6 @@ impl AiAnalysisService {
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
         Ok(results)
-    }
-
-    /// 查询指定起始日期后的库存交易记录（可选按产品过滤）
-    async fn fetch_turnover_transactions(
-        db: &sea_orm::DatabaseConnection,
-        product_id: Option<i32>,
-        start_date: chrono::NaiveDate,
-    ) -> Result<Vec<crate::models::inventory_transaction::Model>, AppError> {
-        let mut tx_select = InventoryTransactionEntity::find().filter(
-            crate::models::inventory_transaction::Column::CreatedAt.gte(
-                start_date
-                    .and_hms_opt(0, 0, 0)
-                    .unwrap_or_default()
-                    .and_utc(),
-            ),
-        );
-        if let Some(pid) = product_id {
-            tx_select =
-                tx_select.filter(crate::models::inventory_transaction::Column::ProductId.eq(pid));
-        }
-        Ok(tx_select.all(db).await?)
     }
 
     /// 查询当前库存记录（可选按产品过滤）
@@ -398,20 +467,6 @@ impl AiAnalysisService {
         Ok(stock_select.all(db).await?)
     }
 
-    /// 按产品聚合出库量（销售出库 + 一般出库）
-    fn aggregate_outbound_by_product(
-        transactions: &[crate::models::inventory_transaction::Model],
-    ) -> HashMap<i32, f64> {
-        let mut outbound_map: HashMap<i32, f64> = HashMap::new();
-        for tx in transactions {
-            if tx.transaction_type == "销售出库" || tx.transaction_type == "出库" {
-                let qty = tx.quantity_meters.to_f64().unwrap_or(0.0);
-                *outbound_map.entry(tx.product_id).or_insert(0.0) += qty;
-            }
-        }
-        outbound_map
-    }
-
     /// 按产品聚合当前库存量
     fn aggregate_stock_by_product(
         stocks: &[crate::models::inventory_stock::Model],
@@ -422,68 +477,6 @@ impl AiAnalysisService {
             *stock_map.entry(s.product_id).or_insert(0.0) += qty;
         }
         stock_map
-    }
-
-    /// 时间加权平均库存：对窗口内每段持有库存按持续时长加权，得到日均库存。
-    ///
-    /// 口径：以窗口起点到当前时刻为分母，遍历该产品的库存流水（quantity_after_meters 为每次
-    /// 变动后的存量），每段持有量按「本段结束时刻 − 上一段结束时刻」的小时数加权求和再除以
-    /// 总小时数。窗口起点若无更早流水，起点水位近似取首条流水变动后的存量（窗口外流水未取，
-    /// 不回退查询，避免为一次聚合拉全量历史）。
-    ///
-    /// 窗口内无任何流水的产品：库存恒为当前值（等价于简化口径），不造数、不除零。
-    fn build_time_weighted_avg_stock(
-        transactions: &[crate::models::inventory_transaction::Model],
-        stock_map: &std::collections::HashMap<i32, f64>,
-        start_date: chrono::NaiveDate,
-        now: chrono::DateTime<Utc>,
-    ) -> std::collections::HashMap<i32, f64> {
-        use chrono::TimeZone;
-        let start_dt = Utc.from_utc_datetime(&start_date.and_hms_opt(0, 0, 0).unwrap_or_default());
-
-        let mut by_pid: std::collections::HashMap<i32, Vec<(chrono::DateTime<Utc>, f64)>> =
-            std::collections::HashMap::new();
-        for tx in transactions {
-            if let Some(after) = tx.quantity_after_meters {
-                by_pid
-                    .entry(tx.product_id)
-                    .or_default()
-                    .push((tx.created_at, after.to_f64().unwrap_or(0.0)));
-            }
-        }
-
-        let all_pids: std::collections::HashSet<i32> =
-            by_pid.keys().chain(stock_map.keys()).cloned().collect();
-
-        let mut avg_map = std::collections::HashMap::new();
-        for pid in all_pids {
-            match by_pid.get(&pid) {
-                None => {
-                    avg_map.insert(pid, stock_map.get(&pid).copied().unwrap_or(0.0));
-                    continue;
-                }
-                Some(txs) => {
-                    let mut txs = txs.clone();
-                    txs.sort_by_key(|t| t.0);
-                    let mut weighted_sum = 0.0_f64;
-                    let mut last_time = start_dt;
-                    let mut level = txs[0].1;
-                    for (t, after) in txs.iter() {
-                        let seg_start = last_time.max(start_dt);
-                        let seg_end = (*t).min(now);
-                        let hours = (seg_end - seg_start).num_hours().max(0) as f64;
-                        weighted_sum += level * hours;
-                        last_time = seg_end;
-                        level = *after;
-                    }
-                    let final_hours = (now - last_time.max(start_dt)).num_hours().max(0) as f64;
-                    weighted_sum += level * final_hours;
-                    let total_hours = (now - start_dt).num_hours().max(1) as f64;
-                    avg_map.insert(pid, weighted_sum / total_hours);
-                }
-            }
-        }
-        avg_map
     }
 
     /// 根据出库量与平均库存构建周转率结果
@@ -596,13 +589,13 @@ impl AiAnalysisService {
         Ok(recommendations)
     }
 
-    /// 查询近 N 天销售订单明细
-    async fn query_recent_sales_items(
-        &self,
-        days: i64,
-    ) -> Result<Vec<crate::models::sales_order_item::Model>, AppError> {
+    /// 查询近 N 天销售订单明细（只投影 order_id/product_id 两列，共现统计无需整行）
+    async fn query_recent_sales_items(&self, days: i64) -> Result<Vec<(i32, i32)>, AppError> {
         let start_date = Utc::now().date_naive() - Duration::days(days);
         SalesOrderItemEntity::find()
+            .select_only()
+            .column(crate::models::sales_order_item::Column::OrderId)
+            .column(crate::models::sales_order_item::Column::ProductId)
             .filter(
                 crate::models::sales_order_item::Column::CreatedAt.gte(
                     start_date
@@ -611,21 +604,20 @@ impl AiAnalysisService {
                         .and_utc(),
                 ),
             )
+            .into_tuple::<(i32, i32)>()
             .all(&*self.db)
             .await
             .map_err(AppError::from)
     }
 
     /// 按订单分组产品并计算共现频率与产品频次
-    fn compute_co_occurrence_stats(
-        items: &[crate::models::sales_order_item::Model],
-    ) -> CoOccurrenceStats {
+    fn compute_co_occurrence_stats(items: &[(i32, i32)]) -> CoOccurrenceStats {
         let mut order_products: HashMap<i32, Vec<i32>> = HashMap::new();
-        for item in items {
+        for (order_id, product_id) in items {
             order_products
-                .entry(item.order_id)
+                .entry(*order_id)
                 .or_default()
-                .push(item.product_id);
+                .push(*product_id);
         }
         let mut co_occurrence: HashMap<(i32, i32), usize> = HashMap::new();
         let mut product_count: HashMap<i32, usize> = HashMap::new();
@@ -706,27 +698,28 @@ impl AiAnalysisService {
     }
 
     /// 查询指定时间区间内的销售明细（start 含, end 不含）
+    /// 只投影 product_id/quantity_meters 两列，趋势聚合无需整行 Model
     async fn query_sales_items_between(
         db: &sea_orm::DatabaseConnection,
         start: chrono::DateTime<Utc>,
         end: Option<chrono::DateTime<Utc>>,
-    ) -> Result<Vec<crate::models::sales_order_item::Model>, AppError> {
+    ) -> Result<Vec<(i32, Decimal)>, AppError> {
         let mut query = SalesOrderItemEntity::find()
+            .select_only()
+            .column(crate::models::sales_order_item::Column::ProductId)
+            .column(crate::models::sales_order_item::Column::QuantityMeters)
             .filter(crate::models::sales_order_item::Column::CreatedAt.gte(start));
         if let Some(end) = end {
             query = query.filter(crate::models::sales_order_item::Column::CreatedAt.lt(end));
         }
-        Ok(query.all(db).await?)
+        Ok(query.into_tuple::<(i32, Decimal)>().all(db).await?)
     }
 
     /// 按产品聚合同期销售数量（product_id -> 总数量 f64）
-    fn aggregate_sales_by_product(
-        items: &[crate::models::sales_order_item::Model],
-    ) -> HashMap<i32, f64> {
+    fn aggregate_sales_by_product(items: &[(i32, Decimal)]) -> HashMap<i32, f64> {
         let mut sales: HashMap<i32, f64> = HashMap::new();
-        for item in items {
-            *sales.entry(item.product_id).or_insert(0.0) +=
-                item.quantity_meters.to_f64().unwrap_or(0.0);
+        for (product_id, quantity_meters) in items {
+            *sales.entry(*product_id).or_insert(0.0) += quantity_meters.to_f64().unwrap_or(0.0);
         }
         sales
     }
@@ -826,24 +819,34 @@ impl AiAnalysisService {
             .await?;
 
         let start_date = Utc::now().date_naive() - Duration::days(30);
-        let transactions = InventoryTransactionEntity::find()
-            .filter(
-                crate::models::inventory_transaction::Column::CreatedAt.gte(
+        // 出库量聚合下推 SQL：只回 (product_id, 总出库量)，不把 30 天整行流水拉进内存
+        let outbound_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                SELECT product_id,
+                       SUM(quantity_meters)::DOUBLE PRECISION AS outbound
+                FROM inventory_transactions
+                WHERE created_at >= $1::TIMESTAMPTZ
+                  AND transaction_type IN ('销售出库', '出库')
+                GROUP BY product_id
+                "#,
+                vec![
                     start_date
                         .and_hms_opt(0, 0, 0)
                         .unwrap_or_default()
-                        .and_utc(),
-                ),
-            )
-            .all(&*self.db)
+                        .and_utc()
+                        .into(),
+                ],
+            ))
             .await?;
 
         let mut outbound_map: HashMap<i32, f64> = HashMap::new();
-        for tx in &transactions {
-            if tx.transaction_type == "销售出库" || tx.transaction_type == "出库" {
-                *outbound_map.entry(tx.product_id).or_insert(0.0) +=
-                    tx.quantity_meters.to_f64().unwrap_or(0.0);
-            }
+        for row in outbound_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let qty: f64 = row.try_get_by_index(1).unwrap_or(0.0);
+            outbound_map.insert(pid, qty);
         }
 
         let mut recommendations = Vec::new();
