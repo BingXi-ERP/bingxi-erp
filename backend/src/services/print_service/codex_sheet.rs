@@ -106,6 +106,9 @@ pub struct CodexSheetInput {
     pub remark: String,
     /// 公司信息
     pub company: CodexSheetCompanyInfo,
+    /// 总重量（千克）：按明细行 stock_id 回关联库存匹重量求和；匹无 weight 或 stock_id 为空
+    /// 的行不参与聚合（回退匹无重量数据，版式留空该匹），不造兜底重量
+    pub total_weight: Decimal,
 }
 
 /// 发货明细逐匹成行聚合为细码单明细行：同一缸号 `dye_lot_no` 的多匹聚合为一行、
@@ -294,12 +297,12 @@ pub fn build_codex_sheet_xlsx(
     ];
     rows.push(merged_label_row(&summary_segments, total_cols, true));
 
-    // 7. 签单区（无框六段合并；总重量本切片无数据源留空）
+    // 7. 签单区（无框六段合并；总重量按明细回关联库存匹重量聚合，无重量数据的匹不计入）
     let sign_segments = [
         format!("制单：{}", input.prepared_by),
         format!("上期欠款(元)：{}", fmt_decimal(&input.previous_debt)),
         format!("此单总件数(匹)：{}", total_pieces),
-        "总重量(KG)：".to_string(),
+        format!("总重量(KG)：{}", fmt_decimal(&input.total_weight)),
         format!("备注：{}", input.remark),
         "客户签收：".to_string(),
     ];
@@ -421,6 +424,7 @@ mod tests {
             previous_debt: dec!(0),
             prepared_by: "张三".to_string(),
             remark: "".to_string(),
+            total_weight: dec!(0),
             company: CodexSheetCompanyInfo {
                 company_name: DEFAULT_COMPANY_NAME.to_string(),
                 doc_name: DEFAULT_DOC_NAME.to_string(),

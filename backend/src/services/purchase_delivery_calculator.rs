@@ -4,7 +4,9 @@
 
 use chrono::{Datelike, NaiveDate};
 use rust_decimal::Decimal;
-use sea_orm::{ConnectionTrait, DatabaseConnection, Statement};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter, Statement,
+};
 use std::sync::Arc;
 
 use crate::models::status::purchase_order;
@@ -139,22 +141,42 @@ impl PurchaseDeliveryCalculator {
 
     /// 估算生产周期
     ///
-    /// 复杂度代理原为 BOM 道数，随 BOM 下线去除，现仅按订购数量分档。
-    /// 入参 `items` 是订单行的产品与订购数量；出参取各行分档天数的最大值（多产品并行
-    /// 生产时整体上浮 20%），最少 1 天。调用方：同文件的 `calculate_delivery_date`。
+    /// 口径（T-08 方案 A，产品级标准天数查表优先）：
+    /// - 优先用产品主数据 `product.lead_time`（交货期天数，产品档案可维护）作为该产品的
+    ///   基准生产天数；多行取最大值（整体并行生产时上浮 20%），最少 1 天。
+    /// - 产品未维护 `lead_time`（NULL）时兜底沿用按订购数量分档的历史口径（>1000→5 /
+    ///   >100→2 / >500→3 / 其余 1），保证主数据未补齐的产品仍有可解释的估算，不造缺省 0。
+    ///
+    /// 入参 `items` 是订单行的产品与订购数量；出参取各行基准天数的最大值。
     async fn estimate_production_days(&self, items: &[OrderItemInfo]) -> Result<i32, AppError> {
+        // 批量取产品主数据的 lead_time（一次 IN 查询，禁逐行查）
+        let product_ids: Vec<i32> = items.iter().map(|i| i.product_id).collect();
+        let lead_time_map: std::collections::HashMap<i32, Option<i32>> =
+            crate::models::product::Entity::find()
+                .filter(crate::models::product::Column::Id.is_in(product_ids))
+                .all(self.db.as_ref())
+                .await?
+                .into_iter()
+                .map(|p| (p.id, p.lead_time))
+                .collect();
+
         let mut total_days = 0;
 
         for item in items {
-            // 按订购数量分档
-            let base_days = if item.quantity > Decimal::from(1000) {
-                5
-            } else if item.quantity > Decimal::from(500) {
-                3
-            } else if item.quantity > Decimal::from(100) {
-                2
-            } else {
-                1
+            // 优先产品级标准天数（查表）；未维护时兜底按订购数量分档
+            let base_days = match lead_time_map.get(&item.product_id).copied().flatten() {
+                Some(days) if days > 0 => days,
+                _ => {
+                    if item.quantity > Decimal::from(1000) {
+                        5
+                    } else if item.quantity > Decimal::from(500) {
+                        3
+                    } else if item.quantity > Decimal::from(100) {
+                        2
+                    } else {
+                        1
+                    }
+                }
             };
 
             total_days = std::cmp::max(total_days, base_days);

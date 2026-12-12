@@ -135,6 +135,14 @@ test.describe('网络韧性：真实网络中断', () => {
       .toBeGreaterThan(0);
     console.log(`[network-resilience] 恢复后捕获 200 数据响应 ${okResponses.length} 条`);
     await expect(page.locator('[role="menuitem"]').first()).toBeVisible({ timeout: 30_000 });
+
+    // 恢复阶段判定前先消费「离线重试链路的迟到落尾」：断网期间触发的幂等 GET 重试可能在
+    // setOffline(false) 之后才失败落地，其 logger.error 属于中断阶段而非恢复后的真实缺陷；
+    // 断言 3 的 drain 早于这些迟到项，若直接按在线口径硬断会被这条迟到项误判（CI 实测
+    // ReturnEditDialog 的 loadWarehouseListFailed 即此形态）。给一个短沉降窗后 drain 掉迟到项，
+    // 再按在线口径硬断健康（pageerror/5xx/白屏仍由断言内的即时采集把关，不放宽）。
+    await page.waitForTimeout(3_000);
+    takePageHealth(collector);
     await assertPageHealthy(page, collector, { consoleNoisePatterns: BROWSER_NETWORK_NOISE });
   });
 });

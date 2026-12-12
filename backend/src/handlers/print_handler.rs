@@ -15,6 +15,7 @@ use crate::handlers::print_task_handler::{
 };
 use crate::middleware::auth_context::AuthContext;
 use crate::models::audit_log::{OperationType, Severity};
+use crate::models::inventory_piece;
 use crate::models::print_task;
 use crate::models::print_template;
 use crate::models::status::print::print_template_status;
@@ -2046,6 +2047,26 @@ pub async fn sales_delivery_codex_sheet_xlsx(
         })
         .collect::<Result<Vec<_>, AppError>>()?;
 
+    // T-12 总重量：按明细 stock_id 批量取库存匹重量求和（一次 IN 查询，禁逐行再查）。
+    // stock_id 为空或对应匹无 weight 数据的明细行不参与聚合，不造兜底重量。
+    let stock_ids: Vec<i32> = items
+        .iter()
+        .filter_map(|item| item.stock_id)
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let total_weight = if stock_ids.is_empty() {
+        Decimal::ZERO
+    } else {
+        inventory_piece::Entity::find()
+            .filter(inventory_piece::Column::Id.is_in(stock_ids))
+            .all(db)
+            .await?
+            .iter()
+            .filter_map(|piece| piece.weight.as_ref())
+            .fold(Decimal::ZERO, |acc, w| acc + *w)
+    };
+
     let rows = codex_sheet::group_items_by_dye_lot(&items, &product_names)?;
     // 结余类金额取该客户最近一期应收对账单四字段（上单结余=opening_balance、应收=total_invoices、
     // 实收=total_collections、上期欠款=closing_balance）；客户尚无对账历史时为零往来，属真实业务态
@@ -2106,6 +2127,7 @@ pub async fn sales_delivery_codex_sheet_xlsx(
         previous_debt,
         prepared_by: creator.username.clone(),
         remark: delivery.remarks.clone().unwrap_or_default(),
+        total_weight,
         company: CodexSheetCompanyInfo {
             company_name: DEFAULT_COMPANY_NAME.to_string(),
             doc_name: DEFAULT_DOC_NAME.to_string(),
