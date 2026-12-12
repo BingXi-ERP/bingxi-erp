@@ -14,7 +14,9 @@
 
 use chrono::Utc;
 // 批次 357 v13 复审 baseline 清零：移除 unused import ActiveModelTrait
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Instant;
 use tracing::info;
@@ -1241,32 +1243,119 @@ impl ReportEngineService {
         template: &super::ReportTemplate,
         req: &ExecuteReportRequest,
     ) -> Result<ReportData, AppError> {
-        let transactions =
-            Self::fetch_inventory_transactions(&self.db, req.date_range.as_ref()).await?;
+        // 期初/期末/出库量/现存量四组数据全部下推 SQL，一次取回轻量聚合行，
+        // 不再把窗口内整行流水与整张库存表物化进内存。
+        // - 期初：批次首笔流水（按 id 升序）的 quantity_before_meters
+        // - 期末：批次末笔流水的 quantity_after_meters
+        // - 出库：SALES_DELIVERY 流水按产品 SUM(quantity_meters)
+        // - 现存量兜底：inventory_stock 按 (product_id, warehouse_id) SUM(quantity_on_hand)
+        // 口径与原内存版逐值一致（首笔 before / 末笔 after / NULL 退现存量）。
+        let (start_bound, end_bound) = match req.date_range.as_ref() {
+            Some(range) => (
+                Some(
+                    range
+                        .start
+                        .and_hms_opt(0, 0, 0)
+                        .ok_or_else(|| AppError::validation_displayable("报表日期范围起始值非法"))?
+                        .and_utc(),
+                ),
+                Some(
+                    range
+                        .end
+                        .and_hms_opt(23, 59, 59)
+                        .ok_or_else(|| AppError::validation_displayable("报表日期范围结束值非法"))?
+                        .and_utc(),
+                ),
+            ),
+            None => (None, None),
+        };
+        let batch_rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                WITH tx AS (
+                    SELECT product_id, warehouse_id,
+                           quantity_before_meters AS before_m,
+                           quantity_after_meters AS after_m,
+                           quantity_meters AS qty,
+                           transaction_type,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY product_id, warehouse_id ORDER BY id
+                           ) AS rn_first,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY product_id, warehouse_id ORDER BY id DESC
+                           ) AS rn_last
+                    FROM inventory_transactions
+                    WHERE ($1::TIMESTAMPTZ IS NULL OR created_at >= $1::TIMESTAMPTZ)
+                      AND ($2::TIMESTAMPTZ IS NULL OR created_at <= $2::TIMESTAMPTZ)
+                ),
+                batch AS (
+                    SELECT product_id, warehouse_id,
+                           MAX(CASE WHEN rn_first = 1 THEN before_m END) AS open_m,
+                           MAX(CASE WHEN rn_last = 1 THEN after_m END) AS close_m
+                    FROM tx
+                    GROUP BY product_id, warehouse_id
+                ),
+                outbound AS (
+                    SELECT product_id, SUM(qty) AS out_qty
+                    FROM tx
+                    WHERE transaction_type = 'SALES_DELIVERY'
+                    GROUP BY product_id
+                ),
+                stock AS (
+                    SELECT product_id, warehouse_id, SUM(quantity_on_hand) AS on_hand
+                    FROM inventory_stock
+                    GROUP BY product_id, warehouse_id
+                )
+                SELECT b.product_id, b.warehouse_id,
+                       b.open_m::TEXT AS open_m,
+                       b.close_m::TEXT AS close_m,
+                       s.on_hand::TEXT AS on_hand,
+                       o.out_qty::TEXT AS out_qty
+                FROM batch b
+                LEFT JOIN stock s
+                  ON s.product_id = b.product_id AND s.warehouse_id = b.warehouse_id
+                LEFT JOIN outbound o ON o.product_id = b.product_id
+                UNION ALL
+                SELECT s.product_id, s.warehouse_id,
+                       NULL AS open_m, NULL AS close_m,
+                       s.on_hand::TEXT AS on_hand, NULL AS out_qty
+                FROM stock s
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM batch b
+                    WHERE b.product_id = s.product_id AND b.warehouse_id = s.warehouse_id
+                )
+                "#,
+                vec![start_bound.into(), end_bound.into()],
+            ))
+            .await?;
 
-        // 每批次（产品+仓库）：期末存量取最近一笔流水的变动后存量；流水未记变动后存量
-        // （该列为 NULL）与无流水的批次都退到现存量快照，故本表按可空承载，不在取数点补零。
-        let mut batch_close: HashMap<(i32, i32), Option<rust_decimal::Decimal>> = HashMap::new();
         let mut batch_open: HashMap<(i32, i32), Option<rust_decimal::Decimal>> = HashMap::new();
-        let mut outbound: HashMap<i32, rust_decimal::Decimal> = HashMap::new();
-        for txn in &transactions {
-            let key = (txn.product_id, txn.warehouse_id);
-            batch_open.entry(key).or_insert(txn.quantity_before_meters);
-            batch_close.insert(key, txn.quantity_after_meters);
-            if txn.transaction_type == "SALES_DELIVERY" {
-                *outbound
-                    .entry(txn.product_id)
-                    .or_insert(rust_decimal::Decimal::ZERO) += txn.quantity_meters;
-            }
-        }
-
-        let stocks = InventoryStockEntity::find().all(&*self.db).await?;
-        // 批次级现存量快照：(产品, 仓库) 维度，与流水批次键同构
+        let mut batch_close: HashMap<(i32, i32), Option<rust_decimal::Decimal>> = HashMap::new();
         let mut stock_by_batch: HashMap<(i32, i32), rust_decimal::Decimal> = HashMap::new();
-        for s in &stocks {
-            *stock_by_batch
-                .entry((s.product_id, s.warehouse_id))
-                .or_insert(rust_decimal::Decimal::ZERO) += s.quantity_on_hand;
+        let mut outbound: HashMap<i32, rust_decimal::Decimal> = HashMap::new();
+        for row in batch_rows {
+            let pid: i32 = row.try_get_by_index(0)?;
+            let wid: i32 = row.try_get_by_index(1)?;
+            let key = (pid, wid);
+            let parse = |idx: usize| -> Option<rust_decimal::Decimal> {
+                row.try_get_by_index::<String>(idx)
+                    .ok()
+                    .and_then(|s| s.parse().ok())
+            };
+            if let Some(open) = parse(2) {
+                batch_open.insert(key, Some(open));
+            }
+            if let Some(close) = parse(3) {
+                batch_close.insert(key, Some(close));
+            }
+            if let Some(on_hand) = parse(4) {
+                stock_by_batch.insert(key, on_hand);
+            }
+            if let Some(out_qty) = parse(5) {
+                outbound.insert(pid, out_qty);
+            }
         }
 
         // 批次全集：流水覆盖过的批次加现存量表覆盖的批次，逐批次定期初期末，
@@ -1274,6 +1363,7 @@ impl ReportEngineService {
         let mut batch_keys: HashSet<(i32, i32)> = HashSet::new();
         batch_keys.extend(batch_close.keys().copied());
         batch_keys.extend(stock_by_batch.keys().copied());
+        batch_keys.extend(batch_open.keys().copied());
 
         let mut product_ids: HashSet<i32> = batch_keys.iter().map(|(pid, _)| *pid).collect();
         product_ids.extend(outbound.keys().copied());
@@ -1336,46 +1426,6 @@ impl ReportEngineService {
         Self::ensure_rows_match_declared_columns(template, &rows)?;
 
         Ok(Self::build_report_data(template, req, rows))
-    }
-
-    /// 按期间读取库存流水
-    ///
-    /// 功能 取日期范围内的全部库存流水（含变动前后存量），行序按流水 id 升序，
-    /// 保证逐批次折叠时首笔即期初、末笔即期末。
-    /// 调用方 仅本文件的 query_inventory_turnover_report。
-    /// 入参 db 与可选日期范围。
-    /// 传给谁 流水交给周转率腿折算；边界非法按校验族点名拒绝。
-    /// 存什么 不存数据。
-    /// 存哪里 不落库。
-    async fn fetch_inventory_transactions(
-        db: &DatabaseConnection,
-        date_range: Option<&super::DateRange>,
-    ) -> Result<Vec<crate::models::inventory_transaction::Model>, AppError> {
-        let mut select = crate::models::inventory_transaction::Entity::find();
-        if let Some(range) = date_range {
-            select = select.filter(
-                crate::models::inventory_transaction::Column::CreatedAt.gte(
-                    range
-                        .start
-                        .and_hms_opt(0, 0, 0)
-                        .ok_or_else(|| AppError::validation_displayable("报表日期范围起始值非法"))?
-                        .and_utc(),
-                ),
-            );
-            select = select.filter(
-                crate::models::inventory_transaction::Column::CreatedAt.lte(
-                    range
-                        .end
-                        .and_hms_opt(23, 59, 59)
-                        .ok_or_else(|| AppError::validation_displayable("报表日期范围结束值非法"))?
-                        .and_utc(),
-                ),
-            );
-        }
-        Ok(select
-            .order_by_asc(crate::models::inventory_transaction::Column::Id)
-            .all(db)
-            .await?)
     }
 
     /// 按 id 集合批量取仓库名称
