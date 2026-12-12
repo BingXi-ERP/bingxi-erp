@@ -8,6 +8,7 @@ use crate::models::system_version;
 use crate::services::system_update_service::{LocalRelease, SystemUpdateService, UpdateError};
 use crate::utils::admin_checker::{get_role_code, is_system_update_authorized_code};
 use crate::utils::error::AppError;
+use crate::utils::redis_cache::redis_runtime_status;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
 use axum::{
     Json,
@@ -609,6 +610,28 @@ pub async fn rollback_version(
                 Err(PersistenceError::CommitUncertain(error)) => return Err(error),
             }
             let mut message = message;
+
+            // 回滚后健康探活：文件级回滚不覆盖 DB schema 与外部依赖，此处只探测
+            // 回滚后的 DB 连通性与 Redis 运行时状态，把结论追加进返回 message。
+            // 不做失败自动二次回滚——文件已回滚到目标版本，二次回滚既无意义又有再次替换
+            // 二进制的风险；失败仅以探活结论暴露，由运维介入。
+            let db_alive = state.db.ping().await.is_ok();
+            let redis_alive = matches!(
+                redis_runtime_status().await,
+                crate::utils::redis_cache::RedisRuntimeStatus::Connected
+            );
+            tracing::warn!(
+                db_alive,
+                redis_alive,
+                version = %payload.version,
+                "文件级回滚完成后的依赖探活：仅探测 DB 与 Redis，DB schema 未随文件回滚需人工核对"
+            );
+            message.push_str(&format!(
+                " 回滚后探活：数据库{}、Redis{}（DB schema 未随文件回滚，需人工核对迁移版本）",
+                if db_alive { "正常" } else { "不可用" },
+                if redis_alive { "正常" } else { "不可用" }
+            ));
+
             maybe_schedule_restart(&mut message);
             Ok(Json(ApiResponse::success_with_message(
                 UpdateResult {

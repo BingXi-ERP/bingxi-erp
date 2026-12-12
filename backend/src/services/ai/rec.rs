@@ -345,13 +345,20 @@ impl AiAnalysisService {
         product_id: Option<i32>,
         days: i64,
     ) -> Result<Vec<InventoryTurnover>, AppError> {
-        let start_date = Utc::now().date_naive() - Duration::days(days);
+        let now = Utc::now();
+        let start_date = now.date_naive() - Duration::days(days);
         let transactions =
             Self::fetch_turnover_transactions(&self.db, product_id, start_date).await?;
         let stocks = Self::fetch_turnover_stocks(&self.db, product_id).await?;
         let outbound_map = Self::aggregate_outbound_by_product(&transactions);
         let stock_map = Self::aggregate_stock_by_product(&stocks);
-        let mut results = Self::build_turnover_results(&outbound_map, &stock_map, days);
+        let avg_stock_map = Self::build_time_weighted_avg_stock(
+            &transactions,
+            &stock_map,
+            start_date,
+            now,
+        );
+        let mut results = Self::build_turnover_results(&outbound_map, &avg_stock_map, days);
         // 按周转率降序排列
         results.sort_by(|a, b| {
             b.turnover_rate
@@ -421,23 +428,84 @@ impl AiAnalysisService {
         stock_map
     }
 
-    /// 根据出库量与库存量构建周转率结果（平均库存近似为当前库存）
+    /// 时间加权平均库存：对窗口内每段持有库存按持续时长加权，得到日均库存。
+    ///
+    /// 口径：以窗口起点到当前时刻为分母，遍历该产品的库存流水（quantity_after_meters 为每次
+    /// 变动后的存量），每段持有量按「本段结束时刻 − 上一段结束时刻」的小时数加权求和再除以
+    /// 总小时数。窗口起点若无更早流水，起点水位近似取首条流水变动后的存量（窗口外流水未取，
+    /// 不回退查询，避免为一次聚合拉全量历史）。
+    ///
+    /// 窗口内无任何流水的产品：库存恒为当前值（等价于简化口径），不造数、不除零。
+    fn build_time_weighted_avg_stock(
+        transactions: &[crate::models::inventory_transaction::Model],
+        stock_map: &std::collections::HashMap<i32, f64>,
+        start_date: chrono::NaiveDate,
+        now: chrono::DateTime<Utc>,
+    ) -> std::collections::HashMap<i32, f64> {
+        use chrono::TimeZone;
+        let start_dt = Utc
+            .from_utc_datetime(&start_date.and_hms_opt(0, 0, 0).unwrap_or_default());
+
+        let mut by_pid: std::collections::HashMap<i32, Vec<(chrono::DateTime<Utc>, f64)>> =
+            std::collections::HashMap::new();
+        for tx in transactions {
+            if let Some(after) = tx.quantity_after_meters {
+                by_pid
+                    .entry(tx.product_id)
+                    .or_default()
+                    .push((tx.created_at, after.to_f64().unwrap_or(0.0)));
+            }
+        }
+
+        let all_pids: std::collections::HashSet<i32> =
+            by_pid.keys().chain(stock_map.keys()).cloned().collect();
+
+        let mut avg_map = std::collections::HashMap::new();
+        for pid in all_pids {
+            match by_pid.get(&pid) {
+                None => {
+                    avg_map.insert(pid, stock_map.get(&pid).copied().unwrap_or(0.0));
+                    continue;
+                }
+                Some(mut txs) => {
+                    txs.sort_by_key(|t| t.0);
+                    let mut weighted_sum = 0.0_f64;
+                    let mut last_time = start_dt;
+                    let mut level = txs[0].1;
+                    for (t, after) in txs.iter() {
+                        let seg_start = last_time.max(start_dt);
+                        let seg_end = (*t).min(now);
+                        let hours = (seg_end - seg_start).num_hours().max(0) as f64;
+                        weighted_sum += level * hours;
+                        last_time = seg_end;
+                        level = *after;
+                    }
+                    let final_hours =
+                        (now - last_time.max(start_dt)).num_hours().max(0) as f64;
+                    weighted_sum += level * final_hours;
+                    let total_hours = (now - start_dt).num_hours().max(1) as f64;
+                    avg_map.insert(pid, weighted_sum / total_hours);
+                }
+            }
+        }
+        avg_map
+    }
+
+    /// 根据出库量与平均库存构建周转率结果
     fn build_turnover_results(
-        outbound_map: &HashMap<i32, f64>,
-        stock_map: &HashMap<i32, f64>,
+        outbound_map: &std::collections::HashMap<i32, f64>,
+        avg_stock_map: &std::collections::HashMap<i32, f64>,
         days: i64,
     ) -> Vec<InventoryTurnover> {
         let all_pids: std::collections::HashSet<i32> = outbound_map
             .keys()
-            .chain(stock_map.keys())
+            .chain(avg_stock_map.keys())
             .cloned()
             .collect();
         let mut results = Vec::new();
         for pid in all_pids {
             let total_outbound = outbound_map.get(&pid).copied().unwrap_or(0.0);
-            let current_stock = stock_map.get(&pid).copied().unwrap_or(0.0);
-            // 平均库存近似为当前库存（简化处理）
-            let avg_stock = current_stock;
+            let avg_stock = avg_stock_map.get(&pid).copied().unwrap_or(0.0);
             let turnover_rate = if avg_stock > 0.0 {
                 (total_outbound / avg_stock * 365.0 / days as f64 * 100.0).round() / 100.0
             } else {
