@@ -19,7 +19,7 @@ use bingxi_backend::models::status::sales::sales_order;
 macro_rules! assert_closed_english_vocab {
     ($module:path, $name:expr) => {{
         let module = stringify!($module);
-        let all = <$module>::ALL;
+        let all = ($module)::ALL;
         assert!(!all.is_empty(), "{} 词表不得为空", module);
 
         let mut seen = std::collections::HashSet::new();
@@ -32,7 +32,7 @@ macro_rules! assert_closed_english_vocab {
                 value
             );
             assert!(
-                <$module>::is_valid(value),
+                ($module)::is_valid(value),
                 "{} 的 ALL 值必须 is_valid: {}",
                 module,
                 value
@@ -45,16 +45,16 @@ macro_rules! assert_closed_english_vocab {
                 let all_upper = all.iter().all(|v| v.chars().all(|c| !c.is_lowercase()));
                 let variant = if all_upper { lower.as_str() } else { upper.as_str() };
                 assert!(
-                    !<$module>::is_valid(variant),
+                    !($module)::is_valid(variant),
                     "{} 大小写变体不得放行: {}",
                     module,
                     variant
                 );
             }
         }
-        assert!(!<$module>::is_valid(""), "{} 空串不得合法", module);
+        assert!(!($module)::is_valid(""), "{} 空串不得合法", module);
         assert!(
-            !<$module>::is_valid("bogus_status"),
+            !($module)::is_valid("bogus_status"),
             "{} 词表外 token 不得合法",
             module
         );
