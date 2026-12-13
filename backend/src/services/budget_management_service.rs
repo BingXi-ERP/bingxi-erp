@@ -13,6 +13,7 @@ use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, ExprTrait,
     Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
 };
+use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::{info, warn};
 
@@ -1460,25 +1461,31 @@ impl BudgetManagementService {
             .all(&*self.db)
             .await?;
 
+        // 下达/使用金额一次性按 (方案, 执行类型) GROUP BY 聚合（原每方案各查一次全实体，2N 查询）
+        let sum_rows: Vec<(i32, String, Decimal)> = budget_execution::Entity::find()
+            .select_only()
+            .column(budget_execution::Column::PlanId)
+            .column(budget_execution::Column::ExecutionType)
+            .column_as(budget_execution::Column::Amount.sum(), "total")
+            .group_by(budget_execution::Column::PlanId)
+            .group_by(budget_execution::Column::ExecutionType)
+            .into_tuple()
+            .all(&*self.db)
+            .await?;
+        let mut issued_map: HashMap<i32, Decimal> = HashMap::new();
+        let mut executed_map: HashMap<i32, Decimal> = HashMap::new();
+        for (plan_id, exec_type, total) in sum_rows {
+            if exec_type == "下达" {
+                issued_map.insert(plan_id, total);
+            } else if exec_type == "使用" {
+                executed_map.insert(plan_id, total);
+            }
+        }
+
         let mut warnings = Vec::new();
         for plan in plans {
-            let issued_amount: Decimal = budget_execution::Entity::find()
-                .filter(budget_execution::Column::PlanId.eq(plan.id))
-                .filter(budget_execution::Column::ExecutionType.eq("下达".to_string()))
-                .all(&*self.db)
-                .await?
-                .iter()
-                .map(|e| e.amount)
-                .sum();
-
-            let executed_amount: Decimal = budget_execution::Entity::find()
-                .filter(budget_execution::Column::PlanId.eq(plan.id))
-                .filter(budget_execution::Column::ExecutionType.eq("使用".to_string()))
-                .all(&*self.db)
-                .await?
-                .iter()
-                .map(|e| e.amount)
-                .sum();
+            let issued_amount = issued_map.get(&plan.id).copied().unwrap_or(Decimal::ZERO);
+            let executed_amount = executed_map.get(&plan.id).copied().unwrap_or(Decimal::ZERO);
 
             if issued_amount.is_zero() {
                 continue;
@@ -1617,10 +1624,15 @@ impl BudgetManagementService {
         let plan_count = plans.len() as i64;
         let total_budget: Decimal = plans.iter().map(|p| p.total_amount).sum();
 
-        // 查询已执行金额
-        let executions = budget_execution::Entity::find().all(&*self.db).await?;
-
-        let total_executed: Decimal = executions.iter().map(|e| e.amount).sum();
+        // 查询已执行金额：SQL SUM 聚合，不再全表 budget_executions 实体化后内存求和
+        let total_executed: Decimal = budget_execution::Entity::find()
+            .select_only()
+            .column_as(budget_execution::Column::Amount.sum(), "total")
+            .into_tuple::<Option<Decimal>>()
+            .one(&*self.db)
+            .await?
+            .flatten()
+            .unwrap_or(Decimal::ZERO);
 
         let execution_rate = if total_budget > Decimal::ZERO {
             (total_executed / total_budget * Decimal::from(100)).round_dp(2)
@@ -1648,16 +1660,24 @@ impl BudgetManagementService {
             .all(&*self.db)
             .await?;
 
+        // 各方案已执行金额一次性 GROUP BY 聚合（原每方案一次 .all() 全实体拉取，N+1）
+        let executed_rows: Vec<(i32, Decimal)> = budget_execution::Entity::find()
+            .select_only()
+            .column(budget_execution::Column::PlanId)
+            .column_as(budget_execution::Column::Amount.sum(), "total")
+            .group_by(budget_execution::Column::PlanId)
+            .into_tuple()
+            .all(&*self.db)
+            .await?;
+        let executed_by_plan: HashMap<i32, Decimal> = executed_rows.into_iter().collect();
+
         let mut warnings = Vec::new();
 
         for plan in plans {
-            // 计算已执行金额
-            let executions = budget_execution::Entity::find()
-                .filter(budget_execution::Column::PlanId.eq(plan.id))
-                .all(&*self.db)
-                .await?;
-
-            let executed_amount: Decimal = executions.iter().map(|e| e.amount).sum();
+            let executed_amount = executed_by_plan
+                .get(&plan.id)
+                .copied()
+                .unwrap_or(Decimal::ZERO);
             let issued_amount = plan.total_amount; // 简化：假设全部已下达
             let available_amount = issued_amount - executed_amount;
 

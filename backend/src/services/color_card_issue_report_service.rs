@@ -148,20 +148,39 @@ impl ColorCardIssueReportService {
             entry.1 += issue.issue_qty as i64; // 发放总数
         }
 
+        // 批量两次 IN 查询替代逐 key find_by_id（原实现每汇总组合 2 次查询，N 组合 = 2N）
+        let card_ids: Vec<i64> = summary.keys().map(|(_, card_id, _)| *card_id).collect();
+        let customer_ids: Vec<i32> = summary
+            .keys()
+            .filter_map(|(customer_id, _, _)| i32::try_from(*customer_id).ok())
+            .collect();
+        let cards: HashMap<i64, color_card::Model> = ColorCardEntity::find()
+            .filter(color_card::Column::Id.is_in(card_ids))
+            .all(&*self.db)
+            .await?
+            .into_iter()
+            .map(|c| (c.id, c))
+            .collect();
+        let customers: HashMap<i32, customer::Model> = CustomerEntity::find()
+            .filter(customer::Column::Id.is_in(customer_ids))
+            .all(&*self.db)
+            .await?
+            .into_iter()
+            .map(|c| (c.id, c))
+            .collect();
+
         let mut result = Vec::new();
         for ((customer_id, color_card_id, status), (issue_count, total_qty)) in summary {
-            let card = ColorCardEntity::find_by_id(color_card_id)
-                .one(&*self.db)
-                .await?;
-            let cust = CustomerEntity::find_by_id(customer_id as i32)
-                .one(&*self.db)
-                .await?;
+            let card = cards.get(&color_card_id);
+            let cust = i32::try_from(customer_id)
+                .ok()
+                .and_then(|id| customers.get(&id));
             result.push(json!({
                 "customer_id": customer_id,
-                "customer_name": cust.map(|c| c.customer_name).unwrap_or_default(),
+                "customer_name": cust.map(|c| c.customer_name.clone()).unwrap_or_default(),
                 "color_card_id": color_card_id,
                 "card_no": card.as_ref().map(|c| c.card_no.clone()).unwrap_or_default(),
-                "card_name": card.map(|c| c.card_name).unwrap_or_default(),
+                "card_name": card.map(|c| c.card_name.clone()).unwrap_or_default(),
                 "status": status,
                 "issue_count": issue_count,
                 "total_issue_qty": total_qty,
