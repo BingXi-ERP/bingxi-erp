@@ -406,6 +406,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::system_number_rules::Migration),
             // 微信小程序身份绑定表，链尾独立域（users 由 system 域先建）
             Box::new(domain::miniapp_identity::Migration),
+            // TOCTOU 生产域状态列词表 CHECK 收口，链尾独立域（三表由 v15 域先建）
+            Box::new(domain::toctou_vocab_check::Migration),
         ]
     }
 }
