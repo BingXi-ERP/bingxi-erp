@@ -153,8 +153,8 @@ pub async fn rls_context_middleware(
 ///
 /// - 有上下文：`SELECT set_config('app.user_id', $uid, false),
 ///   set_config('app.dept_ids', $csv, false)`（dept_ids 为空时只设 user_id）
-/// - 无上下文：`RESET app.user_id` 与 `RESET app.dept_ids`（两条独立语句，
-///   PG prepared statement 不允许多命令；清理上一任残留）
+/// - 无上下文：`RESET app.user_id; RESET app.dept_ids; RESET app.rls_mode`（单次
+///   raw_sql 往返合并，mode 存在时连同 set_config('app.rls_mode') 一并写入）
 ///
 /// 设置失败仅记录日志并继续借出（返回 Ok(true)）：GUC 为 NULL 策略 fail-open，
 /// 应用层 apply_data_scope 兜底，不阻断业务。仅对 PostgreSQL 生效。
@@ -164,12 +164,7 @@ pub fn install_rls_pool_hooks(db_opts: &mut ConnectOptions) {
             let mode = current_rls_mode();
             match current_rls_guc() {
                 Some(guc) => set_rls_guc(conn, &guc, mode).await,
-                None => {
-                    reset_rls_guc(conn).await;
-                    if let Some(mode) = mode {
-                        set_rls_mode(conn, mode).await;
-                    }
-                }
+                None => reset_rls_guc(conn, mode).await,
             }
             Ok(true)
         })
@@ -246,27 +241,25 @@ async fn set_rls_mode(conn: &mut sqlx::postgres::PgConnection, mode: RlsMode) {
     }
 }
 
-/// 在连接上重置 app.user_id 与 app.dept_ids，清理上一任请求残留。
-/// 失败仅 debug：RESET 失败的连接若复用，下次借出钩子会再次尝试清理。
-/// 注意：PG prepared statement 不允许多命令（"cannot insert multiple commands
-/// into a prepared statement"），两条 RESET 必须独立执行。
-async fn reset_rls_guc(conn: &mut sqlx::postgres::PgConnection) {
-    if let Err(e) = sqlx::query(sqlx::AssertSqlSafe("RESET app.user_id".to_owned()))
-        .execute(&mut *conn)
-        .await
-    {
-        tracing::debug!(error = %e, "RESET app.user_id 失败（可忽略，下次借出会重试清理）");
+/// 清理连接上的会话级 RLS GUC 残留，并在需要时同步写入 rls_mode。
+/// 三条 RESET 经 `raw_sql`（简单查询协议，PG prepared statement 不允许多命令）
+/// 合并为单次往返；mode 为 Some 时把 `set_config('app.rls_mode', ...)` 追加进同一条，
+/// admin 借出从 4 次往返降为 1 次。必须保留真正的 RESET 语义（不能改写成
+/// set_config 空串）：RLS 策略用 `current_setting(..., true) IS NULL` 判 fail-open，
+/// 空串不满足 IS NULL 且 `''::int` 会报错。
+async fn reset_rls_guc(conn: &mut sqlx::postgres::PgConnection, mode: Option<RlsMode>) {
+    let mut sql = String::from("RESET app.user_id; RESET app.dept_ids; RESET app.rls_mode");
+    // mode 由本模块 enum 的 as_str() 产出，无注入面
+    if let Some(mode) = mode {
+        sql.push_str(&format!(
+            "; SELECT set_config('app.rls_mode', '{}', false)",
+            mode.as_str()
+        ));
     }
-    if let Err(e) = sqlx::query(sqlx::AssertSqlSafe("RESET app.dept_ids".to_owned()))
+    if let Err(e) = sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
         .execute(&mut *conn)
         .await
     {
-        tracing::debug!(error = %e, "RESET app.dept_ids 失败（可忽略，下次借出会重试清理）");
-    }
-    if let Err(e) = sqlx::query(sqlx::AssertSqlSafe("RESET app.rls_mode".to_owned()))
-        .execute(&mut *conn)
-        .await
-    {
-        tracing::debug!(error = %e, "RESET app.rls_mode 失败（可忽略，下次借出会重试清理）");
+        tracing::debug!(error = %e, "RESET RLS GUC 失败（可忽略，下次借出会重试清理）");
     }
 }
