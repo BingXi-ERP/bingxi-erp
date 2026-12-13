@@ -187,6 +187,12 @@ name = "wage_calculation_bench"
 harness = false
 required-features = ["bench"]
 
+# 99 并发吞吐基准：RBAC 匹配 / 数量换算两条请求热路径，tokio 并发 99 任务
+[[bench]]
+name = "concurrency_99_bench"
+harness = false
+required-features = ["bench"]
+
 [[bin]]
 name = "server"
 path = "src/main.rs"
