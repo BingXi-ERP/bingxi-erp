@@ -88,7 +88,7 @@ fn read_gate_matches_declared_semantics_exhaustively() {
         (DataScope::Self_, vec![1], vec![user, mate], None, false),
     ];
     for (i, (scope, dept_ids, members, owner, expected)) in cases.iter().enumerate() {
-        let c = ctx(scope.clone(), user, dept_ids.clone(), members.clone());
+        let c = ctx(scope, user, dept_ids.clone(), members.clone());
         assert_eq!(
             check_resource_owner_by_member_scope(&c, *owner),
             *expected,
@@ -141,7 +141,7 @@ fn write_gate_matches_plan_a_exhaustively() {
         (DataScope::Self_, None, Some(1), false, false),
     ];
     for (i, (scope, owner, dept, behalf, expected)) in cases.iter().enumerate() {
-        let c = ctx(scope.clone(), user, vec![1], vec![user, 101]);
+        let c = ctx(scope, user, vec![1], vec![user, 101]);
         assert_eq!(
             check_resource_write_owner(&c, *owner, *dept, *behalf),
             *expected,
@@ -163,8 +163,8 @@ fn write_gate_is_never_wider_than_read_gate() {
             for &dept in &depts {
                 for &behalf in &[true, false] {
                     // dept 用户视角：可见成员集合 {100,101}，可见部门 {1}
-                    let read_c = ctx(scope.clone(), 100, vec![1], vec![100, 101]);
-                    let write_c = ctx(scope.clone(), 100, vec![1], vec![100, 101]);
+                    let read_c = ctx(scope, 100, vec![1], vec![100, 101]);
+                    let write_c = ctx(scope, 100, vec![1], vec![100, 101]);
                     let can_read = check_resource_owner_by_member_scope(&read_c, owner);
                     let can_write = check_resource_write_owner(&write_c, owner, dept, behalf);
                     if can_write {
@@ -227,7 +227,7 @@ fn legacy_read_gate_matches_declared_semantics_exhaustively() {
         (DataScope::Self_, None, Some(1), false),
     ];
     for (i, (scope, owner, dept, expected)) in cases.iter().enumerate() {
-        let c = ctx(scope.clone(), user, vec![1, 2], vec![100, 101]);
+        let c = ctx(scope, user, vec![1, 2], vec![100, 101]);
         assert_eq!(
             check_resource_owner(&c, *owner, *dept),
             *expected,
