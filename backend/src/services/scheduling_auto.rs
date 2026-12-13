@@ -48,15 +48,6 @@ pub const P92_AUTO_MODULE: &str = "scheduling_auto";
 /// 换缸准备时间（天）：不同缸号组之间需清洗染缸、换染料，A.12 建模
 const DYE_CHANGEOVER_DAYS: i64 = 1;
 
-/// 排程算法枚举
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SchedulingAlgo {
-    Fifo,
-    Priority,
-    Spt,
-    Edd,
-}
-
 impl SchedulingService {
     // auto_schedule / detect_conflicts / save_schedule_result
     // 内容来自原 scheduling_service.rs L186-386 + L446-530 + L795-861
