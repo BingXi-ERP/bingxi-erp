@@ -36,7 +36,7 @@ impl Lcg {
         items[(self.next() % items.len() as u64) as usize].clone()
     }
     fn bool(&mut self) -> bool {
-        self.next() % 2 == 0
+        self.next().is_multiple_of(2)
     }
     fn id(&mut self) -> i32 {
         (self.next() % 1000) as i32 + 1
