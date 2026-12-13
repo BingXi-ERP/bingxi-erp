@@ -9,7 +9,6 @@ pub mod config;
 // 打破 utils↔services 循环依赖：utils 只保留纯工具函数，container 持有 services 容器
 pub mod container;
 pub mod constants;
-pub mod database;
 pub mod handlers;
 // 批次 105 修复：messaging/ 模块已删除
 // 原因：messaging/ 是 P9-7 设计阶段的 trait + mock 占位模块，仅在自身测试中被引用，
