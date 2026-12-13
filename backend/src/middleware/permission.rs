@@ -659,17 +659,23 @@ async fn is_action_denied_for_role(
         }
     };
 
+    is_role_code_denied(&role_code, resource_type, action)
+}
+
+/// 角色黑名单纯判定（print/export/dye_recipe-export 三类），与 DB 解耦：
+/// 供 `is_action_denied_for_role` 与测试直接穷举 role_code × action 矩阵。
+pub fn is_role_code_denied(role_code: &str, resource_type: &str, action: &str) -> bool {
     // 染色配方导出特殊清单（更严格）
     if is_dye_recipe_export {
         return DYE_RECIPE_EXPORT_DENIED_ROLE_CODES.contains(&role_code.as_str());
     }
 
     if action == "print" {
-        return PRINT_DENIED_ROLE_CODES.contains(&role_code.as_str());
+        return PRINT_DENIED_ROLE_CODES.contains(&role_code);
     }
 
     if action == "export" {
-        return EXPORT_DENIED_ROLE_CODES.contains(&role_code.as_str());
+        return EXPORT_DENIED_ROLE_CODES.contains(&role_code);
     }
 
     false
