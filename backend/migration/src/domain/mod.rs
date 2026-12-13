@@ -215,6 +215,8 @@ pub mod wechat_mp_notification_outbox;
 pub mod delivery_signoff;
 // 列表模糊查询加速域：like 过滤高频列补 pg_trgm GIN 索引，链尾独立域（并入已应用域会被台账整体跳过）。
 pub mod like_acceleration;
+// 凭证来源单据对账索引域：vouchers(source_type, source_bill_id) 复合索引，链尾独立域。
+pub mod voucher_source_index;
 // 周期任务执行可观测域：scheduler_job_runs 执行历史表，链尾独立域（并入已应用域会被台账整体跳过）。
 pub mod scheduler_observability;
 // 小程序客户门户绑定域：users.customer_id 归属列，链尾独立域（并入已应用域会被台账整体跳过）。
