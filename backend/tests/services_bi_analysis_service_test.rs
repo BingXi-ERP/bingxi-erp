@@ -6,7 +6,6 @@
 //! 但在真库通道上跑才有意义：若未来有人把校验挪到 SQL 之后，用例会显式变红。
 mod test_common;
 
-use bingxi_backend::database::*;
 use bingxi_backend::handlers::bi_handler::*;
 use bingxi_backend::services::bi_analysis_service::*;
 use bingxi_backend::utils::error::AppError;

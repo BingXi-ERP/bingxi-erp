@@ -16,7 +16,6 @@
 //!   正/负前提各绑各自夹具。
 mod test_common;
 
-use bingxi_backend::database::*;
 use bingxi_backend::handlers::inventory_stock_handler::*;
 use bingxi_backend::models::permission_delegation::*;
 use bingxi_backend::services::inventory_stock_service::*;
