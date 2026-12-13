@@ -20,6 +20,7 @@ mod test_common;
 use std::sync::Arc;
 
 use chrono::Utc;
+use sea_orm::entity::prelude::DateTimeWithTimeZone;
 use sea_orm::{ActiveModelTrait, DatabaseConnection, EntityTrait, Set};
 use tokio::sync::Barrier;
 
@@ -31,7 +32,7 @@ use bingxi_backend::utils::error::AppError;
 /// 造一张 `pending` 流转卡。`production_order_id` 无外键约束，填常量即可免造订单；
 /// NOT NULL 列全部显式赋值。
 async fn seed_pending_card(db: &Arc<DatabaseConnection>) -> i32 {
-    let now = Utc::now();
+    let now: DateTimeWithTimeZone = Utc::now().into();
     production_flow_card::ActiveModel {
         card_no: Set(format!(
             "FC-TOCTOU-{}",
