@@ -33,7 +33,10 @@ use bingxi_backend::utils::error::AppError;
 async fn seed_pending_card(db: &Arc<DatabaseConnection>) -> i32 {
     let now = Utc::now();
     production_flow_card::ActiveModel {
-        card_no: Set(format!("FC-TOCTOU-{}", now.timestamp_nanos_opt().unwrap_or(0))),
+        card_no: Set(format!(
+            "FC-TOCTOU-{}",
+            now.timestamp_nanos_opt().unwrap_or(0)
+        )),
         barcode: Set(format!("FCBC-{}", now.timestamp_nanos_opt().unwrap_or(0))),
         production_order_id: Set(1),
         current_step_seq: Set(1),
@@ -57,7 +60,7 @@ async fn seed_pending_card(db: &Arc<DatabaseConnection>) -> i32 {
 async fn concurrent_schedule_exactly_one_succeeds_for_any_n() {
     let db = test_common::setup_test_db().await;
     let db = Arc::new(db);
-    for n in [2, 3, 5]usize {
+    for n in [2usize, 3, 5] {
         let card_id = seed_pending_card(&db).await;
         let barrier = Arc::new(Barrier::new(n + 1));
         let mut handles = Vec::with_capacity(n);
