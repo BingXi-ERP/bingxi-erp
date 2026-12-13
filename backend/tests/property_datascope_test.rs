@@ -194,3 +194,66 @@ fn parse_scope_falls_back_to_self_not_all() {
     assert_eq!(DataScope::parse_scope("bogus"), DataScope::Self_);
     assert_eq!(DataScope::parse_scope(""), DataScope::Self_);
 }
+
+// ===========================================================================
+// 旧读门 `check_resource_owner`（按资源部门列判定）：活跃调用点覆盖
+// ar_reconciliation / ar_verification / crm_customer 等 handler 的单行归属门。
+// 与 member_scope 版本的关键差异：Dept 分支看资源自身 department_id（∈ 可见部门），
+// 无部门列时拒；Self_ 分支相同；无主行恒拒。
+// ===========================================================================
+
+#[test]
+fn legacy_read_gate_matches_declared_semantics_exhaustively() {
+    use bingxi_backend::utils::data_scope::check_resource_owner;
+
+    let user = 100;
+    let cases = [
+        // (scope, owner, resource_dept, expected)
+        // All 恒真
+        (DataScope::All, Some(user), Some(1), true),
+        (DataScope::All, Some(200), Some(9), true),
+        (DataScope::All, None, None, true),
+        // Dept：资源部门 ∈ 可见部门集合 {1,2}
+        (DataScope::Dept, Some(user), Some(1), true), // 本部门本人行
+        (DataScope::Dept, Some(200), Some(1), true),  // 本部门他人行
+        (DataScope::Dept, Some(user), Some(2), true), // 兼职/子部门
+        (DataScope::Dept, Some(user), Some(9), false), // 跨部门
+        (DataScope::Dept, Some(user), None, false),   // 无部门列拒
+        (DataScope::Dept, None, Some(1), false),      // 无主行拒
+        // Self_：仅本人行，部门列不影响
+        (DataScope::Self_, Some(user), Some(1), true),
+        (DataScope::Self_, Some(user), Some(9), true), // 跨部门本人行仍可见
+        (DataScope::Self_, Some(200), Some(1), false),
+        (DataScope::Self_, None, Some(1), false),
+    ];
+    for (i, (scope, owner, dept, expected)) in cases.iter().enumerate() {
+        let c = ctx(scope.clone(), user, vec![1, 2], vec![100, 101]);
+        assert_eq!(
+            check_resource_owner(&c, *owner, *dept),
+            *expected,
+            "case #{i}: scope={scope:?} owner={owner:?} dept={dept:?}"
+        );
+    }
+}
+
+/// 旧读门单调性：Self_ 可见 ⇒ Dept 可见 ⇒ All 可见（owner 与部门全组合）。
+#[test]
+fn legacy_read_gate_visibility_is_monotonic() {
+    use bingxi_backend::utils::data_scope::check_resource_owner;
+
+    for &owner in &[Some(100), Some(200), None] {
+        for &dept in &[Some(1), None] {
+            let self_c = ctx(DataScope::Self_, 100, vec![1, 2], vec![100]);
+            let dept_c = ctx(DataScope::Dept, 100, vec![1, 2], vec![100]);
+            let all_c = ctx(DataScope::All, 100, vec![1, 2], vec![100]);
+
+            let s = check_resource_owner(&self_c, owner, dept);
+            let d = check_resource_owner(&dept_c, owner, dept);
+            let a = check_resource_owner(&all_c, owner, dept);
+            assert!(
+                s <= d && d <= a,
+                "旧读门可见集必须单调放大 owner={owner:?} dept={dept:?}: self={s} dept={d} all={a}"
+            );
+        }
+    }
+}
