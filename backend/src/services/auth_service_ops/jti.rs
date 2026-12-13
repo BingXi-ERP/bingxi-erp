@@ -92,7 +92,7 @@ pub async fn revoke_jti(jti: &str, expires_at: i64) {
         let key = format!("{}{}", JTI_KEY_PREFIX, jti);
 
         let write_result: Result<(), redis::RedisError> = async {
-            let mut conn = conn_arc.clone();
+            let mut conn = (*conn_arc).clone();
             // 注：turbofish ::<_, _, ()> 显式指定 RV=() 以满足 never type fallback 约束，
             // 同时避免 clippy::let_unit_value 警告（无 let _: () 绑定）
             conn.set_ex::<_, _, ()>(&key, expires_at.to_string(), ttl_secs)
@@ -127,7 +127,7 @@ pub async fn is_jti_revoked(jti: &str) -> bool {
     if let Some(conn_arc) = get_redis_jti_blacklist().await {
         let key = format!("{}{}", JTI_KEY_PREFIX, jti);
         let check_result: Result<bool, redis::RedisError> = async {
-            let mut conn = conn_arc.clone();
+            let mut conn = (*conn_arc).clone();
             let exists: bool = conn.exists(&key).await?;
             Ok(exists)
         }
