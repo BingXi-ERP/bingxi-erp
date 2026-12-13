@@ -20,8 +20,19 @@
 - 查询复杂度：`detect_abnormal_orders`（预算/供应商/色卡）从 O(N) 次查询 → O(1) 条聚合 SQL；`get_inventory_turnover` 从全表流水实体化 → 2 条 GROUP BY；`aggregate_inventory_data` 从整表 Model 物化 → 2 条 GROUP BY。
 - **待量化**：端到端 P95 前后对比。基线文档已列出验收口径（99 并发 P95 秒级→亚百毫秒），需要 #1466 的 99 并发基准 + k6/oha 99VU 压测资产落地后采集。当前无数据，不宣称达标。
 
-### 已知瓶颈（未动，见基线文档）
-单号生成 advisory lock 硬串行、RLS 钩子每请求 GUC 往返、审计 body 全量缓冲、JTI Redis 全局 Mutex。这些是 99 并发 P95 的主导项，属第二批专项。
+### 已知瓶颈（第一批未动；第二批已全部开出专项 PR）
+单号生成 advisory lock 硬串行、RLS 钩子每请求 GUC 往返、审计 body 全量缓冲、JTI Redis 全局 Mutex。这些是 99 并发 P95 的主导项。第二批对应 PR（均已在途排队 CI）：
+
+| 瓶颈 | PR | 改法 | 每请求收益 |
+|------|----|------|-----------|
+| JTI Redis 全局 Mutex | #1470 | ConnectionManager 原生并发 clone，去 Arc<Mutex> | 认证路径去串行点 |
+| 审计 body 全量缓冲 | #1478 | skip 路径不缓冲响应体；lossy 只扫前 20KB（5000 字符 UTF-8 上界） | 探活/静态路径零缓冲，大 body 不再全量转换 |
+| RLS GUC 往返 | #1479 | 三条 RESET 合并单次 raw_sql 往返，mode 拼入同条 | admin 借出 4→1 次往返 |
+| 限流 Redis 全局 Mutex | #1480 | 同 #1470 型修复 | 每请求必经路径去串行点 |
+| 权限 get_role_code 无条件查库 | #1481 | 前移到 print/export 动作门内 | 非打印/导出动作每请求省 1 次 roles 查询 |
+| 单号 advisory lock | 不动 | — | 正确性依赖（唯一号），有意串行 |
+
+另查实每请求 auth 链实际 3 次 DB 查询 + 1 次 Redis EXISTS（auth.rs role 查询、user department 查询、permission role code 查询）；#1481 消除其一，余两项（role/user 按主键缓存）因陈旧窗口需配失效钩子，留待第三批评估。
 
 ## 三、安全验收
 
@@ -29,7 +40,7 @@
 |----|------|
 | RLS/数据范围 | 所有 SQL 下推保持原过滤语义：AI 域聚合按 product_id 过滤；report 域走 scope_sql 注入；无绕过 |
 | 权限边界 | 属性测试锁定 `matches_permission` 白盒语义（记录级授权不覆盖集合、通配豁免维度）；vouchers 索引不改权限判定 |
-| 审计完整性 | omni_audit 未改动（全量留痕是合规要求）；`record_async` 路径未触碰 |
+| 审计完整性 | omni_audit 第一批未动；第二批 #1478 只影响 skip 路径（public/metrics/health/swagger/static 本就不落库）的响应体缓冲与大 body lossy 扫描范围，落库审计字段与前 5000 字符截断语义不变；`record_async` 路径未触碰 |
 | 输入面 | 新增 SQL 全部参数化（`$1::TIMESTAMPTZ` 等），无字符串拼接用户输入 |
 
 ## 四、数据一致性验收
