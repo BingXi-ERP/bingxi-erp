@@ -60,8 +60,8 @@ const { t } = useI18n({ useScope: 'global' });
 const db = useDb();
 
 onMounted(async () => {
-  await db.fetchDashboardData();
-  await db.fetchChartData();
+  // 两路数据无依赖，并行发起以省去一个串行 RTT；各自内部已有 catch，失败互不影响
+  await Promise.all([db.fetchDashboardData(), db.fetchChartData()]);
 });
 </script>
 

@@ -4272,3 +4272,4 @@ warning: variant `Low` is never constructed
 warning: variant `PriceNotFound` is never constructed
 warning: variant `RgbOutOfRange` is never constructed
 warning: you should consider adding a `Default` implementation for `CircuitEntry`
+warning: associated items `get_abc_classification`, `get_inventory_turnover`, `fetch_turnover_stocks`, `aggregate_stock_by_product`, and `build_turnover_results` are never used
