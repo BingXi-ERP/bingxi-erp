@@ -760,7 +760,8 @@ mod tests {
             let total: Decimal = debits.iter().sum();
             let mut credits: Vec<Decimal> =
                 (0..n.saturating_sub(1)).map(|_| rng.amount(1000)).collect();
-            credits.push(total - credits.iter().sum()); // 兜底行补足，借贷恒等
+            let credit_so_far: Decimal = credits.iter().sum();
+            credits.push(total - credit_so_far); // 兜底行补足，借贷恒等
             let rows: Vec<(i32, Decimal, Decimal)> = (0..n)
                 .map(|i| ((i + 1) as i32, debits[i], credits[i]))
                 .collect();
