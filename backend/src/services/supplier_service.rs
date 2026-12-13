@@ -13,8 +13,8 @@ use crate::utils::response::PaginatedResponse;
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, ExprTrait, Order,
-    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DatabaseConnection, EntityTrait,
+    ExprTrait, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -1386,46 +1386,50 @@ impl SupplierService {
         &self,
         threshold_ratio: Decimal,
     ) -> Result<Vec<AbnormalOrderDetection>, AppError> {
-        use crate::models::purchase_order::{self, Entity as PurchaseOrderEntity};
-
-        // 查询所有供应商
-        let suppliers = supplier::Entity::find().all(&*self.db).await?;
+        // 一条 SQL 算完：每供应商平均金额由子查询 GROUP BY 得出，JOIN 回订单行后
+        // 直接筛「订单金额 > threshold_ratio × 该供应商平均」。
+        // 原实现先全表供应商、再逐供应商全量订单实体拉内存算平均（供应商数次查询 + 大结果集实体化）。
+        let rows = self
+            .db
+            .query_all_raw(sea_orm::Statement::from_sql_and_values(
+                sea_orm::DatabaseBackend::Postgres,
+                r#"
+                SELECT o.id, o.order_no, o.supplier_id, s.supplier_name,
+                       o.total_amount, a.avg_amount
+                FROM purchase_orders o
+                JOIN (
+                    SELECT supplier_id, AVG(total_amount) AS avg_amount
+                    FROM purchase_orders
+                    WHERE total_amount > 0
+                    GROUP BY supplier_id
+                ) a ON a.supplier_id = o.supplier_id
+                JOIN suppliers s ON s.id = o.supplier_id
+                WHERE a.avg_amount > 0
+                  AND o.total_amount > $1 * a.avg_amount
+                "#,
+                vec![threshold_ratio.into()],
+            ))
+            .await?;
 
         let mut abnormal_orders = Vec::new();
-
-        for supplier in suppliers {
-            // 查询该供应商的所有订单
-            let orders = PurchaseOrderEntity::find()
-                .filter(purchase_order::Column::SupplierId.eq(supplier.id))
-                .all(&*self.db)
-                .await?;
-
-            if orders.is_empty() {
-                continue;
-            }
-
-            // 计算平均订单金额
-            let total: Decimal = orders.iter().map(|o| o.total_amount).sum();
-            let average = total / Decimal::from(orders.len());
-
-            // 检测异常大额订单
-            for order in &orders {
-                if average > Decimal::ZERO {
-                    let ratio = order.total_amount / average;
-                    if ratio > threshold_ratio {
-                        abnormal_orders.push(AbnormalOrderDetection {
-                            order_id: order.id,
-                            order_no: order.order_no.clone(),
-                            supplier_id: supplier.id,
-                            supplier_name: supplier.supplier_name.clone(),
-                            order_amount: order.total_amount,
-                            average_amount: average,
-                            deviation_ratio: ratio,
-                            abnormal_type: "大额订单".to_string(),
-                        });
-                    }
-                }
-            }
+        for row in rows {
+            let order_id: i32 = row.try_get_by_index(0)?;
+            let order_no: String = row.try_get_by_index(1)?;
+            let supplier_id: i32 = row.try_get_by_index(2)?;
+            let supplier_name: String = row.try_get_by_index(3)?;
+            let order_amount: Decimal = row.try_get_by_index(4)?;
+            let average: Decimal = row.try_get_by_index(5)?;
+            let ratio = order_amount / average;
+            abnormal_orders.push(AbnormalOrderDetection {
+                order_id,
+                order_no,
+                supplier_id,
+                supplier_name,
+                order_amount,
+                average_amount: average,
+                deviation_ratio: ratio,
+                abnormal_type: "大额订单".to_string(),
+            });
         }
 
         Ok(abnormal_orders)
