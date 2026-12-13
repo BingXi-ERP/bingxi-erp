@@ -15,6 +15,10 @@ use crate::middleware::public_routes::is_public_path;
 use crate::services::omni_audit_service::OmniAuditMessage;
 use crate::services::sensitive_action_alert::SensitiveActionAlert;
 
+/// 审计副本扫描的字节上界：5000 个 Unicode 字符的 UTF-8 编码上界是 20000 字节，
+/// 只对前 20KB 做 lossy 转换即可覆盖审计截断长度，避免对大 body 全量转换
+const AUDIT_BODY_SCAN_BYTES: usize = 20 * 1024;
+
 /// 请求元数据：从请求中提取的方法/URI/查询串/常见 Header
 struct RequestMeta {
     method: String,
@@ -71,14 +75,25 @@ pub async fn omni_audit_middleware(
     let duration_ms = start_time.elapsed().as_millis() as i32;
     let duration_secs = start_time.elapsed().as_secs_f64();
 
-    let (response, response_body, response_content_type) =
-        read_response_body(response, &meta.method, &meta.uri, &trace_id).await;
+    let audit_path = !should_skip_audit_path(&meta.uri);
+    let (response, response_body, response_content_type) = if audit_path {
+        read_response_body(response, &meta.method, &meta.uri, &trace_id).await
+    } else {
+        // skip 路径（public/metrics/health/swagger/static）不缓冲响应体：
+        // 原样透传，失败日志保留状态码与耗时，不再有响应体片段
+        let response_content_type = response
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(|s| s.to_string());
+        (response, String::new(), response_content_type)
+    };
     let status_code = response.status();
     let status_str = classify_status_str(status_code);
 
     log_request_complete(&trace_id, &meta, status_code, duration_secs, &response_body);
 
-    if !should_skip_audit_path(&meta.uri) {
+    if audit_path {
         let audit_ctx = AuditContext {
             trace_id: &trace_id,
             meta: &meta,
@@ -205,8 +220,11 @@ async fn read_request_body_for_audit(
     let body_for_audit = if is_sensitive_path {
         "[REDACTED]".to_string()
     } else {
-        // V15 P2 B17-P2-21：非敏感路径请求体也做 PII 脱敏（手机号/邮箱/身份证号）
-        let body_str = String::from_utf8_lossy(&body_bytes);
+        // V15 P2 B17-P2-21：非敏感路径请求体也做 PII 脱敏（手机号/邮箱/身份证号）。
+        // 审计副本最长 5000 字符（truncate_text），UTF-8 最坏 4 字节/字符 = 20000 字节上界，
+        // 只对前 AUDIT_BODY_SCAN_BYTES 做 lossy，避免对大 body 全量转换（透传仍用全量 body_bytes）
+        let body_str =
+            String::from_utf8_lossy(&body_bytes[..body_bytes.len().min(AUDIT_BODY_SCAN_BYTES)]);
         crate::utils::field_mask::mask_text_pii(&truncate_text(&body_str, 5000))
     };
     let req = Request::from_parts(parts, Body::from(body_bytes));
@@ -272,8 +290,11 @@ async fn read_response_body(
             Bytes::new()
         }
     };
-    // 先截断到审计所需长度再做 PII 脱敏（避免对大响应体做全量正则扫描）
-    let response_body = String::from_utf8_lossy(&body_bytes);
+    // 先截断到审计所需长度再做 PII 脱敏（避免对大响应体做全量正则扫描）。
+    // 同请求侧：只对前 AUDIT_BODY_SCAN_BYTES 做 lossy（5000 字符 UTF-8 上界 20000 字节），
+    // 真实响应体仍用全量 body_bytes 透传
+    let response_body =
+        String::from_utf8_lossy(&body_bytes[..body_bytes.len().min(AUDIT_BODY_SCAN_BYTES)]);
     // V15 P2 B17-P2-21：响应体日志做 PII 脱敏（手机号/邮箱/身份证号）
     let response_body =
         crate::utils::field_mask::mask_text_pii(&truncate_text(&response_body, 5000));
