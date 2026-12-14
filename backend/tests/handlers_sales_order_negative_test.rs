@@ -26,7 +26,6 @@ use bingxi_backend::handlers::sales_order_handler::{create_order, get_order, rej
 use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::middleware::trace_context::catch_panic_middleware;
 use bingxi_backend::utils::error::{CODE_UNAUTHORIZED, REQUEST_DECODING_PUBLIC};
-use bingxi_backend::utils::messages::err_msg;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -221,9 +220,7 @@ async fn 创建销售订单_匿名访问时_返回401且不泄露内部细节() 
 
     assert_eq!(status, StatusCode::UNAUTHORIZED, "原始响应: {text}");
     assert_eq!(body["code"], CODE_UNAUTHORIZED, "原始响应: {text}");
-    assert_eq!(
-        body["message"],
-        err_msg::UNAUTHORIZED_PUBLIC,
-        "原始响应: {text}"
-    );
+    // 匿名访问由 AuthRejection（middleware/auth_context.rs:231）原样外显固定字面量，
+    // 不走 AppError 脱敏——不能用 UNAUTHORIZED_PUBLIC（"未授权"），必须逐字符对齐完整文案。
+    assert_eq!(body["message"], "未授权：缺少认证信息", "原始响应: {text}");
 }
