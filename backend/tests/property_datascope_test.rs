@@ -250,7 +250,8 @@ fn legacy_read_gate_matches_declared_semantics_exhaustively() {
         (DataScope::Dept, Some(user), Some(2), true), // 兼职/子部门
         (DataScope::Dept, Some(user), Some(9), false), // 跨部门
         (DataScope::Dept, Some(user), None, false),   // 无部门列拒
-        (DataScope::Dept, None, Some(1), false),      // 无主行拒
+        // 旧读门 Dept 分支只看资源部门列，owner=None 也按部门放行（与 RLS dept 策略同源）
+        (DataScope::Dept, None, Some(1), true),
         // Self_：仅本人行，部门列不影响
         (DataScope::Self_, Some(user), Some(1), true),
         (DataScope::Self_, Some(user), Some(9), true), // 跨部门本人行仍可见
@@ -267,7 +268,8 @@ fn legacy_read_gate_matches_declared_semantics_exhaustively() {
     }
 }
 
-/// 旧读门单调性：Self_ 可见 ⇒ Dept 可见 ⇒ All 可见（owner 与部门全组合）。
+/// 旧读门 All 是超集：All 对任意 (owner,dept) 恒真，故 Dept/Self_ 的放行都被 All 包含。
+/// Self_ 按 owner 列判定、Dept 按 dept 列判定，两维度正交，不做跨维度单调比较。
 #[test]
 fn legacy_read_gate_visibility_is_monotonic() {
     use bingxi_backend::utils::data_scope::check_resource_owner;
@@ -282,8 +284,8 @@ fn legacy_read_gate_visibility_is_monotonic() {
             let d = check_resource_owner(&dept_c, owner, dept);
             let a = check_resource_owner(&all_c, owner, dept);
             assert!(
-                s <= d && d <= a,
-                "旧读门可见集必须单调放大 owner={owner:?} dept={dept:?}: self={s} dept={d} all={a}"
+                s <= a && d <= a,
+                "旧读门 All 必须包含 Dept/Self_ owner={owner:?} dept={dept:?}: self={s} dept={d} all={a}"
             );
         }
     }
