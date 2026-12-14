@@ -209,7 +209,6 @@ fn write_gate_is_never_wider_than_read_gate() {
         }
     }
 }
-}
 
 /// parse_scope 的容错语义：合法三值不区分大小写；未知值回退 Self_（fail-closed，
 /// 不得回退 All——否则脏数据角色静默获得全库可见）。
