@@ -2963,11 +2963,22 @@ jobs:
           echo "发布包大小："
           ls -lh "../$TAR_NAME"
 
+      - name: 准备 CLI 独立发布资产
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          cp deploy/bingxi-cli.sh "bingxi-cli-${VERSION}.sh"
+          sha256sum "bingxi-cli-${VERSION}.sh" > "bingxi-cli-${VERSION}.sh.sha256"
+          ls -lh "bingxi-cli-${VERSION}.sh" "bingxi-cli-${VERSION}.sh.sha256"
+
       - name: 上传发布包
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bingxi-erp-release
-          path: release-${{ steps.version.outputs.version }}.tar.gz
+          path: |
+            release-${{ steps.version.outputs.version }}.tar.gz
+            bingxi-cli-${{ steps.version.outputs.version }}.sh
+            bingxi-cli-${{ steps.version.outputs.version }}.sh.sha256
           retention-days: 90
 
 # ==============================================================================
@@ -3029,6 +3040,17 @@ jobs:
           cat "${RELEASE_FILE}.sha256"
           cat "${RELEASE_FILE}.md5"
 
+      - name: 构建并打包小程序源码产物
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.package-release.outputs.version }}"
+          npm --prefix miniapp ci
+          npm --prefix miniapp run build:mp-weixin
+          node scripts/ci/miniapp-check-size.mjs miniapp/dist/build/mp-weixin 2048
+          tar -czf "miniapp-mp-weixin-${VERSION}.tar.gz" -C miniapp/dist/build mp-weixin
+          sha256sum "miniapp-mp-weixin-${VERSION}.tar.gz" > "miniapp-mp-weixin-${VERSION}.tar.gz.sha256"
+          ls -lh "miniapp-mp-weixin-${VERSION}.tar.gz" "miniapp-mp-weixin-${VERSION}.tar.gz.sha256"
+
       - name: 生成发布说明（解析 commit body 中的 bullet points）
         id: release-notes
         env:
@@ -3053,6 +3075,10 @@ jobs:
           RELEASE_FILE="release-${VERSION}.tar.gz"
           SHA_FILE="${RELEASE_FILE}.sha256"
           MD_FILE="${RELEASE_FILE}.md5"
+          CLI_FILE="bingxi-cli-${VERSION}.sh"
+          CLI_SHA="${CLI_FILE}.sha256"
+          MINIAPP_FILE="miniapp-mp-weixin-${VERSION}.tar.gz"
+          MINIAPP_SHA="${MINIAPP_FILE}.sha256"
 
           echo "版本: $VERSION"
           echo "Tag: $TAG_NAME"
@@ -3075,10 +3101,19 @@ jobs:
           fi
           echo "✅ 官方校验资产就绪: $(ls -lh "$SHA_FILE" "$MD_FILE" | awk '{print $9": "$5}')"
 
+          # 配套资产（CLI / 小程序）缺一即拒绝发布，禁止静默产出不完整 Release
+          for asset in "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA"; do
+            if [ ! -f "$asset" ]; then
+              echo "::error::配套发布资产缺失: $asset，拒绝上传 Release"
+              exit 1
+            fi
+          done
+          echo "✅ 配套资产就绪: $(ls -lh "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA" | awk '{print $9": "$5}')"
+
           # 创建 Release（如果 tag 已存在则复用）
           if gh release view "$TAG_NAME" --repo ${{ github.repository }} >/dev/null 2>&1; then
             echo "Release $TAG_NAME 已存在，更新资产..."
-            gh release upload "$TAG_NAME" "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" \
+            gh release upload "$TAG_NAME" "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA" \
               --repo ${{ github.repository }} \
               --clobber
           else
@@ -3087,7 +3122,7 @@ jobs:
               --title "Bingxi Management Platform ${VERSION}" \
               --notes-file release_notes.md \
               --latest \
-              "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE"
+              "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA"
           fi
 
           # 验证 Release 创建成功
@@ -3103,7 +3138,7 @@ jobs:
           ASSET_COUNT=$(gh release view "$TAG_NAME" --repo ${{ github.repository }} --json assets -q '.assets | length' 2>/dev/null || echo "0")
           if [ "$ASSET_COUNT" -eq "0" ]; then
             echo "::error::Release 资产为空，重新上传..."
-            gh release upload "$TAG_NAME" "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" \
+            gh release upload "$TAG_NAME" "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA" \
               --repo ${{ github.repository }} \
               --clobber
             ASSET_COUNT=$(gh release view "$TAG_NAME" --repo ${{ github.repository }} --json assets -q '.assets | length' 2>/dev/null || echo "0")
