@@ -732,9 +732,15 @@ jobs:
           set -euo pipefail
           grep -q "self-update" deploy/bingxi-cli.sh
           grep -q "sha256sum -c" deploy/bingxi-cli.sh
-          ! grep -q "57231307/" deploy/bingxi-cli.sh
           grep -q "bingxi-cli.sh" deploy/deploy.sh
-          ! grep -q "CLIEOF" deploy/deploy.sh
+          if grep -q "57231307/" deploy/bingxi-cli.sh; then
+            echo "::error::bingxi-cli.sh 仍含旧仓库名 57231307/"
+            exit 1
+          fi
+          if grep -q "CLIEOF" deploy/deploy.sh; then
+            echo "::error::deploy.sh 仍含旧 CLIEOF heredoc"
+            exit 1
+          fi
       - name: self-update 冒烟
         run: bash scripts/ci/cli-self-update-smoke.sh
 
@@ -3091,7 +3097,7 @@ jobs:
             ls -la release-*.tar.gz 2>/dev/null || echo "无 release-*.tar.gz 文件"
             exit 1
           fi
-          echo "✅ 发布包文件存在: $(ls -lh "$RELEASE_FILE" | awk '{print $5}')"
+          echo "✅ 发布包文件存在: $(du -h "$RELEASE_FILE" | cut -f1)"
 
           # 任务 #121：官方校验资产必须存在才能上传（缺失即 fail-fast，绝不静默放行无校验的发布）
           if [ ! -f "$SHA_FILE" ] || [ ! -f "$MD_FILE" ]; then
@@ -3099,7 +3105,9 @@ jobs:
             ls -la release-*.sha256 release-*.md5 2>/dev/null || echo "无校验资产文件"
             exit 1
           fi
-          echo "✅ 官方校验资产就绪: $(ls -lh "$SHA_FILE" "$MD_FILE" | awk '{print $9": "$5}')"
+          for f in "$SHA_FILE" "$MD_FILE"; do
+            echo "✅ 官方校验资产: $f ($(du -h "$f" | cut -f1))"
+          done
 
           # 配套资产（CLI / 小程序）缺一即拒绝发布，禁止静默产出不完整 Release
           for asset in "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA"; do
@@ -3108,7 +3116,9 @@ jobs:
               exit 1
             fi
           done
-          echo "✅ 配套资产就绪: $(ls -lh "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA" | awk '{print $9": "$5}')"
+          for f in "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA"; do
+            echo "✅ 配套资产: $f ($(du -h "$f" | cut -f1))"
+          done
 
           # 创建 Release（如果 tag 已存在则复用）
           if gh release view "$TAG_NAME" --repo ${{ github.repository }} >/dev/null 2>&1; then
