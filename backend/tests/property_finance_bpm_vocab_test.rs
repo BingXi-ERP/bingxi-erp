@@ -93,7 +93,10 @@ fn bpm_crm_contract_vocab_invariants_hold() {
         "bpm_crm_contract::bpm_process_definition_status"
     );
     assert_all_table_invariants!(crm_lead::ALL, "bpm_crm_contract::crm_lead");
-    assert_all_table_invariants!(crm_opportunity::ALL, "bpm_crm_contract::crm_opportunity");
+    assert_all_table_invariants!(
+        crm_opportunity::ALL_STATUSES,
+        "bpm_crm_contract::crm_opportunity"
+    );
 }
 
 #[test]
