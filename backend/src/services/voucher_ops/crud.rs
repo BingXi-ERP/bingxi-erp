@@ -718,3 +718,98 @@ impl VoucherService {
         ]
     }
 }
+
+#[cfg(test)]
+mod tests {
+    //! 属性测试：把「凭证分录形态门」收敛为对输入空间成立的不变量。
+    //!
+    //! 覆盖历史缺陷族「凭证借贷不平衡 / 全零金额空壳凭证 / 空分录」：
+    //! `validate_entry_shape_core` 是唯一守门点，任何绕过它放行的不平衡凭证
+    //! 都会污染科目余额。把三条拒绝语义（借贷不等、全零、零行）收敛为可
+    //! 枚举的等价式，反例携带具体分录行便于定位。零新增依赖，确定性枚举。
+    use super::VoucherService;
+    use rust_decimal::Decimal;
+
+    /// 确定性伪随机（线性同余），固定种子保证输入空间每次完整复现。
+    struct Lcg(u64);
+    impl Lcg {
+        fn next(&mut self) -> u64 {
+            self.0 = self
+                .0
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            self.0
+        }
+        /// 取一个 0..=max 的整数
+        fn u32(&mut self, max: u32) -> u32 {
+            (self.next() % (max as u64 + 1)) as u32
+        }
+        fn amount(&mut self, rng_max: u64) -> Decimal {
+            Decimal::from((self.next() % rng_max) as i64)
+        }
+    }
+
+    /// 不变量 1：借贷恒相等 + 至少一侧非零的分录，必通过形态门。
+    #[test]
+    fn balanced_nonzero_entries_always_pass() {
+        let mut rng = Lcg(0xC85E_0001);
+        for _ in 0..2000 {
+            let n = (rng.u32(5) as usize) + 1; // 1..=6 行
+            // 生成 n 行非零借方，把借方合计拆成 n-1 行贷方 + 1 行兜底，保证借贷相等且非零
+            let debits: Vec<Decimal> = (0..n).map(|_| rng.amount(1000) + Decimal::ONE).collect();
+            let total: Decimal = debits.iter().sum();
+            let mut credits: Vec<Decimal> =
+                (0..n.saturating_sub(1)).map(|_| rng.amount(1000)).collect();
+            let credit_so_far: Decimal = credits.iter().sum();
+            credits.push(total - credit_so_far); // 兜底行补足，借贷恒等
+            let rows: Vec<(i32, Decimal, Decimal)> = (0..n)
+                .map(|i| ((i + 1) as i32, debits[i], credits[i]))
+                .collect();
+            VoucherService::validate_entry_shape_core(&rows).expect("借贷相等且非零必须通过");
+        }
+    }
+
+    /// 不变量 2：借贷不等的分录，必被拒（唯一守门点不放行不平衡凭证）。
+    #[test]
+    fn unbalanced_entries_always_rejected() {
+        let mut rng = Lcg(0xC85E_0002);
+        for _ in 0..2000 {
+            let n = (rng.u32(4) as usize) + 1;
+            let mut debits: Vec<Decimal> =
+                (0..n).map(|_| rng.amount(1000) + Decimal::ONE).collect();
+            let mut credits: Vec<Decimal> = (0..n).map(|_| rng.amount(1000)).collect();
+            // 强制制造借贷差 1，必不等
+            credits[0] += Decimal::ONE;
+            debits[0] = Decimal::ZERO;
+            let rows: Vec<(i32, Decimal, Decimal)> = (0..n)
+                .map(|i| ((i + 1) as i32, debits[i], credits[i]))
+                .collect();
+            assert!(
+                VoucherService::validate_entry_shape_core(&rows).is_err(),
+                "借贷不等的分录必须被拒: {rows:?}"
+            );
+        }
+    }
+
+    /// 不变量 3：全零金额（借贷都 0）的分录，必被拒（空壳凭证门）。
+    #[test]
+    fn all_zero_entries_always_rejected() {
+        let mut rng = Lcg(0xC85E_0003);
+        for _ in 0..500 {
+            let n = (rng.u32(5) as usize) + 1;
+            let rows: Vec<(i32, Decimal, Decimal)> = (0..n)
+                .map(|i| ((i + 1) as i32, Decimal::ZERO, Decimal::ZERO))
+                .collect();
+            assert!(
+                VoucherService::validate_entry_shape_core(&rows).is_err(),
+                "全零分录必须被拒: {rows:?}"
+            );
+        }
+    }
+
+    /// 不变量 4：零行分录，必被拒（凭证至少 1 条分录）。
+    #[test]
+    fn empty_entries_always_rejected() {
+        assert!(VoucherService::validate_entry_shape_core(&[]).is_err());
+    }
+}
