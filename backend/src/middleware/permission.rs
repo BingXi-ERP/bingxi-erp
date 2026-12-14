@@ -495,6 +495,12 @@ impl<T: Clone> CacheEntry<T> {
 pub static PERMISSION_CACHE: LazyLock<DashMap<i32, CacheEntry<Arc<Vec<role_permission::Model>>>>> =
     LazyLock::new(DashMap::new);
 
+/// 角色权限回源去重锁（single-flight）：TTL 到期瞬间同角色的并发请求只让一个回源查库，
+/// 其余等待后读已填充的缓存，避免 99 并发同一角色时 99 条等价 SQL 同时进池。
+/// 锁按 role_id 分片，不同角色互不阻塞；锁项按角色长期复用（条目数=角色数，可控）。
+static PERMISSION_LOAD_LOCKS: LazyLock<DashMap<i32, Arc<tokio::sync::Mutex<()>>>> =
+    LazyLock::new(DashMap::new);
+
 /// 权限缓存 TTL（分钟），可通过环境变量 PERMISSION_CACHE_TTL_MINS 配置，默认 5 分钟。
 // 启动时从环境变量惰性读取 TTL，便于按部署规模调优；
 // 非法值（非数字/<=0）回退为默认 5 分钟，避免配置错误导致缓存失效或永驻。
@@ -626,6 +632,13 @@ async fn is_action_denied_for_role(
     resource_type: &str,
     action: &str,
 ) -> bool {
+    // 只有 print / export（含 dye_recipe 导出的更严清单）三类动作依赖角色 code；
+    // 其余动作直接放行本函数，权限码校验在后面独立完成——避免每请求白查一次 roles 表
+    let is_dye_recipe_export = resource_type == "dye_recipe" && action == "export";
+    if !is_dye_recipe_export && action != "print" && action != "export" {
+        return false;
+    }
+
     // admin 短路（admin 不在禁止清单内，避免重复 DB 查询）
     if admin_checker::is_admin_role(db, role_id).await {
         return false;
@@ -647,7 +660,7 @@ async fn is_action_denied_for_role(
     };
 
     // 染色配方导出特殊清单（更严格）
-    if resource_type == "dye_recipe" && action == "export" {
+    if is_dye_recipe_export {
         return DYE_RECIPE_EXPORT_DENIED_ROLE_CODES.contains(&role_code.as_str());
     }
 
@@ -717,6 +730,28 @@ pub(crate) async fn check_permission(
     let permissions = match permissions {
         Some(perms) => perms,
         None => {
+            // single-flight：同角色并发回源只查一次库。
+            // 抢锁后二次检查缓存——等待期间其它请求可能已回源并填充。
+            let load_lock = PERMISSION_LOAD_LOCKS
+                .entry(role_id)
+                .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
+                .clone();
+            let _guard = load_lock.lock().await;
+
+            let refreshed = PERMISSION_CACHE.get(&role_id).and_then(|cached| {
+                if cached.is_expired() {
+                    None
+                } else {
+                    Some(cached.payload.clone())
+                }
+            });
+            if let Some(perms) = refreshed {
+                drop(_guard);
+                return perms
+                    .iter()
+                    .any(|p| matches_permission(p, resource_type, resource_id, action));
+            }
+
             // 从数据库加载
             let db_perms = role_permission::Entity::find()
                 .filter(
@@ -731,6 +766,7 @@ pub(crate) async fn check_permission(
             let arc_perms = Arc::new(db_perms);
             let ttl = Duration::minutes(*PERMISSION_CACHE_TTL_MINS);
             PERMISSION_CACHE.insert(role_id, CacheEntry::new(arc_perms.clone(), ttl));
+            drop(_guard);
             arc_perms
         }
     };

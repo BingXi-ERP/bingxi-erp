@@ -2381,13 +2381,14 @@ jobs:
         run: |
           mkdir -p reports
           set +e
-          # 运行 4 项关键 service 性能基准（库存核算 / 凭证生成 / 染整成本归集 / 产量工资）
+          # 运行 4 项关键 service 性能基准 + 1 项 99 并发吞吐基准
           # criterion 自动建立基线并对比；首次运行无基线时只采集数据
           BENCHES=(
             "inventory_calculation_bench"
             "voucher_generation_bench"
             "dye_cost_collection_bench"
             "wage_calculation_bench"
+            "concurrency_99_bench"
           )
           EXIT_CODE=0
           for bench in "${BENCHES[@]}"; do

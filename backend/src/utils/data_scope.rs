@@ -7,7 +7,7 @@
 //   self - 仅本人数据（普通员工）
 //
 // 使用方式：
-//   let scope = DataScope::from_role(&role);
+//   let scope = DataScope::parse_scope(&role.data_scope);
 //   let condition = apply_data_scope(scope, auth.user_id, auth.department_id, "created_by", "department_id");
 //   let query = Entity::find().filter(condition);
 
@@ -35,11 +35,6 @@ impl DataScope {
     }
 
     /// 从 role model 提取数据范围
-    pub fn from_role(role: &crate::models::role::Model) -> Self {
-        Self::parse_scope(&role.data_scope)
-    }
-
-    /// 转为字符串
     pub fn as_str(&self) -> &'static str {
         match self {
             DataScope::All => "all",

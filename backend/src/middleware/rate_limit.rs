@@ -104,11 +104,10 @@ static AI_RATE_LIMITER: LazyLock<MemoryRateLimiter> =
 
 /// 分布式限流器后端（基于 Redis）；使用 `INCR` + `EXPIRE` 原子操作实现固定窗口限流： - 第一次请求：INCR 返回 1，EXPIRE 设置窗口 - 后续请求
 /// INCR 返回累加值 - 计数 > max_requests → 拒绝；优势： - 多实例共享计数（解决 #6 漏洞） - 失败时回退到内存限流（graceful degradation）
-static REDIS_RATE_LIMITER: OnceCell<Option<Arc<tokio::sync::Mutex<ConnectionManager>>>> =
-    OnceCell::const_new();
+static REDIS_RATE_LIMITER: OnceCell<Option<ConnectionManager>> = OnceCell::const_new();
 
 /// 初始化 Redis 分布式限流客户端；通过环境变量 `RATE_LIMIT_REDIS_URL` 或 `REDIS_URL` 启用； 未配置或连接失败时返回 `None`，调用方回退到内存限流。
-async fn init_redis_rate_limiter() -> Option<Arc<tokio::sync::Mutex<ConnectionManager>>> {
+async fn init_redis_rate_limiter() -> Option<ConnectionManager> {
     let url = std::env::var("RATE_LIMIT_REDIS_URL")
         .or_else(|_| std::env::var("REDIS_URL"))
         .ok()
@@ -139,7 +138,7 @@ async fn init_redis_rate_limiter() -> Option<Arc<tokio::sync::Mutex<ConnectionMa
             Ok(conn) => {
                 // 规则 12 合规：不记录完整 URL，防止 URL 中的 user:password@host 凭据泄露
                 tracing::info!("分布式限流已启用（RATE_LIMIT_REDIS_URL 已配置）");
-                Some(Arc::new(tokio::sync::Mutex::new(conn)))
+                Some(conn)
             }
             Err(e) => {
                 tracing::warn!("Redis 连接失败 ({:?})，分布式限流回退到内存限流", e);
@@ -154,7 +153,7 @@ async fn init_redis_rate_limiter() -> Option<Arc<tokio::sync::Mutex<ConnectionMa
 }
 
 /// 获取或初始化 Redis 限流客户端
-async fn get_redis_rate_limiter() -> Option<Arc<tokio::sync::Mutex<ConnectionManager>>> {
+async fn get_redis_rate_limiter() -> Option<ConnectionManager> {
     REDIS_RATE_LIMITER
         .get_or_init(init_redis_rate_limiter)
         .await
@@ -173,7 +172,8 @@ pub async fn check_redis_rate_limit(
         None => return Ok(None), // 未启用分布式限流（调用方回退到内存限流）
     };
 
-    let mut conn = conn_arc.lock().await;
+    // ConnectionManager 原生支持并发 clone（内部多路复用），无需外层 Mutex 串行化
+    let mut conn = conn_arc.clone();
     let count: i64 = conn.incr(key, 1i64).await?;
     if count == 1 {
         // 第一次请求时设置过期时间（避免长尾 key）
