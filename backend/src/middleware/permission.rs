@@ -626,6 +626,13 @@ async fn is_action_denied_for_role(
     resource_type: &str,
     action: &str,
 ) -> bool {
+    // 只有 print / export（含 dye_recipe 导出的更严清单）三类动作依赖角色 code；
+    // 其余动作直接放行本函数，权限码校验在后面独立完成——避免每请求白查一次 roles 表
+    let is_dye_recipe_export = resource_type == "dye_recipe" && action == "export";
+    if !is_dye_recipe_export && action != "print" && action != "export" {
+        return false;
+    }
+
     // admin 短路（admin 不在禁止清单内，避免重复 DB 查询）
     if admin_checker::is_admin_role(db, role_id).await {
         return false;
@@ -647,7 +654,7 @@ async fn is_action_denied_for_role(
     };
 
     // 染色配方导出特殊清单（更严格）
-    if resource_type == "dye_recipe" && action == "export" {
+    if is_dye_recipe_export {
         return DYE_RECIPE_EXPORT_DENIED_ROLE_CODES.contains(&role_code.as_str());
     }
 
