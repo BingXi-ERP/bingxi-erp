@@ -77,7 +77,7 @@ fn english_closed_vocabs_reject_case_variants() {
     // sales_order 模块只暴露 ALL（无 is_valid），用 ALL.contains 做等效白名单闭包
     assert_closed_english_vocab!(
         sales_order::ALL,
-        |v| sales_order::ALL.contains(v),
+        |v: &str| sales_order::ALL.contains(&v),
         "sales_order"
     );
 }
