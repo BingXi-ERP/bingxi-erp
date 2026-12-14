@@ -710,6 +710,40 @@ jobs:
 # - 自动刷新：main 分支 + strict 模式 + 已修复警告 > 0 + 无新警告 → 刷新 baseline。
 # - audit-report batch-06 §6.2 缺陷项 2 的根因（test baseline 掩盖编译失败）
 #   已由 P0-06-6（修复 bi_analysis_test.rs）+ test 零容忍解决，与 clippy baseline 无关。
+  cli-check:
+    name: 🛠️ CLI 检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [ci-info]
+    if: needs.ci-info.outputs.full_suite == 'true'
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - name: Bash 语法检查
+        run: |
+          set -euo pipefail
+          bash -n deploy/bingxi-cli.sh
+          bash -n deploy/deploy.sh
+          bash -n scripts/ci/cli-self-update-smoke.sh
+      - name: CLI 静态断言
+        run: |
+          set -euo pipefail
+          grep -q "self-update" deploy/bingxi-cli.sh
+          grep -q "sha256sum -c" deploy/bingxi-cli.sh
+          grep -q "bingxi-cli.sh" deploy/deploy.sh
+          if grep -q "57231307/" deploy/bingxi-cli.sh; then
+            echo "::error::bingxi-cli.sh 仍含旧仓库名 57231307/"
+            exit 1
+          fi
+          if grep -q "CLIEOF" deploy/deploy.sh; then
+            echo "::error::deploy.sh 仍含旧 CLIEOF heredoc"
+            exit 1
+          fi
+      - name: self-update 冒烟
+        run: bash scripts/ci/cli-self-update-smoke.sh
+
   ci-lint-rust:
     name: 🔍 Rust Clippy
     runs-on: ubuntu-latest
@@ -2944,11 +2978,22 @@ jobs:
           echo "发布包大小："
           ls -lh "../$TAR_NAME"
 
+      - name: 准备 CLI 独立发布资产
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          cp deploy/bingxi-cli.sh "bingxi-cli-${VERSION}.sh"
+          sha256sum "bingxi-cli-${VERSION}.sh" > "bingxi-cli-${VERSION}.sh.sha256"
+          ls -lh "bingxi-cli-${VERSION}.sh" "bingxi-cli-${VERSION}.sh.sha256"
+
       - name: 上传发布包
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bingxi-erp-release
-          path: release-${{ steps.version.outputs.version }}.tar.gz
+          path: |
+            release-${{ steps.version.outputs.version }}.tar.gz
+            bingxi-cli-${{ steps.version.outputs.version }}.sh
+            bingxi-cli-${{ steps.version.outputs.version }}.sh.sha256
           retention-days: 90
 
 # ==============================================================================
@@ -3010,6 +3055,17 @@ jobs:
           cat "${RELEASE_FILE}.sha256"
           cat "${RELEASE_FILE}.md5"
 
+      - name: 构建并打包小程序源码产物
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.package-release.outputs.version }}"
+          npm --prefix miniapp ci
+          npm --prefix miniapp run build:mp-weixin
+          node scripts/ci/miniapp-check-size.mjs miniapp/dist/build/mp-weixin 2048
+          tar -czf "miniapp-mp-weixin-${VERSION}.tar.gz" -C miniapp/dist/build mp-weixin
+          sha256sum "miniapp-mp-weixin-${VERSION}.tar.gz" > "miniapp-mp-weixin-${VERSION}.tar.gz.sha256"
+          ls -lh "miniapp-mp-weixin-${VERSION}.tar.gz" "miniapp-mp-weixin-${VERSION}.tar.gz.sha256"
+
       - name: 生成发布说明（解析 commit body 中的 bullet points）
         id: release-notes
         env:
@@ -3034,6 +3090,10 @@ jobs:
           RELEASE_FILE="release-${VERSION}.tar.gz"
           SHA_FILE="${RELEASE_FILE}.sha256"
           MD_FILE="${RELEASE_FILE}.md5"
+          CLI_FILE="bingxi-cli-${VERSION}.sh"
+          CLI_SHA="${CLI_FILE}.sha256"
+          MINIAPP_FILE="miniapp-mp-weixin-${VERSION}.tar.gz"
+          MINIAPP_SHA="${MINIAPP_FILE}.sha256"
 
           echo "版本: $VERSION"
           echo "Tag: $TAG_NAME"
@@ -3046,7 +3106,7 @@ jobs:
             ls -la release-*.tar.gz 2>/dev/null || echo "无 release-*.tar.gz 文件"
             exit 1
           fi
-          echo "✅ 发布包文件存在: $(ls -lh "$RELEASE_FILE" | awk '{print $5}')"
+          echo "✅ 发布包文件存在: $(du -h "$RELEASE_FILE" | cut -f1)"
 
           # 任务 #121：官方校验资产必须存在才能上传（缺失即 fail-fast，绝不静默放行无校验的发布）
           if [ ! -f "$SHA_FILE" ] || [ ! -f "$MD_FILE" ]; then
@@ -3054,12 +3114,25 @@ jobs:
             ls -la release-*.sha256 release-*.md5 2>/dev/null || echo "无校验资产文件"
             exit 1
           fi
-          echo "✅ 官方校验资产就绪: $(ls -lh "$SHA_FILE" "$MD_FILE" | awk '{print $9": "$5}')"
+          for f in "$SHA_FILE" "$MD_FILE"; do
+            echo "✅ 官方校验资产: $f ($(du -h "$f" | cut -f1))"
+          done
+
+          # 配套资产（CLI / 小程序）缺一即拒绝发布，禁止静默产出不完整 Release
+          for asset in "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA"; do
+            if [ ! -f "$asset" ]; then
+              echo "::error::配套发布资产缺失: $asset，拒绝上传 Release"
+              exit 1
+            fi
+          done
+          for f in "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA"; do
+            echo "✅ 配套资产: $f ($(du -h "$f" | cut -f1))"
+          done
 
           # 创建 Release（如果 tag 已存在则复用）
           if gh release view "$TAG_NAME" --repo ${{ github.repository }} >/dev/null 2>&1; then
             echo "Release $TAG_NAME 已存在，更新资产..."
-            gh release upload "$TAG_NAME" "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" \
+            gh release upload "$TAG_NAME" "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA" \
               --repo ${{ github.repository }} \
               --clobber
           else
@@ -3068,7 +3141,7 @@ jobs:
               --title "Bingxi Management Platform ${VERSION}" \
               --notes-file release_notes.md \
               --latest \
-              "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE"
+              "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA"
           fi
 
           # 验证 Release 创建成功
@@ -3084,7 +3157,7 @@ jobs:
           ASSET_COUNT=$(gh release view "$TAG_NAME" --repo ${{ github.repository }} --json assets -q '.assets | length' 2>/dev/null || echo "0")
           if [ "$ASSET_COUNT" -eq "0" ]; then
             echo "::error::Release 资产为空，重新上传..."
-            gh release upload "$TAG_NAME" "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" \
+            gh release upload "$TAG_NAME" "$RELEASE_FILE" "$SHA_FILE" "$MD_FILE" "$CLI_FILE" "$CLI_SHA" "$MINIAPP_FILE" "$MINIAPP_SHA" \
               --repo ${{ github.repository }} \
               --clobber
             ASSET_COUNT=$(gh release view "$TAG_NAME" --repo ${{ github.repository }} --json assets -q '.assets | length' 2>/dev/null || echo "0")
@@ -5701,6 +5774,7 @@ jobs:
       ci-info,
       ci-fmt-rust,
       ci-static-checks,
+      cli-check,
       ci-lint-rust,
       ci-lint-fe,
       ci-type-check,

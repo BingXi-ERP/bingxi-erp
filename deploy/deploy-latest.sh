@@ -40,7 +40,7 @@ else
     echo "错误：请设置 BINGXI_SSH_KEY（推荐，SSH 密钥认证）或 BINGXI_SSH_PASS（密码，过渡回退）环境变量" >&2
     exit 1
 fi
-REPO="57231307/1"
+REPO="BingXi-ERP/bingxi-erp"
 
 # 加速地址
 MIRRORS=(
@@ -96,7 +96,7 @@ remote_exec_script() {
 # 获取最新版本
 get_latest_version() {
     log "获取最新版本信息..."
-    local version=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | jq -r '.tag_name // empty' | sed 's/^v//')
+    local version=$(curl -sSL "https://api.github.com/repos/$REPO/releases/latest" | jq -r '.tag_name // empty' | sed 's/^v//')
     if [ -z "$version" ]; then
         error "无法获取版本信息"
     fi
