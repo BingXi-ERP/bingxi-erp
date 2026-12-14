@@ -666,6 +666,7 @@ async fn is_action_denied_for_role(
 /// 供 `is_action_denied_for_role` 与测试直接穷举 role_code × action 矩阵。
 pub fn is_role_code_denied(role_code: &str, resource_type: &str, action: &str) -> bool {
     // 染色配方导出特殊清单（更严格）
+    let is_dye_recipe_export = resource_type == "dye_recipe" && action == "export";
     if is_dye_recipe_export {
         return DYE_RECIPE_EXPORT_DENIED_ROLE_CODES.contains(&role_code.as_str());
     }
