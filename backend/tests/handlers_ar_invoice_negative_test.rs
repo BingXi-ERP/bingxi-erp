@@ -24,6 +24,7 @@ use bingxi_backend::handlers::ar_invoice_handler::{create_ar_invoice, get_ar_inv
 use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::middleware::trace_context::catch_panic_middleware;
 use bingxi_backend::utils::error::{CODE_UNAUTHORIZED, REQUEST_DECODING_PUBLIC};
+use bingxi_backend::utils::messages::err_msg;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -171,5 +172,9 @@ async fn 创建应收单_匿名访问时_返回401且不泄露内部细节() {
 
     assert_eq!(status, StatusCode::UNAUTHORIZED, "原始响应: {text}");
     assert_eq!(body["code"], CODE_UNAUTHORIZED, "原始响应: {text}");
-    assert_eq!(body["message"], "未认证", "原始响应: {text}");
+    assert_eq!(
+        body["message"],
+        err_msg::UNAUTHORIZED_PUBLIC,
+        "原始响应: {text}"
+    );
 }
