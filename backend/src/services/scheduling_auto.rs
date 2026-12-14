@@ -43,19 +43,8 @@ use std::collections::HashMap;
 pub const SCHEDULE_BATCH_NO_PREFIX: &str = "SCH";
 
 /// P9-2 标记：自动排程子模块路径
-pub const P92_AUTO_MODULE: &str = "scheduling_auto";
-
 /// 换缸准备时间（天）：不同缸号组之间需清洗染缸、换染料，A.12 建模
 const DYE_CHANGEOVER_DAYS: i64 = 1;
-
-/// 排程算法枚举
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SchedulingAlgo {
-    Fifo,
-    Priority,
-    Spt,
-    Edd,
-}
 
 impl SchedulingService {
     // auto_schedule / detect_conflicts / save_schedule_result

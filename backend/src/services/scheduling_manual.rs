@@ -13,20 +13,6 @@ use crate::models::production_order::Entity as ProductionOrderEntity;
 use crate::utils::error::AppError;
 use chrono::Utc;
 
-/// P9-2 标记：手动调整子模块路径
-pub const P92_MANUAL_MODULE: &str = "scheduling_manual";
-
-/// 调整类型
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AdjustType {
-    MoveUp,
-    MoveDown,
-    MoveTop,
-    MoveBottom,
-    Lock,
-    Unlock,
-}
-
 impl SchedulingService {
     // adjust_schedule
     // 内容来自原 scheduling_service.rs L531-582
