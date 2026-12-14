@@ -668,7 +668,7 @@ pub fn is_role_code_denied(role_code: &str, resource_type: &str, action: &str) -
     // 染色配方导出特殊清单（更严格）
     let is_dye_recipe_export = resource_type == "dye_recipe" && action == "export";
     if is_dye_recipe_export {
-        return DYE_RECIPE_EXPORT_DENIED_ROLE_CODES.contains(&role_code.as_str());
+        return DYE_RECIPE_EXPORT_DENIED_ROLE_CODES.contains(&role_code);
     }
 
     if action == "print" {
