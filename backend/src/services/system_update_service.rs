@@ -213,6 +213,9 @@ pub struct SystemUpdateService {
     pub(crate) app_dir: PathBuf,
     pub(crate) backup_dir: PathBuf,
     pub(crate) is_updating: Arc<std::sync::atomic::AtomicBool>,
+    /// 备份是否附带数据库快照。生产构造为 true；单测构造为 false，
+    /// 避免 CI 环境恰好带 DATABASE__* 时备份多出 db.dump 破坏按字节数断言的确定性。
+    pub(crate) db_snapshot_enabled: bool,
 }
 
 /// 系统更新操作互斥锁；备份、安装、回滚共用，drop 时释放。
@@ -248,6 +251,7 @@ impl SystemUpdateService {
             app_dir,
             backup_dir,
             is_updating: shared_system_update_lock(),
+            db_snapshot_enabled: true,
         }
     }
 

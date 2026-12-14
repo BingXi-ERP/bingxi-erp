@@ -44,7 +44,135 @@ impl SystemUpdateService {
             fs::copy(&version_file, backup_path.join("VERSION"))?;
         }
 
+        self.backup_database_snapshot(&backup_path)?;
+
         Ok(backup_path)
+    }
+
+    /// 数据库快照：与 CLI `bingxi upgrade`（cli/util/backup.rs 的 backup_database）对齐，
+    /// 补齐 HTTP 自更新路径缺 DB 备份的缺陷。
+    ///
+    /// 为什么必须有：服务每次启动跑 `Migrator::up`（bootstrap）——更新重启后 DB 被
+    /// 前向迁移；跨版本回滚（rollback_to_version）只还原二进制不还原 DB，旧二进制
+    /// 配新 schema 必挂。快照落 `backup_path/db.dump`（pg_dump -Fc 自定义格式，压缩
+    /// 且支持 pg_restore 选择性恢复）。
+    ///
+    /// 判定口径（与 CLI 路径 v9 复审 P0-1 一致）：
+    /// - 未配置 `DATABASE__NAME`（本地测试环境，服务进程无 DB 环境变量）→ 跳过并
+    ///   记 info 日志，不算失败（单测/开发机没有可备的库）。
+    /// - 已配置（生产 systemd 经 EnvironmentFile 注入）→ pg_dump 不可用或失败必须
+    ///   中止更新：无 DB 快照的备份无法跨 schema 回滚，更新继续等于埋雷。
+    ///
+    /// 密码经 `PGPASSWORD` 环境变量传给子进程，不进命令行参数（防 ps//proc 回显）。
+    fn backup_database_snapshot(&self, backup_path: &Path) -> Result<(), UpdateError> {
+        if !self.db_snapshot_enabled {
+            tracing::info!("数据库快照已关闭（测试构造），跳过");
+            return Ok(());
+        }
+        let Ok(db_name) = std::env::var("DATABASE__NAME") else {
+            tracing::info!("未配置 DATABASE__NAME，跳过数据库快照（非生产部署形态）");
+            return Ok(());
+        };
+        if db_name.trim().is_empty() {
+            tracing::info!("DATABASE__NAME 为空，跳过数据库快照");
+            return Ok(());
+        }
+        let db_host = std::env::var("DATABASE__HOST").unwrap_or_else(|_| "localhost".to_string());
+        let db_port = std::env::var("DATABASE__PORT").unwrap_or_else(|_| "5432".to_string());
+        let db_user = std::env::var("DATABASE__USERNAME").unwrap_or_else(|_| "bingxi".to_string());
+        let db_pass = std::env::var("DATABASE__PASSWORD").unwrap_or_default();
+
+        let dump_file = backup_path.join("db.dump");
+        self.log_update("正在创建数据库快照（pg_dump）...");
+        let output = std::process::Command::new("pg_dump")
+            .arg("-h")
+            .arg(&db_host)
+            .arg("-p")
+            .arg(&db_port)
+            .arg("-U")
+            .arg(&db_user)
+            .arg("-d")
+            .arg(&db_name)
+            .arg("--format=custom")
+            .arg("--no-owner")
+            .arg("--no-privileges")
+            .arg("--file")
+            .arg(&dump_file)
+            .env("PGPASSWORD", &db_pass)
+            .output()
+            .map_err(|e| {
+                UpdateError::BackupError(format!(
+                    "pg_dump 无法执行（服务器需安装 postgresql-client）: {e}"
+                ))
+            })?;
+        if !output.status.success() {
+            // 半成品 dump 恢复会炸，必须删掉，不留残缺快照
+            let _ = fs::remove_file(&dump_file);
+            return Err(UpdateError::BackupError(format!(
+                "数据库快照失败（pg_dump exit={}）: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr).trim()
+            )));
+        }
+        self.log_update(&format!("数据库快照已保存: {dump_file:?}"));
+        Ok(())
+    }
+
+    /// 从备份恢复数据库快照。仅在备份含 `db.dump` 时执行；供跨版本回滚
+    /// （rollback_to_version）在还原二进制**之前**调用——先恢复旧 schema 再换
+    /// 旧二进制，顺序反了旧代码会读到新 schema。
+    ///
+    /// do_update 内部的自动回滚不调用本方法：更新期间 DB 未被改动（迁移发生在
+    /// 重启后），恢复反而会引入不必要的写库窗口。
+    fn restore_database_snapshot(&self, backup_path: &Path) -> Result<(), UpdateError> {
+        let dump_file = backup_path.join("db.dump");
+        if !dump_file.exists() {
+            // 旧版本备份（本修复之前创建）不含 db.dump，降级为文件级回滚并显式告警
+            tracing::warn!(
+                backup_path = ?backup_path,
+                "备份不含数据库快照，仅执行文件级回滚；若 DB schema 已被新版本迁移，需人工核对"
+            );
+            self.log_update("备份不含 db.dump，跳过数据库恢复（文件级回滚）");
+            return Ok(());
+        }
+        let Ok(db_name) = std::env::var("DATABASE__NAME") else {
+            return Err(UpdateError::BackupError(
+                "回滚需要数据库连接（DATABASE__NAME），但服务进程未配置，无法恢复 DB 快照"
+                    .to_string(),
+            ));
+        };
+        let db_host = std::env::var("DATABASE__HOST").unwrap_or_else(|_| "localhost".to_string());
+        let db_port = std::env::var("DATABASE__PORT").unwrap_or_else(|_| "5432".to_string());
+        let db_user = std::env::var("DATABASE__USERNAME").unwrap_or_else(|_| "bingxi".to_string());
+        let db_pass = std::env::var("DATABASE__PASSWORD").unwrap_or_default();
+
+        self.log_update("正在恢复数据库快照（pg_restore）...");
+        let output = std::process::Command::new("pg_restore")
+            .arg("-h")
+            .arg(&db_host)
+            .arg("-p")
+            .arg(&db_port)
+            .arg("-U")
+            .arg(&db_user)
+            .arg("-d")
+            .arg(&db_name)
+            .arg("--clean")
+            .arg("--if-exists")
+            .arg("--no-owner")
+            .arg("--no-privileges")
+            .arg(&dump_file)
+            .env("PGPASSWORD", &db_pass)
+            .output()
+            .map_err(|e| UpdateError::BackupError(format!("pg_restore 无法执行: {e}")))?;
+        if !output.status.success() {
+            return Err(UpdateError::BackupError(format!(
+                "数据库恢复失败（pg_restore exit={}）: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr).trim()
+            )));
+        }
+        self.log_update("数据库快照已恢复");
+        Ok(())
     }
 
     /// 统计备份目录中真实文件的字节数，供备份记录展示实际大小。
@@ -160,6 +288,10 @@ impl SystemUpdateService {
             )));
         }
 
+        // 跨版本回滚：先恢复 DB 快照再还原文件。更新重启后 Migrator::up 已把 schema
+        // 前向迁移，旧二进制配新 schema 必挂；顺序必须 DB 在前。备份无 db.dump
+        // （修复前创建的旧备份）时降级为文件级回滚并在方法内告警。
+        self.restore_database_snapshot(&backup_path)?;
         self.rollback(&backup_path)?;
         Ok(format!("已回滚到版本 {}", version))
     }
@@ -197,6 +329,7 @@ mod tests {
             app_dir: app_dir.clone(),
             backup_dir: app_dir.join("backups"),
             is_updating: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            db_snapshot_enabled: false,
         };
         (service, app_dir)
     }
