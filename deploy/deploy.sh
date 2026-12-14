@@ -81,19 +81,86 @@ stop_old_services() {
     fi
 }
 
+# 构造数据库连接（供备份/回滚的 pg_dump/pg_restore 用）。
+# 读法与 create_env 同源：source $CONFIG_DIR/.env 后按 ${VAR:-} 取键。
+# 密码用 PGPASSWORD 传、不进 URL（URL userinfo 里带密码易被日志/命令回显泄露），
+# 连接信息落到全局 _BACKUP_DB_* 变量。成功返回 0；缺 .env 返回 1（调用方据此降级）。
+# 注意：密码变量只赋给 PGPASSWORD、从不 echo，全程不回显、不落盘。
+build_database_url() {
+    local env_file="$CONFIG_DIR/.env"
+    [ -f "$env_file" ] || return 1
+    # source .env（KEY=VALUE 形式）只定义 shell 变量、不 export——避免把密钥类变量
+    # 泄漏给后续子进程。取值用 ${VAR:-} 显式兜底，密码单独赋 _BACKUP_DB_PASS 再经
+    # PGPASSWORD 传，全程不回显、不落盘。
+    # shellcheck disable=SC1090
+    . "$env_file"
+    _BACKUP_DB_HOST="${DATABASE__HOST:-localhost}"
+    _BACKUP_DB_PORT="${DATABASE__PORT:-5432}"
+    _BACKUP_DB_NAME="${DATABASE__NAME:-bingxi}"
+    _BACKUP_DB_USER="${DATABASE__USERNAME:bingxi}"
+    _BACKUP_DB_PASS="${DATABASE__PASSWORD:-}"
+    # 库名/用户缺失则连接串不可用（用户可缺省 bingxi，库名不能空）
+    [ -n "${_BACKUP_DB_NAME:-}" ] || return 1
+    return 0
+}
+
 # 备份当前版本
 backup_current() {
     if [ -f "$BACKEND_DIR/server" ]; then
         log "备份当前版本..."
         local backup_name="backup_$(date +%Y%m%d_%H%M%S)"
-        mkdir -p "$BACKUP_DIR/$backup_name"
-        cp -r "$BACKEND_DIR" "$BACKUP_DIR/$backup_name/"
-        cp -r "$FRONTEND_DIR" "$BACKUP_DIR/$backup_name/frontend_dist" 2>/dev/null || true
-        [ -f "$ENV_FILE" ] && cp "$ENV_FILE" "$BACKUP_DIR/$backup_name/"
-        log "备份已保存到: $BACKUP_DIR/$backup_name"
+        local backup_dir="$BACKUP_DIR/$backup_name"
+        mkdir -p "$backup_dir"
+        # P1 修复：cp 失败不再静默吞掉——备份残缺比没有备份更危险（回滚会拷到半截数据）。
+        # 二进制/前端是回滚核心载体，拷贝必须成功，否则整次备份判失败。
+        if ! cp -r "$BACKEND_DIR" "$backup_dir/"; then
+            error "备份后端二进制失败（cp $BACKEND_DIR → $backup_dir），备份不完整已中止"
+        fi
+        # 前端在 $BACKEND_DIR 外的独立目录，全新安装可能尚未生成；缺失可降级（前端可从构建重新产出）
+        if [ -d "$FRONTEND_DIR" ]; then
+            cp -r "$FRONTEND_DIR" "$backup_dir/frontend_dist"
+        fi
+        [ -f "$ENV_FILE" ] && cp "$ENV_FILE" "$backup_dir/"
 
-        # 只保留最近 5 个备份
-        ls -dt "$BACKUP_DIR"/backup_* 2>/dev/null | tail -n +6 | xargs rm -rf 2>/dev/null || true
+        # P0 修复：数据库备份。ERP 的 schema 迁移是单向的——二进制回退后新 schema 配旧
+        # 代码必挂，没有 DB 快照的回滚等于半成品。用 pg_dump 自定义格式（-Fc）压缩且
+        # 支持分表恢复，落到同一 backup_name 目录；回滚时 pg_restore 先行于二进制拷贝。
+        # pg_dump 失败必须 fail-fast：二进制备了但 DB 没备，回滚仍会挂，不能当成功。
+        # 密码经 PGPASSWORD 传（不进 URL、不回显）；连接参数逐项显式，避免 URL 解析歧义。
+        if build_database_url; then
+            if command -v pg_dump >/dev/null 2>&1; then
+                local dump_file="$backup_dir/db.dump"
+                if PGPASSWORD="$_BACKUP_DB_PASS" pg_dump \
+                        -h "$_BACKUP_DB_HOST" -p "$_BACKUP_DB_PORT" \
+                        -U "$_BACKUP_DB_USER" -d "$_BACKUP_DB_NAME" \
+                        --format=custom --no-owner --no-privileges \
+                        --file="$dump_file"; then
+                    log "数据库已备份: $dump_file（$(du -h "$dump_file" 2>/dev/null | cut -f1)）"
+                else
+                    # pg_dump 可能已写出部分内容；半成品 dump 恢复会炸，必须删掉并判失败
+                    rm -f "$dump_file"
+                    error "数据库备份失败（pg_dump 非 0），备份 $backup_dir 不含 DB 快照，不可用于回滚，已中止"
+                fi
+            else
+                warn "未安装 pg_dump，跳过数据库备份——本次备份仅含二进制/前端，回滚将不恢复 DB（schema 可能不匹配）"
+            fi
+        else
+            warn "无可用数据库连接（.env 缺失或键不全），跳过数据库备份——本次备份仅含二进制/前端"
+        fi
+
+        log "备份已保存到: $backup_dir"
+
+        # P2 修复：备份保留。只按 backup_* 目录清理（config_*.yaml.bak 是另一族，单独留 5 个，
+        # 混在一起 ls 会让"最新"判定错位，见 rollback）。遍历加引号防目录名特殊字符；
+        # 用 while read 而非 xargs，空结果不触发 rm。
+        local old_bak
+        local -a to_rm=()
+        while IFS= read -r old_bak; do
+            to_rm+=("$old_bak")
+        done < <(ls -1dt "$BACKUP_DIR"/backup_* 2>/dev/null | tail -n +6)
+        if [ "${#to_rm[@]}" -gt 0 ]; then
+            rm -rf "${to_rm[@]}"
+        fi
     fi
 }
 
@@ -555,32 +622,80 @@ health_check() {
 
 # 回滚
 rollback() {
-    local latest_backup=$(ls -t "$BACKUP_DIR" 2>/dev/null | head -1)
-    if [ -n "$latest_backup" ]; then
-        warn "正在回滚到: $latest_backup"
-        systemctl stop "$APP_NAME" 2>/dev/null || true
-        cp -r "$BACKUP_DIR/$latest_backup/backend/"* "$BACKEND_DIR/"
-        if [ -d "$BACKUP_DIR/$latest_backup/frontend_dist" ]; then
-            # 安全检查：确保 FRONTEND_DIR 不为空
-            if [ -z "$FRONTEND_DIR" ]; then
-                error "FRONTEND_DIR 变量为空"
-            fi
-            rm -rf "${FRONTEND_DIR:?}"/*
-            cp -r "$BACKUP_DIR/$latest_backup/frontend_dist/"* "$FRONTEND_DIR/"
-        fi
-        systemctl start "$APP_NAME"
+    # P0 修复：只取 backup_* 目录（二进制备份）。$BACKUP_DIR 还混着 config_*.yaml.bak
+    # （配置备份族，见 config.yaml 备份步骤），原 `ls -t | head -1` 未过滤，可能选中
+    # mtime 更新的 config 文件，导致后续 `.../backend/*` 路径不存在、回滚静默失败。
+    local latest_backup
+    latest_backup=$(ls -1dt "$BACKUP_DIR"/backup_* 2>/dev/null | head -1)
+    if [ -z "$latest_backup" ]; then
+        error "没有可用的 backup_* 备份可回滚（$BACKUP_DIR 下无备份目录）"
+    fi
 
-        # V15 P2 25.4-N 修复：回滚完成后执行健康检查验证。
-        # 原因：之前回滚只重启服务即返回，若回滚的备份含损坏二进制或配置不匹配，
-        # 服务会启动失败但脚本仍提示"回滚完成"，运维无法及时察觉。
-        if health_check; then
-            log "回滚完成并通过健康检查"
+    warn "正在回滚到: $(basename "$latest_backup")"
+    systemctl stop "$APP_NAME" 2>/dev/null || true
+
+    # P0 修复：数据库回滚先行于二进制。备份里若含 db.dump（backup_current 的 pg_dump 产物），
+    # 必须先 pg_restore 回旧 schema 再换旧二进制——否则旧代码读新 schema 直接挂。
+    # 备份无 db.dump 时降级（仅二进制回滚），但明确告警 schema 可能不匹配。
+    local dump_file="$latest_backup/db.dump"
+    if [ -f "$dump_file" ]; then
+        if ! build_database_url; then
+            error "回滚需要数据库连接以 pg_restore，但 .env 键不全，无法安全恢复 DB，已中止（二进制未改，服务仍停）"
+        fi
+        if command -v pg_restore >/dev/null 2>&1; then
+            # 直接恢复到目标库：-c 先 drop 后重建各对象，--if-exists 让不存在的对象安静跳过，
+            # --no-owner/--no-privileges 与 dump 侧对称。恢复到目标库（非 postgres 系统库），
+            # 避免 drop 系统库。dump 是单库 -Fc 格式，-d 指定目标库即可。
+            if ! PGPASSWORD="$_BACKUP_DB_PASS" pg_restore \
+                    -h "$_BACKUP_DB_HOST" -p "$_BACKUP_DB_PORT" \
+                    -U "$_BACKUP_DB_USER" -d "$_BACKUP_DB_NAME" \
+                    --clean --if-exists --no-owner --no-privileges \
+                    -v "$dump_file"; then
+                error "数据库回滚失败（pg_restore 非 0），二进制保持原状未动，请人工核对 DB 状态"
+            fi
+            log "数据库已回滚: $(basename "$dump_file")"
         else
-            warn "回滚完成但健康检查未通过，请检查服务状态"
-            return 1
+            warn "未安装 pg_restore，跳过数据库回滚——仅回滚二进制，DB schema 可能与新旧二进制不匹配"
         fi
     else
-        error "没有可用的备份进行回滚"
+        warn "备份 $(basename "$latest_backup") 不含 db.dump，仅回滚二进制/前端，数据库未恢复"
+    fi
+
+    # P1 修复：backend 回滚比照 frontend——先清空目标目录再拷旧版本。原 `cp -r .../*`
+    # 只覆盖同名，新增的二进制/配置残留，回滚不彻底（旧版 bingxi 被新版 bingxi 顶着）。
+    if [ -z "$BACKEND_DIR" ]; then
+        error "BACKEND_DIR 变量为空"
+    fi
+    find "${BACKEND_DIR:?}" -mindepth 1 -delete 2>/dev/null || rm -rf "${BACKEND_DIR:?}"/*
+    # 备份里 backend/ 子目录对应原始 BACKEND_DIR 内容（见 backup_current 的 cp -r）
+    if [ ! -d "$latest_backup/backend" ]; then
+        error "备份 $(basename "$latest_backup") 缺 backend/ 子目录，无法回滚二进制"
+    fi
+    cp -r "$latest_backup/backend/." "$BACKEND_DIR/"
+    # backend 被 find -delete 清空过，LOG_DIR（$BACKEND_DIR/logs）可能已不在；
+    # systemd 服务写日志依赖该目录，start 前必须重建
+    mkdir -p "$LOG_DIR"
+    chmod +x "$BACKEND_DIR/server" "$BACKEND_DIR/bingxi" 2>/dev/null || true
+
+    if [ -d "$latest_backup/frontend_dist" ]; then
+        # 安全检查：确保 FRONTEND_DIR 不为空
+        if [ -z "$FRONTEND_DIR" ]; then
+            error "FRONTEND_DIR 变量为空"
+        fi
+        rm -rf "${FRONTEND_DIR:?}"/*
+        cp -r "$latest_backup/frontend_dist/"* "$FRONTEND_DIR/"
+    fi
+
+    systemctl start "$APP_NAME"
+
+    # V15 P2 25.4-N 修复：回滚完成后执行健康检查验证。
+    # 原因：之前回滚只重启服务即返回，若回滚的备份含损坏二进制或配置不匹配，
+    # 服务会启动失败但脚本仍提示"回滚完成"，运维无法及时察觉。
+    if health_check; then
+        log "回滚完成并通过健康检查"
+    else
+        warn "回滚完成但健康检查未通过，请检查服务状态"
+        return 1
     fi
 }
 
