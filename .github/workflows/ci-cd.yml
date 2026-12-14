@@ -2897,6 +2897,8 @@ jobs:
           path: release/frontend/dist
 
       - name: 准备发布包目录结构
+        env:
+          VERSION: ${{ needs.ci-build-rust.outputs.version }}
         run: |
           mkdir -p release/bingxi-erp/backend
           mkdir -p release/bingxi-erp/frontend
@@ -2922,6 +2924,14 @@ jobs:
 
 
           cp README.md release/bingxi-erp/ 2>/dev/null || true
+
+          # 写入 VERSION 标识文件：部署脚本（deploy-latest.sh 读 /opt/bingxi-erp/VERSION
+          # 判断"是否已最新"）与后端自更新都依赖它。发布包若不带 VERSION，部署后该文件
+          # 恒空 → 版本短路判断失效。版本号 + 构建 SHA 双写，便于回滚溯源。
+          {
+            echo "${VERSION}"
+            echo "git=${GITHUB_SHA:0:12}"
+          } > release/bingxi-erp/VERSION
 
           echo "发布包目录结构："
           ls -la release/bingxi-erp/
