@@ -114,7 +114,7 @@ async fn concurrent_schedule_exactly_one_succeeds_for_any_n() {
 
         // 终态钉定：回读该行，status 恒 scheduled，scheduled_at 非空
         let final_row = production_flow_card::Entity::find_by_id(card_id)
-            .one(&**db)
+            .one(&*db)
             .await
             .expect("回读流转卡")
             .expect("流转卡行必须存在");
