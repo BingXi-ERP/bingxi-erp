@@ -16,7 +16,9 @@
 //! 或显式代操作键）：
 //! - 本人行恒可写（三种 scope 一致）
 //! - 跨 owner 写：All 需 behalf_granted；Dept 需资源部门 ∈ 可见部门；Self_ 恒拒
-//! - 严格性：写门可见集 ⊆ 读门可见集（写不能比读宽）
+//! - 严格性：本人行三种 scope 恒可写；跨 owner 的 All/Self_ 写门 ⊆ 读门。
+//!   Dept 写门按资源部门∈可见部门放行（部门经理代管本职，源码判定注释明确不需
+//!   成员资格/代操作键），与按成员集合的读门不同维度，不做子集比较，单独穷举部门门。
 
 use bingxi_backend::utils::data_scope::{
     DataScope, DataScopeContext, check_resource_owner_by_member_scope, check_resource_write_owner,
@@ -150,33 +152,63 @@ fn write_gate_matches_plan_a_exhaustively() {
     }
 }
 
-/// 写门严格性：对同一资源，写门放行 ⇒ 读门放行（写不能比读宽）。
-/// 对 (scope, owner, dept, behalf) 的全组合穷举。
+/// 本人行三种 scope 恒可写；All/Self_ 的跨 owner 写门 ⊆ 成员读门。
+/// Dept 按资源部门∈可见部门放行（源码判定注释明确部门经理代管本职不需成员资格），
+/// 与成员读门不同维度，单独穷举部门门。
 #[test]
 fn write_gate_is_never_wider_than_read_gate() {
-    let scopes = [DataScope::All, DataScope::Dept, DataScope::Self_];
     let owners = [Some(100), Some(101), Some(200), None];
     let depts = [Some(1), Some(9), None];
 
-    for scope in &scopes {
+    // 本人行恒可写
+    for scope in [DataScope::All, DataScope::Dept, DataScope::Self_] {
+        for &dept in &depts {
+            for &behalf in &[true, false] {
+                let c = ctx(scope, 100, vec![1], vec![100, 101]);
+                assert!(
+                    check_resource_write_owner(&c, Some(100), dept, behalf),
+                    "本人行必须可写: scope={scope:?} dept={dept:?} behalf={behalf}"
+                );
+            }
+        }
+    }
+
+    // All/Self_ 跨 owner 写不比成员读门宽
+    for scope in [DataScope::All, DataScope::Self_] {
         for &owner in &owners {
             for &dept in &depts {
                 for &behalf in &[true, false] {
-                    // dept 用户视角：可见成员集合 {100,101}，可见部门 {1}
-                    let read_c = ctx(*scope, 100, vec![1], vec![100, 101]);
-                    let write_c = ctx(*scope, 100, vec![1], vec![100, 101]);
-                    let can_read = check_resource_owner_by_member_scope(&read_c, owner);
-                    let can_write = check_resource_write_owner(&write_c, owner, dept, behalf);
-                    if can_write {
-                        assert!(
-                            can_read,
-                            "写门不得比读门宽: scope={scope:?} owner={owner:?} dept={dept:?} behalf={behalf}"
-                        );
-                    }
+                    let c = ctx(scope, 100, vec![1], vec![100, 101]);
+                    let can_read = check_resource_owner_by_member_scope(&c, owner);
+                    let can_write = check_resource_write_owner(&c, owner, dept, behalf);
+                    assert!(
+                        !can_write || can_read,
+                        "写门不得比读门宽: scope={scope:?} owner={owner:?} dept={dept:?} behalf={behalf}"
+                    );
                 }
             }
         }
     }
+
+    // Dept 写门按部门集合放行，与 owner 成员资格/behalf 无关
+    for &owner in &owners {
+        for &dept in &depts {
+            for &behalf in &[true, false] {
+                let c = ctx(DataScope::Dept, 100, vec![1], vec![100, 101]);
+                let can_write = check_resource_write_owner(&c, owner, dept, behalf);
+                if owner == Some(100) {
+                    assert!(can_write, "本人行恒可写");
+                } else {
+                    assert_eq!(
+                        can_write,
+                        dept == Some(1),
+                        "Dept 跨 owner 写: dept={dept:?} owner={owner:?} behalf={behalf}"
+                    );
+                }
+            }
+        }
+    }
+}
 }
 
 /// parse_scope 的容错语义：合法三值不区分大小写；未知值回退 Self_（fail-closed，
