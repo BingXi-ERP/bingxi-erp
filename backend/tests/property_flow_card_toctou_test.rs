@@ -48,7 +48,7 @@ async fn seed_pending_card(db: &Arc<DatabaseConnection>) -> i32 {
         updated_at: Set(now),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&*db)
     .await
     .expect("插入 pending 流转卡")
     .id
