@@ -551,6 +551,7 @@ mod tests {
             app_dir: app_dir.clone(),
             backup_dir: app_dir.join("backups"),
             is_updating: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            db_snapshot_enabled: false,
         };
         (service, app_dir)
     }
@@ -718,6 +719,7 @@ mod tests {
             app_dir: app_dir.clone(),
             backup_dir: app_dir.join("backups"),
             is_updating: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            db_snapshot_enabled: false,
         };
 
         let update_file = app_dir.join("candidate.zip");
@@ -771,6 +773,7 @@ mod tests {
             app_dir: app_dir.clone(),
             backup_dir: app_dir.join("backups"),
             is_updating: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            db_snapshot_enabled: false,
         };
 
         let update_file = app_dir.join("candidate.zip");

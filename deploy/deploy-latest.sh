@@ -106,7 +106,7 @@ get_latest_version() {
 # 下载发布包 (带加速)
 download_release() {
     local version=$1
-    local download_url="https://github.com/$REPO/releases/download/v${version}/bingxi-erp-${version}.zip"
+    local download_url="https://github.com/$REPO/releases/download/v${version}/release-${version}.tar.gz"
 
     log "下载发布包 v${version}..."
 
@@ -115,7 +115,7 @@ download_release() {
         log "尝试: ${full_url:0:80}..."
 
         local result=$(remote_exec "
-            curl --http1.1 --ipv4 -L -C - --retry 3 --retry-delay 2 --connect-timeout 8 --max-time 1800 -o /tmp/bingxi-erp-latest.zip '$full_url' 2>&1 && echo 'SUCCESS' || echo 'FAILED'
+            curl --http1.1 --ipv4 -L -C - --retry 3 --retry-delay 2 --connect-timeout 8 --max-time 1800 -o /tmp/bingxi-erp-latest.tar.gz '$full_url' 2>&1 && echo 'SUCCESS' || echo 'FAILED'
         " 2>&1)
 
         if echo "$result" | grep -q "SUCCESS"; then
@@ -124,16 +124,16 @@ download_release() {
             # 防止下载包因网络中断、镜像源篡改、CDN 缓存错误导致损坏后直接部署
             local sha256_url="${full_url}.sha256"
             local sha256_result=$(remote_exec "
-                curl --http1.1 --ipv4 -L --retry 3 --retry-delay 2 --connect-timeout 8 --max-time 1800 -o /tmp/bingxi-erp-latest.zip.sha256 '$sha256_url' 2>&1 && echo 'SUCCESS' || echo 'FAILED'
+                curl --http1.1 --ipv4 -L --retry 3 --retry-delay 2 --connect-timeout 8 --max-time 1800 -o /tmp/bingxi-erp-latest.tar.gz.sha256 '$sha256_url' 2>&1 && echo 'SUCCESS' || echo 'FAILED'
             " 2>&1)
             if echo "$sha256_result" | grep -q "SUCCESS"; then
                 # 提取期望哈希（.sha256 文件首字段）并计算实际哈希对比（与 upgrade.rs 一致）
                 local verify_result=$(remote_exec "
-                    expected=\$(awk '{print \$1}' /tmp/bingxi-erp-latest.zip.sha256 | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+                    expected=\$(awk '{print \$1}' /tmp/bingxi-erp-latest.tar.gz.sha256 | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
                     if [ -z \"\$expected\" ]; then
                         echo 'SKIP_EMPTY'
                     else
-                        actual=\$(sha256sum /tmp/bingxi-erp-latest.zip | awk '{print \$1}' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+                        actual=\$(sha256sum /tmp/bingxi-erp-latest.tar.gz | awk '{print \$1}' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
                         if [ \"\$expected\" = \"\$actual\" ]; then
                             echo 'SUCCESS'
                         else
@@ -144,12 +144,14 @@ download_release() {
                 if echo "$verify_result" | grep -q "SUCCESS"; then
                     log "SHA256 校验通过"
                 elif echo "$verify_result" | grep -q "SKIP_EMPTY"; then
-                    warn "SHA256 文件内容为空，跳过校验（fail-open）"
+                    # fail-closed：sha256 资产为空 = 信任源缺失，拒绝无校验部署
+                    error "SHA256 官方资产内容为空，无法校验，拒绝部署（fail-closed）"
                 else
                     error "SHA256 校验失败，终止部署（文件可能损坏或被篡改）: $verify_result"
                 fi
             else
-                warn "SHA256 文件下载失败，跳过校验（fail-open，与 upgrade.rs 一致）"
+                # fail-closed：官方校验资产取不到 = 信任源不可用，绝不降级放行
+                error "SHA256 官方校验资产下载失败，拒绝无校验部署（fail-closed）"
             fi
             return 0
         fi
@@ -165,12 +167,25 @@ deploy_remote() {
     remote_exec_script << 'REMOTE_EOF'
         set -e
 
-        # 解压发布包
+        # 解压发布包（tar.gz，顶层目录 bingxi-erp/）。
+        # --strip-components=1 去掉顶层 bingxi-erp/，内容直接落 /tmp/bingxi-deploy/，
+        # 与后续 cp /tmp/bingxi-deploy/{backend,deploy,VERSION} 路径对齐（最小改动面）。
         mkdir -p /tmp/bingxi-deploy
-        cd /tmp/bingxi-deploy
-        unzip -o /tmp/bingxi-erp-latest.zip
+        tar -xzf /tmp/bingxi-erp-latest.tar.gz -C /tmp/bingxi-deploy --strip-components=1
 
         # 停止并禁用旧服务
+        # P0 修复：停服务前先预检数据库密码。原 354 行 DB_PASS=${DATABASE__PASSWORD:?}
+        # 在 stop 旧服务 + 拷新二进制之后才校验——密码缺失时旧服务已停、新二进制已落盘，
+        # 脚本 error 退出，服务停在坏的中间态（既没跑旧的也没起新的）。
+        # 预检不 source（避免提前污染变量），只 grep .env 里 DATABASE__PASSWORD 是否非空；
+        # 全新部署（无 .env）跳过预检——首次安装走引导页配置 DB，密码缺失不阻断二进制落盘。
+        if [ -f /etc/bingxi/.env ]; then
+            _dbpass_pre=$(grep -E '^DATABASE__PASSWORD=' /etc/bingxi/.env 2>/dev/null | head -1 | cut -d= -f2-)
+            if [ -z "$_dbpass_pre" ]; then
+                error "更新中止（停服务前预检）：/etc/bingxi/.env 缺 DATABASE__PASSWORD，拒绝把服务停到坏态。请先在 .env 填数据库密码再重跑"
+            fi
+        fi
+
         stop_old_services() {
             systemctl stop bingxi 2>/dev/null || true
             systemctl stop bingxi-backend 2>/dev/null || true
@@ -188,12 +203,43 @@ deploy_remote() {
             sleep 1
         fi
 
-        # 备份当前版本
+        # 备份当前版本（二进制 + 数据库，排除运行日志）
         if [ -f /opt/bingxi-erp/backend/server ]; then
-            mkdir -p /opt/bingxi-erp/backups/backup_$(date +%Y%m%d_%H%M%S)
-            cp -r /opt/bingxi-erp/backend /opt/bingxi-erp/backups/backup_$(date +%Y%m%d_%H%M%S)/
+            BK=/opt/bingxi-erp/backups/backup_$(date +%Y%m%d_%H%M%S)
+            mkdir -p "$BK"
+            # 用 rsync 排除 logs：运行日志越积越大且无回滚价值，不随备份带进 backups。
+            # rsync 不可用时退回 cp 但显式跳过 logs 子树（cp 无法排除，故先拷再删 logs）。
+            if command -v rsync >/dev/null 2>&1; then
+                rsync -a --exclude='logs/' /opt/bingxi-erp/backend/ "$BK/backend/"
+            else
+                cp -r /opt/bingxi-erp/backend "$BK/backend/"
+                rm -rf "${BK:?}/backend/logs"
+            fi
+            # 数据库快照：ERP schema 迁移单向，二进制回滚后新 schema 配旧代码必挂，
+            # 没有 DB 快照的备份回滚是坏的。pg_dump 自定义格式压缩；密码经 PGPASSWORD
+            # 传、不进命令行参数（防 /proc 与日志回显），source .env 取连接键。
+            if command -v pg_dump >/dev/null 2>&1; then
+                if [ -f /etc/bingxi/.env ]; then
+                    # shellcheck disable=SC1090
+                    . /etc/bingxi/.env
+                    _dbhost="${DATABASE__HOST:-localhost}"
+                    _dbport="${DATABASE__PORT:-5432}"
+                    _dbname="${DATABASE__NAME:-bingxi}"
+                    _dbuser="${DATABASE__USERNAME:-bingxi}"
+                    PGPASSWORD="${DATABASE__PASSWORD:-}" pg_dump \
+                        -h "$_dbhost" -p "$_dbport" -U "$_dbuser" -d "$_dbname" \
+                        --format=custom --no-owner --no-privileges \
+                        --file="$BK/db.dump" \
+                    && echo "数据库快照: $BK/db.dump" \
+                    || { rm -f "$BK/db.dump"; echo "警告：数据库快照失败，本次备份仅含二进制（回滚将不恢复 DB）"; }
+                else
+                    echo "警告：/etc/bingxi/.env 不存在，跳过数据库快照"
+                fi
+            else
+                echo "警告：服务器未安装 pg_dump，跳过数据库快照"
+            fi
             # 只保留最近 5 个备份
-            ls -dt /opt/bingxi-erp/backups/backup_* 2>/dev/null | tail -n +6 | xargs rm -rf 2>/dev/null || true
+            ls -1dt /opt/bingxi-erp/backups/backup_* 2>/dev/null | tail -n +6 | xargs rm -rf 2>/dev/null || true
         fi
 
         # 创建目录
@@ -322,7 +368,8 @@ deploy_remote() {
         # 批次 24 v6 P0-2 修复：移除硬编码默认密码/密钥。
         # 数据库密码必须手动配置（涉及外部数据安全，不自动生成）。
         DB_PASS=${DATABASE__PASSWORD:?必须设置 DATABASE__PASSWORD}
-        # 批次 24 v6 P0-3 修复：数据库连接强制 SSL（原 sslmode=disable 明文传输）。
+        # 批次 24 v6 P0-3：sslmode 默认 disable（内网自托管 PG 多未开 SSL，require 会连不上库）。
+        # 若 PG 已配 SSL 证书，把此处与下方 config.yaml 的 ssl_mode 一并改为 require，两处需同改。
         CONN_STR="postgres://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=disable"
 
         cat > /opt/bingxi-erp/backend/config.yaml << EOF
@@ -340,7 +387,7 @@ database:
   # 99 人在线规模：池上限 100，需 PG max_connections >= 120
   max_connections: 100
   min_connections: 5
-  # 批次 24 v6 P0-3 修复：生产环境强制 SSL（原 disable 明文传输）
+  # 与上方 CONN_STR 的 sslmode 保持一致（默认 disable 内网明文；PG 配好 SSL 后两处同改 require）
   ssl_mode: "disable"
 
 auth:

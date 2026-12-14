@@ -843,6 +843,7 @@ mod download_candidate_tests {
             app_dir: app_dir.clone(),
             backup_dir: app_dir.join("backups"),
             is_updating: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            db_snapshot_enabled: false,
         };
         (service, app_dir)
     }
