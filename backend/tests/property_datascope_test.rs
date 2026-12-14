@@ -138,8 +138,8 @@ fn write_gate_matches_plan_a_exhaustively() {
         // 跨 owner：Self_ 恒拒
         (DataScope::Self_, Some(outsider), Some(1), false, false),
         (DataScope::Self_, Some(outsider), Some(1), true, false),
-        // 无主行：读门已拒，写门同样拒（除 All+behalf）
-        (DataScope::Dept, None, Some(1), false, false),
+        // 无主行：Dept 按资源部门列放行（与 owner 无关）；Self_ 拒；All 需 behalf
+        (DataScope::Dept, None, Some(1), false, true),
         (DataScope::Self_, None, Some(1), false, false),
     ];
     for (i, (scope, owner, dept, behalf, expected)) in cases.iter().enumerate() {
