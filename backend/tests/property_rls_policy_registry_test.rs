@@ -36,7 +36,7 @@ const RLS_ENABLED_TABLES: &[&str] = &[
 /// 读取 public schema 下所有 RLS 策略（policyname, tablename）。
 async fn load_pg_policies(db: &sea_orm::DatabaseConnection) -> Vec<(String, String)> {
     let rows = db
-        .query_all(&Statement::from_string(
+        .query_all_raw(Statement::from_string(
             DatabaseBackend::Postgres,
             "SELECT policyname::text, tablename::text \
              FROM pg_policies \
@@ -63,7 +63,7 @@ async fn load_pg_policies(db: &sea_orm::DatabaseConnection) -> Vec<(String, Stri
 /// 读取 public schema 下已启用 RLS 的表名（relrowsecurity = true）。
 async fn load_rls_enabled_tables(db: &sea_orm::DatabaseConnection) -> Vec<String> {
     let rows = db
-        .query_all(&Statement::from_string(
+        .query_all_raw(Statement::from_string(
             DatabaseBackend::Postgres,
             "SELECT c.relname::text AS relname \
              FROM pg_class c \
@@ -161,7 +161,7 @@ async fn load_check_constraints(
          ORDER BY c.conname"
     );
     let rows = db
-        .query_all(&Statement::from_string(DatabaseBackend::Postgres, sql))
+        .query_all_raw(Statement::from_string(DatabaseBackend::Postgres, sql))
         .await
         .expect("查询 pg_constraint 失败：需要真实 PostgreSQL 且迁移已应用");
 
