@@ -17,9 +17,9 @@ use bingxi_backend::models::status::sales::sales_order;
 
 /// 对带 is_valid 的英文闭合词表：合法值逐字符白名单 + 大小写变体一律拒绝。
 macro_rules! assert_closed_english_vocab {
-    ($module:path, $name:expr) => {{
-        let module = stringify!($module);
-        let all = ($module)::ALL;
+    ($all:expr, $valid:expr, $name:expr) => {{
+        let module = $name;
+        let all = $all;
         assert!(!all.is_empty(), "{} 词表不得为空", module);
 
         let mut seen = std::collections::HashSet::new();
@@ -32,7 +32,7 @@ macro_rules! assert_closed_english_vocab {
                 value
             );
             assert!(
-                ($module)::is_valid(value),
+                ($valid)(value),
                 "{} 的 ALL 值必须 is_valid: {}",
                 module,
                 value
@@ -45,16 +45,16 @@ macro_rules! assert_closed_english_vocab {
                 let all_upper = all.iter().all(|v| v.chars().all(|c| !c.is_lowercase()));
                 let variant = if all_upper { lower.as_str() } else { upper.as_str() };
                 assert!(
-                    !($module)::is_valid(variant),
+                    !($valid)(variant),
                     "{} 大小写变体不得放行: {}",
                     module,
                     variant
                 );
             }
         }
-        assert!(!($module)::is_valid(""), "{} 空串不得合法", module);
+        assert!(!($valid)(""), "{} 空串不得合法", module);
         assert!(
-            !($module)::is_valid("bogus_status"),
+            !($valid)("bogus_status"),
             "{} 词表外 token 不得合法",
             module
         );
@@ -64,9 +64,17 @@ macro_rules! assert_closed_english_vocab {
 
 #[test]
 fn english_closed_vocabs_reject_case_variants() {
-    assert_closed_english_vocab!(print_task_status, "print_task_status");
-    assert_closed_english_vocab!(print_template_status, "print_template_status");
-    assert_closed_english_vocab!(sales_order, "sales_order");
+    assert_closed_english_vocab!(
+        print_task_status::ALL,
+        print_task_status::is_valid,
+        "print_task_status"
+    );
+    assert_closed_english_vocab!(
+        print_template_status::ALL,
+        print_template_status::is_valid,
+        "print_template_status"
+    );
+    assert_closed_english_vocab!(sales_order::ALL, sales_order::is_valid, "sales_order");
 }
 
 /// 中文稳定值词表：ALL 每个值必须含 CJK 字符；英文化变体不得混入 ALL。
