@@ -76,6 +76,9 @@ runs:
       env:
         SYSTEM_DEPS: ${{ inputs.system-deps }}
       run: |
+        # runner 镜像（ubuntu 26.04 resolute）预置的 microsoft-prod 源对该版本返回
+        # 403 InRelease，会让整个 apt-get update 失败；本项目不依赖该源的任何包。
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
         sudo apt-get update
         # 入参是空格分隔的包名清单，交 shell 拆位后逐个传给 apt-get，不让模板展开落进命令行
         set -- $SYSTEM_DEPS
