@@ -98,6 +98,7 @@ async fn send(
 
 /// 查询销售订单：路径 ID 非数值，提取器拒绝被归一为 400
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 查询销售订单_路径ID非数值时_返回400且信封为提取器规则() {
     let app = build_app(Some(make_auth()));
     let (status, body, text) = send(&app, Method::GET, "/api/v1/erp/sales/orders/abc", None).await;
@@ -109,6 +110,7 @@ async fn 查询销售订单_路径ID非数值时_返回400且信封为提取器�
 
 /// 创建销售订单：客户 ID = 0 违反 `range(min = 1)` → 400
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 创建销售订单_客户ID为零时_返回400且提示客户ID非法() {
     let app = build_app(Some(make_auth()));
     let (status, body, text) = send(
@@ -137,6 +139,7 @@ async fn 创建销售订单_客户ID为零时_返回400且提示客户ID非法()
 
 /// 创建销售订单：明细为空数组，触发 `length(min = 1)` → 400
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 创建销售订单_明细为空时_返回400且提示至少一行明细() {
     let app = build_app(Some(make_auth()));
     let (status, body, text) = send(
@@ -157,6 +160,7 @@ async fn 创建销售订单_明细为空时_返回400且提示至少一行明细
 
 /// 拒绝销售订单：理由为纯空白，trim 后显式门拦截 → 400
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 拒绝销售订单_理由纯空白时_返回400且提示理由不能为空() {
     let app = build_app(Some(make_auth()));
     let (status, body, text) = send(
@@ -174,6 +178,7 @@ async fn 拒绝销售订单_理由纯空白时_返回400且提示理由不能为
 
 /// 拒绝销售订单：理由空串，validator min=1 拦截 → 400
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 拒绝销售订单_理由空串时_返回400且提示理由不能为空() {
     let app = build_app(Some(make_auth()));
     let (status, body, text) = send(
@@ -191,6 +196,7 @@ async fn 拒绝销售订单_理由空串时_返回400且提示理由不能为空
 
 /// 创建销售订单：匿名（缺 AuthContext）→ 401
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 创建销售订单_匿名访问时_返回401且不泄露内部细节() {
     let app = build_app(None);
     let (status, body, text) = send(

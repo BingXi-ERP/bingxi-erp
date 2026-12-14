@@ -19,7 +19,7 @@ use std::sync::Arc;
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::entity::prelude::DateTimeWithTimeZone;
-use sea_orm::{ActiveModelTrait, DatabaseConnection, EntityTrait, Set};
+use sea_orm::{ActiveModelTrait, EntityTrait, Set};
 use tokio::sync::Barrier;
 
 use bingxi_backend::models::status::quality_dyeing::dye_batch_rework_status;

@@ -95,6 +95,7 @@ async fn send(
 
 /// 查询应收单：路径 ID 非数值，提取器拒绝被归一为 400
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 查询应收单_路径ID非数值时_返回400且信封为提取器规则() {
     let app = build_app(Some(make_auth()));
     let (status, body, text) = send(
@@ -112,6 +113,7 @@ async fn 查询应收单_路径ID非数值时_返回400且信封为提取器规�
 
 /// 创建应收单：invoice_date 不可解析 → 400
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 创建应收单_发票日期格式非法时_返回400且提示日期格式错误() {
     let app = build_app(Some(make_auth()));
     let (status, body, text) = send(
@@ -132,6 +134,7 @@ async fn 创建应收单_发票日期格式非法时_返回400且提示日期格
 
 /// 创建应收单：due_date 不可解析 → 400
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 创建应收单_到期日格式非法时_返回400且提示到期日格式错误() {
     let app = build_app(Some(make_auth()));
     let (status, body, text) = send(
@@ -152,6 +155,7 @@ async fn 创建应收单_到期日格式非法时_返回400且提示到期日格
 
 /// 创建应收单：匿名（缺 AuthContext）→ 401
 #[tokio::test]
+#[allow(non_snake_case)]
 async fn 创建应收单_匿名访问时_返回401且不泄露内部细节() {
     let app = build_app(None);
     let (status, body, text) = send(
