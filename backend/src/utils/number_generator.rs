@@ -1238,4 +1238,81 @@ mod tests {
                 .is_err()
         );
     }
+
+    // -----------------------------------------------------------------------
+    // 不变量（属性测试，确定性 LCG 固定种子，无真库）：
+    // base_seq_from_suffix 的基数判据在输入空间上恒成立，反例携带具体输入。
+    //   (a) 纯数字流水恒解析，且结果 == 十进制原值（含前导零）；
+    //   (b) 长度 < width 的后缀恒 None（防「短于宽度却被误当基数」）；
+    //   (c) 含非 ASCII 数字 / 符号 / 字母混排恒 None（防把旁路号当基数导致
+    //       无谓跳号——这正是该判据的历史目的）；
+    //   (d) 长度 == width 且全 ASCII 数字 → 解析成功（与 (b) 互补，划清边界）。
+    // 该判据只影响「基数取值方向恒为抬高、不压低」，故 (a) 的单调性 +
+    // (b)(c) 的拒绝面合起来锁定「23505 保存点重试不会因基数误判跳号/重号」。
+    // -----------------------------------------------------------------------
+    #[test]
+    fn base_seq_from_suffix_property_invariants() {
+        // 确定性伪随机（线性同余），固定种子保证输入空间每次完整复现，避免 flaky。
+        struct Lcg(u64);
+        impl Lcg {
+            fn next(&mut self) -> u64 {
+                self.0 = self
+                    .0
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                self.0
+            }
+        }
+        let mut rng = Lcg(0xB45E_5EED);
+
+        for _ in 0..4000 {
+            let width = (rng.next() % 6 + 1) as usize; // 1..=6
+
+            // 纯数字流水：按 width 生成，允许前导零
+            let digits: Vec<u8> = (0..width).map(|_| b'0' + (rng.next() % 10) as u8).collect();
+            let numeric = std::str::from_utf8(&digits).expect("纯数字必为合法 UTF-8");
+            let parsed = DocumentNumberGenerator::base_seq_from_suffix(numeric, width);
+            let expected: u64 = numeric.chars().fold(0u64, |acc, c| {
+                acc * 10 + c.to_digit(10).expect("0..=9") as u64
+            });
+            assert_eq!(
+                parsed,
+                Some(expected),
+                "纯数字流水 {numeric:?} (width={width}) 必须解析为十进制原值 {expected}"
+            );
+
+            // 长度 < width：必须拒绝（不足宽度的短号段不算基数）
+            if width > 1 {
+                let short_len = width - 1;
+                let short_digits: Vec<u8> = (0..short_len)
+                    .map(|_| b'0' + (rng.next() % 10) as u8)
+                    .collect();
+                let short = std::str::from_utf8(&short_digits).unwrap();
+                assert_eq!(
+                    DocumentNumberGenerator::base_seq_from_suffix(short, width),
+                    None,
+                    "长度 {short_len} < width {width} 的 {short:?} 不得参与基数"
+                );
+            }
+
+            // 非 ASCII 数字 / 符号 / 字母混排：必须拒绝
+            let hostile = [
+                "٣",    // Arabic-Indic 3（U+0663，非 ASCII）
+                "１３", // 全角数字
+                "13+",  // 尾随符号
+                "1-3",  // 横杠混排（旁路行序形态）
+                "A3",   // 字母前缀
+                "1 3",  // 空格分隔
+                "0x13", // 十六进制字面量
+                "",     // 空
+                "1\n",  // 控制字符
+            ];
+            for h in hostile {
+                assert!(
+                    DocumentNumberGenerator::base_seq_from_suffix(h, width).is_none(),
+                    "旁路形态 {h:?} 不得被误当基数（width={width}）"
+                );
+            }
+        }
+    }
 }
