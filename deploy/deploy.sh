@@ -749,13 +749,14 @@ case "$1" in
                     version_success=true
                     echo "最新版本: $TAG_NAME"
                     break
-                fi            fi
+                fi
+            fi
         done
         
         if [ "$version_success" != true ]; then
             echo "无法获取最新版本信息"
             echo "请手动更新："
-            echo "  1. 从 https://github.com/57231307/1/releases 下载最新发布包"
+            echo "  1. 从 https://github.com/BingXi-ERP/bingxi-erp/releases 下载最新发布包"
             echo "  2. 上传到服务器 /tmp/bingxi-erp-update.tar.gz"
             echo "  3. 再次运行 bingxi update"
             exit 1
@@ -821,7 +822,7 @@ case "$1" in
         else
             echo "更新包下载失败"
             echo "请手动更新："
-            echo "  1. 从 https://github.com/57231307/1/releases 下载最新发布包"
+            echo "  1. 从 https://github.com/BingXi-ERP/bingxi-erp/releases 下载最新发布包"
             echo "  2. 上传到服务器 /tmp/bingxi-erp-update.tar.gz"
             echo "  3. 再次运行 bingxi update"
             exit 1
