@@ -11,10 +11,7 @@ use test_common::setup_test_db;
 
 /// 迁移中声明过的 RLS 策略名（去重后的权威集合）。
 ///
-/// 来源（逐文件 CREATE POLICY）：
-/// - backend/migration/src/domain/finance/mod.rs:123/139/155/171/185（首次创建 5 张表策略）
-/// - backend/migration/src/domain/rls_dept/mod.rs:146/163/179/195/213（DROP+CREATE 同名重建）
-/// - backend/migration/src/domain/rls_mode/mod.rs:26/45/63/81/99（DROP+CREATE 同名重建）
+/// 财务域首次创建 5 张表策略，随后 rls_dept、rls_mode 两域 DROP+CREATE 同名重建；
 /// 三个迁移对同一组 5 个策略名反复重建，最终库中应恰好存在这 5 个名字。
 const DECLARED_RLS_POLICIES: &[(&str, &str)] = &[
     ("customers_isolation", "customers"),
@@ -26,7 +23,7 @@ const DECLARED_RLS_POLICIES: &[(&str, &str)] = &[
 
 /// 迁移中显式启用 RLS 的表（ENABLE ROW LEVEL SECURITY）。
 ///
-/// 来源：backend/migration/src/domain/finance/mod.rs:122/138/154/170/184
+/// 来源：财务域首次启用 5 张表 RLS
 /// （后续 rls_dept/rls_mode 仅 DROP/CREATE POLICY，未再关闭 RLS）。
 const RLS_ENABLED_TABLES: &[&str] = &[
     "customers",
@@ -127,15 +124,11 @@ async fn test_rls策略_迁移声明的策略与启用表在真实库中全部�
 /// 关键业务 CHECK 约束抽样：TOCTOU 五表的状态列 CHECK 全覆盖 + 库存状态机核心。
 ///
 /// 选取依据（均有明确迁移来源与业务状态机守卫意义）：
-/// - chk_wage_record_status：backend/migration/src/domain/wage_energy_vocab_check/m0103_apply_wage_energy_vocab_checks.rs:78
-///   （wage_record 是 TOCTOU 目标表之一，状态词表由迁移钉死）
-/// - chk_energy_allocation_record_status：同上 :141
-///   （energy_allocation_record 是 TOCTOU 目标表之一）
-/// - chk_dye_batch_rework_status / chk_chemical_requisition_status / chk_outsourcing_order_status：
-///   backend/migration/src/domain/toctou_vocab_check/m0149_apply_toctou_vocab_checks.rs
-///   （TOCTOU 五表其余三张，建表时无 CHECK，由 m0149 收口补齐；本断言锁其不得回退）
-/// - chk_inventory_stocks_stock_status：backend/migration/src/domain/status_vocab_check/mod.rs:122
-///   （库存状态机核心不变量，阻止词表外脏值）
+/// - chk_wage_record_status（wage_record 是 TOCTOU 目标表之一，状态词表由迁移钉死）
+/// - chk_energy_allocation_record_status（energy_allocation_record 是 TOCTOU 目标表之一）
+/// - chk_dye_batch_rework_status / chk_chemical_requisition_status / chk_outsourcing_order_status
+///   （TOCTOU 五表其余三张，建表时无 CHECK，由 TOCTOU 词表迁移收口补齐；本断言锁其不得回退）
+/// - chk_inventory_stocks_stock_status（库存状态机核心不变量，阻止词表外脏值）
 const CRITICAL_CHECK_CONSTRAINTS: &[(&str, &str)] = &[
     ("chk_wage_record_status", "wage_record"),
     (
