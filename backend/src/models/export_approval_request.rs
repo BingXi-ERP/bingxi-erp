@@ -240,17 +240,4 @@ pub mod sensitive_resources {
             CUSTOMER | SUPPLIER | DYE_RECIPE | PRICE_LIST | FINANCE_REPORT | AUDIT_LOG | PRODUCT
         )
     }
-
-    /// 获取所有敏感资源类型
-    pub fn all_sensitive() -> &'static [&'static str] {
-        &[
-            CUSTOMER,
-            SUPPLIER,
-            DYE_RECIPE,
-            PRICE_LIST,
-            FINANCE_REPORT,
-            AUDIT_LOG,
-            PRODUCT,
-        ]
-    }
 }
