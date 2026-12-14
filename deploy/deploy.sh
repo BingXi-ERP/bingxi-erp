@@ -731,7 +731,7 @@ case "$1" in
         UPDATE_PACKAGE="/tmp/bingxi-erp-update.tar.gz"
         
         # 获取最新版本号
-        VERSION_URL="https://api.github.com/repos/57231307/1/releases/latest"
+        VERSION_URL="https://api.github.com/repos/BingXi-ERP/bingxi-erp/releases/latest"
         VERSION_MIRRORS=(
             "https://ghp.ci/"
             "https://gh-proxy.com/"
@@ -742,7 +742,7 @@ case "$1" in
         for MIRROR in "${VERSION_MIRRORS[@]}"; do
             full_url="${MIRROR}${VERSION_URL}"
             echo "尝试获取版本信息: $full_url"
-            VERSION_INFO=$(curl -s --connect-timeout 10 --max-time 30 "$full_url" 2>/dev/null)
+            VERSION_INFO=$(curl -sSL --connect-timeout 10 --max-time 30 "$full_url" 2>/dev/null)
             if [ -n "$VERSION_INFO" ]; then
                 TAG_NAME=$(echo "$VERSION_INFO" | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)
                 if [ -n "$TAG_NAME" ]; then
@@ -786,7 +786,7 @@ case "$1" in
         fi
         
         # 下载发布包
-        DOWNLOAD_URL="https://github.com/57231307/1/releases/download/${TAG_NAME}/release-${TAG_NAME#v}.tar.gz"
+        DOWNLOAD_URL="https://github.com/BingXi-ERP/bingxi-erp/releases/download/${TAG_NAME}/release-${TAG_NAME#v}.tar.gz"
         DOWNLOAD_MIRRORS=(
             "https://ghp.ci/"
             "https://gh-proxy.com/"
