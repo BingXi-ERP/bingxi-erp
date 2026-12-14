@@ -817,12 +817,16 @@ fn test_xsddmxjjgz() {
 /// 验证 SalesService 在 SQLite 内存数据库 + mock SearchClient 上能正常实例化。；SalesService::new 需要 db 与 search_client 两个依赖，使用 ElasticClient::mock() 提供空实现。
 #[tokio::test]
 async fn test_fwslcj() {
-    let db = setup_test_db().await;
+    let db = Arc::new(setup_test_db().await);
+    let db_for_assert = Arc::clone(&db);
     let search_client: Arc<dyn SearchClient> = Arc::new(ElasticClient::mock());
-    let service = SalesService::new(Arc::new(db), search_client);
+    let service = SalesService::new(db, search_client);
 
-    // 校验服务内部依赖强引用计数 >= 1，证明实例化成功
-    assert!(Arc::strong_count(&service.db) >= 1);
+    // 断言 service 持有的正是传入的 db 连接（而非另建/空实例），依赖装配正确
+    assert!(
+        Arc::ptr_eq(&service.db, &db_for_assert),
+        "SalesService 必须持有传入的 DatabaseConnection"
+    );
 }
 
 /// test_qxdd_xyzssjk
@@ -836,7 +840,10 @@ async fn test_qxdd_xyzssjk() {
 
     // 无 schema 时返回数据库错误；有 schema 但无记录时返回 NotFound
     let result = service.cancel_order(99999, 1).await;
-    assert!(result.is_err());
+    assert!(
+        matches!(result, Err(AppError::NotFound(_))),
+        "不存在的订单必须返回 NotFound（而非缺表/连接错等任意错误），实际: {result:?}"
+    );
 }
 
 /// test_tjdd_xyzssjk（需要 sales_orders 表 schema 与真实数据，标注 #[ignore] 仅在本地手动运行。；验证提交不存在的订单返回错误，调用路径不 panic。）
@@ -849,7 +856,10 @@ async fn test_tjdd_xyzssjk() {
 
     // 无 schema 时返回数据库错误；有 schema 但无记录时返回 NotFound
     let result = service.submit_order(99999, 1).await;
-    assert!(result.is_err());
+    assert!(
+        matches!(result, Err(AppError::NotFound(_))),
+        "不存在的订单必须返回 NotFound（而非缺表/连接错等任意错误），实际: {result:?}"
+    );
 }
 
 /// test_shdd_xyzssjk（需要 sales_orders 表 schema 与真实数据，标注 #[ignore] 仅在本地手动运行。；验证审核不存在的订单返回错误，调用路径不 panic。）
@@ -861,7 +871,10 @@ async fn test_shdd_xyzssjk() {
     let service = SalesService::new(Arc::new(db), search_client);
 
     let result = service.approve_order(99999, 1).await;
-    assert!(result.is_err());
+    assert!(
+        matches!(result, Err(AppError::NotFound(_))),
+        "不存在的订单必须返回 NotFound（而非缺表/连接错等任意错误），实际: {result:?}"
+    );
 }
 
 /// test_wcdd_xyzssjk（需要 sales_orders 表 schema 与真实数据，标注 #[ignore] 仅在本地手动运行。；验证完成不存在的订单返回错误，调用路径不 panic。）
@@ -874,5 +887,8 @@ async fn test_wcdd_xyzssjk() {
     let service = SalesService::new(Arc::new(db), search_client);
 
     let result = service.complete_order(99999, 1).await;
-    assert!(result.is_err());
+    assert!(
+        matches!(result, Err(AppError::NotFound(_))),
+        "不存在的订单必须返回 NotFound（而非缺表/连接错等任意错误），实际: {result:?}"
+    );
 }

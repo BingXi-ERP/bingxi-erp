@@ -140,12 +140,17 @@ async fn test_slice_invalid_dimension() {
 #[tokio::test]
 #[ignore = "需要 PostgreSQL 测试数据库"]
 async fn test_slice() {
-    let service = make_service().await;
+    let service = make_seeded_service().await;
     let result = service
         .slice("customer", &serde_json::json!({}))
         .await
         .unwrap();
+    // 回显维度仅确认路由正确；真正要锁的是 result 数组结构与种子数据命中
     assert_eq!(result["dimension"], "customer");
+    let rows = result["result"]
+        .as_array()
+        .expect("slice.customer 的 result 必须是数组");
+    assert_eq!(rows.len(), 1, "种子数据只有 1 个客户，按客户聚合必为 1 行");
 }
 
 /// 单元测试：rollup 无效粒度返回 Err（参数校验，不依赖 DB）
@@ -160,10 +165,16 @@ async fn test_rollup_invalid_level() {
 #[tokio::test]
 #[ignore = "需要 PostgreSQL 测试数据库"]
 async fn test_rollup() {
-    let service = make_service().await;
+    let service = make_seeded_service().await;
     let result = service.rollup("day", "month").await.unwrap();
     assert_eq!(result["from"], "day");
     assert_eq!(result["to"], "month");
+    // 回显粒度仅确认路由；result 必须可解析为聚合结构，非 Null
+    assert!(
+        result["result"].is_object() || result["result"].is_array(),
+        "rollup 的 result 必须为非 Null 聚合结构，实际: {:?}",
+        result["result"]
+    );
 }
 
 /// 单元测试：sales_by_time 日期反转返回 Err（参数校验，不依赖 DB）
@@ -265,18 +276,25 @@ async fn test_kpi_summary_returns_err_without_db() {
 #[tokio::test]
 #[ignore = "需要 PostgreSQL 测试数据库"]
 async fn test_sales_by_customer_limit() {
-    let service = make_service().await;
+    let service = make_seeded_service().await;
     let result = service.sales_by_customer(2).await.unwrap();
-    assert!(result.len() <= 2);
+    // 种子只有 1 个客户：limit=2 不截断，恰返回 1 行且金额 = 种子订单 1000.00
+    assert_eq!(result.len(), 1, "种子数据只有 1 个客户");
+    let amount = &result[0].total_amount;
+    assert!(
+        amount.parse::<Decimal>().is_ok_and(|v| v > Decimal::ZERO),
+        "种子客户聚合金额必须大于 0，实际: {amount}"
+    );
 }
 
 /// 单元测试：sales_by_product（需要真实 DB，标记 ignore）
 #[tokio::test]
 #[ignore = "需要 PostgreSQL 测试数据库"]
 async fn test_sales_by_product_limit() {
-    let service = make_service().await;
+    let service = make_seeded_service().await;
     let result = service.sales_by_product(1).await.unwrap();
-    assert!(result.len() <= 1);
+    // 种子只有 1 个产品：limit=1 恰返回 1 行（截断边界下仍保留种子产品）
+    assert_eq!(result.len(), 1, "种子数据只有 1 个产品");
 }
 
 /// 单元测试：drilldown_month_to_day（需要真实 DB，标记 ignore）

@@ -238,3 +238,5 @@ pub mod quality_standard_tolerance;
 pub mod bi_profit_field_grant;
 // 微信小程序身份绑定表。独立顶层域，复用库上也会执行。
 pub mod miniapp_identity;
+// TOCTOU 生产域状态列词表 CHECK 收口（dye_batch_rework/chemical_requisition/outsourcing_order）。
+pub mod toctou_vocab_check;
