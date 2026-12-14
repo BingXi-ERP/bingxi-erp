@@ -22,8 +22,8 @@ use bingxi_backend::models::status::finance::{
 
 /// 无 is_valid 的词表：用 ALL.contains 做等效成员闭包。
 macro_rules! assert_all_table_invariants {
-    ($module:path, $name:expr) => {{
-        let all = ($module)::ALL;
+    ($all:expr, $name:expr) => {{
+        let all = $all;
         let name = $name;
         assert!(!all.is_empty(), "{} 词表不得为空", name);
         let mut seen = std::collections::HashSet::new();
@@ -34,7 +34,7 @@ macro_rules! assert_all_table_invariants {
         for &value in all {
             // 等效闭包：成员关系恒成立（防 ALL 与常量漂移）
             assert!(
-                ($module)::ALL.contains(&value),
+                $all.contains(&value),
                 "{} 成员 {} 必须在 ALL 中",
                 name,
                 value
@@ -45,58 +45,58 @@ macro_rules! assert_all_table_invariants {
 
 /// 有 is_valid 的词表：正向闭包 + 拒绝面。
 macro_rules! assert_validated_table_invariants {
-    ($module:path, $name:expr) => {{
-        assert_all_table_invariants!($module, $name);
-        for &value in ($module)::ALL {
+    ($all:expr, $valid:expr, $name:expr) => {{
+        assert_all_table_invariants!($all, $name);
+        for &value in $all {
             assert!(
-                ($module)::is_valid(value),
+                ($valid)(value),
                 "{} 的 ALL 值必须 is_valid: {}",
                 $name,
                 value
             );
         }
-        assert!(!($module)::is_valid(""), "{} 空串不得合法", $name);
-        assert!(
-            !($module)::is_valid("__bogus__"),
-            "{} 随机串不得合法",
-            $name
-        );
+        assert!(!($valid)(""), "{} 空串不得合法", $name);
+        assert!(!($valid)("__bogus__"), "{} 随机串不得合法", $name);
     }};
 }
 
 #[test]
 fn finance_vocab_invariants_hold() {
-    assert_all_table_invariants!(account_subject, "finance::account_subject");
-    assert_all_table_invariants!(aging_alert_bucket, "finance::aging_alert_bucket");
-    assert_all_table_invariants!(aging_alert_level, "finance::aging_alert_level");
-    assert_all_table_invariants!(aging_notify_method, "finance::aging_notify_method");
+    assert_all_table_invariants!(account_subject::ALL, "finance::account_subject");
+    assert_all_table_invariants!(aging_alert_bucket::ALL, "finance::aging_alert_bucket");
+    assert_all_table_invariants!(aging_alert_level::ALL, "finance::aging_alert_level");
+    assert_all_table_invariants!(aging_notify_method::ALL, "finance::aging_notify_method");
     assert_all_table_invariants!(
-        bad_debt_provision_status,
+        bad_debt_provision_status::ALL,
         "finance::bad_debt_provision_status"
     );
     assert_all_table_invariants!(
-        bad_debt_writeoff_status,
+        bad_debt_writeoff_status::ALL,
         "finance::bad_debt_writeoff_status"
     );
 }
 
 #[test]
 fn bpm_crm_contract_vocab_invariants_hold() {
-    assert_all_table_invariants!(contract, "bpm_crm_contract::contract");
-    assert_all_table_invariants!(logistics_waybill, "bpm_crm_contract::logistics_waybill");
+    assert_all_table_invariants!(contract::ALL, "bpm_crm_contract::contract");
     assert_all_table_invariants!(
-        logistics_event_type,
+        logistics_waybill::ALL,
+        "bpm_crm_contract::logistics_waybill"
+    );
+    assert_all_table_invariants!(
+        logistics_event_type::ALL,
         "bpm_crm_contract::logistics_event_type"
     );
     assert_validated_table_invariants!(
-        bpm_process_definition_status,
+        bpm_process_definition_status::ALL,
+        bpm_process_definition_status::is_valid,
         "bpm_crm_contract::bpm_process_definition_status"
     );
-    assert_all_table_invariants!(crm_lead, "bpm_crm_contract::crm_lead");
-    assert_all_table_invariants!(crm_opportunity, "bpm_crm_contract::crm_opportunity");
+    assert_all_table_invariants!(crm_lead::ALL, "bpm_crm_contract::crm_lead");
+    assert_all_table_invariants!(crm_opportunity::ALL, "bpm_crm_contract::crm_opportunity");
 }
 
 #[test]
 fn contract_type_vocab_invariants_hold() {
-    assert_all_table_invariants!(contract_type, "contract_type");
+    assert_all_table_invariants!(contract_type::ALL, "contract_type");
 }

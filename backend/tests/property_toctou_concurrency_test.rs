@@ -77,7 +77,8 @@ fn assert_exactly_one_wins<T>(
 async fn run_concurrent<F, Fut, T>(make_call: F) -> Vec<Result<T, AppError>>
 where
     F: Fn() -> Fut,
-    Fut: std::future::Future<Output = Result<T, AppError>>,
+    Fut: std::future::Future<Output = Result<T, AppError>> + Send + 'static,
+    T: Send + 'static,
 {
     let barrier = Arc::new(Barrier::new(N + 1));
     let mut handles = Vec::with_capacity(N);
