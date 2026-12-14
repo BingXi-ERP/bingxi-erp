@@ -710,6 +710,34 @@ jobs:
 # - 自动刷新：main 分支 + strict 模式 + 已修复警告 > 0 + 无新警告 → 刷新 baseline。
 # - audit-report batch-06 §6.2 缺陷项 2 的根因（test baseline 掩盖编译失败）
 #   已由 P0-06-6（修复 bi_analysis_test.rs）+ test 零容忍解决，与 clippy baseline 无关。
+  cli-check:
+    name: 🛠️ CLI 检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [ci-info]
+    if: needs.ci-info.outputs.full_suite == 'true'
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - name: Bash 语法检查
+        run: |
+          set -euo pipefail
+          bash -n deploy/bingxi-cli.sh
+          bash -n deploy/deploy.sh
+          bash -n scripts/ci/cli-self-update-smoke.sh
+      - name: CLI 静态断言
+        run: |
+          set -euo pipefail
+          grep -q "self-update" deploy/bingxi-cli.sh
+          grep -q "sha256sum -c" deploy/bingxi-cli.sh
+          ! grep -q "57231307/" deploy/bingxi-cli.sh
+          grep -q "bingxi-cli.sh" deploy/deploy.sh
+          ! grep -q "CLIEOF" deploy/deploy.sh
+      - name: self-update 冒烟
+        run: bash scripts/ci/cli-self-update-smoke.sh
+
   ci-lint-rust:
     name: 🔍 Rust Clippy
     runs-on: ubuntu-latest
@@ -5692,6 +5720,7 @@ jobs:
       ci-info,
       ci-fmt-rust,
       ci-static-checks,
+      cli-check,
       ci-lint-rust,
       ci-lint-fe,
       ci-type-check,
