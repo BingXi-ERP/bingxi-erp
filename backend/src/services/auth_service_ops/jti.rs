@@ -37,11 +37,10 @@ static JTI_BLACKLIST: LazyLock<RwLock<HashMap<String, i64>>> =
     LazyLock::new(|| RwLock::new(HashMap::new()));
 
 /// 分布式 JTI 黑名单 Redis 客户端（懒初始化）（通过环境变量 `JTI_REDIS_URL` 或回退 `REDIS_URL` 启用。）
-static REDIS_JTI_BLACKLIST: OnceCell<Option<Arc<tokio::sync::Mutex<ConnectionManager>>>> =
-    OnceCell::const_new();
+static REDIS_JTI_BLACKLIST: OnceCell<Option<Arc<ConnectionManager>>> = OnceCell::const_new();
 
 /// 初始化 Redis JTI 黑名单客户端
-async fn init_redis_jti_blacklist() -> Option<Arc<tokio::sync::Mutex<ConnectionManager>>> {
+async fn init_redis_jti_blacklist() -> Option<Arc<ConnectionManager>> {
     let url = std::env::var("JTI_REDIS_URL")
         .or_else(|_| std::env::var("REDIS_URL"))
         .ok()
@@ -61,7 +60,7 @@ async fn init_redis_jti_blacklist() -> Option<Arc<tokio::sync::Mutex<ConnectionM
         Ok(client) => match ConnectionManager::new(client).await {
             Ok(conn) => {
                 tracing::info!("JTI 黑名单已启用 Redis 分布式后端 (URL 已配置)");
-                Some(Arc::new(tokio::sync::Mutex::new(conn)))
+                Some(Arc::new(conn))
             }
             Err(e) => {
                 tracing::warn!("JTI 黑名单 Redis 连接失败 ({:?})，回退到进程内存储", e);
@@ -76,7 +75,7 @@ async fn init_redis_jti_blacklist() -> Option<Arc<tokio::sync::Mutex<ConnectionM
 }
 
 /// 获取或初始化 Redis JTI 黑名单客户端
-async fn get_redis_jti_blacklist() -> Option<Arc<tokio::sync::Mutex<ConnectionManager>>> {
+async fn get_redis_jti_blacklist() -> Option<Arc<ConnectionManager>> {
     REDIS_JTI_BLACKLIST
         .get_or_init(init_redis_jti_blacklist)
         .await
@@ -93,7 +92,7 @@ pub async fn revoke_jti(jti: &str, expires_at: i64) {
         let key = format!("{}{}", JTI_KEY_PREFIX, jti);
 
         let write_result: Result<(), redis::RedisError> = async {
-            let mut conn = conn_arc.lock().await;
+            let mut conn = (*conn_arc).clone();
             // 注：turbofish ::<_, _, ()> 显式指定 RV=() 以满足 never type fallback 约束，
             // 同时避免 clippy::let_unit_value 警告（无 let _: () 绑定）
             conn.set_ex::<_, _, ()>(&key, expires_at.to_string(), ttl_secs)
@@ -128,7 +127,7 @@ pub async fn is_jti_revoked(jti: &str) -> bool {
     if let Some(conn_arc) = get_redis_jti_blacklist().await {
         let key = format!("{}{}", JTI_KEY_PREFIX, jti);
         let check_result: Result<bool, redis::RedisError> = async {
-            let mut conn = conn_arc.lock().await;
+            let mut conn = (*conn_arc).clone();
             let exists: bool = conn.exists(&key).await?;
             Ok(exists)
         }
