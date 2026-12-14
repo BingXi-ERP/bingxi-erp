@@ -4,6 +4,9 @@
 VERSION_FILE="/opt/bingxi-erp/VERSION"
 BACKUP_DIR="/opt/bingxi-erp/backups"
 SERVICE_NAME="bingxi-backend"
+BINGXI_CLI_PATH="${BINGXI_CLI_PATH:-/usr/local/bin/bingxi}"
+BINGXI_RELEASE_API="${BINGXI_CLI_BASE_URL:-https://api.github.com/repos/BingXi-ERP/bingxi-erp/releases/latest}"
+BINGXI_RELEASE_BASE="${BINGXI_RELEASE_BASE:-https://github.com/BingXi-ERP/bingxi-erp/releases/download}"
 
 # V15 P2 25.2-B 修复：CLI 操作日志持久化
 # 原因：之前 CLI 所有操作仅输出到终端，无任何审计记录；
@@ -56,6 +59,63 @@ MIRRORS=(
     ""
 )
 
+self_update() {
+    if [ "$(id -u)" -ne 0 ] && ! sudo -n true 2>/dev/null; then
+        echo "错误：self-update 需要 root 权限，请使用 root 或 sudo" >&2
+        return 1
+    fi
+
+    local meta tmpdir tag version asset sha_asset api_url latest latest_sha current_sha
+    tmpdir="$(mktemp -d)"
+    trap 'rm -rf "$tmpdir"' RETURN
+
+    meta="$tmpdir/latest.json"
+    api_url="$BINGXI_RELEASE_API"
+    case "$api_url" in
+      file://*) api_url="${api_url%/}/index.json" ;;
+    esac
+    if ! curl -sSL --connect-timeout 10 --max-time 30 "$api_url" -o "$meta"; then
+        echo "错误：无法获取最新版本信息" >&2
+        return 1
+    fi
+    tag="$(grep -o '"tag_name": *"[^"]*"' "$meta" | head -1 | cut -d'"' -f4)"
+    if ! printf '%s' "$tag" | grep -qE '^v[0-9]{4}\.[0-9]+\.[0-9]+\.[0-9]{4}$'; then
+        echo "错误：版本号格式异常: '$tag'" >&2
+        return 1
+    fi
+    version="${tag#v}"
+    asset="bingxi-cli-${version}.sh"
+    sha_asset="${asset}.sha256"
+
+    if ! curl -sSL --connect-timeout 10 --max-time 60 "${BINGXI_RELEASE_BASE}/${tag}/${asset}" -o "$tmpdir/$asset"; then
+        echo "错误：下载 CLI 资产失败: $asset" >&2
+        return 1
+    fi
+    if ! curl -sSL --connect-timeout 10 --max-time 30 "${BINGXI_RELEASE_BASE}/${tag}/${sha_asset}" -o "$tmpdir/$sha_asset"; then
+        echo "错误：下载 CLI 校验资产失败: $sha_asset" >&2
+        return 1
+    fi
+    if ! ( cd "$tmpdir" && sha256sum -c "$sha_asset" ); then
+        echo "错误：CLI 资产 SHA-256 校验失败，保留旧版本" >&2
+        return 1
+    fi
+
+    latest="$(sha256sum "$tmpdir/$asset" | awk '{print $1}')"
+    current_sha="$(sha256sum "$BINGXI_CLI_PATH" 2>/dev/null | awk '{print $1}' || true)"
+    if [ "$latest" = "$current_sha" ]; then
+        echo "已是最新版本: $version"
+        return 0
+    fi
+
+    cp "$tmpdir/$asset" "$tmpdir/bingxi.new"
+    chmod +x "$tmpdir/bingxi.new"
+    if ! mv -f "$tmpdir/bingxi.new" "$BINGXI_CLI_PATH"; then
+        echo "错误：替换 CLI 失败，保留旧版本" >&2
+        return 1
+    fi
+    echo "CLI 已更新到版本: $version"
+}
+
 show_menu() {
     local ver=$(cat "$VERSION_FILE" 2>/dev/null || echo "unknown")
     echo ""
@@ -68,6 +128,7 @@ show_menu() {
     echo "  [3] 重启服务        [8] 数据库迁移"
     echo "  [4] 查看状态        [9] 健康检查"
     echo "  [5] 查看日志        [0] 查看版本"
+    echo "  [u] CLI 自更新"
     echo ""
     echo "  [q] 退出"
     echo ""
@@ -283,6 +344,9 @@ case "$1" in
         echo "当前版本: $(cat $VERSION_FILE 2>/dev/null || echo 'unknown')"
         echo "后端状态: $(systemctl is-active $SERVICE_NAME)"
         echo "Nginx状态: $(systemctl is-active nginx)"
+        ;;
+    u|self-update)
+        self_update
         ;;
     "")
         show_menu
