@@ -113,10 +113,30 @@ install_cli() {
 - CI job：revert 引入 `cli-check` 与发布资产的 commit 即恢复原发布内容。
 - 一等文件抽取：revert `install_cli` 改动并把 `bingxi-cli.sh` 内容粘回 heredoc（本设计的 commit 保留原脚本内容，revert 可逆）。
 
+### 9. 小程序源码包发布（同批授权）
+
+**问题**：`miniapp-windows-build.yml` 已在 Windows runner 上真实 `npm run build:mp-weixin` 并校验包体积，但产物 `miniapp/dist/build/mp-weixin` 只校验不上传，主发布链 `package-release → github-release` 的 needs 与资产列表里完全没有小程序。结果是「源码上线但发布包从未产出」。
+
+**方案（选 A：发布 job 内直接构建）**：在 `github-release` job（或紧邻的新 job）里，`actions/checkout` 后加一步：
+- `npm --prefix miniapp ci` → `npm --prefix miniapp run build:mp-weixin`；
+- 把 `miniapp/dist/build/mp-weixin` 打成 `miniapp-mp-weixin-<ver>.tar.gz`，生成 `.sha256`；
+- 与 `release-*.tar.gz`、CLI 资产一起 `gh release upload ... --clobber` 到同一 Release。
+
+不改独立 workflow 的触发面（避免跨 workflow `needs` 的脆弱编排）；发布轮统一在 `ci-cd.yml` 内产出所有配套资产。
+
+**边界**：小程序包是源码构建产物（供微信开发者工具导入/上传），不是可直接安装的 apk；不宣称是「安装包」。体积门禁沿用 `miniapp-check-size.mjs`。
+
+### 10. 验收标准（补充）
+
+6. 最新 Release 含 `miniapp-mp-weixin-<ver>.tar.gz` 与 `.sha256` 两个资产；
+7. 发布 job 的小程序构建步骤失败即阻塞 Release（fail-visible，不静默跳过）。
+
 ## 验收标准
 
 1. 服务器执行 `bingxi self-update` 能升级自身，且失败场景不改文件；
 2. CI `cli-check` job 全绿，包含 bash -n、静态断言与冒烟测试；
 3. 最新 Release 含 `bingxi-cli-<ver>.sh` 与 `.sha256` 两个资产；
 4. `deploy.sh` 的 `install_cli` 从一等文件安装，heredoc 已删除；
-5. 所有改动有独立 commit / PR，CI 全绿后合并。
+5. 所有改动有独立 commit / PR，CI 全绿后合并；
+6. 最新 Release 含 `miniapp-mp-weixin-<ver>.tar.gz` 与 `.sha256` 两个资产；
+7. 发布 job 的小程序构建步骤失败即阻塞 Release（fail-visible，不静默跳过）。
