@@ -74,7 +74,12 @@ fn english_closed_vocabs_reject_case_variants() {
         print_template_status::is_valid,
         "print_template_status"
     );
-    assert_closed_english_vocab!(sales_order::ALL, sales_order::is_valid, "sales_order");
+    // sales_order 模块只暴露 ALL（无 is_valid），用 ALL.contains 做等效白名单闭包
+    assert_closed_english_vocab!(
+        sales_order::ALL,
+        |v| sales_order::ALL.contains(v),
+        "sales_order"
+    );
 }
 
 /// 中文稳定值词表：ALL 每个值必须含 CJK 字符；英文化变体不得混入 ALL。
