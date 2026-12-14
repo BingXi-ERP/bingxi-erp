@@ -233,7 +233,7 @@ async fn energy_allocation_confirm_exactly_one_wins() {
         period_start: Set(now),
         period_end: Set(now),
         meter_type: Set("electricity".to_string()),
-        allocation_basis: Set("quantity".to_string()),
+        allocation_basis: Set("by_output".to_string()),
         total_consumption: Set(Decimal::ZERO),
         total_cost: Set(Decimal::ZERO),
         allocation_basis_value: Set(Decimal::ZERO),
