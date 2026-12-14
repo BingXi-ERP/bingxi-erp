@@ -48,7 +48,7 @@ async fn seed_pending_card(db: &Arc<DatabaseConnection>) -> i32 {
         updated_at: Set(now),
         ..Default::default()
     }
-    .insert(&*db)
+    .insert(&**db)
     .await
     .expect("插入 pending 流转卡")
     .id
@@ -114,7 +114,7 @@ async fn concurrent_schedule_exactly_one_succeeds_for_any_n() {
 
         // 终态钉定：回读该行，status 恒 scheduled，scheduled_at 非空
         let final_row = production_flow_card::Entity::find_by_id(card_id)
-            .one(&*db)
+            .one(&**db)
             .await
             .expect("回读流转卡")
             .expect("流转卡行必须存在");
