@@ -307,13 +307,13 @@ const handleCreate = () => {
 
 const submitCreate = async () => {
   if (!form.fabric_name) {
-    msg.warning('legacyNotice139'));
+    msg.warning('legacyNotice139');
     return;
   }
   submitting.value = true;
   try {
     await createProductionRecipe(form);
-    msg.success('legacyNotice135'));
+    msg.success('legacyNotice135');
     dialogVisible.value = false;
     await loadList();
   } catch (e) {
@@ -371,7 +371,7 @@ const submitForm = async () => {
         fabric_weight: form.fabric_weight,
         liquor_ratio: form.liquor_ratio,
       });
-      msg.success('legacyNotice136'));
+      msg.success('legacyNotice136');
       dialogVisible.value = false;
       editingId.value = null;
       await loadList();
@@ -432,11 +432,11 @@ const handleSaveAddition = async () => {
   try {
     detail = JSON.parse(additionForm.detailText || '[]');
   } catch {
-    msg.warning('legacyNotice80'));
+    msg.warning('legacyNotice80');
     return;
   }
   if (!Array.isArray(detail) || detail.length === 0) {
-    msg.warning('legacyNotice108'));
+    msg.warning('legacyNotice108');
     return;
   }
   additionSaving.value = true;
@@ -454,7 +454,7 @@ const handleSaveAddition = async () => {
       total_cost: additionForm.total_cost || undefined,
       remarks: additionForm.remarks || undefined,
     });
-    msg.success('legacyNotice19'));
+    msg.success('legacyNotice19');
     additionDialogVisible.value = false;
     await loadAdditions();
   } catch (e) {
@@ -468,7 +468,7 @@ const handleApproveAddition = async (row: Record<string, unknown>) => {
   // 审批人身份由后端按会话（AuthContext.user_id）派生，请求体不承载。
   try {
     await approveRecipeAddition(row.id as number);
-    msg.success('legacyNotice20'));
+    msg.success('legacyNotice20');
     await loadAdditions();
   } catch (e) {
     ElMessage.error(`审批失败: ${(e as Error).message}`);
@@ -478,7 +478,7 @@ const handleApproveAddition = async (row: Record<string, unknown>) => {
 const handleCloseAddition = async (row: Record<string, unknown>) => {
   try {
     await closeRecipeAddition(row.id as number);
-    msg.success('legacyNotice18'));
+    msg.success('legacyNotice18');
     await loadAdditions();
   } catch (e) {
     ElMessage.error(`关闭失败: ${(e as Error).message}`);
@@ -501,11 +501,11 @@ const handleCalculate = async () => {
   try {
     items = JSON.parse(calcForm.itemsText || '[]');
   } catch {
-    msg.warning('legacyNotice80'));
+    msg.warning('legacyNotice80');
     return;
   }
   if (!Array.isArray(items) || items.length === 0) {
-    msg.warning('legacyNotice108'));
+    msg.warning('legacyNotice108');
     return;
   }
   calcLoading.value = true;
@@ -520,7 +520,7 @@ const handleCalculate = async () => {
     calcResult.value = Array.isArray(d)
       ? d
       : ((d as { items?: Array<Record<string, unknown>> })?.items ?? []);
-    msg.success('legacyNotice93'));
+    msg.success('legacyNotice93');
   } catch (e) {
     ElMessage.error(`试算失败: ${(e as Error).message}`);
   } finally {

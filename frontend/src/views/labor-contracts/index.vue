@@ -233,7 +233,7 @@ async function onSave() {
         position: form.position || undefined,
         working_hours_system: form.working_hours_system,
       });
-      msg.success('legacyNotice60'));
+      msg.success('legacyNotice60');
     } else {
       await createLaborContract({
         worker_id: form.worker_id,
@@ -248,7 +248,7 @@ async function onSave() {
         working_hours_system: form.working_hours_system,
         sign_date: form.sign_date,
       });
-      msg.success('legacyNotice44'));
+      msg.success('legacyNotice44');
     }
     dialogVisible.value = false;
     editingId.value = null;
@@ -280,11 +280,11 @@ async function onTerminate(row: LaborContract) {
   const { value: date } = await ElMessageBox.prompt('解除日期（YYYY-MM-DD）', '解除合同');
   const { value: reason } = await ElMessageBox.prompt('解除原因', '解除合同');
   if (!date || !reason) {
-    msg.warning('legacyNotice116'));
+    msg.warning('legacyNotice116');
     return;
   }
   await terminateLaborContract(row.id, { termination_date: date, termination_reason: reason });
-  msg.success('legacyNotice64'));
+  msg.success('legacyNotice64');
   await load();
 }
 

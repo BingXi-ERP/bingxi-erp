@@ -309,11 +309,11 @@ const calcForm = reactive({
 
 async function onCreateDeclaration() {
   if (!declForm.sales_order_id) {
-    msg.warning('legacyNotice119'));
+    msg.warning('legacyNotice119');
     return;
   }
   if (!declForm.declaration_no || !declForm.export_date) {
-    msg.warning('legacyNotice104'));
+    msg.warning('legacyNotice104');
     return;
   }
   const declInvalid =
@@ -331,13 +331,13 @@ async function onCreateDeclaration() {
     total_amount: Number(declForm.total_amount ?? 0),
     exchange_rate: Number(declForm.exchange_rate ?? 1),
   });
-  msg.success('legacyNotice73'));
+  msg.success('legacyNotice73');
   declDialogVisible.value = false;
 }
 
 async function onVerifyDocs() {
   if (!verifyOrderId.value) {
-    msg.warning('legacyNotice119'));
+    msg.warning('legacyNotice119');
     return;
   }
   const res = await verifyDocumentsCompleteness(verifyOrderId.value);
@@ -346,7 +346,7 @@ async function onVerifyDocs() {
 
 async function onCalcRefund() {
   if (!calcForm.export_sales_amount || !calcForm.refund_rate) {
-    msg.warning('legacyNotice97'));
+    msg.warning('legacyNotice97');
     return;
   }
   const res = await calculateRefund({
@@ -369,7 +369,7 @@ const quotationIdField = useNumberField(
 
 async function onLoadPriceComposition() {
   if (!quotationId.value) {
-    msg.warning('legacyNotice103'));
+    msg.warning('legacyNotice103');
     return;
   }
   incotermResult.value = JSON.stringify(await getPriceComposition(quotationId.value), null, 2);

@@ -313,7 +313,7 @@ async function onProvision() {
       period_year: Number(provisionForm.period_year),
       period_month: Number(provisionForm.period_month),
     });
-    msg.success('legacyNotice88'));
+    msg.success('legacyNotice88');
     provisionVisible.value = false;
     await load();
   } finally {
@@ -324,14 +324,14 @@ async function onProvision() {
 async function onConfirm(row: BadDebt) {
   await ElMessageBox.confirm('确认该坏账计提？', '确认');
   await confirmBadDebt(row.id);
-  msg.success('legacyNotice62'));
+  msg.success('legacyNotice62');
   await load();
 }
 
 async function onReverse(row: BadDebt) {
   await ElMessageBox.confirm('确认冲销该坏账？', '冲销确认');
   await reverseBadDebt(row.id);
-  msg.success('legacyNotice53'));
+  msg.success('legacyNotice53');
   await load();
 }
 
@@ -368,7 +368,7 @@ async function onCancelTask(row: CollectionTask) {
     }
   );
   await cancelCollectionTask(row.id, { cancel_reason: value.trim() });
-  msg.success('legacyNotice56'));
+  msg.success('legacyNotice56');
   await load();
 }
 

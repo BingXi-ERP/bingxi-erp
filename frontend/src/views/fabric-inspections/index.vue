@@ -540,7 +540,7 @@ async function onCreate() {
       fabric_width_inches: form.fabric_width_inches ?? undefined,
       remarks: form.remarks || undefined,
     });
-    msg.success('legacyNotice143'));
+    msg.success('legacyNotice143');
     dialogVisible.value = false;
     await load();
   } catch (e) {
@@ -581,7 +581,7 @@ async function onSave() {
         fabric_width_inches: form.fabric_width_inches ?? undefined,
         remarks: form.remarks || undefined,
       });
-      msg.success('legacyNotice144'));
+      msg.success('legacyNotice144');
       dialogVisible.value = false;
       editingId.value = null;
       await load();
@@ -657,7 +657,7 @@ async function removeDefect(row: Record<string, unknown>) {
   }
   try {
     await deleteFabricDefect(row.id as number);
-    msg.success('legacyNotice81'));
+    msg.success('legacyNotice81');
     if (detailRow.value?.id) await openDetail({ id: detailRow.value.id } as FabricInspection);
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
@@ -783,7 +783,7 @@ async function onRollSubmit() {
       roll_width,
       roll_gram_weight,
     });
-    msg.success('legacyNotice69'));
+    msg.success('legacyNotice69');
     rollVisible.value = false;
     await load();
   } catch (e) {
@@ -964,7 +964,7 @@ function openDefect(row: FabricInspection) {
 
 async function onDefectSubmit() {
   if (!defectTargetId.value) {
-    msg.warning('legacyNotice128'));
+    msg.warning('legacyNotice128');
     return;
   }
   if (
@@ -972,7 +972,7 @@ async function onDefectSubmit() {
     defectForm.position_yards == null ||
     defectForm.defect_length_inches == null
   ) {
-    msg.warning('legacyNotice110'));
+    msg.warning('legacyNotice110');
     return;
   }
   defectSaving.value = true;
@@ -988,7 +988,7 @@ async function onDefectSubmit() {
       is_half_width: defectForm.is_half_width || undefined,
       description: defectForm.description || undefined,
     });
-    msg.success('legacyNotice82'));
+    msg.success('legacyNotice82');
     defectVisible.value = false;
     await load();
   } catch (e) {
@@ -1010,7 +1010,7 @@ function onGrade(row: FabricInspection) {
 async function onGradeSubmit() {
   if (gradingId.value === null) return;
   if (!gradeForm.inspected_yards) {
-    msg.warning('legacyNotice107'));
+    msg.warning('legacyNotice107');
     return;
   }
   saving.value = true;
@@ -1022,7 +1022,7 @@ async function onGradeSubmit() {
       inspected_yards: gradeForm.inspected_yards,
       qualification_rate: gradeForm.qualification_rate ?? undefined,
     });
-    msg.success('legacyNotice49'));
+    msg.success('legacyNotice49');
     gradeVisible.value = false;
     await load();
   } catch (e) {
@@ -1043,7 +1043,7 @@ async function onClose(row: FabricInspection) {
   }
   try {
     await closeFabricInspection(row.id);
-    msg.success('legacyNotice52'));
+    msg.success('legacyNotice52');
     await load();
   } catch (e) {
     ElMessage.error(
@@ -1061,7 +1061,7 @@ async function onDelete(row: FabricInspection) {
   }
   try {
     await deleteFabricInspection(row.id);
-    msg.success('legacyNotice55'));
+    msg.success('legacyNotice55');
     await load();
   } catch (e) {
     ElMessage.error(

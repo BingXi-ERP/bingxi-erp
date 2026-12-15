@@ -233,7 +233,7 @@ async function loadCategory() {
     const res = await getSalesByCategory();
     categories.value = unwrapBi(res);
   } catch (e) {
-    msg.error('legacyNotice87'));
+    msg.error('legacyNotice87');
     logger.error('获取品类统计失败', e);
   } finally {
     categoryLoading.value = false;
@@ -310,17 +310,17 @@ function parseFilters(): Record<string, unknown> | null {
   try {
     const parsed = JSON.parse(multiForm.filters || '{}');
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-    msg.warning('legacyNotice130'));
+    msg.warning('legacyNotice130');
     return null;
   } catch {
-    msg.warning('legacyNotice129'));
+    msg.warning('legacyNotice129');
     return null;
   }
 }
 
 async function runSlice() {
   if (!multiForm.dimension) {
-    msg.warning('legacyNotice123'));
+    msg.warning('legacyNotice123');
     return;
   }
   const filters = parseFilters();
@@ -329,7 +329,7 @@ async function runSlice() {
     const res = await postSlice(multiForm.dimension, filters);
     multiResult.value = JSON.stringify(res.data, null, 2);
   } catch (e) {
-    msg.error('legacyNotice14'));
+    msg.error('legacyNotice14');
     logger.error('切片查询失败', e);
   }
 }
@@ -341,35 +341,35 @@ async function runDice() {
     const res = await postDice(filters);
     multiResult.value = JSON.stringify(res.data, null, 2);
   } catch (e) {
-    msg.error('legacyNotice13'));
+    msg.error('legacyNotice13');
     logger.error('切块查询失败', e);
   }
 }
 
 async function runRollup() {
   if (!rollupForm.from || !rollupForm.to) {
-    msg.warning('legacyNotice122'));
+    msg.warning('legacyNotice122');
     return;
   }
   try {
     const res = await postRollup(rollupForm.from, rollupForm.to);
     multiResult.value = JSON.stringify(res.data, null, 2);
   } catch (e) {
-    msg.error('legacyNotice5'));
+    msg.error('legacyNotice5');
     logger.error('上卷查询失败', e);
   }
 }
 
 async function runPivot() {
   if (!pivotForm.row || !pivotForm.col || !pivotForm.measure) {
-    msg.warning('legacyNotice115'));
+    msg.warning('legacyNotice115');
     return;
   }
   try {
     const res = await postPivot(pivotForm.row, pivotForm.col, pivotForm.measure);
     multiResult.value = JSON.stringify(res.data, null, 2);
   } catch (e) {
-    msg.error('legacyNotice134'));
+    msg.error('legacyNotice134');
     logger.error('透视查询失败', e);
   }
 }

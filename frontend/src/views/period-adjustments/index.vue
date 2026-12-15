@@ -357,7 +357,7 @@ const loadList = async () => {
     total.value =
       res.data && !Array.isArray(res.data) ? (res.data.total ?? 0) : adjustmentList.value.length;
   } catch {
-    msg.error('legacyNotice31'));
+    msg.error('legacyNotice31');
   } finally {
     loading.value = false;
   }
@@ -431,11 +431,11 @@ const submitCreate = async () => {
         amount: formData.amount,
         remarks: formData.remarks || undefined,
       });
-      msg.success('legacyNotice77'));
+      msg.success('legacyNotice77');
       createVisible.value = false;
       await loadList();
     } catch {
-      msg.error('legacyNotice76'));
+      msg.error('legacyNotice76');
     } finally {
       submitLoading.value = false;
     }

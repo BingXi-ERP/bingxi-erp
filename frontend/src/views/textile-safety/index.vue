@@ -341,7 +341,7 @@ async function loadList() {
     rows.value = data.items;
     total.value = data.total;
   } catch {
-    msg.error('legacyNotice35'));
+    msg.error('legacyNotice35');
   } finally {
     loading.value = false;
   }
@@ -361,7 +361,7 @@ async function submitCreate() {
       batch_no: createForm.batch_no?.trim() ? createForm.batch_no.trim() : null,
       remarks: createForm.remarks?.trim() ? createForm.remarks.trim() : null,
     });
-    msg.success('legacyNotice133'));
+    msg.success('legacyNotice133');
     createVisible.value = false;
     await loadList();
   } catch (e: unknown) {

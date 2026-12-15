@@ -237,7 +237,7 @@ const handleSavePermit = async () => {
     !permitForm.expiry_date ||
     !permitForm.issuing_authority
   ) {
-    msg.warning('legacyNotice112'));
+    msg.warning('legacyNotice112');
     return;
   }
   permitSaving.value = true;
@@ -253,7 +253,7 @@ const handleSavePermit = async () => {
       capacity_unit: permitForm.capacity_unit || undefined,
       remarks: permitForm.remarks || undefined,
     });
-    msg.success('legacyNotice92'));
+    msg.success('legacyNotice92');
     permitDialogVisible.value = false;
     await loadPermits();
   } finally {
@@ -270,7 +270,7 @@ const handleRevoke = async (row: Record<string, unknown>) => {
   }
   try {
     await revokePollutionPermit(row.id as number);
-    msg.success('legacyNotice59'));
+    msg.success('legacyNotice59');
     await loadPermits();
   } catch (e) {
     ElMessage.error((e as Error).message || '撤销失败');
@@ -337,7 +337,7 @@ const openCreateRecord = () => {
 
 const handleSaveRecord = async () => {
   if (!recordForm.monitoring_point || !recordForm.pollutant_name || !recordForm.monitoring_time) {
-    msg.warning('legacyNotice111'));
+    msg.warning('legacyNotice111');
     return;
   }
   const valueInvalid =
@@ -362,7 +362,7 @@ const handleSaveRecord = async () => {
       equipment_id: recordForm.equipment_id ?? undefined,
       remarks: recordForm.remarks || undefined,
     });
-    msg.success('legacyNotice84'));
+    msg.success('legacyNotice84');
     recordDialogVisible.value = false;
     await loadRecords();
   } finally {

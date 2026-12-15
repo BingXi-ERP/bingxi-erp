@@ -173,11 +173,11 @@ async function handleBatchCreate() {
   try {
     requests = JSON.parse(batchText.value || '[]');
   } catch {
-    msg.warning('legacyNotice4'));
+    msg.warning('legacyNotice4');
     return;
   }
   if (!Array.isArray(requests) || requests.length === 0 || requests.length > 20) {
-    msg.warning('legacyNotice95'));
+    msg.warning('legacyNotice95');
     return;
   }
   batchSaving.value = true;

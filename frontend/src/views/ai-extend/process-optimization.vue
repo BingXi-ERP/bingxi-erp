@@ -97,11 +97,11 @@ async function handleBatchCreate() {
   try {
     requests = JSON.parse(batchText.value || '[]');
   } catch {
-    msg.warning('legacyNotice4'));
+    msg.warning('legacyNotice4');
     return;
   }
   if (!Array.isArray(requests) || requests.length === 0) {
-    msg.warning('legacyNotice117'));
+    msg.warning('legacyNotice117');
     return;
   }
   batchSaving.value = true;

@@ -493,7 +493,7 @@ const loadList = async () => {
     });
     declarationList.value = unwrapList(res.data);
   } catch {
-    msg.error('legacyNotice34'));
+    msg.error('legacyNotice34');
   } finally {
     loading.value = false;
   }
@@ -554,11 +554,11 @@ const submitCreate = async () => {
         input_vat_amount: createForm.input_vat_amount,
         carryforward_from_prev: createForm.carryforward_from_prev ?? 0,
       });
-      msg.success('legacyNotice132'));
+      msg.success('legacyNotice132');
       createVisible.value = false;
       await loadList();
     } catch {
-      msg.error('legacyNotice131'));
+      msg.error('legacyNotice131');
     } finally {
       submitLoading.value = false;
     }
@@ -590,10 +590,10 @@ const submitDeclaration = async () => {
         customs_code: declarationForm.customs_code || undefined,
         remarks: declarationForm.remarks || undefined,
       });
-      msg.success('legacyNotice72'));
+      msg.success('legacyNotice72');
       declarationVisible.value = false;
     } catch {
-      msg.error('legacyNotice71'));
+      msg.error('legacyNotice71');
     } finally {
       submitLoading.value = false;
     }
@@ -606,7 +606,7 @@ const submitCalc = async () => {
     calcForm.refund_rate === undefined ||
     calcForm.input_vat_amount === undefined
   ) {
-    msg.warning('legacyNotice120'));
+    msg.warning('legacyNotice120');
     return;
   }
   submitLoading.value = true;
@@ -619,7 +619,7 @@ const submitCalc = async () => {
     });
     calcResult.value = res.data;
   } catch {
-    msg.error('legacyNotice9'));
+    msg.error('legacyNotice9');
   } finally {
     submitLoading.value = false;
   }
@@ -632,7 +632,7 @@ const submitVerify = async () => {
     const res = await verifyDocumentsCompleteness(verifyOrderId.value);
     verifyResult.value = Boolean(res.data?.documents_complete);
   } catch {
-    msg.error('legacyNotice40'));
+    msg.error('legacyNotice40');
   } finally {
     submitLoading.value = false;
   }

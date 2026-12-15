@@ -81,7 +81,7 @@ async function handleApply() {
       feedback_score: score ? Number(score) : undefined,
       feedback_remark: remark || undefined,
     });
-    msg.success('legacyNotice57'));
+    msg.success('legacyNotice57');
     await load();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '应用失败');
@@ -97,7 +97,7 @@ const historyItems = ref<AiProcessOptimization[]>([]);
 
 async function handleHistoryQuery() {
   if (!model.value?.color_no) {
-    msg.warning('legacyNotice66'));
+    msg.warning('legacyNotice66');
     return;
   }
   try {

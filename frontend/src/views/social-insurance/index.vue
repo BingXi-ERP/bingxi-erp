@@ -215,7 +215,7 @@ async function load() {
 
 async function onCreate() {
   if (!form.worker_id || !form.base_amount) {
-    msg.warning('legacyNotice99'));
+    msg.warning('legacyNotice99');
     return;
   }
   const invalid =
@@ -237,7 +237,7 @@ async function onCreate() {
       payment_date: form.payment_date || undefined,
       remarks: form.remarks || undefined,
     });
-    msg.success('legacyNotice41'));
+    msg.success('legacyNotice41');
     dialogVisible.value = false;
     await load();
   } finally {
@@ -250,18 +250,18 @@ async function onMarkPaid(row: SocialInsurance) {
     inputValue: new Date().toISOString().slice(0, 10),
   });
   if (!value) {
-    msg.warning('legacyNotice114'));
+    msg.warning('legacyNotice114');
     return;
   }
   await markInsurancePaid(row.id, { payment_date: value });
-  msg.success('legacyNotice61'));
+  msg.success('legacyNotice61');
   await load();
 }
 
 async function onCancel(row: SocialInsurance) {
   await ElMessageBox.confirm('确认取消该参保记录？', '确认');
   await cancelInsurance(row.id);
-  msg.success('legacyNotice56'));
+  msg.success('legacyNotice56');
   await load();
 }
 

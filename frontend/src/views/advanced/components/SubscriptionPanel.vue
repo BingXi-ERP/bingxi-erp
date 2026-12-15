@@ -394,7 +394,7 @@ const handleSave = async () => {
         export_format: subForm.export_format,
         is_enabled: subForm.is_enabled,
       });
-      msg.success('legacyNotice91'));
+      msg.success('legacyNotice91');
     } else {
       // parameters/is_enabled 为后端可选字段，本表单不采集，不发送（避免死键）
       await createSubscription({
@@ -404,7 +404,7 @@ const handleSave = async () => {
         recipients,
         export_format: subForm.export_format,
       });
-      msg.success('legacyNotice89'));
+      msg.success('legacyNotice89');
     }
     subDialogVisible.value = false;
     await loadSubscriptions();
@@ -437,7 +437,7 @@ const handleSendNow = async (row: ReportSubscription) => {
   }
   try {
     await sendSubscriptionNow(row.id);
-    msg.success('legacyNotice65'));
+    msg.success('legacyNotice65');
     await loadSubscriptions();
   } catch (e) {
     ElMessage.error((e as Error).message || '发送失败');
@@ -453,7 +453,7 @@ const handleDelete = async (row: ReportSubscription) => {
   }
   try {
     await deleteSubscription(row.id);
-    msg.success('legacyNotice90'));
+    msg.success('legacyNotice90');
     await loadSubscriptions();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
@@ -496,7 +496,7 @@ const previewRows = computed<string[][]>(() =>
 async function loadPreview() {
   const id = Number(previewTemplateId.value);
   if (!id) {
-    msg.warning('legacyNotice125'));
+    msg.warning('legacyNotice125');
     return;
   }
   previewLoading.value = true;

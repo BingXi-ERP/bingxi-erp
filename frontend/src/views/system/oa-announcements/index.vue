@@ -531,7 +531,7 @@ const handleArchive = async (row: OaAnnouncement) => {
   try {
     await ElMessageBox.confirm('确认归档该公告？', '归档确认', { type: 'warning' });
     await archiveOaAnnouncement(row.id!);
-    msg.success('legacyNotice10'));
+    msg.success('legacyNotice10');
     fetchList();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '归档失败');
@@ -544,7 +544,7 @@ const handleDelete = async (row: OaAnnouncement) => {
       type: 'warning',
     });
     await deleteOaAnnouncement(row.id!);
-    msg.success('legacyNotice17'));
+    msg.success('legacyNotice17');
     fetchList();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');

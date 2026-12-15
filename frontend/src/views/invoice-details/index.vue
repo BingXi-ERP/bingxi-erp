@@ -256,7 +256,7 @@ const loadList = async () => {
     const res = await getFinanceInvoiceList();
     invoiceList.value = unwrapList(res.data);
   } catch {
-    msg.error('legacyNotice24'));
+    msg.error('legacyNotice24');
   } finally {
     loading.value = false;
   }
@@ -324,7 +324,7 @@ const handleDetail = async (row: FinanceInvoice) => {
     const res = await getFinanceInvoice(row.id);
     if (res.data) detailRow.value = res.data;
   } catch {
-    msg.error('legacyNotice25'));
+    msg.error('legacyNotice25');
   }
 };
 
@@ -343,11 +343,11 @@ const submitCreate = async () => {
         tax_amount: Number(formData.tax_amount),
         total_amount: Number(formData.total_amount),
       });
-      msg.success('legacyNotice43'));
+      msg.success('legacyNotice43');
       createVisible.value = false;
       await loadList();
     } catch {
-      msg.error('legacyNotice42'));
+      msg.error('legacyNotice42');
     } finally {
       submitLoading.value = false;
     }

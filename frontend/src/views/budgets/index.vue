@@ -377,7 +377,7 @@ const loadVersions = async (row: BudgetItem) => {
     versionMap.value = { ...versionMap.value, [row.id]: versions };
   } catch {
     versionMap.value = { ...versionMap.value, [row.id]: [] };
-    msg.error('legacyNotice28'));
+    msg.error('legacyNotice28');
   } finally {
     versionLoadingMap.value = { ...versionLoadingMap.value, [row.id]: false };
   }
@@ -403,7 +403,7 @@ const loadList = async () => {
     total.value =
       res.data && !Array.isArray(res.data) ? (res.data.total ?? 0) : budgetList.value.length;
   } catch {
-    msg.error('legacyNotice39'));
+    msg.error('legacyNotice39');
   } finally {
     loading.value = false;
   }
@@ -497,11 +497,11 @@ const submitCreate = async () => {
         planned_amount: Number(formData.planned_amount).toFixed(2),
         remark: formData.remark || undefined,
       });
-      msg.success('legacyNotice142'));
+      msg.success('legacyNotice142');
       createVisible.value = false;
       await loadList();
     } catch {
-      msg.error('legacyNotice141'));
+      msg.error('legacyNotice141');
     } finally {
       submitLoading.value = false;
     }
@@ -516,11 +516,11 @@ const handleDelete = async (row: BudgetItem) => {
       type: 'warning',
     });
     await deleteBudget(row.id);
-    msg.success('legacyNotice17'));
+    msg.success('legacyNotice17');
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    msg.error('legacyNotice16'));
+    msg.error('legacyNotice16');
   }
 };
 

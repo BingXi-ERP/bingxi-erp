@@ -529,7 +529,7 @@ async function load() {
   try {
     detail.value = await getSubmission(props.submissionId);
   } catch {
-    msg.error('legacyNotice36'));
+    msg.error('legacyNotice36');
   } finally {
     loading.value = false;
   }
@@ -566,7 +566,7 @@ function openCheckDialog() {
 
 async function submitCheck() {
   if (!checkForm.item_code) {
-    msg.warning('legacyNotice127'));
+    msg.warning('legacyNotice127');
     return;
   }
   const row: ChildCheckRowBody = {
@@ -578,7 +578,7 @@ async function submitCheck() {
   };
   try {
     await upsertChildChecks(props.submissionId, [row]);
-    msg.success('legacyNotice79'));
+    msg.success('legacyNotice79');
     checkDialogVisible.value = false;
     await load();
   } catch (e: unknown) {
@@ -623,7 +623,7 @@ async function submitReport() {
   if (!valid) return;
   try {
     await createReport({ ...reportForm });
-    msg.success('legacyNotice74'));
+    msg.success('legacyNotice74');
     reportDialogVisible.value = false;
     await load();
     emit('changed');
@@ -672,7 +672,7 @@ async function submitResults() {
   if (!resultsReportId.value) return;
   const rows = resultRows.value.filter(r => r.item_code);
   if (rows.length === 0) {
-    msg.warning('legacyNotice86'));
+    msg.warning('legacyNotice86');
     return;
   }
   for (const r of rows) {
@@ -698,7 +698,7 @@ async function submitResults() {
         test_method: r.test_method || null,
       }))
     );
-    msg.success('legacyNotice50'));
+    msg.success('legacyNotice50');
     resultsDialogVisible.value = false;
     await load();
   } catch (e: unknown) {

@@ -235,7 +235,7 @@ async function load() {
 
 async function onSave() {
   if (!form.chemical_code || !form.chemical_name || !form.chemical_type) {
-    msg.warning('legacyNotice113'));
+    msg.warning('legacyNotice113');
     return;
   }
   saving.value = true;
@@ -249,10 +249,10 @@ async function onSave() {
     };
     if (editingId.value) {
       await updateChemical(editingId.value, payload);
-      msg.success('legacyNotice60'));
+      msg.success('legacyNotice60');
     } else {
       await createChemical(payload);
-      msg.success('legacyNotice54'));
+      msg.success('legacyNotice54');
     }
     dialogVisible.value = false;
     editingId.value = null;
@@ -275,7 +275,7 @@ function onEdit(row: Chemical) {
 async function onDelete(row: Chemical) {
   await ElMessageBox.confirm(`确认删除 ${row.chemical_name}？`, '删除确认');
   await deleteChemical(row.id);
-  msg.success('legacyNotice55'));
+  msg.success('legacyNotice55');
   await load();
 }
 
@@ -310,7 +310,7 @@ const loadLots = async () => {
 
 const onSaveLot = async () => {
   if (!lotForm.lot_no || !lotForm.chemical_code) {
-    msg.warning('legacyNotice70'));
+    msg.warning('legacyNotice70');
     return;
   }
   lotSaving.value = true;
@@ -320,7 +320,7 @@ const onSaveLot = async () => {
     } else {
       await createChemicalLot(lotForm);
     }
-    msg.success('legacyNotice8'));
+    msg.success('legacyNotice8');
     lotDialogVisible.value = false;
     loadLots();
   } catch (e) {
@@ -349,7 +349,7 @@ const onDeleteLot = async (row: Record<string, unknown>) => {
   }
   try {
     await deleteChemicalLot(Number(row.id));
-    msg.success('legacyNotice17'));
+    msg.success('legacyNotice17');
     loadLots();
   } catch (e) {
     ElMessage.error((e as Error).message || '删除失败');
@@ -378,7 +378,7 @@ const loadCategories = async () => {
 
 const onSaveCategory = async () => {
   if (!categoryForm.name) {
-    msg.warning('legacyNotice12'));
+    msg.warning('legacyNotice12');
     return;
   }
   categorySaving.value = true;
@@ -388,7 +388,7 @@ const onSaveCategory = async () => {
     } else {
       await createChemicalCategory(categoryForm);
     }
-    msg.success('legacyNotice8'));
+    msg.success('legacyNotice8');
     categoryDialogVisible.value = false;
     loadCategories();
   } catch (e) {
@@ -414,7 +414,7 @@ const onDeleteCategory = async (row: Record<string, unknown>) => {
   }
   try {
     await deleteChemicalCategory(Number(row.id));
-    msg.success('legacyNotice17'));
+    msg.success('legacyNotice17');
     loadCategories();
   } catch (e) {
     ElMessage.error((e as Error).message || '删除失败');

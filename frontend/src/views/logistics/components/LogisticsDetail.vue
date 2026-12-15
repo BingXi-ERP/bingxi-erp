@@ -254,7 +254,7 @@ const openEventDialog = () => {
 
 const handleSaveEvent = async () => {
   if (!props.detail?.id || !eventForm.description || !eventForm.event_time) {
-    msg.warning('legacyNotice96'));
+    msg.warning('legacyNotice96');
     return;
   }
   eventSaving.value = true;
@@ -266,7 +266,7 @@ const handleSaveEvent = async () => {
       event_type: eventForm.event_type,
       data_source: 'manual',
     });
-    msg.success('legacyNotice6'));
+    msg.success('legacyNotice6');
     eventDialogVisible.value = false;
     await fetchEvents();
   } catch (e) {
@@ -286,7 +286,7 @@ const handleLinkPo = async () => {
   linkSaving.value = true;
   try {
     await linkPurchaseOrder(props.detail.id, { po_id: linkPoId.value });
-    msg.success('legacyNotice51'));
+    msg.success('legacyNotice51');
     linkPoVisible.value = false;
   } catch (e) {
     ElMessage.error((e as Error).message || '关联失败');

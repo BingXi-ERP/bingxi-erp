@@ -169,7 +169,7 @@ const loadList = async () => {
     inspectionList.value = unwrapList(data);
     total.value = Array.isArray(data) ? data.length : (data?.total ?? 0);
   } catch {
-    msg.error('legacyNotice26'));
+    msg.error('legacyNotice26');
   } finally {
     loading.value = false;
   }

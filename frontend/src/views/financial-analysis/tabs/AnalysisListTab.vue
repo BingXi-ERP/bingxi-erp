@@ -511,7 +511,7 @@ const indicatorForm = reactive({
 
 const handleSaveIndicator = async () => {
   if (!indicatorForm.name || !indicatorForm.formula) {
-    msg.warning('legacyNotice105'));
+    msg.warning('legacyNotice105');
     return;
   }
   indicatorSaving.value = true;
