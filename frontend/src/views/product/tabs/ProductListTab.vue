@@ -145,7 +145,7 @@
                 <dd>
                   <el-tag v-if="row.category_name" type="info" size="small">{{
                     row.category_name
-                  }}</StatusTag>
+                  }}</el-tag>
                   <span v-else>-</span>
                 </dd>
               </div>
@@ -166,7 +166,7 @@
                         ? t('product.productListTab.statusActive')
                         : t('product.productListTab.statusInactive')
                     }}
-                  </StatusTag>
+                  </el-tag>
                 </dd>
               </div>
             </dl>
@@ -230,7 +230,7 @@
           <template #default="{ row }">
             <el-tag v-if="row.category_name" type="info" size="small">{{
               row.category_name
-            }}</StatusTag>
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column
@@ -275,7 +275,7 @@
                   ? t('product.productListTab.statusActive')
                   : t('product.productListTab.statusInactive')
               }}
-            </StatusTag>
+            </el-tag>
           </template>
         </el-table-column>
         <el-table-column :label="t('product.productListTab.colActions')" width="260" fixed="right">

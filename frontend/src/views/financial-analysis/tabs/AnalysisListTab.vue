@@ -100,7 +100,7 @@
           width="120"
         >
           <template #default="{ row }">
-            <el-tag size="small">{{ getReportTypeLabel(row.indicator_type) }}</StatusTag>
+            <el-tag size="small">{{ getReportTypeLabel(row.indicator_type) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column

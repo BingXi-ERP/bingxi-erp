@@ -149,7 +149,7 @@
                 <dd>
                   <el-tag :type="getPriorityType(row.priority ?? '')">{{
                     getPriorityLabel(row.priority ?? '')
-                  }}</StatusTag>
+                  }}</el-tag>
                 </dd>
               </div>
               <div class="field">
@@ -265,7 +265,7 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag>{{ getSourceLabel(row.lead_source) }}</StatusTag>
+            <el-tag>{{ getSourceLabel(row.lead_source) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column
@@ -277,7 +277,7 @@
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.lead_status)">{{
               getStatusLabel(row.lead_status)
-            }}</StatusTag>
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column
@@ -289,7 +289,7 @@
           <template #default="{ row }">
             <el-tag :type="getPriorityType(row.priority)">{{
               getPriorityLabel(row.priority)
-            }}</StatusTag>
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column

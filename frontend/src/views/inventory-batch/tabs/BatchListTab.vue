@@ -85,7 +85,7 @@
               <div class="field">
                 <dt>{{ t('inventoryBatch.batchListTab.colGrade') }}</dt>
                 <dd>
-                  <el-tag :type="gradeTagType(row.grade)">{{ gradeLabel(row.grade) }}</StatusTag>
+                  <el-tag :type="gradeTagType(row.grade)">{{ gradeLabel(row.grade) }}</el-tag>
                 </dd>
               </div>
               <div class="field">
@@ -184,7 +184,7 @@
           width="100"
         >
           <template #default="{ row }">
-            <el-tag :type="gradeTagType(row.grade)">{{ gradeLabel(row.grade) }}</StatusTag>
+            <el-tag :type="gradeTagType(row.grade)">{{ gradeLabel(row.grade) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column

@@ -37,7 +37,7 @@
                 <dd>
                   <el-tag v-if="row.grade" :type="gradeTagType(row.grade)" size="small">
                     {{ gradeLabel(row.grade) }}
-                  </StatusTag>
+                  </el-tag>
                 </dd>
               </div>
               <div class="field">
@@ -95,7 +95,7 @@
           <template #default="{ row }">
             <el-tag v-if="row.grade" :type="gradeTagType(row.grade)" size="small">
               {{ gradeLabel(row.grade) }}
-            </StatusTag>
+            </el-tag>
           </template>
         </el-table-column>
         <el-table-column
