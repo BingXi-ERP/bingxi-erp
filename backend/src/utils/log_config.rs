@@ -5,6 +5,7 @@ use tracing_appender::non_blocking::{NonBlocking, WorkerGuard};
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::{
     Registry,
+    filter::{LevelFilter, Targets},
     layer::{Layer, SubscriberExt},
     util::SubscriberInitExt,
 };
@@ -112,11 +113,15 @@ fn create_env_filter(config: &LogConfig) -> tracing_subscriber::EnvFilter {
 fn create_main_layers(
     log_dir: &Path,
 ) -> Result<(BoxedLayer, BoxedLayer), Box<dyn std::error::Error>> {
+    // 运行日志（bingxi_backend.log / error.log）只记 ERROR：
+    // 用户口径——成品部署包的日常运行日志占用曾超过业务本身，默认不记 info 级运行流水，
+    // 只保留错误。用户操作审计（audit/security/performance 目录）各走独立 target 层，
+    // 不受此限。per-layer filter 只作用于本层，不影响审计层与 console。
     let main_appender = RollingFileAppender::new(Rotation::DAILY, log_dir, "bingxi_backend.log");
     let error_appender = RollingFileAppender::new(Rotation::DAILY, log_dir, "error.log");
 
     // V15 P1 20.8-A：文件层使用 JSON 格式，便于 ELK/Loki 直接索引结构化字段
-    let main_layer = tracing_subscriber::fmt::layer()
+    let main_layer: BoxedLayer = tracing_subscriber::fmt::layer()
         .with_writer(to_non_blocking(main_appender))
         .with_ansi(false)
         .with_target(true)
@@ -124,13 +129,15 @@ fn create_main_layers(
         .with_file(false)
         .with_line_number(false)
         .json()
+        .with_filter(LevelFilter::ERROR)
         .boxed();
 
-    let error_layer = tracing_subscriber::fmt::layer()
+    let error_layer: BoxedLayer = tracing_subscriber::fmt::layer()
         .with_writer(to_non_blocking(error_appender))
         .with_ansi(false)
         .with_target(true)
         .json()
+        .with_filter(LevelFilter::ERROR)
         .boxed();
 
     Ok((main_layer, error_layer))
@@ -147,30 +154,42 @@ fn create_audit_layers(log_dir: &Path) -> Result<BoxedLayer, Box<dyn std::error:
     let business_appender =
         RollingFileAppender::new(Rotation::DAILY, &audit_dir, "business_audit.log");
 
-    // V15 P1 20.8-A：审计层使用 JSON 格式，便于 ELK/Loki 直接索引结构化字段
+    // per-layer filter：每个审计文件只收自己的 target。原实现无 filter，全局 info
+    // 让每条运行日志写进全部 4 个审计文件（一日志多份复制，磁盘占用放大数倍）。
+    // 用户操作审计事件 target 全集：financial_audit / business_audit / crm_audit /
+    // ai_audit / security_audit / security_audit_detail（permission/database 审计走 DB 表，
+    // 无 tracing 事件，对应文件保留但不收运行日志）。
     let financial_layer: BoxedLayer = tracing_subscriber::fmt::layer()
         .with_writer(to_non_blocking(financial_appender))
         .with_ansi(false)
         .with_target(true)
         .json()
+        .with_filter(Targets::new().with_target("financial_audit", LevelFilter::INFO))
         .boxed();
     let permission_layer: BoxedLayer = tracing_subscriber::fmt::layer()
         .with_writer(to_non_blocking(permission_appender))
         .with_ansi(false)
         .with_target(true)
         .json()
+        .with_filter(Targets::new().with_target("permission_audit", LevelFilter::INFO))
         .boxed();
     let database_layer: BoxedLayer = tracing_subscriber::fmt::layer()
         .with_writer(to_non_blocking(database_appender))
         .with_ansi(false)
         .with_target(true)
         .json()
+        .with_filter(Targets::new().with_target("database_audit", LevelFilter::INFO))
         .boxed();
+    let business_targets = Targets::new()
+        .with_target("business_audit", LevelFilter::INFO)
+        .with_target("crm_audit", LevelFilter::INFO)
+        .with_target("ai_audit", LevelFilter::INFO);
     let business_layer: BoxedLayer = tracing_subscriber::fmt::layer()
         .with_writer(to_non_blocking(business_appender))
         .with_ansi(false)
         .with_target(true)
         .json()
+        .with_filter(business_targets)
         .boxed();
 
     Ok(vec![
@@ -211,12 +230,17 @@ fn create_security_layer(log_dir: &Path) -> Result<BoxedLayer, Box<dyn std::erro
     let security_appender =
         RollingFileAppender::new(Rotation::DAILY, &security_dir, "security_audit.log");
 
-    // V15 P1 20.8-A：安全层使用 JSON 格式
+    // 安全层只收安全审计 target（登录/越权/配置变更），不再全量收运行日志
     Ok(tracing_subscriber::fmt::layer()
         .with_writer(to_non_blocking(security_appender))
         .with_ansi(false)
         .with_target(true)
         .json()
+        .with_filter(
+            Targets::new()
+                .with_target("security_audit", LevelFilter::INFO)
+                .with_target("security_audit_detail", LevelFilter::INFO),
+        )
         .boxed())
 }
 
