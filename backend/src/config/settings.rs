@@ -156,6 +156,18 @@ pub struct DatabaseConfig {
     pub username: String,
     pub password: String,
     pub max_connections: u32,
+    /// 连接池最小连接数（可选，默认 5；99 并发下预热连接减少首次获取延迟）
+    #[serde(default)]
+    pub min_connections: Option<u32>,
+    /// 获取连接超时秒数（可选，默认 10）
+    #[serde(default)]
+    pub acquire_timeout_secs: Option<u64>,
+    /// 空闲连接回收秒数（可选，默认 300）
+    #[serde(default)]
+    pub idle_timeout_secs: Option<u64>,
+    /// 连接最大存活秒数（可选，默认 1800）
+    #[serde(default)]
+    pub max_lifetime_secs: Option<u64>,
 }
 
 /// 认证配置（派生 `Default` 支持 `#[serde(default)]`）。
