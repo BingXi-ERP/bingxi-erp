@@ -109,12 +109,14 @@ impl CustomOrderCrudService {
         let active = Self::build_custom_order_active(order_no, dto, user_id, now);
         let result = active.insert(&txn).await?;
 
-        // 6. 自动生成 5 阶段工艺节点
-        for (node_type, node_name, sequence) in default_process_nodes() {
-            let node =
-                Self::build_process_node_active(result.id, node_type, node_name, sequence, now);
-            node.insert(&txn).await?;
-        }
+        // 6. 自动生成 5 阶段工艺节点（一次 insert_many，替代逐条 INSERT）
+        let nodes: Vec<_> = default_process_nodes()
+            .into_iter()
+            .map(|(node_type, node_name, sequence)| {
+                Self::build_process_node_active(result.id, node_type, node_name, sequence, now)
+            })
+            .collect();
+        NodeEntity::insert_many(nodes).exec(&txn).await?;
 
         // 7. 提交事务
         txn.commit().await?;

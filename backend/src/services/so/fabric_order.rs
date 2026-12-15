@@ -206,10 +206,15 @@ impl SalesService {
         )
         .await?;
 
-        for item in &req.items {
-            let order_item = Self::build_fabric_order_item_active_model(item, created_order.id);
-            order_item.insert(&txn).await?;
-        }
+        // 明细一次批量插入（替代逐条 INSERT，同 so/order_crud.rs insert_many 范式）
+        let order_items: Vec<_> = req
+            .items
+            .iter()
+            .map(|item| Self::build_fabric_order_item_active_model(item, created_order.id))
+            .collect();
+        sales_order_item::Entity::insert_many(order_items)
+            .exec(&txn)
+            .await?;
 
         txn.commit().await?;
         Ok(created_order)

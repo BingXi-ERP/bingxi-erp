@@ -36,8 +36,8 @@
    `pending/in_review/completed` 且**没有** `in_progress`）；中文词表（`合格/待检/不合格`、`一等品/二等品/等外品`、
    `正常/报废/已删除`、`待检/合格/不合格`）**禁止英文化**。比较点与门控值必须和写入值逐字符相同。
 3. **列表要显示名称只有一种正确写法**：照抄 `PurchaseOrderDto`
-   （`services/po/order.rs:19` + `services/po/order_ops/crud.rs:463`：`column_as(...) + LeftJoin +
-   into_model::<Dto>()`，单次查询无 N+1）。禁止 `format!("客户 #{}", id)` 造假名，禁止逐行再查。
+   （`services/po/order.rs:19` + `services/po/order_ops/crud.rs:761` 的 `build_orders_query`：
+   `column_as(...) + JoinType::LeftJoin + into_model::<Dto>()`，单次查询无 N+1）。禁止 `format!("客户 #{}", id)` 造假名，禁止逐行再查。
 
 分页只有 `PaginatedResponse{items,total,page,page_size}`（`utils/response.rs:34`）；
 失败只有 `AppError` 一种形状（字符串 code + message + trace_id + timestamp），
