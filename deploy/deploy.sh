@@ -498,6 +498,23 @@ run_migrations() {
         local DB_USER="${DATABASE__USERNAME:-bingxi}"
         local DB_PASS="${DATABASE__PASSWORD:-}"
 
+        # 空库首次迁移前置：pg_stat_statements / pgcrypto / uuid-ossp 需要超级用户权限，
+        # bingxi role 非 superuser 时迁移里的 CREATE EXTENSION 会报 42501 permission denied。
+        # 用 postgres 系统用户走 unix socket（peer 认证免密）幂等预建三扩展；
+        # uuid-ossp 名字含连字符，必须用双引号，否则 psql 报 syntax error at or near "-"。
+        # 失败只 warn 不阻断：更新部署库已有扩展时无需 postgres 用户可达；CI/无 sudo 环境同样降级。
+        if command -v sudo >/dev/null 2>&1 && command -v psql >/dev/null 2>&1; then
+            if sudo -u postgres psql -d "$DB_NAME" -v ON_ERROR_STOP=1 -c \
+                'CREATE EXTENSION IF NOT EXISTS pg_stat_statements; CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS "uuid-ossp";' \
+                >/dev/null 2>&1; then
+                log "数据库扩展已就绪（pg_stat_statements / pgcrypto / uuid-ossp）"
+            else
+                warn "预建数据库扩展失败（需 postgres 超管）；若为空库首次迁移可能报 42501，请手动用 postgres 预建三扩展后重试"
+            fi
+        else
+            warn "sudo/psql 不可用，跳过扩展预建（更新部署可忽略；空库首次迁移需 postgres 超管预建三扩展）"
+        fi
+
         # 优先使用已部署的后端二进制执行迁移；若不存在（首次部署）则跳过，由引导页配置后调用 bingxi migrate
         local BINGXI_BIN="$BACKEND_DIR/bingxi"
         if [ -x "$BINGXI_BIN" ]; then
