@@ -23,13 +23,15 @@ impl MigrationTrait for Migration {
             .execute_unprepared(
                 "CREATE UNIQUE INDEX IF NOT EXISTS uq_business_mode_config_mode_code_active ON business_mode_config (mode_code) WHERE is_deleted = false",
             )
-            .await
+            .await?;
+        Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .get_connection()
             .execute_unprepared("DROP INDEX IF EXISTS uq_business_mode_config_mode_code_active")
-            .await
+            .await?;
+        Ok(())
     }
 }
