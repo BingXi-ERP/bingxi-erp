@@ -516,11 +516,10 @@ impl RolePermissionService {
 
     // ===== assign_permission 私有 helpers（D08 拆分）=====
 
-    /// 校验角色存在且允许改授权。内置角色（is_system=true）的授予由系统维护，
-    /// 整批或单点改写一律拒绝：超管（code=admin，与
-    /// `utils/admin_checker::ADMIN_ROLE_CODE` 同源）先按专属原因可外显拒绝；
-    /// 其余内置岗位角色按"系统角色不允许修改权限"拒绝。仅自定义角色
-    /// （is_system=false）放行进入后续词表与 SoD 校验。
+    /// 校验角色存在且允许改授权。超管（code=admin，与
+    /// `utils/admin_checker::ADMIN_ROLE_CODE` 同源）的授予由系统维护，单点或整批
+    /// 改写一律拒绝并返回专属可外显原因；其余内置角色（is_system=true）已开放
+    /// 界面配置、不再拦截；自定义角色（is_system=false）直接放行进入后续词表与 SoD 校验。
     async fn validate_assignable_role(&self, role_id: i32) -> Result<(), AppError> {
         let role = RoleEntity::find_by_id(role_id)
             .one(&*self.db)
@@ -945,11 +944,9 @@ impl RolePermissionService {
                 "超级管理员角色的权限由系统维护，不允许修改".to_string(),
             ));
         }
-        if role.is_system {
-            return Err(AppError::business_displayable(
-                "系统角色不允许修改权限，请改用自定义角色授权".to_string(),
-            ));
-        }
+        // 内置角色（is_system）已在界面开放配置，与单点 assign_permission 的
+        // validate_assignable_role 同口径：只拒超管 admin，其余内置角色允许整批替换。
+        // 界面写入的授权行（含 allowed=false 拒绝行）不会被升级重跑覆盖。
 
         // 现状（角色级行；(resource_type, action) → allowed）
         let existing_rows = RolePermissionEntity::find()

@@ -373,14 +373,13 @@ test.describe('角色授权整批替换契约与权限目录词表化', () => {
     }
   });
 
-  test('85-03 授权被真实拒绝时失败可见：拒绝文案上屏、无成功提示、对话框不关闭、库里零漂移', async ({
-    page,
-  }) => {
+  test('85-03 超管拒绝面：UI 只读无保存入口 + API 整批替换被拒 400、库零漂移', async ({ page }) => {
     await loginViaUI(page);
     // 超管（code=admin）是后端仍会真实拒绝整批替换的对象：validate_assignable_role
-    // 对 admin 保留拒绝（其 *:* 通配由系统维护，改动会破坏越权护栏）；其余内置角色
-    // 已开放界面配置，不再作为拒绝面。用例不改动超管数据（请求必被拒），
-    // 拒绝面因此来自后端规则而不是任何被拦截或改写的响应。
+    // 与 replace_role_permissions 均对 admin 保留拒绝（其 *:* 通配由系统维护，
+    // 改动会破坏越权护栏）；其余内置角色已开放界面配置，不再作为拒绝面。
+    // 前端据此对超管对话框只读展示、不渲染保存按钮（消除死入口），
+    // 故本用例不再点保存，而是 UI 层验证只读提示 + 无保存按钮，API 层验证后端真实拒绝。
     const roleList = await apiCallRaw<{ roles: RoleRow[]; total: number }>(page, 'GET', '/roles');
     const target = roleList.roles.find(row => row.code === 'admin');
     expect(
@@ -392,44 +391,38 @@ test.describe('角色授权整批替换契约与权限目录词表化', () => {
     const systemRole = target as RoleRow;
 
     const before = await readRoleGrants(page, systemRole.id);
-    const tracker = trackGrantRequests(page);
-    try {
-      const dialog = await openPermissionDialog(page, systemRole.name);
-      // 归一 csrf_token 后直接保存：不改勾选也能提交，整批替换不依赖集合是否变化。
-      await ensureLiveCsrfForUI(page);
-      const rejected = await clickSaveAndWaitPut(page, dialog);
+    const dialog = await openPermissionDialog(page, systemRole.name);
 
-      expect(
-        rejected.status,
-        `超管的整批替换应被拒绝为 400，实际响应：${JSON.stringify(rejected)}`
-      ).toBe(400);
-      expect(
-        rejected.code,
-        `拒绝机器码应为 BUSINESS_ERROR，实际响应：${JSON.stringify(rejected)}`
-      ).toBe(APP_ERROR_CODES.BUSINESS_ERROR);
-      expect(
-        rejected.message,
-        `拒绝原因须如实携带在出参 message 里，实际响应：${JSON.stringify(rejected)}`
-      ).toContain('超级管理员角色的权限由系统维护');
+    // UI 层：超管授予由系统维护，前端按后端同一规则只读展示——不渲染保存按钮，
+    // 不留"点了必被拒"的死入口，改为展示只读提示。
+    expect(
+      await footerButtonCount(dialog, /^保存$/),
+      '超管权限配置对话框不应渲染保存按钮（后端必拒，避免死入口）'
+    ).toBe(0);
+    await expect(
+      page.getByText('超级管理员角色的权限由系统维护').first(),
+      '超管对话框应展示只读提示，说明权限由系统维护'
+    ).toBeVisible({ timeout: 10_000 });
 
-      expect(tracker.count('PUT'), '被拒的保存同样只应发一次 PUT').toBe(1);
-      expect(tracker.count('POST'), '被拒路径上不得出现逐点 POST 赋权').toBe(0);
-      expect(tracker.count('DELETE'), '被拒路径上不得出现逐点 DELETE 关联行').toBe(0);
+    // API 层：直接整批替换仍必被后端拒绝为 400 + BUSINESS_ERROR，且库零漂移。
+    const fail = await apiCallExpectFail(page, 'PUT', `/roles/${systemRole.id}/permissions`, [
+      { resource_type: READ_USERS.resource_type, action: READ_USERS.action, allowed: true },
+    ]);
+    expect(fail.status, `超管整批替换应被拒绝为 400，实际 ${fail.status}`).toBe(400);
+    expect(
+      failureCode(fail),
+      `拒绝机器码应为 BUSINESS_ERROR，实际：${JSON.stringify(fail).slice(0, 200)}`
+    ).toBe(APP_ERROR_CODES.BUSINESS_ERROR);
+    expect(
+      fail.message,
+      `拒绝原因须如实携带在出参 message 里，实际：${JSON.stringify(fail).slice(0, 200)}`
+    ).toContain('超级管理员角色的权限由系统维护');
 
-      await expect(page.getByText('超级管理员角色的权限由系统维护').first()).toBeVisible({
-        timeout: 10_000,
-      });
-      expect(await page.locator('.el-message--success').count(), '被拒后不得出现成功提示').toBe(0);
-      expect(dialog, '被拒后对话框不应按成功关闭').toBeVisible();
-
-      const after = await readRoleGrants(page, systemRole.id);
-      expect(
-        after.map(row => `${grantKey(row)}=${row.allowed}`).sort(),
-        '被拒后内置角色的授予集合与 allowed 取值都应零漂移'
-      ).toEqual(before.map(row => `${grantKey(row)}=${row.allowed}`).sort());
-    } finally {
-      tracker.stop();
-    }
+    const after = await readRoleGrants(page, systemRole.id);
+    expect(
+      after.map(row => `${grantKey(row)}=${row.allowed}`).sort(),
+      '被拒后超管角色的授予集合与 allowed 取值都应零漂移'
+    ).toEqual(before.map(row => `${grantKey(row)}=${row.allowed}`).sort());
   });
 
   test('85-04 非管理员：PUT 精确 403+FORBIDDEN，对话框不渲染保存按钮', async ({ page }) => {
