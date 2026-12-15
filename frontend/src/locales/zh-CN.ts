@@ -7654,6 +7654,7 @@ export default {
         create: '新建供应商',
         print: '打印',
         export: '导出',
+        scanQualification: '资质预警扫描',
       },
       dialog: {
         editTitle: '编辑供应商',
@@ -7668,6 +7669,8 @@ export default {
         updateSuccess: '更新成功',
         createSuccess: '创建成功',
         operationFailed: '操作失败',
+        qualificationScanSuccess: '资质预警扫描完成，命中 {count} 条',
+        qualificationScanFailed: '资质预警扫描失败，请检查权限或稍后重试',
       },
       print: {
         title: '供应商列表',

@@ -85,6 +85,8 @@ export const PERMISSIONS = {
   SUPPLIER_CREATE: 'suppliers:create',
   SUPPLIER_UPDATE: 'suppliers:update',
   SUPPLIER_DELETE: 'suppliers:delete',
+  // 资质到期预警扫描：后端资源段 supplier-qualifications，POST 末段无动作关键字 → create
+  SUPPLIER_QUALIFICATION_SCAN: 'supplier-qualifications:create',
 
   // 客户信用管理（后端资源段 customer-credits，路由挂在模块前缀 crm 下，
   // 不在 path_utils 的消歧映射表内，故资源名保留 URL 段原名）。
