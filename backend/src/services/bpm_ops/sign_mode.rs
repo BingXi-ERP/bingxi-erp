@@ -89,9 +89,16 @@ pub(crate) async fn resolve_assignees(
     txn: &DatabaseTransaction,
     ids: &[i32],
 ) -> Result<Vec<(i32, String)>, AppError> {
-    let mut resolved = Vec::new();
+    // 一次批量查询替代逐 ID find_by_id（N 次往返 → 1 次），保持输入顺序与错误文案语义。
+    let rows = user::Entity::find()
+        .filter(user::Column::Id.is_in(ids.iter().copied()))
+        .all(txn)
+        .await?;
+    let by_id: std::collections::HashMap<i32, user::Model> =
+        rows.into_iter().map(|row| (row.id, row)).collect();
+    let mut resolved = Vec::with_capacity(ids.len());
     for id in ids {
-        let Some(row) = user::Entity::find_by_id(*id).one(txn).await? else {
+        let Some(row) = by_id.get(id) else {
             return Err(AppError::validation_displayable(format!(
                 "审批人用户 ID {id} 不存在，无法创建会签/或签任务"
             )));

@@ -74,7 +74,14 @@ impl SupplierBlacklistService {
                 let supplier_name = supplier_names
                     .get(&r.supplier_id)
                     .cloned()
-                    .unwrap_or_else(|| format!("供应商#{}", r.supplier_id));
+                    .unwrap_or_default();
+                if supplier_name.is_empty() {
+                    tracing::warn!(
+                        supplier_id = r.supplier_id,
+                        blacklist_id = r.id,
+                        "黑名单列表富化缺供应商名，名称留空（不造假名）"
+                    );
+                }
                 BlacklistListItem {
                     id: r.id,
                     supplier_id: r.supplier_id,
@@ -246,7 +253,13 @@ impl SupplierBlacklistService {
                 .one(conn)
                 .await?
                 .map(|s| s.supplier_name)
-                .unwrap_or_else(|| format!("供应商#{}", supplier_id));
+                .unwrap_or_else(|| {
+                    tracing::warn!(
+                        supplier_id,
+                        "采购门控拦截时供应商名缺失，错误文案降级为占位（不造假名）"
+                    );
+                    "未知供应商".to_string()
+                });
 
             tracing::warn!(
                 supplier_id,

@@ -247,18 +247,22 @@ impl ApPaymentRequestService {
         request_id: i32,
         txn: &sea_orm::DatabaseTransaction,
     ) -> Result<(), AppError> {
-        for item_req in items {
-            let _item = ap_payment_request_item::ActiveModel {
+        if items.is_empty() {
+            return Ok(());
+        }
+        let models: Vec<ap_payment_request_item::ActiveModel> = items
+            .into_iter()
+            .map(|item_req| ap_payment_request_item::ActiveModel {
                 request_id: Set(request_id),
                 invoice_id: Set(item_req.invoice_id),
                 apply_amount: Set(item_req.apply_amount),
                 notes: Set(item_req.notes),
                 ..Default::default()
-            }
-            .insert(txn)
+            })
+            .collect();
+        ap_payment_request_item::Entity::insert_many(models)
+            .exec(txn)
             .await?;
-        }
-
         Ok(())
     }
 
