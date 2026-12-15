@@ -155,7 +155,7 @@ const getNodeTypeNameFmt = (type: string) => {
   margin-top: 4px;
 }
 .node-comment {
-  font-size: 13px;
+  font-size: 14px;
   color: #409eff;
   margin-top: 8px;
   padding: 8px;

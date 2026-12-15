@@ -386,7 +386,7 @@ onUnmounted(() => {
   margin-bottom: 16px;
 }
 .lock-content {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .lock-countdown {
@@ -395,7 +395,7 @@ onUnmounted(() => {
   font-weight: 500;
 }
 .terms-text {
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 .terms-link {

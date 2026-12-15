@@ -235,7 +235,7 @@ const onSubmit = async () => {
 }
 .planned-qty-unit {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 </style>

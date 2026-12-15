@@ -163,6 +163,6 @@ function onPick(value: string) {
   padding: 16px;
   text-align: center;
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

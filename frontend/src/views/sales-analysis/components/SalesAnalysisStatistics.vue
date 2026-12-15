@@ -135,7 +135,7 @@ const trendText = (trend: number | null): string =>
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 28px;
 }
 
 .order-icon {
@@ -169,7 +169,7 @@ const trendText = (trend: number | null): string =>
 }
 
 .stat-value {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
   color: #333;
 }

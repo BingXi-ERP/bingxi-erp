@@ -172,7 +172,7 @@ function formatTime(time: string): string {
 <style scoped>
 .reason {
   color: #606266;
-  font-size: 13px;
+  font-size: 14px;
 }
 .card-list {
   display: grid;
@@ -217,6 +217,6 @@ function formatTime(time: string): string {
 }
 .card-fields .reason {
   color: #606266;
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

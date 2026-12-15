@@ -155,7 +155,7 @@ const onDateChange = (v: [Date, Date] | null) => {
 }
 
 .header-left h2 {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
   color: #303133;
   margin: 0;
@@ -232,7 +232,7 @@ const onDateChange = (v: [Date, Date] | null) => {
 }
 
 .stat-value {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 700;
   color: #303133;
   line-height: 1.2;

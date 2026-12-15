@@ -156,7 +156,7 @@ const trough = computed(() => {
   color: #909399;
 }
 .stat-value {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
 }
 .chart-body {
@@ -171,7 +171,7 @@ const trough = computed(() => {
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: #909399;
 }
 .empty {

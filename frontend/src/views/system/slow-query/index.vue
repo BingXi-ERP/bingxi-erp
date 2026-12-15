@@ -411,7 +411,7 @@ onMounted(() => {
   position: absolute;
   top: 8px;
   right: 12px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #f56c6c;
 }

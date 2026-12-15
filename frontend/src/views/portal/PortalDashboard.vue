@@ -88,13 +88,13 @@ onMounted(() => {
 }
 
 .dashboard-card__label {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--el-text-color-secondary);
 }
 
 .dashboard-card__value {
   margin-top: 8px;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 600;
   color: var(--el-text-color-primary);
 }
@@ -105,7 +105,7 @@ onMounted(() => {
 
 .dashboard-hint p {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--el-text-color-secondary);
 }
 </style>

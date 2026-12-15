@@ -517,7 +517,7 @@ onMounted(load);
   gap: 8px;
 }
 .primary-value {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #409eff;
 }

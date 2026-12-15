@@ -276,6 +276,6 @@ onMounted(() => {
 }
 .no-tags {
   color: #909399;
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

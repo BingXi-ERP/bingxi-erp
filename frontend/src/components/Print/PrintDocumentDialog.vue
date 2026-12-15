@@ -306,7 +306,7 @@ const handleSubmit = async () => {
   padding: 8px 12px;
   background: #f5f7fa;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .print-task-result p {
   margin: 4px 0;

@@ -206,12 +206,12 @@ onMounted(() => {
 }
 .header-content h2 {
   margin: 0 0 4px 0;
-  font-size: 22px;
+  font-size: 20px;
 }
 .header-content p {
   margin: 0;
   color: #909399;
-  font-size: 13px;
+  font-size: 14px;
 }
 .table-card {
   margin-top: 16px;

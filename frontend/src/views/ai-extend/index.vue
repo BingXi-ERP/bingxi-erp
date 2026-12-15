@@ -445,13 +445,13 @@ const applyRateColor = computed(() => {
 }
 .card-fields dt {
   color: var(--el-text-color-regular);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .card-fields dd {
   margin: 4px 0 0;
   color: var(--el-text-color-primary);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -477,11 +477,11 @@ const applyRateColor = computed(() => {
   text-align: center;
 }
 .kpi-label {
-  font-size: 13px;
+  font-size: 14px;
   color: #909399;
 }
 .kpi-value {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 700;
   color: #303133;
   margin: 8px 0;
@@ -515,7 +515,7 @@ const applyRateColor = computed(() => {
   flex: 1;
 }
 .action-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: #303133;
   margin-bottom: 4px;

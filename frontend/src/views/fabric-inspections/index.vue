@@ -1080,7 +1080,7 @@ onMounted(load);
 }
 .label-scope {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 .card-header {

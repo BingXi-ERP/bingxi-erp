@@ -341,7 +341,7 @@ onMounted(async () => {
   align-items: center;
 }
 .title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
 }
 </style>

@@ -132,7 +132,7 @@ const handleLogicChange = (_groupIndex: number, _logic: 'AND' | 'OR', filters: F
   padding: 16px;
   border-radius: 4px;
   overflow-x: auto;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 

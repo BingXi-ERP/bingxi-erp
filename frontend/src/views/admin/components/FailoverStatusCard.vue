@@ -229,12 +229,12 @@ function formatTime(time?: string): string {
 .metric {
   margin-left: 12px;
   font-family: 'Courier New', monospace;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .time {
   color: #909399;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .actions {

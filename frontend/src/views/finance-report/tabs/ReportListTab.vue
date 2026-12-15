@@ -874,7 +874,7 @@ const handleDownloadMine = () => downloadApprovedExport('finance_report');
 }
 .section-title {
   margin: 0 0 8px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: #303133;
 }

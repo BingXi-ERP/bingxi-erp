@@ -430,7 +430,7 @@ async function handleLogout() {
 }
 .logo h2 {
   color: var(--layout-text-light);
-  font-size: 18px;
+  font-size: 20px;
   margin: 0;
 }
 .logo-mark {
@@ -520,7 +520,7 @@ async function handleLogout() {
     height: calc(52px + var(--bx-safe-top));
   }
   .logo h2 {
-    font-size: 15px;
+    font-size: 16px;
   }
   .logo-mark {
     height: 26px;

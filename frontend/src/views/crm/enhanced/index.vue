@@ -1016,12 +1016,12 @@ onMounted(() => {
 
 .page-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .section-title {
   margin: 20px 0 12px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 

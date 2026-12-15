@@ -157,7 +157,7 @@ onMounted(() => {
   overflow: auto;
 }
 .metric-label {
-  font-size: 13px;
+  font-size: 14px;
   color: #909399;
   margin-bottom: 6px;
 }

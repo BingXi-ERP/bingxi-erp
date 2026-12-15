@@ -780,11 +780,11 @@ onMounted(() => {
   border-radius: 6px;
 }
 .rfm-label {
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 .rfm-value {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   color: #303133;
 }
@@ -810,7 +810,7 @@ onMounted(() => {
   color: #303133;
 }
 .addr-phone {
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
   margin-bottom: 4px;
 }
@@ -818,7 +818,7 @@ onMounted(() => {
   margin-left: 8px;
 }
 .addr-detail {
-  font-size: 13px;
+  font-size: 14px;
   color: #909399;
 }
 

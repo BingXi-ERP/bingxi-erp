@@ -214,7 +214,7 @@ void props;
   padding: 10px 0;
 }
 .version {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
   color: #303133;
   margin-bottom: 8px;

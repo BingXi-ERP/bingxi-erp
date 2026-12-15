@@ -197,7 +197,7 @@ list.initPage();
 }
 
 .total-amount {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #f56c6c;
 }

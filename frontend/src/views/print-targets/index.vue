@@ -1083,7 +1083,7 @@ onMounted(() => {
 .bluetooth-description {
   margin: 0 0 12px;
   color: #606266;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .bluetooth-actions {

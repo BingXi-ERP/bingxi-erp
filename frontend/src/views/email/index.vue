@@ -652,7 +652,7 @@ const getStatusText = (status: string) => {
 }
 
 .stat-value {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 600;
   text-align: center;
   padding: 20px 0;

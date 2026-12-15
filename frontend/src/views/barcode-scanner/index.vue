@@ -372,7 +372,7 @@ const handleScanToShip = async () => {
 
 .barcode-input {
   width: 100%;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .scan-actions {

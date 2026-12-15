@@ -456,7 +456,7 @@ onMounted(loadData);
   gap: 12px;
 }
 .title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
 }
 .quotation-no {
@@ -488,7 +488,7 @@ onMounted(loadData);
 }
 .approved-info {
   margin-left: 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: #909399;
 }
 .rejection-reason {
@@ -497,7 +497,7 @@ onMounted(loadData);
 .totals {
   text-align: right;
   margin: 20px 0;
-  font-size: 15px;
+  font-size: 16px;
   display: flex;
   justify-content: flex-end;
   gap: 24px;
@@ -505,13 +505,13 @@ onMounted(loadData);
 .totals .grand-total {
   font-weight: bold;
   color: #f56c6c;
-  font-size: 18px;
+  font-size: 20px;
 }
 .meta {
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px dashed #dcdfe6;
-  font-size: 13px;
+  font-size: 14px;
   color: #909399;
   display: flex;
   gap: 24px;
