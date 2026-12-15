@@ -494,21 +494,14 @@ pub async fn delete_order_item(
     )))
 }
 
-/// 计算建议交货日期
+/// 核算建议交货日期
 /// POST /api/v1/erp/purchase/orders/delivery-date
-#[allow(dead_code, reason = "反序列化输入字段")]
+/// 交货周期由下单人当场核算手填，后端只做工作日推算，不查历史/不估算。
 #[derive(Debug, Deserialize)]
 pub struct CalculateDeliveryRequest {
-    pub supplier_id: i32,
     pub order_date: chrono::NaiveDate,
-    pub items: Vec<DeliveryItemRequest>,
-}
-
-#[allow(dead_code, reason = "反序列化输入字段")]
-#[derive(Debug, Deserialize)]
-pub struct DeliveryItemRequest {
-    pub product_id: i32,
-    pub quantity: rust_decimal::Decimal,
+    /// 用户手填交货周期（正整数天）
+    pub lead_time_days: i32,
 }
 
 #[allow(dead_code, reason = "序列化输出字段")]
@@ -522,32 +515,19 @@ pub struct DeliveryDateResponse {
 }
 
 pub async fn calculate_delivery_date(
-    State(state): State<AppState>,
+    State(_state): State<AppState>,
     _auth: AuthContext,
     Json(req): Json<CalculateDeliveryRequest>,
 ) -> Result<Json<ApiResponse<DeliveryDateResponse>>, AppError> {
-    let calculator = crate::services::purchase_delivery_calculator::PurchaseDeliveryCalculator::new(
-        state.db.clone(),
-    );
+    let calculator =
+        crate::services::purchase_delivery_calculator::PurchaseDeliveryCalculator::new();
 
-    let items: Vec<crate::services::purchase_delivery_calculator::OrderItemInfo> = req
-        .items
-        .into_iter()
-        .map(
-            |item| crate::services::purchase_delivery_calculator::OrderItemInfo {
-                product_id: item.product_id,
-                quantity: item.quantity,
-            },
-        )
-        .collect();
-
-    let calc_req = crate::services::purchase_delivery_calculator::DeliveryCalculationRequest {
-        supplier_id: req.supplier_id,
-        order_date: req.order_date,
-        items,
-    };
-
-    let result = calculator.calculate_delivery_date(&calc_req).await?;
+    let result = calculator.calculate_delivery_date(
+        &crate::services::purchase_delivery_calculator::DeliveryCalculationRequest {
+            order_date: req.order_date,
+            lead_time_days: req.lead_time_days,
+        },
+    )?;
 
     Ok(Json(ApiResponse::success(DeliveryDateResponse {
         suggested_date: result.suggested_date,
