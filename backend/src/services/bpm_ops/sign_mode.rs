@@ -10,7 +10,7 @@
 //!   "add_signs":[{"actor_id":..,"added_ids":[..],"reason":..,"at":..}]}`。
 //! 不新增表/列、不改 approve 动作词表（delegate/transfer 仍非法）。
 
-use sea_orm::{DatabaseTransaction, EntityTrait};
+use sea_orm::{ColumnTrait, DatabaseTransaction, EntityTrait, QueryFilter};
 
 use crate::models::user;
 use crate::utils::error::AppError;
