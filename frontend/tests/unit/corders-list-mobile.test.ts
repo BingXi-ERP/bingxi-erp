@@ -47,7 +47,7 @@ describe('自定义订单列表手机端适配契约锁', () => {
       expect(pk, `手机卡缺少字段 ${f}`).toContain(f);
     }
     expect(pk).toContain('formatAmount');
-    expect(pk).toContain('customOrderStatusTagType');
+    expect(pk).toContain('customOrderStatusColor');
     expect(pk).toContain('getStatusLabel');
     expect(pk).toContain("row.notes || '-'");
   });

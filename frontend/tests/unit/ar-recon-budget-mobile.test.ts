@@ -484,7 +484,7 @@ for (const width of widths) {
       const balance = isPhone()
         ? cardField(rows[1], ar.index.balance)
         : rows[1].findAll('td .cell')[6].get('span');
-      expect(balance.attributes('style')).toMatch(/#f56c6c|245, 108, 108/);
+      expect(balance.attributes('style')).toMatch(/#dc2626|220, 38, 38/);
       await buttonIn(rows[0], common.detail).trigger('click');
       expect(latest(wrapper, 'view-detail')).toEqual([results[0]]);
       await buttonIn(rows[0], common.confirm).trigger('click');
