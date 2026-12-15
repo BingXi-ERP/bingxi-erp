@@ -43,7 +43,9 @@
         />
         <el-table-column prop="party_side" :label="t('contractTemplate.partySide')" width="100" />
         <el-table-column prop="version" :label="t('contractTemplate.version')" width="80" />
-        <el-table-column prop="status" :label="t('contractTemplate.status')" width="100" />
+        <el-table-column prop="status" :label="t('contractTemplate.status')" width="100">
+            <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+          </el-table-column>
         <el-table-column :label="t('common.operation')" width="220" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">
@@ -116,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {

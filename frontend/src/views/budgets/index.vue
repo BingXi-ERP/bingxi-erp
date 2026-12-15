@@ -52,7 +52,7 @@
                 <el-table-column prop="status" label="状态" width="100" align="center">
                   <template #default="{ row: version }">
                     <el-tag :type="versionStatusTagMap[version.status] ?? 'info'">
-                      {{ versionStatusTextMap[version.status] ?? version.status }}
+                      {{ versionStatusTextMap[version.status] ?? t('common.statusLabels.unknown') }}
                     </el-tag>
                   </template>
                 </el-table-column>
@@ -92,7 +92,7 @@
         <el-table-column prop="status" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status as BudgetItemStatus] ?? 'info'">
-              {{ statusTextMap[row.status as BudgetItemStatus] ?? row.status }}
+              {{ statusTextMap[row.status as BudgetItemStatus] ?? t('common.statusLabels.unknown') }}
             </el-tag>
           </template>
         </el-table-column>
@@ -207,7 +207,7 @@
         <el-descriptions-item label="计划金额">{{ detailRow.planned_amount }}</el-descriptions-item>
         <el-descriptions-item label="状态">
           <el-tag :type="statusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? detailRow.status }}
+            {{ statusTextMap[detailRow.status] ?? t('common.statusLabels.unknown') }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="层级">{{ detailRow.level }}</el-descriptions-item>

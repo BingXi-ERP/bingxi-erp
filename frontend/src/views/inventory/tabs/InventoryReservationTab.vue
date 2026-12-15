@@ -37,7 +37,7 @@
             <div class="field">
               <dt>{{ t('common.status') }}</dt>
               <dd>
-                <el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag>
+                <el-tag size="small" :type="statusType(row.status)">{{ t(statusLabelKey(row.status)) }}</el-tag>
               </dd>
             </div>
             <div class="field">
@@ -94,7 +94,7 @@
       </el-table-column>
       <el-table-column prop="status" :label="t('common.status')" width="100">
         <template #default="{ row }">
-          <el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag>
+          <el-tag size="small" :type="statusType(row.status)">{{ t(statusLabelKey(row.status)) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="notes" :label="t('inventory.reservation.remark')" min-width="150" />
@@ -135,6 +135,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';

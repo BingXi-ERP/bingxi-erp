@@ -28,7 +28,7 @@
                           : 'warning'
                     "
                   >
-                    {{ BAD_DEBT_STATUS_LABEL[row.status] ?? row.status }}
+                    {{ BAD_DEBT_STATUS_LABEL[row.status] ?? t('common.statusLabels.unknown') }}
                   </el-tag>
                 </dd>
               </div>
@@ -62,7 +62,7 @@
                     : 'warning'
               "
             >
-              {{ BAD_DEBT_STATUS_LABEL[row.status] ?? row.status }}
+              {{ BAD_DEBT_STATUS_LABEL[row.status] ?? t('common.statusLabels.unknown') }}
             </el-tag>
           </template>
         </el-table-column>
@@ -118,7 +118,7 @@
                           : 'primary'
                     "
                   >
-                    {{ COLLECTION_TASK_STATUS_LABEL[row.status] ?? row.status }}
+                    {{ COLLECTION_TASK_STATUS_LABEL[row.status] ?? t('common.statusLabels.unknown') }}
                   </el-tag>
                 </dd>
               </div>
@@ -160,7 +160,7 @@
                     : 'primary'
               "
             >
-              {{ COLLECTION_TASK_STATUS_LABEL[row.status] ?? row.status }}
+              {{ COLLECTION_TASK_STATUS_LABEL[row.status] ?? t('common.statusLabels.unknown') }}
             </el-tag>
           </template>
         </el-table-column>

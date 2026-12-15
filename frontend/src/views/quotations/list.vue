@@ -258,7 +258,9 @@
           min-width="140"
         />
         <el-table-column prop="valid_until" label="有效期至" width="120" />
-        <el-table-column prop="status" label="状态" width="100" />
+        <el-table-column prop="status" label="状态" width="100">
+            <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+          </el-table-column>
       </el-table>
     </el-dialog>
 
@@ -291,6 +293,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 // 报价单列表页脚本
 // - 列表加载
 // - 行操作：查看/复制为新单/编辑/转订单/取消

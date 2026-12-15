@@ -25,7 +25,7 @@
         <el-table-column prop="status" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status as FinanceInvoiceStatus] ?? 'info'">
-              {{ statusTextMap[row.status as FinanceInvoiceStatus] ?? row.status }}
+              {{ statusTextMap[row.status as FinanceInvoiceStatus] ?? t('common.statusLabels.unknown') }}
             </el-tag>
           </template>
         </el-table-column>
@@ -55,7 +55,7 @@
         <el-descriptions-item label="发票号">{{ detailRow.invoice_no }}</el-descriptions-item>
         <el-descriptions-item label="状态">
           <el-tag :type="statusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? detailRow.status }}
+            {{ statusTextMap[detailRow.status] ?? t('common.statusLabels.unknown') }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="关联订单 ID">{{

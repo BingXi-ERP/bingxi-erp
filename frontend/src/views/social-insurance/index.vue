@@ -40,7 +40,7 @@
                 row.status === 'paid' ? 'success' : row.status === 'cancelled' ? 'info' : 'warning'
               "
             >
-              {{ INSURANCE_STATUS_LABEL[row.status] ?? row.status }}
+              {{ INSURANCE_STATUS_LABEL[row.status] ?? t('common.statusLabels.unknown') }}
             </el-tag>
           </template>
         </el-table-column>

@@ -178,8 +178,8 @@
             </el-table-column>
             <el-table-column :label="$t('common.status')" width="100">
               <template #default="{ row }">
-                <StatusTag :type="row.status === 'confirmed' ? 'success' : 'info'">{{
-                  row.status
+                <StatusTag :color-key="row.status === 'confirmed' ? 'success' : 'draft'">{{
+                  $t(`outsourcing.receipt.statusLabels.${row.status}`)
                 }}</StatusTag>
               </template>
             </el-table-column>
