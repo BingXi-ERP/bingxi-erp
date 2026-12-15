@@ -262,12 +262,13 @@ test.describe.serial('扩展: 定制订单全流程（打样→报价→客户�
     expect(ctx.customOrderId, 'C1-1 未创建定制订单，无法验证工艺时间线').toBeTruthy();
     // /production/process-nodes 与 /production/process-logs 两个路径在路由里根本不存在，
     // 节点与节点日志的真实入口是定制订单工艺时间线：
-    // GET /custom-orders/{id}/nodes → ProcessTimeline{order_id,order_no,current_status,nodes[]}
-    // （节点自带 logs；日志只有 POST /{id}/nodes/{nid}/logs 写入端点，无独立 GET 列表）
+    // GET /custom-orders/{id}/timeline → ProcessTimeline{order_id,order_no,current_status,nodes[]}
+    // （GET /{id}/nodes 是已清理的死别名，统一走 /timeline；节点自带 logs，
+    //  日志只有 POST /{id}/nodes/{nid}/logs 写入端点，无独立 GET 列表）
     const timeline = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
-      `/custom-orders/${ctx.customOrderId}/nodes`
+      `/custom-orders/${ctx.customOrderId}/timeline`
     );
     expect(
       Number(timeline?.order_id),
