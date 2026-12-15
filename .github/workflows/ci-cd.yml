@@ -2371,7 +2371,7 @@ jobs:
         # bench 8 分钟后仍被 OOM 杀）。runner 用后即毁，无需卸载。
         run: |
           set -euo pipefail
-          CURRENT_KB=$(swapon --show --noheadings --output=SIZE --bytes 2>/dev/null | awk '{s+=$1} END {print s+0}')
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END {print s+0}' /proc/swaps)
           NEED_KB=$((16 * 1024 * 1024))
           if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
             echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
@@ -2519,7 +2519,7 @@ jobs:
         # runner 用后即毁，无需卸载。
         run: |
           set -euo pipefail
-          CURRENT_KB=$(swapon --show --noheadings --output=SIZE --bytes 2>/dev/null | awk '{s+=$1} END {print s+0}')
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END {print s+0}' /proc/swaps)
           NEED_KB=$((16 * 1024 * 1024))
           if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
             echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
