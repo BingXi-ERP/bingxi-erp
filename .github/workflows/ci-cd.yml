@@ -2380,7 +2380,7 @@ jobs:
             echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
             exit 0
           fi
-          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 / 1024 ))
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
           echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
           sudo fallocate -l "${ADD_MB}M" /swapfile-lto
           sudo chmod 600 /swapfile-lto
@@ -2530,7 +2530,7 @@ jobs:
             echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
             exit 0
           fi
-          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 / 1024 ))
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
           echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
           sudo fallocate -l "${ADD_MB}M" /swapfile-lto
           sudo chmod 600 /swapfile-lto
