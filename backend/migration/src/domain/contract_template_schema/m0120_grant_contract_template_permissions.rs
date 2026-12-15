@@ -45,7 +45,7 @@ impl MigrationTrait for Migration {
                       );
                     "#
                 );
-                manager.execute_unprepared(&sql).await?;
+                manager.get_connection().execute_unprepared(&sql).await?;
             }
         }
         Ok(())
@@ -57,7 +57,7 @@ impl MigrationTrait for Migration {
              AND action IN ('read', 'approve', 'update') \
              AND role_id IN (SELECT id FROM roles WHERE code IN ('auditor', 'purchase_manager', 'sales_manager'))"
         );
-        manager.execute_unprepared(&sql).await?;
+        manager.get_connection().execute_unprepared(&sql).await?;
         Ok(())
     }
 }
