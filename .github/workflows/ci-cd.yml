@@ -2362,6 +2362,24 @@ jobs:
       - name: Setup Rust（共享主 cargo- 缓存，加速依赖编译）
         uses: ./.github/actions/setup-rust
 
+      - name: 启用 16GB swap（thin LTO 编译峰值兜底）
+        # 性能基准 job 的 bench 编译与 ci-build-rust 同一 profile（release thin LTO），
+        # 编译 bingxi_backend 主 crate 的 bitcode 生成与最终链接内存峰值可超 runner
+        # 物理内存（实测两次 SIGTERM/OOM-kill：构建与基准双 job 同时被打失联）。
+        # swap 让峰值落盘兜底——慢但不死；runner 用后即毁，无需卸载。
+        run: |
+          set -euo pipefail
+          if swapon --show | grep -q .; then
+            echo "已有 swap，跳过创建"
+            exit 0
+          fi
+          sudo fallocate -l 16G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+          swapon --show
+
       - name: 缓存 criterion 基线数据
         # 发布轮（v* tag）不读也不写缓存：基准数据一旦能被任意先前运行写入，
         # 正式版本轮的对比结果就可能被投毒，宁可冷跑也不消费可变缓存。
@@ -2482,6 +2500,27 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
+
+      - name: 启用 16GB swap（thin LTO 编译峰值兜底）
+        # thin LTO（-C linker-plugin-lto + codegen-units=4）编译 bingxi_backend 主 crate
+        # 的 bitcode 生成与最终链接，内存峰值超 runner 可用内存（~13.9GB）：
+        # 实测 attempt 1 编主 crate时 SIGTERM、attempt 2 链接阶段 runner lost
+        # communication——OOM killer 杀 runner 进程；同 job 的性能基准在另一 runner
+        # 同时同因死亡，同时段 lto=false 的其他 PR 构建全部成功（排除平台故障）。
+        # CARGO_BUILD_JOBS 只控并行 crate 数、控不了单进程峰值，swap 是唯一不降
+        # 性能收益的兜底。runner 用后即毁，无需卸载。
+        run: |
+          set -euo pipefail
+          if swapon --show | grep -q .; then
+            echo "已有 swap，跳过创建"
+            exit 0
+          fi
+          sudo fallocate -l 16G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+          swapon --show
 
       - name: 确保 Cargo.lock 存在（构建可重复性）
         run: |
