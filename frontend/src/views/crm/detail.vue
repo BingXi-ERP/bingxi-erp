@@ -761,8 +761,8 @@ onMounted(() => {
   height: 60px;
   line-height: 60px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
+  color: var(--bx-bg-base);
   font-size: 28px;
   font-weight: 700;
 }

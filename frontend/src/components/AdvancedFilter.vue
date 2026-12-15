@@ -401,7 +401,7 @@ defineExpose({ conditions, isValid });
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  background: #fff;
+  background: var(--bx-bg-base);
   border-bottom: 1px solid var(--bx-border-lighter);
   border-radius: 8px 8px 0 0;
 }
@@ -451,7 +451,7 @@ defineExpose({ conditions, isValid });
 
 .filter-footer {
   padding: 16px 20px;
-  background: #fff;
+  background: var(--bx-bg-base);
   border-top: 1px solid var(--bx-border-lighter);
   border-radius: 0 0 8px 8px;
   display: flex;

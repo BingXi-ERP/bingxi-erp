@@ -96,7 +96,7 @@ defineProps<{
   align-items: center;
   justify-content: center;
   font-size: 28px;
-  color: #fff;
+  color: var(--bx-bg-base);
 }
 .total-icon {
   background: var(--bx-color-primary);

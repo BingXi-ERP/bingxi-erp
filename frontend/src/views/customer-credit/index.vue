@@ -61,8 +61,8 @@
                   <span
                     :style="{
                       color: isAvailableCreditPositive(row.available_credit)
-                        ? '#67c23a'
-                        : '#f56c6c',
+                        ? '#059669'
+                        : '#dc2626',
                     }"
                   >
                     {{ row.available_credit }}
@@ -191,7 +191,7 @@
               :style="{
                 // 先经 isAvailableCreditPositive 按 Decimal 线形态归一再比较，
                 // 不在模板里对字符串做裸比较（缺键与脏串两态见该函数注释）。
-                color: isAvailableCreditPositive(row.available_credit) ? '#67c23a' : '#f56c6c',
+                color: isAvailableCreditPositive(row.available_credit) ? '#059669' : '#dc2626',
               }"
             >
               {{ row.available_credit }}

@@ -615,7 +615,7 @@ const sendAnnouncement = async () => {
   border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--bx-bg-base);
 }
 
 .notification .notification-list .notification-item.unread {

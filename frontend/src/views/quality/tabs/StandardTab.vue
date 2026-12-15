@@ -396,7 +396,7 @@ const handlePrint = () => {
   const totalCount = standards.value.length;
   printWindow.document
     .write(`<html><head><meta charset="utf-8"><title>${t('quality.standardTab.print.title')}</title>
-    <style>@media print{@page{size:landscape;}}body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;}h1{text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid #333;padding:6px 8px;}th{background:#f5f5f5;}.meta{text-align:center;color:#666;font-size:12px;}</style></head><body>
+    <style>@media print{@page{size:landscape;}}body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;}h1{text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid var(--bx-text-primary);padding:6px 8px;}th{background:var(--bx-bg-subtle);}.meta{text-align:center;color:var(--bx-text-regular);font-size:12px;}</style></head><body>
     <h1>${t('quality.standardTab.print.headerTitle')}</h1><div class="meta">${t('quality.standardTab.print.dateLabel')}: ${printDate} | ${t('quality.standardTab.print.totalLabel')} ${totalCount} ${t('quality.standardTab.print.totalUnit')}</div>
     <table><thead><tr><th>${t('quality.standardTab.print.colStandardCode')}</th><th>${t('quality.standardTab.print.colStandardName')}</th><th>${t('quality.standardTab.print.colType')}</th><th>${t('quality.standardTab.print.colVersion')}</th><th>${t('quality.standardTab.print.colStatus')}</th><th>${t('quality.standardTab.print.colCreatedBy')}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
   printWindow.document.close();

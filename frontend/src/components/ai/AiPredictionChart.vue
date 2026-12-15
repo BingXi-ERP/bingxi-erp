@@ -34,7 +34,7 @@ const trendLabel = computed(() => {
 });
 
 const riskColor = computed(() => {
-  return { low: '#67c23a', medium: '#e6a23c', high: '#f56c6c' }[props.riskLevel];
+  return { low: '#059669', medium: '#d97706', high: '#dc2626' }[props.riskLevel];
 });
 
 // 计算归一化坐标
@@ -100,7 +100,7 @@ const trough = computed(() => {
           :y1="i * 25"
           x2="100"
           :y2="i * 25"
-          stroke="#eee"
+          stroke="#e2e8f0"
           stroke-width="0.2"
         />
         <!-- 折线 -->

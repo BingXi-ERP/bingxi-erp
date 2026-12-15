@@ -103,7 +103,7 @@ function inRangeRgb(n: number | undefined | null): boolean {
 const form = reactive<EditForm>({
   color_code: '',
   color_name: '',
-  hex_value: '#000000',
+  hex_value: '#0f172a',
   pantone_code: '',
   cncs_code: '',
   rgb_r: '0',
@@ -126,7 +126,7 @@ const rules = reactive<FormRules>({
 const hexValue = computed({
   get: () => form.hex_value,
   set: v => {
-    form.hex_value = v ?? '#000000';
+    form.hex_value = v ?? '#0f172a';
   },
 });
 
@@ -136,7 +136,7 @@ const incoming = ref<Partial<ColorItemInfo>>({ ...props.modelValue });
 function hydrate(val: Partial<ColorItemInfo>) {
   form.color_code = val.color_code ?? '';
   form.color_name = val.color_name ?? '';
-  form.hex_value = val.hex_value ?? '#000000';
+  form.hex_value = val.hex_value ?? '#0f172a';
   form.pantone_code = val.pantone_code ?? '';
   form.cncs_code = val.cncs_code ?? '';
   form.rgb_r = val.rgb_r == null ? '' : String(val.rgb_r);

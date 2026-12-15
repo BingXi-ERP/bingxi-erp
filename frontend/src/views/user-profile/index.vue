@@ -591,7 +591,7 @@ onMounted(() => {
 .avatar-uploader {
   width: 120px;
   height: 120px;
-  border: 1px dashed #d9d9d9;
+  border: 1px dashed #e2e8f0;
   border-radius: 6px;
   cursor: pointer;
   position: relative;
@@ -621,7 +621,7 @@ onMounted(() => {
 
 .avatar-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--bx-text-secondary);
 }
 
 .profile-form {

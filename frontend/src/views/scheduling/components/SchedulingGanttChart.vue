@@ -161,14 +161,14 @@ const renderChart = (data: GanttData) => {
     xAxis: {
       type: 'category',
       data: dates,
-      axisLine: { lineStyle: { color: '#dcdfe6' } },
-      axisLabel: { color: '#606266', rotate: 45 },
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisLabel: { color: '#334155', rotate: 45 },
     },
     yAxis: {
       type: 'category',
       data: categories,
-      axisLine: { lineStyle: { color: '#dcdfe6' } },
-      axisLabel: { color: '#303133', fontWeight: 600 },
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisLabel: { color: '#0f172a', fontWeight: 600 },
       inverse: true,
     },
     dataZoom: [

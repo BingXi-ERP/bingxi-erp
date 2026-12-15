@@ -17,7 +17,7 @@
   /* 布局色：侧栏由深蓝灰改为近黑冷灰，层次靠明度而非色相 */
   --bx-aside-bg: #18181b;
   --bx-aside-logo-bg: #27272a;
-  --bx-header-bg: #ffffff;
+  --bx-header-bg: var(--bx-bg-base);
   --bx-content-bg: #f8fafc;
   --bx-header-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.06);
   --bx-text-light: #fafafa;
@@ -28,6 +28,16 @@
   --bx-color-warning: #d97706;
   --bx-color-danger: #dc2626;
   --bx-color-info: #64748b;
+
+  /* 装饰渐变 token：登录/404 等氛围区，克制风低饱和 */
+  --bx-gradient-start: #6366f1;
+  --bx-gradient-end: #8b5cf6;
+  --bx-gradient-warm-start: #f43f5e;
+  --bx-gradient-warm-end: #a855f7;
+  --bx-gradient-cool-start: #38bdf8;
+  --bx-gradient-cool-end: #22d3ee;
+  --bx-gradient-success-start: #10b981;
+  --bx-gradient-success-end: #14b8a6;
 
   /* 文字色（冷灰阶） */
   --bx-text-primary: #0f172a;
@@ -42,9 +52,9 @@
   --bx-border-extra-light: #f8fafc;
 
   /* 背景色 */
-  --bx-bg-base: #ffffff;
+  --bx-bg-base: var(--bx-bg-base);
   --bx-bg-page: #f8fafc;
-  --bx-bg-overlay: #ffffff;
+  --bx-bg-overlay: var(--bx-bg-base);
   --bx-bg-subtle: #f1f5f9;
 
   /* 字体排印：字号阶梯 + 中文回退栈 + 行高 */
@@ -163,6 +173,15 @@ html.dark {
   --bx-color-warning: #fbbf24;
   --bx-color-danger: #f87171;
   --bx-color-info: #94a3b8;
+
+  --bx-gradient-start: #4f46e5;
+  --bx-gradient-end: #7c3aed;
+  --bx-gradient-warm-start: #e11d48;
+  --bx-gradient-warm-end: #9333ea;
+  --bx-gradient-cool-start: #0ea5e9;
+  --bx-gradient-cool-end: #06b6d4;
+  --bx-gradient-success-start: #059669;
+  --bx-gradient-success-end: #0d9488;
 
   /* 文字色 */
   --bx-text-primary: #f8fafc;

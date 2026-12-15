@@ -97,7 +97,7 @@ const getNodeTypeNameFmt = (type: string) => {
   padding: 16px;
   border-radius: 8px;
   border: 2px solid var(--bx-border-light);
-  background: #fff;
+  background: var(--bx-bg-base);
   width: 100%;
 }
 .chain-node.status-approved {

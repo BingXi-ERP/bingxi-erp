@@ -161,12 +161,12 @@ const emit = defineEmits<{
 }
 
 .stat-icon.scheduled-icon {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
   color: white;
 }
 
 .stat-icon.running-icon {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-warm-end) 0%, var(--bx-gradient-warm-start) 100%);
   color: white;
 }
 

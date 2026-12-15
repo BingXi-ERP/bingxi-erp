@@ -158,7 +158,7 @@ defineProps<{ stats: DashboardOverview }>();
 }
 
 .stat-card.highlight {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 
 .stat-card.highlight .stat-icon {
@@ -172,7 +172,7 @@ defineProps<{ stats: DashboardOverview }>();
 }
 
 .stat-card.warning {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-warm-end) 0%, var(--bx-gradient-warm-start) 100%);
 }
 
 .stat-card.warning .stat-icon {
@@ -216,17 +216,17 @@ defineProps<{ stats: DashboardOverview }>();
 }
 
 .stat-icon.fabric-icon {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
   color: white;
 }
 
 .stat-icon.inventory-icon {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-cool-start) 0%, var(--bx-gradient-cool-end) 100%);
   color: white;
 }
 
 .stat-icon.order-icon {
-  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-success-start) 0%, var(--bx-gradient-success-end) 100%);
   color: white;
 }
 

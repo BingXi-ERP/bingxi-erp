@@ -201,12 +201,12 @@ const handleRemove = async (tagId: number) => {
 
 // 全局标签库管理：新建全局标签（createCrmTag）/ 删除全局标签（deleteCrmTag）
 const createTagVisible = ref(false);
-const globalTagForm = reactive({ name: '', color: '#409EFF', category: '' });
+const globalTagForm = reactive({ name: '', color: '#4f46e5', category: '' });
 const globalTagSubmitting = ref(false);
 
 const openGlobalTagDialog = () => {
   globalTagForm.name = '';
-  globalTagForm.color = '#409EFF';
+  globalTagForm.color = '#4f46e5';
   globalTagForm.category = '';
   createTagVisible.value = true;
 };

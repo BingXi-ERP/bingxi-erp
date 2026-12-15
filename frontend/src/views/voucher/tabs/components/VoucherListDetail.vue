@@ -134,7 +134,7 @@ const getStatusLabel = (value: string) => {
 }
 .voucher-type {
   margin-left: 10px;
-  color: #666;
+  color: var(--bx-text-regular);
 }
 .voucher-desc {
   padding: 10px;
@@ -156,7 +156,7 @@ const getStatusLabel = (value: string) => {
 }
 .status-approved {
   background: #e6f7ff;
-  color: #1890ff;
+  color: #4f46e5;
 }
 .status-posted {
   background: var(--bx-color-success);

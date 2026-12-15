@@ -353,14 +353,14 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 .login-card {
   width: 400px;
   /* 手机竖屏自适应：max-width 防止溢出小屏 */
   max-width: calc(100vw - 32px);
   padding: 40px;
-  background: #fff;
+  background: var(--bx-bg-base);
   border-radius: 8px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
 }

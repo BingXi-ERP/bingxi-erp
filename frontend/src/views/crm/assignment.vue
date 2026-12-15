@@ -551,7 +551,7 @@ onMounted(() => {
 }
 
 .assignment-tabs {
-  background: #fff;
+  background: var(--bx-bg-base);
   border-radius: 4px;
 }
 

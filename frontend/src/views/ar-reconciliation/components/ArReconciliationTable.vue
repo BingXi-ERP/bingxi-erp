@@ -50,7 +50,7 @@
             <div>
               <dt>{{ $t('arReconciliationModule.index.balance') }}</dt>
               <dd
-                :style="{ color: Number(row.closing_balance ?? 0) !== 0 ? '#f56c6c' : '#67c23a' }"
+                :style="{ color: Number(row.closing_balance ?? 0) !== 0 ? '#dc2626' : '#059669' }"
               >
                 {{ fmtNum(row.closing_balance) }}
               </dd>
@@ -150,7 +150,7 @@
       >
         <template #default="scope">
           <span
-            :style="{ color: Number(scope.row.closing_balance ?? 0) !== 0 ? '#f56c6c' : '#67c23a' }"
+            :style="{ color: Number(scope.row.closing_balance ?? 0) !== 0 ? '#dc2626' : '#059669' }"
           >
             {{ fmtNum(scope.row.closing_balance) }}
           </span>

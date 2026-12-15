@@ -634,7 +634,7 @@
   max-width: 880px;
   margin: 40px auto;
   padding: 48px;
-  background: #fff;
+  background: var(--bx-bg-base);
   border-radius: 8px;
   line-height: 1.85;
 }

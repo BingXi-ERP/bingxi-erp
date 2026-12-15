@@ -43,13 +43,13 @@ const props = defineProps<{
 const levelMeta = (level: ShortageLevelValue): { color: string; className: string } => {
   switch (level) {
     case SHORTAGE_LEVEL.critical:
-      return { color: '#f56c6c', className: 'critical' };
+      return { color: '#dc2626', className: 'critical' };
     case SHORTAGE_LEVEL.severe:
-      return { color: '#e6a23c', className: 'high' };
+      return { color: '#d97706', className: 'high' };
     case SHORTAGE_LEVEL.warning:
-      return { color: '#409eff', className: 'medium' };
+      return { color: '#4f46e5', className: 'medium' };
     case SHORTAGE_LEVEL.normal:
-      return { color: '#909399', className: 'low' };
+      return { color: '#64748b', className: 'low' };
   }
 };
 

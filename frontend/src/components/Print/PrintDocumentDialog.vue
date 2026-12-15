@@ -69,9 +69,9 @@
       </p>
       <p>
         {{ t('printDialog.status') }}
-        <el-tag :type="printTaskStatusTagType(task.status)" size="small">
+        <StatusTag :type="printTaskStatusTagType(task.status)" size="small">
           {{ t(printTaskStatusLabelKey(task.status)) }}
-        </el-tag>
+        </StatusTag>
       </p>
       <p v-if="task.error_message">
         {{ t('printDialog.errorMessage') }}
@@ -97,6 +97,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { getPrintTemplateList, type PrintTemplate } from '@/api/print-templates';

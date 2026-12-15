@@ -344,7 +344,7 @@ void props;
 }
 .status-submitted {
   background: #e6f7ff;
-  color: #1890ff;
+  color: #4f46e5;
 }
 .status-reviewed {
   background: var(--bx-color-warning);

@@ -43,11 +43,11 @@ const applyRateText = computed(() => {
   return `${((summary.value.process_optimization?.apply_rate ?? 0) * 100).toFixed(1)}%`;
 });
 const applyRateColor = computed(() => {
-  if (!summary.value) return '#909399';
+  if (!summary.value) return '#64748b';
   const r = summary.value.process_optimization?.apply_rate ?? 0;
-  if (r >= 0.6) return '#67c23a';
-  if (r >= 0.3) return '#e6a23c';
-  return '#f56c6c';
+  if (r >= 0.6) return '#059669';
+  if (r >= 0.3) return '#d97706';
+  return '#dc2626';
 });
 </script>
 
@@ -115,7 +115,7 @@ const applyRateColor = computed(() => {
           <div
             class="kpi-value"
             :style="{
-              color: (summary.quality_prediction?.unacknowledged ?? 0) > 0 ? '#f56c6c' : '#67c23a',
+              color: (summary.quality_prediction?.unacknowledged ?? 0) > 0 ? '#dc2626' : '#059669',
             }"
           >
             {{ summary.quality_prediction?.unacknowledged ?? 0 }}
@@ -304,7 +304,7 @@ const applyRateColor = computed(() => {
                       <el-tag
                         :style="{
                           background: RISK_LEVEL_COLORS[row.risk_level],
-                          color: '#fff',
+                          color: '#f8fafc',
                           border: 'none',
                         }"
                         size="small"
@@ -362,7 +362,7 @@ const applyRateColor = computed(() => {
                 <el-tag
                   :style="{
                     background: RISK_LEVEL_COLORS[row.risk_level],
-                    color: '#fff',
+                    color: '#f8fafc',
                     border: 'none',
                   }"
                   size="small"

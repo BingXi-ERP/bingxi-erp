@@ -765,7 +765,7 @@ onMounted(() => {
 }
 
 .invoice-tab {
-  background: #fff;
+  background: var(--bx-bg-base);
   border-radius: 4px;
 }
 .page-header {

@@ -9,11 +9,11 @@
  * 排产任务状态颜色映射（用于 ECharts 渲染）
  */
 export const statusColorMap: Record<string, string> = {
-  pending: '#909399',
-  scheduled: '#409eff',
-  running: '#e6a23c',
-  completed: '#67c23a',
-  conflict: '#f56c6c',
+  pending: '#64748b',
+  scheduled: '#4f46e5',
+  running: '#d97706',
+  completed: '#059669',
+  conflict: '#dc2626',
 };
 
 /**
