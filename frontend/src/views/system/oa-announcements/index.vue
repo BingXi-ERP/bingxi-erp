@@ -342,7 +342,6 @@
 import { PERMISSIONS } from '@/constants/permissions';
 import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
-import { msg } from '@/utils/message';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
