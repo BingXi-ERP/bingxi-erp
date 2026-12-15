@@ -14,9 +14,33 @@ use sea_orm::{
     ConnectOptions, ConnectionTrait, Database, DatabaseConnection, EntityTrait, PaginatorTrait,
 };
 use std::panic::AssertUnwindSafe;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tracing::{info, warn};
+
+/// 初始化临界区进程锁：check_initialized（users count）与创建管理员之间无 DB 事务，
+/// 两个并发初始化请求（不同 username）可能都读到 count=0 而各建一个管理员。
+/// 用进程级 AtomicBool 串行化整个 initialize 流程；令牌由 guard 持有，任何退出路径
+/// （含 Err/panic）都自动释放，不会永久锁死。
+static INIT_IN_PROGRESS: OnceLock<AtomicBool> = OnceLock::new();
+
+struct InitGuard;
+impl InitGuard {
+    fn try_acquire() -> Result<Self, InitError> {
+        let flag = INIT_IN_PROGRESS.get_or_init(|| AtomicBool::new(false));
+        flag.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .map(|_| Self)
+            .map_err(|_| InitError::DatabaseError("系统正在初始化中，请勿重复提交".to_string()))
+    }
+}
+impl Drop for InitGuard {
+    fn drop(&mut self) {
+        if let Some(flag) = INIT_IN_PROGRESS.get() {
+            flag.store(false, Ordering::SeqCst);
+        }
+    }
+}
 
 impl InitService {
     pub async fn check_initialized(&self) -> (bool, String) {
@@ -82,6 +106,8 @@ impl InitService {
         admin_username: &str,
         admin_password: &str,
     ) -> Result<InitializationResult, InitError> {
+        // 进程级临界区锁：串行化并发初始化，防不同 username 并发各建一个管理员
+        let _init_guard = InitGuard::try_acquire()?;
         let (initialized, _) = self.check_initialized().await;
         if initialized {
             return Err(InitError::AlreadyInitialized);

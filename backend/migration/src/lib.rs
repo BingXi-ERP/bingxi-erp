@@ -379,6 +379,7 @@ impl MigratorTrait for Migrator {
             // 公众号通知失败重试队列表，链尾独立域（无外键依赖,通知腿旁路数据地基）
             Box::new(domain::wechat_mp_notification_outbox::Migration),
             Box::new(domain::delivery_signoff::Migration),
+            Box::new(domain::business_mode_unique::Migration),
             // like 模糊过滤高频列补 pg_trgm GIN 索引，链尾独立域（存量复用库上属 pending 必然执行）
             Box::new(domain::like_acceleration::Migration),
             // 凭证来源单据对账索引（source_type + source_bill_id），链尾独立域
