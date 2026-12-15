@@ -382,9 +382,12 @@ fn contract_template_schema_domain_is_registered_at_chain_tail() {
     }
 }
 
-/// 本域五支迁移不得越界写业务数据，也不得留下空 down。
+/// 本域迁移不得越界写业务数据（如合同模板/条款业务表），也不得留下空 down。
 /// 判据是域内 SQL 面不出现 UPDATE 与 DELETE 与 TRUNCATE 的语句形态，
 /// down 侧只允许 DROP 与显式 no-op。
+/// 例外：m0120 是**权限授权**迁移，其 down 用 `DELETE FROM role_permissions` 回收
+/// 授权行——这与 ap_family_grant / scan_receipt_grant 等既有授权域同一范式，
+/// 删的是权限元数据（role_permissions）而非业务数据行，故先剔除该合法形态再查禁词。
 #[test]
 fn contract_template_schema_never_touches_business_data_rows() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -405,9 +408,11 @@ fn contract_template_schema_never_touches_business_data_rows() {
             .filter(|l| !l.trim_start().starts_with("//"))
             .collect::<Vec<_>>()
             .join("\n");
+        // 剔除权限元数据回收（授权迁移 down 的合法形态），其余 DELETE/UPDATE/TRUNCATE 一律判越界
+        let business_face = code_only.replace("DELETE FROM role_permissions", "");
         for banned in ["UPDATE \"", "DELETE FROM", "TRUNCATE "] {
             assert!(
-                !code_only.contains(banned),
+                !business_face.contains(banned),
                 "{:?} 的代码面出现语句形态 {banned}——合同模板体系域绝不写业务数据行，\
                  存量脏值一律交只读探测点名后人工处置",
                 path
