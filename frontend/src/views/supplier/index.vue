@@ -36,6 +36,15 @@
           <el-icon><Download /></el-icon>
           {{ t('supplier.index.button.export') }}
         </el-button>
+        <!-- 按需触发资质到期预警扫描：白坯/染色布资质到期需提前处置，后端扫描只读不改库 -->
+        <el-button
+          v-permission="PERMISSIONS.SUPPLIER_QUALIFICATION_SCAN"
+          :loading="qualificationScanning"
+          @click="handleScanQualification"
+        >
+          <el-icon><Warning /></el-icon>
+          {{ t('supplier.index.button.scanQualification') }}
+        </el-button>
         <!-- 就地下载本人在本资源下已批准的导出（令牌随申请落库，批准后回到本页下载） -->
         <el-button
           v-permission="EXPORT_APPROVAL_REQUEST_PERMISSION_KEY"
@@ -86,17 +95,19 @@ import { emptySupplierFormData, type SupplierFormData } from './supplier-form';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Plus, Download, Printer } from '@element-plus/icons-vue';
+import { Plus, Download, Printer, Warning } from '@element-plus/icons-vue';
 import {
   deleteSupplier,
   updateSupplier,
   createSupplier,
+  scanSupplierQualificationWarnings,
   type Supplier,
   type SupplierQueryParams,
 } from '@/api/supplier';
 import { EXPORT_APPROVAL_REQUEST_PERMISSION_KEY } from '@/constants/export-approval';
 import { useExportApproval } from '@/composables/useExportApproval';
 import { printData } from '@/utils/print';
+import { logger } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
 // Batch 468 P0-S28：引入权限码常量，与后端 suppliers 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
@@ -104,6 +115,7 @@ import { PERMISSIONS } from '@/constants/permissions';
 const { t } = useI18n({ useScope: 'global' });
 
 const submitLoading = ref(false);
+const qualificationScanning = ref(false);
 const dialogVisible = ref(false);
 const isEdit = ref(false);
 // SupplierList 通过 dialog-mode prop 接收的当前模式（add/edit/view）
@@ -286,6 +298,21 @@ const handleExport = () =>
     total.value
   );
 const handleDownloadMine = () => downloadApprovedExport('supplier');
+
+/** 资质到期预警扫描：调用后端按需扫描并回显命中条数（成功失败都显式提示） */
+const handleScanQualification = async () => {
+  qualificationScanning.value = true;
+  try {
+    const res = (await scanSupplierQualificationWarnings()) as unknown as { data?: unknown[] };
+    const count = Array.isArray(res?.data) ? res.data.length : 0;
+    ElMessage.success(t('supplier.index.message.qualificationScanSuccess', { count }));
+  } catch (error) {
+    logger.error('[Supplier] 资质预警扫描失败', error);
+    ElMessage.error(t('supplier.index.message.qualificationScanFailed'));
+  } finally {
+    qualificationScanning.value = false;
+  }
+};
 
 const handlePrint = () => {
   printData({

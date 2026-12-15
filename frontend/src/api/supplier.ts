@@ -349,3 +349,11 @@ export const getSupplierQualificationAttachment = (supplierId: number, qualifica
       responseType: 'blob',
     }
   );
+
+/**
+ * 供应商资质到期预警扫描（按需触发，无后台 job）。
+ * 后端：POST /api/v1/erp/supplier-qualifications/scan-expiry-warnings
+ * 出参：已过期 + 预警档位的资质列表（Vec<QualificationWarning>）
+ */
+export const scanSupplierQualificationWarnings = () =>
+  request.post('/supplier-qualifications/scan-expiry-warnings');

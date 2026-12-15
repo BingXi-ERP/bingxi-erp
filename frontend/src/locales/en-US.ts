@@ -7709,6 +7709,7 @@ export default {
         create: 'Create Supplier',
         print: 'Print',
         export: 'Export',
+        scanQualification: 'Scan Qualification Warnings',
       },
       dialog: {
         editTitle: 'Edit Supplier',
@@ -7723,6 +7724,8 @@ export default {
         updateSuccess: 'Update Success',
         createSuccess: 'Add Success',
         operationFailed: 'Operation Failed',
+        qualificationScanSuccess: 'Qualification scan completed: {count} warning(s)',
+        qualificationScanFailed: 'Qualification scan failed. Check permissions or retry later',
       },
       print: {
         title: 'Supplier List',
