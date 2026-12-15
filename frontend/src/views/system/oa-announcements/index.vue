@@ -336,6 +336,7 @@
 
 <script setup lang="ts">
 import { PERMISSIONS } from '@/constants/permissions';
+import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import { ref, reactive, computed, onMounted } from 'vue';
@@ -545,7 +546,7 @@ const handleDelete = async (row: OaAnnouncement) => {
       type: 'warning',
     });
     await deleteOaAnnouncement(row.id!);
-    msg.success('legacyNotice17');
+    msg.deleteOk();
     fetchList();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
