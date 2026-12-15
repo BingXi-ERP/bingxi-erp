@@ -22,7 +22,7 @@
             </el-table-column>
             <el-table-column prop="status" label="状态" width="100">
               <template #default="{ row }">
-                <el-tag :type="row.status === 'active' ? 'success' : 'info'">{{ t(statusLabelKey(row.status)) }}</el-tag>
+                <el-tag :type="row.status === 'active' ? 'success' : 'info'">{{ $t(statusLabelKey(row.status)) }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="110" fixed="right">

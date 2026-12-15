@@ -46,7 +46,7 @@
         <el-table-column prop="status" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="certificateStatusTagMap[row.status] ?? 'info'">
-              {{ statusTextMap[row.status] ?? t('common.statusLabels.unknown') }}
+              {{ statusTextMap[row.status] ?? '未知状态' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -75,7 +75,7 @@
         <el-descriptions-item label="证书编号">{{ detailRow.certificate_no }}</el-descriptions-item>
         <el-descriptions-item label="状态">
           <el-tag :type="certificateStatusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? t('common.statusLabels.unknown') }}
+            {{ statusTextMap[detailRow.status] ?? '未知状态' }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="商检单 ID">{{

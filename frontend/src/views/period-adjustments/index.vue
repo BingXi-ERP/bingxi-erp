@@ -66,7 +66,7 @@
         <el-table-column prop="status" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status as PeriodAdjustmentStatus] ?? 'info'">
-              {{ statusTextMap[row.status as PeriodAdjustmentStatus] ?? t('common.statusLabels.unknown') }}
+              {{ statusTextMap[row.status as PeriodAdjustmentStatus] ?? '未知状态' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -167,7 +167,7 @@
         <el-descriptions-item label="期间">{{ detailRow.period }}</el-descriptions-item>
         <el-descriptions-item label="状态">
           <el-tag :type="statusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? t('common.statusLabels.unknown') }}
+            {{ statusTextMap[detailRow.status] ?? '未知状态' }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="借方科目" :span="2">

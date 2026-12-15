@@ -50,7 +50,7 @@
             <template #default="{ row }">{{ Number(row.quantity ?? 0).toLocaleString() }}</template>
           </el-table-column>
           <el-table-column prop="status" label="状态" width="100">
-            <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+            <template #default="{ row }">{{ $t(statusLabelKey(row.status)) }}</template>
           </el-table-column>
           <el-table-column label="操作" width="150" fixed="right">
             <template #default="{ row }">
