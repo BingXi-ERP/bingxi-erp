@@ -78,7 +78,7 @@ async function createScratchRole(page: Page, tag: string): Promise<RoleRow> {
   );
   const row = await apiCallRaw<RoleRow>(page, 'GET', `/roles/${created.id}`);
   expect(row.code, `角色回读 code 应为 ${code}`).toBe(code);
-  expect(row.is_system, '自建角色不应是内置角色（内置角色不可改授权）').toBe(false);
+  expect(row.is_system, '自建角色不应是内置角色（避免测试污染内置角色授权）').toBe(false);
   return { id: row.id, name, code: row.code, is_system: row.is_system };
 }
 
@@ -377,19 +377,19 @@ test.describe('角色授权整批替换契约与权限目录词表化', () => {
     page,
   }) => {
     await loginViaUI(page);
-    // 内置角色是后端会真实拒绝整批替换的对象：service 在角色行锁内按 is_system 拒绝，
-    // 并把拒绝原因按可外显文案返回。用例不改动任何内置角色的数据（请求必被拒），
+    // 超管（code=admin）是后端仍会真实拒绝整批替换的对象：validate_assignable_role
+    // 对 admin 保留拒绝（其 *:* 通配由系统维护，改动会破坏越权护栏）；其余内置角色
+    // 已开放界面配置，不再作为拒绝面。用例不改动超管数据（请求必被拒），
     // 拒绝面因此来自后端规则而不是任何被拦截或改写的响应。
     const roleList = await apiCallRaw<{ roles: RoleRow[]; total: number }>(page, 'GET', '/roles');
-    const target = roleList.roles.find(row => row.code === 'auditor');
+    const target = roleList.roles.find(row => row.code === 'admin');
     expect(
       target,
-      `审计员内置角色应存在于本库（内置角色拒绝面的判据角色），实际 code 清单：${roleList.roles
+      `超管角色应存在于本库（拒绝面的判据角色），实际 code 清单：${roleList.roles
         .map(row => row.code)
         .join(',')}`
     ).toBeTruthy();
     const systemRole = target as RoleRow;
-    expect(systemRole.is_system, '审计员必须是内置角色，否则本用例的拒绝判据不成立').toBe(true);
 
     const before = await readRoleGrants(page, systemRole.id);
     const tracker = trackGrantRequests(page);
@@ -401,7 +401,7 @@ test.describe('角色授权整批替换契约与权限目录词表化', () => {
 
       expect(
         rejected.status,
-        `内置角色的整批替换应被拒绝为 400，实际响应：${JSON.stringify(rejected)}`
+        `超管的整批替换应被拒绝为 400，实际响应：${JSON.stringify(rejected)}`
       ).toBe(400);
       expect(
         rejected.code,
@@ -410,13 +410,13 @@ test.describe('角色授权整批替换契约与权限目录词表化', () => {
       expect(
         rejected.message,
         `拒绝原因须如实携带在出参 message 里，实际响应：${JSON.stringify(rejected)}`
-      ).toContain('系统角色不允许修改权限');
+      ).toContain('超级管理员角色的权限由系统维护');
 
       expect(tracker.count('PUT'), '被拒的保存同样只应发一次 PUT').toBe(1);
       expect(tracker.count('POST'), '被拒路径上不得出现逐点 POST 赋权').toBe(0);
       expect(tracker.count('DELETE'), '被拒路径上不得出现逐点 DELETE 关联行').toBe(0);
 
-      await expect(page.getByText('系统角色不允许修改权限').first()).toBeVisible({
+      await expect(page.getByText('超级管理员角色的权限由系统维护').first()).toBeVisible({
         timeout: 10_000,
       });
       expect(await page.locator('.el-message--success').count(), '被拒后不得出现成功提示').toBe(0);
