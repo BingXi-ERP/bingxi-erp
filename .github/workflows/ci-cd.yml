@@ -2366,17 +2366,23 @@ jobs:
         # 性能基准 job 的 bench 编译与 ci-build-rust 同一 profile（release thin LTO），
         # 编译 bingxi_backend 主 crate 的 bitcode 生成与最终链接内存峰值可超 runner
         # 物理内存（实测两次 SIGTERM/OOM-kill：构建与基准双 job 同时被打失联）。
-        # swap 让峰值落盘兜底——慢但不死；runner 用后即毁，无需卸载。
+        # runner 镜像预置 swap 通常仅 4GB，峰值扛不住——检测总量、不足 16GB 补差额，
+        # 而不是"有任何 swap 就跳过"（首验实测：预置 swap 存在导致 16GB 未生效，
+        # bench 8 分钟后仍被 OOM 杀）。runner 用后即毁，无需卸载。
         run: |
           set -euo pipefail
-          if swapon --show | grep -q .; then
-            echo "已有 swap，跳过创建"
+          CURRENT_KB=$(swapon --show --noheadings --output=SIZE --bytes 2>/dev/null | awk '{s+=$1} END {print s+0}')
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
             exit 0
           fi
-          sudo fallocate -l 16G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
           free -h
           swapon --show
 
@@ -2508,17 +2514,23 @@ jobs:
         # communication——OOM killer 杀 runner 进程；同 job 的性能基准在另一 runner
         # 同时同因死亡，同时段 lto=false 的其他 PR 构建全部成功（排除平台故障）。
         # CARGO_BUILD_JOBS 只控并行 crate 数、控不了单进程峰值，swap 是唯一不降
-        # 性能收益的兜底。runner 用后即毁，无需卸载。
+        # 性能收益的兜底。runner 镜像预置 swap 通常仅 4GB——检测总量、不足 16GB
+        # 补差额（首验实测：预置 swap 存在导致"有 swap 就跳过"的 16GB 未生效）。
+        # runner 用后即毁，无需卸载。
         run: |
           set -euo pipefail
-          if swapon --show | grep -q .; then
-            echo "已有 swap，跳过创建"
+          CURRENT_KB=$(swapon --show --noheadings --output=SIZE --bytes 2>/dev/null | awk '{s+=$1} END {print s+0}')
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
             exit 0
           fi
-          sudo fallocate -l 16G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
           free -h
           swapon --show
 
