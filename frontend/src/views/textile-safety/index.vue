@@ -65,7 +65,7 @@
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
             <el-tag :type="statusTagType(row.status)">{{
-              SUBMISSION_STATUS_LABELS[row.status] ?? t('common.statusLabels.unknown')
+              SUBMISSION_STATUS_LABELS[row.status] ?? '未知状态'
             }}</el-tag>
           </template>
         </el-table-column>
