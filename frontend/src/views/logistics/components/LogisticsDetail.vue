@@ -156,6 +156,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -253,7 +254,7 @@ const openEventDialog = () => {
 
 const handleSaveEvent = async () => {
   if (!props.detail?.id || !eventForm.description || !eventForm.event_time) {
-    ElMessage.warning('请填写事件类型/时间/描述');
+    msg.warning('legacyNotice96'));
     return;
   }
   eventSaving.value = true;
@@ -265,7 +266,7 @@ const handleSaveEvent = async () => {
       event_type: eventForm.event_type,
       data_source: 'manual',
     });
-    ElMessage.success('事件已登记');
+    msg.success('legacyNotice6'));
     eventDialogVisible.value = false;
     await fetchEvents();
   } catch (e) {
@@ -285,7 +286,7 @@ const handleLinkPo = async () => {
   linkSaving.value = true;
   try {
     await linkPurchaseOrder(props.detail.id, { po_id: linkPoId.value });
-    ElMessage.success('已关联采购订单');
+    msg.success('legacyNotice51'));
     linkPoVisible.value = false;
   } catch (e) {
     ElMessage.error((e as Error).message || '关联失败');

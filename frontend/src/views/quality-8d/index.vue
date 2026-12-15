@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -137,7 +138,7 @@ async function load() {
 
 async function onStart() {
   if (!form.quality_issue_id) {
-    ElMessage.warning('请填写质量问题ID');
+    msg.warning('legacyNotice118'));
     return;
   }
   saving.value = true;
@@ -146,7 +147,7 @@ async function onStart() {
       quality_issue_id: form.quality_issue_id,
       plan: form.plan || undefined,
     });
-    ElMessage.success('8D 报告已启动');
+    msg.success('legacyNotice1'));
     dialogVisible.value = false;
     form.quality_issue_id = undefined;
     form.plan = '';
@@ -225,20 +226,20 @@ async function onAdvance(row: Quality8dReport) {
   }
   const payload = { step: edge.step, ...values } as Parameters<typeof advanceQuality8d>[1];
   await advanceQuality8d(row.id, payload);
-  ElMessage.success('已推进');
+  msg.success('legacyNotice58'));
   await load();
 }
 
 async function onClose(row: Quality8dReport) {
   await ElMessageBox.confirm('确认关闭该 8D 报告？', '关闭确认');
   await closeQuality8d(row.id);
-  ElMessage.success('已关闭');
+  msg.success('legacyNotice52'));
   await load();
 }
 
 async function onPrint(row: Quality8dReport) {
   await printQuality8d(row.id);
-  ElMessage.success('打印数据已生成');
+  msg.success('legacyNotice68'));
 }
 
 onMounted(load);

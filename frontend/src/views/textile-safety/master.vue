@@ -456,6 +456,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -518,7 +519,7 @@ async function loadItems() {
     const data = await listTestItems(itemBasis.value || undefined);
     items.value = data.items;
   } catch {
-    ElMessage.error('加载检测项目主数据失败');
+    msg.error('legacyNotice32'));
   } finally {
     itemsLoading.value = false;
   }
@@ -530,7 +531,7 @@ async function loadLimits() {
     const data = await listLimitRules({ safety_category: limitCategory.value || undefined });
     limits.value = data.rules;
   } catch {
-    ElMessage.error('加载限值判定表失败');
+    msg.error('legacyNotice38'));
   } finally {
     limitsLoading.value = false;
   }
@@ -542,7 +543,7 @@ async function loadRequirements() {
     const data = await listExportRequirements(reqMarket.value || undefined);
     requirements.value = data.requirements;
   } catch {
-    ElMessage.error('加载出口市场要求失败');
+    msg.error('legacyNotice22'));
   } finally {
     reqLoading.value = false;
   }
@@ -614,7 +615,7 @@ async function saveItem() {
     } else {
       await createTestItem(body);
     }
-    ElMessage.success('项目主数据已保存');
+    msg.success('legacyNotice140'));
     itemDialogVisible.value = false;
     await loadItems();
   } catch (e: unknown) {
@@ -630,7 +631,7 @@ async function removeItem(row: TextileTestItem) {
       { type: 'warning' }
     );
     await deleteTestItem(row.id);
-    ElMessage.success('已删除');
+    msg.success('legacyNotice55'));
     await loadItems();
   } catch (e: unknown) {
     if (e !== 'cancel') ElMessage.error(extractError(e, '删除失败'));
@@ -723,7 +724,7 @@ async function saveLimit() {
     } else {
       await createLimitRule(body);
     }
-    ElMessage.success('限值行已保存（判定链即刻按新行取数）');
+    msg.success('legacyNotice138'));
     limitDialogVisible.value = false;
     await loadLimits();
   } catch (e: unknown) {
@@ -739,7 +740,7 @@ async function removeLimit(row: TextileLimitRule) {
       { type: 'warning' }
     );
     await deleteLimitRule(row.id);
-    ElMessage.success('已删除');
+    msg.success('legacyNotice55'));
     await loadLimits();
   } catch (e: unknown) {
     if (e !== 'cancel') ElMessage.error(extractError(e, '删除失败'));
@@ -808,7 +809,7 @@ async function saveReq() {
     } else {
       await createExportRequirement(body);
     }
-    ElMessage.success('出口要求已保存');
+    msg.success('legacyNotice11'));
     reqDialogVisible.value = false;
     await loadRequirements();
   } catch (e: unknown) {
@@ -822,7 +823,7 @@ async function removeReq(row: TextileExportRequirement) {
       type: 'warning',
     });
     await deleteExportRequirement(row.id);
-    ElMessage.success('已删除');
+    msg.success('legacyNotice55'));
     await loadRequirements();
   } catch (e: unknown) {
     if (e !== 'cancel') ElMessage.error(extractError(e, '删除失败'));

@@ -229,6 +229,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { msg } from '@/utils/message';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -376,7 +377,7 @@ const loadVersions = async (row: BudgetItem) => {
     versionMap.value = { ...versionMap.value, [row.id]: versions };
   } catch {
     versionMap.value = { ...versionMap.value, [row.id]: [] };
-    ElMessage.error('加载审批记录失败');
+    msg.error('legacyNotice28'));
   } finally {
     versionLoadingMap.value = { ...versionLoadingMap.value, [row.id]: false };
   }
@@ -402,7 +403,7 @@ const loadList = async () => {
     total.value =
       res.data && !Array.isArray(res.data) ? (res.data.total ?? 0) : budgetList.value.length;
   } catch {
-    ElMessage.error('加载预算列表失败');
+    msg.error('legacyNotice39'));
   } finally {
     loading.value = false;
   }
@@ -496,11 +497,11 @@ const submitCreate = async () => {
         planned_amount: Number(formData.planned_amount).toFixed(2),
         remark: formData.remark || undefined,
       });
-      ElMessage.success('预算创建成功');
+      msg.success('legacyNotice142'));
       createVisible.value = false;
       await loadList();
     } catch {
-      ElMessage.error('预算创建失败');
+      msg.error('legacyNotice141'));
     } finally {
       submitLoading.value = false;
     }
@@ -515,11 +516,11 @@ const handleDelete = async (row: BudgetItem) => {
       type: 'warning',
     });
     await deleteBudget(row.id);
-    ElMessage.success('删除成功');
+    msg.success('legacyNotice17'));
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    ElMessage.error('删除失败');
+    msg.error('legacyNotice16'));
   }
 };
 

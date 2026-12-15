@@ -217,6 +217,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { msg } from '@/utils/message';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -312,7 +313,7 @@ async function onProvision() {
       period_year: Number(provisionForm.period_year),
       period_month: Number(provisionForm.period_month),
     });
-    ElMessage.success('计提完成');
+    msg.success('legacyNotice88'));
     provisionVisible.value = false;
     await load();
   } finally {
@@ -323,14 +324,14 @@ async function onProvision() {
 async function onConfirm(row: BadDebt) {
   await ElMessageBox.confirm('确认该坏账计提？', '确认');
   await confirmBadDebt(row.id);
-  ElMessage.success('已确认');
+  msg.success('legacyNotice62'));
   await load();
 }
 
 async function onReverse(row: BadDebt) {
   await ElMessageBox.confirm('确认冲销该坏账？', '冲销确认');
   await reverseBadDebt(row.id);
-  ElMessage.success('已冲销');
+  msg.success('legacyNotice53'));
   await load();
 }
 
@@ -367,7 +368,7 @@ async function onCancelTask(row: CollectionTask) {
     }
   );
   await cancelCollectionTask(row.id, { cancel_reason: value.trim() });
-  ElMessage.success('已取消');
+  msg.success('legacyNotice56'));
   await load();
 }
 

@@ -540,7 +540,7 @@ async function onCreate() {
       fabric_width_inches: form.fabric_width_inches ?? undefined,
       remarks: form.remarks || undefined,
     });
-    ElMessage.success('验布单已创建');
+    msg.success('legacyNotice143'));
     dialogVisible.value = false;
     await load();
   } catch (e) {
@@ -581,7 +581,7 @@ async function onSave() {
         fabric_width_inches: form.fabric_width_inches ?? undefined,
         remarks: form.remarks || undefined,
       });
-      ElMessage.success('验布单已更新');
+      msg.success('legacyNotice144'));
       dialogVisible.value = false;
       editingId.value = null;
       await load();
@@ -657,7 +657,7 @@ async function removeDefect(row: Record<string, unknown>) {
   }
   try {
     await deleteFabricDefect(row.id as number);
-    ElMessage.success('疵点已删除');
+    msg.success('legacyNotice81'));
     if (detailRow.value?.id) await openDetail({ id: detailRow.value.id } as FabricInspection);
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
@@ -783,7 +783,7 @@ async function onRollSubmit() {
       roll_width,
       roll_gram_weight,
     });
-    ElMessage.success('打卷入库成功');
+    msg.success('legacyNotice69'));
     rollVisible.value = false;
     await load();
   } catch (e) {
@@ -964,7 +964,7 @@ function openDefect(row: FabricInspection) {
 
 async function onDefectSubmit() {
   if (!defectTargetId.value) {
-    ElMessage.warning('请选择验布中的验布单');
+    msg.warning('legacyNotice128'));
     return;
   }
   if (
@@ -972,7 +972,7 @@ async function onDefectSubmit() {
     defectForm.position_yards == null ||
     defectForm.defect_length_inches == null
   ) {
-    ElMessage.warning('请填写疵点类型/位置/长度');
+    msg.warning('legacyNotice110'));
     return;
   }
   defectSaving.value = true;
@@ -988,7 +988,7 @@ async function onDefectSubmit() {
       is_half_width: defectForm.is_half_width || undefined,
       description: defectForm.description || undefined,
     });
-    ElMessage.success('疵点已登记');
+    msg.success('legacyNotice82'));
     defectVisible.value = false;
     await load();
   } catch (e) {
@@ -1010,7 +1010,7 @@ function onGrade(row: FabricInspection) {
 async function onGradeSubmit() {
   if (gradingId.value === null) return;
   if (!gradeForm.inspected_yards) {
-    ElMessage.warning('请填写检验码数');
+    msg.warning('legacyNotice107'));
     return;
   }
   saving.value = true;
@@ -1022,7 +1022,7 @@ async function onGradeSubmit() {
       inspected_yards: gradeForm.inspected_yards,
       qualification_rate: gradeForm.qualification_rate ?? undefined,
     });
-    ElMessage.success('定级完成');
+    msg.success('legacyNotice49'));
     gradeVisible.value = false;
     await load();
   } catch (e) {
@@ -1043,7 +1043,7 @@ async function onClose(row: FabricInspection) {
   }
   try {
     await closeFabricInspection(row.id);
-    ElMessage.success('已关闭');
+    msg.success('legacyNotice52'));
     await load();
   } catch (e) {
     ElMessage.error(
@@ -1061,7 +1061,7 @@ async function onDelete(row: FabricInspection) {
   }
   try {
     await deleteFabricInspection(row.id);
-    ElMessage.success('已删除');
+    msg.success('legacyNotice55'));
     await load();
   } catch (e) {
     ElMessage.error(

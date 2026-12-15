@@ -108,6 +108,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -214,7 +215,7 @@ async function load() {
 
 async function onCreate() {
   if (!form.worker_id || !form.base_amount) {
-    ElMessage.warning('请填写员工ID与缴费基数');
+    msg.warning('legacyNotice99'));
     return;
   }
   const invalid =
@@ -236,7 +237,7 @@ async function onCreate() {
       payment_date: form.payment_date || undefined,
       remarks: form.remarks || undefined,
     });
-    ElMessage.success('参保记录已创建');
+    msg.success('legacyNotice41'));
     dialogVisible.value = false;
     await load();
   } finally {
@@ -249,18 +250,18 @@ async function onMarkPaid(row: SocialInsurance) {
     inputValue: new Date().toISOString().slice(0, 10),
   });
   if (!value) {
-    ElMessage.warning('请填写缴费日期');
+    msg.warning('legacyNotice114'));
     return;
   }
   await markInsurancePaid(row.id, { payment_date: value });
-  ElMessage.success('已标记缴费');
+  msg.success('legacyNotice61'));
   await load();
 }
 
 async function onCancel(row: SocialInsurance) {
   await ElMessageBox.confirm('确认取消该参保记录？', '确认');
   await cancelInsurance(row.id);
-  ElMessage.success('已取消');
+  msg.success('legacyNotice56'));
   await load();
 }
 

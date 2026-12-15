@@ -438,6 +438,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { msg } from '@/utils/message';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import {
   acceptReport,
@@ -528,7 +529,7 @@ async function load() {
   try {
     detail.value = await getSubmission(props.submissionId);
   } catch {
-    ElMessage.error('加载送检单详情失败');
+    msg.error('legacyNotice36'));
   } finally {
     loading.value = false;
   }
@@ -565,7 +566,7 @@ function openCheckDialog() {
 
 async function submitCheck() {
   if (!checkForm.item_code) {
-    ElMessage.warning('请选择核查项目');
+    msg.warning('legacyNotice127'));
     return;
   }
   const row: ChildCheckRowBody = {
@@ -577,7 +578,7 @@ async function submitCheck() {
   };
   try {
     await upsertChildChecks(props.submissionId, [row]);
-    ElMessage.success('核查已登记（重录即复位待判定）');
+    msg.success('legacyNotice79'));
     checkDialogVisible.value = false;
     await load();
   } catch (e: unknown) {
@@ -622,7 +623,7 @@ async function submitReport() {
   if (!valid) return;
   try {
     await createReport({ ...reportForm });
-    ElMessage.success('报告已登记（受理态待完整性门核对）');
+    msg.success('legacyNotice74'));
     reportDialogVisible.value = false;
     await load();
     emit('changed');
@@ -671,7 +672,7 @@ async function submitResults() {
   if (!resultsReportId.value) return;
   const rows = resultRows.value.filter(r => r.item_code);
   if (rows.length === 0) {
-    ElMessage.warning('至少录入一行且必须选择项目');
+    msg.warning('legacyNotice86'));
     return;
   }
   for (const r of rows) {
@@ -697,7 +698,7 @@ async function submitResults() {
         test_method: r.test_method || null,
       }))
     );
-    ElMessage.success('实测已保存，结论复位为待判定');
+    msg.success('legacyNotice50'));
     resultsDialogVisible.value = false;
     await load();
   } catch (e: unknown) {

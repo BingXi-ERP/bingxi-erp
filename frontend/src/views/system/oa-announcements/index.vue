@@ -336,6 +336,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { msg } from '@/utils/message';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -530,7 +531,7 @@ const handleArchive = async (row: OaAnnouncement) => {
   try {
     await ElMessageBox.confirm('确认归档该公告？', '归档确认', { type: 'warning' });
     await archiveOaAnnouncement(row.id!);
-    ElMessage.success('公告已归档');
+    msg.success('legacyNotice10'));
     fetchList();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '归档失败');
@@ -543,7 +544,7 @@ const handleDelete = async (row: OaAnnouncement) => {
       type: 'warning',
     });
     await deleteOaAnnouncement(row.id!);
-    ElMessage.success('删除成功');
+    msg.success('legacyNotice17'));
     fetchList();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');

@@ -195,6 +195,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { msg } from '@/utils/message';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -265,7 +266,7 @@ async function loadSignatures() {
 
 async function onSign() {
   if (signForm.contract_id.trim() === '' || signForm.signer_id.trim() === '') {
-    ElMessage.warning('请填写合同与签署人');
+    msg.warning('legacyNotice98'));
     return;
   }
   let valid = false;
@@ -278,7 +279,7 @@ async function onSign() {
     contract_id: Number(signForm.contract_id),
     signer_id: Number(signForm.signer_id),
   });
-  ElMessage.success('签署成功');
+  msg.success('legacyNotice85'));
   signVisible.value = false;
   await loadSignatures();
 }
@@ -291,7 +292,7 @@ async function onVerify(row: Record<string, unknown>) {
 async function onRevoke(row: Record<string, unknown>) {
   await ElMessageBox.confirm('确认撤销该签名？', '确认');
   await revokeSignature(row.id as number);
-  ElMessage.success('已撤销');
+  msg.success('legacyNotice59'));
   await loadSignatures();
 }
 
@@ -375,7 +376,7 @@ async function onShare() {
 async function onRevokeShare(row: Record<string, unknown>) {
   await ElMessageBox.confirm('确认撤销该共享？', '确认');
   await revokeShare(row.id as number);
-  ElMessage.success('已撤销');
+  msg.success('legacyNotice59'));
   await loadShares();
 }
 
@@ -409,7 +410,7 @@ const teamFormRules = computed<FormRules>(() => ({
 
 async function onLoadTeam() {
   if (teamQuery.customer_id.trim() === '') {
-    ElMessage.warning('请填写客户ID');
+    msg.warning('legacyNotice100'));
     return;
   }
   const valid = await validateTeamQuery();
@@ -429,7 +430,7 @@ async function validateTeamQuery(): Promise<boolean> {
 
 async function onAddMember() {
   if (teamForm.customer_id.trim() === '' || teamForm.user_id.trim() === '') {
-    ElMessage.warning('请填写客户与用户');
+    msg.warning('legacyNotice102'));
     return;
   }
   let valid = false;
@@ -442,7 +443,7 @@ async function onAddMember() {
     user_id: Number(teamForm.user_id),
     role: teamForm.role,
   });
-  ElMessage.success('成员已添加');
+  msg.success('legacyNotice67'));
   teamVisible.value = false;
   teamQuery.customer_id = teamForm.customer_id;
   await onLoadTeam();
@@ -451,7 +452,7 @@ async function onAddMember() {
 async function onRemoveMember(row: Record<string, unknown>) {
   await ElMessageBox.confirm('确认移除该成员？', '确认');
   await removeTeamMember(row.id as number);
-  ElMessage.success('已移除');
+  msg.success('legacyNotice63'));
   await onLoadTeam();
 }
 
@@ -495,7 +496,7 @@ async function onCheckSharePermission() {
     try {
       params = JSON.parse(value);
     } catch {
-      ElMessage.warning('JSON 格式有误');
+      msg.warning('legacyNotice4'));
       return;
     }
     const res = await checkSharePermission(params);
@@ -507,7 +508,7 @@ async function onCheckSharePermission() {
 
 async function onListUserTeams() {
   if (teamQuery.user_id.trim() === '') {
-    ElMessage.warning('请填写用户ID');
+    msg.warning('legacyNotice109'));
     return;
   }
   const valid = await validateTeamQuery();
@@ -524,7 +525,7 @@ async function onListUserTeams() {
 
 async function onCheckTeamMember() {
   if (teamQuery.customer_id.trim() === '' || teamQuery.user_id.trim() === '') {
-    ElMessage.warning('请填写客户ID与用户ID');
+    msg.warning('legacyNotice101'));
     return;
   }
   const valid = await validateTeamQuery();

@@ -125,6 +125,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
@@ -232,7 +233,7 @@ async function onSave() {
         position: form.position || undefined,
         working_hours_system: form.working_hours_system,
       });
-      ElMessage.success('已更新');
+      msg.success('legacyNotice60'));
     } else {
       await createLaborContract({
         worker_id: form.worker_id,
@@ -247,7 +248,7 @@ async function onSave() {
         working_hours_system: form.working_hours_system,
         sign_date: form.sign_date,
       });
-      ElMessage.success('合同已创建');
+      msg.success('legacyNotice44'));
     }
     dialogVisible.value = false;
     editingId.value = null;
@@ -279,11 +280,11 @@ async function onTerminate(row: LaborContract) {
   const { value: date } = await ElMessageBox.prompt('解除日期（YYYY-MM-DD）', '解除合同');
   const { value: reason } = await ElMessageBox.prompt('解除原因', '解除合同');
   if (!date || !reason) {
-    ElMessage.warning('请填写解除日期与原因');
+    msg.warning('legacyNotice116'));
     return;
   }
   await terminateLaborContract(row.id, { termination_date: date, termination_reason: reason });
-  ElMessage.success('已解除');
+  msg.success('legacyNotice64'));
   await load();
 }
 

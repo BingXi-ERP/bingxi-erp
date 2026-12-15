@@ -316,6 +316,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { msg } from '@/utils/message';
 import { computed, ref, reactive, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -510,7 +511,7 @@ const indicatorForm = reactive({
 
 const handleSaveIndicator = async () => {
   if (!indicatorForm.name || !indicatorForm.formula) {
-    ElMessage.warning('请填写指标名称与计算公式');
+    msg.warning('legacyNotice105'));
     return;
   }
   indicatorSaving.value = true;

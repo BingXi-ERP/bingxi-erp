@@ -159,6 +159,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, toRef, onMounted } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -236,7 +237,7 @@ const handleSavePermit = async () => {
     !permitForm.expiry_date ||
     !permitForm.issuing_authority
   ) {
-    ElMessage.warning('请填写编号/发证日期/到期日期/发证机关');
+    msg.warning('legacyNotice112'));
     return;
   }
   permitSaving.value = true;
@@ -252,7 +253,7 @@ const handleSavePermit = async () => {
       capacity_unit: permitForm.capacity_unit || undefined,
       remarks: permitForm.remarks || undefined,
     });
-    ElMessage.success('许可证已创建');
+    msg.success('legacyNotice92'));
     permitDialogVisible.value = false;
     await loadPermits();
   } finally {
@@ -269,7 +270,7 @@ const handleRevoke = async (row: Record<string, unknown>) => {
   }
   try {
     await revokePollutionPermit(row.id as number);
-    ElMessage.success('已撤销');
+    msg.success('legacyNotice59'));
     await loadPermits();
   } catch (e) {
     ElMessage.error((e as Error).message || '撤销失败');
@@ -336,7 +337,7 @@ const openCreateRecord = () => {
 
 const handleSaveRecord = async () => {
   if (!recordForm.monitoring_point || !recordForm.pollutant_name || !recordForm.monitoring_time) {
-    ElMessage.warning('请填写监测点/污染物/监测时间');
+    msg.warning('legacyNotice111'));
     return;
   }
   const valueInvalid =
@@ -361,7 +362,7 @@ const handleSaveRecord = async () => {
       equipment_id: recordForm.equipment_id ?? undefined,
       remarks: recordForm.remarks || undefined,
     });
-    ElMessage.success('监测记录已创建');
+    msg.success('legacyNotice84'));
     recordDialogVisible.value = false;
     await loadRecords();
   } finally {

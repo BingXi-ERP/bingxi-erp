@@ -140,6 +140,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { msg } from '@/utils/message';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -255,7 +256,7 @@ const loadList = async () => {
     const res = await getFinanceInvoiceList();
     invoiceList.value = unwrapList(res.data);
   } catch {
-    ElMessage.error('加载发票列表失败');
+    msg.error('legacyNotice24'));
   } finally {
     loading.value = false;
   }
@@ -323,7 +324,7 @@ const handleDetail = async (row: FinanceInvoice) => {
     const res = await getFinanceInvoice(row.id);
     if (res.data) detailRow.value = res.data;
   } catch {
-    ElMessage.error('加载发票详情失败');
+    msg.error('legacyNotice25'));
   }
 };
 
@@ -342,11 +343,11 @@ const submitCreate = async () => {
         tax_amount: Number(formData.tax_amount),
         total_amount: Number(formData.total_amount),
       });
-      ElMessage.success('发票创建成功');
+      msg.success('legacyNotice43'));
       createVisible.value = false;
       await loadList();
     } catch {
-      ElMessage.error('发票创建失败');
+      msg.error('legacyNotice42'));
     } finally {
       submitLoading.value = false;
     }

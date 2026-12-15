@@ -116,6 +116,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage } from 'element-plus';
 import {
@@ -163,7 +164,7 @@ const loadList = async () => {
     certificateList.value = unwrapList(data);
     total.value = Array.isArray(data) ? data.length : (data?.total ?? 0);
   } catch {
-    ElMessage.error('加载产地证列表失败');
+    msg.error('legacyNotice21'));
   } finally {
     loading.value = false;
   }

@@ -284,6 +284,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted } from 'vue';
+import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -393,7 +394,7 @@ const handleSave = async () => {
         export_format: subForm.export_format,
         is_enabled: subForm.is_enabled,
       });
-      ElMessage.success('订阅已更新');
+      msg.success('legacyNotice91'));
     } else {
       // parameters/is_enabled 为后端可选字段，本表单不采集，不发送（避免死键）
       await createSubscription({
@@ -403,7 +404,7 @@ const handleSave = async () => {
         recipients,
         export_format: subForm.export_format,
       });
-      ElMessage.success('订阅已创建');
+      msg.success('legacyNotice89'));
     }
     subDialogVisible.value = false;
     await loadSubscriptions();
@@ -436,7 +437,7 @@ const handleSendNow = async (row: ReportSubscription) => {
   }
   try {
     await sendSubscriptionNow(row.id);
-    ElMessage.success('已触发发送');
+    msg.success('legacyNotice65'));
     await loadSubscriptions();
   } catch (e) {
     ElMessage.error((e as Error).message || '发送失败');
@@ -452,7 +453,7 @@ const handleDelete = async (row: ReportSubscription) => {
   }
   try {
     await deleteSubscription(row.id);
-    ElMessage.success('订阅已删除');
+    msg.success('legacyNotice90'));
     await loadSubscriptions();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
@@ -495,7 +496,7 @@ const previewRows = computed<string[][]>(() =>
 async function loadPreview() {
   const id = Number(previewTemplateId.value);
   if (!id) {
-    ElMessage.warning('请输入模板 ID');
+    msg.warning('legacyNotice125'));
     return;
   }
   previewLoading.value = true;

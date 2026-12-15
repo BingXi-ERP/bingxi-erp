@@ -240,6 +240,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import {
@@ -340,7 +341,7 @@ async function loadList() {
     rows.value = data.items;
     total.value = data.total;
   } catch {
-    ElMessage.error('加载送检单列表失败');
+    msg.error('legacyNotice35'));
   } finally {
     loading.value = false;
   }
@@ -360,7 +361,7 @@ async function submitCreate() {
       batch_no: createForm.batch_no?.trim() ? createForm.batch_no.trim() : null,
       remarks: createForm.remarks?.trim() ? createForm.remarks.trim() : null,
     });
-    ElMessage.success('送检单已创建（草稿）');
+    msg.success('legacyNotice133'));
     createVisible.value = false;
     await loadList();
   } catch (e: unknown) {
