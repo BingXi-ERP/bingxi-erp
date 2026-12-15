@@ -83,3 +83,13 @@ export function formatDecimalText(value: string): string {
 export function numberToDecimalWire(value: number | undefined): string | undefined {
   return value === undefined ? undefined : String(value);
 }
+
+/**
+ * formatDecimalText 的空值宽容入口：null/undefined/'' → '0.00'，其余委托 formatDecimalText
+ * 在字符串域完成千分位分组，不经 Number 中转。
+ * 调用方：表格/详情页展示后端 DecimalWire 字符串，字段可能为空（如未付金额）。
+ */
+export function formatDecimalSafe(value: string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '0.00';
+  return formatDecimalText(value);
+}

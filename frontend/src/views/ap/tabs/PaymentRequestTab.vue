@@ -32,7 +32,7 @@
             </div>
             <div>
               <dt>{{ t('apModule.paymentRequest.requestAmount') }}</dt>
-              <dd>{{ formatMoney(row.request_amount) }}</dd>
+              <dd>{{ formatDecimalSafe(row.request_amount) }}</dd>
             </div>
             <div>
               <dt>{{ t('apModule.paymentRequest.paymentType') }}</dt>
@@ -133,7 +133,7 @@
         width="130"
         align="right"
       >
-        <template #default="{ row }">{{ formatMoney(row.request_amount) }}</template>
+        <template #default="{ row }">{{ formatDecimalSafe(row.request_amount) }}</template>
       </el-table-column>
       <el-table-column
         prop="currency"
@@ -334,7 +334,7 @@
                       :label="
                         t('apModule.paymentRequest.invoiceOption', {
                           no: inv.invoice_no,
-                          amount: formatMoney(inv.unpaid_amount),
+                          amount: formatDecimalSafe(inv.unpaid_amount),
                         })
                       "
                       :value="inv.id"
@@ -348,7 +348,7 @@
                 align="right"
               >
                 <template #default="{ row }">
-                  {{ row.invoice_id ? formatMoney(unpaidOf(row.invoice_id)) : '-' }}
+                  {{ row.invoice_id ? formatDecimalSafe(unpaidOf(row.invoice_id)) : '-' }}
                 </template>
               </el-table-column>
               <el-table-column :label="t('apModule.paymentRequest.colApplyAmount')" width="170">
@@ -416,7 +416,7 @@
           approvalStatusLabel(detailRow.approval_status)
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('apModule.paymentRequest.requestAmount')">
-          {{ formatMoney(detailRow.request_amount) }} {{ detailRow.currency }}
+          {{ formatDecimalSafe(detailRow.request_amount) }} {{ detailRow.currency }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('apModule.paymentRequest.requestDate')">
           {{ detailRow.request_date }}
@@ -434,6 +434,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { formatDecimalSafe } from '@/utils/money';
 import { paymentMethodLabel, usePaymentMethods } from '@/composables/usePaymentMethods';
 import { ref, reactive, toRef, watch, onMounted, computed } from 'vue';
 import {
@@ -500,10 +501,6 @@ const itemRows = ref<PaymentRequestItemRow[]>([]);
 const payableInvoices = ref<APInvoice[]>([]);
 const invoicesLoading = ref(false);
 
-const formatMoney = (amount: number | string | undefined) => {
-  const n = Number(amount ?? 0);
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-};
 
 // 词表来源 models/status/finance.rs:53-58 与 common（大写），此前按小写 draft/pending_approval 建映射
 // 加上后端根本不会写入的 paid/cancelled 两个幻 token，导致标签恒落 info、文案恒显原文。
@@ -720,7 +717,7 @@ const buildItemsPayload = (): {
       ElMessage.warning(
         t('apModule.paymentRequest.applyAmountExceed', {
           no: candidate.invoice_no,
-          unpaid: formatMoney(candidate.unpaid_amount),
+          unpaid: formatDecimalSafe(candidate.unpaid_amount),
         })
       );
       return { ok: false };

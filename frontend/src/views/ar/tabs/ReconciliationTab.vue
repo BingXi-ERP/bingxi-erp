@@ -37,16 +37,16 @@
               </div>
               <div>
                 <dt>{{ $t('arModule.reconciliation.invoiceAmount') }}</dt>
-                <dd>{{ formatMoney(row.total_invoices) }}</dd>
+                <dd>{{ formatDecimalSafe(row.total_invoices) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('arModule.reconciliation.paymentAmount') }}</dt>
-                <dd>{{ formatMoney(row.total_collections) }}</dd>
+                <dd>{{ formatDecimalSafe(row.total_collections) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('arModule.reconciliation.difference') }}</dt>
                 <dd :class="{ 'text-red': Number(row.closing_balance) !== 0 }">
-                  {{ formatMoney(row.closing_balance) }}
+                  {{ formatDecimalSafe(row.closing_balance) }}
                 </dd>
               </div>
               <div>
@@ -107,7 +107,7 @@
           align="right"
         >
           <template #default="{ row }">
-            {{ formatMoney(row.total_invoices) }}
+            {{ formatDecimalSafe(row.total_invoices) }}
           </template>
         </el-table-column>
         <el-table-column
@@ -116,7 +116,7 @@
           align="right"
         >
           <template #default="{ row }">
-            {{ formatMoney(row.total_collections) }}
+            {{ formatDecimalSafe(row.total_collections) }}
           </template>
         </el-table-column>
         <el-table-column
@@ -126,7 +126,7 @@
         >
           <template #default="{ row }">
             <span :class="{ 'text-red': Number(row.closing_balance) !== 0 }">
-              {{ formatMoney(row.closing_balance) }}
+              {{ formatDecimalSafe(row.closing_balance) }}
             </span>
           </template>
         </el-table-column>
@@ -238,6 +238,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
+import { formatDecimalSafe } from '@/utils/money';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
@@ -296,11 +297,6 @@ const totalCollectionsField = useNumberField(
   totalCollectionsSpec
 );
 
-// 后端 ReconciliationResponse 金额字段为 Decimal.to_string()，前端按字符串接收后转数值格式化
-const formatMoney = (amount: number | string | null | undefined) => {
-  const n = Number(amount ?? 0);
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-};
 
 const getReconciliationStatusLabel = (status: string | null) => {
   // 真实 ar_reconciliation.reconciliation_status 值集（小写）：
