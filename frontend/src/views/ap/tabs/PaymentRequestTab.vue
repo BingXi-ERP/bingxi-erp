@@ -501,7 +501,6 @@ const itemRows = ref<PaymentRequestItemRow[]>([]);
 const payableInvoices = ref<APInvoice[]>([]);
 const invoicesLoading = ref(false);
 
-
 // 词表来源 models/status/finance.rs:53-58 与 common（大写），此前按小写 draft/pending_approval 建映射
 // 加上后端根本不会写入的 paid/cancelled 两个幻 token，导致标签恒落 info、文案恒显原文。
 const statusTagType = (status: string) => {

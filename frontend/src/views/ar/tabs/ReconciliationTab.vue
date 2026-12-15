@@ -297,7 +297,6 @@ const totalCollectionsField = useNumberField(
   totalCollectionsSpec
 );
 
-
 const getReconciliationStatusLabel = (status: string | null) => {
   // 真实 ar_reconciliation.reconciliation_status 值集（小写）：
   // draft/sent/confirmed/disputed/closed/cancelled（backend/src/models/status/finance.rs:22 起）

@@ -91,6 +91,7 @@ export function numberToDecimalWire(value: number | undefined): string | undefin
  */
 export function formatDecimalSafe(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '0.00';
-  // number 入参先 String() 归一（部分字段后端已转 number），避免 Number 中转丢精度
-  return formatDecimalText(typeof value === 'number' ? String(value) : value);
+  // number 入参先 String() 归一（部分字段后端已转 number），避免 Number 中转丢精度
+
+  return formatDecimalText(typeof value === 'number' ? String(value) : value);
 }

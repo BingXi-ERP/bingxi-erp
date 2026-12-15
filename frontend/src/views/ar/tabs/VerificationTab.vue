@@ -250,7 +250,6 @@ const manualFormRef = ref<FormInstance>();
 const unverifiedInvoices = ref<ARInvoice[]>([]);
 const unverifiedPayments = ref<ARPayment[]>([]);
 
-
 const fetchVerifications = async () => {
   loading.value = true;
   try {

@@ -285,7 +285,6 @@ const reconciliations = ref<APReconciliation[]>([]);
 const reconciliationLoading = ref(false);
 const suppliers = ref<Supplier[]>([]);
 
-
 const getReconciliationStatusType = (status: string) => {
   const map: Record<string, string> = {
     pending: 'warning',

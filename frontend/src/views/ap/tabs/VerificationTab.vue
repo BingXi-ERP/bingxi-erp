@@ -305,7 +305,6 @@ const fetchSuppliers = async () => {
   }
 };
 
-
 const fetchVerifications = async () => {
   verificationLoading.value = true;
   try {

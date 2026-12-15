@@ -408,7 +408,6 @@ const invoiceQuery = reactive({
   invoice_status: '',
 });
 
-
 const getInvoiceStatusType = (status: string) => {
   const map: Record<string, string> = {
     DRAFT: 'warning',

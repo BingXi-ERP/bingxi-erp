@@ -8,7 +8,11 @@
   <div class="oa-announcement-page">
     <div class="page-header">
       <h2 class="page-title">{{ t('system.oaAnnouncement.title') }}</h2>
-      <el-button v-permission="PERMISSIONS.OA_ANNOUNCEMENT_CREATE" type="primary" @click="openDialog()">
+      <el-button
+        v-permission="PERMISSIONS.OA_ANNOUNCEMENT_CREATE"
+        type="primary"
+        @click="openDialog()"
+      >
         <el-icon><Plus /></el-icon> {{ t('system.oaAnnouncement.button.create') }}
       </el-button>
     </div>

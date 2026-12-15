@@ -395,7 +395,6 @@ const invoiceRules: FormRules = {
   invoice_amount: [invoiceAmountField.rule],
 };
 
-
 const getInvoiceStatusLabel = (status: string) => {
   // 真实 ar_invoice.status 值集（大写）：见 backend/src/services/ar_invoice_service.rs
   // create→STATUS_DRAFT、approve→STATUS_APPROVED、mark_as_paid→PAID/PARTIAL_PAID、cancel→STATUS_CANCELLED

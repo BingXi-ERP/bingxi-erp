@@ -262,7 +262,6 @@ const suppliers = ref<Supplier[]>([]);
 const supplierLabel = (id: number) =>
   suppliers.value.find(s => s.id === id)?.supplier_name ?? String(id);
 
-
 const getPaymentMethodLabel = (method: string) => {
   const label = paymentMethodLabel(method);
   if (label !== method) return label;
