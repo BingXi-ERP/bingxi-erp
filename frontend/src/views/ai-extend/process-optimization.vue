@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, computed } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
 import { useRouter } from 'vue-router';
@@ -96,11 +97,11 @@ async function handleBatchCreate() {
   try {
     requests = JSON.parse(batchText.value || '[]');
   } catch {
-    ElMessage.warning('JSON 格式有误');
+    msg.warning('legacyNotice4');
     return;
   }
   if (!Array.isArray(requests) || requests.length === 0) {
-    ElMessage.warning('请填写请求数组');
+    msg.warning('legacyNotice117');
     return;
   }
   batchSaving.value = true;

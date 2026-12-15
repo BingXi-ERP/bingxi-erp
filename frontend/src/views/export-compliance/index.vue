@@ -199,6 +199,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
@@ -308,11 +309,11 @@ const calcForm = reactive({
 
 async function onCreateDeclaration() {
   if (!declForm.sales_order_id) {
-    ElMessage.warning('请填写销售订单ID');
+    msg.warning('legacyNotice119');
     return;
   }
   if (!declForm.declaration_no || !declForm.export_date) {
-    ElMessage.warning('请填写报关单号与出口日期');
+    msg.warning('legacyNotice104');
     return;
   }
   const declInvalid =
@@ -330,13 +331,13 @@ async function onCreateDeclaration() {
     total_amount: Number(declForm.total_amount ?? 0),
     exchange_rate: Number(declForm.exchange_rate ?? 1),
   });
-  ElMessage.success('报关单已创建');
+  msg.success('legacyNotice73');
   declDialogVisible.value = false;
 }
 
 async function onVerifyDocs() {
   if (!verifyOrderId.value) {
-    ElMessage.warning('请填写销售订单ID');
+    msg.warning('legacyNotice119');
     return;
   }
   const res = await verifyDocumentsCompleteness(verifyOrderId.value);
@@ -345,7 +346,7 @@ async function onVerifyDocs() {
 
 async function onCalcRefund() {
   if (!calcForm.export_sales_amount || !calcForm.refund_rate) {
-    ElMessage.warning('请填写出口销售额与退税率');
+    msg.warning('legacyNotice97');
     return;
   }
   const res = await calculateRefund({
@@ -368,7 +369,7 @@ const quotationIdField = useNumberField(
 
 async function onLoadPriceComposition() {
   if (!quotationId.value) {
-    ElMessage.warning('请填写报价单ID');
+    msg.warning('legacyNotice103');
     return;
   }
   incotermResult.value = JSON.stringify(await getPriceComposition(quotationId.value), null, 2);

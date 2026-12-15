@@ -209,6 +209,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -356,7 +357,7 @@ const loadList = async () => {
     total.value =
       res.data && !Array.isArray(res.data) ? (res.data.total ?? 0) : adjustmentList.value.length;
   } catch {
-    ElMessage.error('加载期末调整列表失败');
+    msg.error('legacyNotice31');
   } finally {
     loading.value = false;
   }
@@ -430,11 +431,11 @@ const submitCreate = async () => {
         amount: formData.amount,
         remarks: formData.remarks || undefined,
       });
-      ElMessage.success('期末调整创建成功');
+      msg.success('legacyNotice77');
       createVisible.value = false;
       await loadList();
     } catch {
-      ElMessage.error('期末调整创建失败');
+      msg.error('legacyNotice76');
     } finally {
       submitLoading.value = false;
     }

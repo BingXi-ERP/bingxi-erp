@@ -233,6 +233,7 @@
 
 <script setup lang="ts">
 import { computed, ref, reactive, onMounted } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
 import { logger } from '@/utils/logger';
@@ -306,13 +307,13 @@ const handleCreate = () => {
 
 const submitCreate = async () => {
   if (!form.fabric_name) {
-    ElMessage.warning('面料名称必填');
+    msg.warning('legacyNotice139');
     return;
   }
   submitting.value = true;
   try {
     await createProductionRecipe(form);
-    ElMessage.success('配方已创建');
+    msg.success('legacyNotice135');
     dialogVisible.value = false;
     await loadList();
   } catch (e) {
@@ -370,7 +371,7 @@ const submitForm = async () => {
         fabric_weight: form.fabric_weight,
         liquor_ratio: form.liquor_ratio,
       });
-      ElMessage.success('配方已更新');
+      msg.success('legacyNotice136');
       dialogVisible.value = false;
       editingId.value = null;
       await loadList();
@@ -431,11 +432,11 @@ const handleSaveAddition = async () => {
   try {
     detail = JSON.parse(additionForm.detailText || '[]');
   } catch {
-    ElMessage.warning('物料明细 JSON 格式有误');
+    msg.warning('legacyNotice80');
     return;
   }
   if (!Array.isArray(detail) || detail.length === 0) {
-    ElMessage.warning('请填写物料明细 JSON 数组');
+    msg.warning('legacyNotice108');
     return;
   }
   additionSaving.value = true;
@@ -453,7 +454,7 @@ const handleSaveAddition = async () => {
       total_cost: additionForm.total_cost || undefined,
       remarks: additionForm.remarks || undefined,
     });
-    ElMessage.success('加料处方已创建');
+    msg.success('legacyNotice19');
     additionDialogVisible.value = false;
     await loadAdditions();
   } catch (e) {
@@ -467,7 +468,7 @@ const handleApproveAddition = async (row: Record<string, unknown>) => {
   // 审批人身份由后端按会话（AuthContext.user_id）派生，请求体不承载。
   try {
     await approveRecipeAddition(row.id as number);
-    ElMessage.success('加料处方已审批');
+    msg.success('legacyNotice20');
     await loadAdditions();
   } catch (e) {
     ElMessage.error(`审批失败: ${(e as Error).message}`);
@@ -477,7 +478,7 @@ const handleApproveAddition = async (row: Record<string, unknown>) => {
 const handleCloseAddition = async (row: Record<string, unknown>) => {
   try {
     await closeRecipeAddition(row.id as number);
-    ElMessage.success('加料处方已关闭');
+    msg.success('legacyNotice18');
     await loadAdditions();
   } catch (e) {
     ElMessage.error(`关闭失败: ${(e as Error).message}`);
@@ -500,11 +501,11 @@ const handleCalculate = async () => {
   try {
     items = JSON.parse(calcForm.itemsText || '[]');
   } catch {
-    ElMessage.warning('物料明细 JSON 格式有误');
+    msg.warning('legacyNotice80');
     return;
   }
   if (!Array.isArray(items) || items.length === 0) {
-    ElMessage.warning('请填写物料明细 JSON 数组');
+    msg.warning('legacyNotice108');
     return;
   }
   calcLoading.value = true;
@@ -519,7 +520,7 @@ const handleCalculate = async () => {
     calcResult.value = Array.isArray(d)
       ? d
       : ((d as { items?: Array<Record<string, unknown>> })?.items ?? []);
-    ElMessage.success('试算完成');
+    msg.success('legacyNotice93');
   } catch (e) {
     ElMessage.error(`试算失败: ${(e as Error).message}`);
   } finally {

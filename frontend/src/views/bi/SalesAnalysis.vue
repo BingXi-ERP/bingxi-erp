@@ -12,6 +12,7 @@
  * 7. 多维筛选 + 钻取
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { msg } from '@/utils/message';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { echarts } from '@/utils/echarts';
@@ -232,7 +233,7 @@ async function loadCategory() {
     const res = await getSalesByCategory();
     categories.value = unwrapBi(res);
   } catch (e) {
-    ElMessage.error('获取品类统计失败');
+    msg.error('legacyNotice87');
     logger.error('获取品类统计失败', e);
   } finally {
     categoryLoading.value = false;
@@ -309,17 +310,17 @@ function parseFilters(): Record<string, unknown> | null {
   try {
     const parsed = JSON.parse(multiForm.filters || '{}');
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-    ElMessage.warning('过滤条件需为 JSON 对象');
+    msg.warning('legacyNotice130');
     return null;
   } catch {
-    ElMessage.warning('过滤条件 JSON 格式有误');
+    msg.warning('legacyNotice129');
     return null;
   }
 }
 
 async function runSlice() {
   if (!multiForm.dimension) {
-    ElMessage.warning('请输入切片维度');
+    msg.warning('legacyNotice123');
     return;
   }
   const filters = parseFilters();
@@ -328,7 +329,7 @@ async function runSlice() {
     const res = await postSlice(multiForm.dimension, filters);
     multiResult.value = JSON.stringify(res.data, null, 2);
   } catch (e) {
-    ElMessage.error('切片查询失败');
+    msg.error('legacyNotice14');
     logger.error('切片查询失败', e);
   }
 }
@@ -340,35 +341,35 @@ async function runDice() {
     const res = await postDice(filters);
     multiResult.value = JSON.stringify(res.data, null, 2);
   } catch (e) {
-    ElMessage.error('切块查询失败');
+    msg.error('legacyNotice13');
     logger.error('切块查询失败', e);
   }
 }
 
 async function runRollup() {
   if (!rollupForm.from || !rollupForm.to) {
-    ElMessage.warning('请输入上卷起始与目标维度');
+    msg.warning('legacyNotice122');
     return;
   }
   try {
     const res = await postRollup(rollupForm.from, rollupForm.to);
     multiResult.value = JSON.stringify(res.data, null, 2);
   } catch (e) {
-    ElMessage.error('上卷查询失败');
+    msg.error('legacyNotice5');
     logger.error('上卷查询失败', e);
   }
 }
 
 async function runPivot() {
   if (!pivotForm.row || !pivotForm.col || !pivotForm.measure) {
-    ElMessage.warning('请填写行/列维度与度量');
+    msg.warning('legacyNotice115');
     return;
   }
   try {
     const res = await postPivot(pivotForm.row, pivotForm.col, pivotForm.measure);
     multiResult.value = JSON.stringify(res.data, null, 2);
   } catch (e) {
-    ElMessage.error('透视查询失败');
+    msg.error('legacyNotice134');
     logger.error('透视查询失败', e);
   }
 }

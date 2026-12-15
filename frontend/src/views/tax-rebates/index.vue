@@ -269,8 +269,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
+import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { useNumberField } from '@/composables/useNumberField';
 import {
@@ -492,7 +492,7 @@ const loadList = async () => {
     });
     declarationList.value = unwrapList(res.data);
   } catch {
-    ElMessage.error('加载退税申报表列表失败');
+    msg.error('legacyNotice34');
   } finally {
     loading.value = false;
   }
@@ -553,11 +553,11 @@ const submitCreate = async () => {
         input_vat_amount: createForm.input_vat_amount,
         carryforward_from_prev: createForm.carryforward_from_prev ?? 0,
       });
-      ElMessage.success('退税申报表生成成功');
+      msg.success('legacyNotice132');
       createVisible.value = false;
       await loadList();
     } catch {
-      ElMessage.error('退税申报表生成失败');
+      msg.error('legacyNotice131');
     } finally {
       submitLoading.value = false;
     }
@@ -589,10 +589,10 @@ const submitDeclaration = async () => {
         customs_code: declarationForm.customs_code || undefined,
         remarks: declarationForm.remarks || undefined,
       });
-      ElMessage.success('报关单创建成功');
+      msg.success('legacyNotice72');
       declarationVisible.value = false;
     } catch {
-      ElMessage.error('报关单创建失败');
+      msg.error('legacyNotice71');
     } finally {
       submitLoading.value = false;
     }
@@ -605,7 +605,7 @@ const submitCalc = async () => {
     calcForm.refund_rate === undefined ||
     calcForm.input_vat_amount === undefined
   ) {
-    ElMessage.warning('请完整填写出口销售额、退税率与进项税额');
+    msg.warning('legacyNotice120');
     return;
   }
   submitLoading.value = true;
@@ -618,7 +618,7 @@ const submitCalc = async () => {
     });
     calcResult.value = res.data;
   } catch {
-    ElMessage.error('免抵退税额计算失败');
+    msg.error('legacyNotice9');
   } finally {
     submitLoading.value = false;
   }
@@ -631,7 +631,7 @@ const submitVerify = async () => {
     const res = await verifyDocumentsCompleteness(verifyOrderId.value);
     verifyResult.value = Boolean(res.data?.documents_complete);
   } catch {
-    ElMessage.error('单证校验失败');
+    msg.error('legacyNotice40');
   } finally {
     submitLoading.value = false;
   }

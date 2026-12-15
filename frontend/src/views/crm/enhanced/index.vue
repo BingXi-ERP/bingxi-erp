@@ -421,6 +421,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -552,7 +553,7 @@ const loadSalesFunnel = async () => {
     });
     funnelReport.value = res.data ?? null;
   } catch {
-    ElMessage.error('加载销售漏斗失败');
+    msg.error('legacyNotice37');
   } finally {
     funnelLoading.value = false;
   }
@@ -568,7 +569,7 @@ const loadWeightedForecast = async () => {
     const res = await getWeightedForecast();
     forecast.value = res.data ?? null;
   } catch {
-    ElMessage.error('加载加权预测失败');
+    msg.error('legacyNotice23');
   } finally {
     forecastLoading.value = false;
   }
@@ -583,7 +584,7 @@ const dupGroups = ref<DuplicateLeadGroup[]>([]);
 
 const handleDetectDuplicates = async () => {
   if (!dupMobile.value && !dupCompany.value) {
-    ElMessage.warning('请至少填写手机号或公司名称');
+    msg.warning('legacyNotice121');
     return;
   }
   dupLoading.value = true;
@@ -594,7 +595,7 @@ const handleDetectDuplicates = async () => {
     });
     dupGroups.value = unwrapList<DuplicateLeadGroup>(res.data);
   } catch {
-    ElMessage.error('重复线索检测失败');
+    msg.error('legacyNotice137');
   } finally {
     dupLoading.value = false;
   }
@@ -624,12 +625,12 @@ const submitMerge = async () => {
   const group = mergeGroup.value;
   const primaryId = mergePrimaryId.value;
   if (!group || !primaryId) {
-    ElMessage.warning('请选择主线索');
+    msg.warning('legacyNotice126');
     return;
   }
   const duplicateIds = group.lead_ids.filter(id => id !== primaryId);
   if (duplicateIds.length === 0) {
-    ElMessage.warning('该组仅有一条线索，无需合并');
+    msg.warning('legacyNotice94');
     return;
   }
   mergeLoading.value = true;
@@ -641,7 +642,7 @@ const submitMerge = async () => {
     mergeVisible.value = false;
     await handleDetectDuplicates();
   } catch {
-    ElMessage.error('合并线索失败');
+    msg.error('legacyNotice45');
   } finally {
     mergeLoading.value = false;
   }
@@ -660,7 +661,7 @@ const loadLeadFunnelReport = async () => {
     });
     leadFunnelReport.value = res.data ?? null;
   } catch {
-    ElMessage.error('加载漏斗报告失败');
+    msg.error('legacyNotice33');
   } finally {
     reportLoading.value = false;
   }
@@ -679,7 +680,7 @@ const auditLogs = ref<CustomerAuditLog[]>([]);
 const loadCustomerValue = async () => {
   const customerId = clvCustomerId.value;
   if (!customerId) {
-    ElMessage.warning('请输入客户 ID');
+    msg.warning('legacyNotice124');
     return;
   }
   clvLoading.value = true;
@@ -689,21 +690,21 @@ const loadCustomerValue = async () => {
         clv.value = res.data ?? null;
       })
       .catch(() => {
-        ElMessage.error('加载客户 CLV 失败');
+        msg.error('legacyNotice30');
       }),
     getCustomerAddressList(customerId)
       .then(res => {
         addresses.value = unwrapList<CustomerAddress>(res.data);
       })
       .catch(() => {
-        ElMessage.error('加载地址簿失败');
+        msg.error('legacyNotice27');
       }),
     getCustomerAuditLogs(customerId, { operation: auditOperation.value || undefined })
       .then(res => {
         auditLogs.value = unwrapList<CustomerAuditLog>(res.data);
       })
       .catch(() => {
-        ElMessage.error('加载审计日志失败');
+        msg.error('legacyNotice29');
       }),
   ];
   await Promise.all(tasks);
@@ -719,16 +720,16 @@ const clvCalculating = ref(false);
 const handleCalculateClv = async () => {
   const customerId = clvCustomerId.value;
   if (!customerId) {
-    ElMessage.warning('请输入客户 ID');
+    msg.warning('legacyNotice124');
     return;
   }
   clvCalculating.value = true;
   try {
     const res = await calculateCustomerClv(customerId);
     clv.value = res.data ?? null;
-    ElMessage.success('CLV 已计算');
+    msg.success('legacyNotice2');
   } catch {
-    ElMessage.error('CLV 计算失败');
+    msg.error('legacyNotice3');
   } finally {
     clvCalculating.value = false;
   }
@@ -742,7 +743,7 @@ const creditInfo = ref<CustomerCreditInfo | null>(null);
 const handleCreditQuery = async () => {
   const customerId = clvCustomerId.value;
   if (!customerId) {
-    ElMessage.warning('请输入客户 ID');
+    msg.warning('legacyNotice124');
     return;
   }
   creditLoading.value = true;
@@ -752,7 +753,7 @@ const handleCreditQuery = async () => {
     // 2xx 的 data 恒是实体本体，不存在 null 分支，故不写 `?? null` 兜底
     creditInfo.value = res.data;
   } catch {
-    ElMessage.error('查询客户信用失败');
+    msg.error('legacyNotice78');
   } finally {
     creditLoading.value = false;
   }
@@ -788,7 +789,7 @@ const inputText = (value: string | null | undefined): string =>
 
 const openCreateAddress = () => {
   if (!clvCustomerId.value) {
-    ElMessage.warning('请输入客户 ID');
+    msg.warning('legacyNotice124');
     return;
   }
   editingAddress.value = null;
@@ -854,7 +855,7 @@ const buildAddressUpdatePayload = (base: CustomerAddress): CustomerAddressUpdate
 const handleSaveAddress = async () => {
   const customerId = clvCustomerId.value;
   if (!customerId) {
-    ElMessage.warning('请输入客户 ID');
+    msg.warning('legacyNotice124');
     return;
   }
   const target = editingAddress.value;
@@ -866,7 +867,7 @@ const handleSaveAddress = async () => {
     !addressForm.value.contact_name ||
     (!target && (!addressForm.value.contact_phone || !addressForm.value.address))
   ) {
-    ElMessage.warning('请填写收货人/电话/详细地址');
+    msg.warning('legacyNotice106');
     return;
   }
   addressSaving.value = true;
@@ -876,17 +877,17 @@ const handleSaveAddress = async () => {
       // 改动集为空 ⇒ 不打后端、也不宣称"已更新"（无任何写动作发生）
       if (Object.keys(payload).length > 0) {
         await updateCustomerAddress(customerId, target.id, payload);
-        ElMessage.success('地址已更新');
+        msg.success('legacyNotice47');
       }
     } else {
       await createCustomerAddress(customerId, addressForm.value);
-      ElMessage.success('地址已添加');
+      msg.success('legacyNotice48');
     }
     addressDialogVisible.value = false;
     const res = await getCustomerAddressList(customerId);
     addresses.value = unwrapList<CustomerAddress>(res.data);
   } catch {
-    ElMessage.error('保存地址失败');
+    msg.error('legacyNotice7');
   } finally {
     addressSaving.value = false;
   }
@@ -903,11 +904,11 @@ const handleDeleteAddress = async (row: CustomerAddress) => {
   }
   try {
     await deleteCustomerAddress(customerId, row.id);
-    ElMessage.success('地址已删除');
+    msg.success('legacyNotice46');
     const res = await getCustomerAddressList(customerId);
     addresses.value = unwrapList<CustomerAddress>(res.data);
   } catch {
-    ElMessage.error('删除地址失败');
+    msg.error('legacyNotice15');
   }
 };
 
@@ -923,7 +924,7 @@ const auditForm = ref({
 
 const openCreateAuditLog = () => {
   if (!clvCustomerId.value) {
-    ElMessage.warning('请输入客户 ID');
+    msg.warning('legacyNotice124');
     return;
   }
   auditForm.value = { operation: 'update', field_name: '', old_value: '', new_value: '' };
@@ -941,12 +942,12 @@ const handleSaveAuditLog = async () => {
       old_value: auditForm.value.old_value || undefined,
       new_value: auditForm.value.new_value || undefined,
     });
-    ElMessage.success('日志已登记');
+    msg.success('legacyNotice75');
     auditDialogVisible.value = false;
     const res = await getCustomerAuditLogs(customerId);
     auditLogs.value = unwrapList<CustomerAuditLog>(res.data);
   } catch {
-    ElMessage.error('登记日志失败');
+    msg.error('legacyNotice83');
   } finally {
     auditSaving.value = false;
   }
@@ -958,7 +959,7 @@ const rfmRow = ref<RfmScore | null>(null);
 const handleRfmScore = async () => {
   const customerId = clvCustomerId.value;
   if (!customerId) {
-    ElMessage.warning('请输入客户 ID');
+    msg.warning('legacyNotice124');
     return;
   }
   rfmLoading.value = true;
@@ -979,7 +980,7 @@ const assignmentLoading = ref(false);
 const loadAssignmentHistory = async () => {
   const customerId = clvCustomerId.value;
   if (!customerId) {
-    ElMessage.warning('请输入客户 ID');
+    msg.warning('legacyNotice124');
     return;
   }
   assignmentLoading.value = true;

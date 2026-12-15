@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { msg } from '@/utils/message';
 import { onMounted, ref, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRoute, useRouter } from 'vue-router';
@@ -80,7 +81,7 @@ async function handleApply() {
       feedback_score: score ? Number(score) : undefined,
       feedback_remark: remark || undefined,
     });
-    ElMessage.success('已应用');
+    msg.success('legacyNotice57');
     await load();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '应用失败');
@@ -96,7 +97,7 @@ const historyItems = ref<AiProcessOptimization[]>([]);
 
 async function handleHistoryQuery() {
   if (!model.value?.color_no) {
-    ElMessage.warning('当前记录无色号，无法查询');
+    msg.warning('legacyNotice66');
     return;
   }
   try {
