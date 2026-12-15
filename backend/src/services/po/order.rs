@@ -44,7 +44,7 @@ pub struct PurchaseOrderDto {
     /// models/purchase_order.rs:87，DDL migration/src/domain/system/mod.rs:326）。
     /// 键名与模型列同源 snake_case；list_orders/get_order 走 Entity::find()
     /// 全列 SELECT + into_model::<Dto>() 按列名直映（本仓读取富化唯一范式，
-    /// 参照 crud.rs:657 column_as+LeftJoin 链路），禁止二次查询拼 N+1。
+    /// 参照 crud.rs:761 的 build_orders_query（column_as + JoinType::LeftJoin 链路），禁止二次查询拼 N+1。
     /// 写入侧同源：crud.rs:268（创建）/ :591-592（更新）。
     pub attachment_urls: Option<Vec<String>>,
     /// 审批通过理由：purchase_orders.approval_reason 真实列（m0079 加列，TEXT 可空，
