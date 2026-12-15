@@ -95,6 +95,12 @@ export default defineConfig({
       output: {
         // Vite 8 (Rolldown) 不支持对象格式 manualChunks，改为函数
         manualChunks(id: string) {
+          // 语言包体积大（zh/en 各 ~460KB），拆成独立 chunk：
+          // 业务代码迭代时语言包 chunk 哈希不变，浏览器长期缓存命中；
+          // 与 vue-vendor 隔离，避免任一语言包变更使整个 vendor 缓存失效。
+          if (id.includes('/src/locales/')) {
+            return id.includes('zh-CN') ? 'locale-zh-CN' : 'locale-en-US';
+          }
           if (id.includes('node_modules')) {
             if (id.includes('vue') || id.includes('vue-router') || id.includes('vue-i18n') || id.includes('pinia')) {
               return 'vue-vendor';
