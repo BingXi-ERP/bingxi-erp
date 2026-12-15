@@ -391,7 +391,7 @@ defineExpose({ conditions, isValid });
 
 <style scoped>
 .advanced-filter {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 8px;
   background: #fafafa;
 }
@@ -402,7 +402,7 @@ defineExpose({ conditions, isValid });
   align-items: center;
   padding: 16px 20px;
   background: #fff;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--bx-border-lighter);
   border-radius: 8px 8px 0 0;
 }
 
@@ -410,7 +410,7 @@ defineExpose({ conditions, isValid });
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .filter-body {
@@ -429,7 +429,7 @@ defineExpose({ conditions, isValid });
 
 .group-label {
   font-weight: 500;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 
 .condition-row {
@@ -452,7 +452,7 @@ defineExpose({ conditions, isValid });
 .filter-footer {
   padding: 16px 20px;
   background: #fff;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
   border-radius: 0 0 8px 8px;
   display: flex;
   justify-content: flex-end;

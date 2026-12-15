@@ -216,17 +216,17 @@ void props;
 .version {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin-bottom: 8px;
 }
 .date {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .updating-label {
   margin-top: 8px;
   font-size: 14px;
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 .apply-row {
   margin-top: 12px;
@@ -236,7 +236,7 @@ void props;
 }
 .file-size {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 8px;
 }
 .release-notes {
@@ -249,12 +249,12 @@ void props;
   max-height: 420px;
   overflow-y: auto;
   padding: 12px 16px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   border-radius: 4px;
 }
 .release-notes-empty {
   text-align: center;
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
   padding: 12px 0;
 }
@@ -264,14 +264,14 @@ void props;
 .apply-result-message {
   margin: 0 0 8px;
   line-height: 1.6;
-  color: #303133;
+  color: var(--bx-text-primary);
   word-break: break-word;
 }
 .apply-result-fields {
   display: flex;
   align-items: center;
   gap: 16px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
 }
 </style>

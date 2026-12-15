@@ -531,7 +531,7 @@ const handlePrintSubjects = async () => {
     header: t('finance.subjectTab.printHeader'),
     style: 'padding: 20px; font-size: 14px;',
     headerStyle: 'font-size: 20px; font-weight: bold; margin-bottom: 20px;',
-    gridHeaderStyle: 'font-weight: bold; background-color: #f5f7fa;',
+    gridHeaderStyle: 'font-weight: bold; background-color: var(--bx-bg-subtle);',
     gridStyle: 'border-collapse: collapse; width: 100%;',
   } as never);
 };
@@ -553,7 +553,7 @@ onMounted(() => {
 }
 
 .subject-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -567,7 +567,7 @@ onMounted(() => {
 }
 
 .subject-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -587,7 +587,7 @@ onMounted(() => {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .subject-mobile .card-actions .el-button {

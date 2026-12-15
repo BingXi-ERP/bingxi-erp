@@ -392,14 +392,14 @@ const handleScanToShip = async () => {
 }
 
 .scan-result-message.success {
-  background: #f0f9eb;
-  color: #67c23a;
+  background: var(--bx-color-success);
+  color: var(--bx-color-success);
   border: 1px solid #b3e6ab;
 }
 
 .scan-result-message.error {
-  background: #fef0f0;
-  color: #f56c6c;
+  background: var(--bx-color-danger);
+  color: var(--bx-color-danger);
   border: 1px solid #fbc4c4;
 }
 

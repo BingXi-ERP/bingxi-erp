@@ -125,7 +125,7 @@
         >
           <!-- 手写录入 色差值 非负 两位小数（原控件 min=0 precision=2 落到 rules；step 仅是步进辅助非约束，随控件一并移除） -->
           <el-input v-model="reportForm.color_delta_e" inputmode="decimal" />
-          <span style="margin-left: 8px; color: #909399; font-size: 12px">
+          <span style="margin-left: 8px; color: var(--bx-text-secondary); font-size: 12px">
             {{ t('common.qualityCheck.colorDeltaEHint') }}
           </span>
         </el-form-item>

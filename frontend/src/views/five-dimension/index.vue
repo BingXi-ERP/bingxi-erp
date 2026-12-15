@@ -594,7 +594,7 @@ const selectFromSearch = (item: FiveDimensionItem) => {
 }
 
 .error-text {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 .w-full {

@@ -94,7 +94,7 @@ const formatTime = (t: string) => {
 .card-header span {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .conflict-actions {
@@ -111,7 +111,7 @@ const formatTime = (t: string) => {
   align-items: center;
   justify-content: center;
   padding: 40px 0;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 
 .empty-state .el-icon {
@@ -121,8 +121,8 @@ const formatTime = (t: string) => {
 
 .conflict-item {
   padding: 12px;
-  border-left: 3px solid #f56c6c;
-  background: #fef0f0;
+  border-left: 3px solid var(--bx-color-danger);
+  background: var(--bx-color-danger);
   border-radius: 4px;
   margin-bottom: 12px;
 }
@@ -140,7 +140,7 @@ const formatTime = (t: string) => {
 
 .conflict-wc {
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   font-size: 14px;
 }
 
@@ -156,7 +156,7 @@ const formatTime = (t: string) => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #606266;
+  color: var(--bx-text-regular);
   margin-bottom: 4px;
 }
 

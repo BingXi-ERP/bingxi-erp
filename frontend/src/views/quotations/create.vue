@@ -643,8 +643,8 @@ onMounted(async () => {
   margin: 24px 0 12px 0;
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
-  border-left: 3px solid #409eff;
+  color: var(--bx-text-primary);
+  border-left: 3px solid var(--bx-color-primary);
   padding-left: 8px;
 }
 .totals {
@@ -657,7 +657,7 @@ onMounted(async () => {
 }
 .totals .grand-total {
   font-weight: bold;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-size: 20px;
 }
 </style>

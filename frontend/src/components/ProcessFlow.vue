@@ -204,7 +204,7 @@ async function handleAction(node: ProcessNode, action: string) {
 .node-info {
   font-size: 14px;
   line-height: 1.8;
-  color: #606266;
+  color: var(--bx-text-regular);
   margin-bottom: 12px;
 }
 .node-buttons {

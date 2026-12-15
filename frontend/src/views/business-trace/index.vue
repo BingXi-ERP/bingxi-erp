@@ -505,7 +505,7 @@ const handleCreateSnapshot = async () => {
 }
 
 .success-text {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 
 .trace-result {
@@ -524,7 +524,7 @@ const handleCreateSnapshot = async () => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #ecf5ff;
+  background: var(--bx-color-primary-light);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -532,7 +532,7 @@ const handleCreateSnapshot = async () => {
 
 .stage-number {
   font-weight: bold;
-  color: #409eff;
+  color: var(--bx-color-primary);
 }
 
 .w-full {

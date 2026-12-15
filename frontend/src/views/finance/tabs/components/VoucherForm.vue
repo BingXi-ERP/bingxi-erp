@@ -244,10 +244,10 @@ watch(
   display: flex;
   gap: 16px;
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .text-red {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-weight: 600;
 }
 </style>

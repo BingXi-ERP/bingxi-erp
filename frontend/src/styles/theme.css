@@ -5,56 +5,110 @@
  * Element Plus 变量覆盖见 :root 块；自定义业务变量见 --bx-* 前缀。
  */
 
-/* 亮色主题（默认） */
+/* 亮色主题（现代 SaaS 克制风：低饱和靛蓝 + 中性冷灰阶） */
 :root {
-  /* 业务布局色 */
-  --bx-aside-bg: #304156;
-  --bx-aside-logo-bg: #263445;
+  /* 品牌与强调色：靛蓝取代 Element Plus 默认高饱和蓝，长时间表格作业更耐看 */
+  --bx-color-primary: #4f46e5;
+  --bx-color-primary-hover: #4338ca;
+  --bx-color-primary-active: #3730a3;
+  --bx-color-primary-light: #eef2ff;
+  --bx-color-accent: #0ea5e9;
+
+  /* 布局色：侧栏由深蓝灰改为近黑冷灰，层次靠明度而非色相 */
+  --bx-aside-bg: #18181b;
+  --bx-aside-logo-bg: #27272a;
   --bx-header-bg: #ffffff;
-  --bx-content-bg: #f0f2f5;
-  --bx-header-shadow: rgba(0, 21, 41, 0.08);
-  --bx-text-light: #ffffff;
-  --bx-shadow-blur: 4px;
+  --bx-content-bg: #f8fafc;
+  --bx-header-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.06);
+  --bx-text-light: #fafafa;
+  --bx-shadow-blur: 6px;
 
-  /* 业务语义色（与 Element Plus 对齐） */
-  --bx-color-primary: #409eff;
-  --bx-color-success: #67c23a;
-  --bx-color-warning: #e6a23c;
-  --bx-color-danger: #f56c6c;
-  --bx-color-info: #909399;
+  /* 语义色（克制、与深色文字对比达标） */
+  --bx-color-success: #059669;
+  --bx-color-warning: #d97706;
+  --bx-color-danger: #dc2626;
+  --bx-color-info: #64748b;
 
-  /* 文字色 */
-  --bx-text-primary: #303133;
-  --bx-text-regular: #606266;
-  --bx-text-secondary: #909399;
-  --bx-text-placeholder: #c0c4cc;
+  /* 文字色（冷灰阶） */
+  --bx-text-primary: #0f172a;
+  --bx-text-regular: #334155;
+  --bx-text-secondary: #64748b;
+  --bx-text-placeholder: #94a3b8;
 
   /* 边框色 */
-  --bx-border-base: #dcdfe6;
-  --bx-border-light: #e4e7ed;
-  --bx-border-lighter: #ebeef5;
-  --bx-border-extra-light: #f2f6fc;
+  --bx-border-base: #e2e8f0;
+  --bx-border-light: #e8edf3;
+  --bx-border-lighter: #f1f5f9;
+  --bx-border-extra-light: #f8fafc;
 
   /* 背景色 */
   --bx-bg-base: #ffffff;
-  --bx-bg-page: #f0f2f5;
+  --bx-bg-page: #f8fafc;
   --bx-bg-overlay: #ffffff;
+  --bx-bg-subtle: #f1f5f9;
 
-  /* 字号 */
+  /* 字体排印：字号阶梯 + 中文回退栈 + 行高 */
+  --bx-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Roboto, sans-serif;
+  --bx-font-size-xs: 12px;
+  --bx-font-size-sm: 14px;
+  --bx-font-size-md: 16px;
+  --bx-font-size-lg: 20px;
+  --bx-font-size-xl: 28px;
   --bx-font-size-base: 14px;
-  --bx-font-size-small: 13px;
+  --bx-font-size-small: 12px;
   --bx-font-size-large: 16px;
+  --bx-line-height-tight: 1.3;
+  --bx-line-height-base: 1.55;
+  --bx-font-weight-medium: 500;
+  --bx-font-weight-semibold: 600;
 
-  /* 圆角 */
-  --bx-border-radius-base: 4px;
-  --bx-border-radius-small: 2px;
-  --bx-border-radius-round: 20px;
+  /* 间距阶梯（8pt 基准的克制体系） */
+  --bx-space-1: 4px;
+  --bx-space-2: 8px;
+  --bx-space-3: 12px;
+  --bx-space-4: 16px;
+  --bx-space-6: 24px;
+  --bx-space-8: 32px;
+
+  /* 圆角：克制风略大圆角，卡片更柔和 */
+  --bx-border-radius-base: 8px;
+  --bx-border-radius-small: 6px;
+  --bx-border-radius-round: 999px;
   --bx-border-radius-circle: 100%;
 
-  /* 阴影 */
-  --bx-box-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-  --bx-box-shadow-base: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.04);
-  --bx-box-shadow-dark: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.12);
+  /* 阴影：更轻、更有层次 */
+  --bx-box-shadow-light: 0 1px 3px 0 rgba(15, 23, 42, 0.06);
+  --bx-box-shadow-base: 0 4px 12px -2px rgba(15, 23, 42, 0.10);
+  --bx-box-shadow-dark: 0 8px 24px -4px rgba(15, 23, 42, 0.16);
+
+  /* 动效 token：统一缓动曲线与时长，克制不花哨 */
+  --bx-motion-fast: 120ms;
+  --bx-motion-base: 200ms;
+  --bx-motion-slow: 320ms;
+  --bx-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --bx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --bx-transition-smooth: all var(--bx-motion-base) var(--bx-ease);
+
+  /* 把业务 token 接到 Element Plus 组件变量：换肤真正生效 */
+  --el-color-primary: var(--bx-color-primary);
+  --el-color-primary-light-3: var(--bx-color-primary-hover);
+  --el-color-primary-light-5: var(--bx-color-accent);
+  --el-color-primary-light-7: var(--bx-color-primary-light);
+  --el-color-primary-light-9: var(--bx-color-primary-light);
+  --el-color-primary-dark-2: var(--bx-color-primary-active);
+  --el-color-success: var(--bx-color-success);
+  --el-color-warning: var(--bx-color-warning);
+  --el-color-danger: var(--bx-color-danger);
+  --el-color-info: var(--bx-color-info);
+  --el-text-color-primary: var(--bx-text-primary);
+  --el-text-color-regular: var(--bx-text-regular);
+  --el-border-color: var(--bx-border-base);
+  --el-border-radius-base: var(--bx-border-radius-base);
+  --el-bg-color: var(--bx-bg-base);
+  --el-bg-color-page: var(--bx-bg-page);
+  --el-font-family: var(--bx-font-family);
+  --el-font-size-base: var(--bx-font-size-sm);
 }
 
 /*
@@ -74,45 +128,67 @@
   --bx-safe-left: env(safe-area-inset-left, 0px);
 }
 
-/* 暗黑主题（V15 P1-20-16） */
+/* 暗黑主题（现代 SaaS 克制风：更低对比度背景 + 提亮靛蓝） */
 html.dark {
-  /* 业务布局色 */
-  --bx-aside-bg: #1d1e1f;
-  --bx-aside-logo-bg: #141414;
-  --bx-header-bg: #1d1e1f;
-  --bx-content-bg: #141414;
-  --bx-header-shadow: rgba(0, 0, 0, 0.3);
-  --bx-text-light: #e5eaf3;
-  --bx-shadow-blur: 6px;
+  /* 布局色：近黑冷灰，靠明度分层 */
+  --bx-aside-bg: #09090b;
+  --bx-aside-logo-bg: #18181b;
+  --bx-header-bg: #18181b;
+  --bx-content-bg: #0c0c0f;
+  --bx-header-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --bx-text-light: #fafafa;
+  --bx-shadow-blur: 8px;
 
-  /* 业务语义色（暗黑模式调整亮度） */
-  --bx-color-primary: #409eff;
-  --bx-color-success: #67c23a;
-  --bx-color-warning: #e6a23c;
-  --bx-color-danger: #f56c6c;
-  --bx-color-info: #73767a;
+  /* 语义色（暗色提亮保证对比度） */
+  --bx-color-primary: #818cf8;
+  --bx-color-primary-hover: #a5b4fc;
+  --bx-color-primary-active: #c7d2fe;
+  --bx-color-primary-light: #1e1b4b;
+  --bx-color-accent: #38bdf8;
+  --bx-color-success: #34d399;
+  --bx-color-warning: #fbbf24;
+  --bx-color-danger: #f87171;
+  --bx-color-info: #94a3b8;
 
   /* 文字色 */
-  --bx-text-primary: #e5eaf3;
-  --bx-text-regular: #cfd3dc;
-  --bx-text-secondary: #a3a6ad;
-  --bx-text-placeholder: #8d9095;
+  --bx-text-primary: #f8fafc;
+  --bx-text-regular: #cbd5e1;
+  --bx-text-secondary: #94a3b8;
+  --bx-text-placeholder: #64748b;
 
   /* 边框色 */
-  --bx-border-base: #4c4d4f;
-  --bx-border-light: #414243;
-  --bx-border-lighter: #303030;
-  --bx-border-extra-light: #262727;
+  --bx-border-base: #334155;
+  --bx-border-light: #2a3646;
+  --bx-border-lighter: #1e293b;
+  --bx-border-extra-light: #172033;
 
   /* 背景色 */
-  --bx-bg-base: #1d1e1f;
-  --bx-bg-page: #141414;
-  --bx-bg-overlay: #1d1e1f;
+  --bx-bg-base: #18181b;
+  --bx-bg-page: #0c0c0f;
+  --bx-bg-overlay: #18181b;
+  --bx-bg-subtle: #1e293b;
 
   /* 阴影 */
-  --bx-box-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.3);
-  --bx-box-shadow-base: 0 2px 4px rgba(0, 0, 0, 0.3);
-  --bx-box-shadow-dark: 0 2px 4px rgba(0, 0, 0, 0.4);
+  --bx-box-shadow-light: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+  --bx-box-shadow-base: 0 4px 16px -2px rgba(0, 0, 0, 0.5);
+  --bx-box-shadow-dark: 0 8px 32px -4px rgba(0, 0, 0, 0.6);
+
+  /* 暗色同样接 --el-*，切主题真正生效 */
+  --el-color-primary: var(--bx-color-primary);
+  --el-color-primary-light-3: var(--bx-color-primary-hover);
+  --el-color-primary-light-5: var(--bx-color-accent);
+  --el-color-primary-light-7: var(--bx-color-primary-light);
+  --el-color-primary-light-9: var(--bx-color-primary-light);
+  --el-color-primary-dark-2: var(--bx-color-primary-active);
+  --el-color-success: var(--bx-color-success);
+  --el-color-warning: var(--bx-color-warning);
+  --el-color-danger: var(--bx-color-danger);
+  --el-color-info: var(--bx-color-info);
+  --el-text-color-primary: var(--bx-text-primary);
+  --el-text-color-regular: var(--bx-text-regular);
+  --el-border-color: var(--bx-border-base);
+  --el-bg-color: var(--bx-bg-base);
+  --el-bg-color-page: var(--bx-bg-page);
 }
 
 /* ==========================================================================

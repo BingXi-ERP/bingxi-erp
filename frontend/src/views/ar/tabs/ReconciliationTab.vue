@@ -413,7 +413,7 @@ onMounted(() => {
 
 <style scoped>
 .text-red {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 .ar-reconciliation-mobile {

@@ -125,7 +125,7 @@ onMounted(() => {
 <style scoped>
 .advanced-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -137,7 +137,7 @@ onMounted(() => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 .card-header {
@@ -158,18 +158,18 @@ onMounted(() => {
 }
 .metric-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 6px;
 }
 .metric-sub {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-top: 4px;
 }
 .form-hint {
   display: block;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-top: 4px;
 }
 .rec-list {

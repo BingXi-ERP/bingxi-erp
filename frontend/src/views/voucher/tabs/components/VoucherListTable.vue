@@ -339,20 +339,20 @@ void props;
   font-size: 12px;
 }
 .status-draft {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--bx-bg-subtle);
+  color: var(--bx-text-secondary);
 }
 .status-submitted {
   background: #e6f7ff;
   color: #1890ff;
 }
 .status-reviewed {
-  background: #fdf6ec;
-  color: #e6a23c;
+  background: var(--bx-color-warning);
+  color: var(--bx-color-warning);
 }
 .status-posted {
-  background: #f0f9eb;
-  color: #67c23a;
+  background: var(--bx-color-success);
+  color: var(--bx-color-success);
 }
 .pagination-wrapper {
   margin-top: 16px;

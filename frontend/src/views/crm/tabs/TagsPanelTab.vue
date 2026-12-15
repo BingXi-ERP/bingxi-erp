@@ -34,7 +34,7 @@
     </div>
 
     <div v-if="availableTags.length" style="margin-top: 12px">
-      <span style="font-size: 12px; color: #909399">全局标签库：</span>
+      <span style="font-size: 12px; color: var(--bx-text-secondary)">全局标签库：</span>
       <el-tag
         v-for="tag in availableTags"
         :key="`g-${tag.id}`"
@@ -275,7 +275,7 @@ onMounted(() => {
   border: none;
 }
 .no-tags {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
 }
 </style>

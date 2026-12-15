@@ -1081,7 +1081,7 @@ onMounted(load);
 .label-scope {
   margin: 0 0 10px;
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .card-header {
   display: flex;

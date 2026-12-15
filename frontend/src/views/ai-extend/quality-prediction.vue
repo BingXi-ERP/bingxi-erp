@@ -916,7 +916,7 @@ const detailRecommendations = computed(() => {
 .hint {
   margin-left: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .detail-section {
   margin-bottom: 20px;
@@ -925,7 +925,7 @@ const detailRecommendations = computed(() => {
   font-size: 14px;
   font-weight: 600;
   margin-bottom: 8px;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .card-list {

@@ -11,7 +11,7 @@
         <div class="card-header">
           <div>
             <h2 style="margin: 0">{{ card?.card_name }}</h2>
-            <div style="color: #909399; margin-top: 4px">
+            <div style="color: var(--bx-text-secondary); margin-top: 4px">
               <span>{{ card?.card_no }}</span>
               <el-divider direction="vertical" />
               <el-tag size="small" :type="COLOR_CARD_STATUS_COLORS[card?.status || ''] as TagType">

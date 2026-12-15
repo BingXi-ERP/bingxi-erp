@@ -180,11 +180,11 @@ function formatTime(time?: string): string {
 }
 
 .status-card.is-backup {
-  border-color: #e6a23c;
+  border-color: var(--bx-color-warning);
 }
 
 .status-card.is-down {
-  border-color: #f56c6c;
+  border-color: var(--bx-color-danger);
 }
 
 .card-header {
@@ -204,15 +204,15 @@ function formatTime(time?: string): string {
 }
 
 .icon-primary {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 
 .icon-backup {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 
 .icon-down {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 .title {
@@ -223,7 +223,7 @@ function formatTime(time?: string): string {
 .url {
   font-family: 'Courier New', monospace;
   font-size: 12px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 
 .metric {
@@ -233,7 +233,7 @@ function formatTime(time?: string): string {
 }
 
 .time {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
 }
 

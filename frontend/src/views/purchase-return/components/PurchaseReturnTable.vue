@@ -244,7 +244,7 @@ const emit = defineEmits<{
 }
 .amount {
   font-weight: 600;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 .return-mobile {
   min-width: 0;

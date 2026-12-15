@@ -99,28 +99,28 @@ defineProps<{
   color: #fff;
 }
 .total-icon {
-  background: #409eff;
+  background: var(--bx-color-primary);
 }
 .critical-icon {
-  background: #f56c6c;
+  background: var(--bx-color-danger);
 }
 .high-icon {
-  background: #e6a23c;
+  background: var(--bx-color-warning);
 }
 .info-icon {
-  background: #909399;
+  background: var(--bx-text-secondary);
 }
 .stat-info {
   flex: 1;
 }
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 6px;
 }
 .stat-value {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 </style>

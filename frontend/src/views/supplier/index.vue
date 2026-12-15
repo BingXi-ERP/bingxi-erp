@@ -351,7 +351,7 @@ const handlePrint = () => {
 <style scoped>
 .supplier-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -363,7 +363,7 @@ const handlePrint = () => {
 .header-left .page-title {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 12px 0;
 }
 .header-actions {

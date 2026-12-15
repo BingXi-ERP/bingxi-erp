@@ -160,7 +160,7 @@ void _emit;
   margin: 6px 0 0 0;
   padding-left: 18px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   line-height: 1.6;
 }
 

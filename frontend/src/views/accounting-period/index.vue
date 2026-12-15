@@ -27,7 +27,7 @@ const { t } = useI18n({ useScope: 'global' });
 <style scoped>
 .accounting-period-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 :deep(.page-header) {
@@ -40,7 +40,7 @@ const { t } = useI18n({ useScope: 'global' });
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 :deep(.filter-card) {
   margin-bottom: 20px;
@@ -51,7 +51,7 @@ const { t } = useI18n({ useScope: 'global' });
   justify-content: flex-end;
 }
 :deep(.text-red) {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 @media (max-width: 767px) {

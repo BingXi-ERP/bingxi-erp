@@ -140,7 +140,7 @@
                 })
               }}
             </p>
-            <p style="font-size: 12px; color: #909399">
+            <p style="font-size: 12px; color: var(--bx-text-secondary)">
               {{ t('customOrders.tracking.labelOperator', { operator: log.operator_id || '-' }) }}
             </p>
           </el-card>
@@ -303,10 +303,10 @@ onMounted(loadData);
 }
 .gantt-label .node-type {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .gantt-bar-wrapper {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   border-radius: 4px;
   height: 32px;
   position: relative;
@@ -323,7 +323,7 @@ onMounted(loadData);
 }
 .gantt-time {
   font-size: 12px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 @media (max-width: 768px) {
   .custom-order-tracking {

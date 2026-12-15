@@ -408,7 +408,7 @@ onMounted(() => {
 }
 
 .batch-price-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -422,7 +422,7 @@ onMounted(() => {
 }
 
 .batch-price-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 

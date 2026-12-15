@@ -73,35 +73,35 @@ function stateClass(state: string): string {
   padding: 20px;
   border-radius: 8px;
   text-align: center;
-  background: #f5f7fa;
-  border: 1px solid #ebeef5;
+  background: var(--bx-bg-subtle);
+  border: 1px solid var(--bx-border-lighter);
   transition: all 0.3s;
 }
 
 .metric-card.is-primary {
-  background: #f0f9eb;
+  background: var(--bx-color-success);
   border-color: #b3e19d;
 }
 
 .metric-card.is-backup {
-  background: #fdf6ec;
+  background: var(--bx-color-warning);
   border-color: #f3d19e;
 }
 
 .metric-card.is-down {
-  background: #fef0f0;
+  background: var(--bx-color-danger);
   border-color: #fab6b6;
 }
 
 .metric-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 8px;
 }
 
 .metric-value {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 </style>

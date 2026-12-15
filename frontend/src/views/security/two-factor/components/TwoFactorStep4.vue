@@ -59,7 +59,7 @@ const recoveryCodesText = computed<string>(() => {
 
 .success-icon {
   font-size: 60px;
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 
 .recovery-alert {

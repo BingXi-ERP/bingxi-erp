@@ -862,7 +862,7 @@ const handleDownloadMine = () => downloadApprovedExport('finance_report');
   gap: 24px;
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   border-radius: 4px;
   font-weight: 500;
 }
@@ -876,13 +876,13 @@ const handleDownloadMine = () => downloadApprovedExport('finance_report');
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .total-line {
   margin-top: 8px;
   text-align: right;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .metrics {
   margin-top: 12px;

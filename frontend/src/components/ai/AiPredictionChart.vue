@@ -124,7 +124,7 @@ const trough = computed(() => {
 
 <style scoped>
 .ai-prediction-chart {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 8px;
   padding: 16px;
   background: #fafbfc;
@@ -142,7 +142,7 @@ const trough = computed(() => {
 }
 .trend-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .right {
   display: flex;
@@ -153,7 +153,7 @@ const trough = computed(() => {
 }
 .stat-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .stat-value {
   font-size: 20px;
@@ -172,7 +172,7 @@ const trough = computed(() => {
   justify-content: space-between;
   margin-top: 6px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .empty {
   padding: 16px 0;

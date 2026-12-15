@@ -122,13 +122,13 @@ defineExpose({
 .error-boundary__detail {
   margin-top: 16px;
   padding: 16px;
-  background: var(--el-fill-color-light, #f5f7fa);
-  border: 1px solid var(--el-border-color, #e4e7ed);
+  background: var(--el-fill-color-light, var(--bx-bg-subtle));
+  border: 1px solid var(--el-border-color, var(--bx-border-light));
   border-radius: 4px;
   font-family: 'Courier New', Consolas, monospace;
   font-size: 12px;
   line-height: 1.6;
-  color: var(--el-color-danger, #f56c6c);
+  color: var(--el-color-danger, var(--bx-color-danger));
   white-space: pre-wrap;
   word-break: break-all;
   overflow-x: auto;

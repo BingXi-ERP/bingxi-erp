@@ -387,9 +387,9 @@ onMounted(() => {
   font-weight: 600;
 }
 .text-success {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 .text-danger {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 </style>

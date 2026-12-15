@@ -72,21 +72,21 @@ defineProps<{
 }
 .stats-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 8px;
 }
 .stats-value {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .stats-value.warning {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 .stats-value.success {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 .stats-value.highlight {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 </style>

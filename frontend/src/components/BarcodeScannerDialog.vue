@@ -222,7 +222,7 @@ defineExpose({ open });
       </ElSelect>
     </div>
     <div :id="readerId" style="width: 100%; min-height: 300px"></div>
-    <p v-if="scanning" style="text-align: center; color: #909399">
+    <p v-if="scanning" style="text-align: center; color: var(--bx-text-secondary)">
       {{ t('barcodeScanner.camera.scanning') }}
     </p>
     <template #footer>

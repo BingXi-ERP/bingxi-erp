@@ -273,19 +273,19 @@ watch(
 
 <style scoped>
 .entries-table {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
 }
 .entries-header {
   display: flex;
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 10px;
   font-weight: bold;
 }
 .entries-row {
   display: flex;
   padding: 10px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 .col-subject {
   flex: 2;

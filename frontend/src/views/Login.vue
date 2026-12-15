@@ -380,7 +380,7 @@ onUnmounted(() => {
 .login-title {
   text-align: center;
   margin-bottom: 30px;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .lock-alert {
   margin-bottom: 16px;
@@ -391,15 +391,15 @@ onUnmounted(() => {
 }
 .lock-countdown {
   margin-top: 4px;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-weight: 500;
 }
 .terms-text {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .terms-link {
-  color: #409eff;
+  color: var(--bx-color-primary);
   text-decoration: none;
 }
 .terms-link:hover {

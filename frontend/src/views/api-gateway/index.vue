@@ -108,7 +108,7 @@ const onTabChange = async (name: string | number) => {
 <style scoped>
 .api-gateway-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -137,7 +137,7 @@ const onTabChange = async (name: string | number) => {
   text-align: center;
 }
 .stat-label {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
 }
 .stat-value {

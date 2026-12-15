@@ -709,7 +709,7 @@ onMounted(async () => {
 }
 
 .data-permission .layout .role-panel .role-menu {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
 }
 
@@ -732,7 +732,7 @@ onMounted(async () => {
 .data-permission .layout .permission-panel .scope-note {
   margin: 0 0 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 
 .data-permission-mobile {

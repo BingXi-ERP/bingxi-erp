@@ -156,7 +156,7 @@ list.initPage();
   font-size: 28px;
   font-weight: 600;
   margin: 0;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .header-actions {
@@ -173,8 +173,8 @@ list.initPage();
   gap: 8px;
   padding: 8px 0;
   font-weight: 600;
-  color: #303133;
-  border-bottom: 1px solid #ebeef5;
+  color: var(--bx-text-primary);
+  border-bottom: 1px solid var(--bx-border-lighter);
 }
 
 .items-row {
@@ -199,7 +199,7 @@ list.initPage();
 .total-amount {
   font-size: 20px;
   font-weight: 700;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 .dialog-footer {

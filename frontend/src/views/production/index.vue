@@ -210,7 +210,7 @@ onMounted(() => {
 }
 .header-content p {
   margin: 0;
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
 }
 .table-card {

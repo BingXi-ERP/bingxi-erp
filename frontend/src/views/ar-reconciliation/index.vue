@@ -695,13 +695,13 @@ loadCustomers();
 }
 
 .status-draft {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--bx-bg-subtle);
+  color: var(--bx-text-secondary);
 }
 
 .status-confirmed {
-  background: #f0f9eb;
-  color: #67c23a;
+  background: var(--bx-color-success);
+  color: var(--bx-color-success);
 }
 
 @media (max-width: 767px) {

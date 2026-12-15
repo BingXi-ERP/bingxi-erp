@@ -115,7 +115,7 @@ const handleTabChange = (tab: string | number) => {
 <style scoped>
 .bpm-approval-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -127,7 +127,7 @@ const handleTabChange = (tab: string | number) => {
 .header-left .page-title {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 12px 0;
 }
 

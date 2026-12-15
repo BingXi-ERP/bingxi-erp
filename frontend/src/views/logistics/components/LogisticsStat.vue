@@ -71,7 +71,7 @@ defineProps<{
 }
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 10px;
 }
 .stat-value {
@@ -79,12 +79,12 @@ defineProps<{
   font-weight: 600;
 }
 .text-warning {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 .text-primary {
-  color: #409eff;
+  color: var(--bx-color-primary);
 }
 .text-success {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 </style>

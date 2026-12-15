@@ -634,21 +634,21 @@ watch(isPhone, () => nextTick(resizeCharts));
   text-align: center;
 }
 .kpi-label {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
 }
 .kpi-value {
   font-size: 28px;
   font-weight: bold;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 8px 0;
 }
 .kpi-trend.up {
-  color: #67c23a;
+  color: var(--bx-color-success);
   font-size: 12px;
 }
 .kpi-trend.down {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-size: 12px;
 }
 .chart-card {

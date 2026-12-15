@@ -239,7 +239,7 @@ onMounted(async () => {
 <style scoped>
 .order-detail-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -250,7 +250,7 @@ onMounted(async () => {
 }
 .page-title {
   font-size: 20px;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 .header-actions {
@@ -274,7 +274,7 @@ onMounted(async () => {
 }
 
 .items-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -288,7 +288,7 @@ onMounted(async () => {
 }
 
 .items-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 

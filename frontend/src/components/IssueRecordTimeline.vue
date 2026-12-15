@@ -59,7 +59,7 @@
               <span class="label">{{
                 t('components.issueRecordTimeline.compensationAmount')
               }}</span>
-              <span style="color: #f56c6c; font-weight: bold"
+              <span style="color: var(--bx-color-danger); font-weight: bold"
                 >¥{{ record.compensation_amount }}</span
               >
             </div>
@@ -117,20 +117,20 @@ const timelineType = (status: string): 'primary' | 'success' | 'warning' | 'dang
   margin-bottom: 8px;
 }
 .record-id {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 12px;
 }
 .record-body .row {
   margin: 6px 0;
   font-size: 14px;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .label {
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-right: 8px;
 }
 .notes {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 6px 10px;
   border-radius: 4px;
 }

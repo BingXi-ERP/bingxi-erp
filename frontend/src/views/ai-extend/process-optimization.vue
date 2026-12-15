@@ -575,15 +575,15 @@ const appliedOptions = computed(() => [
 }
 .mono {
   font-family: 'SFMono-Regular', Consolas, monospace;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .muted {
-  color: #c0c4cc;
+  color: var(--bx-text-placeholder);
 }
 .hint {
   margin-left: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .proc-page {
   min-width: 0;

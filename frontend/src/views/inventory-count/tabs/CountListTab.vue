@@ -574,13 +574,13 @@ defineExpose({ fetchCounts });
 }
 :deep(.stat-label) {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 4px;
 }
 :deep(.stat-value) {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
   line-height: 1.2;
 }
 .filter-card {
@@ -602,7 +602,7 @@ defineExpose({ fetchCounts });
 }
 
 .count-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -616,7 +616,7 @@ defineExpose({ fetchCounts });
 }
 
 .count-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -636,7 +636,7 @@ defineExpose({ fetchCounts });
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .count-mobile .card-actions .el-button {

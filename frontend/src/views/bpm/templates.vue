@@ -44,7 +44,7 @@
                   }}</el-dropdown-item>
                   <el-dropdown-item
                     divided
-                    style="color: #f56c6c"
+                    style="color: var(--bx-color-danger)"
                     @click="handleDeleteTemplate(template)"
                     >{{ $t('bpm.templates.card.deleteTemplate') }}</el-dropdown-item
                   >
@@ -417,7 +417,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 <style scoped>
 .bpm-templates-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .bpm-templates-page--phone {
@@ -432,7 +432,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 .header-left .page-title {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 12px 0;
 }
 .filter-card {
@@ -489,7 +489,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 }
 .template-actions {
   cursor: pointer;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .template-body {
   margin-bottom: 16px;
@@ -497,12 +497,12 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 .template-name {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 8px 0;
 }
 .template-desc {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin: 0 0 12px 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -516,18 +516,18 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 }
 .usage-count {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .template-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 .template-time {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--bx-text-placeholder);
 }
 .pagination-wrapper {
   display: flex;
@@ -601,7 +601,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 .process-preview h4 {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 8px 0;
 }
 .node-preview-scroll {

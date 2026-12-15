@@ -141,7 +141,7 @@ const renderChart = (data: GanttData) => {
         const item = params.data as GanttSeriesItem;
         const tdata = item.taskData;
         const conflictText = tdata.has_conflict
-          ? `<div style="color: #f56c6c; margin-top: 4px">${t('scheduling.ganttChart.tooltip.conflict')}: ${tdata.conflict_details || t('scheduling.ganttChart.tooltip.conflictDefault')}</div>`
+          ? `<div style="color: var(--bx-color-danger); margin-top: 4px">${t('scheduling.ganttChart.tooltip.conflict')}: ${tdata.conflict_details || t('scheduling.ganttChart.tooltip.conflictDefault')}</div>`
           : '';
         return `
           <div style="padding: 8px">
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
 .card-header span {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .legend {
@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 
 .legend-dot {
@@ -301,19 +301,19 @@ onBeforeUnmount(() => {
 }
 
 .legend-dot.pending {
-  background: #909399;
+  background: var(--bx-text-secondary);
 }
 .legend-dot.scheduled {
-  background: #409eff;
+  background: var(--bx-color-primary);
 }
 .legend-dot.running {
-  background: #e6a23c;
+  background: var(--bx-color-warning);
 }
 .legend-dot.completed {
-  background: #67c23a;
+  background: var(--bx-color-success);
 }
 .legend-dot.conflict {
-  background: #f56c6c;
+  background: var(--bx-color-danger);
 }
 
 .gantt-chart-container {

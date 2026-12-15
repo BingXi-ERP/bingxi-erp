@@ -599,7 +599,7 @@ onMounted(() => {
 }
 
 .avatar-uploader:hover {
-  border-color: #409eff;
+  border-color: var(--bx-color-primary);
 }
 
 .avatar-uploader-icon {
@@ -666,7 +666,7 @@ onMounted(() => {
 
 .mobile-identity-meta {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-top: 4px;
 }
 

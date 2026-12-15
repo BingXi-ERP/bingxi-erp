@@ -394,7 +394,7 @@ onMounted(load);
 
 .debt-mobile .card-item,
 .task-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -410,7 +410,7 @@ onMounted(load);
 
 .debt-mobile .card-fields dt,
 .task-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -433,7 +433,7 @@ onMounted(load);
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .debt-mobile .card-actions .el-button,

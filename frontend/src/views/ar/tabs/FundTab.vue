@@ -528,10 +528,10 @@ onMounted(() => {
 
 <style scoped>
 .text-orange {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 .text-green {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 .mt-20 {
   margin-top: 20px;
@@ -542,13 +542,13 @@ onMounted(() => {
 }
 .fund-summary .summary-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 8px;
 }
 .fund-summary .summary-value {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .ar-fund-mobile {

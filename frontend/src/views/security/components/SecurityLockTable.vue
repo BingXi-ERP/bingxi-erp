@@ -125,7 +125,7 @@ const emit = defineEmits<{ unlock: [row: LockedAccount] }>();
 }
 
 .security-table-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -139,7 +139,7 @@ const emit = defineEmits<{ unlock: [row: LockedAccount] }>();
 }
 
 .security-table-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -159,7 +159,7 @@ const emit = defineEmits<{ unlock: [row: LockedAccount] }>();
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .security-table-mobile .card-actions .el-button {

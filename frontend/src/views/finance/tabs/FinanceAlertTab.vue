@@ -567,7 +567,7 @@ onMounted(() => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 .header-actions {
@@ -583,7 +583,7 @@ onMounted(() => {
   margin: 0;
 }
 .alert-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -595,7 +595,7 @@ onMounted(() => {
   padding: 4px 0;
 }
 .alert-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 .alert-mobile .card-fields dd {

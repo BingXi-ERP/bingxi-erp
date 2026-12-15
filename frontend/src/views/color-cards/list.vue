@@ -394,7 +394,7 @@ const tagType = (status: string): TagType => (COLOR_CARD_STATUS_COLORS[status] |
 }
 
 .ccard-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -408,7 +408,7 @@ const tagType = (status: string): TagType => (COLOR_CARD_STATUS_COLORS[status] |
 }
 
 .ccard-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -428,7 +428,7 @@ const tagType = (status: string): TagType => (COLOR_CARD_STATUS_COLORS[status] |
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .ccard-mobile .card-actions .el-button {

@@ -488,17 +488,17 @@ loadStats();
 }
 
 .status-success {
-  background: #f0f9eb;
-  color: #67c23a;
+  background: var(--bx-color-success);
+  color: var(--bx-color-success);
 }
 
 .status-failed {
-  background: #fef0f0;
-  color: #f56c6c;
+  background: var(--bx-color-danger);
+  color: var(--bx-color-danger);
 }
 
 .payload-pre {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 15px;
   border-radius: 4px;
   font-size: 12px;
@@ -585,10 +585,10 @@ loadStats();
 }
 
 .error-box {
-  background: #fef0f0;
+  background: var(--bx-color-danger);
   padding: 15px;
   border-radius: 4px;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-size: 14px;
 }
 </style>

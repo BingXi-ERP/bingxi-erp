@@ -460,7 +460,7 @@ onMounted(loadData);
   font-weight: 600;
 }
 .quotation-no {
-  color: #409eff;
+  color: var(--bx-color-primary);
   font-family: monospace;
 }
 .actions {
@@ -472,8 +472,8 @@ onMounted(loadData);
   margin: 24px 0 12px 0;
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
-  border-left: 3px solid #409eff;
+  color: var(--bx-text-primary);
+  border-left: 3px solid var(--bx-color-primary);
   padding-left: 8px;
 }
 .term-item {
@@ -483,16 +483,16 @@ onMounted(loadData);
 }
 .term-index {
   font-weight: 600;
-  color: #909399;
+  color: var(--bx-text-secondary);
   min-width: 24px;
 }
 .approved-info {
   margin-left: 12px;
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .rejection-reason {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 .totals {
   text-align: right;
@@ -504,15 +504,15 @@ onMounted(loadData);
 }
 .totals .grand-total {
   font-weight: bold;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-size: 20px;
 }
 .meta {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px dashed #dcdfe6;
+  border-top: 1px dashed var(--bx-border-base);
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   display: flex;
   gap: 24px;
 }
@@ -524,7 +524,7 @@ onMounted(loadData);
 }
 
 .quot-items-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -538,7 +538,7 @@ onMounted(loadData);
 }
 
 .quot-items-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 

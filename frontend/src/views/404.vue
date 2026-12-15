@@ -26,19 +26,19 @@ const { t } = useI18n({ useScope: 'global' });
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f0f2f5;
+  background: var(--bx-bg-page);
 }
 .error-content {
   text-align: center;
 }
 .error-code {
   font-size: 120px;
-  color: #409eff;
+  color: var(--bx-color-primary);
   margin: 0;
 }
 .error-desc {
   font-size: 28px;
-  color: #606266;
+  color: var(--bx-text-regular);
   margin: 20px 0 40px;
 }
 

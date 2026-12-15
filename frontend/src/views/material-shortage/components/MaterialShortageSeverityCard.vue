@@ -87,20 +87,20 @@ const levelPercentage = (level: ShortageLevelValue): number => {
 }
 .severity-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .severity-value {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .severity-card.critical .severity-value {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 .severity-card.high .severity-value {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 .severity-card.medium .severity-value {
-  color: #409eff;
+  color: var(--bx-color-primary);
 }
 </style>

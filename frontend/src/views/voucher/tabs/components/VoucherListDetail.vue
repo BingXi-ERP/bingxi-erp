@@ -138,7 +138,7 @@ const getStatusLabel = (value: string) => {
 }
 .voucher-desc {
   padding: 10px;
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   margin-bottom: 10px;
 }
 .voucher-meta {
@@ -151,31 +151,31 @@ const getStatusLabel = (value: string) => {
   font-size: 12px;
 }
 .status-draft {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--bx-bg-subtle);
+  color: var(--bx-text-secondary);
 }
 .status-approved {
   background: #e6f7ff;
   color: #1890ff;
 }
 .status-posted {
-  background: #f0f9eb;
-  color: #67c23a;
+  background: var(--bx-color-success);
+  color: var(--bx-color-success);
 }
 .entries-table {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
 }
 .entries-header {
   display: flex;
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 10px;
   font-weight: bold;
 }
 .entries-row {
   display: flex;
   padding: 10px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 .col-subject {
   flex: 2;

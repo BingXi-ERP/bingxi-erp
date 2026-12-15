@@ -467,7 +467,7 @@ function goExisting(contractId: number) {
   margin-bottom: 12px;
 }
 .amount-hint {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 12px;
   margin-bottom: 8px;
 }
@@ -475,7 +475,7 @@ function goExisting(contractId: number) {
   font-weight: 600;
 }
 .cell-sub {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 12px;
 }
 .line-remarks {

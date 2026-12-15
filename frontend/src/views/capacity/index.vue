@@ -78,7 +78,7 @@ onMounted(() => {
 <style scoped>
 .capacity-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 
@@ -92,7 +92,7 @@ onMounted(() => {
 .page-header h2 {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 
@@ -107,7 +107,7 @@ onMounted(() => {
 
 :deep(.el-card__header) {
   padding: 16px 20px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--bx-border-lighter);
 }
 
 :deep(.el-card__body) {

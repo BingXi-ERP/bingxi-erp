@@ -261,24 +261,24 @@ defineProps<{ stats: DashboardOverview }>();
 
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 4px;
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
   line-height: 1.2;
 }
 .stat-unit {
   font-size: 14px;
   font-weight: 400;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .stat-sub {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-top: 2px;
 }
 </style>

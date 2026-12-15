@@ -13,9 +13,9 @@
       <el-menu
         :default-active="activeMenu"
         class="menu"
-        background-color="#304156"
-        text-color="#bfcbd9"
-        active-text-color="#409eff"
+        background-color="var(--bx-aside-bg)"
+        text-color="var(--bx-text-secondary)"
+        active-text-color="var(--bx-color-primary)"
         router
         role="menubar"
         :aria-label="t('layout.menuAriaLabel')"
@@ -140,9 +140,11 @@
         <OfflineBanner />
         <router-view v-slot="{ Component, route }">
           <ErrorBoundary :key="route.path">
-            <keep-alive :include="cachedViewNames">
-              <component :is="Component" :key="route.path" />
-            </keep-alive>
+            <Transition name="page" mode="out-in">
+              <keep-alive :include="cachedViewNames">
+                <component :is="Component" :key="route.path" />
+              </keep-alive>
+            </Transition>
           </ErrorBoundary>
         </router-view>
       </el-main>
@@ -402,13 +404,13 @@ async function handleLogout() {
 <style scoped>
 /* V15 P1-20-15 使用 CSS 变量替代硬编码颜色，支持主题切换与暗黑模式 */
 .main-layout {
-  --layout-aside-bg: #304156;
-  --layout-aside-logo-bg: #263445;
-  --layout-header-bg: #ffffff;
-  --layout-content-bg: #f0f2f5;
-  --layout-header-shadow: rgba(0, 21, 41, 0.08);
-  --layout-text-light: #ffffff;
-  --layout-shadow-blur: 4px;
+  --layout-aside-bg: var(--bx-aside-bg);
+  --layout-aside-logo-bg: var(--bx-aside-logo-bg);
+  --layout-header-bg: var(--bx-header-bg);
+  --layout-content-bg: var(--bx-content-bg);
+  --layout-header-shadow: var(--bx-header-shadow);
+  --layout-text-light: var(--bx-text-light);
+  --layout-shadow-blur: var(--bx-shadow-blur);
   /* dvh 跟随可视区收展动态取值，沉浸式布局下 vh 会把底部顶出屏幕，vh 行在前，
      留给不认识 dvh 的旧内核兜底，安全区变量的口径见 theme.css */
   height: 100vh;
@@ -624,5 +626,30 @@ async function handleLogout() {
 .mobile-search-dialog .mobile-search-input {
   width: 100%;
   min-width: 0;
+}
+
+/* 页面切换动效：克制淡入 + 微上移，尊重 prefers-reduced-motion */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity var(--bx-motion-base) var(--bx-ease),
+    transform var(--bx-motion-base) var(--bx-ease);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+  .page-enter-from,
+  .page-leave-to {
+    transform: none;
+  }
 }
 </style>

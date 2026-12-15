@@ -605,7 +605,7 @@ const handlePrintInvoices = async () => {
     header: t('arModule.invoice.printHeader'),
     style: 'padding: 20px; font-size: 14px;',
     headerStyle: 'font-size: 20px; font-weight: bold; margin-bottom: 20px;',
-    gridHeaderStyle: 'font-weight: bold; background-color: #f5f7fa;',
+    gridHeaderStyle: 'font-weight: bold; background-color: var(--bx-bg-subtle);',
     gridStyle: 'border-collapse: collapse; width: 100%;',
   } as never);
 };
@@ -642,7 +642,7 @@ onMounted(() => {
 
 <style scoped>
 .text-red {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 .pagination-wrapper {
   margin-top: 16px;

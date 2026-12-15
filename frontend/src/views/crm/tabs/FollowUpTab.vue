@@ -245,14 +245,14 @@ defineExpose({ fetchFollowUps });
 }
 .follow-up-type {
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .follow-up-operator {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .follow-up-content {
-  color: #606266;
+  color: var(--bx-text-regular);
   margin: 0 0 8px 0;
   line-height: 1.6;
 }
@@ -261,6 +261,6 @@ defineExpose({ fetchFollowUps });
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #409eff;
+  color: var(--bx-color-primary);
 }
 </style>
