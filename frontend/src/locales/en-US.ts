@@ -181,7 +181,6 @@ export default {
       rejected: 'Rejected',
       submitted: 'Submitted',
       active: 'Active',
-      inactive: 'Inactive',
       locked: 'Locked',
       released: 'Released',
       qualified: 'Qualified',
@@ -195,8 +194,6 @@ export default {
       closed: 'Closed',
       failed: 'Failed',
       unknown: 'Unknown status',
-      warning: 'Warning',
-      success: 'Success',
     },
     offlineBannerTitle: 'Network Disconnected',
     offlineBannerDescription:
