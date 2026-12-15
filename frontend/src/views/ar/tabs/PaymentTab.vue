@@ -253,9 +253,6 @@ const detailRow = ref<ARPayment | null>(null);
 const formRef = ref<FormInstance>();
 const submitting = ref(false);
 
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-};
-
 const statusTagType = (status: string) => {
   const map: Record<string, string> = {
     draft: 'info',
