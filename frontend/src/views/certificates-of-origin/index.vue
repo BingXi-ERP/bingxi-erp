@@ -118,7 +118,6 @@
 import { computed, onMounted, ref } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { ElMessage } from 'element-plus';
 import {
   getCertificateOfOriginList,
   getCertificateOfOriginPrintUrl,
