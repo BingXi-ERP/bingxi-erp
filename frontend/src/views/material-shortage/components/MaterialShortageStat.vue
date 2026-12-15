@@ -95,7 +95,7 @@ defineProps<{
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 28px;
   color: #fff;
 }
 .total-icon {
@@ -114,12 +114,12 @@ defineProps<{
   flex: 1;
 }
 .stat-label {
-  font-size: 13px;
+  font-size: 14px;
   color: #909399;
   margin-bottom: 6px;
 }
 .stat-value {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   color: #303133;
 }

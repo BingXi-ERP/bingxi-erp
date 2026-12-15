@@ -106,7 +106,7 @@ defineEmits<{
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: #909399;
 }
 .actions {

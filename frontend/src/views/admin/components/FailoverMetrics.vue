@@ -100,7 +100,7 @@ function stateClass(state: string): string {
 }
 
 .metric-value {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   color: #303133;
 }

@@ -202,7 +202,7 @@ async function handleAction(node: ProcessNode, action: string) {
   align-items: center;
 }
 .node-info {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.8;
   color: #606266;
   margin-bottom: 12px;

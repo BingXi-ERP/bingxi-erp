@@ -98,7 +98,7 @@ defineExpose({ validate, setError, clearError, formRef, form, errorMsg });
 
 .step-title {
   text-align: center;
-  font-size: 22px;
+  font-size: 20px;
   margin-bottom: 8px;
   color: #303133;
 }
@@ -115,7 +115,7 @@ defineExpose({ validate, setError, clearError, formRef, form, errorMsg });
 
 .token-input {
   text-align: center;
-  font-size: 18px;
+  font-size: 20px;
   letter-spacing: 4px;
 }
 
@@ -128,7 +128,7 @@ defineExpose({ validate, setError, clearError, formRef, form, errorMsg });
   align-items: center;
   gap: 6px;
   color: #909399;
-  font-size: 13px;
+  font-size: 14px;
   text-align: center;
   justify-content: center;
 }

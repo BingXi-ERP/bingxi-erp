@@ -644,13 +644,13 @@
   line-height: 1.85;
 }
 .legal-page h1 {
-  font-size: 24px;
+  font-size: 28px;
   margin-bottom: 8px;
   text-align: center;
 }
 .legal-page .updated {
   color: #909399;
-  font-size: 13px;
+  font-size: 14px;
   margin-bottom: 24px;
   text-align: center;
 }
@@ -676,7 +676,7 @@
   margin-bottom: 28px;
 }
 .legal-page h2 {
-  font-size: 18px;
+  font-size: 20px;
   margin-bottom: 12px;
   color: #303133;
 }

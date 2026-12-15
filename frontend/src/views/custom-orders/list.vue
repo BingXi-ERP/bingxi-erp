@@ -388,7 +388,7 @@ async function handleCancel(row: CustomOrderListItem) {
   align-items: center;
 }
 .title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
 }
 .filter-form {

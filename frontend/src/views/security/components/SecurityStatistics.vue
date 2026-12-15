@@ -93,7 +93,7 @@ defineProps<{ stats: SecurityStatCards }>();
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 28px;
 }
 
 .login-icon {
@@ -127,7 +127,7 @@ defineProps<{ stats: SecurityStatCards }>();
 }
 
 .stat-value {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
   color: #333;
 }

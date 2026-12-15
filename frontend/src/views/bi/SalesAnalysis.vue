@@ -637,7 +637,7 @@ watch(isPhone, () => nextTick(resizeCharts));
   font-size: 14px;
 }
 .kpi-value {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: bold;
   color: #303133;
   margin: 8px 0;

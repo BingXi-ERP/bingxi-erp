@@ -86,7 +86,7 @@ const levelPercentage = (level: ShortageLevelValue): number => {
   margin-bottom: 8px;
 }
 .severity-label {
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 .severity-value {

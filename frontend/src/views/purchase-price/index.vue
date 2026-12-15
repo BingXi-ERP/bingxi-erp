@@ -138,7 +138,7 @@ onMounted(() => {
 
 .page-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
 }
 

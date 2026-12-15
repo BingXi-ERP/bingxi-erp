@@ -107,7 +107,7 @@ defineProps<{
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 </style>

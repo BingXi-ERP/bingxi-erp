@@ -530,7 +530,7 @@ const handlePrintSubjects = async () => {
     type: 'json',
     header: t('finance.subjectTab.printHeader'),
     style: 'padding: 20px; font-size: 14px;',
-    headerStyle: 'font-size: 18px; font-weight: bold; margin-bottom: 20px;',
+    headerStyle: 'font-size: 20px; font-weight: bold; margin-bottom: 20px;',
     gridHeaderStyle: 'font-weight: bold; background-color: #f5f7fa;',
     gridStyle: 'border-collapse: collapse; width: 100%;',
   } as never);

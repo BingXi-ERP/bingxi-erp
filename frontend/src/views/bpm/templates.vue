@@ -466,7 +466,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 28px;
   color: white;
 }
 .icon-sales {
@@ -501,7 +501,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
   margin: 0 0 8px 0;
 }
 .template-desc {
-  font-size: 13px;
+  font-size: 14px;
   color: #909399;
   margin: 0 0 12px 0;
   display: -webkit-box;

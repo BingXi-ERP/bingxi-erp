@@ -73,7 +73,7 @@ const emit = defineEmits<{ 'copy-secret': [] }>();
 
 .step-title {
   text-align: center;
-  font-size: 22px;
+  font-size: 20px;
   margin-bottom: 8px;
   color: #303133;
 }
@@ -107,7 +107,7 @@ const emit = defineEmits<{ 'copy-secret': [] }>();
 }
 
 .qr-loading .el-icon {
-  font-size: 36px;
+  font-size: 28px;
   margin-bottom: 8px;
 }
 

@@ -256,7 +256,7 @@ const handleReset = () => {
   background: #f5f7fa;
   border-radius: 6px;
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 

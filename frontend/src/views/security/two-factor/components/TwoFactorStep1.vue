@@ -84,7 +84,7 @@ const emit = defineEmits<{ 'start-setup': [] }>();
 
 .step-title {
   text-align: center;
-  font-size: 22px;
+  font-size: 20px;
   margin-bottom: 8px;
   color: #303133;
 }

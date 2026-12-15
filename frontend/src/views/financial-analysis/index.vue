@@ -54,7 +54,7 @@ const { t } = useI18n({ useScope: 'global' });
   margin-bottom: 8px;
 }
 :deep(.indicator-value) {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
   color: #303133;
 }

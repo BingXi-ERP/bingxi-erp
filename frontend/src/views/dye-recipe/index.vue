@@ -735,7 +735,7 @@ const canReject = (status: DyeRecipeStatus) => status === DYE_RECIPE_STATUS.PEND
 
 .page-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
 }
 

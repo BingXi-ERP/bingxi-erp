@@ -283,7 +283,7 @@ onMounted(loadData);
   align-items: center;
 }
 .title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
 }
 .gantt {
@@ -353,7 +353,7 @@ onMounted(loadData);
 }
 .tracking-header h2 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 20px;
   overflow-wrap: anywhere;
 }
 .node-list,

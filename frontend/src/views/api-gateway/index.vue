@@ -138,10 +138,10 @@ const onTabChange = async (name: string | number) => {
 }
 .stat-label {
   color: #909399;
-  font-size: 13px;
+  font-size: 14px;
 }
 .stat-value {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   margin-top: 6px;
 }

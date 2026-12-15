@@ -636,7 +636,7 @@ const sendAnnouncement = async () => {
 }
 
 .notification .notification-list .notification-item .item-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   margin-bottom: 8px;
   cursor: pointer;

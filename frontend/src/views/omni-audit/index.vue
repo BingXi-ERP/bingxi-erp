@@ -421,7 +421,7 @@ loadStats();
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 28px;
 }
 
 .stat-icon.total {
@@ -459,7 +459,7 @@ loadStats();
   .stat-icon {
     width: 40px;
     height: 40px;
-    font-size: 18px;
+    font-size: 20px;
   }
 }
 

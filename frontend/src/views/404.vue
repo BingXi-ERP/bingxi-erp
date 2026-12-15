@@ -37,7 +37,7 @@ const { t } = useI18n({ useScope: 'global' });
   margin: 0;
 }
 .error-desc {
-  font-size: 24px;
+  font-size: 28px;
   color: #606266;
   margin: 20px 0 40px;
 }

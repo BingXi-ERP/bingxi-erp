@@ -243,7 +243,7 @@ watch(
 .entry-summary {
   display: flex;
   gap: 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 .text-red {

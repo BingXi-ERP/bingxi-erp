@@ -115,7 +115,7 @@ void props;
   justify-content: flex-end;
   gap: 16px;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 </style>

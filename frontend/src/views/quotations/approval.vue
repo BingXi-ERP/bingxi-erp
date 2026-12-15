@@ -262,13 +262,13 @@ onMounted(loadData);
   align-items: center;
 }
 .title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
 }
 .meta-text {
   margin-left: 8px;
   color: #909399;
-  font-size: 13px;
+  font-size: 14px;
 }
 .rejection-reason {
   color: #f56c6c;

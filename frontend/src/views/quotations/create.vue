@@ -636,7 +636,7 @@ onMounted(async () => {
   align-items: center;
 }
 .title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
 }
 .section-title {
@@ -650,7 +650,7 @@ onMounted(async () => {
 .totals {
   text-align: right;
   margin: 20px 0;
-  font-size: 15px;
+  font-size: 16px;
   display: flex;
   justify-content: flex-end;
   gap: 24px;
@@ -658,6 +658,6 @@ onMounted(async () => {
 .totals .grand-total {
   font-weight: bold;
   color: #f56c6c;
-  font-size: 18px;
+  font-size: 20px;
 }
 </style>

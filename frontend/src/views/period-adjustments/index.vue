@@ -460,7 +460,7 @@ onMounted(() => {
 
 .page-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .header-actions {

@@ -546,7 +546,7 @@ onMounted(() => {
   margin-bottom: 8px;
 }
 .fund-summary .summary-value {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
   color: #303133;
 }
