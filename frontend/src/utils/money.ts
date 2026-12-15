@@ -89,7 +89,8 @@ export function numberToDecimalWire(value: number | undefined): string | undefin
  * 在字符串域完成千分位分组，不经 Number 中转。
  * 调用方：表格/详情页展示后端 DecimalWire 字符串，字段可能为空（如未付金额）。
  */
-export function formatDecimalSafe(value: string | null | undefined): string {
+export function formatDecimalSafe(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '0.00';
-  return formatDecimalText(value);
+  // number 入参先 String() 归一（部分字段后端已转 number），避免 Number 中转丢精度
+  return formatDecimalText(typeof value === 'number' ? String(value) : value);
 }
