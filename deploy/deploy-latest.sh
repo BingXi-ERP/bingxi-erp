@@ -368,6 +368,20 @@ deploy_remote() {
         # 批次 24 v6 P0-2 修复：移除硬编码默认密码/密钥。
         # 数据库密码必须手动配置（涉及外部数据安全，不自动生成）。
         DB_PASS=${DATABASE__PASSWORD:?必须设置 DATABASE__PASSWORD}
+
+        # 空库首次迁移前置：迁移内含 CREATE EXTENSION pg_stat_statements/pgcrypto/uuid-ossp，
+        # bingxi role 非 superuser 时报 42501。用 postgres 系统用户经 unix socket 幂等预建；
+        # uuid-ossp 含连字符必须加双引号。失败只 warn 不阻断（更新部署已有扩展可忽略）。
+        if command -v sudo >/dev/null 2>&1 && command -v psql >/dev/null 2>&1; then
+            if sudo -u postgres psql -d "$DB_NAME" -v ON_ERROR_STOP=1 -c \
+                'CREATE EXTENSION IF NOT EXISTS pg_stat_statements; CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS "uuid-ossp";' \
+                >/dev/null 2>&1; then
+                echo "[$(date '+%H:%M:%S')] 数据库扩展已就绪（pg_stat_statements / pgcrypto / uuid-ossp）"
+            else
+                echo "[$(date '+%H:%M:%S')] 警告：预建数据库扩展失败，空库首次迁移可能报 42501，请用 postgres 超管预建三扩展"
+            fi
+        fi
+
         # 批次 24 v6 P0-3：sslmode 默认 disable（内网自托管 PG 多未开 SSL，require 会连不上库）。
         # 若 PG 已配 SSL 证书，把此处与下方 config.yaml 的 ssl_mode 一并改为 require，两处需同改。
         CONN_STR="postgres://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=disable"
