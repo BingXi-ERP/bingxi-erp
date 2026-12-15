@@ -673,6 +673,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // （请求体 approved 布尔），无独立 reject 端点，故无 reject 成对行。
                     ("transfer-approvals", "read"),
                     ("transfer-approvals", "managerapprove"),
+                    // 合同模板（销售侧合同）：法务复核后启用，经理岗只读与复核启用面
+                    ("contract-templates", "read"),
+                    ("contract-templates", "approve"),
+                    ("contract-templates", "update"),
                 ],
             ),
             (
@@ -821,6 +825,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("bpm-instances", "read"),
                     ("bpm-business-relation", "read"),
                     ("bpm-visualization", "read"),
+                    // 采购侧合同模板：法务复核后启用，经理岗只读与复核启用面
+                    ("contract-templates", "read"),
+                    ("contract-templates", "approve"),
+                    ("contract-templates", "update"),
                 ],
             ),
             (
@@ -1552,6 +1560,8 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // 注册名 slow-queries，故授 slow-queries:read 即同时覆盖列表面与统计面。
                     ("export-approvals", "read"),
                     ("slow-queries", "read"),
+                    // 合同模板法务复核面：审计/合规岗只读查看模板与条款正文
+                    ("contract-templates", "read"),
                 ],
             ),
             (
