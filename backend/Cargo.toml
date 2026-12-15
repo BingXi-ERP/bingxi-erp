@@ -203,11 +203,9 @@ debug = 0
 
 [profile.release]
 opt-level = 2
-# 回退 thin LTO：CI runner（4 核 / 15.6GB）上 thin LTO 编译峰值把 runner 打失联
-# （"runner lost communication with the server"）。保留原 lto=false + codegen-units=16；
-# 若后续要 LTO 性能收益，需先在 CI 构建 job 加 swap 扛住峰值。
-lto = false
-codegen-units = 16
+# thin LTO：跨 crate 内联与死代码消除，相对 fat 编译时间增幅小，是 CI 成本与运行时的平衡点
+lto = "thin"
+codegen-units = 4
 debug = false
 
 [profile.test]
