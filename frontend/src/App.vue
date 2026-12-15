@@ -1,15 +1,22 @@
 <template>
-  <ErrorBoundary :report="true">
-    <router-view :aria-label="t('app.pageAriaLabel')" />
-  </ErrorBoundary>
+  <el-config-provider :locale="elementLocale">
+    <ErrorBoundary :report="true">
+      <router-view :aria-label="t('app.pageAriaLabel')" />
+    </ErrorBoundary>
+  </el-config-provider>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import zhCn from 'element-plus/es/locale/lang/zh-cn';
+import en from 'element-plus/es/locale/lang/en';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
+import { getCurrentLocale } from '@/i18n';
 
 const { t } = useI18n({ useScope: 'global' });
+// Element Plus locale 跟随 i18n 切换（原 main.ts 只在启动时设一次，语言切换后不更新）
+const elementLocale = computed(() => (getCurrentLocale() === 'en-US' ? en : zhCn));
 
 // V15 P2 20.12-C：浏览器空闲时预加载常用页面 chunk，减少路由切换延迟
 onMounted(() => {

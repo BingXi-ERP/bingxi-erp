@@ -1,15 +1,12 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate';
-import ElementPlus from 'element-plus';
 import 'element-plus/dist/index.css';
 // V15 P1-20-16 Element Plus 暗黑模式 CSS 变量（配合 html.dark 类切换）
 import 'element-plus/theme-chalk/dark/css-vars.css';
-import zhCn from 'element-plus/es/locale/lang/zh-cn';
-import en from 'element-plus/es/locale/lang/en';
 import App from './App.vue';
 import router from './router';
-import { i18n, getCurrentLocale } from './i18n';
+import { i18n } from './i18n';
 import { permission, permissionDetail } from './directives/permission';
 // V15 P1-20-15 全局 CSS 变量主题（支持亮色/暗黑模式切换）
 import './styles/theme.css';
@@ -60,9 +57,5 @@ app.use(i18n);
 app.directive('permission', permission);
 /* 注册 v-permission-detail：移除 canAccessDetailPermission 判为不可访问的 `/{id}` 详情/编辑入口 */
 app.directive('permission-detail', permissionDetail);
-
-/* 根据当前语言切换 ElementPlus locale */
-const elementLocale = getCurrentLocale() === 'en-US' ? en : zhCn;
-app.use(ElementPlus, { locale: elementLocale });
 
 app.mount('#app');
