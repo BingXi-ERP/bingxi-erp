@@ -85,3 +85,19 @@ export function outsourcingStatusTagType(
   const normalized = normalizeOutsourcingStatus(status);
   return normalized ? OUTSOURCING_STATUS_TAG_TYPES[normalized] : 'info';
 }
+
+/** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
+export type outsourcingStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export const OUTSOURCING_STATUS_COLORS: Record<string, outsourcingStateColor> = {
+    draft: 'draft',
+    issued: 'active',
+    processing: 'active',
+    received: 'success',
+    settled: 'success',
+    closed: 'neutral',
+    cancelled: 'neutral',
+};
+export function outsourcingStatusColor(status: string | undefined): outsourcingStateColor {
+  const key = status ?? '';
+  return OUTSOURCING_STATUS_COLORS[key] ?? OUTSOURCING_STATUS_COLORS[key.toUpperCase()] ?? OUTSOURCING_STATUS_COLORS[key.toLowerCase()] ?? 'draft';
+}

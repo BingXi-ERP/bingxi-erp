@@ -125,9 +125,9 @@
               <div class="field">
                 <dt>{{ t('inventoryCount.listTab.colStatus') }}</dt>
                 <dd>
-                  <el-tag :type="inventoryCountStatusTagType(row.status)" size="small">
+                  <StatusTag :type="inventoryCountStatusTagType(row.status)" size="small">
                     {{ t(inventoryCountStatusLabelKey(row.status)) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -223,9 +223,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="inventoryCountStatusTagType(row.status)" size="small">
+            <StatusTag :type="inventoryCountStatusTagType(row.status)" size="small">
               {{ t(inventoryCountStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -316,6 +316,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { reactive, ref, watch, computed, defineEmits } from 'vue';
 import { useI18n } from 'vue-i18n';

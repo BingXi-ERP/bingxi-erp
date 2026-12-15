@@ -142,3 +142,16 @@ export function financeAlertLevelTagType(level: string | undefined | null): Fina
   const normalized = normalizeFinanceAlertLevel(level);
   return normalized ? FINANCE_ALERT_LEVEL_TAG_TYPES[normalized] : 'info';
 }
+
+/** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
+export type financeAlertStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export const FINANCEALERT_STATUS_COLORS: Record<string, financeAlertStateColor> = {
+    active: 'active',
+    acknowledged: 'pending',
+    resolved: 'success',
+    expired: 'warning',
+};
+export function financeAlertStatusColor(status: string | undefined): financeAlertStateColor {
+  const key = status ?? '';
+  return FINANCEALERT_STATUS_COLORS[key] ?? FINANCEALERT_STATUS_COLORS[key.toUpperCase()] ?? FINANCEALERT_STATUS_COLORS[key.toLowerCase()] ?? 'active';
+}

@@ -136,9 +136,9 @@
               <div class="field">
                 <dt>{{ t('inventoryAdjustment.listTab.colStatus') }}</dt>
                 <dd>
-                  <el-tag :type="inventoryAdjustmentStatusTagType(row.status)" size="small">
+                  <StatusTag :color-key="inventoryAdjustmentStatusColor(row.status)" size="small">
                     {{ t(inventoryAdjustmentStatusLabelKey(row.status)) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -221,9 +221,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="inventoryAdjustmentStatusTagType(row.status)" size="small">
+            <StatusTag :color-key="inventoryAdjustmentStatusColor(row.status)" size="small">
               {{ t(inventoryAdjustmentStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -289,6 +289,7 @@
 
 <script setup lang="ts">
 import { reactive, watch, computed } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';

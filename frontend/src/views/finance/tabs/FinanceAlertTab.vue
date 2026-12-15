@@ -83,9 +83,9 @@
               <div class="field">
                 <dt>{{ t('finance.alertTab.columnAlertLevel') }}</dt>
                 <dd>
-                  <el-tag :type="financeAlertLevelTagType(row.alert_level)" size="small">
+                  <StatusTag :type="financeAlertLevelTagType(row.alert_level)" size="small">
                     {{ t(financeAlertLevelLabelKey(row.alert_level)) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -103,9 +103,9 @@
               <div class="field">
                 <dt>{{ t('finance.alertTab.columnStatus') }}</dt>
                 <dd>
-                  <el-tag :type="financeAlertStatusTagType(row.status)" size="small">
+                  <StatusTag :color-key="financeAlertStatusColor(row.status)" size="small">
                     {{ t(financeAlertStatusLabelKey(row.status)) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -181,9 +181,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="financeAlertLevelTagType(row.alert_level)" size="small">
+            <StatusTag :type="financeAlertLevelTagType(row.alert_level)" size="small">
               {{ t(financeAlertLevelLabelKey(row.alert_level)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -235,9 +235,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="financeAlertStatusTagType(row.status)" size="small">
+            <StatusTag :color-key="financeAlertStatusColor(row.status)" size="small">
               {{ t(financeAlertStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -283,17 +283,17 @@
           <div class="field">
             <dt>{{ t('finance.alertTab.columnAlertLevel') }}</dt>
             <dd>
-              <el-tag :type="financeAlertLevelTagType(detail.alert_level)" size="small">
+              <StatusTag :type="financeAlertLevelTagType(detail.alert_level)" size="small">
                 {{ t(financeAlertLevelLabelKey(detail.alert_level)) }}
-              </el-tag>
+              </StatusTag>
             </dd>
           </div>
           <div class="field">
             <dt>{{ t('finance.alertTab.columnStatus') }}</dt>
             <dd>
-              <el-tag :type="financeAlertStatusTagType(detail.status)" size="small">
+              <StatusTag :color-key="financeAlertStatusColor(detail.status)" size="small">
                 {{ t(financeAlertStatusLabelKey(detail.status)) }}
-              </el-tag>
+              </StatusTag>
             </dd>
           </div>
           <div class="field">
@@ -375,6 +375,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';

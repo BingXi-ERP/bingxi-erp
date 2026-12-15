@@ -24,9 +24,9 @@
           {{ data.order_no }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('portal.orders.columnStatus')">
-          <el-tag :type="salesStatusTagType(data.status)" size="small">
+          <StatusTag :color-key="salesStatusColor(data.status)" size="small">
             {{ t(salesStatusLabelKey(data.status) ?? 'common.statusUnknown') }}
-          </el-tag>
+          </StatusTag>
         </el-descriptions-item>
         <el-descriptions-item :label="t('portal.detail.orderDate')">
           {{ data.order_date.slice(0, 10) }}
@@ -77,6 +77,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';

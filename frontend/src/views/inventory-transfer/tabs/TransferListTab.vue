@@ -140,9 +140,9 @@
               <div class="field">
                 <dt>{{ t('inventoryTransfer.transferList.table.status') }}</dt>
                 <dd>
-                  <el-tag :type="inventoryTransferStatusTagType(row.status)" size="small">
+                  <StatusTag :color-key="inventoryTransferStatusColor(row.status)" size="small">
                     {{ t(inventoryTransferStatusLabelKey(row.status)) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -233,9 +233,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="inventoryTransferStatusTagType(row.status)" size="small">
+            <StatusTag :color-key="inventoryTransferStatusColor(row.status)" size="small">
               {{ t(inventoryTransferStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -310,6 +310,7 @@
 
 <script setup lang="ts">
 import { reactive, watch, computed } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';

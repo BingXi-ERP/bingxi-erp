@@ -145,7 +145,7 @@
                 <dd>
                   <el-tag v-if="row.category_name" type="info" size="small">{{
                     row.category_name
-                  }}</el-tag>
+                  }}</StatusTag>
                   <span v-else>-</span>
                 </dd>
               </div>
@@ -166,7 +166,7 @@
                         ? t('product.productListTab.statusActive')
                         : t('product.productListTab.statusInactive')
                     }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
             </dl>
@@ -230,7 +230,7 @@
           <template #default="{ row }">
             <el-tag v-if="row.category_name" type="info" size="small">{{
               row.category_name
-            }}</el-tag>
+            }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -275,7 +275,7 @@
                   ? t('product.productListTab.statusActive')
                   : t('product.productListTab.statusInactive')
               }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column :label="t('product.productListTab.colActions')" width="260" fixed="right">
@@ -488,9 +488,9 @@
         />
         <el-table-column :label="t('exportApprovals.colStatus')" width="110">
           <template #default="{ row }">
-            <el-tag :type="exportApprovalStatusTagType(row.status)" size="small">
+            <StatusTag :type="exportApprovalStatusTagType(row.status)" size="small">
               {{ t(exportApprovalStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column :label="t('common.action')" min-width="180">
@@ -525,6 +525,7 @@
 
 <script setup lang="ts">
 import { formatCurrency } from '@/utils';
+import StatusTag from '@/components/StatusTag.vue';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { msg } from '@/utils/message';
 // 批次 277：迁移到 useTableApi composable，移除手写分页逻辑

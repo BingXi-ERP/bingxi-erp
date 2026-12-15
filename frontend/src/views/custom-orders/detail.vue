@@ -15,9 +15,9 @@
             }}</span>
             <!-- 标签配色与文案唯一来源 utils/custom-order-status（TagType 函数对
                  词表外脏值抛错，禁止旧 `STATUS_COLORS[...] || 'info'` 兜底掩盖） -->
-            <el-tag :type="customOrderStatusTagType(order.status)" style="margin-left: 12px">
+            <StatusTag :color-key="customOrderStatusColor(order.status)" style="margin-left: 12px">
               {{ getStatusLabel(order.status) }}
-            </el-tag>
+            </StatusTag>
           </div>
           <div>
             <el-button @click="$router.push('/sales?workspace_tab=custom')">{{
@@ -257,6 +257,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import StatusTag from '@/components/StatusTag.vue';
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRoute } from 'vue-router';

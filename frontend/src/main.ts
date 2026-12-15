@@ -10,6 +10,7 @@ import { i18n } from './i18n';
 import { permission, permissionDetail } from './directives/permission';
 // V15 P1-20-15 全局 CSS 变量主题（支持亮色/暗黑模式切换）
 import './styles/theme.css';
+import './styles/status-tag-colors.css';
 // 桌面紧凑密度与长内容自动换行基线（表格/卡片/表单/弹窗原语与 v2 虚拟表壳），
 // 置于三张 mobile-*.css 之前：窄屏由后置的移动端补丁层按更高特异性覆盖，移动端排版不变。
 import './styles/compact-density.css';

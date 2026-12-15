@@ -21,9 +21,9 @@
             />
             <el-table-column :label="$t('common.status')" width="110">
               <template #default="{ row }">
-                <el-tag :type="outsourcingStatusTagType(row.status)">{{
+                <StatusTag :color-key="outsourcingStatusColor(row.status)">{{
                   $t(outsourcingStatusLabelKey(row.status))
-                }}</el-tag>
+                }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column
@@ -159,9 +159,9 @@
             />
             <el-table-column :label="$t('outsourcing.columns.qualityStatus')" width="110">
               <template #default="{ row }">
-                <el-tag :type="qualityTagType(row.quality_status)" size="small">
+                <StatusTag :type="qualityTagType(row.quality_status)" size="small">
                   {{ qualityLabel(row.quality_status) }}
-                </el-tag>
+                </StatusTag>
               </template>
             </el-table-column>
             <el-table-column prop="grade" :label="$t('outsourcing.columns.grade')" width="80" />
@@ -178,9 +178,9 @@
             </el-table-column>
             <el-table-column :label="$t('common.status')" width="100">
               <template #default="{ row }">
-                <el-tag :type="row.status === 'confirmed' ? 'success' : 'info'">{{
+                <StatusTag :type="row.status === 'confirmed' ? 'success' : 'info'">{{
                   row.status
-                }}</el-tag>
+                }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column :label="$t('common.operation')" width="180" fixed="right">
@@ -653,6 +653,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';

@@ -73,9 +73,9 @@
         </el-table-column>
         <el-table-column prop="status" :label="t('portal.orders.columnStatus')" width="120">
           <template #default="{ row }">
-            <el-tag :type="portalPaymentStatusTagType(row.status)" size="small">
+            <StatusTag :type="portalPaymentStatusTagType(row.status)" size="small">
               {{ t(portalPaymentStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -103,6 +103,7 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { getPortalPayments, type PortalPayment } from '@/api/customer-portal';

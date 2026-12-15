@@ -139,9 +139,9 @@
               <div class="field">
                 <dt>{{ $t('crmLeads.table.leadStatus') }}</dt>
                 <dd>
-                  <el-tag :type="leadStatusTagType(row.lead_status)">{{
+                  <StatusTag :type="leadStatusTagType(row.lead_status)">{{
                     $t(leadStatusLabelKey(row.lead_status))
-                  }}</el-tag>
+                  }}</StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -149,7 +149,7 @@
                 <dd>
                   <el-tag :type="getPriorityType(row.priority ?? '')">{{
                     getPriorityLabel(row.priority ?? '')
-                  }}</el-tag>
+                  }}</StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -265,7 +265,7 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag>{{ getSourceLabel(row.lead_source) }}</el-tag>
+            <el-tag>{{ getSourceLabel(row.lead_source) }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -277,7 +277,7 @@
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.lead_status)">{{
               getStatusLabel(row.lead_status)
-            }}</el-tag>
+            }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -289,7 +289,7 @@
           <template #default="{ row }">
             <el-tag :type="getPriorityType(row.priority)">{{
               getPriorityLabel(row.priority)
-            }}</el-tag>
+            }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -391,6 +391,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ref, reactive } from 'vue';
 import { computed } from 'vue';

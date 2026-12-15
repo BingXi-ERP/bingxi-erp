@@ -23,9 +23,9 @@
         currentRow.warehouse_name
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('inventoryCount.detailDialogTab.labelStatus')">
-        <el-tag :type="inventoryCountStatusTagType(currentRow.status)" size="small">
+        <StatusTag :type="inventoryCountStatusTagType(currentRow.status)" size="small">
           {{ t(inventoryCountStatusLabelKey(currentRow.status)) }}
-        </el-tag>
+        </StatusTag>
       </el-descriptions-item>
       <el-descriptions-item :label="t('inventoryCount.detailDialogTab.labelCreatedBy')">{{
         currentRow.created_by_name
@@ -115,6 +115,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';

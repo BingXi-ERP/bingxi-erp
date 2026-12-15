@@ -13,9 +13,9 @@
         <div class="tracking-header">
           <div>
             <h2>{{ t('customOrders.tracking.title') }} - {{ timeline.order_no }}</h2>
-            <el-tag :type="customOrderStatusTagType(timeline.current_status)">
+            <StatusTag :color-key="customOrderStatusColor(timeline.current_status)">
               {{ getStatusLabel(timeline.current_status) }}
-            </el-tag>
+            </StatusTag>
           </div>
           <el-button @click="$router.push(`/custom-orders/${orderId}`)">
             {{ t('customOrders.tracking.buttonDetail') }}
@@ -28,11 +28,11 @@
               <span>{{ node.node_type }}</span>
             </div>
             <div>
-              <el-tag
+              <StatusTag
                 :style="{ borderColor: getBarColor(node.status), color: getBarColor(node.status) }"
               >
                 {{ getNodeStatusText(node.status) }}
-              </el-tag>
+              </StatusTag>
             </div>
             <p v-if="node.actual_start_date">
               {{ t('customOrders.tracking.labelActual') }}：{{
@@ -70,12 +70,12 @@
             >
             <!-- 标签配色与文案唯一来源 utils/custom-order-status（TagType 函数对
                  词表外脏值抛错，禁止旧 `STATUS_COLORS[...] || 'info'` 兜底掩盖） -->
-            <el-tag
-              :type="customOrderStatusTagType(timeline.current_status)"
+            <StatusTag
+              :color-key="customOrderStatusColor(timeline.current_status)"
               style="margin-left: 12px"
             >
               {{ getStatusLabel(timeline.current_status) }}
-            </el-tag>
+            </StatusTag>
           </div>
           <el-button @click="$router.push(`/custom-orders/${orderId}`)">{{
             t('customOrders.tracking.buttonDetail')
@@ -158,6 +158,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';

@@ -86,9 +86,9 @@
               <div class="field">
                 <dt>{{ t('customOrders.list.colStatus') }}</dt>
                 <dd>
-                  <el-tag :type="customOrderStatusTagType(row.status)">
+                  <StatusTag :color-key="customOrderStatusColor(row.status)">
                     {{ getStatusLabel(row.status) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -156,9 +156,9 @@
         </el-table-column>
         <el-table-column :label="t('customOrders.list.colStatus')" width="120" align="center">
           <template #default="{ row }">
-            <el-tag :type="customOrderStatusTagType(row.status)">
+            <StatusTag :color-key="customOrderStatusColor(row.status)">
               {{ getStatusLabel(row.status) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column :label="t('customOrders.list.colExpectedDelivery')" width="120">
@@ -230,6 +230,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import StatusTag from '@/components/StatusTag.vue';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';

@@ -109,6 +109,20 @@
   --el-bg-color-page: var(--bx-bg-page);
   --el-font-family: var(--bx-font-family);
   --el-font-size-base: var(--bx-font-size-sm);
+
+  /* 状态标签扩展色：每状态一色（Element Plus 原生 5 type 不够用时的自定义 type） */
+  --bx-state-draft: #64748b;
+  --bx-state-pending: #d97706;
+  --bx-state-approved: #4f46e5;
+  --bx-state-active: #0891b2;
+  --bx-state-success: #059669;
+  --bx-state-shipped: #0d9488;
+  --bx-state-warning: #ea580c;
+  --bx-state-danger: #dc2626;
+  --bx-state-info: #6366f1;
+  --bx-state-violet: #7c3aed;
+  --bx-state-pink: #db2777;
+  --bx-state-neutral: #475569;
 }
 
 /*
@@ -189,6 +203,20 @@ html.dark {
   --el-border-color: var(--bx-border-base);
   --el-bg-color: var(--bx-bg-base);
   --el-bg-color-page: var(--bx-bg-page);
+
+  /* 状态标签扩展色：每状态一色（Element Plus 原生 5 type 不够用时的自定义 type） */
+  --bx-state-draft: #94a3b8;
+  --bx-state-pending: #fbbf24;
+  --bx-state-approved: #818cf8;
+  --bx-state-active: #22d3ee;
+  --bx-state-success: #34d399;
+  --bx-state-shipped: #2dd4bf;
+  --bx-state-warning: #fb923c;
+  --bx-state-danger: #f87171;
+  --bx-state-info: #a5b4fc;
+  --bx-state-violet: #c4b5fd;
+  --bx-state-pink: #f9a8d4;
+  --bx-state-neutral: #64748b;
 }
 
 /* ==========================================================================

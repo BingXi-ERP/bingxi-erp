@@ -81,3 +81,17 @@ export function inventoryTransferStatusTagType(
   const normalized = normalizeInventoryTransferStatus(status);
   return normalized ? INVENTORY_TRANSFER_STATUS_TAG_TYPES[normalized] : 'info';
 }
+
+/** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
+export type inventoryTransferStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export const INVENTORYTRANSFER_STATUS_COLORS: Record<string, inventoryTransferStateColor> = {
+    pending: 'pending',
+    approved: 'approved',
+    rejected: 'danger',
+    shipped: 'shipped',
+    completed: 'success',
+};
+export function inventoryTransferStatusColor(status: string | undefined): inventoryTransferStateColor {
+  const key = status ?? '';
+  return INVENTORYTRANSFER_STATUS_COLORS[key] ?? INVENTORYTRANSFER_STATUS_COLORS[key.toUpperCase()] ?? INVENTORYTRANSFER_STATUS_COLORS[key.toLowerCase()] ?? 'pending';
+}

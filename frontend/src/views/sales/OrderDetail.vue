@@ -26,7 +26,7 @@
           {{ order?.customer_name }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.status')">
-          <el-tag size="small" :type="salesStatusTagType(order?.status)">{{ statusLabel }}</el-tag>
+          <StatusTag size="small" :color-key="salesStatusColor(order?.status)">{{ statusLabel }}</StatusTag>
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.orderDate')">
           {{ order?.order_date?.slice(0, 10) }}
@@ -170,6 +170,7 @@
 
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { getSalesOrderById, type SalesOrder } from '@/api/sales';

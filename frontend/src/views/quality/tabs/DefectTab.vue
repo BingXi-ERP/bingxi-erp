@@ -37,7 +37,7 @@
                 <dd>
                   <el-tag v-if="row.grade" :type="gradeTagType(row.grade)" size="small">
                     {{ gradeLabel(row.grade) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -51,9 +51,9 @@
               <div class="field">
                 <dt>{{ t('quality.defectTab.colProcessed') }}</dt>
                 <dd>
-                  <el-tag :type="handlingStatusTagType(row.handling_status)" size="small">
+                  <StatusTag :type="handlingStatusTagType(row.handling_status)" size="small">
                     {{ handlingStatusLabel(row.handling_status) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
             </dl>
@@ -95,7 +95,7 @@
           <template #default="{ row }">
             <el-tag v-if="row.grade" :type="gradeTagType(row.grade)" size="small">
               {{ gradeLabel(row.grade) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -118,9 +118,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="handlingStatusTagType(row.handling_status)" size="small">
+            <StatusTag :type="handlingStatusTagType(row.handling_status)" size="small">
               {{ handlingStatusLabel(row.handling_status) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column :label="t('quality.defectTab.colActions')" width="120" fixed="right">
@@ -191,6 +191,7 @@
 
 <script setup lang="ts">
 import { computed, ref, reactive, onMounted } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';

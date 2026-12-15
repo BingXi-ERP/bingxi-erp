@@ -85,7 +85,7 @@
               <div class="field">
                 <dt>{{ t('inventoryBatch.batchListTab.colGrade') }}</dt>
                 <dd>
-                  <el-tag :type="gradeTagType(row.grade)">{{ gradeLabel(row.grade) }}</el-tag>
+                  <el-tag :type="gradeTagType(row.grade)">{{ gradeLabel(row.grade) }}</StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -111,17 +111,17 @@
               <div class="field">
                 <dt>{{ t('inventoryBatch.batchListTab.colStockStatus') }}</dt>
                 <dd>
-                  <el-tag :type="stockStatusTagType(row.stock_status)">
+                  <StatusTag :type="stockStatusTagType(row.stock_status)">
                     {{ row.stock_status }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
                 <dt>{{ t('inventoryBatch.batchListTab.colQualityStatus') }}</dt>
                 <dd>
-                  <el-tag :type="qualityStatusTagType(row.quality_status)">
+                  <StatusTag :type="qualityStatusTagType(row.quality_status)">
                     {{ row.quality_status }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -184,7 +184,7 @@
           width="100"
         >
           <template #default="{ row }">
-            <el-tag :type="gradeTagType(row.grade)">{{ gradeLabel(row.grade) }}</el-tag>
+            <el-tag :type="gradeTagType(row.grade)">{{ gradeLabel(row.grade) }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -217,7 +217,7 @@
           width="100"
         >
           <template #default="{ row }">
-            <el-tag :type="stockStatusTagType(row.stock_status)">{{ row.stock_status }}</el-tag>
+            <StatusTag :type="stockStatusTagType(row.stock_status)">{{ row.stock_status }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -226,9 +226,9 @@
           width="100"
         >
           <template #default="{ row }">
-            <el-tag :type="qualityStatusTagType(row.quality_status)">
+            <StatusTag :type="qualityStatusTagType(row.quality_status)">
               {{ row.quality_status }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -348,6 +348,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import StatusTag from '@/components/StatusTag.vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ref, reactive, computed } from 'vue';

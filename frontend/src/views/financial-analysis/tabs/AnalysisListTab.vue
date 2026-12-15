@@ -100,7 +100,7 @@
           width="120"
         >
           <template #default="{ row }">
-            <el-tag size="small">{{ getReportTypeLabel(row.indicator_type) }}</el-tag>
+            <el-tag size="small">{{ getReportTypeLabel(row.indicator_type) }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -114,9 +114,9 @@
           width="100"
         >
           <template #default="{ row }">
-            <el-tag :type="financialStatusTagType(row.status)">
+            <StatusTag :type="financialStatusTagType(row.status)">
               {{ t(financialStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -317,6 +317,7 @@
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
+import StatusTag from '@/components/StatusTag.vue';
 import { computed, ref, reactive, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';

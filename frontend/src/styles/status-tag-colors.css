@@ -1,0 +1,23 @@
+/**
+ * 状态标签扩展色：Element Plus 原生 5 type 不足以区分同域多状态，
+ * StatusTag 组件通过 bx-state-* class 引用这里的语义 token。
+ * 亮/暗双主题均由 theme.css 的 --bx-state-* 定义，改一处全站生效。
+ */
+.el-tag[class*='bx-state-'] {
+  --tag-state-color: var(--bx-state-draft);
+  border-color: transparent;
+  color: var(--tag-state-color);
+  background-color: color-mix(in srgb, var(--tag-state-color) 14%, transparent);
+}
+.el-tag.bx-state-draft { --tag-state-color: var(--bx-state-draft); }
+.el-tag.bx-state-pending { --tag-state-color: var(--bx-state-pending); }
+.el-tag.bx-state-approved { --tag-state-color: var(--bx-state-approved); }
+.el-tag.bx-state-active { --tag-state-color: var(--bx-state-active); }
+.el-tag.bx-state-success { --tag-state-color: var(--bx-state-success); }
+.el-tag.bx-state-shipped { --tag-state-color: var(--bx-state-shipped); }
+.el-tag.bx-state-warning { --tag-state-color: var(--bx-state-warning); }
+.el-tag.bx-state-danger { --tag-state-color: var(--bx-state-danger); }
+.el-tag.bx-state-info { --tag-state-color: var(--bx-state-info); }
+.el-tag.bx-state-violet { --tag-state-color: var(--bx-state-violet); }
+.el-tag.bx-state-pink { --tag-state-color: var(--bx-state-pink); }
+.el-tag.bx-state-neutral { --tag-state-color: var(--bx-state-neutral); }
