@@ -106,7 +106,7 @@
           <el-button @click="handleReset">{{ t('product.productListTab.buttonReset') }}</el-button>
           <!-- P2-10 修复（批次 82 v1 复审）：补齐 v-permission 按钮权限 -->
           <el-button
-            v-permission="'products:create'"
+            v-permission="PERMISSIONS.PRODUCT_CREATE"
             type="primary"
             @click="emit('openForm', 'create', null)"
           >
@@ -524,6 +524,7 @@
 </template>
 
 <script setup lang="ts">
+import { PERMISSIONS } from '@/constants/permissions';
 import { formatCurrency } from '@/utils';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { msg } from '@/utils/message';

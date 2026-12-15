@@ -79,7 +79,7 @@
           </el-button>
           <el-button
             v-if="row.receipt_status === RECEIPT_STATUS.DRAFT"
-            v-permission="'purchase-receipts:confirm'"
+            v-permission="PERMISSIONS.PURCHASE_RECEIPT_CONFIRM"
             type="warning"
             @click="emit('approve', row as PurchaseReceiptEntity)"
           >
@@ -91,7 +91,7 @@
               (row.inspection_status === RECEIPT_INSPECTION.PENDING ||
                 row.inspection_status === RECEIPT_INSPECTION.REJECTED)
             "
-            v-permission="'purchase-receipts:concession'"
+            v-permission="PERMISSIONS.PURCHASE_RECEIPT_CONCESSION"
             type="warning"
             @click="emit('concede', row as PurchaseReceiptEntity)"
           >
@@ -102,7 +102,7 @@
               row.receipt_status === RECEIPT_STATUS.DRAFT &&
               row.inspection_status === RECEIPT_INSPECTION.CONCESSION_ACCEPTED
             "
-            v-permission="'purchase-receipts:rejudge'"
+            v-permission="PERMISSIONS.PURCHASE_RECEIPT_REJUDGE"
             type="info"
             @click="emit('rejudge', row as PurchaseReceiptEntity)"
           >
@@ -242,7 +242,7 @@
         <!-- 收货确认入口：状态门与权限门各自独立——本岗无 confirm 键时不该看见一个必吃 403 的按钮 -->
         <el-button
           v-if="scope.row.receipt_status === RECEIPT_STATUS.DRAFT"
-          v-permission="'purchase-receipts:confirm'"
+          v-permission="PERMISSIONS.PURCHASE_RECEIPT_CONFIRM"
           size="small"
           type="warning"
           data-testid="receipt-confirm-btn"
@@ -260,7 +260,7 @@
             (scope.row.inspection_status === RECEIPT_INSPECTION.PENDING ||
               scope.row.inspection_status === RECEIPT_INSPECTION.REJECTED)
           "
-          v-permission="'purchase-receipts:concession'"
+          v-permission="PERMISSIONS.PURCHASE_RECEIPT_CONCESSION"
           size="small"
           type="warning"
           data-testid="receipt-concession-btn"
@@ -273,7 +273,7 @@
             scope.row.receipt_status === RECEIPT_STATUS.DRAFT &&
             scope.row.inspection_status === RECEIPT_INSPECTION.CONCESSION_ACCEPTED
           "
-          v-permission="'purchase-receipts:rejudge'"
+          v-permission="PERMISSIONS.PURCHASE_RECEIPT_REJUDGE"
           size="small"
           type="info"
           data-testid="receipt-rejudge-btn"
@@ -309,6 +309,7 @@
 </template>
 
 <script setup lang="ts">
+import { PERMISSIONS } from '@/constants/permissions';
 import { computed } from 'vue';
 import { View, Edit, Delete, Check } from '@element-plus/icons-vue';
 import { useI18n } from 'vue-i18n';
