@@ -27,7 +27,9 @@
 //!    `IN ($1, $2)` 绑定词表常量过滤 → 命中集合恰为 {COMPLETED, PARTIAL_RECEIVED} 两行；
 //! 2. 反例对照：用例内平行跑一遍手写引号字面量谓词 → 仅 COMPLETED 命中（PARTIAL_RECEIVED 漏样）。
 //! 3. 词表同源锁：常量字面值逐字符核对（防第二套手写常量/拼写漂移）。
-//! 4. 防回潮源码扫描：calculator 须引用词表常量并以 $N 绑定，不得再出现引号状态字面量。
+//! 4. 防回潮源码扫描：2026-12-15 裁定交货周期改为下单人当场手填，calculator 已删除
+//!    历史交期样本 SQL，本扫描锁「calculator 不得再含 order_status/历史样本查询」，
+//!    防止历史估算逻辑回潮。
 //! 5. 回写接入锁：`actual_delivery_date` 由收货确认回写后，原被
 //!    `IS NOT NULL` 整批排除的单据必须进入平均交期样本（回写本体断言见
 //!    `contract_wave5_purchase_actual_delivery_writeback_test.rs`）。
@@ -295,21 +297,27 @@ fn purchase_order_status_vocabulary_literals() {
 
 /// 防回潮源码扫描：calculator 必须引用词表常量并以 $N 绑定，SQL 内不得再出现引号状态字面量。
 #[test]
-fn source_scan_calculator_uses_bound_constants_not_status_literals() {
+fn source_scan_calculator_is_pure_arithmetic_without_history_query() {
     let src = include_str!("../src/services/purchase_delivery_calculator.rs").replace('\r', "");
+    // 2026-12-15 业务裁定：交货周期由下单人当场核算手填，calculator 退化为
+    // "起始日 + 手填天数 → 跳过周末" 的纯日期算术，不再查供应商历史均值。
+    // 因此本扫描从「要求含绑定词表常量的样本 SQL」翻转为「禁止再含任何历史样本 SQL」，
+    // 防止历史交期估算逻辑回潮（与用户口径冲突）。
     assert!(
-        src.contains("purchase_order::COMPLETED")
-            && src.contains("purchase_order::PARTIAL_RECEIVED"),
-        "样本谓词状态取值必须引用 models::status 词表常量，不得手写"
+        src.contains("lead_time_days"),
+        "calculator 必须以用户手填 lead_time_days 为输入"
     );
-    assert!(
-        src.contains("order_status IN ($2, $3)"),
-        "状态谓词须为 $N 绑定参数形态（对齐 contract_wave3 修复范式）"
-    );
-    for forbidden in ["'COMPLETED'", "'RECEIVED'", "'PARTIALLY_RECEIVED'"] {
+    for forbidden in [
+        "order_status",
+        "purchase_order::COMPLETED",
+        "purchase_order::PARTIAL_RECEIVED",
+        "'COMPLETED'",
+        "'RECEIVED'",
+        "'PARTIALLY_RECEIVED'",
+    ] {
         assert!(
             !src.contains(forbidden),
-            "SQL 不得再含状态字面量 {forbidden}"
+            "历史交期样本查询已按裁定删除，calculator 不得再含 {forbidden}"
         );
     }
 }
