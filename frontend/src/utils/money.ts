@@ -85,13 +85,51 @@ export function numberToDecimalWire(value: number | undefined): string | undefin
 }
 
 /**
- * formatDecimalText 的空值宽容入口：null/undefined/'' → '0.00'，其余委托 formatDecimalText
- * 在字符串域完成千分位分组，不经 Number 中转。
- * 调用方：表格/详情页展示后端 DecimalWire 字符串，字段可能为空（如未付金额）。
+ * 十进制字符串域内对整数部分加一（用于货币四舍五入的进位溢出），
+ * 不经 Number 中转，避免超过 2^53 的整数被就近改写。
+ */
+function incrementIntegerDigits(digits: string): string {
+  const out = digits.split('');
+  for (let i = out.length - 1; i >= 0; i -= 1) {
+    if (out[i] === '9') {
+      out[i] = '0';
+    } else {
+      out[i] = String(Number(out[i]) + 1);
+      return out.join('');
+    }
+  }
+  return `1${out.join('')}`;
+}
+
+/**
+ * 货币展示格式化：null/undefined/'' → '0.00'，其余按固定两位小数四舍五入并千分位分组，
+ * 全程在字符串域完成，**不经 Number 中转**（同 formatDecimalText 的精度前提）。
+ * 与 formatDecimalText 的区别：本函数面向金额列/详情，必须保留两位（`1234.5` → `1,234.50`），
+ * 而 formatDecimalText 面向 BI 数量/轴标签，去除小数尾零（`0.30` → `0.3`）。
+ * 调用方：表格/详情页展示后端 DecimalWire 字符串（如未付金额、税额、开票金额）。
  */
 export function formatDecimalSafe(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '0.00';
   // number 入参先 String() 归一（部分字段后端已转 number），避免 Number 中转丢精度
-
-  return formatDecimalText(typeof value === 'number' ? String(value) : value);
+  const text = typeof value === 'number' ? String(value) : value;
+  if (!/^-?\d+(?:\.\d+)?$/.test(text)) {
+    throw new Error(`formatDecimalSafe 收到非十进制文本: ${text}`);
+  }
+  const negative = text.startsWith('-');
+  const unsigned = negative ? text.slice(1) : text;
+  const [integer = '', fraction = ''] = unsigned.split('.');
+  let whole = integer === '' ? '0' : integer;
+  let cents = (fraction + '00').slice(0, 2);
+  // 第 3 位小数决定四舍五入（字符串域逐位判定，不进 Number）
+  const rounder = fraction[2];
+  if (rounder && rounder >= '5') {
+    let carry = Number(cents) + 1;
+    if (carry >= 100) {
+      carry -= 100;
+      whole = incrementIntegerDigits(whole);
+    }
+    cents = String(carry).padStart(2, '0');
+  }
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${negative ? '-' : ''}${grouped}.${cents}`;
 }
