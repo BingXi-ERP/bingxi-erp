@@ -327,9 +327,7 @@ import { formatCurrency } from '@/utils';
 import {
   INVENTORY_TRANSFER_STATUS,
   INVENTORY_TRANSFER_STATUSES,
-  inventoryTransferStatusLabelKey,
-  inventoryTransferStatusTagType,
-} from '@/utils/inventory-transfer-status';
+  inventoryTransferStatusLabelKey, inventoryTransferStatusColor} from '@/utils/inventory-transfer-status';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 
 // 批次 34 v9 P1：接入 i18n，替换硬编码中文 ElMessage

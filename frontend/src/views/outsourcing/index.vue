@@ -664,9 +664,7 @@ import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
 import {
   OUTSOURCING_ORDER_STATUS,
-  outsourcingStatusLabelKey,
-  outsourcingStatusTagType,
-} from '@/utils/outsourcing-status';
+  outsourcingStatusLabelKey, outsourcingStatusColor} from '@/utils/outsourcing-status';
 import {
   OUTSOURCING_QUALITY_FORM_VALUES,
   OUTSOURCING_QUALITY_STATUS,

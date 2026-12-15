@@ -300,9 +300,7 @@ import { logAuxLoadFailure } from '@/utils/logger';
 import {
   INVENTORY_ADJUSTMENT_STATUS,
   INVENTORY_ADJUSTMENT_STATUSES,
-  inventoryAdjustmentStatusLabelKey,
-  inventoryAdjustmentStatusTagType,
-} from '@/utils/inventory-adjustment-status';
+  inventoryAdjustmentStatusLabelKey, inventoryAdjustmentStatusColor} from '@/utils/inventory-adjustment-status';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 
 const { t } = useI18n({ useScope: 'global' });

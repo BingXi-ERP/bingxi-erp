@@ -18,7 +18,7 @@
 withDefaults(
   defineProps<{
     colorKey?: string;
-    type?: 'success' | 'warning' | 'info' | 'primary' | 'danger';
+    type?: 'success' | 'warning' | 'info' | 'primary' | 'danger' | '';
     size?: 'large' | 'default' | 'small';
     effect?: 'light' | 'dark' | 'plain';
   }>(),

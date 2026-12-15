@@ -394,9 +394,7 @@ import {
   financeAlertLevelLabelKey,
   financeAlertLevelTagType,
   financeAlertStatusLabelKey,
-  financeAlertStatusTagType,
-  financeAlertTypeLabelKey,
-} from '@/utils/finance-alert-status';
+  financeAlertTypeLabelKey, financeAlertStatusColor} from '@/utils/finance-alert-status';
 import {
   acknowledgeFinanceAlert,
   getFinanceAlert,

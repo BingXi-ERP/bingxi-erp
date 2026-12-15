@@ -82,7 +82,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { getPortalOrder, type PortalOrder } from '@/api/customer-portal';
-import { salesStatusLabelKey, salesStatusTagType } from '@/utils/sales-status';
+import {salesStatusLabelKey, salesStatusColor} from '@/utils/sales-status';
 import { formatDecimalText } from '@/utils/money';
 import { logger } from '@/utils/logger';
 

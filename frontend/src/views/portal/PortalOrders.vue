@@ -138,9 +138,7 @@ import { ElMessage } from 'element-plus';
 import { getPortalOrders, type PortalOrder } from '@/api/customer-portal';
 import {
   SALES_ORDER_STATUSES,
-  salesStatusLabelKey,
-  salesStatusTagType,
-} from '@/utils/sales-status';
+  salesStatusLabelKey, salesStatusColor} from '@/utils/sales-status';
 import { formatDecimalText } from '@/utils/money';
 import { logger } from '@/utils/logger';
 
