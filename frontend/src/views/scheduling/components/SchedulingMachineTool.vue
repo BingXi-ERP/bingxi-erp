@@ -166,7 +166,11 @@ const emit = defineEmits<{
 }
 
 .stat-icon.running-icon {
-  background: linear-gradient(135deg, var(--bx-gradient-warm-end) 0%, var(--bx-gradient-warm-start) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
   color: white;
 }
 

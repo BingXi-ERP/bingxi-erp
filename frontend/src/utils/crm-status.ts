@@ -145,17 +145,34 @@ export function opportunityStageTagType(stage: string | undefined | null): CrmTa
 }
 
 /** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
-export type crmStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export type crmStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
 export const CRM_STATUS_COLORS: Record<string, crmStateColor> = {
-    new: 'info',
-    assigned: 'approved',
-    contacted: 'active',
-    qualified: 'violet',
-    converted: 'success',
-    lost: 'danger',
-    pool: 'neutral',
+  new: 'info',
+  assigned: 'approved',
+  contacted: 'active',
+  qualified: 'violet',
+  converted: 'success',
+  lost: 'danger',
+  pool: 'neutral',
 };
 export function crmStatusColor(status: string | undefined): crmStateColor {
   const key = status ?? '';
-  return CRM_STATUS_COLORS[key] ?? CRM_STATUS_COLORS[key.toUpperCase()] ?? CRM_STATUS_COLORS[key.toLowerCase()] ?? 'info';
+  return (
+    CRM_STATUS_COLORS[key] ??
+    CRM_STATUS_COLORS[key.toUpperCase()] ??
+    CRM_STATUS_COLORS[key.toLowerCase()] ??
+    'info'
+  );
 }

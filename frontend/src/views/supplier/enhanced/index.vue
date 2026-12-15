@@ -256,8 +256,8 @@
               <template #default="{ row }">{{ fmtAmount(row.total_amount) }}</template>
             </el-table-column>
             <el-table-column prop="status" :label="t('common.status')" width="110">
-            <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
-          </el-table-column>
+              <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+            </el-table-column>
             <el-table-column
               prop="item_count"
               :label="t('supplier.enhanced.history.itemCount')"

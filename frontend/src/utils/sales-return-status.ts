@@ -72,15 +72,32 @@ export function salesReturnStatusTagType(status: string | undefined): SalesRetur
 }
 
 /** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
-export type salesReturnStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export type salesReturnStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
 export const SALESRETURN_STATUS_COLORS: Record<string, salesReturnStateColor> = {
-    DRAFT: 'draft',
-    SUBMITTED: 'active',
-    APPROVED: 'approved',
-    REJECTED: 'danger',
-    COMPLETED: 'success',
+  DRAFT: 'draft',
+  SUBMITTED: 'active',
+  APPROVED: 'approved',
+  REJECTED: 'danger',
+  COMPLETED: 'success',
 };
 export function salesReturnStatusColor(status: string | undefined): salesReturnStateColor {
   const key = status ?? '';
-  return SALESRETURN_STATUS_COLORS[key] ?? SALESRETURN_STATUS_COLORS[key.toUpperCase()] ?? SALESRETURN_STATUS_COLORS[key.toLowerCase()] ?? 'draft';
+  return (
+    SALESRETURN_STATUS_COLORS[key] ??
+    SALESRETURN_STATUS_COLORS[key.toUpperCase()] ??
+    SALESRETURN_STATUS_COLORS[key.toLowerCase()] ??
+    'draft'
+  );
 }

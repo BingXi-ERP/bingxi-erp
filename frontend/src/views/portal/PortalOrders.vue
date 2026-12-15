@@ -136,9 +136,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { getPortalOrders, type PortalOrder } from '@/api/customer-portal';
-import {
-  SALES_ORDER_STATUSES,
-  salesStatusLabelKey, salesStatusColor} from '@/utils/sales-status';
+import { SALES_ORDER_STATUSES, salesStatusLabelKey, salesStatusColor } from '@/utils/sales-status';
 import { formatDecimalText } from '@/utils/money';
 import { logger } from '@/utils/logger';
 

@@ -470,13 +470,25 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
   color: white;
 }
 .icon-sales {
-  background: linear-gradient(135deg, var(--bx-gradient-warm-end) 0%, var(--bx-gradient-warm-start) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
 }
 .icon-purchase {
-  background: linear-gradient(135deg, var(--bx-gradient-cool-start) 0%, var(--bx-gradient-cool-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
 }
 .icon-finance {
-  background: linear-gradient(135deg, var(--bx-gradient-success-start) 0%, var(--bx-gradient-success-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-success-start) 0%,
+    var(--bx-gradient-success-end) 100%
+  );
 }
 .icon-hr {
   background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);

@@ -26,7 +26,9 @@
           {{ order?.customer_name }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.status')">
-          <StatusTag size="small" :color-key="salesStatusColor(order?.status)">{{ statusLabel }}</StatusTag>
+          <StatusTag size="small" :color-key="salesStatusColor(order?.status)">{{
+            statusLabel
+          }}</StatusTag>
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.orderDate')">
           {{ order?.order_date?.slice(0, 10) }}
@@ -176,7 +178,9 @@ import { useI18n } from 'vue-i18n';
 import { getSalesOrderById, type SalesOrder } from '@/api/sales';
 import {
   SALES_ORDER_CONVERTIBLE_TO_CONTRACT_STATUSES,
-  salesStatusLabelKey, salesStatusColor} from '@/utils/sales-status';
+  salesStatusLabelKey,
+  salesStatusColor,
+} from '@/utils/sales-status';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { useUserStore } from '@/store/user';
 import { hasRoutePermission } from '@/router';

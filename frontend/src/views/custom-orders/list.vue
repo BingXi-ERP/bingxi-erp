@@ -240,7 +240,9 @@ import { advanceCustomOrder, cancelCustomOrder } from '@/api/custom-order';
 import type { CustomOrderListItem } from '@/api/custom-order';
 import {
   CUSTOM_ORDER_STATUSES,
-  customOrderStatusLabelKey, customOrderStatusColor} from '@/utils/custom-order-status';
+  customOrderStatusLabelKey,
+  customOrderStatusColor,
+} from '@/utils/custom-order-status';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';

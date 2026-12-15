@@ -259,8 +259,8 @@
         />
         <el-table-column prop="valid_until" label="有效期至" width="120" />
         <el-table-column prop="status" label="状态" width="100">
-            <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
-          </el-table-column>
+          <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+        </el-table-column>
       </el-table>
     </el-dialog>
 

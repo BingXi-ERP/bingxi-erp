@@ -71,12 +71,31 @@ export function purchaseInspectionStatusTagType(
 }
 
 /** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
-export type purchaseInspectionStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export type purchaseInspectionStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
 export const PURCHASEINSPECTION_STATUS_COLORS: Record<string, purchaseInspectionStateColor> = {
-    pending: 'pending',
-    completed: 'success',
+  pending: 'pending',
+  completed: 'success',
 };
-export function purchaseInspectionStatusColor(status: string | undefined): purchaseInspectionStateColor {
+export function purchaseInspectionStatusColor(
+  status: string | undefined
+): purchaseInspectionStateColor {
   const key = status ?? '';
-  return PURCHASEINSPECTION_STATUS_COLORS[key] ?? PURCHASEINSPECTION_STATUS_COLORS[key.toUpperCase()] ?? PURCHASEINSPECTION_STATUS_COLORS[key.toLowerCase()] ?? 'pending';
+  return (
+    PURCHASEINSPECTION_STATUS_COLORS[key] ??
+    PURCHASEINSPECTION_STATUS_COLORS[key.toUpperCase()] ??
+    PURCHASEINSPECTION_STATUS_COLORS[key.toLowerCase()] ??
+    'pending'
+  );
 }

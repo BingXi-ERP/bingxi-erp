@@ -435,12 +435,20 @@ loadStats();
 }
 
 .stat-icon.error {
-  background: linear-gradient(135deg, var(--bx-gradient-warm-end) 0%, var(--bx-gradient-warm-start) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
   color: white;
 }
 
 .stat-icon.avg {
-  background: linear-gradient(135deg, var(--bx-gradient-cool-start) 0%, var(--bx-gradient-cool-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
   color: white;
 }
 

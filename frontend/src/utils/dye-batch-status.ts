@@ -122,25 +122,42 @@ export function dyeBatchStatusTagType(status: string | null | undefined): DyeBat
 }
 
 /** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
-export type dyeBatchStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export type dyeBatchStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
 export const DYEBATCH_STATUS_COLORS: Record<string, dyeBatchStateColor> = {
-    pending_schedule: 'pending',
-    preparing: 'draft',
-    dyeing: 'approved',
-    washing: 'active',
-    fixing: 'info',
-    dehydrating: 'pink',
-    drying: 'warning',
-    inspecting: 'success',
-    stored: 'success',
-    shipped: 'shipped',
-    cancelled: 'neutral',
-    terminated: 'pink',
-    rework: 'warning',
-    on_hold: 'neutral',
-    failed: 'danger',
+  pending_schedule: 'pending',
+  preparing: 'draft',
+  dyeing: 'approved',
+  washing: 'active',
+  fixing: 'info',
+  dehydrating: 'pink',
+  drying: 'warning',
+  inspecting: 'success',
+  stored: 'success',
+  shipped: 'shipped',
+  cancelled: 'neutral',
+  terminated: 'pink',
+  rework: 'warning',
+  on_hold: 'neutral',
+  failed: 'danger',
 };
 export function dyeBatchStatusColor(status: string | undefined): dyeBatchStateColor {
   const key = status ?? '';
-  return DYEBATCH_STATUS_COLORS[key] ?? DYEBATCH_STATUS_COLORS[key.toUpperCase()] ?? DYEBATCH_STATUS_COLORS[key.toLowerCase()] ?? 'pending';
+  return (
+    DYEBATCH_STATUS_COLORS[key] ??
+    DYEBATCH_STATUS_COLORS[key.toUpperCase()] ??
+    DYEBATCH_STATUS_COLORS[key.toLowerCase()] ??
+    'pending'
+  );
 }

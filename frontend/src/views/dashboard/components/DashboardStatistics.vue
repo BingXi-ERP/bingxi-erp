@@ -172,7 +172,11 @@ defineProps<{ stats: DashboardOverview }>();
 }
 
 .stat-card.warning {
-  background: linear-gradient(135deg, var(--bx-gradient-warm-end) 0%, var(--bx-gradient-warm-start) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
 }
 
 .stat-card.warning .stat-icon {
@@ -221,12 +225,20 @@ defineProps<{ stats: DashboardOverview }>();
 }
 
 .stat-icon.inventory-icon {
-  background: linear-gradient(135deg, var(--bx-gradient-cool-start) 0%, var(--bx-gradient-cool-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
   color: white;
 }
 
 .stat-icon.order-icon {
-  background: linear-gradient(135deg, var(--bx-gradient-success-start) 0%, var(--bx-gradient-success-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-success-start) 0%,
+    var(--bx-gradient-success-end) 100%
+  );
   color: white;
 }
 

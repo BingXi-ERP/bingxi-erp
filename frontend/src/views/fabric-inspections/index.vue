@@ -143,7 +143,9 @@
     <el-dialog v-model="detailVisible" title="验布单详情" width="600">
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item label="验布单号">{{ detailRow.inspection_no }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{ t(statusLabelKey(detailRow.status as string)) }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{
+          t(statusLabelKey(detailRow.status as string))
+        }}</el-descriptions-item>
         <el-descriptions-item label="缸号">{{ detailRow.dye_lot_no || '-' }}</el-descriptions-item>
         <el-descriptions-item label="色号">{{ detailRow.color_no || '-' }}</el-descriptions-item>
         <el-descriptions-item label="验布日期">{{

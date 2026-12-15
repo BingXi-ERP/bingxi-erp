@@ -9,15 +9,39 @@
   color: var(--tag-state-color);
   background-color: color-mix(in srgb, var(--tag-state-color) 14%, transparent);
 }
-.el-tag.bx-state-draft { --tag-state-color: var(--bx-state-draft); }
-.el-tag.bx-state-pending { --tag-state-color: var(--bx-state-pending); }
-.el-tag.bx-state-approved { --tag-state-color: var(--bx-state-approved); }
-.el-tag.bx-state-active { --tag-state-color: var(--bx-state-active); }
-.el-tag.bx-state-success { --tag-state-color: var(--bx-state-success); }
-.el-tag.bx-state-shipped { --tag-state-color: var(--bx-state-shipped); }
-.el-tag.bx-state-warning { --tag-state-color: var(--bx-state-warning); }
-.el-tag.bx-state-danger { --tag-state-color: var(--bx-state-danger); }
-.el-tag.bx-state-info { --tag-state-color: var(--bx-state-info); }
-.el-tag.bx-state-violet { --tag-state-color: var(--bx-state-violet); }
-.el-tag.bx-state-pink { --tag-state-color: var(--bx-state-pink); }
-.el-tag.bx-state-neutral { --tag-state-color: var(--bx-state-neutral); }
+.el-tag.bx-state-draft {
+  --tag-state-color: var(--bx-state-draft);
+}
+.el-tag.bx-state-pending {
+  --tag-state-color: var(--bx-state-pending);
+}
+.el-tag.bx-state-approved {
+  --tag-state-color: var(--bx-state-approved);
+}
+.el-tag.bx-state-active {
+  --tag-state-color: var(--bx-state-active);
+}
+.el-tag.bx-state-success {
+  --tag-state-color: var(--bx-state-success);
+}
+.el-tag.bx-state-shipped {
+  --tag-state-color: var(--bx-state-shipped);
+}
+.el-tag.bx-state-warning {
+  --tag-state-color: var(--bx-state-warning);
+}
+.el-tag.bx-state-danger {
+  --tag-state-color: var(--bx-state-danger);
+}
+.el-tag.bx-state-info {
+  --tag-state-color: var(--bx-state-info);
+}
+.el-tag.bx-state-violet {
+  --tag-state-color: var(--bx-state-violet);
+}
+.el-tag.bx-state-pink {
+  --tag-state-color: var(--bx-state-pink);
+}
+.el-tag.bx-state-neutral {
+  --tag-state-color: var(--bx-state-neutral);
+}

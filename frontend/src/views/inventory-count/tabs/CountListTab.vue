@@ -521,19 +521,31 @@ defineExpose({ fetchCounts });
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 .stat-card.warning {
-  background: linear-gradient(135deg, var(--bx-gradient-warm-end) 0%, var(--bx-gradient-warm-start) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
 }
 .stat-card.warning :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
 }
 .stat-card.success {
-  background: linear-gradient(135deg, var(--bx-gradient-success-start) 0%, var(--bx-gradient-success-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-success-start) 0%,
+    var(--bx-gradient-success-end) 100%
+  );
 }
 .stat-card.success :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
 }
 .stat-card.highlight {
-  background: linear-gradient(135deg, var(--bx-gradient-cool-start) 0%, var(--bx-gradient-cool-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
 }
 .stat-card.highlight :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
@@ -563,7 +575,11 @@ defineExpose({ fetchCounts });
   background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 :deep(.stat-icon.total-icon) {
-  background: linear-gradient(135deg, var(--bx-gradient-cool-start) 0%, var(--bx-gradient-cool-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
 }
 :deep(.stat-icon.pending-icon),
 :deep(.stat-icon.approved-icon),

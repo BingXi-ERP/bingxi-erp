@@ -157,9 +157,10 @@
             <el-table-column
               prop="status"
               :label="t('supplierEvaluation.index.column.status')"
-              width="100">
-            <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
-          </el-table-column>
+              width="100"
+            >
+              <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+            </el-table-column>
             <el-table-column
               prop="evaluation_method"
               :label="t('supplierEvaluation.index.indicators.label.description')"

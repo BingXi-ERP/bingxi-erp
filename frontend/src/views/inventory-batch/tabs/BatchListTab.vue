@@ -217,7 +217,9 @@
           width="100"
         >
           <template #default="{ row }">
-            <StatusTag :type="stockStatusTagType(row.stock_status)">{{ row.stock_status }}</StatusTag>
+            <StatusTag :type="stockStatusTagType(row.stock_status)">{{
+              row.stock_status
+            }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column

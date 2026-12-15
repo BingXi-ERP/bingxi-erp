@@ -58,8 +58,9 @@
   --bx-bg-subtle: #f1f5f9;
 
   /* 字体排印：字号阶梯 + 中文回退栈 + 行高 */
-  --bx-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Roboto, sans-serif;
+  --bx-font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans CJK SC', Roboto, sans-serif;
   --bx-font-size-xs: 12px;
   --bx-font-size-sm: 14px;
   --bx-font-size-md: 16px;
@@ -89,7 +90,7 @@
 
   /* 阴影：更轻、更有层次 */
   --bx-box-shadow-light: 0 1px 3px 0 rgba(15, 23, 42, 0.06);
-  --bx-box-shadow-base: 0 4px 12px -2px rgba(15, 23, 42, 0.10);
+  --bx-box-shadow-base: 0 4px 12px -2px rgba(15, 23, 42, 0.1);
   --bx-box-shadow-dark: 0 8px 24px -4px rgba(15, 23, 42, 0.16);
 
   /* 动效 token：统一缓动曲线与时长，克制不花哨 */

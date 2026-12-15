@@ -149,15 +149,32 @@ export function portalReconciliationStatusLabelKey(
 }
 
 /** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
-export type portalStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export type portalStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
 export const PORTAL_STATUS_COLORS: Record<string, portalStateColor> = {
-    DRAFT: 'draft',
-    SUBMITTED: 'active',
-    APPROVED: 'approved',
-    REJECTED: 'danger',
-    COMPLETED: 'success',
+  DRAFT: 'draft',
+  SUBMITTED: 'active',
+  APPROVED: 'approved',
+  REJECTED: 'danger',
+  COMPLETED: 'success',
 };
 export function portalStatusColor(status: string | undefined): portalStateColor {
   const key = status ?? '';
-  return PORTAL_STATUS_COLORS[key] ?? PORTAL_STATUS_COLORS[key.toUpperCase()] ?? PORTAL_STATUS_COLORS[key.toLowerCase()] ?? 'draft';
+  return (
+    PORTAL_STATUS_COLORS[key] ??
+    PORTAL_STATUS_COLORS[key.toUpperCase()] ??
+    PORTAL_STATUS_COLORS[key.toLowerCase()] ??
+    'draft'
+  );
 }

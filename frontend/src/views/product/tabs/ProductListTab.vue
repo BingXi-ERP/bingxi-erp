@@ -1165,7 +1165,11 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.2);
 }
 .stat-card.warning {
-  background: linear-gradient(135deg, var(--bx-gradient-warm-end) 0%, var(--bx-gradient-warm-start) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
 }
 .stat-card.warning :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
@@ -1193,14 +1197,22 @@ onMounted(() => {
   background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 :deep(.stat-icon.total-icon) {
-  background: linear-gradient(135deg, var(--bx-gradient-success-start) 0%, var(--bx-gradient-success-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-success-start) 0%,
+    var(--bx-gradient-success-end) 100%
+  );
 }
 :deep(.stat-icon.active-icon),
 :deep(.stat-icon.category-icon) {
   background: rgba(255, 255, 255, 0.2);
 }
 :deep(.stat-icon.price-icon) {
-  background: linear-gradient(135deg, var(--bx-gradient-cool-start) 0%, var(--bx-gradient-cool-end) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
 }
 :deep(.stat-info) {
   flex: 1;

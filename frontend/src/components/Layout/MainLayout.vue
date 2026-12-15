@@ -631,7 +631,8 @@ async function handleLogout() {
 /* 页面切换动效：克制淡入 + 微上移，尊重 prefers-reduced-motion */
 .page-enter-active,
 .page-leave-active {
-  transition: opacity var(--bx-motion-base) var(--bx-ease),
+  transition:
+    opacity var(--bx-motion-base) var(--bx-ease),
     transform var(--bx-motion-base) var(--bx-ease);
 }
 .page-enter-from {

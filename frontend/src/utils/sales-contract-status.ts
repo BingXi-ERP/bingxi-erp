@@ -62,14 +62,31 @@ export function salesContractStatusTagType(status: string | undefined): SalesCon
 }
 
 /** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
-export type salesContractStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export type salesContractStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
 export const SALESCONTRACT_STATUS_COLORS: Record<string, salesContractStateColor> = {
-    draft: 'draft',
-    active: 'active',
-    cancelled: 'neutral',
-    rejected: 'danger',
+  draft: 'draft',
+  active: 'active',
+  cancelled: 'neutral',
+  rejected: 'danger',
 };
 export function salesContractStatusColor(status: string | undefined): salesContractStateColor {
   const key = status ?? '';
-  return SALESCONTRACT_STATUS_COLORS[key] ?? SALESCONTRACT_STATUS_COLORS[key.toUpperCase()] ?? SALESCONTRACT_STATUS_COLORS[key.toLowerCase()] ?? 'draft';
+  return (
+    SALESCONTRACT_STATUS_COLORS[key] ??
+    SALESCONTRACT_STATUS_COLORS[key.toUpperCase()] ??
+    SALESCONTRACT_STATUS_COLORS[key.toLowerCase()] ??
+    'draft'
+  );
 }

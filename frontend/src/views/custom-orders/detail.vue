@@ -275,7 +275,7 @@ import {
 import type { CustomOrderDetail } from '@/api/custom-order';
 // 状态词表唯一权威在 utils/custom-order-status.ts（与后端 custom_order::ALL 11 态逐字符同源）：
 // 视图不手写第二套 map，也不按下标取派生表（未知 token 会静默返回 undefined，等同兜底）
-import {customOrderStatusLabelKey, customOrderStatusColor} from '@/utils/custom-order-status';
+import { customOrderStatusLabelKey, customOrderStatusColor } from '@/utils/custom-order-status';
 import ProcessFlow from '@/components/ProcessFlow.vue';
 import QualityCheck from '@/components/QualityCheck.vue';
 import { logAuxLoadFailure } from '@/utils/logger';

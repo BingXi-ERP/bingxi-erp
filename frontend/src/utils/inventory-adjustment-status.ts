@@ -75,13 +75,32 @@ export function inventoryAdjustmentStatusTagType(
 }
 
 /** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
-export type inventoryAdjustmentStateColor = | 'draft' | 'pending' | 'approved' | 'active' | 'success' | 'shipped' | 'warning' | 'danger' | 'info' | 'violet' | 'pink' | 'neutral' ;
+export type inventoryAdjustmentStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
 export const INVENTORYADJUSTMENT_STATUS_COLORS: Record<string, inventoryAdjustmentStateColor> = {
-    pending: 'pending',
-    approved: 'approved',
-    rejected: 'danger',
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'danger',
 };
-export function inventoryAdjustmentStatusColor(status: string | undefined): inventoryAdjustmentStateColor {
+export function inventoryAdjustmentStatusColor(
+  status: string | undefined
+): inventoryAdjustmentStateColor {
   const key = status ?? '';
-  return INVENTORYADJUSTMENT_STATUS_COLORS[key] ?? INVENTORYADJUSTMENT_STATUS_COLORS[key.toUpperCase()] ?? INVENTORYADJUSTMENT_STATUS_COLORS[key.toLowerCase()] ?? 'pending';
+  return (
+    INVENTORYADJUSTMENT_STATUS_COLORS[key] ??
+    INVENTORYADJUSTMENT_STATUS_COLORS[key.toUpperCase()] ??
+    INVENTORYADJUSTMENT_STATUS_COLORS[key.toLowerCase()] ??
+    'pending'
+  );
 }

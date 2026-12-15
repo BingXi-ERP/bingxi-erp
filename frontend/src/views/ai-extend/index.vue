@@ -132,7 +132,10 @@ const applyRateColor = computed(() => {
           class="action-card"
           @click="router.push('/ai-extend?workspace_tab=process-optimization')"
         >
-          <div class="action-icon" style="background: var(--bx-color-primary-light); color: var(--bx-color-primary)">
+          <div
+            class="action-icon"
+            style="background: var(--bx-color-primary-light); color: var(--bx-color-primary)"
+          >
             <el-icon :size="32"><MagicStick /></el-icon>
           </div>
           <div class="action-body">
@@ -147,7 +150,10 @@ const applyRateColor = computed(() => {
           class="action-card"
           @click="router.push('/ai-extend?workspace_tab=quality-prediction')"
         >
-          <div class="action-icon" style="background: var(--bx-color-danger); color: var(--bx-color-danger)">
+          <div
+            class="action-icon"
+            style="background: var(--bx-color-danger); color: var(--bx-color-danger)"
+          >
             <el-icon :size="32"><DataAnalysis /></el-icon>
           </div>
           <div class="action-body">
@@ -162,7 +168,10 @@ const applyRateColor = computed(() => {
           class="action-card"
           @click="router.push('/ai-extend/process-detail/1')"
         >
-          <div class="action-icon" style="background: var(--bx-color-success); color: var(--bx-color-success)">
+          <div
+            class="action-icon"
+            style="background: var(--bx-color-success); color: var(--bx-color-success)"
+          >
             <el-icon :size="32"><Document /></el-icon>
           </div>
           <div class="action-body">
