@@ -108,11 +108,17 @@ pub async fn connect_database(
         .unwrap_or(tracing::log::LevelFilter::Warn);
     db_opts
         .max_connections(settings.database.max_connections)
-        .min_connections(5)
+        .min_connections(settings.database.min_connections.unwrap_or(5))
         .connect_timeout(Duration::from_secs(10))
-        .acquire_timeout(Duration::from_secs(10))
-        .idle_timeout(Duration::from_secs(300))
-        .max_lifetime(Duration::from_secs(1800))
+        .acquire_timeout(Duration::from_secs(
+            settings.database.acquire_timeout_secs.unwrap_or(10),
+        ))
+        .idle_timeout(Duration::from_secs(
+            settings.database.idle_timeout_secs.unwrap_or(300),
+        ))
+        .max_lifetime(Duration::from_secs(
+            settings.database.max_lifetime_secs.unwrap_or(1800),
+        ))
         .sqlx_logging(true)
         .sqlx_logging_level(sqlx_log_level);
 
