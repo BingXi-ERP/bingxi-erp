@@ -398,6 +398,21 @@ impl DataPermissionService {
             DEPT_SCOPE_CACHE.remove(&key);
         }
 
+        // single-flight：抢锁后二次检查缓存（等待期间其它请求可能已回源填充）。
+        let load_lock = DEPT_SCOPE_LOAD_LOCKS
+            .entry(key)
+            .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
+            .clone();
+        let _guard = load_lock.lock().await;
+        let now = Utc::now();
+        if let Some(entry) = DEPT_SCOPE_CACHE.get(&key) {
+            if (now - entry.cached_at).num_seconds() < ttl_secs {
+                let ids = (*entry.dept_ids).clone();
+                let members = (*entry.member_user_ids).clone();
+                return (ids, members);
+            }
+        }
+
         match self.get_user_dept_scope_ids(user_id).await {
             Ok(ids) => {
                 // 成员集合与部门集合同源解析（同一缓存项）；成员查询失败时
@@ -585,6 +600,11 @@ struct DeptScopeCacheEntry {
 
 /// 全局可见部门集合缓存（user_id → DeptScopeCacheEntry）
 static DEPT_SCOPE_CACHE: LazyLock<DashMap<i32, DeptScopeCacheEntry>> = LazyLock::new(DashMap::new);
+
+/// 部门可见范围回源去重锁（single-flight）：TTL 到期瞬间同一 user_id 的并发认证
+/// 只让一个回源执行 dept/member 两次查询，其余等待后重读缓存。范式同 permission.rs。
+static DEPT_SCOPE_LOAD_LOCKS: LazyLock<DashMap<i32, Arc<tokio::sync::Mutex<()>>>> =
+    LazyLock::new(DashMap::new);
 
 /// 缓存 TTL（秒），可通过环境变量 DEPT_SCOPE_TTL_MINS 配置，默认 5 分钟。
 static DEPT_SCOPE_TTL_SECS: LazyLock<i64> = LazyLock::new(|| {

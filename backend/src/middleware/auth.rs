@@ -12,7 +12,7 @@ use axum_extra::extract::cookie::{Key, PrivateCookieJar};
 // V15 P0-S01：auth 中间件需要查询 role 和 user 表以加载 data_scope 和 department_id
 use dashmap::DashMap;
 use sea_orm::EntityTrait;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::Instant;
 use tracing::{info, warn};
 
@@ -52,6 +52,12 @@ const USER_ACTIVE_CACHE_TTL_SECS: u64 = 60;
 /// 全局进程级用户 is_active 状态缓存；key = user_id，value = (is_active, 写入时间戳)。
 static USER_ACTIVE_CACHE: OnceLock<DashMap<i32, (bool, Instant)>> = OnceLock::new();
 
+/// 用户活跃状态回源去重锁（single-flight）：TTL 到期瞬间同一 user_id 的并发请求
+/// 只让一个回源查 users，其余等待后重读缓存。锁按 user_id 分片、长期复用
+/// （条目数=活跃用户数，可控），不同用户互不阻塞。范式同 permission.rs 的权限回源锁。
+static USER_ACTIVE_LOAD_LOCKS: LazyLock<DashMap<i32, Arc<tokio::sync::Mutex<()>>>> =
+    LazyLock::new(DashMap::new);
+
 /// 获取（或惰性初始化）全局用户活跃状态缓存
 fn user_active_cache() -> &'static DashMap<i32, (bool, Instant)> {
     USER_ACTIVE_CACHE.get_or_init(DashMap::new)
@@ -71,7 +77,20 @@ async fn is_user_active_cached(state: &AppState, user_id: i32) -> bool {
         }
     }
 
-    // 2) 缓存 miss / TTL 过期：回查 DB
+    // 2) 缓存 miss / TTL 过期：single-flight 回源。抢锁后二次检查缓存，
+    //    等待期间其它并发请求可能已回源并填充，避免同一 user_id 并发查库 N 次。
+    let load_lock = USER_ACTIVE_LOAD_LOCKS
+        .entry(user_id)
+        .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
+        .clone();
+    let _guard = load_lock.lock().await;
+    if let Some(entry) = cache.get(&user_id) {
+        let (active, ts) = entry.value();
+        if ts.elapsed().as_secs() < USER_ACTIVE_CACHE_TTL_SECS {
+            return *active;
+        }
+    }
+
     let user_service = crate::services::user_service::UserService::new(state.db.clone());
     let active = match user_service.find_by_id(user_id).await {
         Ok(user) => user.is_active,

@@ -2,7 +2,7 @@ use crate::models::role;
 use chrono::{DateTime, Duration, Utc};
 use dashmap::DashMap;
 use sea_orm::{DatabaseConnection, DatabaseConnectionType, EntityTrait};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use tracing::warn;
 
 /// 管理员角色编码常量（批次 23 v5 P0-3：消除硬编码字符串）
@@ -54,6 +54,12 @@ impl AdminCacheEntry {
 /// 管理员角色检查缓存：role_id -> (is_admin, expires_at)
 pub static ADMIN_ROLE_CACHE: LazyLock<DashMap<i32, AdminCacheEntry>> = LazyLock::new(DashMap::new);
 
+/// 管理员判定回源去重锁（single-flight）：TTL（5min）到期瞬间同角色的并发请求
+/// 只让一个回源查 role 表，其余等待后重读缓存。锁按 role_id 分片、长期复用，
+/// 不同角色互不阻塞；范式同 permission.rs 的权限回源锁。
+static ADMIN_LOAD_LOCKS: LazyLock<DashMap<i32, Arc<tokio::sync::Mutex<()>>>> =
+    LazyLock::new(DashMap::new);
+
 /// 管理员角色缓存TTL（5分钟）
 const ADMIN_CACHE_TTL_MINUTES: i64 = 5;
 
@@ -91,6 +97,19 @@ pub async fn is_admin_role(db: &DatabaseConnection, role_id: i32) -> bool {
     }
     // Ref 已释放，remove 安全（未命中时为 no-op）
     ADMIN_ROLE_CACHE.remove(&role_id);
+
+    // single-flight：抢锁后二次检查。等待期间其它请求可能已回源并填充缓存，
+    // 避免同一 role_id 的并发请求在 TTL 到期瞬间全部查库。
+    let load_lock = ADMIN_LOAD_LOCKS
+        .entry(role_id)
+        .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
+        .clone();
+    let _guard = load_lock.lock().await;
+    if let Some(cached) = ADMIN_ROLE_CACHE.get(&role_id) {
+        if !cached.is_expired() {
+            return cached.is_admin;
+        }
+    }
 
     // 从数据库查询
     // 批次 23（2026-06-29 v5 P0-3）：使用 ADMIN_ROLE_CODE 常量替代硬编码 "admin"

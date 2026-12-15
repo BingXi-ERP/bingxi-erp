@@ -1216,25 +1216,32 @@ impl BudgetManagementService {
         }
         let plans = query.all(&*self.db).await?;
 
+        // 下达/使用金额一次 GROUP BY 聚合（原每方案各查 2 次全实体 = 2N 查询）。
+        // 范式与同文件预警分析一致：select_only + sum() + group_by + into_tuple。
+        let sum_rows: Vec<(i32, String, Decimal)> = budget_execution::Entity::find()
+            .select_only()
+            .column(budget_execution::Column::PlanId)
+            .column(budget_execution::Column::ExecutionType)
+            .column_as(budget_execution::Column::Amount.sum(), "total")
+            .group_by(budget_execution::Column::PlanId)
+            .group_by(budget_execution::Column::ExecutionType)
+            .into_tuple()
+            .all(&*self.db)
+            .await?;
+        let mut issued_map: HashMap<i32, Decimal> = HashMap::new();
+        let mut executed_map: HashMap<i32, Decimal> = HashMap::new();
+        for (plan_id, exec_type, total) in sum_rows {
+            if exec_type == "下达" {
+                issued_map.insert(plan_id, total);
+            } else if exec_type == "使用" {
+                executed_map.insert(plan_id, total);
+            }
+        }
+
         let mut items = Vec::with_capacity(plans.len());
         for plan in plans {
-            let executed_amount: Decimal = budget_execution::Entity::find()
-                .filter(budget_execution::Column::PlanId.eq(plan.id))
-                .filter(budget_execution::Column::ExecutionType.eq("使用".to_string()))
-                .all(&*self.db)
-                .await?
-                .iter()
-                .map(|e| e.amount)
-                .sum();
-
-            let issued_amount: Decimal = budget_execution::Entity::find()
-                .filter(budget_execution::Column::PlanId.eq(plan.id))
-                .filter(budget_execution::Column::ExecutionType.eq("下达".to_string()))
-                .all(&*self.db)
-                .await?
-                .iter()
-                .map(|e| e.amount)
-                .sum();
+            let executed_amount = executed_map.get(&plan.id).copied().unwrap_or(Decimal::ZERO);
+            let issued_amount = issued_map.get(&plan.id).copied().unwrap_or(Decimal::ZERO);
 
             let variance = issued_amount - executed_amount;
             let variance_rate = if issued_amount.is_zero() {
