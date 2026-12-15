@@ -19,6 +19,7 @@ impl MigrationTrait for Migration {
         // 部分唯一索引：仅约束未删除行（软删除的历史同 code 行不算冲突）。
         // 存量重复时本语句由 PG 报错中断迁移，天然 fail-visible，无需额外预检查询。
         manager
+            .get_connection()
             .execute_unprepared(
                 "CREATE UNIQUE INDEX IF NOT EXISTS uq_business_mode_config_mode_code_active ON business_mode_config (mode_code) WHERE is_deleted = false",
             )
@@ -27,6 +28,7 @@ impl MigrationTrait for Migration {
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
+            .get_connection()
             .execute_unprepared("DROP INDEX IF EXISTS uq_business_mode_config_mode_code_active")
             .await
     }
