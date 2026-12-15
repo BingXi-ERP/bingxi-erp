@@ -100,6 +100,12 @@ pub async fn connect_database(
         )
     };
     let mut db_opts = ConnectOptions::new(conn_str);
+    // 每条 SQL 在 Debug 级都会产生一次 tracing 事件：并发下这是纯 CPU/IO 开销。
+    // 默认只记 Warn 以上；需要排查 SQL 时用 SQLX_LOG_LEVEL=debug 显式恢复。
+    let sqlx_log_level = std::env::var("SQLX_LOG_LEVEL")
+        .ok()
+        .and_then(|level| level.parse::<tracing::log::LevelFilter>().ok())
+        .unwrap_or(tracing::log::LevelFilter::Warn);
     db_opts
         .max_connections(settings.database.max_connections)
         .min_connections(5)
@@ -108,7 +114,7 @@ pub async fn connect_database(
         .idle_timeout(Duration::from_secs(300))
         .max_lifetime(Duration::from_secs(1800))
         .sqlx_logging(true)
-        .sqlx_logging_level(tracing::log::LevelFilter::Debug);
+        .sqlx_logging_level(sqlx_log_level);
 
     install_rls_pool_hooks(&mut db_opts);
 

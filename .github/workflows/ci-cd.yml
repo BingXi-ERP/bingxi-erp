@@ -2395,6 +2395,33 @@ jobs:
 
       - name: Setup Rust（共享主 cargo- 缓存，加速依赖编译）
         uses: ./.github/actions/setup-rust
+        with:
+          # bench 编译同一 thin LTO profile，1 路避免双 rustc 叠加峰值
+          mem_per_unit_gb: '7'
+
+      - name: 启用 16GB swap（thin LTO 编译峰值兜底）
+        # 性能基准 job 的 bench 编译与 ci-build-rust 同一 profile（release thin LTO），
+        # 编译 bingxi_backend 主 crate 的 bitcode 生成与最终链接内存峰值可超 runner
+        # 物理内存（实测两次 SIGTERM/OOM-kill：构建与基准双 job 同时被打失联）。
+        # runner 镜像预置 swap 通常仅 4GB，峰值扛不住——检测总量、不足 16GB 补差额，
+        # 而不是"有任何 swap 就跳过"（首验实测：预置 swap 存在导致 16GB 未生效，
+        # bench 8 分钟后仍被 OOM 杀）。runner 用后即毁，无需卸载。
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END {print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
+            exit 0
+          fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+          swapon --show
 
       - name: 缓存 criterion 基线数据
         # 发布轮（v* tag）不读也不写缓存：基准数据一旦能被任意先前运行写入，
@@ -2412,6 +2439,8 @@ jobs:
         env:
           CI_REF_NAME: ${{ github.ref_name }}
           CI_SHA: ${{ github.sha }}
+          # 同 ci-build-rust：LTO 链接期 rayon 并行限 2 线程降峰值，防 thrashing 丢心跳
+          RAYON_NUM_THREADS: '2'
         run: |
           mkdir -p reports
           set +e
@@ -2517,6 +2546,33 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: 启用 16GB swap（thin LTO 编译峰值兜底）
+        # thin LTO（-C linker-plugin-lto + codegen-units=4）编译 bingxi_backend 主 crate
+        # 的 bitcode 生成与最终链接，内存峰值超 runner 可用内存（~13.9GB）：
+        # 实测 attempt 1 编主 crate时 SIGTERM、attempt 2 链接阶段 runner lost
+        # communication——OOM killer 杀 runner 进程；同 job 的性能基准在另一 runner
+        # 同时同因死亡，同时段 lto=false 的其他 PR 构建全部成功（排除平台故障）。
+        # CARGO_BUILD_JOBS 只控并行 crate 数、控不了单进程峰值，swap 是唯一不降
+        # 性能收益的兜底。runner 镜像预置 swap 通常仅 4GB——检测总量、不足 16GB
+        # 补差额（首验实测：预置 swap 存在导致"有 swap 就跳过"的 16GB 未生效）。
+        # runner 用后即毁，无需卸载。
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END {print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
+            exit 0
+          fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+          swapon --show
+
       - name: 确保 Cargo.lock 存在（构建可重复性）
         run: |
           # PR #238 移除了 --locked 但未生成 Cargo.lock，导致每次 cargo build 重新解析依赖
@@ -2585,6 +2641,8 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           system-deps: pkg-config libssl-dev protobuf-compiler
+          # thin LTO 下主 crate 编译/链接单进程峰值高，1 路（16GB÷7≈1）避免双 rustc 叠加
+          mem_per_unit_gb: '7'
 
       - name: 构建后端 (Release)
         working-directory: backend
@@ -2592,6 +2650,11 @@ jobs:
         # 供 build.rs 编译期写入 BINGXI_RELEASE_VERSION，使部署实例 current 与 GitHub
         # tag latest 同为四段，跨格式比较假阴性从根上消除（tag / PR / main 三种触发均经此步）。
         env:
+          # LTO 链接期峰值内存由 rustc 内 rayon 并行驱动（默认=核数 4）。限 2 线程把
+          # 链接峰值降约一半，配合 16GB swap：物理内存扛住、不再 thrashing 丢心跳
+          # （v3 实测：swap 生效仍 53 分钟 lost communication，即峰值超物理+swap
+          # 导致换页抖动、runner 心跳超时）。
+          RAYON_NUM_THREADS: '2'
           BINGXI_RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p reports
