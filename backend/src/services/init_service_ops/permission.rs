@@ -1102,11 +1102,15 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             (
                 "qc_manager",
                 &[
-                    ("quality-inspections", "*"),
+                    // 职责分离：具体检验执行（建改删）归 quality_inspector 检验员，
+                    // 本岗（质量经理）只读监督 + 让步/改判审批；不持自建自改权。
+                    ("quality-inspections", "read"),
+                    ("fabric-inspections", "read"),
+                    ("fabric-defects", "read"),
+                    // 质量体系主数据（问题/标准/纺织品安全判定表）维护权归本岗，
+                    // 检验员无落点，保留完整面。
                     ("quality-issues", "*"),
                     ("quality-standards", "*"),
-                    ("fabric-inspections", "*"),
-                    ("fabric-defects", "*"),
                     // 质量经理既可放行让步，也可推翻既有质检结论（两枚键同授本岗，
                     // 但都不授采购员——避免"自判自放"）
                     ("purchase-receipts", "concession"),
