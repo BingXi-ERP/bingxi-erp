@@ -213,6 +213,8 @@ pub mod wechat_mp_binding;
 // 公众号通知失败重试队列表。独立顶层域,理由同绑定域（并入已应用域会在复用库被整体跳过）。
 pub mod wechat_mp_notification_outbox;
 pub mod delivery_signoff;
+// 业务模式 mode_code 唯一约束顶层域（存量库加索引，防并发重复）
+pub mod business_mode_unique;
 // 列表模糊查询加速域：like 过滤高频列补 pg_trgm GIN 索引，链尾独立域（并入已应用域会被台账整体跳过）。
 pub mod like_acceleration;
 // 凭证来源单据对账索引域：vouchers(source_type, source_bill_id) 复合索引，链尾独立域。
