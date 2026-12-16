@@ -239,7 +239,10 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
       mismatches,
       `复算模型与已重采基线分叉（解析口径或权限模型已漂）：\n${mismatches.join('\n')}`
     ).toEqual([]);
-    expect(RECOMPUTABLE_ROLES.length).toBeGreaterThanOrEqual(20);
+    // 论域哨：可复算角色须覆盖矩阵在册的核心岗位。内置角色由 41 精简为 29 后，
+    // 矩阵在册且带基线的岗位为 14 个（12 个细分执行岗已并入正主并删除其基线），
+    // 阈值随论域同步，避免把"合并后角色变少"误判为解析口径失效。
+    expect(RECOMPUTABLE_ROLES.length).toBeGreaterThanOrEqual(14);
   });
 
   // 旧口径仍是口径自证的一环：它与重采后基线的差异只允许出现在本次点名的六个收权岗上，
@@ -253,7 +256,6 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
     expect(diverged.sort(), `差异集漂了：${diverged.join(', ')}`).toEqual([
       'auditor',
       'cashier',
-      'cost_accountant',
       'purchase_manager',
       'qc_manager',
       'sales_manager',
@@ -288,7 +290,6 @@ describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面�
     expect(losers).toEqual([
       'auditor',
       'cashier',
-      'cost_accountant',
       'purchase_manager',
       'qc_manager',
       'sales_manager',
