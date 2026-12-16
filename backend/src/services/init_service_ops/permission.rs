@@ -457,20 +457,23 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
 
     // ===== 角色权限数据定义（按域分组，每组 ≤50 行）=====
 
-    /// 管理域角色权限定义（manager 部门经理跨域读取+本域全部操作 / operator 全业务域只读）。
+    /// 管理域角色权限定义（manager 部门经理跨域只读监督 + 导出审批申请人 / operator 全业务域只读）。
     fn management_role_resources() -> RoleResourceSlice {
         &[
-            // manager：部门经理，跨业务域读取 + 本域全部操作
+            // manager：部门经理，跨业务域只读监督 + 导出审批申请人（39b 导出链的申请侧）。
+            // 职责分离重构裁定：不持任何业务资源的 create/update/delete 执行权（执行归各域
+            // sales_rep/purchase_clerk/crm_rep 等建单岗），也不持 approve（审批归各域 *_manager
+            // 专职岗），四枚 * 通配已按域下放——经理岗只保留"看得全 + 申请导出"两件事。
             (
                 "manager",
                 &[
                     ("users", "read"),
                     ("roles", "read"),
                     ("departments", "read"),
-                    ("products", "*"),
-                    ("orders", "*"),
-                    ("customers", "*"),
-                    ("suppliers", "*"),
+                    ("products", "read"),
+                    ("orders", "read"),
+                    ("customers", "read"),
+                    ("suppliers", "read"),
                     ("inventory", "read"),
                     ("stock-alerts", "read"),
                     ("purchase-orders", "read"),
@@ -486,7 +489,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("export-approvals", "read"),
                 ],
             ),
-            // operator：操作员，全业务域只读
+            // operator：操作员，全业务域只读（自助查询岗，data_scope=self 已隔离数据范围）
             (
                 "operator",
                 &[
