@@ -28,33 +28,6 @@ impl MigrationName for Migration {
     }
 }
 
-/// sales_manager 要回收的 (资源, 动作)
-const REVOKE: &[(&str, &str)] = &[
-    ("orders", "update"),
-    ("orders", "delete"),
-    ("customers", "*"),
-    ("custom-orders", "*"),
-    ("color-cards", "*"),
-    ("color-prices", "*"),
-    ("contract-templates", "update"),
-];
-
-/// sales_manager 收窄后补的只读行
-const READ_BACKFILL: &[(&str, &str)] = &[
-    ("customers", "read"),
-    ("custom-orders", "read"),
-    ("color-cards", "read"),
-    ("color-prices", "read"),
-];
-
-/// sales_rep 补的执行行（原仅主管通配持有，收窄后断链）
-const REP_BACKFILL: &[(&str, &str)] = &[
-    ("custom-orders", "read"),
-    ("custom-orders", "create"),
-    ("custom-orders", "update"),
-    ("custom-orders", "delete"),
-];
-
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
