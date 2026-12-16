@@ -136,11 +136,12 @@ describe('前端 ar.ts 更新载荷与 PaymentTab 编辑对话框真实上送', 
     expect(NUMBER_FIELD_SRC).toContain('n < spec.min');
   });
 
-  it('金额显示走 Decimal→字符串 typeof 口径，且不对字符串直调 toFixed', () => {
-    const fmtFn = PAYMENT_TAB_SRC.match(/const formatMoney = \([\s\S]*?\n\};/)?.[0] ?? '';
-    expect(fmtFn).toContain("typeof amount === 'number'");
-    expect(fmtFn).toContain("typeof amount === 'string'");
-    expect(fmtFn).toContain('Number.isFinite(n)');
+  it('金额显示走 Decimal 字符串域收敛到 formatDecimalSafe，且不对字符串直调 toFixed', () => {
+    // 金额展示收敛到共享件 formatDecimalSafe（字符串域千分位+固定两位，不 Number 中转），
+    // 不再自带本地 formatMoney 副本；断言导入与调用同源，且不以 toFixed 直调字符串。
+    expect(PAYMENT_TAB_SRC).toContain('formatDecimalSafe');
+    expect(PAYMENT_TAB_SRC).toContain("from '@/utils/money'");
+    expect(PAYMENT_TAB_SRC).not.toMatch(/const formatMoney = \(/);
     expect(PAYMENT_TAB_SRC).not.toMatch(/\.toFixed\(/);
   });
 });
