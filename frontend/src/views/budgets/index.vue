@@ -516,11 +516,11 @@ const handleDelete = async (row: BudgetItem) => {
       type: 'warning',
     });
     await deleteBudget(row.id);
-    msg.success('legacyNotice17');
+    msg.deleteOk();
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    msg.error('legacyNotice16');
+    msg.deleteFail();
   }
 };
 

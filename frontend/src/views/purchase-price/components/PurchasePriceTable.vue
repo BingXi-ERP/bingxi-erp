@@ -222,7 +222,7 @@
                状态判据用 ppFmts 常量（词表权威 models/status/sales.rs::price_approval），不写裸字面量。 -->
           <el-button
             v-if="row.status === PURCHASE_PRICE_STATUS.PENDING"
-            v-permission="'purchase-prices:approve'"
+            v-permission="PERMISSIONS.PURCHASE_PRICE_APPROVE"
             type="success"
             link
             size="small"

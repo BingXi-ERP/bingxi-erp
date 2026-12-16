@@ -32,7 +32,7 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.payment.paymentAmount') }}</dt>
-                <dd>{{ formatMoney(row.payment_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.payment_amount) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.payment.paymentMethod') }}</dt>
@@ -99,7 +99,7 @@
         />
         <el-table-column :label="$t('apModule.payment.paymentAmount')" width="120" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.payment_amount) }}
+            {{ formatDecimalSafe(row.payment_amount) }}
           </template>
         </el-table-column>
         <el-table-column
@@ -192,7 +192,7 @@
             <span>{{ supplierLabel(selectedRequest.supplier_id) }}</span>
           </el-form-item>
           <el-form-item :label="$t('apModule.paymentRequest.requestAmount')">
-            <span>{{ formatMoney(selectedRequest.request_amount) }}</span>
+            <span>{{ formatDecimalSafe(selectedRequest.request_amount) }}</span>
           </el-form-item>
           <el-form-item :label="$t('apModule.payment.paymentMethod')">
             <span>{{ getPaymentMethodLabel(selectedRequest.payment_method ?? '') }}</span>
@@ -229,6 +229,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
+import { formatDecimalSafe } from '@/utils/money';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
@@ -260,14 +261,6 @@ const suppliers = ref<Supplier[]>([]);
 // 列表响应只带 supplier_id（后端无 JOIN），名称用本页已加载的供应商主数据映射
 const supplierLabel = (id: number) =>
   suppliers.value.find(s => s.id === id)?.supplier_name ?? String(id);
-
-const formatMoney = (amount: number | string | undefined) => {
-  // 后端 rust_decimal（features=["serde"]）将 payment_amount / request_amount 序列化为字符串，
-  // 对字符串调用 toLocaleString 不会补千分位（如 "8888.88" 原样返回）。统一 Number() 归一。
-  const n = Number(amount);
-  if (!Number.isFinite(n)) return '0.00';
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-};
 
 const getPaymentMethodLabel = (method: string) => {
   const label = paymentMethodLabel(method);
@@ -321,7 +314,7 @@ const selectedRequest = computed(
 );
 
 const requestOptionLabel = (r: APPaymentRequest) =>
-  `${r.request_no} · ${supplierLabel(r.supplier_id)} · ${formatMoney(r.request_amount)}`;
+  `${r.request_no} · ${supplierLabel(r.supplier_id)} · ${formatDecimalSafe(r.request_amount)}`;
 
 const paymentRules: FormRules = {
   request_id: [

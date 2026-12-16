@@ -55,7 +55,8 @@ describe('OA 公告页手机端适配契约锁', () => {
     }
     expect(pk).toContain("row.status === 'DRAFT'");
     expect(pk).toContain("row.status === 'PUBLISHED'");
-    expect(pk).toContain("'oa-announcements:update'");
+    // 权限码收敛到 PERMISSIONS 常量（V15 P1-14 硬编码权限码收敛），不再用裸字面量
+    expect(pk).toContain('PERMISSIONS.OA_ANNOUNCEMENT_UPDATE');
   });
 
   it('桌面表格与分页保留，弹窗宽度响应式', () => {

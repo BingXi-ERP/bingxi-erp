@@ -71,20 +71,20 @@
               </div>
               <div>
                 <dt>{{ $t('arModule.invoice.invoiceAmount') }}</dt>
-                <dd>{{ formatMoney(row.invoice_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.invoice_amount) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('arModule.invoice.taxAmount') }}</dt>
-                <dd>{{ formatMoney(row.tax_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.tax_amount) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('arModule.invoice.receivedAmount') }}</dt>
-                <dd>{{ formatMoney(row.received_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.received_amount) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('arModule.invoice.unpaidAmount') }}</dt>
                 <dd :class="{ 'text-red': Number(row.unpaid_amount) > 0 }">
-                  {{ formatMoney(row.unpaid_amount) }}
+                  {{ formatDecimalSafe(row.unpaid_amount) }}
                 </dd>
               </div>
               <div>
@@ -141,23 +141,23 @@
         />
         <el-table-column :label="$t('arModule.invoice.invoiceAmount')" width="120" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.invoice_amount) }}
+            {{ formatDecimalSafe(row.invoice_amount) }}
           </template>
         </el-table-column>
         <el-table-column :label="$t('arModule.invoice.taxAmount')" width="100" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.tax_amount) }}
+            {{ formatDecimalSafe(row.tax_amount) }}
           </template>
         </el-table-column>
         <el-table-column :label="$t('arModule.invoice.receivedAmount')" width="110" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.received_amount) }}
+            {{ formatDecimalSafe(row.received_amount) }}
           </template>
         </el-table-column>
         <el-table-column :label="$t('arModule.invoice.unpaidAmount')" width="110" align="right">
           <template #default="{ row }">
             <span :class="{ 'text-red': Number(row.unpaid_amount) > 0 }">
-              {{ formatMoney(row.unpaid_amount) }}
+              {{ formatDecimalSafe(row.unpaid_amount) }}
             </span>
           </template>
         </el-table-column>
@@ -316,6 +316,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
+import { formatDecimalSafe } from '@/utils/money';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty } from 'element-plus';
 import { Plus, Printer, Download } from '@element-plus/icons-vue';
@@ -392,13 +393,6 @@ const invoiceRules: FormRules = {
     { required: true, message: t('arModule.invoice.invoiceDateRequired'), trigger: 'change' },
   ],
   invoice_amount: [invoiceAmountField.rule],
-};
-
-// 后端 ar_invoice 金额字段为 rust_decimal 经 serde 序列化的 JSON 字符串（见 api/ar.ts ARInvoice 注释）。
-// 展示走仓库既有 decimal-string 安全范式（同 ar/tabs/ReconciliationTab.vue、ar/tabs/PaymentTab.vue）：
-// 形参如实声明为 string（不把字符串谎称成 number），仅在展示时 Number() 数值化并本地化格式化。
-const formatMoney = (amount: string | null | undefined) => {
-  return Number(amount ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 });
 };
 
 const getInvoiceStatusLabel = (status: string) => {
@@ -532,10 +526,10 @@ const viewInvoice = async (row: ARInvoice) => {
       t('arModule.invoice.detailCustomer', { value: d.customer_name }),
       t('arModule.invoice.detailDate', { value: d.invoice_date }),
       t('arModule.invoice.detailDueDate', { value: d.due_date || '-' }),
-      t('arModule.invoice.detailAmount', { value: formatMoney(d.invoice_amount) }),
-      t('arModule.invoice.detailTax', { value: formatMoney(d.tax_amount) }),
-      t('arModule.invoice.detailReceived', { value: formatMoney(d.received_amount) }),
-      t('arModule.invoice.detailUnpaid', { value: formatMoney(d.unpaid_amount) }),
+      t('arModule.invoice.detailAmount', { value: formatDecimalSafe(d.invoice_amount) }),
+      t('arModule.invoice.detailTax', { value: formatDecimalSafe(d.tax_amount) }),
+      t('arModule.invoice.detailReceived', { value: formatDecimalSafe(d.received_amount) }),
+      t('arModule.invoice.detailUnpaid', { value: formatDecimalSafe(d.unpaid_amount) }),
       t('arModule.invoice.detailStatus', { value: getInvoiceStatusLabel(d.status) }),
     ];
     await ElMessageBox.alert(lines.join('\n'), t('arModule.invoice.detailTitle'), {
@@ -584,8 +578,8 @@ const handlePrintInvoices = async () => {
     [t('arModule.invoice.colSeq')]: index + 1,
     [t('arModule.invoice.invoiceNo')]: item.invoice_no,
     [t('arModule.invoice.customer')]: item.customer_name,
-    [t('arModule.invoice.invoiceAmount')]: `¥${formatMoney(item.invoice_amount)}`,
-    [t('arModule.invoice.taxAmount')]: `¥${formatMoney(item.tax_amount)}`,
+    [t('arModule.invoice.invoiceAmount')]: `¥${formatDecimalSafe(item.invoice_amount)}`,
+    [t('arModule.invoice.taxAmount')]: `¥${formatDecimalSafe(item.tax_amount)}`,
     [t('common.status')]: getInvoiceStatusLabel(item.status),
     [t('arModule.invoice.invoiceDate')]: item.invoice_date,
   }));

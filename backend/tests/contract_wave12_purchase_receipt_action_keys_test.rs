@@ -487,13 +487,15 @@ fn confirm_role_set_matches_matrix_modulo_purchaser_aliases() {
         "前端 permissions.ts 必须以命名常量声明 {CONFIRM_KEY}，否则确认按钮对持权岗位恒不可达"
     );
     // 视图侧确有用这枚键门控入口（只在常量文件里声明而不接按钮＝假就绪）。
+    // 门控既可用字面键 purchase-receipts:confirm，也可用命名常量 PERMISSIONS.PURCHASE_RECEIPT_CONFIRM
+    // （前端已把硬编码权限码收敛到 PERMISSIONS 常量，两种形态等价，均证明入口按该键门控）。
     let table_view = include_str!(
         "../../frontend/src/views/purchase-receipt/components/PurchaseReceiptTable.vue"
     )
     .replace('\r', "");
     assert!(
-        table_view.contains(CONFIRM_KEY),
-        "收货列表的确认入口必须按 {CONFIRM_KEY} 做权限门控，不得让无键岗位看见必吃 403 的按钮"
+        table_view.contains(CONFIRM_KEY) || table_view.contains("PURCHASE_RECEIPT_CONFIRM"),
+        "收货列表的确认入口必须按 {CONFIRM_KEY} 做权限门控（字面键或 PERMISSIONS.PURCHASE_RECEIPT_CONFIRM 常量），不得让无键岗位看见必吃 403 的按钮"
     );
 }
 

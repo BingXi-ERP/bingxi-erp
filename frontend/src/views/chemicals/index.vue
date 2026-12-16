@@ -320,7 +320,7 @@ const onSaveLot = async () => {
     } else {
       await createChemicalLot(lotForm);
     }
-    msg.success('legacyNotice8');
+    msg.saveOk();
     lotDialogVisible.value = false;
     loadLots();
   } catch (e) {
@@ -349,7 +349,7 @@ const onDeleteLot = async (row: Record<string, unknown>) => {
   }
   try {
     await deleteChemicalLot(Number(row.id));
-    msg.success('legacyNotice17');
+    msg.deleteOk();
     loadLots();
   } catch (e) {
     ElMessage.error((e as Error).message || '删除失败');
@@ -388,7 +388,7 @@ const onSaveCategory = async () => {
     } else {
       await createChemicalCategory(categoryForm);
     }
-    msg.success('legacyNotice8');
+    msg.saveOk();
     categoryDialogVisible.value = false;
     loadCategories();
   } catch (e) {
@@ -414,7 +414,7 @@ const onDeleteCategory = async (row: Record<string, unknown>) => {
   }
   try {
     await deleteChemicalCategory(Number(row.id));
-    msg.success('legacyNotice17');
+    msg.deleteOk();
     loadCategories();
   } catch (e) {
     ElMessage.error((e as Error).message || '删除失败');

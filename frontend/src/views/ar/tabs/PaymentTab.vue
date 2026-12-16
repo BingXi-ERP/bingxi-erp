@@ -43,7 +43,7 @@
             </div>
             <div>
               <dt>{{ t('arModule.payment.amount') }}</dt>
-              <dd>{{ formatMoney(row.amount) }}</dd>
+              <dd>{{ formatDecimalSafe(row.amount) }}</dd>
             </div>
             <div>
               <dt>{{ t('common.status') }}</dt>
@@ -92,7 +92,7 @@
         width="130"
         align="right"
       >
-        <template #default="{ row }">{{ formatMoney(row.amount) }}</template>
+        <template #default="{ row }">{{ formatDecimalSafe(row.amount) }}</template>
       </el-table-column>
       <el-table-column prop="status" :label="t('common.status')" width="100">
         <template #default="{ row }">
@@ -207,7 +207,7 @@
           detailRow.status
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('arModule.payment.amount')">
-          {{ formatMoney(detailRow.amount) }}
+          {{ formatDecimalSafe(detailRow.amount) }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('arModule.payment.paymentDate')">
           {{ detailRow.payment_date }}
@@ -219,6 +219,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
+import { formatDecimalSafe } from '@/utils/money';
 import { logger } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty } from 'element-plus';
@@ -251,17 +252,6 @@ const editId = ref<number | null>(null);
 const detailRow = ref<ARPayment | null>(null);
 const formRef = ref<FormInstance>();
 const submitting = ref(false);
-
-const formatMoney = (amount: string | number | null | undefined): string => {
-  // 后端出参金额为 rust_decimal 字符串（collection_to_json → to_string()）；
-  // 按本仓 Decimal→字符串口径先判形态再换算，形态异常显示占位并记日志，不兜底成 0 掩盖缺键
-  const n = typeof amount === 'number' ? amount : typeof amount === 'string' ? Number(amount) : NaN;
-  if (!Number.isFinite(n)) {
-    logger.error('AR payment amount is not a decimal string/number', { amount });
-    return '—';
-  }
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-};
 
 const statusTagType = (status: string) => {
   const map: Record<string, string> = {

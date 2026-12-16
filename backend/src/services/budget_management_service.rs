@@ -179,15 +179,20 @@ impl BudgetManagementService {
             .filter(budget_item_periods::Column::ItemId.eq(item_id))
             .exec(txn)
             .await?;
-        for p in periods {
-            let active = budget_item_periods::ActiveModel {
-                item_id: Set(item_id),
-                period: Set(p.period.clone()),
-                planned_amount: Set(p.planned_amount),
-                actual_amount: Set(Decimal::ZERO),
-                ..Default::default()
-            };
-            active.insert(txn).await?;
+        if !periods.is_empty() {
+            let models: Vec<budget_item_periods::ActiveModel> = periods
+                .iter()
+                .map(|p| budget_item_periods::ActiveModel {
+                    item_id: Set(item_id),
+                    period: Set(p.period.clone()),
+                    planned_amount: Set(p.planned_amount),
+                    actual_amount: Set(Decimal::ZERO),
+                    ..Default::default()
+                })
+                .collect();
+            budget_item_periods::Entity::insert_many(models)
+                .exec(txn)
+                .await?;
         }
         Ok(())
     }

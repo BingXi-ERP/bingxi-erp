@@ -24,7 +24,7 @@ impl CustomerCreditService {
 
         let (customer, customer_name, credit_history) =
             self.load_customer_credit_and_name(customer_id).await?;
-        let created_at = customer.created_at.format("%Y-%m-%d %H:%M:%S").to_string();
+        let created_at = customer.created_at;
         let (factors, total_score) = self
             .compute_evaluation_factors(customer_id, created_at, eval_date, &credit_history)
             .await?;
@@ -74,7 +74,7 @@ impl CustomerCreditService {
     async fn compute_evaluation_factors(
         &self,
         customer_id: i32,
-        created_at: String,
+        created_at: chrono::DateTime<chrono::Utc>,
         eval_date: NaiveDate,
         credit_history: &[customer_credit::Model],
     ) -> Result<(Vec<EvaluationFactor>, i32), AppError> {
@@ -176,13 +176,13 @@ impl CustomerCreditService {
     }
 
     /// 评估合作时长
-    fn evaluate_cooperation_duration(&self, created_at: String, eval_date: NaiveDate) -> i32 {
-        // 解析创建时间
-        let created = chrono::NaiveDateTime::parse_from_str(&created_at, "%Y-%m-%d %H:%M:%S")
-            .or_else(|_| chrono::NaiveDateTime::parse_from_str(&created_at, "%Y-%m-%dT%H:%M:%S"))
-            .unwrap_or_else(|_| chrono::NaiveDateTime::default());
-
-        let created_date = created.date();
+    fn evaluate_cooperation_duration(
+        &self,
+        created_at: chrono::DateTime<chrono::Utc>,
+        eval_date: NaiveDate,
+    ) -> i32 {
+        // 直接使用类型化时间，删除原"格式化成字符串再 parse 回来"的无用往返与默认值兜底
+        let created_date = created_at.date_naive();
         let duration_days = (eval_date - created_date).num_days();
 
         // 根据合作时长计算分数

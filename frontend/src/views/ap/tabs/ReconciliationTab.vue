@@ -42,16 +42,16 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.invoiceAmount') }}</dt>
-                <dd>{{ formatMoney(row.total_invoice_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.total_invoice_amount) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.paymentAmount') }}</dt>
-                <dd>{{ formatMoney(row.total_payment_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.total_payment_amount) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.difference') }}</dt>
                 <dd :class="{ 'text-red': Number(row.difference_amount) !== 0 }">
-                  {{ formatMoney(row.difference_amount) }}
+                  {{ formatDecimalSafe(row.difference_amount) }}
                 </dd>
               </div>
               <div>
@@ -122,7 +122,7 @@
           align="right"
         >
           <template #default="{ row }">
-            {{ formatMoney(row.total_invoice_amount) }}
+            {{ formatDecimalSafe(row.total_invoice_amount) }}
           </template>
         </el-table-column>
         <el-table-column
@@ -131,7 +131,7 @@
           align="right"
         >
           <template #default="{ row }">
-            {{ formatMoney(row.total_payment_amount) }}
+            {{ formatDecimalSafe(row.total_payment_amount) }}
           </template>
         </el-table-column>
         <el-table-column
@@ -141,7 +141,7 @@
         >
           <template #default="{ row }">
             <span :class="{ 'text-red': Number(row.difference_amount) !== 0 }">
-              {{ formatMoney(row.difference_amount) }}
+              {{ formatDecimalSafe(row.difference_amount) }}
             </span>
           </template>
         </el-table-column>
@@ -257,6 +257,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue';
+import { formatDecimalSafe } from '@/utils/money';
 import { logger } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty } from 'element-plus';
@@ -283,11 +284,6 @@ const isPhone = computed(() => width.value < 768);
 const reconciliations = ref<APReconciliation[]>([]);
 const reconciliationLoading = ref(false);
 const suppliers = ref<Supplier[]>([]);
-
-const formatMoney = (amount: number | string | undefined) => {
-  const v = typeof amount === 'string' ? Number(amount) : amount;
-  return v?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || '0.00';
-};
 
 const getReconciliationStatusType = (status: string) => {
   const map: Record<string, string> = {

@@ -42,7 +42,7 @@
             </div>
             <div>
               <dt>{{ t('arModule.verification.amount') }}</dt>
-              <dd>{{ formatMoney(row.verification_amount) }}</dd>
+              <dd>{{ formatDecimalSafe(row.verification_amount) }}</dd>
             </div>
             <div>
               <dt>{{ t('common.status') }}</dt>
@@ -96,7 +96,7 @@
         width="130"
         align="right"
       >
-        <template #default="{ row }">{{ formatMoney(row.verification_amount) }}</template>
+        <template #default="{ row }">{{ formatDecimalSafe(row.verification_amount) }}</template>
       </el-table-column>
       <el-table-column prop="status" :label="t('common.status')" width="100">
         <template #default="{ row }">
@@ -147,7 +147,7 @@
             <el-option
               v-for="inv in unverifiedInvoices"
               :key="inv.id"
-              :label="`${inv.invoice_no}（未核销 ${formatMoney(inv.unpaid_amount)}）`"
+              :label="`${inv.invoice_no}（未核销 ${formatDecimalSafe(inv.unpaid_amount)}）`"
               :value="inv.id"
             />
           </el-select>
@@ -157,7 +157,7 @@
             <el-option
               v-for="pay in unverifiedPayments"
               :key="pay.id"
-              :label="`${pay.payment_no}（${formatMoney(pay.amount)}）`"
+              :label="`${pay.payment_no}（${formatDecimalSafe(pay.amount)}）`"
               :value="pay.id"
             />
           </el-select>
@@ -201,7 +201,7 @@
           {{ detailRow.payment_no }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('arModule.verification.amount')">
-          {{ formatMoney(detailRow.verification_amount) }}
+          {{ formatDecimalSafe(detailRow.verification_amount) }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('arModule.verification.date')">
           {{ detailRow.verification_date }}
@@ -213,6 +213,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
+import { formatDecimalSafe } from '@/utils/money';
 import { logger } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty } from 'element-plus';
@@ -248,11 +249,6 @@ const submitting = ref(false);
 const manualFormRef = ref<FormInstance>();
 const unverifiedInvoices = ref<ARInvoice[]>([]);
 const unverifiedPayments = ref<ARPayment[]>([]);
-
-const formatMoney = (amount: number | string | undefined) => {
-  const n = Number(amount ?? 0);
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-};
 
 const fetchVerifications = async () => {
   loading.value = true;

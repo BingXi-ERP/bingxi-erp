@@ -8,7 +8,11 @@
   <div class="oa-announcement-page">
     <div class="page-header">
       <h2 class="page-title">{{ t('system.oaAnnouncement.title') }}</h2>
-      <el-button v-permission="'oa-announcements:create'" type="primary" @click="openDialog()">
+      <el-button
+        v-permission="PERMISSIONS.OA_ANNOUNCEMENT_CREATE"
+        type="primary"
+        @click="openDialog()"
+      >
         <el-icon><Plus /></el-icon> {{ t('system.oaAnnouncement.button.create') }}
       </el-button>
     </div>
@@ -78,7 +82,7 @@
             <div class="card-actions">
               <el-button
                 v-if="row.status === 'DRAFT'"
-                v-permission="'oa-announcements:update'"
+                v-permission="PERMISSIONS.OA_ANNOUNCEMENT_UPDATE"
                 type="primary"
                 @click="openDialog(row as OaAnnouncement)"
               >
@@ -86,7 +90,7 @@
               </el-button>
               <el-button
                 v-if="row.status === 'DRAFT'"
-                v-permission="'oa-announcements:update'"
+                v-permission="PERMISSIONS.OA_ANNOUNCEMENT_UPDATE"
                 type="success"
                 @click="handlePublish(row as OaAnnouncement)"
               >
@@ -94,7 +98,7 @@
               </el-button>
               <el-button
                 v-if="row.status === 'PUBLISHED'"
-                v-permission="'oa-announcements:update'"
+                v-permission="PERMISSIONS.OA_ANNOUNCEMENT_UPDATE"
                 type="warning"
                 @click="handleArchive(row as OaAnnouncement)"
               >
@@ -102,7 +106,7 @@
               </el-button>
               <el-button
                 v-if="row.status === 'DRAFT'"
-                v-permission="'oa-announcements:delete'"
+                v-permission="PERMISSIONS.OA_ANNOUNCEMENT_DELETE"
                 type="danger"
                 @click="handleDelete(row as OaAnnouncement)"
               >
@@ -165,7 +169,7 @@
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'DRAFT'"
-              v-permission="'oa-announcements:update'"
+              v-permission="PERMISSIONS.OA_ANNOUNCEMENT_UPDATE"
               size="small"
               link
               @click="openDialog(row as OaAnnouncement)"
@@ -173,7 +177,7 @@
             >
             <el-button
               v-if="row.status === 'DRAFT'"
-              v-permission="'oa-announcements:update'"
+              v-permission="PERMISSIONS.OA_ANNOUNCEMENT_UPDATE"
               size="small"
               link
               type="success"
@@ -182,7 +186,7 @@
             >
             <el-button
               v-if="row.status === 'PUBLISHED'"
-              v-permission="'oa-announcements:update'"
+              v-permission="PERMISSIONS.OA_ANNOUNCEMENT_UPDATE"
               size="small"
               link
               type="warning"
@@ -191,7 +195,7 @@
             >
             <el-button
               v-if="row.status === 'DRAFT'"
-              v-permission="'oa-announcements:delete'"
+              v-permission="PERMISSIONS.OA_ANNOUNCEMENT_DELETE"
               size="small"
               link
               type="danger"
@@ -335,8 +339,9 @@
 </template>
 
 <script setup lang="ts">
-import { isDialogDismissal } from '@/utils/monitor';
+import { PERMISSIONS } from '@/constants/permissions';
 import { msg } from '@/utils/message';
+import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -544,7 +549,7 @@ const handleDelete = async (row: OaAnnouncement) => {
       type: 'warning',
     });
     await deleteOaAnnouncement(row.id!);
-    msg.success('legacyNotice17');
+    msg.deleteOk();
     fetchList();
   } catch (e) {
     if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');

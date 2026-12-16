@@ -32,7 +32,7 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.verification.verificationAmount') }}</dt>
-                <dd>{{ formatMoney(row.total_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.total_amount) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('common.status') }}</dt>
@@ -89,7 +89,7 @@
           align="right"
         >
           <template #default="{ row }">
-            {{ formatMoney(row.total_amount) }}
+            {{ formatDecimalSafe(row.total_amount) }}
           </template>
         </el-table-column>
         <el-table-column
@@ -165,7 +165,7 @@
               :label="
                 $t('apModule.verification.invoiceOption', {
                   no: inv.invoice_no,
-                  amount: formatMoney(inv.unpaid_amount),
+                  amount: formatDecimalSafe(inv.unpaid_amount),
                 })
               "
               :value="inv.id"
@@ -185,7 +185,7 @@
               :label="
                 $t('apModule.verification.paymentOption', {
                   no: pay.payment_no,
-                  amount: formatMoney(pay.payment_amount),
+                  amount: formatDecimalSafe(pay.payment_amount),
                 })
               "
               :value="pay.id"
@@ -261,6 +261,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
+import { formatDecimalSafe } from '@/utils/money';
 import { useNumberField } from '@/composables/useNumberField';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
@@ -302,13 +303,6 @@ const fetchSuppliers = async () => {
   } catch (e) {
     logAuxLoadFailure(t('apModule.verification.loadSuppliersFailed'), e);
   }
-};
-
-// 后端 rust_decimal（features=["serde"]）将金额序列化为字符串，number/string 双口径都要能显示
-const formatMoney = (amount: number | string | undefined) => {
-  if (amount === undefined || amount === '') return '0.00';
-  const n = Number(amount);
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
 };
 
 const fetchVerifications = async () => {

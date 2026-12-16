@@ -68,12 +68,12 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.invoice.invoiceAmount') }}</dt>
-                <dd>{{ formatMoney(row.amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.amount) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.invoice.unpaidAmount') }}</dt>
                 <dd :class="{ 'text-red': Number(row.unpaid_amount) > 0 }">
-                  {{ formatMoney(row.unpaid_amount) }}
+                  {{ formatDecimalSafe(row.unpaid_amount) }}
                 </dd>
               </div>
               <div>
@@ -127,23 +127,23 @@
         />
         <el-table-column :label="$t('apModule.invoice.invoiceAmount')" width="120" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.amount) }}
+            {{ formatDecimalSafe(row.amount) }}
           </template>
         </el-table-column>
         <el-table-column :label="$t('apModule.invoice.taxAmount')" width="100" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.tax_amount) }}
+            {{ formatDecimalSafe(row.tax_amount) }}
           </template>
         </el-table-column>
         <el-table-column :label="$t('apModule.invoice.paidAmount')" width="110" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.paid_amount) }}
+            {{ formatDecimalSafe(row.paid_amount) }}
           </template>
         </el-table-column>
         <el-table-column :label="$t('apModule.invoice.unpaidAmount')" width="110" align="right">
           <template #default="{ row }">
             <span :class="{ 'text-red': Number(row.unpaid_amount) > 0 }">
-              {{ formatMoney(row.unpaid_amount) }}
+              {{ formatDecimalSafe(row.unpaid_amount) }}
             </span>
           </template>
         </el-table-column>
@@ -324,6 +324,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { formatDecimalSafe } from '@/utils/money';
 import { ref, reactive, toRef, onMounted, computed } from 'vue';
 import { useNumberField } from '@/composables/useNumberField';
 import { useI18n } from 'vue-i18n';
@@ -406,14 +407,6 @@ const suppliers = ref<Supplier[]>([]);
 const invoiceQuery = reactive({
   invoice_status: '',
 });
-
-const formatMoney = (amount: number | string | undefined) => {
-  // 后端 rust_decimal（features=["serde"]，无 serde-float）将金额序列化为字符串，
-  // 直接对字符串调用 toLocaleString 不会补千分位。统一 Number() 归一再格式化。
-  const n = Number(amount);
-  if (!Number.isFinite(n)) return '0.00';
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-};
 
 const getInvoiceStatusType = (status: string) => {
   const map: Record<string, string> = {
@@ -597,10 +590,10 @@ const viewInvoice = async (row: APInvoice) => {
       t('apModule.invoice.detailSupplier', { value: supplierLabel(d.supplier_id) }),
       t('apModule.invoice.detailDate', { value: d.invoice_date }),
       t('apModule.invoice.detailDueDate', { value: d.due_date || '-' }),
-      t('apModule.invoice.detailAmount', { value: formatMoney(d.amount) }),
-      t('apModule.invoice.detailTax', { value: formatMoney(d.tax_amount) }),
-      t('apModule.invoice.detailPaid', { value: formatMoney(d.paid_amount) }),
-      t('apModule.invoice.detailUnpaid', { value: formatMoney(d.unpaid_amount) }),
+      t('apModule.invoice.detailAmount', { value: formatDecimalSafe(d.amount) }),
+      t('apModule.invoice.detailTax', { value: formatDecimalSafe(d.tax_amount) }),
+      t('apModule.invoice.detailPaid', { value: formatDecimalSafe(d.paid_amount) }),
+      t('apModule.invoice.detailUnpaid', { value: formatDecimalSafe(d.unpaid_amount) }),
       t('apModule.invoice.detailStatus', { value: getInvoiceStatusLabel(d.invoice_status) }),
       t('apModule.invoice.detailRemark', { value: d.notes || '-' }),
     ];
