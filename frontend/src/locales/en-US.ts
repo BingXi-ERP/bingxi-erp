@@ -14062,6 +14062,7 @@ export default {
     status: 'Status',
     clauses: 'Clauses',
     activate: 'Activate',
+    legalReview: 'Legal review',
     sort: 'No.',
     clauseCode: 'Clause Code',
     clauseTitle: 'Clause Title',
