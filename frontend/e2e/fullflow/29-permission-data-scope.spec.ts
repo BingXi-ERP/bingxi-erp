@@ -651,7 +651,10 @@ test.describe('29 权限键与数据范围契约链', () => {
     expect(scope.data_scope, '角色范围显式设为 self').toBe('self');
     const role = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/roles/${roleId}`);
     expect(role.data_scope, '角色范围回读 self').toBe('self');
+    // 读写语义约束：授资源型写前必须先授同资源 read（无读不可写）。
+    await grantPermission(page, roleId, 'ar-reconciliations-enhanced', 'read');
     await grantPermission(page, roleId, 'ar-reconciliations-enhanced', 'create');
+    await grantPermission(page, roleId, 'customers', 'read');
     await grantPermission(page, roleId, 'customers', 'create');
 
     const admin = await apiCallRaw<Record<string, unknown>>(page, 'GET', '/users/me');
@@ -783,8 +786,12 @@ test.describe('29 权限键与数据范围契约链', () => {
       expect(back.department_id, `${user.username} 部门真实落库`).toBe(departmentId);
       expect(back.role_id, `${user.username} 保留独立角色`).toBe(user.roleId);
     }
+    // 读写语义约束：授资源型写前必须先授同资源 read（无读不可写）。
+    await grantPermission(page, u.roleId, 'ar-reconciliations-enhanced', 'read');
     await grantPermission(page, u.roleId, 'ar-reconciliations-enhanced', 'create');
+    await grantPermission(page, v.roleId, 'customers', 'read');
     await grantPermission(page, v.roleId, 'customers', 'create');
+    await grantPermission(page, w.roleId, 'customers', 'read');
     await grantPermission(page, w.roleId, 'customers', 'create');
     const scope = await apiCallRaw<Record<string, unknown>>(
       page,
@@ -904,6 +911,8 @@ test.describe('29 权限键与数据范围契约链', () => {
     expect(role.data_scope, '扫码操作员范围必须真实落库').toBe('self');
     await grantPermission(page, roleId, 'scan-to-ship', 'read');
     await grantPermission(page, roleId, 'scan-to-ship', 'create');
+    // 读写语义约束：授 ship-by-piece 写前先授同资源 read（无读不可写）。
+    await grantPermission(page, roleId, 'ship-by-piece', 'read');
     await grantPermission(page, roleId, 'ship-by-piece', 'create');
 
     const admin = await apiCallRaw<{ id: number }>(page, 'GET', '/users/me');

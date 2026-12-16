@@ -2,7 +2,7 @@ use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, ExprTrait, Order,
     PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::models::data_permission;
@@ -516,11 +516,10 @@ impl RolePermissionService {
 
     // ===== assign_permission 私有 helpers（D08 拆分）=====
 
-    /// 校验角色存在且允许改授权。内置角色（is_system=true）的授予由系统维护，
-    /// 整批或单点改写一律拒绝：超管（code=admin，与
-    /// `utils/admin_checker::ADMIN_ROLE_CODE` 同源）先按专属原因可外显拒绝；
-    /// 其余内置岗位角色按"系统角色不允许修改权限"拒绝。仅自定义角色
-    /// （is_system=false）放行进入后续词表与 SoD 校验。
+    /// 校验角色存在且允许改授权。超管（code=admin，与
+    /// `utils/admin_checker::ADMIN_ROLE_CODE` 同源）的授予由系统维护，单点或整批
+    /// 改写一律拒绝并返回专属可外显原因；其余内置角色（is_system=true）已开放
+    /// 界面配置、不再拦截；自定义角色（is_system=false）直接放行进入后续词表与 SoD 校验。
     async fn validate_assignable_role(&self, role_id: i32) -> Result<(), AppError> {
         let role = RoleEntity::find_by_id(role_id)
             .one(&*self.db)
@@ -531,9 +530,9 @@ impl RolePermissionService {
                 "超级管理员角色的权限由系统维护，不允许修改".to_string(),
             ));
         }
-        if role.is_system {
-            return Err(AppError::business("系统角色不允许修改权限".to_string()));
-        }
+        // 内置角色（is_system）已在界面开放配置：init 矩阵"已有授权跳过、仅补缺失"，
+        // 界面写入的授权行（含 allowed=false 拒绝行）不会被升级重跑覆盖，故不再拦截。
+        // 唯一例外是超管 code=admin（其 *:* 通配由系统维护，改动会破坏越权护栏）。
         Ok(())
     }
 
@@ -775,6 +774,8 @@ impl RolePermissionService {
         self.validate_assignable_role(request.role_id).await?;
         // V15 P1-14.3-D：SoD 职责分离校验（create 与 approve 不可共存）
         self.validate_sod_create_approve(&request).await?;
+        // 读写语义：资源型 CRUD 写必须有同资源 read。
+        self.validate_crud_requires_read(&request).await?;
         let existing = self.find_existing_permission(&request).await?;
         let perm_entity = if let Some(perm) = existing {
             self.update_existing_permission(perm, &request, user_id)
@@ -797,6 +798,58 @@ impl RolePermissionService {
     /// 的 DB 快照，两个并发请求（一个授 create、一个授 approve）能双双通过再双双落库。
     /// 批量路径把校验挪到"事务内写完后的终集合"上，配合 roles 行 `lock_exclusive`
     /// 串行化同角色的并发替换，终集合要么整体成立、要么整体回滚，不再存在中间态。
+    /// 资源型 CRUD 写权限（create/update/delete）必须有同资源的 read（或 *）。
+    /// 纯函数、不碰库，单条授予与批量终集合复算共用同一判据。
+    /// 动作型端点（approve/print/export/submit 等）不强求 read——它们多数没有对应 GET 路由，
+    /// 强求会造出无意义授权；功能可见性由前端菜单的 read 门控独立保证。
+    fn find_crud_without_read(allowed_rows: &[role_permission::Model]) -> Option<String> {
+        let mut writes: HashMap<&str, Vec<&str>> = HashMap::new();
+        let mut reads: HashSet<&str> = HashSet::new();
+        for row in allowed_rows {
+            if row.action == "read" || row.action == "*" {
+                reads.insert(row.resource_type.as_str());
+            }
+            if matches!(row.action.as_str(), "create" | "update" | "delete") {
+                writes
+                    .entry(row.resource_type.as_str())
+                    .or_default()
+                    .push(row.action.as_str());
+            }
+        }
+        writes
+            .into_iter()
+            .filter(|(resource, _)| !reads.contains(*resource))
+            .map(|(resource, actions)| format!("{}:{}", resource, actions.join("/")))
+            .next()
+    }
+
+    /// 单条授予路径的读写语义校验：资源型 CRUD 写必须以同资源 read（或 *）为前提。
+    /// 与批量终集合共用 find_crud_without_read 判据；allowed=false 的拒绝行不构成写授予。
+    async fn validate_crud_requires_read(
+        &self,
+        request: &AssignPermissionRequest,
+    ) -> Result<(), AppError> {
+        if !request.allowed || !matches!(request.action.as_str(), "create" | "update" | "delete") {
+            return Ok(());
+        }
+        let existing = RolePermissionEntity::find()
+            .filter(role_permission::Column::RoleId.eq(request.role_id))
+            .filter(role_permission::Column::ResourceType.eq(&request.resource_type))
+            .filter(role_permission::Column::Allowed.eq(true))
+            .all(&*self.db)
+            .await?;
+        let has_read = existing
+            .iter()
+            .any(|p| p.action == "read" || p.action == "*");
+        if !has_read {
+            return Err(AppError::business(format!(
+                "权限读写约束冲突：授予 {} 的 {} 前必须先授予同资源 read（无读权限的功能不可见，也不应可写）",
+                request.resource_type, request.action
+            )));
+        }
+        Ok(())
+    }
+
     fn find_sod_conflict_in_final_set(allowed_rows: &[role_permission::Model]) -> Option<String> {
         let mut by_resource: HashMap<&str, (bool, bool, bool)> = HashMap::new();
         for row in allowed_rows {
@@ -891,11 +944,9 @@ impl RolePermissionService {
                 "超级管理员角色的权限由系统维护，不允许修改".to_string(),
             ));
         }
-        if role.is_system {
-            return Err(AppError::business_displayable(
-                "系统角色不允许修改权限，请改用自定义角色授权".to_string(),
-            ));
-        }
+        // 内置角色（is_system）已在界面开放配置，与单点 assign_permission 的
+        // validate_assignable_role 同口径：只拒超管 admin，其余内置角色允许整批替换。
+        // 界面写入的授权行（含 allowed=false 拒绝行）不会被升级重跑覆盖。
 
         // 现状（角色级行；(resource_type, action) → allowed）
         let existing_rows = RolePermissionEntity::find()
@@ -975,6 +1026,18 @@ impl RolePermissionService {
             );
             return Err(AppError::business(format!(
                 "SoD 职责分离冲突：角色 {role_id} 在最终授予集合上对资源 {resource} 同时持有 create 与 approve，写入已整体回滚"
+            )));
+        }
+        // 读写语义：资源型 CRUD 写必须有同资源 read。终集合复算，违规则整事务回滚。
+        if let Some(offender) = Self::find_crud_without_read(&final_allowed_rows) {
+            tracing::warn!(
+                role_id,
+                resource_action = %offender,
+                operator_id = user_id,
+                "批量整批替换命中写无读：资源型 create/update/delete 缺同资源 read，整事务回滚"
+            );
+            return Err(AppError::business(format!(
+                "权限读写约束冲突：角色 {role_id} 对 {offender} 持有写权限但无该资源 read（无读权限的功能不可见，也不应可写），写入已整体回滚"
             )));
         }
 

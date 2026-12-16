@@ -304,12 +304,16 @@ const permissionDialogVisible = ref(false);
 const currentRoleId = ref(0);
 const currentRoleName = ref('');
 // 目标角色 code：超管（code=admin）授予由系统维护，界面按该口径只读；
-// 其余内置角色（is_system=true）保存会被后端整批拒绝，仅自定义角色可批量改授予
+// 其余内置角色（is_system=true）已开放配置——init 矩阵"已有跳过、缺失补齐"，界面写入
+// 不会被升级覆盖，故与自定义角色一样可整批改授予。
 const currentRoleCode = ref('');
 const isTargetRoleSuperAdmin = computed(() => currentRoleCode.value === 'admin');
 const permissionTree = ref<PermissionTreeNode[]>([]);
 // el-tree 实例只用到 filter 方法；按结构类型声明，避免绑定 element-plus 的深路径类型漂移
-const permissionTreeRef = ref<{ filter: (value: string) => void }>();
+const permissionTreeRef = ref<{
+  filter: (value: string) => void;
+  setCheckedKeys?: (keys: string[], leafOnly?: boolean) => void;
+}>();
 const permissionFilterText = ref('');
 // 勾选的树节点 key（`${rt}::${action}`），与既有授予一起算出整批替换的目标终集合
 const checkedKeys = ref<string[]>([]);
@@ -461,8 +465,25 @@ const buildPermissionTree = (perms: Permission[]): PermissionTreeNode[] => {
   );
 };
 
+const WRITE_ACTIONS_REQUIRING_READ = new Set(['create', 'update', 'delete']);
 const handlePermissionCheck = (_: unknown, { checkedKeys: keys }: { checkedKeys: unknown[] }) => {
-  checkedKeys.value = keys.map(k => String(k)).filter(k => !k.startsWith('group::'));
+  const raw = keys.map(k => String(k)).filter(k => !k.startsWith('group::'));
+  // 读写语义：资源型 CRUD 写（create/update/delete）必须有同资源 read —— 无读权限的功能
+  // 不可见，也不应可写。勾选写时自动补勾同资源 read；与后端批量终集合校验同一判据。
+  const selected = new Set(raw);
+  for (const key of [...raw]) {
+    const parsed = splitPermKey(key);
+    if (!parsed || !WRITE_ACTIONS_REQUIRING_READ.has(parsed.action)) continue;
+    const readKey = permKey(parsed.resourceType, 'read');
+    if (!selected.has(readKey)) {
+      selected.add(readKey);
+    }
+  }
+  checkedKeys.value = [...selected];
+  // 把补勾的 read 同步回 el-tree 勾选态，避免界面显示与提交集合不一致
+  if (permissionTreeRef.value?.setCheckedKeys) {
+    permissionTreeRef.value.setCheckedKeys(checkedKeys.value, true);
+  }
 };
 
 /**
