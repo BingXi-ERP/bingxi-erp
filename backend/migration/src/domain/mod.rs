@@ -243,3 +243,5 @@ pub mod bi_profit_field_grant;
 pub mod miniapp_identity;
 // TOCTOU 生产域状态列词表 CHECK 收口（dye_batch_rework/chemical_requisition/outsourcing_order）。
 pub mod toctou_vocab_check;
+// 财务域凭证建审分离（会计制单、财务经理复核记账）。链尾独立域，避免角色收窄在复用库上被整体跳过。
+pub mod finance_voucher_sod;

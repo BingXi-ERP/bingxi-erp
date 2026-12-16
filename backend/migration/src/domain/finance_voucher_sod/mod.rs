@@ -1,5 +1,10 @@
 //! 财务域凭证建审分离的存量库同步（会计制单岗 / 财务经理复核记账岗）。
 //!
+//! ## 为什么是独立顶层域
+//! 角色收窄的存量迁移必须落在**链尾新顶层域**：并入已应用的 `role_consolidation` 域
+//! 在复用库上会因台账已按域名记账被整体跳过，收窄动作永不执行。本域只做财务域一条，
+//! 与人事域、质检域等各域迁移彼此独立、顺序无关。
+//!
 //! 职责分离重排：凭证建单/改单/删/提交归 accountant 会计，
 //! finance_manager 财务经理只做复核(review)、记账(post)、反记账(unpost) + 只读监督。
 //! init 对存量库只补不删，两角色的 `vouchers:*` 通配在存量库里仍吞掉全部动作，
@@ -17,7 +22,7 @@ pub struct Migration;
 
 impl MigrationName for Migration {
     fn name(&self) -> &'static str {
-        "m0009_split_finance_voucher_permissions"
+        "m_finance_voucher_sod"
     }
 }
 

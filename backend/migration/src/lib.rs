@@ -412,6 +412,9 @@ impl MigratorTrait for Migrator {
             // 内置角色精简（41→29）：12 个细分执行岗用户/授权并入正主后删角色行，
             // 链尾独立域（roles/users/user_role/role_permissions 由 system 域先建）
             Box::new(domain::role_consolidation::Migration),
+            // 财务域凭证建审分离：accountant 持建改删提交、finance_manager 持 review/post/unpost。
+            // 链尾独立域（与 role_consolidation 分开，避免角色收窄在复用库上被整体跳过）
+            Box::new(domain::finance_voucher_sod::Migration),
         ]
     }
 }
