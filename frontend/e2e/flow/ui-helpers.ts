@@ -541,6 +541,9 @@ export async function createDepartmentUI(page: Page): Promise<number | undefined
   const fields: UiField[] = [
     { kind: 'input', label: '部门名称', value: _genName('E2E部门') },
     { kind: 'input', label: '部门编码', value: _genCode('E2E-D') },
+    // 排序为必填（numberInputRules required:true，整数 min:0），漏填会触发表单校验失败、
+    // 提交请求不发出、waitCreateResponse 45s 空等返回空——此前缺此项致 462 建档红。
+    { kind: 'input', label: '排序', value: '1' },
     { kind: 'select', label: '状态', value: '启用' },
   ];
   return uiCreateDialog(
