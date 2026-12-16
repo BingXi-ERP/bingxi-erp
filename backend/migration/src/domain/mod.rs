@@ -245,3 +245,6 @@ pub mod miniapp_identity;
 pub mod toctou_vocab_check;
 // 财务域凭证建审分离（会计制单、财务经理复核记账）。链尾独立域，避免角色收窄在复用库上被整体跳过。
 pub mod finance_voucher_sod;
+// 人事域职责分离（hr_manager 只读监督+工资审批，执行建改删归 hr_specialist）。链尾独立域，
+// 与 role_consolidation 分开：角色收窄必须在新顶层域，否则在复用库上因台账已记账被整体跳过。
+pub mod hr_roles_sod;

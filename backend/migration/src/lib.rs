@@ -415,6 +415,9 @@ impl MigratorTrait for Migrator {
             // 财务域凭证建审分离：accountant 持建改删提交、finance_manager 持 review/post/unpost。
             // 链尾独立域（与 role_consolidation 分开，避免角色收窄在复用库上被整体跳过）
             Box::new(domain::finance_voucher_sod::Migration),
+            // 人事域职责分离：hr_manager 收窄为只读监督+工资审批、执行归 hr_specialist。
+            // 链尾独立域（与 role_consolidation 分开，避免角色收窄在复用库上被整体跳过）
+            Box::new(domain::hr_roles_sod::Migration),
         ]
     }
 }

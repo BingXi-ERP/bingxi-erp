@@ -1435,11 +1435,18 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             (
                 "hr_manager",
                 &[
-                    ("employees", "*"),
-                    ("departments", "*"),
-                    ("wages", "*"),
-                    ("wage-rates", "*"),
-                    ("wage-records", "*"),
+                    // 人事域职责分离：hr_manager 只读监督 + 工资审批（confirm/pay），
+                    // 员工/部门/工价/工资记录的建改删执行归 hr_specialist。
+                    // employees 当前无已注册端点（只读监督面预留读权，端点落地前无实际可达路径）。
+                    ("employees", "read"),
+                    ("departments", "read"),
+                    ("wages", "read"),
+                    ("wages", "print"),
+                    ("wage-rates", "read"),
+                    ("wage-records", "read"),
+                    ("wage-records", "confirm"),
+                    ("wage-records", "pay"),
+                    ("wage-records", "export"),
                     ("users", "read"),
                     ("roles", "read"),
                     ("reports", "read"),
@@ -1448,14 +1455,28 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             (
                 "hr_specialist",
                 &[
+                    // 人事执行岗：员工/部门/工价/工资记录的建改删（含工价启停、工资计算/撤销），
+                    // 审批（confirm/pay）归 hr_manager，执行岗不自审。
+                    // 动作键口径：activate/disable/calculate 不在 PATH_ACTION_KEYWORDS，POST 派生
+                    // create，由各资源 create 键覆盖；cancel 在关键字表，须显式授。
                     ("employees", "read"),
                     ("employees", "create"),
                     ("employees", "update"),
                     ("departments", "read"),
+                    ("departments", "create"),
+                    ("departments", "update"),
+                    ("departments", "delete"),
                     ("wages", "read"),
                     ("wages", "create"),
+                    ("wage-rates", "read"),
+                    ("wage-rates", "create"),
+                    ("wage-rates", "update"),
+                    ("wage-rates", "delete"),
                     ("wage-records", "read"),
                     ("wage-records", "create"),
+                    ("wage-records", "update"),
+                    ("wage-records", "delete"),
+                    ("wage-records", "cancel"),
                     ("users", "read"),
                 ],
             ),
