@@ -38,11 +38,11 @@ async function headerTextsOf(table: Locator): Promise<string[]> {
 
 async function expandMenuGroup(menu: Locator, label: string): Promise<void> {
   const group = menu.getByRole('menuitem', { name: label, exact: true });
-  await expect(group, `侧栏缺少分组 ${label}`).toHaveCount(1);
+  await expect(group, `菜单缺少分组 ${label}`).toHaveCount(1);
   if ((await group.getAttribute('aria-expanded')) !== 'true') {
     await group.click();
   }
-  await expect(group, `侧栏分组 ${label} 未展开`).toHaveAttribute('aria-expanded', 'true');
+  await expect(group, `菜单分组 ${label} 未展开`).toHaveAttribute('aria-expanded', 'true');
 }
 
 test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
@@ -64,8 +64,9 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       '落点页未渲染用户管理标题，重定向可能被指到空白页'
     ).toBeVisible({ timeout: 30_000 });
 
-    const menu = page.locator('.menu');
-    await expect(menu, '侧栏菜单未渲染').toBeVisible({ timeout: 30_000 });
+    // 新导航形态：左栏 .menu 放一级分组、顶部 .secondary-nav 放二级段与叶子；联合定位。
+    const menu = page.locator('.menu, .secondary-nav');
+    await expect(page.locator('.menu')).toBeVisible({ timeout: 30_000 });
     await expect(
       menu.locator('.el-menu-item', { hasText: '系统设置' }),
       '侧栏仍保留系统设置聚合入口'
