@@ -130,16 +130,16 @@ onMounted(() => {
   font-size: 12px;
 }
 .status-draft {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--bx-bg-subtle);
+  color: var(--bx-text-secondary);
 }
 .status-approved {
   background: #e6f7ff;
-  color: #1890ff;
+  color: #4f46e5;
 }
 .status-posted {
-  background: #f0f9eb;
-  color: #67c23a;
+  background: var(--bx-color-success);
+  color: var(--bx-color-success);
 }
 
 @media (max-width: 767px) {

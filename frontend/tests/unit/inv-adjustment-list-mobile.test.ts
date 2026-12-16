@@ -47,7 +47,7 @@ describe('库存调整列表手机端适配契约锁', () => {
     ]) {
       expect(pk, `手机卡缺少字段 ${f}`).toContain(f);
     }
-    expect(pk).toContain('inventoryAdjustmentStatusTagType');
+    expect(pk).toContain('inventoryAdjustmentStatusColor');
     expect(pk).toContain('inventoryAdjustmentStatusLabelKey');
   });
 

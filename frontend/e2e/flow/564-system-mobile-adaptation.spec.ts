@@ -47,7 +47,7 @@ test.describe('564 系统管理域四页响应式', () => {
       await gotoRoute(page, item.route);
       if (item.logsTab) {
         const omniAuditTab = workspaceOuterTabs(page).getByRole('tab', {
-          name: '全审计',
+          name: '操作审计',
           exact: true,
         });
         await omniAuditTab.click();

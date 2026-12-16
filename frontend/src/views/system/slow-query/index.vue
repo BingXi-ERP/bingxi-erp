@@ -413,13 +413,13 @@ onMounted(() => {
   right: 12px;
   font-size: 20px;
   font-weight: 700;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 .top-query {
   font-family: monospace;
   font-size: 12px;
   line-height: 1.4;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 6px 0 8px;
   word-break: break-all;
   display: -webkit-box;
@@ -435,7 +435,7 @@ onMounted(() => {
   font-size: 12px;
 }
 .top-calls {
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .filter-card {
   margin-bottom: 16px;
@@ -451,7 +451,7 @@ onMounted(() => {
 }
 
 .slow-query-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -465,7 +465,7 @@ onMounted(() => {
 }
 
 .slow-query-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 

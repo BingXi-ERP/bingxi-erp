@@ -44,7 +44,13 @@ onMounted(() => {
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--bx-font-family);
+  font-size: var(--bx-font-size-sm);
+  line-height: var(--bx-line-height-base);
+  color: var(--bx-text-primary);
+  background: var(--bx-bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* V15 P3 Touch targets: 移动端按钮最小点击区域 ≥ 44px（WCAG 2.5.5） */

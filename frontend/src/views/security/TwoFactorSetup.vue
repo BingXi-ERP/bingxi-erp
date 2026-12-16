@@ -141,7 +141,7 @@ onMounted(() => {
   gap: 12px;
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 @media (max-width: 767px) {

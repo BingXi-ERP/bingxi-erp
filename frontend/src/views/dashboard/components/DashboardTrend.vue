@@ -67,14 +67,14 @@ const renderChart = (trends: SalesDataPoint[]) => {
         smooth: true,
         data: amounts,
         areaStyle: { color: 'rgba(102,126,234,0.15)' },
-        itemStyle: { color: '#667eea' },
+        itemStyle: { color: '#6366f1' },
       },
       {
         name: orderLabel,
         type: 'bar',
         yAxisIndex: 1,
         data: counts,
-        itemStyle: { color: '#764ba2', borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: '#8b5cf6', borderRadius: [4, 4, 0, 0] },
       },
     ],
   });
@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
 .card-header span {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .chart-container {

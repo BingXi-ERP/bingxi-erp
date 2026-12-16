@@ -132,17 +132,25 @@ defineProps<{ summary: CapacitySummary }>();
 }
 
 .stat-icon.total-icon {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
   color: white;
 }
 
 .stat-icon.normal-icon {
-  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-success-start) 0%,
+    var(--bx-gradient-success-end) 100%
+  );
   color: white;
 }
 
 .stat-icon.busy-icon {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
   color: white;
 }
 
@@ -157,14 +165,14 @@ defineProps<{ summary: CapacitySummary }>();
 
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 4px;
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
   line-height: 1.2;
 }
 </style>

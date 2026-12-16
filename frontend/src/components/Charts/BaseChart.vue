@@ -81,8 +81,8 @@ const initChart = () => {
   chartInstance.setOption(defaultOption.value);
   chartInstance.showLoading({
     text: t('components.charts.baseChart.loading'),
-    color: '#409EFF',
-    textColor: '#000',
+    color: '#4f46e5',
+    textColor: '#0f172a',
     maskColor: 'rgba(255, 255, 255, 0.8)',
   });
   chartInstance.on('click', params => emit('click', params));

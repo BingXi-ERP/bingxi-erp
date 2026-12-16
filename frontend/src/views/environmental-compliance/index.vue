@@ -23,7 +23,7 @@
             <el-table-column prop="status" label="状态" width="100">
               <template #default="{ row }">
                 <el-tag :type="row.status === 'active' ? 'success' : 'info'">{{
-                  row.status
+                  $t(statusLabelKey(row.status))
                 }}</el-tag>
               </template>
             </el-table-column>
@@ -158,6 +158,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { computed, reactive, ref, toRef, onMounted } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';

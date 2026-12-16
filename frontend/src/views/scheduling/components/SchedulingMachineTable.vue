@@ -261,7 +261,7 @@ const onFilterChange = (v: string) => {
 .card-header span {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .header-ops {

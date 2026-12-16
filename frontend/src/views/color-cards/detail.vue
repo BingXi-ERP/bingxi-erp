@@ -11,7 +11,7 @@
         <div class="card-header">
           <div>
             <h2 style="margin: 0">{{ card?.card_name }}</h2>
-            <div style="color: #909399; margin-top: 4px">
+            <div style="color: var(--bx-text-secondary); margin-top: 4px">
               <span>{{ card?.card_no }}</span>
               <el-divider direction="vertical" />
               <el-tag size="small" :type="COLOR_CARD_STATUS_COLORS[card?.status || ''] as TagType">
@@ -650,7 +650,7 @@ const newItem = ref<Partial<ColorItemInfo>>({
   rgb_r: 0,
   rgb_g: 0,
   rgb_b: 0,
-  hex_value: '#000000',
+  hex_value: '#0f172a',
 });
 
 const showImportDialog = ref(false);
@@ -794,7 +794,7 @@ const handleAddItem = async () => {
       rgb_r: 0,
       rgb_g: 0,
       rgb_b: 0,
-      hex_value: '#000000',
+      hex_value: '#0f172a',
     };
     loadData();
   } finally {
@@ -855,7 +855,7 @@ const handleBatchImport = async () => {
         rgb_r: parseInt(parts[2] || '0'),
         rgb_g: parseInt(parts[3] || '0'),
         rgb_b: parseInt(parts[4] || '0'),
-        hex_value: parts[5] || '#000000',
+        hex_value: parts[5] || '#0f172a',
       };
     });
     // v11 批次 173 P2-1 修复：const res: any 改为 as 具体类型

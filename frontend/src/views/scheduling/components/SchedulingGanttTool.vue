@@ -157,7 +157,7 @@ const onDateChange = (v: [Date, Date] | null) => {
 .header-left h2 {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 
@@ -202,7 +202,7 @@ const onDateChange = (v: [Date, Date] | null) => {
 }
 
 .stat-icon.task-icon {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
   color: white;
 }
 
@@ -227,19 +227,19 @@ const onDateChange = (v: [Date, Date] | null) => {
 
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 4px;
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
   line-height: 1.2;
 }
 
 .range-text {
   font-size: 14px !important;
-  color: #606266 !important;
+  color: var(--bx-text-regular) !important;
 }
 </style>

@@ -1018,7 +1018,7 @@ onMounted(() => {
 <style scoped>
 .print-targets-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -1030,7 +1030,7 @@ onMounted(() => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 .header-actions {
@@ -1051,17 +1051,17 @@ onMounted(() => {
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .paper-number {
   width: 140px;
 }
 .paper-unit {
   margin: 0 12px 0 6px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .paper-hint {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 12px;
 }
 .paper-fields {
@@ -1078,11 +1078,11 @@ onMounted(() => {
 .bluetooth-title {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .bluetooth-description {
   margin: 0 0 12px;
-  color: #606266;
+  color: var(--bx-text-regular);
   font-size: 14px;
   line-height: 1.6;
 }

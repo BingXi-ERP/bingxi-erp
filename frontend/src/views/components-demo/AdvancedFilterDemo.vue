@@ -128,7 +128,7 @@ const handleLogicChange = (_groupIndex: number, _logic: 'AND' | 'OR', filters: F
 }
 
 .result-card pre {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 16px;
   border-radius: 4px;
   overflow-x: auto;

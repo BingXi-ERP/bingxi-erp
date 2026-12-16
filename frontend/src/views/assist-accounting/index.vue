@@ -605,7 +605,7 @@ loadDimensions();
 
 .records-mobile .card-item,
 .summary-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -621,7 +621,7 @@ loadDimensions();
 
 .records-mobile .card-fields dt,
 .summary-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -643,7 +643,7 @@ loadDimensions();
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .records-mobile .card-actions .el-button {

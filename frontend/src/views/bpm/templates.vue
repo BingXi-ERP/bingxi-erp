@@ -44,7 +44,7 @@
                   }}</el-dropdown-item>
                   <el-dropdown-item
                     divided
-                    style="color: #f56c6c"
+                    style="color: var(--bx-color-danger)"
                     @click="handleDeleteTemplate(template)"
                     >{{ $t('bpm.templates.card.deleteTemplate') }}</el-dropdown-item
                   >
@@ -417,7 +417,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 <style scoped>
 .bpm-templates-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .bpm-templates-page--phone {
@@ -432,7 +432,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 .header-left .page-title {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 12px 0;
 }
 .filter-card {
@@ -470,26 +470,38 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
   color: white;
 }
 .icon-sales {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
 }
 .icon-purchase {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
 }
 .icon-finance {
-  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-success-start) 0%,
+    var(--bx-gradient-success-end) 100%
+  );
 }
 .icon-hr {
   background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
 }
 .icon-production {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 .icon-common {
   background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
 }
 .template-actions {
   cursor: pointer;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .template-body {
   margin-bottom: 16px;
@@ -497,12 +509,12 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 .template-name {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 8px 0;
 }
 .template-desc {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin: 0 0 12px 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -516,18 +528,18 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 }
 .usage-count {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .template-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 .template-time {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--bx-text-placeholder);
 }
 .pagination-wrapper {
   display: flex;
@@ -601,7 +613,7 @@ const handleDeleteTemplate = async (row: ProcessTemplate) => {
 .process-preview h4 {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 8px 0;
 }
 .node-preview-scroll {

@@ -13,9 +13,9 @@
         <div class="tracking-header">
           <div>
             <h2>{{ t('customOrders.tracking.title') }} - {{ timeline.order_no }}</h2>
-            <el-tag :type="customOrderStatusTagType(timeline.current_status)">
+            <StatusTag :color-key="customOrderStatusColor(timeline.current_status)">
               {{ getStatusLabel(timeline.current_status) }}
-            </el-tag>
+            </StatusTag>
           </div>
           <el-button @click="$router.push(`/custom-orders/${orderId}`)">
             {{ t('customOrders.tracking.buttonDetail') }}
@@ -28,11 +28,11 @@
               <span>{{ node.node_type }}</span>
             </div>
             <div>
-              <el-tag
+              <StatusTag
                 :style="{ borderColor: getBarColor(node.status), color: getBarColor(node.status) }"
               >
                 {{ getNodeStatusText(node.status) }}
-              </el-tag>
+              </StatusTag>
             </div>
             <p v-if="node.actual_start_date">
               {{ t('customOrders.tracking.labelActual') }}：{{
@@ -70,12 +70,12 @@
             >
             <!-- 标签配色与文案唯一来源 utils/custom-order-status（TagType 函数对
                  词表外脏值抛错，禁止旧 `STATUS_COLORS[...] || 'info'` 兜底掩盖） -->
-            <el-tag
-              :type="customOrderStatusTagType(timeline.current_status)"
+            <StatusTag
+              :color-key="customOrderStatusColor(timeline.current_status)"
               style="margin-left: 12px"
             >
               {{ getStatusLabel(timeline.current_status) }}
-            </el-tag>
+            </StatusTag>
           </div>
           <el-button @click="$router.push(`/custom-orders/${orderId}`)">{{
             t('customOrders.tracking.buttonDetail')
@@ -140,7 +140,7 @@
                 })
               }}
             </p>
-            <p style="font-size: 12px; color: #909399">
+            <p style="font-size: 12px; color: var(--bx-text-secondary)">
               {{ t('customOrders.tracking.labelOperator', { operator: log.operator_id || '-' }) }}
             </p>
           </el-card>
@@ -158,6 +158,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -170,7 +171,7 @@ import type {
 } from '@/api/custom-order';
 // 订单状态词表唯一权威在 utils/custom-order-status.ts（与后端 custom_order::ALL 11 态逐字符同源）：
 // 视图不手写第二套 map，也不按下标取派生表（未知 token 会静默返回 undefined，等同兜底）
-import { customOrderStatusLabelKey, customOrderStatusTagType } from '@/utils/custom-order-status';
+import { customOrderStatusLabelKey, customOrderStatusColor } from '@/utils/custom-order-status';
 import { logAuxLoadFailure } from '@/utils/logger';
 
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -232,12 +233,12 @@ const getNodeStatusText = (s: string): string => {
 
 function getBarColor(s: string) {
   const map: Record<string, string> = {
-    pending: '#909399',
-    in_progress: '#409eff',
-    completed: '#67c23a',
-    blocked: '#f56c6c',
+    pending: '#64748b',
+    in_progress: '#4f46e5',
+    completed: '#059669',
+    blocked: '#dc2626',
   };
-  return map[s] || '#909399';
+  return map[s] || '#64748b';
 }
 
 function getLogColor(action: string) {
@@ -303,10 +304,10 @@ onMounted(loadData);
 }
 .gantt-label .node-type {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .gantt-bar-wrapper {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   border-radius: 4px;
   height: 32px;
   position: relative;
@@ -323,7 +324,7 @@ onMounted(loadData);
 }
 .gantt-time {
   font-size: 12px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 @media (max-width: 768px) {
   .custom-order-tracking {

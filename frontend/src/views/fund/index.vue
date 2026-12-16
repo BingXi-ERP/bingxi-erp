@@ -39,7 +39,7 @@ const activeTab = ref('account');
 <style scoped>
 .fund-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 :deep(.header-card) {
@@ -47,11 +47,11 @@ const activeTab = ref('account');
 }
 :deep(.header-content h2) {
   margin: 0 0 8px 0;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 :deep(.header-content p) {
   margin: 0;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 :deep(.table-card) {
   margin-bottom: 20px;
@@ -67,21 +67,21 @@ const activeTab = ref('account');
   justify-content: flex-end;
 }
 :deep(.balance-positive) {
-  color: #67c23a;
+  color: var(--bx-color-success);
   font-weight: 500;
 }
 :deep(.balance-frozen) {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
   font-weight: 500;
 }
 :deep(.balance-available) {
-  color: #409eff;
+  color: var(--bx-color-primary);
   font-weight: 500;
 }
 :deep(.balance-hint) {
   margin-top: 8px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 
 @media (max-width: 767px) {

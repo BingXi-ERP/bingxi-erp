@@ -140,7 +140,7 @@ const trendText = (trend: number | null): string =>
 
 .order-icon {
   background: #e6f7ff;
-  color: #1890ff;
+  color: #4f46e5;
 }
 
 .amount-icon {
@@ -164,14 +164,14 @@ const trendText = (trend: number | null): string =>
 
 .stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--bx-text-regular);
   margin-bottom: 5px;
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--bx-text-primary);
 }
 
 .stat-trend {
@@ -190,6 +190,6 @@ const trendText = (trend: number | null): string =>
 /* 环比不可比时的中性档：既不绿也不红，避免把"无数据"读成"下跌"；
    取色沿用本组件统计标签既用的中性灰，保证 12px 文本对白底达 WCAG AA 对比度 */
 .stat-trend.none {
-  color: #666;
+  color: var(--bx-text-regular);
 }
 </style>

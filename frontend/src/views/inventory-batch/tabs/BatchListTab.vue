@@ -111,17 +111,17 @@
               <div class="field">
                 <dt>{{ t('inventoryBatch.batchListTab.colStockStatus') }}</dt>
                 <dd>
-                  <el-tag :type="stockStatusTagType(row.stock_status)">
+                  <StatusTag :type="stockStatusTagType(row.stock_status)">
                     {{ row.stock_status }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
                 <dt>{{ t('inventoryBatch.batchListTab.colQualityStatus') }}</dt>
                 <dd>
-                  <el-tag :type="qualityStatusTagType(row.quality_status)">
+                  <StatusTag :type="qualityStatusTagType(row.quality_status)">
                     {{ row.quality_status }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -217,7 +217,9 @@
           width="100"
         >
           <template #default="{ row }">
-            <el-tag :type="stockStatusTagType(row.stock_status)">{{ row.stock_status }}</el-tag>
+            <StatusTag :type="stockStatusTagType(row.stock_status)">{{
+              row.stock_status
+            }}</StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -226,9 +228,9 @@
           width="100"
         >
           <template #default="{ row }">
-            <el-tag :type="qualityStatusTagType(row.quality_status)">
+            <StatusTag :type="qualityStatusTagType(row.quality_status)">
               {{ row.quality_status }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -348,6 +350,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import StatusTag from '@/components/StatusTag.vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ref, reactive, computed } from 'vue';
@@ -599,7 +602,7 @@ defineExpose({ fetchBatches });
 }
 
 .batch-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -613,7 +616,7 @@ defineExpose({ fetchBatches });
 }
 
 .batch-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -633,7 +636,7 @@ defineExpose({ fetchBatches });
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .batch-mobile .card-actions .el-button {

@@ -51,9 +51,9 @@
               <div class="field">
                 <dt>{{ t('quality.defectTab.colProcessed') }}</dt>
                 <dd>
-                  <el-tag :type="handlingStatusTagType(row.handling_status)" size="small">
+                  <StatusTag :type="handlingStatusTagType(row.handling_status)" size="small">
                     {{ handlingStatusLabel(row.handling_status) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
             </dl>
@@ -118,9 +118,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="handlingStatusTagType(row.handling_status)" size="small">
+            <StatusTag :type="handlingStatusTagType(row.handling_status)" size="small">
               {{ handlingStatusLabel(row.handling_status) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column :label="t('quality.defectTab.colActions')" width="120" fixed="right">
@@ -191,6 +191,7 @@
 
 <script setup lang="ts">
 import { computed, ref, reactive, onMounted } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -345,7 +346,7 @@ defineExpose({ fetchDefects });
 }
 
 .defect-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -359,7 +360,7 @@ defineExpose({ fetchDefects });
 }
 
 .defect-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -379,7 +380,7 @@ defineExpose({ fetchDefects });
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .defect-mobile .card-actions .el-button {

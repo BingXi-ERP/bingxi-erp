@@ -46,7 +46,7 @@
         <el-table-column prop="status" :label="t('common.status')" width="110" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status as FlowCardStatus] ?? 'info'">
-              {{ statusTextMap[row.status as FlowCardStatus] ?? row.status }}
+              {{ statusTextMap[row.status as FlowCardStatus] ?? '未知状态' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -200,7 +200,7 @@
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('common.status')">
           <el-tag :type="statusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? detailRow.status }}
+            {{ statusTextMap[detailRow.status] ?? '未知状态' }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item :label="t('flowCards.index.colProduct')">{{

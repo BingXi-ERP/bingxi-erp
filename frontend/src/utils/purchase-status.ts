@@ -92,3 +92,37 @@ export function purchaseStatusTagType(status: string | undefined | null): Purcha
   const normalized = normalizePurchaseOrderStatus(status);
   return normalized ? PURCHASE_STATUS_TAG_TYPES[normalized] : 'info';
 }
+
+/** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
+export type purchaseStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
+export const PURCHASE_STATUS_COLORS: Record<string, purchaseStateColor> = {
+  DRAFT: 'draft',
+  PENDING_APPROVAL: 'pending',
+  SUBMITTED: 'active',
+  PARTIAL_RECEIVED: 'shipped',
+  COMPLETED: 'success',
+  CLOSED: 'neutral',
+  REJECTED: 'danger',
+  CANCELLED: 'neutral',
+};
+export function purchaseStatusColor(status: string | undefined): purchaseStateColor {
+  const key = status ?? '';
+  return (
+    PURCHASE_STATUS_COLORS[key] ??
+    PURCHASE_STATUS_COLORS[key.toUpperCase()] ??
+    PURCHASE_STATUS_COLORS[key.toLowerCase()] ??
+    'draft'
+  );
+}

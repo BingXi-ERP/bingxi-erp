@@ -54,7 +54,7 @@
         <el-table-column prop="status" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="refundDeclarationStatusTagMap[row.status] ?? 'info'">
-              {{ statusTextMap[row.status] ?? row.status }}
+              {{ statusTextMap[row.status] ?? '未知状态' }}
             </el-tag>
           </template>
         </el-table-column>

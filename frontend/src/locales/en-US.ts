@@ -171,6 +171,30 @@ export default {
     },
   },
   common: {
+    statusLabels: {
+      draft: 'Draft',
+      pending: 'Pending',
+      confirmed: 'Confirmed',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      submitted: 'Submitted',
+      active: 'Active',
+      locked: 'Locked',
+      released: 'Released',
+      qualified: 'Qualified',
+      unqualified: 'Unqualified',
+      normal: 'Normal',
+      scrapped: 'Scrapped',
+      deleted: 'Deleted',
+      partial_received: 'Partially Received',
+      in_review: 'In Review',
+      shipped: 'Shipped',
+      closed: 'Closed',
+      failed: 'Failed',
+      unknown: 'Unknown status',
+    },
     offlineBannerTitle: 'Network Disconnected',
     offlineBannerDescription:
       'You are offline. Data may not be up to date. Reconnect will resume automatically.',
@@ -13870,6 +13894,7 @@ export default {
       cancelled: 'Cancelled',
     },
     receipt: {
+      statusLabels: { confirmed: 'Confirmed' },
       measuredTitle: 'Rolled measured values (data source of the finished-fabric stock-in label)',
       measured: {
         weight: 'Weight (kg)',

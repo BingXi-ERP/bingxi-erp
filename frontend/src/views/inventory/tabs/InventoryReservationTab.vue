@@ -37,7 +37,9 @@
             <div class="field">
               <dt>{{ t('common.status') }}</dt>
               <dd>
-                <el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag>
+                <el-tag size="small" :type="statusType(row.status)">{{
+                  t(statusLabelKey(row.status))
+                }}</el-tag>
               </dd>
             </div>
             <div class="field">
@@ -94,7 +96,9 @@
       </el-table-column>
       <el-table-column prop="status" :label="t('common.status')" width="100">
         <template #default="{ row }">
-          <el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag>
+          <el-tag size="small" :type="statusType(row.status)">{{
+            t(statusLabelKey(row.status))
+          }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="notes" :label="t('inventory.reservation.remark')" min-width="150" />
@@ -135,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -232,7 +237,7 @@ onMounted(() => {
 }
 
 .reservation-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -246,7 +251,7 @@ onMounted(() => {
 }
 
 .reservation-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -262,7 +267,7 @@ onMounted(() => {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .reservation-mobile .card-actions .el-button {

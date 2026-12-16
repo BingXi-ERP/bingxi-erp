@@ -249,18 +249,18 @@ defineExpose({ confirmDialogVisible, progressDialogVisible });
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8ebef 100%);
+  background: linear-gradient(135deg, var(--bx-bg-subtle) 0%, #e8ebef 100%);
   border-radius: 8px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--bx-border-base);
 }
 
 .selected-info {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 
 .selected-info strong {
-  color: #409eff;
+  color: var(--bx-color-primary);
   font-size: 16px;
 }
 
@@ -276,6 +276,6 @@ defineExpose({ confirmDialogVisible, progressDialogVisible });
 .progress-text {
   margin-top: 16px;
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 </style>

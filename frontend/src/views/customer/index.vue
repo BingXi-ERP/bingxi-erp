@@ -760,7 +760,7 @@ onMounted(() => {
 
 .customer-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -772,7 +772,7 @@ onMounted(() => {
 .header-left .page-title {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 12px 0;
 }
 .header-actions {
@@ -795,11 +795,11 @@ onMounted(() => {
   margin-right: 4px;
 }
 .no-tags {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 12px;
 }
 .cell-load-failed {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-size: 12px;
 }
 </style>

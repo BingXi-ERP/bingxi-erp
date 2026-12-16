@@ -57,7 +57,7 @@ const activeTab = ref('subject');
 <style scoped>
 .finance-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 :deep(.page-header) {
@@ -69,7 +69,7 @@ const activeTab = ref('subject');
 :deep(.page-title) {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 :deep(.filter-card) {
@@ -87,7 +87,7 @@ const activeTab = ref('subject');
   font-weight: 500;
 }
 :deep(.text-red) {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 @media (max-width: 767px) {

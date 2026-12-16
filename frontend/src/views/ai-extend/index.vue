@@ -43,11 +43,11 @@ const applyRateText = computed(() => {
   return `${((summary.value.process_optimization?.apply_rate ?? 0) * 100).toFixed(1)}%`;
 });
 const applyRateColor = computed(() => {
-  if (!summary.value) return '#909399';
+  if (!summary.value) return '#64748b';
   const r = summary.value.process_optimization?.apply_rate ?? 0;
-  if (r >= 0.6) return '#67c23a';
-  if (r >= 0.3) return '#e6a23c';
-  return '#f56c6c';
+  if (r >= 0.6) return '#059669';
+  if (r >= 0.3) return '#d97706';
+  return '#dc2626';
 });
 </script>
 
@@ -115,7 +115,7 @@ const applyRateColor = computed(() => {
           <div
             class="kpi-value"
             :style="{
-              color: (summary.quality_prediction?.unacknowledged ?? 0) > 0 ? '#f56c6c' : '#67c23a',
+              color: (summary.quality_prediction?.unacknowledged ?? 0) > 0 ? '#dc2626' : '#059669',
             }"
           >
             {{ summary.quality_prediction?.unacknowledged ?? 0 }}
@@ -132,7 +132,10 @@ const applyRateColor = computed(() => {
           class="action-card"
           @click="router.push('/ai-extend?workspace_tab=process-optimization')"
         >
-          <div class="action-icon" style="background: #ecf5ff; color: #409eff">
+          <div
+            class="action-icon"
+            style="background: var(--bx-color-primary-light); color: var(--bx-color-primary)"
+          >
             <el-icon :size="32"><MagicStick /></el-icon>
           </div>
           <div class="action-body">
@@ -147,7 +150,10 @@ const applyRateColor = computed(() => {
           class="action-card"
           @click="router.push('/ai-extend?workspace_tab=quality-prediction')"
         >
-          <div class="action-icon" style="background: #fef0f0; color: #f56c6c">
+          <div
+            class="action-icon"
+            style="background: var(--bx-color-danger); color: var(--bx-color-danger)"
+          >
             <el-icon :size="32"><DataAnalysis /></el-icon>
           </div>
           <div class="action-body">
@@ -162,7 +168,10 @@ const applyRateColor = computed(() => {
           class="action-card"
           @click="router.push('/ai-extend/process-detail/1')"
         >
-          <div class="action-icon" style="background: #f0f9eb; color: #67c23a">
+          <div
+            class="action-icon"
+            style="background: var(--bx-color-success); color: var(--bx-color-success)"
+          >
             <el-icon :size="32"><Document /></el-icon>
           </div>
           <div class="action-body">
@@ -304,7 +313,7 @@ const applyRateColor = computed(() => {
                       <el-tag
                         :style="{
                           background: RISK_LEVEL_COLORS[row.risk_level],
-                          color: '#fff',
+                          color: '#f8fafc',
                           border: 'none',
                         }"
                         size="small"
@@ -362,7 +371,7 @@ const applyRateColor = computed(() => {
                 <el-tag
                   :style="{
                     background: RISK_LEVEL_COLORS[row.risk_level],
-                    color: '#fff',
+                    color: '#f8fafc',
                     border: 'none',
                   }"
                   size="small"
@@ -463,7 +472,7 @@ const applyRateColor = computed(() => {
 .page-header h2 {
   margin: 0;
   font-size: 20px;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .header-right {
   display: flex;
@@ -478,17 +487,17 @@ const applyRateColor = computed(() => {
 }
 .kpi-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .kpi-value {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 8px 0;
 }
 .kpi-extra {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .actions-row {
   margin-bottom: 0;
@@ -517,12 +526,12 @@ const applyRateColor = computed(() => {
 .action-title {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin-bottom: 4px;
 }
 .action-desc {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .latest-row {
   margin-bottom: 0;

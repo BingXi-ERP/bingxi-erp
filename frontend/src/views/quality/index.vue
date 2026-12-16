@@ -736,7 +736,7 @@ provide('qualityActions', {
 <style scoped>
 .quality-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -748,7 +748,7 @@ provide('qualityActions', {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 </style>

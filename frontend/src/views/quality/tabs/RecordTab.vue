@@ -383,7 +383,7 @@ const handlePrint = () => {
   const totalCount = data.value.length;
   printWindow.document
     .write(`<html><head><meta charset="utf-8"><title>${t('quality.recordTab.print.title')}</title>
-    <style>@media print{@page{size:landscape;}}body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;}h1{text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid #333;padding:6px 8px;}th{background:#f5f5f5;}.meta{text-align:center;color:#666;font-size:12px;}</style></head><body>
+    <style>@media print{@page{size:landscape;}}body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;}h1{text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid var(--bx-text-primary);padding:6px 8px;}th{background:var(--bx-bg-subtle);}.meta{text-align:center;color:var(--bx-text-regular);font-size:12px;}</style></head><body>
     <h1>${t('quality.recordTab.print.headerTitle')}</h1><div class="meta">${t('quality.recordTab.print.dateLabel')}: ${printDate} | ${t('quality.recordTab.print.totalLabel')} ${totalCount} ${t('quality.recordTab.print.totalUnit')}</div>
     <table><thead><tr><th>${t('quality.recordTab.print.colRecordNo')}</th><th>${t('quality.recordTab.print.colInspectionType')}</th><th>${t('quality.recordTab.print.colProduct')}</th><th>${t('quality.recordTab.print.colBatchNo')}</th><th>${t('quality.recordTab.print.colInspectionDate')}</th><th>${t('quality.recordTab.print.colInspector')}</th><th>${t('quality.recordTab.print.colResult')}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
   printWindow.document.close();
@@ -415,7 +415,7 @@ defineExpose({ fetchRecords: refresh });
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .header-actions {
   display: flex;
@@ -429,7 +429,7 @@ defineExpose({ fetchRecords: refresh });
 }
 
 .record-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -443,7 +443,7 @@ defineExpose({ fetchRecords: refresh });
 }
 
 .record-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -463,7 +463,7 @@ defineExpose({ fetchRecords: refresh });
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .record-mobile .card-actions .el-button {

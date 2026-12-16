@@ -67,7 +67,7 @@ defineEmits<{
   gap: 16px;
 }
 .grid-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 6px;
   overflow: hidden;
   cursor: pointer;
@@ -98,7 +98,7 @@ defineEmits<{
   font-size: 14px;
 }
 .name {
-  color: #606266;
+  color: var(--bx-text-regular);
   font-size: 12px;
   margin-top: 2px;
 }
@@ -107,11 +107,11 @@ defineEmits<{
   justify-content: space-between;
   margin-top: 6px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .actions {
   padding: 4px 8px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
   text-align: right;
 }
 </style>

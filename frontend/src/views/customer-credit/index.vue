@@ -61,8 +61,8 @@
                   <span
                     :style="{
                       color: isAvailableCreditPositive(row.available_credit)
-                        ? '#67c23a'
-                        : '#f56c6c',
+                        ? '#059669'
+                        : '#dc2626',
                     }"
                   >
                     {{ row.available_credit }}
@@ -191,7 +191,7 @@
               :style="{
                 // 先经 isAvailableCreditPositive 按 Decimal 线形态归一再比较，
                 // 不在模板里对字符串做裸比较（缺键与脏串两态见该函数注释）。
-                color: isAvailableCreditPositive(row.available_credit) ? '#67c23a' : '#f56c6c',
+                color: isAvailableCreditPositive(row.available_credit) ? '#059669' : '#dc2626',
               }"
             >
               {{ row.available_credit }}
@@ -737,7 +737,7 @@ onMounted(() => {
 }
 
 .credit-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -751,7 +751,7 @@ onMounted(() => {
 }
 
 .credit-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -771,7 +771,7 @@ onMounted(() => {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .credit-mobile .card-actions .el-button {

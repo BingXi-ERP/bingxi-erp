@@ -32,7 +32,7 @@ const selectedPlan = ref<BudgetPlan | null>(null);
 <style scoped>
 .budget-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 :deep(.page-header) {
@@ -45,7 +45,7 @@ const selectedPlan = ref<BudgetPlan | null>(null);
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 :deep(.filter-card) {
   margin-bottom: 20px;

@@ -713,7 +713,7 @@ onMounted(() => {
 <style scoped>
 .detail-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -725,7 +725,7 @@ onMounted(() => {
 .header-left .page-title {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0 0 12px 0;
 }
 .header-actions {
@@ -761,8 +761,8 @@ onMounted(() => {
   height: 60px;
   line-height: 60px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
+  color: var(--bx-bg-base);
   font-size: 28px;
   font-weight: 700;
 }
@@ -781,12 +781,12 @@ onMounted(() => {
 }
 .rfm-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .rfm-value {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .address-list {
@@ -807,11 +807,11 @@ onMounted(() => {
 }
 .addr-name {
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .addr-phone {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
   margin-bottom: 4px;
 }
 .pii-reveal-btn {
@@ -819,7 +819,7 @@ onMounted(() => {
 }
 .addr-detail {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 
 .contacts-mobile .card-list {
@@ -829,7 +829,7 @@ onMounted(() => {
 }
 
 .contacts-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -843,7 +843,7 @@ onMounted(() => {
 }
 
 .contacts-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -863,7 +863,7 @@ onMounted(() => {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .contacts-mobile .card-actions .el-button {

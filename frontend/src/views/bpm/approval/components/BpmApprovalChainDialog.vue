@@ -96,20 +96,20 @@ const getNodeTypeNameFmt = (type: string) => {
   gap: 16px;
   padding: 16px;
   border-radius: 8px;
-  border: 2px solid #e4e7ed;
-  background: #fff;
+  border: 2px solid var(--bx-border-light);
+  background: var(--bx-bg-base);
   width: 100%;
 }
 .chain-node.status-approved {
-  border-color: #67c23a;
-  background: #f0f9eb;
+  border-color: var(--bx-color-success);
+  background: var(--bx-color-success);
 }
 .chain-node.status-rejected {
-  border-color: #f56c6c;
-  background: #fef0f0;
+  border-color: var(--bx-color-danger);
+  background: var(--bx-color-danger);
 }
 .chain-node.status-skipped {
-  border-color: #909399;
+  border-color: var(--bx-text-secondary);
   background: #f4f4f5;
   opacity: 0.7;
 }
@@ -117,7 +117,7 @@ const getNodeTypeNameFmt = (type: string) => {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #409eff;
+  background: var(--bx-color-primary);
   color: white;
   display: flex;
   align-items: center;
@@ -126,10 +126,10 @@ const getNodeTypeNameFmt = (type: string) => {
   flex-shrink: 0;
 }
 .chain-node.status-approved .node-order {
-  background: #67c23a;
+  background: var(--bx-color-success);
 }
 .chain-node.status-rejected .node-order {
-  background: #f56c6c;
+  background: var(--bx-color-danger);
 }
 .node-content {
   flex: 1;
@@ -137,38 +137,38 @@ const getNodeTypeNameFmt = (type: string) => {
 .node-name {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .node-type {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-top: 4px;
 }
 .node-approver {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
   margin-top: 8px;
 }
 .node-time {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-top: 4px;
 }
 .node-comment {
   font-size: 14px;
-  color: #409eff;
+  color: var(--bx-color-primary);
   margin-top: 8px;
   padding: 8px;
-  background: #ecf5ff;
+  background: var(--bx-color-primary-light);
   border-radius: 4px;
 }
 .node-duration {
   font-size: 12px;
-  color: #e6a23c;
+  color: var(--bx-color-warning);
   margin-top: 4px;
 }
 .chain-arrow {
-  color: #c0c4cc;
+  color: var(--bx-text-placeholder);
   padding: 4px 0;
 }
 </style>

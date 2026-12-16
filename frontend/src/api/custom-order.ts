@@ -39,7 +39,7 @@ export const ISSUE_SEVERITY_COLORS: { [key: string]: string } = {
   low: 'info',
   medium: 'warning',
   high: 'danger',
-  critical: '#f56c6c',
+  critical: '#dc2626',
 };
 
 export const AFTER_SALES_TYPE: Record<string, string> = {

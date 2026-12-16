@@ -26,7 +26,9 @@
           {{ order?.customer_name }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.status')">
-          <el-tag size="small" :type="salesStatusTagType(order?.status)">{{ statusLabel }}</el-tag>
+          <StatusTag size="small" :color-key="salesStatusColor(order?.status)">{{
+            statusLabel
+          }}</StatusTag>
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.orderDate')">
           {{ order?.order_date?.slice(0, 10) }}
@@ -170,13 +172,14 @@
 
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { getSalesOrderById, type SalesOrder } from '@/api/sales';
 import {
   SALES_ORDER_CONVERTIBLE_TO_CONTRACT_STATUSES,
   salesStatusLabelKey,
-  salesStatusTagType,
+  salesStatusColor,
 } from '@/utils/sales-status';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { useUserStore } from '@/store/user';
@@ -239,7 +242,7 @@ onMounted(async () => {
 <style scoped>
 .order-detail-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -250,7 +253,7 @@ onMounted(async () => {
 }
 .page-title {
   font-size: 20px;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 .header-actions {
@@ -274,7 +277,7 @@ onMounted(async () => {
 }
 
 .items-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -288,7 +291,7 @@ onMounted(async () => {
 }
 
 .items-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 

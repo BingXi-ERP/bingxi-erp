@@ -669,7 +669,7 @@ const handlePrintInvoices = async () => {
     header: t('apModule.invoice.printHeader'),
     style: 'padding: 20px; font-size: 14px;',
     headerStyle: 'font-size: 20px; font-weight: bold; margin-bottom: 20px;',
-    gridHeaderStyle: 'font-weight: bold; background-color: #f5f7fa;',
+    gridHeaderStyle: 'font-weight: bold; background-color: var(--bx-bg-subtle);',
     gridStyle: 'border-collapse: collapse; width: 100%;',
   } as never);
 };
@@ -758,7 +758,7 @@ onMounted(() => {
 }
 
 .invoice-tab {
-  background: #fff;
+  background: var(--bx-bg-base);
   border-radius: 4px;
 }
 .page-header {
@@ -770,7 +770,7 @@ onMounted(() => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 .header-actions {
@@ -781,6 +781,6 @@ onMounted(() => {
   margin-bottom: 20px;
 }
 .text-red {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 </style>

@@ -96,3 +96,40 @@ export function customOrderStatusTagType(status: string | undefined): CustomOrde
   const normalized = normalizeCustomOrderStatus(status);
   return normalized ? CUSTOM_ORDER_STATUS_TAG_TYPES[normalized] : 'info';
 }
+
+/** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
+export type customOrderStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
+export const CUSTOMORDER_STATUS_COLORS: Record<string, customOrderStateColor> = {
+  draft: 'draft',
+  lab_dip: 'info',
+  quotation: 'violet',
+  yarn_purchasing: 'pink',
+  dyeing: 'approved',
+  finishing: 'violet',
+  delivery: 'shipped',
+  after_sales: 'pink',
+  change_pending: 'violet',
+  completed: 'success',
+  cancelled: 'neutral',
+};
+export function customOrderStatusColor(status: string | undefined): customOrderStateColor {
+  const key = status ?? '';
+  return (
+    CUSTOMORDER_STATUS_COLORS[key] ??
+    CUSTOMORDER_STATUS_COLORS[key.toUpperCase()] ??
+    CUSTOMORDER_STATUS_COLORS[key.toLowerCase()] ??
+    'draft'
+  );
+}

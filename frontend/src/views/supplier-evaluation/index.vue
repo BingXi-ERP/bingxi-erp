@@ -158,7 +158,9 @@
               prop="status"
               :label="t('supplierEvaluation.index.column.status')"
               width="100"
-            />
+            >
+              <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+            </el-table-column>
             <el-table-column
               prop="evaluation_method"
               :label="t('supplierEvaluation.index.indicators.label.description')"
@@ -517,6 +519,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';

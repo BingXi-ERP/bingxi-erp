@@ -100,12 +100,12 @@ defineExpose({ validate, setError, clearError, formRef, form, errorMsg });
   text-align: center;
   font-size: 20px;
   margin-bottom: 8px;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .step-desc {
   text-align: center;
-  color: #606266;
+  color: var(--bx-text-regular);
   margin-bottom: 24px;
 }
 
@@ -127,7 +127,7 @@ defineExpose({ validate, setError, clearError, formRef, form, errorMsg });
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
   text-align: center;
   justify-content: center;

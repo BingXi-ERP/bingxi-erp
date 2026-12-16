@@ -659,15 +659,15 @@ const getStatusText = (status: string) => {
 }
 
 .text-danger {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 .text-primary {
-  color: #409eff;
+  color: var(--bx-color-primary);
 }
 
 .text-success {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 
 .el-pagination {

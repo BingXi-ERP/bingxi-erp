@@ -68,9 +68,9 @@
         </el-table-column>
         <el-table-column prop="status" :label="t('portal.orders.columnStatus')" width="120">
           <template #default="{ row }">
-            <el-tag :type="salesStatusTagType(row.status)" size="small">
+            <StatusTag :color-key="salesStatusColor(row.status)" size="small">
               {{ t(salesStatusLabelKey(row.status) ?? 'common.statusUnknown') }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -131,15 +131,12 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { getPortalOrders, type PortalOrder } from '@/api/customer-portal';
-import {
-  SALES_ORDER_STATUSES,
-  salesStatusLabelKey,
-  salesStatusTagType,
-} from '@/utils/sales-status';
+import { SALES_ORDER_STATUSES, salesStatusLabelKey, salesStatusColor } from '@/utils/sales-status';
 import { formatDecimalText } from '@/utils/money';
 import { logger } from '@/utils/logger';
 

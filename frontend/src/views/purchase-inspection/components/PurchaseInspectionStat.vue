@@ -70,7 +70,7 @@ const fmt = (v: number | undefined): string =>
 }
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 10px;
 }
 .stat-value {
@@ -78,12 +78,12 @@ const fmt = (v: number | undefined): string =>
   font-weight: 600;
 }
 .text-warning {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 .text-success {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 .text-danger {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 </style>

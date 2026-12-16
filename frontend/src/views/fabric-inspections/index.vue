@@ -13,7 +13,7 @@
         <el-table-column label="状态" width="110">
           <template #default="{ row }">
             <el-tag :type="statusTag(row.status)">{{
-              INSPECTION_STATUS_LABEL[row.status] ?? row.status
+              INSPECTION_STATUS_LABEL[row.status] ?? '未知状态'
             }}</el-tag>
           </template>
         </el-table-column>
@@ -143,7 +143,9 @@
     <el-dialog v-model="detailVisible" title="验布单详情" width="600">
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item label="验布单号">{{ detailRow.inspection_no }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{ detailRow.status }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{
+          t(statusLabelKey(detailRow.status as string))
+        }}</el-descriptions-item>
         <el-descriptions-item label="缸号">{{ detailRow.dye_lot_no || '-' }}</el-descriptions-item>
         <el-descriptions-item label="色号">{{ detailRow.color_no || '-' }}</el-descriptions-item>
         <el-descriptions-item label="验布日期">{{
@@ -398,6 +400,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import {
@@ -1081,7 +1084,7 @@ onMounted(load);
 .label-scope {
   margin: 0 0 10px;
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .card-header {
   display: flex;

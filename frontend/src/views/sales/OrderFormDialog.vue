@@ -446,14 +446,14 @@ const handleSubmit = async () => {
 }
 .amount {
   font-weight: 600;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 .total-amount {
   font-size: 20px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .total-amount.highlight {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 </style>

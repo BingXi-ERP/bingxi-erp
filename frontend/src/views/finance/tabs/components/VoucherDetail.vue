@@ -116,6 +116,6 @@ void props;
   gap: 16px;
   margin-top: 12px;
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 </style>

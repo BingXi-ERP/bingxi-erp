@@ -1005,11 +1005,11 @@ onMounted(() => {
 .items-tip {
   margin-top: 6px;
   font-size: 12px;
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 .rate-hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   line-height: 1.5;
 }
 .items-edit-tip {

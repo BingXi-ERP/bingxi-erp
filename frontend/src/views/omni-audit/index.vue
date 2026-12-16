@@ -425,7 +425,7 @@ loadStats();
 }
 
 .stat-icon.total {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
   color: white;
 }
 
@@ -435,12 +435,20 @@ loadStats();
 }
 
 .stat-icon.error {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
   color: white;
 }
 
 .stat-icon.avg {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
   color: white;
 }
 
@@ -488,17 +496,17 @@ loadStats();
 }
 
 .status-success {
-  background: #f0f9eb;
-  color: #67c23a;
+  background: var(--bx-color-success);
+  color: var(--bx-color-success);
 }
 
 .status-failed {
-  background: #fef0f0;
-  color: #f56c6c;
+  background: var(--bx-color-danger);
+  color: var(--bx-color-danger);
 }
 
 .payload-pre {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 15px;
   border-radius: 4px;
   font-size: 12px;
@@ -585,10 +593,10 @@ loadStats();
 }
 
 .error-box {
-  background: #fef0f0;
+  background: var(--bx-color-danger);
   padding: 15px;
   border-radius: 4px;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-size: 14px;
 }
 </style>

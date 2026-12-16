@@ -164,6 +164,6 @@ const onVisibleChange = (v: boolean) => {
 <style scoped>
 .amount {
   font-weight: 600;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 </style>

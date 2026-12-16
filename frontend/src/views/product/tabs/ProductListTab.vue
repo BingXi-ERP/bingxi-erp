@@ -488,9 +488,9 @@
         />
         <el-table-column :label="t('exportApprovals.colStatus')" width="110">
           <template #default="{ row }">
-            <el-tag :type="exportApprovalStatusTagType(row.status)" size="small">
+            <StatusTag :type="exportApprovalStatusTagType(row.status)" size="small">
               {{ t(exportApprovalStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column :label="t('common.action')" min-width="180">
@@ -526,6 +526,7 @@
 <script setup lang="ts">
 import { PERMISSIONS } from '@/constants/permissions';
 import { formatCurrency } from '@/utils';
+import StatusTag from '@/components/StatusTag.vue';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { msg } from '@/utils/message';
 // 批次 277：迁移到 useTableApi composable，移除手写分页逻辑
@@ -1159,13 +1160,17 @@ onMounted(() => {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 .stat-card.highlight {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 .stat-card.highlight :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
 }
 .stat-card.warning {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
 }
 .stat-card.warning :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
@@ -1190,30 +1195,38 @@ onMounted(() => {
   justify-content: center;
   font-size: 28px;
   color: white;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 :deep(.stat-icon.total-icon) {
-  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-success-start) 0%,
+    var(--bx-gradient-success-end) 100%
+  );
 }
 :deep(.stat-icon.active-icon),
 :deep(.stat-icon.category-icon) {
   background: rgba(255, 255, 255, 0.2);
 }
 :deep(.stat-icon.price-icon) {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
 }
 :deep(.stat-info) {
   flex: 1;
 }
 :deep(.stat-label) {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 4px;
 }
 :deep(.stat-value) {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
   line-height: 1.2;
 }
 .filter-card {

@@ -61,7 +61,7 @@ defineProps<{
 .card-header span {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .bottleneck-list {
@@ -74,7 +74,7 @@ defineProps<{
   align-items: center;
   justify-content: center;
   padding: 40px 0;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 
 .empty-state .el-icon {
@@ -84,7 +84,7 @@ defineProps<{
 
 .bottleneck-item {
   padding: 12px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--bx-border-lighter);
 }
 
 .bottleneck-item:last-child {
@@ -100,7 +100,7 @@ defineProps<{
 
 .bottleneck-name {
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .bottleneck-info {
@@ -108,6 +108,6 @@ defineProps<{
   flex-direction: column;
   gap: 4px;
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 </style>

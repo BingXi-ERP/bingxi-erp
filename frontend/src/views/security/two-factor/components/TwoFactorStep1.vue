@@ -86,12 +86,12 @@ const emit = defineEmits<{ 'start-setup': [] }>();
   text-align: center;
   font-size: 20px;
   margin-bottom: 8px;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .step-desc {
   text-align: center;
-  color: #606266;
+  color: var(--bx-text-regular);
   margin-bottom: 24px;
 }
 
@@ -100,7 +100,7 @@ const emit = defineEmits<{ 'start-setup': [] }>();
 }
 
 .info-block {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 20px;
   border-radius: 8px;
   margin-bottom: 24px;
@@ -118,12 +118,12 @@ const emit = defineEmits<{ 'start-setup': [] }>();
 
 .info-label {
   font-weight: 500;
-  color: #606266;
+  color: var(--bx-text-regular);
   min-width: 80px;
 }
 
 .info-value {
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .action-row {

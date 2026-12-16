@@ -271,7 +271,7 @@ const columns = computed<ColumnDef<ApprovalTask>[]>(() => [
   align-items: center;
 }
 .overdue {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-weight: 600;
 }
 .bpm-pending-mobile {

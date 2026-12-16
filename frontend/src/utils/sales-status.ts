@@ -94,3 +94,37 @@ export function salesStatusTagType(status: string | undefined): SalesTagType {
   const normalized = normalizeSalesOrderStatus(status);
   return normalized ? SALES_STATUS_TAG_TYPES[normalized] : 'info';
 }
+
+/** 状态色 key（StatusTag 的 bx-state-* class，每状态独立色） */
+export type salesStateColor =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'active'
+  | 'success'
+  | 'shipped'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'violet'
+  | 'pink'
+  | 'neutral';
+export const SALES_STATUS_COLORS: Record<string, salesStateColor> = {
+  draft: 'draft',
+  pending: 'pending',
+  approved: 'approved',
+  partial_shipped: 'violet',
+  shipped: 'shipped',
+  completed: 'success',
+  cancelled: 'neutral',
+  rejected: 'danger',
+};
+export function salesStatusColor(status: string | undefined): salesStateColor {
+  const key = status ?? '';
+  return (
+    SALES_STATUS_COLORS[key] ??
+    SALES_STATUS_COLORS[key.toUpperCase()] ??
+    SALES_STATUS_COLORS[key.toLowerCase()] ??
+    'draft'
+  );
+}

@@ -829,7 +829,7 @@ const handleExport = async () => {
 }
 .period-empty {
   margin: 8px 0 0;
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 12px;
 }
 </style>

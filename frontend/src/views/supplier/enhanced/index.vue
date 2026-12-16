@@ -43,7 +43,7 @@
           {{ supplier.grade || '-' }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('supplier.enhanced.descriptions.status')">
-          <el-tag>{{ supplier.status }}</el-tag>
+          <el-tag>{{ t(statusLabelKey(supplier.status)) }}</el-tag>
         </el-descriptions-item>
       </el-descriptions>
 
@@ -255,7 +255,9 @@
             >
               <template #default="{ row }">{{ fmtAmount(row.total_amount) }}</template>
             </el-table-column>
-            <el-table-column prop="status" :label="t('common.status')" width="110" />
+            <el-table-column prop="status" :label="t('common.status')" width="110">
+              <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+            </el-table-column>
             <el-table-column
               prop="item_count"
               :label="t('supplier.enhanced.history.itemCount')"
@@ -526,6 +528,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { computed, ref, reactive } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';

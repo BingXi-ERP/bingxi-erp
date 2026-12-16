@@ -612,15 +612,15 @@ const sendAnnouncement = async () => {
 
 .notification .notification-list .notification-item {
   padding: 16px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--bx-bg-base);
 }
 
 .notification .notification-list .notification-item.unread {
-  border-left: 4px solid #409eff;
-  background: #f5f7fa;
+  border-left: 4px solid var(--bx-color-primary);
+  background: var(--bx-bg-subtle);
 }
 
 .notification .notification-list .notification-item .item-header {
@@ -632,7 +632,7 @@ const sendAnnouncement = async () => {
 
 .notification .notification-list .notification-item .item-header .item-time {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 
 .notification .notification-list .notification-item .item-title {
@@ -648,12 +648,12 @@ const sendAnnouncement = async () => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #f56c6c;
+  background: var(--bx-color-danger);
   margin-right: 8px;
 }
 
 .notification .notification-list .notification-item .item-content {
-  color: #606266;
+  color: var(--bx-text-regular);
   margin-bottom: 12px;
   cursor: pointer;
   font-size: 14px;
@@ -676,7 +676,7 @@ const sendAnnouncement = async () => {
 }
 
 .notification .notification-detail .detail-info .info-item .label {
-  color: #909399;
+  color: var(--bx-text-secondary);
   min-width: 80px;
 }
 
@@ -685,17 +685,17 @@ const sendAnnouncement = async () => {
 }
 
 .notification .notification-detail .detail-content {
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
   padding-top: 20px;
 }
 
 .notification .notification-detail .detail-content .content-label {
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 8px;
 }
 
 .notification .notification-detail .detail-content .content-text {
   line-height: 1.8;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 </style>

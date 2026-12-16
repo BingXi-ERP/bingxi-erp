@@ -315,9 +315,9 @@ for (const breakpoint of [320, 767, 768, 1280]) {
       expect(field(list[0], ar.payment.paymentDate, 3).text()).toBe('2026-11-10');
       expect(field(list[0], ar.payment.method, 4).text()).toBe('bank_transfer');
       expect(field(list[0], ar.payment.amount, 5).text()).toBe('2,345.67');
-      expect(field(list[0], common.status, 6).text()).toBe('draft');
-      expect(field(list[1], common.status, 6).text()).toBe('confirmed');
-      expect(field(list[2], common.status, 6).text()).toBe('completed');
+      expect(field(list[0], common.status, 6).text()).toBe(common.statusLabels.draft);
+      expect(field(list[1], common.status, 6).text()).toBe(common.statusLabels.confirmed);
+      expect(field(list[2], common.status, 6).text()).toBe(common.statusLabels.completed);
       expect(list[0].findAll('button').map(item => item.text())).toEqual([
         common.edit,
         ar.payment.confirm,

@@ -253,11 +253,11 @@ const handleReset = () => {
 }
 
 .pwd-tips {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   border-radius: 6px;
   padding: 12px 16px;
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 
 .tips-title {

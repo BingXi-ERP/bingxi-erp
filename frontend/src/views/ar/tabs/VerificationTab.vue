@@ -48,7 +48,7 @@
               <dt>{{ t('common.status') }}</dt>
               <dd>
                 <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">
-                  {{ row.status }}
+                  {{ t(statusLabelKey(row.status)) }}
                 </el-tag>
               </dd>
             </div>
@@ -101,7 +101,7 @@
       <el-table-column prop="status" :label="t('common.status')" width="100">
         <template #default="{ row }">
           <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">
-            {{ row.status }}
+            {{ t(statusLabelKey(row.status)) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -212,6 +212,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
 import { formatDecimalSafe } from '@/utils/money';
 import { logger } from '@/utils/logger';

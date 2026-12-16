@@ -83,9 +83,9 @@
               <div class="field">
                 <dt>{{ t('finance.alertTab.columnAlertLevel') }}</dt>
                 <dd>
-                  <el-tag :type="financeAlertLevelTagType(row.alert_level)" size="small">
+                  <StatusTag :type="financeAlertLevelTagType(row.alert_level)" size="small">
                     {{ t(financeAlertLevelLabelKey(row.alert_level)) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -103,9 +103,9 @@
               <div class="field">
                 <dt>{{ t('finance.alertTab.columnStatus') }}</dt>
                 <dd>
-                  <el-tag :type="financeAlertStatusTagType(row.status)" size="small">
+                  <StatusTag :color-key="financeAlertStatusColor(row.status)" size="small">
                     {{ t(financeAlertStatusLabelKey(row.status)) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -181,9 +181,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="financeAlertLevelTagType(row.alert_level)" size="small">
+            <StatusTag :type="financeAlertLevelTagType(row.alert_level)" size="small">
               {{ t(financeAlertLevelLabelKey(row.alert_level)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -235,9 +235,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="financeAlertStatusTagType(row.status)" size="small">
+            <StatusTag :color-key="financeAlertStatusColor(row.status)" size="small">
               {{ t(financeAlertStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -283,17 +283,17 @@
           <div class="field">
             <dt>{{ t('finance.alertTab.columnAlertLevel') }}</dt>
             <dd>
-              <el-tag :type="financeAlertLevelTagType(detail.alert_level)" size="small">
+              <StatusTag :type="financeAlertLevelTagType(detail.alert_level)" size="small">
                 {{ t(financeAlertLevelLabelKey(detail.alert_level)) }}
-              </el-tag>
+              </StatusTag>
             </dd>
           </div>
           <div class="field">
             <dt>{{ t('finance.alertTab.columnStatus') }}</dt>
             <dd>
-              <el-tag :type="financeAlertStatusTagType(detail.status)" size="small">
+              <StatusTag :color-key="financeAlertStatusColor(detail.status)" size="small">
                 {{ t(financeAlertStatusLabelKey(detail.status)) }}
-              </el-tag>
+              </StatusTag>
             </dd>
           </div>
           <div class="field">
@@ -375,6 +375,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
@@ -393,8 +394,8 @@ import {
   financeAlertLevelLabelKey,
   financeAlertLevelTagType,
   financeAlertStatusLabelKey,
-  financeAlertStatusTagType,
   financeAlertTypeLabelKey,
+  financeAlertStatusColor,
 } from '@/utils/finance-alert-status';
 import {
   acknowledgeFinanceAlert,
@@ -567,7 +568,7 @@ onMounted(() => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 .header-actions {
@@ -583,7 +584,7 @@ onMounted(() => {
   margin: 0;
 }
 .alert-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -595,7 +596,7 @@ onMounted(() => {
   padding: 4px 0;
 }
 .alert-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 .alert-mobile .card-fields dd {

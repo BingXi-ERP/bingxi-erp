@@ -104,7 +104,7 @@ onMounted(() => {
 <style scoped>
 .scheduling-gantt {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 

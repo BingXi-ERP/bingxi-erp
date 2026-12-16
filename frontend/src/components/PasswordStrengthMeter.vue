@@ -85,15 +85,15 @@ const color = computed<string>(() => {
   switch (strengthScore.value) {
     case 0:
     case 1:
-      return '#f56c6c'; // 极弱/弱：红
+      return '#dc2626'; // 极弱/弱：红
     case 2:
-      return '#e6a23c'; // 中：橙
+      return '#d97706'; // 中：橙
     case 3:
-      return '#67c23a'; // 强：绿
+      return '#059669'; // 强：绿
     case 4:
-      return '#409eff'; // 极强：蓝
+      return '#4f46e5'; // 极强：蓝
     default:
-      return '#909399';
+      return '#64748b';
   }
 });
 
@@ -160,7 +160,7 @@ void _emit;
   margin: 6px 0 0 0;
   padding-left: 18px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   line-height: 1.6;
 }
 

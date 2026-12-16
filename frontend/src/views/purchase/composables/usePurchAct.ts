@@ -115,7 +115,7 @@ export function usePurchAct(
       header: printTitle,
       style: 'padding: 20px; font-size: 14px;',
       headerStyle: 'font-size: 18px; font-weight: bold; margin-bottom: 20px;',
-      gridHeaderStyle: 'font-weight: bold; background-color: #f5f7fa;',
+      gridHeaderStyle: 'font-weight: bold; background-color: #f1f5f9;',
       gridStyle: 'border-collapse: collapse; width: 100%;',
     });
   };

@@ -34,7 +34,7 @@
     </div>
 
     <div v-if="availableTags.length" style="margin-top: 12px">
-      <span style="font-size: 12px; color: #909399">全局标签库：</span>
+      <span style="font-size: 12px; color: var(--bx-text-secondary)">全局标签库：</span>
       <el-tag
         v-for="tag in availableTags"
         :key="`g-${tag.id}`"
@@ -201,12 +201,12 @@ const handleRemove = async (tagId: number) => {
 
 // 全局标签库管理：新建全局标签（createCrmTag）/ 删除全局标签（deleteCrmTag）
 const createTagVisible = ref(false);
-const globalTagForm = reactive({ name: '', color: '#409EFF', category: '' });
+const globalTagForm = reactive({ name: '', color: '#4f46e5', category: '' });
 const globalTagSubmitting = ref(false);
 
 const openGlobalTagDialog = () => {
   globalTagForm.name = '';
-  globalTagForm.color = '#409EFF';
+  globalTagForm.color = '#4f46e5';
   globalTagForm.category = '';
   createTagVisible.value = true;
 };
@@ -275,7 +275,7 @@ onMounted(() => {
   border: none;
 }
 .no-tags {
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
 }
 </style>

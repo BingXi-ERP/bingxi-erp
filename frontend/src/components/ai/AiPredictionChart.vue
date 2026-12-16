@@ -34,7 +34,7 @@ const trendLabel = computed(() => {
 });
 
 const riskColor = computed(() => {
-  return { low: '#67c23a', medium: '#e6a23c', high: '#f56c6c' }[props.riskLevel];
+  return { low: '#059669', medium: '#d97706', high: '#dc2626' }[props.riskLevel];
 });
 
 // 计算归一化坐标
@@ -100,7 +100,7 @@ const trough = computed(() => {
           :y1="i * 25"
           x2="100"
           :y2="i * 25"
-          stroke="#eee"
+          stroke="#e2e8f0"
           stroke-width="0.2"
         />
         <!-- 折线 -->
@@ -124,7 +124,7 @@ const trough = computed(() => {
 
 <style scoped>
 .ai-prediction-chart {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 8px;
   padding: 16px;
   background: #fafbfc;
@@ -142,7 +142,7 @@ const trough = computed(() => {
 }
 .trend-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .right {
   display: flex;
@@ -153,7 +153,7 @@ const trough = computed(() => {
 }
 .stat-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .stat-value {
   font-size: 20px;
@@ -172,7 +172,7 @@ const trough = computed(() => {
   justify-content: space-between;
   margin-top: 6px;
   font-size: 12px;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 .empty {
   padding: 16px 0;

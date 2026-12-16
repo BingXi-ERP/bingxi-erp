@@ -49,7 +49,9 @@
           <el-table-column prop="quantity" label="数量" width="110" align="right">
             <template #default="{ row }">{{ Number(row.quantity ?? 0).toLocaleString() }}</template>
           </el-table-column>
-          <el-table-column prop="status" label="状态" width="100" />
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="{ row }">{{ $t(statusLabelKey(row.status)) }}</template>
+          </el-table-column>
           <el-table-column label="操作" width="150" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="onEditLot(row)">编辑</el-button>
@@ -165,6 +167,7 @@
 </template>
 
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';

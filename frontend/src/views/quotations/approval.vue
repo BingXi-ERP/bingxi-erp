@@ -267,11 +267,11 @@ onMounted(loadData);
 }
 .meta-text {
   margin-left: 8px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   font-size: 14px;
 }
 .rejection-reason {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 .actions {
   margin-top: 24px;

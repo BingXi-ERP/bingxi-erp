@@ -68,7 +68,7 @@ onMounted(async () => {
 <style scoped>
 .dashboard {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 
@@ -82,7 +82,7 @@ onMounted(async () => {
 .dashboard-title {
   font-size: 28px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 
@@ -96,7 +96,7 @@ onMounted(async () => {
 
 :deep(.el-card__header) {
   padding: 16px 20px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--bx-border-lighter);
 }
 
 :deep(.el-card__body) {

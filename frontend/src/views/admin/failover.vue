@@ -154,12 +154,12 @@ onUnmounted(() => {
 }
 
 .description {
-  color: #606266;
+  color: var(--bx-text-regular);
   line-height: 1.6;
 }
 
 .description code {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 2px 6px;
   border-radius: 3px;
   font-family: 'Courier New', monospace;

@@ -86,9 +86,9 @@
               <div class="field">
                 <dt>{{ t('customOrders.list.colStatus') }}</dt>
                 <dd>
-                  <el-tag :type="customOrderStatusTagType(row.status)">
+                  <StatusTag :color-key="customOrderStatusColor(row.status)">
                     {{ getStatusLabel(row.status) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -156,9 +156,9 @@
         </el-table-column>
         <el-table-column :label="t('customOrders.list.colStatus')" width="120" align="center">
           <template #default="{ row }">
-            <el-tag :type="customOrderStatusTagType(row.status)">
+            <StatusTag :color-key="customOrderStatusColor(row.status)">
               {{ getStatusLabel(row.status) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column :label="t('customOrders.list.colExpectedDelivery')" width="120">
@@ -230,6 +230,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import StatusTag from '@/components/StatusTag.vue';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -240,7 +241,7 @@ import type { CustomOrderListItem } from '@/api/custom-order';
 import {
   CUSTOM_ORDER_STATUSES,
   customOrderStatusLabelKey,
-  customOrderStatusTagType,
+  customOrderStatusColor,
 } from '@/utils/custom-order-status';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
@@ -402,7 +403,7 @@ async function handleCancel(row: CustomOrderListItem) {
 }
 
 .corder-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -416,7 +417,7 @@ async function handleCancel(row: CustomOrderListItem) {
 }
 
 .corder-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -436,7 +437,7 @@ async function handleCancel(row: CustomOrderListItem) {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .corder-mobile .card-actions .el-button {

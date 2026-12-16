@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { statusLabelKey } from '@/utils/status-display';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import { onMounted, ref, computed } from 'vue';
@@ -486,7 +487,9 @@ onMounted(load);
         <el-table-column prop="color_no" label="色号" width="110" />
         <el-table-column prop="fabric_type" label="布类" width="110" />
         <el-table-column prop="dye_type" label="染色类型" width="110" />
-        <el-table-column prop="status" label="状态" width="100" />
+        <el-table-column prop="status" label="状态" width="100">
+          <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
+        </el-table-column>
         <el-table-column prop="applied_at" label="应用时间" min-width="150">
           <template #default="{ row }">{{ row.applied_at || '-' }}</template>
         </el-table-column>
@@ -520,7 +523,7 @@ onMounted(load);
 .primary-value {
   font-size: 20px;
   font-weight: 700;
-  color: #409eff;
+  color: var(--bx-color-primary);
 }
 .mono {
   font-family: 'SFMono-Regular', Consolas, monospace;

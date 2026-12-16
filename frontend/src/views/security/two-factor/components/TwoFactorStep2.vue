@@ -75,12 +75,12 @@ const emit = defineEmits<{ 'copy-secret': [] }>();
   text-align: center;
   font-size: 20px;
   margin-bottom: 8px;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 
 .step-desc {
   text-align: center;
-  color: #606266;
+  color: var(--bx-text-regular);
   margin-bottom: 24px;
 }
 
@@ -95,7 +95,7 @@ const emit = defineEmits<{ 'copy-secret': [] }>();
 .qr-image {
   width: 200px;
   height: 200px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   padding: 10px;
   background: white;
   border-radius: 8px;
@@ -103,7 +103,7 @@ const emit = defineEmits<{ 'copy-secret': [] }>();
 
 .qr-loading {
   text-align: center;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 
 .qr-loading .el-icon {

@@ -50,7 +50,7 @@ describe('库存调拨列表手机端适配契约锁', () => {
     ]) {
       expect(pk, `手机卡缺少字段 ${f}`).toContain(f);
     }
-    expect(pk).toContain('inventoryTransferStatusTagType');
+    expect(pk).toContain('inventoryTransferStatusColor');
     expect(pk).toContain('inventoryTransferStatusLabelKey');
   });
 

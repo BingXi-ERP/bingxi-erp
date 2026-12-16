@@ -43,13 +43,13 @@ const props = defineProps<{
 const levelMeta = (level: ShortageLevelValue): { color: string; className: string } => {
   switch (level) {
     case SHORTAGE_LEVEL.critical:
-      return { color: '#f56c6c', className: 'critical' };
+      return { color: '#dc2626', className: 'critical' };
     case SHORTAGE_LEVEL.severe:
-      return { color: '#e6a23c', className: 'high' };
+      return { color: '#d97706', className: 'high' };
     case SHORTAGE_LEVEL.warning:
-      return { color: '#409eff', className: 'medium' };
+      return { color: '#4f46e5', className: 'medium' };
     case SHORTAGE_LEVEL.normal:
-      return { color: '#909399', className: 'low' };
+      return { color: '#64748b', className: 'low' };
   }
 };
 
@@ -87,20 +87,20 @@ const levelPercentage = (level: ShortageLevelValue): number => {
 }
 .severity-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .severity-value {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .severity-card.critical .severity-value {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 .severity-card.high .severity-value {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 .severity-card.medium .severity-value {
-  color: #409eff;
+  color: var(--bx-color-primary);
 }
 </style>

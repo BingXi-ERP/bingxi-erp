@@ -49,7 +49,7 @@ defineProps<{
 }
 
 .stat-card.warning {
-  background: linear-gradient(135deg, #f5576c 0%, #ff6f6f 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-warm-start) 0%, #ff6f6f 100%);
   color: white;
 }
 
@@ -71,7 +71,7 @@ defineProps<{
   align-items: center;
   justify-content: center;
   font-size: 28px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
   color: white;
 }
 
@@ -81,14 +81,14 @@ defineProps<{
 
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 4px;
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
   line-height: 1.2;
 }
 </style>

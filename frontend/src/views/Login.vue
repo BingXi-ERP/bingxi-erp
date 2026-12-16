@@ -353,14 +353,14 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 .login-card {
   width: 400px;
   /* 手机竖屏自适应：max-width 防止溢出小屏 */
   max-width: calc(100vw - 32px);
   padding: 40px;
-  background: #fff;
+  background: var(--bx-bg-base);
   border-radius: 8px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
 }
@@ -380,7 +380,7 @@ onUnmounted(() => {
 .login-title {
   text-align: center;
   margin-bottom: 30px;
-  color: #303133;
+  color: var(--bx-text-primary);
 }
 .lock-alert {
   margin-bottom: 16px;
@@ -391,15 +391,15 @@ onUnmounted(() => {
 }
 .lock-countdown {
   margin-top: 4px;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-weight: 500;
 }
 .terms-text {
   font-size: 14px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 .terms-link {
-  color: #409eff;
+  color: var(--bx-color-primary);
   text-decoration: none;
 }
 .terms-link:hover {

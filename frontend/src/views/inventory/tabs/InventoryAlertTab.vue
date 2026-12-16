@@ -148,7 +148,7 @@ defineEmits<{
 
 <style scoped>
 .low-stock {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-weight: 600;
 }
 
@@ -159,7 +159,7 @@ defineEmits<{
 }
 
 .alert-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -173,7 +173,7 @@ defineEmits<{
 }
 
 .alert-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -193,7 +193,7 @@ defineEmits<{
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .alert-mobile .card-actions .el-button {

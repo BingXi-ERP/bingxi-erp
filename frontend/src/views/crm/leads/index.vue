@@ -139,9 +139,9 @@
               <div class="field">
                 <dt>{{ $t('crmLeads.table.leadStatus') }}</dt>
                 <dd>
-                  <el-tag :type="leadStatusTagType(row.lead_status)">{{
+                  <StatusTag :type="leadStatusTagType(row.lead_status)">{{
                     $t(leadStatusLabelKey(row.lead_status))
-                  }}</el-tag>
+                  }}</StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -391,6 +391,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ref, reactive } from 'vue';
 import { computed } from 'vue';
@@ -810,7 +811,7 @@ const getPriorityLabel = (priority: string) => {
 }
 
 .leads-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -824,7 +825,7 @@ const getPriorityLabel = (priority: string) => {
 }
 
 .leads-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -844,7 +845,7 @@ const getPriorityLabel = (priority: string) => {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .leads-mobile .card-actions .el-button {

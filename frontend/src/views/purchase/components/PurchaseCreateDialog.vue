@@ -329,8 +329,8 @@ watch(
   gap: 6px;
   padding: 8px 0;
   font-weight: 600;
-  color: #303133;
-  border-bottom: 1px solid #ebeef5;
+  color: var(--bx-text-primary);
+  border-bottom: 1px solid var(--bx-border-lighter);
 }
 
 .items-row {
@@ -414,21 +414,21 @@ watch(
 }
 
 .resolved-text {
-  color: #409eff;
+  color: var(--bx-color-primary);
 }
 
 .resolved-placeholder {
-  color: #c0c4cc;
+  color: var(--bx-text-placeholder);
 }
 
 .resolved-error {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 .total-amount {
   font-size: 20px;
   font-weight: 700;
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 .dialog-footer {

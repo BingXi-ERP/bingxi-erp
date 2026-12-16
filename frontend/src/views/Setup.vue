@@ -495,7 +495,7 @@ checkEnvironment();
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 
 .setup-card {
@@ -514,12 +514,12 @@ checkEnvironment();
 
 .setup-header h1 {
   margin: 0;
-  color: #303133;
+  color: var(--bx-text-primary);
   font-size: 28px;
 }
 
 .subtitle {
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-top: 10px;
 }
 
@@ -533,7 +533,7 @@ checkEnvironment();
 
 .step-content h3 {
   margin: 0 0 20px 0;
-  color: #303133;
+  color: var(--bx-text-primary);
   font-size: 20px;
 }
 
@@ -546,7 +546,7 @@ checkEnvironment();
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--bx-border-lighter);
 }
 
 .check-item:last-child {
@@ -554,18 +554,18 @@ checkEnvironment();
 }
 
 .check-item .success {
-  color: #67c23a;
+  color: var(--bx-color-success);
   font-size: 20px;
 }
 
 .check-item .error {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   font-size: 20px;
 }
 
 .check-status {
   margin-left: auto;
-  color: #909399;
+  color: var(--bx-text-secondary);
 }
 
 .config-form {
@@ -580,7 +580,7 @@ checkEnvironment();
 }
 
 .install-summary {
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 20px;
   border-radius: 8px;
   margin-bottom: 20px;
@@ -588,7 +588,7 @@ checkEnvironment();
 
 .install-summary ul {
   margin: 10px 0 0 20px;
-  color: #606266;
+  color: var(--bx-text-regular);
 }
 
 .install-summary li {
@@ -602,7 +602,7 @@ checkEnvironment();
 
 .success-icon .el-icon {
   font-size: 80px;
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 
 @media (max-width: 767px) {

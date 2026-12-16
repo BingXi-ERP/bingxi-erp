@@ -278,7 +278,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 10px;
 }
 
@@ -288,15 +288,15 @@ onMounted(() => {
 }
 
 .text-warning {
-  color: #e6a23c;
+  color: var(--bx-color-warning);
 }
 
 .text-success {
-  color: #67c23a;
+  color: var(--bx-color-success);
 }
 
 .text-danger {
-  color: #f56c6c;
+  color: var(--bx-color-danger);
 }
 
 @media (max-width: 767px) {

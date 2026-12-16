@@ -140,9 +140,9 @@
               <div class="field">
                 <dt>{{ t('inventoryTransfer.transferList.table.status') }}</dt>
                 <dd>
-                  <el-tag :type="inventoryTransferStatusTagType(row.status)" size="small">
+                  <StatusTag :color-key="inventoryTransferStatusColor(row.status)" size="small">
                     {{ t(inventoryTransferStatusLabelKey(row.status)) }}
-                  </el-tag>
+                  </StatusTag>
                 </dd>
               </div>
               <div class="field">
@@ -233,9 +233,9 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="inventoryTransferStatusTagType(row.status)" size="small">
+            <StatusTag :color-key="inventoryTransferStatusColor(row.status)" size="small">
               {{ t(inventoryTransferStatusLabelKey(row.status)) }}
-            </el-tag>
+            </StatusTag>
           </template>
         </el-table-column>
         <el-table-column
@@ -310,6 +310,7 @@
 
 <script setup lang="ts">
 import { reactive, watch, computed } from 'vue';
+import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -327,7 +328,7 @@ import {
   INVENTORY_TRANSFER_STATUS,
   INVENTORY_TRANSFER_STATUSES,
   inventoryTransferStatusLabelKey,
-  inventoryTransferStatusTagType,
+  inventoryTransferStatusColor,
 } from '@/utils/inventory-transfer-status';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 
@@ -462,19 +463,31 @@ const handleGenerateNo = async () => {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 .stat-card.warning {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-warm-end) 0%,
+    var(--bx-gradient-warm-start) 100%
+  );
 }
 .stat-card.warning :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
 }
 .stat-card.success {
-  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-success-start) 0%,
+    var(--bx-gradient-success-end) 100%
+  );
 }
 .stat-card.success :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
 }
 .stat-card.highlight {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
 }
 .stat-card.highlight :deep(.stat-icon) {
   background: rgba(255, 255, 255, 0.2);
@@ -501,10 +514,14 @@ const handleGenerateNo = async () => {
   justify-content: center;
   font-size: 28px;
   color: white;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 :deep(.stat-icon.total-icon) {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bx-gradient-cool-start) 0%,
+    var(--bx-gradient-cool-end) 100%
+  );
 }
 :deep(.stat-icon.pending-icon),
 :deep(.stat-icon.approved-icon),
@@ -516,13 +533,13 @@ const handleGenerateNo = async () => {
 }
 :deep(.stat-label) {
   font-size: 14px;
-  color: #909399;
+  color: var(--bx-text-secondary);
   margin-bottom: 4px;
 }
 :deep(.stat-value) {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--bx-text-primary);
   line-height: 1.2;
 }
 .filter-card {
@@ -544,7 +561,7 @@ const handleGenerateNo = async () => {
 }
 
 .transfer-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -558,7 +575,7 @@ const handleGenerateNo = async () => {
 }
 
 .transfer-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -578,7 +595,7 @@ const handleGenerateNo = async () => {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .transfer-mobile .card-actions .el-button {

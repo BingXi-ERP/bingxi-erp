@@ -315,12 +315,12 @@ const onSubmit = async () => {
 
 <style scoped>
 .items-table {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
 }
 .items-header {
   display: flex;
-  background: #f5f7fa;
+  background: var(--bx-bg-subtle);
   padding: 10px;
   font-weight: bold;
 }
@@ -329,7 +329,7 @@ const onSubmit = async () => {
   padding: 10px 10px 4px;
 }
 .items-block {
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 .items-trace {
   display: flex;
@@ -344,12 +344,12 @@ const onSubmit = async () => {
 }
 .trace-label {
   font-size: 12px;
-  color: #606266;
+  color: var(--bx-text-regular);
   white-space: nowrap;
 }
 .trace-label.required::before {
   content: '*';
-  color: #f56c6c;
+  color: var(--bx-color-danger);
   margin-right: 2px;
 }
 .trace-field :deep(.el-input) {

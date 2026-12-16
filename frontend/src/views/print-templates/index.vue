@@ -826,7 +826,7 @@ const handleSizeChange = (s: number) => {
 <style scoped>
 .print-templates-page {
   padding: 24px;
-  background-color: #f5f7fa;
+  background-color: var(--bx-bg-subtle);
   min-height: 100%;
 }
 .page-header {
@@ -838,7 +838,7 @@ const handleSizeChange = (s: number) => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--bx-text-primary);
   margin: 0;
 }
 .filter-container {
@@ -855,13 +855,13 @@ const handleSizeChange = (s: number) => {
   min-height: 300px;
   max-height: 500px;
   overflow-y: auto;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 16px;
 }
 .no-preview {
   text-align: center;
-  color: #909399;
+  color: var(--bx-text-secondary);
   padding: 40px;
 }
 

@@ -336,10 +336,10 @@ for (const breakpoint of [320, 767, 768, 1280]) {
       expect(field(list[0], ar.verification.paymentNo, 2).text()).toBe('PAY-1');
       expect(field(list[0], ar.verification.date, 3).text()).toBe('2026-11-16');
       expect(field(list[0], ar.verification.amount, 4).text()).toBe('1,234.50');
-      expect(field(list[0], common.status, 5).text()).toBe('active');
+      expect(field(list[0], common.status, 5).text()).toBe(common.statusLabels.active);
       expect(field(list[1], ar.verification.paymentNo, 2).text()).toBe('');
       expect(field(list[1], ar.verification.amount, 4).text()).toBe('0.00');
-      expect(field(list[1], common.status, 5).text()).toBe('cancelled');
+      expect(field(list[1], common.status, 5).text()).toBe(common.statusLabels.cancelled);
       expect(actionLabels(list[0])).toEqual([common.detail, ar.verification.cancel]);
       expect(actionLabels(list[1])).toEqual([common.detail]);
     });

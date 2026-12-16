@@ -608,12 +608,12 @@ const formatDateTime = (v: string | null | undefined): string => {
 .snapshot-title {
   margin: 20px 0 8px;
   font-size: 14px;
-  color: #303133;
+  color: var(--bx-text-primary);
   font-weight: 600;
 }
 .snapshot-block {
-  background: #f5f7fa;
-  border: 1px solid #e4e7ed;
+  background: var(--bx-bg-subtle);
+  border: 1px solid var(--bx-border-light);
   border-radius: 4px;
   padding: 12px;
   font-size: 12px;
@@ -631,7 +631,7 @@ const formatDateTime = (v: string | null | undefined): string => {
 }
 
 .audit-mobile .card-item {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 12px;
   margin-bottom: 12px;
@@ -645,7 +645,7 @@ const formatDateTime = (v: string | null | undefined): string => {
 }
 
 .audit-mobile .card-fields dt {
-  color: #909399;
+  color: var(--bx-text-secondary);
   flex-shrink: 0;
 }
 
@@ -665,7 +665,7 @@ const formatDateTime = (v: string | null | undefined): string => {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--bx-border-lighter);
 }
 
 .audit-mobile .card-actions .el-button {
