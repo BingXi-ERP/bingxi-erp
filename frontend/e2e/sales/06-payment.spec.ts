@@ -90,8 +90,8 @@ test.describe('06 销售收款', () => {
     // 列表出现该行（PaymentTab.vue:27 formatMoney(row.amount) → '8,888.88'）
     const targetRow = page.locator('tr, .el-table__row').filter({ hasText: '8,888.88' }).first();
     await expect(targetRow).toBeVisible({ timeout: 15_000 });
-    // 状态列直接渲染 row.status（PaymentTab.vue:31），新创建为 'pending'
-    await expect(targetRow.getByText('pending')).toBeVisible();
+    // 状态列经 statusLabelKey 中文化（#1502），pending→待处理
+    await expect(targetRow.getByText('待处理')).toBeVisible();
   });
 
   test('06-02 多笔收款金额在列表独立展示', async ({ page }) => {
@@ -116,8 +116,8 @@ test.describe('06 销售收款', () => {
     await expect(row1).toBeVisible({ timeout: 15_000 });
     await expect(row2).toBeVisible({ timeout: 15_000 });
     // 两笔状态独立为 pending
-    await expect(row1.getByText('pending')).toBeVisible();
-    await expect(row2.getByText('pending')).toBeVisible();
+    await expect(row1.getByText('待处理')).toBeVisible();
+    await expect(row2.getByText('待处理')).toBeVisible();
   });
 
   test('06-03 收款方式下拉包含 4 种选项并可通过对话框选中提交', async ({ page }) => {
@@ -191,7 +191,7 @@ test.describe('06 销售收款', () => {
     // 定位 pending 行
     const targetRow = page.locator('tr, .el-table__row').filter({ hasText: '6,666.66' }).first();
     await expect(targetRow).toBeVisible({ timeout: 15_000 });
-    await expect(targetRow.getByText('pending')).toBeVisible();
+    await expect(targetRow.getByText('待处理')).toBeVisible();
 
     // 点击"确认收款"按钮（PaymentTab.vue:45-53, arModule.payment.confirm='确认收款'）
     // createCollectionViaDialog 结尾已断言过一条「操作成功」toast，其在本例 15s 窗口内可能
@@ -216,9 +216,9 @@ test.describe('06 销售收款', () => {
       timeout: 15_000,
     });
 
-    // 列表刷新后状态变为 'confirmed'（PaymentTab.vue:31 渲染 row.status 原始值）
+    // 列表刷新后状态变为 confirmed→已确认（#1502 状态中文化）
     const confirmedRow = page.locator('tr, .el-table__row').filter({ hasText: '6,666.66' }).first();
-    await expect(confirmedRow.getByText('confirmed')).toBeVisible({ timeout: 10_000 });
+    await expect(confirmedRow.getByText('已确认')).toBeVisible({ timeout: 10_000 });
 
     // 编辑按钮消失（v-if row.status in [draft,pending]，confirmed 不命中，PaymentTab.vue:37）
     await expect(confirmedRow.getByRole('button', { name: '编辑' })).not.toBeVisible();
