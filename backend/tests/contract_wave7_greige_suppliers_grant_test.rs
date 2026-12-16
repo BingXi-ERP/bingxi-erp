@@ -349,14 +349,11 @@ fn migration_roles_are_within_matrix_greige_read_holders() {
     let matrix_code = code_only(&matrix_src());
     let mig_roles = migration_const_tokens(&mcode, "ROLE_CODES");
     let matrix_read = matrix_roles_with(&matrix_code, "greige-fabrics", "read");
-    let canon = |r: &str| -> &str {
-        match r {
+    for r in &mig_roles {
+        let target: &str = match r.as_str() {
             "warehouse_manager" => "inventory_manager",
             other => other,
-        }
-    };
-    for r in &mig_roles {
-        let target = canon(r);
+        };
         assert!(
             matrix_read.iter().any(|m| m == target),
             "迁移受授角色 {r}（正主 {target}）必须在矩阵坯布 read 集内，实际矩阵持有者 {matrix_read:?}"
