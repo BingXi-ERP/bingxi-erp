@@ -1,0 +1,41 @@
+//! 内置角色精简（41→29）聚合迁移域。
+//!
+//! 登记为**新的顶层域**（链尾），不并入既有域：并入已应用的域在复用库上会因台账已记账被整体跳过，
+//! 细分岗在存量库里就永远留着。链尾新域在复用库上属 pending，必然执行。
+//! - m0001_consolidate_builtin_roles: 把 12 个细分执行岗的用户改指向各域正主、授权行并入正主，
+//!   再删角色行（在 data_permissions/field_permissions 有人工配置时保留角色行并 WARNING）。
+//!
+//! 依赖：`roles`/`users`/`user_role`/`role_permissions`（system 域）建表均早于本域；
+//! 12 枚正主码都在 `init_service_ops/role.rs` 保留种子里，12 枚别名码本域起不再播种。
+//!
+//! `down` 只重建 12 枚角色行本身（按 role.rs 撤销前种子属性），不把已被改指向的用户挪回去——
+//! 改指向是一次性收敛，库内没有保留"谁原先挂哪一枚"的历史可供反向恢复。
+
+mod m0001_consolidate_builtin_roles;
+
+use sea_orm_migration::prelude::*;
+
+pub struct Migration;
+
+impl MigrationName for Migration {
+    fn name(&self) -> &'static str {
+        "m_role_consolidation"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for Migration {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        m0001_consolidate_builtin_roles::Migration
+            .up(manager)
+            .await?;
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        m0001_consolidate_builtin_roles::Migration
+            .down(manager)
+            .await?;
+        Ok(())
+    }
+}

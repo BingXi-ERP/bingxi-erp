@@ -409,6 +409,9 @@ impl MigratorTrait for Migrator {
             Box::new(domain::miniapp_identity::Migration),
             // TOCTOU 生产域状态列词表 CHECK 收口，链尾独立域（三表由 v15 域先建）
             Box::new(domain::toctou_vocab_check::Migration),
+            // 内置角色精简（41→29）：12 个细分执行岗用户/授权并入正主后删角色行，
+            // 链尾独立域（roles/users/user_role/role_permissions 由 system 域先建）
+            Box::new(domain::role_consolidation::Migration),
         ]
     }
 }

@@ -152,6 +152,7 @@ pub mod ap_input_tax_subject;
 pub mod ap_family_grant;
 pub mod purchase_greige_read_grant;
 pub mod role_alias_withdrawal;
+pub mod role_consolidation;
 pub mod customer_credit_name_backfill;
 pub mod customer_credit_remark_column;
 pub mod customer_credit_family_grant;

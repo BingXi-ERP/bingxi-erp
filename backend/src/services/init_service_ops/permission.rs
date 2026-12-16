@@ -738,6 +738,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // ——能建单的人不能自批（SoD，与本域 orders/quotations 建审分离同口径）。
                     ("transfer-approvals", "read"),
                     ("transfer-approvals", "create"),
+                    ("crm-leads", "create"),
+                    ("crm-leads", "delete"),
+                    ("crm-leads", "read"),
+                    ("crm-leads", "update"),
                 ],
             ),
             // 销售总监：大客户转单二级审批的终审腿（POST /crm/transfer-approvals/{id}/
@@ -863,32 +867,14 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("products", "read"),
                     // 产品分类树：同 purchase_manager 口径（R-6）
                     ("product-categories", "read"),
-                ],
-            ),
-            (
-                "sourcing_specialist",
-                &[
-                    // 寻源岗需读供应商资质以核对供方准入，只读不写。
+                    ("purchase-contracts", "read"),
+                    ("purchase-prices", "*"),
+                    ("sku-mappings", "*"),
+                    ("supplier-evaluations", "create"),
+                    ("supplier-evaluations", "read"),
                     ("supplier-qualifications", "read"),
-                    ("suppliers", "read"),
                     ("suppliers", "create"),
                     ("suppliers", "update"),
-                    ("supplier-evaluations", "read"),
-                    ("supplier-evaluations", "create"),
-                    ("purchase-prices", "*"),
-                    ("purchase-contracts", "read"),
-                    ("sku-mappings", "*"),
-                    // 供应商商品/色号目录（采购专员维护商品与色号目录，read/create/update）
-                    ("supplier-products", "read"),
-                    ("supplier-products", "create"),
-                    ("supplier-products", "update"),
-                    ("supplier-product-colors", "read"),
-                    ("supplier-product-colors", "create"),
-                    ("supplier-product-colors", "update"),
-                    // 对照表/转采购需读我方产品目录（我方内部主数据，非供应商保密信息）
-                    ("products", "read"),
-                    // 产品分类树：同 purchase_manager 口径（R-6）
-                    ("product-categories", "read"),
                 ],
             ),
         ]
@@ -923,6 +909,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("products", "read"),
                     ("warehouses", "read"),
                     ("reports", "read"),
+                    ("greige-fabrics", "create"),
+                    ("greige-fabrics", "read"),
+                    ("scan-receipt", "create"),
+                    ("suppliers", "read"),
                 ],
             ),
             (
@@ -961,30 +951,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("greige-fabrics", "read"),
                     ("greige-fabrics", "create"),
                     ("suppliers", "read"),
-                ],
-            ),
-            (
-                "warehouse_manager",
-                &[
-                    // 仓库经理按四维选匹（GET /inventory/pieces）并打印成品布入库标签
-                    // （GET /inventory/pieces/{id}/print）。pieces 键由 URL 段推导、不被
-                    // inventory:* 覆盖（同 inventory_manager 分组内注释），三通道同口径：
-                    // 本分组与迁移 m0069 的 PRINT_ROLE_CODES/READ_ROLE_CODES、e2e 的
-                    // SEED_ROLE_EXTRA_PERMISSIONS 集合一致性由
-                    // tests/contract_wave7_piece_permission_grant_test.rs 双向钉。
-                    // 除 pieces 两键外，按坯布建档口径补授 greige-fabrics 的 read 与
-                    // create 及 suppliers 的 read（仓管与仓库经理同为坯布建档岗），
-                    // 其余库存/仓储操作权矩阵面维持现状（别岗权限不顺手扩）。
-                    ("pieces", "read"),
-                    ("pieces", "print"),
-                    ("greige-fabrics", "read"),
-                    ("greige-fabrics", "create"),
-                    ("suppliers", "read"),
-                    // 仓库经理与仓管同为收货执行岗（坯布建档口径即同授这两岗，见上一分组），
-                    // 扫码入库面同样需要；键派生与只授 create 的理由同 warehouse_keeper 分组。
-                    // 库存经理 inventory_manager 的 inventory:*/stock:* 通配不覆盖本键，是否
-                    // 也给该岗发放属扩权裁定，本波不顺手扩。
-                    ("scan-receipt", "create"),
                 ],
             ),
         ]
@@ -1027,6 +993,20 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("bpm-instances", "read"),
                     ("bpm-business-relation", "read"),
                     ("bpm-visualization", "read"),
+                    ("chemical-categories", "*"),
+                    ("chemical-lots", "*"),
+                    ("chemical-requisitions", "*"),
+                    ("chemicals", "*"),
+                    ("energy-consumptions", "read"),
+                    ("energy-meters", "read"),
+                    ("greige-fabrics", "*"),
+                    ("inventory", "read"),
+                    ("outsourcing-vouchers", "read"),
+                    ("production-orders", "read"),
+                    ("products", "read"),
+                    ("purchase-orders", "read"),
+                    ("purchase-receipts", "read"),
+                    ("stock", "read"),
                 ],
             ),
             (
@@ -1043,32 +1023,22 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("chemical-lots", "read"),
                     ("flow-cards", "read"),
                     ("flow-cards", "update"),
-                ],
-            ),
-            (
-                "finishing_master",
-                &[
-                    ("production-orders", "read"),
-                    ("production-orders", "create"),
-                    ("production-orders", "update"),
-                    ("dye-batches", "read"),
-                    ("dye-batch-operations", "create"),
-                    ("flow-cards", "read"),
-                    ("flow-cards", "update"),
-                    ("fabric-inspections", "read"),
-                ],
-            ),
-            (
-                "lab_technician",
-                &[
-                    ("dye-recipes", "*"),
-                    ("lab-dip", "*"),
-                    ("dye-batches", "read"),
                     ("color-cards", "*"),
-                    ("statistics", "read"),
+                    ("color-prices", "*"),
                     ("color-prices", "read"),
-                    ("chemicals", "read"),
-                    ("chemical-lots", "read"),
+                    ("dye-batch-operations", "create"),
+                    ("dye-batches", "read"),
+                    ("dye-batches", "update"),
+                    ("dye-recipes", "*"),
+                    ("dye-recipes", "approve"),
+                    ("fabric-inspections", "read"),
+                    ("lab-dip", "*"),
+                    ("production-orders", "create"),
+                    ("production-orders", "read"),
+                    ("production-orders", "update"),
+                    ("production-recipes", "*"),
+                    ("reports", "read"),
+                    ("statistics", "read"),
                 ],
             ),
         ]
@@ -1077,66 +1047,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
     /// 生产扩展域角色权限定义（dye_recipe_master / greige_manager / chemical_manager / maintenance_supervisor）。
     fn production_extended_role_resources() -> RoleResourceSlice {
         // V15 P0-S18 新增：染色配方主管，含审批权限
-        &[
-            (
-                "dye_recipe_master",
-                &[
-                    ("dye-recipes", "*"),
-                    ("dye-recipes", "approve"),
-                    ("lab-dip", "*"),
-                    ("dye-batches", "read"),
-                    ("dye-batches", "update"),
-                    ("production-recipes", "*"),
-                    ("color-cards", "*"),
-                    ("statistics", "read"),
-                    ("color-prices", "*"),
-                    ("chemicals", "read"),
-                    ("chemical-lots", "read"),
-                    ("reports", "read"),
-                ],
-            ),
-            (
-                "greige_manager",
-                &[
-                    ("greige-fabrics", "*"),
-                    ("outsourcing-orders", "*"),
-                    ("outsourcing-receipts", "*"),
-                    ("outsourcing-vouchers", "read"),
-                    ("inventory", "read"),
-                    ("stock", "read"),
-                    ("suppliers", "read"),
-                    ("purchase-orders", "read"),
-                    // 坯布建档与入库要选来源单据与坯布对应产品：`POST /production/greige-fabrics`
-                    // 与 `POST /production/greige-fabrics/{id}/stock-in` 收 product_id 与
-                    // purchase_receipt_id，二者的选择器分别打 `GET /products`（派生
-                    // products:read）与 `GET /purchase/receipts`（派生 purchase-receipts:read）。
-                    // 本岗位此前只有 purchase-orders:read，两个候选面恒 403，等于后端已支持的
-                    // 关联单据字段在界面上是假入口。只授读，收货与改单仍归采购两岗。
-                    ("purchase-receipts", "read"),
-                    ("products", "read"),
-                ],
-            ),
-            (
-                "chemical_manager",
-                &[
-                    ("chemicals", "*"),
-                    ("chemical-categories", "*"),
-                    ("chemical-lots", "*"),
-                    ("chemical-requisitions", "*"),
-                    ("purchase-orders", "read"),
-                    ("inventory", "read"),
-                    ("stock", "read"),
-                ],
-            ),
-            (
-                "maintenance_supervisor",
-                &[
-                    ("production-orders", "read"),
-                    ("energy-meters", "read"),
-                    ("energy-consumptions", "read"),
-                ],
-            ),
-        ]
+        &[]
     }
 
     /// 质量域角色权限定义（qc_manager 质量经理 / quality_inspector 质检员 / fabric_inspector 面料检验员）。
@@ -1195,19 +1106,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("textile-test-items", "read"),
                     ("textile-limit-rules", "read"),
                     ("textile-export-requirements", "read"),
-                ],
-            ),
-            (
-                "fabric_inspector",
-                &[
-                    ("fabric-inspections", "*"),
                     ("fabric-defects", "*"),
-                    ("dye-batches", "read"),
+                    ("fabric-inspections", "*"),
                     ("products", "read"),
                     ("quality-standards", "read"),
-                    // 打卷员是本岗产出成品布的打印人（成品布入库标签）
-                    ("pieces", "read"),
-                    ("pieces", "print"),
                 ],
             ),
         ]
@@ -1360,6 +1262,16 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("customer-credits", "read"),
                     ("customer-credits", "create"),
                     ("customer-credits", "update"),
+                    ("cost-collections", "*"),
+                    ("dye-batches", "read"),
+                    ("energy-allocations", "read"),
+                    ("greige-fabrics", "read"),
+                    ("outsourcing-orders", "read"),
+                    ("outsourcing-receipts", "read"),
+                    ("production-orders", "read"),
+                    ("vouchers", "create"),
+                    ("vouchers", "read"),
+                    ("wages", "read"),
                 ],
             ),
             (
@@ -1369,23 +1281,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("fund-management", "create"),
                     ("vouchers", "read"),
                     ("vouchers", "create"),
-                ],
-            ),
-            (
-                "cost_accountant",
-                &[
-                    ("cost-collections", "*"),
-                    ("vouchers", "read"),
-                    ("vouchers", "create"),
-                    ("dye-batches", "read"),
-                    ("production-orders", "read"),
-                    ("outsourcing-orders", "read"),
-                    ("outsourcing-receipts", "read"),
-                    ("wages", "read"),
-                    ("energy-allocations", "read"),
-                    // 单位成本分母要坯布入库量：`/production/greige-fabrics` 派生
-                    // `greige-fabrics`（消歧默认分支保留段名），只授 read。
-                    ("greige-fabrics", "read"),
                 ],
             ),
         ]
@@ -1443,15 +1338,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             // ("crm","leads") → crm-leads，与注册表登记名一致，故本授权行在 RBAC 匹配层
             // 真实命中（crm_manager/crm_rep 的同域既有码同时被复活）。
             (
-                "customer_service",
-                &[
-                    ("crm-leads", "read"),
-                    ("crm-leads", "create"),
-                    ("crm-leads", "update"),
-                    ("crm-leads", "delete"),
-                ],
-            ),
-            (
                 "logistics_coordinator",
                 &[
                     ("logistics", "*"),
@@ -1463,25 +1349,13 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("export-inspections", "read"),
                     ("export-inspections", "print"),
                     ("reports", "read"),
-                ],
-            ),
-            (
-                "customs_specialist",
-                &[
-                    ("logistics", "read"),
-                    ("logistics", "create"),
-                    ("logistics", "update"),
-                    ("incoterms", "read"),
-                    ("incoterms", "create"),
-                    ("orders", "read"),
-                    ("ship-orders", "read"),
-                    // 出口商检：报关专员负责本域全生命周期——建单(POST)、登记/改判结论
-                    // (PUT /{id}/result)、看单与打印商检/报关单据(GET 列表/详情/print)。
-                    // 与同族 incoterms 授权面同口径；存量库由迁移 m0083、e2e 由 SEED 同补。
-                    ("export-inspections", "read"),
                     ("export-inspections", "create"),
                     ("export-inspections", "update"),
-                    ("export-inspections", "print"),
+                    ("incoterms", "create"),
+                    ("logistics", "create"),
+                    ("logistics", "read"),
+                    ("logistics", "update"),
+                    ("ship-orders", "read"),
                 ],
             ),
             (

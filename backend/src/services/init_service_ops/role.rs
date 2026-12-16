@@ -161,8 +161,6 @@ impl InitService {
                 "大客户转移终审与销售条线监督",
                 "all",
             ),
-            // V15 P1 Batch-10 12.1：补齐 customer_service 角色
-            ("客户服务", "customer_service", "客户服务与售后跟进", "self"),
             // 小程序客户门户外部账号：与 Web 共用账号权限体系，门户读面按
             // role.code == "customer" 硬门 + users.customer_id 显式绑定双重判定。
             ("客户外部账号", "customer", "小程序客户门户只读账号", "self"),
@@ -172,12 +170,6 @@ impl InitService {
                 "采购员",
                 "purchase_clerk",
                 "采购订单录入与供应商对接",
-                "self",
-            ),
-            (
-                "寻源专员",
-                "sourcing_specialist",
-                "供应商开发与寻源询价",
                 "self",
             ),
             // 库存仓储域
@@ -193,13 +185,6 @@ impl InitService {
                 "仓库收发货与库存操作",
                 "self",
             ),
-            // 仓库执行岗用 warehouse_keeper（仓库管理员）与矩阵分组同码，不再另建 warehouse 别名
-            (
-                "仓库经理",
-                "warehouse_manager",
-                "仓库业务管理与调拨审批",
-                "dept",
-            ),
             // 生产域（面料行业深化）
             (
                 "生产经理",
@@ -208,42 +193,6 @@ impl InitService {
                 "dept",
             ),
             ("染色主管", "dyeing_master", "染色生产与配方管理", "self"),
-            (
-                "后整理主管",
-                "finishing_master",
-                "定型预缩柔软等后整理工序",
-                "self",
-            ),
-            (
-                "化验室技术员",
-                "lab_technician",
-                "打样配方开发与颜色管理",
-                "self",
-            ),
-            (
-                "染色配方主管",
-                "dye_recipe_master",
-                "染色配方管理与审批发布",
-                "self",
-            ),
-            (
-                "胚布管理员",
-                "greige_manager",
-                "胚布采购库存与委托加工",
-                "self",
-            ),
-            (
-                "染化料管理员",
-                "chemical_manager",
-                "染料助剂化学品采购存储领用",
-                "self",
-            ),
-            (
-                "设备维护主管",
-                "maintenance_supervisor",
-                "设备管理与维修计划",
-                "self",
-            ),
         ];
         tuples
             .iter()
@@ -263,17 +212,10 @@ impl InitService {
                 "dept",
             ),
             ("质检员", "quality_inspector", "质量检验与异常处理", "self"),
-            (
-                "验布员",
-                "fabric_inspector",
-                "面料检验与十项物理指标检测",
-                "self",
-            ),
             // 财务域
             ("财务经理", "finance_manager", "财务管理与凭证审批", "dept"),
             ("会计", "accountant", "会计凭证录入与对账", "self"),
             ("出纳", "cashier", "资金收付与银行对账", "self"),
-            ("成本会计", "cost_accountant", "成本核算与成本分析", "self"),
             // CRM 域
             ("CRM经理", "crm_manager", "CRM管理与客户分配", "dept"),
             ("CRM专员", "crm_rep", "线索跟进与商机管理", "self"),
@@ -282,12 +224,6 @@ impl InitService {
                 "物流协调员",
                 "logistics_coordinator",
                 "运单管理与物流跟踪",
-                "self",
-            ),
-            (
-                "报关专员",
-                "customs_specialist",
-                "进出口报关与贸易合规",
                 "self",
             ),
             // 人力资源域
