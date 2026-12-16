@@ -38,8 +38,7 @@ pub fn routes() -> Router<AppState> {
         // 工艺节点
         .route(
             "/{id}/nodes",
-            get(custom_order_handler::get_timeline)
-                .post(custom_order_handler::add_process_node),
+            post(custom_order_handler::add_process_node),
         )
         .route(
             "/{id}/nodes/{nid}",
