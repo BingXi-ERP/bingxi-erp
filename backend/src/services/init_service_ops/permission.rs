@@ -899,8 +899,11 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             (
                 "inventory_manager",
                 &[
-                    ("inventory", "*"),
-                    ("stock", "*"),
+                    // 职责分离：库存经理只审批 + 只读监督，建/改/删执行权归仓管 warehouse_keeper
+                    // （与销售/采购域同构：经理审批、执行岗建单）。通配收窄为 read；
+                    // transfers/adjustments/counts 的 approve/reject 是本岗审批本职，保留。
+                    ("inventory", "read"),
+                    ("stock", "read"),
                     // 匹号领域（GET /inventory/pieces）与成品布入库标签
                     // （GET /inventory/pieces/{id}/print）。键名 `pieces:read` / `pieces:print`
                     // 由 URL 段推导（middleware/permission.rs::extract_resource_info 对模块前缀
@@ -911,19 +914,24 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // tests/contract_wave7_piece_permission_grant_test.rs 双向钉。
                     ("pieces", "read"),
                     ("pieces", "print"),
-                    ("piece-split", "*"),
-                    ("transfers", "*"),
-                    ("adjustments", "*"),
-                    ("reservations", "*"),
-                    ("counts", "*"),
-                    ("batches", "*"),
-                    ("stock-alerts", "*"),
+                    ("piece-split", "read"),
+                    ("transfers", "read"),
+                    ("transfers", "approve"),
+                    ("transfers", "reject"),
+                    ("adjustments", "read"),
+                    ("adjustments", "approve"),
+                    ("adjustments", "reject"),
+                    ("reservations", "read"),
+                    ("counts", "read"),
+                    ("counts", "approve"),
+                    ("counts", "reject"),
+                    ("batches", "read"),
+                    // stock-alerts:* 原为悬空键（/inventory/stock/alerts 派生 stock:read，
+                    // 无独立 stock-alerts 资源），职责分离收窄时删除死授权。
                     ("products", "read"),
                     ("warehouses", "read"),
                     ("reports", "read"),
-                    ("greige-fabrics", "create"),
                     ("greige-fabrics", "read"),
-                    ("scan-receipt", "create"),
                     ("suppliers", "read"),
                 ],
             ),
@@ -936,13 +944,34 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("stock", "read"),
                     ("stock", "create"),
                     ("stock", "update"),
+                    ("stock", "delete"),
                     // 仓管收发发货需按四维选匹（/inventory/pieces）并打印成品布入库标签
                     ("pieces", "read"),
                     ("pieces", "print"),
+                    // 职责分离：库存经理收窄为审批+只读后，调拨/盘点/调整/批次/预留/
+                    // 拆匹的建改删执行权归仓管（与销售/采购执行岗同构）。
+                    // approve/reject 不授本岗——审批归 inventory_manager。
                     ("transfers", "read"),
                     ("transfers", "create"),
+                    ("transfers", "update"),
+                    ("transfers", "delete"),
                     ("counts", "read"),
                     ("counts", "create"),
+                    ("counts", "update"),
+                    ("counts", "delete"),
+                    ("counts", "submit"),
+                    ("adjustments", "read"),
+                    ("adjustments", "create"),
+                    ("adjustments", "update"),
+                    ("adjustments", "delete"),
+                    ("batches", "read"),
+                    ("batches", "create"),
+                    ("batches", "update"),
+                    ("batches", "delete"),
+                    ("reservations", "read"),
+                    ("reservations", "create"),
+                    ("reservations", "delete"),
+                    ("piece-split", "create"),
                     // 逐匹扫码入库（`POST /scanner/scan-receipt`）：仓管是收货现场持扫码枪的
                     // 执行人，缺这一枚细键则扫码入库对仓管一律 403。`scanner` 是模块前缀，
                     // 资源段取其下第四段 scan-receipt（utils/path_utils.rs），运行时键

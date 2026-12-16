@@ -11,6 +11,8 @@
 //!   补只读面，并给 sales_rep 补定制订单建改删落点。
 //! - m0004_narrow_purchase_manager_role_permissions: purchase_manager 采购主管职责收窄的存量库同步——
 //!   回收执行类越界/幽灵授权（purchase-orders 改删/sku-mappings 维护/supplier-* 通配等），补只读面。
+//! - m0005_narrow_inventory_manager_role_permissions: 库存域职责分离的存量库同步——
+//!   inventory_manager 收窄为审批+只读（九通配回收为 read），warehouse_keeper 补建改删执行权。
 //!
 //! 依赖：`roles`/`users`/`user_role`/`role_permissions`（system 域）建表均早于本域；
 //! 12 枚正主码都在 `init_service_ops/role.rs` 保留种子里，12 枚别名码本域起不再播种。
@@ -22,6 +24,7 @@ mod m0001_consolidate_builtin_roles;
 mod m0002_narrow_manager_role_permissions;
 mod m0003_narrow_sales_manager_role_permissions;
 mod m0004_narrow_purchase_manager_role_permissions;
+mod m0005_narrow_inventory_manager_role_permissions;
 
 use sea_orm_migration::prelude::*;
 
@@ -48,10 +51,16 @@ impl MigrationTrait for Migration {
         m0004_narrow_purchase_manager_role_permissions::Migration
             .up(manager)
             .await?;
+        m0005_narrow_inventory_manager_role_permissions::Migration
+            .up(manager)
+            .await?;
         Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        m0005_narrow_inventory_manager_role_permissions::Migration
+            .down(manager)
+            .await?;
         m0004_narrow_purchase_manager_role_permissions::Migration
             .down(manager)
             .await?;
