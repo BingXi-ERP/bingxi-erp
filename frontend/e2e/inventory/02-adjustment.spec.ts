@@ -305,19 +305,20 @@ test.describe('库存管理 - 02 库存调整', () => {
   // 「无权访问调整单 {id}（数据范围限制）」只进服务端日志，见文件头 403 分层口径）。
   //
   // 第二用户（B）如何取得——不新建共享 helper，复用既有 global-setup 账号体系：
-  //   getRoleCredential('inventory_manager') 读 role-credentials.json 中由
-  //   ensureRoleUsers 生成的 e2e_inventory_manager（与默认 owner 账号 e2e_admin(_sN) 不同用户），
+  //   getRoleCredential('warehouse_keeper') 读 role-credentials.json 中由
+  //   ensureRoleUsers 生成的 e2e_warehouse_keeper（与默认 owner 账号 e2e_admin(_sN) 不同用户），
   //   再用既有 loginInIsolatedContext 真实登录出独立 cookie 会话（参照 flow/34 范式）。
-  // 选 inventory_manager 而非任意角色是刻意的：该角色在后端 init 权限种子中带
-  //   ("adjustments","*")（init_service_ops/permission.rs:433），能通过 RBAC 中间件、
-  //   请求真实到达 handler 内的数据范围归属校验——这样 403 才钉的是本波修复的
-  //   item 级 IDOR 守卫本身，而非"根本没权限碰这个资源"的 RBAC 拦截（那是另一种 403，
-  //   message=「权限不足，无法访问该资源」，middleware/permission.rs:130）。
+  // 选 warehouse_keeper 而非任意角色是刻意的：库存域职责分离后，调整单建改删执行权归
+  //   仓管（init_service_ops/permission.rs 的 warehouse_keeper 分组持 adjustments r/c/u/d），
+  //   库存经理只保留 approve/reject + read。仓管能通过 RBAC 中间件、请求真实到达 handler
+  //   内的数据范围归属校验——这样 403 才钉的是本波修复的 item 级 IDOR 守卫本身，而非
+  //   "根本没权限碰这个资源"的 RBAC 拦截（那是另一种 403，message=「权限不足，无法访问该资源」，
+  //   middleware/permission.rs:130）。
   //   故断言精确钉：status===403 且 code=FORBIDDEN 且 message === 「无权限」（权限族脱敏常量，
   //   与 RBAC 直出的「权限不足，无法访问该资源」互斥）——若哪天 403 变成
   //   RBAC 来源（角色权限漂移）或用例路径写错，本断言会红并给出真实 message，不放宽。
-  //   inventory_manager 角色 data_scope=dept（init role.rs:168-171），非本人创建的
-  //   调整行必然过不了 check_resource_owner（资源无 department 列，dept 对 None 拒绝）。
+  //   warehouse_keeper 角色 data_scope=self（init role.rs 仓库收发货岗），非本人创建的
+  //   调整行必然过不了 check_resource_owner（资源无 department 列，self 对他人行拒绝）。
   // ============================================================
   test('调整单 item 级 IDOR：非 owner 经 item_id 直访 GET/PUT/DELETE 精确 403，owner 2xx+回读', async ({
     page,
@@ -387,10 +388,10 @@ test.describe('库存管理 - 02 库存调整', () => {
     expect(Number(ownerItem!.quantity), 'owner 回读：初始明细数量应为 10').toBeCloseTo(10, 2);
 
     // 第二用户 B：global-setup 既有角色账号，独立 context 真实登录（凭证缺失=setup 缺陷判红，不 skip）
-    const credB = getRoleCredential('inventory_manager');
+    const credB = getRoleCredential('warehouse_keeper');
     if (!credB) {
       throw new Error(
-        'inventory_manager 角色凭证不存在——global-setup ensureRoleUsers 未正确执行，属 setup 缺陷判红（禁止 skip 掩盖越权面）'
+        'warehouse_keeper 角色凭证不存在——global-setup ensureRoleUsers 未正确执行，属 setup 缺陷判红（禁止 skip 掩盖越权面）'
       );
     }
     const sessionB = await loginInIsolatedContext(browser, credB.username, credB.password);

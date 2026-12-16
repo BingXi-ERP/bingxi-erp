@@ -759,20 +759,17 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
   // 新建角色 data_scope 由后端默认 self（role_permission_service.rs:184-185），
   // 与 init 种的 dept 同为"非本人资源拒绝"，IDOR 前提两侧一致成立。
   inventory_manager: [
+    // 库存域建审分离：经理只保留 approve/reject + read 监督面，建改删执行权归
+    // warehouse_keeper。adjustments 的写键已不再授经理；保留读 + 批驳两腿。
     'adjustments:read',
-    'adjustments:update',
-    'adjustments:delete',
-    // 匹号领域读 + 成品布入库标签（对齐后端 permission.rs 同名角色与迁移 m0069；
-    // 上述 IDOR 断言只涉及 adjustments 资源，加这两键不改变其 403 判定层）
+    'adjustments:approve',
+    'adjustments:reject',
+    // 匹号领域读 + 成品布入库标签（对齐后端 permission.rs 同名角色与迁移 m0069）。
     'pieces:read',
     'pieces:print',
-    // 盘点族的读、建单与提交：458-06 的库存经理腿要在自己会话里自建自录并提交，
-    // 提交腿的键是 counts:submit（末段 submit 命中 PATH_ACTION_KEYWORDS）。
-    // 刻意不授 counts:approve：过账属岗责分离的下一岗，同岗自批既违反后端
-    // create 与 approve 共存校验，也不是可接受的业务形态，458-06 把这条拒因做成正向断言。
+    // 盘点审批腿：经理审批仓管已提交的单（counts:approve）；建单/录入/提交归仓管。
     'counts:read',
-    'counts:create',
-    'counts:submit',
+    'counts:approve',
   ],
   // manager —— fullflow/15-report-export.spec.ts 15-05「finance_report 导出审批链」的申请侧。
   // 该用例里 manager 只打一个端点：POST /export-approvals（创建导出审批申请），随后切回分片
