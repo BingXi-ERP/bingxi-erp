@@ -810,7 +810,11 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
     'dye-batches:*',
     'dye-batch-lifecycle-logs:read',
     'dye-batch-operations:*',
-    'dye-batch-reworks:*',
+    // 建审分离：approve 归生产经理，染色主管只持执行建改删四键（与 permission.rs 同口径）。
+    'dye-batch-reworks:read',
+    'dye-batch-reworks:create',
+    'dye-batch-reworks:update',
+    'dye-batch-reworks:delete',
     'dye-recipes:read',
     'dye-recipes:create',
     'production-recipes:read',

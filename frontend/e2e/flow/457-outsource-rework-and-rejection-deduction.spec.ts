@@ -1170,9 +1170,10 @@ test.describe('457 委外染整不合格返工与扣款钩稽', () => {
     //        /api/v1/erp/{seg3}/{seg4} 推导，即 production/outsourcing-orders、
     //        production/outsourcing-receipts、production/dye-batch-reworks 三族键。
     // 入参授权事实来源：backend/src/services/init_service_ops/permission.rs ——
-    //        production_manager 持 outsourcing-orders:*、outsourcing-receipts:*、dye-batch-reworks:*；
-    //        dyeing_master 持 dye-batch-reworks:* 且不持任何 outsourcing-*；
+    //        production_manager 持 outsourcing-orders:*、outsourcing-receipts:*、dye-batch-reworks:approve；
+    //        dyeing_master 持 dye-batch-reworks 建改删（不持 approve）且不持任何 outsourcing-*；
     //        quality_inspector 既不持 outsourcing-* 也不持 dye-batch-reworks。
+    //        回修单建审分离：审批归生产经理，开始/完成执行归染色主管，执行岗自审被拒。
     // 传给谁：权限中间件（拒绝时不触达 service）；允许侧走完整业务链。
     // 存什么：允许侧落收回单判定/确认与回修单三级状态推进；拒绝侧零写入。
     // 存哪里：表 outsourcing_receipt、outsourcing_order、dye_batch_rework。
@@ -1234,13 +1235,15 @@ test.describe('457 委外染整不合格返工与扣款钩稽', () => {
     );
     expect(String(pmConfirmed.loss_type), '超定额损耗分类应为 abnormal').toBe(LOSS_TYPE_ABNORMAL);
 
-    // ── 返工执行岗：回修单审批→开始→完成（本岗持 dye-batch-reworks:*）
-    await loginAsRole(page, 'dyeing_master');
+    // ── 返工建审分离：回修单审批归生产经理（持 dye-batch-reworks:approve），
+    //    开始/完成执行归染色主管（持 dye-batch-reworks 建改删，不持 approve）。
     await apiCall(page, 'POST', `/production/dye-batch-reworks/${leg.reworkId}/approve`);
     const masterApproved = await readRework(page, leg.reworkId);
-    expect(String(masterApproved.status), '返工执行岗审批后可读回 approved').toBe(
+    expect(String(masterApproved.status), '生产经理审批后可读回 approved').toBe(
       REWORK_STATUS_APPROVED
     );
+
+    await loginAsRole(page, 'dyeing_master');
     await apiCall(page, 'POST', `/production/dye-batch-reworks/${leg.reworkId}/start`);
     const masterStarted = await readRework(page, leg.reworkId);
     expect(String(masterStarted.status), '返工执行岗开始后可读回 in_progress').toBe(
@@ -1264,6 +1267,14 @@ test.describe('457 委外染整不合格返工与扣款钩稽', () => {
       material_cost: '10',
     });
     expectDenied(dmOrderFail, 'dyeing_master 建委外订单应被权限门拒绝');
+
+    // 建审分离正向：染色主管只执行不审批，回修审批键归生产经理。
+    const dmApproveFail = await apiCallExpectFail(
+      page,
+      'POST',
+      `/production/dye-batch-reworks/${leg.reworkId}/approve`
+    );
+    expectDenied(dmApproveFail, 'dyeing_master 调用回修审批端点应被权限门拒绝（建审分离）');
 
     await loginAsRole(page, 'quality_inspector');
     const qcApprove = await apiCallExpectFail(
