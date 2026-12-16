@@ -827,6 +827,7 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
     'production-orders:create',
     'production-orders:update',
     'dye-batches:read',
+    'dye-batch-operations:read',
     'dye-batch-operations:create',
     'flow-cards:read',
     'flow-cards:update',
