@@ -15,6 +15,8 @@
 //!   inventory_manager 收窄为审批+只读（九通配回收为 read），warehouse_keeper 补建改删执行权。
 //! - m0006_narrow_production_roles_permissions: 生产域建审分离的存量库同步——
 //!   production_manager 收窄为审批+只读、dyeing_master 收窄为执行（建改删不审）。
+//! - m0007_narrow_crm_manager_role_permissions: CRM 域职责分离的存量库同步——
+//!   crm_manager 收窄为只读监督、crm_rep 补线索/商机/客户执行权。
 //!
 //! 依赖：`roles`/`users`/`user_role`/`role_permissions`（system 域）建表均早于本域；
 //! 12 枚正主码都在 `init_service_ops/role.rs` 保留种子里，12 枚别名码本域起不再播种。
@@ -28,6 +30,7 @@ mod m0003_narrow_sales_manager_role_permissions;
 mod m0004_narrow_purchase_manager_role_permissions;
 mod m0005_narrow_inventory_manager_role_permissions;
 mod m0006_narrow_production_roles_permissions;
+mod m0007_narrow_crm_manager_role_permissions;
 
 use sea_orm_migration::prelude::*;
 
@@ -60,10 +63,16 @@ impl MigrationTrait for Migration {
         m0006_narrow_production_roles_permissions::Migration
             .up(manager)
             .await?;
+        m0007_narrow_crm_manager_role_permissions::Migration
+            .up(manager)
+            .await?;
         Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        m0007_narrow_crm_manager_role_permissions::Migration
+            .down(manager)
+            .await?;
         m0006_narrow_production_roles_permissions::Migration
             .down(manager)
             .await?;

@@ -1339,10 +1339,13 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             (
                 "crm_manager",
                 &[
-                    ("crm-leads", "*"),
-                    ("crm-opportunities", "*"),
-                    ("crm-customers", "*"),
-                    ("customers", "*"),
+                    // 职责分离：线索/商机/客户档案的建改删执行归 crm_rep，
+                    // 本岗（经理）只读监督；customer-credits/five-dimension/sales-analysis
+                    // 无专员执行岗落点且授信有三通道锁，经理岗保留完整面。
+                    ("crm-leads", "read"),
+                    ("crm-opportunities", "read"),
+                    ("crm-customers", "read"),
+                    ("customers", "read"),
                     ("customer-credits", "*"),
                     ("five-dimension", "*"),
                     ("sales-analysis", "*"),
@@ -1360,10 +1363,13 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("crm-opportunities", "read"),
                     ("crm-opportunities", "create"),
                     ("crm-opportunities", "update"),
+                    ("crm-opportunities", "delete"),
                     ("crm-customers", "read"),
                     ("crm-customers", "create"),
                     ("customers", "read"),
                     ("customers", "create"),
+                    ("customers", "update"),
+                    ("customers", "delete"),
                     // PII 按需揭示（POST /crm/customers/{id}/pii/reveal 的运行时键，
                     // 与 sales_rep/m0086/e2e SEED 三通道同口径；每次揭示强制留痕）
                     ("customers", "reveal"),
