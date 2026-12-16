@@ -24,7 +24,7 @@
           :nodes="navTree"
           :can-access="canAccessMenu"
           :is-open="isMenuOpen"
-          mode="rail"
+          :mode="isMobile ? 'tree' : 'rail'"
           :active-group-key="activeGroupKey"
         />
       </el-menu>
@@ -323,6 +323,8 @@ const handleRailSelect = (index: string) => {
     return;
   }
   if (index !== route.path) router.push(index);
+  // 移动端抽屉里点二级叶子后收起抽屉，避免遮罩挡住目标页面
+  if (isMobile.value) drawerVisible.value = false;
 };
 
 /**
