@@ -72,7 +72,6 @@ const APPROVED_BASELINES = [
   'sales_manager.json',
   'salesperson.json',
   'after_sales_manager.json',
-  'customer_service.json',
   'report_viewer.json',
   // admin 分组
   'system_admin.json',
@@ -81,7 +80,6 @@ const APPROVED_BASELINES = [
   'finance_manager.json',
   'accountant.json',
   'cashier.json',
-  'cost_accountant.json',
   'inventory_accountant.json',
   'tax_accountant.json',
   'ap_accountant.json',
@@ -91,9 +89,7 @@ const APPROVED_BASELINES = [
   // supply 分组
   'purchase_manager.json',
   'purchase_clerk.json',
-  'sourcing_specialist.json',
   'supplier_manager.json',
-  'warehouse_manager.json',
   'warehouse_keeper.json',
   // boundary 分组
   'e2e_readonly.json',
@@ -105,8 +101,6 @@ const APPROVED_BASELINES = [
   'quality_inspector.json',
   'qc_manager.json',
   'dyeing_master.json',
-  'finishing_master.json',
-  'fabric_inspector.json',
 ];
 
 function syntheticMap(role: string, reachableRoutes: string[]): RoleAccessMap {

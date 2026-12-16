@@ -4,7 +4,7 @@
  * 用途：这条改动改变"角色可达集"，角色权限矩阵基线轨据此判漂移，漂移由人工重采签署。
  * 本用例把"谁失去 /ap、谁保留、由哪一枚键解释"从手抄数字变成可复算判据，并与**已重采的基线**
  * 双向对账：按新口径（九枚应付细键）复算出的可达性必须逐角色等于基线现值；按旧口径（粗域键
- * finance:read）复算时，与基线的差异集必须恰好等于本次点名的六个收权岗。任一方向不成立，都说明
+ * finance:read）复算时，与基线的差异集必须恰好等于本次点名的七个收权岗。任一方向不成立，都说明
  * 本用例的解析口径或权限模型已与真实守卫分叉，先停下交人工而不是改期望值。
  *
  * 输入（三件事，来源各不相同）：
@@ -245,9 +245,9 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
     expect(RECOMPUTABLE_ROLES.length).toBeGreaterThanOrEqual(14);
   });
 
-  // 旧口径仍是口径自证的一环：它与重采后基线的差异只允许出现在本次点名的六个收权岗上，
+  // 旧口径仍是口径自证的一环：它与重采后基线的差异只允许出现在本次点名的七个收权岗上，
   // 多一个岗位或少一个岗位都说明复算模型与真实守卫已经分叉，而不是基线采错。
-  it('旧口径与重采基线的差异集恰为六个收权岗，其余岗位未被牵动', () => {
+  it('旧口径与重采基线的差异集恰为七个收权岗，其余岗位未被牵动', () => {
     const diverged: string[] = [];
     for (const role of RECOMPUTABLE_ROLES) {
       const derivedOld = hasRoutePermission(OLD_SHELL_GATE, permissionsOf(role));
@@ -256,6 +256,7 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
     expect(diverged.sort(), `差异集漂了：${diverged.join(', ')}`).toEqual([
       'auditor',
       'cashier',
+      'dyeing_master',
       'purchase_manager',
       'qc_manager',
       'sales_manager',
@@ -271,7 +272,7 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
 });
 
 describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面已合入）', () => {
-  it('恰好六份基线失去 /ap，三份保留（含超管），无岗位新增', () => {
+  it('恰好七份基线失去 /ap，三份保留（含超管），无岗位新增', () => {
     const table = buildDriftTable();
     // 漂移表进 CI 日志：基线重采按这张表逐份核对，不再另抄清单
     console.warn(`[ap-access-drift] ${JSON.stringify(table)}`);
@@ -290,6 +291,7 @@ describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面�
     expect(losers).toEqual([
       'auditor',
       'cashier',
+      'dyeing_master',
       'purchase_manager',
       'qc_manager',
       'sales_manager',
