@@ -792,8 +792,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("supplier-qualifications", "read"),
                     ("supplier-qualifications", "create"),
                     ("purchase-orders", "read"),
-                    ("purchase-orders", "update"),
-                    ("purchase-orders", "delete"),
+                    // 职责分离：订单改删归 purchase_clerk（建单执行岗），本岗只审不建不改。
                     ("purchase-orders", "approve"),
                     ("purchase-orders", "reject"),
                     ("purchase-receipts", "read"),
@@ -817,18 +816,14 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("purchase-prices", "approve"),
                     ("purchase-prices", "reject"),
                     ("sku-mappings", "read"),
-                    ("sku-mappings", "update"),
-                    ("sku-mappings", "delete"),
-                    // 批量导入是对照表的成批建单通路，与建单同授予本岗
-                    ("sku-mappings", "import"),
-                    // 供应商商品/色号目录（对照表依赖的父级数据；采购经理审批可改不可建，
-                    // 且保密：销售角色一律不授，故仅出现在采购域分组）
+                    // 对照表的改删导入归 purchase_clerk（执行岗），本岗只读监督。
+                    // 供应商商品/色号目录：写权归 purchase_clerk，本岗只读；保密口径不变
+                    // （销售角色一律不授）。
                     ("supplier-products", "read"),
-                    ("supplier-products", "update"),
                     ("supplier-product-colors", "read"),
-                    ("supplier-product-colors", "update"),
-                    ("suppliers", "*"),
-                    ("supplier-evaluations", "*"),
+                    // 供应商档案与评价：建改归 purchase_clerk，本岗只读监督（原 * 通配含建改）。
+                    ("suppliers", "read"),
+                    ("supplier-evaluations", "read"),
                     ("inventory", "read"),
                     // 坯布采购与到货核对需读坯布档案；只授读，建档与改删仍归生产与仓储岗
                     ("greige-fabrics", "read"),
@@ -846,10 +841,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("bpm-instances", "read"),
                     ("bpm-business-relation", "read"),
                     ("bpm-visualization", "read"),
-                    // 采购侧合同模板：法务复核后启用，经理岗只读与复核启用面
+                    // 采购侧合同模板：法务复核后启用，经理岗只读与复核启用面；
+                    // 模板维护（update）归 system_admin，本岗不持改权。
                     ("contract-templates", "read"),
                     ("contract-templates", "approve"),
-                    ("contract-templates", "update"),
                 ],
             ),
             (
