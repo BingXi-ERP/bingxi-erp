@@ -298,7 +298,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             Self::purchase_role_resources(),
             Self::inventory_role_resources(),
             Self::production_core_role_resources(),
-            Self::production_extended_role_resources(),
             Self::quality_role_resources(),
             Self::finance_role_resources(),
             Self::crm_logistics_hr_role_resources(),
@@ -1048,11 +1047,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
     }
 
     /// 生产扩展域角色权限定义（dye_recipe_master / greige_manager / chemical_manager / maintenance_supervisor）。
-    fn production_extended_role_resources() -> RoleResourceSlice {
-        // V15 P0-S18 新增：染色配方主管，含审批权限
-        &[]
-    }
-
     /// 质量域角色权限定义（qc_manager 质量经理 / quality_inspector 质检员 / fabric_inspector 面料检验员）。
     fn quality_role_resources() -> RoleResourceSlice {
         &[
