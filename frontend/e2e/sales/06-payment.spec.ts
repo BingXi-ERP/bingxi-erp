@@ -90,7 +90,7 @@ test.describe('06 销售收款', () => {
     // 列表出现该行（PaymentTab.vue:27 formatMoney(row.amount) → '8,888.88'）
     const targetRow = page.locator('tr, .el-table__row').filter({ hasText: '8,888.88' }).first();
     await expect(targetRow).toBeVisible({ timeout: 15_000 });
-    // 状态列经 statusLabelKey 中文化（#1502），pending→待处理
+    // 状态列经 statusLabelKey 中文化，pending→待处理
     await expect(targetRow.getByText('待处理')).toBeVisible();
   });
 
@@ -216,7 +216,7 @@ test.describe('06 销售收款', () => {
       timeout: 15_000,
     });
 
-    // 列表刷新后状态变为 confirmed→已确认（#1502 状态中文化）
+    // 列表刷新后状态变为 confirmed→已确认（状态中文化）
     const confirmedRow = page.locator('tr, .el-table__row').filter({ hasText: '6,666.66' }).first();
     await expect(confirmedRow.getByText('已确认')).toBeVisible({ timeout: 10_000 });
 
