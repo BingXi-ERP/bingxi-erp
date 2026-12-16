@@ -1005,10 +1005,15 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                 &[
                     ("production-orders", "*"),
                     ("dye-batches", "*"),
-                    ("dye-recipes", "*"),
+                    // 建审分离：dye-recipes/dye-batch-reworks/production-recipes 的建改删
+                    // 执行归染色主管 dyeing_master（已持对应通配），生产经理只审批 + 只读。
+                    ("dye-recipes", "read"),
+                    ("dye-recipes", "approve"),
+                    ("dye-recipes", "reject"),
                     ("dye-batch-lifecycle-logs", "*"),
                     ("dye-batch-state-rules", "read"),
-                    ("dye-batch-reworks", "*"),
+                    ("dye-batch-reworks", "read"),
+                    ("dye-batch-reworks", "approve"),
                     ("dye-batch-operations", "*"),
                     ("greige-fabrics", "read"),
                     // 生产经理是坯布建档岗，需直接新建坯布行并读供应商下拉作来源候选
@@ -1018,7 +1023,8 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // 生产侧按匹跟踪（委外发料/收回、流转卡报工）需读匹号领域行
                     ("pieces", "read"),
                     ("lab-dip", "read"),
-                    ("production-recipes", "*"),
+                    ("production-recipes", "read"),
+                    ("production-recipes", "approve"),
                     ("process-routes", "*"),
                     ("flow-cards", "*"),
                     ("outsourcing-orders", "*"),
@@ -1056,7 +1062,11 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("dye-batches", "*"),
                     ("dye-batch-lifecycle-logs", "read"),
                     ("dye-batch-operations", "*"),
-                    ("dye-batch-reworks", "*"),
+                    // 验收返工单：染色主管执行建改删，approve 归生产经理（建审分离）
+                    ("dye-batch-reworks", "read"),
+                    ("dye-batch-reworks", "create"),
+                    ("dye-batch-reworks", "update"),
+                    ("dye-batch-reworks", "delete"),
                     ("dye-recipes", "read"),
                     ("dye-recipes", "create"),
                     ("production-recipes", "read"),
@@ -1070,14 +1080,14 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("dye-batch-operations", "create"),
                     ("dye-batches", "read"),
                     ("dye-batches", "update"),
-                    ("dye-recipes", "*"),
-                    ("dye-recipes", "approve"),
+                    // 建审分离：染色主管只建改、不审批（dye-recipes/production-recipes 的
+                    // approve 归生产经理），删通配中的 approve 与重复键。
+                    ("dye-recipes", "update"),
                     ("fabric-inspections", "read"),
                     ("lab-dip", "*"),
                     ("production-orders", "create"),
                     ("production-orders", "read"),
                     ("production-orders", "update"),
-                    ("production-recipes", "*"),
                     ("reports", "read"),
                     ("statistics", "read"),
                 ],
