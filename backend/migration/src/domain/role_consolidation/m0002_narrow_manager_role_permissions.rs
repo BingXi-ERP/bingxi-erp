@@ -26,22 +26,6 @@ impl MigrationName for Migration {
     }
 }
 
-/// (资源, 动作) 对：要回收的通配行
-const WILDCARD_KEYS: &[(&str, &str)] = &[
-    ("products", "*"),
-    ("orders", "*"),
-    ("customers", "*"),
-    ("suppliers", "*"),
-];
-
-/// 回收通配后需保证存在的只读行（与新矩阵 manager 组同口径）
-const READ_KEYS: &[(&str, &str)] = &[
-    ("products", "read"),
-    ("orders", "read"),
-    ("customers", "read"),
-    ("suppliers", "read"),
-];
-
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
