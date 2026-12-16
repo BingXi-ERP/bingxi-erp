@@ -786,8 +786,12 @@ test.describe('29 权限键与数据范围契约链', () => {
       expect(back.department_id, `${user.username} 部门真实落库`).toBe(departmentId);
       expect(back.role_id, `${user.username} 保留独立角色`).toBe(user.roleId);
     }
+    // 读写语义约束：授资源型写前必须先授同资源 read（无读不可写）。
+    await grantPermission(page, u.roleId, 'ar-reconciliations-enhanced', 'read');
     await grantPermission(page, u.roleId, 'ar-reconciliations-enhanced', 'create');
+    await grantPermission(page, v.roleId, 'customers', 'read');
     await grantPermission(page, v.roleId, 'customers', 'create');
+    await grantPermission(page, w.roleId, 'customers', 'read');
     await grantPermission(page, w.roleId, 'customers', 'create');
     const scope = await apiCallRaw<Record<string, unknown>>(
       page,
