@@ -1182,7 +1182,15 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("aging-grades", "*"),
                     ("asset-categories", "*"),
                     ("industry-benchmarks", "read"),
-                    ("vouchers", "*"),
+                    // 财务经理复核记账岗：复核(review)、记账(post)、反记账(unpost) + 只读；
+                    // 凭证建单/改单/删/提交归 accountant（建审分离，派生键见 middleware
+                    // PATH_ACTION_KEYWORDS）。print/export 随读授予（展示面）。
+                    ("vouchers", "read"),
+                    ("vouchers", "review"),
+                    ("vouchers", "post"),
+                    ("vouchers", "unpost"),
+                    ("vouchers", "print"),
+                    ("vouchers", "export"),
                     ("subjects", "*"),
                     ("fixed-assets", "*"),
                     ("budgets", "*"),
@@ -1256,7 +1264,16 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("aging-grades", "read"),
                     ("asset-categories", "read"),
                     ("industry-benchmarks", "read"),
-                    ("vouchers", "*"),
+                    // 会计制单岗：凭证建单/改单/删草稿 + 提交；复核(review)、记账(post)、
+                    // 反记账(unpost) 归 finance_manager（建审分离，派生键见 middleware
+                    // PATH_ACTION_KEYWORDS 的 review/post/unpost）。print/export 属展示面随读授予。
+                    ("vouchers", "read"),
+                    ("vouchers", "create"),
+                    ("vouchers", "update"),
+                    ("vouchers", "delete"),
+                    ("vouchers", "submit"),
+                    ("vouchers", "print"),
+                    ("vouchers", "export"),
                     ("subjects", "read"),
                     ("fixed-assets", "read"),
                     ("fixed-assets", "create"),

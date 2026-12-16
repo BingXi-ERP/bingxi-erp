@@ -19,6 +19,8 @@
 //!   crm_manager 收窄为只读监督、crm_rep 补线索/商机/客户执行权。
 //! - m0008_narrow_qc_manager_role_permissions: 质检域职责分离的存量库同步——
 //!   qc_manager 收窄为只读监督+审批、检验执行归 quality_inspector。
+//! - m0009_split_finance_voucher_permissions: 财务域凭证建审分离的存量库同步——
+//!   accountant 持建改删提交、finance_manager 持 review/post/unpost，回收两角色的 vouchers 通配。
 //!
 //! 依赖：`roles`/`users`/`user_role`/`role_permissions`（system 域）建表均早于本域；
 //! 12 枚正主码都在 `init_service_ops/role.rs` 保留种子里，12 枚别名码本域起不再播种。
@@ -34,6 +36,7 @@ mod m0005_narrow_inventory_manager_role_permissions;
 mod m0006_narrow_production_roles_permissions;
 mod m0007_narrow_crm_manager_role_permissions;
 mod m0008_narrow_qc_manager_role_permissions;
+mod m0009_split_finance_voucher_permissions;
 
 use sea_orm_migration::prelude::*;
 
@@ -72,10 +75,16 @@ impl MigrationTrait for Migration {
         m0008_narrow_qc_manager_role_permissions::Migration
             .up(manager)
             .await?;
+        m0009_split_finance_voucher_permissions::Migration
+            .up(manager)
+            .await?;
         Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        m0009_split_finance_voucher_permissions::Migration
+            .down(manager)
+            .await?;
         m0008_narrow_qc_manager_role_permissions::Migration
             .down(manager)
             .await?;
