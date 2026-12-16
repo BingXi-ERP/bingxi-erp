@@ -528,6 +528,19 @@ async function handleLogout() {
   border-right: none;
   border-bottom: 1px solid var(--el-border-color-lighter);
   background: var(--bx-bg-base);
+  /* flex item 默认 min-width:auto 不收缩，平铺的二级菜单会撑破页面造成横向溢出；
+     显式限宽并把横向滚动放进本带内部，页面 documentElement 不溢出。 */
+  width: 100%;
+  min-width: 0;
+  max-width: 100vw;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.secondary-nav :deep(.el-menu) {
+  width: max-content;
+  min-width: 100%;
+  border-bottom: none;
 }
 .secondary-nav :deep(.el-menu-item),
 .secondary-nav :deep(.el-sub-menu__title) {
