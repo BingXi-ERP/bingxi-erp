@@ -38,26 +38,19 @@
 //! 标签不由他打，重打由仓管代做、工作流不阻塞），据此补齐通道① 的 warehouse_manager
 //! 分组，矩阵计数断言由 read 6 / print 4 改为 read 7 / print 5。
 
-/// 应被授 `pieces:read` 的角色码（矩阵码 + 部署/e2e 别名码，见 m0069 文件头口径）
+/// 应被授 `pieces:read` 的角色码（矩阵码；12 细分岗精简后 warehouse_manager→
+/// inventory_manager、fabric_inspector→quality_inspector 已并入正主，不再单列）
 const READ_ROLES: &[&str] = &[
     "inventory_manager",
     "warehouse_keeper",
-    "warehouse_manager",
     "sales_rep",
     "salesperson",
     "quality_inspector",
-    "fabric_inspector",
     "production_manager",
 ];
 
-/// 应被授 `pieces:print` 的角色码（本岗产出成品布/入库的人）
-const PRINT_ROLES: &[&str] = &[
-    "inventory_manager",
-    "warehouse_keeper",
-    "warehouse_manager",
-    "quality_inspector",
-    "fabric_inspector",
-];
+/// 应被授 `pieces:print` 的角色码（本岗产出成品布/入库的人；细分岗已并入正主）
+const PRINT_ROLES: &[&str] = &["inventory_manager", "warehouse_keeper", "quality_inspector"];
 
 /// 黑名单对照持码例外：33b「持码仍 403」负例必须让低权账号真实持有打印键，
 /// 否则会退化成「无码 403」假绿。该码仅作负例靶子，不是业务受授面，
@@ -223,7 +216,17 @@ fn matrix_roles_with(matrix_code: &str, action: &str) -> Vec<String> {
 /// is_system=true），本批已按裁定进矩阵，不再享受别名豁免。
 /// 别名码是否继续承载 read、`warehouse`/`qc_manager` 等其余别名是否给重打权，
 /// 均属待用户裁定项——本测只钉现状（② 在场且 ① 不双写），不预先放宽也不预先收紧。
-const REGISTERED_READ_ALIAS_CODES: &[&str] = &["salesperson"];
+const REGISTERED_READ_ALIAS_CODES: &[&str] = &[
+    "salesperson",
+    // 内置角色精简（41→29）：warehouse_manager→inventory_manager、fabric_inspector→
+    // quality_inspector 已并入正主。m0069 存量迁移仍向这两码写行，角色行由
+    // role_consolidation 合并迁移并入正主；矩阵侧不再有这两码，故按在册别名处理。
+    "warehouse_manager",
+    "fabric_inspector",
+];
+
+/// pieces:print 面的在册别名码（细分岗并入正主，同 read 面口径）。
+const REGISTERED_PRINT_ALIAS_CODES: &[&str] = &["warehouse_manager", "fabric_inspector"];
 
 /// 通道③：解析 e2e SEED_ROLE_EXTRA_PERMISSIONS 中承载指定权限码的角色码集合。
 /// 分组形态 = `裸标识符: [ ... ]`（单行或跨行数组体）。
@@ -302,8 +305,8 @@ fn role_matrix_grants_exactly_read_and_print_for_pieces() {
     // matrix_and_migration_print_role_sets_are_equal。
     assert_eq!(
         src.matches(r#"("pieces", "read")"#).count(),
-        7,
-        "pieces:read 在角色矩阵中应恰为 7 处（库存经理/仓管/仓库经理/销售代表/生产经理/质检员/验布员）"
+        5,
+        "pieces:read 在角色矩阵中应恰为 5 处（库存经理/仓管/销售代表/生产经理/质检员；细分岗已并入正主）"
     );
     let matrix_print = matrix_roles_with(&code_only(&matrix_src()), "print");
     let print_count = matrix_print
@@ -311,8 +314,8 @@ fn role_matrix_grants_exactly_read_and_print_for_pieces() {
         .filter(|r| !PRINT_BLACKLIST_PROBE_ROLES.contains(&r.as_str()))
         .count();
     assert_eq!(
-        print_count, 5,
-        "pieces:print 业务受授面在角色矩阵中应恰为 5 处（库存经理/仓管/仓库经理/质检员/验布员），黑名单对照靶子不计入"
+        print_count, 3,
+        "pieces:print 业务受授面在角色矩阵中应恰为 3 处（库存经理/仓管/质检员；细分岗已并入正主），黑名单对照靶子不计入"
     );
     // 最小授权：库里 pieces 只有 GET /pieces 与 GET /pieces/{id}/print 两个端点
     for banned in [
@@ -341,18 +344,35 @@ fn matrix_and_migration_print_role_sets_are_equal() {
         .into_iter()
         .filter(|r| !PRINT_BLACKLIST_PROBE_ROLES.contains(&r.as_str()))
         .collect::<Vec<_>>();
-    let mig = migration_role_codes(&code_only(&migration_src()), "PRINT_ROLE_CODES");
+    let mig_all = migration_role_codes(&code_only(&migration_src()), "PRINT_ROLE_CODES");
+    // 剔除已并入正主的细分岗别名码（存量迁移仍写它们，合并迁移负责并入正主）
+    let mig: Vec<String> = mig_all
+        .iter()
+        .filter(|c| !REGISTERED_PRINT_ALIAS_CODES.contains(&c.as_str()))
+        .cloned()
+        .collect();
     assert_eq!(
         sorted_refs(&matrix),
         sorted_refs(&mig),
-        "通道① 矩阵与通道② m0069 对 pieces:print 的授予集合必须双向相等（同源契约：改一处必须同步改另一处并在此改判）"
+        "通道① 矩阵与通道② m0069 对 pieces:print 的授予集合必须双向相等（剔除在册别名码后；同源契约：改一处必须同步改另一处并在此改判）"
     );
     // 与裁定口径集（本文件头）三方一致：防 ①② 同漂时双双躲过两两相等
     assert_eq!(
         sorted_refs(&matrix),
         adjudicated_sorted(PRINT_ROLES),
-        "pieces:print 集合须等于裁定口径 5 岗（inventory_manager/warehouse_keeper/warehouse_manager/quality_inspector/fabric_inspector）"
+        "pieces:print 集合须等于裁定口径 3 岗（inventory_manager/warehouse_keeper/quality_inspector；细分岗已并入正主）"
     );
+    // 别名码必须仍在 ② 在场（存量迁移真实受授面），且 ① 不双写
+    for alias in REGISTERED_PRINT_ALIAS_CODES {
+        assert!(
+            mig_all.iter().any(|c| c == alias),
+            "在册别名码 {alias} 必须在 m0069 print 面在场（存量库真实受授面，由合并迁移并入正主）"
+        );
+        assert!(
+            !matrix.iter().any(|c| c == alias),
+            "矩阵不得双写已并入正主的别名码 {alias}"
+        );
+    }
     // 通道内自洽：print ⊆ read（先能看匹，才谈得上打印）
     let matrix_read = matrix_roles_with(&code_only(&matrix_src()), "read");
     for code in &matrix {

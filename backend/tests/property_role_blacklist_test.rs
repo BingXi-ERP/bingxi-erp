@@ -52,7 +52,7 @@ fn allowed_roles_pass_print_and_export() {
     // 不在黑名单内的正常内部角色 code
     for role in [
         "qc_manager",
-        "dye_recipe_master",
+        "dyeing_master",
         "production_manager",
         "admin_role",
     ] {

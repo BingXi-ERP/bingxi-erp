@@ -212,7 +212,8 @@ fn resource_key_derivation_matches_path_segment() {
 /// 权限授予集合与派生键一致：两键均以连字符出现，且授予动作 ⊆ {read,create,update}。
 #[test]
 fn permission_keys_granted_for_purchase_roles() {
-    for role in ["purchase_manager", "purchase_clerk", "sourcing_specialist"] {
+    // 内置角色精简（41→29）后 sourcing_specialist 并入 purchase_clerk，矩阵侧只剩两岗。
+    for role in ["purchase_manager", "purchase_clerk"] {
         let body = extract_role_group(PERMISSION_SRC, role);
         assert!(
             body.contains("\"supplier-products\"") && body.contains("\"supplier-product-colors\""),

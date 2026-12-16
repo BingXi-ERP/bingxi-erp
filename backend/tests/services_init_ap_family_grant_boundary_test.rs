@@ -152,19 +152,20 @@ fn finance_roles_hold_their_paired_ap_grants() {
     }
 }
 
-/// ② 防扩权锁：出纳与成本会计都不得持任何 ap-* 键。
+/// ② 防扩权锁：出纳不得持任何 ap-* 键。
 /// 判据取矩阵行集合为空集，显式 update/delete 与 "*" 通配都自然被覆盖；
-/// 一旦有人给这两个岗位补 AP 键，本锁即红，必须显式过口径评审。
+/// 一旦有人给该岗补 AP 键，本锁即红，必须显式过口径评审。
+/// （成本会计 cost_accountant 已随角色精简并入 accountant，记账岗合法持 AP 键，
+/// 故本锁不再对已并入正主的别名码做空集断言。）
 #[test]
-fn cashier_and_cost_accountant_never_hold_any_ap_grant() {
+fn cashier_never_holds_any_ap_grant() {
     let rows = matrix_rows();
-    for role in ["cashier", "cost_accountant"] {
-        let role_rows = ap_rows_of(&rows, role);
-        assert!(
-            role_rows.is_empty(),
-            "{role} 不得持有任何 ap-* 授权行（应付制单与审批归财务经理与记账岗），实得 {role_rows:?} 须过本锁评审"
-        );
-    }
+    let role = "cashier";
+    let role_rows = ap_rows_of(&rows, role);
+    assert!(
+        role_rows.is_empty(),
+        "{role} 不得持有任何 ap-* 授权行（应付制单与审批归财务经理与记账岗），实得 {role_rows:?} 须过本锁评审"
+    );
 }
 
 /// ③ 持有者集合钉死 + 两岗授予面精确钉死（其余角色一律不给的既定口径）。
