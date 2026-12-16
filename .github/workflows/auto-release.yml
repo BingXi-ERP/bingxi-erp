@@ -1,7 +1,7 @@
 # ==============================================================================
 # 每日自动发版检查（main 主线对比最新 Release）
 #
-# 功能：每天北京时间 06:17 检查 main 自最新 Release 发布以来是否有新 commit；
+# 功能：每天北京时间 06:15 检查 main 自最新 Release 发布以来是否有新 commit；
 #   有更新则触发 ci-cd.yml 的手动发布轮（full_suite=true, skip_release=false）
 #   产出并发布最新版本；无更新则跳过。跟现有发版形式完全一致，只把"人工点击"换成定时触发。
 # 为什么触发 workflow_dispatch 而不是打 tag：ci-cd.yml 的 package-release /
@@ -13,7 +13,7 @@
 #   质量前提：合并到 main 的 PR 已由 branch protection / PR CI 全绿门禁保证；
 #   手动发布轮本身还会再跑一遍全套（含测试/E2E/审计），红则 release 不产出。
 # 无 Release 时：跳过（不首发，避免历史仓库无 Release 时意外产出）。
-# 时区：cron 用 UTC；17 22 * * * = 北京时间次日 06:17。
+# 时区：cron 用 UTC；15 22 * * * = 北京时间次日 06:15。
 #   为何不用整点 0 22：GitHub schedule 在整点（尤其每小时 0 分）是高负载高峰，会延迟
 #   甚至直接丢弃该次触发（本仓实测 12-16 北京 06:00 那次整点 schedule 未触发，
 #   手动 dispatch 兜底才发版）；错峰到非整点显著降低丢弃概率。同 coverage.yml(20 18)、
@@ -24,8 +24,8 @@ name: 🚀 每日自动发版检查
 
 on:
   schedule:
-    # UTC 22:17 = 北京时间次日 06:17（错峰到非整点，规避 GitHub 整点 schedule 丢弃）
-    - cron: '17 22 * * *'
+    # UTC 22:15 = 北京时间次日 06:15（错峰到非整点，规避 GitHub 整点 schedule 丢弃）
+    - cron: '15 22 * * *'
   workflow_dispatch:
 
 permissions:
