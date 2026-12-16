@@ -6,6 +6,9 @@
 //!   再删角色行（在 data_permissions/field_permissions 有人工配置时保留角色行并 WARNING）。
 //! - m0002_narrow_manager_role_permissions: manager 部门经理职责收窄的存量库同步——
 //!   回收四枚 * 通配（products/orders/customers/suppliers）、补齐只读面，与新矩阵口径一致。
+//! - m0003_narrow_sales_manager_role_permissions: sales_manager 销售主管职责收窄的存量库同步——
+//!   回收执行类越界授权（orders 改删/customers/custom-orders/color-* 通配/contract-templates:update），
+//!   补只读面，并给 sales_rep 补定制订单建改删落点。
 //!
 //! 依赖：`roles`/`users`/`user_role`/`role_permissions`（system 域）建表均早于本域；
 //! 12 枚正主码都在 `init_service_ops/role.rs` 保留种子里，12 枚别名码本域起不再播种。
@@ -15,6 +18,7 @@
 
 mod m0001_consolidate_builtin_roles;
 mod m0002_narrow_manager_role_permissions;
+mod m0003_narrow_sales_manager_role_permissions;
 
 use sea_orm_migration::prelude::*;
 
@@ -35,10 +39,16 @@ impl MigrationTrait for Migration {
         m0002_narrow_manager_role_permissions::Migration
             .up(manager)
             .await?;
+        m0003_narrow_sales_manager_role_permissions::Migration
+            .up(manager)
+            .await?;
         Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        m0003_narrow_sales_manager_role_permissions::Migration
+            .down(manager)
+            .await?;
         m0002_narrow_manager_role_permissions::Migration
             .down(manager)
             .await?;

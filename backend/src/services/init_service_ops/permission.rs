@@ -619,8 +619,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                 "sales_manager",
                 &[
                     ("orders", "read"),
-                    ("orders", "update"),
-                    ("orders", "delete"),
+                    // 职责分离：订单改单/删除归 sales_rep（建单执行岗），本岗只审不建。
                     ("orders", "approve"),
                     ("orders", "reject"),
                     ("fabric-orders", "read"),
@@ -644,15 +643,19 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // 超折扣审批阈值只读：审批人必须看得到"多少折扣要经我批"这条规则值，
                     // 但写权不给执行审批的岗（放宽约束自己的门等于自签扩权）。
                     ("quotation-discount-config", "read"),
-                    ("custom-orders", "*"),
-                    ("color-cards", "*"),
+                    // 定制订单：建单/改单归 sales_rep，本岗只读监督（无 approve 端点，
+                    // 审批语义由 bpm-tasks 承载）。
+                    ("custom-orders", "read"),
+                    // 色卡读面：写权（建卡/改价）归 dyeing_master，销售主管只读。
+                    ("color-cards", "read"),
                     // 色卡日统计读面（GET /color-cards/statistics/daily）与色卡读面同批授予。
                     ("statistics", "read"),
                     // 大货批色单读面：批色审批由主管岗推进，读权限与色卡读面同归销售主管；
                     // 只给 read，降等与发送客户等写面仍不在本岗授权内。
                     ("bulk-color-approvals", "read"),
-                    ("color-prices", "*"),
-                    ("customers", "*"),
+                    ("color-prices", "read"),
+                    // 客户主数据：写权归 crm_rep/sales_rep，本岗只读监督（无自建自改）。
+                    ("customers", "read"),
                     ("customer-credits", "read"),
                     // 纺织品安全合规域：报价与订单侧只读出口市场要求登记面
                     // （裁定六面之一"能被报价与订单侧读到"；送检与报告明细不给销售）
@@ -681,10 +684,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // （请求体 approved 布尔），无独立 reject 端点，故无 reject 成对行。
                     ("transfer-approvals", "read"),
                     ("transfer-approvals", "managerapprove"),
-                    // 合同模板（销售侧合同）：法务复核后启用，经理岗只读与复核启用面
+                    // 合同模板（销售侧合同）：法务复核后启用，经理岗只读与复核启用面。
+                    // update（模板维护/改条款正文）归 system_admin，本岗不持改权。
                     ("contract-templates", "read"),
                     ("contract-templates", "approve"),
-                    ("contract-templates", "update"),
                 ],
             ),
             (
@@ -703,6 +706,12 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("orders", "delete"),
                     ("fabric-orders", "read"),
                     ("fabric-orders", "create"),
+                    // 定制订单建改删：建单执行归本岗（原误挂在 sales_manager 通配下，
+                    // 职责分离收窄后落点归执行岗；改单/删除经归属门兜底，无 approve 端点）。
+                    ("custom-orders", "read"),
+                    ("custom-orders", "create"),
+                    ("custom-orders", "update"),
+                    ("custom-orders", "delete"),
                     ("quotations", "read"),
                     ("quotations", "create"),
                     // 超折扣审批阈值只读：建单岗要在提交前看到本行折扣是否已超阈（阈值是
