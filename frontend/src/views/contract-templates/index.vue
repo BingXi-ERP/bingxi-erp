@@ -50,6 +50,14 @@
               {{ t('contractTemplate.clauses') }}
             </el-button>
             <el-button
+              v-if="row.status === 'draft' && !row.approved_by"
+              link
+              type="success"
+              @click="legalReviewTemplate(row)"
+            >
+              {{ t('contractTemplate.legalReview') }}
+            </el-button>
+            <el-button
               v-if="row.status === 'draft'"
               link
               type="success"
@@ -121,6 +129,7 @@ import { useI18n } from 'vue-i18n';
 import {
   getContractTemplates,
   getContractTemplateClauses,
+  approveContractTemplate,
   activateContractTemplate,
   updateContractTemplateClause,
   reviewContractTemplateClause,
@@ -189,6 +198,18 @@ const openDetail = async (row: ContractTemplate) => {
     msg.error('loadFailed');
   } finally {
     clauseLoading.value = false;
+  }
+};
+
+// 模板级法务复核：写 contract_template.approved_by/approved_at（启用门的前置）。
+// 与条款级复核（contract_template_clause.legal_review_status）是两层独立门，缺一不可。
+const legalReviewTemplate = async (row: ContractTemplate) => {
+  try {
+    await approveContractTemplate(row.id);
+    msg.success('operationSuccess');
+    await fetchTemplates();
+  } catch (e) {
+    if (!isDialogDismissal(e)) msg.error('operationFailed');
   }
 };
 

@@ -13964,6 +13964,7 @@ export default {
     status: '状态',
     clauses: '条款',
     activate: '启用',
+    legalReview: '模板复核',
     sort: '序号',
     clauseCode: '条款码',
     clauseTitle: '条款标题',
