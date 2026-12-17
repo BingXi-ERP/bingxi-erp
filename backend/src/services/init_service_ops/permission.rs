@@ -471,10 +471,14 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("departments", "read"),
                     ("products", "read"),
                     ("orders", "read"),
-                    // 客户只读监督 + 导出：经理是敏感导出审批链的申请人本人（39b/15-05b），
-                    // 消费 customers:export 必须 RBAC 放行；建改删仍归销售岗。
+                    // 客户/产品/报表导出：经理是敏感导出审批链的申请人本人（39b/39d/15-05b），
+                    // 消费 customers:export / products:export / reports:export 必须 RBAC 放行；
+                    // 建改删仍归各域执行岗，此处只补导出这一枚读侧动作。
                     ("customers", "read"),
                     ("customers", "export"),
+                    ("products", "export"),
+                    ("reports", "read"),
+                    ("reports", "export"),
                     ("suppliers", "read"),
                     ("inventory", "read"),
                     ("stock-alerts", "read"),
@@ -483,7 +487,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("dye-batches", "read"),
                     ("quality-inspections", "read"),
                     ("vouchers", "read"),
-                    ("reports", "read"),
                     ("bi-analysis", "read"),
                     ("page-view", "read"),
                     ("dashboard", "read"),
