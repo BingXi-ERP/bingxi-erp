@@ -28,13 +28,19 @@
 const RESOURCE: &str = "export-inspections";
 const ACTIONS: [&str; 4] = ["read", "create", "update", "print"];
 
-/// m0083 read 面登记在册的唯一部署/e2e 别名码（CI/部署库建 salesperson 不建 sales_rep）。
-const REGISTERED_READ_ALIAS_CODES: &[&str] = &[
-    "salesperson",
-    // 内置角色精简（41→29）：customs_specialist 并入 logistics_coordinator。m0083 存量迁移
-    // 仍向 customs_specialist 写行，由 role_consolidation 合并迁移并入正主；矩阵侧无该码。
-    "customs_specialist",
-];
+/// 存量迁移面在册的部署/e2e 别名码（CI/部署库建 salesperson 不建 sales_rep）。
+/// 该别名只承载销售只读面，写动作不得出现。
+const REGISTERED_READ_ALIAS_CODES: &[&str] = &["salesperson"];
+
+/// 已并入正主的细分岗码（角色精简 41→29）：customs_specialist 并入 logistics_coordinator。
+/// m0083 存量迁移对所有动作仍向该码写行，由 role_consolidation 合并迁移并入正主；
+/// 矩阵侧不再出现该码，故逐动作比对时一律剔除，且允许它在迁移面出现写动作。
+const MERGED_ROLE_CODES: &[&str] = &["customs_specialist"];
+
+/// 比对时统一剔除的全部在册别名/已并入码。
+fn is_registered_alias(c: &str) -> bool {
+    REGISTERED_READ_ALIAS_CODES.contains(&c) || MERGED_ROLE_CODES.contains(&c)
+}
 
 fn matrix_src() -> String {
     include_str!("../src/services/init_service_ops/permission.rs").replace('\r', "")
@@ -246,22 +252,21 @@ fn matrix_and_migration_role_sets_are_equal_per_action() {
     for action in ACTIONS {
         let matrix_roles = matrix_roles_with(&matrix_code, action);
         let mig_roles = migration_role_codes(&mig_code, const_name_for(action));
-        let mig_cmp: Vec<&str> = if action == "read" {
-            mig_roles
-                .iter()
-                .map(String::as_str)
-                .filter(|c| !REGISTERED_READ_ALIAS_CODES.contains(c))
-                .collect()
-        } else {
-            mig_roles.iter().map(String::as_str).collect()
-        };
+        // 在册别名码（已并入正主的细分岗）在存量迁移里对所有动作都仍写行，
+        // 由 role_consolidation 合并迁移并入正主；矩阵侧不再出现这些码，故逐动作一律剔除。
+        let mig_cmp: Vec<&str> = mig_roles
+            .iter()
+            .map(String::as_str)
+            .filter(|c| !is_registered_alias(c))
+            .collect();
         assert_eq!(
             sorted_refs(&matrix_roles),
             mig_cmp,
             "通道① 矩阵与通道② m0083 对 {RESOURCE}:{action} 的授予集合必须双向相等\
              （改一处必须同步改另一处并在此改判；read 面在册别名 {REGISTERED_READ_ALIAS_CODES:?} 除外）"
         );
-        // 非 read 动作一律不得携带在册别名码（别名只承载销售只读面）
+        // 非 read 动作一律不得携带部署别名码（别名只承载销售只读面）；
+        // 已并入正主的细分岗码不受此限（其写动作随合并迁入正主）。
         if action != "read" {
             for alias in REGISTERED_READ_ALIAS_CODES {
                 assert!(
@@ -275,14 +280,14 @@ fn matrix_and_migration_role_sets_are_equal_per_action() {
     // 在册别名码必须在② read 面在场（CI/部署库真实受授面），且① 不双写
     let mig_read = migration_role_codes(&mig_code, const_name_for("read"));
     let matrix_read = matrix_roles_with(&matrix_code, "read");
-    for alias in REGISTERED_READ_ALIAS_CODES {
+    for alias in REGISTERED_READ_ALIAS_CODES.iter().chain(MERGED_ROLE_CODES) {
         assert!(
             mig_read.iter().any(|c| c == alias),
-            "在册别名码 {alias} 必须在 m0083 read 面在场"
+            "在册别名/已并入码 {alias} 必须在 m0083 read 面在场"
         );
         assert!(
             !matrix_read.iter().any(|c| c == alias),
-            "矩阵不得双写别名码 {alias}（销售面矩阵只认规范码 sales_rep）"
+            "矩阵不得双写别名/已并入码 {alias}（正主承载授权）"
         );
     }
     // 通道内自洽：写动作角色必须先能读（create/update/print ⊆ read）

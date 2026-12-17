@@ -822,6 +822,9 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
     'chemical-lots:read',
     'flow-cards:read',
     'flow-cards:update',
+    // 化验室打样与色卡：染色主管是打样执行与开卡岗（矩阵 lab-dip:*/color-cards:*）
+    'lab-dip:*',
+    'color-cards:*',
   ],
   finishing_master: [
     'production-orders:read',
@@ -834,15 +837,8 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
     'flow-cards:update',
     'fabric-inspections:read',
   ],
-  fabric_inspector: [
-    'fabric-inspections:*',
-    'fabric-defects:*',
-    'dye-batches:read',
-    'products:read',
-    'quality-standards:read',
-    'pieces:read',
-    'pieces:print',
-  ],
+  // fabric_inspector 已并入 quality_inspector（角色精简 41→29），其 pieces/fabric 授权
+  // 随合并迁到正主，此处不再为已删码登记补授面。
 };
 
 // 边界测试角色

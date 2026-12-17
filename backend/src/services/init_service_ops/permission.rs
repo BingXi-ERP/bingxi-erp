@@ -916,8 +916,8 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("pieces", "print"),
                     ("piece-split", "read"),
                     ("transfers", "read"),
+                    // 调拨只有 /approve 端点（无 /reject），不授 reject 防悬空授权。
                     ("transfers", "approve"),
-                    ("transfers", "reject"),
                     ("adjustments", "read"),
                     ("adjustments", "approve"),
                     ("adjustments", "reject"),
@@ -1022,7 +1022,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("suppliers", "read"),
                     // 生产侧按匹跟踪（委外发料/收回、流转卡报工）需读匹号领域行
                     ("pieces", "read"),
+                    // 化验室打样：经理审阅与对色登记/复样开卡（读 + 建），
+                    // 打样执行面同由执行岗持有。
                     ("lab-dip", "read"),
+                    ("lab-dip", "create"),
                     ("production-recipes", "read"),
                     ("production-recipes", "approve"),
                     ("process-routes", "*"),
@@ -1046,7 +1049,8 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("chemicals", "*"),
                     ("energy-consumptions", "read"),
                     ("energy-meters", "read"),
-                    ("greige-fabrics", "*"),
+                    // 坯布建档沿用本岗原有最小面 read+create（greige_manager 的
+                    // greige-fabrics:* 随角色合并带入，按最小授权口径不保留通配）。
                     ("inventory", "read"),
                     ("outsourcing-vouchers", "read"),
                     ("production-orders", "read"),

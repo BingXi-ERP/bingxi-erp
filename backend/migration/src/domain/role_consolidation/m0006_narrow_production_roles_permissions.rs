@@ -46,7 +46,8 @@ BEGIN
         SELECT v_pm, v.res, v.act, TRUE, NOW(), NOW()
           FROM (VALUES ('dye-recipes','approve'),('dye-recipes','reject'),
                        ('production-recipes','approve'),
-                       ('dye-batch-reworks','approve')) AS v(res, act)
+                       ('dye-batch-reworks','approve'),
+                       ('lab-dip','create')) AS v(res, act)
          WHERE NOT EXISTS (
                SELECT 1 FROM "role_permissions" q
                 WHERE q."role_id" = v_pm AND q."resource_type" = v.res
