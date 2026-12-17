@@ -284,6 +284,11 @@ fn migration_down_revokes_only_granted_keys() {
 fn matrix_grants_all_three_perms_for_three_roles() {
     let code = code_only(&matrix_src());
     for role in FABRIC_ROLES {
+        // 已并入正主的别名码（warehouse_manager→inventory_manager）在矩阵侧无独立分组，
+        // 其授权由正主承载，故矩阵侧跳过；正主确实持这三键由下方 inventory_manager 兜住。
+        if MERGED_ALIAS_CODES.contains(role) {
+            continue;
+        }
         for (res, act) in GRANTS {
             let holders = matrix_roles_with(&code, res, act);
             assert!(
@@ -291,6 +296,14 @@ fn matrix_grants_all_three_perms_for_three_roles() {
                 "通道① 角色 {role} 应被授予 ({res}, {act})，实际持有者 {holders:?}"
             );
         }
+    }
+    // 合并后 warehouse_manager 的三键面落到正主 inventory_manager 上，逐键钉住
+    for (res, act) in GRANTS {
+        let holders = matrix_roles_with(&code, res, act);
+        assert!(
+            holders.iter().any(|h| h == "inventory_manager"),
+            "warehouse_manager 并入正主后，inventory_manager 应被授予 ({res}, {act})，实际持有者 {holders:?}"
+        );
     }
 }
 

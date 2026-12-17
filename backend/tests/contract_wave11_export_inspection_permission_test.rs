@@ -29,7 +29,12 @@ const RESOURCE: &str = "export-inspections";
 const ACTIONS: [&str; 4] = ["read", "create", "update", "print"];
 
 /// m0083 read 面登记在册的唯一部署/e2e 别名码（CI/部署库建 salesperson 不建 sales_rep）。
-const REGISTERED_READ_ALIAS_CODES: &[&str] = &["salesperson"];
+const REGISTERED_READ_ALIAS_CODES: &[&str] = &[
+    "salesperson",
+    // 内置角色精简（41→29）：customs_specialist 并入 logistics_coordinator。m0083 存量迁移
+    // 仍向 customs_specialist 写行，由 role_consolidation 合并迁移并入正主；矩阵侧无该码。
+    "customs_specialist",
+];
 
 fn matrix_src() -> String {
     include_str!("../src/services/init_service_ops/permission.rs").replace('\r', "")
