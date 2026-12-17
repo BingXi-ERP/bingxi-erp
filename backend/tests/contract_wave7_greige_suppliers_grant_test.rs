@@ -325,8 +325,15 @@ fn matrix_forbids_wildcard_and_unauthorized_actions_for_three_roles() {
             .map(|(_, b)| b.as_str())
             .unwrap_or_else(|| panic!("矩阵必须存在角色分组 {role}"));
         for res in ["greige-fabrics", "suppliers"] {
-            for banned in ["*", "update", "delete", "export"] {
-                let needle = format!(r#"("{res}", "{banned}")"#);
+            // 坯布建档的改删是建档岗本职（删除端点已在册，必须有岗位持有 delete），
+            // 故 greige-fabrics 只禁通配与 export；供应商面维持最严：update/delete/export 全禁。
+            let banned: &[&str] = if res == "greige-fabrics" {
+                &["*", "export"]
+            } else {
+                &["*", "update", "delete", "export"]
+            };
+            for b in banned {
+                let needle = format!(r#"("{res}", "{b}")"#);
                 assert!(
                     !body.contains(&needle),
                     "禁止三岗 {role} 对 {res} 超范围授予（越权面放大）: {needle}"

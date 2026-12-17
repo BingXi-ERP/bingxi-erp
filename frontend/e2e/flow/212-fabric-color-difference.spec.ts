@@ -221,6 +221,8 @@ test.describe.serial('面料缸差：验布录入、质检定级、后整读回�
         {
           role: 'quality_inspector',
           label: '质检员定级并写入受检码数',
+          // 验布员并入质检员后，建单与定级由同一正主完成，显式豁免相邻同身份守卫。
+          allowRepeatIdentity: true,
           run: async ({ session, require }) => {
             const inspectionId = Number(require('inspectionId'));
             const graded = await apiCallRaw<Row>(
