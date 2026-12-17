@@ -16,7 +16,7 @@
         <span class="login-logo-wrap">
           <img class="login-brand" :src="brandLogo" alt="" />
         </span>
-        <!-- 批次 23 v5 P0-1：标题接入 i18n -->
+        <!-- 产品标题，文案走 i18n，与品牌 logo 同属登录头部 -->
         <h2 class="login-title">{{ $t('login.subtitle') }}</h2>
       </div>
 
@@ -44,7 +44,7 @@
         </template>
       </el-alert>
 
-      <!-- 批次 23 v5 P0-2：表单可访问性 - 添加 role="form" 与 aria-label，供屏幕阅读器识别表单用途 -->
+      <!-- 表单可访问性：role=form 与 aria-label 供屏幕阅读器识别表单用途 -->
       <el-form
         ref="formRef"
         :model="loginForm"
@@ -53,7 +53,7 @@
         :aria-label="$t('login.formLabel')"
         @submit.prevent="handleLogin"
       >
-        <!-- P0-2：el-form-item 与 el-input 均补 aria-label，确保无 label 文本时屏幕阅读器仍可朗读字段用途 -->
+        <!-- 字段级 aria-label：无可见 label 时屏幕阅读器仍可朗读字段用途 -->
         <el-form-item prop="username" :aria-label="$t('login.username')">
           <el-input
             v-model="loginForm.username"
