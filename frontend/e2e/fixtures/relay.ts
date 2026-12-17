@@ -355,7 +355,7 @@ export async function expectMenuItemPresent(
   label: string,
   context: string
 ): Promise<void> {
-  const menu = page.locator('.menu');
+  const menu = page.locator('.menu, .secondary-nav');
   await expect(menu, `${context}：侧栏菜单容器未渲染，外壳未加载成功`).toBeVisible({
     timeout: UI_IDENTITY_WAIT_MS,
   });
@@ -382,7 +382,7 @@ export async function expectMenuItemAbsent(
   label: string,
   context: string
 ): Promise<void> {
-  const menu = page.locator('.menu');
+  const menu = page.locator('.menu, .secondary-nav');
   await expect(menu, `${context}：侧栏菜单容器未渲染，外壳未加载成功`).toBeVisible({
     timeout: UI_IDENTITY_WAIT_MS,
   });
