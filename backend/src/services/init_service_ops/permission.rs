@@ -1272,8 +1272,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("outsourcing-orders", "read"),
                     ("outsourcing-receipts", "read"),
                     ("production-orders", "read"),
-                    ("vouchers", "create"),
-                    ("vouchers", "read"),
+                    // vouchers 由上方 ("vouchers","*") 覆盖，合并成本会计时不再重复登记
+                    // create/read——同 (role,resource,action) 重复落行会撞
+                    // uq_role_permissions_role_resource_action，新装库 Setup 初始化直接失败。
                     ("wages", "read"),
                 ],
             ),
