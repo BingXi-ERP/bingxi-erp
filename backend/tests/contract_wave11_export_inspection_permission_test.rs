@@ -297,7 +297,10 @@ fn matrix_and_migration_role_sets_are_equal_per_action() {
     let mig_read = migration_role_codes(&mig_code, const_name_for("read"));
     let matrix_read = matrix_roles_with(&matrix_code, "read");
     let merged_aliases: Vec<&str> = MERGED_ROLE_CODES.iter().map(|(a, _)| *a).collect();
-    for alias in REGISTERED_READ_ALIAS_CODES.iter().chain(merged_aliases.iter()) {
+    for alias in REGISTERED_READ_ALIAS_CODES
+        .iter()
+        .chain(merged_aliases.iter())
+    {
         assert!(
             mig_read.iter().any(|c| c == alias),
             "在册别名/已并入码 {alias} 必须在 m0083 read 面在场"
