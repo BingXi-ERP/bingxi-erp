@@ -931,7 +931,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("products", "read"),
                     ("warehouses", "read"),
                     ("reports", "read"),
+                    // 坯布建档：本岗继承 warehouse_manager（已并入本岗）的 read+create，
+                    // 供应商下拉只需读。
                     ("greige-fabrics", "read"),
+                    ("greige-fabrics", "create"),
                     ("suppliers", "read"),
                 ],
             ),
@@ -1017,8 +1020,12 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("dye-batch-operations", "*"),
                     ("greige-fabrics", "read"),
                     // 生产经理是坯布建档岗，需直接新建坯布行并读供应商下拉作来源候选
-                    // （建档表单里供应商字段可选，缺供应商读权时下拉整列被拒）
+                    // （建档表单里供应商字段可选，缺供应商读权时下拉整列被拒）；
+                    // 建档行的改与撤同属建档岗本职（原 greige_manager 的通配收窄为显式键，
+                    // 删除端点存在，delete 必须落在一个岗位，否则端点对非超管不可达）。
                     ("greige-fabrics", "create"),
+                    ("greige-fabrics", "update"),
+                    ("greige-fabrics", "delete"),
                     ("suppliers", "read"),
                     // 生产侧按匹跟踪（委外发料/收回、流转卡报工）需读匹号领域行
                     ("pieces", "read"),
@@ -1054,7 +1061,11 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("inventory", "read"),
                     ("outsourcing-vouchers", "read"),
                     ("production-orders", "read"),
+                    // 产品主数据建档维护：原由部门经理的 products:* 覆盖，经理收窄为
+                    // 只读监督后落到本岗（生产建档岗，坯布/产品档案同源维护）。
                     ("products", "read"),
+                    ("products", "create"),
+                    ("products", "update"),
                     ("purchase-orders", "read"),
                     ("purchase-receipts", "read"),
                     ("stock", "read"),

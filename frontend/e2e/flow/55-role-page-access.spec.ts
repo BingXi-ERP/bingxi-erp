@@ -31,7 +31,7 @@ import { expectPageLocation, safeGoto, workspaceOuterTabs } from './ui-helpers';
  *   · `/products` 不做行级范围过滤 → 持 products:read 的岗即可见全局种子产品（e2e 全局产品种子保证 ≥1）。
  *   · `/currencies` 无 auth 无范围过滤 → 全局可见；本位币 CNY 由 e2e 直连 DB 幂等预置（缺则 globalSetup 判红），故 rows>=1 有据。
  *   · `/crm/customers` 按行级数据范围过滤（owner/dept/公海），
- *     非 owner 岗对全局种子不保证可见 → 本 spec 以 sales_manager 自建自见（owner=本人）来钉 rows。
+ *     非 owner 岗对全局种子不保证可见 → 本 spec 以 salesperson 自建自见（owner=本人）来钉 rows。
  *   · `/inventory/pieces` 按 CreatedBy
  *     过滤且无 created_by IS NULL 放行分支；warehouse_manager/quality_inspector 只有 pieces:read
  *     无 pieces:create，无法自建，故其正向面只能做到"授权真实生效（200 + 合法分页信封，非 403）"
@@ -230,15 +230,22 @@ test.describe('正向：有权岗位看得到真实数据（非 assertPageHealth
     // 数据前置：本位币 CNY 由 e2e 直连 DB 幂等预置，rows>=1 有据。
     await loginAsRole(page, 'accountant');
     await assertEndpointRows(page, '/currencies', 'accountant→/currencies');
-    await assertPageRendersRows(page, '/fixed-assets?workspace_tab=currency', '/erp/currencies', 'accountant→/currency 页');
+    await assertPageRendersRows(
+      page,
+      '/fixed-assets?workspace_tab=currency',
+      '/erp/currencies',
+      'accountant→/currency 页'
+    );
   });
 
-  test('sales_manager 自建客户后 GET /crm/customers 见该行 + /customer 页渲染该行', async ({
+  test('salesperson 自建客户后 GET /crm/customers 见该行 + /customer 页渲染该行', async ({
     page,
   }) => {
-    // 依据：sales_manager 持 customers:"*"。crm/customers 按行级范围过滤，
-    // 故不依赖全局种子，而以"本人自建 → owner=本人 → 必可见"来钉 rows（确定性、自包含）。
-    await loginAsRole(page, 'sales_manager');
+    // 依据：职责分离后客户建单归销售执行岗（sales_manager 收窄为只读监督），
+    // CI 侧执行岗身份即 salesperson 镜像岗（持 customers:read/create）。
+    // crm/customers 按行级范围过滤，故不依赖全局种子，
+    // 以"本人自建 → owner=本人 → 必可见"来钉 rows（确定性、自包含）。
+    await loginAsRole(page, 'salesperson');
     const uniqueName = genCode('E2E-RPA-CUS');
     const created = await apiCallRaw<{ id?: number; customer_name?: string }>(
       page,
@@ -248,24 +255,24 @@ test.describe('正向：有权岗位看得到真实数据（非 assertPageHealth
     );
     expect(
       created?.id != null && created.id > 0,
-      `sales_manager 自建客户未返回有效 id（前置数据未落，实际 id=${JSON.stringify(created?.id)}）`
+      `salesperson 自建客户未返回有效 id（前置数据未落，实际 id=${JSON.stringify(created?.id)}）`
     ).toBe(true);
 
     // 端点：列表响应含该唯一行（kills 403-渲空 + 行级隔离假绿）
     const data = await apiCallRaw<unknown>(page, 'GET', '/crm/customers?page=1&page_size=100');
-    const rows = parseListRows(data, 'sales_manager→/crm/customers');
+    const rows = parseListRows(data, 'salesperson→/crm/customers');
     const matched = rows.filter(
       r => (r as { customer_name?: string }).customer_name === uniqueName
     );
     expect(
       matched.length,
-      `sales_manager 自建客户应出现在其客户列表中，unique=${uniqueName}，实际命中 ${matched.length}/${rows.length}`
+      `salesperson 自建客户应出现在其客户列表中，unique=${uniqueName}，实际命中 ${matched.length}/${rows.length}`
     ).toBeGreaterThanOrEqual(1);
 
     // UI：功能页渲染 + 该唯一客户行以文本形式真实可见（稳定可见标识）
     await safeGoto(page, '/customer');
     const url = page.url();
-    expect(url, `sales_manager 进 /customer 被守卫弹到 /403（无 customers:read？）`).not.toMatch(
+    expect(url, `salesperson 进 /customer 被守卫弹到 /403（无 customers:read？）`).not.toMatch(
       /\/403(\?|#|$)/
     );
     let listStatus = -1;
@@ -279,7 +286,7 @@ test.describe('正向：有权岗位看得到真实数据（非 assertPageHealth
       console.error(`[55-role] 未捕获 /customer 页列表 GET: ${(e as Error).message}`);
     }
     if (listStatus !== -1) {
-      expect(listStatus, `sales_manager /customer 页列表请求应 200，实际 ${listStatus}`).toBe(200);
+      expect(listStatus, `salesperson /customer 页列表请求应 200，实际 ${listStatus}`).toBe(200);
     }
     const namedRow = page.locator('.el-table__body .el-table__row', { hasText: uniqueName });
     let namedVisible = true;
@@ -293,7 +300,7 @@ test.describe('正向：有权岗位看得到真实数据（非 assertPageHealth
     }
     expect(
       namedVisible,
-      `sales_manager /customer 页应在表格中真实渲染出自建客户行(unique=${uniqueName})`
+      `salesperson /customer 页应在表格中真实渲染出自建客户行(unique=${uniqueName})`
     ).toBe(true);
   });
 
@@ -454,12 +461,12 @@ test.describe('反向：越权页面/端点看不到且被拒', () => {
     await assertEndpointDenied(page, '/users?page=1&page_size=5', 'accountant 越权读用户');
   });
 
-  test('quality_inspector：越权读凭证/客户/采购单/用户 + /customer、/product 页被挡 /403', async ({
+  test('quality_inspector：越权读凭证/客户/采购单/用户 + /customer 页被挡 /403', async ({
     page,
   }) => {
     await loginAsRole(page, 'quality_inspector');
     await assertPageGuardDenied(page, '/customer', 'quality_inspector 越权 /customer');
-    await assertPageGuardDenied(page, '/product', 'quality_inspector 越权 /product');
+    // 验布员并入质检员后继承 products:read，产品主数据页对质检员可达（不再当越权反例）。
     await assertEndpointDenied(
       page,
       '/vouchers?page=1&page_size=5',

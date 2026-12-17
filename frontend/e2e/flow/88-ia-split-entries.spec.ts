@@ -14,7 +14,7 @@
  * 传给谁：断言结果只进 Playwright 报告。
  * 存什么/存哪里：数据权限页造的那条记录为幂等 upsert，与列绑定回归用例共用同一条种子，不额外落库。
  */
-import { test, expect, type Locator } from '../diagnose-fixture';
+import { test, expect, type Locator, type Page } from '../diagnose-fixture';
 import { loginViaUI, apiCallRaw, BASE_URL } from './helpers';
 import {
   formItemByExactLabel,
@@ -36,10 +36,25 @@ async function headerTextsOf(table: Locator): Promise<string[]> {
   return (await headers.allInnerTexts()).map(text => text.trim());
 }
 
-async function expandMenuGroup(menu: Locator, label: string): Promise<void> {
-  // 新导航形态：一级分组在左栏 .menu（rail），二级段/叶子平铺在顶部 .secondary-nav。
-  // 联合容器两处都命中同名项时计数会翻倍，故取首个命中即可——同名项在两栏语义等价。
-  const group = menu.getByRole('menuitem', { name: label, exact: true }).first();
+async function expandMenuGroup(page: Page, label: string): Promise<void> {
+  // 新导航形态：一级分组在左栏 .menu（rail，点选切换当前组），二级段/叶子在顶部 .secondary-nav
+  // （tree 模式，el-sub-menu 需展开）。按 label 在左栏/二级带分别定位，避免联合容器
+  // 首个命中取到左栏同名项而实际要展开的是二级段。
+  const rail = page.locator('.menu');
+  const railItem = rail.getByRole('menuitem', { name: label, exact: true });
+  const railCount = await railItem.count();
+  if (railCount > 0) {
+    await railItem.first().click();
+    await expect(railItem.first(), `左栏分组 ${label} 应标记为当前组`).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    return;
+  }
+  const group = page
+    .locator('.secondary-nav')
+    .getByRole('menuitem', { name: label, exact: true })
+    .first();
   await expect(group, `菜单缺少分组 ${label}`).toBeVisible();
   if ((await group.getAttribute('aria-expanded')) !== 'true') {
     await group.click();
@@ -74,14 +89,14 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       '侧栏仍保留系统设置聚合入口'
     ).toHaveCount(0);
 
-    await expandMenuGroup(menu, '系统管理');
+    await expandMenuGroup(page, '系统管理');
     const entries = [
       ['用户管理', '组织与用户', '/users?workspace_tab=users'],
       ['权限管理', '权限与治理', '/permissions?workspace_tab=permissions'],
       ['通知管理', '通知与集成', '/notification?workspace_tab=notifications'],
     ] as const;
     for (const [label, section, path] of entries) {
-      await expandMenuGroup(menu, section);
+      await expandMenuGroup(page, section);
       // 二级叶子入口在顶部 .secondary-nav 平铺（左栏 rail 只有一级分组），定位收窄到二级带。
       const entry = page
         .locator('.secondary-nav')

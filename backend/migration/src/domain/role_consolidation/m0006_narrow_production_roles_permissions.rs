@@ -38,16 +38,21 @@ BEGIN
 
     IF v_pm IS NOT NULL THEN
         DELETE FROM "role_permissions" p
-         USING (VALUES ('dye-recipes','*'),('production-recipes','*'),('dye-batch-reworks','*')) AS v(res, act)
+         USING (VALUES ('dye-recipes','*'),('production-recipes','*'),('dye-batch-reworks','*'),
+                       ('greige-fabrics','*')) AS v(res, act)
          WHERE p."role_id" = v_pm AND p."resource_type" = v.res AND p."action" = v.act;
         GET DIAGNOSTICS v_pm_revoked = ROW_COUNT;
 
+        -- greige-fabrics 通配来自 greige_manager 合并（建档岗本职），按显式建改删收敛；
+        -- delete 必须落在本岗，否则删除端点除超管外不可达。
         INSERT INTO "role_permissions" ("role_id", "resource_type", "action", "allowed", "created_at", "updated_at")
         SELECT v_pm, v.res, v.act, TRUE, NOW(), NOW()
           FROM (VALUES ('dye-recipes','approve'),('dye-recipes','reject'),
                        ('production-recipes','approve'),
                        ('dye-batch-reworks','approve'),
-                       ('lab-dip','create')) AS v(res, act)
+                       ('lab-dip','create'),
+                       ('greige-fabrics','read'),('greige-fabrics','create'),
+                       ('greige-fabrics','update'),('greige-fabrics','delete')) AS v(res, act)
          WHERE NOT EXISTS (
                SELECT 1 FROM "role_permissions" q
                 WHERE q."role_id" = v_pm AND q."resource_type" = v.res

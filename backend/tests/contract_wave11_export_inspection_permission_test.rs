@@ -34,12 +34,22 @@ const REGISTERED_READ_ALIAS_CODES: &[&str] = &["salesperson"];
 
 /// 已并入正主的细分岗码（角色精简 41→29）：customs_specialist 并入 logistics_coordinator。
 /// m0083 存量迁移对所有动作仍向该码写行，由 role_consolidation 合并迁移并入正主；
-/// 矩阵侧不再出现该码，故逐动作比对时一律剔除，且允许它在迁移面出现写动作。
-const MERGED_ROLE_CODES: &[&str] = &["customs_specialist"];
+/// 矩阵侧不再出现该码。比对时按映射归一到正主，而不是直接丢弃——否则迁移侧写动作
+/// 会被剔成空集，与矩阵侧的正主授权集合不等。
+const MERGED_ROLE_CODES: &[(&str, &str)] = &[("customs_specialist", "logistics_coordinator")];
 
-/// 比对时统一剔除的全部在册别名/已并入码。
-fn is_registered_alias(c: &str) -> bool {
-    REGISTERED_READ_ALIAS_CODES.contains(&c) || MERGED_ROLE_CODES.contains(&c)
+/// 把迁移面的角色码归一到正主（部署别名直接剔除，由 is_registered_read_alias 处理）。
+fn canonical_role(c: &str) -> &str {
+    MERGED_ROLE_CODES
+        .iter()
+        .find(|(alias, _)| *alias == c)
+        .map(|(_, canon)| *canon)
+        .unwrap_or(c)
+}
+
+/// read 面专用的部署别名码（只承载只读，写动作不得出现）。
+fn is_registered_read_alias(c: &str) -> bool {
+    REGISTERED_READ_ALIAS_CODES.contains(&c)
 }
 
 fn matrix_src() -> String {
@@ -254,11 +264,17 @@ fn matrix_and_migration_role_sets_are_equal_per_action() {
         let mig_roles = migration_role_codes(&mig_code, const_name_for(action));
         // 在册别名码（已并入正主的细分岗）在存量迁移里对所有动作都仍写行，
         // 由 role_consolidation 合并迁移并入正主；矩阵侧不再出现这些码，故逐动作一律剔除。
-        let mig_cmp: Vec<&str> = mig_roles
-            .iter()
-            .map(String::as_str)
-            .filter(|c| !is_registered_alias(c))
-            .collect();
+        let mig_cmp: Vec<&str> = {
+            let mut v: Vec<&str> = mig_roles
+                .iter()
+                .map(String::as_str)
+                .filter(|c| !is_registered_read_alias(c))
+                .map(canonical_role)
+                .collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        };
         assert_eq!(
             sorted_refs(&matrix_roles),
             mig_cmp,
@@ -280,7 +296,8 @@ fn matrix_and_migration_role_sets_are_equal_per_action() {
     // 在册别名码必须在② read 面在场（CI/部署库真实受授面），且① 不双写
     let mig_read = migration_role_codes(&mig_code, const_name_for("read"));
     let matrix_read = matrix_roles_with(&matrix_code, "read");
-    for alias in REGISTERED_READ_ALIAS_CODES.iter().chain(MERGED_ROLE_CODES) {
+    let merged_aliases: Vec<&str> = MERGED_ROLE_CODES.iter().map(|(a, _)| *a).collect();
+    for alias in REGISTERED_READ_ALIAS_CODES.iter().chain(merged_aliases.iter()) {
         assert!(
             mig_read.iter().any(|c| c == alias),
             "在册别名/已并入码 {alias} 必须在 m0083 read 面在场"
