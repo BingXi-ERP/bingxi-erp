@@ -35,6 +35,7 @@ DECLARE
     v_role INTEGER;
     v_revoked INTEGER;
     v_added INTEGER;
+    v_export INTEGER;
 BEGIN
     SELECT id INTO v_role FROM "roles" WHERE "code" = 'manager' LIMIT 1;
     IF v_role IS NULL THEN
@@ -58,7 +59,18 @@ BEGIN
      );
     GET DIAGNOSTICS v_added = ROW_COUNT;
 
-    RAISE NOTICE 'manager 职责收窄：回收通配 % 行，补只读 % 行', v_revoked, v_added;
+    -- 客户导出：经理是敏感导出审批链申请人本人（39b/15-05b 消费 customers:export），
+    -- 回收 customers:* 后须单独补 export，否则存量库申请人本人导出被 RBAC 拦。
+    INSERT INTO "role_permissions" ("role_id", "resource_type", "action", "allowed", "created_at", "updated_at")
+    SELECT v_role, 'customers', 'export', TRUE, NOW(), NOW()
+     WHERE NOT EXISTS (
+           SELECT 1 FROM "role_permissions" p
+            WHERE p."role_id" = v_role AND p."resource_type" = 'customers'
+              AND p."action" = 'export' AND p."allowed" = TRUE
+     );
+    GET DIAGNOSTICS v_export = ROW_COUNT;
+
+    RAISE NOTICE 'manager 职责收窄：回收通配 % 行，补只读 % 行、补客户导出 % 行', v_revoked, v_added, v_export;
 END
 $$;
 "#;
