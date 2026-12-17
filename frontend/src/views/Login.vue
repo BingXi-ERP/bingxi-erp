@@ -6,10 +6,19 @@
 -->
 <template>
   <div class="login-container">
+    <div class="login-backdrop" aria-hidden="true">
+      <span class="backdrop-orb backdrop-orb--a"></span>
+      <span class="backdrop-orb backdrop-orb--b"></span>
+      <span class="backdrop-grid"></span>
+    </div>
     <div class="login-card">
-      <img class="login-brand" :src="brandLogo" alt="" />
-      <!-- 批次 23 v5 P0-1：标题接入 i18n -->
-      <h2 class="login-title">{{ $t('login.subtitle') }}</h2>
+      <div class="login-head">
+        <span class="login-logo-wrap">
+          <img class="login-brand" :src="brandLogo" alt="" />
+        </span>
+        <!-- 产品标题，文案走 i18n，与品牌 logo 同属登录头部 -->
+        <h2 class="login-title">{{ $t('login.subtitle') }}</h2>
+      </div>
 
       <!-- 账号锁定提示（红色 alert + 倒计时） -->
       <el-alert
@@ -35,7 +44,7 @@
         </template>
       </el-alert>
 
-      <!-- 批次 23 v5 P0-2：表单可访问性 - 添加 role="form" 与 aria-label，供屏幕阅读器识别表单用途 -->
+      <!-- 表单可访问性：role=form 与 aria-label 供屏幕阅读器识别表单用途 -->
       <el-form
         ref="formRef"
         :model="loginForm"
@@ -44,7 +53,7 @@
         :aria-label="$t('login.formLabel')"
         @submit.prevent="handleLogin"
       >
-        <!-- P0-2：el-form-item 与 el-input 均补 aria-label，确保无 label 文本时屏幕阅读器仍可朗读字段用途 -->
+        <!-- 字段级 aria-label：无可见 label 时屏幕阅读器仍可朗读字段用途 -->
         <el-form-item prop="username" :aria-label="$t('login.username')">
           <el-input
             v-model="loginForm.username"
@@ -82,11 +91,11 @@
             </span>
           </el-checkbox>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="submit-item">
           <el-button
+            class="submit-btn"
             type="primary"
             size="large"
-            style="width: 100%"
             :loading="loading"
             :disabled="lockInfo.isLocked"
             @click="handleLogin"
@@ -347,6 +356,8 @@ onUnmounted(() => {
   /* 整屏容器按安全区避让，沉浸布局下登录卡不被状态栏与导航条压住，
      vh 行在前兜底旧内核，dvh 行在后在认识它的内核上生效，变量口径见 theme.css */
   box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
   height: 100vh;
   height: 100dvh;
   padding: var(--bx-safe-top) var(--bx-safe-right) var(--bx-safe-bottom) var(--bx-safe-left);
@@ -355,38 +366,103 @@ onUnmounted(() => {
   justify-content: center;
   background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
+
+/* 氛围背景层：低饱和光斑 + 细网格，纯装饰、不参与交互与可达性 */
+.login-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.backdrop-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.55;
+}
+.backdrop-orb--a {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  left: -80px;
+  background: var(--bx-gradient-cool-start);
+}
+.backdrop-orb--b {
+  width: 520px;
+  height: 520px;
+  right: -140px;
+  bottom: -160px;
+  background: var(--bx-gradient-warm-end);
+}
+.backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+
 .login-card {
-  width: 400px;
+  position: relative;
+  width: 420px;
   /* 手机竖屏自适应：max-width 防止溢出小屏 */
   max-width: calc(100vw - 32px);
-  padding: 40px;
-  background: var(--bx-bg-base);
-  border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  padding: 40px 36px 32px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px -16px rgba(15, 23, 42, 0.35),
+    0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 /* 窄屏收缩卡片留白，保证表单可用 */
 @media (max-width: 480px) {
   .login-card {
-    padding: 24px 20px;
+    padding: 28px 20px 24px;
+    border-radius: 16px;
   }
+}
+
+.login-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.login-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
+  box-shadow: 0 8px 20px -6px var(--bx-gradient-end);
 }
 .login-brand {
   display: block;
-  width: 76px;
-  height: 76px;
-  margin: 0 auto 14px;
+  width: 40px;
+  height: 40px;
 }
 .login-title {
+  margin: 0;
   text-align: center;
-  margin-bottom: 30px;
+  font-size: var(--bx-font-size-lg);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--bx-text-primary);
 }
+
 .lock-alert {
   margin-bottom: 16px;
 }
 .lock-content {
-  font-size: 14px;
+  font-size: var(--bx-font-size-sm);
   line-height: 1.6;
 }
 .lock-countdown {
@@ -394,8 +470,36 @@ onUnmounted(() => {
   color: var(--bx-color-danger);
   font-weight: 500;
 }
+
+.submit-item {
+  margin-bottom: 0;
+}
+.submit-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  font-size: var(--bx-font-size-md);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
+  border: none;
+  box-shadow: 0 8px 18px -8px var(--bx-gradient-end);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+.submit-btn:not(.is-disabled):hover {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 22px -8px var(--bx-gradient-end);
+  transform: translateY(-1px);
+}
+.submit-btn:not(.is-disabled):active {
+  transform: translateY(0);
+}
+
 .terms-text {
-  font-size: 14px;
+  font-size: var(--bx-font-size-sm);
   color: var(--bx-text-regular);
 }
 .terms-link {
