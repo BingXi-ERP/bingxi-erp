@@ -37,12 +37,14 @@ async function headerTextsOf(table: Locator): Promise<string[]> {
 }
 
 async function expandMenuGroup(menu: Locator, label: string): Promise<void> {
-  const group = menu.getByRole('menuitem', { name: label, exact: true });
-  await expect(group, `侧栏缺少分组 ${label}`).toHaveCount(1);
+  // 新导航形态：一级分组在左栏 .menu（rail），二级段/叶子平铺在顶部 .secondary-nav。
+  // 联合容器两处都命中同名项时计数会翻倍，故取首个命中即可——同名项在两栏语义等价。
+  const group = menu.getByRole('menuitem', { name: label, exact: true }).first();
+  await expect(group, `菜单缺少分组 ${label}`).toBeVisible();
   if ((await group.getAttribute('aria-expanded')) !== 'true') {
     await group.click();
   }
-  await expect(group, `侧栏分组 ${label} 未展开`).toHaveAttribute('aria-expanded', 'true');
+  await expect(group, `菜单分组 ${label} 未展开`).toHaveAttribute('aria-expanded', 'true');
 }
 
 test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
@@ -64,8 +66,9 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       '落点页未渲染用户管理标题，重定向可能被指到空白页'
     ).toBeVisible({ timeout: 30_000 });
 
-    const menu = page.locator('.menu');
-    await expect(menu, '侧栏菜单未渲染').toBeVisible({ timeout: 30_000 });
+    // 新导航形态：左栏 .menu 放一级分组、顶部 .secondary-nav 放二级段与叶子；联合定位。
+    const menu = page.locator('.menu, .secondary-nav');
+    await expect(page.locator('.menu, .secondary-nav').first()).toBeVisible({ timeout: 30_000 });
     await expect(
       menu.locator('.el-menu-item', { hasText: '系统设置' }),
       '侧栏仍保留系统设置聚合入口'
@@ -79,7 +82,10 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
     ] as const;
     for (const [label, section, path] of entries) {
       await expandMenuGroup(menu, section);
-      const entry = menu.getByRole('menuitem', { name: label, exact: true });
+      // 二级叶子入口在顶部 .secondary-nav 平铺（左栏 rail 只有一级分组），定位收窄到二级带。
+      const entry = page
+        .locator('.secondary-nav')
+        .getByRole('menuitem', { name: label, exact: true });
       await expect(entry, `侧栏缺少工作台入口 ${label}`).toHaveCount(1);
       await expect(entry, `侧栏工作台入口 ${label} 不可见`).toBeVisible();
       await entry.click();

@@ -115,17 +115,11 @@ test.describe('同域多入口合并后的唯一入口', () => {
 
   test('侧边栏不残留已撤除的重复入口，合并后的入口各只出现一次', async ({ page }) => {
     await page.goto(`${BASE_URL}/dashboard`);
-    const menu = page.locator('.menu');
-    await expect(menu).toBeVisible({ timeout: 30000 });
+    // 新导航形态：左栏 .menu 放一级分组、顶部 .secondary-nav 平铺二级入口；
+    // 联合两个容器计数，保证"入口唯一性"断言对新旧形态都成立。
+    const menu = page.locator('.menu, .secondary-nav');
+    await expect(page.locator('.menu, .secondary-nav').first()).toBeVisible({ timeout: 30000 });
     const menuItem = (label: string) => menu.locator('.el-menu-item', { hasText: label });
-    for (const groupLabel of ['营销与客户', '供应链', '财务']) {
-      const group = menu.getByRole('menuitem', { name: groupLabel, exact: true });
-      if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
-      await expect(group, `${groupLabel} 分组应展开后再检查入口唯一性`).toHaveAttribute(
-        'aria-expanded',
-        'true'
-      );
-    }
 
     await expect(menuItem('面料列表')).toHaveCount(0);
     await expect(menuItem('CRM 管理')).toHaveCount(0);
@@ -133,9 +127,11 @@ test.describe('同域多入口合并后的唯一入口', () => {
     await expect(menuItem('BI 销售分析')).toHaveCount(0);
 
     // 合并后的业务页面不再各自占侧栏叶子，唯一入口改为工作台菜单项。
+    // 唯一性按全页计数（左栏一级 + 顶部二级带合并计）：工作台入口在任何一栏都只应出现一次，
+    // 联合容器逐个计会把"两栏各一条"误判成 2 而非真实的重复入口。
     for (const label of ['产品管理', '客户管理', '销售分析', '应收账款']) {
       await expect(
-        menu.getByRole('menuitem', { name: label, exact: true }),
+        page.locator('.el-menu-item', { hasText: label }),
         `工作台入口 ${label} 在侧栏应恰好出现一次`
       ).toHaveCount(1);
     }

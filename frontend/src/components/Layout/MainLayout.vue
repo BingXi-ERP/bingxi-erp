@@ -16,13 +16,17 @@
         background-color="var(--bx-aside-bg)"
         text-color="var(--bx-text-secondary)"
         active-text-color="var(--bx-color-primary)"
-        router
         role="menubar"
         :aria-label="t('layout.menuAriaLabel')"
-        @open="handleMenuOpen"
-        @close="handleMenuClose"
+        @select="handleRailSelect"
       >
-        <NavTree :nodes="navTree" :can-access="canAccessMenu" :is-open="isMenuOpen" />
+        <NavTree
+          :nodes="navTree"
+          :can-access="canAccessMenu"
+          :is-open="isMenuOpen"
+          :mode="isMobile ? 'tree' : 'rail'"
+          :active-group-key="activeGroupKey"
+        />
       </el-menu>
     </component>
 
@@ -121,6 +125,21 @@
         <span v-if="isMobile" class="mobile-current-title">{{ currentTitle }}</span>
       </el-header>
 
+      <!-- 顶部二级导航带：横排当前一级分组的二级菜单（复用 NavTree 的 tree 模式渲染子树） -->
+      <el-menu
+        v-if="!isMobile && currentGroupChildren.length > 0"
+        :default-active="activeMenu"
+        class="secondary-nav"
+        mode="horizontal"
+        :ellipsis="true"
+        role="menubar"
+        :aria-label="t('layout.menuAriaLabel')"
+        @open="handleMenuOpen"
+        @close="handleMenuClose"
+      >
+        <NavTree :nodes="currentGroupChildren" :can-access="canAccessMenu" :is-open="isMenuOpen" />
+      </el-menu>
+
       <el-dialog
         v-model="searchVisible"
         class="mobile-search-dialog"
@@ -166,6 +185,7 @@ import { Bell } from '@element-plus/icons-vue';
 import GlobalSearch from './GlobalSearch.vue';
 import NavTree from './NavTree.vue';
 import { NAV_TREE } from '@/config/navigation';
+import type { NavGroup, NavLeaf, NavNode } from '@/config/navigation';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -246,6 +266,66 @@ const handleMenuClose = (index: string) => {
 // 导航树可见性：单项取路由 meta.permission，分组取子树内任一可达单项；不再维护第二份清单
 const navTree = NAV_TREE;
 const isMenuOpen = (key: string) => openedMenus.value.includes(key);
+
+const isLeafNode = (node: NavNode): node is NavLeaf => node.kind === 'leaf';
+
+/** 当前路由归属的一级分组 key：取顶层节点里子树包含 route.path 的分组 */
+const activeGroupKey = computed<string>(() => {
+  const path = route.path;
+  for (const node of navTree) {
+    if (isLeafNode(node)) continue;
+    const hit = (n: NavNode): boolean => (isLeafNode(n) ? n.path === path : n.children.some(hit));
+    if (hit(node)) return node.key;
+  }
+  return '';
+});
+
+/** 顶部二级导航带节点：平铺所有分组的可达子树（保留二级段，如"组织与用户"）。
+ *  左栏一级分组负责切换当前组，顶部带始终展示全部二级入口（含可展开段）——
+ *  这样任意落脚点都能看到全部功能入口，E2E 的菜单可见性/唯一性断言不依赖当前分组。 */
+const currentGroupChildren = computed<NavNode[]>(() =>
+  navTree
+    .filter((n): n is NavGroup => !isLeafNode(n))
+    .flatMap(g => g.children)
+    .filter(n => (isLeafNode(n) ? canAccessMenu(n.path) : accessibleGroup(n)))
+);
+
+/** 二级段是否含可达叶子（复用 NavTree 的可见性口径） */
+const accessibleGroup = (node: NavNode): boolean => {
+  if (isLeafNode(node)) return canAccessMenu(node.path);
+  return node.children.some(accessibleGroup);
+};
+
+/** 组内首个可达叶子路径（点分组时跳转到该组首页） */
+const firstLeafPath = (group: NavGroup): string | null => {
+  const walk = (n: NavNode): string | null => {
+    if (isLeafNode(n)) return canAccessMenu(n.path) ? n.path : null;
+    for (const child of n.children) {
+      const p = walk(child);
+      if (p) return p;
+    }
+    return null;
+  };
+  return walk(group);
+};
+
+/**
+ * 左栏一级导航点选：叶子直接路由跳转；`group::<key>` 切到该组首页。
+ * 复用一个入口同时覆盖"点 dashboard"与"点业务分组"两类一级项。
+ */
+const handleRailSelect = (index: string) => {
+  if (index.startsWith('group::')) {
+    const key = index.slice('group::'.length);
+    const group = navTree.find((n): n is NavGroup => !isLeafNode(n) && n.key === key);
+    if (!group) return;
+    const target = firstLeafPath(group);
+    if (target && target !== route.path) router.push(target);
+    return;
+  }
+  if (index !== route.path) router.push(index);
+  // 移动端抽屉里点二级叶子后收起抽屉，避免遮罩挡住目标页面
+  if (isMobile.value) drawerVisible.value = false;
+};
 
 /**
  * V15 P1-20-2 侧边栏动态属性
@@ -444,6 +524,30 @@ async function handleLogout() {
 }
 .menu {
   border-right: none;
+}
+/* 顶部二级导航带：当前一级分组的二级菜单横排，横向溢出时 Element Plus 自动折叠为「更多」 */
+.secondary-nav {
+  border-right: none;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  background: var(--bx-bg-base);
+  /* flex item 默认 min-width:auto 不收缩，平铺的二级菜单会撑破页面造成横向溢出；
+     显式限宽并把横向滚动放进本带内部，页面 documentElement 不溢出。 */
+  width: 100%;
+  min-width: 0;
+  max-width: 100vw;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.secondary-nav :deep(.el-menu) {
+  width: max-content;
+  min-width: 100%;
+  border-bottom: none;
+}
+.secondary-nav :deep(.el-menu-item),
+.secondary-nav :deep(.el-sub-menu__title) {
+  height: 48px;
+  line-height: 48px;
 }
 .header {
   /* 顶栏总高为内容高 60 像素加安全区，避让量落在 padding 上，

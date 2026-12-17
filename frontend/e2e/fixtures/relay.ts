@@ -355,15 +355,17 @@ export async function expectMenuItemPresent(
   label: string,
   context: string
 ): Promise<void> {
-  const menu = page.locator('.menu');
+  const menu = page.locator('.menu, .secondary-nav');
   await expect(menu, `${context}：侧栏菜单容器未渲染，外壳未加载成功`).toBeVisible({
     timeout: UI_IDENTITY_WAIT_MS,
   });
-  const item = menu.locator('.el-menu-item', { hasText: label });
+  // 新导航形态：左栏 .menu 放一级分组、顶部 .secondary-nav 放当前组二级菜单；
+  // 落在无归属的落地页时顶部带平铺全部二级入口。两处都算"菜单可见"，全页计数。
+  const item = page.locator('.el-menu-item', { hasText: label });
   const count = await item.count();
   expect(
     count,
-    `${context}：侧栏应存在菜单项 ${label}，实际命中 ${count} 个（有权却缺项说明可见性判据把该岗挡了）`
+    `${context}：应存在菜单项 ${label}，实际命中 ${count} 个（有权却缺项说明可见性判据把该岗挡了）`
   ).toBe(1);
 }
 
@@ -380,14 +382,14 @@ export async function expectMenuItemAbsent(
   label: string,
   context: string
 ): Promise<void> {
-  const menu = page.locator('.menu');
+  const menu = page.locator('.menu, .secondary-nav');
   await expect(menu, `${context}：侧栏菜单容器未渲染，外壳未加载成功`).toBeVisible({
     timeout: UI_IDENTITY_WAIT_MS,
   });
-  const count = await menu.locator('.el-menu-item', { hasText: label }).count();
+  const count = await page.locator('.el-menu-item', { hasText: label }).count();
   expect(
     count,
-    `${context}：侧栏不应存在菜单项 ${label}，实际命中 ${count} 个（越权角色看见了无权入口）`
+    `${context}：不应存在菜单项 ${label}，实际命中 ${count} 个（越权角色看见了无权入口）`
   ).toBe(0);
 }
 
