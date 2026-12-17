@@ -1520,9 +1520,12 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
     expect(numOf(head, 'id', '主表'), '主表回读必须就是刚建的单').toBe(transferId);
     expect(String(head.status), '建单后状态必须由库里读得 pending').toBe(TRANSFER_STATUS.PENDING);
 
-    // 审批与发货后再读：主表状态与明细发出量、库存账面三处必须自洽
+    // 审批与发货后再读：主表状态与明细发出量、库存账面三处必须自洽。
+    // 审批由经理做（建审分离），但该单 owner 是仓管、经理 data_scope=dept 不含仓管，
+    // 详情回读会被行级数据范围门拦 403，故回读切 admin 会话（不受数据范围限制）。
     await loginAsRole(page, 'inventory_manager');
     await apiCall(page, 'POST', `/inventory/transfers/${transferId}/approve`, { approved: true });
+    await loginAsRole(page, 'admin');
     const approvedHead = await readTransfer(page, transferId, '458-07 审批后');
     expect(String(approvedHead.status), '审批后必须由库里读得 approved').toBe(
       TRANSFER_STATUS.APPROVED
