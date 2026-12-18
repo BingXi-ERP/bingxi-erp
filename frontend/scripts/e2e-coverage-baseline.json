@@ -1,0 +1,203 @@
+{
+  "schema": "e2e-coverage-ratchet/v1",
+  "generated": "2026-12-18T16:22:11.054Z",
+  "note": "棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。",
+  "componentExempt": [
+    {
+      "name": "AdvancedFilter",
+      "reason": "存量欠账（列表通用（高级筛选））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "AfterSalesPanel",
+      "reason": "存量欠账（售后域）：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "AiPredictionChart",
+      "reason": "存量欠账（AI 扩展域（质量/工艺预测））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "BarcodeScannerDialog",
+      "reason": "存量欠账（物流域（条码扫描））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "BatchActions",
+      "reason": "存量欠账（列表批量操作）：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "BarChart",
+      "reason": "存量欠账（图表封装（AI 扩展域））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "BaseChart",
+      "reason": "存量欠账（图表封装（AI 扩展域））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "LineChart",
+      "reason": "存量欠账（图表封装（AI 扩展域））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "PieChart",
+      "reason": "存量欠账（图表封装（AI 扩展域））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "ColorCardGrid",
+      "reason": "存量欠账（色卡域（列表））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "ColorCardIssueDetail",
+      "reason": "存量欠账（色卡域（领用详情））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "ColorCardIssueForm",
+      "reason": "存量欠账（色卡域（领用表单））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "ColorItemEditor",
+      "reason": "存量欠账（色卡域（色项编辑））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "CompleteDyeBatchDialog",
+      "reason": "存量欠账（染缸批次域（完工弹窗））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "IssueRecordTimeline",
+      "reason": "存量欠账（售后域（问题记录时间线））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "GlobalSearch",
+      "reason": "存量欠账（全局搜索（外壳通用））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "MobileCardList",
+      "reason": "存量欠账（移动端通用（卡片列表））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "OfflineBanner",
+      "reason": "存量欠账（外壳通用（离线提示））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "PasswordStrengthMeter",
+      "reason": "存量欠账（用户域（密码强度））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "PriceHistoryChart",
+      "reason": "存量欠账（色价域（历史价格图））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "PrintDocumentDialog",
+      "reason": "存量欠账（打印域）：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "ProcessFlow",
+      "reason": "存量欠账（BPM 流程域（流程可视化））：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "QualityCheck",
+      "reason": "存量欠账（质检域）：组件尚未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "name": "WorkspaceShell",
+      "reason": "存量欠账（外壳通用（工作台容器））：组件尚未被 e2e 语料引用，待逐域补测"
+    }
+  ],
+  "endpointExempt": [
+    {
+      "resource": "behavior",
+      "reason": "存量欠账（安全/分析域（内部端点，非业务主链））：端点未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "resource": "cache",
+      "reason": "存量欠账（系统域（缓存管理））：端点未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "resource": "email-statistics",
+      "reason": "存量欠账（安全/分析域（内部端点，非业务主链））：端点未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "resource": "lock-status",
+      "reason": "存量欠账（安全/分析域（内部端点，非业务主链））：端点未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "resource": "optimize-inventory",
+      "reason": "存量欠账（AI/大数据域（内部流式端点））：端点未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "resource": "stream",
+      "reason": "存量欠账（AI/大数据域（内部流式端点））：端点未被 e2e 语料引用，待逐域补测"
+    },
+    {
+      "resource": "user-path",
+      "reason": "存量欠账（安全/分析域（内部端点，非业务主链））：端点未被 e2e 语料引用，待逐域补测"
+    }
+  ],
+  "styleHardcodeBaseline": [
+    "src/api/ai-extend.ts",
+    "src/api/custom-order.ts",
+    "src/components/AdvancedFilter.vue",
+    "src/components/BatchActions.vue",
+    "src/components/Charts/BaseChart.vue",
+    "src/components/Charts/PieChart.vue",
+    "src/components/ColorCardGrid.vue",
+    "src/components/ColorItemEditor.vue",
+    "src/components/PasswordStrengthMeter.vue",
+    "src/components/PriceHistoryChart.vue",
+    "src/components/ai/AiPredictionChart.vue",
+    "src/utils/label-print.ts",
+    "src/utils/print.ts",
+    "src/views/Login.vue",
+    "src/views/Setup.vue",
+    "src/views/admin/components/FailoverMetrics.vue",
+    "src/views/ai-extend/index.vue",
+    "src/views/ai-extend/quality-prediction.vue",
+    "src/views/ar-reconciliation/components/ArReconciliationFilter.vue",
+    "src/views/ar-reconciliation/components/ArReconciliationTable.vue",
+    "src/views/ar-reconciliation/composables/arRecFmts.ts",
+    "src/views/ar-reconciliation/composables/useArChart.ts",
+    "src/views/ar-reconciliation/enhanced.vue",
+    "src/views/barcode-scanner/index.vue",
+    "src/views/bi/SalesAnalysis.vue",
+    "src/views/bpm/approval/components/BpmApprovalChainDialog.vue",
+    "src/views/bpm/approval/components/BpmApprovalStatistics.vue",
+    "src/views/bpm/index.vue",
+    "src/views/bpm/templates.vue",
+    "src/views/capacity/components/CapacityStat.vue",
+    "src/views/capacity/components/CapacityTrend.vue",
+    "src/views/color-cards/detail.vue",
+    "src/views/crm/detail.vue",
+    "src/views/crm/tabs/TagsPanelTab.vue",
+    "src/views/custom-orders/tracking.vue",
+    "src/views/customer-credit/index.vue",
+    "src/views/dashboard/components/DashboardPie.vue",
+    "src/views/dashboard/components/DashboardStatistics.vue",
+    "src/views/dashboard/components/DashboardTrend.vue",
+    "src/views/finance/tabs/composables/useVchrProc.ts",
+    "src/views/inventory-adjustment/tabs/AdjustmentListTab.vue",
+    "src/views/inventory-count/tabs/CountListTab.vue",
+    "src/views/inventory-transfer/tabs/TransferListTab.vue",
+    "src/views/inventory/components/StatCards.vue",
+    "src/views/material-shortage/components/MaterialShortageSeverityCard.vue",
+    "src/views/omni-audit/index.vue",
+    "src/views/product/tabs/ProductListTab.vue",
+    "src/views/production/composables/usePrdProc.ts",
+    "src/views/purchase/components/PurchaseCreateDialog.vue",
+    "src/views/purchase/composables/usePurchAct.ts",
+    "src/views/purchase/index.vue",
+    "src/views/sales-analysis/components/SalesAnalysisStatistics.vue",
+    "src/views/sales-analysis/components/SalesAnalysisTarget.vue",
+    "src/views/sales-analysis/components/SalesAnalysisTrend.vue",
+    "src/views/sales-analysis/composables/saFmts.ts",
+    "src/views/sales-contract/composables/useScProc.ts",
+    "src/views/scheduling/components/SchedulingGanttChart.vue",
+    "src/views/scheduling/components/SchedulingGanttTool.vue",
+    "src/views/scheduling/components/SchedulingMachineTool.vue",
+    "src/views/scheduling/composables/schGFmts.ts",
+    "src/views/security/components/SecurityStatistics.vue",
+    "src/views/supplier-evaluation/index.vue",
+    "src/views/user-profile/index.vue",
+    "src/views/voucher/tabs/VoucherListTab.vue",
+    "src/views/voucher/tabs/components/VoucherListDetail.vue",
+    "src/views/voucher/tabs/components/VoucherListForm.vue",
+    "src/views/voucher/tabs/components/VoucherListTable.vue",
+    "src/views/voucher/tabs/composables/useVchrLstProc.ts"
+  ]
+}

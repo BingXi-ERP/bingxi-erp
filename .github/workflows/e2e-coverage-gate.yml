@@ -1,0 +1,43 @@
+# 全量 E2E 覆盖清单 + 棘轮门禁（独立阻塞门，与 e2e-pairing.yml / e2e-linkage-gate.yml 同型）
+#
+# 用户裁定「所有组件/元素/样式/数据都要 E2E」的可度量落地第一波：先清单 + 棘轮门禁，再逐域补测。
+# 门禁把四个维度（页面入口 / 共用组件 / 样式 token / 数据端点）的覆盖欠账逐一登记进基线，
+# 只允许提升（覆盖变多 / 欠账变少）、不允许回退；新增页面/组件/端点/硬编码色未配测试或不在
+# 基线内直接判红。判定器自证 --self-test 先行，防判定器退化空转后主门禁"0 问题"变假绿。
+#
+# 独立成文件而不塞进 ci-cd.yml：ci-cd 的 ci-cleanup-retry 是 27-job 聚合网，改它需要同步
+# ci-cleanup-retry 的 needs 列表；独立门（同 e2e-pairing/e2e-linkage-gate 惯例）不改主网，
+# 作为 required check 在 PR 上独立阻塞。
+name: 📏 E2E 覆盖棘轮门禁
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage-ratchet:
+    name: 全量 E2E 覆盖清单 + 棘轮门禁
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: 设置 Node（复用 setup-frontend 同款版本，跑纯 Node 门禁）
+        uses: ./.github/actions/setup-frontend
+
+      # 判定器自证：收紧项与新增欠账项各命中一条，检测力地板通过才跑主门禁。
+      - name: 判定器自证（--self-test）
+        working-directory: frontend
+        run: node scripts/check-e2e-coverage-ratchet.mjs --self-test
+
+      - name: 全量覆盖棘轮门禁
+        working-directory: frontend
+        run: node scripts/check-e2e-coverage-ratchet.mjs
