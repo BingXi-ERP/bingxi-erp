@@ -418,16 +418,8 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'inventory:read'
     ),
   ]),
-  // 财务概览壳页：入口判据取页面三个页签（科目/凭证/财务告警）的细资源并集，
-  // 不用粗域键 finance:read——后者经 COARSE_DOMAIN_RESOURCES 展开为整域 51 枚细资源，
-  // 只持 reports:read（报表引擎，sales/purchases/production/finance 四域共用）的岗位
-  // 也能打开财务页壳，属跨域越权入口（第三方工单 BUG-012/013）。
   '/finance': workspace('/finance', 'financeOverview', [
-    tab('main', 'financeOverview', () => import('@/views/finance/index.vue'), [
-      'subjects:read',
-      'vouchers:read',
-      'finance-alerts:read',
-    ]),
+    tab('main', 'financeOverview', () => import('@/views/finance/index.vue'), 'finance:read'),
   ]),
   '/ar': workspace('/ar', 'ar', [
     tab('main', 'ar', () => import('@/views/ar/index.vue'), 'finance:read'),

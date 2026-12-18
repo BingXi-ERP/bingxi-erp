@@ -158,11 +158,7 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
   // 工作台入口门控取所属 Tab 权限并集；每个 Tab 仍按原细粒度权限过滤。
   users: ['users:read'],
   permissions: ['users:read', 'admin:read'],
-  // /finance 的门控已从粗域键 finance:read 收成三个页签入口判据的并集（第三方工单
-  // BUG-012/013）：粗键经 COARSE_DOMAIN_RESOURCES 展开为整域 51 枚细资源，而 reports
-  // 被 sales/purchases/production/finance 四域共用，只持 reports:read 的 operator
-  // 因此能打开财务壳页。值顺序与 router 源文本内的字面量数组逐项对应。
-  finance: ['subjects:read', 'vouchers:read', 'finance-alerts:read'],
+  finance: ['finance:read'],
   // /ap 的门控已从粗域键收成九枚应付族细键（六页签入口判据的并集），
   // 值顺序与 router 源文本内的字面量数组逐项对应；出纳等只持财务域其他细读权的岗位
   // 由此不再被并集放行进入应付壳页。
@@ -578,7 +574,9 @@ const COARSE_DOMAIN_RESOURCES: Record<string, string[]> = {
     'asset-categories',
     'industry-benchmarks',
     'wages',
-    'reports',
+    // reports 是报表引擎（/reports/templates、/reports/execute），不属财务域；
+    // 原先列在本域会让只持 reports:read 的操作员经粗域展开打开财务壳页
+    // （第三方工单 BUG-012/013）。销售/采购/生产三域仍各自登记 reports。
     // 应付域细资源：URL 段在 ap 前缀下随域改名（发票/付款/核销/请款/对账/账龄与报表维度）
     'ap-invoices',
     'ap-payments',

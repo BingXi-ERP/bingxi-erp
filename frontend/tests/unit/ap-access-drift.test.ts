@@ -253,14 +253,10 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
       const derivedOld = hasRoutePermission(OLD_SHELL_GATE, permissionsOf(role));
       if (derivedOld !== BASELINE_REACHES_AP.get(role)) diverged.push(role);
     }
-    expect(diverged.sort(), `差异集漂了：${diverged.join(', ')}`).toEqual([
-      'auditor',
-      'cashier',
-      'dyeing_master',
-      'purchase_manager',
-      'qc_manager',
-      'sales_manager',
-    ]);
+    // reports 已从财务粗域展开集移除（BUG-012/013：报表引擎不属财务域），
+    // 原先靠 reports:read 被粗域门放进财务域、进而进 /ap 的岗位不再出现，
+    // 只剩真正持财务族细读键的 cashier。
+    expect(diverged.sort(), `差异集漂了：${diverged.join(', ')}`).toEqual(['cashier']);
   });
 
   it('不可复算角色（前端镜像岗位与边界岗位）今天都进不来 /ap ⇒ 本次改动不会牵动它们的基线', () => {
@@ -288,14 +284,7 @@ describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面�
       .filter(r => !r.before && r.after)
       .map(r => r.role)
       .sort();
-    expect(losers).toEqual([
-      'auditor',
-      'cashier',
-      'dyeing_master',
-      'purchase_manager',
-      'qc_manager',
-      'sales_manager',
-    ]);
+    expect(losers).toEqual(['cashier']);
     expect(keepers).toEqual(['accountant', 'admin', 'finance_manager']);
     expect(gainers).toEqual([]);
   });
