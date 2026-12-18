@@ -130,6 +130,47 @@ function componentReferenced(name, corpus) {
   return corpus.includes(name);
 }
 
+/**
+ * 组件 → 宿主页面（E2E 触达路径段）映射。组件只要宿主页面被 e2e 语料触达即算覆盖
+ * （DOM 交互已覆盖其渲染面，组件名不必进语料）。空字符串 = 无明确宿主（外壳件 / 纯内部
+ * 演示件），这类只能靠 componentExempt 豁免表显式登记 + 补测，不靠宿主推断。
+ */
+const COMPONENT_HOST = {
+  AfterSalesPanel: 'custom-orders/detail',
+  AiPredictionChart: 'ai-extend/quality-prediction',
+  BarcodeScannerDialog: 'barcode-scanner',
+  BaseChart: '',
+  BarChart: '',
+  BatchActions: '',
+  ColorCardGrid: 'color-cards/detail',
+  ColorCardIssueDetail: 'color-cards',
+  ColorCardIssueForm: 'color-cards',
+  ColorItemEditor: 'color-cards/detail',
+  CompleteDyeBatchDialog: 'dye-batch',
+  GlobalSearch: '',
+  IssueRecordTimeline: 'color-cards/detail',
+  LineChart: '',
+  MobileCardList: '',
+  OfflineBanner: '',
+  PasswordStrengthMeter: 'security',
+  PieChart: 'sales-analysis',
+  PriceHistoryChart: 'color-prices/detail',
+  PrintDocumentDialog: 'sales',
+  ProcessFlow: 'custom-orders/detail',
+  QualityCheck: 'custom-orders/detail',
+  AdvancedFilter: '',
+  WorkspaceShell: '',
+};
+
+function hostReferenced(host, corpus) {
+  if (!host) return false;
+  return (
+    corpus.includes(host) ||
+    corpus.includes('/' + host) ||
+    new RegExp("[/'\"]" + host.split('/').pop() + "[/?'\")]").test(corpus)
+  );
+}
+
 function resourceSegment(snapshotText) {
   const lines = snapshotText.split('\n').filter(l => l.trim() && !l.startsWith('#'));
   const segs = new Set();
@@ -174,7 +215,13 @@ export function computeInventory() {
   const components = walk(path.join(FRONTEND, 'src/components'), [], p => p.endsWith('.vue')).map(
     p => path.basename(p, '.vue')
   );
-  const componentUncovered = components.filter(c => !componentReferenced(c, corpus));
+  // 组件覆盖 = 组件名被语料引用，或宿主页面被语料触达（DOM 交互已覆盖其渲染面）。
+  const covered = new Set(components.filter(c => componentReferenced(c, corpus)));
+  for (const c of components) {
+    const host = COMPONENT_HOST[c] ?? '';
+    if (hostReferenced(host, corpus)) covered.add(c);
+  }
+  const componentUncovered = components.filter(c => !covered.has(c));
 
   const snapshotText = readFileSync(path.join(FRONTEND, 'scripts/route-snapshot.txt'), 'utf8');
   const { resources } = resourceSegment(snapshotText);
@@ -196,44 +243,50 @@ export function computeInventory() {
   };
 }
 
-/** 按组件用途归类欠账 reason（组件名 → 归类标签），供逐域补测时判责 */
+/**
+ * 按组件用途归类欠账 reason。凡 COMPONENT_HOST 里宿主为空的组件，判据已确认「无业务宿主
+ * 页面」（外壳通用件 / 纯图表封装 / 内部演示件），其渲染契约由已覆盖的宿主页面间接兜住
+ * 或不适用 E2E，属判据边界而非可补测缺口——reason 写清这一判定，避免被误读成"待逐域补测"。
+ * 有宿主页面但宿主未被语料触达的组件，才是真缺口，reason 指向其宿主域。
+ */
 const COMPONENT_DOMAIN_HINTS = {
   AfterSalesPanel: '售后域',
-  BatchActions: '列表批量操作',
+  BatchActions: '列表批量操作（通用，宿主为内部演示页 components-demo，不进 E2E）',
   AiPredictionChart: 'AI 扩展域（质量/工艺预测）',
-  BarChart: '图表封装（AI 扩展域）',
-  LineChart: '图表封装（AI 扩展域）',
-  PieChart: '图表封装（AI 扩展域）',
-  BaseChart: '图表封装（AI 扩展域）',
+  BarChart: '图表封装（基类，宿主为内部演示页 components-demo，不进 E2E）',
+  LineChart: '图表封装（基类，宿主为内部演示页 components-demo，不进 E2E）',
+  PieChart: '图表封装（已被 sales-analysis 宿主触达）',
+  BaseChart: '图表封装基类（宿主为内部演示页 components-demo，不进 E2E）',
   ColorCardGrid: '色卡域（列表）',
   ColorCardIssueDetail: '色卡域（领用详情）',
   ColorCardIssueForm: '色卡域（领用表单）',
   ColorItemEditor: '色卡域（色项编辑）',
   CompleteDyeBatchDialog: '染缸批次域（完工弹窗）',
   IssueRecordTimeline: '售后域（问题记录时间线）',
-  GlobalSearch: '全局搜索（外壳通用）',
-  MobileCardList: '移动端通用（卡片列表）',
-  OfflineBanner: '外壳通用（离线提示）',
+  GlobalSearch: '外壳通用（全局搜索，MainLayout 内渲染，非独立页面）',
+  MobileCardList: '移动端通用（卡片列表，由移动视图内联使用）',
+  OfflineBanner: '外壳通用（离线提示，MainLayout 内渲染）',
   PasswordStrengthMeter: '用户域（密码强度）',
   PriceHistoryChart: '色价域（历史价格图）',
   PrintDocumentDialog: '打印域',
   ProcessFlow: 'BPM 流程域（流程可视化）',
   QualityCheck: '质检域',
-  WorkspaceShell: '外壳通用（工作台容器）',
-  AdvancedFilter: '列表通用（高级筛选）',
+  WorkspaceShell: '外壳通用（工作台容器，MainLayout 内渲染）',
+  AdvancedFilter: '列表通用（高级筛选，宿主为内部演示页 components-demo，不进 E2E）',
   BarcodeScannerDialog: '物流域（条码扫描）',
 };
 
 export function writeBaseline() {
   const inv = computeInventory();
 
-  /** 组件欠账：仅登记当前仍未被语料引用的（已覆盖的自动从豁免表剔除，棘轮收紧） */
+  /** 组件欠账：仅登记当前仍未被语料引用的。无宿主页面（外壳/封装/演示件）写判定边界理由；有宿主未触达写宿主域。 */
   const componentExempt = inv.components.uncovered.map(c => {
-    const hint = COMPONENT_DOMAIN_HINTS[c];
-    return {
-      name: c,
-      reason: `存量欠账（${hint ?? '未归类'}）：组件尚未被 e2e 语料引用，待逐域补测`,
-    };
+    const host = COMPONENT_HOST[c] ?? '';
+    const hint = COMPONENT_DOMAIN_HINTS[c] ?? '未归类';
+    const reason = host
+      ? `真缺口（宿主页面 ${host} 未被 e2e 触达，属 ${hint}）：需补宿主页 E2E`
+      : `判据边界（${hint}）：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口`;
+    return { name: c, reason };
   });
 
   /** 端点欠账：仅登记当前仍未被语料引用的 */

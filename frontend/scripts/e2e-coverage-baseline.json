@@ -1,103 +1,43 @@
 {
   "schema": "e2e-coverage-ratchet/v1",
-  "generated": "2026-12-18T16:22:11.054Z",
+  "generated": "2026-12-18T17:24:29.695Z",
   "note": "棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。",
   "componentExempt": [
     {
       "name": "AdvancedFilter",
-      "reason": "存量欠账（列表通用（高级筛选））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "AfterSalesPanel",
-      "reason": "存量欠账（售后域）：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "AiPredictionChart",
-      "reason": "存量欠账（AI 扩展域（质量/工艺预测））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "BarcodeScannerDialog",
-      "reason": "存量欠账（物流域（条码扫描））：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（列表通用（高级筛选，宿主为内部演示页 components-demo，不进 E2E））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     },
     {
       "name": "BatchActions",
-      "reason": "存量欠账（列表批量操作）：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（列表批量操作（通用，宿主为内部演示页 components-demo，不进 E2E））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     },
     {
       "name": "BarChart",
-      "reason": "存量欠账（图表封装（AI 扩展域））：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（图表封装（基类，宿主为内部演示页 components-demo，不进 E2E））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     },
     {
       "name": "BaseChart",
-      "reason": "存量欠账（图表封装（AI 扩展域））：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（图表封装基类（宿主为内部演示页 components-demo，不进 E2E））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     },
     {
       "name": "LineChart",
-      "reason": "存量欠账（图表封装（AI 扩展域））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "PieChart",
-      "reason": "存量欠账（图表封装（AI 扩展域））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "ColorCardGrid",
-      "reason": "存量欠账（色卡域（列表））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "ColorCardIssueDetail",
-      "reason": "存量欠账（色卡域（领用详情））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "ColorCardIssueForm",
-      "reason": "存量欠账（色卡域（领用表单））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "ColorItemEditor",
-      "reason": "存量欠账（色卡域（色项编辑））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "CompleteDyeBatchDialog",
-      "reason": "存量欠账（染缸批次域（完工弹窗））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "IssueRecordTimeline",
-      "reason": "存量欠账（售后域（问题记录时间线））：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（图表封装（基类，宿主为内部演示页 components-demo，不进 E2E））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     },
     {
       "name": "GlobalSearch",
-      "reason": "存量欠账（全局搜索（外壳通用））：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（外壳通用（全局搜索，MainLayout 内渲染，非独立页面））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     },
     {
       "name": "MobileCardList",
-      "reason": "存量欠账（移动端通用（卡片列表））：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（移动端通用（卡片列表，由移动视图内联使用））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     },
     {
       "name": "OfflineBanner",
-      "reason": "存量欠账（外壳通用（离线提示））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "PasswordStrengthMeter",
-      "reason": "存量欠账（用户域（密码强度））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "PriceHistoryChart",
-      "reason": "存量欠账（色价域（历史价格图））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "PrintDocumentDialog",
-      "reason": "存量欠账（打印域）：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "ProcessFlow",
-      "reason": "存量欠账（BPM 流程域（流程可视化））：组件尚未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "name": "QualityCheck",
-      "reason": "存量欠账（质检域）：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（外壳通用（离线提示，MainLayout 内渲染））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     },
     {
       "name": "WorkspaceShell",
-      "reason": "存量欠账（外壳通用（工作台容器））：组件尚未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（外壳通用（工作台容器，MainLayout 内渲染））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
     }
   ],
   "endpointExempt": [

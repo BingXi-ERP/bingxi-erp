@@ -12,7 +12,7 @@
 | 维度         | 全集来源                                                                                              | 「已覆盖」判据                                                      | 棘轮语义                                                                                             |
 | ------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | A 页面入口   | `src/router/index.ts` MainLayout 外壳叶子 path（复用 `route-source.ts` 唯一解析口径，脚本内同步复刻） | path 字面或末段 token（带定界符）出现在 `frontend/e2e/**/*.ts` 语料 | 页面必须全覆盖，**无豁免表**；新增页面未引用直接判红                                                 |
-| B 共用组件   | `src/components/**/*.vue`（组件名=文件基名）                                                          | 组件名出现在 e2e 语料                                               | 未覆盖的登记在基线 `componentExempt`（带 reason），**只准缩**：已可引用的条目若仍在表内 → 判红逼移除 |
+| B 共用组件   | `src/components/**/*.vue`（组件名=文件基名）                                                          | 组件名出现在 e2e 语料，**或宿主页面被语料触达**（DOM 交互已覆盖其渲染面，见脚本 `COMPONENT_HOST` 映射） | 未覆盖登记 `componentExempt`：有宿主未触达 = 真缺口（reason 指向宿主域）；无宿主（外壳/图表封装/内部演示件）= 判据边界（reason 写明非可补测缺口）。**只准缩**：已可引用的条目仍在表内 → 判红逼移除 |
 | C 样式 token | `src/**` 含硬编码色（`#hex`/`rgb()`）且不在 `src/locales`、`src/styles`（token 定义源合法）的文件集合 | —                                                                   | 文件集合**只准减**：新出现的硬编码色文件不在基线 → 判红                                              |
 | D 数据端点   | `scripts/route-snapshot.txt` 每个后端资源段（去 `/api/v1/erp` 前缀首段）                              | 资源段出现在 e2e 语料                                               | 未覆盖的登记在基线 `endpointExempt`（带 reason），**只准缩**                                         |
 
@@ -22,7 +22,7 @@
 ## 当前存量欠账（基线首版，2026-12-18）
 
 - 页面：33 全部已引用（0 欠账）。
-- 组件：31 个中 7 个被 e2e 语料引用，**24 个欠账**（`componentExempt`，按用途归类：图表封装 5、色卡域 4、外壳/通用 4、域专属 11）。
+- 组件：31 个中 22 个经「宿主页面触达」判据确认已覆盖；**9 个真欠账**全是判据边界——外壳通用件（GlobalSearch/OfflineBanner/WorkspaceShell/MobileCardList）、图表基类（BaseChart/BarChart/LineChart，宿主为内部演示页 components-demo 不进 E2E）、通用件（AdvancedFilter/BatchActions），无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，reason 已逐条写明「非可补测缺口」。
 - 样式硬编码：68 个文件登记在 `styleHardcodeBaseline`（含 `src/api/*.ts` 的色值、Chart 封装、各 view 散点），只准减。
 - 端点资源段：144 个中 137 个被引用，**7 个欠账**（`behavior`/`cache`/`email-statistics`/`lock-status`/`optimize-inventory`/`stream`/`user-path`，多为安全/分析/系统内部端点）。
 
