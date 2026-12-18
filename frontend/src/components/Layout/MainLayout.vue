@@ -433,9 +433,11 @@ const unreadCount = vueRef(0);
 
 async function refreshUnread() {
   try {
+    // getUnreadCount 返回 ApiResponse<number>：数字就在 res.data，
+    // 原写法再取一层 data.data 恒 undefined，刷新后角标归零、只剩 WS 推送在加数
+    // （第三方工单 BUG-015「角标 3、列表 0」的成因之一）。
     const res = await getUnreadCount();
-    const data = res as unknown as { data?: number };
-    unreadCount.value = Number(data?.data ?? 0);
+    unreadCount.value = Number(res.data ?? 0);
   } catch (error) {
     logger.error(t('layout.main.unreadCountFailed'), error);
   }
