@@ -134,6 +134,7 @@
         :ellipsis="true"
         role="menubar"
         :aria-label="t('layout.menuAriaLabel')"
+        @select="handleRailSelect"
         @open="handleMenuOpen"
         @close="handleMenuClose"
       >
