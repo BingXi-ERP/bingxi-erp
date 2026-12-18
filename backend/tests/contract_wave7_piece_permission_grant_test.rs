@@ -566,12 +566,16 @@ fn e2e_seed_pieces_roles_are_subset_of_backend_channels() {
             .filter(|c| matrix_roles.contains(c))
             .cloned()
             .collect();
-        if action == "read" {
-            // read 面 ② 的在册别名码允许出现在 ③（CI 库建 salesperson 不建 sales_rep）
-            for alias in REGISTERED_READ_ALIAS_CODES {
-                if mig_roles.iter().any(|c| c == alias) {
-                    allowed.push(alias.to_string());
-                }
+        // 在册别名码允许出现在 ③：read 面含部署别名（salesperson）与已并入细分岗，
+        // print 面只含已并入细分岗（m0069 仍向其写行，由合并迁移并入正主）。
+        let aliases: &[&str] = if action == "read" {
+            REGISTERED_READ_ALIAS_CODES
+        } else {
+            REGISTERED_PRINT_ALIAS_CODES
+        };
+        for alias in aliases {
+            if mig_roles.iter().any(|c| c == alias) {
+                allowed.push(alias.to_string());
             }
         }
         let seeded = e2e_seed_roles_with(&format!("'pieces:{action}'"));

@@ -791,25 +791,15 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
     'greige-fabrics:create',
     'suppliers:read',
   ],
-  // 仓库经理已并入 inventory_manager（角色精简 41→29）。该码仍被几个 spec 登录消费，
-  // 补授面只保留本用例真正需要的仓储读与打签键——不整体对齐正主：正主另持 reports:read，
-  // 而 reports 属 finance 粗域展开集，补上会把 /finance 入口对越权负例打开。
+  // 仓库经理已并入 inventory_manager（角色精简 41→29）。该码仍被若干 spec 登录消费，
+  // 但其补授面必须保持"仅 pieces 与坯布建档"的最小形态：55/213 的越权负例依赖它
+  // 不持 stock/inventory/transfers 等键（持了就会让 /inventory 与库存写面负例失效）。
   warehouse_manager: [
     'pieces:read',
     'pieces:print',
     'greige-fabrics:read',
     'greige-fabrics:create',
     'suppliers:read',
-    'stock:read',
-    'inventory:read',
-    'warehouses:read',
-    'reservations:read',
-    'transfers:read',
-    'adjustments:read',
-    'counts:read',
-    'batches:read',
-    'piece-split:read',
-    'products:read',
   ],
   // 生产经理：坯布建档与供应商下拉读，与 permission.rs 的 production_manager
   // 及迁移 m0097 同口径（三通道锁）。

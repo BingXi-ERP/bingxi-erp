@@ -58,21 +58,12 @@ async function expandMenuGroup(page: Page, label: string): Promise<void> {
   const secondary = page.locator('.secondary-nav');
   const group = secondary.getByRole('menuitem', { name: label, exact: true }).first();
   await expect(group, `菜单缺少分组 ${label}`).toBeVisible();
-  // 水平模式 el-menu 的子菜单展开由 hover/click 驱动，aria-expanded 未必落在 menuitem 上；
-  // 以"点击后组内出现至少一个可见叶子项"为展开判据，比读 aria 属性更贴近实际渲染。
-  // 水平模式 el-menu 的子菜单展开由 hover/click 驱动，aria-expanded 未必落在 menuitem 上；
-  // 以"点击后该子菜单挂上 is-opened 类且组内出现可见叶子项"为展开判据，贴近实际渲染。
-  const submenu = secondary
-    .locator('.el-sub-menu')
-    .filter({ has: page.getByRole('menuitem', { name: label, exact: true }) });
+  // 展开判据只认 NavTree 绑在二级段上的 aria-expanded（由 is-open 驱动）：
+  // 水平模式子菜单是 popup 浮层，子项不在 .secondary-nav 内，is-opened/组内叶子都不可靠。
   if ((await group.getAttribute('aria-expanded')) !== 'true') {
     await group.click();
   }
-  await expect(submenu, `菜单分组 ${label} 应展开`).toHaveClass(/is-opened/);
-  await expect(
-    submenu.locator('.el-menu-item').first(),
-    `菜单分组 ${label} 展开后应出现可见叶子项`
-  ).toBeVisible();
+  await expect(group, `菜单分组 ${label} 应展开`).toHaveAttribute('aria-expanded', 'true');
 }
 
 test.describe('系统设置拆分后的入口唯一性与回补能力', () => {

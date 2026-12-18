@@ -456,9 +456,14 @@ test.describe.serial('面料缸差：验布录入、质检定级、后整读回�
         String(relay.artifacts.readbackInspectionNo),
         '第三棒读回的单据应等于第一棒产出的单号'
       ).toBe(String(relay.artifacts.inspectionNo));
+      // 验布员并入质检员后，录入与定级由同一正主完成；跨身份约束落在读回棒与被拒棒上。
       expect(
-        Number(relay.artifacts.qualityGraderUserId) !== Number(userIds[0]),
-        '定级棒身份必须与录入棒不同，否则跨角色接力退化成单人剧'
+        Number(relay.artifacts.qualityGraderUserId),
+        '定级棒应为录入正主本人（合并后同岗续棒）'
+      ).toBe(Number(userIds[0]));
+      expect(
+        Number(userIds[2]) !== Number(userIds[0]) && Number(userIds[3]) !== Number(userIds[0]),
+        '读回棒与被拒棒必须是录入正主之外的独立身份'
       ).toBe(true);
     } finally {
       await relay.close();
