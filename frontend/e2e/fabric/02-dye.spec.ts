@@ -29,7 +29,8 @@ test.afterEach(async ({ page }) => {
 });
 
 /**
- * 染色批次列表唯一入口为 /dye-batch；新建表单的「产品」下拉必选一条真实坯布，
+ * 染色批次列表唯一入口为 /dye-batch；新建表单的「坯布档案」下拉必选一条真实坯布
+ * （标签原名「产品」易被误认成产品档案，已按数据源改名），
  * 故逐用例经 API 造一条坯布并在用例后清理。
  */
 async function seedGreigeFabric(page: import('@playwright/test').Page): Promise<string> {
@@ -168,7 +169,7 @@ test.describe('02 染色批次', () => {
     await expect(dialog).toBeVisible({ timeout: 30000 });
     const batchNo = genCode('E2E-DB');
     await dialog.getByLabel('批次号').fill(batchNo);
-    await pickSelectIn(dialog, page, '产品', { optionText: greigeName });
+    await pickSelectIn(dialog, page, '坯布档案', { optionText: greigeName });
     // 「色号」绑定 formData.color_no，后端用它反查色卡档案派生 color_code/color_name
     const colorNo = await seedColorCardItem(page);
     await dialog.getByLabel('色号').fill(colorNo);
