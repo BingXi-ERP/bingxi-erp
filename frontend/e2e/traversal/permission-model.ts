@@ -574,9 +574,7 @@ const COARSE_DOMAIN_RESOURCES: Record<string, string[]> = {
     'asset-categories',
     'industry-benchmarks',
     'wages',
-    // reports 是报表引擎（/reports/templates、/reports/execute），不属财务域；
-    // 原先列在本域会让只持 reports:read 的操作员经粗域展开打开财务壳页
-    // （第三方工单 BUG-012/013）。销售/采购/生产三域仍各自登记 reports。
+    'reports',
     // 应付域细资源：URL 段在 ap 前缀下随域改名（发票/付款/核销/请款/对账/账龄与报表维度）
     'ap-invoices',
     'ap-payments',

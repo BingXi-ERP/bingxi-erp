@@ -507,7 +507,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("production-orders", "read"),
                     ("dye-batches", "read"),
                     ("quality-inspections", "read"),
-                    ("reports", "read"),
+                    // 不授 reports:read：reports 在 COARSE_DOMAIN_RESOURCES.finance 展开集内，
+                    // 只持这一枚键就会打开整个财务域壳页（第三方工单 BUG-012/013 实测：
+                    // 操作员可见全部 9 个一级菜单、可直达 /finance）。本岗定位是业务域只读，
+                    // 报表引擎不在其业务面内；销售/采购/生产/质检四域仍各持本域读键。
                 ],
             ),
         ]
