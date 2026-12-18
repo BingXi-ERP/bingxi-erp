@@ -89,6 +89,9 @@ pub struct CreateUserRequest {
     pub phone: Option<String>,
     pub role_id: Option<i32>,
     pub department_id: Option<i32>,
+    /// 真实姓名（员工姓名）；空白按未填处理。
+    #[validate(length(max = 50, message = "姓名长度不能超过50"))]
+    pub real_name: Option<String>,
     /// 客户门户归属（customers.id）；None=不绑定。指向不存在的客户档案在服务层被拒。
     pub customer_id: Option<i32>,
 }
@@ -402,6 +405,7 @@ pub async fn create_user(
             payload.role_id,
             payload.department_id,
             payload.customer_id,
+            payload.real_name.clone(),
         )
         .await?;
 

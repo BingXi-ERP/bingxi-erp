@@ -9253,6 +9253,9 @@ export default {
         ariaLabel: 'User edit dialog',
         formAriaLabel: 'User information form',
         username: 'Username',
+        realName: 'Full name',
+        department: 'Department',
+        departmentPlaceholder: 'Select department',
         password: 'Password',
 
         phone: 'Phone',
@@ -9276,6 +9279,7 @@ export default {
         deleteConfirm: 'Delete user "{name}"?',
         deleteConfirmTitle: 'Delete Confirmation',
         loadRolesFailed: 'Failed to load roles',
+        loadDepartmentsFailed: 'Failed to load departments',
       },
     },
     slowQuery: {

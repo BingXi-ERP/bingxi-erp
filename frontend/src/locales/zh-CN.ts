@@ -9187,6 +9187,9 @@ export default {
         ariaLabel: '用户编辑对话框',
         formAriaLabel: '用户信息表单',
         username: '用户名',
+        realName: '真实姓名',
+        department: '所属部门',
+        departmentPlaceholder: '选择部门',
         password: '密码',
 
         phone: '手机号',
@@ -9210,6 +9213,7 @@ export default {
         deleteConfirm: '确定删除用户 "{name}" 吗？',
         deleteConfirmTitle: '删除确认',
         loadRolesFailed: '获取角色列表失败',
+        loadDepartmentsFailed: '获取部门列表失败',
       },
     },
     slowQuery: {
