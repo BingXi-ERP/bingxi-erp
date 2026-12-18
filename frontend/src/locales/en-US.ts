@@ -1711,6 +1711,7 @@ export default {
 
       ruleDirectionRequired: 'Please select balance direction',
       categoryAsset: 'Asset',
+      categoryCommon: 'Common',
       categoryLiability: 'Liability',
       categoryEquity: 'Equity',
       categoryCost: 'Cost',

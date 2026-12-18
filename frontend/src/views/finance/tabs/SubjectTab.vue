@@ -42,7 +42,7 @@
               <div class="field">
                 <dt>{{ t('finance.subjectTab.columnCategory') }}</dt>
                 <dd>
-                  <el-tag size="small">{{ getCategoryLabel(row.category) }}</el-tag>
+                  <el-tag size="small">{{ getCategoryLabel(categoryOf(row.code)) }}</el-tag>
                 </dd>
               </div>
               <div class="field">
@@ -124,7 +124,7 @@
           width="100"
         >
           <template #default="{ row }">
-            <el-tag size="small">{{ getCategoryLabel(row.category) }}</el-tag>
+            <el-tag size="small">{{ getCategoryLabel(categoryOf(row.code)) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column
@@ -370,15 +370,36 @@ const subjectRules = computed<FormRules>(() => ({
 
 const subjectTreeData = computed(() => subjects.value);
 
+/**
+ * 科目类别。account_subjects 表**没有 category 列**（backend/src/models/account_subject.rs），
+ * 出参里也没有该键，原先按 row.category 渲染必然空白（第三方工单 BUG-020）。
+ * 改按《企业会计准则》科目编码首位推导：1 资产 / 2 负债 / 3 共同 / 4 所有者权益 /
+ * 5 成本 / 6 损益；编码不在该范围时原样显示，不臆造类别。
+ */
+const CATEGORY_BY_CODE_PREFIX: Record<string, string> = {
+  '1': 'asset',
+  '2': 'liability',
+  '3': 'common',
+  '4': 'equity',
+  '5': 'cost',
+  '6': 'profit_loss',
+};
+
+const categoryOf = (code: string | null | undefined): string => {
+  const first = (code ?? '').trim().charAt(0);
+  return CATEGORY_BY_CODE_PREFIX[first] ?? '';
+};
+
 const getCategoryLabel = (category: string) => {
   const map: Record<string, string> = {
     asset: t('finance.subjectTab.categoryAsset'),
     liability: t('finance.subjectTab.categoryLiability'),
+    common: t('finance.subjectTab.categoryCommon'),
     equity: t('finance.subjectTab.categoryEquity'),
     cost: t('finance.subjectTab.categoryCost'),
     profit_loss: t('finance.subjectTab.categoryProfitLoss'),
   };
-  return map[category] || category;
+  return map[category] || category || '—';
 };
 
 // 方向取值四词表并存（同源证据见 api/finance.ts::AccountSubject.balance_direction 注释）：
@@ -509,7 +530,7 @@ const handlePrintSubjects = async () => {
     [t('finance.subjectTab.exportColIndex')]: index + 1,
     [t('finance.subjectTab.exportColCode')]: item.code,
     [t('finance.subjectTab.exportColName')]: item.name,
-    [t('finance.subjectTab.exportColCategory')]: getCategoryLabel(item.category),
+    [t('finance.subjectTab.exportColCategory')]: getCategoryLabel(categoryOf(item.code)),
     [t('finance.subjectTab.exportColDirection')]: item.balance_direction
       ? getDirectionLabel(item.balance_direction)
       : '-',

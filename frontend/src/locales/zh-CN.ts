@@ -1700,6 +1700,7 @@ export default {
 
       ruleDirectionRequired: '请选择余额方向',
       categoryAsset: '资产',
+      categoryCommon: '共同',
       categoryLiability: '负债',
       categoryEquity: '权益',
       categoryCost: '成本',

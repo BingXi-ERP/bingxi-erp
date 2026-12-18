@@ -8,14 +8,14 @@
         </div>
         <el-table v-loading="loadingSig" :data="signatures" border>
           <el-table-column prop="id" label="ID" width="70" />
-          <template v-for="col in sigCols" :key="col">
-            <el-table-column
-              :prop="col"
-              :label="col.replace(/_/g, ' ')"
-              min-width="150"
-              show-overflow-tooltip
-            />
-          </template>
+          <el-table-column
+            v-for="[key, label] in SIGNATURE_COLUMNS"
+            :key="key"
+            :prop="key"
+            :label="label"
+            min-width="150"
+            show-overflow-tooltip
+          />
           <el-table-column label="操作" width="180" fixed="right">
             <template #default="{ row }">
               <el-button size="small" type="primary" plain @click="onVerify(row)">验证</el-button>
@@ -36,14 +36,14 @@
         </div>
         <el-table v-loading="loadingShare" :data="shares" border>
           <el-table-column prop="id" label="ID" width="70" />
-          <template v-for="col in shareCols" :key="col">
-            <el-table-column
-              :prop="col"
-              :label="col.replace(/_/g, ' ')"
-              min-width="150"
-              show-overflow-tooltip
-            />
-          </template>
+          <el-table-column
+            v-for="[key, label] in SHARE_COLUMNS"
+            :key="key"
+            :prop="key"
+            :label="label"
+            min-width="150"
+            show-overflow-tooltip
+          />
           <el-table-column label="操作" width="120" fixed="right">
             <template #default="{ row }">
               <el-button size="small" type="danger" plain @click="onRevokeShare(row)"
@@ -236,7 +236,26 @@ const cols = (rows: Array<Record<string, unknown>>, skip: string[], n: number) =
 
 // 签署
 const signatures = ref<Array<Record<string, unknown>>>([]);
-const sigCols = ref<string[]>([]);
+// 列清单固定（合同签署返回 sales_contract 实体；客户共享为 customer_share::Model）：
+// 原实现按数据行推导列名，空数据时只剩 ID 与操作两列（第三方工单 BUG-018）。
+const SIGNATURE_COLUMNS: ReadonlyArray<[string, string]> = [
+  ['contract_no', '合同编号'],
+  ['contract_name', '合同名称'],
+  ['customer_name', '客户'],
+  ['total_amount', '合同金额'],
+  ['signed_date', '签署日期'],
+  ['effective_date', '生效日期'],
+  ['expiry_date', '到期日期'],
+  ['status', '状态'],
+];
+const SHARE_COLUMNS: ReadonlyArray<[string, string]> = [
+  ['customer_id', '客户ID'],
+  ['shared_by_user_name', '共享人'],
+  ['shared_to_user_name', '接收人'],
+  ['permission', '权限'],
+  ['status', '状态'],
+  ['shared_at', '共享时间'],
+];
 const loadingSig = ref(false);
 const signVisible = ref(false);
 // 手写录入文本模型（ID 为正整数，范围靠 numberInputRules 单源校验器，不靠步进按钮）；
@@ -256,7 +275,6 @@ async function loadSignatures() {
   loadingSig.value = true;
   try {
     signatures.value = unwrapList(await listSignedContracts());
-    sigCols.value = cols(signatures.value, ['id'], 6);
   } catch (e: unknown) {
     logAuxLoadFailure('合同签署列表加载失败', e);
   } finally {
@@ -298,7 +316,6 @@ async function onRevoke(row: Record<string, unknown>) {
 
 // 共享
 const shares = ref<Array<Record<string, unknown>>>([]);
-const shareCols = ref<string[]>([]);
 const loadingShare = ref(false);
 const shareVisible = ref(false);
 // 共享权限词表唯一真相 = 后端 validate_share_permission_type
@@ -334,7 +351,6 @@ async function loadShares() {
   loadingShare.value = true;
   try {
     shares.value = unwrapList(await listCustomerShares());
-    shareCols.value = cols(shares.value, ['id'], 6);
   } catch (e: unknown) {
     logAuxLoadFailure('客户共享列表加载失败', e);
   } finally {
