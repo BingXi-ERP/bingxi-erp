@@ -275,18 +275,30 @@ export function batchCreateQualityPredictions(requests: QualityPredRequest[]) {
 // 看板 / 健康检查（2 端点）
 // =====================================================
 
-/** AI 概览 */
-export function getAiSummary() {
-  return request.get<AiSummary>('/ai/summary');
+/**
+ * AI 概览。后端出参是 ApiResponse 信封（{code,data,message,total}），
+ * 这里解包到 data，调用方直接拿摘要对象；不解包会让页面读到信封，
+ * summary.process_optimization 恒 undefined（第三方工单 BUG-005 页面加载出错）。
+ */
+export async function getAiSummary(): Promise<AiSummary> {
+  const res = await request.get<ApiResponse<AiSummary>>('/ai/summary');
+  return res.data;
 }
 
-/** AI 服务健康检查 */
-export function getAiHealth() {
-  return request.get<{
-    status: string;
-    version: string;
-    modules: Record<string, { algorithm: string; fallback: string }>;
-  }>('/ai/health');
+/** AI 服务健康检查（同样解包 data） */
+export async function getAiHealth(): Promise<{
+  status: string;
+  version: string;
+  modules: Record<string, { algorithm: string; fallback: string }>;
+}> {
+  const res = await request.get<
+    ApiResponse<{
+      status: string;
+      version: string;
+      modules: Record<string, { algorithm: string; fallback: string }>;
+    }>
+  >('/ai/health');
+  return res.data;
 }
 
 // =====================================================
