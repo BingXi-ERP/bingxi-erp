@@ -8722,6 +8722,7 @@ export default {
         SUSPICIOUS_IP: 'Suspicious IP',
         MULTIPLE_FAILURES: 'Multiple Failures',
         UNUSUAL_LOCATION: 'Unusual Location',
+        MULTI_IP_LOGIN: 'Multi-IP login',
       },
     },
     lockTable: {
@@ -8770,6 +8771,9 @@ export default {
         search: 'Search',
       },
       loginType: {
+        web: 'Web',
+        mobile: 'Mobile',
+        api: 'API',
         LOGIN: 'Login',
         LOGOUT: 'Logout',
       },

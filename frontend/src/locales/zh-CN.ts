@@ -8660,6 +8660,8 @@ export default {
         SUSPICIOUS_IP: '可疑IP',
         MULTIPLE_FAILURES: '多次失败',
         UNUSUAL_LOCATION: '异常地点',
+        // 后端 login_security_handler 实际下发的值（与上面四个历史值并存）
+        MULTI_IP_LOGIN: '多IP登录',
       },
     },
     lockTable: {
@@ -8708,6 +8710,11 @@ export default {
         search: '查询',
       },
       loginType: {
+        // 后端 log_login.login_type 实际取值（enhanced_logger.rs: web, mobile, api）；
+        // LOGIN/LOGOUT 为历史值，保留兼容存量数据。
+        web: '网页登录',
+        mobile: '移动端登录',
+        api: '接口调用',
         LOGIN: '登录',
         LOGOUT: '登出',
       },
