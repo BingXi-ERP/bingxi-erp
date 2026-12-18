@@ -12185,10 +12185,10 @@ export default {
       pending_schedule: '待排产',
     },
     index: {
-      pageTitle: '染色批次管理',
+      pageTitle: '染缸批次管理',
       breadcrumbHome: '首页',
       breadcrumbFabric: '面料管理',
-      breadcrumbDyeBatch: '染色批次',
+      breadcrumbDyeBatch: '染缸批次',
       buttonCreate: '新建批次',
       buttonQuery: '查询',
       buttonReset: '重置',
@@ -12258,7 +12258,7 @@ export default {
       messageFetchProductsFailed: '加载产品列表失败',
       messageExportSuccess: '导出成功',
       messageExportFailed: '导出失败',
-      exportFileName: '染色批次列表',
+      exportFileName: '染缸批次列表',
     },
     complete: {
       title: '完工登记（实际产出）',

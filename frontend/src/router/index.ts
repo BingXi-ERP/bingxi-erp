@@ -325,7 +325,7 @@ const routes: RouteRecordRaw[] = [
         name: 'BPM',
         component: WorkspaceShell,
         meta: {
-          title: '审批管理',
+          title: '流程中心',
           icon: 'List',
           // 本页两个数据面：待办/已办列表（GET /bpm/tasks → bpm-tasks:read）与
           // 顶部统计卡+流程实例页签（GET /bpm/monitor/* → bpm-monitor:read，全局未收窄面）。
@@ -419,7 +419,7 @@ const routes: RouteRecordRaw[] = [
         name: 'OmniAudit',
         component: WorkspaceShell,
         meta: {
-          title: '全量审计',
+          title: '操作审计',
           icon: 'Setting',
           permission: workspaceEntryPermissions(WORKSPACES['/omni-audit']),
           requiresAuth: true,
@@ -502,7 +502,7 @@ const routes: RouteRecordRaw[] = [
         name: 'DyeBatch',
         component: WorkspaceShell,
         meta: {
-          title: '染色批次',
+          title: '染缸批次',
           icon: 'Cpu',
           permission: workspaceEntryPermissions(WORKSPACES['/dye-batch']),
           requiresAuth: true,
