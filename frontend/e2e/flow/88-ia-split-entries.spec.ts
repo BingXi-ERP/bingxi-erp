@@ -101,10 +101,9 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
     ] as const;
     for (const [label, section, path] of entries) {
       await expandMenuGroup(page, section);
-      // 二级叶子入口在顶部 .secondary-nav 平铺（左栏 rail 只有一级分组），定位收窄到二级带。
-      const entry = page
-        .locator('.secondary-nav')
-        .getByRole('menuitem', { name: label, exact: true });
+      // 二级段子项在水平模式下渲染于 el-menu 的 popup 浮层，不在 .secondary-nav 容器内，
+      // 故入口按全页定位；同页无其他同名菜单项，唯一性仍成立。
+      const entry = page.getByRole('menuitem', { name: label, exact: true });
       await expect(entry, `侧栏缺少工作台入口 ${label}`).toHaveCount(1);
       await expect(entry, `侧栏工作台入口 ${label} 不可见`).toBeVisible();
       await entry.click();
