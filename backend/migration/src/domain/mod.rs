@@ -248,3 +248,6 @@ pub mod finance_voucher_sod;
 // 人事域职责分离（hr_manager 只读监督+工资审批，执行建改删归 hr_specialist）。链尾独立域，
 // 与 role_consolidation 分开：角色收窄必须在新顶层域，否则在复用库上因台账已记账被整体跳过。
 pub mod hr_roles_sod;
+// operator 职责面收窄（回收 reports:read，避免经财务粗域展开打开财务壳页）。链尾独立域，
+// 与其它收窄域分开：并入已应用域在复用库上会被整体跳过。
+pub mod operator_scope_narrow;

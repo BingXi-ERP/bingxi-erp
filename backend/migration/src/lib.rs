@@ -418,6 +418,9 @@ impl MigratorTrait for Migrator {
             // 人事域职责分离：hr_manager 收窄为只读监督+工资审批、执行归 hr_specialist。
             // 链尾独立域（与 role_consolidation 分开，避免角色收窄在复用库上被整体跳过）
             Box::new(domain::hr_roles_sod::Migration),
+            // operator 职责面收窄：回收 reports:read（否则经财务粗域展开仍可进财务壳页）。
+            // 链尾独立域，避免收权在复用库上被整体跳过
+            Box::new(domain::operator_scope_narrow::Migration),
         ]
     }
 }
