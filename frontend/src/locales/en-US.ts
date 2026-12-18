@@ -1266,6 +1266,7 @@ export default {
         'Editing only supports on-hand quantity correction and bin location changes; product/warehouse/batch/color/grade are ownership dimensions this update endpoint does not accept — use stock adjustment or in/out-of-stock flows to change them',
       createLocationHint:
         'The create endpoint does not accept a bin location; set it via Edit Stock after saving',
+      productPlaceholder: 'Search by product code or name',
     },
     statCards: {
       alert: 'Stock Alerts',

@@ -1257,6 +1257,7 @@ export default {
       editReadonlyHint:
         '编辑仅支持在库量纠偏与库位调整；产品/仓库/批次/色号/等级为归属维度，更新接口不接收这些字段，变更请走库存调整或出入库流程',
       createLocationHint: '创建接口不接收库位，保存后可在编辑库存中设置',
+      productPlaceholder: '按产品编码或名称搜索',
     },
     statCards: {
       alert: '库存预警',
