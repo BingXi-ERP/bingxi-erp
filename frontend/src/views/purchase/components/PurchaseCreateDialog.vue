@@ -168,6 +168,16 @@
                 :title="item.resolve_error"
               >
                 {{ item.resolve_error }}
+                <!-- 解析被拒时把「去对照表补一级对照」变成可一键完成：带入本行供应商+产品+色号，
+                     保存成功后立即重跑本行解析，不必跳出单据再回来重选（第三方工单 BUG-001 方案 B）。 -->
+                <el-button
+                  link
+                  type="primary"
+                  size="small"
+                  class="quick-mapping-btn"
+                  @click="openQuickMapping(index)"
+                  >{{ t('purchase.createDlg.quickMapping') }}</el-button
+                >
               </span>
               <span
                 v-else-if="item.product_id && item.color_id && localForm.supplier_id"
@@ -205,6 +215,68 @@
         }}</el-button>
       </span>
     </template>
+
+    <!-- 快速新建 SKU 对照：三要素（供应商/我方产品/我方色号）由当前行带入且只读，
+         操作员只需选供应商商品与供应商色号（均可远程搜索，色号必须从下拉选中以落到
+         supplier_product_color_id，手敲文本不落库）。 -->
+    <el-dialog
+      v-model="quickMappingVisible"
+      :title="t('purchase.createDlg.quickMappingTitle')"
+      width="560px"
+      append-to-body
+    >
+      <el-form label-width="120px">
+        <el-form-item :label="t('purchase.createDlg.quickMappingSupplier')">
+          <el-input :model-value="quickMapping.supplierName" disabled />
+        </el-form-item>
+        <el-form-item :label="t('purchase.createDlg.quickMappingProduct')">
+          <el-input :model-value="quickMapping.productLabel" disabled />
+        </el-form-item>
+        <el-form-item :label="t('purchase.createDlg.quickMappingColor')">
+          <el-input :model-value="quickMapping.colorLabel" disabled />
+        </el-form-item>
+        <el-form-item :label="t('purchase.createDlg.quickMappingSupplierProduct')" required>
+          <el-select-v2
+            v-model="quickMapping.supplierProductId"
+            :options="quickMappingProductOptions"
+            :loading="quickMappingProductLoading"
+            filterable
+            remote
+            :remote-method="searchQuickMappingProducts"
+            style="width: 100%"
+            @change="handleQuickMappingProductChange"
+          />
+        </el-form-item>
+        <el-form-item :label="t('purchase.createDlg.quickMappingSupplierColor')">
+          <el-select-v2
+            v-model="quickMapping.supplierProductColorId"
+            :options="quickMappingColorOptions"
+            :loading="quickMappingColorLoading"
+            :disabled="!quickMapping.supplierProductId"
+            filterable
+            remote
+            :remote-method="searchQuickMappingColors"
+            clearable
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item :label="t('purchase.createDlg.quickMappingLeadTime')">
+          <NumericInput v-model="quickMapping.leadTime" :min="0" :integer="true" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="quickMappingVisible = false">{{
+          t('purchase.createDlg.cancel')
+        }}</el-button>
+        <el-button
+          type="primary"
+          :loading="quickMappingSaving"
+          :disabled="!quickMapping.supplierProductId"
+          @click="submitQuickMapping"
+          >{{ t('purchase.createDlg.quickMappingSave') }}</el-button
+        >
+      </template>
+    </el-dialog>
   </el-dialog>
 </template>
 
@@ -220,6 +292,8 @@ import type { Product, ProductColor } from '@/api/product';
 import type { Warehouse } from '@/api/warehouse';
 import type { Department } from '@/api/department';
 import { getProductColorList } from '@/api/product';
+import { createSkuMapping } from '@/api/sku-mapping';
+import { getSupplierProductColorList, getSupplierProductList } from '@/api/supplier-product';
 import type { CreateFormData, CreateItem } from '../composables/useCreate';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -252,6 +326,127 @@ const emit = defineEmits<{
 }>();
 
 const localForm = ref<CreateFormData>(deepClone(props.form));
+
+// ===== 快速新建 SKU 对照（BUG-001 方案 B：保留强约束，把补录入口带到当前单据）=====
+const quickMappingVisible = ref(false);
+const quickMappingSaving = ref(false);
+const quickMappingProductLoading = ref(false);
+const quickMappingColorLoading = ref(false);
+const quickMappingItemIndex = ref(-1);
+const quickMapping = ref({
+  supplierName: '',
+  productLabel: '',
+  colorLabel: '',
+  supplierProductId: null as number | null,
+  supplierProductColorId: null as number | null,
+  leadTime: 0 as number | undefined,
+});
+const quickMappingProductOptions = ref<Array<{ label: string; value: number }>>([]);
+const quickMappingColorOptions = ref<Array<{ label: string; value: number }>>([]);
+
+const openQuickMapping = (index: number) => {
+  const item = localForm.value.items[index];
+  const supplier = props.suppliers.find(s => s.id === localForm.value.supplier_id);
+  const product = props.products.find(p => p.id === item?.product_id);
+  const color = item?.color_id
+    ? (itemColorCache.value[item.product_id!] ?? []).find(c => c.id === item.color_id)
+    : undefined;
+  quickMappingItemIndex.value = index;
+  quickMapping.value = {
+    supplierName: supplier?.supplier_name ?? String(localForm.value.supplier_id ?? ''),
+    productLabel: product ? `${product.product_code} - ${product.product_name}` : '',
+    colorLabel: color ? `${color.color_no} - ${color.color_name}` : '',
+    supplierProductId: null,
+    supplierProductColorId: null,
+    leadTime: 0,
+  };
+  quickMappingProductOptions.value = [];
+  quickMappingColorOptions.value = [];
+  quickMappingVisible.value = true;
+  void searchQuickMappingProducts('');
+};
+
+const searchQuickMappingProducts = async (query: string) => {
+  const supplierId = localForm.value.supplier_id;
+  if (!supplierId) return;
+  quickMappingProductLoading.value = true;
+  try {
+    const res = await getSupplierProductList({
+      supplier_id: supplierId,
+      keyword: query || undefined,
+      page: 1,
+      page_size: 50,
+    });
+    const list = res.data?.items ?? [];
+    quickMappingProductOptions.value = list.map(p => ({
+      label: `${p.product_code} - ${p.product_name ?? ''}`,
+      value: p.id,
+    }));
+  } catch (e) {
+    logAuxLoadFailure(t('purchase.createDlg.quickMappingLoadProductsFailed'), e);
+  } finally {
+    quickMappingProductLoading.value = false;
+  }
+};
+
+const searchQuickMappingColors = async (query: string) => {
+  const supplierProductId = quickMapping.value.supplierProductId;
+  if (!supplierProductId) return;
+  quickMappingColorLoading.value = true;
+  try {
+    const res = await getSupplierProductColorList({
+      supplier_product_id: supplierProductId,
+      keyword: query || undefined,
+      page: 1,
+      page_size: 50,
+    });
+    const list = res.data?.items ?? [];
+    quickMappingColorOptions.value = list.map(c => ({
+      label: `${c.color_no} - ${c.color_name ?? ''}`,
+      value: c.id,
+    }));
+  } catch (e) {
+    logAuxLoadFailure(t('purchase.createDlg.quickMappingLoadColorsFailed'), e);
+  } finally {
+    quickMappingColorLoading.value = false;
+  }
+};
+
+const handleQuickMappingProductChange = () => {
+  quickMapping.value.supplierProductColorId = null;
+  quickMappingColorOptions.value = [];
+  void searchQuickMappingColors('');
+};
+
+const submitQuickMapping = async () => {
+  const index = quickMappingItemIndex.value;
+  const item = localForm.value.items[index];
+  if (!item || !item.product_id || !item.color_id || !localForm.value.supplier_id) {
+    ElMessage.warning(t('purchase.createDlg.quickMappingPrereqMissing'));
+    return;
+  }
+  quickMappingSaving.value = true;
+  try {
+    await createSkuMapping({
+      product_id: item.product_id,
+      product_color_id: item.color_id,
+      supplier_id: localForm.value.supplier_id,
+      supplier_product_id: quickMapping.value.supplierProductId,
+      supplier_product_color_id: quickMapping.value.supplierProductColorId,
+      lead_time: quickMapping.value.leadTime ?? null,
+      is_enabled: true,
+    } as never);
+    ElMessage.success(t('purchase.createDlg.quickMappingSaved'));
+    quickMappingVisible.value = false;
+    // 建完立即重跑本行解析：用户不必跳出单据再回来重选色号
+    props.onColorSelect(index);
+  } catch (e) {
+    const err = e as { message?: string };
+    ElMessage.error(err.message || t('purchase.createDlg.quickMappingSaveFailed'));
+  } finally {
+    quickMappingSaving.value = false;
+  }
+};
 
 const localFormRef = ref<FormInstance>();
 watch(localFormRef, v => emit('update:formRef', v));
