@@ -112,6 +112,37 @@ jobs:
         with:
           tool: cargo-llvm-cov,nextest
 
+      - name: 执行体磁盘水位前置与清理（插桩编译 + 554 个测试二进制要写盘）
+        # 为什么要有这一步：定时轮连续三日红在 System.IO.IOException / os error 28
+        # （No space left on device），失败点落在本 job 唯一的重编译步骤，日志里没有
+        # 任何水位信息可判责。这里复刻 ci-cd.yml Rust 分片已验证的清理口径：先打水位，
+        # 再清掉 runner 预装但本 job 用不到的安卓/dotnet/ghc 与 apt 缓存，清完仍低于
+        # 2 GiB 只告警（归因由下一步的失败原文给出）。
+        run: |
+          PRE_AVAIL_KB=$(df -Pk / | awk 'NR==2 {print $4}')
+          echo "DISK_WATERMARK stage=pre free_kb=${PRE_AVAIL_KB}"
+          df -h / /tmp
+          for preinstalled in /usr/local/lib/android /usr/share/dotnet /opt/ghc; do
+            if [ -d "$preinstalled" ]; then
+              sudo rm -rf "$preinstalled" && echo "已释放 $preinstalled"
+            fi
+          done
+          sudo apt-get clean || true
+          sudo rm -rf /var/lib/apt/lists/* || true
+          POST_AVAIL_KB=$(df -Pk / | awk 'NR==2 {print $4}')
+          echo "DISK_WATERMARK stage=post free_kb=${POST_AVAIL_KB} freed_kb=$(( POST_AVAIL_KB - PRE_AVAIL_KB ))"
+          if [ "${POST_AVAIL_KB:-0}" -lt 2097152 ]; then
+            echo "::warning::DISK_WATERMARK_LOW 清理后根分区仅剩 ${POST_AVAIL_KB} KB（阈值 2 GiB），插桩编译可能写盘失败"
+          fi
+          {
+            echo "## 💾 执行体磁盘水位（覆盖率轮）"
+            echo ""
+            echo "| 阶段 | 根分区可用 |"
+            echo "|------|-----------|"
+            echo "| 清理前 | ${PRE_AVAIL_KB} KB |"
+            echo "| 清理后 | ${POST_AVAIL_KB} KB |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: 收集覆盖率（cargo llvm-cov nextest，信息性）
         working-directory: backend
         # cargo llvm-cov nextest 一条命令完成"插桩编译 + 跑全部测试 + 收集 profraw +
