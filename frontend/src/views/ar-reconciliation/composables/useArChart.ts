@@ -108,7 +108,7 @@ export function useArChart() {
           itemStyle: {
             // v11 批次 182 P2-1 修复：(params: any) 改为 echarts 的回调参数类型
             color: (params: { dataIndex: number }) => {
-              return AGING_COLORS[params.dataIndex] || '#4f46e5';
+              return AGING_COLORS[params.dataIndex] || 'var(--bx-color-primary)';
             },
           },
           label: { show: true, position: 'top', formatter: '{c}' },
@@ -130,7 +130,7 @@ export function useArChart() {
           type: 'pie',
           radius: ['40%', '70%'],
           avoidLabelOverlap: false,
-          itemStyle: { borderRadius: 10, borderColor: '#f8fafc', borderWidth: 2 },
+          itemStyle: { borderRadius: 10, borderColor: 'var(--bx-bg-page)', borderWidth: 2 },
           label: { show: true, formatter: '{b}: {d}%' },
           data: buckets.map((b: AgingBucket, i: number) => ({
             value: Number(b.amount),

@@ -353,7 +353,7 @@ const detailRecommendations = computed(() => {
                   <el-tag
                     :style="{
                       background: RISK_LEVEL_COLORS[row.risk_level],
-                      color: '#f8fafc',
+                      color: 'var(--bx-bg-page)',
                       border: 'none',
                     }"
                     size="small"
@@ -474,7 +474,7 @@ const detailRecommendations = computed(() => {
             <el-tag
               :style="{
                 background: RISK_LEVEL_COLORS[row.risk_level],
-                color: '#f8fafc',
+                color: 'var(--bx-bg-page)',
                 border: 'none',
               }"
               size="small"
@@ -674,7 +674,7 @@ const detailRecommendations = computed(() => {
                 <el-tag
                   :style="{
                     background: RISK_LEVEL_COLORS[detailModel.risk_level],
-                    color: '#f8fafc',
+                    color: 'var(--bx-bg-page)',
                     border: 'none',
                   }"
                 >
@@ -720,7 +720,7 @@ const detailRecommendations = computed(() => {
               <el-tag
                 :style="{
                   background: RISK_LEVEL_COLORS[detailModel.risk_level],
-                  color: '#f8fafc',
+                  color: 'var(--bx-bg-page)',
                   border: 'none',
                 }"
               >

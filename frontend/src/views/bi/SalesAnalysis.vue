@@ -132,14 +132,14 @@ function renderCharts() {
           data: trend.value.map(p => p.total_amount),
           type: 'line',
           smooth: true,
-          itemStyle: { color: '#4f46e5' },
+          itemStyle: { color: 'var(--bx-color-primary)' },
         },
         {
           name: t('biSalesAnalysis.chart.profit'),
           data: trend.value.map(p => p.profit_amount),
           type: 'line',
           smooth: true,
-          itemStyle: { color: '#059669' },
+          itemStyle: { color: 'var(--bx-color-success)' },
         },
       ],
     });
@@ -157,7 +157,7 @@ function renderCharts() {
         {
           type: 'bar',
           data: customers.value.map(c => c.total_amount).reverse(),
-          itemStyle: { color: '#d97706' },
+          itemStyle: { color: 'var(--bx-color-warning)' },
         },
       ],
     });
@@ -195,7 +195,7 @@ function renderCharts() {
         {
           type: 'bar',
           data: regions.value.map(r => r.total_amount),
-          itemStyle: { color: '#dc2626' },
+          itemStyle: { color: 'var(--bx-color-danger)' },
         },
       ],
     });

@@ -63,7 +63,7 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
       header: printTitle,
       style: 'padding: 20px; font-size: 14px;',
       headerStyle: 'font-size: 18px; font-weight: bold; margin-bottom: 20px;',
-      gridHeaderStyle: 'font-weight: bold; background-color: #f1f5f9;',
+      gridHeaderStyle: 'font-weight: bold; background-color: var(--bx-bg-subtle);',
       gridStyle: 'border-collapse: collapse; width: 100%;',
     } as never);
   };

@@ -98,7 +98,7 @@ defineProps<{ stats: SecurityStatCards }>();
 
 .login-icon {
   background: #e6f7ff;
-  color: #4f46e5;
+  color: var(--bx-color-primary);
 }
 
 .fail-icon {
