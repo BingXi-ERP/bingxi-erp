@@ -459,7 +459,10 @@ const getGreigeFabrics = async () => {
     const res = await getGreigeFabricList({ page: 1, page_size: 1000 });
     greigeFabrics.value = res.data?.items ?? [];
   } catch (error) {
+    // 403 说明该岗缺 greige-fabrics:read（染缸批次页的坯布下拉数据源），
+    // 只记日志会让用户看到「无数据」却不知原因，这里补一条可见提示。
     logAuxLoadFailure(t('dyeBatch.index.messageFetchProductsFailed'), error);
+    ElMessage.warning(t('dyeBatch.index.messageFetchProductsFailed'));
   }
 };
 

@@ -72,7 +72,9 @@ BEGIN
         SELECT v_dm, v.res, v.act, TRUE, NOW(), NOW()
           FROM (VALUES ('dye-recipes','update'),('dye-batch-reworks','read'),
                        ('dye-batch-reworks','create'),('dye-batch-reworks','update'),
-                       ('dye-batch-reworks','delete')) AS v(res, act)
+                       ('dye-batch-reworks','delete'),
+                       -- 染缸批次页坯布下拉需要读 greige_fabric
+                       ('greige-fabrics','read')) AS v(res, act)
          WHERE NOT EXISTS (
                SELECT 1 FROM "role_permissions" q
                 WHERE q."role_id" = v_dm AND q."resource_type" = v.res

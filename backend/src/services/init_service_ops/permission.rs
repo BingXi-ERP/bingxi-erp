@@ -1074,6 +1074,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             (
                 "dyeing_master",
                 &[
+                    // 染缸批次页的坯布下拉读 greige_fabric（GET /production/greige-fabrics），
+                    // 缺 read 键时该请求 403、前端吞错后下拉静默为空，批次建不出来。
+                    ("greige-fabrics", "read"),
                     ("dye-batches", "*"),
                     ("dye-batch-lifecycle-logs", "read"),
                     ("dye-batch-operations", "*"),
