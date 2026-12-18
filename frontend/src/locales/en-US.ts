@@ -12299,7 +12299,7 @@ export default {
       colDyeLotNo: 'Dye Lot No.',
       colIndex: 'Index',
       colBatchNo: 'Batch No.',
-      colProduct: 'Product',
+      colProduct: 'Greige fabric',
       colColorNo: 'Color No.',
       colColorCode: 'Color Code',
       colDyeDate: 'Dye Date',
@@ -12321,7 +12321,8 @@ export default {
       ariaEditDialog: 'Batch Edit Dialog',
       ariaForm: 'Batch Form',
       placeholderBatchNo: 'Enter batch no.',
-      placeholderSelectProduct: 'Select product',
+      placeholderSelectProduct: 'Select greige fabric (create it first)',
+      noGreigeFabricsHint: 'No greige fabric yet; create one first, then come back',
       placeholderColorNo: 'Enter color no.',
 
       placeholderSelectDyeDate: 'Select dye date',

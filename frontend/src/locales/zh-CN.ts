@@ -12217,7 +12217,7 @@ export default {
       colDyeLotNo: '缸号',
       colIndex: '序号',
       colBatchNo: '批次号',
-      colProduct: '产品',
+      colProduct: '坯布档案',
       colColorNo: '色号',
       colColorCode: '颜色代码',
       colDyeDate: '染色日期',
@@ -12239,7 +12239,8 @@ export default {
       ariaEditDialog: '批次编辑对话框',
       ariaForm: '批次表单',
       placeholderBatchNo: '请输入批次号',
-      placeholderSelectProduct: '请选择产品',
+      placeholderSelectProduct: '请选择坯布档案（先在生产/坯布建档）',
+      noGreigeFabricsHint: '暂无坯布档案，请先在生产/坯布建档后回到此页新建批次',
       placeholderColorNo: '请输入色号',
 
       placeholderSelectDyeDate: '请选择染色日期',

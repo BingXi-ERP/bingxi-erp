@@ -115,3 +115,19 @@ describe('NumericInput 清空与提交行为', () => {
     expect(updates2![updates2!.length - 1][0], '按两位小数截断').toBe(12.35);
   });
 });
+
+describe('报价明细单价失焦（BUG-004 复现）', () => {
+  it('单价初值 0 键入 10 后失焦，回写 10 而不是 0', async () => {
+    const wrapper = mountNumeric({ modelValue: 0, min: 0, precision: 2 });
+    await typeAndCommit(wrapper, '10');
+    const updates = wrapper.emitted('update:modelValue');
+    expect(updates![updates!.length - 1][0], '失焦后单价不得归零').toBe(10);
+  });
+
+  it('数量初值 0 键入 100 后失焦，回写 100', async () => {
+    const wrapper = mountNumeric({ modelValue: 0, min: 0, precision: 2 });
+    await typeAndCommit(wrapper, '100');
+    const updates = wrapper.emitted('update:modelValue');
+    expect(updates![updates!.length - 1][0], '失焦后数量不得归零').toBe(100);
+  });
+});

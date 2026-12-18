@@ -258,10 +258,14 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="t('dyeBatch.index.colProduct')" prop="greige_fabric_id">
+              <!-- 数据源是坯布档案表 greige_fabric，不是产品档案 products：
+                   标签与空态都必须点明，否则用户新建产品后在这里找不到对应项
+                   （第三方工单 BUG-002「产品下拉无数据」）。 -->
               <el-select
                 v-model="formData.greige_fabric_id"
                 :placeholder="t('dyeBatch.index.placeholderSelectProduct')"
                 filterable
+                :no-data-text="t('dyeBatch.index.noGreigeFabricsHint')"
               >
                 <el-option
                   v-for="gf in greigeFabrics"
