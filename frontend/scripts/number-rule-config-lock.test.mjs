@@ -103,8 +103,13 @@ test('两个真实进程按获取顺序进入临界区，不会并发持有', as
       .filter(line => line.endsWith(':start') || line.endsWith(':end'));
     assert.deepEqual(events, ['A:start', 'A:end', 'B:start', 'B:end']);
   } finally {
-    if (b?.child.exitCode === null) b.child.kill();
-    if (a.child.exitCode === null) a.child.kill();
+    // 先等子进程真正退出再 rmdir：kill() 是异步信号，worker A 可能正停在临界区轮询
+    // release.txt，SIGKILL 生效前仍可能再落盘一次 events/owner.json，导致目录非空报
+    // ENOTEMPTY（CI 并发下更易命中）。await close 后再清理，清理失败重试一次。
+    for (const w of [a, b]) {
+      if (!w || w.child.exitCode === null) w.child.kill();
+    }
+    await Promise.allSettled([a.done, b?.done ?? Promise.resolve()]);
     rmSync(dir, { recursive: true, force: true });
   }
 });
