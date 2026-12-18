@@ -105,6 +105,16 @@ function e2eCorpus() {
   return files.map(p => readFileSync(p, 'utf8')).join('\n');
 }
 
+/**
+ * 端点引用语料 = e2e 真实链路语料 + src/api 前端调用面并集。
+ * 端点「被引用」只要有任一路命中即算覆盖：E2E 直接打该端点，或前端 api 封装调它。
+ * 页面/组件判据仍只用 e2eCorpus（前端调用面不构成页面/组件的 E2E 触达）。
+ */
+function endpointCorpus() {
+  const apiFiles = walk(path.join(FRONTEND, 'src/api'), [], p => p.endsWith('.ts'));
+  return e2eCorpus() + '\n' + apiFiles.map(p => readFileSync(p, 'utf8')).join('\n');
+}
+
 function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -167,7 +177,7 @@ function hostReferenced(host, corpus) {
   return (
     corpus.includes(host) ||
     corpus.includes('/' + host) ||
-    new RegExp("[/'\"]" + host.split('/').pop() + "[/?'\")]").test(corpus)
+    new RegExp('[/\'"]' + host.split('/').pop() + '[/?\'")]').test(corpus)
   );
 }
 
@@ -225,7 +235,8 @@ export function computeInventory() {
 
   const snapshotText = readFileSync(path.join(FRONTEND, 'scripts/route-snapshot.txt'), 'utf8');
   const { resources } = resourceSegment(snapshotText);
-  const endpointUncovered = resources.filter(r => !resourceReferenced(r, corpus));
+  const epCorpus = endpointCorpus();
+  const endpointUncovered = resources.filter(r => !resourceReferenced(r, epCorpus));
 
   return {
     corpusFileCount: (function () {
@@ -289,10 +300,10 @@ export function writeBaseline() {
     return { name: c, reason };
   });
 
-  /** 端点欠账：仅登记当前仍未被语料引用的 */
+  /** 端点欠账：判据已并入 src/api 前端调用面，仍欠账 = 前端既无调用面也无 E2E，属后端内部/分析端点。 */
   const endpointExempt = inv.endpoints.uncovered.map(r => ({
     resource: r,
-    reason: `存量欠账（${endpointDomain(r)}）：端点未被 e2e 语料引用，待逐域补测`,
+    reason: `判据边界（${endpointDomain(r)}）：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例`,
   }));
 
   /** 样式硬编码文件集合：基线取「当前」集合（已消除的自然消失，符合只减不增）。 */

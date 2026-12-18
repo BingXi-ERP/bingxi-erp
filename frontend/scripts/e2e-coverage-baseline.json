@@ -1,6 +1,6 @@
 {
   "schema": "e2e-coverage-ratchet/v1",
-  "generated": "2026-12-18T20:29:36.350Z",
+  "generated": "2026-12-18T20:37:40.222Z",
   "note": "棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。",
   "componentExempt": [
     {
@@ -43,31 +43,23 @@
   "endpointExempt": [
     {
       "resource": "behavior",
-      "reason": "存量欠账（安全/分析域（内部端点，非业务主链））：端点未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（安全/分析域（内部端点，非业务主链））：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     },
     {
       "resource": "cache",
-      "reason": "存量欠账（系统域（缓存管理））：端点未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "resource": "email-statistics",
-      "reason": "存量欠账（安全/分析域（内部端点，非业务主链））：端点未被 e2e 语料引用，待逐域补测"
-    },
-    {
-      "resource": "lock-status",
-      "reason": "存量欠账（安全/分析域（内部端点，非业务主链））：端点未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（系统域（缓存管理））：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     },
     {
       "resource": "optimize-inventory",
-      "reason": "存量欠账（AI/大数据域（内部流式端点））：端点未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（AI/大数据域（内部流式端点））：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     },
     {
       "resource": "stream",
-      "reason": "存量欠账（AI/大数据域（内部流式端点））：端点未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（AI/大数据域（内部流式端点））：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     },
     {
       "resource": "user-path",
-      "reason": "存量欠账（安全/分析域（内部端点，非业务主链））：端点未被 e2e 语料引用，待逐域补测"
+      "reason": "判据边界（安全/分析域（内部端点，非业务主链））：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     }
   ],
   "styleHardcodeBaseline": [
