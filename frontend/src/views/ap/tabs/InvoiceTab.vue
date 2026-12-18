@@ -96,7 +96,7 @@
                 >{{ $t('apModule.invoice.approve') }}</el-button
               >
               <el-button
-                v-if="row.invoice_status === 'DRAFT'"
+                v-if="canCancel(row as APInvoice)"
                 type="danger"
                 @click="cancelInvoice(row as APInvoice)"
                 >{{ $t('common.cancel') }}</el-button
@@ -174,7 +174,7 @@
               >{{ $t('apModule.invoice.approve') }}</el-button
             >
             <el-button
-              v-if="row.invoice_status === 'DRAFT'"
+              v-if="canCancel(row as APInvoice)"
               type="danger"
               link
               size="small"
@@ -623,6 +623,13 @@ const approveInvoice = async (row: APInvoice) => {
     }
   }
 };
+
+/**
+ * 取消入口的可达判据，与后端 ap_invoice_ops::crud::cancel 的状态门逐字对齐：
+ * 仅 AUDITED 与 PARTIAL_PAID 可取消，且已有付款记录时拒绝；DRAFT 需走删除而非取消。
+ */
+const canCancel = (row: APInvoice): boolean =>
+  ['AUDITED', 'PARTIAL_PAID'].includes(row.invoice_status) && Number(row.paid_amount ?? 0) <= 0;
 
 const cancelInvoice = async (row: APInvoice) => {
   // 后端 CancelInvoiceRequest 必填 reason：弹框真实采集取消原因（必填校验），取消即中断。
