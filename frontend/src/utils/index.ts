@@ -28,6 +28,17 @@ export function formatDate(date: Date): string {
 }
 
 /**
+ * 把后端日粒度字段（`YYYY-MM-DD` 或带时间的 ISO 串）渲染成 `YYYY-MM-DD`。
+ * 不经过 Date 构造：`new Date('2026-12-18')` 按 UTC 解析，东八区以外会前移一天。
+ * 空值返回 '—'，避免列表里出现 null / undefined。
+ */
+export function formatDateOnly(value: string | null | undefined): string {
+  if (!value) return '—';
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(value);
+  return m ? m[1] : value;
+}
+
+/**
  * 取本地日期的 YYYY-MM-DD 出线形态，供 el-date-picker 的 value-format 与后端日粒度字段使用
  * @param date 日期对象，缺省取当前时刻
  * @returns 形如 2026-10-21 的本地日期字符串，不含时区与时间部分

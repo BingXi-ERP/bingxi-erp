@@ -85,15 +85,15 @@ const EXPECTED_POINTS_PER_100_SQ_YARDS = 2.32;
 const EXPECTED_GRADE_FIRST = 'first';
 
 test.describe.serial('面料缸差：验布录入、质检定级、后整读回、仓管越权拒绝', () => {
-  test('四棒接力在同一用例内完成，缸差事实跨角色逐字可读且越权被权限门拒绝', async ({
+  test('验布与定级合并后两棒接力，缸差事实跨角色逐字可读且越权被权限门拒绝', async ({
     browser,
   }) => {
     const relay = await createRelay(browser);
     try {
       await relay.runSteps([
         {
-          role: 'fabric_inspector',
-          label: '验布员建缸差验布单并录入 color_diff 疵点',
+          role: 'quality_inspector',
+          label: '质检员建缸差验布单并录入（角色精简后验布员并入质检员） color_diff 疵点',
           run: async ({ session }) => {
             const dyeLotNo = genCode('E2E-LOTNO');
             const colorNo = genCode('E2E-COLORNO');
@@ -221,6 +221,8 @@ test.describe.serial('面料缸差：验布录入、质检定级、后整读回�
         {
           role: 'quality_inspector',
           label: '质检员定级并写入受检码数',
+          // 验布员并入质检员后，建单与定级由同一正主完成，显式豁免相邻同身份守卫。
+          allowRepeatIdentity: true,
           run: async ({ session, require }) => {
             const inspectionId = Number(require('inspectionId'));
             const graded = await apiCallRaw<Row>(
@@ -261,8 +263,8 @@ test.describe.serial('面料缸差：验布录入、质检定级、后整读回�
           },
         },
         {
-          role: 'finishing_master',
-          label: '后整主管按 HTTP 读回缸差事实逐字符对账',
+          role: 'dyeing_master',
+          label: '染色主管按 HTTP 读回（后整主管已并入染色主管）缸差事实逐字符对账',
           run: async ({ session, require }) => {
             const inspectionId = Number(require('inspectionId'));
             const inspectionNo = String(require('inspectionNo'));
@@ -409,9 +411,9 @@ test.describe.serial('面料缸差：验布录入、质检定级、后整读回�
 
       // 链尾总钉一：四棒各自登录成功，账号名逐棒等于该角色码凭证里的账号
       const expectedRoles = [
-        'fabric_inspector',
         'quality_inspector',
-        'finishing_master',
+        'quality_inspector',
+        'dyeing_master',
         'warehouse_keeper',
       ];
       const expectedUsernames = expectedRoles.map(role => {
@@ -419,7 +421,7 @@ test.describe.serial('面料缸差：验布录入、质检定级、后整读回�
         if (!cred) {
           throw new Error(
             `链尾对账取凭证失败：角色码 ${role} 在 env 与凭证文件两处都不存在，` +
-              '无法判定接力是否真的用了四个身份'
+              '无法判定接力是否真的按角色码登录'
           );
         }
         return cred.username;
@@ -431,12 +433,15 @@ test.describe.serial('面料缸差：验布录入、质检定级、后整读回�
           `实际 ${actualUsernames.join(', ')}`
       ).toEqual(expectedUsernames);
 
-      // 链尾总钉二：四个身份互不相同（录入、定级、读回、被拒必须出自四个真身份）
+      // 链尾总钉二：验布与定级已合并到同一正主（同账号连做两棒），
+      // 但读回棒与被拒棒必须是与执行棒不同的真身份。
       expect(relay.sessions.length, '接力应真实开启四棒会话').toBe(4);
       const userIds = relay.sessions.map(session => session.userId);
-      expect(new Set(userIds).size, `四棒必须是四个不同用户 id，实际=${userIds.join(', ')}`).toBe(
-        4
-      );
+      expect(userIds[0], '验布与定级为同一正主连棒，账号应相同').toBe(userIds[1]);
+      expect(
+        new Set(userIds).size,
+        `执行棒、读回棒、被拒棒必须是不同用户 id，实际=${userIds.join(', ')}`
+      ).toBe(3);
 
       // 链尾总钉三：跨棒传递的业务标识确实登记在链上且读回棒读到的是同一张单
       expect(
@@ -451,9 +456,14 @@ test.describe.serial('面料缸差：验布录入、质检定级、后整读回�
         String(relay.artifacts.readbackInspectionNo),
         '第三棒读回的单据应等于第一棒产出的单号'
       ).toBe(String(relay.artifacts.inspectionNo));
+      // 验布员并入质检员后，录入与定级由同一正主完成；跨身份约束落在读回棒与被拒棒上。
       expect(
-        Number(relay.artifacts.qualityGraderUserId) !== Number(userIds[0]),
-        '定级棒身份必须与录入棒不同，否则跨角色接力退化成单人剧'
+        Number(relay.artifacts.qualityGraderUserId),
+        '定级棒应为录入正主本人（合并后同岗续棒）'
+      ).toBe(Number(userIds[0]));
+      expect(
+        Number(userIds[2]) !== Number(userIds[0]) && Number(userIds[3]) !== Number(userIds[0]),
+        '读回棒与被拒棒必须是录入正主之外的独立身份'
       ).toBe(true);
     } finally {
       await relay.close();

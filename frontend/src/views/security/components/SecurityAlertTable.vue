@@ -116,6 +116,7 @@ import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import type { SecurityAlert } from '@/api/security';
 import { getAlertType } from '../composables/secFmts';
+import { SECURITY_ALERT_TYPE_LABELS, labelKeyOf } from '@/constants/security-code-labels';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -123,8 +124,12 @@ const isPhone = computed(() => width.value < 768);
 
 defineProps<{ data: SecurityAlert[]; loading: boolean }>();
 
-// 告警类型码 → 本地化标签（动态 t() 调用确保语言切换响应）
-const getAlertLabel = (type: string) => t(`security.alertTable.alertType.${type}`);
+// 告警类型码 → 本地化标签。词表见 constants/security-code-labels；
+// 未登记码值回落显示原码，不把整串键名抛给用户（同 SecurityLogTable 口径）。
+const getAlertLabel = (type: string) => {
+  const key = labelKeyOf(SECURITY_ALERT_TYPE_LABELS, type);
+  return key ? t(key) : type;
+};
 </script>
 
 <style scoped>

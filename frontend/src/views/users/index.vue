@@ -135,6 +135,22 @@
         <el-form-item v-if="!userForm.id" :label="t('system.user.dialog.password')" prop="password">
           <el-input v-model="userForm.password" type="password" show-password />
         </el-form-item>
+        <!-- 真实姓名与部门：后端 CreateUserRequest 已接收 real_name 与 department_id，
+             此前表单没有这两个字段，建出来的账号姓名/部门恒为空（第三方工单 BUG-023）。 -->
+        <el-form-item :label="t('system.user.dialog.realName')" prop="real_name">
+          <el-input v-model="userForm.real_name" :maxlength="50" />
+        </el-form-item>
+        <el-form-item :label="t('system.user.dialog.department')" prop="department_id">
+          <el-select
+            v-model="userForm.department_id"
+            clearable
+            filterable
+            :placeholder="t('system.user.dialog.departmentPlaceholder')"
+            style="width: 100%"
+          >
+            <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
+          </el-select>
+        </el-form-item>
         <el-form-item :label="t('system.user.dialog.phone')" prop="phone">
           <el-input v-model="userForm.phone" />
         </el-form-item>
@@ -177,6 +193,7 @@ import { Plus } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules } from 'element-plus';
 import { createUser, updateUser, deleteUser as deleteUserApi, type User } from '@/api/user';
 import { getRoleList, type Role } from '@/api/role';
+import { getDepartmentList, type Department } from '@/api/department';
 import { onMounted } from 'vue';
 import { useTableApi } from '@/composables/useTableApi';
 // 权限码统一取 PERMISSIONS 常量，与后端 users 资源键对齐
@@ -251,6 +268,7 @@ const userSubmitLoading = ref(false);
 const userForm = reactive({
   id: 0,
   username: '',
+  real_name: '',
   password: '',
   phone: '',
   email: '',
@@ -273,6 +291,19 @@ const fetchRoles = async () => {
   }
 };
 onMounted(fetchRoles);
+
+// 部门下拉：新建用户时选择归属部门（后端 CreateUserRequest.department_id 早已接收）
+const departments = ref<Department[]>([]);
+const fetchDepartments = async () => {
+  try {
+    const res = await getDepartmentList({ page: 1, page_size: 500 });
+    departments.value = res.data?.items ?? [];
+  } catch (error) {
+    logAuxLoadFailure(t('system.user.message.loadDepartmentsFailed'), error);
+    departments.value = [];
+  }
+};
+onMounted(fetchDepartments);
 
 // validator 参数按 FormItemRule 的签名类型化
 const validateEmail = (_rule: unknown, v: string, cb: (error?: Error) => void) => {
@@ -375,6 +406,7 @@ const submitUser = async () => {
         ...(userForm.email ? { email: userForm.email } : {}),
         role_id: userForm.role_id,
         department_id: userForm.department_id,
+        ...(userForm.real_name ? { real_name: userForm.real_name } : {}),
       });
       ElMessage.success(t('settings.user.createSuccess'));
     }

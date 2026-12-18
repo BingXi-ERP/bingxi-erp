@@ -29,15 +29,15 @@ import {
  * 调拨要 4xx，染色布缺维度要 4xx，负数量按真实契约钉并点名缺口（T 序四）。
  * 458-05 状态机门控：in_review 的盘点单再编辑、再录入、重复提交一律 4xx，驳回回到
  * pending 后同一动作又成功（证明拒绝来自状态门而非端点坏），已完成单重复过账 4xx
- * 且库存零二次变化，已完成单删除 4xx（T 序五）。458-06 角色面：仓管做建单与录入
- * 实盘能通过、做提交与审批被 403，会计岗与质检岗直连审批与发货被 403 且零副作用，
- * 库存经理做提交与审批能通过；管理员跑通整链由 458-01 与 458-03 反向证明（T 序六）。
+ * 且库存零二次变化，已完成单删除 4xx（T 序五）。458-06 角色面：仓管做建单、录入与
+ * 提交能通过，越位审批被 403，会计岗与质检岗直连审批与发货被 403 且零副作用，
+ * 库存经理审批仓管已提交的单能通过；管理员跑通整链由 458-01 与 458-03 反向证明（T 序六）。
  * 458-07 写后重读防线：每个写动作的落库结果一律独立读回逐列核对，响应回显不作为
  * 成立依据；三态更新（有值覆盖、显式 null 清空）必须从库里读出差异（T 序七）。
  *
  * 调用方。Playwright E2E 串行链，flow 分片矩阵注册后由 CI 实跑；岗位腿走
  * loginAsRole 切 warehouse_keeper / accountant / quality_inspector / inventory_manager
- * 会话，放行面由同文件管理员或库存经理会话反向证明。
+ * 会话，放行面由同文件管理员、仓管执行腿与库存经理审批腿反向证明。
  *
  * 入参。产品与仓库取 ensureTestEntities 落库的真实主键；色号/缸号/批次每用例唯一
  * （genCode 前缀 458），数量一律以 DECIMAL 字符串提交；盘点建单一律显式传 stock_ids
@@ -95,22 +95,20 @@ import {
  * 越权面判据（458-06）。权限中间件在 handler 之前按 URL 段派生 resource 与 action：
  * 资源段取 /erp/inventory/{seg4}，动作由末段关键字表与 HTTP 方法派生，故
  * /record 与 /ship 与 /receive 落 create，/submit 与 /approve 落同名动作。
- * 授权面分两层。动作权限按 init_service_ops/permission.rs 的库存域分组：
- * warehouse_keeper 只有 transfers 与 counts 的 read 加 create，inventory_manager 为
- * transfers 与 counts 的通配。行级归属另由 utils/data_scope.rs 的
- * check_resource_owner_by_member_scope 把关：盘点单无部门列，按可见部门成员集合判定，
- * inventory_manager 的 dept 范围不含仓管，故经理对仓管建的单做提交同样被归属门拒绝
- * （动作权限通配不等于跨归属人可写）。所以仓管建单与录入能通过、提交与审批必 403 且
+ * 授权面分两层。动作权限按 init_service_ops/permission.rs 的库存域分组（建审分离）：
+ * warehouse_keeper 持 transfers 与 counts 的建改删 + counts:submit 执行键，
+ * inventory_manager 只持 transfers/counts 的 read + approve/reject 审批键。
+ * 所以仓管建单、录入、提交能通过；仓管越位审批（counts:approve 归经理）必 403 且
  * 机器码 FORBIDDEN（expectDenied 双钉，防 CSRF 面 403 冒充），被拒后以管理员会话重读
- * 状态与库存逐列不动，零副作用；放行面由库存经理在同一库存行自建自录自批 200（本人行
- * 三种 scope 恒可写）与管理腿 458-01 的 200 反向证明，两腿缺一即假绿。
+ * 状态与库存逐列不动，零副作用；放行面由库存经理审批仓管已提交的单 200 与管理腿
+ * 458-01 的 200 反向证明，两腿缺一即假绿。
  * 调拨审批另有金额分级审批人校验（L1 允许 admin 与 warehouse_manager 与
  * inventory_manager 等），本用例不传 unit_cost 使总金额恒为 0 落 L1，
  * 会计岗与质检岗在权限中间件即被拦下，不进入分级校验分支。
  *
  * 频率红线。handlers/inventory_transfer_handler.rs 的 create_transfer 对同一 user_id
  * 一小时内建单调拨限 10 次，超限一律 400 且与业务门无法分辨。故本文件把管理员会话的
- * 建单次数压到一枚（458-03），负数量与三态对平两枚改由 inventory_manager 会话建，
+ * 建单次数压到一枚（458-03），负数量与三态对平两枚改由 warehouse_keeper 会话建，
  * 被业务门拒绝的负例不落库不计数。
  *
  * 假成功防线。每次写紧跟独立读回逐列对表，响应回显与库里读数不一致时以库里读数为准；
@@ -993,7 +991,8 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
     // 预检按归一维度匹配库存行：只带 batch_no 的 payload 其 color_no 缺省为空串（白坯），
     // 仅命中 color_no 为空的库存行；染色批次缺色号会在匹配期以无匹配库存被拒、到不了数量比较。
     // 故本腿自建白坯批次，确保预检命中并走到 available < quantity（负数恒不触发）。
-    // 改由库存经理会话建，避开管理员一小时内 10 次建单的频率门；不发 ship 以免造反向库存。
+    // 改由仓管会话建（执行岗持 transfers:create），避开管理员一小时内 10 次建单的频率门；
+    // 不发 ship 以免造反向库存。
     const negativeBatch = `B-NEG-${tag}`;
     const negativeSeed = await seedGreigeStockIn(page, {
       productId,
@@ -1002,7 +1001,7 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
       quantityMeters: '80',
     });
     const negativeAvailableBefore = numOf(negativeSeed, 'quantity_available', '负数量白坯播种行');
-    await loginAsRole(page, 'inventory_manager');
+    await loginAsRole(page, 'warehouse_keeper');
     const negative = await apiCall<Row>(page, 'POST', '/inventory/transfers', {
       from_warehouse_id: warehouseId,
       to_warehouse_id: toWarehouseId,
@@ -1021,9 +1020,10 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
       numOf(negativeItems[0], 'quantity', '负数量明细行'),
       '负数量必须如实落库为 -5（不被静默取绝对值或清零）'
     ).toBe(-5);
-    // 建单用库存经理会话避开管理员建单频率门；库存行回读必须切回管理员会话，
-    // 库存列表对非管理员删 quantity_available 等五个数量键（inventory_stock_handler.rs
-    // apply_data_permission_filter 的角色脱敏），库存经理会话读不到可用量键。
+    // 建单用仓管会话（执行岗持 transfers:create）避开管理员建单频率门；库存行回读必须
+    // 切回管理员会话，库存列表对非管理员删 quantity_available 等五个数量键
+    // （inventory_stock_handler.rs apply_data_permission_filter 的角色脱敏），仓管会话
+    // 读不到可用量键。
     await loginAsRole(page, 'admin');
     const negativeStockAfter = await readStockRow(page, {
       productId,
@@ -1303,7 +1303,7 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
     });
     const stockId = numOf(seeded, 'id', '角色面库存行');
 
-    // 仓管做自己那步：建盘点单与录入实盘都放行（键 counts:create）
+    // 仓管做执行腿：建盘点单、录入实盘、提交（键 counts:create/update/submit）。
     await loginAsRole(page, 'warehouse_keeper');
     const keeperCount = await apiCallRaw<Row>(page, 'POST', '/inventory/counts', {
       warehouse_id: warehouseId,
@@ -1322,30 +1322,37 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
     );
     expect(numOf(keeperRecord, 'counted_items', '仓管录入响应'), '仓管录入必须真落库').toBe(1);
 
-    // 仓管越位做提交（键 counts:submit 未授）→ 403 且状态不回写
-    const keeperSubmit = await apiCallExpectFail(
+    // 仓管执行提交（键 counts:submit）：in_review 等待经理审批。
+    const keeperSubmit = await apiCallRaw<Row>(page, 'POST', `/inventory/counts/${countId}/submit`);
+    expect(
+      String(keeperSubmit.status),
+      `仓管提交后必须为 ${COUNT_STATUS.IN_REVIEW}，实际 ${JSON.stringify(keeperSubmit.status)}`
+    ).toBe(COUNT_STATUS.IN_REVIEW);
+
+    // 仓管越位审批（键 counts:approve 未授，归库存经理）→ 403 且状态不回写
+    const keeperApprove = await apiCallExpectFail(
       page,
       'POST',
-      `/inventory/counts/${countId}/submit`
+      `/inventory/counts/${countId}/approve`
     );
-    expectDenied(keeperSubmit, '仓管直连提交审批必须被权限门拒绝（403 加 FORBIDDEN）');
+    expectDenied(keeperApprove, '仓管直连差异过账必须被权限门拒绝（403 加 FORBIDDEN）');
 
-    // 切回管理员重读：被拒动作零副作用（状态仍 pending、库存未过账）
+    // 切回管理员重读：被拒审批零副作用（状态仍 in_review、库存未过账）
     await loginViaUI(page, undefined, undefined, true);
-    const headKeeperSubmitDenied = await readCount(page, countId, '458-06 仓管提交被拒后');
-    expect(String(headKeeperSubmitDenied.status), '被拒的提交不许推进状态').toBe(
-      COUNT_STATUS.PENDING
+    const headKeeperApproveDenied = await readCount(page, countId, '458-06 仓管审批被拒后');
+    expect(String(headKeeperApproveDenied.status), '被拒的审批不许推进状态').toBe(
+      COUNT_STATUS.IN_REVIEW
     );
     const stockAfterKeeperDeny = await readStockRow(page, {
       productId,
       warehouseId,
       batchNo,
       colorNo: `E2E${tag}-R`,
-      label: '458-06 仓管提交被拒后',
+      label: '458-06 仓管审批被拒后',
     });
     expect(
-      numOf(stockAfterKeeperDeny, 'quantity_on_hand', '仓管提交被拒后'),
-      '提交被拒阶段不许动账面'
+      numOf(stockAfterKeeperDeny, 'quantity_on_hand', '仓管审批被拒后'),
+      '审批被拒阶段不许动账面'
     ).toBe(70);
 
     // 越权面：会计岗直连差异过账与建调拨单、质检岗直连发货、会计岗直连收货，
@@ -1422,33 +1429,12 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
       `被拒的会计岗建单不许落库，实际命中 ${JSON.stringify(mine).slice(0, 200)}`
     ).toBe(0);
 
-    // 库存经理做自己那步：提交与过账都放行（键 counts:submit 与 counts:approve）。
-    // 盘点单无部门列，归属门按成员集合判定（check_resource_owner_by_member_scope），
-    // 库存经理 data_scope 为 dept 而仓管不在其可见成员集合内，故经理对仓管建的单做提交
-    // 会被归属门拒绝（与越权面同源，属正确拦截而非端点坏）。放行面由经理在同一库存行上
-    // 自建自录自批证明：本人行三种 scope 恒可写，提交与过账真实放行，过账把实盘 77 落进
-    // 库存行（库读非响应回显）。仓管那张单维持 pending 不受影响，零副作用判据仍成立。
+    // 库存经理做审批腿：审批仓管已提交（in_review）的那张盘点单（键 counts:approve）。
+    // 盘点审批按 id 直接放行，无归属门（approve_count 只做状态门 + 库存过账），故跨岗
+    // 接力审批成立；过账把仓管录入的实盘 77 落进库存行（库读非响应回显）。仓管越位审批
+    // 已被上面的 403 钉住，本段正向证明经理审批真实放行。
     await loginAsRole(page, 'inventory_manager');
-    const mgrCount = await apiCallRaw<Row>(page, 'POST', '/inventory/counts', {
-      warehouse_id: warehouseId,
-      count_date: new Date().toISOString(),
-      notes: `E2E${tag}-MGR`,
-      stock_ids: [stockId],
-    });
-    const mgrCountId = numOf(mgrCount, 'id', '库存经理建单响应');
-    await apiCallRaw<Row>(page, 'POST', `/inventory/counts/${mgrCountId}/record`, {
-      items: [{ stock_id: stockId, quantity_actual: '77.00' }],
-    });
-    const mgrSubmit = await apiCallRaw<Row>(page, 'POST', `/inventory/counts/${mgrCountId}/submit`);
-    expect(
-      String(mgrSubmit.status),
-      `库存经理提交后必须为 ${COUNT_STATUS.IN_REVIEW}，实际 ${JSON.stringify(mgrSubmit.status)}`
-    ).toBe(COUNT_STATUS.IN_REVIEW);
-    const mgrApprove = await apiCallRaw<Row>(
-      page,
-      'POST',
-      `/inventory/counts/${mgrCountId}/approve`
-    );
+    const mgrApprove = await apiCallRaw<Row>(page, 'POST', `/inventory/counts/${countId}/approve`);
     expect(String(mgrApprove.status), '库存经理过账后必须为 completed').toBe(
       COUNT_STATUS.COMPLETED
     );
@@ -1479,15 +1465,13 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
     });
     expect(
       numOf(stockAfterMgrApprove, 'quantity_on_hand', '库存经理过账后'),
-      '库存经理自录自批的链路必须把实盘 77 落进库存行'
+      '仓管录入并提交、经理审批的接力链路必须把实盘 77 落进库存行'
     ).toBe(77);
     expect(
       numOf(stockAfterMgrApprove, 'quantity_available', '库存经理过账后'),
       '过账后可用量必须同步为实盘 77'
     ).toBe(77);
-    console.log(
-      `[458-06] 角色面完成 keeperCount=${countId} mgrCount=${mgrCountId} transfer=${transferId}`
-    );
+    console.log(`[458-06] 角色面完成 count=${countId} transfer=${transferId}`);
   });
 
   test('458-07 写后重读防线 派生值与主表统计一律以库里读数为准', async ({ page }) => {
@@ -1509,8 +1493,9 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
     });
 
     // 两行明细同批次不同维度不成立（白坯仅批次一维），故用两笔各 7 与 11：
-    // 主表 total_quantity 必须由服务端求和为 18，而不是采信任何单行入参
-    await loginAsRole(page, 'inventory_manager');
+    // 主表 total_quantity 必须由服务端求和为 18，而不是采信任何单行入参。
+    // 建审分离：建单与发货归仓管（transfers 建改删），审批归库存经理（transfers:approve）。
+    await loginAsRole(page, 'warehouse_keeper');
     const created = await apiCallRaw<Row>(page, 'POST', '/inventory/transfers', {
       from_warehouse_id: fromWarehouseId,
       to_warehouse_id: toWarehouseId,
@@ -1535,14 +1520,19 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
     expect(numOf(head, 'id', '主表'), '主表回读必须就是刚建的单').toBe(transferId);
     expect(String(head.status), '建单后状态必须由库里读得 pending').toBe(TRANSFER_STATUS.PENDING);
 
-    // 审批与发货后再读：主表状态与明细发出量、库存账面三处必须自洽
+    // 审批与发货后再读：主表状态与明细发出量、库存账面三处必须自洽。
+    // 审批由经理做（建审分离），但该单 owner 是仓管、经理 data_scope=dept 不含仓管，
+    // 详情回读会被行级数据范围门拦 403，故回读切 admin 会话（不受数据范围限制）。
+    await loginAsRole(page, 'inventory_manager');
     await apiCall(page, 'POST', `/inventory/transfers/${transferId}/approve`, { approved: true });
+    await loginAsRole(page, 'admin');
     const approvedHead = await readTransfer(page, transferId, '458-07 审批后');
     expect(String(approvedHead.status), '审批后必须由库里读得 approved').toBe(
       TRANSFER_STATUS.APPROVED
     );
     expect(approvedHead.approved_by, '审批人必须落库而非只在响应里回显').not.toBeNull();
 
+    await loginAsRole(page, 'warehouse_keeper');
     await apiCall(page, 'POST', `/inventory/transfers/${transferId}/ship`);
     const shippedItems = await readTransferItems(page, transferId, '458-07 发货后');
     const shippedSum = shippedItems.reduce(
@@ -1551,10 +1541,11 @@ test.describe.serial('458 盘点盘盈盘亏与库位调拨持久化', () => {
     );
     expect(shippedSum, '发货后明细发出量合计必须等于主表总量 18，实际 ' + shippedSum).toBe(itemSum);
 
-    // 本腿在库存经理会话里跑，而库存详情与列表对"无 inventory_stock 数据权限配置且非 admin"
+    // 脱敏面在库存经理会话里验证：库存详情与列表对"无 inventory_stock 数据权限配置且非 admin"
     // 的岗位默认隐藏五个数量列（inventory_stock_handler.rs 详情与列表辅助同口径）。
     // 先在经理会话把脱敏正向钉住，再切回 admin 库读证守恒，两件事各自可证，
     // 不拿被隐藏的字段当"库里没变"或"库里变了"的证据。
+    await loginAsRole(page, 'inventory_manager');
     const srcAsMgr = await readStockRow(page, {
       productId,
       warehouseId: fromWarehouseId,

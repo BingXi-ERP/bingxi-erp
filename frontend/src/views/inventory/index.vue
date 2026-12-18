@@ -113,8 +113,23 @@
           :title="t('inventory.stockDialog.createLocationHint')"
           class="stock-edit-hint"
         />
+        <!-- 产品选择用下拉（与库存调整弹窗同范式）：原 NumericInput 绑的是 product_id 数字，
+             用户按「产品编码」理解去输编码会被数值控件判非法并清空，保存必提示未选产品。 -->
         <el-form-item :label="t('inventory.stockTab.colProductCode')">
-          <NumericInput v-model="stockForm.product_id" :min="1" :disabled="!!stockEditingId" />
+          <el-select
+            v-model="stockForm.product_id"
+            filterable
+            :disabled="!!stockEditingId"
+            :placeholder="t('inventory.stockDialog.productPlaceholder')"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="p in products"
+              :key="p.id"
+              :label="`${p.product_code} - ${p.product_name}`"
+              :value="p.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('inventory.stockTab.colWarehouse')">
           <el-select v-model="stockForm.warehouse_id" filterable :disabled="!!stockEditingId">

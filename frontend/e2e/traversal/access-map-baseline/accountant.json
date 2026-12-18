@@ -5,10 +5,15 @@
     "/ar",
     "/customer",
     "/dashboard",
+    "/dye-batch",
     "/finance",
     "/finance-report",
     "/fixed-assets",
     "/notification",
-    "/voucher"
+    "/product",
+    "/production",
+    "/purchase",
+    "/voucher",
+    "/wage"
   ]
 }

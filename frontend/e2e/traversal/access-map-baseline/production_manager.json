@@ -1,19 +1,24 @@
 {
   "role": "production_manager",
   "reachableRoutes": [
+    "/ai-extend",
     "/bpm",
     "/business-trace",
     "/color-cards/list",
     "/dashboard",
     "/dye-batch",
+    "/inventory",
+    "/logistics",
     "/notification",
     "/product",
     "/production",
     "/purchase",
+    "/quality",
     "/sales",
     "/sales-analysis",
     "/supplier",
     "/wage",
+    "/warehouse",
     "/workflow"
   ]
 }

@@ -759,20 +759,17 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
   // 新建角色 data_scope 由后端默认 self（role_permission_service.rs:184-185），
   // 与 init 种的 dept 同为"非本人资源拒绝"，IDOR 前提两侧一致成立。
   inventory_manager: [
+    // 库存域建审分离：经理只保留 approve/reject + read 监督面，建改删执行权归
+    // warehouse_keeper。adjustments 的写键已不再授经理；保留读 + 批驳两腿。
     'adjustments:read',
-    'adjustments:update',
-    'adjustments:delete',
-    // 匹号领域读 + 成品布入库标签（对齐后端 permission.rs 同名角色与迁移 m0069；
-    // 上述 IDOR 断言只涉及 adjustments 资源，加这两键不改变其 403 判定层）
+    'adjustments:approve',
+    'adjustments:reject',
+    // 匹号领域读 + 成品布入库标签（对齐后端 permission.rs 同名角色与迁移 m0069）。
     'pieces:read',
     'pieces:print',
-    // 盘点族的读、建单与提交：458-06 的库存经理腿要在自己会话里自建自录并提交，
-    // 提交腿的键是 counts:submit（末段 submit 命中 PATH_ACTION_KEYWORDS）。
-    // 刻意不授 counts:approve：过账属岗责分离的下一岗，同岗自批既违反后端
-    // create 与 approve 共存校验，也不是可接受的业务形态，458-06 把这条拒因做成正向断言。
+    // 盘点审批腿：经理审批仓管已提交的单（counts:approve）；建单/录入/提交归仓管。
     'counts:read',
-    'counts:create',
-    'counts:submit',
+    'counts:approve',
   ],
   // manager —— fullflow/15-report-export.spec.ts 15-05「finance_report 导出审批链」的申请侧。
   // 该用例里 manager 只打一个端点：POST /export-approvals（创建导出审批申请），随后切回分片
@@ -794,6 +791,9 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
     'greige-fabrics:create',
     'suppliers:read',
   ],
+  // 仓库经理已并入 inventory_manager（角色精简 41→29）。该码仍被若干 spec 登录消费，
+  // 但其补授面必须保持"仅 pieces 与坯布建档"的最小形态：55/213 的越权负例依赖它
+  // 不持 stock/inventory/transfers 等键（持了就会让 /inventory 与库存写面负例失效）。
   warehouse_manager: [
     'pieces:read',
     'pieces:print',
@@ -813,7 +813,11 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
     'dye-batches:*',
     'dye-batch-lifecycle-logs:read',
     'dye-batch-operations:*',
-    'dye-batch-reworks:*',
+    // 建审分离：approve 归生产经理，染色主管只持执行建改删四键（与 permission.rs 同口径）。
+    'dye-batch-reworks:read',
+    'dye-batch-reworks:create',
+    'dye-batch-reworks:update',
+    'dye-batch-reworks:delete',
     'dye-recipes:read',
     'dye-recipes:create',
     'production-recipes:read',
@@ -821,26 +825,23 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
     'chemical-lots:read',
     'flow-cards:read',
     'flow-cards:update',
+    // 化验室打样与色卡：染色主管是打样执行与开卡岗（矩阵 lab-dip:*/color-cards:*）
+    'lab-dip:*',
+    'color-cards:*',
   ],
   finishing_master: [
     'production-orders:read',
     'production-orders:create',
     'production-orders:update',
     'dye-batches:read',
+    'dye-batch-operations:read',
     'dye-batch-operations:create',
     'flow-cards:read',
     'flow-cards:update',
     'fabric-inspections:read',
   ],
-  fabric_inspector: [
-    'fabric-inspections:*',
-    'fabric-defects:*',
-    'dye-batches:read',
-    'products:read',
-    'quality-standards:read',
-    'pieces:read',
-    'pieces:print',
-  ],
+  // fabric_inspector 已并入 quality_inspector（角色精简 41→29），其 pieces/fabric 授权
+  // 随合并迁到正主，此处不再为已删码登记补授面。
 };
 
 // 边界测试角色

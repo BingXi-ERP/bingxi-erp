@@ -19,7 +19,7 @@
       />
     </div>
 
-    <DashboardStatistics :stats="db.stats" />
+    <DashboardStatistics :stats="db.stats" :loading="db.statsLoading" />
 
     <el-row :gutter="20" class="charts-row">
       <el-col :xs="24" :lg="16">

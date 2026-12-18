@@ -38,6 +38,9 @@ export const PERMISSION_ACTION_OPTIONS: PermissionActionOption[] = [
   { value: 'rejudge', labelKey: 'system.permission.action.rejudge' },
   { value: 'managerapprove', labelKey: 'system.permission.action.managerapprove' },
   { value: 'directorapprove', labelKey: 'system.permission.action.directorapprove' },
+  { value: 'review', labelKey: 'system.permission.action.review' },
+  { value: 'post', labelKey: 'system.permission.action.post' },
+  { value: 'unpost', labelKey: 'system.permission.action.unpost' },
   { value: 'download', labelKey: 'system.permission.action.download' },
 ];
 

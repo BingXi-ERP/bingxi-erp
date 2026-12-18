@@ -865,8 +865,10 @@ test.describe('色卡与样品打样主链', () => {
   test('440-03 打样协作链：打样员建单打样与回填成本、研发组长对色与复样开卡，状态按词表逐级流转', async ({
     browser,
   }) => {
-    const sampler = await openRoleSession(browser, 'lab_technician');
-    const lead = await openRoleSession(browser, 'dye_recipe_master');
+    // 角色精简（41→29）后 lab_technician / dye_recipe_master 均已并入 dyeing_master，
+    // 两棒改由染色主管（打样执行）与生产经理（对色登记/复样开卡）担任。
+    const sampler = await openRoleSession(browser, 'dyeing_master');
+    const lead = await openRoleSession(browser, 'production_manager');
     const outsider = await openRoleSession(browser, 'salesperson');
     expect(
       new Set([sampler.username, lead.username, outsider.username]).size,

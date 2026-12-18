@@ -14,7 +14,7 @@
  * 传给谁：断言结果只进 Playwright 报告。
  * 存什么/存哪里：数据权限页造的那条记录为幂等 upsert，与列绑定回归用例共用同一条种子，不额外落库。
  */
-import { test, expect, type Locator } from '../diagnose-fixture';
+import { test, expect, type Locator, type Page } from '../diagnose-fixture';
 import { loginViaUI, apiCallRaw, BASE_URL } from './helpers';
 import {
   formItemByExactLabel,
@@ -36,13 +36,34 @@ async function headerTextsOf(table: Locator): Promise<string[]> {
   return (await headers.allInnerTexts()).map(text => text.trim());
 }
 
-async function expandMenuGroup(menu: Locator, label: string): Promise<void> {
-  const group = menu.getByRole('menuitem', { name: label, exact: true });
-  await expect(group, `侧栏缺少分组 ${label}`).toHaveCount(1);
+async function expandMenuGroup(page: Page, label: string): Promise<void> {
+  // 新导航形态：一级分组在左栏 .menu（rail，点选切换当前组），二级段/叶子在顶部 .secondary-nav
+  // （tree 模式，el-sub-menu 需展开）。按 label 在左栏/二级带分别定位，避免联合容器
+  // 首个命中取到左栏同名项而实际要展开的是二级段。
+  const rail = page.locator('.menu');
+  const railItem = rail.getByRole('menuitem', { name: label, exact: true });
+  const railCount = await railItem.count();
+  if (railCount > 0) {
+    // 左栏一级分组：当前组由路由反推（activeGroupKey），已是当前组时不要再点——
+    // 重复点选会把二级带重置回折叠态。
+    if ((await railItem.first().getAttribute('aria-expanded')) !== 'true') {
+      await railItem.first().click();
+    }
+    await expect(railItem.first(), `左栏分组 ${label} 应标记为当前组`).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    return;
+  }
+  const secondary = page.locator('.secondary-nav');
+  const group = secondary.getByRole('menuitem', { name: label, exact: true }).first();
+  await expect(group, `菜单缺少分组 ${label}`).toBeVisible();
+  // 展开判据只认 NavTree 绑在二级段上的 aria-expanded（由 is-open 驱动）：
+  // 水平模式子菜单是 popup 浮层，子项不在 .secondary-nav 内，is-opened/组内叶子都不可靠。
   if ((await group.getAttribute('aria-expanded')) !== 'true') {
     await group.click();
   }
-  await expect(group, `侧栏分组 ${label} 未展开`).toHaveAttribute('aria-expanded', 'true');
+  await expect(group, `菜单分组 ${label} 应展开`).toHaveAttribute('aria-expanded', 'true');
 }
 
 test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
@@ -64,22 +85,25 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       '落点页未渲染用户管理标题，重定向可能被指到空白页'
     ).toBeVisible({ timeout: 30_000 });
 
-    const menu = page.locator('.menu');
-    await expect(menu, '侧栏菜单未渲染').toBeVisible({ timeout: 30_000 });
+    // 新导航形态：左栏 .menu 放一级分组、顶部 .secondary-nav 放二级段与叶子；联合定位。
+    const menu = page.locator('.menu, .secondary-nav');
+    await expect(page.locator('.menu, .secondary-nav').first()).toBeVisible({ timeout: 30_000 });
     await expect(
       menu.locator('.el-menu-item', { hasText: '系统设置' }),
       '侧栏仍保留系统设置聚合入口'
     ).toHaveCount(0);
 
-    await expandMenuGroup(menu, '系统管理');
+    await expandMenuGroup(page, '系统管理');
     const entries = [
       ['用户管理', '组织与用户', '/users?workspace_tab=users'],
       ['权限管理', '权限与治理', '/permissions?workspace_tab=permissions'],
       ['通知管理', '通知与集成', '/notification?workspace_tab=notifications'],
     ] as const;
     for (const [label, section, path] of entries) {
-      await expandMenuGroup(menu, section);
-      const entry = menu.getByRole('menuitem', { name: label, exact: true });
+      await expandMenuGroup(page, section);
+      // 二级段子项在水平模式下渲染于 el-menu 的 popup 浮层，不在 .secondary-nav 容器内，
+      // 故入口按全页定位；同页无其他同名菜单项，唯一性仍成立。
+      const entry = page.getByRole('menuitem', { name: label, exact: true });
       await expect(entry, `侧栏缺少工作台入口 ${label}`).toHaveCount(1);
       await expect(entry, `侧栏工作台入口 ${label} 不可见`).toBeVisible();
       await entry.click();

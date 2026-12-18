@@ -30,6 +30,8 @@ export const useDb = () => {
     recent_activities: [],
   });
   const stats = ref<DashboardOverview>(overviewDefaults());
+  // 首轮概览加载中：统计卡片据此显示占位而非 0，避免「先 0 后变真实值」的跳变
+  const statsLoading = ref(true);
 
   // 图表数据
   const trendData = ref<SalesDataPoint[]>([]);
@@ -37,6 +39,7 @@ export const useDb = () => {
 
   // 获取概览数据
   const fetchDashboardData = async () => {
+    statsLoading.value = true;
     try {
       const res = await getDashboardOverview();
       stats.value = res.data ?? overviewDefaults();
@@ -45,6 +48,8 @@ export const useDb = () => {
       // 此处仅记录日志与回落数据，不再重复 ElMessage 避免同刻出现多条 toast。
       logAuxLoadFailure(msg.translate('loadDashboardDataFailed'), error);
       stats.value = overviewDefaults();
+    } finally {
+      statsLoading.value = false;
     }
   };
 
@@ -96,6 +101,7 @@ export const useDb = () => {
     dateRange,
     trendDays,
     stats,
+    statsLoading,
     trendData,
     categoryDistribution,
     fetchDashboardData,

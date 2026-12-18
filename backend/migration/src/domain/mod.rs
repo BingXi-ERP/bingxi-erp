@@ -152,6 +152,7 @@ pub mod ap_input_tax_subject;
 pub mod ap_family_grant;
 pub mod purchase_greige_read_grant;
 pub mod role_alias_withdrawal;
+pub mod role_consolidation;
 pub mod customer_credit_name_backfill;
 pub mod customer_credit_remark_column;
 pub mod customer_credit_family_grant;
@@ -242,3 +243,11 @@ pub mod bi_profit_field_grant;
 pub mod miniapp_identity;
 // TOCTOU 生产域状态列词表 CHECK 收口（dye_batch_rework/chemical_requisition/outsourcing_order）。
 pub mod toctou_vocab_check;
+// 财务域凭证建审分离（会计制单、财务经理复核记账）。链尾独立域，避免角色收窄在复用库上被整体跳过。
+pub mod finance_voucher_sod;
+// 人事域职责分离（hr_manager 只读监督+工资审批，执行建改删归 hr_specialist）。链尾独立域，
+// 与 role_consolidation 分开：角色收窄必须在新顶层域，否则在复用库上因台账已记账被整体跳过。
+pub mod hr_roles_sod;
+// operator 职责面收窄（回收 reports:read，避免经财务粗域展开打开财务壳页）。链尾独立域，
+// 与其它收窄域分开：并入已应用域在复用库上会被整体跳过。
+pub mod operator_scope_narrow;

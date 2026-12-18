@@ -240,12 +240,12 @@ test.describe('pieces:read / pieces:print 运行期授权（按最小授权与�
   // 响应体已脱敏（同为 FORBIDDEN/无权限），与"权限码缺失型 403"无法区分，正向断言恒红。
   // 权限码来源与守卫同一份（role_permission 表），断言 it 才是"该岗确实有 pieces:read/print"的
   // 稳定证据；行级门属于数据范围正交维度，不在这里混测。
+  // 验布员已并入质检员（角色精简 41→29），不再单列已删码。
   for (const role of [
     'warehouse_keeper',
     'inventory_manager',
     'warehouse_manager',
     'quality_inspector',
-    'fabric_inspector',
   ]) {
     test(`${role} 持有 pieces:read 权限码（GET /auth/me）`, async ({ page }) => {
       await loginAsRole(page, role);

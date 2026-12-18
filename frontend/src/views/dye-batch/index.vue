@@ -258,10 +258,14 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="t('dyeBatch.index.colProduct')" prop="greige_fabric_id">
+              <!-- 数据源是坯布档案表 greige_fabric，不是产品档案 products：
+                   标签与空态都必须点明，否则用户新建产品后在这里找不到对应项
+                   （第三方工单 BUG-002「产品下拉无数据」）。 -->
               <el-select
                 v-model="formData.greige_fabric_id"
                 :placeholder="t('dyeBatch.index.placeholderSelectProduct')"
                 filterable
+                :no-data-text="t('dyeBatch.index.noGreigeFabricsHint')"
               >
                 <el-option
                   v-for="gf in greigeFabrics"
@@ -459,7 +463,10 @@ const getGreigeFabrics = async () => {
     const res = await getGreigeFabricList({ page: 1, page_size: 1000 });
     greigeFabrics.value = res.data?.items ?? [];
   } catch (error) {
+    // 403 说明该岗缺 greige-fabrics:read（染缸批次页的坯布下拉数据源），
+    // 只记日志会让用户看到「无数据」却不知原因，这里补一条可见提示。
     logAuxLoadFailure(t('dyeBatch.index.messageFetchProductsFailed'), error);
+    ElMessage.warning(t('dyeBatch.index.messageFetchProductsFailed'));
   }
 };
 

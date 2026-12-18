@@ -162,6 +162,9 @@ fn resource_is_registered_in_permission_registry() {
 }
 
 // —— 三、通道①（init 矩阵）与通道②（回收迁移）受授集合归一后必须相等 ——
+// 职责分离（采购域）：对照表导入是执行动作，归采购员 purchase_clerk；采购经理收窄为
+// 只读监督。存量 m0096 仍向 purchase_manager 写 import 行，由 role_consolidation 域的
+// m0004 精确回收，故迁移侧须在剔除 purchase_manager 后与矩阵相等，并单独钉其被回收。
 #[test]
 fn grantee_set_matches_across_channels() {
     let matrix = matrix_roles_with_action(&code_only(&matrix_src()), ACTION);
@@ -174,18 +177,33 @@ fn grantee_set_matches_across_channels() {
     ));
     let migration = migration_role_codes(&mig_code, "ROLE_CODES");
 
+    // 存量迁移仍写、由 m0004 收窄迁移回收的角色码
+    const REVOKED_BY_NARROWING: &[&str] = &["purchase_manager"];
+
     let from_matrix = distinct_canonical(&matrix);
-    let from_migration = distinct_canonical(&migration);
+    let from_migration_all = distinct_canonical(&migration);
+    let from_migration: Vec<String> = from_migration_all
+        .iter()
+        .filter(|c| !REVOKED_BY_NARROWING.contains(&c.as_str()))
+        .cloned()
+        .collect();
     assert_eq!(
         from_matrix, from_migration,
-        "三通道分叉：init 矩阵授予 {from_matrix:?}，迁移授予 {from_migration:?}（按别名归一后）——\
-         新装库与存量库会得到不同的权限形态"
+        "三通道分叉：init 矩阵授予 {from_matrix:?}，迁移授予 {from_migration:?}（按别名归一、\
+         剔除由 m0004 回收的 {REVOKED_BY_NARROWING:?} 后）——新装库与存量库会得到不同的权限形态"
     );
     assert_eq!(
         from_matrix,
-        vec!["purchase_clerk".to_string(), "purchase_manager".to_string()],
-        "导入键的受授集合应当恰是采购经理与采购员两岗（对照表属采购保密域，销售侧一律不授）"
+        vec!["purchase_clerk".to_string()],
+        "导入键的受授集合应当恰是采购员一岗（对照表导入是执行动作；采购经理只读监督）"
     );
+    // 被回收的角色码必须确实在存量迁移的受授面里（否则 m0004 的回收是空动作）
+    for revoked in REVOKED_BY_NARROWING {
+        assert!(
+            from_migration_all.iter().any(|c| c == revoked),
+            "存量 m0096 应仍授予 {revoked}:{ACTION}，再由 m0004 精确回收；缺失说明回收对象口径漂移"
+        );
+    }
 }
 
 // —— 四、前端必须用命名常量按同一枚键门控导入按钮，不得借用 create ——
@@ -236,7 +254,8 @@ fn lock_can_distinguish_absent_keys_and_words() {
     );
     assert_eq!(
         matrix_roles_with_action(&code_only(&matrix_src()), ACTION).len(),
-        2,
-        "真实矩阵里 {RESOURCE}:{ACTION} 应恰被两岗持有；解析器对真源应给出非空且计数为二"
+        1,
+        "真实矩阵里 {RESOURCE}:{ACTION} 应恰被采购员一岗持有（导入是执行动作，经理只读监督）；\
+         解析器对真源应给出非空且计数为一"
     );
 }

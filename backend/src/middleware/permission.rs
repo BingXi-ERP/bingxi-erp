@@ -249,6 +249,16 @@ const PATH_ACTION_KEYWORDS: &[&str] = &[
     "reveal",
     "concession",
     "rejudge",
+    // 会计凭证复核/记账腿：末段 review/post/unpost 原不在此表 ⇒ 按方法派生（POST=create、
+    // PUT=update），与建单/改单同键，导致"建单岗"与"复核记账岗"无法在 RBAC 层分离（自建自审）。
+    // 显式登记为独立动作码，使 vouchers:review / vouchers:post / vouchers:unpost 各自成键，
+    // 建审可拆岗。附带命中两处同族端点：
+    // - POST /outsourcing-vouchers/{id}/post（外协凭证记账，同属账务确认动作）；
+    // - PUT /contract-templates/{id}/clauses/{clause_id}/review（条款法务复核，由 update 改派生 review；
+    //   该端点调用方仅 admin 通配可达，无既有窄权角色依赖 update 调它，故无断链）。
+    "review",
+    "post",
+    "unpost",
 ];
 
 /// URL 末段 → 合规动作码的**显式映射表**（逐枚点名登记，左列是 URL 末段原文，

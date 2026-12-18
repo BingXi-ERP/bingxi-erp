@@ -9,9 +9,9 @@
 // 菜单可见性与端点权限门。批准与建单分岗由后端 init 矩阵的 SoD 建审分离口径保证。
 //
 // 用到的角色与为什么（角色码与权限面均取后端源码，不做推测）：
-// 1 manager 部门经理，建产品腿。init_service_ops/permission.rs management_role_resources
-//   对 manager 授 ("products","*")；后端矩阵里 sales_rep 没有 products:create，
-//   所以派工单里"salesperson 建产品"按源码现实改由真实持有该码的部门经理岗执行，
+// 1 production_manager 生产经理，建产品腿。角色精简后部门经理的 products:* 收窄为只读，
+//   产品主数据建档维护落到生产建档岗（矩阵对 production_manager 授 products read/create/update）；
+//   后端矩阵里 sales_rep 没有 products:create，故建产品腿由该岗执行，
 //   这是"按账号权限各自做各自能做的事"的本义，不拿越权建单冒充协同。
 // 2 sales_rep 销售代表，建客户 建报价 提交腿。sales_role_resources 对 sales_rep
 //   授 quotations read create update submit cancel 与 customers read create，行级范围 self；
@@ -347,7 +347,7 @@ test.describe('40 报价单多角色审批流转', () => {
     try {
       await relay.runSteps([
         {
-          role: 'manager',
+          role: 'production_manager',
           label: '建面料产品（products:create 真实持有岗）',
           run: async ({ session, registerCleanup }) => {
             const code = genCode('F40P');
@@ -677,7 +677,7 @@ test.describe('40 报价单多角色审批流转', () => {
     try {
       await relay.runSteps([
         {
-          role: 'manager',
+          role: 'production_manager',
           label: '建面料产品（驳回链）',
           run: async ({ session, registerCleanup }) => {
             const code = genCode('F40RP');

@@ -146,11 +146,15 @@
         </el-row>
 
         <h3 class="section-title">{{ t('quotations.create.sectionItems') }}</h3>
-        <QuotationItemEditor
-          v-model="form.items"
-          :currency="form.currency"
-          :tax-rate="form.tax_rate"
-        />
+        <!-- rules.items 的校验只有在 prop="items" 的 el-form-item 下才会被 el-form 执行；
+             原先只声明规则没有挂载点，明细的数量/单价非法时校验恒通过（第三方工单 BUG-004）。 -->
+        <el-form-item prop="items">
+          <QuotationItemEditor
+            v-model="form.items"
+            :currency="form.currency"
+            :tax-rate="form.tax_rate"
+          />
+        </el-form-item>
 
         <h3 class="section-title">{{ t('quotations.create.sectionTerms') }}</h3>
         <TermEditor :model-value="form.terms || []" @update:model-value="onTermsChange" />

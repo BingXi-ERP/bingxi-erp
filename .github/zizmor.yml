@@ -31,3 +31,11 @@ rules:
     # 不选 lookup-only 与删步的理由：二者都会让基准数据每轮从零重建，回归监控随即失去意义。
     ignore:
       - ci-cd.yml:35
+      # 位点：android.yml 的 on: 段（该审计把"运行期产出并上传 artifact 的工作流"
+      # 整体按 on: 行锚定，不评估具体触发面）。
+      # 为什么不构成投毒面：本工作流没有 pull_request_target、没有 workflow_run，
+      #   触发面只有 workflow_call（由本仓 ci-cd 发布轮调用）、同仓 pull_request（路径
+      #   限定 mobile-app/**）、指定分支 push 与 android-v* tag、release published；
+      #   能写缓存的运行本身即有推送权，PR 面跑的是 debug 构建且 BUILD_RELEASE 恒 false。
+      # 不删 APK 上传步的理由：产物是交付物本身，删掉 CI 就没有可安装包可验。
+      - android.yml:10

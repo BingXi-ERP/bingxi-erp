@@ -9,9 +9,18 @@
       <template #header>
         <div class="page-header">
           <span class="page-title">{{ t('contractTemplate.title') }}</span>
-          <el-button type="primary" :loading="loading" @click="fetchTemplates">
-            {{ t('common.search') }}
-          </el-button>
+          <span class="page-actions">
+            <el-button
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_CREATE"
+              type="primary"
+              @click="openCreate"
+            >
+              {{ t('contractTemplate.create') }}
+            </el-button>
+            <el-button :loading="loading" @click="fetchTemplates">
+              {{ t('common.search') }}
+            </el-button>
+          </span>
         </div>
       </template>
 
@@ -121,6 +130,44 @@
           </el-table-column>
         </el-table>
       </el-dialog>
+
+      <!-- 新建模板：只建草稿头，条款在详情页逐条录入与复核 -->
+      <el-dialog v-model="createVisible" :title="t('contractTemplate.create')" width="520px">
+        <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="96px">
+          <el-form-item :label="t('contractTemplate.code')" prop="template_code">
+            <el-input v-model="createForm.template_code" />
+          </el-form-item>
+          <el-form-item :label="t('contractTemplate.name')" prop="title">
+            <el-input v-model="createForm.title" />
+          </el-form-item>
+          <el-form-item :label="t('contractTemplate.contractType')" prop="contract_type">
+            <el-select v-model="createForm.contract_type" style="width: 100%">
+              <el-option
+                v-for="opt in contractTypes"
+                :key="opt.value"
+                :label="t(opt.labelKey)"
+                :value="opt.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('contractTemplate.partySide')" prop="party_side">
+            <el-select v-model="createForm.party_side" style="width: 100%">
+              <el-option
+                v-for="opt in partySides"
+                :key="opt.value"
+                :label="t(opt.labelKey)"
+                :value="opt.value"
+              />
+            </el-select>
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
+          <el-button type="primary" :loading="createSaving" @click="submitCreate">
+            {{ t('common.confirm') }}
+          </el-button>
+        </template>
+      </el-dialog>
     </el-card>
   </div>
 </template>
@@ -130,6 +177,7 @@ import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
+  createContractTemplate,
   getContractTemplates,
   getContractTemplateClauses,
   approveContractTemplate,
@@ -138,8 +186,11 @@ import {
   reviewContractTemplateClause,
   type ContractTemplate,
   type ContractTemplateClause,
+  type CreateTemplatePayload,
   type TemplateListQuery,
 } from '@/api/contract-template';
+import { PERMISSIONS } from '@/constants/permissions';
+import type { FormInstance, FormRules } from 'element-plus';
 import { msg } from '@/utils/message';
 import { logger } from '@/utils/logger';
 import { isDialogDismissal } from '@/utils/monitor';
@@ -153,6 +204,15 @@ const clauses = ref<ContractTemplateClause[]>([]);
 const total = ref(0);
 const detailVisible = ref(false);
 const current = ref<ContractTemplate | null>(null);
+const createVisible = ref(false);
+const createSaving = ref(false);
+const createFormRef = ref<FormInstance>();
+const createForm = reactive<CreateTemplatePayload>({
+  template_code: '',
+  title: '',
+  contract_type: '',
+  party_side: '',
+});
 
 const query = reactive<TemplateListQuery>({
   contract_type: undefined,
@@ -174,6 +234,56 @@ const contractTypes = computed(() => [
   { value: 'confidentiality_framework', labelKey: 'contractTemplate.typeConfidentiality' },
 ]);
 const statuses = ['draft', 'active', 'retired'];
+
+// 取值域与后端 contract_party_side::ALL 逐字一致（seller/buyer/both）
+const partySides = computed(() => [
+  { value: 'seller', labelKey: 'contractTemplate.partySeller' },
+  { value: 'buyer', labelKey: 'contractTemplate.partyBuyer' },
+  { value: 'both', labelKey: 'contractTemplate.partyBoth' },
+]);
+
+const createRules: FormRules = {
+  template_code: [{ required: true, message: t('contractTemplate.codeRequired'), trigger: 'blur' }],
+  title: [{ required: true, message: t('contractTemplate.nameRequired'), trigger: 'blur' }],
+  contract_type: [
+    { required: true, message: t('contractTemplate.contractTypeRequired'), trigger: 'change' },
+  ],
+  party_side: [
+    { required: true, message: t('contractTemplate.partySideRequired'), trigger: 'change' },
+  ],
+};
+
+const openCreate = () => {
+  createForm.template_code = '';
+  createForm.title = '';
+  createForm.contract_type = '';
+  createForm.party_side = '';
+  createVisible.value = true;
+  createFormRef.value?.clearValidate();
+};
+
+const submitCreate = async () => {
+  if (!createFormRef.value) return;
+  const valid = await createFormRef.value.validate().catch(() => false);
+  if (!valid) return;
+  createSaving.value = true;
+  try {
+    await createContractTemplate({
+      template_code: createForm.template_code.trim(),
+      title: createForm.title.trim(),
+      contract_type: createForm.contract_type,
+      party_side: createForm.party_side,
+    });
+    msg.success('operationSuccess');
+    createVisible.value = false;
+    await fetchTemplates();
+  } catch (e) {
+    logger.error('新建合同模板失败', e);
+    msg.error('operationFailed');
+  } finally {
+    createSaving.value = false;
+  }
+};
 
 const fetchTemplates = async () => {
   loading.value = true;
@@ -257,6 +367,11 @@ fetchTemplates();
 </script>
 
 <style scoped>
+.page-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
 .page-header {
   display: flex;
   justify-content: space-between;

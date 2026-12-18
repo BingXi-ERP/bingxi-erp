@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, IntoActiveModel, Order, PaginatorTrait,
+    ActiveModelTrait, ColumnTrait, Condition, EntityTrait, IntoActiveModel, Order, PaginatorTrait,
     QueryFilter, QueryOrder, Set, TransactionTrait,
 };
 use serde::Deserialize;
@@ -27,7 +27,7 @@ use crate::utils::optional_json::OptionalJson;
 use crate::utils::response::ApiResponse;
 use axum::{
     Json,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::Response,
 };
 use tracing::{info, warn};
@@ -1306,11 +1306,56 @@ pub fn builtin_print_templates() -> Vec<PrintTemplateDto> {
 }
 
 /// 获取打印模板列表：读取 `print_templates` 表全部模板行（按 id 升序）
+/// 打印模板列表的筛选参数：四个维度均为可选，空串按未传处理。
+#[derive(Debug, Default, Deserialize)]
+pub struct PrintTemplateListQuery {
+    pub keyword: Option<String>,
+    pub module: Option<String>,
+    #[serde(rename = "type")]
+    pub r#type: Option<String>,
+    pub status: Option<String>,
+}
+
+/// 把用户输入里的 LIKE 通配符与转义符转义掉，保证子串匹配语义不越界。
+fn escape_like_pattern(input: &str) -> String {
+    input
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
 pub async fn list_print_templates(
     State(state): State<AppState>,
     _auth: AuthContext,
+    Query(filter): Query<PrintTemplateListQuery>,
 ) -> Result<axum::Json<ApiResponse<Vec<PrintTemplateRecord>>>, AppError> {
-    let models = print_template::Entity::find()
+    let mut query = print_template::Entity::find();
+    if let Some(module) = filter.module.as_deref().filter(|s| !s.is_empty()) {
+        query = query.filter(print_template::Column::Module.eq(module));
+    }
+    if let Some(kind) = filter.r#type.as_deref().filter(|s| !s.is_empty()) {
+        query = query.filter(print_template::Column::TemplateType.eq(kind));
+    }
+    if let Some(status) = filter.status.as_deref().filter(|s| !s.is_empty()) {
+        query = query.filter(print_template::Column::Status.eq(status));
+    }
+    // 关键字跨模板码/名称/描述做不区分大小写的子串匹配，SQL LIKE 通配符需转义，
+    // 否则用户输入 % 或 _ 会放大命中面。
+    if let Some(keyword) = filter
+        .keyword
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let pattern = format!("%{}%", escape_like_pattern(keyword));
+        query = query.filter(
+            Condition::any()
+                .add(print_template::Column::TemplateCode.like(&pattern))
+                .add(print_template::Column::TemplateName.like(&pattern))
+                .add(print_template::Column::Description.like(&pattern)),
+        );
+    }
+    let models = query
         .order_by(print_template::Column::Id, Order::Asc)
         .all(&*state.db)
         .await?;

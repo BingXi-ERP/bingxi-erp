@@ -1,6 +1,17 @@
 <template>
   <template v-for="node in nodes" :key="node.kind === 'leaf' ? node.path : node.key">
     <el-menu-item v-if="isLeaf(node) && canAccess(node.path)" role="menuitem" :index="node.path">
+      <el-icon v-if="mode === 'rail'"><component :is="icons.HomeFilled" /></el-icon>
+      <span>{{ t(node.labelKey) }}</span>
+    </el-menu-item>
+    <!-- rail 模式：一级分组渲染为可点选项（不展开子树），点选切换当前组，二级菜单在顶部横排 -->
+    <el-menu-item
+      v-else-if="!isLeaf(node) && groupVisible(node) && mode === 'rail'"
+      :index="`group::${node.key}`"
+      role="menuitem"
+      :aria-expanded="activeGroupKey === node.key"
+    >
+      <el-icon v-if="node.icon"><component :is="icons[node.icon]" /></el-icon>
       <span>{{ t(node.labelKey) }}</span>
     </el-menu-item>
     <el-sub-menu
@@ -14,7 +25,13 @@
         <el-icon v-if="node.icon"><component :is="icons[node.icon]" /></el-icon>
         <span>{{ t(node.labelKey) }}</span>
       </template>
-      <NavTree :nodes="node.children" :can-access="canAccess" :is-open="isOpen" />
+      <NavTree
+        :nodes="node.children"
+        :can-access="canAccess"
+        :is-open="isOpen"
+        :mode="mode"
+        :active-group-key="activeGroupKey"
+      />
     </el-sub-menu>
   </template>
 </template>
@@ -26,6 +43,7 @@ import {
   Box,
   CircleCheck,
   Cpu,
+  HomeFilled,
   MagicStick,
   Money,
   Sell,
@@ -35,15 +53,22 @@ import {
 import type { NavGroup, NavLeaf, NavNode } from '@/config/navigation';
 
 /**
- * 递归渲染 `config/navigation.ts` 的导航树，深度不限（一级域→二级段→三级页面）。
- * 调用方：`MainLayout.vue`。入参：nodes 子树、canAccess 单页可见判据（路由 meta.permission）、
- * isOpen 分组展开态查询（供 aria-expanded）。不自行推断权限，可见性一律回落路由元。
+ * 递归渲染 `config/navigation.ts` 的导航树。
+ * mode='tree'（默认）：深度不限的分组树（一级域→二级段→三级页面），供顶部二级导航带。
+ * mode='rail'：左栏一级导航，只渲染顶层节点——叶子直达路由、分组渲染为可点选的一级项
+ * （不展开子树，点选切换当前组，二级菜单在顶部横排），activeGroupKey 标记当前组。
+ * 可见性一律回落路由 meta（canAccess），不自行推断权限。
  */
-const props = defineProps<{
-  nodes: NavNode[];
-  canAccess: (path: string) => boolean;
-  isOpen?: (key: string) => boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    nodes: NavNode[];
+    canAccess: (path: string) => boolean;
+    isOpen?: (key: string) => boolean;
+    mode?: 'tree' | 'rail';
+    activeGroupKey?: string;
+  }>(),
+  { mode: 'tree', activeGroupKey: '' }
+);
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -51,6 +76,7 @@ const icons: Record<string, unknown> = {
   Box,
   CircleCheck,
   Cpu,
+  HomeFilled,
   MagicStick,
   Money,
   Sell,

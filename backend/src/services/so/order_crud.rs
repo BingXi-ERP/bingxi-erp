@@ -22,6 +22,7 @@ use crate::models::{
     sales_order::Entity as SalesOrderEntity,
     sales_order_item,
     sales_order_item::Entity as SalesOrderItemEntity,
+    sales_quotation,
 };
 use crate::search::{SalesOrderDoc, SalesOrderItemDoc};
 use crate::services::so::{CreateSalesOrderRequest, SalesOrderDetail, UpdateSalesOrderRequest};
@@ -774,6 +775,22 @@ impl SalesService {
         // 删除订单明细项
         SalesOrderItemEntity::delete_many()
             .filter(sales_order_item::Column::OrderId.eq(order_id))
+            .exec(&txn)
+            .await?;
+
+        // 报价单转单时把 converted_sales_order_id 写成本订单主键（FK REFERENCES sales_orders(id)，
+        // 无 ON DELETE 子句，默认 NO ACTION）。硬删订单前必须先解绑，否则撞外键直接 500
+        // （第三方工单「已转单订单删不掉，报 500」）。报价单本身保留，状态与转单记录由它自己持有。
+        sales_quotation::Entity::update_many()
+            .col_expr(
+                sales_quotation::Column::ConvertedSalesOrderId,
+                sea_orm::sea_query::Expr::value(Option::<i64>::None),
+            )
+            .col_expr(
+                sales_quotation::Column::UpdatedAt,
+                sea_orm::sea_query::Expr::value(chrono::Utc::now()),
+            )
+            .filter(sales_quotation::Column::ConvertedSalesOrderId.eq(order_id as i64))
             .exec(&txn)
             .await?;
 

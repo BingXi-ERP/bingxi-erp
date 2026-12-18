@@ -5,14 +5,14 @@
       <el-tab-pane label="出口商检" name="inspection">
         <el-table v-loading="loading" :data="inspections" border>
           <el-table-column prop="id" label="ID" width="70" />
-          <template v-for="col in inspectionCols" :key="col">
-            <el-table-column
-              :prop="col"
-              :label="col.replace(/_/g, ' ')"
-              min-width="140"
-              show-overflow-tooltip
-            />
-          </template>
+          <el-table-column
+            v-for="[key, label] in INSPECTION_COLUMNS"
+            :key="key"
+            :prop="key"
+            :label="label"
+            min-width="140"
+            show-overflow-tooltip
+          />
           <el-table-column label="操作" width="220" fixed="right">
             <template #default="{ row }">
               <el-button size="small" @click="onViewCertificates(row)">产地证</el-button>
@@ -243,14 +243,26 @@ const inspections = ref<Array<Record<string, unknown>>>([]);
 const certificates = ref<Array<Record<string, unknown>>>([]);
 const loading = ref(false);
 const certVisible = ref(false);
-const inspectionCols = ref<string[]>([]);
+// 列清单固定（与 backend/src/models/export_inspection.rs 的 Model 字段对齐）：
+// 原实现按数据行 objKeys 推导，空数据时列清单为空，表格只剩 ID 与操作两列，
+// 用户看不出这张表是干什么的（第三方工单 BUG-018）。
+const INSPECTION_COLUMNS: ReadonlyArray<[string, string]> = [
+  ['inspection_no', '商检单号'],
+  ['sales_order_id', '销售订单'],
+  ['product_name', '产品'],
+  ['hs_code', 'HS编码'],
+  ['inspection_type', '商检类型'],
+  ['inspection_agency', '商检机构'],
+  ['inspection_date', '商检日期'],
+  ['result', '结果'],
+  ['certificate_no', '证书号'],
+];
 const certCols = ref<string[]>([]);
 
 async function loadInspections() {
   loading.value = true;
   try {
     inspections.value = unwrapList(await getExportInspectionList());
-    inspectionCols.value = objKeys(inspections.value, ['id'], 6);
   } catch (e: unknown) {
     logAuxLoadFailure('出口检验列表加载失败', e);
   } finally {

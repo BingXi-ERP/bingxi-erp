@@ -126,6 +126,7 @@ impl UserService {
         role_id: Option<i32>,
         department_id: Option<i32>,
         customer_id: Option<i32>,
+        real_name: Option<String>,
     ) -> Result<user::Model, AppError> {
         // 检查用户名是否已存在
         let existing = user::Entity::find()
@@ -169,6 +170,8 @@ impl UserService {
             role_id: Set(role_id),
             department_id: Set(department_id),
             customer_id: Set(customer_id),
+            // 真实姓名：空白输入按未填处理，避免落库空串被前端当成已填
+            real_name: Set(real_name.filter(|v| !v.trim().is_empty())),
             is_active: Set(true),
             totp_secret: Set(None),
             is_totp_enabled: Set(false),

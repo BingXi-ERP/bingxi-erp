@@ -436,7 +436,8 @@ test.describe('重复提交与重复入口', () => {
       '旧路径应重定向到凭证工作台的会计期间页签'
     );
 
-    const menu = page.locator('.menu');
+    // 新导航形态：左栏 .menu 放一级分组、顶部 .secondary-nav 平铺二级入口；联合定位。
+    const menu = page.locator('.menu, .secondary-nav');
     await expect(
       menu.getByRole('menuitem', { name: '会计期间', exact: true }),
       '会计期间已并入凭证工作台，侧栏不得保留旧叶子'

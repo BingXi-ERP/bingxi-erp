@@ -52,6 +52,22 @@ impl QuotationService {
         if dto.items.is_empty() {
             return Err(ServiceError::Validation("明细至少 1 条".to_string()));
         }
+        // 数量与单价必须为正：金额由 quantity × unit_price 派生，任一为 0 都会让行金额、
+        // 表头小计与转销售订单金额静默落 0，且前端默认值就是 0，故在此拦截（第三方工单 BUG-004）。
+        for (idx, item) in dto.items.iter().enumerate() {
+            if item.quantity <= Decimal::ZERO {
+                return Err(ServiceError::Validation(format!(
+                    "第 {} 行数量必须大于 0",
+                    idx + 1
+                )));
+            }
+            if item.unit_price < Decimal::ZERO {
+                return Err(ServiceError::Validation(format!(
+                    "第 {} 行单价不能为负",
+                    idx + 1
+                )));
+            }
+        }
         if dto.valid_until < dto.quotation_date {
             return Err(ServiceError::Validation(
                 "有效期截止必须不早于报价日期".to_string(),

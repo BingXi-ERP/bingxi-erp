@@ -10,5 +10,11 @@
     "site": "ci-cd.yml:35",
     "count": 1,
     "reason": "criterion 基线缓存步带 if: startsWith(github.ref,'refs/tags/') 取反条件，发布轮整步不执行，正式版本既不读也不写该缓存；其余轮次由本仓分支触发，写入者即同仓推送权运行。zizmor 不评估 if: 条件，锚点落在 on: 行。改 lookup-only 或删步都会让基准每轮重建，性能回归监控失去意义。"
+  },
+  {
+    "audit": "cache-poisoning",
+    "site": "android.yml:10",
+    "count": 1,
+    "reason": "该审计把\"运行期产出并上传 artifact 的工作流\"整体按 on: 行锚定，不评估具体触发面。android.yml 无 pull_request_target / workflow_run，触发面为 workflow_call（本仓发布轮）、同仓 pull_request（路径限定 mobile-app/**）、指定分支 push 与 android-v* tag、release published；能写缓存的运行本身即有推送权，PR 面只跑 debug 且 BUILD_RELEASE 恒 false。APK 上传是交付物本身，不能删除。"
   }
 ]

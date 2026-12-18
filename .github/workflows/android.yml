@@ -227,8 +227,8 @@ jobs:
         with:
           node-version: 22
           # 本工作流全程不跑 npm ci 与 npm install（安卓链装的是 JDK、Android SDK 与 Rust
-          # 工具链），内置依赖缓存没有消费者，关掉即消除投毒面。
-          package-manager-cache: false
+          # 工具链），依赖缓存没有消费者；setup-node@v4 不缓存即默认行为，不传任何缓存输入
+          # （package-manager-cache 是 v5 的输入，传 v4 会被判非法输入直接失败）。
 
       - name: 设置 Rust 与 Android 目标三元组
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable

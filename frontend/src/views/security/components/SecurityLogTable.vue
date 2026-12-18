@@ -174,6 +174,12 @@
 import { reactive, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
+import {
+  SECURITY_LOGIN_STATUS_LABELS,
+  SECURITY_LOGIN_TYPE_LABELS,
+  labelKeyOf,
+  type SecurityCodeLabel,
+} from '@/constants/security-code-labels';
 import { Search } from '@element-plus/icons-vue';
 import type { LoginLog } from '@/api/security';
 import { getStatusType } from '../composables/secFmts';
@@ -208,9 +214,14 @@ const localQuery = reactive<{
   status: (props.queryParams.status as string) ?? '',
 });
 
-// 登录类型/状态码 → 本地化标签（动态 t() 调用确保语言切换响应）
-const getTypeLabel = (type: string) => t(`security.logTable.loginType.${type}`);
-const getStatusLabel = (status: string) => t(`security.logTable.status.${status}`);
+// 登录类型/状态码 → 本地化标签。词表在 constants/security-code-labels（键路径字面量登记，
+// 动态拼接会被 check-i18n 判成孤儿键）；未登记码值回落显示原码，不把整串键名抛给用户。
+const localizeOrCode = (table: readonly SecurityCodeLabel[], code: string) => {
+  const key = labelKeyOf(table, code);
+  return key ? t(key) : code || '—';
+};
+const getTypeLabel = (type: string) => localizeOrCode(SECURITY_LOGIN_TYPE_LABELS, type);
+const getStatusLabel = (status: string) => localizeOrCode(SECURITY_LOGIN_STATUS_LABELS, status);
 
 /** 搜索：先同步筛选条件到父组件，再触发加载 */
 const handleSearch = () => {

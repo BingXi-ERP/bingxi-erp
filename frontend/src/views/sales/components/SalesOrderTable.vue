@@ -20,7 +20,7 @@
             </div>
             <div>
               <dt>{{ t('sales.table.orderDate') }}</dt>
-              <dd>{{ row.order_date }}</dd>
+              <dd>{{ formatDateOnly(row.order_date) }}</dd>
             </div>
             <div>
               <dt>{{ t('sales.table.totalAmount') }}</dt>
@@ -141,6 +141,7 @@ import { computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElButton, ElEmpty, ElPagination, ElTag } from 'element-plus';
 import V2Table from '@/components/V2Table/index.vue';
+import { formatDateOnly } from '@/utils';
 import type { ColumnDef } from '@/components/V2Table/types';
 import type { SalesOrder } from '@/api/sales';
 import { useUserStore } from '@/store/user';

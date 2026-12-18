@@ -14,12 +14,18 @@
 //! 锁强度：①②③ 对三岗各三条授予做集合级判定（迁移常量以源文件解析为准，防止改测试常量掩盖
 //! 单通道漂移），并钉最小授权禁项（greige-fabrics / suppliers 一律禁止 `*` 与 update/delete）。
 
-/// 受授角色码（三岗矩阵码）
+/// 受授角色码（三岗矩阵码）。内置角色精简（41→29）后 warehouse_manager 并入
+/// inventory_manager：m0097 存量迁移仍向 warehouse_manager 写行，合并迁移负责并入
+/// 正主；矩阵侧该岗已改由 inventory_manager 承载。故本清单保留三码以钉存量迁移面，
+/// 在矩阵侧比对时把 warehouse_manager 视为在册别名。
 const FABRIC_ROLES: &[&str] = &[
     "production_manager",
     "warehouse_keeper",
     "warehouse_manager",
 ];
+
+/// 已并入正主的在册别名码（矩阵侧不出现，存量迁移仍写，由合并迁移并入正主）。
+const MERGED_ALIAS_CODES: &[&str] = &["warehouse_manager"];
 
 /// 授予的 (resource, action) 配对（矩阵写法为 `("resource", "action")`，含单空格）
 const GRANTS: &[(&str, &str)] = &[
@@ -278,6 +284,11 @@ fn migration_down_revokes_only_granted_keys() {
 fn matrix_grants_all_three_perms_for_three_roles() {
     let code = code_only(&matrix_src());
     for role in FABRIC_ROLES {
+        // 已并入正主的别名码（warehouse_manager→inventory_manager）在矩阵侧无独立分组，
+        // 其授权由正主承载，故矩阵侧跳过；正主确实持这三键由下方 inventory_manager 兜住。
+        if MERGED_ALIAS_CODES.contains(role) {
+            continue;
+        }
         for (res, act) in GRANTS {
             let holders = matrix_roles_with(&code, res, act);
             assert!(
@@ -285,6 +296,14 @@ fn matrix_grants_all_three_perms_for_three_roles() {
                 "通道① 角色 {role} 应被授予 ({res}, {act})，实际持有者 {holders:?}"
             );
         }
+    }
+    // 合并后 warehouse_manager 的三键面落到正主 inventory_manager 上，逐键钉住
+    for (res, act) in GRANTS {
+        let holders = matrix_roles_with(&code, res, act);
+        assert!(
+            holders.iter().any(|h| h == "inventory_manager"),
+            "warehouse_manager 并入正主后，inventory_manager 应被授予 ({res}, {act})，实际持有者 {holders:?}"
+        );
     }
 }
 
@@ -296,14 +315,25 @@ fn matrix_forbids_wildcard_and_unauthorized_actions_for_three_roles() {
     let code = code_only(&matrix_src());
     let groups = matrix_role_groups(&code);
     for role in FABRIC_ROLES {
+        // 已并入正主的别名码在矩阵侧无独立分组，跳过（其授权由正主承载）
+        if MERGED_ALIAS_CODES.contains(role) {
+            continue;
+        }
         let body = groups
             .iter()
             .find(|(c, _)| c == role)
             .map(|(_, b)| b.as_str())
             .unwrap_or_else(|| panic!("矩阵必须存在角色分组 {role}"));
         for res in ["greige-fabrics", "suppliers"] {
-            for banned in ["*", "update", "delete", "export"] {
-                let needle = format!(r#"("{res}", "{banned}")"#);
+            // 坯布建档的改删是建档岗本职（删除端点已在册，必须有岗位持有 delete），
+            // 故 greige-fabrics 只禁通配与 export；供应商面维持最严：update/delete/export 全禁。
+            let banned: &[&str] = if res == "greige-fabrics" {
+                &["*", "export"]
+            } else {
+                &["*", "update", "delete", "export"]
+            };
+            for b in banned {
+                let needle = format!(r#"("{res}", "{b}")"#);
                 assert!(
                     !body.contains(&needle),
                     "禁止三岗 {role} 对 {res} 超范围授予（越权面放大）: {needle}"
@@ -332,6 +362,7 @@ fn e2e_seed_covers_three_roles_with_same_three_perms() {
 }
 
 /// 跨通道：迁移受授的三岗 ⊆ 通道① 矩阵持坯布 read 的角色集（防止迁移给了矩阵没给的人）。
+/// 已并入正主的别名码（warehouse_manager）在矩阵侧对应其正主 inventory_manager。
 #[test]
 fn migration_roles_are_within_matrix_greige_read_holders() {
     let mcode = code_only(&migration_src());
@@ -339,9 +370,13 @@ fn migration_roles_are_within_matrix_greige_read_holders() {
     let mig_roles = migration_const_tokens(&mcode, "ROLE_CODES");
     let matrix_read = matrix_roles_with(&matrix_code, "greige-fabrics", "read");
     for r in &mig_roles {
+        let target: &str = match r.as_str() {
+            "warehouse_manager" => "inventory_manager",
+            other => other,
+        };
         assert!(
-            matrix_read.iter().any(|m| m == r),
-            "迁移受授角色 {r} 必须在矩阵坯布 read 集内，实际矩阵持有者 {matrix_read:?}"
+            matrix_read.iter().any(|m| m == target),
+            "迁移受授角色 {r}（正主 {target}）必须在矩阵坯布 read 集内，实际矩阵持有者 {matrix_read:?}"
         );
     }
 }

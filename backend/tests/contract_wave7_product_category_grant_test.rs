@@ -18,12 +18,14 @@
 //! `("product-categories", "*")` 与 create/update/delete 一律禁止（最小授权：采购岗只需读树），
 //! 非采购岗（销售/仓管/生产/财务/CRM）一律不得出现在授予集合里。
 
-/// 通道 ① 矩阵里应授 `product-categories:read` 的角色码（后端权威码）
-const MATRIX_PURCHASE_ROLES: &[&str] =
-    &["purchase_manager", "purchase_clerk", "sourcing_specialist"];
+/// 通道 ① 矩阵里应授 `product-categories:read` 的角色码（后端权威码）。
+/// 内置角色精简（41→29）后 sourcing_specialist 并入 purchase_clerk：矩阵侧只剩两岗，
+/// 存量迁移 m0072 仍向 sourcing_specialist 写行（由合并迁移并入正主）。
+const MATRIX_PURCHASE_ROLES: &[&str] = &["purchase_manager", "purchase_clerk"];
 
-/// 通道 ② 迁移的目标角色码 = 矩阵码 + e2e/部署侧别名码（库中不存在的码由迁移自然跳过）
-const MIGRATION_ALIAS_ROLES: &[&str] = &["purchaser"];
+/// 通道 ② 迁移的目标角色码 = 矩阵码 + 已并入正主的细分岗别名 + e2e/部署侧别名码
+/// （库中不存在的码由迁移自然跳过）。
+const MIGRATION_ALIAS_ROLES: &[&str] = &["purchaser", "sourcing_specialist"];
 
 fn matrix_src() -> String {
     include_str!("../src/services/init_service_ops/permission.rs").replace('\r', "")
@@ -114,8 +116,8 @@ fn role_matrix_grants_product_categories_read_exactly_once_per_purchase_role() {
     let total = src.matches(needle).count();
     let in_block = block.matches(needle).count();
     assert_eq!(
-        in_block, 3,
-        "矩阵 purchase 分组里 product-categories:read 应恰 3 处（三个采购岗各一条），实得 {in_block} 处"
+        in_block, 2,
+        "矩阵 purchase 分组里 product-categories:read 应恰 2 处（采购经理、采购员各一条；寻源专员已并入采购员），实得 {in_block} 处"
     );
     assert_eq!(
         total, in_block,

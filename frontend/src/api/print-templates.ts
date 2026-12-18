@@ -28,7 +28,8 @@ export interface PrintTemplate {
   updated_at: string;
 }
 
-// 后端 print_handler::list_print_templates 无 Query<T> 提取器，传了也会被忽略 -> 不再声明参数
+// 列表页走 useTableApi 直接拼参；本函数只给打印弹窗取全量，故不声明筛选参数。
+// 后端 list_print_templates 已支持 keyword/module/type/status 四个可选筛选参数。
 export function getPrintTemplateList(): Promise<ApiResponse<PrintTemplate[]>> {
   return request.get('/print-templates');
 }

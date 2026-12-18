@@ -14,6 +14,7 @@ use crate::models::{customer, inventory_stock, product, sales_order, warehouse};
 // 库存台账状态取本列自己的中文主数据值（正常/报废/已删除）。批次 209 曾把
 // 硬编码 "active" 换成 `master_data::ACTIVE`——那是另一张表的状态域，按它过滤
 // `inventory_stocks.stock_status` 恒零命中，仪表盘的库存四张卡因此长期显示 0。
+use crate::models::status::master_data;
 use crate::models::status::product_type;
 use crate::models::status::purchase_inventory::inventory_stock_status;
 use crate::models::status::sales_order as so_status;
@@ -257,7 +258,10 @@ impl DashboardService {
         let mut total_sales_q = sales_order::Entity::find();
         let mut today_orders_q = sales_order::Entity::find()
             .filter(sales_order::Column::CreatedAt.gte(today_start_utc()));
-        let mut customer_count_q = customer::Entity::find();
+        // 客户软删除是把 status 写成 master_data::INACTIVE（customer_ops::delete_customer），
+        // 行仍留在表里；不排除会得到「删了客户但总数不变」（第三方工单 BUG-024）。
+        let mut customer_count_q =
+            customer::Entity::find().filter(customer::Column::Status.ne(master_data::INACTIVE));
         // 面料总数：products 中 product_type 命中面料集合(坯布/成品布)的行数，排除辅料。
         // product 域与 total_products 同不随行级 scope 过滤（无 created_by 语义归属口径）。
         let fabric_count_q = product::Entity::find()
