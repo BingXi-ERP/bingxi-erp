@@ -1466,6 +1466,8 @@ export default {
 
       productPlaceholder: 'Select product',
       colColor: 'Color',
+      noColorsHint: 'This product has no colors yet; add them in the product profile first',
+      loadColorsFailed: 'Failed to load colors',
       colorPlaceholder: 'Select color',
       colSupplierInfo: 'Supplier Ref',
       supplierInfoResolving: 'Checking SKU mapping',

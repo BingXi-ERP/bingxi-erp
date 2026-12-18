@@ -210,10 +210,11 @@
 
 <script setup lang="ts">
 import { deepClone } from '@/utils';
+import { logAuxLoadFailure } from '@/utils/logger';
 import NumericInput from '@/components/NumericInput.vue';
 import { ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { FormRules, FormInstance } from 'element-plus';
+import { ElMessage, type FormRules, type FormInstance } from 'element-plus';
 import type { Supplier } from '@/api/supplier';
 import type { Product, ProductColor } from '@/api/product';
 import type { Warehouse } from '@/api/warehouse';
@@ -305,9 +306,15 @@ watch(
         itemColorLoading.value[i] = true;
         try {
           const res = await getProductColorList(pid);
-          itemColorCache.value[pid] = res.data;
+          itemColorCache.value[pid] = res.data ?? [];
+          // 产品档案本身可能未维护色号（建档不自动生成），下拉为空时给出可执行的说明，
+          // 避免用户反复点下拉却只看到「无数据」。
+          if (itemColorCache.value[pid].length === 0) {
+            ElMessage.warning(t('purchase.createDlg.noColorsHint'));
+          }
         } catch (e) {
-          console.error('[purchase] load colors error:', e);
+          logAuxLoadFailure(t('purchase.createDlg.loadColorsFailed'), e);
+          ElMessage.error(t('purchase.createDlg.loadColorsFailed'));
         } finally {
           itemColorLoading.value[i] = false;
         }

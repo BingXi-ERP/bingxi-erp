@@ -1455,6 +1455,8 @@ export default {
 
       productPlaceholder: '选择产品',
       colColor: '色号',
+      noColorsHint: '该产品尚未维护色号，请先在产品档案中新增色号',
+      loadColorsFailed: '加载色号列表失败',
       colorPlaceholder: '选择色号',
       colSupplierInfo: '供应商标识',
       supplierInfoResolving: '正在校验SKU对照',
