@@ -9,11 +9,20 @@
  */
 
 @media (max-width: 768px) {
-  /* 弹窗宽度收到视口内，覆盖各页面硬编码的 640 到 1000 像素宽度 */
+  /* 弹窗宽度收到视口内，覆盖各页面硬编码的 640 到 1000 像素宽度。
+     高度也收到视口内并在 body 内滚动：窄屏竖屏下表单较长时，只限宽不限高会让
+     弹窗底边越过视口、被视作「背景透出、文字重叠」（第三方工单 BUG-011）。 */
   .el-dialog {
     width: calc(100vw - 24px) !important;
     max-width: calc(100vw - 24px) !important;
+    max-height: calc(100vh - 16vh);
+    display: flex;
+    flex-direction: column;
     margin-top: 8vh !important;
+  }
+
+  .el-dialog__body {
+    overflow-y: auto;
   }
 
   .el-dialog__header {

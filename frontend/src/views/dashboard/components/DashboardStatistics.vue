@@ -13,7 +13,10 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.fabricTotal') }}</div>
-            <div class="stat-value">{{ stats.fabric_count ?? 0 }}</div>
+            <div class="stat-value">
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else>{{ stats.fabric_count ?? 0 }}</template>
+            </div>
           </div>
         </div>
       </el-card>
@@ -59,7 +62,10 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.customerTotal') }}</div>
-            <div class="stat-value">{{ stats.customer_count ?? 0 }}</div>
+            <div class="stat-value">
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else>{{ stats.customer_count ?? 0 }}</template>
+            </div>
           </div>
         </div>
       </el-card>
@@ -75,7 +81,10 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.todayOrders') }}</div>
-            <div class="stat-value">{{ stats.today_orders ?? 0 }}</div>
+            <div class="stat-value">
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else>{{ stats.today_orders ?? 0 }}</template>
+            </div>
           </div>
         </div>
       </el-card>
@@ -139,7 +148,9 @@ import { formatNumber, formatCurrency } from '../composables/dbFmts';
 
 const { t } = useI18n({ useScope: 'global' });
 
-defineProps<{ stats: DashboardOverview }>();
+const props = withDefaults(defineProps<{ stats: DashboardOverview; loading?: boolean }>(), {
+  loading: false,
+});
 </script>
 
 <style scoped>
