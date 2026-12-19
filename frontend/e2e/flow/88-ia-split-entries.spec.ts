@@ -93,11 +93,11 @@ test.describe('系统设置拆分后的入口唯一性与回补能力', () => {
       '侧栏仍保留系统设置聚合入口'
     ).toHaveCount(0);
 
-    await expandMenuGroup(page, '系统管理');
+    await expandMenuGroup(page, '设置');
     const entries = [
-      ['用户管理', '组织与用户', '/users?workspace_tab=users'],
-      ['权限管理', '权限与治理', '/permissions?workspace_tab=permissions'],
-      ['通知管理', '通知与集成', '/notification?workspace_tab=notifications'],
+      ['用户管理', '成员', '/users?workspace_tab=users'],
+      ['权限管理', '权限', '/permissions?workspace_tab=permissions'],
+      ['通知管理', '通知', '/notification?workspace_tab=notifications'],
     ] as const;
     for (const [label, section, path] of entries) {
       await expandMenuGroup(page, section);
