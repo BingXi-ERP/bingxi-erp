@@ -228,7 +228,9 @@ const routes: RouteRecordRaw[] = [
         meta: {
           title: '销售管理',
           icon: 'ShoppingCart',
-          permission: workspaceEntryPermissions(WORKSPACES['/sales']),
+          // 入口保持粗域门控：持销售域任一读权的岗位可进壳页，页签各自按细键过滤。
+          // 不取 tab 并集，避免只持 reports:read 等远端读权的岗位连壳页都进不去。
+          permission: ['sales:read', 'inventory:read'],
           requiresAuth: true,
         },
       },
