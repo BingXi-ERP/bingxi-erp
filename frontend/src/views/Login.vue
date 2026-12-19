@@ -9,6 +9,7 @@
     <div class="login-backdrop" aria-hidden="true">
       <span class="backdrop-orb backdrop-orb--a"></span>
       <span class="backdrop-orb backdrop-orb--b"></span>
+      <span class="backdrop-orb backdrop-orb--c"></span>
       <span class="backdrop-grid"></span>
     </div>
     <div class="login-card">
@@ -367,7 +368,9 @@ onUnmounted(() => {
   background: linear-gradient(135deg, var(--bx-gradient-start) 0%, var(--bx-gradient-end) 100%);
 }
 
-/* 氛围背景层：低饱和光斑 + 细网格，纯装饰、不参与交互与可达性 */
+/* 氛围背景层：冷暖光斑缓慢漂移 + 呼吸 + 细网格平移，纯装饰、不参与交互与可达性。
+   年轻化动效讲究「克制的有生命感」——时长 18~26s、低幅度、交错相位，不抢表单焦点；
+   全程用 transform（GPU 合成），并遵循 prefers-reduced-motion 降级为静态。 */
 .login-backdrop {
   position: absolute;
   inset: 0;
@@ -377,35 +380,91 @@ onUnmounted(() => {
 .backdrop-orb {
   position: absolute;
   border-radius: 50%;
-  /* 光斑要与紫蓝底拉开冷暖对比才看得见：blur 太重 + 低透明度会把色块糊成底色，
-     肉眼只剩纯色渐变。56px/0.7 保留柔和感又不至于完全融进背景。 */
+  /* 光斑与紫蓝底拉开冷暖对比才看得见；blur 56px + opacity 0.7 留住色块边界。 */
   filter: blur(56px);
   opacity: 0.7;
+  will-change: transform;
 }
 .backdrop-orb--a {
   width: 420px;
   height: 420px;
   top: -120px;
   left: -80px;
-  /* 暖粉（互补色），避免用紫系 token 与底色同色而看不出 */
+  /* 暖粉（互补色） */
   background: var(--bx-gradient-warm-start);
+  animation: orb-drift-a 22s ease-in-out infinite alternate;
 }
 .backdrop-orb--b {
   width: 520px;
   height: 520px;
   right: -140px;
   bottom: -160px;
-  /* 青色（互补色），与靛蓝底形成冷暖对比 */
+  /* 青色（互补色） */
   background: var(--bx-gradient-cool-end);
+  animation: orb-drift-b 26s ease-in-out infinite alternate;
+}
+.backdrop-orb--c {
+  width: 280px;
+  height: 280px;
+  top: 8%;
+  right: 12%;
+  /* 青绿小光斑：三点构图，打破对角单调 */
+  background: var(--bx-gradient-success-start);
+  opacity: 0.45;
+  animation: orb-drift-c 18s ease-in-out infinite alternate;
 }
 .backdrop-grid {
   position: absolute;
-  inset: 0;
+  inset: -48px;
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  animation: grid-pan 30s linear infinite;
+}
+
+/* 光斑漂移：小幅位移 + 轻微缩放（呼吸），alternate 往返避免跳帧。 */
+@keyframes orb-drift-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(60px, 40px, 0) scale(1.12);
+  }
+}
+@keyframes orb-drift-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-70px, -50px, 0) scale(1.08);
+  }
+}
+@keyframes orb-drift-c {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-40px, 60px, 0) scale(1.15);
+  }
+}
+/* 网格缓慢平移，制造空间流动感；inset -48px 保证平移中不露边。 */
+@keyframes grid-pan {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-48px, -48px, 0);
+  }
+}
+
+/* 无障碍：减少动效偏好下全部静止，保留静态背景层次。 */
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-orb,
+  .backdrop-grid {
+    animation: none !important;
+  }
 }
 
 .login-card {
