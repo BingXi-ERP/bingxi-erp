@@ -30,8 +30,13 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: 设置 Node（复用 setup-frontend 同款版本，跑纯 Node 门禁）
-        uses: ./.github/actions/setup-frontend
+      # 门禁脚本是纯 Node（只读源码文本、零第三方依赖），只需装 Node，不跑 npm ci。
+      # 不能用 ./setup-frontend：它会跑 npm ci，被仓库既有的 package-lock/package.json
+      # 不同步（缺 @esbuild/* 可选依赖）卡住，与覆盖门禁本身无关。
+      - name: 设置 Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
 
       # 判定器自证：收紧项与新增欠账项各命中一条，检测力地板通过才跑主门禁。
       - name: 判定器自证（--self-test）
