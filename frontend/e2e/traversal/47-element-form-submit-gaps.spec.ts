@@ -75,6 +75,8 @@ test.describe('元素层交互补测：表单提交', () => {
         .first();
       await effectiveDate.fill('2026-01-15');
       await effectiveDate.press('Enter');
+      // el-date-picker 的日期浮层在 Enter 后需自行收起，否则会遮挡后续提交按钮
+      await page.waitForTimeout(300);
 
       const submit = dialog.getByRole('button', { name: /确定|保存|提交|立即创建/ }).last();
       await submit.waitFor({ state: 'visible', timeout: 10_000 });
@@ -205,6 +207,8 @@ test.describe('元素层交互补测：表单提交', () => {
         .first();
       await dateInput.fill('2026-01-15');
       await dateInput.press('Enter');
+      // el-date-picker 的日期浮层在 Enter 后需自行收起，否则会遮挡后续提交按钮
+      await page.waitForTimeout(300);
 
       // 批号用于回读定位（后端 CreateCostCollectionRequestDto.batch_no）
       await dialog
