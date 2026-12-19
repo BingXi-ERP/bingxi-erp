@@ -95,13 +95,8 @@
         </el-card>
         <el-table v-loading="loadingDischarge" :data="dischargeRecords" border>
           <el-table-column prop="id" label="ID" width="70" />
-          <template v-for="col in dischargeCols" :key="col">
-            <el-table-column
-              :prop="col"
-              :label="col.replace(/_/g, ' ')"
-              min-width="140"
-              show-overflow-tooltip
-            />
+          <template v-for="[key, label] in DISCHARGE_COLUMNS" :key="key">
+            <el-table-column :prop="key" :label="label" min-width="140" show-overflow-tooltip />
           </template>
         </el-table>
         <pre v-if="declarationResult" class="result-box">{{ declarationResult }}</pre>
@@ -416,7 +411,21 @@ const now = new Date();
 const envPeriod = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
 
 const dischargeRecords = ref<Array<Record<string, unknown>>>([]);
-const dischargeCols = ref<string[]>([]);
+// 列清单固定（与 backend/src/models/pollutant_discharge_record.rs 的 Model 字段对齐）：
+// 原实现按数据行 objKeys 推导，空数据时只剩 ID 列（第三方工单 BUG-018 复测「环保税仅 ID」）。
+const DISCHARGE_COLUMNS: ReadonlyArray<[string, string]> = [
+  ['discharge_type', '排放类型'],
+  ['pollutant_name', '污染物'],
+  ['discharge_amount', '排放量'],
+  ['discharge_unit', '单位'],
+  ['concentration', '浓度'],
+  ['tax_unit_equivalent', '污染当量'],
+  ['tax_amount', '税额'],
+  ['period_year', '申报年'],
+  ['period_month', '申报月'],
+  ['monitoring_point', '监测点'],
+  ['remarks', '备注'],
+];
 const loadingDischarge = ref(false);
 const generating = ref(false);
 const declarationResult = ref('');
@@ -458,7 +467,6 @@ async function loadDischarge() {
     const res = await getDischargeRecords(periodQuery(envPeriod.value));
     // data 为裸数组 Vec<pollutant_discharge_record::Model>（handler :42-46），非分页信封
     dischargeRecords.value = res.data;
-    dischargeCols.value = objKeys(dischargeRecords.value, ['id'], 6);
   } catch (error: unknown) {
     ElMessage.error(envErrorText(error, 'environmentalTax.message.loadFailed'));
   } finally {

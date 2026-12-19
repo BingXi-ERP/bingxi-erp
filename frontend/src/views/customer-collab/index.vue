@@ -78,13 +78,8 @@
         </el-form>
         <el-table :data="teamMembers" border>
           <el-table-column prop="id" label="ID" width="70" />
-          <template v-for="col in teamCols" :key="col">
-            <el-table-column
-              :prop="col"
-              :label="col.replace(/_/g, ' ')"
-              min-width="150"
-              show-overflow-tooltip
-            />
+          <template v-for="[key, label] in TEAM_COLUMNS" :key="key">
+            <el-table-column :prop="key" :label="label" min-width="150" show-overflow-tooltip />
           </template>
           <el-table-column label="操作" width="120" fixed="right">
             <template #default="{ row }">
@@ -227,12 +222,6 @@ const isPhone = computed(() => width.value < 768);
 
 const activeTab = ref('signature');
 const unwrapList = <T,>(p: unknown): T[] => (p as { data: T[] }).data;
-const cols = (rows: Array<Record<string, unknown>>, skip: string[], n: number) =>
-  rows.length
-    ? Object.keys(rows[0])
-        .filter(k => !skip.includes(k) && typeof rows[0][k] !== 'object')
-        .slice(0, n)
-    : [];
 
 // 签署
 const signatures = ref<Array<Record<string, unknown>>>([]);
@@ -404,7 +393,18 @@ async function onExpireOverdue() {
 
 // 团队
 const teamMembers = ref<Array<Record<string, unknown>>>([]);
-const teamCols = ref<string[]>([]);
+// 列清单固定（与 backend/src/models/customer_team_member.rs 的 Model 字段对齐）：
+// 原实现按数据行动态推导，空数据时只剩 ID 与操作列（第三方工单 BUG-018 复测「客户团队仅 ID」）。
+const TEAM_COLUMNS: ReadonlyArray<[string, string]> = [
+  ['customer_id', '客户'],
+  ['user_id', '用户'],
+  ['user_name', '用户名'],
+  ['team_role', '团队角色'],
+  ['is_active', '是否有效'],
+  ['joined_at', '加入时间'],
+  ['left_at', '离开时间'],
+  ['notes', '备注'],
+];
 // 工具栏查询条件手写录入文本模型（正整数由 numberInputRules 单源校验，消费点 Number() 归一）
 const teamQuery = reactive({ customer_id: '', user_id: '' });
 const teamQueryRef = ref<FormInstance>();
@@ -432,7 +432,6 @@ async function onLoadTeam() {
   const valid = await validateTeamQuery();
   if (!valid) return;
   teamMembers.value = unwrapList(await listTeamMembers(Number(teamQuery.customer_id)));
-  teamCols.value = cols(teamMembers.value, ['id'], 6);
 }
 
 /** 工具栏查询表单级校验（数字范围与整数性由单源校验器判定），失败即拦截动作 */
@@ -532,7 +531,6 @@ async function onListUserTeams() {
   try {
     const res = await listUserTeams(Number(teamQuery.user_id));
     teamMembers.value = unwrapList(res);
-    teamCols.value = cols(teamMembers.value, ['id'], 6);
     ElMessage.success(`用户 ${teamQuery.user_id} 的团队已加载`);
   } catch (e) {
     ElMessage.error((e as Error).message || '查询失败');
