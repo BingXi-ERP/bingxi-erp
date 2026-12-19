@@ -376,8 +376,6 @@ function recalcTax(row: QuotationItemRow, unitPrice: number | undefined) {
   row.unit_price = unitPrice;
   row.unit_price_with_tax =
     props.taxRate === undefined ? 0 : +(unitPrice * (1 + props.taxRate / 100)).toFixed(2);
-  // 触发金额更新
-  emit('update:modelValue', [...props.modelValue]);
   syncingPrice = false;
 }
 
@@ -390,7 +388,6 @@ function recalcNet(row: QuotationItemRow, priceWithTax: number | undefined) {
     props.taxRate === undefined || props.taxRate === -100
       ? 0
       : +(priceWithTax / (1 + props.taxRate / 100)).toFixed(2);
-  emit('update:modelValue', [...props.modelValue]);
   syncingPrice = false;
 }
 
