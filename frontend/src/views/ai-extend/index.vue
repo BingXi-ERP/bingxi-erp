@@ -115,7 +115,10 @@ const applyRateColor = computed(() => {
           <div
             class="kpi-value"
             :style="{
-              color: (summary.quality_prediction?.unacknowledged ?? 0) > 0 ? 'var(--bx-color-danger)' : 'var(--bx-color-success)',
+              color:
+                (summary.quality_prediction?.unacknowledged ?? 0) > 0
+                  ? 'var(--bx-color-danger)'
+                  : 'var(--bx-color-success)',
             }"
           >
             {{ summary.quality_prediction?.unacknowledged ?? 0 }}

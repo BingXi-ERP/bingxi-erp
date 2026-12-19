@@ -34,7 +34,11 @@ const trendLabel = computed(() => {
 });
 
 const riskColor = computed(() => {
-  return { low: 'var(--bx-color-success)', medium: 'var(--bx-color-warning)', high: 'var(--bx-color-danger)' }[props.riskLevel];
+  return {
+    low: 'var(--bx-color-success)',
+    medium: 'var(--bx-color-warning)',
+    high: 'var(--bx-color-danger)',
+  }[props.riskLevel];
 });
 
 // 计算归一化坐标

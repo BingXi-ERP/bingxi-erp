@@ -80,4 +80,9 @@ export const DISPUTE_STATUS_OPTIONS = [
 ];
 
 /** 账龄分析柱状图配色 */
-export const AGING_COLORS = ['var(--bx-color-success)', 'var(--bx-color-warning)', 'var(--bx-color-danger)', 'var(--bx-text-secondary)'];
+export const AGING_COLORS = [
+  'var(--bx-color-success)',
+  'var(--bx-color-warning)',
+  'var(--bx-color-danger)',
+  'var(--bx-text-secondary)',
+];
