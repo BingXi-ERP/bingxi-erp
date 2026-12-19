@@ -377,22 +377,26 @@ onUnmounted(() => {
 .backdrop-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(72px);
-  opacity: 0.55;
+  /* 光斑要与紫蓝底拉开冷暖对比才看得见：blur 太重 + 低透明度会把色块糊成底色，
+     肉眼只剩纯色渐变。56px/0.7 保留柔和感又不至于完全融进背景。 */
+  filter: blur(56px);
+  opacity: 0.7;
 }
 .backdrop-orb--a {
   width: 420px;
   height: 420px;
   top: -120px;
   left: -80px;
-  background: var(--bx-gradient-cool-start);
+  /* 暖粉（互补色），避免用紫系 token 与底色同色而看不出 */
+  background: var(--bx-gradient-warm-start);
 }
 .backdrop-orb--b {
   width: 520px;
   height: 520px;
   right: -140px;
   bottom: -160px;
-  background: var(--bx-gradient-warm-end);
+  /* 青色（互补色），与靛蓝底形成冷暖对比 */
+  background: var(--bx-gradient-cool-end);
 }
 .backdrop-grid {
   position: absolute;
