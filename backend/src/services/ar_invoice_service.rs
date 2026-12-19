@@ -613,6 +613,8 @@ impl ArInvoiceService {
 
         let mut active_invoice: ar_invoice::ActiveModel = invoice.into();
         active_invoice.status = Set(crate::models::status::common::STATUS_CANCELLED.to_string());
+        // 取消即作废：未收额清零，作废单不再计入待收/未收，与应付取消口径一致
+        active_invoice.unpaid_amount = Set(Decimal::ZERO);
         active_invoice.updated_at = Set(Utc::now());
 
         let result = crate::services::audit_log_service::AuditLogService::update_with_audit(
