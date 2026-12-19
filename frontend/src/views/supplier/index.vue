@@ -14,7 +14,6 @@
           <el-breadcrumb-item :to="{ path: '/' }">{{
             t('supplier.index.breadcrumb.home')
           }}</el-breadcrumb-item>
-          <el-breadcrumb-item>{{ t('supplier.index.breadcrumb.basicData') }}</el-breadcrumb-item>
           <el-breadcrumb-item>{{ t('supplier.index.breadcrumb.supplier') }}</el-breadcrumb-item>
         </el-breadcrumb>
       </div>

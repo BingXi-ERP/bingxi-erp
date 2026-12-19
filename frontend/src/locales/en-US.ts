@@ -7501,7 +7501,6 @@ export default {
       title: 'Customer Management',
       breadcrumb: {
         home: 'Home',
-        basicData: 'Basic Data',
         customer: 'Customer Management',
       },
       button: {
@@ -7885,7 +7884,6 @@ export default {
       title: 'Supplier Management',
       breadcrumb: {
         home: 'Home',
-        basicData: 'Basic Data',
         supplier: 'Supplier Management',
       },
       button: {

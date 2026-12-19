@@ -116,8 +116,8 @@ describe('Login.vue 真实组件测试', () => {
   it('应该正确渲染登录页面（标题 + 用户名/密码输入框 + 登录按钮）', async () => {
     const { wrapper } = mountLogin();
     await flushPromises();
-    // 标题
-    expect(wrapper.find('.login-title').text()).toBe('Bingxi Management Platform 系统');
+    // 标题（BUG-016：中文界面品牌文案去英文）
+    expect(wrapper.find('.login-title').text()).toBe('秉羲纺织 ERP');
     // 用户名输入框存在（el-input 渲染为 input）
     const inputs = wrapper.findAll('input');
     expect(inputs.length).toBeGreaterThanOrEqual(2);

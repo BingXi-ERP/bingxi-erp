@@ -531,7 +531,7 @@ export default {
     },
   },
   login: {
-    subtitle: 'Bingxi Management Platform 系统',
+    subtitle: '秉羲纺织 ERP',
     username: '用户名',
     password: '密码',
 
@@ -601,7 +601,7 @@ export default {
     },
   },
   layout: {
-    brand: 'Bingxi Management Platform',
+    brand: '秉羲纺织 ERP',
     menuAriaLabel: '主导航菜单',
     breadcrumb: {
       home: '首页',
@@ -5430,7 +5430,7 @@ export default {
     },
   },
   setupPage: {
-    title: 'Bingxi Management Platform',
+    title: '秉羲纺织 ERP',
     subtitle: '系统初始化向导',
     steps: {
       environment: '环境检查',
@@ -7449,7 +7449,6 @@ export default {
       title: '客户管理',
       breadcrumb: {
         home: '首页',
-        basicData: '基础数据',
         customer: '客户管理',
       },
       button: {
@@ -7830,7 +7829,6 @@ export default {
       title: '供应商管理',
       breadcrumb: {
         home: '首页',
-        basicData: '基础数据',
         supplier: '供应商管理',
       },
       button: {
