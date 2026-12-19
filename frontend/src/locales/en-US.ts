@@ -8774,6 +8774,7 @@ export default {
         web: 'Web',
         mobile: 'Mobile',
         api: 'API',
+        password: 'Password',
         LOGIN: 'Login',
         LOGOUT: 'Logout',
       },

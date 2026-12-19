@@ -8715,6 +8715,7 @@ export default {
         web: '网页登录',
         mobile: '移动端登录',
         api: '接口调用',
+        password: '密码登录',
         LOGIN: '登录',
         LOGOUT: '登出',
       },
