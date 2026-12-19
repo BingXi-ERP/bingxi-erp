@@ -29,8 +29,8 @@
 //! `::float8` 后按 f64 解码(二进制精确小数,== / 1e-9 断言不受影响);order_date
 //! 为 TIMESTAMPTZ,日期下限按 `$n::timestamptz` 文本参数绑定;维度/周转率的
 //! JOIN、GROUP BY、谓词形态与生产逐字同构。
-//! 缓存纪律说明:本测试直连真库、不经 DashboardService 的 5min TTL 内存缓存
-//! (dashboard_cache_key 走 AppCache),无陈旧缓存假绿风险。
+//! 取数纪律说明:本测试直连真库、不经 DashboardService(概览/销售/库存/低库存均已
+//! 实时聚合、无内存缓存),无陈旧数据假绿风险。
 
 use bingxi_backend::models::status::sales::sales_order;
 use rust_decimal::Decimal;

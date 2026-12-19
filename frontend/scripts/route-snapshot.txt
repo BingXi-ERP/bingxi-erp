@@ -1,4 +1,4 @@
-# layers=8 endpoints=1853
+# layers=8 endpoints=1852
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -1262,7 +1262,6 @@ POST	/api/v1/erp/customer-shares	customer_team_share_handler::share_customer	cus
 POST	/api/v1/erp/customer-shares/expire-overdue	customer_team_share_handler::expire_overdue_shares	customer_team_share
 POST	/api/v1/erp/customer-shares/revoke	customer_team_share_handler::revoke_share	customer_team_share
 POST	/api/v1/erp/customer-team-members	customer_team_share_handler::add_team_member	customer_team_share
-POST	/api/v1/erp/dashboard/cache/warmup	dashboard_handler::warmup_cache	system
 POST	/api/v1/erp/data-import/tasks	import_export_handler::create_import_task_from_upload	mod
 POST	/api/v1/erp/data-import/tasks/*/cancel	import_export_handler::cancel_import_task	mod
 POST	/api/v1/erp/data-import/tasks/*/retry	import_export_handler::retry_import_task	mod
