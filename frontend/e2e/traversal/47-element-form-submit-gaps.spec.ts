@@ -58,9 +58,23 @@ test.describe('元素层交互补测：表单提交', () => {
       await pickSelectIn(dialog, page, '产品', { optionText: PRODUCT_NAME });
 
       // 价格与单位为必填；最小起订量与价格类型留空由后端默认
-      const priceInput = dialog.locator('.el-form-item', { hasText: '价格' }).locator('input');
-      await priceInput.first().fill('12.50');
+      // （label 为「销售价格」，用 form-item 精确锚定，避免命中「销售价格类型」）
+      const priceInput = dialog
+        .locator('.el-form-item')
+        .filter({ hasText: /^销售价格/ })
+        .locator('input')
+        .first();
+      await priceInput.fill('12.50');
       await pickSelectIn(dialog, page, '单位', { optionText: '米' });
+
+      // 生效日期为必填且无默认值（币种 CNY / 价格类型 STANDARD 已预填）
+      const effectiveDate = dialog
+        .locator('.el-form-item')
+        .filter({ hasText: /^生效日期/ })
+        .locator('input')
+        .first();
+      await effectiveDate.fill('2026-01-15');
+      await effectiveDate.press('Enter');
 
       const submit = dialog.getByRole('button', { name: /确定|保存|提交|立即创建/ }).last();
       await submit.waitFor({ state: 'visible', timeout: 10_000 });
@@ -192,9 +206,9 @@ test.describe('元素层交互补测：表单提交', () => {
       await dateInput.fill('2026-01-15');
       await dateInput.press('Enter');
 
-      // 缸号用于回读定位
+      // 批号用于回读定位（后端 CreateCostCollectionRequestDto.batch_no）
       await dialog
-        .locator('.el-form-item', { hasText: '缸号' })
+        .locator('.el-form-item', { hasText: '批号' })
         .locator('input')
         .first()
         .fill(batchNo);
@@ -205,7 +219,7 @@ test.describe('元素层交互补测：表单提交', () => {
         ['直接人工', '50.00'],
         ['制造费用', '30.00'],
         ['加工费', '20.00'],
-        ['染色费', '10.00'],
+        ['染费', '10.00'],
       ];
       for (const [label, value] of amounts) {
         const input = dialog.locator('.el-form-item', { hasText: label }).locator('input').first();
