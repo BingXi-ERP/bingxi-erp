@@ -62,6 +62,7 @@
             </el-button>
             <el-button
               v-if="row.status === 'draft' && !row.approved_by"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_UPDATE"
               link
               type="primary"
               @click="openEdit(row)"
@@ -70,6 +71,7 @@
             </el-button>
             <el-button
               v-if="row.status === 'draft' && !row.approved_by"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_APPROVE"
               link
               type="success"
               @click="legalReviewTemplate(row)"
@@ -78,6 +80,7 @@
             </el-button>
             <el-button
               v-if="row.status === 'draft'"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_UPDATE"
               link
               type="success"
               @click="activateTemplate(row)"
@@ -86,6 +89,7 @@
             </el-button>
             <el-button
               v-if="row.status === 'active'"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_UPDATE"
               link
               type="warning"
               @click="retireTemplate(row)"
@@ -94,6 +98,7 @@
             </el-button>
             <el-button
               v-if="row.status === 'draft'"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_DELETE"
               link
               type="danger"
               @click="removeTemplate(row)"
@@ -163,13 +168,17 @@
       >
         <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="96px">
           <el-form-item :label="t('contractTemplate.code')" prop="template_code">
-            <el-input v-model="createForm.template_code" />
+            <el-input v-model="createForm.template_code" :disabled="editingId !== null" />
           </el-form-item>
           <el-form-item :label="t('contractTemplate.name')" prop="title">
             <el-input v-model="createForm.title" />
           </el-form-item>
           <el-form-item :label="t('contractTemplate.contractType')" prop="contract_type">
-            <el-select v-model="createForm.contract_type" style="width: 100%">
+            <el-select
+              v-model="createForm.contract_type"
+              :disabled="editingId !== null"
+              style="width: 100%"
+            >
               <el-option
                 v-for="opt in contractTypes"
                 :key="opt.value"
@@ -179,7 +188,11 @@
             </el-select>
           </el-form-item>
           <el-form-item :label="t('contractTemplate.partySide')" prop="party_side">
-            <el-select v-model="createForm.party_side" style="width: 100%">
+            <el-select
+              v-model="createForm.party_side"
+              :disabled="editingId !== null"
+              style="width: 100%"
+            >
               <el-option
                 v-for="opt in partySides"
                 :key="opt.value"
@@ -188,6 +201,13 @@
               />
             </el-select>
           </el-form-item>
+          <el-alert
+            v-if="editingId !== null"
+            :title="t('contractTemplate.editLockedFields')"
+            type="info"
+            :closable="false"
+            show-icon
+          />
         </el-form>
         <template #footer>
           <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
@@ -221,6 +241,7 @@ import {
   type TemplateListQuery,
 } from '@/api/contract-template';
 import { PERMISSIONS } from '@/constants/permissions';
+import { isGlobalErrorShown } from '@/api/request';
 import type { FormInstance, FormRules } from 'element-plus';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -313,24 +334,27 @@ const submitCreate = async () => {
   const valid = await createFormRef.value.validate().catch(() => false);
   if (!valid) return;
   createSaving.value = true;
-  const payload = {
-    template_code: createForm.template_code.trim(),
-    title: createForm.title.trim(),
-    contract_type: createForm.contract_type,
-    party_side: createForm.party_side,
-  };
   try {
     if (editingId.value !== null) {
-      await updateContractTemplateHeader(editingId.value, payload);
+      // 表头更新端点只持久化 title/effective_from/remark：
+      // 编码、类别、立场在编辑态只读，不送（送了也不会落库，易误以为已改）。
+      await updateContractTemplateHeader(editingId.value, {
+        title: createForm.title.trim(),
+      });
     } else {
-      await createContractTemplate(payload);
+      await createContractTemplate({
+        template_code: createForm.template_code.trim(),
+        title: createForm.title.trim(),
+        contract_type: createForm.contract_type,
+        party_side: createForm.party_side,
+      });
     }
     msg.success('operationSuccess');
     createVisible.value = false;
     await fetchTemplates();
   } catch (e) {
     logger.error('保存合同模板失败', e);
-    msg.error('operationFailed');
+    if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   } finally {
     createSaving.value = false;
   }
@@ -344,7 +368,7 @@ const retireTemplate = async (row: ContractTemplate) => {
     await fetchTemplates();
   } catch (e) {
     logger.error('停用合同模板失败', e);
-    msg.error('operationFailed');
+    if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   }
 };
 
@@ -364,7 +388,7 @@ const removeTemplate = async (row: ContractTemplate) => {
     await fetchTemplates();
   } catch (e) {
     logger.error('删除合同模板失败', e);
-    msg.error('operationFailed');
+    if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   }
 };
 
