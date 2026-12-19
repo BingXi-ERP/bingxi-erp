@@ -297,7 +297,7 @@ const openCreate = () => {
   createFormRef.value?.clearValidate();
 };
 
-/** BUG-017：编辑草稿头（条款/复核/启用的操作旁补编辑入口） */
+/** 编辑草稿头（与新建共用弹窗） */
 const openEdit = (row: ContractTemplate) => {
   editingId.value = row.id;
   createForm.template_code = row.template_code;
@@ -336,7 +336,7 @@ const submitCreate = async () => {
   }
 };
 
-/** BUG-017：启用的模板停用（retire） */
+/** 停用已启用的模板 */
 const retireTemplate = async (row: ContractTemplate) => {
   try {
     await retireContractTemplate(row.id);
@@ -348,7 +348,7 @@ const retireTemplate = async (row: ContractTemplate) => {
   }
 };
 
-/** BUG-017：删除草稿模板；弹窗取消不算错误 */
+/** 删除草稿模板；弹窗取消不算错误 */
 const removeTemplate = async (row: ContractTemplate) => {
   try {
     await ElMessageBox.confirm(t('contractTemplate.deleteConfirm'), t('common.delete'), {

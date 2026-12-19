@@ -549,7 +549,7 @@ export function quotationItemToWire(row: QuotationItemEditForm): CreateQuotation
 }
 
 /**
- * BUG-004 提交前勾稽：含税模式下净价与含税价必须同源。
+ * 提交前勾稽：含税模式下净价与含税价必须同源。
  *
  * 用户在含税列录入而净价列留 0 时，后端 calculate_totals 的 subtotal=0、
  * total=含税额、税额=含税额（测试方实测「单价 0、税额 1000、总计 1000」）。

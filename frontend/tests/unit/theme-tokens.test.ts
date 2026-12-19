@@ -1,5 +1,5 @@
 /**
- * design token 自引用锁（BUG-011 弹窗透底根因）
+ * design token 自引用锁（自引用会让弹窗背景透明）
  *
  * theme.css 亮色模式原写 `--bx-bg-base: var(--bx-bg-base)`，CSS 自定义属性自引用
  * 在浏览器中解析为无效值 → `--el-bg-color: var(--bx-bg-base)` 继承空值 → Element Plus

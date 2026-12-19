@@ -147,7 +147,7 @@
         <el-form-item :label="t('inventory.stockTab.colColorCode')">
           <el-input v-model="stockForm.color_code" :disabled="!!stockEditingId" />
         </el-form-item>
-        <!-- BUG-003：染色布（色号非空）后端强制要求缸号，原表单缺此字段导致带色号建档恒 400。 -->
+        <!-- 染色布（色号非空）后端强制要求缸号，缺失即 400，此处必须采集 -->
         <el-form-item :label="t('inventory.stockTab.colDyeLot')">
           <el-input v-model="stockForm.dye_lot_no" :disabled="!!stockEditingId" />
         </el-form-item>
@@ -477,7 +477,7 @@ const submitStock = async () => {
       product_id: stockForm.product_id,
       batch_no: stockForm.batch_no,
       color_no: stockForm.color_code,
-      // BUG-003：染色布必填缸号，白坯（色号为空）不携带，避免后端白坯带缸号拒绝
+      // 染色布必填缸号，白坯（色号为空）不携带，避免后端白坯带缸号拒绝
       ...(stockForm.dye_lot_no.trim() ? { dye_lot_no: stockForm.dye_lot_no.trim() } : {}),
       grade: stockForm.grade,
       quantity_meters: stockForm.quantity,

@@ -1,5 +1,5 @@
 /**
- * BUG-004 报价单价清零回归锁：净价/含税价两向勾稽。
+ * 报价单价回归锁：净价/含税价两向勾稽。
  *
  * 测试方 2026-12-19 复测：数量 100、含税单价 10 保存后净价 0、税额 1000、总计 1000
  * ——后端 calculate_totals 含税态 subtotal=Σ(qty×净价)、total=Σ(qty×含税价)，
@@ -21,7 +21,7 @@ const base: QuotationItemEditForm = {
   unit_price_with_tax: 10,
 };
 
-describe('报价单价勾稽（BUG-004）', () => {
+describe('报价单价勾稽', () => {
   it('含税模式：只填含税价时反算净价，避免税额=本金错账', () => {
     const fixed = reconcileQuotationItemPrices(base, true, 13);
     expect(fixed.unit_price).toBeCloseTo(8.85, 2); // 10 / 1.13

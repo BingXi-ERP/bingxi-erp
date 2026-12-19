@@ -392,7 +392,7 @@ impl ApInvoiceService {
         invoice_active.cancelled_by = Set(Some(user_id));
         invoice_active.cancelled_at = Set(Some(now));
         invoice_active.cancelled_reason = Set(Some(reason));
-        // 取消即作废：未付额清零，否则取消后的应付单仍计入「待付/未付」（#1547 应付取消 Unpaid 不扣减）
+        // 取消即作废：未付额清零，作废单不再计入待付/未付
         invoice_active.unpaid_amount = Set(Decimal::ZERO);
         invoice_active.updated_at = Set(now);
 

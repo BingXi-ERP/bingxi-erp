@@ -254,7 +254,7 @@ const handleSubmit = async () => {
     // supplier_code 恒省略：编码由后端取号生成，
     // CreateSupplierRequest/UpdateSupplierRequest 均无该字段，携带它只会被 serde 静默丢弃。
     // 后端 CreateSupplierRequest/UpdateSupplierRequest 的邮箱字段名是 email（落库列
-    // contact_email），前端表单字段是 contact_email；不映射会被 serde 静默丢弃不落库（#1547）。
+    // contact_email），前端表单字段是 contact_email；不映射会被 serde 静默丢弃不落库。
     const {
       supplier_code: _supplier_code,
       supplier_short_name,

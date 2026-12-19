@@ -368,7 +368,7 @@ async function handleProductChange(row: QuotationItemRow, productId: number | un
 
 /**
  * 单价变化 → 按单据税率重算含税单价（税率未填写则不造含税价）。
- * BUG-004 回归修复：用 syncingPrice 标志防止与 recalcNet 互相 change 循环。
+ * 用 syncingPrice 标志防止与 recalcNet 互相 change 循环。
  */
 function recalcTax(row: QuotationItemRow, unitPrice: number | undefined) {
   if (unitPrice === undefined || syncingPrice) return;

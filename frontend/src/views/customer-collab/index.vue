@@ -226,7 +226,7 @@ const unwrapList = <T,>(p: unknown): T[] => (p as { data: T[] }).data;
 // 签署
 const signatures = ref<Array<Record<string, unknown>>>([]);
 // 列清单固定（合同签署返回 sales_contract 实体；客户共享为 customer_share::Model）：
-// 原实现按数据行推导列名，空数据时只剩 ID 与操作两列（第三方工单 BUG-018）。
+// 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 与操作列。
 const SIGNATURE_COLUMNS: ReadonlyArray<[string, string]> = [
   ['contract_no', '合同编号'],
   ['contract_name', '合同名称'],
@@ -394,7 +394,7 @@ async function onExpireOverdue() {
 // 团队
 const teamMembers = ref<Array<Record<string, unknown>>>([]);
 // 列清单固定（与 backend/src/models/customer_team_member.rs 的 Model 字段对齐）：
-// 原实现按数据行动态推导，空数据时只剩 ID 与操作列（第三方工单 BUG-018 复测「客户团队仅 ID」）。
+// 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 与操作列。
 const TEAM_COLUMNS: ReadonlyArray<[string, string]> = [
   ['customer_id', '客户'],
   ['user_id', '用户'],

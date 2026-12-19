@@ -51,9 +51,8 @@
   --bx-border-lighter: #f1f5f9;
   --bx-border-extra-light: #f8fafc;
 
-  /* 背景色 */
-  /* BUG-011：原值 var(--bx-bg-base) 自引用循环，浏览器判为无效 → --el-bg-color 继承空值，
-     Element Plus 弹窗背景透明、底层文字透出。亮色模式组件底色应为纯白。 */
+  /* 背景色：组件底色必须为具体色值。写成 var(--bx-bg-base) 自引用会被浏览器判为无效值，
+     --el-bg-color 继承空值导致弹窗背景透明、底层文字透出。 */
   --bx-bg-base: #ffffff;
   --bx-bg-page: #f8fafc;
   --bx-bg-overlay: var(--bx-bg-base);

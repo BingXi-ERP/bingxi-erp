@@ -240,7 +240,7 @@ const loading = ref(false);
 const certVisible = ref(false);
 // 列清单固定（与 backend/src/models/export_inspection.rs 的 Model 字段对齐）：
 // 原实现按数据行 objKeys 推导，空数据时列清单为空，表格只剩 ID 与操作两列，
-// 用户看不出这张表是干什么的（第三方工单 BUG-018）。
+// 空数据时列集为空，用户看不出这张表是干什么的。
 const INSPECTION_COLUMNS: ReadonlyArray<[string, string]> = [
   ['inspection_no', '商检单号'],
   ['sales_order_id', '销售订单'],
@@ -412,7 +412,7 @@ const envPeriod = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStar
 
 const dischargeRecords = ref<Array<Record<string, unknown>>>([]);
 // 列清单固定（与 backend/src/models/pollutant_discharge_record.rs 的 Model 字段对齐）：
-// 原实现按数据行 objKeys 推导，空数据时只剩 ID 列（第三方工单 BUG-018 复测「环保税仅 ID」）。
+// 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 列。
 const DISCHARGE_COLUMNS: ReadonlyArray<[string, string]> = [
   ['discharge_type', '排放类型'],
   ['pollutant_name', '污染物'],
