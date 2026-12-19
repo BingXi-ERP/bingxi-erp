@@ -1,6 +1,6 @@
 {
   "schema": "e2e-coverage-ratchet/v2",
-  "generated": "2026-12-19T09:31:14.110Z",
+  "generated": "2026-12-19T13:32:18.592Z",
   "note": "棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。元素层权限门为全量底线无豁免，三维交互欠账登记后只准缩。",
   "componentExempt": [
     {
@@ -115,7 +115,28 @@
     "permissionGateUncovered": [],
     "interactionExempt": {
       "tableRow": [],
-      "formSubmit": [],
+      "formSubmit": [
+        {
+          "tab": "/production?workspace_tab=capacity",
+          "reason": "判据边界（产能分析页）：只读统计/趋势/瓶颈页，仅有日期区间与工作中心筛选，无创建或编辑表单，无可提交的表单入口"
+        },
+        {
+          "tab": "/production?workspace_tab=scheduling",
+          "reason": "判据边界（排产管理页）：只读排产列表页，无创建或编辑表单入口（排产新建在甘特图页签内，不在本页签）"
+        },
+        {
+          "tab": "/production?workspace_tab=gantt",
+          "reason": "判据边界（排产甘特图页）：图表页，页内弹窗为甘特调整/自动排产等参数调整弹窗，不是业务数据表单提交入口"
+        },
+        {
+          "tab": "/fixed-assets?workspace_tab=budget",
+          "reason": "欠账（预算方案页）：有新建方案表单，但后端 /budgets/plans 无删除端点，真实提交会在真库残留不可清理的方案数据，待有可清理的提交路径后再补"
+        },
+        {
+          "tab": "/fixed-assets?workspace_tab=currency",
+          "reason": "欠账（币种管理页）：有新建币种表单，但后端 /currencies 无删除端点，真实提交会在真库残留不可清理的币种记录，待有可清理的提交路径后再补"
+        }
+      ],
       "dialog": [
         {
           "tab": "/dashboard?workspace_tab=main",
