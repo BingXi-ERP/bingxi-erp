@@ -135,7 +135,7 @@ onMounted(() => {
 }
 .status-approved {
   background: #e6f7ff;
-  color: #4f46e5;
+  color: var(--bx-color-primary);
 }
 .status-posted {
   background: var(--bx-color-success);

@@ -233,12 +233,12 @@ const getNodeStatusText = (s: string): string => {
 
 function getBarColor(s: string) {
   const map: Record<string, string> = {
-    pending: '#64748b',
-    in_progress: '#4f46e5',
-    completed: '#059669',
-    blocked: '#dc2626',
+    pending: 'var(--bx-text-secondary)',
+    in_progress: 'var(--bx-color-primary)',
+    completed: 'var(--bx-color-success)',
+    blocked: 'var(--bx-color-danger)',
   };
-  return map[s] || '#64748b';
+  return map[s] || 'var(--bx-text-secondary)';
 }
 
 function getLogColor(action: string) {

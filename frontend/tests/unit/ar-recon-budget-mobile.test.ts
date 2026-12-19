@@ -484,7 +484,9 @@ for (const width of widths) {
       const balance = isPhone()
         ? cardField(rows[1], ar.index.balance)
         : rows[1].findAll('td .cell')[6].get('span');
-      expect(balance.attributes('style')).toMatch(/#dc2626|220, 38, 38/);
+      // 余额列非 0 走 danger 警示色。样式 token 迁移后组件写的是 var(--bx-color-danger)
+      // （theme.css 里该 token 值即 #dc2626，语义等价），锁认 token 或原色值两种形态。
+      expect(balance.attributes('style')).toMatch(/--bx-color-danger|#dc2626|220, 38, 38/);
       await buttonIn(rows[0], common.detail).trigger('click');
       expect(latest(wrapper, 'view-detail')).toEqual([results[0]]);
       await buttonIn(rows[0], common.confirm).trigger('click');

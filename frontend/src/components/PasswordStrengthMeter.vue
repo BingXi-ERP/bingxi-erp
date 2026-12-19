@@ -85,15 +85,15 @@ const color = computed<string>(() => {
   switch (strengthScore.value) {
     case 0:
     case 1:
-      return '#dc2626'; // 极弱/弱：红
+      return 'var(--bx-color-danger)'; // 极弱/弱：红
     case 2:
-      return '#d97706'; // 中：橙
+      return 'var(--bx-color-warning)'; // 中：橙
     case 3:
-      return '#059669'; // 强：绿
+      return 'var(--bx-color-success)'; // 强：绿
     case 4:
-      return '#4f46e5'; // 极强：蓝
+      return 'var(--bx-color-primary)'; // 极强：蓝
     default:
-      return '#64748b';
+      return 'var(--bx-text-secondary)';
   }
 });
 

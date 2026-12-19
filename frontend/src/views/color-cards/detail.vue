@@ -650,7 +650,7 @@ const newItem = ref<Partial<ColorItemInfo>>({
   rgb_r: 0,
   rgb_g: 0,
   rgb_b: 0,
-  hex_value: '#0f172a',
+  hex_value: 'var(--bx-text-primary)',
 });
 
 const showImportDialog = ref(false);
@@ -794,7 +794,7 @@ const handleAddItem = async () => {
       rgb_r: 0,
       rgb_g: 0,
       rgb_b: 0,
-      hex_value: '#0f172a',
+      hex_value: 'var(--bx-text-primary)',
     };
     loadData();
   } finally {
@@ -855,7 +855,7 @@ const handleBatchImport = async () => {
         rgb_r: parseInt(parts[2] || '0'),
         rgb_g: parseInt(parts[3] || '0'),
         rgb_b: parseInt(parts[4] || '0'),
-        hex_value: parts[5] || '#0f172a',
+        hex_value: parts[5] || 'var(--bx-text-primary)',
       };
     });
     // v11 批次 173 P2-1 修复：const res: any 改为 as 具体类型

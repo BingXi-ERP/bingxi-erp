@@ -69,13 +69,13 @@ const renderChart = (data: CapacityTrend[]) => {
     xAxis: {
       type: 'category',
       data: data.map(d => d.date),
-      axisLine: { lineStyle: { color: '#64748b' } },
+      axisLine: { lineStyle: { color: 'var(--bx-text-secondary)' } },
     },
     yAxis: {
       type: 'value',
       name: capacityUnit,
-      axisLine: { lineStyle: { color: '#64748b' } },
-      splitLine: { lineStyle: { color: '#f1f5f9' } },
+      axisLine: { lineStyle: { color: 'var(--bx-text-secondary)' } },
+      splitLine: { lineStyle: { color: 'var(--bx-bg-subtle)' } },
     },
     series: [
       {
@@ -83,7 +83,7 @@ const renderChart = (data: CapacityTrend[]) => {
         type: 'line',
         data: data.map(d => Number(d.planned_quantity)),
         smooth: true,
-        itemStyle: { color: '#4f46e5' },
+        itemStyle: { color: 'var(--bx-color-primary)' },
         areaStyle: { color: 'rgba(64, 158, 255, 0.1)' },
       },
       {
@@ -91,14 +91,14 @@ const renderChart = (data: CapacityTrend[]) => {
         type: 'line',
         data: data.map(d => Number(d.actual_quantity)),
         smooth: true,
-        itemStyle: { color: '#059669' },
+        itemStyle: { color: 'var(--bx-color-success)' },
       },
       {
         name: capacityQuantityLabel,
         type: 'line',
         data: data.map(d => Number(d.capacity_quantity)),
         smooth: true,
-        itemStyle: { color: '#d97706' },
+        itemStyle: { color: 'var(--bx-color-warning)' },
         lineStyle: { type: 'dashed' },
       },
     ],

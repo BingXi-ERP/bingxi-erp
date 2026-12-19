@@ -313,9 +313,9 @@ export const RISK_LEVEL_LABELS: { [key: string]: string } = {
 };
 
 export const RISK_LEVEL_COLORS: { [key: string]: string } = {
-  low: '#059669',
-  medium: '#d97706',
-  high: '#dc2626',
+  low: 'var(--bx-color-success)',
+  medium: 'var(--bx-color-warning)',
+  high: 'var(--bx-color-danger)',
 };
 
 export const TREND_LABELS: { [key: string]: string } = {

@@ -140,7 +140,7 @@ const trendText = (trend: number | null): string =>
 
 .order-icon {
   background: #e6f7ff;
-  color: #4f46e5;
+  color: var(--bx-color-primary);
 }
 
 .amount-icon {

@@ -48,9 +48,9 @@ export const formatCurrency = (value: string | number | null | undefined): strin
  */
 export const getProgressColor = (percentage: number | string) => {
   const p = Number(percentage);
-  if (p >= 100) return '#059669';
-  if (p >= 80) return '#d97706';
-  return '#dc2626';
+  if (p >= 100) return 'var(--bx-color-success)';
+  if (p >= 80) return 'var(--bx-color-warning)';
+  return 'var(--bx-color-danger)';
 };
 
 /** 销售目标状态 → ElTag type */

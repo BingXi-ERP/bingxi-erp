@@ -591,7 +591,7 @@ onMounted(() => {
 .avatar-uploader {
   width: 120px;
   height: 120px;
-  border: 1px dashed #e2e8f0;
+  border: 1px dashed var(--bx-border-base);
   border-radius: 6px;
   cursor: pointer;
   position: relative;

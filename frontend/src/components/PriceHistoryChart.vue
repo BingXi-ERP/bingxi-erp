@@ -107,7 +107,7 @@ const buildChartOption = (data: ReturnType<typeof buildChartData>, currency: str
       symbol: 'circle',
       symbolSize: 8,
       lineStyle: { width: 2 },
-      itemStyle: { color: '#4f46e5' },
+      itemStyle: { color: 'var(--bx-color-primary)' },
       areaStyle: { color: 'rgba(24, 144, 255, 0.1)' },
     },
   ],
