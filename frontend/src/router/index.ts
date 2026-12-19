@@ -228,9 +228,9 @@ const routes: RouteRecordRaw[] = [
         meta: {
           title: '销售管理',
           icon: 'ShoppingCart',
-          // 入口保持粗域门控：持销售域任一读权的岗位可进壳页，页签各自按细键过滤。
-          // 不取 tab 并集，避免只持 reports:read 等远端读权的岗位连壳页都进不去。
-          permission: ['sales:read', 'inventory:read'],
+          // 入口门控取页签权限并集：workspaces.ts 已把页签键与数据 API 派生键对齐，
+          // 持 orders:read 的仓管进得来但只看得到有权页签，退货/合同细键不再误放行。
+          permission: workspaceEntryPermissions(WORKSPACES['/sales']),
           requiresAuth: true,
         },
       },
