@@ -392,6 +392,8 @@ impl ApInvoiceService {
         invoice_active.cancelled_by = Set(Some(user_id));
         invoice_active.cancelled_at = Set(Some(now));
         invoice_active.cancelled_reason = Set(Some(reason));
+        // 取消即作废：未付额清零，否则取消后的应付单仍计入「待付/未付」（#1547 应付取消 Unpaid 不扣减）
+        invoice_active.unpaid_amount = Set(Decimal::ZERO);
         invoice_active.updated_at = Set(now);
 
         // P1-11 修复（2026-06-25 综合审计）：传入真实操作人 ID
