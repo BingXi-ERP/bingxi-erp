@@ -137,6 +137,7 @@
             :min="0"
             :precision="2"
             style="width: 100%"
+            @change="(v: number | undefined) => recalcNet(row, v)"
           />
         </template>
       </el-table-column>
@@ -197,6 +198,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', value: QuotationItemRow[]): void;
 }>();
+
+/** 净价/含税价双向换算的循环保护：一个 change 正在同步另一个时，另一个的 change 不再回写。 */
+let syncingPrice = false;
 
 /** 产品下拉当前展示项：远程搜索命中的首页结果（每次搜索整体替换） */
 const products = ref<Product[]>([]);
@@ -314,6 +318,23 @@ function masterText(value?: string | number | null, unit = ''): string {
   return unit ? `${value} ${unit}` : String(value);
 }
 
+/** 按产品加载色号到指定行；行级序号防止快速换产品时旧请求覆盖新结果 */
+async function ensureRowColors(
+  row: QuotationItemRow,
+  productId: number,
+  seq: number
+): Promise<void> {
+  try {
+    const res = await getProductColorList(productId);
+    if (rowChangeSeq.get(row) !== seq) return;
+    row._colors = res.data || [];
+  } catch (error) {
+    if (rowChangeSeq.get(row) !== seq) return;
+    logAuxLoadFailure(t('quotations.itemEditor.colorLoadFailed'), error);
+    row._colors = [];
+  }
+}
+
 /** 产品变化时带出主档资料：先重置行上全部带出值，再按新产品回填；清空产品则全部置空 */
 async function handleProductChange(row: QuotationItemRow, productId: number | undefined) {
   const seq = (rowChangeSeq.get(row) ?? 0) + 1;
@@ -339,28 +360,38 @@ async function handleProductChange(row: QuotationItemRow, productId: number | un
   // 规格写入行对象 specification 字段（sales_quotation_items.specification 实列，随保存落库）：
   // 选中即带出主档规格，带出后仍可按单编辑；清空/切换产品时按新产品重置
   row.specification = product?.specification || '';
-  try {
-    const res = await getProductColorList(productId);
-    if (rowChangeSeq.get(row) !== seq) return;
-    // 直接修改 row（因为是父组件 v-model 持有的对象引用）
-    row._colors = res.data || [];
-  } catch (error) {
-    if (rowChangeSeq.get(row) !== seq) return;
-    logAuxLoadFailure(t('quotations.itemEditor.colorLoadFailed'), error);
-    row._colors = [];
-  }
+  // 直接修改 row（因为是父组件 v-model 持有的对象引用）
+  await ensureRowColors(row, productId, seq);
   // 强制响应式：发出新数组
   emit('update:modelValue', [...props.modelValue]);
 }
 
-/** 单价变化时按单据税率（百分数）重算含税单价，税率未填写则不造含税价 */
+/**
+ * 单价变化 → 按单据税率重算含税单价（税率未填写则不造含税价）。
+ * BUG-004 回归修复：用 syncingPrice 标志防止与 recalcNet 互相 change 循环。
+ */
 function recalcTax(row: QuotationItemRow, unitPrice: number | undefined) {
-  if (unitPrice === undefined) return;
+  if (unitPrice === undefined || syncingPrice) return;
+  syncingPrice = true;
   row.unit_price = unitPrice;
   row.unit_price_with_tax =
     props.taxRate === undefined ? 0 : +(unitPrice * (1 + props.taxRate / 100)).toFixed(2);
   // 触发金额更新
   emit('update:modelValue', [...props.modelValue]);
+  syncingPrice = false;
+}
+
+/** 含税单价变化 → 反算净价（用户可能只在含税列录入，净价必须同源勾稽，否则后端税额错乱）。 */
+function recalcNet(row: QuotationItemRow, priceWithTax: number | undefined) {
+  if (priceWithTax === undefined || syncingPrice) return;
+  syncingPrice = true;
+  row.unit_price_with_tax = priceWithTax;
+  row.unit_price =
+    props.taxRate === undefined || props.taxRate === -100
+      ? 0
+      : +(priceWithTax / (1 + props.taxRate / 100)).toFixed(2);
+  emit('update:modelValue', [...props.modelValue]);
+  syncingPrice = false;
 }
 
 /** 数量或单价变化时同步金额字段（金额仅用于显示） */
@@ -389,12 +420,18 @@ watch(
 /**
  * 编辑/复制回显的行已带 product_id：按 id 回查主档填充缓存，
  * 让只读带出列与下拉选中名称显示主档真值（只填充显示缓存，不重写行上已落库的 specification 快照）。
+ * 色号列表同样按已选产品回查，否则 el-select 无选项时只能显示落库的 color_id 数字。
  */
 watch(
   () => props.modelValue.map(i => i.product_id),
   ids => {
-    ids.forEach(id => {
-      if (id) void ensureProduct(id);
+    props.modelValue.forEach((row, idx) => {
+      const id = ids[idx];
+      if (!id) return;
+      const seq = (rowChangeSeq.get(row) ?? 0) + 1;
+      rowChangeSeq.set(row, seq);
+      void ensureProduct(id);
+      void ensureRowColors(row, id, seq);
     });
   },
   { immediate: true }

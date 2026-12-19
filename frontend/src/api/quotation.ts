@@ -548,6 +548,28 @@ export function quotationItemToWire(row: QuotationItemEditForm): CreateQuotation
   };
 }
 
+/**
+ * BUG-004 提交前勾稽：含税模式下净价与含税价必须同源。
+ *
+ * 用户在含税列录入而净价列留 0 时，后端 calculate_totals 的 subtotal=0、
+ * total=含税额、税额=含税额（测试方实测「单价 0、税额 1000、总计 1000」）。
+ * 这里按税率反算净价，保证落库两列勾稽；不做默认值兜底，税率缺失时原样返回由后端校验拒绝。
+ */
+export function reconcileQuotationItemPrices(
+  row: QuotationItemEditForm,
+  taxInclusive: boolean,
+  taxRate: number | undefined
+): QuotationItemEditForm {
+  if (!taxInclusive || taxRate === undefined || taxRate <= -100) return row;
+  const factor = 1 + taxRate / 100;
+  const net = row.unit_price ?? 0;
+  const withTax = row.unit_price_with_tax ?? 0;
+  if (net > 0 && withTax > 0) return row;
+  if (net > 0 && withTax === 0) return { ...row, unit_price_with_tax: +(net * factor).toFixed(2) };
+  if (withTax > 0 && net === 0) return { ...row, unit_price: +(withTax / factor).toFixed(2) };
+  return row;
+}
+
 /** 报价主表编辑态 → 后端 CreateQuotationDto（写线 string；可选字段缺值省略键） */
 export function quotationToWire(form: QuotationEditForm): CreateQuotationDto {
   // 税率无默认档位，编辑态未填写就不出线（表单必填校验在先，此处兜住绕过 UI 的调用），
@@ -572,7 +594,9 @@ export function quotationToWire(form: QuotationEditForm): CreateQuotationDto {
     ...(form.lead_time_days !== undefined ? { lead_time_days: form.lead_time_days } : {}),
     ...(form.customer_level !== undefined ? { customer_level: form.customer_level } : {}),
     ...(form.notes !== undefined ? { notes: form.notes } : {}),
-    items: form.items.map(quotationItemToWire),
+    items: form.items.map(row =>
+      quotationItemToWire(reconcileQuotationItemPrices(row, form.tax_inclusive, form.tax_rate))
+    ),
     ...(form.terms ? { terms: form.terms } : {}),
   };
 }
