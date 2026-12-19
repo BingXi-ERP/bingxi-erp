@@ -50,6 +50,17 @@ function showErrorOnce(message: string): void {
   ElMessage.error(message);
 }
 
+const GLOBAL_ERROR_SHOWN = '__globalErrorShown';
+
+/** 响应拦截器已对该错误外显统一提示；上层 catch 应据此抑制重复 toast（错误本身仍上抛）。 */
+export function isGlobalErrorShown(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as Record<string, unknown>)[GLOBAL_ERROR_SHOWN] === true
+  );
+}
+
 /**
  * 从后端错误响应体中提取 message。
  *
@@ -338,6 +349,10 @@ class Request {
         const isSilentAuth401 = isAuthSessionEndpoint && error.response?.status === 401;
         if (!isSilentAuth401) {
           showErrorOnce(safeMessage);
+          // 拦截器已弹后端业务文案：标记后上层 catch 不再重复弹 axios 技术串，
+          // 同时替换 error.message 供仍直接读取它的调用方拿到同一业务文案。
+          Object.assign(error, { [GLOBAL_ERROR_SHOWN]: true });
+          if (error instanceof Error) error.message = safeMessage;
           if (error.response?.status === 401) {
             router.push('/login');
           }

@@ -88,6 +88,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { isGlobalErrorShown } from '@/api/request';
 import SupplierList from './SupplierList.vue';
 import SupplierDialog from './SupplierDialog.vue';
 // 表单模型与空白态的单一定义（与 SupplierDialog 共用，禁止父子两处各写一份默认值）
@@ -236,7 +237,7 @@ const handleDelete = async (row: Supplier) => {
     ElMessage.success(t('supplier.index.message.deleteSuccess'));
     fetchData();
   } catch (error: unknown) {
-    if (!isDialogDismissal(error)) {
+    if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('supplier.index.message.deleteFailed')
