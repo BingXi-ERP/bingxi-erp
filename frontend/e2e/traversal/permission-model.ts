@@ -178,7 +178,7 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
   supplier: ['suppliers:read'],
   product: ['products:read', 'sku-mappings:read', 'supplier-products:read', 'greige-fabrics:read'],
   inventory: ['inventory:read', 'users:read'],
-  sales: ['sales:read', 'inventory:read'],
+  sales: ['orders:read', 'sales-returns:read', 'sales-contracts:read', 'inventory:read'],
   // 以下 5 项门控值按 router 真值钉住：若沿用 purchase:read 族旧值，会把持
   // purchases:read 的角色整片误判 denied。router 若改动这些门控，防漂移门禁会判红并要求人工复核。
   purchase: ['purchases:read', 'outsourcing-orders:read', 'outsourcing-receipts:read'],

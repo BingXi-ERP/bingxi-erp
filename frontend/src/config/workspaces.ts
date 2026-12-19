@@ -202,13 +202,20 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     tab('main', 'quotations', () => import('@/views/quotations/list.vue'), 'quotations:read'),
   ]),
   '/sales': workspace('/sales', 'salesOrder', [
-    tab('orders', 'salesOrder', () => import('@/views/sales/index.vue'), 'sales:read'),
-    tab('returns', 'salesReturns', () => import('@/views/sales-returns/index.vue'), 'sales:read'),
+    // 页签可见键须与各页签数据 API 的派生键同源：sales:read 粗域展开含 orders，
+    // 会让持 orders:read 的仓管命中全部页签，却在退货/合同数据面被细键 403。
+    tab('orders', 'salesOrder', () => import('@/views/sales/index.vue'), 'orders:read'),
+    tab(
+      'returns',
+      'salesReturns',
+      () => import('@/views/sales-returns/index.vue'),
+      'sales-returns:read'
+    ),
     tab(
       'contracts',
       'salesContract',
       () => import('@/views/sales-contract/index.vue'),
-      'sales:read'
+      'sales-contracts:read'
     ),
     tab('custom', 'customOrders', () => import('@/views/custom-orders/list.vue'), 'inventory:read'),
   ]),
