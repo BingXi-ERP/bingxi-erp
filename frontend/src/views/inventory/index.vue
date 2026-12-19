@@ -147,6 +147,10 @@
         <el-form-item :label="t('inventory.stockTab.colColorCode')">
           <el-input v-model="stockForm.color_code" :disabled="!!stockEditingId" />
         </el-form-item>
+        <!-- 染色布（色号非空）后端强制要求缸号，缺失即 400，此处必须采集 -->
+        <el-form-item :label="t('inventory.stockTab.colDyeLot')">
+          <el-input v-model="stockForm.dye_lot_no" :disabled="!!stockEditingId" />
+        </el-form-item>
         <!-- 等级词表唯一来源 constants/stock-grade.ts（一等品/二等品/等外品）；
              PUT 不接收 grade → 编辑态禁用；提交值本身、label 走 i18n 键 -->
         <el-form-item :label="t('inventory.stockTab.colGrade')">
@@ -411,6 +415,8 @@ const stockForm = reactive({
   warehouse_id: undefined as number | undefined,
   batch_no: '',
   color_code: '',
+  // 染色布缸号：色号非空时必填，后端 validate_fabric_trace 强制校验
+  dye_lot_no: '',
   // 等级取值域唯一来源 constants/stock-grade.ts（NOT NULL 列，新建必须显式给值）
   grade: STOCK_GRADE.first as string,
   location: '',
@@ -424,6 +430,7 @@ const openStockDialog = (row?: InventoryStock) => {
   stockForm.warehouse_id = row?.warehouse_id;
   stockForm.batch_no = row?.batch_no || '';
   stockForm.color_code = row?.color_no || '';
+  stockForm.dye_lot_no = row?.dye_lot_no || '';
   stockForm.grade = row?.grade || STOCK_GRADE.first;
   stockForm.location = row?.bin_location || '';
   // 新建的「数量」按 POST 契约进主计量 quantity_meters；编辑按 PUT 纠偏口径读写在库量
@@ -470,6 +477,8 @@ const submitStock = async () => {
       product_id: stockForm.product_id,
       batch_no: stockForm.batch_no,
       color_no: stockForm.color_code,
+      // 染色布必填缸号，白坯（色号为空）不携带，避免后端白坯带缸号拒绝
+      ...(stockForm.dye_lot_no.trim() ? { dye_lot_no: stockForm.dye_lot_no.trim() } : {}),
       grade: stockForm.grade,
       quantity_meters: stockForm.quantity,
     });

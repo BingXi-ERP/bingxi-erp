@@ -124,7 +124,7 @@
                 {{ t('quotations.list.edit') }}
               </el-button>
               <el-button
-                v-if="row.status === 'approved'"
+                v-if="row.status === 'approved' && !row.converted_sales_order_id"
                 type="success"
                 @click="handleConvert(row)"
               >
@@ -209,7 +209,7 @@
               {{ t('quotations.list.edit') }}
             </el-button>
             <el-button
-              v-if="row.status === 'approved'"
+              v-if="row.status === 'approved' && !row.converted_sales_order_id"
               link
               type="success"
               @click="handleConvert(row)"

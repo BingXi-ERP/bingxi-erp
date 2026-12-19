@@ -7106,6 +7106,16 @@ export default {
       salesContract: 'Sales Contract',
       outsourcingContract: 'Outsourcing Contract',
     },
+    teamColumns: {
+      customerId: 'Customer',
+      userId: 'User',
+      userName: 'User Name',
+      teamRole: 'Team Role',
+      isActive: 'Active',
+      joinedAt: 'Joined At',
+      leftAt: 'Left At',
+      notes: 'Notes',
+    },
   },
   crmCustomerShare: {
     sharedToUserId: 'Shared User ID',
@@ -7501,7 +7511,6 @@ export default {
       title: 'Customer Management',
       breadcrumb: {
         home: 'Home',
-        basicData: 'Basic Data',
         customer: 'Customer Management',
       },
       button: {
@@ -7885,7 +7894,6 @@ export default {
       title: 'Supplier Management',
       breadcrumb: {
         home: 'Home',
-        basicData: 'Basic Data',
         supplier: 'Supplier Management',
       },
       button: {
@@ -8774,6 +8782,7 @@ export default {
         web: 'Web',
         mobile: 'Mobile',
         api: 'API',
+        password: 'Password',
         LOGIN: 'Login',
         LOGOUT: 'Logout',
       },
@@ -14099,6 +14108,19 @@ export default {
       exhaust: 'Exhaust Gas',
       solid_waste: 'Solid Waste',
     },
+    dischargeColumns: {
+      dischargeType: 'Discharge Type',
+      pollutantName: 'Pollutant',
+      dischargeAmount: 'Discharge Amount',
+      dischargeUnit: 'Unit',
+      concentration: 'Concentration',
+      taxUnitEquivalent: 'Pollution Equivalent',
+      taxAmount: 'Tax Amount',
+      periodYear: 'Declaration Year',
+      periodMonth: 'Declaration Month',
+      monitoringPoint: 'Monitoring Point',
+      remarks: 'Remarks',
+    },
     message: {
       loadFailed: 'Failed to load discharge records',
       required: 'Please fill in discharge type, pollutant name, discharge amount and period',
@@ -14125,7 +14147,11 @@ export default {
     status: 'Status',
     clauses: 'Clauses',
     activate: 'Activate',
+    disable: 'Deactivate',
+    deleteConfirm: 'Delete this template?',
     legalReview: 'Legal review',
+    editLockedFields:
+      'Template code, contract type and party side cannot be changed after creation; only the title is editable.',
     sort: 'No.',
     clauseCode: 'Clause Code',
     clauseTitle: 'Clause Title',

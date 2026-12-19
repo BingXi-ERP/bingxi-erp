@@ -10,6 +10,7 @@
  */
 import { i18n } from '@/i18n';
 import { logger } from '@/utils/logger';
+import { formatDecimalSafe } from '@/utils/money';
 import { salesStatusLabelKey, salesStatusTagType, type SalesTagType } from '@/utils/sales-status';
 
 /** 获取销售订单状态 el-tag 类型 */
@@ -30,5 +31,10 @@ export const getStatusText = (status: string): string => {
   return i18n.global.t(key);
 };
 
-/** 格式化金额（人民币 + 千分位） */
-export const formatAmount = (value: number) => `¥${(value || 0).toLocaleString()}`;
+/**
+ * 格式化金额（人民币 + 千分位）。
+ * 后端 total_amount 是 Decimal 字符串（如 "1000.00"），toLocaleString 对字符串无效——
+ * 会让 "1000.0000" 原样露出、千分位缺失，统一走字符串域的 formatDecimalSafe。
+ */
+export const formatAmount = (value: string | number | null | undefined): string =>
+  `¥${formatDecimalSafe(value)}`;

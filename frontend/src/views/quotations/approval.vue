@@ -172,6 +172,8 @@ const canReject = computed(
 const canConvert = computed(
   () =>
     quotation.value?.status === 'approved' &&
+    // 已转单的报价不可再转（转单不改 status，只写 converted_sales_order_id）
+    !quotation.value?.converted_sales_order_id &&
     hasRoutePermission(PERMISSIONS.QUOTATION_CREATE, userPermissions.value)
 );
 

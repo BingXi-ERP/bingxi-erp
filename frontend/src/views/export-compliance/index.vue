@@ -95,13 +95,8 @@
         </el-card>
         <el-table v-loading="loadingDischarge" :data="dischargeRecords" border>
           <el-table-column prop="id" label="ID" width="70" />
-          <template v-for="col in dischargeCols" :key="col">
-            <el-table-column
-              :prop="col"
-              :label="col.replace(/_/g, ' ')"
-              min-width="140"
-              show-overflow-tooltip
-            />
+          <template v-for="[key, label] in DISCHARGE_COLUMNS" :key="key">
+            <el-table-column :prop="key" :label="label" min-width="140" show-overflow-tooltip />
           </template>
         </el-table>
         <pre v-if="declarationResult" class="result-box">{{ declarationResult }}</pre>
@@ -245,7 +240,7 @@ const loading = ref(false);
 const certVisible = ref(false);
 // 列清单固定（与 backend/src/models/export_inspection.rs 的 Model 字段对齐）：
 // 原实现按数据行 objKeys 推导，空数据时列清单为空，表格只剩 ID 与操作两列，
-// 用户看不出这张表是干什么的（第三方工单 BUG-018）。
+// 空数据时列集为空，用户看不出这张表是干什么的。
 const INSPECTION_COLUMNS: ReadonlyArray<[string, string]> = [
   ['inspection_no', '商检单号'],
   ['sales_order_id', '销售订单'],
@@ -416,7 +411,21 @@ const now = new Date();
 const envPeriod = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
 
 const dischargeRecords = ref<Array<Record<string, unknown>>>([]);
-const dischargeCols = ref<string[]>([]);
+// 列清单固定（与 backend/src/models/pollutant_discharge_record.rs 的 Model 字段对齐）：
+// 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 列。
+const DISCHARGE_COLUMNS = computed<ReadonlyArray<[string, string]>>(() => [
+  ['discharge_type', t('environmentalTax.dischargeColumns.dischargeType')],
+  ['pollutant_name', t('environmentalTax.dischargeColumns.pollutantName')],
+  ['discharge_amount', t('environmentalTax.dischargeColumns.dischargeAmount')],
+  ['discharge_unit', t('environmentalTax.dischargeColumns.dischargeUnit')],
+  ['concentration', t('environmentalTax.dischargeColumns.concentration')],
+  ['tax_unit_equivalent', t('environmentalTax.dischargeColumns.taxUnitEquivalent')],
+  ['tax_amount', t('environmentalTax.dischargeColumns.taxAmount')],
+  ['period_year', t('environmentalTax.dischargeColumns.periodYear')],
+  ['period_month', t('environmentalTax.dischargeColumns.periodMonth')],
+  ['monitoring_point', t('environmentalTax.dischargeColumns.monitoringPoint')],
+  ['remarks', t('environmentalTax.dischargeColumns.remarks')],
+]);
 const loadingDischarge = ref(false);
 const generating = ref(false);
 const declarationResult = ref('');
@@ -458,7 +467,6 @@ async function loadDischarge() {
     const res = await getDischargeRecords(periodQuery(envPeriod.value));
     // data 为裸数组 Vec<pollutant_discharge_record::Model>（handler :42-46），非分页信封
     dischargeRecords.value = res.data;
-    dischargeCols.value = objKeys(dischargeRecords.value, ['id'], 6);
   } catch (error: unknown) {
     ElMessage.error(envErrorText(error, 'environmentalTax.message.loadFailed'));
   } finally {

@@ -140,13 +140,23 @@ export function useLgs() {
   };
 
   /**
-   * 加载可建单的关联订单：已审核待发货（approved）的销售订单。
-   * 建单后后端会把订单推进为 shipped，故已完成/已取消/已在途订单不在候选内。
+   * 加载可建单的关联订单：已审核待发货（approved）与已发货（shipped）的销售订单。
+   * 后端 status 是单值精确过滤，两批分别取再按 id 合并；已发货订单建单时后端不会
+   * 重复推进状态，补录运单安全。
    */
   const fetchOrders = async () => {
     try {
-      const res = await getSalesOrderList({ status: 'approved', page: 1, page_size: 100 });
-      orders.value = res.data.items.map(o => ({ id: o.id, order_no: o.order_no }));
+      const [approvedRes, shippedRes] = await Promise.all([
+        getSalesOrderList({ status: 'approved', page: 1, page_size: 100 }),
+        getSalesOrderList({ status: 'shipped', page: 1, page_size: 100 }),
+      ]);
+      const merged = new Map<number, { id: number; order_no: string }>();
+      for (const res of [approvedRes, shippedRes]) {
+        for (const o of res.data.items) {
+          merged.set(o.id, { id: o.id, order_no: o.order_no });
+        }
+      }
+      orders.value = [...merged.values()];
     } catch (err: unknown) {
       logAuxLoadFailure('加载关联订单失败:', err);
     }

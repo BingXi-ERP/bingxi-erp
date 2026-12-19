@@ -534,6 +534,7 @@ import { ref, reactive, watch, onMounted, computed, defineEmits, defineExpose } 
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty, ElPagination } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
+import { isGlobalErrorShown } from '@/api/request';
 import {
   Plus,
   Upload,
@@ -846,7 +847,7 @@ const handleDelete = async (row: Product) => {
     ElMessage.success(t('product.productListTab.messageDeleteSuccess'));
     fetchData();
   } catch (error) {
-    if (!isDialogDismissal(error)) {
+    if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
       ElMessage.error((error as Error).message || t('product.productListTab.messageDeleteFailed'));
     }
   }
@@ -1068,7 +1069,7 @@ const handleBatchDelete = async () => {
     selectedIds.value = [];
     fetchData();
   } catch (error) {
-    if (!isDialogDismissal(error)) {
+    if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
       ElMessage.error((error as Error).message || t('product.productListTab.messageDeleteFailed'));
     }
   }

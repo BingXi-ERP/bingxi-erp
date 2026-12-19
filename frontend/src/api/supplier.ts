@@ -22,7 +22,8 @@ export interface Supplier {
   contact_phone?: string;
   fax?: string;
   website?: string;
-  email?: string;
+  /** 后端实体列名 contact_email（DTO 入参字段名为 email，见 handleSubmit 映射） */
+  contact_email?: string;
   main_business?: string;
   main_market?: string;
   employee_count?: number;
