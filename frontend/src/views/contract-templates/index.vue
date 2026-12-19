@@ -55,10 +55,18 @@
         <el-table-column prop="status" :label="t('contractTemplate.status')" width="100">
           <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="220" fixed="right">
+        <el-table-column :label="t('common.operation')" width="340" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">
               {{ t('contractTemplate.clauses') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'draft' && !row.approved_by"
+              link
+              type="primary"
+              @click="openEdit(row)"
+            >
+              {{ t('common.edit') }}
             </el-button>
             <el-button
               v-if="row.status === 'draft' && !row.approved_by"
@@ -75,6 +83,22 @@
               @click="activateTemplate(row)"
             >
               {{ t('contractTemplate.activate') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'active'"
+              link
+              type="warning"
+              @click="retireTemplate(row)"
+            >
+              {{ t('contractTemplate.disable') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'draft'"
+              link
+              type="danger"
+              @click="removeTemplate(row)"
+            >
+              {{ t('common.delete') }}
             </el-button>
           </template>
         </el-table-column>
@@ -131,8 +155,12 @@
         </el-table>
       </el-dialog>
 
-      <!-- 新建模板：只建草稿头，条款在详情页逐条录入与复核 -->
-      <el-dialog v-model="createVisible" :title="t('contractTemplate.create')" width="520px">
+      <!-- 新建/编辑模板：只建草稿头，条款在详情页逐条录入与复核 -->
+      <el-dialog
+        v-model="createVisible"
+        :title="editingId ? t('common.edit') : t('contractTemplate.create')"
+        width="520px"
+      >
         <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="96px">
           <el-form-item :label="t('contractTemplate.code')" prop="template_code">
             <el-input v-model="createForm.template_code" />
@@ -182,6 +210,9 @@ import {
   getContractTemplateClauses,
   approveContractTemplate,
   activateContractTemplate,
+  updateContractTemplateHeader,
+  deleteContractTemplate,
+  retireContractTemplate,
   updateContractTemplateClause,
   reviewContractTemplateClause,
   type ContractTemplate,
@@ -191,6 +222,7 @@ import {
 } from '@/api/contract-template';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { FormInstance, FormRules } from 'element-plus';
+import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
 import { logger } from '@/utils/logger';
 import { isDialogDismissal } from '@/utils/monitor';
@@ -207,6 +239,8 @@ const current = ref<ContractTemplate | null>(null);
 const createVisible = ref(false);
 const createSaving = ref(false);
 const createFormRef = ref<FormInstance>();
+/** 编辑态模板 id：null=新建，非 null=编辑草稿头（复用同一弹窗） */
+const editingId = ref<number | null>(null);
 const createForm = reactive<CreateTemplatePayload>({
   template_code: '',
   title: '',
@@ -254,10 +288,22 @@ const createRules: FormRules = {
 };
 
 const openCreate = () => {
+  editingId.value = null;
   createForm.template_code = '';
   createForm.title = '';
   createForm.contract_type = '';
   createForm.party_side = '';
+  createVisible.value = true;
+  createFormRef.value?.clearValidate();
+};
+
+/** BUG-017：编辑草稿头（条款/复核/启用的操作旁补编辑入口） */
+const openEdit = (row: ContractTemplate) => {
+  editingId.value = row.id;
+  createForm.template_code = row.template_code;
+  createForm.title = row.title;
+  createForm.contract_type = row.contract_type;
+  createForm.party_side = row.party_side;
   createVisible.value = true;
   createFormRef.value?.clearValidate();
 };
@@ -267,21 +313,58 @@ const submitCreate = async () => {
   const valid = await createFormRef.value.validate().catch(() => false);
   if (!valid) return;
   createSaving.value = true;
+  const payload = {
+    template_code: createForm.template_code.trim(),
+    title: createForm.title.trim(),
+    contract_type: createForm.contract_type,
+    party_side: createForm.party_side,
+  };
   try {
-    await createContractTemplate({
-      template_code: createForm.template_code.trim(),
-      title: createForm.title.trim(),
-      contract_type: createForm.contract_type,
-      party_side: createForm.party_side,
-    });
+    if (editingId.value !== null) {
+      await updateContractTemplateHeader(editingId.value, payload);
+    } else {
+      await createContractTemplate(payload);
+    }
     msg.success('operationSuccess');
     createVisible.value = false;
     await fetchTemplates();
   } catch (e) {
-    logger.error('新建合同模板失败', e);
+    logger.error('保存合同模板失败', e);
     msg.error('operationFailed');
   } finally {
     createSaving.value = false;
+  }
+};
+
+/** BUG-017：启用的模板停用（retire） */
+const retireTemplate = async (row: ContractTemplate) => {
+  try {
+    await retireContractTemplate(row.id);
+    msg.success('operationSuccess');
+    await fetchTemplates();
+  } catch (e) {
+    logger.error('停用合同模板失败', e);
+    msg.error('operationFailed');
+  }
+};
+
+/** BUG-017：删除草稿模板；弹窗取消不算错误 */
+const removeTemplate = async (row: ContractTemplate) => {
+  try {
+    await ElMessageBox.confirm(t('contractTemplate.deleteConfirm'), t('common.delete'), {
+      type: 'warning',
+    });
+  } catch (e) {
+    if (isDialogDismissal(e)) return;
+    throw e;
+  }
+  try {
+    await deleteContractTemplate(row.id);
+    msg.success('operationSuccess');
+    await fetchTemplates();
+  } catch (e) {
+    logger.error('删除合同模板失败', e);
+    msg.error('operationFailed');
   }
 };
 

@@ -14126,6 +14126,8 @@ export default {
     status: 'Status',
     clauses: 'Clauses',
     activate: 'Activate',
+    disable: 'Deactivate',
+    deleteConfirm: 'Delete this template?',
     legalReview: 'Legal review',
     sort: 'No.',
     clauseCode: 'Clause Code',
