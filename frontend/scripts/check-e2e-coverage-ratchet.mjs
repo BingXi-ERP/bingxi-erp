@@ -253,30 +253,74 @@ const ELEMENT_INTERACTION_PATTERNS = {
   ],
 };
 
-/** 解析 workspace tab 全集（第一个 tab = 默认，归父路径 spec） */
+/** 解析 workspace tab 全集（每个 workspace 块内第一个 tab = 默认，归父路径 spec） */
 function collectWorkspaceTabs() {
   const ws = readFileSync(path.join(FRONTEND, 'src/config/workspaces.ts'), 'utf8');
+  // tab() 有单行与跨行两种写法（tab( 后键名引号可能在下一行），按行匹配会漏收跨行定义：
+  // 先按 workspace( 定位每个块的边界，再在块内用跨行正则收集 tab 键。
+  const wsRe = /workspace\(\s*'([^']+)'/g;
+  const bounds = [];
+  let wm;
+  while ((wm = wsRe.exec(ws)) !== null) {
+    bounds.push({ path: wm[1], after: wsRe.lastIndex });
+  }
   const tabs = [];
-  let cur = null;
-  let idx = 0;
-  for (const line of ws.split('\n')) {
-    const w = line.match(/workspace\(\s*'([^']+)'/);
-    if (w) {
-      cur = w[1];
-      idx = 0;
-    }
-    const t = line.match(/\btab\(\s*'([^']+)'/);
-    if (t && cur) {
+  bounds.forEach(b => {
+    const rest = ws.slice(b.after);
+    const next = rest.search(/workspace\(/);
+    const seg = next === -1 ? rest : rest.slice(0, next);
+    let idx = 0;
+    const tabRe = /\btab\(\s*'([^']+)'/g;
+    let tm;
+    while ((tm = tabRe.exec(seg)) !== null) {
       tabs.push({
-        key: `${cur}?workspace_tab=${t[1]}`,
-        path: cur,
-        tabKey: t[1],
+        key: `${b.path}?workspace_tab=${tm[1]}`,
+        path: b.path,
+        tabKey: tm[1],
         isDefault: idx === 0,
       });
       idx++;
     }
-  }
+  });
   return tabs;
+}
+
+/** 解析遍历矩阵注册表 WORKSPACE_TAB_KEYS，供权限门证据链比对 */
+function collectRegistryTabKeys(config) {
+  const mk = config.indexOf('WORKSPACE_TAB_KEYS');
+  const me = config.indexOf('};', mk);
+  const out = [];
+  if (mk === -1 || me === -1) return out;
+  const entryRe = /'([^']+)':\s*\[([\s\S]*?)\]/g;
+  let em;
+  while ((em = entryRe.exec(config.slice(mk, me))) !== null) {
+    for (const km of em[2].matchAll(/'([^']+)'/g)) out.push({ path: em[1], key: km[1] });
+  }
+  return out;
+}
+
+/**
+ * 权限门覆盖的权威事实来源：44-role-matrix 数据驱动遍历 TRAVERSAL_MODULES，
+ * 对每个 module 做三分支可达性实测（含 403/被拒守卫拦截断言）。门禁按 spec 文本
+ * 归因取不到这种数据驱动覆盖；证据链完整时（矩阵遍历全量注册表 + 注册表与
+ * workspaces.ts tab 全集逐项一致）认定全部 tab 权限门已覆盖。任一环断裂 →
+ * 回退逐 tab 文本判定，不静默放行。
+ */
+function traversalMatrixPermissionEvidence() {
+  let matrix, config;
+  try {
+    matrix = readFileSync(path.join(FRONTEND, 'e2e/traversal/44-role-matrix.spec.ts'), 'utf8');
+    config = readFileSync(path.join(FRONTEND, 'e2e/traversal/modules.config.ts'), 'utf8');
+  } catch {
+    return false;
+  }
+  if (!/for\s*\(\s*const\s+\w+\s+of\s+TRAVERSAL_MODULES\s*\)/.test(matrix)) return false;
+  if (!/403|被拒|forbidden|无权限/.test(matrix)) return false;
+  const registry = collectRegistryTabKeys(config);
+  const tabs = collectWorkspaceTabs();
+  if (registry.length === 0 || registry.length !== tabs.length) return false;
+  const regSet = new Set(registry.map(t => `${t.path} ${t.key}`));
+  return tabs.every(t => regSet.has(`${t.path} ${t.tabKey}`));
 }
 
 /** 元素层库存：每个 tab 命中的交互维度；permissionGate 未命中 = 底线缺口（无豁免） */
@@ -284,6 +328,7 @@ function elementInventory() {
   const specs = walk(path.join(FRONTEND, 'e2e'), [], p => p.endsWith('.spec.ts'));
   const specTexts = specs.map(p => readFileSync(p, 'utf8'));
   const tabs = collectWorkspaceTabs();
+  const matrixPermission = traversalMatrixPermissionEvidence();
   const detail = tabs.map(t => {
     const hit = specTexts.filter(text =>
       t.isDefault
@@ -292,7 +337,9 @@ function elementInventory() {
     );
     const dims = {};
     for (const [dim, pats] of Object.entries(ELEMENT_INTERACTION_PATTERNS)) {
-      dims[dim] = hit.some(text => pats.some(re => re.test(text)));
+      dims[dim] =
+        (dim === 'permissionGate' && matrixPermission) ||
+        hit.some(text => pats.some(re => re.test(text)));
     }
     return { key: t.key, ...dims };
   });
