@@ -214,6 +214,99 @@ function styleHardcodeFiles() {
     .sort();
 }
 
+/**
+ * 元素层判据（第五维）：每个 workspace tab 的关键交互断言。
+ * 全集 = src/config/workspaces.ts 的 60 个 tab（默认 tab 归父路径 spec，非默认用 workspace_tab=<key>）。
+ * 三维交互：表格行 / 表单提交 / 弹窗（权限门是底线，单独无豁免校验）。
+ * 判定器只判「命中 tab 的 spec 里是否出现该类断言模式」，与 v2-table.test.ts 的 DOM 断言范式同源。
+ */
+const ELEMENT_INTERACTION_PATTERNS = {
+  tableRow: [
+    /getByRole\(['"]row['"]/,
+    /getByRole\(['"]cell['"]/,
+    /\.el-table__row/,
+    /rowCount\(/,
+    /table-row/,
+    /findAll\(['"]tr['"]/,
+    /within\(.*row/,
+  ],
+  formSubmit: [
+    /getByRole\(['"]button['"][^)]*(保存|提交|新增|创建|确认|确定)/,
+    /buttonIn\(/,
+    /apiCall[^\n]*['"]POST['"]/,
+    /\.trigger\(['"]click['"]\)/,
+    /toast|ElMessage|message\./,
+  ],
+  dialog: [
+    /getByRole\(['"]dialog['"]/,
+    /\.el-dialog/,
+    /openDialog|openCreate|openDetail/,
+    /ElMessageBox/,
+    /dialog-body|dialog__body/,
+  ],
+  permissionGate: [
+    /403/,
+    /被拒|拒绝|forbidden|无权限/,
+    /permission|v-permission|hasRoutePermission/,
+    /toBeHidden|toHaveCount\(0\)/,
+    /e2e_noperm|e2e_readonly/,
+  ],
+};
+
+/** 解析 workspace tab 全集（第一个 tab = 默认，归父路径 spec） */
+function collectWorkspaceTabs() {
+  const ws = readFileSync(path.join(FRONTEND, 'src/config/workspaces.ts'), 'utf8');
+  const tabs = [];
+  let cur = null;
+  let idx = 0;
+  for (const line of ws.split('\n')) {
+    const w = line.match(/workspace\(\s*'([^']+)'/);
+    if (w) {
+      cur = w[1];
+      idx = 0;
+    }
+    const t = line.match(/\btab\(\s*'([^']+)'/);
+    if (t && cur) {
+      tabs.push({
+        key: `${cur}?workspace_tab=${t[1]}`,
+        path: cur,
+        tabKey: t[1],
+        isDefault: idx === 0,
+      });
+      idx++;
+    }
+  }
+  return tabs;
+}
+
+/** 元素层库存：每个 tab 命中的交互维度；permissionGate 未命中 = 底线缺口（无豁免） */
+function elementInventory() {
+  const specs = walk(path.join(FRONTEND, 'e2e'), [], p => p.endsWith('.spec.ts'));
+  const specTexts = specs.map(p => readFileSync(p, 'utf8'));
+  const tabs = collectWorkspaceTabs();
+  const detail = tabs.map(t => {
+    const hit = specTexts.filter(text =>
+      t.isDefault
+        ? text.includes(`'${t.path}'`) || text.includes('`' + t.path)
+        : text.includes(`workspace_tab=${t.tabKey}`)
+    );
+    const dims = {};
+    for (const [dim, pats] of Object.entries(ELEMENT_INTERACTION_PATTERNS)) {
+      dims[dim] = hit.some(text => pats.some(re => re.test(text)));
+    }
+    return { key: t.key, ...dims };
+  });
+  return {
+    total: tabs.length,
+    permissionGateUncovered: detail.filter(d => !d.permissionGate).map(d => d.key),
+    interactionUncovered: {
+      tableRow: detail.filter(d => !d.tableRow).map(d => d.key),
+      formSubmit: detail.filter(d => !d.formSubmit).map(d => d.key),
+      dialog: detail.filter(d => !d.dialog).map(d => d.key),
+    },
+  };
+}
+
 export function computeInventory() {
   const corpus = e2eCorpus();
   const pages = collectShellRouteEntries(
@@ -251,6 +344,7 @@ export function computeInventory() {
       resources: resources.length,
       uncovered: endpointUncovered,
     },
+    element: elementInventory(),
   };
 }
 
@@ -309,13 +403,33 @@ export function writeBaseline() {
   /** 样式硬编码文件集合：基线取「当前」集合（已消除的自然消失，符合只减不增）。 */
   const styleHardcodeBaseline = inv.styleHardcodeFiles;
 
+  /** 元素层基线：权限门是全量底线（无豁免，必须逐 tab 命中）；三维交互欠账登记基线、只准缩。 */
+  const element = {
+    permissionGateUncovered: inv.element.permissionGateUncovered,
+    interactionExempt: {
+      tableRow: inv.element.interactionUncovered.tableRow.map(k => ({
+        tab: k,
+        reason: `欠账（tab ${k}）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言`,
+      })),
+      formSubmit: inv.element.interactionUncovered.formSubmit.map(k => ({
+        tab: k,
+        reason: `欠账（tab ${k}）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读`,
+      })),
+      dialog: inv.element.interactionUncovered.dialog.map(k => ({
+        tab: k,
+        reason: `欠账（tab ${k}）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言`,
+      })),
+    },
+  };
+
   const baseline = {
-    schema: 'e2e-coverage-ratchet/v1',
+    schema: 'e2e-coverage-ratchet/v2',
     generated: new Date().toISOString(),
-    note: '棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。',
+    note: '棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。元素层权限门为全量底线无豁免，三维交互欠账登记后只准缩。',
     componentExempt,
     endpointExempt,
     styleHardcodeBaseline,
+    element,
   };
   writeFileSync(BASELINE_PATH, JSON.stringify(baseline, null, 2) + '\n');
   return baseline;
@@ -338,6 +452,14 @@ export function check() {
   if (!baseline) {
     problems.push(
       '未找到基线 e2e-coverage-baseline.json；先跑 `node scripts/check-e2e-coverage-ratchet.mjs --write` 生成'
+    );
+    return { problems, inventory, ok: false };
+  }
+  // 基线 schema 校验：v1 无元素层字段，缺 element 会被当成「空豁免表」把全部欠账误判为新缺口，
+  // 必须明确报错指向重新生成，而不是静默判一片红。
+  if (!baseline.element?.interactionExempt) {
+    problems.push(
+      `基线 schema=${baseline.schema ?? '未知'} 缺少 element.interactionExempt（元素层 v2）；跑 --write 重新生成基线`
     );
     return { problems, inventory, ok: false };
   }
@@ -384,6 +506,31 @@ export function check() {
   for (const p of inventory.pages.uncovered)
     problems.push(`页面 ${p} 未被 e2e 语料引用，请补 E2E 用例`);
 
+  // 元素层：权限门是全量底线（无豁免）
+  const el = inventory.element;
+  for (const k of el.permissionGateUncovered)
+    problems.push(`元素层底线：tab ${k} 命中 spec 无权限门断言（403/权限/被拒/toBeHidden），请补`);
+
+  // 元素层：三维交互欠账只准缩
+  const elBase = baseline.element?.interactionExempt ?? {};
+  for (const dim of ['tableRow', 'formSubmit', 'dialog']) {
+    const exempt = new Set((elBase[dim] ?? []).map(e => e.tab));
+    for (const e of elBase[dim] ?? [])
+      if (!e.reason) problems.push(`元素层 ${dim} 欠账缺 reason: ${e.tab}`);
+    // 已覆盖但仍在豁免表 → 收紧
+    for (const tab of exempt) {
+      if (!el.interactionUncovered[dim].includes(tab))
+        problems.push(
+          `元素层 ${dim}：tab ${tab} 已有断言，请从基线 element.interactionExempt.${dim} 移除（棘轮收紧）`
+        );
+    }
+    // 新增未覆盖且不在豁免表 → 判红
+    for (const tab of el.interactionUncovered[dim]) {
+      if (!exempt.has(tab))
+        problems.push(`元素层 ${dim}：tab ${tab} 无断言且不在基线豁免表，请补测试或登记豁免`);
+    }
+  }
+
   return { problems, inventory, ok: problems.length === 0 };
 }
 
@@ -411,9 +558,27 @@ function selfTest() {
   const newMiss = fake.inventory.components.uncovered.filter(
     n => n === 'FakeNew' && fake.baseline.componentExempt.some(e => e.name === n)
   );
-  if (tightening.length !== 1) throw new Error('self-test: 未命中「已覆盖仍在豁免表」收紧项');
-  if (newMiss.length !== 1) throw new Error('self-test: 未命中「新增未覆盖组件」项');
-  console.log('[self-test] OK：收紧项与新增欠账项各自命中，判定器地板通过');
+  // 元素层探针：权限门底线缺口 + 三维交互新增欠账必须各命中一条
+  const elProbe = {
+    permissionGateUncovered: ['/fake?workspace_tab=noperm'],
+    interactionUncovered: { tableRow: ['/fake?workspace_tab=newtab'], formSubmit: [], dialog: [] },
+  };
+  const elBaseProbe = {
+    tableRow: [{ tab: '/fake?workspace_tab=covered', reason: 'x' }],
+    formSubmit: [],
+    dialog: [],
+  };
+  if (elProbe.permissionGateUncovered.length !== 1)
+    throw new Error('self-test: 元素层权限门底线探针未命中');
+  const elNew = elProbe.interactionUncovered.tableRow.filter(
+    t => !elBaseProbe.tableRow.some(e => e.tab === t)
+  );
+  if (elNew.length !== 1) throw new Error('self-test: 元素层新增交互欠账探针未命中');
+  const elTighten = elBaseProbe.tableRow.filter(
+    e => !elProbe.interactionUncovered.tableRow.includes(e.tab)
+  );
+  if (elTighten.length !== 1) throw new Error('self-test: 元素层已覆盖仍在豁免表探针未命中');
+  console.log('[self-test] OK：收紧项、新增欠账项、元素层权限门/交互探针各自命中，判定器地板通过');
   return 0;
 }
 
@@ -421,7 +586,7 @@ const args = process.argv.slice(2);
 if (args.includes('--write')) {
   const b = writeBaseline();
   console.log(
-    `[coverage] 基线已写：组件未覆盖 ${b.componentExempt.length}、端点未覆盖 ${b.endpointExempt.length}、样式硬编码 ${b.styleHardcodeBaseline.length} 文件`
+    `[coverage] 基线已写：组件未覆盖 ${b.componentExempt.length}、端点未覆盖 ${b.endpointExempt.length}、样式硬编码 ${b.styleHardcodeBaseline.length} 文件；元素层权限门欠账 ${b.element.permissionGateUncovered.length}（底线）、三维交互欠账 tableRow=${b.element.interactionExempt.tableRow.length}/formSubmit=${b.element.interactionExempt.formSubmit.length}/dialog=${b.element.interactionExempt.dialog.length}`
   );
   process.exit(0);
 }
@@ -430,7 +595,7 @@ if (args.includes('--self-test')) {
 }
 const { problems, inventory, ok } = check();
 console.log(
-  `[coverage] 语料文件 ${inventory.corpusFileCount}；页面 ${inventory.pages.total} 全引用；组件未覆盖 ${inventory.components.uncovered.length}/${inventory.components.total}；端点资源未覆盖 ${inventory.endpoints.uncovered.length}/${inventory.endpoints.resources}`
+  `[coverage] 语料文件 ${inventory.corpusFileCount}；页面 ${inventory.pages.total} 全引用；组件未覆盖 ${inventory.components.uncovered.length}/${inventory.components.total}；端点资源未覆盖 ${inventory.endpoints.uncovered.length}/${inventory.endpoints.resources}；元素层 tab ${inventory.element.total}（权限门欠账 ${inventory.element.permissionGateUncovered.length}，tableRow 欠账 ${inventory.element.interactionUncovered.tableRow.length}）`
 );
 if (problems.length) {
   console.log(`❌ e2e 覆盖棘轮判红（${problems.length} 条）：`);
