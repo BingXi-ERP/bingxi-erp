@@ -30,12 +30,18 @@
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.inventoryTotal') }}</div>
             <div class="stat-value">
-              {{ formatNumber(stats.inventory_weight_kg) }}
-              <span class="stat-unit">{{ t('dashboard.stat.inventoryWeightUnit') }}</span>
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else>
+                {{ formatNumber(stats.inventory_weight_kg) }}
+                <span class="stat-unit">{{ t('dashboard.stat.inventoryWeightUnit') }}</span>
+              </template>
             </div>
             <div class="stat-sub">
-              ≈ {{ formatNumber(stats.inventory_total) }}
-              {{ t('dashboard.stat.inventoryLengthUnit') }}
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else
+                >≈ {{ formatNumber(stats.inventory_total) }}
+                {{ t('dashboard.stat.inventoryLengthUnit') }}</template
+              >
             </div>
           </div>
         </div>
@@ -49,7 +55,10 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.monthOrders') }}</div>
-            <div class="stat-value">{{ stats.total_orders }}</div>
+            <div class="stat-value">
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else>{{ stats.total_orders }}</template>
+            </div>
           </div>
         </div>
       </el-card>
@@ -97,7 +106,10 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.pendingOrders') }}</div>
-            <div class="stat-value">{{ stats.pending_orders }}</div>
+            <div class="stat-value">
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else>{{ stats.pending_orders }}</template>
+            </div>
           </div>
         </div>
       </el-card>
@@ -110,7 +122,10 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.lowStockAlert') }}</div>
-            <div class="stat-value">{{ stats.low_stock_count }}</div>
+            <div class="stat-value">
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else>{{ stats.low_stock_count }}</template>
+            </div>
           </div>
         </div>
       </el-card>
@@ -123,7 +138,10 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.monthSales') }}</div>
-            <div class="stat-value">{{ formatCurrency(stats.monthly_sales) }}</div>
+            <div class="stat-value">
+              <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
+              <template v-else>{{ formatCurrency(stats.monthly_sales) }}</template>
+            </div>
           </div>
         </div>
       </el-card>
