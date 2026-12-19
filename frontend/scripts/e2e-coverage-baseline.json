@@ -1,6 +1,6 @@
 {
   "schema": "e2e-coverage-ratchet/v2",
-  "generated": "2026-12-19T04:11:49.051Z",
+  "generated": "2026-12-19T09:31:14.110Z",
   "note": "棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。元素层权限门为全量底线无豁免，三维交互欠账登记后只准缩。",
   "componentExempt": [
     {
@@ -114,154 +114,12 @@
   "element": {
     "permissionGateUncovered": [],
     "interactionExempt": {
-      "tableRow": [
-        {
-          "tab": "/customer?workspace_tab=pool",
-          "reason": "欠账（tab /customer?workspace_tab=pool）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/color-cards/list?workspace_tab=sales-price",
-          "reason": "欠账（tab /color-cards/list?workspace_tab=sales-price）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/sales-analysis?workspace_tab=main",
-          "reason": "欠账（tab /sales-analysis?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/production?workspace_tab=capacity",
-          "reason": "欠账（tab /production?workspace_tab=capacity）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/production?workspace_tab=scheduling",
-          "reason": "欠账（tab /production?workspace_tab=scheduling）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/production?workspace_tab=gantt",
-          "reason": "欠账（tab /production?workspace_tab=gantt）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/dye-batch?workspace_tab=lab-dip",
-          "reason": "欠账（tab /dye-batch?workspace_tab=lab-dip）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/dye-batch?workspace_tab=flow-cards",
-          "reason": "欠账（tab /dye-batch?workspace_tab=flow-cards）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/wage?workspace_tab=main",
-          "reason": "欠账（tab /wage?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/logistics?workspace_tab=main",
-          "reason": "欠账（tab /logistics?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/fixed-assets?workspace_tab=assets",
-          "reason": "欠账（tab /fixed-assets?workspace_tab=assets）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/fixed-assets?workspace_tab=fund",
-          "reason": "欠账（tab /fixed-assets?workspace_tab=fund）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/fixed-assets?workspace_tab=budget",
-          "reason": "欠账（tab /fixed-assets?workspace_tab=budget）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/fixed-assets?workspace_tab=cost",
-          "reason": "欠账（tab /fixed-assets?workspace_tab=cost）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/bpm?workspace_tab=approval",
-          "reason": "欠账（tab /bpm?workspace_tab=approval）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/ai-extend?workspace_tab=overview",
-          "reason": "欠账（tab /ai-extend?workspace_tab=overview）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/users?workspace_tab=security",
-          "reason": "欠账（tab /users?workspace_tab=security）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/notification?workspace_tab=email",
-          "reason": "欠账（tab /notification?workspace_tab=email）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/notification?workspace_tab=api-gateway",
-          "reason": "欠账（tab /notification?workspace_tab=api-gateway）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/notification?workspace_tab=import",
-          "reason": "欠账（tab /notification?workspace_tab=import）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/system-update?workspace_tab=failover",
-          "reason": "欠账（tab /system-update?workspace_tab=failover）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/advanced?workspace_tab=main",
-          "reason": "欠账（tab /advanced?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        }
-      ],
-      "formSubmit": [
-        {
-          "tab": "/color-cards/list?workspace_tab=sales-price",
-          "reason": "欠账（tab /color-cards/list?workspace_tab=sales-price）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/production?workspace_tab=capacity",
-          "reason": "欠账（tab /production?workspace_tab=capacity）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/production?workspace_tab=scheduling",
-          "reason": "欠账（tab /production?workspace_tab=scheduling）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/production?workspace_tab=gantt",
-          "reason": "欠账（tab /production?workspace_tab=gantt）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/wage?workspace_tab=main",
-          "reason": "欠账（tab /wage?workspace_tab=main）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/fixed-assets?workspace_tab=fund",
-          "reason": "欠账（tab /fixed-assets?workspace_tab=fund）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/fixed-assets?workspace_tab=budget",
-          "reason": "欠账（tab /fixed-assets?workspace_tab=budget）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/fixed-assets?workspace_tab=cost",
-          "reason": "欠账（tab /fixed-assets?workspace_tab=cost）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/fixed-assets?workspace_tab=currency",
-          "reason": "欠账（tab /fixed-assets?workspace_tab=currency）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        }
-      ],
+      "tableRow": [],
+      "formSubmit": [],
       "dialog": [
         {
           "tab": "/dashboard?workspace_tab=main",
-          "reason": "欠账（tab /dashboard?workspace_tab=main）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
-        },
-        {
-          "tab": "/color-cards/list?workspace_tab=cards",
-          "reason": "欠账（tab /color-cards/list?workspace_tab=cards）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
-        },
-        {
-          "tab": "/dye-batch?workspace_tab=lab-dip",
-          "reason": "欠账（tab /dye-batch?workspace_tab=lab-dip）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
-        },
-        {
-          "tab": "/wage?workspace_tab=main",
-          "reason": "欠账（tab /wage?workspace_tab=main）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
-        },
-        {
-          "tab": "/advanced?workspace_tab=main",
-          "reason": "欠账（tab /advanced?workspace_tab=main）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
+          "reason": "判据边界：Dashboard 页无 el-dialog/ElMessageBox 组件（src/views/Dashboard.vue 与 dashboard/components 均无），不应硬造弹窗断言"
         }
       ]
     }
