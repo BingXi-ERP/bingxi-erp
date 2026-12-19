@@ -395,16 +395,16 @@ async function onExpireOverdue() {
 const teamMembers = ref<Array<Record<string, unknown>>>([]);
 // 列清单固定（与 backend/src/models/customer_team_member.rs 的 Model 字段对齐）：
 // 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 与操作列。
-const TEAM_COLUMNS: ReadonlyArray<[string, string]> = [
-  ['customer_id', '客户'],
-  ['user_id', '用户'],
-  ['user_name', '用户名'],
-  ['team_role', '团队角色'],
-  ['is_active', '是否有效'],
-  ['joined_at', '加入时间'],
-  ['left_at', '离开时间'],
-  ['notes', '备注'],
-];
+const TEAM_COLUMNS = computed<ReadonlyArray<[string, string]>>(() => [
+  ['customer_id', t('customerCollab.teamColumns.customerId')],
+  ['user_id', t('customerCollab.teamColumns.userId')],
+  ['user_name', t('customerCollab.teamColumns.userName')],
+  ['team_role', t('customerCollab.teamColumns.teamRole')],
+  ['is_active', t('customerCollab.teamColumns.isActive')],
+  ['joined_at', t('customerCollab.teamColumns.joinedAt')],
+  ['left_at', t('customerCollab.teamColumns.leftAt')],
+  ['notes', t('customerCollab.teamColumns.notes')],
+]);
 // 工具栏查询条件手写录入文本模型（正整数由 numberInputRules 单源校验，消费点 Number() 归一）
 const teamQuery = reactive({ customer_id: '', user_id: '' });
 const teamQueryRef = ref<FormInstance>();

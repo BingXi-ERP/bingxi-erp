@@ -413,19 +413,19 @@ const envPeriod = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStar
 const dischargeRecords = ref<Array<Record<string, unknown>>>([]);
 // 列清单固定（与 backend/src/models/pollutant_discharge_record.rs 的 Model 字段对齐）：
 // 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 列。
-const DISCHARGE_COLUMNS: ReadonlyArray<[string, string]> = [
-  ['discharge_type', '排放类型'],
-  ['pollutant_name', '污染物'],
-  ['discharge_amount', '排放量'],
-  ['discharge_unit', '单位'],
-  ['concentration', '浓度'],
-  ['tax_unit_equivalent', '污染当量'],
-  ['tax_amount', '税额'],
-  ['period_year', '申报年'],
-  ['period_month', '申报月'],
-  ['monitoring_point', '监测点'],
-  ['remarks', '备注'],
-];
+const DISCHARGE_COLUMNS = computed<ReadonlyArray<[string, string]>>(() => [
+  ['discharge_type', t('environmentalTax.dischargeColumns.dischargeType')],
+  ['pollutant_name', t('environmentalTax.dischargeColumns.pollutantName')],
+  ['discharge_amount', t('environmentalTax.dischargeColumns.dischargeAmount')],
+  ['discharge_unit', t('environmentalTax.dischargeColumns.dischargeUnit')],
+  ['concentration', t('environmentalTax.dischargeColumns.concentration')],
+  ['tax_unit_equivalent', t('environmentalTax.dischargeColumns.taxUnitEquivalent')],
+  ['tax_amount', t('environmentalTax.dischargeColumns.taxAmount')],
+  ['period_year', t('environmentalTax.dischargeColumns.periodYear')],
+  ['period_month', t('environmentalTax.dischargeColumns.periodMonth')],
+  ['monitoring_point', t('environmentalTax.dischargeColumns.monitoringPoint')],
+  ['remarks', t('environmentalTax.dischargeColumns.remarks')],
+]);
 const loadingDischarge = ref(false);
 const generating = ref(false);
 const declarationResult = ref('');
