@@ -185,6 +185,11 @@ interface QuotationItemRow extends QuotationItemEditForm {
   product_id?: number;
   _colors?: Array<{ id: number; color_code?: string; color_name?: string }>;
   amount?: number;
+  /**
+   * 价格录入来源：用户最后在净价列还是含税列录入。
+   * 税率到达/变化时据此决定换算方向，避免用派生值覆盖用户刚录入的价格。
+   */
+  _priceSource?: 'net' | 'gross';
 }
 
 const { t } = useI18n({ useScope: 'global' });
@@ -217,6 +222,11 @@ const inflightProductFetches = new Map<number, Promise<Product | undefined>>();
  * 只允许每行最新一次选择的结果写回，旧请求结果丢弃，防止上一个产品的值晚到覆盖。
  */
 const rowChangeSeq = new WeakMap<QuotationItemRow, number>();
+/**
+ * 每行已同步的产品 id：回显回查与用户选中走同一条同步路径，按行记录已同步产品，
+ * 增删行导致数组下标位移不算产品变化，不会重复回查主档与色号。
+ */
+const currentProductId = new WeakMap<QuotationItemRow, number>();
 
 /** 创建一行空明细（unit/specification 由所选产品带出，创建时为空，不用兜底默认值掩盖） */
 function createBlankItem(): QuotationItemRow {
@@ -318,50 +328,67 @@ function masterText(value?: string | number | null, unit = ''): string {
   return unit ? `${value} ${unit}` : String(value);
 }
 
+/** 按产品加载色号到指定行；色号回查用独立序号槽，不与产品切换的行序号互抢 */
+const colorsSeq = new WeakMap<QuotationItemRow, number>();
+
 /** 按产品加载色号到指定行；行级序号防止快速换产品时旧请求覆盖新结果 */
-async function ensureRowColors(
-  row: QuotationItemRow,
-  productId: number,
-  seq: number
-): Promise<void> {
+async function ensureRowColors(row: QuotationItemRow, productId: number): Promise<void> {
+  const seq = (colorsSeq.get(row) ?? 0) + 1;
+  colorsSeq.set(row, seq);
   try {
     const res = await getProductColorList(productId);
-    if (rowChangeSeq.get(row) !== seq) return;
+    if (colorsSeq.get(row) !== seq) return;
     row._colors = res.data || [];
   } catch (error) {
-    if (rowChangeSeq.get(row) !== seq) return;
+    if (colorsSeq.get(row) !== seq) return;
     logAuxLoadFailure(t('quotations.itemEditor.colorLoadFailed'), error);
     row._colors = [];
   }
 }
 
-/** 产品变化时带出主档资料：先重置行上全部带出值，再按新产品回填；清空产品则全部置空 */
-async function handleProductChange(row: QuotationItemRow, productId: number | undefined) {
+/**
+ * 行与产品的同步：回查主档、回查色号，并按需回填单位与规格。
+ * applySnapshot=true 表示用户刚切换产品（单位与规格需按新产品重置回填）；
+ * false 表示回显已有 product_id 的行（单位与规格是已落库快照，只补显示缓存不回写）。
+ */
+async function syncRowProduct(
+  row: QuotationItemRow,
+  productId: number,
+  applySnapshot: boolean
+): Promise<void> {
   const seq = (rowChangeSeq.get(row) ?? 0) + 1;
   rowChangeSeq.set(row, seq);
+  currentProductId.set(row, productId);
+  const product = await ensureProduct(productId);
+  if (rowChangeSeq.get(row) !== seq) return;
+  if (applySnapshot) {
+    // 单位跟随产品交易单位：后端要求报价行 unit 逐字符等于 product.unit，不一致会 400。
+    // 产品无 unit（或主档回查失败）时据实置空并提示去产品主数据配置，绝不用默认值掩盖。
+    if (product?.unit) {
+      row.unit = product.unit;
+    } else {
+      ElMessage.warning(t('quotations.itemEditor.productUnitMissing'));
+    }
+    // 规格写入行对象 specification 字段（sales_quotation_items.specification 实列，随保存落库）：
+    // 选中即带出主档规格，带出后仍可按单编辑；清空/切换产品时按新产品重置
+    row.specification = product?.specification || '';
+  }
+  await ensureRowColors(row, productId);
+}
+
+/** 产品变化时带出主档资料：先重置行上全部带出值，再按新产品回填；清空产品则全部置空 */
+async function handleProductChange(row: QuotationItemRow, productId: number | undefined) {
   // 重置色号与本地色号列表，同时清掉单位与规格快照，杜绝残留上一个产品的数据
   row.color_id = undefined;
   row._colors = [];
   row.unit = '';
   row.specification = '';
   if (!productId) {
+    currentProductId.delete(row);
     emit('update:modelValue', [...props.modelValue]);
     return;
   }
-  const product = await ensureProduct(productId);
-  if (rowChangeSeq.get(row) !== seq) return;
-  // 单位跟随产品交易单位：后端要求报价行 unit 逐字符等于 product.unit，不一致会 400。
-  // 产品无 unit（或主档回查失败）时据实置空并提示去产品主数据配置，绝不用默认值掩盖。
-  if (product?.unit) {
-    row.unit = product.unit;
-  } else {
-    ElMessage.warning(t('quotations.itemEditor.productUnitMissing'));
-  }
-  // 规格写入行对象 specification 字段（sales_quotation_items.specification 实列，随保存落库）：
-  // 选中即带出主档规格，带出后仍可按单编辑；清空/切换产品时按新产品重置
-  row.specification = product?.specification || '';
-  // 直接修改 row（因为是父组件 v-model 持有的对象引用）
-  await ensureRowColors(row, productId, seq);
+  await syncRowProduct(row, productId, true);
   // 强制响应式：发出新数组
   emit('update:modelValue', [...props.modelValue]);
 }
@@ -374,6 +401,7 @@ function recalcTax(row: QuotationItemRow, unitPrice: number | undefined) {
   if (unitPrice === undefined || syncingPrice) return;
   syncingPrice = true;
   row.unit_price = unitPrice;
+  row._priceSource = 'net';
   row.unit_price_with_tax =
     props.taxRate === undefined ? 0 : +(unitPrice * (1 + props.taxRate / 100)).toFixed(2);
   syncingPrice = false;
@@ -384,6 +412,7 @@ function recalcNet(row: QuotationItemRow, priceWithTax: number | undefined) {
   if (priceWithTax === undefined || syncingPrice) return;
   syncingPrice = true;
   row.unit_price_with_tax = priceWithTax;
+  row._priceSource = 'gross';
   row.unit_price =
     props.taxRate === undefined || props.taxRate === -100
       ? 0
@@ -402,13 +431,21 @@ watch(
   { deep: true }
 );
 
-/** 单据税率变化后重算所有已填单价行的含税单价（先填价后填税率是常见顺序） */
+/**
+ * 单据税率变化后重算所有已填单价行的含税单价（先填价后填税率是常见顺序）。
+ * 换算方向按用户录入来源决定：含税列录入的按含税价反算净价，净价列录入的按净价正算含税价，
+ * 避免税率后到时用 0 净价把用户录入的含税价冲掉。
+ */
 watch(
   () => props.taxRate,
   () => {
-    props.modelValue.forEach((i: QuotationItemRow) => {
-      if (i.unit_price) {
-        recalcTax(i, i.unit_price);
+    props.modelValue.forEach((row: QuotationItemRow) => {
+      if (row._priceSource === 'gross') {
+        if (row.unit_price_with_tax) recalcNet(row, row.unit_price_with_tax);
+        return;
+      }
+      if (row.unit_price) {
+        recalcTax(row, row.unit_price);
       }
     });
   }
@@ -418,17 +455,19 @@ watch(
  * 编辑/复制回显的行已带 product_id：按 id 回查主档填充缓存，
  * 让只读带出列与下拉选中名称显示主档真值（只填充显示缓存，不重写行上已落库的 specification 快照）。
  * 色号列表同样按已选产品回查，否则 el-select 无选项时只能显示落库的 color_id 数字。
+ *
+ * 用户在行内选中产品时由 handleProductChange 走 syncRowProduct 完成同步并登记
+ * currentProductId，本 watcher 据此跳过，避免同一产品被回查两次、也避免回查序号
+ * 与用户选中流程抢同一槽位把选中产品的行判成过期而跳过 unit/specification 回填。
  */
 watch(
   () => props.modelValue.map(i => i.product_id),
-  ids => {
-    props.modelValue.forEach((row, idx) => {
-      const id = ids[idx];
+  () => {
+    props.modelValue.forEach((row: QuotationItemRow) => {
+      const id = row.product_id;
       if (!id) return;
-      const seq = (rowChangeSeq.get(row) ?? 0) + 1;
-      rowChangeSeq.set(row, seq);
-      void ensureProduct(id);
-      void ensureRowColors(row, id, seq);
+      if (currentProductId.get(row) === id) return;
+      void syncRowProduct(row, id, false);
     });
   },
   { immediate: true }
