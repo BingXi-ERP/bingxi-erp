@@ -2,8 +2,8 @@ use crate::container::AppState;
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 use axum::{
-    Json,
     extract::{Path, Query, State},
+    Json,
 };
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -66,6 +66,16 @@ pub struct TraceStageDetail {
     pub supplier_name: Option<String>,
     pub customer_name: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// 单据号五选一追溯参数
+#[allow(dead_code, reason = "反序列化输入字段")]
+#[derive(Debug, Deserialize)]
+pub struct ByBillTraceParams {
+    /// 单据类型：delivery_no / purchase_no / sales_no / waybill_no / customer_code
+    pub kind: String,
+    /// 单据号（客户编码时为 customer_code 值）
+    pub no: String,
 }
 
 /// 正向追溯参数
@@ -159,6 +169,62 @@ pub async fn get_trace_by_five_dimension(
 }
 
 /// 正向追溯
+/// 单据号五选一追溯（销售单号/出货单号/运单号/客户编码/采购单号）
+///
+/// 五类单号先解析为该批货的追溯链锚点，再返回完整链节点（含各环节）。
+/// 未命中返回 404，避免前端把空结果当"成功但无数据"。
+pub async fn trace_by_bill(
+    State(state): State<AppState>,
+    Query(params): Query<ByBillTraceParams>,
+) -> Result<Json<ApiResponse<TraceListResponse>>, AppError> {
+    let service = BusinessTraceService::new(state.db.clone());
+
+    let traces = service
+        .resolve_trace_by_bill(&params.kind, &params.no)
+        .await?;
+
+    if traces.is_empty() {
+        return Err(AppError::not_found(format!(
+            "未找到单据 {}={} 的追溯链",
+            params.kind, params.no
+        )));
+    }
+
+    let trace_responses: Vec<TraceChainResponse> = traces
+        .into_iter()
+        .map(|t| TraceChainResponse {
+            id: t.id,
+            trace_chain_id: t.trace_chain_id,
+            five_dimension_id: t.five_dimension_id,
+            product_id: t.product_id,
+            batch_no: t.batch_no,
+            color_no: t.color_no,
+            dye_lot_no: t.dye_lot_no,
+            grade: t.grade,
+            current_stage: t.current_stage,
+            current_bill_type: t.current_bill_type,
+            current_bill_no: t.current_bill_no,
+            quantity_meters: t.quantity_meters,
+            quantity_kg: t.quantity_kg,
+            warehouse_id: t.warehouse_id,
+            supplier_id: t.supplier_id,
+            customer_id: t.customer_id,
+            trace_status: t.trace_status,
+            created_at: t.created_at,
+        })
+        .collect();
+
+    let total = trace_responses.len() as u64;
+
+    Ok(Json(ApiResponse::success_with_message(
+        TraceListResponse {
+            traces: trace_responses,
+            total,
+        },
+        "单据号追溯完成",
+    )))
+}
+
 pub async fn forward_trace(
     State(state): State<AppState>,
     Query(params): Query<ForwardTraceParams>,

@@ -1,4 +1,4 @@
-# layers=8 endpoints=1854
+# layers=8 endpoints=1855
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -295,6 +295,7 @@ GET	/api/v1/erp/bulk-color-approvals/reminders/pending-configurable	bulk_color_a
 GET	/api/v1/erp/bulk-color-approvals/report	bulk_color_approval_handler::report	bulk_color_approval
 GET	/api/v1/erp/bulk-color-approvals/statistics	bulk_color_approval_handler::statistics	bulk_color_approval
 GET	/api/v1/erp/business-trace/backward	business_trace_handler::backward_trace	analytics
+GET	/api/v1/erp/business-trace/by-bill	business_trace_handler::trace_by_bill	analytics
 GET	/api/v1/erp/business-trace/five-dimension/*	business_trace_handler::get_trace_by_five_dimension	analytics
 GET	/api/v1/erp/business-trace/forward	business_trace_handler::forward_trace	analytics
 GET	/api/v1/erp/categories	product_category_handler::list	catalog

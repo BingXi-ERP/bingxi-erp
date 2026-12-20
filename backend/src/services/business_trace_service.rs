@@ -4,7 +4,10 @@ use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, Order, QueryFilter, Qu
 use serde_json::json;
 use std::sync::Arc;
 
-use crate::models::{business_trace_assist_link, business_trace_chain, business_trace_snapshot};
+use crate::models::{
+    business_trace_assist_link, business_trace_chain, business_trace_snapshot, customer,
+    logistics_waybill, purchase_order, purchase_receipt, sales_delivery, sales_order,
+};
 use crate::utils::error::AppError;
 
 /// 业务追溯服务
@@ -101,6 +104,201 @@ impl BusinessTraceService {
         Ok(all_traces)
     }
 
+    /// 五维追溯·单据号五选一解析：把单据号解析为该批货关联的完整追溯链。
+    ///
+    /// 五类单号 → 链锚点映射：
+    /// - delivery_no（出货单号）：直查链 SALES_DELIVERY 节点；
+    /// - purchase_no（采购单号）：purchase_orders.order_no → 其收货单 order_id → 链 PURCHASE_RECEIPT
+    ///   节点（链里 current_bill_no 存的是收货单号 receipt_no，不是采购单号）；
+    /// - sales_no（销售单号）：sales_orders.order_no → 出货单 order_id → 链 SALES_DELIVERY 节点；
+    /// - waybill_no（运单号）：logistics_waybills.tracking_number → order_id+order_type →
+    ///   销售走 sales_delivery / 采购走 purchase_receipt → 链节点；
+    /// - customer_code（客户编码）：customers.customer_code → customer_id → 该客户所有 SALES_DELIVERY 节点。
+    ///
+    /// 锚点按 five_dimension_id 去重后逐链取完整节点（复用 find_trace_chain_by_five_dimension）。
+    /// 找不到返回空 Vec，由调用方转 404。
+    pub async fn resolve_trace_by_bill(
+        &self,
+        bill_kind: &str,
+        bill_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let anchors: Vec<business_trace_chain::Model> = match bill_kind {
+            "delivery_no" => self.anchors_by_delivery_no(bill_no).await?,
+            "purchase_no" => self.anchors_by_purchase_no(bill_no).await?,
+            "sales_no" => self.anchors_by_sales_no(bill_no).await?,
+            "waybill_no" => self.anchors_by_waybill_no(bill_no).await?,
+            "customer_code" => self.anchors_by_customer_code(bill_no).await?,
+            other => {
+                return Err(AppError::validation_displayable(format!(
+                    "不支持的单据类型：{}（可选 delivery_no / purchase_no / sales_no / waybill_no / customer_code）",
+                    other
+                )));
+            }
+        };
+
+        let mut dim_ids: Vec<String> = anchors
+            .iter()
+            .map(|a| a.five_dimension_id.clone())
+            .collect();
+        dim_ids.sort();
+        dim_ids.dedup();
+        let mut result: Vec<business_trace_chain::Model> = Vec::new();
+        for dim in dim_ids {
+            let chain = self.find_trace_chain_by_five_dimension(&dim).await?;
+            result.extend(chain);
+        }
+        result.sort_by_key(|a| a.created_at);
+        Ok(result)
+    }
+
+    /// 出货单号直查链 SALES_DELIVERY 节点。
+    async fn anchors_by_delivery_no(
+        &self,
+        delivery_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("SALES_DELIVERY"))
+            .filter(business_trace_chain::Column::CurrentBillNo.eq(delivery_no))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 采购单号 → 收货单 order_id 集合 → 链 PURCHASE_RECEIPT 节点。
+    async fn anchors_by_purchase_no(
+        &self,
+        purchase_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let po = purchase_order::Entity::find()
+            .filter(purchase_order::Column::OrderNo.eq(purchase_no))
+            .one(&*self.db)
+            .await?;
+        let po = match po {
+            Some(p) => p,
+            None => return Ok(Vec::new()),
+        };
+        let receipts = purchase_receipt::Entity::find()
+            .filter(purchase_receipt::Column::OrderId.eq(po.id))
+            .all(&*self.db)
+            .await?;
+        let receipt_nos: Vec<String> = receipts.into_iter().map(|r| r.receipt_no).collect();
+        if receipt_nos.is_empty() {
+            return Ok(Vec::new());
+        }
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("PURCHASE_RECEIPT"))
+            .filter(business_trace_chain::Column::CurrentBillNo.is_in(receipt_nos))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 销售单号 → 出货单 order_id 集合 → 链 SALES_DELIVERY 节点。
+    async fn anchors_by_sales_no(
+        &self,
+        sales_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let so = sales_order::Entity::find()
+            .filter(sales_order::Column::OrderNo.eq(sales_no))
+            .one(&*self.db)
+            .await?;
+        let so = match so {
+            Some(s) => s,
+            None => return Ok(Vec::new()),
+        };
+        let deliveries = sales_delivery::Entity::find()
+            .filter(sales_delivery::Column::OrderId.eq(so.id))
+            .all(&*self.db)
+            .await?;
+        let delivery_nos: Vec<String> = deliveries.into_iter().map(|d| d.delivery_no).collect();
+        if delivery_nos.is_empty() {
+            return Ok(Vec::new());
+        }
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("SALES_DELIVERY"))
+            .filter(business_trace_chain::Column::CurrentBillNo.is_in(delivery_nos))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 运单号 → order_id+order_type → 销售走 delivery / 采购走 receipt → 链节点。
+    async fn anchors_by_waybill_no(
+        &self,
+        waybill_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let waybills = logistics_waybill::Entity::find()
+            .filter(logistics_waybill::Column::TrackingNumber.eq(waybill_no))
+            .all(&*self.db)
+            .await?;
+        let mut result: Vec<business_trace_chain::Model> = Vec::new();
+        for wb in waybills {
+            match wb.order_type.as_deref() {
+                Some("sales_order") => {
+                    let dels = sales_delivery::Entity::find()
+                        .filter(sales_delivery::Column::OrderId.eq(wb.order_id))
+                        .all(&*self.db)
+                        .await?;
+                    let nos: Vec<String> = dels.into_iter().map(|d| d.delivery_no).collect();
+                    if !nos.is_empty() {
+                        result.extend(
+                            business_trace_chain::Entity::find()
+                                .filter(
+                                    business_trace_chain::Column::CurrentBillType
+                                        .eq("SALES_DELIVERY"),
+                                )
+                                .filter(business_trace_chain::Column::CurrentBillNo.is_in(nos))
+                                .all(&*self.db)
+                                .await?,
+                        );
+                    }
+                }
+                Some("purchase_order") => {
+                    let receipts = purchase_receipt::Entity::find()
+                        .filter(purchase_receipt::Column::OrderId.eq(wb.order_id))
+                        .all(&*self.db)
+                        .await?;
+                    let nos: Vec<String> = receipts.into_iter().map(|r| r.receipt_no).collect();
+                    if !nos.is_empty() {
+                        result.extend(
+                            business_trace_chain::Entity::find()
+                                .filter(
+                                    business_trace_chain::Column::CurrentBillType
+                                        .eq("PURCHASE_RECEIPT"),
+                                )
+                                .filter(business_trace_chain::Column::CurrentBillNo.is_in(nos))
+                                .all(&*self.db)
+                                .await?,
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(result)
+    }
+
+    /// 客户编码 → customer_id → 该客户所有 SALES_DELIVERY 链节点。
+    async fn anchors_by_customer_code(
+        &self,
+        customer_code: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let cust = customer::Entity::find()
+            .filter(customer::Column::CustomerCode.eq(customer_code))
+            .one(&*self.db)
+            .await?;
+        let cust = match cust {
+            Some(c) => c,
+            None => return Ok(Vec::new()),
+        };
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("SALES_DELIVERY"))
+            .filter(business_trace_chain::Column::CustomerId.eq(cust.id))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
     /// 创建追溯快照
     pub async fn create_snapshot(
         &self,
@@ -170,21 +368,19 @@ impl BusinessTraceService {
 
     /// 构建追溯路径 JSON（stage/bill_type/bill_no/quantity_meters/warehouse_id/created_at）
     fn build_trace_path(traces: &[business_trace_chain::Model]) -> serde_json::Value {
-        json!(
-            traces
-                .iter()
-                .map(|t| {
-                    json!({
-                        "stage": t.current_stage,
-                        "bill_type": t.current_bill_type,
-                        "bill_no": t.current_bill_no,
-                        "quantity_meters": t.quantity_meters.to_string(),
-                        "warehouse_id": t.warehouse_id,
-                        "created_at": t.created_at
-                    })
+        json!(traces
+            .iter()
+            .map(|t| {
+                json!({
+                    "stage": t.current_stage,
+                    "bill_type": t.current_bill_type,
+                    "bill_no": t.current_bill_no,
+                    "quantity_meters": t.quantity_meters.to_string(),
+                    "warehouse_id": t.warehouse_id,
+                    "created_at": t.created_at
                 })
-                .collect::<Vec<_>>()
-        )
+            })
+            .collect::<Vec<_>>())
     }
 
     /// 构建追溯快照 ActiveModel（聚合首/末环节信息与供应商/客户名称）

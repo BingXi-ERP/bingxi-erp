@@ -424,6 +424,8 @@ impl MigratorTrait for Migrator {
             // 已取消应付发票存量 unpaid_amount 清零（BUG-008），链尾独立域
             // （ap_invoice 由 business 域先建；并入已应用域在复用库上会被整体跳过）
             Box::new(domain::ap_cancelled_unpaid_reset::Migration),
+            // 业务追溯链按业务单号检索索引（五单号五选一正反查），链尾独立域
+            Box::new(domain::business_trace_bill_index::Migration),
         ]
     }
 }

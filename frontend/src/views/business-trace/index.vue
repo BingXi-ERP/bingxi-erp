@@ -17,6 +17,8 @@ import {
   ElSteps,
   ElStep,
   ElResult,
+  ElSelect,
+  ElOption,
 } from 'element-plus';
 import NumericInput from '@/components/NumericInput.vue';
 import { Search, ArrowRightBold, ArrowLeftBold, Camera } from '@element-plus/icons-vue';
@@ -25,6 +27,7 @@ import {
   forwardTrace,
   backwardTrace,
   createTraceSnapshot,
+  traceByBill,
   type FullTraceChainResponse,
   type TraceChainResponse,
 } from '@/api/business-trace';
@@ -37,7 +40,7 @@ const { width } = useBreakpoint();
 // 竖屏下三列描述挤压换行、横向步骤条溢出，统一切单列与纵向步骤
 const isNarrow = computed(() => width.value < 768);
 
-const traceMode = ref<'five_dimension' | 'forward' | 'backward'>('five_dimension');
+const traceMode = ref<'five_dimension' | 'forward' | 'backward' | 'by_bill'>('five_dimension');
 const fiveDimensionId = ref('');
 const traceResult = ref<FullTraceChainResponse | null>(null);
 const forwardResult = ref<TraceChainResponse[]>([]);
@@ -54,6 +57,31 @@ const backwardForm = ref({
   customer_id: 0,
   batch_no: '',
 });
+
+const byBillForm = ref<{
+  kind: 'delivery_no' | 'purchase_no' | 'sales_no' | 'waybill_no' | 'customer_code';
+  no: string;
+}>({ kind: 'delivery_no', no: '' });
+const byBillResult = ref<TraceChainResponse[]>([]);
+
+/** 单据号五选一追溯：销售单/出货单/运单/客户编码/采购单任一 → 完整链节点 */
+const handleByBillTrace = async () => {
+  if (!byBillForm.value.no.trim()) return;
+  loading.value = true;
+  try {
+    const res = (await traceByBill({
+      kind: byBillForm.value.kind,
+      no: byBillForm.value.no.trim(),
+    })) as { data?: { traces?: TraceChainResponse[] } };
+    byBillResult.value = res.data?.traces || [];
+  } catch (e: unknown) {
+    byBillResult.value = [];
+    const err = e as { message?: string };
+    ElMessage.error(err.message || t('businessTrace.byBill.traceFailed'));
+  } finally {
+    loading.value = false;
+  }
+};
 
 const stageStatusMap: Record<string, '' | 'error' | 'success' | 'process' | 'finish' | 'wait'> = {
   PURCHASE_RECEIPT: 'success',
@@ -482,6 +510,93 @@ const handleCreateSnapshot = async () => {
           :title="$t('businessTrace.empty.queryTitle')"
           :sub-title="$t('businessTrace.empty.backwardSubTitle')"
         />
+      </ElTabPane>
+      <ElTabPane :label="$t('businessTrace.tab.byBill')" name="by_bill">
+        <ElCard :header="$t('businessTrace.card.byBill')" class="trace-card">
+          <ElForm
+            :model="byBillForm"
+            label-width="110px"
+            :aria-label="$t('businessTrace.byBill.title')"
+          >
+            <ElRow :gutter="20">
+              <ElCol :span="6">
+                <ElFormItem :label="$t('businessTrace.byBill.kindLabel')">
+                  <ElSelect v-model="byBillForm.kind" style="width: 100%">
+                    <ElOption
+                      :label="$t('businessTrace.byBill.kindDeliveryNo')"
+                      value="delivery_no"
+                    />
+                    <ElOption :label="$t('businessTrace.byBill.kindSalesNo')" value="sales_no" />
+                    <ElOption
+                      :label="$t('businessTrace.byBill.kindWaybillNo')"
+                      value="waybill_no"
+                    />
+                    <ElOption
+                      :label="$t('businessTrace.byBill.kindPurchaseNo')"
+                      value="purchase_no"
+                    />
+                    <ElOption
+                      :label="$t('businessTrace.byBill.kindCustomerCode')"
+                      value="customer_code"
+                    />
+                  </ElSelect>
+                </ElFormItem>
+              </ElCol>
+              <ElCol :span="14">
+                <ElFormItem :label="$t('businessTrace.byBill.noLabel')">
+                  <ElInput
+                    v-model="byBillForm.no"
+                    :placeholder="$t('businessTrace.byBill.noPlaceholder')"
+                    @keyup.enter="handleByBillTrace"
+                  />
+                </ElFormItem>
+              </ElCol>
+              <ElCol :span="4">
+                <ElButton
+                  type="primary"
+                  :loading="loading"
+                  class="w-full"
+                  style="margin-top: 24px"
+                  @click="handleByBillTrace"
+                >
+                  <Search /> {{ $t('businessTrace.button.trace') }}
+                </ElButton>
+              </ElCol>
+            </ElRow>
+          </ElForm>
+        </ElCard>
+
+        <ElTable
+          v-if="byBillResult.length > 0"
+          :data="byBillResult"
+          border
+          fit
+          style="width: 100%"
+          class="trace-table"
+        >
+          <ElTableColumn
+            prop="trace_chain_id"
+            :label="$t('businessTrace.field.traceChainId')"
+            width="200"
+          />
+          <ElTableColumn prop="batch_no" :label="$t('businessTrace.field.batchNo')" width="140" />
+          <ElTableColumn prop="color_no" :label="$t('businessTrace.field.colorNo')" width="110" />
+          <ElTableColumn
+            prop="current_stage"
+            :label="$t('businessTrace.byBill.colStage')"
+            width="130"
+          />
+          <ElTableColumn
+            prop="current_bill_no"
+            :label="$t('businessTrace.byBill.colBillNo')"
+            min-width="160"
+          />
+          <ElTableColumn
+            prop="created_at"
+            :label="$t('businessTrace.byBill.colTime')"
+            width="180"
+          />
+        </ElTable>
       </ElTabPane>
     </ElTabs>
   </div>
