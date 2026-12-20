@@ -64,7 +64,12 @@ test.describe('元素层交互补测：表单提交', () => {
       await submit.waitFor({ state: 'visible', timeout: 10_000 });
 
       const respPromise = page.waitForResponse(
-        r => r.url().includes('/sales/sales-prices') && r.request().method() === 'POST',
+        r =>
+          r.url().includes('/sales/sales-prices') &&
+          r.request().method() === 'POST' &&
+          // UI 请求首次可能因一次性 CSRF token 被并发消费而 403，前端拦截器自动重放；
+          // 只认成功响应，避免把重放前的 403 当成创建结果读了空 data。
+          r.status() === 200,
         { timeout: 30_000 }
       );
       await submit.click();
