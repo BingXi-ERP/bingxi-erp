@@ -2410,6 +2410,7 @@ export default {
         operation: 'Operation',
         approve: 'Approve',
         reject: 'Reject',
+        delete: 'Delete',
       },
       dialog: {
         createTitle: 'Create Budget Plan',
@@ -2438,6 +2439,11 @@ export default {
         rejectConfirm: 'Reject plan "{name}"?',
         comment: 'Approval comment',
         commentPlaceholder: 'Optional',
+        deleteTitle: 'Delete Budget Plan',
+        deleteConfirm:
+          'Delete plan "{name}"? Its items and version snapshots will be deleted as well. This cannot be undone.',
+        deleteSuccess: 'Deleted successfully',
+        deleteFailed: 'Delete failed',
       },
     },
     item: {
@@ -13442,6 +13448,7 @@ export default {
       operation: 'Action',
       rate: 'Rate',
       setBase: 'Set as Base',
+      delete: 'Delete',
     },
     dialog: {
       createTitle: 'New Currency',
@@ -13491,6 +13498,11 @@ export default {
       setBaseTitle: 'Set Base Currency',
       setBaseSuccess: 'Base currency set successfully',
       setBaseFailed: 'Failed to set base currency',
+      deleteTitle: 'Delete Currency',
+      deleteConfirm:
+        'Delete currency "{code} - {name}"? Its exchange rates will be deleted as well. This cannot be undone.',
+      deleteSuccess: 'Deleted successfully',
+      deleteFailed: 'Delete failed',
     },
     index: {
       pageAriaLabel: 'Currency Management',

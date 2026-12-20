@@ -93,6 +93,20 @@ pub async fn set_base_currency(
     Ok(Json(ApiResponse::success(CurrencyResponse::from(model))))
 }
 
+/// 删除币种：本位币与被业务表引用的币种由服务层返回中文业务提示
+pub async fn delete_currency(
+    State(state): State<AppState>,
+    Path(id): Path<i32>,
+) -> Result<Json<ApiResponse<String>>, AppError> {
+    tracing::info!("正在删除币种：{}", id);
+    let service = CurrencyService::new(state.db);
+    service.delete_currency(id).await?;
+    tracing::info!("币种删除成功：{}", id);
+    Ok(Json(ApiResponse::success(
+        crate::utils::messages::biz_msg::DELETE_OK.to_string(),
+    )))
+}
+
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
 pub struct CreateExchangeRateApiRequest {

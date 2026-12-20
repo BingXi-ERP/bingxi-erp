@@ -1,4 +1,4 @@
-# layers=8 endpoints=1852
+# layers=8 endpoints=1854
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -13,6 +13,7 @@ DELETE	/api/v1/erp/bpm/definitions/*	bpm_definition_handler::delete_process_defi
 DELETE	/api/v1/erp/bpm/templates/*	bpm_definition_handler::delete_template	system
 DELETE	/api/v1/erp/budgets/*	budget_management_handler::delete_budget	finance
 DELETE	/api/v1/erp/budgets/items/*	budget_management_handler::delete_budget_item	finance
+DELETE	/api/v1/erp/budgets/plans/*	budget_management_handler::delete_plan	finance
 DELETE	/api/v1/erp/bulk-color-approvals/*	bulk_color_approval_handler::delete_bulk_color_approval	bulk_color_approval
 DELETE	/api/v1/erp/categories/*	product_category_handler::delete	catalog
 DELETE	/api/v1/erp/chemical-categories/*	chemical_handler::delete_chemical_category	catalog
@@ -37,6 +38,7 @@ DELETE	/api/v1/erp/crm/opportunities/*	crate::handlers::crm_handler::delete_oppo
 DELETE	/api/v1/erp/crm/pool/rules/*	crm_pool_handler::delete_pool_rule	crm
 DELETE	/api/v1/erp/crm/recycle-rules/*	missing_handlers::delete_recycle_rule	crm
 DELETE	/api/v1/erp/crm/tags/*	crm_customer_handler::delete_tag	crm
+DELETE	/api/v1/erp/currencies/*	currency_handler::delete_currency	finance
 DELETE	/api/v1/erp/custom-orders/*	custom_order_handler::cancel_custom_order	custom_order
 DELETE	/api/v1/erp/customer-team-members/*	customer_team_share_handler::remove_team_member	customer_team_share
 DELETE	/api/v1/erp/data-import/templates/*	import_export_handler::delete_import_template	mod
