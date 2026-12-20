@@ -16,8 +16,13 @@
 
 use sea_orm_migration::prelude::*;
 
-#[derive(DeriveMigrationName)]
 pub struct Migration;
+
+impl MigrationName for Migration {
+    fn name(&self) -> &'static str {
+        "m_business_trace_bill_index"
+    }
+}
 
 const INDEX_NAME: &str = "idx_business_trace_chain_bill";
 

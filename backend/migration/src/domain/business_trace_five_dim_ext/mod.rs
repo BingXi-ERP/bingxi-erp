@@ -19,8 +19,13 @@
 
 use sea_orm_migration::prelude::*;
 
-#[derive(DeriveMigrationName)]
 pub struct Migration;
+
+impl MigrationName for Migration {
+    fn name(&self) -> &'static str {
+        "m_business_trace_five_dim_ext"
+    }
+}
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
