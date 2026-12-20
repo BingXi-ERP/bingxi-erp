@@ -10,6 +10,30 @@ use crate::models::{
 };
 use crate::utils::error::AppError;
 
+/// 通用业务环节接入追溯链的事实入参（生产/质检/回收）
+#[derive(Debug, Clone)]
+pub struct CustomStageArgs {
+    pub product_id: i32,
+    pub batch_no: String,
+    pub color_no: String,
+    pub dye_lot_no: Option<String>,
+    pub grade: String,
+    pub quantity_meters: rust_decimal::Decimal,
+    pub quantity_kg: rust_decimal::Decimal,
+    pub warehouse_id: i32,
+    pub supplier_id: Option<i32>,
+    pub customer_id: Option<i32>,
+    pub workshop_id: Option<i32>,
+    pub stage: String,
+    pub bill_no: String,
+    pub bill_id: i32,
+    pub purpose: String,
+    pub occurred_at: chrono::DateTime<chrono::Utc>,
+    pub process_params: Option<serde_json::Value>,
+    pub remarks: Option<String>,
+    pub user_id: i32,
+}
+
 /// 业务追溯服务
 #[derive(Debug, Clone)]
 pub struct BusinessTraceService {
@@ -625,6 +649,59 @@ impl BusinessTraceService {
                 trace_path,
             );
             active.insert(&*self.db).await.map_err(AppError::from)
+        }
+    }
+
+    /// 通用业务环节接入追溯链（生产/质检/回收等非收货、非发货环节）。
+    ///
+    /// 入参是环节事实：产品/批次/色号/缸号/等级、数量、仓库/车间/供应商/客户、单据号、
+    /// 环节类型（current_stage）、业务目的（Why）、发生时间（When）、工艺参数（How）。
+    /// 生成与既有 purchase/sale 同规则的 trace_chain_id/five_dimension_id，
+    /// 走 upsert_chain_node（内部 relink 整链指针）。best-effort：失败仅记日志不阻塞业务。
+    pub async fn record_custom_stage(&self, args: CustomStageArgs) {
+        use crate::models::business_trace_chain;
+        use sea_orm::ActiveValue::Set;
+
+        let trace_chain_id = format!("TC-{}-{}-{}", args.batch_no, args.product_id, args.color_no);
+        let five_dimension_id =
+            format!("FD-{}-{}-{}", args.product_id, args.batch_no, args.color_no);
+        let node = business_trace_chain::ActiveModel {
+            trace_chain_id: Set(trace_chain_id.clone()),
+            five_dimension_id: Set(five_dimension_id),
+            product_id: Set(args.product_id),
+            batch_no: Set(args.batch_no.clone()),
+            color_no: Set(args.color_no.clone()),
+            dye_lot_no: Set(args.dye_lot_no.clone()),
+            grade: Set(args.grade.clone()),
+            current_stage: Set(args.stage.clone()),
+            current_bill_type: Set(args.stage.clone()),
+            current_bill_no: Set(args.bill_no.clone()),
+            current_bill_id: Set(args.bill_id),
+            previous_trace_id: Set(None),
+            next_trace_id: Set(None),
+            quantity_meters: Set(args.quantity_meters),
+            quantity_kg: Set(args.quantity_kg),
+            warehouse_id: Set(args.warehouse_id),
+            supplier_id: Set(args.supplier_id),
+            customer_id: Set(args.customer_id),
+            workshop_id: Set(args.workshop_id),
+            stage_occurred_at: Set(Some(args.occurred_at)),
+            stage_purpose: Set(Some(args.purpose.clone())),
+            process_params: Set(args.process_params.clone()),
+            trace_status: Set("ACTIVE".to_string()),
+            remarks: Set(args.remarks.clone()),
+            created_at: Set(chrono::Utc::now()),
+            created_by: Set(Some(args.user_id)),
+            id: Default::default(),
+        };
+        if let Err(e) = self.upsert_chain_node(node, false, false).await {
+            tracing::warn!(
+                trace_chain_id = %trace_chain_id,
+                bill_no = %args.bill_no,
+                stage = %args.stage,
+                "业务环节追溯链写入失败（best-effort）：{}",
+                e
+            );
         }
     }
 
