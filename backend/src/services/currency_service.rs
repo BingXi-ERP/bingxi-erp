@@ -181,8 +181,8 @@ impl CurrencyService {
 
         use crate::models::{
             ap_invoice, ap_payment, ap_payment_request, color_price_history, custom_order,
-            fund_account, product_color_price, purchase_order, purchase_price, sales_price,
-            sales_quotation,
+            customer_color_price, fund_account, product_color_price, purchase_order,
+            purchase_price, sales_price, sales_quotation,
         };
 
         let checks: Vec<(u64, &'static str)> = vec![
