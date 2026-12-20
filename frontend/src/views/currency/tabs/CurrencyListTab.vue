@@ -63,7 +63,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('currency.table.operation')" width="160" fixed="right">
+        <el-table-column :label="t('currency.table.operation')" width="230" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="openRateDialog(row.code)">{{
               t('currency.table.rate')
@@ -71,6 +71,16 @@
             <el-button v-if="!row.is_base" type="warning" link size="small" @click="setBase(row)">{{
               t('currency.table.setBase')
             }}</el-button>
+            <el-button
+              v-if="!row.is_base"
+              v-permission="PERMISSIONS.CURRENCY_DELETE"
+              type="danger"
+              link
+              size="small"
+              @click="handleDelete(row)"
+            >
+              {{ t('currency.table.delete') }}
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -194,10 +204,12 @@ import {
   createCurrency,
   createExchangeRate,
   setBaseCurrency,
+  deleteCurrency,
   type Currency,
   type CreateCurrencyRequest,
   type CreateExchangeRateRequest,
 } from '@/api/currency';
+import { PERMISSIONS } from '@/constants/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -356,6 +368,28 @@ const setBase = async (row: Currency) => {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
       ElMessage.error(err.message || t('currency.message.setBaseFailed'));
+    }
+  }
+};
+
+const handleDelete = async (row: Currency) => {
+  if (!row.id) {
+    ElMessage.warning(t('currency.message.currencyIdMissing'));
+    return;
+  }
+  try {
+    await ElMessageBox.confirm(
+      t('currency.message.deleteConfirm', { code: row.code, name: row.name }),
+      t('currency.message.deleteTitle'),
+      { type: 'warning' }
+    );
+    await deleteCurrency(row.id);
+    ElMessage.success(t('currency.message.deleteSuccess'));
+    fetchCurrencies();
+  } catch (error) {
+    if (!isDialogDismissal(error)) {
+      const err = error as Error;
+      ElMessage.error(err.message || t('currency.message.deleteFailed'));
     }
   }
 };

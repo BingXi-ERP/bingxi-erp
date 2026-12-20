@@ -60,6 +60,11 @@ export function setBaseCurrency(id: number): Promise<ApiResponse<Currency>> {
   return request.post(`/currencies/${id}/set-base`);
 }
 
+/** 删除币种：DELETE /currencies/{id}（本位币与被引用币种由后端返回中文业务提示） */
+export function deleteCurrency(id: number): Promise<ApiResponse<string>> {
+  return request.delete(`/currencies/${id}`);
+}
+
 export function createExchangeRate(
   data: CreateExchangeRateRequest
 ): Promise<ApiResponse<ExchangeRate>> {

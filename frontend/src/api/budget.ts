@@ -328,6 +328,11 @@ export function rejectBudgetPlan(
   return request.post(`/budgets/plans/${id}/reject`, { approval_comment: approvalComment });
 }
 
+/** 删除方案：DELETE /budgets/plans/{id}（状态门与引用门由后端返回中文业务提示） */
+export function deleteBudgetPlan(id: number): Promise<ApiResponse<string>> {
+  return request.delete(`/budgets/plans/${id}`);
+}
+
 /** 方案执行明细：GET /budgets/plans/{id}/executions，返回 Vec<budget_execution::Model> */
 export function getPlanExecutions(planId: number): Promise<ApiResponse<BudgetExecution[]>> {
   return request.get(`/budgets/plans/${planId}/executions`);

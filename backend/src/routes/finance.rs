@@ -452,6 +452,10 @@ fn budget_plan_routes() -> Router<AppState> {
             get(budget_management_handler::get_plan),
         )
         .route(
+            "/budgets/plans/{id}",
+            delete(budget_management_handler::delete_plan),
+        )
+        .route(
             "/budgets/plans/{id}/approve",
             post(budget_management_handler::approve_plan),
         )
@@ -1108,6 +1112,10 @@ pub fn currencies() -> Router<AppState> {
         .route(
             "/currencies",
             get(currency_handler::list_currencies).post(currency_handler::create_currency),
+        )
+        .route(
+            "/currencies/{id}",
+            delete(currency_handler::delete_currency),
         )
         .route("/currencies/base", get(currency_handler::get_base_currency))
         .route(

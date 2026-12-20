@@ -144,6 +144,132 @@ impl CurrencyService {
         Ok(created)
     }
 
+    /// 删除币种（Issue #1554 业务拍板补端点）。
+    ///
+    /// - 本位币禁止删除（先切其他本位币，与 set_base_currency 互斥口径对齐）。
+    /// - 引用校验前置：币种以 code 字符串被业务表引用（无数据库 FK），逐表计数后
+    ///   返回带具体引用类型的中文业务错误，而非放行删除后留下孤儿引用数据。
+    /// - 汇率记录（exchange_rates.from_currency/to_currency）是该币种的市场行情
+    ///   派生数据，随币种级联删除，不作为阻断引用。
+    pub async fn delete_currency(&self, currency_id: i32) -> Result<(), AppError> {
+        tracing::info!("正在删除币种：{}", currency_id);
+
+        let txn = self.db.begin().await?;
+
+        let model = CurrencyEntity::find_by_id(currency_id)
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("币种不存在：{}", currency_id)))?;
+
+        if model.is_base == Some(true) {
+            return Err(AppError::business_displayable(
+                "本位币不能删除，请先将其他币种设为本位币".to_string(),
+            ));
+        }
+
+        let code = model.code.clone();
+
+        // (计数, 引用类型名)；顺序即用户看到的优先级（先单据后档案）。
+        macro_rules! count_refs {
+            ($entity:ident, $col:expr) => {{
+                $entity::Entity::find()
+                    .filter($col.eq(code.clone()))
+                    .count(&txn)
+                    .await?
+            }};
+        }
+
+        use crate::models::{
+            ap_invoice, ap_payment, ap_payment_request, color_price_history, custom_order,
+            fund_account, product_color_price, purchase_order, purchase_price, sales_price,
+            sales_quotation,
+        };
+
+        let checks: Vec<(u64, &'static str)> = vec![
+            (
+                count_refs!(ap_invoice, ap_invoice::Column::Currency),
+                "应付发票",
+            ),
+            (
+                count_refs!(ap_payment, ap_payment::Column::Currency),
+                "付款记录",
+            ),
+            (
+                count_refs!(ap_payment_request, ap_payment_request::Column::Currency),
+                "应付付款申请",
+            ),
+            (
+                count_refs!(purchase_order, purchase_order::Column::Currency),
+                "采购订单",
+            ),
+            (
+                count_refs!(sales_quotation, sales_quotation::Column::Currency),
+                "报价单",
+            ),
+            (
+                count_refs!(custom_order, custom_order::Column::Currency),
+                "定制订单",
+            ),
+            (
+                count_refs!(fund_account, fund_account::Column::Currency),
+                "资金账户",
+            ),
+            (
+                count_refs!(purchase_price, purchase_price::Column::Currency),
+                "采购价目",
+            ),
+            (
+                count_refs!(sales_price, sales_price::Column::Currency),
+                "销售价目",
+            ),
+            (
+                count_refs!(product_color_price, product_color_price::Column::Currency),
+                "产品色号价格",
+            ),
+            (
+                count_refs!(customer_color_price, customer_color_price::Column::Currency),
+                "客户色号价格",
+            ),
+            (
+                count_refs!(color_price_history, color_price_history::Column::Currency),
+                "色号价格历史",
+            ),
+        ];
+        for (count, label) in checks {
+            if count > 0 {
+                return Err(AppError::business_displayable(format!(
+                    "该币种已被{}引用，无法删除",
+                    label
+                )));
+            }
+        }
+
+        // 汇率派生数据随币种级联删除（from/to 任一端命中即属该币种行情）
+        let rates_deleted = crate::models::exchange_rate::Entity::delete_many()
+            .filter(
+                crate::models::exchange_rate::Column::FromCurrency
+                    .eq(code.clone())
+                    .or(crate::models::exchange_rate::Column::ToCurrency.eq(code.clone())),
+            )
+            .exec(&txn)
+            .await?
+            .rows_affected;
+
+        CurrencyEntity::delete_many()
+            .filter(crate::models::currency::Column::Id.eq(currency_id))
+            .exec(&txn)
+            .await?;
+
+        txn.commit().await?;
+
+        tracing::info!(
+            "币种删除成功：{}（级联删除汇率 {} 条）",
+            currency_id,
+            rates_deleted
+        );
+        Ok(())
+    }
+
     /// 设置基础币种（本位币）：事务内先将所有币种 is_base 置 false，再将目标币种置 true
     pub async fn set_base_currency(&self, currency_id: i32) -> Result<CurrencyModel, AppError> {
         let txn = self.db.begin().await?;

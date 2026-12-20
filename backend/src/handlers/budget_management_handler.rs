@@ -397,6 +397,21 @@ pub async fn get_plan(
     Ok(Json(ApiResponse::success(plan)))
 }
 
+/// 删除预算方案（Issue #1554）：状态门与引用门由服务层返回中文业务提示
+pub async fn delete_plan(
+    Path(id): Path<i32>,
+    State(state): State<AppState>,
+    auth: AuthContext,
+) -> Result<Json<ApiResponse<String>>, AppError> {
+    info!("用户 {} 正在删除预算方案：{}", auth.username, id);
+
+    let service = BudgetManagementService::new(state.db.clone());
+    service.delete_plan(id, auth.user_id).await?;
+
+    info!("预算方案删除成功：{}", id);
+    Ok(Json(ApiResponse::success(biz_msg::DELETE_OK.to_string())))
+}
+
 /// 预算方案审批
 pub async fn approve_plan(
     State(state): State<AppState>,

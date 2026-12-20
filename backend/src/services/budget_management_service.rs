@@ -524,6 +524,70 @@ impl BudgetManagementService {
         Ok(plan)
     }
 
+    /// 删除预算方案（Issue #1554 业务拍板补端点）。
+    ///
+    /// - 状态门：仅 draft/rejected 可删；approved/active 属执行链，禁止删除。
+    /// - 引用门：`budget_executions` 存在实际执行记录时返回中文业务提示，
+    ///   不放行后靠数据库 FK 裸抛 500。
+    /// - 方案自有结构（明细 `budget_items` 及其期间分解 `budget_item_periods`、
+    ///   版本快照 `budget_version`）随方案级联删除：periods 对 items 有
+    ///   ON DELETE CASCADE，items 对 plans 无级联故须先删；versions 无 FK 须显式删。
+    pub async fn delete_plan(&self, id: i32, user_id: i32) -> Result<(), AppError> {
+        info!("用户 {} 正在删除预算方案：{}", user_id, id);
+
+        let txn = (*self.db).begin().await?;
+        let plan = budget_plan::Entity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("预算方案不存在：{}", id)))?;
+
+        match plan.status.as_deref() {
+            Some(budget::DRAFT) | Some(budget::REJECTED) => {}
+            _ => {
+                return Err(AppError::business_displayable(
+                    "仅草稿或已驳回状态的预算方案可以删除，已审批或执行中的方案禁止删除"
+                        .to_string(),
+                ));
+            }
+        }
+
+        let execution_count = budget_execution::Entity::find()
+            .filter(budget_execution::Column::PlanId.eq(id))
+            .count(&txn)
+            .await?;
+        if execution_count > 0 {
+            return Err(AppError::business_displayable(format!(
+                "该预算方案已产生 {} 条执行记录，无法删除，请先处理执行记录",
+                execution_count
+            )));
+        }
+
+        // 顺序：先删明细（periods 随 items 级联），再删版本快照，最后删方案本体
+        let deleted_items = budget_management::Entity::delete_many()
+            .filter(budget_management::Column::PlanId.eq(id))
+            .exec(&txn)
+            .await?
+            .rows_affected;
+
+        budget_version::Entity::delete_many()
+            .filter(budget_version::Column::PlanId.eq(id))
+            .exec(&txn)
+            .await?;
+
+        budget_plan::Entity::delete_many()
+            .filter(budget_plan::Column::Id.eq(id))
+            .exec(&txn)
+            .await?;
+
+        txn.commit().await?;
+        info!(
+            "预算方案删除成功：{}（级联删除明细 {} 条）",
+            id, deleted_items
+        );
+        Ok(())
+    }
+
     /// 预算方案审批
     pub async fn approve_plan(
         &self,
