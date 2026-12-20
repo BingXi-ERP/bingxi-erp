@@ -19,7 +19,9 @@ class Lcg {
     this.state = seed >>> 0;
   }
   next(): number {
-    this.state = (this.state * 6364136223846793005 + 1442695040888963407) >>> 0;
+    // 32 位安全 LCG（乘数 1664525 + 增量 1013904223，Numerical Recipes），
+    // 大常数会超 Number 精度被 no-loss-of-precision 拦下
+    this.state = (Math.imul(this.state, 1664525) + 1013904223) >>> 0;
     return this.state;
   }
   pick<T>(items: readonly T[]): T {
