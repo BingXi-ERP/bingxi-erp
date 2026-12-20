@@ -253,6 +253,10 @@ impl ProductionOrderService {
 
         Self::publish_pending_events(pending_events);
         self.record_production_cost(&updated).await;
+        // 生产完成写入业务追溯链（best-effort，失败仅告警不阻塞生产业务）
+        crate::services::business_trace_service::BusinessTraceService::new(self.db.clone())
+            .record_production_stage(&updated, user_id)
+            .await;
 
         Ok(updated)
     }

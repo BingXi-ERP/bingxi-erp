@@ -392,21 +392,19 @@ impl BusinessTraceService {
 
     /// 构建追溯路径 JSON（stage/bill_type/bill_no/quantity_meters/warehouse_id/created_at）
     fn build_trace_path(traces: &[business_trace_chain::Model]) -> serde_json::Value {
-        json!(
-            traces
-                .iter()
-                .map(|t| {
-                    json!({
-                        "stage": t.current_stage,
-                        "bill_type": t.current_bill_type,
-                        "bill_no": t.current_bill_no,
-                        "quantity_meters": t.quantity_meters.to_string(),
-                        "warehouse_id": t.warehouse_id,
-                        "created_at": t.created_at
-                    })
+        json!(traces
+            .iter()
+            .map(|t| {
+                json!({
+                    "stage": t.current_stage,
+                    "bill_type": t.current_bill_type,
+                    "bill_no": t.current_bill_no,
+                    "quantity_meters": t.quantity_meters.to_string(),
+                    "warehouse_id": t.warehouse_id,
+                    "created_at": t.created_at
                 })
-                .collect::<Vec<_>>()
-        )
+            })
+            .collect::<Vec<_>>())
     }
 
     /// 构建追溯快照 ActiveModel（聚合首/末环节信息与供应商/客户名称）
@@ -652,6 +650,182 @@ impl BusinessTraceService {
             );
             active.insert(&*self.db).await.map_err(AppError::from)
         }
+    }
+
+    /// 销售退货/回收接入追溯链（best-effort）：记录 SALES_RETURN 环节。
+    ///
+    /// 退货单自带 warehouse_id/customer_id 真实值，明细带 product/batch/color/dye_lot/数量。
+    /// How 记退货原因文本（若有）——回收环节无工艺参数，不伪造设备数据。
+    pub async fn record_return_stage(
+        &self,
+        order: &crate::models::sales_return::Model,
+        items: &[crate::models::sales_return_item::Model],
+        user_id: i32,
+    ) {
+        for item in items {
+            let params = serde_json::json!({
+                "reason": order.reason,
+            });
+            self.record_custom_stage(CustomStageArgs {
+                product_id: item.product_id,
+                batch_no: item.batch_no.clone(),
+                color_no: item.color_no.clone(),
+                dye_lot_no: Some(item.dye_lot_no.clone()),
+                grade: String::new(),
+                quantity_meters: item.quantity,
+                quantity_kg: item.quantity_alt,
+                warehouse_id: order.warehouse_id,
+                supplier_id: None,
+                customer_id: Some(order.customer_id),
+                workshop_id: None,
+                stage: "SALES_RETURN".to_string(),
+                bill_no: order.return_no.clone(),
+                bill_id: order.id,
+                purpose: "RECYCLE".to_string(),
+                occurred_at: chrono::Utc::now(),
+                process_params: Some(params),
+                remarks: order.reason.clone(),
+                user_id,
+            })
+            .await;
+        }
+    }
+
+    /// 质检记录接入追溯链（best-effort）：记录 QUALITY_INSPECTION 环节。
+    ///
+    /// 仓库从该批次库存行反查（真实来源，查不到则跳过写链，不伪造）；
+    /// grade 用质检定级真实值；How 记录检验结果/缺陷类型等真实质检数据。
+    pub async fn record_quality_stage(
+        &self,
+        record: &crate::models::quality_inspection_record::Model,
+        user_id: i32,
+    ) {
+        use crate::models::{inventory_stock, quality_inspection_record};
+
+        let batch_no = match record.batch_no.as_deref().filter(|b| !b.is_empty()) {
+            Some(b) => b.to_string(),
+            None => {
+                tracing::warn!(inspection_id = record.id, "质检追溯链跳过：记录无批次号");
+                return;
+            }
+        };
+        let stock = inventory_stock::Entity::find()
+            .filter(inventory_stock::Column::ProductId.eq(record.product_id))
+            .filter(inventory_stock::Column::BatchNo.eq(batch_no.clone()))
+            .one(&*self.db)
+            .await
+            .ok()
+            .flatten();
+        let warehouse_id = match stock.map(|s| s.warehouse_id) {
+            Some(w) => w,
+            None => {
+                tracing::warn!(
+                    inspection_id = record.id,
+                    "质检追溯链跳过：未找到该批次库存行仓库（不伪造默认仓）"
+                );
+                return;
+            }
+        };
+        let params = serde_json::json!({
+            "inspection_result": record.inspection_result,
+            "defect_type": record.defect_type,
+            "inspection_type": record.inspection_type,
+        });
+        self.record_custom_stage(CustomStageArgs {
+            product_id: record.product_id,
+            batch_no: batch_no.clone(),
+            color_no: record.color_no.clone().unwrap_or_default(),
+            dye_lot_no: record.dye_lot_no.clone(),
+            grade: record.grade.clone().unwrap_or_default(),
+            quantity_meters: record.total_qty,
+            quantity_kg: Decimal::ZERO,
+            warehouse_id,
+            supplier_id: None,
+            customer_id: None,
+            workshop_id: None,
+            stage: "QUALITY_INSPECTION".to_string(),
+            bill_no: format!("QC-{}", record.id),
+            bill_id: record.id,
+            purpose: "QC".to_string(),
+            occurred_at: chrono::Utc::now(),
+            process_params: Some(params),
+            remarks: None,
+            user_id,
+        })
+        .await;
+    }
+
+    /// 生产订单完成接入追溯链（best-effort）：记录 PRODUCTION_OUTPUT 环节。
+    ///
+    /// warehouse_id 从该生产订单的成品入库流水反查（真实来源，不伪造默认仓）；
+    /// grade 空串（生产订单无等级字段，空串是真实"未分级"）；
+    /// How 从 production_recipe 取配方（设备/克重/浴比/液量）组 JSONB。
+    pub async fn record_production_stage(
+        &self,
+        order: &crate::models::production_order::Model,
+        user_id: i32,
+    ) {
+        use crate::models::{inventory_transaction, production_recipe};
+
+        // 成品入库仓库：从该生产订单的 PRODUCTION_OUTPUT 流水反查（取最近一笔）
+        let tx = inventory_transaction::Entity::find()
+            .filter(inventory_transaction::Column::SourceBillType.eq("production_order"))
+            .filter(inventory_transaction::Column::SourceBillId.eq(i64::from(order.id)))
+            .order_by(inventory_transaction::Column::CreatedAt, Order::Desc)
+            .one(&*self.db)
+            .await
+            .ok()
+            .flatten();
+        let warehouse_id = match tx.map(|t| t.warehouse_id) {
+            Some(w) => w,
+            None => {
+                tracing::warn!(
+                    production_order = %order.order_no,
+                    "生产完成追溯链跳过：未找到成品入库流水仓库（不伪造默认仓）"
+                );
+                return;
+            }
+        };
+
+        // How：从 production_recipe 取配方参数（设备/克重/浴比/液量）
+        let params = production_recipe::Entity::find()
+            .filter(production_recipe::Column::WorkOrderId.eq(order.id))
+            .one(&*self.db)
+            .await
+            .ok()
+            .flatten()
+            .map(|r| {
+                serde_json::json!({
+                    "equipment_no": r.equipment_no,
+                    "fabric_weight": r.fabric_weight.to_string(),
+                    "liquor_ratio": r.liquor_ratio,
+                    "bath_volume": r.bath_volume.map(|v| v.to_string()),
+                })
+            });
+
+        let qty = order.actual_quantity.unwrap_or(order.planned_quantity);
+        self.record_custom_stage(CustomStageArgs {
+            product_id: order.product_id,
+            batch_no: order.batch_no.clone(),
+            color_no: order.color_no.clone(),
+            dye_lot_no: Some(order.dye_lot_no.clone()),
+            grade: String::new(),
+            quantity_meters: qty,
+            quantity_kg: Decimal::ZERO,
+            warehouse_id,
+            supplier_id: None,
+            customer_id: None,
+            workshop_id: order.work_center_id,
+            stage: "PRODUCTION_OUTPUT".to_string(),
+            bill_no: order.order_no.clone(),
+            bill_id: order.id,
+            purpose: "PRODUCTION".to_string(),
+            occurred_at: chrono::Utc::now(),
+            process_params: params,
+            remarks: None,
+            user_id,
+        })
+        .await;
     }
 
     /// 通用业务环节接入追溯链（生产/质检/回收等非收货、非发货环节）。

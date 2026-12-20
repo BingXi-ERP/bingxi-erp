@@ -208,6 +208,11 @@ pub async fn create_record(
     let record = service.create_record(req, auth.user_id).await?;
     info!("质量检验记录创建成功，ID：{}", record.id);
 
+    // 质检结果写入业务追溯链（best-effort，失败仅告警不阻塞质检业务）
+    crate::services::business_trace_service::BusinessTraceService::new(state.db.clone())
+        .record_quality_stage(&record, auth.user_id)
+        .await;
+
     Ok(Json(ApiResponse::success(record)))
 }
 
