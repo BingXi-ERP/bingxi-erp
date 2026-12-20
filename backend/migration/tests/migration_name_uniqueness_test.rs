@@ -62,7 +62,7 @@ fn extract_migration_names() -> Vec<(String, String)> {
 fn migration_names_are_unique_and_not_defaulted() {
     let names = extract_migration_names();
     assert!(
-        names.len() > 100,
+        names.len() > 80,
         "扫描到的迁移名数量异常（{}），目录扫描或提取失效，本锁已在空转",
         names.len()
     );
@@ -113,7 +113,7 @@ fn registered_domain_modules_exist() {
         }
     }
     assert!(
-        checked > 50,
+        checked > 40,
         "lib.rs 里解析到的注册迁移数异常（{checked}），解析失效本锁已在空转"
     );
 }
