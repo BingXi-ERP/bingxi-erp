@@ -421,7 +421,6 @@ function recalcNet(row: QuotationItemRow, priceWithTax: number | undefined) {
       : +(priceWithTax / (1 + props.taxRate / 100)).toFixed(2);
   syncingPrice = false;
 }
-}
 
 /** 数量或单价变化时同步金额字段（金额仅用于显示） */
 watch(
@@ -480,7 +479,6 @@ watch(
       if (!id) return;
       if (currentProductId.get(row) === id) return;
       void syncRowProduct(row, id, false);
-    });
     });
   },
   { immediate: true }
