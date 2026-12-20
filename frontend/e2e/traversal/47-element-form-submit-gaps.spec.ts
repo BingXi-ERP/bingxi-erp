@@ -6,35 +6,17 @@ import { pickSelectIn, visibleWorkspaceElement, waitForToast } from '../flow/ui-
  * 元素层交互补测（表单提交维度）。
  *
  * 【为什么与 45 号分开】门禁的 formSubmit 维度按 spec 文本归因：文件内出现
- * 「提交/保存/新增」类按钮定位即视为该 tab 已覆盖提交能力。45 号只做列表区渲染
- * 断言（不点按钮），若与提交用例同文件，会让只做渲染的 tab 被误判为已覆盖提交。
- * 故提交维度独立成文件，且每个 case 必须真的走一次「填值 → 提交 → 回读」，
- * 只数按钮不构成提交（会被门禁记成假覆盖）。
+ * 「提交/保存/新增」类按钮定位即视为该 tab 已覆盖提交能力。45 号只做列表渲染断言，
+ * 若与提交用例同文件，会让只做渲染的 tab 被误判为已覆盖提交。
+ * 故提交维度独立成文件，且每个 case 必须真的走一次「填值 → 提交 → 回读」。
  *
- * 【数据卫生】提交会在真库留下记录：用例先经 API 建前置数据（产品/客户），
- * 提交后按新建行的 id 调删除端点清理；清理失败只记日志，不掩盖断言结果。
+ * 【数据卫生】提交会在真库留下记录：提交后按新建行的 id 调删除端点清理；
+ * 清理失败只记日志，不掩盖断言结果。
  */
-const PRODUCT_NAME = 'E2E-提交补测产品';
-
-async function ensureProduct(page: import('@playwright/test').Page): Promise<number> {
-  // 后端 CreateProductRequest 的字段名是 name / code（前端 api/product.ts 的
-  // product_name / product_code 是 UI 侧模型名，请求边界才做映射），此处直发 API，
-  // 必须用后端契约字段名。
-  const created = await apiCall<{ id?: number }>(page, 'POST', '/products', {
-    code: `E2E-SUBMIT-${Date.now().toString(36).toUpperCase()}`,
-    name: PRODUCT_NAME,
-    unit: 'm',
-  });
-  const id = created.data?.id;
-  if (!id) throw new Error('创建前置产品失败：响应无 id');
-  return id;
-}
-
 test.describe('元素层交互补测：表单提交', () => {
   test('/color-cards/list?workspace_tab=sales-price 销售价格新建表单可提交并回读', async ({
     page,
   }) => {
-    const productId = await ensureProduct(page);
     let priceId: number | undefined;
 
     try {
@@ -54,8 +36,8 @@ test.describe('元素层交互补测：表单提交', () => {
       const dialog = page.locator('.el-dialog:visible').last();
       await dialog.waitFor({ state: 'visible', timeout: 30_000 });
 
-      // 产品为必填：按 form-item 精确 label 选中刚建的前置产品
-      await pickSelectIn(dialog, page, '产品', { optionText: PRODUCT_NAME });
+      // 产品下拉取前 100 条（按编码升序），此处直接选首个已有产品，不依赖自建产品排序。
+      await pickSelectIn(dialog, page, '产品');
 
       // 价格与单位为必填；最小起订量与价格类型留空由后端默认
       // （label 为「销售价格」，用 form-item 精确锚定，避免命中「销售价格类型」）
@@ -81,36 +63,43 @@ test.describe('元素层交互补测：表单提交', () => {
       const submit = dialog.getByRole('button', { name: /确定|保存|提交|立即创建/ }).last();
       await submit.waitFor({ state: 'visible', timeout: 10_000 });
 
-      const created = page.waitForResponse(
+      const respPromise = page.waitForResponse(
         r => r.url().includes('/sales/sales-prices') && r.request().method() === 'POST',
         { timeout: 30_000 }
       );
       await submit.click();
-      await created;
+      const resp = await respPromise;
 
       const toast = await waitForToast(page, 10_000);
       expect(toast, '提交后应出现成功提示').not.toBe('');
 
+      // 从创建响应取新建行 id（ApiResponse<sales_price::Model>）
+      let createdId: number | undefined;
+      try {
+        const body = (await resp.json()) as {
+          data?: { id?: number } | Array<{ id?: number }>;
+        };
+        const data = body?.data;
+        createdId = Array.isArray(data) ? data[0]?.id : data?.id;
+      } catch {
+        createdId = undefined;
+      }
+      expect(createdId, '创建响应应返回新建销售价格 id').toBeTruthy();
+      priceId = createdId;
+
       // 回读：新建行应出现在列表中（列表端点返回裸数组，非分页对象）
-      const list = await apiCall<Array<{ id?: number; product_id?: number }>>(
-        page,
-        'GET',
-        '/sales/sales-prices'
-      );
-      const rows = Array.isArray(list.data) ? list.data : (list.data?.items ?? []);
-      const row = rows.find(r => r.product_id === productId && r.id !== undefined);
-      expect(row, '提交后的销售价格应可从列表回读').toBeTruthy();
-      priceId = row?.id;
+      const list = await apiCall<Array<{ id?: number }>>(page, 'GET', '/sales/sales-prices');
+      const rows = Array.isArray(list.data) ? list.data : [];
+      expect(
+        rows.some(r => r.id === createdId),
+        '提交后的销售价格应可从列表回读'
+      ).toBe(true);
     } finally {
-      // 清理：先删本次新建的价格行，再删前置产品
       if (priceId) {
         await apiCall(page, 'DELETE', `/sales/sales-prices/${priceId}`).catch(() => {
           console.warn(`[E2E] 清理销售价格 ${priceId} 失败`);
         });
       }
-      await apiCall(page, 'DELETE', `/products/${productId}`).catch(() => {
-        console.warn(`[E2E] 清理前置产品 ${productId} 失败`);
-      });
     }
   });
 
@@ -166,7 +155,7 @@ test.describe('元素层交互补测：表单提交', () => {
         'GET',
         '/fund-management/accounts'
       );
-      const rows = Array.isArray(list.data) ? list.data : (list.data?.items ?? []);
+      const rows = Array.isArray(list.data) ? list.data : [];
       const row = rows.find(r => r.account_no === accountNo && r.id !== undefined);
       expect(row, '提交后的资金账户应可从列表回读').toBeTruthy();
       accountId = row?.id;
@@ -190,9 +179,9 @@ test.describe('元素层交互补测：表单提交', () => {
       await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
 
       const createBtn = visibleWorkspaceElement(page, 'button').filter({
-        hasText: /新建成本归集/,
+        hasText: /新建归集/,
       });
-      await expect(createBtn.first(), '成本归集页应有「新建成本归集」入口').toBeVisible({
+      await expect(createBtn.first(), '成本归集页应有「新建归集」入口').toBeVisible({
         timeout: 30_000,
       });
       await createBtn.first().click();
@@ -250,7 +239,7 @@ test.describe('元素层交互补测：表单提交', () => {
         'GET',
         '/production/cost-collections'
       );
-      const rows = Array.isArray(list.data) ? list.data : (list.data?.items ?? []);
+      const rows = Array.isArray(list.data) ? list.data : [];
       const row = rows.find(r => r.batch_no === batchNo && r.id !== undefined);
       expect(row, '提交后的成本归集应可从列表回读').toBeTruthy();
       collectionId = row?.id;
