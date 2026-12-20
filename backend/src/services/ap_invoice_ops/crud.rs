@@ -23,18 +23,18 @@ use sea_orm::{
 };
 
 use crate::middleware::audit_context::{
-    mark_audit_high_risk, set_audit_change_reason, set_audit_doc_no, RISK_VOID,
+    RISK_VOID, mark_audit_high_risk, set_audit_change_reason, set_audit_doc_no,
 };
 use crate::models::ap_invoice;
 use crate::models::{voucher, voucher_item};
 use crate::services::ap_invoice_service::{
-    ApInvoiceListQuery, ApInvoiceService, CreateApInvoiceRequest, UpdateApInvoiceRequest,
-    DEFAULT_BASE_CURRENCY_EXCHANGE_RATE,
+    ApInvoiceListQuery, ApInvoiceService, CreateApInvoiceRequest,
+    DEFAULT_BASE_CURRENCY_EXCHANGE_RATE, UpdateApInvoiceRequest,
 };
 use crate::services::event_retry_service::EventRetryService;
 use crate::services::voucher_service::{CreateVoucherRequest, VoucherItemRequest, VoucherService};
 use crate::utils::data_scope::{
-    apply_data_scope, check_resource_owner_by_member_scope, DataScopeContext,
+    DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
@@ -418,7 +418,7 @@ impl ApInvoiceService {
         txn.commit().await?;
 
         // 取消即冲销：已过账的应付确认凭证（收货路径 PURCHASE_RECEIPT / 手工路径 AP_INVOICE）
-        // 生成镜像红字凭证，否则取消后报表仍按原凭证计入负债（issue #1555 BUG-008/009）。
+        // 生成镜像红字凭证，否则取消后报表仍按原凭证计入负债。
         Self::generate_cancel_reversal_voucher(&self.db, &invoice, user_id).await;
 
         Ok(invoice)
@@ -466,9 +466,9 @@ impl ApInvoiceService {
             .filter(voucher::Column::Status.eq(crate::models::status::voucher::VOUCHER_POSTED))
             .filter(voucher::Column::SourceBillId.eq(i64::from(invoice.id)))
             .filter(
-                voucher::Column::SourceType
-                    .eq("PURCHASE_RECEIPT")
-                    .or(voucher::Column::SourceType.eq("AP_INVOICE")),
+                sea_orm::Condition::any()
+                    .add(voucher::Column::SourceType.eq("PURCHASE_RECEIPT"))
+                    .add(voucher::Column::SourceType.eq("AP_INVOICE")),
             )
             .limit(1)
             .all(&**db)
@@ -680,7 +680,7 @@ impl ApInvoiceService {
     /// 手工应付单批准后的应付确认凭证（借方按发票类型分科目 / 贷 2202 应付账款）。
     ///
     /// 【为什么在 approve 补记】付款凭证固定「借 2202」；手工路径 approve 原本只改状态不生成
-    /// 凭证，贷 2202 缺位使付款后 2202 净借方，资产负债表负债出现负数（issue #1555 BUG-009）。
+    /// 凭证，贷 2202 缺位使付款后 2202 净借方，资产负债表负债出现负数。
     /// 收货转应付路径已在 auto_generate_from_receipt 生成「借 1405/贷 2202」，故本方法仅对
     /// source_type=MANUAL 生效，两条路径经来源类型互斥，不重复确认负债。
     ///
@@ -710,9 +710,9 @@ impl ApInvoiceService {
         let existing = voucher::Entity::find()
             .filter(voucher::Column::SourceBillId.eq(i64::from(invoice.id)))
             .filter(
-                voucher::Column::SourceType
-                    .eq("AP_INVOICE")
-                    .or(voucher::Column::SourceType.eq("PURCHASE_RECEIPT")),
+                sea_orm::Condition::any()
+                    .add(voucher::Column::SourceType.eq("AP_INVOICE"))
+                    .add(voucher::Column::SourceType.eq("PURCHASE_RECEIPT")),
             )
             .limit(1)
             .all(&**db)

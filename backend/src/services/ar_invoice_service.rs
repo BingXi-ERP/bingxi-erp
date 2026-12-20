@@ -14,7 +14,7 @@ use std::sync::Arc;
 use tracing::info;
 
 use crate::middleware::audit_context::{
-    mark_audit_high_risk, set_audit_change_reason, set_audit_doc_no, RISK_VOID,
+    RISK_VOID, mark_audit_high_risk, set_audit_change_reason, set_audit_doc_no,
 };
 use crate::models::ar_invoice;
 use crate::models::voucher;
@@ -22,7 +22,7 @@ use crate::services::event_retry_service::EventRetryService;
 use crate::services::voucher_service::{CreateVoucherRequest, VoucherItemRequest, VoucherService};
 // 行级数据权限工具
 use crate::utils::data_scope::{
-    apply_data_scope, check_resource_owner_by_member_scope, DataScopeContext,
+    DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
 use rust_decimal::Decimal;
@@ -519,7 +519,7 @@ impl ArInvoiceService {
         txn.commit().await?;
 
         // 应收单审核后生成收入确认凭证（借 1122 应收账款 / 贷 6001 主营业务收入 / 贷 222101 销项税），
-        // 否则手工应收单不入账，资产负债表应收恒 0（issue #1555 BUG-009）。
+        // 否则手工应收单不入账，资产负债表应收恒 0。
         // 【口径】收入确认时点=应收单审核；销售发货链（ship.rs）同样会按发货金额确认收入，
         // 同一笔销售请勿既发货确认又手工开票确认，重复确认由业务操作侧避免。
         // 红字应收单（SALES_RETURN，负数）由退货链自身的红字凭证承载，此处不生成。
