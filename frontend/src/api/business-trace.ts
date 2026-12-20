@@ -3,7 +3,7 @@ import { request } from './request';
 export interface TraceRecord {
   id?: number;
   trace_chain_id: string;
-  five_dimension_id: number;
+  five_dimension_id: string;
   business_type: string;
   business_id: number;
   relation_type: string;
@@ -17,7 +17,7 @@ export interface TraceRecord {
 export interface TraceChainResponse {
   id?: number;
   trace_chain_id: string;
-  five_dimension_id: number;
+  five_dimension_id: string;
   business_type: string;
   business_id: number;
   relation_type: string;
@@ -49,7 +49,7 @@ export interface TraceStage {
 
 export interface FullTraceChainResponse {
   trace_chain_id: string;
-  five_dimension_id: number;
+  five_dimension_id: string;
   traces: TraceChainResponse[];
   // 以下字段由后端动态返回，businessTrace/index.vue 模板直接访问，需显式声明
   business_type?: string;
@@ -72,7 +72,7 @@ export interface TraceQueryParams {
   trace_chain_id?: string;
   business_type?: string;
   business_id?: number;
-  five_dimension_id?: number;
+  five_dimension_id?: string;
   supplier_id?: number;
   customer_id?: number;
   batch_no?: string;

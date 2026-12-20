@@ -2497,7 +2497,7 @@ export default {
     },
     fiveDimensionCardTitle: '五维追溯查询',
     placeholder: {
-      fiveDimensionId: '输入五维追溯 ID，格式 FD-产品ID-批次号-色号（如 FD-12-B20261218-红）',
+      fiveDimensionId: '输入五维追溯 ID（FD-数字产品ID-批次号-色号，如 FD-123-B20250101-C01）',
       supplierId: '请输入供应商 ID',
       batchNo: '请输入批号',
       customerId: '请输入客户 ID',

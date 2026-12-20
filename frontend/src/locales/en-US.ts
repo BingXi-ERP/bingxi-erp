@@ -2517,7 +2517,7 @@ export default {
     },
     fiveDimensionCardTitle: 'Five-Dimension Trace Query',
     placeholder: {
-      fiveDimensionId: 'Trace ID format: FD-{productId}-{batchNo}-{colorNo}',
+      fiveDimensionId: 'Trace ID: FD-{productId}-{batchNo}-{colorNo}, e.g. FD-123-B20250101-C01',
       supplierId: 'Enter supplier ID',
       batchNo: 'Enter batch No',
       customerId: 'Enter customer ID',
