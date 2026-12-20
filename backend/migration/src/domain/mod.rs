@@ -251,3 +251,6 @@ pub mod hr_roles_sod;
 // operator 职责面收窄（回收 reports:read，避免经财务粗域展开打开财务壳页）。链尾独立域，
 // 与其它收窄域分开：并入已应用域在复用库上会被整体跳过。
 pub mod operator_scope_narrow;
+// 已取消应付发票存量 unpaid_amount 清零（BUG-008）。链尾独立域：并入 ap_invoice 所在
+// business 域在复用库上会因台账已记账被整体跳过。
+pub mod ap_cancelled_unpaid_reset;

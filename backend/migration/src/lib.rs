@@ -421,6 +421,9 @@ impl MigratorTrait for Migrator {
             // operator 职责面收窄：回收 reports:read（否则经财务粗域展开仍可进财务壳页）。
             // 链尾独立域，避免收权在复用库上被整体跳过
             Box::new(domain::operator_scope_narrow::Migration),
+            // 已取消应付发票存量 unpaid_amount 清零（BUG-008），链尾独立域
+            // （ap_invoice 由 business 域先建；并入已应用域在复用库上会被整体跳过）
+            Box::new(domain::ap_cancelled_unpaid_reset::Migration),
         ]
     }
 }
