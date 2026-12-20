@@ -436,6 +436,40 @@ impl BusinessTraceService {
     ///
     /// 调用方必须把 new_node 的必填字段（trace_chain_id/current_stage/current_bill_no/...）置为 Set，
     /// 否则内部 try_as_ref() 返回 None 时视为服务端内部不变量违例，直接 AppError::internal。
+    /// 按创建时间重排某条链的全部节点指针，使 previous/next 首尾相连。
+    ///
+    /// 追溯链节点按 created_at 先后成链：排序后首节点 previous=NULL（链头）、
+    /// 末节点 next=NULL（链尾），中间节点 previous/next 指向相邻节点。
+    /// 这样恰好满足既有唯一约束「同 trace_chain_id 仅一个 previous=NULL（头）
+    /// 与一个 next=NULL（尾）」，且让 forward/backward 能真正沿指针游走，
+    /// 而非退化为「同链按时间排序」。幂等：指针已正确则跳过该行 update。
+    async fn relink_chain_pointers(&self, trace_chain_id: &str) -> Result<(), AppError> {
+        use sea_orm::ActiveValue;
+        let nodes = business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::TraceChainId.eq(trace_chain_id))
+            .order_by(business_trace_chain::Column::CreatedAt, Order::Asc)
+            .order_by(business_trace_chain::Column::Id, Order::Asc)
+            .all(&*self.db)
+            .await?;
+        let len = nodes.len();
+        for i in 0..len {
+            let prev = if i > 0 { Some(nodes[i - 1].id) } else { None };
+            let next = if i + 1 < len {
+                Some(nodes[i + 1].id)
+            } else {
+                None
+            };
+            if nodes[i].previous_trace_id == prev && nodes[i].next_trace_id == next {
+                continue;
+            }
+            let mut upd: business_trace_chain::ActiveModel = nodes[i].clone().into();
+            upd.previous_trace_id = ActiveValue::Set(prev);
+            upd.next_trace_id = ActiveValue::Set(next);
+            upd.update(&*self.db).await.map_err(AppError::from)?;
+        }
+        Ok(())
+    }
+
     pub async fn upsert_chain_node(
         &self,
         new_node: business_trace_chain::ActiveModel,
@@ -525,31 +559,10 @@ impl BusinessTraceService {
             new_node.insert(&*self.db).await.map_err(AppError::from)?
         };
 
-        // 头/尾晋升：清除同 trace_chain_id 旧 head/tail 的 (previous|next)_trace_id
-        if is_head {
-            let _ = business_trace_chain::Entity::update_many()
-                .col_expr(
-                    business_trace_chain::Column::PreviousTraceId,
-                    sea_orm::sea_query::Expr::value(Option::<i32>::None),
-                )
-                .filter(business_trace_chain::Column::TraceChainId.eq(trace_chain_id.clone()))
-                .filter(business_trace_chain::Column::Id.ne(saved.id))
-                .filter(business_trace_chain::Column::PreviousTraceId.is_null())
-                .exec(&*self.db)
-                .await?;
-        }
-        if is_tail {
-            let _ = business_trace_chain::Entity::update_many()
-                .col_expr(
-                    business_trace_chain::Column::NextTraceId,
-                    sea_orm::sea_query::Expr::value(Option::<i32>::None),
-                )
-                .filter(business_trace_chain::Column::TraceChainId.eq(trace_chain_id.clone()))
-                .filter(business_trace_chain::Column::Id.ne(saved.id))
-                .filter(business_trace_chain::Column::NextTraceId.is_null())
-                .exec(&*self.db)
-                .await?;
-        }
+        // 指针连线：按创建时间重排整链 previous/next，让正反查沿链游走而非同链排序。
+        // is_head/is_tail 入参仅作调用方语义提示，实际头尾由排序结果决定（首=头、末=尾）。
+        let _ = (is_head, is_tail);
+        self.relink_chain_pointers(&trace_chain_id).await?;
 
         Ok(saved)
     }
