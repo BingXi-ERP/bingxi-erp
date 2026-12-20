@@ -1,6 +1,5 @@
 import { expect, test } from '../diagnose-fixture';
 import { BASE_URL } from '../flow/helpers';
-import { visibleWorkspaceElement, visibleWorkspaceTable } from '../flow/ui-helpers';
 
 /**
  * 元素层补测扫尾（表格行维度·真覆盖部分）——只收经源码取证确认含 el-table
@@ -124,13 +123,17 @@ test.describe('元素层补测扫尾：表格行（真覆盖）', () => {
       await page.goto(`${BASE_URL}${c.path}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
 
-      const table = visibleWorkspaceTable(page).first();
+      // 整页可见定位（visible 过滤排除隐藏面板）：单 tab workspace 不渲染
+      // aria-hidden=false 的面板结构，面板限定选择器会恒空（48 号同款教训）。
+      const table = page
+        .locator('.el-table, .el-table-v2, [role="table"], .v2-table-wrapper')
+        .filter({ visible: true })
+        .first();
       const hasTable = await table.isVisible().catch(() => false);
       if (hasTable) {
-        const rows = visibleWorkspaceElement(
-          page,
-          '.el-table__row, .el-table__header, .el-empty, [role="row"]'
-        );
+        const rows = page
+          .locator('.el-table__row, .el-table__header, .el-empty, [role="row"]')
+          .filter({ visible: true });
         await expect(rows.first(), `${c.path} 应渲染表格行/表头或空态`).toBeVisible({
           timeout: 30_000,
         });
@@ -138,7 +141,10 @@ test.describe('元素层补测扫尾：表格行（真覆盖）', () => {
         // 组件含 el-table 但该次访问未渲染出表格（如数据未加载）：如实断言内容
         // 容器；真覆盖归属以表格行分支为准，测试方按实测口径核对。
         await expect(
-          visibleWorkspaceElement(page, c.sel ?? '.el-card, .el-form, .el-tabs, .el-empty').first(),
+          page
+            .locator(c.sel ?? '.el-card, .el-form, .el-tabs, .el-empty')
+            .filter({ visible: true })
+            .first(),
           `${c.path} 未渲染表格时应渲染可见内容容器`
         ).toBeVisible({ timeout: 30_000 });
       }

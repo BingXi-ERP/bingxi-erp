@@ -1,6 +1,5 @@
 import { expect, test } from '../diagnose-fixture';
 import { BASE_URL } from '../flow/helpers';
-import { visibleWorkspaceElement } from '../flow/ui-helpers';
 
 /**
  * 元素层补测扫尾（仅真实访问）——收拢原 50/51/52 sweep 中只做"访问 + 内容
@@ -211,8 +210,13 @@ test.describe('元素层补测扫尾：仅真实访问（不冒领维度覆盖�
     test(`${c.name} ${c.path} 页面内容渲染`, async ({ page }) => {
       await page.goto(`${BASE_URL}${c.path}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
+      // 整页可见定位：单 tab workspace 不渲染 aria-hidden=false 的面板结构，
+      // 面板限定选择器会恒空（48 号同款教训）；visible 过滤排除隐藏面板。
       await expect(
-        visibleWorkspaceElement(page, c.sel ?? DEFAULT_SEL).first(),
+        page
+          .locator(c.sel ?? DEFAULT_SEL)
+          .filter({ visible: true })
+          .first(),
         `${c.path} 应渲染可见内容容器`
       ).toBeVisible({ timeout: 30_000 });
     });
