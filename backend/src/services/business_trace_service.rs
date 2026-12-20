@@ -702,7 +702,7 @@ impl BusinessTraceService {
         record: &crate::models::quality_inspection_record::Model,
         user_id: i32,
     ) {
-        use crate::models::{inventory_stock, quality_inspection_record};
+        use crate::models::inventory_stock;
 
         let batch_no = match record.batch_no.as_deref().filter(|b| !b.is_empty()) {
             Some(b) => b.to_string(),
