@@ -42,9 +42,9 @@ test.describe('元素层交互补测：弹窗开合', () => {
         await page.getByRole('tab', { name: c.tab }).click();
       }
       await page.getByRole('button', { name: c.trigger }).click();
-      await expect(page.locator('.el-dialog').first()).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator('.el-dialog:visible').first()).toBeVisible({ timeout: 30_000 });
       await page.keyboard.press('Escape');
-      await expect(page.locator('.el-dialog').first()).toBeHidden({ timeout: 30_000 });
+      await expect(page.locator('.el-dialog:visible').first()).toBeHidden({ timeout: 30_000 });
     });
   }
 });

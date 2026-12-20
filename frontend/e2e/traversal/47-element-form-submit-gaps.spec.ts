@@ -242,7 +242,7 @@ test.describe('元素层交互补测：表单提交', () => {
       const list = await apiCall<Array<{ id?: number; batch_no?: string }>>(
         page,
         'GET',
-        '/production/cost-collections'
+        `/production/cost-collections?batch_no=${encodeURIComponent(batchNo)}`
       );
       const rows = Array.isArray(list.data) ? list.data : [];
       const row = rows.find(r => r.batch_no === batchNo && r.id !== undefined);

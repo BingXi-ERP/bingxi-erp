@@ -24,19 +24,23 @@ test('色卡列表 /color-cards/list?workspace_tab=cards 归档确认弹窗可�
     throw new Error(`色卡创建未返回 id：${JSON.stringify(created).slice(0, 300)}`);
   }
 
-  await page.goto(`${BASE_URL}${CARD_LIST_PATH}`, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
-  await page
-    .locator('.el-table')
-    .first()
-    .getByRole('row')
-    .filter({ hasText: `E2E-DLG-CC${tag}` })
-    .getByRole('button', { name: '归档' })
-    .click();
-  await expect(page.getByRole('dialog').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.el-message-box').first()).toBeVisible({ timeout: 30_000 });
-  await page.locator('.el-message-box').getByRole('button', { name: '取消' }).click();
-  await expect(page.locator('.el-message-box').first()).toBeHidden({ timeout: 30_000 });
-
-  await apiCall(page, 'DELETE', `/color-cards/${cardId}`, {});
+  try {
+    await page.goto(`${BASE_URL}${CARD_LIST_PATH}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
+    await page
+      .locator('.el-table')
+      .first()
+      .getByRole('row')
+      .filter({ hasText: `E2E-DLG-CC${tag}` })
+      .getByRole('button', { name: '归档' })
+      .click();
+    await expect(page.getByRole('dialog').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.el-message-box').first()).toBeVisible({ timeout: 30_000 });
+    await page.locator('.el-message-box').getByRole('button', { name: '取消' }).click();
+    await expect(page.locator('.el-message-box').first()).toBeHidden({ timeout: 30_000 });
+  } finally {
+    await apiCall(page, 'DELETE', `/color-cards/${cardId}`, {}).catch(() => {
+      console.warn(`[E2E] 清理色卡 ${cardId} 失败`);
+    });
+  }
 });
