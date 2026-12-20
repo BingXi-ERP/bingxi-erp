@@ -12,6 +12,7 @@ use sea_orm::{
 
 use crate::models::customer;
 use crate::models::product;
+use crate::models::product_color;
 use crate::models::quotation_create_dto::{
     CreateQuotationDto, CreateQuotationItemDto, CreateQuotationTermDto,
 };
@@ -155,17 +156,37 @@ impl QuotationService {
         items: &[CreateQuotationItemDto],
         quotation_id: i64,
     ) -> Result<(), ServiceError> {
-        let item_active_models: Vec<ItemActive> =
-            items
-                .iter()
-                .enumerate()
-                .map(|(idx, item_dto)| ItemActive {
+        // 色号快照落库：按 color_id 反查产品色号主档，把 color_no/pantone_code 固化进报价行，
+        // 详情/打印/转单读快照而非裸 ID；未选色号的行保持 None
+        let color_ids: Vec<i32> = items
+            .iter()
+            .filter_map(|i| i.color_id.map(|c| c as i32))
+            .collect();
+        let color_map: HashMap<i32, product_color::Model> = if color_ids.is_empty() {
+            HashMap::new()
+        } else {
+            product_color::Entity::find()
+                .filter(product_color::Column::Id.is_in(color_ids))
+                .all(txn)
+                .await?
+                .into_iter()
+                .map(|c| (c.id, c))
+                .collect()
+        };
+        let item_active_models: Vec<ItemActive> = items
+            .iter()
+            .enumerate()
+            .map(|(idx, item_dto)| {
+                let color_snapshot = item_dto
+                    .color_id
+                    .and_then(|cid| color_map.get(&(cid as i32)));
+                ItemActive {
                     id: Default::default(),
                     quotation_id: Set(quotation_id),
                     product_id: Set(item_dto.product_id),
                     color_id: Set(item_dto.color_id),
-                    color_code: Set(None),
-                    pantone_code: Set(None),
+                    color_code: Set(color_snapshot.map(|c| c.color_no.clone())),
+                    pantone_code: Set(color_snapshot.and_then(|c| c.pantone_code.clone())),
                     cncs_code: Set(None),
                     specification: Set(item_dto.specification.clone()),
                     unit: Set(item_dto.unit.clone()),
@@ -188,8 +209,9 @@ impl QuotationService {
                     })),
                     notes: Set(item_dto.notes.clone()),
                     sequence: Set(idx as i32),
-                })
-                .collect();
+                }
+            })
+            .collect();
         if !item_active_models.is_empty() {
             ItemEntity::insert_many(item_active_models)
                 .exec(txn)

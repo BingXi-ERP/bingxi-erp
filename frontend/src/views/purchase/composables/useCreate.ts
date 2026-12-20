@@ -204,9 +204,23 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
    * 解析被拒时把后端点名的原因挂到该行，由"供应商标识"列就地显示并在提交前点名行号，
    * 这里不再另弹一条固定文案（拦截器弹的就是后端原因，再叠一条泛化文案只会与它互相矛盾）
    */
-  const handleColorSelect = async (index: number) => {
+  const handleColorSelect = async (
+    index: number,
+    overrides?: {
+      supplier_id?: number | null;
+      product_id?: number | null;
+      color_id?: number | null;
+    }
+  ) => {
     const item = createForm.value.items[index];
-    const supplierId = createForm.value.supplier_id;
+    // dialog 本地表单经 nextTick 异步回写父态，色号 change 当帧父态仍是旧值；
+    // 调用方显式传入当前值即以此为准，避免解析请求因读到旧 color_id 而从不发出
+    const supplierId = overrides ? (overrides.supplier_id ?? null) : createForm.value.supplier_id;
+    if (overrides) {
+      if (overrides.product_id != null) item.product_id = overrides.product_id;
+      if (overrides.color_id != null) item.color_id = overrides.color_id;
+      else if (overrides.color_id === null) item.color_id = null;
+    }
     if (!supplierId || !item.product_id || !item.color_id) {
       item.resolved = null;
       item.resolve_error = null;

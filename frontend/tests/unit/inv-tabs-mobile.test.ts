@@ -89,13 +89,15 @@ describe('库存主域 4 Tab 手机端适配契约锁', () => {
   it('Transaction 手机卡 8 字段纯展示', () => {
     const s = read('src/views/inventory/tabs/InventoryTransactionTab.vue');
     const pk = phoneBlock(s);
+    // 字段以后端 TransactionResponse 真实出参为准（BUG-003：旧锁 transaction_no/
+    // product_name/warehouse_name/quantity 是幽灵键，前端读了恒空导致流水卡空列）
     for (const fld of [
-      'transaction_no',
+      'source_bill_no',
       'transaction_type',
-      'product_name',
+      'product_id',
       'batch_no',
-      'quantity',
-      'warehouse_name',
+      'quantity_meters',
+      'warehouse_id',
       'created_at',
     ]) {
       expect(pk, `Transaction 手机卡缺少 ${fld}`).toContain(fld);

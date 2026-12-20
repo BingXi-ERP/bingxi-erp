@@ -81,7 +81,7 @@
             <el-option
               v-for="c in row._colors || []"
               :key="c.id"
-              :label="c.color_code || c.color_name"
+              :label="c.color_no || c.color_name"
               :value="c.id"
             />
           </el-select>
@@ -183,7 +183,7 @@ import NumericInput from '@/components/NumericInput.vue';
 // 提交时由 quotationToWire 在 create.vue 边界转 DecimalWire 字符串上送后端
 interface QuotationItemRow extends QuotationItemEditForm {
   product_id?: number;
-  _colors?: Array<{ id: number; color_code?: string; color_name?: string }>;
+  _colors?: Array<{ id: number; color_no?: string; color_name?: string }>;
   amount?: number;
   /**
    * 价格录入来源：用户最后在净价列还是含税列录入。
@@ -402,8 +402,9 @@ function recalcTax(row: QuotationItemRow, unitPrice: number | undefined) {
   syncingPrice = true;
   row.unit_price = unitPrice;
   row._priceSource = 'net';
+  // BUG-004：税率未填时含税价按净价等值保留，绝不写 0（写 0 会让 Subtotal 归零、用户录入凭空消失）
   row.unit_price_with_tax =
-    props.taxRate === undefined ? 0 : +(unitPrice * (1 + props.taxRate / 100)).toFixed(2);
+    props.taxRate === undefined ? unitPrice : +(unitPrice * (1 + props.taxRate / 100)).toFixed(2);
   syncingPrice = false;
 }
 
@@ -413,9 +414,10 @@ function recalcNet(row: QuotationItemRow, priceWithTax: number | undefined) {
   syncingPrice = true;
   row.unit_price_with_tax = priceWithTax;
   row._priceSource = 'gross';
+  // BUG-004：税率未填时净价按含税价等值保留，绝不写 0
   row.unit_price =
     props.taxRate === undefined || props.taxRate === -100
-      ? 0
+      ? priceWithTax
       : +(priceWithTax / (1 + props.taxRate / 100)).toFixed(2);
   syncingPrice = false;
 }
@@ -465,6 +467,15 @@ watch(
   () => {
     props.modelValue.forEach((row: QuotationItemRow) => {
       const id = row.product_id;
+      // BUG-004 编辑回显：行已带 color_id 但 _colors 为空时拉色号列表，
+      // 让 el-select 显示真色号而非裸 color_id。独立于 product 同步判断，避免被 currentProductId 提前 return 跳过。
+      if (id && row.color_id && !(row._colors || []).length) {
+        void getProductColorList(id)
+          .then(res => {
+            row._colors = res.data || [];
+          })
+          .catch(error => logAuxLoadFailure(t('quotations.itemEditor.colorLoadFailed'), error));
+      }
       if (!id) return;
       if (currentProductId.get(row) === id) return;
       void syncRowProduct(row, id, false);

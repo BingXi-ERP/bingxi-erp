@@ -129,7 +129,7 @@
               filterable
               clearable
               class="col-color"
-              @change="onColorSelect(index)"
+              @change="onColorSelectWithLocal(index)"
             />
             <NumericInput
               v-model="item.quantity"
@@ -313,7 +313,14 @@ const props = defineProps<{
   onAddItem: () => void;
   onRemoveItem: (index: number) => void;
   onProductSelect: (index: number) => void;
-  onColorSelect: (index: number) => void;
+  onColorSelect: (
+    index: number,
+    overrides?: {
+      supplier_id?: number | null;
+      product_id?: number | null;
+      color_id?: number | null;
+    }
+  ) => void;
   onSupplierChange: () => void;
   onCalculateSubtotal: (item: CreateItem) => void;
   calculateTotal: () => number;
@@ -342,6 +349,16 @@ const quickMapping = ref({
   leadTime: 0 as number | undefined,
 });
 const quickMappingProductOptions = ref<Array<{ label: string; value: number }>>([]);
+/** 色号 change 当帧把 dialog 本地表单的当前值显式传给解析函数，绕开 update:form 的 nextTick 异步回写 */
+const onColorSelectWithLocal = (index: number) => {
+  const item = localForm.value.items[index];
+  props.onColorSelect(index, {
+    supplier_id: localForm.value.supplier_id,
+    product_id: item?.product_id,
+    color_id: item?.color_id,
+  });
+};
+
 const quickMappingColorOptions = ref<Array<{ label: string; value: number }>>([]);
 
 const openQuickMapping = (index: number) => {
@@ -439,7 +456,7 @@ const submitQuickMapping = async () => {
     ElMessage.success(t('purchase.createDlg.quickMappingSaved'));
     quickMappingVisible.value = false;
     // 建完立即重跑本行解析：用户不必跳出单据再回来重选色号
-    props.onColorSelect(index);
+    onColorSelectWithLocal(index);
   } catch (e) {
     const err = e as { message?: string };
     ElMessage.error(err.message || t('purchase.createDlg.quickMappingSaveFailed'));
