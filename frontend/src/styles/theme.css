@@ -119,6 +119,8 @@
   --el-border-radius-base: var(--bx-border-radius-base);
   --el-bg-color: var(--bx-bg-base);
   --el-bg-color-page: var(--bx-bg-page);
+  /* 弹窗背景不依赖 --el-bg-color 的间接解析链：显式给值，杜绝自引用导致的透明透底 */
+  --el-dialog-bg-color: #ffffff;
   --el-font-family: var(--bx-font-family);
   --el-font-size-base: var(--bx-font-size-sm);
 
@@ -224,6 +226,7 @@ html.dark {
   --el-border-color: var(--bx-border-base);
   --el-bg-color: var(--bx-bg-base);
   --el-bg-color-page: var(--bx-bg-page);
+  --el-dialog-bg-color: #18181b;
 
   /* 状态标签扩展色：每状态一色（Element Plus 原生 5 type 不够用时的自定义 type） */
   --bx-state-draft: #94a3b8;
@@ -247,6 +250,22 @@ html.dark {
  * - 消息框宽度受限
  * - 表格容器横向滚动（el-table 自带 overflow，此处保证容器不撑破布局）
  * ========================================================================== */
+/* 全局弹窗高度约束：长表单底部按钮需滚的根因是桌面端无 max-height，
+   将窄屏已有的高度约束提升为全屏生效，body 滚动、header/footer 固定。 */
+.el-dialog {
+  max-height: calc(100vh - 12vh);
+  display: flex;
+  flex-direction: column;
+}
+.el-dialog__body {
+  overflow-y: auto;
+  min-height: 0;
+}
+.el-dialog__header,
+.el-dialog__footer {
+  flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
   .el-dialog {
     /* el-dialog 默认 --el-dialog-width: 50%，窄屏强制近全宽 */

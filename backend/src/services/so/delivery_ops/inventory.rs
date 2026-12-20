@@ -17,8 +17,8 @@ use sea_orm::{ColumnTrait, Condition, EntityTrait, ExprTrait, QueryFilter, Query
 use crate::models::status::inventory_reservation as reservation_status;
 use crate::models::{inventory_reservation, inventory_stock, sales_order_item};
 use crate::services::inventory_deduction::{
-    AllocationSource, DeductionCandidate, DeductionError, plan_deduction,
-    require_outbound_dimensions,
+    plan_deduction, require_outbound_dimensions, AllocationSource, DeductionCandidate,
+    DeductionError,
 };
 use crate::utils::error::AppError;
 
@@ -311,6 +311,18 @@ impl SalesService {
                 .col_expr(
                     inventory_stock::Column::QuantityAvailable,
                     sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityAvailable)
+                        .sub(alloc.quantity),
+                )
+                // 出库同步扣减在库量与米数：available 只反映可售余额，
+                // 列表库存量取 on_hand、仪表盘取 meters，二者不扣会出现"已发货但库存不变"
+                .col_expr(
+                    inventory_stock::Column::QuantityOnHand,
+                    sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityOnHand)
+                        .sub(alloc.quantity),
+                )
+                .col_expr(
+                    inventory_stock::Column::QuantityMeters,
+                    sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityMeters)
                         .sub(alloc.quantity),
                 )
                 .col_expr(
@@ -636,7 +648,7 @@ impl SalesService {
 
 #[cfg(test)]
 mod tests {
-    use super::{StockDecision, decide_item_stock};
+    use super::{decide_item_stock, StockDecision};
     use rust_decimal::Decimal;
     use std::str::FromStr;
 

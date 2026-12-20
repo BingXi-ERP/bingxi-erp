@@ -20,7 +20,7 @@
           <dl class="card-fields">
             <div class="field field-emphasis">
               <dt>{{ t('inventory.transaction.colNo') }}</dt>
-              <dd>{{ row.transaction_no }}</dd>
+              <dd>{{ row.source_bill_no || `#${row.id}` }}</dd>
             </div>
             <div class="field">
               <dt>{{ t('inventory.transaction.colType') }}</dt>
@@ -32,7 +32,7 @@
             </div>
             <div class="field">
               <dt>{{ t('inventory.stockTab.colProductName') }}</dt>
-              <dd>{{ row.product_name }}</dd>
+              <dd>#{{ row.product_id }}</dd>
             </div>
             <div class="field">
               <dt>{{ t('inventory.stockTab.colBatchNo') }}</dt>
@@ -40,11 +40,11 @@
             </div>
             <div class="field">
               <dt>{{ t('inventory.stockTab.colQuantity') }}</dt>
-              <dd>{{ Number(row.quantity ?? 0).toLocaleString() }}</dd>
+              <dd>{{ Number(row.quantity_meters ?? 0).toLocaleString() }}</dd>
             </div>
             <div class="field">
               <dt>{{ t('inventory.stockTab.colWarehouse') }}</dt>
-              <dd>{{ row.warehouse_name }}</dd>
+              <dd>#{{ row.warehouse_id }}</dd>
             </div>
             <div class="field">
               <dt>{{ t('common.createTime') }}</dt>
@@ -65,10 +65,12 @@
     >
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column
-        prop="transaction_no"
+        prop="source_bill_no"
         :label="t('inventory.transaction.colNo')"
         min-width="160"
-      />
+      >
+        <template #default="{ row }">{{ row.source_bill_no || `#${row.id}` }}</template>
+      </el-table-column>
       <el-table-column
         prop="transaction_type"
         :label="t('inventory.transaction.colType')"
@@ -81,24 +83,30 @@
         </template>
       </el-table-column>
       <el-table-column
-        prop="product_name"
+        prop="product_id"
         :label="t('inventory.stockTab.colProductName')"
         min-width="150"
-      />
+      >
+        <template #default="{ row }">#{{ row.product_id }}</template>
+      </el-table-column>
       <el-table-column prop="batch_no" :label="t('inventory.stockTab.colBatchNo')" width="130" />
       <el-table-column
-        prop="quantity"
+        prop="quantity_meters"
         :label="t('inventory.stockTab.colQuantity')"
         width="110"
         align="right"
       >
-        <template #default="{ row }">{{ Number(row.quantity ?? 0).toLocaleString() }}</template>
+        <template #default="{ row }">{{
+          Number(row.quantity_meters ?? 0).toLocaleString()
+        }}</template>
       </el-table-column>
       <el-table-column
-        prop="warehouse_name"
+        prop="warehouse_id"
         :label="t('inventory.stockTab.colWarehouse')"
         width="120"
-      />
+      >
+        <template #default="{ row }">#{{ row.warehouse_id }}</template>
+      </el-table-column>
       <el-table-column prop="created_at" :label="t('common.createTime')" width="170" />
     </el-table>
   </div>

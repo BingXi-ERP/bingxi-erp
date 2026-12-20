@@ -10,6 +10,7 @@ use sea_orm::{
     ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QuerySelect, Set, TransactionTrait,
 };
 
+use crate::models::product_color;
 use crate::models::quotation_create_dto::{CreateQuotationItemDto, CreateQuotationTermDto};
 use crate::models::quotation_update_dto::UpdateQuotationDto;
 use crate::models::sales_quotation::{
@@ -20,6 +21,7 @@ use crate::models::sales_quotation_term::{self, ActiveModel as TermActive, Entit
 use crate::models::status::quotation as quotation_status;
 use crate::services::quotation_service::QuotationService;
 use crate::utils::error::AppError;
+use std::collections::HashMap;
 
 impl QuotationService {
     /// 更新报价单（仅 draft / rejected 状态可更新）
@@ -169,11 +171,27 @@ impl QuotationService {
         }
         // 与创建同源的报价行单位一致性校验：更新明细同样必须跟随产品主数据交易单位
         Self::validate_item_units_against_products(txn, &items).await?;
+        // 色号快照落库：与创建同源，按 color_id 反查固化 color_no/pantone_code
+        let color_ids: Vec<i32> = items
+            .iter()
+            .filter_map(|i| i.color_id.map(|c| c as i32))
+            .collect();
+        let color_map: HashMap<i32, product_color::Model> = if color_ids.is_empty() {
+            HashMap::new()
+        } else {
+            product_color::Entity::find()
+                .filter(product_color::Column::Id.is_in(color_ids))
+                .all(txn)
+                .await?
+                .into_iter()
+                .map(|c| (c.id, c))
+                .collect()
+        };
         ItemEntity::delete_many()
             .filter(sales_quotation_item::Column::QuotationId.eq(id))
             .exec(txn)
             .await?;
-        let item_active_models = Self::items_to_active_models(items, id);
+        let item_active_models = Self::items_to_active_models(items, id, &color_map);
         if !item_active_models.is_empty() {
             ItemEntity::insert_many(item_active_models)
                 .exec(txn)
@@ -182,37 +200,47 @@ impl QuotationService {
         Ok(())
     }
 
-    fn items_to_active_models(items: Vec<CreateQuotationItemDto>, id: i64) -> Vec<ItemActive> {
+    fn items_to_active_models(
+        items: Vec<CreateQuotationItemDto>,
+        id: i64,
+        color_map: &HashMap<i32, product_color::Model>,
+    ) -> Vec<ItemActive> {
         items
             .into_iter()
             .enumerate()
-            .map(|(idx, item_dto)| ItemActive {
-                id: Default::default(),
-                quotation_id: Set(id),
-                product_id: Set(item_dto.product_id),
-                color_id: Set(item_dto.color_id),
-                color_code: Set(None),
-                pantone_code: Set(None),
-                cncs_code: Set(None),
-                specification: Set(item_dto.specification.clone()),
-                unit: Set(item_dto.unit.clone()),
-                quantity: Set(item_dto.quantity),
-                unit_price: Set(item_dto.unit_price),
-                unit_price_with_tax: Set(item_dto.unit_price_with_tax),
-                amount: Set((item_dto.quantity * item_dto.unit_price).round_dp(2)),
-                amount_with_tax: Set(
-                    (item_dto.quantity * item_dto.unit_price_with_tax).round_dp(2),
-                ),
-                tier_pricing: Set(item_dto
-                    .tier_pricing
-                    .as_ref()
-                    .and_then(|v| serde_json::from_value(v.clone()).ok())),
-                discount_rate: Set(item_dto.discount_rate),
-                discount_amount: Set(item_dto.discount_rate.map(|r| {
-                    (item_dto.quantity * item_dto.unit_price * r / Decimal::from(100)).round_dp(2)
-                })),
-                notes: Set(item_dto.notes.clone()),
-                sequence: Set(idx as i32),
+            .map(|(idx, item_dto)| {
+                let color_snapshot = item_dto
+                    .color_id
+                    .and_then(|cid| color_map.get(&(cid as i32)));
+                ItemActive {
+                    id: Default::default(),
+                    quotation_id: Set(id),
+                    product_id: Set(item_dto.product_id),
+                    color_id: Set(item_dto.color_id),
+                    color_code: Set(color_snapshot.map(|c| c.color_no.clone())),
+                    pantone_code: Set(color_snapshot.and_then(|c| c.pantone_code.clone())),
+                    cncs_code: Set(None),
+                    specification: Set(item_dto.specification.clone()),
+                    unit: Set(item_dto.unit.clone()),
+                    quantity: Set(item_dto.quantity),
+                    unit_price: Set(item_dto.unit_price),
+                    unit_price_with_tax: Set(item_dto.unit_price_with_tax),
+                    amount: Set((item_dto.quantity * item_dto.unit_price).round_dp(2)),
+                    amount_with_tax: Set(
+                        (item_dto.quantity * item_dto.unit_price_with_tax).round_dp(2)
+                    ),
+                    tier_pricing: Set(item_dto
+                        .tier_pricing
+                        .as_ref()
+                        .and_then(|v| serde_json::from_value(v.clone()).ok())),
+                    discount_rate: Set(item_dto.discount_rate),
+                    discount_amount: Set(item_dto.discount_rate.map(|r| {
+                        (item_dto.quantity * item_dto.unit_price * r / Decimal::from(100))
+                            .round_dp(2)
+                    })),
+                    notes: Set(item_dto.notes.clone()),
+                    sequence: Set(idx as i32),
+                }
             })
             .collect()
     }
