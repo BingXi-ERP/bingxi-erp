@@ -28,6 +28,9 @@ export interface TraceChainResponse {
   grade?: string;
   current_stage?: string;
   current_bill_no?: string;
+  stage_occurred_at?: string;
+  stage_purpose?: string;
+  process_params?: unknown;
 }
 
 /// 追溯环节信息（FullTraceChainResponse.stages 元素类型）

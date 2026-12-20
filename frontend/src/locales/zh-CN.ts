@@ -2534,7 +2534,10 @@ export default {
       kindCustomerCode: '客户编码',
       colStage: '当前环节',
       colBillNo: '业务单号',
-      colTime: '时间',
+      colWhen: '发生时间',
+      colWhy: '业务目的',
+      colHow: '工艺/参数',
+      colTime: '记录时间',
     },
     field: {
       traceChainId: '追溯链 ID',

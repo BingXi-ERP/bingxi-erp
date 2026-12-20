@@ -592,6 +592,25 @@ const handleCreateSnapshot = async () => {
             min-width="160"
           />
           <ElTableColumn
+            prop="stage_occurred_at"
+            :label="$t('businessTrace.byBill.colWhen')"
+            width="180"
+          />
+          <ElTableColumn
+            prop="stage_purpose"
+            :label="$t('businessTrace.byBill.colWhy')"
+            width="110"
+          />
+          <ElTableColumn
+            prop="process_params"
+            :label="$t('businessTrace.byBill.colHow')"
+            min-width="180"
+          >
+            <template #default="{ row }">
+              {{ row.process_params ? JSON.stringify(row.process_params) : '-' }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn
             prop="created_at"
             :label="$t('businessTrace.byBill.colTime')"
             width="180"

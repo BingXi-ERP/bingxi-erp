@@ -31,6 +31,9 @@ pub struct TraceChainResponse {
     pub supplier_id: Option<i32>,
     pub customer_id: Option<i32>,
     pub trace_status: String,
+    pub stage_occurred_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub stage_purpose: Option<String>,
+    pub process_params: Option<serde_json::Value>,
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
 
@@ -210,6 +213,9 @@ pub async fn trace_by_bill(
             supplier_id: t.supplier_id,
             customer_id: t.customer_id,
             trace_status: t.trace_status,
+            stage_occurred_at: t.stage_occurred_at,
+            stage_purpose: t.stage_purpose,
+            process_params: t.process_params,
             created_at: t.created_at,
         })
         .collect();
@@ -255,6 +261,9 @@ pub async fn forward_trace(
             supplier_id: t.supplier_id,
             customer_id: t.customer_id,
             trace_status: t.trace_status,
+            stage_occurred_at: t.stage_occurred_at,
+            stage_purpose: t.stage_purpose,
+            process_params: t.process_params,
             created_at: t.created_at,
         })
         .collect();
@@ -303,6 +312,9 @@ pub async fn backward_trace(
             supplier_id: t.supplier_id,
             customer_id: t.customer_id,
             trace_status: t.trace_status,
+            stage_occurred_at: t.stage_occurred_at,
+            stage_purpose: t.stage_purpose,
+            process_params: t.process_params,
             created_at: t.created_at,
         })
         .collect();

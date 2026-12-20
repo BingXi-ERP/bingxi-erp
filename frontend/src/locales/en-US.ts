@@ -2555,7 +2555,10 @@ export default {
       kindCustomerCode: 'Customer Code',
       colStage: 'Current Stage',
       colBillNo: 'Bill No',
-      colTime: 'Time',
+      colWhen: 'Occurred At',
+      colWhy: 'Purpose',
+      colHow: 'Process/Params',
+      colTime: 'Recorded At',
     },
     field: {
       traceChainId: 'Trace Chain ID',

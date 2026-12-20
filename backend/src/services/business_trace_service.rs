@@ -663,6 +663,9 @@ impl BusinessTraceService {
                 workshop_id: Set(None),
                 trace_status: Set("ACTIVE".to_string()),
                 remarks: Set(None),
+                stage_occurred_at: Set(Some(receipt.created_at)),
+                stage_purpose: Set(Some("PURCHASE".to_string())),
+                process_params: Set(None),
                 created_at: Set(chrono::Utc::now()),
                 created_by: Set(Some(user_id)),
                 ..Default::default()
@@ -726,6 +729,9 @@ impl BusinessTraceService {
                 workshop_id: Set(None),
                 trace_status: Set("COMPLETED".to_string()),
                 remarks: Set(None),
+                stage_occurred_at: Set(Some(delivery.created_at)),
+                stage_purpose: Set(Some("SALE".to_string())),
+                process_params: Set(None),
                 created_at: Set(chrono::Utc::now()),
                 created_by: Set(Some(user_id)),
                 ..Default::default()

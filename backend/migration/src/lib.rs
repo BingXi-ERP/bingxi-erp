@@ -426,6 +426,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::ap_cancelled_unpaid_reset::Migration),
             // 业务追溯链按业务单号检索索引（五单号五选一正反查），链尾独立域
             Box::new(domain::business_trace_bill_index::Migration),
+            // 业务追溯链补 When/Why/How 内容维度列
+            Box::new(domain::business_trace_five_dim_ext::Migration),
         ]
     }
 }
