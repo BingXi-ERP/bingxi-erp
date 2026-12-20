@@ -3,8 +3,8 @@
 //! ## 六要素
 //! - 功能：把 ap_invoice 表 invoice_status='CANCELLED' 且 unpaid_amount <> 0 的存量行
 //!   unpaid_amount 置 0。取消写入口（services/ap_invoice_ops/crud.rs 的 cancel）在
-//!   #1549 起已同步写 unpaid_amount=0，但取消写入口修复之前已存在的存量行没有回填，
-//!   应付列表明细行的 Unpaid 列仍显示旧未付额；测试方裁定（Issue #1555）存量迁移后
+//!   取消写入口已同步写 unpaid_amount=0，但取消写入口修复之前已存在的存量行没有回填，
+//!   应付列表明细行的 Unpaid 列仍显示旧未付额；测试方裁定存量迁移后
 //!   验收 Unpaid 清零。unpaid_amount 是派生余额列，清零不触碰 amount/paid_amount
 //!   与凭证数据，不产生借贷变动。
 //! - 调用方：SeaORM migrator 链，注册在 domain/ap_cancelled_unpaid_reset 独立域、

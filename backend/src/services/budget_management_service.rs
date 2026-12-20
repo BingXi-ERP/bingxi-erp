@@ -524,7 +524,7 @@ impl BudgetManagementService {
         Ok(plan)
     }
 
-    /// 删除预算方案（Issue #1554 业务拍板补端点）。
+    /// 删除预算方案。
     ///
     /// - 状态门：仅 draft/rejected 可删；approved/active 属执行链，禁止删除。
     /// - 引用门：`budget_executions` 存在实际执行记录时返回中文业务提示，

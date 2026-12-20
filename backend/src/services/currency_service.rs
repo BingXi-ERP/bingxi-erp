@@ -144,7 +144,7 @@ impl CurrencyService {
         Ok(created)
     }
 
-    /// 删除币种（Issue #1554 业务拍板补端点）。
+    /// 删除币种。
     ///
     /// - 本位币禁止删除（先切其他本位币，与 set_base_currency 互斥口径对齐）。
     /// - 引用校验前置：币种以 code 字符串被业务表引用（无数据库 FK），逐表计数后

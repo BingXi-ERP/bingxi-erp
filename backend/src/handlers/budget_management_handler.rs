@@ -397,7 +397,7 @@ pub async fn get_plan(
     Ok(Json(ApiResponse::success(plan)))
 }
 
-/// 删除预算方案（Issue #1554）：状态门与引用门由服务层返回中文业务提示
+/// 删除预算方案：状态门与引用门由服务层返回中文业务提示
 pub async fn delete_plan(
     Path(id): Path<i32>,
     State(state): State<AppState>,

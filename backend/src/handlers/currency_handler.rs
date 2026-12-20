@@ -93,7 +93,7 @@ pub async fn set_base_currency(
     Ok(Json(ApiResponse::success(CurrencyResponse::from(model))))
 }
 
-/// 删除币种（Issue #1554）：本位币与被业务表引用的币种由服务层返回中文业务提示
+/// 删除币种：本位币与被业务表引用的币种由服务层返回中文业务提示
 pub async fn delete_currency(
     State(state): State<AppState>,
     Path(id): Path<i32>,
