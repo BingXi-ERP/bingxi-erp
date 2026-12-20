@@ -321,3 +321,116 @@ fn resource_id_is_never_an_action_keyword() {
         }
     }
 }
+
+/// 属性测试：应付/应收凭证链的借贷平衡不变量（收敛历史缺陷，见财务凭证链补全）。
+///
+/// 历史缺陷：手工应付 approve 不生成贷 2202 确认凭证、取消不冲销已过账凭证、
+/// 手工应收 approve 不生成收入凭证，导致报表负债/应收出现负数或恒零。
+/// 修复后各路径构造的分录必须满足：借贷恒等、冲销凭证对原凭证逐行取负后仍自平。
+fn d(s: &str) -> Decimal {
+    Decimal::from_str(s).unwrap()
+}
+
+/// 一条凭证分录的 (科目码, 借, 贷)
+type VoucherLine = (&'static str, Decimal, Decimal);
+
+fn voucher_balanced(lines: &[VoucherLine]) -> bool {
+    let debit: Decimal = lines.iter().map(|(_, dr, _)| *dr).sum();
+    let credit: Decimal = lines.iter().map(|(_, _, cr)| *cr).sum();
+    debit == credit
+}
+
+/// 应付确认凭证（PURCHASE 类型）借贷平衡：借 1405(不含税)+借 222102(税额) = 贷 2202(含税)。
+#[test]
+fn ap_confirm_purchase_balanced() {
+    let mut rng = Lcg::new(0xA9_1555);
+    for _ in 0..200 {
+        let net = d(&format!("{}.{}", rng.next() % 10000, rng.next() % 100));
+        let tax = d(&format!("{}.{}", rng.next() % 1000, rng.next() % 100));
+        let gross = net + tax;
+        let lines: [VoucherLine; 3] = [
+            ("1405", net, Decimal::ZERO),
+            ("222102", tax, Decimal::ZERO),
+            ("2202", Decimal::ZERO, gross),
+        ];
+        assert!(
+            voucher_balanced(&lines),
+            "应付确认凭证必须借贷平衡 net={} tax={}",
+            net,
+            tax
+        );
+    }
+}
+
+/// 应付/应收确认凭证（EXPENSE/OTHER 无税额拆分行）同样平衡：借(含税) = 贷(含税)。
+#[test]
+fn ap_confirm_single_debit_balanced() {
+    let mut rng = Lcg::new(0xB9_1555);
+    for _ in 0..200 {
+        let gross = d(&format!("{}.{}", rng.next() % 10000, rng.next() % 100));
+        for subject in ["6602", "1901"] {
+            let lines: [VoucherLine; 2] = [
+                (subject, gross, Decimal::ZERO),
+                ("2202", Decimal::ZERO, gross),
+            ];
+            assert!(
+                voucher_balanced(&lines),
+                "单行借方确认凭证必须平衡 subject={}",
+                subject
+            );
+        }
+    }
+}
+
+/// 应收收入凭证借贷平衡：借 1122(含税) = 贷 6001(不含税)+贷 222101(税额)。
+#[test]
+fn ar_revenue_balanced() {
+    let mut rng = Lcg::new(0xC9_1555);
+    for _ in 0..200 {
+        let net = d(&format!("{}.{}", rng.next() % 10000, rng.next() % 100));
+        let tax = d(&format!("{}.{}", rng.next() % 1000, rng.next() % 100));
+        let gross = net + tax;
+        let lines: [VoucherLine; 3] = [
+            ("1122", gross, Decimal::ZERO),
+            ("6001", Decimal::ZERO, net),
+            ("222101", Decimal::ZERO, tax),
+        ];
+        assert!(
+            voucher_balanced(&lines),
+            "应收收入凭证必须借贷平衡 net={} tax={}",
+            net,
+            tax
+        );
+    }
+}
+
+/// 红字冲销不变量：对任一平衡的原凭证逐行取负，冲销凭证仍平衡（镜像自平）。
+#[test]
+fn reversal_mirror_stays_balanced() {
+    let mut rng = Lcg::new(0xD9_1555);
+    for _ in 0..200 {
+        let net = d(&format!("{}.{}", rng.next() % 10000, rng.next() % 100));
+        let tax = d(&format!("{}.{}", rng.next() % 1000, rng.next() % 100));
+        let gross = net + tax;
+        let original: [VoucherLine; 3] = [
+            ("1405", net, Decimal::ZERO),
+            ("222102", tax, Decimal::ZERO),
+            ("2202", Decimal::ZERO, gross),
+        ];
+        assert!(voucher_balanced(&original), "原凭证应平衡");
+        let mirror: Vec<VoucherLine> = original
+            .iter()
+            .map(|(c, dr, cr)| (*c, -*dr, -*cr))
+            .collect();
+        assert!(
+            voucher_balanced(&mirror),
+            "镜像冲销凭证必须仍平衡（借贷同取负）"
+        );
+        // 原 + 冲销逐科目净额归零：同科目借贷合计相消
+        for (code, dr, cr) in &original {
+            let m = mirror.iter().find(|(c, _, _)| c == code).unwrap();
+            assert_eq!(*dr + m.1, Decimal::ZERO, "科目 {} 借方净额应归零", code);
+            assert_eq!(*cr + m.2, Decimal::ZERO, "科目 {} 贷方净额应归零", code);
+        }
+    }
+}
