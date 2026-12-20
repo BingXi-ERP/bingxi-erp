@@ -6,19 +6,23 @@ use chrono::{NaiveDate, Utc};
 // 应收账款业务逻辑层
 
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, ExprTrait,
-    Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait, sea_query::Expr,
+    sea_query::Expr, ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction,
+    EntityTrait, ExprTrait, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
+    TransactionTrait,
 };
 use std::sync::Arc;
 use tracing::info;
 
 use crate::middleware::audit_context::{
-    RISK_VOID, mark_audit_high_risk, set_audit_change_reason, set_audit_doc_no,
+    mark_audit_high_risk, set_audit_change_reason, set_audit_doc_no, RISK_VOID,
 };
 use crate::models::ar_invoice;
+use crate::models::voucher;
+use crate::services::event_retry_service::EventRetryService;
+use crate::services::voucher_service::{CreateVoucherRequest, VoucherItemRequest, VoucherService};
 // 行级数据权限工具
 use crate::utils::data_scope::{
-    DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
+    apply_data_scope, check_resource_owner_by_member_scope, DataScopeContext,
 };
 use crate::utils::error::AppError;
 use rust_decimal::Decimal;
@@ -514,7 +518,151 @@ impl ArInvoiceService {
 
         txn.commit().await?;
 
+        // 应收单审核后生成收入确认凭证（借 1122 应收账款 / 贷 6001 主营业务收入 / 贷 222101 销项税），
+        // 否则手工应收单不入账，资产负债表应收恒 0（issue #1555 BUG-009）。
+        // 【口径】收入确认时点=应收单审核；销售发货链（ship.rs）同样会按发货金额确认收入，
+        // 同一笔销售请勿既发货确认又手工开票确认，重复确认由业务操作侧避免。
+        // 红字应收单（SALES_RETURN，负数）由退货链自身的红字凭证承载，此处不生成。
+        if result.invoice_amount > Decimal::ZERO {
+            Self::generate_ar_invoice_voucher(&self.db, &result, user_id).await;
+        }
+
         Ok(result)
+    }
+
+    /// 应收单收入确认凭证：借 1122（含税额，挂客户辅助核算）/ 贷 6001（不含税）/
+    /// 贷 222101 销项税额（税额>0 才插行）。幂等按 source_type=AR_INVOICE + source_bill_id
+    /// 查重；生成失败不回滚已完成的审核业务，落 event_dead_letters 等待补生成。
+    async fn generate_ar_invoice_voucher(
+        db: &std::sync::Arc<sea_orm::DatabaseConnection>,
+        invoice: &ar_invoice::Model,
+        user_id: i32,
+    ) {
+        const AR_INVOICE_SOURCE_TYPE: &str = "AR_INVOICE";
+        let existing = voucher::Entity::find()
+            .filter(voucher::Column::SourceType.eq(AR_INVOICE_SOURCE_TYPE))
+            .filter(voucher::Column::SourceBillId.eq(i64::from(invoice.id)))
+            .limit(1)
+            .all(&**db)
+            .await;
+        match existing {
+            Ok(rows) if !rows.is_empty() => {
+                tracing::info!(
+                    "应收单 {} 的收入确认凭证已存在，幂等跳过重复生成",
+                    invoice.invoice_no
+                );
+                return;
+            }
+            Err(e) => {
+                tracing::error!(
+                    invoice_no = %invoice.invoice_no,
+                    "收入确认凭证幂等查重失败，按未存在继续（失败会落死信补偿）: {}",
+                    e
+                );
+            }
+            Ok(_) => {}
+        }
+
+        let tax_amount = invoice.tax_amount.unwrap_or(Decimal::ZERO);
+        let net_amount = invoice.invoice_amount - tax_amount;
+        let summary = format!("应收确认-{}", invoice.invoice_no);
+        let mut items = vec![VoucherItemRequest {
+            line_no: Some(1),
+            subject_id: None,
+            subject_code: Some("1122".to_string()),
+            subject_name: Some("应收账款".to_string()),
+            debit: invoice.invoice_amount,
+            credit: Decimal::ZERO,
+            summary: Some(summary.clone()),
+            assist_customer_id: Some(invoice.customer_id),
+            assist_supplier_id: None,
+            assist_department_id: None,
+            assist_employee_id: None,
+            assist_project_id: None,
+            assist_batch_id: None,
+            assist_color_no_id: None,
+            assist_dye_lot_id: None,
+            assist_grade: None,
+            assist_workshop_id: None,
+            quantity_meters: None,
+            quantity_kg: None,
+            unit_price: None,
+        }];
+        items.push(VoucherItemRequest {
+            line_no: Some(2),
+            subject_id: None,
+            subject_code: Some("6001".to_string()),
+            subject_name: Some("主营业务收入".to_string()),
+            debit: Decimal::ZERO,
+            credit: net_amount,
+            summary: Some(summary.clone()),
+            assist_customer_id: None,
+            assist_supplier_id: None,
+            assist_department_id: None,
+            assist_employee_id: None,
+            assist_project_id: None,
+            assist_batch_id: None,
+            assist_color_no_id: None,
+            assist_dye_lot_id: None,
+            assist_grade: None,
+            assist_workshop_id: None,
+            quantity_meters: None,
+            quantity_kg: None,
+            unit_price: None,
+        });
+        if tax_amount > Decimal::ZERO {
+            items.push(VoucherItemRequest {
+                line_no: Some(3),
+                subject_id: None,
+                subject_code: Some("222101".to_string()),
+                subject_name: Some("应交税费-应交增值税-销项税额".to_string()),
+                debit: Decimal::ZERO,
+                credit: tax_amount,
+                summary: Some(summary.clone()),
+                assist_customer_id: None,
+                assist_supplier_id: None,
+                assist_department_id: None,
+                assist_employee_id: None,
+                assist_project_id: None,
+                assist_batch_id: None,
+                assist_color_no_id: None,
+                assist_dye_lot_id: None,
+                assist_grade: None,
+                assist_workshop_id: None,
+                quantity_meters: None,
+                quantity_kg: None,
+                unit_price: None,
+            });
+        }
+
+        let voucher_req = CreateVoucherRequest {
+            voucher_type: "转".to_string(),
+            voucher_date: invoice.invoice_date,
+            source_type: Some(AR_INVOICE_SOURCE_TYPE.to_string()),
+            source_module: Some("ar".to_string()),
+            source_bill_id: Some(i64::from(invoice.id)),
+            source_bill_no: Some(invoice.invoice_no.clone()),
+            batch_no: None,
+            color_no: None,
+            items,
+        };
+        let voucher_service = VoucherService::new(db.clone());
+        if let Err(e) = voucher_service.create_and_post(voucher_req, user_id).await {
+            tracing::error!(
+                "应收单 {} 收入确认凭证生成失败，已落死信补偿记录等待补生成：{}",
+                invoice.invoice_no,
+                e
+            );
+            EventRetryService::record_voucher_generation_failure(
+                db.clone(),
+                "ar",
+                AR_INVOICE_SOURCE_TYPE,
+                i64::from(invoice.id),
+                &invoice.invoice_no,
+                &e,
+            )
+            .await;
+        }
     }
 
     /// 标记应收单为已收讫（`user_id` 为触发本次状态变更的操作人 ID，用于审计日志透传。；通常由事件总线监听 `CollectionCompleted` 事件后调用，；事件 payload 携带收款操作人 ID。）

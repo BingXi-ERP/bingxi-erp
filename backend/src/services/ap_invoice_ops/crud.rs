@@ -23,15 +23,18 @@ use sea_orm::{
 };
 
 use crate::middleware::audit_context::{
-    RISK_VOID, mark_audit_high_risk, set_audit_change_reason, set_audit_doc_no,
+    mark_audit_high_risk, set_audit_change_reason, set_audit_doc_no, RISK_VOID,
 };
 use crate::models::ap_invoice;
+use crate::models::{voucher, voucher_item};
 use crate::services::ap_invoice_service::{
-    ApInvoiceListQuery, ApInvoiceService, CreateApInvoiceRequest,
-    DEFAULT_BASE_CURRENCY_EXCHANGE_RATE, UpdateApInvoiceRequest,
+    ApInvoiceListQuery, ApInvoiceService, CreateApInvoiceRequest, UpdateApInvoiceRequest,
+    DEFAULT_BASE_CURRENCY_EXCHANGE_RATE,
 };
+use crate::services::event_retry_service::EventRetryService;
+use crate::services::voucher_service::{CreateVoucherRequest, VoucherItemRequest, VoucherService};
 use crate::utils::data_scope::{
-    DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
+    apply_data_scope, check_resource_owner_by_member_scope, DataScopeContext,
 };
 use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
@@ -281,6 +284,13 @@ impl ApInvoiceService {
 
         txn.commit().await?;
 
+        // 手工应付单批准后补记贷 2202 确认凭证（借 1405/借 222102/贷 2202），
+        // 与收货转应付同科目口径——否则付款凭证借 2202 独挂，负债出现负数。
+        // 仅手工来源（MANUAL）在此生成：收货转应付已在 auto_generate_from_receipt 生成，避免重复。
+        if invoice.source_type.as_deref() == Some("MANUAL") {
+            Self::generate_manual_approve_voucher(&self.db, &invoice, user_id).await;
+        }
+
         Ok(invoice)
     }
 
@@ -407,7 +417,172 @@ impl ApInvoiceService {
 
         txn.commit().await?;
 
+        // 取消即冲销：已过账的应付确认凭证（收货路径 PURCHASE_RECEIPT / 手工路径 AP_INVOICE）
+        // 生成镜像红字凭证，否则取消后报表仍按原凭证计入负债（issue #1555 BUG-008/009）。
+        Self::generate_cancel_reversal_voucher(&self.db, &invoice, user_id).await;
+
         Ok(invoice)
+    }
+
+    /// 应付取消的红字冲销：对应付单名下已过账的应付确认凭证生成镜像负数分录。
+    ///
+    /// 【口径】与采购退货红字（receipt.rs try_generate_return_voucher）同范式：原分录同科目
+    /// 同方向、金额取负，借贷自平。付款凭证不在冲销范围——cancel 状态门要求 paid_amount=0，
+    /// 能取消的应付单不存在付款凭证。幂等按 source_type=AP_CANCEL + source_bill_id
+    /// 查重；生成失败不回滚已完成的取消业务，落死信补偿。
+    async fn generate_cancel_reversal_voucher(
+        db: &std::sync::Arc<sea_orm::DatabaseConnection>,
+        invoice: &ap_invoice::Model,
+        user_id: i32,
+    ) {
+        const AP_CANCEL_SOURCE_TYPE: &str = "AP_CANCEL";
+        // 幂等查重：已生成过本应付单的取消冲销凭证即跳过
+        let existing = voucher::Entity::find()
+            .filter(voucher::Column::SourceType.eq(AP_CANCEL_SOURCE_TYPE))
+            .filter(voucher::Column::SourceBillId.eq(i64::from(invoice.id)))
+            .limit(1)
+            .all(&**db)
+            .await;
+        match existing {
+            Ok(rows) if !rows.is_empty() => {
+                tracing::info!(
+                    "应付单 {} 的取消冲销凭证已存在，幂等跳过",
+                    invoice.invoice_no
+                );
+                return;
+            }
+            Err(e) => {
+                tracing::error!(
+                    invoice_no = %invoice.invoice_no,
+                    "取消冲销凭证幂等查重失败，按未存在继续（失败会落死信补偿）: {}",
+                    e
+                );
+            }
+            Ok(_) => {}
+        }
+
+        // 取应付单名下已过账的应付确认凭证（收货路径与手工路径两个来源类型）
+        let confirmed = voucher::Entity::find()
+            .filter(voucher::Column::Status.eq(crate::models::status::voucher::VOUCHER_POSTED))
+            .filter(voucher::Column::SourceBillId.eq(i64::from(invoice.id)))
+            .filter(
+                voucher::Column::SourceType
+                    .eq("PURCHASE_RECEIPT")
+                    .or(voucher::Column::SourceType.eq("AP_INVOICE")),
+            )
+            .limit(1)
+            .all(&**db)
+            .await;
+        let posted = match confirmed {
+            Ok(rows) => rows,
+            Err(e) => {
+                tracing::error!(
+                    invoice_no = %invoice.invoice_no,
+                    "取消冲销凭证查询原凭证失败，已落死信补偿: {}",
+                    e
+                );
+                EventRetryService::record_voucher_generation_failure(
+                    db.clone(),
+                    "ap",
+                    AP_CANCEL_SOURCE_TYPE,
+                    i64::from(invoice.id),
+                    &invoice.invoice_no,
+                    &e,
+                )
+                .await;
+                return;
+            }
+        };
+        let source_voucher = match posted.into_iter().next() {
+            Some(v) => v,
+            None => {
+                tracing::info!(
+                    "应付单 {} 无已过账应付确认凭证，取消无需冲销",
+                    invoice.invoice_no
+                );
+                return;
+            }
+        };
+
+        // 镜像红字分录：原凭证分录同科目同方向、金额取负（与退货红字同范式，借贷自平）
+        let origin_items = voucher_item::Entity::find()
+            .filter(voucher_item::Column::VoucherId.eq(source_voucher.id))
+            .order_by_asc(voucher_item::Column::LineNo)
+            .all(&**db)
+            .await
+            .unwrap_or_default();
+        if origin_items.is_empty() {
+            tracing::error!(
+                "取消冲销凭证未能读取原凭证 {} 分录，已落死信补偿",
+                source_voucher.voucher_no
+            );
+            EventRetryService::record_voucher_generation_failure(
+                db.clone(),
+                "ap",
+                AP_CANCEL_SOURCE_TYPE,
+                i64::from(invoice.id),
+                &invoice.invoice_no,
+                "原凭证分录读取失败",
+            )
+            .await;
+            return;
+        }
+        let summary = format!("应付取消红字冲销-{}", invoice.invoice_no);
+        let items: Vec<VoucherItemRequest> = origin_items
+            .iter()
+            .enumerate()
+            .map(|(idx, item)| VoucherItemRequest {
+                line_no: Some((idx + 1) as i32),
+                subject_id: None,
+                subject_code: Some(item.subject_code.clone()),
+                subject_name: Some(item.subject_name.clone()),
+                debit: -item.debit,
+                credit: -item.credit,
+                summary: Some(summary.clone()),
+                assist_customer_id: item.assist_customer_id,
+                assist_supplier_id: item.assist_supplier_id,
+                assist_department_id: item.assist_department_id,
+                assist_employee_id: item.assist_employee_id,
+                assist_project_id: item.assist_project_id,
+                assist_batch_id: item.assist_batch_id,
+                assist_color_no_id: item.assist_color_no_id,
+                assist_dye_lot_id: item.assist_dye_lot_id,
+                assist_grade: item.assist_grade.clone(),
+                assist_workshop_id: item.assist_workshop_id,
+                quantity_meters: item.quantity_meters,
+                quantity_kg: item.quantity_kg,
+                unit_price: item.unit_price,
+            })
+            .collect();
+
+        let voucher_req = CreateVoucherRequest {
+            voucher_type: "转".to_string(),
+            voucher_date: chrono::Utc::now().date_naive(),
+            source_type: Some(AP_CANCEL_SOURCE_TYPE.to_string()),
+            source_module: Some("ap".to_string()),
+            source_bill_id: Some(i64::from(invoice.id)),
+            source_bill_no: Some(invoice.invoice_no.clone()),
+            batch_no: None,
+            color_no: None,
+            items,
+        };
+        let voucher_service = VoucherService::new(db.clone());
+        if let Err(e) = voucher_service.create_and_post(voucher_req, user_id).await {
+            tracing::error!(
+                "应付单 {} 取消冲销凭证生成失败，已落死信补偿记录等待补生成：{}",
+                invoice.invoice_no,
+                e
+            );
+            EventRetryService::record_voucher_generation_failure(
+                db.clone(),
+                "ap",
+                AP_CANCEL_SOURCE_TYPE,
+                i64::from(invoice.id),
+                &invoice.invoice_no,
+                &e,
+            )
+            .await;
+        }
     }
 
     /// 获取应付单详情（无归属门，仅供内部无调用方语义的路径复用）。
@@ -500,5 +675,196 @@ impl ApInvoiceService {
         let (items, total) = paginate_with_total(paginator, params.page.clamp(1, 1000)).await?;
 
         Ok((items, total))
+    }
+
+    /// 手工应付单批准后的应付确认凭证（借方按发票类型分科目 / 贷 2202 应付账款）。
+    ///
+    /// 【为什么在 approve 补记】付款凭证固定「借 2202」；手工路径 approve 原本只改状态不生成
+    /// 凭证，贷 2202 缺位使付款后 2202 净借方，资产负债表负债出现负数（issue #1555 BUG-009）。
+    /// 收货转应付路径已在 auto_generate_from_receipt 生成「借 1405/贷 2202」，故本方法仅对
+    /// source_type=MANUAL 生效，两条路径经来源类型互斥，不重复确认负债。
+    ///
+    /// 【科目口径】PURCHASE 借 1405 库存商品（不含税）+ 借 222102 进项税额（税额>0 才插行）；
+    /// EXPENSE 借 6602 管理费用；OTHER 借 1901 待处理财产损溢。贷 2202 一律挂供应商辅助核算，
+    /// 金额取账面含税额（与收货路径 gross 口径同源）。
+    ///
+    /// 【幂等】按 source_type=AP_INVOICE + source_bill_id 查重，已存在即跳过；查重失败按未存在
+    /// 继续（与 receipt.rs 同范式，失败由死信补偿兜底）。生成失败不回滚已完成的审批业务，
+    /// 落 event_dead_letters 等待补生成。
+    async fn generate_manual_approve_voucher(
+        db: &std::sync::Arc<sea_orm::DatabaseConnection>,
+        invoice: &ap_invoice::Model,
+        user_id: i32,
+    ) {
+        const AP_CONFIRM_SOURCE_TYPE: &str = "AP_INVOICE";
+        if invoice.amount <= Decimal::ZERO {
+            tracing::warn!(
+                invoice_id = invoice.id,
+                invoice_no = %invoice.invoice_no,
+                "手工应付单账面含税额为 0，跳过应付确认凭证生成"
+            );
+            return;
+        }
+
+        // 幂等查重：同一应付单任何已生成的确认/收货凭证都视为已入账
+        let existing = voucher::Entity::find()
+            .filter(voucher::Column::SourceBillId.eq(i64::from(invoice.id)))
+            .filter(
+                voucher::Column::SourceType
+                    .eq("AP_INVOICE")
+                    .or(voucher::Column::SourceType.eq("PURCHASE_RECEIPT")),
+            )
+            .limit(1)
+            .all(&**db)
+            .await;
+        match existing {
+            Ok(rows) if !rows.is_empty() => {
+                tracing::info!(
+                    "应付单 {} 已存在应付确认凭证，幂等跳过重复生成",
+                    invoice.invoice_no
+                );
+                return;
+            }
+            Err(e) => {
+                tracing::error!(
+                    invoice_no = %invoice.invoice_no,
+                    "应付确认凭证幂等查重失败，按未存在继续（失败会落死信补偿）: {}",
+                    e
+                );
+            }
+            Ok(_) => {}
+        }
+
+        let summary = format!("应付确认-{}", invoice.invoice_no);
+        let debit_item = match invoice.invoice_type.as_str() {
+            "PURCHASE" => {
+                let tax_amount = invoice.tax_amount;
+                let net_amount = invoice.amount - tax_amount;
+                let mut items = vec![Self::build_manual_confirm_item(
+                    &summary,
+                    "1405",
+                    "库存商品",
+                    invoice.supplier_id,
+                    net_amount,
+                    1,
+                )];
+                if tax_amount > Decimal::ZERO {
+                    items.push(Self::build_manual_confirm_item(
+                        &summary,
+                        "222102",
+                        "应交税费-应交增值税-进项税额",
+                        invoice.supplier_id,
+                        tax_amount,
+                        2,
+                    ));
+                    items[0].line_no = Some(1);
+                }
+                items
+            }
+            "EXPENSE" => vec![Self::build_manual_confirm_item(
+                &summary,
+                "6602",
+                "管理费用",
+                invoice.supplier_id,
+                invoice.amount,
+                1,
+            )],
+            _ => vec![Self::build_manual_confirm_item(
+                &summary,
+                "1901",
+                "待处理财产损溢",
+                invoice.supplier_id,
+                invoice.amount,
+                1,
+            )],
+        };
+        let credit_item = VoucherItemRequest {
+            line_no: Some((debit_item.len() + 1) as i32),
+            subject_id: None,
+            subject_code: Some("2202".to_string()),
+            subject_name: Some("应付账款".to_string()),
+            debit: Decimal::ZERO,
+            credit: invoice.amount,
+            summary: Some(summary.clone()),
+            assist_customer_id: None,
+            assist_supplier_id: Some(invoice.supplier_id),
+            assist_department_id: None,
+            assist_employee_id: None,
+            assist_project_id: None,
+            assist_batch_id: None,
+            assist_color_no_id: None,
+            assist_dye_lot_id: None,
+            assist_grade: None,
+            assist_workshop_id: None,
+            quantity_meters: None,
+            quantity_kg: None,
+            unit_price: None,
+        };
+
+        let voucher_req = CreateVoucherRequest {
+            voucher_type: "转".to_string(),
+            voucher_date: invoice.invoice_date,
+            source_type: Some(AP_CONFIRM_SOURCE_TYPE.to_string()),
+            source_module: Some("ap".to_string()),
+            source_bill_id: Some(i64::from(invoice.id)),
+            source_bill_no: Some(invoice.invoice_no.clone()),
+            batch_no: None,
+            color_no: None,
+            items: {
+                let mut items = debit_item;
+                items.push(credit_item);
+                items
+            },
+        };
+        let voucher_service = VoucherService::new(db.clone());
+        if let Err(e) = voucher_service.create_and_post(voucher_req, user_id).await {
+            tracing::error!(
+                "手工应付单 {} 应付确认凭证生成失败，已落死信补偿记录等待补生成：{}",
+                invoice.invoice_no,
+                e
+            );
+            EventRetryService::record_voucher_generation_failure(
+                db.clone(),
+                "ap",
+                AP_CONFIRM_SOURCE_TYPE,
+                i64::from(invoice.id),
+                &invoice.invoice_no,
+                &e,
+            )
+            .await;
+        }
+    }
+
+    /// 应付确认凭证借方分录（科目码按发票类型由调用方给定；贷方 2202 行单独构造）。
+    fn build_manual_confirm_item(
+        summary: &str,
+        subject_code: &str,
+        subject_name: &str,
+        supplier_id: i32,
+        amount: Decimal,
+        line_no: i32,
+    ) -> VoucherItemRequest {
+        VoucherItemRequest {
+            line_no: Some(line_no),
+            subject_id: None,
+            subject_code: Some(subject_code.to_string()),
+            subject_name: Some(subject_name.to_string()),
+            debit: amount,
+            credit: Decimal::ZERO,
+            summary: Some(summary.to_string()),
+            assist_customer_id: None,
+            assist_supplier_id: Some(supplier_id),
+            assist_department_id: None,
+            assist_employee_id: None,
+            assist_project_id: None,
+            assist_batch_id: None,
+            assist_color_no_id: None,
+            assist_dye_lot_id: None,
+            assist_grade: None,
+            assist_workshop_id: None,
+            quantity_meters: None,
+            quantity_kg: None,
+            unit_price: None,
+        }
     }
 }
