@@ -313,18 +313,6 @@ impl SalesService {
                     sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityAvailable)
                         .sub(alloc.quantity),
                 )
-                // 出库同步扣减在库量与米数：available 只反映可售余额，
-                // 列表库存量取 on_hand、仪表盘取 meters，二者不扣会出现"已发货但库存不变"
-                .col_expr(
-                    inventory_stock::Column::QuantityOnHand,
-                    sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityOnHand)
-                        .sub(alloc.quantity),
-                )
-                .col_expr(
-                    inventory_stock::Column::QuantityMeters,
-                    sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityMeters)
-                        .sub(alloc.quantity),
-                )
                 .col_expr(
                     inventory_stock::Column::QuantityShipped,
                     sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityShipped)
