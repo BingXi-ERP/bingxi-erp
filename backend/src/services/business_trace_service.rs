@@ -686,7 +686,7 @@ impl BusinessTraceService {
                 purpose: "RECYCLE".to_string(),
                 occurred_at: chrono::Utc::now(),
                 process_params: Some(params),
-                remarks: order.reason.clone(),
+                remarks: order.remarks.clone(),
                 user_id,
             })
             .await;
