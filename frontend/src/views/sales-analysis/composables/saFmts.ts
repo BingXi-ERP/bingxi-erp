@@ -3,6 +3,7 @@
 
 import { logger } from '@/utils/logger';
 import { i18n } from '@/i18n';
+import { formatDecimalSafe } from '@/utils/money';
 
 /** 后端 Decimal 序列化字符串形态，可带负号，用于契约违背判定 */
 const DECIMAL_WIRE_RE = /^-?\d+(\.\d+)?$/;
@@ -28,7 +29,7 @@ export const formatCurrency = (value: string | number | null | undefined): strin
       logger.error(`formatCurrency 收到非有限数值金额 "${String(value)}"`, { value });
       return i18n.global.t('common.valueInvalid');
     }
-    return `¥${value.toFixed(2)}`;
+    return `¥${formatDecimalSafe(value)}`;
   }
   if (!DECIMAL_WIRE_RE.test(value)) {
     logger.error(
@@ -37,7 +38,7 @@ export const formatCurrency = (value: string | number | null | undefined): strin
     );
     return i18n.global.t('common.valueInvalid');
   }
-  return `¥${value}`;
+  return `¥${formatDecimalSafe(value)}`;
 };
 
 /**

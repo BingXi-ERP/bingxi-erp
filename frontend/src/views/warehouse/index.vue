@@ -406,6 +406,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -594,7 +595,7 @@ const handleDelete = async (row: Warehouse) => {
     fetchData();
   } catch (error: unknown) {
     // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    if (!isDialogDismissal(error)) {
+    if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('warehouse.index.messageDeleteFailed')

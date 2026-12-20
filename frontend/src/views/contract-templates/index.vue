@@ -55,13 +55,23 @@
         <el-table-column prop="status" :label="t('contractTemplate.status')" width="100">
           <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="220" fixed="right">
+        <el-table-column :label="t('common.operation')" width="340" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">
               {{ t('contractTemplate.clauses') }}
             </el-button>
             <el-button
               v-if="row.status === 'draft' && !row.approved_by"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_UPDATE"
+              link
+              type="primary"
+              @click="openEdit(row)"
+            >
+              {{ t('common.edit') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'draft' && !row.approved_by"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_APPROVE"
               link
               type="success"
               @click="legalReviewTemplate(row)"
@@ -70,11 +80,30 @@
             </el-button>
             <el-button
               v-if="row.status === 'draft'"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_UPDATE"
               link
               type="success"
               @click="activateTemplate(row)"
             >
               {{ t('contractTemplate.activate') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'active'"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_UPDATE"
+              link
+              type="warning"
+              @click="retireTemplate(row)"
+            >
+              {{ t('contractTemplate.disable') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'draft'"
+              v-permission="PERMISSIONS.CONTRACT_TEMPLATE_DELETE"
+              link
+              type="danger"
+              @click="removeTemplate(row)"
+            >
+              {{ t('common.delete') }}
             </el-button>
           </template>
         </el-table-column>
@@ -131,17 +160,25 @@
         </el-table>
       </el-dialog>
 
-      <!-- 新建模板：只建草稿头，条款在详情页逐条录入与复核 -->
-      <el-dialog v-model="createVisible" :title="t('contractTemplate.create')" width="520px">
+      <!-- 新建/编辑模板：只建草稿头，条款在详情页逐条录入与复核 -->
+      <el-dialog
+        v-model="createVisible"
+        :title="editingId ? t('common.edit') : t('contractTemplate.create')"
+        width="520px"
+      >
         <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="96px">
           <el-form-item :label="t('contractTemplate.code')" prop="template_code">
-            <el-input v-model="createForm.template_code" />
+            <el-input v-model="createForm.template_code" :disabled="editingId !== null" />
           </el-form-item>
           <el-form-item :label="t('contractTemplate.name')" prop="title">
             <el-input v-model="createForm.title" />
           </el-form-item>
           <el-form-item :label="t('contractTemplate.contractType')" prop="contract_type">
-            <el-select v-model="createForm.contract_type" style="width: 100%">
+            <el-select
+              v-model="createForm.contract_type"
+              :disabled="editingId !== null"
+              style="width: 100%"
+            >
               <el-option
                 v-for="opt in contractTypes"
                 :key="opt.value"
@@ -151,7 +188,11 @@
             </el-select>
           </el-form-item>
           <el-form-item :label="t('contractTemplate.partySide')" prop="party_side">
-            <el-select v-model="createForm.party_side" style="width: 100%">
+            <el-select
+              v-model="createForm.party_side"
+              :disabled="editingId !== null"
+              style="width: 100%"
+            >
               <el-option
                 v-for="opt in partySides"
                 :key="opt.value"
@@ -160,6 +201,13 @@
               />
             </el-select>
           </el-form-item>
+          <el-alert
+            v-if="editingId !== null"
+            :title="t('contractTemplate.editLockedFields')"
+            type="info"
+            :closable="false"
+            show-icon
+          />
         </el-form>
         <template #footer>
           <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
@@ -182,6 +230,9 @@ import {
   getContractTemplateClauses,
   approveContractTemplate,
   activateContractTemplate,
+  updateContractTemplateHeader,
+  deleteContractTemplate,
+  retireContractTemplate,
   updateContractTemplateClause,
   reviewContractTemplateClause,
   type ContractTemplate,
@@ -190,7 +241,9 @@ import {
   type TemplateListQuery,
 } from '@/api/contract-template';
 import { PERMISSIONS } from '@/constants/permissions';
+import { isGlobalErrorShown } from '@/api/request';
 import type { FormInstance, FormRules } from 'element-plus';
+import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
 import { logger } from '@/utils/logger';
 import { isDialogDismissal } from '@/utils/monitor';
@@ -207,6 +260,8 @@ const current = ref<ContractTemplate | null>(null);
 const createVisible = ref(false);
 const createSaving = ref(false);
 const createFormRef = ref<FormInstance>();
+/** 编辑态模板 id：null=新建，非 null=编辑草稿头（复用同一弹窗） */
+const editingId = ref<number | null>(null);
 const createForm = reactive<CreateTemplatePayload>({
   template_code: '',
   title: '',
@@ -254,10 +309,22 @@ const createRules: FormRules = {
 };
 
 const openCreate = () => {
+  editingId.value = null;
   createForm.template_code = '';
   createForm.title = '';
   createForm.contract_type = '';
   createForm.party_side = '';
+  createVisible.value = true;
+  createFormRef.value?.clearValidate();
+};
+
+/** 编辑草稿头（与新建共用弹窗） */
+const openEdit = (row: ContractTemplate) => {
+  editingId.value = row.id;
+  createForm.template_code = row.template_code;
+  createForm.title = row.title;
+  createForm.contract_type = row.contract_type;
+  createForm.party_side = row.party_side;
   createVisible.value = true;
   createFormRef.value?.clearValidate();
 };
@@ -268,20 +335,60 @@ const submitCreate = async () => {
   if (!valid) return;
   createSaving.value = true;
   try {
-    await createContractTemplate({
-      template_code: createForm.template_code.trim(),
-      title: createForm.title.trim(),
-      contract_type: createForm.contract_type,
-      party_side: createForm.party_side,
-    });
+    if (editingId.value !== null) {
+      // 表头更新端点只持久化 title/effective_from/remark：
+      // 编码、类别、立场在编辑态只读，不送（送了也不会落库，易误以为已改）。
+      await updateContractTemplateHeader(editingId.value, {
+        title: createForm.title.trim(),
+      });
+    } else {
+      await createContractTemplate({
+        template_code: createForm.template_code.trim(),
+        title: createForm.title.trim(),
+        contract_type: createForm.contract_type,
+        party_side: createForm.party_side,
+      });
+    }
     msg.success('operationSuccess');
     createVisible.value = false;
     await fetchTemplates();
   } catch (e) {
-    logger.error('新建合同模板失败', e);
-    msg.error('operationFailed');
+    logger.error('保存合同模板失败', e);
+    if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   } finally {
     createSaving.value = false;
+  }
+};
+
+/** 停用已启用的模板 */
+const retireTemplate = async (row: ContractTemplate) => {
+  try {
+    await retireContractTemplate(row.id);
+    msg.success('operationSuccess');
+    await fetchTemplates();
+  } catch (e) {
+    logger.error('停用合同模板失败', e);
+    if (!isGlobalErrorShown(e)) msg.error('operationFailed');
+  }
+};
+
+/** 删除草稿模板；弹窗取消不算错误 */
+const removeTemplate = async (row: ContractTemplate) => {
+  try {
+    await ElMessageBox.confirm(t('contractTemplate.deleteConfirm'), t('common.delete'), {
+      type: 'warning',
+    });
+  } catch (e) {
+    if (isDialogDismissal(e)) return;
+    throw e;
+  }
+  try {
+    await deleteContractTemplate(row.id);
+    msg.success('operationSuccess');
+    await fetchTemplates();
+  } catch (e) {
+    logger.error('删除合同模板失败', e);
+    if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   }
 };
 

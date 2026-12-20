@@ -365,7 +365,6 @@
     "POST /api/v1/erp/currencies/sync-all",
     "POST /api/v1/erp/customer-shares",
     "POST /api/v1/erp/customer-team-members",
-    "POST /api/v1/erp/dashboard/cache/warmup",
     "POST /api/v1/erp/data-permissions",
     "POST /api/v1/erp/device-connections/*/disconnect",
     "POST /api/v1/erp/device-connections/*/heartbeat",

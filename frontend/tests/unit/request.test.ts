@@ -14,6 +14,7 @@ import {
   SAFE_ERROR_MESSAGES,
   buildAuditPagePath,
   getSafeErrorMessage,
+  isGlobalErrorShown,
   shouldRetry,
 } from '@/api/request';
 
@@ -83,6 +84,15 @@ describe('Request 工具函数测试', () => {
         '/users?tab=users'
       );
       expect(buildAuditPagePath('/users', `?workspace_tab=${'a'.repeat(101)}`)).toBe('/users');
+    });
+  });
+
+  describe('isGlobalErrorShown', () => {
+    it('仅识别拦截器标记过的错误对象', () => {
+      expect(isGlobalErrorShown({ __globalErrorShown: true })).toBe(true);
+      expect(isGlobalErrorShown({ __globalErrorShown: false })).toBe(false);
+      expect(isGlobalErrorShown(new Error('Request failed with status code 400'))).toBe(false);
+      expect(isGlobalErrorShown(null)).toBe(false);
     });
   });
 

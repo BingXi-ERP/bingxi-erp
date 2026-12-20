@@ -14,7 +14,6 @@
           <el-breadcrumb-item :to="{ path: '/' }">{{
             t('supplier.index.breadcrumb.home')
           }}</el-breadcrumb-item>
-          <el-breadcrumb-item>{{ t('supplier.index.breadcrumb.basicData') }}</el-breadcrumb-item>
           <el-breadcrumb-item>{{ t('supplier.index.breadcrumb.supplier') }}</el-breadcrumb-item>
         </el-breadcrumb>
       </div>
@@ -88,6 +87,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { isGlobalErrorShown } from '@/api/request';
 import SupplierList from './SupplierList.vue';
 import SupplierDialog from './SupplierDialog.vue';
 // 表单模型与空白态的单一定义（与 SupplierDialog 共用，禁止父子两处各写一份默认值）
@@ -236,7 +236,7 @@ const handleDelete = async (row: Supplier) => {
     ElMessage.success(t('supplier.index.message.deleteSuccess'));
     fetchData();
   } catch (error: unknown) {
-    if (!isDialogDismissal(error)) {
+    if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('supplier.index.message.deleteFailed')
@@ -253,12 +253,21 @@ const handleSubmit = async () => {
     // 沿用 用户管理页 条件展开范式，空则省略该键、非空仍提交（edit 语义下不提交=保持原值，而非清空）。
     // supplier_code 恒省略：编码由后端取号生成，
     // CreateSupplierRequest/UpdateSupplierRequest 均无该字段，携带它只会被 serde 静默丢弃。
-    const { supplier_code: _supplier_code, supplier_short_name, credit_code, ...rest } = formData;
+    // 后端 CreateSupplierRequest/UpdateSupplierRequest 的邮箱字段名是 email（落库列
+    // contact_email），前端表单字段是 contact_email；不映射会被 serde 静默丢弃不落库。
+    const {
+      supplier_code: _supplier_code,
+      supplier_short_name,
+      credit_code,
+      contact_email,
+      ...rest
+    } = formData;
     void _supplier_code;
     const payload = {
       ...rest,
       ...(supplier_short_name ? { supplier_short_name } : {}),
       ...(credit_code ? { credit_code } : {}),
+      ...(contact_email !== undefined ? { email: contact_email } : {}),
     };
     if (isEdit.value) {
       await updateSupplier(formData.id!, payload);

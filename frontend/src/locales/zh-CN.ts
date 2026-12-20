@@ -531,7 +531,7 @@ export default {
     },
   },
   login: {
-    subtitle: 'Bingxi Management Platform 系统',
+    subtitle: '秉羲纺织 ERP',
     username: '用户名',
     password: '密码',
 
@@ -601,7 +601,7 @@ export default {
     },
   },
   layout: {
-    brand: 'Bingxi Management Platform',
+    brand: '秉羲纺织 ERP',
     menuAriaLabel: '主导航菜单',
     breadcrumb: {
       home: '首页',
@@ -5430,7 +5430,7 @@ export default {
     },
   },
   setupPage: {
-    title: 'Bingxi Management Platform',
+    title: '秉羲纺织 ERP',
     subtitle: '系统初始化向导',
     steps: {
       environment: '环境检查',
@@ -7054,6 +7054,16 @@ export default {
       salesContract: '销售合同',
       outsourcingContract: '委外合同',
     },
+    teamColumns: {
+      customerId: '客户',
+      userId: '用户',
+      userName: '用户名',
+      teamRole: '团队角色',
+      isActive: '是否有效',
+      joinedAt: '加入时间',
+      leftAt: '离开时间',
+      notes: '备注',
+    },
   },
   crmCustomerShare: {
     sharedToUserId: '共享用户ID',
@@ -7449,7 +7459,6 @@ export default {
       title: '客户管理',
       breadcrumb: {
         home: '首页',
-        basicData: '基础数据',
         customer: '客户管理',
       },
       button: {
@@ -7830,7 +7839,6 @@ export default {
       title: '供应商管理',
       breadcrumb: {
         home: '首页',
-        basicData: '基础数据',
         supplier: '供应商管理',
       },
       button: {
@@ -8715,6 +8723,7 @@ export default {
         web: '网页登录',
         mobile: '移动端登录',
         api: '接口调用',
+        password: '密码登录',
         LOGIN: '登录',
         LOGOUT: '登出',
       },
@@ -14001,6 +14010,19 @@ export default {
       exhaust: '废气',
       solid_waste: '固废',
     },
+    dischargeColumns: {
+      dischargeType: '排放类型',
+      pollutantName: '污染物',
+      dischargeAmount: '排放量',
+      dischargeUnit: '单位',
+      concentration: '浓度',
+      taxUnitEquivalent: '污染当量',
+      taxAmount: '税额',
+      periodYear: '申报年',
+      periodMonth: '申报月',
+      monitoringPoint: '监测点',
+      remarks: '备注',
+    },
     message: {
       loadFailed: '排放记录加载失败',
       required: '请填写排放类型、污染物名称、排放量与所属期间',
@@ -14027,7 +14049,10 @@ export default {
     status: '状态',
     clauses: '条款',
     activate: '启用',
+    disable: '停用',
+    deleteConfirm: '确定要删除此模板吗？',
     legalReview: '模板复核',
+    editLockedFields: '模板编码、合同类别与我方立场在创建后不可修改，编辑时仅可调整标题。',
     sort: '序号',
     clauseCode: '条款码',
     clauseTitle: '条款标题',

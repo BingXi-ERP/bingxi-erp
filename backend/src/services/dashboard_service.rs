@@ -8,7 +8,6 @@ use sea_orm::{
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Duration;
 
 use crate::models::{customer, inventory_stock, product, sales_order, warehouse};
 // 库存台账状态取本列自己的中文主数据值（正常/报废/已删除）。批次 209 曾把
@@ -18,14 +17,10 @@ use crate::models::status::master_data;
 use crate::models::status::product_type;
 use crate::models::status::purchase_inventory::inventory_stock_status;
 use crate::models::status::sales_order as so_status;
-use crate::utils::cache::{AppCache, Cache};
 use crate::utils::date_utils::today_start_utc;
 // 缺陷 4.3 修复：仪表板按角色控制可见卡片 + 数据范围过滤
 use crate::utils::data_scope::{DataScopeContext, apply_department_scope, build_data_scope_sql};
 use crate::utils::error::AppError;
-
-/// V15 P2 B07-P2-2：仪表板缓存 TTL 常量（5 分钟），消除 Duration::from_secs(300) 魔法数字
-const DASHBOARD_CACHE_TTL: Duration = Duration::from_secs(300);
 
 // ==================== 批次 134 v9 P1 修复：销售统计 raw SQL 中间结构 ====================
 // 原 by_customer/by_product/by_salesperson 为 vec![] 占位，现使用 raw SQL 真实聚合。
@@ -183,53 +178,24 @@ struct SalesPeriodAggregation {
 /// 仪表板服务
 pub struct DashboardService {
     db: Arc<DatabaseConnection>,
-    cache: Arc<AppCache>,
     /// 缺陷 4.3 修复：行级数据权限上下文（None 时按 All 处理，便于历史调用兼容）
     data_scope: Option<DataScopeContext>,
 }
 
 impl DashboardService {
-    pub fn new(db: Arc<DatabaseConnection>, cache: Arc<AppCache>) -> Self {
+    pub fn new(db: Arc<DatabaseConnection>) -> Self {
         Self {
             db,
-            cache,
             data_scope: None,
         }
     }
 
     /// 缺陷 4.3 修复：创建带数据范围上下文的仪表板服务（按角色控制可见卡片）
-    pub fn new_with_data_scope(
-        db: Arc<DatabaseConnection>,
-        cache: Arc<AppCache>,
-        ctx: DataScopeContext,
-    ) -> Self {
+    pub fn new_with_data_scope(db: Arc<DatabaseConnection>, ctx: DataScopeContext) -> Self {
         Self {
             db,
-            cache,
             data_scope: Some(ctx),
         }
-    }
-
-    /// 按起止日期生成概览缓存键
-    fn build_overview_cache_key(
-        start_date: Option<DateTime<Utc>>,
-        end_date: Option<DateTime<Utc>>,
-    ) -> String {
-        format!(
-            "dashboard:overview:{}-{}",
-            start_date
-                .map(|d| d.to_rfc3339())
-                .unwrap_or("all".to_string()),
-            end_date
-                .map(|d| d.to_rfc3339())
-                .unwrap_or("all".to_string())
-        )
-    }
-
-    /// 尝试从缓存读取概览数据
-    fn try_read_overview_cache(&self, cache_key: &String) -> Option<DashboardOverview> {
-        let cached = self.cache.get_dashboard_cache().get(cache_key)?;
-        serde_json::from_value(cached).ok()
     }
 
     /// 计算当月起始日期
@@ -400,77 +366,15 @@ impl DashboardService {
         }
     }
 
-    /// 写入概览缓存（有效期 5 分钟）
-    fn cache_overview_result(&self, cache_key: String, overview: &DashboardOverview) {
-        if let Ok(overview_json) = serde_json::to_value(overview) {
-            self.cache.get_dashboard_cache().set(
-                cache_key,
-                overview_json,
-                Some(DASHBOARD_CACHE_TTL),
-            );
-        }
-    }
-
-    /// 获取仪表板概览数据
+    /// 获取仪表板概览数据（概览口径按自然月聚合，起止日期参数仅作 API 兼容保留）
     pub async fn get_overview(
         &self,
-        start_date: Option<DateTime<Utc>>,
-        end_date: Option<DateTime<Utc>>,
+        _start_date: Option<DateTime<Utc>>,
+        _end_date: Option<DateTime<Utc>>,
     ) -> Result<DashboardOverview, AppError> {
-        let cache_key = Self::build_overview_cache_key(start_date, end_date);
-        if let Some(cached) = self.try_read_overview_cache(&cache_key) {
-            return Ok(cached);
-        }
         let start_of_month = Self::compute_start_of_month();
         let metrics = self.fetch_overview_metrics(start_of_month).await?;
-        let overview = Self::build_overview_from_metrics(metrics);
-        self.cache_overview_result(cache_key, &overview);
-        Ok(overview)
-    }
-
-    /// 按起止日期 + 当前数据范围生成销售统计缓存键。
-    /// 键必须纳入 data_scope（scope + 归属人 + 可见部门集合）：销售统计已按角色下推行级
-    /// 过滤，若沿用只含日期的共享键，先到的会话会把其范围结果写进缓存、随后不同范围
-    /// 的会话直接命中 ⇒ 跨角色串数据。无 ctx（预热/历史调用）按 all 参与键。
-    fn build_sales_cache_key(
-        &self,
-        start_date: Option<DateTime<Utc>>,
-        end_date: Option<DateTime<Utc>>,
-    ) -> String {
-        let scope_tag = match self.data_scope.as_ref() {
-            Some(ctx) => {
-                let mut depts = ctx.dept_ids.clone();
-                depts.sort_unstable();
-                depts.dedup();
-                format!(
-                    "{}|u{}|d[{}]",
-                    ctx.scope.as_str(),
-                    ctx.user_id,
-                    depts
-                        .iter()
-                        .map(|d| d.to_string())
-                        .collect::<Vec<_>>()
-                        .join(",")
-                )
-            }
-            None => "all".to_string(),
-        };
-        format!(
-            "dashboard:sales:{}:{}-{}",
-            scope_tag,
-            start_date
-                .map(|d| d.to_rfc3339())
-                .unwrap_or("all".to_string()),
-            end_date
-                .map(|d| d.to_rfc3339())
-                .unwrap_or("all".to_string())
-        )
-    }
-
-    /// 尝试从缓存读取销售统计
-    fn try_read_sales_cache(&self, cache_key: &String) -> Option<SalesStatistics> {
-        let cached = self.cache.get_dashboard_cache().get(cache_key)?;
-        serde_json::from_value(cached).ok()
+        Ok(Self::build_overview_from_metrics(metrics))
     }
 
     /// 按日期范围查询每日销售金额聚合
@@ -572,27 +476,12 @@ impl DashboardService {
         }
     }
 
-    /// 写入销售统计缓存（有效期 5 分钟）
-    fn cache_sales_statistics(&self, cache_key: String, statistics: &SalesStatistics) {
-        if let Ok(statistics_json) = serde_json::to_value(statistics) {
-            self.cache.get_dashboard_cache().set(
-                cache_key,
-                statistics_json,
-                Some(DASHBOARD_CACHE_TTL),
-            );
-        }
-    }
-
     /// 获取销售统计数据（日/周/月 + 客户/产品/销售员维度）
     pub async fn get_sales_statistics(
         &self,
         start_date: Option<DateTime<Utc>>,
         end_date: Option<DateTime<Utc>>,
     ) -> Result<SalesStatistics, AppError> {
-        let cache_key = self.build_sales_cache_key(start_date, end_date);
-        if let Some(cached) = self.try_read_sales_cache(&cache_key) {
-            return Ok(cached);
-        }
         let daily_results = self.query_daily_sales_amounts(start_date, end_date).await?;
         let periods = Self::aggregate_sales_by_periods(daily_results);
         let by_customer = self
@@ -604,16 +493,14 @@ impl DashboardService {
         let by_salesperson = self
             .query_sales_by_dimension(start_date, end_date, "salesperson")
             .await?;
-        let statistics = SalesStatistics {
+        Ok(SalesStatistics {
             daily_sales: periods.daily_sales,
             weekly_sales: periods.weekly_sales,
             monthly_sales: periods.monthly_sales,
             by_customer,
             by_product,
             by_salesperson,
-        };
-        self.cache_sales_statistics(cache_key, &statistics);
-        Ok(statistics)
+        })
     }
 
     /// 按维度（customer/product/salesperson）聚合销售统计
@@ -759,10 +646,6 @@ impl DashboardService {
         _start_date: Option<DateTime<Utc>>,
         _end_date: Option<DateTime<Utc>>,
     ) -> Result<InventoryStatistics, AppError> {
-        let cache_key = "dashboard:inventory:all".to_string();
-        if let Some(statistics) = Self::read_inventory_cache(&self.cache, &cache_key) {
-            return Ok(statistics);
-        }
         let db = self.db.as_ref();
         let (total_quantity, warehouse_distribution) =
             Self::fetch_inventory_aggregations(db).await?;
@@ -772,22 +655,13 @@ impl DashboardService {
         let by_category = self.query_inventory_by_category().await?;
         let aging_analysis = self.query_inventory_aging().await?;
         let turnover_rate = self.query_turnover_rate().await?;
-        let statistics = InventoryStatistics {
+        Ok(InventoryStatistics {
             total_inventory: total_quantity.to_string(),
             turnover_rate,
             by_warehouse: warehouse_stats,
             by_category,
             aging_analysis,
-        };
-        Self::write_inventory_cache(&self.cache, cache_key, &statistics);
-        Ok(statistics)
-    }
-
-    /// 库存统计：尝试从缓存读取（命中且反序列化成功时返回）
-    fn read_inventory_cache(cache: &AppCache, cache_key: &str) -> Option<InventoryStatistics> {
-        let cache_key_string = cache_key.to_string();
-        let cached = cache.get_dashboard_cache().get(&cache_key_string)?;
-        serde_json::from_value(cached).ok()
+        })
     }
 
     /// 库存统计：并行执行 4 个独立聚合查询（总库存数量/低库存数/零库存数/仓库分布）
@@ -835,19 +709,6 @@ impl DashboardService {
             total_quantity_opt.flatten().unwrap_or(Decimal::ZERO),
             warehouse_distribution,
         ))
-    }
-
-    /// 库存统计：写入缓存（有效期 5 分钟）
-    fn write_inventory_cache(
-        cache: &AppCache,
-        cache_key: String,
-        statistics: &InventoryStatistics,
-    ) {
-        if let Ok(statistics_json) = serde_json::to_value(statistics) {
-            cache
-                .get_dashboard_cache()
-                .set(cache_key, statistics_json, Some(DASHBOARD_CACHE_TTL));
-        }
     }
 
     /// 查询仓库分布+价值，返回格式化后的仓库统计列表
@@ -1062,16 +923,6 @@ impl DashboardService {
 
     /// 获取低库存预警数据
     pub async fn get_low_stock_alerts(&self) -> Result<Vec<LowStockAlert>, AppError> {
-        // 生成缓存键
-        let cache_key = "inventory:low_stock".to_string();
-
-        // 尝试从缓存获取
-        if let Some(cached) = self.cache.get_inventory_cache().get(&cache_key) {
-            if let Ok(alerts) = serde_json::from_value(cached) {
-                return Ok(alerts);
-            }
-        }
-
         let low_stock_items = inventory_stock::Entity::find()
             .filter(
                 Expr::col(inventory_stock::Column::QuantityMeters)
@@ -1119,13 +970,6 @@ impl DashboardService {
                     shortage: shortage.to_string(),
                 });
             }
-        }
-
-        // 缓存结果，有效期5分钟
-        if let Ok(alerts_json) = serde_json::to_value(alerts.clone()) {
-            self.cache
-                .get_inventory_cache()
-                .set(cache_key, alerts_json, Some(DASHBOARD_CACHE_TTL));
         }
 
         Ok(alerts)

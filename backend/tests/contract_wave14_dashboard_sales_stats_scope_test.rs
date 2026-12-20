@@ -4,12 +4,11 @@
 //! （由 `dashboard_handler::get_sales_statistics` 以会话 `DataScopeContext`
 //! 经 `new_with_data_scope` 注入调用），覆盖两条取数通路——
 //! `query_daily_sales_amounts`（SeaORM builder → `apply_department_scope`）与
-//! `query_sales_by_dimension`（raw SQL → `build_data_scope_sql`），
-//! 以及 `build_sales_cache_key` 的范围维度。
+//! `query_sales_by_dimension`（raw SQL → `build_data_scope_sql`）。
 //!
 //! 本锁钉住的契约面：
 //! 1. 非管理员按角色范围过滤（self/dept/all），不得看到越权行；
-//! 2. 缓存键纳入数据范围，不同范围会话不互相命中。
+//! 2. 取数按会话范围每次现算，先到的宽范围结果不会污染后到的窄范围会话。
 //!
 //! 播种用私有 ID 段（部门 9620/9621、用户 9611~9613、客户 9601、产品 9501、单号前缀 WS14-），
 //! 断言只落在私有归属人/私有桶上，因此并行分片不受其它用例污染；
@@ -23,7 +22,6 @@ use std::sync::Arc;
 
 use bingxi_backend::models::status::sales::sales_order as so_status;
 use bingxi_backend::services::dashboard_service::{DashboardService, SalesStatistics};
-use bingxi_backend::utils::cache::AppCache;
 use bingxi_backend::utils::data_scope::{DataScope, DataScopeContext};
 use chrono::{DateTime, TimeZone, Utc};
 use rust_decimal::Decimal;
@@ -210,16 +208,15 @@ async fn seed(db: &DatabaseConnection) {
     .await;
 }
 
-/// 调用生产端点实现取数：service 每次新建，缓存把手可按需共享以验证范围隔离
+/// 调用生产端点实现取数：service 每次新建，按会话范围注入数据上下文
 async fn fetch(
     db: &Arc<DatabaseConnection>,
-    cache: Arc<AppCache>,
     scope_ctx: Option<DataScopeContext>,
 ) -> SalesStatistics {
     let (start, end) = window();
     let svc = match scope_ctx {
-        Some(c) => DashboardService::new_with_data_scope(db.clone(), cache, c),
-        None => DashboardService::new(db.clone(), cache),
+        Some(c) => DashboardService::new_with_data_scope(db.clone(), c),
+        None => DashboardService::new(db.clone()),
     };
     svc.get_sales_statistics(Some(start), Some(end))
         .await
@@ -268,12 +265,7 @@ fn daily_dates(stats: &SalesStatistics) -> Vec<String> {
 async fn sales_stats_scope_all_sees_every_qualifying_row() {
     let db = Arc::new(setup_test_db().await);
     seed(&db).await;
-    let stats = fetch(
-        &db,
-        AppCache::arc(),
-        Some(ctx(DataScope::All, USER_SELF, vec![])),
-    )
-    .await;
+    let stats = fetch(&db, Some(ctx(DataScope::All, USER_SELF, vec![]))).await;
     let day_amount = |day: &str| -> Option<Decimal> {
         stats
             .daily_sales
@@ -307,12 +299,7 @@ async fn sales_stats_scope_all_sees_every_qualifying_row() {
 async fn sales_stats_scope_self_sees_only_own_orders() {
     let db = Arc::new(setup_test_db().await);
     seed(&db).await;
-    let stats = fetch(
-        &db,
-        AppCache::arc(),
-        Some(ctx(DataScope::Self_, USER_SELF, vec![])),
-    )
-    .await;
+    let stats = fetch(&db, Some(ctx(DataScope::Self_, USER_SELF, vec![]))).await;
     assert_eq!(
         stats.by_salesperson.len(),
         1,
@@ -330,12 +317,7 @@ async fn sales_stats_scope_self_sees_only_own_orders() {
 async fn sales_stats_scope_dept_sees_own_plus_visible_department() {
     let db = Arc::new(setup_test_db().await);
     seed(&db).await;
-    let stats = fetch(
-        &db,
-        AppCache::arc(),
-        Some(ctx(DataScope::Dept, USER_SELF, vec![DEPT_SELF])),
-    )
-    .await;
+    let stats = fetch(&db, Some(ctx(DataScope::Dept, USER_SELF, vec![DEPT_SELF]))).await;
     assert_eq!(
         bucket(&stats, NAME_SELF),
         (Decimal::new(30000, 2), 1),
@@ -367,12 +349,7 @@ async fn sales_stats_scope_dept_sees_own_plus_visible_department() {
 async fn sales_stats_scope_dept_without_visible_department_degrades_to_self() {
     let db = Arc::new(setup_test_db().await);
     seed(&db).await;
-    let stats = fetch(
-        &db,
-        AppCache::arc(),
-        Some(ctx(DataScope::Dept, USER_SELF, vec![])),
-    )
-    .await;
+    let stats = fetch(&db, Some(ctx(DataScope::Dept, USER_SELF, vec![]))).await;
     assert_eq!(
         bucket(&stats, NAME_SELF),
         (Decimal::new(30000, 2), 1),
@@ -388,12 +365,7 @@ async fn sales_stats_scope_dept_without_visible_department_degrades_to_self() {
 async fn sales_stats_scope_zero_visible_rows_returns_empty_not_error() {
     let db = Arc::new(setup_test_db().await);
     seed(&db).await;
-    let stats = fetch(
-        &db,
-        AppCache::arc(),
-        Some(ctx(DataScope::Self_, USER_NO_ROWS, vec![])),
-    )
-    .await;
+    let stats = fetch(&db, Some(ctx(DataScope::Self_, USER_NO_ROWS, vec![]))).await;
     assert!(
         stats.by_salesperson.is_empty()
             && stats.by_customer.is_empty()
@@ -409,12 +381,7 @@ async fn sales_stats_scope_zero_visible_rows_returns_empty_not_error() {
 async fn sales_stats_scope_with_date_window_does_not_collide_placeholder() {
     let db = Arc::new(setup_test_db().await);
     seed(&db).await;
-    let stats = fetch(
-        &db,
-        AppCache::arc(),
-        Some(ctx(DataScope::Self_, USER_SELF, vec![])),
-    )
-    .await;
+    let stats = fetch(&db, Some(ctx(DataScope::Self_, USER_SELF, vec![]))).await;
     let (amount, count) = bucket(&stats, NAME_SELF);
     assert_eq!(
         amount,
@@ -429,32 +396,26 @@ async fn sales_stats_scope_with_date_window_does_not_collide_placeholder() {
     );
 }
 
-// —— 四、缓存键的范围维度：同库同日期窗下，后到的窄范围会话绝不可命中先到的宽范围结果 ——
+// —— 四、范围隔离：同库同日期窗下，后到的窄范围会话绝不可见先到宽范围会话的结果 ——
 #[tokio::test]
-async fn sales_stats_cache_key_is_scoped_and_does_not_leak_across_roles() {
+async fn sales_stats_narrow_scope_never_sees_wide_scope_rows() {
     let db = Arc::new(setup_test_db().await);
     seed(&db).await;
-    let shared = AppCache::arc();
-    let wide = fetch(
-        &db,
-        shared.clone(),
-        Some(ctx(DataScope::All, USER_SELF, vec![])),
-    )
-    .await;
+    let wide = fetch(&db, Some(ctx(DataScope::All, USER_SELF, vec![]))).await;
     assert!(
         has_bucket(&wide, NAME_OTHER),
         "前置：宽范围会话须先看到全部三个桶（否则本用例的隔离判据空转）"
     );
-    let narrow = fetch(&db, shared, Some(ctx(DataScope::Self_, USER_SELF, vec![]))).await;
+    let narrow = fetch(&db, Some(ctx(DataScope::Self_, USER_SELF, vec![]))).await;
     assert_eq!(
         narrow.by_salesperson.len(),
         1,
-        "窄范围会话命中了宽范围的缓存条目 ⇒ 缓存键未纳入数据范围，跨角色串数据"
+        "窄范围会话看到了宽范围结果 ⇒ 会话数据范围未按请求生效，跨角色串数据"
     );
     assert_eq!(
         bucket(&narrow, NAME_SELF).0,
         Decimal::new(30000, 2),
-        "串数据判据：窄范围金额须为本人 300 而非缓存里的全库值"
+        "串数据判据：窄范围金额须为本人 300 而非全库值"
     );
 }
 
@@ -482,12 +443,6 @@ fn source_scan_sales_stats_applies_scope_and_no_internal_leak_wrapping() {
     assert!(
         daily.contains("apply_department_scope"),
         "日销取数必须经 apply_department_scope 下推角色数据范围"
-    );
-
-    let key = fn_body(&code, "fn build_sales_cache_key");
-    assert!(
-        key.contains("data_scope"),
-        "销售统计缓存键必须纳入数据范围，否则不同范围会话互相命中对方条目"
     );
 
     for body in [&raw, &daily] {
