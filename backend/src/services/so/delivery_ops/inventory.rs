@@ -17,8 +17,8 @@ use sea_orm::{ColumnTrait, Condition, EntityTrait, ExprTrait, QueryFilter, Query
 use crate::models::status::inventory_reservation as reservation_status;
 use crate::models::{inventory_reservation, inventory_stock, sales_order_item};
 use crate::services::inventory_deduction::{
-    plan_deduction, require_outbound_dimensions, AllocationSource, DeductionCandidate,
-    DeductionError,
+    AllocationSource, DeductionCandidate, DeductionError, plan_deduction,
+    require_outbound_dimensions,
 };
 use crate::utils::error::AppError;
 
@@ -648,7 +648,7 @@ impl SalesService {
 
 #[cfg(test)]
 mod tests {
-    use super::{decide_item_stock, StockDecision};
+    use super::{StockDecision, decide_item_stock};
     use rust_decimal::Decimal;
     use std::str::FromStr;
 

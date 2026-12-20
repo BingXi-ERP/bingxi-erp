@@ -25,7 +25,7 @@ use crate::models::sales_quotation_term::{ActiveModel as TermActive, Entity as T
 use crate::models::status::quotation as quotation_status;
 use crate::models::user;
 use crate::services::quotation_service::{QuotationService, ServiceError};
-use crate::utils::data_scope::{apply_data_scope, DataScope, DataScopeContext};
+use crate::utils::data_scope::{DataScope, DataScopeContext, apply_data_scope};
 use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
 use std::collections::HashMap;
