@@ -146,6 +146,7 @@
             <el-date-picker
               v-model="localFormData.effective_date"
               type="date"
+              value-format="YYYY-MM-DD"
               :placeholder="t('salesPrice.form.placeholderEffectiveDate')"
               style="width: 100%"
             />
@@ -164,6 +165,7 @@
             <el-date-picker
               v-model="localFormData.expiry_date"
               type="date"
+              value-format="YYYY-MM-DD"
               :placeholder="t('salesPrice.form.placeholderExpiryDate')"
               style="width: 100%"
             />
