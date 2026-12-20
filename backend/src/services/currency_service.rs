@@ -247,9 +247,9 @@ impl CurrencyService {
         // 汇率派生数据随币种级联删除（from/to 任一端命中即属该币种行情）
         let rates_deleted = crate::models::exchange_rate::Entity::delete_many()
             .filter(
-                crate::models::exchange_rate::Column::FromCurrency
-                    .eq(code.clone())
-                    .or(crate::models::exchange_rate::Column::ToCurrency.eq(code.clone())),
+                sea_orm::Condition::any()
+                    .add(crate::models::exchange_rate::Column::FromCurrency.eq(code.clone()))
+                    .add(crate::models::exchange_rate::Column::ToCurrency.eq(code.clone())),
             )
             .exec(&txn)
             .await?
