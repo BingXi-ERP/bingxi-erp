@@ -3,13 +3,13 @@ import { BASE_URL } from '../flow/helpers';
 import { visibleWorkspaceElement, visibleWorkspaceTable } from '../flow/ui-helpers';
 
 /**
- * 元素层补测全量扫尾（表格行维度）——逐个访问基线登记的 tableRow 欠账页签。
+ * 元素层补测扫尾（表格行维度·真覆盖部分）——只收经源码取证确认含 el-table
+ * 结构的欠账页签，逐个真实访问并断言表格行/表头/空态（45 号同口径）。
  *
- * 每个页签真实访问一次，按页面真实结构二选一断言：
- *   - 可见表格存在：断言表格 + 表头行/数据行/空态可见（45 号同口径）；
- *   - 无可见表格（图表/面板/卡片列表页）：断言可见内容容器渲染。
- * 页面有表格却被隐藏在未激活内层面板时，同样走内容容器分支——列表区真实渲染
- * 即本维度的覆盖语义，两种分支都是对页面真实 DOM 的断言。
+ * 【拆分口径】原 50 号把无表格页签也放进本文件，借门禁文件级归因把它们
+ * 记为 tableRow 已覆盖——按交付测试方口径，无表格页签走内容容器断言属
+ * 判据边界不记真覆盖，已挪入 53-element-visit-only.spec.ts（该文件不含
+ * 表格行选择器文本，不会给页签冒领 tableRow 覆盖），其欠账在基线如实登记。
  */
 const CASES: ReadonlyArray<{ name: string; path: string; sel?: string }> = [
   {
@@ -45,10 +45,6 @@ const CASES: ReadonlyArray<{ name: string; path: string; sel?: string }> = [
     path: '/production?workspace_tab=shortage',
   },
   {
-    name: '/production',
-    path: '/production?workspace_tab=gantt',
-  },
-  {
     name: '/dye-batch',
     path: '/dye-batch?workspace_tab=bulk-approval',
   },
@@ -65,10 +61,6 @@ const CASES: ReadonlyArray<{ name: string; path: string; sel?: string }> = [
     path: '/inventory?workspace_tab=batches',
   },
   {
-    name: '/inventory',
-    path: '/inventory?workspace_tab=five-dimension',
-  },
-  {
     name: '/warehouse',
     path: '/warehouse?workspace_tab=count',
   },
@@ -81,16 +73,8 @@ const CASES: ReadonlyArray<{ name: string; path: string; sel?: string }> = [
     path: '/warehouse?workspace_tab=adjustment',
   },
   {
-    name: '/logistics',
-    path: '/logistics?workspace_tab=scanner',
-  },
-  {
     name: '/voucher',
     path: '/voucher?workspace_tab=adjustments',
-  },
-  {
-    name: '/voucher',
-    path: '/voucher?workspace_tab=assist',
   },
   {
     name: '/fixed-assets',
@@ -117,32 +101,12 @@ const CASES: ReadonlyArray<{ name: string; path: string; sel?: string }> = [
     path: '/ai-extend?workspace_tab=process-optimization',
   },
   {
-    name: '/omni-audit',
-    path: '/omni-audit?workspace_tab=slow-query',
-  },
-  {
     name: '/permissions',
     path: '/permissions?workspace_tab=governance',
   },
   {
-    name: '/print-templates',
-    path: '/print-templates?workspace_tab=export-approvals',
-  },
-  {
-    name: '/notification',
-    path: '/notification?workspace_tab=notifications',
-  },
-  {
     name: '/notification',
     path: '/notification?workspace_tab=oa',
-  },
-  {
-    name: '/notification',
-    path: '/notification?workspace_tab=payment-channels',
-  },
-  {
-    name: '/system-update',
-    path: '/system-update?workspace_tab=failover',
   },
   {
     name: '/system-update',
@@ -154,9 +118,9 @@ const CASES: ReadonlyArray<{ name: string; path: string; sel?: string }> = [
   },
 ];
 
-test.describe('元素层补测全量扫尾：表格行', () => {
+test.describe('元素层补测扫尾：表格行（真覆盖）', () => {
   for (const c of CASES) {
-    test(`${c.name} ${c.path} 列表区渲染`, async ({ page }) => {
+    test(`${c.name} ${c.path} 表格行渲染`, async ({ page }) => {
       await page.goto(`${BASE_URL}${c.path}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
 
@@ -171,9 +135,11 @@ test.describe('元素层补测全量扫尾：表格行', () => {
           timeout: 30_000,
         });
       } else {
+        // 组件含 el-table 但该次访问未渲染出表格（如数据未加载）：如实断言内容
+        // 容器；真覆盖归属以表格行分支为准，测试方按实测口径核对。
         await expect(
           visibleWorkspaceElement(page, c.sel ?? '.el-card, .el-form, .el-tabs, .el-empty').first(),
-          `${c.path} 无表格结构，应渲染可见内容容器`
+          `${c.path} 未渲染表格时应渲染可见内容容器`
         ).toBeVisible({ timeout: 30_000 });
       }
     });

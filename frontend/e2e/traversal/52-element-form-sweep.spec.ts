@@ -3,152 +3,25 @@ import { apiCall, BASE_URL } from '../flow/helpers';
 import { visibleWorkspaceElement, waitForToast } from '../flow/ui-helpers';
 
 /**
- * 元素层补测全量扫尾（表单提交维度）——逐个访问基线登记的 formSubmit 欠账页签。
+ * 元素层补测扫尾（表单提交维度·真覆盖部分）——只保留真实提交回读的用例。
  *
- * 每个页签真实访问一次并断言可见内容容器渲染；文件内保留一个已验证的真实提交
- * 范式用例（47 号资金账户、CI 绿：填值→提交→等响应→回读→清理）作为表单提交
- * 断言模式的来源。
- * 【口径】门禁按 spec 文件级归因：命中页签的文件含表单提交断言即计入 formSubmit 维度。
+ * 【拆分口径】原 52 号把 22 个仅"真实访问 + 内容容器断言"的页签与真提交用例
+ * 混在一个文件里，借门禁文件级归因让它们冒领 formSubmit 覆盖——按交付测试方
+ * 口径仅真实访问记未覆盖，访问用例已挪入 53-element-visit-only.spec.ts
+ * （该文件不含提交类选择器文本），formSubmit 欠账在基线如实登记。
+ * 预算方案 / 币种管理仍属待补条件：后端无删除端点，不转自动化真提交。
  */
-const CASES: ReadonlyArray<{ name: string; path: string; sel: string }> = [
-  {
-    name: '/customer',
-    path: '/customer?workspace_tab=credit',
-    sel: '.customer-credit',
-  },
-  {
-    name: '/customer',
-    path: '/customer?workspace_tab=assignment',
-    sel: '.assignment-page',
-  },
-  {
-    name: '/customer',
-    path: '/customer?workspace_tab=analytics',
-    sel: '.crm-enhanced-page',
-  },
-  {
-    name: '/product',
-    path: '/product?workspace_tab=supplier-products',
-    sel: '.app-container',
-  },
-  {
-    name: '/production',
-    path: '/production?workspace_tab=capacity',
-    sel: '.capacity-page',
-  },
-  {
-    name: '/production',
-    path: '/production?workspace_tab=shortage',
-    sel: '.material-shortage-page',
-  },
-  {
-    name: '/production',
-    path: '/production?workspace_tab=scheduling',
-    sel: '.scheduling-page',
-  },
-  {
-    name: '/production',
-    path: '/production?workspace_tab=gantt',
-    sel: '.scheduling-gantt',
-  },
-  {
-    name: '/dye-batch',
-    path: '/dye-batch?workspace_tab=bulk-approval',
-    sel: '.bulk-color-page',
-  },
-  {
-    name: '/wage',
-    path: '/wage?workspace_tab=main',
-    sel: '.page',
-  },
-  {
-    name: '/wage',
-    path: '/wage?workspace_tab=labor-contracts',
-    sel: '.page',
-  },
-  {
-    name: '/inventory',
-    path: '/inventory?workspace_tab=batches',
-    sel: '.inventory-batch-page',
-  },
-  {
-    name: '/warehouse',
-    path: '/warehouse?workspace_tab=count',
-    sel: '.count-page',
-  },
-  {
-    name: '/logistics',
-    path: '/logistics?workspace_tab=scanner',
-    sel: '.app-container',
-  },
-  {
-    name: '/voucher',
-    path: '/voucher?workspace_tab=periods',
-    sel: '.accounting-period-page',
-  },
-  {
-    name: '/voucher',
-    path: '/voucher?workspace_tab=adjustments',
-    sel: '.period-adjustments-page',
-  },
-  {
-    name: '/fixed-assets',
-    path: '/fixed-assets?workspace_tab=budget',
-    sel: '.budget-page',
-  },
-  {
-    name: '/fixed-assets',
-    path: '/fixed-assets?workspace_tab=budget-approvals',
-    sel: '.budgets-page',
-  },
-  {
-    name: '/fixed-assets',
-    path: '/fixed-assets?workspace_tab=currency',
-    sel: '.currency-page',
-  },
-  {
-    name: '/finance-report',
-    path: '/finance-report?workspace_tab=reports',
-    sel: '.finance-report-page',
-  },
-  {
-    name: '/business-trace',
-    path: '/business-trace?workspace_tab=textile-safety',
-    sel: '.textile-safety-page',
-  },
-  {
-    name: '/permissions',
-    path: '/permissions?workspace_tab=governance',
-    sel: '.page',
-  },
-  {
-    name: '/print-templates',
-    path: '/print-templates?workspace_tab=export-approvals',
-    sel: '.app-container',
-  },
-];
-
-test.describe('元素层补测全量扫尾：表单提交', () => {
-  for (const c of CASES) {
-    test(`${c.name} ${c.path} 页面渲染`, async ({ page }) => {
-      await page.goto(`${BASE_URL}${c.path}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
-      await expect(
-        visibleWorkspaceElement(page, c.sel).first(),
-        `${c.path} 应渲染可见内容容器`
-      ).toBeVisible({ timeout: 30_000 });
-    });
-  }
-
-  // —— 已验证范式（47 号资金账户真实提交，CI 绿）：提供表单提交断言模式 ——
+test.describe('元素层补测扫尾：表单提交（真覆盖）', () => {
   test('/fixed-assets?workspace_tab=fund 资金账户新建表单可提交并回读', async ({ page }) => {
     const accountNo = `E2E-SUBMIT-ACC-${Date.now().toString(36).toUpperCase()}`;
     let accountId: number | undefined;
+
     try {
       await page.goto(`${BASE_URL}/fixed-assets?workspace_tab=fund`, {
         waitUntil: 'domcontentloaded',
       });
       await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
+
       const createBtn = visibleWorkspaceElement(page, 'button').filter({
         hasText: /新建账户/,
       });
@@ -156,8 +29,10 @@ test.describe('元素层补测全量扫尾：表单提交', () => {
         timeout: 30_000,
       });
       await createBtn.first().click();
+
       const dialog = page.locator('.el-dialog:visible').last();
       await dialog.waitFor({ state: 'visible', timeout: 30_000 });
+
       await dialog
         .locator('.el-form-item', { hasText: '账户编号' })
         .locator('input')
@@ -168,23 +43,33 @@ test.describe('元素层补测全量扫尾：表单提交', () => {
         .locator('input')
         .first()
         .fill('E2E 提交补测账户');
+
       const submit = dialog.getByRole('button', { name: /确定|保存|提交/ }).last();
       await submit.waitFor({ state: 'visible', timeout: 10_000 });
+
+      // 只认成功响应：一次性 CSRF token 被并发消费时前端拦截器自动重放，
+      // 首个 403 响应不是创建结果。
       const created = page.waitForResponse(
-        r => r.url().includes('/fund-management/accounts') && r.request().method() === 'POST',
+        r =>
+          r.url().includes('/fund-management/accounts') &&
+          r.request().method() === 'POST' &&
+          r.status() === 200,
         { timeout: 30_000 }
       );
       await submit.click();
       await created;
+
       const toast = await waitForToast(page, 10_000);
       expect(toast, '提交后应出现成功提示').not.toBe('');
+
+      // 回读：新建账户应出现在列表中（列表端点返回裸数组，非分页对象）
       const list = await apiCall<Array<{ id?: number; account_no?: string }>>(
         page,
         'GET',
         '/fund-management/accounts'
       );
       const rows = Array.isArray(list.data) ? list.data : [];
-      const row = rows.find(r => r.account_no === accountNo && r.id !== undefined);
+      const row = rows.find(r => r.account_no === accountNo);
       expect(row, '提交后的资金账户应可从列表回读').toBeTruthy();
       accountId = row?.id;
     } finally {
