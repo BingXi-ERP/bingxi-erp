@@ -2391,6 +2391,7 @@ export default {
         operation: '操作',
         approve: '审批',
         reject: '驳回',
+        delete: '删除',
       },
       dialog: {
         createTitle: '新建预算方案',
@@ -2419,6 +2420,10 @@ export default {
         rejectConfirm: '确定驳回方案 "{name}" 吗？',
         comment: '审批意见',
         commentPlaceholder: '选填',
+        deleteTitle: '删除预算方案',
+        deleteConfirm: '确定删除方案 "{name}" 吗？方案明细与版本快照将一并删除，不可恢复。',
+        deleteSuccess: '删除成功',
+        deleteFailed: '删除失败',
       },
     },
     item: {
@@ -13360,6 +13365,7 @@ export default {
       operation: '操作',
       rate: '汇率',
       setBase: '设为基准',
+      delete: '删除',
     },
     dialog: {
       createTitle: '新建币种',
@@ -13409,6 +13415,10 @@ export default {
       setBaseTitle: '设置基础币种',
       setBaseSuccess: '设置基础币种成功',
       setBaseFailed: '设置基础币种失败',
+      deleteTitle: '删除币种',
+      deleteConfirm: '确定删除币种 "{code} - {name}" 吗？其汇率记录将一并删除，不可恢复。',
+      deleteSuccess: '删除成功',
+      deleteFailed: '删除失败',
     },
     index: {
       pageAriaLabel: '币种管理',

@@ -72,6 +72,15 @@
               >
                 {{ $t('budget.plan.table.reject') }}
               </el-button>
+              <el-button
+                v-if="row.status === 'draft' || row.status === 'rejected'"
+                v-permission="PERMISSIONS.BUDGET_DELETE"
+                size="small"
+                type="danger"
+                @click="handleDelete(row)"
+              >
+                {{ $t('budget.plan.table.delete') }}
+              </el-button>
             </div>
           </li>
         </ul>
@@ -114,7 +123,7 @@
             <el-tag :type="planTagType(row.status)">{{ planStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('budget.plan.table.operation')" width="240" fixed="right">
+        <el-table-column :label="$t('budget.plan.table.operation')" width="300" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="emit('select', row)">
               {{ $t('budget.plan.viewItems') }}
@@ -138,6 +147,16 @@
               @click="handleReject(row)"
             >
               {{ $t('budget.plan.table.reject') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'draft' || row.status === 'rejected'"
+              v-permission="PERMISSIONS.BUDGET_DELETE"
+              type="danger"
+              link
+              size="small"
+              @click="handleDelete(row)"
+            >
+              {{ $t('budget.plan.table.delete') }}
             </el-button>
           </template>
         </el-table-column>
@@ -221,6 +240,7 @@ import {
   createBudgetPlan,
   approveBudgetPlan,
   rejectBudgetPlan,
+  deleteBudgetPlan,
   type BudgetPlan,
 } from '@/api/budget';
 import { PERMISSIONS } from '@/constants/permissions';
@@ -390,6 +410,28 @@ const handleReject = async (row: BudgetPlan) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       ElMessage.error((error as Error)?.message || t('budget.message.auditFailed'));
+    }
+  }
+};
+
+// ===== 方案删除（仅 draft/rejected 可删，状态门与引用门由后端裁决）=====
+const handleDelete = async (row: BudgetPlan) => {
+  try {
+    await ElMessageBox.confirm(
+      t('budget.plan.message.deleteConfirm', { name: row.plan_name }),
+      t('budget.plan.message.deleteTitle'),
+      {
+        confirmButtonText: t('budget.plan.dialog.confirm'),
+        cancelButtonText: t('budget.plan.dialog.cancel'),
+        type: 'warning',
+      }
+    );
+    await deleteBudgetPlan(row.id);
+    ElMessage.success(t('budget.plan.message.deleteSuccess'));
+    await loadPlans();
+  } catch (error) {
+    if (!isDialogDismissal(error)) {
+      ElMessage.error((error as Error)?.message || t('budget.plan.message.deleteFailed'));
     }
   }
 };

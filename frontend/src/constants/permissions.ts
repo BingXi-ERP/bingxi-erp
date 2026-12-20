@@ -351,6 +351,9 @@ export const PERMISSIONS = {
   BUDGET_DELETE: 'budgets:delete',
   BUDGET_APPROVE: 'budgets:approve',
 
+  // 币种（后端资源：currencies）
+  CURRENCY_DELETE: 'currencies:delete',
+
   // 仪表盘（后端资源：dashboard）
   DASHBOARD_READ: 'dashboard:read',
 

@@ -632,6 +632,7 @@ for (const width of widths) {
         budgetLabels.plan.viewItems,
         budgetLabels.plan.table.approve,
         budgetLabels.plan.table.reject,
+        budgetLabels.plan.table.delete,
       ]);
       expect(actionLabels(rows[1])).toEqual([budgetLabels.plan.viewItems]);
       await buttonIn(rows[0], budgetLabels.plan.viewItems).trigger('click');
