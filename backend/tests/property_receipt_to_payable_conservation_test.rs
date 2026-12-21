@@ -26,7 +26,9 @@ use sea_orm::{
 
 use bingxi_backend::models::status::purchase_inventory::purchase_receipt as purchase_receipt_status;
 use bingxi_backend::models::status::purchase_inventory::purchase_receipt_inspection;
-use bingxi_backend::models::{ap_invoice, purchase_receipt, purchase_receipt_item, supplier};
+use bingxi_backend::models::{
+    ap_invoice, purchase_receipt, purchase_receipt_item, supplier, warehouse,
+};
 use bingxi_backend::services::ap_invoice_service::ApInvoiceService;
 
 const TEST_USER_ID: i32 = 1;
@@ -69,14 +71,39 @@ async fn seed_supplier(db: &DatabaseConnection, tag: u64) -> i32 {
     .id
 }
 
+/// 种一行仓库：purchase_receipt.warehouse_id 有 FK 指向 warehouses，setup_test_db 清空业务表后
+/// 不能假设 id=1 存在，必须自种父行。
+async fn seed_warehouse(db: &DatabaseConnection, tag: u64) -> i32 {
+    let now = Utc::now();
+    warehouse::ActiveModel {
+        warehouse_code: Set(format!("WH-RCV-{tag:020}")),
+        name: Set(format!("收货守恒仓 {tag}")),
+        is_default: Set(false),
+        is_active: Set(true),
+        created_at: Set(now),
+        updated_at: Set(now),
+        ..Default::default()
+    }
+    .insert(db)
+    .await
+    .expect("夹具：种 warehouses 父行失败")
+    .id
+}
+
 /// 质检合格、金额为 total_amount 的收货单；不回挂采购订单行（进项税恒 0，价税守恒可纯断言）。
-async fn seed_receipt(db: &DatabaseConnection, supplier_id: i32, total: Decimal, tag: u64) -> i32 {
+async fn seed_receipt(
+    db: &DatabaseConnection,
+    supplier_id: i32,
+    warehouse_id: i32,
+    total: Decimal,
+    tag: u64,
+) -> i32 {
     let now = Utc::now();
     purchase_receipt::ActiveModel {
         receipt_no: Set(format!("GR-RCV-{tag:020}")),
         supplier_id: Set(supplier_id),
         receipt_date: Set(NaiveDate::from_ymd_opt(2026, 6, 1).expect("合法日期")),
-        warehouse_id: Set(1),
+        warehouse_id: Set(warehouse_id),
         inspection_status: Set(purchase_receipt_inspection::PASSED.to_string()),
         receipt_status: Set(purchase_receipt_status::DRAFT.to_string()),
         total_quantity: Set(Decimal::from(10)),
@@ -137,8 +164,9 @@ async fn receipt_to_payable_conserves_amount_and_rejects_duplicate() {
     let db = test_common::setup_test_db().await;
     let tag = unique_tag();
     let supplier_id = seed_supplier(&db, tag).await;
+    let warehouse_id = seed_warehouse(&db, tag).await;
     let total = dec("2500.00");
-    let receipt_id = seed_receipt(&db, supplier_id, total, tag).await;
+    let receipt_id = seed_receipt(&db, supplier_id, warehouse_id, total, tag).await;
     seed_receipt_item(&db, receipt_id, Decimal::from(10), total, tag).await;
 
     let service = ApInvoiceService::new(Arc::new(db.clone()));
@@ -188,6 +216,7 @@ async fn pending_inspection_receipt_is_rejected_before_any_payable_written() {
     let db = test_common::setup_test_db().await;
     let tag = unique_tag();
     let supplier_id = seed_supplier(&db, tag).await;
+    let warehouse_id = seed_warehouse(&db, tag).await;
     let total = dec("1800.00");
 
     // 质检未完成的收货单：结算必须在写任何应付行之前被门控拒绝
@@ -196,7 +225,7 @@ async fn pending_inspection_receipt_is_rejected_before_any_payable_written() {
         receipt_no: Set(format!("GR-RCV-PEND-{tag:020}")),
         supplier_id: Set(supplier_id),
         receipt_date: Set(NaiveDate::from_ymd_opt(2026, 6, 1).expect("合法日期")),
-        warehouse_id: Set(1),
+        warehouse_id: Set(warehouse_id),
         inspection_status: Set(purchase_receipt_inspection::PENDING.to_string()),
         receipt_status: Set(purchase_receipt_status::DRAFT.to_string()),
         total_quantity: Set(Decimal::from(10)),
