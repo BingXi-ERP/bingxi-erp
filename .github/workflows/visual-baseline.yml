@@ -80,7 +80,7 @@ jobs:
           mkdir -p /tmp/vb-logs
           ./target/release/server > /tmp/vb-logs/backend.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -s http://localhost:8082/health > /dev/null 2>&1; then echo "后端就绪"; break; fi
+            if curl -s http://localhost:8082/health > /dev/null 2>&1; then echo "后端就绪（第 ${i} 次尝试）"; break; fi
             sleep 1
           done
           curl -s http://localhost:8082/health > /dev/null 2>&1 || { cat /tmp/vb-logs/backend.log; exit 1; }
@@ -98,7 +98,7 @@ jobs:
           npx vite build --mode production > /tmp/vb-logs/vite-build.log 2>&1
           npx vite preview --port 3000 --strictPort > /tmp/vb-logs/frontend.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -s http://localhost:3000 > /dev/null 2>&1; then echo "前端 preview 就绪"; break; fi
+            if curl -s http://localhost:3000 > /dev/null 2>&1; then echo "前端 preview 就绪（第 ${i} 次尝试）"; break; fi
             sleep 1
           done
           curl -s http://localhost:3000 > /dev/null 2>&1 || { cat /tmp/vb-logs/frontend.log; exit 1; }
