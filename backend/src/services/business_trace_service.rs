@@ -10,6 +10,20 @@ use crate::models::{
 };
 use crate::utils::error::AppError;
 
+/// 五维追溯支持的单据类型全集（五选一检索的合法取值，单一事实来源）。
+pub const TRACE_BILL_KINDS: &[&str] = &[
+    "delivery_no",
+    "purchase_no",
+    "sales_no",
+    "waybill_no",
+    "customer_code",
+];
+
+/// 单据类型合法性判定（纯函数，供属性测试与 resolver 共用）。
+pub fn is_valid_trace_bill_kind(kind: &str) -> bool {
+    TRACE_BILL_KINDS.contains(&kind)
+}
+
 /// 通用业务环节接入追溯链的事实入参（生产/质检/回收）
 #[derive(Debug, Clone)]
 pub struct CustomStageArgs {
@@ -154,8 +168,9 @@ impl BusinessTraceService {
             "customer_code" => self.anchors_by_customer_code(bill_no).await?,
             other => {
                 return Err(AppError::validation_displayable(format!(
-                    "不支持的单据类型：{}（可选 delivery_no / purchase_no / sales_no / waybill_no / customer_code）",
-                    other
+                    "不支持的单据类型：{}（可选 {}）",
+                    other,
+                    TRACE_BILL_KINDS.join(" / ")
                 )));
             }
         };
