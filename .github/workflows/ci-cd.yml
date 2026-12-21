@@ -481,6 +481,29 @@ jobs:
           # 依赖产物（与预编译/死代码同族缓存），并把本 job 的 check 编译产物存回同 key
           target-cache: 'true'
 
+      - name: 启用 16GB swap（多编译 job 并行峰值兜底）
+        # 与 ci-build-rust / ci-perf-bench 同时段并行编译时，多个 Rust 编译 job 抢同一规格
+        # runner 的内存，实测 ci-build-rust annotation=hosted runner lost communication
+        # （CPU/Memory 饥饿）。本 job 的 dev 全量编译同样有峰值，补 16GB swap 缓解 OOM。
+        # runner 镜像预置 swap 通常仅 4GB，检测总量、不足 16GB 补差额（"有 swap 就跳过"
+        # 会导致 16GB 未生效）。runner 用后即毁，无需卸载。
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END {print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
+            exit 0
+          fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+          swapon --show
+
       - name: 运行 clippy 阶段 1（采集 JSON，判定由下一步完成）
         working-directory: backend
         # 采集与判定合入本 job：这里跑一次 cargo clippy 并把原始 JSON 落盘，
@@ -1559,6 +1582,29 @@ jobs:
           # 跨 run 复用 dev 编译产物（cargo- key 含 backend/target，与 Clippy/死代码同族缓存）：
           # 命中后 nextest archive 只增量编变更 crate，冷编 87m 的主因就是本 job 每轮全量重编
           target-cache: 'true'
+
+      - name: 启用 16GB swap（多编译 job 并行峰值兜底）
+        # 与 ci-build-rust / ci-perf-bench 同时段并行编译时，多个 Rust 编译 job 抢同一规格
+        # runner 的内存，实测 ci-build-rust annotation=hosted runner lost communication
+        # （CPU/Memory 饥饿）。本 job 的 dev 全量编译同样有峰值，补 16GB swap 缓解 OOM。
+        # runner 镜像预置 swap 通常仅 4GB，检测总量、不足 16GB 补差额（"有 swap 就跳过"
+        # 会导致 16GB 未生效）。runner 用后即毁，无需卸载。
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END {print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
+            exit 0
+          fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+          swapon --show
 
       - name: 安装 cargo-nextest
         uses: ./.github/actions/setup-nextest
