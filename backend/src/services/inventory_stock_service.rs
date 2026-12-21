@@ -319,9 +319,9 @@ impl InventoryStockService {
             last_movement_date: Set(None),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
-            // 面料行业特色字段
-            batch_no: Set(batch_no),
-            color_no: Set(color_no),
+            // 面料行业特色字段（clone：下方库存流水事件仍需 batch_no/color_no）
+            batch_no: Set(batch_no.clone()),
+            color_no: Set(color_no.clone()),
             dye_lot_no: Set(dye_lot_no),
             grade: Set(grade),
             production_date: Set(None),
@@ -348,7 +348,7 @@ impl InventoryStockService {
 
         // 手工建库是库存的初始入账，须与采购入库/生产完工同口径发库存流水事件，
         // 由库存财务桥接生成「借：库存商品 1405 / 贷：待处理财产损溢 1901」凭证；
-        // 此前不发事件导致新建库存无凭证、财务账缺存货借方（issue #1564 BUG-009）。
+        // 此前不发事件导致新建库存无凭证、财务账缺存货借方。
         // 建库量必 > 0（resolve_quantity_kg/校验保证），走盘盈凭证分支（quantity_meters > 0）。
         EVENT_BUS.publish(BusinessEvent::InventoryTransactionCreated {
             transaction_id: stock.id,
