@@ -2547,6 +2547,7 @@ export default {
       colWhy: '业务目的',
       colHow: '工艺/参数',
       colTime: '记录时间',
+      colAction: '操作',
     },
     field: {
       traceChainId: '追溯链 ID',

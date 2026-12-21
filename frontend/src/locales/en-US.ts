@@ -2568,6 +2568,7 @@ export default {
       colWhy: 'Purpose',
       colHow: 'Process/Params',
       colTime: 'Recorded At',
+      colAction: 'Action',
     },
     field: {
       traceChainId: 'Trace Chain ID',

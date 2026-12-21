@@ -567,16 +567,6 @@ const handleCreateSnapshot = async (chainId?: string) => {
           </ElForm>
         </ElCard>
 
-        <div v-if="byBillResult.length > 0" class="snapshot-action">
-          <ElButton
-            type="success"
-            :loading="loading"
-            @click="handleCreateSnapshot(byBillResult[0].trace_chain_id)"
-          >
-            <Camera /> {{ $t('businessTrace.button.createSnapshot') }}
-          </ElButton>
-        </div>
-
         <ElTable
           v-if="byBillResult.length > 0"
           :data="byBillResult"
@@ -626,6 +616,18 @@ const handleCreateSnapshot = async (chainId?: string) => {
             :label="$t('businessTrace.byBill.colTime')"
             width="180"
           />
+          <ElTableColumn :label="$t('businessTrace.byBill.colAction')" width="140" fixed="right">
+            <template #default="{ row }">
+              <ElButton
+                type="success"
+                link
+                :loading="loading"
+                @click="handleCreateSnapshot(row.trace_chain_id)"
+              >
+                {{ $t('businessTrace.button.createSnapshot') }}
+              </ElButton>
+            </template>
+          </ElTableColumn>
         </ElTable>
       </ElTabPane>
     </ElTabs>
@@ -643,10 +645,6 @@ const handleCreateSnapshot = async (chainId?: string) => {
 
 .filter-item {
   width: 100%;
-}
-
-.snapshot-action {
-  margin-bottom: 12px;
 }
 
 .snapshot-message {
