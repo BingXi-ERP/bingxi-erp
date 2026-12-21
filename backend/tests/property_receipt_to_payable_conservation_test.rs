@@ -27,7 +27,7 @@ use sea_orm::{
 use bingxi_backend::models::status::purchase_inventory::purchase_receipt as purchase_receipt_status;
 use bingxi_backend::models::status::purchase_inventory::purchase_receipt_inspection;
 use bingxi_backend::models::{
-    ap_invoice, purchase_receipt, purchase_receipt_item, supplier, warehouse,
+    ap_invoice, product, purchase_receipt, purchase_receipt_item, supplier, warehouse,
 };
 use bingxi_backend::services::ap_invoice_service::ApInvoiceService;
 
@@ -120,10 +120,32 @@ async fn seed_receipt(
     .id
 }
 
+/// 种一行产品：purchase_receipt_item.product_id 有 FK 指向 products，setup_test_db 清空业务表后
+/// 不能假设 id=1 存在，必须自种父行。
+async fn seed_product(db: &DatabaseConnection, tag: u64) -> i32 {
+    let now = Utc::now();
+    product::ActiveModel {
+        name: Set(format!("收货守恒坯布-{tag:020}")),
+        code: Set(format!("PRD-RCV-{tag:020}")),
+        unit: Set("米".to_string()),
+        status: Set("active".to_string()),
+        is_deleted: Set(false),
+        product_type: Set("fabric".to_string()),
+        created_at: Set(now),
+        updated_at: Set(now),
+        ..Default::default()
+    }
+    .insert(db)
+    .await
+    .expect("夹具：种 products 父行失败")
+    .id
+}
+
 /// 收货明细行：不回指订单行（order_item_id=None）→ 进项税解析为 0。
 async fn seed_receipt_item(
     db: &DatabaseConnection,
     receipt_id: i32,
+    product_id: i32,
     quantity: Decimal,
     amount: Decimal,
     tag: u64,
@@ -132,7 +154,7 @@ async fn seed_receipt_item(
         receipt_id: Set(receipt_id),
         order_item_id: Set(None),
         line_no: Set(1),
-        product_id: Set(1),
+        product_id: Set(product_id),
         material_code: Set(format!("RCV-{tag:020}")),
         material_name: Set("收货守恒坯布".to_string()),
         batch_no: Set(Some(format!("B-{tag:020}"))),
@@ -165,9 +187,10 @@ async fn receipt_to_payable_conserves_amount_and_rejects_duplicate() {
     let tag = unique_tag();
     let supplier_id = seed_supplier(&db, tag).await;
     let warehouse_id = seed_warehouse(&db, tag).await;
+    let product_id = seed_product(&db, tag).await;
     let total = dec("2500.00");
     let receipt_id = seed_receipt(&db, supplier_id, warehouse_id, total, tag).await;
-    seed_receipt_item(&db, receipt_id, Decimal::from(10), total, tag).await;
+    seed_receipt_item(&db, receipt_id, product_id, Decimal::from(10), total, tag).await;
 
     let service = ApInvoiceService::new(Arc::new(db.clone()));
     let invoice = service
