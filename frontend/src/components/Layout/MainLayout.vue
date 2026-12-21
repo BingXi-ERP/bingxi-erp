@@ -103,6 +103,24 @@
               <Moon v-else />
             </el-icon>
           </el-button>
+          <el-dropdown :aria-label="t('layout.main.switchLanguageAriaLabel')">
+            <span class="lang-switcher" role="button" tabindex="0">
+              <el-icon :size="18"><Flag /></el-icon>
+              <span class="lang-code">{{ localeCurrent.toUpperCase() }}</span>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-for="opt in localeOptions"
+                  :key="opt.code"
+                  :class="{ 'is-active-locale': opt.code === localeCurrent }"
+                  @click="switchLocale(opt.code)"
+                >
+                  {{ opt.nativeName }}
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           <el-dropdown :aria-label="t('layout.main.userMenuAriaLabel')">
             <span class="user-info" role="button" tabindex="0">
               <span class="user-name">{{
@@ -192,7 +210,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 // V15 P1-20-2 响应式侧边栏：动态组件切换需要显式导入 ElDrawer/ElAside
 import { ElDrawer, ElAside } from 'element-plus';
-import { ArrowDown, Expand, Sunny, Moon, Search } from '@element-plus/icons-vue';
+import { ArrowDown, Expand, Sunny, Moon, Search, Flag } from '@element-plus/icons-vue';
 import { useUserStore } from '@/store/user';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
 // 批次 6 修复（2026-06-28）：MainLayout 菜单按 permission 过滤（审计 #8 完整修复）
@@ -202,6 +220,7 @@ import { hasRoutePermission } from '@/router';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 // V15 P1-20-16 暗黑模式切换 composable（持久化用户偏好到 localStorage）
 import { useTheme } from '@/composables/useTheme';
+import { useLocale } from '@/composables/useLocale';
 // V15 P1-20-8 键盘导航焦点管理（Tab/Shift+Tab/Esc 焦点陷阱 + 路由切换后重置焦点）
 import { useKeyboardNavigation } from '@/composables/useKeyboardNavigation';
 // 公司档案服务端化：头部品牌名读共享档案（空/未加载回退 i18n 字面量）
@@ -222,6 +241,8 @@ const userStore = useUserStore();
 const { isMobile } = useBreakpoint();
 // V15 P1-20-16 暗黑模式：isDark 派生当前主题，toggleTheme 切换亮/暗
 const { isDark, toggleTheme } = useTheme();
+// issue #1565 BIL-01：界面语言切换入口（header 右侧，紧邻主题切换）
+const { current: localeCurrent, options: localeOptions, apply: switchLocale } = useLocale();
 // V15 P1-20-8 键盘导航：路由切换后重置焦点到主内容区，模态框内 Tab 焦点陷阱
 useKeyboardNavigation();
 // 公司档案服务端化：读取模块级共享的对外硬投影，头部品牌优先显示公司名。
@@ -715,6 +736,21 @@ async function handleLogout() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* issue #1565 BIL-01 语言切换控件：触屏目标 ≥ 44px，与主题按钮并排 */
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.lang-code {
+  font-size: 12px;
+  letter-spacing: 0.5px;
 }
 </style>
 
