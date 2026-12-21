@@ -10,13 +10,20 @@ use crate::models::{
 };
 use crate::utils::error::AppError;
 
-/// 五维追溯支持的单据类型全集（五选一检索的合法取值，单一事实来源）。
+/// 五维追溯支持的单据类型（五选一检索的合法取值，单一事实来源）。
+/// match 分派与 TRACE_BILL_KINDS 均引用这些常量，改值时两处同步。
+pub const TRACE_BILL_KIND_DELIVERY: &str = "delivery_no";
+pub const TRACE_BILL_KIND_PURCHASE: &str = "purchase_no";
+pub const TRACE_BILL_KIND_SALES: &str = "sales_no";
+pub const TRACE_BILL_KIND_WAYBILL: &str = "waybill_no";
+pub const TRACE_BILL_KIND_CUSTOMER: &str = "customer_code";
+
 pub const TRACE_BILL_KINDS: &[&str] = &[
-    "delivery_no",
-    "purchase_no",
-    "sales_no",
-    "waybill_no",
-    "customer_code",
+    TRACE_BILL_KIND_DELIVERY,
+    TRACE_BILL_KIND_PURCHASE,
+    TRACE_BILL_KIND_SALES,
+    TRACE_BILL_KIND_WAYBILL,
+    TRACE_BILL_KIND_CUSTOMER,
 ];
 
 /// 单据类型合法性判定（纯函数，供属性测试与 resolver 共用）。
@@ -161,11 +168,11 @@ impl BusinessTraceService {
         bill_no: &str,
     ) -> Result<Vec<business_trace_chain::Model>, AppError> {
         let anchors: Vec<business_trace_chain::Model> = match bill_kind {
-            "delivery_no" => self.anchors_by_delivery_no(bill_no).await?,
-            "purchase_no" => self.anchors_by_purchase_no(bill_no).await?,
-            "sales_no" => self.anchors_by_sales_no(bill_no).await?,
-            "waybill_no" => self.anchors_by_waybill_no(bill_no).await?,
-            "customer_code" => self.anchors_by_customer_code(bill_no).await?,
+            TRACE_BILL_KIND_DELIVERY => self.anchors_by_delivery_no(bill_no).await?,
+            TRACE_BILL_KIND_PURCHASE => self.anchors_by_purchase_no(bill_no).await?,
+            TRACE_BILL_KIND_SALES => self.anchors_by_sales_no(bill_no).await?,
+            TRACE_BILL_KIND_WAYBILL => self.anchors_by_waybill_no(bill_no).await?,
+            TRACE_BILL_KIND_CUSTOMER => self.anchors_by_customer_code(bill_no).await?,
             other => {
                 return Err(AppError::validation_displayable(format!(
                     "不支持的单据类型：{}（可选 {}）",

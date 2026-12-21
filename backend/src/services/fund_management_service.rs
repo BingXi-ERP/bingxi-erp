@@ -94,9 +94,8 @@ pub struct FundManagementService {
     db: Arc<DatabaseConnection>,
 }
 
-/// 批量拉取区间内 ACTIVE 账户的 COMPLETED 转账，按账户聚合出 (金额合计, 笔数)。
-/// 原实现每账户对转入/转出各查一次（N×2 次往返）；改为按账户集合两批 IN 查询后内存归并，
-/// 日期与状态过滤口径不变，账户索引仍可用。
+/// 按区间与账户集合批量聚合 COMPLETED 转账，返回 (转入, 转出) 各自的 (金额合计, 笔数)。
+/// 用两批 IN 查询配合内存归并，避免逐账户往返；IN 条件走账户索引。
 async fn aggregate_transfers_by_account(
     db: &DatabaseConnection,
     account_ids: &[i32],

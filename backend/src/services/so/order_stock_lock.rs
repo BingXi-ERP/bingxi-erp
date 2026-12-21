@@ -209,8 +209,7 @@ pub async fn lock_on_submit(
             .await?;
         let plan = allocate(&candidates, item)?;
         for (stock_id, qty, version) in plan {
-            // 性能优化：stock_id 来自 candidates（外层已一次批量查出），
-            // 无需逐条 find_by_id 往返数据库；内存查找保持同一 Model 语义。
+            // stock_id 来自外层批量查询的 candidates，直接内存定位同一 Model。
             let stock = candidates
                 .iter()
                 .find(|s| s.id == stock_id)

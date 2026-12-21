@@ -276,8 +276,7 @@ pub async fn get_security_alerts(
 
     for (user_id, ips) in &user_ips {
         let unique_ips: std::collections::HashSet<&String> = ips.iter().collect();
-        // 单一 IP 不是「多 IP 登录」，不得产生告警（测试方回归 BUG-016：
-        // 1 个 IP 仍报 Multi-IP login）。门控放在 push 前，描述里的 IP 数只是佐证。
+        // 告警语义是「多 IP」：单一来源 IP 不构成该告警，门控须早于描述构造与入列。
         if unique_ips.len() <= 1 {
             continue;
         }
