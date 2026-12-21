@@ -153,15 +153,16 @@ const handleBackwardTrace = async () => {
   }
 };
 
-const handleCreateSnapshot = async () => {
-  if (!traceResult.value) {
+const handleCreateSnapshot = async (chainId?: string) => {
+  const traceChainId = chainId ?? traceResult.value?.trace_chain_id;
+  if (!traceChainId) {
     ElMessage.warning(t('businessTrace.message.queryTraceFirst'));
     return;
   }
   loading.value = true;
   try {
     // v11 批次 182 P2-1 修复：const res: any 改为 as 具体类型
-    const res = (await createTraceSnapshot(traceResult.value.trace_chain_id)) as { data?: string };
+    const res = (await createTraceSnapshot(traceChainId)) as { data?: string };
     // 安全检查：防止后端返回 data 为 null 时崩溃
     if (res.data) snapshotMessage.value = res.data;
     ElMessage.success(t('businessTrace.message.snapshotCreated'));
@@ -203,7 +204,7 @@ const handleCreateSnapshot = async () => {
                 :disabled="!traceResult"
                 :loading="loading"
                 class="w-full"
-                @click="handleCreateSnapshot"
+                @click="() => handleCreateSnapshot()"
               >
                 <Camera /> {{ $t('businessTrace.button.createSnapshot') }}
               </ElButton>
@@ -566,6 +567,16 @@ const handleCreateSnapshot = async () => {
           </ElForm>
         </ElCard>
 
+        <div v-if="byBillResult.length > 0" class="snapshot-action">
+          <ElButton
+            type="success"
+            :loading="loading"
+            @click="handleCreateSnapshot(byBillResult[0].trace_chain_id)"
+          >
+            <Camera /> {{ $t('businessTrace.button.createSnapshot') }}
+          </ElButton>
+        </div>
+
         <ElTable
           v-if="byBillResult.length > 0"
           :data="byBillResult"
@@ -632,6 +643,10 @@ const handleCreateSnapshot = async () => {
 
 .filter-item {
   width: 100%;
+}
+
+.snapshot-action {
+  margin-bottom: 12px;
 }
 
 .snapshot-message {
