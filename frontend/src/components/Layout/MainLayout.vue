@@ -234,7 +234,12 @@ const drawerVisible = ref(false);
 const searchVisible = ref(false);
 
 const activeMenu = computed(() => route.path);
-const currentTitle = computed(() => (route.meta.title as string) || '');
+// 语言一致性：router meta.title 是中文硬编码，meta.titleKey 存在时按当前语言
+// 渲染 i18n 文案（侧栏已英文而面包屑中文的根因）；未登记 titleKey 的路由保持原样。
+const currentTitle = computed(() => {
+  const key = route.meta.titleKey as string | undefined;
+  return (key ? t(key) : (route.meta.title as string)) || '';
+});
 
 // V15 P1-20-14 keep-alive 状态保留：缓存高频切换页面（列表页 + 工作台）
 // 仅缓存需要保留状态（搜索条件/分页/滚动位置）的页面，详情/编辑页不缓存

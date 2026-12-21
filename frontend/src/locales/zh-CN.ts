@@ -2494,6 +2494,15 @@ export default {
       },
     },
   },
+  pageTitle: {
+    dashboard: '仪表盘',
+    customers: '客户管理',
+    suppliers: '供应商管理',
+    products: '产品管理',
+    warehouses: '仓库管理',
+    business_trace: '业务追溯',
+    vouchers: '凭证管理',
+  },
   businessTrace: {
     tab: {
       fiveDimension: '五维追溯',

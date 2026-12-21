@@ -132,6 +132,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/Dashboard.vue'),
         meta: {
           title: '仪表盘',
+          titleKey: 'pageTitle.dashboard',
           icon: 'HomeFilled',
           permission: workspaceEntryPermissions(WORKSPACES['/dashboard']),
           requiresAuth: true,
@@ -262,6 +263,7 @@ const routes: RouteRecordRaw[] = [
         component: WorkspaceShell,
         meta: {
           title: '客户管理',
+          titleKey: 'pageTitle.customers',
           icon: 'User',
           permission: workspaceEntryPermissions(WORKSPACES['/customer']),
           requiresAuth: true,
@@ -273,6 +275,7 @@ const routes: RouteRecordRaw[] = [
         component: WorkspaceShell,
         meta: {
           title: '供应商管理',
+          titleKey: 'pageTitle.suppliers',
           icon: 'User',
           permission: workspaceEntryPermissions(WORKSPACES['/supplier']),
           requiresAuth: true,
@@ -284,6 +287,7 @@ const routes: RouteRecordRaw[] = [
         component: WorkspaceShell,
         meta: {
           title: '产品管理',
+          titleKey: 'pageTitle.products',
           icon: 'Goods',
           permission: workspaceEntryPermissions(WORKSPACES['/product']),
           requiresAuth: true,
@@ -295,6 +299,7 @@ const routes: RouteRecordRaw[] = [
         component: WorkspaceShell,
         meta: {
           title: '仓库管理',
+          titleKey: 'pageTitle.warehouses',
           icon: 'Box',
           permission: workspaceEntryPermissions(WORKSPACES['/warehouse']),
           requiresAuth: true,
@@ -411,6 +416,7 @@ const routes: RouteRecordRaw[] = [
         component: WorkspaceShell,
         meta: {
           title: '业务追溯',
+          titleKey: 'pageTitle.business_trace',
           icon: 'List',
           permission: workspaceEntryPermissions(WORKSPACES['/business-trace']),
           requiresAuth: true,
@@ -446,6 +452,7 @@ const routes: RouteRecordRaw[] = [
         component: WorkspaceShell,
         meta: {
           title: '凭证管理',
+          titleKey: 'pageTitle.vouchers',
           icon: 'Money',
           permission: workspaceEntryPermissions(WORKSPACES['/voucher']),
           requiresAuth: true,

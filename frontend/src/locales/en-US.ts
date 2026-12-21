@@ -2515,6 +2515,15 @@ export default {
       },
     },
   },
+  pageTitle: {
+    dashboard: 'Dashboard',
+    customers: 'Customers',
+    suppliers: 'Suppliers',
+    products: 'Products',
+    warehouses: 'Warehouses',
+    business_trace: 'Business Trace',
+    vouchers: 'Vouchers',
+  },
   businessTrace: {
     tab: {
       fiveDimension: 'Five-Dimension Trace',
