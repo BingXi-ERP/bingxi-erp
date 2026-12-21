@@ -7,10 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import {
-  reconcileQuotationItemPrices,
-  type QuotationItemEditForm,
-} from '@/api/quotation';
+import { reconcileQuotationItemPrices, type QuotationItemEditForm } from '@/api/quotation';
 
 /** 确定性伪随机（线性同余），固定种子保证同一输入空间完整复现。 */
 class Lcg {
