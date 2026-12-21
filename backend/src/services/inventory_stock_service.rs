@@ -341,7 +341,31 @@ impl InventoryStockService {
             replenishment_strategy: Set("reorder_point".to_string()),
         };
 
-        active_stock.insert(&*self.db).await.map_err(AppError::from)
+        let stock = active_stock
+            .insert(&*self.db)
+            .await
+            .map_err(AppError::from)?;
+
+        // 手工建库是库存的初始入账，须与采购入库/生产完工同口径发库存流水事件，
+        // 由库存财务桥接生成「借：库存商品 1405 / 贷：待处理财产损溢 1901」凭证；
+        // 此前不发事件导致新建库存无凭证、财务账缺存货借方（issue #1564 BUG-009）。
+        // 建库量必 > 0（resolve_quantity_kg/校验保证），走盘盈凭证分支（quantity_meters > 0）。
+        EVENT_BUS.publish(BusinessEvent::InventoryTransactionCreated {
+            transaction_id: stock.id,
+            transaction_type: "MANUAL_STOCK_IN".to_string(),
+            product_id,
+            warehouse_id,
+            quantity_meters,
+            quantity_kg,
+            source_bill_type: Some("MANUAL_STOCK_IN".to_string()),
+            source_bill_no: None,
+            source_bill_id: None,
+            batch_no,
+            color_no,
+            created_by: None,
+        });
+
+        Ok(stock)
     }
 
     pub async fn list_stock(
