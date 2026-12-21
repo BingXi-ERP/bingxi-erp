@@ -4,8 +4,35 @@ use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, Order, QueryFilter, Qu
 use serde_json::json;
 use std::sync::Arc;
 
-use crate::models::{business_trace_assist_link, business_trace_chain, business_trace_snapshot};
+use crate::models::{
+    business_trace_assist_link, business_trace_chain, business_trace_snapshot, customer,
+    logistics_waybill, purchase_order, purchase_receipt, sales_delivery, sales_order,
+};
 use crate::utils::error::AppError;
+
+/// 通用业务环节接入追溯链的事实入参（生产/质检/回收）
+#[derive(Debug, Clone)]
+pub struct CustomStageArgs {
+    pub product_id: i32,
+    pub batch_no: String,
+    pub color_no: String,
+    pub dye_lot_no: Option<String>,
+    pub grade: String,
+    pub quantity_meters: rust_decimal::Decimal,
+    pub quantity_kg: rust_decimal::Decimal,
+    pub warehouse_id: i32,
+    pub supplier_id: Option<i32>,
+    pub customer_id: Option<i32>,
+    pub workshop_id: Option<i32>,
+    pub stage: String,
+    pub bill_no: String,
+    pub bill_id: i32,
+    pub purpose: String,
+    pub occurred_at: chrono::DateTime<chrono::Utc>,
+    pub process_params: Option<serde_json::Value>,
+    pub remarks: Option<String>,
+    pub user_id: i32,
+}
 
 /// 业务追溯服务
 #[derive(Debug, Clone)]
@@ -99,6 +126,201 @@ impl BusinessTraceService {
         all_traces.sort_by_key(|a| a.created_at);
 
         Ok(all_traces)
+    }
+
+    /// 五维追溯·单据号五选一解析：把单据号解析为该批货关联的完整追溯链。
+    ///
+    /// 五类单号 → 链锚点映射：
+    /// - delivery_no（出货单号）：直查链 SALES_DELIVERY 节点；
+    /// - purchase_no（采购单号）：purchase_orders.order_no → 其收货单 order_id → 链 PURCHASE_RECEIPT
+    ///   节点（链里 current_bill_no 存的是收货单号 receipt_no，不是采购单号）；
+    /// - sales_no（销售单号）：sales_orders.order_no → 出货单 order_id → 链 SALES_DELIVERY 节点；
+    /// - waybill_no（运单号）：logistics_waybills.tracking_number → order_id+order_type →
+    ///   销售走 sales_delivery / 采购走 purchase_receipt → 链节点；
+    /// - customer_code（客户编码）：customers.customer_code → customer_id → 该客户所有 SALES_DELIVERY 节点。
+    ///
+    /// 锚点按 five_dimension_id 去重后逐链取完整节点（复用 find_trace_chain_by_five_dimension）。
+    /// 找不到返回空 Vec，由调用方转 404。
+    pub async fn resolve_trace_by_bill(
+        &self,
+        bill_kind: &str,
+        bill_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let anchors: Vec<business_trace_chain::Model> = match bill_kind {
+            "delivery_no" => self.anchors_by_delivery_no(bill_no).await?,
+            "purchase_no" => self.anchors_by_purchase_no(bill_no).await?,
+            "sales_no" => self.anchors_by_sales_no(bill_no).await?,
+            "waybill_no" => self.anchors_by_waybill_no(bill_no).await?,
+            "customer_code" => self.anchors_by_customer_code(bill_no).await?,
+            other => {
+                return Err(AppError::validation_displayable(format!(
+                    "不支持的单据类型：{}（可选 delivery_no / purchase_no / sales_no / waybill_no / customer_code）",
+                    other
+                )));
+            }
+        };
+
+        let mut dim_ids: Vec<String> = anchors
+            .iter()
+            .map(|a| a.five_dimension_id.clone())
+            .collect();
+        dim_ids.sort();
+        dim_ids.dedup();
+        let mut result: Vec<business_trace_chain::Model> = Vec::new();
+        for dim in dim_ids {
+            let chain = self.find_trace_chain_by_five_dimension(&dim).await?;
+            result.extend(chain);
+        }
+        result.sort_by_key(|a| a.created_at);
+        Ok(result)
+    }
+
+    /// 出货单号直查链 SALES_DELIVERY 节点。
+    async fn anchors_by_delivery_no(
+        &self,
+        delivery_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("SALES_DELIVERY"))
+            .filter(business_trace_chain::Column::CurrentBillNo.eq(delivery_no))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 采购单号 → 收货单 order_id 集合 → 链 PURCHASE_RECEIPT 节点。
+    async fn anchors_by_purchase_no(
+        &self,
+        purchase_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let po = purchase_order::Entity::find()
+            .filter(purchase_order::Column::OrderNo.eq(purchase_no))
+            .one(&*self.db)
+            .await?;
+        let po = match po {
+            Some(p) => p,
+            None => return Ok(Vec::new()),
+        };
+        let receipts = purchase_receipt::Entity::find()
+            .filter(purchase_receipt::Column::OrderId.eq(po.id))
+            .all(&*self.db)
+            .await?;
+        let receipt_nos: Vec<String> = receipts.into_iter().map(|r| r.receipt_no).collect();
+        if receipt_nos.is_empty() {
+            return Ok(Vec::new());
+        }
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("PURCHASE_RECEIPT"))
+            .filter(business_trace_chain::Column::CurrentBillNo.is_in(receipt_nos))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 销售单号 → 出货单 order_id 集合 → 链 SALES_DELIVERY 节点。
+    async fn anchors_by_sales_no(
+        &self,
+        sales_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let so = sales_order::Entity::find()
+            .filter(sales_order::Column::OrderNo.eq(sales_no))
+            .one(&*self.db)
+            .await?;
+        let so = match so {
+            Some(s) => s,
+            None => return Ok(Vec::new()),
+        };
+        let deliveries = sales_delivery::Entity::find()
+            .filter(sales_delivery::Column::OrderId.eq(so.id))
+            .all(&*self.db)
+            .await?;
+        let delivery_nos: Vec<String> = deliveries.into_iter().map(|d| d.delivery_no).collect();
+        if delivery_nos.is_empty() {
+            return Ok(Vec::new());
+        }
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("SALES_DELIVERY"))
+            .filter(business_trace_chain::Column::CurrentBillNo.is_in(delivery_nos))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 运单号 → order_id+order_type → 销售走 delivery / 采购走 receipt → 链节点。
+    async fn anchors_by_waybill_no(
+        &self,
+        waybill_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let waybills = logistics_waybill::Entity::find()
+            .filter(logistics_waybill::Column::TrackingNumber.eq(waybill_no))
+            .all(&*self.db)
+            .await?;
+        let mut result: Vec<business_trace_chain::Model> = Vec::new();
+        for wb in waybills {
+            match wb.order_type.as_deref() {
+                Some("sales_order") => {
+                    let dels = sales_delivery::Entity::find()
+                        .filter(sales_delivery::Column::OrderId.eq(wb.order_id))
+                        .all(&*self.db)
+                        .await?;
+                    let nos: Vec<String> = dels.into_iter().map(|d| d.delivery_no).collect();
+                    if !nos.is_empty() {
+                        result.extend(
+                            business_trace_chain::Entity::find()
+                                .filter(
+                                    business_trace_chain::Column::CurrentBillType
+                                        .eq("SALES_DELIVERY"),
+                                )
+                                .filter(business_trace_chain::Column::CurrentBillNo.is_in(nos))
+                                .all(&*self.db)
+                                .await?,
+                        );
+                    }
+                }
+                Some("purchase_order") => {
+                    let receipts = purchase_receipt::Entity::find()
+                        .filter(purchase_receipt::Column::OrderId.eq(wb.order_id))
+                        .all(&*self.db)
+                        .await?;
+                    let nos: Vec<String> = receipts.into_iter().map(|r| r.receipt_no).collect();
+                    if !nos.is_empty() {
+                        result.extend(
+                            business_trace_chain::Entity::find()
+                                .filter(
+                                    business_trace_chain::Column::CurrentBillType
+                                        .eq("PURCHASE_RECEIPT"),
+                                )
+                                .filter(business_trace_chain::Column::CurrentBillNo.is_in(nos))
+                                .all(&*self.db)
+                                .await?,
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(result)
+    }
+
+    /// 客户编码 → customer_id → 该客户所有 SALES_DELIVERY 链节点。
+    async fn anchors_by_customer_code(
+        &self,
+        customer_code: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let cust = customer::Entity::find()
+            .filter(customer::Column::CustomerCode.eq(customer_code))
+            .one(&*self.db)
+            .await?;
+        let cust = match cust {
+            Some(c) => c,
+            None => return Ok(Vec::new()),
+        };
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("SALES_DELIVERY"))
+            .filter(business_trace_chain::Column::CustomerId.eq(cust.id))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
     }
 
     /// 创建追溯快照
@@ -240,6 +462,40 @@ impl BusinessTraceService {
     ///
     /// 调用方必须把 new_node 的必填字段（trace_chain_id/current_stage/current_bill_no/...）置为 Set，
     /// 否则内部 try_as_ref() 返回 None 时视为服务端内部不变量违例，直接 AppError::internal。
+    /// 按创建时间重排某条链的全部节点指针，使 previous/next 首尾相连。
+    ///
+    /// 追溯链节点按 created_at 先后成链：排序后首节点 previous=NULL（链头）、
+    /// 末节点 next=NULL（链尾），中间节点 previous/next 指向相邻节点。
+    /// 这样恰好满足既有唯一约束「同 trace_chain_id 仅一个 previous=NULL（头）
+    /// 与一个 next=NULL（尾）」，且让 forward/backward 能真正沿指针游走，
+    /// 而非退化为「同链按时间排序」。幂等：指针已正确则跳过该行 update。
+    async fn relink_chain_pointers(&self, trace_chain_id: &str) -> Result<(), AppError> {
+        use sea_orm::ActiveValue;
+        let nodes = business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::TraceChainId.eq(trace_chain_id))
+            .order_by(business_trace_chain::Column::CreatedAt, Order::Asc)
+            .order_by(business_trace_chain::Column::Id, Order::Asc)
+            .all(&*self.db)
+            .await?;
+        let len = nodes.len();
+        for i in 0..len {
+            let prev = if i > 0 { Some(nodes[i - 1].id) } else { None };
+            let next = if i + 1 < len {
+                Some(nodes[i + 1].id)
+            } else {
+                None
+            };
+            if nodes[i].previous_trace_id == prev && nodes[i].next_trace_id == next {
+                continue;
+            }
+            let mut upd: business_trace_chain::ActiveModel = nodes[i].clone().into();
+            upd.previous_trace_id = ActiveValue::Set(prev);
+            upd.next_trace_id = ActiveValue::Set(next);
+            upd.update(&*self.db).await.map_err(AppError::from)?;
+        }
+        Ok(())
+    }
+
     pub async fn upsert_chain_node(
         &self,
         new_node: business_trace_chain::ActiveModel,
@@ -329,31 +585,10 @@ impl BusinessTraceService {
             new_node.insert(&*self.db).await.map_err(AppError::from)?
         };
 
-        // 头/尾晋升：清除同 trace_chain_id 旧 head/tail 的 (previous|next)_trace_id
-        if is_head {
-            let _ = business_trace_chain::Entity::update_many()
-                .col_expr(
-                    business_trace_chain::Column::PreviousTraceId,
-                    sea_orm::sea_query::Expr::value(Option::<i32>::None),
-                )
-                .filter(business_trace_chain::Column::TraceChainId.eq(trace_chain_id.clone()))
-                .filter(business_trace_chain::Column::Id.ne(saved.id))
-                .filter(business_trace_chain::Column::PreviousTraceId.is_null())
-                .exec(&*self.db)
-                .await?;
-        }
-        if is_tail {
-            let _ = business_trace_chain::Entity::update_many()
-                .col_expr(
-                    business_trace_chain::Column::NextTraceId,
-                    sea_orm::sea_query::Expr::value(Option::<i32>::None),
-                )
-                .filter(business_trace_chain::Column::TraceChainId.eq(trace_chain_id.clone()))
-                .filter(business_trace_chain::Column::Id.ne(saved.id))
-                .filter(business_trace_chain::Column::NextTraceId.is_null())
-                .exec(&*self.db)
-                .await?;
-        }
+        // 指针连线：按创建时间重排整链 previous/next，让正反查沿链游走而非同链排序。
+        // is_head/is_tail 入参仅作调用方语义提示，实际头尾由排序结果决定（首=头、末=尾）。
+        let _ = (is_head, is_tail);
+        self.relink_chain_pointers(&trace_chain_id).await?;
 
         Ok(saved)
     }
@@ -419,6 +654,235 @@ impl BusinessTraceService {
         }
     }
 
+    /// 销售退货/回收接入追溯链（best-effort）：记录 SALES_RETURN 环节。
+    ///
+    /// 退货单自带 warehouse_id/customer_id 真实值，明细带 product/batch/color/dye_lot/数量。
+    /// How 记退货原因文本（若有）——回收环节无工艺参数，不伪造设备数据。
+    pub async fn record_return_stage(
+        &self,
+        order: &crate::models::sales_return::Model,
+        items: &[crate::models::sales_return_item::Model],
+        user_id: i32,
+    ) {
+        for item in items {
+            let params = serde_json::json!({
+                "reason": order.reason,
+            });
+            self.record_custom_stage(CustomStageArgs {
+                product_id: item.product_id,
+                batch_no: item.batch_no.clone(),
+                color_no: item.color_no.clone(),
+                dye_lot_no: Some(item.dye_lot_no.clone()),
+                grade: String::new(),
+                quantity_meters: item.quantity,
+                quantity_kg: item.quantity_alt,
+                warehouse_id: order.warehouse_id,
+                supplier_id: None,
+                customer_id: Some(order.customer_id),
+                workshop_id: None,
+                stage: "SALES_RETURN".to_string(),
+                bill_no: order.return_no.clone(),
+                bill_id: order.id,
+                purpose: "RECYCLE".to_string(),
+                occurred_at: chrono::Utc::now(),
+                process_params: Some(params),
+                remarks: order.remarks.clone(),
+                user_id,
+            })
+            .await;
+        }
+    }
+
+    /// 质检记录接入追溯链（best-effort）：记录 QUALITY_INSPECTION 环节。
+    ///
+    /// 仓库从该批次库存行反查（真实来源，查不到则跳过写链，不伪造）；
+    /// grade 用质检定级真实值；How 记录检验结果/缺陷类型等真实质检数据。
+    pub async fn record_quality_stage(
+        &self,
+        record: &crate::models::quality_inspection_record::Model,
+        user_id: i32,
+    ) {
+        use crate::models::inventory_stock;
+
+        let batch_no = match record.batch_no.as_deref().filter(|b| !b.is_empty()) {
+            Some(b) => b.to_string(),
+            None => {
+                tracing::warn!(inspection_id = record.id, "质检追溯链跳过：记录无批次号");
+                return;
+            }
+        };
+        let stock = inventory_stock::Entity::find()
+            .filter(inventory_stock::Column::ProductId.eq(record.product_id))
+            .filter(inventory_stock::Column::BatchNo.eq(batch_no.clone()))
+            .one(&*self.db)
+            .await
+            .ok()
+            .flatten();
+        let warehouse_id = match stock.map(|s| s.warehouse_id) {
+            Some(w) => w,
+            None => {
+                tracing::warn!(
+                    inspection_id = record.id,
+                    "质检追溯链跳过：未找到该批次库存行仓库（不伪造默认仓）"
+                );
+                return;
+            }
+        };
+        let params = serde_json::json!({
+            "inspection_result": record.inspection_result,
+            "defect_type": record.defect_type,
+            "inspection_type": record.inspection_type,
+        });
+        self.record_custom_stage(CustomStageArgs {
+            product_id: record.product_id,
+            batch_no: batch_no.clone(),
+            color_no: record.color_no.clone().unwrap_or_default(),
+            dye_lot_no: record.dye_lot_no.clone(),
+            grade: record.grade.clone().unwrap_or_default(),
+            quantity_meters: record.total_qty,
+            quantity_kg: rust_decimal::Decimal::ZERO,
+            warehouse_id,
+            supplier_id: None,
+            customer_id: None,
+            workshop_id: None,
+            stage: "QUALITY_INSPECTION".to_string(),
+            bill_no: format!("QC-{}", record.id),
+            bill_id: record.id,
+            purpose: "QC".to_string(),
+            occurred_at: chrono::Utc::now(),
+            process_params: Some(params),
+            remarks: None,
+            user_id,
+        })
+        .await;
+    }
+
+    /// 生产订单完成接入追溯链（best-effort）：记录 PRODUCTION_OUTPUT 环节。
+    ///
+    /// warehouse_id 从该生产订单的成品入库流水反查（真实来源，不伪造默认仓）；
+    /// grade 空串（生产订单无等级字段，空串是真实"未分级"）；
+    /// How 从 production_recipe 取配方（设备/克重/浴比/液量）组 JSONB。
+    pub async fn record_production_stage(
+        &self,
+        order: &crate::models::production_order::Model,
+        user_id: i32,
+    ) {
+        use crate::models::{inventory_transaction, production_recipe};
+
+        // 成品入库仓库：从该生产订单的 PRODUCTION_OUTPUT 流水反查（取最近一笔）
+        let tx = inventory_transaction::Entity::find()
+            .filter(inventory_transaction::Column::SourceBillType.eq("production_order"))
+            .filter(inventory_transaction::Column::SourceBillId.eq(i64::from(order.id)))
+            .order_by(inventory_transaction::Column::CreatedAt, Order::Desc)
+            .one(&*self.db)
+            .await
+            .ok()
+            .flatten();
+        let warehouse_id = match tx.map(|t| t.warehouse_id) {
+            Some(w) => w,
+            None => {
+                tracing::warn!(
+                    production_order = %order.order_no,
+                    "生产完成追溯链跳过：未找到成品入库流水仓库（不伪造默认仓）"
+                );
+                return;
+            }
+        };
+
+        // How：从 production_recipe 取配方参数（设备/克重/浴比/液量）
+        let params = production_recipe::Entity::find()
+            .filter(production_recipe::Column::WorkOrderId.eq(order.id))
+            .one(&*self.db)
+            .await
+            .ok()
+            .flatten()
+            .map(|r| {
+                serde_json::json!({
+                    "equipment_no": r.equipment_no,
+                    "fabric_weight": r.fabric_weight.to_string(),
+                    "liquor_ratio": r.liquor_ratio,
+                    "bath_volume": r.bath_volume.map(|v| v.to_string()),
+                })
+            });
+
+        let qty = order.actual_quantity.unwrap_or(order.planned_quantity);
+        self.record_custom_stage(CustomStageArgs {
+            product_id: order.product_id,
+            batch_no: order.batch_no.clone(),
+            color_no: order.color_no.clone(),
+            dye_lot_no: Some(order.dye_lot_no.clone()),
+            grade: String::new(),
+            quantity_meters: qty,
+            quantity_kg: rust_decimal::Decimal::ZERO,
+            warehouse_id,
+            supplier_id: None,
+            customer_id: None,
+            workshop_id: order.work_center_id,
+            stage: "PRODUCTION_OUTPUT".to_string(),
+            bill_no: order.order_no.clone(),
+            bill_id: order.id,
+            purpose: "PRODUCTION".to_string(),
+            occurred_at: chrono::Utc::now(),
+            process_params: params,
+            remarks: None,
+            user_id,
+        })
+        .await;
+    }
+
+    /// 通用业务环节接入追溯链（生产/质检/回收等非收货、非发货环节）。
+    ///
+    /// 入参是环节事实：产品/批次/色号/缸号/等级、数量、仓库/车间/供应商/客户、单据号、
+    /// 环节类型（current_stage）、业务目的（Why）、发生时间（When）、工艺参数（How）。
+    /// 生成与既有 purchase/sale 同规则的 trace_chain_id/five_dimension_id，
+    /// 走 upsert_chain_node（内部 relink 整链指针）。best-effort：失败仅记日志不阻塞业务。
+    pub async fn record_custom_stage(&self, args: CustomStageArgs) {
+        use crate::models::business_trace_chain;
+        use sea_orm::ActiveValue::Set;
+
+        let trace_chain_id = format!("TC-{}-{}-{}", args.batch_no, args.product_id, args.color_no);
+        let five_dimension_id =
+            format!("FD-{}-{}-{}", args.product_id, args.batch_no, args.color_no);
+        let node = business_trace_chain::ActiveModel {
+            trace_chain_id: Set(trace_chain_id.clone()),
+            five_dimension_id: Set(five_dimension_id),
+            product_id: Set(args.product_id),
+            batch_no: Set(args.batch_no.clone()),
+            color_no: Set(args.color_no.clone()),
+            dye_lot_no: Set(args.dye_lot_no.clone()),
+            grade: Set(args.grade.clone()),
+            current_stage: Set(args.stage.clone()),
+            current_bill_type: Set(args.stage.clone()),
+            current_bill_no: Set(args.bill_no.clone()),
+            current_bill_id: Set(args.bill_id),
+            previous_trace_id: Set(None),
+            next_trace_id: Set(None),
+            quantity_meters: Set(args.quantity_meters),
+            quantity_kg: Set(args.quantity_kg),
+            warehouse_id: Set(args.warehouse_id),
+            supplier_id: Set(args.supplier_id),
+            customer_id: Set(args.customer_id),
+            workshop_id: Set(args.workshop_id),
+            stage_occurred_at: Set(Some(args.occurred_at)),
+            stage_purpose: Set(Some(args.purpose.clone())),
+            process_params: Set(args.process_params.clone()),
+            trace_status: Set("ACTIVE".to_string()),
+            remarks: Set(args.remarks.clone()),
+            created_at: Set(chrono::Utc::now()),
+            created_by: Set(Some(args.user_id)),
+            id: Default::default(),
+        };
+        if let Err(e) = self.upsert_chain_node(node, false, false).await {
+            tracing::warn!(
+                trace_chain_id = %trace_chain_id,
+                bill_no = %args.bill_no,
+                stage = %args.stage,
+                "业务环节追溯链写入失败（best-effort）：{}",
+                e
+            );
+        }
+    }
+
     /// 采购收货接入：为入库单每条明细创建追溯链 head 节点（best-effort，失败仅记日志不阻塞业务）
     /// trace_chain_id 生成规则：TC-{batch_no}-{product_id}-{color_no}，batch_no 为空时用 product_id+时间戳
     pub async fn record_purchase_receipt(
@@ -467,6 +931,9 @@ impl BusinessTraceService {
                 workshop_id: Set(None),
                 trace_status: Set("ACTIVE".to_string()),
                 remarks: Set(None),
+                stage_occurred_at: Set(Some(receipt.created_at)),
+                stage_purpose: Set(Some("PURCHASE".to_string())),
+                process_params: Set(None),
                 created_at: Set(chrono::Utc::now()),
                 created_by: Set(Some(user_id)),
                 ..Default::default()
@@ -530,6 +997,9 @@ impl BusinessTraceService {
                 workshop_id: Set(None),
                 trace_status: Set("COMPLETED".to_string()),
                 remarks: Set(None),
+                stage_occurred_at: Set(Some(delivery.created_at)),
+                stage_purpose: Set(Some("SALE".to_string())),
+                process_params: Set(None),
                 created_at: Set(chrono::Utc::now()),
                 created_by: Set(Some(user_id)),
                 ..Default::default()

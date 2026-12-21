@@ -1267,6 +1267,16 @@ impl SalesReturnService {
 
         txn.commit().await?;
 
+        // 退货/回收写入业务追溯链（best-effort，失败仅告警不阻塞退货业务）
+        let items = sales_return_item::Entity::find()
+            .filter(sales_return_item::Column::ReturnId.eq(return_order.id))
+            .all(&*self.db)
+            .await
+            .unwrap_or_default();
+        crate::services::business_trace_service::BusinessTraceService::new(self.db.clone())
+            .record_return_stage(&return_order, &items, user_id)
+            .await;
+
         Ok(return_order)
     }
 

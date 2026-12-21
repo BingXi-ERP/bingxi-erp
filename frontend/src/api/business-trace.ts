@@ -28,6 +28,9 @@ export interface TraceChainResponse {
   grade?: string;
   current_stage?: string;
   current_bill_no?: string;
+  stage_occurred_at?: string;
+  stage_purpose?: string;
+  process_params?: unknown;
 }
 
 /// 追溯环节信息（FullTraceChainResponse.stages 元素类型）
@@ -80,6 +83,10 @@ export interface TraceQueryParams {
 
 export const getTraceByFiveDimension = (fiveDimensionId: number | string) =>
   request.get(`/business-trace/five-dimension/${fiveDimensionId}`);
+
+/** 单据号五选一追溯：kind=delivery_no|purchase_no|sales_no|waybill_no|customer_code */
+export const traceByBill = (params: { kind: string; no: string }) =>
+  request.get('/business-trace/by-bill', { params });
 
 export const forwardTrace = (params?: TraceQueryParams) =>
   request.get('/business-trace/forward', { params });

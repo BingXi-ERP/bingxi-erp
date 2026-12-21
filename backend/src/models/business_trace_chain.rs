@@ -4,6 +4,7 @@
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use sea_orm::entity::prelude::*;
+use serde_json::Value as Json;
 
 /// 业务追溯链 Model
 use serde::{Deserialize, Serialize};
@@ -74,6 +75,16 @@ pub struct Model {
 
     /// 追溯状态：ACTIVE - 活跃，COMPLETED - 已完成，SUSPENDED - 暂停
     pub trace_status: String,
+
+    /// 环节业务实际发生时间（When，区别于落库记录时间 created_at；历史节点可为空）
+    pub stage_occurred_at: Option<DateTime<Utc>>,
+
+    /// 环节业务目的（Why）：PRODUCTION/TRANSFER/QC/RECYCLE/SALE/PURCHASE 等
+    pub stage_purpose: Option<String>,
+
+    /// 工艺/设备/参数快照（How）：设备号、工艺参数、检验项等 JSONB
+    #[sea_orm(column_type = "JsonBinary", nullable)]
+    pub process_params: Option<Json>,
 
     /// 备注
     pub remarks: Option<String>,

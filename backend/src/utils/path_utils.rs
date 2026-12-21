@@ -166,6 +166,9 @@ const RESOURCE_NAME_MAP: &[(&str, &str, &str)] = &[
     // 色卡扫码面 GET/POST /color-cards/scan/… 与色卡列表、详情同属一张色卡的读面，
     // 资源名对齐 init_service 注册的权威名 color-cards，供持色卡读面的岗位命中既有授权键
     ("color-cards", "scan", "color-cards"),
+    // 业务追溯「单据号五选一」检索端点：与同页 forward/backward/five-dimension 同属业务追溯
+    // 读面，消歧到 business-trace 资源（business-trace:read），不派生注册表外的 by-bill 死键。
+    ("business-trace", "by-bill", "business-trace"),
     // 色卡发放面 GET/POST /color-cards/issues 与 /color-cards/issues/{id} 与 issues/export：
     // 处理器同在 color_card 模块（handlers/color_card/list_issues 等），登记的权威资源名只有
     // color-cards 而没有 issues。不登记本条时第四段 issues 会被当成资源名，派生出 issues:read

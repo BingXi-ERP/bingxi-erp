@@ -85,6 +85,7 @@ pub fn business_trace() -> Router<AppState> {
             "/five-dimension/{five_dimension_id}",
             get(business_trace_handler::get_trace_by_five_dimension),
         )
+        .route("/by-bill", get(business_trace_handler::trace_by_bill))
         .route("/forward", get(business_trace_handler::forward_trace))
         .route("/backward", get(business_trace_handler::backward_trace))
         .route(
