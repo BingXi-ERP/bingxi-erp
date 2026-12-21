@@ -153,15 +153,16 @@ const handleBackwardTrace = async () => {
   }
 };
 
-const handleCreateSnapshot = async () => {
-  if (!traceResult.value) {
+const handleCreateSnapshot = async (chainId?: string) => {
+  const traceChainId = chainId ?? traceResult.value?.trace_chain_id;
+  if (!traceChainId) {
     ElMessage.warning(t('businessTrace.message.queryTraceFirst'));
     return;
   }
   loading.value = true;
   try {
     // v11 批次 182 P2-1 修复：const res: any 改为 as 具体类型
-    const res = (await createTraceSnapshot(traceResult.value.trace_chain_id)) as { data?: string };
+    const res = (await createTraceSnapshot(traceChainId)) as { data?: string };
     // 安全检查：防止后端返回 data 为 null 时崩溃
     if (res.data) snapshotMessage.value = res.data;
     ElMessage.success(t('businessTrace.message.snapshotCreated'));
@@ -203,7 +204,7 @@ const handleCreateSnapshot = async () => {
                 :disabled="!traceResult"
                 :loading="loading"
                 class="w-full"
-                @click="handleCreateSnapshot"
+                @click="() => handleCreateSnapshot()"
               >
                 <Camera /> {{ $t('businessTrace.button.createSnapshot') }}
               </ElButton>
@@ -615,6 +616,18 @@ const handleCreateSnapshot = async () => {
             :label="$t('businessTrace.byBill.colTime')"
             width="180"
           />
+          <ElTableColumn :label="$t('businessTrace.byBill.colAction')" width="140" fixed="right">
+            <template #default="{ row }">
+              <ElButton
+                type="success"
+                link
+                :loading="loading"
+                @click="handleCreateSnapshot(row.trace_chain_id)"
+              >
+                {{ $t('businessTrace.button.createSnapshot') }}
+              </ElButton>
+            </template>
+          </ElTableColumn>
         </ElTable>
       </ElTabPane>
     </ElTabs>

@@ -1004,10 +1004,18 @@ impl TextileSafetySubmissionService {
             .all(self.db.as_ref())
             .await?;
         let mut out = Vec::with_capacity(rows.len());
+        let item_ids: Vec<i32> = rows.iter().map(|r| r.item_id).collect();
+        let masters: std::collections::HashMap<i32, TestItemModel> = TestItem::find()
+            .filter(ItemMasterColumn::Id.is_in(item_ids))
+            .all(self.db.as_ref())
+            .await?
+            .into_iter()
+            .map(|item| (item.id, item))
+            .collect();
         for row in rows {
-            let item = TestItem::find_by_id(row.item_id)
-                .one(self.db.as_ref())
-                .await?
+            let item = masters
+                .get(&row.item_id)
+                .cloned()
                 .ok_or_else(|| AppError::business(format!("清单行 {} 的项目主数据缺失", row.id)))?;
             out.push((row, item));
         }

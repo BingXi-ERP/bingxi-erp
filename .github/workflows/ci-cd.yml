@@ -7,7 +7,7 @@
 #   3. 失败时自动诊断（最近 commit、变更文件、错误上下文）
 #
 # 工作流拓扑：
-#   ci-info → 常跑面 [ci-fmt-rust, ci-static-checks, ci-lint-rust, ci-lint-fe, ci-type-check,
+#   ci-info → 常跑面 [ci-fmt-rust, ci-lint-rust, ci-lint-fe（含 ESLint+类型检查+静态契约门）,
 #              ci-build-rust, ci-build-fe]
 #            → 发布面 [security-vulnerability-scan（依赖漏洞+秘密+依赖图，合并原 ci-audit 与
 #              ci-deps）, ci-android-apk] → [package-release] → [github-release]
@@ -15,8 +15,8 @@
 #              [ci-test-rust（先经 ci-build-test-artifacts，10 分片）, ci-test-rust-ignored,
 #               ci-test-fe, ci-perf-bench, ci-e2e（45 分片并行端到端）, role-permission-matrix,
 #               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
-#               ci-e2e-setup-wizard, feature-completeness-check, comment-convention-check,
-#               e2e-authenticity-guard, sensitive-audit-coverage, e2e-error-detection]
+#               ci-e2e-setup-wizard, feature-completeness-check,
+#               e2e-authenticity-guard, e2e-error-detection]
 #            → [ci-cleanup-retry]（收尾：needs 列出全部 job，动态扫描 toJSON(needs) 汇总判定）
 #
 # 触发口径（三种运行面）：
@@ -413,303 +413,7 @@ jobs:
 # ==============================================================================
   # 合并 job：原先 3 个 job 各跑一次 checkout + setup-frontend（npm ci），
   # 而三者互不依赖、总耗时 < 2 分钟；合并后 5 个 runner 启动与 2 次 npm ci 被省掉。
-  ci-static-checks:
-    name: 🧹 前端静态检查与契约门禁（格式 / 契约 / i18n / 路由 / 信封 / 请求 / 端点基线 / 键名与 e2e 类型棘轮 / actionlint）
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: ci-info
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Setup Frontend
-        uses: ./.github/actions/setup-frontend
-
-      - name: 工作流第三方引用固定性检查（可变 tag 一律判红）
-        # 功能：判定 .github/workflows 全部工作流与 .github/actions 全部 composite action 内的
-        #   uses 引用，凡指向第三方仓库者必须是 40 位 commit sha，可变 tag、短 sha、缺 ref 段
-        #   三类形态任一即判红；仓内 ./ 前缀引用不参与。
-        # 调用方：本步与各本地门共用同一判定器，判据只有一份。
-        # 入参：无，扫描根由脚本自身位置回溯到仓库根。
-        # 传给谁：HARD 行与 TOTAL hard= 与 PINNING_GREEN 或 PINNING_RED 只进本步日志。
-        # 存什么/存哪里：不写文件、不建基线，判定当场算出。
-        # 为什么与 actionlint 同 job 且排在它之后：两步都是只读 .github 与 scripts 的静态锁，
-        #   同 job 复用一次 checkout；排在 Setup Frontend 之后与 actionlint 同理，避免本步判红时
-        #   把后续 node 门拖进没有 node_modules 的级联假红。
-        # 为什么必判红不可降级：本步是上一条「第三方引用全量固定」的护栏。没有它，下一次
-        #   新增 uses 时又会写回 @vN，固定面随时间自然溃堤，且没有任何地方会报错。
-        if: ${{ !cancelled() }}
-        working-directory: .
-        run: |
-          node scripts/ci/check-action-pinning.mjs --self-test
-          node scripts/ci/check-action-pinning.mjs
-
-      - name: 工作流与 composite action 静态校验（actionlint 棘轮基线）
-        # 判据 .github/workflows 下全部工作流与 .github/actions 下全部 composite action。发现按
-        #   严重度分流：actionlint 原生发现（注入面/元数据缺项/表达式语法等）与 shellcheck error 级
-        #   恒零，任一即判红，绝不基线化、绝不 disable 掩盖；shellcheck warning/style/info 级套
-        #   .github/actionlint-shellcheck-baseline.txt 棘轮，只准减不准增，基线里的过期键也判红提醒清理。
-        #   下载与判定逻辑与判据同源，全在 scripts/ci/actionlint-check.sh（固定 1.7.12 加 sha256 核对，
-        #   取不到或校验不过当场判红，不退化成"取不到就跳过"）。
-        # 为什么排在 Setup Frontend 之后 本步与后续各前端门共用这个 job。原先本步在 Setup Frontend
-        #   之前，一旦本步判红，无 if 的 Setup Frontend 被跳过，其后带 if: ${{ !cancelled() }} 的 node 门
-        #   就在没有 node_modules 的裸环境里跑，冒出 "Cannot find package 'typescript'" 这类级联假红，
-        #   把真正的红淹在一片假红里。把本步挪到 Setup Frontend 之后，node_modules 先就位，级联消失，
-        #   下游门给出的是各自的真实结论而不是环境缺失的假象。
-        # 为什么不会漏真红 本步默认 continue-on-error=false 且带 if: ${{ !cancelled() }}：Setup Frontend
-        #   绿时本步必跑；Setup Frontend 万一因无关原因红，本步照样跑并照常按判据给 actionlint 自己的结论，
-        #   job 无论如何都是红，actionlint 真红不可能被吞。本步只读 .github 下 yaml 与自己下载的二进制，
-        #   不依赖 node_modules，故下移到 Setup Frontend 之后位置安全。
-        if: ${{ !cancelled() }}
-        run: bash scripts/ci/actionlint-check.sh
-
-      - name: 运行 prettier 检查（严格阻塞）
-        working-directory: frontend
-        # V15 批次 07 P1-5：fmt 失败阻塞 CI（移除渐进式 exit 0）
-        # 修复方法：cd frontend && npm run format
-        run: |
-          mkdir -p reports
-          set +e
-          npx prettier --check 'src/**/*.{vue,ts,tsx,js,jsx,css,scss,json,md}' 2>&1 | tee reports/prettier-check.txt
-          EXIT_CODE=${PIPESTATUS[0]}
-          set -e
-
-          {
-            echo "# 前端格式检查报告"
-            echo ""
-            echo "**生成时间**: $(date -u +'%Y-%m-%dT%H:%M:%SZ')  "
-            echo "**退出码**: $EXIT_CODE  "
-            echo "**模式**: 严格阻塞（V15 批次 07 P1-5）"
-            echo ""
-            if [ "$EXIT_CODE" -eq "0" ]; then
-              echo "## ✅ 所有代码格式正确"
-            else
-              echo "## ❌ 发现格式问题（CI 阻塞）"
-              echo ""
-              echo "### 自动修复命令"
-              echo ""
-              echo '```bash'
-              echo "cd frontend"
-              echo "npm run format"
-              echo '```'
-              echo ""
-              echo "### 报告内容"
-              echo ""
-              echo '```'
-              cat reports/prettier-check.txt
-              echo '```'
-            fi
-          } > reports/prettier-report.md
-
-          {
-            echo "## 前端格式检查"
-            echo ""
-            if [ "$EXIT_CODE" -eq "0" ]; then
-              echo "✅ 全部通过"
-            else
-              echo "❌ 发现格式问题（V15 批次 07 P1-5 修复：严格阻塞 CI）"
-              echo ""
-              echo "修复命令：\`cd frontend && npm run format\`"
-              echo ""
-              echo "提交格式修复后 CI 将通过。"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          # V15 批次 07 P1-5 修复：fmt 失败阻塞 CI（移除渐进式 exit 0）
-          # 修复方法：cd frontend && npm run format
-          exit $EXIT_CODE
-
-      - name: 运行契约对齐检查（纯 Node，无需安装依赖）
-        if: ${{ !cancelled() }}
-        run: node frontend/scripts/check-contract.mjs
-
-      # 判定器自证（--self-test）：对称锁/孤儿锁/基线棘轮/提示族缺键的双向样例与检测力地板
-      # （引用集为空、locale 解析为空、msgRefs 空集都必须判红而不是"零问题"）。
-      # 必须排在 i18n 主门禁之前——判定器退化空转时，主门禁的"问题 0"只是假绿。
-      - name: i18n 判定器自证（对称锁/孤儿棘轮/提示族缺键/检测力地板）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-i18n.mjs --self-test
-
-      - name: 运行 i18n key 完整性检查（严格阻塞）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-i18n.mjs
-
-      # 契约五门禁接入 CI（此前只有 check-contract / check-i18n 在跑，其余四个
-      # 只在本地手动执行，导致"0 失配"结论无法阻止回归）。判负口径统一为
-      # 「解析不出即失败」，豁免必须带 文件:行号 证据。
-      - name: 前后端路由路径对齐（前端调用 ↔ 后端真实路由）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-paths.mjs
-
-      # 判定器自证（--self-test）：Rust 切分守恒夹具、比对判据注入违例必抓/合规样例不误伤、
-      # 豁免防过期锁、可比对数检测力地板。必须排在各自主门禁之前 —— 判定器若退化空转，
-      # 主门禁的"失配 0"只是零违规的假绿，自证步骤会先红并点名坏在哪条断言。
-      - name: 响应信封判定器自证（切分守恒/地板/豁免防过期锁）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-envelope.mjs --self-test
-
-      - name: 响应信封形状对齐（前端读取键 ↔ handler 出参）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-envelope.mjs
-
-      # 迁移 SQL 里的 PL/pgSQL 块配平。同一条 42601 打断整条迁移链已在两个连续流水线上各炸一次：
-      # 第一次是 m0076 的点名块漏写 `END IF;` ⇒ Setup/flow×20/smoke×5/traversal×5/extras×8/
-      # Rust×10/真实性门禁/收尾清理 60 job 齐红；第二次是 m0075 的自证块里 RAISE 文案一个
-      # `%` 都没写却传了实参 ⇒ PG 编译 DO 块即报 "too many parameters specified for RAISE"，
-      # 迁移链在更晚的 v15 域中断 ⇒ 15 绿/59 红。一个语法错伪装成几十个缺陷，而 rustfmt 与
-      # cargo check 都不校验 SQL 文本、本机又无 PG，只有静态配平能在推前拦住。判负口径与其它
-      # 门禁一致：解析不出块/RAISE 即失败，不设豁免表；判定器自身先跑内联夹具自证（正例零发现、
-      # 反例必抓到），防止"0 异常"其实是空操作。
-      - name: 迁移 SQL 的 PL/pgSQL 块配平与 RAISE 占位符配平（防整条迁移链被打断）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-migration-sql.mjs
-
-      # 解析器防回归自测（fixture，纯 Node，毫秒级）：四类历史盲区——(a)箭头函数签名
-      # (b)Partial<T> (c)交叉类型 A&B (d)叶子类型(Value/any/Record/索引签名/不可解析
-      # config)——若哪天解析器被改回「静默跳过」，本步骤先于请求门禁变红并点名是哪一类失明。
-      - name: 请求契约解析器 fixture 自测（四类盲区防回归）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-request-fixture-selftest.mjs
-
-      # 存量 147 条漂移已登记 scripts/api-request-baseline.json（过渡机制：只列示不判负，
-      # 只准缩短）；不在基线内的新失配仍立即红。清零后删除基线文件恢复全量阻断。
-      # 自证步骤（multipart 双向判据正/负夹具 + 真实仓库回归地板 + PENDING_TRUE_ERRORS
-      # 防过期锁）先于主门禁执行，理由与信封侧同一：判定器空转时主门禁恒绿不可信。
-      - name: 请求契约判定器自证（multipart 双向判据/地板/防过期锁）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-request.mjs --self-test
-
-      - name: 请求体与查询参数对齐（前端实参 ↔ 后端 Json/Query 字段集）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-request.mjs
-
-      - name: 路由挂载结构约定（相对路径 / 单一 nest 前缀 / handlers 下无 router）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-route-mount.mjs
-
-      - name: 端点基线漂移（挂载重构必须让全量端点逐字节不变）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/route-snapshot.mjs --check
-
-      - name: 接口键名编造棘轮（前端类型键必须存在于后端字段全集，只准降不准升）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-keys.mjs
-
-      # e2e 此前完全不做类型检查（tsconfig.json 只含 src/**），
-      # 本轮在其中发现 6 条真实类型错误（用例按后端根本不存在的键断言等），
-      # 故把 tsc -p tsconfig.e2e.json 纳入阻断链并按 文件|错误码 记棘轮基线。
-      - name: e2e 类型棘轮（tsconfig.e2e.json，存量 @types/node 族入基线，只准降不准升）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-types.mjs
-
-      # 每 worker 独立账号与会话态门禁（行为/结构/收口三层，纯 Node）：后端 CSRF 凭据按
-      # user_id 单命名空间且一次性消费，多并发 worker 共用同一账号或同一份 storageState 会
-      # 互踢凭据、成片确定性 403。本步断言配置里无全 run 静态 storageState、globalSetup 按
-      # 解析后的 workers 数建会话池、统一 fixture 按并行槽覆盖会话态、且每个 spec 都经该
-      # fixture 取 test（漏接线的文件会静默共享账号=假绿）。判负口径与其它门禁一致：任一层
-      # 失配退出码 1 即阻断。setup-wizard 用独立配置（单 worker、无 globalSetup、无登录态），
-      # 由该脚本按目录名整体跳过，不参与本机制。
-      - name: 每 worker 独立账号与独立会话态门禁（禁共享账号/静态会话态，spec 收口到统一 fixture）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-worker-account.mjs
-
-      # e2e 全量钩子形参门（纯 Node 零依赖）。Playwright 的 page 与 context 是按用例创建的对象
-      # 在 beforeAll 与 afterAll 的形参里解构它们会让整份用例文件在收集阶段直接抛错 一条都不跑
-      # 而 e2e 类型门与用例枚举门都看不出这个问题 只有分片真跑起来才暴露 现象是一枚失败加一串
-      # did not run。本步只解析钩子紧跟的那一个解构块 钩子体内的同名局部变量与逐用例钩子里的
-      # page 都不算命中 命中时逐条点名 文件 行号 钩子名 被绑的 fixture 名。
-      # 两步次序 先 --self-test 双向自证（内联正例必抓 反例必不报 判定器退化空转当场判红
-      # 防主门的 违规 0 处是假绿）再跑主门。脚本按自身文件位置解析扫描根 任意 cwd 均可跑
-      # 这里与其它 node 族步骤一致 working-directory frontend。
-      - name: e2e 全量钩子形参判定器自证（内联正例必抓 反例必不报）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-hook-fixture.mjs --self-test
-      - name: e2e 全量钩子禁绑用例作用域 fixture（beforeAll 与 afterAll 拿不到 page）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-hook-fixture.mjs
-      # 禁步进数字控件门（用户 2026-10-25 硬口径 全项目禁止带加减按钮的数字输入框 数量
-      # 单价 税率 金额一律纯手写 el-input 加校验器）。判据 frontend/src 与 frontend/e2e
-      # 以及存在时的 mobile-app 内 步进控件名字面量零出现 注释 CSS 选择器 动态组件名
-      # e2e 定位器与 i18n 全算残留 自造点击加减步进交互同判红。判负口径 两类计数之和
-      # 非零或判定器自证失败即退码 1 阻断合并（本 job 在收尾门与打包门的 needs 链内）
-      # 判绿时打印 全库 0 出现 锁绿 一行 违规时逐条点名 文件 行号 命中行行首。
-      # 两步次序 先 --self-test 双向自证（正例必抓 反例必不报 判定器退化空转当场判红
-      # 防主门的 问题 0 是假绿）再跑主门。脚本按自身文件位置解析扫描根 任意 cwd 均可跑
-      # 这里与其它 node 族步骤一致 working-directory frontend。
-      - name: 禁步进判定器自证（内联夹具正例必抓 反例必不报）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-no-stepper-control.mjs --self-test
-
-      - name: 禁步进数字控件零出现门（主门 目标全库零出现 判绿）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-no-stepper-control.mjs
-      # e2e 下拉面板裸词元棘轮（只准降不准升）：spec/fixture 里的下拉面板定位必须走
-      # ui-helpers 的归属钉定 helper，裸写全局面板类名即阻断；清零文件必须同步下调基线。
-      # 自证步骤（内联双向夹具：正例必抓、反例必不报、棘轮比较判红判下调）先于主门禁执行。
-      - name: e2e 下拉裸词元棘轮判定器自证（双向夹具与棘轮比较）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-select-ratchet.mjs --self-test
-
-      - name: e2e 下拉裸词元棘轮（spec 禁裸写全局面板类名，基线只准降不准升）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-select-ratchet.mjs
-
-      # 建号与登录口令字面量棘轮：public 仓的 e2e 源码禁写死口令值，必须取 helpers 的
-      # env 同源口（testPassword）。判定器自证先跑，正向三种形态必抓、反向三形态必不报；
-      # 基线只存"相对路径::属性名::口令值前 8 位哈希"，不落任何可还原的凭据。
-      - name: e2e 凭据字面量判定器自证（三正三负夹具）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-credential-literals.mjs --self-test
-
-      - name: e2e 凭据字面量棘轮（禁写死口令，基线只准降不准升）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-credential-literals.mjs
-
-
-      - name: 上传报告
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: frontend-fmt-report
-          # 报告实际写在 frontend/reports/（各步骤 working-directory: frontend），
-          # upload-artifact 不认 working-directory，写 `reports/` 指向仓库根 = 传空
-          path: frontend/reports/
-          retention-days: 90
-
-# ==============================================================================
-# Job 4: Rust Clippy 检查（V15 Batch 485 baseline 机制 - clippy 专用）
-# ==============================================================================
-# V15 Batch 485 修订（第 6 轮 CI 后）：
-# - P0-T03 原方案"clippy 零容忍"（CURRENT_COUNT > 0 阻塞）在默认 features 下
-#   暴露 1781 个预存 dead_code 警告（常量/关联函数未使用），无法在一个批次中清零。
-# - 经评估：这些是技术债务，非阻塞 bug；ci-test-rust 零容忍已落实（编译错误必阻塞）。
-# - 决策：恢复 clippy baseline 机制（仅 clippy），test 保持零容忍。
-# - baseline 机制：首次跑自动建立基线，后续 PR 仅"新增警告"阻塞 CI。
-# - 自动刷新：main 分支 + strict 模式 + 已修复警告 > 0 + 无新警告 → 刷新 baseline。
-# - audit-report batch-06 §6.2 缺陷项 2 的根因（test baseline 掩盖编译失败）
-#   已由 P0-06-6（修复 bi_analysis_test.rs）+ test 零容忍解决，与 clippy baseline 无关。
   cli-check:
     name: 🛠️ CLI 检查
     runs-on: ubuntu-latest
@@ -744,6 +448,9 @@ jobs:
       - name: self-update 冒烟
         run: bash scripts/ci/cli-self-update-smoke.sh
 
+# ==============================================================================
+# Job 4: clippy 检查（baseline 机制 - clippy 专用）
+# ==============================================================================
   ci-lint-rust:
     name: 🔍 Rust Clippy
     runs-on: ubuntu-latest
@@ -1383,10 +1090,10 @@ jobs:
           fi
 
 # ==============================================================================
-# Job 5: 前端 ESLint
+# Job 5: 前端检查（ESLint + 类型检查，同一环境跑两条）
 # ==============================================================================
   ci-lint-fe:
-    name: 🔍 前端 ESLint
+    name: 🔍 前端检查
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: ci-info
@@ -1505,92 +1212,309 @@ jobs:
           # 修复方法：cd frontend && npm run format && npm run lint -- --fix
           # 注意：仅 error 阻塞，warning 不阻塞（eslint 默认 warning 返回 exit 1）
           if [ "$TOTAL_ERRORS" -gt 0 ]; then
+            echo "ESLINT_FAILED=true" >> "$GITHUB_ENV"
+          else
+            echo "ESLINT_FAILED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: 运行 vue-tsc（类型检查）
+        working-directory: frontend
+        # 与 ESLint 共用同一 Setup Frontend 环境，省一次 job 与一次依赖安装。先记录退出码、不立即判红。
+        run: |
+          mkdir -p reports
+          set +e
+          npx vue-tsc --noEmit 2>&1 | tee reports/vue-tsc-output.txt
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+          if [ "$EXIT_CODE" -ne "0" ]; then
+            grep -E "error TS" reports/vue-tsc-output.txt | head -50 || true
+            echo "TYPECHECK_FAILED=true" >> "$GITHUB_ENV"
+          else
+            echo "TYPECHECK_FAILED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: 前端检查统一判红（ESLint + vue-tsc）
+        # 两条检查都跑完再按累积标志统一判红，避免先失败的把后一条挤掉而漏报。
+        run: |
+          echo "ESLint 失败=${ESLINT_FAILED:-false}  vue-tsc 失败=${TYPECHECK_FAILED:-false}"
+          if [ "${ESLINT_FAILED:-false}" = "true" ] || [ "${TYPECHECK_FAILED:-false}" = "true" ]; then
+            echo "::error::前端检查未通过（ESLint 或类型检查红，详见各步报告）"
             exit 1
           fi
-          exit 0
+
+      - name: 工作流第三方引用固定性检查（可变 tag 一律判红）
+        # 功能：判定 .github/workflows 全部工作流与 .github/actions 全部 composite action 内的
+        #   uses 引用，凡指向第三方仓库者必须是 40 位 commit sha，可变 tag、短 sha、缺 ref 段
+        #   三类形态任一即判红；仓内 ./ 前缀引用不参与。
+        # 调用方：本步与各本地门共用同一判定器，判据只有一份。
+        # 入参：无，扫描根由脚本自身位置回溯到仓库根。
+        # 传给谁：HARD 行与 TOTAL hard= 与 PINNING_GREEN 或 PINNING_RED 只进本步日志。
+        # 存什么/存哪里：不写文件、不建基线，判定当场算出。
+        # 为什么与 actionlint 同 job 且排在它之后：两步都是只读 .github 与 scripts 的静态锁，
+        #   同 job 复用一次 checkout；排在 Setup Frontend 之后与 actionlint 同理，避免本步判红时
+        #   把后续 node 门拖进没有 node_modules 的级联假红。
+        # 为什么必判红不可降级：本步是上一条「第三方引用全量固定」的护栏。没有它，下一次
+        #   新增 uses 时又会写回 @vN，固定面随时间自然溃堤，且没有任何地方会报错。
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: |
+          node scripts/ci/check-action-pinning.mjs --self-test
+          node scripts/ci/check-action-pinning.mjs
+
+      - name: 工作流与 composite action 静态校验（actionlint 棘轮基线）
+        # 判据 .github/workflows 下全部工作流与 .github/actions 下全部 composite action。发现按
+        #   严重度分流：actionlint 原生发现（注入面/元数据缺项/表达式语法等）与 shellcheck error 级
+        #   恒零，任一即判红，绝不基线化、绝不 disable 掩盖；shellcheck warning/style/info 级套
+        #   .github/actionlint-shellcheck-baseline.txt 棘轮，只准减不准增，基线里的过期键也判红提醒清理。
+        #   下载与判定逻辑与判据同源，全在 scripts/ci/actionlint-check.sh（固定 1.7.12 加 sha256 核对，
+        #   取不到或校验不过当场判红，不退化成"取不到就跳过"）。
+        # 为什么排在 Setup Frontend 之后 本步与后续各前端门共用这个 job。原先本步在 Setup Frontend
+        #   之前，一旦本步判红，无 if 的 Setup Frontend 被跳过，其后带 if: ${{ !cancelled() }} 的 node 门
+        #   就在没有 node_modules 的裸环境里跑，冒出 "Cannot find package 'typescript'" 这类级联假红，
+        #   把真正的红淹在一片假红里。把本步挪到 Setup Frontend 之后，node_modules 先就位，级联消失，
+        #   下游门给出的是各自的真实结论而不是环境缺失的假象。
+        # 为什么不会漏真红 本步默认 continue-on-error=false 且带 if: ${{ !cancelled() }}：Setup Frontend
+        #   绿时本步必跑；Setup Frontend 万一因无关原因红，本步照样跑并照常按判据给 actionlint 自己的结论，
+        #   job 无论如何都是红，actionlint 真红不可能被吞。本步只读 .github 下 yaml 与自己下载的二进制，
+        #   不依赖 node_modules，故下移到 Setup Frontend 之后位置安全。
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/actionlint-check.sh
+
+      - name: 运行 prettier 检查（严格阻塞）
+        working-directory: frontend
+        # fmt 失败阻塞 CI（移除渐进式 exit 0）
+        # 修复方法：cd frontend && npm run format
+        run: |
+          mkdir -p reports
+          set +e
+          npx prettier --check 'src/**/*.{vue,ts,tsx,js,jsx,css,scss,json,md}' 2>&1 | tee reports/prettier-check.txt
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+
+          {
+            echo "# 前端格式检查报告"
+            echo ""
+            echo "**生成时间**: $(date -u +'%Y-%m-%dT%H:%M:%SZ')  "
+            echo "**退出码**: $EXIT_CODE  "
+            echo "**模式**: 严格阻塞"
+            echo ""
+            if [ "$EXIT_CODE" -eq "0" ]; then
+              echo "## ✅ 所有代码格式正确"
+            else
+              echo "## ❌ 发现格式问题（CI 阻塞）"
+              echo ""
+              echo "### 自动修复命令"
+              echo ""
+              echo '```bash'
+              echo "cd frontend"
+              echo "npm run format"
+              echo '```'
+              echo ""
+              echo "### 报告内容"
+              echo ""
+              echo '```'
+              cat reports/prettier-check.txt
+              echo '```'
+            fi
+          } > reports/prettier-report.md
+
+          {
+            echo "## 前端格式检查"
+            echo ""
+            if [ "$EXIT_CODE" -eq "0" ]; then
+              echo "✅ 全部通过"
+            else
+              echo "❌ 发现格式问题（严格阻塞 CI）"
+              echo ""
+              echo "修复命令：\`cd frontend && npm run format\`"
+              echo ""
+              echo "提交格式修复后 CI 将通过。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # fmt 失败阻塞 CI（移除渐进式 exit 0）
+          # 修复方法：cd frontend && npm run format
+          exit $EXIT_CODE
+
+      - name: 运行契约对齐检查（纯 Node，无需安装依赖）
+        if: ${{ !cancelled() }}
+        run: node frontend/scripts/check-contract.mjs
+
+      # 判定器自证（--self-test）：对称锁/孤儿锁/基线棘轮/提示族缺键的双向样例与检测力地板
+      # （引用集为空、locale 解析为空、msgRefs 空集都必须判红而不是"零问题"）。
+      # 必须排在 i18n 主门禁之前——判定器退化空转时，主门禁的"问题 0"只是假绿。
+      - name: i18n 判定器自证（对称锁/孤儿棘轮/提示族缺键/检测力地板）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-i18n.mjs --self-test
+
+      - name: 运行 i18n key 完整性检查（严格阻塞）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-i18n.mjs
+
+      # 契约五门禁接入 CI（此前只有 check-contract / check-i18n 在跑，其余四个
+      # 只在本地手动执行，导致"0 失配"结论无法阻止回归）。判负口径统一为
+      # 「解析不出即失败」，豁免必须带 文件:行号 证据。
+      - name: 前后端路由路径对齐（前端调用 ↔ 后端真实路由）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-paths.mjs
+
+      # 判定器自证（--self-test）：Rust 切分守恒夹具、比对判据注入违例必抓/合规样例不误伤、
+      # 豁免防过期锁、可比对数检测力地板。必须排在各自主门禁之前 —— 判定器若退化空转，
+      # 主门禁的"失配 0"只是零违规的假绿，自证步骤会先红并点名坏在哪条断言。
+      - name: 响应信封判定器自证（切分守恒/地板/豁免防过期锁）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-envelope.mjs --self-test
+
+      - name: 响应信封形状对齐（前端读取键 ↔ handler 出参）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-envelope.mjs
+
+      # 迁移 SQL 里的 PL/pgSQL 块配平。同一条 42601 打断整条迁移链已在两个连续流水线上各炸一次：
+      # 第一次是 m0076 的点名块漏写 `END IF;` ⇒ Setup/flow×20/smoke×5/traversal×5/extras×8/
+      # Rust×10/真实性门禁/收尾清理 60 job 齐红；第二次是 m0075 的自证块里 RAISE 文案一个
+      # `%` 都没写却传了实参 ⇒ PG 编译 DO 块即报 "too many parameters specified for RAISE"，
+      # 迁移链在更晚的 v15 域中断 ⇒ 15 绿/59 红。一个语法错伪装成几十个缺陷，而 rustfmt 与
+      # cargo check 都不校验 SQL 文本、本机又无 PG，只有静态配平能在推前拦住。判负口径与其它
+      # 门禁一致：解析不出块/RAISE 即失败，不设豁免表；判定器自身先跑内联夹具自证（正例零发现、
+      # 反例必抓到），防止"0 异常"其实是空操作。
+      - name: 迁移 SQL 的 PL/pgSQL 块配平与 RAISE 占位符配平（防整条迁移链被打断）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-migration-sql.mjs
+
+      # 解析器防回归自测（fixture，纯 Node，毫秒级）：四类历史盲区——(a)箭头函数签名
+      # (b)Partial<T> (c)交叉类型 A&B (d)叶子类型(Value/any/Record/索引签名/不可解析
+      # config)——若哪天解析器被改回「静默跳过」，本步骤先于请求门禁变红并点名是哪一类失明。
+      - name: 请求契约解析器 fixture 自测（四类盲区防回归）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-request-fixture-selftest.mjs
+
+      # 存量 147 条漂移已登记 scripts/api-request-baseline.json（过渡机制：只列示不判负，
+      # 只准缩短）；不在基线内的新失配仍立即红。清零后删除基线文件恢复全量阻断。
+      # 自证步骤（multipart 双向判据正/负夹具 + 真实仓库回归地板 + PENDING_TRUE_ERRORS
+      # 防过期锁）先于主门禁执行，理由与信封侧同一：判定器空转时主门禁恒绿不可信。
+      - name: 请求契约判定器自证（multipart 双向判据/地板/防过期锁）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-request.mjs --self-test
+
+      - name: 请求体与查询参数对齐（前端实参 ↔ 后端 Json/Query 字段集）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-request.mjs
+
+      - name: 路由挂载结构约定（相对路径 / 单一 nest 前缀 / handlers 下无 router）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-route-mount.mjs
+
+      - name: 端点基线漂移（挂载重构必须让全量端点逐字节不变）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/route-snapshot.mjs --check
+
+      - name: 接口键名编造棘轮（前端类型键必须存在于后端字段全集，只准降不准升）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-keys.mjs
+
+      # e2e 此前完全不做类型检查（tsconfig.json 只含 src/**），
+      # 本轮在其中发现 6 条真实类型错误（用例按后端根本不存在的键断言等），
+      # 故把 tsc -p tsconfig.e2e.json 纳入阻断链并按 文件|错误码 记棘轮基线。
+      - name: e2e 类型棘轮（tsconfig.e2e.json，存量 @types/node 族入基线，只准降不准升）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-types.mjs
+
+      # 每 worker 独立账号与会话态门禁（行为/结构/收口三层，纯 Node）：后端 CSRF 凭据按
+      # user_id 单命名空间且一次性消费，多并发 worker 共用同一账号或同一份 storageState 会
+      # 互踢凭据、成片确定性 403。本步断言配置里无全 run 静态 storageState、globalSetup 按
+      # 解析后的 workers 数建会话池、统一 fixture 按并行槽覆盖会话态、且每个 spec 都经该
+      # fixture 取 test（漏接线的文件会静默共享账号=假绿）。判负口径与其它门禁一致：任一层
+      # 失配退出码 1 即阻断。setup-wizard 用独立配置（单 worker、无 globalSetup、无登录态），
+      # 由该脚本按目录名整体跳过，不参与本机制。
+      - name: 每 worker 独立账号与独立会话态门禁（禁共享账号/静态会话态，spec 收口到统一 fixture）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-worker-account.mjs
+
+      # e2e 全量钩子形参门（纯 Node 零依赖）。Playwright 的 page 与 context 是按用例创建的对象
+      # 在 beforeAll 与 afterAll 的形参里解构它们会让整份用例文件在收集阶段直接抛错 一条都不跑
+      # 而 e2e 类型门与用例枚举门都看不出这个问题 只有分片真跑起来才暴露 现象是一枚失败加一串
+      # did not run。本步只解析钩子紧跟的那一个解构块 钩子体内的同名局部变量与逐用例钩子里的
+      # page 都不算命中 命中时逐条点名 文件 行号 钩子名 被绑的 fixture 名。
+      # 两步次序 先 --self-test 双向自证（内联正例必抓 反例必不报 判定器退化空转当场判红
+      # 防主门的 违规 0 处是假绿）再跑主门。脚本按自身文件位置解析扫描根 任意 cwd 均可跑
+      # 这里与其它 node 族步骤一致 working-directory frontend。
+      - name: e2e 全量钩子形参判定器自证（内联正例必抓 反例必不报）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-hook-fixture.mjs --self-test
+      - name: e2e 全量钩子禁绑用例作用域 fixture（beforeAll 与 afterAll 拿不到 page）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-hook-fixture.mjs
+      # 禁步进数字控件门（用户 2026-10-25 硬口径 全项目禁止带加减按钮的数字输入框 数量
+      # 单价 税率 金额一律纯手写 el-input 加校验器）。判据 frontend/src 与 frontend/e2e
+      # 以及存在时的 mobile-app 内 步进控件名字面量零出现 注释 CSS 选择器 动态组件名
+      # e2e 定位器与 i18n 全算残留 自造点击加减步进交互同判红。判负口径 两类计数之和
+      # 非零或判定器自证失败即退码 1 阻断合并（本 job 在收尾门与打包门的 needs 链内）
+      # 判绿时打印 全库 0 出现 锁绿 一行 违规时逐条点名 文件 行号 命中行行首。
+      # 两步次序 先 --self-test 双向自证（正例必抓 反例必不报 判定器退化空转当场判红
+      # 防主门的 问题 0 是假绿）再跑主门。脚本按自身文件位置解析扫描根 任意 cwd 均可跑
+      # 这里与其它 node 族步骤一致 working-directory frontend。
+      - name: 禁步进判定器自证（内联夹具正例必抓 反例必不报）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-no-stepper-control.mjs --self-test
+
+      - name: 禁步进数字控件零出现门（主门 目标全库零出现 判绿）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-no-stepper-control.mjs
+      # e2e 下拉面板裸词元棘轮（只准降不准升）：spec/fixture 里的下拉面板定位必须走
+      # ui-helpers 的归属钉定 helper，裸写全局面板类名即阻断；清零文件必须同步下调基线。
+      # 自证步骤（内联双向夹具：正例必抓、反例必不报、棘轮比较判红判下调）先于主门禁执行。
+      - name: e2e 下拉裸词元棘轮判定器自证（双向夹具与棘轮比较）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-select-ratchet.mjs --self-test
+
+      - name: e2e 下拉裸词元棘轮（spec 禁裸写全局面板类名，基线只准降不准升）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-select-ratchet.mjs
+
+      # 建号与登录口令字面量棘轮：public 仓的 e2e 源码禁写死口令值，必须取 helpers 的
+      # env 同源口（testPassword）。判定器自证先跑，正向三种形态必抓、反向三形态必不报；
+      # 基线只存"相对路径::属性名::口令值前 8 位哈希"，不落任何可还原的凭据。
+      - name: e2e 凭据字面量判定器自证（三正三负夹具）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-credential-literals.mjs --self-test
+
+      - name: e2e 凭据字面量棘轮（禁写死口令，基线只准降不准升）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-credential-literals.mjs
+
 
       - name: 上传报告
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: frontend-lint-report
+          name: frontend-check-report
           path: |
             reports/
             frontend/reports/
           retention-days: 90
 
-# ==============================================================================
-# Job 6: 前端类型检查
-# ==============================================================================
-  ci-type-check:
-    name: 🔬 前端类型检查
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: ci-info
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - name: Setup Frontend
-        uses: ./.github/actions/setup-frontend
-
-      - name: 运行 vue-tsc
-        working-directory: frontend
-        run: |
-          mkdir -p reports
-          set +e
-          npx vue-tsc --noEmit 2>&1 | tee reports/vue-tsc-output.txt
-          # 取 vue-tsc 的退出码：`$?` 在管道后是 tee 的状态（恒 0），
-          # 会让本 job 末尾的 exit $EXIT_CODE 永远通过，类型错误静默放行。
-          EXIT_CODE=${PIPESTATUS[0]}
-          set -e
-
-          {
-            echo "# 前端 TypeScript 类型检查报告"
-            echo ""
-            echo "**生成时间**: $(date -u +'%Y-%m-%dT%H:%M:%SZ')  "
-            echo "**退出码**: $EXIT_CODE  "
-            echo ""
-            if [ "$EXIT_CODE" -eq "0" ]; then
-              echo "## ✅ 无类型错误"
-            else
-              ERROR_COUNT=$(awk '/error TS/{c++} END{print c+0}' reports/vue-tsc-output.txt 2>/dev/null)
-              echo "## ❌ 发现 $ERROR_COUNT 个类型错误"
-              echo ""
-              echo "### 错误列表（前 50）"
-              echo ""
-              echo '```'
-              grep -E "error TS" reports/vue-tsc-output.txt | head -50
-              echo '```'
-            fi
-          } > reports/type-check-report.md
-
-          {
-            echo "## 前端 TypeScript"
-            echo ""
-            if [ "$EXIT_CODE" -eq "0" ]; then
-              echo "✅ 通过"
-            else
-              ERROR_COUNT=$(awk '/error TS/{c++} END{print c+0}' reports/vue-tsc-output.txt 2>/dev/null)
-              echo "❌ $ERROR_COUNT 个类型错误"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          exit $EXIT_CODE
-
-      - name: 上传报告
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: frontend-type-check-report
-          # 同 frontend-fmt-report：vue-tsc 输出写在 frontend/reports/，
-          # 根级 `reports/` 不存在 → 制品一直是空的，判责时无从取证
-          path: frontend/reports/
-          retention-days: 90
-
-# ==============================================================================
-# Job 7: Rust 测试预编译（nextest archive，避免 10 个分片各自编译）
-# ==============================================================================
   ci-build-test-artifacts:
     name: 📦 Rust 测试预编译
     runs-on: ubuntu-latest
@@ -2386,9 +2310,9 @@ jobs:
     timeout-minutes: 120
     needs: ci-info
     # 性能基准执行失败即判红（编译错/崩溃/基准缺失）；趋势写报告离线跟踪。
-    # 性能基准属测试面，按现行分工一律在 PR 与手动全量轮验证（口径见 ci-info 的 full_suite），
-    # 主线不自动触发，避免一次主线运行占住单机 runner 数小时。
-    if: needs.ci-info.outputs.full_suite == 'true'
+    # 【挪出 PR】bench 与 ci-build-rust 同 thin LTO profile，PR 轮再全编一次是最重的重复编译之一：
+    # 现只在手动全量轮（workflow_dispatch + full_suite）跑，PR 轮跳过，性能回归由手动轮看。
+    if: needs.ci-info.outputs.full_suite == 'true' && github.event_name == 'workflow_dispatch'
     steps:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -2939,10 +2863,8 @@ jobs:
     needs: [
       ci-info,
       ci-fmt-rust,
-      ci-static-checks,
       ci-lint-rust,
       ci-lint-fe,
-      ci-type-check,
       # ci-test-fe 已从本门摘除：前端测试只在 PR 与手动全量轮跑（见 ci-info 的 full_suite 口径），
       # 留在 needs 里会让发版轮因前端测试被 skip 而永不触发，发布链直接断。
       ci-build-rust,
@@ -3460,7 +3382,7 @@ jobs:
           # 编译，彻底消除该挂起层；构建产物在上方前端构建 job 已验证
           # 前端产物由 ci-build-fe 构建并以 frontend-dist 制品下发（见 e2e-runtime 复合动作），
           # 此处不再各自 `npm run build`：32 个跑测 job 重复 vue-tsc + vite build 属浪费，
-          # 且两侧构建命令不同（npm run build 会重复 ci-type-check 的类型检查）。
+          # 且两侧构建命令不同（npm run build 会重复前端检查的类型检查）。
           npx vite preview --port 3000 --strictPort > /tmp/e2e-logs/frontend.log 2>&1 &
           FRONTEND_PID=$!
           echo "FRONTEND_PID=$FRONTEND_PID" >> /tmp/e2e-logs/pid.env
@@ -4206,7 +4128,7 @@ jobs:
         run: |
           # 前端产物由 ci-build-fe 构建并以 frontend-dist 制品下发（见 e2e-runtime 复合动作），
           # 此处不再各自 `npm run build`：32 个跑测 job 重复 vue-tsc + vite build 属浪费，
-          # 且两侧构建命令不同（npm run build 会重复 ci-type-check 的类型检查）。
+          # 且两侧构建命令不同（npm run build 会重复前端检查的类型检查）。
           npx vite preview --port 3000 --strictPort > /tmp/matrix-logs/frontend.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -s http://localhost:3000 > /dev/null 2>&1; then
@@ -4493,7 +4415,7 @@ jobs:
           # preview 无按需编译，彻底消除该挂起层
           # 前端产物由 ci-build-fe 构建并以 frontend-dist 制品下发（见 e2e-runtime 复合动作），
           # 此处不再各自 `npm run build`：32 个跑测 job 重复 vue-tsc + vite build 属浪费，
-          # 且两侧构建命令不同（npm run build 会重复 ci-type-check 的类型检查）。
+          # 且两侧构建命令不同（npm run build 会重复前端检查的类型检查）。
           mkdir -p /tmp/e2e-setup-logs
           # nohup + disown：step 结束时 runner 清理进程组，普通 & 进程
           # 活不到测试 step（与后端启动脚本同因，自审修复）
@@ -4548,7 +4470,7 @@ jobs:
   # 缺口输出报告；核心功能缺失（协议声明但前后端均无）→ fail。
   # ==========================================================================
   feature-completeness-check:
-    name: 📋 功能完整性校验（联网）
+    name: 📋 功能完整性 + 敏感审计 + 注释规范
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: ci-info
@@ -4557,6 +4479,9 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # 注释形态门禁做 merge-base diff，需完整历史
+          fetch-depth: 0
 
       - name: 功能声明 vs 路由实现三方对照
         run: |
@@ -4693,43 +4618,37 @@ jobs:
               print(f'::warning::主版本落后依赖: {outdated}（记录报告，不阻塞 CI）')
           PYEOF
 
-      - name: 上传功能完整性报告
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: completeness-report-${{ github.run_id }}
-          path: /tmp/completeness-report.md
-          retention-days: 30
-          if-no-files-found: ignore
-
-  # ==========================================================================
-  # Job 16c: 注释规范性检查（用户任务 1.2，2026-09-10）
-  # 规则：注释需说明"该代码有什么用、怎么用"。检查：
-  # 1. Rust pub fn 缺 doc 注释（///）覆盖率
-  # 2. TS export function 缺注释（/** */ 或 //）覆盖率
-  # 3. 无意义注释模式（asdf/test/占位符）
-  # 覆盖率阈值（按现状校准 2026-09-10）：Rust 82% / TS 35%；
-  # TS 低于 30% → fail，低于 60% → warning（随补齐逐步提高阈值）
-  # 4. 注释形态门禁：
-  #    硬红档 diff-only（任务号/批次·v 编号/run 号/仓外报告路径引用，新增即拦、
-  #    无存量豁免）+ 棘轮档（行号引用，基线 backend/.comment-format-baseline.txt
-  #    只准降不准升）。探针自检/计数自证/diff fail-closed 全部内置，见步骤注释。
-  # ==========================================================================
-  comment-convention-check:
-    name: 📝 注释规范性检查
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: ci-info
-    # 只在 PR 跑（口径见 ci-info 的 full_suite）：注释形态与棘轮基线属提交门面，
-    # 在 PR 判负即拦住，主线只在手动全量轮重复执行。聚合门按 success 与 skipped 放行本 job 的 skip。
-    if: needs.ci-info.outputs.full_suite == 'true'
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          # 注释形态门禁需要历史：PR 求 merge-base、push 做 event.before..HEAD
-          # diff；仅查覆盖率不查形态的旧步骤无此需求，改动只影响本 job 检出耗时。
-          fetch-depth: 0
+      - name: 敏感链路静态审计
+        run: |
+          python3 << 'PYEOF'
+          import glob, sys
+          checks=[]; failed=[]
+          svc=open('backend/src/services/export_approval_service.rs',encoding='utf-8').read()
+          checks.append(('enforce_export_download 方法定义','pub async fn enforce_export_download' in svc))
+          hs=glob.glob('backend/src/handlers/*.rs')
+          ec=sum(1 for f in hs if 'enforce_export_download' in open(f,encoding='utf-8',errors='ignore').read())
+          checks.append((f'enforce_export_download 调用文件数>=8（实际 {ec}）',ec>=8))
+          au=open('backend/src/middleware/omni_audit.rs',encoding='utf-8').read()
+          checks.append(('classify_operation 含 APPROVE','"APPROVE".to_string()' in au))
+          checks.append(('classify_operation 含 EXPORT','"EXPORT".to_string()' in au))
+          checks.append(('classify_operation 含 PRINT','"PRINT".to_string()' in au))
+          mg=glob.glob('backend/migration/src/**/*.rs',recursive=True)
+          mt=' '.join(open(f,encoding='utf-8',errors='ignore').read() for f in mg)
+          checks.append(('audit_log_export_log 表 migration','audit_log_export_log' in mt))
+          checks.append(('防篡改触发器（BEFORE UPDATE/DELETE）','BEFORE UPDATE ON "audit_log_export_log"' in mt and 'BEFORE DELETE ON "audit_log_export_log"' in mt))
+          checks.append(('omni_audit_logs 表','omni_audit_logs' in mt))
+          checks.append(('log_login 登录日志表','log_login' in mt))
+          sp=glob.glob('frontend/e2e/**/*.spec.ts',recursive=True)
+          checks.append(('E2E 敏感导出 fail-closed spec（39-export-endpoints）',any('39-export-endpoints' in f for f in sp)))
+          checks.append(('E2E 完整审批链 spec（39b）',any('39b-export-approval-chain' in f for f in sp)))
+          checks.append(('E2E 垂直越权 spec（33）',any('33-vertical-privilege' in f for f in sp)))
+          for n,ok in checks:
+            print(('OK ' if ok else 'XX ')+n)
+            if not ok: failed.append(n)
+          if failed:
+            print(f'::error::敏感权限审计 {len(failed)} 项缺失: {failed}'); sys.exit(1)
+          print(f'敏感权限审计链路 {len(checks)} 项全部通过')
+          PYEOF
 
       - name: 注释覆盖率扫描
         run: |
@@ -5490,16 +5409,15 @@ jobs:
           main()
           PYEOF
 
-      - name: 上传注释报告
+      - name: 上传功能完整性报告
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: comment-report-${{ github.run_id }}
-          path: |
-            /tmp/comment-report.md
-            /tmp/comment-format-report.md
+          name: completeness-report-${{ github.run_id }}
+          path: /tmp/completeness-report.md
           retention-days: 30
           if-no-files-found: ignore
+
 
   # ==========================================================================
   # Job 16d: E2E 真实性门禁（用户任务 1.3，2026-09-10）
@@ -5698,78 +5616,6 @@ jobs:
   # 4. 审计留痕：omni_audit_logs / log_login 表存在
   # 5. E2E 覆盖：敏感导出 fail-closed spec 存在
   # ==========================================================================
-  sensitive-audit-coverage:
-    name: 🔐 敏感权限审计覆盖
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: ci-info
-  # 只在 PR 与手动全量轮跑（口径见 ci-info 的 full_suite），敏感权限覆盖属审计面
-    if: needs.ci-info.outputs.full_suite == 'true'
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - name: 敏感链路静态审计
-        run: |
-          python3 << 'PYEOF'
-          import glob, re, sys
-
-          checks = []
-          failed = []
-
-          # 1. enforce_export_download 调用覆盖（12 个导出 handler）
-          service = open('backend/src/services/export_approval_service.rs', encoding='utf-8').read()
-          checks.append(('enforce_export_download 方法定义', 'pub async fn enforce_export_download' in service))
-
-          handlers = glob.glob('backend/src/handlers/*.rs')
-          enforce_calls = sum(1 for f in handlers if 'enforce_export_download' in open(f, encoding='utf-8', errors='ignore').read())
-          # customer/product/supplier/dye_recipe/audit_log×2/finance×6/sales_price = 至少 8 个文件
-          checks.append((f'enforce_export_download 调用文件数 ≥8（实际 {enforce_calls}）', enforce_calls >= 8))
-
-          # 2. 审计分类 APPROVE
-          audit = open('backend/src/middleware/omni_audit.rs', encoding='utf-8').read()
-          checks.append(('classify_operation 含 APPROVE 分支', '"APPROVE".to_string()' in audit))
-          checks.append(('classify_operation 含 EXPORT 分支', '"EXPORT".to_string()' in audit))
-          checks.append(('classify_operation 含 PRINT 分支', '"PRINT".to_string()' in audit))
-
-          # 3. 防篡改表 migration（sea-orm Rust migration，backend/migration/src/）
-          migs = glob.glob('backend/migration/src/**/*.rs', recursive=True)
-          migs_text = ' '.join(open(f, encoding='utf-8', errors='ignore').read() for f in migs)
-          checks.append(('audit_log_export_log 表 migration', 'audit_log_export_log' in migs_text))
-          checks.append(('防篡改触发器（BEFORE UPDATE/DELETE）', 'BEFORE UPDATE ON "audit_log_export_log"' in migs_text and 'BEFORE DELETE ON "audit_log_export_log"' in migs_text))
-
-          # 4. 审计留痕表
-          checks.append(('omni_audit_logs 表', 'omni_audit_logs' in migs_text))
-          checks.append(('log_login 登录日志表', 'log_login' in migs_text))
-
-          # 5. E2E 覆盖
-          specs = glob.glob('frontend/e2e/**/*.spec.ts', recursive=True)
-          specs_text = ' '.join(open(f, encoding='utf-8', errors='ignore').read() for f in specs)
-          checks.append(('E2E 敏感导出 fail-closed spec（39-export-endpoints）',
-                         any('39-export-endpoints' in f for f in specs)))
-          checks.append(('E2E 完整审批链 spec（39b）', any('39b-export-approval-chain' in f for f in specs)))
-          checks.append(('E2E 垂直越权 spec（33）', any('33-vertical-privilege' in f for f in specs)))
-
-          for name, ok in checks:
-              mark = '✅' if ok else '❌'
-              print(f'{mark} {name}')
-              if not ok:
-                  failed.append(name)
-
-          print()
-          if failed:
-              print(f'::error::敏感权限审计 {len(failed)} 项缺失: {failed}')
-              sys.exit(1)
-          print(f'✅ 敏感权限审计链路 {len(checks)} 项全部通过')
-          PYEOF
-
-  # ==========================================================================
-  # Job 16f: 功能错误检测 + E2E 日志详细性检查（用户任务 1.4b，2026-09-10）
-  # 1. E2E 显式日志合规：loginViaUI/关键 helper 必须输出步骤日志（IR 2026-09-03
-  #    每步详细日志，静默失败即违规）
-  # 2. 静默吞错扫描：spec/helper 中 catch 空块（catch {} 无日志无标注）统计
-  # 3. 前后端类型/语法双检查（tsc 可缓存复用 lint 链产物）
-  # ==========================================================================
   e2e-error-detection:
     name: 🔍 功能错误与日志合规检测
     runs-on: ubuntu-latest
@@ -5817,13 +5663,13 @@ jobs:
           if silent > 50:
               failed.append(f'spec 静默 catch 空块 {silent} 处超过阈值 50')
 
-          # 4. tsc 类型检查（功能错误检测核心，与 ci-type-check 同工具复用）
+          # 4. tsc 类型检查（功能错误检测核心，与前端检查 job 同工具复用）
           if failed:
               print(f'::error::日志合规 {len(failed)} 项违规: {failed}')
               sys.exit(1)
           print('✅ E2E 显式日志合规检查通过')
           PYEOF
-      # 原「前端类型检查（复用 ci-type-check 工具链）」步骤与此重复：ci-type-check 已
+      # 原「前端类型检查（复用同一工具链）」步骤与此重复：前端检查 job（ci-lint-fe）已
       # 以 vue-tsc 阻塞 CI，这里再 npm ci + vue-tsc 只是多一次 5 分钟的冷装与全量类型检查。
 
 # ==============================================================================
@@ -5836,11 +5682,9 @@ jobs:
     needs: [
       ci-info,
       ci-fmt-rust,
-      ci-static-checks,
       cli-check,
       ci-lint-rust,
       ci-lint-fe,
-      ci-type-check,
       ci-build-test-artifacts,
       ci-test-rust,
       ci-test-rust-ignored,
@@ -5864,9 +5708,7 @@ jobs:
       ci-dead-code-audit,
       ci-e2e-setup-wizard,
       feature-completeness-check,
-      comment-convention-check,
       e2e-authenticity-guard,
-      sensitive-audit-coverage,
       e2e-error-detection
     ]
     if: always()
@@ -5892,8 +5734,8 @@ jobs:
           # 每个 job 的应跑条件严格对应其 job 级 if，避免把本就 skipped 的
           # job 误判为恒红（尤其 tag 轮 full_suite=false 与手动 basic 轮）。
           must_run = {
-              'ci-info','ci-fmt-rust','ci-static-checks','ci-lint-rust','ci-lint-fe',
-              'ci-type-check','ci-build-test-artifacts','ci-build-rust','ci-build-fe',
+              'ci-info','ci-fmt-rust','ci-lint-rust','ci-lint-fe',
+              'ci-build-test-artifacts','ci-build-rust','ci-build-fe',
           }
           # security-vulnerability-scan if: full_suite || tag
           if full_suite or event == 'push':
@@ -5901,12 +5743,14 @@ jobs:
           # 三个 check if: full_suite
           if full_suite:
               must_run |= {
-                  'comment-convention-check','feature-completeness-check',
-                  'sensitive-audit-coverage',
-                  'ci-test-rust','ci-test-rust-ignored','ci-test-fe','ci-perf-bench',
+                  'feature-completeness-check',
+                  'ci-test-rust','ci-test-rust-ignored','ci-test-fe',
                   'ci-e2e','role-permission-matrix','ci-dead-code-audit',
                   'ci-e2e-setup-wizard','e2e-authenticity-guard','e2e-error-detection',
               }
+          # bench 只在手动全量轮跑（挪出 PR），仅 workflow_dispatch 时强制要求 success
+          if full_suite and event == 'workflow_dispatch':
+              must_run |= {'ci-perf-bench'}
           # ci-android-apk: PR 轮或发布轮（两者都带 full_suite，发布还需 publish）
           if event == 'pull_request' or (publish and full_suite):
               must_run |= {'ci-android-apk'}

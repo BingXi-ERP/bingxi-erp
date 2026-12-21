@@ -276,6 +276,10 @@ pub async fn get_security_alerts(
 
     for (user_id, ips) in &user_ips {
         let unique_ips: std::collections::HashSet<&String> = ips.iter().collect();
+        // 告警语义是「多 IP」：单一来源 IP 不构成该告警，门控须早于描述构造与入列。
+        if unique_ips.len() <= 1 {
+            continue;
+        }
         let username = recent_logins
             .iter()
             .find(|l| l.user_id == Some(*user_id))

@@ -7,7 +7,7 @@
   --tag-state-color: var(--bx-state-draft);
   border-color: transparent;
   color: var(--tag-state-color);
-  background-color: color-mix(in srgb, var(--tag-state-color) 14%, transparent);
+  background-color: color-mix(in srgb, var(--tag-state-color) 22%, transparent);
 }
 .el-tag.bx-state-draft {
   --tag-state-color: var(--bx-state-draft);

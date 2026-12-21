@@ -18,7 +18,6 @@ use axum::{
     extract::{Path, Query, State},
 };
 use chrono::Utc;
-use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
 // 批次 357 v13 复审 baseline 清零：移除 unused import（Deserialize, Serialize 编译器报未使用）
 use validator::Validate as _; // 仅用于 `ListStockParams::validate()` 方法解析
@@ -166,6 +165,16 @@ pub async fn create_stock(
         Some(payload.batch_no),
     )?;
 
+    // 公斤数补算口径与 POST /inventory/stock/fabric 同一收口：显式提交原样落库，
+    // 未提交时按 resolve_quantity_kg 由克重/米数换算（缺任一不可算即 0，不猜值），
+    // 换算失败按校验错误外显给用户，不再以 0 静默吞掉
+    let quantity_kg = InventoryStockService::resolve_quantity_kg(
+        payload.quantity_kg,
+        payload.quantity_meters,
+        payload.gram_weight,
+        payload.width,
+    )
+    .map_err(|e| AppError::validation(format!("双计量单位换算失败：{e}")))?;
     let service = InventoryStockService::new(state.db.clone());
 
     let (stock_status, quality_status) = initial_stock_statuses();
@@ -176,7 +185,7 @@ pub async fn create_stock(
             batch_no: trace.batch_no,
             color_no: trace.color_no,
             quantity_meters: payload.quantity_meters,
-            quantity_kg: payload.quantity_kg.unwrap_or(Decimal::ZERO),
+            quantity_kg,
             grade: payload.grade,
             dye_lot_no: trace.dye_lot_no,
             gram_weight: payload.gram_weight,

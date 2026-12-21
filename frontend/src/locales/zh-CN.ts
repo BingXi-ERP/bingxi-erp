@@ -778,6 +778,11 @@ export default {
       lightMode: '切换到亮色模式',
 
       unreadCountFailed: '获取未读通知数失败',
+
+      // 语言切换入口
+      switchLanguageAriaLabel: '切换界面语言',
+
+      // 语言切换入口
     },
   },
   wage: {
@@ -2494,6 +2499,15 @@ export default {
       },
     },
   },
+  pageTitle: {
+    dashboard: '仪表盘',
+    customers: '客户管理',
+    suppliers: '供应商管理',
+    products: '产品管理',
+    warehouses: '仓库管理',
+    business_trace: '业务追溯',
+    vouchers: '凭证管理',
+  },
   businessTrace: {
     tab: {
       fiveDimension: '五维追溯',
@@ -2538,6 +2552,7 @@ export default {
       colWhy: '业务目的',
       colHow: '工艺/参数',
       colTime: '记录时间',
+      colAction: '操作',
     },
     field: {
       traceChainId: '追溯链 ID',

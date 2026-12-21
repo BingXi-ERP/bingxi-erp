@@ -209,9 +209,10 @@ pub async fn lock_on_submit(
             .await?;
         let plan = allocate(&candidates, item)?;
         for (stock_id, qty, version) in plan {
-            let stock = inventory_stock::Entity::find_by_id(stock_id)
-                .one(txn)
-                .await?
+            // stock_id 来自外层批量查询的 candidates，直接内存定位同一 Model。
+            let stock = candidates
+                .iter()
+                .find(|s| s.id == stock_id)
                 .ok_or_else(insufficient)?;
             debit(txn, stock_id, qty, version).await?;
             let notes = serde_json::json!({

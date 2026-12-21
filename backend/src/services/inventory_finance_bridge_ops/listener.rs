@@ -197,6 +197,13 @@ impl InventoryFinanceBridgeService {
             "PRODUCTION_ISSUE" | "PRODUCTION_CONSUMPTION" => {
                 self.create_production_issue_voucher(args).await
             }
+            "MANUAL_STOCK_IN" => {
+                // 手工建库：存货初始入账，凭证与盘盈同口径（借：库存商品 1405 /
+                // 贷：待处理财产损溢 1901）。
+                // 建库量恒 > 0，create_inventory_adjustment_voucher 内部按
+                // quantity_meters > 0 走 build_overage_voucher_request 分支。
+                self.create_inventory_adjustment_voucher(args).await
+            }
             _ => {
                 info!("未处理的库存交易类型: {}", transaction_type);
                 Ok(())

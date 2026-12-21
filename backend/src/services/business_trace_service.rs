@@ -10,6 +10,27 @@ use crate::models::{
 };
 use crate::utils::error::AppError;
 
+/// 五维追溯支持的单据类型（五选一检索的合法取值，单一事实来源）。
+/// match 分派与 TRACE_BILL_KINDS 均引用这些常量，改值时两处同步。
+pub const TRACE_BILL_KIND_DELIVERY: &str = "delivery_no";
+pub const TRACE_BILL_KIND_PURCHASE: &str = "purchase_no";
+pub const TRACE_BILL_KIND_SALES: &str = "sales_no";
+pub const TRACE_BILL_KIND_WAYBILL: &str = "waybill_no";
+pub const TRACE_BILL_KIND_CUSTOMER: &str = "customer_code";
+
+pub const TRACE_BILL_KINDS: &[&str] = &[
+    TRACE_BILL_KIND_DELIVERY,
+    TRACE_BILL_KIND_PURCHASE,
+    TRACE_BILL_KIND_SALES,
+    TRACE_BILL_KIND_WAYBILL,
+    TRACE_BILL_KIND_CUSTOMER,
+];
+
+/// 单据类型合法性判定（纯函数，供属性测试与 resolver 共用）。
+pub fn is_valid_trace_bill_kind(kind: &str) -> bool {
+    TRACE_BILL_KINDS.contains(&kind)
+}
+
 /// 通用业务环节接入追溯链的事实入参（生产/质检/回收）
 #[derive(Debug, Clone)]
 pub struct CustomStageArgs {
@@ -146,16 +167,26 @@ impl BusinessTraceService {
         bill_kind: &str,
         bill_no: &str,
     ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        // 前置校验：合法类型以 TRACE_BILL_KINDS 为唯一来源，非法类型直接拒绝（与 match 的 other
+        // 分支同口径，提前拦截使非法类型文案不依赖 match 兜底）。
+        if !is_valid_trace_bill_kind(bill_kind) {
+            return Err(AppError::validation_displayable(format!(
+                "不支持的单据类型：{}（可选 {}）",
+                bill_kind,
+                TRACE_BILL_KINDS.join(" / ")
+            )));
+        }
         let anchors: Vec<business_trace_chain::Model> = match bill_kind {
-            "delivery_no" => self.anchors_by_delivery_no(bill_no).await?,
-            "purchase_no" => self.anchors_by_purchase_no(bill_no).await?,
-            "sales_no" => self.anchors_by_sales_no(bill_no).await?,
-            "waybill_no" => self.anchors_by_waybill_no(bill_no).await?,
-            "customer_code" => self.anchors_by_customer_code(bill_no).await?,
+            TRACE_BILL_KIND_DELIVERY => self.anchors_by_delivery_no(bill_no).await?,
+            TRACE_BILL_KIND_PURCHASE => self.anchors_by_purchase_no(bill_no).await?,
+            TRACE_BILL_KIND_SALES => self.anchors_by_sales_no(bill_no).await?,
+            TRACE_BILL_KIND_WAYBILL => self.anchors_by_waybill_no(bill_no).await?,
+            TRACE_BILL_KIND_CUSTOMER => self.anchors_by_customer_code(bill_no).await?,
             other => {
                 return Err(AppError::validation_displayable(format!(
-                    "不支持的单据类型：{}（可选 delivery_no / purchase_no / sales_no / waybill_no / customer_code）",
-                    other
+                    "不支持的单据类型：{}（可选 {}）",
+                    other,
+                    TRACE_BILL_KINDS.join(" / ")
                 )));
             }
         };

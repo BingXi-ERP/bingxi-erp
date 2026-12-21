@@ -347,27 +347,20 @@ export async function assertUiIdentity(
  * 入参：已停在应用外壳内的 page、菜单项文案、失败信息前缀。
  * 传给谁：只在 DOM 上计数，不发请求、不落库。
  * 存什么/存哪里：不持久化。
- * 判据口径：取 DOM 存在性计数（与既有入口回归 spec 同选法）。分组折叠时子项仍留在 DOM 内，
- * 因此判定不受展开态影响；无权限的项由可见性判据直接不渲染，计数为 0，两种角色天然可分。
+ * 判据口径：顶部二级带只渲当前组的二级项，故逐个点左栏一级分组，累计每组二级带里出现的
+ * 该文案计数总和——入口落在任意可达组的二级带即算"看得见"；无权限的项由可见性判据不渲染，
+ * 任一组的二级带都点不出来，总和为 0，两种角色天然可分。
  */
 export async function expectMenuItemPresent(
   page: Page,
   label: string,
   context: string
 ): Promise<void> {
-  // 左栏 .menu 与顶部 .secondary-nav 同时存在，容器可见性取首个命中（严格模式下多元素会报错）。
-  const menu = page.locator('.menu, .secondary-nav').first();
-  await expect(menu, `${context}：侧栏菜单容器未渲染，外壳未加载成功`).toBeVisible({
-    timeout: UI_IDENTITY_WAIT_MS,
-  });
-  // 新导航形态：左栏 .menu 放一级分组、顶部 .secondary-nav 放当前组二级菜单；
-  // 落在无归属的落地页时顶部带平铺全部二级入口。两处都算"菜单可见"，全页计数。
-  const item = page.locator('.el-menu-item', { hasText: label });
-  const count = await item.count();
+  const total = await countMenuLabelAcrossGroups(page, label, context);
   expect(
-    count,
-    `${context}：应存在菜单项 ${label}，实际命中 ${count} 个（有权却缺项说明可见性判据把该岗挡了）`
-  ).toBe(1);
+    total,
+    `${context}：应存在菜单项 ${label}，逐组展开二级带实际命中 ${total} 个（有权却缺项说明可见性判据把该岗挡了）`
+  ).toBeGreaterThanOrEqual(1);
 }
 
 /**
@@ -375,7 +368,7 @@ export async function expectMenuItemPresent(
  * 调用方：需要钉"越权角色看不见某入口"的接力 spec。
  * 入参：已停在应用外壳内的 page、菜单项文案、失败信息前缀。传给谁：只在 DOM 上计数。
  * 存什么/存哪里：不持久化。
- * 与 expectMenuItemPresent 成对使用：同一菜单项在一侧计数为 1、另一侧为 0，
+ * 与 expectMenuItemPresent 成对使用：同一菜单项在一侧计数 ≥1、另一侧为 0，
  * 才构成"不同角色的菜单可见性差异真实存在"，只断其中一侧不算差异。
  */
 export async function expectMenuItemAbsent(
@@ -383,16 +376,46 @@ export async function expectMenuItemAbsent(
   label: string,
   context: string
 ): Promise<void> {
-  // 左栏 .menu 与顶部 .secondary-nav 同时存在，容器可见性取首个命中（严格模式下多元素会报错）。
+  const total = await countMenuLabelAcrossGroups(page, label, context);
+  expect(
+    total,
+    `${context}：不应存在菜单项 ${label}，逐组展开二级带实际命中 ${total} 个（越权角色看见了无权入口）`
+  ).toBe(0);
+}
+
+/**
+ * 逐个点左栏一级分组，累计每组二级带里出现该文案的计数总和。
+ * 入口唯一地归属某个一级组；顶部带只渲当前组，所以必须遍历各组才能无遗漏地看到全部二级入口。
+ * 点分组会跳转路由（切到该组首页），故先记回原路径，遍历后复位，避免调用方后续断言踩到错位页。
+ */
+async function countMenuLabelAcrossGroups(
+  page: Page,
+  label: string,
+  context: string
+): Promise<number> {
   const menu = page.locator('.menu, .secondary-nav').first();
   await expect(menu, `${context}：侧栏菜单容器未渲染，外壳未加载成功`).toBeVisible({
     timeout: UI_IDENTITY_WAIT_MS,
   });
-  const count = await page.locator('.el-menu-item', { hasText: label }).count();
-  expect(
-    count,
-    `${context}：不应存在菜单项 ${label}，实际命中 ${count} 个（越权角色看见了无权入口）`
-  ).toBe(0);
+  const startUrl = page.url();
+
+  const railGroups = page.locator('.aside .menu > .el-menu-item');
+  // 只在顶部二级带里找该文案（左栏是分组项本身，不能算二级入口命中）
+  const secondaryItems = page.locator('.secondary-nav .el-menu-item', { hasText: label });
+  const groupLabels = await railGroups.allInnerTexts();
+  let total = 0;
+  for (let i = 0; i < groupLabels.length; i++) {
+    await railGroups.nth(i).click();
+    // 顶部二级带随当前组重渲；给一帧让 el-menu 完成 mount
+    await page.waitForTimeout(50);
+    total += await secondaryItems.count();
+    if (total > 0) break;
+  }
+
+  if (page.url() !== startUrl) {
+    await safeGoto(page, new URL(startUrl).pathname + new URL(startUrl).search);
+  }
+  return total;
 }
 
 /**
