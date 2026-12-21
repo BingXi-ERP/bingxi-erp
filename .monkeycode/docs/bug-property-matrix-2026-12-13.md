@@ -18,14 +18,14 @@
 | 数据范围读/写门越权（#1419 数据范围批量修复族） | 非 admin 可见行恒满足 dept/self 范围；写≤读严格性；parse_scope fail-closed；旧读门按部门列判定变体 | `property_datascope_test.rs` | 13 用例读门 + 写门 Plan A + 严格性穷举 | PR #1472 |
 | 单号基数判据旁路号误当基数 / 合法流水漏解（单据号生成修复族） | `base_seq_from_suffix`：纯数字流水恒解析为原值；短于宽度恒拒绝；非 ASCII 数字/符号/字母混排恒拒绝 | `number_generator.rs` 内联 `#[cfg(test)]` | 4000 组固定种子枚举 | PR #1473 |
 | 凭证借贷不平衡 / 全零空壳 / 零分录放行（财务勾稽 #1397 族） | `validate_entry_shape_core`：借贷相等且至少一侧非零必过；借贷不等/全零/零行必拒 | `voucher_ops/crud.rs` 内联 `#[cfg(test)]` | 2000+2000+500 组 | PR #1474 |
+| 凭证按来源单幂等（同来源多凭证） | 同一 `(source_type, source_bill_id)` 至多 1 张凭证；非草稿重复审核被状态门拒绝；生成环节同源已存在则跳过不重建 | `property_voucher_idempotency_test.rs` | 真库 3 用例（AP 首审/AP 重放/AR 首审+重复） | 本批（feat/comprehensive-cleanup） |
+| 状态机 TOCTOU（6 生产域 begin+lock_exclusive） | 并发读同一行状态时最多一个事务通过状态门 | `property_toctou_concurrency_test.rs`（5 域）+ `property_flow_card_toctou_test.rs`（flow_card） | 真库 N task Barrier 并发断言恰 1 成功，6 域全覆盖 | 既有 |
 
 ## 二、待转化（按可测性与价值排序）
 
 | Bug 族 | 建议不变量 | 可测性 | 优先级 |
 |---|---|---|---|
-| 凭证幂等缺失（同来源单多凭证，本轮 95-03 真红） | 同一 `(source_type, source_bill_id)` 重复触发至多 1 张凭证 | 需真库（SeaORM 契约测试已有 setup_test_db 范式） | 高 |
 | 单号并发重复（色号/编码规则并发创建） | 同一前缀+日期下任意并发序列产生唯一单号；23505 重试后无跳号/重号 | 纯逻辑 suffix 判据已落地（#1473）；真库并发 + 色号父行锁无 UNIQUE 变体待落地（范式 `number_generator_insert_with_no_retry_test.rs`，N task × K 次断言 suffix 集合 == {1..NK}） | 高 |
-| 状态机 TOCTOU（6 生产域 begin+lock_exclusive） | 并发读同一行状态时最多一个事务通过状态门 | 已确认 6 域均修复（register 2026-12-10 为旧记录，实码全含 lock_exclusive）；真库并发属性测试待落地，范式 `bpm_start_process_concurrency_idempotency_test.rs`（advisory lock + Barrier，N task 断言恰 1 成功 / N-1 冲突） | 高 |
 | 审批原子性/锁缸/财务勾稽（#1397） | 凭证借贷恒平衡（**已落地 #1474 纯逻辑**）；收货→应付金额守恒（落库，需真库） | 纯计算部分已完成；金额守恒需真库 | 中 |
 | 客户数据范围越权（#1419 数据范围批量修复） | 任一非 admin 角色的可见行恒满足 dept/self 范围 | **已落地 #1472**（property_datascope_test.rs 纯逻辑穷举）；RLS 运行时层需真库 | 中 |
 | JTI 吊销/旧令牌重放（#1365） | 登出后的 token 恒 401；JTI 不复用 | 需真库/Redis | 中 |
