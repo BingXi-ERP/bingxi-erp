@@ -15,7 +15,7 @@
 #              [ci-test-rust（先经 ci-build-test-artifacts，10 分片）, ci-test-rust-ignored,
 #               ci-test-fe, ci-perf-bench, ci-e2e（45 分片并行端到端）, role-permission-matrix,
 #               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
-#               ci-e2e-setup-wizard, feature-completeness-check, comment-convention-check,
+#               ci-e2e-setup-wizard, feature-completeness-check,
 #               e2e-authenticity-guard, e2e-error-detection]
 #            → [ci-cleanup-retry]（收尾：needs 列出全部 job，动态扫描 toJSON(needs) 汇总判定）
 #
@@ -4470,7 +4470,7 @@ jobs:
   # 缺口输出报告；核心功能缺失（协议声明但前后端均无）→ fail。
   # ==========================================================================
   feature-completeness-check:
-    name: 📋 功能完整性 + 敏感审计
+    name: 📋 功能完整性 + 敏感审计 + 注释规范
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: ci-info
@@ -4479,6 +4479,9 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # 注释形态门禁做 merge-base diff，需完整历史
+          fetch-depth: 0
 
       - name: 功能声明 vs 路由实现三方对照
         run: |
@@ -4646,44 +4649,6 @@ jobs:
             print(f'::error::敏感权限审计 {len(failed)} 项缺失: {failed}'); sys.exit(1)
           print(f'敏感权限审计链路 {len(checks)} 项全部通过')
           PYEOF
-
-      - name: 上传功能完整性报告
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: completeness-report-${{ github.run_id }}
-          path: /tmp/completeness-report.md
-          retention-days: 30
-          if-no-files-found: ignore
-
-  # ==========================================================================
-  # Job 16c: 注释规范性检查（用户任务 1.2，2026-09-10）
-  # 规则：注释需说明"该代码有什么用、怎么用"。检查：
-  # 1. Rust pub fn 缺 doc 注释（///）覆盖率
-  # 2. TS export function 缺注释（/** */ 或 //）覆盖率
-  # 3. 无意义注释模式（asdf/test/占位符）
-  # 覆盖率阈值（按现状校准 2026-09-10）：Rust 82% / TS 35%；
-  # TS 低于 30% → fail，低于 60% → warning（随补齐逐步提高阈值）
-  # 4. 注释形态门禁：
-  #    硬红档 diff-only（任务号/批次·v 编号/run 号/仓外报告路径引用，新增即拦、
-  #    无存量豁免）+ 棘轮档（行号引用，基线 backend/.comment-format-baseline.txt
-  #    只准降不准升）。探针自检/计数自证/diff fail-closed 全部内置，见步骤注释。
-  # ==========================================================================
-  comment-convention-check:
-    name: 📝 注释规范性检查
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: ci-info
-    # 只在 PR 跑（口径见 ci-info 的 full_suite）：注释形态与棘轮基线属提交门面，
-    # 在 PR 判负即拦住，主线只在手动全量轮重复执行。聚合门按 success 与 skipped 放行本 job 的 skip。
-    if: needs.ci-info.outputs.full_suite == 'true'
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          # 注释形态门禁需要历史：PR 求 merge-base、push 做 event.before..HEAD
-          # diff；仅查覆盖率不查形态的旧步骤无此需求，改动只影响本 job 检出耗时。
-          fetch-depth: 0
 
       - name: 注释覆盖率扫描
         run: |
@@ -5444,16 +5409,15 @@ jobs:
           main()
           PYEOF
 
-      - name: 上传注释报告
+      - name: 上传功能完整性报告
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: comment-report-${{ github.run_id }}
-          path: |
-            /tmp/comment-report.md
-            /tmp/comment-format-report.md
+          name: completeness-report-${{ github.run_id }}
+          path: /tmp/completeness-report.md
           retention-days: 30
           if-no-files-found: ignore
+
 
   # ==========================================================================
   # Job 16d: E2E 真实性门禁（用户任务 1.3，2026-09-10）
@@ -5744,7 +5708,6 @@ jobs:
       ci-dead-code-audit,
       ci-e2e-setup-wizard,
       feature-completeness-check,
-      comment-convention-check,
       e2e-authenticity-guard,
       e2e-error-detection
     ]
@@ -5780,7 +5743,7 @@ jobs:
           # 三个 check if: full_suite
           if full_suite:
               must_run |= {
-                  'comment-convention-check','feature-completeness-check',
+                  'feature-completeness-check',
                   'ci-test-rust','ci-test-rust-ignored','ci-test-fe',
                   'ci-e2e','role-permission-matrix','ci-dead-code-audit',
                   'ci-e2e-setup-wizard','e2e-authenticity-guard','e2e-error-detection',
