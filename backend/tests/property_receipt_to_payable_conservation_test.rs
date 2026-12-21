@@ -24,7 +24,7 @@ use sea_orm::{
     Set,
 };
 
-use bingxi_backend::models::status::purchase_inventory::purchase_receipt;
+use bingxi_backend::models::status::purchase_inventory::purchase_receipt as purchase_receipt_status;
 use bingxi_backend::models::status::purchase_inventory::purchase_receipt_inspection;
 use bingxi_backend::models::{ap_invoice, purchase_receipt, purchase_receipt_item, supplier};
 use bingxi_backend::services::ap_invoice_service::ApInvoiceService;
@@ -78,7 +78,7 @@ async fn seed_receipt(db: &DatabaseConnection, supplier_id: i32, total: Decimal,
         receipt_date: Set(NaiveDate::from_ymd_opt(2026, 6, 1).expect("合法日期")),
         warehouse_id: Set(1),
         inspection_status: Set(purchase_receipt_inspection::PASSED.to_string()),
-        receipt_status: Set(purchase_receipt::DRAFT.to_string()),
+        receipt_status: Set(purchase_receipt_status::DRAFT.to_string()),
         total_quantity: Set(Decimal::from(10)),
         total_quantity_alt: Set(Decimal::from(10)),
         total_amount: Set(total),
@@ -198,7 +198,7 @@ async fn pending_inspection_receipt_is_rejected_before_any_payable_written() {
         receipt_date: Set(NaiveDate::from_ymd_opt(2026, 6, 1).expect("合法日期")),
         warehouse_id: Set(1),
         inspection_status: Set(purchase_receipt_inspection::PENDING.to_string()),
-        receipt_status: Set(purchase_receipt::DRAFT.to_string()),
+        receipt_status: Set(purchase_receipt_status::DRAFT.to_string()),
         total_quantity: Set(Decimal::from(10)),
         total_quantity_alt: Set(Decimal::from(10)),
         total_amount: Set(total),

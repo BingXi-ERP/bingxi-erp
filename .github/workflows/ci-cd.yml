@@ -449,7 +449,7 @@ jobs:
         run: bash scripts/ci/cli-self-update-smoke.sh
 
 # ==============================================================================
-# Job 4: clippy 检查（V15 Batch 485 baseline 机制 - clippy 专用）
+# Job 4: clippy 检查（baseline 机制 - clippy 专用）
 # ==============================================================================
   ci-lint-rust:
     name: 🔍 Rust Clippy
@@ -1282,7 +1282,7 @@ jobs:
 
       - name: 运行 prettier 检查（严格阻塞）
         working-directory: frontend
-        # V15 批次 07 P1-5：fmt 失败阻塞 CI（移除渐进式 exit 0）
+        # fmt 失败阻塞 CI（移除渐进式 exit 0）
         # 修复方法：cd frontend && npm run format
         run: |
           mkdir -p reports
@@ -1296,7 +1296,7 @@ jobs:
             echo ""
             echo "**生成时间**: $(date -u +'%Y-%m-%dT%H:%M:%SZ')  "
             echo "**退出码**: $EXIT_CODE  "
-            echo "**模式**: 严格阻塞（V15 批次 07 P1-5）"
+            echo "**模式**: 严格阻塞"
             echo ""
             if [ "$EXIT_CODE" -eq "0" ]; then
               echo "## ✅ 所有代码格式正确"
@@ -1324,7 +1324,7 @@ jobs:
             if [ "$EXIT_CODE" -eq "0" ]; then
               echo "✅ 全部通过"
             else
-              echo "❌ 发现格式问题（V15 批次 07 P1-5 修复：严格阻塞 CI）"
+              echo "❌ 发现格式问题（严格阻塞 CI）"
               echo ""
               echo "修复命令：\`cd frontend && npm run format\`"
               echo ""
@@ -1332,7 +1332,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          # V15 批次 07 P1-5 修复：fmt 失败阻塞 CI（移除渐进式 exit 0）
+          # fmt 失败阻塞 CI（移除渐进式 exit 0）
           # 修复方法：cd frontend && npm run format
           exit $EXIT_CODE
 
