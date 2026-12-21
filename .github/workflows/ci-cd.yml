@@ -7,7 +7,7 @@
 #   3. 失败时自动诊断（最近 commit、变更文件、错误上下文）
 #
 # 工作流拓扑：
-#   ci-info → 常跑面 [ci-fmt-rust, ci-static-checks, ci-lint-rust, ci-lint-fe（含 ESLint+类型检查）,
+#   ci-info → 常跑面 [ci-fmt-rust, ci-lint-rust, ci-lint-fe（含 ESLint+类型检查+静态契约门）,
 #              ci-build-rust, ci-build-fe]
 #            → 发布面 [security-vulnerability-scan（依赖漏洞+秘密+依赖图，合并原 ci-audit 与
 #              ci-deps）, ci-android-apk] → [package-release] → [github-release]
@@ -413,303 +413,7 @@ jobs:
 # ==============================================================================
   # 合并 job：原先 3 个 job 各跑一次 checkout + setup-frontend（npm ci），
   # 而三者互不依赖、总耗时 < 2 分钟；合并后 5 个 runner 启动与 2 次 npm ci 被省掉。
-  ci-static-checks:
-    name: 🧹 前端静态检查与契约门禁（格式 / 契约 / i18n / 路由 / 信封 / 请求 / 端点基线 / 键名与 e2e 类型棘轮 / actionlint）
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: ci-info
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Setup Frontend
-        uses: ./.github/actions/setup-frontend
-
-      - name: 工作流第三方引用固定性检查（可变 tag 一律判红）
-        # 功能：判定 .github/workflows 全部工作流与 .github/actions 全部 composite action 内的
-        #   uses 引用，凡指向第三方仓库者必须是 40 位 commit sha，可变 tag、短 sha、缺 ref 段
-        #   三类形态任一即判红；仓内 ./ 前缀引用不参与。
-        # 调用方：本步与各本地门共用同一判定器，判据只有一份。
-        # 入参：无，扫描根由脚本自身位置回溯到仓库根。
-        # 传给谁：HARD 行与 TOTAL hard= 与 PINNING_GREEN 或 PINNING_RED 只进本步日志。
-        # 存什么/存哪里：不写文件、不建基线，判定当场算出。
-        # 为什么与 actionlint 同 job 且排在它之后：两步都是只读 .github 与 scripts 的静态锁，
-        #   同 job 复用一次 checkout；排在 Setup Frontend 之后与 actionlint 同理，避免本步判红时
-        #   把后续 node 门拖进没有 node_modules 的级联假红。
-        # 为什么必判红不可降级：本步是上一条「第三方引用全量固定」的护栏。没有它，下一次
-        #   新增 uses 时又会写回 @vN，固定面随时间自然溃堤，且没有任何地方会报错。
-        if: ${{ !cancelled() }}
-        working-directory: .
-        run: |
-          node scripts/ci/check-action-pinning.mjs --self-test
-          node scripts/ci/check-action-pinning.mjs
-
-      - name: 工作流与 composite action 静态校验（actionlint 棘轮基线）
-        # 判据 .github/workflows 下全部工作流与 .github/actions 下全部 composite action。发现按
-        #   严重度分流：actionlint 原生发现（注入面/元数据缺项/表达式语法等）与 shellcheck error 级
-        #   恒零，任一即判红，绝不基线化、绝不 disable 掩盖；shellcheck warning/style/info 级套
-        #   .github/actionlint-shellcheck-baseline.txt 棘轮，只准减不准增，基线里的过期键也判红提醒清理。
-        #   下载与判定逻辑与判据同源，全在 scripts/ci/actionlint-check.sh（固定 1.7.12 加 sha256 核对，
-        #   取不到或校验不过当场判红，不退化成"取不到就跳过"）。
-        # 为什么排在 Setup Frontend 之后 本步与后续各前端门共用这个 job。原先本步在 Setup Frontend
-        #   之前，一旦本步判红，无 if 的 Setup Frontend 被跳过，其后带 if: ${{ !cancelled() }} 的 node 门
-        #   就在没有 node_modules 的裸环境里跑，冒出 "Cannot find package 'typescript'" 这类级联假红，
-        #   把真正的红淹在一片假红里。把本步挪到 Setup Frontend 之后，node_modules 先就位，级联消失，
-        #   下游门给出的是各自的真实结论而不是环境缺失的假象。
-        # 为什么不会漏真红 本步默认 continue-on-error=false 且带 if: ${{ !cancelled() }}：Setup Frontend
-        #   绿时本步必跑；Setup Frontend 万一因无关原因红，本步照样跑并照常按判据给 actionlint 自己的结论，
-        #   job 无论如何都是红，actionlint 真红不可能被吞。本步只读 .github 下 yaml 与自己下载的二进制，
-        #   不依赖 node_modules，故下移到 Setup Frontend 之后位置安全。
-        if: ${{ !cancelled() }}
-        run: bash scripts/ci/actionlint-check.sh
-
-      - name: 运行 prettier 检查（严格阻塞）
-        working-directory: frontend
-        # V15 批次 07 P1-5：fmt 失败阻塞 CI（移除渐进式 exit 0）
-        # 修复方法：cd frontend && npm run format
-        run: |
-          mkdir -p reports
-          set +e
-          npx prettier --check 'src/**/*.{vue,ts,tsx,js,jsx,css,scss,json,md}' 2>&1 | tee reports/prettier-check.txt
-          EXIT_CODE=${PIPESTATUS[0]}
-          set -e
-
-          {
-            echo "# 前端格式检查报告"
-            echo ""
-            echo "**生成时间**: $(date -u +'%Y-%m-%dT%H:%M:%SZ')  "
-            echo "**退出码**: $EXIT_CODE  "
-            echo "**模式**: 严格阻塞（V15 批次 07 P1-5）"
-            echo ""
-            if [ "$EXIT_CODE" -eq "0" ]; then
-              echo "## ✅ 所有代码格式正确"
-            else
-              echo "## ❌ 发现格式问题（CI 阻塞）"
-              echo ""
-              echo "### 自动修复命令"
-              echo ""
-              echo '```bash'
-              echo "cd frontend"
-              echo "npm run format"
-              echo '```'
-              echo ""
-              echo "### 报告内容"
-              echo ""
-              echo '```'
-              cat reports/prettier-check.txt
-              echo '```'
-            fi
-          } > reports/prettier-report.md
-
-          {
-            echo "## 前端格式检查"
-            echo ""
-            if [ "$EXIT_CODE" -eq "0" ]; then
-              echo "✅ 全部通过"
-            else
-              echo "❌ 发现格式问题（V15 批次 07 P1-5 修复：严格阻塞 CI）"
-              echo ""
-              echo "修复命令：\`cd frontend && npm run format\`"
-              echo ""
-              echo "提交格式修复后 CI 将通过。"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          # V15 批次 07 P1-5 修复：fmt 失败阻塞 CI（移除渐进式 exit 0）
-          # 修复方法：cd frontend && npm run format
-          exit $EXIT_CODE
-
-      - name: 运行契约对齐检查（纯 Node，无需安装依赖）
-        if: ${{ !cancelled() }}
-        run: node frontend/scripts/check-contract.mjs
-
-      # 判定器自证（--self-test）：对称锁/孤儿锁/基线棘轮/提示族缺键的双向样例与检测力地板
-      # （引用集为空、locale 解析为空、msgRefs 空集都必须判红而不是"零问题"）。
-      # 必须排在 i18n 主门禁之前——判定器退化空转时，主门禁的"问题 0"只是假绿。
-      - name: i18n 判定器自证（对称锁/孤儿棘轮/提示族缺键/检测力地板）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-i18n.mjs --self-test
-
-      - name: 运行 i18n key 完整性检查（严格阻塞）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-i18n.mjs
-
-      # 契约五门禁接入 CI（此前只有 check-contract / check-i18n 在跑，其余四个
-      # 只在本地手动执行，导致"0 失配"结论无法阻止回归）。判负口径统一为
-      # 「解析不出即失败」，豁免必须带 文件:行号 证据。
-      - name: 前后端路由路径对齐（前端调用 ↔ 后端真实路由）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-paths.mjs
-
-      # 判定器自证（--self-test）：Rust 切分守恒夹具、比对判据注入违例必抓/合规样例不误伤、
-      # 豁免防过期锁、可比对数检测力地板。必须排在各自主门禁之前 —— 判定器若退化空转，
-      # 主门禁的"失配 0"只是零违规的假绿，自证步骤会先红并点名坏在哪条断言。
-      - name: 响应信封判定器自证（切分守恒/地板/豁免防过期锁）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-envelope.mjs --self-test
-
-      - name: 响应信封形状对齐（前端读取键 ↔ handler 出参）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-envelope.mjs
-
-      # 迁移 SQL 里的 PL/pgSQL 块配平。同一条 42601 打断整条迁移链已在两个连续流水线上各炸一次：
-      # 第一次是 m0076 的点名块漏写 `END IF;` ⇒ Setup/flow×20/smoke×5/traversal×5/extras×8/
-      # Rust×10/真实性门禁/收尾清理 60 job 齐红；第二次是 m0075 的自证块里 RAISE 文案一个
-      # `%` 都没写却传了实参 ⇒ PG 编译 DO 块即报 "too many parameters specified for RAISE"，
-      # 迁移链在更晚的 v15 域中断 ⇒ 15 绿/59 红。一个语法错伪装成几十个缺陷，而 rustfmt 与
-      # cargo check 都不校验 SQL 文本、本机又无 PG，只有静态配平能在推前拦住。判负口径与其它
-      # 门禁一致：解析不出块/RAISE 即失败，不设豁免表；判定器自身先跑内联夹具自证（正例零发现、
-      # 反例必抓到），防止"0 异常"其实是空操作。
-      - name: 迁移 SQL 的 PL/pgSQL 块配平与 RAISE 占位符配平（防整条迁移链被打断）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-migration-sql.mjs
-
-      # 解析器防回归自测（fixture，纯 Node，毫秒级）：四类历史盲区——(a)箭头函数签名
-      # (b)Partial<T> (c)交叉类型 A&B (d)叶子类型(Value/any/Record/索引签名/不可解析
-      # config)——若哪天解析器被改回「静默跳过」，本步骤先于请求门禁变红并点名是哪一类失明。
-      - name: 请求契约解析器 fixture 自测（四类盲区防回归）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-request-fixture-selftest.mjs
-
-      # 存量 147 条漂移已登记 scripts/api-request-baseline.json（过渡机制：只列示不判负，
-      # 只准缩短）；不在基线内的新失配仍立即红。清零后删除基线文件恢复全量阻断。
-      # 自证步骤（multipart 双向判据正/负夹具 + 真实仓库回归地板 + PENDING_TRUE_ERRORS
-      # 防过期锁）先于主门禁执行，理由与信封侧同一：判定器空转时主门禁恒绿不可信。
-      - name: 请求契约判定器自证（multipart 双向判据/地板/防过期锁）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-request.mjs --self-test
-
-      - name: 请求体与查询参数对齐（前端实参 ↔ 后端 Json/Query 字段集）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-request.mjs
-
-      - name: 路由挂载结构约定（相对路径 / 单一 nest 前缀 / handlers 下无 router）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-route-mount.mjs
-
-      - name: 端点基线漂移（挂载重构必须让全量端点逐字节不变）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/route-snapshot.mjs --check
-
-      - name: 接口键名编造棘轮（前端类型键必须存在于后端字段全集，只准降不准升）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-api-keys.mjs
-
-      # e2e 此前完全不做类型检查（tsconfig.json 只含 src/**），
-      # 本轮在其中发现 6 条真实类型错误（用例按后端根本不存在的键断言等），
-      # 故把 tsc -p tsconfig.e2e.json 纳入阻断链并按 文件|错误码 记棘轮基线。
-      - name: e2e 类型棘轮（tsconfig.e2e.json，存量 @types/node 族入基线，只准降不准升）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-types.mjs
-
-      # 每 worker 独立账号与会话态门禁（行为/结构/收口三层，纯 Node）：后端 CSRF 凭据按
-      # user_id 单命名空间且一次性消费，多并发 worker 共用同一账号或同一份 storageState 会
-      # 互踢凭据、成片确定性 403。本步断言配置里无全 run 静态 storageState、globalSetup 按
-      # 解析后的 workers 数建会话池、统一 fixture 按并行槽覆盖会话态、且每个 spec 都经该
-      # fixture 取 test（漏接线的文件会静默共享账号=假绿）。判负口径与其它门禁一致：任一层
-      # 失配退出码 1 即阻断。setup-wizard 用独立配置（单 worker、无 globalSetup、无登录态），
-      # 由该脚本按目录名整体跳过，不参与本机制。
-      - name: 每 worker 独立账号与独立会话态门禁（禁共享账号/静态会话态，spec 收口到统一 fixture）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-worker-account.mjs
-
-      # e2e 全量钩子形参门（纯 Node 零依赖）。Playwright 的 page 与 context 是按用例创建的对象
-      # 在 beforeAll 与 afterAll 的形参里解构它们会让整份用例文件在收集阶段直接抛错 一条都不跑
-      # 而 e2e 类型门与用例枚举门都看不出这个问题 只有分片真跑起来才暴露 现象是一枚失败加一串
-      # did not run。本步只解析钩子紧跟的那一个解构块 钩子体内的同名局部变量与逐用例钩子里的
-      # page 都不算命中 命中时逐条点名 文件 行号 钩子名 被绑的 fixture 名。
-      # 两步次序 先 --self-test 双向自证（内联正例必抓 反例必不报 判定器退化空转当场判红
-      # 防主门的 违规 0 处是假绿）再跑主门。脚本按自身文件位置解析扫描根 任意 cwd 均可跑
-      # 这里与其它 node 族步骤一致 working-directory frontend。
-      - name: e2e 全量钩子形参判定器自证（内联正例必抓 反例必不报）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-hook-fixture.mjs --self-test
-      - name: e2e 全量钩子禁绑用例作用域 fixture（beforeAll 与 afterAll 拿不到 page）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-hook-fixture.mjs
-      # 禁步进数字控件门（用户 2026-10-25 硬口径 全项目禁止带加减按钮的数字输入框 数量
-      # 单价 税率 金额一律纯手写 el-input 加校验器）。判据 frontend/src 与 frontend/e2e
-      # 以及存在时的 mobile-app 内 步进控件名字面量零出现 注释 CSS 选择器 动态组件名
-      # e2e 定位器与 i18n 全算残留 自造点击加减步进交互同判红。判负口径 两类计数之和
-      # 非零或判定器自证失败即退码 1 阻断合并（本 job 在收尾门与打包门的 needs 链内）
-      # 判绿时打印 全库 0 出现 锁绿 一行 违规时逐条点名 文件 行号 命中行行首。
-      # 两步次序 先 --self-test 双向自证（正例必抓 反例必不报 判定器退化空转当场判红
-      # 防主门的 问题 0 是假绿）再跑主门。脚本按自身文件位置解析扫描根 任意 cwd 均可跑
-      # 这里与其它 node 族步骤一致 working-directory frontend。
-      - name: 禁步进判定器自证（内联夹具正例必抓 反例必不报）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-no-stepper-control.mjs --self-test
-
-      - name: 禁步进数字控件零出现门（主门 目标全库零出现 判绿）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-no-stepper-control.mjs
-      # e2e 下拉面板裸词元棘轮（只准降不准升）：spec/fixture 里的下拉面板定位必须走
-      # ui-helpers 的归属钉定 helper，裸写全局面板类名即阻断；清零文件必须同步下调基线。
-      # 自证步骤（内联双向夹具：正例必抓、反例必不报、棘轮比较判红判下调）先于主门禁执行。
-      - name: e2e 下拉裸词元棘轮判定器自证（双向夹具与棘轮比较）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-select-ratchet.mjs --self-test
-
-      - name: e2e 下拉裸词元棘轮（spec 禁裸写全局面板类名，基线只准降不准升）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-select-ratchet.mjs
-
-      # 建号与登录口令字面量棘轮：public 仓的 e2e 源码禁写死口令值，必须取 helpers 的
-      # env 同源口（testPassword）。判定器自证先跑，正向三种形态必抓、反向三形态必不报；
-      # 基线只存"相对路径::属性名::口令值前 8 位哈希"，不落任何可还原的凭据。
-      - name: e2e 凭据字面量判定器自证（三正三负夹具）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-credential-literals.mjs --self-test
-
-      - name: e2e 凭据字面量棘轮（禁写死口令，基线只准降不准升）
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: node scripts/check-e2e-credential-literals.mjs
-
-
-      - name: 上传报告
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: frontend-fmt-report
-          # 报告实际写在 frontend/reports/（各步骤 working-directory: frontend），
-          # upload-artifact 不认 working-directory，写 `reports/` 指向仓库根 = 传空
-          path: frontend/reports/
-          retention-days: 90
-
-# ==============================================================================
-# Job 4: Rust Clippy 检查（V15 Batch 485 baseline 机制 - clippy 专用）
-# ==============================================================================
-# V15 Batch 485 修订（第 6 轮 CI 后）：
-# - P0-T03 原方案"clippy 零容忍"（CURRENT_COUNT > 0 阻塞）在默认 features 下
-#   暴露 1781 个预存 dead_code 警告（常量/关联函数未使用），无法在一个批次中清零。
-# - 经评估：这些是技术债务，非阻塞 bug；ci-test-rust 零容忍已落实（编译错误必阻塞）。
-# - 决策：恢复 clippy baseline 机制（仅 clippy），test 保持零容忍。
-# - baseline 机制：首次跑自动建立基线，后续 PR 仅"新增警告"阻塞 CI。
-# - 自动刷新：main 分支 + strict 模式 + 已修复警告 > 0 + 无新警告 → 刷新 baseline。
-# - audit-report batch-06 §6.2 缺陷项 2 的根因（test baseline 掩盖编译失败）
-#   已由 P0-06-6（修复 bi_analysis_test.rs）+ test 零容忍解决，与 clippy baseline 无关。
   cli-check:
     name: 🛠️ CLI 检查
     runs-on: ubuntu-latest
@@ -744,6 +448,9 @@ jobs:
       - name: self-update 冒烟
         run: bash scripts/ci/cli-self-update-smoke.sh
 
+# ==============================================================================
+# Job 4: clippy 检查（V15 Batch 485 baseline 机制 - clippy 专用）
+# ==============================================================================
   ci-lint-rust:
     name: 🔍 Rust Clippy
     runs-on: ubuntu-latest
@@ -1534,6 +1241,269 @@ jobs:
             echo "::error::前端检查未通过（ESLint 或类型检查红，详见各步报告）"
             exit 1
           fi
+
+      - name: 工作流第三方引用固定性检查（可变 tag 一律判红）
+        # 功能：判定 .github/workflows 全部工作流与 .github/actions 全部 composite action 内的
+        #   uses 引用，凡指向第三方仓库者必须是 40 位 commit sha，可变 tag、短 sha、缺 ref 段
+        #   三类形态任一即判红；仓内 ./ 前缀引用不参与。
+        # 调用方：本步与各本地门共用同一判定器，判据只有一份。
+        # 入参：无，扫描根由脚本自身位置回溯到仓库根。
+        # 传给谁：HARD 行与 TOTAL hard= 与 PINNING_GREEN 或 PINNING_RED 只进本步日志。
+        # 存什么/存哪里：不写文件、不建基线，判定当场算出。
+        # 为什么与 actionlint 同 job 且排在它之后：两步都是只读 .github 与 scripts 的静态锁，
+        #   同 job 复用一次 checkout；排在 Setup Frontend 之后与 actionlint 同理，避免本步判红时
+        #   把后续 node 门拖进没有 node_modules 的级联假红。
+        # 为什么必判红不可降级：本步是上一条「第三方引用全量固定」的护栏。没有它，下一次
+        #   新增 uses 时又会写回 @vN，固定面随时间自然溃堤，且没有任何地方会报错。
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: |
+          node scripts/ci/check-action-pinning.mjs --self-test
+          node scripts/ci/check-action-pinning.mjs
+
+      - name: 工作流与 composite action 静态校验（actionlint 棘轮基线）
+        # 判据 .github/workflows 下全部工作流与 .github/actions 下全部 composite action。发现按
+        #   严重度分流：actionlint 原生发现（注入面/元数据缺项/表达式语法等）与 shellcheck error 级
+        #   恒零，任一即判红，绝不基线化、绝不 disable 掩盖；shellcheck warning/style/info 级套
+        #   .github/actionlint-shellcheck-baseline.txt 棘轮，只准减不准增，基线里的过期键也判红提醒清理。
+        #   下载与判定逻辑与判据同源，全在 scripts/ci/actionlint-check.sh（固定 1.7.12 加 sha256 核对，
+        #   取不到或校验不过当场判红，不退化成"取不到就跳过"）。
+        # 为什么排在 Setup Frontend 之后 本步与后续各前端门共用这个 job。原先本步在 Setup Frontend
+        #   之前，一旦本步判红，无 if 的 Setup Frontend 被跳过，其后带 if: ${{ !cancelled() }} 的 node 门
+        #   就在没有 node_modules 的裸环境里跑，冒出 "Cannot find package 'typescript'" 这类级联假红，
+        #   把真正的红淹在一片假红里。把本步挪到 Setup Frontend 之后，node_modules 先就位，级联消失，
+        #   下游门给出的是各自的真实结论而不是环境缺失的假象。
+        # 为什么不会漏真红 本步默认 continue-on-error=false 且带 if: ${{ !cancelled() }}：Setup Frontend
+        #   绿时本步必跑；Setup Frontend 万一因无关原因红，本步照样跑并照常按判据给 actionlint 自己的结论，
+        #   job 无论如何都是红，actionlint 真红不可能被吞。本步只读 .github 下 yaml 与自己下载的二进制，
+        #   不依赖 node_modules，故下移到 Setup Frontend 之后位置安全。
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/actionlint-check.sh
+
+      - name: 运行 prettier 检查（严格阻塞）
+        working-directory: frontend
+        # V15 批次 07 P1-5：fmt 失败阻塞 CI（移除渐进式 exit 0）
+        # 修复方法：cd frontend && npm run format
+        run: |
+          mkdir -p reports
+          set +e
+          npx prettier --check 'src/**/*.{vue,ts,tsx,js,jsx,css,scss,json,md}' 2>&1 | tee reports/prettier-check.txt
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+
+          {
+            echo "# 前端格式检查报告"
+            echo ""
+            echo "**生成时间**: $(date -u +'%Y-%m-%dT%H:%M:%SZ')  "
+            echo "**退出码**: $EXIT_CODE  "
+            echo "**模式**: 严格阻塞（V15 批次 07 P1-5）"
+            echo ""
+            if [ "$EXIT_CODE" -eq "0" ]; then
+              echo "## ✅ 所有代码格式正确"
+            else
+              echo "## ❌ 发现格式问题（CI 阻塞）"
+              echo ""
+              echo "### 自动修复命令"
+              echo ""
+              echo '```bash'
+              echo "cd frontend"
+              echo "npm run format"
+              echo '```'
+              echo ""
+              echo "### 报告内容"
+              echo ""
+              echo '```'
+              cat reports/prettier-check.txt
+              echo '```'
+            fi
+          } > reports/prettier-report.md
+
+          {
+            echo "## 前端格式检查"
+            echo ""
+            if [ "$EXIT_CODE" -eq "0" ]; then
+              echo "✅ 全部通过"
+            else
+              echo "❌ 发现格式问题（V15 批次 07 P1-5 修复：严格阻塞 CI）"
+              echo ""
+              echo "修复命令：\`cd frontend && npm run format\`"
+              echo ""
+              echo "提交格式修复后 CI 将通过。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # V15 批次 07 P1-5 修复：fmt 失败阻塞 CI（移除渐进式 exit 0）
+          # 修复方法：cd frontend && npm run format
+          exit $EXIT_CODE
+
+      - name: 运行契约对齐检查（纯 Node，无需安装依赖）
+        if: ${{ !cancelled() }}
+        run: node frontend/scripts/check-contract.mjs
+
+      # 判定器自证（--self-test）：对称锁/孤儿锁/基线棘轮/提示族缺键的双向样例与检测力地板
+      # （引用集为空、locale 解析为空、msgRefs 空集都必须判红而不是"零问题"）。
+      # 必须排在 i18n 主门禁之前——判定器退化空转时，主门禁的"问题 0"只是假绿。
+      - name: i18n 判定器自证（对称锁/孤儿棘轮/提示族缺键/检测力地板）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-i18n.mjs --self-test
+
+      - name: 运行 i18n key 完整性检查（严格阻塞）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-i18n.mjs
+
+      # 契约五门禁接入 CI（此前只有 check-contract / check-i18n 在跑，其余四个
+      # 只在本地手动执行，导致"0 失配"结论无法阻止回归）。判负口径统一为
+      # 「解析不出即失败」，豁免必须带 文件:行号 证据。
+      - name: 前后端路由路径对齐（前端调用 ↔ 后端真实路由）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-paths.mjs
+
+      # 判定器自证（--self-test）：Rust 切分守恒夹具、比对判据注入违例必抓/合规样例不误伤、
+      # 豁免防过期锁、可比对数检测力地板。必须排在各自主门禁之前 —— 判定器若退化空转，
+      # 主门禁的"失配 0"只是零违规的假绿，自证步骤会先红并点名坏在哪条断言。
+      - name: 响应信封判定器自证（切分守恒/地板/豁免防过期锁）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-envelope.mjs --self-test
+
+      - name: 响应信封形状对齐（前端读取键 ↔ handler 出参）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-envelope.mjs
+
+      # 迁移 SQL 里的 PL/pgSQL 块配平。同一条 42601 打断整条迁移链已在两个连续流水线上各炸一次：
+      # 第一次是 m0076 的点名块漏写 `END IF;` ⇒ Setup/flow×20/smoke×5/traversal×5/extras×8/
+      # Rust×10/真实性门禁/收尾清理 60 job 齐红；第二次是 m0075 的自证块里 RAISE 文案一个
+      # `%` 都没写却传了实参 ⇒ PG 编译 DO 块即报 "too many parameters specified for RAISE"，
+      # 迁移链在更晚的 v15 域中断 ⇒ 15 绿/59 红。一个语法错伪装成几十个缺陷，而 rustfmt 与
+      # cargo check 都不校验 SQL 文本、本机又无 PG，只有静态配平能在推前拦住。判负口径与其它
+      # 门禁一致：解析不出块/RAISE 即失败，不设豁免表；判定器自身先跑内联夹具自证（正例零发现、
+      # 反例必抓到），防止"0 异常"其实是空操作。
+      - name: 迁移 SQL 的 PL/pgSQL 块配平与 RAISE 占位符配平（防整条迁移链被打断）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-migration-sql.mjs
+
+      # 解析器防回归自测（fixture，纯 Node，毫秒级）：四类历史盲区——(a)箭头函数签名
+      # (b)Partial<T> (c)交叉类型 A&B (d)叶子类型(Value/any/Record/索引签名/不可解析
+      # config)——若哪天解析器被改回「静默跳过」，本步骤先于请求门禁变红并点名是哪一类失明。
+      - name: 请求契约解析器 fixture 自测（四类盲区防回归）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-request-fixture-selftest.mjs
+
+      # 存量 147 条漂移已登记 scripts/api-request-baseline.json（过渡机制：只列示不判负，
+      # 只准缩短）；不在基线内的新失配仍立即红。清零后删除基线文件恢复全量阻断。
+      # 自证步骤（multipart 双向判据正/负夹具 + 真实仓库回归地板 + PENDING_TRUE_ERRORS
+      # 防过期锁）先于主门禁执行，理由与信封侧同一：判定器空转时主门禁恒绿不可信。
+      - name: 请求契约判定器自证（multipart 双向判据/地板/防过期锁）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-request.mjs --self-test
+
+      - name: 请求体与查询参数对齐（前端实参 ↔ 后端 Json/Query 字段集）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-request.mjs
+
+      - name: 路由挂载结构约定（相对路径 / 单一 nest 前缀 / handlers 下无 router）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-route-mount.mjs
+
+      - name: 端点基线漂移（挂载重构必须让全量端点逐字节不变）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/route-snapshot.mjs --check
+
+      - name: 接口键名编造棘轮（前端类型键必须存在于后端字段全集，只准降不准升）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-api-keys.mjs
+
+      # e2e 此前完全不做类型检查（tsconfig.json 只含 src/**），
+      # 本轮在其中发现 6 条真实类型错误（用例按后端根本不存在的键断言等），
+      # 故把 tsc -p tsconfig.e2e.json 纳入阻断链并按 文件|错误码 记棘轮基线。
+      - name: e2e 类型棘轮（tsconfig.e2e.json，存量 @types/node 族入基线，只准降不准升）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-types.mjs
+
+      # 每 worker 独立账号与会话态门禁（行为/结构/收口三层，纯 Node）：后端 CSRF 凭据按
+      # user_id 单命名空间且一次性消费，多并发 worker 共用同一账号或同一份 storageState 会
+      # 互踢凭据、成片确定性 403。本步断言配置里无全 run 静态 storageState、globalSetup 按
+      # 解析后的 workers 数建会话池、统一 fixture 按并行槽覆盖会话态、且每个 spec 都经该
+      # fixture 取 test（漏接线的文件会静默共享账号=假绿）。判负口径与其它门禁一致：任一层
+      # 失配退出码 1 即阻断。setup-wizard 用独立配置（单 worker、无 globalSetup、无登录态），
+      # 由该脚本按目录名整体跳过，不参与本机制。
+      - name: 每 worker 独立账号与独立会话态门禁（禁共享账号/静态会话态，spec 收口到统一 fixture）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-worker-account.mjs
+
+      # e2e 全量钩子形参门（纯 Node 零依赖）。Playwright 的 page 与 context 是按用例创建的对象
+      # 在 beforeAll 与 afterAll 的形参里解构它们会让整份用例文件在收集阶段直接抛错 一条都不跑
+      # 而 e2e 类型门与用例枚举门都看不出这个问题 只有分片真跑起来才暴露 现象是一枚失败加一串
+      # did not run。本步只解析钩子紧跟的那一个解构块 钩子体内的同名局部变量与逐用例钩子里的
+      # page 都不算命中 命中时逐条点名 文件 行号 钩子名 被绑的 fixture 名。
+      # 两步次序 先 --self-test 双向自证（内联正例必抓 反例必不报 判定器退化空转当场判红
+      # 防主门的 违规 0 处是假绿）再跑主门。脚本按自身文件位置解析扫描根 任意 cwd 均可跑
+      # 这里与其它 node 族步骤一致 working-directory frontend。
+      - name: e2e 全量钩子形参判定器自证（内联正例必抓 反例必不报）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-hook-fixture.mjs --self-test
+      - name: e2e 全量钩子禁绑用例作用域 fixture（beforeAll 与 afterAll 拿不到 page）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-hook-fixture.mjs
+      # 禁步进数字控件门（用户 2026-10-25 硬口径 全项目禁止带加减按钮的数字输入框 数量
+      # 单价 税率 金额一律纯手写 el-input 加校验器）。判据 frontend/src 与 frontend/e2e
+      # 以及存在时的 mobile-app 内 步进控件名字面量零出现 注释 CSS 选择器 动态组件名
+      # e2e 定位器与 i18n 全算残留 自造点击加减步进交互同判红。判负口径 两类计数之和
+      # 非零或判定器自证失败即退码 1 阻断合并（本 job 在收尾门与打包门的 needs 链内）
+      # 判绿时打印 全库 0 出现 锁绿 一行 违规时逐条点名 文件 行号 命中行行首。
+      # 两步次序 先 --self-test 双向自证（正例必抓 反例必不报 判定器退化空转当场判红
+      # 防主门的 问题 0 是假绿）再跑主门。脚本按自身文件位置解析扫描根 任意 cwd 均可跑
+      # 这里与其它 node 族步骤一致 working-directory frontend。
+      - name: 禁步进判定器自证（内联夹具正例必抓 反例必不报）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-no-stepper-control.mjs --self-test
+
+      - name: 禁步进数字控件零出现门（主门 目标全库零出现 判绿）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-no-stepper-control.mjs
+      # e2e 下拉面板裸词元棘轮（只准降不准升）：spec/fixture 里的下拉面板定位必须走
+      # ui-helpers 的归属钉定 helper，裸写全局面板类名即阻断；清零文件必须同步下调基线。
+      # 自证步骤（内联双向夹具：正例必抓、反例必不报、棘轮比较判红判下调）先于主门禁执行。
+      - name: e2e 下拉裸词元棘轮判定器自证（双向夹具与棘轮比较）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-select-ratchet.mjs --self-test
+
+      - name: e2e 下拉裸词元棘轮（spec 禁裸写全局面板类名，基线只准降不准升）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-select-ratchet.mjs
+
+      # 建号与登录口令字面量棘轮：public 仓的 e2e 源码禁写死口令值，必须取 helpers 的
+      # env 同源口（testPassword）。判定器自证先跑，正向三种形态必抓、反向三形态必不报；
+      # 基线只存"相对路径::属性名::口令值前 8 位哈希"，不落任何可还原的凭据。
+      - name: e2e 凭据字面量判定器自证（三正三负夹具）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-credential-literals.mjs --self-test
+
+      - name: e2e 凭据字面量棘轮（禁写死口令，基线只准降不准升）
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/check-e2e-credential-literals.mjs
+
 
       - name: 上传报告
         if: always()
@@ -2893,7 +2863,6 @@ jobs:
     needs: [
       ci-info,
       ci-fmt-rust,
-      ci-static-checks,
       ci-lint-rust,
       ci-lint-fe,
       # ci-test-fe 已从本门摘除：前端测试只在 PR 与手动全量轮跑（见 ci-info 的 full_suite 口径），
@@ -5749,7 +5718,6 @@ jobs:
     needs: [
       ci-info,
       ci-fmt-rust,
-      ci-static-checks,
       cli-check,
       ci-lint-rust,
       ci-lint-fe,
@@ -5803,7 +5771,7 @@ jobs:
           # 每个 job 的应跑条件严格对应其 job 级 if，避免把本就 skipped 的
           # job 误判为恒红（尤其 tag 轮 full_suite=false 与手动 basic 轮）。
           must_run = {
-              'ci-info','ci-fmt-rust','ci-static-checks','ci-lint-rust','ci-lint-fe',
+              'ci-info','ci-fmt-rust','ci-lint-rust','ci-lint-fe',
               'ci-build-test-artifacts','ci-build-rust','ci-build-fe',
           }
           # security-vulnerability-scan if: full_suite || tag
