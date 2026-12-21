@@ -20,12 +20,13 @@
 | 凭证借贷不平衡 / 全零空壳 / 零分录放行（财务勾稽 #1397 族） | `validate_entry_shape_core`：借贷相等且至少一侧非零必过；借贷不等/全零/零行必拒 | `voucher_ops/crud.rs` 内联 `#[cfg(test)]` | 2000+2000+500 组 | PR #1474 |
 | 凭证按来源单幂等（同来源多凭证） | 同一 `(source_type, source_bill_id)` 至多 1 张凭证；非草稿重复审核被状态门拒绝；生成环节同源已存在则跳过不重建 | `property_voucher_idempotency_test.rs` | 真库 3 用例（AP 首审/AP 重放/AR 首审+重复） | 本批（feat/comprehensive-cleanup） |
 | 状态机 TOCTOU（6 生产域 begin+lock_exclusive） | 并发读同一行状态时最多一个事务通过状态门 | `property_toctou_concurrency_test.rs`（5 域）+ `property_flow_card_toctou_test.rs`（flow_card） | 真库 N task Barrier 并发断言恰 1 成功，6 域全覆盖 | 既有 |
+| 色号并发创建重复（#1440 父行锁串行化） | 同产品同色号并发创建至多 1 行；不同色号并发无假冲突 | `property_product_color_concurrency_test.rs` | 真库 N=8 Barrier 并发，断言恰 1 成功/行数恒 1 + 异色全成功 | 本批（feat/comprehensive-cleanup） |
 
 ## 二、待转化（按可测性与价值排序）
 
 | Bug 族 | 建议不变量 | 可测性 | 优先级 |
 |---|---|---|---|
-| 单号并发重复（色号/编码规则并发创建） | 同一前缀+日期下任意并发序列产生唯一单号；23505 重试后无跳号/重号 | 纯逻辑 suffix 判据已落地（#1473）；真库并发 + 色号父行锁无 UNIQUE 变体待落地（范式 `number_generator_insert_with_no_retry_test.rs`，N task × K 次断言 suffix 集合 == {1..NK}） | 高 |
+| 单号并发重复（编码规则并发创建） | 同一前缀+日期下任意并发序列产生唯一单号；23505 重试后无跳号/重号 | 纯逻辑 suffix 判据已落地（#1473）；真库并发多 task × K 次断言 suffix 集合 == {1..NK}（范式 `number_generator_insert_with_no_retry_test.rs`） | 高 |
 | 审批原子性/锁缸/财务勾稽（#1397） | 凭证借贷恒平衡（**已落地 #1474 纯逻辑**）；收货→应付金额守恒（落库，需真库） | 纯计算部分已完成；金额守恒需真库 | 中 |
 | 客户数据范围越权（#1419 数据范围批量修复） | 任一非 admin 角色的可见行恒满足 dept/self 范围 | **已落地 #1472**（property_datascope_test.rs 纯逻辑穷举）；RLS 运行时层需真库 | 中 |
 | JTI 吊销/旧令牌重放（#1365） | 登出后的 token 恒 401；JTI 不复用 | 需真库/Redis | 中 |
