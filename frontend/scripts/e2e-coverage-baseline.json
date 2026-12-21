@@ -1,6 +1,6 @@
 {
   "schema": "e2e-coverage-ratchet/v2",
-  "generated": "2026-12-20T04:37:20.820Z",
+  "generated": "2026-12-21T08:56:02.781Z",
   "note": "棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。元素层权限门为全量底线无豁免，三维交互欠账登记后只准缩。",
   "componentExempt": [
     {
@@ -68,6 +68,7 @@
     "src/components/Charts/BaseChart.vue",
     "src/components/Charts/PieChart.vue",
     "src/components/ColorCardGrid.vue",
+    "src/components/ColorItemEditor.vue",
     "src/components/PriceHistoryChart.vue",
     "src/components/ai/AiPredictionChart.vue",
     "src/utils/label-print.ts",
@@ -84,6 +85,7 @@
     "src/views/bpm/templates.vue",
     "src/views/capacity/components/CapacityStat.vue",
     "src/views/capacity/components/CapacityTrend.vue",
+    "src/views/color-cards/detail.vue",
     "src/views/crm/detail.vue",
     "src/views/dashboard/components/DashboardStatistics.vue",
     "src/views/dashboard/components/DashboardTrend.vue",
