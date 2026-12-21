@@ -7,7 +7,7 @@
 #   3. 失败时自动诊断（最近 commit、变更文件、错误上下文）
 #
 # 工作流拓扑：
-#   ci-info → 常跑面 [ci-fmt-rust, ci-static-checks, ci-lint-rust, ci-lint-fe, ci-type-check,
+#   ci-info → 常跑面 [ci-fmt-rust, ci-static-checks, ci-lint-rust, ci-lint-fe（含 ESLint+类型检查）,
 #              ci-build-rust, ci-build-fe]
 #            → 发布面 [security-vulnerability-scan（依赖漏洞+秘密+依赖图，合并原 ci-audit 与
 #              ci-deps）, ci-android-apk] → [package-release] → [github-release]
@@ -16,7 +16,7 @@
 #               ci-test-fe, ci-perf-bench, ci-e2e（45 分片并行端到端）, role-permission-matrix,
 #               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
 #               ci-e2e-setup-wizard, feature-completeness-check, comment-convention-check,
-#               e2e-authenticity-guard, sensitive-audit-coverage, e2e-error-detection]
+#               e2e-authenticity-guard, e2e-error-detection]
 #            → [ci-cleanup-retry]（收尾：needs 列出全部 job，动态扫描 toJSON(needs) 汇总判定）
 #
 # 触发口径（三种运行面）：
@@ -1383,10 +1383,10 @@ jobs:
           fi
 
 # ==============================================================================
-# Job 5: 前端 ESLint
+# Job 5: 前端检查（ESLint + 类型检查，同一环境跑两条）
 # ==============================================================================
   ci-lint-fe:
-    name: 🔍 前端 ESLint
+    name: 🔍 前端检查
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: ci-info
@@ -1505,92 +1505,46 @@ jobs:
           # 修复方法：cd frontend && npm run format && npm run lint -- --fix
           # 注意：仅 error 阻塞，warning 不阻塞（eslint 默认 warning 返回 exit 1）
           if [ "$TOTAL_ERRORS" -gt 0 ]; then
+            echo "ESLINT_FAILED=true" >> "$GITHUB_ENV"
+          else
+            echo "ESLINT_FAILED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: 运行 vue-tsc（类型检查）
+        working-directory: frontend
+        # 与 ESLint 共用同一 Setup Frontend 环境，省一次 job 与一次依赖安装。先记录退出码、不立即判红。
+        run: |
+          mkdir -p reports
+          set +e
+          npx vue-tsc --noEmit 2>&1 | tee reports/vue-tsc-output.txt
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+          if [ "$EXIT_CODE" -ne "0" ]; then
+            grep -E "error TS" reports/vue-tsc-output.txt | head -50 || true
+            echo "TYPECHECK_FAILED=true" >> "$GITHUB_ENV"
+          else
+            echo "TYPECHECK_FAILED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: 前端检查统一判红（ESLint + vue-tsc）
+        # 两条检查都跑完再按累积标志统一判红，避免先失败的把后一条挤掉而漏报。
+        run: |
+          echo "ESLint 失败=${ESLINT_FAILED:-false}  vue-tsc 失败=${TYPECHECK_FAILED:-false}"
+          if [ "${ESLINT_FAILED:-false}" = "true" ] || [ "${TYPECHECK_FAILED:-false}" = "true" ]; then
+            echo "::error::前端检查未通过（ESLint 或类型检查红，详见各步报告）"
             exit 1
           fi
-          exit 0
 
       - name: 上传报告
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: frontend-lint-report
+          name: frontend-check-report
           path: |
             reports/
             frontend/reports/
           retention-days: 90
 
-# ==============================================================================
-# Job 6: 前端类型检查
-# ==============================================================================
-  ci-type-check:
-    name: 🔬 前端类型检查
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: ci-info
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - name: Setup Frontend
-        uses: ./.github/actions/setup-frontend
-
-      - name: 运行 vue-tsc
-        working-directory: frontend
-        run: |
-          mkdir -p reports
-          set +e
-          npx vue-tsc --noEmit 2>&1 | tee reports/vue-tsc-output.txt
-          # 取 vue-tsc 的退出码：`$?` 在管道后是 tee 的状态（恒 0），
-          # 会让本 job 末尾的 exit $EXIT_CODE 永远通过，类型错误静默放行。
-          EXIT_CODE=${PIPESTATUS[0]}
-          set -e
-
-          {
-            echo "# 前端 TypeScript 类型检查报告"
-            echo ""
-            echo "**生成时间**: $(date -u +'%Y-%m-%dT%H:%M:%SZ')  "
-            echo "**退出码**: $EXIT_CODE  "
-            echo ""
-            if [ "$EXIT_CODE" -eq "0" ]; then
-              echo "## ✅ 无类型错误"
-            else
-              ERROR_COUNT=$(awk '/error TS/{c++} END{print c+0}' reports/vue-tsc-output.txt 2>/dev/null)
-              echo "## ❌ 发现 $ERROR_COUNT 个类型错误"
-              echo ""
-              echo "### 错误列表（前 50）"
-              echo ""
-              echo '```'
-              grep -E "error TS" reports/vue-tsc-output.txt | head -50
-              echo '```'
-            fi
-          } > reports/type-check-report.md
-
-          {
-            echo "## 前端 TypeScript"
-            echo ""
-            if [ "$EXIT_CODE" -eq "0" ]; then
-              echo "✅ 通过"
-            else
-              ERROR_COUNT=$(awk '/error TS/{c++} END{print c+0}' reports/vue-tsc-output.txt 2>/dev/null)
-              echo "❌ $ERROR_COUNT 个类型错误"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          exit $EXIT_CODE
-
-      - name: 上传报告
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: frontend-type-check-report
-          # 同 frontend-fmt-report：vue-tsc 输出写在 frontend/reports/，
-          # 根级 `reports/` 不存在 → 制品一直是空的，判责时无从取证
-          path: frontend/reports/
-          retention-days: 90
-
-# ==============================================================================
-# Job 7: Rust 测试预编译（nextest archive，避免 10 个分片各自编译）
-# ==============================================================================
   ci-build-test-artifacts:
     name: 📦 Rust 测试预编译
     runs-on: ubuntu-latest
@@ -2386,9 +2340,9 @@ jobs:
     timeout-minutes: 120
     needs: ci-info
     # 性能基准执行失败即判红（编译错/崩溃/基准缺失）；趋势写报告离线跟踪。
-    # 性能基准属测试面，按现行分工一律在 PR 与手动全量轮验证（口径见 ci-info 的 full_suite），
-    # 主线不自动触发，避免一次主线运行占住单机 runner 数小时。
-    if: needs.ci-info.outputs.full_suite == 'true'
+    # 【挪出 PR】bench 与 ci-build-rust 同 thin LTO profile，PR 轮再全编一次是最重的重复编译之一：
+    # 现只在手动全量轮（workflow_dispatch + full_suite）跑，PR 轮跳过，性能回归由手动轮看。
+    if: needs.ci-info.outputs.full_suite == 'true' && github.event_name == 'workflow_dispatch'
     steps:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -2942,7 +2896,6 @@ jobs:
       ci-static-checks,
       ci-lint-rust,
       ci-lint-fe,
-      ci-type-check,
       # ci-test-fe 已从本门摘除：前端测试只在 PR 与手动全量轮跑（见 ci-info 的 full_suite 口径），
       # 留在 needs 里会让发版轮因前端测试被 skip 而永不触发，发布链直接断。
       ci-build-rust,
@@ -3460,7 +3413,7 @@ jobs:
           # 编译，彻底消除该挂起层；构建产物在上方前端构建 job 已验证
           # 前端产物由 ci-build-fe 构建并以 frontend-dist 制品下发（见 e2e-runtime 复合动作），
           # 此处不再各自 `npm run build`：32 个跑测 job 重复 vue-tsc + vite build 属浪费，
-          # 且两侧构建命令不同（npm run build 会重复 ci-type-check 的类型检查）。
+          # 且两侧构建命令不同（npm run build 会重复前端检查的类型检查）。
           npx vite preview --port 3000 --strictPort > /tmp/e2e-logs/frontend.log 2>&1 &
           FRONTEND_PID=$!
           echo "FRONTEND_PID=$FRONTEND_PID" >> /tmp/e2e-logs/pid.env
@@ -4206,7 +4159,7 @@ jobs:
         run: |
           # 前端产物由 ci-build-fe 构建并以 frontend-dist 制品下发（见 e2e-runtime 复合动作），
           # 此处不再各自 `npm run build`：32 个跑测 job 重复 vue-tsc + vite build 属浪费，
-          # 且两侧构建命令不同（npm run build 会重复 ci-type-check 的类型检查）。
+          # 且两侧构建命令不同（npm run build 会重复前端检查的类型检查）。
           npx vite preview --port 3000 --strictPort > /tmp/matrix-logs/frontend.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -s http://localhost:3000 > /dev/null 2>&1; then
@@ -4493,7 +4446,7 @@ jobs:
           # preview 无按需编译，彻底消除该挂起层
           # 前端产物由 ci-build-fe 构建并以 frontend-dist 制品下发（见 e2e-runtime 复合动作），
           # 此处不再各自 `npm run build`：32 个跑测 job 重复 vue-tsc + vite build 属浪费，
-          # 且两侧构建命令不同（npm run build 会重复 ci-type-check 的类型检查）。
+          # 且两侧构建命令不同（npm run build 会重复前端检查的类型检查）。
           mkdir -p /tmp/e2e-setup-logs
           # nohup + disown：step 结束时 runner 清理进程组，普通 & 进程
           # 活不到测试 step（与后端启动脚本同因，自审修复）
@@ -4548,7 +4501,7 @@ jobs:
   # 缺口输出报告；核心功能缺失（协议声明但前后端均无）→ fail。
   # ==========================================================================
   feature-completeness-check:
-    name: 📋 功能完整性校验（联网）
+    name: 📋 功能完整性 + 敏感审计
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: ci-info
@@ -4691,6 +4644,38 @@ jobs:
                   print(f'{name}: 联网查询失败（不阻塞）: {e}')
           if outdated:
               print(f'::warning::主版本落后依赖: {outdated}（记录报告，不阻塞 CI）')
+          PYEOF
+
+      - name: 敏感链路静态审计
+        run: |
+          python3 << 'PYEOF'
+          import glob, sys
+          checks=[]; failed=[]
+          svc=open('backend/src/services/export_approval_service.rs',encoding='utf-8').read()
+          checks.append(('enforce_export_download 方法定义','pub async fn enforce_export_download' in svc))
+          hs=glob.glob('backend/src/handlers/*.rs')
+          ec=sum(1 for f in hs if 'enforce_export_download' in open(f,encoding='utf-8',errors='ignore').read())
+          checks.append((f'enforce_export_download 调用文件数>=8（实际 {ec}）',ec>=8))
+          au=open('backend/src/middleware/omni_audit.rs',encoding='utf-8').read()
+          checks.append(('classify_operation 含 APPROVE','"APPROVE".to_string()' in au))
+          checks.append(('classify_operation 含 EXPORT','"EXPORT".to_string()' in au))
+          checks.append(('classify_operation 含 PRINT','"PRINT".to_string()' in au))
+          mg=glob.glob('backend/migration/src/**/*.rs',recursive=True)
+          mt=' '.join(open(f,encoding='utf-8',errors='ignore').read() for f in mg)
+          checks.append(('audit_log_export_log 表 migration','audit_log_export_log' in mt))
+          checks.append(('防篡改触发器（BEFORE UPDATE/DELETE）','BEFORE UPDATE ON "audit_log_export_log"' in mt and 'BEFORE DELETE ON "audit_log_export_log"' in mt))
+          checks.append(('omni_audit_logs 表','omni_audit_logs' in mt))
+          checks.append(('log_login 登录日志表','log_login' in mt))
+          sp=glob.glob('frontend/e2e/**/*.spec.ts',recursive=True)
+          checks.append(('E2E 敏感导出 fail-closed spec（39-export-endpoints）',any('39-export-endpoints' in f for f in sp)))
+          checks.append(('E2E 完整审批链 spec（39b）',any('39b-export-approval-chain' in f for f in sp)))
+          checks.append(('E2E 垂直越权 spec（33）',any('33-vertical-privilege' in f for f in sp)))
+          for n,ok in checks:
+            print(('OK ' if ok else 'XX ')+n)
+            if not ok: failed.append(n)
+          if failed:
+            print(f'::error::敏感权限审计 {len(failed)} 项缺失: {failed}'); sys.exit(1)
+          print(f'敏感权限审计链路 {len(checks)} 项全部通过')
           PYEOF
 
       - name: 上传功能完整性报告
@@ -5698,78 +5683,6 @@ jobs:
   # 4. 审计留痕：omni_audit_logs / log_login 表存在
   # 5. E2E 覆盖：敏感导出 fail-closed spec 存在
   # ==========================================================================
-  sensitive-audit-coverage:
-    name: 🔐 敏感权限审计覆盖
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: ci-info
-  # 只在 PR 与手动全量轮跑（口径见 ci-info 的 full_suite），敏感权限覆盖属审计面
-    if: needs.ci-info.outputs.full_suite == 'true'
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - name: 敏感链路静态审计
-        run: |
-          python3 << 'PYEOF'
-          import glob, re, sys
-
-          checks = []
-          failed = []
-
-          # 1. enforce_export_download 调用覆盖（12 个导出 handler）
-          service = open('backend/src/services/export_approval_service.rs', encoding='utf-8').read()
-          checks.append(('enforce_export_download 方法定义', 'pub async fn enforce_export_download' in service))
-
-          handlers = glob.glob('backend/src/handlers/*.rs')
-          enforce_calls = sum(1 for f in handlers if 'enforce_export_download' in open(f, encoding='utf-8', errors='ignore').read())
-          # customer/product/supplier/dye_recipe/audit_log×2/finance×6/sales_price = 至少 8 个文件
-          checks.append((f'enforce_export_download 调用文件数 ≥8（实际 {enforce_calls}）', enforce_calls >= 8))
-
-          # 2. 审计分类 APPROVE
-          audit = open('backend/src/middleware/omni_audit.rs', encoding='utf-8').read()
-          checks.append(('classify_operation 含 APPROVE 分支', '"APPROVE".to_string()' in audit))
-          checks.append(('classify_operation 含 EXPORT 分支', '"EXPORT".to_string()' in audit))
-          checks.append(('classify_operation 含 PRINT 分支', '"PRINT".to_string()' in audit))
-
-          # 3. 防篡改表 migration（sea-orm Rust migration，backend/migration/src/）
-          migs = glob.glob('backend/migration/src/**/*.rs', recursive=True)
-          migs_text = ' '.join(open(f, encoding='utf-8', errors='ignore').read() for f in migs)
-          checks.append(('audit_log_export_log 表 migration', 'audit_log_export_log' in migs_text))
-          checks.append(('防篡改触发器（BEFORE UPDATE/DELETE）', 'BEFORE UPDATE ON "audit_log_export_log"' in migs_text and 'BEFORE DELETE ON "audit_log_export_log"' in migs_text))
-
-          # 4. 审计留痕表
-          checks.append(('omni_audit_logs 表', 'omni_audit_logs' in migs_text))
-          checks.append(('log_login 登录日志表', 'log_login' in migs_text))
-
-          # 5. E2E 覆盖
-          specs = glob.glob('frontend/e2e/**/*.spec.ts', recursive=True)
-          specs_text = ' '.join(open(f, encoding='utf-8', errors='ignore').read() for f in specs)
-          checks.append(('E2E 敏感导出 fail-closed spec（39-export-endpoints）',
-                         any('39-export-endpoints' in f for f in specs)))
-          checks.append(('E2E 完整审批链 spec（39b）', any('39b-export-approval-chain' in f for f in specs)))
-          checks.append(('E2E 垂直越权 spec（33）', any('33-vertical-privilege' in f for f in specs)))
-
-          for name, ok in checks:
-              mark = '✅' if ok else '❌'
-              print(f'{mark} {name}')
-              if not ok:
-                  failed.append(name)
-
-          print()
-          if failed:
-              print(f'::error::敏感权限审计 {len(failed)} 项缺失: {failed}')
-              sys.exit(1)
-          print(f'✅ 敏感权限审计链路 {len(checks)} 项全部通过')
-          PYEOF
-
-  # ==========================================================================
-  # Job 16f: 功能错误检测 + E2E 日志详细性检查（用户任务 1.4b，2026-09-10）
-  # 1. E2E 显式日志合规：loginViaUI/关键 helper 必须输出步骤日志（IR 2026-09-03
-  #    每步详细日志，静默失败即违规）
-  # 2. 静默吞错扫描：spec/helper 中 catch 空块（catch {} 无日志无标注）统计
-  # 3. 前后端类型/语法双检查（tsc 可缓存复用 lint 链产物）
-  # ==========================================================================
   e2e-error-detection:
     name: 🔍 功能错误与日志合规检测
     runs-on: ubuntu-latest
@@ -5817,13 +5730,13 @@ jobs:
           if silent > 50:
               failed.append(f'spec 静默 catch 空块 {silent} 处超过阈值 50')
 
-          # 4. tsc 类型检查（功能错误检测核心，与 ci-type-check 同工具复用）
+          # 4. tsc 类型检查（功能错误检测核心，与前端检查 job 同工具复用）
           if failed:
               print(f'::error::日志合规 {len(failed)} 项违规: {failed}')
               sys.exit(1)
           print('✅ E2E 显式日志合规检查通过')
           PYEOF
-      # 原「前端类型检查（复用 ci-type-check 工具链）」步骤与此重复：ci-type-check 已
+      # 原「前端类型检查（复用同一工具链）」步骤与此重复：前端检查 job（ci-lint-fe）已
       # 以 vue-tsc 阻塞 CI，这里再 npm ci + vue-tsc 只是多一次 5 分钟的冷装与全量类型检查。
 
 # ==============================================================================
@@ -5840,7 +5753,6 @@ jobs:
       cli-check,
       ci-lint-rust,
       ci-lint-fe,
-      ci-type-check,
       ci-build-test-artifacts,
       ci-test-rust,
       ci-test-rust-ignored,
@@ -5866,7 +5778,6 @@ jobs:
       feature-completeness-check,
       comment-convention-check,
       e2e-authenticity-guard,
-      sensitive-audit-coverage,
       e2e-error-detection
     ]
     if: always()
@@ -5893,7 +5804,7 @@ jobs:
           # job 误判为恒红（尤其 tag 轮 full_suite=false 与手动 basic 轮）。
           must_run = {
               'ci-info','ci-fmt-rust','ci-static-checks','ci-lint-rust','ci-lint-fe',
-              'ci-type-check','ci-build-test-artifacts','ci-build-rust','ci-build-fe',
+              'ci-build-test-artifacts','ci-build-rust','ci-build-fe',
           }
           # security-vulnerability-scan if: full_suite || tag
           if full_suite or event == 'push':
@@ -5902,11 +5813,13 @@ jobs:
           if full_suite:
               must_run |= {
                   'comment-convention-check','feature-completeness-check',
-                  'sensitive-audit-coverage',
-                  'ci-test-rust','ci-test-rust-ignored','ci-test-fe','ci-perf-bench',
+                  'ci-test-rust','ci-test-rust-ignored','ci-test-fe',
                   'ci-e2e','role-permission-matrix','ci-dead-code-audit',
                   'ci-e2e-setup-wizard','e2e-authenticity-guard','e2e-error-detection',
               }
+          # bench 只在手动全量轮跑（挪出 PR），仅 workflow_dispatch 时强制要求 success
+          if full_suite and event == 'workflow_dispatch':
+              must_run |= {'ci-perf-bench'}
           # ci-android-apk: PR 轮或发布轮（两者都带 full_suite，发布还需 publish）
           if event == 'pull_request' or (publish and full_suite):
               must_run |= {'ci-android-apk'}
