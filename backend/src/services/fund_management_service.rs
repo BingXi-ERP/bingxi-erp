@@ -94,6 +94,62 @@ pub struct FundManagementService {
     db: Arc<DatabaseConnection>,
 }
 
+/// 批量拉取区间内 ACTIVE 账户的 COMPLETED 转账，按账户聚合出 (金额合计, 笔数)。
+/// 原实现每账户对转入/转出各查一次（N×2 次往返）；改为按账户集合两批 IN 查询后内存归并，
+/// 日期与状态过滤口径不变，账户索引仍可用。
+async fn aggregate_transfers_by_account(
+    db: &DatabaseConnection,
+    account_ids: &[i32],
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Result<
+    (
+        std::collections::HashMap<i32, (Decimal, i64)>,
+        std::collections::HashMap<i32, (Decimal, i64)>,
+    ),
+    AppError,
+> {
+    use std::collections::HashMap;
+
+    let mut inflow: HashMap<i32, (Decimal, i64)> = HashMap::new();
+    let mut outflow: HashMap<i32, (Decimal, i64)> = HashMap::new();
+    if account_ids.is_empty() {
+        return Ok((inflow, outflow));
+    }
+
+    let incoming = fund_transfer_record::Entity::find()
+        .filter(fund_transfer_record::Column::ToAccountId.is_in(account_ids.to_vec()))
+        .filter(fund_transfer_record::Column::TransferDate.gte(start))
+        .filter(fund_transfer_record::Column::TransferDate.lt(end))
+        .filter(fund_transfer_record::Column::Status.eq("COMPLETED"))
+        .all(db)
+        .await?;
+    for row in incoming {
+        if let Some(id) = row.to_account_id {
+            let entry = inflow.entry(id).or_insert((Decimal::ZERO, 0));
+            entry.0 += row.amount;
+            entry.1 += 1;
+        }
+    }
+
+    let outgoing = fund_transfer_record::Entity::find()
+        .filter(fund_transfer_record::Column::FromAccountId.is_in(account_ids.to_vec()))
+        .filter(fund_transfer_record::Column::TransferDate.gte(start))
+        .filter(fund_transfer_record::Column::TransferDate.lt(end))
+        .filter(fund_transfer_record::Column::Status.eq("COMPLETED"))
+        .all(db)
+        .await?;
+    for row in outgoing {
+        if let Some(id) = row.from_account_id {
+            let entry = outflow.entry(id).or_insert((Decimal::ZERO, 0));
+            entry.0 += row.amount;
+            entry.1 += 1;
+        }
+    }
+
+    Ok((inflow, outflow))
+}
+
 impl FundManagementService {
     pub fn new(db: Arc<DatabaseConnection>) -> Self {
         Self { db }
@@ -1006,6 +1062,11 @@ impl FundManagementService {
             .all(&*self.db)
             .await?;
 
+        let account_ids: Vec<i32> = accounts.iter().map(|a| a.id).collect();
+        let (inflow_by_account, outflow_by_account) =
+            aggregate_transfers_by_account(self.db.as_ref(), &account_ids, report_date, next_date)
+                .await?;
+
         let mut account_summaries = Vec::with_capacity(accounts.len());
         let mut total_opening = Decimal::ZERO;
         let mut total_closing = Decimal::ZERO;
@@ -1013,27 +1074,14 @@ impl FundManagementService {
         let mut total_outflow = Decimal::ZERO;
 
         for acc in &accounts {
-            // 当日转入（to_account_id = 本账户，status = COMPLETED，transfer_date = 当日）
-            let inflow_transfers = fund_transfer_record::Entity::find()
-                .filter(fund_transfer_record::Column::ToAccountId.eq(acc.id))
-                .filter(fund_transfer_record::Column::TransferDate.gte(report_date))
-                .filter(fund_transfer_record::Column::TransferDate.lt(next_date))
-                .filter(fund_transfer_record::Column::Status.eq("COMPLETED"))
-                .all(&*self.db)
-                .await?;
-            let day_inflow: Decimal = inflow_transfers.iter().map(|t| t.amount).sum();
-            let inflow_count = inflow_transfers.len() as i64;
-
-            // 当日转出（from_account_id = 本账户，status = COMPLETED，transfer_date = 当日）
-            let outflow_transfers = fund_transfer_record::Entity::find()
-                .filter(fund_transfer_record::Column::FromAccountId.eq(acc.id))
-                .filter(fund_transfer_record::Column::TransferDate.gte(report_date))
-                .filter(fund_transfer_record::Column::TransferDate.lt(next_date))
-                .filter(fund_transfer_record::Column::Status.eq("COMPLETED"))
-                .all(&*self.db)
-                .await?;
-            let day_outflow: Decimal = outflow_transfers.iter().map(|t| t.amount).sum();
-            let outflow_count = outflow_transfers.len() as i64;
+            let (day_inflow, inflow_count) = inflow_by_account
+                .get(&acc.id)
+                .cloned()
+                .unwrap_or((Decimal::ZERO, 0));
+            let (day_outflow, outflow_count) = outflow_by_account
+                .get(&acc.id)
+                .cloned()
+                .unwrap_or((Decimal::ZERO, 0));
 
             let net_change = day_inflow - day_outflow;
             let closing_balance = acc.balance;
@@ -1094,6 +1142,11 @@ impl FundManagementService {
             .all(&*self.db)
             .await?;
 
+        let account_ids: Vec<i32> = accounts.iter().map(|a| a.id).collect();
+        let (inflow_by_account, outflow_by_account) =
+            aggregate_transfers_by_account(self.db.as_ref(), &account_ids, month_start, month_end)
+                .await?;
+
         let mut account_summaries = Vec::with_capacity(accounts.len());
         let mut total_opening = Decimal::ZERO;
         let mut total_closing = Decimal::ZERO;
@@ -1103,27 +1156,16 @@ impl FundManagementService {
         let mut total_transfer_amount = Decimal::ZERO;
 
         for acc in &accounts {
-            // 月内转入
-            let inflow_transfers = fund_transfer_record::Entity::find()
-                .filter(fund_transfer_record::Column::ToAccountId.eq(acc.id))
-                .filter(fund_transfer_record::Column::TransferDate.gte(month_start))
-                .filter(fund_transfer_record::Column::TransferDate.lt(month_end))
-                .filter(fund_transfer_record::Column::Status.eq("COMPLETED"))
-                .all(&*self.db)
-                .await?;
-            let month_inflow: Decimal = inflow_transfers.iter().map(|t| t.amount).sum();
+            let (month_inflow, inflow_count) = inflow_by_account
+                .get(&acc.id)
+                .cloned()
+                .unwrap_or((Decimal::ZERO, 0));
+            let (month_outflow, outflow_count) = outflow_by_account
+                .get(&acc.id)
+                .cloned()
+                .unwrap_or((Decimal::ZERO, 0));
 
-            // 月内转出
-            let outflow_transfers = fund_transfer_record::Entity::find()
-                .filter(fund_transfer_record::Column::FromAccountId.eq(acc.id))
-                .filter(fund_transfer_record::Column::TransferDate.gte(month_start))
-                .filter(fund_transfer_record::Column::TransferDate.lt(month_end))
-                .filter(fund_transfer_record::Column::Status.eq("COMPLETED"))
-                .all(&*self.db)
-                .await?;
-            let month_outflow: Decimal = outflow_transfers.iter().map(|t| t.amount).sum();
-
-            let transfer_count = (inflow_transfers.len() + outflow_transfers.len()) as i64;
+            let transfer_count = inflow_count + outflow_count;
             let total_amount = month_inflow + month_outflow;
 
             let net_change = month_inflow - month_outflow;

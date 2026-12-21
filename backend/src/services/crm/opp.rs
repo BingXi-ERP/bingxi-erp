@@ -1292,15 +1292,21 @@ impl CrmService {
             .await?;
 
         let mut results = Vec::new();
+        let competitor_ids: Vec<i32> = records.iter().map(|r| r.competitor_id).collect();
+        let competitors: std::collections::HashMap<i32, competitor::Model> =
+            competitor::Entity::find()
+                .filter(competitor::Column::Id.is_in(competitor_ids))
+                .all(&*self.db)
+                .await?
+                .into_iter()
+                .map(|c| (c.id, c))
+                .collect();
         for record in &records {
-            let comp = competitor::Entity::find_by_id(record.competitor_id)
-                .one(&*self.db)
-                .await?;
-            if let Some(c) = comp {
+            if let Some(c) = competitors.get(&record.competitor_id) {
                 results.push(OpportunityCompetitorItem {
                     id: record.id,
                     competitor_id: c.id,
-                    competitor_name: c.name,
+                    competitor_name: c.name.clone(),
                     threat_level: record
                         .threat_level
                         .clone()
