@@ -286,15 +286,15 @@ const activeGroupKey = computed<string>(() => {
   return '';
 });
 
-/** 顶部二级导航带节点：平铺所有分组的可达子树（保留二级段，如"组织与用户"）。
- *  左栏一级分组负责切换当前组，顶部带始终展示全部二级入口（含可展开段）——
- *  这样任意落脚点都能看到全部功能入口，E2E 的菜单可见性/唯一性断言不依赖当前分组。 */
-const currentGroupChildren = computed<NavNode[]>(() =>
-  navTree
-    .filter((n): n is NavGroup => !isLeafNode(n))
-    .flatMap(g => g.children)
-    .filter(n => (isLeafNode(n) ? canAccessMenu(n.path) : accessibleGroup(n)))
-);
+/** 顶部二级导航带节点：只渲染当前一级分组（activeGroupKey）的可达子树。
+ *  落点未归属任何分组（如仪表盘）时为空，不铺平全部组的二级入口。 */
+const currentGroupChildren = computed<NavNode[]>(() => {
+  const group = navTree.find(
+    (n): n is NavGroup => !isLeafNode(n) && n.key === activeGroupKey.value
+  );
+  if (!group) return [];
+  return group.children.filter(n => (isLeafNode(n) ? canAccessMenu(n.path) : accessibleGroup(n)));
+});
 
 /** 二级段是否含可达叶子（复用 NavTree 的可见性口径） */
 const accessibleGroup = (node: NavNode): boolean => {

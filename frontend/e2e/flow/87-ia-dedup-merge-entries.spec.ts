@@ -115,25 +115,41 @@ test.describe('同域多入口合并后的唯一入口', () => {
 
   test('侧边栏不残留已撤除的重复入口，合并后的入口各只出现一次', async ({ page }) => {
     await page.goto(`${BASE_URL}/dashboard`);
-    // 新导航形态：左栏 .menu 放一级分组、顶部 .secondary-nav 平铺二级入口；
-    // 联合两个容器计数，保证"入口唯一性"断言对新旧形态都成立。
-    const menu = page.locator('.menu, .secondary-nav');
+    // 顶部二级带只渲当前组；先钉"已撤除入口在全部分组里都不存在"，
+    // 再逐个切换左栏分组，钉"合并后入口在任一组的二级带里恰好出现一次"（入口唯一性不因分组切换而丢）。
     await expect(page.locator('.menu, .secondary-nav').first()).toBeVisible({ timeout: 30000 });
-    const menuItem = (label: string) => menu.locator('.el-menu-item', { hasText: label });
 
-    await expect(menuItem('面料列表')).toHaveCount(0);
-    await expect(menuItem('CRM 管理')).toHaveCount(0);
-    await expect(menuItem('应收对账增强')).toHaveCount(0);
-    await expect(menuItem('BI 销售分析')).toHaveCount(0);
+    const railGroups = page.locator('.aside .menu > .el-menu-item');
+    const railCount = await railGroups.count();
+    const secondaryItem = (label: string) =>
+      page.locator('.secondary-nav .el-menu-item', { hasText: label });
 
-    // 合并后的业务页面不再各自占侧栏叶子，唯一入口改为工作台菜单项。
-    // 唯一性按全页计数（左栏一级 + 顶部二级带合并计）：工作台入口在任何一栏都只应出现一次，
-    // 联合容器逐个计会把"两栏各一条"误判成 2 而非真实的重复入口。
-    for (const label of ['产品管理', '客户管理', '销售分析', '应收账款']) {
-      await expect(
-        page.locator('.el-menu-item', { hasText: label }),
-        `工作台入口 ${label} 在侧栏应恰好出现一次`
-      ).toHaveCount(1);
+    // 逐组切换：累计每个已撤除入口在所有组二级带里的出现总次数，必须为 0
+    const removed = ['面料列表', 'CRM 管理', '应收对账增强', 'BI 销售分析'];
+    const removedHit = new Map<string, number>(removed.map(l => [l, 0]));
+    // 逐组切换：累计每个合并后入口出现总次数，必须为 1（跨组唯一）
+    const merged = ['产品管理', '客户管理', '销售分析', '应收账款'];
+    const mergedHit = new Map<string, number>(merged.map(l => [l, 0]));
+
+    for (let i = 0; i < railCount; i++) {
+      await railGroups.nth(i).click();
+      await page.waitForTimeout(50);
+      for (const label of removed) {
+        removedHit.set(label, (removedHit.get(label) ?? 0) + (await secondaryItem(label).count()));
+      }
+      for (const label of merged) {
+        mergedHit.set(label, (mergedHit.get(label) ?? 0) + (await secondaryItem(label).count()));
+      }
+    }
+
+    for (const label of removed) {
+      expect(removedHit.get(label), `已撤除入口 ${label} 不应在任何分组二级带出现`).toBe(0);
+    }
+    for (const label of merged) {
+      expect(
+        mergedHit.get(label),
+        `工作台入口 ${label} 应在全部分组二级带里恰好出现一次，实际 ${mergedHit.get(label)} 次`
+      ).toBe(1);
     }
   });
 });
