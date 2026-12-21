@@ -779,10 +779,10 @@ export default {
 
       unreadCountFailed: '获取未读通知数失败',
 
-      // issue #1565 语言切换入口（BIL-01）
+      // 语言切换入口
       switchLanguageAriaLabel: '切换界面语言',
 
-      // issue #1565 语言切换入口（BIL-01）
+      // 语言切换入口
     },
   },
   wage: {

@@ -241,7 +241,7 @@ const userStore = useUserStore();
 const { isMobile } = useBreakpoint();
 // V15 P1-20-16 暗黑模式：isDark 派生当前主题，toggleTheme 切换亮/暗
 const { isDark, toggleTheme } = useTheme();
-// issue #1565 BIL-01：界面语言切换入口（header 右侧，紧邻主题切换）
+// 界面语言切换入口（header 右侧，紧邻主题切换）
 const { current: localeCurrent, options: localeOptions, apply: switchLocale } = useLocale();
 // V15 P1-20-8 键盘导航：路由切换后重置焦点到主内容区，模态框内 Tab 焦点陷阱
 useKeyboardNavigation();
@@ -743,7 +743,7 @@ async function handleLogout() {
   justify-content: center;
 }
 
-/* issue #1565 BIL-01 语言切换控件：触屏目标 ≥ 44px，与主题按钮并排 */
+/* 语言切换控件：触屏目标 ≥ 44px，与主题按钮并排 */
 .lang-switcher {
   display: inline-flex;
   align-items: center;

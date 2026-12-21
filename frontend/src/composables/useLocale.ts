@@ -1,4 +1,4 @@
-/* 语言切换 composable - issue #1565 BIL-01 */
+/* 语言切换 composable：读写当前语言并持久化 */
 import { computed } from 'vue';
 import { i18n, setLocale, SUPPORTED_LOCALES } from '@/i18n';
 import type { LocaleCode } from '@/i18n';

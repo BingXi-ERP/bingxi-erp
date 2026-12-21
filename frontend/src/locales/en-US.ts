@@ -785,10 +785,10 @@ export default {
 
       unreadCountFailed: 'Failed to fetch unread notification count',
 
-      // issue #1565 language switcher entry (BIL-01)
+      // language switcher entry
       switchLanguageAriaLabel: 'Switch interface language',
 
-      // issue #1565 language switcher entry (BIL-01)
+      // language switcher entry
     },
   },
   wage: {
