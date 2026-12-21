@@ -167,6 +167,15 @@ impl BusinessTraceService {
         bill_kind: &str,
         bill_no: &str,
     ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        // 前置校验：合法类型以 TRACE_BILL_KINDS 为唯一来源，非法类型直接拒绝（与 match 的 other
+        // 分支同口径，提前拦截使非法类型文案不依赖 match 兜底）。
+        if !is_valid_trace_bill_kind(bill_kind) {
+            return Err(AppError::validation_displayable(format!(
+                "不支持的单据类型：{}（可选 {}）",
+                bill_kind,
+                TRACE_BILL_KINDS.join(" / ")
+            )));
+        }
         let anchors: Vec<business_trace_chain::Model> = match bill_kind {
             TRACE_BILL_KIND_DELIVERY => self.anchors_by_delivery_no(bill_no).await?,
             TRACE_BILL_KIND_PURCHASE => self.anchors_by_purchase_no(bill_no).await?,
