@@ -438,10 +438,11 @@ jobs:
         with:
           components: clippy
           system-deps: pkg-config libssl-dev protobuf-compiler
-          # Clippy 编译 --all-targets 内存峰值高，禁用 sccache。内存档位：16GB swap 计入
-          # 并行度探测后内存池 ≈22GB，5GB/单元 → 4 路全核（稳态在物理内存，尖峰落 swap）。
+          # Clippy 编译 --all-targets 内存峰值高，禁用 sccache。多编译 job 并发时
+          # 4 路全局过载（runner 失联），统一限 2 路。
           sccache: 'false'
           mem_per_unit_gb: '5'
+          max_jobs: '2'
           # 阶段 1 采集在本 job 编译 --all-targets：开 target-cache 复用 cargo- key 的
           # 依赖产物（与预编译/死代码同族缓存），并把本 job 的 check 编译产物存回同 key
           target-cache: 'true'
@@ -1544,9 +1545,9 @@ jobs:
           components: clippy
           system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
           sccache: 'false'
-          # 测试二进制编译峰值高。16GB swap 计入后内存池 ≈22GB，5GB/单元 → 4 路
-          # 全核并行（无 swap 的 runner 会自动回归 5GB/单元下物理内存允许的较低路数）。
+          # 测试二进制编译峰值高。多编译 job 并发时 4 路全局过载（runner 失联），统一限 2 路。
           mem_per_unit_gb: '5'
+          max_jobs: '2'
           # 跨 run 复用 dev 编译产物（cargo- key 含 backend/target，与 Clippy/死代码同族缓存）：
           # 命中后 nextest archive 只增量编变更 crate，冷编 87m 的主因就是本 job 每轮全量重编
           target-cache: 'true'
@@ -2336,8 +2337,9 @@ jobs:
       - name: Setup Rust（共享主 cargo- 缓存，加速依赖编译）
         uses: ./.github/actions/setup-rust
         with:
-          # bench 编译同一 thin LTO profile；16GB swap 计入内存池后 5GB/单元 → 4 路全核。
+          # bench 编译同一 thin LTO profile；多编译 job 并发时 4 路全局过载，统一限 2 路。
           mem_per_unit_gb: '5'
+          max_jobs: '2'
 
       - name: 启用 16GB swap（thin LTO 编译峰值兜底）
         # 性能基准 job 的 bench 编译与 ci-build-rust 同一 profile（release thin LTO），
@@ -2584,9 +2586,10 @@ jobs:
           system-deps: pkg-config libssl-dev protobuf-compiler
           # thin LTO 链接阶段峰值是稳态而非短时尖峰：实测 4 路同时链接触发
           # 换页 thrashing，构建 22min→54min 且 runner 失联；2 路成功 22min。
-          # 现试 3 路（15GB 接近 16GB 物理上限，swap 缓冲垫吸收临界溢出）。
+          # 实测 3 路时 clippy + build-rust 并发双 runner 失联：单 job 内 3×5GB=15GB
+          # 尚可，但多编译 job 并发时内存需求叠加，runner 层面扛不住。回退 2 路。
           mem_per_unit_gb: '5'
-          max_jobs: '3'
+          max_jobs: '2'
 
       - name: 构建后端 (Release)
         working-directory: backend
@@ -4334,10 +4337,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     # 审计的 cargo check --all-targets 与主构建同级重负载：裸跑 4 路（cargo 默认全核）
-    # 实测 runner 收到 shutdown 信号 exit 143。给 16GB swap + 3 路（与主构建同档），
-    # 靠缓存复用依赖产物，只重编本 crate。
+    # 实测 runner 收到 shutdown 信号 exit 143。给 16GB swap + 2 路：多编译 job
+    # 并发时 3 路全局过载（clippy/build-rust 双 runner 失联），2 路实测稳定。
     env:
-      CARGO_BUILD_JOBS: '3'
+      CARGO_BUILD_JOBS: '2'
     # Clippy 通过后跑：与 ci-lint-rust 同 tools/同 cargo- 缓存 key（含 backend/target），
     # 依赖 crate 不必重编，只有本 crate 因剥离 #![allow(dead_code)] 必须重编一次
     needs: [ci-info, ci-lint-rust]
