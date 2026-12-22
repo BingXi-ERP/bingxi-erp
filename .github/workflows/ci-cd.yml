@@ -13,7 +13,7 @@
 #              ci-deps）, ci-android-apk] → [package-release] → [github-release]
 #            → 测试面（13 个 job，一律由 ci-info 的 full_suite 输出放行）
 #              [ci-test-rust（先经 ci-build-test-artifacts，10 分片）, ci-test-rust-ignored,
-#               ci-test-fe, ci-perf-bench, ci-e2e（10 分片并行端到端，E2E 精简后浏览器全量回归移交第三方）,
+#               ci-test-fe, ci-perf-bench, ci-e2e（11 分片并行端到端，E2E 精简后浏览器全量回归移交第三方）,
 #               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
 #               ci-e2e-setup-wizard, feature-completeness-check,
 #               e2e-authenticity-guard]
@@ -26,7 +26,7 @@
 #   v* tag 推送仅触发验证，不打包不发布；成品包只在手动运行 main 时产出。
 #   漏洞检测在 PR 与 v 前缀标签两轮跑（前者拦合并、后者拦正式版本发布）；关掉测试面的手动
 #   发布轮不扫，那一轮前置的 skipped 由打包发布的 job 级 if 显式放行，发布链不因此断。
-#   所有 job timeout 统一 360 分钟（6 小时），E2E 10 分片并行加速。
+#   所有 job timeout 统一 360 分钟（6 小时），E2E 11 分片并行加速。
 #   注：任何新增 job 必须同时加入 ci-cleanup-retry.needs，否则不参与门禁。
 # ==============================================================================
 
@@ -2690,7 +2690,7 @@ jobs:
     needs: ci-info
     outputs:
       # ci-e2e 的 strategy.matrix 消费本值。矩阵由下方"E2E 分片矩阵发射"步骤
-      # 按事件生成（pull_request 与手动全量轮为全量 10 片，其余轮由 ci-e2e 的 job 级 if
+      # 按事件生成（pull_request 与手动全量轮为全量 11 片，其余轮由 ci-e2e 的 job 级 if
       # 跳过），判据与 fail-closed 语义见 frontend/scripts/check-e2e-main-push-shards.mjs 头注释。
       e2e_shard_matrix: ${{ steps.e2e-shard-matrix.outputs.matrix }}
     steps:
@@ -2710,7 +2710,7 @@ jobs:
           # 失败即 ci-build-fe 红 → ci-e2e（needs ci-build-fe）不启动，假绿不可能发生。
           node scripts/check-e2e-shard-coverage.mjs
 
-      - name: E2E 分片矩阵发射（放行测试面的轮次取全量 10 片）
+      - name: E2E 分片矩阵发射（放行测试面的轮次取全量 11 片）
         id: e2e-shard-matrix
         working-directory: frontend
         env:
@@ -3273,7 +3273,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     needs: [ci-info, ci-build-fe, ci-build-rust]
-    # 放行测试面的那一轮（PR 与手动全量轮）跑全量 10 片；tag push（refs/tags/v*）与
+    # 放行测试面的那一轮（PR 与手动全量轮）跑全量 11 片；tag push（refs/tags/v*）与
     # 显式关掉 full_suite 的手动轮不在放行范围，整族呈 skipped（口径见 ci-info 的 plan-scope）。
     # 片数与选片判据由 ci-build-fe 的"E2E 分片矩阵发射"步骤给出，见
     # frontend/scripts/check-e2e-main-push-shards.mjs。选片发生在矩阵层：未选中的
@@ -3282,7 +3282,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 12
-      # 10 分片：0-5 flow（6 片）/ 6-7 smoke（2 片）/ 8 fullflow（1 片）/ 9-10 extras（2 片）
+      # 11 分片：0-5 flow（6 片）/ 6-7 smoke（2 片）/ 8-9 fullflow（2 片）/ 10 extras（1 片，门禁硬依赖框架契约锁 spec）
       #            2026-12-22 E2E 精简（3012→304 用例，浏览器全量回归移交第三方）：
       #            flow 20→6 片（目录 12 个 spec）；smoke 5→2 片；fullflow 由 5 个显式
       #            时长分组改为 hash 2 片（17 个 spec）；已删目录（enhanced/bpm/fabric/
@@ -3297,7 +3297,7 @@ jobs:
       # 跑的是 05-system/06-collaboration/07-fabric-four-dim/08-business-modes，
       # 按错误标签排查会把人引向完全无关的 spec。
       # 分片清单与 label 的唯一事实来源：frontend/scripts/e2e-shard-registry.mjs 的
-      # E2E_SHARD_MATRIX（10 条）。这里不再写静态 include：
+      # E2E_SHARD_MATRIX（11 条）。这里不再写静态 include：
       #   1. 静态 include 与下方 case 表是同一份切分的两处表达（原注释自陈
       #      "必须同步演进"），改矩阵时漏同步就静默少跑目录；
       #   2. 不同事件要执行的片数不同，选片只能是矩阵层的事，而 job 级 if 看不到
@@ -3489,11 +3489,11 @@ jobs:
             SHARD_WORKERS=3
             SHARD_LIMIT=3600
           else
-            # E2E 精简后所有保留 spec 都在 flow/smoke/fullflow 三个目录，没有 extras
-            # 分片。仍保留 case 语法作为解析器锚点（e2e-shard-registry.mjs 的 extras
-            # 分支），命中任何非 0-9 分片即拒绝，绝不静默空跑。
+            # 分片 10: 门禁硬依赖的框架/契约锁 spec（敏感导出 fail-closed、垂直越权、
+            # 角色矩阵基线、报价/发货文本锁），不随业务 E2E 移交第三方。
             case "$SHARD" in
-              *) echo "::error::E2E 分片 $SHARD 未登记（应为 0-9），拒绝以空目标集静默通过"; exit 1 ;;
+              10) SPEC_TARGETS="e2e/quotations/01-create.spec.ts e2e/sales/04-ship.spec.ts e2e/traversal/39-export-endpoints.spec.ts e2e/traversal/44-role-matrix.spec.ts"; SHARD_NO=1; SHARD_TOTAL=1 ;;
+              *) echo "::error::extras 分片 $SHARD 未在按域清单中登记（应为 10），拒绝以空目标集静默通过"; exit 1 ;;
             esac
             SHARD_WORKERS=2
             SHARD_LIMIT=1800
@@ -4127,7 +4127,7 @@ jobs:
 # - 初始化完全通过 Setup 向导 UI 真实点击完成（test-database → initialize-with-db
 #   → 真实迁移 60+ 个 + 种子数据 + Argon2id 管理员 → 后端自退）
 # - 后端重启完整模式 → 真实登录验证（Argon2id 校验 + Cookie 会话 + *:* 权限）
-# - 不污染 ci-e2e 的 10 分片共享库（bingxi_test 由 CI init step 初始化）
+# - 不污染 ci-e2e 的 11 分片共享库（bingxi_test 由 CI init step 初始化）
   ci-e2e-setup-wizard:
     name: 🧭 Setup 向导真实链路 E2E
     runs-on: ubuntu-latest

@@ -32,9 +32,9 @@ export const DEFAULT_WORKFLOW_PATH = path.join(REPO_ROOT, '.github', 'workflows'
 export const MAIN_PUSH_SHARD_MIN = 2;
 export const MAIN_PUSH_SHARD_MAX = 8;
 
-// 2026-12-22 E2E 精简（3012→304 用例，浏览器回归移交第三方）：分片由 45 收缩为 10。
-// 0-5 flow（6 片）/ 6-7 smoke（2 片）/ 8-9 fullflow（2 片）。
-// 原 traversal/purchase/sales/scripts 等目录无 spec，分片随 spec 删除下线。
+// 2026-12-22 E2E 精简（浏览器回归移交第三方）：分片由 45 收缩为 11。
+// 0-5 flow（6 片）/ 6-7 smoke（2 片）/ 8-9 fullflow（2 片）/ 10 extras（1 片，
+// 门禁硬依赖框架契约锁 spec：敏感导出 fail-closed / 垂直越权 / 角色矩阵基线 / 报价发货文本锁）。
 export const E2E_SHARD_MATRIX = [
   { shard: 0, label: 'flow: e2e/flow(1/6)' },
   { shard: 1, label: 'flow: e2e/flow(2/6)' },
@@ -46,6 +46,7 @@ export const E2E_SHARD_MATRIX = [
   { shard: 7, label: 'smoke: e2e/smoke(2/2)' },
   { shard: 8, label: 'fullflow: e2e/fullflow(1/2)' },
   { shard: 9, label: 'fullflow: e2e/fullflow(2/2)' },
+  { shard: 10, label: 'extras: 框架契约锁 spec' },
 ];
 
 // 读取 workflow 文本并归一行尾：本地工作区（core.autocrlf）是 CRLF、CI 检出是 LF，
