@@ -29,7 +29,7 @@
           :disabled="selectedIds.length === 0"
           @click="handleBatchRead"
         >
-          批量已读（{{ selectedIds.length }}）
+          {{ t('notification.index.buttonBatchRead', { count: selectedIds.length }) }}
         </el-button>
         <el-button plain size="small" @click="openSettings">{{
           t('system.notification.title')
