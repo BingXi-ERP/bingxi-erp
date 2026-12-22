@@ -4334,9 +4334,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     # 审计的 cargo check --all-targets 与主构建同级重负载：裸跑 4 路（cargo 默认全核）
-    # 实测 runner 收到 shutdown 信号 exit 143。限 2 路 + 16GB swap，靠缓存复用依赖产物。
+    # 实测 runner 收到 shutdown 信号 exit 143。给 16GB swap + 3 路（与主构建同档），
+    # 靠缓存复用依赖产物，只重编本 crate。
     env:
-      CARGO_BUILD_JOBS: '2'
+      CARGO_BUILD_JOBS: '3'
     # Clippy 通过后跑：与 ci-lint-rust 同 tools/同 cargo- 缓存 key（含 backend/target），
     # 依赖 crate 不必重编，只有本 crate 因剥离 #![allow(dead_code)] 必须重编一次
     needs: [ci-info, ci-lint-rust]
