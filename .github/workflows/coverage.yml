@@ -106,6 +106,27 @@ jobs:
           # 覆盖率跑 cargo llvm-cov nextest 重编译+插桩，内存峰值高，用 7GB/单元（16GB→1 安全）
           mem_per_unit_gb: '7'
 
+      - name: 启用 16GB swap（插桩编译多路并行峰值兜底）
+        # llvm-cov 插桩是全量重编译（-C instrument-coverage 改变编译产物指纹，缓存全失效），
+        # 与 ci-build-test-artifacts 同级的内存重负载。16GB swap 计入 setup-rust 并行度探测
+        # （50% 折算，7GB/单元 → 3 路），吸收多路编译的短时峰值防 OOM/runner 失联。
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END{print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
+            exit 0
+          fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+          swapon --show
+
       - name: 安装 cargo-llvm-cov 与 cargo-nextest
         # 固定到与 ./.github/actions/setup-rust 内 sccache 安装同一版本（原为浮动 @v2）
         uses: taiki-e/install-action@0eee80d37f55e834144deec670972c19e81a85b0 # v2.56.0

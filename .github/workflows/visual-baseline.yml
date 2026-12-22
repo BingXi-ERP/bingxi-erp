@@ -66,6 +66,26 @@ jobs:
       - name: Setup Frontend
         uses: ./.github/actions/setup-frontend
 
+      - name: 启用 16GB swap（release 编译并行峰值兜底）
+        # release thin LTO 全量编译与 ci-build-rust 同级重负载。16GB swap 计入 setup-rust
+        # 并行度探测（50% 折算），吸收多路编译短时峰值防 OOM/runner 失联。
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END{print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
+            exit 0
+          fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+          swapon --show
+
       - name: 构建后端（release）
         working-directory: backend
         run: cargo build --release --bin server --bin bingxi

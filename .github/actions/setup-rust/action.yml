@@ -109,14 +109,23 @@ runs:
         esac
         MEM_TOTAL_KB=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
         MEM_AVAIL_KB=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+        # swap 是编译尖峰的缓冲垫：thin LTO 的内存峰值是短时尖峰而非稳态，
+        # 物理内存不够时溢出到 swap 可避免 OOM（swap 只在尖峰时被触及，稳态仍走物理内存，
+        # 性能损失有限）。按 50% 折算计入可用内存——swap 比物理内存慢一个数量级，
+        # 全额计入会把稳态也推到 swap 上、整体变慢，折半是"吸收尖峰不拖慢稳态"的平衡点。
+        SWAP_TOTAL_KB=$(awk '/^SwapTotal:/{print $2}' /proc/meminfo)
+        SWAP_FREE_KB=$(awk '/^SwapFree:/{print $2}' /proc/meminfo)
         CPU_CORES=$(nproc)
 
         MEM_TOTAL_GB=$(awk "BEGIN{printf \"%.1f\", ${MEM_TOTAL_KB}/1024/1024}")
         MEM_AVAIL_GB=$(awk "BEGIN{printf \"%.1f\", ${MEM_AVAIL_KB}/1024/1024}")
+        SWAP_EFFECTIVE_GB=$(awk "BEGIN{printf \"%.1f\", ${SWAP_FREE_KB}/1024/1024*0.5}")
 
         # 预留 1.5GB 给系统/服务，剩余按每单元峰值算最大可并行单元数（不设上限）
         # 系数由调用方传入：普通 job 默认 5GB，测试预编译 job 传 7GB（测试二进制编译峰值更高）
-        USABLE_GB=$(awk "BEGIN{mx=${MEM_AVAIL_KB}/1024/1024 - 1.5; if(mx<1) mx=1; printf \"%.1f\", mx}")
+        # 内存池 = 物理可用 + 50% swap：编译 job 均已启用 16GB swap（ci-cd.yml），
+        # 16GB runner 实测 (15.6-1.5+8)/7≈3 路、/5≈4 路；4 核 runner 受 CPU 维度封到 3 路。
+        USABLE_GB=$(awk "BEGIN{mx=${MEM_AVAIL_KB}/1024/1024 + ${SWAP_EFFECTIVE_GB} - 1.5; if(mx<1) mx=1; printf \"%.1f\", mx}")
         MEM_JOBS=$(awk "BEGIN{j=int(${USABLE_GB}/${MEM_UNIT_GB}); if(j<1) j=1; print j}")
 
         # CPU 维度：留 1 核给系统 IO，不封顶（runner 有多少核用多少）
@@ -129,7 +138,7 @@ runs:
           JOBS="$CPU_JOBS"
         fi
 
-        echo "::notice::内存 总=${MEM_TOTAL_GB}GB 可用=${MEM_AVAIL_GB}GB CPU=${CPU_CORES}核 → cargo 最大并行度=${JOBS}（内存维度=${MEM_JOBS}@${MEM_UNIT_GB}GB/单元 CPU维度=${CPU_JOBS}，均未封顶）"
+        echo "::notice::内存 总=${MEM_TOTAL_GB}GB 可用=${MEM_AVAIL_GB}GB swap计入=${SWAP_EFFECTIVE_GB}GB(50%折算) CPU=${CPU_CORES}核 → cargo 最大并行度=${JOBS}（内存维度=${MEM_JOBS}@${MEM_UNIT_GB}GB/单元 CPU维度=${CPU_JOBS}，均未封顶）"
 
         # 向后续步骤传环境变量是 composite action 的唯一通道，本位点的 zizmor github-env
         # 告警已在 .github/zizmor.yml 按行号登记豁免，理由与检测力自证见该文件与
