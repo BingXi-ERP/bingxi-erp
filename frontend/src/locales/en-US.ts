@@ -1084,8 +1084,10 @@ export default {
       orderNo: 'Order No.',
       customer: 'Customer',
       orderDate: 'Order Date',
+      requiredDate: 'Delivery Date',
       totalAmount: 'Order Amount',
       status: 'Status',
+      creator: 'Created By',
       mobileCardAria: 'Sales order mobile card list',
     },
     convert: {

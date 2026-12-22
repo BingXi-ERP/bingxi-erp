@@ -1076,8 +1076,10 @@ export default {
       orderNo: '订单号',
       customer: '客户',
       orderDate: '订单日期',
+      requiredDate: '交货日期',
       totalAmount: '订单金额',
       status: '状态',
+      creator: '创建人',
       mobileCardAria: '销售订单手机卡片列表',
     },
     convert: {
