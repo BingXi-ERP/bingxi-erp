@@ -347,13 +347,14 @@ test.describe.serial('P0 删除与停用：真实 UI 点击验证', () => {
     await page.waitForTimeout(2000);
     await page.reload();
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    // 软删除/停用后默认列表不再显示 inactive 客户（customer_ops/query.rs 的
+    // status=None 追加 ne(INACTIVE)），真值由下方详情端点回读 status 验证。
     const rowAfter = await findTableRow(page, customerName);
-    expect(rowAfter, `[P0-停用-客户] 停用后列表未找到自建客户 ${customerName}`).toBeTruthy();
-    const afterTag = await readStatusTag(rowAfter);
-    console.log(`[P0-停用-客户] ${customerName} 状态标签：${beforeTag} → ${afterTag}`);
-    expect(afterTag, `[P0-停用-客户] UI 停用后状态列应变更为"禁用"，实际="${afterTag}"`).toBe(
-      '禁用'
-    );
+    expect(
+      rowAfter,
+      `[P0-停用-客户] 停用后默认列表不应再显示 ${customerName}`
+    ).toBeNull();
+    console.log(`[P0-停用-客户] ${customerName} 停用后已从默认列表移除（原标签 ${beforeTag}）`);
 
     // 状态列文本只是前端渲染结果，库里真值另读一次：客户停用把 status 置为 inactive 并刷新
     // updated_at，行不会消失（详情端点不过滤 inactive），页面标签与后端状态词表必须同口径

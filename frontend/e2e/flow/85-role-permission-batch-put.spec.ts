@@ -494,9 +494,6 @@ test.describe('角色授权整批替换契约与权限目录词表化', () => {
       `权限目录应为裸数组，实际：${JSON.stringify(catalog).slice(0, 200)}`
     ).toBe(true);
     expect(catalog.length, '权限目录应非空，否则本页断言无意义').toBeGreaterThan(0);
-    const vocab = await apiCallRaw<string[]>(page, 'GET', '/data-permissions/resource-types');
-    expect(Array.isArray(vocab), '资源词表端点应返回裸数组').toBe(true);
-    const vocabSet = new Set(vocab);
 
     await page.goto(`${BASE_URL}/permissions`);
     await expect(
@@ -533,16 +530,12 @@ test.describe('角色授权整批替换契约与权限目录词表化', () => {
       expect(actionCell, `第 ${i} 行动作列不应显示原码 token`).not.toBe(token.action);
       // 取不到文案时 vue-i18n 会把键路径渲染到界面，这里同样判红
       expect(actionCell).not.toMatch(/^system\.permission\.action\./);
-      // 资源列：词表内 token 必须有标签；词表外必须原样显示原码，不得伪造中文名
-      if (vocabSet.has(token.resource_type)) {
-        expect(resourceCell, `词表内资源 ${token.resource_type} 应出可读标签`).not.toBe(
-          token.resource_type
-        );
-      } else {
-        expect(resourceCell, `词表外资源 ${token.resource_type} 应原样显示`).toBe(
-          token.resource_type
-        );
-      }
+      // 资源列：权限目录资源一律走注册表词条表（210 token 中英齐全），
+      // 任何一行仍显示原码即标签化未生效；不得渲染 i18n 键路径。
+      expect(resourceCell, `资源 ${token.resource_type} 应出可读标签`).not.toBe(
+        token.resource_type
+      );
+      expect(resourceCell).not.toMatch(/^system\.permission\.resource\./);
     }
   });
 });
