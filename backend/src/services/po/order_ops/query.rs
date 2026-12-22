@@ -36,6 +36,9 @@ impl PurchaseOrderService {
         // 裸整数常量在 Postgres 结果集里带 INT4 OID，而 DTO 字段是 Decimal(NUMERIC)，
         // 解码期会因 INT4 与 Option<Decimal> 不匹配抛 500（CI #4653）；显式 CAST 令列 OID
         // 为 numeric，与 FromQueryResult 期望类型同源，勿改回整数字面量。
+        // 明细必须按 line_no 升序返回：Postgres 无 ORDER BY 时行序不确定，并发写入下
+        // 按 items[i] 对齐提交行的金额账用例会读到串位数量（#1571 联动 E2E 95-03：
+        // 提交 10/4，回读第 1 行得 4.0000）。
         let items = purchase_order_item::Entity::find()
             .column_as(product::Column::Code, "material_code")
             .column_as(product::Column::Name, "material_name")
@@ -46,6 +49,7 @@ impl PurchaseOrderService {
                 purchase_order_item::Relation::Product.def(),
             )
             .filter(purchase_order_item::Column::OrderId.eq(order_id))
+            .order_by(purchase_order_item::Column::LineNo, sea_orm::Order::Asc)
             .into_model::<PurchaseOrderItemDto>()
             .all(&*self.db)
             .await?;
