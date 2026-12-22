@@ -20,6 +20,7 @@ pub mod delivery_tolerance;
 pub mod error;
 // 批次 348 v12 复审 P2-2：fabric_five_dimension 模块已删除（死代码，仅被已删除的 five_dimension_query_service 引用）
 pub mod incoterms;
+pub mod locale;
 pub mod password_validator;
 pub mod payment_channel_crypto;
 pub mod path_utils;

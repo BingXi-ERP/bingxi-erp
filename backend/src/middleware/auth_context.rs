@@ -4,6 +4,7 @@
 
 use crate::services::auth_service::AppClaims;
 use crate::utils::error::{CODE_FORBIDDEN, CODE_UNAUTHORIZED};
+use crate::utils::locale::{accept_language_locale, missing_auth_message};
 use crate::utils::response::unified_error_response;
 use axum::{
     extract::FromRequestParts,
@@ -224,11 +225,12 @@ where
     type Rejection = AuthRejection;
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        let locale = accept_language_locale(&parts.headers);
         parts
             .extensions
             .get::<AuthContext>()
             .cloned()
-            .ok_or(AuthRejection::unauthorized("未授权：缺少认证信息"))
+            .ok_or(AuthRejection::unauthorized(missing_auth_message(locale)))
     }
 }
 
