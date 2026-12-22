@@ -19,8 +19,6 @@
 .github/workflows/ci-cd.yml|3:28|SC2086
 .github/workflows/ci-cd.yml|3:30|SC2086
 .github/workflows/ci-cd.yml|44:6|SC2086
-.github/workflows/ci-cd.yml|46:3|SC2317
-.github/workflows/ci-cd.yml|47:3|SC2317
 .github/workflows/ci-cd.yml|4:30|SC2086
 .github/workflows/ci-cd.yml|50:6|SC2086
 .github/workflows/ci-cd.yml|55:3|SC2329

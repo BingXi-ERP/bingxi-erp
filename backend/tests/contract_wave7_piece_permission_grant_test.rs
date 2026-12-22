@@ -605,26 +605,22 @@ fn e2e_seed_pieces_roles_are_subset_of_backend_channels() {
 
 /// 黑名单对照靶子用途锁：例外的存在必须同时被 init 矩阵、e2e SEED 与 33b 用例三方消费，
 /// 且不得扩散到其它角色——防"以例外为名把越权面放大"或"例外单方面消失导致 33b 假绿"。
+// 33b-role-blacklist.spec.ts 已随 E2E 精简下线（2026-12-22），原「三方通道锁」判据
+// 失去消费方；矩阵与 SEED 侧的靶子范围断言保留，spec 侧断言随文件删除一并失效。
 #[test]
-fn blacklist_print_probe_is_scoped_and_consumed() {
-    let spec_src =
-        include_str!("../../frontend/e2e/flow/33b-role-blacklist.spec.ts").replace('\r', "");
+fn blacklist_print_probe_is_scoped() {
     let matrix_print = matrix_roles_with(&code_only(&matrix_src()), "print");
     let seed_print = e2e_seed_roles_with("'pieces:print'");
     for role in PRINT_BLACKLIST_PROBE_ROLES {
         assert!(
             matrix_print.iter().any(|r| r == role),
-            "黑名单对照靶子 {role} 不在 init 矩阵中：33b 持码负例会退化成无码 403 假绿"
+            "黑名单对照靶子 {role} 不在 init 矩阵中"
         );
         assert!(
             seed_print.iter().any(|r| r == role),
-            "黑名单对照靶子 {role} 不在 e2e SEED 补授映射中：CI 库不会真实持有打印键"
+            "黑名单对照靶子 {role} 不在 e2e SEED 补授映射中"
         );
     }
-    assert!(
-        spec_src.contains("黑名单") && spec_src.contains("pieces"),
-        "33b 用例不再消费打印黑名单靶子：例外失去用途，必须从三通道判据中移除"
-    );
     let extras = matrix_print
         .iter()
         .filter(|r| !PRINT_BLACKLIST_PROBE_ROLES.contains(&r.as_str()))
