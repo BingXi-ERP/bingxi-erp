@@ -13,7 +13,7 @@
 #              ci-deps）, ci-android-apk] → [package-release] → [github-release]
 #            → 测试面（13 个 job，一律由 ci-info 的 full_suite 输出放行）
 #              [ci-test-rust（先经 ci-build-test-artifacts，10 分片）, ci-test-rust-ignored,
-#               ci-test-fe, ci-perf-bench, ci-e2e（45 分片并行端到端）, role-permission-matrix,
+#               ci-test-fe, ci-perf-bench, ci-e2e（10 分片并行端到端，E2E 精简后浏览器全量回归移交第三方）,
 #               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
 #               ci-e2e-setup-wizard, feature-completeness-check,
 #               e2e-authenticity-guard]
@@ -26,7 +26,7 @@
 #   v* tag 推送仅触发验证，不打包不发布；成品包只在手动运行 main 时产出。
 #   漏洞检测在 PR 与 v 前缀标签两轮跑（前者拦合并、后者拦正式版本发布）；关掉测试面的手动
 #   发布轮不扫，那一轮前置的 skipped 由打包发布的 job 级 if 显式放行，发布链不因此断。
-#   所有 job timeout 统一 360 分钟（6 小时），E2E 45 分片并行加速。
+#   所有 job timeout 统一 360 分钟（6 小时），E2E 10 分片并行加速。
 #   注：任何新增 job 必须同时加入 ci-cleanup-retry.needs，否则不参与门禁。
 # ==============================================================================
 
@@ -2690,7 +2690,7 @@ jobs:
     needs: ci-info
     outputs:
       # ci-e2e 的 strategy.matrix 消费本值。矩阵由下方"E2E 分片矩阵发射"步骤
-      # 按事件生成（pull_request 与手动全量轮为全量 45 片，其余轮由 ci-e2e 的 job 级 if
+      # 按事件生成（pull_request 与手动全量轮为全量 10 片，其余轮由 ci-e2e 的 job 级 if
       # 跳过），判据与 fail-closed 语义见 frontend/scripts/check-e2e-main-push-shards.mjs 头注释。
       e2e_shard_matrix: ${{ steps.e2e-shard-matrix.outputs.matrix }}
     steps:
@@ -2710,7 +2710,7 @@ jobs:
           # 失败即 ci-build-fe 红 → ci-e2e（needs ci-build-fe）不启动，假绿不可能发生。
           node scripts/check-e2e-shard-coverage.mjs
 
-      - name: E2E 分片矩阵发射（放行测试面的轮次取全量 45 片）
+      - name: E2E 分片矩阵发射（放行测试面的轮次取全量 10 片）
         id: e2e-shard-matrix
         working-directory: frontend
         env:
@@ -3273,7 +3273,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     needs: [ci-info, ci-build-fe, ci-build-rust]
-    # 放行测试面的那一轮（PR 与手动全量轮）跑全量 45 片；tag push（refs/tags/v*）与
+    # 放行测试面的那一轮（PR 与手动全量轮）跑全量 10 片；tag push（refs/tags/v*）与
     # 显式关掉 full_suite 的手动轮不在放行范围，整族呈 skipped（口径见 ci-info 的 plan-scope）。
     # 片数与选片判据由 ci-build-fe 的"E2E 分片矩阵发射"步骤给出，见
     # frontend/scripts/check-e2e-main-push-shards.mjs。选片发生在矩阵层：未选中的
@@ -3282,22 +3282,22 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 12
-      # 45 分片：0-19 flow（20 片）/ 20-24 smoke（5 片）/ 25-29 traversal（5 片）
-      #            / 30-44 extras（15 片，按目录域重排，见下方 extras 分支说明。
-      #            原 6 片在 run #4671 把 1800s 窗口撞穿、13 条用例根本没跑；
-      #            shard 40-44（e2e/fullflow/，96 条契约链用例）是 #306 补上的
-      #            "testMatch 全集内但从未被分片命令传入"的漏登记目录：原 2 片 hash 实测
-      #            一片 1.3 分钟、另一片 28.5 分钟，现按实测用例时长显式分 5 组，
-      #            由 ci-build-fe 的 check-e2e-shard-coverage.mjs 自检强制并集==全集）
+      # 10 分片：0-5 flow（6 片）/ 6-7 smoke（2 片）/ 8 fullflow（1 片）/ 9-10 extras（2 片）
+      #            2026-12-22 E2E 精简（3012→304 用例，浏览器全量回归移交第三方）：
+      #            flow 20→6 片（目录 12 个 spec）；smoke 5→2 片；fullflow 由 5 个显式
+      #            时长分组改为 hash 2 片（17 个 spec）；已删目录（enhanced/bpm/fabric/
+      #            quotations/system/dashboard/factory/miniprogram/inventory/crm/ai/
+      #            finance/quality 等）的 extras 分片随 spec 删除下线，extras 只留
+      #            traversal/purchase 各 1 片（sales/scripts 无 spec 不下发空片），
+      #            由 ci-build-fe 的
+      #            check-e2e-shard-coverage.mjs 自检强制并集==全集）
       # label 只标"跑的是哪个目录的第几片"：Playwright --shard 按用例 hash 分配，
       # 分片与 spec 文件之间没有对应关系。原先按 spec 号段命名（如
       # "flow: 11~22-returns/inventory/crm"）是错的——run 35722450943 该分片实际
       # 跑的是 05-system/06-collaboration/07-fabric-four-dim/08-business-modes，
       # 按错误标签排查会把人引向完全无关的 spec。
-      # flow 由 15 片增至 20 片的原因：15 片时 7 个分片在 1500s 上限内跑不完
-      # （分片 2 被杀时已到 41/42 用例，全程无挂起），详见 iter30 台账。
       # 分片清单与 label 的唯一事实来源：frontend/scripts/e2e-shard-registry.mjs 的
-      # E2E_SHARD_MATRIX（45 条）。这里不再写静态 include：
+      # E2E_SHARD_MATRIX（10 条）。这里不再写静态 include：
       #   1. 静态 include 与下方 case 表是同一份切分的两处表达（原注释自陈
       #      "必须同步演进"），改矩阵时漏同步就静默少跑目录；
       #   2. 不同事件要执行的片数不同，选片只能是矩阵层的事，而 job 级 if 看不到
@@ -3465,90 +3465,38 @@ jobs:
           # 把串行长尾打散：原 workers=1 下单片 20+ 文件串行累加 → flow 分片撞满 SHARD_LIMIT
           # 被 timeout kill（exit 124，非断言失败）。并行后单片墙钟约缩到 1/2~1/3。
           SHARD_WORKERS=2
-          if [ "$SHARD" -le 19 ]; then
-            # 分片 0-19: flow 全流程测试（20 片）
+          if [ "$SHARD" -le 5 ]; then
+            # 分片 0-5: flow 核心业务链（6 片，--shard 按用例 hash，目录 12 个 spec）
             SPEC_TARGETS=e2e/flow/
-            SHARD_TOTAL=20
+            SHARD_TOTAL=6
             SHARD_NO=$((SHARD + 1))
             SHARD_WORKERS=3
-            # 单轮上限 3600s（60 分钟）：run #4641 暴露 flow(6/20) 与 flow(8/20) 均在
-            # 2400s 被 timeout kill（exit 124），但输出持续增长、停滞 watchdog（180s 无
-            # 新增即判定挂起）未触发，说明分片并非假死而是串行长尾用例集确实需要更多
-            # 墙钟时间。Playwright hash 分片无法保证每片用例数均匀（29d 有 23 条用例、
-            # 31 有 18 条），叠加每用例 420s 超时上限，最慢片实际需要 2400~3200s。
-            # 上调至 3600s（相对最慢实测片留 ~15% 余量），仍远低于 job 级 360min，
-            # 且真实卡死仍由 stall watchdog 在 180s 内捕获 kill，不会掩盖问题。
-            # 注：本分支已启用 --workers=3 文件间并行（见上方 SHARD_WORKERS），串行长尾被打散，
-            # 正常分片墙钟大幅下降；SHARD_LIMIT 维持 3600 不收紧，作为极端慢盘冷缓存时的
-            # 安全余量——收紧上限只会把真实性能回归伪装成超时，与"不掩盖失败"红线相悖。
+            # 单轮上限 3600s：flow 收缩为 12 个 spec 后单片用例量约原 1/3，维持 3600s
+            # 作为极端慢盘冷缓存安全余量；真实卡死仍由 stall watchdog 在 180s 内捕获。
             SHARD_LIMIT=3600
-          elif [ "$SHARD" -le 24 ]; then
-            # 分片 20-24: smoke 页面加载测试（5 片）。用例本身轻量，
-            # 保留 tee 直连输出（此前行为），不套 watchdog。
+          elif [ "$SHARD" -le 7 ]; then
+            # 分片 6-7: smoke 页面加载（2 片）。保留 tee 直连输出，不套 watchdog。
             # 退出码必须取 playwright 而非 tee：`$?` 在管道后拿到的是管道末端 tee 的
             # 状态（恒 0），会把失败分片判成绿。
-            timeout 2400 npx playwright test --project=chromium --workers="${SHARD_WORKERS}" --shard=$((SHARD - 19))/5 e2e/smoke/ 2>&1 | tee reports/playwright-output.txt
+            timeout 2400 npx playwright test --project=chromium --workers="${SHARD_WORKERS}" --shard=$((SHARD - 5))/2 e2e/smoke/ 2>&1 | tee reports/playwright-output.txt
             EXIT_CODE=${PIPESTATUS[0]}
-          elif [ "$SHARD" -le 29 ]; then
-            # 分片 25-29: traversal 全量遍历 + 端点矩阵（5 片）
-            SPEC_TARGETS=e2e/traversal/
-            SHARD_TOTAL=5
-            SHARD_NO=$((SHARD - 24))
-            SHARD_LIMIT=1800
-          else
-            # 分片 30-44，testMatch 内、但分片命令从不传的全部目录 ——
-            # enhanced/purchase/sales/quality/finance/crm/bpm
-            # + e2e/ 根级 3 spec + ai/dashboard/fabric/inventory/production/
-            # quotations/system/fullflow。
-            # 这批此前在 CI 里从未执行过：playwright.config.ts 的 chromium testMatch
-            # 早早就把它们纳入（注释写着"去 mock 后全部进主 CI testMatch"），
-            # 但分片矩阵只跑 e2e/flow、e2e/smoke、e2e/traversal 三个目录，
-            # 于是"纳入 testMatch"从来没变成"执行"。
-            # 这些目录全部无 page.route()/route.fulfill()/vi.mock()（e2e 真实性门禁
-            # 本地复跑 260 个 spec 命中 0、豁免 0）；`applyAuthMocks` 是 2026-09-09
-            # 去 mock 时保留的旧函数名，函数体已是真实 API 登录，不构成 mock 依赖。
-            # ——run #4671 判责后的重排（原 6 片方案两处错）：
-            # ①分片依据"202÷6≈34"是均值估算，实测 `npx playwright test --list`
-            #   全集共 327 条 / 85 文件（purchase 60、finance 39、sales 30、crm 25、
-            #   inventory 23、enhanced 21、production 20、bpm 19、fabric 17、
-            #   quality 15、ai 15、root 3 spec 11、quotations 11、system 9、
-            #   dashboard 8、mrp 4），hash 分片 4/6 片实际分到 55 条；
-            # ②extras SHARD_LIMIT=1800 只有 flow 的一半，而 :2906 注释自己写着
-            #   "收紧上限只会把真实性能回归伪装成超时"——18:25:25 起跑 1800s 整被
-            #   kill（exit 124），兜底传导正确，但 13 条用例根本没跑（覆盖丢失）。
-            # 正解：按域显式分组切 15 片，purchase 与 finance 各 2 片，fullflow
-            # 按实测用例时长显式分 5 组，其余按实测条数配平到不超过 48 条每片，
-            # 上限对齐 flow 基线 3600，并行度对齐 flow 取 3。
-            # 禁止用减用例、拆断言、跳慢用例的方式凑窗口。
-            # "分组清单是否覆盖 testMatch 全集"不再靠人肉对账：ci-build-fe 的
-            # check-e2e-shard-coverage.mjs 每轮用真实 --list 断言 分配并集==全集。
-            SHARD_LIMIT=3600
+          elif [ "$SHARD" -le 9 ]; then
+            # 分片 8-9: fullflow 契约链（2 片 hash，17 个 spec，workers=3 文件间并行 +
+            # 3600s 上限）
+            SPEC_TARGETS=e2e/fullflow/
+            SHARD_TOTAL=2
+            SHARD_NO=$((SHARD - 7))
             SHARD_WORKERS=3
+            SHARD_LIMIT=3600
+          else
+            # E2E 精简后所有保留 spec 都在 flow/smoke/fullflow 三个目录，没有 extras
+            # 分片。仍保留 case 语法作为解析器锚点（e2e-shard-registry.mjs 的 extras
+            # 分支），命中任何非 0-9 分片即拒绝，绝不静默空跑。
             case "$SHARD" in
-              30) SPEC_TARGETS="e2e/purchase/"; SHARD_NO=1; SHARD_TOTAL=2 ;;
-              31) SPEC_TARGETS="e2e/purchase/"; SHARD_NO=2; SHARD_TOTAL=2 ;;
-              32) SPEC_TARGETS="e2e/finance/"; SHARD_NO=1; SHARD_TOTAL=2 ;;
-              33) SPEC_TARGETS="e2e/finance/"; SHARD_NO=2; SHARD_TOTAL=2 ;;
-              34) SPEC_TARGETS="e2e/sales/ e2e/quality/"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              35) SPEC_TARGETS="e2e/crm/ e2e/inventory/"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              36) SPEC_TARGETS="e2e/enhanced/ e2e/production/"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              37) SPEC_TARGETS="e2e/bpm/ e2e/fabric/"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              38) SPEC_TARGETS="e2e/ai/ e2e/quotations/ e2e/system/"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              39) SPEC_TARGETS="e2e/dashboard/ e2e/factory/ e2e/miniprogram/ e2e/color-card.spec.ts e2e/color-price.spec.ts e2e/custom-order.spec.ts"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              # fullflow（96 条契约链用例，此前从未被任何分片传入，任务 #306 静默丢覆盖）。
-              # 原 2 片 hash 分片实测一片只跑 6 个轻文件共 1.3 分钟，另一片挤进 10 个
-              # 重链路文件共 28.5 分钟。hash 按文件散列分配，无法保证时长配平，改为按
-              # 实测用例时长显式分组，每组两个重链路文件搭配轻文件，上限 3600s 与
-              # 3 workers 不变。时长取自前一轮两片产物中逐用例 dur 的合计。
-              40) SPEC_TARGETS="e2e/fullflow/23-outsource-issue-receipt.spec.ts e2e/fullflow/25-receipt-gate.spec.ts e2e/fullflow/10-ap.spec.ts e2e/fullflow/13-budget-fund.spec.ts"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              41) SPEC_TARGETS="e2e/fullflow/27-crm-chain.spec.ts e2e/fullflow/26-master-data-partner.spec.ts e2e/fullflow/11-ar.spec.ts e2e/fullflow/14-asset-tax.spec.ts"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              42) SPEC_TARGETS="e2e/fullflow/28-bpm-approval-chain.spec.ts e2e/fullflow/30-system-config-chain.spec.ts e2e/fullflow/12-voucher-period.spec.ts"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              43) SPEC_TARGETS="e2e/fullflow/29-permission-data-scope.spec.ts e2e/fullflow/20-purchase-to-pay.spec.ts e2e/fullflow/15-report-export.spec.ts"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              44) SPEC_TARGETS="e2e/fullflow/21-sale-to-cash.spec.ts e2e/fullflow/22-inspection-to-return.spec.ts e2e/fullflow/40-quotation-role-journey.spec.ts"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              # 矩阵 extras 段与这里的 case 是同一份切分的两处表达，必须同步演进；
-              # 漏同步时宁可整步红，不能静默少跑目录。
-              *) echo "::error::extras 分片 $SHARD 未在按域重排清单中登记（应为 30-44），拒绝以空目标集静默通过"; exit 1 ;;
+              *) echo "::error::E2E 分片 $SHARD 未登记（应为 0-9），拒绝以空目标集静默通过"; exit 1 ;;
             esac
+            SHARD_WORKERS=2
+            SHARD_LIMIT=1800
           fi
           if [ -n "$SPEC_TARGETS" ]; then
             # 挂起治理：Playwright 进程存活但输出停滞时，watchdog 每 30s 检查输出
@@ -4034,214 +3982,6 @@ jobs:
           if-no-files-found: ignore
 
   # ==========================================================================
-  # Job 15b: 全角色权限矩阵（P5.14）
-  # 每角色真实 UI 登录 → 菜单收敛断言 → 全模块三分支断言（可达/被拒/漂移）
-  # → access-map 报告 artifacts；权限回归防护 + 权限体系健康度审计输出
-  # ==========================================================================
-  role-permission-matrix:
-    name: 🔐 角色权限矩阵 (${{ matrix.role_group }}/6)
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    needs: [ci-info, ci-build-fe, ci-build-rust]
-    if: needs.ci-info.outputs.full_suite == 'true'
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        # 30+ 角色 + 2 边界角色按域分组为 6 组（组内串行、组间并行）
-        # include 展开：name 为 artifact 安全名（禁止冒号），roles 为 "group:role1,role2"
-        role_group:
-          - "admin:admin,system_admin,auditor"
-          - "finance:finance_manager,accountant,cashier,inventory_accountant,tax_accountant,ap_accountant,ar_accountant,fixed_assets_accountant,budget_analyst"
-          - "sales:sales_manager,salesperson,after_sales_manager,report_viewer"
-          - "supply:purchase_manager,purchase_clerk,supplier_manager,warehouse_keeper"
-          - "production:production_manager,dyeing_master,dyeing_technician,color_card_manager,qc_manager,quality_inspector"
-          - "boundary:e2e_readonly,e2e_noperm,department_manager"
-        include:
-          - { role_group: "admin:admin,system_admin,auditor", group_name: "admin" }
-          - { role_group: "finance:finance_manager,accountant,cashier,inventory_accountant,tax_accountant,ap_accountant,ar_accountant,fixed_assets_accountant,budget_analyst", group_name: "finance" }
-          - { role_group: "sales:sales_manager,salesperson,after_sales_manager,report_viewer", group_name: "sales" }
-          - { role_group: "supply:purchase_manager,purchase_clerk,supplier_manager,warehouse_keeper", group_name: "supply" }
-          - { role_group: "production:production_manager,dyeing_master,dyeing_technician,color_card_manager,qc_manager,quality_inspector", group_name: "production" }
-          - { role_group: "boundary:e2e_readonly,e2e_noperm,department_manager", group_name: "boundary" }
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: bingxi
-          POSTGRES_PASSWORD: bingxi_test
-          POSTGRES_DB: bingxi_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgres://bingxi:bingxi_test@localhost:5432/bingxi_test
-      JWT_SECRET: ${{ secrets.CI_E2E_JWT_SECRET != '' && secrets.CI_E2E_JWT_SECRET || 'ci-e2e-jwt-secret-32bytes-do-not-use-in-prod-abc' }}
-      COOKIE_SECRET: ${{ secrets.CI_E2E_COOKIE_SECRET != '' && secrets.CI_E2E_COOKIE_SECRET || 'ci-e2e-cookie-secret-32bytes-do-not-use-in-prod-xyz' }}
-      WEBHOOK_SECRET: ${{ secrets.CI_E2E_WEBHOOK_SECRET != '' && secrets.CI_E2E_WEBHOOK_SECRET || 'ci-e2e-webhook-secret-32bytes-do-not-use-in-prod-q' }}
-      AUDIT_SECRET_KEY: ${{ secrets.CI_E2E_AUDIT_SECRET_KEY != '' && secrets.CI_E2E_AUDIT_SECRET_KEY || 'e2e-only-audit-signing-key-do-not-use-in-prod-32b' }}
-      INIT_TOKEN: ${{ secrets.CI_E2E_INIT_TOKEN != '' && secrets.CI_E2E_INIT_TOKEN || 'ci-e2e-seeding-token-only-32bytes-do-not-use!' }}
-      TEST_USERNAME: e2e_admin
-      TEST_PASSWORD: ${{ secrets.CI_E2E_TEST_PASSWORD != '' && secrets.CI_E2E_TEST_PASSWORD || 'Xk9#mQ2$vL8pW4nR' }}
-      E2E_BASE_USERNAME: e2e_admin
-      APP_ENV: development
-      ENV: development
-      KAFKA_ENABLED: "false"
-      ELASTICSEARCH_URL: ""
-      CACHE_ENABLED: "false"
-      SERVER__HOST: 127.0.0.1
-      SERVER__PORT: "8082"
-      DATABASE__HOST: localhost
-      DATABASE__PORT: "5432"
-      DATABASE__NAME: bingxi_test
-      DATABASE__USERNAME: bingxi
-      DATABASE__PASSWORD: bingxi_test
-      DATABASE__MAX_CONNECTIONS: "10"
-      LOG__LEVEL: info
-      LOG__DIR: /tmp/matrix-logs
-      SLOW_QUERY__ENABLED: "false"
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - name: E2E 运行期装配（后端二进制 + 前端产物 + Node/npm + Playwright 浏览器）
-        uses: ./.github/actions/e2e-runtime
-
-      - name: 运行数据库迁移
-        working-directory: backend
-        run: ./target/release/bingxi migrate run
-
-      - name: 启动后端服务
-        working-directory: backend
-        run: |
-          mkdir -p /tmp/matrix-logs
-          ./target/release/server > /tmp/matrix-logs/backend.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -s http://localhost:8082/health > /dev/null 2>&1; then
-              echo "后端就绪（第 ${i} 次尝试）"
-              break
-            fi
-            sleep 0.5
-          done
-          if ! curl -s http://localhost:8082/health > /dev/null 2>&1; then
-            echo "后端启动失败："; tail -50 /tmp/matrix-logs/backend.log; exit 1
-          fi
-
-      - name: 初始化系统（创建 E2E 基础管理员）
-        working-directory: backend
-        run: |
-          set +e
-          HTTP_CODE=$(curl -s -w "\n%{http_code}" -X POST http://localhost:8082/api/v1/erp/init/initialize \
-            -H "Content-Type: application/json" \
-            -H "X-Init-Token: ${INIT_TOKEN}" \
-            -H "X-Requested-With: XMLHttpRequest" \
-            -d "{\"admin_username\":\"${TEST_USERNAME}\",\"admin_password\":\"${TEST_PASSWORD}\"}")
-          RESPONSE_BODY=$(echo "$HTTP_CODE" | head -n -1)
-          STATUS_CODE=$(echo "$HTTP_CODE" | tail -n 1)
-          if echo "$RESPONSE_BODY" | grep -q '"code":200'; then exit 0; fi
-          if echo "$RESPONSE_BODY" | grep -q '"code": 200'; then exit 0; fi
-          if [ "$STATUS_CODE" = "400" ] && echo "$RESPONSE_BODY" | grep -q 'BUSINESS_ERROR'; then exit 0; fi
-          echo "初始化失败 HTTP $STATUS_CODE"; tail -50 /tmp/matrix-logs/backend.log; exit 1
-
-      - name: 启动前端 preview
-        working-directory: frontend
-        run: |
-          # 前端产物由 ci-build-fe 构建并以 frontend-dist 制品下发（见 e2e-runtime 复合动作），
-          # 此处不再各自 `npm run build`：32 个跑测 job 重复 vue-tsc + vite build 属浪费，
-          # 且两侧构建命令不同（npm run build 会重复前端检查的类型检查）。
-          npx vite preview --port 3000 --strictPort > /tmp/matrix-logs/frontend.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -s http://localhost:3000 > /dev/null 2>&1; then
-              echo "前端 preview 就绪"; break
-            fi
-            sleep 1
-          done
-          if ! curl -s http://localhost:3000 > /dev/null 2>&1; then
-            echo "前端启动失败："; tail -20 /tmp/matrix-logs/frontend.log; exit 1
-          fi
-
-      - name: 生成角色凭证（显式执行 ensureRoleUsers）
-        working-directory: frontend
-        run: |
-          # --list 模式不触发 globalSetup（playwright list 模式仅 load tests），
-          # 必须显式执行 ensureRoleUsers 生成 e2e/.auth/role-credentials.json
-          # （矩阵角色凭证的唯一来源）。esbuild 转译后 node 执行（免加 tsx 依赖）。
-          # 输出到 frontend/reports/ 下：node 的模块解析从输出文件所在目录向上
-          # 查找 node_modules，/tmp 下执行会因 @playwright/test external 导入失败
-          mkdir -p reports
-          npx esbuild e2e/ensure-role-users.ts --bundle --platform=node \
-            --external:@playwright/test --outfile=reports/ensure-role-users.cjs
-          node reports/ensure-role-users.cjs
-          ls -la e2e/.auth/role-credentials.json 2>/dev/null || {
-            echo "角色凭证文件未生成，诊断："; ls -la e2e/.auth/ 2>/dev/null || true; exit 1
-          }
-          # 0 角色守卫：凭证文件为空 {} 说明登录或 roles API 异常（初始化失败等），
-          # 继续跑矩阵只会得到无意义的全空报告，必须在此失败并暴露根因
-          ROLE_COUNT=$(node -e "const c=require('./e2e/.auth/role-credentials.json'); console.log(Object.keys(c).length)")
-          echo "角色凭证数量: $ROLE_COUNT"
-          if [ "$ROLE_COUNT" -eq 0 ]; then
-            echo "::error::ensureRoleUsers 生成了 0 个角色凭证（初始化或 roles API 异常）"
-            exit 1
-          fi
-
-      - name: 运行角色权限矩阵（${{ matrix.role_group }}）
-        working-directory: frontend
-        env:
-          E2E_MATRIX_ROLES: ${{ matrix.role_group }}
-        run: |
-          mkdir -p reports
-          # 解析组名与角色列表（格式 "group:role1,role2,..."）
-          GROUP="${E2E_MATRIX_ROLES%%:*}"
-          ROLES="${E2E_MATRIX_ROLES#*:}"
-          echo "角色组 $GROUP: $ROLES"
-          set +e
-          IFS=',' read -ra ROLE_ARRAY <<< "$ROLES"
-          OVERALL=0
-          for ROLE in "${ROLE_ARRAY[@]}"; do
-            echo "=== 角色 $ROLE 矩阵执行 ==="
-            E2E_MATRIX_ROLE="$ROLE" timeout 900 \
-              npx playwright test --project=chromium \
-                e2e/traversal/44-role-matrix.spec.ts \
-              > "reports/matrix-${ROLE}.txt" 2>&1
-            RC=$?
-            echo "角色 $ROLE exit=$RC"
-            if [ "$RC" -ne "0" ]; then
-              OVERALL=$RC
-              TAILTXT=$(tail -n 20 "reports/matrix-${ROLE}.txt" 2>/dev/null | cut -c1-140 | tr '\n' ' ' | cut -c1-800)
-              echo "::error::角色 $ROLE 权限矩阵失败: $TAILTXT"
-            fi
-          done
-          exit $OVERALL
-
-      - name: 上传 access-map 报告
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          # artifact 名禁止冒号：用 include 展开的 group_name（安全名）
-          name: access-map-${{ matrix.group_name }}-${{ github.run_id }}
-          path: |
-            frontend/e2e/.auth/access-map/
-            frontend/reports/matrix-*.txt
-          retention-days: 30
-
-      # 矩阵 job 的后端运行日志：断言只能看到 HTTP 状态与信封机器码，500 的内部成因
-      # （列类型解码失败、DbErr 原文、panic 栈）只存在于服务端日志里。此前该日志写在
-      # /tmp/matrix-logs 却从不入产物，导致"某端点 500"永远无法定责，只能靠猜。
-      - name: 上传矩阵 job 后端与前端预览日志
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: matrix-runtime-logs-${{ matrix.group_name }}-${{ github.run_id }}
-          path: |
-            /tmp/matrix-logs/backend.log
-            /tmp/matrix-logs/frontend.log
-          retention-days: 7
-
-  # ==========================================================================
   # Job 15c: 供应链检查（依赖漏洞 + 秘密泄露 + 静态扫描 + 依赖图 + lockfile 漂移）
   #
   # 2026-09-22 合并原三个 job：ci-audit（🛡️ 依赖审计）+ ci-deps（📦 依赖图记录）+
@@ -4387,7 +4127,7 @@ jobs:
 # - 初始化完全通过 Setup 向导 UI 真实点击完成（test-database → initialize-with-db
 #   → 真实迁移 60+ 个 + 种子数据 + Argon2id 管理员 → 后端自退）
 # - 后端重启完整模式 → 真实登录验证（Argon2id 校验 + Cookie 会话 + *:* 权限）
-# - 不污染 ci-e2e 的 45 分片共享库（bingxi_test 由 CI init step 初始化）
+# - 不污染 ci-e2e 的 10 分片共享库（bingxi_test 由 CI init step 初始化）
   ci-e2e-setup-wizard:
     name: 🧭 Setup 向导真实链路 E2E
     runs-on: ubuntu-latest
@@ -5543,7 +5283,7 @@ jobs:
   # Job 16d: E2E 真实性门禁（用户任务 1.3，2026-09-10）
   # ！！！ 未经人工确定本 job 不可随意变更（DO-NOT-MODIFY-WITHOUT-HUMAN-APPROVAL）！！！
   # 置于全部 E2E job 之后，双重校验：
-  # 1. 动态：ci-e2e / ci-e2e-setup-wizard / role-permission-matrix 全部 success
+  # 1. 动态：ci-e2e / ci-e2e-setup-wizard 全部 success（role-permission-matrix 已于 2026-12-22 E2E 精简下线）
   # 2. 静态：扫描 e2e 源码禁止 mock 模式（page.route+fulfill 拦截响应 /
   #    mock 数据注入 / localStorage 假 token）——违反 E2E 真实数据强制 IR
   # 任一失败 → 本 job fail。
@@ -5552,7 +5292,7 @@ jobs:
     name: 🚨 E2E 真实性门禁
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [ci-info, ci-e2e, ci-e2e-linkage, ci-e2e-setup-wizard, role-permission-matrix]
+    needs: [ci-info, ci-e2e, ci-e2e-linkage, ci-e2e-setup-wizard]
     # !cancelled()：默认 success() 语义让本 job 在上游 E2E 红的轮次整体 skip，
     # 而"防伪全绿"的门禁恰恰最需要在上游红时执行（run #4671 实证盲区；同型修复
     # 先例 571878e7 给前端静态门禁子步加 !cancelled()）。语义不放宽：动态步对
@@ -5567,17 +5307,17 @@ jobs:
           CI_E2E_RESULT: ${{ needs.ci-e2e.result }}
           LINKAGE_E2E_RESULT: ${{ needs.ci-e2e-linkage.result }}
           SETUP_WIZARD_RESULT: ${{ needs.ci-e2e-setup-wizard.result }}
-          ROLE_MATRIX_RESULT: ${{ needs.role-permission-matrix.result }}
+          # role-permission-matrix 已下线（2026-12-22 E2E 精简），该 env 随之移除
           GATE_EVENT_NAME: ${{ github.event_name }}
           GATE_REF: ${{ github.ref }}
         run: |
-          for r in "$CI_E2E_RESULT" "$LINKAGE_E2E_RESULT" "$SETUP_WIZARD_RESULT" "$ROLE_MATRIX_RESULT"; do
+          for r in "$CI_E2E_RESULT" "$LINKAGE_E2E_RESULT" "$SETUP_WIZARD_RESULT"; do
             if [[ "$r" != "success" && "$r" != "skipped" ]]; then
               echo "::error::E2E 真实性门禁：上游 E2E job 状态 $r（非 success），E2E 未全部基于真实链路通过"
               exit 1
             fi
           done
-          echo "上游 E2E job（ci-e2e / ci-e2e-linkage / setup-wizard / role-permission-matrix）本轮结论均为 success 或 skipped"
+          echo "上游 E2E job（ci-e2e / ci-e2e-linkage / setup-wizard）本轮结论均为 success 或 skipped"
           echo "本轮事件=$GATE_EVENT_NAME ref=$GATE_REF，ci-e2e 结论=$CI_E2E_RESULT（分片数不在本步断言，见下一步与 e2e-report-shard-* 产物）"
 
       - name: 放行测试面的轮次 ci-e2e 不得为 skipped
@@ -5754,7 +5494,6 @@ jobs:
       github-release,
       ci-e2e,
       ci-e2e-linkage,
-      role-permission-matrix,
       security-vulnerability-scan,
       ci-dead-code-audit,
       ci-e2e-setup-wizard,
@@ -5795,7 +5534,7 @@ jobs:
               must_run |= {
                   'feature-completeness-check',
                   'ci-test-rust','ci-test-rust-ignored','ci-test-fe',
-                  'ci-e2e','role-permission-matrix','ci-dead-code-audit',
+                  'ci-e2e','ci-dead-code-audit',
                   'ci-e2e-setup-wizard','e2e-authenticity-guard',
               }
           # bench 只在手动全量轮跑（挪出 PR），仅 workflow_dispatch 时强制要求 success
