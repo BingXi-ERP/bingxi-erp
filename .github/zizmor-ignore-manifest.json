@@ -1,7 +1,7 @@
 [
   {
     "audit": "github-env",
-    "site": "action.yml:98",
+    "site": "action.yml:106",
     "count": 2,
     "reason": "composite action 向调用方 job 传环境变量只有 $GITHUB_ENV 一条通道；该审计对这类写法是非字面量写入即报，与被写内容是否受外部影响无关（控制实验：run 块零插值、值只来自 nproc 的 composite action 同样报 high，而工作流同形态写法零告警）。位点内容已加固：入参只接受已核定的 5 与 7 两档，其余点名拒绝，写入值为整数运算结果。"
   },

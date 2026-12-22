@@ -19,9 +19,13 @@ inputs:
     required: false
     default: 'true'
   mem_per_unit_gb:
-    description: '每个并行编译单元的内存峰值估值(GB)。测试编译峰值高于普通构建：预编译 job 传 7（16GB→1 安全），普通 job 默认 5（16GB→2）'
+    description: '每个并行编译单元的内存峰值估值(GB)。普通 dev 编译 5；thin LTO 链接阶段峰值远高于 dev，用 7'
     required: false
     default: '5'
+  max_jobs:
+    description: '并行度硬上限。thin LTO release 构建实测 4 路同时链接会导致换页 thrashing + runner 失联（22min→54min 失败），限 2 路；dev 编译留空用探测值'
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -98,6 +102,7 @@ runs:
       # 取两者较小值 = 不 OOM 且不超 CPU 的最大并行度
       env:
         MEM_PER_UNIT_GB: ${{ inputs.mem_per_unit_gb }}
+        MAX_JOBS: ${{ inputs.max_jobs }}
       run: |
         set -eu
         # 入参面校验：每单元内存峰值只认调用方实际在用的两档，其余一律点名拒绝
@@ -109,6 +114,13 @@ runs:
             echo "::error::每单元内存峰值入参不在已核定档位内（实得 '${MEM_PER_UNIT_GB:-}'，只接受 5 或 7）" >&2
             exit 1
             ;;
+        esac
+        # 并行度硬上限：thin LTO release 构建传 2（4 路同时链接实测 thrashing + runner 失联）；
+        # dev 编译留空走探测值（4 路全核，clippy 实测提速 28min→18min）。
+        case "${MAX_JOBS:-}" in
+          '') MAX_JOBS_NUM=0 ;;
+          2) MAX_JOBS_NUM=2 ;;
+          *) echo "::error::max_jobs 只接受空或 2（实得 '${MAX_JOBS}'）" >&2; exit 1 ;;
         esac
         MEM_TOTAL_KB=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
         MEM_AVAIL_KB=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
@@ -141,6 +153,11 @@ runs:
           JOBS="$MEM_JOBS"
         else
           JOBS="$CPU_JOBS"
+        fi
+        # 硬上限覆盖（thin LTO release 构建用 2）：LTO 链接阶段内存峰值是稳态而非尖峰，
+        # swap 缓冲垫吸收不了 4 路同时链接 → 换页 thrashing + runner 失联（实测 54min 失败）。
+        if [ "$MAX_JOBS_NUM" -gt 0 ] && [ "$JOBS" -gt "$MAX_JOBS_NUM" ]; then
+          JOBS="$MAX_JOBS_NUM"
         fi
 
         echo "::notice::内存 总=${MEM_TOTAL_GB}GB 可用=${MEM_AVAIL_GB}GB swap计入=${SWAP_EFFECTIVE_GB}GB(50%折算) CPU=${CPU_CORES}核 → cargo 最大并行度=${JOBS}（内存维度=${MEM_JOBS}@${MEM_UNIT_GB}GB/单元 CPU维度=${CPU_JOBS}，均未封顶）"

@@ -21,7 +21,7 @@
 rules:
   github-env:
     ignore:
-      - action.yml:98
+      - action.yml:106
   cache-poisoning:
     # 位点：ci-cd.yml 的 ⚡ 性能基准回归监控 job 里的 criterion 基线缓存步。
     # 为什么不构成投毒面：该步已带 if: ${{ !startsWith(github.ref, 'refs/tags/') }}，

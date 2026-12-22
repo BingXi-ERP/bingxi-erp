@@ -2575,9 +2575,10 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           system-deps: pkg-config libssl-dev protobuf-compiler
-          # thin LTO 下主 crate 编译/链接单进程峰值高；16GB swap 计入内存池后
-          # 5GB/单元 → 4 路全核（LTO 峰值是短时尖峰，由 swap 缓冲垫吸收）。
+          # thin LTO 链接阶段峰值是稳态而非短时尖峰：实测 4 路同时链接触发
+          # 换页 thrashing，构建 22min→54min 且 runner 失联；限 2 路回到 22min 成功。
           mem_per_unit_gb: '5'
+          max_jobs: '2'
 
       - name: 构建后端 (Release)
         working-directory: backend
