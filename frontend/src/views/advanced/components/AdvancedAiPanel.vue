@@ -31,7 +31,7 @@ interface Props {
   recommendLoading: boolean;
   recommendationResult: RecommendationItem[] | null;
   getRecommendations: () => Promise<void>;
-  formatMoney: (amount: number) => string;
+  formatMoney: (amount: string) => string;
 }
 
 defineProps<Props>();

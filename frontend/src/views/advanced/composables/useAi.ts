@@ -5,6 +5,7 @@
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
+import { formatDecimalAmount } from '@/utils/money';
 import type { ApiResponse } from '@/types/api';
 import {
   forecastSales,
@@ -15,7 +16,7 @@ import {
 
 // v11 批次 171 P2-1 修复：定义 AI 分析结果接口类型，替代 any
 export interface ForecastResult {
-  sales_amount: number;
+  sales_amount: string;
   order_count: number;
   confidence: number;
   trend: string;
@@ -72,8 +73,7 @@ export function useAi() {
   /**
    * 格式化金额为人民币字符串
    */
-  const formatMoney = (amount: number) =>
-    '¥' + (amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) || '0.00');
+  const formatMoney = (amount: string) => `¥${formatDecimalAmount(amount, 2)}`;
 
   /**
    * 执行销售预测
