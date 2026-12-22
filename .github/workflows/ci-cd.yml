@@ -2576,9 +2576,10 @@ jobs:
         with:
           system-deps: pkg-config libssl-dev protobuf-compiler
           # thin LTO 链接阶段峰值是稳态而非短时尖峰：实测 4 路同时链接触发
-          # 换页 thrashing，构建 22min→54min 且 runner 失联；限 2 路回到 22min 成功。
+          # 换页 thrashing，构建 22min→54min 且 runner 失联；2 路成功 22min。
+          # 现试 3 路（15GB 接近 16GB 物理上限，swap 缓冲垫吸收临界溢出）。
           mem_per_unit_gb: '5'
-          max_jobs: '2'
+          max_jobs: '3'
 
       - name: 构建后端 (Release)
         working-directory: backend

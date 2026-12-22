@@ -23,7 +23,7 @@ inputs:
     required: false
     default: '5'
   max_jobs:
-    description: '并行度硬上限。thin LTO release 构建实测 4 路同时链接会导致换页 thrashing + runner 失联（22min→54min 失败），限 2 路；dev 编译留空用探测值'
+    description: '并行度硬上限。thin LTO release 构建实测 4 路同时链接会导致换页 thrashing + runner 失联（22min→54min 失败），限 2 或 3 路；dev 编译留空用探测值'
     required: false
     default: ''
 runs:
@@ -115,12 +115,12 @@ runs:
             exit 1
             ;;
         esac
-        # 并行度硬上限：thin LTO release 构建传 2（4 路同时链接实测 thrashing + runner 失联）；
+        # 并行度硬上限：thin LTO release 构建可传 2 或 3（4 路同时链接实测 thrashing + runner 失联）；
         # dev 编译留空走探测值（4 路全核，clippy 实测提速 28min→18min）。
         case "${MAX_JOBS:-}" in
           '') MAX_JOBS_NUM=0 ;;
-          2) MAX_JOBS_NUM=2 ;;
-          *) echo "::error::max_jobs 只接受空或 2（实得 '${MAX_JOBS}'）" >&2; exit 1 ;;
+          2|3) MAX_JOBS_NUM=${MAX_JOBS} ;;
+          *) echo "::error::max_jobs 只接受空、2 或 3（实得 '${MAX_JOBS}'）" >&2; exit 1 ;;
         esac
         MEM_TOTAL_KB=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
         MEM_AVAIL_KB=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
