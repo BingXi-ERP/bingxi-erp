@@ -2532,10 +2532,6 @@ export default {
     sales: '销售管理',
     sales_order_detail: '销售订单详情',
     purchase: '采购管理',
-    customer: '客户管理',
-    supplier: '供应商管理',
-    product: '产品管理',
-    warehouse: '仓库管理',
     finance_report: '财务报表',
     fixed_assets: '固定资产管理',
     bpm: '流程中心',
@@ -2547,7 +2543,6 @@ export default {
     notification: '通知中心',
     omni_audit: '操作审计',
     components_demo: '组件示例',
-    voucher: '凭证管理',
     sales_analysis: '销售分析',
     security_two_factor_setup: '双因素认证',
     security_change_password: '修改密码',
@@ -7599,7 +7594,6 @@ export default {
         statusActive: '启用',
         statusInactive: '禁用',
         statusBlacklist: '黑名单',
-        statusDefault: '默认',
       },
       table: {
         ariaLabel: '客户列表',
@@ -7907,8 +7901,6 @@ export default {
     },
     list: {
       filterAriaLabel: '供应商筛选表单',
-      filterLabelType: '类型',
-      optionAll: '全部',
       tableAriaLabel: '供应商列表',
       paginationAriaLabel: '供应商列表分页',
       mobileCardAriaLabel: '供应商手机卡片列表',
@@ -8785,9 +8777,6 @@ export default {
         UNUSUAL_LOCATION: '异常地点',
         // 后端 login_security_handler 实际下发的值（与上面四个历史值并存）
         MULTI_IP_LOGIN: '多IP登录',
-        unauthorized: '未授权',
-        invalidPassword: '无效的密码',
-        multiIpLoginDesc: '24小时内从 {count} 个不同 IP 登录',
       },
     },
     lockTable: {
