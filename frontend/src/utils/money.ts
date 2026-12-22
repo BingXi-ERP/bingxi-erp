@@ -6,6 +6,8 @@
  * 入参：一组后端金额出参值（十进制字符串，兼容历史 number 与可空）。
  * 传给谁：返回单个数值合计，交由调用方格式化或落库；不存储、不打印。
  */
+import { currentLocale } from './index';
+
 export function sumDecimalAmounts(values: readonly (string | number | null | undefined)[]): number {
   // reduce 显式钉 <number> 累加器类型：入参数组元素是 string|number|null|undefined 联合，
   // 不钉类型时 TS 会把累加器推成元素联合，`+` 退化为字符串拼接（金额合计静默出错）
@@ -44,7 +46,7 @@ export function formatDecimalAmount(
   value: string | number | null | undefined,
   fractionDigits = 2
 ): string {
-  return decimalWireToNumber(value).toLocaleString('zh-CN', {
+  return decimalWireToNumber(value).toLocaleString(currentLocale(), {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   });

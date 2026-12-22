@@ -1,6 +1,12 @@
 /**
  * 通用格式化与防抖工具函数
  */
+import { i18n } from '@/i18n';
+
+/** 当前界面语言：格式化函数据此选 locale，避免英文界面仍出中文日期/数字格式。 */
+export function currentLocale(): string {
+  return i18n.global.locale.value;
+}
 
 /**
  * 格式化金额为人民币货币字符串
@@ -11,7 +17,7 @@
  */
 export function formatCurrency(amount: number | string | null | undefined): string {
   const value = typeof amount === 'number' ? amount : Number(amount);
-  return new Intl.NumberFormat('zh-CN', {
+  return new Intl.NumberFormat(currentLocale(), {
     style: 'currency',
     currency: 'CNY',
     minimumFractionDigits: 2,
@@ -24,7 +30,7 @@ export function formatCurrency(amount: number | string | null | undefined): stri
  * @returns 格式化后的日期字符串
  */
 export function formatDate(date: Date): string {
-  return date.toLocaleDateString('zh-CN');
+  return date.toLocaleDateString(currentLocale());
 }
 
 /**
