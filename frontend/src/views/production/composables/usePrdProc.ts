@@ -50,8 +50,11 @@ export function usePrdProc(cb: PrdCallbacks) {
   const handleStatusChange = async (row: ProductionOrder, status: string) => {
     try {
       await ElMessageBox.confirm(
-        `确认将订单 ${row.order_no} 状态更改为 ${getStatusLabel(status)} 吗？`,
-        '确认',
+        i18n.global.t('production.table.confirmStatusChange', {
+          orderNo: row.order_no,
+          status: getStatusLabel(status),
+        }),
+        i18n.global.t('production.table.titleConfirm'),
         { type: 'warning' }
       );
       await updateProductionOrderStatus(row.id, status);
@@ -68,11 +71,15 @@ export function usePrdProc(cb: PrdCallbacks) {
   /** 删除订单 */
   const handleDelete = async (row: ProductionOrder) => {
     try {
-      await ElMessageBox.confirm(`确认删除订单 ${row.order_no} 吗？此操作不可恢复。`, '删除确认', {
-        type: 'warning',
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('production.table.confirmDelete', { orderNo: row.order_no }),
+        i18n.global.t('production.table.titleDeleteConfirm'),
+        {
+          type: 'warning',
+          confirmButtonText: i18n.global.t('production.form.buttonConfirm'),
+          cancelButtonText: i18n.global.t('production.form.buttonCancel'),
+        }
+      );
       await deleteProductionOrder(row.id);
       msg.success('deleteSuccess');
       await cb.refresh();
@@ -129,10 +136,11 @@ export function usePrdProc(cb: PrdCallbacks) {
   `
       )
       .join('');
-    printWindow.document.write(`<html><head><meta charset="utf-8"><title>生产订单</title>
+    printWindow.document
+      .write(`<html><head><meta charset="utf-8"><title>${i18n.global.t('production.table.printTitle')}</title>
     <style>@media print{@page{size:landscape;}}body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;}h1{text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid #333;padding:6px 8px;}th{background:#f5f5f5;}.meta{text-align:center;color:#666;font-size:11px;}</style></head><body>
-    <h1>生产订单列表</h1><div class="meta">打印日期: ${new Date().toISOString().split('T')[0]} | 共 ${cb.data.length} 条</div>
-    <table><thead><tr><th>订单编号</th><th>产品名称</th><th>计划数量</th><th>实际数量</th><th>计划开始</th><th>计划结束</th><th>状态</th><th>优先级</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+    <h1>${i18n.global.t('production.table.printHeader')}</h1><div class="meta">${i18n.global.t('production.table.printDate')}: ${new Date().toISOString().split('T')[0]} | ${i18n.global.t('production.table.printCount', { count: cb.data.length })}</div>
+    <table><thead><tr><th>${i18n.global.t('production.table.colOrderNo')}</th><th>${i18n.global.t('production.table.colProductName')}</th><th>${i18n.global.t('production.table.colPlannedQuantity')}</th><th>${i18n.global.t('production.table.colActualQuantity')}</th><th>${i18n.global.t('production.table.colScheduledStart')}</th><th>${i18n.global.t('production.table.colScheduledEnd')}</th><th>${i18n.global.t('production.table.colStatus')}</th><th>${i18n.global.t('production.table.colPriority')}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
     printWindow.document.close();
     printWindow.onload = () => printWindow.print();
   };
@@ -140,15 +148,21 @@ export function usePrdProc(cb: PrdCallbacks) {
   // ===== 提交审批（DRAFT → PENDING_APPROVAL） =====
   const handleSubmitForApproval = async (row: ProductionOrder) => {
     try {
-      await ElMessageBox.confirm(`确定提交生产订单 ${row.order_no} 进入审批吗？`, '提交审批确认', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('production.table.confirmSubmitApproval', { orderNo: row.order_no }),
+        i18n.global.t('production.table.titleSubmitApproval'),
+        {
+          type: 'warning',
+        }
+      );
       await submitProductionOrder(row.id);
-      ElMessage.success('已提交审批');
+      ElMessage.success(i18n.global.t('production.table.msgSubmitApprovalSuccess'));
       await cb.refresh();
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        ElMessage.error((error as Error).message || '提交审批失败');
+        ElMessage.error(
+          (error as Error).message || i18n.global.t('production.table.msgSubmitApprovalFailed')
+        );
       }
     }
   };
@@ -158,23 +172,37 @@ export function usePrdProc(cb: PrdCallbacks) {
     let opinion: string | undefined;
     try {
       if (approved) {
-        await ElMessageBox.confirm(`确定通过生产订单 ${row.order_no} 的审批吗？`, '审批确认', {
-          type: 'warning',
-        });
+        await ElMessageBox.confirm(
+          i18n.global.t('production.table.confirmApprove', { orderNo: row.order_no }),
+          i18n.global.t('production.table.titleApprove'),
+          {
+            type: 'warning',
+          }
+        );
       } else {
-        const { value } = await ElMessageBox.prompt('请输入驳回意见', `驳回 ${row.order_no}`, {
-          type: 'warning',
-          inputPattern: /\S+/,
-          inputErrorMessage: '驳回意见不能为空',
-        });
+        const { value } = await ElMessageBox.prompt(
+          i18n.global.t('production.table.promptRejectReason'),
+          i18n.global.t('production.table.titleReject', { orderNo: row.order_no }),
+          {
+            type: 'warning',
+            inputPattern: /\S+/,
+            inputErrorMessage: i18n.global.t('production.table.errRejectReasonRequired'),
+          }
+        );
         opinion = value;
       }
       await approveProductionOrder(row.id, { approved, opinion });
-      ElMessage.success(approved ? '审批通过，已排产' : '已驳回');
+      ElMessage.success(
+        approved
+          ? i18n.global.t('production.table.msgApproved')
+          : i18n.global.t('production.table.msgRejected')
+      );
       await cb.refresh();
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        ElMessage.error((error as Error).message || '审批失败');
+        ElMessage.error(
+          (error as Error).message || i18n.global.t('production.table.msgApproveFailed')
+        );
       }
     }
   };
@@ -183,25 +211,35 @@ export function usePrdProc(cb: PrdCallbacks) {
   const handleProgressReport = async (row: ProductionOrder) => {
     let completed = '';
     try {
-      const r1 = await ElMessageBox.prompt('请输入本次完成数量', `汇报进度 ${row.order_no}`, {
-        inputPattern: /^\d+(\.\d+)?$/,
-        inputErrorMessage: '请输入有效数量',
-      });
+      const r1 = await ElMessageBox.prompt(
+        i18n.global.t('production.table.promptProgress'),
+        i18n.global.t('production.table.titleReportProgress', { orderNo: row.order_no }),
+        {
+          inputPattern: /^\d+(\.\d+)?$/,
+          inputErrorMessage: i18n.global.t('production.table.errProgressInvalid'),
+        }
+      );
       completed = r1.value;
-      const r2 = await ElMessageBox.prompt('备注（可留空）', `汇报进度 ${row.order_no}`, {
-        inputValidator: () => true,
-      });
+      const r2 = await ElMessageBox.prompt(
+        i18n.global.t('production.table.promptRemark'),
+        i18n.global.t('production.table.titleReportProgress', { orderNo: row.order_no }),
+        {
+          inputValidator: () => true,
+        }
+      );
       // 键名对齐后端 UpdateProgressRequest（actual_quantity / remarks）。
       // 次品数量后端无列可存，故此处不再采集——详见交付报告的能力缺口说明。
       await reportProductionProgress(row.id, {
         actual_quantity: Number(completed),
         remarks: r2.value || undefined,
       });
-      ElMessage.success('进度已汇报');
+      ElMessage.success(i18n.global.t('production.table.msgProgressReported'));
       await cb.refresh();
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        ElMessage.error((error as Error).message || '进度汇报失败');
+        ElMessage.error(
+          (error as Error).message || i18n.global.t('production.table.msgProgressFailed')
+        );
       }
     }
   };
@@ -213,7 +251,7 @@ export function usePrdProc(cb: PrdCallbacks) {
       const logs = res.data.logs;
       const text =
         logs.length === 0
-          ? '暂无操作日志'
+          ? i18n.global.t('production.table.noLogs')
           : logs
               .map(
                 l =>
@@ -221,11 +259,15 @@ export function usePrdProc(cb: PrdCallbacks) {
                   `${l.username ?? i18n.global.t('production.audit.unknownOperator')}${l.description ? `：${l.description}` : ''}`
               )
               .join('\n');
-      ElMessageBox.alert(text, `生产订单 ${row.order_no} 操作日志`, {
-        customStyle: { whiteSpace: 'pre-wrap' },
-      });
+      ElMessageBox.alert(
+        text,
+        i18n.global.t('production.table.logsDialogTitle', { orderNo: row.order_no }),
+        {
+          customStyle: { whiteSpace: 'pre-wrap' },
+        }
+      );
     } catch (error) {
-      ElMessage.error((error as Error).message || '获取日志失败');
+      ElMessage.error((error as Error).message || i18n.global.t('production.table.logsLoadFailed'));
     }
   };
 
