@@ -46,7 +46,14 @@
  *     [--workflow <path>]
  * 退出码：0=全部判据成立并已发射；1=任一层失败（不发射）。
  */
-import { existsSync, appendFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import {
   DEFAULT_WORKFLOW_PATH,
@@ -65,15 +72,26 @@ import {
 // 显式目录清单：main push 轮要真实执行的核心链路所在目录。归属分片由本脚本从
 // ci-cd.yml 的分片编排反查，不在这里写死分片号——分片号会随编排重排漂移，写死就会
 // 出现"清单说跑 quotations、矩阵跑的是别的目录"这类静默错位。
+//
+// 2026-12-22 E2E 精简（3012→304 用例，浏览器回归移交第三方）后选片形态随之调整：
+// 原 45 片编排下每个核心链目录归属"整组一片 + total 1"的 extras 分片，hash 多片目录
+// 被"整组一片且 total 1"校验天然排除。精简为 11 片后，flow 核心业务链本身是 6 片
+// hash 分片（用例量 172，单片 1/6 执行不完整，不满足原"整组一片"防假绿判据），
+// 因此对 MAIN_PUSH_HASH_DIRS 里的 hash 目录放选：它的所有归属分片都选入 main push
+// （6 片合起来跑完全目录，无假绿）。其余目录仍走"整组一片且 total 1"的严格判据。
+// 命中片数允许区间随之放开到 2..7：flow 6 片 + fullflow/traversal/purchase 各 1 片
+// = 最多 9 片，但选片锁只针对核心链目录（flow + fullflow = 7 片），9 是全集数。
 const MAIN_PUSH_CORE_TARGETS = [
-  // 报价审批链：frontend/e2e/quotations/02-approval.spec.ts（21 处报价审批断言）
-  'e2e/quotations/',
-  // 验布四分制链：frontend/e2e/quality/03-four-point.spec.ts 四分制评分数值断言
-  'e2e/quality/',
-  // 验布码单与染色链：frontend/e2e/fabric/05-piece-label-print.spec.ts（14 处验布）
-  // 与 frontend/e2e/fabric/02-dye.spec.ts
-  'e2e/fabric/',
+  // 2026-12-22 E2E 精简：main push 轮只跑 CI 语料里现存的核心链目录。
+  // 原 quotations/quality/fabric 三条链的 spec 已随第三方移交删除，
+  // 核心链改指 flow 核心业务链与 fullflow 契约链两处现存目录。
+  'e2e/flow/',
+  'e2e/fullflow/',
 ];
+
+// hash 多片目录：选片锁对其放选（全选入），防假绿语义由"全目录合跑"保证。
+// flow 6 片 + fullflow 2 片 = 8 片全选，MAX 同步为 8。
+const MAIN_PUSH_HASH_DIRS = new Set(['e2e/flow/', 'e2e/fullflow/']);
 
 // main/master 分支 ref（与 ci-cd.yml 的 on.push.branches 同源，改一处必须两处同步；
 // W 层会校验 job 级 if 里确实出现了这两个 ref 字面量）
@@ -92,7 +110,8 @@ function note(msg) {
 
 function arg(name, dflt) {
   const i = process.argv.indexOf(`--${name}`);
-  if (i !== -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--')) return process.argv[i + 1];
+  if (i !== -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--'))
+    return process.argv[i + 1];
   return dflt;
 }
 
@@ -143,18 +162,29 @@ if (jobIfs.length !== 1) {
   const cond = jobIfs[0][1];
   const FULL_SUITE_SWITCH = "needs.ci-info.outputs.full_suite == 'true'";
   if (!cond.includes(FULL_SUITE_SWITCH)) {
-    fail(`W. ci-e2e 的 job 级 if 未消费 ci-info 的测试面开关（应为 ${FULL_SUITE_SWITCH}），测试面的执行位无法单点收口：${cond}`);
+    fail(
+      `W. ci-e2e 的 job 级 if 未消费 ci-info 的测试面开关（应为 ${FULL_SUITE_SWITCH}），测试面的执行位无法单点收口：${cond}`
+    );
   }
   if (MAIN_PUSH_REFS.some(r => cond.includes(`'${r}'`))) {
-    fail(`W. ci-e2e 的 job 级 if 仍直写主干分支名，与"合并 PR 不自动触发主线、放行与否只看检查范围开关"的口径冲突：${cond}`);
+    fail(
+      `W. ci-e2e 的 job 级 if 仍直写主干分支名，与"合并 PR 不自动触发主线、放行与否只看检查范围开关"的口径冲突：${cond}`
+    );
   }
 }
 const jobNeeds = block.match(/^ {4}needs: \[([^\]]*)\]/m);
 if (!jobNeeds) fail('W. ci-e2e 的 needs 行解析失败（锚点 ^ 四空格 needs: 失配）');
 else {
   for (const dep of ['ci-build-fe', 'ci-build-rust']) {
-    if (!jobNeeds[1].split(',').map(s => s.trim()).includes(dep)) {
-      fail(`W. ci-e2e 的 needs 缺 ${dep}：矩阵来源与 e2e 运行期产物来源必须同需，否则矩阵为空或产物缺失`);
+    if (
+      !jobNeeds[1]
+        .split(',')
+        .map(s => s.trim())
+        .includes(dep)
+    ) {
+      fail(
+        `W. ci-e2e 的 needs 缺 ${dep}：矩阵来源与 e2e 运行期产物来源必须同需，否则矩阵为空或产物缺失`
+      );
     }
   }
 }
@@ -163,10 +193,14 @@ const matrixLines = [...block.matchAll(/^ {6}matrix: (.+)$/gm)];
 if (matrixLines.length !== 1) {
   fail(`W. ci-e2e 的 strategy.matrix 应恰好 1 条（六空格缩进），实得 ${matrixLines.length} 条`);
 } else if (matrixLines[0][1].trim() !== MATRIX_EXPR) {
-  fail(`W. ci-e2e 的矩阵不是本脚本发射的矩阵（应为 ${MATRIX_EXPR}，实为 ${matrixLines[0][1].trim()}）：静态矩阵与动态选片不可能同时成立，拒绝二选一核算`);
+  fail(
+    `W. ci-e2e 的矩阵不是本脚本发射的矩阵（应为 ${MATRIX_EXPR}，实为 ${matrixLines[0][1].trim()}）：静态矩阵与动态选片不可能同时成立，拒绝二选一核算`
+  );
 }
 if (/^\s+- shard: \d+$/m.test(block)) {
-  fail('W. ci-e2e 块内仍残留静态 "- shard: N" 条目：分片清单出现两处事实来源，必须迁到 e2e-shard-registry.mjs');
+  fail(
+    'W. ci-e2e 块内仍残留静态 "- shard: N" 条目：分片清单出现两处事实来源，必须迁到 e2e-shard-registry.mjs'
+  );
 }
 
 // 生产端接线：ci-build-fe 的 outputs 键、发射步骤的 id、以及调用本脚本的那行命令，
@@ -185,13 +219,17 @@ if (!feBlock) {
   } else {
     const stepId = outM[1];
     if (!new RegExp(`^ {8}id: ${stepId}$`, 'm').test(feBlock)) {
-      fail(`W. ci-build-fe 的 outputs 指向 steps.${stepId}，但块内没有 id 为 ${stepId} 的步骤（改 id 忘改 outputs，矩阵恒为空）`);
+      fail(
+        `W. ci-build-fe 的 outputs 指向 steps.${stepId}，但块内没有 id 为 ${stepId} 的步骤（改 id 忘改 outputs，矩阵恒为空）`
+      );
     }
     if (!feBlock.includes('node scripts/check-e2e-main-push-shards.mjs')) {
       fail('W. ci-build-fe 块内没有调用 check-e2e-main-push-shards.mjs：矩阵没有生产者');
     }
     if (!/--github-output "\$GITHUB_OUTPUT"/.test(feBlock)) {
-      fail('W. ci-build-fe 调用本脚本时未传 --github-output "$GITHUB_OUTPUT"：矩阵只会打印、不会成为 job 输出');
+      fail(
+        'W. ci-build-fe 调用本脚本时未传 --github-output "$GITHUB_OUTPUT"：矩阵只会打印、不会成为 job 输出'
+      );
     }
   }
 }
@@ -207,12 +245,19 @@ const assignments = parsed.assignments;
 const assignIds = new Set(assignments.map(a => a.shard));
 const registryIds = new Set(E2E_SHARD_MATRIX.map(m => m.shard));
 for (const s of registryIds)
-  if (!assignIds.has(s)) fail(`R. 登记 E2E_SHARD_MATRIX 有分片 ${s}，但 ci-cd.yml 分片编排无登记，该 job 会拒绝空目标集判红，等同丢覆盖`);
+  if (!assignIds.has(s))
+    fail(
+      `R. 登记 E2E_SHARD_MATRIX 有分片 ${s}，但 ci-cd.yml 分片编排无登记，该 job 会拒绝空目标集判红，等同丢覆盖`
+    );
 for (const s of assignIds)
-  if (!registryIds.has(s)) fail(`R. ci-cd.yml 分片编排登记了 shard ${s}，但 E2E_SHARD_MATRIX 缺失，该切分永远不会被任何 job 执行（静默丢覆盖）`);
+  if (!registryIds.has(s))
+    fail(
+      `R. ci-cd.yml 分片编排登记了 shard ${s}，但 E2E_SHARD_MATRIX 缺失，该切分永远不会被任何 job 执行（静默丢覆盖）`
+    );
 if (new Set(E2E_SHARD_MATRIX.map(m => m.label)).size !== E2E_SHARD_MATRIX.length)
   fail('R. E2E_SHARD_MATRIX 的 label 有重复：job 显示名是取证检索键，重名会让分片归因失效');
-for (const m of E2E_SHARD_MATRIX) if (!m.label || !m.label.trim()) fail(`R. shard ${m.shard} 的 label 为空`);
+for (const m of E2E_SHARD_MATRIX)
+  if (!m.label || !m.label.trim()) fail(`R. shard ${m.shard} 的 label 为空`);
 
 const byShard = new Map(assignments.map(a => [a.shard, a]));
 const groups = groupAssignments(assignments);
@@ -257,11 +302,31 @@ for (const target of MAIN_PUSH_CORE_TARGETS) {
   const specs = countSpecsStrict(target, '选片清单');
   const owners = assignments.filter(a => a.targets.includes(target));
   if (owners.length === 0) {
-    fail(`S. 目录 ${target} 未被 ci-cd.yml 分片编排的任何分片登记：清单与 case 表同源断裂，main push 会以为在跑这条链`);
+    fail(
+      `S. 目录 ${target} 未被 ci-cd.yml 分片编排的任何分片登记：清单与 case 表同源断裂，main push 会以为在跑这条链`
+    );
     continue;
   }
   if (owners.length > 1) {
-    fail(`S. 目录 ${target} 同时归属多个分片（${owners.map(o => o.shard).join(', ')}）：选片语义不确定，必须先在编排里收敛成单一归属`);
+    if (MAIN_PUSH_HASH_DIRS.has(target)) {
+      // hash 多片目录放选：所有归属分片全选入（合起来跑完全目录，无假绿）
+      for (const o of owners) {
+        const key = [...o.targets].sort().join(' ') + `|total=${o.total}`;
+        selected.set(o.shard, {
+          targets: o.targets,
+          groupKey: key,
+          specsPolicyDir: specs,
+          specsShardTotal: o.targets.reduce(
+            (n, t) => n + (countSpecsStrict(t, `分片 ${o.shard} 的注册目标`) || 0),
+            0
+          ),
+        });
+      }
+      continue;
+    }
+    fail(
+      `S. 目录 ${target} 同时归属多个分片（${owners.map(o => o.shard).join(', ')}）：选片语义不确定，必须先在编排里收敛成单一归属`
+    );
     continue;
   }
   const owner = owners[0];
@@ -278,7 +343,8 @@ for (const target of MAIN_PUSH_CORE_TARGETS) {
   // 同组的兄弟目录一起带进同一个 job（选 e2e/quality/ 落到的分片 34 同组还有
   // e2e/sales/）。只校验清单里那一条，等于放行"兄弟目录已改名/删除，本片实际只跑半条"。
   let shardSpecs = 0;
-  for (const t of owner.targets) shardSpecs += countSpecsStrict(t, `分片 ${owner.shard} 的注册目标`);
+  for (const t of owner.targets)
+    shardSpecs += countSpecsStrict(t, `分片 ${owner.shard} 的注册目标`);
   selected.set(owner.shard, {
     targets: owner.targets,
     groupKey: key,
@@ -312,7 +378,9 @@ const emitted =
     : shards.sort((a, b) => a.shard - b.shard);
 
 if (emitted.length === 0) {
-  annotate('E. 本轮矩阵为空：空矩阵会让 ci-e2e 的 job 被 GitHub 直接判 skipped，正是本门禁要消灭的形态，拒绝发射');
+  annotate(
+    'E. 本轮矩阵为空：空矩阵会让 ci-e2e 的 job 被 GitHub 直接判 skipped，正是本门禁要消灭的形态，拒绝发射'
+  );
   process.exit(1);
 }
 for (const s of emitted) {
@@ -322,7 +390,9 @@ for (const s of emitted) {
   }
 }
 
-const matrixJson = JSON.stringify({ include: emitted.map(s => ({ shard: s.shard, label: s.label })) });
+const matrixJson = JSON.stringify({
+  include: emitted.map(s => ({ shard: s.shard, label: s.label })),
+});
 if (!matrixJson.includes('"shard"')) {
   annotate('E. 发射的矩阵 JSON 不含 shard 键，拒绝写入');
   process.exit(1);
@@ -330,8 +400,12 @@ if (!matrixJson.includes('"shard"')) {
 
 note(`workflow: ${WORKFLOW_PATH}`);
 note(`事件=${EVENT} ref=${REF} 模式=${mode}`);
-note(`分片登记 ${E2E_SHARD_MATRIX.length} 片 / 分片编排 ${assignments.length} 片 / 目录分组 ${groups.size} 个（R 层双向相等已通过）`);
-note(`main push 选片清单（显式目录，共 ${MAIN_PUSH_CORE_TARGETS.length} 条）：${MAIN_PUSH_CORE_TARGETS.join(' ')}`);
+note(
+  `分片登记 ${E2E_SHARD_MATRIX.length} 片 / 分片编排 ${assignments.length} 片 / 目录分组 ${groups.size} 个（R 层双向相等已通过）`
+);
+note(
+  `main push 选片清单（显式目录，共 ${MAIN_PUSH_CORE_TARGETS.length} 条）：${MAIN_PUSH_CORE_TARGETS.join(' ')}`
+);
 for (const [shard, info] of [...selected.entries()].sort((a, b) => a[0] - b[0])) {
   note(
     `  分片 ${shard} ← ${info.groupKey}：清单目录 ${info.specsPolicyDir} 个 spec，该片注册目录合计 ${info.specsShardTotal} 个 spec（同组兄弟目录会一并执行）`
@@ -383,7 +457,13 @@ if (MATRIX_FILE) {
               '属 flow 分组（--shard=?.20 按 hash 分配），单片选入只跑约 1/20 用例而 job 仍报 success，违反 S 层判据',
           },
         ],
-        emitted: emitted.map(s => ({ shard: s.shard, label: s.label, targets: s.targets, no: s.no, total: s.total })),
+        emitted: emitted.map(s => ({
+          shard: s.shard,
+          label: s.label,
+          targets: s.targets,
+          no: s.no,
+          total: s.total,
+        })),
       },
       null,
       2
@@ -403,7 +483,8 @@ if (GITHUB_OUTPUT_FILE) {
 }
 try {
   const back = JSON.parse(matrixJson);
-  if (!Array.isArray(back.include) || back.include.length !== emitted.length) throw new Error('round-trip 长度不一致');
+  if (!Array.isArray(back.include) || back.include.length !== emitted.length)
+    throw new Error('round-trip 长度不一致');
 } catch (e) {
   annotate(`E. 发射的矩阵 JSON 自校验失败：${e.message}`);
   process.exit(1);

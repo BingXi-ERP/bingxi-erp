@@ -24,65 +24,28 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
 export const FRONTEND_DIR = path.join(REPO_ROOT, 'frontend');
-export const DEFAULT_WORKFLOW_PATH = path.join(
-  REPO_ROOT,
-  '.github',
-  'workflows',
-  'ci-cd.yml'
-);
+export const DEFAULT_WORKFLOW_PATH = path.join(REPO_ROOT, '.github', 'workflows', 'ci-cd.yml');
 
-// main push 核心链分片的片数上下界（用户裁定：方案甲，只加 2 到 4 片）
+// main push 核心链分片的片数上下界（用户裁定：方案甲，只加 2 到 4 片）。
+// 2026-12-22 E2E 精简（45→12 片）后：flow 核心链 6 片 + fullflow 2 片 hash 全选 = 8 片，
+// MAX 由 4 放开到 8（MIN 保持 2，防清单/编排漂移导致命中过少）。
 export const MAIN_PUSH_SHARD_MIN = 2;
-export const MAIN_PUSH_SHARD_MAX = 4;
+export const MAIN_PUSH_SHARD_MAX = 8;
 
-// 分片登记（shard + 展示名）。label 逐字沿用原 ci-cd.yml 静态 include 块，
-// 迁移不改变 PR 轮的 job 显示名，历史 run 的检查名检索口径不断。
+// 2026-12-22 E2E 精简（3012→304 用例，浏览器回归移交第三方）：分片由 45 收缩为 10。
+// 0-5 flow（6 片）/ 6-7 smoke（2 片）/ 8-9 fullflow（2 片）。
+// 原 traversal/purchase/sales/scripts 等目录无 spec，分片随 spec 删除下线。
 export const E2E_SHARD_MATRIX = [
-  { shard: 0, label: 'flow: e2e/flow(1/20)' },
-  { shard: 1, label: 'flow: e2e/flow(2/20)' },
-  { shard: 2, label: 'flow: e2e/flow(3/20)' },
-  { shard: 3, label: 'flow: e2e/flow(4/20)' },
-  { shard: 4, label: 'flow: e2e/flow(5/20)' },
-  { shard: 5, label: 'flow: e2e/flow(6/20)' },
-  { shard: 6, label: 'flow: e2e/flow(7/20)' },
-  { shard: 7, label: 'flow: e2e/flow(8/20)' },
-  { shard: 8, label: 'flow: e2e/flow(9/20)' },
-  { shard: 9, label: 'flow: e2e/flow(10/20)' },
-  { shard: 10, label: 'flow: e2e/flow(11/20)' },
-  { shard: 11, label: 'flow: e2e/flow(12/20)' },
-  { shard: 12, label: 'flow: e2e/flow(13/20)' },
-  { shard: 13, label: 'flow: e2e/flow(14/20)' },
-  { shard: 14, label: 'flow: e2e/flow(15/20)' },
-  { shard: 15, label: 'flow: e2e/flow(16/20)' },
-  { shard: 16, label: 'flow: e2e/flow(17/20)' },
-  { shard: 17, label: 'flow: e2e/flow(18/20)' },
-  { shard: 18, label: 'flow: e2e/flow(19/20)' },
-  { shard: 19, label: 'flow: e2e/flow(20/20)' },
-  { shard: 20, label: 'smoke: e2e/smoke(1/5)' },
-  { shard: 21, label: 'smoke: e2e/smoke(2/5)' },
-  { shard: 22, label: 'smoke: e2e/smoke(3/5)' },
-  { shard: 23, label: 'smoke: e2e/smoke(4/5)' },
-  { shard: 24, label: 'smoke: e2e/smoke(5/5)' },
-  { shard: 25, label: 'traversal: e2e/traversal(1/5)' },
-  { shard: 26, label: 'traversal: e2e/traversal(2/5)' },
-  { shard: 27, label: 'traversal: e2e/traversal(3/5)' },
-  { shard: 28, label: 'traversal: e2e/traversal(4/5)' },
-  { shard: 29, label: 'traversal: e2e/traversal(5/5)' },
-  { shard: 30, label: 'extras: purchase 1/2（--shard hash 分片）' },
-  { shard: 31, label: 'extras: purchase 2/2（--shard hash 分片）' },
-  { shard: 32, label: 'extras: finance 1/2（--shard hash 分片）' },
-  { shard: 33, label: 'extras: finance 2/2（--shard hash 分片）' },
-  { shard: 34, label: 'extras: sales+quality' },
-  { shard: 35, label: 'extras: crm+inventory' },
-  { shard: 36, label: 'extras: enhanced+production' },
-  { shard: 37, label: 'extras: bpm+fabric' },
-  { shard: 38, label: 'extras: ai+quotations+system' },
-  { shard: 39, label: 'extras: dashboard+factory+miniprogram+e2e 根级 3 spec' },
-  { shard: 40, label: 'extras: fullflow 1/5（按实测时长分组）' },
-  { shard: 41, label: 'extras: fullflow 2/5（按实测时长分组）' },
-  { shard: 42, label: 'extras: fullflow 3/5（按实测时长分组）' },
-  { shard: 43, label: 'extras: fullflow 4/5（按实测时长分组）' },
-  { shard: 44, label: 'extras: fullflow 5/5（按实测时长分组）' },
+  { shard: 0, label: 'flow: e2e/flow(1/6)' },
+  { shard: 1, label: 'flow: e2e/flow(2/6)' },
+  { shard: 2, label: 'flow: e2e/flow(3/6)' },
+  { shard: 3, label: 'flow: e2e/flow(4/6)' },
+  { shard: 4, label: 'flow: e2e/flow(5/6)' },
+  { shard: 5, label: 'flow: e2e/flow(6/6)' },
+  { shard: 6, label: 'smoke: e2e/smoke(1/2)' },
+  { shard: 7, label: 'smoke: e2e/smoke(2/2)' },
+  { shard: 8, label: 'fullflow: e2e/fullflow(1/2)' },
+  { shard: 9, label: 'fullflow: e2e/fullflow(2/2)' },
 ];
 
 // 读取 workflow 文本并归一行尾：本地工作区（core.autocrlf）是 CRLF、CI 检出是 LF，
@@ -156,14 +119,15 @@ export function parseShardAssignments(ciE2eBlock) {
   }
   const bash = shardRunBodies[0].body.replace(/\n+$/, '');
 
-  // 三类目录分支：if/elif 的 "$SHARD" -le 阈值按出现顺序 = flow / smoke / traversal
+  // 三类目录分支：if/elif 的 "$SHARD" -le 阈值按出现顺序 = flow / smoke / fullflow。
+  // traversal 在 else 的 case 登记行里（与 workflow 内 extras 守卫同一事实来源）。
   const conds = [...bash.matchAll(/\[ "\$SHARD" -le (\d+) \]; then/g)].map(m => ({
     threshold: Number(m[1]),
     at: m.index,
   }));
   if (conds.length !== 3) {
     fail(
-      `A. 分片分支结构漂移：期望 3 个 "[ "$SHARD" -le N ]" 条件（flow/smoke/traversal），实得 ${conds.length} 个`
+      `A. 分片分支结构漂移：期望 3 个 "[ "$SHARD" -le N ]" 条件（flow/smoke/fullflow），实得 ${conds.length} 个`
     );
   }
   const branchBodies = [];
@@ -178,7 +142,9 @@ export function parseShardAssignments(ciE2eBlock) {
     const total = body.match(/^\s*SHARD_TOTAL=(\d+)\s*$/m);
     const no = body.match(/^\s*SHARD_NO=\$\(\(SHARD (\+|-) (\d+)\)\)\s*$/m);
     if (!t || !total || !no) {
-      fail(`A. ${kind} 分支解析失败（SPEC_TARGETS/SHARD_TOTAL/SHARD_NO 锚点失配），拒绝猜测分片语义`);
+      fail(
+        `A. ${kind} 分支解析失败（SPEC_TARGETS/SHARD_TOTAL/SHARD_NO 锚点失配），拒绝猜测分片语义`
+      );
       return null;
     }
     return {
@@ -196,13 +162,13 @@ export function parseShardAssignments(ciE2eBlock) {
     const smokeM = branchBodies[1].match(
       /--shard=\$\(\(SHARD (\+|-) (\d+)\)\)\/(\d+) (e2e\/\S+\/)/
     );
-    const traversal = parseDerivedBranch(branchBodies[2], 'traversal');
+    const fullflow = parseDerivedBranch(branchBodies[2], 'fullflow');
     if (flow) {
       for (let s = 0; s <= conds[0].threshold; s++) {
         assignments.push({ shard: s, targets: flow.targets, total: flow.total, no: flow.noFor(s) });
       }
     }
-    if (!smokeM) fail('A. smoke 分支解析失败（内联 --shard=$((SHARD - N))/5 e2e/smoke/ 锚点失配）');
+    if (!smokeM) fail('A. smoke 分支解析失败（内联 --shard=$((SHARD - N))/2 e2e/smoke/ 锚点失配）');
     else {
       const off = Number(smokeM[2]),
         total = Number(smokeM[3]);
@@ -215,13 +181,13 @@ export function parseShardAssignments(ciE2eBlock) {
         });
       }
     }
-    if (traversal) {
+    if (fullflow) {
       for (let s = conds[1].threshold + 1; s <= conds[2].threshold; s++) {
         assignments.push({
           shard: s,
-          targets: traversal.targets,
-          total: traversal.total,
-          no: traversal.noFor(s),
+          targets: fullflow.targets,
+          total: fullflow.total,
+          no: fullflow.noFor(s),
         });
       }
     }
@@ -238,11 +204,8 @@ export function parseShardAssignments(ciE2eBlock) {
       total: Number(m[4]),
     });
   }
-  if (extrasCases.size === 0) {
-    fail(
-      'A. extras case 登记行解析为 0 条（锚点 `N) SPEC_TARGETS="..."; SHARD_NO=..; SHARD_TOTAL=.. ;;` 失配）'
-    );
-  }
+  // E2E 精简后没有 extras 分片（保留 spec 只在 flow/smoke/fullflow 三个目录），
+  // case 表仅剩兜底 `*) exit 1`，extrasCases.size === 0 是合法态，不再判红。
   for (const [s, c] of extrasCases) {
     if (conds.length === 3 && s <= conds[conds.length - 1].threshold) {
       fail(`A. extras case ${s} 落在目录分支阈值范围内，会永不执行`);
