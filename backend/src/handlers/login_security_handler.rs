@@ -1,6 +1,7 @@
 use axum::{
     Json,
     extract::{Path, Query, State},
+    http::HeaderMap,
 };
 use serde::{Deserialize, Serialize};
 use validator::Validate;
@@ -11,6 +12,7 @@ use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use crate::utils::admin_checker::is_admin_role;
 use crate::utils::error::AppError;
+use crate::utils::locale::{accept_language_locale, multi_ip_login_message};
 use crate::utils::response::ApiResponse;
 use crate::utils::xlsx_export::{XlsxTable, build_xlsx_response};
 
@@ -248,7 +250,9 @@ pub async fn get_security_alerts(
     State(state): State<AppState>,
     _auth: AuthContext,
     Query(_params): Query<std::collections::HashMap<String, String>>,
+    headers: HeaderMap,
 ) -> Result<Json<ApiResponse<Vec<SecurityAlert>>>, AppError> {
+    let locale = accept_language_locale(&headers);
     use crate::models::log_login;
     use chrono::{Duration, Utc};
     use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
@@ -293,7 +297,7 @@ pub async fn get_security_alerts(
             ip_address: ips.first().cloned().unwrap_or_default(),
             location: None,
             detected_at: Utc::now().to_rfc3339(),
-            description: format!("24小时内从 {} 个不同 IP 登录", unique_ips.len()),
+            description: multi_ip_login_message(locale, unique_ips.len()),
         });
     }
 

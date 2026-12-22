@@ -162,6 +162,10 @@ impl CustomerService {
 
         if let Some(status) = status {
             query = query.filter(customer::Column::Status.eq(status));
+        } else {
+            // 客户删除是软删除（status→master_data::INACTIVE），默认列表隐藏已删除客户；
+            // 显式传 status=inactive 时仍可回看（「已删除」筛选与清理入口）。
+            query = query.filter(customer::Column::Status.ne(master_data::INACTIVE));
         }
         if let Some(customer_type) = customer_type {
             query = query.filter(customer::Column::CustomerType.eq(customer_type));

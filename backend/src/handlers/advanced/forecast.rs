@@ -3,6 +3,7 @@
 //! 包含销售预测（基于时间序列算法）以及库存优化建议。
 
 use axum::{Json, extract::State};
+use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use sea_orm::EntityTrait;
 use serde::{Deserialize, Serialize};
@@ -41,10 +42,7 @@ pub async fn sales_forecast(
 
     match service.forecast_sales(product_id, days).await {
         Ok(forecasts) => {
-            let total_amount: f64 = forecasts
-                .iter()
-                .map(|f| f.predicted_quantity.to_f64().unwrap_or(0.0))
-                .sum();
+            let total_amount: Decimal = forecasts.iter().map(|f| f.predicted_quantity).sum();
             let order_count = forecasts.len() as u32;
             let avg_confidence = if forecasts.is_empty() {
                 0.0
@@ -58,7 +56,7 @@ pub async fn sales_forecast(
             };
 
             let response = SalesForecastResponse {
-                sales_amount: total_amount,
+                sales_amount: total_amount.to_string(),
                 order_count,
                 confidence: (avg_confidence * 100.0).round() as u32,
                 trend,
@@ -241,7 +239,7 @@ pub struct SalesForecastRequest {
 #[allow(dead_code, reason = "序列化/反序列化字段")]
 #[derive(Debug, Serialize, Deserialize)]
 pub struct SalesForecastResponse {
-    pub sales_amount: f64,
+    pub sales_amount: String,
     pub order_count: u32,
     pub confidence: u32,
     pub trend: String,

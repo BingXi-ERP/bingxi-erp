@@ -36,7 +36,7 @@
         />
       </el-tab-pane>
 
-      <el-tab-pane label="报表订阅" name="subscription">
+      <el-tab-pane :label="t('advancedModule.tabSubscription')" name="subscription">
         <SubscriptionPanel />
       </el-tab-pane>
 

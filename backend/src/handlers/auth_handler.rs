@@ -4,7 +4,7 @@ use crate::middleware::audit_context::AuditContext;
 use super::auth_handler_session::{record_login_attempt, record_miniapp_login_attempt};
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
-use crate::services::auth_service::AuthService;
+use crate::services::auth_service::{AuthError, AuthService};
 use crate::services::enhanced_logger::{
     self, DeviceInfo, FailureInfo, LoginAttempt, LoginSecurityLog, SecurityInfo,
 };
@@ -12,6 +12,7 @@ use crate::services::totp_service::TotpService;
 use crate::services::wechat_miniapp_service::WechatMiniappService;
 use crate::utils::admin_checker::ADMIN_ROLE_CODE;
 use crate::utils::error::AppError;
+use crate::utils::locale::{accept_language_locale, invalid_password_message};
 use crate::utils::response::ApiResponse;
 use axum::{
     Json,
@@ -293,7 +294,18 @@ pub async fn login(
             .await
         }
         Err(e) => {
-            let app_err = AppError::unauthorized(e.to_string());
+            let locale = accept_language_locale(&headers);
+            let (message, password_detail) = match &e {
+                AuthError::InvalidPassword(detail) => (
+                    invalid_password_message(locale).to_string(),
+                    Some(detail.as_str()),
+                ),
+                _ => (e.to_string(), None),
+            };
+            if let Some(detail) = password_detail {
+                tracing::warn!(detail = %detail, "登录密码校验失败，401 响应仅返回本地化文案");
+            }
+            let app_err = AppError::unauthorized(message);
             handle_login_failure(
                 &state,
                 &payload,

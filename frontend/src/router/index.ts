@@ -43,25 +43,25 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     name: 'Login',
     component: () => import('@/views/Login.vue'),
-    meta: { title: '登录' },
+    meta: { titleKey: 'pageTitle.login' },
   },
   {
     path: '/terms',
     name: 'Terms',
     component: () => import('@/views/legal/TermsView.vue'),
-    meta: { title: '用户协议', public: true },
+    meta: { titleKey: 'pageTitle.userAgreement', public: true },
   },
   {
     path: '/privacy',
     name: 'Privacy',
     component: () => import('@/views/legal/PrivacyView.vue'),
-    meta: { title: '隐私政策', public: true },
+    meta: { titleKey: 'pageTitle.privacyPolicy', public: true },
   },
   {
     path: '/setup',
     name: 'Setup',
     component: () => import('@/views/Setup.vue'),
-    meta: { title: '系统初始化' },
+    meta: { titleKey: 'pageTitle.setup' },
   },
   {
     // 客户门户：后端 /customer-portal/* 由 is_customer_portal_read_path 精确豁免 RBAC，
@@ -75,49 +75,49 @@ const routes: RouteRecordRaw[] = [
         path: '',
         name: 'PortalDashboard',
         component: () => import('@/views/portal/PortalDashboard.vue'),
-        meta: { title: '客户门户', requiresAuth: true, portal: true },
+        meta: { titleKey: 'pageTitle.customerPortal', requiresAuth: true, portal: true },
       },
       {
         path: 'orders',
         name: 'PortalOrders',
         component: () => import('@/views/portal/PortalOrders.vue'),
-        meta: { title: '我的订单', requiresAuth: true, portal: true },
+        meta: { titleKey: 'pageTitle.myOrders', requiresAuth: true, portal: true },
       },
       {
         path: 'orders/:id',
         name: 'PortalOrderDetail',
         component: () => import('@/views/portal/PortalOrderDetail.vue'),
-        meta: { title: '订单详情', requiresAuth: true, portal: true },
+        meta: { titleKey: 'pageTitle.orderDetail', requiresAuth: true, portal: true },
       },
       {
         path: 'returns',
         name: 'PortalReturns',
         component: () => import('@/views/portal/PortalReturns.vue'),
-        meta: { title: '我的退货', requiresAuth: true, portal: true },
+        meta: { titleKey: 'pageTitle.myReturns', requiresAuth: true, portal: true },
       },
       {
         path: 'payments',
         name: 'PortalPayments',
         component: () => import('@/views/portal/PortalPayments.vue'),
-        meta: { title: '我的收款', requiresAuth: true, portal: true },
+        meta: { titleKey: 'pageTitle.myCollections', requiresAuth: true, portal: true },
       },
       {
         path: 'reconciliations',
         name: 'PortalReconciliations',
         component: () => import('@/views/portal/PortalReconciliations.vue'),
-        meta: { title: '我的对账单', requiresAuth: true, portal: true },
+        meta: { titleKey: 'pageTitle.myStatements', requiresAuth: true, portal: true },
       },
       {
         path: 'products',
         name: 'PortalProducts',
         component: () => import('@/views/portal/PortalProducts.vue'),
-        meta: { title: '商品档案', requiresAuth: true, portal: true },
+        meta: { titleKey: 'pageTitle.productCatalog', requiresAuth: true, portal: true },
       },
       {
         path: 'color-cards',
         name: 'PortalColorCards',
         component: () => import('@/views/portal/PortalColorCards.vue'),
-        meta: { title: '我的色卡', requiresAuth: true, portal: true },
+        meta: { titleKey: 'pageTitle.myColorCards', requiresAuth: true, portal: true },
       },
     ],
   },
@@ -131,7 +131,6 @@ const routes: RouteRecordRaw[] = [
         name: 'Dashboard',
         component: () => import('@/views/Dashboard.vue'),
         meta: {
-          title: '仪表盘',
           titleKey: 'pageTitle.dashboard',
           icon: 'HomeFilled',
           permission: workspaceEntryPermissions(WORKSPACES['/dashboard']),
@@ -143,7 +142,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Users',
         component: WorkspaceShell,
         meta: {
-          title: '用户管理',
+          titleKey: 'pageTitle.users',
           icon: 'User',
           permission: workspaceEntryPermissions(WORKSPACES['/users']),
           requiresAuth: true,
@@ -154,7 +153,7 @@ const routes: RouteRecordRaw[] = [
         name: 'RolePermissions',
         component: WorkspaceShell,
         meta: {
-          title: '权限管理',
+          titleKey: 'pageTitle.role_permissions',
           icon: 'Key',
           permission: workspaceEntryPermissions(WORKSPACES['/permissions']),
           requiresAuth: true,
@@ -165,7 +164,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Finance',
         component: () => import('@/views/finance/index.vue'),
         meta: {
-          title: '财务管理',
+          titleKey: 'pageTitle.finance',
           icon: 'Money',
           permission: workspaceEntryPermissions(WORKSPACES['/finance']),
           requiresAuth: true,
@@ -182,7 +181,7 @@ const routes: RouteRecordRaw[] = [
         // 本数组与 constants/permissions.ts 的 AP_SHELL_ENTRY_PERMISSIONS 由静态锁
         // tests/unit/ap-shell-permission-lock.test.ts 逐字互锁，因此保留单引号字面量数组。
         meta: {
-          title: '应付管理',
+          titleKey: 'pageTitle.ap',
           icon: 'Money',
           permission: [
             'ap-invoices:read',
@@ -203,7 +202,7 @@ const routes: RouteRecordRaw[] = [
         name: 'AR',
         component: WorkspaceShell,
         meta: {
-          title: '应收管理',
+          titleKey: 'pageTitle.ar',
           icon: 'Money',
           permission: workspaceEntryPermissions(WORKSPACES['/ar']),
           requiresAuth: true,
@@ -216,7 +215,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Inventory',
         component: WorkspaceShell,
         meta: {
-          title: '库存管理',
+          titleKey: 'pageTitle.inventory',
           icon: 'Box',
           permission: workspaceEntryPermissions(WORKSPACES['/inventory']),
           requiresAuth: true,
@@ -227,7 +226,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Sales',
         component: WorkspaceShell,
         meta: {
-          title: '销售管理',
+          titleKey: 'pageTitle.sales',
           icon: 'ShoppingCart',
           // 入口门控取页签权限并集：workspaces.ts 已把页签键与数据 API 派生键对齐，
           // 持 orders:read 的仓管进得来但只看得到有权页签，退货/合同细键不再误放行。
@@ -240,7 +239,7 @@ const routes: RouteRecordRaw[] = [
         name: 'SalesOrderDetail',
         component: () => import('@/views/sales/OrderDetail.vue'),
         meta: {
-          title: '销售订单详情',
+          titleKey: 'pageTitle.sales_order_detail',
           permission: 'sales:read',
           requiresAuth: true,
           hidden: true,
@@ -251,7 +250,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Purchase',
         component: WorkspaceShell,
         meta: {
-          title: '采购管理',
+          titleKey: 'pageTitle.purchase',
           icon: 'ShoppingCart',
           permission: workspaceEntryPermissions(WORKSPACES['/purchase']),
           requiresAuth: true,
@@ -262,7 +261,6 @@ const routes: RouteRecordRaw[] = [
         name: 'Customer',
         component: WorkspaceShell,
         meta: {
-          title: '客户管理',
           titleKey: 'pageTitle.customers',
           icon: 'User',
           permission: workspaceEntryPermissions(WORKSPACES['/customer']),
@@ -274,7 +272,6 @@ const routes: RouteRecordRaw[] = [
         name: 'Supplier',
         component: WorkspaceShell,
         meta: {
-          title: '供应商管理',
           titleKey: 'pageTitle.suppliers',
           icon: 'User',
           permission: workspaceEntryPermissions(WORKSPACES['/supplier']),
@@ -286,7 +283,6 @@ const routes: RouteRecordRaw[] = [
         name: 'Product',
         component: WorkspaceShell,
         meta: {
-          title: '产品管理',
           titleKey: 'pageTitle.products',
           icon: 'Goods',
           permission: workspaceEntryPermissions(WORKSPACES['/product']),
@@ -298,7 +294,6 @@ const routes: RouteRecordRaw[] = [
         name: 'Warehouse',
         component: WorkspaceShell,
         meta: {
-          title: '仓库管理',
           titleKey: 'pageTitle.warehouses',
           icon: 'Box',
           permission: workspaceEntryPermissions(WORKSPACES['/warehouse']),
@@ -310,7 +305,7 @@ const routes: RouteRecordRaw[] = [
         name: 'FinanceReport',
         component: WorkspaceShell,
         meta: {
-          title: '财务报表',
+          titleKey: 'pageTitle.finance_report',
           icon: 'Money',
           permission: workspaceEntryPermissions(WORKSPACES['/finance-report']),
           requiresAuth: true,
@@ -321,7 +316,7 @@ const routes: RouteRecordRaw[] = [
         name: 'FixedAssets',
         component: WorkspaceShell,
         meta: {
-          title: '固定资产管理',
+          titleKey: 'pageTitle.fixed_assets',
           icon: 'Money',
           permission: workspaceEntryPermissions(WORKSPACES['/fixed-assets']),
           requiresAuth: true,
@@ -332,7 +327,7 @@ const routes: RouteRecordRaw[] = [
         name: 'BPM',
         component: WorkspaceShell,
         meta: {
-          title: '流程中心',
+          titleKey: 'pageTitle.bpm',
           icon: 'List',
           // 本页两个数据面：待办/已办列表（GET /bpm/tasks → bpm-tasks:read）与
           // 顶部统计卡+流程实例页签（GET /bpm/monitor/* → bpm-monitor:read，全局未收窄面）。
@@ -346,7 +341,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Quality',
         component: WorkspaceShell,
         meta: {
-          title: '质量管理',
+          titleKey: 'pageTitle.quality',
           icon: 'Cpu',
           permission: workspaceEntryPermissions(WORKSPACES['/quality']),
           requiresAuth: true,
@@ -357,7 +352,7 @@ const routes: RouteRecordRaw[] = [
         name: 'CRMDetail',
         component: () => import('@/views/crm/detail.vue'),
         meta: {
-          title: '客户360视图',
+          titleKey: 'pageTitle.crm_detail',
           icon: 'User',
           permission: 'customers:read',
           requiresAuth: true,
@@ -371,7 +366,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Advanced',
         component: () => import('@/views/advanced/index.vue'),
         meta: {
-          title: '高级功能',
+          titleKey: 'pageTitle.advanced',
           icon: 'Setting',
           permission: workspaceEntryPermissions(WORKSPACES['/advanced']),
           requiresAuth: true,
@@ -382,7 +377,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Production',
         component: WorkspaceShell,
         meta: {
-          title: '生产计划',
+          titleKey: 'pageTitle.production',
           icon: 'Cpu',
           permission: workspaceEntryPermissions(WORKSPACES['/production']),
           requiresAuth: true,
@@ -393,7 +388,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Wage',
         component: WorkspaceShell,
         meta: {
-          title: '产量工资',
+          titleKey: 'pageTitle.wage',
           icon: 'Coin',
           permission: workspaceEntryPermissions(WORKSPACES['/wage']),
           requiresAuth: true,
@@ -404,7 +399,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Notification',
         component: WorkspaceShell,
         meta: {
-          title: '通知中心',
+          titleKey: 'pageTitle.notification',
           icon: 'Setting',
           permission: workspaceEntryPermissions(WORKSPACES['/notification']),
           requiresAuth: true,
@@ -415,7 +410,6 @@ const routes: RouteRecordRaw[] = [
         name: 'BusinessTrace',
         component: WorkspaceShell,
         meta: {
-          title: '业务追溯',
           titleKey: 'pageTitle.business_trace',
           icon: 'List',
           permission: workspaceEntryPermissions(WORKSPACES['/business-trace']),
@@ -427,7 +421,7 @@ const routes: RouteRecordRaw[] = [
         name: 'OmniAudit',
         component: WorkspaceShell,
         meta: {
-          title: '操作审计',
+          titleKey: 'pageTitle.omni_audit',
           icon: 'Setting',
           permission: workspaceEntryPermissions(WORKSPACES['/omni-audit']),
           requiresAuth: true,
@@ -438,7 +432,7 @@ const routes: RouteRecordRaw[] = [
         name: 'ComponentsDemo',
         component: () => import('@/views/components-demo/index.vue'),
         meta: {
-          title: '组件示例',
+          titleKey: 'pageTitle.components_demo',
           icon: 'Setting',
           permission: 'users:read',
           requiresAuth: true,
@@ -451,7 +445,6 @@ const routes: RouteRecordRaw[] = [
         name: 'Voucher',
         component: WorkspaceShell,
         meta: {
-          title: '凭证管理',
           titleKey: 'pageTitle.vouchers',
           icon: 'Money',
           permission: workspaceEntryPermissions(WORKSPACES['/voucher']),
@@ -473,7 +466,7 @@ const routes: RouteRecordRaw[] = [
         name: 'SalesAnalysis',
         component: () => import('@/views/sales-analysis/index.vue'),
         meta: {
-          title: '销售分析',
+          titleKey: 'pageTitle.sales_analysis',
           icon: 'ShoppingCart',
           permission: workspaceEntryPermissions(WORKSPACES['/sales-analysis']),
           requiresAuth: true,
@@ -486,7 +479,7 @@ const routes: RouteRecordRaw[] = [
         name: 'SecurityTwoFactorSetup',
         component: () => import('@/views/security/TwoFactorSetup.vue'),
         meta: {
-          title: '双因素认证',
+          titleKey: 'pageTitle.security_two_factor_setup',
           icon: 'Setting',
           permission: 'users:read',
           requiresAuth: true,
@@ -499,7 +492,7 @@ const routes: RouteRecordRaw[] = [
         name: 'SecurityChangePassword',
         component: () => import('@/views/security/ChangePassword.vue'),
         meta: {
-          title: '修改密码',
+          titleKey: 'pageTitle.security_change_password',
           icon: 'Setting',
           permission: 'users:read',
           requiresAuth: true,
@@ -511,7 +504,7 @@ const routes: RouteRecordRaw[] = [
         name: 'DyeBatch',
         component: WorkspaceShell,
         meta: {
-          title: '染缸批次',
+          titleKey: 'pageTitle.dye_batch',
           icon: 'Cpu',
           permission: workspaceEntryPermissions(WORKSPACES['/dye-batch']),
           requiresAuth: true,
@@ -527,7 +520,7 @@ const routes: RouteRecordRaw[] = [
         name: 'Logistics',
         component: WorkspaceShell,
         meta: {
-          title: '物流管理',
+          titleKey: 'pageTitle.logistics',
           icon: 'Box',
           permission: workspaceEntryPermissions(WORKSPACES['/logistics']),
           requiresAuth: true,
@@ -538,7 +531,7 @@ const routes: RouteRecordRaw[] = [
         name: 'PrintTemplates',
         component: WorkspaceShell,
         meta: {
-          title: '打印模板',
+          titleKey: 'pageTitle.print_templates',
           icon: 'Setting',
           permission: workspaceEntryPermissions(WORKSPACES['/print-templates']),
           requiresAuth: true,
@@ -549,7 +542,7 @@ const routes: RouteRecordRaw[] = [
         name: 'ContractTemplates',
         component: () => import('@/views/contract-templates/index.vue'),
         meta: {
-          title: '合同模板',
+          titleKey: 'pageTitle.contract_templates',
           icon: 'Document',
           permission: workspaceEntryPermissions(WORKSPACES['/contract-templates']),
           requiresAuth: true,
@@ -560,7 +553,7 @@ const routes: RouteRecordRaw[] = [
         name: 'SystemUpdate',
         component: WorkspaceShell,
         meta: {
-          title: '系统更新',
+          titleKey: 'pageTitle.system_update',
           icon: 'Setting',
           permission: workspaceEntryPermissions(WORKSPACES['/system-update']),
           requiresAuth: true,
@@ -571,7 +564,7 @@ const routes: RouteRecordRaw[] = [
         name: 'UserProfile',
         component: () => import('@/views/user-profile/index.vue'),
         meta: {
-          title: '个人信息',
+          titleKey: 'pageTitle.user_profile',
           icon: 'Setting',
           permission: 'users:read',
           requiresAuth: true,
@@ -588,7 +581,7 @@ const routes: RouteRecordRaw[] = [
         name: 'QuotationList',
         component: () => import('@/views/quotations/list.vue'),
         meta: {
-          title: '报价单管理',
+          titleKey: 'pageTitle.quotation_list',
           icon: 'ShoppingCart',
           permission: workspaceEntryPermissions(WORKSPACES['/quotations']),
           requiresAuth: true,
@@ -599,7 +592,7 @@ const routes: RouteRecordRaw[] = [
         name: 'QuotationCreate',
         component: () => import('@/views/quotations/create.vue'),
         meta: {
-          title: '新建报价单',
+          titleKey: 'pageTitle.quotation_create',
           icon: 'ShoppingCart',
           permission: 'quotations:read',
           requiresAuth: true,
@@ -611,7 +604,7 @@ const routes: RouteRecordRaw[] = [
         name: 'QuotationDetail',
         component: () => import('@/views/quotations/detail.vue'),
         meta: {
-          title: '报价单详情',
+          titleKey: 'pageTitle.quotation_detail',
           icon: 'ShoppingCart',
           permission: 'quotations:read',
           requiresAuth: true,
@@ -623,7 +616,7 @@ const routes: RouteRecordRaw[] = [
         name: 'QuotationEdit',
         component: () => import('@/views/quotations/edit.vue'),
         meta: {
-          title: '编辑报价单',
+          titleKey: 'pageTitle.quotation_edit',
           icon: 'ShoppingCart',
           permission: 'quotations:read',
           requiresAuth: true,
@@ -635,7 +628,7 @@ const routes: RouteRecordRaw[] = [
         name: 'QuotationApproval',
         component: () => import('@/views/quotations/approval.vue'),
         meta: {
-          title: '报价单审批',
+          titleKey: 'pageTitle.quotation_approval',
           icon: 'ShoppingCart',
           permission: 'quotations:read',
           requiresAuth: true,
@@ -648,7 +641,7 @@ const routes: RouteRecordRaw[] = [
         name: 'CustomOrderCreate',
         component: () => import('@/views/custom-orders/create.vue'),
         meta: {
-          title: '新建定制订单',
+          titleKey: 'pageTitle.custom_order_create',
           icon: 'Cpu',
           permission: 'inventory:read',
           requiresAuth: true,
@@ -660,7 +653,7 @@ const routes: RouteRecordRaw[] = [
         name: 'CustomOrderDetail',
         component: () => import('@/views/custom-orders/detail.vue'),
         meta: {
-          title: '定制订单详情',
+          titleKey: 'pageTitle.custom_order_detail',
           icon: 'Cpu',
           permission: 'inventory:read',
           requiresAuth: true,
@@ -672,7 +665,7 @@ const routes: RouteRecordRaw[] = [
         name: 'CustomOrderEdit',
         component: () => import('@/views/custom-orders/edit.vue'),
         meta: {
-          title: '定制订单编辑',
+          titleKey: 'pageTitle.custom_order_edit',
           permission: 'inventory:read',
           requiresAuth: true,
           hidden: true,
@@ -683,7 +676,7 @@ const routes: RouteRecordRaw[] = [
         name: 'CustomOrderTracking',
         component: () => import('@/views/custom-orders/tracking.vue'),
         meta: {
-          title: '工艺跟踪',
+          titleKey: 'pageTitle.custom_order_tracking',
           icon: 'Cpu',
           permission: 'inventory:read',
           requiresAuth: true,
@@ -696,7 +689,7 @@ const routes: RouteRecordRaw[] = [
         name: 'ColorCardList',
         component: WorkspaceShell,
         meta: {
-          title: '色卡列表',
+          titleKey: 'pageTitle.color_card_list',
           icon: 'Goods',
           permission: workspaceEntryPermissions(WORKSPACES['/color-cards/list']),
           requiresAuth: true,
@@ -707,7 +700,7 @@ const routes: RouteRecordRaw[] = [
         name: 'ColorCardCreate',
         component: () => import('@/views/color-cards/create.vue'),
         meta: {
-          title: '新建色卡',
+          titleKey: 'pageTitle.color_card_create',
           icon: 'Goods',
           permission: 'inventory:read',
           requiresAuth: true,
@@ -719,7 +712,7 @@ const routes: RouteRecordRaw[] = [
         name: 'ColorCardDetail',
         component: () => import('@/views/color-cards/detail.vue'),
         meta: {
-          title: '色卡详情',
+          titleKey: 'pageTitle.color_card_detail',
           icon: 'Goods',
           permission: 'inventory:read',
           requiresAuth: true,
@@ -733,7 +726,7 @@ const routes: RouteRecordRaw[] = [
         // 修复：原指向 list.vue（错配）→ 改为专用 create.vue
         component: () => import('@/views/color-prices/create.vue'),
         meta: {
-          title: '新建色号价格',
+          titleKey: 'pageTitle.color_price_create',
           icon: 'Goods',
           permission: 'inventory:read',
           requiresAuth: true,
@@ -745,7 +738,7 @@ const routes: RouteRecordRaw[] = [
         name: 'ColorPriceDetail',
         component: () => import('@/views/color-prices/detail.vue'),
         meta: {
-          title: '色号价格详情',
+          titleKey: 'pageTitle.color_price_detail',
           icon: 'Goods',
           permission: 'inventory:read',
           requiresAuth: true,
@@ -758,7 +751,7 @@ const routes: RouteRecordRaw[] = [
         name: 'AiExtendOverview',
         component: WorkspaceShell,
         meta: {
-          title: 'AI 分析深化',
+          titleKey: 'pageTitle.ai_extend_overview',
           icon: 'MagicStick',
           permission: workspaceEntryPermissions(WORKSPACES['/ai-extend']),
           requiresAuth: true,
@@ -769,7 +762,7 @@ const routes: RouteRecordRaw[] = [
         name: 'AiExtendProcessDetail',
         component: () => import('@/views/ai-extend/process-detail.vue'),
         meta: {
-          title: '工艺优化详情',
+          titleKey: 'pageTitle.ai_extend_process_detail',
           icon: 'MagicStick',
           permission: 'inventory:read',
           requiresAuth: true,
@@ -787,14 +780,14 @@ const routes: RouteRecordRaw[] = [
     name: '403',
     component: () => import('@/views/403.vue'),
     // P3 4-6 修复：补全 meta，标识为公开路由免初始化检查
-    meta: { title: '无权限', hidden: true, public: true },
+    meta: { titleKey: 'pageTitle.forbidden', hidden: true, public: true },
   },
   {
     path: '/404',
     name: '404',
     component: () => import('@/views/404.vue'),
     // P3 4-6 修复：补全 meta，标识为公开路由免初始化检查
-    meta: { title: '页面不存在', hidden: true, public: true },
+    meta: { titleKey: 'pageTitle.notFound', hidden: true, public: true },
   },
   {
     path: '/:pathMatch(.*)*',
@@ -880,18 +873,25 @@ function resolveBrandSuffix(): string {
   return company.value?.short_name || company.value?.name || i18n.global.t('layout.brand');
 }
 
+// 路由标题：优先按 i18n 键解析（titleKey），未登记键的路由回退历史 title 字面量。
+// locale 是 ref，watchEffect 内在 i18n.global.t 调用时读取即自动追踪，语言切换会重算 document.title。
+function resolveRouteTitle(meta: Record<string, unknown>): string {
+  const key = meta.titleKey as string | undefined;
+  return key ? i18n.global.t(key) : ((meta.title as string) ?? '');
+}
+
 // 档案晚于首屏导航到达时，重算并回写 document.title 的品牌段（watchEffect 追踪 company 与 currentRoute）。
 watchEffect(() => {
   const brand = resolveBrandSuffix();
   // currentRoute 在模块初始化期/无路由解析的测试环境下可能尚未就绪，取值前显式判空，
   // 不吞后端缺键——导航态标题由 router.beforeEach 负责，本 effect 仅响应档案晚到。
   const currentRoute = router.currentRoute;
-  const routeTitle = currentRoute ? (currentRoute.value.meta.title as string) || '' : '';
+  const routeTitle = currentRoute ? resolveRouteTitle(currentRoute.value.meta) : '';
   document.title = routeTitle ? `${routeTitle} - ${brand}` : brand;
 });
 
 router.beforeEach(async (to, _from, next) => {
-  const title = to.meta.title as string;
+  const title = resolveRouteTitle(to.meta);
   if (title) {
     document.title = `${title} - ${resolveBrandSuffix()}`;
   }

@@ -208,20 +208,20 @@ export function useOlv() {
    * 父组件在 SalesOrderTable 内部追加操作列（查看 / 审批 / 发货 / 取消）
    */
   const columns: ColumnDef<SalesOrder>[] = [
-    { key: 'order_no', title: '订单号', width: 140, fixed: 'left' },
-    { key: 'customer_name', title: '客户', minWidth: 150 },
-    { key: 'order_date', title: '订单日期', width: 120 },
-    { key: 'required_date', title: '交货日期', width: 120 },
+    { key: 'order_no', title: i18n.global.t('sales.table.orderNo'), width: 140, fixed: 'left' },
+    { key: 'customer_name', title: i18n.global.t('sales.table.customer'), minWidth: 150 },
+    { key: 'order_date', title: i18n.global.t('sales.table.orderDate'), width: 120 },
+    { key: 'required_date', title: i18n.global.t('sales.table.requiredDate'), width: 120 },
     {
       key: 'total_amount',
-      title: '订单金额',
+      title: i18n.global.t('sales.table.totalAmount'),
       width: 120,
       align: 'right',
       renderCell: (row: SalesOrder) => h('span', formatAmount(row.total_amount || 0)),
     },
     {
       key: 'status',
-      title: '状态',
+      title: i18n.global.t('sales.table.status'),
       width: 100,
       align: 'center',
       renderCell: (row: SalesOrder) =>
@@ -229,7 +229,7 @@ export function useOlv() {
           getStatusText(row.status)
         ),
     },
-    { key: 'creator_name', title: '创建人', width: 100 },
+    { key: 'creator_name', title: i18n.global.t('sales.table.creator'), width: 100 },
   ];
 
   /** 同步过滤表单到 queryParams 并刷新 */
