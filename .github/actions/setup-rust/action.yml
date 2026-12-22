@@ -164,7 +164,8 @@ runs:
 
         # 并行度只通过 $GITHUB_OUTPUT 输出（zizmor 对 output 的非字面量写入不报，
         # 因为它是显式的 action 契约而非隐式污染 job 环境）。调用方在编译步骤用
-        # `env: CARGO_BUILD_JOBS: ${{ steps.<setup-id>.outputs.cargo_jobs }}` 显式引入。
+        # env 显式引入 CARGO_BUILD_JOBS，值取本步骤 id 的 cargo_jobs 输出。
+        # 注意：注释里不要写完整的表达式定界符——GitHub 模板引擎连注释也会解析。
         echo "mem_total_gb=${MEM_TOTAL_GB}" >> "$GITHUB_OUTPUT"
         echo "mem_avail_gb=${MEM_AVAIL_GB}" >> "$GITHUB_OUTPUT"
         echo "swap_effective_gb=${SWAP_EFFECTIVE_GB}" >> "$GITHUB_OUTPUT"
