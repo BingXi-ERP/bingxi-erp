@@ -26,6 +26,13 @@ inputs:
     description: '并行度硬上限。thin LTO release 构建实测 4 路同时链接会导致换页 thrashing + runner 失联（22min→54min 失败），限 2 或 3 路；dev 编译留空用探测值'
     required: false
     default: ''
+outputs:
+  cargo_jobs:
+    description: '探测出的 cargo 并行度（调用方用 env CARGO_BUILD_JOBS 显式引入）'
+    value: ${{ steps.mem-probe.outputs.cargo_jobs }}
+  swap_effective_gb:
+    description: '折算计入的 swap 容量（诊断用）'
+    value: ${{ steps.mem-probe.outputs.swap_effective_gb }}
 runs:
   using: composite
   steps:
