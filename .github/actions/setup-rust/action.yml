@@ -162,12 +162,11 @@ runs:
 
         echo "::notice::内存 总=${MEM_TOTAL_GB}GB 可用=${MEM_AVAIL_GB}GB swap计入=${SWAP_EFFECTIVE_GB}GB(50%折算) CPU=${CPU_CORES}核 → cargo 最大并行度=${JOBS}（内存维度=${MEM_JOBS}@${MEM_UNIT_GB}GB/单元 CPU维度=${CPU_JOBS}，均未封顶）"
 
-        # 向后续步骤传环境变量是 composite action 的唯一通道，本位点的 zizmor github-env
-        # 告警已在 .github/zizmor.yml 按行号登记豁免，理由与检测力自证见该文件与
-        # scripts/ci/check-zizmor-ignore-drift.mjs。
-        echo "CARGO_BUILD_JOBS=${JOBS}" >> "$GITHUB_ENV"
-        echo "CARGO_JOBS=${JOBS}" >> "$GITHUB_ENV"
+        # 并行度只通过 $GITHUB_OUTPUT 输出（zizmor 对 output 的非字面量写入不报，
+        # 因为它是显式的 action 契约而非隐式污染 job 环境）。调用方在编译步骤用
+        # `env: CARGO_BUILD_JOBS: ${{ steps.<setup-id>.outputs.cargo_jobs }}` 显式引入。
         echo "mem_total_gb=${MEM_TOTAL_GB}" >> "$GITHUB_OUTPUT"
         echo "mem_avail_gb=${MEM_AVAIL_GB}" >> "$GITHUB_OUTPUT"
+        echo "swap_effective_gb=${SWAP_EFFECTIVE_GB}" >> "$GITHUB_OUTPUT"
         echo "cargo_jobs=${JOBS}" >> "$GITHUB_OUTPUT"
       id: mem-probe

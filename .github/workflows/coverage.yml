@@ -98,6 +98,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Setup Rust（llvm-tools-preview + 系统依赖含 postgresql-client）
+        id: rust-setup
         uses: ./.github/actions/setup-rust
         with:
           components: llvm-tools-preview
@@ -170,6 +171,8 @@ jobs:
         # 合并出 cobertura"；编译走 setup-rust 恢复的 registry/工具链缓存，但插桩产物
         # 落在独立的插桩 target 目录，不会污染其它 job 复用的普通 target 缓存。
         # --no-fail-fast 确保全部跑完，信息性收集覆盖率，不阻塞 CI
+        env:
+          CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
         run: |
           mkdir -p reports coverage
           set +e

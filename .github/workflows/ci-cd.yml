@@ -433,6 +433,7 @@ jobs:
 
 
       - name: Setup Rust（clippy + 系统依赖）
+        id: rust-setup
         uses: ./.github/actions/setup-rust
         with:
           components: clippy
@@ -475,7 +476,9 @@ jobs:
         # 判据与阻塞语义逐字不变。
         # 不加 -- -D warnings（避免 JSON 截断），由 NEW_COUNT > 0 判定阻塞
         # 不加 --all-features（与 build/test 一致用默认 features；--all-features 产生 1773 个误报）
-        # 并行度沿用 setup-rust 探测值（sccache 关断、mem_per_unit_gb 7GB/单元防 OOM）
+        # 并行度由 setup-rust 探测值经 output 显式传入（不再写 $GITHUB_ENV）。
+        env:
+          CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
         run: |
           mkdir -p reports
           set +e
@@ -1535,6 +1538,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Setup Rust（系统依赖含 postgresql-client）
+        id: rust-setup
         uses: ./.github/actions/setup-rust
         with:
           components: clippy
@@ -1578,6 +1582,8 @@ jobs:
         # 手动全量轮若仍按事件名只认 pull_request 就不产 archive，分片会整族在下载步判红。
         if: needs.ci-info.outputs.full_suite == 'true'
         working-directory: backend
+        env:
+          CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
         run: |
           cargo nextest archive --archive-file nextest-archive.tar.zst
 
@@ -2572,6 +2578,7 @@ jobs:
           echo "更新后版本: $(grep '^version' backend/Cargo.toml)"
 
       - name: Setup Rust（系统依赖）
+        id: rust-setup
         uses: ./.github/actions/setup-rust
         with:
           system-deps: pkg-config libssl-dev protobuf-compiler
@@ -2592,6 +2599,7 @@ jobs:
           # （v3 实测：swap 生效仍 53 分钟 lost communication，即峰值超物理+swap
           # 导致换页抖动、runner 心跳超时）。
           RAYON_NUM_THREADS: '2'
+          CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
           BINGXI_RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p reports
