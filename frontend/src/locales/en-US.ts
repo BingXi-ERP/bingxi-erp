@@ -7996,6 +7996,8 @@ export default {
       },
       filterLabelType: 'Type',
       optionAll: 'All',
+      optionSupplier: 'Supplier',
+      optionProcessor: 'Processor',
     },
     enhanced: {
       title: 'Supplier 360',

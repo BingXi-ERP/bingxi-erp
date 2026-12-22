@@ -7939,6 +7939,8 @@ export default {
       },
       filterLabelType: '类型',
       optionAll: '全部',
+      optionSupplier: '供应商',
+      optionProcessor: '加工商',
     },
     enhanced: {
       title: '供应商 360',
