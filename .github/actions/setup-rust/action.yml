@@ -91,7 +91,10 @@ runs:
       #   系数 5GB/单元的依据：实测 ubuntu-latest(16GB) 3 路并行编译触发 OOM(exit 143)，
       #   2 路安全(原 CARGO_BUILD_JOBS=2 跑通)；13.9GB÷5≈2.78→2，恰好落在安全区间。
       #   大 runner(32GB+) 自动获得更高并行度，公式自适应。
-      # CPU 维度：总核数 - 1（留 1 核给系统 IO），不封顶
+      # CPU 维度：用满全部核数。GitHub runner 是无桌面的专用构建机，系统稳态开销
+      #   远低于桌面环境；cargo 自身默认就是全核并行（不设 CARGO_BUILD_JOBS 时），
+      #   原先"留 1 核给系统 IO"是桌面机假设，在 runner 上白丢 25%（4核→3核）。
+      #   稳态 IO 由 swap 溢出缓冲（内存维度公式已计），不需要静态留核。
       # 取两者较小值 = 不 OOM 且不超 CPU 的最大并行度
       env:
         MEM_PER_UNIT_GB: ${{ inputs.mem_per_unit_gb }}
@@ -124,12 +127,14 @@ runs:
         # 预留 1.5GB 给系统/服务，剩余按每单元峰值算最大可并行单元数（不设上限）
         # 系数由调用方传入：普通 job 默认 5GB，测试预编译 job 传 7GB（测试二进制编译峰值更高）
         # 内存池 = 物理可用 + 50% swap：编译 job 均已启用 16GB swap（ci-cd.yml），
-        # 16GB runner 实测 (15.6-1.5+8)/7≈3 路、/5≈4 路；4 核 runner 受 CPU 维度封到 3 路。
+        # 16GB runner 实测 (15.6-1.5+8)/7≈3 路、/5≈4 路。CPU 维度用满核（4 核 runner → 4 路）：
+        # test-artifacts 的 7GB/单元会压到 3 路，调用方在有 swap 的 runner 上传 5 档
+        # （4×5=20GB ≈ 池 22GB，稳态仍在物理内存，尖峰落 swap 由缓冲垫吸收）。
         USABLE_GB=$(awk "BEGIN{mx=${MEM_AVAIL_KB}/1024/1024 + ${SWAP_EFFECTIVE_GB} - 1.5; if(mx<1) mx=1; printf \"%.1f\", mx}")
         MEM_JOBS=$(awk "BEGIN{j=int(${USABLE_GB}/${MEM_UNIT_GB}); if(j<1) j=1; print j}")
 
-        # CPU 维度：留 1 核给系统 IO，不封顶（runner 有多少核用多少）
-        CPU_JOBS=$(( CPU_CORES > 1 ? CPU_CORES - 1 : 1 ))
+        # CPU 维度：用满全部核数（runner 是专用构建机，无桌面开销；cargo 默认即全核）
+        CPU_JOBS=${CPU_CORES}
 
         # 取两者较小值 = 不 OOM 且不超 CPU 的最大并行度
         if [ "$MEM_JOBS" -le "$CPU_JOBS" ]; then

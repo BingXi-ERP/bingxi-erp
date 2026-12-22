@@ -16,7 +16,7 @@
 #               ci-test-fe, ci-perf-bench, ci-e2e（45 分片并行端到端）, role-permission-matrix,
 #               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
 #               ci-e2e-setup-wizard, feature-completeness-check,
-#               e2e-authenticity-guard, e2e-error-detection]
+#               e2e-authenticity-guard]
 #            → [ci-cleanup-retry]（收尾：needs 列出全部 job，动态扫描 toJSON(needs) 汇总判定）
 #
 # 触发口径（三种运行面）：
@@ -414,43 +414,6 @@ jobs:
   # 合并 job：原先 3 个 job 各跑一次 checkout + setup-frontend（npm ci），
   # 而三者互不依赖、总耗时 < 2 分钟；合并后 5 个 runner 启动与 2 次 npm ci 被省掉。
 
-  cli-check:
-    name: 🛠️ CLI 检查
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    needs: [ci-info]
-    if: needs.ci-info.outputs.full_suite == 'true'
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 0
-      - name: Bash 语法检查
-        run: |
-          set -euo pipefail
-          bash -n deploy/bingxi-cli.sh
-          bash -n deploy/deploy.sh
-          bash -n scripts/ci/cli-self-update-smoke.sh
-      - name: CLI 静态断言
-        run: |
-          set -euo pipefail
-          grep -q "self-update" deploy/bingxi-cli.sh
-          grep -q "sha256sum -c" deploy/bingxi-cli.sh
-          grep -q "bingxi-cli.sh" deploy/deploy.sh
-          if grep -q "57231307/" deploy/bingxi-cli.sh; then
-            echo "::error::bingxi-cli.sh 仍含旧仓库名 57231307/"
-            exit 1
-          fi
-          if grep -q "CLIEOF" deploy/deploy.sh; then
-            echo "::error::deploy.sh 仍含旧 CLIEOF heredoc"
-            exit 1
-          fi
-      - name: self-update 冒烟
-        run: bash scripts/ci/cli-self-update-smoke.sh
-
-# ==============================================================================
-# Job 4: clippy 检查（baseline 机制 - clippy 专用）
-# ==============================================================================
   ci-lint-rust:
     name: 🔍 Rust Clippy
     runs-on: ubuntu-latest
@@ -474,9 +437,10 @@ jobs:
         with:
           components: clippy
           system-deps: pkg-config libssl-dev protobuf-compiler
-          # Clippy 编译 --all-targets 内存峰值高，禁用 sccache + 7GB/单元避免 OOM（exit 143）
+          # Clippy 编译 --all-targets 内存峰值高，禁用 sccache。内存档位：16GB swap 计入
+          # 并行度探测后内存池 ≈22GB，5GB/单元 → 4 路全核（稳态在物理内存，尖峰落 swap）。
           sccache: 'false'
-          mem_per_unit_gb: '7'
+          mem_per_unit_gb: '5'
           # 阶段 1 采集在本 job 编译 --all-targets：开 target-cache 复用 cargo- key 的
           # 依赖产物（与预编译/死代码同族缓存），并把本 job 的 check 编译产物存回同 key
           target-cache: 'true'
@@ -1576,9 +1540,9 @@ jobs:
           components: clippy
           system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
           sccache: 'false'
-          # 测试二进制编译峰值高于普通构建：16GB runner 7GB/单元→1路(安全)，
-          # 32GB+ runner 自适应→2路+。避免 2 路 OOM(exit 143 实测)
-          mem_per_unit_gb: '7'
+          # 测试二进制编译峰值高。16GB swap 计入后内存池 ≈22GB，5GB/单元 → 4 路
+          # 全核并行（无 swap 的 runner 会自动回归 5GB/单元下物理内存允许的较低路数）。
+          mem_per_unit_gb: '5'
           # 跨 run 复用 dev 编译产物（cargo- key 含 backend/target，与 Clippy/死代码同族缓存）：
           # 命中后 nextest archive 只增量编变更 crate，冷编 87m 的主因就是本 job 每轮全量重编
           target-cache: 'true'
@@ -2366,8 +2330,8 @@ jobs:
       - name: Setup Rust（共享主 cargo- 缓存，加速依赖编译）
         uses: ./.github/actions/setup-rust
         with:
-          # bench 编译同一 thin LTO profile，1 路避免双 rustc 叠加峰值
-          mem_per_unit_gb: '7'
+          # bench 编译同一 thin LTO profile；16GB swap 计入内存池后 5GB/单元 → 4 路全核。
+          mem_per_unit_gb: '5'
 
       - name: 启用 16GB swap（thin LTO 编译峰值兜底）
         # 性能基准 job 的 bench 编译与 ci-build-rust 同一 profile（release thin LTO），
@@ -2611,8 +2575,9 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           system-deps: pkg-config libssl-dev protobuf-compiler
-          # thin LTO 下主 crate 编译/链接单进程峰值高，1 路（16GB÷7≈1）避免双 rustc 叠加
-          mem_per_unit_gb: '7'
+          # thin LTO 下主 crate 编译/链接单进程峰值高；16GB swap 计入内存池后
+          # 5GB/单元 → 4 路全核（LTO 峰值是短时尖峰，由 swap 缓冲垫吸收）。
+          mem_per_unit_gb: '5'
 
       - name: 构建后端 (Release)
         working-directory: backend
@@ -5455,6 +5420,84 @@ jobs:
           main()
           PYEOF
 
+      - name: Bash 语法检查
+        run: |
+          set -euo pipefail
+          bash -n deploy/bingxi-cli.sh
+          bash -n deploy/deploy.sh
+          bash -n scripts/ci/cli-self-update-smoke.sh
+
+      - name: CLI 静态断言
+        run: |
+          set -euo pipefail
+          grep -q "self-update" deploy/bingxi-cli.sh
+          grep -q "sha256sum -c" deploy/bingxi-cli.sh
+          grep -q "bingxi-cli.sh" deploy/deploy.sh
+          if grep -q "57231307/" deploy/bingxi-cli.sh; then
+            echo "::error::bingxi-cli.sh 仍含旧仓库名 57231307/"
+            exit 1
+          fi
+          if grep -q "CLIEOF" deploy/deploy.sh; then
+            echo "::error::deploy.sh 仍含旧 CLIEOF heredoc"
+            exit 1
+          fi
+
+      - name: self-update 冒烟
+        run: bash scripts/ci/cli-self-update-smoke.sh
+
+# ==============================================================================
+# Job 4: clippy 检查（baseline 机制 - clippy 专用）
+# ==============================================================================
+
+      - name: 安装 Node.js
+        uses: ./.github/actions/setup-node-no-cache
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: E2E 显式日志合规扫描
+        run: |
+          python3 << 'PYEOF'
+          import re, glob, sys
+
+          failed = []
+
+          # 1. loginViaUI 必须有 console 输出（登录成功/失败显式日志）
+          helpers = open('frontend/e2e/flow/helpers.ts', encoding='utf-8').read()
+          login_fn = re.search(r'export async function loginViaUI[\s\S]{0,8000}', helpers)
+          if not login_fn or 'console.log' not in login_fn.group(0):
+              failed.append('loginViaUI 缺显式日志输出（IR 2026-09-03）')
+          else:
+              print('✅ loginViaUI 含显式日志')
+
+          # 2. global-setup 登录失败必须 throw（不允许静默）
+          gs = open('frontend/e2e/global-setup.ts', encoding='utf-8').read()
+          if '登录失败' not in gs or 'throw' not in gs:
+              failed.append('global-setup 登录失败未显式 throw')
+          else:
+              print('✅ global-setup 登录失败显式 throw')
+
+          # 3. spec 静默吞错统计（catch 后紧跟 } 无内容无日志）
+          silent = 0
+          for f in glob.glob('frontend/e2e/**/*.spec.ts', recursive=True):
+              content = open(f, encoding='utf-8', errors='ignore').read()
+              silent += len(re.findall(r'catch\s*(?:\([^)]*\))?\s*\{\s*\}', content))
+          print(f'spec 静默 catch 空块: {silent} 处（记录，阈值 50）')
+          if silent > 50:
+              failed.append(f'spec 静默 catch 空块 {silent} 处超过阈值 50')
+
+          # 4. tsc 类型检查（功能错误检测核心，与前端检查 job 同工具复用）
+          if failed:
+              print(f'::error::日志合规 {len(failed)} 项违规: {failed}')
+              sys.exit(1)
+          print('✅ E2E 显式日志合规检查通过')
+          PYEOF
+      # 原「前端类型检查（复用同一工具链）」步骤与此重复：前端检查 job（ci-lint-fe）已
+      # 以 vue-tsc 阻塞 CI，这里再 npm ci + vue-tsc 只是多一次 5 分钟的冷装与全量类型检查。
+
+# ==============================================================================
+# Job 17: 收尾清理（仅报告，无自动重试）
+# ==============================================================================
+
       - name: 上传功能完整性报告
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -5653,74 +5696,6 @@ jobs:
             exit 1
           fi
 
-  # ==========================================================================
-  # Job 16e: 敏感权限审计覆盖（用户任务 1.4，2026-09-10）
-  # 静态审计六类敏感资源的安全链路完整性：
-  # 1. fail-closed 强制：敏感导出 handler 全部调用 enforce_export_download
-  # 2. 审计分类：classify_operation 覆盖 APPROVE/EXPORT/PRINT/DOWNLOAD
-  # 3. 防篡改表：audit_log_export_log migration 存在 + 触发器
-  # 4. 审计留痕：omni_audit_logs / log_login 表存在
-  # 5. E2E 覆盖：敏感导出 fail-closed spec 存在
-  # ==========================================================================
-  e2e-error-detection:
-    name: 🔍 功能错误与日志合规检测
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: ci-info
-  # 只在 PR 跑（口径见 ci-info 的 full_suite）：本 job 读 e2e 产物做功能错误检测
-    if: needs.ci-info.outputs.full_suite == 'true'
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - name: 安装 Node.js
-        uses: ./.github/actions/setup-node-no-cache
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: E2E 显式日志合规扫描
-        run: |
-          python3 << 'PYEOF'
-          import re, glob, sys
-
-          failed = []
-
-          # 1. loginViaUI 必须有 console 输出（登录成功/失败显式日志）
-          helpers = open('frontend/e2e/flow/helpers.ts', encoding='utf-8').read()
-          login_fn = re.search(r'export async function loginViaUI[\s\S]{0,8000}', helpers)
-          if not login_fn or 'console.log' not in login_fn.group(0):
-              failed.append('loginViaUI 缺显式日志输出（IR 2026-09-03）')
-          else:
-              print('✅ loginViaUI 含显式日志')
-
-          # 2. global-setup 登录失败必须 throw（不允许静默）
-          gs = open('frontend/e2e/global-setup.ts', encoding='utf-8').read()
-          if '登录失败' not in gs or 'throw' not in gs:
-              failed.append('global-setup 登录失败未显式 throw')
-          else:
-              print('✅ global-setup 登录失败显式 throw')
-
-          # 3. spec 静默吞错统计（catch 后紧跟 } 无内容无日志）
-          silent = 0
-          for f in glob.glob('frontend/e2e/**/*.spec.ts', recursive=True):
-              content = open(f, encoding='utf-8', errors='ignore').read()
-              silent += len(re.findall(r'catch\s*(?:\([^)]*\))?\s*\{\s*\}', content))
-          print(f'spec 静默 catch 空块: {silent} 处（记录，阈值 50）')
-          if silent > 50:
-              failed.append(f'spec 静默 catch 空块 {silent} 处超过阈值 50')
-
-          # 4. tsc 类型检查（功能错误检测核心，与前端检查 job 同工具复用）
-          if failed:
-              print(f'::error::日志合规 {len(failed)} 项违规: {failed}')
-              sys.exit(1)
-          print('✅ E2E 显式日志合规检查通过')
-          PYEOF
-      # 原「前端类型检查（复用同一工具链）」步骤与此重复：前端检查 job（ci-lint-fe）已
-      # 以 vue-tsc 阻塞 CI，这里再 npm ci + vue-tsc 只是多一次 5 分钟的冷装与全量类型检查。
-
-# ==============================================================================
-# Job 17: 收尾清理（仅报告，无自动重试）
-# ==============================================================================
   ci-cleanup-retry:
     name: 🧹 收尾清理
     runs-on: ubuntu-latest
@@ -5728,7 +5703,6 @@ jobs:
     needs: [
       ci-info,
       ci-fmt-rust,
-      cli-check,
       ci-lint-rust,
       ci-lint-fe,
       ci-build-test-artifacts,
@@ -5755,7 +5729,6 @@ jobs:
       ci-e2e-setup-wizard,
       feature-completeness-check,
       e2e-authenticity-guard,
-      e2e-error-detection
     ]
     if: always()
     steps:
@@ -5792,7 +5765,7 @@ jobs:
                   'feature-completeness-check',
                   'ci-test-rust','ci-test-rust-ignored','ci-test-fe',
                   'ci-e2e','role-permission-matrix','ci-dead-code-audit',
-                  'ci-e2e-setup-wizard','e2e-authenticity-guard','e2e-error-detection',
+                  'ci-e2e-setup-wizard','e2e-authenticity-guard',
               }
           # bench 只在手动全量轮跑（挪出 PR），仅 workflow_dispatch 时强制要求 success
           if full_suite and event == 'workflow_dispatch':

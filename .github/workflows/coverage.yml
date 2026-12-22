@@ -66,7 +66,7 @@ jobs:
   #   · 工具链与缓存统一走 ./.github/actions/setup-rust（rustup-/cargo- 与主 CI 同 key，
   #     registry 依赖与 ~/.rustup 不再各自维护一套缓存）；
   #   · sccache: 'false' —— 插桩编译的 RUSTFLAGS 与普通编译不同，sccache 命中不了，
-  #     开着只会白装白占内存（插桩编译内存峰值更高，配 mem_per_unit_gb: '7'）；
+  #     开着只会白装白占内存（插桩编译内存峰值更高，配 mem_per_unit_gb: '5'（swap 计入后 4 路））；
   #   · taiki-e/install-action 固定到与 setup-rust 同一版本 v2.56.0（原来是浮动 @v2）。
   # ==============================================================================
   ci-coverage-rust:
@@ -103,8 +103,8 @@ jobs:
           components: llvm-tools-preview
           system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
           sccache: 'false'
-          # 覆盖率跑 cargo llvm-cov nextest 重编译+插桩，内存峰值高，用 7GB/单元（16GB→1 安全）
-          mem_per_unit_gb: '7'
+          # llvm-cov 插桩全量重编译内存峰值高；16GB swap 计入内存池后 5GB/单元 → 4 路全核。
+          mem_per_unit_gb: '5'
 
       - name: 启用 16GB swap（插桩编译多路并行峰值兜底）
         # llvm-cov 插桩是全量重编译（-C instrument-coverage 改变编译产物指纹，缓存全失效），
