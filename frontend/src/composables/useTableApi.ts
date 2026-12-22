@@ -88,6 +88,8 @@ export interface UseTableApiReturn<T = unknown> {
   data: Ref<T[]>;
   total: Ref<number>;
   loading: Ref<boolean>;
+  /** 首次加载标志：初值 true，首次 fetchData 结束置 false；空态未加载完成前不渲染 */
+  loadingInitial: Ref<boolean>;
   page: Ref<number>;
   pageSize: Ref<number>;
   queryParams: Ref<Record<string, unknown>>;
@@ -122,7 +124,10 @@ export function useTableApi<T = unknown>(
 
   const data = ref<T[]>([]) as Ref<T[]>;
   const total = ref(0);
-  const loading = ref(false);
+  // 初值 true：首次请求尚未发出时 data 为空数组，若 loading=false 会让表格先闪一帧
+  // "暂无数据/No Data"；V2Table 的 #empty 按 loading 隐藏空态，故这里同步置 true。
+  const loading = ref(true);
+  const loadingInitial = ref(true);
   const page = ref(1);
   const pageSize = ref(defaultPageSize);
   const queryParams = ref<Record<string, unknown>>({ ...defaultParams });
@@ -274,6 +279,7 @@ export function useTableApi<T = unknown>(
       if (throwOnFail) throw err;
     } finally {
       loading.value = false;
+      loadingInitial.value = false;
     }
   };
 
@@ -309,6 +315,7 @@ export function useTableApi<T = unknown>(
     data,
     total,
     loading,
+    loadingInitial,
     page,
     pageSize,
     queryParams,
