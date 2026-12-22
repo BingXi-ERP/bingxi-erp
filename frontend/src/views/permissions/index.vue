@@ -116,7 +116,7 @@ import { useI18n } from 'vue-i18n';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { getPermissionList, type Permission } from '@/api/role';
 import { getResourceTypes } from '@/api/data-permission';
-import { dataPermissionResourceTypeLabelKey } from '@/constants/data-permission-resource';
+import { permissionResourceLabelKey } from '@/constants/permission-resource';
 import { permissionActionLabelKey } from '@/constants/permission-action';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -139,10 +139,11 @@ const resourceVocab = ref<string[]>([]);
 
 /**
  * 资源 token 的展示文案：有词条走 i18n，无词条原样显示后端 token。
- * 词条来源与数据权限页同一份 constants 映射（token → 完整 i18n 键），页面内不写映射表。
+ * 词条来源 constants/permission-resource（注册表词表优先、数据权限词表兜底，
+ * token → 完整 i18n 键），页面内不写映射表。
  */
 const resourceTypeLabel = (value: string): string => {
-  const labelKey = dataPermissionResourceTypeLabelKey(value);
+  const labelKey = permissionResourceLabelKey(value);
   return labelKey ? t(labelKey) : value;
 };
 
@@ -190,7 +191,7 @@ const warnedTokens = new Set<string>();
  * 入参：待检查的资源 token；不写回任何兜底文案。
  */
 const warnUnlabeledResource = (token: string): void => {
-  if (dataPermissionResourceTypeLabelKey(token)) return;
+  if (permissionResourceLabelKey(token)) return;
   const mark = `resource:${token}`;
   if (warnedTokens.has(mark)) return;
   warnedTokens.add(mark);
