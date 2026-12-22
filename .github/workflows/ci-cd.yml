@@ -4333,6 +4333,10 @@ jobs:
     name: 🧟 死代码审计
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    # 审计的 cargo check --all-targets 与主构建同级重负载：裸跑 4 路（cargo 默认全核）
+    # 实测 runner 收到 shutdown 信号 exit 143。限 2 路 + 16GB swap，靠缓存复用依赖产物。
+    env:
+      CARGO_BUILD_JOBS: '2'
     # Clippy 通过后跑：与 ci-lint-rust 同 tools/同 cargo- 缓存 key（含 backend/target），
     # 依赖 crate 不必重编，只有本 crate 因剥离 #![allow(dead_code)] 必须重编一次
     needs: [ci-info, ci-lint-rust]
@@ -4340,6 +4344,19 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: 启用 16GB swap（审计 cargo check 峰值兜底）
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END{print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then echo "已有 swap ≥16GB"; exit 0; fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
 
       # 审计流程（备份源码 → 剥离 file-level allow → cargo check 收集 dead_code →
       # 恢复源码 → 报告 → 上传 → 门禁判定）与 dead-code-audit.yml 的周报 job 共用
