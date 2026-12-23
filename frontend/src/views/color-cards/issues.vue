@@ -534,7 +534,7 @@ const issueFormRef = ref();
 const issuing = ref(false);
 const issueForm = reactive({
   color_card_id: undefined as number | undefined,
-  customer_id: 1,
+  customer_id: undefined as number | undefined,
   issue_qty: 1,
   expected_return_date: '',
   purpose: '',
@@ -594,7 +594,7 @@ const handleIssue = async () => {
     try {
       await issueColorCard({
         color_card_id: issueForm.color_card_id!,
-        customer_id: issueForm.customer_id,
+        customer_id: issueForm.customer_id!,
         issue_qty: issueForm.issue_qty || 1,
         expected_return_date: issueForm.expected_return_date || undefined,
         purpose: issueForm.purpose || undefined,

@@ -347,11 +347,11 @@ void props;
   color: var(--bx-color-primary);
 }
 .status-reviewed {
-  background: var(--bx-color-warning);
+  background: color-mix(in srgb, var(--bx-color-warning) 18%, transparent);
   color: var(--bx-color-warning);
 }
 .status-posted {
-  background: var(--bx-color-success);
+  background: color-mix(in srgb, var(--bx-color-success) 18%, transparent);
   color: var(--bx-color-success);
 }
 .pagination-wrapper {

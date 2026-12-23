@@ -196,9 +196,8 @@ import {
   startNotificationWs,
   stopNotificationWs,
 } from '@/composables/useNotificationWs';
-import { getUnreadCount } from '@/api/notification';
-import { logger } from '@/utils/logger';
-import { ref as vueRef, onBeforeUnmount } from 'vue';
+import { onBeforeUnmount } from 'vue';
+import { useNotificationUnread } from '@/composables/useNotificationUnread';
 import { Bell } from '@element-plus/icons-vue';
 
 import GlobalSearch from './GlobalSearch.vue';
@@ -455,36 +454,33 @@ let androidBackDisposers: (() => void)[] = [];
  */
 
 // ===== 通知实时推送（WS）与未读数 =====
-const unreadCount = vueRef(0);
-
-async function refreshUnread() {
-  try {
-    // getUnreadCount 返回 ApiResponse<number>：数字就在 res.data，
-    // 原写法再取一层 data.data 恒 undefined，刷新后角标归零、只剩 WS 推送在加数
-    // （第三方工单 BUG-015「角标 3、列表 0」的成因之一）。
-    const res = await getUnreadCount();
-    unreadCount.value = Number(res.data ?? 0);
-  } catch (error) {
-    logger.error(t('layout.main.unreadCountFailed'), error);
-  }
-}
+const { unreadCount, refreshUnread } = useNotificationUnread();
+let unreadPollTimer: ReturnType<typeof setInterval> | null = null;
+const onVisibilityChange = () => {
+  if (document.visibilityState === 'visible') void refreshUnread();
+};
 
 onNewNotification(() => {
-  refreshUnread();
+  void refreshUnread();
 });
 
 if (userStore.userInfo) {
-  refreshUnread();
+  void refreshUnread();
   startNotificationWs();
 }
 
 onMounted(() => {
   // MainLayout 挂载于已鉴权外壳内，此时登录态成立：拉取共享公司档案一次并缓存。
   void loadCompanyProfile();
+  // WS 断连期间靠定时轮询兑现注释中的回退口径，避免角标停留在旧未读数
+  unreadPollTimer = setInterval(() => void refreshUnread(), 30000);
+  document.addEventListener('visibilitychange', onVisibilityChange);
 });
 
 onBeforeUnmount(() => {
   stopNotificationWs();
+  if (unreadPollTimer) clearInterval(unreadPollTimer);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
 });
 
 function canAccessMenu(menuItemPath: string): boolean {

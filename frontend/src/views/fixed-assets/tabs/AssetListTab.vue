@@ -111,7 +111,11 @@
             <el-tag :type="getStatusType(row.status)">{{ getStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('fixedAssets.table.operation')" width="290" fixed="right">
+        <el-table-column
+          :label="$t('fixedAssets.table.operation')"
+          width="290"
+          :fixed="isPhone ? undefined : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="info" link size="small" @click="openDetail(row as FixedAsset)">{{
               $t('fixedAssets.table.detail')

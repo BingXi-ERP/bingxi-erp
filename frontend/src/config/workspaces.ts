@@ -69,7 +69,7 @@ const MENU_LABEL_KEYS = {
   fabricInspections: 'layout.menu.fabricInspections',
   failover: 'layout.menu.failover',
   fieldPermissions: 'layout.menu.fieldPermissions',
-  financeOverview: 'layout.menu.financeOverview',
+  financeManagement: 'layout.menu.financeManagement',
   financeReport: 'layout.menu.financeReport',
   financialAnalysis: 'layout.menu.financialAnalysis',
   fiveDimension: 'layout.menu.fiveDimension',
@@ -425,8 +425,8 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'inventory:read'
     ),
   ]),
-  '/finance': workspace('/finance', 'financeOverview', [
-    tab('main', 'financeOverview', () => import('@/views/finance/index.vue'), 'finance:read'),
+  '/finance': workspace('/finance', 'financeManagement', [
+    tab('main', 'financeManagement', () => import('@/views/finance/index.vue'), 'finance:read'),
   ]),
   '/ar': workspace('/ar', 'ar', [
     tab('main', 'ar', () => import('@/views/ar/index.vue'), 'finance:read'),

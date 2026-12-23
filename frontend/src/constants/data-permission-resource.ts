@@ -27,6 +27,7 @@ export const DATA_PERMISSION_RESOURCE_TYPE_OPTIONS: DataPermissionResourceTypeOp
   { value: 'ap_payment_request', labelKey: 'dataPermission.resourceType.apPaymentRequest' },
   { value: 'crm_lead', labelKey: 'dataPermission.resourceType.crmLead' },
   { value: 'crm_opportunity', labelKey: 'dataPermission.resourceType.crmOpportunity' },
+  { value: 'bi-analysis', labelKey: 'dataPermission.resourceType.biAnalysis' },
 ];
 
 /** 兜底候选的纯 token 列表，供接口失败时填充下拉 */

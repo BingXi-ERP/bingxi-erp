@@ -24,10 +24,10 @@
         order?.customer_name
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('sales.orderView.orderDate')">{{
-        order?.order_date
+        formatDateOnly(order?.order_date)
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('sales.orderView.requiredDate')">{{
-        order?.required_date
+        formatDateOnly(order?.required_date)
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('sales.orderView.contactPerson')">{{
         order?.contact_person
@@ -39,7 +39,7 @@
         order?.shipping_address
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('sales.orderView.orderAmount')">
-        ¥{{ order?.total_amount?.toLocaleString() }}
+        {{ formatAmount(order?.total_amount) }}
       </el-descriptions-item>
       <el-descriptions-item :label="t('sales.orderView.creatorName')">{{
         order?.creator_name
@@ -136,6 +136,8 @@ import type { SalesOrder } from '@/api/sales';
 import PrintDocumentDialog from '@/components/Print/PrintDocumentDialog.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { salesStatusLabelKey, salesStatusTagType } from '@/utils/sales-status';
+import { formatDateOnly } from '@/utils';
+import { formatAmount } from './composables/olvFmts';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();

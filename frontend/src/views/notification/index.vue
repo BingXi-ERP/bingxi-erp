@@ -57,7 +57,7 @@
               }}</el-tag>
               <el-tag v-else type="warning">{{ item.notification_type }}</el-tag>
             </div>
-            <div class="item-time">{{ item.created_at }}</div>
+            <div class="item-time">{{ formatDateTime(item.created_at) }}</div>
           </div>
           <div class="item-title" @click="handleView(item)">
             <span v-if="item.status === 'UNREAD'" class="unread-dot"></span>
@@ -129,7 +129,7 @@
           </div>
           <div class="info-item">
             <span class="label">{{ t('notification.index.labelCreatedAt') }}</span>
-            <span class="value">{{ currentNotification.created_at }}</span>
+            <span class="value">{{ formatDateTime(currentNotification.created_at) }}</span>
           </div>
         </div>
         <div class="detail-content">
@@ -278,6 +278,7 @@ import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure, logger } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import { useI18n } from 'vue-i18n';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -290,19 +291,19 @@ import {
   getSettings,
   updateSetting,
   deleteNotification,
-  getUnreadCount,
   createAnnouncement,
   type NotificationSetting,
   type Notification,
 } from '@/api/notification';
 import { getUserList, type User } from '@/api/user';
 import { useTableApi } from '@/composables/useTableApi';
+import { useNotificationUnread } from '@/composables/useNotificationUnread';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-const unreadCount = ref(0);
+const { unreadCount, refreshUnread } = useNotificationUnread();
 const statusFilter = ref('');
 
 // ：接入 useTableApi，消除手写 notificationList/pagination/fetchNotifications 重复
@@ -333,17 +334,6 @@ const handleStatusFilterChange = () => {
 const detailDialogVisible = ref(false);
 const currentNotification = ref<Notification | null>(null);
 
-const fetchUnreadCount = async () => {
-  try {
-    const res = await getUnreadCount();
-    if (res.data !== undefined) {
-      unreadCount.value = res.data;
-    }
-  } catch (e) {
-    logAuxLoadFailure(t('notification.index.messageLoadUnreadCountFailed'), e);
-  }
-};
-
 const handleView = async (item: Notification) => {
   if (!item.id) return;
 
@@ -353,9 +343,9 @@ const handleView = async (item: Notification) => {
       currentNotification.value = res.data;
       detailDialogVisible.value = true;
       fetchNotifications();
-      fetchUnreadCount();
+      refreshUnread();
     }
-  } catch (e) {
+  } catch {
     ElMessage.error(t('notification.index.messageLoadDetailFailed'));
   }
 };
@@ -367,7 +357,7 @@ const handleMarkRead = async (item: Notification) => {
     await markAsRead(item.id);
     ElMessage.success(t('notification.index.messageMarkReadSuccess'));
     fetchNotifications();
-    fetchUnreadCount();
+    refreshUnread();
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
@@ -396,7 +386,7 @@ const handleBatchRead = async () => {
     ElMessage.success(t('notification.index.messageOperationSuccess'));
     selectedIds.value = [];
     fetchNotifications();
-    fetchUnreadCount();
+    refreshUnread();
   } catch (e: unknown) {
     ElMessage.error(e instanceof Error ? e.message : String(e));
   }
@@ -478,7 +468,7 @@ const handleMarkAllRead = async () => {
     await markAllAsRead();
     ElMessage.success(t('notification.index.messageOperationSuccess'));
     fetchNotifications();
-    fetchUnreadCount();
+    refreshUnread();
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
@@ -504,7 +494,7 @@ const handleDelete = async (item: Notification) => {
     await deleteNotification(item.id);
     ElMessage.success(t('notification.index.messageDeleteSuccess'));
     fetchNotifications();
-    fetchUnreadCount();
+    refreshUnread();
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(e)) {
@@ -519,7 +509,7 @@ const hasLoaded = createLazyLoader();
 
 onMounted(() => {
   // ：useTableApi 构造时自动初始加载通知列表，无需手动调用 fetchNotifications
-  loadIfNot('unreadCount', fetchUnreadCount, hasLoaded);
+  loadIfNot('unreadCount', refreshUnread, hasLoaded);
 });
 
 // ===== 系统公告直发（POST /notifications/announcement，权限 notifications:create）=====

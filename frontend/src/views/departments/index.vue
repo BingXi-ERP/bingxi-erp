@@ -95,11 +95,15 @@
             check-strictly
           />
         </el-form-item>
-        <el-form-item :label="t('departments.index.colManager')" prop="manager_name">
-          <el-input
-            v-model="formData.manager_name"
+        <el-form-item :label="t('departments.index.colManager')" prop="manager_id">
+          <el-select
+            v-model="formData.manager_id"
+            clearable
+            filterable
             :placeholder="t('departments.index.placeholderManager')"
-          />
+          >
+            <el-option v-for="u in userOptions" :key="u.id" :label="u.username" :value="u.id" />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('departments.index.colSortOrder')" prop="sort_order">
           <el-input v-model="formData.sort_order" inputmode="numeric" />
@@ -147,6 +151,8 @@ import {
   type DepartmentCreateRequest,
   type DepartmentUpdateRequest,
 } from '@/api/department';
+import { getUserList, type User } from '@/api/user';
+import { logger } from '@/utils/logger';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -182,7 +188,8 @@ interface DeptFormData {
   // 可空外键：el-tree-select clearable 清空后回写 undefined；
   // 提交时归一化为显式 null（后端三态：null=清空父级，键缺席=保持原值）
   parent_id: number | null | undefined;
-  manager_name: string;
+  // 可空外键：el-select clearable 清空后回写 undefined；提交时归一化为显式 null 清空负责人
+  manager_id: number | null | undefined;
   sort_order: string;
   is_active: boolean;
 }
@@ -192,10 +199,23 @@ const formData = reactive<DeptFormData>({
   name: '',
   code: '',
   parent_id: undefined,
-  manager_name: '',
+  manager_id: undefined,
   sort_order: '0',
   is_active: true,
 });
+
+/** 负责人候选（后端 /users 分页出参 users）；未加载/失败时为空数组并记日志，不伪造选项 */
+const userOptions = ref<User[]>([]);
+const loadUserOptions = async () => {
+  if (userOptions.value.length > 0) return;
+  try {
+    const res = await getUserList({ page: 1, page_size: 100 });
+    userOptions.value = res.data?.users ?? [];
+  } catch (e) {
+    logger.error('加载负责人候选失败', e);
+    ElMessage.error(t('departments.index.messageLoadDetailFailed'));
+  }
+};
 
 const formRules: FormRules = {
   name: [{ required: true, message: t('departments.index.ruleNameRequired'), trigger: 'blur' }],
@@ -237,17 +257,18 @@ const getParentName = (parentId: number | null): string => {
   return parentName ?? t('departments.index.parentNotInArchive');
 };
 
-const handleCreate = () => {
+const handleCreate = async () => {
   dialogMode.value = 'create';
   Object.assign(formData, {
     id: null,
     name: '',
     code: '',
     parent_id: undefined,
-    manager_name: '',
+    manager_id: undefined,
     sort_order: '0',
     is_active: true,
   });
+  await loadUserOptions();
   dialogVisible.value = true;
 };
 
@@ -271,11 +292,12 @@ const handleEdit = async (row: DepartmentTreeNode) => {
     code: detail.code,
     // parent_id 为可空外键：详情出参 null 归一为 tree-select 空态 undefined
     parent_id: detail.parent_id ?? undefined,
-    // manager_name 为后端回填展示瞬态字段：未指派为 null，表单绑 string 归一为空串
-    manager_name: detail.manager_name ?? '',
+    // manager_id 为可空外键：详情出参 null 归一为 el-select 空态 undefined
+    manager_id: detail.manager_id ?? undefined,
     sort_order: String(detail.sort_order),
     is_active: detail.is_active,
   });
+  await loadUserOptions();
   dialogVisible.value = true;
 };
 
@@ -319,17 +341,18 @@ const handleSubmit = async () => {
           sort_order: Number(formData.sort_order),
         };
         if (formData.parent_id != null) payload.parent_id = formData.parent_id;
+        if (formData.manager_id != null) payload.manager_id = formData.manager_id;
         await createDepartment(payload);
         ElMessage.success(t('departments.index.messageCreateSuccess'));
       } else {
         // 三态语义（后端 UpdateDepartmentRequest DoubleOption）：
-        // parent_id 清空须送显式 null（=脱离父级），undefined（tree-select 清空态）归一为 null；
-        // NOT NULL 列 name/code/sort_order/is_active 恒覆盖；description/manager_id
-        // 对话框未采集 → 省略键=保持原值
+        // parent_id/manager_id 清空须送显式 null，undefined（el-select 清空态）归一为 null；
+        // NOT NULL 列 name/code/sort_order/is_active 恒覆盖
         const payload: DepartmentUpdateRequest = {
           name: formData.name,
           code: formData.code,
           parent_id: formData.parent_id ?? null,
+          manager_id: formData.manager_id ?? null,
           sort_order: Number(formData.sort_order),
           is_active: formData.is_active,
         };

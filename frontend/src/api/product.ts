@@ -275,8 +275,18 @@ export const deleteProduct = (id: number) => request.delete<ApiResponse<null>>(`
 // 后端批量创建的顶层 DTO 是带 products 键的结构体（bulk_product_handler 内定义），
 // 裸数组反序列化必失败，这里按 DTO 包一层 products，元素载荷与单条创建同源经
 // toProductPayload 映射，米数两键原样透传给后端做同源补齐与落库。
+export interface BatchProductResult {
+  success: boolean;
+  total: number;
+  created: number;
+  updated: number;
+  deleted: number;
+  failed: number;
+  errors: string[] | null;
+}
+
 export const batchCreateProducts = (data: Partial<Product>[]) =>
-  request.post<ApiResponse<{ success: number; failed: number }>>('/products/batch/create', {
+  request.post<ApiResponse<BatchProductResult>>('/products/batch/create', {
     products: data.map(toProductPayload),
   });
 
@@ -285,7 +295,7 @@ export const batchCreateProducts = (data: Partial<Product>[]) =>
 // 元素的米数两键走三态更新，键缺席保持原值、显式 null 清空、有值覆盖，
 // 只声明一边时由同源补齐复制到另一边。
 export const batchUpdateProducts = (data: Partial<Product>[]) =>
-  request.post<ApiResponse<{ success: number; failed: number }>>('/products/batch/update', {
+  request.post<ApiResponse<BatchProductResult>>('/products/batch/update', {
     products: data.map(toProductPayload),
   });
 

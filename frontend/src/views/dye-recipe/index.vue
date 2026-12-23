@@ -162,7 +162,7 @@
           :label="t('dyeRecipe.index.colOperation')"
           width="250"
           align="center"
-          fixed="right"
+          :fixed="isPhone ? undefined : 'right'"
         >
           <template #default="{ row }">
             <!--   P2-1 修复：row as any 改为 row as DyeRecipe -->

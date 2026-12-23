@@ -19,6 +19,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   rejected: 'common.statusLabels.rejected',
   submitted: 'common.statusLabels.submitted',
   active: 'common.statusLabels.active',
+  retired: 'common.statusLabels.retired',
   locked: 'common.statusLabels.locked',
   released: 'common.statusLabels.released',
   qualified: 'common.statusLabels.qualified',

@@ -142,7 +142,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('printTemplates.table.operation')" width="300" fixed="right">
+        <el-table-column
+          :label="$t('printTemplates.table.operation')"
+          width="300"
+          :fixed="isPhone ? undefined : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="handlePreview(row)">{{
               $t('printTemplates.table.preview')

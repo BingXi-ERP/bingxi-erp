@@ -36,7 +36,11 @@
               min-width="140"
               show-overflow-tooltip
             />
-            <el-table-column :label="t('common.operation')" width="330" fixed="right">
+            <el-table-column
+              :label="t('common.operation')"
+              width="330"
+              :fixed="isPhone ? undefined : 'right'"
+            >
               <template #default="{ row }">
                 <el-button
                   v-if="canCalculateWageRecord(row.status)"
@@ -133,7 +137,11 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column :label="t('common.operation')" width="250" fixed="right">
+          <el-table-column
+            :label="t('common.operation')"
+            width="250"
+            :fixed="isPhone ? undefined : 'right'"
+          >
             <template #default="{ row }">
               <el-button v-if="canEditWageRate(row.status)" size="small" @click="onEditRate(row)">
                 {{ t('wage.actions.edit') }}

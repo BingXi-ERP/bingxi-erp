@@ -33,7 +33,7 @@
       <el-card shadow="hover">
         <div class="stats-item">
           <div class="stats-label">{{ t('sales.stat.totalAmount') }}</div>
-          <div class="stats-value highlight">¥{{ stats.totalAmount.toLocaleString() }}</div>
+          <div class="stats-value highlight">¥{{ formatDecimalSafe(stats.totalAmount) }}</div>
         </div>
       </el-card>
     </el-col>
@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { formatDecimalSafe } from '@/utils/money';
 
 const { t } = useI18n({ useScope: 'global' });
 

@@ -56,10 +56,21 @@ export function normalizeFinancialStatus(
   throw new Error(message);
 }
 
-/** 状态 → i18n 文案键（动态键名，走 finance.statusLabels.<token>，避免源码出现裸中文） */
+export const FINANCIAL_STATUS_LABEL_KEYS: Record<FinancialStatus, string> = {
+  active: 'finance.statusLabels.active',
+  inactive: 'finance.statusLabels.inactive',
+  pending: 'finance.statusLabels.pending',
+  approved: 'finance.statusLabels.approved',
+  draft: 'finance.statusLabels.draft',
+  retired: 'finance.statusLabels.retired',
+  archived: 'finance.statusLabels.archived',
+  rejected: 'finance.statusLabels.rejected',
+};
+
+/** 状态 → i18n 文案键（完整键路径，静态可校验） */
 export function financialStatusLabelKey(status: string | undefined | null): string {
   const normalized = normalizeFinancialStatus(status);
-  return normalized ? `finance.statusLabels.${normalized}` : 'common.statusUnknown';
+  return normalized ? FINANCIAL_STATUS_LABEL_KEYS[normalized] : 'common.statusUnknown';
 }
 
 export function financialStatusTagType(status: string | undefined | null): FinancialTagType {

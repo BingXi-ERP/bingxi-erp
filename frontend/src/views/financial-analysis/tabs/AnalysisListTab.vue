@@ -65,7 +65,7 @@
               <el-icon><Plus /></el-icon>{{ t('financialAnalysis.analysisListTab.buttonCreate') }}
             </el-button>
             <el-button type="warning" size="small" plain @click="indicatorVisible = true">
-              新增指标
+              {{ t('financialAnalysis.analysisListTab.buttonCreateIndicator') }}
             </el-button>
             <el-button
               type="info"
@@ -78,7 +78,7 @@
                 }
               "
             >
-              财务趋势
+              {{ t('financialAnalysis.analysisListTab.buttonFinancialTrend') }}
             </el-button>
           </div>
         </div>
@@ -238,9 +238,13 @@
     </el-dialog>
 
     <!-- 带参执行对话框（executeReportWithParams） -->
-    <el-dialog v-model="paramExecVisible" title="带参数执行报表" width="480">
+    <el-dialog
+      v-model="paramExecVisible"
+      :title="t('financialAnalysis.analysisListTab.dialogTitleParamExec')"
+      width="480"
+    >
       <el-form label-width="90px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="报表">
+        <el-form-item :label="t('financialAnalysis.analysisListTab.labelReport')">
           <el-input :model-value="paramExecRow?.name || ''" disabled />
         </el-form-item>
         <el-form-item :label="t('financialAnalysis.analysisListTab.labelPeriod')">
@@ -255,49 +259,79 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="paramExecVisible = false">取消</el-button>
+        <el-button @click="paramExecVisible = false">
+          {{ t('financialAnalysis.analysisListTab.buttonCancel') }}
+        </el-button>
         <el-button type="primary" :loading="paramExecSaving" @click="handleParamExec">
-          执行
+          {{ t('financialAnalysis.analysisListTab.buttonExecute') }}
         </el-button>
       </template>
     </el-dialog>
 
     <!-- 新增财务指标（createFinancialIndicator） -->
-    <el-dialog v-model="indicatorVisible" title="新增财务指标" width="520">
+    <el-dialog
+      v-model="indicatorVisible"
+      :title="t('financialAnalysis.analysisListTab.dialogTitleCreateIndicator')"
+      width="520"
+    >
       <el-form
         :model="indicatorForm"
         label-width="100px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="指标名称" required>
+        <el-form-item :label="t('financialAnalysis.analysisListTab.labelIndicatorName')" required>
           <el-input v-model="indicatorForm.name" />
         </el-form-item>
-        <el-form-item label="计算公式" required>
+        <el-form-item :label="t('financialAnalysis.analysisListTab.labelFormula')" required>
           <el-input v-model="indicatorForm.formula" type="textarea" :rows="2" />
         </el-form-item>
-        <el-form-item label="分类">
-          <el-input v-model="indicatorForm.indicator_type" placeholder="如：ratio" />
+        <el-form-item :label="t('financialAnalysis.analysisListTab.labelCategory')">
+          <el-input
+            v-model="indicatorForm.indicator_type"
+            :placeholder="t('financialAnalysis.analysisListTab.placeholderCategory')"
+          />
         </el-form-item>
-        <el-form-item label="单位">
-          <el-input v-model="indicatorForm.unit" placeholder="如：% / 元" />
+        <el-form-item :label="t('financialAnalysis.analysisListTab.labelUnit')">
+          <el-input
+            v-model="indicatorForm.unit"
+            :placeholder="t('financialAnalysis.analysisListTab.placeholderUnit')"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="indicatorVisible = false">取消</el-button>
+        <el-button @click="indicatorVisible = false">
+          {{ t('financialAnalysis.analysisListTab.buttonCancel') }}
+        </el-button>
         <el-button type="primary" :loading="indicatorSaving" @click="handleSaveIndicator">
-          保存
+          {{ t('financialAnalysis.analysisListTab.buttonConfirm') }}
         </el-button>
       </template>
     </el-dialog>
 
     <!-- 财务趋势查询（getFinancialTrends） -->
-    <el-dialog v-model="trendVisible" title="财务趋势查询" width="640">
+    <el-dialog
+      v-model="trendVisible"
+      :title="t('financialAnalysis.analysisListTab.dialogTitleTrendQuery')"
+      width="640"
+    >
       <div class="toolbar" style="margin-bottom: 8px">
-        <el-input v-model="trendForm.indicator_id" placeholder="指标ID" style="width: 150px" />
-        <el-input v-model="trendForm.start_date" placeholder="开始日期" style="width: 140px" />
-        <el-input v-model="trendForm.end_date" placeholder="结束日期" style="width: 140px" />
+        <el-input
+          v-model="trendForm.indicator_id"
+          :placeholder="t('financialAnalysis.analysisListTab.placeholderIndicatorId')"
+          style="width: 150px"
+        />
+        <el-input
+          v-model="trendForm.start_date"
+          :placeholder="t('financialAnalysis.analysisListTab.placeholderStartDate')"
+          style="width: 140px"
+        />
+        <el-input
+          v-model="trendForm.end_date"
+          :placeholder="t('financialAnalysis.analysisListTab.placeholderEndDate')"
+          style="width: 140px"
+        />
         <el-button type="primary" :loading="trendLoading" @click="handleTrendQuery">
-          查询
+          {{ t('financialAnalysis.analysisListTab.buttonQuery') }}
         </el-button>
       </div>
       <el-table v-if="trendRows.length" :data="trendRows" border size="small" max-height="300">

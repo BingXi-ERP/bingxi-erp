@@ -11,7 +11,14 @@ export interface ScheduleTask {
   start_time: string;
   end_time: string;
   duration_hours: number;
-  status: 'pending' | 'scheduled' | 'running' | 'completed' | 'conflict';
+  status:
+    | 'DRAFT'
+    | 'PENDING_APPROVAL'
+    | 'APPROVED'
+    | 'SCHEDULED'
+    | 'IN_PROGRESS'
+    | 'REJECTED'
+    | 'COMPLETED';
   priority: number;
   has_conflict: boolean;
   conflict_details?: string;

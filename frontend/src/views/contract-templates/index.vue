@@ -37,7 +37,7 @@
         </el-form-item>
         <el-form-item :label="t('contractTemplate.status')">
           <el-select v-model="query.status" clearable style="width: 140px">
-            <el-option v-for="s in statuses" :key="s" :label="s" :value="s" />
+            <el-option v-for="s in statuses" :key="s" :label="t(statusLabelKey(s))" :value="s" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -49,13 +49,21 @@
           prop="contract_type"
           :label="t('contractTemplate.contractType')"
           width="160"
-        />
-        <el-table-column prop="party_side" :label="t('contractTemplate.partySide')" width="100" />
+        >
+          <template #default="{ row }">{{ contractTypeLabel(row.contract_type) }}</template>
+        </el-table-column>
+        <el-table-column prop="party_side" :label="t('contractTemplate.partySide')" width="100">
+          <template #default="{ row }">{{ partySideLabel(row.party_side) }}</template>
+        </el-table-column>
         <el-table-column prop="version" :label="t('contractTemplate.version')" width="80" />
         <el-table-column prop="status" :label="t('contractTemplate.status')" width="100">
           <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="340" fixed="right">
+        <el-table-column
+          :label="t('common.operation')"
+          width="340"
+          :fixed="isPhone ? undefined : 'right'"
+        >
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">
               {{ t('contractTemplate.clauses') }}
@@ -136,7 +144,7 @@
                 v-model="row.body"
                 type="textarea"
                 :rows="2"
-                :disabled="row.legal_review_status === 'approved'"
+                :disabled="row.legal_review_status === 'approved' || current?.status !== 'draft'"
               />
             </template>
           </el-table-column>
@@ -145,10 +153,14 @@
             :label="t('contractTemplate.reviewStatus')"
             width="110"
           />
-          <el-table-column :label="t('common.operation')" width="120" fixed="right">
+          <el-table-column
+            :label="t('common.operation')"
+            width="120"
+            :fixed="isPhone ? undefined : 'right'"
+          >
             <template #default="{ row }">
               <el-button
-                v-if="row.legal_review_status !== 'approved'"
+                v-if="current?.status === 'draft' && row.legal_review_status !== 'approved'"
                 link
                 type="success"
                 @click="approveClause(row)"
@@ -158,6 +170,19 @@
             </template>
           </el-table-column>
         </el-table>
+        <template v-if="current?.status === 'draft'" #footer>
+          <el-button @click="detailVisible = false">
+            {{ t('common.cancel') }}
+          </el-button>
+          <el-button
+            v-permission="PERMISSIONS.CONTRACT_TEMPLATE_UPDATE"
+            type="primary"
+            :loading="clauseSaving"
+            @click="saveClauses(current!)"
+          >
+            {{ t('contractTemplate.saveClauses') }}
+          </el-button>
+        </template>
       </el-dialog>
 
       <!-- 新建/编辑模板：只建草稿头，条款在详情页逐条录入与复核 -->
@@ -223,6 +248,7 @@
 <script setup lang="ts">
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, computed } from 'vue';
+import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import {
   createContractTemplate,
@@ -249,6 +275,8 @@ import { logger } from '@/utils/logger';
 import { isDialogDismissal } from '@/utils/monitor';
 
 const { t } = useI18n({ useScope: 'global' });
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 
 const loading = ref(false);
 const clauseLoading = ref(false);
@@ -296,6 +324,24 @@ const partySides = computed(() => [
   { value: 'buyer', labelKey: 'contractTemplate.partyBuyer' },
   { value: 'both', labelKey: 'contractTemplate.partyBoth' },
 ]);
+
+const contractTypeLabel = (value: string): string => {
+  const key = contractTypes.value.find(item => item.value === value)?.labelKey;
+  if (!key) {
+    logger.error('未识别的合同模板类别', { value });
+    return value;
+  }
+  return t(key);
+};
+
+const partySideLabel = (value: string): string => {
+  const key = partySides.value.find(item => item.value === value)?.labelKey;
+  if (!key) {
+    logger.error('未识别的合同模板立场', { value });
+    return value;
+  }
+  return t(key);
+};
 
 const createRules: FormRules = {
   template_code: [{ required: true, message: t('contractTemplate.codeRequired'), trigger: 'blur' }],
@@ -406,6 +452,9 @@ const fetchTemplates = async () => {
   }
 };
 
+/** 详情弹窗内条款正文的原始值（按 clause id 记录），用于只提交发生改动的行 */
+const originalClauseBodies = ref<Record<number, string>>({});
+
 const openDetail = async (row: ContractTemplate) => {
   current.value = row;
   detailVisible.value = true;
@@ -413,6 +462,7 @@ const openDetail = async (row: ContractTemplate) => {
   try {
     const res = await getContractTemplateClauses(row.id);
     clauses.value = (res.data ?? []).map(c => ({ ...c, body: c.body ?? c.library_body ?? '' }));
+    originalClauseBodies.value = Object.fromEntries(clauses.value.map(c => [c.id, c.body ?? '']));
   } catch (e) {
     logger.error('加载条款失败', e);
     msg.error('loadFailed');
@@ -430,6 +480,44 @@ const legalReviewTemplate = async (row: ContractTemplate) => {
     await fetchTemplates();
   } catch (e) {
     if (!isDialogDismissal(e)) msg.error('operationFailed');
+  }
+};
+
+/**
+ * 保存详情弹窗内已编辑的条款正文：仅提交正文发生改动的条款项，
+ * 引用条款库的行转为自带 body（library_clause_id=null，与 approveClause 同纪律），
+ * 未改动的引用行跳过以保留条款库引用。仅草稿模板可调（后端 require_draft_template 门控）。
+ */
+const clauseSaving = ref(false);
+const saveClauses = async (row: ContractTemplate) => {
+  const changed = clauses.value.filter(
+    c => (c.body ?? '') !== (originalClauseBodies.value[c.id] ?? '')
+  );
+  if (!changed.length) {
+    msg.success('operationSuccess');
+    return;
+  }
+  clauseSaving.value = true;
+  try {
+    for (const c of changed) {
+      await updateContractTemplateClause(row.id, c.id, {
+        clause_code: c.clause_code,
+        title: c.title,
+        body: c.body,
+        library_clause_id: null,
+        required: c.required,
+        sort: c.sort,
+        applies_when: c.applies_when,
+      });
+    }
+    msg.success('operationSuccess');
+    await openDetail(row);
+    await fetchTemplates();
+  } catch (e) {
+    logger.error('保存条款失败', e);
+    if (!isGlobalErrorShown(e)) msg.error('operationFailed');
+  } finally {
+    clauseSaving.value = false;
   }
 };
 
