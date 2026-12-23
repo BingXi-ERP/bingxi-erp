@@ -14417,6 +14417,7 @@ export default {
     body: '条款正文',
     reviewStatus: '复核状态',
     approve: '复核通过',
+    saveClauses: '保存条款',
     typeDomesticSales: '内销销售',
     typeExportSales: '出口销售',
     typeFabricYarnPurchase: '面料纱线采购',

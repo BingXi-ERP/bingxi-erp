@@ -14520,6 +14520,7 @@ export default {
     body: 'Clause Body',
     reviewStatus: 'Review Status',
     approve: 'Approve',
+    saveClauses: 'Save clauses',
     typeDomesticSales: 'Domestic Sales',
     typeExportSales: 'Export Sales',
     typeFabricYarnPurchase: 'Fabric & Yarn Purchase',

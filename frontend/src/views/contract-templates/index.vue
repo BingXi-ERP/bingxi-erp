@@ -158,6 +158,19 @@
             </template>
           </el-table-column>
         </el-table>
+        <template v-if="current?.status === 'draft'" #footer>
+          <el-button @click="detailVisible = false">
+            {{ t('common.cancel') }}
+          </el-button>
+          <el-button
+            v-permission="PERMISSIONS.CONTRACT_TEMPLATE_UPDATE"
+            type="primary"
+            :loading="clauseSaving"
+            @click="saveClauses(current!)"
+          >
+            {{ t('contractTemplate.saveClauses') }}
+          </el-button>
+        </template>
       </el-dialog>
 
       <!-- 新建/编辑模板：只建草稿头，条款在详情页逐条录入与复核 -->
@@ -406,6 +419,9 @@ const fetchTemplates = async () => {
   }
 };
 
+/** 详情弹窗内条款正文的原始值（按 clause id 记录），用于只提交发生改动的行 */
+const originalClauseBodies = ref<Record<number, string>>({});
+
 const openDetail = async (row: ContractTemplate) => {
   current.value = row;
   detailVisible.value = true;
@@ -413,6 +429,7 @@ const openDetail = async (row: ContractTemplate) => {
   try {
     const res = await getContractTemplateClauses(row.id);
     clauses.value = (res.data ?? []).map(c => ({ ...c, body: c.body ?? c.library_body ?? '' }));
+    originalClauseBodies.value = Object.fromEntries(clauses.value.map(c => [c.id, c.body ?? '']));
   } catch (e) {
     logger.error('加载条款失败', e);
     msg.error('loadFailed');
@@ -430,6 +447,44 @@ const legalReviewTemplate = async (row: ContractTemplate) => {
     await fetchTemplates();
   } catch (e) {
     if (!isDialogDismissal(e)) msg.error('operationFailed');
+  }
+};
+
+/**
+ * 保存详情弹窗内已编辑的条款正文：仅提交正文发生改动的条款项，
+ * 引用条款库的行转为自带 body（library_clause_id=null，与 approveClause 同纪律），
+ * 未改动的引用行跳过以保留条款库引用。仅草稿模板可调（后端 require_draft_template 门控）。
+ */
+const clauseSaving = ref(false);
+const saveClauses = async (row: ContractTemplate) => {
+  const changed = clauses.value.filter(
+    c => (c.body ?? '') !== (originalClauseBodies.value[c.id] ?? '')
+  );
+  if (!changed.length) {
+    msg.success('operationSuccess');
+    return;
+  }
+  clauseSaving.value = true;
+  try {
+    for (const c of changed) {
+      await updateContractTemplateClause(row.id, c.id, {
+        clause_code: c.clause_code,
+        title: c.title,
+        body: c.body,
+        library_clause_id: null,
+        required: c.required,
+        sort: c.sort,
+        applies_when: c.applies_when,
+      });
+    }
+    msg.success('operationSuccess');
+    await openDetail(row);
+    await fetchTemplates();
+  } catch (e) {
+    logger.error('保存条款失败', e);
+    if (!isGlobalErrorShown(e)) msg.error('operationFailed');
+  } finally {
+    clauseSaving.value = false;
   }
 };
 
