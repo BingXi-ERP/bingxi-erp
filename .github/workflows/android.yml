@@ -700,7 +700,8 @@ jobs:
         #        find 的结果留在上一个 shell，装包行的 APK 变量展开成空串，adb 直接以
         #        文件名不以 apk 结尾拒收。放本步导出是唯一能跨 step 存住值的正规通道。
         #        本步放在模拟器启动之前，产物问题当场点名，不占用七分钟的开机时间。
-        # 选哪个包 本 job 只下载 bingxi-erp-android-debug，即 universal debug APK，
+        # 选哪个包 本 job 只下载 bingxi-erp-android-debug，即 x86_64 debug APK（模拟器
+        #        唯一运行架构；429MB universal 包 adb install 实测 6.3min，单 ABI 大幅缩短），
         #        装包后的 run-as 与 WebView 首选项断言要求 debuggable，release 签名包不满足；
         #        发布轮的 bingxi-erp-android-release-signed 不由本 job 消费，两个包不共享产物名也不互查。
         #        因此 apk 目录内的 .apk 必须恰好 1 个，多包说明产物被扩大，拒绝猜测装哪个。
