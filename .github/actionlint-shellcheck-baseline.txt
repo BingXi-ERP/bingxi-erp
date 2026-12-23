@@ -6,7 +6,7 @@
 # 重数语义：同文件内多个步骤命中同一键时逐条并存，comm 在非 -u 排序下做多集合差。
 # 刷新方式：清掉某条历史债后该键会在当前发现里消失，门禁判"过期锁"红并点名，
 # 据此删除对应行；新增未登记的键同样判红，须显式加行并承担复审。生成器见 CI 步骤注释。
-.github/workflows/ci-cd.yml|117:6|SC2086
+.github/workflows/ci-cd.yml|116:6|SC2086
 .github/workflows/ci-cd.yml|12:1|SC2034
 .github/workflows/ci-cd.yml|13:1|SC2034
 .github/workflows/ci-cd.yml|13:28|SC2086
@@ -21,9 +21,9 @@
 .github/workflows/ci-cd.yml|44:6|SC2086
 .github/workflows/ci-cd.yml|4:30|SC2086
 .github/workflows/ci-cd.yml|50:6|SC2086
-.github/workflows/ci-cd.yml|55:3|SC2329
-.github/workflows/ci-cd.yml|58:110|SC2086
-.github/workflows/ci-cd.yml|94:10|SC2012
+.github/workflows/ci-cd.yml|54:3|SC2329
+.github/workflows/ci-cd.yml|57:110|SC2086
+.github/workflows/ci-cd.yml|93:10|SC2012
 .github/workflows/e2e-batch.yml|1:1|SC2129
 .github/workflows/e2e-batch.yml|1:1|SC2129
 .github/workflows/e2e-batch.yml|42:6|SC2086

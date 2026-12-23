@@ -60,6 +60,20 @@ jobs:
         with:
           toolchain: "1.94"
 
+      - name: 缓存 Windows Rust 编译产物
+        # 本 workflow 此前每次 PR 都要从零编译 468 个 crate 的 release thin LTO
+        # （实测 48.5 分钟，占全流程 95%），而小程序本体构建仅 0.4 分钟。
+        # 按 Cargo.lock 缓存 target/ 与 cargo 下载，命中后改为增量编译。
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            backend/target
+          key: cargo-win-${{ hashFiles('backend/Cargo.lock') }}
+          restore-keys: |
+            cargo-win-
+
       - name: 扩容 Windows 页面文件（release 编译虚拟内存兜底）
         # release thin LTO 编译内存峰值高，GitHub Windows runner 默认页面文件偏小，
         # 峰值溢出时进程被系统终止（表现为 job 无失败步骤地失联）。扩到 16GB 吸收尖峰；
