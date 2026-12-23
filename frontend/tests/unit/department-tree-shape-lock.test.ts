@@ -215,9 +215,9 @@ describe('部门树出参形状锁（后端构造点 ↔ 前端声明 ↔ 消费
     //     任何"按列表端点凑全量"的兜法回流都会在部门数一多时静默丢功能，故这里钉的是兜法零残留。
     expect(DEPT_PAGE_SRC).toContain('const treeRes = await getDepartmentTree();');
     expect(DEPT_PAGE_SRC).not.toMatch(/\bgetDepartmentList\b/);
-    // 页面唯一允许的分页参数是负责人候选的固定 /users 拉取（page_size=200），其余分页残留仍判红
-    expect(DEPT_PAGE_SRC).toContain('getUserList({ page: 1, page_size: 200 })');
-    expect(DEPT_PAGE_SRC.replace('getUserList({ page: 1, page_size: 200 })', '')).not.toMatch(
+    // 页面唯一允许的分页参数是负责人候选的固定 /users 拉取（page_size=100），其余分页残留仍判红
+    expect(DEPT_PAGE_SRC).toContain('getUserList({ page: 1, page_size: 100 })');
+    expect(DEPT_PAGE_SRC.replace('getUserList({ page: 1, page_size: 100 })', '')).not.toMatch(
       /\bpage_size\b/
     );
     expect(DEPT_PAGE_SRC).not.toMatch(/\bloadAllDepartments\b/);

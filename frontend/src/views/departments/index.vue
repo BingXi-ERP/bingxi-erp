@@ -209,7 +209,7 @@ const userOptions = ref<User[]>([]);
 const loadUserOptions = async () => {
   if (userOptions.value.length > 0) return;
   try {
-    const res = await getUserList({ page: 1, page_size: 200 });
+    const res = await getUserList({ page: 1, page_size: 100 });
     userOptions.value = res.data?.users ?? [];
   } catch (e) {
     logger.error('加载负责人候选失败', e);
