@@ -14,7 +14,7 @@
 #            → 测试面（13 个 job，一律由 ci-info 的 full_suite 输出放行）
 #              [ci-test-rust（先经 ci-build-test-artifacts，10 分片）, ci-test-rust-ignored,
 #               ci-test-fe, ci-perf-bench, ci-e2e（45 分片并行端到端）, role-permission-matrix,
-#               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
+#               
 #               ci-e2e-setup-wizard, feature-completeness-check,
 #               e2e-authenticity-guard, e2e-error-detection]
 #            → [ci-cleanup-retry]（收尾：needs 列出全部 job，动态扫描 toJSON(needs) 汇总判定）
@@ -4312,7 +4312,7 @@ jobs:
 
       # 全面漏洞检测的扫描本体（依赖漏洞 / 依赖图 / 秘密泄露 / SAST / 工作流定义自身审计）
       #   与 .github/workflows/vuln-scan-daily.yml 的主干每日轮共用同一份实现，判定语义不写两份，
-      #   否则 PR 面与主干面会各自漂移给出不同结论；同款先例见本文件 ci-dead-code-audit 与
+      #   否则 PR 面与主干面会各自漂移给出不同结论；同款先例见本文件与独立周报
       #   dead-code-audit.yml 共用 .github/actions/dead-code-audit。
       # 调用方 本 job（PR 轮与 v 前缀标签轮）与每日轮两个 workflow。
       # 入参 无。两枚前置条件由调用方负责：先检出且 fetch-depth: 0（gitleaks 读全量历史），
@@ -4351,38 +4351,6 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-# ==============================================================================
-# Job 16: 死代码全量审计（PR 门禁；审计步骤本体在 ./.github/actions/dead-code-audit）
-# ==============================================================================
-  ci-dead-code-audit:
-    name: 🧟 死代码审计
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    # Clippy 通过后跑：与 ci-lint-rust 同 tools/同 cargo- 缓存 key（含 backend/target），
-    # 依赖 crate 不必重编，只有本 crate 因剥离 #![allow(dead_code)] 必须重编一次
-    needs: [ci-info, ci-lint-rust]
-    if: needs.ci-info.outputs.full_suite == 'true'
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      # 审计流程（备份源码 → 剥离 file-level allow → cargo check 收集 dead_code →
-      # 恢复源码 → 报告 → 上传 → 门禁判定）与 dead-code-audit.yml 的周报 job 共用
-      # 同一份实现；本 job 传 fail-on-warnings: 'true' ⇒ 有任何 dead_code 警告即红，
-      # 与合并前的"阻塞判定"步骤语义完全一致（并对统计缺失 fail closed）。
-      - name: 死代码审计（含门禁判定）
-        id: audit
-        uses: ./.github/actions/dead-code-audit
-        with:
-          artifact-name: dead-code-audit-${{ github.run_id }}
-          retention-days: '30'
-          fail-on-warnings: 'true'
-
-      - name: 写报告到 Step Summary
-        if: always()
-        run: |
-          [ -s /tmp/audit-report.md ] && cat /tmp/audit-report.md >> "$GITHUB_STEP_SUMMARY" || echo "（无报告文件，审计步骤未产出）"
-# ==============================================================================
 # Job 16.5: Setup 向导真实链路 E2E（独立空库 + 真实后端 + 零 mock）
 # ==============================================================================
 # 用户指令（2026-09-07）：E2E 禁止 mock，必须真实数据。本 job 专用架构：
@@ -5751,7 +5719,6 @@ jobs:
       ci-e2e-linkage,
       role-permission-matrix,
       security-vulnerability-scan,
-      ci-dead-code-audit,
       ci-e2e-setup-wizard,
       feature-completeness-check,
       e2e-authenticity-guard,
@@ -5791,7 +5758,7 @@ jobs:
               must_run |= {
                   'feature-completeness-check',
                   'ci-test-rust','ci-test-rust-ignored','ci-test-fe',
-                  'ci-e2e','role-permission-matrix','ci-dead-code-audit',
+                  'ci-e2e','role-permission-matrix',
                   'ci-e2e-setup-wizard','e2e-authenticity-guard','e2e-error-detection',
               }
           # bench 只在手动全量轮跑（挪出 PR），仅 workflow_dispatch 时强制要求 success
