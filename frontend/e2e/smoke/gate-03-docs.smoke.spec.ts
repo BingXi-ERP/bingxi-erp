@@ -154,11 +154,12 @@ test.describe('门禁冒烟 03：纺织核心单据主干', () => {
   test('成品入库（染回入库）保存，列表可检索到', async ({ page }) => {
     const ctx = getCtx();
     const batchNo = `GM-FG-${TS}`;
+    const colorNo = ctx.colorNos[0] || 'TEST-COLOR';
     const created = await apiCallRaw<{ id?: number }>(page, 'POST', '/inventory/stock/fabric', {
       warehouse_id: ctx.warehouseIds[0],
       product_id: ctx.productIds[0],
       batch_no: batchNo,
-      color_no: ctx.colorNos[0] || 'TEST-COLOR',
+      color_no: colorNo,
       dye_lot_no: `GM-DYE-${TS}`,
       grade: '一等品',
       quantity_meters: '10',
@@ -168,7 +169,7 @@ test.describe('门禁冒烟 03：纺织核心单据主干', () => {
     const list = await apiCallRaw<Array<{ batch_no?: string }>>(
       page,
       'GET',
-      `/inventory/stock/fabric?batch_no=${encodeURIComponent(batchNo)}&warehouse_id=${ctx.warehouseIds[0]}`
+      `/inventory/stock/fabric?batch_no=${encodeURIComponent(batchNo)}&color_no=${encodeURIComponent(colorNo)}&warehouse_id=${ctx.warehouseIds[0]}`
     );
     expect(
       Array.isArray(list) && list.some(r => r.batch_no === batchNo),
