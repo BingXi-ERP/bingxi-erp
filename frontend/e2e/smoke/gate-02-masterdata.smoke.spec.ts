@@ -26,7 +26,6 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
       cost_price: 5,
     });
     expect(created?.id, '面料保存必须返回主键').toBeTruthy();
-    if (created.id) await tryCleanup(page, 'DELETE', `/products/${created.id}`, '[gate-02 面料]');
     const list = await apiCallRaw<{ items?: Array<{ name?: string }> }>(
       page,
       'GET',
@@ -38,6 +37,7 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
     ).toBe(true);
     await gotoWithRetry(page, '/product?workspace_tab=greige');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
+    if (created.id) await tryCleanup(page, 'DELETE', `/products/${created.id}`, '[gate-02 面料]');
   });
 
   test('织布厂、染厂供应商与贸易客户档案新增保存，列表可检索到', async ({ page }) => {
@@ -49,8 +49,6 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
       credit_code: `91${TS}${(Date.now() % 100000000).toString().padStart(8, '0')}`,
     });
     expect(supplier?.id, '供应商保存必须返回主键').toBeTruthy();
-    if (supplier.id)
-      await tryCleanup(page, 'DELETE', `/purchase/suppliers/${supplier.id}`, '[gate-02 供应商]');
 
     const customerName = `门禁贸易客户${TS}`;
     const customer = await apiCallRaw<{ id?: number }>(page, 'POST', '/crm/customers', {
@@ -61,8 +59,6 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
       customer_type: 'retail',
     });
     expect(customer?.id, '客户保存必须返回主键').toBeTruthy();
-    if (customer.id)
-      await tryCleanup(page, 'DELETE', `/crm/customers/${customer.id}`, '[gate-02 客户]');
 
     const suppliers = await apiCallRaw<{ items?: Array<{ supplier_name?: string }> }>(
       page,
@@ -84,5 +80,9 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
     ).toBe(true);
     await gotoWithRetry(page, '/supplier');
     await expect(page.locator('body')).toBeVisible({ timeout: 30_000 });
+    if (supplier.id)
+      await tryCleanup(page, 'DELETE', `/purchase/suppliers/${supplier.id}`, '[gate-02 供应商]');
+    if (customer.id)
+      await tryCleanup(page, 'DELETE', `/crm/customers/${customer.id}`, '[gate-02 客户]');
   });
 });

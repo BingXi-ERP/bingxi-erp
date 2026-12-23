@@ -34,9 +34,12 @@ use std::path::PathBuf;
 // ---------------------------------------------------------------------------
 
 fn read_src(rel: &str) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("src")
-        .join(rel);
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let path = if let Some(sub) = rel.strip_prefix("models/") {
+        base.join("models/src").join(sub)
+    } else {
+        base.join("src").join(rel)
+    };
     std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("读取 {} 失败，锁前提失效: {e}", path.display()))
 }

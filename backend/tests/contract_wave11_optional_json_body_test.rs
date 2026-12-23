@@ -629,6 +629,7 @@ fn source_scan_action_endpoints_must_not_use_false_optional_bare_json() {
 
     let mut all_files = Vec::new();
     collect_rs_files(&src_root, &mut all_files);
+    collect_rs_files(&root.join("models/src"), &mut all_files);
     let struct_map = build_struct_required_map(&all_files);
 
     let mut handler_files = Vec::new();

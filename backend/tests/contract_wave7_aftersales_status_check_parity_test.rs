@@ -30,7 +30,7 @@ use std::collections::BTreeSet;
 
 /// 从 sales.rs 提取 AFTERSALES_* 单值常量表（名 → 值）与 AFTERSALES_ALL 列举名。
 fn parse_sales_authority() -> (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>) {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/models/status/sales.rs");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/models/src/status/sales.rs");
     let src = std::fs::read_to_string(path).expect("读取 models/status/sales.rs 失败");
 
     let mut consts: BTreeSet<String> = BTreeSet::new(); // 常量名
