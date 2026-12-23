@@ -181,6 +181,7 @@ export default {
       rejected: 'Rejected',
       submitted: 'Submitted',
       active: 'Active',
+      retired: 'Retired',
       locked: 'Locked',
       released: 'Released',
       qualified: 'Qualified',

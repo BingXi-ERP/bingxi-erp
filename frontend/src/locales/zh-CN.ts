@@ -178,6 +178,7 @@ export default {
       rejected: '已驳回',
       submitted: '已提交',
       active: '启用',
+      retired: '已停用',
       locked: '已锁定',
       released: '已释放',
       qualified: '合格',

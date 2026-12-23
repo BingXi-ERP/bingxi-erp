@@ -37,7 +37,7 @@
         </el-form-item>
         <el-form-item :label="t('contractTemplate.status')">
           <el-select v-model="query.status" clearable style="width: 140px">
-            <el-option v-for="s in statuses" :key="s" :label="s" :value="s" />
+            <el-option v-for="s in statuses" :key="s" :label="t(statusLabelKey(s))" :value="s" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -136,7 +136,7 @@
                 v-model="row.body"
                 type="textarea"
                 :rows="2"
-                :disabled="row.legal_review_status === 'approved'"
+                :disabled="row.legal_review_status === 'approved' || current?.status !== 'draft'"
               />
             </template>
           </el-table-column>
@@ -148,7 +148,7 @@
           <el-table-column :label="t('common.operation')" width="120" fixed="right">
             <template #default="{ row }">
               <el-button
-                v-if="row.legal_review_status !== 'approved'"
+                v-if="current?.status === 'draft' && row.legal_review_status !== 'approved'"
                 link
                 type="success"
                 @click="approveClause(row)"
