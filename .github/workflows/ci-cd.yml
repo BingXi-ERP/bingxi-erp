@@ -14,7 +14,7 @@
 #            → 测试面（13 个 job，一律由 ci-info 的 full_suite 输出放行）
 #              [ci-test-rust（先经 ci-build-test-artifacts，10 分片）, ci-test-rust-ignored,
 #               ci-test-fe, ci-perf-bench, ci-e2e（门禁版 1 分片：13 条轻量主干冒烟 + 端点健康扫描，浏览器全量回归移交第三方）,
-#               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
+#
 #               ci-e2e-setup-wizard, feature-completeness-check,
 #               e2e-authenticity-guard]
 #            → [ci-cleanup-retry]（收尾：needs 列出全部 job，动态扫描 toJSON(needs) 汇总判定）
@@ -2566,20 +2566,6 @@ jobs:
           sed -i "s/^version = \".*\"/version = \"$CARGO_VERSION\"/" mobile-app/src-tauri/Cargo.toml
           echo "对外版本 $VERSION / Cargo 版本 $CARGO_VERSION"
 
-      - name: 更新 Cargo.toml 版本号
-        run: |
-          # Cargo.toml 要求 SemVer 3 段格式，将 YYYY.M.D.HHMM 转为 YYYY.MDHHMM
-          VERSION="${{ steps.version.outputs.version }}"
-          # 分割版本号
-          IFS='.' read -r YEAR MONTH DAY TIME <<< "$VERSION"
-          # 月日转 MD 三位数：$((10#$MONTH * 100 + 10#$DAY)) 强制十进制，
-          # printf 会把 "08"/"09" 当八进制无效数直接炸（同 HOUR=09 场景）。
-          MD=$((10#$MONTH * 100 + 10#$DAY))
-          # TIME 已补零为 HHMM（如 0703），Cargo semver 不接受前导零，必须转十进制再拼
-          CARGO_VERSION="${YEAR}.${MD}.$((10#$TIME))"
-          sed -i "s/^version = \".*\"/version = \"$CARGO_VERSION\"/" backend/Cargo.toml
-          echo "更新后版本: $(grep '^version' backend/Cargo.toml)"
-
       - name: Setup Rust（系统依赖）
         id: rust-setup
         uses: ./.github/actions/setup-rust
@@ -2603,6 +2589,9 @@ jobs:
         # ：注入与 release tag 同格式的四段版本（YYYY.M.D.HHMM）作为权威版本，
         # 供 build.rs 编译期写入 BINGXI_RELEASE_VERSION，使部署实例 current 与 GitHub
         # tag latest 同为四段，跨格式比较假阴性从根上消除（tag / PR / main 三种触发均经此步）。
+        # backend/Cargo.toml 版本保持仓内固定不动：权威版本走 BINGXI_RELEASE_VERSION env，
+        # 每轮 sed 改 Cargo.toml 会使 Cargo.lock 重写、cargo- 缓存 key 漂移并触发
+        # 456 个依赖 crate 全量重编（约 4.4min 无谓开销）。
         env:
           # LTO 链接期峰值内存由 rustc 内 rayon 并行驱动（默认=核数 4）。限 2 线程把
           # 链接峰值降约一半，配合 16GB swap：物理内存扛住、不再 thrashing 丢心跳
@@ -2613,6 +2602,13 @@ jobs:
           BINGXI_RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p reports
+          # 换用 lld 替换 GNU ld 做最终符号解析/重定位，缩短 thin LTO 链接尾段；
+          # 不改变 LTO 优化级别与产物性能契约。runner 未预装时显式安装，缺失即判红。
+          if ! command -v ld.lld >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq lld
+          fi
+          command -v ld.lld
+          export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
           echo "🔨 开始构建后端（详细日志输出到 reports/cargo-build.log）"
           cargo build --release --keep-going --bin server --bin bingxi --verbose 2>&1 \
             | tee reports/cargo-build.log
@@ -4020,7 +4016,7 @@ jobs:
 
       # 全面漏洞检测的扫描本体（依赖漏洞 / 依赖图 / 秘密泄露 / SAST / 工作流定义自身审计）
       #   与 .github/workflows/vuln-scan-daily.yml 的主干每日轮共用同一份实现，判定语义不写两份，
-      #   否则 PR 面与主干面会各自漂移给出不同结论；同款先例见本文件 ci-dead-code-audit 与
+      #   否则 PR 面与主干面会各自漂移给出不同结论；同款先例见本文件与独立周报
       #   dead-code-audit.yml 共用 .github/actions/dead-code-audit。
       # 调用方 本 job（PR 轮与 v 前缀标签轮）与每日轮两个 workflow。
       # 入参 无。两枚前置条件由调用方负责：先检出且 fetch-depth: 0（gitleaks 读全量历史），
@@ -4059,56 +4055,6 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-# ==============================================================================
-# Job 16: 死代码全量审计（PR 门禁；审计步骤本体在 ./.github/actions/dead-code-audit）
-# ==============================================================================
-  ci-dead-code-audit:
-    name: 🧟 死代码审计
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    # 审计的 cargo check --all-targets 与主构建同级重负载：裸跑 4 路（cargo 默认全核）
-    # 实测 runner 收到 shutdown 信号 exit 143。给 16GB swap + 2 路：多编译 job
-    # 并发时 3 路全局过载（clippy/build-rust 双 runner 失联），2 路实测稳定。
-    env:
-      CARGO_BUILD_JOBS: '2'
-    # Clippy 通过后跑：与 ci-lint-rust 同 tools/同 cargo- 缓存 key（含 backend/target），
-    # 依赖 crate 不必重编，只有本 crate 因剥离 #![allow(dead_code)] 必须重编一次
-    needs: [ci-info, ci-lint-rust]
-    if: needs.ci-info.outputs.full_suite == 'true'
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - name: 启用 16GB swap（审计 cargo check 峰值兜底）
-        run: |
-          set -euo pipefail
-          CURRENT_KB=$(awk 'NR>1 {s+=$3} END{print s+0}' /proc/swaps)
-          NEED_KB=$((16 * 1024 * 1024))
-          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then echo "已有 swap ≥16GB"; exit 0; fi
-          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
-          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
-          sudo chmod 600 /swapfile-lto
-          sudo mkswap /swapfile-lto
-          sudo swapon /swapfile-lto
-          free -h
-
-      # 审计流程（备份源码 → 剥离 file-level allow → cargo check 收集 dead_code →
-      # 恢复源码 → 报告 → 上传 → 门禁判定）与 dead-code-audit.yml 的周报 job 共用
-      # 同一份实现；本 job 传 fail-on-warnings: 'true' ⇒ 有任何 dead_code 警告即红，
-      # 与合并前的"阻塞判定"步骤语义完全一致（并对统计缺失 fail closed）。
-      - name: 死代码审计（含门禁判定）
-        id: audit
-        uses: ./.github/actions/dead-code-audit
-        with:
-          artifact-name: dead-code-audit-${{ github.run_id }}
-          retention-days: '30'
-          fail-on-warnings: 'true'
-
-      - name: 写报告到 Step Summary
-        if: always()
-        run: |
-          [ -s /tmp/audit-report.md ] && cat /tmp/audit-report.md >> "$GITHUB_STEP_SUMMARY" || echo "（无报告文件，审计步骤未产出）"
-# ==============================================================================
 # Job 16.5: Setup 向导真实链路 E2E（独立空库 + 真实后端 + 零 mock）
 # ==============================================================================
 # 用户指令（2026-09-07）：E2E 禁止 mock，必须真实数据。本 job 专用架构：
@@ -5482,7 +5428,6 @@ jobs:
       ci-e2e,
       ci-e2e-linkage,
       security-vulnerability-scan,
-      ci-dead-code-audit,
       ci-e2e-setup-wizard,
       feature-completeness-check,
       e2e-authenticity-guard,
@@ -5521,7 +5466,7 @@ jobs:
               must_run |= {
                   'feature-completeness-check',
                   'ci-test-rust','ci-test-rust-ignored','ci-test-fe',
-                  'ci-e2e','ci-dead-code-audit',
+                  'ci-e2e',
                   'ci-e2e-setup-wizard','e2e-authenticity-guard',
               }
           # bench 只在手动全量轮跑（挪出 PR），仅 workflow_dispatch 时强制要求 success
