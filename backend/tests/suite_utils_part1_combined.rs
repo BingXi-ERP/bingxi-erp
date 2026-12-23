@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "utils_admin_checker_test.rs"]
 mod utils_admin_checker_test;
 #[path = "utils_audit_test.rs"]

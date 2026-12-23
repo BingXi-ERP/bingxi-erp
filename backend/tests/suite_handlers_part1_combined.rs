@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "handlers_advanced_quality_pred_test.rs"]
 mod handlers_advanced_quality_pred_test;
 #[path = "handlers_advanced_recipe_opt_test.rs"]

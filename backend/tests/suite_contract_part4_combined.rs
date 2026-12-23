@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "contract_role_conflict_builtin_defaults_test.rs"]
 mod contract_role_conflict_builtin_defaults_test;
 #[path = "contract_role_conflict_seed_code_lock_test.rs"]

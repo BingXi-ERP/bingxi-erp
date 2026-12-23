@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "color_card_crud_test.rs"]
 mod color_card_crud_test;
 #[path = "color_card_e2e_test.rs"]

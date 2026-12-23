@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "system_number_rule_api_test.rs"]
 mod system_number_rule_api_test;
 #[path = "system_number_rule_schema_test.rs"]

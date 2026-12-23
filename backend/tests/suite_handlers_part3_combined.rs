@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "handlers_sales_order_negative_test.rs"]
 mod handlers_sales_order_negative_test;
 #[path = "handlers_slow_query_handler_test.rs"]

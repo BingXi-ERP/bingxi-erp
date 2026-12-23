@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "number_generator_allocate_no_test.rs"]
 mod number_generator_allocate_no_test;
 #[path = "number_generator_configured_rule_test.rs"]

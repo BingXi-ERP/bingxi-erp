@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "test_cache.rs"]
 mod test_cache;
 #[path = "test_capacity.rs"]

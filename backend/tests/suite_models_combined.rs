@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "models_ar_reconciliation_test.rs"]
 mod models_ar_reconciliation_test;
 #[path = "models_audit_log_test.rs"]

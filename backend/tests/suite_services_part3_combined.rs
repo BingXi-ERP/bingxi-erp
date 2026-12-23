@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "services_department_tree_contract_test.rs"]
 mod services_department_tree_contract_test;
 #[path = "services_dye_batch_cost_bridge_service_test.rs"]

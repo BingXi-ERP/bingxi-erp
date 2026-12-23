@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "utils_pii_mask_test.rs"]
 mod utils_pii_mask_test;
 #[path = "utils_price_calculator_test.rs"]

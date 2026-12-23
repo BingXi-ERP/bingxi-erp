@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "handlers_inventory_stock_handler_test.rs"]
 mod handlers_inventory_stock_handler_test;
 #[path = "handlers_inventory_stock_negative_test.rs"]

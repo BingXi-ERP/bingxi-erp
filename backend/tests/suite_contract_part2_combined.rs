@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "contract_customer_credit_family_grant_channels_test.rs"]
 mod contract_customer_credit_family_grant_channels_test;
 #[path = "contract_data_permissions_key_derivation_test.rs"]

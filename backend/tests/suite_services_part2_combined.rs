@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "services_business_mode_service_test.rs"]
 mod services_business_mode_service_test;
 #[path = "services_cache_backend_test.rs"]

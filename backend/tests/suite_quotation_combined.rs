@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "quotation_approval_test.rs"]
 mod quotation_approval_test;
 #[path = "quotation_bpm_atomic_submission_test.rs"]

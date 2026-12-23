@@ -2,7 +2,8 @@ import { test, expect } from '../diagnose-fixture';
 import { apiCallRaw, ensureTestEntities, getCtx, genCode, tryCleanup } from '../flow/helpers';
 
 const TS = Date.now().toString().slice(-8);
-const TODAY = new Date().toISOString().slice(0, 10);
+const NOW = new Date().toISOString();
+const TODAY = NOW.slice(0, 10);
 
 test.describe('门禁冒烟 03：纺织核心单据主干', () => {
   test.beforeEach(async ({ page }) => {
@@ -12,37 +13,44 @@ test.describe('门禁冒烟 03：纺织核心单据主干', () => {
   test('坯布采购单保存，列表可检索到', async ({ page }) => {
     const ctx = getCtx();
     const notes = `GM-PO-${TS}`;
-    const created = await apiCallRaw<{ id?: number }>(page, 'POST', '/purchase/orders', {
-      supplier_id: ctx.supplierId,
-      order_date: TODAY,
-      expected_delivery_date: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
-      warehouse_id: ctx.warehouseIds[0],
-      department_id: ctx.departmentIds[0],
-      currency: 'USD',
-      exchange_rate: '7.15',
-      notes,
-      items: [
-        {
-          line_no: 1,
-          material_id: ctx.productIds[0],
-          quantity_ordered: '10',
-          quantity_alt_ordered: '0',
-          unit_price: '10.00',
-          tax_rate: '0',
-          quantity_tolerance_pct: '0',
-        },
-      ],
-    });
+    const created = await apiCallRaw<{ id?: number; order_no?: string }>(
+      page,
+      'POST',
+      '/purchase/orders',
+      {
+        supplier_id: ctx.supplierId,
+        order_date: TODAY,
+        expected_delivery_date: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+        warehouse_id: ctx.warehouseIds[0],
+        department_id: ctx.departmentIds[0],
+        currency: 'USD',
+        exchange_rate: '7.15',
+        notes,
+        items: [
+          {
+            line_no: 1,
+            material_id: ctx.productIds[0],
+            quantity_ordered: '10',
+            quantity_alt_ordered: '0',
+            unit_price: '10.00',
+            tax_rate: '0',
+            quantity_tolerance_pct: '0',
+          },
+        ],
+      }
+    );
     expect(created?.id, '采购单保存必须返回主键').toBeTruthy();
     if (created.id)
       await tryCleanup(page, 'DELETE', `/purchase/orders/${created.id}`, '[gate-03 采购单]');
-    const list = await apiCallRaw<{ items?: Array<{ notes?: string }> }>(
+    const orderNo = String(created.order_no ?? '');
+    expect(orderNo, '采购单保存必须返回单号').toBeTruthy();
+    const list = await apiCallRaw<{ items?: Array<{ order_no?: string }> }>(
       page,
       'GET',
-      `/purchase/orders?keyword=${encodeURIComponent(notes)}&page=1&page_size=20`
+      `/purchase/orders?keyword=${encodeURIComponent(orderNo)}&page=1&page_size=20`
     );
     expect(
-      list?.items?.some(r => r.notes === notes),
+      list?.items?.some(r => r.order_no === orderNo),
       '采购单列表必须检索到新增单据'
     ).toBe(true);
   });
@@ -77,6 +85,12 @@ test.describe('门禁冒烟 03：纺织核心单据主干', () => {
       'GET',
       `/production/outsourcing-orders?keyword=${encodeURIComponent(orderNo)}&page=1&page_size=20`
     );
+    const detail = await apiCallRaw<{ order_no?: string }>(
+      page,
+      'GET',
+      `/production/outsourcing-orders/by-no/${encodeURIComponent(orderNo)}`
+    );
+    expect(detail?.order_no === orderNo, '外发加工单按单号必须回读到新增单据').toBe(true);
     expect(
       list?.items?.some(r => r.order_no === orderNo),
       '外发加工单列表必须检索到新增单据'
@@ -88,7 +102,7 @@ test.describe('门禁冒烟 03：纺织核心单据主干', () => {
     const notes = `GM-SO-${TS}`;
     const created = await apiCallRaw<{ id?: number }>(page, 'POST', '/sales/orders', {
       customer_id: ctx.customerId,
-      order_date: TODAY,
+      order_date: NOW,
       items: [{ product_id: ctx.productIds[0], quantity: '2', unit_price: '25.00' }],
       notes,
     });
@@ -138,6 +152,7 @@ test.describe('门禁冒烟 03：纺织核心单据主干', () => {
       product_id: ctx.productIds[0],
       batch_no: batchNo,
       color_no: ctx.colorNos[0] || 'TEST-COLOR',
+      dye_lot_no: `GM-DYE-${TS}`,
       grade: '一等品',
       quantity_meters: '10',
       quantity_kg: '5',
@@ -161,7 +176,7 @@ test.describe('门禁冒烟 03：纺织核心单据主干', () => {
     const created = await apiCallRaw<{ id?: number }>(page, 'POST', '/inventory/transfers', {
       from_warehouse_id: ctx.warehouseIds[0],
       to_warehouse_id: toWarehouse,
-      transfer_date: TODAY,
+      transfer_date: NOW,
       notes,
       items: [
         {

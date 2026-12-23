@@ -30,7 +30,7 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
     const list = await apiCallRaw<{ items?: Array<{ name?: string }> }>(
       page,
       'GET',
-      `/products?keyword=${encodeURIComponent(name)}&page=1&page_size=20`
+      `/products?search=${encodeURIComponent(name)}&page=1&page_size=20`
     );
     expect(
       list?.items?.some(r => r.name === name),
@@ -46,7 +46,7 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
       supplier_name: supplierName,
       supplier_short_name: `门禁织${TS}`,
       contact_phone: '13800000002',
-      credit_code: `91${Date.now().toString()}${TS}`,
+      credit_code: `91${TS}${(Date.now() % 100000000).toString().padStart(8, '0')}`,
     });
     expect(supplier?.id, '供应商保存必须返回主键').toBeTruthy();
     if (supplier.id)

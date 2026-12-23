@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "contract_amount_visibility_single_source_test.rs"]
 mod contract_amount_visibility_single_source_test;
 #[path = "contract_ap_family_grant_channels_test.rs"]

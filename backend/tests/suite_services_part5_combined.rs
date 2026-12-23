@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "services_outsourcing_service_test.rs"]
 mod services_outsourcing_service_test;
 #[path = "services_period_close_adjustment_abort_test.rs"]

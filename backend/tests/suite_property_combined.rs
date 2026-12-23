@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "property_business_trace_bill_kind_test.rs"]
 mod property_business_trace_bill_kind_test;
 #[path = "property_datascope_test.rs"]

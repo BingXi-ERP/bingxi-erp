@@ -11,6 +11,7 @@
     reason = "测试夹具：播种与断言取不到真实值即应判红"
 )]
 #![allow(unused_imports, unused_variables)]
+#![allow(clippy::duplicate_mod)]
 
 #[path = "contract_wave11_approve_reject_pairing_test.rs"]
 mod contract_wave11_approve_reject_pairing_test;

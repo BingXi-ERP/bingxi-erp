@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "contract_fabric_four_point_per_yard_cap_test.rs"]
 mod contract_fabric_four_point_per_yard_cap_test;
 #[path = "contract_fabric_order_state_gates_test.rs"]

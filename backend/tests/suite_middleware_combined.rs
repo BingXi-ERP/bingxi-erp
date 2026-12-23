@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "middleware_audit_context_test.rs"]
 mod middleware_audit_context_test;
 #[path = "middleware_auth_test.rs"]

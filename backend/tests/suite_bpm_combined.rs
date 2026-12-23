@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "bpm_approver_dept_superior_lock_test.rs"]
 mod bpm_approver_dept_superior_lock_test;
 #[path = "bpm_condition_no_edge_match_fail_closed_lock_test.rs"]

@@ -438,11 +438,12 @@ jobs:
         with:
           components: clippy
           system-deps: pkg-config libssl-dev protobuf-compiler
-          # Clippy 编译 --all-targets 内存峰值高，禁用 sccache。多编译 job 并发时
-          # 4 路全局过载（runner 失联），统一限 2 路。
+          # Clippy 是 check 类编译（无 release LTO 链接峰值），单元内存远低于 5GB 档；
+          # 2026-12-23 起 --all-targets 面为 93 个合并入口，2→3 路提速约 30%（16GB+swap
+          # 预算充足；release LTO 的 ci-build-rust 维持 2 路不动）。
           sccache: 'false'
           mem_per_unit_gb: '5'
-          max_jobs: '2'
+          max_jobs: '3'
           # 阶段 1 采集在本 job 编译 --all-targets：开 target-cache 复用 cargo- key 的
           # 依赖产物（与预编译/死代码同族缓存），并把本 job 的 check 编译产物存回同 key
           target-cache: 'true'

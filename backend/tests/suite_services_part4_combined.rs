@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)]
 #[path = "services_init_role_permission_matrix_test.rs"]
 mod services_init_role_permission_matrix_test;
 #[path = "services_init_service_test.rs"]
