@@ -2864,11 +2864,13 @@ jobs:
     # 主干 push 已不是本 workflow 的触发事件（合并 PR 不自动跑主线），故条件里不再列 main 分支。
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.skip_release != 'true' && needs.ci-info.outputs.full_suite == 'true')
     with:
-      # PR 轮只做 debug 构建与 E2E，不接触签名 secret；签名仅限发布轮。
+      # PR 轮只做 debug 构建与严格冒烟校验，不接触签名 secret；签名仅限发布轮。
       build_release: ${{ github.event_name != 'pull_request' }}
-      # PR 与发布轮都必须跑模拟器 E2E；false 曾让 android-e2e 整 job 跳过，
-      # 只留下构建与静态冒烟，不能把这种形态当作 APK 运行期验证。
-      run_e2e: ${{ 'true' }}
+      # 模拟器 E2E 按分级口径只在发布轮/手动全量轮跑（无 KVM TCG 模拟器开机约
+      # 7min + 429MB 包 adb install 约 6min，PR 轮跳过省 ~15min）；APK 运行期
+      # 验证由发布轮模拟器 E2E 与第三方真机验收承担。false 曾让 android-e2e
+      # 整 job 跳过的旧裁定随分级口径修订。
+      run_e2e: ${{ github.event_name != 'pull_request' }}
       app_version: ${{ needs.ci-build-rust.outputs.app_version }}
       cargo_version: ${{ needs.ci-build-rust.outputs.cargo_version }}
     secrets:
