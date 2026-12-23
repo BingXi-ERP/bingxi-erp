@@ -1036,10 +1036,17 @@ const handleBatchProduct = async () => {
   }
   batchProductSaving.value = true;
   try {
-    if (batchProductMode.value === 'create') {
-      await batchCreateProducts(payload as Partial<Product>[]);
-    } else {
-      await batchUpdateProducts(payload as Partial<Product>[]);
+    const res =
+      batchProductMode.value === 'create'
+        ? await batchCreateProducts(payload as Partial<Product>[])
+        : await batchUpdateProducts(payload as Partial<Product>[]);
+    // 后端批量接口逐行校验失败时仍返回 HTTP 200（success=false, failed=N, errors 明细），
+    // 未消费会导致“操作成功”假象；仅 success=true 才关闭并刷新。
+    const result = res.data;
+    if (!result?.success) {
+      const detail = result?.errors?.join('; ');
+      ElMessage.error(detail || t('common.failed'));
+      return;
     }
     ElMessage.success(t('common.success'));
     batchProductVisible.value = false;
