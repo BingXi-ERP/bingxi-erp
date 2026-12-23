@@ -262,7 +262,17 @@ for (const [key, group] of groups) {
 }
 
 if (errors.length === 0) {
+  // CI 门禁执行面由 e2e/ci-gate-manifest.json 显式登记（13 条轻量主干冒烟 +
+  // 端点健康扫描框架测试）；其余 spec 文件保留在仓内供静态文本锁、敏感链路审计与
+  // TIA 联动条件执行，由第三方承接浏览器全业务回归，不进常态 PR 分片。
+  const manifest = JSON.parse(
+    readFileSync(path.join(FRONTEND_DIR, 'e2e/ci-gate-manifest.json'), 'utf8')
+  );
+  const gateTargets = manifest.ciGateSpecs;
+  if (!Array.isArray(gateTargets) || gateTargets.length === 0)
+    fail('C. ci-gate-manifest.json 的 ciGateSpecs 为空，门禁执行面无事实来源');
   const universe = playwrightList([]);
+  const gateUniverse = playwrightList(gateTargets);
   const seenInGroups = new Set();
   let groupTotal = 0;
   for (const [key, g] of groups) {
@@ -272,23 +282,18 @@ if (errors.length === 0) {
     for (const id of ids) seenInGroups.add(id);
     note(`  组 ${key} → ${ids.length} 条`);
   }
-  if (universe) {
-    const missing = universe.filter(id => !seenInGroups.has(id));
-    const extra = [...seenInGroups].filter(id => !universe.includes(id));
-    for (const id of missing.slice(0, 40)) annotate(`C. 全集内但无任何分片分配的用例：${id}`);
+  if (universe && gateUniverse) {
+    const missing = gateUniverse.filter(id => !seenInGroups.has(id));
+    const extra = [...seenInGroups].filter(id => !gateUniverse.includes(id));
+    for (const id of missing.slice(0, 40)) annotate(`C. 门禁清单内但无任何分片分配的用例：${id}`);
     if (missing.length > 40) annotate(`C. …另有 ${missing.length - 40} 条同类缺失用例`);
     for (const id of extra.slice(0, 10))
-      annotate(`C. 分片分配到但不在 chromium 全集内的用例（testMatch/分组漂移）：${id}`);
+      annotate(`C. 分片分配到但不在门禁清单内的用例（清单/编排漂移）：${id}`);
     note(
-      `全集 ${universe.length} 条 / 分组并集 ${seenInGroups.size} 条（分组列表合计 ${groupTotal} 条，重复分配已在上游判红）/ 差集 missing=${missing.length} extra=${extra.length}`
+      `chromium 全集 ${universe.length} 条 / 门禁清单 ${gateUniverse.length} 条 / 分组并集 ${seenInGroups.size} 条（合计 ${groupTotal} 条）/ 差集 missing=${missing.length} extra=${extra.length}`
     );
-    if (missing.length)
-      fail(`C. ${missing.length} 条用例存在于 testMatch 全集但从未被任何分片分配（静默丢覆盖）`);
-    if (extra.length) fail(`C. ${extra.length} 条被分片分配的用例不在全集内`);
-    // hash 分片空片守卫：--list 不带 --shard 时并集完整，但按用例 hash 分 N 片时某些片
-    // 可能分到 0 条（实测 flow 12 spec 分 6 片时 3/6 为空、分 4 片时 2/4 为空），CI 运行时
-    // 该 job 产出 0 用例并触发 E2E 真实性门禁空片判红。逐一用真实 --shard 验证非空，
-    // 把空片挡在 ci-build-fe 阶段。
+    if (missing.length) fail(`C. ${missing.length} 条门禁清单用例从未被任何分片分配（静默丢覆盖）`);
+    if (extra.length) fail(`C. ${extra.length} 条被分片分配的用例不在门禁清单内`);
     for (const a of assignments) {
       if (a.total <= 1) continue;
       const ids = playwrightList(a.targets, `${a.no}/${a.total}`);

@@ -82,16 +82,12 @@ import {
 // 命中片数允许区间随之放开到 2..7：flow 6 片 + fullflow/traversal/purchase 各 1 片
 // = 最多 9 片，但选片锁只针对核心链目录（flow + fullflow = 7 片），9 是全集数。
 const MAIN_PUSH_CORE_TARGETS = [
-  // 2026-12-22 E2E 精简：main push 轮只跑 CI 语料里现存的核心链目录。
-  // 原 quotations/quality/fabric 三条链的 spec 已随第三方移交删除，
-  // 核心链改指 flow 核心业务链与 fullflow 契约链两处现存目录。
-  'e2e/flow/',
-  'e2e/fullflow/',
+  'e2e/smoke/gate-01-base.smoke.spec.ts',
+  'e2e/smoke/gate-03-docs.smoke.spec.ts',
 ];
 
-// hash 多片目录：选片锁对其放选（全选入），防假绿语义由"全目录合跑"保证。
-// flow 6 片 + fullflow 2 片 = 8 片全选，MAX 同步为 8。
-const MAIN_PUSH_HASH_DIRS = new Set(['e2e/flow/', 'e2e/fullflow/']);
+// 门禁版单片编排无 hash 目录，选片锁不需要放选通道。
+const MAIN_PUSH_HASH_DIRS = new Set();
 
 // main/master 分支 ref（与 ci-cd.yml 的 on.push.branches 同源，改一处必须两处同步；
 // W 层会校验 job 级 if 里确实出现了这两个 ref 字面量）

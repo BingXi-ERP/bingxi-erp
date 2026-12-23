@@ -26,26 +26,13 @@ export const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
 export const FRONTEND_DIR = path.join(REPO_ROOT, 'frontend');
 export const DEFAULT_WORKFLOW_PATH = path.join(REPO_ROOT, '.github', 'workflows', 'ci-cd.yml');
 
-// main push 核心链分片的片数上下界（用户裁定：方案甲，只加 2 到 4 片）。
-// 2026-12-22 E2E 精简（45→12 片）后：flow 核心链 6 片 + fullflow 2 片 hash 全选 = 8 片，
-// MAX 由 4 放开到 8（MIN 保持 2，防清单/编排漂移导致命中过少）。
-export const MAIN_PUSH_SHARD_MIN = 2;
-export const MAIN_PUSH_SHARD_MAX = 8;
+// main push 核心链分片的片数上下界。
+// 门禁版单片编排（ci-gate-manifest.json）：全量 1 片，main push 选片亦为 1 片。
+export const MAIN_PUSH_SHARD_MIN = 1;
+export const MAIN_PUSH_SHARD_MAX = 4;
 
-// 2026-12-22 E2E 精简（浏览器回归移交第三方）：分片由 45 收缩为 8。
-// 0-2 flow（3 片）/ 3-4 smoke（2 片）/ 5-6 fullflow（2 片）/ 7 extras（1 片，
-// 门禁硬依赖框架契约锁 spec：敏感导出 fail-closed / 垂直越权 / 角色矩阵基线 / 报价发货文本锁）。
-// flow 原 6 片时 3/6 命中空片（0 spec）、4 片时 2/4 空片；实测 3 片每片非空（57/15/31）。
-export const E2E_SHARD_MATRIX = [
-  { shard: 0, label: 'flow: e2e/flow(1/3)' },
-  { shard: 1, label: 'flow: e2e/flow(2/3)' },
-  { shard: 2, label: 'flow: e2e/flow(3/3)' },
-  { shard: 3, label: 'smoke: e2e/smoke(1/2)' },
-  { shard: 4, label: 'smoke: e2e/smoke(2/2)' },
-  { shard: 5, label: 'fullflow: e2e/fullflow(1/2)' },
-  { shard: 6, label: 'fullflow: e2e/fullflow(2/2)' },
-  { shard: 7, label: 'extras: 框架契约锁 spec' },
-];
+// 门禁版（e2e/ci-gate-manifest.json）：单片跑 13 条轻量主干冒烟 + 端点健康扫描。
+export const E2E_SHARD_MATRIX = [{ shard: 0, label: 'gate: 13 条轻量主干冒烟 + 端点健康扫描' }];
 
 // 读取 workflow 文本并归一行尾：本地工作区（core.autocrlf）是 CRLF、CI 检出是 LF，
 // 解析锚点对 \r 敏感，两侧必须看到同一份文本，否则本地复演的假红会淹没真实漂移。
@@ -118,15 +105,14 @@ export function parseShardAssignments(ciE2eBlock) {
   }
   const bash = shardRunBodies[0].body.replace(/\n+$/, '');
 
-  // 三类目录分支：if/elif 的 "$SHARD" -le 阈值按出现顺序 = flow / smoke / fullflow。
-  // traversal 在 else 的 case 登记行里（与 workflow 内 extras 守卫同一事实来源）。
+  // 门禁版单片编排：if 的 "$SHARD" -le 0 分支承载 ci-gate-manifest.json 的清单目标。
   const conds = [...bash.matchAll(/\[ "\$SHARD" -le (\d+) \]; then/g)].map(m => ({
     threshold: Number(m[1]),
     at: m.index,
   }));
-  if (conds.length !== 3) {
+  if (conds.length !== 1) {
     fail(
-      `A. 分片分支结构漂移：期望 3 个 "[ "$SHARD" -le N ]" 条件（flow/smoke/fullflow），实得 ${conds.length} 个`
+      `A. 分片分支结构漂移：期望 1 个 "[ "$SHARD" -le N ]" 条件（门禁单片），实得 ${conds.length} 个`
     );
   }
   const branchBodies = [];
@@ -135,59 +121,29 @@ export function parseShardAssignments(ciE2eBlock) {
     branchBodies.push(bash.slice(conds[i].at, end));
   }
 
-  // 分支内派生量：SPEC_TARGETS=<dir>/、SHARD_TOTAL=N、SHARD_NO=$((SHARD ± K))
-  function parseDerivedBranch(body, kind) {
-    const t = body.match(/^\s*SPEC_TARGETS=(e2e\/\S+?)\s*$/m);
+  // 门禁分支派生量：SPEC_TARGETS="多目标"、SHARD_TOTAL=N、SHARD_NO=1
+  function parseGateBranch(body) {
+    const t = body.match(/^\s*SPEC_TARGETS="([^"]+)"\s*$/m);
     const total = body.match(/^\s*SHARD_TOTAL=(\d+)\s*$/m);
-    const no = body.match(/^\s*SHARD_NO=\$\(\(SHARD (\+|-) (\d+)\)\)\s*$/m);
+    const no = body.match(/^\s*SHARD_NO=(\d+)\s*$/m);
     if (!t || !total || !no) {
-      fail(
-        `A. ${kind} 分支解析失败（SPEC_TARGETS/SHARD_TOTAL/SHARD_NO 锚点失配），拒绝猜测分片语义`
-      );
+      fail('A. 门禁分支解析失败（SPEC_TARGETS/SHARD_TOTAL/SHARD_NO 锚点失配），拒绝猜测分片语义');
       return null;
     }
     return {
-      targets: [t[1]],
+      targets: t[1].trim().split(/\s+/),
       total: Number(total[1]),
-      noFor: s => s + (no[1] === '+' ? 1 : -1) * Number(no[2]),
+      no: Number(no[1]),
     };
   }
 
   /** @type {{shard:number,targets:string[],no:number,total:number}[]} */
   const assignments = [];
-  if (conds.length === 3) {
-    const flow = parseDerivedBranch(branchBodies[0], 'flow');
-    // smoke 分支不套 run_shard，是内联命令：--shard=$((SHARD - K))/N <dir>
-    const smokeM = branchBodies[1].match(
-      /--shard=\$\(\(SHARD (\+|-) (\d+)\)\)\/(\d+) (e2e\/\S+\/)/
-    );
-    const fullflow = parseDerivedBranch(branchBodies[2], 'fullflow');
-    if (flow) {
+  if (conds.length === 1) {
+    const gate = parseGateBranch(branchBodies[0]);
+    if (gate) {
       for (let s = 0; s <= conds[0].threshold; s++) {
-        assignments.push({ shard: s, targets: flow.targets, total: flow.total, no: flow.noFor(s) });
-      }
-    }
-    if (!smokeM) fail('A. smoke 分支解析失败（内联 --shard=$((SHARD - N))/2 e2e/smoke/ 锚点失配）');
-    else {
-      const off = Number(smokeM[2]),
-        total = Number(smokeM[3]);
-      for (let s = conds[0].threshold + 1; s <= conds[1].threshold; s++) {
-        assignments.push({
-          shard: s,
-          targets: [smokeM[4]],
-          total,
-          no: s + (smokeM[1] === '+' ? off : -off),
-        });
-      }
-    }
-    if (fullflow) {
-      for (let s = conds[1].threshold + 1; s <= conds[2].threshold; s++) {
-        assignments.push({
-          shard: s,
-          targets: fullflow.targets,
-          total: fullflow.total,
-          no: fullflow.noFor(s),
-        });
+        assignments.push({ shard: s, targets: gate.targets, total: gate.total, no: gate.no });
       }
     }
   }

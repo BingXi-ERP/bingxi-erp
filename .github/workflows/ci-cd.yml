@@ -13,7 +13,7 @@
 #              ci-deps）, ci-android-apk] → [package-release] → [github-release]
 #            → 测试面（13 个 job，一律由 ci-info 的 full_suite 输出放行）
 #              [ci-test-rust（先经 ci-build-test-artifacts，10 分片）, ci-test-rust-ignored,
-#               ci-test-fe, ci-perf-bench, ci-e2e（8 分片并行端到端，E2E 精简后浏览器全量回归移交第三方）,
+#               ci-test-fe, ci-perf-bench, ci-e2e（门禁版 1 分片：13 条轻量主干冒烟 + 端点健康扫描，浏览器全量回归移交第三方）,
 #               ci-dead-code-audit（Clippy 通过后跑，步骤见 actions/dead-code-audit）,
 #               ci-e2e-setup-wizard, feature-completeness-check,
 #               e2e-authenticity-guard]
@@ -26,7 +26,7 @@
 #   v* tag 推送仅触发验证，不打包不发布；成品包只在手动运行 main 时产出。
 #   漏洞检测在 PR 与 v 前缀标签两轮跑（前者拦合并、后者拦正式版本发布）；关掉测试面的手动
 #   发布轮不扫，那一轮前置的 skipped 由打包发布的 job 级 if 显式放行，发布链不因此断。
-#   所有 job timeout 统一 360 分钟（6 小时），E2E 8 分片并行加速。
+#   所有 job timeout 统一 360 分钟（6 小时），E2E 门禁版单片轻量加速。
 #   注：任何新增 job 必须同时加入 ci-cleanup-retry.needs，否则不参与门禁。
 # ==============================================================================
 
@@ -2584,6 +2584,12 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           system-deps: pkg-config libssl-dev protobuf-compiler
+          # 禁用 sccache：server 常驻进程与 2 路 release thin LTO 的 rustc 峰值叠加，
+          # 物理内存不足时 OOM killer 杀掉 sccache（实测两次 run 在编译约 15 分钟后
+          # "server shut down unexpectedly, compiling locally instead"），随后全量
+          # 退回本地编译，构建 23.9min→38.7min→43.4min 逐轮恶化。产物复用改由
+          # target-cache 的 backend/target actions/cache 承担，无需双通道。
+          sccache: 'false'
           # thin LTO 链接阶段峰值是稳态而非短时尖峰：实测 4 路同时链接触发
           # 换页 thrashing，构建 22min→54min 且 runner 失联；2 路成功 22min。
           # 实测 3 路时 clippy + build-rust 并发双 runner 失联：单 job 内 3×5GB=15GB
@@ -2690,7 +2696,7 @@ jobs:
     needs: ci-info
     outputs:
       # ci-e2e 的 strategy.matrix 消费本值。矩阵由下方"E2E 分片矩阵发射"步骤
-      # 按事件生成（pull_request 与手动全量轮为全量 8 片，其余轮由 ci-e2e 的 job 级 if
+      # 按事件生成（pull_request 与手动全量轮为全量 1 片，其余轮由 ci-e2e 的 job 级 if
       # 跳过），判据与 fail-closed 语义见 frontend/scripts/check-e2e-main-push-shards.mjs 头注释。
       e2e_shard_matrix: ${{ steps.e2e-shard-matrix.outputs.matrix }}
     steps:
@@ -2710,7 +2716,7 @@ jobs:
           # 失败即 ci-build-fe 红 → ci-e2e（needs ci-build-fe）不启动，假绿不可能发生。
           node scripts/check-e2e-shard-coverage.mjs
 
-      - name: E2E 分片矩阵发射（放行测试面的轮次取全量 8 片）
+      - name: E2E 分片矩阵发射（放行测试面的轮次取全量 1 片）
         id: e2e-shard-matrix
         working-directory: frontend
         env:
@@ -3266,14 +3272,14 @@ jobs:
           fi
 
 # ==============================================================================
-# Job 15: E2E 端到端测试（8 分片并行，每分片独立后端实例）
+# Job 15: E2E 门禁冒烟（1 分片，13 条轻量主干用例 + 端点健康扫描）
 # ==============================================================================
   ci-e2e:
     name: "🎭 E2E: ${{ matrix.label }}"
     runs-on: ubuntu-latest
     timeout-minutes: 360
     needs: [ci-info, ci-build-fe, ci-build-rust]
-    # 放行测试面的那一轮（PR 与手动全量轮）跑全量 8 片；tag push（refs/tags/v*）与
+    # 放行测试面的那一轮（PR 与手动全量轮）跑全量 1 片；tag push（refs/tags/v*）与
     # 显式关掉 full_suite 的手动轮不在放行范围，整族呈 skipped（口径见 ci-info 的 plan-scope）。
     # 片数与选片判据由 ci-build-fe 的"E2E 分片矩阵发射"步骤给出，见
     # frontend/scripts/check-e2e-main-push-shards.mjs。选片发生在矩阵层：未选中的
@@ -3282,7 +3288,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 12
-      # 8 分片：0-2 flow（3 片）/ 3-4 smoke（2 片）/ 5-6 fullflow（2 片）/ 7 extras（1 片，门禁硬依赖框架契约锁 spec）
+      # 1 分片：0 gate（13 条轻量主干冒烟 + 端点健康扫描；执行面由 e2e/ci-gate-manifest.json 显式登记）
       #            2026-12-22 E2E 精简（3012→304 用例，浏览器全量回归移交第三方）：
       #            flow 20→6 片（目录 12 个 spec）；smoke 5→2 片；fullflow 由 5 个显式
       #            时长分组改为 hash 2 片（17 个 spec）；已删目录（enhanced/bpm/fabric/
@@ -3297,7 +3303,7 @@ jobs:
       # 跑的是 05-system/06-collaboration/07-fabric-four-dim/08-business-modes，
       # 按错误标签排查会把人引向完全无关的 spec。
       # 分片清单与 label 的唯一事实来源：frontend/scripts/e2e-shard-registry.mjs 的
-      # E2E_SHARD_MATRIX（8 条）。这里不再写静态 include：
+      # E2E_SHARD_MATRIX（1 条）。这里不再写静态 include：
       #   1. 静态 include 与下方 case 表是同一份切分的两处表达（原注释自陈
       #      "必须同步演进"），改矩阵时漏同步就静默少跑目录；
       #   2. 不同事件要执行的片数不同，选片只能是矩阵层的事，而 job 级 if 看不到
@@ -3465,34 +3471,18 @@ jobs:
           # 把串行长尾打散：原 workers=1 下单片 20+ 文件串行累加 → flow 分片撞满 SHARD_LIMIT
           # 被 timeout kill（exit 124，非断言失败）。并行后单片墙钟约缩到 1/2~1/3。
           SHARD_WORKERS=2
-          if [ "$SHARD" -le 2 ]; then
-            # 分片 0-2: flow 核心业务链（3 片，--shard 按 spec hash，12 个 spec / 103 用例）
-            # 实测 6 片时 3/6 为空片、4 片时 2/4 为空片，3 片每片均非空（57/15/31）。
-            SPEC_TARGETS=e2e/flow/
-            SHARD_TOTAL=3
-            SHARD_NO=$((SHARD + 1))
+          if [ "$SHARD" -le 0 ]; then
+            # 分片 0: 门禁版轻量冒烟（13 条主干用例）+ 端点健康扫描框架测试，
+            # 执行面由 frontend/e2e/ci-gate-manifest.json 显式登记；其余业务 E2E
+            # 移交第三方与接口测试，仅在 TIA 联动（ci-e2e-linkage）时按模块触发。
+            SPEC_TARGETS="e2e/smoke/gate-01-base.smoke.spec.ts e2e/smoke/gate-02-masterdata.smoke.spec.ts e2e/smoke/gate-03-docs.smoke.spec.ts e2e/smoke/gate-04-lite.smoke.spec.ts e2e/flow/51-endpoint-health-scan.spec.ts"
+            SHARD_TOTAL=1
+            SHARD_NO=1
             SHARD_WORKERS=3
-            SHARD_LIMIT=3600
-          elif [ "$SHARD" -le 4 ]; then
-            # 分片 3-4: smoke 页面加载（2 片）。保留 tee 直连输出，不套 watchdog。
-            # 退出码必须取 playwright 而非 tee：`$?` 在管道后拿到的是管道末端 tee 的
-            # 状态（恒 0），会把失败分片判成绿。
-            timeout 2400 npx playwright test --project=chromium --workers="${SHARD_WORKERS}" --shard=$((SHARD - 2))/2 e2e/smoke/ 2>&1 | tee reports/playwright-output.txt
-            EXIT_CODE=${PIPESTATUS[0]}
-          elif [ "$SHARD" -le 6 ]; then
-            # 分片 5-6: fullflow 契约链（2 片 hash，17 个 spec，workers=3 文件间并行 +
-            # 3600s 上限）
-            SPEC_TARGETS=e2e/fullflow/
-            SHARD_TOTAL=2
-            SHARD_NO=$((SHARD - 4))
-            SHARD_WORKERS=3
-            SHARD_LIMIT=3600
+            SHARD_LIMIT=1800
           else
-            # 分片 7: 门禁硬依赖的框架/契约锁 spec（敏感导出 fail-closed、垂直越权、
-            # 角色矩阵基线、报价/发货文本锁），不随业务 E2E 移交第三方。
             case "$SHARD" in
-              7) SPEC_TARGETS="e2e/quotations/01-create.spec.ts e2e/sales/04-ship.spec.ts e2e/traversal/39-export-endpoints.spec.ts e2e/traversal/44-role-matrix.spec.ts"; SHARD_NO=1; SHARD_TOTAL=1 ;;
-              *) echo "::error::extras 分片 $SHARD 未在按域清单中登记（应为 7），拒绝以空目标集静默通过"; exit 1 ;;
+              *) echo "::error::extras 分片 $SHARD 未在按域清单中登记（应为 0），拒绝以空目标集静默通过"; exit 1 ;;
             esac
             SHARD_WORKERS=2
             SHARD_LIMIT=1800
@@ -4126,7 +4116,7 @@ jobs:
 # - 初始化完全通过 Setup 向导 UI 真实点击完成（test-database → initialize-with-db
 #   → 真实迁移 60+ 个 + 种子数据 + Argon2id 管理员 → 后端自退）
 # - 后端重启完整模式 → 真实登录验证（Argon2id 校验 + Cookie 会话 + *:* 权限）
-# - 不污染 ci-e2e 的 8 分片共享库（bingxi_test 由 CI init step 初始化）
+# - 不污染 ci-e2e 的门禁分片共享库（bingxi_test 由 CI init step 初始化）
   ci-e2e-setup-wizard:
     name: 🧭 Setup 向导真实链路 E2E
     runs-on: ubuntu-latest

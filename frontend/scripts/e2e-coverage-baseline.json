@@ -1,6 +1,6 @@
 {
   "schema": "e2e-coverage-ratchet/v2",
-  "generated": "2026-12-22T14:40:43.631Z",
+  "generated": "2026-12-23T05:03:51.354Z",
   "note": "棘轮基线：豁免/欠账条目只准缩，不准增。新增未覆盖项若需豁免必须带 reason；已可被语料引用的条目会被 --write 自动剔除。元素层权限门为全量底线无豁免，三维交互欠账登记后只准缩。",
   "componentExempt": [
     {
@@ -698,10 +698,6 @@
         {
           "tab": "/product?workspace_tab=supplier-products",
           "reason": "欠账（tab /product?workspace_tab=supplier-products）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/product?workspace_tab=greige",
-          "reason": "欠账（tab /product?workspace_tab=greige）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
         },
         {
           "tab": "/production?workspace_tab=capacity",
