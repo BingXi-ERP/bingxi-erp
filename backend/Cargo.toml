@@ -2,6 +2,9 @@
 name = "bingxi-backend"
 version = "2026.1207.1"
 edition = "2024"
+# 测试二进制显式登记：contract_wave* 合并为 20 个 #[path] 入口，减少链接数；
+# 由 test_targets_registry_lock_test.rs 强制 tests/*.rs 与清单双向等值，防静默丢覆盖。
+autotests = false
 # SeaORM 2.0.2 要求 Rust 1.94.0+
 rust-version = "1.94"
 authors = ["Bingxi Team"]
@@ -156,8 +159,8 @@ tokio-test = "0.4"
 mockall = "0.12"
 tower = "0.5"
 wiremock = "0.6"
-# 测试环境使用 SQLite
-sea-orm = { version = "2.0.4", features = ["sqlx-sqlite", "runtime-tokio"] }
+# 集成测试走真 PostgreSQL（TEST_DATABASE_URL / TEST_EMPTY_DATABASE_URL），与生产方言一致
+sea-orm = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio"] }
 # 测试用 Decimal 字面量宏
 rust_decimal_macros = "1.34"
 
@@ -244,3 +247,1734 @@ dead_code = "warn"
 unused_imports = "warn"
 unused_variables = "warn"
 
+[[test]]
+name = "ai_extend_test"
+path = "tests/ai_extend_test.rs"
+
+[[test]]
+name = "ap_payment_workflow_test"
+path = "tests/ap_payment_workflow_test.rs"
+
+[[test]]
+name = "ar_unit_tests"
+path = "tests/ar_unit_tests.rs"
+
+[[test]]
+name = "architecture_shared_constants_test"
+path = "tests/architecture_shared_constants_test.rs"
+
+[[test]]
+name = "asset_impairment_test"
+path = "tests/asset_impairment_test.rs"
+
+[[test]]
+name = "audit_bus_flush_integration_test"
+path = "tests/audit_bus_flush_integration_test.rs"
+
+[[test]]
+name = "audit_logs_append_only_guard_test"
+path = "tests/audit_logs_append_only_guard_test.rs"
+
+[[test]]
+name = "bad_debt_status_vocabulary_test"
+path = "tests/bad_debt_status_vocabulary_test.rs"
+
+[[test]]
+name = "bad_debt_writeoff_main_link_test"
+path = "tests/bad_debt_writeoff_main_link_test.rs"
+
+[[test]]
+name = "bi_analysis_test"
+path = "tests/bi_analysis_test.rs"
+
+[[test]]
+name = "bi_unit_tests"
+path = "tests/bi_unit_tests.rs"
+
+[[test]]
+name = "bpm_approver_dept_superior_lock_test"
+path = "tests/bpm_approver_dept_superior_lock_test.rs"
+
+[[test]]
+name = "bpm_condition_no_edge_match_fail_closed_lock_test"
+path = "tests/bpm_condition_no_edge_match_fail_closed_lock_test.rs"
+
+[[test]]
+name = "bpm_monitor_stats_numeric_decode_test"
+path = "tests/bpm_monitor_stats_numeric_decode_test.rs"
+
+[[test]]
+name = "bpm_no_approver_autocomplete_bypass_lock_test"
+path = "tests/bpm_no_approver_autocomplete_bypass_lock_test.rs"
+
+[[test]]
+name = "bpm_process_finished_instance_idempotency_test"
+path = "tests/bpm_process_finished_instance_idempotency_test.rs"
+
+[[test]]
+name = "bpm_start_process_concurrency_idempotency_test"
+path = "tests/bpm_start_process_concurrency_idempotency_test.rs"
+
+[[test]]
+name = "bpm_task_status_word_list_test"
+path = "tests/bpm_task_status_word_list_test.rs"
+
+[[test]]
+name = "bpm_timeout_policy_test"
+path = "tests/bpm_timeout_policy_test.rs"
+
+[[test]]
+name = "bpm_timeout_transfer_test"
+path = "tests/bpm_timeout_transfer_test.rs"
+
+[[test]]
+name = "capacity_trend_test"
+path = "tests/capacity_trend_test.rs"
+
+[[test]]
+name = "cli_admin_test"
+path = "tests/cli_admin_test.rs"
+
+[[test]]
+name = "cli_util_backup_test"
+path = "tests/cli_util_backup_test.rs"
+
+[[test]]
+name = "color_card_crud_test"
+path = "tests/color_card_crud_test.rs"
+
+[[test]]
+name = "color_card_e2e_test"
+path = "tests/color_card_e2e_test.rs"
+
+[[test]]
+name = "color_card_issue_test"
+path = "tests/color_card_issue_test.rs"
+
+[[test]]
+name = "color_card_item_test"
+path = "tests/color_card_item_test.rs"
+
+[[test]]
+name = "color_card_scan_test"
+path = "tests/color_card_scan_test.rs"
+
+[[test]]
+name = "color_card_status_vocabulary_test"
+path = "tests/color_card_status_vocabulary_test.rs"
+
+[[test]]
+name = "color_price_batch_test"
+path = "tests/color_price_batch_test.rs"
+
+[[test]]
+name = "color_price_calc_test"
+path = "tests/color_price_calc_test.rs"
+
+[[test]]
+name = "color_price_crud_test"
+path = "tests/color_price_crud_test.rs"
+
+[[test]]
+name = "color_price_history_test"
+path = "tests/color_price_history_test.rs"
+
+[[test]]
+name = "color_price_seasonal_test"
+path = "tests/color_price_seasonal_test.rs"
+
+[[test]]
+name = "config_data_locality_config_test"
+path = "tests/config_data_locality_config_test.rs"
+
+[[test]]
+name = "contract_amount_visibility_single_source_test"
+path = "tests/contract_amount_visibility_single_source_test.rs"
+
+[[test]]
+name = "contract_ap_family_grant_channels_test"
+path = "tests/contract_ap_family_grant_channels_test.rs"
+
+[[test]]
+name = "contract_ap_invoice_no_fake_defaults_test"
+path = "tests/contract_ap_invoice_no_fake_defaults_test.rs"
+
+[[test]]
+name = "contract_ap_payment_request_detail_field_scope_test"
+path = "tests/contract_ap_payment_request_detail_field_scope_test.rs"
+
+[[test]]
+name = "contract_ap_reconciliation_data_scope_test"
+path = "tests/contract_ap_reconciliation_data_scope_test.rs"
+
+[[test]]
+name = "contract_ap_verification_data_scope_test"
+path = "tests/contract_ap_verification_data_scope_test.rs"
+
+[[test]]
+name = "contract_ar_payment_confirm_cancel_data_scope_test"
+path = "tests/contract_ar_payment_confirm_cancel_data_scope_test.rs"
+
+[[test]]
+name = "contract_audit_log_entity_addressability_test"
+path = "tests/contract_audit_log_entity_addressability_test.rs"
+
+[[test]]
+name = "contract_audit_terminal_context_traceability_test"
+path = "tests/contract_audit_terminal_context_traceability_test.rs"
+
+[[test]]
+name = "contract_auth_logout_self_service_test"
+path = "tests/contract_auth_logout_self_service_test.rs"
+
+[[test]]
+name = "contract_barcode_scanner_read_data_scope_test"
+path = "tests/contract_barcode_scanner_read_data_scope_test.rs"
+
+[[test]]
+name = "contract_budget_inspection_no_fake_defaults_test"
+path = "tests/contract_budget_inspection_no_fake_defaults_test.rs"
+
+[[test]]
+name = "contract_color_card_stock_intake_test"
+path = "tests/contract_color_card_stock_intake_test.rs"
+
+[[test]]
+name = "contract_color_price_read_data_scope_test"
+path = "tests/contract_color_price_read_data_scope_test.rs"
+
+[[test]]
+name = "contract_company_logo_png_test"
+path = "tests/contract_company_logo_png_test.rs"
+
+[[test]]
+name = "contract_crm360_recent_orders_mask_test"
+path = "tests/contract_crm360_recent_orders_mask_test.rs"
+
+[[test]]
+name = "contract_crm_funnel_data_scope_test"
+path = "tests/contract_crm_funnel_data_scope_test.rs"
+
+[[test]]
+name = "contract_crm_weighted_forecast_data_scope_test"
+path = "tests/contract_crm_weighted_forecast_data_scope_test.rs"
+
+[[test]]
+name = "contract_customer_credit_family_grant_channels_test"
+path = "tests/contract_customer_credit_family_grant_channels_test.rs"
+
+[[test]]
+name = "contract_data_permissions_key_derivation_test"
+path = "tests/contract_data_permissions_key_derivation_test.rs"
+
+[[test]]
+name = "contract_docno_ap_lock_scope_test"
+path = "tests/contract_docno_ap_lock_scope_test.rs"
+
+[[test]]
+name = "contract_docno_ap_reconciliation_lock_scope_test"
+path = "tests/contract_docno_ap_reconciliation_lock_scope_test.rs"
+
+[[test]]
+name = "contract_docno_ar_invoice_lock_scope_test"
+path = "tests/contract_docno_ar_invoice_lock_scope_test.rs"
+
+[[test]]
+name = "contract_docno_ar_recon_txn_arm_source_lock_test"
+path = "tests/contract_docno_ar_recon_txn_arm_source_lock_test.rs"
+
+[[test]]
+name = "contract_docno_customer_concurrent_create_test"
+path = "tests/contract_docno_customer_concurrent_create_test.rs"
+
+[[test]]
+name = "contract_docno_customer_txn_arm_source_lock_test"
+path = "tests/contract_docno_customer_txn_arm_source_lock_test.rs"
+
+[[test]]
+name = "contract_docno_inventory_adjustment_lock_scope_test"
+path = "tests/contract_docno_inventory_adjustment_lock_scope_test.rs"
+
+[[test]]
+name = "contract_docno_inventory_transfer_lock_scope_test"
+path = "tests/contract_docno_inventory_transfer_lock_scope_test.rs"
+
+[[test]]
+name = "contract_docno_partial_unique_four_tables_test"
+path = "tests/contract_docno_partial_unique_four_tables_test.rs"
+
+[[test]]
+name = "contract_docno_purchase_return_lock_scope_test"
+path = "tests/contract_docno_purchase_return_lock_scope_test.rs"
+
+[[test]]
+name = "contract_docno_remaining5_lock_scope_test"
+path = "tests/contract_docno_remaining5_lock_scope_test.rs"
+
+[[test]]
+name = "contract_docno_remaining5_txn_arm_source_lock_test"
+path = "tests/contract_docno_remaining5_txn_arm_source_lock_test.rs"
+
+[[test]]
+name = "contract_docno_sales_return_lock_scope_test"
+path = "tests/contract_docno_sales_return_lock_scope_test.rs"
+
+[[test]]
+name = "contract_export_audit_fail_closed_test"
+path = "tests/contract_export_audit_fail_closed_test.rs"
+
+[[test]]
+name = "contract_export_full_rowset_test"
+path = "tests/contract_export_full_rowset_test.rs"
+
+[[test]]
+name = "contract_export_no_clamped_page_source_test"
+path = "tests/contract_export_no_clamped_page_source_test.rs"
+
+[[test]]
+name = "contract_fabric_four_point_per_yard_cap_test"
+path = "tests/contract_fabric_four_point_per_yard_cap_test.rs"
+
+[[test]]
+name = "contract_fabric_order_state_gates_test"
+path = "tests/contract_fabric_order_state_gates_test.rs"
+
+[[test]]
+name = "contract_gr_item_amount_recalc_live_test"
+path = "tests/contract_gr_item_amount_recalc_live_test.rs"
+
+[[test]]
+name = "contract_gr_receipt_no_lock_scope_test"
+path = "tests/contract_gr_receipt_no_lock_scope_test.rs"
+
+[[test]]
+name = "contract_greige_delete_retractability_test"
+path = "tests/contract_greige_delete_retractability_test.rs"
+
+[[test]]
+name = "contract_greige_update_three_state_test"
+path = "tests/contract_greige_update_three_state_test.rs"
+
+[[test]]
+name = "contract_import_template_pairing_test"
+path = "tests/contract_import_template_pairing_test.rs"
+
+[[test]]
+name = "contract_inventory_read_data_scope_test"
+path = "tests/contract_inventory_read_data_scope_test.rs"
+
+[[test]]
+name = "contract_logistics_tracking_data_scope_test"
+path = "tests/contract_logistics_tracking_data_scope_test.rs"
+
+[[test]]
+name = "contract_notification_oa_visibility_test"
+path = "tests/contract_notification_oa_visibility_test.rs"
+
+[[test]]
+name = "contract_order_export_rowset_lock_test"
+path = "tests/contract_order_export_rowset_lock_test.rs"
+
+[[test]]
+name = "contract_piece_four_dim_outbound_ship_test"
+path = "tests/contract_piece_four_dim_outbound_ship_test.rs"
+
+[[test]]
+name = "contract_print_tasks_authz_test"
+path = "tests/contract_print_tasks_authz_test.rs"
+
+[[test]]
+name = "contract_print_template_active_gate_test"
+path = "tests/contract_print_template_active_gate_test.rs"
+
+[[test]]
+name = "contract_procurement_finance_read_data_scope_test"
+path = "tests/contract_procurement_finance_read_data_scope_test.rs"
+
+[[test]]
+name = "contract_product_fabric_intake_lock_test"
+path = "tests/contract_product_fabric_intake_lock_test.rs"
+
+[[test]]
+name = "contract_product_meters_single_source_test"
+path = "tests/contract_product_meters_single_source_test.rs"
+
+[[test]]
+name = "contract_quality_inspection_type_gate_test"
+path = "tests/contract_quality_inspection_type_gate_test.rs"
+
+[[test]]
+name = "contract_role_conflict_builtin_defaults_test"
+path = "tests/contract_role_conflict_builtin_defaults_test.rs"
+
+[[test]]
+name = "contract_role_conflict_seed_code_lock_test"
+path = "tests/contract_role_conflict_seed_code_lock_test.rs"
+
+[[test]]
+name = "contract_sales_analysis_ranking_data_scope_test"
+path = "tests/contract_sales_analysis_ranking_data_scope_test.rs"
+
+[[test]]
+name = "contract_sales_order_statistics_data_scope_test"
+path = "tests/contract_sales_order_statistics_data_scope_test.rs"
+
+[[test]]
+name = "contract_so_to_contract_field_mapping_lock_test"
+path = "tests/contract_so_to_contract_field_mapping_lock_test.rs"
+
+[[test]]
+name = "contract_span_guard_across_await_test"
+path = "tests/contract_span_guard_across_await_test.rs"
+
+[[test]]
+name = "contract_state_transition_gates_test"
+path = "tests/contract_state_transition_gates_test.rs"
+
+[[test]]
+name = "contract_state_vocab_check_db_channel_test"
+path = "tests/contract_state_vocab_check_db_channel_test.rs"
+
+[[test]]
+name = "contract_supplier_score_name_enrich_test"
+path = "tests/contract_supplier_score_name_enrich_test.rs"
+
+[[test]]
+name = "contract_template_schema_migration_lock_test"
+path = "tests/contract_template_schema_migration_lock_test.rs"
+
+[[test]]
+name = "contract_template_schema_shape_live_test"
+path = "tests/contract_template_schema_shape_live_test.rs"
+
+[[test]]
+name = "cors_audit_page_path_test"
+path = "tests/cors_audit_page_path_test.rs"
+
+[[test]]
+name = "crm_lead_claim_record_live_test"
+path = "tests/crm_lead_claim_record_live_test.rs"
+
+[[test]]
+name = "crm_opportunity_stage_validation_test"
+path = "tests/crm_opportunity_stage_validation_test.rs"
+
+[[test]]
+name = "crm_status_word_list_test"
+path = "tests/crm_status_word_list_test.rs"
+
+[[test]]
+name = "custom_order_aftersales_test"
+path = "tests/custom_order_aftersales_test.rs"
+
+[[test]]
+name = "custom_order_process_test"
+path = "tests/custom_order_process_test.rs"
+
+[[test]]
+name = "custom_order_quality_test"
+path = "tests/custom_order_quality_test.rs"
+
+[[test]]
+name = "custom_order_state_gate_rollback_test"
+path = "tests/custom_order_state_gate_rollback_test.rs"
+
+[[test]]
+name = "custom_order_state_machine_test"
+path = "tests/custom_order_state_machine_test.rs"
+
+[[test]]
+name = "custom_order_state_test"
+path = "tests/custom_order_state_test.rs"
+
+[[test]]
+name = "customer_credit_envelope_and_decimal_lock_test"
+path = "tests/customer_credit_envelope_and_decimal_lock_test.rs"
+
+[[test]]
+name = "dye_batch_workflow_test"
+path = "tests/dye_batch_workflow_test.rs"
+
+[[test]]
+name = "dye_recipe_status_word_list_test"
+path = "tests/dye_recipe_status_word_list_test.rs"
+
+[[test]]
+name = "energy_allocation_workflow_test"
+path = "tests/energy_allocation_workflow_test.rs"
+
+[[test]]
+name = "export_approval_bpm_atomic_submission_test"
+path = "tests/export_approval_bpm_atomic_submission_test.rs"
+
+[[test]]
+name = "export_approval_enforce_test"
+path = "tests/export_approval_enforce_test.rs"
+
+[[test]]
+name = "failover_metrics_test"
+path = "tests/failover_metrics_test.rs"
+
+[[test]]
+name = "fixture_truncate_race_repro_test"
+path = "tests/fixture_truncate_race_repro_test.rs"
+
+[[test]]
+name = "fulfillment_source_vocab_check_parity_test"
+path = "tests/fulfillment_source_vocab_check_parity_test.rs"
+
+[[test]]
+name = "fulfillment_source_write_gate_test"
+path = "tests/fulfillment_source_write_gate_test.rs"
+
+[[test]]
+name = "handlers_advanced_quality_pred_test"
+path = "tests/handlers_advanced_quality_pred_test.rs"
+
+[[test]]
+name = "handlers_advanced_recipe_opt_test"
+path = "tests/handlers_advanced_recipe_opt_test.rs"
+
+[[test]]
+name = "handlers_ar_invoice_negative_test"
+path = "tests/handlers_ar_invoice_negative_test.rs"
+
+[[test]]
+name = "handlers_audit_log_handler_test"
+path = "tests/handlers_audit_log_handler_test.rs"
+
+[[test]]
+name = "handlers_auth_handler_test"
+path = "tests/handlers_auth_handler_test.rs"
+
+[[test]]
+name = "handlers_business_trace_handler_test"
+path = "tests/handlers_business_trace_handler_test.rs"
+
+[[test]]
+name = "handlers_color_card_error_map_test"
+path = "tests/handlers_color_card_error_map_test.rs"
+
+[[test]]
+name = "handlers_custom_order_handler_test"
+path = "tests/handlers_custom_order_handler_test.rs"
+
+[[test]]
+name = "handlers_customer_handler_test"
+path = "tests/handlers_customer_handler_test.rs"
+
+[[test]]
+name = "handlers_customer_negative_test"
+path = "tests/handlers_customer_negative_test.rs"
+
+[[test]]
+name = "handlers_data_permission_handler_test"
+path = "tests/handlers_data_permission_handler_test.rs"
+
+[[test]]
+name = "handlers_dual_unit_converter_handler_test"
+path = "tests/handlers_dual_unit_converter_handler_test.rs"
+
+[[test]]
+name = "handlers_dye_batch_handler_test"
+path = "tests/handlers_dye_batch_handler_test.rs"
+
+[[test]]
+name = "handlers_email_handler_test"
+path = "tests/handlers_email_handler_test.rs"
+
+[[test]]
+name = "handlers_health_handler_test"
+path = "tests/handlers_health_handler_test.rs"
+
+[[test]]
+name = "handlers_import_export_handler_test"
+path = "tests/handlers_import_export_handler_test.rs"
+
+[[test]]
+name = "handlers_init_handler_test"
+path = "tests/handlers_init_handler_test.rs"
+
+[[test]]
+name = "handlers_inventory_stock_handler_query_test"
+path = "tests/handlers_inventory_stock_handler_query_test.rs"
+
+[[test]]
+name = "handlers_inventory_stock_handler_test"
+path = "tests/handlers_inventory_stock_handler_test.rs"
+
+[[test]]
+name = "handlers_inventory_stock_negative_test"
+path = "tests/handlers_inventory_stock_negative_test.rs"
+
+[[test]]
+name = "handlers_inventory_stock_status_test"
+path = "tests/handlers_inventory_stock_status_test.rs"
+
+[[test]]
+name = "handlers_logistics_waybill_test"
+path = "tests/handlers_logistics_waybill_test.rs"
+
+[[test]]
+name = "handlers_miniapp_login_audit_test"
+path = "tests/handlers_miniapp_login_audit_test.rs"
+
+[[test]]
+name = "handlers_miniapp_login_test"
+path = "tests/handlers_miniapp_login_test.rs"
+
+[[test]]
+name = "handlers_outsourcing_receipt_test"
+path = "tests/handlers_outsourcing_receipt_test.rs"
+
+[[test]]
+name = "handlers_print_handler_test"
+path = "tests/handlers_print_handler_test.rs"
+
+[[test]]
+name = "handlers_production_order_handler_test"
+path = "tests/handlers_production_order_handler_test.rs"
+
+[[test]]
+name = "handlers_production_recipe_handler_test"
+path = "tests/handlers_production_recipe_handler_test.rs"
+
+[[test]]
+name = "handlers_purchase_order_handler_test"
+path = "tests/handlers_purchase_order_handler_test.rs"
+
+[[test]]
+name = "handlers_purchase_order_negative_test"
+path = "tests/handlers_purchase_order_negative_test.rs"
+
+[[test]]
+name = "handlers_quality_inspection_handler_test"
+path = "tests/handlers_quality_inspection_handler_test.rs"
+
+[[test]]
+name = "handlers_quality_inspection_result_test"
+path = "tests/handlers_quality_inspection_result_test.rs"
+
+[[test]]
+name = "handlers_query_param_coercion_test"
+path = "tests/handlers_query_param_coercion_test.rs"
+
+[[test]]
+name = "handlers_quotation_handler_test"
+path = "tests/handlers_quotation_handler_test.rs"
+
+[[test]]
+name = "handlers_sales_contract_handler_test"
+path = "tests/handlers_sales_contract_handler_test.rs"
+
+[[test]]
+name = "handlers_sales_order_handler_test"
+path = "tests/handlers_sales_order_handler_test.rs"
+
+[[test]]
+name = "handlers_sales_order_negative_test"
+path = "tests/handlers_sales_order_negative_test.rs"
+
+[[test]]
+name = "handlers_slow_query_handler_test"
+path = "tests/handlers_slow_query_handler_test.rs"
+
+[[test]]
+name = "handlers_supplier_handler_test"
+path = "tests/handlers_supplier_handler_test.rs"
+
+[[test]]
+name = "handlers_system_update_authz_test"
+path = "tests/handlers_system_update_authz_test.rs"
+
+[[test]]
+name = "handlers_system_update_handler_test"
+path = "tests/handlers_system_update_handler_test.rs"
+
+[[test]]
+name = "handlers_user_handler_test"
+path = "tests/handlers_user_handler_test.rs"
+
+[[test]]
+name = "handlers_voucher_handler_test"
+path = "tests/handlers_voucher_handler_test.rs"
+
+[[test]]
+name = "handlers_voucher_negative_test"
+path = "tests/handlers_voucher_negative_test.rs"
+
+[[test]]
+name = "handlers_warehouse_handler_test"
+path = "tests/handlers_warehouse_handler_test.rs"
+
+[[test]]
+name = "handlers_webhook_handler_test"
+path = "tests/handlers_webhook_handler_test.rs"
+
+[[test]]
+name = "inventory_unit_tests"
+path = "tests/inventory_unit_tests.rs"
+
+[[test]]
+name = "lab_dip_workflow_test"
+path = "tests/lab_dip_workflow_test.rs"
+
+[[test]]
+name = "list_query_filter_drift_test"
+path = "tests/list_query_filter_drift_test.rs"
+
+[[test]]
+name = "lockout_threshold_test"
+path = "tests/lockout_threshold_test.rs"
+
+[[test]]
+name = "middleware_audit_context_test"
+path = "tests/middleware_audit_context_test.rs"
+
+[[test]]
+name = "middleware_auth_test"
+path = "tests/middleware_auth_test.rs"
+
+[[test]]
+name = "middleware_circuit_breaker_test"
+path = "tests/middleware_circuit_breaker_test.rs"
+
+[[test]]
+name = "middleware_csp_test"
+path = "tests/middleware_csp_test.rs"
+
+[[test]]
+name = "middleware_csrf_test"
+path = "tests/middleware_csrf_test.rs"
+
+[[test]]
+name = "middleware_deprecation_test"
+path = "tests/middleware_deprecation_test.rs"
+
+[[test]]
+name = "middleware_init_token_test"
+path = "tests/middleware_init_token_test.rs"
+
+[[test]]
+name = "middleware_metrics_test"
+path = "tests/middleware_metrics_test.rs"
+
+[[test]]
+name = "middleware_permission_test"
+path = "tests/middleware_permission_test.rs"
+
+[[test]]
+name = "middleware_public_routes_test"
+path = "tests/middleware_public_routes_test.rs"
+
+[[test]]
+name = "middleware_rate_limit_test"
+path = "tests/middleware_rate_limit_test.rs"
+
+[[test]]
+name = "middleware_sql_injection_audit_test"
+path = "tests/middleware_sql_injection_audit_test.rs"
+
+[[test]]
+name = "middleware_trace_context_test"
+path = "tests/middleware_trace_context_test.rs"
+
+[[test]]
+name = "migration_derive_name_uniqueness_lock_test"
+path = "tests/migration_derive_name_uniqueness_lock_test.rs"
+
+[[test]]
+name = "models_ar_reconciliation_test"
+path = "tests/models_ar_reconciliation_test.rs"
+
+[[test]]
+name = "models_audit_log_test"
+path = "tests/models_audit_log_test.rs"
+
+[[test]]
+name = "models_color_price_dto_test"
+path = "tests/models_color_price_dto_test.rs"
+
+[[test]]
+name = "models_dye_recipe_test"
+path = "tests/models_dye_recipe_test.rs"
+
+[[test]]
+name = "models_production_recipe_test"
+path = "tests/models_production_recipe_test.rs"
+
+[[test]]
+name = "models_slow_query_test"
+path = "tests/models_slow_query_test.rs"
+
+[[test]]
+name = "number_generator_allocate_no_test"
+path = "tests/number_generator_allocate_no_test.rs"
+
+[[test]]
+name = "number_generator_configured_rule_test"
+path = "tests/number_generator_configured_rule_test.rs"
+
+[[test]]
+name = "number_generator_document_no_taken_registry_test"
+path = "tests/number_generator_document_no_taken_registry_test.rs"
+
+[[test]]
+name = "number_generator_insert_with_no_retry_test"
+path = "tests/number_generator_insert_with_no_retry_test.rs"
+
+[[test]]
+name = "number_generator_residual_timestamp_test"
+path = "tests/number_generator_residual_timestamp_test.rs"
+
+[[test]]
+name = "number_rule_permission_route_test"
+path = "tests/number_rule_permission_route_test.rs"
+
+[[test]]
+name = "observability_config_test"
+path = "tests/observability_config_test.rs"
+
+[[test]]
+name = "observability_span_test"
+path = "tests/observability_span_test.rs"
+
+[[test]]
+name = "observability_trace_context_test"
+path = "tests/observability_trace_context_test.rs"
+
+[[test]]
+name = "omni_audit_approve_test"
+path = "tests/omni_audit_approve_test.rs"
+
+[[test]]
+name = "omni_audit_dashboard_rolling_24h_test"
+path = "tests/omni_audit_dashboard_rolling_24h_test.rs"
+
+[[test]]
+name = "outsourcing_receipt_workflow_test"
+path = "tests/outsourcing_receipt_workflow_test.rs"
+
+[[test]]
+name = "pagination_bounded_default_test"
+path = "tests/pagination_bounded_default_test.rs"
+
+[[test]]
+name = "payment_channel_options_test"
+path = "tests/payment_channel_options_test.rs"
+
+[[test]]
+name = "permission_key_derive_registry_lock_test"
+path = "tests/permission_key_derive_registry_lock_test.rs"
+
+[[test]]
+name = "po_status_column_drift_test"
+path = "tests/po_status_column_drift_test.rs"
+
+[[test]]
+name = "print_dispatch_transport_test"
+path = "tests/print_dispatch_transport_test.rs"
+
+[[test]]
+name = "print_doc_type_catalog_consistency_test"
+path = "tests/print_doc_type_catalog_consistency_test.rs"
+
+[[test]]
+name = "print_task_status_vocabulary_test"
+path = "tests/print_task_status_vocabulary_test.rs"
+
+[[test]]
+name = "product_barcode_test"
+path = "tests/product_barcode_test.rs"
+
+[[test]]
+name = "production_order_approval_audit_test"
+path = "tests/production_order_approval_audit_test.rs"
+
+[[test]]
+name = "production_order_workflow_test"
+path = "tests/production_order_workflow_test.rs"
+
+[[test]]
+name = "production_recipe_workflow_test"
+path = "tests/production_recipe_workflow_test.rs"
+
+[[test]]
+name = "property_business_trace_bill_kind_test"
+path = "tests/property_business_trace_bill_kind_test.rs"
+
+[[test]]
+name = "property_datascope_test"
+path = "tests/property_datascope_test.rs"
+
+[[test]]
+name = "property_finance_bpm_vocab_test"
+path = "tests/property_finance_bpm_vocab_test.rs"
+
+[[test]]
+name = "property_flow_card_toctou_test"
+path = "tests/property_flow_card_toctou_test.rs"
+
+[[test]]
+name = "property_invariants_test"
+path = "tests/property_invariants_test.rs"
+
+[[test]]
+name = "property_product_color_concurrency_test"
+path = "tests/property_product_color_concurrency_test.rs"
+
+[[test]]
+name = "property_receipt_to_payable_conservation_test"
+path = "tests/property_receipt_to_payable_conservation_test.rs"
+
+[[test]]
+name = "property_rls_policy_registry_test"
+path = "tests/property_rls_policy_registry_test.rs"
+
+[[test]]
+name = "property_role_blacklist_test"
+path = "tests/property_role_blacklist_test.rs"
+
+[[test]]
+name = "property_state_machine_test"
+path = "tests/property_state_machine_test.rs"
+
+[[test]]
+name = "property_status_vocab_test"
+path = "tests/property_status_vocab_test.rs"
+
+[[test]]
+name = "property_textile_safety_vocab_test"
+path = "tests/property_textile_safety_vocab_test.rs"
+
+[[test]]
+name = "property_toctou_concurrency_test"
+path = "tests/property_toctou_concurrency_test.rs"
+
+[[test]]
+name = "property_voucher_idempotency_test"
+path = "tests/property_voucher_idempotency_test.rs"
+
+[[test]]
+name = "purchase_read_enrichment_drift_test"
+path = "tests/purchase_read_enrichment_drift_test.rs"
+
+[[test]]
+name = "purchase_receipt_workflow_test"
+path = "tests/purchase_receipt_workflow_test.rs"
+
+[[test]]
+name = "purchase_unit_tests"
+path = "tests/purchase_unit_tests.rs"
+
+[[test]]
+name = "query_params_empty_str_test"
+path = "tests/query_params_empty_str_test.rs"
+
+[[test]]
+name = "quotation_approval_test"
+path = "tests/quotation_approval_test.rs"
+
+[[test]]
+name = "quotation_bpm_atomic_submission_test"
+path = "tests/quotation_bpm_atomic_submission_test.rs"
+
+[[test]]
+name = "quotation_bpm_terminal_writeback_test"
+path = "tests/quotation_bpm_terminal_writeback_test.rs"
+
+[[test]]
+name = "quotation_convert_test"
+path = "tests/quotation_convert_test.rs"
+
+[[test]]
+name = "quotation_dto_serde_test"
+path = "tests/quotation_dto_serde_test.rs"
+
+[[test]]
+name = "quotation_e2e_legacy_test"
+path = "tests/quotation_e2e_legacy_test.rs"
+
+[[test]]
+name = "quotation_e2e_test"
+path = "tests/quotation_e2e_test.rs"
+
+[[test]]
+name = "quotation_pricing_test"
+path = "tests/quotation_pricing_test.rs"
+
+[[test]]
+name = "quotation_status_word_list_test"
+path = "tests/quotation_status_word_list_test.rs"
+
+[[test]]
+name = "rls_context_test"
+path = "tests/rls_context_test.rs"
+
+[[test]]
+name = "rls_dept_user_sync_live_test"
+path = "tests/rls_dept_user_sync_live_test.rs"
+
+[[test]]
+name = "routes_search_api_test"
+path = "tests/routes_search_api_test.rs"
+
+[[test]]
+name = "routes_static_test"
+path = "tests/routes_static_test.rs"
+
+[[test]]
+name = "sales_delivery_cancel_ar_test"
+path = "tests/sales_delivery_cancel_ar_test.rs"
+
+[[test]]
+name = "sales_delivery_workflow_test"
+path = "tests/sales_delivery_workflow_test.rs"
+
+[[test]]
+name = "sales_price_read_enrichment_drift_test"
+path = "tests/sales_price_read_enrichment_drift_test.rs"
+
+[[test]]
+name = "sales_unit_tests"
+path = "tests/sales_unit_tests.rs"
+
+[[test]]
+name = "search_elastic_test"
+path = "tests/search_elastic_test.rs"
+
+[[test]]
+name = "services_accounting_period_service_test"
+path = "tests/services_accounting_period_service_test.rs"
+
+[[test]]
+name = "services_ai_model_management_service_test"
+path = "tests/services_ai_model_management_service_test.rs"
+
+[[test]]
+name = "services_ai_quality_pred_test"
+path = "tests/services_ai_quality_pred_test.rs"
+
+[[test]]
+name = "services_ai_recipe_opt_test"
+path = "tests/services_ai_recipe_opt_test.rs"
+
+[[test]]
+name = "services_ap_invoice_service_test"
+path = "tests/services_ap_invoice_service_test.rs"
+
+[[test]]
+name = "services_ap_reconciliation_service_test"
+path = "tests/services_ap_reconciliation_service_test.rs"
+
+[[test]]
+name = "services_ar_inv_test"
+path = "tests/services_ar_inv_test.rs"
+
+[[test]]
+name = "services_ar_invoice_service_test"
+path = "tests/services_ar_invoice_service_test.rs"
+
+[[test]]
+name = "services_ar_recon_test"
+path = "tests/services_ar_recon_test.rs"
+
+[[test]]
+name = "services_ar_service_test"
+path = "tests/services_ar_service_test.rs"
+
+[[test]]
+name = "services_ar_vfy_test"
+path = "tests/services_ar_vfy_test.rs"
+
+[[test]]
+name = "services_audit_log_service_test"
+path = "tests/services_audit_log_service_test.rs"
+
+[[test]]
+name = "services_auth_password_policy_service_test"
+path = "tests/services_auth_password_policy_service_test.rs"
+
+[[test]]
+name = "services_auth_service_test"
+path = "tests/services_auth_service_test.rs"
+
+[[test]]
+name = "services_bi_analysis_service_test"
+path = "tests/services_bi_analysis_service_test.rs"
+
+[[test]]
+name = "services_bpm_writeback_dead_letter_test"
+path = "tests/services_bpm_writeback_dead_letter_test.rs"
+
+[[test]]
+name = "services_bulk_color_approval_logic_test"
+path = "tests/services_bulk_color_approval_logic_test.rs"
+
+[[test]]
+name = "services_business_metrics_test"
+path = "tests/services_business_metrics_test.rs"
+
+[[test]]
+name = "services_business_mode_service_test"
+path = "tests/services_business_mode_service_test.rs"
+
+[[test]]
+name = "services_cache_backend_test"
+path = "tests/services_cache_backend_test.rs"
+
+[[test]]
+name = "services_cache_service_test"
+path = "tests/services_cache_service_test.rs"
+
+[[test]]
+name = "services_capacity_service_test"
+path = "tests/services_capacity_service_test.rs"
+
+[[test]]
+name = "services_chemical_service_test"
+path = "tests/services_chemical_service_test.rs"
+
+[[test]]
+name = "services_collection_task_service_test"
+path = "tests/services_collection_task_service_test.rs"
+
+[[test]]
+name = "services_color_card_crud_service_test"
+path = "tests/services_color_card_crud_service_test.rs"
+
+[[test]]
+name = "services_color_card_issue_service_test"
+path = "tests/services_color_card_issue_service_test.rs"
+
+[[test]]
+name = "services_cost_collection_service_test"
+path = "tests/services_cost_collection_service_test.rs"
+
+[[test]]
+name = "services_crm_pool_claim_rules_test"
+path = "tests/services_crm_pool_claim_rules_test.rs"
+
+[[test]]
+name = "services_currency_service_test"
+path = "tests/services_currency_service_test.rs"
+
+[[test]]
+name = "services_custom_order_aftersales_service_test"
+path = "tests/services_custom_order_aftersales_service_test.rs"
+
+[[test]]
+name = "services_custom_order_crud_service_test"
+path = "tests/services_custom_order_crud_service_test.rs"
+
+[[test]]
+name = "services_customer_credit_evaluate_test"
+path = "tests/services_customer_credit_evaluate_test.rs"
+
+[[test]]
+name = "services_customer_credit_limit_test"
+path = "tests/services_customer_credit_limit_test.rs"
+
+[[test]]
+name = "services_customer_credit_service_test"
+path = "tests/services_customer_credit_service_test.rs"
+
+[[test]]
+name = "services_data_permission_logic_test"
+path = "tests/services_data_permission_logic_test.rs"
+
+[[test]]
+name = "services_department_cycle_guard_test"
+path = "tests/services_department_cycle_guard_test.rs"
+
+[[test]]
+name = "services_department_tree_contract_test"
+path = "tests/services_department_tree_contract_test.rs"
+
+[[test]]
+name = "services_dye_batch_cost_bridge_service_test"
+path = "tests/services_dye_batch_cost_bridge_service_test.rs"
+
+[[test]]
+name = "services_dye_batch_state_machine_validation_test"
+path = "tests/services_dye_batch_state_machine_validation_test.rs"
+
+[[test]]
+name = "services_dye_recipe_service_test"
+path = "tests/services_dye_recipe_service_test.rs"
+
+[[test]]
+name = "services_energy_service_test"
+path = "tests/services_energy_service_test.rs"
+
+[[test]]
+name = "services_environmental_tax_service_test"
+path = "tests/services_environmental_tax_service_test.rs"
+
+[[test]]
+name = "services_event_kafka_test"
+path = "tests/services_event_kafka_test.rs"
+
+[[test]]
+name = "services_event_notification_service_test"
+path = "tests/services_event_notification_service_test.rs"
+
+[[test]]
+name = "services_event_retry_service_test"
+path = "tests/services_event_retry_service_test.rs"
+
+[[test]]
+name = "services_export_approval_service_test"
+path = "tests/services_export_approval_service_test.rs"
+
+[[test]]
+name = "services_export_refund_service_test"
+path = "tests/services_export_refund_service_test.rs"
+
+[[test]]
+name = "services_fabric_inspection_service_test"
+path = "tests/services_fabric_inspection_service_test.rs"
+
+[[test]]
+name = "services_failover_service_test"
+path = "tests/services_failover_service_test.rs"
+
+[[test]]
+name = "services_fixed_asset_service_test"
+path = "tests/services_fixed_asset_service_test.rs"
+
+[[test]]
+name = "services_flow_card_service_test"
+path = "tests/services_flow_card_service_test.rs"
+
+[[test]]
+name = "services_import_export_service_test"
+path = "tests/services_import_export_service_test.rs"
+
+[[test]]
+name = "services_incoterms_service_test"
+path = "tests/services_incoterms_service_test.rs"
+
+[[test]]
+name = "services_init_ap_family_grant_boundary_test"
+path = "tests/services_init_ap_family_grant_boundary_test.rs"
+
+[[test]]
+name = "services_init_role_permission_matrix_test"
+path = "tests/services_init_role_permission_matrix_test.rs"
+
+[[test]]
+name = "services_init_service_test"
+path = "tests/services_init_service_test.rs"
+
+[[test]]
+name = "services_inv_stock_test"
+path = "tests/services_inv_stock_test.rs"
+
+[[test]]
+name = "services_inventory_adjustment_service_test"
+path = "tests/services_inventory_adjustment_service_test.rs"
+
+[[test]]
+name = "services_inventory_finance_bridge_ops_voucher_test"
+path = "tests/services_inventory_finance_bridge_ops_voucher_test.rs"
+
+[[test]]
+name = "services_inventory_reservation_service_test"
+path = "tests/services_inventory_reservation_service_test.rs"
+
+[[test]]
+name = "services_inventory_stock_query_test"
+path = "tests/services_inventory_stock_query_test.rs"
+
+[[test]]
+name = "services_inventory_stock_service_test"
+path = "tests/services_inventory_stock_service_test.rs"
+
+[[test]]
+name = "services_inventory_stock_txn_test"
+path = "tests/services_inventory_stock_txn_test.rs"
+
+[[test]]
+name = "services_lab_dip_service_test"
+path = "tests/services_lab_dip_service_test.rs"
+
+[[test]]
+name = "services_labor_contract_service_test"
+path = "tests/services_labor_contract_service_test.rs"
+
+[[test]]
+name = "services_log_cleanup_service_test"
+path = "tests/services_log_cleanup_service_test.rs"
+
+[[test]]
+name = "services_logistics_event_type_test"
+path = "tests/services_logistics_event_type_test.rs"
+
+[[test]]
+name = "services_logistics_service_test"
+path = "tests/services_logistics_service_test.rs"
+
+[[test]]
+name = "services_metrics_service_test"
+path = "tests/services_metrics_service_test.rs"
+
+[[test]]
+name = "services_notification_service_test"
+path = "tests/services_notification_service_test.rs"
+
+[[test]]
+name = "services_occupational_health_service_test"
+path = "tests/services_occupational_health_service_test.rs"
+
+[[test]]
+name = "services_outsourcing_ops_receipt_test"
+path = "tests/services_outsourcing_ops_receipt_test.rs"
+
+[[test]]
+name = "services_outsourcing_service_test"
+path = "tests/services_outsourcing_service_test.rs"
+
+[[test]]
+name = "services_period_close_adjustment_abort_test"
+path = "tests/services_period_close_adjustment_abort_test.rs"
+
+[[test]]
+name = "services_po_bpm_atomic_submission_test"
+path = "tests/services_po_bpm_atomic_submission_test.rs"
+
+[[test]]
+name = "services_po_order_test"
+path = "tests/services_po_order_test.rs"
+
+[[test]]
+name = "services_pollution_monitoring_service_test"
+path = "tests/services_pollution_monitoring_service_test.rs"
+
+[[test]]
+name = "services_pollution_permit_service_test"
+path = "tests/services_pollution_permit_service_test.rs"
+
+[[test]]
+name = "services_production_order_service_test"
+path = "tests/services_production_order_service_test.rs"
+
+[[test]]
+name = "services_production_recipe_service_test"
+path = "tests/services_production_recipe_service_test.rs"
+
+[[test]]
+name = "services_purchase_receipt_service_test"
+path = "tests/services_purchase_receipt_service_test.rs"
+
+[[test]]
+name = "services_quality_inspection_service_test"
+path = "tests/services_quality_inspection_service_test.rs"
+
+[[test]]
+name = "services_quotation_approval_service_test"
+path = "tests/services_quotation_approval_service_test.rs"
+
+[[test]]
+name = "services_quotation_convert_service_test"
+path = "tests/services_quotation_convert_service_test.rs"
+
+[[test]]
+name = "services_quotation_service_test"
+path = "tests/services_quotation_service_test.rs"
+
+[[test]]
+name = "services_report_subscription_service_test"
+path = "tests/services_report_subscription_service_test.rs"
+
+[[test]]
+name = "services_rnd_super_deduction_service_test"
+path = "tests/services_rnd_super_deduction_service_test.rs"
+
+[[test]]
+name = "services_scheduling_query_test"
+path = "tests/services_scheduling_query_test.rs"
+
+[[test]]
+name = "services_slow_query_collector_test"
+path = "tests/services_slow_query_collector_test.rs"
+
+[[test]]
+name = "services_so_bpm_rollback_stock_lock_test"
+path = "tests/services_so_bpm_rollback_stock_lock_test.rs"
+
+[[test]]
+name = "services_so_delivery_test"
+path = "tests/services_so_delivery_test.rs"
+
+[[test]]
+name = "services_so_order_crud_test"
+path = "tests/services_so_order_crud_test.rs"
+
+[[test]]
+name = "services_so_order_query_test"
+path = "tests/services_so_order_query_test.rs"
+
+[[test]]
+name = "services_so_order_workflow_test"
+path = "tests/services_so_order_workflow_test.rs"
+
+[[test]]
+name = "services_social_insurance_service_test"
+path = "tests/services_social_insurance_service_test.rs"
+
+[[test]]
+name = "services_stock_alert_notification_scheduler_test"
+path = "tests/services_stock_alert_notification_scheduler_test.rs"
+
+[[test]]
+name = "services_stock_alert_test"
+path = "tests/services_stock_alert_test.rs"
+
+[[test]]
+name = "services_system_update_integrity_test"
+path = "tests/services_system_update_integrity_test.rs"
+
+[[test]]
+name = "services_system_update_service_test"
+path = "tests/services_system_update_service_test.rs"
+
+[[test]]
+name = "services_tracking_service_test"
+path = "tests/services_tracking_service_test.rs"
+
+[[test]]
+name = "services_user_service_test"
+path = "tests/services_user_service_test.rs"
+
+[[test]]
+name = "services_voucher_dead_letter_test"
+path = "tests/services_voucher_dead_letter_test.rs"
+
+[[test]]
+name = "services_voucher_service_test"
+path = "tests/services_voucher_service_test.rs"
+
+[[test]]
+name = "services_wage_service_test"
+path = "tests/services_wage_service_test.rs"
+
+[[test]]
+name = "services_webhook_service_test"
+path = "tests/services_webhook_service_test.rs"
+
+[[test]]
+name = "sku_mapping_batch_create_test"
+path = "tests/sku_mapping_batch_create_test.rs"
+
+[[test]]
+name = "sku_mapping_contract_test"
+path = "tests/sku_mapping_contract_test.rs"
+
+[[test]]
+name = "sku_mapping_integration_test"
+path = "tests/sku_mapping_integration_test.rs"
+
+[[test]]
+name = "supplier_product_contract_test"
+path = "tests/supplier_product_contract_test.rs"
+
+[[test]]
+name = "supplier_product_integration_test"
+path = "tests/supplier_product_integration_test.rs"
+
+[[test]]
+name = "system_number_rule_api_test"
+path = "tests/system_number_rule_api_test.rs"
+
+[[test]]
+name = "system_number_rule_schema_test"
+path = "tests/system_number_rule_schema_test.rs"
+
+[[test]]
+name = "system_number_rule_service_test"
+path = "tests/system_number_rule_service_test.rs"
+
+[[test]]
+name = "system_version_release_date_truth_test"
+path = "tests/system_version_release_date_truth_test.rs"
+
+[[test]]
+name = "telemetry_test"
+path = "tests/telemetry_test.rs"
+
+[[test]]
+name = "test_cache"
+path = "tests/test_cache.rs"
+
+[[test]]
+name = "test_capacity"
+path = "tests/test_capacity.rs"
+
+[[test]]
+name = "test_cost_collection"
+path = "tests/test_cost_collection.rs"
+
+[[test]]
+name = "test_credit_evaluation"
+path = "tests/test_credit_evaluation.rs"
+
+[[test]]
+name = "test_csrf_middleware"
+path = "tests/test_csrf_middleware.rs"
+
+[[test]]
+name = "test_data_permission"
+path = "tests/test_data_permission.rs"
+
+[[test]]
+name = "test_depreciation"
+path = "tests/test_depreciation.rs"
+
+[[test]]
+name = "test_dual_unit_converter"
+path = "tests/test_dual_unit_converter.rs"
+
+[[test]]
+name = "test_energy_allocation"
+path = "tests/test_energy_allocation.rs"
+
+[[test]]
+name = "test_error"
+path = "tests/test_error.rs"
+
+[[test]]
+name = "test_event_bus"
+path = "tests/test_event_bus.rs"
+
+[[test]]
+name = "test_fund_transfer"
+path = "tests/test_fund_transfer.rs"
+
+[[test]]
+name = "test_generate_no_endpoints"
+path = "tests/test_generate_no_endpoints.rs"
+
+[[test]]
+name = "test_inventory_count"
+path = "tests/test_inventory_count.rs"
+
+[[test]]
+name = "test_material_shortage"
+path = "tests/test_material_shortage.rs"
+
+[[test]]
+name = "test_password_validator"
+path = "tests/test_password_validator.rs"
+
+[[test]]
+name = "test_permission_rbac"
+path = "tests/test_permission_rbac.rs"
+
+[[test]]
+name = "test_quality_standard"
+path = "tests/test_quality_standard.rs"
+
+[[test]]
+name = "test_scheduling"
+path = "tests/test_scheduling.rs"
+
+[[test]]
+name = "test_targets_registry_lock_test"
+path = "tests/test_targets_registry_lock_test.rs"
+
+[[test]]
+name = "test_utils_response"
+path = "tests/test_utils_response.rs"
+
+[[test]]
+name = "utils_admin_checker_test"
+path = "tests/utils_admin_checker_test.rs"
+
+[[test]]
+name = "utils_audit_test"
+path = "tests/utils_audit_test.rs"
+
+[[test]]
+name = "utils_cache_test"
+path = "tests/utils_cache_test.rs"
+
+[[test]]
+name = "utils_color_space_converter_test"
+path = "tests/utils_color_space_converter_test.rs"
+
+[[test]]
+name = "utils_config_test"
+path = "tests/utils_config_test.rs"
+
+[[test]]
+name = "utils_data_scope_test"
+path = "tests/utils_data_scope_test.rs"
+
+[[test]]
+name = "utils_di_container_test"
+path = "tests/utils_di_container_test.rs"
+
+[[test]]
+name = "utils_docx_export_test"
+path = "tests/utils_docx_export_test.rs"
+
+[[test]]
+name = "utils_dual_unit_converter_test"
+path = "tests/utils_dual_unit_converter_test.rs"
+
+[[test]]
+name = "utils_error_test"
+path = "tests/utils_error_test.rs"
+
+[[test]]
+name = "utils_export_concurrency_test"
+path = "tests/utils_export_concurrency_test.rs"
+
+[[test]]
+name = "utils_field_mask_test"
+path = "tests/utils_field_mask_test.rs"
+
+[[test]]
+name = "utils_import_export_test"
+path = "tests/utils_import_export_test.rs"
+
+[[test]]
+name = "utils_incoterms_test"
+path = "tests/utils_incoterms_test.rs"
+
+[[test]]
+name = "utils_migration_jump_detector_test"
+path = "tests/utils_migration_jump_detector_test.rs"
+
+[[test]]
+name = "utils_password_validator_test"
+path = "tests/utils_password_validator_test.rs"
+
+[[test]]
+name = "utils_path_utils_test"
+path = "tests/utils_path_utils_test.rs"
+
+[[test]]
+name = "utils_path_validator_test"
+path = "tests/utils_path_validator_test.rs"
+
+[[test]]
+name = "utils_pii_mask_test"
+path = "tests/utils_pii_mask_test.rs"
+
+[[test]]
+name = "utils_price_calculator_test"
+path = "tests/utils_price_calculator_test.rs"
+
+[[test]]
+name = "utils_process_state_machine_test"
+path = "tests/utils_process_state_machine_test.rs"
+
+[[test]]
+name = "utils_sql_escape_test"
+path = "tests/utils_sql_escape_test.rs"
+
+[[test]]
+name = "utils_ssrf_guard_test"
+path = "tests/utils_ssrf_guard_test.rs"
+
+[[test]]
+name = "utils_unwrap_safe_test"
+path = "tests/utils_unwrap_safe_test.rs"
+
+[[test]]
+name = "utils_xlsx_export_test"
+path = "tests/utils_xlsx_export_test.rs"
+
+[[test]]
+name = "wage_energy_status_vocabulary_test"
+path = "tests/wage_energy_status_vocabulary_test.rs"
+
+[[test]]
+name = "wave10_combined"
+path = "tests/wave10_combined.rs"
+
+[[test]]
+name = "wave11_combined"
+path = "tests/wave11_combined.rs"
+
+[[test]]
+name = "wave12_combined"
+path = "tests/wave12_combined.rs"
+
+[[test]]
+name = "wave13_combined"
+path = "tests/wave13_combined.rs"
+
+[[test]]
+name = "wave14_combined"
+path = "tests/wave14_combined.rs"
+
+[[test]]
+name = "wave15_combined"
+path = "tests/wave15_combined.rs"
+
+[[test]]
+name = "wave16_combined"
+path = "tests/wave16_combined.rs"
+
+[[test]]
+name = "wave17_combined"
+path = "tests/wave17_combined.rs"
+
+[[test]]
+name = "wave18_combined"
+path = "tests/wave18_combined.rs"
+
+[[test]]
+name = "wave1_combined"
+path = "tests/wave1_combined.rs"
+
+[[test]]
+name = "wave26_combined"
+path = "tests/wave26_combined.rs"
+
+[[test]]
+name = "wave27_combined"
+path = "tests/wave27_combined.rs"
+
+[[test]]
+name = "wave2_combined"
+path = "tests/wave2_combined.rs"
+
+[[test]]
+name = "wave3_combined"
+path = "tests/wave3_combined.rs"
+
+[[test]]
+name = "wave4_combined"
+path = "tests/wave4_combined.rs"
+
+[[test]]
+name = "wave5_combined"
+path = "tests/wave5_combined.rs"
+
+[[test]]
+name = "wave6_combined"
+path = "tests/wave6_combined.rs"
+
+[[test]]
+name = "wave7_combined"
+path = "tests/wave7_combined.rs"
+
+[[test]]
+name = "wave8_combined"
+path = "tests/wave8_combined.rs"
+
+[[test]]
+name = "wave9_combined"
+path = "tests/wave9_combined.rs"
+
+[[test]]
+name = "websocket_notifications_test"
+path = "tests/websocket_notifications_test.rs"
+
+[[test]]
+name = "websocket_test"
+path = "tests/websocket_test.rs"

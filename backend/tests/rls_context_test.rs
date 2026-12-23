@@ -96,7 +96,7 @@ fn build_test_app_no_auth(state: AppState) -> Router {
         .layer(from_fn_with_state(state, rls_context_middleware))
 }
 
-async fn build_sqlite_app_state() -> AppState {
+async fn build_test_app_state() -> AppState {
     let db = setup_test_db().await;
     AppState {
         db: Arc::new(db),
@@ -130,7 +130,7 @@ async fn send_probe(app: Router) -> Option<serde_json::Value> {
 
 #[tokio::test]
 async fn test_self_user_binds_user_id_only() {
-    let state = build_sqlite_app_state().await;
+    let state = build_test_app_state().await;
     let auth = make_auth(1001, "operator_user", Some("self"));
     let app = build_test_app(state, auth);
 
@@ -145,7 +145,7 @@ async fn test_self_user_binds_user_id_only() {
 
 #[tokio::test]
 async fn test_dept_user_binds_user_id_and_dept_ids() {
-    let state = build_sqlite_app_state().await;
+    let state = build_test_app_state().await;
     let auth = make_dept_auth(2002, "sales_manager", "1,3,5");
     let app = build_test_app(state, auth);
 
@@ -164,7 +164,7 @@ async fn test_dept_user_binds_user_id_and_dept_ids() {
 
 #[tokio::test]
 async fn test_admin_user_skips_rls_context() {
-    let state = build_sqlite_app_state().await;
+    let state = build_test_app_state().await;
     let auth = make_auth(9001, "admin_user", Some("all"));
     // 即便手动塞了 dept_ids，all 分支也不应绑定（中间件跳过）
     let app = build_test_app(state, auth);
@@ -179,7 +179,7 @@ async fn test_admin_user_skips_rls_context() {
 
 #[tokio::test]
 async fn test_no_auth_context_has_no_rls_binding() {
-    let state = build_sqlite_app_state().await;
+    let state = build_test_app_state().await;
     let app = build_test_app_no_auth(state);
 
     let snap = send_probe(app).await;
@@ -192,7 +192,7 @@ async fn test_no_auth_context_has_no_rls_binding() {
 
 #[tokio::test]
 async fn test_none_data_scope_treated_as_non_admin() {
-    let state = build_sqlite_app_state().await;
+    let state = build_test_app_state().await;
     let auth = make_auth(3001, "no_scope_user", None);
     let app = build_test_app(state, auth);
 
