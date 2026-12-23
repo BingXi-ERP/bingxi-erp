@@ -17,19 +17,30 @@
             @change="emit('filter-change')"
           >
             <el-option :label="t('scheduling.machineTable.filterOption.all')" value="" />
-            <el-option :label="t('scheduling.machineTable.filterOption.pending')" value="pending" />
+            <el-option :label="t('scheduling.machineTable.filterOption.draft')" value="DRAFT" />
+            <el-option
+              :label="t('scheduling.machineTable.filterOption.pendingApproval')"
+              value="PENDING_APPROVAL"
+            />
+            <el-option
+              :label="t('scheduling.machineTable.filterOption.approved')"
+              value="APPROVED"
+            />
             <el-option
               :label="t('scheduling.machineTable.filterOption.scheduled')"
-              value="scheduled"
+              value="SCHEDULED"
             />
-            <el-option :label="t('scheduling.machineTable.filterOption.running')" value="running" />
+            <el-option
+              :label="t('scheduling.machineTable.filterOption.inProgress')"
+              value="IN_PROGRESS"
+            />
+            <el-option
+              :label="t('scheduling.machineTable.filterOption.rejected')"
+              value="REJECTED"
+            />
             <el-option
               :label="t('scheduling.machineTable.filterOption.completed')"
-              value="completed"
-            />
-            <el-option
-              :label="t('scheduling.machineTable.filterOption.conflict')"
-              value="conflict"
+              value="COMPLETED"
             />
           </el-select>
           <el-button type="primary" link @click="emit('refresh')">

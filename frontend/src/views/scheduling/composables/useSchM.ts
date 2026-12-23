@@ -96,9 +96,11 @@ export function useSchM() {
 
   /** 更新统计（保持原 updateStats 行为） */
   const updateStats = () => {
-    stats.value.pending = taskList.value.filter(t => t.status === 'pending').length;
-    stats.value.scheduled = taskList.value.filter(t => t.status === 'scheduled').length;
-    stats.value.running = taskList.value.filter(t => t.status === 'running').length;
+    stats.value.pending = taskList.value.filter(t =>
+      ['DRAFT', 'PENDING_APPROVAL', 'APPROVED'].includes(t.status)
+    ).length;
+    stats.value.scheduled = taskList.value.filter(t => t.status === 'SCHEDULED').length;
+    stats.value.running = taskList.value.filter(t => t.status === 'IN_PROGRESS').length;
     stats.value.conflicts = conflictList.value.length;
   };
 

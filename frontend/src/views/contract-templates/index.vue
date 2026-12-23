@@ -49,8 +49,12 @@
           prop="contract_type"
           :label="t('contractTemplate.contractType')"
           width="160"
-        />
-        <el-table-column prop="party_side" :label="t('contractTemplate.partySide')" width="100" />
+        >
+          <template #default="{ row }">{{ contractTypeLabel(row.contract_type) }}</template>
+        </el-table-column>
+        <el-table-column prop="party_side" :label="t('contractTemplate.partySide')" width="100">
+          <template #default="{ row }">{{ partySideLabel(row.party_side) }}</template>
+        </el-table-column>
         <el-table-column prop="version" :label="t('contractTemplate.version')" width="80" />
         <el-table-column prop="status" :label="t('contractTemplate.status')" width="100">
           <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
@@ -309,6 +313,24 @@ const partySides = computed(() => [
   { value: 'buyer', labelKey: 'contractTemplate.partyBuyer' },
   { value: 'both', labelKey: 'contractTemplate.partyBoth' },
 ]);
+
+const contractTypeLabel = (value: string): string => {
+  const key = contractTypes.value.find(item => item.value === value)?.labelKey;
+  if (!key) {
+    logger.error('未识别的合同模板类别', { value });
+    return value;
+  }
+  return t(key);
+};
+
+const partySideLabel = (value: string): string => {
+  const key = partySides.value.find(item => item.value === value)?.labelKey;
+  if (!key) {
+    logger.error('未识别的合同模板立场', { value });
+    return value;
+  }
+  return t(key);
+};
 
 const createRules: FormRules = {
   template_code: [{ required: true, message: t('contractTemplate.codeRequired'), trigger: 'blur' }],

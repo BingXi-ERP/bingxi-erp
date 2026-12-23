@@ -81,7 +81,7 @@ export const NAV_TREE: NavNode[] = [
     'finance',
     'layout.group.finance',
     [
-      L('/finance', 'layout.menu.financeOverview'),
+      L('/finance', 'layout.menu.financeManagement'),
       L('/ar', 'layout.menu.ar'),
       L('/ap', 'layout.menu.ap'),
       L('/voucher', 'layout.menu.voucher'),
