@@ -2617,6 +2617,13 @@ jobs:
           BINGXI_RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p reports
+          # 换用 lld 替换 GNU ld 做最终符号解析/重定位，缩短 thin LTO 链接尾段；
+          # 不改变 LTO 优化级别与产物性能契约。runner 未预装时显式安装，缺失即判红。
+          if ! command -v ld.lld >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq lld
+          fi
+          command -v ld.lld
+          export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
           echo "🔨 开始构建后端（详细日志输出到 reports/cargo-build.log）"
           cargo build --release --keep-going --bin server --bin bingxi --verbose 2>&1 \
             | tee reports/cargo-build.log
