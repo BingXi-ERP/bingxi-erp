@@ -79,7 +79,9 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="created_at" :label="t('system.user.table.createdAt')" width="160" />
+        <el-table-column prop="created_at" :label="t('system.user.table.createdAt')" width="160">
+          <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+        </el-table-column>
         <el-table-column :label="t('system.user.table.operation')" width="150" fixed="right">
           <template #default="{ row }">
             <!-- 编辑与删除按钮由 users 域的 update 与 delete 权限键控可见性 -->
@@ -183,6 +185,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';

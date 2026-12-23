@@ -39,10 +39,10 @@
         </el-tag>
       </el-descriptions-item>
       <el-descriptions-item :label="t('logistics.detail.label.expectedArrival')">{{
-        detail.expected_arrival || '-'
+        detail.expected_arrival ? formatDateTime(detail.expected_arrival) : '-'
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('logistics.detail.label.actualArrival')">{{
-        detail.actual_arrival || '-'
+        detail.actual_arrival ? formatDateTime(detail.actual_arrival) : '-'
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('logistics.detail.label.notes')" :span="2">{{
         detail.notes || '-'
@@ -66,7 +66,9 @@
           prop="event_time"
           :label="t('logistics.detail.events.colTime')"
           width="160"
-        />
+        >
+          <template #default="{ row }">{{ formatDateTime(row.event_time) }}</template>
+        </el-table-column>
         <el-table-column
           prop="event_type"
           :label="t('logistics.detail.events.colType')"
@@ -155,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { computed, reactive, ref, watch } from 'vue';
 import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';
