@@ -138,7 +138,7 @@ onMounted(() => {
   color: var(--bx-color-primary);
 }
 .status-posted {
-  background: var(--bx-color-success);
+  background: color-mix(in srgb, var(--bx-color-success) 18%, transparent);
   color: var(--bx-color-success);
 }
 
