@@ -9,7 +9,7 @@ export interface SalesOrder {
   order_date: string;
   required_date?: string;
   status: string;
-  total_amount: number;
+  total_amount: string;
   tax_amount?: number;
   discount_amount?: number;
   /** 后端 SalesOrderDetail 未返回此键（仅 created_by），需后端补进详情 DTO */

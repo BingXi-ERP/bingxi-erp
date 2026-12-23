@@ -268,7 +268,7 @@ interface OrderForm {
   shipping_address: string;
   notes: string;
   items: OrderItemForm[];
-  total_amount?: number;
+  total_amount?: string | number;
 }
 
 const props = defineProps<{

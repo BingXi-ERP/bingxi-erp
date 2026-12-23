@@ -20,6 +20,7 @@ export function formatCurrency(amount: number | string | null | undefined): stri
   return new Intl.NumberFormat(currentLocale(), {
     style: 'currency',
     currency: 'CNY',
+    currencyDisplay: 'narrowSymbol',
     minimumFractionDigits: 2,
   }).format(Number.isFinite(value) ? value : 0);
 }
@@ -42,6 +43,21 @@ export function formatDateOnly(value: string | null | undefined): string {
   if (!value) return '—';
   const m = /^(\d{4}-\d{2}-\d{2})/.exec(value);
   return m ? m[1] : value;
+}
+
+/** 把后端 DateTime<Utc> 的 ISO 串按当前界面语言渲染为本地日期时间。 */
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleString(currentLocale(), {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }
 
 /**

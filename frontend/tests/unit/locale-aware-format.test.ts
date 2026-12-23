@@ -38,12 +38,13 @@ describe('locale 感知格式化', () => {
     expect(zh).not.toContain('NaN');
   });
 
-  it('formatCurrency 随 locale 切换（币种 CNY 固定，仅前缀版式变）', () => {
+  it('formatCurrency 中英文均使用统一人民币符号 ¥，不出现 CN¥', () => {
     setLocale('zh-CN');
     const zh = formatCurrency(AMOUNT);
     setLocale('en-US');
     const en = formatCurrency(AMOUNT);
-    expect(zh).not.toBe(en);
-    expect(en).toContain('CN¥'); // en-US 下 CNY 显示为 CN¥，币种不随界面语言改变
+    expect(zh).toBe('¥1,234.56');
+    expect(en).toBe('¥1,234.56');
+    expect(en).not.toContain('CN¥');
   });
 });

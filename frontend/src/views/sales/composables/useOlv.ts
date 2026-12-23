@@ -21,7 +21,8 @@ import {
 } from '@/api/inventory-transfer';
 import { getWarehouseList } from '@/api/warehouse';
 import { msg } from '@/utils/message';
-import { toLocalDateString } from '@/utils';
+import { toLocalDateString, formatDateOnly } from '@/utils';
+import { sumDecimalAmounts } from '@/utils/money';
 import type { Customer } from '@/api/customer';
 import type { Product } from '@/api/product';
 import { getStatusType, getStatusText, formatAmount } from './olvFmts';
@@ -91,7 +92,7 @@ export interface OrderForm {
   shipping_address: string;
   notes: string;
   items: OrderItemForm[];
-  total_amount?: number;
+  total_amount?: string | number;
   /** 并发编辑令牌：装载表单时从该行读回的更新时刻，保存时原样回传 */
   expected_updated_at?: string;
 }
@@ -193,10 +194,7 @@ export function useOlv() {
       stats.totalCount = totalValue;
       stats.pendingCount = orders.filter((o: SalesOrder) => o.status === 'pending').length;
       stats.approvedCount = orders.filter((o: SalesOrder) => o.status === 'approved').length;
-      stats.totalAmount = orders.reduce(
-        (sum: number, o: SalesOrder) => sum + (o.total_amount || 0),
-        0
-      );
+      stats.totalAmount = sumDecimalAmounts(orders.map(o => o.total_amount));
     },
     { immediate: true }
   );
@@ -210,8 +208,18 @@ export function useOlv() {
   const columns: ColumnDef<SalesOrder>[] = [
     { key: 'order_no', title: i18n.global.t('sales.table.orderNo'), width: 140, fixed: 'left' },
     { key: 'customer_name', title: i18n.global.t('sales.table.customer'), minWidth: 150 },
-    { key: 'order_date', title: i18n.global.t('sales.table.orderDate'), width: 120 },
-    { key: 'required_date', title: i18n.global.t('sales.table.requiredDate'), width: 120 },
+    {
+      key: 'order_date',
+      title: i18n.global.t('sales.table.orderDate'),
+      width: 120,
+      formatter: (row: SalesOrder) => formatDateOnly(row.order_date),
+    },
+    {
+      key: 'required_date',
+      title: i18n.global.t('sales.table.requiredDate'),
+      width: 120,
+      formatter: (row: SalesOrder) => formatDateOnly(row.required_date),
+    },
     {
       key: 'total_amount',
       title: i18n.global.t('sales.table.totalAmount'),
