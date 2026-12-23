@@ -29,7 +29,7 @@ use crate::utils::number_generator::DocumentNumberGenerator;
 
 /// 期末调整单号前缀（历史真实数据形如 `PA-{YYYYMMDDHHMMSS}-{3位随机}`，
 /// 见原 `generate_adjustment_no`；保留 `PA-` 业务前缀，尾部换当日流水）。
-/// 列 UNIQUE 证据：migration/src/domain/v15/mod.rs:2107（adjustment_no NOT NULL）
+/// 列 UNIQUE 证据：migration/src/domain/v15/mod.rs（adjustment_no NOT NULL）
 /// + `uq_period_adjustment_record_no` 唯一索引（同文件 :2135）。
 const ADJUSTMENT_NO_PREFIX: &str = "PA-";
 

@@ -27,7 +27,7 @@ use crate::middleware::trace_context::{catch_panic_middleware, trace_context_mid
 use crate::routes::create_router;
 
 // ============================================================================
-// 安全漏洞 #8 修复：HTTP 请求体大小限制常量
+// 安全漏洞  修复：HTTP 请求体大小限制常量
 // ============================================================================
 // 数值唯一事实源在 constants.rs（lib/bin 双 crate 树共享同一源文件），此处仅做
 // 同源再导出，保持 `middleware_bootstrap::MAX_HTTP_BODY_BYTES` 既有引用路径不变。
@@ -118,7 +118,7 @@ pub fn apply_full_mode_layers(app_state: AppState, cors: CorsLayer) -> Router {
 /// [`apply_trace_and_panic_capture`]），原先挂在这里时 auth/permission/circuit_breaker/
 /// timeout 的失败响应完全拿不到 trace 上下文，正是「后台报错定位不了」的根因之一。
 fn apply_body_limit_and_audit(router: Router) -> Router {
-    // 安全漏洞 #8 修复：全局 HTTP 请求体大小限制（12MB），防止 OOM DoS。
+    // 安全漏洞  修复：全局 HTTP 请求体大小限制（12MB），防止 OOM DoS。
     // 必须在 cors/metrics 等 layer 之内（先注册），在解析之前拒绝超限请求。
     router
         .layer(DefaultBodyLimit::max(MAX_HTTP_BODY_BYTES))
@@ -262,7 +262,7 @@ fn apply_security_headers(router: Router) -> Router {
             axum::http::header::X_XSS_PROTECTION,
             HeaderValue::from_static("1; mode=block"),
         ))
-        // 批次 97 P1-14 修复：csp_middleware 提供"仅在响应头未设置 CSP 时注入"语义
+        //  P1-14 修复：csp_middleware 提供"仅在响应头未设置 CSP 时注入"语义
         .layer(axum::middleware::from_fn(
             crate::middleware::csp::csp_middleware,
         ))

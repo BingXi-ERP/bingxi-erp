@@ -15,7 +15,7 @@
 //! 业务规则：
 //! - 创建订单含明细金额计算（round_dp(2) 精度归一化）与预算检查占用
 //! - 更新 / 删除仅限草稿（DRAFT）状态，更新另允许 REJECTED；仅创建人可操作
-//! - 列表 / 详情接入 V15 P0-S01 行级数据权限过滤与 IDOR 校验
+//! - 列表 / 详情接入 V15  行级数据权限过滤与 IDOR 校验
 
 use chrono::Utc;
 use rust_decimal::Decimal;
@@ -34,14 +34,14 @@ use crate::services::po::{CreatePurchaseOrderRequest, UpdatePurchaseOrderRequest
 use crate::services::sku_mapping_service::SkuMappingService;
 use crate::services::supplier_blacklist_service::SupplierBlacklistService;
 use crate::services::supplier_qualification_gate::SupplierQualificationGate;
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
 // 单号取号+插入的唯一入口（事务内取号 + 23505 保存点重试），见 `create_order_header`
 use crate::utils::number_generator::DocumentNumberGenerator;
-// 批次 260 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use crate::utils::sql_escape::safe_like_pattern;
 
@@ -64,15 +64,15 @@ impl PurchaseOrderService {
     // 采购订单号取号入口：`PO` + `YYYYMMDD` + 3 位当日流水（PO20260315001）。
     //
     // 必须是「写入事务内」变体（宏体走 `DocumentNumberGenerator::generate_no_with_width_txn`，
-    // 见 `utils/crud_macro.rs:37`）：`pg_advisory_xact_lock(prefix+date)` 持锁到调用方事务提交，
+    // 见 `utils/crud_macro.rs`）：`pg_advisory_xact_lock(prefix+date)` 持锁到调用方事务提交，
     // 并在同一持锁事务内探测候选号是否已被占用，从而把并发的「取号 → 插入」整体串行化。
     // 若改用 `generate_no`（`utils/number_generator.rs::generate_no_with_width` 自开计数事务），
     // 锁随该内层事务提交即释放，返回号只保证「提交那一刻未被占用」，调用方 INSERT 前存在并发窗口，
     // 会撞 `purchase_orders.order_no` UNIQUE
-    // （`migration/src/domain/system/m0001_initial_schema.rs:453`）表现为 500。
+    // （`migration/src/domain/system/m0001_initial_schema.rs`）表现为 500。
     // 域内所有建单路径统一走生成器：本模块 `create_order_header` 走
     // `DocumentNumberGenerator::insert_with_no_retry`（内部即调用本事务内取号，
-    // 并对 INSERT 撞 23505 做保存点重试），`po/price.rs:101`/`:332` 缺料转采购走本函数取号；
+    // 并对 INSERT 撞 23505 做保存点重试），`po/price.rs`/`:332` 缺料转采购走本函数取号；
     // 不得再各写一套前缀/位数。
     crate::impl_generate_no!(
         generate_order_no_with_txn,
@@ -118,7 +118,7 @@ impl PurchaseOrderService {
             &txn,
             "auto_audit",
             order_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -222,8 +222,8 @@ impl PurchaseOrderService {
     /// 提交，并在同一持锁事务内探测候选号空闲），并进一步用
     /// `DocumentNumberGenerator::insert_with_no_retry` 把 INSERT 包进保存点：
     /// 撞 `purchase_orders.order_no` UNIQUE
-    /// （`migration/src/domain/system/m0001_initial_schema.rs:453`，来源是旁路写入或
-    /// `handlers/purchase_order_handler.rs:641` 事务外预生成号）时自动回滚本次尝试、
+    /// （`migration/src/domain/system/m0001_initial_schema.rs`，来源是旁路写入或
+    /// `handlers/purchase_order_handler.rs` 事务外预生成号）时自动回滚本次尝试、
     /// 重新取号重试，而不是裸 500；其余 SQL 错误显式上抛，不吞、不改写。
     /// 禁止时间戳/随机数拼号（绕过 order_no UNIQUE 语义、制造脏数据）。
     async fn create_order_header(
@@ -477,7 +477,7 @@ impl PurchaseOrderService {
             notes: Set(item.notes.clone()),
             created_at: Set(Utc::now()),
             updated_at: Set(Utc::now()),
-            // v14 批次 417：面料行业追溯字段，使用 NotSet 让 DB 默认值处理
+            //  ：面料行业追溯字段，使用 NotSet 让 DB 默认值处理
             color_code: Set(item.color_no.clone()),
             lot_no: sea_orm::ActiveValue::NotSet,
             batch_no: sea_orm::ActiveValue::NotSet,

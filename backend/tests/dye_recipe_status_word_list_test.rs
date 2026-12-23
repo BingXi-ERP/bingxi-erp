@@ -124,7 +124,7 @@ fn dye_recipe_rust_sites_have_no_bare_status_literals() {
     // 词表常量文件：dye_recipe 模块取值由第 1/2 条测试通过 import 常量精确锁定。
     // 此文件同时定义其它表常量（如 production_recipe::DRAFT = "draft"），故此处不
     // 断言文件级不含 "draft"/"approved" 裸字面量（会自败），只查中文状态字面量。
-    let status_file = code_only(&read("src/models/status/quality_dyeing.rs"));
+    let status_file = code_only(&read("models/src/status/quality_dyeing.rs"));
     for lit in &cjk_literals {
         assert!(
             !status_file.contains(*lit),
@@ -145,7 +145,7 @@ fn dye_recipe_rust_sites_have_no_bare_status_literals() {
     for rel in [
         "src/services/dye_recipe_service.rs",
         "src/handlers/dye_recipe_handler.rs",
-        "src/models/dye_recipe.rs",
+        "models/src/dye_recipe.rs",
     ] {
         let src = code_only(&read(rel));
         for lit in cjk_literals.iter().chain(ascii_literals.iter()) {

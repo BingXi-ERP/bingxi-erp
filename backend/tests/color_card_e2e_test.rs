@@ -1,6 +1,6 @@
 //! 色卡模块 - 真实业务测试
 //!
-//! V15 Batch 488 P1 修复（audit-report batch-06 §6.5 缺陷 2）：
+//! V15  P1 修复（audit-report batch-06 §6.5 缺陷 2）：
 //! - 原文件 3 个测试均为伪测试（仅断言常量字符串自相等）
 //! - 替换为对真实工具函数（rgb_to_hex / rgb_to_lab / delta_e_76）的覆盖测试
 //! - 端到端业务测试需 ColorCardCrudService + DB schema，标注 #[ignore] 留给真实 DB 环境

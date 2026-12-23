@@ -503,7 +503,7 @@ const fmtAmount = (value: string | number | null | undefined): string =>
     : Number(value).toLocaleString('zh-CN', { minimumFractionDigits: 2 });
 
 // 比率既有 f64 出参（number），也有 Decimal 出参（如加权预测明细 win_probability，
-// 后端 opp.rs:1346 → JSON 字符串），统一经 Number 归一后格式化
+// 后端 opp.rs → JSON 字符串），统一经 Number 归一后格式化
 const fmtRate = (value: string | number | null | undefined): string =>
   value == null || value === '' ? '-' : `${Number(value).toFixed(1)}%`;
 
@@ -749,7 +749,7 @@ const handleCreditQuery = async () => {
   creditLoading.value = true;
   try {
     const res = await getCustomerCreditInfo(customerId);
-    // 后端无评级行时以 AppError::not_found 返回（customer_credit_handler.rs:122-125），
+    // 后端无评级行时以 AppError::not_found 返回（customer_credit_handler.rs），
     // 2xx 的 data 恒是实体本体，不存在 null 分支，故不写 `?? null` 兜底
     creditInfo.value = res.data;
   } catch {

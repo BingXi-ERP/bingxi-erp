@@ -316,7 +316,7 @@ const emit = defineEmits<{
 }>();
 
 // 后端 list_adjustments 的信封是 ApiResponse<AdjustmentListResponse>，
-// 列表键为 `adjustments`（handlers/inventory_adjustment_handler.rs:77），故钉住 listKey。
+// 列表键为 `adjustments`（handlers/inventory_adjustment_handler.rs），故钉住 listKey。
 const {
   data: adjustments,
   total,

@@ -14,48 +14,48 @@ export interface APInvoice {
   invoice_date: string;
   due_date: string;
   /**
-   * 发票金额：后端 models/ap_invoice.rs:58 列 amount 为 rust_decimal，serde（未启 serde-floats）
+   * 发票金额：后端 models/ap_invoice.rs 列 amount 为 rust_decimal，serde（未启 serde-floats）
    * 序列化为十进制字符串；number 声明会在 .toFixed/算术处运行期崩或算错。
    */
   amount: string;
-  /** 已付金额：后端 models/ap_invoice.rs:62 Decimal，出参十进制字符串 */
+  /** 已付金额：后端 models/ap_invoice.rs Decimal，出参十进制字符串 */
   paid_amount: string;
-  /** 未付金额：后端 models/ap_invoice.rs:66 Decimal，出参十进制字符串；消费方需 Number 显式归一再比较/格式化 */
+  /** 未付金额：后端 models/ap_invoice.rs Decimal，出参十进制字符串；消费方需 Number 显式归一再比较/格式化 */
   unpaid_amount: string;
-  /** 税额：后端 models/ap_invoice.rs:85 Decimal，出参十进制字符串 */
+  /** 税额：后端 models/ap_invoice.rs Decimal，出参十进制字符串 */
   tax_amount: string;
   currency: string;
-  /** 词表来源 models/ap_invoice.rs:68 与 ap_invoice_ops/crud.rs 的 common::STATUS_* */
+  /** 词表来源 models/ap_invoice.rs 与 ap_invoice_ops/crud.rs 的 common::STATUS_* */
   invoice_status: APInvoiceStatus;
   notes?: string;
   created_at: string;
 }
 
 // 行由 GET /ap/payments 直接序列化 SeaORM 实体 models/ap_payment.rs（无 JOIN、无 DTO 改名）：
-// 状态列是 payment_status，词表 REGISTERED/CONFIRMED（models/status/general.rs:37/40）。
+// 状态列是 payment_status，词表 REGISTERED/CONFIRMED（models/status/general.rs/40）。
 // 响应中不存在 supplier_name 与 status 键：前端若声明它们，供应商列恒空、确认按钮门控恒真。
 export type APPaymentStatus = 'REGISTERED' | 'CONFIRMED';
 
-// 付款单由「已审批的付款申请」派生创建（create 逻辑见 ap_payment_service.rs:57-120）：
+// 付款单由「已审批的付款申请」派生创建（create 逻辑见 ap_payment_service.rs）：
 // request_id 关联来源申请，supplier_id / payment_amount / payment_method / bank_* 均从申请继承，
 // 前端不可手填。transaction_no 需确认前经 PUT 回填（confirm 强制非空，见 :231-239）。
 export interface APPayment {
   id: number;
   payment_no: string;
   supplier_id: number;
-  /** 来源付款申请 ID（后端 models/ap_payment.rs:33 request_id: Option<i32>，nullable 故前端 ? ） */
+  /** 来源付款申请 ID（后端 models/ap_payment.rs request_id: Option<i32>，nullable 故前端 ? ） */
   request_id?: number;
   payment_date: string;
   /**
-   * 后端 models/ap_payment.rs:41 payment_amount 为 rust_decimal（serde 序列化为**十进制字符串**），
+   * 后端 models/ap_payment.rs payment_amount 为 rust_decimal（serde 序列化为**十进制字符串**），
    * 声明成 number 会在 `.toFixed` 处运行期崩。
    */
   payment_amount: string;
   payment_method: string;
   payment_status: APPaymentStatus;
-  /** 后端列 NOT NULL（models/ap_payment.rs:49 currency: String），缺键即契约断裂，前端不得标 `?` */
+  /** 后端列 NOT NULL（models/ap_payment.rs currency: String），缺键即契约断裂，前端不得标 `?` */
   currency: string;
-  /** 后端 models/ap_payment.rs:53 exchange_rate 为 rust_decimal NOT NULL，出参十进制字符串 */
+  /** 后端 models/ap_payment.rs exchange_rate 为 rust_decimal NOT NULL，出参十进制字符串 */
   exchange_rate: string;
   bank_name?: string;
   bank_account?: string;
@@ -66,7 +66,7 @@ export interface APPayment {
 
 /**
  * 创建付款单入参：逐字段对齐后端 `CreateApPaymentRequest`
- * （backend/src/services/ap_payment_service.rs:751-764）。
+ * （backend/src/services/ap_payment_service.rs）。
  * 后端仅接受 request_id / payment_date / notes / attachment_urls，
  * 供应商、金额、方式、银行信息由服务端从所选已审批申请派生（见 :100-108），
  * 前端不得手填、也不得作为可编辑字段发送。
@@ -80,7 +80,7 @@ export interface CreateApPaymentInput {
 }
 
 // 行由 GET /ap/payment-requests 直接序列化 SeaORM 实体 models/ap_payment_request.rs 返回
-// （无 JOIN、无 DTO 改名）：审批状态列名是 approval_status，词表见 models/status/finance.rs:53-58
+// （无 JOIN、无 DTO 改名）：审批状态列名是 approval_status，词表见 models/status/finance.rs
 // （DRAFT/APPROVING/APPROVED/REJECTED）。响应中不存在 supplier_name / approved_amount /
 // status / remark 这些键：前端若声明它们，状态列恒空、依赖它的 v-if 恒假，
 // 编辑/提交/审批/驳回/删除按钮结构性不可达。
@@ -90,16 +90,16 @@ export interface APPaymentRequest {
   id: number;
   request_no: string;
   supplier_id: number;
-  /** GET /ap/payment-requests 直接序列化实体 models/ap_payment_request.rs:42，
+  /** GET /ap/payment-requests 直接序列化实体 models/ap_payment_request.rs，
    * request_amount 为 rust_decimal，出参是**十进制字符串**（number 声明会在 .toFixed 运行期崩） */
   request_amount: string;
   request_date: string;
   approval_status: APPaymentRequestStatus;
-  /** 以下四列后端均 NOT NULL（models/ap_payment_request.rs:30-54），响应必存在，不得标 `?` */
+  /** 以下四列后端均 NOT NULL（models/ap_payment_request.rs），响应必存在，不得标 `?` */
   payment_method: string;
   payment_type: string;
   currency: string;
-  /** rust_decimal 出参十进制字符串（models/ap_payment_request.rs:54） */
+  /** rust_decimal 出参十进制字符串（models/ap_payment_request.rs） */
   exchange_rate: string;
   expected_payment_date?: string;
   bank_name?: string;
@@ -110,7 +110,7 @@ export interface APPaymentRequest {
 
 // GET /ap/verifications 直接序列化实体 models/ap_verification.rs（主表无发票/付款单号，
 // 明细在 ap_verification_item）；状态列 verification_status 词表 COMPLETED/CANCELLED
-// （models/status/general.rs:25/28，服务写入见 ap_verification_service.rs:200/450/578）。
+// （models/status/general.rs/28，服务写入见 ap_verification_service.rs/450/578）。
 export type APVerificationStatus = 'COMPLETED' | 'CANCELLED';
 
 export interface APVerification {
@@ -119,7 +119,7 @@ export interface APVerification {
   supplier_id: number;
   verification_type?: string;
   verification_date: string;
-  /** 核销总额：后端 models/ap_verification.rs:38 total_amount 为 rust_decimal，出参十进制字符串 */
+  /** 核销总额：后端 models/ap_verification.rs total_amount 为 rust_decimal，出参十进制字符串 */
   total_amount: string;
   verification_status: APVerificationStatus;
   notes?: string;
@@ -133,10 +133,10 @@ export interface APReconciliation {
   supplier_name: string;
   start_date: string;
   end_date: string;
-  /** 后端对账金额列 rust_decimal（models/ap_reconciliation.rs:41 与 ap_reconciliation_ops/types.rs 侧同名键均 Decimal），出参十进制字符串 */
+  /** 后端对账金额列 rust_decimal（models/ap_reconciliation.rs 与 ap_reconciliation_ops/types.rs 侧同名键均 Decimal），出参十进制字符串 */
   total_invoice_amount: string;
   /**
-   * 后端 ap_reconciliation 实体金额列 rust_decimal（models/ap_reconciliation.rs:45），
+   * 后端 ap_reconciliation 实体金额列 rust_decimal（models/ap_reconciliation.rs），
    * serde 序列化为**十进制字符串**；声明 number 属类型谎言（`.toFixed` 运行期崩）。
    * 另：Rust 契约锁 backend/tests/contract_wave6_shipment_bi_ap_fixes_test.rs 对本文件做整文件
    * 字符串匹配（含注释），payment / request / exchange 三类金额键名一旦呈 number 形态即被判负，
@@ -145,7 +145,7 @@ export interface APReconciliation {
    * 整体错位是尚未修复的既有契约漂移，用本接口渲染列前先对照后端实体字段。
    */
   total_payment_amount: string;
-  /** 后端期末余额 closing_balance 为 Decimal（models/ap_reconciliation.rs:49，= 期初+发票-付款之差额），出参十进制字符串 */
+  /** 后端期末余额 closing_balance 为 Decimal（models/ap_reconciliation.rs，= 期初+发票-付款之差额），出参十进制字符串 */
   difference_amount: string;
   status: string;
   confirmed_by?: string;
@@ -155,7 +155,7 @@ export interface APReconciliation {
 
 /**
  * 应付发票列表查询参数：对齐后端 `ap_invoice_handler::ApInvoiceQueryParams`
- * （backend/src/handlers/ap_invoice_handler.rs:29，list_ap_invoices 的 Query 提取器 :41）。
+ * （backend/src/handlers/ap_invoice_handler.rs，list_ap_invoices 的 Query 提取器 :41）。
  * 后端无 `#[serde(rename_all)]`，字段保持 snake_case；start_date/end_date 为 NaiveDate（"YYYY-MM-DD"）。
  */
 export interface ApInvoiceQueryParams {
@@ -192,7 +192,7 @@ export interface CreateAPInvoiceRequest {
   payment_terms?: number;
   /**
    * 后端 CreateApInvoiceRequest.amount 为 Option<rust_decimal>
-   * （services/ap_invoice_ops/types.rs:46）；rust_decimal 未启 serde-floats
+   * （services/ap_invoice_ops/types.rs）；rust_decimal 未启 serde-floats
    * （backend/Cargo.toml:60），JSON 浮点字面量在反序列化层即被拒绝，
    * 请求侧与响应侧统一以十进制字符串承载（先例见本文件 exchange_rate）。
    */
@@ -200,11 +200,11 @@ export interface CreateAPInvoiceRequest {
   currency?: string;
   /**
    * 后端 CreateApInvoiceRequest.exchange_rate 为 Option<rust_decimal>
-   * （services/ap_invoice_ops/types.rs:54），本仓请求侧小数键口径=十进制字符串下发
+   * （services/ap_invoice_ops/types.rs），本仓请求侧小数键口径=十进制字符串下发
    * （先例见 apply_amount 注释，后端 Deserialize 同时接受字符串）。
    */
   exchange_rate?: string;
-  /** 后端 CreateApInvoiceRequest.tax_amount 为 Option<rust_decimal>（services/ap_invoice_ops/types.rs:60），十进制字符串下发 */
+  /** 后端 CreateApInvoiceRequest.tax_amount 为 Option<rust_decimal>（services/ap_invoice_ops/types.rs），十进制字符串下发 */
   tax_amount?: string;
   notes?: string;
   attachment_urls?: string[];
@@ -263,7 +263,7 @@ export function getAPAgingAnalysis(params?: {
  */
 /**
  * 付款列表查询参数：对齐后端 `ap_payment_handler::ApPaymentQueryParams`
- * （backend/src/handlers/ap_payment_handler.rs:25，list_payments 的 Query 提取器 :37）。
+ * （backend/src/handlers/ap_payment_handler.rs，list_payments 的 Query 提取器 :37）。
  */
 export interface ApPaymentQueryParams {
   supplier_id?: number;
@@ -301,7 +301,7 @@ export function confirmAPPayment(id: number): Promise<ApiResponse<void>> {
 }
 
 /**
- * 付款单 DOCX 打印：后端 GET /ap/payments/{id}/print（routes/finance.rs:699-701
+ * 付款单 DOCX 打印：后端 GET /ap/payments/{id}/print（routes/finance.rs
  * → print_handler::ap_payment_print_docx）返回 docx 二进制流，前端转 Blob 触发下载。
  * request 响应拦截器对 blob 响应返回完整 AxiosResponse（真 Blob 在其 data 上），
  * 此处归一化，兼容「直接 Blob」与「AxiosResponse.data」两种形态。
@@ -314,7 +314,7 @@ export async function printAPPaymentDocx(id: number): Promise<Blob> {
 
 /**
  * 付款申请列表查询参数：对齐后端 `ap_payment_request_handler::ApPaymentRequestQueryParams`
- * （backend/src/handlers/ap_payment_request_handler.rs:28，list_requests 的 Query 提取器 :40）。
+ * （backend/src/handlers/ap_payment_request_handler.rs，list_requests 的 Query 提取器 :40）。
  */
 export interface ApPaymentRequestQueryParams {
   supplier_id?: number;
@@ -328,7 +328,7 @@ export interface ApPaymentRequestQueryParams {
 
 /**
  * 付款申请明细行入参：逐字段对齐后端 `ApPaymentRequestItemDto`
- * （backend/src/services/ap_payment_request_service.rs:660-670）。
+ * （backend/src/services/ap_payment_request_service.rs）。
  * apply_amount 为 rust_decimal：请求侧以十进制字符串下发（后端 Deserialize 接受字符串，
  * 且字符串可避免 number 浮点表示误差落进金额字段）。
  */
@@ -340,7 +340,7 @@ export interface ApPaymentRequestItemInput {
 
 /**
  * 创建付款申请入参：逐字段对齐后端 `CreateApPaymentRequest`
- * （backend/src/services/ap_payment_request_service.rs:599-657）。
+ * （backend/src/services/ap_payment_request_service.rs）。
  * items 为 Option<Vec<...>>（:655-656 #[serde(default)]）：创建可缺省明细，
  * 但 submit 门控强制「至少一条真实已审批应付单明细」（同文件 :330-339），
  * 无明细的申请不可提交审批。
@@ -367,9 +367,9 @@ export interface CreateApPaymentRequestInput {
 
 /**
  * 更新付款申请入参：逐字段对齐后端 `UpdateApPaymentRequest`
- * （backend/src/services/ap_payment_request_service.rs:699-730）。
+ * （backend/src/services/ap_payment_request_service.rs）。
  * 注意：更新契约**不含 items 与 supplier_id**——明细只能在创建时录入，
- * 后端无付款申请明细的行级端点（routes/finance.rs:708-746 仅表头 CRUD + submit/approve/reject）。
+ * 后端无付款申请明细的行级端点（routes/finance.rs 仅表头 CRUD + submit/approve/reject）。
  */
 export interface UpdateApPaymentRequestInput {
   request_date?: string;
@@ -431,7 +431,7 @@ export function rejectAPPaymentRequest(id: number, reason: string): Promise<ApiR
  */
 /**
  * 核销列表查询参数：对齐后端 `ap_verification_handler::ApVerificationQueryParams`
- * （backend/src/handlers/ap_verification_handler.rs:23，list_verifications 的 Query 提取器 :34）。
+ * （backend/src/handlers/ap_verification_handler.rs，list_verifications 的 Query 提取器 :34）。
  */
 export interface ApVerificationQueryParams {
   supplier_id?: number;
@@ -460,13 +460,13 @@ export function autoVerifyAP(data: { supplier_id: number }): Promise<ApiResponse
 export interface ApVerificationItemInput {
   invoice_id: number;
   payment_id: number;
-  /** 后端 ApVerificationItemDto.verify_amount 为 rust_decimal（services/ap_verification_service.rs:741），十进制字符串下发 */
+  /** 后端 ApVerificationItemDto.verify_amount 为 rust_decimal（services/ap_verification_service.rs），十进制字符串下发 */
   verify_amount: string;
   notes?: string;
 }
 
 /**
- * 手工核销：对齐后端 ManualVerifyRequest（ap_verification_service.rs:714）
+ * 手工核销：对齐后端 ManualVerifyRequest（ap_verification_service.rs）
  * ——supplier_id 必填（非 Option，后端直接落库），核销关系走 items[]，金额键是 verify_amount。
  */
 export function manualVerifyAP(data: {
@@ -483,7 +483,7 @@ export function cancelAPVerification(id: number, reason: string): Promise<ApiRes
 }
 
 // 后端 get_unverified_invoices / get_unverified_payments 强制要求 supplier_id
-// （handlers/ap_verification_handler.rs:189/217：缺失即 400），故按供应商查询。
+// （handlers/ap_verification_handler.rs/217：缺失即 400），故按供应商查询。
 export function getUnverifiedAPInvoices(supplierId: number): Promise<ApiResponse<APInvoice[]>> {
   return request.get('/ap/verifications/unverified/invoices', {
     params: { supplier_id: supplierId },
@@ -502,7 +502,7 @@ export function getUnverifiedAPPayments(supplierId: number): Promise<ApiResponse
  */
 /**
  * 对账单列表查询参数：对齐后端 `ap_reconciliation_handler::ApReconciliationQueryParams`
- * （backend/src/handlers/ap_reconciliation_handler.rs:25，list_reconciliations 的 Query 提取器 :36）。
+ * （backend/src/handlers/ap_reconciliation_handler.rs，list_reconciliations 的 Query 提取器 :36）。
  */
 export interface ApReconciliationQueryParams {
   supplier_id?: number;
@@ -547,23 +547,23 @@ export function autoReconcileAllAP(data: {
 }
 
 // 供应商应付汇总（后端返回按供应商分组的数组，元素对齐 SupplierApSummary：
-// services/ap_reconciliation_ops/types.rs:34 —— 计数列 i64 出参 JSON number，
+// services/ap_reconciliation_ops/types.rs —— 计数列 i64 出参 JSON number，
 // 金额列 rust_decimal 出参十进制字符串）
 export interface APSupplierSummary {
   supplier_id: number;
   supplier_code: string;
   supplier_name: string;
   total_invoice_count: number;
-  /** 后端 SupplierApSummary.total_invoice_amount 为 Decimal（types.rs:48），十进制字符串 */
+  /** 后端 SupplierApSummary.total_invoice_amount 为 Decimal（types.rs），十进制字符串 */
   total_invoice_amount: string;
-  /** 后端 total_paid_amount 为 Decimal（types.rs:51），十进制字符串 */
+  /** 后端 total_paid_amount 为 Decimal（types.rs），十进制字符串 */
   total_paid_amount: string;
-  /** 后端 total_unpaid_amount 为 Decimal（types.rs:54），十进制字符串 */
+  /** 后端 total_unpaid_amount 为 Decimal（types.rs），十进制字符串 */
   total_unpaid_amount: string;
   paid_invoice_count: number;
   partial_paid_invoice_count: number;
   overdue_invoice_count: number;
-  /** 后端 overdue_amount 为 Decimal（types.rs:66），十进制字符串 */
+  /** 后端 overdue_amount 为 Decimal（types.rs），十进制字符串 */
   overdue_amount: string;
 }
 
@@ -574,7 +574,7 @@ export function getAPSupplierSummary(
 }
 
 // 发票关联数据（后端返回关联记录数组，元素对齐 InvoiceRelationInfo：
-// services/ap_reconciliation_ops/types.rs:90，amount 列为 Decimal 出参十进制字符串）
+// services/ap_reconciliation_ops/types.rs，amount 列为 Decimal 出参十进制字符串）
 export interface APInvoiceRelation {
   invoice_id: number;
   invoice_no: string;
@@ -582,7 +582,7 @@ export interface APInvoiceRelation {
   source_id: number;
   source_no: string | null;
   supplier_id: number;
-  /** 后端 InvoiceRelationInfo.amount 为 Decimal（types.rs:97），十进制字符串 */
+  /** 后端 InvoiceRelationInfo.amount 为 Decimal（types.rs），十进制字符串 */
   amount: string;
   status: string;
 }
@@ -667,7 +667,7 @@ export function getAPInvoiceRelations(id: number): Promise<ApiResponse<APInvoice
 
 /**
  * 统计报表查询参数：对齐后端 `ap_report_handler::ApStatisticsQueryParams`
- * （backend/src/handlers/ap_report_handler.rs:25，get_statistics_report 的 Query 提取器 :34）。
+ * （backend/src/handlers/ap_report_handler.rs，get_statistics_report 的 Query 提取器 :34）。
  * start_date/end_date 后端为非 Option 的 NaiveDate（必填），TS 侧同样必填；无分页字段。
  */
 export interface ApStatisticsQueryParams {

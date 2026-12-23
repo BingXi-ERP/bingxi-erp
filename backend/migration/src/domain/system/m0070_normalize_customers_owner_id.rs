@@ -2,23 +2,23 @@
 //! 被当改列约束用"族）
 //!
 //! 根因（全部 file:line 实测）：
-//! - `domain/system/mod.rs:233` = `ALTER TABLE "customers" ADD COLUMN IF NOT EXISTS
+//! - `domain/system/mod.rs` = `ALTER TABLE "customers" ADD COLUMN IF NOT EXISTS
 //!   "owner_id" INTEGER;`（可空、无默认）—— 这是该列的**生效定义**（system 域先执行）；
-//! - `domain/finance/mod.rs:114` = `... ADD COLUMN IF NOT EXISTS "owner_id" INTEGER
+//! - `domain/finance/mod.rs` = `... ADD COLUMN IF NOT EXISTS "owner_id" INTEGER
 //!   NOT NULL DEFAULT 0`，因列已存在被 `IF NOT EXISTS` 吃成**恒 no-op**，其 NOT NULL
-//!   DEFAULT 0 从未生效（域执行序 `migration/src/lib.rs:44-48` system→…→finance）；
-//! - 模型 `src/models/customer.rs:104` 是非 Option `owner_id: i32` ⇒ 写入路径不设值即
+//!   DEFAULT 0 从未生效（域执行序 `migration/src/lib.rs` system→…→finance）；
+//! - 模型 `src/models/customer.rs` 是非 Option `owner_id: i32` ⇒ 写入路径不设值即
 //! 落 NULL ⇒ 回读报 `Missing value for column 'owner_id'`
-//!   （集成用例 `contract_wave2_after_sales_create_test.rs:172-188` 的 customers 播种即触发）。
+//!   （集成用例 `contract_wave2_after_sales_create_test.rs` 的 customers 播种即触发）。
 //!
-//! 更重的后果（静默数据可见性缺陷）：`domain/finance/mod.rs:123` 起的
+//! 更重的后果（静默数据可见性缺陷）：`domain/finance/mod.rs` 起的
 //! RLS policy `customers_isolation` 判据 `owner_id = current_setting(...)::int
 //! OR owner_id = 0` 对 NULL 行两侧均判 unknown ⇒ 公海/历史客户行对所有人不可见。
 //! 本迁移必须落在 system 域 up 链尾（finance 域建 policy 之前），policy 生效后列即
 //! NOT NULL DEFAULT 0，NULL 盲区闭合。
 //!
 //! 修法纪律（本仓红线）：
-//! - **只新建迁移，绝不修改已应用迁移**：`system/mod.rs:233` 的裸 `INTEGER` 一行保持
+//! - **只新建迁移，绝不修改已应用迁移**：`system/mod.rs` 的裸 `INTEGER` 一行保持
 //!   原样不动（历史迁移被 `_seaorm_` 记账，改写文本对已部署库永不重放，只会制造
 //!   历史漂移）；新迁移在域 up 链尾（晚于该 inline 补列块）做真实归一。
 //! - 回填前先做 fail-visible 存量探测：`owner_id IS NULL AND owner_assigned_at
@@ -26,7 +26,7 @@
 //!   公海、暴露给任意领取 ⇒ 拒绝归一，RAISE EXCEPTION 点名 id 样例，人工按
 //!   crm_assignment 记录/审计轨迹回填后重跑。绝不猜归属、绝不 COALESCE 洗数据。
 //! - 双列皆空（owner_id 与 owner_assigned_at 均 NULL）= 未分配，归 0 是列的
-//!   **成文语义**（`finance/mod.rs:115` COMMENT 与 `customer.rs:102-104` 文档注释
+//!   **成文语义**（`finance/mod.rs` COMMENT 与 `customer.rs` 文档注释
 //!   "0 表示未分配/公海客户"），不是发明默认值。
 //!
 //! 幂等性：探测条件在 NOT NULL 生效后恒空、UPDATE 无匹配行、SET DEFAULT/SET NOT
@@ -82,7 +82,7 @@ $$;
 --    （步骤 1 已排除"指派信息残缺"的异常行，此处只触及语义明确为公海的行。）
 UPDATE "customers" SET "owner_id" = 0 WHERE "owner_id" IS NULL;
 
--- 3) 列约束归一：落实 finance/mod.rs:109 被 IF NOT EXISTS 吞掉的原始意图
+-- 3) 列约束归一：落实 finance/mod.rs 被 IF NOT EXISTS 吞掉的原始意图
 --    （NOT NULL DEFAULT 0），使 RLS policy 的 owner_id=0 公海判据不再对 NULL 判 unknown。
 ALTER TABLE "customers" ALTER COLUMN "owner_id" SET DEFAULT 0;
 ALTER TABLE "customers" ALTER COLUMN "owner_id" SET NOT NULL;

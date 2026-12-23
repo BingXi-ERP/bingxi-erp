@@ -1,6 +1,6 @@
 //! 染化料主数据 DTO 子模块（chemical_ops/types）
 //!
-//! 批次 490 D10-3a 拆分：从原 `chemical_service.rs` 迁移 12 个 DTO struct。
+//!  D10-3a 拆分：从原 `chemical_service.rs` 迁移 12 个 DTO struct。
 //! 包含染化料主数据 / 分类 / 批次 / 领用单 的 Create / Update / Query 请求体。
 
 use rust_decimal::Decimal;

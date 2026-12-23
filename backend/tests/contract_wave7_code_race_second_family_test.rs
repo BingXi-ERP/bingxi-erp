@@ -6,7 +6,7 @@
 //!   + 可外显真实文案（回显用户自己提交的编码，禁表名/约束名/内部信息）；
 //!   ②INSERT 撞 warehouse_code UNIQUE(23505) 的竞态兜底同口径降级业务拒绝，
 //!   单语句原子失败、整事务回滚、不留半行（本表有真实 DB UNIQUE，
-//!   m0001_initial_schema.rs:281 —— 本文件以"未提交旁路重复行挂起 INSERT"的方式
+//!   m0001_initial_schema.rs —— 本文件以"未提交旁路重复行挂起 INSERT"的方式
 //!   真实命中该兜底分支一次，禁止只以源码扫描冒充）。
 //! - `backend/src/services/supplier_service.rs`：
 //!   ①取号+判重+INSERT 收敛到 `DocumentNumberGenerator::insert_with_no_retry`
@@ -18,7 +18,7 @@
 //!   "单号重复/缺前置"拒绝从脱敏 `AppError::business` 升为可外显
 //!   `business_displayable`（400 `BUSINESS_ERROR` 机器码不变，不破坏既有响应结构）；
 //!   INSERT 路径 23505 竞态兜底就位（三表单号列现仅 NOT NULL 无 DB UNIQUE，
-//!   v15/mod.rs:3229/:691/:1179 —— 兜底分支在 DB 专家补唯一索引前不可达，
+//!   v15/mod.rs/:691/:1179 —— 兜底分支在 DB 专家补唯一索引前不可达，
 //!   以源码扫描锁钉住归类形态不回潮；权限拒绝 401/403 不在本族、保持脱敏未动）。
 //!
 //! 夹具纪律：`mod test_common;` + `test_common::setup_test_db()` —— 缺
@@ -468,7 +468,7 @@ async fn w7s_outsourcing_receipt_voucher_duplicate_and_missing_prereq_400_displa
 
     // 前置父行自种子：成品布一行（products 既有表，只种行不建 DDL）。
     // 必须补齐 model 非 Option 的三列 unit/status/product_type：收回单 create 路径
-    // `validate_create_request`（services/outsourcing_ops/receipt.rs:193）以
+    // `validate_create_request`（services/outsourcing_ops/receipt.rs）以
     // `product::Entity::find_by_id(..).one(db)` 整行解码 product::Model，任一非 Option 列
     // 在库里为 NULL 即抛 DbErr::Type("Missing value for column 'unit'") → DATABASE_ERROR，
     // 首次建单应 200 的断言随即红。DDL 里这三列可空（unit 见 m0001:227，product_type、status

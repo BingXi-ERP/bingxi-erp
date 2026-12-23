@@ -1,11 +1,11 @@
 use crate::models::{supplier, supplier_contact, supplier_qualification};
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{DataScope, DataScopeContext, check_resource_owner};
 use crate::utils::error::AppError;
 use crate::utils::messages::err_msg;
 use crate::utils::number_generator::DocumentNumberGenerator;
 use crate::utils::pagination::paginate_with_total;
-// P0-D03（Batch 488）：Redis 分布式缓存接入（get_supplier 读穿透 + 写失效）
+// P0-D03（）：Redis 分布式缓存接入（get_supplier 读穿透 + 写失效）
 use crate::utils::redis_cache::{
     DEFAULT_CACHE_TTL_SECS, cache_key, redis_cache_del, redis_cache_get_json, redis_cache_set_json,
 };
@@ -21,7 +21,7 @@ use std::sync::Arc;
 use validator::Validate;
 
 // P2 1-8 修复：手机号正则全局编译一次，避免每次 validate_mobile_phone 调用都重新编译（NFA→DFA 开销）
-// 批次 404 修复：正则编译失败时优雅降级（返回验证失败而非 panic）。
+//  修复：正则编译失败时优雅降级（返回验证失败而非 panic）。
 // 模式为静态字面量，编译失败概率几乎为零；但若 regex crate 版本升级导致行为变化，
 // 用 Option<Regex> 可让进程继续运行而非崩溃。
 static MOBILE_PHONE_RE: std::sync::LazyLock<Option<regex::Regex>> =
@@ -34,7 +34,7 @@ pub struct SupplierService {
 
 /// 供应商编码（suppliers.supplier_code）前缀常量：取号格式契约集中定义
 /// （对齐 WAREHOUSE_CODE_NO_PREFIX 形态）；DDL 证据
-/// migration/src/domain/system/m0001_initial_schema.rs:303
+/// migration/src/domain/system/m0001_initial_schema.rs
 /// `"supplier_code" VARCHAR(50) NOT NULL UNIQUE` —— 取号与 INSERT 之间的并发
 /// 撞号由 DocumentNumberGenerator::insert_with_no_retry 保存点重试兜底（见
 /// create_supplier），禁止第二处手写取号+直插。
@@ -269,8 +269,8 @@ impl SupplierService {
         let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
 
         let paginator = query.paginate(&*self.db, page_size);
-        // 批次 255 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
-        // 保留 page.clamp(1, 1000) 防 DoS（批次 98 P2-A 修复）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        // 保留 page.clamp(1, 1000) 防 DoS（ P2-A 修复）
         let (data, total) = paginate_with_total(paginator, page.clamp(1, 1000)).await?;
 
         Ok(PaginatedResponse::new(data, total, page, page_size))
@@ -402,7 +402,7 @@ impl SupplierService {
     }
 
     /// 获取供应商详情
-    /// P0-D03（Batch 488）：接入 Redis 分布式缓存（5 分钟 TTL）；读穿透：先查 Redis，未命中查 DB 后回填 Redis；写失效：update/delete/toggle_status 时清除对应 key；权限校验：基于 supplier.created_by，缓存命中时同样校验
+    /// P0-D03（）：接入 Redis 分布式缓存（5 分钟 TTL）；读穿透：先查 Redis，未命中查 DB 后回填 Redis；写失效：update/delete/toggle_status 时清除对应 key；权限校验：基于 supplier.created_by，缓存命中时同样校验
     pub async fn get_supplier(
         &self,
         id: i32,
@@ -426,7 +426,7 @@ impl SupplierService {
             model
         };
 
-        // V15 P0-S01：行级数据权限校验（IDOR 防护）
+        // V15 ：行级数据权限校验（IDOR 防护）
         // 供应商为主数据：created_by IS NULL 视为系统/共享种子记录，不受数据范围约束
         if let Some(ctx) = data_scope {
             if supplier_model.created_by.is_some()
@@ -453,7 +453,7 @@ impl SupplierService {
         req: UpdateSupplierRequest,
         user_id: i32,
     ) -> Result<supplier::Model, AppError> {
-        // V15 P0-S01：内部调用传 None（权限校验已由 update_supplier 的 handler 入口完成）
+        // V15 ：内部调用传 None（权限校验已由 update_supplier 的 handler 入口完成）
         let supplier = self.get_supplier(id, None).await?;
         // 改名判重收敛到 check_supplier_name_unique 唯一实现（与 create_supplier 同
         // 口径，禁止两份规则）：改到其它既有供应商的名称 → 可外显业务拒绝；
@@ -473,7 +473,7 @@ impl SupplierService {
         Self::apply_supplier_business_fields(&mut supplier_active, &mut req);
         supplier_active.updated_by = Set(Some(user_id));
         supplier_active.updated_at = Set(Utc::now().into());
-        // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+        // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &*self.db,
             "auto_audit",
@@ -481,7 +481,7 @@ impl SupplierService {
             Some(user_id),
         )
         .await?;
-        // B-P1-3 修复（批次 384 v13 复审）：供应商主数据变更后发布事件，触发关联单据冗余字段刷新
+        // B-P1-3 修复（  复审）：供应商主数据变更后发布事件，触发关联单据冗余字段刷新
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::SupplierUpdated {
                 supplier_id: updated.id,
@@ -606,10 +606,10 @@ impl SupplierService {
     }
 
     /// 删除供应商
-    // 批次 93 P1-5 修复：补 user_id 参数 + txn + lock_exclusive + 审计日志
+    //  P1-5 修复：补 user_id 参数 + txn + lock_exclusive + 审计日志
     pub async fn delete_supplier(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         // 引用校验前置：供应商被任一业务/档案单据引用时，返回带具体引用类型的业务错误，
-        // 而非依赖数据库 FK 约束在 delete 阶段裸抛 DATABASE_ERROR(500)（见 CI #4653：
+        // 而非依赖数据库 FK 约束在 delete 阶段裸抛 DATABASE_ERROR(500)（见 CI ：
         // DELETE /purchase/suppliers/3 被 fk_ap_payment_request_supplier 拒后 500）。
         if let Some(ref_label) = self.find_supplier_reference(id).await? {
             return Err(AppError::business_displayable(format!(
@@ -618,7 +618,7 @@ impl SupplierService {
             )));
         }
 
-        // 批次 93 P1-5 修复：get + delete 移入同一事务，补 lock_exclusive 串行化并发
+        //  P1-5 修复：get + delete 移入同一事务，补 lock_exclusive 串行化并发
         // 原实现 get_supplier 在 self.db → delete 在 self.db，两步非原子，
         // 并发场景下 get 与 delete 之间可能出现关联交易记录插入，绕过引用门控。
         let txn = (*self.db).begin().await?;
@@ -759,7 +759,7 @@ impl SupplierService {
         enable: bool,
         user_id: i32,
     ) -> Result<supplier::Model, AppError> {
-        // V15 P0-S01：内部调用传 None（权限校验已由 toggle_supplier_status 的 handler 入口完成）
+        // V15 ：内部调用传 None（权限校验已由 toggle_supplier_status 的 handler 入口完成）
         let supplier = self.get_supplier(id, None).await?;
         let mut supplier_active: supplier::ActiveModel = supplier.into();
 
@@ -776,7 +776,7 @@ impl SupplierService {
             &*self.db,
             "auto_audit",
             supplier_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -803,7 +803,7 @@ impl SupplierService {
         Ok(contacts)
     }
 
-    /// 创建供应商联系人（P2-6 修复（v12 复审）：clear_primary_contacts + insert 包入同一事务，；保证"取消旧主联系人 + 新建联系人"原子性，避免中途失败留下脏数据。）
+    /// 创建供应商联系人（P2-6 修复（ 复审）：clear_primary_contacts + insert 包入同一事务，；保证"取消旧主联系人 + 新建联系人"原子性，避免中途失败留下脏数据。）
     pub async fn create_supplier_contact(
         &self,
         supplier_id: i32,
@@ -843,7 +843,7 @@ impl SupplierService {
         Ok(contact)
     }
 
-    /// 更新供应商联系人（P2-6 修复（v12 复审）：clear_primary_contacts + update 包入同一事务，；保证"取消旧主联系人 + 更新联系人"原子性。）
+    /// 更新供应商联系人（P2-6 修复（ 复审）：clear_primary_contacts + update 包入同一事务，；保证"取消旧主联系人 + 更新联系人"原子性。）
     /// 越权修复：路径 (supplier_id, contact_id) 必须一致——联系人不属于路径供应商时
     /// 返回用户可见业务错误（business_displayable，business 会被出参脱敏），
     /// 防止以 contact_id 单键跨供应商改写他人联系人。
@@ -958,7 +958,7 @@ impl SupplierService {
     }
 
     /// 取消指定供应商的所有主联系人状态（事务内）
-    /// P2-6 修复（v12 复审）：原 `clear_primary_contacts` 使用 `&*self.db`（非事务连接），；且循环内调用 `update_with_audit`（每次 = 1 UPDATE + 1 audit INSERT = 2N 次写）。；新 `clear_primary_contacts_txn` 接受 `txn` 参数，循环内仅 `update(txn)`，；防止审计日志膨胀（参照 customer_service::clear_primary_contacts_txn）。
+    /// P2-6 修复（ 复审）：原 `clear_primary_contacts` 使用 `&*self.db`（非事务连接），；且循环内调用 `update_with_audit`（每次 = 1 UPDATE + 1 audit INSERT = 2N 次写）。；新 `clear_primary_contacts_txn` 接受 `txn` 参数，循环内仅 `update(txn)`，；防止审计日志膨胀（参照 customer_service::clear_primary_contacts_txn）。
     async fn clear_primary_contacts_txn(
         &self,
         supplier_id: i32,
@@ -1007,7 +1007,7 @@ impl SupplierService {
     }
 
     /// 获取供应商资质列表
-    /// 批次 118 P2-9 修复：移除 `#[allow(dead_code)]` 标记，；handler 已真实接入（supplier_handler.rs::list_supplier_qualifications）。
+    ///  P2-9 修复：移除 `#[allow(dead_code)]` 标记，；handler 已真实接入（supplier_handler.rs::list_supplier_qualifications）。
     pub async fn list_supplier_qualifications(
         &self,
         supplier_id: i32,
@@ -1254,7 +1254,7 @@ pub struct CreateContactRequest {
 
 fn validate_mobile_phone(phone: &str) -> Result<(), validator::ValidationError> {
     // P2 1-8 修复：使用全局编译的 LazyLock<Regex>，避免每次调用都编译正则
-    // 批次 404 修复：正则编译失败时优雅降级（返回验证失败而非 panic）
+    //  修复：正则编译失败时优雅降级（返回验证失败而非 panic）
     if MOBILE_PHONE_RE
         .as_ref()
         .is_some_and(|re| re.is_match(phone))

@@ -50,7 +50,7 @@ pub async fn init_event_bus_with_kafka_config(kafka_cfg: &KafkaSettings) {
 }
 
 /// 启动 Kafka 消费后台任务，把 Kafka 事件桥接到本地 channel
-/// 批次 8（2026-06-28）：单次事件处理 panic 隔离
+/// （2026-06-28）：单次事件处理 panic 隔离
 fn spawn_kafka_consumer(
     backend: Arc<crate::services::event_kafka::KafkaBackend>,
     local_tx: broadcast::Sender<BusinessEvent>,
@@ -94,7 +94,7 @@ fn spawn_kafka_consumer(
 }
 
 /// 设置 Kafka 后端到全局状态
-/// L-27 修复（批次 373 v13 复审）：保存消费桥接 spawn 句柄到 EventBusState，；供 shutdown_event_bus() abort，避免 detached task 泄漏
+/// L-27 修复（  复审）：保存消费桥接 spawn 句柄到 EventBusState，；供 shutdown_event_bus() abort，避免 detached task 泄漏
 fn activate_kafka_backend(
     backend: Arc<crate::services::event_kafka::KafkaBackend>,
     consumer_handle: tokio::task::JoinHandle<()>,

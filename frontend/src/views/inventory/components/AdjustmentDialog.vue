@@ -1,6 +1,6 @@
 <!--
   AdjustmentDialog.vue - 库存调整对话框
-  任务编号: P14 批 2 I-3 第 8 批
+  任务编号: P14 批 2 I-3 
   拆分原 inventory/index.vue 的库存调整对话框
   使用 props.initialForm 初始化 + 内部 localForm（不直接突变 prop）
   submit 时 emit submitWithForm(localForm) 把当前 form 回传

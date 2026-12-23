@@ -3,33 +3,33 @@
 // **声明：本文件未在本地实跑（本机禁跑 Playwright），仅按后端源码契约编写，待 CI/联调验证。**
 //
 // 本链证明什么（覆盖此前只测"页面能打开/toast"的 CRM 链）：
-//   1) 线索创建：单号服务端生成（前缀 LD，services/crm/lead.rs:41-51）、lead_source 缺省
-//      "OTHER"（lead.rs:52）、owner_id=登录人（lead.rs:53/:87）；lead_status 词表门禁
-//      （lead.rs:514-526 ensure_valid_lead_status，词表 models/status/bpm_crm_contract.rs:119-143
+//   1) 线索创建：单号服务端生成（前缀 LD，services/crm/lead.rs）、lead_source 缺省
+//      "OTHER"（lead.rs）、owner_id=登录人（lead.rs/:87）；lead_status 词表门禁
+//      （lead.rs ensure_valid_lead_status，词表 models/status/bpm_crm_contract.rs
 //      小写 new/contacted/qualified/assigned/converted/pool/lost）——非法取值 400 VALIDATION_ERROR，
 //      不存在线索 404。
 //   2) 线索转化"一转三写"（lead.rs `convert_lead_to_customer`：建客户 + mark_lead_converted
 //      + 自动建商机，同事务）：lead→converted+converted_customer_id+converted_at；
-//      新客 status=active（词表 general.rs:53）/source='lead'/customer_type='other'
+//      新客 status=active（词表 general.rs）/source='lead'/customer_type='other'
 //      ——customer_type 是**渠道**列，线索转化时渠道未知，写入点 lead.rs
 //      `build_customer_active` 的缺省分支补 `constants::customer_type::OTHER`；钉 'other' 而非
 //      分层词的理由：potential 属 CLV 分层 segment 词表（champion/loyal/potential/at_risk/lost），
 //      混维写进渠道列就是缺陷值，读侧按渠道精确匹配永不命中，故本链只能钉渠道 token；
 //      自动生成"初步接洽"商机 stage=QUALIFICATION、status=OPEN、
-//      赢率 20（词表 bpm_crm_contract.rs:153-187 大写）；
+//      赢率 20（词表 bpm_crm_contract.rs 大写）；
 //      重复转化被状态门拒绝（lead.rs `validate_lead_for_conversion` BUSINESS_ERROR）。
-//   3) 商机创建门：客户不存在 404（services/crm/opp.rs:75-78）、阶段越表 400 VALIDATION
-//      （opp.rs:56-63）；阶段流转机（opp.rs:278-305）非法跳转 400 BUSINESS、合法流转自动重算
-//      默认赢率（opp.rs:394-401 + :41-47：NEEDS_ANALYSIS=25）。
-//   4) 输单关单（opp.rs:589-635）：原因必填（空/超500 → VALIDATION_ERROR）、CLOSED_LOST 落
+//   3) 商机创建门：客户不存在 404（services/crm/opp.rs）、阶段越表 400 VALIDATION
+//      （opp.rs）；阶段流转机（opp.rs）非法跳转 400 BUSINESS、合法流转自动重算
+//      默认赢率（opp.rs + :41-47：NEEDS_ANALYSIS=25）。
+//   4) 输单关单（opp.rs）：原因必填（空/超500 → VALIDATION_ERROR）、CLOSED_LOST 落
 //      status+stage、赢率归 0、actual_close_date=当日、lost_reason 回读；重复关单与关单后
-//      修改均 400 BUSINESS（opp.rs:613-615/:336-346）。
-//   5) 赢单转销售订单（opp.rs:452-585）：draft 订单落库（status='draft'，词表
-//      models/status/sales.rs:14；写入点 opp.rs:521）total_amount=商机预估金额、
+//      修改均 400 BUSINESS（opp.rs/:336-346）。
+//   5) 赢单转销售订单（opp.rs）：draft 订单落库（status='draft'，词表
+//      models/status/sales.rs；写入点 opp.rs）total_amount=商机预估金额、
 //      opportunity_id/customer_id 外键回读；商机 CLOSED_WON + actual_amount 迁移 +
-//      赢率 100（opp.rs:563-574）；重复转化 400 BUSINESS（opp.rs:480-483）、
-//      赢单商机不可删除 400 BUSINESS（opp.rs:437-438）。
-//   6) 公海状态机（handlers/crm_pool_handler.rs:170-212/:130-168）：回收→lead_status=pool
+//      赢率 100（opp.rs）；重复转化 400 BUSINESS（opp.rs）、
+//      赢单商机不可删除 400 BUSINESS（opp.rs）。
+//   6) 公海状态机（handlers/crm_pool_handler.rs/:130-168）：回收→lead_status=pool
 //      并出现在 /crm/pool 列表；领取→回到 new；重复回收/领非公海 400 BUSINESS。
 //      公海规则（每日领取上限/最大持有数/保护期）对**两条领取入口统一生效**
 //      （services/crm/pool.rs，用户 2026-10-02 拍板 ①）：保护期判据为领取事件列
@@ -62,7 +62,7 @@ test.afterEach(async ({ page }) => {
   CLEANUP.length = 0;
 });
 
-/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（NOT_FOUND 登记依据 utils/error.rs:739） */
+/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（NOT_FOUND 登记依据 utils/error.rs） */
 const ERR_NOT_FOUND = APP_ERROR_CODES.NOT_FOUND;
 
 function requireNum(v: unknown, label: string): number {
@@ -143,7 +143,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     const ctx = getCtx();
     const { id, lead } = await seedLead(page, 'F27A');
 
-    // 回读：单号服务端生成 + 缺省来源 + 归属人=登录人（lead.rs:41-53）
+    // 回读：单号服务端生成 + 缺省来源 + 归属人=登录人（lead.rs）
     expect(String(lead.lead_no ?? ''), 'lead_no 前缀 LD（服务端取号，禁手输的镜像钉）').toMatch(
       /^LD/
     );
@@ -152,19 +152,19 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
 
     const back = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/crm/leads/${id}`);
     expect(String(back.company_name), '公司名落库').toBe(String(lead.company_name));
-    // estimated_amount 为 Decimal 序列化的十进制字符串（models/crm_lead.rs:64）
+    // estimated_amount 为 Decimal 序列化的十进制字符串（models/crm_lead.rs）
     expect(Number(back.estimated_amount), '预估金额 5000 落库').toBe(5000);
     expect(
       back.converted_customer_id ?? null,
       '未转化前 converted_customer_id 必须 NULL'
     ).toBeNull();
 
-    // 词表内流转：new 家族 contacted（bpm_crm_contract.rs:124）
+    // 词表内流转：new 家族 contacted（bpm_crm_contract.rs）
     await apiCall(page, 'PUT', `/crm/leads/${id}/status`, { status: 'contacted' });
     const afterStatus = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/crm/leads/${id}`);
     expect(afterStatus.lead_status, '状态回读 contacted（小写词表）').toBe('contacted');
 
-    // 负例 1：词表外取值 → 400 VALIDATION_ERROR（lead.rs:517-526）
+    // 负例 1：词表外取值 → 400 VALIDATION_ERROR（lead.rs）
     const bad = await apiCallExpectFail(page, 'PUT', `/crm/leads/${id}/status`, {
       status: 'CONTACTED_UPPER',
     });
@@ -180,7 +180,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     expect(missing.status, '不存在线索应 404').toBe(404);
     expect(failureCode(missing), '404 机器码').toBe(ERR_NOT_FOUND);
 
-    // 建单入口同门禁（lead.rs:60-65）
+    // 建单入口同门禁（lead.rs）
     const badCreate = await apiCallExpectFail(page, 'POST', '/crm/leads', {
       company_name: `E2E非法${genCode('F27B')}`,
       lead_status: 'bogus',
@@ -209,7 +209,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
       label: `customer(lead convert)#${customerId}`,
     });
 
-    // 1) 线索回读：converted（bpm_crm_contract.rs:133）+ 外键 + 时间戳（lead.rs:620-639）
+    // 1) 线索回读：converted（bpm_crm_contract.rs）+ 外键 + 时间戳（lead.rs）
     const leadBack = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/crm/leads/${leadId}`);
     expect(leadBack.lead_status, '转化后 lead_status=converted').toBe('converted');
     expect(Number(leadBack.converted_customer_id), 'converted_customer_id 指向新客户').toBe(
@@ -217,7 +217,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     );
     expect(leadBack.converted_at, 'converted_at 必须真实写入').toBeTruthy();
 
-    // 2) 客户回读：active 词表（general.rs:53）/source=lead/customer_type=other
+    // 2) 客户回读：active 词表（general.rs）/source=lead/customer_type=other
     //    （写入点 lead.rs `build_customer_active`，渠道列缺省 = constants::customer_type::OTHER）
     const cust = await apiCallRaw<Record<string, unknown>>(
       page,
@@ -240,7 +240,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     ).toBe('E2F27 转化备注');
     expect(Number(cust.created_by ?? 0), 'created_by=操作人').toBe(ctx.userIds[0]);
 
-    // 3) 自动商机回读：QUALIFICATION/OPEN/赢率20（lead.rs:649-673；大写词表 bpm_crm_contract.rs:153-187）
+    // 3) 自动商机回读：QUALIFICATION/OPEN/赢率20（lead.rs；大写词表 bpm_crm_contract.rs）
     const oppList = listData(
       await apiCallRaw<unknown>(page, 'GET', '/crm/opportunities?page=1&page_size=100'),
       '27-02 转化后商机列表'
@@ -261,7 +261,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
       label: 'crm_opportunity(auto convert)',
     });
 
-    // 4) 负例：已转化线索重复转化 → 400 BUSINESS（lead.rs:562-564，business() 文案脱敏只断码）
+    // 4) 负例：已转化线索重复转化 → 400 BUSINESS（lead.rs，business() 文案脱敏只断码）
     const again = await apiCallExpectFail(page, 'POST', `/crm/leads/${leadId}/convert`, {});
     expect(again.status, '重复转化应 400').toBe(400);
     expect(failureCode(again), '重复转化机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -270,7 +270,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
   test('27-03 商机创建门与阶段流转机：引用不存在 404 / 非法阶段 VALIDATION / 跳阶段 BUSINESS / 赢率自动重算', async ({
     page,
   }) => {
-    // 负例 1：customer_id 不存在 → 404（opp.rs:75-78）
+    // 负例 1：customer_id 不存在 → 404（opp.rs）
     const missingCust = await apiCallExpectFail(page, 'POST', '/crm/opportunities', {
       opportunity_name: `E2E幽灵商机${genCode('F27D')}`,
       customer_id: 99999999,
@@ -280,7 +280,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
 
     const customerId = await seedCustomer(page, 'F27E');
 
-    // 负例 2：阶段越表 → 400 VALIDATION（opp.rs:56-63，取值源 ALL_STAGES）
+    // 负例 2：阶段越表 → 400 VALIDATION（opp.rs，取值源 ALL_STAGES）
     const badStage = await apiCallExpectFail(page, 'POST', '/crm/opportunities', {
       opportunity_name: `E2E非法阶段${genCode('F27F')}`,
       customer_id: customerId,
@@ -294,7 +294,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     expect(opp.opportunity_stage, '缺省阶段 QUALIFICATION').toBe('QUALIFICATION');
     expect(Number(opp.win_probability), '建单自动赢率 10（opp.rs:41 QUALIFICATION）').toBe(10);
 
-    // 负例 3：跳阶段 QUALIFICATION→NEGOTIATION 非法（opp.rs:285-296）→ 400 BUSINESS
+    // 负例 3：跳阶段 QUALIFICATION→NEGOTIATION 非法（opp.rs）→ 400 BUSINESS
     const skip = await apiCallExpectFail(page, 'PUT', `/crm/opportunities/${oppId}`, {
       opportunity_stage: 'NEGOTIATION',
     });
@@ -307,7 +307,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     );
     expect(unchanged.opportunity_stage, '被拒后阶段零漂移').toBe('QUALIFICATION');
 
-    // 正向：QUALIFICATION→NEEDS_ANALYSIS 合法，未显式传赢率时自动重算为 25（opp.rs:394-401 + :42）
+    // 正向：QUALIFICATION→NEEDS_ANALYSIS 合法，未显式传赢率时自动重算为 25（opp.rs + :42）
     await apiCall(page, 'PUT', `/crm/opportunities/${oppId}`, {
       opportunity_stage: 'NEEDS_ANALYSIS',
     });
@@ -327,7 +327,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     const opp = await seedOpportunity(page, customerId, '2000');
     const oppId = requireNum(opp.id, '商机 id');
 
-    // 负例：原因空串 → 400 VALIDATION（opp.rs:595-599）
+    // 负例：原因空串 → 400 VALIDATION（opp.rs）
     const emptyReason = await apiCallExpectFail(
       page,
       'POST',
@@ -351,7 +351,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
       'GET',
       `/crm/opportunities/${oppId}`
     );
-    // 词表 bpm_crm_contract.rs:161 CLOSED_LOST（status 与 stage 同值，opp.rs:619-620）
+    // 词表 bpm_crm_contract.rs CLOSED_LOST（status 与 stage 同值，opp.rs）
     expect(lost.opportunity_status, '输单后状态 CLOSED_LOST').toBe('CLOSED_LOST');
     expect(lost.opportunity_stage, '输单后阶段 CLOSED_LOST').toBe('CLOSED_LOST');
     expect(Number(lost.win_probability), '输单赢率归 0（opp.rs:621）').toBe(0);
@@ -360,7 +360,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     );
     expect(lost.lost_reason, '流失原因真实落库').toBe(reason);
 
-    // 负例：重复关单 → BUSINESS（opp.rs:613-615）；关单后修改 → BUSINESS（opp.rs:336-346）
+    // 负例：重复关单 → BUSINESS（opp.rs）；关单后修改 → BUSINESS（opp.rs）
     const again = await apiCallExpectFail(page, 'POST', `/crm/opportunities/${oppId}/close-lost`, {
       lost_reason: 'E2E重复关单负例',
     });
@@ -391,7 +391,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
       /^SO/
     );
 
-    // 订单回读：draft（词表 models/status/sales.rs:14，写入点 opp.rs:521）、外键、金额、余额=总额
+    // 订单回读：draft（词表 models/status/sales.rs，写入点 opp.rs）、外键、金额、余额=总额
     const order = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
@@ -403,7 +403,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     expect(Number(order.total_amount), '订单总额=商机预估金额').toBe(8000);
     expect(Number(order.balance_amount), '余额=总额（opp.rs:528）').toBe(8000);
 
-    // 商机回读：双字段 CLOSED_WON、actual_amount=estimated、赢率 100（opp.rs:563-574）
+    // 商机回读：双字段 CLOSED_WON、actual_amount=estimated、赢率 100（opp.rs）
     const won = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
@@ -417,7 +417,7 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     expect(Number(won.win_probability), '赢单赢率 100（opp.rs:566）').toBe(100);
     expect(won.actual_close_date, '赢单关闭日写入').toBeTruthy();
 
-    // 负例：重复转化 → BUSINESS（opp.rs:480-483）；赢单商机删除 → BUSINESS（opp.rs:437-438）
+    // 负例：重复转化 → BUSINESS（opp.rs）；赢单商机删除 → BUSINESS（opp.rs）
     const again = await apiCallExpectFail(page, 'POST', `/crm/opportunities/${oppId}/convert`);
     expect(again.status, '重复转化应 400').toBe(400);
     expect(failureCode(again), '重复转化机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -438,12 +438,12 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     const ctx = getCtx();
     const { id: leadId } = await seedLead(page, 'F27J');
 
-    // 回收 → lead_status=pool（词表 bpm_crm_contract.rs:136；写入点 crm_pool_handler.rs:186-195）
+    // 回收 → lead_status=pool（词表 bpm_crm_contract.rs；写入点 crm_pool_handler.rs）
     await apiCall(page, 'POST', '/crm/pool/recycle', { lead_id: leadId, reason: 'E2E回收' });
     const recycled = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/crm/leads/${leadId}`);
     expect(recycled.lead_status, '回收后状态 pool（小写词表）').toBe('pool');
 
-    // 公海列表真实出现（handler 出 {items,...}：crm_pool_handler.rs:121-126，'items' 单形状）
+    // 公海列表真实出现（handler 出 {items,...}：crm_pool_handler.rs，'items' 单形状）
     const poolItems = pickListArray<Record<string, unknown>>(
       await apiCallRaw<unknown>(page, 'GET', '/crm/pool?page=1&page_size=100'),
       'items',

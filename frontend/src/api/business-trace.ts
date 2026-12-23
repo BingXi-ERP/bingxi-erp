@@ -10,7 +10,7 @@ export interface TraceRecord {
   created_at?: string;
 }
 
-// P3 维度 9 修复（批次 87）：移除 [key: string]: any 索引签名，
+// P3 维度 9 修复（）：移除 [key: string]: any 索引签名，
 // 显式声明所有业务字段，提升类型安全性。
 // TraceChainResponse 用于 forwardResult/backwardResult 列表展示，
 // 动态字段通过 ElTableColumn prop 字符串访问，TS 不检查，无需索引签名。
@@ -34,7 +34,7 @@ export interface TraceChainResponse {
 }
 
 /// 追溯环节信息（FullTraceChainResponse.stages 元素类型）
-/// P3 维度 9 修复（批次 87 CI 修复）：新增接口，替代 [key: string]: unknown 索引签名，
+/// P3 维度 9 修复（ CI 修复）：新增接口，替代 [key: string]: unknown 索引签名，
 /// 使 v-for 遍历 stages 时元素类型可推断，避免 TS2339/TS2322 错误
 export interface TraceStage {
   stage_id: number | string;
@@ -70,7 +70,7 @@ export interface FullTraceChainResponse {
   stages?: TraceStage[];
 }
 
-// P2-9c 修复（批次 82 v1 复审）：业务追溯查询参数强类型化
+// P2-9c 修复（ v1 复审）：业务追溯查询参数强类型化
 export interface TraceQueryParams {
   trace_chain_id?: string;
   business_type?: string;
@@ -94,7 +94,7 @@ export const forwardTrace = (params?: TraceQueryParams) =>
 export const backwardTrace = (params?: TraceQueryParams) =>
   request.get('/business-trace/backward', { params });
 
-// P2-9c 修复（批次 82 v1 复审）：创建追溯快照请求 DTO
+// P2-9c 修复（ v1 复审）：创建追溯快照请求 DTO
 export interface TraceSnapshotCreateDto {
   remark?: string;
   metadata?: unknown;

@@ -23,7 +23,7 @@ use crate::utils::data_scope::{
 };
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
-// P0-D03（Batch 488）：Redis 分布式缓存接入（get_customer 读穿透 + 写失效）
+// P0-D03（）：Redis 分布式缓存接入（get_customer 读穿透 + 写失效）
 // V15 P2 B07-P2-6：使用差异化 TTL（CUSTOMER_CACHE_TTL_SECS=300s，客户数据中低波动率）
 use crate::utils::PaginatedResponse;
 use crate::utils::redis_cache::{
@@ -114,7 +114,7 @@ impl CustomerService {
         };
 
         // 行级数据权限校验（IDOR 防护）：customers 的归属列是 **owner_id**，不是 created_by
-        //（权威口径 `migration/src/domain/rls_dept/mod.rs:74`「customers/crm_lead/
+        //（权威口径 `migration/src/domain/rls_dept/mod.rs`「customers/crm_lead/
         // crm_opportunity 以 owner_id 为归属列，suppliers/sales_orders 以 created_by」；
         // `models/customer.rs` 亦注明 created_by 只是可空审计列）。与本文件
         // `list_customers` 的行级过滤（`customer::Column::OwnerId`）、DB 层 RLS 策略
@@ -162,6 +162,10 @@ impl CustomerService {
 
         if let Some(status) = status {
             query = query.filter(customer::Column::Status.eq(status));
+        } else {
+            // 客户删除是软删除（status→master_data::INACTIVE），默认列表隐藏已删除客户；
+            // 显式传 status=inactive 时仍可回看（「已删除」筛选与清理入口）。
+            query = query.filter(customer::Column::Status.ne(master_data::INACTIVE));
         }
         if let Some(customer_type) = customer_type {
             query = query.filter(customer::Column::CustomerType.eq(customer_type));

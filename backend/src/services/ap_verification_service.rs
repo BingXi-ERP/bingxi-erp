@@ -12,7 +12,7 @@ use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
-// 批次 259 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
@@ -38,7 +38,7 @@ impl ApVerificationService {
 
     // 生成核销单号
     // 格式：VER + 年月日 + 三位序号（VER20260315001）
-    // P1 5-11 修复（批次 60）：改用宏的 txn 变体（5 参数），调用方传入外层 txn，
+    // P1 5-11 修复（）：改用宏的 txn 变体（5 参数），调用方传入外层 txn，
     // 确保单号生成的 advisory_xact_lock 与 INSERT 在同一事务内，锁覆盖完整临界区
     crate::impl_generate_no!(
         generate_verification_no,
@@ -225,7 +225,7 @@ impl ApVerificationService {
         user_id: i32,
         total_amount: Decimal,
     ) -> Result<ap_verification::Model, AppError> {
-        // P1 5-11 修复（批次 60）：传入外层 txn，确保单号生成与 INSERT 在同一事务内
+        // P1 5-11 修复（）：传入外层 txn，确保单号生成与 INSERT 在同一事务内
         let verification_no = self.generate_verification_no(txn).await?;
         let verification_date = Utc::now().naive_utc().date();
 
@@ -249,7 +249,7 @@ impl ApVerificationService {
         verification_items: Vec<ApVerificationItemDto>,
         user_id: i32,
     ) -> Result<(), AppError> {
-        // v17 批次 46 修复：循环外批量查询并锁定所有 invoice，避免循环内逐个 find_by_id + lock_exclusive（N+1）
+        //   修复：循环外批量查询并锁定所有 invoice，避免循环内逐个 find_by_id + lock_exclusive（N+1）
         // 使用 get_mut + clone 模式，同一 invoice_id 重复核销时复用 map 中已更新的值，无需回退查询
         let invoice_ids: Vec<i32> = verification_items.iter().map(|i| i.invoice_id).collect();
         let mut invoice_map: std::collections::HashMap<i32, ap_invoice::Model> =
@@ -300,7 +300,7 @@ impl ApVerificationService {
         .insert(txn)
         .await?;
 
-        // 更新应付单（v17 批次 46 修复：从批量查询结果获取，get_mut 复用已更新值）
+        // 更新应付单（  修复：从批量查询结果获取，get_mut 复用已更新值）
         let invoice = invoice_map
             .get_mut(&item_dto.invoice_id)
             .ok_or_else(|| AppError::not_found(format!("应付单 {}", item_dto.invoice_id)))?;
@@ -327,7 +327,7 @@ impl ApVerificationService {
             txn,
             "auto_audit",
             invoice_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -486,7 +486,7 @@ impl ApVerificationService {
             .await?;
 
             // 更新应付单
-            // v17 批次 46 修复：改用 get_mut + clone，同一 invoice_id 重复时复用 map 中已更新的值，
+            //   修复：改用 get_mut + clone，同一 invoice_id 重复时复用 map 中已更新的值，
             // 无需回退到 find_by_id（消除重复 invoice_id 场景的 N+1 查询）
             let invoice = invoice_map
                 .get_mut(&item.invoice_id)
@@ -514,7 +514,7 @@ impl ApVerificationService {
                 txn,
                 "auto_audit",
                 invoice_active,
-                // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+                // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
                 Some(user_id),
             )
             .await?;
@@ -549,7 +549,7 @@ impl ApVerificationService {
         )?;
 
         // 3. 创建核销单
-        // P1 5-11 修复（批次 60）：传入外层 txn，确保单号生成与 INSERT 在同一事务内
+        // P1 5-11 修复（）：传入外层 txn，确保单号生成与 INSERT 在同一事务内
         let verification_no = self.generate_verification_no(&txn).await?;
         let verification_date = Utc::now().naive_utc().date();
 
@@ -765,7 +765,7 @@ impl ApVerificationService {
             query = query.filter(ap_verification::Column::VerificationDate.lte(ed));
         }
 
-        // 批次 259 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(ap_verification::Column::CreatedAt, Order::Desc)
             .paginate(&*self.db, page_size);

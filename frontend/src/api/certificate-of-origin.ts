@@ -18,7 +18,7 @@ const bareApi = axios.create({
   withCredentials: true,
 });
 
-/** 出口产地证（对齐 backend/src/models/certificate_of_origin.rs） */
+/** 出口产地证（对齐 backend/models/src/certificate_of_origin.rs） */
 export interface CertificateOfOrigin {
   id: number;
   certificate_no: string;

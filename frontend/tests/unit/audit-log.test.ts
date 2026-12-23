@@ -3,7 +3,7 @@
  * 覆盖：筛选交互 / 详情打开 / 导出触发 / 表格分页
  * 注意：本地不允许 npm run test:run，所有测试通过 git push 触发 CI 验证
  *
- * 批次 267：view 接入 useTableApi 后，mock 从 @/api/audit 改为 @/api/request
+ * ：view 接入 useTableApi 后，mock 从 @/api/audit 改为 @/api/request
  * （useTableApi 内部调用 request.get(url, {params})）
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
@@ -219,7 +219,7 @@ describe('AuditLogView（P13 批 1 P3-2）', () => {
     mockRequestPost.mockReset();
     mockGetAuditLog.mockReset();
 
-    // 批次 267：mock request.get 返回 ApiResponse 包装结构
+    // ：mock request.get 返回 ApiResponse 包装结构
     mockRequestGet.mockResolvedValue({
       code: 200,
       message: 'success',

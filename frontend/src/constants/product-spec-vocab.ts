@@ -2,11 +2,11 @@
  * 产品主档规格枚举词表（安全类别与色牢度等级与产品等级）前端唯一消费源。
  *
  * 与后端唯一词表同源，禁止各处再抄一份中文或字母副本：
- * - 安全类别 backend/src/models/status/general.rs::product_safety_category::ALL_CLASSES = [A, B, C]
+ * - 安全类别 backend/models/src/status/general.rs::product_safety_category::ALL_CLASSES = [A, B, C]
  *   （GB 18401-2010 国家纺织产品基本安全技术规范三类，A 类婴幼儿另须满足 GB 31701-2015）
- * - 色牢度等级 backend/src/models/status/general.rs::color_fastness::ALL_GRADES
+ * - 色牢度等级 backend/models/src/status/general.rs::color_fastness::ALL_GRADES
  *   （九档，含半级 1-2 与 2-3 与 3-4 与 4-5，半级是标准内合法档不是脏值）
- * - 产品等级 backend/src/models/status/general.rs::product_grade::ALL_GRADES
+ * - 产品等级 backend/models/src/status/general.rs::product_grade::ALL_GRADES
  *   （三档，优等品 一等品 合格品）
  * value 即落库真相（安全类别存 A/B/C 单字母，色牢度存档位文本，产品等级存中文稳定值），label 走 i18n。
  * 取值域收口：安全类别与色牢度的 DB CHECK 由 product_vocab_check 域施加，产品等级的 DB CHECK
@@ -48,7 +48,7 @@ export const COLOR_FASTNESS_GRADE_VALUES = ['1', '1-2', '2', '2-3', '3', '3-4', 
 
 /**
  * 产品等级三档（GB/T 分等定级）。落 products.product_grade，value 即落库真相（中文稳定值）。
- * 与后端唯一词表同源：backend/src/models/status/general.rs::product_grade::ALL_GRADES
+ * 与后端唯一词表同源：backend/models/src/status/general.rs::product_grade::ALL_GRADES
  * （优等品、一等品、合格品），禁止各处再抄一份中文副本。
  * 取值域收口：DB CHECK 由 product_grade_vocab_check 域施加，与此处清单逐项相等；
  * 前端表单拦录入、后端服务层与导入行级判据拒非法，多处判据同源于上面的后端常量。

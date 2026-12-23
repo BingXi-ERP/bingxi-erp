@@ -7,7 +7,7 @@
 //!    - service 层：Some(None) → `Set(None)` 真实落 NULL；None 不 Set（列不进 UPDATE）；
 //!    - NOT NULL 列不开 null 清空：显式 null 在任何 DB 访问前被
 //!      `AppError::business_displayable` 拒绝（400 + 外显文案，不脱敏、无副作用）。
-//! 2. 覆盖端点与可空列（DDL 证据见各 `backend/src/models/*.rs` 与
+//! 2. 覆盖端点与可空列（DDL 证据见各 `backend/models/src/*.rs` 与
 //!    `backend/migration/src/domain/**` 的列定义）：
 //!    - PUT /inventory/adjustments/{id}（reason_description/notes 可空）
 //!    - PUT /inventory/batches/{id}（dye_lot_no/gram_weight/width/expiry_date 可空）

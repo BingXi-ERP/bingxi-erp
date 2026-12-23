@@ -3,11 +3,11 @@
 //! 缺陷事实（非推断）：
 //! - `/api/v1/erp/inventory/pieces`（四维追溯选匹）与 `/api/v1/erp/inventory/pieces/{id}/print`
 //! （成品布入库标签）的资源段由 URL 推导：`middleware/permission.rs::extract_resource_info`
-//!   对模块前缀 `inventory` 取 segment4（`utils/path_utils.rs:102-117` 默认分支），
+//!   对模块前缀 `inventory` 取 segment4（`utils/path_utils.rs` 默认分支），
 //!   运行时权限键是 `pieces:read` / `pieces:print`；
 //! - 该资源段从未进过 `init_service::PERMISSION_RESOURCES`，也没有任何角色被授予过它
 //!   （`init_service_ops/permission.rs` 全文无 "pieces"，历史迁移亦无）；
-//! - `matches_permission`（`middleware/permission.rs:601-610`）按资源段**精确**匹配，
+//! - `matches_permission`（`middleware/permission.rs`）按资源段**精确**匹配，
 //!   只有 `*:*`（admin）或 `pieces:*` 能覆盖 ⇒ 除 admin 外全部角色访问匹号领域端点一律 403。
 //!   于是本波交付的「销售发货第四维匹号选择器」与「成品布入库标签」对仓管/验布员/销售
 //!   实际不可用，而 CI e2e 全用 admin 登录，测不到（e2e 测不到的功能缺陷家族）。

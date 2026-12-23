@@ -91,7 +91,7 @@ pub struct ReportParameter {
     pub description: Option<String>,
 }
 
-/// 创建自定义模板请求（v11 批次 154 P2-A：已接入 create_custom_template 方法）
+/// 创建自定义模板请求（  P2-A：已接入 create_custom_template 方法）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateTemplateRequest {
     pub name: String,
@@ -116,7 +116,7 @@ pub enum DataSource {
 }
 
 impl DataSource {
-    /// 返回数据源的字符串表示（v11 批次 154 P2-A：已接入 report_engine_handler 诊断日志）
+    /// 返回数据源的字符串表示（  P2-A：已接入 report_engine_handler 诊断日志）
     pub fn as_str(&self) -> &'static str {
         match self {
             DataSource::Sales => "sales",
@@ -154,7 +154,7 @@ pub enum AggregationType {
 }
 
 impl AggregationType {
-    /// 返回聚合类型的字符串表示（v11 批次 154 P2-A：已接入 report_engine_handler 诊断日志）
+    /// 返回聚合类型的字符串表示（  P2-A：已接入 report_engine_handler 诊断日志）
     pub fn as_str(&self) -> &'static str {
         match self {
             AggregationType::Sum => "sum",

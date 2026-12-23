@@ -2,7 +2,7 @@
   ProductListTab.vue - 产品列表 Tab
   来源：原 product/index.vue 中 列表/统计/过滤内容
   拆分日期：2026-06-15 B3-4
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div class="product-list">
@@ -104,7 +104,7 @@
             t('product.productListTab.buttonSearch')
           }}</el-button>
           <el-button @click="handleReset">{{ t('product.productListTab.buttonReset') }}</el-button>
-          <!-- P2-10 修复（批次 82 v1 复审）：补齐 v-permission 按钮权限 -->
+          <!-- P2-10 修复（ v1 复审）：补齐 v-permission 按钮权限 -->
           <el-button
             v-permission="PERMISSIONS.PRODUCT_CREATE"
             type="primary"
@@ -529,7 +529,7 @@ import { formatCurrency } from '@/utils';
 import StatusTag from '@/components/StatusTag.vue';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { msg } from '@/utils/message';
-// 批次 277：迁移到 useTableApi composable，移除手写分页逻辑
+// ：迁移到 useTableApi composable，移除手写分页逻辑
 import { ref, reactive, watch, onMounted, computed, defineEmits, defineExpose } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty, ElPagination } from 'element-plus';
@@ -585,7 +585,7 @@ const emit = defineEmits<{
   openCategory: [];
 }>();
 
-// 批次 277：使用 useTableApi 管理列表分页/筛选/loading/total 状态，自动 watch 分页变化并初始加载
+// ：使用 useTableApi 管理列表分页/筛选/loading/total 状态，自动 watch 分页变化并初始加载
 const {
   data: products,
   total,
@@ -603,7 +603,7 @@ const {
     status: undefined as 'active' | 'inactive' | undefined,
   },
   onError: (err: unknown) => {
-    // 批次 277：类型守卫处理错误，避免直接 as Error 强转
+    // ：类型守卫处理错误，避免直接 as Error 强转
     const message =
       err instanceof Error ? err.message : t('product.productListTab.messageFetchFailed');
     ElMessage.error(message);
@@ -621,7 +621,7 @@ const stats = reactive({
   avgPrice: 0,
 });
 
-// 批次 277：watch data 自动更新统计指标（原 fetchData 内联逻辑迁移至此）
+// ：watch data 自动更新统计指标（原 fetchData 内联逻辑迁移至此）
 watch(products, () => {
   stats.totalProducts = total.value;
   stats.activeProducts = products.value.filter(p => p.is_active).length;
@@ -652,25 +652,25 @@ const fetchCategories = async () => {
   }
 };
 
-// 批次 277：将 queryParams 筛选字段同步到 setQueryParam，确保请求参数生效
+// ：将 queryParams 筛选字段同步到 setQueryParam，确保请求参数生效
 const syncQueryParams = () => {
   setQueryParam('search', queryParams.value.keyword);
   setQueryParam('category_id', queryParams.value.category_id);
   setQueryParam('status', queryParams.value.status);
 };
 
-// 批次 277：分页页码变化处理（由 useTableApi watch 自动触发重载）
+// ：分页页码变化处理（由 useTableApi watch 自动触发重载）
 const handlePageChange = (p: number) => {
   page.value = p;
 };
 
-// 批次 277：分页每页条数变化处理（由 useTableApi watch 自动触发重载）
+// ：分页每页条数变化处理（由 useTableApi watch 自动触发重载）
 const handleSizeChange = (s: number) => {
   pageSize.value = s;
 };
 
 const handleQuery = () => {
-  // 批次 277：同步筛选参数并回到首页重载
+  // ：同步筛选参数并回到首页重载
   syncQueryParams();
   page.value = 1;
   fetchData();
@@ -1076,7 +1076,7 @@ const handleBatchDelete = async () => {
 };
 
 defineExpose({ fetchData, fetchCategories });
-// 批次 277：useTableApi 自动初始加载列表，onMounted 仅调用 fetchCategories 获取分类树
+// ：useTableApi 自动初始加载列表，onMounted 仅调用 fetchCategories 获取分类树
 onMounted(() => {
   fetchCategories();
 });

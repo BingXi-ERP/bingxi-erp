@@ -7,7 +7,7 @@ use super::{get_backup_dir, get_install_dir, require_env, require_root, run_cmd,
 #[cfg(unix)]
 use std::fs;
 
-// 批次 322 v9 复审低危修复：路径校验逻辑已抽取到共享模块 `utils::path_validator`，
+//  v9 复审低危修复：路径校验逻辑已抽取到共享模块 `utils::path_validator`，
 // 此处复用，避免与 upgrade.rs 重复维护。测试覆盖见 path_validator 模块。
 use crate::utils::path_validator::validate_extracted_paths;
 
@@ -26,20 +26,20 @@ pub fn get_systemd_dir() -> String {
 pub(super) fn cmd_backup(backup_type: &str) -> bool {
     // V15 P1 25.2-C 修复：备份命令必须 root 权限（写入系统目录、访问 .env）
     require_root();
-    // 批次 323 修复：timestamp() 返回 u64，转为 String 以便传给 compress_backup(&str)
+    //  修复：timestamp() 返回 u64，转为 String 以便传给 compress_backup(&str)
     let ts = timestamp().to_string();
     let backup_dir = format!("{}/{}", get_backup_dir(), ts);
 
     println!("=== 开始备份 ===\n");
     println!("备份目录: {}", backup_dir);
 
-    // 批次 92 P3-8：原 `let _ = run_cmd(...)` 静默吞错，关键路径失败应中止
+    //  P3-8：原 `let _ = run_cmd(...)` 静默吞错，关键路径失败应中止
     if let Err(e) = run_cmd("mkdir", &["-p", &backup_dir]) {
         println!("[ERROR] 创建备份目录失败，终止备份: {}", e);
         return false;
     }
 
-    // 备份数据库（批次 323 修复：合并嵌套 if 消除 collapsible_if 警告）
+    // 备份数据库（ 修复：合并嵌套 if 消除 collapsible_if 警告）
     if (backup_type == "database" || backup_type == "all") && !backup_database(&backup_dir) {
         if let Err(e) = run_cmd("rm", &["-rf", &backup_dir]) {
             println!("[WARN] 清理备份目录失败（可忽略）: {}", e);
@@ -67,7 +67,7 @@ pub(super) fn cmd_backup(backup_type: &str) -> bool {
 
 /// 备份数据库（pg_dump）
 ///
-/// 批次 323 v9 复审低危修复：从 cmd_backup 拆分，保持单一职责。
+///  v9 复审低危修复：从 cmd_backup 拆分，保持单一职责。
 /// P0-1 修复（v9 复审）：pg_dump 失败必须返回 false，终止备份流程。
 ///
 /// # 返回
@@ -105,7 +105,7 @@ fn backup_database(backup_dir: &str) -> bool {
 
 /// 备份配置文件（config.yaml + .env + service 文件）
 ///
-/// 批次 323 v9 复审低危修复：从 cmd_backup 拆分，保持单一职责。
+///  v9 复审低危修复：从 cmd_backup 拆分，保持单一职责。
 /// 单个文件备份失败不中止（尽量备份剩余文件）。
 fn backup_config_files(backup_dir: &str) {
     println!("\n备份配置文件...");
@@ -113,7 +113,7 @@ fn backup_config_files(backup_dir: &str) {
     let env_file = get_env_file_path();
     let service_file = format!("{}/{}.service", get_systemd_dir(), super::SERVICE_NAME);
 
-    // 批次 92 P3-8：cp 失败应记录错误（不中止，尽量备份剩余文件）
+    //  P3-8：cp 失败应记录错误（不中止，尽量备份剩余文件）
     if let Err(e) = run_cmd("cp", &["-r", &config_dir, backup_dir]) {
         println!("[ERROR] 备份 config.yaml 失败: {}", e);
     }
@@ -129,7 +129,7 @@ fn backup_config_files(backup_dir: &str) {
 
 /// 压缩备份目录并设置安全权限
 ///
-/// 批次 323 v9 复审低危修复：从 cmd_backup 拆分，保持单一职责。
+///  v9 复审低危修复：从 cmd_backup 拆分，保持单一职责。
 /// 规则 12 合规：设置备份文件权限为 0o600，防止 .env 敏感信息泄露。
 fn compress_backup(tar_file: &str, ts: &str) {
     println!("\n压缩备份...");
@@ -202,7 +202,7 @@ pub(super) fn cmd_restore(file: &str) -> bool {
         return false;
     }
 
-    // 恢复数据库（批次 323 修复：合并嵌套 if 消除 collapsible_if 警告）
+    // 恢复数据库（ 修复：合并嵌套 if 消除 collapsible_if 警告）
     let db_file = format!("{}/database.sql", temp_dir);
     if std::path::Path::new(&db_file).exists() && !restore_database(&db_file) {
         if let Err(e) = run_cmd("rm", &["-rf", temp_dir]) {
@@ -225,7 +225,7 @@ pub(super) fn cmd_restore(file: &str) -> bool {
 
 /// 校验 tar 文件内容（先 tar -tf 列出，再逐行校验路径穿越）
 ///
-/// 批次 323 v9 复审低危修复：从 cmd_restore 拆分，保持单一职责。
+///  v9 复审低危修复：从 cmd_restore 拆分，保持单一职责。
 /// M4 修复（v8 复审）：先列出 tar 内容并校验路径，再解压，防止恶意文件在校验前已写入磁盘。
 ///
 /// # 返回
@@ -270,7 +270,7 @@ fn validate_tar_contents(file: &str, temp_dir: &str) -> bool {
 
 /// 恢复数据库（psql）
 ///
-/// 批次 323 v9 复审低危修复：从 cmd_restore 拆分，保持单一职责。
+///  v9 复审低危修复：从 cmd_restore 拆分，保持单一职责。
 /// P1 修复（v9 复审）：psql 恢复失败必须返回 false，终止恢复流程。
 ///
 /// # 返回
@@ -307,7 +307,7 @@ fn restore_database(db_file: &str) -> bool {
 
 /// 恢复配置文件（config.yaml + .env）
 ///
-/// 批次 323 v9 复审低危修复：从 cmd_restore 拆分，保持单一职责。
+///  v9 复审低危修复：从 cmd_restore 拆分，保持单一职责。
 /// 单个文件恢复失败不中止（记录错误继续恢复剩余文件）。
 fn restore_config_files(temp_dir: &str) {
     println!("\n恢复配置文件...");
@@ -319,7 +319,7 @@ fn restore_config_files(temp_dir: &str) {
             } else {
                 format!("{}/backend/{}", get_install_dir(), name)
             };
-            // 批次 92 P3-8：cp 失败应记录错误
+            //  P3-8：cp 失败应记录错误
             if let Err(e) = run_cmd("cp", &[&src, &dst]) {
                 println!("[ERROR] 恢复 {} 失败: {}", name, e);
             } else {

@@ -1,6 +1,6 @@
 //! 生产订单服务的内部类型定义（production_order_ops/types）
 //!
-//! 批次 488 D10-2 拆分：从原 `production_order_service.rs` L33-84 迁移。
+//!  D10-2 拆分：从原 `production_order_service.rs` L33-84 迁移。
 //! - `CreateProductionOrderRequest` / `UpdateProductionOrderRequest` / `ProductionOrderQuery`：外部 handler 引用，公开导出
 //! - `ProductionOutputRecord`：completion 子模块内部使用，`pub(super)` 可见性
 
@@ -103,7 +103,7 @@ pub struct ProductionOrderQuery {
 }
 
 /// increase_finished_goods_txn 内部共享的成品入库流水上下文
-/// 批次 488 D10-2 拆分：从原 `production_order_service.rs` L74-84 迁移。；`pub(super)` 可见性：completion 子模块需直接构造此结构体。
+///  D10-2 拆分：从原 `production_order_service.rs` L74-84 迁移。；`pub(super)` 可见性：completion 子模块需直接构造此结构体。
 pub(super) struct ProductionOutputRecord {
     /// 批号
     pub batch_no: String,

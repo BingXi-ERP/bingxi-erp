@@ -20,7 +20,7 @@ use std::sync::Arc;
 use tracing::info;
 use validator::Validate;
 
-/// P1-2j 修复（批次 81 v1 复审）：更新固定资产请求 DTO
+/// P1-2j 修复（ v1 复审）：更新固定资产请求 DTO
 /// 替代 update_asset 中的 Json<serde_json::Value>，提供强类型校验
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
@@ -38,7 +38,7 @@ pub struct UpdateAssetDto {
 }
 
 /// 资产查询参数 DTO
-// V15 P0-S12 修复（Batch 475e）：派生 Clone，export_assets 需要 clone 后覆盖分页参数用于全量导出
+// V15  修复（Batch 475e）：派生 Clone，export_assets 需要 clone 后覆盖分页参数用于全量导出
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Clone, Deserialize)]
 pub struct AssetQuery {
@@ -304,7 +304,7 @@ pub async fn batch_depreciate(
     info!("用户 {} 正在批量计算折旧", auth.username);
 
     let service = FixedAssetService::new(state.db.clone());
-    // 批次 94 P2-9 修复：移除 DTO 中的 user_id 字段，改用 auth.user_id（鉴权上下文真实操作人）
+    //  P2-9 修复：移除 DTO 中的 user_id 字段，改用 auth.user_id（鉴权上下文真实操作人）
     let results = service
         .batch_calculate_depreciation(req.asset_ids, req.calculation_date, auth.user_id)
         .await?;
@@ -313,7 +313,7 @@ pub async fn batch_depreciate(
 }
 
 /// 折旧计算请求
-// 批次 94 P2-9 修复：移除 user_id 字段（鉴权信息应来自 AuthContext 而非请求体，避免伪造）
+//  P2-9 修复：移除 user_id 字段（鉴权信息应来自 AuthContext 而非请求体，避免伪造）
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
 pub struct BatchDepreciateRequest {

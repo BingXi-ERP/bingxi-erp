@@ -66,7 +66,7 @@ import type { FormInstance } from 'element-plus';
 import { approveInventoryTransfer, type InventoryTransferEntity } from '@/api/inventory-transfer';
 import { logger } from '@/utils/logger';
 
-// 批次 34 v9 P1：接入 i18n，替换硬编码中文 ElMessage
+//  v9 P1：接入 i18n，替换硬编码中文 ElMessage
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
@@ -125,7 +125,7 @@ const handleReject = async () => {
       { type: 'warning' }
     );
     submitLoading.value = true;
-    // 同一端点按 approved 分支（inventory_move.rs:550 `if approved`），拒绝必须显式传 false
+    // 同一端点按 approved 分支（inventory_move.rs `if approved`），拒绝必须显式传 false
     await approveInventoryTransfer(props.currentRow.id as number, { approved: false });
     ElMessage.success(t('inventoryTransfer.rejected'));
     emit('update:modelValue', false);

@@ -73,7 +73,7 @@ impl ImportExportService {
             db_query = db_query.filter(ProductCol::Status.eq(status.clone()));
         }
         if let Some(keyword) = &query.keyword {
-            // 批次 94 P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
+            //  P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
             let like = safe_like_pattern(keyword);
             db_query = db_query.filter(
                 ProductCol::Name
@@ -130,7 +130,7 @@ impl ImportExportService {
             db_query = db_query.filter(CustomerCol::Status.eq(status.clone()));
         }
         if let Some(keyword) = &query.keyword {
-            // 批次 94 P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
+            //  P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
             let like = safe_like_pattern(keyword);
             db_query = db_query.filter(
                 CustomerCol::CustomerName
@@ -190,7 +190,7 @@ impl ImportExportService {
         let mut db_query = StockEntity::find();
 
         if let Some(keyword) = &query.keyword {
-            // 批次 94 P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
+            //  P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
             let like = safe_like_pattern(keyword);
             db_query = db_query.filter(
                 StockCol::BatchNo

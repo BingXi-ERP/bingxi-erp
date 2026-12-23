@@ -1,6 +1,6 @@
 //! 委外加工 ops 子模块入口（outsourcing_ops）
 //!
-//! 批次 489 D10-2b 拆分：从原 `outsourcing_service.rs` 拆出 4 个 Service impl 块。
+//!  D10-2b 拆分：从原 `outsourcing_service.rs` 拆出 4 个 Service impl 块。
 //! - `order`：OutsourcingOrderService impl（订单 CRUD + 状态机 + 收回损耗计算）
 //! - `order_item`：OutsourcingOrderItemService impl（发料明细 CRUD）
 //! - `receipt`：OutsourcingReceiptService impl（收回入库单 CRUD + confirm）

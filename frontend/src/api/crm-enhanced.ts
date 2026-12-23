@@ -23,7 +23,7 @@ export interface Contact {
   updated_at?: string;
 }
 
-/** 联系人创建请求（批次 90b P2-12） */
+/** 联系人创建请求（b P2-12） */
 export interface ContactInput {
   name: string;
   title?: string;
@@ -33,7 +33,7 @@ export interface ContactInput {
   remarks?: string;
 }
 
-/** 联系人更新请求（批次 90b P2-12） */
+/** 联系人更新请求（b P2-12） */
 export type ContactUpdate = Partial<ContactInput>;
 
 /**
@@ -154,9 +154,9 @@ export interface FollowUpRecord {
 
 /**
  * 客户实体（360 视图 data.customer 整行投影）。
- * 键集 = backend/src/models/customer.rs 的 serde snake_case 字段名，
+ * 键集 = backend/models/src/customer.rs 的 serde snake_case 字段名，
  * 可空列（Option）如实为 `| null`；非 admin 会话经 handler 两层字段门
- * （crm_handler.rs:1166-1178 → crm/cust.rs::mask_customer_pii_defaults）：
+ * （crm_handler.rs → crm/cust.rs::mask_customer_pii_defaults）：
  * contact_phone/contact_email 为已掩码字符串（键保留），address 整键移除（故可选）。
  * 后端出参不含 owner_name / total_orders / total_amount / last_order_date
  * （订单聚合在 summary，负责人姓名当前无任何出口提供）。
@@ -504,7 +504,7 @@ export interface OpportunityFollowUpRecord {
 }
 
 // 商机跟进记录：POST /crm/opportunities/{id}/follow-ups
-// 后端 routes/crm.rs:496 create_opportunity_follow_up —— 与客户 /crm/customers/{id}/follow-ups
+// 后端 routes/crm.rs create_opportunity_follow_up —— 与客户 /crm/customers/{id}/follow-ups
 // 是两个不同域端点，商机跟进必须走此端点，不能把 opportunityId 传给 createFollowUp。
 export const createOpportunityFollowUp = (opportunityId: number, data: OpportunityFollowUpInput) =>
   request.post<ApiResponse<OpportunityFollowUpRecord>>(
@@ -620,7 +620,7 @@ export interface RecycleCustomerInput {
 export const recycleCustomerToPool = (data: RecycleCustomerInput) =>
   request.post<ApiResponse<void>>('/crm/pool/recycle', data);
 
-// 联系人 CRUD（批次 90b P2-12：替代 detail.vue "新增联系人功能待实现" 占位符）
+// 联系人 CRUD（b P2-12：替代 detail.vue "新增联系人功能待实现" 占位符）
 // D14 Batch 5b：原 crmEnhancedApi.listContacts 转为风格 B 函数
 export const getCustomerContactList = (customerId: number) =>
   request.get<ApiResponse<Contact[]>>(`/crm/customers/${customerId}/contacts`);

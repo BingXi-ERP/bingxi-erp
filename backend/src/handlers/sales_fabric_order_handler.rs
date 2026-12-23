@@ -64,8 +64,8 @@ pub async fn list_fabric_orders(
         })
         .collect::<Result<Vec<_>, _>>()?;
     // 面料订单行与客户域 sales_order 是**同一张表同一行**（services/so/fabric_order.rs 复用
-    // sales_order::Entity），contact_phone/contact_person 为真实列（models/sales_order.rs:28-30）；
-    // 标准入口 GET /sales/orders 列表已按权威列集合打码（sales_order_handler.rs:98），
+    // sales_order::Entity），contact_phone/contact_person 为真实列（models/sales_order.rs）；
+    // 标准入口 GET /sales/orders 列表已按权威列集合打码（sales_order_handler.rs），
     // 本入口整行原文即"同一份数据、不同入口不一致"的旁路，掩码实现只复用
     // utils/field_mask::mask_contact_fields_for_role 一份，不新造列名清单。
     // admin 判定走本仓唯一权威源 admin_checker::is_admin_role（roles.code='admin'，

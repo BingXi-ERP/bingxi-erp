@@ -13,7 +13,7 @@
 //! - **系统级数据**：慢查询为系统级数据，采集到的记录全局可见
 //! - **不阻塞 main**：使用 `tokio::spawn` 启动后台任务，采集失败仅记录日志
 //!
-//! 关联文档：[2026-06-18-p13-batch1-comprehensive-plan.md §2.2]
+//! 关联文档：[.2]
 
 use chrono::Utc;
 use futures::FutureExt;
@@ -70,7 +70,7 @@ impl SlowQueryCollector {
     /// 启动后台定时采集任务
     /// 行为：启动后立即执行一次采集（首屏不等待）；之后每 `interval_secs` 秒执行一次；任何异常仅记录 `tracing::warn!`，不向上传播；设计原则：采集任务启动失败不阻断 main（CI 容器可能未预装扩展）
     /// V15 P2 B05-P2-5：接受 CancellationToken，shutdown 时 cancel() 通知循环优雅退出
-    // v11 批次 147 P2-B：移除失效的 dead_code 标注（被 main.rs:462 真实调用）
+    //   P2-B：移除失效的 dead_code 标注（被 main.rs 真实调用）
     pub fn start_collect_task(
         self: Arc<Self>,
         interval_secs: u64,
@@ -83,7 +83,7 @@ impl SlowQueryCollector {
                 interval_secs,
                 service.threshold_ms
             );
-            // 批次 7（2026-06-28）：定义 panic 隔离采集闭包
+            // （2026-06-28）：定义 panic 隔离采集闭包
             // 慢查询采集是长期循环任务，若 panic 会导致慢查询审计功能永久失效，
             // 无法定位性能问题。确保单次 panic 不退出循环。
             let run_collect = || async {
@@ -137,7 +137,7 @@ impl SlowQueryCollector {
 
     /// 执行一次采集（手动触发 / 定时调用）
     /// 流程：1. 查询 `pg_stat_statements` 视图（按 mean_exec_time 倒序，过滤阈值）；2. 解析结果，写入 `slow_query_log` 表；3. 返回写入条数（便于 handler 端反馈）；错误处理：所有错误向上传播，由调用方决定是否降级
-    // v11 批次 147 P2-B：移除失效的 dead_code 标注（被 handlers/slow_query_handler.rs:226 真实调用）
+    //   P2-B：移除失效的 dead_code 标注（被 handlers/slow_query_handler.rs 真实调用）
     pub async fn collect_once(&self) -> Result<Option<usize>, AppError> {
         let capability = self
             .db

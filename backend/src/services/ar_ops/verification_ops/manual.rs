@@ -21,7 +21,7 @@
 //! 业务规则：
 //! - 手动核销：单张发票 + 单张收款单，金额校验 round_dp(2)
 //! - 取消核销：状态门仅 CLOSED 可取消，恢复发票 received_amount/unpaid_amount/status
-//! - 批次 389 P2-2：所有校验失败场景记录 warn 审计日志
+//! -  P2-2：所有校验失败场景记录 warn 审计日志
 
 use chrono::Utc;
 use rust_decimal::Decimal;
@@ -29,7 +29,7 @@ use sea_orm::{
     ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QuerySelect, Set, TransactionTrait,
 };
 use serde_json::json;
-// 批次 389 P2-2：补充 warn/error 日志宏，关键操作失败场景补审计日志
+//  P2-2：补充 warn/error 日志宏，关键操作失败场景补审计日志
 use tracing::{info, warn};
 
 use crate::middleware::audit_context::{RISK_REVERSE, mark_audit_high_risk, set_audit_doc_no};
@@ -106,7 +106,7 @@ impl ArService {
     ) -> Result<(), AppError> {
         // 金额校验
         if amount <= Decimal::ZERO {
-            // 批次 389 P2-2：金额校验失败记录 warn 日志，便于审计异常核销行为
+            //  P2-2：金额校验失败记录 warn 日志，便于审计异常核销行为
             warn!(
                 target: "business_audit",
                 event = "AR_VERIFY_INVALID_AMOUNT",
@@ -119,7 +119,7 @@ impl ArService {
             return Err(AppError::validation_displayable("核销金额必须大于零"));
         }
         if amount.round_dp(2) != amount {
-            // 批次 389 P2-2：精度校验失败记录 warn 日志
+            //  P2-2：精度校验失败记录 warn 日志
             warn!(
                 target: "business_audit",
                 event = "AR_VERIFY_INVALID_PRECISION",
@@ -151,7 +151,7 @@ impl ArService {
             .await?
             .ok_or_else(|| AppError::not_found(format!("应收单 {}", invoice_id)))?;
         if invoice.status == crate::models::status::common::STATUS_CANCELLED {
-            // 批次 389 P2-2：应收单已取消拒绝核销记录 warn 日志
+            //  P2-2：应收单已取消拒绝核销记录 warn 日志
             warn!(
                 target: "business_audit",
                 event = "AR_VERIFY_INVOICE_CANCELLED",
@@ -163,7 +163,7 @@ impl ArService {
             return Err(AppError::bad_request("应收单已取消，无法核销"));
         }
         if invoice.unpaid_amount < amount {
-            // 批次 389 P2-2：未收金额不足拒绝核销记录 warn 日志
+            //  P2-2：未收金额不足拒绝核销记录 warn 日志
             warn!(
                 target: "business_audit",
                 event = "AR_VERIFY_INSUFFICIENT_UNPAID",
@@ -197,7 +197,7 @@ impl ArService {
             .await?
             .ok_or_else(|| AppError::not_found(format!("收款单 {}", payment_id)))?;
         if payment.status != crate::models::status::ar::COLLECTION_CONFIRMED {
-            // 批次 389 P2-2：收款未确认拒绝核销记录 warn 日志
+            //  P2-2：收款未确认拒绝核销记录 warn 日志
             warn!(
                 target: "business_audit",
                 event = "AR_VERIFY_PAYMENT_NOT_CONFIRMED",
@@ -213,7 +213,7 @@ impl ArService {
             )));
         }
         if invoice.customer_id != payment.customer_id {
-            // 批次 389 P2-2：客户不一致拒绝核销记录 warn 日志
+            //  P2-2：客户不一致拒绝核销记录 warn 日志
             warn!(
                 target: "business_audit",
                 event = "AR_VERIFY_CUSTOMER_MISMATCH",
@@ -246,7 +246,7 @@ impl ArService {
         let existing_verified = Self::payment_verified_total(txn, payment_id).await?;
         let available = payment.collection_amount - existing_verified;
         if amount > available {
-            // 批次 389 P2-2：余额不足拒绝核销记录 warn 日志
+            //  P2-2：余额不足拒绝核销记录 warn 日志
             warn!(
                 target: "business_audit",
                 event = "AR_VERIFY_INSUFFICIENT_BALANCE",
@@ -436,7 +436,7 @@ impl ArService {
             .ok_or_else(|| AppError::not_found(format!("核销单 {} 不存在", verification_id)))
     }
 
-    /// 状态门:仅 closed 可取消(批次 389 P2-2 记审计)
+    /// 状态门:仅 closed 可取消( P2-2 记审计)
     fn ensure_reconciliation_cancelable(
         reconciliation: &ar_reconciliation::Model,
         verification_id: i32,

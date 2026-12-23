@@ -1,13 +1,13 @@
 //! rls_dept 冗余部门列 · PostgreSQL 触发器语义活体验证(真库专用通道)
 //!
 //! 背景(假绿盲区):全仓既有"集成测试"跑在 sqlite 手写 DDL 上
-//! (`tests/test_common/mod.rs:12、:23-25` 的 sqlite::memory: 静默回退;
-//! `tests/contract_wave6_crm_pool_owner_test.rs:50-52` 自述"本文件不依赖 PG 专有特性"),
+//! (`tests/test_common/mod.rs、:23-25` 的 sqlite::memory: 静默回退;
+//! `tests/contract_wave6_crm_pool_owner_test.rs` 自述"本文件不依赖 PG 专有特性"),
 //! 而 `CREATE TRIGGER ... EXECUTE FUNCTION` / `UPDATE ... FROM` / `IS DISTINCT FROM`
 //! 均为 PG 专有形态——rls_dept(m_rls_dept_domain)的触发器同步语义从未被任何测试
 //! 真实验证过。本文件三条用例全部显式要求 PostgreSQL:`require_postgres` 在
 //! TEST_DATABASE_URL 缺失/非 PG 时**响亮 panic,绝不静默跳过**(形态复用
-//! `contract_wave5_inspection_result_authority_test.rs:385-399` 的既有实现语义)。
+//! `contract_wave5_inspection_result_authority_test.rs` 的既有实现语义)。
 //!
 //! 执行通道:三条用例标 `#[ignore]`,由 CI 的 **ci-test-rust-ignored** job
 //! (`.github/workflows/ci-cd.yml:1543`;`nextest ... --run-ignored only`,:1641)
@@ -18,11 +18,11 @@
 //!
 //! 断言清单:
 //! 1. 建 user(部门A) + lead(owner=user, department_id=A) → 运行期把 user 改到部门B
-//!    (与 user_service.rs:364 同一列的 UPDATE)→ lead.department_id 变 B;
+//!    (与 user_service.rs 同一列的 UPDATE)→ lead.department_id 变 B;
 //!    同批种入的 customers/crm_opportunity(按 owner_id)、suppliers/sales_orders
 //!    (按 created_by)一并断言,再改回 A 验证双向重算。
 //! 2. 公海跨部门领取:u1(A) 的线索回收进公海(只改 lead_status,归属语义保持原 owner,
-//! 口径)→ u2(B) 经 `claim_lead_ownership`(pool.rs:153,两条领取路径共用的
+//! 口径)→ u2(B) 经 `claim_lead_ownership`(pool.rs,两条领取路径共用的
 //!    唯一归属实现)领取 → owner_id、department_id 同时跟随领取人
 //!    (rls_dept 的 BEFORE UPDATE OF owner_id 触发链首次活体真验)。
 //! 3. 回填可重入:`sql.rs` 常量(与迁移 up() 逐字符同源,经 `#[path]` 直引)连跑两遍,
@@ -50,7 +50,7 @@ use sea_orm::{
 use std::sync::Arc;
 
 // =========================================================
-// 活库夹具(与 contract_wave5_inspection_result_authority_test.rs:385-399 同语义:
+// 活库夹具(与 contract_wave5_inspection_result_authority_test.rs 同语义:
 // 缺变量必须响亮失败;sqlite 回退假绿在本文件是致命错,不是警告)
 // =========================================================
 
@@ -317,7 +317,7 @@ async fn live_user_dept_change_realigns_five_tables() {
         Some(dept_a.id)
     );
 
-    // 运行期换部门(与 user_service.rs:364 同一列的 UPDATE;AFTER 触发器应同事务重算 5 表)
+    // 运行期换部门(与 user_service.rs 同一列的 UPDATE;AFTER 触发器应同事务重算 5 表)
     exec(
         &db,
         &format!(
@@ -426,7 +426,7 @@ async fn live_pool_claim_cross_dept_follows_owner_and_dept() {
         "公海行的 department_id 仍跟随原 owner(回收不改归属,rls_dept/mod.rs:76-77 口径)"
     );
 
-    // 跨部门领取:走两条领取路径共用的唯一归属实现 claim_lead_ownership(pool.rs:153)
+    // 跨部门领取:走两条领取路径共用的唯一归属实现 claim_lead_ownership(pool.rs)
     let svc = CrmService::new(Arc::new(db.clone()));
     let claimed = svc
         .claim_lead_ownership(pooled, u2.id, &u2.username)

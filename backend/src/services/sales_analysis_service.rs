@@ -249,7 +249,7 @@ impl SalesAnalysisService {
 
         let statistics = query
             .order_by(sales_analysis::Column::Id, Order::Desc)
-            // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+            //  P2-A 修复（v5 复审）：page clamp 防 DoS
             .offset((params.page.clamp(1, 1000).saturating_sub(1) * params.page_size) as u64)
             .limit(params.page_size as u64)
             .all(&*self.db)
@@ -891,12 +891,12 @@ impl SalesAnalysisService {
     }
 
     /// 导出销售分析报告
-    /// v11 批次 151 P2-A：接入 ExportParams.format 字段，直接返回 xlsx 字节流；None 或 "xlsx"：返回 xlsx 字节流（规则 3 合规）；"csv"：拒绝（规则 3 禁止 CSV 作为最终交付格式）；其他值：validation 错误
+    ///   P2-A：接入 ExportParams.format 字段，直接返回 xlsx 字节流；None 或 "xlsx"：返回 xlsx 字节流（规则 3 合规）；"csv"：拒绝（规则 3 禁止 CSV 作为最终交付格式）；其他值：validation 错误
     pub async fn export_report(&self, params: ExportParams) -> Result<Vec<u8>, AppError> {
         const EXPORT_LIMIT: u64 = 10000;
         info!("导出销售分析报告，参数：{:?}", params);
 
-        // v11 批次 151 P2-A：接入 format 字段校验
+        //   P2-A：接入 format 字段校验
         let format = params.format.as_deref().unwrap_or("xlsx").to_lowercase();
         match format.as_str() {
             "xlsx" => {}
@@ -919,7 +919,7 @@ impl SalesAnalysisService {
         }
         let records = query.limit(EXPORT_LIMIT).all(&*self.db).await?;
 
-        // v11 批次 151 P2-A：直接构建 xlsx 字节流，消除原 CSV 中间步骤
+        //   P2-A：直接构建 xlsx 字节流，消除原 CSV 中间步骤
         // 表头与原 CSV 保持一致，确保导出字段不丢失
         let headers: Vec<String> = vec![
             "ID".to_string(),

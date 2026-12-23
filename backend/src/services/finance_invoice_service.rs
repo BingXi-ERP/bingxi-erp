@@ -1,10 +1,10 @@
-// 批次 101 v6 复审 P2 修复：approve_invoice 补全状态门，仅 "pending" 状态可审批，
+//  v6 复审 P2 修复：approve_invoice 补全状态门，仅 "pending" 状态可审批，
 // 防止已审批/已核销等状态被重复审批（P2-7）。
 
 use crate::models::finance_invoice::Model as InvoiceModel;
 use crate::models::finance_invoice::{self, ActiveModel, Entity as FinanceInvoice};
 use crate::models::status::finance_invoice as invoice_status;
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
@@ -28,7 +28,7 @@ impl FinanceInvoiceService {
         data_scope: Option<&DataScopeContext>,
     ) -> Result<Vec<InvoiceModel>, AppError> {
         let mut query = FinanceInvoice::find();
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // finance_invoice 表无 department_id，Dept 退化为 Self；
         // finance_invoice.created_by 是 Option<i32>（create_invoice 当前未显式设置，恒为 None，
         // Self 范围将拒绝访问；admin 范围 All 不受影响）。
@@ -56,7 +56,7 @@ impl FinanceInvoiceService {
             .one(self.db.as_ref())
             .await
             .map_err(AppError::from)?;
-        // V15 P0-S01：行级数据权限校验（IDOR 防护）
+        // V15 ：行级数据权限校验（IDOR 防护）
         // finance_invoice 表无 department_id，使用成员归属集合判定；
         // finance_invoice.created_by 当前恒为 None（create_invoice 未显式设置）。
         if let (Some(ctx), Some(inv)) = (data_scope, &invoice) {
@@ -125,7 +125,7 @@ impl FinanceInvoiceService {
 
     pub async fn delete_invoice(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         // P0 8-3 修复：delete 操作补审计日志
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<FinanceInvoice, _>(
             self.db.as_ref(),
             "finance_invoice",
@@ -140,11 +140,11 @@ impl FinanceInvoiceService {
         id: i32,
         user_id: i32,
     ) -> Result<Option<InvoiceModel>, AppError> {
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现状态门无 txn 无 lock，两并发 approve 均基于过期状态写入，
         // 导致状态机被绕过、审计日志缺失。
         //
-        // 批次 101 v6 复审 P2-7 修复：原实现缺少状态门，已审批/已核销/已取消的发票
+        //  v6 复审 P2-7 修复：原实现缺少状态门，已审批/已核销/已取消的发票
         // 仍可被重复审批。新增状态门：仅 "pending" 状态可审批（finance_invoice 状态值
         // 为小写，与 ar_invoice 的大写 "DRAFT" 不同，已通过 grep 确认）。
         let txn = (*self.db).begin().await?;
@@ -169,7 +169,7 @@ impl FinanceInvoiceService {
             active_model.status = Set(invoice_status::APPROVED.to_string());
             active_model.updated_at = Set(Utc::now());
 
-            // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
                 &txn,
                 "auto_audit",
@@ -192,7 +192,7 @@ impl FinanceInvoiceService {
         id: i32,
         user_id: i32,
     ) -> Result<Option<InvoiceModel>, AppError> {
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现状态门无 txn 无 lock，两并发 verify 均基于过期状态写入，
         // 导致状态机被绕过、审计日志缺失。
         let txn = (*self.db).begin().await?;
@@ -208,7 +208,7 @@ impl FinanceInvoiceService {
             active_model.paid_date = Set(Some(Utc::now()));
             active_model.updated_at = Set(Utc::now());
 
-            // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
                 &txn,
                 "auto_audit",

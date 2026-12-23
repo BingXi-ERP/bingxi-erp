@@ -2,7 +2,7 @@
 //!
 //! 提供 CSV/Excel 数据导入导出 API 接口
 //!
-//! 安全说明（漏洞 #8 修复）：
+//! 安全说明（漏洞  修复）：
 //! - CSV / Excel 导入端点对请求体大小有限制（详见 import_export_service::MAX_CSV_BYTES /
 //!   MAX_EXCEL_ROWS / MAX_EXCEL_COLS / MAX_CELL_LEN），防止已认证用户发送超大请求触发
 //!   OOM DoS / 数据库压力 / 服务崩溃。
@@ -53,7 +53,7 @@ pub async fn import_excel(
     auth: AuthContext,
     Json(req): Json<ExcelImportRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
-    // 安全漏洞 #8 修复：DTO 校验失败（行数超过 1 万行）→ 友好错误
+    // 安全漏洞  修复：DTO 校验失败（行数超过 1 万行）→ 友好错误
     req.validate()?;
     // handler 入口早期校验行列数与单元格长度
     validate_excel_data(&req.data)?;
@@ -61,7 +61,7 @@ pub async fn import_excel(
     let service = ImportExportService::new(state.db.clone());
     let template = ImportExportService::get_import_template(&req.import_type)?;
 
-    // 批次 127 v8 复审 P2 修复：导入前创建任务记录（status=running）
+    //  v8 复审 P2 修复：导入前创建任务记录（status=running）
     let task_id = service
         .create_import_task(
             &req.import_type,
@@ -442,7 +442,7 @@ pub async fn list_import_templates(
 pub async fn list_import_tasks(
     State(state): State<AppState>,
 ) -> Result<Json<ApiResponse<Vec<ImportTaskItem>>>, AppError> {
-    // 批次 127 v8 复审 P2 修复：原返回空列表 vec![]，现真实接入数据库查询
+    //  v8 复审 P2 修复：原返回空列表 vec![]，现真实接入数据库查询
     let service = ImportExportService::new(state.db.clone());
     let tasks = service.list_import_tasks().await?;
 

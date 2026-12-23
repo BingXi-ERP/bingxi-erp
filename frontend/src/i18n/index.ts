@@ -19,10 +19,23 @@ export const SUPPORTED_LOCALES: Array<{ code: LocaleCode; name: string; nativeNa
 /* 本地存储 key */
 const STORAGE_KEY = 'bingxi.locale';
 
-/* 从 localStorage 读取首选语言 */
+/* 从 URL 参数 → localStorage → 浏览器语言 读取首选语言 */
 function detectPreferredLocale(): LocaleCode {
   if (typeof window === 'undefined') return 'zh-CN';
+  const pick = (v: string | null): LocaleCode | null =>
+    v === 'zh-CN' || v === 'en-US' || v === 'zh' || v === 'en'
+      ? v.startsWith('en')
+        ? 'en-US'
+        : 'zh-CN'
+      : null;
   try {
+    // URL 显式指定语言优先（?lang= / ?locale=）：便于分享链接、自动化验收直接切换语言。
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = pick(params.get('lang') ?? params.get('locale'));
+    if (fromUrl) {
+      window.localStorage.setItem(STORAGE_KEY, fromUrl);
+      return fromUrl;
+    }
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === 'zh-CN' || stored === 'en-US') {
       return stored as LocaleCode;

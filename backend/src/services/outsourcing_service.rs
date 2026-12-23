@@ -1,6 +1,6 @@
 //! 委外加工物资 Service（facade）
 //!
-//! v14 批次 430：委托加工物资贯通
+//!  ：委托加工物资贯通
 //! 依据：面料行业真实业务调研文档 §5.4 委托加工物资核算 + §5.5 委外织布场景 + §5.7 损耗率标准 + §6.5 委托加工模式
 //!
 //! 真实业务流程（§5.4 三步分录）：
@@ -21,7 +21,7 @@
 //! 复用现有功能（§10.0.1）：
 //! suppliers 表（委外加工厂关联）、production_orders 表（关联生产订单）、dye_batch 表（关联缸号）、products / warehouses 表（物料与仓库）
 //!
-//! 批次 489 D10-2b 拆分：本文件作为 facade，保留纯函数 + Service struct + new 构造函数 + 测试。
+//!  D10-2b 拆分：本文件作为 facade，保留纯函数 + Service struct + new 构造函数 + 测试。
 //! 4 个 Service 的 impl 块迁移至 `outsourcing_ops` 子模块（order / order_item / receipt / voucher）。
 //! DTO struct 迁移至 `outsourcing_ops::types`，本 facade 通过 `pub use` 二次 re-export 保持外部引用路径不变。
 

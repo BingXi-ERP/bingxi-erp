@@ -7,7 +7,7 @@
 //! - 盘点审批流（提交审批 / 审批通过 / 审批驳回）
 //! - 盘点完成（审批后落库实际数量，更新库存）
 //!
-//! v11 批次 143 P1-1：v8 删除的占位 handler 已真实实现，
+//!   P1-1：v8 删除的占位 handler 已真实实现，
 //! 模型 inventory_count / inventory_count_item 已通过迁移对齐 schema。
 
 use crate::models::status::inventory_count as count_status;
@@ -17,16 +17,16 @@ use crate::services::audit_log_service::AuditLogService;
 // 不在此重复手写 ActiveModel（与采购退货/生产入库等 leg 同一写法）
 use crate::services::inventory_stock_query::RecordTransactionArgs;
 use crate::services::inventory_stock_service::InventoryStockService;
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
-// 批次 359 v13 复审 B-P1-2 修复：导入 BusinessEvent 和 EVENT_BUS，
+//   复审 B-P1-2 修复：导入 BusinessEvent 和 EVENT_BUS，
 // 在 approve_count commit 成功后发布 InventoryCountCompleted 事件，
 // 触发差异报告生成等下游订阅方
 use crate::services::event_bus::{BusinessEvent, EVENT_BUS};
-// 批次 260 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
@@ -109,7 +109,7 @@ impl InventoryCountService {
     }
 
     /// 创建盘点单（事务内生成单号 + 主表 + 明细快照）
-    /// 批次 340 v11 复审 P1 修复：移除 `#[allow(clippy::default_constructed_unit_structs)]` 抑制，；SeaORM unit struct `Entity` 直接作为值传递，无需 `::default()` 构造。
+    ///   复审 P1 修复：移除 `#[allow(clippy::default_constructed_unit_structs)]` 抑制，；SeaORM unit struct `Entity` 直接作为值传递，无需 `::default()` 构造。
     pub async fn create_count(&self, req: CreateCountRequest) -> Result<CountDetail, AppError> {
         let txn = (*self.db).begin().await?;
 
@@ -234,7 +234,7 @@ impl InventoryCountService {
     }
 
     /// 查询盘点单列表（分页）
-    /// V15 P0-S01：新增 data_scope 参数，按行级数据权限过滤。；inventory_count 表无 department_id，Dept 范围退化为 Self，使用 created_by（Option<i32>）。
+    /// V15 ：新增 data_scope 参数，按行级数据权限过滤。；inventory_count 表无 department_id，Dept 范围退化为 Self，使用 created_by（Option<i32>）。
     pub async fn list_counts(
         &self,
         page: u64,
@@ -267,7 +267,7 @@ impl InventoryCountService {
         if let Some(no) = count_no {
             query = query.filter(inventory_count::Column::CountNo.contains(&no));
         }
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // inventory_count 表无 department_id，Dept 退化为 Self，使用 created_by（Option<i32>）。
         if let Some(ctx) = data_scope {
             query = apply_data_scope(
@@ -277,7 +277,7 @@ impl InventoryCountService {
                 inventory_count::Column::CreatedBy, // 无 department_id，Dept 退化为 Self，复用 created_by
             );
         }
-        // 批次 260 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(inventory_count::Column::CreatedAt, Order::Desc)
             .into_model::<CountListRow>()
@@ -287,7 +287,7 @@ impl InventoryCountService {
     }
 
     /// 查询盘点单详情
-    /// V15 P0-S01：新增 data_scope 参数，对单资源做 IDOR 校验。；inventory_count 表无 department_id，Dept 范围退化为 Self，使用 created_by（Option<i32>）。
+    /// V15 ：新增 data_scope 参数，对单资源做 IDOR 校验。；inventory_count 表无 department_id，Dept 范围退化为 Self，使用 created_by（Option<i32>）。
     pub async fn get_count(
         &self,
         count_id: i32,

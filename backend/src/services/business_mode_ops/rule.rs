@@ -1,6 +1,6 @@
 //! 业务模式规则 Service impl 子模块（business_mode_ops/rule）
 //!
-//! 批次 489 D10-2b 拆分：从原 `business_mode_service.rs` L1082-1222 迁移。
+//!  D10-2b 拆分：从原 `business_mode_service.rs` L1082-1222 迁移。
 //! 包含 BusinessModeRuleService 的 5 个方法：
 //! - create / update / delete（CRUD）
 //! - get_by_id / list_by_mode（查询）

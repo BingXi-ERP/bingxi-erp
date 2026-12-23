@@ -9,7 +9,7 @@ use crate::models::inventory_reservation::{self, Entity as InventoryReservationE
 use crate::models::status::inventory_reservation as reservation_status;
 use crate::models::status::master_data;
 use crate::models::{product, sales_order, warehouse};
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
@@ -94,7 +94,7 @@ impl InventoryReservationService {
         &self,
         reservation_id: i32,
     ) -> Result<inventory_reservation::Model, AppError> {
-        // P1-8 修复（批次 79 v1 复审）：状态门 + update 移入单一事务，加 lock_exclusive 串行化
+        // P1-8 修复（ v1 复审）：状态门 + update 移入单一事务，加 lock_exclusive 串行化
         // 原实现状态门查询在 self.db 上、update 也在 self.db 上，无事务边界，
         // 并发场景下可能在状态检查通过后、update 前发生状态变更，导致已锁定/已释放预留被重复锁定。
         let txn = (*self.db).begin().await?;
@@ -133,7 +133,7 @@ impl InventoryReservationService {
         &self,
         reservation_id: i32,
     ) -> Result<inventory_reservation::Model, AppError> {
-        // P1-9 修复（批次 79 v1 复审）：状态门 + update 移入单一事务，加 lock_exclusive 串行化
+        // P1-9 修复（ v1 复审）：状态门 + update 移入单一事务，加 lock_exclusive 串行化
         // 原实现状态门查询在 self.db 上、update 也在 self.db 上，无事务边界，
         // 并发场景下可能在状态检查通过后、update 前发生状态变更，导致已释放预留被重复释放。
         let txn = (*self.db).begin().await?;
@@ -170,7 +170,7 @@ impl InventoryReservationService {
     }
 
     /// 获取预留列表
-    /// 批次 263 修复：接入 paginate_with_total 工具函数，修复原 fetch_page(page) 未做；saturating_sub(1) 偏移的 bug（page 为 1-based，fetch_page 接收 0-based，原实现跳过第一页）。；补 clamp(1, 1000) 防 DoS。返回类型 total 从 i64 改为 u64（与项目其他分页函数一致）。
+    ///  修复：接入 paginate_with_total 工具函数，修复原 fetch_page(page) 未做；saturating_sub(1) 偏移的 bug（page 为 1-based，fetch_page 接收 0-based，原实现跳过第一页）。；补 clamp(1, 1000) 防 DoS。返回类型 total 从 i64 改为 u64（与项目其他分页函数一致）。
     pub async fn list_reservations(
         &self,
         page: u64,
@@ -195,7 +195,7 @@ impl InventoryReservationService {
             query = query.filter(inventory_reservation::Column::Status.eq(s));
         }
 
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // inventory_reservation 表无 department_id，Dept 退化为 Self，使用 created_by（Option<i32>）。
         if let Some(ctx) = data_scope {
             query = apply_data_scope(
@@ -213,7 +213,7 @@ impl InventoryReservationService {
     }
 
     /// 查询预留详情
-    /// V15 P0-S02：新增 data_scope 参数，对单资源做 IDOR 校验。；inventory_reservation 表无 department_id，Dept 范围退化为 Self，使用 created_by（Option<i32>）。
+    /// V15 ：新增 data_scope 参数，对单资源做 IDOR 校验。；inventory_reservation 表无 department_id，Dept 范围退化为 Self，使用 created_by（Option<i32>）。
     pub async fn get_reservation(
         &self,
         reservation_id: i32,
@@ -245,7 +245,7 @@ impl InventoryReservationService {
         reservation_id: i32,
         user_id: i32,
     ) -> Result<(), AppError> {
-        // P1-10 修复（批次 79 v1 复审）：状态门 + delete_with_audit 移入单一事务，加 lock_exclusive 串行化
+        // P1-10 修复（ v1 复审）：状态门 + delete_with_audit 移入单一事务，加 lock_exclusive 串行化
         // 原实现状态门查询在 self.db 上、delete_with_audit 也在 self.db 上，无事务边界，
         // 并发场景下可能在状态检查通过后、delete 前发生状态变更，导致已锁定预留被误删。
         let txn = (*self.db).begin().await?;
@@ -267,7 +267,7 @@ impl InventoryReservationService {
         }
 
         // P0 8-3 修复：delete 操作补审计日志
-        // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+        // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             InventoryReservationEntity,
             _,

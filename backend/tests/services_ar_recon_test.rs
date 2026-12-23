@@ -14,7 +14,7 @@ use rust_decimal::Decimal;
 use std::sync::Arc;
 
 /// 对账单状态值（小写，与 recon_ops 业务代码及 status::ar 模块保持一致）
-/// 批次 231 v13 P1-1 修复：status::ar 模块已统一为小写，；此处常量镜像业务代码实际值，用于状态门控与状态机测试。
+///   P1-1 修复：status::ar 模块已统一为小写，；此处常量镜像业务代码实际值，用于状态门控与状态机测试。
 mod recon_status {
     /// 草稿：初始状态，可编辑/删除/发送
     pub const DRAFT: &str = "draft";

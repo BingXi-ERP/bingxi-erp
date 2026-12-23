@@ -108,7 +108,7 @@ const handleSchemeLoaded = (_scheme: SavedScheme) => {
   // 方案加载完成
 };
 
-/// 条件组逻辑切换处理（批次 253：演示 logicChange 事件的真实接入）
+/// 条件组逻辑切换处理（：演示 logicChange 事件的真实接入）
 ///
 /// 父组件可在此处实现自动重新查询或更新筛选预览。
 /// 当前演示：更新筛选结果以反映新的逻辑关系。

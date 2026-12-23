@@ -4,7 +4,7 @@
 
 /**
  * BPM 流程变量值类型
- * FE-P2-1 修复（批次 388 v13 复审）：原 Record<string, unknown> 过于宽泛，
+ * FE-P2-1 修复（  复审）：原 Record<string, unknown> 过于宽泛，
  * 细化为具体的基础类型联合，避免 unknown 导致调用方需要类型断言
  */
 export type BpmVariableValue = string | number | boolean | null;

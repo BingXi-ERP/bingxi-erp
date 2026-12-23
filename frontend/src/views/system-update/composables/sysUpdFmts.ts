@@ -1,6 +1,6 @@
 /**
  * sysUpdFmts.ts - 系统更新格式化工具
- * 任务编号: P14 批 2 I-3 第 1 批（拆分原 system-update/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 system-update/index.vue）
  * 提供任务/备份状态标签与类型映射、文件大小格式化
  * 版本状态映射随版本 tab 移除一并删除；行为完全保持一致（仅结构重构）
  */

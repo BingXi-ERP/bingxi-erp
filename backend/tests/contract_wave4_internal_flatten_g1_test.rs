@@ -162,8 +162,8 @@ const G1_SOURCES: &[(&str, &str)] = &[
 ];
 
 /// (返回 `Result<_, AppError>` 的调用名, 出现于哪些 G1 文件)——
-/// 签名逐一在服务层源码核实（role_permission_service.rs:82/107/196/240/533/552/652、
-/// finance_payment_service.rs:142、report/ds.rs:34/327、report/exp.rs:29、
+/// 签名逐一在服务层源码核实（role_permission_service.rs/107/196/240/533/552/652、
+/// finance_payment_service.rs、report/ds.rs/327、report/exp.rs、
 /// crm/cust.rs 等），任何一处被 `.map_err(|..| AppError::internal(..))`
 /// 重包即根因回潮。
 const APP_ERROR_RETURNING_CALLS: &[(&str, &[&str])] = &[

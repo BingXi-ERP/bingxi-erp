@@ -1,6 +1,6 @@
 //! 用户行为追踪 HTTP 端点
 //!
-//! v11 批次 143 P1-2：真实实现追踪分析功能
+//!   P1-2：真实实现追踪分析功能
 //!
 //! 提供端点：
 //! - `POST /api/v1/erp/analytics/tracking/page-view` — 记录页面访问（持久化）
@@ -28,7 +28,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 
-/// 页面访问记录请求体；v14 中风险安全修复：添加输入长度约束，防止超大 path/字段触发 DoS
+/// 页面访问记录请求体； 中风险安全修复：添加输入长度约束，防止超大 path/字段触发 DoS
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
 pub struct PageViewRequest {
@@ -53,7 +53,7 @@ pub struct PageViewResponse {
     pub success: bool,
 }
 
-/// 用户行为记录请求体；v14 中风险安全修复：添加输入长度约束，防止超大 event_type/event_data 触发 DoS
+/// 用户行为记录请求体； 中风险安全修复：添加输入长度约束，防止超大 event_type/event_data 触发 DoS
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
 pub struct BehaviorRequest {
@@ -98,7 +98,7 @@ pub async fn track_page_view(
     State(state): State<AppState>,
     Json(req): Json<PageViewRequest>,
 ) -> Result<Json<ApiResponse<PageViewResponse>>, AppError> {
-    // v14 中风险安全修复：输入长度校验，防止超大字段触发 DoS
+    //  中风险安全修复：输入长度校验，防止超大字段触发 DoS
     req.validate().map_err(AppError::from)?;
 
     // 缺陷 7.3 修复：未同意 page_view_tracking 时静默跳过持久化
@@ -176,7 +176,7 @@ pub async fn record_behavior(
     State(state): State<AppState>,
     Json(req): Json<BehaviorRequest>,
 ) -> Result<Json<ApiResponse<PageViewResponse>>, AppError> {
-    // v14 中风险安全修复：输入长度校验，防止超大字段触发 DoS
+    //  中风险安全修复：输入长度校验，防止超大字段触发 DoS
     req.validate().map_err(AppError::from)?;
 
     // 缺陷 7.3 修复：未同意 behavior_tracking 时静默跳过持久化

@@ -1,4 +1,4 @@
-//! 批次 190 迁移整合：执行所有未被 Rust 模块引用的 SQL 迁移
+//!  迁移整合：执行所有未被 Rust 模块引用的 SQL 迁移
 //!
 //! 问题背景：
 //! 31 个 SQL 迁移目录（20260616/17/18/0706/0707 系列）从未被 Rust 迁移模块引用，
@@ -266,7 +266,7 @@ COMMENT ON COLUMN "after_sales"."status" IS '状态：opened(已开) / processin
         "20260617000006_create_color_cards",
         r#"-- 色卡仓储管理模块 migration - color_cards 表
 -- 创建时间: 2026-06-17
--- 关联 spec: docs/superpowers/specs/2026-06-16-color-card-design.md §3.2
+-- 关联 spec: .2
 
 -- 色卡主表：色卡基本信息和生命周期状态
 CREATE TABLE IF NOT EXISTS "color_cards" (
@@ -302,7 +302,7 @@ COMMENT ON COLUMN "color_cards"."status" IS '状态：active(在用) / archived(
         "20260617000007_create_color_card_items",
         r#"-- 色卡仓储管理模块 migration - color_card_items 表
 -- 创建时间: 2026-06-17
--- 关联 spec: docs/superpowers/specs/2026-06-16-color-card-design.md §3.3
+-- 关联 spec: .3
 
 -- 色卡明细表：每个色号的色彩空间坐标、配方关联、价格关联
 CREATE TABLE IF NOT EXISTS "color_card_items" (
@@ -354,7 +354,7 @@ COMMENT ON COLUMN "color_card_items"."sequence" IS '色卡中色号的显示顺�
         "20260617000008_create_color_card_borrow_records",
         r#"-- 色卡仓储管理模块 migration - color_card_borrow_records 表
 -- 创建时间: 2026-06-17
--- 关联 spec: docs/superpowers/specs/2026-06-16-color-card-design.md §3.4
+-- 关联 spec: .4
 -- 注意：tenant_id 字段已由 m0028_drop_tenant_columns 迁移删除，此文件保留历史记录用途
 
 -- 色卡借出记录表：跟踪色卡借出/归还/遗失的全生命周期
@@ -725,7 +725,7 @@ COMMENT ON COLUMN "sales_quotations"."status" IS '状态 - DRAFT/SUBMITTED/APPRO
         r#"-- 扩展 product_color_prices 表 - P0-5 面料多色号定价扩展
 -- 添加字段：阶梯价区间、客户等级、季节、客户专属、优先级、审批等
 -- 创建时间: 2026-06-18
--- 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §3.2
+-- 关联 spec: .2
 
 -- 添加 max_quantity 阶梯价区间上限
 ALTER TABLE "product_color_prices"
@@ -812,7 +812,7 @@ COMMENT ON COLUMN "product_color_prices"."approval_status" IS '审批状态：PE
         r#"-- 价格历史表 - P0-5 面料多色号定价扩展
 -- 记录每次调价的变更前/后价格、操作人、原因、审批信息
 -- 创建时间: 2026-06-18
--- 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §3.3
+-- 关联 spec: .3
 
 CREATE TABLE IF NOT EXISTS "color_price_history" (
     "id" BIGSERIAL PRIMARY KEY,
@@ -890,7 +890,7 @@ COMMENT ON COLUMN "sales_quotation_items"."tier_pricing" IS '阶梯价 JSON 数�
         r#"-- 阶梯定价表 - P0-5 面料多色号定价扩展
 -- 数量区间 × 客户等级 → 阶梯价
 -- 创建时间: 2026-06-18
--- 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §3.4
+-- 关联 spec: .4
 
 CREATE TABLE IF NOT EXISTS "color_price_tiers" (
     "id" BIGSERIAL PRIMARY KEY,
@@ -947,7 +947,7 @@ COMMENT ON COLUMN "sales_quotation_terms"."term_type" IS '条款类型 - logisti
         r#"-- 客户专属价表 - P0-5 面料多色号定价扩展
 -- 战略客户 / 大客户协议价（最高优先级）
 -- 创建时间: 2026-06-18
--- 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §3.5
+-- 关联 spec: .5
 
 CREATE TABLE IF NOT EXISTS "customer_color_prices" (
     "id" BIGSERIAL PRIMARY KEY,
@@ -986,7 +986,7 @@ COMMENT ON COLUMN "customer_color_prices"."valid_until" IS '失效日期（NULL 
         r#"-- 季节调价规则表 - P0-5 面料多色号定价扩展
 -- 按季节自动调价（春夏 / 秋冬 / 节日）
 -- 创建时间: 2026-06-18
--- 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §3.6
+-- 关联 spec: .6
 
 CREATE TABLE IF NOT EXISTS "seasonal_price_rules" (
     "id" BIGSERIAL PRIMARY KEY,

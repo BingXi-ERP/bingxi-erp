@@ -9,7 +9,7 @@ export interface FabricInspection {
 
 /**
  * 打卷入库入参：与后端 `RollFabricRequest` 逐字段一致
- * （backend/src/services/fabric_inspection_service.rs:201-209，键名不变）。
+ * （backend/src/services/fabric_inspection_service.rs，键名不变）。
  * 裁定 §3：roll_weight/roll_width/roll_gram_weight 为实测值必填——后端类型虽写作
  * `Option<Decimal>`，但 `#[validate(required)]` + service 入口 `req.validate()` 强制
  * 缺失即 400 VALIDATION_ERROR（外显「打卷入库必须填写××」），故前端不标 `?`。
@@ -90,7 +90,7 @@ export function closeFabricInspection(id: number) {
 
 /**
  * 打卷入库（graded → rolled，生成 inventory_piece 染色匹）：后端 roll_fabric
- * 返回更新后的验布记录（InspectionModel，backend/src/services/fabric_inspection_service.rs:552-579）。
+ * 返回更新后的验布记录（InspectionModel，backend/src/services/fabric_inspection_service.rs）。
  * 三实测值必填口径见 RollFabricPayload；提交前必须先过对话框校验（rules 与后端 DTO 同口径）。
  */
 export function addFabricRoll(id: number, data: RollFabricPayload) {

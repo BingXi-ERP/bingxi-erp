@@ -1,6 +1,6 @@
 <!--
   StatCards.vue - 库存统计卡片组
-  任务编号: P14 批 2 I-3 第 8 批
+  任务编号: P14 批 2 I-3 
   拆分原 inventory/index.vue 的 4 统计卡片
 -->
 <template>

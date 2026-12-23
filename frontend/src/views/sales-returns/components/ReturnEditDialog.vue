@@ -1,6 +1,6 @@
 <!--
   ReturnEditDialog.vue - 销售退货新建/编辑对话框
-  任务编号: P14 批 2 I-3 第 7 批
+  任务编号: P14 批 2 I-3 
   拆分原 sales-returns/index.vue 的新建/编辑对话框部分
   内部维护 local formData，通过 props.initialData 同步初始值
   行为完全保持一致（仅结构重构）
@@ -281,7 +281,7 @@ import {
 } from '@/utils/number-input';
 import { getWarehouseList, type Warehouse } from '@/api/warehouse';
 import { logAuxLoadFailure } from '@/utils/logger';
-// v11 批次 174 P2-1 修复：从 useSr 导入具体类型替代 any
+//   P2-1 修复：从 useSr 导入具体类型替代 any
 import {
   type ReturnFormItem,
   type ReturnForm,
@@ -317,12 +317,12 @@ const emit = defineEmits<{
 const formRef = ref<FormInstance>();
 
 // 浅拷贝 props.formData 到 local（避免直接修改 prop）
-// v11 批次 174 P2-1 修复：reactive<any>({}) 改为 reactive<Partial<ReturnForm>>({})
+//   P2-1 修复：reactive<any>({}) 改为 reactive<Partial<ReturnForm>>({})
 const localFormData = reactive<Partial<ReturnForm>>({});
 watch(
   () => props.formData,
   newVal => {
-    // v11 批次 174 P2-1 修复：使用 keyof ReturnForm 断言避免 string 索引错误
+    //   P2-1 修复：使用 keyof ReturnForm 断言避免 string 索引错误
     Object.keys(localFormData).forEach(k => {
       delete (localFormData as Record<string, unknown>)[k];
     });

@@ -3,7 +3,7 @@ import { logger } from '@/utils/logger';
 /**
  * 财务分析对象（financial_indicators / 报告复用同表）状态词表。
  *
- * 事实来源：`backend/src/models/status/general.rs:52` 的 `master_data` 模块——
+ * 事实来源：`backend/models/src/status/general.rs` 的 `master_data` 模块——
  * 小写 active/inactive/pending/approved/draft/retired/archived/rejected；
  * 指标/报告创建时 service 写 `master_data::ACTIVE`（= 小写 `active`，见
  * `services/financial_analysis_service.rs` 的 create_indicator）。

@@ -14,7 +14,7 @@ use serde::Deserialize;
 use tracing::info;
 use validator::Validate;
 
-// 批次 98 P2-B 修复（v5 复审）：本地 validate_amount_range 已抽取到 utils::validator 模块，
+//  P2-B 修复（v5 复审）：本地 validate_amount_range 已抽取到 utils::validator 模块，
 // 统一追加 round_dp(2) 精度校验。#[validate(custom)] 引用改为 crate::utils::validator::validate_amount_range。
 
 /// 资金账户查询参数 DTO
@@ -41,7 +41,7 @@ pub struct CreateFundAccountRequest {
 }
 
 /// 存款/取款请求 DTO
-/// 批次 31 v7 P1-6 修复：添加 Validate + 字段验证
+///  v7 P1-6 修复：添加 Validate + 字段验证
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
 pub struct FundTransactionRequest {
@@ -52,7 +52,7 @@ pub struct FundTransactionRequest {
 }
 
 /// 冻结资金请求 DTO
-/// 批次 31 v7 P1-6 修复：添加 Validate + 字段验证
+///  v7 P1-6 修复：添加 Validate + 字段验证
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
 pub struct FreezeFundsRequest {
@@ -324,7 +324,7 @@ pub async fn list_transfer_records(
             params.from_account_id,
             params.to_account_id,
             params.status,
-            params.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+            params.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
             params.page_size.unwrap_or(20).clamp(1, 100),
             Some(&data_scope_ctx),
         )

@@ -3,8 +3,8 @@
 //! 缺陷事实：`/api/v1/erp/inventory/pieces`（四维选匹）与
 //! `/api/v1/erp/inventory/pieces/{id}/print`（成品布入库标签）的权限键是
 //! `pieces:read` / `pieces:print`（`middleware/permission.rs::extract_resource_info`
-//! 对模块前缀 inventory 取 segment4，`utils/path_utils.rs:102-117` 默认分支），
-//! 而 `matches_permission`（`permission.rs:601-610`）按资源段**精确**匹配
+//! 对模块前缀 inventory 取 segment4，`utils/path_utils.rs` 默认分支），
+//! 而 `matches_permission`（`permission.rs`）按资源段**精确**匹配
 //! （只有 `*` 通配可覆盖）⇒ 该资源既不在 `PERMISSION_RESOURCES`、也没有任何角色被授予时，
 //! 除 admin 外所有人访问匹号端点一律 403，本波交付的「发货匹号选择器」「成品布标签」
 //! 对仓管/验布员/销售实际不可用；CI e2e 用 admin 登录，测不到（假绿家族）。
@@ -212,7 +212,7 @@ fn matrix_roles_with(matrix_code: &str, action: &str) -> Vec<String> {
 /// 依据 m0069 文件头「角色码同时覆盖后端矩阵码与 e2e/部署侧别名码（salesperson/
 /// warehouse_manager）」：CI/部署库由 SEED_ROLES 建 `salesperson` 而非矩阵码
 /// sales_rep，故 ② 的 read 面比 ① 多这一个码属在册口径。文件头同句把
-/// warehouse_manager 也称为"别名码"，但它实为 init 播种的真角色（role.rs:179-184，
+/// warehouse_manager 也称为"别名码"，但它实为 init 播种的真角色（role.rs，
 /// is_system=true），本批已按裁定进矩阵，不再享受别名豁免。
 /// 别名码是否继续承载 read、`warehouse`/`qc_manager` 等其余别名是否给重打权，
 /// 均属待用户裁定项——本测只钉现状（② 在场且 ① 不双写），不预先放宽也不预先收紧。
@@ -540,7 +540,7 @@ fn migration_is_registered_in_production_domain_chain() {
 ///
 /// 现状如实挂账（不许为凑三通道相等写一条现在必然红的断言，也不许为让断言成立删人）：
 /// `fabric_inspector` 在通道①② 两条后端通道均持有 pieces:read/pieces:print，但
-/// e2e 的 `SEED_ROLES`（global-setup.ts:391-429）**根本不建该角色码**，
+/// e2e 的 `SEED_ROLES`（global-setup.ts）**根本不建该角色码**，
 /// ensureRoleUsers 无从补建 ⇒ 验布打卷岗在 CI 无任何运行期覆盖，属已知待决项
 /// （是否将 fabric_inspector 纳入 SEED_ROLES 由用户裁定——新增角色会改变角色
 /// 矩阵分片集合与既有基线，不在本批处理；见任务看板）。因此本测只钉子集关系，
@@ -605,26 +605,22 @@ fn e2e_seed_pieces_roles_are_subset_of_backend_channels() {
 
 /// 黑名单对照靶子用途锁：例外的存在必须同时被 init 矩阵、e2e SEED 与 33b 用例三方消费，
 /// 且不得扩散到其它角色——防"以例外为名把越权面放大"或"例外单方面消失导致 33b 假绿"。
+// 33b-role-blacklist.spec.ts 已随 E2E 精简下线（2026-12-22），原「三方通道锁」判据
+// 失去消费方；矩阵与 SEED 侧的靶子范围断言保留，spec 侧断言随文件删除一并失效。
 #[test]
-fn blacklist_print_probe_is_scoped_and_consumed() {
-    let spec_src =
-        include_str!("../../frontend/e2e/flow/33b-role-blacklist.spec.ts").replace('\r', "");
+fn blacklist_print_probe_is_scoped() {
     let matrix_print = matrix_roles_with(&code_only(&matrix_src()), "print");
     let seed_print = e2e_seed_roles_with("'pieces:print'");
     for role in PRINT_BLACKLIST_PROBE_ROLES {
         assert!(
             matrix_print.iter().any(|r| r == role),
-            "黑名单对照靶子 {role} 不在 init 矩阵中：33b 持码负例会退化成无码 403 假绿"
+            "黑名单对照靶子 {role} 不在 init 矩阵中"
         );
         assert!(
             seed_print.iter().any(|r| r == role),
-            "黑名单对照靶子 {role} 不在 e2e SEED 补授映射中：CI 库不会真实持有打印键"
+            "黑名单对照靶子 {role} 不在 e2e SEED 补授映射中"
         );
     }
-    assert!(
-        spec_src.contains("黑名单") && spec_src.contains("pieces"),
-        "33b 用例不再消费打印黑名单靶子：例外失去用途，必须从三通道判据中移除"
-    );
     let extras = matrix_print
         .iter()
         .filter(|r| !PRINT_BLACKLIST_PROBE_ROLES.contains(&r.as_str()))

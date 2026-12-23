@@ -25,9 +25,9 @@ pub async fn list_purchase_returns(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = PurchaseReturnService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
-    let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = params.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
     let (returns, total) = service
         .list_returns(
@@ -54,7 +54,7 @@ pub async fn get_purchase_return(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = PurchaseReturnService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
     let return_order = service.get_return(id, Some(&data_scope_ctx)).await?;
 
@@ -91,7 +91,7 @@ pub async fn update_purchase_return(
     Json(req): Json<UpdatePurchaseReturnRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = PurchaseReturnService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_return + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_return + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_return(id, Some(&data_scope_ctx)).await?;
 
@@ -183,7 +183,7 @@ pub async fn reject_purchase_return(
     }
     if let Some(ref event_service) = state.event_notification_service {
         if let Some(created_by) = return_order.created_by {
-            // 批次 114 P1-6：通知发送失败改 warn 日志（原 `let _ =` 静默吞错）
+            //  P1-6：通知发送失败改 warn 日志（原 `let _ =` 静默吞错）
             if let Err(e) = event_service
                 .notify_approval_result(
                     created_by,
@@ -213,10 +213,10 @@ pub async fn delete_purchase_return(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = PurchaseReturnService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——删除前先校验资源归属（复用 P0-S01 的 get_return + data_scope_ctx）
+    // V15 ：IDOR 防护——删除前先校验资源归属（复用  的 get_return + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_return(id, Some(&data_scope_ctx)).await?;
-    // 批次 101 v6 复审 P2-4：透传操作人 user_id 用于审计日志
+    //  v6 复审 P2-4：透传操作人 user_id 用于审计日志
     service.delete(id, auth.user_id).await?;
     Ok(Json(ApiResponse::success_with_message(
         (),
@@ -290,7 +290,7 @@ pub async fn create_purchase_return_item(
     Json(req): Json<CreateReturnItemRequest>,
 ) -> Result<Json<ApiResponse<crate::models::purchase_return_item::Model>>, AppError> {
     let service = PurchaseReturnService::new(state.db.clone());
-    // 批次 101 v6 复审 P2-5：透传操作人 user_id 给 update_return_totals 用于审计日志
+    //  v6 复审 P2-5：透传操作人 user_id 给 update_return_totals 用于审计日志
     let item = service.create_item(id, req, auth.user_id).await?;
     Ok(Json(ApiResponse::success(item)))
 }
@@ -302,7 +302,7 @@ pub async fn update_purchase_return_item(
     Json(req): Json<UpdateReturnItemRequest>,
 ) -> Result<Json<ApiResponse<crate::models::purchase_return_item::Model>>, AppError> {
     let service = PurchaseReturnService::new(state.db.clone());
-    // 批次 101 v6 复审 P2-3：透传操作人 user_id 用于审计日志
+    //  v6 复审 P2-3：透传操作人 user_id 用于审计日志
     let item = service.update_item(item_id, req, auth.user_id).await?;
     Ok(Json(ApiResponse::success(item)))
 }
@@ -313,7 +313,7 @@ pub async fn delete_purchase_return_item(
     Path((_id, item_id)): Path<(i32, i32)>,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = PurchaseReturnService::new(state.db.clone());
-    // 批次 101 v6 复审 P2-5：透传操作人 user_id 给 update_return_totals 用于审计日志
+    //  v6 复审 P2-5：透传操作人 user_id 给 update_return_totals 用于审计日志
     service.delete_item(item_id, auth.user_id).await?;
     Ok(Json(ApiResponse::success(())))
 }

@@ -1,5 +1,5 @@
 // Dashboard 主业务 composable
-// 拆分自 Dashboard.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 Dashboard.vue（P14 批 2 I-3 ）
 // 业务领域：仪表板（overview + 2 图表数据 + 日期范围 + 趋势天数）
 // 行为完全保持一致（仅结构重构）
 import { reactive, ref, watch } from 'vue';
@@ -63,7 +63,7 @@ export const useDb = () => {
       trendData.value = salesRes.data?.daily_sales ?? [];
       categoryDistribution.value = inventoryRes.data?.by_category ?? [];
     } catch (error: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
       logAuxLoadFailure('获取图表数据失败:', error);
       trendData.value = [];
       categoryDistribution.value = [];

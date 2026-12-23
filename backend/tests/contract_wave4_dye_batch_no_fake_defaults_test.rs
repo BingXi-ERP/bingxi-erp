@@ -2,11 +2,11 @@
 //!
 //! 锁定的契约（file:line 以现行工作树为准）：
 //! - `backend/src/handlers/dye_batch_handler.rs::resolve_dye_color_identity`
-//!   白坯/染色身份归一唯一入口，口径与 `services/inv/fabric_class.rs:25-65`（全仓唯一
+//!   白坯/染色身份归一唯一入口，口径与 `services/inv/fabric_class.rs`（全仓唯一
 //!   白坯/染色判定）同型：色号空=白坯 ⇒ color_code/color_name/dye_lot_no 按"NOT NULL 列
-//!   空串表达白坯"的真实空值口径落库（`handlers/inventory_stock_handler_dto.rs:19` 同源）；
+//!   空串表达白坯"的真实空值口径落库（`handlers/inventory_stock_handler_dto.rs` 同源）；
 //!   色号非空=染色布 ⇒ dye_lot_no 必填、color_code/color_name 由色卡档案
-//!   （color_card_items，查询形态同 `services/color_card_scan_service.rs:71-82`）反查派生。
+//!   （color_card_items，查询形态同 `services/color_card_scan_service.rs`）反查派生。
 //! - 禁绝三处造假默认值：色号缺失不得写 "TEST"/"测试色号"、染色批号不得写 "DEFAULT"。
 //! - 前端染色缸号新建表单宿主（同域多入口唯一化后由 /fabric 下的 Tab 迁到独立功能页）：
 //!   不得出现幽灵字段 actual_quantity（dye_batch 域全仓无此列）；新建表单真实采集

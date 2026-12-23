@@ -2,7 +2,7 @@
 # 单独收集 Rust 覆盖率。
 #
 # 为什么从 ci-cd.yml 搬出来：这个 job 要做一次插桩编译，并把 10 个分区已经跑完的同一套
-# nextest 再执行一遍（run 4858 实测 52.8min）。它留在主轮里既不产出判定结论（步骤名自陈
+# nextest 再执行一遍（ 实测 52.8min）。它留在主轮里既不产出判定结论（步骤名自陈
 # "信息性收集（不阻塞 CI）"），又与那 82 个 job 抢同一份 runner 并发额度、把整轮墙钟的尾巴
 # 拉长。搬出后覆盖率只在每日定时与手工触发时收集：PR 轮不再为它付机时，
 # 合并门也不再被一个观测项卡住。主干 push 已不是本 workflow 的触发事件（合并 PR 不自动跑主线）。
@@ -66,7 +66,7 @@ jobs:
   #   · 工具链与缓存统一走 ./.github/actions/setup-rust（rustup-/cargo- 与主 CI 同 key，
   #     registry 依赖与 ~/.rustup 不再各自维护一套缓存）；
   #   · sccache: 'false' —— 插桩编译的 RUSTFLAGS 与普通编译不同，sccache 命中不了，
-  #     开着只会白装白占内存（插桩编译内存峰值更高，配 mem_per_unit_gb: '7'）；
+  #     开着只会白装白占内存（插桩编译内存峰值更高，配 mem_per_unit_gb: '5'（swap 计入后 4 路））；
   #   · taiki-e/install-action 固定到与 setup-rust 同一版本 v2.56.0（原来是浮动 @v2）。
   # ==============================================================================
   ci-coverage-rust:
@@ -98,13 +98,36 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Setup Rust（llvm-tools-preview + 系统依赖含 postgresql-client）
+        id: rust-setup
         uses: ./.github/actions/setup-rust
         with:
           components: llvm-tools-preview
           system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
           sccache: 'false'
-          # 覆盖率跑 cargo llvm-cov nextest 重编译+插桩，内存峰值高，用 7GB/单元（16GB→1 安全）
-          mem_per_unit_gb: '7'
+          # llvm-cov 插桩全量重编译内存峰值高；多编译 job 并发时 4 路全局过载，统一限 2 路。
+          mem_per_unit_gb: '5'
+          max_jobs: '2'
+
+      - name: 启用 16GB swap（插桩编译多路并行峰值兜底）
+        # llvm-cov 插桩是全量重编译（-C instrument-coverage 改变编译产物指纹，缓存全失效），
+        # 与 ci-build-test-artifacts 同级的内存重负载。16GB swap 计入 setup-rust 并行度探测
+        # （50% 折算，7GB/单元 → 3 路），吸收多路编译的短时峰值防 OOM/runner 失联。
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END{print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
+            exit 0
+          fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+          swapon --show
 
       - name: 安装 cargo-llvm-cov 与 cargo-nextest
         # 固定到与 ./.github/actions/setup-rust 内 sccache 安装同一版本（原为浮动 @v2）
@@ -149,6 +172,8 @@ jobs:
         # 合并出 cobertura"；编译走 setup-rust 恢复的 registry/工具链缓存，但插桩产物
         # 落在独立的插桩 target 目录，不会污染其它 job 复用的普通 target 缓存。
         # --no-fail-fast 确保全部跑完，信息性收集覆盖率，不阻塞 CI
+        env:
+          CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
         run: |
           mkdir -p reports coverage
           set +e

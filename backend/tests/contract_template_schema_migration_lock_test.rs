@@ -29,7 +29,7 @@ use std::path::PathBuf;
 /// 承载八组词表常量的迁移域原文（域名与台账名同源，改名即红）。
 const MIGRATION_REL: &str = "migration/src/domain/contract_template_schema/mod.rs";
 /// 应用侧权威词表原文。
-const VOCAB_REL: &str = "src/models/status/contract_template.rs";
+const VOCAB_REL: &str = "models/src/status/contract_template.rs";
 
 fn read(rel: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(rel);

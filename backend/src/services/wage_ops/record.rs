@@ -162,7 +162,7 @@ impl WageRecordService {
     }
 
     /// 确认工资（draft → confirmed）
-    /// V15 Batch04-P1-3：确认时生成"应付工资"凭证并发布 WageConfirmed 事件
+    /// V15 -P1-3：确认时生成"应付工资"凭证并发布 WageConfirmed 事件
     pub async fn confirm(&self, id: i32, confirmed_by: i32) -> Result<RecordModel, AppError> {
         // P2 TOCTOU 修复：状态门读 + 状态写入同事务并经 lock_exclusive 串行化，并发双
         // confirm 仅首方能通过 draft 门；凭证/事件副作用保留原「状态写入后、独立连接、
@@ -200,7 +200,7 @@ impl WageRecordService {
         let updated = active.update(&txn).await?;
         txn.commit().await?;
 
-        // V15 Batch04-P1-3：生成"应付工资"凭证（借：生产成本-直接人工，贷：应付职工薪酬）
+        // V15 -P1-3：生成"应付工资"凭证（借：生产成本-直接人工，贷：应付职工薪酬）
         if let Err(e) = self
             .create_wage_confirm_voucher(&updated, confirmed_by)
             .await
@@ -208,7 +208,7 @@ impl WageRecordService {
             tracing::warn!(wage_record_id = updated.id, "工资确认凭证生成失败：{}", e);
         }
 
-        // V15 Batch04-P1-3：发布 WageConfirmed 事件，供成本核算服务监听并归集 direct_labor
+        // V15 -P1-3：发布 WageConfirmed 事件，供成本核算服务监听并归集 direct_labor
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::WageConfirmed {
                 wage_record_id: updated.id,
@@ -223,7 +223,7 @@ impl WageRecordService {
     }
 
     /// 发放工资（confirmed → paid）
-    /// V15 Batch04-P1-3：发放时生成"工资发放"凭证并发布 WagePaid 事件
+    /// V15 -P1-3：发放时生成"工资发放"凭证并发布 WagePaid 事件
     /// P2 TOCTOU 修复：状态门读 + 状态写入同事务并经 lock_exclusive 串行化；凭证副作用
     /// 保留原「状态写入后、独立连接、非阻断（失败落死信补偿）」语义。
     pub async fn pay(&self, id: i32, paid_by: i32) -> Result<RecordModel, AppError> {
@@ -248,7 +248,7 @@ impl WageRecordService {
         let updated = active.update(&txn).await?;
         txn.commit().await?;
 
-        // V15 Batch04-P1-3：生成"工资发放"凭证（借：应付职工薪酬，贷：银行存款/现金）
+        // V15 -P1-3：生成"工资发放"凭证（借：应付职工薪酬，贷：银行存款/现金）
         // 非阻断：失败落 event_dead_letters 死信补偿记录等待补生成
         if let Err(e) = self.create_wage_pay_voucher(&updated, paid_by).await {
             tracing::error!(
@@ -268,7 +268,7 @@ impl WageRecordService {
                 .await;
         }
 
-        // V15 Batch04-P1-3：发布 WagePaid 事件
+        // V15 -P1-3：发布 WagePaid 事件
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::WagePaid {
                 wage_record_id: updated.id,
@@ -282,7 +282,7 @@ impl WageRecordService {
         Ok(updated)
     }
 
-    /// V15 Batch04-P1-3：生成工资确认凭证（借：生产成本-直接人工，贷：应付职工薪酬）
+    /// V15 -P1-3：生成工资确认凭证（借：生产成本-直接人工，贷：应付职工薪酬）
     async fn create_wage_confirm_voucher(
         &self,
         record: &RecordModel,
@@ -355,7 +355,7 @@ impl WageRecordService {
         Ok(())
     }
 
-    /// V15 Batch04-P1-3：生成工资发放凭证（借：应付职工薪酬，贷：银行存款）
+    /// V15 -P1-3：生成工资发放凭证（借：应付职工薪酬，贷：银行存款）
     async fn create_wage_pay_voucher(
         &self,
         record: &RecordModel,

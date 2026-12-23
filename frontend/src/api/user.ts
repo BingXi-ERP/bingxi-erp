@@ -46,7 +46,7 @@ export interface ChangePasswordRequest {
 
 /**
  * GET /users 查询参数。对应后端 user_handler::ListUsersParams
- * （backend/src/handlers/user_handler.rs:402），无 rename_all → snake_case，全 Option → 可选。
+ * （backend/src/handlers/user_handler.rs），无 rename_all → snake_case，全 Option → 可选。
  * status 为数字（Option<i8>，1=启用 0=停用），非字符串。
  */
 export interface UserListParams {

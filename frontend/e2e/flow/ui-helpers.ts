@@ -80,7 +80,7 @@ type UiField =
 export async function safeGoto(page: Page, path: string): Promise<void> {
   const url = `${BASE_URL}${path}`;
   // 整体 45s 上限：goto 自身 30s，防止 Vite 504 重试循环 + 页内 evaluate
-  // 挂起拖垮整个 ensure（run 34041167918 exit 124 根因链）
+  // 挂起拖垮整个 ensure（1167918 exit 124 根因链）
   return Promise.race([safeGotoInner(page, url), timeoutReject(path, 45_000)]);
 }
 
@@ -744,12 +744,12 @@ export async function createColorCardUI(page: Page): Promise<number | undefined>
 
 /** 创建染色批次 */
 export async function createDyeBatchUI(page: Page): Promise<number | undefined> {
-  // 表单契约（views/dye-batch/index.vue:247-326 + formRules:415-439，如实对齐现状，不改必填口径）：
+  // 表单契约（views/dye-batch/index.vue + formRules:415-439，如实对齐现状，不改必填口径）：
   // - 批次号 batch_no：必填（blur）
   // - 「产品」下拉实为**坯布选择器**（prop=greige_fabric_id，选项源 GET /production/greige-fabrics，
-  //   index.vue:259-271 + 392-393）：必填（change）——列表为空时无选项可选，UI 路径必红；
-  // - 色号 color_no：自由文本；色号非空 ⇒ 缸号 dye_lot_no 必填（index.vue:421-432 validator）；
-  //   且后端创建时强制反查色卡档案（dye_batch_handler.rs:204-254 resolve_dye_color_identity：
+  //   index.vue + 392-393）：必填（change）——列表为空时无选项可选，UI 路径必红；
+  // - 色号 color_no：自由文本；色号非空 ⇒ 缸号 dye_lot_no 必填（index.vue validator）；
+  //   且后端创建时强制反查色卡档案（dye_batch_handler.rs resolve_dye_color_identity：
   //   color_no 必须在 color_card_items.color_code 恰好命中一条），任意串必 400；
   // - 染色日期 / 数量：必填。
   // 本函数仅供「染色批次表单 UI 创建」专项用例复用；通用种子不再走此 UI 路径
@@ -900,7 +900,7 @@ export async function readFirstEntityId(
   }
   // 页面路径未命中列表响应（页面懒加载/tab 未激活/页面不发该请求）时，
   // 直接用 API 查询：避免误判"实体不存在"而反复走 120s UI 创建超时
-  // （run 34019751699 shard-13：dye-batch 查找失败导致每个测试都消耗 120s+20s）
+  // （9751699 shard-13：dye-batch 查找失败导致每个测试都消耗 120s+20s）
   const resp = await page.request.get(listApiPath, {
     headers: { 'X-Requested-With': 'XMLHttpRequest' },
   });
@@ -1294,7 +1294,7 @@ export async function uiImportUpload(
 /**
  * 表格行 DOM 形态：
  * - 'standard'：Element Plus `<el-table>`，行类名 `.el-table__row`，单元格 `td`
- *   （如 occupational-health 危害监测表 index.vue:38）。
+ *   （如 occupational-health 危害监测表 index.vue）。
  * - 'virtual'：`<el-table-v2>`（本仓 components/V2Table 包装），行类名 `.el-table-v2__row`、
  *   单元格 `.el-table-v2__row-cell`（如 sales-contract 列表 SalesContractTable.vue 已迁移）。
  * 两形态行类名互不通用：`.el-table__row` 对虚拟表恒空（N4/S6 直接来源）。
@@ -1430,7 +1430,7 @@ export async function findTableRow(
  * 「目标行 → 该行行内操作元素」跨 fixed 层定位（68-03 根因修复，findTableRow 的点击面对端）。
  *
  * 为什么不能直接在 findTableRow 返回的行上找按钮：el-table-v2 对 fixed:'right' 操作列
- *（如 SalesContractTable.vue:176-183 的 __actions__ 列）**拆层渲染**——主表层行永远不含
+ *（如 SalesContractTable.vue 的 __actions__ 列）**拆层渲染**——主表层行永远不含
  * 操作单元格，按钮在 `.el-table-v2__right`（或 left）独立覆盖层的同数据行里；行文本命中
  * 的恰是没按钮的主表行 ⇒ 行内作用域选择器恒 0 命中、30s 超时（68-03），或被 try/catch 吞掉
  * 成为系统性假绿（uiDeleteRow 旧实现）。
@@ -1795,7 +1795,7 @@ export function escRe(s: string): string {
  * @param labelText form-item 的 label 全文（非子串、非正则；内部自动 escRe 锚定行首尾）
  */
 export function formItemByExactLabel(root: Locator | Page, labelText: string): Locator {
-  // 真根因(#4657 证伪"星号说"后定位,Playwright filter({has}) 语义):
+  // 真根因( 证伪"星号说"后定位,Playwright filter({has}) 语义):
   // 内层 `has` locator 的 **selector** 会被再嵌到候选元素内部匹配。若内层写成
   // `root.locator('.el-form-item__label')`(root 携带 `.el-dialog`/form 段),就变成
   // "在单个 form-item 内部再找一个 .el-dialog" → 永远零命中 → 上层 .el-select__wrapper
@@ -2142,7 +2142,7 @@ export async function pickTreeNode(
  * 兼容 el-select 与 el-select-v2：disabled 标记节点在不同组件不一致——
  *   优先读容器 aria-disabled；否则读容器 / 内层 __wrapper 的 is-disabled 类。
  * 定位不到（容器不存在 / form-item 命不中）→ getAttribute 自然超时抛错（契约第 3 条），
- * **绝不** `.catch(()=>false)` 把「找不到」吞成「未禁用」（既往 #17 假红根因：只读根元素
+ * **绝不** `.catch(()=>false)` 把「找不到」吞成「未禁用」（既往  假红根因：只读根元素
  * class 找 is-disabled，而 EP 实际把 disabled 标在 aria-disabled / __wrapper 上）。
  *
  * @param root      作用域
@@ -2170,7 +2170,7 @@ export async function isFieldDisabled(
 /**
  * 读某表单项真 input 当前值（如只读回显「供应商品编码」）。
  * 以 root 作用域 + 精确 label 命中真 input；inputValue 定位失败即超时抛错，
- * **绝不** `.catch(()=>'')` 把定位失败吞成空串（#18 假红根因之一）。
+ * **绝不** `.catch(()=>'')` 把定位失败吞成空串（ 假红根因之一）。
  */
 export async function getFieldValue(
   root: Locator | Page,

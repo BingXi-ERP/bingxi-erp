@@ -1,7 +1,7 @@
 // security 业务流程 composable
-// 拆分自 security/index.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 security/index.vue（P14 批 2 I-3 ）
 // 业务领域：登录安全（解锁账户 + 导出日志 + 查询）
-// 批次 282：移除 handleSizeChange/handleCurrentChange（useTableApi watch 自动处理分页）
+// ：移除 handleSizeChange/handleCurrentChange（useTableApi watch 自动处理分页）
 import { ElMessageBox } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
@@ -14,8 +14,8 @@ import {
 } from '@/api/security';
 import { logger } from '@/utils/logger';
 
-// v11 批次 181 P2-1 修复：定义 SecContext 接口替代 any
-// 批次 282：适配 useTableApi（page 独立 ref，queryParams 为 Record<string, unknown>）
+//   P2-1 修复：定义 SecContext 接口替代 any
+// ：适配 useTableApi（page 独立 ref，queryParams 为 Record<string, unknown>）
 interface SecContext {
   page: number;
   queryParams: Record<string, unknown>;
@@ -29,7 +29,7 @@ interface SecContext {
 export const useSecProc = () => {
   const { t } = useI18n({ useScope: 'global' });
 
-  // 查询：重置页码 + 拉取日志（批次 282：page 独立 ref，refresh 别名 getLoginLogs）
+  // 查询：重置页码 + 拉取日志（：page 独立 ref，refresh 别名 getLoginLogs）
   const handleQuery = (sec: SecContext) => {
     sec.page = 1;
     sec.getLoginLogs();

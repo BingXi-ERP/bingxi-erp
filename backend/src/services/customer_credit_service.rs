@@ -68,7 +68,7 @@ pub struct CreditQueryParams {
     pub page_size: i64,
 }
 
-/// 创建/更新信用评级请求（批次 414 技术债务修复：credit_limit 改为 Option<Decimal>，；区分"未提供"（None，更新时保持原值）与"显式置 0"（Some(0)）两种语义。）
+/// 创建/更新信用评级请求（ 技术债务修复：credit_limit 改为 Option<Decimal>，；区分"未提供"（None，更新时保持原值）与"显式置 0"（Some(0)）两种语义。）
 #[derive(Debug, Clone)]
 pub struct CreditRatingRequest {
     pub customer_id: i32,
@@ -100,7 +100,7 @@ impl CustomerCreditService {
     }
 
     /// 分页页码安全约束（防 DoS）
-    /// 批次 409 提取：原 get_list 方法内联的 page.clamp(1, 1000) 逻辑，；提取为独立纯函数便于单元测试。；页码 < 1 → 1；页码 > 1000 → 1000；其他 → 原值
+    ///  提取：原 get_list 方法内联的 page.clamp(1, 1000) 逻辑，；提取为独立纯函数便于单元测试。；页码 < 1 → 1；页码 > 1000 → 1000；其他 → 原值
     pub fn clamp_page(page: i64) -> i64 {
         page.clamp(1, 1000)
     }

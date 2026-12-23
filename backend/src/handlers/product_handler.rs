@@ -12,7 +12,7 @@ use crate::middleware::auth_context::AuthContext;
 use crate::models::product;
 use crate::models::product_category;
 use crate::models::product_color;
-// 批次 213 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::services::product_service::{CreateProductArgs, ProductService, UpdateProductArgs};
 use crate::utils::admin_checker;
@@ -223,7 +223,7 @@ pub struct ExportProductsQuery {
 /// 获取产品列表
 use crate::utils::field_mask::mask_sensitive_fields;
 
-/// 前端 `Product` 契约（frontend/src/api/product.ts:6）按 product_name / product_code /
+/// 前端 `Product` 契约（frontend/src/api/product.ts）按 product_name / product_code /
 /// is_active / price 读取，而 products 实体字段是 name / code / status / standard_price，
 /// 导致产品列表与编辑弹窗的名称、编码、状态在 UI 上恒为空（18+ 个视图消费该契约，
 /// 含销售/采购/BOM 的产品选择器）。这里在字段级权限过滤**之后**补别名，且别名只从
@@ -340,7 +340,7 @@ pub async fn list_products(
 ) -> Result<Json<ApiResponse<PaginatedResponse<serde_json::Value>>>, AppError> {
     let product_service = ProductService::new(state.db.clone(), state.search_client.clone());
 
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(10).clamp(1, 100);
 
     let (products, total) = product_service
@@ -605,7 +605,7 @@ pub async fn delete_product(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let product_service = ProductService::new(state.db.clone(), state.search_client.clone());
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     product_service.delete_product(id, auth.user_id).await?;
     Ok(Json(ApiResponse::success_with_message((), "产品删除成功")))
 }
@@ -696,7 +696,7 @@ pub async fn update_product_color(
     require_product_color(&state, product_id, color_id).await?;
     let product_service = ProductService::new(state.db.clone(), state.search_client.clone());
 
-    // 批次 330 v10 复审 P3 修复：使用参数对象替代多参数
+    //   复审 P3 修复：使用参数对象替代多参数
     let params = crate::services::product_service::UpdateProductColorParams {
         id: color_id,
         color_name: req.color_name,
@@ -724,7 +724,7 @@ pub async fn delete_product_color(
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     require_product_color(&state, product_id, color_id).await?;
     let product_service = ProductService::new(state.db.clone(), state.search_client.clone());
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     product_service
         .delete_product_color(color_id, auth.user_id)
         .await?;

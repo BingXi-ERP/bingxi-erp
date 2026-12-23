@@ -1,13 +1,13 @@
 //! CRM 线索删除引用校验锁（本波修复：`fk_crm_opportunity_lead` 裸 500 → 400 BUSINESS_ERROR）
 //!
-//! 锁定的 file:line 契约（`backend/src/services/crm/lead.rs:470-512`）：
+//! 锁定的 file:line 契约（`backend/src/services/crm/lead.rs`）：
 //! - L475-486 引用预校验：存在任意 `crm_opportunity.lead_id` 引用 →
 //!   `AppError::business_displayable("该线索已转商机，不可删除，请先处理关联商机")`
 //!   → HTTP 400 + code=BUSINESS_ERROR + **真实文案外显**（displayable 族）
 //! - L488-511 竞态兜底：预校验通过后仍被并发引用命中 FK（DatabaseError 且 msg==DB_RELATION）
 //!   → 同样降级为上述业务错；其余 DB 错误原样传播
 //! - 无引用 → `AuditLogService::delete_with_audit` 硬删 + 审计落库（audit_logs action=DELETE）
-//! - `backend/src/handlers/crm_handler.rs:328-341`（HTTP 层：先 get_lead(Some(&ctx)) 归属门禁，
+//! - `backend/src/handlers/crm_handler.rs`（HTTP 层：先 get_lead(Some(&ctx)) 归属门禁，
 //!   再 service.delete_lead；出参 data=="删除成功" biz_msg::DELETE_OK）
 //!
 //! 覆盖策略（路线一， 判责；表结构唯一来源 = backend/migration，不再自建 DDL）
@@ -258,7 +258,7 @@ async fn http_delete_unreferenced_lead_owner_200() {
 }
 
 /// DELETE 非 owner（data_scope=self，owner_id=100 vs 用户 200）→ 403 FORBIDDEN，
-/// 先于引用校验（handler 的 get_lead 归属门禁，crm_handler.rs:335-337）
+/// 先于引用校验（handler 的 get_lead 归属门禁，crm_handler.rs）
 #[tokio::test]
 async fn http_delete_lead_cross_owner_403() {
     let app = seeded_router(200, true).await;

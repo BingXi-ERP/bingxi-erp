@@ -1,5 +1,5 @@
 // sales-analysis 主业务 composable
-// 拆分自 sales-analysis/index.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 sales-analysis/index.vue（P14 批 2 I-3 ）
 // 业务领域：销售分析（stats + 4 个排行榜 + 趋势周期 + 排名类型 + 销售目标）
 // 行为完全保持一致（仅结构重构）
 import { reactive, ref, watch } from 'vue';
@@ -52,7 +52,7 @@ export const useSa = () => {
   // 销售目标
   const salesTargets = ref<SalesTarget[]>([]);
 
-  // 销售趋势数据（批次 95 P3-20 修复：供 SalesAnalysisTrend 折线图渲染）
+  // 销售趋势数据（ P3-20 修复：供 SalesAnalysisTrend 折线图渲染）
   const trendData = ref<SalesTrendResult[]>([]);
 
   // 获取统计数据

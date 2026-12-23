@@ -23,7 +23,7 @@ use sea_orm::TransactionTrait;
 
 /// 工作中心自动编码前缀（历史真实数据以 "WC-" 开头，见原 create_work_center
 /// `format!("WC-{ts}-{4}")`；列 UNIQUE 证据：
-/// migration/src/domain/business/m0007_add_mrp_production_bom.rs:57
+/// migration/src/domain/business/m0007_add_mrp_production_bom.rs
 /// `"code" VARCHAR(50) NOT NULL UNIQUE`）
 const WORK_CENTER_CODE_PREFIX: &str = "WC-";
 
@@ -113,9 +113,9 @@ impl CapacityService {
         &self,
         query: LoadAnalysisQuery,
     ) -> Result<Vec<CapacityLoadItem>, AppError> {
-        // v11 批次 149 P2-A：接入 work_center_id filter，支持按工作中心筛选产能负荷
+        //   P2-A：接入 work_center_id filter，支持按工作中心筛选产能负荷
         let work_centers = self.query_active_work_centers(query.work_center_id).await?;
-        // v15 批次 42 修复：批量查询所有工作中心的订单，避免循环内逐个查询（N+1）
+        // v15  修复：批量查询所有工作中心的订单，避免循环内逐个查询（N+1）
         let wc_ids: Vec<i32> = work_centers.iter().map(|wc| wc.id).collect();
         let orders_by_wc = self
             .query_orders_by_work_center(&wc_ids, query.date_from, query.date_to)

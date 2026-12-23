@@ -3,7 +3,7 @@ use crate::middleware::auth_context::AuthContext;
 use crate::models::inventory_stock::Model as InventoryStock;
 use crate::models::product;
 use crate::models::warehouse;
-// 库存台账状态与质量状态取值域（中文主数据值）。批次 213 曾把本文件的 "active"
+// 库存台账状态与质量状态取值域（中文主数据值）。 曾把本文件的 "active"
 // 字面量替换为 `master_data::ACTIVE` 常量——常量选错了域，写入值依旧落在取值域之外，
 // 现改用本列自己的常量（详见 inventory_stock_status 模块文档）。
 use crate::models::status::purchase_inventory::{
@@ -19,16 +19,16 @@ use axum::{
 };
 use chrono::Utc;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
-// 批次 357 v13 复审 baseline 清零：移除 unused import（Deserialize, Serialize 编译器报未使用）
+//   复审 baseline 清零：移除 unused import（Deserialize, Serialize 编译器报未使用）
 use validator::Validate as _; // 仅用于 `ListStockParams::validate()` 方法解析
 
 use super::inventory_stock_handler_dto::{
     CreateStockFabricRequest, ListStockParams, LowStockParams, StockResponse,
     UpdateStockWithVersionRequest,
 };
-// V15 P0-S12/P0-S15 修复（Batch 475c）：导出端点使用水印版 xlsx 工具
+// V15 / 修复（Batch 475c）：导出端点使用水印版 xlsx 工具
 use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_with_watermark};
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use std::sync::Arc;
@@ -92,7 +92,7 @@ pub async fn get_stock(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = InventoryStockService::new(state.db.clone());
 
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将所有错误映射为 not_found，
+    // P2-1 修复（  复审）：原 map_err 将所有错误映射为 not_found，
     // 导致 DB 错误也返回 404。service 返回 AppError，直接用 ? 透传保留原始错误分类
     let stock = service.find_by_id(id).await?;
 
@@ -102,7 +102,7 @@ pub async fn get_stock(
     let mut response_json = serde_json::to_value(response)?;
 
     // 数据权限控制：获取角色数据权限并应用字段过滤
-    // P2-1 修复（批次 388 v13 复审）：原 if let Ok(Some(...)) 合并 Err 与 Ok(None) 语义，
+    // P2-1 修复（  复审）：原 if let Ok(Some(...)) 合并 Err 与 Ok(None) 语义，
     // 改为 match 精确区分三种情况：有配置 / 无配置 / 查询出错
     if let Some(role_id) = auth.role_id {
         match state
@@ -227,7 +227,7 @@ pub async fn update_stock(
 
     let service = InventoryStockService::new(state.db.clone());
 
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将所有错误映射为 not_found，改为 ? 透传
+    // P2-1 修复（  复审）：原 map_err 将所有错误映射为 not_found，改为 ? 透传
     let stock = service.find_by_id(id).await?;
 
     // Optimistic lock check
@@ -268,7 +268,7 @@ pub async fn update_stock(
     active_model.version = Set(payload.version + 1);
     active_model.updated_at = Set(Utc::now());
 
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将 DbErr 映射为 internal，
+    // P2-1 修复（  复审）：原 map_err 将 DbErr 映射为 internal，
     // 改为 ? 透传，由 From<DbErr> for AppError 自动分类（RecordNotFound→404, 其他→500）
     let updated = active_model.update(&*state.db).await?;
 
@@ -284,7 +284,7 @@ pub async fn delete_stock(
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = InventoryStockService::new(state.db.clone());
 
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将所有错误映射为 not_found，改为 ? 透传
+    // P2-1 修复（  复审）：原 map_err 将所有错误映射为 not_found，改为 ? 透传
     service.find_by_id(id).await?;
 
     // P2-1 修复：原 map_err 将所有错误映射为 internal，改为 ? 透传保留原始错误分类
@@ -602,7 +602,7 @@ async fn load_low_stock_product_map(
     if product_ids.is_empty() {
         return std::collections::HashMap::new();
     }
-    // P2-1 修复（批次 388 v13 复审）：原 unwrap_or_default() 吞 DB 错误导致预警丢失，
+    // P2-1 修复（  复审）：原 unwrap_or_default() 吞 DB 错误导致预警丢失，
     // 改为 match 记录 warn 日志后降级为空集合（跳过本轮预警通知）
     // ConnectionTrait 为 DatabaseConnection 实现，需 db.as_ref() 解引用 Arc
     let products = match product::Entity::find()
@@ -622,7 +622,7 @@ async fn load_low_stock_product_map(
     products.into_iter().map(|p| (p.id, p)).collect()
 }
 
-/// 发送库存预警通知（v17 批次 47：循环外查询 setting 避免 N+1）
+/// 发送库存预警通知（ ：循环外查询 setting 避免 N+1）
 async fn send_low_stock_notifications(
     event_service: &Arc<crate::services::event_notification_service::EventNotificationService>,
     stock_responses: &[StockResponse],
@@ -643,7 +643,7 @@ async fn notify_single_low_stock(
     product: &product::Model,
     setting: Option<&crate::models::user_notification_setting::Model>,
 ) {
-    // 批次 94 P2-11：原 let _ = 静默吞错，改为 warn 日志记录
+    //  P2-11：原 let _ = 静默吞错，改为 warn 日志记录
     if let Some(s) = setting {
         if let Err(e) = event_service
             .notify_inventory_alert_with_setting(
@@ -677,7 +677,7 @@ async fn notify_single_low_stock(
 
 // ========== 数据导出接口 ==========
 
-/// 导出库存列表（V15 P0-S12/P0-S15 修复：导出注入水印 + 异步审计日志）
+/// 导出库存列表（V15 / 修复：导出注入水印 + 异步审计日志）
 /// 规则 3：导出统一使用 xlsx 格式；直接调 service.list_stock，不触发低库存预警通知副作用
 pub async fn export_stock(
     State(state): State<AppState>,

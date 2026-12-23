@@ -2,7 +2,7 @@
   StandardTab.vue - 质量标准 Tab
   来源：原 quality/index.vue 中 质量标准 tab 内容
   拆分日期：2026-06-15 B3-4
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div class="standard-tab">
@@ -176,7 +176,7 @@
               @click="emit('openHistory', row)"
               >{{ t('quality.standardTab.buttonVersionHistory') }}</el-button
             >
-            <!-- P2-17 修复（批次 86 v2 复审）：编辑按钮补齐 v-permission -->
+            <!-- P2-17 修复（ v2 复审）：编辑按钮补齐 v-permission -->
             <el-button
               v-if="row.status === 'draft'"
               v-permission="PERMISSIONS.QUALITY_STANDARD_UPDATE"
@@ -234,7 +234,7 @@ import {
 } from '@/api/quality';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { escapeHtml } from '@/utils/print';
-// V15 P0-S12 修复（Batch 475d）：导出改用后端带水印 xlsx 接口
+// V15  修复（Batch 475d）：导出改用后端带水印 xlsx 接口
 // 后端 GET /quality-standards/export 已就绪（含异步审计日志 + 水印）
 // 本 Tab 复用主质量标准页面的后端端点（getQualityStandardList 调用同一 /quality-standards 路由）
 import { exportFromBackend } from '@/utils/export';
@@ -256,7 +256,7 @@ const actions = inject<{
 }>('qualityActions');
 
 // 取值集合＝后端实际写入值（quality_standard_service.rs：draft:128 / approved:314 /
-// rejected:351 / archived:384 / active:417，active 走 master_data::ACTIVE，general.rs:52）。
+// rejected:351 / archived:384 / active:417，active 走 master_data::ACTIVE，general.rs）。
 // 后端从不写 'published'（handler 文档注释过时），故不含它；词表外存量值原样直出不猜。
 const getStatusLabel = (status: string) => {
   const map: Record<string, string> = {
@@ -270,7 +270,7 @@ const getStatusLabel = (status: string) => {
 };
 
 // 取值词表（api/quality.ts::QualityStandard.standard_type）：product/process 为写入方文档口径
-// （quality_standard_handler.rs:40-41），存量另有服务层缺省 general（service:122-125）；
+// （quality_standard_handler.rs），存量另有服务层缺省 general（service:122-125）；
 // 列无 CHECK 约束，词表外值原样展示，不并入「工艺标准」。
 const getTypeLabel = (type: string) => {
   if (type === 'product') return t('quality.standardTab.typeProduct');
@@ -360,7 +360,7 @@ const handlePublish = async (row: QualityStandard) => {
   }
 };
 
-// 导出 Excel（V15 P0-S12 修复 Batch 475d）
+// 导出 Excel（V15  修复 Batch 475d）
 // 规则 3：导出统一使用 xlsx 格式（禁止 CSV 作为最终交付格式）
 // 改为调用后端 GET /quality-standards/export，后端注入水印 + 异步审计日志
 // 本 Tab 无独立筛选条件，导出全量数据

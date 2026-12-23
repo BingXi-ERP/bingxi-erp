@@ -34,7 +34,7 @@ struct SalesReturnVoucherContext {
 }
 
 impl InventoryFinanceBridgeService {
-    /// 创建默认凭证分录（填充所有必填字段）（批次 334 v10 复审 P3 修复：签名从 9 参数改为单一参数对象 `VoucherItemArgs`，；消除 `clippy::too_many_arguments` 警告。）
+    /// 创建默认凭证分录（填充所有必填字段）（  复审 P3 修复：签名从 9 参数改为单一参数对象 `VoucherItemArgs`，；消除 `clippy::too_many_arguments` 警告。）
     fn make_voucher_item(args: VoucherItemArgs<'_>) -> VoucherItemRequest {
         VoucherItemRequest {
             line_no: Some(args.line_no),
@@ -104,7 +104,7 @@ impl InventoryFinanceBridgeService {
     }
 
     /// 创建销售出库凭证
-    /// 借：主营业务成本；贷：库存商品；批次 337 v10 复审 P3 修复：签名从 10 参数改为单一参数对象 `VoucherCreateArgs`，；消除 `clippy::too_many_arguments` 警告。
+    /// 借：主营业务成本；贷：库存商品；  复审 P3 修复：签名从 10 参数改为单一参数对象 `VoucherCreateArgs`，；消除 `clippy::too_many_arguments` 警告。
     pub(crate) async fn create_sales_delivery_voucher(
         &self,
         args: VoucherCreateArgs<'_>,
@@ -122,7 +122,7 @@ impl InventoryFinanceBridgeService {
             ));
         }
         // P2 5-12 修复：合并产品名称+成本价为单次查询
-        // V15 Batch05-P1-5：cost_price 为采购入库时维护的移动加权平均成本
+        // V15 -P1-5：cost_price 为采购入库时维护的移动加权平均成本
         // （由 maintain_purchase_receipt_cost 调用 update_moving_average_cost 持续更新）
         let (product_name, cost_price) = self
             .get_product_info(args.product_id)
@@ -141,7 +141,7 @@ impl InventoryFinanceBridgeService {
             args.color_no,
             warehouse_name
         );
-        // P3 维度 4 修复（批次 87）：金额计算补 round_dp(2) 精度归一化
+        // P3 维度 4 修复（）：金额计算补 round_dp(2) 精度归一化
         let amount = (cost_price * args.quantity_meters).round_dp(2);
         let voucher_request = Self::build_delivery_voucher_request(&args, summary, amount);
         let voucher_service = VoucherService::new(self.db.clone());
@@ -149,7 +149,7 @@ impl InventoryFinanceBridgeService {
         let user_id = args
             .created_by
             .ok_or_else(|| AppError::validation("缺少创建用户ID，无法生成财务凭证"))?;
-        // 批次 356 v13 复审 F-P0-2 修复：create → create_and_post 自动过账，触发科目余额回写
+        //   复审 F-P0-2 修复：create → create_and_post 自动过账，触发科目余额回写
         let voucher = voucher_service
             .create_and_post(voucher_request, user_id)
             .await?;
@@ -166,7 +166,7 @@ impl InventoryFinanceBridgeService {
         summary: String,
         amount: Decimal,
     ) -> CreateVoucherRequest {
-        // P3 维度 4 修复（批次 87）：单价计算补 round_dp(2)
+        // P3 维度 4 修复（）：单价计算补 round_dp(2)
         let unit_price = (amount / args.quantity_meters).round_dp(2);
         CreateVoucherRequest {
             voucher_type: "记".to_string(),
@@ -207,7 +207,7 @@ impl InventoryFinanceBridgeService {
     }
 
     /// 创建库存调整凭证
-    /// 盘盈：借：库存商品 / 贷：待处理财产损溢；盘亏：借：待处理财产损溢 / 贷：库存商品；批次 337 v10 复审 P3 修复：签名从 10 参数改为单一参数对象 `VoucherCreateArgs`，；消除 `clippy::too_many_arguments` 警告。
+    /// 盘盈：借：库存商品 / 贷：待处理财产损溢；盘亏：借：待处理财产损溢 / 贷：库存商品；  复审 P3 修复：签名从 10 参数改为单一参数对象 `VoucherCreateArgs`，；消除 `clippy::too_many_arguments` 警告。
     pub(crate) async fn create_inventory_adjustment_voucher(
         &self,
         args: VoucherCreateArgs<'_>,
@@ -404,7 +404,7 @@ impl InventoryFinanceBridgeService {
     }
 
     /// 创建生产入库凭证
-    /// 借：库存商品 / 贷：生产成本；批次 337 v10 复审 P3 修复：签名从 10 参数改为单一参数对象 `VoucherCreateArgs`，；消除 `clippy::too_many_arguments` 警告。
+    /// 借：库存商品 / 贷：生产成本；  复审 P3 修复：签名从 10 参数改为单一参数对象 `VoucherCreateArgs`，；消除 `clippy::too_many_arguments` 警告。
     pub(crate) async fn create_production_receipt_voucher(
         &self,
         args: VoucherCreateArgs<'_>,
@@ -441,7 +441,7 @@ impl InventoryFinanceBridgeService {
             "生产入库：{} {}米 {}公斤 批次:{} 色号:{} 仓库:{}",
             product_name, quantity_meters, quantity_kg, batch_no, color_no, warehouse_name
         );
-        // P3 维度 4 修复（批次 87）：金额计算补 round_dp(2) 精度归一化
+        // P3 维度 4 修复（）：金额计算补 round_dp(2) 精度归一化
         let amount = (cost_price * quantity_meters).round_dp(2);
         let voucher_request = Self::build_receipt_voucher_request(BridgeVoucherArgs {
             source_bill_type,
@@ -456,7 +456,7 @@ impl InventoryFinanceBridgeService {
         });
         let voucher_service = VoucherService::new(self.db.clone());
         let user_id = Self::resolve_voucher_user_id(created_by)?;
-        // 批次 356 v13 复审 F-P0-2 修复：create → create_and_post 自动过账，触发科目余额回写
+        //   复审 F-P0-2 修复：create → create_and_post 自动过账，触发科目余额回写
         let voucher = voucher_service
             .create_and_post(voucher_request, user_id)
             .await?;
@@ -500,7 +500,7 @@ impl InventoryFinanceBridgeService {
                     summary: Some(summary.to_string()),
                     quantity_meters: Some(quantity_meters),
                     quantity_kg: Some(quantity_kg),
-                    // P3 维度 4 修复（批次 87）：单价计算补 round_dp(2)
+                    // P3 维度 4 修复（）：单价计算补 round_dp(2)
                     unit_price: Some((amount / quantity_meters).round_dp(2)),
                 }),
                 // 贷：生产成本
@@ -615,7 +615,7 @@ impl InventoryFinanceBridgeService {
         let voucher_request = Self::build_production_issue_voucher_request(&args, &ctx);
         let user_id = Self::resolve_voucher_user_id(args.created_by)?;
         let voucher_service = VoucherService::new(self.db.clone());
-        // 批次 356 v13 复审 F-P0-2 修复：create → create_and_post 自动过账
+        //   复审 F-P0-2 修复：create → create_and_post 自动过账
         let voucher = voucher_service
             .create_and_post(voucher_request, user_id)
             .await?;
@@ -701,7 +701,7 @@ impl InventoryFinanceBridgeService {
     }
 
     /// 创建销售退货凭证
-    /// 借：库存商品；贷：主营业务成本（红字反转）；批次 356 v13 复审 B-P0-6 修复：销售退货财务凭证未生成；销售退货业务流闭环：sales_return_service → 发布 SALES_RETURN 事件 →；inventory_finance_bridge_service 生成红字凭证
+    /// 借：库存商品；贷：主营业务成本（红字反转）；  复审 B-P0-6 修复：销售退货财务凭证未生成；销售退货业务流闭环：sales_return_service → 发布 SALES_RETURN 事件 →；inventory_finance_bridge_service 生成红字凭证
     pub(crate) async fn create_sales_return_voucher(
         &self,
         args: VoucherCreateArgs<'_>,
@@ -768,7 +768,7 @@ impl InventoryFinanceBridgeService {
         Ok((product.name, cost_price))
     }
 
-    /// 获取采购订单实际单价（V15 Batch05-P1-5：移动加权平均法依据实际采购价）
+    /// 获取采购订单实际单价（V15 -P1-5：移动加权平均法依据实际采购价）
     /// 通过 source_bill_id（采购订单 ID）+ product_id 查询 purchase_order_item.unit_price
     async fn fetch_purchase_unit_price(
         &self,
@@ -793,7 +793,7 @@ impl InventoryFinanceBridgeService {
         }
     }
 
-    /// 更新产品移动加权平均成本（V15 Batch05-P1-5）：new_cost = (before_qty*old_cost + received_qty*received_price) / (before_qty + received_qty)
+    /// 更新产品移动加权平均成本（V15 -P1-5）：new_cost = (before_qty*old_cost + received_qty*received_price) / (before_qty + received_qty)
     pub(crate) async fn update_moving_average_cost(
         &self,
         product_id: i32,
@@ -846,7 +846,7 @@ impl InventoryFinanceBridgeService {
     }
 }
 
-/// 计算移动加权平均成本（V15 Batch05-P1-5 纯函数）
+/// 计算移动加权平均成本（V15 -P1-5 纯函数）
 ///
 /// 公式：new_cost = (before_qty*old_cost + received_qty*received_price) / (before_qty + received_qty)
 /// 业务规则：

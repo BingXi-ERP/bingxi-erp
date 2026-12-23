@@ -296,10 +296,10 @@ async fn test_quotationservice_new_zqcysjklj() {
 /// test_quotationservice_get_by_id_ksjkfherr —— 钉"已建库空表上 get_by_id 不存在记录
 /// ⇒ Err(ServiceError::NotFound)，而非 panic"。
 ///
-/// 契约依据（读函数体）：`src/services/quotation_ops/crud.rs:318-322`
+/// 契约依据（读函数体）：`src/services/quotation_ops/crud.rs`
 /// find_by_id().one() 空表 ⇒ None ⇒ `.ok_or(ServiceError::NotFound)`。
 /// 钉 NotFound 变体而非裸 `is_err()`，防把夹具退化的 Query Err 也当作本条命中；
-/// 并同锁装配点出参（`handlers/quotation_handler.rs:598-601`
+/// 并同锁装配点出参（`handlers/quotation_handler.rs`
 /// `ServiceError::NotFound` ⇒ `AppError::not_found`，code=NOT_FOUND）。
 #[tokio::test]
 async fn test_quotationservice_get_by_id_ksjkfherr() {
@@ -323,10 +323,10 @@ async fn test_quotationservice_get_by_id_ksjkfherr() {
 /// test_quotationservice_list_ksjkfherr —— 钉"已建库、业务表已清空 ⇒ `list` 不 panic
 /// 且返回**空集**（total=0）"。
 ///
-/// 契约依据（读函数体）：`src/services/quotation_ops/crud.rs:228-264` 对空表
-/// 走 `paginate_with_total`（`utils/pagination.rs:17-23` fetch_page=[] /
+/// 契约依据（读函数体）：`src/services/quotation_ops/crud.rs` 对空表
+/// 走 `paginate_with_total`（`utils/pagination.rs` fetch_page=[] /
 /// num_items=0）⇒ `Ok(([], 0))`；`attach_names` 对空入参早退 Ok
-/// （crud.rs:275-276）。缺 schema 的报错形态不属本条职责——负前提交集由
+/// （crud.rs）。缺 schema 的报错形态不属本条职责——负前提交集由
 /// 各域用例经空 schema 库夹具（`connect_empty_schema_db`）另行钉死。
 #[tokio::test]
 async fn test_quotationservice_list_ksjkfherr() {
@@ -347,9 +347,9 @@ async fn test_quotationservice_list_ksjkfherr() {
 /// test_quotationservice_cancel_bczfhapperror —— 钉"已建库空表上 cancel 不存在的单
 /// ⇒ NOT_FOUND 机器码，而非 panic"。
 ///
-/// 契约依据：`src/services/quotation_ops/lifecycle.rs:21-26` begin 后
+/// 契约依据：`src/services/quotation_ops/lifecycle.rs` begin 后
 /// find_by_id + lock_exclusive，空表 ⇒ None ⇒ `AppError::not_found`。
-/// 钉机器码而非裸 `is_err()`：把状态门（converted ⇒ BUSINESS，lifecycle.rs:27-32）
+/// 钉机器码而非裸 `is_err()`：把状态门（converted ⇒ BUSINESS，lifecycle.rs）
 /// 与夹具退化（DATABASE 族）都排除在外，本条锁的仅是"记录不存在"这一件事。
 #[tokio::test]
 async fn test_quotationservice_cancel_bczfhapperror() {
@@ -372,8 +372,8 @@ async fn test_quotationservice_cancel_bczfhapperror() {
 /// test_quotationservice_update_bczfhapperror —— 钉"已建库空表上
 /// update 不存在的单 ⇒ NOT_FOUND 机器码，而非 panic"。
 ///
-/// 契约依据：`src/services/quotation_ops/update.rs:33-34` begin 后先
-/// `load_for_update`（update.rs:56-74 find_by_id + lock_exclusive，None ⇒
+/// 契约依据：`src/services/quotation_ops/update.rs` begin 后先
+/// `load_for_update`（update.rs find_by_id + lock_exclusive，None ⇒
 /// `AppError::not_found` :64）；状态门（仅 draft/rejected 可改 ⇒ BUSINESS）在
 /// 记录存在时才可达，本条夹具下必先在 not_found 处返回。
 #[tokio::test]

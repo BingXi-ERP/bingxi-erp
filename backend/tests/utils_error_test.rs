@@ -12,7 +12,7 @@ async fn extract_body_json(response: Response) -> serde_json::Value {
     serde_json::from_slice(&body_bytes).expect("响应体不是合法 JSON")
 }
 
-/// 漏洞 #11 测试：生产环境响应（APP_ENV=production）**不含** `error_type` 字段
+/// 漏洞  测试：生产环境响应（APP_ENV=production）**不含** `error_type` 字段
 #[tokio::test]
 async fn test_production_response_omits_error_type() {
     // 强制设置生产环境
@@ -38,7 +38,7 @@ async fn test_production_response_omits_error_type() {
     }
 }
 
-/// 漏洞 #11 测试：生产环境响应（APP_ENV=production）**不含** `detail` 字段
+/// 漏洞  测试：生产环境响应（APP_ENV=production）**不含** `detail` 字段
 #[tokio::test]
 async fn test_production_response_omits_detail() {
     unsafe {
@@ -57,7 +57,7 @@ async fn test_production_response_omits_detail() {
     }
 }
 
-/// 漏洞 #4 / #8 修复测试：开发环境响应**也不包含** `error_type` 和 `detail` 字段
+/// 漏洞  /  修复测试：开发环境响应**也不包含** `error_type` 和 `detail` 字段
 #[tokio::test]
 async fn test_development_response_omits_error_type_and_detail() {
     // 确保不是 production
@@ -89,7 +89,7 @@ async fn test_development_response_omits_error_type_and_detail() {
     );
 }
 
-/// 漏洞 #4 修复测试：DatabaseError 响应脱敏
+/// 漏洞  修复测试：DatabaseError 响应脱敏
 #[tokio::test]
 async fn test_database_error_response_is_sanitized() {
     unsafe {
@@ -110,7 +110,7 @@ async fn test_database_error_response_is_sanitized() {
     );
 }
 
-/// 漏洞 #12 反向测试：to_response() 在生产环境下返回脱敏 message
+/// 漏洞  反向测试：to_response() 在生产环境下返回脱敏 message
 #[tokio::test]
 async fn test_to_response_uses_public_message_in_production() {
     unsafe {
@@ -135,7 +135,7 @@ async fn test_to_response_uses_public_message_in_production() {
     }
 }
 
-/// 漏洞 #12 反向测试：to_response() 在非生产环境下也使用脱敏 message
+/// 漏洞  反向测试：to_response() 在非生产环境下也使用脱敏 message
 #[tokio::test]
 async fn test_to_response_uses_public_message_in_development() {
     unsafe {

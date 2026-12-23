@@ -29,7 +29,7 @@ pub enum QualityError {
     Validation(String),
     #[error("数据库错误: {0}")]
     Database(#[from] sea_orm::DbErr),
-    /// 批次 263：接入 paginate_with_total（返回 AppError）所需的错误转换
+    /// ：接入 paginate_with_total（返回 AppError）所需的错误转换
     #[error("应用错误: {0}")]
     App(#[from] AppError),
 }
@@ -73,7 +73,7 @@ impl CustomOrderQualityService {
             if delta_e < rust_decimal::Decimal::ZERO {
                 return Err(QualityError::Validation("色差 ΔE 不能为负数".to_string()));
             }
-            // v11 批次 156 P2-D：接入 color_space_converter::delta_e_is_acceptable 判定可接受色差
+            //   P2-D：接入 color_space_converter::delta_e_is_acceptable 判定可接受色差
             let delta_e_f64 = delta_e.to_string().parse::<f64>().unwrap_or(f64::MAX);
             if !crate::utils::color_space_converter::delta_e_is_acceptable(delta_e_f64) {
                 tracing::warn!(
@@ -180,7 +180,7 @@ impl CustomOrderQualityService {
     }
 
     /// 解决异常
-    // 批次 94 P2-15 修复：移除 let _ = dto.operator_id 占位，用 update_with_audit 记录 operator_id 到审计日志；
+    //  P2-15 修复：移除 let _ = dto.operator_id 占位，用 update_with_audit 记录 operator_id 到审计日志；
     // 返回类型改为 AppError 以兼容审计服务（update_with_audit 返回 AppError）
     pub async fn resolve_issue(
         &self,
@@ -188,7 +188,7 @@ impl CustomOrderQualityService {
         dto: ResolveQualityIssueDto,
         operator_id: i32,
     ) -> Result<quality_issue::Model, AppError> {
-        // P2-6 修复（批次 84 v1 复审）：状态门 + update 移入单一事务，加 lock_exclusive 串行化
+        // P2-6 修复（ v1 复审）：状态门 + update 移入单一事务，加 lock_exclusive 串行化
         // 原实现状态门查询在 self.db 上、update 也在 self.db 上，无事务边界，
         // 并发场景下可能在状态检查通过后、update 前发生状态变更，导致已关闭异常被重复解决。
         let txn = (*self.db).begin().await?;
@@ -209,7 +209,7 @@ impl CustomOrderQualityService {
         active.resolved_at = Set(Some(now));
         active.status = Set("resolved".to_string());
         active.updated_at = Set(now);
-        // 批次 94 P2-15 修复：用 update_with_audit 替换 active.update，记录 operator_id 到审计日志
+        //  P2-15 修复：用 update_with_audit 替换 active.update，记录 operator_id 到审计日志
         // quality_issue 模型无 operator_id 字段，操作人只能通过 audit_log 追溯
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
@@ -223,7 +223,7 @@ impl CustomOrderQualityService {
     }
 
     /// 列出订单的所有异常
-    /// 批次 263 修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。；paginate_with_total 内部已做 page.saturating_sub(1) 偏移，调用方不可再减 1。；补 clamp(1, 1000) 防 DoS（恶意请求 page=999999 不会导致超大偏移查询）。
+    ///  修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。；paginate_with_total 内部已做 page.saturating_sub(1) 偏移，调用方不可再减 1。；补 clamp(1, 1000) 防 DoS（恶意请求 page=999999 不会导致超大偏移查询）。
     pub async fn list_by_order(
         &self,
         order_id: i64,

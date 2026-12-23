@@ -2,16 +2,16 @@
 //!
 //! 锁定的根因(契约断言 + 日志取证两路核实一致):
 //! - 写入方权威词表 `crate::models::status::sales::sales_order` 各状态均为**小写**
-//!   (DRAFT="draft"、CANCELLED="cancelled",见 sales.rs:16/28),建单/取消实际落库小写值。
+//!   (DRAFT="draft"、CANCELLED="cancelled",见 sales.rs/28),建单/取消实际落库小写值。
 //! - 修复前 BI/钻取全部裸 SQL 用**大写**字面量 `NOT IN ('CANCELLED', 'DRAFT')` 排除
-//!   (bi_analysis_ops/sales.rs:74/165/188/251/306/355、drilldown.rs:64/156/243/296)。
+//!   (bi_analysis_ops/sales.rs/165/188/251/306/355、drilldown.rs/156/243/296)。
 //!   Postgres 字符串比较大小写敏感 ⇒ 排除门恒不命中,draft/cancelled 订单被误计入
 //!   销售额/订单数聚合(真实业务数字错误)。
 //!
 //! 修复形态(唯一来源 + 参数绑定,顺带收掉注入面):
 //! - 10 处 SQL 状态取值改为 `NOT IN ($k, $k+1)` 占位符,值绑定自
 //!   `sales_order::CANCELLED` / `sales_order::DRAFT`(小写),不再 `format!` 塞字面量。
-//! - 语义逐条核实均为"排除草稿/取消"(业务规则注释 sales.rs:10-14),未改成"只算已完成",
+//! - 语义逐条核实均为"排除草稿/取消"(业务规则注释 sales.rs),未改成"只算已完成",
 //!   `pending` 仍应计入(71-03 的 1000 元单即为 pending 单)。
 //!
 //! 覆盖策略(全部真实 SQL 行为,无 mock;路线一:真库 PostgreSQL):
@@ -29,7 +29,7 @@
 //! 解码(.00/.25/.50/.75 求和均为二进制精确小数,== 精确断言不受影响);
 //! order_date 为 TIMESTAMPTZ,桶键即该列本身,谓词与 GROUP BY 形态与生产逐字同构。
 //! 缓存纪律说明:本测试直连真库、经真实谓词聚合,不经 BI service 的 5min TTL 内存缓存
-//! (bi_analysis_service.rs:32-48),不受陈旧缓存影响;71-03 的活体端点测试由其自身
+//! (bi_analysis_service.rs),不受陈旧缓存影响;71-03 的活体端点测试由其自身
 //! 的 2096-12 独占窗口 + 互异参数键保证,与此处单元锁互补。
 
 use bingxi_backend::models::status::sales::sales_order;

@@ -73,7 +73,7 @@ fn base_body() -> Value {
 // 真库基建：表结构唯一来源 = backend/migration（不自建同构表）
 // ap_payment_request 的 DECIMAL/DEFAULT 口径由迁移提供（m0012 + v15/mod.rs 时区列转换），
 // 不再由测试自建 sqlite 同构表（currency/exchange_rate 的 DEFAULT 见
-// models/ap_payment_request.rs:49-54 与 m0012:65-66，测试只引用、不重述）
+// models/ap_payment_request.rs 与 m0012:65-66，测试只引用、不重述）
 // =========================================================
 
 /// 与 entity 列一一对应的真实表已由迁移建好；此处仅取已迁移并清空业务表的连接

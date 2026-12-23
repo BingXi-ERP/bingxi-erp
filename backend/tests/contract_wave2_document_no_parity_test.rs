@@ -299,7 +299,7 @@ fn registry_covers_frontend_checked_doc_types_with_real_columns() {
     }
 
     // 真实列存在于模型（不是臆造映射）
-    let model = read("src/models/outsourcing_receipt.rs");
+    let model = read("models/src/outsourcing_receipt.rs");
     assert!(
         model.contains("pub receipt_no"),
         "outsourcing_receipt 模型必须有 receipt_no 列"

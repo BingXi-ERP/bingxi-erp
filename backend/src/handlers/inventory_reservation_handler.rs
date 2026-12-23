@@ -60,7 +60,7 @@ pub async fn list_reservations(
         state.db.clone(),
     );
 
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(10).clamp(1, 100);
     // 提取行级数据权限上下文，供归属门判定
     let data_scope_ctx = auth.to_data_scope_context();

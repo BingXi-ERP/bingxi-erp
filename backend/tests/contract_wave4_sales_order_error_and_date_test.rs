@@ -9,7 +9,7 @@
 //!    “请求错误”根因）。
 //! 2. `services/so/order_query.rs::get_order_statistics` 的 `start_date`/`end_date`
 //!    此前被解出为 `_start_date`/`_end_date` 后丢弃、从不进 WHERE ⇒ 日期筛选完全不生效。
-//!    修复后按 `build_orders_query`（本文件已生效实现，order_query.rs:173-185）同源口径
+//!    修复后按 `build_orders_query`（本文件已生效实现，order_query.rs）同源口径
 //!    下推：`OrderDate >= start(当日 00:00 含) AND OrderDate < end(次日 00:00 不含)`。
 //!
 //! 覆盖策略（沿用先例 contract_wave2_reservation_error_mapping_test.rs：真实行为 + 源码扫描双保险；
@@ -133,14 +133,14 @@ async fn seed_fk_prerequisites(db: &sea_orm::DatabaseConnection) {
 /// 明细列（quantity/unit_price/subtotal）NOT NULL，按单据金额给足。
 /// 表头金额列必须写全：sales_order::Model 声明 subtotal/tax_amount/discount_amount/
 /// shipping_cost/total_amount/paid_amount/balance_amount 为非 Option Decimal
-/// （models/sales_order.rs:21-27），而生效 DDL 里 subtotal/tax_amount/shipping_cost/
-/// balance_amount 是后补的可空无默认列（migration/src/domain/system/mod.rs:417-424
+/// （models/sales_order.rs），而生效 DDL 里 subtotal/tax_amount/shipping_cost/
+/// balance_amount 是后补的可空无默认列（migration/src/domain/system/mod.rs
 /// `ADD COLUMN IF NOT EXISTS ... DECIMAL(18,4)`），手写种子若缺这几列，行会以 NULL
 /// 落库，任何整 Model 解码（reject/cancel 的 `find_by_id().lock_exclusive()`，
-/// services/so/contract.rs:28、order_workflow.rs:39）即报
+/// services/so/contract.rs、order_workflow.rs）即报
 /// `Missing value for column 'subtotal'`。列值口径复刻服务层真值形态：
 /// subtotal=明细合计、total=subtotal+税(0)+运费(0)、balance=total、paid=0
-/// （services/so/order_crud.rs:277 建单置 ZERO → :460-465 update_order_totals 回写）。
+/// （services/so/order_crud.rs 建单置 ZERO → :460-465 update_order_totals 回写）。
 async fn seed_order(
     db: &sea_orm::DatabaseConnection,
     order_no: &str,

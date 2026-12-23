@@ -90,13 +90,13 @@ pub struct CacheService {
     /// P2 5-17 修复：per-key 自定义 TTL 过期时间戳
     /// set_with_ttl 时记录 (key, 过期时刻)；get 时检查是否已过期，过期则返回 None 并清理
     custom_expirations: Arc<RwLock<HashMap<String, Instant>>>,
-    /// V15 批次 07 P1-8 修复：业务指标引用，用于自动上报缓存命中/未命中到 Prometheus
+    /// V15  P1-8 修复：业务指标引用，用于自动上报缓存命中/未命中到 Prometheus
     /// 通过 with_metrics() 注入；为 None 时仅维护本地 stats，不影响 Prometheus
     business_metrics: Option<Arc<BusinessMetrics>>,
 }
 
 impl CacheService {
-    /// 创建默认配置缓存（容量 10000、TTL 60s）（批次 107 P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注）
+    /// 创建默认配置缓存（容量 10000、TTL 60s）（ P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注）
     pub fn new() -> Self {
         let enabled = std::env::var("CACHE_ENABLED")
             .map(|v| v != "false" && v != "0")
@@ -121,7 +121,7 @@ impl CacheService {
         CacheServiceBuilder::default()
     }
 
-    /// V15 批次 07 P1-8 修复：注入 BusinessMetrics 引用，启用 Prometheus 自动上报
+    /// V15  P1-8 修复：注入 BusinessMetrics 引用，启用 Prometheus 自动上报
     /// 调用此方法后，get() 命中/未命中将自动调用 business_metrics.record_cache_hit()；或 record_cache_miss()，无需业务侧手动埋点。返回 self 以支持链式调用。
     pub fn with_metrics(mut self, metrics: Arc<BusinessMetrics>) -> Self {
         self.business_metrics = Some(metrics);
@@ -129,7 +129,7 @@ impl CacheService {
     }
 
     /// 获取缓存值
-    /// P2 5-17 修复：get 时检查 per-key 自定义 TTL，过期则返回 None 并清理；V15 批次 07 P1-8 修复：命中/未命中自动上报 Prometheus（如已注入 business_metrics）
+    /// P2 5-17 修复：get 时检查 per-key 自定义 TTL，过期则返回 None 并清理；V15  P1-8 修复：命中/未命中自动上报 Prometheus（如已注入 business_metrics）
     pub async fn get(&self, key: &str) -> Option<Vec<u8>> {
         if !self.enabled {
             return None;
@@ -188,7 +188,7 @@ impl CacheService {
     }
 
     /// 带自定义 TTL 的写入
-    /// P2 5-17 修复：原实现忽略 ttl 参数（let _ = ttl），统一使用 default_ttl；现改为记录 per-key 过期时间戳，get 时检查并清理过期 entry；批次 107 P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注
+    /// P2 5-17 修复：原实现忽略 ttl 参数（let _ = ttl），统一使用 default_ttl；现改为记录 per-key 过期时间戳，get 时检查并清理过期 entry； P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注
     pub async fn set_with_ttl(&self, key: String, value: Vec<u8>, ttl: Duration) {
         if !self.enabled {
             return;
@@ -206,7 +206,7 @@ impl CacheService {
         self.inner.insert(key, value).await;
     }
 
-    /// 失效指定 key（P2 5-16 修复：同步清理 key 索引和自定义 TTL；批次 107 P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注）
+    /// 失效指定 key（P2 5-16 修复：同步清理 key 索引和自定义 TTL； P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注）
     pub async fn invalidate(&self, key: &str) {
         self.key_index.write().await.remove(key);
         self.custom_expirations.write().await.remove(key);
@@ -242,13 +242,13 @@ impl CacheService {
         self.stats.read().await.clone()
     }
 
-    /// 获取默认 TTL（批次 107 P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注）
+    /// 获取默认 TTL（ P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注）
     pub fn default_ttl(&self) -> Duration {
         self.default_ttl
     }
 }
 
-/// 批次 107 P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注
+///  P1-1 修复：已接入 AppState.cache_service，移除 dead_code 标注
 impl Default for CacheService {
     fn default() -> Self {
         Self::new()

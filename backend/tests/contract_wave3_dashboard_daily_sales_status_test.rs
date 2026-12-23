@@ -3,7 +3,7 @@
 //!
 //! 锁定的根因(与同文件分维/周转率及 BI sales 聚合先例同源):
 //! - 写入方权威词表 `crate::models::status::sales::sales_order` 各状态均为**小写**
-//!   (DRAFT="draft"、CANCELLED="cancelled",见 models/status/sales.rs:16/28)。
+//!   (DRAFT="draft"、CANCELLED="cancelled",见 models/status/sales.rs/28)。
 //! - 修复前 query_daily_sales_amounts(日/周/月销售卡片唯一取数入口)完全没有
 //!   状态谓词 ⇒ draft/cancelled 订单金额一并计入卡片趋势,与 BI/利润分析口径不同源。
 //!
@@ -223,7 +223,7 @@ async fn dashboard_daily_sales_no_predicate_defect_proof_includes_all_status() {
 }
 
 /// 词表同源锁:排除门引用 sales_order 权威小写常量(与 dashboard_service.rs
-/// so_status 别名同源,models/status/sales.rs:16/:28)。
+/// so_status 别名同源,models/status/sales.rs/:28)。
 #[test]
 fn status_word_table_is_lowercase_single_source_daily_card_gate() {
     assert_eq!(

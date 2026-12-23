@@ -1,7 +1,7 @@
 <!--
   PurchasePriceFilter.vue - 采购价格过滤栏
-  拆分自 purchase-price/index.vue（P14 批 2 I-3 第 3 批）
-  批次 285：接入 useTableApi 模式（localQuery + handleSearch/handleReset）
+  拆分自 purchase-price/index.vue（P14 批 2 I-3 ）
+  ：接入 useTableApi 模式（localQuery + handleSearch/handleReset）
 -->
 <template>
   <el-card shadow="hover" class="filter-card">
@@ -40,7 +40,7 @@
           clearable
           @change="handleSearch"
         >
-          <!-- 状态词表权威 = backend/src/models/status/sales 的 price_approval 模块；写入方
+          <!-- 状态词表权威 = backend/models/src/status/sales 的 price_approval 模块；写入方
                purchase_price_service：create_price 写 PENDING、approve_price 写 APPROVED、
                reject_price 写 REJECTED、update_price 按 ALL 白名单透传（含 INACTIVE）；
                DB CHECK chk_purchase_price_status 同集（migration/src/domain/price_vocab_check
@@ -75,7 +75,7 @@ import type { Product } from '@/api/product';
 const { t } = useI18n({ useScope: 'global' });
 
 /**
- * 采购价格过滤栏组件（批次 285：localQuery + handleSearch/handleReset 模式）
+ * 采购价格过滤栏组件（：localQuery + handleSearch/handleReset 模式）
  */
 const props = defineProps<{
   // 查询参数（由父组件管理，子组件通过 emit('update:queryParams') 回写）

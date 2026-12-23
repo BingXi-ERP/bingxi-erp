@@ -16,13 +16,13 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-// V15 P0-S20 修复：权限资源注册表与操作权限码定义
+// V15  修复：权限资源注册表与操作权限码定义
 //
 // 原实现仅 11 类权限资源，实际 60+ 类业务模块。
 // 现补齐至 60+ 类权限资源，每个资源配 11 个操作权限码，
 // 覆盖面料行业 ERP 全业务场景。
 
-/// 60+ 类权限资源注册表（V15 P0-S20 补齐）（覆盖面料行业 ERP 全业务场景：IAM/产品目录/库存/销售/采购/生产/质量/财务/CRM/物流/人力/安全/IT/系统/分析/通知/集成）
+/// 60+ 类权限资源注册表（V15  补齐）（覆盖面料行业 ERP 全业务场景：IAM/产品目录/库存/销售/采购/生产/质量/财务/CRM/物流/人力/安全/IT/系统/分析/通知/集成）
 pub const PERMISSION_RESOURCES: &[&str] = &[
     // ===== IAM 与组织域 =====
     "users",
@@ -44,7 +44,7 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     // 门户与内部 sales:*/ar:* 读面互不越界；行级门 = users.customer_id 绑定（fail-closed）。
     "customer-portal",
     // 产品分类路由别名段的运行时权限键（`/product-categories*` ⇒ `product-categories:*`，
-    // 见 routes/mod.rs:368-391 与 middleware/permission.rs 的资源段取自路径段）。
+    // 见 routes/mod.rs 与 middleware/permission.rs 的资源段取自路径段）。
     // 与 "categories" 是两条不同资源码，`categories:*` 不覆盖它 ⇒ 采购岗读分类树
     // 必须授此键（CI 矩阵 purchaser 真缺口，裁定 R-6）。
     "product-categories",
@@ -58,7 +58,7 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "stock",
     // 匹号领域查询与成品布入库标签（GET /inventory/pieces、/inventory/pieces/{id}/print）。
     // 必须在此注册：`middleware/permission.rs::extract_resource_info` 对模块前缀 inventory
-    // 取 segment4 作资源段（utils/path_utils.rs:102-117 默认分支），运行时权限键是
+    // 取 segment4 作资源段（utils/path_utils.rs 默认分支），运行时权限键是
     // `pieces:read` / `pieces:print`，与 `inventory:*` 不同源、不会被其覆盖。
     "pieces",
     "piece-split",
@@ -104,7 +104,7 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "supplier-evaluations",
     "supplier-blacklists",
     // 供应商 SKU 对照表与其父级目录（路由挂在 purchase 模块下：
-    // `routes/purchase.rs:461/488/507` 的 `/sku-mappings`、`/supplier-products`、
+    // `routes/purchase.rs/488/507` 的 `/sku-mappings`、`/supplier-products`、
     // `/supplier-product-colors`）。运行时权限键取 segment4（同 `purchase-orders` 的推导口径），
     // 所以这三条是与 `suppliers` 彼此独立的资源码；矩阵 `init_service_ops/permission.rs`
     // 已在授予它们，注册表缺登记就会让闸门①（未登记资源码 = 授予后永不命中）判红。
@@ -336,7 +336,7 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "bpm-monitor",
     "bpm-business-relation",
     "bpm-visualization",
-    // ===== AI 智能域（V15 P0-S26 新增）=====
+    // ===== AI 智能域（V15  新增）=====
     // 对应 routes/analytics.rs ai() + advanced() AI 端点 + routes/system.rs ai_extend 端点
     "ai-forecast",
     "ai-inventory-opt",
@@ -379,7 +379,7 @@ pub struct DatabaseConfig {
     pub username: String,
     pub password: String,
     /// SSL 模式：prefer（默认）/ require / disable 等
-    /// v5 审计批次 21：读取配置值，缺省回退 prefer（比 disable 更安全）
+    /// v5 审计：读取配置值，缺省回退 prefer（比 disable 更安全）
     #[serde(default)]
     pub ssl_mode: Option<String>,
 }
@@ -398,7 +398,7 @@ impl DatabaseConfig {
         let encoded_name = utf8_percent_encode(&self.name, NON_ALPHANUMERIC).to_string();
 
         // SSL 模式来源：self.ssl_mode（来自 config.yaml 或前端请求），缺省时使用 prefer
-        // v5 审计批次 21：原硬编码 "disable"，现改为读取配置值，默认 prefer
+        // v5 审计：原硬编码 "disable"，现改为读取配置值，默认 prefer
         // prefer 比 disable 更安全：先尝试 SSL 连接，失败再回退明文
         let ssl_mode = self.ssl_mode.as_deref().unwrap_or("prefer");
 

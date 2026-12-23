@@ -7,7 +7,7 @@
 //! - `load_auto_verify_data`           加载未核销发票 + 已确认收款 + 已核销汇总
 //! - `process_customer_reconciliations` 处理单客户所有收款的核销
 //! - `create_payment_reconciliation_record` 创建核销单主记录（VER 单号）
-//! - `apply_matched_items`             批量插入核销明细 + 更新发票状态（v13 P1-3 N+1 重构）
+//! - `apply_matched_items`             批量插入核销明细 + 更新发票状态（ P1-3 N+1 重构）
 //! - `batch_update_invoice_states`     批量 UPDATE 发票状态（去重 + 审计）
 //! - `match_payment_to_invoices`       收款匹配发票（贪心，D12 重构提取）
 //! - `make_invoice_verify_item`        构造 INVOICE 核销明细（D12 重构提取）
@@ -156,7 +156,7 @@ impl ArService {
                     txn,
                 )
                 .await?;
-            // 批量插入明细 + 更新发票（v13 P1-3：N+1 重构）
+            // 批量插入明细 + 更新发票（ P1-3：N+1 重构）
             self.apply_matched_items(
                 &reconciliation,
                 payment,
@@ -218,7 +218,7 @@ impl ArService {
         Ok(reconciliation)
     }
 
-    /// 批量插入核销明细并更新发票状态（v13 P1-3：N+1 重构，明细批量 INSERT + 发票批量 UPDATE）
+    /// 批量插入核销明细并更新发票状态（ P1-3：N+1 重构，明细批量 INSERT + 发票批量 UPDATE）
     async fn apply_matched_items(
         &self,
         reconciliation: &ar_reconciliation::Model,

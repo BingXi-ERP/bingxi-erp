@@ -303,7 +303,7 @@ pub async fn get_sales_users(
 // ============================================================================
 // 3. CRM 公海回收规则（数据库持久化）
 // ============================================================================
-// 批次 23 v5 P0-4 修复：原 `static RECYCLE_RULES: LazyLock<RwLock<Vec<RecycleRule>>>`
+//  v5 P0-4 修复：原 `static RECYCLE_RULES: LazyLock<RwLock<Vec<RecycleRule>>>`
 // 内存存储会导致进程重启后丢失运行时修改，已迁移至数据库 `crm_recycle_rules` 表。
 //
 // 类型 `RecycleRule` / `CreateRecycleRulePayload` / `UpdateRecycleRulePayload` 已
@@ -358,7 +358,7 @@ pub async fn delete_recycle_rule(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = RecycleRuleService::new(state.db.clone());
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     service.delete_rule(id, auth.user_id).await?;
     Ok(Json(ApiResponse::success_with_message(
         (),

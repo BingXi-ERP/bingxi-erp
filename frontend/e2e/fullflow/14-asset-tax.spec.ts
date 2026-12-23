@@ -1,8 +1,8 @@
 // 财务域全流程契约级 E2E — 14 固定资产（台账/折旧/处置/盘点）+ 坏账/催收 + 出口退税
 //
 // 契约真值源：
-//   CreateAssetRequestDto handlers/fixed_asset_handler.rs:54-67（location 键 → 落库 use_location，
-//     fixed_asset_service.rs create: put_in_date→in_service_date 映射）；Model models/fixed_asset.rs:9-41；
+//   CreateAssetRequestDto handlers/fixed_asset_handler.rs（location 键 → 落库 use_location，
+//     fixed_asset_service.rs create: put_in_date→in_service_date 映射）；Model models/fixed_asset.rs；
 //     初始 status=active（小写，master_data）
 //   UpdateAssetDto handler:26-37（单层 Option：asset_name/asset_category/specification/use_location；
 //     null=保持原值，语义同 10-02 注）；名称长度校验 #[validate(max=100)]
@@ -18,19 +18,19 @@
 //     plan DRAFT→COUNTING（首条录入，service:1121-1123）→COMPLETED（complete，:1259）；
 //     shortage 资产置 INACTIVE（:1245）；重复 complete → validation（脱敏族，断码+回读）
 //   坏账计提：POST /bad-debts/run-provision {period_year,period_month}；账龄桶 within_1y 费率 5%
-//     （services/bad_debt_service.rs:89,99）；计提源=approval_status=APPROVED 且 unpaid>0
+//     （services/bad_debt_service.rs,99）；计提源=approval_status=APPROVED 且 unpaid>0
 //     （:218-226）；confirm draft→confirmed、reverse confirmed→reversed
-//     （models/status/finance.rs:151-163 小写）；非法态 InvalidState→AppError::business（脱敏⇒断码）
-//   坏账核销：CreateWriteoffRequest models/bad_debt_dto.rs:41-48；二级审批词表
-//     pending→finance_approved→approved（finance.rs:168-186）；超额 WriteoffAmountExceeds→business
-//   催收：CreateTaskRequest models/collection_task_dto.rs:19-30；task_type ∈ phone/visit/email/letter
-//     （collection_task_service.rs:409）；状态 pending/in_progress/completed/cancelled（:61-76）；
+//     （models/status/finance.rs 小写）；非法态 InvalidState→AppError::business（脱敏⇒断码）
+//   坏账核销：CreateWriteoffRequest models/bad_debt_dto.rs；二级审批词表
+//     pending→finance_approved→approved（finance.rs）；超额 WriteoffAmountExceeds→business
+//   催收：CreateTaskRequest models/collection_task_dto.rs；task_type ∈ phone/visit/email/letter
+//     （collection_task_service.rs）；状态 pending/in_progress/completed/cancelled（:61-76）；
 //     contact/cancel/reassign 门仅 pending/in_progress（:504/546/584）
-//   退税：CreateCustomsDeclarationRequest services/export_refund_service.rs:29-42（单号唯一 business
+//   退税：CreateCustomsDeclarationRequest services/export_refund_service.rs（单号唯一 business
 //     脱敏⇒断码）；RefundCalculationInput/Result :62-90（免抵退四算式精确断言）；
 //     generate 申报基数仅 status=verified 报关单（:250+ 注释）⇒ 新建 pending 不入基数为源码事实
 // 诚实标注：处置/折旧端点 data 返回 String 消息而非模型，流转真值一律以 GET 回查为准；
-//   /auth/me 提供当前用户 id（routes/auth.rs:31）供催收 assigned_to 引用，不硬编码。
+//   /auth/me 提供当前用户 id（routes/auth.rs）供催收 assigned_to 引用，不硬编码。
 import { test, expect } from '../diagnose-fixture';
 import { getAiTestUsername } from '../fixtures/auth';
 import {
@@ -340,7 +340,7 @@ test.describe('14 资产/坏账/催收/退税契约链', () => {
   }) => {
     const custId = await seedCustomer(page, '计提');
     // due_date 取「当前 UTC 日期 − 100 天」动态值：账龄桶 from_overdue_days(≤365)→within_1y、
-    // 费率 5%（bad_debt_service.rs:96-116）。写死历史日期会随 CI 运行日推移滑出桶界（>365 天
+    // 费率 5%（bad_debt_service.rs）。写死历史日期会随 CI 运行日推移滑出桶界（>365 天
     // 落入 1_to_2y，费率 20%），本用例将结构性必红，故前置必须自建于运行时刻的相对日期。
     const due100 = new Date(Date.now() - 100 * 86400000).toISOString().slice(0, 10);
     const invId = await seedApprovedAr(page, custId, 5000, due100);
@@ -422,7 +422,11 @@ test.describe('14 资产/坏账/催收/退税契约链', () => {
     // 在独立浏览器上下文内以该账号真实登录，得到与本会话互不干扰的审批人页面；一级、二级审批人
     // 同用此独立身份即可满足「审批人≠申请人」这一约束（后端不要求一二级审批人互异）。
     // 该账号的密码沿用建号主体密码（会话池里的 worker 密码与之同源同值，此处按建号约定取）。
-    const approver = await loginInIsolatedContext(browser, getAiTestUsername(), baseAdminPassword());
+    const approver = await loginInIsolatedContext(
+      browser,
+      getAiTestUsername(),
+      baseAdminPassword()
+    );
     try {
       await apiCall(approver.page, 'POST', `/bad-debts/writeoffs/${woId}/finance-approve`, {
         comment: 'E2E 财务通过',
@@ -451,8 +455,8 @@ test.describe('14 资产/坏账/催收/退税契约链', () => {
     const inv = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar/invoices/${invId}`);
     expectDecimal(inv, 'unpaid_amount', 2000, '核销后应收 unpaid 精确减额');
 
-    // 超额 → BadDebtError::WriteoffAmountExceeds → AppError::business（bad_debt_handler.rs:178，
-    // error.rs:358 business→400）⇒ 锁具体 400+BUSINESS_ERROR，禁止"任意 4xx"
+    // 超额 → BadDebtError::WriteoffAmountExceeds → AppError::business（bad_debt_handler.rs，
+    // error.rs business→400）⇒ 锁具体 400+BUSINESS_ERROR，禁止"任意 4xx"
     const fEx = await apiCallExpectFail(page, 'POST', '/bad-debts/writeoffs', {
       customer_id: custId,
       ar_invoice_id: invId,
@@ -547,8 +551,8 @@ test.describe('14 资产/坏账/催收/退税契约链', () => {
     const d1 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/collection-tasks/${tid}`);
     expectKeyValue(d1, 'status', 'completed', 'contact 完成后回读');
 
-    // completed 上再 contact 被拒（门 pending/in_progress，collection_task_service.rs:503-508
-    // InvalidState → AppError::business，collection_task_handler.rs:108 ⇒ 400+BUSINESS_ERROR）
+    // completed 上再 contact 被拒（门 pending/in_progress，collection_task_service.rs
+    // InvalidState → AppError::business，collection_task_handler.rs ⇒ 400+BUSINESS_ERROR）
     const fC = await apiCallExpectFail(page, 'POST', `/collection-tasks/${tid}/contact`, {
       contact_result: '再催',
     });
@@ -610,7 +614,7 @@ test.describe('14 资产/坏账/催收/退税契约链', () => {
     expect(fDup.status, '重复报关单号应 400').toBe(400);
     expect(failureCode(fDup), '重复报关单号机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
 
-    // 免抵退纯计算（export_refund_service.rs:62-90）：100000×13%=13000，min(13000, 5000+1000)=6000，
+    // 免抵退纯计算（export_refund_service.rs）：100000×13%=13000，min(13000, 5000+1000)=6000，
     // 免抵=7000，结转=max(0,6000-13000)=0
     const calc = await apiCallRaw<Record<string, unknown>>(
       page,

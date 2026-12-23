@@ -3,7 +3,7 @@
 // 拆分自 frontend/src/api/color-card.ts：将发放相关的类型独立到 types/ 目录
 // 与后端 handlers/color_card/issue.rs::IssueRecordInfo 字段对齐
 //
-// 创建时间：2026-07-18（Batch 477 P0-F11）
+// 创建时间：2026-07-18（ P0-F11）
 
 // 发放状态字面量类型
 export type IssueStatusValue = 'issued' | 'returned' | 'lost' | 'damaged' | 'cancelled';

@@ -1,6 +1,6 @@
 /**
  * useSchGProc.ts - 排产甘特图业务流程 composable
- * 任务编号: P14 批 2 I-3 第 2 批（拆分原 scheduling/gantt.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 scheduling/gantt.vue）
  * 提供排产自动排程的执行 + 冲突展示流程
  * 行为完全保持一致（仅结构重构）
  */
@@ -9,7 +9,7 @@ import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
 import { autoSchedule, type SchedulingParams, type ConflictItem } from '@/api/scheduling';
 
-// v11 批次 181 P2-1 修复：定义 deps 类型替代 any
+//   P2-1 修复：定义 deps 类型替代 any
 // 注：useSchG 返回 reactive 对象，字段会被自动解包
 // - 对象类型（scheduleForm）传入解包后的引用，修改字段可反映到原对象
 // - 需要重新赋值的字段（conflictList, conflictDialogVisible, autoScheduleDialogVisible）
@@ -42,7 +42,7 @@ export function useSchGProc(deps: SchGDeps) {
         scheduledCount: result.scheduled_count,
         conflictCount: result.conflict_count,
       });
-      // v11 批次 181 P2-1 修复：使用 setter 函数正确更新 reactive 对象的字段
+      //   P2-1 修复：使用 setter 函数正确更新 reactive 对象的字段
       deps.setAutoScheduleDialogVisible(false);
       if (result.conflict_count > 0) {
         deps.setConflictList(result.conflicts);
@@ -50,7 +50,7 @@ export function useSchGProc(deps: SchGDeps) {
       }
       await deps.fetchGanttData();
     } catch (error: unknown) {
-      // v11 批次 181 P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
+      //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
       ElMessage.error(errMsg || msg.translate('autoScheduleFailed'));
     } finally {

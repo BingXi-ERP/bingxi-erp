@@ -2,7 +2,7 @@
   定制订单详情页
   - Tab 切换：基本信息 / 工艺节点 / 质量异常 / 售后
   - 操作：编辑（草稿）/ 取消（草稿）/ 推进状态
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div v-loading="loading" class="custom-order-detail">
@@ -281,7 +281,7 @@ import QualityCheck from '@/components/QualityCheck.vue';
 import { logAuxLoadFailure } from '@/utils/logger';
 import AfterSalesPanel from '@/components/AfterSalesPanel.vue';
 
-// v11 批次 181 P2-1 修复：CustomOrderDetail 已声明 quality_issues 和 after_sales 字段
+//   P2-1 修复：CustomOrderDetail 已声明 quality_issues 和 after_sales 字段
 // 不再需要本地扩展类型，直接使用 CustomOrderDetail
 
 const route = useRoute();

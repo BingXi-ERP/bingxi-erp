@@ -15,7 +15,7 @@ use super::order::PurchaseOrderService;
 use super::order_ops::crud::ItemAmounts;
 
 /// 缺料预警参数对象
-/// 批次 333 v10 复审 P3 修复：引入参数对象消除 create_purchase_suggestion_from_shortage；的 too_many_arguments 警告。聚合缺料预警所需的全部字段，避免函数签名携带 8 个参数。
+///   复审 P3 修复：引入参数对象消除 create_purchase_suggestion_from_shortage；的 too_many_arguments 警告。聚合缺料预警所需的全部字段，避免函数签名携带 8 个参数。
 #[derive(Debug, Clone)]
 pub struct ShortageAlertParams {
     /// 物料 ID

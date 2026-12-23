@@ -1,7 +1,7 @@
 //! CRM 公海回收规则表迁移
 //!
 //! 创建时间: 2026-06-29
-//! 关联修复: 批次 23 v5 P0-4 — CRM 回收规则内存存储导致重启丢失
+//! 关联修复:  v5 P0-4 — CRM 回收规则内存存储导致重启丢失
 //!
 //! 本迁移创建 `crm_recycle_rules` 表，并将原本硬编码在
 //! `handlers/missing_handlers.rs` 中的 3 条初始规则写入数据库：
@@ -19,7 +19,7 @@ impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- CRM 公海回收规则表 migration - crm_recycle_rules
 -- 创建时间: 2026-06-29
--- 关联修复: 批次 23 v5 P0-4 — CRM 回收规则内存存储导致重启丢失
+-- 关联修复:  v5 P0-4 — CRM 回收规则内存存储导致重启丢失
 --
 -- 将原本存于 handlers/missing_handlers.rs 静态内存中的回收规则迁移至数据库持久化，
 -- 避免进程重启后丢失运行时修改。
@@ -57,7 +57,7 @@ ON CONFLICT DO NOTHING;"#;
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- 回滚：删除 CRM 公海回收规则表
 -- 创建时间: 2026-06-29
--- 关联修复: 批次 23 v5 P0-4
+-- 关联修复:  v5 P0-4
 
 DROP INDEX IF EXISTS "idx_crm_recycle_rules_enabled";
 DROP TABLE IF EXISTS "crm_recycle_rules";"#;

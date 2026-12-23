@@ -3,32 +3,32 @@
 // 定位：与 finance/09（方案+明细+期间分解一致性负向）互补，本文件补其未覆盖的
 // 「全字段回读 + 三态清空 + 审批链词值 + 资金余额真值」契约链（缺陷①②靶心）。
 // 契约真值源：
-//   方案 CreateBudgetPlanRequest handlers/budget_management_handler.rs:129-139（全键可选但
+//   方案 CreateBudgetPlanRequest handlers/budget_management_handler.rs（全键可选但
 //     department_id 缺失 handler 即 4xx：:319-366 validation_displayable("预算编制请求缺少部门ID")）
-//   方案 Model models/budget_plan.rs:12-42；状态词表小写 draft/rejected/approved/active
-//     models/status/bpm_crm_contract.rs:19-32
-//   方案门 services/budget_management_service.rs:485-495（approve 仅 DRAFT/REJECTED→approved）、
+//   方案 Model models/budget_plan.rs；状态词表小写 draft/rejected/approved/active
+//     models/status/bpm_crm_contract.rs
+//   方案门 services/budget_management_service.rs（approve 仅 DRAFT/REJECTED→approved）、
 //     :523-554（execute 仅 approved→active，business_displayable 文案可外显）、:891-899
 //     （reject 仅 DRAFT→rejected，business_displayable）
 //   审批请求体 BudgetApproveRequest{approval_comment} handler:163-169；reject_plan 同体 handler:706
-//   调整 AdjustBudgetRequest{item_id(=方案ID),adjust_amount,reason} models/dto/budget_dto.rs:5-9；
+//   调整 AdjustBudgetRequest{item_id(=方案ID),adjust_amount,reason} models/dto/budget_dto.rs；
 //     adjust_budget 建 PENDING（服务 :718-770，approval 词表大写
-//     models/status/bpm_crm_contract.rs:9-16；budget_adjustment Model models/budget_adjustment.rs）；
+//     models/status/bpm_crm_contract.rs；budget_adjustment Model models/budget_adjustment.rs）；
 //     approve_adjustment 应用金额到方案总额（:777-834）；reject_adjustment 不动金额（:841-873）；
 //     门控文案均 business_displayable 可外显
-//   执行明细 CreateBudgetExecutionRequest handler:163-172；Model models/budget_execution.rs:12-40
+//   执行明细 CreateBudgetExecutionRequest handler:163-172；Model models/budget_execution.rs
 //   预警 GET /budgets/execution-warnings 出参裸 {code,data}（handler:1031-1045），
-//     BudgetWarning 键 models/dto/budget_management_dto.rs:159-173（yellow≥80%）
+//     BudgetWarning 键 models/dto/budget_management_dto.rs（yellow≥80%）
 //   明细 UpdateBudgetItemRequest.account_subject_id = Option<Option<i32>>
-//     models/dto/budget_management_dto.rs:82 ——**真三态域**：显式 null=清空
-//     （budget_management_service.rs:308-309 Set(inner)），省略键=保持；本文件用它打「清空后值仍在」靶心
-//   资金账户 CreateFundAccountRequest handlers/fund_management_handler.rs:33-42；Model
-//     models/fund_management.rs:9-27；create 初始三余额=0、status=active（服务 :113-116）
-//   存/取/冻/解门 services/fund_management_service.rs:193/233/237/273/308（余额不足=validation 脱敏族，
+//     models/dto/budget_management_dto.rs ——**真三态域**：显式 null=清空
+//     （budget_management_service.rs Set(inner)），省略键=保持；本文件用它打「清空后值仍在」靶心
+//   资金账户 CreateFundAccountRequest handlers/fund_management_handler.rs；Model
+//     models/fund_management.rs；create 初始三余额=0、status=active（服务 :113-116）
+//   存/取/冻/解门 services/fund_management_service.rs/233/237/273/308（余额不足=validation 脱敏族，
 //     仅断机器码+回读无痕）；删除门 :余额非零 business_displayable（:333 附近）
-//   划拨 TransferFundRequest models/dto/fund_dto.rs:5-15：≤10000 自动 APPROVED 并执行、
+//   划拨 TransferFundRequest models/dto/fund_dto.rs：≤10000 自动 APPROVED 并执行、
 //     >10000 PENDING 需 approve/reject（服务 :347-370、门 :436/:472）、>100000 需 confirm_large（:547）
-// 诚实标注：budget plans **无 DELETE 端点**（routes/finance.rs:438-469）⇒ 方案残留按唯一 plan_no 可查，
+// 诚实标注：budget plans **无 DELETE 端点**（routes/finance.rs）⇒ 方案残留按唯一 plan_no 可查，
 //   列入后端缺口清单；/budgets/versions、create-with-mode、variance-analysis 属分析聚合面，
 //   内容级依赖跨年度种子数据，本批不断言（不造假）。
 import { test, expect } from '../diagnose-fixture';
@@ -227,7 +227,7 @@ test.describe('13 预算+资金全流程契约链', () => {
       expense_date: '2032-03-01',
     });
     expect(fExec.status, 'draft execute 应 400').toBe(400);
-    // 门为 business_displayable("预算方案未审批，无法执行")（service.rs:523-530）⇒ 锁具体码+具体原因
+    // 门为 business_displayable("预算方案未审批，无法执行")（service.rs）⇒ 锁具体码+具体原因
     expect(failureCode(fExec), 'draft execute 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
     expect(
       String(fExec.message).includes('未审批') &&
@@ -309,7 +309,7 @@ test.describe('13 预算+资金全流程契约链', () => {
     expectKeyValue(d0, 'account_subject_id', subjId, '明细建单映射科目回读（丢失即缺陷①判红）');
 
     // PUT 三态：① remark 覆盖 ② account_subject_id 显式 null=清空（三态域，
-    //    models/dto/budget_management_dto.rs:82 + budget_management_service.rs:308-309）
+    //    models/dto/budget_management_dto.rs + budget_management_service.rs）
     // ③ item_type 省略=保持
     await apiCall(page, 'PUT', `/budgets/items/${itemId}`, {
       remark: 'E2E13-明细-改后',
@@ -326,7 +326,7 @@ test.describe('13 预算+资金全流程契约链', () => {
     expectKeyValue(d1, 'item_type', '费用', 'PUT③ 省略键保持');
 
     // 再验证「省略键」与「null」语义分离：PUT planned_amount 覆盖（须同步提交期间分解——
-    // service.rs:334-346 在 periods 缺省且改金额时校验 Σ现有期间==新金额，否则显式报错），
+    // service.rs 在 periods 缺省且改金额时校验 Σ现有期间==新金额，否则显式报错），
     // account_subject_id 省略 → 保持（已清空的 null）
     await apiCall(page, 'PUT', `/budgets/items/${itemId}`, {
       planned_amount: 21000,
@@ -367,7 +367,7 @@ test.describe('13 预算+资金全流程契约链', () => {
       `/budgets/plans/${planId}`
     );
     expectDecimal(dPlan, 'total_amount', 75000, 'approve 后方案总额应用（service:814-819）');
-    // 调整单**无 GET 详情端点**（routes/finance.rs:366-381 仅 approve/reject）⇒ 审批后状态经
+    // 调整单**无 GET 详情端点**（routes/finance.rs 仅 approve/reject）⇒ 审批后状态经
     // 重复审批被拒的响应侧证不可得，改以「再次 adjust 后 reject 返回体」+方案总额回读闭环；
     // 详情缺失已列入后端缺口清单（重编辑无法回显调整单历史）。
 
@@ -477,7 +477,7 @@ test.describe('13 预算+资金全流程契约链', () => {
     // 下方「下达/使用」是 execution 明细（预警扫描源），不影响 Σitems==total 判据
     await seedBalancingItem(page, planId, 10000);
     await apiCall(page, 'POST', `/budgets/plans/${planId}/approve`, { approval_comment: 'E2E' });
-    // 预警扫描口径（budget_management_service.rs:1409-1429）：issued=「下达」类执行明细求和，
+    // 预警扫描口径（budget_management_service.rs）：issued=「下达」类执行明细求和，
     // issued 为 0 的方案直接 continue 不进预警。执行率=已执行/已下达，故必须先建一条
     // execution_type="下达"（与后端比较值逐字符相同）的 10000 明细建立额度，再建「使用」9000。
     await apiCall(page, 'POST', `/budgets/plans/${planId}/executions`, {

@@ -591,7 +591,7 @@ fn source_scan_transfer_status_gate_is_wired_at_the_write_point() {
         );
     }
 
-    let status_src = std::fs::read_to_string("src/models/status/purchase_inventory.rs")
+    let status_src = std::fs::read_to_string("models/src/status/purchase_inventory.rs")
         .expect("读取 purchase_inventory.rs 失败");
     let module = status_src
         .split("pub mod inventory_transfer {")

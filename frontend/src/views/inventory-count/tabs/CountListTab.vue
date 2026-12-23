@@ -93,7 +93,7 @@
             t('inventoryCount.listTab.buttonSearch')
           }}</el-button>
           <el-button @click="handleReset">{{ t('inventoryCount.listTab.buttonReset') }}</el-button>
-          <!-- P2-10 修复（批次 82 v1 复审）：补齐 v-permission 按钮权限 -->
+          <!-- P2-10 修复（ v1 复审）：补齐 v-permission 按钮权限 -->
           <el-button
             v-permission="PERMISSIONS.COUNT_CREATE"
             type="primary"
@@ -329,7 +329,7 @@ import {
   deleteInventoryCount,
   type InventoryCountEntity,
 } from '@/api/inventory-count';
-// 批次 280：接入 useTableApi，消除手写 counts/loading/total/fetchCounts 重复
+// ：接入 useTableApi，消除手写 counts/loading/total/fetchCounts 重复
 import { useTableApi } from '@/composables/useTableApi';
 import { logAuxLoadFailure } from '@/utils/logger';
 import {
@@ -349,7 +349,7 @@ const emit = defineEmits<{
   openDetail: [row: InventoryCountEntity];
 }>();
 
-// 批次 280：filterForm 仅保留筛选字段，分页字段由 useTableApi 管理
+// ：filterForm 仅保留筛选字段，分页字段由 useTableApi 管理
 const filterForm = reactive({
   count_no: '',
   status: '',
@@ -362,9 +362,9 @@ const stats = reactive({
   difference: 0,
 });
 
-// 批次 280：useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
+// ：useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 // 后端 list_counts 的信封是 ApiResponse<CountListResponse>，列表键为 `counts`
-// （handlers/inventory_count_handler.rs:134），故钉住 listKey。
+// （handlers/inventory_count_handler.rs），故钉住 listKey。
 const {
   data: counts,
   loading,
@@ -385,13 +385,13 @@ const {
   },
 });
 
-// 批次 280：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 const syncQueryParams = () => {
   setQueryParam('count_no', filterForm.count_no || undefined);
   setQueryParam('status', filterForm.status || undefined);
 };
 
-// 批次 280：watch counts 自动更新 stats 统计（原 fetchCounts 内的统计逻辑）
+// ：watch counts 自动更新 stats 统计（原 fetchCounts 内的统计逻辑）
 watch(counts, () => {
   stats.total = total.value;
   stats.inReview = counts.value.filter(c => c.status === INVENTORY_COUNT_STATUS.IN_REVIEW).length;

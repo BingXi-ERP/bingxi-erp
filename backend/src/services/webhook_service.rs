@@ -72,7 +72,7 @@ impl WebhookService {
         events: &[&str],
         secret: Option<&str>,
     ) -> Result<webhook::Model, AppError> {
-        // 低危 #2 修复（SSRF 防护）：创建前校验 URL 不指向内网/loopback/云元数据
+        // 低危  修复（SSRF 防护）：创建前校验 URL 不指向内网/loopback/云元数据
         crate::utils::ssrf_guard::validate_url(url)?;
 
         let now = Utc::now();
@@ -137,7 +137,7 @@ impl WebhookService {
         result
     }
 
-    /// 校验 webhook 启用状态(批次 109 P1-2:禁用返回 4xx)
+    /// 校验 webhook 启用状态( P1-2:禁用返回 4xx)
     fn ensure_webhook_active(webhook: &webhook::Model) -> Result<(), AppError> {
         if !webhook.is_active {
             return Err(AppError::business("Webhook 已禁用"));
@@ -145,7 +145,7 @@ impl WebhookService {
         Ok(())
     }
 
-    /// 校验触发事件匹配订阅(批次 109 P1-2:不匹配返回 4xx)
+    /// 校验触发事件匹配订阅( P1-2:不匹配返回 4xx)
     fn ensure_event_matches(events: &str, event: &str) -> Result<(), AppError> {
         let list: Vec<&str> = events.split(',').collect();
         if !list.contains(&event) && !list.contains(&"*") {
@@ -157,7 +157,7 @@ impl WebhookService {
         Ok(())
     }
 
-    /// 标记发送中并持久化 payload+event(批次 251:支持 retry 重投)
+    /// 标记发送中并持久化 payload+event(:支持 retry 重投)
     async fn mark_webhook_sending(
         &self,
         webhook: &webhook::Model,
@@ -185,7 +185,7 @@ impl WebhookService {
         serde_json::to_string(&webhook_payload).unwrap_or_else(|_| payload.to_string())
     }
 
-    /// 构造 SSRF 拦截结果(低危 #2:防 DNS Rebinding)
+    /// 构造 SSRF 拦截结果(低危 :防 DNS Rebinding)
     fn ssrf_blocked_result(reason: &str) -> WebhookDeliveryResult {
         WebhookDeliveryResult {
             success: false,
@@ -195,7 +195,7 @@ impl WebhookService {
         }
     }
 
-    /// 持久化最终状态(批次 251:retry 计数,成功重置 0)
+    /// 持久化最终状态(:retry 计数,成功重置 0)
     async fn persist_final_status(
         &self,
         webhook: webhook::Model,
@@ -336,7 +336,7 @@ impl WebhookService {
         }
     }
 
-    /// 测试 Webhook（批次 108 P1-8：已通过 POST /webhooks/:id/test 接入业务）
+    /// 测试 Webhook（ P1-8：已通过 POST /webhooks/:id/test 接入业务）
     /// 触发一次 test 事件，验证 webhook 配置正确性。；M-4 修复（v9 复审）：新增 user_id 参数，测试前校验所有权
     pub async fn test_webhook(
         &self,
@@ -357,7 +357,7 @@ impl WebhookService {
             .await
     }
 
-    /// 获取单个 Webhook 详情（批次 108 P1-8：为 GET /webhooks/:id/logs 提供数据源）
+    /// 获取单个 Webhook 详情（ P1-8：为 GET /webhooks/:id/logs 提供数据源）
     /// 返回 webhooks 表中的执行状态字段（last_triggered_at / last_status / retry_count）。；当前未独立持久化调用日志（无 webhook_logs 表），返回 webhook 自身的执行状态汇总。；M-4 修复（v9 复审）：新增 user_id 参数，获取前校验所有权
     pub async fn get_webhook(&self, user_id: i32, id: i32) -> Result<webhook::Model, AppError> {
         self.verify_ownership(user_id, id).await

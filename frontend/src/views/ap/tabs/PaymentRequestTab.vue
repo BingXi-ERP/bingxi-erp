@@ -311,7 +311,7 @@
           本地预校验仅提前暴露问题，最终以服务端校验为准）。
           明细仅创建契约（CreateApPaymentRequest.items :713）可送：更新契约
           UpdateApPaymentRequest（:757-787）无 items，且后端无付款申请明细行级端点
-          （routes/finance.rs:708-746），编辑态给出真实口径提示而非假编辑器。
+          （routes/finance.rs），编辑态给出真实口径提示而非假编辑器。
         -->
         <el-form-item v-if="!editId" :label="t('apModule.paymentRequest.itemsTitle')">
           <div style="width: 100%">
@@ -501,7 +501,7 @@ const itemRows = ref<PaymentRequestItemRow[]>([]);
 const payableInvoices = ref<APInvoice[]>([]);
 const invoicesLoading = ref(false);
 
-// 词表来源 models/status/finance.rs:53-58 与 common（大写），此前按小写 draft/pending_approval 建映射
+// 词表来源 models/status/finance.rs 与 common（大写），此前按小写 draft/pending_approval 建映射
 // 加上后端根本不会写入的 paid/cancelled 两个幻 token，导致标签恒落 info、文案恒显原文。
 const statusTagType = (status: string) => {
   const map: Record<string, string> = {
@@ -619,10 +619,10 @@ const fetchSuppliers = async () => {
   }
 };
 
-// 可选应付单：GET /ap/verifications/unverified/invoices 返回裸数组（ap_verification_handler.rs:208，
+// 可选应付单：GET /ap/verifications/unverified/invoices 返回裸数组（ap_verification_handler.rs，
 // 元素=ap_invoice Model 逐键 snake_case）。该端点排除口径是「非 CANCELLED 且 unpaid>0」，
 // 还含 DRAFT；此处再按 submit/validate_invoice_items_txn 的准入词表收窄为
-// AUDITED/PARTIAL_PAID（models/ap_invoice.rs:68 注释即写入方词表），DRAFT 单不可申请付款。
+// AUDITED/PARTIAL_PAID（models/ap_invoice.rs 注释即写入方词表），DRAFT 单不可申请付款。
 const loadPayableInvoices = async (supplierId: number) => {
   invoicesLoading.value = true;
   try {
@@ -674,7 +674,7 @@ const unpaidOf = (invoiceId: number) =>
 
 /**
  * 明细本地预校验（仅提前暴露问题提升体验；最终裁决以后端 validate_invoice_items_txn
- * ap_payment_request_service.rs:100-142 为准，后端错误经响应拦截照常外显）：
+ * ap_payment_request_service.rs 为准，后端错误经响应拦截照常外显）：
  * - 每行须选定应付单；申请金额 > 0（后端表头同口径 validate_positive_decimal_payment）；
  * - ≤ 该票未付余额（后端 :133 同口径，unpaid_amount 为 rust_decimal 出参字符串，显式 Number 比较）；
  * - 同一应付单不允许重复行（后端逐行校验，重复行会造成同票超额合计）。

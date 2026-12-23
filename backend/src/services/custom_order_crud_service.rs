@@ -31,7 +31,7 @@ use crate::utils::process_state_machine::default_process_nodes;
 
 /// 定制订单号前缀（存量真实数据形如 `CO202609200001`，前缀 + 4 位流水均保留，
 /// 仅把「事务外 count+1」换成生成器事务内取号；列 UNIQUE 证据：
-/// migration/src/domain/production/m0044_integrate_unreferenced_migrations.rs:101）
+/// migration/src/domain/production/m0044_integrate_unreferenced_migrations.rs）
 const ORDER_NO_PREFIX: &str = "CO";
 
 /// 业务错误
@@ -50,7 +50,7 @@ pub enum CrudError {
     Validation(String),
     #[error("数据库错误: {0}")]
     Database(#[from] sea_orm::DbErr),
-    /// 批次 263：接入 paginate_with_total（返回 AppError）所需的错误转换
+    /// ：接入 paginate_with_total（返回 AppError）所需的错误转换
     #[error("应用错误: {0}")]
     App(#[from] AppError),
 }
@@ -157,7 +157,7 @@ impl CustomOrderCrudService {
             created_by: Set(Some(user_id)),
             created_at: Set(now),
             updated_at: Set(now),
-            // 批次 88 PH-1 占位符实现：消费 DTO notes 字段，持久化到 custom_orders.notes
+            //  PH-1 占位符实现：消费 DTO notes 字段，持久化到 custom_orders.notes
             notes: Set(dto.notes),
             // V15 P0-B11：打样和报价关联字段初始化为 None（draft 阶段尚未关联）
             lab_dip_request_id: Set(None),
@@ -196,7 +196,7 @@ impl CustomOrderCrudService {
     }
 
     /// 列表查询（分页 + 过滤）
-    /// 批次 263 修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。；paginate_with_total 内部已做 page.saturating_sub(1) 偏移，调用方不可再减 1。；补 clamp(1, 1000) 防 DoS（恶意请求 page=999999 不会导致超大偏移查询）。
+    ///  修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。；paginate_with_total 内部已做 page.saturating_sub(1) 偏移，调用方不可再减 1。；补 clamp(1, 1000) 防 DoS（恶意请求 page=999999 不会导致超大偏移查询）。
     /// 分页列表（带行级数据权限）。
     ///
     /// 本表无 department_id 列，Dept 分支按「归属人 ∈ 可见部门成员集合」下推，与
@@ -252,7 +252,7 @@ impl CustomOrderCrudService {
     }
 
     /// 更新定制订单（仅 draft 状态可更新）
-    /// 批次 85 v2 复审 P1-1 修复：状态门 + update 移入单一事务 + lock_exclusive 串行化；原实现状态门在 self.db 查询、update 也在 self.db，无 txn 无 lock，存在 TOCTOU；（并发 update 与 cancel 会基于过期状态通过检查后重复写入）
+    ///  v2 复审 P1-1 修复：状态门 + update 移入单一事务 + lock_exclusive 串行化；原实现状态门在 self.db 查询、update 也在 self.db，无 txn 无 lock，存在 TOCTOU；（并发 update 与 cancel 会基于过期状态通过检查后重复写入）
     pub async fn update(
         &self,
         id: i64,
@@ -300,7 +300,7 @@ impl CustomOrderCrudService {
             active.total_amount = Set(Some(v));
         }
         if let Some(v) = dto.notes {
-            // 批次 88 PH-1 占位符实现：持久化 notes 到 custom_orders.notes 列
+            //  PH-1 占位符实现：持久化 notes 到 custom_orders.notes 列
             active.notes = Set(Some(v));
         }
         active.updated_at = Set(Utc::now());
@@ -316,7 +316,7 @@ impl CustomOrderCrudService {
         dto: CancelCustomOrderDto,
         _user_id: i64,
     ) -> Result<custom_order::Model, CrudError> {
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现无事务、无行锁，并发 cancel 会基于过期状态通过状态检查后重复写入。
         let txn = self.db.begin().await?;
 
@@ -335,7 +335,7 @@ impl CustomOrderCrudService {
         let mut active: CustomOrderActive = existing.into();
         active.status = Set(co_status::CANCELLED.to_string());
         active.updated_at = Set(Utc::now());
-        // 批次 94 P2-14 修复：将 dto.reason 记录到 notes 字段（原 let _ = dto.reason 占位丢弃）
+        //  P2-14 修复：将 dto.reason 记录到 notes 字段（原 let _ = dto.reason 占位丢弃）
         // 追加取消原因到现有 notes（保留原有备注，避免覆盖）
         let new_notes = match existing_notes {
             Some(n) if !n.is_empty() => format!("{}\n取消原因: {}", n, dto.reason),

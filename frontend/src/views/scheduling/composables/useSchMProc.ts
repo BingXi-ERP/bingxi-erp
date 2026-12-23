@@ -1,6 +1,6 @@
 /**
  * useSchMProc.ts - 排产管理自动排程流程 composable
- * 任务编号: P14 批 2 I-3 第 2 批（拆分原 scheduling/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 scheduling/index.vue）
  * 提供排产自动排程的执行流程（参数构造 + API 调用 + 冲突更新）
  * 行为完全保持一致（仅结构重构）
  */
@@ -9,7 +9,7 @@ import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
 import { autoSchedule, type ConflictItem, type SchedulingParams } from '@/api/scheduling';
 
-// v11 批次 181 P2-1 修复：定义 deps 类型替代 any
+//   P2-1 修复：定义 deps 类型替代 any
 // 注：useSchM 返回 reactive 对象，字段会被自动解包
 // - 对象/数组类型（scheduleParams, stats）传入解包后的引用，修改字段可反映到原对象
 // - 值类型（dateRange）传入解包后的值，仅用于读取
@@ -64,13 +64,13 @@ export function useSchMProc(deps: SchMDeps) {
         conflictCount: result.conflict_count,
       });
       if (result.conflict_count > 0) {
-        // v11 批次 181 P2-1 修复：使用 setter 函数正确更新 reactive 对象的 conflictList
+        //   P2-1 修复：使用 setter 函数正确更新 reactive 对象的 conflictList
         deps.setConflictList(result.conflicts);
         deps.stats.conflicts = result.conflict_count;
       }
       await deps.fetchTasks();
     } catch (error: unknown) {
-      // v11 批次 181 P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
+      //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
       ElMessage.error(errMsg || msg.translate('autoScheduleFailed'));
     } finally {

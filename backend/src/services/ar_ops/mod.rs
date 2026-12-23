@@ -1,6 +1,6 @@
 //! 应收账款服务子模块（ar_ops）
 //!
-//! 批次 488 D10-1 拆分：从原 `services/ar_service.rs`（2489 行）拆出。
+//!  D10-1 拆分：从原 `services/ar_service.rs`（2489 行）拆出。
 //! - `types`：内部聚合辅助 struct + 外部使用的 `CreateArPaymentParams`
 //! - `json_helpers`：4 个 Model → JSON 序列化自由函数
 //! - `collection`：收款管理（17 方法，原 ar_service.rs L112-751）

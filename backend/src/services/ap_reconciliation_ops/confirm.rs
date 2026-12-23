@@ -5,7 +5,7 @@
 //! - confirm_reconciliation（PENDING → CONFIRMED，lock_exclusive 串行化，确认后生成对账确认凭证）
 //! - dispute（非 CONFIRMED → DISPUTED，lock_exclusive 串行化）
 //!
-//! 并发状态变更通过 lock_exclusive 串行化（批次 27 v7 P0 修复）。
+//! 并发状态变更通过 lock_exclusive 串行化（ v7 P0 修复）。
 
 use chrono::Utc;
 use rust_decimal::Decimal;
@@ -172,7 +172,7 @@ impl ApReconciliationService {
     }
 
     /// 提出争议
-    /// 批次 27 v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更；原实现已有 txn 但状态门查询未加 lock_exclusive，两并发 dispute 同时通过门控后；基于过期状态写入，导致 disputed_reason 被覆盖。
+    ///  v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更；原实现已有 txn 但状态门查询未加 lock_exclusive，两并发 dispute 同时通过门控后；基于过期状态写入，导致 disputed_reason 被覆盖。
     pub async fn dispute(
         &self,
         id: i32,

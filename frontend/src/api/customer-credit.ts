@@ -4,7 +4,7 @@ import type { ApiResponse, PaginatedResponse } from '@/types/api';
 /**
  * 客户信用出参载体：逐键 = backend/src/services/customer_credit_service.rs
  * 的读模型 CustomerCreditView（derive Serialize，无 rename/rename_all）。
- * 该读模型的键名、类型、可空性与 backend/src/models/customer_credit.rs 的实体
+ * 该读模型的键名、类型、可空性与 backend/models/src/customer_credit.rs 的实体
  * Model 逐键同源（customer_name 由 customer_id LEFT JOIN customers 富化）；
  * 出参点：handlers/customer_credit_handler.rs 的 list_credits、get_credit、
  * set_credit_rating、create_credit、update_credit 五个出口。

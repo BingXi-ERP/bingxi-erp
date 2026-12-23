@@ -3,7 +3,7 @@
  * 覆盖：挂载首屏加载 / 筛选 / 刷新触发
  * 注意：本地不允许 npm run test:run，所有测试通过 git push 触发 CI 验证
  *
- * 批次 267：view 接入 useTableApi 后，list mock 从 @/api/slow-query 改为 @/api/request
+ * ：view 接入 useTableApi 后，list mock 从 @/api/slow-query 改为 @/api/request
  * （useTableApi 内部调用 request.get(url, {params})）
  * getSlowQueryStats / refreshSlowQueries 仍由 @/api/slow-query 提供
  */
@@ -18,7 +18,7 @@ const mockRequestGet = vi.fn();
 const mockGetSlowQueryStats = vi.fn();
 const mockRefreshSlowQueries = vi.fn();
 
-// 批次 267：mock @/api/request（useTableApi 内部调用 request.get）
+// ：mock @/api/request（useTableApi 内部调用 request.get）
 vi.mock('@/api/request', () => ({
   request: {
     get: (...args: unknown[]) => mockRequestGet(...args),
@@ -97,7 +97,7 @@ describe('SlowQueryView（P13 批 1 B-慢查询审计）', () => {
     mockGetSlowQueryStats.mockReset();
     mockRefreshSlowQueries.mockReset();
 
-    // 批次 267：mock request.get 返回 ApiResponse 包装结构
+    // ：mock request.get 返回 ApiResponse 包装结构
     mockRequestGet.mockResolvedValue({
       code: 200,
       message: 'success',

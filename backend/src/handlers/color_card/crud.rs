@@ -1,6 +1,6 @@
 //! 色卡 CRUD Handler
 //!
-//! 任务编号: P14 批 2 I-3 第 9 批
+//! 任务编号: P14 批 2 I-3
 //! 拆分原 handlers/color_card_handler.rs 的 5 个 CRUD 端点
 //! 行为完全保持一致（仅结构重构）
 
@@ -32,8 +32,8 @@ pub async fn list_color_cards(
     Query(query): Query<ListColorCardsQuery>,
 ) -> Result<Json<ApiResponse<PagedResponse<ColorCardListItem>>>, AppError> {
     let service = ColorCardCrudService::from_state(&state);
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
-    // v11 批次 36 修复：page_size clamp 防止 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
+    //   修复：page_size clamp 防止 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 
     let (items, total) = service
@@ -196,7 +196,7 @@ pub async fn archive_color_card(
     })))
 }
 
-/// POST /api/v1/erp/color-cards/:id/mark-lost - 直接标记色卡为遗失；v11 批次 154b P2-A：接入
+/// POST /api/v1/erp/color-cards/:id/mark-lost - 直接标记色卡为遗失； b P2-A：接入
 /// ColorCardCrudService::mark_lost 与 /lost/:record_id（借出记录遗失）不同，此端点直接变更色卡状态为 "lost"
 pub async fn mark_card_lost(
     auth: AuthContext,

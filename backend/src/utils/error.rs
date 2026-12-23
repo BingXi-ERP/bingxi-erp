@@ -307,7 +307,7 @@ impl AppError {
     /// 根因已在熔断状态跃变时记过 WARN），出参完全不变，本请求仅降级为 DEBUG 行。
     /// **不是静默**：仍逐条留痕（含 trace_id），只是级别降到 DEBUG，可由日志配置打开。
     fn respond(&self, log_root_cause: bool) -> Response {
-        // 漏洞 #4/#8/#12 修复：detail 仅用于 tracing 日志，HTTP 响应仅含脱敏 code/message
+        // 漏洞 /#8/#12 修复：detail 仅用于 tracing 日志，HTTP 响应仅含脱敏 code/message
         let (status, error_type) = self.error_status_and_type();
         let (severity, action_required) = self.error_severity_and_action();
         let detail = self.build_detail(error_type, severity, action_required);
@@ -796,7 +796,7 @@ impl AppError {
         let (trace_id, _trace_source) = current_trace_id();
         let timestamp = Utc::now().timestamp();
 
-        // 漏洞 #4 / #8 修复：to_response 与 IntoResponse 保持一致，
+        // 漏洞  /  修复：to_response 与 IntoResponse 保持一致，
         // 永远返回脱敏的 public_message，不再根据环境暴露 Display 完整内容
         // （避免开发环境/测试环境对外暴露时泄露 SQL / 文件路径 / 堆栈）。
         // 详细信息通过 trace_id 在服务端日志（tracing）中查询。

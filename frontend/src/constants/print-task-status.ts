@@ -1,7 +1,7 @@
 /**
  * 打印任务状态（print_tasks.status）词表与 i18n 文案键映射。
  *
- * 唯一真相是写入方 `backend/src/models/status/print.rs` 的 `print_task_status::ALL`
+ * 唯一真相是写入方 `backend/models/src/status/print.rs` 的 `print_task_status::ALL`
  * （小写英文闭合五值，与建表迁移 chk_print_tasks_status 逐项一致）。本文件只做两件事：
  * 把 token 映射到中英齐全的展示文案键，以及在渲染前拦下词表外的值（抛错暴露，不猜含义）。
  * 后端增删取值必须同步本数组与两份语言包，否则界面直接显示原始键名而不是假翻译。

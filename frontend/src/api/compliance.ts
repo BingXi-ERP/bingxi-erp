@@ -39,7 +39,7 @@ export function revokePollutionPermit(id: number): Promise<ApiResponse<Pollution
 
 // ---------------- 污染物监测记录（环保） ----------------
 
-/** 污染物监测记录（对齐 backend/src/models/pollutant_monitoring_record.rs） */
+/** 污染物监测记录（对齐 backend/models/src/pollutant_monitoring_record.rs） */
 export interface PollutantMonitoringRecord {
   id: number;
   monitoring_type: string;

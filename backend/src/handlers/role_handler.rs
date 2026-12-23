@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// C-1 修复：处理器内部 admin 角色二次校验（防 `roles:read` 低权用户提权进入写处理器）。
-/// 与全局 `permission_middleware` 形成"粗粒度 + 细粒度 admin 校验"双重防线（批次 24 v6 P1-1）。
+/// 与全局 `permission_middleware` 形成"粗粒度 + 细粒度 admin 校验"双重防线（ v6 P1-1）。
 async fn require_admin_role(state: &AppState, auth: &AuthContext) -> Result<(), AppError> {
     let role_id = auth
         .role_id
@@ -291,7 +291,7 @@ pub async fn update_role(
 
     let role = service.update_role(id, request, auth.user_id).await?;
 
-    // 批次 103 P2-3 修复：角色更新后清理 admin 缓存，避免 is_admin_role 在 TTL 内返回旧判定
+    //  P2-3 修复：角色更新后清理 admin 缓存，避免 is_admin_role 在 TTL 内返回旧判定
     clear_admin_role_cache(Some(id));
 
     // P1 8-3 修复：update_role 补审计日志
@@ -434,7 +434,7 @@ pub async fn delete_role(
     // service 已返回 AppError（不存在=404），透传保留真实 status/code
     let old_role = service.get_role_detail(id).await?;
 
-    // P1 2-3 修复（批次 64）：系统内置角色禁止删除
+    // P1 2-3 修复（）：系统内置角色禁止删除
     // 原实现仅 require_admin_role，未检查 is_system 字段，
     // admin 角色被删除后系统永久锁定（无管理员可操作）。
     if old_role.is_system {
@@ -451,7 +451,7 @@ pub async fn delete_role(
 
     service.delete_role(id, auth.user_id).await?;
 
-    // 批次 103 P2-3 修复：角色删除后清理 admin 缓存
+    //  P2-3 修复：角色删除后清理 admin 缓存
     // 原因：删除后 role_id 不再有效，但缓存中可能仍存在旧条目，
     // 清理避免后续对已删除 role_id 的查询命中过期缓存返回错误判定。
     clear_admin_role_cache(Some(id));

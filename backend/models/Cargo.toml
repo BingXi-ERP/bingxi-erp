@@ -1,0 +1,14 @@
+[package]
+name = "bingxi-models"
+version = "2026.1207.1"
+edition = "2024"
+rust-version = "1.94"
+description = "Bingxi Management Platform - 数据模型层（实体/DTO/状态词表）"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sea-orm = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio", "macros", "with-rust_decimal", "with-chrono"] }
+chrono = { version = "0.4", features = ["serde"] }
+rust_decimal = { version = "1", features = ["serde"] }
+validator = { version = "0.21", features = ["derive"] }

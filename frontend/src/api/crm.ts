@@ -37,7 +37,7 @@ export interface Lead {
   updated_at: string;
 }
 
-/** 线索导入结果（v11 批次 157d-4） */
+/** 线索导入结果（ d-4） */
 export interface ImportLeadError {
   row: number;
   message: string;
@@ -56,8 +56,8 @@ export interface Opportunity {
   // 后端 CreateOpportunityRequest / crm_opportunity 契约字段
   opportunity_name?: string;
   opportunity_type?: string;
-  /** 赢率：模型列 Option<Decimal>（backend/src/models/crm_opportunity.rs:40），列表/详情以
-   * crm_opportunity::Model 整行序列化出参（backend/src/services/crm/opp.rs:184-193），
+  /** 赢率：模型列 Option<Decimal>（backend/models/src/crm_opportunity.rs），列表/详情以
+   * crm_opportunity::Model 整行序列化出参（backend/src/services/crm/opp.rs），
    * rust_decimal 序列化为 JSON 字符串、库中无值为 null——非 number。 */
   win_probability?: string | null;
   owner_id?: number;
@@ -84,7 +84,7 @@ export interface Opportunity {
 
 /**
  * GET /crm/leads 与 GET /crm/leads/export 的查询参数。
- * 对应后端 crm_dto::LeadQuery（backend/src/models/dto/crm_dto.rs:72），无 rename_all → snake_case，
+ * 对应后端 crm_dto::LeadQuery（backend/models/src/dto/crm_dto.rs），无 rename_all → snake_case，
  * 全部 Option<serde(default 缺省即 None)> → 可选。
  */
 export interface LeadQueryParams {
@@ -198,7 +198,7 @@ export function convertLead(
 
 /**
  * GET /crm/opportunities 与 GET /crm/opportunities/export 的查询参数。
- * 对应后端 crm_dto::OpportunityQuery（backend/src/models/dto/crm_dto.rs:108），无 rename_all → snake_case。
+ * 对应后端 crm_dto::OpportunityQuery（backend/models/src/dto/crm_dto.rs），无 rename_all → snake_case。
  * 注意：后端不读 keyword/owner_id/priority（原 QueryParams 里这些键被 Axum 静默丢弃）。
  */
 export interface OpportunityQueryParams {
@@ -222,7 +222,7 @@ export function getOpportunity(id: number): Promise<ApiResponse<Opportunity>> {
 /**
  * POST /crm/opportunities 请求体，对齐后端 models/dto/crm_dto.rs::CreateOpportunityRequest
  * （第 50-69 行，Deserialize 无 rename_all）。opportunity_name/customer_id 非 Option 必填；
- * 其余 Option。owner_id/remarks 不是该 DTO 字段（负责人由登录态注入 services/crm/opp.rs:101
+ * 其余 Option。owner_id/remarks 不是该 DTO 字段（负责人由登录态注入 services/crm/opp.rs
  * `let owner_id = user_id;`），多发会被 serde 静默丢弃，不得混入载荷类型。
  */
 export interface OpportunityCreateInput {
@@ -286,7 +286,7 @@ export function deleteOpportunity(id: number): Promise<ApiResponse<void>> {
   return request.delete(`/crm/opportunities/${id}`);
 }
 
-// 批次 94 P2-12 修复：补全 CRM 线索导出接口（原缺失，导致 leads/index.vue 导出占位假成功）
+//  P2-12 修复：补全 CRM 线索导出接口（原缺失，导致 leads/index.vue 导出占位假成功）
 // 返回 blob，前端用 URL.createObjectURL 触发下载
 // 后端 crm_handler::export_leads 带 Query<LeadQuery> 提取器并应用 lead_status/source/keyword
 // （industry 虽可反序列化但 export 服务未过滤，传了不生效）。
@@ -297,14 +297,14 @@ export function exportLeads(params?: LeadQueryParams): Promise<Blob> {
   });
 }
 
-// v11 批次 157d-4 新增：批量导入线索（xlsx），用 FormData 上传文件
+//  d-4 新增：批量导入线索（xlsx），用 FormData 上传文件
 export function importLeads(file: File): Promise<ApiResponse<ImportLeadsResult>> {
   const formData = new FormData();
   formData.append('file', file);
   return request.post('/crm/leads/import', formData);
 }
 
-// v11 批次 141 修复：补全 CRM 商机导出接口（原缺失，导致 opportunities/index.vue 导出假成功）
+//   修复：补全 CRM 商机导出接口（原缺失，导致 opportunities/index.vue 导出假成功）
 // 返回 blob，前端用 URL.createObjectURL 触发下载
 // 后端 crm_handler::export_opportunities 带 Query<OpportunityQuery> 提取器，仅应用 opportunity_stage。
 export function exportOpportunities(params?: OpportunityQueryParams): Promise<Blob> {
@@ -317,8 +317,8 @@ export function exportOpportunities(params?: OpportunityQueryParams): Promise<Bl
 // ============== V15 P1/P2 商机分析与线索增强（Batch 补齐 API 封装）==============
 
 /** 销售漏斗报告（对应后端 services/crm/opp.rs::SalesFunnelReport）
- * 金额四列后端为 rust_decimal::Decimal（opp.rs:1377/1380/1382/1383），handler 经
- * serde_json::to_value 整结构直出（handlers/crm_handler.rs:1631-1641）→ JSON 字符串；
+ * 金额四列后端为 rust_decimal::Decimal（opp.rs/1380/1382/1383），handler 经
+ * serde_json::to_value 整结构直出（handlers/crm_handler.rs）→ JSON 字符串；
  * 计数列 i64、转化率列 f64 → JSON number，格式化须经 Number 归一。 */
 export interface SalesFunnelReport {
   lead_count: number;
@@ -338,7 +338,7 @@ export interface SalesFunnelReport {
 
 /** 加权预测项（对应后端 WeightedForecastItem）
  * 金额列为 crm_opportunity 真实可空语义（无值 = null，后端不再伪造 0）；
- * 赢率列同为 rust_decimal::Decimal（opp.rs:1346 非 Option）——两者经 Decimal serde
+ * 赢率列同为 rust_decimal::Decimal（opp.rs 非 Option）——两者经 Decimal serde
  * 序列化为 JSON 字符串，格式化须经 Number 归一 */
 export interface WeightedForecastItem {
   opportunity_id: number;
@@ -352,7 +352,7 @@ export interface WeightedForecastItem {
 }
 
 /** 加权预测结果（对应后端 WeightedForecastResult；合计为 Decimal → JSON 字符串，
- * total_opportunities 为 i64 → number，opp.rs:1329-1331） */
+ * total_opportunities 为 i64 → number，opp.rs） */
 export interface WeightedForecastResult {
   total_opportunities: number;
   total_estimated_amount: string;
@@ -361,8 +361,8 @@ export interface WeightedForecastResult {
 }
 
 /** 预测准确性结果（对应后端 ForecastAccuracyResult）
- * forecast_amount/actual_amount 为 rust_decimal::Decimal（opp.rs:1319/1321）→ JSON 字符串；
- * accuracy_rate 为 f64（opp.rs:1323）→ number；计数列 i64、year/month 列 i32/u32 → number */
+ * forecast_amount/actual_amount 为 rust_decimal::Decimal（opp.rs/1321）→ JSON 字符串；
+ * accuracy_rate 为 f64（opp.rs）→ number；计数列 i64、year/month 列 i32/u32 → number */
 export interface ForecastAccuracyResult {
   year: number;
   month: number;

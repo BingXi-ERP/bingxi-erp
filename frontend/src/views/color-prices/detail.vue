@@ -189,7 +189,7 @@
       </el-table>
     </el-card>
 
-    <!-- 批次 157c P1-1 修复：添加阶梯价对话框 -->
+    <!-- c P1-1 修复：添加阶梯价对话框 -->
     <el-dialog
       v-model="tierDialogVisible"
       :title="$t('colorPrices.detail.tierDialog.title')"
@@ -374,7 +374,7 @@ const loadData = async () => {
     const tierRes = await getTierList(priceId);
     tiers.value = tierRes.data.items;
   } catch (e: unknown) {
-    // v11 批次 174 P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
+    //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
       t('colorPrices.message.loadFailed', { msg: e instanceof Error ? e.message : String(e) })
     );
@@ -383,7 +383,7 @@ const loadData = async () => {
   }
 };
 
-// 批次 157c P1-1 修复：添加阶梯价对话框接入 createTier API
+// c P1-1 修复：添加阶梯价对话框接入 createTier API
 const tierDialogVisible = ref(false);
 const tierSubmitting = ref(false);
 const tierFormRef = ref<FormInstance>();
@@ -459,7 +459,7 @@ const onSubmitTier = async () => {
       tierDialogVisible.value = false;
       loadData();
     } catch (e: unknown) {
-      // v11 批次 174 P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
+      //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
       ElMessage.error(
         t('colorPrices.message.tierAddFailed', { msg: e instanceof Error ? e.message : String(e) })
       );
@@ -480,7 +480,7 @@ const handleDeleteTier = async (row: PriceTier) => {
     ElMessage.success(t('colorPrices.message.deleteSuccess'));
     loadData();
   } catch (e: unknown) {
-    // v11 批次 174 P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
+    //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
     if (isDialogDismissal(e)) return;
     ElMessage.error(
       t('colorPrices.message.deleteFailed', { msg: e instanceof Error ? e.message : String(e) })

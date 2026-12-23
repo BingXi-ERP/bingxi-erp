@@ -35,9 +35,9 @@ fn test_repeated_chars() {
     assert!(!has_repeated_chars("abcdef"));
 }
 
-// === 漏洞 #7 修复单元测试 ===
+// === 漏洞  修复单元测试 ===
 
-/// #7 验证：l33t 变体 "P@ssw0rd1!" 应被拒绝（历史问题：原"contains"模糊匹配无法识别 l33t 变体）
+///  验证：l33t 变体 "P@ssw0rd1!" 应被拒绝（历史问题：原"contains"模糊匹配无法识别 l33t 变体）
 #[test]
 fn test_l33t_variant_rejected() {
     let result = validate_password("P@ssw0rd1!");
@@ -53,7 +53,7 @@ fn test_l33t_variant_rejected() {
     );
 }
 
-/// #7 验证：完全相等黑名单 "password" 应被拒绝
+///  验证：完全相等黑名单 "password" 应被拒绝
 #[test]
 fn test_exact_blacklist_match_rejected() {
     let result = validate_password("password");
@@ -61,7 +61,7 @@ fn test_exact_blacklist_match_rejected() {
     assert!(result.errors.iter().any(|e| e.contains("常见")));
 }
 
-/// #7 验证：扩展黑名单 Top 50（"12345"、"iloveyou"）应被拒绝
+///  验证：扩展黑名单 Top 50（"12345"、"iloveyou"）应被拒绝
 #[test]
 fn test_extended_blacklist_rejected() {
     for weak in &[
@@ -76,21 +76,21 @@ fn test_extended_blacklist_rejected() {
     }
 }
 
-/// #7 验证：归一化后相等 "P@ssword" 应被拒绝
+///  验证：归一化后相等 "P@ssword" 应被拒绝
 #[test]
 fn test_normalized_match_rejected() {
     let result = validate_password("P@ssword");
     assert!(!result.is_valid, "P@ssword（归一化后=password）应被拒绝");
 }
 
-/// #7 验证：截尾黑名单 "admin1!" 应被拒绝（历史问题：原"contains"匹配"admin123"命中，但仅去末尾数字/特殊字符的简化密码"admin"需要新逻辑）
+///  验证：截尾黑名单 "admin1!" 应被拒绝（历史问题：原"contains"匹配"admin123"命中，但仅去末尾数字/特殊字符的简化密码"admin"需要新逻辑）
 #[test]
 fn test_trimmed_blacklist_rejected() {
     let result = validate_password("admin1!");
     assert!(!result.is_valid, "admin1!（去掉尾部后=admin）应被拒绝");
 }
 
-/// #7 验证：键盘序列 "Qwerty123" 应被拒绝
+///  验证：键盘序列 "Qwerty123" 应被拒绝
 #[test]
 fn test_keyboard_sequence_rejected() {
     let result = validate_password("Qwerty123!");
@@ -102,7 +102,7 @@ fn test_keyboard_sequence_rejected() {
     );
 }
 
-/// #7 验证：键盘序列 "Asdf" / "Zxcv" / "Qwer" 都应被检测
+///  验证：键盘序列 "Asdf" / "Zxcv" / "Qwer" 都应被检测
 #[test]
 fn test_keyboard_sequence_various() {
     for kb in &["asdf", "Asdf1234!", "zxcvbnm", "Qwerasdf"] {
@@ -115,21 +115,21 @@ fn test_keyboard_sequence_various() {
     }
 }
 
-/// #7 验证：键盘反向序列 "4321" 应被检测
+///  验证：键盘反向序列 "4321" 应被检测
 #[test]
 fn test_keyboard_sequence_reverse() {
     let result = validate_password("4321!Abc");
     assert!(!result.is_valid, "反向键盘序列应被拒绝");
 }
 
-/// #7 验证：l33t 变体 "passw0rd" 严格匹配
+///  验证：l33t 变体 "passw0rd" 严格匹配
 #[test]
 fn test_l33t_strict_match() {
     let result = validate_password("passw0rd");
     assert!(!result.is_valid, "passw0rd 已在黑名单，应被拒绝");
 }
 
-/// #7 验证：合法强密码仍通过
+///  验证：合法强密码仍通过
 #[test]
 fn test_strong_password_still_accepted() {
     let result = validate_password("Tr0ub4dor&3xYz!@#");
@@ -140,7 +140,7 @@ fn test_strong_password_still_accepted() {
     );
 }
 
-/// #7 验证：边界 - 长度不足的密码不被键盘序列误判
+///  验证：边界 - 长度不足的密码不被键盘序列误判
 #[test]
 fn test_short_password_no_false_positive() {
     let result = validate_password("Ab1!");

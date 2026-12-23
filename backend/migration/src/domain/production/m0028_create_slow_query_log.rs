@@ -1,7 +1,7 @@
 //! 创建 slow_query_log 表迁移
 //!
 //! 创建时间: 2026-06-18
-//! 关联计划: 2026-06-18-p13-batch1-comprehensive-plan.md §2.2
+//! 关联计划: .2
 //!
 //! 存储后台采集任务（slow_query_collector）从 pg_stat_statements 视图
 //! 拉取的慢查询记录，供前端运维页面（/system/slow-query）查询与统计。
@@ -16,7 +16,7 @@ impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- 创建慢查询日志表（P13 批 1 B-慢查询审计）
 -- 创建时间: 2026-06-18
--- 关联计划: 2026-06-18-p13-batch1-comprehensive-plan.md §2.2
+-- 关联计划: .2
 --
 -- 数据源：pg_stat_statements 视图（pg_stat_statements 扩展提供）
 -- 采集方式：后台任务 slow_query_collector 每 5 分钟查询 pg_stat_statements，
@@ -75,7 +75,7 @@ COMMENT ON COLUMN "slow_query_log"."captured_at" IS '采集时间';"#;
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- 删除慢查询日志表（P13 批 1 B-慢查询审计，down 迁移）
 -- 创建时间: 2026-06-18
--- 关联计划: 2026-06-18-p13-batch1-comprehensive-plan.md §2.2
+-- 关联计划: .2
 --
 -- 回滚会丢失所有已采集的慢查询数据，请谨慎使用。
 DROP TABLE IF EXISTS "slow_query_log";"#;

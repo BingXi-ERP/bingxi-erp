@@ -1,4 +1,4 @@
-// 批次 100 P3-A 修复（v5 复审）：状态字符串常量化，引用 crate::models::status
+//  P3-A 修复（v5 复审）：状态字符串常量化，引用 crate::models::status
 
 use chrono::{NaiveDate, Utc};
 // 应收单 Service
@@ -63,7 +63,7 @@ impl ArInvoiceService {
     }
 
     /// 根据已收金额和发票金额推导付款状态
-    /// 批次 409 提取：原 mark_as_paid 方法内联逻辑，提取为独立纯函数便于单元测试。；received >= invoice → PAID（已收齐）；received < invoice → PARTIAL_PAID（部分收款）
+    ///  提取：原 mark_as_paid 方法内联逻辑，提取为独立纯函数便于单元测试。；received >= invoice → PAID（已收齐）；received < invoice → PARTIAL_PAID（部分收款）
     pub fn derive_paid_status(received: Decimal, invoice: Decimal) -> &'static str {
         if received >= invoice {
             crate::models::status::payment::PAYMENT_PAID
@@ -85,7 +85,7 @@ impl ArInvoiceService {
             customer_id, invoice_amount
         );
 
-        // 批次 22（2026-06-28 v5 P0-4）：校验客户存在性，防止凭空创建 AR 发票
+        // （2026-06-28 v5 P0-4）：校验客户存在性，防止凭空创建 AR 发票
         let txn = (*self.db).begin().await?;
         let _customer = crate::models::customer::Entity::find_by_id(customer_id)
             .one(&txn)
@@ -185,7 +185,7 @@ impl ArInvoiceService {
     }
 
     /// 创建红字应收单（销售退货专用，支持负金额 + 外部事务）
-    /// P1 5-5/1-3 修复（批次 62）：原 `approve_return` 在 commit 后调用 `create`，；但 `create` 强制 `invoice_amount > 0`，红字金额（负数）注定失败。；本方法专为销售退货红字冲减设计：接受 `txn: &DatabaseTransaction`，与调用方共用事务（失败则整体回滚）；允许 `invoice_amount < 0`（红字冲减）；幂等检查：同 `source_type=SALES_RETURN` + `source_bill_id` 不重复创建
+    /// P1 5-5/1-3 修复（）：原 `approve_return` 在 commit 后调用 `create`，；但 `create` 强制 `invoice_amount > 0`，红字金额（负数）注定失败。；本方法专为销售退货红字冲减设计：接受 `txn: &DatabaseTransaction`，与调用方共用事务（失败则整体回滚）；允许 `invoice_amount < 0`（红字冲减）；幂等检查：同 `source_type=SALES_RETURN` + `source_bill_id` 不重复创建
     pub async fn create_credit_memo(
         &self,
         req: CreateArInvoiceRequest,
@@ -393,10 +393,10 @@ impl ArInvoiceService {
         req: UpdateArInvoiceRequest,
         user_id: i32,
     ) -> Result<ar_invoice::Model, AppError> {
-        // 批次 11（2026-06-28）：事务包裹"实体更新 + 审计日志"，保证原子性
+        // （2026-06-28）：事务包裹"实体更新 + 审计日志"，保证原子性
         // 原 update_with_audit(&*self.db, ...) 内部 2 次独立写入（实体 update + 审计 insert），
         // 无事务包裹时若审计插入失败会导致"实体已变更但审计缺失"
-        // 批次 86 v2 复审 P2-3 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更
+        //  v2 复审 P2-3 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更
         // 金额精度按货币口径校验：最多 2 位小数
         let txn = (*self.db).begin().await?;
 
@@ -422,7 +422,7 @@ impl ArInvoiceService {
             active_invoice.due_date = sea_orm::ActiveValue::Set(date);
         }
         if let Some(amt) = req.invoice_amount {
-            // P2-10 修复（批次 86 v2 复审）：金额精度校验，最多 2 位小数（货币精度）
+            // P2-10 修复（ v2 复审）：金额精度校验，最多 2 位小数（货币精度）
             if amt.round_dp(2) != amt {
                 return Err(AppError::validation_displayable(
                     "应收单金额精度不能超过 2 位小数",
@@ -439,7 +439,7 @@ impl ArInvoiceService {
             &txn,
             "auto_audit",
             active_invoice,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -450,7 +450,7 @@ impl ArInvoiceService {
     }
 
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
-        // P1 1-14 修复（批次 78 v1 复审）：状态门 + delete 用事务包裹，消除 TOCTOU
+        // P1 1-14 修复（ v1 复审）：状态门 + delete 用事务包裹，消除 TOCTOU
         // 原实现状态门查询在 self.db 上、delete_with_audit 也在 self.db 上，
         // 两者之间无事务边界，并发场景下可能在状态检查通过后、delete 之前
         // 发生 approve/cancel 等状态变更，导致已审批/已取消的发票被误删。
@@ -482,7 +482,7 @@ impl ArInvoiceService {
     }
 
     pub async fn approve(&self, id: i32, user_id: i32) -> Result<ar_invoice::Model, AppError> {
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现状态门无 txn 无 lock，两并发 approve 均通过 DRAFT 检查后基于过期状态写入，
         // 导致状态机被绕过、审计日志缺失。
         let txn = (*self.db).begin().await?;
@@ -666,8 +666,8 @@ impl ArInvoiceService {
 
     /// 标记应收单为已收讫（`user_id` 为触发本次状态变更的操作人 ID，用于审计日志透传。；通常由事件总线监听 `CollectionCompleted` 事件后调用，；事件 payload 携带收款操作人 ID。）
     pub async fn mark_as_paid(&self, id: i32, user_id: i32) -> Result<ar_invoice::Model, AppError> {
-        // 批次 11（2026-06-28）：事务包裹"状态变更 + 审计日志"，保证原子性
-        // 批次 22（2026-06-28 v5 P0-2）：状态门查询加 lock_exclusive 串行化并发 mark_as_paid
+        // （2026-06-28）：事务包裹"状态变更 + 审计日志"，保证原子性
+        // （2026-06-28 v5 P0-2）：状态门查询加 lock_exclusive 串行化并发 mark_as_paid
         // 原实现状态门无锁，两并发 mark_as_paid 均通过状态检查后基于过期状态写入，
         // 导致 received_amount 重复累加（资金双重收款风险）。
         let txn = (*self.db).begin().await?;
@@ -710,7 +710,7 @@ impl ArInvoiceService {
             &txn,
             "auto_audit",
             active_invoice,
-            // P1 1-1 修复（批次 78 v1 复审）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（ v1 复审）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -726,10 +726,10 @@ impl ArInvoiceService {
         reason: String,
         user_id: i32,
     ) -> Result<ar_invoice::Model, AppError> {
-        // 批次 11（2026-06-28）：事务包裹"取消状态变更 + 审计日志"，保证原子性
+        // （2026-06-28）：事务包裹"取消状态变更 + 审计日志"，保证原子性
         let txn = (*self.db).begin().await?;
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         let invoice = ar_invoice::Entity::find_by_id(id)
             .lock_exclusive()
             .one(&txn)
@@ -739,7 +739,7 @@ impl ArInvoiceService {
         if invoice.status == crate::models::status::common::STATUS_CANCELLED {
             return Err(AppError::bad_request("单据已取消"));
         }
-        // P1 3-4 修复（批次 63）：状态门拒绝已 PAID 发票被取消
+        // P1 3-4 修复（）：状态门拒绝已 PAID 发票被取消
         // 原实现仅检查 CANCELLED，已收讫发票可被取消，导致 received_amount 与状态不一致。
         // 参考 ap_invoice_service.cancel 的 PAID 拒绝逻辑。
         if invoice.status == crate::models::status::payment::PAYMENT_PAID {
@@ -767,7 +767,7 @@ impl ArInvoiceService {
             &txn,
             "auto_audit",
             active_invoice,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;

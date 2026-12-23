@@ -5,7 +5,7 @@
 //! 含状态门控、lock_exclusive 串行化、审计日志与关闭后凭证生成。
 //! 本模块扩展 `ArReconciliationService` 的状态机公开方法。
 //!
-//! 批次 108 P1-6 修复：delete/send/close 方法已通过 /ar-reconciliations 路由接入业务
+//!  P1-6 修复：delete/send/close 方法已通过 /ar-reconciliations 路由接入业务
 //! （ar_reconciliation_handler.rs + routes/finance.rs），移除 dead_code 标注。
 
 use chrono::Utc;
@@ -22,7 +22,7 @@ use super::super::ArReconciliationService;
 impl ArReconciliationService {
     /// 删除对账单
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
-        // 批次 93 P1-2 修复：状态门 + delete 移入同一事务，补 lock_exclusive 串行化并发
+        //  P1-2 修复：状态门 + delete 移入同一事务，补 lock_exclusive 串行化并发
         // 原实现 find_by_id 在 self.db → 状态门 → delete_with_audit 在 self.db，
         // 状态门与 delete 跨事务边界，并发 delete + send 会竞态绕过 draft 状态门控。
         let txn = (*self.db).begin().await?;
@@ -43,7 +43,7 @@ impl ArReconciliationService {
         }
 
         // P0 8-3 修复：delete 操作补审计日志
-        // 批次 92 P3-9：user_id 从 handler AuthContext 注入
+        //  P3-9：user_id 从 handler AuthContext 注入
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             ReconciliationEntity,
             _,
@@ -56,7 +56,7 @@ impl ArReconciliationService {
 
     /// 发送对账单
     pub async fn send(&self, id: i32, user_id: i32) -> Result<ReconciliationModel, AppError> {
-        // P1 3-3 修复（批次 61）：状态机 lock_exclusive 补全，串行化并发发送
+        // P1 3-3 修复（）：状态机 lock_exclusive 补全，串行化并发发送
         // 原实现无 txn 无 lock，状态门在事务外，并发 send 会竞态绕过 draft 状态门控。
         let txn = (*self.db).begin().await?;
 
@@ -78,7 +78,7 @@ impl ArReconciliationService {
         active_model.reconciliation_status = Set(Some(ar_status::RECONCILIATION_SENT.to_string()));
         active_model.updated_at = Set(Utc::now());
 
-        // 批次 92 P3-9：user_id 从 handler AuthContext 注入
+        //  P3-9：user_id 从 handler AuthContext 注入
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",
@@ -231,7 +231,7 @@ impl ArReconciliationService {
     }
 
     /// 更新对账单状态（通用）
-    /// 批次 109 P3：新增 remark 参数，若提供则同步写入 notes 字段；（原 UpdateConfirmationStatusRequest.remark 标注 dead_code 未使用）
+    ///  P3：新增 remark 参数，若提供则同步写入 notes 字段；（原 UpdateConfirmationStatusRequest.remark 标注 dead_code 未使用）
     pub async fn update_status(
         &self,
         id: i32,
@@ -239,7 +239,7 @@ impl ArReconciliationService {
         user_id: i32,
         remark: Option<String>,
     ) -> Result<ReconciliationModel, AppError> {
-        // P1 3-2 修复（批次 61）：状态机 lock_exclusive 补全 + 状态白名单
+        // P1 3-2 修复（）：状态机 lock_exclusive 补全 + 状态白名单
         // 原实现无 txn 无 lock，且无状态白名单，任意字符串都能写入 reconciliation_status，
         // 可能导致状态机被非法值破坏。改为 txn + lock_exclusive + 白名单校验。
         let txn = (*self.db).begin().await?;
@@ -287,12 +287,12 @@ impl ArReconciliationService {
             active_model.confirmed_at = Set(Some(Utc::now()));
         }
 
-        // 批次 109 P3：remark 写入 notes 字段（原 UpdateConfirmationStatusRequest.remark 未使用）
+        //  P3：remark 写入 notes 字段（原 UpdateConfirmationStatusRequest.remark 未使用）
         if let Some(remark) = remark {
             active_model.notes = Set(Some(remark));
         }
 
-        // 批次 92 P3-9：user_id 从 handler AuthContext 注入
+        //  P3-9：user_id 从 handler AuthContext 注入
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",

@@ -1,6 +1,6 @@
 <!--
   quality-standards/index.vue - 质量标准管理
-  D05 Batch 5：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
+  D05 ：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
 -->
 <template>
   <div class="quality-standards-page">
@@ -30,7 +30,7 @@
         />
         <!-- 状态筛选词表与后端权威集合同源（详见 api/quality.ts::QualityStandard.status 注释）：
              draft/approved/rejected/active/archived。发布态落 master_data::ACTIVE="active"
-             （quality_standard_service.rs:417），published 为后端从不产出的幽灵值，
+             （quality_standard_service.rs），published 为后端从不产出的幽灵值，
              文案复用 status.published（"已发布"，语义即发布动作后的状态）。
              rejected 用本命名空间的 status.rejected 键（中英双侧已登记）。 -->
         <el-select
@@ -45,9 +45,9 @@
           <el-option :label="$t('qualityStandards.status.published')" value="active" />
           <el-option :label="$t('qualityStandards.status.archived')" value="archived" />
         </el-select>
-        <!-- 类型筛选词表对齐后端写入方文档口径 product/process（quality_standard_handler.rs:40-41）；
+        <!-- 类型筛选词表对齐后端写入方文档口径 product/process（quality_standard_handler.rs）；
              safety/environmental 为后端词表外自造值（DDL 无 CHECK、服务层仅缺省 general，
-             quality_standard_service.rs:122-125），选了只会筛出空列表，已移除。 -->
+             quality_standard_service.rs），选了只会筛出空列表，已移除。 -->
         <el-select
           v-model="listQuery.standard_type"
           :placeholder="$t('qualityStandards.filter.typePlaceholder')"
@@ -137,7 +137,7 @@
               @click="handlePublish(row)"
               >{{ $t('qualityStandards.table.publish') }}</el-button
             >
-            <!-- 发布行后端落值为 active（quality_standard_service.rs:417），
+            <!-- 发布行后端落值为 active（quality_standard_service.rs），
                  原判定 'published' 永不命中致归档按钮从不渲染；归档端点守卫即
                  approved/active 两态（service:377），与此处条件一致 -->
             <el-button
@@ -210,7 +210,7 @@
           />
         </el-form-item>
         <el-form-item :label="$t('qualityStandards.dialog.type')" prop="standard_type">
-          <!-- 可提交取值仅后端文档口径 product/process（quality_standard_handler.rs:40-41）；
+          <!-- 可提交取值仅后端文档口径 product/process（quality_standard_handler.rs）；
                safety/environmental 为自造词表已移除，存量 general 行原样展示不猜（见 getTypeLabel） -->
           <el-select
             v-model="form.standard_type"
@@ -296,7 +296,7 @@
           />
         </el-form-item>
         <!-- 附件录入项已整体移除：后端实体无 attachments 列、create/update DTO 均不接收
-             （models/quality_standard.rs:8-31；quality_standard_handler.rs:35-52/57-68），
+             （models/quality_standard.rs；quality_standard_handler.rs/57-68），
              原录入读取恒空、提交即被 serde 丢弃，属纯假字段，不再提供入口。 -->
       </el-form>
       <template #footer>
@@ -330,7 +330,7 @@ import {
   archiveQualityStandard,
   type QualityStandard,
 } from '@/api/quality-standards';
-// V15 P0-S12 修复（Batch 475d）：导出改用后端带水印 xlsx 接口
+// V15  修复（Batch 475d）：导出改用后端带水印 xlsx 接口
 // 后端 GET /quality-standards/export 已就绪（含异步审计日志 + 水印）
 import { exportFromBackend } from '@/utils/export';
 import { useTableApi } from '@/composables/useTableApi';
@@ -339,14 +339,14 @@ const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-// 批次 277：listQuery 仅保留筛选字段，page/page_size 交给 useTableApi 管理
+// ：listQuery 仅保留筛选字段，page/page_size 交给 useTableApi 管理
 const listQuery = reactive({
   keyword: '',
   status: '',
   standard_type: '',
 });
 
-// 批次 277：接入 useTableApi，消除手写 list/total/listLoading/fetchData 重复
+// ：接入 useTableApi，消除手写 list/total/listLoading/fetchData 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 // getQualityStandardList 返回 ApiResponse<QualityStandard[]>（{ data: T[], total: number }），
 // useTableApi detectList 支持 data 字段、detectTotal 支持 res 外层 total，已兼容
@@ -361,27 +361,27 @@ const {
 } = useTableApi<QualityStandard>({
   url: '/quality-standards',
   onError: (err: unknown) =>
-    // 批次 98 P2-D 修复（v5 复审）：unknown 类型守卫
+    //  P2-D 修复（v5 复审）：unknown 类型守卫
     ElMessage.error(
       (err instanceof Error ? err.message : String(err)) || t('qualityStandards.message.loadFailed')
     ),
 });
 
-// 批次 277：同步 listQuery 筛选条件到 useTableApi.queryParams
+// ：同步 listQuery 筛选条件到 useTableApi.queryParams
 const syncQueryParams = () => {
   setQueryParam('keyword', listQuery.keyword || undefined);
   setQueryParam('status', listQuery.status || undefined);
   setQueryParam('standard_type', listQuery.standard_type || undefined);
 };
 
-// 批次 277：搜索/重置统一入口：同步筛选条件 + 回到首页 + 拉取
+// ：搜索/重置统一入口：同步筛选条件 + 回到首页 + 拉取
 const handleSearch = () => {
   syncQueryParams();
   page.value = 1;
   fetchData();
 };
 
-// 批次 277：分页（useTableApi 自动 watch page/pageSize 变化触发重载）
+// ：分页（useTableApi 自动 watch page/pageSize 变化触发重载）
 const handlePageChange = (p: number) => {
   page.value = p;
 };
@@ -391,9 +391,9 @@ const handleSizeChange = (s: number) => {
   page.value = 1;
 };
 
-// D05 Batch 5：typeMap/statusMap 改为函数，使 t() 在每次渲染时响应式求值
-// 类型词表 = 后端文档口径 product/process（quality_standard_handler.rs:40-41）；
-// 存量行可能为服务层缺省 general（quality_standard_service.rs:122-125），
+// D05 ：typeMap/statusMap 改为函数，使 t() 在每次渲染时响应式求值
+// 类型词表 = 后端文档口径 product/process（quality_standard_handler.rs）；
+// 存量行可能为服务层缺省 general（quality_standard_service.rs），
 // 词表外值原样展示、不猜默认（safety/environmental 自造项已移除）。
 const getTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
@@ -404,10 +404,10 @@ const getTypeLabel = (type: string) => {
 };
 
 // 状态词表 = 后端流转端点实际落值集合：
-// draft/approved/rejected（models/status/quality_dyeing.rs:11-20，
+// draft/approved/rejected（models/status/quality_dyeing.rs，
 // service:128/314/351）、active（发布落 master_data::ACTIVE，
-// general.rs:52，service:417）、archived（归档落 master_data::ARCHIVED，
-// general.rs:73，service:384）。published 为后端从不写入的幽灵值已剔除；
+// general.rs，service:417）、archived（归档落 master_data::ARCHIVED，
+// general.rs，service:384）。published 为后端从不写入的幽灵值已剔除；
 // 词表外存量值原样展示、不兜底成默认状态。
 const getStatusLabel = (status: string) => {
   const labels: Record<string, string> = {
@@ -535,9 +535,9 @@ const handleSubmit = async () => {
         });
       } else {
         // 创建载荷按 CreateQualityStandardPayload 逐键构造（类型键为 standard_type，
-        // quality_standard_handler.rs:41；实体上不存在的 type/status 等键提交即被丢弃）。
+        // quality_standard_handler.rs；实体上不存在的 type/status 等键提交即被丢弃）。
         // standard_code 空串必须省略键：服务层按 is_none() 区分自动生成/手工码
-        // （quality_standard_service.rs:116-117），空串会落手工分支存成空码。
+        // （quality_standard_service.rs），空串会落手工分支存成空码。
         const standardName = form.standard_name;
         if (standardName === undefined) {
           // validate() 已拦下必填缺失；这里只让类型收敛到后端要求的非空值
@@ -560,7 +560,7 @@ const handleSubmit = async () => {
       dialogVisible.value = false;
       fetchData();
     } catch (error: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('qualityStandards.message.operationFailed')
@@ -582,7 +582,7 @@ const handleDelete = async (row: QualityStandard) => {
     ElMessage.success(t('qualityStandards.message.deleteSuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -602,7 +602,7 @@ const handleApprove = async (row: QualityStandard) => {
     ElMessage.success(t('qualityStandards.message.approveSuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -624,7 +624,7 @@ const handlePublish = async (row: QualityStandard) => {
     ElMessage.success(t('qualityStandards.message.publishSuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -644,7 +644,7 @@ const handleArchive = async (row: QualityStandard) => {
     ElMessage.success(t('qualityStandards.message.archiveSuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -653,10 +653,10 @@ const handleArchive = async (row: QualityStandard) => {
   }
 };
 
-// 导出 Excel（V15 P0-S12 修复 Batch 475d）
+// 导出 Excel（V15  修复 Batch 475d）
 // 规则 3：导出统一使用 xlsx 格式（禁止 CSV 作为最终交付格式）
 // 改为调用后端 GET /quality-standards/export，后端注入水印 + 异步审计日志
-// 传入当前筛选条件：standard_type / status 与后端 QualityStandardQuery 同名（quality_standard_handler.rs:25-30）
+// 传入当前筛选条件：standard_type / status 与后端 QualityStandardQuery 同名（quality_standard_handler.rs）
 const handleExport = async () => {
   await exportFromBackend(
     '/quality-standards/export',

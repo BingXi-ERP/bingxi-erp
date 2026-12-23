@@ -306,7 +306,7 @@ fn string_args_of_call(code: &str, callee: &str) -> Vec<String> {
 #[test]
 fn g5_user_handler_permission_semantics_locked() {
     let src = src_of("src/handlers/user_handler.rs");
-    // 禁词只看执行体：`user_handler.rs:552`/`:577` 两处 "user:delete" **都在注释里**
+    // 禁词只看执行体：`user_handler.rs`/`:577` 两处 "user:delete" **都在注释里**
     // （"非自己账户需要 user:delete 权限"是对权限键的说明），按整文件原文判会把
     // 注释当违例。真实缺陷面是**出参文案构造点**，见下面的正向锁。
     let code = code_only(src);

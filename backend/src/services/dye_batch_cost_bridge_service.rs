@@ -137,9 +137,9 @@ impl DyeBatchCostBridgeServiceInternal {
     /// 产量分母——dye_lot_no 与 actual_output_kg/actual_output_m 取自同一
     /// dye_batch 行（完工端点强制必填后必有真值），draft 因此自带分母，
     /// 单位成本/能耗分摊才可计算。单位成本本身由
-    /// CostCollectionService 既有算法（total_cost / 产量，cost_collection_service.rs:88-103）
+    /// CostCollectionService 既有算法（total_cost / 产量，cost_collection_service.rs）
     /// 推导，不在本层另造算法；draft 阶段成本为 0 时其产出 0 也属该算法既有语义，
-    /// 财务补充明细后 update 路径（cost_collection_service.rs:276-288）自动按分母重算。
+    /// 财务补充明细后 update 路径（cost_collection_service.rs）自动按分母重算。
     pub async fn handle_dye_batch_completed(
         &self,
         batch_id: i32,

@@ -3,7 +3,7 @@
   - 客户/产品/色号选择
   - 定制要求（JSONB）
   - 工艺路线
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div class="custom-order-create">

@@ -3,7 +3,7 @@
 // 拆分自 frontend/src/api/color-card.ts：将发放相关 API 独立到 api/ 目录
 // 端点路径相对于 baseURL（/api/v1/erp），不要重复添加前缀
 //
-// 创建时间：2026-07-18（Batch 477 P0-F11）
+// 创建时间：2026-07-18（ P0-F11）
 
 import { request } from './request';
 import type {

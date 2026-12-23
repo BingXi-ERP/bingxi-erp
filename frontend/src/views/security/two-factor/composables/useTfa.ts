@@ -1,5 +1,5 @@
 // TwoFactorSetup 主业务 composable
-// 拆分自 security/TwoFactorSetup.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 security/TwoFactorSetup.vue（P14 批 2 I-3 ）
 // 业务领域：双因素认证（currentStep + qrCodeDataUrl + secretText + recoveryCodes + isEnabled/username）
 // 注：Step 3 的 verifyForm/verifyFormRef/verifyError 已下沉到 TwoFactorStep3 子组件，
 //     父组件通过 ref 调用其 validate() 方法
@@ -24,7 +24,7 @@ export const useTfa = () => {
   // Step 3 加载状态（enableLoading 仍由父组件管，因为点击验证按钮的 loading 状态在父组件 UI）
   const enableLoading = ref(false);
 
-  // Step 4 数据：恢复码（v11 批次 141 已接入后端 POST /auth/totp/recovery-codes）
+  // Step 4 数据：恢复码（  已接入后端 POST /auth/totp/recovery-codes）
   const recoveryCodes = ref<string[]>([]);
 
   // 当前用户是否已启用 2FA

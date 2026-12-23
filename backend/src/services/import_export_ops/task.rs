@@ -26,7 +26,7 @@ impl ImportExportService {
         file_name: Option<String>,
         template_id: Option<i32>,
     ) -> Result<i32, AppError> {
-        // 批次 357 v13 复审 baseline 清零：移除 unused import self（仅使用 ActiveModel）
+        //   复审 baseline 清零：移除 unused import self（仅使用 ActiveModel）
         use crate::models::import_task::ActiveModel;
         use chrono::Utc;
 
@@ -50,13 +50,13 @@ impl ImportExportService {
     }
 
     /// 更新导入任务记录（导入完成时调用）
-    /// 批次 127 v8 复审 P2 修复：根据 ImportResult 更新任务的 imported_rows / failed_rows / status。；状态判定规则：failed == 0 && imported > 0 → "success"；imported == 0 && failed > 0 → "failed"；imported > 0 && failed > 0 → "partial"；其他（imported == 0 && failed == 0）→ "success"（空导入视为成功）
+    ///  v8 复审 P2 修复：根据 ImportResult 更新任务的 imported_rows / failed_rows / status。；状态判定规则：failed == 0 && imported > 0 → "success"；imported == 0 && failed > 0 → "failed"；imported > 0 && failed > 0 → "partial"；其他（imported == 0 && failed == 0）→ "success"（空导入视为成功）
     pub async fn update_import_task(
         &self,
         task_id: i32,
         result: &ImportResult,
     ) -> Result<(), AppError> {
-        // 批次 357 v13 复审 baseline 清零：移除 unused import self（仅使用 ActiveModel）
+        //   复审 baseline 清零：移除 unused import self（仅使用 ActiveModel）
         use crate::models::import_task::ActiveModel;
         use chrono::Utc;
 
@@ -82,7 +82,7 @@ impl ImportExportService {
     }
 
     /// 获取导入任务列表（list_import_tasks handler 调用）
-    /// 批次 127 v8 复审 P2 修复：替代原 list_import_tasks 返回的空列表 vec![]。；按创建时间倒序返回最近 100 条任务记录。
+    ///  v8 复审 P2 修复：替代原 list_import_tasks 返回的空列表 vec![]。；按创建时间倒序返回最近 100 条任务记录。
     pub async fn list_import_tasks(
         &self,
     ) -> Result<Vec<crate::models::import_task::Model>, AppError> {

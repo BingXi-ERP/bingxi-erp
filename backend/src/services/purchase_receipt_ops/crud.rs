@@ -426,7 +426,7 @@ impl PurchaseReceiptService {
             ));
         }
 
-        // 批次 18（2026-06-28）：补全事务边界，原实现无事务且 update_with_audit 传 &*self.db 非原子
+        // （2026-06-28）：补全事务边界，原实现无事务且 update_with_audit 传 &*self.db 非原子
         let txn = (*self.db).begin().await?;
 
         // 1. 查询入库单（加 lock_exclusive 串行化并发修改）
@@ -495,7 +495,7 @@ impl PurchaseReceiptService {
 
     /// 删除采购入库单（仅 DRAFT 状态）
     pub async fn delete_receipt(&self, receipt_id: i32, user_id: i32) -> Result<(), AppError> {
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现状态门用裸查询 &*self.db 无锁，且 txn 仅包裹删除；
         // 改为将状态门查询移入 txn 并加 lock_exclusive，防止并发删除/确认同入库单。
         let txn = (*self.db).begin().await?;

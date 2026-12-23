@@ -25,7 +25,7 @@ export interface ListEnvelope<T> {
   total: number;
 }
 
-/** 对齐后端 CreateHealthExamRequest（services/occupational_health_service.rs:51-68）；created_by 由后端从会话注入，前端不发送 */
+/** 对齐后端 CreateHealthExamRequest（services/occupational_health_service.rs）；created_by 由后端从会话注入，前端不发送 */
 export interface CreateHealthExamPayload {
   worker_id: number;
   /** 词表：pre_employment / in_service / resignation（service :566-573） */

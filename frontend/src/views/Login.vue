@@ -130,7 +130,7 @@ import {
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
-/* 批次 23 v5 P0-1：useScope: 'global' 确保读取根 i18n messages（资源在 i18n/index.ts 全局注册） */
+/*  v5 P0-1：useScope: 'global' 确保读取根 i18n messages（资源在 i18n/index.ts 全局注册） */
 const { t } = useI18n({ useScope: 'global' });
 
 const formRef = ref<FormInstance>();
@@ -143,7 +143,7 @@ const loginForm = reactive({
 });
 
 const rules: FormRules = {
-  /* 批次 23 v5 P0-1：校验提示走 i18n。注意 rules 在 setup 初始化时一次性求值，切换语言后不会自动刷新；
+  /*  v5 P0-1：校验提示走 i18n。注意 rules 在 setup 初始化时一次性求值，切换语言后不会自动刷新；
      如需动态响应语言切换，可将 message 改为函数形式，留作后续迭代优化。 */
   username: [{ required: true, message: t('login.usernameRequired'), trigger: 'blur' }],
   password: [{ required: true, message: t('login.passwordRequired'), trigger: 'blur' }],
@@ -251,7 +251,7 @@ const handleUsernameBlur = async () => {
 };
 
 /**
- * 批次 22 v5 P0-2 修复：安全重定向白名单校验
+ *  v5 P0-2 修复：安全重定向白名单校验
  *
  * 防止 Open Redirect 漏洞：登录跳转参数 redirect 若被攻击者构造为
  * 外部站点（如 //evil.com）或 javascript: 协议，可在登录后被引导至恶意站点。
@@ -294,8 +294,8 @@ async function handleLogin() {
       clearLoginFailure();
       ElMessage.success(t('login.success'));
 
-      // 批次 198 P0-2：密码过期引导改密（后端 password_expired=true 表示超过 90 天未修改）
-      // 批次 389 FE-P2-3：密码过期文案改用 i18n（passwordExpired* 系列 key）
+      //  P0-2：密码过期引导改密（后端 password_expired=true 表示超过 90 天未修改）
+      //  FE-P2-3：密码过期文案改用 i18n（passwordExpired* 系列 key）
       if (loginResult?.password_expired) {
         ElMessageBox.confirm(t('login.passwordExpiredMessage'), t('login.passwordExpiredTitle'), {
           confirmButtonText: t('login.passwordExpiredConfirm'),
@@ -313,11 +313,11 @@ async function handleLogin() {
         return;
       }
 
-      // 批次 22 v5 P0-2：使用 safeRedirect 校验跳转目标，防止 Open Redirect
+      //  v5 P0-2：使用 safeRedirect 校验跳转目标，防止 Open Redirect
       const redirect = safeRedirect(route.query.redirect);
       router.push(redirect);
     } catch (error: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
       // 登录凭证错误统一呈现为友好中文：后端 401 不泄露用户名是否存在，也绝不显示 axios 裸串。
       // 其余错误（429 账号锁定 / 网络 / 5xx）已由 request.ts 拦截器按后端文案提示，此处不重复弹窗。
       const status = (error as { response?: { status?: number } }).response?.status;

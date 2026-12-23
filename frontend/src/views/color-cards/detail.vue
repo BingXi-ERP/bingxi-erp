@@ -33,7 +33,7 @@
               $t('colorCards.detail.exportExcel')
             }}</el-button>
             <!-- 色号维护入口按卡状态门控（后端 98f3bb0b：色号创建只允许草稿态色卡）。
-                 判据与 color-cards/list.vue:138 归档按钮同源（status === draft，
+                 判据与 color-cards/list.vue 归档按钮同源（status === draft，
                  token 由 COLOR_CARD_STATUS 权威表锁定）；非草稿态禁用入口并给出
                  有解释的 tooltip，消除“按钮永远可点、点了必失败”的假可用 -->
             <el-tooltip :disabled="isDraftCard" :content="addItemDisabledTip" placement="top">
@@ -407,7 +407,7 @@ const getStatusLabel = (key: string) => t(`colorCards.cardStatus.${key}`);
 const cardTypeKeys = Object.keys(COLOR_CARD_TYPE);
 const seasonKeys = Object.keys(SEASON_LABELS);
 
-// v11 批次 173 P2-1 修复：扫码结果接口类型，替代 any
+//   P2-1 修复：扫码结果接口类型，替代 any
 interface ScanRecipeSummary {
   recipe_name: string;
   color_no: string;
@@ -423,7 +423,7 @@ interface ScanResult {
   price_summary?: ScanPriceSummary;
 }
 
-// v11 批次 173 P2-1 修复：el-tag type 类型
+//   P2-1 修复：el-tag type 类型
 type TagType = 'success' | 'warning' | 'info' | 'primary' | 'danger';
 
 const route = useRoute();
@@ -722,13 +722,13 @@ const handleRegisterStock = async () => {
 const importText = ref('');
 
 const showScanDialog = ref(false);
-// v11 批次 173 P2-1 修复：ref<any>(null) 改为 ref<ScanResult | null>(null)
+//   P2-1 修复：ref<any>(null) 改为 ref<ScanResult | null>(null)
 const scanResult = ref<ScanResult | null>(null);
 
 const loadData = async () => {
   loading.value = true;
   try {
-    // v11 批次 173 P2-1 修复：const res: any 改为 as 具体类型
+    //   P2-1 修复：const res: any 改为 as 具体类型
     const cardRes = (await getColorCard(cardId.value)) as { data: ColorCardDetail };
     card.value = cardRes.data;
     items.value = cardRes.data.items || [];
@@ -813,19 +813,19 @@ const handleDeleteItem = async (item: ColorItemInfo) => {
     ElMessage.success(t('colorCards.detail.message.deleteSuccess'));
     loadData();
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(e)) ElMessage.error(t('colorCards.detail.message.deleteFailed'));
   }
 };
 
 const handleScanItem = async (item: ColorItemInfo) => {
   try {
-    // v11 批次 173 P2-1 修复：const res: any 改为 as { data: ScanResult }
+    //   P2-1 修复：const res: any 改为 as { data: ScanResult }
     const res = (await scanColorCode(item.color_code)) as { data: ScanResult };
     scanResult.value = res.data;
     showScanDialog.value = true;
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
       t('colorCards.detail.message.scanFailed') +
         ': ' +
@@ -858,7 +858,7 @@ const handleBatchImport = async () => {
         hex_value: parts[5] || '#000000',
       };
     });
-    // v11 批次 173 P2-1 修复：const res: any 改为 as 具体类型
+    //   P2-1 修复：const res: any 改为 as 具体类型
     const res = (await batchImportItems(cardId.value, items)) as {
       data?: { success_count?: number; failed_count?: number };
     };

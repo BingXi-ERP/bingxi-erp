@@ -1,6 +1,6 @@
 //! OLAP 操作 Service impl 子模块（bi_analysis_ops/olap）
 //!
-//! 批次 490 D10-3a 拆分：从原 `bi_analysis_service.rs` L1271-1537 迁移。
+//!  D10-3a 拆分：从原 `bi_analysis_service.rs` L1271-1537 迁移。
 //! 包含 BiAnalysisService 的 4 个公开方法 + 3 个私有 helper：
 //! - slice / dice / rollup / pivot（4 公开方法）
 //! - validate_pivot_params / execute_pivot_query / build_pivot_matrix（3 私有 helper）
@@ -156,7 +156,7 @@ impl BiAnalysisService {
         let needs_items =
             matches!(row_dim, "product" | "category") || matches!(col_dim, "product" | "category");
 
-        // 批次 252 修复：measure_to_expr 替代原内联 match + unreachable!()
+        //  修复：measure_to_expr 替代原内联 match + unreachable!()
         let (joins, measure_expr) = if needs_items {
             // 项级聚合：关联 sales_order_items / products / product_categories
             let joins = r#"
@@ -276,7 +276,7 @@ impl BiAnalysisService {
     }
 
     /// 透视（行列转换），按 row_dim × col_dim 构建二维聚合矩阵
-    /// 实现说明（v11 批次 144 P1-3 修复）：原实现返回占位 note 字段，col 维度分组未实现；现使用动态 SQL 构建真实的 row × col 交叉聚合矩阵；当任一维度为 product/category 时，需要关联 sales_order_items 表进行项级聚合；否则在订单级别聚合，避免因 JOIN 倍增导致 total_amount 重复计算
+    /// 实现说明（  P1-3 修复）：原实现返回占位 note 字段，col 维度分组未实现；现使用动态 SQL 构建真实的 row × col 交叉聚合矩阵；当任一维度为 product/category 时，需要关联 sales_order_items 表进行项级聚合；否则在订单级别聚合，避免因 JOIN 倍增导致 total_amount 重复计算
     pub async fn pivot(
         &self,
         row_dim: &str,

@@ -33,7 +33,7 @@ impl PurchaseReceiptService {
         // 四维必入：追加的明细同样先过产品/批次准入，缺失即拒绝（建单入口同口径）
         PurchaseReceiptService::validate_receipt_item_dimensions(&req)?;
 
-        // 批次 19（2026-06-28）：补全事务边界，明细写与总金额重算原子化。
+        // （2026-06-28）：补全事务边界，明细写与总金额重算原子化。
         // 原实现明细 insert 与 calculate_receipt_total 非原子，且均用 &*self.db 无锁，
         // 并发 add_receipt_item 会导致总金额丢失更新。
         let txn = (*self.db).begin().await?;
@@ -126,7 +126,7 @@ impl PurchaseReceiptService {
             ));
         }
 
-        // 批次 19（2026-06-28）：补全事务边界，明细 update 与总金额重算原子化。
+        // （2026-06-28）：补全事务边界，明细 update 与总金额重算原子化。
         // 原实现明细 update_with_audit 与 calculate_receipt_total 非原子且均用 &*self.db，
         // 并发 update_receipt_item 会导致总金额丢失更新。
         let txn = (*self.db).begin().await?;
@@ -256,7 +256,7 @@ impl PurchaseReceiptService {
             &txn,
             "auto_audit",
             item_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -277,7 +277,7 @@ impl PurchaseReceiptService {
 
     /// 删除入库明细
     pub async fn delete_receipt_item(&self, item_id: i32, user_id: i32) -> Result<(), AppError> {
-        // 批次 19（2026-06-28）：补全事务边界，明细 delete 与总金额重算原子化。
+        // （2026-06-28）：补全事务边界，明细 delete 与总金额重算原子化。
         // 原实现明细 delete 与 calculate_receipt_total 非原子且均用 &*self.db，
         // 并发 delete_receipt_item 会导致总金额丢失更新。
         let txn = (*self.db).begin().await?;
@@ -326,7 +326,7 @@ impl PurchaseReceiptService {
     }
 
     /// 计算入库单总金额（事务版本）
-    /// 批次 19（2026-06-28）：新增 _txn 变体，接受外部事务参数，；供已有事务的调用方使用，保证明细写与总金额重算原子性。；内部 3 处 DB 句柄全部使用 txn，主表查询加 lock_exclusive 串行化并发重算，；防止两个并发重算基于过期明细快照导致丢失更新。；批次 101 v6 复审 P2-6 修复：原 update_with_audit 调用 Some(0) 占位符导致审计日志操作人为 0，；改为透传真实操作人 user_id。user_id 由调用方（add_receipt_item / update_receipt_item /；delete_receipt_item / calculate_receipt_total）注入。
+    /// （2026-06-28）：新增 _txn 变体，接受外部事务参数，；供已有事务的调用方使用，保证明细写与总金额重算原子性。；内部 3 处 DB 句柄全部使用 txn，主表查询加 lock_exclusive 串行化并发重算，；防止两个并发重算基于过期明细快照导致丢失更新。； v6 复审 P2-6 修复：原 update_with_audit 调用 Some(0) 占位符导致审计日志操作人为 0，；改为透传真实操作人 user_id。user_id 由调用方（add_receipt_item / update_receipt_item /；delete_receipt_item / calculate_receipt_total）注入。
     pub async fn calculate_receipt_total_txn(
         &self,
         receipt_id: i32,
@@ -366,7 +366,7 @@ impl PurchaseReceiptService {
             txn,
             "auto_audit",
             receipt_active,
-            // 批次 101 v6 复审 P2-6：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  v6 复审 P2-6：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             Some(user_id),
         )
         .await?;

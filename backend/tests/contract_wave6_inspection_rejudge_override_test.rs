@@ -8,7 +8,7 @@
 //!   CONCESSION_ACCEPTED，理由必填留痕）与 `rejudge_receipt`（CONCESSION_ACCEPTED→PASSED/REJECTED），
 //!   有专门端点、有审批留痕——让步接收在本列**是一等状态 CONCESSION_ACCEPTED**（非未实现）；
 //! - 隐式 complete 覆写通道（本文件钉死其现状）：`complete_inspection` 回写段
-//!   （services/purchase_inspection_service.rs:253-273）对目标列的**无条件 Set 覆写(:265)**——
+//!   （services/purchase_inspection_service.rs）对目标列的**无条件 Set 覆写(:265)**——
 //!   对同一收货单再建一张质检单（建单仅校收货单存在性 :91-96，无"同 receipt 唯一/已有质检结论
 //!   则拒"的前置；表约束层 receipt_id 也仅普通索引无 UNIQUE，migration m0009:145-172）并
 //!   complete(pass)，即可把已 REJECTED 的列翻成 PASSED。**该隐式通道无专门端点、无审批、
@@ -17,9 +17,9 @@
 //! S4 词表边界锁把本列取值域钉成**闭合四态集合**：任何第五态悄悄加入（或 CONCESSION_ACCEPTED 被删）先炸。
 //!
 //! 门控侧（判定唯一实现 PurchaseReceiptService::ensure_receipt_inspection_allows_flow，
-//! services/purchase_receipt_service.rs:83-107）：只放行 PASSED；接线点为确认入库
-//! （purchase_receipt_ops/state.rs:48）与应付 auto-generate
-//! （ap_invoice_ops/receipt.rs:113）。改判覆写成 PASSED 后两入口随之放行——这是现状
+//! services/purchase_receipt_service.rs）：只放行 PASSED；接线点为确认入库
+//! （purchase_receipt_ops/state.rs）与应付 auto-generate
+//! （ap_invoice_ops/receipt.rs）。改判覆写成 PASSED 后两入口随之放行——这是现状
 //! 契约（风险：任何人对 REJECTED 收货单再建一单质检并 pass 即可完成改判，绕过审批）。
 //!
 //! 覆盖策略（无 mock、真实 service 调用，禁止硬编码 JSON 假装断言；
@@ -593,7 +593,7 @@ async fn live_rejudge_override_full_chain() {
         .auto_generate_from_receipt(receipt.id, 1)
         .await
         .expect_err("同一收货单不得重复生成应付");
-    // 防重检查用 AppError::business（脱敏族，ap_invoice_ops/receipt.rs:126）
+    // 防重检查用 AppError::business（脱敏族，ap_invoice_ops/receipt.rs）
     assert!(
         matches!(&err, AppError::BusinessError(m) if m.as_str() == "该入库单已生成应付单"),
         "第二次拒绝原因必须是防重检查而非质检门控，实际: {err:?}"

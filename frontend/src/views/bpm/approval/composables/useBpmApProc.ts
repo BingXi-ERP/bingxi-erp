@@ -1,6 +1,6 @@
 /**
  * useBpmApProc.ts - BPM 审批流程操作 composable
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 bpm/approval.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 bpm/approval.vue）
  * 封装审批 / 转交 / 审批链等流程性方法与对话框状态
  *
  * 契约依据（唯一真相 = 后端入参结构体）：

@@ -1,10 +1,10 @@
 /**
  * usePi.ts - 采购验货核心 composable
- * 任务编号: P14 批 2 I-3 第 5 批（拆分原 purchase-inspection/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchase-inspection/index.vue）
  * 提供检验单列表 / 统计 / 分页 / 过滤 / 表单 / 详情 / 选项加载等核心方法
  * 业务流程（查询 / 重置 / 创建 / 编辑 / 查看 / 提交 / 完成）由 usePiProc 提供
  * 行为完全保持一致（仅结构重构）
- * 批次 286：tableData 接入 useTableApi，移除手写分页逻辑
+ * ：tableData 接入 useTableApi，移除手写分页逻辑
  *
  * 注意：返回值使用 reactive({...}) 包装，父组件可直接访问字段（自动解包 ref）
  * 子组件通过 :model-value/@update:model-value 模式传入；不会修改 prop

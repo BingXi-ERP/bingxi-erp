@@ -106,14 +106,14 @@ impl AccountingPeriodService {
             }
         }
 
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         let txn = (*self.db).begin().await?;
         let period = self.lock_period_for_close_txn(&txn, period_id).await?;
         // V15 P1 17.1-D1：置为 CLOSING 中间状态（事务内，失败自动回滚为 OPEN）
         self.mark_period_closing_txn(&txn, &period, user_id).await?;
         self.check_unposted_vouchers_txn(&txn, period.start_date, period.end_date)
             .await?;
-        // F-P1-1 修复（批次 360 v13 复审）：试算平衡校验兜底
+        // F-P1-1 修复（  复审）：试算平衡校验兜底
         let (total_debit, total_credit) = self
             .check_trial_balance_txn(&txn, period.start_date, period.end_date)
             .await?;
@@ -127,7 +127,7 @@ impl AccountingPeriodService {
             )));
         }
         let closed_period = self.mark_period_closed_txn(&txn, &period, user_id).await?;
-        // F-P1-1 修复（批次 384 v13 复审）：期末余额结转到下期期初
+        // F-P1-1 修复（  复审）：期末余额结转到下期期初
         let (next_year, next_month) = calc_next_period(period.year, period.period);
         let current_period_str = format!("{:04}-{:02}", period.year, period.period);
         let next_period_str = format!("{:04}-{:02}", next_year, next_month);
@@ -475,7 +475,7 @@ impl AccountingPeriodService {
         Ok(closed_period)
     }
 
-    /// F-P1-1 修复（批次 360 v13 复审）：试算平衡校验
+    /// F-P1-1 修复（  复审）：试算平衡校验
     /// 在 close_period 事务内调用，联表查询指定期间内所有已过账凭证分录，；汇总借方总额与贷方总额。返回 (借方总额, 贷方总额) 供调用方校验。；空期间返回 (0, 0) 视为平衡。
     async fn check_trial_balance_txn(
         &self,
@@ -510,7 +510,7 @@ impl AccountingPeriodService {
         ))
     }
 
-    /// F-P1-1 修复（批次 384 v13 复审）：期末结转余额
+    /// F-P1-1 修复（  复审）：期末结转余额
     /// 将本期 account_balances 的期末余额（ending_balance_debit/credit）；结转到下期 account_balances 的期初余额（initial_balance_debit/credit）。；结转规则：下期 initial_balance_debit = 本期 ending_balance_debit；下期 initial_balance_credit = 本期 ending_balance_credit；下期 current_period_debit/credit = 0（新期间无发生额）；下期 ending_balance_debit/credit = 本期期末值（期初即期末，未发生新业务前）；若下期记录已存在，则更新期初余额；若不存在，则插入新记录。
     async fn carry_forward_balances_txn(
         &self,
@@ -673,8 +673,8 @@ impl AccountingPeriodService {
 
     /// P2 3-22 修复：事务内校验指定日期是否在已结账的期间内，避免 TOCTOU
     /// 原 check_date_locked 在 ar_service 等调用方的事务外执行，；并发场景下可能在检查后、commit 前期间被关闭，导致历史数据被篡改。；新增 _txn 变体，在调用方事务内执行校验。
-    // v11 批次 148 P2-A：移除失效的 dead_code 标注（被 ar_service.rs:120 真实调用）
-    // 批次 349 v12 复审 P2-1：ar_collection_service 已删除（死代码），注释引用修正为 ar_service
+    //   P2-A：移除失效的 dead_code 标注（被 ar_service.rs 真实调用）
+    //   复审 P2-1：ar_collection_service 已删除（死代码），注释引用修正为 ar_service
     pub async fn check_date_locked_txn(
         &self,
         txn: &sea_orm::DatabaseTransaction,

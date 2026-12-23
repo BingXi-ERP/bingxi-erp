@@ -1,13 +1,13 @@
 //! 提取器拒绝收口层的**活体锁**
 //!
 //! 被锁实现（源码侧已闭，本文件只证明"它真生效 + 不会被无声打开"）：
-//! - 收口点：`backend/src/middleware/trace_context.rs:259-309` `normalize_extractor_rejection`
-//!   （挂在 catch_panic 层响应回廊 `trace_context.rs:339-342`）。
+//! - 收口点：`backend/src/middleware/trace_context.rs` `normalize_extractor_rejection`
+//!   （挂在 catch_panic 层响应回廊 `trace_context.rs`）。
 //!   窄判据 = 状态 ∈ {400,415,422} **且** content-type 以 `text/plain` 开头才改写信封；
 //!   serde 原文逐条 `tracing::warn`（事件名 `extractor.rejection_normalized`，含
 //!   `original_status`/`raw_rejection`）只进日志不外显；JSON 信封原样放行。
-//! - 构造入口：`backend/src/utils/error.rs:863-865` `AppError::request_decoding_failed()`
-//!   ⇒ 400 + `code=VALIDATION_ERROR` + 恒定公开文案 `REQUEST_DECODING_PUBLIC`（error.rs:850-851）。
+//! - 构造入口：`backend/src/utils/error.rs` `AppError::request_decoding_failed()`
+//!   ⇒ 400 + `code=VALIDATION_ERROR` + 恒定公开文案 `REQUEST_DECODING_PUBLIC`（error.rs）。
 //!
 //! 与既有测试的分工：`contract_wave7_extractor_rejection_envelope_test.rs` 锁了
 //! "拒绝会被归一"的正向通道与鉴权面 message 常量；本文件补它没有、或被拆环后必然失守的四条：
@@ -21,7 +21,7 @@
 //! ④ **构造点不变量**（本文件最有价值的一条）：穷举 `AppError` 全部 15 个变体经
 //!   `into_response()` 观测到的状态码集合，显式排除 415/422，并以**无通配 exhaustive
 //!   match** 作为编译期棘轮——normalize 的"纯文本 422 必为提取器拒绝"闭合判据
-//!   （trace_context.rs:246-247 目前只写在注释里）依赖"AppError 体系不存在 415/422
+//!   （trace_context.rs 目前只写在注释里）依赖"AppError 体系不存在 415/422
 //!   构造点"；未来任何人新增一个产 415/422 的变体：轻则该 match 编译失败强制点名，
 //!   重则该变体进入状态集合后断言必红，洞无法静默张开。
 //! ⑤ 不静默锁：normalize 命中时日志必现 `extractor.rejection_normalized` 且带
@@ -153,7 +153,7 @@ const SERDE_LEAK_MARKERS: &[&str] = &[
     "MIME",
 ];
 
-/// 失败信封固定四键（`utils/error.rs:303-308` 唯一形状，键名不允许漂移）
+/// 失败信封固定四键（`utils/error.rs` 唯一形状，键名不允许漂移）
 fn assert_envelope_keys(v: &Value) {
     let mut keys: Vec<&str> = v
         .as_object()
@@ -347,7 +347,7 @@ async fn not_found_404_envelope_untouched() {
 }
 
 /// 未注册路由 404（axum 默认 not_found，非 AppError 通道）：状态必须仍是 404，
-/// 不得被并入解码归一族（404 不在 normalize 状态判据内，trace_context.rs:251-252）。
+/// 不得被并入解码归一族（404 不在 normalize 状态判据内，trace_context.rs）。
 #[tokio::test]
 async fn unregistered_route_404_not_rewritten() {
     let resp = build_app()
@@ -418,11 +418,11 @@ async fn handler_panic_gets_full_500_envelope_not_validation() {
 // ============================================================================
 // 锁④：构造点不变量——AppError 全部变体经 into_response() 的状态码集合里
 //       不存在 415/422（normalize 的"纯文本 422 必为提取器拒绝"闭合判据依赖它；
-//       该前提今天只写在 trace_context.rs:246-247 注释里，本锁把它烤成可执行契约）
+//       该前提今天只写在 trace_context.rs 注释里，本锁把它烤成可执行契约）
 // ============================================================================
 
 /// 穷举映射：每个变体 → (变体名, `error_status_and_type` 现行状态码，
-/// 见 utils/error.rs:357-372)。**故意不写通配 `_ =>`**：新增任何 AppError 变体
+/// 见 utils/error.rs)。**故意不写通配 `_ =>`**：新增任何 AppError 变体
 /// 时本函数编译失败，强制作者重新过一遍"新状态码会不会拆掉 422 闭合前提"。
 fn describe_variant(err: &AppError) -> (&'static str, StatusCode) {
     match err {
@@ -535,7 +535,7 @@ fn app_error_variant_status_never_produces_415_or_422() {
 // ============================================================================
 
 /// 内存 writer + 线程局部 default subscriber（沿用
-/// contract_wave4_trace_and_envelope_test.rs:42-83 既有夹具范式）
+/// contract_wave4_trace_and_envelope_test.rs 既有夹具范式）
 #[derive(Clone)]
 struct SharedBuf(Arc<Mutex<Vec<u8>>>);
 

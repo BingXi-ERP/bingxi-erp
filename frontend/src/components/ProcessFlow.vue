@@ -92,7 +92,7 @@ import { computed } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { advanceProcessNode, NODE_STATUS_COLORS } from '@/api/custom-order';
-// FE-P2-2 修复（批次 388 v13 复审）：复用 API 导出的 CustomOrderProcessNode 类型，
+// FE-P2-2 修复（  复审）：复用 API 导出的 CustomOrderProcessNode 类型，
 // 删除本地弱化的 ProcessNode 接口（status 含 | string 弱化、日期字段过宽联合、[key: string]: unknown 索引签名）
 import type { CustomOrderProcessNode } from '@/api/custom-order';
 
@@ -174,7 +174,7 @@ async function handleAction(node: ProcessNode, action: string) {
     ElMessage.success(t('common.processFlow.operationSuccess'));
     emit('refresh');
   } catch (e: unknown) {
-    // v11 批次 180 P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
+    //   P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
     if (!isDialogDismissal(e)) {
       const errMsg = e instanceof Error ? e.message : String(e);
       ElMessage.error(errMsg || t('common.processFlow.operationFailed'));

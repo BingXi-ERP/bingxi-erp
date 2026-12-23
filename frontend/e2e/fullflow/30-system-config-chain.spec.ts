@@ -3,25 +3,25 @@
 // **声明：本文件未在本地实跑（本机禁跑 Playwright），仅按后端源码契约编写，待 CI/联调验证。**
 //
 // 本链证明什么（覆盖此前只测"部门页能打开、用户列表能看到行"的系统域）：
-//   1) 部门创建：code 缺省时服务端生成 `DEPT_{毫秒时间戳}`（services/department_service.rs:174-178），
-//      显式传 code 原样落库（handler DTO CreateDepartmentRequest，department_handler.rs:25-36）；
-//      名称唯一性 = 业务族（department_service.rs:147-158）；parent_id 指向不存在部门 = 404
+//   1) 部门创建：code 缺省时服务端生成 `DEPT_{毫秒时间戳}`（services/department_service.rs），
+//      显式传 code 原样落库（handler DTO CreateDepartmentRequest，department_handler.rs）；
+//      名称唯一性 = 业务族（department_service.rs）；parent_id 指向不存在部门 = 404
 //      （:160-167）；is_active 默认 true（:185）。
 //   2) 部门树端点真实父子嵌套（get_department_tree，:387-431）——不是平铺列表。
-//   3) 部门更新的**三态语义**（RFC7386 部分更新，department_handler.rs:56-87 +
-//      department_service.rs:218-351）：键缺席=保持、显式 null 对 NOT NULL 列（name/code/
+//   3) 部门更新的**三态语义**（RFC7386 部分更新，department_handler.rs +
+//      department_service.rs）：键缺席=保持、显式 null 对 NOT NULL 列（name/code/
 //      sort_order/is_active）当场 400 BUSINESS 拒绝（:231-249），对可空列（description/
 //      parent_id/manager_id）真实置 NULL（:300-327）；code 改重复值 = BUSINESS（:290-295）。
 //   4) 部门删除守卫：有子部门 → 400 BUSINESS（:354-363）；有用户挂靠 → 400 BUSINESS
 //      （:365-376，且用户是软删除、department_id 仍在 ⇒ 软删用户同样占用，本链把该事实钉死）；
 //      解除引用后可删，再 GET 404。
-//   5) 用户契约：用户名唯一=业务族（services/user_service.rs:131-144）、密码强度/邮箱格式
-//      =取值族 VALIDATION_ERROR（handlers/user_handler.rs:44-87 自定义校验 + validator）；
-//      DELETE /users/{id} 为**软删除**：is_active=false、记录仍在（user_service.rs:470-480）。
+//   5) 用户契约：用户名唯一=业务族（services/user_service.rs）、密码强度/邮箱格式
+//      =取值族 VALIDATION_ERROR（handlers/user_handler.rs 自定义校验 + validator）；
+//      DELETE /users/{id} 为**软删除**：is_active=false、记录仍在（user_service.rs）。
 //   6) 单据号查重端点（"单号禁手输"契约的读侧）：GET /document-no/check
-//      （handlers/document_no_handler.rs:27-41）——真实单号→true、未占用→false、
+//      （handlers/document_no_handler.rs）——真实单号→true、未占用→false、
 //      空号→400 VALIDATION_ERROR（no 被 query_params 边界中间件剥键→缺失字段按 IR 判 VALIDATION）、
-//      未登记 doc_type→400 BAD_REQUEST（utils/number_generator.rs:582-585 兜底分支）。
+//      未登记 doc_type→400 BAD_REQUEST（utils/number_generator.rs 兜底分支）。
 //
 // CI 测不到（显式声明）：
 //   - 部门负责人 manager_name 的 JOIN 富化正确性（依赖 users.real_name 种子，分片账号常为空串）；
@@ -48,7 +48,7 @@ test.afterEach(async ({ page }) => {
   CLEANUP.length = 0;
 });
 
-/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（NOT_FOUND 登记依据 utils/error.rs:739） */
+/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（NOT_FOUND 登记依据 utils/error.rs） */
 const ERR_NOT_FOUND = APP_ERROR_CODES.NOT_FOUND;
 
 // 正向用户建单使用固定合规强密码：四类字符齐备、16 位、不含键盘序列；
@@ -68,13 +68,13 @@ function stampSafe(ts: string): string {
 }
 
 /** 部门列表恒 PaginatedResponse{items,...}（define_crud_handlers → service::list，
- *  与 helpers.ts:469 注释同源）；单形状直读，漂移即红 */
+ *  与 helpers.ts 注释同源）；单形状直读，漂移即红 */
 async function listDepartments(page: Page): Promise<Record<string, unknown>[]> {
   const res = await apiCallRaw<unknown>(page, 'GET', '/departments?page=1&page_size=100');
   return pickListArray<Record<string, unknown>>(res, 'items', 'F30 /departments 列表');
 }
 
-/** 部门树恒裸数组 Vec<DepartmentTreeNode>（department_handler.rs:98-105） */
+/** 部门树恒裸数组 Vec<DepartmentTreeNode>（department_handler.rs） */
 async function departmentTree(page: Page): Promise<Record<string, unknown>[]> {
   const res = await apiCallRaw<unknown>(page, 'GET', '/departments/tree');
   return pickListArray<Record<string, unknown>>(res, 'bare', 'F30 /departments/tree');
@@ -100,7 +100,7 @@ test.describe('30 系统配置契约链', () => {
   test('30-01 部门父子链：服务端补码 DEPT_ 前缀 + 树端点真实嵌套；重名 400 / 幽灵父级 404', async ({
     page,
   }) => {
-    // 缺 code 创建 → 后端自动生成 DEPT_{ts}（department_service.rs:174-178）
+    // 缺 code 创建 → 后端自动生成 DEPT_{ts}（department_service.rs）
     const parent = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/departments', {
       name: `E2F30父${genCode('P')}`,
     });
@@ -113,7 +113,7 @@ test.describe('30 系统配置契约链', () => {
     const child = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/departments/${childId}`);
     expect(Number(child.parent_id), '父子外键真实落库').toBe(parentId);
 
-    // 树端点：父节点 children 中真实含子部门 id（department_service.rs:387-431 构建）
+    // 树端点：父节点 children 中真实含子部门 id（department_service.rs 构建）
     const tree = await departmentTree(page);
     const parentNode = tree.find(n => Number(n.id) === parentId);
     expect(parentNode, '树中应含父部门').toBeTruthy();
@@ -164,7 +164,7 @@ test.describe('30 系统配置契约链', () => {
     expect(back.description, '键缺席不更新（三态语义）').toBe('初始描述');
     expect(Number(back.sort_order), 'sort_order 覆盖').toBe(7);
 
-    // NOT NULL 列显式 null → 400 BUSINESS（department_service.rs:231-249，displayable 文案直传）
+    // NOT NULL 列显式 null → 400 BUSINESS（department_service.rs，displayable 文案直传）
     const nullName = await apiCallExpectFail(page, 'PUT', `/departments/${deptId}`, {
       name: null,
     });
@@ -203,7 +203,7 @@ test.describe('30 系统配置契约链', () => {
     const parentId = await seedDepartment(page, '守父');
     const childId = await seedDepartment(page, '守子', parentId);
 
-    // 有子 → BUSINESS（department_service.rs:354-363）
+    // 有子 → BUSINESS（department_service.rs）
     const blockedByChild = await apiCallExpectFail(page, 'DELETE', `/departments/${parentId}`);
     expectBusinessRejection(blockedByChild, `父部门 ${parentId} 有子部门 ${childId}，删除应 400`);
     const still = await apiCallRaw<Record<string, unknown>>(
@@ -213,7 +213,7 @@ test.describe('30 系统配置契约链', () => {
     );
     expect(Number(still.id), '被拒后父部门仍在').toBe(parentId);
 
-    // 用户挂靠 → BUSINESS（:365-376）。用户软删除后 department_id 仍在（user_service.rs:470-480
+    // 用户挂靠 → BUSINESS（:365-376）。用户软删除后 department_id 仍在（user_service.rs
     // 只翻 is_active），守卫按行计数不放行——本钉揭示"删了用户却删不掉部门"是既有契约而非 bug。
     const user = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/users', {
       username: `f30u${Date.now().toString().slice(-6)}`,
@@ -256,7 +256,7 @@ test.describe('30 系统配置契约链', () => {
       '出参绝不携带密码哈希（UserResponse 无该键）'
     ).toBeUndefined();
 
-    // 重名 → 业务族（user_service.rs:131-144）
+    // 重名 → 业务族（user_service.rs）
     // 密码必须强度合规，否则请求会先被 VALIDATION_ERROR 拒而到不了唯一性门。
     // 强度门会拒绝四连键盘序列，故正向建单一律用固定 STRONG_PASSWORD，
     // 时间戳只隔离用户名，不再参与密码构造。
@@ -267,7 +267,7 @@ test.describe('30 系统配置契约链', () => {
     expect(dup.status, '重复用户名应 400').toBe(400);
     expect(failureCode(dup), '重名机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
 
-    // 弱密码（<8 位）→ 取值族（user_handler.rs:44-72 custom validator）
+    // 弱密码（<8 位）→ 取值族（user_handler.rs custom validator）
     const weak = await apiCallExpectFail(page, 'POST', '/users', {
       username: `f30weak${ts}`,
       password: 'abc123',
@@ -284,7 +284,7 @@ test.describe('30 系统配置契约链', () => {
     expect(badEmail.status, '坏邮箱应 400').toBe(400);
     expect(failureCode(badEmail), '坏邮箱机器码').toBe(APP_ERROR_CODES.VALIDATION_ERROR);
 
-    // 软删除契约（user_service.rs:470-480）：DELETE 后记录仍在、is_active=false
+    // 软删除契约（user_service.rs）：DELETE 后记录仍在、is_active=false
     await apiCall(page, 'DELETE', `/users/${userId}`);
     const after = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/users/${userId}`);
     expect(Number(after.id), '软删除后记录仍可查').toBe(userId);

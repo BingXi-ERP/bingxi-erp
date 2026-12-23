@@ -579,7 +579,7 @@ fn source_scan_service_dto_and_create_signature() {
 /// 只允许来自该查询，真实回显断言见 contract_wave3 测试文件）
 #[test]
 fn source_scan_after_sales_readback_dto_and_mapping() {
-    let dto_src = include_str!("../src/models/custom_order_response_dto.rs");
+    let dto_src = include_str!("../models/src/custom_order_response_dto.rs");
     let dto_block = extract_block(dto_src, "pub struct AfterSalesInfo");
     for field in [
         "pub customer_id: i32,",

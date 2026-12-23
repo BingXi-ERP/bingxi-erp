@@ -430,7 +430,7 @@ async fn list_endpoint_returns_both_reason_columns_verbatim() {
 fn contract_status_vocabulary_has_single_source_file_lock() {
     let src = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/src/models/status/bpm_crm_contract.rs"
+        "/models/src/status/bpm_crm_contract.rs"
     ))
     .expect("合同状态词表源文件必须可读");
 

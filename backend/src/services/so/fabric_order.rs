@@ -120,7 +120,7 @@ impl SalesService {
         &self,
         query: FabricOrderListQuery,
     ) -> Result<(Vec<sales_order::Model>, u64), AppError> {
-        let page = query.page.clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+        let page = query.page.clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
         let page_size = query.page_size.clamp(1, 100);
 
         let mut query_builder = sales_order::Entity::find();
@@ -493,9 +493,9 @@ impl SalesService {
             batch_no: Set(Some(String::new())),
             color_no: Set(Some(String::new())),
             dye_lot_no: Set(Some(String::new())),
-            // 追溯三列的生效 DDL 为 NOT NULL DEFAULT ''（migration system/mod.rs:432/434/436）：
+            // 追溯三列的生效 DDL 为 NOT NULL DEFAULT ''（migration system/mod.rs/434/436）：
             // DEFAULT 只在 INSERT 省略该列时生效，显式下传 NULL 会直接撞 23502。面料建单不采集
-            // 这三项，按兄弟列与正常建单路径（services/so/order_crud.rs:293-297 的
+            // 这三项，按兄弟列与正常建单路径（services/so/order_crud.rs 的
             // `unwrap_or_default()`）同惯例落空串。
             grade: Set(Some(String::new())),
             packaging_requirement: Set(Some(String::new())),

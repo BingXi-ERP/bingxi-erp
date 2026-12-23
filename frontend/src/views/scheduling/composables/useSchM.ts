@@ -1,10 +1,10 @@
 /**
  * useSchM.ts - 排产管理核心 composable
- * 任务编号: P14 批 2 I-3 第 2 批（拆分原 scheduling/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 scheduling/index.vue）
  * 提供工单列表查询、冲突检测、统计计算、表单管理等核心方法
  * 自动排程业务流程由 useSchMProc 提供
  * 行为完全保持一致（仅结构重构）
- * 批次 288：taskList 接入 useTableApi，移除手写分页逻辑
+ * ：taskList 接入 useTableApi，移除手写分页逻辑
  */
 import { ref, reactive, watch } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -114,7 +114,7 @@ export function useSchM() {
       if (res.data) conflictList.value = res.data;
       stats.value.conflicts = conflictList.value.length;
     } catch (error: unknown) {
-      // v11 批次 181 P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
+      //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
       ElMessage.error(errMsg || msg.translate('loadConflictListFailed'));
       conflictList.value = [];
@@ -154,7 +154,7 @@ export function useSchM() {
       await fetchTasks();
       return true;
     } catch (error: unknown) {
-      // v11 批次 181 P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
+      //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
       ElMessage.error(errMsg || msg.translate('scheduleAdjustFailed'));
       return false;

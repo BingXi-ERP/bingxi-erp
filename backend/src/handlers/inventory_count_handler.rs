@@ -1,6 +1,6 @@
 //! 库存盘点 HTTP 端点
 //!
-//! v11 批次 143 P1-1：真实实现库存盘点功能（v8 占位已恢复）
+//!   P1-1：真实实现库存盘点功能（v8 占位已恢复）
 //!
 //! 提供端点：
 //! - `POST /api/v1/erp/inventory/counts` — 创建盘点单（自动生成库存快照明细）
@@ -268,7 +268,7 @@ pub async fn list_counts(
     let service = InventoryCountService::new(state.db.clone());
     let page = params.page.unwrap_or(1).clamp(1, 1000);
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
     let (counts, total) = service
         .list_counts(
@@ -313,7 +313,7 @@ pub async fn get_count(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<CountResponse>>, AppError> {
     let service = InventoryCountService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
     let detail = service.get_count(id, Some(&data_scope_ctx)).await?;
     let mut resp: CountResponse = detail.count.into();
@@ -329,7 +329,7 @@ pub async fn update_count(
     Json(payload): Json<UpdateCountPayload>,
 ) -> Result<Json<ApiResponse<CountResponse>>, AppError> {
     let service = InventoryCountService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_count + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_count + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_count(id, Some(&data_scope_ctx)).await?;
 
@@ -360,7 +360,7 @@ pub async fn delete_count(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = InventoryCountService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——删除前先校验资源归属（复用 P0-S01 的 get_count + data_scope_ctx）
+    // V15 ：IDOR 防护——删除前先校验资源归属（复用  的 get_count + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_count(id, Some(&data_scope_ctx)).await?;
 

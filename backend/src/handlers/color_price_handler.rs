@@ -1,7 +1,7 @@
 //! 面料多色号定价扩展 Handler
 //!
 //! 实现 13 个 HTTP 端点：色号价格 CRUD + 批量调价 + 审批 + 历史 + 计算 + 阶梯价 + 客户专属价 + 季节规则
-//! 设计依据：docs/superpowers/specs/2026-06-16-color-price-extension-design.md §4.3
+//! 设计依据：.3
 //! 创建时间: 2026-06-18
 
 use axum::{
@@ -54,7 +54,7 @@ fn crud_err(e: CrudError) -> AppError {
         CrudError::InvalidState => AppError::business("当前状态不允许此操作"),
         CrudError::Validation(msg) => AppError::validation_displayable(msg),
         CrudError::Database(e) => AppError::database(e.to_string()),
-        // 批次 263：paginate_with_total 返回的 AppError 直接透传
+        // ：paginate_with_total 返回的 AppError 直接透传
         CrudError::App(e) => e,
     }
 }
@@ -86,7 +86,7 @@ fn seasonal_err(e: SeasonalError) -> AppError {
         SeasonalError::NotFound => AppError::not_found("季节规则不存在"),
         SeasonalError::Validation(msg) => AppError::validation_displayable(msg),
         SeasonalError::Database(e) => AppError::database(e.to_string()),
-        // 批次 263：paginate_with_total 返回的 AppError 直接透传
+        // ：paginate_with_total 返回的 AppError 直接透传
         SeasonalError::App(e) => e,
     }
 }
@@ -431,7 +431,7 @@ pub async fn delete_tier(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = ColorPriceTierService::from_state(&state);
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     service
         .delete(tier_id, auth.user_id)
         .await
@@ -609,7 +609,7 @@ pub async fn list_seasonal_rules(
     Ok(Json(ApiResponse::success(json!({
         "items": items,
         "total": total,
-        "page": query.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+        "page": query.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
         "page_size": query.page_size.unwrap_or(20).clamp(1, 100),
     }))))
 }
@@ -627,7 +627,7 @@ pub async fn create_seasonal_rule(
 }
 
 /// DELETE /api/v1/erp/color-prices/seasonal-rules/:id - 物理删除季节规则 + 审计日志
-// 批次 94 P2-5 修复：_auth → auth，注入 auth.user_id 到 service.delete 用于审计日志
+//  P2-5 修复：_auth → auth，注入 auth.user_id 到 service.delete 用于审计日志
 pub async fn delete_seasonal_rule(
     auth: AuthContext,
     State(state): State<AppState>,
@@ -640,7 +640,7 @@ pub async fn delete_seasonal_rule(
 }
 
 /// GET /api/v1/erp/color-prices/seasonal-rules/:id - 查询单个季节规则
-// 批次 95 CI 修复：实现 get handler，接入 service.get_by_id（消除 dead_code 警告）
+//  CI 修复：实现 get handler，接入 service.get_by_id（消除 dead_code 警告）
 pub async fn get_seasonal_rule(
     _auth: AuthContext,
     State(state): State<AppState>,
@@ -653,7 +653,7 @@ pub async fn get_seasonal_rule(
 }
 
 /// PUT /api/v1/erp/color-prices/seasonal-rules/:id - 更新季节规则
-// 批次 95 CI 修复：实现 update handler，接入 service.update（消除 dead_code 警告）
+//  CI 修复：实现 update handler，接入 service.update（消除 dead_code 警告）
 pub async fn update_seasonal_rule(
     _auth: AuthContext,
     State(state): State<AppState>,

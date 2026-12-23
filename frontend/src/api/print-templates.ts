@@ -104,7 +104,7 @@ export function deletePrintTemplate(id: number): Promise<ApiResponse<void>> {
   return request.delete(`/print-templates/${id}`);
 }
 
-// P2-16 修复（批次 86 v2 复审）：previewPrintTemplate ApiResponse<any> → 显式接口
+// P2-16 修复（ v2 复审）：previewPrintTemplate ApiResponse<any> → 显式接口
 
 /** 打印模板预览结果 */
 export interface PrintTemplatePreviewResult {

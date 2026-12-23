@@ -1,7 +1,7 @@
 //! 启用 pg_stat_statements 扩展迁移
 //!
 //! 创建时间: 2026-06-18
-//! 关联计划: 2026-06-18-p13-batch1-comprehensive-plan.md §2.2
+//! 关联计划: .2
 //!
 //! 通过 `CREATE EXTENSION IF NOT EXISTS pg_stat_statements` 启用慢查询审计的
 //! 数据源视图。CI 环境如未预装共享库，应用层会自动降级（采集任务启动失败时
@@ -17,7 +17,7 @@ impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- 启用 pg_stat_statements 扩展（P13 批 1 B-慢查询审计）
 -- 创建时间: 2026-06-18
--- 关联计划: 2026-06-18-p13-batch1-comprehensive-plan.md §2.2
+-- 关联计划: .2
 --
 -- pg_stat_statements 是 PostgreSQL 官方扩展，用于跟踪所有执行的 SQL 语句的统计信息
 -- （调用次数 / 平均执行时间 / 行数 / 共享块命中率等）。
@@ -41,7 +41,7 @@ CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"#;
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- 停用 pg_stat_statements 扩展（P13 批 1 B-慢查询审计，down 迁移）
 -- 创建时间: 2026-06-18
--- 关联计划: 2026-06-18-p13-batch1-comprehensive-plan.md §2.2
+-- 关联计划: .2
 --
 -- 注意：执行该 down.sql 会移除 pg_stat_statements 扩展。
 -- 如果 postgresql.conf 中未在 shared_preload_libraries 中预装该扩展，

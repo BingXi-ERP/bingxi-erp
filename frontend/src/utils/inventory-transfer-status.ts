@@ -3,7 +3,7 @@ import { logger } from '@/utils/logger';
 /**
  * 库存调拨单状态（inventory_transfers.status）的单一映射源。
  *
- * 取值与后端 models/status/purchase_inventory.rs:63 `inventory_transfer` 常量逐字一致（全小写）：
+ * 取值与后端 models/status/purchase_inventory.rs `inventory_transfer` 常量逐字一致（全小写）：
  * 建单写 pending（services/inv/inventory_move.rs build_transfer_active_model）、
  * 审批写 approved/rejected（approve_transfer 按 `approved: bool` 分支）、
  * 发货写 shipped、收货写 completed（ship_transfer / receive_transfer）。

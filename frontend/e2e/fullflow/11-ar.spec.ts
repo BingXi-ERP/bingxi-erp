@@ -2,27 +2,27 @@
 //
 // 定位：与 finance/04（金额级回读）、finance/11-02（AR 核销 auto→manual→cancel）互补，
 // 本文件补其未覆盖的「创建全字段回读 + PUT 三态 + 对账单状态机」契约链（用户缺陷①②靶心）：
-//   ①建单全键 → GET 逐字段回读；②4xx 必断机器码且 message 非脱敏常量（utils/messages.rs:41,43）。
+//   ①建单全键 → GET 逐字段回读；②4xx 必断机器码且 message 非脱敏常量（utils/messages.rs,43）。
 // 契约真值源：
-//   CreateArInvoiceRequestDto handlers/ar_invoice_handler.rs:46-58（日期为字符串键，服务层 parse）
-//   AR 发票状态门 services/ar_invoice_service.rs:330（update 仅 DRAFT）、:405-428（approve
+//   CreateArInvoiceRequestDto handlers/ar_invoice_handler.rs（日期为字符串键，服务层 parse）
+//   AR 发票状态门 services/ar_invoice_service.rs（update 仅 DRAFT）、:405-428（approve
 //     DRAFT→APPROVED 且 approval_status=APPROVED，business_displayable 可外显）、:459-468
 //     （mark_as_paid 白名单 APPROVED/PARTIAL_PAID）、:387（delete 仅 DRAFT）
-//   UpdateArInvoiceRequest services/ar_invoice_service.rs:26-30（单层 Option，省略=保持，
+//   UpdateArInvoiceRequest services/ar_invoice_service.rs（单层 Option，省略=保持，
 //     update 金额联动 unpaid=amount-received，:346-351）
-//   AR 收款 CreateArPaymentRequest handlers/ar_payment_handler.rs:31-46；出参双键命名
-//     services/ar_ops/json_helpers.rs:11-30（payment_no/collection_no、amount/collection_amount…
+//   AR 收款 CreateArPaymentRequest handlers/ar_payment_handler.rs；出参双键命名
+//     services/ar_ops/json_helpers.rs（payment_no/collection_no、amount/collection_amount…
 //     为源码明确契约，两侧同值显式断言，非"双形状探测"）；状态词表小写
-//     pending/confirmed/cancelled models/status/finance.rs:11-19；门 services/ar_ops/collection.rs
+//     pending/confirmed/cancelled models/status/finance.rs；门 services/ar_ops/collection.rs
 //     :428-430（update 仅 pending）、:494-497（confirm 仅 pending）、:682-685（cancel 仅 pending）
-//   AR 对账 services/ar/recon_ops/crud.rs:30-63（create，closing=opening+invoices-collections
-//     算术真值 :35）、lifecycle.rs:37（delete 仅 draft）、:67（send 仅 draft）、:131-136
+//   AR 对账 services/ar/recon_ops/crud.rs（create，closing=opening+invoices-collections
+//     算术真值 :35）、lifecycle.rs（delete 仅 draft）、:67（send 仅 draft）、:131-136
 //     （close 仅 confirmed/disputed）、vfy_ops/confirm.rs（confirm/dispute 门）；
-//     状态词表小写 draft/sent/confirmed/disputed/closed/cancelled models/status/finance.rs:21-37；
-//     响应键 ReconciliationResponse handlers/ar_reconciliation_handler.rs:26-72（金额/日期字符串）
+//     状态词表小写 draft/sent/confirmed/disputed/closed/cancelled models/status/finance.rs；
+//     响应键 ReconciliationResponse handlers/ar_reconciliation_handler.rs（金额/日期字符串）
 //   列表形状：GET /ar/invoices 与 /ar-reconciliations 均 PaginatedResponse{items,total,page,page_size}
-//     （ar_invoice_handler.rs:73-90、ar_reconciliation_handler.rs:117-141）；
-//     GET /ar/payments 为 {list,total,page,page_size}（ar_payment_handler.rs:81-87，按源码断真实形状）
+//     （ar_invoice_handler.rs、ar_reconciliation_handler.rs）；
+//     GET /ar/payments 为 {list,total,page,page_size}（ar_payment_handler.rs，按源码断真实形状）
 // 诚实标注：CreateArInvoiceRequestDto 不含 tax_amount/quantity_meters/quantity_kg/unit_price
 //   （model 有列、导出表头有"税额"列），契约上无法录入 ⇒ 该域列恒 null ⇒ 列入后端缺口清单，
 //   本文件断 tax_amount 回读为 null 以钉死该事实，不伪造录入。
@@ -87,7 +87,7 @@ async function seedCustomer(page: import('@playwright/test').Page, tag: string):
   return res.data.id;
 }
 
-/** 建应收单（键集 = CreateArInvoiceRequestDto 全集，ar_invoice_handler.rs:46-58） */
+/** 建应收单（键集 = CreateArInvoiceRequestDto 全集，ar_invoice_handler.rs） */
 async function createArInvoice(
   page: import('@playwright/test').Page,
   customerId: number,
@@ -139,7 +139,7 @@ test.describe('11 AR 应收全流程契约链', () => {
     expectKeyValue(detail, 'batch_no', 'B-E2E-01', 'AR详情');
     expectKeyValue(detail, 'color_no', 'C-E2E-RED', 'AR详情');
     expectKeyValue(detail, 'sales_order_no', 'SO-E2E-0001', 'AR详情');
-    // 契约缺口钉桩：Create DTO 无 tax_amount 键（ar_invoice_handler.rs:46-58）⇒ 恒 null
+    // 契约缺口钉桩：Create DTO 无 tax_amount 键（ar_invoice_handler.rs）⇒ 恒 null
     expectKeyValue(detail, 'tax_amount', null, 'AR详情(契约无录入键)');
 
     const list = await apiCallRaw<Record<string, unknown>>(
@@ -176,7 +176,7 @@ test.describe('11 AR 应收全流程契约链', () => {
     await apiCall(page, 'PUT', `/ar/invoices/${id}`, {
       invoice_amount: 8000.25, // ① 覆盖
       invoice_date: '2026-03-05', // ① 覆盖
-      // ② due_date 省略 → 单层 Option 语义=保持（ar_invoice_service.rs:339-345）
+      // ② due_date 省略 → 单层 Option 语义=保持（ar_invoice_service.rs）
     });
     const d1 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar/invoices/${id}`);
     expectDecimal(d1, 'invoice_amount', 8000.25, 'AR改后');
@@ -297,7 +297,7 @@ test.describe('11 AR 应收全流程契约链', () => {
       remark: 'E2E-收款-建单',
     });
     const id = requireId(pay, '建收款');
-    // json_helpers.rs:11-30 双命名为源码契约：两侧键同时显式断同值
+    // json_helpers.rs 双命名为源码契约：两侧键同时显式断同值
     expectKeyValue(pay, 'payment_no', pay.collection_no, '收款双键 payment_no=collection_no');
     expectKeyValue(pay, 'amount', pay.collection_amount, '收款双键 amount=collection_amount');
     expectDecimal(pay, 'amount', 2500.75, '收款创建响应');
@@ -332,7 +332,7 @@ test.describe('11 AR 应收全流程契约链', () => {
     expectKeyValue(row, 'status', 'pending', 'AR收款列表行');
 
     // PUT 仅 pending 门：remark 与 check_no 是**独立两列**——
-    // collection.rs:579-598 里 remark 入参只写 active.remark、check_no 入参只写 active.check_no，
+    // collection.rs 里 remark 入参只写 active.remark、check_no 入参只写 active.check_no，
     // 各列互不覆盖，键缺席=保持原值（收款备注与支票号分列两列）。本次只提交 remark+bank_account，
     // 未提交 check_no，故 remark 落 remark 列、check_no 保持建单时的 null（不被备注顶用）。
     // 省略 amount/payment_date 保持
@@ -356,7 +356,7 @@ test.describe('11 AR 应收全流程契约链', () => {
     expect(d.confirmed_by !== null, 'confirm 后 confirmed_by 应落库').toBe(true);
     expect(d.confirmed_at !== null, 'confirm 后 confirmed_at 应落库').toBe(true);
 
-    // 非法前置：confirmed 再 confirm 被拒且无痕（门 collection.rs:494-497 AppError::bad_request）
+    // 非法前置：confirmed 再 confirm 被拒且无痕（门 collection.rs AppError::bad_request）
     const fail = await apiCallExpectFail(page, 'POST', `/ar/payments/${id}/confirm`);
     expect(fail.status, '重复 confirm 应 400').toBe(400);
     expect(failureCode(fail), '重复 confirm 机器码').toBe(APP_ERROR_CODES.BAD_REQUEST);
@@ -414,7 +414,7 @@ test.describe('11 AR 应收全流程契约链', () => {
     expectKeyValue(created, 'reconciliation_no', no, '对账创建响应');
     expectKeyValue(created, 'period_start', '2026-05-01', '对账创建响应');
     expectDecimal(created, 'opening_balance', 1000.5, '对账创建响应');
-    // closing = opening + invoices - collections（recon_ops/crud.rs:35）
+    // closing = opening + invoices - collections（recon_ops/crud.rs）
     expectDecimal(created, 'closing_balance', 1000.5 + 2000.25 - 600.75, 'closing 算术真值');
     expectKeyValue(created, 'reconciliation_status', 'draft', '对账初始（finance.rs:22）');
 
@@ -426,10 +426,10 @@ test.describe('11 AR 应收全流程契约链', () => {
     expectKeyValue(detail, 'customer_id', custId, '对账详情');
     expectKeyValue(detail, 'customer_name', 'E2E对账客户', '对账详情(缺陷①靶心：客户名回显)');
 
-    // PUT 仅 draft；单层 Option 省略保持（crud.rs:112-143）；closing 自动重算
+    // PUT 仅 draft；单层 Option 省略保持（crud.rs）；closing 自动重算
     await apiCall(page, 'PUT', `/ar-reconciliations/${id}`, {
       total_collections: 1000, // 覆盖
-      notes: 'E2E-对账-备注', // 覆盖（notes 列已接入持久化，crud.rs:141-143）
+      notes: 'E2E-对账-备注', // 覆盖（notes 列已接入持久化，crud.rs）
       // opening_balance / total_invoices 省略 → 保持
     });
     const d2 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar-reconciliations/${id}`);
@@ -456,14 +456,14 @@ test.describe('11 AR 应收全流程契约链', () => {
     });
     const id = requireId(created, '建对账单');
 
-    // draft 上 close 被拒（门仅 confirmed/disputed，lifecycle.rs:131-136 AppError::business）
+    // draft 上 close 被拒（门仅 confirmed/disputed，lifecycle.rs AppError::business）
     const failClose = await apiCallExpectFail(page, 'POST', `/ar-reconciliations/${id}/close`);
     expect(failClose.status, 'draft close 应 400').toBe(400);
     expect(failureCode(failClose), 'draft close 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
     const d0 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar-reconciliations/${id}`);
     expectKeyValue(d0, 'reconciliation_status', 'draft', 'close 被拒后未漂移');
 
-    // send：draft→sent（lifecycle.rs:67-74）
+    // send：draft→sent（lifecycle.rs）
     const sent = await apiCallRaw<Record<string, unknown>>(
       page,
       'POST',
@@ -473,7 +473,7 @@ test.describe('11 AR 应收全流程契约链', () => {
     const d1 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar-reconciliations/${id}`);
     expectKeyValue(d1, 'reconciliation_status', 'sent', 'send 回读');
 
-    // sent 上再 send 被拒（门仅 draft，lifecycle.rs:67-74 AppError::business）
+    // sent 上再 send 被拒（门仅 draft，lifecycle.rs AppError::business）
     const failSend = await apiCallExpectFail(page, 'POST', `/ar-reconciliations/${id}/send`);
     expect(failSend.status, '重复 send 应 400').toBe(400);
     expect(failureCode(failSend), '重复 send 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -503,7 +503,7 @@ test.describe('11 AR 应收全流程契约链', () => {
       );
     }
 
-    // 非法状态白名单值经 PUT /status 应被拒（lifecycle.rs:246-250）
+    // 非法状态白名单值经 PUT /status 应被拒（lifecycle.rs）
     const failStatus = await apiCallExpectFail(page, 'PUT', `/ar-reconciliations/${id}/status`, {
       status: 'BOGUS_STATE',
     });
@@ -540,14 +540,14 @@ test.describe('11 AR 应收全流程契约链', () => {
     expectKeyValue(d1, 'reconciliation_status', 'confirmed', 'confirm 回读（finance.rs:28）');
     expectKeyValue(d1, 'customer_name', created.customer_name, 'confirm 后客户名仍完整');
 
-    // 重复 confirm 被拒（confirm.rs:39 business）且无痕
+    // 重复 confirm 被拒（confirm.rs business）且无痕
     const failRe = await apiCallExpectFail(page, 'POST', `/ar-reconciliations/${id}/confirm`);
     expect(failRe.status, '重复 confirm 应 400').toBe(400);
     expect(failureCode(failRe), '重复 confirm 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
     const d2 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar-reconciliations/${id}`);
     expectKeyValue(d2, 'reconciliation_status', 'confirmed', '重复 confirm 后未漂移');
 
-    // 非 draft 删除被拒（lifecycle.rs:37-39 business）
+    // 非 draft 删除被拒（lifecycle.rs business）
     const failDel = await apiCallExpectFail(page, 'DELETE', `/ar-reconciliations/${id}`);
     expect(failDel.status, 'confirmed 删除应 400').toBe(400);
     expect(failureCode(failDel), 'confirmed 删除机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);

@@ -1,10 +1,10 @@
 /**
  * useLgs.ts - 物流管理核心 composable
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 logistics/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 logistics/index.vue）
  * 提供运单列表查询 / 统计 / 关联订单加载 / 过滤表单 / 订单表单状态
  * 业务流程（创建 / 编辑 / 查看 / 发货 / 更新状态 / 删除）由 useLgsProc 提供
  * 行为完全保持一致（仅结构重构）
- * 批次 287：tableData 接入 useTableApi，移除手写分页逻辑
+ * ：tableData 接入 useTableApi，移除手写分页逻辑
  *
  * 设计说明：返回 reactive({...})，父组件可直接访问字段；
  * 子组件通过 :model-value/@update:model-value 模式传入；不会修改 prop

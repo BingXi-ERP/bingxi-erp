@@ -1,4 +1,4 @@
-//! 安全漏洞 #8 修复配套单测
+//! 安全漏洞  修复配套单测
 //!
 //! 测试目标：
 //! 1. 常量定义正确（避免被误改）
@@ -24,7 +24,7 @@ fn test_vuln8_constants_defined_correctly() {
     assert_eq!(MAX_CELL_LEN, 1024, "MAX_CELL_LEN 应为 1024 字符");
 }
 
-/// 漏洞 #8 修复：service 层 import_data 行数上限校验
+/// 漏洞  修复：service 层 import_data 行数上限校验
 /// 超过 MAX_EXCEL_ROWS 行 → 立即拒绝（不进入 DB 查询）
 #[tokio::test]
 async fn test_import_data_rejects_exceeding_max_rows() {
@@ -54,7 +54,7 @@ async fn test_import_data_rejects_exceeding_max_rows() {
     );
 }
 
-/// 漏洞 #8 修复：service 层 import_data 列数上限校验
+/// 漏洞  修复：service 层 import_data 列数上限校验
 /// 单行列数超过 MAX_EXCEL_COLS → 立即拒绝
 #[tokio::test]
 async fn test_import_data_rejects_exceeding_max_cols() {
@@ -76,7 +76,7 @@ async fn test_import_data_rejects_exceeding_max_cols() {
     );
 }
 
-/// 漏洞 #8 修复：service 层 import_data 单元格长度上限校验
+/// 漏洞  修复：service 层 import_data 单元格长度上限校验
 /// 单个单元格超过 MAX_CELL_LEN 字符 → 立即拒绝
 #[tokio::test]
 async fn test_import_data_rejects_exceeding_max_cell_len() {
@@ -95,7 +95,7 @@ async fn test_import_data_rejects_exceeding_max_cell_len() {
     );
 }
 
-/// 漏洞 #8 修复：service 层 import_data 正常数据不误拒
+/// 漏洞  修复：service 层 import_data 正常数据不误拒
 /// 边界值测试：在所有上限内的数据应通过校验（即使后续因 unknown import_type 失败）
 #[tokio::test]
 async fn test_import_data_allows_within_limits() {

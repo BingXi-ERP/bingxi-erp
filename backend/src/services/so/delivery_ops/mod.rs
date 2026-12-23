@@ -1,6 +1,6 @@
 //! 销售发货服务的业务实现子模块（delivery_ops）
 //!
-//! 批次 488 D10-3 拆分：从原 `so/delivery.rs` L126-1444 迁移 impl SalesService 方法。
+//!  D10-3 拆分：从原 `so/delivery.rs` L126-1444 迁移 impl SalesService 方法。
 //!
 //! 模块层级关系：
 //! - `delivery_ops` 与 `delivery` 同为 `crate::services::so` 下的兄弟模块

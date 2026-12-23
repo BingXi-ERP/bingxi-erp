@@ -26,7 +26,7 @@ use crate::services::report_template_service::{
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 
-/// P1-2n 修复（批次 81 v1 复审）：切换报表订阅启用状态请求 DTO
+/// P1-2n 修复（ v1 复审）：切换报表订阅启用状态请求 DTO
 /// 替代 toggle_subscription 中的 Json<serde_json::Value>，提供强类型校验
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
@@ -297,7 +297,7 @@ pub async fn toggle_subscription(
     Path(id): Path<i32>,
     Json(req): Json<ToggleSubscriptionDto>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
-    // P1-2n 修复（批次 81 v1 复审）：强类型 DTO + validator 替代 Json<Value>
+    // P1-2n 修复（ v1 复审）：强类型 DTO + validator 替代 Json<Value>
     req.validate().map_err(AppError::from)?;
 
     let service = ReportSubscriptionService::new(state.db.clone());
@@ -358,9 +358,9 @@ pub async fn get_available_fields(
     _auth: AuthContext,
     Path(template_type): Path<String>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
-    // 批次 128 v8 复审 P2 修复：原硬编码 serde_json::json! 字段定义，
+    //  v8 复审 P2 修复：原硬编码 serde_json::json! 字段定义，
     // 现调用 ReportTemplateService::available_fields_for_type 静态方法返回类型化 struct。
-    // 字段元数据绑定 DB schema，不宜放数据库动态管理（与 print_handler 批次 126 一致）。
+    // 字段元数据绑定 DB schema，不宜放数据库动态管理（与 print_handler  一致）。
     let fields = ReportTemplateService::available_fields_for_type(&template_type);
 
     Ok(Json(ApiResponse::success(serde_json::json!({

@@ -11,7 +11,7 @@ use tracing::info;
 
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::ar::{
     ArReconciliationService, AutoMatchRequest, CreateReconciliationRequest,
@@ -156,7 +156,7 @@ pub async fn list_reconciliations(
 ) -> Result<Json<ApiResponse<PaginatedResponse<ReconciliationResponse>>>, AppError> {
     let data_scope_ctx = auth.to_data_scope_context();
     let service = ArReconciliationService::new(state.db);
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
     let req = ReconciliationQuery {
         status: query.status,
@@ -230,7 +230,7 @@ pub async fn update_reconciliation_status(
 }
 
 // ============================================================================
-// 批次 108 P1-6 修复：ar/recon 路由接入（update/delete/confirm/dispute/close/send）
+//  P1-6 修复：ar/recon 路由接入（update/delete/confirm/dispute/close/send）
 //
 // 原状态：service::ar::recon.rs 的 update/delete/confirm/dispute/close/send 方法
 // 已完整实现（含事务 + lock_exclusive + 状态门 + 审计日志），但 /ar-reconciliations
@@ -430,7 +430,7 @@ pub struct CreateConfirmationRequest {
 #[derive(Debug, Deserialize)]
 pub struct UpdateConfirmationStatusRequest {
     pub status: String,
-    // 批次 109 P3：remark 接入 notes 字段持久化（原标注 dead_code 未使用）
+    //  P3：remark 接入 notes 字段持久化（原标注 dead_code 未使用）
     pub remark: Option<String>,
 }
 
@@ -439,7 +439,7 @@ pub struct UpdateConfirmationStatusRequest {
 #[derive(Debug, Deserialize)]
 pub struct CreateDisputeApiRequest {
     pub reconciliation_id: Option<i32>,
-    // 批次 109 P3：customer_id 用于校验与对账单的客户一致性（原标注 dead_code 未使用）
+    //  P3：customer_id 用于校验与对账单的客户一致性（原标注 dead_code 未使用）
     pub customer_id: Option<i32>,
     pub reason: Option<String>,
     pub description: Option<String>,
@@ -668,7 +668,7 @@ pub async fn export_reconciliation_docx(
     use base64::Engine;
     let encoded = base64::engine::general_purpose::STANDARD.encode(&docx_content);
 
-    // V15 P0-S11：导出审计日志写入（best-effort，异步不阻塞响应）
+    // V15 ：导出审计日志写入（best-effort，异步不阻塞响应）
     let event = AuditEvent {
         user_id: Some(auth.user_id),
         username: Some(auth.username.clone()),
@@ -718,7 +718,7 @@ pub async fn list_results(
     let data_scope_ctx = auth.to_data_scope_context();
     let service = ArReconciliationService::new(state.db.clone());
     let page = params.page.unwrap_or(1).clamp(1, 1000);
-    let page_size = params.page_size.unwrap_or(20).clamp(1, 100); // v10 P2-4 修复：移除冗余 max(1)（clamp 已保证 >=1）
+    let page_size = params.page_size.unwrap_or(20).clamp(1, 100); //  P2-4 修复：移除冗余 max(1)（clamp 已保证 >=1）
     let query = ReconciliationQuery {
         status: None,
         customer_id: params.customer_id,
@@ -770,7 +770,7 @@ pub async fn list_confirmations(
     let data_scope_ctx = auth.to_data_scope_context();
     let service = ArReconciliationService::new(state.db.clone());
     let page = params.page.unwrap_or(1).clamp(1, 1000);
-    let page_size = params.page_size.unwrap_or(20).clamp(1, 100); // v10 P2-4 修复：移除冗余 max(1)（clamp 已保证 >=1）
+    let page_size = params.page_size.unwrap_or(20).clamp(1, 100); //  P2-4 修复：移除冗余 max(1)（clamp 已保证 >=1）
     let query = ReconciliationQuery {
         status: Some("confirmed".to_string()),
         customer_id: params.customer_id,
@@ -867,7 +867,7 @@ pub async fn list_disputes(
     let data_scope_ctx = auth.to_data_scope_context();
     let service = ArReconciliationService::new(state.db.clone());
     let page = params.page.unwrap_or(1).clamp(1, 1000);
-    let page_size = params.page_size.unwrap_or(20).clamp(1, 100); // v10 P2-4 修复：移除冗余 max(1)（clamp 已保证 >=1）
+    let page_size = params.page_size.unwrap_or(20).clamp(1, 100); //  P2-4 修复：移除冗余 max(1)（clamp 已保证 >=1）
     let query = ReconciliationQuery {
         status: Some("disputed".to_string()),
         customer_id: params.customer_id,
@@ -910,7 +910,7 @@ pub async fn create_dispute(
 
     let service = ArReconciliationService::new(state.db.clone());
 
-    // 批次 109 P3：customer_id 校验 — 若提供则校验与对账单的客户一致性，防止跨客户操作
+    //  P3：customer_id 校验 — 若提供则校验与对账单的客户一致性，防止跨客户操作
     if let Some(req_customer_id) = req.customer_id {
         let reconciliation = service
             .get_by_id(reconciliation_id)

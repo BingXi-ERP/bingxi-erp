@@ -176,7 +176,7 @@ function collectTargetSpecFiles(targets) {
   return [...files.values()].sort((left, right) => left.path.localeCompare(right.path));
 }
 
-function playwrightList(targets) {
+function playwrightList(targets, shard = null) {
   const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
   const args = [
     'playwright',
@@ -184,6 +184,7 @@ function playwrightList(targets) {
     '--project=chromium',
     '--list',
     '--reporter=json',
+    ...(shard ? [`--shard=${shard}`] : []),
     ...targets,
   ];
   const r = spawnSync(npx, args, {
@@ -224,7 +225,7 @@ function playwrightList(targets) {
   for (const root of doc.suites || []) walk(root, []);
   if (ids.length === 0)
     fail(
-      `C. 分组 ${targets.join(' ')} 的 --list 结果为 0 条用例（目标写错/目录空/全被 testIgnore 排除，均属静默丢覆盖）`
+      `C. ${shard ? `分片 ${shard}` : `分组 ${targets.join(' ')}`} 的 --list 结果为 0 条用例（目标写错/目录空/全被 testIgnore 排除/hash 分片落空，均属静默丢覆盖）`
     );
   return ids;
 }
@@ -261,7 +262,17 @@ for (const [key, group] of groups) {
 }
 
 if (errors.length === 0) {
+  // CI 门禁执行面由 e2e/ci-gate-manifest.json 显式登记（13 条轻量主干冒烟 +
+  // 端点健康扫描框架测试）；其余 spec 文件保留在仓内供静态文本锁、敏感链路审计与
+  // TIA 联动条件执行，由第三方承接浏览器全业务回归，不进常态 PR 分片。
+  const manifest = JSON.parse(
+    readFileSync(path.join(FRONTEND_DIR, 'e2e/ci-gate-manifest.json'), 'utf8')
+  );
+  const gateTargets = manifest.ciGateSpecs;
+  if (!Array.isArray(gateTargets) || gateTargets.length === 0)
+    fail('C. ci-gate-manifest.json 的 ciGateSpecs 为空，门禁执行面无事实来源');
   const universe = playwrightList([]);
+  const gateUniverse = playwrightList(gateTargets);
   const seenInGroups = new Set();
   let groupTotal = 0;
   for (const [key, g] of groups) {
@@ -271,19 +282,23 @@ if (errors.length === 0) {
     for (const id of ids) seenInGroups.add(id);
     note(`  组 ${key} → ${ids.length} 条`);
   }
-  if (universe) {
-    const missing = universe.filter(id => !seenInGroups.has(id));
-    const extra = [...seenInGroups].filter(id => !universe.includes(id));
-    for (const id of missing.slice(0, 40)) annotate(`C. 全集内但无任何分片分配的用例：${id}`);
+  if (universe && gateUniverse) {
+    const missing = gateUniverse.filter(id => !seenInGroups.has(id));
+    const extra = [...seenInGroups].filter(id => !gateUniverse.includes(id));
+    for (const id of missing.slice(0, 40)) annotate(`C. 门禁清单内但无任何分片分配的用例：${id}`);
     if (missing.length > 40) annotate(`C. …另有 ${missing.length - 40} 条同类缺失用例`);
     for (const id of extra.slice(0, 10))
-      annotate(`C. 分片分配到但不在 chromium 全集内的用例（testMatch/分组漂移）：${id}`);
+      annotate(`C. 分片分配到但不在门禁清单内的用例（清单/编排漂移）：${id}`);
     note(
-      `全集 ${universe.length} 条 / 分组并集 ${seenInGroups.size} 条（分组列表合计 ${groupTotal} 条，重复分配已在上游判红）/ 差集 missing=${missing.length} extra=${extra.length}`
+      `chromium 全集 ${universe.length} 条 / 门禁清单 ${gateUniverse.length} 条 / 分组并集 ${seenInGroups.size} 条（合计 ${groupTotal} 条）/ 差集 missing=${missing.length} extra=${extra.length}`
     );
-    if (missing.length)
-      fail(`C. ${missing.length} 条用例存在于 testMatch 全集但从未被任何分片分配（静默丢覆盖）`);
-    if (extra.length) fail(`C. ${extra.length} 条被分片分配的用例不在全集内`);
+    if (missing.length) fail(`C. ${missing.length} 条门禁清单用例从未被任何分片分配（静默丢覆盖）`);
+    if (extra.length) fail(`C. ${extra.length} 条被分片分配的用例不在门禁清单内`);
+    for (const a of assignments) {
+      if (a.total <= 1) continue;
+      const ids = playwrightList(a.targets, `${a.no}/${a.total}`);
+      if (ids) note(`  分片 ${a.shard}（--shard=${a.no}/${a.total}）→ ${ids.length} 条`);
+    }
   }
 }
 

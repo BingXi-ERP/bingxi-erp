@@ -5,8 +5,8 @@
 //! ——该列语义是**被转移人（第三方 to_user_id）**的展示名，`format!` 属编造展示名，
 //! 违反"禁止 format! 造假名"硬规则；用审批人姓名顶替是另一种造假，同样禁止。
 //! 正解（零额外查询）：`execute_transfer` 下游 `CrmAssignService::transfer_lead` 的
-//! `fetch_and_validate_new_owner(to_user_id)`（assign.rs:351）已查得一次新归属人，并由
-//! `build_transfer_result`（assign.rs:405-421）以 `to_user_name = new_owner.username`
+//! `fetch_and_validate_new_owner(to_user_id)`（assign.rs）已查得一次新归属人，并由
+//! `build_transfer_result`（assign.rs）以 `to_user_name = new_owner.username`
 //! 返回 `TransferLeadResult`；此前 `execute_transfer` 把结果丢弃。现透传回来在转移成功后
 //! 回写审批行（+0 次 SELECT，审批行多 1 次 UPDATE——单行操作，非 N+1）。
 //! 转移失败则 `?` 沿 `AppError` 信封显式上抛（不静默、不落空串、不造名）。

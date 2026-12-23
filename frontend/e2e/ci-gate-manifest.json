@@ -1,0 +1,10 @@
+{
+  "ciGateSpecs": [
+    "e2e/smoke/gate-01-base.smoke.spec.ts",
+    "e2e/smoke/gate-02-masterdata.smoke.spec.ts",
+    "e2e/smoke/gate-03-docs.smoke.spec.ts",
+    "e2e/smoke/gate-04-lite.smoke.spec.ts",
+    "e2e/flow/51-endpoint-health-scan.spec.ts"
+  ],
+  "reason": "第三方接管全业务浏览器回归与复杂场景验收；PR/合并门禁只跑 13 条轻量主干冒烟与端点健康扫描框架测试。其余 spec 文件保留在仓内供静态文本锁、权限/敏感链路审计与 TIA 联动条件执行，不进常态 PR 分片。"
+}

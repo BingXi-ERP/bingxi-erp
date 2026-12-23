@@ -10,7 +10,7 @@
 //!   （逐项等于 `models/status::crm_opportunity::ALL_STATUSES`；无 draft/cancelled/pool，均为幽灵值）
 //! - `bpm_task.status`                VARCHAR(20) NOT NULL：pending/completed/rejected/cancelled
 //!   （逐项等于 `models/status::bpm_crm_contract::bpm_task` 全部常量；processing/withdrawn
-//!   从未被任何写入点写入 bpm_task——instance.rs:141 的 PROCESSING 属 bpm_process_instance 表——
+//!   从未被任何写入点写入 bpm_task——instance.rs 的 PROCESSING 属 bpm_process_instance 表——
 //!   故不纳入，避免把没写的值钉进约束）。
 //!
 //! 列可空性与宽度保持不变（词表最长值 qualified(9)/CLOSED_LOST(10)/NEEDS_ANALYSIS(14)

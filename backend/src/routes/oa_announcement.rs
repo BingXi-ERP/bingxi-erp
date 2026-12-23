@@ -1,4 +1,4 @@
-//! OA 公告路由（P0-D17 / Batch 488）
+//! OA 公告路由（P0-D17 / ）
 //!
 //! 7 端点（5 基础 CRUD + 2 状态转换）：
 //! - GET    /                  列表（支持 status/announcement_type/is_top 过滤）

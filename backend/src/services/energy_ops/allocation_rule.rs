@@ -1,6 +1,6 @@
 //! 能耗分摊规则 Service
 //!
-//! 批次 488 D10-2a 拆分：从原 `energy_service.rs` 迁移 EnergyAllocationRuleService + 3 个 DTOs。
+//!  D10-2a 拆分：从原 `energy_service.rs` 迁移 EnergyAllocationRuleService + 3 个 DTOs。
 
 use rust_decimal::Decimal;
 use sea_orm::DatabaseConnection;
@@ -113,11 +113,11 @@ impl EnergyAllocationRuleService {
         }
 
         // 规则编号取号与 INSERT 同事务：energy_allocation_rule.rule_no NOT NULL
-        // 无 UNIQUE（migration/src/domain/v15/mod.rs:2790），旧手写
+        // 无 UNIQUE（migration/src/domain/v15/mod.rs），旧手写
         // "EAR-{14位时间戳}-{3位随机}" 同秒并发碰撞概率非零，get_by_no 的 `.one()`
         // 在重复号上直接报错；改为按 ENERGY_ALLOCATION_RULE_NO_PREFIX 经生成器在
         // 事务内取号（pg_advisory_xact_lock 持有到提交，
-        // 参照 services/quotation_ops/lifecycle.rs:54）。
+        // 参照 services/quotation_ops/lifecycle.rs）。
         let txn = (*self.db).begin().await?;
         let rule_no = DocumentNumberGenerator::generate_no_with_txn(
             &txn,

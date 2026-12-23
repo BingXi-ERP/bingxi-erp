@@ -425,7 +425,7 @@ const loadUserProfile = async () => {
       Object.assign(profileForm, res.data);
     }
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('userProfile.message.loadProfileFailed')
@@ -458,7 +458,7 @@ const handleAvatarChange = async (uploadFile: UploadFile) => {
       ElMessage.success(t('userProfile.message.avatarUploadSuccess'));
     }
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('userProfile.message.avatarUploadFailed')
@@ -482,7 +482,7 @@ const handleSaveProfile = async () => {
       await updateUserProfile(updateData);
       ElMessage.success(t('userProfile.message.profileSaveSuccess'));
     } catch (error: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('userProfile.message.profileSaveFailed')
@@ -501,7 +501,7 @@ const handleChangePassword = async () => {
 
     passwordLoading.value = true;
     try {
-      // 只提交后端 DTO 真实读取的两键（user_handler.rs:687-692）；
+      // 只提交后端 DTO 真实读取的两键（user_handler.rs）；
       // confirm_password 是 UI 校验键，整表单直传会把后端不读的键发出去（契约漂移）
       await changePassword({
         old_password: passwordForm.old_password,
@@ -511,7 +511,7 @@ const handleChangePassword = async () => {
       // 清空表单
       passwordFormRef.value?.resetFields();
     } catch (error: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('userProfile.message.passwordChangeFailed')

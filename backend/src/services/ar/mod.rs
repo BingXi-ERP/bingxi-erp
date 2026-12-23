@@ -7,7 +7,7 @@
 //!     - `crud`          对账单 CRUD（create / get_by_id / list / update / get_with_details）
 //!     - `lifecycle`     对账单状态机（delete / send / close / update_status）
 //! - `vfy`   核销门面（facade）：重导出 DTO 与 `ArReconciliationService`，保留测试模块
-//! - `vfy_ops` 核销业务实现子模块（批次 490 D10-4b 由 `vfy` 拆分而来）：
+//! - `vfy_ops` 核销业务实现子模块（ D10-4b 由 `vfy` 拆分而来）：
 //!     - `match`         自动对账（精确 + 日期顺序 + 客户汇总）
 //!     - `aging`         账龄分桶分析
 //!     - `reconciliation` 自动生成对账单
@@ -35,7 +35,7 @@ pub mod recon;
 // 批次 D10：recon 门面拆出的业务实现子模块（crud / lifecycle）
 pub mod recon_ops;
 pub mod vfy;
-// 批次 490 D10-4b：vfy 门面拆出的业务实现子模块（match / aging / reconciliation / confirm）
+//  D10-4b：vfy 门面拆出的业务实现子模块（match / aging / reconciliation / confirm）
 pub mod vfy_ops;
 
 // =====================================================
@@ -59,7 +59,7 @@ pub struct CreateReconciliationRequest {
     pub created_by: Option<i32>,
 }
 
-/// 更新对账单请求（批次 108 P1-6 修复：已通过 PUT /ar-reconciliations/:id 路由接入业务，；移除 dead_code 标注。）
+/// 更新对账单请求（ P1-6 修复：已通过 PUT /ar-reconciliations/:id 路由接入业务，；移除 dead_code 标注。）
 #[derive(Debug, Clone)]
 pub struct UpdateReconciliationRequest {
     pub opening_balance: Option<Decimal>,
@@ -75,7 +75,7 @@ pub struct ReconciliationQuery {
     pub customer_id: Option<i32>,
     pub page: u64,
     pub page_size: u64,
-    // 批次 109 P3：日期范围过滤接入（原 ListResultsQuery.start_date/end_date 未使用）
+    //  P3：日期范围过滤接入（原 ListResultsQuery.start_date/end_date 未使用）
     pub start_date: Option<chrono::NaiveDate>,
     pub end_date: Option<chrono::NaiveDate>,
 }

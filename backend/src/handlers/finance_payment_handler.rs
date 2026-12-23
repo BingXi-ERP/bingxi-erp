@@ -17,11 +17,11 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 
-// 批次 98 P2-B 修复（v5 复审）：本地 validate_amount_range 已抽取到 utils::validator 模块，
+//  P2-B 修复（v5 复审）：本地 validate_amount_range 已抽取到 utils::validator 模块，
 // 统一追加 round_dp(2) 精度校验。#[validate(custom)] 引用改为 crate::utils::validator::validate_amount_range。
 
 /// 通用财务支付请求 DTO
-/// 批次 31 v7 P1-6 修复：添加 Validate + 字段验证
+///  v7 P1-6 修复：添加 Validate + 字段验证
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
 pub struct CreatePaymentRequest {
@@ -63,7 +63,7 @@ pub async fn get_payment(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<PaymentResponse>>, AppError> {
     let service = FinancePaymentService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
 
     // service 返回的本就是 AppError（不存在=404、越权=403），透传保留真实 status/code；
@@ -91,7 +91,7 @@ pub async fn create_payment(
 
     // 单号缺省交由 service 在写入事务内走统一生成器取号
     // （原实现在此处事务外「时间戳+4位随机」拼号：并发同秒可撞
-    // finance_payments.payment_no UNIQUE，见 m0001_initial_schema.rs:499）。
+    // finance_payments.payment_no UNIQUE，见 m0001_initial_schema.rs）。
     // service 返回的本就是 AppError（含 business_displayable 的用户可见单号失败原因），
     // 原 `.map_err(|e| AppError::internal(e.to_string()))` 会把校验/取号类业务错误
     // 统一降级为 500 并丢失可展示标记，这里按原样传播。
@@ -123,7 +123,7 @@ pub async fn list_payments(
     Query(params): Query<ListPaymentsParams>,
 ) -> Result<Json<ApiResponse<PaymentListResponse>>, AppError> {
     let service = FinancePaymentService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
 
     // service 返回的本就是 AppError，透传保留真实 status/code

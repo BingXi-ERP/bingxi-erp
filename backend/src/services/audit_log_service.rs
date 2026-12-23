@@ -292,7 +292,7 @@ pub struct AuditEvent {
 
 impl AuditEvent {
     /// 构造最小可用事件（仅指定操作类型 + 资源类型）
-    // v11 批次 148 P2-A：移除失效的 dead_code 标注（被 audit_log_service 单元测试 line 472/520/541 真实调用）
+    //   P2-A：移除失效的 dead_code 标注（被 audit_log_service 单元测试 line 472/520/541 真实调用）
     pub fn new(operation_type: OperationType, resource_type: impl Into<String>) -> Self {
         Self {
             user_id: None,
@@ -513,7 +513,7 @@ impl AuditLogService {
             // P2 8-8 修复：填充 before_snapshot/after_snapshot（推荐字段）
             before_snapshot: ActiveValue::Set(Some(audit_log::AuditValue(before_snapshot))),
             after_snapshot: ActiveValue::Set(Some(audit_log::AuditValue(after_snapshot))),
-            // V15 P0-S19 补齐：update_with_audit 无 query string，condition 为 None
+            // V15  补齐：update_with_audit 无 query string，condition 为 None
             condition: ActiveValue::Set(None),
             // 审计定位维度（单点写入）
             terminal_type: ActiveValue::Set(Some(req_ctx.terminal_type)),
@@ -639,7 +639,7 @@ impl AuditLogService {
             request_id: ActiveValue::Set(None),
             before_snapshot: ActiveValue::Set(Some(audit_log::AuditValue(before_snapshot))),
             after_snapshot: ActiveValue::Set(None),
-            // V15 P0-S19 补齐：delete_with_audit 无 query string，condition 为 None
+            // V15  补齐：delete_with_audit 无 query string，condition 为 None
             condition: ActiveValue::Set(None),
             // 审计定位维度（单点写入），高风险标记含自动 DELETE
             terminal_type: ActiveValue::Set(Some(req_ctx.terminal_type)),
@@ -670,7 +670,7 @@ impl AuditLogService {
     }
 
     /// 异步记录审计事件（推荐使用）
-    /// L-32 修复（批次 380 v13 复审）：改为通过 mpsc channel 发送事件，；由后台单消费者 task 落库，避免每次调用都创建 detached spawn task。；写库失败由消费者 task 内部 catch_unwind + error 日志处理。
+    /// L-32 修复（  复审）：改为通过 mpsc channel 发送事件，；由后台单消费者 task 落库，避免每次调用都创建 detached spawn task。；写库失败由消费者 task 内部 catch_unwind + error 日志处理。
     pub fn record_async(self: Arc<Self>, event: AuditEvent, ctx: Option<AuditContext>) {
         // 发送点在请求 task 内执行：先把活上下文（含终端与页面与单号与原因与风险与角色码）定下来，
         // 随事件载荷交给消费者落库（消费者在别的 task，读不到本 task 的 task-local）。
@@ -742,7 +742,7 @@ pub fn build_active_model(
         request_id: ActiveValue::Set(request_id),
         before_snapshot: ActiveValue::Set(event.before_snapshot.clone().map(audit_log::AuditValue)),
         after_snapshot: ActiveValue::Set(event.after_snapshot.clone().map(audit_log::AuditValue)),
-        // V15 P0-S19 补齐：AuditEvent 未携带 query string，condition 为 None
+        // V15  补齐：AuditEvent 未携带 query string，condition 为 None
         condition: ActiveValue::Set(None),
         // 审计定位维度（单点写入，取值全部来自请求上下文，不在调用方逐点塞）
         terminal_type: ActiveValue::Set(Some(terminal_type)),

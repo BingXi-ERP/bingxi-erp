@@ -55,7 +55,7 @@ fn sales_price_read_enrichment_is_wired() {
     );
 
     // JOIN 方向成立的前提：实体侧两条 belongs_to Relation 必须存在（签名与列对向正确）
-    let model = src("src/models/sales_price.rs");
+    let model = src("models/src/sales_price.rs");
     assert!(
         model.contains("belongs_to = \"super::product::Entity\"")
             && model.contains("from = \"Column::ProductId\"")

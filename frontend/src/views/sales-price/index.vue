@@ -1,8 +1,8 @@
 <!--
   sales-price/index.vue - 销售价格管理（拆分重构版）
-  任务编号: P14 批 2 I-3 第 3 批
+  任务编号: P14 批 2 I-3 
   拆分：677 行 → ~150 行 + 5 子组件 + 2 composable + 1 工具
-  批次 284：SalesPriceFilter/SalesPriceTable 接入 useTableApi（v-model:page/page-size + @fetch + @update:queryParams）
+  ：SalesPriceFilter/SalesPriceTable 接入 useTableApi（v-model:page/page-size + @fetch + @update:queryParams）
 -->
 <template>
   <div class="sales-price-page">
@@ -133,7 +133,7 @@ const onSubmitForm = async () => {
   if (ok) dialogVisible.value = false;
 };
 
-/** 导出当前列表（V15 P0-S12 修复 Batch 475d：改用后端导出，返回 Promise 由 Vue 事件系统处理） */
+/** 导出当前列表（V15  修复 Batch 475d：改用后端导出，返回 Promise 由 Vue 事件系统处理） */
 const onExport = () => spProc.handleExport();
 
 // 列表由 useTableApi setup 自动加载，onMounted 仅加载辅助数据

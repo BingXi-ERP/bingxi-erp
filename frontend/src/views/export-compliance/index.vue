@@ -78,7 +78,7 @@
         <el-card shadow="never" class="mb">
           <div class="toolbar">
             <!-- 申报期间：后端 list/declaration 端点 period_year/period_month 为必填查询参数
-                 （environmental_tax_handler.rs:19-22 PeriodQuery），环保税按月申报，默认取当前年月 -->
+                 （environmental_tax_handler.rs PeriodQuery），环保税按月申报，默认取当前年月 -->
             <span class="period-label">申报期间</span>
             <el-date-picker
               v-model="envPeriod"
@@ -238,7 +238,7 @@ const inspections = ref<Array<Record<string, unknown>>>([]);
 const certificates = ref<Array<Record<string, unknown>>>([]);
 const loading = ref(false);
 const certVisible = ref(false);
-// 列清单固定（与 backend/src/models/export_inspection.rs 的 Model 字段对齐）：
+// 列清单固定（与 backend/models/src/export_inspection.rs 的 Model 字段对齐）：
 // 原实现按数据行 objKeys 推导，空数据时列清单为空，表格只剩 ID 与操作两列，
 // 空数据时列集为空，用户看不出这张表是干什么的。
 const INSPECTION_COLUMNS: ReadonlyArray<[string, string]> = [
@@ -389,7 +389,7 @@ async function onLoadUsageReport() {
 // 环保税
 /**
  * 排放类型受控词表以后端校验为唯一来源：
- * validate_discharge_type（backend/src/services/environmental_tax_service.rs:179-187）
+ * validate_discharge_type（backend/src/services/environmental_tax_service.rs）
  * → wastewater / exhaust / solid_waste
  */
 const DISCHARGE_TYPES = ['wastewater', 'exhaust', 'solid_waste'];
@@ -400,7 +400,7 @@ function envErrorText(error: unknown, fallbackKey: string): string {
   return m && m.trim() !== '' ? m : t(fallbackKey);
 }
 
-/** 'YYYY-MM' → 后端 PeriodQuery 必填两键（environmental_tax_handler.rs:19-22） */
+/** 'YYYY-MM' → 后端 PeriodQuery 必填两键（environmental_tax_handler.rs） */
 function periodQuery(period: string): { period_year: number; period_month: number } {
   const [year, month] = period.split('-');
   return { period_year: Number(year), period_month: Number(month) };
@@ -411,7 +411,7 @@ const now = new Date();
 const envPeriod = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
 
 const dischargeRecords = ref<Array<Record<string, unknown>>>([]);
-// 列清单固定（与 backend/src/models/pollutant_discharge_record.rs 的 Model 字段对齐）：
+// 列清单固定（与 backend/models/src/pollutant_discharge_record.rs 的 Model 字段对齐）：
 // 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 列。
 const DISCHARGE_COLUMNS = computed<ReadonlyArray<[string, string]>>(() => [
   ['discharge_type', t('environmentalTax.dischargeColumns.dischargeType')],

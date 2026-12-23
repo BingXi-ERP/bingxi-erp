@@ -1,6 +1,6 @@
 <!--
   PurchaseInspectionDetail.vue - 采购验货详情对话框
-  拆分自 purchase-inspection/index.vue（P14 批 2 I-3 第 5 批）
+  拆分自 purchase-inspection/index.vue（P14 批 2 I-3 ）
 -->
 <template>
   <el-dialog

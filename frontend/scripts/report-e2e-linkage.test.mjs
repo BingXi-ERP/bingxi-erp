@@ -59,7 +59,7 @@ test('改 outsourcing 相关路径 → 报出链路③ outsource-to-cost 及其 
 });
 
 test('改 sales_return 相关路径 → 报出链路④ returns-to-report 及其 spec', () => {
-  const out = runReport(['backend/src/models/sales_return.rs']);
+  const out = runReport(['backend/models/src/sales_return.rs']);
   assert.ok(out.includes('链路 returns-to-report'), out);
   assert.ok(out.includes('frontend/e2e/flow/11-returns.spec.ts'), out);
 });

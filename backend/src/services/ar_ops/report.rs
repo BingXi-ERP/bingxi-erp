@@ -1,6 +1,6 @@
 //! 应收账款-报表管理子模块（ar_ops/report）
 //!
-//! 批次 488 D10-1 拆分：从原 `ar_service.rs` L1780-2177 迁移。
+//!  D10-1 拆分：从原 `ar_service.rs` L1780-2177 迁移。
 //! 包含 9 个报表管理方法：
 //! - get_statistics_report / get_daily_report / get_monthly_report / get_aging_report（公开 API）
 //! - build_statistics_sql_and_params / build_statistics_response
@@ -8,7 +8,7 @@
 //!
 //! 业务规则：
 //! - 报表基于 ar_invoices + ar_collection 聚合查询
-//! - 统计/账龄报表使用 SQL 层聚合（v14 P0-2 修复，避免全表加载到内存）
+//! - 统计/账龄报表使用 SQL 层聚合（ P0-2 修复，避免全表加载到内存）
 //! - 规则 12 合规：全部参数使用参数化绑定，禁止字符串拼接
 //! - 账龄分桶：0-30 / 31-60 / 61-90 / 90+，按 due_date 与基准日 $1 计算
 //! - 统计口径：DRAFT 与 CANCELLED 一律不计入（AR 发票创建即写入 DRAFT，草稿不是
@@ -28,7 +28,7 @@ impl ArService {
     // ========== 报表管理 ==========
 
     /// 获取统计报表
-    /// v14 中风险性能修复（批次 244）：SQL 层聚合，避免全量加载发票到内存
+    ///  中风险性能修复（）：SQL 层聚合，避免全量加载发票到内存
     pub async fn get_statistics_report(
         &self,
         start_date: Option<NaiveDate>,
@@ -149,7 +149,7 @@ impl ArService {
         })
     }
 
-    /// 获取日报表（按 invoice_date 聚合每日发票金额、已收、未收；v14 中风险性能修复（批次 244）：SQL GROUP BY 聚合，避免全量加载到内存）
+    /// 获取日报表（按 invoice_date 聚合每日发票金额、已收、未收； 中风险性能修复（）：SQL GROUP BY 聚合，避免全量加载到内存）
     pub async fn get_daily_report(
         &self,
         start_date: Option<NaiveDate>,
@@ -328,7 +328,7 @@ impl ArService {
         (sql, params)
     }
 
-    /// 获取账龄报表（v14 P0-2 修复：SQL 层聚合，避免全表数据加载到应用层）
+    /// 获取账龄报表（ P0-2 修复：SQL 层聚合，避免全表数据加载到应用层）
     /// 按 due_date 计算 0-30/31-60/61-90/90+ 分桶，数据库层完成 SUM/COUNT 聚合
     /// baseline_date：可选基准日，None 时使用当天（17.4-D3 向后兼容）
     /// salesperson_id：可选业务员 ID，有值时仅统计该业务员负责的发票（17.4-D4）
@@ -338,7 +338,7 @@ impl ArService {
         baseline_date: Option<chrono::NaiveDate>,
         salesperson_id: Option<i32>,
     ) -> Result<serde_json::Value, AppError> {
-        // v14 P0-2 修复：使用 SQL CASE WHEN + SUM + COUNT 在数据库层完成分桶聚合
+        //  P0-2 修复：使用 SQL CASE WHEN + SUM + COUNT 在数据库层完成分桶聚合
         // 避免全表数据加载到应用层导致内存溢出风险（原实现 .all() 加载全部发票到内存）
         // 规则 12 合规：customer_id 使用参数化绑定，禁止字符串拼接
         let today = baseline_date.unwrap_or_else(|| Utc::now().date_naive());

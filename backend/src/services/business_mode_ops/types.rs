@@ -1,6 +1,6 @@
 //! 多业务模式 DTO 子模块（business_mode_ops/types）
 //!
-//! 批次 489 D10-2b 拆分：从原 `business_mode_service.rs` 迁移 10 个 DTO struct。
+//!  D10-2b 拆分：从原 `business_mode_service.rs` 迁移 10 个 DTO struct。
 //! 包含业务模式配置/流程节点/规则/单据关联的 Create/Update/Query 请求体。
 
 use serde::Deserialize;

@@ -3,7 +3,7 @@ import type { ApiResponse } from '@/types/api';
 
 /**
  * 缸号列表出参：后端 list_dye_batches 返回 DyeBatchDto
- * （handlers/dye_batch_handler.rs:72，SeaORM 列 + greige_fabric_name LEFT JOIN 富化）。
+ * （handlers/dye_batch_handler.rs，SeaORM 列 + greige_fabric_name LEFT JOIN 富化）。
  * rust_decimal 列（planned_quantity）序列化为字符串；展示/计算前 Number() 归一。
  */
 export interface DyeBatch {
@@ -32,7 +32,7 @@ export interface DyeBatch {
 }
 
 /**
- * 创建缸号载荷：逐字段对齐 CreateDyeBatchRequest（dye_batch_handler.rs:42）。
+ * 创建缸号载荷：逐字段对齐 CreateDyeBatchRequest（dye_batch_handler.rs）。
  * batch_no 留空由后端自动生成；status 为 14 态 lifecycle_status 英文 key
  * （省略由后端默认 pending_schedule）。纺织四维口径：染色布必须带缸号 dye_lot_no，
  * color_no 白坯可空但空值必须整键省略（后端把空串当白坯，勿提交 ''）。
@@ -45,12 +45,12 @@ export interface CreateDyeBatchPayload {
   planned_quantity?: number;
   status?: string;
   remarks?: string;
-  /** YYYY-MM-DD，落库映射 started_at（dye_batch_handler.rs:177） */
+  /** YYYY-MM-DD，落库映射 started_at（dye_batch_handler.rs） */
   dye_date?: string;
 }
 
 /**
- * 更新缸号载荷：对齐 UpdateDyeBatchRequest（dye_batch_handler.rs:57）。
+ * 更新缸号载荷：对齐 UpdateDyeBatchRequest（dye_batch_handler.rs）。
  * 该 DTO 无 batch_no/dye_date/color_code/remarks 之外的建单键；status 提交即触发
  * 后端状态机流转校验（同态自转不合法），仅在用户显式改状态时携带。
  */

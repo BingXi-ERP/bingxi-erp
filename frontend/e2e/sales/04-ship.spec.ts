@@ -1,7 +1,7 @@
 // P9-3 销售 E2E 套件 — 04 销售发货
 // 覆盖范围：已审批订单行内「发货」→ DeliveryDialog 出库（真实对话框，非详情页按钮）
 //
-// 并行/种子隔离改造（PR #941 run #4656 红簇取证）：
+// 并行/种子隔离改造（PR  run  红簇取证）：
 // 原四例都从 /sales 列表抓 `.first()` 的「已审批」行。同分片 fullyParallel 多 worker 下四例抢
 // 同一张共享 approved 行，且 04-04 真正发货后该行状态流转（approved→partially_shipped/shipped），
 // 其余例就找不到 approved 行 → 成片红。属真 seed/并行串扰，补选择器解决不了。
@@ -10,7 +10,7 @@
 //
 // 出库第四维同步（用户 2026-10-02 口径：出库对染色布强制四维=缸号/色号/批次/匹号，）
 // 04-04/04-05 的发货行是染色布（色号非空），出库除四维库存行外还必须消耗同 tuple 的真实
-// AVAILABLE 染色匹（后端 piece_domain_service.rs:606 outbound_piece_filter CAS）。
+// AVAILABLE 染色匹（后端 piece_domain_service.rs outbound_piece_filter CAS）。
 // seed 统一走 helpers.seedDyedOutboundBundle：库存行 batch=缸号 + 委外染色真实链同维造匹，
 // 仓库改为确定性选定（pickDyeableWarehouse + 按名称在对话框挑该仓），不再"每仓灌一行碰运气"。
 // 04-05 为第四维负例：UI 未选匹号被拦（前端提示）+ 直连 API 缺 piece_no 被 400
@@ -289,7 +289,7 @@ test.describe('04 销售发货', () => {
     await dialog.getByRole('button', { name: '取消' }).click();
 
     // ── API 层：绕开 UI 直连 POST /ship，带染色布三维（色号/缸号/批次）省略 piece_no。
-    //    后端 inventory_deduction.rs:242 require_outbound_dimensions → fabric_class.rs:81
+    //    后端 inventory_deduction.rs require_outbound_dimensions → fabric_class.rs
     //    normalize_outbound_piece_no：缺维属字段必填族 VALIDATION，且 fix(outbound) 已改回
     //    可外显真实原因（validation_displayable），出参必须点名「匹号」、≠脱敏常量。──
     const rejected = await apiCallExpectFail(page, 'POST', `/sales/orders/${id}/ship`, {

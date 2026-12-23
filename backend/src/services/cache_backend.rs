@@ -1,4 +1,4 @@
-//! V15 批次 07 P1-7 修复：CacheBackend trait + Mock 实现
+//! V15  P1-7 修复：CacheBackend trait + Mock 实现
 //!
 //! 抽取缓存后端抽象，使单元测试不依赖真实 Redis/moka。
 //!

@@ -131,7 +131,7 @@ fn test_validate_asset_name_special_chars() {
     assert!(validate_asset_name("").is_err()); // 空
 }
 
-// ============ 批次 322 v9 复审低危修复：parse_version 单元测试 ============
+// ============  v9 复审低危修复：parse_version 单元测试 ============
 
 /// 测试 parse_version 正确解析标准语义版本号
 #[test]

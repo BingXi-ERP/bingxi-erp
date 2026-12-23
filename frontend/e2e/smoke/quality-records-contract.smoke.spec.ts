@@ -161,7 +161,7 @@ test.describe('质检记录列表筛选契约', () => {
   });
 
   test('越界筛选值被拒绝（稳定错误码），而不是静默返回空集', async ({ request }) => {
-    // 断言的是错误码而不是文案：AppError 的对外 message 统一脱敏（漏洞 #4/#8/#12 修复），
+    // 断言的是错误码而不是文案：AppError 的对外 message 统一脱敏（漏洞 /#8/#12 修复），
     // 允许值清单只进服务端 detail 日志。"拒绝信息必须列出合法值"这条由
     // backend/tests/handlers_quality_inspection_result_test.rs 钉住。
     const badResult = await listRecords(request, 'page=1&page_size=10&inspection_result=pass');

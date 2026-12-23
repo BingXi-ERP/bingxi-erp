@@ -103,7 +103,7 @@ impl DataPermissionService {
     }
 
     /// 设置数据权限
-    /// 批次 85 v2 复审 P1-8 修复：find + update/insert 移入单一事务 + lock_exclusive 串行化；原实现 find + update/insert 在 self.db 上分别执行，无 txn 无 lock，并发设置相同权限会基于过期状态 upsert
+    ///  v2 复审 P1-8 修复：find + update/insert 移入单一事务 + lock_exclusive 串行化；原实现 find + update/insert 在 self.db 上分别执行，无 txn 无 lock，并发设置相同权限会基于过期状态 upsert
     pub async fn set_data_permission(
         &self,
         role_id: i32,
@@ -284,7 +284,7 @@ impl DataPermissionService {
     /// V15 P1 10.4-2：根据用户 ID 查询关联的客户 ID
     /// 客户门户场景：当前 user 表无 customer_id 字段，暂返回 None。；后续如需支持客户门户角色，应在 user 表新增 customer_id 字段或；建立 user_customer 映射表，届时在此方法补充查询逻辑。
     async fn get_customer_id_by_user(&self, user_id: i32) -> Result<Option<i64>, AppError> {
-        // 批次 423C：客户门户用户 → 客户映射真实接入。
+        // C：客户门户用户 → 客户映射真实接入。
         // 映射规则：users.email = customers.contact_email 的首个活跃客户（客户主数据
         // 以 contact_email 标识门户账号归属，无需 user 表结构变更即可接通数据权限）。
         use crate::models::customer::{self, Column as CustomerColumn, Entity as CustomerEntity};

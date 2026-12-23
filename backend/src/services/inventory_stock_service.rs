@@ -140,7 +140,7 @@ pub struct InventoryStockService {
         Option<crate::services::event_notification_service::EventNotificationService>,
 }
 
-/// 创建库存参数对象（批次 338 v10 复审 P3 修复：引入参数对象消除 create_stock 的 too_many_arguments 警告。；聚合创建库存记录所需的全部字段，避免函数签名携带 12 个参数。）
+/// 创建库存参数对象（  复审 P3 修复：引入参数对象消除 create_stock 的 too_many_arguments 警告。；聚合创建库存记录所需的全部字段，避免函数签名携带 12 个参数。）
 #[derive(Debug, Clone)]
 pub struct CreateStockArgs {
     /// 仓库 ID
@@ -170,7 +170,7 @@ pub struct CreateStockArgs {
 }
 
 /// 创建面料库存参数对象
-/// 批次 338 v10 复审 P3 修复：引入参数对象消除 create_stock_fabric 的 too_many_arguments 警告。；聚合创建面料库存记录所需的全部字段，避免函数签名携带 13 个参数。
+///   复审 P3 修复：引入参数对象消除 create_stock_fabric 的 too_many_arguments 警告。；聚合创建面料库存记录所需的全部字段，避免函数签名携带 13 个参数。
 #[derive(Debug, Clone)]
 pub struct CreateStockFabricArgs {
     /// 仓库 ID
@@ -272,7 +272,7 @@ impl InventoryStockService {
             .ok_or_else(|| AppError::not_found(format!("库存记录 ID {} 不存在", id)))
     }
 
-    /// 创建库存（批次 338 v10 复审 P3 修复：签名从 12 参数改为单一参数对象 `CreateStockArgs`，；消除 `clippy::too_many_arguments` 警告。）
+    /// 创建库存（  复审 P3 修复：签名从 12 参数改为单一参数对象 `CreateStockArgs`，；消除 `clippy::too_many_arguments` 警告。）
     pub async fn create_stock(
         &self,
         args: CreateStockArgs,
@@ -434,9 +434,9 @@ impl InventoryStockService {
             }
         }
 
-        // 批次 97 P1-15 修复（v5 复审）：接入 SlowQueryRecorder 真实使用，
+        //  P1-15 修复（v5 复审）：接入 SlowQueryRecorder 真实使用，
         // 慢查询（>100ms）将记录到 tracing::warn! 与 Prometheus 指标。
-        // 批次 263 修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。
+        //  修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。
         // paginate_with_total 内部已做 page.saturating_sub(1) 偏移，调用方不可再减 1。
         // 补 clamp(1, 1000) 防 DoS（恶意请求 page=999999 不会导致超大偏移查询）。
         let rec = crate::middleware::slow_query::SlowQueryRecorder::start(
@@ -599,7 +599,7 @@ impl InventoryStockService {
         }
     }
 
-    /// 创建库存（面料行业版）（批次 338 v10 复审 P3 修复：签名从 13 参数改为单一参数对象 `CreateStockFabricArgs`，；消除 `clippy::too_many_arguments` 警告。）
+    /// 创建库存（面料行业版）（  复审 P3 修复：签名从 13 参数改为单一参数对象 `CreateStockFabricArgs`，；消除 `clippy::too_many_arguments` 警告。）
     pub async fn create_stock_fabric(
         &self,
         args: CreateStockFabricArgs,
@@ -722,7 +722,7 @@ impl InventoryStockService {
         }
     }
 
-    // ========== V15 Batch 479 P0-F18：返工/降级/报废联动 ==========
+    // ========== V15  P0-F18：返工/降级/报废联动 ==========
 
     /// P0-F18: 更新库存等级（降级处理）
     /// 业务场景：bulk_color_approval.downgrade() 触发，；将关联库存的 grade 从"一等品"降为"二等品"或"等外品"。；同时将 quality_status 改为"待检"（降级后需重新质检）。；参数：`stock_id`：库存记录 ID；`new_grade`：新等级值，仅允许 "一等品" / "二等品" / "等外品"；`user_id`：操作人 ID（用于审计日志）
@@ -796,7 +796,7 @@ impl InventoryStockService {
         page_size: u64,
         filter: &BatchListFilter,
     ) -> Result<(Vec<InventoryBatchView>, u64), AppError> {
-        let page = page.clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+        let page = page.clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
         let page_size = page_size.clamp(1, 100);
 
         let mut query = inventory_stock::Entity::find()
@@ -999,7 +999,7 @@ impl InventoryStockService {
 
     /// 删除批次（审计日志下沉）
     pub async fn delete_batch_with_audit(&self, id: i32, user_id: i32) -> Result<(), AppError> {
-        // P0 8-3 修复：delete 操作补审计日志（批次 94 P2-10：真实操作人 user_id）
+        // P0 8-3 修复：delete 操作补审计日志（ P2-10：真实操作人 user_id）
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             inventory_stock::Entity,
             _,

@@ -1,6 +1,6 @@
 //! 销售聚合分析 Service impl 子模块（bi_analysis_ops/sales）
 //!
-//! 批次 490 D10-3a 拆分：从原 `bi_analysis_service.rs` L342-706 迁移。
+//!  D10-3a 拆分：从原 `bi_analysis_service.rs` L342-706 迁移。
 //! 包含 BiAnalysisService 的 6 个公开方法 + 5 个私有 helper：
 //! - sales_by_time / sales_by_customer / sales_by_product / sales_by_region
 //!   / sales_by_category / sales_trend（6 公开方法）

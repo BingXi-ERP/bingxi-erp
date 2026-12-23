@@ -1,6 +1,6 @@
 <!--
   SystemUpdateInfoCards.vue - 系统更新顶部信息卡
-  拆分自 system-update/index.vue（P14 批 2 I-3 第 1 批）
+  拆分自 system-update/index.vue（P14 批 2 I-3 ）
   最新版本/更新状态消费后端 check 权威响应（CheckUpdateResult）。
   有更新时并列展示「当前版本更新内容」与「新版本更新内容」两份正文；无更新时仅展示当前版本那份。
   更新触发为后端同步单请求，故用不确定态 indeterminate 进度 + is_updating 轮询，禁伪造百分比。

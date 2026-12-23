@@ -1,6 +1,6 @@
 <!--
   BpmApprovalApproveDialog.vue - BPM 审批对话框（同意/拒绝）
-  拆分自 bpm/approval.vue（P14 批 2 I-3 第 4 批）
+  拆分自 bpm/approval.vue（P14 批 2 I-3 ）
   P9-3 批次 F Pattern A 重构：本地 ref 镜像 + watch 防循环 + emit 整体覆盖父组件
   行为完全保持一致（仅结构重构）
 -->

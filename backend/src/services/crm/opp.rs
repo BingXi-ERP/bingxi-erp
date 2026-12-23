@@ -3,19 +3,19 @@
 //! 包含商机 CRUD、阶段流转、商机转订单等。
 //! 拆分自原 `crm_service.rs`。
 //!
-//! V15 P0-B08（Batch 482）：赢率自动计算 — 按阶段配置默认赢率，
+//! V15 P0-B08（）：赢率自动计算 — 按阶段配置默认赢率，
 //! 创建/更新商机时若用户未传 win_probability 则按阶段自动填充，
 //! 阶段流转时自动重算赢率（用户显式传值时仍可覆盖默认值）。
 //!
-//! V15 P0-B09（Batch 482）：输单原因记录 — 新增 close_as_lost 方法，
+//! V15 P0-B09（）：输单原因记录 — 新增 close_as_lost 方法，
 //! 商机转 CLOSED_LOST 时强制要求 lost_reason 字段写入。
 
 use crate::models::{crm_opportunity, customer, sales_order};
-// 批次 236 v13 P1-1：商机状态常量接入（规则 0）
+//   P1-1：商机状态常量接入（规则 0）
 use crate::models::status::crm_opportunity as opp_status;
 // CRM 线索状态常量（公海池语义，sales_funnel_report 线索阶段使用）
 use crate::models::status::crm_lead as lead_status;
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScope, DataScopeContext, PoolVisibility, apply_data_scope, apply_department_scope,
     apply_department_scope_with_pool, check_resource_owner,
@@ -37,7 +37,7 @@ use super::cust::CrmService;
 // 注意：rust_decimal 1.42 中 `Decimal::new` 不是 `const fn`（仅 `Decimal::ZERO`/
 // `Decimal::ONE`/`Decimal::TEN`/`Decimal::ONE_HUNDRED` 等为 const），
 // 故阶段赢率通过 `fn default_win_probability_by_stage` 内联返回，不声明为 const。
-// 参考：批次 481 `budget_overrun_amount_threshold()` 同样使用 `fn` 而非 `const`。
+// 参考： `budget_overrun_amount_threshold()` 同样使用 `fn` 而非 `const`。
 
 /// 按商机阶段返回默认赢率（百分比 0-100）
 /// V15 P0-B08：赢率自动计算；QUALIFICATION（资质确认）→ 10%；NEEDS_ANALYSIS（需求分析）→ 25%；PROPOSAL（方案报价）→ 40%；NEGOTIATION（谈判议价）→ 50%；CLOSED_WON（赢单）→ 100%；CLOSED_LOST（输单）→ 0%；其他/空 → None（无法自动计算）
@@ -83,7 +83,7 @@ impl CrmService {
         user_id: i32,
         operator_name: &str,
     ) -> Result<crm_opportunity::Model, AppError> {
-        // 验证客户存在（批次 98 P2-C 修复 v5 复审：去掉冗余 let _ = ，明确父级校验已通过 ? 传播错误）
+        // 验证客户存在（ P2-C 修复 v5 复审：去掉冗余 let _ = ，明确父级校验已通过 ? 传播错误）
         customer::Entity::find_by_id(req.customer_id)
             .one(&*self.db)
             .await?
@@ -161,7 +161,7 @@ impl CrmService {
         data_scope: Option<&DataScopeContext>,
     ) -> Result<serde_json::Value, AppError> {
         let page = query.page.unwrap_or(1).clamp(1, 1000);
-        let page_size = query.page_size.unwrap_or(20).clamp(1, 100); // v10 P2-3 修复：crm 模块统一 clamp(1,100) 防 DoS
+        let page_size = query.page_size.unwrap_or(20).clamp(1, 100); //  P2-3 修复：crm 模块统一 clamp(1,100) 防 DoS
 
         let mut q = crm_opportunity::Entity::find();
 
@@ -169,7 +169,7 @@ impl CrmService {
             q = q.filter(crm_opportunity::Column::OpportunityStage.eq(s));
         }
 
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // 行级数据权限过滤：owner=owner_id，dept=DepartmentId（m_rls_dept_domain）
         if let Some(ctx) = data_scope {
             q = apply_department_scope(
@@ -185,7 +185,7 @@ impl CrmService {
             .paginate(&*self.db, page_size);
 
         let total = paginator.num_items().await?;
-        // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+        //  P2-A 修复（v5 复审）：page clamp 防 DoS
         let items: Vec<crm_opportunity::Model> = paginator
             .fetch_page(page.clamp(1, 1000).saturating_sub(1))
             .await?;
@@ -220,7 +220,7 @@ impl CrmService {
     ];
 
     /// 商机金额列（"仅非本人行"默认处理的剔除列集合，2026-10-02 裁定
-    /// 列表/详情/写响应与导出共用）：列名取 `models/crm_opportunity.rs:43/:46` 的
+    /// 列表/详情/写响应与导出共用）：列名取 `models/crm_opportunity.rs/:46` 的
     /// 真实列，不用不存在的 `amount` 键。
     pub const EXPORT_AMOUNT_COLUMNS: &'static [&'static str] =
         &["estimated_amount", "actual_amount"];
@@ -397,7 +397,7 @@ impl CrmService {
             &*self.db,
             "auto_audit",
             active,
-            // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             Some(user_id),
         )
         .await?;
@@ -515,7 +515,7 @@ impl CrmService {
         }
 
         // P0 8-3 修复：delete 操作补审计日志
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             crm_opportunity::Entity,
             _,
@@ -614,10 +614,10 @@ impl CrmService {
             color_no: Set(Some(String::new())),
             dye_lot_no: Set(Some(String::new())),
             // grade/packaging_requirement/quality_standard 生效 DDL 为 NOT NULL DEFAULT ''
-            //（migration system/mod.rs:432-437），与上一行 batch_no/color_no/dye_lot_no 同族。
+            //（migration system/mod.rs），与上一行 batch_no/color_no/dye_lot_no 同族。
             // 显式 Set(None) 会向 INSERT 下传 NULL，触发 23502 NOT NULL 违例（商机转草稿
             // 合法路径整链 500/DATABASE_ERROR）。按同列惯例落空串默认值，与正常建单路径
-            // services/so/order_crud.rs:293-297 `unwrap_or_default()` 一致。
+            // services/so/order_crud.rs `unwrap_or_default()` 一致。
             grade: Set(Some(String::new())),
             packaging_requirement: Set(Some(String::new())),
             quality_standard: Set(Some(String::new())),
@@ -659,7 +659,7 @@ impl CrmService {
         opp_active.actual_amount = Set(carried_actual_amount);
         opp_active.actual_close_date = Set(Some(chrono::Utc::now().date_naive()));
         opp_active.updated_at = Set(Some(chrono::Utc::now()));
-        // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+        // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
         crate::services::audit_log_service::AuditLogService::update_with_audit(
             txn,
             "auto_audit",
@@ -670,7 +670,7 @@ impl CrmService {
         Ok(())
     }
 
-    /// 关单（输单流程）— V15 P0-B09（Batch 482）
+    /// 关单（输单流程）— V15 P0-B09（）
     /// 将商机状态置为 CLOSED_LOST，强制要求写入流失原因 lost_reason。；设计依据：审计报告 §18.2-D2 — 输单原因未记录，销售改进无依据；业务规则：1. 商机当前状态不能是 CLOSED_WON / CLOSED_LOST（已关闭不可重复关单）；2. lost_reason 必填且非空（保证销售改进有依据）；3. 阶段置为 CLOSED_LOST，状态置为 CLOSED_LOST；4. 赢率自动置为 0（V15 P0-B08 联动）；5. 实际关闭日期置为今天
     pub async fn close_as_lost(
         &self,

@@ -308,7 +308,7 @@ const shares = ref<Array<Record<string, unknown>>>([]);
 const loadingShare = ref(false);
 const shareVisible = ref(false);
 // 共享权限词表唯一真相 = 后端 validate_share_permission_type
-// （services/crm/customer_team_share_service.rs:677-687，仅 view/edit/full；
+// （services/crm/customer_team_share_service.rs，仅 view/edit/full；
 //  旧值 read/write 必 422）。源保持 string 以便 el-select v-model 回写，
 //  提交前用 isSharePermission 显式校验收窄为字面量联合，禁止裸断言。
 const SHARE_PERMISSIONS = ['view', 'edit', 'full'] as const;
@@ -320,7 +320,7 @@ const isSharePermission = (v: string): v is SharePermission =>
 const shareForm = reactive({
   customer_id: '',
   // 后端 ShareCustomerRequest.shared_to_user_id（i32 非 Option，必填；
-  //  customer_team_share_service.rs:57）；前端旧键名 target_user_id 不在契约内。
+  //  customer_team_share_service.rs）；前端旧键名 target_user_id 不在契约内。
   shared_to_user_id: '',
   // 默认值须落在后端词表内（旧值 read 会被 422 拒绝）；后端缺省口径同为 view。
   permission: 'view',
@@ -393,7 +393,7 @@ async function onExpireOverdue() {
 
 // 团队
 const teamMembers = ref<Array<Record<string, unknown>>>([]);
-// 列清单固定（与 backend/src/models/customer_team_member.rs 的 Model 字段对齐）：
+// 列清单固定（与 backend/models/src/customer_team_member.rs 的 Model 字段对齐）：
 // 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 与操作列。
 const TEAM_COLUMNS = computed<ReadonlyArray<[string, string]>>(() => [
   ['customer_id', t('customerCollab.teamColumns.customerId')],

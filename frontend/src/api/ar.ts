@@ -5,7 +5,7 @@ import type { ApiResponse, PaginatedResponse } from '@/types/api';
  * 应收发票（列表/详情载荷）。
  * 后端 `ar_invoice_handler::list_ar_invoices` 返回标准 `PaginatedResponse<ar_invoice::Model>`
  * （data = {items,total,page,page_size}），items 为 SeaORM 实体（无 JOIN、无 DTO 改名），
- * 字段与 `backend/src/models/ar_invoice.rs` 逐字一致：
+ * 字段与 `backend/models/src/ar_invoice.rs` 逐字一致：
  * 金额键为 received_amount / unpaid_amount（非 verified_amount / unverified_amount），
  * status 值集为大写 DRAFT/APPROVED/PAID/PARTIAL_PAID/CANCELLED（见 ar_invoice_service 写入点）。
  * 实体无 payment_status / remark 列，故此处不再声明。
@@ -25,7 +25,7 @@ export interface ARInvoice {
   received_amount: string;
   unpaid_amount: string;
   status: string;
-  // 后端 models/ar_invoice.rs:17 due_date 为 NaiveDate(NOT NULL)，响应必带 → 必填 string
+  // 后端 models/ar_invoice.rs due_date 为 NaiveDate(NOT NULL)，响应必带 → 必填 string
   due_date: string;
   created_at: string;
 }
@@ -54,7 +54,7 @@ export interface ARPayment {
 
 /**
  * 创建收款入参：逐字段对齐后端 `CreateArPaymentRequest`
- * （backend/src/handlers/ar_payment_handler.rs:31-43）——金额键是 amount（非 payment_amount），
+ * （backend/src/handlers/ar_payment_handler.rs）——金额键是 amount（非 payment_amount），
  * customer_id/amount/payment_method/payment_date 必填，bank_account/remark/invoice_ids 可选。
  * amount 为 rust_decimal：serde 接受 JSON number，故手输框归一的 number 直接可用。
  */
@@ -107,7 +107,7 @@ export interface ARVerification {
 /**
  * 应收对账单（列表/详情载荷）。
  * 字段对齐后端 `ar_reconciliation_handler::ReconciliationResponse`
- * （backend/src/handlers/ar_reconciliation_handler.rs:39）。
+ * （backend/src/handlers/ar_reconciliation_handler.rs）。
  * 后端金额字段为 Decimal.to_string()，故类型为 string。
  */
 export interface ARReconciliation {
@@ -139,7 +139,7 @@ export interface CreateARReconciliationRequest {
 
 /**
  * 应收发票列表查询参数：对齐后端 `ar_invoice_handler::ArInvoiceQuery`
- * （backend/src/handlers/ar_invoice_handler.rs:35，list_ar_invoices 的 Query 提取器 :62）。
+ * （backend/src/handlers/ar_invoice_handler.rs，list_ar_invoices 的 Query 提取器 :62）。
  * 后端无 rename_all，字段保持 snake_case。
  */
 export interface ArInvoiceQuery {
@@ -165,7 +165,7 @@ export function getARInvoice(id: number): Promise<ApiResponse<ARInvoice>> {
 }
 
 /**
- * 创建应收发票入参：对齐后端 `CreateArInvoiceRequestDto`（backend/src/handlers/ar_invoice_handler.rs:46），
+ * 创建应收发票入参：对齐后端 `CreateArInvoiceRequestDto`（backend/src/handlers/ar_invoice_handler.rs），
  * 全部字段 Option。金额键 invoice_amount 为 `Option<Decimal>`：serde 接受 JSON number，
  * 故手输框归一的 number 可直接提交；请求侧金额是 number（与响应侧 ARInvoice 的 string 解耦，
  * 因后端入参/出参对 Decimal 的 serde 处理方向不同）。invoice_no 由后端自生成，不入参。
@@ -186,7 +186,7 @@ export interface CreateARInvoiceRequest {
 
 /**
  * 更新应收发票入参：对齐后端 `UpdateArInvoiceRequest`
- * （backend/src/services/ar_invoice_service.rs:26），全字段可选，金额键 invoice_amount（number）。
+ * （backend/src/services/ar_invoice_service.rs），全字段可选，金额键 invoice_amount（number）。
  */
 export interface UpdateARInvoiceRequest {
   invoice_date?: string;
@@ -224,7 +224,7 @@ export function cancelARInvoice(id: number, reason: string): Promise<ApiResponse
  */
 /**
  * 应收对账单列表查询参数：对齐后端 `ar_reconciliation_handler::ListReconciliationsQuery`
- * （backend/src/handlers/ar_reconciliation_handler.rs:103，list_reconciliations 的 Query 提取器 :116）。
+ * （backend/src/handlers/ar_reconciliation_handler.rs，list_reconciliations 的 Query 提取器 :116）。
  */
 export interface ArReconciliationQuery {
   status?: string;
@@ -264,7 +264,7 @@ export function updateARReconciliationStatus(
  */
 /**
  * 收款列表查询参数：对齐后端 `ar_payment_handler::ArPaymentQuery`
- * （backend/src/handlers/ar_payment_handler.rs:19，list_payments 的 Query 提取器 :61）。
+ * （backend/src/handlers/ar_payment_handler.rs，list_payments 的 Query 提取器 :61）。
  */
 export interface ArPaymentQuery {
   page?: number;
@@ -300,7 +300,7 @@ export function confirmARPayment(id: number): Promise<ApiResponse<void>> {
 }
 
 /**
- * 收款单 DOCX 打印：后端 GET /ar/collections/{id}/print（routes/finance.rs:893
+ * 收款单 DOCX 打印：后端 GET /ar/collections/{id}/print（routes/finance.rs
  * → print_handler::ar_collection_print_docx）返回 docx 二进制流，前端转 Blob 触发下载。
  * request 响应拦截器对 blob 响应返回完整 AxiosResponse（真 Blob 在其 data 上），
  * 此处归一化，兼容「直接 Blob」与「AxiosResponse.data」两种形态（对齐 ap.ts printAPPaymentDocx）。
@@ -317,7 +317,7 @@ export async function printARCollectionDocx(id: number): Promise<Blob> {
  */
 /**
  * 核销列表查询参数：对齐后端 `ar_verification_handler::ArVerificationQuery`
- * （backend/src/handlers/ar_verification_handler.rs:15，list_verifications 的 Query 提取器 :38）。
+ * （backend/src/handlers/ar_verification_handler.rs，list_verifications 的 Query 提取器 :38）。
  */
 export interface ArVerificationQuery {
   page?: number;
@@ -365,9 +365,9 @@ export function getUnverifiedARPayments(): Promise<ApiResponse<ARPayment[]>> {
 
 /**
  * AR 统计报表聚合行（单聚合对象载荷，非行集）。
- * 出参形状以定稿 DTO 为唯一事实：键与 `backend/src/services/ar_ops/report.rs:141-149`
+ * 出参形状以定稿 DTO 为唯一事实：键与 `backend/src/services/ar_ops/report.rs`
  * `build_statistics_response` 的 `json!` 字面逐字一致；handler `get_statistics_report`
- * （backend/src/handlers/ar_report_handler.rs:60）将 service 构造原样放入 ApiResponse 载荷，
+ * （backend/src/handlers/ar_report_handler.rs）将 service 构造原样放入 ApiResponse 载荷，
  * 无二次加工。金额键（total_amount/paid_amount/unpaid_amount/overdue_amount）为后端
  * `Decimal.to_string()` 出的字符串（rust_decimal 仅启用 serde feature，非 float 序列化，
  * 本仓裁定出参为字符串），计数键 total_invoices/overdue_count 为 JSON number，
@@ -389,7 +389,7 @@ export interface ARStatisticsReport {
 
 /**
  * AR 日报表行：出参形状以后端定稿 DTO 为唯一事实
- * （backend/src/services/ar_ops/report.rs:181-187，按 invoice_date GROUP BY 的聚合行）。
+ * （backend/src/services/ar_ops/report.rs，按 invoice_date GROUP BY 的聚合行）。
  * 金额为后端 Decimal.to_string() 的字符串，非 number。
  */
 export interface ARDailyReport {
@@ -402,7 +402,7 @@ export interface ARDailyReport {
 }
 
 /**
- * AR 月报表行：同后端 report.rs:271-277（按 to_char 'YYYY-MM' GROUP BY 的聚合行），
+ * AR 月报表行：同后端 report.rs（按 to_char 'YYYY-MM' GROUP BY 的聚合行），
  * 金额同为字符串。
  */
 export interface ARMonthlyReport {
@@ -416,9 +416,9 @@ export interface ARMonthlyReport {
 
 /**
  * AR 账龄报表聚合行（单聚合对象载荷，全体/筛选口径下的一组合计，非按客户行集）。
- * 出参形状以定稿 DTO 为唯一事实：键与 `backend/src/services/ar_ops/report.rs:498-506`
+ * 出参形状以定稿 DTO 为唯一事实：键与 `backend/src/services/ar_ops/report.rs`
  * `build_aging_response` 的 `json!` 字面逐字一致；handler `get_aging_report`
- * （backend/src/handlers/ar_report_handler.rs:168）将 service 构造原样放入 ApiResponse 载荷。
+ * （backend/src/handlers/ar_report_handler.rs）将 service 构造原样放入 ApiResponse 载荷。
  * 分桶由后端 SQL CASE WHEN 按 due_date 计算（未到期 not_due + 逾期 0-30/31-60/61-90/90+），
  * total_overdue 为四桶逾期合计；全部金额键为 `Decimal.to_string()` 字符串（本仓裁定），
  * invoice_count 为 JSON number。按业务员维度的行集走独立端点
@@ -438,7 +438,7 @@ export interface ARAgingReport {
 
 /**
  * 统计报表查询参数：对齐后端 `ar_report_handler::ArReportQuery`
- * （backend/src/handlers/ar_report_handler.rs:19，get_statistics_report 的 Query 提取器 :34）。
+ * （backend/src/handlers/ar_report_handler.rs，get_statistics_report 的 Query 提取器 :34）。
  * 后端无 rename_all、无分页字段，全部为 Option。
  */
 export interface ArReportQuery {
@@ -457,13 +457,13 @@ export function getARStatisticsReport(
 
 // 后端 ar_report_handler::ArReportQuery 读取 start_date/end_date/customer_id/baseline_date/
 // salesperson_id。日报：以所选日期为单日区间 [date, date] 传给 start_date/end_date。
-// 载荷为裸数组行集（backend/src/services/ar_ops/report.rs:191 Ok(json!(Vec))）。
+// 载荷为裸数组行集（backend/src/services/ar_ops/report.rs Ok(json!(Vec))）。
 export function getARDailyReport(date: string): Promise<ApiResponse<ARDailyReport[]>> {
   return request.get('/ar/reports/daily', { params: { start_date: date, end_date: date } });
 }
 
 // 月报：将 (year, month) 换算为该月起止日期，按 start_date/end_date 传参（不发明 year/month 参数）。
-// 载荷为裸数组行集（backend/src/services/ar_ops/report.rs:281 Ok(json!(Vec))）。
+// 载荷为裸数组行集（backend/src/services/ar_ops/report.rs Ok(json!(Vec))）。
 export function getARMonthlyReport(
   year: number,
   month: number

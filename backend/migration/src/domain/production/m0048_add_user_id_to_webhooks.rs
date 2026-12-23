@@ -1,4 +1,4 @@
-//! webhooks 表 user_id 列迁移（批次 320 v9 中风险修复 M-4）
+//! webhooks 表 user_id 列迁移（ v9 中风险修复 M-4）
 //!
 //! 创建时间: 2026-07-12
 //! 关联修复: v9 中风险 M-4 — webhook 端点 IDOR，无所有权校验

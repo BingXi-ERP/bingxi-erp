@@ -613,7 +613,7 @@ fn log_inventory_transaction(event: BusinessEvent) {
     }
 }
 
-/// V15 Batch04-P1-7：处理质检完成事件，实际触发下游动作（库存入库/成本结转）
+/// V15 -P1-7：处理质检完成事件，实际触发下游动作（库存入库/成本结转）
 async fn handle_quality_inspection_completed(db: Arc<DatabaseConnection>, event: BusinessEvent) {
     if let BusinessEvent::QualityInspectionCompleted {
         inspection_id,
@@ -670,7 +670,7 @@ async fn handle_quality_inspection_completed(db: Arc<DatabaseConnection>, event:
     }
 }
 
-/// V15 Batch05-P1-3：处理染整工序扫码上报事件（触发工资计算/看板更新）
+/// V15 -P1-3：处理染整工序扫码上报事件（触发工资计算/看板更新）
 async fn handle_process_step_reported(
     db: Arc<DatabaseConnection>,
     step_record_id: i32,
@@ -719,7 +719,7 @@ async fn handle_process_step_reported(
     }
 }
 
-/// V15 Batch05-P1-3：处理缸号状态变更事件（设备占用/释放、看板更新）
+/// V15 -P1-3：处理缸号状态变更事件（设备占用/释放、看板更新）
 async fn handle_dye_batch_status_changed(
     db: Arc<DatabaseConnection>,
     batch_id: i32,
@@ -1103,7 +1103,7 @@ async fn collect_wage_labor_cost(
     Ok(())
 }
 
-/// V15 Batch05-P1-3：处理验布分级事件（按 A/B/C 级触发不同流向）
+/// V15 -P1-3：处理验布分级事件（按 A/B/C 级触发不同流向）
 async fn handle_fabric_inspection_graded(
     db: Arc<DatabaseConnection>,
     inspection_id: i32,
@@ -1150,7 +1150,7 @@ async fn handle_fabric_inspection_graded(
     }
 }
 
-/// V15 Batch05-P1-3：处理产量上报事件（触发成本归集/报表更新）
+/// V15 -P1-3：处理产量上报事件（触发成本归集/报表更新）
 async fn handle_production_quantity_reported(
     _db: Arc<DatabaseConnection>,
     step_record_id: i32,
@@ -1169,7 +1169,7 @@ async fn handle_production_quantity_reported(
     );
 }
 
-/// V15 Batch05-P1-3：处理能耗采集事件（异常告警/月末分摊被动触发）
+/// V15 -P1-3：处理能耗采集事件（异常告警/月末分摊被动触发）
 async fn handle_energy_consumption_recorded(
     _db: Arc<DatabaseConnection>,
     record_id: i32,
@@ -1197,7 +1197,7 @@ async fn handle_energy_consumption_recorded(
     }
 }
 
-/// V15 Batch05-P1-3：处理色卡发放事件（色卡库存扣减/过期回收）
+/// V15 -P1-3：处理色卡发放事件（色卡库存扣减/过期回收）
 async fn handle_color_card_issued(
     _db: Arc<DatabaseConnection>,
     issue_id: i32,
@@ -1422,7 +1422,7 @@ pub async fn handle_bpm_process_finished(
         approved,
         approver_id
     );
-    // B-P1-8 修复（批次 366 v13 复审）：事件幂等处理
+    // B-P1-8 修复（  复审）：事件幂等处理
     let idempotency_service =
         crate::services::event_idempotency_service::EventIdempotencyService::new(db.clone());
     let event_key = format!("bpm:instance:{instance_id}:finished");
@@ -1650,7 +1650,7 @@ async fn handle_bpm_production_order(
         );
         return;
     };
-    // B-P1-9 修复（批次 360 v13 复审）：原实现仅处理 purchase_order/sales_order，生产订单 BPM 审批结果无法回写
+    // B-P1-9 修复（  复审）：原实现仅处理 purchase_order/sales_order，生产订单 BPM 审批结果无法回写
     let prod_service =
         crate::services::production_order_service::ProductionOrderService::new(db.clone());
     if approved {
@@ -1975,7 +1975,7 @@ async fn handle_material_shortage_alert(
         shortage_level,
         affected_orders_count
     );
-    // B-P1-8 修复（批次 366 v13 复审）：幂等键含日期，同物料同一天仅处理一次缺料预警
+    // B-P1-8 修复（  复审）：幂等键含日期，同物料同一天仅处理一次缺料预警
     let idempotency_service =
         crate::services::event_idempotency_service::EventIdempotencyService::new(db.clone());
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
@@ -1998,7 +1998,7 @@ async fn handle_material_shortage_alert(
         return;
     }
     let po_service = crate::services::po::order::PurchaseOrderService::new(db.clone());
-    // 批次 333 v10 复审 P3 修复：使用 ShortageAlertParams 参数对象替代多参数
+    //   复审 P3 修复：使用 ShortageAlertParams 参数对象替代多参数
     let shortage_params = crate::services::po::price::ShortageAlertParams {
         material_id,
         material_name: material_name.clone(),
@@ -2045,7 +2045,7 @@ async fn handle_financial_indicator_update(
     }
 }
 
-/// L-27+L-28+L-29 修复（批次 373）：优雅关闭事件总线所有 spawn task，幂等安全
+/// L-27+L-28+L-29 修复（）：优雅关闭事件总线所有 spawn task，幂等安全
 pub fn shutdown_event_bus() {
     // L-27：abort Kafka 消费桥接 task
     let consumer_handle = {
@@ -2075,12 +2075,12 @@ pub fn shutdown_event_bus() {
     // L-29：abort 库存财务桥接监听器 task
     crate::services::inventory_finance_bridge_service::InventoryFinanceBridgeService::shutdown_listener();
 
-    // v14 批次 422 T-P1-7：abort 染色成本桥接监听器 task
+    //   T-P1-7：abort 染色成本桥接监听器 task
     crate::services::dye_batch_cost_bridge_service::DyeBatchCostBridgeService::shutdown_listener();
 }
 
 // ============================================================================
-// B-P1-3 修复（批次 384 v13 复审）：主数据变更冗余字段刷新
+// B-P1-3 修复（  复审）：主数据变更冗余字段刷新
 // ============================================================================
 
 /// 刷新客户关联单据的 customer_name 冗余字段

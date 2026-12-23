@@ -1,6 +1,6 @@
 //! 色卡扫码 / 导出 Handler
 //!
-//! 任务编号: P14 批 2 I-3 第 9 批
+//! 任务编号: P14 批 2 I-3
 //! 拆分原 handlers/color_card_handler.rs 的 2 个端点（scan + export）
 //! 行为完全保持一致（仅结构重构）
 
@@ -37,7 +37,7 @@ pub async fn scan_color_code(
 }
 
 /// GET /api/v1/erp/color-cards/scan-by-id/:id - 按色号 ID 查询色号详情
-/// v11 P1-5 真实实现：接入 ColorCardScanService::scan_by_id，提供按 ID 查询端点
+///  P1-5 真实实现：接入 ColorCardScanService::scan_by_id，提供按 ID 查询端点
 pub async fn scan_color_by_id(
     _auth: AuthContext,
     State(state): State<AppState>,

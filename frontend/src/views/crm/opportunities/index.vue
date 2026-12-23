@@ -37,7 +37,7 @@
         class="filter-form"
         :aria-label="t('crmOpportunities.filter.ariaLabel')"
       >
-        <!-- 后端 OpportunityQuery（crm_dto.rs:108）仅有 opportunity_stage/page/page_size：
+        <!-- 后端 OpportunityQuery（crm_dto.rs）仅有 opportunity_stage/page/page_size：
              原 keyword/owner_id/priority 筛选控件系假筛选（参数被 Axum 静默丢弃），已移除 -->
         <el-form-item :label="t('crmOpportunities.filter.stage')">
           <el-select
@@ -291,7 +291,7 @@
             <el-button type="primary" link size="small" @click="handleView(row)">{{
               t('crmOpportunities.table.view')
             }}</el-button>
-            <!-- P2-17 修复（批次 86 v2 复审）：编辑按钮补齐 v-permission -->
+            <!-- P2-17 修复（ v2 复审）：编辑按钮补齐 v-permission -->
             <el-button
               v-if="
                 row.opportunity_stage !== OPPORTUNITY_STAGE.CLOSED_WON &&
@@ -377,7 +377,7 @@
       @submitted="getList"
     />
 
-    <!-- 商机详情对话框（批次 95 P3-19 修复：参考 SalesPriceView.vue 的 el-descriptions 模式） -->
+    <!-- 商机详情对话框（ P3-19 修复：参考 SalesPriceView.vue 的 el-descriptions 模式） -->
     <el-dialog
       v-model="viewDialogVisible"
       :title="t('crmOpportunities.viewDialog.title')"
@@ -482,18 +482,18 @@ const hasLoaded = createLazyLoader();
 // 实际接口字段名与类型定义不完全一致，扩展包含 UI 展示所需字段
 interface OpportunityRow extends Opportunity {
   opportunity_name?: string;
-  // v11 批次 141 修复：opportunity_stage 已从 Opportunity 继承（字面量联合类型），不再重复声明
+  //   修复：opportunity_stage 已从 Opportunity 继承（字面量联合类型），不再重复声明
   owner_name?: string;
   last_follow_up_date?: string;
   priority?: string;
 }
 
-// 键名与后端 OpportunityQuery（crm_dto.rs:108）对齐：后端不读 keyword/owner_id/priority
+// 键名与后端 OpportunityQuery（crm_dto.rs）对齐：后端不读 keyword/owner_id/priority
 const queryParams = reactive({
   opportunity_stage: '',
 });
 
-// 批次 269：接入 useTableApi，消除手写分页重复
+// ：接入 useTableApi，消除手写分页重复
 const {
   data: opportunityList,
   loading,
@@ -517,7 +517,7 @@ const currentRow = ref<OpportunityRow | null>(null);
 const followDialogVisible = ref(false);
 const currentFollowId = ref<number | null>(null);
 
-// 查看详情对话框状态（批次 95 P3-19 修复）
+// 查看详情对话框状态（ P3-19 修复）
 const viewDialogVisible = ref(false);
 const viewData = ref<OpportunityRow | null>(null);
 
@@ -565,7 +565,7 @@ const handleFormSubmitted = () => {
   getList();
 };
 
-// 查看详情（批次 95 P3-19 修复：打开详情对话框展示商机完整信息）
+// 查看详情（ P3-19 修复：打开详情对话框展示商机完整信息）
 const handleView = (row: OpportunityRow) => {
   viewData.value = row;
   viewDialogVisible.value = true;
@@ -580,7 +580,7 @@ const handleWin = async (row: OpportunityRow) => {
         type: 'warning',
       }
     );
-    // v11 批次 141 修复：原占位假成功，现接入真实状态变更 API
+    //   修复：原占位假成功，现接入真实状态变更 API
     // 后端 UpdateOpportunityRequest 字段名为 opportunity_stage，阶段值大写
     await updateOpportunity(row.id, { opportunity_stage: 'CLOSED_WON' });
     ElMessage.success(t('crmOpportunities.message.winSuccess'));
@@ -664,7 +664,7 @@ const handleLost = async (row: OpportunityRow) => {
         type: 'warning',
       }
     );
-    // v11 批次 141 修复：原占位假成功，现接入真实状态变更 API
+    //   修复：原占位假成功，现接入真实状态变更 API
     // 后端 UpdateOpportunityRequest 字段名为 opportunity_stage，阶段值大写
     await updateOpportunity(row.id, { opportunity_stage: 'CLOSED_LOST' });
     ElMessage.success(t('crmOpportunities.message.lostSuccess'));
@@ -677,7 +677,7 @@ const handleLost = async (row: OpportunityRow) => {
   }
 };
 
-// v11 批次 141 修复：原占位假成功，现接入真实导出 API 并触发浏览器下载
+//   修复：原占位假成功，现接入真实导出 API 并触发浏览器下载
 const handleExport = async () => {
   try {
     // 后端 export_opportunities 带 Query<OpportunityQuery>，仅应用 opportunity_stage；

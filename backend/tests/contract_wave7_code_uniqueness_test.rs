@@ -8,7 +8,7 @@
 //!   时同口径降级为业务拒绝（单语句 INSERT 原子失败、整行不落库不留半行）。
 //! - `backend/src/services/chemical_ops/master.rs`：`chemical_code` 同上口径。
 //! - `backend/src/services/chemical_ops/lot.rs`：`lot_no` 同上口径。
-//! - 本表族既定语义（三端同源，非本波臆造）：`category.rs:50-60` /
+//! - 本表族既定语义（三端同源，非本波臆造）：`category.rs` /
 //!   `master.rs::check_chemical_code_uniqueness` / `lot.rs::create` 的查重均
 //!   `filter(IsDeleted.eq(false))`，即**软删后同码可复用**（e2e 70-01/70-02 同锁此语义）。
 //!

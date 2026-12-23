@@ -1,4 +1,4 @@
-//! xlsx 导出工具模块（v11 批次 142 新增）
+//! xlsx 导出工具模块（  新增）
 //!
 //! 规则 3 强制要求：所有数据导出功能必须使用 .xlsx 格式（Excel），
 //! 禁止使用 CSV 作为最终交付格式。
@@ -6,9 +6,9 @@
 //! 本模块封装 rust_xlsxwriter 提供统一的导出接口：
 //! - `build_xlsx`：从二维数据构建 xlsx 字节流
 //! - `xlsx_response`：构造 axum Response（含正确 Content-Type 和 Content-Disposition）
-//! - `build_xlsx_with_watermark`：V15 P0-S15 新增，水印版导出（操作员/IP/时间戳/防篡改）
+//! - `build_xlsx_with_watermark`：V15  新增，水印版导出（操作员/IP/时间戳/防篡改）
 //!
-//! V15 P0-S15 修复（Batch 474）：导出文件无水印问题。新增 `WatermarkConfig`
+//! V15  修复（）：导出文件无水印问题。新增 `WatermarkConfig`
 //! 结构体与 `build_xlsx_with_watermark` 函数，在 xlsx 标题行上方插入水印行，
 //! 记录操作员、客户端 IP、导出时间戳，作为合规审计与防篡改证据。
 //! 设计采用"新增函数 + 保留原 build_xlsx 不变"的向后兼容方案，避免影响 19 个

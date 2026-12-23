@@ -348,7 +348,7 @@ pub async fn update_customer(
 
     // 行级数据权限（IDOR）防护：复用 get_customer 内部的 check_resource_owner
     // （customers 归属列 = owner_id，dept=department_id；权威口径见
-    // `migration/src/domain/rls_dept/mod.rs:74`），与 update_supplier/delete_supplier/delete_order
+    // `migration/src/domain/rls_dept/mod.rs`），与 update_supplier/delete_supplier/delete_order
     // 的「先 get_X(Some(&data_scope_ctx))」写法同源——self 仅本人、dept 限可见部门集合、
     // all 放行；越权返回 403（permission_denied），不静默放行。
     let data_scope_ctx = auth.to_data_scope_context();

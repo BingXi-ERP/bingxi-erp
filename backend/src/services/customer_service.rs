@@ -22,7 +22,7 @@ pub use crate::services::customer_ops::types::{
 pub struct CustomerService {
     /// 数据库连接（pub(crate) 供 customer_ops 子模块访问）
     pub(crate) db: Arc<DatabaseConnection>,
-    /// ES 同步器（PG→ES 写入同步），批次 124 接入
+    /// ES 同步器（PG→ES 写入同步）， 接入
     pub(crate) search_syncer: Arc<SearchSyncer>,
 }
 

@@ -1,6 +1,6 @@
 //! 缸号回修记录 Service impl 子模块（dye_batch_state_machine_ops/rework）
 //!
-//! 批次 490 D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移
+//!  D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移
 //! DyeBatchReworkService 的 impl 块（9 个方法）。
 //! 包含方法：create / update / delete / get_by_id / approve / start_rework
 //! / complete_rework / cancel_rework / list。
@@ -49,7 +49,7 @@ impl DyeBatchReworkService {
             completed_at: Set(None),
             remarks: Set(req.remarks),
             is_deleted: Set(false),
-            // V15 Batch 479 P0-F21：返工走生产订单流程（创建时未关联生产订单，后续回填）
+            // V15  P0-F21：返工走生产订单流程（创建时未关联生产订单，后续回填）
             production_order_id: Set(None),
             created_at: Set(now),
             updated_at: Set(now),

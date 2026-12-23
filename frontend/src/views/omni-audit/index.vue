@@ -44,7 +44,7 @@ const searchForm = ref({
   end_date: '',
 });
 
-// 批次 273：接入 useTableApi，消除手写 logs/total/loading/pagination/loadLogs 重复
+// ：接入 useTableApi，消除手写 logs/total/loading/pagination/loadLogs 重复
 // 修复 0-based 分页 bug：原 page-1 传 0 被后端 clamp(1,1000) 修正为 1，page=2 时传 1 offset=0，分页错乱
 // useTableApi 使用 1-based 分页，与后端 page.unwrap_or(1).clamp(1,1000) + page.saturating_sub(1)*page_size 一致
 const {
@@ -71,7 +71,7 @@ const getResponseStatusClass = (code: number) => (code >= 400 ? 'status-failed' 
 const loadStats = async () => {
   statsLoading.value = true;
   try {
-    // v11 批次 146 P1-3 修复：拦截器已返回 ApiResponse 完整对象，
+    //   P1-3 修复：拦截器已返回 ApiResponse 完整对象，
     // res.data 即业务数据（AuditStats），无需 res.data!.data 双层访问
     const res = await getDashboardStats();
     stats.value = (res as ApiResponse<AuditStats> | undefined)?.data ?? null;
@@ -82,7 +82,7 @@ const loadStats = async () => {
   }
 };
 
-// 批次 273：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 // useTableApi 自动 watch page/pageSize 变化触发重载，无需手动 loadLogs
 const syncQueryParams = () => {
   setQueryParam('user_id', searchForm.value.user_id ? Number(searchForm.value.user_id) : undefined);
@@ -125,7 +125,7 @@ const openViewDialog = (row: AuditLog) => {
 };
 
 loadStats();
-// 批次 273：useTableApi 构造时自动初始加载 logs，无需 setup 顶层调用 loadLogs
+// ：useTableApi 构造时自动初始加载 logs，无需 setup 顶层调用 loadLogs
 </script>
 
 <template>

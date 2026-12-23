@@ -27,7 +27,7 @@ use axum::{
 };
 #[cfg(feature = "swagger")]
 use utoipa_swagger_ui::SwaggerUi;
-// V15 Batch 485：swagger feature 启用时，ApiDoc::openapi() 需要 OpenApi trait 在作用域内
+// V15 ：swagger feature 启用时，ApiDoc::openapi() 需要 OpenApi trait 在作用域内
 #[cfg(feature = "swagger")]
 use utoipa::OpenApi;
 
@@ -63,13 +63,13 @@ pub mod color_card;
 pub mod color_price;
 // V15 P0-F15/F16/F17：大货批色审批路由
 pub mod bulk_color_approval;
-// V15 P0-F20 Batch 480：8D 质量管理流程路由（11 状态机 + D0~D8 八步流程）
+// V15 P0-F20 ：8D 质量管理流程路由（11 状态机 + D0~D8 八步流程）
 pub mod quality_8d;
-// V15 P0-B01/B02/B03/B04 Batch 481：坏账管理 + 催收任务 + 财务预警路由
+// V15 P0-B01/B02/B03/B04 ：坏账管理 + 催收任务 + 财务预警路由
 pub mod bad_debt;
 pub mod collection_task;
 pub mod finance_alert;
-// P0-D17（Batch 488）：OA 公告路由
+// P0-D17（）：OA 公告路由
 pub mod oa_announcement;
 // P1 预留服务路由接入（消除 dead_code 警告）
 pub mod ai_model;
@@ -77,7 +77,7 @@ pub mod contract_signature;
 // 合同模板体系域路由（模板主数据与条款项，根级直接资源 contract-templates）
 pub mod contract_template;
 pub mod customer_team_share;
-// P1 预留服务路由接入（批次 2-5，消除 dead_code 警告）
+// P1 预留服务路由接入（-5，消除 dead_code 警告）
 pub mod environmental_tax;
 pub mod export_refund;
 pub mod incoterms;
@@ -199,7 +199,7 @@ fn quality_standards_routes() -> Router<AppState> {
             "/quality-standards",
             post(quality_standard_handler::create_standard),
         )
-        // V15 P0-S12 修复（Batch 475d）：质量标准导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475d）：质量标准导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/quality-standards/export",
             get(quality_standard_handler::export_standards),
@@ -445,7 +445,7 @@ fn search_routes() -> Router<AppState> {
         .route("/search/sales-orders", get(search_api::search_sales_orders))
         .route("/search/customers", get(search_api::search_customers))
         .route("/search/products", get(search_api::search_products))
-        // v11 批次 156 P2-D：接入 DocType 公共 API
+        //   P2-D：接入 DocType 公共 API
         .route("/search/doc-types", get(search_api::list_doc_types))
 }
 
@@ -541,21 +541,21 @@ pub fn create_router(state: AppState) -> Router<()> {
         .nest("/api/v1/erp/color-prices", color_price::routes())
         // V15 P0-F15/F16/F17：大货批色审批路由
         .nest("/api/v1/erp/bulk-color-approvals", bulk_color_approval::routes())
-        // V15 P0-F20 Batch 480：8D 质量管理流程路由
+        // V15 P0-F20 ：8D 质量管理流程路由
         .nest("/api/v1/erp/quality-8d-reports", quality_8d::routes())
-        // V15 P0-B01/B02 Batch 481：坏账管理路由（坏账准备计提 + 核销审批）
+        // V15 P0-B01/B02 ：坏账管理路由（坏账准备计提 + 核销审批）
         .nest("/api/v1/erp/bad-debts", bad_debt::routes())
-        // V15 P0-B03 Batch 481：催收任务路由
+        // V15 P0-B03 ：催收任务路由
         .nest("/api/v1/erp/collection-tasks", collection_task::routes())
-        // V15 P0-B04 Batch 481：财务预警路由
+        // V15 P0-B04 ：财务预警路由
         .nest("/api/v1/erp/finance-alerts", finance_alert::routes())
-        // P0-D17（Batch 488）：OA 公告路由
+        // P0-D17（）：OA 公告路由
         .nest("/api/v1/erp/oa-announcements", oa_announcement::routes())
         // P1 预留服务路由接入（消除 dead_code 警告）
         .nest("/api/v1/erp/ai-models", ai_model::routes())
         .nest("/api/v1/erp/contract-signatures", contract_signature::routes())
         .nest("/api/v1/erp", customer_team_share::routes())
-        // P1 预留服务路由接入（批次 2-5，消除 dead_code 警告）
+        // P1 预留服务路由接入（-5，消除 dead_code 警告）
         .nest("/api/v1/erp", environmental_tax::routes())
         .nest("/api/v1/erp", export_refund::routes())
         .nest("/api/v1/erp", incoterms::routes())

@@ -10,7 +10,7 @@ export interface NotificationQueryParams {
   notification_type?: string;
 }
 
-// 列表/详情出参实体：键名与取值逐字段对齐 backend/src/models/notification.rs 的 Model
+// 列表/详情出参实体：键名与取值逐字段对齐 backend/models/src/notification.rs 的 Model
 // （snake_case 键；status/notification_type/priority 出参为大写词表 UNREAD/INTERNAL/SYSTEM 等）；
 // NOT NULL 列不设可选标记，可空列以 null 表示未填。
 export interface Notification {
@@ -135,7 +135,7 @@ export function createAnnouncement(
   });
 }
 
-/** WebSocket 票据响应（v12 P1-4：一次性短时票据替代 URL query JWT） */
+/** WebSocket 票据响应（ P1-4：一次性短时票据替代 URL query JWT） */
 export interface WsTicketResponse {
   ticket: string;
   expires_in: number;
@@ -144,7 +144,7 @@ export interface WsTicketResponse {
 /**
  * 获取 WebSocket 连接票据
  *
- * v12 P1-4 修复：浏览器 WebSocket API 不支持自定义 header，
+ *  P1-4 修复：浏览器 WebSocket API 不支持自定义 header，
  * 原方案通过 URL query 传递 JWT 会导致 token 泄露到浏览器历史、
  * 服务器 access log、中间代理日志。
  *

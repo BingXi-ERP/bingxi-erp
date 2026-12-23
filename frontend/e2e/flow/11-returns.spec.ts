@@ -140,7 +140,7 @@ test.describe('采购退货完整流程', () => {
     expect(illegalSubmit.status).toBeGreaterThanOrEqual(400);
 
     // 验证审计日志：审批端点 POST /purchase/returns/{id}/approve 被 omni_audit
-    // classify_operation 归类为 event_type="APPROVE"（末段含 approve → APPROVE，omni_audit.rs:410-413），
+    // classify_operation 归类为 event_type="APPROVE"（末段含 approve → APPROVE，omni_audit.rs），
     // 本流程各 POST 均为 CREATE/APPROVE，不存在 UPDATE，故须查 APPROVE。
     const auditLogged = await verifyAuditLog(page, 'APPROVE', 'purchase');
     expect(auditLogged).toBe(true);

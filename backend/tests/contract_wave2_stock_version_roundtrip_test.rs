@@ -1,7 +1,7 @@
 //! 库存乐观锁版本号出参回环锁（contract wave2）
 //!
 //! 锁定的契约（version 链路的三端同源）：
-//! - `backend/src/models/inventory_stock.rs:74`（`version: i32` NOT NULL 真实列）
+//! - `backend/models/src/inventory_stock.rs`（`version: i32` NOT NULL 真实列）
 //! - `backend/src/handlers/inventory_stock_handler_dto.rs::StockResponse.version`
 //!   （出参必须携带版本号——`UpdateStockWithVersionRequest.version` 必填，GET 出参是
 //!   前端唯一合法取数点；缺它任何编辑都只能在 serde/乐观锁比对处失败）

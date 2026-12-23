@@ -1,6 +1,6 @@
 //! 染化料批次 Service impl 子模块（chemical_ops/lot）
 //!
-//! 批次 490 D10-3a 拆分：从原 `chemical_service.rs` L968-1262 迁移。
+//!  D10-3a 拆分：从原 `chemical_service.rs` L968-1262 迁移。
 //! 包含 ChemicalLotService 的 10 个方法：
 //! - create / update / delete（CRUD）
 //! - pass_inspection / fail_inspection（来料检验状态流转：pending → passed/failed）

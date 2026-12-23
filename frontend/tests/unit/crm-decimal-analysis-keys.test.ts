@@ -2,7 +2,7 @@
  * CRM 商机分析出参金额/赢率列类型形状锁（Decimal→JSON 字符串族的前端侧判据）。
  * 功能：把 backend/src/services/crm/opp.rs 中 SalesFunnelReport / WeightedForecastResult /
  * WeightedForecastItem / ForecastAccuracyResult 四个 Serialize 结构体、
- * backend/src/models/crm_opportunity.rs 的 win_probability 列、
+ * backend/models/src/crm_opportunity.rs 的 win_probability 列、
  * frontend/src/api/crm.ts 中同名接口的声明类型、以及本文件钉死清单三者互锁：
  * Decimal 列必须声明 string（可空列 string|null），f64/i64/i32/u32 列必须保持 number，
  * 任一侧单边改类型（含把 f64 误改成 string）即判红。
@@ -30,7 +30,7 @@ function readRepoSource(absPath: string): string {
 
 const CRM_API_SRC = readRepoSource(path.join(FRONTEND_ROOT, 'src/api/crm.ts'));
 const OPP_RS_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/src/services/crm/opp.rs'));
-const OPP_MODEL_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/src/models/crm_opportunity.rs'));
+const OPP_MODEL_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/crm_opportunity.rs'));
 
 /** 截取 TS interface 正文（含字段类型原文）；接口被删除或改名即抛错（防判据静默失去覆盖） */
 function tsInterfaceBody(src: string, name: string): string {

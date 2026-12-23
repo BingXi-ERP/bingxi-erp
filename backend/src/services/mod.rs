@@ -7,12 +7,12 @@ pub mod auth;
 pub mod batch_service;
 // P4-1 性能优化 - 进程内 LRU 缓存
 pub mod cache_service;
-// V15 批次 07 P1-7 修复：CacheBackend trait + Mock 实现（单测不依赖真实 Redis/moka）
+// V15  P1-7 修复：CacheBackend trait + Mock 实现（单测不依赖真实 Redis/moka）
 pub mod cache_backend;
-// 批次 106 修复：performance_optimizer 模块已删除（死代码样板，能力已被 utils/n_plus_one + cache_service + slow_query 中间件覆盖）
+//  修复：performance_optimizer 模块已删除（死代码样板，能力已被 utils/n_plus_one + cache_service + slow_query 中间件覆盖）
 // P3-4 数据仓库/BI 关键路径 demo
 pub mod bi_analysis_service;
-// 批次 490 D10-3a 拆分：bi_analysis_service.rs facade 的业务实现子模块（sales/profit/drilldown/olap/types）
+//  D10-3a 拆分：bi_analysis_service.rs facade 的业务实现子模块（sales/profit/drilldown/olap/types）
 pub mod bi_analysis_ops;
 // P4-3 监控告警 - 业务指标扩展（20+ 指标）
 pub mod business_metrics;
@@ -28,52 +28,52 @@ pub mod finance_payment_service;
 pub mod finance_report_service;
 pub mod five_dimension_service;
 pub mod init_service;
-// 批次 491 D10-5 拆分：init_service.rs facade 的业务实现子模块（setup/role/permission/dept_user）
+//  D10-5 拆分：init_service.rs facade 的业务实现子模块（setup/role/permission/dept_user）
 pub mod init_service_ops;
 pub mod inv;
 pub mod inventory_adjustment_service;
-// v11 批次 143 P1-1：inventory_count_service 真实实现（盘点单 CRUD + 差异计算 + 审批流）
+//   P1-1：inventory_count_service 真实实现（盘点单 CRUD + 差异计算 + 审批流）
 pub mod inventory_count_service;
 // 出库四维匹配扣减规划（款号+色号+缸号+批次，含显式跨缸回退确定性次序）
 pub mod inventory_deduction;
 pub mod inventory_finance_bridge_service;
 // 拆分：inventory_finance_bridge_service.rs facade 的业务实现子模块（listener/voucher）
 pub mod inventory_finance_bridge_ops;
-// v14 批次 422 T-P1-7：染色完成→成本归集桥接监听器
+//   T-P1-7：染色完成→成本归集桥接监听器
 pub mod dye_batch_cost_bridge_service;
-// v14 批次 423A：染色配方 Service 抽象层（CRUD + 状态流转 + 版本管理）
+//  A：染色配方 Service 抽象层（CRUD + 状态流转 + 版本管理）
 pub mod dye_recipe_service;
-// v14 批次 423B：化验室打样流程贯通（打样通知单 + ABCD 多版样 + OK 样确认 + 复样记录）
+//  B：化验室打样流程贯通（打样通知单 + ABCD 多版样 + OK 样确认 + 复样记录）
 pub mod lab_dip_service;
 // 批次 D10 拆分：lab_dip_service.rs facade 的业务实现子模块（request/sample/resample/types）
 pub mod lab_dip_ops;
-// v14 批次 424：大货处方与加料处方流程（染色配料单 + 染色补料单）
+//  ：大货处方与加料处方流程（染色配料单 + 染色补料单）
 pub mod production_recipe_service;
 // D10-6a 拆分：production_recipe_service.rs facade 的业务实现子模块（recipe_crud/recipe_state/addition）
 pub mod production_recipe_ops;
-// v14 批次 425：流转卡条码与车间工序流转
+//  ：流转卡条码与车间工序流转
 pub mod flow_card_service;
-// 批次 491 D10-5 拆分：flow_card_service.rs facade 的业务实现子模块（route/card_crud/card_state/step/feedback）
+//  D10-5 拆分：flow_card_service.rs facade 的业务实现子模块（route/card_crud/card_state/step/feedback）
 pub mod flow_card_ops;
 // 流转卡投纱明细：完工扣料的落库来源，读写面自成一个 service
 pub mod flow_card_material_service;
-// v14 批次 426：验布打卷流程贯通
+//  ：验布打卷流程贯通
 pub mod fabric_inspection_service;
-// v14 批次 427：产量工资核算贯通
+//  ：产量工资核算贯通
 pub mod wage_service;
-// 批次 490 D10-4a 拆分：wage_service.rs facade 的业务实现子模块（rate/record/calculation）
+//  D10-4a 拆分：wage_service.rs facade 的业务实现子模块（rate/record/calculation）
 pub mod wage_ops;
-// v14 批次 428：能耗管理贯通
+//  ：能耗管理贯通
 pub mod energy_service;
-// 批次 488 D10-2a 拆分：energy_service.rs facade 的业务实现子模块（meter/consumption/allocation_rule/allocation_record）
+//  D10-2a 拆分：energy_service.rs facade 的业务实现子模块（meter/consumption/allocation_rule/allocation_record）
 pub mod energy_ops;
-// v14 批次 429：染化料主数据完善（染化料主数据 + 分类 + 批次 + 领用单）
+//  ：染化料主数据完善（染化料主数据 + 分类 + 批次 + 领用单）
 pub mod chemical_service;
-// 批次 490 D10-3a 拆分：chemical_service.rs facade 的业务实现子模块（master/category/lot/requisition/types）
+//  D10-3a 拆分：chemical_service.rs facade 的业务实现子模块（master/category/lot/requisition/types）
 pub mod chemical_ops;
-// v14 批次 430：委托加工物资贯通（委外订单 + 发料明细 + 收回入库 + 会计凭证）
+//  ：委托加工物资贯通（委外订单 + 发料明细 + 收回入库 + 会计凭证）
 pub mod outsourcing_service;
-// 批次 489 D10-2b 拆分：委外加工 ops 子模块（order/order_item/receipt/voucher/types）
+//  D10-2b 拆分：委外加工 ops 子模块（order/order_item/receipt/voucher/types）
 pub mod outsourcing_ops;
 pub mod inventory_reservation_service;
 pub mod inventory_stock_query;
@@ -124,7 +124,7 @@ pub mod purchase_receipt_ops;
 pub mod purchase_return_service;
 // 应付管理模块
 pub mod ap_invoice_service;
-// 批次 490 D10-4b 拆分：ap_invoice_service.rs facade 的业务实现子模块（receipt/crud/report/types）
+//  D10-4b 拆分：ap_invoice_service.rs facade 的业务实现子模块（receipt/crud/report/types）
 pub mod ap_invoice_ops;
 pub mod ap_payment_request_service;
 pub mod ap_payment_service;
@@ -134,16 +134,16 @@ pub mod ap_reconciliation_ops;
 pub mod ap_report_service;
 pub mod ap_verification_service;
 // 应收管理模块
-// 批次 348 v12 复审 P2-1：ar_collection_service 模块已删除（死代码，功能被 ar_service 完全覆盖）
+//   复审 P2-1：ar_collection_service 模块已删除（死代码，功能被 ar_service 完全覆盖）
 pub mod ar_invoice_service;
 pub mod ar_service;
-// 批次 488 D10-1 拆分：ar_service.rs facade 的业务实现子模块（collection/verification/report/types/json_helpers）
+//  D10-1 拆分：ar_service.rs facade 的业务实现子模块（collection/verification/report/types/json_helpers）
 pub mod ar_ops;
 // 总账管理模块
 pub mod account_subject_service;
 pub mod accounting_period_service;
 pub mod voucher_service;
-// 批次 488 D10-2a 拆分：voucher_service.rs facade 的业务实现子模块（crud/workflow/balance/assist）
+//  D10-2a 拆分：voucher_service.rs facade 的业务实现子模块（crud/workflow/balance/assist）
 pub mod voucher_ops;
 // 成本管理模块
 pub mod audit_log_service;
@@ -152,7 +152,7 @@ pub mod bpm_service_dto;
 pub mod bpm_timeout_scheduler;
 // 批次 D10 拆分：bpm_service.rs facade 的业务实现子模块（instance/task/monitor）
 pub mod bpm_ops;
-// 批次 95 P3-15：bpm_service_stub.rs 重命名为 bpm_process_definition_service.rs（消除 stub 误导）
+//  P3-15：bpm_service_stub.rs 重命名为 bpm_process_definition_service.rs（消除 stub 误导）
 pub mod bpm_process_definition_service;
 // 出厂内置 BPM 审批流程定义幂等种子（启动链与初始化完成处调用，见 bootstrap/service_bootstrap.rs）
 pub mod bpm_definition_seed;
@@ -162,13 +162,13 @@ pub mod customer_credit_evaluate;
 pub mod customer_credit_limit;
 pub mod customer_credit_service;
 pub mod event_bus;
-// 批次 491 D10-6 拆分：event_bus.rs facade 的业务实现子模块（kafka/listener）
+//  D10-6 拆分：event_bus.rs facade 的业务实现子模块（kafka/listener）
 pub mod event_bus_ops;
 pub mod event_kafka;
 pub mod event_kafka_payload;
-// 批次 365 v13 复审 B-P1-8：事件幂等服务
+//   复审 B-P1-8：事件幂等服务
 pub mod event_idempotency_service;
-// 批次 384 v13 复审 B-P1-7：事件重试与死信队列服务
+//   复审 B-P1-7：事件重试与死信队列服务
 pub mod event_retry_service;
 pub mod financial_analysis_service;
 pub mod fixed_asset_service;
@@ -176,7 +176,7 @@ pub mod fund_management_service;
 pub mod metrics_service;
 pub mod omni_audit_query_service;
 pub mod omni_audit_service;
-// 批次 106 修复：operation_log_service 模块已删除（零业务引用，已被 omni_audit_service 完全替代）
+//  修复：operation_log_service 模块已删除（零业务引用，已被 omni_audit_service 完全替代）
 pub mod order_change_history_service;
 pub mod purchase_contract_service;
 // 合同模板读写腿 模板主数据与条款项的 CRUD 与版本与 ACTIVE 门（contract_templates 族）
@@ -212,14 +212,14 @@ pub mod system_update_ops;
 pub mod system_number_rule_dto;
 pub mod system_number_rule_service;
 pub mod totp_service;
-// v11 批次 143 P1-2：用户行为追踪分析服务
+//   P1-2：用户行为追踪分析服务
 pub mod tracking_service;
 // BOM 与 MRP 服务面不注册：bom_service / bom_ops 读写 boms 与 bom_items 两表，
 // mrp_engine_service / mrp_engine_ops 读写 mrp_results 表并以默认 BOM 展开需求源；
 // 三张表已由迁移 m0132 下线，纱线需求与扣料的单一来源改为生产流转卡投纱明细
 // （flow_card_material_service），本 crate 不再有该两表的写入方。
 pub mod production_order_service;
-// 批次 488 D10-2 拆分：production_order_service 业务实现子模块
+//  D10-2 拆分：production_order_service 业务实现子模块
 pub mod production_order_ops;
 // 应收对账与多币种模块
 pub mod ar;
@@ -231,7 +231,7 @@ pub mod report;
 pub mod ai_extend_service;
 // V15 P1 batch-14：AI 模型管理与审计（模型版本/评估/漂移/决策日志/对账）
 pub mod ai_model_management_service;
-// V15 P0-S14 敏感数据导出二级审批
+// V15  敏感数据导出二级审批
 pub mod export_approval_service;
 // 扩展能力模块
 pub mod webhook_service;
@@ -277,7 +277,7 @@ pub mod export_compliance_service;
 pub mod assignment_history_service;
 // 报表订阅模块
 pub mod report_subscription_service;
-// P0-D16（Batch 488）：报表订阅调度任务（后台扫描 next_run_at 到期的订阅）
+// P0-D16（）：报表订阅调度任务（后台扫描 next_run_at 到期的订阅）
 pub mod report_subscription_scheduler;
 // 导出服务模块
 pub mod export_service;
@@ -327,13 +327,13 @@ pub mod color_price_batch_service;
 pub mod color_price_history_service;
 pub mod color_price_seasonal_service;
 pub mod color_price_tier_service;
-// v14 批次 431：多业务模式支持服务（业务模式配置 + 流程步骤 + 规则 + 单据关联）
+//  ：多业务模式支持服务（业务模式配置 + 流程步骤 + 规则 + 单据关联）
 pub mod business_mode_service;
-// 批次 489 D10-2b 拆分：多业务模式 ops 子模块（config/flow_step/rule/order_link/types）
+//  D10-2b 拆分：多业务模式 ops 子模块（config/flow_step/rule/order_link/types）
 pub mod business_mode_ops;
-// v14 批次 432：缸号全生命周期状态机服务（生命周期日志 + 状态规则 + 回修记录 + 操作记录 + 纯函数校验）
+//  ：缸号全生命周期状态机服务（生命周期日志 + 状态规则 + 回修记录 + 操作记录 + 纯函数校验）
 pub mod dye_batch_state_machine_service;
-// 批次 490 D10-4a 拆分：dye_batch_state_machine_service.rs facade 的业务实现子模块（lifecycle_log/state_rule/rework/operation）
+//  D10-4a 拆分：dye_batch_state_machine_service.rs facade 的业务实现子模块（lifecycle_log/state_rule/rework/operation）
 pub mod dye_batch_state_machine_ops;
 // V15 P2 B07-P2-1 拆分：从 dye_batch_state_machine_service.rs 迁出的纯验证函数 + 单元测试
 pub mod dye_batch_state_machine_validation;
@@ -345,11 +345,11 @@ pub mod device_connection_service;
 pub mod period_adjustment_service;
 // V15 P0-F15：大货批色审批服务（8 状态机：pending→sampled→sent_to_customer→approved/rejected/rework→downgraded/scrapped）
 pub mod bulk_color_approval_service;
-// V15 P0-F20 Batch 480：8D 质量管理流程服务（11 状态机：not_started→d0_plan→d1_team→...→d8_recognize→closed）
+// V15 P0-F20 ：8D 质量管理流程服务（11 状态机：not_started→d0_plan→d1_team→...→d8_recognize→closed）
 pub mod quality_8d_service;
 // A.5.3：8D 状态机适配 StateMachine trait（纯内存校验，不操作 DB）
 pub mod quality_8d_state_machine_adapter;
-// V15 P0-B01/B02/B03/B04 Batch 481：坏账管理 + 催收任务 + 财务预警服务
+// V15 P0-B01/B02/B03/B04 ：坏账管理 + 催收任务 + 财务预警服务
 pub mod bad_debt_service;
 pub mod collection_task_service;
 pub mod finance_alert_service;
@@ -359,7 +359,7 @@ pub mod es_reconcile_scheduler;
 pub mod data_integrity_scan_service;
 pub mod finance_alert_scheduler;
 pub mod labor_contract_expiry_scheduler;
-// P0-D17（Batch 488）：OA 公告 service（CRUD + 发布/归档状态转换）
+// P0-D17（）：OA 公告 service（CRUD + 发布/归档状态转换）
 pub mod oa_announcement_service;
 // V15 P1 batch-16 缺陷 7.3：用户隐私同意服务（记录/查询/opt-in/opt-out）
 pub mod user_consent_service;

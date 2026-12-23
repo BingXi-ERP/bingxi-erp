@@ -230,7 +230,7 @@ import {
 } from '@/api/fund';
 import { LARGE_TRANSFER_THRESHOLD } from '@/constants/large-transfer';
 import { isDialogDismissal } from '@/utils/monitor';
-// 批次 280：接入 useTableApi，消除手写 transferList/transferLoading/transferTotal/fetchTransfers 重复
+// ：接入 useTableApi，消除手写 transferList/transferLoading/transferTotal/fetchTransfers 重复
 import { useTableApi } from '@/composables/useTableApi';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -242,7 +242,7 @@ const transferVisible = ref(false);
 const accountList = ref<FundAccount[]>([]);
 const transferFormRef = ref<FormInstance>();
 
-// 批次 280：useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
+// ：useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 // getFundTransferList 返回 ApiResponse<FundTransferRecord[]>（{ data: T[] }），useTableApi detectList 会 fallback 到 obj.data
 const {
   data: transferList,
@@ -420,7 +420,7 @@ const buildTransferDetailLines = (d: FundTransferRecord): string[] => {
   ];
 };
 
-// 批次 157a P1-1 修复：接入 getFundTransfer API 展示转账详情
+// a P1-1 修复：接入 getFundTransfer API 展示转账详情
 const viewTransferDetail = async (row: FundTransferRecord) => {
   try {
     const res = await getFundTransfer(row.id);

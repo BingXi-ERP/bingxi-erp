@@ -1,4 +1,4 @@
-//! P0-T02 染整全流程集成测试（V15 Batch 487）
+//! P0-T02 染整全流程集成测试（V15 ）
 //!
 //! 覆盖：状态常量值 + 纯函数状态机校验（validate_lifecycle_status / validate_transition_code /
 //! is_terminal_status / is_valid_transition / get_allowed_transitions / validate_transition_with_rule）

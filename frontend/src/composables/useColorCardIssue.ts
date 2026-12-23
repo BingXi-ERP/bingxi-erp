@@ -3,7 +3,7 @@
 // 封装发放列表加载、发放/归还/遗失/损坏/取消等业务操作
 // 供 ColorCardIssueForm.vue / ColorCardIssueDetail.vue / issues.vue 等组件复用
 //
-// 创建时间：2026-07-18（Batch 477 P0-F11）
+// 创建时间：2026-07-18（ P0-F11）
 
 import { ref, computed } from 'vue';
 import { msg } from '@/utils/message';

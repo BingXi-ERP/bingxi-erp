@@ -1,4 +1,4 @@
-//! OA 公告 Service（P0-D17 / Batch 488）
+//! OA 公告 Service（P0-D17 / ）
 //!
 //! 提供公告 CRUD + 状态转换（发布/归档）能力。
 //! 与权限码 `oa-announcements` 绑定（init_service.rs 已注册）。

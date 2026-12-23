@@ -314,7 +314,7 @@
       </template>
     </div>
 
-    <!-- 批次 90b P2-12：联系人新增/编辑对话框（替代占位符） -->
+    <!-- b P2-12：联系人新增/编辑对话框（替代占位符） -->
     <el-dialog
       v-model="contactDialogVisible"
       :title="contactDialogTitle"
@@ -432,7 +432,7 @@ const rfmScore = ref<RfmScore | null>(null);
 const customerId = Number(route.params.id);
 const followUpRef = ref<InstanceType<typeof FollowUpTab> | null>(null);
 
-// 批次 90b P2-12：联系人列表与对话框状态
+// b P2-12：联系人列表与对话框状态
 const contacts = ref<Contact[]>([]);
 const contactsLoading = ref(false);
 const contactDialogVisible = ref(false);
@@ -497,7 +497,7 @@ const fetchCustomer360 = async () => {
   }
 };
 
-// 批次 90b P2-12：拉取联系人列表（独立于 360 视图，避免每次刷新 360 都重复请求）
+// b P2-12：拉取联系人列表（独立于 360 视图，避免每次刷新 360 都重复请求）
 const fetchContacts = async () => {
   contactsLoading.value = true;
   try {
@@ -605,14 +605,14 @@ const handleBack = () => {
   router.back();
 };
 
-// 批次 90b P2-12：打开新增联系人对话框
+// b P2-12：打开新增联系人对话框
 const handleAddContact = () => {
   editingContactId.value = null;
   contactDialogTitle.value = t('crmDetail.contactDialogTitle.create');
   contactDialogVisible.value = true;
 };
 
-// 批次 90b P2-12：打开编辑联系人对话框
+// b P2-12：打开编辑联系人对话框
 const handleEditContact = (row: Contact) => {
   editingContactId.value = row.id;
   contactDialogTitle.value = t('crmDetail.contactDialogTitle.edit');
@@ -627,7 +627,7 @@ const handleEditContact = (row: Contact) => {
   contactDialogVisible.value = true;
 };
 
-// 批次 90b P2-12：删除联系人
+// b P2-12：删除联系人
 const handleDeleteContact = async (row: Contact) => {
   try {
     await ElMessageBox.confirm(
@@ -647,7 +647,7 @@ const handleDeleteContact = async (row: Contact) => {
   }
 };
 
-// 批次 90b P2-12：重置表单
+// b P2-12：重置表单
 const resetContactForm = () => {
   contactForm.value = {
     name: '',
@@ -661,7 +661,7 @@ const resetContactForm = () => {
   contactFormRef.value?.clearValidate();
 };
 
-// 批次 90b P2-12：提交表单（新增/编辑）
+// b P2-12：提交表单（新增/编辑）
 const submitContactForm = async () => {
   if (!contactFormRef.value) return;
   // Element Plus validate(callback) 形式下外层 await 不会等待 callback 内 async，故改为 try/catch 形式

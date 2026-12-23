@@ -1,6 +1,6 @@
 //! 两处后端挂载/白名单契约锁：报废审批端点接出 + /privacy 白名单与挂载对齐
 //!
-//! 1. **报废 GM 级审批端点**（services/quality_inspection_service.rs:661/:700 的 service 死码
+//! 1. **报废 GM 级审批端点**（services/quality_inspection_service.rs/:700 的 service 死码
 //!    接出）：真实挂载 = `/api/v1/erp/production/quality-inspection/defects/{id}/scrap-approval/{financial,gm}`
 //!    （routes/production.rs quality_inspection() 区块；`{id}` = unqualified_products.id）。
 //!    钉死：①路由已注册（不再出现 403「未知的资源路径」）；②状态真实两级流转（回读）；

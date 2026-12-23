@@ -50,7 +50,7 @@ pub struct FiveDimensionQuery {
     pub dye_lot_no: Option<String>,
     pub grade: Option<String>,
     pub warehouse_id: Option<i32>,
-    // v11 批次 150 P2-A：接入 page/page_size 分页（get_stats 方法中使用内存分页）
+    //   P2-A：接入 page/page_size 分页（get_stats 方法中使用内存分页）
     pub page: Option<u64>,
     pub page_size: Option<u64>,
 }
@@ -74,7 +74,7 @@ impl FiveDimensionService {
         Self { db }
     }
 
-    /// 获取五维统计信息（v11 批次 150 P2-A：接入 page/page_size 内存分页；返回 (分页后的 items, 总数 total)）
+    /// 获取五维统计信息（  P2-A：接入 page/page_size 内存分页；返回 (分页后的 items, 总数 total)）
     pub async fn get_stats(
         &self,
         query: FiveDimensionQuery,
@@ -275,7 +275,7 @@ impl FiveDimensionService {
     ) -> Result<(Vec<FiveDimensionStats>, u64), AppError> {
         // 分页参数默认 0（首页），与全局分页约定一致
         let page = params.page.unwrap_or(1).clamp(1, 1000);
-        let page_size = params.page_size.unwrap_or(20).clamp(1, 100); // v10 P1-1 修复：page_size clamp(1,100) 防 DoS
+        let page_size = params.page_size.unwrap_or(20).clamp(1, 100); //  P1-1 修复：page_size clamp(1,100) 防 DoS
 
         let mut query = FiveDimensionQuery {
             product_id: None,
@@ -324,7 +324,7 @@ impl FiveDimensionService {
             }
         }
 
-        // v11 批次 150 P2-A：get_stats 已返回 (items, total)，直接透传
+        //   P2-A：get_stats 已返回 (items, total)，直接透传
         let (results, total) = self.get_stats(query).await?;
 
         Ok((results, total))
@@ -332,7 +332,7 @@ impl FiveDimensionService {
 
     /// 获取五维统计汇总
     pub async fn get_summary(&self) -> Result<serde_json::Value, AppError> {
-        // v11 批次 150 P2-A：get_stats 已返回 (items, total) 元组，汇总需要全量数据，丢弃 total
+        //   P2-A：get_stats 已返回 (items, total) 元组，汇总需要全量数据，丢弃 total
         let (all_stats, _) = self
             .get_stats(FiveDimensionQuery {
                 product_id: None,

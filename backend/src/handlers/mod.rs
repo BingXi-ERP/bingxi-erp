@@ -22,7 +22,7 @@ pub mod health_handler;
 pub mod init_handler;
 pub mod inventory_adjustment_handler;
 pub mod inventory_batch_handler;
-// v11 批次 143 P1-1：inventory_count_handler 真实实现（盘点单 CRUD + 差异计算 + 审批流）
+//   P1-1：inventory_count_handler 真实实现（盘点单 CRUD + 差异计算 + 审批流）
 pub mod inventory_count_handler;
 pub mod inventory_reservation_handler;
 pub mod inventory_stock_handler;
@@ -94,22 +94,22 @@ pub mod bpm_handler;
 pub mod dye_batch_handler;
 pub mod dye_recipe_handler;
 pub mod greige_fabric_handler;
-// v14 批次 423B：化验室打样流程贯通
+//  B：化验室打样流程贯通
 pub mod lab_dip_handler;
-// v14 批次 425：流转卡条码与车间工序流转
+//  ：流转卡条码与车间工序流转
 pub mod flow_card_handler;
 pub mod flow_card_material_handler;
-// v14 批次 426：验布打卷流程贯通
+//  ：验布打卷流程贯通
 pub mod fabric_inspection_handler;
-// v14 批次 427：产量工资核算贯通
+//  ：产量工资核算贯通
 pub mod wage_handler;
-// v14 批次 428：能耗管理贯通
+//  ：能耗管理贯通
 pub mod energy_handler;
-// v14 批次 429：染化料主数据完善（染化料主数据 + 分类 + 批次 + 领用单）
+//  ：染化料主数据完善（染化料主数据 + 分类 + 批次 + 领用单）
 pub mod chemical_handler;
-// v14 批次 430：委托加工物资贯通（委外订单 + 发料明细 + 收回入库 + 会计凭证）
+//  ：委托加工物资贯通（委外订单 + 发料明细 + 收回入库 + 会计凭证）
 pub mod outsourcing_handler;
-// v14 批次 424：大货处方与加料处方流程
+//  ：大货处方与加料处方流程
 pub mod production_recipe_handler;
 pub mod sales_return_handler;
 pub mod system_update_handler;
@@ -130,7 +130,7 @@ pub mod currency_handler;
 pub mod report_engine_handler;
 // P2-4 AI 分析深化（工艺优化 + 质量预测）
 pub mod ai_extend_handler;
-// V15 P0-S14 敏感数据导出二级审批
+// V15  敏感数据导出二级审批
 pub mod export_approval_handler;
 // 消息通知模块
 pub mod notification_handler;
@@ -159,7 +159,7 @@ pub mod contract_signature_handler;
 pub mod customer_team_share_handler;
 pub mod crm_pool_handler;
 pub mod crm_write_guard;
-// V15 P0-S08 修复：客户转移审批 handler
+// V15  修复：客户转移审批 handler
 pub mod customer_transfer_approval_handler;
 // V15 P2 B05-P2-7：PDA/工控终端连接资源管理 Handler
 pub mod device_connection_handler;
@@ -195,23 +195,23 @@ pub mod failover_handler;
 pub mod color_card;
 // 面料多色号定价扩展 handler（P0-5）
 pub mod color_price_handler;
-// v14 批次 431：多业务模式支持 handler
+//  ：多业务模式支持 handler
 pub mod business_mode_handler;
-// v14 批次 432：缸号全生命周期状态机 handler
+//  ：缸号全生命周期状态机 handler
 pub mod dye_batch_state_machine_handler;
 // V15 P0-F15/F16/F17：大货批色审批 handler（8 状态机 + 9 端点）
 pub mod bulk_color_approval_handler;
-// V15 P0-F20 Batch 480：8D 质量管理流程 handler（11 状态机 + 7 端点）
+// V15 P0-F20 ：8D 质量管理流程 handler（11 状态机 + 7 端点）
 pub mod quality_8d_handler;
-// V15 P0-B01/B02/B03/B04 Batch 481：坏账管理 + 催收任务 + 财务预警 handler
+// V15 P0-B01/B02/B03/B04 ：坏账管理 + 催收任务 + 财务预警 handler
 pub mod bad_debt_handler;
 pub mod collection_task_handler;
 pub mod finance_alert_handler;
-// P0-D17（Batch 488）：OA 公告 handler
+// P0-D17（）：OA 公告 handler
 pub mod oa_announcement_handler;
 // V15 P1 batch-16 缺陷 7.3：用户隐私同意 handler（opt-in/opt-out/查询）
 pub mod privacy_consent_handler;
-// P1 预留服务路由接入（批次 2-5，消除 dead_code 警告）
+// P1 预留服务路由接入（-5，消除 dead_code 警告）
 pub mod environmental_tax_handler;
 pub mod export_refund_handler;
 pub mod incoterms_handler;

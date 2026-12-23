@@ -11,9 +11,9 @@ use crate::services::quality_inspection_service::{
 use crate::utils::ApiResponse;
 use crate::utils::data_scope::{DataScope, DataScopeContext, check_resource_owner};
 use crate::utils::error::AppError;
-// V15 P0-S12/P0-S15 修复（Batch 475d）：导出端点使用水印版 xlsx 工具
+// V15 / 修复（Batch 475d）：导出端点使用水印版 xlsx 工具
 use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_with_watermark};
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use axum::{
@@ -188,7 +188,7 @@ pub async fn list_records(
     let (records, total) = service.get_records_list(query_params).await?;
     info!("质量检验记录列表查询成功，共 {} 条记录", records.len());
 
-    // v11 批次 161 P2-5 修复：返回 PaginatedResponse（含 total），替代原先丢弃 _total 的 Vec 返回
+    //   P2-5 修复：返回 PaginatedResponse（含 total），替代原先丢弃 _total 的 Vec 返回
     Ok(Json(ApiResponse::success_paginated(
         records, total, page, page_size,
     )))
@@ -235,7 +235,7 @@ pub async fn get_record(
 /// JSON 三态反序列化适配器与字段语义见 handlers/department_handler.rs 同名实现/注释：
 /// 键缺席=保持原值、显式 null=清空为 NULL（仅 DB 可空列）、有值=覆盖。
 /// NOT NULL/模型非 Option 列（inspection_type/inspection_date：m0005:164/166 建表 NOT NULL；
-/// total_qty/inspected_qty/inspection_result：system/mod.rs:197/190/191 ALTER 补列虽可空，
+/// total_qty/inspected_qty/inspection_result：system/mod.rs/190/191 ALTER 补列虽可空，
 /// 但实体 Model 列为非 Option Decimal/String，置 NULL 该行按模型不可读）显式 null 一律拒绝。
 fn double_option<'de, T, D>(de: D) -> Result<Option<Option<T>>, D::Error>
 where
@@ -262,10 +262,10 @@ pub struct UpdateInspectionRecordRequest {
     /// 检验员 ID：DB 可空 INTEGER（m0005:167）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     pub inspector_id: Option<Option<i32>>,
-    /// 送检总数：实体 Model 非 Option Decimal（system/mod.rs:197 补列）——显式 null 被拒绝
+    /// 送检总数：实体 Model 非 Option Decimal（system/mod.rs 补列）——显式 null 被拒绝
     #[serde(default, deserialize_with = "double_option")]
     pub total_qty: Option<Option<rust_decimal::Decimal>>,
-    /// 已检数：实体 Model 非 Option Decimal（system/mod.rs:190 补列）——显式 null 被拒绝
+    /// 已检数：实体 Model 非 Option Decimal（system/mod.rs 补列）——显式 null 被拒绝
     #[serde(default, deserialize_with = "double_option")]
     pub inspected_qty: Option<Option<rust_decimal::Decimal>>,
     /// 合格数：DB 可空 DECIMAL（m0005:169）——显式 null 清空
@@ -274,29 +274,29 @@ pub struct UpdateInspectionRecordRequest {
     /// 不合格数：DB 可空 DECIMAL（m0005:170）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     pub unqualified_qty: Option<Option<rust_decimal::Decimal>>,
-    /// 合格率：DB 可空 DECIMAL（system/mod.rs:192 补列）——显式 null 清空
+    /// 合格率：DB 可空 DECIMAL（system/mod.rs 补列）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     pub qualification_rate: Option<Option<rust_decimal::Decimal>>,
-    /// 检验结论：实体 Model 非 Option String（system/mod.rs:191 补列；词表 quality_inspection_result）——显式 null 被拒绝
+    /// 检验结论：实体 Model 非 Option String（system/mod.rs 补列；词表 quality_inspection_result）——显式 null 被拒绝
     #[serde(default, deserialize_with = "double_option")]
     #[validate(length(max = 20, message = "检验结果长度不得超过 20 字符"))]
     pub inspection_result: Option<Option<String>>,
-    /// 备注：DB 可空 VARCHAR（system/mod.rs:195 补列）——显式 null 清空
+    /// 备注：DB 可空 VARCHAR（system/mod.rs 补列）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     pub remark: Option<Option<String>>,
-    /// 缺陷类型：DB 可空 VARCHAR（system/mod.rs:185 补列）——显式 null 清空
+    /// 缺陷类型：DB 可空 VARCHAR（system/mod.rs 补列）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     #[validate(length(max = 50, message = "缺陷类型长度不得超过 50 字符"))]
     pub defect_type: Option<Option<String>>,
-    /// 等级：DB 可空 VARCHAR（system/mod.rs:189 补列）——显式 null 清空
+    /// 等级：DB 可空 VARCHAR（system/mod.rs 补列）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     #[validate(length(max = 10, message = "等级长度不得超过 10 字符"))]
     pub grade: Option<Option<String>>,
-    /// 色号：DB 可空 VARCHAR（system/mod.rs:183 补列）——显式 null 清空
+    /// 色号：DB 可空 VARCHAR（system/mod.rs 补列）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     #[validate(length(max = 100, message = "色号长度不得超过 100 字符"))]
     pub color_no: Option<Option<String>>,
-    /// 缸号：DB 可空 VARCHAR（system/mod.rs:186 补列）——显式 null 清空
+    /// 缸号：DB 可空 VARCHAR（system/mod.rs 补列）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     #[validate(length(max = 100, message = "缸号长度不得超过 100 字符"))]
     pub dye_lot_no: Option<Option<String>>,
@@ -747,7 +747,7 @@ fn record_records_export_audit(
     svc.record_async(event, None);
 }
 
-/// GET /api/v1/erp/quality-inspection/records/export - 导出质量检验记录列表（带水印 + 异步审计日志）；V15 P0-S12 修复（Batch 475d）：导出接入后端 - 注入水印（operator/exported_at/extra 含条数） - 异步审计日志（OperationType::Export） - 直接调
+/// GET /api/v1/erp/quality-inspection/records/export - 导出质量检验记录列表（带水印 + 异步审计日志）；V15  修复（Batch 475d）：导出接入后端 - 注入水印（operator/exported_at/extra 含条数） - 异步审计日志（OperationType::Export） - 直接调
 /// service.get_records_list 取全量数据（page=1/page_size=10000） - 筛选条件与 list_records 走同一个
 /// `build_record_list_params`（同一套取值域校验），保证导出与列表口径一致
 pub async fn export_records(
@@ -757,7 +757,7 @@ pub async fn export_records(
 ) -> Result<axum::response::Response, AppError> {
     let service = QualityInspectionService::new(state.db.clone());
 
-    // V15 P0-S12 修复（Batch 475d）：导出全量数据；筛选条件与 list_records 共用同一构造函数，
+    // V15  修复（Batch 475d）：导出全量数据；筛选条件与 list_records 共用同一构造函数，
     // 保证导出数据与列表口径一致（含取值域校验，越界同样拒绝）
     let query_params = build_record_list_params(&query, 1, 10000)?;
 
@@ -777,7 +777,7 @@ pub async fn export_records(
     );
     record_records_export_audit(&state, &auth, row_count, &filename);
 
-    // V15 P0-S15 修复（Batch 475d）：注入水印（操作员/导出时间/导出条数）
+    // V15  修复（Batch 475d）：注入水印（操作员/导出时间/导出条数）
     let watermark = WatermarkConfig {
         operator: Some(auth.username.clone()),
         ip_address: None,

@@ -5,9 +5,9 @@
 //! - `close_order` 关闭采购订单（仅 COMPLETED / PARTIAL_RECEIVED 可关闭）
 //!
 //! 业务规则：
-//! - 关闭操作走事务边界 + lock_exclusive 串行化并发关闭（批次 17 修复）
+//! - 关闭操作走事务边界 + lock_exclusive 串行化并发关闭（ 修复）
 //! - update_with_audit 传 &txn 纳入事务，保证原子性
-//! - 审计操作人使用真实 user_id（P1 1-1 修复，批次 59b）
+//! - 审计操作人使用真实 user_id（P1 1-1 修复，b）
 
 use sea_orm::{EntityTrait, QuerySelect, Set, TransactionTrait};
 
@@ -22,7 +22,7 @@ impl PurchaseOrderService {
         order_id: i32,
         user_id: i32,
     ) -> Result<purchase_order::Model, AppError> {
-        // 批次 17（2026-06-28）：补全事务边界，原实现无事务且 update_with_audit 传 &*self.db 非原子
+        // （2026-06-28）：补全事务边界，原实现无事务且 update_with_audit 传 &*self.db 非原子
         let txn = (*self.db).begin().await?;
 
         // 1. 查询订单（加 lock_exclusive 串行化并发关闭）

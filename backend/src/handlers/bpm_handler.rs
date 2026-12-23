@@ -64,7 +64,7 @@ pub async fn add_sign(
     Ok(Json(ApiResponse::success("Add sign completed".to_string())))
 }
 
-/// 撤回流程实例（批次 157d-3 新增）
+/// 撤回流程实例（d-3 新增）
 pub async fn cancel_instance(
     Path(instance_id): Path<i32>,
     State(state): State<AppState>,
@@ -247,7 +247,7 @@ pub async fn get_pending_tasks_for_monitor(
     Query(query): Query<MonitorQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
     let tasks = service
         .get_pending_tasks_for_monitor(page, page_size)
@@ -261,7 +261,7 @@ pub async fn list_instances_for_monitor(
     Query(query): Query<MonitorQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
     let instances = service
         .list_instances_for_monitor(query.status, page, page_size)

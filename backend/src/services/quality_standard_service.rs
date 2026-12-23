@@ -15,7 +15,7 @@ use tracing::info;
 
 /// 质量标准代码自动编码前缀（存量数据以 "QS-" 开头，见原 create_standard
 /// `format!("QS-{ts}-{4}")`；列 UNIQUE 证据：
-/// migration/src/domain/system/m0005_add_basic_data_and_system_tables.rs:110
+/// migration/src/domain/system/m0005_add_basic_data_and_system_tables.rs
 /// `"standard_code" VARCHAR(50) NOT NULL UNIQUE`）
 const STANDARD_CODE_PREFIX: &str = "QS-";
 
@@ -148,7 +148,7 @@ impl QualityStandardService {
 
         let standards = query
             .order_by(quality_standard::Column::Id, Order::Desc)
-            // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+            //  P2-A 修复（v5 复审）：page clamp 防 DoS
             .offset((params.page.clamp(1, 1000).saturating_sub(1) * params.page_size) as u64)
             .limit(params.page_size as u64)
             .all(&*self.db)
@@ -306,8 +306,8 @@ impl QualityStandardService {
     /// 仅草稿状态允许删除；行锁与状态校验、引用预检、删除必须在同一事务内完成。
     /// 引用预检（真实计数，不是占位）：
     /// 1. `custom_orders.quality_standard_id`——客户专属质量标准（写入方
-    ///    `services/custom_order_crud_service.rs:368`；列由
-    ///    `migration/src/domain/sales_crm/mod.rs:498` ADD COLUMN 添加且**无 FK**，
+    ///    `services/custom_order_crud_service.rs`；列由
+    ///    `migration/src/domain/sales_crm/mod.rs` ADD COLUMN 添加且**无 FK**，
     ///    所以删除后不会被数据库拦住，只会让存量定制品单的质检标准悬空）；
     /// 2. `quality_standards.previous_version_id`——版本链自引用（写入方本服务
     ///    `create_version_history`，指向被升级的旧版本行；删掉旧行会让新版本失去前驱）。
@@ -450,7 +450,7 @@ impl QualityStandardService {
     ) -> Result<(), AppError> {
         info!("用户 {} 正在审批质量标准：{}", user_id, standard_id);
 
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         let txn = (*self.db).begin().await?;
 
         let standard = quality_standard::Entity::find_by_id(standard_id)
@@ -479,7 +479,7 @@ impl QualityStandardService {
         Ok(())
     }
 
-    /// 质量标准驳回（批次 157d-2 新增）
+    /// 质量标准驳回（d-2 新增）
     pub async fn reject_standard(
         &self,
         standard_id: i32,
@@ -553,7 +553,7 @@ impl QualityStandardService {
     pub async fn publish_standard(&self, standard_id: i32, user_id: i32) -> Result<(), AppError> {
         info!("用户 {} 正在发布质量标准：{}", user_id, standard_id);
 
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         let txn = (*self.db).begin().await?;
 
         let standard = quality_standard::Entity::find_by_id(standard_id)

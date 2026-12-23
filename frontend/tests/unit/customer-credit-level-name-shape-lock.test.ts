@@ -3,7 +3,7 @@
  * （后端实体载体 ↔ 前端接口声明 ↔ 视图绑定 三向互证）。
  *
  * 钉住的事实：
- * 1) 列表/详情/创建/更新/评分端点的行载体都是 backend/src/models/customer_credit.rs
+ * 1) 列表/详情/创建/更新/评分端点的行载体都是 backend/models/src/customer_credit.rs
  *    的 Model 整行直序列化（derive Serialize、无 rename/rename_all），出参键集恒为那 15 个
  *    snake_case 键；其中等级键是 credit_level（字母档），没有 credit_rating，
  *    也没有 valid_from/valid_to/remarks（表 customer_credit_ratings 无此三列）。
@@ -47,7 +47,7 @@ function readRepoSource(absPath: string): string {
 }
 
 const CREDIT_MODEL_SRC = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/customer_credit.rs')
+  path.join(REPO_ROOT, 'backend/models/src/customer_credit.rs')
 );
 const CREDIT_HANDLER_SRC = readRepoSource(
   path.join(REPO_ROOT, 'backend/src/handlers/customer_credit_handler.rs')

@@ -1,6 +1,6 @@
 <!--
   system-update/index.vue - 系统更新管理（拆分重构版）
-  任务编号: P14 批 2 I-3 第 1 批
+  任务编号: P14 批 2 I-3 
   拆分：725 行 → 精简 + 子组件 + 2 composable + 1 工具
   版本 tab 随「无真实版本列表端点」移除；任务/备份 tab 走真实 PaginatedResponse 端点
 -->

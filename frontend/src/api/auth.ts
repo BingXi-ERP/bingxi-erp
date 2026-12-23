@@ -11,7 +11,7 @@ export { loadCsrfToken, clearCsrfToken } from '@/utils/storage';
 type LoginResponseWithCsrf = LoginResponse & { csrf_token?: string };
 
 /**
- * 刷新 Token 响应：批次 29 v7 P0-2 修复，对齐后端 RefreshTokenResponse
+ * 刷新 Token 响应： v7 P0-2 修复，对齐后端 RefreshTokenResponse
  * - access_token 通过 httpOnly Cookie 由后端 Set-Cookie 写入，前端不可读也不应读
  * - 仅返回 csrf_token（前端读取用于后续请求头）和 expires_in（用于过期前预刷新）
  */
@@ -48,7 +48,7 @@ export function logout(): Promise<void> {
  * - 后端刷新成功后通过 Set-Cookie 头更新 access_token / csrf_token
  * - 入参保留 refreshToken 字符串参数以兼容历史调用，Wave B-3 后该参数已无效
  *
- * 批次 29 v7 P0-2 修复：返回类型移除 token 字段，对齐后端 RefreshTokenResponse。
+ *  v7 P0-2 修复：返回类型移除 token 字段，对齐后端 RefreshTokenResponse。
  * access_token 通过 httpOnly Cookie 传递，前端不可读也不应读。
  */
 export async function refreshToken(
@@ -102,7 +102,7 @@ export function enableTotp(token: string): Promise<ApiResponse<boolean>> {
 }
 
 /**
- * 批次 94 P2-12 修复：服务端生成并返回 2FA 恢复码
+ *  P2-12 修复：服务端生成并返回 2FA 恢复码
  * 调 POST /api/v1/erp/auth/totp/recovery-codes
  *
  * 安全要求：恢复码必须由服务端使用密码学安全随机源生成后返回，

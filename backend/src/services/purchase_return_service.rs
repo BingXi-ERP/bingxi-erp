@@ -2,7 +2,7 @@
 //!
 //! 采购退货服务层，负责采购退货的核心业务逻辑
 //!
-// 批次 101 v6 复审 P2 修复：update_item / delete / update_return_totals 三处审计操作人
+//  v6 复审 P2 修复：update_item / delete / update_return_totals 三处审计操作人
 // Some(0) 占位符改为真实 user_id，调用方 create_item / update_item / delete_item / delete
 // 同步添加 user_id 参数透传（P2-3 / P2-4 / P2-5）。
 
@@ -14,12 +14,12 @@ use crate::models::{
 };
 use crate::services::event_bus::{BusinessEvent, EVENT_BUS};
 use crate::services::inventory_stock_query::RecordTransactionArgs;
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
-// 批次 258 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use crate::utils::sql_escape::safe_like_pattern;
 use chrono::Utc;
@@ -241,7 +241,7 @@ impl PurchaseReturnService {
             &*self.db,
             "auto_audit",
             return_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -255,7 +255,7 @@ impl PurchaseReturnService {
         return_id: i32,
         user_id: i32,
     ) -> Result<purchase_return::Model, AppError> {
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现无事务、无行锁，并发提交会基于过期状态通过状态检查后重复写入。
         let txn = (*self.db).begin().await?;
 
@@ -284,12 +284,12 @@ impl PurchaseReturnService {
         return_active.return_status = Set(Some(pr_status::SUBMITTED.to_string()));
         return_active.updated_at = Set(Utc::now());
 
-        // submit_return 已在批次 59b 透传 user_id（原 TODO 已随实现落地移除）
+        // submit_return 已在b 透传 user_id（原 TODO 已随实现落地移除）
         let return_order = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",
             return_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -308,7 +308,7 @@ impl PurchaseReturnService {
         user_id: i32,
         approval_reason: Option<String>,
     ) -> Result<purchase_return::Model, AppError> {
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现先在事务外用 &*self.db 裸查询退货单状态，再 begin() 开启事务，
         // 并发 approve_return 均通过状态检查后基于过期状态写入，导致状态门失效。
         let txn = (*self.db).begin().await?;
@@ -381,7 +381,7 @@ impl PurchaseReturnService {
         }
 
         // 检查是否有退货明细
-        // 批次 27 v7 P1 修复：事务边界泄漏，原实现 count 用 &*self.db 裸查询
+        //  v7 P1 修复：事务边界泄漏，原实现 count 用 &*self.db 裸查询
         // 存在 TOCTOU 风险（并发 approve + add_item 时计数读快照不一致，可绕过"明细非空"校验）
         let item_count = purchase_return_item::Entity::find()
             .filter(purchase_return_item::Column::ReturnId.eq(return_id))
@@ -418,7 +418,7 @@ impl PurchaseReturnService {
             txn,
             "auto_audit",
             return_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -581,7 +581,7 @@ impl PurchaseReturnService {
 
         // P0 5-2 修复：record_transaction_txn 不再在函数内 publish 事件，
         // 改为返回 (Model, Option<BusinessEvent>)，由调用方在 commit 后统一 publish
-        // 批次 338 v10 复审 P3 修复：使用参数对象替代多参数
+        //   复审 P3 修复：使用参数对象替代多参数
         let (_, txn_event) = crate::services::inventory_stock_service::InventoryStockService::record_transaction_txn(
             ctx.txn,
             RecordTransactionArgs {
@@ -865,7 +865,7 @@ impl PurchaseReturnService {
         reason: String,
         user_id: i32,
     ) -> Result<purchase_return::Model, AppError> {
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现无事务、无行锁，并发拒绝会基于过期状态通过状态检查后重复写入。
         let txn = (*self.db).begin().await?;
 
@@ -893,12 +893,12 @@ impl PurchaseReturnService {
         return_active.rejected_reason = Set(Some(reason));
         return_active.updated_at = Set(Utc::now());
 
-        // reject_return 已在批次 59b 透传 user_id（原 TODO 已随实现落地移除）
+        // reject_return 已在b 透传 user_id（原 TODO 已随实现落地移除）
         let return_order = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",
             return_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -934,7 +934,7 @@ impl PurchaseReturnService {
             )
             .join(JoinType::LeftJoin, purchase_return::Relation::Creator.def());
 
-        // V15 P0-S01：行级数据权限过滤（purchase_return 表有 created_by + department_id，支持完整 Dept）
+        // V15 ：行级数据权限过滤（purchase_return 表有 created_by + department_id，支持完整 Dept）
         if let Some(ctx) = data_scope {
             query = apply_data_scope(
                 query,
@@ -962,7 +962,7 @@ impl PurchaseReturnService {
             query = query.filter(purchase_return::Column::ReturnDate.lte(d));
         }
 
-        // 批次 258 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(purchase_return::Column::CreatedAt, Order::Desc)
             .into_model::<PurchaseReturnView>()
@@ -1201,7 +1201,7 @@ impl PurchaseReturnService {
         let discount_percent = req.discount_percent.unwrap_or(Decimal::ZERO);
         let tax_percent = req.tax_rate.unwrap_or(Decimal::ZERO);
 
-        // 批次 97 P1-4 修复（v5 复审）：金额计算补 round_dp(2) 防止精度漂移
+        //  P1-4 修复（v5 复审）：金额计算补 round_dp(2) 防止精度漂移
         let subtotal = (quantity * unit_price).round_dp(2);
         let discount_amount = (subtotal * (discount_percent / Decimal::new(100, 0))).round_dp(2);
         let taxable_amount = (subtotal - discount_amount).round_dp(2);
@@ -1241,7 +1241,7 @@ impl PurchaseReturnService {
         Ok(item)
     }
 
-    /// 更新退货单明细（批次 101 v6 复审 P2-3 修复：原 update_with_audit 调用 Some(0) 占位符导致审计日志操作人为 0，；改为透传真实操作人 user_id。）
+    /// 更新退货单明细（ v6 复审 P2-3 修复：原 update_with_audit 调用 Some(0) 占位符导致审计日志操作人为 0，；改为透传真实操作人 user_id。）
     pub async fn update_item(
         &self,
         item_id: i32,
@@ -1305,7 +1305,7 @@ impl PurchaseReturnService {
             &txn,
             "auto_audit",
             active_item,
-            // 批次 101 v6 复审 P2-3：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  v6 复审 P2-3：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             Some(user_id),
         )
         .await?;
@@ -1343,7 +1343,7 @@ impl PurchaseReturnService {
         (quantity, unit_price, discount_percent, tax_percent)
     }
 
-    /// 计算明细金额（含 round_dp(2) 防精度漂移）（批次 97 P1-4 修复（v5 复审）：金额计算补 round_dp(2) 防止精度漂移）
+    /// 计算明细金额（含 round_dp(2) 防精度漂移）（ P1-4 修复（v5 复审）：金额计算补 round_dp(2) 防止精度漂移）
     fn compute_item_amounts(
         quantity: Decimal,
         unit_price: Decimal,
@@ -1419,7 +1419,7 @@ impl PurchaseReturnService {
         active_item
     }
 
-    /// 删除退货单明细（批次 101 v6 复审 P2-5 修复：透传 user_id 给 update_return_totals，使合计重算的审计日志；操作人为真实用户（原 Some(0) 占位导致审计追溯失效）。）
+    /// 删除退货单明细（ v6 复审 P2-5 修复：透传 user_id 给 update_return_totals，使合计重算的审计日志；操作人为真实用户（原 Some(0) 占位导致审计追溯失效）。）
     pub async fn delete_item(&self, item_id: i32, user_id: i32) -> Result<(), AppError> {
         let txn = self.db.begin().await?;
 
@@ -1450,7 +1450,7 @@ impl PurchaseReturnService {
         Ok(())
     }
 
-    /// 删除采购退货单（批次 101 v6 复审 P2-4 修复：原 delete_with_audit 调用 Some(0) 占位符导致审计日志操作人为 0，；改为透传真实操作人 user_id。）
+    /// 删除采购退货单（ v6 复审 P2-4 修复：原 delete_with_audit 调用 Some(0) 占位符导致审计日志操作人为 0，；改为透传真实操作人 user_id。）
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         let txn = self.db.begin().await?;
 
@@ -1477,7 +1477,7 @@ impl PurchaseReturnService {
             &txn,
             "purchase_return",
             id,
-            // 批次 101 v6 复审 P2-4：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  v6 复审 P2-4：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             Some(user_id),
         )
         .await?;
@@ -1487,7 +1487,7 @@ impl PurchaseReturnService {
     }
 
     /// 更新主单合计金额和数量
-    /// 批次 101 v6 复审 P2-5 修复：原 update_with_audit 调用 Some(0) 占位符导致审计日志操作人为 0，；改为透传真实操作人 user_id。user_id 由调用方（create_item / update_item / delete_item）注入。
+    ///  v6 复审 P2-5 修复：原 update_with_audit 调用 Some(0) 占位符导致审计日志操作人为 0，；改为透传真实操作人 user_id。user_id 由调用方（create_item / update_item / delete_item）注入。
     async fn update_return_totals(
         &self,
         return_id: i32,
@@ -1524,7 +1524,7 @@ impl PurchaseReturnService {
             txn,
             "auto_audit",
             active_return,
-            // 批次 101 v6 复审 P2-5：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  v6 复审 P2-5：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             Some(user_id),
         )
         .await?;

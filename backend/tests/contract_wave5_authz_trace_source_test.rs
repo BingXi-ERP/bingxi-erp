@@ -423,7 +423,7 @@ async fn authz_401_and_403_share_the_same_trace_within_one_request_scope() {
 /// 为什么不"宽容归一"（原判责此处要求归一，已被推翻）：trace_id 是可被外部注入的关联键，
 /// 把非规范值洗成合法形态等于接受外部可控 id 进入日志/审计链，制造跨请求碰撞与污染面；
 /// 本仓对"外部输入不信任"是一贯口径（源码现状 `from_traceparent` 段数≠4 即 None、
-/// 落到 `new_root()` 自生成，见 observability/trace_context.rs:58-60、:136-145）。
+/// 落到 `new_root()` 自生成，见 observability/trace_context.rs、:136-145）。
 #[tokio::test]
 async fn hyphenated_upstream_traceparent_is_discarded_not_normalized() {
     use bingxi_backend::observability::trace_context::TraceContext;

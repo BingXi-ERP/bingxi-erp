@@ -9,12 +9,12 @@ use crate::models::data_permission;
 use crate::models::field_permission;
 use crate::models::role::{self, Entity as RoleEntity};
 use crate::models::role_permission::{self, Entity as RolePermissionEntity};
-// V15 P0-S06：权限变更审计
+// V15 ：权限变更审计
 use crate::models::permission_change_audit;
 use crate::utils::admin_checker;
 use crate::utils::data_scope::DataScope;
 use crate::utils::error::AppError;
-// V15 P0-S07：权限变更时失效缓存
+// V15 ：权限变更时失效缓存
 use crate::middleware::permission::invalidate_permission_cache;
 use serde::{Deserialize, Serialize};
 
@@ -303,7 +303,7 @@ impl RolePermissionService {
             description: sea_orm::ActiveValue::Set(request.description),
             permissions: sea_orm::ActiveValue::NotSet,
             is_system: sea_orm::ActiveValue::Set(request.is_system.unwrap_or(false)),
-            // V15 P0-S01：新角色默认 data_scope=self（最小权限原则）
+            // V15 ：新角色默认 data_scope=self（最小权限原则）
             data_scope: sea_orm::ActiveValue::Set("self".to_string()),
             created_at: sea_orm::ActiveValue::Set(chrono::Utc::now()),
             updated_at: sea_orm::ActiveValue::Set(chrono::Utc::now()),
@@ -350,7 +350,7 @@ impl RolePermissionService {
             &*self.db,
             "auto_audit",
             role_update,
-            // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             Some(user_id),
         )
         .await?;
@@ -481,7 +481,7 @@ impl RolePermissionService {
         );
 
         // 删除角色（P0 8-3 修复：补审计日志）
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         let result = crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             RoleEntity,
             _,
@@ -1136,25 +1136,25 @@ impl RolePermissionService {
             }
         }
 
-        // V15 P0-S06：保存被删除权限的信息用于审计日志（删除后无法再获取）
+        // V15 ：保存被删除权限的信息用于审计日志（删除后无法再获取）
         let audit_role_id = permission.role_id;
         let audit_resource_type = permission.resource_type.clone();
         let audit_action = permission.action.clone();
         let audit_old_allowed = permission.allowed;
 
         // P0 8-3 修复：delete 操作补审计日志
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         let result = crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             RolePermissionEntity,
             _,
         >(&*self.db, "role_permission", permission_id, Some(user_id))
         .await;
 
-        // V15 P0-S07：权限删除后失效该角色的权限缓存
+        // V15 ：权限删除后失效该角色的权限缓存
         if result.is_ok() {
             invalidate_permission_cache(audit_role_id);
 
-            // V15 P0-S06：写入权限删除审计日志（best-effort，失败不阻塞主流程）
+            // V15 ：写入权限删除审计日志（best-effort，失败不阻塞主流程）
             self.write_permission_audit(
                 "role_permission_remove",
                 user_id,
@@ -1170,7 +1170,7 @@ impl RolePermissionService {
         result
     }
 
-    /// V15 P0-S06 新增：写入权限变更审计日志（best-effort，失败仅记录 warn 不阻塞主流程）
+    /// V15  新增：写入权限变更审计日志（best-effort，失败仅记录 warn 不阻塞主流程）
     /// 记录角色权限的分配/移除变更，用于合规审查和安全追溯。；审计日志写入失败不影响业务主流程，仅记录 warn 日志。；# 参数；`change_type`：变更类型（role_permission_assign / role_permission_remove）；`operator_id`：操作人 ID；`role_id`：受影响角色 ID；`resource_type`：资源类型；`action`：操作权限码；`old_value`：旧值（如旧 allowed）；`new_value`：新值（如新 allowed）
     async fn write_permission_audit(
         &self,

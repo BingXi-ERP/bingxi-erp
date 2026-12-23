@@ -1,6 +1,6 @@
 //! 染化料主数据 ops 子模块入口（chemical_ops）
 //!
-//! 批次 490 D10-3a 拆分：从原 `chemical_service.rs` 拆出 4 个 Service impl 块。
+//!  D10-3a 拆分：从原 `chemical_service.rs` 拆出 4 个 Service impl 块。
 //! - `master`：ChemicalMasterService impl（主数据 CRUD + 状态流转 + 安全库存检查）
 //! - `category`：ChemicalCategoryService impl（分类 CRUD + 树形结构）
 //! - `lot`：ChemicalLotService impl（批次 CRUD + 效期管理 + 来料检验状态流转）

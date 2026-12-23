@@ -1,5 +1,5 @@
 use bingxi_backend::models::dye_recipe::{Auxiliaries, AuxiliariesItem};
-// 批次 212 P2-5 修复：master_data 仅测试使用，移入 #[cfg(test)] 避免 Clippy unused import
+//  P2-5 修复：master_data 仅测试使用，移入 #[cfg(test)] 避免 Clippy unused import
 use bingxi_backend::models::dye_recipe::Model as DyeRecipeModel;
 use bingxi_backend::models::status::master_data;
 use bingxi_backend::services::ai::recipe_opt::sanitize_recipe_for_inference;
@@ -12,7 +12,7 @@ use chrono::Utc;
 use rust_decimal::Decimal;
 
 /// 染色配方测试夹具参数对象
-/// 批次 338 v10 复审 P3 修复：引入参数对象消除 make_recipe 测试夹具的 too_many_arguments 警告。；聚合染色配方构造所需的全部字段，使用生命周期 `&'a str` 借用避免不必要的 to_string()。
+///   复审 P3 修复：引入参数对象消除 make_recipe 测试夹具的 too_many_arguments 警告。；聚合染色配方构造所需的全部字段，使用生命周期 `&'a str` 借用避免不必要的 to_string()。
 struct RecipeFixture<'a> {
     recipe_no: &'a str,
     color_no: &'a str,
@@ -25,7 +25,7 @@ struct RecipeFixture<'a> {
 }
 
 /// 构造一条 `DyeRecipeModel` 测试夹具
-/// 批次 338 v10 复审 P3 修复：签名从 8 参数改为单一参数对象 `RecipeFixture`，；消除 `clippy::too_many_arguments` 警告。
+///   复审 P3 修复：签名从 8 参数改为单一参数对象 `RecipeFixture`，；消除 `clippy::too_many_arguments` 警告。
 fn make_recipe(fixture: RecipeFixture<'_>) -> DyeRecipeModel {
     let RecipeFixture {
         recipe_no,

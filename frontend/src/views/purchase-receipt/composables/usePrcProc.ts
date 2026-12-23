@@ -1,6 +1,6 @@
 /**
  * usePrcProc.ts - 采购入库流程操作 composable
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 purchaseReceipt/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchaseReceipt/index.vue）
  * 封装搜索 / 翻页 / 打开对话框 / 增删明细 / 提交 / 删除 / 审核等流程性方法
  * 行为完全保持一致（仅结构重构）
  *
@@ -87,7 +87,7 @@ function normalizeReceiptItemForForm(it: ReceiptItem): ReceiptItem {
 
 /**
  * 流程回调（接收 usePrc 返回的状态，自动解包后的值类型）
- * 批次 285：queryParams 放宽为 Record<string, unknown>，page 改为独立字段
+ * ：queryParams 放宽为 Record<string, unknown>，page 改为独立字段
  */
 interface PrcCallbacks {
   // 查询参数（放宽为 Record<string, unknown>，兼容 useTableApi）

@@ -36,7 +36,7 @@ use std::collections::HashMap;
 /// 排程批次号（scheduling_result.batch_no）自动编码前缀：旧手写格式
 /// `SCH-{YYYYMMDDHHMMSS}{6位随机}`（同秒并发仅靠随机数兜底，碰撞概率非零，
 /// 且该列无 UNIQUE 可拦截——DDL 证据
-/// migration/src/domain/business/m0007_add_mrp_production_bom.rs:129
+/// migration/src/domain/business/m0007_add_mrp_production_bom.rs
 /// `"batch_no" VARCHAR(50) NOT NULL`（无 UNIQUE）、:148 仅普通索引
 /// `idx_scheduling_result_batch`），新格式统一 `{SCH}{YYYYMMDD}{3位流水}`
 /// （前缀常量集中定义，对齐 chemical_ops/requisition.rs 风格）。
@@ -685,7 +685,7 @@ impl SchedulingService {
         })?;
 
         // 计算日期范围
-        // P3 维度 3 修复（批次 87）：消除 unwrap，改用 if let 显式模式匹配
+        // P3 维度 3 修复（）：消除 unwrap，改用 if let 显式模式匹配
         let (start_date, end_date) = if result
             .schedule_details
             .as_ref()

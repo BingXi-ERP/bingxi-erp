@@ -2,13 +2,13 @@
 //! `department_id`(m_rls_dept_domain 的缺口补齐)。
 //!
 //! ## 要修的缺口(实证,非推测)
-//! - m_rls_dept_domain 只锚定"归属列变更"(`rls_dept/mod.rs:111-114` 触发时机
+//! - m_rls_dept_domain 只锚定"归属列变更"(`rls_dept/mod.rs` 触发时机
 //!   `BEFORE INSERT OR UPDATE OF owner_id`),而归属人所在的 `users.department_id`
-//!   可在运行期被改(`src/services/user_service.rs:364`),`users` 表上没有任何触发器
+//!   可在运行期被改(`src/services/user_service.rs`),`users` 表上没有任何触发器
 //!   (全库 `CREATE TRIGGER` 无 `ON users` 命中)。后果:换部门后其名下 5 表行的
 //!   `department_id` 滞留旧部门 → 旧部门经理越界可见、新部门该看看不到
-//!   (行级判定:`src/utils/data_scope.rs:141`、`:149-171`、`:229-236`,
-//!   RLS 策略 `department_id = ANY(app_dept_ids())`,`rls_dept/mod.rs:152`)。
+//!   (行级判定:`src/utils/data_scope.rs`、`:149-171`、`:229-236`,
+//!   RLS 策略 `department_id = ANY(app_dept_ids())`,`rls_dept/mod.rs`)。
 //! - 本迁移补 `trg_users_dept_sync`(`AFTER UPDATE OF department_id ON users`),
 //!   对 5 表各一条批量 UPDATE(同事务,不允许应用层逐行查询),并做一次存量回填。
 //!
@@ -17,7 +17,7 @@
 //! 收口笔,8b15f468 = 本分支与 main 的 merge-base)。已发布迁移**不可改写**,只做新增。
 //!
 //! ## 勘误(如实记录,不改写已发布文件)
-//! `rls_dept/mod.rs:232-237` 的 `down()` 注释声称"回滚:恢复 finance 域原策略",
+//! `rls_dept/mod.rs` 的 `down()` 注释声称"回滚:恢复 finance 域原策略",
 //! 但函数体是空实现 `Ok(())`——既不会恢复策略,也不会撤销列/触发器:**注释与代码不符,
 //! 且 rls_dept 自身不可回滚(仅前进)**。本迁移不重写该文件(已发布),纠正方式:
 //! 1) 以本注释固定事实,后续读到 rls_dept 的人以此为准;2) 生产回滚 rls_dept 只能走
@@ -39,8 +39,8 @@
 //!
 //! ## 已知口径差(只报事实,不在本迁移拍板)
 //! 本触发器与 rls_dept 的 5 表触发器同源,均只取 `users.department_id`(**主部门**单值,
-//! `rls_dept/mod.rs:78-85`);而应用层可见部门集合是"主 + 兼职 + 子部门"
-//! (`data_scope.rs:61-69`,`dept_ids` 多值)。行只挂一个部门列 vs 可见集多部门,两口径
+//! `rls_dept/mod.rs`);而应用层可见部门集合是"主 + 兼职 + 子部门"
+//! (`data_scope.rs`,`dept_ids` 多值)。行只挂一个部门列 vs 可见集多部门,两口径
 //! 何时统一属产品/架构决策,已列入交付报告"待人工决策",本批不擅改。
 //!
 //! SQL 常量在 `sql.rs`(唯一来源,活体测试经 `#[path]` 直引,防两处漂移)。

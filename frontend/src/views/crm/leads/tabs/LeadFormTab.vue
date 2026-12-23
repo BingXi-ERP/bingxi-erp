@@ -220,7 +220,7 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     submitLoading.value = true;
-    // 载荷 = 后端 CreateLeadRequest/UpdateLeadRequest 真实键集（crm_dto.rs:26-47/121-143）。
+    // 载荷 = 后端 CreateLeadRequest/UpdateLeadRequest 真实键集（crm_dto.rs/121-143）。
     // 负责人不在本表单落库范围：后端创建时以登录用户为 owner（services/crm/lead.rs create_lead
     // `let owner_id = user_id;`），改派走 /crm/assignments 域端点；空选填项省略（Some("")
     // 会存入空串脏值）。

@@ -38,7 +38,7 @@ const isPhone = computed(() => width.value < 768);
 const activeTab = ref('records');
 const dimensions = ref<AssistDimensionResponse[]>([]);
 
-// 批次 390：records tab 接入 useTableApi，修复 0-based 分页 bug
+// ：records tab 接入 useTableApi，修复 0-based 分页 bug
 // 原代码第 98 行 page: pagination.value.page - 1 为 0-based 分页，
 // 与后端 page.unwrap_or(1).clamp(1,1000) + page.saturating_sub(1)*page_size 约定不一致。
 // useTableApi 使用 1-based 分页，直接传 page 给后端，无需 -1 转换。
@@ -132,7 +132,7 @@ const loadSummary = async () => {
   }
 };
 
-// 批次 390：handleSearch 同步 searchForm 到 useTableApi queryParams
+// ：handleSearch 同步 searchForm 到 useTableApi queryParams
 // useTableApi watch 只监听 page/pageSize 变化，不监听 queryParams，
 // 所以修改 queryParams 后需要手动调 loadRecords 确保加载
 const handleSearch = () => {
@@ -172,7 +172,7 @@ const handleTabChange = () => {
   handleSearch();
 };
 
-// 批次 390：维度数据在 setup 阶段加载，records 由 useTableApi setup 自动加载
+// ：维度数据在 setup 阶段加载，records 由 useTableApi setup 自动加载
 loadDimensions();
 </script>
 
@@ -385,7 +385,7 @@ loadDimensions();
           </ElTableColumn>
         </ElTable>
 
-        <!-- 批次 390：分页由 useTableApi watch 自动加载，v-model 双向绑定 page/pageSize -->
+        <!-- ：分页由 useTableApi watch 自动加载，v-model 双向绑定 page/pageSize -->
         <div class="pagination-wrapper" style="margin-top: 16px; text-align: right">
           <ElPagination
             v-model:current-page="page"

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 
-// 批次 28 v7 P0-2 修复：移除硬编码生产 IP + admin/admin123 凭据，改用环境变量（fail-secure）。
+//  v7 P0-2 修复：移除硬编码生产 IP + admin/admin123 凭据，改用环境变量（fail-secure）。
 // 原值直接暴露生产服务器地址与默认管理员密码，攻击者扫描 GitHub 即可登录系统。
 // 必需环境变量：TEST_BASE_URL / TEST_ADMIN_PASSWORD（TEST_ADMIN_USERNAME 默认 admin）
 if (!process.env.TEST_BASE_URL) {

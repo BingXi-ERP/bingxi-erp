@@ -302,8 +302,8 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     submitLoading.value = true;
-    // 载荷 = 后端 CreateOpportunityRequest/UpdateOpportunityRequest 真实键集（crm_dto.rs:50-69/146-164）。
-    // 负责人不在本表单落库范围：services/crm/opp.rs:101 创建时以登录用户为 owner，DTO 无 owner_id/remarks 键。
+    // 载荷 = 后端 CreateOpportunityRequest/UpdateOpportunityRequest 真实键集（crm_dto.rs/146-164）。
+    // 负责人不在本表单落库范围：services/crm/opp.rs 创建时以登录用户为 owner，DTO 无 owner_id/remarks 键。
     // expected_close_date 为 el-date-picker（后端 Option<NaiveDate>）：手输/未选时 v-model 为空串，
     // 空串会被后端 serde 反序列化成非法 NaiveDate → 整单 400，故空串省略该字段。
     const fields = {

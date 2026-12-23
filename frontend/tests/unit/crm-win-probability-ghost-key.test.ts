@@ -39,7 +39,7 @@ const OPP_VIEW_SRC = readRepoSource(
 const OPP_FORM_SRC = readRepoSource(
   path.join(FRONTEND_ROOT, 'src/views/crm/opportunities/tabs/OpportunityFormTab.vue')
 );
-const OPP_MODEL_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/src/models/crm_opportunity.rs'));
+const OPP_MODEL_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/crm_opportunity.rs'));
 const CRM_SERVICE_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/src/services/crm/mod.rs'));
 const OPP_SERVICE_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/src/services/crm/opp.rs'));
 

@@ -39,10 +39,10 @@ const SHARD_INDEX = process.env.E2E_SHARD_INDEX ?? '';
 const SHARD_USERNAME = SHARD_INDEX !== '' ? `e2e_admin_s${SHARD_INDEX}` : BASE_USERNAME;
 const SHARD_PASSWORD = BASE_PASSWORD;
 // AI 限流隔离专用第二用户：ai/02 使用此用户登录，与 ai/01 的 SHARD_USERNAME 不同 user_id，
-// 后端 rate_limit_ai_endpoint 按 user_id 维度限流（rate_limit.rs:330）→ 两文件独立 10/min 桶。
+// 后端 rate_limit_ai_endpoint 按 user_id 维度限流（rate_limit.rs）→ 两文件独立 10/min 桶。
 const AI_USERNAME = SHARD_INDEX !== '' ? `e2e_ai_s${SHARD_INDEX}` : 'e2e_ai';
 // AI 限流隔离第二桶用户：与 AI_USERNAME 同形状、同密码、同 admin 角色，只 user_id 不同。
-// 单桶口径是 rate_limit_ai_endpoint 按 user_id 10 req/min（rate_limit.rs:330），
+// 单桶口径是 rate_limit_ai_endpoint 按 user_id 10 req/min（rate_limit.rs），
 // 一段用例的 AI 端点调用数超过 10 时必须另起一桶，否则窗口内第 11 次起必拿 429。
 const AI2_USERNAME = SHARD_INDEX !== '' ? `e2e_ai2_s${SHARD_INDEX}` : 'e2e_ai2';
 
@@ -243,7 +243,7 @@ async function ensureShardUserViaApi(): Promise<void> {
     );
     return null;
   })) as {
-    // 后端 role_handler.rs:113-145 list_roles → ApiResponse<RoleListResponse>，
+    // 后端 role_handler.rs list_roles → ApiResponse<RoleListResponse>，
     // data = { roles: RoleResponse[], total }（既非裸数组也非 items）。
     data?: { roles?: RoleRow[] };
   } | null;
@@ -631,7 +631,7 @@ const SEED_ROLES = [
   'fixed_assets_accountant',
   'budget_analyst',
   // inventory_manager：02-adjustment.spec.ts IDOR 用例的第二用户 B（getRoleCredential
-  // ('inventory_manager')）。本库 init 只种 3 个角色，后端 role.rs:168 的业务角色不
+  // ('inventory_manager')）。本库 init 只种 3 个角色，后端 role.rs 的业务角色不
   // 保证存在，必须由 ensureRoleUsers 补建——缺此码时 role-credentials 凭证文件无
   // inventory_manager 键，getRoleCredential 返 null，用例在 setup 阶段即判红。
   'inventory_manager',
@@ -752,11 +752,11 @@ const SEED_ROLE_EXTRA_PERMISSIONS: Record<string, string[]> = {
   // 此处按目标键回读校验其真实就位，授码 POST 被拒时仍由回读判据兜住。
   customer_service: ['crm-leads:read', 'crm-leads:create', 'crm-leads:update', 'crm-leads:delete'],
   // inventory_manager —— 02-adjustment.spec.ts IDOR 钉的第二用户 B。刻意对齐后端
-  // init permission.rs:427-441 同名角色的 ("adjustments","*")：本 spec 仅经
+  // init permission.rs 同名角色的 ("adjustments","*")：本 spec 仅经
   // GET/PUT/DELETE /inventory/adjustments/... 四类调用，逐动作授 read/update/delete
   // 即够其通过 RBAC、真实到达 handler 内数据范围归属校验层（403 message=「无权限」）；
   // 不授 inventory/stock 等其余码，B 若被引导访问其它资源仍会被 RBAC 拦（最小授权）。
-  // 新建角色 data_scope 由后端默认 self（role_permission_service.rs:184-185），
+  // 新建角色 data_scope 由后端默认 self（role_permission_service.rs），
   // 与 init 种的 dept 同为"非本人资源拒绝"，IDOR 前提两侧一致成立。
   inventory_manager: [
     // 库存域建审分离：经理只保留 approve/reject + read 监督面，建改删执行权归
@@ -898,7 +898,7 @@ async function requestWithCsrfRecovery(
     }
   }
   // 写请求完成后，从 context cookie jar 重取轮换后的 csrf_token：
-  // 后端成功消费旧 token 后通过 Set-Cookie 下发新 token（csrf.rs:216-224），
+  // 后端成功消费旧 token 后通过 Set-Cookie 下发新 token（csrf.rs），
   // Playwright context 已自动存储，但 headers 对象仍为旧值——不同步则下次 403。
   if (resp.ok()) {
     try {
@@ -915,7 +915,7 @@ async function requestWithCsrfRecovery(
 }
 
 /**
- * 失败响应机器码提取：只读 AppError 出参的 `code` 字段（error.rs:303-307 固定四键
+ * 失败响应机器码提取：只读 AppError 出参的 `code` 字段（error.rs 固定四键
  * code/message/trace_id/timestamp；BUSINESS_ERROR 等），绝不解析 message 文案原文
  * （文案默认脱敏为常量，且判据只看 HTTP 码 + 机器码）。解析不到归 'UNKNOWN'。
  */
@@ -940,7 +940,7 @@ function permissionKeyPresent(present: Set<string>, code: string): boolean {
  * 回读某角色当前 allowed=true 的权限键集合。
  * 调用方：grantAndVerifyRolePermissions（授码后自检的唯一权威）。
  * 入参：roleId + 复用的 CSRF headers。
- * 传给谁：GET /roles/{id}/permissions（后端 role_handler.rs:511-531）。
+ * 传给谁：GET /roles/{id}/permissions（后端 role_handler.rs）。
  * 出参形状：ApiResponse<Vec<PermissionResponse>> → data 为裸数组，
  *   元素 { resource_type, resource_id, action, allowed }（同文件 :520-529）。
  * 存什么/存哪里：不持久化，返回 Set<'resource:action'>（仅收 allowed===true 的行）。
@@ -1012,7 +1012,7 @@ async function assignPermissionList(
         rejectReason.delete(code); // 本次授码成功（或 upsert 更新成功）
       } else {
         // 只按 HTTP 码 + 机器码分类，不解析文案：
-        // 系统角色拒改 → HTTP 400 code=BUSINESS_ERROR（role_permission_service.rs:354-356）；
+        // 系统角色拒改 → HTTP 400 code=BUSINESS_ERROR（role_permission_service.rs）；
         // 可授角色的"权限行已存在"走 update → 200，不经此分支。故 400 只可能是真拒绝，
         // 不可把 400 当幂等放行——那会静默吞掉全部 init 角色的 extras 授码。
         const machineCode = await readMachineCode(resp);
@@ -1102,7 +1102,7 @@ export async function ensureRoleUsers(): Promise<void> {
 
   // 2. 拉取角色全量清单
   // 后端 list_roles 返回 ApiResponse<RoleListResponse>，载荷只有 {roles,total} 一种形状
-  // （backend/src/handlers/role_handler.rs:113-116 签名、:78-81 结构体定义），
+  // （backend/src/handlers/role_handler.rs 签名、:78-81 结构体定义），
   // 且该 handler 不接收分页参数，故不再拼 page/page_size；也不再用 `roles ?? items ?? []`
   // 探测多形态——形状漂移必须在这里就抛错，而不是让 36 个分片各自读到空清单后乱失败。
   const rolesResp = await loginCtx.get(`${API_PREFIX}/roles`, { headers });
@@ -1266,7 +1266,7 @@ export async function ensureRoleUsers(): Promise<void> {
   // 否则"后端先建角、e2e 后授权"且此前只补 extras 的角色会缺 dashboard:read 被路由守卫送 /403
   // （customer_service 即此形态，N1）。
   // 为何以回读为唯一权威：init 播种角色全部 is_system=true，POST /roles/:id/permissions 对
-  // 系统角色一律 HTTP 400 code=BUSINESS_ERROR 拒改（role_permission_service.rs:354-356）；
+  // 系统角色一律 HTTP 400 code=BUSINESS_ERROR 拒改（role_permission_service.rs）；
   // 若 init 已把目标键播进矩阵，回读即在 → 幂等放行；回读仍缺 → 该 spec 前提确实未成立且
   // e2e 无法经 API 落地 → 记入 seed 失败账、末尾判红，绝不吞码、绝不为绕过改 is_system 或写库。
   for (const [code, extras] of Object.entries(SEED_ROLE_EXTRA_PERMISSIONS)) {
@@ -1580,7 +1580,7 @@ async function ensureGlobalBusinessSeed(
   };
 
   // 辅助：取一个真实仓库 id（与前端发货/收货下拉、步骤15 同口径 GET /warehouses）。
-  // 后端 validate_order_request（services/po/order_ops/crud.rs:137）对采购订单
+  // 后端 validate_order_request（services/po/order_ops/crud.rs）对采购订单
   // warehouse_id 强校验非空，缺失即稳定 400「仓库 ID 不能为空」。
   const resolveWarehouseId = async (): Promise<number | undefined> => {
     try {
@@ -1593,7 +1593,7 @@ async function ensureGlobalBusinessSeed(
     }
   };
 
-  // 辅助：取/建一个真实部门 id。后端 validate_order_request（crud.rs:148）
+  // 辅助：取/建一个真实部门 id。后端 validate_order_request（crud.rs）
   // 与 warehouse_id 同族强制采购订单 department_id 非空，缺失 → 400「部门 ID 不能为空」，
   // 故补 warehouse_id 的同时必须一并补 department_id，否则只是把 400 挪到下一行。
   const resolveDepartmentId = async (): Promise<number | undefined> => {
@@ -1891,7 +1891,7 @@ async function ensureGlobalBusinessSeed(
                   `[globalSeed] 创建全局报价单 id=${qId} submit→pending_approval, approve ${approveResp.status()}`
                 );
               } else if (qStatus === 'approved') {
-                // 小额自批已直接 APPROVED（quotation_approval_service.rs:122），无需再调 approve
+                // 小额自批已直接 APPROVED（quotation_approval_service.rs），无需再调 approve
                 console.log(
                   `[globalSeed] 创建全局报价单 id=${qId} submit→approved（小额自批），跳过 approve`
                 );
@@ -1994,10 +1994,10 @@ async function ensureGlobalBusinessSeed(
 
   // ---- 11. 销售订单多状态种子（覆盖 sales/03 draft+pending, sales/04 approved）----
   // sales/03 期望列表中有"草稿"行(点提交)与"待审批"行(点审批/驳回)；
-  // sales/04 期望"已审批"行(点发货)。状态词表（backend/src/models/status/sales.rs:14-41）：
+  // sales/04 期望"已审批"行(点发货)。状态词表（backend/models/src/status/sales.rs）：
   //   draft / pending / approved（小写）。
   // 端点：POST /api/v1/erp/sales/orders + /orders/{id}/submit + /orders/{id}/approve
-  // DTO：CreateSalesOrderRequest（services/so/mod.rs:128）customer_id:i32 + items:[{product_id,quantity,unit_price}]
+  // DTO：CreateSalesOrderRequest（services/so/mod.rs）customer_id:i32 + items:[{product_id,quantity,unit_price}]
   if (productId && currentUserId) {
     // 获取客户 ID
     let salesCustomerId: number | undefined;
@@ -2104,10 +2104,10 @@ async function ensureGlobalBusinessSeed(
   // ---- 12. 采购订单多状态种子（覆盖 purchase/02 DRAFT+PENDING_APPROVAL, purchase/03 APPROVED）----
   // purchase/02 期望"草稿"行(DRAFT,点提交)与"待审批"行(PENDING_APPROVAL,点审批/驳回)；
   // purchase/03 期望"已审批"行(APPROVED,点收货)。
-  // 状态词表（backend/src/models/status/purchase_inventory.rs:13-31）：DRAFT / PENDING_APPROVAL / APPROVED（大写）。
+  // 状态词表（backend/models/src/status/purchase_inventory.rs）：DRAFT / PENDING_APPROVAL / APPROVED（大写）。
   // 端点：POST /api/v1/erp/purchase/orders + /orders/{id}/submit + /orders/{id}/approve
-  // DTO：CreatePurchaseOrderRequest（services/po/mod.rs:31）supplier_id:i32, order_date:NaiveDate(必填), items:[{material_id,quantity_ordered,unit_price}]
-  // 业务校验：validate_order_request（services/po/order_ops/crud.rs:112-173）除 DTO 外还强制
+  // DTO：CreatePurchaseOrderRequest（services/po/mod.rs）supplier_id:i32, order_date:NaiveDate(必填), items:[{material_id,quantity_ordered,unit_price}]
+  // 业务校验：validate_order_request（services/po/order_ops/crud.rs）除 DTO 外还强制
   //   warehouse_id（:137「仓库 ID 不能为空」）与 department_id（:148「部门 ID 不能为空」）
   //   非空且必须真实存在，故种子建单必须一并带上真实 warehouse_id + department_id。
   try {
@@ -2235,7 +2235,7 @@ async function ensureGlobalBusinessSeed(
 
   // ---- 13. AR 应收发票种子（覆盖 sales/05 列表 + sales/06 收款按钮需已审核态）----
   // 端点：POST /api/v1/erp/ar/invoices + /ar/invoices/{id}/approve
-  // DTO：CreateArInvoiceRequestDto（handlers/ar_invoice_handler.rs:46）
+  // DTO：CreateArInvoiceRequestDto（handlers/ar_invoice_handler.rs）
   // 状态词表（models/status/general.rs common）：DRAFT→APPROVED 经 approve 端点。
   // 前端 arModule.invoice.getInvoiceStatusLabel(APPROVED) = '已审核'。
   // 保证至少 3 张 APPROVED 发票（sales/06 多用例需逐张操作不同发票）。
@@ -2302,7 +2302,7 @@ async function ensureGlobalBusinessSeed(
 
   // ---- 14. AP 应付发票种子（覆盖 purchase/05 列表 + purchase/06 付款需已审核态）----
   // 端点：POST /api/v1/erp/ap/invoices + /ap/invoices/{id}/approve
-  // DTO：CreateApInvoiceRequest（services/ap_invoice_ops/types.rs:24）supplier_id, invoice_type, amount, invoice_date, due_date
+  // DTO：CreateApInvoiceRequest（services/ap_invoice_ops/types.rs）supplier_id, invoice_type, amount, invoice_date, due_date
   // 状态词表（finance.rs INVOICE_AUDITED + common STATUS_DRAFT）：DRAFT→AUDITED 经 approve。
   // 前端 apModule.invoice.getInvoiceStatusLabel(AUDITED) = '已审核'。
   // 保证至少 3 张 AUDITED 发票（purchase/06 多用例需逐张操作不同发票）。
@@ -2448,19 +2448,19 @@ async function ensureGlobalBusinessSeed(
   //   由「建专属采购订单 → submit → approve → 建入库单（带批次/色号/缸号四维）→
   //   confirm」自动落 inventory_stocks：confirm_receipt 事务内 update_inventory_txn
   //   → upsert_stock_for_item → create_stock_fabric_txn 落库（backend/src/services/
-  //   purchase_receipt_ops/state.rs:49、purchase_receipt_private.rs:197-356）。
+  //   purchase_receipt_ops/state.rs、purchase_receipt_private.rs）。
   // 维度口径（与后端真相源对齐，字段名以真实 DTO 为准）：
   //   - 出库走「款号(product_id)+色号(color_no)+批次(batch_no)+缸号(dye_lot_no)」四维，
-  //     染色布色号/缸号均必填（backend/src/services/inv/fabric_class.rs:36 validate_fabric_trace），
+  //     染色布色号/缸号均必填（backend/src/services/inv/fabric_class.rs validate_fabric_trace），
   //     故这里建的是「染色布」库存行，color_code/lot_no/batch_no 全部给非空值，
-  //     否则前端 DeliveryDialog.vue:236-242 与后端出库校验会因缺维度直接拒绝发货。
+  //     否则前端 DeliveryDialog.vue 与后端出库校验会因缺维度直接拒绝发货。
   //   - 入库明细必填 material_id/line_no/material_code/material_name/quantity/quantity_alt/unit_master
-  //     （backend/src/services/purchase_receipt_dto.rs:53-118），batch_no 由
-  //     validate_receipt_item_dimensions（crud.rs:112）强校验非空。
-  //   - 库存等级取值域：一等品（models/status/purchase_inventory.rs:225 inventory_stock_grade::FIRST）。
+  //     （backend/src/services/purchase_receipt_dto.rs），batch_no 由
+  //     validate_receipt_item_dimensions（crud.rs）强校验非空。
+  //   - 库存等级取值域：一等品（models/status/purchase_inventory.rs inventory_stock_grade::FIRST）。
   // 仓库选择：发货/收货对话框的仓库下拉第一项 = 前端 fetchWarehouses 用的同一查询口径
   //   （GET /warehouses，无 status、默认 page_size=10，后端按 warehouse_code 升序，
-  //    warehouse_service.rs:51），故逐一对该有序列表里的每个仓库补建库存，
+  //    warehouse_service.rs），故逐一对该有序列表里的每个仓库补建库存，
   //   保证测试无论点到哪一项都有四维库存行可用。
   // 幂等：先查后建——对 (product_id, warehouse_id) 组合 GET /inventory/stock 取 total，
   //   total>0 即跳过；batch_no/dye_lot_no 带时间戳+分片后缀保证跨分片共库唯一不冲突。
@@ -2495,7 +2495,7 @@ async function ensureGlobalBusinessSeed(
       } else {
         const today = new Date().toISOString().slice(0, 10);
         // 库存种子的专属采购订单同样走 validate_order_request：warehouse_id 之外还强制
-        // department_id（crud.rs:148），故复用 resolveDepartmentId 取真实部门 id。
+        // department_id（crud.rs），故复用 resolveDepartmentId 取真实部门 id。
         const stockDepartmentId = await resolveDepartmentId();
         for (const wh of stockWarehouses) {
           // 幂等：该产品在该仓库已有库存行则跳过
@@ -2617,7 +2617,7 @@ async function ensureGlobalBusinessSeed(
   // 本步要两种数据，且在新门控下它们**不是同一条链的先后两步**，故拆成两条独立种子：
   //   (a) pending 质检行（/purchase-inspection 页、purchase/04 待质检用例）：
   //       建单 → 建质检单。质检单创建只校验收货单存在性
-  //       （purchase_inspection_service.rs:88-96），不要求收货单已确认，因此这条链
+  //       （purchase_inspection_service.rs），不要求收货单已确认，因此这条链
   //       故意**不确认**收货单——确认在门控下本来就必须先质检合格，而 complete(pass) 会把
   //       收货单推成 PASSED，pending 质检行就没了。
   //   (b) 已确认入库行（/purchase-receipt 页、purchase/04「已确认单可再建检验单」）：
@@ -2753,7 +2753,7 @@ async function ensureGlobalBusinessSeed(
             const { poId, rcvId } = created;
 
             // 2) 建 pending 质检单（POST /purchase/inspections），关联该收货单。
-            //    质检单创建只校验收货单存在性（purchase_inspection_service.rs:88-96），
+            //    质检单创建只校验收货单存在性（purchase_inspection_service.rs），
             //    不要求其已确认入库；本步的被测对象就是"待质检"这一态，故**故意不确认收货单**
             //    ——一旦 complete(pass) 就会把它推进成 PASSED 并由门控允许确认，pending 行就没了。
             const insCreateResp = await seedPost(`${API_PREFIX}/purchase/inspections`, {
@@ -2828,7 +2828,7 @@ async function ensureGlobalBusinessSeed(
   // 端点链：
   //   POST /ap/payment-requests → submit → approve → POST /ap/payments。
   // CreateApPaymentRequest(付款申请) 必填：supplier_id, request_date, payment_type, payment_method, request_amount, items。
-  // ApPaymentRequestItemDto（后端 ap_payment_request_service.rs:641）：invoice_id, apply_amount, notes(可选)。
+  // ApPaymentRequestItemDto（后端 ap_payment_request_service.rs）：invoice_id, apply_amount, notes(可选)。
   // items 中 invoice_id 必须关联真实非 DRAFT/非 CANCELLED 的应付单（validate_invoice_items_txn），
   // 且 apply_amount 不超过该应付单 unpaid_amount。
   // CreateApPaymentRequest(付款单) 必填：request_id, payment_date。
@@ -2953,7 +2953,7 @@ async function ensureGlobalBusinessSeed(
 
   // ---- 18. AR 收款单种子（族B sales/06-04 收款管理 tab 需有记录）----
   // 端点：POST /api/v1/erp/ar/payments
-  // CreateArPaymentRequest（handlers/ar_payment_handler.rs:31）必填：
+  // CreateArPaymentRequest（handlers/ar_payment_handler.rs）必填：
   //   customer_id:i32, amount:Decimal, payment_method:String(min1,max50), payment_date:NaiveDate。
   // 业务校验：check_payment_period_locked 要求 payment_date 落在已设置的 OPEN 会计期间内
   //   （步骤 14.5 已确保当前年月期间存在）。
@@ -3217,25 +3217,25 @@ async function ensureGlobalBusinessSeed(
 
   // ---- 21. 客户信用评级种子（GET /crm/customers/{id}/credit 404 的数据层根因， flow shard6 实证）----
   // 后端契约事实（逐行读源，非推测）：
-  //   ① routes/crm.rs:48-9 注册 "/customers/{id}/credit" → customer_credit_handler::get_credit，
+  //   ① routes/crm.rs 注册 "/customers/{id}/credit" → customer_credit_handler::get_credit，
   //      Path 参数是客户 id（handler:112 Path(customer_id)）；查无行时
-  //      customer_credit_service::get_by_customer_id（customer_credit_service.rs:77-86）返回
+  //      customer_credit_service::get_by_customer_id（customer_credit_service.rs）返回
   //      None → handler:125 AppError::not_found（HTTP 404，文案"客户 X 的信用评级不存在"）。
   //      shard6 backend.log:37987 显示 handler 命中并返回 NotFound ⇒ 404 来自缺数据，非路由漂移。
   //   ② 与本位币（第 20 节，无创建端点只能 psql 直连）相反：本数据存在官方创建端点
-  //      POST /crm/customer-credits（crm.rs:93-94 → create_credit handler:267，
+  //      POST /crm/customer-credits（crm.rs → create_credit handler:267，
   //      body=CreditRatingRequestDto :37-49：customer_id 必填 i32；credit_level ≤20 字符、
-  //      credit_limit 0~10 亿且 ≤2 位小数（utils/validator.rs:28-40）、credit_days/score 可选）
+  //      credit_limit 0~10 亿且 ≤2 位小数（utils/validator.rs）、credit_days/score 可选）
   //      ⇒ 按"有创建端点就优先走 API"口径经该端点登记，不新开 DB 直连第二套写路径。
-  //   ③ 落库表 customer_credit_ratings（models/customer_credit.rs:9；DDL
-  //      m0012_add_ap_ar_finance_analysis.rs:615-634）：customer_id INTEGER NOT NULL（**无
+  //   ③ 落库表 customer_credit_ratings（models/customer_credit.rs；DDL
+  //      m0012_add_ap_ar_finance_analysis.rs）：customer_id INTEGER NOT NULL（**无
   //      UNIQUE、无 FK**），credit_limit/status NOT NULL，id SERIAL ⇒ 同客户多行在 DB 层不被
-  //      禁止，幂等只能靠"先查后建"；service set_credit_rating（customer_credit_limit.rs:31-71）
+  //      禁止，幂等只能靠"先查后建"；service set_credit_rating（customer_credit_limit.rs）
   //      是先查后写 upsert，但其**更新分支会把请求缺省字段刷回默认值**
   //      （level='B'/score=60/days=30，:41-45）⇒ 已有评级必须跳过、绝不 POST 覆盖
   //      （本位币"不抢位"的同款互斥语义在此=不覆盖既有评级行；该表无全局唯一位概念）。
   // 探针目标漂移说明：flow/22 用例的 customerId 实时取 /crm/customers?page=1&page_size=1
-  //   items[0]，而后端列表排序为 created_at DESC（customer_ops/query.rs:104/:121/:129），
+  //   items[0]，而后端列表排序为 created_at DESC（customer_ops/query.rs/:121/:129），
   //   运行期其它用例新建客户会让首位漂移 ⇒ 本节保证"库内存在带评级的客户数据层前置"
   //   （含空库时全局客户尚未存在的兜底路径），flow/22 用例内另按同一先查后建口径为
   //   实时解析出的探针客户登记评级（见该 spec 内注释），两层合力使 strict 探针拿到真实数据。

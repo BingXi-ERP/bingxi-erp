@@ -7,7 +7,7 @@
  * 1. 自动重连（指数退避：1s → 2s → 4s → 8s → 16s → 30s 上限）
  * 2. 心跳（30s ping）
  * 3. 事件分发（EventTarget）
- * 4. 一次性票据鉴权（v12 P1-4：替代 URL query JWT）
+ * 4. 一次性票据鉴权（ P1-4：替代 URL query JWT）
  * 5. TypeScript 严格类型
  */
 
@@ -70,7 +70,7 @@ const MAX_RECONNECT_ATTEMPTS = 10;
 /**
  * WebSocket 客户端
  *
- * v12 P1-4 修复：改用一次性短时票据鉴权，不再通过 URL query 传递 JWT。
+ *  P1-4 修复：改用一次性短时票据鉴权，不再通过 URL query 传递 JWT。
  * 浏览器 WebSocket API 不支持自定义 header，原方案 `?token=<JWT>` 会导致
  * JWT 泄露到浏览器历史、服务器 access log。新方案在连接前通过 HTTP POST
  * 获取一次性票据（30 秒有效），票据消费后即失效，即使泄露也无法复用。
@@ -120,7 +120,7 @@ export class WebSocketClient extends EventTarget {
     this.isConnecting = true;
 
     try {
-      // v12 P1-4：获取一次性票据
+      //  P1-4：获取一次性票据
       const ticket = await this.ticketFetcher();
       const url = `${this.baseUrl}?ticket=${encodeURIComponent(ticket)}`;
 

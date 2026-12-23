@@ -109,10 +109,10 @@ impl InitService {
             is_active: Set(true),
             totp_secret: Set(None),
             is_totp_enabled: Set(false),
-            // v11 批次 141：2FA 恢复码字段（初始为 None）
+            //  ：2FA 恢复码字段（初始为 None）
             totp_recovery_codes: Set(None),
             last_login_at: Set(None),
-            // 批次 198 P0-2：初始化 password_changed_at，作为密码过期策略锚点
+            //  P0-2：初始化 password_changed_at，作为密码过期策略锚点
             password_changed_at: Set(Some(chrono::Utc::now())),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -150,7 +150,7 @@ impl InitService {
         })?;
 
         // 3) Argon2id 哈希
-        // v14 P0-1 修复：使用 spawn_blocking 包装 Argon2id 哈希计算，避免阻塞 tokio worker
+        //  P0-1 修复：使用 spawn_blocking 包装 Argon2id 哈希计算，避免阻塞 tokio worker
         let password_hash = AuthService::hash_password_async(new_password.to_string())
             .await
             .map_err(|e| InitError::HashError(e.to_string()))?;
@@ -161,7 +161,7 @@ impl InitService {
         let mut user_model: user::ActiveModel = user.into();
         user_model.password_hash = Set(password_hash);
         user_model.updated_at = Set(chrono::Utc::now());
-        // 批次 198 P0-2：重置密码时同步更新 password_changed_at，作为密码过期策略锚点
+        //  P0-2：重置密码时同步更新 password_changed_at，作为密码过期策略锚点
         user_model.password_changed_at = Set(Some(chrono::Utc::now()));
 
         user_model

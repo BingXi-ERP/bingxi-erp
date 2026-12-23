@@ -26,7 +26,7 @@ use crate::utils::error::AppError;
 use crate::utils::xlsx_export::{XlsxTable, build_xlsx};
 
 // ============================================================================
-// 安全漏洞 #8：导入端点请求体大小限制常量
+// 安全漏洞 ：导入端点请求体大小限制常量
 // ============================================================================
 // 设计依据：
 // 1. 业务上限：单次批量导入不应超过 1 万行；每个单元格长度不应超过 1KB；
@@ -343,7 +343,7 @@ impl ImportExportService {
     }
 
     /// 验证导入数据
-    /// 批次 340 v11 复审 P1 修复：移除防御性 `#[allow(clippy::needless_pass_by_value)]`，；`&[Vec<String>]` 和 `&ImportTemplate` 都是引用类型，不会触发 needless_pass_by_value。
+    ///   复审 P1 修复：移除防御性 `#[allow(clippy::needless_pass_by_value)]`，；`&[Vec<String>]` 和 `&ImportTemplate` 都是引用类型，不会触发 needless_pass_by_value。
     pub fn validate_import_data(
         data: &[Vec<String>],
         template: &ImportTemplate,

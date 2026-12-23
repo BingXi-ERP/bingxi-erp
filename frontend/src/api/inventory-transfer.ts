@@ -3,16 +3,16 @@ import type { ApiResponse, ErrorResponse, PaginatedResponse } from '@/types/api'
 import type { ApproveTransferPayload } from './inventory';
 
 /**
- * 库存调拨单出参形状：与后端 `backend/src/services/inv/mod.rs:37 InventoryTransferDetail`
- * 逐字段对齐（列表与详情共用同一结构：`services/inv/inventory_move.rs:41 list_transfers`
+ * 库存调拨单出参形状：与后端 `backend/src/services/inv/mod.rs InventoryTransferDetail`
+ * 逐字段对齐（列表与详情共用同一结构：`services/inv/inventory_move.rs list_transfers`
  * （列表，items 恒为空数组）、`:149 get_transfer_detail`（详情带 items）；handler 直接
- * `serde_json::to_value(detail)`，见 `handlers/inventory_transfer_handler.rs:72/96`）。
+ * `serde_json::to_value(detail)`，见 `handlers/inventory_transfer_handler.rs/96`）。
  *
  * 数量/金额是 rust_decimal `Decimal`，序列化为字符串（与 StockAlertRow 同口径），展示前按需
  * `Number()` 转换。
  *
  * 名称列（from/to_warehouse_name、created_by_name）由后端单次查询 LEFT JOIN 富化
- * （读模型 `InventoryTransferView`，见 `services/inv/mod.rs:66` 文件注释）；
+ * （读模型 `InventoryTransferView`，见 `services/inv/mod.rs` 文件注释）；
  * 参照行缺失时后端回 null，前端不手拼假名。
  */
 export interface InventoryTransferEntity {
@@ -22,7 +22,7 @@ export interface InventoryTransferEntity {
   to_warehouse_id: number;
   /** DateTime<Utc>（NOT NULL） */
   transfer_date: string;
-  /** 取值见 utils/inventory-transfer-status（models/status/purchase_inventory.rs:63） */
+  /** 取值见 utils/inventory-transfer-status（models/status/purchase_inventory.rs） */
   status: string;
   total_quantity: string;
   notes: string | null;
@@ -42,14 +42,14 @@ export interface InventoryTransferEntity {
   /** 创建人姓名：后端 LEFT JOIN users 取 real_name（created_by），用户行缺失为 null */
   created_by_name: string | null;
   /**
-   * 对应后端 `inventory_transfer.total_amount`（`models/inventory_transfer.rs:36`，
-   * Decimal NOT NULL，序列化为字符串；`services/inv/mod.rs:46` 已带出）。
+   * 对应后端 `inventory_transfer.total_amount`（`models/inventory_transfer.rs`，
+   * Decimal NOT NULL，序列化为字符串；`services/inv/mod.rs` 已带出）。
    */
   total_amount: string | null;
 }
 
 /**
- * 调拨明细行出参：与后端 `backend/src/services/inv/mod.rs:94 InventoryTransferItemDetail`
+ * 调拨明细行出参：与后端 `backend/src/services/inv/mod.rs InventoryTransferItemDetail`
  * 逐字段对齐。面料四维（色号/缸号/批次/匹号）后端全部回传；
  * 产品主数据名称字段（product_code/product_name/grade/unit）由后端 LEFT JOIN products 富化，
  * 不在 inventory_transfer_items 表内。
@@ -68,7 +68,7 @@ export interface TransferItem {
   batch_no: string;
   /**
    * 匹号（出库第四维）：DB 可空列 inventory_transfer_items.piece_no（m0066）——
-   * 白坯行为合法 NULL；染色布建单已强制必填，回显恒有值（mod.rs:110 Option<String>）。
+   * 白坯行为合法 NULL；染色布建单已强制必填，回显恒有值（mod.rs Option<String>）。
    */
   piece_no: string | null;
   created_at: string;
@@ -84,7 +84,7 @@ export interface TransferItem {
 }
 
 /**
- * 建单入参：与后端 `services/inv/mod.rs:122 CreateInventoryTransferRequest` 对齐——
+ * 建单入参：与后端 `services/inv/mod.rs CreateInventoryTransferRequest` 对齐——
  * 该结构每个字段都是 `Option<…>`，故前端逐字段可选（缺字段由服务侧报参数缺失，
  * 不在界面上用默认值兜底）。`transfer_date` 是 `Option<DateTime<Utc>>`，
  * serde chrono 只接受 RFC3339（`YYYY-MM-DD` 反序列化失败 → 400），
@@ -140,7 +140,7 @@ export interface UpdateInventoryTransferPayload {
  *   （后端 400「XX不能清空：该字段为必填项」）；"色号改回白坯"提交空串而非 null；
  * - notes/unit_cost/dye_lot_no 为 DB 可空列：清空须显式送 null；
  *   染色布行（生效色号非空）清空缸号按四维追溯不变量被拒。
- * - piece_no 为 DB 可空列（Option<Option<String>>，mod.rs:217）：清空仅对白坯行合法，
+ * - piece_no 为 DB 可空列（Option<Option<String>>，mod.rs）：清空仅对白坯行合法，
  *   染色布行清空/缺匹号按四维追溯不变量被拒（400）。
  */
 export interface UpdateTransferItemPayload {
@@ -154,7 +154,7 @@ export interface UpdateTransferItemPayload {
   piece_no?: string | null;
 }
 
-// 列表查询参数键与后端 `handlers/inventory_transfer_handler.rs:23 InventoryTransferQuery`
+// 列表查询参数键与后端 `handlers/inventory_transfer_handler.rs InventoryTransferQuery`
 // 同名（transfer_no 走 contains 模糊匹配）。
 export interface InventoryTransferQueryParams {
   page?: number;
@@ -230,7 +230,7 @@ export const INVENTORY_PIECE_STATUS = {
 
 /**
  * 匹类型词表（成品布标签打印入口的 dyed 过滤维度）。唯一事实来源 = 后端
- * `services/piece_domain_service.rs:18-19`（PIECE_TYPE_GREIGE/PIECE_TYPE_DYED，
+ * `services/piece_domain_service.rs`（PIECE_TYPE_GREIGE/PIECE_TYPE_DYED，
  * 小写 token），与 `handlers/inventory_piece_handler.rs` ListPieceParams.piece_type
  * 的取值逐字符相同。类型语义由后端权威判定，前端只透传词表值、不推断。
  */
@@ -242,7 +242,7 @@ export const PIECE_TYPE = {
 } as const;
 
 /**
- * 可出库匹行：与后端 `handlers/inventory_piece_handler.rs:45 PieceResponse` 逐字段对齐
+ * 可出库匹行：与后端 `handlers/inventory_piece_handler.rs PieceResponse` 逐字段对齐
  * （GET /inventory/pieces -> PaginatedResponse<PieceResponse>）。
  * length/weight/width/gram_weight 是 rust_decimal `Decimal`，序列化为字符串，
  * 展示前 Number 归一，禁 .toFixed 造数；可空三者 null=未补录（标签缺值点名列）。
@@ -266,7 +266,7 @@ export interface InventoryPieceRow {
   weight: string | null;
   /**
    * 幅宽 cm（实测值，标签 fail-closed 点名列之一）。
-   * 后端 inventory_piece_handler.rs:60 `pub width: Option<Decimal>` ⇒ JSON 串（可空），
+   * 后端 inventory_piece_handler.rs `pub width: Option<Decimal>` ⇒ JSON 串（可空），
    * null = 未补录（打卷必填，委外收回产匹该列可为 NULL）；非后端回落主数据。
    */
   width: string | null;
@@ -294,7 +294,7 @@ export interface InventoryPieceRow {
   created_at: string;
 }
 
-/** GET /inventory/pieces 查询参数（键与后端 ListPieceParams 同名，inventory_piece_handler.rs:22） */
+/** GET /inventory/pieces 查询参数（键与后端 ListPieceParams 同名，inventory_piece_handler.rs） */
 export interface InventoryPieceQueryParams {
   page?: number;
   page_size?: number;
@@ -331,8 +331,8 @@ export function listInventoryPieces(params: InventoryPieceQueryParams) {
 
 /**
  * 从下载类端点（responseType:'blob'）的失败响应提取 AppError 失败信封
- * （ErrorResponse：全站唯一失败形状，types/api-response.ts:39-44，
- * 对应 backend/src/utils/error.rs:303-308 固定四键 code/message/trace_id/timestamp）。
+ * （ErrorResponse：全站唯一失败形状，types/api-response.ts，
+ * 对应 backend/src/utils/error.rs 固定四键 code/message/trace_id/timestamp）。
  * blob 语义下失败体也会被 axios 包成 Blob，须先 await blob.text() 再 JSON.parse
  * （先例 views/supplier/enhanced/index.vue extractBackendErrorReason）。
  * 四键校验不过（非 JSON/形状异常）返回 null——调用方必须继续显式报错并留
@@ -363,7 +363,7 @@ export async function extractAppErrorEnvelope(error: unknown): Promise<ErrorResp
 
 /**
  * 成品布入库打印标签：后端 GET /inventory/pieces/{id}/print
- * （routes/inventory.rs:46-56 piece_routes → print_handler::inventory_piece_label_print_docx）
+ * （routes/inventory.rs piece_routes → print_handler::inventory_piece_label_print_docx）
  * 成功 = docx 二进制（Content-Disposition attachment），失败 = 非 2xx + AppError 信封。
  * responseType:'blob' 的先例：api/ap.ts 的 printAPPaymentDocx（同款 blob 归一化）。
  * 成功响应非 Blob 属契约异状，显式抛错不掩盖（不兜底、不"解析失败当成功"）。

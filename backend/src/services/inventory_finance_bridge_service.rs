@@ -20,7 +20,7 @@ pub struct InventoryFinanceBridgeService {
 }
 
 /// 凭证分录构造参数对象
-/// 批次 334 v10 复审 P3 修复：引入参数对象消除 make_voucher_item 的 too_many_arguments 警告。；聚合凭证分录所需的全部字段，避免函数签名携带 9 个参数。；使用生命周期 `'_` 借用 subject_code / subject_name，避免调用方不必要的 to_string()。
+///   复审 P3 修复：引入参数对象消除 make_voucher_item 的 too_many_arguments 警告。；聚合凭证分录所需的全部字段，避免函数签名携带 9 个参数。；使用生命周期 `'_` 借用 subject_code / subject_name，避免调用方不必要的 to_string()。
 pub struct VoucherItemArgs<'a> {
     /// 行号
     pub line_no: i32,

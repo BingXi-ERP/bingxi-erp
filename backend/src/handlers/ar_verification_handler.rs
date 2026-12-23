@@ -82,10 +82,10 @@ pub async fn list_verifications(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = crate::services::ar_service::ArService::new(state.db.clone());
 
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
-    // v12 批次 39 修复：page_size clamp(1,100) 防 DoS（即便 service 当前为空实现，前置防护避免未来埋雷）
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
+    //   修复：page_size clamp(1,100) 防 DoS（即便 service 当前为空实现，前置防护避免未来埋雷）
     let page_size = query.page_size.unwrap_or(10).clamp(1, 100);
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
 
     // service 已返回 AppError，直接 ? 传播真实 status/code（脱敏转 500 会把 4xx 业务/权限错伪装成内部错误）

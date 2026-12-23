@@ -8,7 +8,7 @@
 //!   fail-closed 全剔，本人行方向同样打红，逼简报投影与列表 owner 判据同源）。
 //! - **D-2** `services/crm/cust.rs` 行级归属判据 = 权威列 `owner_id`（+ `department_id`），
 //!   非可空审计列 `created_by`（RLS 归属列口径见 `handlers/crm_write_guard.rs` 文件头与
-//!   `migration/src/domain/rls_dept/mod.rs:74`）。若误按 `created_by` 判：转派后现任 owner
+//!   `migration/src/domain/rls_dept/mod.rs`）。若误按 `created_by` 判：转派后现任 owner
 //!   被误拒、原创建者得到越权读写通道；dept 参数若恒传 `None` 则 Dept 范围一律误拒。
 //!   锁：owner≠created_by 交叉行（owner=50/created_by=80）上，self 现任 owner 读 360
 //!   与跟进 → 200；self 原创建者 → 403；dept 用户（department_id ∈ 可见集合）→ 200
@@ -197,7 +197,7 @@ async fn insert_opp(
 /// - users 50/60/80/55/70（department_id=1，trg_*_dept 触发器回填行部门用）
 /// - customers id=1：owner_id=50、created_by=80（**归属已转移**形态，D-2 靶子）
 /// - customers id=2：owner_id=0（公海）、created_by=50（公海 fail-closed 靶子；
-///   触发器对 owner_id=0 置 department_id=NULL，见 rls_dept/mod.rs:45-49）
+///   触发器对 owner_id=0 置 department_id=NULL，见 rls_dept/mod.rs）
 /// - crm_opportunity 6 行（全部挂客户 1）：1/2 owner=A；3/4 owner=B；
 ///   5 owner=A creator=B；6 owner=B creator=A（交叉形态，D-1 owner 判据同源靶子）
 ///
@@ -688,7 +688,7 @@ async fn admin_exception_follows_role_code_not_literal_one() {
     // 对照角色 902（code≠'admin'、all 范围）先删后插保持幂等。
     //
     // ⚠️ 本用例**不**自造第二条 code='admin' 的角色：`roles.code` 在库上是 UNIQUE
-    // （`migration/src/domain/system/m0001_initial_schema.rs:24-28`），而迁移种子已
+    // （`migration/src/domain/system/m0001_initial_schema.rs`），而迁移种子已
     // 用掉唯一的那个 'admin'（id=1，同文件 :609-612），再插一条必报 23505 并被
     // `exec` 助手 panic——即"admin 落在 id≠1"这一场景在 public.roles 上结构上
     // 构造不出来（要凑就得临时改挪种子行，那会级联污染全部依赖种子的用例）。

@@ -6,7 +6,7 @@
 //! - RGB → CIELab (D65 参考白点, sRGB 色彩空间)
 //! - CIELab ΔE 色差计算（CIE76 公式）
 //!
-//! 设计依据：docs/superpowers/specs/2026-06-16-color-card-design.md §1.2 + §7
+//! 设计依据：.2 + §7
 //! 创建时间: 2026-06-17
 
 use thiserror::Error;

@@ -2,7 +2,7 @@
 //!
 //! 统一价格计算：客户专属价 > 季节调价 > 阶梯价 > 客户等级 > 基础价
 //! 创建时间: 2026-06-18
-//! 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §4.4
+//! 关联 spec: .4
 
 use chrono::NaiveDate;
 use rust_decimal::Decimal;

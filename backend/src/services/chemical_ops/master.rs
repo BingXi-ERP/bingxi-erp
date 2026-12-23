@@ -1,6 +1,6 @@
 //! 染化料主数据 Service impl 子模块（chemical_ops/master）
 //!
-//! 批次 490 D10-3a 拆分：从原 `chemical_service.rs` L286-694 迁移。
+//!  D10-3a 拆分：从原 `chemical_service.rs` L286-694 迁移。
 //! 包含 ChemicalMasterService 的 6 个公开方法 + 10 个私有 helper：
 //! - create / update / delete（CRUD）
 //! - get_by_id / get_by_code / list（查询）

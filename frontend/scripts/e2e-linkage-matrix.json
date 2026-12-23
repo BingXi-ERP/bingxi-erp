@@ -185,71 +185,71 @@
       "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
     },
     {
-      "match": "backend/src/models/sales_order",
+      "match": "backend/models/src/sales_order",
       "chains": ["sale-to-cash"]
     },
     {
-      "match": "backend/src/models/sales_delivery",
+      "match": "backend/models/src/sales_delivery",
       "chains": ["sale-to-cash"]
     },
     {
-      "match": "backend/src/models/sales_quotation",
+      "match": "backend/models/src/sales_quotation",
       "chains": ["sale-to-cash"]
     },
     {
-      "match": "backend/src/models/quotation_",
+      "match": "backend/models/src/quotation_",
       "chains": ["sale-to-cash"]
     },
     {
-      "match": "backend/src/models/ar_",
+      "match": "backend/models/src/ar_",
       "chains": ["sale-to-cash", "returns-to-report"]
     },
     {
-      "match": "backend/src/models/logistics_",
+      "match": "backend/models/src/logistics_",
       "chains": ["sale-to-cash"]
     },
     {
-      "match": "backend/src/models/dye_vat_occupation",
+      "match": "backend/models/src/dye_vat_occupation",
       "chains": ["sale-to-cash"]
     },
     {
-      "match": "backend/src/models/purchase_",
+      "match": "backend/models/src/purchase_",
       "chains": ["purchase-to-pay"]
     },
     {
-      "match": "backend/src/models/ap_",
+      "match": "backend/models/src/ap_",
       "chains": ["purchase-to-pay"]
     },
     {
-      "match": "backend/src/models/quality_",
+      "match": "backend/models/src/quality_",
       "chains": ["purchase-to-pay", "returns-to-report"]
     },
     {
-      "match": "backend/src/models/outsourcing_order",
+      "match": "backend/models/src/outsourcing_order",
       "chains": ["outsource-to-cost"]
     },
     {
-      "match": "backend/src/models/cost_",
+      "match": "backend/models/src/cost_",
       "chains": ["outsource-to-cost", "returns-to-report"]
     },
     {
-      "match": "backend/src/models/sales_return",
+      "match": "backend/models/src/sales_return",
       "chains": ["returns-to-report"]
     },
     {
-      "match": "backend/src/models/after_sales",
+      "match": "backend/models/src/after_sales",
       "chains": ["returns-to-report"]
     },
     {
-      "match": "backend/src/models/report_",
+      "match": "backend/models/src/report_",
       "chains": ["returns-to-report"]
     },
     {
-      "match": "backend/src/models/inventory_",
+      "match": "backend/models/src/inventory_",
       "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
     },
     {
-      "match": "backend/src/models/warehouse",
+      "match": "backend/models/src/warehouse",
       "chains": ["sale-to-cash", "purchase-to-pay", "outsource-to-cost", "returns-to-report"]
     },
     {

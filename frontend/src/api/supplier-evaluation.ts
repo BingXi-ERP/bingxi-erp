@@ -19,7 +19,7 @@ export interface EvaluationRecordQueryParams {
 
 /**
  * 评估指标出参 = `supplier_evaluation_indicator::Model`
- * （`backend/src/models/supplier_evaluation_indicator.rs`，list_indicators 直接返回裸数组）。
+ * （`backend/models/src/supplier_evaluation_indicator.rs`，list_indicators 直接返回裸数组）。
  * `evaluation_method` 是库内唯一的说明列——界面上"描述"列曾绑到不存在的 description。
  */
 export interface EvaluationIndicator {
@@ -107,7 +107,7 @@ export interface CreateEvaluationRequest {
   remark?: string;
 }
 
-// 后端 UpdateEvaluationDto（supplier_evaluation_handler.rs:31）仅接受 score / remark。
+// 后端 UpdateEvaluationDto（supplier_evaluation_handler.rs）仅接受 score / remark。
 export interface UpdateEvaluationRequest {
   score?: number;
   remark?: string;

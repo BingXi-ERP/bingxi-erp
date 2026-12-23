@@ -250,7 +250,7 @@ impl AiExtendService {
     }
 
     /// 工艺优化列表查询
-    /// V15 P0-S27：注入行级数据权限过滤。；AI 推理记录语义为"我创建的工艺优化记录"，使用 created_by（i32 可空）作为 owner_column；AI 表无 department_id 字段，Dept 范围退化为 Self（与 CRM/销售域一致）。
+    /// V15 ：注入行级数据权限过滤。；AI 推理记录语义为"我创建的工艺优化记录"，使用 created_by（i32 可空）作为 owner_column；AI 表无 department_id 字段，Dept 范围退化为 Self（与 CRM/销售域一致）。
     pub async fn list_process_optimizations(
         &self,
         q: ListProcessOptQuery,
@@ -272,7 +272,7 @@ impl AiExtendService {
         if let Some(s) = &q.source {
             select = select.filter(ProcessColumn::Source.eq(s));
         }
-        // V15 P0-S27：注入数据范围过滤（无 department_id，Dept 退化为 Self，复用 created_by）
+        // V15 ：注入数据范围过滤（无 department_id，Dept 退化为 Self，复用 created_by）
         if let Some(ctx) = data_scope {
             select = apply_data_scope(
                 select,
@@ -298,7 +298,7 @@ impl AiExtendService {
         })
     }
 
-    /// 工艺优化详情（V15 P0-S27：注入归属校验（IDOR 防护）。）
+    /// 工艺优化详情（V15 ：注入归属校验（IDOR 防护）。）
     pub async fn get_process_optimization(
         &self,
         id: i64,
@@ -317,7 +317,7 @@ impl AiExtendService {
         Ok(model)
     }
 
-    /// 按色号 + 布类查询工艺优化历史（V15 P0-S27：注入行级数据权限过滤。）
+    /// 按色号 + 布类查询工艺优化历史（V15 ：注入行级数据权限过滤。）
     pub async fn list_process_optimizations_by_color(
         &self,
         color_no: &str,
@@ -328,7 +328,7 @@ impl AiExtendService {
         let mut select = ProcessEntity::find()
             .filter(ProcessColumn::ColorNo.eq(color_no))
             .filter(ProcessColumn::FabricType.eq(fabric_type));
-        // V15 P0-S27：注入数据范围过滤
+        // V15 ：注入数据范围过滤
         if let Some(ctx) = data_scope {
             select = apply_data_scope(
                 select,
@@ -345,7 +345,7 @@ impl AiExtendService {
         Ok(items)
     }
 
-    /// 标记工艺优化已应用 + 反馈打分（V15 P0-S27：写操作前校验资源归属（防 IDOR）。）
+    /// 标记工艺优化已应用 + 反馈打分（V15 ：写操作前校验资源归属（防 IDOR）。）
     pub async fn apply_process_optimization(
         &self,
         id: i64,
@@ -384,13 +384,13 @@ impl AiExtendService {
         Ok(updated)
     }
 
-    /// 删除工艺优化记录（V15 P0-S27：写操作前校验资源归属（防 IDOR）。）
+    /// 删除工艺优化记录（V15 ：写操作前校验资源归属（防 IDOR）。）
     pub async fn delete_process_optimization(
         &self,
         id: i64,
         data_scope: Option<&DataScopeContext>,
     ) -> Result<(), AppError> {
-        // V15 P0-S27：先查记录校验归属，再删除
+        // V15 ：先查记录校验归属，再删除
         let model = ProcessEntity::find_by_id(id)
             .one(&*self.db)
             .await?
@@ -496,7 +496,7 @@ impl AiExtendService {
         Ok((resp, model.id))
     }
 
-    /// 质量预测列表查询（V15 P0-S27：注入行级数据权限过滤。）
+    /// 质量预测列表查询（V15 ：注入行级数据权限过滤。）
     pub async fn list_quality_predictions(
         &self,
         q: ListQualityPredQuery,
@@ -518,7 +518,7 @@ impl AiExtendService {
         if let Some(a) = q.is_acknowledged {
             select = select.filter(QualityColumn::IsAcknowledged.eq(a));
         }
-        // V15 P0-S27：注入数据范围过滤
+        // V15 ：注入数据范围过滤
         if let Some(ctx) = data_scope {
             select = apply_data_scope(
                 select,
@@ -544,7 +544,7 @@ impl AiExtendService {
         })
     }
 
-    /// 质量预测详情（V15 P0-S27：注入归属校验（IDOR 防护）。）
+    /// 质量预测详情（V15 ：注入归属校验（IDOR 防护）。）
     pub async fn get_quality_prediction(
         &self,
         id: i64,
@@ -563,7 +563,7 @@ impl AiExtendService {
         Ok(model)
     }
 
-    /// 按产品查询质量预测历史（V15 P0-S27：注入行级数据权限过滤。）
+    /// 按产品查询质量预测历史（V15 ：注入行级数据权限过滤。）
     pub async fn list_quality_predictions_by_product(
         &self,
         product_id: i64,
@@ -573,7 +573,7 @@ impl AiExtendService {
         // 查询参数保留 i64 域（HTTP 边界），落库/比较侧对齐 products.id 的 INTEGER 主键类型
         let mut select =
             QualityEntity::find().filter(QualityColumn::ProductId.eq(product_id as i32));
-        // V15 P0-S27：注入数据范围过滤
+        // V15 ：注入数据范围过滤
         if let Some(ctx) = data_scope {
             select = apply_data_scope(
                 select,
@@ -590,7 +590,7 @@ impl AiExtendService {
         Ok(items)
     }
 
-    /// 标记质量预测已确认（V15 P0-S27：写操作前校验资源归属（防 IDOR）。）
+    /// 标记质量预测已确认（V15 ：写操作前校验资源归属（防 IDOR）。）
     pub async fn acknowledge_quality_prediction(
         &self,
         id: i64,
@@ -618,13 +618,13 @@ impl AiExtendService {
         Ok(updated)
     }
 
-    /// 删除质量预测记录（V15 P0-S27：写操作前校验资源归属（防 IDOR）。）
+    /// 删除质量预测记录（V15 ：写操作前校验资源归属（防 IDOR）。）
     pub async fn delete_quality_prediction(
         &self,
         id: i64,
         data_scope: Option<&DataScopeContext>,
     ) -> Result<(), AppError> {
-        // V15 P0-S27：先查记录校验归属，再删除
+        // V15 ：先查记录校验归属，再删除
         let model = QualityEntity::find_by_id(id)
             .one(&*self.db)
             .await?
@@ -652,7 +652,7 @@ impl AiExtendService {
     // =====================================================
 
     /// AI 概览（应用率、平均风险、最新 5 条工艺优化 + 5 条质量预测）
-    /// V15 P0-S27：注入行级数据权限过滤。；看板聚合数据应受限于调用者的数据范围：销售员仅看自己创建的 AI 推理记录统计，；部门经理看本部门（AI 表无 department_id，Dept 退化为 Self），管理员看全部。
+    /// V15 ：注入行级数据权限过滤。；看板聚合数据应受限于调用者的数据范围：销售员仅看自己创建的 AI 推理记录统计，；部门经理看本部门（AI 表无 department_id，Dept 退化为 Self），管理员看全部。
     pub async fn ai_summary(
         &self,
         data_scope: Option<&DataScopeContext>,
@@ -768,7 +768,7 @@ impl AiExtendService {
             .await?)
     }
 
-    /// 返回 AI 模块算法元信息（v11 批次 155 P2-C：从 handler 下沉到 service，避免描述脱钩）
+    /// 返回 AI 模块算法元信息（  P2-C：从 handler 下沉到 service，避免描述脱钩）
     pub fn algorithm_metadata() -> serde_json::Value {
         serde_json::json!({
             "process_optimization": {

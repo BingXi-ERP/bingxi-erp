@@ -468,7 +468,7 @@ const invoiceFormRef = ref<FormInstance>();
 const invoiceSubmitLoading = ref(false);
 /**
  * 应付类型选项：值域取自后端实体对 invoice_type 列的既有说明
- * （backend/src/models/ap_invoice.rs「PURCHASE=采购应付，EXPENSE=费用应付，OTHER=其他」）。
+ * （backend/models/src/ap_invoice.rs「PURCHASE=采购应付，EXPENSE=费用应付，OTHER=其他」）。
  * 后端本批只把"缺键"改成点名拒绝、不做值域校验，因此这里的取值是建单人的声明项，
  * 不是第二套受控词表；词表要不要落到后端属另立挂账项。
  */
@@ -547,7 +547,7 @@ const submitInvoice = async () => {
   if (!valid) return;
   invoiceSubmitLoading.value = true;
   try {
-    // 契约对齐后端 CreateApInvoiceRequest（services/ap_invoice_ops/types.rs:24）：
+    // 契约对齐后端 CreateApInvoiceRequest（services/ap_invoice_ops/types.rs）：
     // 金额键为 amount（非表单本地键 invoice_amount）、备注键为 notes（非 remark）；
     // invoice_no 由后端 generate_invoice_no() 生成，不入请求体。
     // 应付类型/发票日期/到期日期/税额四项后端一律必填且缺键即点名拒绝，
@@ -576,7 +576,7 @@ const submitInvoice = async () => {
   }
 };
 
-// 批次 157a P1-1 修复：接入 getAPInvoice API 展示应付发票详情
+// a P1-1 修复：接入 getAPInvoice API 展示应付发票详情
 const viewInvoice = async (row: APInvoice) => {
   try {
     const res = await getAPInvoice(row.id);
@@ -645,7 +645,7 @@ const cancelInvoice = async (row: APInvoice) => {
   }
 };
 
-// 批次 157a P1-1 修复：实现应付发票打印（参考 ar 模块 printJS 实现）
+// a P1-1 修复：实现应付发票打印（参考 ar 模块 printJS 实现）
 const handlePrintInvoices = async () => {
   if (invoices.value.length === 0) {
     ElMessage.warning(t('apModule.invoice.noPrintData'));
@@ -681,8 +681,8 @@ const handlePrintInvoices = async () => {
   } as never);
 };
 
-// 批次 157a P1-1 修复：实现应付发票导出（规则 3：使用 .xlsx 格式，非 CSV）
-// V15 P0-S12 修复（Batch 475e）：迁移到后端导出，注入水印 + 审计日志
+// a P1-1 修复：实现应付发票导出（规则 3：使用 .xlsx 格式，非 CSV）
+// V15  修复（Batch 475e）：迁移到后端导出，注入水印 + 审计日志
 const handleExportInvoices = async () => {
   const params: Record<string, unknown> = {
     invoice_status: invoiceQuery.invoice_status || undefined,

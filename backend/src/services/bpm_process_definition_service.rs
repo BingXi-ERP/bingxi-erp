@@ -2,10 +2,10 @@
 //!
 //! 拆分自 bpm_service.rs：原 10 个流程定义/版本/模板管理方法。
 //!
-//! 批次 67（P1 1-2 修复）：将原占位实现（全部返回 `Err("Not implemented")`）
+//! （P1 1-2 修复）：将原占位实现（全部返回 `Err("Not implemented")`）
 //! 替换为真实 CRUD 逻辑，参考 `bpm_service.rs` 中已有 instance/task 模式。
 //!
-//! 批次 95 P3-15 修复：原文件名 `bpm_service_stub.rs` 含 "stub" 误导
+//!  P3-15 修复：原文件名 `bpm_service_stub.rs` 含 "stub" 误导
 //! （实际已为真实实现），重命名为 `bpm_process_definition_service.rs`
 //! 以准确反映内容（流程定义/版本/模板管理）。
 //!
@@ -140,7 +140,7 @@ impl BpmService {
     /// 删除流程定义（按 id 删除流程定义记录）
     ///
     /// 引用预校验：`bpm_process_instance.process_definition_id` 以 FK
-    /// （`migration/src/domain/system/m0001_initial_schema.rs:680`，无 ON DELETE 动作）
+    /// （`migration/src/domain/system/m0001_initial_schema.rs`，无 ON DELETE 动作）
     /// 引用 `bpm_process_definition.id`。原实现裸 `delete()` ⇒ 只要该定义起过流程，
     /// 就命中 FK 并被 `From<DbErr>` 裸映射成 500 `DATABASE_ERROR`
     /// （CI 制品日志：`update or delete on table "bpm_process_definition" violates
@@ -237,7 +237,7 @@ impl BpmService {
     }
 
     /// 获取流程定义的所有版本
-    /// 按 definition_id 查询其 code，再查询同 code 的所有记录；批次 67 说明：原 `create_process_version` 方法已删除（签名缺陷），；handler 层 `create_version` 改用 `create_process_definition` 完成版本创建。
+    /// 按 definition_id 查询其 code，再查询同 code 的所有记录； 说明：原 `create_process_version` 方法已删除（签名缺陷），；handler 层 `create_version` 改用 `create_process_definition` 完成版本创建。
     pub async fn list_process_versions(
         &self,
         definition_id: i32,
@@ -335,7 +335,7 @@ impl BpmService {
     }
 
     /// 获取模板列表（分页）
-    /// 查询 category = __TEMPLATE__ 的记录；批次 342 v11 复审 P2 修复：删除未使用的 category 二次筛选字段（TemplateQuery.category），；模板子分类功能未实现，按规则 0 删除占位符字段
+    /// 查询 category = __TEMPLATE__ 的记录；  复审 P2 修复：删除未使用的 category 二次筛选字段（TemplateQuery.category），；模板子分类功能未实现，按规则 0 删除占位符字段
     pub async fn list_templates(
         &self,
         query: TemplateQuery,
@@ -355,7 +355,7 @@ impl BpmService {
     }
 
     /// 从模板创建流程定义
-    /// 批次 199 P1-6 修复：原签名仅接收 template_id，handler 传入的请求体被完全丢弃，；客户端无法自定义新流程定义的字段。现扩展为接收 req 参数，客户端字段优先，；未提供时回退到模板字段，再回退到默认值。
+    ///  P1-6 修复：原签名仅接收 template_id，handler 传入的请求体被完全丢弃，；客户端无法自定义新流程定义的字段。现扩展为接收 req 参数，客户端字段优先，；未提供时回退到模板字段，再回退到默认值。
     pub async fn create_from_template(
         &self,
         template_id: i32,

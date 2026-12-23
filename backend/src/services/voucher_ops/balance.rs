@@ -1,6 +1,6 @@
 //! 凭证服务-科目余额子模块（voucher_ops/balance）
 //!
-//! 批次 488 D10-2a 拆分：从原 `voucher_service.rs` L88-97 + L720-1045 迁移。
+//!  D10-2a 拆分：从原 `voucher_service.rs` L88-97 + L720-1045 迁移。
 //! 包含 BalanceUpdateContext 内部 struct + 12 个余额更新方法：
 //! - update_account_balances（pub(crate)，被 workflow::post 调用）
 //! - fetch_voucher_and_items / compute_period_from_date / fetch_subjects_for_items
@@ -11,8 +11,8 @@
 //! 业务规则：
 //! - 期末余额按会计制度计算（借方科目：期初借+本期借-本期贷；贷方科目反之）
 //! - 余额为正记同向，为负记反向
-//! - v11 批次 37 修复：批量查询科目避免 N+1
-//! - v16 批次 45 修复：批量 lock 查询现有余额避免 N+1
+//! -   修复：批量查询科目避免 N+1
+//! -   修复：批量 lock 查询现有余额避免 N+1
 
 use chrono::Datelike;
 use sea_orm::{
@@ -147,7 +147,7 @@ impl VoucherService {
         format!("{:04}-{:02}", voucher_date.year(), voucher_date.month())
     }
 
-    /// 批量查询分录涉及的所有科目（v11 批次 37 修复：避免循环内逐个查询 N+1）
+    /// 批量查询分录涉及的所有科目（  修复：避免循环内逐个查询 N+1）
     async fn fetch_subjects_for_items(
         items: &[voucher_item::Model],
         txn: &sea_orm::DatabaseTransaction,
@@ -167,7 +167,7 @@ impl VoucherService {
         Ok(subjects)
     }
 
-    /// 按科目聚合借贷发生额（v11 批次 37 修复：构建 code→Model 引用映射复用批量结果）
+    /// 按科目聚合借贷发生额（  修复：构建 code→Model 引用映射复用批量结果）
     fn aggregate_balance_by_subject(
         items: &[voucher_item::Model],
         subjects: &[account_subject::Model],
@@ -183,7 +183,7 @@ impl VoucherService {
             let subject_code = &item.subject_code;
             let subject = subject_by_code
                 .get(subject_code.as_str())
-                // 批次 102 v6 P3-4 修复：科目不存在属于资源未找到，应为 not_found 而非 bad_request
+                //  v6 P3-4 修复：科目不存在属于资源未找到，应为 not_found 而非 bad_request
                 .ok_or_else(|| AppError::not_found(format!("科目不存在：{}", subject_code)))?;
 
             let entry = balance_map
@@ -201,7 +201,7 @@ impl VoucherService {
         Ok(balance_map)
     }
 
-    /// 批量锁定查询现有余额记录（v16 批次 45 修复：避免循环内逐个 lock 查询 N+1）
+    /// 批量锁定查询现有余额记录（  修复：避免循环内逐个 lock 查询 N+1）
     async fn fetch_existing_balances(
         subject_ids: &[i32],
         period: &str,
@@ -236,7 +236,7 @@ impl VoucherService {
             balance_map,
             existing_balances,
         } = ctx;
-        // v11 批次 37 修复：构建 id→Model 引用映射，供更新循环复用
+        //   修复：构建 id→Model 引用映射，供更新循环复用
         let subject_by_id: HashMap<i32, &account_subject::Model> =
             subjects.iter().map(|s| (s.id, s)).collect();
         let mut balance_record_map: HashMap<i32, account_balance::Model> = existing_balances
@@ -271,7 +271,7 @@ impl VoucherService {
             // 复用批量查询结果获取科目信息以确定余额方向，避免 N+1
             let subject = subject_by_id
                 .get(&subject_id)
-                // 批次 102 v6 P3-4 修复：科目不存在属于资源未找到，应为 not_found
+                //  v6 P3-4 修复：科目不存在属于资源未找到，应为 not_found
                 .ok_or_else(|| AppError::not_found(format!("科目不存在：{}", subject_id)))?;
             // 默认值与写入词表同源（DDL 默认 debit）
             let balance_direction = subject
@@ -279,7 +279,7 @@ impl VoucherService {
                 .as_deref()
                 .unwrap_or(subject_status::DIRECTION_DEBIT);
 
-            // v16 批次 45 修复：从批量查询结果获取余额记录（带行锁）
+            //   修复：从批量查询结果获取余额记录（带行锁）
             if let Some(balance) = balance_record_map.remove(&subject_id) {
                 Self::update_existing_balance(
                     balance,
@@ -332,7 +332,7 @@ impl VoucherService {
             txn,
             "auto_audit",
             active_model,
-            // 批次 94 P2-10：原 Some(0) 占位符改为真实操作人 user_id
+            //  P2-10：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;

@@ -19,9 +19,20 @@ inputs:
     required: false
     default: 'true'
   mem_per_unit_gb:
-    description: '每个并行编译单元的内存峰值估值(GB)。测试编译峰值高于普通构建：预编译 job 传 7（16GB→1 安全），普通 job 默认 5（16GB→2）'
+    description: '每个并行编译单元的内存峰值估值(GB)。普通 dev 编译 5；thin LTO 链接阶段峰值远高于 dev，用 7'
     required: false
     default: '5'
+  max_jobs:
+    description: '并行度硬上限。thin LTO release 构建实测 4 路同时链接会导致换页 thrashing + runner 失联（22min→54min 失败），限 2 或 3 路；dev 编译留空用探测值'
+    required: false
+    default: ''
+outputs:
+  cargo_jobs:
+    description: '探测出的 cargo 并行度（调用方用 env CARGO_BUILD_JOBS 显式引入）'
+    value: ${{ steps.mem-probe.outputs.cargo_jobs }}
+  swap_effective_gb:
+    description: '折算计入的 swap 容量（诊断用）'
+    value: ${{ steps.mem-probe.outputs.swap_effective_gb }}
 runs:
   using: composite
   steps:
@@ -91,10 +102,14 @@ runs:
       #   系数 5GB/单元的依据：实测 ubuntu-latest(16GB) 3 路并行编译触发 OOM(exit 143)，
       #   2 路安全(原 CARGO_BUILD_JOBS=2 跑通)；13.9GB÷5≈2.78→2，恰好落在安全区间。
       #   大 runner(32GB+) 自动获得更高并行度，公式自适应。
-      # CPU 维度：总核数 - 1（留 1 核给系统 IO），不封顶
+      # CPU 维度：用满全部核数。GitHub runner 是无桌面的专用构建机，系统稳态开销
+      #   远低于桌面环境；cargo 自身默认就是全核并行（不设 CARGO_BUILD_JOBS 时），
+      #   原先"留 1 核给系统 IO"是桌面机假设，在 runner 上白丢 25%（4核→3核）。
+      #   稳态 IO 由 swap 溢出缓冲（内存维度公式已计），不需要静态留核。
       # 取两者较小值 = 不 OOM 且不超 CPU 的最大并行度
       env:
         MEM_PER_UNIT_GB: ${{ inputs.mem_per_unit_gb }}
+        MAX_JOBS: ${{ inputs.max_jobs }}
       run: |
         set -eu
         # 入参面校验：每单元内存峰值只认调用方实际在用的两档，其余一律点名拒绝
@@ -107,20 +122,38 @@ runs:
             exit 1
             ;;
         esac
+        # 并行度硬上限：thin LTO release 构建可传 2 或 3（4 路同时链接实测 thrashing + runner 失联）；
+        # dev 编译留空走探测值（4 路全核，clippy 实测提速 28min→18min）。
+        case "${MAX_JOBS:-}" in
+          '') MAX_JOBS_NUM=0 ;;
+          2|3) MAX_JOBS_NUM=${MAX_JOBS} ;;
+          *) echo "::error::max_jobs 只接受空、2 或 3（实得 '${MAX_JOBS}'）" >&2; exit 1 ;;
+        esac
         MEM_TOTAL_KB=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
         MEM_AVAIL_KB=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+        # swap 是编译尖峰的缓冲垫：thin LTO 的内存峰值是短时尖峰而非稳态，
+        # 物理内存不够时溢出到 swap 可避免 OOM（swap 只在尖峰时被触及，稳态仍走物理内存，
+        # 性能损失有限）。按 50% 折算计入可用内存——swap 比物理内存慢一个数量级，
+        # 全额计入会把稳态也推到 swap 上、整体变慢，折半是"吸收尖峰不拖慢稳态"的平衡点。
+        SWAP_TOTAL_KB=$(awk '/^SwapTotal:/{print $2}' /proc/meminfo)
+        SWAP_FREE_KB=$(awk '/^SwapFree:/{print $2}' /proc/meminfo)
         CPU_CORES=$(nproc)
 
         MEM_TOTAL_GB=$(awk "BEGIN{printf \"%.1f\", ${MEM_TOTAL_KB}/1024/1024}")
         MEM_AVAIL_GB=$(awk "BEGIN{printf \"%.1f\", ${MEM_AVAIL_KB}/1024/1024}")
+        SWAP_EFFECTIVE_GB=$(awk "BEGIN{printf \"%.1f\", ${SWAP_FREE_KB}/1024/1024*0.5}")
 
         # 预留 1.5GB 给系统/服务，剩余按每单元峰值算最大可并行单元数（不设上限）
         # 系数由调用方传入：普通 job 默认 5GB，测试预编译 job 传 7GB（测试二进制编译峰值更高）
-        USABLE_GB=$(awk "BEGIN{mx=${MEM_AVAIL_KB}/1024/1024 - 1.5; if(mx<1) mx=1; printf \"%.1f\", mx}")
+        # 内存池 = 物理可用 + 50% swap：编译 job 均已启用 16GB swap（ci-cd.yml），
+        # 16GB runner 实测 (15.6-1.5+8)/7≈3 路、/5≈4 路。CPU 维度用满核（4 核 runner → 4 路）：
+        # test-artifacts 的 7GB/单元会压到 3 路，调用方在有 swap 的 runner 上传 5 档
+        # （4×5=20GB ≈ 池 22GB，稳态仍在物理内存，尖峰落 swap 由缓冲垫吸收）。
+        USABLE_GB=$(awk "BEGIN{mx=${MEM_AVAIL_KB}/1024/1024 + ${SWAP_EFFECTIVE_GB} - 1.5; if(mx<1) mx=1; printf \"%.1f\", mx}")
         MEM_JOBS=$(awk "BEGIN{j=int(${USABLE_GB}/${MEM_UNIT_GB}); if(j<1) j=1; print j}")
 
-        # CPU 维度：留 1 核给系统 IO，不封顶（runner 有多少核用多少）
-        CPU_JOBS=$(( CPU_CORES > 1 ? CPU_CORES - 1 : 1 ))
+        # CPU 维度：用满全部核数（runner 是专用构建机，无桌面开销；cargo 默认即全核）
+        CPU_JOBS=${CPU_CORES}
 
         # 取两者较小值 = 不 OOM 且不超 CPU 的最大并行度
         if [ "$MEM_JOBS" -le "$CPU_JOBS" ]; then
@@ -128,15 +161,20 @@ runs:
         else
           JOBS="$CPU_JOBS"
         fi
+        # 硬上限覆盖（thin LTO release 构建用 2）：LTO 链接阶段内存峰值是稳态而非尖峰，
+        # swap 缓冲垫吸收不了 4 路同时链接 → 换页 thrashing + runner 失联（实测 54min 失败）。
+        if [ "$MAX_JOBS_NUM" -gt 0 ] && [ "$JOBS" -gt "$MAX_JOBS_NUM" ]; then
+          JOBS="$MAX_JOBS_NUM"
+        fi
 
-        echo "::notice::内存 总=${MEM_TOTAL_GB}GB 可用=${MEM_AVAIL_GB}GB CPU=${CPU_CORES}核 → cargo 最大并行度=${JOBS}（内存维度=${MEM_JOBS}@${MEM_UNIT_GB}GB/单元 CPU维度=${CPU_JOBS}，均未封顶）"
+        echo "::notice::内存 总=${MEM_TOTAL_GB}GB 可用=${MEM_AVAIL_GB}GB swap计入=${SWAP_EFFECTIVE_GB}GB(50%折算) CPU=${CPU_CORES}核 → cargo 最大并行度=${JOBS}（内存维度=${MEM_JOBS}@${MEM_UNIT_GB}GB/单元 CPU维度=${CPU_JOBS}，均未封顶）"
 
-        # 向后续步骤传环境变量是 composite action 的唯一通道，本位点的 zizmor github-env
-        # 告警已在 .github/zizmor.yml 按行号登记豁免，理由与检测力自证见该文件与
-        # scripts/ci/check-zizmor-ignore-drift.mjs。
-        echo "CARGO_BUILD_JOBS=${JOBS}" >> "$GITHUB_ENV"
-        echo "CARGO_JOBS=${JOBS}" >> "$GITHUB_ENV"
+        # 并行度只通过 $GITHUB_OUTPUT 输出（zizmor 对 output 的非字面量写入不报，
+        # 因为它是显式的 action 契约而非隐式污染 job 环境）。调用方在编译步骤用
+        # env 显式引入 CARGO_BUILD_JOBS，值取本步骤 id 的 cargo_jobs 输出。
+        # 注意：注释里不要写完整的表达式定界符——GitHub 模板引擎连注释也会解析。
         echo "mem_total_gb=${MEM_TOTAL_GB}" >> "$GITHUB_OUTPUT"
         echo "mem_avail_gb=${MEM_AVAIL_GB}" >> "$GITHUB_OUTPUT"
+        echo "swap_effective_gb=${SWAP_EFFECTIVE_GB}" >> "$GITHUB_OUTPUT"
         echo "cargo_jobs=${JOBS}" >> "$GITHUB_OUTPUT"
       id: mem-probe

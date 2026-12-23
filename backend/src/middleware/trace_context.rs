@@ -370,12 +370,12 @@ async fn normalize_extractor_rejection(
 ///   （见 [`normalize_extractor_rejection`]，这是本层除 panic 外的第二个
 ///   **失败形状收口**职责：422/400/415 纯文本 → 400 + `VALIDATION_ERROR` 信封）。
 ///
-/// 为什么收口在本层（洋葱顺序证据，`bootstrap/middleware_bootstrap.rs:71-74`）：
+/// 为什么收口在本层（洋葱顺序证据，`bootstrap/middleware_bootstrap.rs`）：
 /// 提取器拒绝发生在 handler 调用点——比全部中间件层都靠内，因此任何响应回廊
 /// 都必然穿过本层；而本层紧贴 `trace_context` 内侧，`TRACE_ID` task-local 已绑定，
 /// 构造的信封 trace_id 与请求 trace 严格同源。同时本层由
 /// `apply_trace_and_panic_capture` 在完整模式与 Setup 模式**两条链共用**
-/// （middleware_bootstrap.rs:173-177, 363），单点改动即全站生效，无需碰 routes/handlers。
+/// （middleware_bootstrap.rs, 363），单点改动即全站生效，无需碰 routes/handlers。
 ///
 /// 挂载位置见 `bootstrap::middleware_bootstrap::apply_trace_and_panic_capture`。
 pub async fn catch_panic_middleware(request: Request<Body>, next: Next) -> Response {

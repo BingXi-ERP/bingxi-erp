@@ -1,6 +1,6 @@
 <!--
   SchedulingMachineConflict.vue - 排产主页冲突侧栏
-  任务编号: P14 批 2 I-3 第 2 批（拆分原 scheduling/index.vue）
+  任务编号: P14 批 2 I-3 （拆分原 scheduling/index.vue）
 -->
 <template>
   <el-card shadow="hover" class="conflict-card">

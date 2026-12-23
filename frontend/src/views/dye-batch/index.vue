@@ -384,7 +384,7 @@ const queryParams = reactive({
   status: '',
 });
 
-// 批次 271：接入 useTableApi，消除手写 page/pageSize/total/loading + getList 重复
+// ：接入 useTableApi，消除手写 page/pageSize/total/loading + getList 重复
 // useTableApi 自动管理分页状态、loading、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: dyeBatchList,
@@ -448,7 +448,7 @@ const formRules = {
   ],
 };
 
-// 批次 271：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 // useTableApi 自动 watch page/pageSize 变化触发重载，无需手动 getList
 const syncQueryParams = () => {
   setQueryParam('color_no', queryParams.color_no || undefined);
@@ -519,7 +519,7 @@ const fillFormFromRow = (row: DyeBatch) => {
   });
 };
 
-// 查看（v14 P0-3 修复：实现只读查看功能，原 handler 为空导致业务失效）
+// 查看（ P0-3 修复：实现只读查看功能，原 handler 为空导致业务失效）
 const handleView = (row: DyeBatch) => {
   dialogTitle.value = t('dyeBatch.index.titleView');
   isView.value = true;
@@ -655,7 +655,7 @@ const formatDecimal = (value: string | null): string =>
 
 const hasLoaded = createLazyLoader();
 
-// 批次 271：useTableApi 构造时自动初始加载，无需 onMounted 调用 getList
+// ：useTableApi 构造时自动初始加载，无需 onMounted 调用 getList
 onMounted(() => {
   loadIfNot('greigeFabrics', getGreigeFabrics, hasLoaded);
 });

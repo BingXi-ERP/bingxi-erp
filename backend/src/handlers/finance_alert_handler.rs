@@ -1,4 +1,4 @@
-//! 财务预警 Handler（V15 P0-B04 Batch 481 创建）
+//! 财务预警 Handler（V15 P0-B04  创建）
 //!
 //! 实现 7 个 HTTP 端点：
 //!   - POST   /trigger-scan            触发扫描生成预警

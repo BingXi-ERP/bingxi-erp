@@ -334,7 +334,7 @@ impl DocumentNumberGenerator {
     {
         for attempt in 1..=NO_INSERT_MAX_RETRY {
             // SeaORM 对已开启事务的 begin() 发 SAVEPOINT，commit/rollback
-            // 对应 RELEASE/ROLLBACK TO（见 sea-orm 2.0.2 transaction.rs:147
+            // 对应 RELEASE/ROLLBACK TO（见 sea-orm 2.0.2 transaction.rs
             // 与 sqlx-postgres 0.9 transaction.rs begin_ansi_transaction_sql）
             let sp = txn
                 .begin()
@@ -966,7 +966,7 @@ pub async fn is_document_no_taken<C: ConnectionTrait>(
             .is_some(),
         // —— 自动取号且列带 UNIQUE 的表（必须登记进占用探测，否则撞号）——
         // 仓库编码（warehouses.warehouse_code UNIQUE：
-        // migration/src/domain/system/m0001_initial_schema.rs:281；
+        // migration/src/domain/system/m0001_initial_schema.rs；
         // 取号方 services/warehouse_service.rs，人工传入码原样保留）
         "warehouse" => warehouse::Entity::find()
             .filter(warehouse::Column::WarehouseCode.eq(no))

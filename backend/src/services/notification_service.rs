@@ -17,7 +17,7 @@ use crate::models::notification_setting::{self, Entity as NotificationSettingEnt
 use crate::utils::error::AppError;
 use crate::websocket::notifications::{NotificationPayload, get_notification_broadcaster};
 
-/// 将数据库 notification::Model 转为 WebSocket 推送载荷（批次 24 v6 P0-2 修复：通知创建后实时推送至在线 ws 客户端）
+/// 将数据库 notification::Model 转为 WebSocket 推送载荷（ v6 P0-2 修复：通知创建后实时推送至在线 ws 客户端）
 pub fn build_payload_from_notification(n: &notification::Model) -> NotificationPayload {
     let priority_value = match n.priority {
         NotificationPriority::Low => 1,
@@ -137,7 +137,7 @@ impl NotificationService {
 
         let notification = active_model.insert(&*self.db).await?;
 
-        // 批次 24 v6 P0-2 修复：通知创建后实时推送至在线 ws 客户端
+        //  v6 P0-2 修复：通知创建后实时推送至在线 ws 客户端
         // 广播失败不影响通知创建本身（如所有订阅者已掉线，broadcast 返回 SendError，忽略即可）
         let payload = build_payload_from_notification(&notification);
         get_notification_broadcaster()
@@ -366,7 +366,7 @@ impl NotificationService {
             };
             let notification = active_model.insert(self.db.as_ref()).await?;
 
-            // 批次 24 v6 P0-2 修复：每条通知创建后实时推送至在线 ws 客户端
+            //  v6 P0-2 修复：每条通知创建后实时推送至在线 ws 客户端
             let payload = build_payload_from_notification(&notification);
             get_notification_broadcaster()
                 .broadcast_notification(notification.user_id as i64, &payload);
@@ -462,7 +462,7 @@ impl NotificationService {
         if notification_ids.is_empty() {
             return Ok(0);
         }
-        // v11 批次 37 修复：用 update_many 批量更新，避免循环内逐个 find_by_id + update（N+1）
+        //   修复：用 update_many 批量更新，避免循环内逐个 find_by_id + update（N+1）
         // 参考 mark_all_as_read 的批量模式，增加 Id.is_in 过滤指定通知
         let now = Utc::now();
         let result = notification::Entity::update_many()

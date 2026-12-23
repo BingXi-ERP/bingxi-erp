@@ -148,7 +148,7 @@ const { t } = useI18n({ useScope: 'global' });
 const props = defineProps<{
   // 对话框可见性
   visible: boolean;
-  // 表单实例（批次 281：改为可选，通过 v-model:formRef 双向同步）
+  // 表单实例（：改为可选，通过 v-model:formRef 双向同步）
   formRef?: FormInstance | undefined;
   // 表单数据（由父组件管理，子组件通过 emit 回写）
   form?: Partial<ApiEndpoint>;
@@ -166,7 +166,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:visible': [v: boolean];
-  // 批次 281：通过 emit 通知父组件 formRef 变化（替代原 props.formRef.value 写回）
+  // ：通过 emit 通知父组件 formRef 变化（替代原 props.formRef.value 写回）
   'update:formRef': [value: FormInstance | undefined];
   'update:authorizationText': [v: string];
   'update:requestSchemaText': [v: string];
@@ -210,7 +210,7 @@ watch(
   { deep: true }
 );
 
-// 批次 281：将 el-form 的 ref 实例通过 emit 通知父组件（替代原 props.formRef.value 写回）
+// ：将 el-form 的 ref 实例通过 emit 通知父组件（替代原 props.formRef.value 写回）
 const formRefValue = ref<FormInstance | undefined>(undefined);
 watch(
   formRefValue,

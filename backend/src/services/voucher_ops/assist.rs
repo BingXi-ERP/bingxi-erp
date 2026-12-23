@@ -1,6 +1,6 @@
 //! 凭证服务-辅助核算记录子模块（voucher_ops/assist）
 //!
-//! 批次 488 D10-2a 拆分：从原 `voucher_service.rs` L98-113 + L1052-1255 迁移。
+//!  D10-2a 拆分：从原 `voucher_service.rs` L98-113 + L1052-1255 迁移。
 //! 包含 AssistRecordContext 内部 struct + 11 个辅助核算方法：
 //! - write_assist_accounting_records_txn（pub(crate)，被 workflow::post 调用）
 //! - lookup_voucher / lookup_voucher_items / build_subject_id_map
@@ -11,7 +11,7 @@
 //! 业务规则：
 //! - 仅对包含辅助核算维度（客户/供应商/批次/色号/缸号/等级/车间等）的分录写入
 //! - 五维 ID 格式：BATCH:{}|COLOR:{}|DYE_LOT:{}|GRADE:{}|WORKSHOP:{}
-//! - F-P1-3 修复（批次 359 v13 复审）：原实现仅更新 account_balance 未写入辅助核算记录
+//! - F-P1-3 修复（  复审）：原实现仅更新 account_balance 未写入辅助核算记录
 
 use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter};
 use tracing::info;
@@ -42,7 +42,7 @@ pub(super) struct AssistRecordContext<'a> {
 }
 
 impl VoucherService {
-    /// F-P1-3 修复（批次 359 v13 复审）：凭证过账时写入辅助核算记录
+    /// F-P1-3 修复（  复审）：凭证过账时写入辅助核算记录
     /// 遍历凭证分录，对包含辅助核算维度（客户/供应商/批次/色号/缸号/等级/车间等）；的分录生成 `assist_accounting_record` 记录，便于辅助核算明细账与汇总表查询。；原实现仅更新 `account_balance` 表，未写入辅助核算记录，导致辅助核算报表无数据。
     pub(crate) async fn write_assist_accounting_records_txn(
         &self,

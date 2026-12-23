@@ -1,4 +1,4 @@
-//! P0-T02 销售发货全流程集成测试（V15 Batch 487）
+//! P0-T02 销售发货全流程集成测试（V15 ）
 //!
 //! 覆盖：状态常量值 + 纯函数 validate_dye_lot_consistency + DB 异常路径
 //! SalesService 构造依赖 SearchSyncer（ES 同步器），集成测试仅覆盖纯函数 + 状态常量，

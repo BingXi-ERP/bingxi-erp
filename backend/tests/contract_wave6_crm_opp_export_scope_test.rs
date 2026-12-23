@@ -210,7 +210,7 @@ async fn insert_opp(
 /// - id=3/4：owner B（USER_B）——OPP B 前缀。
 /// 前置父行（裁定 R1）：users 50/60（部门触发器 + 归属语义）、customers 1..4
 /// （crm_opportunity.customer_id 真外键 fk_crm_opportunity_customer）。
-/// roles 不再插：id=1 code='admin' 为 is_admin_role 判定源（admin_checker.rs:86-87），
+/// roles 不再插：id=1 code='admin' 为 is_admin_role 判定源（admin_checker.rs），
 /// id=2 为 data_permissions 外键父行——均为迁移种子参照表行。
 async fn seeded_db(permissions: Option<&str>) -> Arc<sea_orm::DatabaseConnection> {
     let db = test_common::setup_test_db().await;

@@ -166,7 +166,7 @@ pub async fn batch_delete_products(
 ) -> Result<Json<ApiResponse<BatchResponse<()>>>, AppError> {
     // P2 2-9 修复：DTO 长度校验，拒绝超过 500 条的批量请求
     payload.validate()?;
-    // P1 2-1/2-2 修复（批次 64）：批量删除显式校验 products:delete 权限
+    // P1 2-1/2-2 修复（）：批量删除显式校验 products:delete 权限
     // 原实现路由用 POST /products/batch/delete，permission 中间件按 POST→create 映射，
     // 持 products:create 权限即可批量删除，越权删除漏洞。
     // 修复：handler 内显式校验 products:delete 权限（已有 auth 参数）。

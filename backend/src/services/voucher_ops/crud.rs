@@ -1,6 +1,6 @@
 //! 凭证服务-CRUD 子模块（voucher_ops/crud）
 //!
-//! 批次 488 D10-2a 拆分：从原 `voucher_service.rs` L124-350 + L480-522 + L1258-1288 迁移。
+//!  D10-2a 拆分：从原 `voucher_service.rs` L124-350 + L480-522 + L1258-1288 迁移。
 //! 包含 11 个 CRUD 方法：
 //! - create / create_and_post（公开 API）
 //! - validate_voucher_create_req / precheck_subjects_exist_txn / insert_voucher_items_txn（create 的私有拆分）
@@ -26,7 +26,7 @@ use tracing::{info, warn};
 
 use crate::models::voucher_item as vi;
 use crate::models::{account_subject, voucher, voucher_item};
-// 批次 212 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
@@ -421,7 +421,7 @@ impl VoucherService {
 
         let total = query.clone().count(&*self.db).await?;
         let page = params.page.unwrap_or(1);
-        let page_size = params.page_size.unwrap_or(20).clamp(1, 100); // v10 P1-1 修复：page_size clamp(1,100) 防 DoS
+        let page_size = params.page_size.unwrap_or(20).clamp(1, 100); //  P1-1 修复：page_size clamp(1,100) 防 DoS
         let vouchers = query
             .order_by(voucher::Column::VoucherDate, Order::Desc)
             .offset(page.saturating_sub(1) * page_size)
@@ -647,11 +647,11 @@ impl VoucherService {
     }
 
     /// 删除凭证
-    // 批次 93 P1-3 修复：补 user_id 参数 + txn + lock_exclusive + 审计日志
+    //  P1-3 修复：补 user_id 参数 + txn + lock_exclusive + 审计日志
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         info!("删除凭证 ID: {}", id);
 
-        // 批次 93 P1-3 修复：状态门 + delete 移入同一事务，补 lock_exclusive 串行化并发
+        //  P1-3 修复：状态门 + delete 移入同一事务，补 lock_exclusive 串行化并发
         // 原实现 get_by_id 在 self.db → 状态门 → delete 在 self.db，
         // 状态门与 delete 跨事务边界，并发 delete + submit 会竞态绕过 draft 状态门控。
         let txn = (*self.db).begin().await?;
@@ -708,7 +708,7 @@ impl VoucherService {
         Ok(())
     }
 
-    /// 返回系统支持的凭证类型列表（v11 批次 155 P2-C：从 handler 下沉到 service 静态配置化）
+    /// 返回系统支持的凭证类型列表（  P2-C：从 handler 下沉到 service 静态配置化）
     pub fn available_voucher_types() -> Vec<VoucherTypeDefinition> {
         vec![
             VoucherTypeDefinition::new("记", "记账凭证"),

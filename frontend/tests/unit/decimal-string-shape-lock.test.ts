@@ -36,6 +36,9 @@ function feSrc(rel: string): string {
   return readRepoSource(path.join(FRONTEND_ROOT, 'src/api', rel));
 }
 function beSrc(rel: string): string {
+  if (rel.startsWith('models/')) {
+    return readRepoSource(path.join(REPO_ROOT, 'backend/models/src', rel.slice('models/'.length)));
+  }
   return readRepoSource(path.join(REPO_ROOT, 'backend/src', rel));
 }
 

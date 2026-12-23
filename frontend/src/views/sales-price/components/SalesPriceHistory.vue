@@ -1,6 +1,6 @@
 <!--
   SalesPriceHistory.vue - 销售价格历史记录对话框
-  拆分自 sales-price/index.vue（P14 批 2 I-3 第 3 批）
+  拆分自 sales-price/index.vue（P14 批 2 I-3 ）
   行为完全保持一致（仅结构重构）
 -->
 <template>

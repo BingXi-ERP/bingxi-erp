@@ -1,6 +1,6 @@
 <!--
   Dashboard.vue - 仪表盘（拆分重构版）
-  任务编号: P14 批 2 I-3 第 6 批
+  任务编号: P14 批 2 I-3 
   拆分：549 行 → ~100 行 + 4 子组件 + 1 composable + 1 工具
   行为完全保持一致（仅结构重构）
   注：路由直接引用 views/Dashboard.vue，组件放在子目录 dashboard/

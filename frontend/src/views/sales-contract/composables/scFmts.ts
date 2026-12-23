@@ -1,6 +1,6 @@
 /**
  * scFmts.ts - 销售合同格式化工具
- * 任务编号: P14 批 2 I-3 第 1 批（拆分原 sales-contract/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 sales-contract/index.vue）
  * 提供状态标签/类型映射/货币格式化等纯函数
  *
  * 状态映射不在本文件维护：词表与配色统一出自 utils/sales-contract-status.ts

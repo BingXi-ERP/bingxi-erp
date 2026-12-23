@@ -3,7 +3,7 @@ import type { ApiResponse } from '@/types/api';
 
 /**
  * 报表模板实体——出参键名逐字段对齐后端
- * `backend/src/models/report_template.rs`（handler 直接 `serde_json::to_value(Model)`）。
+ * `backend/models/src/report_template.rs`（handler 直接 `serde_json::to_value(Model)`）。
  * 后端所有字段均序列化（Option 出 null），故可空性严格照实体列：NOT NULL 列不标 `?`。
  * 注意：后端列表查询是 `Entity::find()` 直出 Model，未做 JOIN，故不返回 `created_by_name`
  * （该键在前端曾长期存在但后端从不出参，已删除，列为需要后端 JOIN 的已知缺口）。
@@ -82,7 +82,7 @@ export interface ReportTemplateExportPayload {
 }
 
 /**
- * 导出结果——`report_enhanced_handler.rs:488-495` 返回的是 JSON 信封，不是二进制流：
+ * 导出结果——`report_enhanced_handler.rs` 返回的是 JSON 信封，不是二进制流：
  * `content` 是 base64 编码的文件内容，需前端解码后落盘。
  */
 export interface ReportTemplateExportResult {
@@ -95,7 +95,7 @@ export interface ReportTemplateExportResult {
 }
 
 /**
- * 预览结果——`report_enhanced_handler.rs:512-518` json! 顶层键：
+ * 预览结果——`report_enhanced_handler.rs` json! 顶层键：
  * `columns` 为表头名数组（Vec<String>），`data` 为行数组（每行 Vec<String>）。
  */
 export interface ReportTemplatePreviewResult {

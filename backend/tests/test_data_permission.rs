@@ -152,7 +152,7 @@ fn test_data_scope_as_str() {
 // `contract_wave6_crm_pool_owner_test.rs` 承担——本节不构成两条口径的端到端验证，
 // 不得据本节宣称已端到端。
 
-/// 读门 `check_resource_owner` 三档 + 边界，逐分支对照实现（data_scope.rs:155-177）：
+/// 读门 `check_resource_owner` 三档 + 边界，逐分支对照实现（data_scope.rs）：
 /// - `All` 恒真（可见性语义，与写门分家，:161）；
 /// - `Dept` 判据 = 资源部门 ∈ 可见部门集合；**owner=本人但部门列 None 也拒**
 ///   （:164-167，Dept 读门无"本人行豁免"支，与写门 :203-205 刻意不对称，如实钉死）；
@@ -203,8 +203,8 @@ fn check_resource_owner_read_gate_matches_impl() {
 }
 
 /// 词表同源锁：`data_permissions.scope_type` 的**存储词表**（服务侧大写常量，
-/// `services/data_permission_service.rs:19-31`）必须能被
-/// `DataScope::parse_scope`（`utils/data_scope.rs:29-35`，大小写不敏感、未知值
+/// `services/data_permission_service.rs`）必须能被
+/// `DataScope::parse_scope`（`utils/data_scope.rs`，大小写不敏感、未知值
 /// fail-closed 回退 Self_）正确解析；`CUSTOM` 现实现回退 Self_，本条**如实钉现状**，
 /// 不预先放宽；若该档位将来要改为独立语义，本条变红即为口径变更的显式触发点。
 #[test]

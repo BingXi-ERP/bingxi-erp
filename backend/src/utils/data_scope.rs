@@ -1,4 +1,4 @@
-// V15 P0-S01 修复：行级数据权限工具模块
+// V15  修复：行级数据权限工具模块
 //
 // 提供 apply_data_scope 工具函数，在 service 查询入口注入行级过滤条件。
 // 数据范围三级模型：
@@ -242,7 +242,7 @@ pub fn check_resource_write_owner(
 ///
 /// 存在意义：公海放行与 DB 层 RLS 的组合形态必须逐表拍板，不能靠函数隐含。
 /// DB 层 RLS 的公海分支本来就是**独立的 OR 支**（`lead_status='pool'` /
-/// `owner_id=0`，migration `domain/rls_dept/mod.rs:146-159`、`:195-207`），
+/// `owner_id=0`，migration `domain/rls_dept/mod.rs`、`:195-207`），
 /// 应用层若把公海条件 AND 进归属条件，只会遮蔽 DB 本可放行的行（收窄可见集），
 /// 永远不会放大 DB 边界——因此 `Open` 不是放松权限，而是与 DB 同源纠偏。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -298,7 +298,7 @@ where
 /// `PoolVisibility` **显式传入**，函数本身不再隐含公海语义：
 /// - [`PoolVisibility::Open`]（crm_lead 调用点）：
 ///   `归属条件 OR 公海条件`——公海行可见性与归属条件相互独立，与 DB 层 RLS
-///   USING 的独立公海 OR 支同形态（`rls_dept/mod.rs:195-207`
+///   USING 的独立公海 OR 支同形态（`rls_dept/mod.rs`
 ///   `lead_status='pool'`、`:146-159` customers `owner_id=0`）。OR 组合不扩大
 ///   DB 边界（DB 层早已放行），只是应用层不再遮蔽本可放行的公海行；Dept 用户
 ///   领取公海行后 `lead_status` 变 `new`，独立 OR 支保证其仍可见。写侧越权门

@@ -1,4 +1,4 @@
-//! 打印 Handler 单元测试（批次 394 补测）
+//! 打印 Handler 单元测试（ 补测）
 //!
 //! 覆盖目标：
 //! - builtin_print_templates 静态模板列表（5 个测试）

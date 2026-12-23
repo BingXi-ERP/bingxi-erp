@@ -15,7 +15,7 @@ use tokio::sync::OnceCell;
 // =====================================================
 
 /// 内存速率限制器；设计 - 内部使用 `std::sync::Mutex<HashMap>`，所有访问通过 `try_lock` 避免锁中毒 - 锁失败时默认放行（fail-open），记录 warn 日志 - 单 mutex 替代 DashMap（分片锁），简化锁中毒防御路径 - 高频场景下性能足够：180
-/// req/min/user 是常见限流阈值；低危 #3 修复 原实现使用 DashMap 分片锁，理论上不存在 PoisonError 暴露 （DashMap API 不返回 Result），但 audit 报告建议显式 try_lock 防御极端 panic 场景。本实现满足该建议：锁不可用时放行而非 panic。
+/// req/min/user 是常见限流阈值；低危  修复 原实现使用 DashMap 分片锁，理论上不存在 PoisonError 暴露 （DashMap API 不返回 Result），但 audit 报告建议显式 try_lock 防御极端 panic 场景。本实现满足该建议：锁不可用时放行而非 panic。
 pub struct MemoryRateLimiter {
     storage: Arc<std::sync::Mutex<HashMap<String, RateLimitInfo>>>,
     max_requests: usize,
@@ -40,7 +40,7 @@ impl MemoryRateLimiter {
 
     /// 清理过期的记录；使用 `try_lock` 避免锁中毒（PoisonError）。如果锁不可用则跳过本次清理。
     pub fn cleanup(&self) {
-        // 低危 #3 修复：try_lock 防御锁中毒；失败时跳过清理（不影响主流程）
+        // 低危  修复：try_lock 防御锁中毒；失败时跳过清理（不影响主流程）
         let Ok(mut storage) = self.storage.try_lock() else {
             tracing::warn!("限流器存储锁不可用，跳过本次清理（fail-open）");
             return;
@@ -49,7 +49,7 @@ impl MemoryRateLimiter {
         storage.retain(|_, v| now < v.reset_at);
     }
 
-    /// 检查是否允许请求；低危 #3 修复 使用 `try_lock` 而非 `lock().unwrap()`： - 锁中毒（PoisonError）时不再 panic
+    /// 检查是否允许请求；低危  修复 使用 `try_lock` 而非 `lock().unwrap()`： - 锁中毒（PoisonError）时不再 panic
     /// - 极端情况下（panic 蔓延）默认放行（fail-open），不阻塞业务；返回 - `true`: 允许请求 - `false`: 拒绝请求（已达上限）
     pub fn check(&self, key: &str) -> bool {
         // 偶尔清理过期记录以防止内存泄漏
@@ -58,7 +58,7 @@ impl MemoryRateLimiter {
         }
 
         let now = Instant::now();
-        // 低危 #3 修复：try_lock 防御锁中毒；失败时 fail-open（放行）
+        // 低危  修复：try_lock 防御锁中毒；失败时 fail-open（放行）
         let Ok(mut storage) = self.storage.try_lock() else {
             tracing::warn!(
                 "限流器存储锁不可用（PoisonError 或争用），默认放行；key={}",
@@ -99,11 +99,11 @@ static AI_RATE_LIMITER: LazyLock<MemoryRateLimiter> =
     LazyLock::new(|| MemoryRateLimiter::new(10, Duration::from_secs(60)));
 
 // =====================================================
-// 分布式限流器（漏洞 #6 修复）
+// 分布式限流器（漏洞  修复）
 // =====================================================
 
 /// 分布式限流器后端（基于 Redis）；使用 `INCR` + `EXPIRE` 原子操作实现固定窗口限流： - 第一次请求：INCR 返回 1，EXPIRE 设置窗口 - 后续请求
-/// INCR 返回累加值 - 计数 > max_requests → 拒绝；优势： - 多实例共享计数（解决 #6 漏洞） - 失败时回退到内存限流（graceful degradation）
+/// INCR 返回累加值 - 计数 > max_requests → 拒绝；优势： - 多实例共享计数（解决  漏洞） - 失败时回退到内存限流（graceful degradation）
 static REDIS_RATE_LIMITER: OnceCell<Option<ConnectionManager>> = OnceCell::const_new();
 
 /// 初始化 Redis 分布式限流客户端；通过环境变量 `RATE_LIMIT_REDIS_URL` 或 `REDIS_URL` 启用； 未配置或连接失败时返回 `None`，调用方回退到内存限流。
@@ -116,7 +116,7 @@ async fn init_redis_rate_limiter() -> Option<ConnectionManager> {
     let url = match url {
         Some(u) => u,
         None => {
-            // L-42 修复（批次 371 v13 复审）：消除 silent default
+            // L-42 修复（  复审）：消除 silent default
             // 原实现使用 tracing::debug! 静默降级到内存限流，运维无感知。
             // 生产环境未配置 Redis → warn 提示（多实例部署下限流不共享是风险点）
             // 开发环境未配置 Redis → info（合理行为，使用内存限流）
@@ -220,8 +220,8 @@ pub async fn rate_limit_by_ip(
         return Ok(next.run(req).await);
     }
 
-    // P3 维度 12 修复（批次 87）：复用 audit_context::extract_client_ip helper 消除重复实现
-    // P2-12b 修复（批次 83 v1 复审）：三层降级全部失败时返回 400，避免 unknown_ip 聚合
+    // P3 维度 12 修复（）：复用 audit_context::extract_client_ip helper 消除重复实现
+    // P2-12b 修复（ v1 复审）：三层降级全部失败时返回 400，避免 unknown_ip 聚合
     let ip = {
         let extracted = crate::middleware::audit_context::extract_client_ip(&req);
         if extracted == "unknown" {
@@ -244,7 +244,7 @@ pub async fn rate_limit_by_ip(
 
     let rate_key = format!("rate:{}:{}", ip, user_id);
 
-    // 漏洞 #6 修复：分布式优先，失败回退内存
+    // 漏洞  修复：分布式优先，失败回退内存
     let allowed = check_rate_limit(&rate_key, 180, Duration::from_secs(60), &GLOBAL_LIMITER).await;
 
     if !allowed {
@@ -266,8 +266,8 @@ pub async fn anti_brute_force(req: Request<Body>, next: Next) -> Result<Response
         return Ok(next.run(req).await);
     }
 
-    // P3 维度 12 修复（批次 87）：复用 audit_context::extract_client_ip helper 消除重复实现
-    // P2-12b 修复（批次 83 v1 复审）：与 rate_limit_by_ip 对齐三级降级 + 400 兜底
+    // P3 维度 12 修复（）：复用 audit_context::extract_client_ip helper 消除重复实现
+    // P2-12b 修复（ v1 复审）：与 rate_limit_by_ip 对齐三级降级 + 400 兜底
     let ip = {
         let extracted = crate::middleware::audit_context::extract_client_ip(&req);
         if extracted == "unknown" {
@@ -282,7 +282,7 @@ pub async fn anti_brute_force(req: Request<Body>, next: Next) -> Result<Response
         }
     }?;
 
-    // 漏洞 #6 修复：分布式优先，失败回退内存
+    // 漏洞  修复：分布式优先，失败回退内存
     // 并发容量调整：key 改为 IP+用户名 双维度（bf:{ip}:{username}）。
     // 公司级部署（约百人）共享同一出口 IP，原 bf:{ip} 100次/5min 会在上班
     // 签到潮（全公司 5 分钟内集中登录）误伤正常用户。拆分维度后：

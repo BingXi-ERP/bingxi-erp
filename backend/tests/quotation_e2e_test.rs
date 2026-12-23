@@ -1,6 +1,6 @@
 //! 销售报价单业务测试
 //!
-//! V15 Batch 488 P1 修复（audit-report batch-06 §6.5 缺陷 3）：
+//! V15  P1 修复（audit-report batch-06 §6.5 缺陷 3）：
 //! - 原文件 9 个测试中 8 个为伪测试（仅断言本地常量字符串/数组）
 //! - 保留唯一真实测试：test_full_workflow_amount_tier_logic（验证 ApproverRole::from_amount）
 //! - 重命名为中文命名（项目规范），并补 DTO/状态机/单号格式的真实业务校验

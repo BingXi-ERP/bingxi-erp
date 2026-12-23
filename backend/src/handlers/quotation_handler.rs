@@ -1,6 +1,6 @@
 //! 销售报价单 Handler 层
 //!
-//! Week 2 任务 9：实现全部 16 个端点。
+//! Week 2 ：实现全部 16 个端点。
 //! 关联计划: 2026-06-16-sales-quotation-plan.md Task 9
 //! 创建时间: 2026-06-16
 
@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::product_color_price;
-// 批次 158 v11 真实接入：审批状态常量替代字符串字面量
+//   真实接入：审批状态常量替代字符串字面量
 use crate::models::quotation_create_dto::CreateQuotationDto;
 use crate::models::quotation_response_dto::{
     QuotationItemResponseDto, QuotationResponseDto, QuotationTermResponseDto,
@@ -596,7 +596,7 @@ pub async fn list_color_prices(
     Query(query): Query<ColorPriceListQuery>,
 ) -> Result<Json<ApiResponse<PaginatedResponse<product_color_price::Model>>>, AppError> {
     // 页码采用 1-based 约定，page_size clamp 防止 DoS
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 
     let mut q = product_color_price::Entity::find();
@@ -608,7 +608,7 @@ pub async fn list_color_prices(
     let paginator = q.paginate(&*state.db, page_size);
     let total = paginator.num_items().await?;
     // fetch_page 接收 0-based 页码，需将 1-based page 转换
-    // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+    //  P2-A 修复（v5 复审）：page clamp 防 DoS
     let items = paginator
         .fetch_page(page.clamp(1, 1000).saturating_sub(1))
         .await?;
@@ -705,7 +705,7 @@ impl From<ServiceError> for AppError {
             }
             ServiceError::Validation(msg) => AppError::validation_displayable(msg),
             ServiceError::Database(db_err) => AppError::database(db_err.to_string()),
-            // 批次 265：paginate_with_total 返回的 AppError 直接透传
+            // ：paginate_with_total 返回的 AppError 直接透传
             ServiceError::App(e) => e,
         }
     }

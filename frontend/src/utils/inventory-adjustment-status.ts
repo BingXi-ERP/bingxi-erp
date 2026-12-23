@@ -3,7 +3,7 @@ import { logger } from '@/utils/logger';
 /**
  * 库存调整单状态（inventory_adjustments.status）的单一映射源。
  *
- * 取值与后端 models/status/purchase_inventory.rs:124 `inventory_adjustment` 常量逐字一致（全小写）：
+ * 取值与后端 models/status/purchase_inventory.rs `inventory_adjustment` 常量逐字一致（全小写）：
  * 建单写 pending、审批通过写 approved（approve_adjustment）、驳回写 rejected（reject_adjustment）。
  * 词表里没有 submitted / completed，按它们筛选恒零命中、行内按钮恒不可达。
  *

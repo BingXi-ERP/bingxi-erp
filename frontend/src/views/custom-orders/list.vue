@@ -3,7 +3,7 @@
   - 筛选（客户/状态/关键词）
   - V2Table 表格 + 分页
   - 行操作：查看 / 跟踪 / 推进 / 取消
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div class="custom-order-list">
@@ -251,10 +251,10 @@ const router = useRouter();
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
-// 批次 94 P2-12 修复：获取用户 store 以读取当前登录用户 ID
+//  P2-12 修复：获取用户 store 以读取当前登录用户 ID
 const filters = ref({ status: '', keyword: '' });
 
-// 批次 274：接入 useTableApi，消除手写 orders/loading/pagination.total + loadData 重复
+// ：接入 useTableApi，消除手写 orders/loading/pagination.total + loadData 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: orders,
@@ -294,7 +294,7 @@ function formatAmount(val: number | string | null | undefined) {
   return Number(val).toFixed(2);
 }
 
-// 批次 274：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 // useTableApi 自动 watch page/pageSize 变化触发重载，无需手动 loadData
 function syncQueryParams() {
   setQueryParam('status', filters.value.status || undefined);
@@ -376,7 +376,7 @@ async function handleCancel(row: CustomOrderListItem) {
   }
 }
 
-// 批次 274：useTableApi 构造时自动初始加载，无需 onMounted 调用 loadData
+// ：useTableApi 构造时自动初始加载，无需 onMounted 调用 loadData
 </script>
 
 <style scoped>

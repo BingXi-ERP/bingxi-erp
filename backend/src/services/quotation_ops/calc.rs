@@ -73,7 +73,7 @@ impl QuotationService {
                 "有效期截止必须不早于报价日期".to_string(),
             ));
         }
-        // 批次 111 P1-2：接入 utils/incoterms.rs，用 Incoterms2020::from_code 解析+校验并记录业务元数据
+        //  P1-2：接入 utils/incoterms.rs，用 Incoterms2020::from_code 解析+校验并记录业务元数据
         let incoterm = Self::validate_price_terms(&dto.price_terms)?;
         tracing::info!(
             incoterm_code = %dto.price_terms,
@@ -87,7 +87,7 @@ impl QuotationService {
     }
 
     /// 校验价格条款（贸易术语）并返回解析后的 Incoterms2020 枚举
-    /// 批次 111 P1-2：接入 utils/incoterms.rs，用 all()+code() 派生合法代码列表
+    ///  P1-2：接入 utils/incoterms.rs，用 all()+code() 派生合法代码列表
     pub fn validate_price_terms(
         code: &str,
     ) -> Result<crate::utils::incoterms::Incoterms2020, ServiceError> {

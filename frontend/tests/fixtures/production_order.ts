@@ -1,5 +1,5 @@
 /**
- * 生产订单域测试 mock 数据夹具（V15 批次 06 P1-6 修复）
+ * 生产订单域测试 mock 数据夹具（V15  P1-6 修复）
  * 规则 6：测试 mock 数据禁止硬编码在测试用例中，统一抽取到 fixtures。
  * 覆盖生产订单（含 5 种状态：draft/planned/in_production/completed/cancelled）。
  */

@@ -220,7 +220,7 @@ const props = defineProps<{
   total: number;
   page: number;
   pageSize: number;
-  // 批次 281：queryParams 类型放宽为 Record<string, unknown>，兼容 useTableApi 的 queryParams
+  // ：queryParams 类型放宽为 Record<string, unknown>，兼容 useTableApi 的 queryParams
   queryParams: Record<string, unknown>;
   methodTypeMap: Record<string, string>;
   statusTypeMap: Record<string, string>;
@@ -250,7 +250,7 @@ watch(
   { deep: true }
 );
 
-// 批次 281：搜索时先同步筛选条件到父组件 queryParams，再触发 fetch 刷新
+// ：搜索时先同步筛选条件到父组件 queryParams，再触发 fetch 刷新
 const handleSearch = () => {
   emit('update:queryParams', { ...localQuery });
   emit('fetch');

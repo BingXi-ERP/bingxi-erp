@@ -328,7 +328,7 @@ async fn seeded_db() -> Arc<sea_orm::DatabaseConnection> {
         // 这里显式给 A 等，避免 Default 留空让三值齐全的正例被等级门误拒。
         abc_grade: Set(Some("A".to_string())),
         is_deleted: Set(false),
-        // 本模型时间列为 DateTimeWithTimeZone(FixedOffset)（models/fabric_inspection_record.rs:92-93）
+        // 本模型时间列为 DateTimeWithTimeZone(FixedOffset)（models/fabric_inspection_record.rs）
         created_at: Set(now().into()),
         updated_at: Set(now().into()),
         ..Default::default()

@@ -3,7 +3,7 @@ import { logger } from '@/utils/logger';
 /**
  * 库存批次两条状态列的单一真相源（中文稳定值即库内取值）。
  *
- * 取值与后端 `backend/src/models/status/purchase_inventory.rs` 的
+ * 取值与后端 `backend/models/src/status/purchase_inventory.rs` 的
  * `inventory_stock_status`（正常/报废/已删除）与 `inventory_stock_quality_status`
  * （合格/待检/不合格）常量逐字一致；`models/inventory_stock.rs` 的 `stock_status` /
  * `quality_status` 两列只写入这几个值，比较点必须用原值而不是译文

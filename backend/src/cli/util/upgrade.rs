@@ -3,12 +3,12 @@
 //! 同时承载两个内部辅助函数 `get_latest_version`、`deploy_release`，
 //! 它们由本文件内的 `cmd_upgrade` / `cmd_deploy` 使用。
 //!
-//! 批次 92 P3-8：原 20 处 `let _ = run_cmd(...)` 静默吞错已全部改为
+//!  P3-8：原 20 处 `let _ = run_cmd(...)` 静默吞错已全部改为
 //! `if let Err(e) = ... { println!("[ERROR]/[WARN] ...") }` 模式：
 //! - 关键路径（stop/start/mv/cp/chmod/mkdir）失败记录 [ERROR]
 //! - 清理路径（rm -rf temp）失败记录 [WARN]
 //!
-//! P0-D15（Batch 488）：新增蓝绿部署零停机升级模式。
+//! P0-D15（）：新增蓝绿部署零停机升级模式。
 //! - 检测 systemd template `bingxi-backend@.service` 是否已安装；
 //! - 已安装 → 走 `deploy_release_blue_green` / `cmd_rollback_blue_green`（零停机）；
 //! - 未安装 → 回退到原 `deploy_release_legacy` / `cmd_rollback_legacy`（停机模式）。
@@ -21,7 +21,7 @@ use super::{
     require_root, run_cmd, timestamp,
 };
 
-// 批次 322 v9 复审低危修复：路径校验逻辑已抽取到共享模块 `utils::path_validator`，
+//  v9 复审低危修复：路径校验逻辑已抽取到共享模块 `utils::path_validator`，
 // 此处复用，避免与 backup.rs 重复维护。测试覆盖见 path_validator 模块。
 use crate::utils::path_validator::validate_extracted_paths;
 
@@ -741,7 +741,7 @@ fn cmd_rollback_legacy(server_old: &str, bingxi_old: &str) {
     let server_path = format!("{}/backend/server", get_install_dir());
     let bingxi_path = format!("{}/backend/bingxi", get_install_dir());
 
-    // 批次 95 P3-13 修复：恢复旧版本为关键路径，任一步失败立即中止回滚
+    //  P3-13 修复：恢复旧版本为关键路径，任一步失败立即中止回滚
     // （避免后续 chmod/start 对缺失文件误操作）
     if let Err(e) = run_cmd("mv", &[server_old, &server_path]) {
         println!("[ERROR] 恢复 server 失败，终止回滚: {}", e);
@@ -789,7 +789,7 @@ fn get_latest_version() -> Option<String> {
     None
 }
 
-// 批次 322 v9 复审低危修复：`validate_extracted_path` 已抽取到共享模块
+//  v9 复审低危修复：`validate_extracted_path` 已抽取到共享模块
 // `utils::path_validator::validate_extracted_paths`，此处不再重复维护。
 
 /// 部署发布包。
@@ -1144,7 +1144,7 @@ fn validate_tar_contents(package: &str) -> Result<(), String> {
 fn extract_package_and_validate(package: &str, temp_dir: &str) -> Result<String, String> {
     println!("解压更新包...");
     run_cmd("tar", &["-xzf", package, "-C", temp_dir]).map_err(|e| format!("解压失败: {}", e))?;
-    // 批次 322 v9 复审低危修复：改用共享模块 utils::path_validator::validate_extracted_paths
+    //  v9 复审低危修复：改用共享模块 utils::path_validator::validate_extracted_paths
     let extract_dir = format!("{}/bingxi-erp", temp_dir);
     validate_extracted_paths(&extract_dir).map_err(|e| format!("安全校验失败: {}", e))?;
     Ok(extract_dir)
@@ -1167,7 +1167,7 @@ fn backup_old_files_legacy(install_dir: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// 覆盖后端二进制并 chmod（批次 95 P3-13：关键路径，失败立即中止部署）。
+/// 覆盖后端二进制并 chmod（ P3-13：关键路径，失败立即中止部署）。
 fn copy_new_backend(extract_dir: &str, install_dir: &str) -> Result<(), String> {
     println!("更新后端...");
     let new_server = format!("{}/backend/server", extract_dir);
@@ -1183,7 +1183,7 @@ fn copy_new_backend(extract_dir: &str, install_dir: &str) -> Result<(), String> 
     Ok(())
 }
 
-/// 移动新前端 dist（批次 95 P3-13：关键路径，失败立即中止部署，避免前端缺失上线）。
+/// 移动新前端 dist（ P3-13：关键路径，失败立即中止部署，避免前端缺失上线）。
 fn copy_new_frontend(extract_dir: &str, install_dir: &str) -> Result<(), String> {
     println!("更新前端...");
     let frontend_dist = format!("{}/frontend/dist", install_dir);

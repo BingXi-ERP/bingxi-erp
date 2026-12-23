@@ -1,6 +1,6 @@
 //! 生产订单-CRUD 子模块（production_order_ops/crud）
 //!
-//! 批次 488 D10-2 拆分：从原 `production_order_service.rs` L92-624 迁移。
+//!  D10-2 拆分：从原 `production_order_service.rs` L92-624 迁移。
 //! 本模块方法清单（另有 validate_create_references / build_create_active_model 两个私有 helper）：
 //! - validate_product_exists / validate_sales_order_exists / validate_work_center_exists（私有 &self）
 //! - validate_status_transition（`pub(crate)` associated function，测试 + approval 子模块跨 impl 块调用）
@@ -27,7 +27,7 @@ use sea_orm::{
 use crate::models::production_order::{
     self, ActiveModel, Entity as ProductionOrderEntity, Model as ProductionOrderModel,
 };
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
@@ -254,7 +254,7 @@ impl ProductionOrderService {
         active_model
     }
 
-    /// V15 Batch 479 P0-F21：创建返工生产订单
+    /// V15  P0-F21：创建返工生产订单
     /// 业务背景：bulk_color_approval customer_rework 触发，返工必须走生产订单流程；（审计报告 P0-F21：返工无工单跟踪，返工成本无法归集到原缸号）；与普通 create() 的差异：order_type = 'rework'（标记为返工订单）；original_batch_id 指向原 dye_batch（返工成本归集锚点）；订单号 RW{YYYYMMDD}{3位流水} 与 create() 同形态取号（写入事务内 insert_with_no_retry）
     pub async fn create_rework_order(
         &self,
@@ -355,7 +355,7 @@ impl ProductionOrderService {
     }
 
     /// 获取生产订单操作日志
-    /// 批次 132 v9 复审 P1：原 get_production_order_logs handler 返回固定空列表，；现真实查询 audit_logs 表，按 resource_id = order_id 过滤，按 created_at 倒序返回。
+    ///  v9 复审 P1：原 get_production_order_logs handler 返回固定空列表，；现真实查询 audit_logs 表，按 resource_id = order_id 过滤，按 created_at 倒序返回。
     pub async fn get_order_logs(
         &self,
         order_id: i32,
@@ -386,7 +386,7 @@ impl ProductionOrderService {
                 production_order::Relation::Product.def(),
             );
 
-        // V15 P0-S01：行级数据权限过滤（production_order 表无 department_id，Dept 退化为 Self）
+        // V15 ：行级数据权限过滤（production_order 表无 department_id，Dept 退化为 Self）
         if let Some(ctx) = data_scope {
             select = apply_data_scope(
                 select,
@@ -417,7 +417,7 @@ impl ProductionOrderService {
                 select.filter(crate::models::production_order::Column::ProductId.eq(product_id));
         }
 
-        // 批次 257 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = select
             .order_by_desc(crate::models::production_order::Column::CreatedAt)
             .into_model::<ProductionOrderDto>()
@@ -509,9 +509,9 @@ impl ProductionOrderService {
     }
 
     /// 删除生产订单（软删除 - 设为取消状态）
-    // 批次 93 P1-4 修复：补 user_id 参数 + txn + lock_exclusive + 审计日志
+    //  P1-4 修复：补 user_id 参数 + txn + lock_exclusive + 审计日志
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
-        // 批次 93 P1-4 修复：状态门 + 软删除移入同一事务，补 lock_exclusive 串行化并发
+        //  P1-4 修复：状态门 + 软删除移入同一事务，补 lock_exclusive 串行化并发
         let txn = (*self.db).begin().await?;
 
         let model = ProductionOrderEntity::find_by_id(id)
@@ -544,7 +544,7 @@ impl ProductionOrderService {
     }
 
     /// 更新生产订单状态
-    /// 批次 9（2026-06-28）：COMPLETED 状态变更涉及多表操作（订单状态 + 库存扣减 + 库存流水），；必须用事务包裹，否则状态变更已提交但库存联动失败会导致账实不符。；其他状态变更保持原行为（单表更新）。
+    /// （2026-06-28）：COMPLETED 状态变更涉及多表操作（订单状态 + 库存扣减 + 库存流水），；必须用事务包裹，否则状态变更已提交但库存联动失败会导致账实不符。；其他状态变更保持原行为（单表更新）。
     pub async fn update_status(
         &self,
         id: i32,
@@ -558,7 +558,7 @@ impl ProductionOrderService {
                 .complete_production_order(id, actual_quantity, user_id)
                 .await;
         }
-        // 批次 22（2026-06-28 v5 P0-3）：非 COMPLETED 路径补全事务 + lock_exclusive + update_with_audit
+        // （2026-06-28 v5 P0-3）：非 COMPLETED 路径补全事务 + lock_exclusive + update_with_audit
         let txn = (*self.db).begin().await?;
         // 状态门查询加 lock_exclusive 串行化并发状态变更
         let model = ProductionOrderEntity::find_by_id(id)
@@ -568,7 +568,7 @@ impl ProductionOrderService {
             .ok_or_else(|| AppError::not_found("生产订单不存在"))?;
         // 验证状态转换是否合法
         Self::validate_status_transition(&model.status, &status)?;
-        // B-P2-5 修复（批次 386 v13 复审）：排产状态变更时进行产能负荷校验
+        // B-P2-5 修复（  复审）：排产状态变更时进行产能负荷校验
         self.check_capacity_for_scheduling(&model, id, &status)
             .await?;
         let updated = Self::apply_status_update_with_audit(&txn, model, status, user_id).await?;

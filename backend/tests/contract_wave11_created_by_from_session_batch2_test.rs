@@ -861,8 +861,8 @@ fn batch2_request_dtos_have_no_created_by_field() {
             "src/services/energy_ops/allocation_record.rs",
             "MonthlyAllocationRequest",
         ),
-        ("src/models/dto/wage_dto.rs", "CreateWageRateRequest"),
-        ("src/models/dto/wage_dto.rs", "CreateWageRecordRequest"),
+        ("models/src/dto/wage_dto.rs", "CreateWageRateRequest"),
+        ("models/src/dto/wage_dto.rs", "CreateWageRecordRequest"),
         (
             "src/services/outsourcing_ops/types.rs",
             "CreateOutsourcingOrderRequest",
@@ -881,12 +881,12 @@ fn batch2_request_dtos_have_no_created_by_field() {
         ),
         ("src/services/lab_dip_ops/types.rs", "CreateResampleRequest"),
         (
-            "src/models/dto/flow_card_dto.rs",
+            "models/src/dto/flow_card_dto.rs",
             "CreateProcessRouteRequest",
         ),
-        ("src/models/dto/flow_card_dto.rs", "CreateFlowCardRequest"),
-        ("src/models/dto/flow_card_dto.rs", "StartStepRequest"),
-        ("src/models/dto/flow_card_dto.rs", "CreateFeedbackRequest"),
+        ("models/src/dto/flow_card_dto.rs", "CreateFlowCardRequest"),
+        ("models/src/dto/flow_card_dto.rs", "StartStepRequest"),
+        ("models/src/dto/flow_card_dto.rs", "CreateFeedbackRequest"),
     ];
     let mut parsed = 0usize;
     for (file, dto) in targets.iter() {
@@ -913,7 +913,7 @@ fn batch2_request_dtos_have_no_created_by_field() {
 #[test]
 fn handle_feedback_request_dto_has_no_handled_by_field() {
     let manifest_dir = env!("CARGO_MANIFEST_DIR");
-    let path = std::path::Path::new(manifest_dir).join("src/models/dto/flow_card_dto.rs");
+    let path = std::path::Path::new(manifest_dir).join("models/src/dto/flow_card_dto.rs");
     let src = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("形态锁取不到源码 {}（检测力地板）: {e}", path.display()));
     let body = struct_body(&src, "HandleFeedbackRequest").unwrap_or_else(|| {

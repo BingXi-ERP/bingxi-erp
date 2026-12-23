@@ -4,15 +4,15 @@ import ElementPlus from 'element-plus';
 
 // i18n 由 tests/setup.ts 全局注入（config.global.plugins）
 
-// 批次 29 v7 P0-7 修复：原测试用 LoginMock 自定义组件，未测试真实 Login.vue。
+//  v7 P0-7 修复：原测试用 LoginMock 自定义组件，未测试真实 Login.vue。
 // 改为 mount 真实 Login.vue，并 mock 依赖（userStore / checkLockStatus / router），
 // 验证真实组件的渲染、表单校验、登录流程、错误处理。
 //
-// 批次 29 v7 P0-7 修复补丁 1：vi.mock 工厂函数会被 hoist 到文件顶部，
+//  v7 P0-7 修复补丁 1：vi.mock 工厂函数会被 hoist 到文件顶部，
 // 此时顶层 const 变量尚未初始化（ReferenceError: Cannot access 'mockLogin' before initialization）。
 // 改用 vi.hoisted() 创建 mock 函数，确保 hoist 后变量仍可访问。
 //
-// 批次 29 v7 P0-7 修复补丁 2：tests/setup.ts 全局 mock 了 vue-router，但只导出
+//  v7 P0-7 修复补丁 2：tests/setup.ts 全局 mock 了 vue-router，但只导出
 // useRouter/useRoute/createRouter/createWebHistory，未导出 createMemoryHistory，
 // 导致本测试导入 createMemoryHistory 失败。
 // 解决方案：本测试文件不依赖真实 vue-router，而是在本文件内重新 mock vue-router，
@@ -128,7 +128,7 @@ describe('Login.vue 真实组件测试', () => {
   });
 
   it('用户名为空时点击登录：login 被调用但参数为空（jsdom 下 validate 不触发 trigger:blur）', async () => {
-    // 批次 29 v7 P0-7：原断言 "not.toHaveBeenCalled" 在 jsdom 环境下不稳定。
+    //  v7 P0-7：原断言 "not.toHaveBeenCalled" 在 jsdom 环境下不稳定。
     // Element Plus 的 form.validate 在 jsdom 下 callback 直接以 valid=true 调用，
     // 不触发 trigger:'blur' 校验规则（需要真实 DOM 交互）。
     // 这是 jsdom 环境限制，非业务逻辑问题。真实浏览器中 trigger:'blur' 会生效。

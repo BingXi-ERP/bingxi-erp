@@ -9,9 +9,9 @@ use crate::services::sales_price_service::{
 use crate::utils::ApiResponse;
 use crate::utils::error::AppError;
 use crate::utils::optional_json::OptionalJson;
-// V15 P0-S12/P0-S15 修复（Batch 475d）：导出端点使用水印版 xlsx 工具
+// V15 / 修复（Batch 475d）：导出端点使用水印版 xlsx 工具
 use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_with_watermark};
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use axum::{
@@ -206,7 +206,7 @@ pub async fn reject_price(
     auth: AuthContext,
     Json(req): Json<RejectPriceRequest>,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
-    // 拒绝理由必填样板照 quotation_handler.rs:253-257：trim 非空，空串/纯空白
+    // 拒绝理由必填样板照 quotation_handler.rs：trim 非空，空串/纯空白
     // 400 VALIDATION_ERROR；落库为 trim 后的值；可外显文案不含记录 ID。
     let reason = req.reason.trim().to_string();
     if reason.is_empty() {
@@ -269,7 +269,7 @@ pub async fn delete_price(
     info!("用户 {} 正在删除销售价格，ID: {}", auth.user_id, id);
 
     let service = SalesPriceService::new(state.db.clone());
-    // 批次 94 P2-10：传入真实操作人 user_id 用于审计日志
+    //  P2-10：传入真实操作人 user_id 用于审计日志
     service.delete_price(id, auth.user_id).await?;
     info!("销售价格删除成功，ID: {}", id);
 

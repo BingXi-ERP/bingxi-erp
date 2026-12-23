@@ -19,7 +19,7 @@
 //! 防止 accepted/evaluated 这类"写入方已可达、约束未覆盖"的裸 500 再次回归。
 //!
 //! ④ 类型族同型锁（本批次收口 m0074）：写入方 create 白名单
-//!    （`services/custom_order_aftersales_service.rs:151`，5 值含 return_goods）
+//!    （`services/custom_order_aftersales_service.rs`，5 值含 return_goods）
 //!    == 生效 CHECK `chk_aftersales_type` 取值集（m0074 重建）
 //!    == 前端候选四处（AfterSalesPanel radio / getIssueTypeLabel known /
 //!    api/custom-order.ts AFTER_SALES_TYPE / zh-CN 与 en-US issueType 键）。
@@ -30,7 +30,7 @@ use std::collections::BTreeSet;
 
 /// 从 sales.rs 提取 AFTERSALES_* 单值常量表（名 → 值）与 AFTERSALES_ALL 列举名。
 fn parse_sales_authority() -> (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>) {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/models/status/sales.rs");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/models/src/status/sales.rs");
     let src = std::fs::read_to_string(path).expect("读取 models/status/sales.rs 失败");
 
     let mut consts: BTreeSet<String> = BTreeSet::new(); // 常量名

@@ -10,7 +10,7 @@
 //!    无任何 allowed_fields/hidden_fields/默认掩码分支。
 //!
 //! 修复口径（全部沿用既有机制，不新造权限模型/权限键）：
-//! - handler 与 `list_leads`（crm_handler.rs:53-54）同法构造
+//! - handler 与 `list_leads`（crm_handler.rs）同法构造
 //!   `auth.to_data_scope_context()` 并注入 service，service 内套用与列表**同一个**
 //!   `apply_department_scope_with_pool`（含 Dept 分支的公海放行）；
 //! - 字段级与列表**同一判定源**（`get_role_data_permission`，admin 依据 roles.code='admin'）
@@ -119,7 +119,7 @@ async fn exec(db: &sea_orm::DatabaseConnection, sql: &str) {
 /// users 50/60 为自种子父行（裁定 R1：迁移触发器 trg_crm_lead_dept 按 owner 的
 /// users.department_id 回填冗余列，Dept 分支断言的 department_id=1 覆盖 4 行由此成立）。
 /// roles 不再插：迁移种子参照表（id=1 code='admin' 为 is_admin_role 判定源，
-/// admin_checker.rs:86-87；id=2 manager 供 data_permissions FK 引用）。
+/// admin_checker.rs；id=2 manager 供 data_permissions FK 引用）。
 async fn seeded_db(permissions: Option<&str>) -> Arc<sea_orm::DatabaseConnection> {
     let db = test_common::setup_test_db().await;
     exec(

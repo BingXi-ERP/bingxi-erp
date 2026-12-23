@@ -253,7 +253,7 @@ pub struct EmailMessage {
 }
 
 /// 腾讯云 V3 签名参数对象
-/// 批次 413 技术债务清理：引入参数对象消除 tencent_sign 的 too_many_arguments 警告。；腾讯云 V3 签名为固定参数集（7 个参数），聚合为单一 struct 便于维护。；使用生命周期借用字符串参数，避免不必要的 to_string()。
+///  技术债务清理：引入参数对象消除 tencent_sign 的 too_many_arguments 警告。；腾讯云 V3 签名为固定参数集（7 个参数），聚合为单一 struct 便于维护。；使用生命周期借用字符串参数，避免不必要的 to_string()。
 #[derive(Debug, Clone, Copy)]
 pub struct TencentSignParams<'a> {
     /// API 操作名（如 "SendMail"）
@@ -826,7 +826,7 @@ impl EmailService {
         all_params.extend(biz_params.iter().cloned());
 
         // 按参数名 ASCII 字典序排序（参数名相同时按值排序）
-        // 批次 415：修复 needless_borrow，b.0 已是 &str 无需额外取地址（b.1 是 String 需保留 &）
+        // ：修复 needless_borrow，b.0 已是 &str 无需额外取地址（b.1 是 String 需保留 &）
         all_params.sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.cmp(&b.1)));
 
         // 构造规范化请求字符串：每个参数 URL 编码后用 `&` 拼接
@@ -858,7 +858,7 @@ impl EmailService {
     }
 
     /// 腾讯云 TC3-HMAC-SHA256 V3 签名算法
-    /// 规则：1. CanonicalRequest = Method\nURI\nQueryString\nCanonicalHeaders\nSignedHeaders\nHashedPayload；2. CredentialScope = Date/Service/Version/tc3_request；3. StringToSign = "TC3-HMAC-SHA256\nTimestamp\nCredentialScope\nHashedCanonicalRequest"；4. SecretDate = HMAC-SHA256(Date, "TC3_SECRET_KEY")；5. SecretService = HMAC-SHA256(SecretDate, Service)；6. SecretSigning = HMAC-SHA256(SecretService, "tc3_request")；7. Signature = HEX(HMAC-SHA256(SecretSigning, StringToSign))；注意：region 不参与 V3 签名（仅出现在 X-TC-Region 请求头），故函数不接收 region 参数。；批次 413 技术债务清理：签名从 7 参数改为单一参数对象 `TencentSignParams`，；消除 `clippy::too_many_arguments` 警告。
+    /// 规则：1. CanonicalRequest = Method\nURI\nQueryString\nCanonicalHeaders\nSignedHeaders\nHashedPayload；2. CredentialScope = Date/Service/Version/tc3_request；3. StringToSign = "TC3-HMAC-SHA256\nTimestamp\nCredentialScope\nHashedCanonicalRequest"；4. SecretDate = HMAC-SHA256(Date, "TC3_SECRET_KEY")；5. SecretService = HMAC-SHA256(SecretDate, Service)；6. SecretSigning = HMAC-SHA256(SecretService, "tc3_request")；7. Signature = HEX(HMAC-SHA256(SecretSigning, StringToSign))；注意：region 不参与 V3 签名（仅出现在 X-TC-Region 请求头），故函数不接收 region 参数。； 技术债务清理：签名从 7 参数改为单一参数对象 `TencentSignParams`，；消除 `clippy::too_many_arguments` 警告。
     fn tencent_sign(&self, params: TencentSignParams<'_>) -> Result<String, AppError> {
         let date = chrono::DateTime::<chrono::Utc>::from_timestamp(params.timestamp, 0)
             .ok_or_else(|| AppError::internal("腾讯云签名时间戳无效"))?
@@ -889,7 +889,7 @@ impl EmailService {
         );
 
         // 3. 多层 HMAC-SHA256（派生密钥链：SecretKey -> SecretDate -> SecretService -> SecretSigning）
-        // 批次 413：使用 as_slice() 显式转换为 &[u8]，避免 &Vec<u8> 触发 clippy::needless_reference
+        // ：使用 as_slice() 显式转换为 &[u8]，避免 &Vec<u8> 触发 clippy::needless_reference
         let secret_date = hmac_sha256_bytes(params.secret_key.as_bytes(), date.as_bytes());
         let secret_service = hmac_sha256_bytes(secret_date.as_slice(), params.service.as_bytes());
         let secret_signing = hmac_sha256_bytes(secret_service.as_slice(), b"tc3_request");
@@ -941,7 +941,7 @@ impl EmailService {
 }
 
 /// 计算 HMAC-SHA256，返回字节数组
-/// L-12 修复（批次 376 v13 复审）：消除 spawn 任务内的 expect 调用。；HMAC-SHA256 接受任意长度密钥，new_from_slice 永远返回 Ok，；但为防御性编程，改为 match + error 日志兜底（不触发 panic）。；理论不可达的失败路径返回空 Vec，不影响业务正确性。
+/// L-12 修复（  复审）：消除 spawn 任务内的 expect 调用。；HMAC-SHA256 接受任意长度密钥，new_from_slice 永远返回 Ok，；但为防御性编程，改为 match + error 日志兜底（不触发 panic）。；理论不可达的失败路径返回空 Vec，不影响业务正确性。
 fn hmac_sha256_bytes(key: &[u8], data: &[u8]) -> Vec<u8> {
     let mut mac = match HmacSha256::new_from_slice(key) {
         Ok(m) => m,
@@ -1036,7 +1036,7 @@ impl EmailTemplate {
         Self::notification_template_with_safe_body("订单状态更新", &content, Some(detail_url))
     }
 
-    /// V15 P0-S14 死代码清理（批次 461）：删除 approval_notification 邮件模板方法
+    /// V15  死代码清理（）：删除 approval_notification 邮件模板方法
     /// 原因：唯一调用方 EventNotificationService::notify_pending_approval 已被删除，；该方法变为真实死代码。依据死代码处理规范第六章「真正未使用的项应显式删除」。
     //
     /// 生成库存预警邮件。

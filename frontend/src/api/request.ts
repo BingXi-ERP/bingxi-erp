@@ -12,7 +12,7 @@ import { refreshToken as refreshApi } from './auth';
 import type { ApiResponse } from '@/types/api';
 
 let isRefreshing = false;
-// FE-P1-1 修复（v13 前端审计）：排队请求同时持有 resolve 和 reject 回调，
+// FE-P1-1 修复（ 前端审计）：排队请求同时持有 resolve 和 reject 回调，
 // 刷新失败时能通知排队请求 reject，避免 Promise 永不 settle 导致 loading 状态/闭包泄漏
 let refreshSubscribers: Array<{
   resolve: (token: string) => void;
@@ -96,7 +96,7 @@ const CSRF_PUBLIC_PREFIXES = [
 
 /**
  * 判断 URL 是否属于公开路径（不需要携带 X-CSRF-Token 头）
- * P3-3 修复（批次 84 v1 复审）：改为 startsWith 前缀匹配，避免子串误匹配
+ * P3-3 修复（ v1 复审）：改为 startsWith 前缀匹配，避免子串误匹配
  * （原 includes 会将 /auth/login-xxx 误判为 /auth/login 公开路径）
  */
 function isCsrfPublicPath(url: string): boolean {
@@ -396,7 +396,7 @@ export const SAFE_ERROR_MESSAGES: Record<number, string> = {
   503: '服务暂时不可用',
 };
 
-// P3-2 修复（批次 84 v1 复审）：error 类型从 any 改为 AxiosError，简化 else 分支
+// P3-2 修复（ v1 复审）：error 类型从 any 改为 AxiosError，简化 else 分支
 // 原 `!error.response` 在 else 分支恒为 true（死代码），此处显式表达"无 response 时默认重试"
 export function shouldRetry(error: AxiosError): boolean {
   if (error.response) {

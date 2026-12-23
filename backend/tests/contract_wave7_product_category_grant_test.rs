@@ -1,8 +1,8 @@
 //! 产品分类树权限键三通道同源锁（角色矩阵 purchaser 真缺口 · 裁定 R-6）
 //!
-//! 缺陷事实：`/api/v1/erp/product-categories*` 由 `routes/mod.rs:368-391` 别名段注册，
+//! 缺陷事实：`/api/v1/erp/product-categories*` 由 `routes/mod.rs` 别名段注册，
 //! 运行时权限键是 `product-categories:read`（`middleware/permission.rs::extract_resource_info`
-//! 取路径段作资源段），而 `matches_permission`（`permission.rs:601-610`）按资源段**精确**
+//! 取路径段作资源段），而 `matches_permission`（`permission.rs`）按资源段**精确**
 //! 匹配 ⇒ 已注册的 `categories` 资源码不覆盖它。该键此前既不在 `PERMISSION_RESOURCES`、
 //! 也没有任何角色被授予 ⇒ 除 admin（`*:*`）外，采购岗读产品分类树恒 403，
 //! 「我方 SKU↔供应商 SKU 对照表」维护页对目标岗位实际不可用，而 e2e 主体用 admin 登录测不到。

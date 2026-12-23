@@ -13,7 +13,7 @@ use axum::{
     routing::{delete, get, post, put},
 };
 
-// v11 批次 143 P1-1：inventory_count_handler 已真实实现（盘点单 CRUD + 差异计算 + 审批流）
+//   P1-1：inventory_count_handler 已真实实现（盘点单 CRUD + 差异计算 + 审批流）
 use crate::handlers::{
     inventory_adjustment_handler, inventory_batch_handler, inventory_count_handler,
     inventory_reservation_handler, inventory_stock_handler, inventory_stock_handler_fabric,
@@ -66,7 +66,7 @@ fn stock_routes() -> Router<AppState> {
     Router::new()
         .route("/stock", get(inventory_stock_handler::list_stock))
         .route("/stock", post(inventory_stock_handler::create_stock))
-        // V15 P0-S12 修复（Batch 475c）：库存导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475c）：库存导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route("/stock/export", get(inventory_stock_handler::export_stock))
         .route("/stock/{id}", get(inventory_stock_handler::get_stock))
         .route("/stock/{id}", put(inventory_stock_handler::update_stock))
@@ -216,7 +216,7 @@ fn reservation_routes() -> Router<AppState> {
         )
 }
 
-/// 库存盘点路由（path 前缀 /counts，v11 批次 143 P1-1 真实实现）
+/// 库存盘点路由（path 前缀 /counts，  P1-1 真实实现）
 fn count_routes() -> Router<AppState> {
     Router::new()
         .route(

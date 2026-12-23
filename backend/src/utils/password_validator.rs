@@ -79,7 +79,7 @@ fn has_special_char(password: &str) -> bool {
     password.chars().any(|c| !c.is_alphanumeric())
 }
 
-// 漏洞 #7 修复：扩展常见密码黑名单至 100+ Top 列表
+// 漏洞  修复：扩展常见密码黑名单至 100+ Top 列表
 // 历史问题：原列表仅 15 个，遗漏"12345"、"iloveyou"、"monkey"等高频泄露密码
 // 同时新增键盘序列检测（"asdf"、"zxcv"、"qwer"），覆盖更多攻击向量
 const COMMON_PASSWORDS: &[&str] = &[
@@ -202,7 +202,7 @@ const COMMON_PASSWORDS: &[&str] = &[
     "5201314",
 ];
 
-// 漏洞 #7 修复：键盘序列模式（多行）
+// 漏洞  修复：键盘序列模式（多行）
 // 历史问题：原代码仅检测"qwerty"，遗漏"asdf"、"zxcv"、"qwer"等横/竖向键序列
 const KEYBOARD_ROWS: &[&str] = &[
     "qwertyuiop",
@@ -240,7 +240,7 @@ fn has_keyboard_sequence(password: &str) -> bool {
     false
 }
 
-/// l33t speak 归一化（漏洞 #7 修复：将 @/4→a, 3→e, 1/!//|→i/l, 0→o, 5/$→s, 7→t 还原为字母后做黑名单匹配）
+/// l33t speak 归一化（漏洞  修复：将 @/4→a, 3→e, 1/!//|→i/l, 0→o, 5/$→s, 7→t 还原为字母后做黑名单匹配）
 fn normalize_l33t(password: &str) -> String {
     let mut result = String::with_capacity(password.len());
     for c in password.chars() {
@@ -261,7 +261,7 @@ fn normalize_l33t(password: &str) -> String {
     result
 }
 
-/// 检查密码是否命中黑名单（漏洞 #7 修复：严格匹配+l33t 还原；策略：完全相等/严格前缀/归一化比较/移除末尾数字特殊字符后匹配，防 "P@ssw0rd1!" 和 "password123!" 绕过）
+/// 检查密码是否命中黑名单（漏洞  修复：严格匹配+l33t 还原；策略：完全相等/严格前缀/归一化比较/移除末尾数字特殊字符后匹配，防 "P@ssw0rd1!" 和 "password123!" 绕过）
 fn matches_blacklist(plain_password: &str) -> bool {
     let lower = plain_password.to_lowercase();
     let normalized = normalize_l33t(&lower);
@@ -374,7 +374,7 @@ fn score_length_and_char_types(
 /// 应用黑名单/键盘序列/连续/重复字符的模式惩罚
 fn apply_pattern_penalties(password: &str, score: u8, errors: &mut Vec<String>) -> u8 {
     let mut score = score;
-    // 漏洞 #7 修复：使用严格黑名单匹配（matches_blacklist）+ 键盘序列检测
+    // 漏洞  修复：使用严格黑名单匹配（matches_blacklist）+ 键盘序列检测
     if matches_blacklist(password) {
         errors.push("密码过于常见，不安全（命中常见密码黑名单）".to_string());
         score = score.saturating_sub(50);

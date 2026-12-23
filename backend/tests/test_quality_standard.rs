@@ -2,7 +2,7 @@
 //!
 //! 原文件含 9 个伪测试（测数组断言 / 测 String::is_empty / 测 NaiveDate 比较 /
 //! 测本地 can_approve/can_publish 函数），均不调用 QualityStandardService 任何方法，
-//! 已于批次 65 删除。其中本地 can_approve 的逻辑（仅允许 draft）与真实 Service
+//! 已于 删除。其中本地 can_approve 的逻辑（仅允许 draft）与真实 Service
 //! 的 approve_standard（允许 draft 或 rejected）不一致，属于错误的伪测试。
 //!
 //! QualityStandardService 的所有业务方法（get_standards_list / create_standard /

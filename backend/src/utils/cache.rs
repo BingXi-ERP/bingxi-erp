@@ -55,7 +55,7 @@ impl CacheStats {
 struct CachedValue<T> {
     value: T,
     expires_at: Option<Instant>,
-    // 批次 158 v11 真实接入：evict_oldest 使用此字段实现 LRU 淘汰策略
+    //   真实接入：evict_oldest 使用此字段实现 LRU 淘汰策略
     created_at: Instant,
 }
 
@@ -236,7 +236,7 @@ where
     }
 
     fn evict_oldest(&self, target_size: usize) {
-        // 批次 158 v11 真实接入：基于 created_at 的 LRU 淘汰策略
+        //   真实接入：基于 created_at 的 LRU 淘汰策略
         // 原实现使用 retain 任意淘汰，无法保证淘汰最旧缓存项；
         // 现按 created_at 升序排序后淘汰最旧的 N 项，符合 LRU 语义
         let current_size = self.storage.len();
@@ -276,7 +276,7 @@ where
 // CSRF Token 缓存常量
 // TODO(tech-debt): CSRF Token 默认 TTL，从 7200s（2h）缩短为 1800s（30min），
 // 与 access_token Cookie 30min 有效期对齐，降低被窃取后的暴露窗口。
-// Wave 3 安全漏洞 #7 修复引入。
+// Wave 3 安全漏洞  修复引入。
 pub const CSRF_TOKEN_DEFAULT_TTL_SECS: u64 = 1800;
 
 /// IP 漂移时旧 Token 的宽限窗口（秒）。
@@ -425,7 +425,7 @@ pub struct AppCache {
     pub csrf_token_cache: Arc<MemoryCache<String, CsrfTokenBinding>>,
     /// CSRF Token 用户索引（key=user_id, value=该用户全部存活 token 集合；
     /// 登录/刷新强制轮换时按用户整集清除，实现"重新登录使历史 token 立即失效"，
-    /// 防多设备旧 token 残留，Wave 3 安全漏洞 #7）
+    /// 防多设备旧 token 残留，Wave 3 安全漏洞 ）
     pub csrf_user_index: DashMap<i32, HashSet<String>>,
 }
 

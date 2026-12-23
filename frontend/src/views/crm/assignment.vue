@@ -138,7 +138,7 @@
               fixed="right"
             >
               <template #default="{ row }">
-                <!-- P2-17 修复（批次 86 v2 复审）：编辑/删除按钮补齐 v-permission -->
+                <!-- P2-17 修复（ v2 复审）：编辑/删除按钮补齐 v-permission -->
                 <el-button
                   v-permission="'crm_assignment:update'"
                   type="primary"
@@ -468,7 +468,7 @@ const handleBatchAssign = async () => {
     ElMessage.warning(t('crmAssignment.batchAssign.required'));
     return;
   }
-  // 后端契约 BatchAssignRequest（crm_assignment_handler.rs:37-42）：
+  // 后端契约 BatchAssignRequest（crm_assignment_handler.rs）：
   // 多条 lead_ids 分配给同一负责人；assignee_id/assignee_name 非 Option 必填
   const assignee = users.value.find(u => u.id === batchForm.assignTo);
   if (!assignee) {

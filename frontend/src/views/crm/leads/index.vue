@@ -6,7 +6,7 @@
   - tabs/LeadFormTab.vue - 新建/编辑线索对话框
 
   本主入口承担：页面布局 + 列表数据 + 公共样式。
-  D05 Batch 5：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
+  D05 ：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
 -->
 <template>
   <div class="crm-leads-page">
@@ -96,7 +96,7 @@
             <el-option :label="$t('crmLeads.leadStatus.pool')" :value="LEAD_STATUS.POOL" />
           </el-select>
         </el-form-item>
-        <!-- 后端 LeadQuery（crm_dto.rs:72）不读 owner_id / priority：原"负责人/优先级"筛选控件为假筛选，已移除 -->
+        <!-- 后端 LeadQuery（crm_dto.rs）不读 owner_id / priority：原"负责人/优先级"筛选控件为假筛选，已移除 -->
         <el-form-item>
           <el-button type="primary" @click="handleQuery">
             <el-icon><Search /></el-icon>
@@ -320,7 +320,7 @@
             <el-button type="primary" link size="small" @click="handleView(row)">{{
               $t('crmLeads.table.view')
             }}</el-button>
-            <!-- P2-17 修复（批次 86 v2 复审）：编辑按钮补齐 v-permission -->
+            <!-- P2-17 修复（ v2 复审）：编辑按钮补齐 v-permission -->
             <el-button
               v-if="row.lead_status !== LEAD_STATUS.CONVERTED"
               v-permission="PERMISSIONS.CRM_LEAD_UPDATE"
@@ -434,14 +434,14 @@ interface LeadRow extends Lead {
   remarks?: string;
 }
 
-// 键名与后端 LeadQuery（crm_dto.rs:72）对齐：source 即原 UI 的"线索来源"
+// 键名与后端 LeadQuery（crm_dto.rs）对齐：source 即原 UI 的"线索来源"
 const queryParams = reactive({
   keyword: '',
   source: '',
   lead_status: '',
 });
 
-// 批次 269：接入 useTableApi，消除手写分页重复
+// ：接入 useTableApi，消除手写分页重复
 const {
   data: leadList,
   loading,
@@ -495,7 +495,7 @@ const handleFormSubmitted = () => {
   getList();
 };
 
-// 批次 157b P1-1 修复：接入 getLead API 展示线索详情
+// b P1-1 修复：接入 getLead API 展示线索详情
 const handleView = async (row: LeadRow) => {
   try {
     const res = (await getLead(row.id)) as unknown as { data?: LeadRow };
@@ -532,7 +532,7 @@ const handleContact = async (row: LeadRow) => {
         type: 'warning',
       }
     );
-    // v11 批次 141 修复：原占位假成功，现接入真实状态变更 API
+    //   修复：原占位假成功，现接入真实状态变更 API
     await updateLeadStatus(row.id, { status: 'contacted' });
     ElMessage.success(t('crmLeads.message.contactSuccess'));
     getList();
@@ -553,7 +553,7 @@ const handleConvert = async (row: LeadRow) => {
         type: 'warning',
       }
     );
-    // v11 批次 141 修复：原占位假成功，现接入真实转化 API
+    //   修复：原占位假成功，现接入真实转化 API
     await convertLead(row.id);
     ElMessage.success(t('crmLeads.message.convertSuccess'));
     getList();
@@ -574,7 +574,7 @@ const handleLost = async (row: LeadRow) => {
         type: 'warning',
       }
     );
-    // v11 批次 141 修复：原占位假成功，现接入真实状态变更 API
+    //   修复：原占位假成功，现接入真实状态变更 API
     await updateLeadStatus(row.id, { status: 'lost' });
     ElMessage.success(t('crmLeads.message.lostSuccess'));
     getList();
@@ -628,7 +628,7 @@ const handleScore = async (row: LeadRow) => {
   }
 };
 
-// v11 批次 157d-4 修复：接入 importLeads API 真实导入 xlsx 文件
+//  d-4 修复：接入 importLeads API 真实导入 xlsx 文件
 const handleImport = () => {
   const input = document.createElement('input');
   input.type = 'file';
@@ -679,7 +679,7 @@ const handleDownloadTemplate = async () => {
   }
 };
 
-// 批次 94 P2-12 修复：原占位假成功，现接入真实导出 API 并触发浏览器下载
+//  P2-12 修复：原占位假成功，现接入真实导出 API 并触发浏览器下载
 const handleExport = async () => {
   try {
     // 后端 export_leads 带 Query<LeadQuery> 并应用 lead_status/source/keyword；
@@ -714,7 +714,7 @@ const handleCurrentChange = (val: number) => {
   page.value = val;
 };
 
-// D05 Batch 5：getSourceLabel/getStatusLabel/getPriorityLabel 改为函数，使 t() 在每次渲染时响应式求值
+// D05 ：getSourceLabel/getStatusLabel/getPriorityLabel 改为函数，使 t() 在每次渲染时响应式求值
 const getSourceLabel = (source: string) => {
   const labelMap: Record<string, string> = {
     WEBSITE: t('crmLeads.leadSource.website'),

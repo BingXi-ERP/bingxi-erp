@@ -86,7 +86,7 @@ async function loadData() {
     events.value = statusRes.events || [];
     health.value = healthRes.data || { database: 'unknown', cache: 'unknown' };
   } catch (err: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (err: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (err: any) 改为 unknown + 类型守卫
     ElMessage.error(
       t('adminFailover.loadFailed', { msg: err instanceof Error ? err.message : String(err) })
     );
@@ -111,7 +111,7 @@ async function handleSwitch(functionName: string) {
     ElMessage.success(res.data || t('adminFailover.switchSuccess'));
     await loadData();
   } catch (err: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (err: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (err: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(err)) {
       ElMessage.error(
         t('adminFailover.switchFailed', { msg: err instanceof Error ? err.message : String(err) })

@@ -1,6 +1,6 @@
 //! 应付单 CRUD + 状态流转 impl 子模块（ap_invoice_ops/crud）
 //!
-//! 批次 490 D10-4b 拆分：从原 `ap_invoice_service.rs` L428-791 迁移。
+//!  D10-4b 拆分：从原 `ap_invoice_service.rs` L428-791 迁移。
 //! 包含 ApInvoiceService 的 8 个方法（手工 CRUD + 状态机流转 + 查询）：
 //! - create_manual（手工创建应付单，六要素入参必填 + 金额精度校验）
 //! - update / delete（仅 DRAFT 状态可改/删，lock_exclusive 串行化）
@@ -13,7 +13,7 @@
 //! - 手工建单入参缺键即点名拒绝，不代填日期/类型/金额/税额（显式 0 才是合法声明值）
 //! - 仅 DRAFT 状态可修改/删除
 //! - 状态机：DRAFT → AUDITED → PAID；AUDITED/PARTIAL_PAID → CANCELLED
-//! - 并发状态变更通过 lock_exclusive 串行化（批次 26 v6 P1 修复）
+//! - 并发状态变更通过 lock_exclusive 串行化（ v6 P1 修复）
 
 use chrono::Utc;
 use rust_decimal::Decimal;
@@ -54,7 +54,7 @@ impl ApInvoiceService {
     ) -> Result<ap_invoice::Model, AppError> {
         let txn = (*self.db).begin().await?;
 
-        // P2-4 修复（批次 84 v1 复审）：金额精度校验，最多 2 位小数（货币精度）
+        // P2-4 修复（ v1 复审）：金额精度校验，最多 2 位小数（货币精度）
         // 位置保持在必填检查之前：金额已提交但精度违规时，拒绝原因应当是精度而不是缺键。
         if let Some(amount) = req.amount {
             if amount.round_dp(2) != amount {
@@ -139,7 +139,7 @@ impl ApInvoiceService {
         Ok(invoice)
     }
 
-    /// 更新应付单（仅草稿状态）（批次 86 v2 复审 P2-4 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更）
+    /// 更新应付单（仅草稿状态）（ v2 复审 P2-4 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更）
     pub async fn update(
         &self,
         id: i32,
@@ -180,7 +180,7 @@ impl ApInvoiceService {
             invoice_active.payment_terms = Set(payment_terms);
         }
         if let Some(amount) = req.amount {
-            // P2-4 修复（批次 84 v1 复审）：金额精度校验，最多 2 位小数（货币精度）
+            // P2-4 修复（ v1 复审）：金额精度校验，最多 2 位小数（货币精度）
             if amount.round_dp(2) != amount {
                 return Err(AppError::validation_displayable(
                     "应付单金额精度不能超过 2 位小数",
@@ -213,8 +213,8 @@ impl ApInvoiceService {
         Ok(invoice)
     }
 
-    /// 删除应付单（仅草稿状态）（批次 86 v2 复审 P2-5 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更）
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    /// 删除应付单（仅草稿状态）（ v2 复审 P2-5 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更）
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         let txn = (*self.db).begin().await?;
 
@@ -233,7 +233,7 @@ impl ApInvoiceService {
         }
 
         // 3. 删除应付单（P0 8-3 修复：补审计日志，事务内 find→delete→audit 三步原子）
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             ap_invoice::Entity,
             _,
@@ -249,7 +249,7 @@ impl ApInvoiceService {
     pub async fn approve(&self, id: i32, user_id: i32) -> Result<ap_invoice::Model, AppError> {
         let txn = (*self.db).begin().await?;
 
-        // 1. 查询应付单（批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更）
+        // 1. 查询应付单（ v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更）
         let invoice = ap_invoice::Entity::find_by_id(id)
             .lock_exclusive()
             .one(&txn)
@@ -296,10 +296,10 @@ impl ApInvoiceService {
 
     /// 标记应付单为已付清（`user_id` 为触发本次状态变更的操作人 ID，用于审计日志透传。；通常由事件总线监听 `PaymentCompleted` 事件后调用，；事件 payload 携带付款操作人 ID。）
     pub async fn mark_as_paid(&self, id: i32, user_id: i32) -> Result<ap_invoice::Model, AppError> {
-        // 批次 11（2026-06-28）：事务包裹"状态变更 + 审计日志"，保证原子性
+        // （2026-06-28）：事务包裹"状态变更 + 审计日志"，保证原子性
         // 原实现直接 &*self.db 调用 update_with_audit，内部 2 次独立写入非原子；
         // 异步事件驱动场景下若审计写入失败，发票已 PAID 但无审计，且难以发现。
-        // 批次 22（2026-06-28 v5 P0-1）：状态门查询加 lock_exclusive 串行化并发 mark_as_paid
+        // （2026-06-28 v5 P0-1）：状态门查询加 lock_exclusive 串行化并发 mark_as_paid
         // 原实现状态门无锁，两并发 mark_as_paid 均通过状态检查后基于过期状态写入，
         // 导致 paid_amount 重复累加（资金双重支付风险）。
         let txn = (*self.db).begin().await?;
@@ -333,7 +333,7 @@ impl ApInvoiceService {
             Set(crate::models::status::payment::PAYMENT_PAID.to_string());
         invoice_active.updated_at = Set(now);
 
-        // 批次 97 P1-2 修复：原 Some(0) 占位符改为真实操作人 user_id
+        //  P1-2 修复：原 Some(0) 占位符改为真实操作人 user_id
         // 事件总线 PaymentCompleted 事件携带付款操作人 ID，透传给审计日志
         let invoice = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
@@ -357,7 +357,7 @@ impl ApInvoiceService {
     ) -> Result<ap_invoice::Model, AppError> {
         let txn = (*self.db).begin().await?;
 
-        // 1. 查询应付单（批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更）
+        // 1. 查询应付单（ v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更）
         let invoice = ap_invoice::Entity::find_by_id(id)
             .lock_exclusive()
             .one(&txn)
@@ -671,7 +671,7 @@ impl ApInvoiceService {
             .order_by(ap_invoice::Column::CreatedAt, Order::Desc)
             .paginate(&*self.db, params.page_size);
 
-        // 批次 255 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 0-indexed 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 0-indexed 偏移）
         let (items, total) = paginate_with_total(paginator, params.page.clamp(1, 1000)).await?;
 
         Ok((items, total))

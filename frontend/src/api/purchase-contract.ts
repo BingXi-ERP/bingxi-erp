@@ -31,7 +31,7 @@ export interface PurchaseContract {
   updated_at: string;
   /** 需要后端 JOIN：purchase_contracts.created_by -> users 姓名（Model 无该列） */
   created_by_name?: string | null;
-  /** 需要后端字段：purchase_contracts 无 currency 列（模型确认，见 backend/src/models/purchase_contract.rs） */
+  /** 需要后端字段：purchase_contracts 无 currency 列（模型确认，见 backend/models/src/purchase_contract.rs） */
   currency?: string | null;
   /** 需要后端字段：purchase_contracts 无 delivery_terms 列（仅有 delivery_location） */
   delivery_terms?: string | null;

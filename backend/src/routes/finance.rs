@@ -199,7 +199,7 @@ pub fn gl() -> Router<AppState> {
             "/subjects/{id}",
             delete(account_subject_handler::delete_subject),
         )
-        // 批次 400 修复（规则 0/8/14）：接入科目余额刷新 API
+        //  修复（规则 0/8/14）：接入科目余额刷新 API
         .route(
             "/subjects/{id}/refresh-balance",
             post(account_subject_handler::refresh_subject_balance),
@@ -251,7 +251,7 @@ pub fn fixed_assets() -> Router<AppState> {
     Router::new()
         .route("/fixed-assets", get(fixed_asset_handler::list_assets))
         .route("/fixed-assets", post(fixed_asset_handler::create_asset))
-        // V15 P0-S12 修复（Batch 475e）：固定资产导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475e）：固定资产导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/fixed-assets/export",
             get(fixed_asset_handler::export_assets),
@@ -349,7 +349,7 @@ fn budget_master_routes() -> Router<AppState> {
     Router::new()
         .route("/budgets", get(budget_management_handler::list_budgets))
         .route("/budgets", post(budget_management_handler::create_budget))
-        // V15 P0-S12 修复（Batch 475e）：预算导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475e）：预算导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/budgets/export",
             get(budget_management_handler::export_budget_items),
@@ -645,7 +645,7 @@ fn ap_invoice_routes() -> Router<AppState> {
     Router::new()
         .route("/ap/invoices", get(ap_invoice_handler::list_ap_invoices))
         .route("/ap/invoices", post(ap_invoice_handler::create_ap_invoice))
-        // V15 P0-S12 修复（Batch 475e）：应付发票导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475e）：应付发票导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/ap/invoices/export",
             get(ap_invoice_handler::export_ap_invoices),
@@ -879,7 +879,7 @@ fn ar_invoice_routes() -> Router<AppState> {
             "/ar/invoices/customer-outstanding",
             get(ar_invoice_handler::get_customer_outstanding),
         )
-        // V15 P0-S12 修复（Batch 475e）：应收发票导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475e）：应收发票导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/ar/invoices/export",
             get(ar_invoice_handler::export_ar_invoices),

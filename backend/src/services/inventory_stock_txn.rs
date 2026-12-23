@@ -68,7 +68,7 @@ impl InventoryStockService {
     }
 
     /// 创建面料库存记录（事务版本）
-    /// 批次 338 v10 复审 P3 修复：签名从 14 参数改为 2 参数（txn + args），；复用 `CreateStockFabricArgs` 参数对象，消除 `clippy::too_many_arguments` 警告。
+    ///   复审 P3 修复：签名从 14 参数改为 2 参数（txn + args），；复用 `CreateStockFabricArgs` 参数对象，消除 `clippy::too_many_arguments` 警告。
     pub async fn create_stock_fabric_txn(
         txn: &sea_orm::DatabaseTransaction,
         args: CreateStockFabricArgs,
@@ -132,7 +132,7 @@ impl InventoryStockService {
     }
 
     /// 记录库存流水（事务版本）
-    /// 批次 338 v10 复审 P3 修复：签名从 19 参数改为 2 参数（txn + args），；复用 `RecordTransactionArgs` 参数对象，消除 `clippy::too_many_arguments` 警告。
+    ///   复审 P3 修复：签名从 19 参数改为 2 参数（txn + args），；复用 `RecordTransactionArgs` 参数对象，消除 `clippy::too_many_arguments` 警告。
     pub async fn record_transaction_txn(
         txn: &sea_orm::DatabaseTransaction,
         args: RecordTransactionArgs,

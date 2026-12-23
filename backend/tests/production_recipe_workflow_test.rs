@@ -1,4 +1,4 @@
-//! P0-T02 大货处方全流程集成测试（V15 Batch 487）
+//! P0-T02 大货处方全流程集成测试（V15 ）
 //!
 //! 覆盖：状态常量值 + 纯函数（parse_liquor_ratio / calculate_amounts /
 //! validate_status_transition / validate_can_update / validate_can_delete）

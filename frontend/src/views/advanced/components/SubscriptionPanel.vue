@@ -1,7 +1,7 @@
 <template>
   <div class="subscription-panel" :class="{ 'subscription-panel--phone': isPhone }">
     <el-tabs v-model="innerTab">
-      <el-tab-pane label="报表订阅" name="subscriptions">
+      <el-tab-pane :label="t('advancedModule.tabSubscription')" name="subscriptions">
         <div class="toolbar">
           <el-button type="primary" @click="openCreate">新建订阅</el-button>
           <el-button plain @click="loadSubscriptions">刷新</el-button>
@@ -11,7 +11,7 @@
           v-loading="subLoading"
           class="subscription-mobile subscriptions-mobile"
         >
-          <ul class="card-list" aria-label="报表订阅列表">
+          <ul class="card-list" :aria-label="t('advancedModule.ariaSubscriptionList')">
             <li v-for="row in subscriptions" :key="row.id" class="card-item">
               <dl class="card-fields">
                 <div>

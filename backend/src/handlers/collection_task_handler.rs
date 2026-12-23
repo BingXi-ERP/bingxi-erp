@@ -1,4 +1,4 @@
-//! 催收任务 Handler（V15 P0-B03 Batch 481 创建）
+//! 催收任务 Handler（V15 P0-B03  创建）
 //!
 //! 实现 8 个 HTTP 端点：
 //!   - POST   /auto-generate          自动生成催收任务（按账龄扫描）

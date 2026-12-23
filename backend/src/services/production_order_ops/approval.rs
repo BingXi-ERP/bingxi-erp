@@ -1,6 +1,6 @@
 //! 生产订单-审批子模块（production_order_ops/approval）
 //!
-//! 批次 488 D10-2 拆分：从原 `production_order_service.rs` L1250-1501 迁移。
+//!  D10-2 拆分：从原 `production_order_service.rs` L1250-1501 迁移。
 //! 包含 7 个审批相关方法：
 //! - submit_for_approval（公开 API，提交审批 + 启动 BPM 流程）
 //! - approve_order（公开 API，审批通过/拒绝 + 回调 BPM 任务）
@@ -114,7 +114,7 @@ impl ProductionOrderService {
     }
 
     /// 审批生产订单
-    /// 批次 15（2026-06-28）：事务包裹"查询 + 状态校验 + update"，；加 lock_exclusive 防止并发审批同一订单导致重复审批或状态覆盖；BPM 任务审批保留事务外（失败 warn 不阻断已提交状态），避免 BPM 调用持有数据库锁。
+    /// （2026-06-28）：事务包裹"查询 + 状态校验 + update"，；加 lock_exclusive 防止并发审批同一订单导致重复审批或状态覆盖；BPM 任务审批保留事务外（失败 warn 不阻断已提交状态），避免 BPM 调用持有数据库锁。
     pub async fn approve_order(
         &self,
         id: i32,
@@ -289,7 +289,7 @@ impl ProductionOrderService {
         }
     }
 
-    /// B-P1-9 修复（批次 360 v13 复审）：BPM 回写专用审批通过方法
+    /// B-P1-9 修复（  复审）：BPM 回写专用审批通过方法
     /// 与 `approve_order` 的区别：不回调 BPM（避免 BPM → 事件 → approve_order → BPM 死循环）。；仅更新生产订单状态 PENDING_APPROVAL → APPROVED，走 update_with_audit 保留审计追溯。；由 event_bus.rs 的 BpmProcessFinished 事件监听器调用。
     pub async fn approve_order_via_bpm(
         &self,
@@ -323,7 +323,7 @@ impl ProductionOrderService {
         Ok(updated)
     }
 
-    /// B-P1-9 修复（批次 360 v13 复审）：BPM 回写专用审批拒绝方法
+    /// B-P1-9 修复（  复审）：BPM 回写专用审批拒绝方法
     /// 与 `approve_order(approved=false)` 的区别：不回调 BPM（避免循环）。；仅更新生产订单状态 PENDING_APPROVAL → REJECTED，走 update_with_audit 保留审计追溯。
     pub async fn reject_order_via_bpm(
         &self,

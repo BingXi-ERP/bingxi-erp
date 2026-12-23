@@ -688,7 +688,7 @@ impl SalesService {
         for ev in items_result.pending_inventory_events {
             crate::services::event_bus::EVENT_BUS.publish(ev);
         }
-        // P1 5-1 修复（批次 62）：commit 后发布 SalesOrderShipped 事件
+        // P1 5-1 修复（）：commit 后发布 SalesOrderShipped 事件
         // 事件发布必须在 commit 之后，避免消费者读到未提交数据。
         // 监听器（event_bus.rs）消费此事件触发财务指标刷新（5-2 修复）。
         crate::services::event_bus::EVENT_BUS.publish(

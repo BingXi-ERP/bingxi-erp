@@ -13,6 +13,6 @@
 //! - 服务端主动推送新通知给客户端
 //! - 客户端心跳（ping → pong）
 //! - 连接管理（按 user_id 分组）
-//! - 鉴权（一次性短时票据，v12 P1-4 修复：替代 URL query JWT）
+//! - 鉴权（一次性短时票据， P1-4 修复：替代 URL query JWT）
 
 pub mod notifications;

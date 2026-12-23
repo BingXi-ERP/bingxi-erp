@@ -6,7 +6,7 @@
 //! - 增值税含税/不含税转换
 //! - 价格来源标记
 //!
-//! Week 2 任务 6 - 销售报价单模块
+//! Week 2  - 销售报价单模块
 //! 创建时间: 2026-06-16
 //! 关联计划: 2026-06-16-sales-quotation-plan.md Task 6
 
@@ -171,7 +171,7 @@ impl QuotationPricingService {
         let tier = Self::match_tier(base_price, ctx.quantity, cp.min_quantity);
 
         // 3. 客户等级折扣
-        // P3 维度 4 修复（批次 87）：金额计算补 round_dp(2) 精度归一化
+        // P3 维度 4 修复（）：金额计算补 round_dp(2) 精度归一化
         let discount_rate = ctx.customer_level.discount_rate();
         let discount_amount = (tier.unit_price * discount_rate).round_dp(2);
         let unit_price = (tier.unit_price - discount_amount).round_dp(2);

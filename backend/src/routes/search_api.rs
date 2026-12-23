@@ -1,11 +1,11 @@
-//! P9-8 搜索 API 路由（批次 104 真实接入 SearchClient）
+//! P9-8 搜索 API 路由（ 真实接入 SearchClient）
 //!
 //! 提供 3 个搜索端点：
 //! - GET /search/sales-orders?q=...  销售订单搜索
 //! - GET /search/customers?q=...      客户搜索
 //! - GET /search/products?q=...       产品搜索
 //!
-//! 批次 104 P0-1 修复：3 个端点从 stub 真实接入 SearchClient。
+//!  P0-1 修复：3 个端点从 stub 真实接入 SearchClient。
 //! - 注入 AppState 获取 search_client
 //! - 调用 search_client.search() 执行真实搜索
 //! - 将 SearchResult<serde_json::Value> 反序列化为对应 Doc 类型
@@ -77,7 +77,7 @@ pub struct ProductSearchResponse {
     pub hits: Vec<ProductDoc>,
 }
 
-/// GET /search/sales-orders?q=...；批次 104 P0-1 修复：从 stub 真实接入 SearchClient
+/// GET /search/sales-orders?q=...； P0-1 修复：从 stub 真实接入 SearchClient
 pub async fn search_sales_orders(
     State(state): State<AppState>,
     Query(params): Query<SearchParams>,
@@ -103,7 +103,7 @@ pub async fn search_sales_orders(
     })))
 }
 
-/// GET /search/customers?q=...；批次 104 P0-1 修复：从 stub 真实接入 SearchClient
+/// GET /search/customers?q=...； P0-1 修复：从 stub 真实接入 SearchClient
 pub async fn search_customers(
     State(state): State<AppState>,
     Query(params): Query<SearchParams>,
@@ -128,7 +128,7 @@ pub async fn search_customers(
     })))
 }
 
-/// GET /search/products?q=...；批次 104 P0-1 修复：从 stub 真实接入 SearchClient
+/// GET /search/products?q=...； P0-1 修复：从 stub 真实接入 SearchClient
 pub async fn search_products(
     State(state): State<AppState>,
     Query(params): Query<SearchParams>,
@@ -153,7 +153,7 @@ pub async fn search_products(
     })))
 }
 
-/// GET /search/doc-types - 列出可用文档类型 + 各索引文档数（v11 批次 156 P2-D：接入 DocType + doc_count 公共 API；缺陷 5：覆盖全部 20 类业务索引）
+/// GET /search/doc-types - 列出可用文档类型 + 各索引文档数（  P2-D：接入 DocType + doc_count 公共 API；缺陷 5：覆盖全部 20 类业务索引）
 pub async fn list_doc_types(
     State(state): State<AppState>,
 ) -> Result<Json<ApiResponse<Vec<serde_json::Value>>>, AppError> {

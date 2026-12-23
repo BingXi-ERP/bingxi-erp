@@ -2,7 +2,7 @@
 //!
 //! 锁定的根因（AR 域已有同族口径）：
 //! 1. **AP 报表/余额/账龄口径分裂风险**：AP 发票创建即写入 `common::STATUS_DRAFT`
-//!    （写入方 `services/ap_invoice_ops/crud.rs:75`），聚合门若只排除 CANCELLED（或不写门）
+//!    （写入方 `services/ap_invoice_ops/crud.rs`），聚合门若只排除 CANCELLED（或不写门）
 //!    ⇒ 草稿应付被计入总额/未付/逾期/月初月末余额；`services/ap_invoice_ops/report.rs`
 //!    账龄与余额、`services/ap_reconciliation_ops/crud.rs|auto.rs` 对账口径同受 DRAFT 门约束。
 //!    锁定形态：一律 `invoice_status NOT IN ($k, $k+1)` 参数化绑定写入方词表常量
@@ -14,7 +14,7 @@
 //!    FAILED——各处比较/写入均绑该列写入方权威常量：
 //!    `status::general::payment::{PAYMENT_CONFIRMED, PAYMENT_PAID, PAYMENT_PARTIAL_PAID}`、
 //!    `status::general::common::{STATUS_DRAFT, STATUS_CANCELLED}`、
-//!    `status::ap_invoice::INVOICE_AUDITED`（ap_invoice_ops/crud.rs:226 写入）、
+//!    `status::ap_invoice::INVOICE_AUDITED`（ap_invoice_ops/crud.rs 写入）、
 //!    `status::general::reconcile_result::FAILED`（ap_reconciliation_ops/auto.rs 写入）。
 //!    不新造常量、不跨域借用。
 //!
@@ -173,7 +173,7 @@ fn expect_status_value(v: &Value, want: &str, ctx: &str) {
 
 /// 真表 `ap_invoice` 种子（供应商 X：DRAFT/AUDITED/PARTIAL_PAID/PAID/CANCELLED 各一张）。
 ///
-/// 逐列对照 `models/ap_invoice.rs` + 迁移建表语句 `m0012_add_ap_ar_finance_analysis.rs:18`：
+/// 逐列对照 `models/ap_invoice.rs` + 迁移建表语句 `m0012_add_ap_ar_finance_analysis.rs`：
 /// NOT NULL 且无 DB 默认值的列全部给业务合法值（invoice_no/supplier_id/invoice_type/
 /// invoice_date/due_date/amount/created_by）；金额列按 `Decimal` 绑定（真列是
 /// DECIMAL(18,2)，原 sqlite 夹具写成 REAL 并绑 f64，即 解码红的根因形态）。
@@ -255,7 +255,7 @@ async fn setup_ap_invoices(db: &DatabaseConnection, supplier_id: i32) {
 /// payment_no/payment_date/supplier_id/payment_method/payment_amount/created_by 全部给值；
 /// `payment_method` 取写入方词表（模型列注释 TT/LC/DP/DA/CHECK/CASH）内的合法值。
 async fn setup_ap_payments(db: &DatabaseConnection, supplier_id: i32) {
-    // 写入方 ap_payment_service.rs:104/253：REGISTERED 登记、CONFIRMED 确认
+    // 写入方 ap_payment_service.rs/253：REGISTERED 登记、CONFIRMED 确认
     for (no, status, amount) in [
         ("W6-PC", PAYMENT_CONFIRMED, dec!(600.00)),
         ("W6-PR", PAYMENT_REGISTERED, dec!(900.00)),
@@ -328,7 +328,7 @@ async fn ap_main_aggregate_builder_excludes_draft_and_cancelled_on_sqlite() {
     );
     // total_paid_amount = SUM(paid_amount) 在门内三张上 = 0(AUDITED)+200(PARTIAL)+400(PAID)
     // = 600。原期望 200 是把"只统计部分付款那张"误当成该列口径的自身算错
-    // （CI 已实测 left: 600.0，SQL 见 ap_report_service.rs:96）；
+    // （CI 已实测 left: 600.0，SQL 见 ap_report_service.rs）；
     // 该列在门内/门外五张上的差异为 0（草稿/取消的 paid_amount 均为 0），
     // 真正区分 DRAFT 门的是 count/总额/未付额三列，下面各自的断言原样保留。
     assert_eq!(
@@ -820,7 +820,7 @@ async fn ap_invoice_service_aging_analysis_excludes_draft_rows() {
 
 /// 只保留"代码 + 字符串字面量"：整行注释（`//`、`///`、`//!`）逐行剔除。
 /// 本节的判据是"裸状态字面量不得出现在**比较/门**里"与"必须绑写入方常量"，两者都
-/// 只有执行体意义：`ap_report_service.rs:375` 的文档注释里正当写着
+/// 只有执行体意义：`ap_report_service.rs` 的文档注释里正当写着
 /// 「…绑 `payment::PAYMENT_CONFIRMED`，禁止裸 "CONFIRMED" 字面量」，按原文判禁词
 /// 会把这句自我约束当成违例——故先剥注释再判禁词。
 /// 按行处理而不做字符级扫描：被锁文件里 SQL 多为跨行 raw string/多行参数，
@@ -989,7 +989,7 @@ fn source_scan_ap_reconciliation_crud_auto_handler_use_constants() {
 #[test]
 fn source_scan_ap_vocabulary_source_stays_in_writer_tables() {
     // AP 状态词表唯一来源核查：写入方模型注释声明的五值词表不因修复被英文化/新增第二套常量
-    let status_finance = include_str!("../src/models/status/finance.rs").replace('\r', "");
+    let status_finance = include_str!("../models/src/status/finance.rs").replace('\r', "");
     required(
         &status_finance,
         &[
@@ -998,7 +998,7 @@ fn source_scan_ap_vocabulary_source_stays_in_writer_tables() {
         ],
         "models/status/finance.rs",
     );
-    let status_general = include_str!("../src/models/status/general.rs").replace('\r', "");
+    let status_general = include_str!("../models/src/status/general.rs").replace('\r', "");
     required(
         &status_general,
         &[

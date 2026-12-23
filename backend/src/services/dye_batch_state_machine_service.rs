@@ -1,6 +1,6 @@
 //! 缸号全生命周期状态机 Service（facade）
 //!
-//! v14 批次 432：缸号全生命周期状态机
+//!  ：缸号全生命周期状态机
 //! 依据：面料行业真实业务调研文档 §12.7 缸号状态机 + §3.2 缸号全生命周期追踪
 //!
 //! 核心能力：缸号生命周期日志 CRUD + 按 batch_id 查询 + 按时间范围查询 + 记录状态流转 + 获取最新状态；
@@ -10,7 +10,7 @@
 //!
 //! 16 种状态：pending_schedule 待排缸 / scheduled 已排缸 / preparing 备布中 / dyeing 进缸染色 / washing 皂洗 / fixing 固色 / dehydrating 脱水 / drying 烘干 / inspecting 验布 / stored 入库 / shipped 发货（终态）/ cancelled 取消（终态）/ terminated 终止（终态）/ rework 回修中（可回到 dyeing）/ on_hold 暂停（异常态，可恢复）/ failed 失败（终态）。
 //!
-//! 批次 490 D10-4a 拆分：本文件作为 facade，保留 4 个 Service struct + new 构造函数。
+//!  D10-4a 拆分：本文件作为 facade，保留 4 个 Service struct + new 构造函数。
 //! 10 个 DTO 已迁移至 `models/dto/dye_batch_dto`，通过 `pub use` 再导出，
 //! 保持外部引用路径 `crate::services::dye_batch_state_machine_service::*` 不变。
 //! 4 个 Service 的业务方法 impl 块迁移至 `dye_batch_state_machine_ops` 子模块

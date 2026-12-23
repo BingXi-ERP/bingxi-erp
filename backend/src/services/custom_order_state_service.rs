@@ -1,7 +1,7 @@
 //! 定制订单状态机服务
 //!
 //! 处理定制订单的 5 阶段工艺状态推进
-//! 设计依据：docs/superpowers/specs/2026-06-16-custom-order-design.md §3.3
+//! 设计依据：.3
 //! 创建时间: 2026-06-17
 
 use chrono::Utc;
@@ -297,7 +297,7 @@ impl CustomOrderStateService {
         operator_id: i32,
         notes: Option<String>,
     ) -> Result<custom_order::Model, StateError> {
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现无 txn 无 lock，两并发 set_status 均通过状态检查后基于过期状态写入，
         // 导致状态机被绕过、日志记录与主表状态不一致。
         let txn = (*self.db).begin().await?;

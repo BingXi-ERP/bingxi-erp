@@ -10,7 +10,7 @@
 //!   折扣的读取与判定单点在 `services/quotation_discount_service.rs`
 //! - BPM 集成（提交 / 完成审批实例）
 //!
-//! Week 2 任务 7 - 销售报价单模块
+//! Week 2  - 销售报价单模块
 //! 创建时间: 2026-06-16
 //! 关联计划: 2026-06-16-sales-quotation-plan.md Task 7
 
@@ -259,7 +259,7 @@ impl QuotationApprovalService {
         quotation_id: i64,
         user_id: i32,
     ) -> Result<sales_quotation::Model, AppError> {
-        // 批次 12（2026-06-28）：事务包裹"查询 + update_with_audit"，
+        // （2026-06-28）：事务包裹"查询 + update_with_audit"，
         // 加 lock_exclusive 防止并发自批导致状态不一致；
         // update_with_audit 内部 2 次写入（实体 update + 审计 insert）非原子，事务包裹保证原子性。
         let txn = (*self.db).begin().await?;

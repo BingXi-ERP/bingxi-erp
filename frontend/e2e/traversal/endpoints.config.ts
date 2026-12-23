@@ -80,7 +80,7 @@ export const PRINT_ENDPOINTS: string[] = [
 
 /**
  * 敏感资源导出端点（fail-closed 校验，走审批链）
- * resource_type 映射依据 backend/src/models/export_approval_request.rs L194
+ * resource_type 映射依据 backend/models/src/export_approval_request.rs L194
  */
 export const SENSITIVE_EXPORT_ENDPOINTS: Array<{ path: string; resource: string }> = [
   { path: '/crm/customers/export', resource: 'customer' },
@@ -121,8 +121,8 @@ export const NON_SENSITIVE_EXPORT_ENDPOINTS: string[] = [
   '/production/quality-inspection/records/export',
   '/quality-standards/export',
   // 注：/reports/export 已从本 GET 列表移除（原为 grep 误匹配）。后端唯一的
-  // /reports/export 是 `advanced()` 路由内 POST /reports/export（analytics.rs:481），
-  // 经 nest("/advanced")（analytics.rs:617）装配后真实完整路径为
+  // /reports/export 是 `advanced()` 路由内 POST /reports/export（analytics.rs），
+  // 经 nest("/advanced")（analytics.rs）装配后真实完整路径为
   // POST /api/v1/erp/advanced/reports/export，且需报表请求体（非"导出整表"语义），
   // 不属于本"GET 直接导出 xlsx"矩阵；GET /api/v1/erp/reports/export 无路由 → 404。
   // 报表导出能力由 /advanced/reports/export（POST）与 finance 各 /reports/<名>/export
@@ -145,9 +145,9 @@ export const NON_SENSITIVE_EXPORT_ENDPOINTS: string[] = [
  * method：审批 HTTP 方法，缺省 POST（矩阵绝大多数为 POST）。
  * 少数端点后端注册为 PUT，统一 POST 会命中 axum 的 405（方法不匹配），
  * 被误判成"路由未注册/路径写错"。据后端 routes 显式标注真实方法：
- * - /budgets/versions/{id}/approve                    → PUT（finance.rs:392）
- * - /fixed-assets/impairment-tests/{id}/approve       → PUT（finance.rs:290）
- * - /fixed-assets/depreciation-policy-changes/{id}/approve → PUT（finance.rs:303）
+ * - /budgets/versions/{id}/approve                    → PUT（finance.rs）
+ * - /fixed-assets/impairment-tests/{id}/approve       → PUT（finance.rs）
+ * - /fixed-assets/depreciation-policy-changes/{id}/approve → PUT（finance.rs）
  */
 export const APPROVE_ENDPOINTS: Array<{
   path: string;

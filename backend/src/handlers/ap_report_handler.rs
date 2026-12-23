@@ -29,7 +29,7 @@ pub struct ApStatisticsQueryParams {
 }
 
 /// 获取应付统计报表
-// 批次 248 v14 中风险修复：接入 CacheService 缓存报表结果
+//   中风险修复：接入 CacheService 缓存报表结果
 pub async fn get_statistics_report(
     Query(params): Query<ApStatisticsQueryParams>,
     State(state): State<AppState>,
@@ -77,7 +77,7 @@ pub struct ApDailyQueryParams {
 }
 
 /// 获取应付日报
-// 批次 248 v14 中风险修复：接入 CacheService 缓存报表结果
+//   中风险修复：接入 CacheService 缓存报表结果
 pub async fn get_daily_report(
     Query(params): Query<ApDailyQueryParams>,
     State(state): State<AppState>,
@@ -126,7 +126,7 @@ pub struct ApMonthlyQueryParams {
 }
 
 /// 获取应付月报
-// 批次 248 v14 中风险修复：接入 CacheService 缓存报表结果
+//   中风险修复：接入 CacheService 缓存报表结果
 pub async fn get_monthly_report(
     Query(params): Query<ApMonthlyQueryParams>,
     State(state): State<AppState>,
@@ -174,7 +174,7 @@ pub struct ApAgingQueryParams {
 }
 
 /// 获取账龄分析报告
-// 批次 248 v14 中风险修复：接入 CacheService 缓存报表结果
+//   中风险修复：接入 CacheService 缓存报表结果
 pub async fn get_aging_report(
     Query(params): Query<ApAgingQueryParams>,
     State(state): State<AppState>,

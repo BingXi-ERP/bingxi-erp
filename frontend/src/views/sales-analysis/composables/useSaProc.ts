@@ -1,5 +1,5 @@
 // sales-analysis 业务流程 composable
-// 拆分自 sales-analysis/index.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 sales-analysis/index.vue（P14 批 2 I-3 ）
 // 业务领域：销售分析（编辑目标 + 导出报表 + 排名类型切换）
 // 行为完全保持一致（仅结构重构）
 import { isDialogDismissal } from '@/utils/monitor';
@@ -16,7 +16,7 @@ import { useSa } from './useSa';
 
 /** 销售分析业务流程 composable（编辑目标 + 导出报表 + 排名类型切换） */
 export const useSaProc = () => {
-  // 编辑目标（批次 95 P3-18 修复：拉取目标列表 + prompt 输入新金额 + 调用 updateSalesTarget）
+  // 编辑目标（ P3-18 修复：拉取目标列表 + prompt 输入新金额 + 调用 updateSalesTarget）
   const handleEditTarget = async () => {
     try {
       const res = await getSalesTargetList();

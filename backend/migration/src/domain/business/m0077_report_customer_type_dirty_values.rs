@@ -18,7 +18,7 @@
 //! EXCEPTION（此步目的就是把现状摊给人看，抛错会中断 CI 迁移链，与"点名"相悖）。
 //! 因此可任意重跑、任意时点重放，无回滚面。
 //!
-//! 域与注册位置：customers 由 system/m0001_initial_schema.rs:324-339 建表（列定义
+//! 域与注册位置：customers 由 system/m0001_initial_schema.rs 建表（列定义
 //! :332 `VARCHAR(20)` 可空无 CHECK），business 域晚于 system 执行（lib.rs 域序），
 //! 故点名可落 business；注册在 business up 链尾（m0072 之后）、且**必须先于 m0078**。
 

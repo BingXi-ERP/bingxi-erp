@@ -1,8 +1,8 @@
 <!--
   sales-contract/index.vue - 销售合同管理（拆分重构版）
-  任务编号: P14 批 2 I-3 第 1 批
+  任务编号: P14 批 2 I-3 
   拆分：717 行 → ~150 行 + 4 子组件 + 2 composable + 1 工具
-  批次 284：SalesContractFilter/SalesContractTable 接入 useTableApi（v-model:page/page-size + @fetch + @update:queryParams）
+  ：SalesContractFilter/SalesContractTable 接入 useTableApi（v-model:page/page-size + @fetch + @update:queryParams）
 -->
 <template>
   <div class="sales-contract-page">
@@ -78,7 +78,7 @@ const { t } = useI18n({ useScope: 'global' });
 const sc = useSc();
 const scProc = useScProc({
   getList: sc.getList,
-  // V15 P0-S12 修复（Batch 475d）：传入当前筛选条件，用于后端导出
+  // V15  修复（Batch 475d）：传入当前筛选条件，用于后端导出
   // useTableApi 的 queryParams 为 Ref<Record<string, unknown>>，需类型断言以满足回调返回类型
   getQueryParams: () => ({
     keyword: sc.queryParams.keyword as string | undefined,

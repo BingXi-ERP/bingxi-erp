@@ -1,6 +1,6 @@
 //! 能耗分摊记录 Service
 //!
-//! 批次 488 D10-2a 拆分：从原 `energy_service.rs` 迁移 EnergyAllocationRecordService + 4 个 DTOs。
+//!  D10-2a 拆分：从原 `energy_service.rs` 迁移 EnergyAllocationRecordService + 4 个 DTOs。
 //!
 //! 本模块包含私有结构 `DurationGroupKey`（原文件中定义于 EnergyConsumptionService 之前，
 //! 但仅被本 Service 的 `monthly_allocation_by_duration` / `group_step_duration_by_key` /
@@ -111,7 +111,7 @@ pub struct MonthlyAllocationRequest {
 /// 工时分组键（用于 monthly_allocation_by_duration 内部分组，避免复杂元组类型）
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct DurationGroupKey {
-    /// 缸号（V15 Batch04-P1-4：从 production_flow_card.dye_lot_no 查询，原 equipment_name 简化已修复）
+    /// 缸号（V15 -P1-4：从 production_flow_card.dye_lot_no 查询，原 equipment_name 简化已修复）
     dye_lot_no: Option<String>,
     /// 工序路线 ID
     route_id: Option<i32>,
@@ -153,11 +153,11 @@ impl EnergyAllocationRecordService {
         let unit_consumption = compute_unit_consumption(allocated_consumption, req.output_quantity);
 
         // 分摊编号取号与 INSERT 同事务：energy_allocation_record.allocation_no
-        // NOT NULL 无 UNIQUE（migration/src/domain/v15/mod.rs:2755），旧手写
+        // NOT NULL 无 UNIQUE（migration/src/domain/v15/mod.rs），旧手写
         // "EAR-{14位时间戳}-{3位随机}" 同秒并发碰撞概率非零，get_by_no 的 `.one()`
         // 在重复号上直接报错；改为按 ENERGY_ALLOCATION_NO_PREFIX 经生成器在事务内
         // 取号（pg_advisory_xact_lock 持有到提交，
-        // 参照 services/quotation_ops/lifecycle.rs:54）。
+        // 参照 services/quotation_ops/lifecycle.rs）。
         let txn = (*self.db).begin().await?;
         let allocation_no = DocumentNumberGenerator::generate_no_with_txn(
             &txn,
@@ -716,7 +716,7 @@ impl EnergyAllocationRecordService {
             .all(db)
             .await?;
 
-        // V15 Batch04-P1-4：批量查询流转卡，获取真实 dye_lot_no（原 equipment_name 简化已修复）
+        // V15 -P1-4：批量查询流转卡，获取真实 dye_lot_no（原 equipment_name 简化已修复）
         let flow_card_ids: std::collections::HashSet<i32> =
             step_records.iter().map(|s| s.flow_card_id).collect();
         let flow_card_map: std::collections::HashMap<i32, Option<String>> =
@@ -741,7 +741,7 @@ impl EnergyAllocationRecordService {
             std::collections::HashMap::new();
 
         for step in step_records {
-            // V15 Batch04-P1-4：dye_lot_no 从 production_flow_card 查询，不再误用 equipment_name
+            // V15 -P1-4：dye_lot_no 从 production_flow_card 查询，不再误用 equipment_name
             let dye_lot_no = flow_card_map.get(&step.flow_card_id).cloned().flatten();
             let route_id = step.process_route_id;
             let route_code = Some(step.route_code.clone());

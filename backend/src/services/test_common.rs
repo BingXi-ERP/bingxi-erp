@@ -89,7 +89,7 @@ const MIGRATION_BOOKKEEPING_PREFIXES: &[&str] = &["_seaorm_", "seaorm_", "seaql_
 /// 读出非空记账行（见 `reset_business_tables` 的清表前守卫与清表后反向自检）。
 /// 表名依据：sea-orm 2.x 未覆写 `MigratorTrait::migration_table_name` 时台账固定为
 /// `seaql_migrations`；全仓 grep `migration_table_name` 零命中（无覆写、无第二套台账/
-/// 影子台账），本仓自身也按该名直读——`src/bootstrap/service_bootstrap.rs:278`
+/// 影子台账），本仓自身也按该名直读——`src/bootstrap/service_bootstrap.rs`
 /// `SELECT COUNT(*) as cnt FROM seaql_migrations`。
 #[allow(
     dead_code,

@@ -171,7 +171,7 @@ pub struct UpdateCustomerArgs {
     pub user_id: i32,
 }
 
-/// 创建客户联系人请求 DTO（批次 90b P2-12）
+/// 创建客户联系人请求 DTO（b P2-12）
 #[derive(Debug, serde::Deserialize, validator::Validate)]
 pub struct CreateCustomerContactRequest {
     /// 联系人姓名：必填，长度 1-50
@@ -194,7 +194,7 @@ pub struct CreateCustomerContactRequest {
     pub remarks: Option<String>,
 }
 
-/// 更新客户联系人请求 DTO（批次 90b P2-12）
+/// 更新客户联系人请求 DTO（b P2-12）
 #[derive(Debug, serde::Deserialize, validator::Validate)]
 pub struct UpdateCustomerContactRequest {
     /// 联系人姓名：可选

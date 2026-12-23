@@ -9,7 +9,7 @@ use crate::models::status::purchase_inventory::purchase_inspection_result;
 use crate::models::{purchase_receipt, supplier, user};
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
-// 批次 258 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use crate::utils::sql_escape::safe_like_pattern;
 use chrono::Utc;
@@ -187,7 +187,7 @@ impl PurchaseInspectionService {
             &*self.db,
             "auto_audit",
             inspection_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -224,7 +224,7 @@ impl PurchaseInspectionService {
 
         let txn = (*self.db).begin().await?;
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         let inspection = purchase_inspection::Entity::find_by_id(inspection_id)
             .lock_exclusive()
             .one(&txn)
@@ -258,7 +258,7 @@ impl PurchaseInspectionService {
             &txn,
             "auto_audit",
             inspection_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -413,7 +413,7 @@ impl PurchaseInspectionService {
             .column_as(supplier::Column::SupplierName, "supplier_name")
             .column_as(user::Column::RealName, "inspector_name");
 
-        // 批次 258 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(purchase_inspection::Column::CreatedAt, Order::Desc)
             .into_model::<PurchaseInspectionView>()
@@ -534,7 +534,7 @@ impl PurchaseInspectionService {
     }
 
     // =====================================================
-    // 质检明细 CRUD（批次 131 v9 复审 P0：替代 4 个占位端点）
+    // 质检明细 CRUD（ v9 复审 P0：替代 4 个占位端点）
     // =====================================================
 
     /// 获取质检明细列表（返回指定质检单下所有明细，按 id 升序排列。）
@@ -699,7 +699,7 @@ pub struct CompleteInspectionRequest {
 }
 
 // =====================================================
-// 质检明细 DTO（批次 131 v9 复审 P0）
+// 质检明细 DTO（ v9 复审 P0）
 // =====================================================
 
 /// 创建质检明细请求（service 层 DTO）

@@ -2,7 +2,7 @@
 //!
 //! 提供缺料检测、预警阈值配置、缺料清单生成等功能
 //!
-//! V15 P0-B15（Batch 484）：修复审计报告 batch-18 §8.1 缺陷
+//! V15 P0-B15（）：修复审计报告 batch-18 §8.1 缺陷
 //! 缺料预警状态持久化 — save/load/update_status 三个方法从桩实现改为真实 DB 读写，
 //! detect_shortages 检测到缺料时持久化 alert 快照到 material_shortage_alerts 表，
 //! 支持识别→采购申请→采购订单→入库→解除闭环。
@@ -37,7 +37,7 @@ use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
 
 /// 缺料预警单号前缀（存量数据形如 `MS-20250920-001`，见 DDL 注释
-/// v15/mod.rs:325「缺料单号：MS-YYYYMMDD-NNN」；统一生成器格式后为
+/// v15/mod.rs「缺料单号：MS-YYYYMMDD-NNN」；统一生成器格式后为
 /// `MS-{YYYYMMDD}{3位流水}`，保留 `MS-` 业务前缀，序号与日期间不再带连字符）
 const MS_ALERT_NO_PREFIX: &str = "MS-";
 
@@ -723,7 +723,7 @@ impl MaterialShortageService {
             } else {
                 // 插入新 alert：alert_no 统一走生成器（`MS-{YYYYMMDD}{3位流水}`）。
                 // 原 generate_alert_no「查当天最大序号+1」在事务内无锁读，并发检测
-                // 会拼出同号撞 alert_no UNIQUE（DDL：v15/mod.rs:326
+                // 会拼出同号撞 alert_no UNIQUE（DDL：v15/mod.rs
                 // `"alert_no" VARCHAR(50) NOT NULL UNIQUE`）；生成器在写入事务内
                 // advisory lock 取号，23505 时保存点重取重试。
                 DocumentNumberGenerator::insert_with_no_retry(

@@ -33,7 +33,7 @@ import {
  * 目标的 meta；不继承则别名恒派生"可达"、与实测分叉（CI 的 31 条
  *                 /workflow 伪红族），继承口径与防漂移登记见 permission-model.ts。
  * 旧实现用侧边栏 `<a href>` 锚点嗅探当派生，而菜单实际渲染为 <el-menu-item role="menuitem">
- * （MainLayout.vue:24 起），根本没有锚点——期望集恒空、98/99 项恒"派生 denied"，
+ * （MainLayout.vue 起），根本没有锚点——期望集恒空、98/99 项恒"派生 denied"，
  * 属测量伪影（CI R-角色矩阵判责报告），锚点嗅探已整体移除。
  * 权限码一律来自后端真实数据，禁止在测试里手写期望表当派生、禁止给角色种子伪造权限码。
  *

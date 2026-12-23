@@ -43,7 +43,7 @@ async fn seed_work_center(db: &DatabaseConnection, id: i64, code: &str) {
     let sql = format!(
         "INSERT INTO work_centers (id, code, name) VALUES ({id}, '{code}', '{code}-哨兵行')"
     );
-    // sea-orm 2.0.2 契约（registry 源码 database/connection.rs:23，参照 tests/bi_analysis_test.rs:48）：
+    // sea-orm 2.0.2 契约（registry 源码 database/connection.rs，参照 tests/bi_analysis_test.rs）：
     // execute_raw 按值收 Statement。这里先以 &str 构造语句（Into<String> 不移动 sql），
     // 保留 sql 供失败 panic 打印原文。
     let stmt = Statement::from_string(DbBackend::Postgres, sql.as_str());
@@ -54,8 +54,8 @@ async fn seed_work_center(db: &DatabaseConnection, id: i64, code: &str) {
 
 /// 统计指定 id 的 `work_centers` 行是否仍存在（0 = 已被并行的全局 TRUNCATE 清掉）。
 async fn count_work_center(db: &DatabaseConnection, id: i64) -> i64 {
-    // sea-orm 2.0.2 契约（registry 源码 database/connection.rs:36 + 本仓既有先例
-    // tests/contract_wave4_ar_report_truth_test.rs:686）：泛型 query_one 收 &impl StatementBuilder
+    // sea-orm 2.0.2 契约（registry 源码 database/connection.rs + 本仓既有先例
+    // tests/contract_wave4_ar_report_truth_test.rs）：泛型 query_one 收 &impl StatementBuilder
     // （SchemaBuilder 族），预构造 Statement 必须走 query_one_raw（按值）。
     let stmt = Statement::from_string(
         DbBackend::Postgres,

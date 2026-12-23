@@ -1,20 +1,20 @@
 //! 契约测试：价格状态词表 == 真库 DB CHECK **活体契约锁**（`price_vocab_check` 的纸面承诺落地）
 //!
 //! ## 为什么这个文件必须存在（审计判定的阻塞项 D1）
-//! `backend/migration/src/domain/price_vocab_check/mod.rs:19`、`:103-104` 与
-//! `backend/src/models/status/sales.rs`（`price_approval` 模块头注释）三处都写着
+//! `backend/migration/src/domain/price_vocab_check/mod.rs`、`:103-104` 与
+//! `backend/models/src/status/sales.rs`（`price_approval` 模块头注释）三处都写着
 //! "取值集与 CHECK 逐项相等，由契约测试 `backend/tests/contract_wave8_price_status_parity_test.rs` 锁定"，
 //! 而该文件此前**并不存在** ⇒ 这条契约锁是纸面承诺。本文件让它成为事实。
 //!
 //! ## 真库理由（不是可选，是这类断言的唯一取证场所）
-//! 继承 `contract_wave8_customer_type_domain_live_lock_test.rs:18-34` 同一论证：
+//! 继承 `contract_wave8_customer_type_domain_live_lock_test.rs` 同一论证：
 //! `information_schema.columns.is_nullable / column_default`、`pg_constraint.contype / convalidated /
 //! pg_get_constraintdef` 都是**目录里的状态**，只有 PostgreSQL 有；`CHECK 是否真的在拒`
 //! 只能靠真库写入取证（sqlite 夹具既没有 pg_constraint，也没有 NOT VALID 语义）。
-//! 夹具 `setup_test_db()`（`src/services/test_common.rs:186-190`）缺 `TEST_DATABASE_URL` 或指向
+//! 夹具 `setup_test_db()`（`src/services/test_common.rs`）缺 `TEST_DATABASE_URL` 或指向
 //! sqlite 直接 panic，**不做静默降级** ⇒ 本文件全部断言只有 CI 活库才有结果；
 //! 本地只验证编译与格式（`cargo check --all-targets` 哨兵），行为结果待 CI 活体证明——
-//! 这是显式声明，不是跳过（同谱系声明见 `contract_wave8_customer_type_domain_live_lock_test.rs:49-52`）。
+//! 这是显式声明，不是跳过（同谱系声明见 `contract_wave8_customer_type_domain_live_lock_test.rs`）。
 //!
 //! ## 断言清单与各自钉住的缺陷面（任一条被改坏必红）
 //! 1. `price_vocab_authority_is_self_consistent_and_lowercase`
@@ -75,7 +75,7 @@ use sea_orm::{
 use std::collections::{BTreeMap, BTreeSet};
 use test_common::setup_test_db;
 
-/// 销售侧表与其 CHECK 名（migration/src/domain/price_vocab_check/mod.rs:101）
+/// 销售侧表与其 CHECK 名（migration/src/domain/price_vocab_check/mod.rs）
 const SALES_TABLE: &str = "sales_prices";
 const CHK_SALES: &str = "chk_sales_price_status";
 /// 采购侧表与其 CHECK 名（同上 :102）
@@ -83,7 +83,7 @@ const PURCHASE_TABLE: &str = "purchase_prices";
 const CHK_PURCHASE: &str = "chk_purchase_price_status";
 
 /// 权威词表文件与模块锚点
-const AUTHORITY_REL: &str = "src/models/status/sales.rs";
+const AUTHORITY_REL: &str = "models/src/status/sales.rs";
 const AUTHORITY_ANCHOR: &str = "pub mod price_approval {";
 
 /// 价格状态写入方登记表（相对 backend/，逐条 file:line 依据见文件头「断言清单」第 2 条）。

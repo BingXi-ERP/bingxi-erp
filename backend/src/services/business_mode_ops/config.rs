@@ -1,6 +1,6 @@
 //! 业务模式配置 Service impl 子模块（business_mode_ops/config）
 //!
-//! 批次 489 D10-2b 拆分：从原 `business_mode_service.rs` L465-841 迁移。
+//!  D10-2b 拆分：从原 `business_mode_service.rs` L465-841 迁移。
 //! 包含 BusinessModeConfigService 的 11 个方法：
 //! - create / update / delete（CRUD）
 //! - get_by_id / get_by_code / get_default_mode（查询）
@@ -318,7 +318,7 @@ impl BusinessModeConfigService {
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
         let updated = active.update(&*self.db).await?;
 
-        // V15 Batch04-P1-6：发布默认业务模式变更事件，供下游订阅（如订单默认模式同步、报表默认口径切换）
+        // V15 -P1-6：发布默认业务模式变更事件，供下游订阅（如订单默认模式同步、报表默认口径切换）
         if updated.is_default {
             crate::services::event_bus::EVENT_BUS.publish(
                 crate::services::event_bus::BusinessEvent::BusinessModeChanged {

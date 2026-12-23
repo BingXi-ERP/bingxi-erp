@@ -3,7 +3,7 @@ import { logger } from '@/utils/logger';
 /**
  * 销售退货状态的单一映射源。
  *
- * 取值与后端 `backend/src/models/status/sales.rs:56` 的 `sales_return` 常量逐字符对应
+ * 取值与后端 `backend/models/src/status/sales.rs` 的 `sales_return` 常量逐字符对应
  * （该模块是大写词表，与销售订单的小写词表不同）：
  * 状态机 DRAFT → SUBMITTED → APPROVED → COMPLETED / REJECTED，没有 PENDING。
  *

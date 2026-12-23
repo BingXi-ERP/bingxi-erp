@@ -62,7 +62,7 @@ pub fn mask_text_pii(text: &str) -> String {
 /// 本函数不判定角色主键字面量（播种漂移时字面量判定会静默剔权/静默扩权）。
 pub fn mask_sensitive_fields(mut value: Value, is_admin: bool) -> Value {
     if !is_admin {
-        // P3 维度 3 修复（批次 87）：消除 unwrap，改用 if let 显式模式匹配
+        // P3 维度 3 修复（）：消除 unwrap，改用 if let 显式模式匹配
         if let Some(obj) = value.as_object_mut() {
             // 移除或掩码成本价
             if obj.contains_key("cost_price") {

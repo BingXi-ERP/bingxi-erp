@@ -1,6 +1,6 @@
 /**
  * useMs.ts - 物料缺料核心 composable
- * 任务编号: P14 批 2 I-3 第 5 批（拆分原 material-shortage/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 material-shortage/index.vue）
  * 提供汇总 / 列表 / 分页 / 过滤等核心方法
  * 业务流程（触发检查 / 预警状态推进 / 筛选）由 useMsProc 提供
  */

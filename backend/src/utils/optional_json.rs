@@ -1,7 +1,7 @@
 //! 可选 JSON 请求体提取器：理由选填的动作端点必须能把「未按 JSON 提交」当合法输入。
 //!
 //! 背景（为什么必须自研、不能用 `Option<Json<T>>`）：axum 0.8.9 的
-//! `OptionalFromRequest for Json<T>`（`axum-0.8.9/src/json.rs:116-136`）只在
+//! `OptionalFromRequest for Json<T>`（`axum-0.8.9/src/json.rs`）只在
 //! **请求完全不带 `Content-Type` 头**时返回 `Ok(None)`；一旦带了 JSON 头但体为空，
 //! 仍会走 `Json::from_bytes` 触发 `JsonRejection::InvalidJsonBody(EOF while
 //! parsing a value)`，由 `middleware::trace_context::normalize_extractor_rejection`
@@ -12,7 +12,7 @@
 //! 本提取器把"选填"的裁决权收回本仓自己实现，语义表：
 //! - 无 `Content-Type` 头 ⇒ `Ok(None)`（整体未按 JSON 提交，视为未采集）；
 //! - `Content-Type` 为 JSON 族（`application/json` 或 `+json` 后缀，判定口径
-//!   对齐 axum `json_content_type`，`axum-0.8.9/src/json.rs:138-154`）且体为空
+//!   对齐 axum `json_content_type`，`axum-0.8.9/src/json.rs`）且体为空
 //!   （长度 0 或仅 ASCII 空白）⇒ `Ok(None)`，合法放行给业务门（状态门/存在性门）；
 //! - 体非空且为合法 JSON 且能反序列化为 `T` ⇒ `Ok(Some(T))`；
 //! - 体非空但 JSON 语法错 / 字段类型不匹配 / 必填字段缺失 ⇒ **400
@@ -21,9 +21,9 @@
 //!   "字段级校验=VALIDATION_ERROR"的既有裁定）；
 //! - `multipart` / `text/plain` 等**非 JSON content-type 且体非空** ⇒ 同样显式
 //!   拒绝并走 400 `VALIDATION_ERROR` 收口。依据：`REQUEST_DECODING_PUBLIC`
-//!   固定文案本身覆盖"内容类型错误"（`utils/error.rs:850-851`），与
+//!   固定文案本身覆盖"内容类型错误"（`utils/error.rs`），与
 //!   `normalize_extractor_rejection` 把 axum 原生 415 折进同一 400 信封的口径
-//!   一致（`trace_context.rs:266-271` 把 400/415/422 三态统一收口为 400），
+//!   一致（`trace_context.rs` 把 400/415/422 三态统一收口为 400），
 //!   不另造第二套 415 直出形态；
 //! - 非 JSON content-type 且体为空 ⇒ `Ok(None)`（空体无任何信息量，与"缺体"
 //!   同一归一，不属于"体非空"的显式拒绝分支）。
@@ -54,7 +54,7 @@ const MAX_OPTIONAL_JSON_BODY_BYTES: usize = 2 * 1024 * 1024;
 pub struct OptionalJson<T>(pub Option<T>);
 
 /// content-type 是否属 JSON 族：`application/json` 或 `xxx/+json` 后缀。
-/// 判定口径对齐 axum `json_content_type`（`axum-0.8.9/src/json.rs:138-154`，
+/// 判定口径对齐 axum `json_content_type`（`axum-0.8.9/src/json.rs`，
 /// mime 解析后 type_=="application" 且 subtype/suffix 为 json），此处手写等价
 /// 字符串判定（本仓不直依赖 mime）。允许 `; charset=utf-8` 等参数尾巴。
 fn is_json_content_type(value: &str) -> bool {

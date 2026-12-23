@@ -3,7 +3,7 @@
   - 5 阶段甘特图
   - 当前节点高亮
   - 时间线 + 操作日志
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div v-loading="loading" class="custom-order-tracking">

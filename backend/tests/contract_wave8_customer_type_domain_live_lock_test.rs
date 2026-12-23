@@ -1,7 +1,7 @@
 //! `customers.customer_type` 渠道词表收口——**活体列形态锁**
 //!
 //! ## 被测对象（三处交叉，任一漂移本文件即红）
-//! 1. **源码权威词表**：`backend/src/constants/customer_type.rs:64`
+//! 1. **源码权威词表**：`backend/src/constants/customer_type.rs`
 //!    `ALLOWED = [retail, wholesale, distributor, manufacturer, other]`；同文件
 //!    `:60 OTHER = "other"` 是全仓唯一缺省写值（`validate(None) => OTHER`，:91-103），
 //!    分层词 `vip`/`normal` 被 `check`（:72-78）逐字符拒绝。
@@ -10,8 +10,8 @@
 //!    :89-109 残留自证（回填没干净 RAISE EXCEPTION 拒绝进 CHECK）；:112-120
 //!    `SET DEFAULT 'other'` / `SET NOT NULL` / `ADD CONSTRAINT chk_customers_customer_type
 //!    CHECK (customer_type IN 五值)`；:130-159 回读 information_schema + pg_constraint
-//!    （含 `convalidated`）自证。前置只读点名：同目录 `m0077_...rs:51-89`。
-//!    注册位置：`business/mod.rs:252-255`（up 链尾，m0077 先于 m0078）。
+//!    （含 `convalidated`）自证。前置只读点名：同目录 `m0077_...rs`。
+//!    注册位置：`business/mod.rs`（up 链尾，m0077 先于 m0078）。
 //! 3. **DB 目录视图**：本文件断言的 `information_schema.columns` / `pg_constraint` /
 //!    `pg_get_constraintdef` 就是收口后的**真实生效形态**，不是源码意图的转述。
 //!
@@ -23,7 +23,7 @@
 //!   `validate()` 单测只能证源码侧，证不了"库里还留着一条旁路写入的脏行也能过"这件事。
 //! - `DEFAULT 'other'` 只在 **INSERT 省略该列**时生效，显式写 NULL 走的是 NOT NULL
 //!   （23502）；这两条分支是 PostgreSQL 的语句级行为，ORM 单测与 mock 都构造不出来。
-//! - `ADD CONSTRAINT` 与"`finance/mod.rs:542` 那段 `ADD COLUMN IF NOT EXISTS
+//! - `ADD CONSTRAINT` 与"`finance/mod.rs` 那段 `ADD COLUMN IF NOT EXISTS
 //!   customer_type VARCHAR(255)` 恒 no-op"（列早已由 system/m0001:332 建成 VARCHAR(20)）
 //!   的共存关系，只能靠读回 `character_maximum_length` 与约束存在性来证。
 //! - varchar 默认值的文本渲染（`'other'` vs `'other'::character varying`）是 PG 的
@@ -37,9 +37,9 @@
 //! - `roles`/`departments`/`user_role` 等属**密封参照表**（`src/services/test_common.rs`
 //!   的 `SEALED_REFERENCE_TABLES`，不参与逐用例 TRUNCATE）：本文件**不写**这些表，
 //!   只引用种子部门 `departments.id=1` 作 users.department_id（与既有 CRM 用例同谱系，
-//!   `contract_wave8_crm_read_gate_bypass_test.rs:210-217` 同样写法）。
+//!   `contract_wave8_crm_read_gate_bypass_test.rs` 同样写法）。
 //! - `customers`/`users`/`crm_lead` 是逐用例清空的业务表，可自由插；但迁移不播种 users，
-//!   故 `customers.created_by` 的外键父行必须自建（`models/customer.rs:123-129`
+//!   故 `customers.created_by` 的外键父行必须自建（`models/customer.rs`
 //!   `CreatedByUser` 关系）。本文件独占 **991001..991099** id 带，且每个用例先
 //!   `DELETE` 再 `INSERT`（`setup_test_db()` 已 TRUNCATE，这里的先删后插是给"同一用例内
 //!   多段复用"和本地 `cargo test` 共享进程场景兜底，保证幂等）。
@@ -63,9 +63,9 @@ use bingxi_backend::constants::customer_type::{ALLOWED, OTHER, RETAIL};
 use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, DbErr, RuntimeErr, Statement};
 use test_common::setup_test_db;
 
-/// 迁移建表时的列宽（system/m0001_initial_schema.rs:332 `VARCHAR(20)`；m0078 未改型）
+/// 迁移建表时的列宽（system/m0001_initial_schema.rs `VARCHAR(20)`；m0078 未改型）
 const COLUMN_VARCHAR_LEN: i64 = 20;
-/// m0078:119 固定的约束名（与 constants/customer_type.rs:16-18 注释成文约定一致）
+/// m0078:119 固定的约束名（与 constants/customer_type.rs 注释成文约定一致）
 const CHK_NAME: &str = "chk_customers_customer_type";
 /// m0078:73 建的备份列（可逆性载体）
 const BACKUP_COLUMN: &str = "customer_type_pre_domain_fix";
@@ -85,7 +85,7 @@ const NULL_PROBE_ID: i32 = 991_051;
 const BACKUP_PROBE_ID: i32 = 991_060;
 
 /// 分层词、大写混维词与边界值——全部判定为非法的写入形态。
-/// `POTENTIAL` 属 CLV 分层 segment 词表（constants/customer_type.rs:39-42），
+/// `POTENTIAL` 属 CLV 分层 segment 词表（constants/customer_type.rs），
 /// `RETAIL`/`OTHER` 是**大写形式**（读侧 `services/customer_ops/crud.rs`、`query.rs`
 /// 是小写精确匹配，写大写即永远筛不到；本列 CHECK 逐字符敏感），
 /// `''`（空串，边界：空串≠NULL，也是历史旁路写入口的常见产物）与 `'gold'`
@@ -175,7 +175,7 @@ async fn seed_users(db: &DatabaseConnection) {
 }
 
 /// 带显式 `customer_type` 的客户行写入（返回 `DbErr` 供用例做 SQLSTATE 级断言）。
-/// 列清单照抄 `contract_wave8_crm_read_gate_bypass_test.rs:220-227` 已在 CI 跑通的形态。
+/// 列清单照抄 `contract_wave8_crm_read_gate_bypass_test.rs` 已在 CI 跑通的形态。
 async fn insert_customer_typed(
     db: &DatabaseConnection,
     id: i32,

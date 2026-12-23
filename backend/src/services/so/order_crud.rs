@@ -36,7 +36,7 @@ use sea_orm::{
 pub const P92_CRUD_MODULE: &str = "sales_order_crud";
 
 /// Decimal → f64 转换工具函数
-/// 批次 125 v8 复审 P1 修复：ES 索引字段为 f64，PG Decimal 需转换。；使用 to_string().parse() 避免精度损失（Decimal::to_f64 在某些边界值会丢精度）。
+///  v8 复审 P1 修复：ES 索引字段为 f64，PG Decimal 需转换。；使用 to_string().parse() 避免精度损失（Decimal::to_f64 在某些边界值会丢精度）。
 pub(crate) fn decimal_to_f64(d: &rust_decimal::Decimal) -> f64 {
     d.to_string().parse::<f64>().unwrap_or(0.0)
 }
@@ -47,7 +47,7 @@ impl SalesService {
     // 内容来自原 order.rs L277-610 + L611-777 + L778-814
 
     /// 将 SalesOrderDetail 转换为 SalesOrderDoc 用于 ES 索引
-    /// 批次 125 v8 复审 P1 修复：字段映射规则；total_amount: Decimal → f64（decimal.to_string().parse::<f64>().unwrap_or(0.0)）；items: 从 SalesOrderItemDetail 构建 SalesOrderItemDoc（quantity/unit_price Decimal→f64）；items.color_no: String → Option<String>（空字符串转 None）
+    ///  v8 复审 P1 修复：字段映射规则；total_amount: Decimal → f64（decimal.to_string().parse::<f64>().unwrap_or(0.0)）；items: 从 SalesOrderItemDetail 构建 SalesOrderItemDoc（quantity/unit_price Decimal→f64）；items.color_no: String → Option<String>（空字符串转 None）
     /// `pub(crate)`：ES 对账补偿调度（es_reconcile_scheduler）以本方法为文档唯一派生源，禁止第二套手写构建。
     pub(crate) fn build_sales_order_doc(detail: &SalesOrderDetail) -> SalesOrderDoc {
         let items: Vec<SalesOrderItemDoc> = detail
@@ -78,7 +78,7 @@ impl SalesService {
         }
     }
 
-    /// 同步销售订单到 ES（最终一致性策略）（批次 125 v8 复审 P1 修复：ES 同步失败仅记录日志，不回滚 PG 事务。）
+    /// 同步销售订单到 ES（最终一致性策略）（ v8 复审 P1 修复：ES 同步失败仅记录日志，不回滚 PG 事务。）
     async fn sync_sales_order_to_es(&self, detail: &SalesOrderDetail, operation: &str) {
         let doc = Self::build_sales_order_doc(detail);
         if let Err(e) = self.search_syncer.sync_sales_order(&doc).await {
@@ -130,7 +130,7 @@ impl SalesService {
         txn.commit().await?;
         // 返回订单详情（service 内部调用，无数据权限过滤）
         let detail = self.get_order_detail(order_id, None).await?;
-        // 批次 125 v8 复审 P1 修复：PG 事务提交后同步到 ES（最终一致性）
+        //  v8 复审 P1 修复：PG 事务提交后同步到 ES（最终一致性）
         self.sync_sales_order_to_es(&detail, "create").await;
         Ok(detail)
     }
@@ -440,7 +440,7 @@ impl SalesService {
             txn,
             "auto_audit",
             order_update,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -498,14 +498,14 @@ impl SalesService {
         Ok(())
     }
 
-    /// 更新销售订单（批次 94 P2-10 补 user_id 用于审计追溯）
+    /// 更新销售订单（ P2-10 补 user_id 用于审计追溯）
     pub async fn update_order(
         &self,
         order_id: i32,
         user_id: i32,
         request: UpdateSalesOrderRequest,
     ) -> Result<SalesOrderDetail, AppError> {
-        // 批次 18（2026-06-28）：状态门查询移入事务内并加 lock_exclusive。
+        // （2026-06-28）：状态门查询移入事务内并加 lock_exclusive。
         // 原实现先在事务外用 &*self.db 查询订单状态，再 begin() 开启事务，
         // 并发 update_order 均通过状态检查后基于过期状态写入，导致状态门失效。
         let txn = (*self.db).begin().await?;
@@ -554,7 +554,7 @@ impl SalesService {
         self.finalize_order_update_after_commit(order_id).await
     }
 
-    /// 事务提交后构建订单详情并同步 ES（批次 125 v8 复审 P1 最终一致性）
+    /// 事务提交后构建订单详情并同步 ES（ v8 复审 P1 最终一致性）
     async fn finalize_order_update_after_commit(
         &self,
         order_id: i32,
@@ -664,7 +664,7 @@ impl SalesService {
         Ok(())
     }
 
-    /// 应用订单头字段更新并写审计日志（批次 94 P2-10 补 user_id）
+    /// 应用订单头字段更新并写审计日志（ P2-10 补 user_id）
     async fn apply_order_header_updates(
         order: sales_order::Model,
         request: &UpdateSalesOrderRequest,
@@ -694,7 +694,7 @@ impl SalesService {
             order_update.notes = sea_orm::ActiveValue::Set(Some(notes.clone()));
         }
         order_update.updated_at = sea_orm::ActiveValue::Set(chrono::Utc::now());
-        // 批次 94 P2-10：原 Some(0) 占位符改为真实操作人 user_id
+        //  P2-10：原 Some(0) 占位符改为真实操作人 user_id
         crate::services::audit_log_service::AuditLogService::update_with_audit(
             txn,
             "auto_audit",
@@ -739,9 +739,9 @@ impl SalesService {
         Ok(())
     }
 
-    /// 删除销售订单（批次 94 P2-10：补 user_id 参数，将 Some(0) 占位符改为真实操作人 user_id，；保证订单删除审计日志能追溯实际操作人。）
+    /// 删除销售订单（ P2-10：补 user_id 参数，将 Some(0) 占位符改为真实操作人 user_id，；保证订单删除审计日志能追溯实际操作人。）
     pub async fn delete_order(&self, order_id: i32, user_id: i32) -> Result<(), AppError> {
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现先在事务外用 &*self.db 裸查询订单状态，再 begin() 开启事务，
         // 并发 delete_order 均通过状态检查后基于过期状态删除，导致状态门失效。
         let txn = (*self.db).begin().await?;
@@ -753,7 +753,7 @@ impl SalesService {
             .await?
             .ok_or_else(|| AppError::not_found(format!("销售订单 {} 未找到", order_id)))?;
 
-        // 批次 125 v8 复审 P1 修复：删除前保存 order_no 用于 ES 文档删除
+        //  v8 复审 P1 修复：删除前保存 order_no 用于 ES 文档删除
         let order_no_for_es = order.order_no.clone();
 
         // 检查订单状态
@@ -795,7 +795,7 @@ impl SalesService {
             .await?;
 
         // 删除订单主表（P0 8-3 修复：补审计日志）
-        // 批次 94 P2-10：原 Some(0) 占位符改为真实操作人 user_id
+        //  P2-10：原 Some(0) 占位符改为真实操作人 user_id
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             SalesOrderEntity,
             _,
@@ -805,7 +805,7 @@ impl SalesService {
         // 提交事务
         txn.commit().await?;
 
-        // 批次 125 v8 复审 P1 修复：PG 事务提交后删除 ES 文档（最终一致性）
+        //  v8 复审 P1 修复：PG 事务提交后删除 ES 文档（最终一致性）
         // 销售订单是硬删除，ES 文档也需删除（与客户软删除不同）
         if let Err(e) = self
             .search_syncer

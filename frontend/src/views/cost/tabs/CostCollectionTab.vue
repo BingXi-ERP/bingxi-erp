@@ -349,10 +349,10 @@ import {
 import { logger } from '@/utils/logger';
 import { exportFromBackend } from '@/utils/export';
 import { PERMISSIONS } from '@/constants/permissions';
-// 批次 278：迁移到 useTableApi composable，自动管理分页与 loading
+// ：迁移到 useTableApi composable，自动管理分页与 loading
 import { useTableApi } from '@/composables/useTableApi';
 
-// 批次 34 v9 P1：接入 i18n，替换硬编码中文 ElMessage
+//  v9 P1：接入 i18n，替换硬编码中文 ElMessage
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
@@ -361,14 +361,14 @@ const submitLoading = ref(false);
 const dialogVisible = ref(false);
 const formRef = ref<FormInstance>();
 
-// 批次 278：筛选条件（仅保留业务字段，page/page_size 由 useTableApi 管理）
+// ：筛选条件（仅保留业务字段，page/page_size 由 useTableApi 管理）
 const queryForm = reactive({
   collection_no: '',
   batch_no: '',
   status: '',
 });
 
-// 批次 278：使用 useTableApi 管理成本归集列表分页
+// ：使用 useTableApi 管理成本归集列表分页
 const {
   data: collectionList,
   total,
@@ -390,14 +390,14 @@ const {
   },
 });
 
-// 批次 278：将筛选字段同步到 queryParams
+// ：将筛选字段同步到 queryParams
 const syncQueryParams = () => {
   setQueryParam('collection_no', queryForm.collection_no);
   setQueryParam('batch_no', queryForm.batch_no);
   setQueryParam('status', queryForm.status);
 };
 
-// 批次 278：分页变化处理函数
+// ：分页变化处理函数
 const handlePageChange = (_p: number) => {
   // useTableApi 内部 watch page 自动触发刷新
 };
@@ -464,7 +464,7 @@ const rules: FormRules = {
 };
 
 // 与后端 total_cost 重算口径逐项一致：五项费用求和
-// （create：cost_collection_service.rs:82-86；update：:265-272）。
+// （create：cost_collection_service.rs；update：:265-272）。
 // form 金额恒为 number（初始化/数值录入控件/openDialog 归一三路保证），直接 + 求和；
 // 原先的 `|| 0` 会把字符串金额放行（"100.50"||0 仍是非空串）导致 + 变字符串拼接——归一后不再需要。
 const totalCost = computed(
@@ -489,7 +489,7 @@ const getStatusType = (status: string) => {
 };
 
 const handleSearch = () => {
-  // 批次 278：同步筛选条件并重置到第一页
+  // ：同步筛选条件并重置到第一页
   syncQueryParams();
   page.value = 1;
   fetchCollections();
@@ -505,7 +505,7 @@ const handleReset = () => {
 const openDialog = (row?: CostCollection) => {
   formRef.value?.resetFields();
   if (row) {
-    // 后端 rust_decimal 仅 serde 特性 → 金额序列化为十进制字符串（models/cost_collection.rs:24-30，
+    // 后端 rust_decimal 仅 serde 特性 → 金额序列化为十进制字符串（models/cost_collection.rs，
     // 本文件列表列 :93 的 Number() 归一即佐证）。金额直灌进 form 会让 totalCost 的 + 变字符串拼接、
     // 数值录入控件 收到 string，故进 form 即逐键归一为 number；
     // 词表外脏值 Number() 得 NaN 会显式暴露，不静默吞。
@@ -545,7 +545,7 @@ const handleSubmit = async () => {
     submitLoading.value = true;
     try {
       if (form.id) {
-        // UpdateCostCollectionRequest（cost_collection_service.rs:21-32）无 total_cost 键——
+        // UpdateCostCollectionRequest（cost_collection_service.rs）无 total_cost 键——
         // total_cost 由服务端按五项求和重算（:265-272），前端不代劳、不提交将被 serde 丢弃的键值
         const data: Partial<CostCollection> = { ...form };
         await updateCostCollection(form.id, data);
@@ -553,7 +553,7 @@ const handleSubmit = async () => {
       } else {
         // 创建载荷按后端 DTO 逐键构造（api/cost.ts::CreateCostCollectionInput）：
         // id/period/remark/total_cost 等非 CreateCostCollectionRequestDto 键不提交，
-        // total_cost 由服务端五项求和计算（cost_collection_service.rs:82-86），前端不代劳。
+        // total_cost 由服务端五项求和计算（cost_collection_service.rs），前端不代劳。
         await createCostCollection({
           collection_date: form.collection_date,
           batch_no: form.batch_no,
@@ -620,7 +620,7 @@ const auditCollection = async (row: CostCollection, approved: boolean) => {
   }
 };
 
-// V15 P0-S12 修复（Batch 475e）：迁移到后端导出，注入水印 + 审计日志
+// V15  修复（Batch 475e）：迁移到后端导出，注入水印 + 审计日志
 const handleExport = async () => {
   const params: Record<string, unknown> = {
     batch_no: queryParams.value.batch_no as string | undefined,

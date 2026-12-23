@@ -1,6 +1,6 @@
 //! 工序路线模板 Service impl 子模块（flow_card_ops/route）
 //!
-//! D10 第 5 批拆分：从原 flow_card_service.rs 迁移 ProcessRouteService 的 5 个业务方法
+//! D10 拆分：从原 flow_card_service.rs 迁移 ProcessRouteService 的 5 个业务方法
 //!（create / update / delete / get_by_id / list_active）。new 构造函数保留在 facade。
 
 use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, Set};

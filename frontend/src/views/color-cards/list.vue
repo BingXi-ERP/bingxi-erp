@@ -267,7 +267,7 @@ const getStatusLabel = (key: string) => t(`colorCards.cardStatus.${key}`);
 type ColorCardStatusToken = keyof typeof COLOR_CARD_STATUS;
 const DRAFT: ColorCardStatusToken = 'draft';
 
-// 批次 274：接入 useTableApi，消除手写 tableData/total/loading/filterForm.page/page_size + loadData 重复
+// ：接入 useTableApi，消除手写 tableData/total/loading/filterForm.page/page_size + loadData 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: tableData,
@@ -290,7 +290,7 @@ const filterForm = reactive({
   keyword: '',
 });
 
-// 批次 274：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 // useTableApi 自动 watch page/pageSize 变化触发重载，无需手动 loadData
 const syncQueryParams = () => {
   setQueryParam('card_type', filterForm.card_type || undefined);
@@ -348,7 +348,7 @@ const handleArchive = async (row: ColorCardListItem) => {
     ElMessage.success(t('colorCards.message.archiveSuccess'));
     loadData();
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(e))
       ElMessage.error(
         t('colorCards.message.archiveFailed') + ': ' + (e instanceof Error ? e.message : String(e))
@@ -367,7 +367,7 @@ type TagType = '' | 'success' | 'warning' | 'info' | 'danger';
 /** 根据色卡状态返回对应的 el-tag 类型 */
 const tagType = (status: string): TagType => (COLOR_CARD_STATUS_COLORS[status] || '') as TagType;
 
-// 批次 274：useTableApi 构造时自动初始加载，无需 onMounted 调用 loadData
+// ：useTableApi 构造时自动初始加载，无需 onMounted 调用 loadData
 </script>
 
 <style scoped>

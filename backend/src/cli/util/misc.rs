@@ -9,7 +9,7 @@ pub(super) fn cmd_clean(clean_type: &str) {
 
     if clean_type == "logs" || clean_type == "all" {
         println!("清理旧日志 (30天前)...");
-        // 批次 92 P3-8：清理类操作失败仅告警
+        //  P3-8：清理类操作失败仅告警
         if let Err(e) = run_cmd(
             "find",
             &[

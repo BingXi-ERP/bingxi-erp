@@ -1,16 +1,16 @@
 //! 销售价目 `price_level` 写链接入 + `expiry_date` 静默/三态 + 查询参数收口 防回潮契约锁
 //!
 //! 钉死事实（本文件唯一职责）：
-//! - `price_level` 写链已接入：列（m0011:185）、实体（models/sales_price.rs:20）、读链、写链
+//! - `price_level` 写链已接入：列（m0011:185）、实体（models/sales_price.rs）、读链、写链
 //!   同源贯通；取值域**单源**于 `inventory_stock_grade`
-//!   （models/status/purchase_inventory.rs:321-332，一等品/二等品/等外品），
+//!   （models/status/purchase_inventory.rs，一等品/二等品/等外品），
 //!   保守集 = {一等品, 二等品}（等外品不在手工定价白名单内）。
 //!   前端伪词表 `A/B/C/D`（"A级"）必须 400 + VALIDATION_ERROR——裸收会造出既不被当标准价、
-//!   又不匹配二等品的孤儿行，打断质检降级链（quality_inspection_service.rs:711-725
+//!   又不匹配二等品的孤儿行，打断质检降级链（quality_inspection_service.rs
 //!   按"一等品或 price_level IS NULL"认标准价）。
 //! - create 的 `expiry_date` 与 `effective_date` 同口径 fail-visible：非法日期串 → 400，
 //!   拒绝路径零副作用（绝不允许 `.parse().ok()` 式静默吞成 NULL——不报错也不落值）。
-//! - update `expiry_date`（可空列）三态统一（照 department_service.rs:220-221 先例）：
+//! - update `expiry_date`（可空列）三态统一（照 department_service.rs 先例）：
 //!   缺键=保持 / 显式 null=清空 NULL / 给值=改值；`effective_date` 为 NOT NULL 列，显式 null 拒绝而非静默保持。
 //! - 列表查询参数 `keyword`（产品名称/客户名称模糊匹配）与 `customer_id` 已由
 //!   `SalesPriceQuery` 接收并下推谓词——不收键即被 serde 静默忽略，属假筛选。
@@ -238,7 +238,7 @@ async fn create_price_level_out_of_whitelist_is_400_with_zero_side_effects() {
 // ---------------------------------------------------------------------------
 // 3. 缺键/空串 ⇒ NULL ⇒ 标准价语义保持：线格式 JSON（无 price_level 键）反序列化建单
 //    落 NULL；空串归一 NULL；两者审批后落库回读仍是 NULL 等级 + approved——质检侧
-//    quality_inspection_service.rs:711-725 用 price_level IS NULL 认标准价，本语义不得改成空串。
+//    quality_inspection_service.rs 用 price_level IS NULL 认标准价，本语义不得改成空串。
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn create_without_or_empty_price_level_falls_null_and_stays_standard_price() {
@@ -421,7 +421,7 @@ async fn update_expiry_date_three_states_via_wire() {
 
 // ---------------------------------------------------------------------------
 // 6. update effective_date（NOT NULL 列）：显式 null 必须 fail-visible 拒绝
-//    （照 department_service.rs:231-234 NOT NULL 门控先例），不得静默当成"键缺席"。
+//    （照 department_service.rs NOT NULL 门控先例），不得静默当成"键缺席"。
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn update_effective_date_explicit_null_is_rejected_not_silent() {

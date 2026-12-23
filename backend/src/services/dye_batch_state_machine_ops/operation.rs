@@ -1,6 +1,6 @@
 //! 缸号操作记录 Service impl 子模块（dye_batch_state_machine_ops/operation）
 //!
-//! 批次 490 D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移
+//!  D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移
 //! DyeBatchOperationService 的 impl 块（5 个方法）。
 //! 包含方法：create / get_by_id / list_by_type / list_by_batch / list。
 //!

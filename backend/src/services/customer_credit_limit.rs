@@ -1,6 +1,6 @@
 use crate::models::customer;
 use crate::models::customer_credit;
-// 批次 208 P2-5 修复（v12 复审）：硬编码 "active"/"inactive" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active"/"inactive" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::utils::error::AppError;
 use crate::utils::messages::err_msg;
@@ -8,7 +8,7 @@ use rust_decimal::Decimal;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QuerySelect, Set, TransactionTrait,
 };
-// 批次 357 v13 复审 baseline 清零：移除 unused import std::sync::Arc
+//   复审 baseline 清零：移除 unused import std::sync::Arc
 use tracing::info;
 
 use super::customer_credit_service::{
@@ -18,7 +18,7 @@ use super::customer_credit_service::{
 /// 信用评级与额度操作扩展方法
 impl CustomerCreditService {
     /// 创建/更新客户信用评级
-    /// 批次 414 技术债务修复：credit_limit 改为 Option<Decimal>，；创建场景：None 时默认为 0（新建必须有初始额度，但允许从 0 开始）；更新场景：None 表示保持原值，Some(v) 表示显式设置新额度（含 Some(0)）
+    ///  技术债务修复：credit_limit 改为 Option<Decimal>，；创建场景：None 时默认为 0（新建必须有初始额度，但允许从 0 开始）；更新场景：None 表示保持原值，Some(v) 表示显式设置新额度（含 Some(0)）
     pub async fn set_credit_rating(
         &self,
         req: CreditRatingRequest,
@@ -37,7 +37,7 @@ impl CustomerCreditService {
                 // 更新现有评级
                 let used_credit = credit.used_credit;
                 let old_limit = credit.credit_limit;
-                // 批次 414：None 保持原值，Some(v) 显式设置
+                // ：None 保持原值，Some(v) 显式设置
                 let new_limit = req.credit_limit.unwrap_or(old_limit);
                 let mut credit_active: customer_credit::ActiveModel = credit.into();
                 credit_active.credit_level = Set(req.credit_level.or(Some("B".to_string())));
@@ -49,7 +49,7 @@ impl CustomerCreditService {
                     &*self.db,
                     "auto_audit",
                     credit_active,
-                    // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+                    // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
                     Some(user_id),
                 )
                 .await?
@@ -438,7 +438,7 @@ impl CustomerCreditService {
     }
 
     /// 停用客户信用
-    /// 批次 86 v2 复审 P2-8 修复：find + 状态门 + update 移入单一事务 + lock_exclusive 串行化；原实现 find（get_by_customer_id 内部 self.db）+ update 在 self.db 上分别执行，无 txn 无 lock，；存在 TOCTOU（并发占用/释放额度会基于过期状态通过检查后停用）
+    ///  v2 复审 P2-8 修复：find + 状态门 + update 移入单一事务 + lock_exclusive 串行化；原实现 find（get_by_customer_id 内部 self.db）+ update 在 self.db 上分别执行，无 txn 无 lock，；存在 TOCTOU（并发占用/释放额度会基于过期状态通过检查后停用）
     pub async fn deactivate(&self, customer_id: i32, user_id: i32) -> Result<(), AppError> {
         info!("用户 {} 正在停用客户 {} 的信用", user_id, customer_id);
 

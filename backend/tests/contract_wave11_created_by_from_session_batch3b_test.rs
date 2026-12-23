@@ -273,8 +273,8 @@ fn read_src(rel: &str) -> String {
 fn batch3b_request_dtos_have_no_operator_id_field() {
     // (DTO 源码相对路径, 结构体名) 与本组改动站点一一对应
     let targets: [(&str, &str); 2] = [
-        ("src/models/dto/dye_batch_dto.rs", "CreateTransitionRequest"),
-        ("src/models/dto/dye_batch_dto.rs", "CreateOperationRequest"),
+        ("models/src/dto/dye_batch_dto.rs", "CreateTransitionRequest"),
+        ("models/src/dto/dye_batch_dto.rs", "CreateOperationRequest"),
     ];
     let mut parsed = 0usize;
     for (file, dto) in targets.iter() {

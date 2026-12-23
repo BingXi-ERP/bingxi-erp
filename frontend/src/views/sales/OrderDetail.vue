@@ -48,7 +48,7 @@
         <el-descriptions-item :label="t('sales.orderDetail.shippingAddress')">
           {{ order?.shipping_address || '-' }}
         </el-descriptions-item>
-        <!-- 审批结论回显：与报价单域同范式（quotations/approval.vue:56-69）——后端出参
+        <!-- 审批结论回显：与报价单域同范式（quotations/approval.vue）——后端出参
              （SalesOrderDetail 的 approval_reason/rejected_reason，Option<String> 键恒存在）
              有值才出行；无值（null）整行不出、不补占位文案、不做 ?? '' 兜底；标签复用既有双语键 -->
         <el-descriptions-item

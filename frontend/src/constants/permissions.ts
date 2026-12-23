@@ -1,7 +1,7 @@
 /**
  * 前端权限码常量定义（单一真相源）
  *
- * Batch 462 P0-S24 修复：前后端权限边界一致性
+ *   修复：前后端权限边界一致性
  * - 命名风格与后端 init_service.rs 权限矩阵对齐：连字符复数（kebab-case + 复数）
  * - 后端权限校验通过 permission_middleware 基于 URL path 提取 resource_type
  * - 前端 v-permission 指令使用的权限码必须与此处常量完全一致
@@ -13,7 +13,7 @@
  * 命名规范：
  *   - 资源类型：连字符复数（如 users / sales-prices / sales-returns）
  *   - 动作：read / create / update / delete / approve / reject / cancel / export / print
- *     （取值与后端 middleware/permission.rs:227 PATH_ACTION_KEYWORDS 同源）
+ *     （取值与后端 middleware/permission.rs PATH_ACTION_KEYWORDS 同源）
  *   - 常量名：大写下划线（如 USER_UPDATE 对应 'users:update'）
  */
 
@@ -125,8 +125,8 @@ export const PERMISSIONS = {
   SALES_PRICE_CREATE: 'sales-prices:create',
   SALES_PRICE_UPDATE: 'sales-prices:update',
   SALES_PRICE_DELETE: 'sales-prices:delete',
-  // 审批双动作：approve/reject 是两条独立端点（routes/sales.rs:196-203），权限键由 URL 段 +
-  // 末段动作推导（middleware/permission.rs:227 PATH_ACTION_KEYWORDS 含 approve/reject），
+  // 审批双动作：approve/reject 是两条独立端点（routes/sales.rs），权限键由 URL 段 +
+  // 末段动作推导（middleware/permission.rs PATH_ACTION_KEYWORDS 含 approve/reject），
   // 故拒绝入口必须用 reject 键，禁止拿 approve 键兼职放行。
   SALES_PRICE_APPROVE: 'sales-prices:approve',
   SALES_PRICE_REJECT: 'sales-prices:reject',
@@ -143,7 +143,7 @@ export const PERMISSIONS = {
   SALES_CONTRACT_CREATE: 'sales-contracts:create',
   SALES_CONTRACT_UPDATE: 'sales-contracts:update',
   SALES_CONTRACT_DELETE: 'sales-contracts:delete',
-  // 审批双动作端点：routes/sales.rs:154-161（approve / reject 各一条），两键不互替
+  // 审批双动作端点：routes/sales.rs（approve / reject 各一条），两键不互替
   SALES_CONTRACT_APPROVE: 'sales-contracts:approve',
   SALES_CONTRACT_REJECT: 'sales-contracts:reject',
   // 导表面键由端点路径末段派生（GET /sales/sales-contracts/export），与读权限分键；
@@ -188,7 +188,7 @@ export const PERMISSIONS = {
   PURCHASE_CONTRACT_CREATE: 'purchase-contracts:create',
   PURCHASE_CONTRACT_UPDATE: 'purchase-contracts:update',
   PURCHASE_CONTRACT_DELETE: 'purchase-contracts:delete',
-  // 审批双动作端点：routes/purchase.rs:252-259（approve / reject 各一条），两键不互替
+  // 审批双动作端点：routes/purchase.rs（approve / reject 各一条），两键不互替
   PURCHASE_CONTRACT_APPROVE: 'purchase-contracts:approve',
   PURCHASE_CONTRACT_REJECT: 'purchase-contracts:reject',
 
@@ -197,7 +197,7 @@ export const PERMISSIONS = {
   PURCHASE_PRICE_CREATE: 'purchase-prices:create',
   PURCHASE_PRICE_UPDATE: 'purchase-prices:update',
   PURCHASE_PRICE_DELETE: 'purchase-prices:delete',
-  // 审批双动作端点：routes/purchase.rs:298-305（approve / reject 各一条），两键不互替
+  // 审批双动作端点：routes/purchase.rs（approve / reject 各一条），两键不互替
   PURCHASE_PRICE_APPROVE: 'purchase-prices:approve',
   PURCHASE_PRICE_REJECT: 'purchase-prices:reject',
 
@@ -304,10 +304,10 @@ export const PERMISSIONS = {
   // 成品布入库标签打印（GET /inventory/pieces/{id}/print）。权限键非自造
   // resource_type 由 URL 段推导——middleware/permission.rs::extract_resource_info 对
   // 模块前缀 inventory（utils/path_utils.rs::is_business_module_prefix）取 segment4
-  // "pieces"（path_utils.rs:102-117 resolve_module_prefixed_resource 默认分支，
+  // "pieces"（path_utils.rs resolve_module_prefixed_resource 默认分支，
   // 与 /inventory/transfers 取 "transfers" 同构）；action="print" 来自末段
-  // PATH_ACTION_KEYWORDS（permission.rs:218-221）。登录出参权限码即
-  // "{resource_type}:{action}"（handlers/auth_handler.rs:176）。
+  // PATH_ACTION_KEYWORDS（permission.rs）。登录出参权限码即
+  // "{resource_type}:{action}"（handlers/auth_handler.rs）。
   INVENTORY_PIECE_PRINT: 'pieces:print',
 
   // 销售订单（后端资源：orders——`/sales/orders` 的 sales 是模块前缀，消歧映射未登记

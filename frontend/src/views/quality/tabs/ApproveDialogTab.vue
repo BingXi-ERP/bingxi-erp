@@ -2,7 +2,7 @@
   ApproveDialogTab.vue - 审批质量标准对话框
   来源：原 quality/index.vue 中 审批质量标准对话框
   拆分日期：2026-06-15 B3-4
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <el-dialog
@@ -140,7 +140,7 @@ const handleReject = async () => {
         inputType: 'textarea',
       }
     );
-    // 批次 157d-2 修复：接入 rejectQualityStandard API
+    // d-2 修复：接入 rejectQualityStandard API
     submitLoading.value = true;
     await rejectQualityStandard(props.currentRow.id, {
       reject_reason: reason.value || undefined,

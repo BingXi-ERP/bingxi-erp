@@ -329,7 +329,7 @@ impl BpmService {
         req: &ApproveTaskRequest,
         txn: &sea_orm::DatabaseTransaction,
     ) -> Result<ApproveContext, AppError> {
-        // P1 3-5 修复（批次 61）：task 查询加 lock_exclusive，串行化并发审批同一任务
+        // P1 3-5 修复（）：task 查询加 lock_exclusive，串行化并发审批同一任务
         // 原实现仅 txn 无行锁，两并发 approve_task 同时读到 pending 状态，竞态后双写。
         let task = bpm_task::Entity::find_by_id(req.task_id)
             .lock_exclusive()
@@ -386,8 +386,8 @@ impl BpmService {
         task_active.updated_at = Set(Some(chrono::Utc::now()));
         // P0 8-4 修复：task 状态变更纳入审计（update_with_audit 在事务内同步写审计日志，
         // 记录真实操作者 user_id，而非前端传入的 handler_id，防止代审追溯丢失）
-        // P2-3 修复（批次 84 v1 复审）：有意忽略返回的 ActiveModel（字段已通过 Set 表达更新意图），仅传播错误
-        // 批次 94 P2-11：审计日志为关键路径，错误已通过 ? 传播；去掉 let _ = 直接丢弃 ActiveModel 返回值
+        // P2-3 修复（ v1 复审）：有意忽略返回的 ActiveModel（字段已通过 Set 表达更新意图），仅传播错误
+        //  P2-11：审计日志为关键路径，错误已通过 ? 传播；去掉 let _ = 直接丢弃 ActiveModel 返回值
         crate::services::audit_log_service::AuditLogService::update_with_audit(
             txn,
             "bpm_task",
@@ -445,8 +445,8 @@ impl BpmService {
         instance_active.completed_at = Set(Some(chrono::Utc::now()));
         instance_active.updated_at = Set(Some(chrono::Utc::now()));
         // P0 8-4 修复：instance 终止状态变更纳入审计
-        // P2-3 修复（批次 84 v1 复审）：有意忽略返回的 ActiveModel（字段已通过 Set 表达更新意图），仅传播错误
-        // 批次 94 P2-11：审计日志为关键路径，错误已通过 ? 传播；去掉 let _ = 直接丢弃 ActiveModel 返回值
+        // P2-3 修复（ v1 复审）：有意忽略返回的 ActiveModel（字段已通过 Set 表达更新意图），仅传播错误
+        //  P2-11：审计日志为关键路径，错误已通过 ? 传播；去掉 let _ = 直接丢弃 ActiveModel 返回值
         crate::services::audit_log_service::AuditLogService::update_with_audit(
             txn,
             "bpm_process_instance",
@@ -716,8 +716,8 @@ impl BpmService {
         instance_active.status = Set(Some(instance_status::COMPLETED.to_string()));
         instance_active.completed_at = Set(Some(chrono::Utc::now()));
         // P0 8-4 修复：instance 完成状态变更纳入审计
-        // P2-3 修复（批次 84 v1 复审）：有意忽略返回的 ActiveModel（字段已通过 Set 表达更新意图），仅传播错误
-        // 批次 94 P2-11：审计日志为关键路径，错误已通过 ? 传播；去掉 let _ = 直接丢弃 ActiveModel 返回值
+        // P2-3 修复（ v1 复审）：有意忽略返回的 ActiveModel（字段已通过 Set 表达更新意图），仅传播错误
+        //  P2-11：审计日志为关键路径，错误已通过 ? 传播；去掉 let _ = 直接丢弃 ActiveModel 返回值
         crate::services::audit_log_service::AuditLogService::update_with_audit(
             txn,
             "bpm_process_instance",
@@ -749,7 +749,7 @@ impl BpmService {
         query: TaskQuery,
     ) -> Result<PaginatedResponse<bpm_task::Model>, AppError> {
         let page = query.page.unwrap_or(1);
-        let page_size = query.page_size.unwrap_or(10).clamp(1, 100); // v10 P1-1 修复：page_size clamp(1,100) 防 DoS
+        let page_size = query.page_size.unwrap_or(10).clamp(1, 100); //  P1-1 修复：page_size clamp(1,100) 防 DoS
 
         let mut stmt = bpm_task::Entity::find();
 
@@ -1027,7 +1027,7 @@ impl BpmService {
         if let Some(assignee_id) = task.actual_handler_id {
             let notification_service =
                 crate::services::notification_service::NotificationService::new(self.db.clone());
-            // P1-4c 修复（批次 80 v1 复审）：原 let _ = 静默吞错，
+            // P1-4c 修复（ v1 复审）：原 let _ = 静默吞错，
             // 通知创建失败时无任何日志，催办通知丢失难以排查。
             // 改为 if let Err(e) = ... { tracing::warn!(...); }
             if let Err(e) = notification_service

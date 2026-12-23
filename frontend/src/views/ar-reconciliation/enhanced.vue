@@ -96,7 +96,7 @@ const onOpenDispute = () => {
 /** 加载客户下拉数据 */
 const loadCustomers = async () => {
   try {
-    // v11 批次 146 P1-4 修复：改用 customer.ts 统一封装的 getCustomerSelectList，
+    //   P1-4 修复：改用 customer.ts 统一封装的 getCustomerSelectList，
     // 避免绕过 API 层直接调用 request.get，并正确处理 PaginatedResponse → {label, value}[] 映射
     customerOptions.value = await getCustomerSelectList();
   } catch {

@@ -1,6 +1,6 @@
 <!--
   SchedulingGanttTool.vue - 排产甘特图顶部工具栏 + 统计卡片
-  任务编号: P14 批 2 I-3 第 2 批（拆分原 scheduling/gantt.vue）
+  任务编号: P14 批 2 I-3 （拆分原 scheduling/gantt.vue）
 -->
 <template>
   <div class="page-header">

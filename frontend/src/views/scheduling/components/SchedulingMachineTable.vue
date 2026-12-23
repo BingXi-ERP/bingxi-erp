@@ -1,6 +1,6 @@
 <!--
   SchedulingMachineTable.vue - 排产主页工单列表
-  任务编号: P14 批 2 I-3 第 2 批（拆分原 scheduling/index.vue）
+  任务编号: P14 批 2 I-3 （拆分原 scheduling/index.vue）
 -->
 <template>
   <el-card shadow="hover">
@@ -227,7 +227,7 @@ defineProps<{
   filterStatus: string;
 }>();
 
-// 定义事件（object 形式，Vue 3.3+ 语法，与 I-3 第 1 批保持一致）
+// 定义事件（object 形式，Vue 3.3+ 语法，与 I-3 保持一致）
 const emit = defineEmits<{
   // 调整
   adjust: [row: ScheduleTask];

@@ -286,7 +286,7 @@ const formRef = ref<FormInstance>();
  * Decimal 出参在本仓是 JSON 字符串（rust_decimal 未启 serde-float，backend/Cargo.toml:60），
  * 而本表单把 credit_limit / annual_purchase 绑到 数值录入控件（数值控件）。
  * 归一只允许发生在这个控件边界（数据层类型不伪造）。
- * null / 缺键（字段级权限会整键剔除，utils/data_permission.rs:72-81）/ 非法串一律得到
+ * null / 缺键（字段级权限会整键剔除，utils/data_permission.rs）/ 非法串一律得到
  * undefined = 控件留空并记错误日志；绝不返回 0——表单里的 0 会被当成真实额度回写后端。
  */
 const toControlNumber = (value: string | null | undefined, field: string): number | undefined => {
@@ -436,8 +436,8 @@ const handleSubmit = async () => {
     // contact_email 空则省略键（后端 #[validate(email)] 对 Some("") 判失败触发 422、
     // 对 None 跳过校验）；credit_limit 后端 DTO 为字符串（Option<String>，number 即 422），
     // 提交前转字符串防 422。credit_limit / annual_purchase 为 undefined（回填不到值）时
-    // 必须省略键：更新侧 None=保持原值（customer_ops/update.rs:244-246），送 "0" 会把原额度
-    // 覆盖成 0；创建侧 None 由后端按 DEFAULT 处理（customer_handler.rs:277-282）。
+    // 必须省略键：更新侧 None=保持原值（customer_ops/update.rs），送 "0" 会把原额度
+    // 覆盖成 0；创建侧 None 由后端按 DEFAULT 处理（customer_handler.rs）。
     const { contact_email, credit_limit, annual_purchase } = formData;
     const payload = {
       customer_name: formData.customer_name,

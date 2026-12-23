@@ -450,9 +450,12 @@ export function writeBaseline() {
   /** 样式硬编码文件集合：基线取「当前」集合（已消除的自然消失，符合只减不增）。 */
   const styleHardcodeBaseline = inv.styleHardcodeFiles;
 
-  /** 元素层基线：权限门是全量底线（无豁免，必须逐 tab 命中）；三维交互欠账登记基线、只准缩。 */
+  /** 元素层基线：权限门欠账登记基线、只准缩（浏览器测试移交第三方，CI 退守为欠账只减不增）；三维交互同。 */
   const element = {
-    permissionGateUncovered: inv.element.permissionGateUncovered,
+    permissionGateExempt: inv.element.permissionGateUncovered.map(k => ({
+      tab: k,
+      reason: `欠账（tab ${k}）：命中该 tab 的 spec 无权限门断言；浏览器回归移交第三方，CI 侧登记只减不增`,
+    })),
     interactionExempt: {
       tableRow: inv.element.interactionUncovered.tableRow.map(k => ({
         tab: k,
@@ -511,8 +514,10 @@ export function check() {
     return { problems, inventory, ok: false };
   }
 
-  // 判定器地板：语料为空 / 解析为空必须判红
-  if (inventory.corpusFileCount < 200)
+  // 判定器地板：语料为空 / 解析为空必须判红。
+  // 2026-12-22 E2E 精简后（3012→304 用例，浏览器回归移交第三方）语料为 75 个 spec，
+  // 地板同步降至 60；仍保留「语料文件异常缩水」的兜底检测力。
+  if (inventory.corpusFileCount < 60)
     problems.push(`e2e 语料文件仅 ${inventory.corpusFileCount} 个，检测力地板未达，判负`);
 
   const exemptComp = new Set(baseline.componentExempt.map(e => e.name));
@@ -555,8 +560,14 @@ export function check() {
 
   // 元素层：权限门是全量底线（无豁免）
   const el = inventory.element;
+  // 元素层权限门：基线登记、只准缩（浏览器测试移交第三方后，CI 语料不再覆盖全量 tab，
+  // 权限门的验证主体转到第三方回归；本棘轮退守为「登记的欠账只减不增」）
+  const pgBase = new Set((baseline.element?.permissionGateExempt ?? []).map(e => e.tab));
+  for (const e of baseline.element?.permissionGateExempt ?? [])
+    if (!e.reason) problems.push(`元素层权限门欠账缺 reason: ${e.tab}`);
   for (const k of el.permissionGateUncovered)
-    problems.push(`元素层底线：tab ${k} 命中 spec 无权限门断言（403/权限/被拒/toBeHidden），请补`);
+    if (!pgBase.has(k))
+      problems.push(`元素层权限门：tab ${k} 无断言且不在基线豁免表，请补测试或登记豁免`);
 
   // 元素层：三维交互欠账只准缩
   const elBase = baseline.element?.interactionExempt ?? {};
@@ -633,7 +644,7 @@ const args = process.argv.slice(2);
 if (args.includes('--write')) {
   const b = writeBaseline();
   console.log(
-    `[coverage] 基线已写：组件未覆盖 ${b.componentExempt.length}、端点未覆盖 ${b.endpointExempt.length}、样式硬编码 ${b.styleHardcodeBaseline.length} 文件；元素层权限门欠账 ${b.element.permissionGateUncovered.length}（底线）、三维交互欠账 tableRow=${b.element.interactionExempt.tableRow.length}/formSubmit=${b.element.interactionExempt.formSubmit.length}/dialog=${b.element.interactionExempt.dialog.length}`
+    `[coverage] 基线已写：组件未覆盖 ${b.componentExempt.length}、端点未覆盖 ${b.endpointExempt.length}、样式硬编码 ${b.styleHardcodeBaseline.length} 文件；元素层权限门欠账 ${b.element.permissionGateExempt.length}（只准缩）、三维交互欠账 tableRow=${b.element.interactionExempt.tableRow.length}/formSubmit=${b.element.interactionExempt.formSubmit.length}/dialog=${b.element.interactionExempt.dialog.length}`
   );
   process.exit(0);
 }

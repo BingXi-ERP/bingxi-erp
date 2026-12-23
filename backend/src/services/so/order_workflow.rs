@@ -18,7 +18,7 @@ use crate::middleware::audit_context::{RISK_VOID, mark_audit_high_risk, set_audi
 use crate::models::sales_order;
 use crate::models::sales_order::Entity as SalesOrderEntity;
 use crate::models::status::sales_order as so_status;
-// 批次 212 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::services::bpm_ops::instance::StartProcessOutcome;
 use crate::services::bpm_ops::{bpm_start_failure_error, process_key};
@@ -366,7 +366,7 @@ impl SalesService {
 
         txn.commit().await?;
 
-        // B-P1-4 修复（批次 361 v13 复审）：commit 后发布 SalesOrderApproved 事件
+        // B-P1-4 修复（  复审）：commit 后发布 SalesOrderApproved 事件
         self.publish_approval_event(order_id, order.customer_id, user_id);
 
         Ok(order)
@@ -450,7 +450,7 @@ impl SalesService {
         order_id: i32,
         user_id: i32,
     ) -> Result<sales_order::Model, AppError> {
-        // 批次 12（2026-06-28）：事务包裹"查询 + 状态检查 + update_with_audit"，
+        // （2026-06-28）：事务包裹"查询 + 状态检查 + update_with_audit"，
         // 加 lock_exclusive 防止并发完成同一订单导致状态不一致
         let txn = (*self.db).begin().await?;
 
@@ -485,7 +485,7 @@ impl SalesService {
 
         txn.commit().await?;
 
-        // B-P1-4 修复（批次 361 v13 复审）：commit 后发布 SalesOrderCompleted 事件
+        // B-P1-4 修复（  复审）：commit 后发布 SalesOrderCompleted 事件
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::SalesOrderCompleted {
                 order_id,

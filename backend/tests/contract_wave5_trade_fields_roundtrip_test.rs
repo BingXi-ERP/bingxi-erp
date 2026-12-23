@@ -2,16 +2,16 @@
 //!
 //! 覆盖缺陷与锁定行为：
 //! ① 采购订单附件存了不回显（缺陷①）：
-//!    `purchase_orders.attachment_urls`（TEXT[]，models/purchase_order.rs:87，
-//!    DDL migration/src/domain/system/mod.rs:326）创建/更新真实落库
-//!    （services/po/order_ops/crud.rs:268/:591-592），修复 = `PurchaseOrderDto`
+//!    `purchase_orders.attachment_urls`（TEXT[]，models/purchase_order.rs，
+//!    DDL migration/src/domain/system/mod.rs）创建/更新真实落库
+//!    （services/po/order_ops/crud.rs/:591-592），修复 = `PurchaseOrderDto`
 //!    （services/po/order.rs）补同名键，经 Entity::find() 全列 SELECT 按列名直映
 //!    （本仓读取富化唯一范式，无二次查询 N+1）。本测以真实 service 链路锁定：
 //!    建行带附件 → get_order/list_orders 回读等值 + 出参 JSON 含该键 →
 //!    update_order 改附件 → 回读新值。
 //! ② 委外三费无处录入（缺陷②）：
 //!    `outsourcing_order.processing_fee/freight_fee/tax_amount` NOT NULL
-//!    DECIMAL(14,4)（v15/mod.rs:3247-3249）；Create/Update DTO
+//!    DECIMAL(14,4)（v15/mod.rs）；Create/Update DTO
 //!    （outsourcing_ops/types.rs）补齐真实键后锁定：建单带三费回读等值、
 //!    draft 期 PUT 三态（覆盖/缺席保持/显式 null 拒清 business_displayable、
 //!    负值拒绝）、成本链联动（total_cost=材料+加工费+运费-非正常损耗）、
@@ -57,14 +57,14 @@ fn uniq_tag() -> String {
         .to_string()
 }
 
-/// 种一个最小真实供应商（PO 表对 suppliers 有 FK：m0001_initial_schema.rs:636；
+/// 种一个最小真实供应商（PO 表对 suppliers 有 FK：m0001_initial_schema.rs；
 /// 委外 service 创建校验 supplier::Entity::find_by_id 真实存在）。
 /// 列齐性依据：`models/supplier.rs` 的 supplier_short_name/supplier_type/credit_code/
 /// registered_address/legal_representative/registered_capital/establishment_date/
 /// taxpayer_type/bank_name/bank_account/contact_phone/is_processor 均为非 Option 字段，
 /// SeaORM insert 必须逐列显式 Set——CI 实证只给 code/name 即
 /// `Type("Missing value for column 'supplier_short_name'")`；取值口径照抄本仓活库
-/// 范式 `contract_wave5_inspection_result_authority_test.rs:107-128`（同为供应商 FK 父行种子）。
+/// 范式 `contract_wave5_inspection_result_authority_test.rs`（同为供应商 FK 父行种子）。
 async fn seed_supplier(db: &DatabaseConnection, tag: &str) -> i32 {
     let sup_now: chrono::DateTime<chrono::FixedOffset> = Utc::now().into();
     let s = supplier::ActiveModel {
@@ -108,7 +108,7 @@ async fn po_attachment_urls_roundtrip_through_dto() {
     let supplier_id = seed_supplier(&db, &tag).await;
     let service = PurchaseOrderService::new(Arc::new(db.clone()));
 
-    // 创建落库：与 crud.rs:268 build_order_header_active_model 同一列写入路径
+    // 创建落库：与 crud.rs build_order_header_active_model 同一列写入路径
     let order_no = format!("W5P{tag}");
     let attachments = vec![
         "https://example.com/contract.docx".to_string(),
@@ -173,7 +173,7 @@ async fn po_attachment_urls_roundtrip_through_dto() {
         "PO 列表 DTO.attachment_urls 必须与详情同源回显"
     );
 
-    // 更新链路（crud.rs:591-592）→ 回读新值
+    // 更新链路（crud.rs）→ 回读新值
     let updated_att = vec!["https://example.com/amended.docx".to_string()];
     service
         .update_order(

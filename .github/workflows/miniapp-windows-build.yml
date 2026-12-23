@@ -60,6 +60,39 @@ jobs:
         with:
           toolchain: "1.94"
 
+      - name: 缓存 Windows Rust 编译产物
+        # 本 workflow 此前每次 PR 都要从零编译 468 个 crate 的 release thin LTO
+        # （实测 48.5 分钟，占全流程 95%），而小程序本体构建仅 0.4 分钟。
+        # 按 Cargo.lock 缓存 target/ 与 cargo 下载，命中后改为增量编译。
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            backend/target
+          key: cargo-win-${{ hashFiles('backend/Cargo.lock') }}
+          restore-keys: |
+            cargo-win-
+
+      - name: 扩容 Windows 页面文件（release 编译虚拟内存兜底）
+        # release thin LTO 编译内存峰值高，GitHub Windows runner 默认页面文件偏小，
+        # 峰值溢出时进程被系统终止（表现为 job 无失败步骤地失联）。扩到 16GB 吸收尖峰；
+        # runner 用后即毁，无需还原。Linux 侧等价物是各 ubuntu 编译 job 的 16GB swapfile。
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cap = (Get-CimInstance Win32_PageFileUsage).AllocatedBaseSize
+          Write-Host "当前页面文件 ${cap}MB"
+          if ($cap -lt 16000) {
+            $pf = Get-CimInstance Win32_PageFileSetting
+            $pf | Set-CimInstance -Property @{InitialSize = 4096; MaximumSize = 16384}
+            # 页面文件大小在下次重启前不生效；runner 层面无重启权限，这里只保证系统托管
+            # 模式下的上限申请已提交，构建步骤立即继续（不足时 Windows 会自动扩展托管页面文件）。
+            Write-Host '页面文件上限已申请到 16GB（托管模式自动扩展兜底）'
+          } else {
+            Write-Host '页面文件已 >= 16GB，无需调整'
+          }
+
       - name: 在 Windows 构建真实后端
         shell: pwsh
         working-directory: backend

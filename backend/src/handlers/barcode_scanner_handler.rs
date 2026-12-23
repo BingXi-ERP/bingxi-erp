@@ -10,7 +10,7 @@ use tracing::info;
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::inventory_piece;
-// 批次 236 v13 P1-1：库存裁片状态常量接入（规则 0）
+//   P1-1：库存裁片状态常量接入（规则 0）
 use crate::models::status::inventory_piece as piece_status;
 use crate::services::scan_inbound::{ScanInboundCommand, register_scanned_roll};
 use crate::utils::data_scope::{apply_data_scope, check_resource_owner_by_member_scope};
@@ -46,7 +46,7 @@ pub struct ScanInventoryParams {
 pub struct ScanHistoryQuery {
     pub page: Option<u64>,
     pub page_size: Option<u64>,
-    // v11 批次 153 P2-A：接入 scan_type filter（inventory_piece.scan_type 列已通过 m0043 迁移添加）
+    //   P2-A：接入 scan_type filter（inventory_piece.scan_type 列已通过 m0043 迁移添加）
     // 值如 SHIP=扫码发货，INVENTORY=扫码盘库
     pub scan_type: Option<String>,
     pub result: Option<String>,
@@ -62,16 +62,16 @@ pub async fn scan_to_ship_get(
         Some(b) => b,
         None => {
             // 返回空列表或扫码历史记录
-            // v13 批次 40 修复：page_size clamp(1,100) 统一规范，防止前端误用超大值
+            //   修复：page_size clamp(1,100) 统一规范，防止前端误用超大值
             return Ok(Json(ApiResponse::success(serde_json::json!({
                 "items": [],
                 "total": 0,
-                "page": query.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+                "page": query.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
                 "page_size": query.page_size.unwrap_or(20).clamp(1, 100)
             }))));
         }
     };
-    // 批次 407 修复：order_id 缺失时不可默认为 0，否则扫码发货可能命中非法订单
+    //  修复：order_id 缺失时不可默认为 0，否则扫码发货可能命中非法订单
     let order_id = query
         .order_id
         .ok_or_else(|| AppError::validation_displayable("扫码发货缺少 order_id 参数"))?;
@@ -242,8 +242,8 @@ pub async fn scan_history(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     // 页码采用 1-based 约定，与全局分页契约保持一致
-    let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
-    // v11 批次 36 修复：page_size clamp 防止 DoS（用户传超大值导致内存爆炸）
+    let page = params.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
+    //   修复：page_size clamp 防止 DoS（用户传超大值导致内存爆炸）
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
 
     let data_scope_ctx = auth.to_data_scope_context();
@@ -256,7 +256,7 @@ pub async fn scan_history(
         inventory_piece::Column::CreatedBy,
     );
 
-    // v11 批次 153 P2-A：接入 scan_type filter（精确匹配 scan_type 列）
+    //   P2-A：接入 scan_type filter（精确匹配 scan_type 列）
     if let Some(scan_type) = &params.scan_type {
         query = query.filter(inventory_piece::Column::ScanType.eq(scan_type));
     }
@@ -280,7 +280,7 @@ pub async fn scan_history(
 
     let total = paginator.num_items().await?;
     // fetch_page 接收 0-based 页码，需将 1-based page 转换
-    // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+    //  P2-A 修复（v5 复审）：page clamp 防 DoS
     let items = paginator
         .fetch_page(page.clamp(1, 1000).saturating_sub(1))
         .await?;

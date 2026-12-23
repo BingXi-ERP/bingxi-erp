@@ -21,7 +21,7 @@ pub enum ServiceError {
     Validation(String),
     #[error("数据库错误: {0}")]
     Database(#[from] sea_orm::DbErr),
-    /// 批次 265：接入 paginate_with_total（返回 AppError）所需的错误转换
+    /// ：接入 paginate_with_total（返回 AppError）所需的错误转换
     #[error("应用错误: {0}")]
     App(#[from] AppError),
 }

@@ -52,7 +52,7 @@ export interface BulkColorApproval {
 }
 
 /**
- * 创建大货批色申请（对齐后端 CreateBulkColorApprovalDto，bulk_color_approval_handler.rs:44）。
+ * 创建大货批色申请（对齐后端 CreateBulkColorApprovalDto，bulk_color_approval_handler.rs）。
  * 大货样确认必须绑定销售订单+染缸批次：sales_order_id、dye_batch_id、customer_id 均必填；其余可选。
  */
 export interface CreateBulkColorApprovalPayload {

@@ -238,7 +238,7 @@ pub async fn reject_adjustment(
     }
     if let Some(ref event_service) = state.event_notification_service {
         if let Some(created_by) = detail.adjustment.created_by {
-            // 批次 114 P1-6：通知发送失败改 warn 日志（原 `let _ =` 静默吞错）
+            //  P1-6：通知发送失败改 warn 日志（原 `let _ =` 静默吞错）
             if let Err(e) = event_service
                 .notify_approval_result(
                     created_by,
@@ -291,7 +291,7 @@ pub async fn list_adjustments(
     Query(params): Query<ListAdjustmentsParams>,
 ) -> Result<Json<ApiResponse<AdjustmentListResponse>>, AppError> {
     let service = InventoryAdjustmentService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
 
     let page = params.page.unwrap_or(1).clamp(1, 1000);
@@ -347,7 +347,7 @@ pub async fn get_adjustment(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<AdjustmentResponse>>, AppError> {
     let service = InventoryAdjustmentService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
 
     let detail = service.get_adjustment(id, Some(&data_scope_ctx)).await?;
@@ -435,7 +435,7 @@ pub async fn update_adjustment(
 ) -> Result<Json<ApiResponse<AdjustmentResponse>>, AppError> {
     let service = InventoryAdjustmentService::new(state.db.clone());
 
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_adjustment + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_adjustment + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_adjustment(id, Some(&data_scope_ctx)).await?;
 
@@ -498,11 +498,11 @@ pub async fn delete_adjustment(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = InventoryAdjustmentService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——删除前先校验资源归属（复用 P0-S01 的 get_adjustment + data_scope_ctx）
+    // V15 ：IDOR 防护——删除前先校验资源归属（复用  的 get_adjustment + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_adjustment(id, Some(&data_scope_ctx)).await?;
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     service.delete_adjustment(id, auth.user_id).await?;
     Ok(Json(ApiResponse::success(())))
 }

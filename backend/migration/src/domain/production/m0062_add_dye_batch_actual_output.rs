@@ -14,7 +14,7 @@
 //!
 //! 三列均可空 NULL：历史行与新建成（未完工）行均为空，完工强制必填由端点校验保证
 //! （models/dye_batch.rs 侧为 Option<Decimal>）。列注释风格对齐同表 remarks 列
-//! （domain/v15/mod.rs:4534 `COMMENT ON COLUMN "dye_batch"."remarks" IS '...'`）。
+//! （domain/v15/mod.rs `COMMENT ON COLUMN "dye_batch"."remarks" IS '...'`）。
 //!
 //! 迁移幂等：ADD COLUMN IF NOT EXISTS，不修改任何历史迁移。
 

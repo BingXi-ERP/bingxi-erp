@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::inventory_piece;
-// 批次 236 v13 P1-1：库存裁片状态常量接入（规则 0）
+//   P1-1：库存裁片状态常量接入（规则 0）
 use crate::models::status::inventory_piece as piece_status;
 use crate::utils::data_scope::check_resource_owner_by_member_scope;
 use crate::utils::error::AppError;
@@ -133,7 +133,7 @@ fn validate_parent_piece(
         )));
     }
     // 实测重量取值域门（与 migration m0076 的 chk_inventory_piece_weight_positive、
-    // 打卷门 fabric_inspection_service.rs:601-617、收回门 outsourcing_ops/receipt.rs:65-87
+    // 打卷门 fabric_inspection_service.rs、收回门 outsourcing_ops/receipt.rs
     // 逐字符同口径 "IS NULL OR > 0"）：0/负数属伪造实测值，落库后会被原样印上标签。
     crate::services::piece_domain_service::validate_piece_measured_value(
         "剪裁",
@@ -234,7 +234,7 @@ fn build_new_piece(
 ) -> inventory_piece::ActiveModel {
     inventory_piece::ActiveModel {
         id: sea_orm::ActiveValue::NotSet,
-        // v14 批次 416：拆分产生的新布卷继承母卷的缸号；m0051 起 dye_lot_id 可空（生产匹无缸号）
+        //  ：拆分产生的新布卷继承母卷的缸号；m0051 起 dye_lot_id 可空（生产匹无缸号）
         dye_lot_id: Set(parent.dye_lot_id),
         // m0051 匹类型：拆分产生的子卷继承母卷类型（greige/dyed），机台号仅生产匹继承
         piece_type: Set(parent.piece_type.clone()),
@@ -254,7 +254,7 @@ fn build_new_piece(
         weight: Set(cut_weight),
         status: Set(piece_status::AVAILABLE.to_string()),
         remarks: Set(Some(format!("从布卷 {} 剪裁拆分而来", parent.piece_no))),
-        scan_type: Set(None), // v11 批次 153 P2-A：拆分产生的新布卷无扫码类型
+        scan_type: Set(None), //   P2-A：拆分产生的新布卷无扫码类型
         created_at: Set(Utc::now()),
         updated_at: Set(Utc::now()),
         // 幅宽/克重：子卷是**同一母卷上剪下的另一段同一卷布**，横向裁切不改变幅宽与克重，

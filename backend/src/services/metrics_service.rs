@@ -348,7 +348,7 @@ impl Metrics {
 pub struct MetricsService {
     pub registry: Arc<MetricsRegistry>,
     pub metrics: Arc<Metrics>,
-    /// 批次 106 P1-2 修复：业务指标扩展（20+ erp_* 指标）
+    ///  P1-2 修复：业务指标扩展（20+ erp_* 指标）
     /// 通过同一 Registry 注册，`/metrics` 端点 gather 时自动包含业务指标，；无需新增端点。业务侧调用 `state.metrics.business_metrics.record_*(...)` 记录。
     pub business_metrics: Arc<BusinessMetrics>,
 }
@@ -358,7 +358,7 @@ impl MetricsService {
     pub fn new() -> Result<Self, prometheus::Error> {
         let registry = Registry::new();
         let metrics = Metrics::new(&registry)?;
-        // 批次 106 P1-2 修复：业务指标注册到同一 Registry，/metrics 端点自动暴露
+        //  P1-2 修复：业务指标注册到同一 Registry，/metrics 端点自动暴露
         let business_metrics = BusinessMetrics::new(&registry)?;
 
         Ok(Self {

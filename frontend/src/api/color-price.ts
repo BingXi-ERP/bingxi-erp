@@ -173,7 +173,7 @@ export interface CreateColorPriceDto {
 
 /**
  * 更新色号价格载荷：对齐后端 models/color_price_dto.rs::UpdateColorPriceDto
- * （处理器 handlers/color_price_handler.rs:181-191；服务层 services/color_price_crud_service.rs:152-207，
+ * （处理器 handlers/color_price_handler.rs；服务层 services/color_price_crud_service.rs，
  * 全字段 Option，缺键/null 即跳过更新）。
  * product_id / color_id 不在更新契约内（禁止像旧 Partial<CreateColorPriceDto> 那样混入）；
  * 空值请省略该键而非提交 null/""（后端无显式清空通道）。

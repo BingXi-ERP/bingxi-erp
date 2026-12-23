@@ -2,44 +2,44 @@
 //
 // 定位：委外链每步回读后端权威状态（词表逐字符），并钉两条契约要点：
 //   A. 明细读取信封键名与后端出参**同源**：orders/receipts/vouchers 列表 = PaginatedResponse
-//      {items,total,page,page_size}（utils/response.rs:34，handler 返回类型直书）；
+//      {items,total,page,page_size}（utils/response.rs，handler 返回类型直书）；
 //      而 GET /production/outsourcing-orders/items/by-order/{id} 的 data 是**裸数组**
-//      （handlers/outsourcing_handler.rs:234-240 ApiResponse<Vec<Model>>）——前端若按
+//      （handlers/outsourcing_handler.rs ApiResponse<Vec<Model>>）——前端若按
 //      items 键读明细必然恒空，这是"保存后明细显示不出来"的契约级成因之一。
 //   B. 收回后库存/成本联动：confirm 收回单 ⇒ 订单推进 received 词值、损耗分类/率、
 //      total_cost/unit_cost 计算落列、入库凭证生成、匹记录与质检记录联动（inspection_id 回写）。
 // 取数口径：本例自建唯一单——委外域 order_no/receipt_no 由**客户端提供**
-//   （services/outsourcing_ops/types.rs:30/:185 非 Option），故用 genCode 唯一码直接做锚点，
+//   （services/outsourcing_ops/types.rs/:185 非 Option），故用 genCode 唯一码直接做锚点，
 //   经 by-no 端点精确回查；afterEach 尽力清理（非 draft 删除被拒仅告警，属预期）。
 //
 // 契约真值源：
-//   订单状态词表（小写）  backend/src/models/status/wage_energy_chemical_business.rs:262-277
-//     draft→issued→processing→received→settled→closed（settle 状态门 order.rs:594-597 仅 received，
-//     settle 费用门 order.rs:607-611 processing_fee+freight_fee<=0 硬拒 400；
-//     issue 门 order.rs:466-470 仅 draft；record_processing 门 :561-565 仅 issued）
-//   收回单词表（小写）    同上 :288-295（draft/confirmed/cancelled；confirm 状态门 receipt.rs:326-331，
+//   订单状态词表（小写）  backend/models/src/status/wage_energy_chemical_business.rs
+//     draft→issued→processing→received→settled→closed（settle 状态门 order.rs 仅 received，
+//     settle 费用门 order.rs processing_fee+freight_fee<=0 硬拒 400；
+//     issue 门 order.rs 仅 draft；record_processing 门 :561-565 仅 issued）
+//   收回单词表（小写）    同上 :288-295（draft/confirmed/cancelled；confirm 状态门 receipt.rs，
 //     confirm 数量门 :338-342 return_quantity<=0 硬拒；create/update 入口同族数量门 :99-101/:257-261）
 //   收回质检结论词表      同上 :328 起 outsourcing_receipt_quality_status：
-//     pending/qualified/concession/unqualified（validate_receipt_quality_status receipt.rs:61-70
+//     pending/qualified/concession/unqualified（validate_receipt_quality_status receipt.rs
 //     入口拒越界写法——历史上 passed/不合格 混写点）
 //   损耗类型词表          同上 :279-285（normal/abnormal）
 //   凭证类型词表          同上 :342-348（issue/fee/receipt/loss 小写）
-//   收回前置              services/outsourcing_ops/order.rs:42-62 validate_receipt_eligibility
+//   收回前置              services/outsourcing_ops/order.rs validate_receipt_eligibility
 //     （仅 issued/processing 可收回；收回>发出 直接拒）
-//   确认落账公式          services/outsourcing_ops/receipt.rs:336-477 + outsourcing_service.rs:51-115
+//   确认落账公式          services/outsourcing_ops/receipt.rs + outsourcing_service.rs
 //     loss=issue-return；rate=loss/issue；classify_loss(actual<=standard→normal)；
 //     abnormal=超额损耗×单位材料成本；total_cost=material+fee+freight+abnormal；unit_cost=total/return
-//   发料匹号门            services/piece_domain_service.rs:152-195 validate_pieces_for_issue
+//   发料匹号门            services/piece_domain_service.rs validate_pieces_for_issue
 //     （每条明细必须带真实存在且 AVAILABLE 的生产匹号——无明细则整单放行，见 23-02 负例）
-//   更新三态拒绝 NOT NULL 显式 null 的入口：order.rs:276-289 + types.rs:53-94
+//   更新三态拒绝 NOT NULL 显式 null 的入口：order.rs + types.rs
 // 诚实标注/回归钉（本波源码修复后应为绿）：
-//   settle 语义要求订单携带 processing_fee/freight_fee/tax_amount（order.rs:587 注释：
+//   settle 语义要求订单携带 processing_fee/freight_fee/tax_amount（order.rs 注释：
 //   "需在订单更新时填入"），Create/Update DTO（services/outsourcing_ops/types.rs）已补
-//   这三个真实键（NOT NULL 列 v15/mod.rs:3247-3249，Update 显式 null 拒清）⇒ 费用经
+//   这三个真实键（NOT NULL 列 v15/mod.rs，Update 显式 null 拒清）⇒ 费用经
 //   API 可录入回读，FEE 凭证金额取真实值。23-03 由缺陷钉转为回归钉，再红即回归。
 //   本批后端新增两道硬拒（commit 0d74c04f）⇒ 前端门控与之同口径，契约级由本例锁定：
-//   零费用结算拒（order.rs:607-611，23-04）；零数量收回入口拒（receipt.rs:99-101，23-02-G）。
-// PR 实测值三列（weight/width/gram_weight，receipt.rs:76-85/:230/:269-271/:373-383/:523-525）
+//   零费用结算拒（order.rs，23-04）；零数量收回入口拒（receipt.rs，23-02-G）。
+// PR 实测值三列（weight/width/gram_weight，receipt.rs/:230/:269-271/:373-383/:523-525）
 //   e2e 活体覆盖：23-05 建单落值+回读+三态（键缺席保持/显式 null 清空/有值覆盖）+confirm 出参透传；
 //   23-06 值域负例（0/负数建单与更新口一律 400+VALIDATION_ERROR，拒绝零变化）。
 //   权限/校验类拒绝文案永久脱敏 ⇒ 只断 status+信封 code，不断任何中文文案（与 23-02 D2 同口径）。
@@ -109,8 +109,8 @@ function requireNum(v: unknown, label: string): number {
  * 类型事实（不许用 Number()/parseFloat() 归一把"类型谎言"洗成通过行）：
  *   - rust_decimal 在本仓仅启用 serde feature（backend/Cargo.toml:60 `features=["serde"]`，
  *     未启用 serde-float），JSON 序列化为**十进制字符串**；
- *   - DECIMAL(18,4) 列（models/outsourcing_receipt.rs:70-78）经 DB RETURNING/回读后
- *     可能按列 scale 补尾零（"1.5"→"1.5000"，同型先例 flow/21a-fabric-sales-order.spec.ts:103）。
+ *   - DECIMAL(18,4) 列（models/outsourcing_receipt.rs）经 DB RETURNING/回读后
+ *     可能按列 scale 补尾零（"1.5"→"1.5000"，同型先例 flow/21a-fabric-sales-order.spec.ts）。
  * 因此断言分两层：
  *   ① 键必在场且 typeof === 'string'（值非 null 时）——出参退化成 number、缺键（会被前端
  *      `??` 兜底洗成"已实测"，与标签 fail-closed 口径分裂）在此层必红；
@@ -168,7 +168,7 @@ function todayStr(): string {
 /**
  * 造一条【真实存在且 AVAILABLE 的生产匹（胚布）】：走 生产订单→流转卡→备布→工序报工逐匹
  * 全链（piece_domain_service.rs::create_greige_pieces_from_report 落 status=AVAILABLE）。
- * 发料门 validate_pieces_for_issue（piece_domain_service.rs:218-275）要求：
+ * 发料门 validate_pieces_for_issue（piece_domain_service.rs）要求：
  *   · 明细集合为空 → 整单拒「委外订单没有发料明细…请先登记发料明细」；
  *   · 明细 piece_no 为空/匹不存在/非 AVAILABLE → 逐条拒。
  * 故发料前必须先有可引用的真实生产匹——不造假匹号、不绕门控（与 07-fabric 7-4、
@@ -262,7 +262,7 @@ async function registerIssueDetailWithRealPiece(
 /**
  * 自建唯一委外订单（order_type=dyeing，发料 100kg、材料成本 1000、标准损耗率 10%），
  * 全键回读（缺陷①）。初始 draft：total_cost=material_cost、unit_cost=0、return_quantity=0
- * （services/outsourcing_ops/order.rs:185-220 build+create）。
+ * （services/outsourcing_ops/order.rs build+create）。
  */
 async function seedOutsourcingOrder(page: Page, tag: string): Promise<Record<string, unknown>> {
   const ctx = getCtx();
@@ -290,7 +290,7 @@ async function seedOutsourcingOrder(page: Page, tag: string): Promise<Record<str
   const id = requireNum(created.id, `建委外订单 ${orderNo}`);
   CLEANUP.push({ path: `/production/outsourcing-orders/${id}`, label: `outsourcing_order#${id}` });
 
-  // by-no 精确锚定回读（handlers/outsourcing_handler.rs:148-154）
+  // by-no 精确锚定回读（handlers/outsourcing_handler.rs）
   const byNo = await apiCallRaw<Record<string, unknown>>(
     page,
     'GET',
@@ -326,15 +326,15 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     const order = await seedOutsourcingOrder(page, 'MAIN');
     const orderId = requireNum(order.id, '委外订单');
 
-    // draft 期补录三费（真实业务链：settle 费用门 order.rs:607-611 对 0 费用硬拒 400，
-    // 而更新门 order.rs:318-322 仅 draft 可录入 ⇒ 费用必须在发料前就位，received 后补录走不通）
+    // draft 期补录三费（真实业务链：settle 费用门 order.rs 对 0 费用硬拒 400，
+    // 而更新门 order.rs 仅 draft 可录入 ⇒ 费用必须在发料前就位，received 后补录走不通）
     await apiCall(page, 'PUT', `/production/outsourcing-orders/${orderId}`, {
       processing_fee: 100,
       freight_fee: 50,
       tax_amount: 13,
     });
 
-    // 明细端点信封：data 为**裸数组**（outsourcing_handler.rs:234-240），前端读取键必须同源
+    // 明细端点信封：data 为**裸数组**（outsourcing_handler.rs），前端读取键必须同源
     const itemsRaw = await apiCallRaw<unknown>(
       page,
       'GET',
@@ -347,7 +347,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
       }`
     ).toBe(true);
 
-    // 列表信封 = PaginatedResponse 四键（utils/response.rs:34）
+    // 列表信封 = PaginatedResponse 四键（utils/response.rs）
     const list = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
@@ -362,7 +362,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     pickListArray<Record<string, unknown>>(list, 'items', '订单列表');
 
     // ── 发料 ──
-    // 发料门（piece_domain_service.rs:229 空明细整单拒）：先登记逐匹发料明细（引用真实
+    // 发料门（piece_domain_service.rs 空明细整单拒）：先登记逐匹发料明细（引用真实
     // AVAILABLE 生产匹），再发料。旧注释「无明细⇒整单放行」已与已落地门控不符——现无明细分必拒。
     await registerIssueDetailWithRealPiece(page, orderId, getCtx().productIds[0], 'MAIN', 100);
     const issued = await apiCallRaw<Record<string, unknown>>(
@@ -581,7 +581,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
   }) => {
     const ctx = getCtx();
 
-    // A) 建单后未发料即建收回并 confirm ⇒ 收回前置门拒（order.rs:42-52 仅 issued/processing）
+    // A) 建单后未发料即建收回并 confirm ⇒ 收回前置门拒（order.rs 仅 issued/processing）
     const early = await seedOutsourcingOrder(page, 'EARLY');
     const earlyId = requireNum(early.id, 'EARLY 订单');
     const rcv0 = await apiCallRaw<Record<string, unknown>>(
@@ -625,7 +625,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     );
     expectKeyValue(rcv0Still, 'status', 'draft', '被拒后收回单仍 draft 无痕');
 
-    // B) 质检结论越界词 'passed'（别域写法）⇒ 入口拒（receipt.rs:61-70/:153-154）
+    // B) 质检结论越界词 'passed'（别域写法）⇒ 入口拒（receipt.rs/:153-154）
     const fQ = await apiCallExpectFail(page, 'POST', '/production/outsourcing-receipts', {
       receipt_no: `E23-RQ${genCode('Q')}`,
       outsourcing_order_id: earlyId,
@@ -637,7 +637,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     expect(fQ.status, `越界质检词建单应 400，实际=${fQ.status}`).toBe(400);
     expect(failureCode(fQ), '越界质检词机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
 
-    // C) 重复发料：draft 门（order.rs:371-376）
+    // C) 重复发料：draft 门（order.rs）
     const issued = await seedOutsourcingOrder(page, 'DUP');
     const issuedId = requireNum(issued.id, 'DUP 订单');
     // 首次发料前登记逐匹明细（空明细会被 validate_pieces_for_issue 整单拒，非本用例要的 draft 门）
@@ -650,7 +650,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     );
     expect(f1.status, '重复发料应 400').toBe(400);
     expect(failureCode(f1), '重复发料机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
-    // 未结算即关闭 → 拒（close 门仅 settled，order.rs:581-587），且状态不漂移
+    // 未结算即关闭 → 拒（close 门仅 settled，order.rs），且状态不漂移
     const f2 = await apiCallExpectFail(
       page,
       'POST',
@@ -665,7 +665,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     );
     expectKeyValue(noDrift, 'status', 'issued', '越级动作被拒后仍 issued');
 
-    // D) 超量收回：return>issue 时 confirm 拒（order.rs:56-60）
+    // D) 超量收回：return>issue 时 confirm 拒（order.rs）
     const rcvBig = await apiCallRaw<Record<string, unknown>>(
       page,
       'POST',
@@ -692,8 +692,8 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     expect(f3.status, '收回量>发料量确认应 400').toBe(400);
     expect(failureCode(f3), '超量收回机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
 
-    // D2) 收回数量取值域门：0 量建单入口拒（receipt.rs:99-101 validation_displayable，
-    // VALIDATION_ERROR 族；confirm 侧同族数量门 receipt.rs:338-342 拦存量 0 量草稿）
+    // D2) 收回数量取值域门：0 量建单入口拒（receipt.rs validation_displayable，
+    // VALIDATION_ERROR 族；confirm 侧同族数量门 receipt.rs 拦存量 0 量草稿）
     const fRz = await apiCallExpectFail(page, 'POST', '/production/outsourcing-receipts', {
       receipt_no: `E23-RZ${genCode('RZ')}`,
       outsourcing_order_id: issuedId,
@@ -707,7 +707,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     );
     expect(failureCode(fRz), '0 量收回建单机器码').toBe(APP_ERROR_CODES.VALIDATION_ERROR);
 
-    // E) 单号唯一门：重复 order_no 建单拒（validate_order_no_unique，order.rs:112-120 区段）
+    // E) 单号唯一门：重复 order_no 建单拒（validate_order_no_unique，order.rs 区段）
     const f4 = await apiCallExpectFail(page, 'POST', '/production/outsourcing-orders', {
       order_no: String(issued.order_no),
       order_type: 'dyeing',
@@ -719,7 +719,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     expect(f4.status, `重复单号应 400，实际=${f4.status} body=${JSON.stringify(f4)}`).toBe(400);
     expect(failureCode(f4), '重复单号机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
 
-    // F) 明细引用不存在的生产匹号 ⇒ 发料整单拒（piece_domain_service.rs:186-189），订单仍 draft
+    // F) 明细引用不存在的生产匹号 ⇒ 发料整单拒（piece_domain_service.rs），订单仍 draft
     const pieceOrder = await seedOutsourcingOrder(page, 'PIECE');
     const pieceId = requireNum(pieceOrder.id, 'PIECE 订单');
     const fakePieceNo = `E23-NOPE-${genCode('P')}`;
@@ -760,9 +760,9 @@ test.describe('23 委外发料→收回→结算契约链', () => {
   test('23-03 回归钉（本波修复后应为绿）：加工费/运费/税额经契约录入回读（FEE 链路数值生效）', async ({
     page,
   }) => {
-    // settle 语义要求订单携带 processing_fee/freight_fee/tax_amount（order.rs:587 注释
+    // settle 语义要求订单携带 processing_fee/freight_fee/tax_amount（order.rs 注释
     // "需在订单更新时填入"）。本波源码修复：UpdateOutsourcingOrderRequest
-    // （services/outsourcing_ops/types.rs）补齐三键（NOT NULL 列 v15/mod.rs:3247-3249，
+    // （services/outsourcing_ops/types.rs）补齐三键（NOT NULL 列 v15/mod.rs，
     // 显式 null 拒清），PUT 送键即须可回读；结算 FEE 凭证按真实值计（后端集成测
     // tests/contract_wave5_trade_fields_roundtrip_test.rs 同口径锁定）。
     // 本例再红即缺陷①委外形态回归，禁止放宽成"键缺失容忍"。
@@ -792,8 +792,8 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     page,
   }) => {
     const ctx = getCtx();
-    // 建单不带费用键 ⇒ 三费落 NOT NULL 列 0 起步（types.rs serde(default)，v15/mod.rs:3247-3249）；
-    // 全程不补录，订单推进到 received 后结算只剩费用门（状态门 order.rs:594-597 已通过）。
+    // 建单不带费用键 ⇒ 三费落 NOT NULL 列 0 起步（types.rs serde(default)，v15/mod.rs）；
+    // 全程不补录，订单推进到 received 后结算只剩费用门（状态门 order.rs 已通过）。
     const order = await seedOutsourcingOrder(page, 'ZFEE');
     const orderId = requireNum(order.id, 'ZFEE 订单');
     // 发料门：先登记逐匹明细（空明细整单拒），再推进到 issued→received 后只剩 settle 费用门
@@ -812,9 +812,9 @@ test.describe('23 委外发料→收回→结算契约链', () => {
         quality_status: 'qualified',
         // confirm 产匹必填（piece_domain_service.rs）：:541 要求 warehouse_id、:549 对染色外发
         // 要求收回单自带缸号——seedOutsourcingOrder 建的是 order_type=dyeing、dye_lot_no 已持久化
-        // （order.rs:219），而 build_receipt_active_model:250 原样存请求值不回落订单 ⇒ 缺此二键
+        // （order.rs），而 build_receipt_active_model:250 原样存请求值不回落订单 ⇒ 缺此二键
         // confirm 直接 business 拒（旧用例只送 5 键，卡在 :541 未指定仓库）。与 :407-425 成功建单
-        // 同口径补 warehouse_id + 回显订单 dye_lot_no；color_no 有订单回落（receipt.rs:517-520）非必填。
+        // 同口径补 warehouse_id + 回显订单 dye_lot_no；color_no 有订单回落（receipt.rs）非必填。
         warehouse_id: ctx.warehouseIds[0],
         dye_lot_no: order.dye_lot_no,
       }
@@ -871,7 +871,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
   }) => {
     const ctx = getCtx();
     // 真实前置：订单经 seedOutsourcingOrder 自建（supplierId/productIds 来自 ensureTestEntities，
-    // 与 23-01/23-04 同取值路径，无假 id），发料后收回单才允许 confirm（资格门 order.rs:42-52）
+    // 与 23-01/23-04 同取值路径，无假 id），发料后收回单才允许 confirm（资格门 order.rs）
     const order = await seedOutsourcingOrder(page, 'MEAS');
     const orderId = requireNum(order.id, 'MEAS 订单');
     // 发料门：先登记逐匹明细（空明细整单拒），订单才推进到 issued 供收回单 confirm
@@ -890,10 +890,10 @@ test.describe('23 委外发料→收回→结算契约链', () => {
         product_id: ctx.productIds[0],
         return_quantity: '95',
         quality_status: 'qualified',
-        // confirm 产匹必填：piece_domain_service.rs:541 要求 warehouse_id、:549 对染色外发要求
+        // confirm 产匹必填：piece_domain_service.rs 要求 warehouse_id、:549 对染色外发要求
         // 收回单自带缸号（seedOutsourcingOrder 建 dyeing 订单且已持久化 dye_lot_no，收回单不回落
         // 订单值）；与 :407-425 成功建单同口径补 warehouse_id + 回显订单 dye_lot_no，color_no 有
-        // 订单回落（receipt.rs:517-520）非必填。本用例主体仍验实测值三列透传，此二键仅为让
+        // 订单回落（receipt.rs）非必填。本用例主体仍验实测值三列透传，此二键仅为让
         // confirm 合法通过的前置。
         warehouse_id: ctx.warehouseIds[0],
         dye_lot_no: order.dye_lot_no,
@@ -910,7 +910,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
       label: `receipt(meas)#${rcptId}`,
     });
 
-    // ① POST 出参三键：串型+值等（前端补录表单即时回显的契约面，receipt.rs:269-271 写入形状）
+    // ① POST 出参三键：串型+值等（前端补录表单即时回显的契约面，receipt.rs 写入形状）
     expectMeasured(created, 'weight', '21.5', 'POST 建单出参');
     expectMeasured(created, 'width', '185', 'POST 建单出参');
     expectMeasured(created, 'gram_weight', '200.25', 'POST 建单出参');
@@ -946,7 +946,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     expectMeasured(row!, 'width', '185', '列表回读');
     expectMeasured(row!, 'gram_weight', '200.25', '列表回读');
 
-    // ④ 三态·键缺席=保持（types.rs:239 RFC 7386 口径）：只 PUT remarks，三键整体缺席 ⇒
+    // ④ 三态·键缺席=保持（types.rs RFC 7386 口径）：只 PUT remarks，三键整体缺席 ⇒
     //    三列必须原样。后端若把"键缺席"当"清空"（洗成 NULL）或塞 0，此处即红
     await apiCall(page, 'PUT', `/production/outsourcing-receipts/${rcptId}`, {
       remarks: 'E2E-三态-键缺席探针',
@@ -961,7 +961,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     expectMeasured(afterAbsent, 'width', '185', '键缺席=保持');
     expectMeasured(afterAbsent, 'gram_weight', '200.25', '键缺席=保持');
 
-    // ⑤ 三态·显式 null=清空（本用例核心活体证明点，receipt.rs:373-375 Some(None)=Set(None)）：
+    // ⑤ 三态·显式 null=清空（本用例核心活体证明点，receipt.rs Some(None)=Set(None)）：
     //    后端若退化为"null 当不改"⇒ 回读残留 "21.5"，toBeNull 必红；洗成 0/'' 同样必红。
     //    另两列不得被连带改动——逐列独立性锁
     await apiCall(page, 'PUT', `/production/outsourcing-receipts/${rcptId}`, { weight: null });
@@ -985,7 +985,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     expectMeasured(afterOverwrite, 'width', '185', '有值=覆盖不得连带洗邻居');
     expectMeasured(afterOverwrite, 'gram_weight', '200.25', '有值=覆盖不得连带洗邻居');
 
-    // ⑦ confirm 出参逐列透传（handler 返回 final_receipt=DB 行；receipt.rs:523-525 匹行透传
+    // ⑦ confirm 出参逐列透传（handler 返回 final_receipt=DB 行；receipt.rs 匹行透传
     //    的数据源就是这三列，落匹行侧由后端集成锁 wave7① 真库钉死，此处锁 API 契约面）
     const confirmed = await apiCallRaw<Record<string, unknown>>(
       page,
@@ -1008,7 +1008,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
     await registerIssueDetailWithRealPiece(page, orderId, ctx.productIds[0], 'MZV', 100);
     await apiCall(page, 'POST', `/production/outsourcing-orders/${orderId}/issue`);
 
-    // A) 建单口逐列点名：weight=0 ⇒ 值域门（receipt.rs:230 validate_measured_values → :65-74，
+    // A) 建单口逐列点名：weight=0 ⇒ 值域门（receipt.rs validate_measured_values → :65-74，
     //    与 m0075 DB CHECK 逐字同口径）先于 INSERT 拒绝；拒绝必须零落库——by-no 回读 404/NOT_FOUND
     const badNoW = `E23-RW0${genCode('W0')}`;
     const fa = await apiCallExpectFail(page, 'POST', '/production/outsourcing-receipts', {
@@ -1082,7 +1082,7 @@ test.describe('23 委外发料→收回→结算契约链', () => {
       label: `receipt(mzv)#${okId}`,
     });
 
-    // E/F/G) 更新口逐列值域门（receipt.rs:373-384 校验 `?` 前置于 active.update :387 ⇒
+    // E/F/G) 更新口逐列值域门（receipt.rs 校验 `?` 前置于 active.update :387 ⇒
     //    拒绝=库内零变化）：每列被拒后回读三列全部原值——既钉"越界没写进去"，
     //    也钉"被拒更新没有半行副作用/没把别的列顺手洗掉"
     for (const [col, bad] of [

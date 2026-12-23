@@ -10,7 +10,7 @@
 //! 设计取舍：
 //! - rskafka 0.5 是纯 Rust 实现，无 C/C++ 依赖，CI 不需要 librdkafka；
 //! - 启动时连接超时 5s（避免启动卡死）；
-//! - 启动失败 → 返回 `Err`，由上层 `event_bus` 自动降级到本地 `broadcast::Sender`（批次 120 P2-10 修复后已无 BroadcastBackend 抽象，仅保留 `local_tx: broadcast::Sender`）；
+//! - 启动失败 → 返回 `Err`，由上层 `event_bus` 自动降级到本地 `broadcast::Sender`（ P2-10 修复后已无 BroadcastBackend 抽象，仅保留 `local_tx: broadcast::Sender`）；
 //! - publish/subscribe 全部使用 `tracing::error!` 记录中文日志，CI 抓得到。
 
 use std::collections::BTreeMap;
@@ -25,7 +25,7 @@ use futures::stream::Stream;
 use rskafka::client::partition::{Compression, OffsetAt, PartitionClient, UnknownTopicHandling};
 use rskafka::client::{Client, ClientBuilder};
 use rskafka::record::{Record, RecordAndOffset};
-// 批次 357 v13 复审 baseline 清零：移除 unused import（Deserialize, Serialize 编译器报未使用）
+//   复审 baseline 清零：移除 unused import（Deserialize, Serialize 编译器报未使用）
 use tokio::sync::mpsc;
 
 use super::event_kafka_payload::EventPayload;
@@ -57,7 +57,7 @@ impl From<&str> for KafkaError {
 }
 
 /// 返回 `BusinessEvent` 对应的事件类型字符串
-/// 批次 121 v8 复审修复：删除 KafkaEventEnvelope struct + from_event + into_event；（零业务调用方，KafkaBackend.publish/subscribe 使用 EventPayload 而非信封结构）。；保留 event_type_name 供测试断言使用，标记 #[cfg(test)] 避免非测试编译时 dead_code。
+///  v8 复审修复：删除 KafkaEventEnvelope struct + from_event + into_event；（零业务调用方，KafkaBackend.publish/subscribe 使用 EventPayload 而非信封结构）。；保留 event_type_name 供测试断言使用，标记 #[cfg(test)] 避免非测试编译时 dead_code。
 pub fn event_type_name(event: &BusinessEvent) -> &'static str {
     match event {
         BusinessEvent::PurchaseReceiptCompleted { .. } => "PurchaseReceiptCompleted",
@@ -76,20 +76,20 @@ pub fn event_type_name(event: &BusinessEvent) -> &'static str {
         BusinessEvent::FinancialIndicatorUpdate { .. } => "FinancialIndicatorUpdate",
         BusinessEvent::MaterialShortageAlert { .. } => "MaterialShortageAlert",
         BusinessEvent::InventoryTransactionCreated { .. } => "InventoryTransactionCreated",
-        // 批次 415：补全 CustomerUpdated/SupplierUpdated 分支，消除 non-exhaustive patterns 编译错误
+        // ：补全 CustomerUpdated/SupplierUpdated 分支，消除 non-exhaustive patterns 编译错误
         BusinessEvent::CustomerUpdated { .. } => "CustomerUpdated",
         BusinessEvent::SupplierUpdated { .. } => "SupplierUpdated",
-        // v14 批次 420 修复 T-P1-3：染色完成/质检完成事件
+        //   修复 T-P1-3：染色完成/质检完成事件
         BusinessEvent::DyeBatchCompleted { .. } => "DyeBatchCompleted",
         BusinessEvent::QualityInspectionCompleted { .. } => "QualityInspectionCompleted",
-        // V15 Batch05-P1-3：面料行业 6 个核心业务事件
+        // V15 -P1-3：面料行业 6 个核心业务事件
         BusinessEvent::ProcessStepReported { .. } => "ProcessStepReported",
         BusinessEvent::DyeBatchStatusChanged { .. } => "DyeBatchStatusChanged",
         BusinessEvent::FabricInspectionGraded { .. } => "FabricInspectionGraded",
         BusinessEvent::ProductionQuantityReported { .. } => "ProductionQuantityReported",
         BusinessEvent::EnergyConsumptionRecorded { .. } => "EnergyConsumptionRecorded",
         BusinessEvent::ColorCardIssued { .. } => "ColorCardIssued",
-        // V15 Batch04-P1-5/P1-6：工资/委外/业务模式切换事件
+        // V15 -P1-5/P1-6：工资/委外/业务模式切换事件
         BusinessEvent::WageConfirmed { .. } => "WageConfirmed",
         BusinessEvent::WagePaid { .. } => "WagePaid",
         BusinessEvent::OutsourcingMaterialIssued { .. } => "OutsourcingMaterialIssued",
@@ -253,7 +253,7 @@ impl KafkaBackend {
         // 当 subscribe() 返回的 rx 被 drop 时，tx.send 失败导致 run_consumer_loop 退出；
         // 进程退出时 tokio runtime drop 会回收该 task。仅在 Kafka 模式下启动（Redis 模式跳过）。
         tokio::spawn(async move {
-            // 批次 8（2026-06-28）：间接长期循环任务 panic 隔离
+            // （2026-06-28）：间接长期循环任务 panic 隔离
             // run_consumer_loop 内部有 loop，panic 会导致 Kafka 消费永久停止。
             // spawn 块层面 catch_unwind：若 panic 则记录日志后 spawn 退出
             // （不是理想恢复，但至少不会 panic 传播到 tokio runtime）。

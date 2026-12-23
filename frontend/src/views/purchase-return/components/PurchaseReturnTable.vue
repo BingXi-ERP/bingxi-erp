@@ -1,7 +1,7 @@
 <!--
   PurchaseReturnTable.vue - 采购退货列表表格
-  任务编号: P14 批 2 I-3 第 2 批（拆分原 purchase-return/index.vue）
-  批次 286：page/pageSize props + v-model 绑定分页
+  任务编号: P14 批 2 I-3 （拆分原 purchase-return/index.vue）
+  ：page/pageSize props + v-model 绑定分页
 -->
 <template>
   <el-card class="table-card">
@@ -212,7 +212,7 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 /**
- * 采购退货列表表格组件（批次 286：page/pageSize props + v-model 绑定分页）
+ * 采购退货列表表格组件（：page/pageSize props + v-model 绑定分页）
  */
 defineProps<{
   // 表格数据

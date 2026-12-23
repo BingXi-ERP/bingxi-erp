@@ -8,24 +8,24 @@
 //     business_displayable/validation_displayable——才额外断具体文案；脱敏站禁断用户可见文案，
 //     改用真实回读证明"拒绝确实发生"）。某脱敏站是否应改为外显原因，属产品口径，不在用例侧代裁。
 // 契约真值源：
-//   CreateVoucherRequestDto handlers/voucher_handler.rs:44-55；VoucherItemDto:64-95
+//   CreateVoucherRequestDto handlers/voucher_handler.rs；VoucherItemDto:64-95
 //     （alias 双命名：account_subject_id/debit_amount/credit_amount/description）
 //   详情出参 voucher Model flatten + entries 双命名 VoucherItemResponseDto（:167-196）
 //   列表出参 **裸数组** Vec<voucher::Model>（list_vouchers handler:181-207，非 PaginatedResponse，
 //     按源码显式断真实形状）
-//   凭证状态词表小写 draft/submitted/reviewed/posted（models/status/finance.rs:62-74）；
-//     门 services/voucher_ops/workflow.rs:45(submit)/90(review)/133(post)/205(unpost) 均
-//     business_displayable ⇒ 可断具体文案；update/delete 仅 draft（voucher_ops/crud.rs:423-427/530-533）
-//   CreateSubjectRequestDto handlers/account_subject_handler.rs:35-53（assist_* 为必填 bool）；
-//     重复编码 business_displayable（services/account_subject_service.rs:83-88）；
+//   凭证状态词表小写 draft/submitted/reviewed/posted（models/status/finance.rs）；
+//     门 services/voucher_ops/workflow.rs(submit)/90(review)/133(post)/205(unpost) 均
+//     business_displayable ⇒ 可断具体文案；update/delete 仅 draft（voucher_ops/crud.rs/530-533）
+//   CreateSubjectRequestDto handlers/account_subject_handler.rs（assist_* 为必填 bool）；
+//     重复编码 business_displayable（services/account_subject_service.rs）；
 //     删除门 :280-329（子科目/凭证引用/余额记录 均 AppError::business→BUSINESS_ERROR，
 //     引用条数文案按 error.rs 安全边界脱敏）
-//   会计期间 handlers/missing_handlers.rs:110-164（CreateAccountingPeriodPayload year+period，
+//   会计期间 handlers/missing_handlers.rs（CreateAccountingPeriodPayload year+period，
 //     period 1-12 校验；重复创建在 :125 用 AppError::business ⇒ 属脱敏通道，出参 message 恒为
 //     「业务处理失败」⇒ 该站只锁 400+BUSINESS_ERROR 并回读唯一索引行证伪重复落库，不断文案）；
-//     状态词表 OPEN/CLOSED（models/status/finance.rs:77-83）；
-//     update 仅 OPEN/CLOSING（missing_handlers.rs:194-200）；close/reopen
-//     handlers/accounting_period_handler.rs:36-71（reopen 需 {reason}）
+//     状态词表 OPEN/CLOSED（models/status/finance.rs）；
+//     update 仅 OPEN/CLOSING（missing_handlers.rs）；close/reopen
+//     handlers/accounting_period_handler.rs（reopen 需 {reason}）
 // 诚实标注：
 //   - 关账后录入拒绝链已由 finance/08 覆盖，本文件不重写；
 //   - 凭证打印 /vouchers/{id}/print 返回 docx 二进制由 UI 点验另属 print 套件。
@@ -84,7 +84,7 @@ function todayStr(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** 自建两枚一级科目（debit/credit），返回 [借科目, 贷科目]。DTO 全集见 account_subject_handler.rs:35-53。
+/** 自建两枚一级科目（debit/credit），返回 [借科目, 贷科目]。DTO 全集见 account_subject_handler.rs。
  * balance_direction 写入方权威词表＝backend models/status/finance.rs 的 account_subject 常量（debit/credit）， 起禁灌中文。 */
 async function seedSubjects(
   page: import('@playwright/test').Page,
@@ -241,7 +241,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     expectDecimal(entries[0], 'debit', 700, '替换后分录1');
     expectKeyValue(entries[0], 'summary', '替换后借', '替换后分录1');
 
-    // submitted 后 PUT 被拒（仅 draft 可改，voucher_ops/crud.rs:423-427 business_displayable）
+    // submitted 后 PUT 被拒（仅 draft 可改，voucher_ops/crud.rs business_displayable）
     await apiCall(page, 'POST', `/vouchers/${id}/submit`);
     const failUpd = await apiCallExpectFail(page, 'PUT', `/vouchers/${id}`, {
       voucher_type: '违规',
@@ -269,7 +269,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     );
     const id = requireId(v, '建凭证');
 
-    // draft 直接 review 被拒，文案可外显（workflow.rs:90-92 business_displayable）
+    // draft 直接 review 被拒，文案可外显（workflow.rs business_displayable）
     const f1 = await apiCallExpectFail(page, 'POST', `/vouchers/${id}/review`);
     expect(f1.status, 'draft review 应 400').toBe(400);
     expect(failureCode(f1), 'draft review 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -285,7 +285,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     d = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/vouchers/${id}`);
     expectKeyValue(d, 'status', 'submitted', 'submit 回查（finance.rs:67）');
 
-    // submitted 直接 post 被拒（需 reviewed，workflow.rs:133-135 business_displayable）
+    // submitted 直接 post 被拒（需 reviewed，workflow.rs business_displayable）
     const f2 = await apiCallExpectFail(page, 'POST', `/vouchers/${id}/post`);
     expect(f2.status, 'submitted post 应 400').toBe(400);
     expect(failureCode(f2), 'submitted post 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -299,12 +299,12 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     expectKeyValue(d, 'status', 'posted', 'post 回查（finance.rs:73）');
     expect(d.posted_by !== null, '过账应记 posted_by').toBe(true);
 
-    // unpost：posted→reviewed（workflow.rs:205-222）
+    // unpost：posted→reviewed（workflow.rs）
     await apiCall(page, 'POST', `/vouchers/${id}/unpost`);
     d = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/vouchers/${id}`);
     expectKeyValue(d, 'status', 'reviewed', 'unpost 回查');
 
-    // 重复 unpost 被拒（非 posted，workflow.rs:205-207 business_displayable）且无痕
+    // 重复 unpost 被拒（非 posted，workflow.rs business_displayable）且无痕
     const f3 = await apiCallExpectFail(page, 'POST', `/vouchers/${id}/unpost`);
     expect(f3.status, 'reviewed unpost 应 400').toBe(400);
     expect(failureCode(f3), '重复 unpost 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -333,7 +333,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     const d0 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/vouchers/${id}`);
     expectKeyValue(d0, 'status', 'posted', '删除被拒后凭证完好');
 
-    // 该科目被凭证分录引用 → 删除被拒（account_subject_service.rs:295-315：
+    // 该科目被凭证分录引用 → 删除被拒（account_subject_service.rs：
     // AppError::business（含引用条数文案保持脱敏）⇒ 机器码 BUSINESS_ERROR）
     const failSubjDel = await apiCallExpectFail(page, 'DELETE', `/subjects/${dId}`);
     expect(failSubjDel.status, '被引用科目删除应 400').toBe(400);
@@ -443,7 +443,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     expect(typeof created.start_date === 'string', 'start_date 应为后端时间串').toBe(true);
     expect(typeof created.end_date === 'string', 'end_date 应为后端时间串').toBe(true);
 
-    // period 越界 → VALIDATION_ERROR（#[validate(range(1,12))] missing_handlers.rs:106-108）
+    // period 越界 → VALIDATION_ERROR（#[validate(range(1,12))] missing_handlers.rs）
     const fRange = await apiCallExpectFail(page, 'POST', '/finance/accounting-periods', {
       year: 2035,
       period: 13,
@@ -451,8 +451,8 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     expect(fRange.status, 'period 越界应 400').toBe(400);
     expect(failureCode(fRange), 'period 越界机器码').toBe(APP_ERROR_CODES.VALIDATION_ERROR);
 
-    // 重复期间 → 后端用 AppError::business（missing_handlers.rs:125），属**脱敏通道**：
-    // 出参 message 恒为固定常量「业务处理失败」，真实原因只进 tracing（error.rs:5-11 模块文档、
+    // 重复期间 → 后端用 AppError::business（missing_handlers.rs），属**脱敏通道**：
+    // 出参 message 恒为固定常量「业务处理失败」，真实原因只进 tracing（error.rs 模块文档、
     // :184-186 business 构造、:361 BusinessError→400、:813 public_message）。
     // 本仓红线：脱敏站禁断用户可见文案 ⇒ 此处只锁 HTTP 状态 + 机器码，再用真实回读证明
     // "拒绝确实发生"（防只断错误体却实际落库的假绿）。是否该把原因外显给期末建期间的用户，
@@ -464,7 +464,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     expect(fDup.status, '重复期间应 400').toBe(400);
     expect(failureCode(fDup), '重复期间机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
     // 拒绝生效的真实证据（与文案无关）：(year,period) 有唯一索引（migration/src/domain/system/
-    // m0006_add_general_ledger_and_finance_base.rs:95 idx_accounting_periods_unique），自建行仍是唯一一行
+    // m0006_add_general_ledger_and_finance_base.rs idx_accounting_periods_unique），自建行仍是唯一一行
     const afterDupList = await apiCallRaw<unknown>(page, 'GET', '/finance/accounting-periods');
     if (!Array.isArray(afterDupList))
       throw new Error('期间列表应为裸数组（missing_handlers.rs:72-85）');
@@ -513,7 +513,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     );
     expectKeyValue(d1, 'period_name', '2036 年 02 月(改名)', '期间改名回读');
 
-    // PUT status 非法值 → bad_request（missing_handlers.rs:194-200，BadRequest 携带原文）
+    // PUT status 非法值 → bad_request（missing_handlers.rs，BadRequest 携带原文）
     const fStatus = await apiCallExpectFail(page, 'PUT', `/finance/accounting-periods/${id}`, {
       status: 'PAUSED',
     });
@@ -526,7 +526,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     );
     expectKeyValue(d2, 'status', 'OPEN', '非法状态被拒后未漂移');
 
-    // close → CLOSED；CLOSED 后改名被拒（missing_handlers.rs:188-191 business ⇒ 断码 + 无痕）
+    // close → CLOSED；CLOSED 后改名被拒（missing_handlers.rs business ⇒ 断码 + 无痕）
     await apiCall(page, 'POST', `/finance/accounting-periods/${id}/close`);
     const d3 = await apiCallRaw<Record<string, unknown>>(
       page,
@@ -546,7 +546,7 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     );
     expectKeyValue(d4, 'period_name', '2036 年 02 月(改名)', 'CLOSED 改被拒后名称未动');
 
-    // reopen（需 reason，accounting_period_handler.rs:54-58）→ OPEN
+    // reopen（需 reason，accounting_period_handler.rs）→ OPEN
     await apiCall(page, 'POST', `/finance/accounting-periods/${id}/reopen`, {
       reason: 'E2E 反结账验证',
     });

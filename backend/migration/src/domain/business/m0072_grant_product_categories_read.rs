@@ -1,11 +1,11 @@
 //! `product-categories:read` 存量库补授（角色矩阵 purchaser 真缺口）
 //!
 //! 背景事实：
-//! - `/api/v1/erp/product-categories*` 由 `routes/mod.rs:368-394` 的别名段注册，资源段取自
+//! - `/api/v1/erp/product-categories*` 由 `routes/mod.rs` 的别名段注册，资源段取自
 //!   路径段 ⇒ 运行时权限键是 `product-categories:read`；
 //! - 该键从未出现在 `init_service_ops/permission.rs` 角色矩阵，`PERMISSION_RESOURCES`
 //!   也只注册了 `categories`（另一条资源码），历史迁移亦无授予；
-//! - `matches_permission`（`middleware/permission.rs:621-640`）按资源段**精确**匹配，
+//! - `matches_permission`（`middleware/permission.rs`）按资源段**精确**匹配，
 //!   `categories:*` 不覆盖 `product-categories` ⇒ 除 admin（`*:*`）外任何采购岗访问
 //!   产品分类树恒 403。采购员维护「我方 SKU↔供应商 SKU 对照表」时 /product 页挂载即拉
 //!   分类树，功能对目标岗位实际不可用（e2e 主体用 admin 登录，CI 测不到）。

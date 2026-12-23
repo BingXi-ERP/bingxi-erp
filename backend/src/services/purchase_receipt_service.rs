@@ -18,7 +18,7 @@
 //! 与 `crate::services::purchase_receipt_dto::*` 均保持稳定。
 //!
 //! 历史注释：
-//! - 批次 101 v6 复审 P2 修复：calculate_receipt_total_txn / calculate_receipt_total 审计操作人 Some(0) 占位符改为真实 user_id，三处内部调用方同步透传 user_id（P2-6）。
+//! -  v6 复审 P2 修复：calculate_receipt_total_txn / calculate_receipt_total 审计操作人 Some(0) 占位符改为真实 user_id，三处内部调用方同步透传 user_id（P2-6）。
 
 use crate::models::{purchase_receipt, purchase_receipt_item, status};
 use crate::services::purchase_receipt_dto::{

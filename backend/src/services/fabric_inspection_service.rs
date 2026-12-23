@@ -45,7 +45,7 @@ use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
 
 /// 验布单号自动编码前缀（存量数据以 "FIR-" 开头；列无 DB UNIQUE——
-/// DDL 证据 migration/src/domain/v15/mod.rs:596 `"inspection_no" VARCHAR(32) NOT NULL`，
+/// DDL 证据 migration/src/domain/v15/mod.rs `"inspection_no" VARCHAR(32) NOT NULL`，
 /// 故取号必须与 INSERT 同事务，靠 advisory lock 串行化并发）
 const INSPECTION_NO_PREFIX: &str = "FIR-";
 

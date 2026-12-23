@@ -32,7 +32,7 @@ const HANDLER_SRC: &str = include_str!("../src/handlers/sku_mapping_handler.rs")
 /// 采购建单前端 hook，钉它必须把服务端原因挂到行上且不再叠矛盾的固定指路键
 const USE_CREATE_SRC: &str =
     include_str!("../../frontend/src/views/purchase/composables/useCreate.ts");
-const SALES_ITEM_SRC: &str = include_str!("../src/models/sales_order_item.rs");
+const SALES_ITEM_SRC: &str = include_str!("../models/src/sales_order_item.rs");
 
 // ---------------------------------------------------------------------------
 // 出参错误契约：AppError 变体 → code / HTTP 状态

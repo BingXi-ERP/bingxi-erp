@@ -1,6 +1,6 @@
 <!--
   PurchasePriceTable.vue - 采购价格列表表格
-  拆分自 purchase-price/index.vue（P14 批 2 I-3 第 3 批）
+  拆分自 purchase-price/index.vue（P14 批 2 I-3 ）
   行为完全保持一致（仅结构重构）
 -->
 <template>
@@ -194,7 +194,7 @@
           <el-button type="primary" link size="small" @click="emit('view', row as PurchasePrice)">{{
             t('purchasePrice.table.button.view')
           }}</el-button>
-          <!-- P2-17 修复（批次 86 v2 复审）：编辑按钮补齐 v-permission -->
+          <!-- P2-17 修复（ v2 复审）：编辑按钮补齐 v-permission -->
           <el-button
             v-if="row.status === PURCHASE_PRICE_STATUS.APPROVED"
             v-permission="PERMISSIONS.PURCHASE_PRICE_UPDATE"
@@ -270,7 +270,7 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 /**
- * 采购价格列表表格组件（批次 285：page/pageSize props + v-model 绑定分页）
+ * 采购价格列表表格组件（：page/pageSize props + v-model 绑定分页）
  */
 defineProps<{
   // 列表数据

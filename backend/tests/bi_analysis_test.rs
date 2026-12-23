@@ -1,8 +1,8 @@
 //! P3-4 BI 多维分析集成测试
 //!
-//! V15 Batch 485 P0-06-6 修复：
+//! V15  P0-06-6 修复：
 //! - 原 16 个测试使用过时的静态方法调用 `BiAnalysisService::method(args)`
-//!   但 v9 批次 130 重构后所有方法改为实例方法 `&self`
+//!   但 v9  重构后所有方法改为实例方法 `&self`
 //! - 本批次修复为 `BiAnalysisService::new(db).method(args)` 实例调用
 //! - 参数校验类测试（无效输入返回 Err）连真实 PostgreSQL（只连接不触库），
 //!   校验在 DB 查询前返回
@@ -30,12 +30,12 @@ async fn make_service() -> BiAnalysisService {
 /// 活库真数据夹具（CI §A.2 "BI 无 seed" 族）
 /// `setup_test_db()`（已迁移 PG + TRUNCATE 业务表）后种**真实**父行与一张有效销售订单
 /// 及其明细，手法逐列照抄本仓 BI 真库种子范式
-/// `contract_wave3_bi_profit_status_lowercase_test.rs:59-137`：
-/// - customers/products 为 FK 父行（`m0001_initial_schema.rs:631-634`：
+/// `contract_wave3_bi_profit_status_lowercase_test.rs`：
+/// - customers/products 为 FK 父行（`m0001_initial_schema.rs`：
 ///   sales_orders.customer_id → customers、sales_order_items.product_id → products）；
 /// - 订单状态取写入方权威小写词表 `sales_order::PENDING`（models/status/sales.rs；
-///   profit.rs:53 / :138 排除门仅拒 cancelled/draft，pending 如实计入）；
-/// - 收入 1000 > 成本 10×60=600 ⇒ gross_margin=40%>0（成本口径 profit.rs:9
+///   profit.rs / :138 排除门仅拒 cancelled/draft，pending 如实计入）；
+/// - 收入 1000 > 成本 10×60=600 ⇒ gross_margin=40%>0（成本口径 profit.rs
 ///   "SUM(sales_order_items.quantity * products.cost_price)"）；
 /// - order_date 真列 TIMESTAMPTZ，按范式以 ::timestamptz 字面量落库。
 async fn make_seeded_service() -> BiAnalysisService {
@@ -48,7 +48,7 @@ async fn exec_seed(db: &DatabaseConnection) {
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         // 波0 补 NULL 地雷：customers.customer_type 列 DDL 可空而模型为
-        // `pub customer_type: String`（models/customer.rs:65 非 Option），
+        // `pub customer_type: String`（models/customer.rs 非 Option），
         // 夹具省略该列 ⇒ 种下 NULL 行，任何按模型读 customers 的查询即 SeaORM 类型错。
         // 补真实白名单值（唯一词表模块 RETAIL）。"模型非 Option vs DDL 可空"的收口
         // （NOT NULL DEFAULT 还是 Option<String>）等存量回填波裁定，本波只补数据不动 schema。
@@ -195,11 +195,11 @@ async fn test_sales_by_time_invalid_dates() {
 ///
 /// 度量名按后端权威词表改判（CI §A.2 定性）：合法度量只有
 /// `["total_amount", "order_count", "quantity", "profit_amount"]`
-/// （`bi_analysis_ops/olap.rs:135`，聚合表达式实现 `bi_analysis_service.rs:82-102`
+/// （`bi_analysis_ops/olap.rs`，聚合表达式实现 `bi_analysis_service.rs`
 /// 逐词列举、无 "amount" 分支），原用例传的 `"amount"` 是**不存在的度量名**，
-/// 服务如实返回 ValidationErrorDisplayable("不支持的度量: amount")（olap.rs:136-141）
+/// 服务如实返回 ValidationErrorDisplayable("不支持的度量: amount")（olap.rs）
 /// ——这是词表契约锁的正解，不是源码缺陷。断言键同源词表用例的真实出参形状
-/// （build_pivot_matrix 出参键为 row_dim/col_dim/measure，olap.rs:255-262；
+/// （build_pivot_matrix 出参键为 row_dim/col_dim/measure，olap.rs；
 /// 原断言的 "row"/"col" 键在服务出参里根本不存在）。
 #[tokio::test]
 #[ignore = "需要 PostgreSQL 测试数据库"]
@@ -215,7 +215,7 @@ async fn test_pivot() {
 }
 
 /// kpi/利润/透视族的数据前提锁（反证另一半）：非法度量名 `amount` **不在**
-/// 后端权威词表（olap.rs:135），pivot 必须在触库前就返回可外显的校验错误；
+/// 后端权威词表（olap.rs），pivot 必须在触库前就返回可外显的校验错误；
 /// 防止有人为洗绿在词表里补一个 "amount" 同义分支、把词表契约改成第二套口径。
 #[tokio::test]
 async fn test_pivot_invalid_measure_rejected_before_db() {
@@ -234,7 +234,7 @@ async fn test_pivot_invalid_measure_rejected_before_db() {
 /// 单元测试：kpi_summary（需要真实 DB，标记 ignore）
 ///
 /// 真值断言走 `make_seeded_service`： 判责 §A.2 定性为"BI 无 seed"——
-/// fetch_current_kpi（bi_analysis_ops/profit.rs:128-165）对 TRUNCATE 后的空
+/// fetch_current_kpi（bi_analysis_ops/profit.rs）对 TRUNCATE 后的空
 /// sales_orders 聚合恒得 0，断 >0 必红；本仓裁定是**种真实数据**而非放宽断言。
 /// 金额出参是十进制文本（`bi_analysis_ops/types.rs` 金额口径）：断言必须先
 /// `parse::<Decimal>()` 再比大小，直接与 `0.0` 比较在类型上就编译不过——
@@ -310,7 +310,7 @@ async fn test_drilldown_month_to_day() {
 ///
 /// 同 test_kpi_summary_returns_valid：真值断言必须种真实数据。种子形态保证
 /// 收入(1000) > 成本(明细 10 × cost_price 60 = 600) ⇒ gross_margin=40>0
-/// （profit.rs:72-80 的派生口径，成本公式见本文件头 exec_seed 注释）。
+/// （profit.rs 的派生口径，成本公式见本文件头 exec_seed 注释）。
 #[tokio::test]
 #[ignore = "需要 PostgreSQL 测试数据库"]
 async fn test_profit_analysis() {

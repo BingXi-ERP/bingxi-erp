@@ -2,7 +2,7 @@
 //!
 //! 使用 utoipa 生成 OpenAPI/Swagger 文档
 //!
-//! v14 P0-5 修复（批次 241）：
+//!  P0-5 修复（）：
 //! - 原 openapi.rs 是未注册的幽灵文件（无 mod 声明），已删除
 //! - 原 docs.rs 是占位文件（ApiDoc 已删除），导致 `#[cfg(feature = "swagger")]` 编译失败
 //! - 本文件恢复 ApiDoc，注册当前已添加 `#[utoipa::path]` 注解的 handler

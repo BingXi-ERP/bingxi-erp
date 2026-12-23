@@ -231,7 +231,7 @@ export interface ProcessTemplatePage {
  * GET /bpm/tasks/pending、/bpm/tasks/completed 真实响应载荷（唯一真相：
  * handlers/bpm_handler.rs::get_pending_tasks/get_completed_tasks 调
  * services/bpm_ops/task.rs::query_user_tasks 返回 PaginatedResponse<bpm_task::Model>，
- * utils/response.rs:34 序列化为 {items,total,page,page_size}）。
+ * utils/response.rs 序列化为 {items,total,page,page_size}）。
  * 承载列表的键为 `items`。
  */
 export interface ApprovalTaskPage {

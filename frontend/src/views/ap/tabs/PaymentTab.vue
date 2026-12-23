@@ -334,7 +334,7 @@ const loadApprovableRequests = async () => {
     ]);
     const requests = unwrapList<APPaymentRequest>(reqRes.data);
     const existingPayments = unwrapList<APPayment>(payRes.data);
-    // 后端 create 有防重复（一申请一付款单，ap_payment_service.rs:86-94），前端预选过滤已生成的申请
+    // 后端 create 有防重复（一申请一付款单，ap_payment_service.rs），前端预选过滤已生成的申请
     const usedRequestIds = new Set(
       existingPayments.map(p => p.request_id).filter((id): id is number => id != null)
     );
@@ -390,7 +390,7 @@ const confirmPayment = async (row: APPayment) => {
     rethrowNonDismissal('ap.PaymentTab.confirmPayment', error);
   }
   try {
-    // 后端 confirm 强制 transaction_no 非空（ap_payment_service.rs:231-239）：
+    // 后端 confirm 强制 transaction_no 非空（ap_payment_service.rs）：
     // 未回填则先弹子对话框采集交易流水号，PUT 回填成功后再 confirm
     if (!row.transaction_no) {
       const { value } = await ElMessageBox.prompt(

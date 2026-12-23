@@ -63,7 +63,7 @@ test.describe.serial('引导页初始化真实链路（真实后端 + 真实 Pos
     // 真实后端响应（无任何 route mock）。
     // 空库（已 CREATE DATABASE 无表）可连接 → 后端以完整模式启动（连接成功
     // 即完整模式），/init/status 返回 ApiResponse 包装 {code:200,data:{initialized:false}}
-    // —— CI 四轮实测（run 34160705811，72 bytes = 此形态精确匹配）。
+    // —— CI 四轮实测（0705811，72 bytes = 此形态精确匹配）。
     // 数据库完全不可达时才进 Setup 模式（裸响应 {initialized,mode:'setup'}）。
     // 两种形态下向导端点（test-database / initialize-with-db）都可用：
     // 完整模式的 handler 门禁 validate_not_initialized 对空库放行匿名

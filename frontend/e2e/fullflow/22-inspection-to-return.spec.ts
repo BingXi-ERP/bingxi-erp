@@ -3,38 +3,38 @@
 // 定位：用户两类缺陷在本链的靶心：
 //   ①「创建保存不完整、再编辑显示不出来」→ UI 建质检单后 GET 回读 receipt_id/supplier_id/order_id/
 //      inspection_date 全键；退货单落库后回读主表 + 明细（明细 DTO 键 material_id/quantity_returned
-//      即前端编辑回填键，缺任一即"显示不出来"，purchase_return_service.rs:1053-1074）。
+//      即前端编辑回填键，缺任一即"显示不出来"，purchase_return_service.rs）。
 //   ②「提交/保存报请求错误」→ 负例锁具体 status + 机器码（BUSINESS_ERROR/NOT_FOUND），禁放宽。
 // 取数口径：入库单/质检明细/完成动作虽以 API 驱动，但**建质检单与「完成」录入、点「生成退货」与
 // 提交**均走真实 UI（与 purchase/04、purchase/11 的既有 DOM 事实同源），本例自建唯一链路，
 // 用后端生成的唯一 receipt_no/inspection_no 精确锚定行；afterEach 尽力清理。
-// 单号诚实事实：本页派生单号前缀为 **PI**（purchase_inspection_service.rs:74-79 impl_generate_no "PI"），
+// 单号诚实事实：本页派生单号前缀为 **PI**（purchase_inspection_service.rs impl_generate_no "PI"），
 // 不是 QI；断言只验 inspection_no 非空，不写死正则。本页无退货按钮——退货入口是质检列表行操作
 // 「生成退货」（purchase/11 源码事实）。
 //
 // 契约真值源：
-//   质检状态词表（小写）   backend/src/models/status/purchase_inventory.rs:138-144
+//   质检状态词表（小写）   backend/models/src/status/purchase_inventory.rs
 //     purchase_inspection（pending/completed）
 //   完成三连 prompt        usePiProc.handleComplete（purchase/04 头注释：合格数量→不合格数量→结论，
 //     pattern /^(pass|fail|partial)$/，确认按钮文案 '确认'，成功 toast '操作成功'）
-//   完成后端落库           services/purchase_inspection_service.rs:169-215：pass_quantity/reject_quantity/
+//   完成后端落库           services/purchase_inspection_service.rs：pass_quantity/reject_quantity/
 //     inspection_result/quality_score=(pass/(pass+reject))*100（:221-231）/inspection_status=completed；
 //     仅 pending 可完成（:184-189），非 pending 重复完成 business 拒（脱敏站点锁 code）
-//   入库单词表（大写）     models/status/purchase_inventory.rs:35-42（DRAFT/CONFIRMED/COMPLETED）
+//   入库单词表（大写）     models/status/purchase_inventory.rs（DRAFT/CONFIRMED/COMPLETED）
 //   退货状态词表（小写）   同上 :98-110（draft/submitted/approved/rejected）
-//   退货主表回读键         models/purchase_return.rs:11-32（return_no/receipt_id/order_id/supplier_id/
+//   退货主表回读键         models/purchase_return.rs（return_no/receipt_id/order_id/supplier_id/
 //     return_date/reason_type/reason_detail/return_status/total_quantity/total_quantity_alt/total_amount）
-//   退货明细回读键         services/purchase_return_service.rs:1053-1074 PurchaseReturnItemDto
+//   退货明细回读键         services/purchase_return_service.rs PurchaseReturnItemDto
 //     （material_id ← product_id 别名、quantity_returned ← quantity 别名、四维 color_no/dye_lot_no/
 //      batch_no 全列直出）；GET /purchase/returns/{id}/items 的 data 为**裸数组**（handler:226-237）
 //   生成退货入口门控       completed 且 result∈{fail,partial} 行显示「生成退货」（purchase/11）
 //   原因预填               constants/return-reason qualityDefect 档 = 落库原值「品质瑕疵」
 // 诚实标注（本波清理位点改造 S1 片复核后按当前实现改正两处旧声明，只改注释文本、未动任何断言）：
 //   ① 旧注释声称 purchase complete_inspection **不回写** purchase_receipt.inspection_status——
-//     该事实已随 wave5 变更：services/purchase_inspection_service.rs:266-296 在同一事务内
+//     该事实已随 wave5 变更：services/purchase_inspection_service.rs 在同一事务内
 //     把结论回写 receipt.inspection_status（pass→PASSED、fail/partial→REJECTED，映射经权威表
 //     同源函数 purchase_inspection_result::to_receipt_inspection_status，:216），回写失败 `?` 上抛、
-//     整体回滚；被回写的词表列是 models/status/purchase_inventory.rs:193-207
+//     整体回滚；被回写的词表列是 models/status/purchase_inventory.rs
 //     purchase_receipt_inspection（旧注释写的 :163-190 实为 inventory_piece，指错模组）。
 //     本文件仍不复断该回写——它由 fullflow/25-receipt-gate 逐字符钉住，此处重复断只会把
 //     同一后端结论绑到两个红点。
@@ -222,7 +222,7 @@ async function createInspectionViaUI(
   const dialog = page.locator('.el-dialog:visible').first();
   await expect(dialog).toBeVisible({ timeout: 30_000 });
 
-  // 入库单号下拉：选项文本 = receipt_no（PurchaseInspectionForm.vue:30-44）
+  // 入库单号下拉：选项文本 = receipt_no（PurchaseInspectionForm.vue）
   await pickSelectIn(dialog, page, '入库单号', { optionText: rcvNo });
   // 已选值回读（EP filterable 单选：非透明 placeholder 项才承载真实选中值）
   await expect(
@@ -236,8 +236,8 @@ async function createInspectionViaUI(
   await dateInput.fill(todayStr());
   await dateInput.press('Enter');
 
-  // 只绑 200：CSRF token 一次性消费下 UI 首个 POST 可能 403（csrf.rs:110 consume +
-  // :216-224 轮换，前端 axios 用恢复头静默重放，request.ts:197-223）；不过滤状态码就会
+  // 只绑 200：CSRF token 一次性消费下 UI 首个 POST 可能 403（csrf.rs consume +
+  // :216-224 轮换，前端 axios 用恢复头静默重放，request.ts）；不过滤状态码就会
   // 命中 data=null 的 403 中间态，"质检单创建响应 id"落空即真红假象（同 11-03 族）。
   const createdResp = page
     .waitForResponse(
@@ -369,7 +369,7 @@ test.describe('22 质检到退货全流程契约链', () => {
     expectDecimal(after, 'reject_quantity', 50, '主表不合格量');
     expectDecimal(after, 'quality_score', 80, '质量得分=(200/250)*100（service:221-231）');
 
-    // 门控另一证：completed 行再点「完成」——按钮只在 pending 渲染（PurchaseInspectionTable.vue:89-96），
+    // 门控另一证：completed 行再点「完成」——按钮只在 pending 渲染（PurchaseInspectionTable.vue），
     // 完成后的行应无「完成」按钮
     const row = page.getByRole('row').filter({ hasText: insp.inspection_no }).first();
     await expect(row.getByRole('button', { name: '完成', exact: true })).toHaveCount(0);
@@ -496,7 +496,7 @@ test.describe('22 质检到退货全流程契约链', () => {
     const itemsDone = await itemsResp;
     expect(itemsDone, '未捕获 POST 退货明细落库响应，明细未提交成功').not.toBeNull();
 
-    // 主表全键回读（models/purchase_return.rs:11-32）
+    // 主表全键回读（models/purchase_return.rs）
     const rtn = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
@@ -588,7 +588,7 @@ test.describe('22 质检到退货全流程契约链', () => {
     expect(failureCode(gone), '不存在机器码').toBe('NOT_FOUND');
 
     // supplier_id 缺失 → 400 VALIDATION_ERROR 且 message 可外显（validation_displayable，
-    // purchase_inspection_service.rs:94-97 "采购验收单缺少供应商ID"——非脱敏站点必须锁真实文案）
+    // purchase_inspection_service.rs "采购验收单缺少供应商ID"——非脱敏站点必须锁真实文案）
     const noSup = await apiCallExpectFail(page, 'POST', '/purchase/inspections', {
       receipt_id: seed.rcvId,
       order_id: seed.poId,

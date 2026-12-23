@@ -2,7 +2,7 @@
   AssetListTab.vue - 固定资产 Tab
   来源：原 fixed-assets/index.vue 主体内容
   拆分日期：2026-06-15 B3-2
-  D05 Batch 1：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
+  D05 ：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
 -->
 <template>
   <div class="asset-list-tab">
@@ -391,7 +391,7 @@ import { exportFromBackend } from '@/utils/export';
 // 金额单元格统一转数字格式化（后端 Decimal 序列化为字符串，直接 toFixed 会崩溃）
 const fmtNum = (v: unknown): string => Number(v ?? 0).toFixed(2);
 
-// 批次 278：迁移到 useTableApi composable，自动管理分页与 loading
+// ：迁移到 useTableApi composable，自动管理分页与 loading
 import { useTableApi } from '@/composables/useTableApi';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -448,7 +448,7 @@ const disposalRules: FormRules = {
   ],
 };
 
-// 批次 278：筛选条件（仅保留业务字段，page/page_size 由 useTableApi 管理）
+// ：筛选条件（仅保留业务字段，page/page_size 由 useTableApi 管理）
 // 键名对齐后端 AssetQuery：keyword（编码/名称模糊）、status、asset_category
 const queryForm = reactive({
   keyword: '',
@@ -456,7 +456,7 @@ const queryForm = reactive({
   status: '',
 });
 
-// 批次 278：使用 useTableApi 管理资产列表分页
+// ：使用 useTableApi 管理资产列表分页
 const {
   data: assetList,
   total,
@@ -478,14 +478,14 @@ const {
   },
 });
 
-// 批次 278：将筛选字段同步到 queryParams（键名对齐后端 AssetQuery；空值置 undefined，避免发出空串参数）
+// ：将筛选字段同步到 queryParams（键名对齐后端 AssetQuery；空值置 undefined，避免发出空串参数）
 const syncQueryParams = () => {
   setQueryParam('keyword', queryForm.keyword || undefined);
   setQueryParam('asset_category', queryForm.category || undefined);
   setQueryParam('status', queryForm.status || undefined);
 };
 
-// 批次 278：分页变化处理函数
+// ：分页变化处理函数
 const handlePageChange = (_p: number) => {
   // useTableApi 内部 watch page 自动触发刷新
 };
@@ -575,7 +575,7 @@ const getStatusType = (status: string) => {
 };
 
 const handleSearch = () => {
-  // 批次 278：同步筛选条件并重置到第一页
+  // ：同步筛选条件并重置到第一页
   syncQueryParams();
   page.value = 1;
   fetchAssets();
@@ -707,7 +707,7 @@ const handleDepreciate = async (row: FixedAsset) => {
         cancelButtonText: t('common.cancel'),
       }
     );
-    // 批次 88 PH-2：补传当前期间（YYYY-MM 格式），后端按期间记录折旧明细
+    //  PH-2：补传当前期间（YYYY-MM 格式），后端按期间记录折旧明细
     const currentPeriod = new Date().toISOString().slice(0, 7);
     await depreciateAsset(row.id, currentPeriod);
     ElMessage.success(t('fixedAssets.message.depreciateSuccess'));
@@ -759,7 +759,7 @@ const submitDisposal = async () => {
   });
 };
 
-// 批次 157a P1-1 修复：接入 batchDepreciateAssets API 实现批量计提折旧
+// a P1-1 修复：接入 batchDepreciateAssets API 实现批量计提折旧
 const handleDepreciateAll = async () => {
   if (assetList.value.length === 0) {
     ElMessage.warning(t('fixedAssets.message.noDepreciableAsset'));
@@ -811,7 +811,7 @@ const handleDepreciateAll = async () => {
   }
 };
 
-// V15 P0-S12 修复（Batch 475e）：迁移到后端导出，注入水印 + 审计日志
+// V15  修复（Batch 475e）：迁移到后端导出，注入水印 + 审计日志
 const handleExport = async () => {
   const params: Record<string, unknown> = {
     keyword: queryParams.value.keyword as string | undefined,

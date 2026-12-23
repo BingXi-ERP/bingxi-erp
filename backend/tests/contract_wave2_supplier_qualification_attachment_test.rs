@@ -109,7 +109,7 @@ struct SeedIds {
 /// 供应商 A 名下三条资质（valid_until 远期，避免过期派生干扰），B 无资质。
 async fn seed(db: &sea_orm::DatabaseConnection) -> SeedIds {
     // supplier/supplier_qualification 的 created_at/updated_at 均为
-    // DateTimeWithTimeZone（= DateTime<FixedOffset>，models/supplier.rs:78,80），
+    // DateTimeWithTimeZone（= DateTime<FixedOffset>，models/supplier.rs,80），
     // 用仓内惯用的 `Utc::now().into()` 构造
     let now: chrono::DateTime<chrono::FixedOffset> = Utc::now().into();
     let suffix = Utc::now().timestamp_nanos_opt().expect(
@@ -531,14 +531,14 @@ async fn download_without_attachment_returns_not_found() {
 /// 读码依据（判定链条，逐跳带行号）：
 /// - handler 收 `Request` 后先单点覆写
 ///   `DefaultBodyLimit::max(crate::constants::MAX_HTTP_BODY_BYTES).apply(&mut request)`
-///   （`supplier_handler.rs:803-804`），再手动 `Multipart::from_request`（:805）。
+///   （`supplier_handler.rs`），再手动 `Multipart::from_request`（:805）。
 ///   axum 的 Multipart 提取器不在 from_request 期做体积拒绝，体积上限在**字段字节流读取**
 ///   处生效（本文件既有修复说明 :797-799 同一机制的权威描述："超限文件在 Field::bytes()
 ///   处即被 LengthLimitError 掐断"）；
 /// - 超限流读错误被 handler 显式映射为
 ///   `AppError::business_displayable("附件文件读取失败，请重新上传")`
 ///   （`next_field` 路径 :833-842、`field.bytes()` 路径 :847-856，两条映射同一信封），
-///   经 `utils/error.rs:362` BusinessErrorDisplayable → **( StatusCode::BAD_REQUEST,
+///   经 `utils/error.rs` BusinessErrorDisplayable → **( StatusCode::BAD_REQUEST,
 ///   "BUSINESS_ERROR" )**（error_code 见 :746，可外显文案见 :769）。
 /// - 因此 **不是 413**（全链无 PAYLOAD_TOO_LARGE 映射点），也**不是** :389 那条
 ///   400 VALIDATION「不能超过 5MB」——第 4) 步 5MB 显式校验（:872）要求字节**已完整读入**，
@@ -546,7 +546,7 @@ async fn download_without_attachment_returns_not_found() {
 ///
 /// 生产全局层 vs 测试裸 Router 的差异（为什么这里断 BUSINESS 在生产同样成立）：
 /// - 生产：全局 `DefaultBodyLimit::max(MAX_HTTP_BODY_BYTES)` 层挂在
-///   `bootstrap/middleware_bootstrap.rs:154`，与该 handler 的单点覆写**同源同值（12MB）**，
+///   `bootstrap/middleware_bootstrap.rs`，与该 handler 的单点覆写**同源同值（12MB）**，
 ///   超限点仍是流读 → 同一 BUSINESS 信封；
 /// - 裸测试 Router：无全局层，**若 handler 的单点覆写缺失**，Multipart 提取器自带 2MB
 ///   默认上限会先在 2MB 处掐断（修复前 5MB 校验畸形的根因，见 :797-799 注释）。本用例

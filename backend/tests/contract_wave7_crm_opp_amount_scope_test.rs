@@ -3,7 +3,7 @@
 //! 根因（调查报告）
 //! 1. `apply_opportunity_field_permission` 默认分支写的是 `obj.remove("amount")`，
 //!    而 `crm_opportunity` 出参真实列是 `estimated_amount`/`actual_amount`（无 `amount`
-//!    键，见 `models/crm_opportunity.rs:43/:46/:67`）——该分支恒不生效；
+//!    键，见 `models/crm_opportunity.rs/:46/:67`）——该分支恒不生效；
 //! 2. 隐藏范围裁定 = **仅非本人行**（行 `owner_id` ≠ 当前登录用户且非 admin 才剔金额；
 //!    本人行金额必须可见）；
 //! 3. `role_id` 缺失由旧"不处理"收紧为 fail-closed 走默认处理（与线索/客户域同口径）；
@@ -11,12 +11,12 @@
 //!    `crm_handler::apply_opportunity_field_permission`，不得再留导出独立分支
 //!    （"列表打码、导出原文"同资源不同入口旁路，本族已收口四轮）。
 //! 5. 判据字段：隐藏与否只看**行 `owner_id`** 是否等于当前登录用户
-//!    （`handlers/crm_handler.rs:176-179`；导出侧同源 `services/crm/opp.rs:318`），
+//!    （`handlers/crm_handler.rs`；导出侧同源 `services/crm/opp.rs`），
 //!    与建单人 `created_by` 无关（本仓缺陷族：归属错用 created_by）。交叉归属种子
 //!    （owner ≠ created_by 两行）由 `amount_hide_gate_keys_on_owner_id_not_created_by`
 //!    覆盖——未种该形态时两种实现出参完全等价，锁没有区分力。
 //! 6. admin（`roles.code='admin'` / role_id==1）例外口径：跨 owner **读**含他人行金额
-//!    原文（`handlers/crm_handler.rs:168-170` + `data_permission_service.rs:64-71`
+//!    原文（`handlers/crm_handler.rs` + `data_permission_service.rs`
 //! 的空操作分支，即裁定 "既有原值契约，不叠加"）；跨 owner 限制只落在**写**侧
 //!    （`crm_write_guard::ensure_cross_owner_write_allowed`）。因此本文件的 admin 用例
 //!    必须同时带"非 admin 对照段"，否则"隐藏门整体丢失"会以"admin 全显"的形态假绿。
@@ -134,7 +134,7 @@ fn ts(y: i32, m: u32, d: u32) -> DateTime<Utc> {
 }
 
 /// 商机种子。`creator_id` 与 `owner_id` 是**两个独立入参**：隐藏判定的行归属来源是
-/// `owner_id`（`handlers/crm_handler.rs:176-179` 取 `owner_id` 比对当前登录用户；
+/// `owner_id`（`handlers/crm_handler.rs` 取 `owner_id` 比对当前登录用户；
 /// 导出侧同源 = `services/crm/opp.rs` 回传的 `opp.owner_id`），`created_by` 只是建单人
 /// 留痕、不参与判定。未发生归属转移的真实行传 `creator_id == owner_id`。
 async fn insert_opp(
@@ -325,7 +325,7 @@ fn item_no(item: &Value) -> &str {
 }
 
 /// 按商机编号取列表行：**禁止按位置索引取行**（列表排序契约 = `created_at DESC`，
-/// 见 `services/crm/opp.rs:179`；位置索引把排序当契约，种子时间一调整就假判红/假判绿）。
+/// 见 `services/crm/opp.rs`；位置索引把排序当契约，种子时间一调整就假判红/假判绿）。
 /// 找不到行属可见集/契约漂移，直接 panic 打出全部单号，不静默降级。
 fn item_by_no<'a>(items: &'a [Value], no: &str) -> &'a Value {
     items.iter().find(|i| item_no(i) == no).unwrap_or_else(|| {
@@ -566,7 +566,7 @@ async fn admin_sees_all_amounts_on_all_rows() {
     let items = list_items(&app).await;
     assert_eq!(items.len(), 4, "admin 可见全库");
     // **按单号定位，禁按位置索引**：列表契约排序是
-    // created_at DESC（services/crm/opp.rs:179），种子 ts 递增时 items[2] 恰落在
+    // created_at DESC（services/crm/opp.rs），种子 ts 递增时 items[2] 恰落在
     // OPPB003 —— 那是把排序当契约的巧合，排序一漂移就假判红/假判绿（本轮该用例
     // Expected 88888.00 / Received 133333.00 即位置漂移产物）。改按单号逐行钉
     // 金额原值，且由"只断一行"收紧为"4 行预估 + 2 行实际金额全覆盖"。
@@ -611,10 +611,10 @@ async fn admin_sees_all_amounts_on_all_rows() {
     );
 
     // 详情通道与列表同源同口径：admin 读**他人行**（OPPB003，owner_id=USER_B）详情原值。
-    // 依据：get_opportunity（handlers/crm_handler.rs:919-940）对单元素切片调同一个
+    // 依据：get_opportunity（handlers/crm_handler.rs）对单元素切片调同一个
     // apply_opportunity_field_permission；admin 命中 get_role_data_permission 的
-    // 空操作分支（services/data_permission_service.rs:64-71 → allowed/hidden 均 None）
-    // 或 rid==1 提前返回（handlers/crm_handler.rs:168-170），两条都不剔金额列。
+    // 空操作分支（services/data_permission_service.rs → allowed/hidden 均 None）
+    // 或 rid==1 提前返回（handlers/crm_handler.rs），两条都不剔金额列。
     // 即"读跨 owner"在 admin 口径下**含**他人行金额原文（裁定 既有原值契约；
     // 跨 owner 的限制只落在写侧，见 update/delete/close 的 ensure_cross_owner_write_allowed）。
     let (status, detail) = get_json(&app, "/erp/crm/opportunities/3").await;
@@ -772,7 +772,7 @@ async fn amount_hide_gate_keys_on_owner_id_not_created_by() {
     );
 
     // 导出通道同一判据：行归属来源 = service 回传的 opp.owner_id
-    //（services/crm/opp.rs:318），不是 created_by；列表/导出仍逐行等值
+    //（services/crm/opp.rs），不是 created_by；列表/导出仍逐行等值
     assert_export_equals_list_for_amounts(&app).await;
     let (headers, rows) = export_table(&app).await;
     assert_eq!(

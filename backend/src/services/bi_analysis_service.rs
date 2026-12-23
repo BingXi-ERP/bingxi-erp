@@ -5,13 +5,13 @@
 //! 2. 钻取（年→月、月→日、客户→订单、产品→订单）
 //! 3. 切片/切块/上卷/透视
 //!
-//! 实现策略（v9 批次 130 修复）：
+//! 实现策略（v9  修复）：
 //! - 原 P3-4 关键路径 demo 全部返回硬编码 mock 数据，违反规则 0（真实实现强制）
 //! - 现使用 SeaORM raw SQL（Statement::from_sql_and_values + FromQueryResult）真实查询
 //!   sales_orders / sales_order_items / customers / products / product_categories 表
 //! - 16 个 HTTP 端点对外暴露，前端调用后获得真实聚合数据
 //!
-//! 批次 490 D10-3a 拆分：本文件作为 facade，保留 helper 函数 + Service struct + new 构造函数 + 测试。
+//!  D10-3a 拆分：本文件作为 facade，保留 helper 函数 + Service struct + new 构造函数 + 测试。
 //! BiAnalysisService 的 impl 块迁移至 `bi_analysis_ops` 子模块（sales / profit / drilldown / olap）。
 //! 数据结构迁移至 `bi_analysis_ops::types`，本 facade 通过 `pub use` 二次 re-export 保持外部引用路径不变。
 
@@ -75,8 +75,8 @@ pub(crate) fn dec_to_money_string(d: Option<Decimal>) -> String {
     dec_or_zero(d).to_string()
 }
 
-/// 维度到 SQL 表达式映射（v11 批次 144 P1-3：透视矩阵维度映射）
-/// 返回 (key_expr, label_expr)：key_expr: 用于 GROUP BY 的唯一标识（text 类型）；label_expr: 用于展示的可读标签；支持的维度：customer: 客户 ID + 客户名称；product: 产品 ID + 产品名称；region: 客户所在省份；category: 产品品类名称；time: 订单月份（YYYY-MM 格式）；批次 252 修复：原 `_ => unreachable!()` 在非法维度时 panic 崩溃，；改为返回 AppError::validation 错误，防御性处理非法输入。
+/// 维度到 SQL 表达式映射（  P1-3：透视矩阵维度映射）
+/// 返回 (key_expr, label_expr)：key_expr: 用于 GROUP BY 的唯一标识（text 类型）；label_expr: 用于展示的可读标签；支持的维度：customer: 客户 ID + 客户名称；product: 产品 ID + 产品名称；region: 客户所在省份；category: 产品品类名称；time: 订单月份（YYYY-MM 格式）； 修复：原 `_ => unreachable!()` 在非法维度时 panic 崩溃，；改为返回 AppError::validation 错误，防御性处理非法输入。
 pub fn dim_to_expr(dim: &str) -> Result<(&'static str, &'static str), AppError> {
     match dim {
         "customer" => Ok(("c.id::text", "COALESCE(c.customer_name, '未知客户')")),
@@ -97,7 +97,7 @@ pub fn dim_to_expr(dim: &str) -> Result<(&'static str, &'static str), AppError> 
     }
 }
 
-/// 度量聚合表达式生成（批次 252 修复：提取为独立函数，消除 unreachable! panic）
+/// 度量聚合表达式生成（ 修复：提取为独立函数，消除 unreachable! panic）
 /// 根据 item_level 选择项级或订单级聚合的 SQL 表达式：item_level=true：关联 sales_order_items 表进行项级聚合；item_level=false：订单级聚合，避免 total_amount 重复计算
 pub fn measure_to_expr(measure: &str, item_level: bool) -> Result<&'static str, AppError> {
     match (measure, item_level) {
@@ -125,7 +125,7 @@ pub fn measure_to_expr(measure: &str, item_level: bool) -> Result<&'static str, 
 // ==================== Service struct 定义（impl 块在 bi_analysis_ops 子模块） ====================
 
 /// BI 多维分析 service
-/// v9 批次 130 修复：原全部方法返回硬编码 mock 数据，现真实查询数据库。；查询 sales_orders / sales_order_items / customers / products / product_categories 表，；排除 CANCELLED 和 DRAFT 状态的订单。；V15 P0-B10（Batch 483）：新增 data_scope 字段，所有 raw SQL 查询注入行级数据权限过滤。；All：不过滤（管理员/总经理）；Dept：按 users.department_id 过滤（部门经理）；Self_：按 sales_orders.created_by 过滤（普通员工）
+/// v9  修复：原全部方法返回硬编码 mock 数据，现真实查询数据库。；查询 sales_orders / sales_order_items / customers / products / product_categories 表，；排除 CANCELLED 和 DRAFT 状态的订单。；V15 P0-B10（）：新增 data_scope 字段，所有 raw SQL 查询注入行级数据权限过滤。；All：不过滤（管理员/总经理）；Dept：按 users.department_id 过滤（部门经理）；Self_：按 sales_orders.created_by 过滤（普通员工）
 pub struct BiAnalysisService {
     /// 数据库连接（pub(crate) 供 bi_analysis_ops 子模块访问）
     pub(crate) db: Arc<DatabaseConnection>,

@@ -1,6 +1,6 @@
 //! 能耗记录 Service
 //!
-//! 批次 488 D10-2a 拆分：从原 `energy_service.rs` 迁移 EnergyConsumptionService + 4 个 DTOs/structs。
+//!  D10-2a 拆分：从原 `energy_service.rs` 迁移 EnergyConsumptionService + 4 个 DTOs/structs。
 //!
 //! 注意：原文件中的 `DurationGroupKey` 仅被 `EnergyAllocationRecordService` 使用，
 //! 因此随 `allocation_record` 子模块迁移，本模块不含该结构。
@@ -134,11 +134,11 @@ impl EnergyConsumptionService {
 
         // 记录编号取号、能耗 INSERT 与计量设备读数回写收口到同一写入事务：
         // energy_consumption_record.record_no NOT NULL 无 UNIQUE
-        //（migration/src/domain/v15/mod.rs:2812），旧手写
+        //（migration/src/domain/v15/mod.rs），旧手写
         // "EC-{14位时间戳}-{3位随机}" 同秒并发碰撞概率非零，且 get_by_no 的
         // `.one()` 在重复号上直接报错；改为按 ENERGY_CONSUMPTION_NO_PREFIX 经生成器
         // 在事务内取号（pg_advisory_xact_lock 持有到提交，
-        // 参照 services/quotation_ops/lifecycle.rs:54）。
+        // 参照 services/quotation_ops/lifecycle.rs）。
         let txn = (*self.db).begin().await?;
         let record_no = DocumentNumberGenerator::generate_no_with_txn(
             &txn,
@@ -179,7 +179,7 @@ impl EnergyConsumptionService {
         .await?;
         txn.commit().await?;
 
-        // V15 Batch05-P1-3：发布 EnergyConsumptionRecorded 事件（能耗异常告警/月末分摊被动触发）
+        // V15 -P1-3：发布 EnergyConsumptionRecorded 事件（能耗异常告警/月末分摊被动触发）
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::EnergyConsumptionRecorded {
                 record_id: result.id,

@@ -1,6 +1,6 @@
 /**
  * useSrProc.ts - 销售退货业务流程 composable
- * 任务编号: P14 批 2 I-3 第 7 批（拆分原 sales-returns/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 sales-returns/index.vue）
  * 提供审核、查看、提交、新建/编辑等业务流程方法
  * 列表/表单/CRUD 状态由 useSr 提供
  * 行为完全保持一致（仅结构重构）

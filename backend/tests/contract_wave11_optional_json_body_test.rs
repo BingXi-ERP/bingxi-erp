@@ -99,7 +99,7 @@ async fn fresh_app() -> Router {
 }
 
 /// 种子一条「已审批」领用单：对 approved 行再 approve 必命中状态机门
-/// （requisition.rs:201-219「仅草稿(draft)状态可审批」→ BUSINESS_ERROR），
+/// （requisition.rs「仅草稿(draft)状态可审批」→ BUSINESS_ERROR），
 /// 用于证明缺体请求真正走进了业务门而不是解码层。
 async fn seed_approved_requisition(db: &DatabaseConnection, tag: &str) -> i32 {
     let row = chemical_requisition::ActiveModel {
@@ -629,6 +629,7 @@ fn source_scan_action_endpoints_must_not_use_false_optional_bare_json() {
 
     let mut all_files = Vec::new();
     collect_rs_files(&src_root, &mut all_files);
+    collect_rs_files(&root.join("models/src"), &mut all_files);
     let struct_map = build_struct_required_map(&all_files);
 
     let mut handler_files = Vec::new();

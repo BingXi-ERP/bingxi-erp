@@ -2,9 +2,9 @@
 //!
 //! 被测对象：`bingxi_backend::utils::admin_checker::is_admin_role(&DatabaseConnection, i32)`
 //! —— 判据必须是 `roles.code = 'admin'`（`ADMIN_ROLE_CODE` 全等），**与主键无关**；
-//! 查不到 / 出错一律 fail-closed=false（admin_checker.rs:86-102）。
+//! 查不到 / 出错一律 fail-closed=false（admin_checker.rs）。
 //! 本波把 11 处 `role_id != 1` 字面量换成该函数；角色表主键由序列生成、按名称播种
-//! （m0001_initial_schema.rs:609-612 播种不带 id），所以字面量回潮的两类病必须用
+//! （m0001_initial_schema.rs 播种不带 id），所以字面量回潮的两类病必须用
 //! 活体数据双向打出：
 //! - admin 行落在 id≠1 → 判 true（否则静默剔 admin 字段 = 功能坏）；
 //! - 非 admin 行恰好坐在 id=1 → 判 false（否则 `role_id == 1` 静默扩权 = 越权）。
@@ -12,21 +12,21 @@
 //! e2e 曾因兜底到它被误当 admin）必须 false；不存在的 role_id 必须 false 不 panic。
 //!
 //! ## 为什么场景 1/2 建在「私有 schema 的 roles 副本表」上（而非直接插 public.roles）
-//! public.roles 是密封参照表（test_common.rs:39-59，不参与逐用例 TRUNCATE），且
-//! `code` 列带 UNIQUE（m0001_initial_schema.rs:23-27）、主键 id=1 被种子 admin 永久
+//! public.roles 是密封参照表（test_common.rs，不参与逐用例 TRUNCATE），且
+//! `code` 列带 UNIQUE（m0001_initial_schema.rs）、主键 id=1 被种子 admin 永久
 //! 占据（m0001:609-612 首行 admin，新表自增从 1 起）—— ⇒ 在 public 上
 //! ①再插一条 code='admin' 与 UNIQUE 冲突（同批的
 //! contract_wave8_crm_read_gate_bypass_test.rs 原先正是这么写的，:684-696 现已改为
 //! **不再**自造第二条 admin、并把"admin 落在 id≠1"的活体证明让给本文件——依据正是这条
 //! UNIQUE；本文件也不跟随"往 public 插第二条 admin"的写法）；②"非 admin 坐 id=1"与种子行
 //! PK 冲突。两条都只有临时改名/挪位种子行才能凑出来，而那会污染全部依赖种子的
-//! 用例（密封表红线）。私有 schema 副本表（列集 = models/role.rs:8-20 实体列）+
+//! 用例（密封表红线）。私有 schema 副本表（列集 = models/role.rs 实体列）+
 //! 专用连接池 `set_schema_search_path`（sea-orm 2.0.2 能力，池内每条物理连接建连时
 //! 执行 SET，无会话粘滞问题）在不触碰 public 任何表/结构/序列的前提下把两条字面
 //! 场景原样构造出来。custom 池上先探针 `current_schema()` + 私有表行数，防止
 //! search_path 未生效时"悄悄查回 public 还宣称测了漂移场景"的假绿。
 //!
-//! ## 缓存陷阱与 role_id 唯一性（admin_checker.rs:41-79，TTL 5min，键=role_id）
+//! ## 缓存陷阱与 role_id 唯一性（admin_checker.rs，TTL 5min，键=role_id）
 //! nextest 每用例独立进程；本地 cargo test 多线程共用 ADMIN_ROLE_CACHE。为两种
 //! 跑法都零顺序依赖：全文件 7 个缓存键互不相同，且每断言前 clear_admin_role_cache
 //! 清键、断言后再清（防止测得值经缓存外泄给同进程其他用例）。键表：
@@ -34,20 +34,20 @@
 //!   仅 t2 触碰一次）、990301/990302（t3）、max(id)+886422（t4，运行时探测必为
 //!   新键；t1-t3 只用 ≤990302 与 1，public 种子/其他测试只用 id≤99，不互撞）。
 //! 高段 990xxx 为本文件专属带（仓内既有测试仅用到 97/98/99，见
-//! contract_wave8_crm_read_gate_bypass_test.rs:585-590、:685-692 的删插法）。
+//! contract_wave8_crm_read_gate_bypass_test.rs、:685-692 的删插法）。
 //!
 //! ## 夹具与范式出处（照抄实际编译通过的写法）
-//! - `setup_test_db()`：src/services/test_common.rs:193（返回 `DatabaseConnection`，
+//! - `setup_test_db()`：src/services/test_common.rs（返回 `DatabaseConnection`，
 //!   直接 `&db` 喂 is_admin_role，无需 `.inner` 取法）；tests 侧 shim
-//!   tests/test_common/mod.rs:18-20 + `mod test_common;`（同
-//!   contract_wave8_crm_read_gate_bypass_test.rs:40）。缺 TEST_DATABASE_URL / 指
-//!   sqlite 直接 panic（test_common.rs:72-88），禁 AppState::default()——
-//!   is_admin_role 对 Disconnected 恒 false（admin_checker.rs:63-65），用之全假绿。
+//!   tests/test_common/mod.rs + `mod test_common;`（同
+//!   contract_wave8_crm_read_gate_bypass_test.rs）。缺 TEST_DATABASE_URL / 指
+//!   sqlite 直接 panic（test_common.rs），禁 AppState::default()——
+//!   is_admin_role 对 Disconnected 恒 false（admin_checker.rs），用之全假绿。
 //! - 裸 SQL exec 助手 + `Vec::<sea_orm::Value>::new()`：抄
-//!   contract_wave8_crm_read_gate_bypass_test.rs:130-138；显式 id 插 roles 的列形
+//!   contract_wave8_crm_read_gate_bypass_test.rs；显式 id 插 roles 的列形
 //!   状抄 :587-588（created_at/updated_at 用 '…Z' 字面量，绕开 sea-orm Value 变体
 //!   改名坑——本文件全程不构造 sea_orm::Value）。
-//! - 专用池（ConnectOptions::new + 按 URL 连库）：抄 tests/rls_context_test.rs:270-274。
+//! - 专用池（ConnectOptions::new + 按 URL 连库）：抄 tests/rls_context_test.rs。
 //! - 密封表自造行「先删后插」幂等：同 read_gate_bypass :581-590。
 
 mod test_common;
@@ -93,8 +93,8 @@ async fn current_schema(db: &DatabaseConnection) -> String {
         .expect("current_schema() 应为文本")
 }
 
-/// 在私有 schema 建一张列集与 `role::Model`（models/role.rs:8-20，含迁移后
-/// data_scope 列，finance/mod.rs:23）逐一对应的 roles 副本表并插入给定行。
+/// 在私有 schema 建一张列集与 `role::Model`（models/role.rs，含迁移后
+/// data_scope 列，finance/mod.rs）逐一对应的 roles 副本表并插入给定行。
 /// schema 名与行值全部是本文件内常量拼接（无外部输入，不存在注入口径）。
 async fn spawn_drift_roles(base: &DatabaseConnection, schema: &str, value_rows: &str) {
     exec(base, &format!("DROP SCHEMA IF EXISTS {schema} CASCADE")).await;
@@ -295,7 +295,7 @@ async fn w8_drift_admin_lookalike_codes_are_false() {
 }
 
 // ---------------------------------------------------------------------------
-// 用例 4：查不存在的 role_id —— fail-closed=false，不 panic（admin_checker.rs:88）
+// 用例 4：查不存在的 role_id —— fail-closed=false，不 panic（admin_checker.rs）
 // ---------------------------------------------------------------------------
 
 #[tokio::test]

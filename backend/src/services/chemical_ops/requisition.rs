@@ -1,6 +1,6 @@
 //! 染化料领用单 Service impl 子模块（chemical_ops/requisition）
 //!
-//! 批次 490 D10-3a 拆分：从原 `chemical_service.rs` L1312-1595 迁移。
+//!  D10-3a 拆分：从原 `chemical_service.rs` L1312-1595 迁移。
 //! 包含 ChemicalRequisitionService 的 10 个方法：
 //! - create / update / delete（CRUD）
 //! - approve / issue / close / cancel（状态机）
@@ -88,11 +88,11 @@ impl ChemicalRequisitionService {
         }
 
         // 领用单号取号与 INSERT 同事务：chemical_requisition.requisition_no
-        // NOT NULL 无 UNIQUE（migration/src/domain/v15/mod.rs:2550），旧手写
+        // NOT NULL 无 UNIQUE（migration/src/domain/v15/mod.rs），旧手写
         // "CR-{14位时间戳}-{3位随机}" 同秒并发碰撞概率非零，且 get_by_no 的 `.one()`
         // 在重复号上直接报错；改为按 CHEMICAL_REQUISITION_NO_PREFIX 经生成器在事务内
         // 取号（pg_advisory_xact_lock 持有到提交，
-        // 参照 services/quotation_ops/lifecycle.rs:54）。
+        // 参照 services/quotation_ops/lifecycle.rs）。
         let txn = (*self.db).begin().await?;
         let requisition_no = DocumentNumberGenerator::generate_no_with_txn(
             &txn,

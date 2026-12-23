@@ -72,7 +72,7 @@ pub async fn list_pool(
 
     // 行级数据权限按正常列表入口（crm_handler::list_leads）同口径接入：
     // scope 上下文缺省会整体跳过服务层 apply_department_scope_with_pool 行级过滤
-    // （services/crm/lead.rs:152 的 `if let Some(ctx)` 判断）——公海行会跨行泄露，
+    // （services/crm/lead.rs 的 `if let Some(ctx)` 判断）——公海行会跨行泄露，
     // 该实参不可省略。
     let data_scope_ctx = auth.to_data_scope_context();
     let result = service.list_leads(query, Some(&data_scope_ctx)).await?;
@@ -172,9 +172,9 @@ async fn mask_lead_write_response(
 ///
 /// 行级边界：领取**只能作用于公海行**。
 /// - RBAC 层：本路径 `/api/v1/erp/crm/pool/claim` 由 URL 段推导出资源 `pool`、
-///   动作 `create`（`middleware/permission.rs:269` `extract_resource_info`；`crm` 是模块
-///   前缀 `utils/path_utils.rs:75`，`resolve_module_prefixed_resource` 默认臂保留原名），
-///   admin 角色在 `check_permission`（`permission.rs:534`，内部 `admin_checker::is_admin_role`）
+///   动作 `create`（`middleware/permission.rs` `extract_resource_info`；`crm` 是模块
+///   前缀 `utils/path_utils.rs`，`resolve_module_prefixed_resource` 默认臂保留原名），
+///   admin 角色在 `check_permission`（`permission.rs`，内部 `admin_checker::is_admin_role`）
 ///   整体放行。claim 与 recycle 推导出的是**同一个键 `pool:create`**，RBAC 无法区分二者，
 ///   所以"谁能对哪一行写"只能由行级数据权限决定。
 /// - 行级层：公海行的业务语义是"无归属人、对有权进公海者开放"（`utils/data_scope.rs`
@@ -216,7 +216,7 @@ pub async fn claim_from_pool(
     // 复用批量领取同一个 `services/crm/pool.rs::build_claimed_active`（单一归属实现，
     // 消除两条领取路径的归属漂移——若不写归属，线索仍挂在回收前的原归属人名下，
     // 领取人在自己的 self 数据范围列表里看不到刚领取的行）。
-    // 归属人展示名取 `auth.username`：AuthContext（middleware/auth_context.rs:58-83）
+    // 归属人展示名取 `auth.username`：AuthContext（middleware/auth_context.rs）
     // 只有 username 一个身份展示字段，无真实姓名字段；users.real_name 未随令牌/权限
     // 中间件注入上下文，取它需新增一次跨模块查库与上下文改造，故此处落真实登录名——
     // owner_name 只允许来自真实身份字段，不得由 user_id 拼出（本仓硬规则：禁造展示名）。
@@ -241,16 +241,16 @@ pub async fn claim_from_pool(
 /// POST /api/v1/erp/crm/pool/recycle - 回收客户到公海
 ///
 /// 行级边界（越权写防护）：回收写的是**私海行**，属行级归属判定范畴。
-/// `get_lead` 必须带 ctx 调用——`services/crm/lead.rs:464` `get_lead` 内的
+/// `get_lead` 必须带 ctx 调用——`services/crm/lead.rs` `get_lead` 内的
 /// `check_resource_owner` 包在 `if let Some(ctx)` 内，传 None 即整体跳过 →
 /// 任意用户可把他人私海线索回收进公海。
 /// 权限依据（均为既有机制，不新增权限键、不放宽任何判定）：
-/// - RBAC：与 claim 推导出同一个键 `pool:create`（`middleware/permission.rs:269` +
-///   `utils/path_utils.rs:75/102`），admin 角色在 `permission.rs:534` `check_permission`
+/// - RBAC：与 claim 推导出同一个键 `pool:create`（`middleware/permission.rs` +
+///   `utils/path_utils.rs/102`），admin 角色在 `permission.rs` `check_permission`
 ///   内经 `admin_checker::is_admin_role`（roles.code='admin'）处整体放行；
 /// - 行级：与 `list_leads`/`get_lead`/`update_lead`/`delete_lead` 正常路径同口径注入
 ///   `auth.to_data_scope_context()` 后复用 `check_resource_owner`
-///   （`utils/data_scope.rs:155`）——`DataScope::All`（admin/总经理）可越界回收
+///   （`utils/data_scope.rs`）——`DataScope::All`（admin/总经理）可越界回收
 ///   他人行；`Dept` 需资源 department_id ∈ 可见部门集合；`Self_` 仅原归属人本人；
 ///   不满足即 403（与 update/delete 线索的越权语义完全一致，不额外收紧也不放松：
 ///   例如 Dept 用户回收 department_id 为 NULL 的行同样会被拒，这是既有 get_lead 口径）。

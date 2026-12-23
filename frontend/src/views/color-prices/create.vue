@@ -2,7 +2,7 @@
   面料多色号定价扩展 - 新建价格页
   提交后调用 color-price.ts:createColorPrice，成功后跳转到列表页
   创建时间: 2026-06-19
-  关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §3.2
+  关联 spec: .2
 -->
 <template>
   <div class="color-price-create">

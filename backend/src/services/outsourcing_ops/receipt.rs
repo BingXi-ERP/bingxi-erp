@@ -1,6 +1,6 @@
 //! 委外加工收回入库单 Service impl 子模块（outsourcing_ops/receipt）
 //!
-//! 批次 489 D10-2b 拆分：从原 `outsourcing_service.rs` L1216-1511 迁移。
+//!  D10-2b 拆分：从原 `outsourcing_service.rs` L1216-1511 迁移。
 //! 包含 OutsourcingReceiptService 的 9 个方法：
 //! - create / update / delete（CRUD）
 //! - confirm（draft → confirmed，计算损耗分类与单位成本）
@@ -57,10 +57,10 @@ pub(crate) struct ReceiptCalculation {
 /// 校验收回单实测值三列的取值域：非空时必须 > 0，留空（None）不在本门内（NULL = 未补录）。
 ///
 /// 与 m0075 的值域 CHECK（`"{col}" IS NULL OR "{col}" > 0`，migration/src/domain/production/
-/// m0075_add_outsourcing_receipt_measured_values.rs:107）是同一套取值域，不新造第二套：本门给用户
+/// m0075_add_outsourcing_receipt_measured_values.rs）是同一套取值域，不新造第二套：本门给用户
 /// 可外显的 400 点名（VALIDATION_ERROR 族，调用方 `validate_create_request`、`update`），DB CHECK
 /// 兜并发/旁路写入。0 与负数是**无业务含义的伪实测值**：标签 fail-closed 只判 NULL
-/// （`print_service.rs:4999-5007`），放 0 进来就会被当作"已实测"直接印上标签，与"缺值逐列点名
+/// （`print_service.rs`），放 0 进来就会被当作"已实测"直接印上标签，与"缺值逐列点名
 /// 拒绝"的口径相反，因此在任何 DB 访问前拒绝；三列由 `validate_measured_values` 成组调用。
 fn validate_measured_value(label: &str, value: Option<Decimal>) -> Result<(), AppError> {
     // 绑定名用 val（实测值），不与收回数量门（update 分支的 `if v <=`）同形：本守卫校的是
@@ -151,7 +151,7 @@ impl OutsourcingReceiptService {
                 // 竞态兜底（照 role_permission/chemical_ops「预校验 + 23505 归类」范式）：
                 // 上方 validate_create_request 的收回单号查重通过后、INSERT 落库前，
                 // 并发请求可能已插入同码未删行。本表 receipt_no 当前仅 NOT NULL 无
-                // DB UNIQUE（v15/mod.rs:691，待数据库专家补部分唯一索引）；索引就位后
+                // DB UNIQUE（v15/mod.rs，待数据库专家补部分唯一索引）；索引就位后
                 // 此处将以 23505 显式拒绝——单语句 INSERT 原子失败、不留半行，归类
                 // 必须与预检同口径的业务拒绝，禁止 map_err 自造 database() 拍平 500 吞真因。
                 if matches!(e.sql_err(), Some(SqlErr::UniqueConstraintViolation(_))) {

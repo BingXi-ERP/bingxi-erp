@@ -83,7 +83,7 @@ pub struct UpdateReportTemplateRequest {
 #[derive(Debug, Clone, Deserialize)]
 pub struct ReportTemplateQuery {
     pub report_type: Option<String>,
-    // v11 批次 149 P2-A：接入 status filter（list 方法中默认 ACTIVE，支持传入 INACTIVE 查看已删除模板）
+    //   P2-A：接入 status filter（list 方法中默认 ACTIVE，支持传入 INACTIVE 查看已删除模板）
     pub status: Option<String>,
     pub keyword: Option<String>,
     pub page: Option<u64>,
@@ -117,7 +117,7 @@ impl ReportTemplateService {
     }
 
     /// 获取指定模板类型可用的字段定义
-    /// 批次 128 v8 复审 P2 修复：替代 report_enhanced_handler get_available_fields 中的；硬编码 serde_json::json! 字段定义。字段元数据绑定 DB schema（sales_orders 表有；order_no 列、purchase_orders 表有 order_no 列等），不宜放数据库动态管理，；采用静态配置化模式（与 print_handler 批次 126 一致）。；支持的模板类型：sales / sales_daily / 销售：销售订单字段（订单编号/客户名称/订单日期/订单金额/状态）；purchase / purchase_summary / 采购：采购订单字段（采购单号/供应商/下单日期/采购金额/交期）；inventory / inventory_status / 库存：库存字段（产品编码/产品名称/可用库存/预留库存/仓库）；financial / finance / 财务：财务字段（付款单号/金额/付款方式/状态/创建时间）；custom / 自定义：通用字段（ID/名称/创建时间）；其他：返回通配符字段 `*`
+    ///  v8 复审 P2 修复：替代 report_enhanced_handler get_available_fields 中的；硬编码 serde_json::json! 字段定义。字段元数据绑定 DB schema（sales_orders 表有；order_no 列、purchase_orders 表有 order_no 列等），不宜放数据库动态管理，；采用静态配置化模式（与 print_handler  一致）。；支持的模板类型：sales / sales_daily / 销售：销售订单字段（订单编号/客户名称/订单日期/订单金额/状态）；purchase / purchase_summary / 采购：采购订单字段（采购单号/供应商/下单日期/采购金额/交期）；inventory / inventory_status / 库存：库存字段（产品编码/产品名称/可用库存/预留库存/仓库）；financial / finance / 财务：财务字段（付款单号/金额/付款方式/状态/创建时间）；custom / 自定义：通用字段（ID/名称/创建时间）；其他：返回通配符字段 `*`
     pub fn available_fields_for_type(template_type: &str) -> Vec<ReportFieldDefinition> {
         match template_type.to_lowercase().as_str() {
             "sales" | "sales_daily" | "销售" => vec![
@@ -495,7 +495,7 @@ impl ReportTemplateService {
         let page = query.page.unwrap_or(1);
         let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 
-        // v11 批次 149 P2-A：接入 status filter，默认 ACTIVE（软删除语义），管理员可传 INACTIVE 查看已删除模板
+        //   P2-A：接入 status filter，默认 ACTIVE（软删除语义），管理员可传 INACTIVE 查看已删除模板
         let status_filter = query.status.unwrap_or_else(|| "ACTIVE".to_string());
         let mut select = ReportTemplateEntity::find()
             .filter(crate::models::report_template::Column::Status.eq(status_filter));
@@ -520,7 +520,7 @@ impl ReportTemplateService {
             );
         }
 
-        // 批次 256 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = select
             .order_by_desc(crate::models::report_template::Column::CreatedAt)
             .paginate(&*self.db, page_size);

@@ -1,6 +1,6 @@
 /**
  * piFmts.ts - 采购验货格式化工具
- * 任务编号: P14 批 2 I-3 第 5 批（拆分原 purchase-inspection/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchase-inspection/index.vue）
  *
  * 状态词表/配色/文案键统一出自 utils/purchase-inspection-status（与后端
  * models/status/purchase_inventory.rs 的 purchase_inspection 原值 pending/completed 逐字一致）。

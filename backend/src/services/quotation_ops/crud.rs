@@ -193,7 +193,7 @@ impl QuotationService {
                     quantity: Set(item_dto.quantity),
                     unit_price: Set(item_dto.unit_price),
                     unit_price_with_tax: Set(item_dto.unit_price_with_tax),
-                    // 批次 87：金额计算补 round_dp(2) 精度归一化
+                    // ：金额计算补 round_dp(2) 精度归一化
                     amount: Set((item_dto.quantity * item_dto.unit_price).round_dp(2)),
                     amount_with_tax: Set(
                         (item_dto.quantity * item_dto.unit_price_with_tax).round_dp(2)

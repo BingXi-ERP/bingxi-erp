@@ -1,6 +1,6 @@
 <!--
   PurchaseReceiptTable.vue - 采购入库列表
-  拆分自 purchaseReceipt/index.vue（P14 批 2 I-3 第 4 批）
+  拆分自 purchaseReceipt/index.vue（P14 批 2 I-3 ）
   行为完全保持一致（仅结构重构）
 -->
 <template>
@@ -331,7 +331,7 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 /**
- * 采购入库列表组件（批次 285：page/pageSize props + v-model 绑定分页）
+ * 采购入库列表组件（：page/pageSize props + v-model 绑定分页）
  */
 defineProps<{
   // 列表数据

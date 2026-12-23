@@ -296,7 +296,7 @@ export const batchDeleteProducts = (ids: number[]) =>
   });
 
 // D14 Batch 5b：原 productApi.getCategories 转为风格 B 函数
-/** 宏 define_crud_handlers! 生成的 list 返回 json!({"items","total"})（crud_macro.rs:202-207） */
+/** 宏 define_crud_handlers! 生成的 list 返回 json!({"items","total"})（crud_macro.rs） */
 export const getProductCategoryList = () =>
   request.get<ApiResponse<{ items: ProductCategory[]; total: number }>>('/product-categories');
 
@@ -336,7 +336,7 @@ export const deleteProductColor = (productId: number, colorId: number) =>
   request.delete<ApiResponse<null>>(`/products/${productId}/colors/${colorId}`);
 
 // D14 Batch 5b：原 productApi.batchCreateColors 转为风格 B 函数
-// 后端 body 是 Json<BatchCreateColorsRequest>（product_handler.rs:161-163），结构只有一个键
+// 后端 body 是 Json<BatchCreateColorsRequest>（product_handler.rs），结构只有一个键
 // colors: Vec<CreateProductColorRequest>——此前发裸数组与 DTO 顶层形状不符，serde 反序列化
 // 直接失败（必 422）。这里按 DTO 包一层 { colors }；元素载荷与单条创建同构，复用
 // CreateProductColorPayload（Partial<ProductColor> 是响应模型，extra_cost 为字符串且缺

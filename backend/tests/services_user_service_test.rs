@@ -35,7 +35,7 @@ fn make_user_model(id: i32, username: &str, is_active: bool) -> user::Model {
 
 // ---------- 常量正确性 ----------
 
-/// test_master_dataclzzqx（验证 update_user 中引用的 master_data::ACTIVE 常量值正确；（批次 209 P2-5 修复：硬编码 "active" 替换为常量））
+/// test_master_dataclzzqx（验证 update_user 中引用的 master_data::ACTIVE 常量值正确；（ P2-5 修复：硬编码 "active" 替换为常量））
 #[test]
 fn test_master_dataclzzqx() {
     assert_eq!(master_data::ACTIVE, "active");

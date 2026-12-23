@@ -67,7 +67,7 @@ export interface VoucherEntity {
 }
 
 /**
- * 凭证分录请求行：对齐后端 VoucherItemDto 规范键（handlers/voucher_handler.rs:64，
+ * 凭证分录请求行：对齐后端 VoucherItemDto 规范键（handlers/voucher_handler.rs，
  * alias 仅为兼容旧契约，新代码按规范键提交）。debit/credit 为 DTO 非 Option ⇒ 必填。
  */
 export interface VoucherItemPayload {
@@ -119,7 +119,7 @@ export function updateVoucher(
 
 /**
  * 提交凭证（状态机入口 draft→submitted）。
- * 后端路由 POST /vouchers/{id}/submit（routes/finance.rs:226 → voucher_handler::submit_voucher
+ * 后端路由 POST /vouchers/{id}/submit（routes/finance.rs → voucher_handler::submit_voucher
  * → voucher_ops/workflow.rs::submit，门=VOUCHER_DRAFT）；实现收敛至 finance.ts。
  */
 export function submitVoucher(id: number): Promise<ApiResponse<void>> {

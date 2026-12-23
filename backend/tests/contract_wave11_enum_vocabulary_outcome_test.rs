@@ -44,7 +44,7 @@ use std::collections::BTreeSet;
 use test_common::setup_test_db;
 
 const M0026_REL: &str = "migration/src/domain/production/m0026_extend_audit_log.rs";
-const NOTIFICATION_MODEL_REL: &str = "src/models/notification.rs";
+const NOTIFICATION_MODEL_REL: &str = "models/src/notification.rs";
 const EXPORT_COMPLIANCE_REL: &str = "src/services/export_compliance_service.rs";
 const PERMISSION_COMPLIANCE_REL: &str = "src/services/permission_compliance_service.rs";
 const NOTIFICATION_SERVICE_REL: &str = "src/services/notification_service.rs";

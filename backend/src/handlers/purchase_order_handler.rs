@@ -31,7 +31,7 @@ pub async fn list_orders(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<PaginatedResponse<serde_json::Value>>>, AppError> {
     let service = PurchaseOrderService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
     let page = params.page.unwrap_or(1).clamp(1, 1000);
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
@@ -47,7 +47,7 @@ pub async fn list_orders(
         .await?;
 
     // 转换为JSON值数组
-    // 批次 406 修复：序列化失败应传播错误而非返回 Null
+    //  修复：序列化失败应传播错误而非返回 Null
     let mut orders_json: Vec<serde_json::Value> = orders
         .into_iter()
         .map(|o| serde_json::to_value(o).map_err(AppError::from))
@@ -111,7 +111,7 @@ pub async fn get_order(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = PurchaseOrderService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
     let order = service.get_order(id, Some(&data_scope_ctx)).await?;
     let mut order_json = serde_json::to_value(order)?;
@@ -205,7 +205,7 @@ pub async fn create_order(
 
         let amount = order.total_amount.to_string();
 
-        // 批次 114 P1-6：通知发送失败改 warn 日志（原 `let _ =` 静默吞错）
+        //  P1-6：通知发送失败改 warn 日志（原 `let _ =` 静默吞错）
         if let Err(e) = event_service
             .notify_purchase_order_created(
                 user_id,
@@ -236,7 +236,7 @@ pub async fn update_order(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = PurchaseOrderService::new(state.db.clone());
     let user_id = auth.user_id;
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_order + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_order + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_order(id, Some(&data_scope_ctx)).await?;
 
@@ -255,7 +255,7 @@ pub async fn delete_order(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = PurchaseOrderService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——删除前先校验资源归属（复用 P0-S01 的 get_order + data_scope_ctx）
+    // V15 ：IDOR 防护——删除前先校验资源归属（复用  的 get_order + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_order(id, Some(&data_scope_ctx)).await?;
     service.delete_order(id, auth.user_id).await?;
@@ -347,7 +347,7 @@ pub async fn reject_order(
         tracing::error!("事件通知服务未装配（container 应无条件构造），此处站内通知将缺失");
     }
     if let Some(ref event_service) = state.event_notification_service {
-        // 批次 114 P1-6：通知发送失败改 warn 日志（原 `let _ =` 静默吞错）
+        //  P1-6：通知发送失败改 warn 日志（原 `let _ =` 静默吞错）
         if let Err(e) = event_service
             .notify_approval_result(
                 order.created_by,
@@ -582,7 +582,7 @@ pub struct ApprovePurchaseOrderRequest {
     pub approval_reason: Option<String>,
 }
 
-/// 取消采购订单请求（批次 215 P2-1）
+/// 取消采购订单请求（ P2-1）
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
 pub struct CancelOrderRequest {

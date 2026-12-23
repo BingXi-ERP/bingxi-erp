@@ -17,10 +17,10 @@
 use sea_orm::DatabaseConnection;
 use std::sync::Arc;
 
-// 批次 23（2026-06-29 v5 P0-2）：BPM 条件正则改为 LazyLock 全局编译一次
+// （2026-06-29 v5 P0-2）：BPM 条件正则改为 LazyLock 全局编译一次
 // 原实现每次调用 evaluate_bpm_condition 都执行 Regex::new，涉及 NFA→DFA 构造开销。
 // BPM 审批是中频操作，每次审批可能扫描多条带条件的边，重复编译正则是性能瓶颈。
-// 批次 404 修复：正则编译失败时优雅降级（条件匹配返回 false 而非 panic）。
+//  修复：正则编译失败时优雅降级（条件匹配返回 false 而非 panic）。
 static BPM_CONDITION_RE: std::sync::LazyLock<Option<regex::Regex>> =
     std::sync::LazyLock::new(|| regex::Regex::new(r"\$\{(\w+)\}\s*(==|!=|>|<|>=|<=)\s*(.+)").ok());
 
@@ -68,7 +68,7 @@ fn evaluate_single_bpm_condition(condition: &str, vars: &serde_json::Value) -> b
     }
 
     // 提取变量名和比较操作: ${var_name} operator value（使用全局编译的正则）
-    // 批次 404 修复：正则编译失败时优雅降级（返回 None → 条件不匹配）
+    //  修复：正则编译失败时优雅降级（返回 None → 条件不匹配）
     if let Some(caps) = BPM_CONDITION_RE
         .as_ref()
         .and_then(|re| re.captures(condition))
@@ -125,7 +125,7 @@ fn evaluate_single_bpm_condition(condition: &str, vars: &serde_json::Value) -> b
 /// BPM 工作流服务
 /// struct 定义保留在 facade，impl 业务方法块按职责分散到 `bpm_ops/` 子模块；（instance / task / monitor）。`db` 字段为 `pub(crate)` 供 ops 子模块访问。
 pub struct BpmService {
-    // 批次 67：db 字段改为 pub(crate)，允许 bpm_process_definition_service.rs 等 crate 内其他模块访问
+    // ：db 字段改为 pub(crate)，允许 bpm_process_definition_service.rs 等 crate 内其他模块访问
     pub(crate) db: Arc<DatabaseConnection>,
 }
 

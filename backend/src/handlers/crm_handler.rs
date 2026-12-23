@@ -40,7 +40,7 @@ pub struct UpdateLeadStatusDto {
 
 /// 角色数据权限取数（读路径与导出路径**共用这一份判定**，不再各写一遍
 /// `if let Ok(Some(..))`）：判定源 = `data_permission_service.get_role_data_permission`
-/// （admin 依据 `roles.code='admin'`，`utils/admin_checker.rs:87`）。
+/// （admin 依据 `roles.code='admin'`，`utils/admin_checker.rs`）。
 /// 返回 `Some(配置行)` 时调用方走 `filter_fields*`（allowed 白名单 / hidden 移除）；
 /// 返回 `None` 表示"无权限行"或"查询失败"——查询失败必须显式记 warn（不静默），
 /// 并按无权限行让调用方走各自的默认处理（fail-closed）。

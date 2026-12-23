@@ -63,7 +63,7 @@ const shipForm = ref({
   barcode: '',
 });
 
-// 批次 390：history tab 接入 useTableApi，修复 0-based 分页 bug
+// ：history tab 接入 useTableApi，修复 0-based 分页 bug
 // 原代码第 118 行 getScanHistory(pagination.value.page - 1, ...) 为 0-based 分页，
 // 与后端 page.unwrap_or(1).clamp(1,1000) + page.saturating_sub(1)*page_size 约定不一致。
 // useTableApi 使用 1-based 分页，直接传 page 给后端，无需 -1 转换。
@@ -101,7 +101,7 @@ const handleScan = async () => {
   }
   scanLoading.value = true;
   try {
-    // v11 批次 146 P1-3 修复：拦截器已返回 ApiResponse 完整对象，
+    //   P1-3 修复：拦截器已返回 ApiResponse 完整对象，
     // res.data 即业务数据（ScanResult/ScanData），无需 res.data!.data 双层访问
     const res = await scanInventory(barcodeInput.value);
     const data = (res as ApiResponse<ScanData> | undefined)?.data;
@@ -109,7 +109,7 @@ const handleScan = async () => {
     scanSuccess.value = true;
     scanMessage.value = t('barcodeScanner.message.scanSuccess');
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     scanSuccess.value = false;
     scanMessage.value =
       (error as { response?: { data?: { message?: string } } }).response?.data?.message ||
@@ -150,7 +150,7 @@ const handleScanToShip = async () => {
   }
 };
 
-// 批次 390：history tab 由 useTableApi setup 自动加载，无需手动调 loadHistory()
+// ：history tab 由 useTableApi setup 自动加载，无需手动调 loadHistory()
 </script>
 
 <template>
@@ -333,7 +333,7 @@ const handleScanToShip = async () => {
           <ElTableColumn prop="created_at" :label="$t('barcodeScanner.history.time')" width="180" />
         </ElTable>
 
-        <!-- 批次 390：分页由 useTableApi watch 自动加载，v-model 双向绑定 page/pageSize -->
+        <!-- ：分页由 useTableApi watch 自动加载，v-model 双向绑定 page/pageSize -->
         <div class="pagination-wrapper" style="margin-top: 16px; text-align: right">
           <ElPagination
             v-model:current-page="page"

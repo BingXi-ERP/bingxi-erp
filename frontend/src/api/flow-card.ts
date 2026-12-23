@@ -62,7 +62,7 @@ export interface FlowCard {
 }
 
 /**
- * 创建流转卡请求（对齐后端 CreateFlowCardRequest，flow_card_dto.rs:44）。
+ * 创建流转卡请求（对齐后端 CreateFlowCardRequest，flow_card_dto.rs）。
  * production_order_id 必填：工艺卡必须挂在具体生产订单上；其余为可选。
  */
 export interface CreateFlowCardPayload {
@@ -100,7 +100,7 @@ export interface ScheduleFlowCardPayload {
   dye_lot_no?: string;
 }
 
-/** 备布完成请求（对齐后端 CompletePreparingRequest，flow_card_handler.rs:239）：实际称重量 kg 必填 */
+/** 备布完成请求（对齐后端 CompletePreparingRequest，flow_card_handler.rs）：实际称重量 kg 必填 */
 export interface CompletePreparingPayload {
   actual_fabric_weight: number;
 }
@@ -180,7 +180,7 @@ export function reactivateFlowCard(id: number): Promise<ApiResponse<FlowCard>> {
 }
 
 /**
- * 投纱明细行（写面出参）——逐字段对齐 backend/src/models/flow_card_material.rs 的 Model
+ * 投纱明细行（写面出参）——逐字段对齐 backend/models/src/flow_card_material.rs 的 Model
  * （列表与单行读面的实体部分、以及 POST/PUT/DELETE 的回传体都是这一形状）。
  * 键名即后端 serde 序列化名（snake_case，无 rename_all）。
  * NOT NULL 列（id/flow_card_id/warehouse_id/material_id/batch_no/color_no/grade/quantity/

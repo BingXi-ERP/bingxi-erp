@@ -1,5 +1,5 @@
 use crate::models::purchase_contract;
-// 批次 210 P2-5 修复（v12 复审）：合同状态字符串替换为 contract 常量
+//  P2-5 修复（ 复审）：合同状态字符串替换为 contract 常量
 use crate::models::status::contract;
 use crate::models::user;
 use crate::utils::data_scope::{DataScopeContext, apply_data_scope};
@@ -477,7 +477,7 @@ impl PurchaseContractService {
                 purchase_contract::Relation::Creator.def(),
             )
             .order_by(purchase_contract::Column::Id, Order::Desc)
-            // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+            //  P2-A 修复（v5 复审）：page clamp 防 DoS
             .offset((params.page.clamp(1, 1000).saturating_sub(1) * params.page_size) as u64)
             .limit(params.page_size as u64)
             .into_model::<PurchaseContractView>()
@@ -508,14 +508,14 @@ impl PurchaseContractService {
             user_id, contract_id, req.execution_type
         );
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现先在事务外用 get_by_id 裸查询合同状态，再 begin() 开启事务，
         // 并发 execute 均通过状态检查后基于过期状态写入，导致状态门失效。
         let txn = (*self.db).begin().await?;
         let contract = self
             .lock_and_validate_contract_txn(&txn, contract_id, &req)
             .await?;
-        // 批次 27 v7 P1 修复：事务边界内校验已执行金额（防 TOCTOU）
+        //  v7 P1 修复：事务边界内校验已执行金额（防 TOCTOU）
         let total_amount = contract.total_amount.unwrap_or(Decimal::ZERO);
         if total_amount > Decimal::ZERO {
             self.check_remaining_amount_txn(&txn, contract_id, total_amount, req.execution_amount)
@@ -621,7 +621,7 @@ impl PurchaseContractService {
     ) -> Result<(), AppError> {
         info!("用户 {} 正在审核合同 {}", user_id, contract_id);
 
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现无事务、无行锁，并发审核会基于过期状态通过状态检查后重复写入。
         let txn = (*self.db).begin().await?;
 
@@ -726,7 +726,7 @@ impl PurchaseContractService {
             user_id, contract_id, reason
         );
 
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原实现无事务、无行锁，并发取消会基于过期状态通过状态检查后重复写入。
         let txn = (*self.db).begin().await?;
 

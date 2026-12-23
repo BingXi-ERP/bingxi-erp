@@ -2,7 +2,7 @@
 //!
 //! `inventory_stocks.stock_status` 的取值域是中文主数据（正常/报废/已删除），
 //! `quality_status` 是（合格/待检/不合格）。历史上 `POST /inventory/stock` 这一条
-//! 建单路径把两列分别写成 `active` 与 `qualified`（批次 213 只是把字面量换成了
+//! 建单路径把两列分别写成 `active` 与 `qualified`（ 只是把字面量换成了
 //! `master_data::ACTIVE` 常量——常量属于另一张表的状态域，写入值依旧越界），
 //! 于是这批库存：
 //! - 对可用量、可出库、缺料预警等一律按「正常 + 合格」过滤的查询永久不可见（账上有货、界面/出库无货）；

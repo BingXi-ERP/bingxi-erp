@@ -99,7 +99,7 @@ const handleFiveDimensionTrace = async () => {
   }
   loading.value = true;
   try {
-    // v11 批次 182 P2-1 修复：const res: any 改为 as 具体类型
+    //   P2-1 修复：const res: any 改为 as 具体类型
     const res = (await getTraceByFiveDimension(fiveDimensionId.value)) as {
       data?: FullTraceChainResponse;
     };
@@ -120,7 +120,7 @@ const handleForwardTrace = async () => {
   }
   loading.value = true;
   try {
-    // v11 批次 182 P2-1 修复：const res: any 改为 as 具体类型
+    //   P2-1 修复：const res: any 改为 as 具体类型
     const res = (await forwardTrace({
       supplier_id: Number(forwardForm.value.supplier_id),
       batch_no: forwardForm.value.batch_no,
@@ -140,7 +140,7 @@ const handleBackwardTrace = async () => {
   }
   loading.value = true;
   try {
-    // v11 批次 182 P2-1 修复：const res: any 改为 as 具体类型
+    //   P2-1 修复：const res: any 改为 as 具体类型
     const res = (await backwardTrace({
       customer_id: Number(backwardForm.value.customer_id),
       batch_no: backwardForm.value.batch_no,
@@ -161,7 +161,7 @@ const handleCreateSnapshot = async (chainId?: string) => {
   }
   loading.value = true;
   try {
-    // v11 批次 182 P2-1 修复：const res: any 改为 as 具体类型
+    //   P2-1 修复：const res: any 改为 as 具体类型
     const res = (await createTraceSnapshot(traceChainId)) as { data?: string };
     // 安全检查：防止后端返回 data 为 null 时崩溃
     if (res.data) snapshotMessage.value = res.data;

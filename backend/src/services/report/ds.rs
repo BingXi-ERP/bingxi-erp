@@ -13,7 +13,7 @@
 //! 拆分自原 `report_engine_service.rs` 的"数据聚合"段。
 
 use chrono::Utc;
-// 批次 357 v13 复审 baseline 清零：移除 unused import ActiveModelTrait
+//   复审 baseline 清零：移除 unused import ActiveModelTrait
 use sea_orm::{
     ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
     QuerySelect,
@@ -123,7 +123,7 @@ impl ReportEngineService {
     }
 
     /// 采购数据聚合
-    /// P2-2 修复（v12 复审）：原实现返回 `Ok(Vec::new())` 桩代码，；现真实接入 purchase_orders 表，按 supplier/month 分组聚合 total_amount 与 order_count。；D08 Tier 4 子批次9：拆分为 ≤10 行主函数 + 2 个 helper（fetch_purchase_orders / group_purchase_orders），；复用已有 build_aggregate_results 构建最终结果。
+    /// P2-2 修复（ 复审）：原实现返回 `Ok(Vec::new())` 桩代码，；现真实接入 purchase_orders 表，按 supplier/month 分组聚合 total_amount 与 order_count。；D08 Tier 4 子：拆分为 ≤10 行主函数 + 2 个 helper（fetch_purchase_orders / group_purchase_orders），；复用已有 build_aggregate_results 构建最终结果。
     pub async fn aggregate_purchase_data(
         &self,
         req: AggregateRequest,
@@ -249,7 +249,7 @@ impl ReportEngineService {
     }
 
     /// 财务数据聚合
-    /// P2-2 修复（v12 复审）：原实现返回 `Ok(Vec::new())` 桩代码，；现真实接入 finance_payments 表，按 month/payment_method 分组聚合 amount 与 payment_count。；D08 Tier 4 子批次2：拆分为 ≤50 行主函数 + 3 个 helper（aggregate_payments_by_group / compute_finance_group_key / build_aggregate_results）
+    /// P2-2 修复（ 复审）：原实现返回 `Ok(Vec::new())` 桩代码，；现真实接入 finance_payments 表，按 month/payment_method 分组聚合 amount 与 payment_count。；D08 Tier 4 子：拆分为 ≤50 行主函数 + 3 个 helper（aggregate_payments_by_group / compute_finance_group_key / build_aggregate_results）
     pub async fn aggregate_finance_data(
         &self,
         req: AggregateRequest,
@@ -1132,7 +1132,7 @@ impl ReportEngineService {
         if let Some(date_range) = &req.date_range {
             select = select.filter(
                 crate::models::sales_order_item::Column::CreatedAt
-                    // P1-3 修复（批次 80 v1 复审）：expect 改为 ok_or_else 返回 AppError，
+                    // P1-3 修复（ v1 复审）：expect 改为 ok_or_else 返回 AppError，
                     // 避免 0/0/0/23/59/59 边界输入导致 panic
                     .gte(
                         date_range

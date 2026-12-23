@@ -1,20 +1,20 @@
 import { request } from './request';
 import type { ApiResponse } from '@/types/api';
 
-// 以下接口逐字段镜像 backend/src/models/dto/finance_report_dto.rs。
+// 以下接口逐字段镜像 backend/models/src/dto/finance_report_dto.rs。
 // 金额字段对应 Rust `Decimal`（未启 serde-floats，序列化为 JSON 十进制字符串）：
 // 前端声明为 string，展示/求和/图表入参一律走 utils/money.ts 归一，禁止直接 .toFixed 或 +。
 // Option<T> 字段在前端以可选（?）表达；NOT NULL 字段不得标 ?。
 // 非金额整型（level/line_no/customer_id/supplier_id 等对应 i32）保持 number。
 
-/** 报表项目（Rust: finance_report_dto.rs:56 ReportItem） */
+/** 报表项目（Rust: finance_report_dto.rs ReportItem） */
 export interface ReportItem {
   name: string;
   amount: string;
   description?: string;
 }
 
-/** 资产负债表（Rust: finance_report_dto.rs:11 BalanceSheet） */
+/** 资产负债表（Rust: finance_report_dto.rs BalanceSheet） */
 export interface BalanceSheet {
   assets: ReportItem[];
   total_assets: string;
@@ -25,7 +25,7 @@ export interface BalanceSheet {
   report_date: string;
 }
 
-/** 利润表（Rust: finance_report_dto.rs:23 IncomeStatement） */
+/** 利润表（Rust: finance_report_dto.rs IncomeStatement） */
 export interface IncomeStatement {
   revenue: ReportItem[];
   total_revenue: string;
@@ -41,7 +41,7 @@ export interface IncomeStatement {
   period_end: string;
 }
 
-/** 现金流量表（Rust: finance_report_dto.rs:40 CashFlowStatement） */
+/** 现金流量表（Rust: finance_report_dto.rs CashFlowStatement） */
 export interface CashFlowStatement {
   operating_activities: ReportItem[];
   net_cash_from_operations: string;
@@ -56,7 +56,7 @@ export interface CashFlowStatement {
   period_end: string;
 }
 
-/** 试算平衡表条目（Rust: finance_report_dto.rs:64 TrialBalanceEntry） */
+/** 试算平衡表条目（Rust: finance_report_dto.rs TrialBalanceEntry） */
 export interface TrialBalanceEntry {
   subject_code: string;
   subject_name: string;
@@ -70,7 +70,7 @@ export interface TrialBalanceEntry {
   ending_credit: string;
 }
 
-/** 试算平衡表（Rust: finance_report_dto.rs:78 TrialBalance） */
+/** 试算平衡表（Rust: finance_report_dto.rs TrialBalance） */
 export interface TrialBalance {
   entries: TrialBalanceEntry[];
   total_initial_debit: string;
@@ -82,7 +82,7 @@ export interface TrialBalance {
   period: string;
 }
 
-/** 总账条目（Rust: finance_report_dto.rs:91 GeneralLedgerEntry） */
+/** 总账条目（Rust: finance_report_dto.rs GeneralLedgerEntry） */
 export interface GeneralLedgerEntry {
   voucher_date: string;
   voucher_no: string;
@@ -95,7 +95,7 @@ export interface GeneralLedgerEntry {
   balance: string;
 }
 
-/** 总账（Rust: finance_report_dto.rs:104 GeneralLedger） */
+/** 总账（Rust: finance_report_dto.rs GeneralLedger） */
 export interface GeneralLedger {
   subject_code: string;
   subject_name: string;
@@ -108,7 +108,7 @@ export interface GeneralLedger {
   period_end: string;
 }
 
-/** 明细账条目（Rust: finance_report_dto.rs:118 SubsidiaryLedgerEntry） */
+/** 明细账条目（Rust: finance_report_dto.rs SubsidiaryLedgerEntry） */
 export interface SubsidiaryLedgerEntry {
   business_date: string;
   business_no: string;
@@ -124,7 +124,7 @@ export interface SubsidiaryLedgerEntry {
   supplier_id?: number;
 }
 
-/** 明细账（Rust: finance_report_dto.rs:133 SubsidiaryLedger） */
+/** 明细账（Rust: finance_report_dto.rs SubsidiaryLedger） */
 export interface SubsidiaryLedger {
   dimension_type: string;
   dimension_value: string;

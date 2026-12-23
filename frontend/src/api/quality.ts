@@ -11,29 +11,29 @@ export interface QualityStandard {
   standard_name: string;
   version: string;
   /**
-   * 类型列真实键名为 standard_type（models/quality_standard.rs:13；
+   * 类型列真实键名为 standard_type（models/quality_standard.rs；
    * DDL standard_type VARCHAR(50) NOT NULL、无 CHECK——migration/src/domain/system/
-   * m0005_add_basic_data_and_system_tables.rs:111，故必填、非字面量联合）。
-   * 取值词表：写入方文档口径 product/process（quality_standard_handler.rs:40-41）；
-   * 服务层缺省落 "general"（quality_standard_service.rs:122-125），存量行可能为该值；
+   * m0005_add_basic_data_and_system_tables.rs，故必填、非字面量联合）。
+   * 取值词表：写入方文档口径 product/process（quality_standard_handler.rs）；
+   * 服务层缺省落 "general"（quality_standard_service.rs），存量行可能为该值；
    * 数据库无 CHECK 约束，界面下拉仅 product/process 两项，回填词表外值时原样展示不猜。
    */
   standard_type: string;
   /**
-   * 状态列：后端 Model 为 String（models/quality_standard.rs:25），DDL
+   * 状态列：后端 Model 为 String（models/quality_standard.rs），DDL
    * "status" VARCHAR(20) DEFAULT 'draft' 无 CHECK
-   * （migration/src/domain/system/m0005_add_basic_data_and_system_tables.rs:122，
+   * （migration/src/domain/system/m0005_add_basic_data_and_system_tables.rs，
    * v15 域尾亦未对该列补 CHECK），且 update_standard 对传入 status 原样落库、
-   * 不做词表校验（quality_standard_service.rs:181-183）——故非闭合字面量联合，
+   * 不做词表校验（quality_standard_service.rs）——故非闭合字面量联合，
    * 类型如实为 string（与同文件 standard_type :11-16 同一判定法）。
    * 权威取值集合（状态流转端点代码实际写入，均出自词表常量）：
    * draft（创建，service:128）、approved（approve，service:314）、
    * rejected（reject，service:351）、active（publish，service:417 落
-   * master_data::ACTIVE="active"，models/status/general.rs:52）、
-   * archived（archive，service:384 落 master_data::ARCHIVED，general.rs:73）；
-   * quality_standard 专属常量见 models/status/quality_dyeing.rs:11-20
+   * master_data::ACTIVE="active"，models/status/general.rs）、
+   * archived（archive，service:384 落 master_data::ARCHIVED，general.rs）；
+   * quality_standard 专属常量见 models/status/quality_dyeing.rs
    * （draft/approved/rejected）。
-   * ⚠ "published" 为幽灵值：handler 文档注释（quality_standard_handler.rs:64）
+   * ⚠ "published" 为幽灵值：handler 文档注释（quality_standard_handler.rs）
    * 口径过时，后端全仓源码无任何写入 "published" 的路径（发布落 active），
    * 旧前端以 published 判定发布行导致归档按钮恒不出现——已按代码真相纠正。
    * 词表外存量值（经无校验 update 端点可被写入任意串）界面原样展示、不猜默认
@@ -46,8 +46,8 @@ export interface QualityStandard {
   delta_e_tolerance: string | null;
   weight_tolerance: string | null;
   width_tolerance: string | null;
-  // 幽灵键 attachments 已删：后端实体无此列（models/quality_standard.rs:8-31 全列核对）、
-  // create/update DTO 均不接收（quality_standard_handler.rs:35-52/57-68），
+  // 幽灵键 attachments 已删：后端实体无此列（models/quality_standard.rs 全列核对）、
+  // create/update DTO 均不接收（quality_standard_handler.rs/57-68），
   // 读取恒 undefined、提交被 serde 静默丢弃，属纯假字段（红线：不保留假字段）。
   created_by: number | null;
   approved_by: number | null;
@@ -117,7 +117,7 @@ export interface CreateQualityRecordPayload {
 // 质检记录更新载荷 —— 对齐后端 UpdateInspectionRecordRequest（handlers/quality_inspection_handler.rs，
 // 三态语义 RFC 7386）：键缺席=保持原值、显式 null=清空为 NULL（仅下列可空列）、有值=覆盖。
 // 可空列依据 m0005/system 域 DDL（batch_no m0005:162、inspector_id :167、qualified_qty :169、
-// unqualified_qty :170 及 system/mod.rs:183-195 补列 color_no/defect_type/dye_lot_no/grade/
+// unqualified_qty :170 及 system/mod.rs 补列 color_no/defect_type/dye_lot_no/grade/
 // qualification_rate/remark）。
 // NOT NULL/模型非 Option 列（inspection_type/inspection_date/total_qty/inspected_qty/
 // inspection_result）不声明 null——显式 null 会被后端 business_displayable 拒绝。
@@ -153,7 +153,7 @@ export interface QualityStandardListParams {
 export function getQualityStandardList(
   params?: QualityStandardListParams
 ): Promise<ApiResponse<QualityStandard[]>> {
-  // 批次 157d-2 修复：后端 quality-standards 已从 /production 域提升到根级
+  // d-2 修复：后端 quality-standards 已从 /production 域提升到根级
   return request.get('/quality-standards', { params });
 }
 
@@ -163,8 +163,8 @@ export function getQualityStandard(id: number): Promise<ApiResponse<QualityStand
 
 /**
  * 创建质量标准载荷：逐键对齐后端 CreateQualityStandardRequest
- * （handlers/quality_standard_handler.rs:35-52）。类型键名为 standard_type——此前直传实体
- * （键 type）会被 serde 静默丢弃，服务层落缺省 "general"（quality_standard_service.rs:122-125），
+ * （handlers/quality_standard_handler.rs）。类型键名为 standard_type——此前直传实体
+ * （键 type）会被 serde 静默丢弃，服务层落缺省 "general"（quality_standard_service.rs），
  * 用户所选类型从未入库。id/status/attachments 不在创建 DTO 内，禁止入载荷。
  * standard_code 为 Option：服务层按 is_none() 区分自动生成/手工码（service:116-117），
  * 空字符串会走手工分支落空码，未填时必须省略该键而非传 ""。
@@ -194,8 +194,8 @@ export function createQualityStandard(
 
 /**
  * 更新质量标准载荷：对齐后端 UpdateQualityStandardRequest
- * （handlers/quality_standard_handler.rs:57-68，字段 standard_name/standard_type/content/status/remark 全 Option）。
- * 入参与实体出参的该列键名一致，都是 standard_type（models/quality_standard.rs:13）；
+ * （handlers/quality_standard_handler.rs，字段 standard_name/standard_type/content/status/remark 全 Option）。
+ * 入参与实体出参的该列键名一致，都是 standard_type（models/quality_standard.rs）；
  * id / standard_code / version / attachments 不在更新契约内，提交会被 serde 静默丢弃，禁止放入载荷。
  * 状态流转（审批/驳回/发布/归档）走各自端点，更新接口不提交 status。
  */
@@ -229,7 +229,7 @@ export function approveQualityStandard(
   return request.post(`/quality-standards/${id}/approve`, data || {});
 }
 
-// 批次 157d-2 新增：驳回质量标准
+// d-2 新增：驳回质量标准
 export function rejectQualityStandard(
   id: number,
   data?: { reject_reason?: string }
@@ -276,7 +276,7 @@ export function createQualityRecord(
   return request.post('/production/quality-inspection/records', data);
 }
 
-// 批次 94 P2-12 修复：补全质检记录更新接口（原先前端 API 模块缺失，导致 index.vue 更新占位）
+//  P2-12 修复：补全质检记录更新接口（原先前端 API 模块缺失，导致 index.vue 更新占位）
 export function updateQualityRecord(
   id: number,
   data: UpdateQualityRecordPayload
@@ -318,7 +318,7 @@ export type DefectHandlingMethod = QualityHandlingMethodValue;
 
 /**
  * 处理缺陷请求体：对齐后端 ProcessUnqualifiedRequest
- * （services/quality_inspection_service.rs:179-186）。
+ * （services/quality_inspection_service.rs）。
  * unqualified_qty / unqualified_reason / handling_method 为非 Option 必填，缺任一项即被 serde 反序列化拒绝（422）；
  * remark / handling_result 为 Option<String>，空值时必须省略该键。
  * unqualified_qty 为 rust_decimal，提交 number 或十进制字符串均可。
@@ -390,7 +390,7 @@ export function processDefect(
 
 /**
  * 台账行「处置结果原地更新」请求体：逐键对齐后端 ProcessResultRequest
- * （services/quality_inspection_service.rs:197-206），键集恰为
+ * （services/quality_inspection_service.rs），键集恰为
  * handling_method（必填）+ reason（可选）两键。
  * 身份字段（user_id/handling_by/updated_by/operator_id）在后端 DTO 类型层不存在，
  * 上送只会被 serde 忽略且属伪造身份面，禁止入载荷；操作人由服务端会话派生。

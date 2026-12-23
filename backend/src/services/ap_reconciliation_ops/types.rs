@@ -67,7 +67,7 @@ pub struct SupplierApSummary {
 }
 
 /// 自动对账结果
-// 批次 23（2026-06-29 v5 P0-1 修复补充）：新增 Clone 派生，支持 lock().await.clone() 模式
+// （2026-06-29 v5 P0-1 修复补充）：新增 Clone 派生，支持 lock().await.clone() 模式
 #[derive(Debug, Clone, Serialize)]
 pub struct AutoReconciliationResult {
     pub reconciliation_id: i32,

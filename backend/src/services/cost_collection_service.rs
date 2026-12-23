@@ -30,7 +30,7 @@ pub struct UpdateCostCollectionRequest {
     pub dyeing_fee: Option<Decimal>,
     pub output_quantity_meters: Option<Decimal>,
     pub output_quantity_kg: Option<Decimal>,
-    // v14 批次 422 T-P1-6：按缸号核算成本（面料行业实际成本法基础）
+    //   T-P1-6：按缸号核算成本（面料行业实际成本法基础）
     pub dye_lot_no: Option<String>,
 }
 
@@ -44,7 +44,7 @@ pub struct CreateCostCollectionRequest {
     pub cost_object_no: Option<String>,
     pub batch_no: Option<String>,
     pub color_no: Option<String>,
-    // v14 批次 422 T-P1-6：按缸号核算成本（面料行业实际成本法基础）
+    //   T-P1-6：按缸号核算成本（面料行业实际成本法基础）
     // 依据：.monkeycode/docs/research/fabric-industry-research.md §5.2 核算对象——按缸号实际成本法
     pub dye_lot_no: Option<String>,
     pub workshop: Option<String>,
@@ -94,7 +94,7 @@ impl CostCollectionService {
             + req.dyeing_fee;
 
         // 计算单位成本
-        // P3 维度 4 修复（批次 87）：单位成本补 round_dp(2) 精度归一化
+        // P3 维度 4 修复（）：单位成本补 round_dp(2) 精度归一化
         let unit_cost_meters = req.output_quantity_meters.as_ref().and_then(|q| {
             if q.is_zero() {
                 None
@@ -118,7 +118,7 @@ impl CostCollectionService {
             cost_object_no: sea_orm::Set(req.cost_object_no),
             batch_no: sea_orm::Set(req.batch_no),
             color_no: sea_orm::Set(req.color_no),
-            // v14 批次 422 T-P1-6：写入缸号，打通按缸号核算成本
+            //   T-P1-6：写入缸号，打通按缸号核算成本
             dye_lot_no: sea_orm::Set(req.dye_lot_no),
             workshop: sea_orm::Set(req.workshop),
             direct_material: sea_orm::Set(req.direct_material),
@@ -323,7 +323,7 @@ impl CostCollectionService {
         if let Some(amt) = req.output_quantity_kg {
             active_collection.output_quantity_kg = Set(Some(amt));
         }
-        // v14 批次 422 T-P1-6：更新缸号，打通按缸号核算成本
+        //   T-P1-6：更新缸号，打通按缸号核算成本
         if let Some(dye_lot_no) = req.dye_lot_no {
             active_collection.dye_lot_no = Set(Some(dye_lot_no));
         }
@@ -364,7 +364,7 @@ impl CostCollectionService {
 
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         // P0 8-3 修复：delete 操作补审计日志（find→delete→audit 三步由 delete_with_audit 原子完成）
-        // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+        // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             cost_collection::Entity,
             _,

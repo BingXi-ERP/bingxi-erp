@@ -21,7 +21,7 @@
 //! 启动时通过 [`init_event_bus_with_kafka_config`] 注入 Kafka 配置；
 //! Kafka 不可达时**自动降级**到 `Broadcast`，并通过 `tracing::error!` 输出中文日志。
 //!
-//! 批次 120 P2-10 修复：删除未接入业务的 `EventBackend` trait、`BroadcastBackend`、
+//!  P2-10 修复：删除未接入业务的 `EventBackend` trait、`BroadcastBackend`、
 //! `BridgeStream`、`EventBackendType` 枚举、`backend_type()` 方法。
 //! 原因：`KafkaBackend` 已绕过 trait 抽象走独立路径（`EventBusState.kafka` 字段
 //! 直接持有 `Arc<KafkaBackend>`），`BroadcastBackend` 从未被 `EVENT_BUS.publish`
@@ -62,7 +62,7 @@ pub enum BusinessEvent {
         customer_id: i32,
         items: Vec<ShippedItem>,
     },
-    // B-P1-4 修复（批次 361 v13 复审）：销售订单状态变更事件
+    // B-P1-4 修复（  复审）：销售订单状态变更事件
     // 原实现仅 ship_order 发布 SalesOrderShipped，其余 5 个状态变更方法无事件，
     // 导致下游订阅方（财务指标刷新、BI 报表等）无法感知订单状态变化。
     SalesOrderSubmitted {
@@ -94,7 +94,7 @@ pub enum BusinessEvent {
         payment_id: i32,
         invoice_id: i32,
         amount: rust_decimal::Decimal,
-        /// 批次 97 P1-2 修复：付款操作人 ID
+        ///  P1-2 修复：付款操作人 ID
         /// 用于 mark_as_paid 审计日志透传，替代原硬编码 Some(0)
         user_id: i32,
     },
@@ -102,7 +102,7 @@ pub enum BusinessEvent {
         collection_id: i32,
         invoice_id: Option<i32>,
         amount: rust_decimal::Decimal,
-        /// P1 1-1 修复（批次 78 v1 复审）：收款操作人 ID
+        /// P1 1-1 修复（ v1 复审）：收款操作人 ID
         /// 用于 mark_as_paid 审计日志透传，替代原硬编码 Some(0)
         user_id: i32,
     },
@@ -159,7 +159,7 @@ pub enum BusinessEvent {
         color_no: String,
         created_by: Option<i32>,
     },
-    // B-P1-3 修复（批次 384 v13 复审）：客户/供应商主数据变更事件
+    // B-P1-3 修复（  复审）：客户/供应商主数据变更事件
     // 原实现 update_customer/update_supplier 不发布事件，下游关联单据冗余字段无法同步刷新，
     // 导致 AR/AP/合同等单据的 customer_name/supplier_name 与主数据不一致。
     CustomerUpdated {
@@ -172,7 +172,7 @@ pub enum BusinessEvent {
         supplier_name: String,
         user_id: i32,
     },
-    // v14 批次 420 修复 T-P1-3：染色完成事件
+    //   修复 T-P1-3：染色完成事件
     // 原实现 complete_dye_batch 仅做状态更新，未发布任何业务事件，
     // 导致下游（质检单生成、染缸产能统计、成本结转、BI 生产报表）无法被动感知。
     DyeBatchCompleted {
@@ -183,7 +183,7 @@ pub enum BusinessEvent {
         planned_quantity: Option<rust_decimal::Decimal>,
         completed_by: Option<i32>,
     },
-    // v14 批次 420 修复 T-P1-3：质检完成事件
+    //   修复 T-P1-3：质检完成事件
     // 用于贯通质检完成→库存入库/成本结转的业务链路。
     QualityInspectionCompleted {
         inspection_id: i32,
@@ -193,7 +193,7 @@ pub enum BusinessEvent {
         result: String,
         inspector_id: Option<i32>,
     },
-    // V15 Batch05-P1-3：面料行业 6 个核心业务事件
+    // V15 -P1-3：面料行业 6 个核心业务事件
     // 染整工序扫码上报事件（工序进度实时感知）
     ProcessStepReported {
         step_record_id: i32,
@@ -247,7 +247,7 @@ pub enum BusinessEvent {
         issued_by: Option<i32>,
         issued_at: chrono::DateTime<chrono::Utc>,
     },
-    // V15 Batch04-P1-3：工资确认/发放事件（成本归集被动触发）
+    // V15 -P1-3：工资确认/发放事件（成本归集被动触发）
     WageConfirmed {
         wage_record_id: i32,
         record_no: String,
@@ -260,7 +260,7 @@ pub enum BusinessEvent {
         total_amount: rust_decimal::Decimal,
         paid_by: i32,
     },
-    // V15 Batch04-P1-5：委外加工业务事件（发料/加工/结算/完成）
+    // V15 -P1-5：委外加工业务事件（发料/加工/结算/完成）
     OutsourcingMaterialIssued {
         order_id: i32,
         order_no: String,
@@ -296,7 +296,7 @@ pub enum BusinessEvent {
         return_quantity: rust_decimal::Decimal,
         voucher_no_receipt: Option<String>,
     },
-    // V15 Batch04-P1-6：业务模式切换事件
+    // V15 -P1-6：业务模式切换事件
     BusinessModeChanged {
         mode_id: i32,
         mode_code: String,
@@ -317,7 +317,7 @@ pub enum BusinessEvent {
 // 后端运行时容器
 // ============================================================================
 //
-// 批次 120 P2-10 修复：删除 EventBackend trait + BroadcastBackend + BridgeStream
+//  P2-10 修复：删除 EventBackend trait + BroadcastBackend + BridgeStream
 // + EventStream/SubscribeFuture 类型别名。原因：
 // - KafkaBackend 已绕过 trait 抽象走独立路径（EventBusState.kafka 字段直接持有
 //   `Arc<KafkaBackend>`，publish 时通过 `k.publish(event).await` 调用）
@@ -383,7 +383,7 @@ impl EventBus {
     pub fn publish(&self, event: BusinessEvent) {
         // 同步上下文：直接写到本地 channel（无失败语义），并 spawn 异步 Kafka 投递
         let state = lock_event_bus_state();
-        // L-6 修复（批次 368 v13 复审）：本地 channel 发送失败不再吞错，记录 warn 日志
+        // L-6 修复（  复审）：本地 channel 发送失败不再吞错，记录 warn 日志
         //（无订阅者时 send 返回 Err，通常发生在启动初期/关闭末期，不影响业务正确性）
         if state.local_tx.send(event.clone()).is_err() {
             tracing::warn!("事件本地 channel 发送失败：无活跃订阅者（事件将被丢弃）");
@@ -396,7 +396,7 @@ impl EventBus {
             if let Some(k) = kafka {
                 tokio::spawn(async move {
                     if let Err(e) = k.publish(event).await {
-                        // 批次 8（2026-06-28）：一次性 spawn panic 隔离
+                        // （2026-06-28）：一次性 spawn panic 隔离
                         let result = AssertUnwindSafe(async {
                             tracing::error!("事件投递到 Kafka 失败: {}（已写入本地兜底）", e);
                         })
@@ -432,7 +432,7 @@ impl Default for EventBus {
     }
 }
 
-/// L-28 修复（批次 373 v13 复审）：主事件监听器 spawn 句柄
+/// L-28 修复（  复审）：主事件监听器 spawn 句柄
 /// 保存句柄以便 shutdown 时 abort，避免 detached task 泄漏；`pub(crate)`：`event_bus_ops::listener` 的 `start_event_listener` 写入、；`shutdown_event_bus` 读取并 abort。
 pub(crate) static MAIN_LISTENER_HANDLE: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>> =
     std::sync::Mutex::new(None);

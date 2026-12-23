@@ -9,7 +9,7 @@ export interface ImportTemplate {
   module: 'customer' | 'supplier' | 'product' | 'inventory' | 'sales' | 'purchase' | 'finance';
   file_format: 'xlsx' | 'csv' | 'json';
   columns: ImportColumn[];
-  // P2-9c 修复（批次 82 v1 复审）：样本数据结构不固定，any[] → unknown[]
+  // P2-9c 修复（ v1 复审）：样本数据结构不固定，any[] → unknown[]
   sample_data: unknown[];
   status: 'active' | 'inactive';
   created_at: string;
@@ -21,7 +21,7 @@ export interface ImportColumn {
   label: string;
   type: 'string' | 'number' | 'date' | 'boolean';
   required: boolean;
-  // 批次 98 P2-D 修复（v5 复审）：原 any 改为联合类型，与 type 字段一致
+  //  P2-D 修复（v5 复审）：原 any 改为联合类型，与 type 字段一致
   default_value?: string | number | boolean | null;
   validation_rule?: string;
 }

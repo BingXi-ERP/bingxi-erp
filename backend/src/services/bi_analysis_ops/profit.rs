@@ -1,6 +1,6 @@
 //! 利润分析与 KPI Service impl 子模块（bi_analysis_ops/profit）
 //!
-//! 批次 490 D10-3a 拆分：从原 `bi_analysis_service.rs` L708-941 迁移。
+//!  D10-3a 拆分：从原 `bi_analysis_service.rs` L708-941 迁移。
 //! 包含 BiAnalysisService 的 2 个公开方法 + 3 个私有 helper：
 //! - profit_analysis / kpi_summary（2 公开方法）
 //! - fetch_current_kpi / fetch_yoy_growth / fetch_mom_growth（3 私有 helper）

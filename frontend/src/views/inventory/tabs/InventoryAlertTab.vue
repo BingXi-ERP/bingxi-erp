@@ -107,7 +107,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-// v11 批次 160 P2-7 修复：导入 StockAlert 接口替代 any[]
+//   P2-7 修复：导入 StockAlert 接口替代 any[]
 import { computed } from 'vue';
 import type { StockAlert } from '@/api/inventory';
 import {

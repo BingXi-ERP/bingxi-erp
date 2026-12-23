@@ -31,7 +31,7 @@ use sea_orm::{
 };
 
 /// P9-2 标记：排程查询子模块路径
-// v11 批次 148 P2-A：接入 tracing 诊断日志，移除 dead_code 标注
+//   P2-A：接入 tracing 诊断日志，移除 dead_code 标注
 pub const P92_QRY_MODULE: &str = "scheduling_query";
 
 impl SchedulingService {
@@ -51,7 +51,7 @@ impl SchedulingService {
         date_from: Option<NaiveDate>,
         date_to: Option<NaiveDate>,
     ) -> Result<GanttData, AppError> {
-        // v11 批次 148 P2-A：接入 P92_QRY_MODULE 常量到 tracing 诊断日志
+        //   P2-A：接入 P92_QRY_MODULE 常量到 tracing 诊断日志
         tracing::debug!(
             module = P92_QRY_MODULE,
             ?work_center_id,
@@ -176,7 +176,7 @@ impl SchedulingService {
                 .filter(crate::models::production_order::Column::PlannedStartDate.lte(date_to));
         }
 
-        // 批次 257 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = select
             .order_by_asc(crate::models::production_order::Column::Priority)
             .paginate(&*self.db, query.page_size);
@@ -185,7 +185,7 @@ impl SchedulingService {
 
         let mut results: Vec<ScheduledOrder> = Vec::new();
 
-        // v16 批次 44 修复：批量查询所有 work_center，避免循环内逐个查询（N+1）
+        //   修复：批量查询所有 work_center，避免循环内逐个查询（N+1）
         let wc_ids: Vec<i32> = orders.iter().filter_map(|o| o.work_center_id).collect();
         let wc_map: std::collections::HashMap<i32, String> = if wc_ids.is_empty() {
             std::collections::HashMap::new()

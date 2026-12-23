@@ -47,9 +47,9 @@ export function getSupplierList(
   return request.get('/purchase/suppliers', { params });
 }
 
-// 对应后端 supplier_service::SupplierQueryParams（services/supplier_service.rs:991），
+// 对应后端 supplier_service::SupplierQueryParams（services/supplier_service.rs），
 // 无 rename_all → snake_case，全 Option → 可选；category 键后端不存在（原为假筛选，已移除）。
-// download_token 为敏感导出审批令牌（V15 P0-S15 fail-closed），导出时按需传入。
+// download_token 为敏感导出审批令牌（V15  fail-closed），导出时按需传入。
 export interface SupplierQueryParams {
   page?: number;
   page_size?: number;
@@ -77,7 +77,7 @@ export type SupplierEvaluationData = CreateEvaluationRequest;
 
 /**
  * POST /purchase/suppliers/{id}/evaluate 出参 = `supplier_evaluation_record::Model`
- * （backend/src/models/supplier_evaluation_record.rs，handler 直接序列化实体，
+ * （backend/models/src/supplier_evaluation_record.rs，handler 直接序列化实体，
  * 无 JOIN 名列；score/weighted_score 为 rust_decimal 序列化的 JSON 字符串）
  */
 export interface SupplierEvaluationRecordResult {
@@ -122,7 +122,7 @@ export const getSupplierEvaluationHistory = (id: number) =>
   request.get<ApiResponse<EvaluationRecord[]>>(`/purchase/suppliers/${id}/evaluations`);
 
 // D14 Batch 5b：原 supplierApi.export 转为风格 B 函数
-// V15 P0-S12 + P0-S15 新增（Batch 474）：带水印的 xlsx 导出
+// V15  +  新增（）：带水印的 xlsx 导出
 // 后端 GET /purchase/suppliers/export 返回 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
 // 水印已由后端注入（操作员/IP/时间戳），前端只需下载 Blob
 export const exportSuppliers = (params?: SupplierQueryParams) =>

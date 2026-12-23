@@ -44,7 +44,7 @@ const HANDLING_CONST_SRC = readRepoSource(
   path.join(FRONTEND_ROOT, 'src/constants/quality-unqualified-handling.ts')
 );
 const UNQUALIFIED_MODEL_SRC = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/unqualified_product.rs')
+  path.join(REPO_ROOT, 'backend/models/src/unqualified_product.rs')
 );
 const QUALITY_HANDLER_SRC = readRepoSource(
   path.join(REPO_ROOT, 'backend/src/handlers/quality_inspection_handler.rs')
@@ -53,7 +53,7 @@ const QUALITY_SERVICE_SRC = readRepoSource(
   path.join(REPO_ROOT, 'backend/src/services/quality_inspection_service.rs')
 );
 const STATUS_MODEL_SRC = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/status/quality_dyeing.rs')
+  path.join(REPO_ROOT, 'backend/models/src/status/quality_dyeing.rs')
 );
 const UNQUALIFIED_DDL_SRC = readRepoSource(
   path.join(

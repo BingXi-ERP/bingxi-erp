@@ -5,7 +5,7 @@ import { request } from './request';
  * （`backend/src/handlers/inventory_batch_handler.rs` list_batches →
  * `backend/src/services/inventory_stock_service.rs` list_batches 直接返回
  * `Vec<inventory_stock::Model>`，无 JOIN）逐字段等于
- * `backend/src/models/inventory_stock.rs` 的列名（snake_case）。
+ * `backend/models/src/inventory_stock.rs` 的列名（snake_case）。
  *
  * `product_name` / `warehouse_name` 两列 inventory_stocks 表并不存在，由后端在
  * `services/inventory_stock_service.rs::list_batches` 里按 Relation::Product /

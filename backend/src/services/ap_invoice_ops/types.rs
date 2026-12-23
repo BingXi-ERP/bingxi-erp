@@ -1,6 +1,6 @@
 //! 应付单 DTO 定义子模块（ap_invoice_ops/types）
 //!
-//! 批次 490 D10-4b 拆分：从原 `ap_invoice_service.rs` 迁移 6 个 DTO。
+//!  D10-4b 拆分：从原 `ap_invoice_service.rs` 迁移 6 个 DTO。
 //! 包含 CreateApInvoiceRequest / UpdateApInvoiceRequest（手工创建/更新请求）和
 //! AgingAnalysisItem / BalanceSummary / StatusStatItem / ApInvoiceStatistics（报表统计）。
 //!
@@ -146,7 +146,7 @@ pub struct BalanceSummary {
     pub invoice_count: i64,
 }
 
-/// 应付状态分布项（批次 133 v9 复审 P1）
+/// 应付状态分布项（ v9 复审 P1）
 #[derive(Debug, Serialize, Deserialize)]
 pub struct StatusStatItem {
     /// 状态（DRAFT/AUDITED/PARTIAL_PAID/PAID/CANCELLED）
@@ -157,7 +157,7 @@ pub struct StatusStatItem {
     pub total_amount: Decimal,
 }
 
-/// 应付统计报表（批次 133 v9 复审 P1）
+/// 应付统计报表（ v9 复审 P1）
 /// 综合 3 个维度的统计：1. 余额汇总（balance_summary）：总应付 / 已付 / 未付 / 数量；2. 账龄分析（aging_analysis）：按账龄区间分组的未付清应付单；3. 状态分布（status_distribution）：按状态分组的应付单
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ApInvoiceStatistics {

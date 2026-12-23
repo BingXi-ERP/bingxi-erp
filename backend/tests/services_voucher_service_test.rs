@@ -504,11 +504,11 @@ async fn test_fwslcj() {
 /// 不在清空名单）且借贷平衡 ⇒ 该夹具上 create 为 Ok(凭证)，两个前提必须分开绑定；
 /// 断言钉 DATABASE_ERROR 机器码而非裸 `is_err()`，防夹具退化族混入。
 ///
-/// 契约依据（读函数体）：`src/services/voucher_ops/crud.rs:42-94` create 首个
+/// 契约依据（读函数体）：`src/services/voucher_ops/crud.rs` create 首个
 /// 落库动作在 `validate_voucher_create_req`（:48，非生产环境只查平衡不落库，
 /// :113-124）后 `generate_voucher_no`（:56-58，DocumentNumberGenerator 按 vouchers
-/// 表计数取号）⇒ 缺表 DbErr::Query ⇒ `utils/error.rs:561-578` DATABASE_ERROR
-/// （error.rs:798）；即便环境被判为生产，:129 check_date_locked 同样首发缺表错，
+/// 表计数取号）⇒ 缺表 DbErr::Query ⇒ `utils/error.rs` DATABASE_ERROR
+/// （error.rs）；即便环境被判为生产，:129 check_date_locked 同样首发缺表错，
 /// 两分支族一致。
 #[tokio::test]
 #[ignore]
@@ -546,9 +546,9 @@ async fn test_cjpz_xyzssjk() {
 /// DATABASE_ERROR"，夹具为 `connect_empty_schema_db()`（不跑迁移的空 schema 库）。
 /// "已建库空表 ⇒ `Ok(([], 0))`"的正向契约由凭证列表正向用例覆盖，本条只锁缺表报错。
 ///
-/// 契约依据：`src/services/voucher_ops/crud.rs:327-364` get_list 首个落库动作
+/// 契约依据：`src/services/voucher_ops/crud.rs` get_list 首个落库动作
 /// `query.clone().count()`（:357）打在 vouchers 表；缺表 ⇒ DATABASE_ERROR
-/// （`utils/error.rs:561-578`，code 见 error.rs:798）。
+/// （`utils/error.rs`，code 见 error.rs）。
 #[tokio::test]
 #[ignore]
 async fn test_cxpzlb_xyzssjk() {
@@ -581,7 +581,7 @@ async fn test_cxpzlb_xyzssjk() {
 /// test_pzgz_xyzssjk —— 钉"已建库空表上 post 不存在的凭证 ⇒ NOT_FOUND 机器码，
 /// 而非 panic"。
 ///
-/// 契约依据（读函数体）：`src/services/voucher_ops/workflow.rs:120-131`
+/// 契约依据（读函数体）：`src/services/voucher_ops/workflow.rs`
 /// begin 后 find_by_id + lock_exclusive，空表 ⇒ None ⇒ `AppError::not_found`
 /// （:131）；状态门"只有已审核的凭证可以过账"（:133-136 ⇒ BUSINESS）只有记录
 /// 存在才可达。缺 schema 的报错形态已由本文件 test_cjpz/test_cxpzlb 在空 schema

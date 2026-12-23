@@ -44,9 +44,9 @@ pub async fn list_payments(
     );
 
     let service = ApPaymentService::new(state.db.clone());
-    let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = params.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
     let (payments, total) = service
         .get_list(
@@ -79,7 +79,7 @@ pub async fn get_payment(
     info!("用户 {} 查询付款详情 ID: {}", auth.username, id);
 
     let service = ApPaymentService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
     let payment = service.get_by_id(id, Some(&data_scope_ctx)).await?;
 
@@ -138,7 +138,7 @@ pub async fn update_payment(
     })?;
 
     let service = ApPaymentService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_by_id + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_by_id + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_by_id(id, Some(&data_scope_ctx)).await?;
 

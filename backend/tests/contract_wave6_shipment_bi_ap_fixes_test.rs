@@ -2,18 +2,18 @@
 //!
 //! 覆盖：
 //! 1. **销售发货提交/审批链 internal 重包漏网站点**（取证：handler 对已返回
-//!    `Result<_, AppError>` 的 `get_stock_by_product`（services/inventory_stock_query.rs:308）
+//!    `Result<_, AppError>` 的 `get_stock_by_product`（services/inventory_stock_query.rs）
 //!    再 `.map_err(|e| AppError::internal(format!("查询产品库存失败: {}", e)))`，把分类错误
 //!    伪装成 500 且把错误原文拼进出参文案；该端点 `GET /inventory/stock/product/{id}`
 //!    正是销售发货建单弹窗取可发库存的前置调用）。修复 = `?` 透传（同 AR 收款
 //!    ar_payment_handler 先例）。防线：调用名 × map_err(internal) 零命中 + shrink-only ratchet
 //!    + 真库真跑 HTTP 映射（200 形状 / 缺表归 DATABASE_ERROR 而非 INTERNAL_ERROR、不外泄原文）。
-//! 2. **BI DELETE 403 判责取证锁**：权限键由 URL 段推导（middleware/permission.rs:259
+//! 2. **BI DELETE 403 判责取证锁**：权限键由 URL 段推导（middleware/permission.rs
 //!    extract_resource_info + method_to_action），`/api/v1/erp/bi/**` 的 seg4（sales/dashboards/...）
 //!    直接成为资源键名，DELETE 动作推导出 `sales:delete` / `dashboards:delete` 等键——
 //!    逐一钉死推导结果作为「权限键未登记（根因 a）」的静态证据；同时锁死 403 拒绝文案
 //!    恒为通用脱敏常量，禁止任何人把真实权限键回显到出参。
-//! 3. **AP 付款创建契约**：后端 `CreateApPaymentRequest`（services/ap_payment_service.rs:752）
+//! 3. **AP 付款创建契约**：后端 `CreateApPaymentRequest`（services/ap_payment_service.rs）
 //!    是契约真值（request_id/payment_date 对应 NOT NULL 列，非 Option）；前端 payload 同构
 //!    由 serde 真跑锁死；Decimal 出参（payment_amount/request_amount/exchange_rate/currency）
 //!    在前端 ap.ts 必须是 `string`（rust_decimal 序列化为十进制字符串，先例 commit
@@ -126,13 +126,13 @@ async fn exec_pg(db: &DatabaseConnection, sql: &str) {
 ///   `inventory_stock_quality_status::PENDING` = 待检）逐字符取值，
 ///   原 sqlite 夹具写的 `"normal"` 不属该列取值域（真库上等于自造 token）；
 /// - `max_stock_point`（库存上限）在模型侧为非 Option `Decimal`
-///   （`models/inventory_stock.rs:25`），SeaORM insert 要求显式 Set——
+///   （`models/inventory_stock.rs`），SeaORM insert 要求显式 Set——
 /// CI 实证省略即 `Type("Missing value for column 'max_stock_point'")`
 ///   （"靠 DB DEFAULT 0 生效"的旧假设不成立，本仓活库范式如
-///   `contract_piece_four_dim_outbound_ship_test.rs:200` 一律显式给值）；
-///   取 0 = 未设置上限（DDL 依据 `m0044_integrate_unreferenced_migrations.rs:1231`
+///   `contract_piece_four_dim_outbound_ship_test.rs` 一律显式给值）；
+///   取 0 = 未设置上限（DDL 依据 `m0044_integrate_unreferenced_migrations.rs`
 ///   列注释「高于此值触发 OverStock 告警，0 表示未设置」，0 不触发告警门
-///   `inventory_stock_query.rs:43`）；其余可空列不 Set。
+///   `inventory_stock_query.rs`）；其余可空列不 Set。
 async fn seeded_state() -> (AppState, i32) {
     let db = test_common::setup_test_db().await;
     exec_pg(
@@ -287,9 +287,9 @@ fn call_is_rewrapped_in_internal(norm: &str, call: &str) -> bool {
 }
 
 /// 逐一在服务层源码核实返回 `Result<_, AppError>` 的发货链调用：
-/// get_stock_by_product（inventory_stock_query.rs:308）、ship_order（delivery_ops/ship.rs:31）、
-/// create_delivery（so/delivery.rs:130）、get_order_deliveries（so/delivery.rs:118）、
-/// cancel_delivery（delivery_ops/cancel.rs:33）、submit_order/approve_order（order_workflow.rs:89/267）、
+/// get_stock_by_product（inventory_stock_query.rs）、ship_order（delivery_ops/ship.rs）、
+/// create_delivery（so/delivery.rs）、get_order_deliveries（so/delivery.rs）、
+/// cancel_delivery（delivery_ops/cancel.rs）、submit_order/approve_order（order_workflow.rs/267）、
 /// get_order_detail（order_query.rs）。任何一处再被 map_err(internal) 重包即根因回潮。
 const APP_ERROR_RETURNING_CALLS: &[&str] = &[
     "get_stock_by_product",
@@ -473,10 +473,10 @@ async fn shipment_error_family_envelopes_exact() {
 // ===========================================================================
 
 /// BI 域 URL 段的权限键推导逐条钉死（middleware/permission.rs::extract_resource_info +
-/// method_to_action）。`/bi` 是模块前缀（utils/path_utils.rs:82）。
+/// method_to_action）。`/bi` 是模块前缀（utils/path_utils.rs）。
 ///
 /// 期望值取的是**消歧之后**的事实，不是旧的"seg4 直接当资源名"：`("bi","sales")`
-/// 已在 `path_utils.rs:148` 消歧为 `bi-analysis`，与注册表权威名
+/// 已在 `path_utils.rs` 消歧为 `bi-analysis`，与注册表权威名
 /// （`services/init_service.rs` 的 `"bi-analysis"`）和角色种子
 /// （`init_service_ops/permission.rs` 的 `bi-analysis:read` / data_analyst 的 `bi-analysis:*`）
 /// 三方互证一致。该映射在 的 head `90ae08ee` 就已存在（消歧是 判责修复批
@@ -487,7 +487,7 @@ async fn shipment_error_family_envelopes_exact() {
 ///
 /// ⚠️ dashboards/charts/favorites 三条是**幽灵路径**：`/bi` 挂载下只注册了
 /// `/bi/sales/*` 的 16 条 GET/POST（`frontend/scripts/route-snapshot.txt:239-250、1064-1067`
-/// 与 `backend/src/routes/analytics.rs:488-556` 双向核对），**不存在任何 `/bi/dashboards|
+/// 与 `backend/src/routes/analytics.rs` 双向核对），**不存在任何 `/bi/dashboards|
 /// charts|favorites` 路由、也不存在任何 BI DELETE 端点**，前端 `api/bi.ts` 亦无 delete 调用。
 /// 因此这三条只锁"推导形态"这一事实，不得再被读成"缺播种的根因 a"——幽灵键不该播种；
 /// 若产品确实要 BI 仪表盘/收藏的管理能力，那是"补功能立项"（端点+权限键+前端消费三件齐），
@@ -562,7 +562,7 @@ fn permission_denial_message_stays_sanitized() {
 // 3) AP 付款创建契约：后端 DTO 为真值
 // ===========================================================================
 
-/// 后端 `CreateApPaymentRequest`（services/ap_payment_service.rs:752，对应 POST /ap/payments）
+/// 后端 `CreateApPaymentRequest`（services/ap_payment_service.rs，对应 POST /ap/payments）
 /// 接受前端 PaymentTab 的真实 payload；NOT NULL 列对应的键（request_id/payment_date）
 /// 缺键必须在反序列化层拒绝（serde missing field），不允许 Option 掩盖。
 #[test]
@@ -622,7 +622,7 @@ fn ap_ts_decimal_outputs_are_typed_as_strings() {
     ] {
         assert!(ts.contains(field), "ap.ts 契约漂移：应存在 `{field}`");
     }
-    // APPayment.currency 对应后端 NOT NULL 列（models/ap_payment.rs:49），不得带 `?`
+    // APPayment.currency 对应后端 NOT NULL 列（models/ap_payment.rs），不得带 `?`
     assert!(
         ts.contains("currency: string;"),
         "currency 为后端 NOT NULL 列，前端不得标可选掩盖缺键"

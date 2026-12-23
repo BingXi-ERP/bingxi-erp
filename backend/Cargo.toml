@@ -2,6 +2,9 @@
 name = "bingxi-backend"
 version = "2026.1207.1"
 edition = "2024"
+# 测试二进制显式登记：contract_wave* 合并为 20 个 #[path] 入口，减少链接数；
+# 由 test_targets_registry_lock_test.rs 强制 tests/*.rs 与清单双向等值，防静默丢覆盖。
+autotests = false
 # SeaORM 2.0.2 要求 Rust 1.94.0+
 rust-version = "1.94"
 authors = ["Bingxi Team"]
@@ -22,6 +25,7 @@ tokio-util = { version = "0.7", features = ["rt"] }
 # 数据库
 # SeaORM 2.0.4 + SeaQuery 1.0
 sea-orm = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio", "macros", "with-rust_decimal", "with-chrono"] }
+bingxi-models = { path = "models" }
 # RLS 行级安全上下文钩子需要 sqlx 类型（PgConnection/PoolOptions/PoolConnectionMetadata）；
 # 版本与 sea-orm 内部依赖保持一致（Cargo.lock 已锁定 0.9.1）
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio"] }
@@ -156,8 +160,8 @@ tokio-test = "0.4"
 mockall = "0.12"
 tower = "0.5"
 wiremock = "0.6"
-# 测试环境使用 SQLite
-sea-orm = { version = "2.0.4", features = ["sqlx-sqlite", "runtime-tokio"] }
+# 集成测试走真 PostgreSQL（TEST_DATABASE_URL / TEST_EMPTY_DATABASE_URL），与生产方言一致
+sea-orm = { version = "2.0.4", features = ["sqlx-postgres", "runtime-tokio"] }
 # 测试用 Decimal 字面量宏
 rust_decimal_macros = "1.34"
 
@@ -223,7 +227,7 @@ name = "bingxi"
 path = "src/bin/cli.rs"
 
 [workspace]
-members = [".", "migration"]
+members = [".", "migration", "models"]
 
 [features]
 default = []
@@ -244,3 +248,374 @@ dead_code = "warn"
 unused_imports = "warn"
 unused_variables = "warn"
 
+[[test]]
+name = "suite_ai_combined"
+path = "tests/suite_ai_combined.rs"
+
+[[test]]
+name = "suite_ap_combined"
+path = "tests/suite_ap_combined.rs"
+
+[[test]]
+name = "suite_ar_combined"
+path = "tests/suite_ar_combined.rs"
+
+[[test]]
+name = "suite_architecture_combined"
+path = "tests/suite_architecture_combined.rs"
+
+[[test]]
+name = "suite_asset_combined"
+path = "tests/suite_asset_combined.rs"
+
+[[test]]
+name = "suite_audit_combined"
+path = "tests/suite_audit_combined.rs"
+
+[[test]]
+name = "suite_bad_combined"
+path = "tests/suite_bad_combined.rs"
+
+[[test]]
+name = "suite_bi_combined"
+path = "tests/suite_bi_combined.rs"
+
+[[test]]
+name = "suite_bpm_combined"
+path = "tests/suite_bpm_combined.rs"
+
+[[test]]
+name = "suite_capacity_combined"
+path = "tests/suite_capacity_combined.rs"
+
+[[test]]
+name = "suite_cli_combined"
+path = "tests/suite_cli_combined.rs"
+
+[[test]]
+name = "suite_color_combined"
+path = "tests/suite_color_combined.rs"
+
+[[test]]
+name = "suite_config_combined"
+path = "tests/suite_config_combined.rs"
+
+[[test]]
+name = "suite_contract_part1_combined"
+path = "tests/suite_contract_part1_combined.rs"
+
+[[test]]
+name = "suite_contract_part2_combined"
+path = "tests/suite_contract_part2_combined.rs"
+
+[[test]]
+name = "suite_contract_part3_combined"
+path = "tests/suite_contract_part3_combined.rs"
+
+[[test]]
+name = "suite_contract_part4_combined"
+path = "tests/suite_contract_part4_combined.rs"
+
+[[test]]
+name = "suite_cors_combined"
+path = "tests/suite_cors_combined.rs"
+
+[[test]]
+name = "suite_crm_combined"
+path = "tests/suite_crm_combined.rs"
+
+[[test]]
+name = "suite_custom_combined"
+path = "tests/suite_custom_combined.rs"
+
+[[test]]
+name = "suite_customer_combined"
+path = "tests/suite_customer_combined.rs"
+
+[[test]]
+name = "suite_dye_combined"
+path = "tests/suite_dye_combined.rs"
+
+[[test]]
+name = "suite_energy_combined"
+path = "tests/suite_energy_combined.rs"
+
+[[test]]
+name = "suite_export_combined"
+path = "tests/suite_export_combined.rs"
+
+[[test]]
+name = "suite_failover_combined"
+path = "tests/suite_failover_combined.rs"
+
+[[test]]
+name = "suite_fixture_combined"
+path = "tests/suite_fixture_combined.rs"
+
+[[test]]
+name = "suite_fulfillment_combined"
+path = "tests/suite_fulfillment_combined.rs"
+
+[[test]]
+name = "suite_handlers_part1_combined"
+path = "tests/suite_handlers_part1_combined.rs"
+
+[[test]]
+name = "suite_handlers_part2_combined"
+path = "tests/suite_handlers_part2_combined.rs"
+
+[[test]]
+name = "suite_handlers_part3_combined"
+path = "tests/suite_handlers_part3_combined.rs"
+
+[[test]]
+name = "suite_inventory_combined"
+path = "tests/suite_inventory_combined.rs"
+
+[[test]]
+name = "suite_lab_combined"
+path = "tests/suite_lab_combined.rs"
+
+[[test]]
+name = "suite_list_combined"
+path = "tests/suite_list_combined.rs"
+
+[[test]]
+name = "suite_lockout_combined"
+path = "tests/suite_lockout_combined.rs"
+
+[[test]]
+name = "suite_middleware_combined"
+path = "tests/suite_middleware_combined.rs"
+
+[[test]]
+name = "suite_migration_combined"
+path = "tests/suite_migration_combined.rs"
+
+[[test]]
+name = "suite_models_combined"
+path = "tests/suite_models_combined.rs"
+
+[[test]]
+name = "suite_number_combined"
+path = "tests/suite_number_combined.rs"
+
+[[test]]
+name = "suite_observability_combined"
+path = "tests/suite_observability_combined.rs"
+
+[[test]]
+name = "suite_omni_combined"
+path = "tests/suite_omni_combined.rs"
+
+[[test]]
+name = "suite_outsourcing_combined"
+path = "tests/suite_outsourcing_combined.rs"
+
+[[test]]
+name = "suite_pagination_combined"
+path = "tests/suite_pagination_combined.rs"
+
+[[test]]
+name = "suite_payment_combined"
+path = "tests/suite_payment_combined.rs"
+
+[[test]]
+name = "suite_permission_combined"
+path = "tests/suite_permission_combined.rs"
+
+[[test]]
+name = "suite_po_combined"
+path = "tests/suite_po_combined.rs"
+
+[[test]]
+name = "suite_print_combined"
+path = "tests/suite_print_combined.rs"
+
+[[test]]
+name = "suite_product_combined"
+path = "tests/suite_product_combined.rs"
+
+[[test]]
+name = "suite_production_combined"
+path = "tests/suite_production_combined.rs"
+
+[[test]]
+name = "suite_property_combined"
+path = "tests/suite_property_combined.rs"
+
+[[test]]
+name = "suite_purchase_combined"
+path = "tests/suite_purchase_combined.rs"
+
+[[test]]
+name = "suite_query_combined"
+path = "tests/suite_query_combined.rs"
+
+[[test]]
+name = "suite_quotation_combined"
+path = "tests/suite_quotation_combined.rs"
+
+[[test]]
+name = "suite_rls_combined"
+path = "tests/suite_rls_combined.rs"
+
+[[test]]
+name = "suite_routes_combined"
+path = "tests/suite_routes_combined.rs"
+
+[[test]]
+name = "suite_sales_combined"
+path = "tests/suite_sales_combined.rs"
+
+[[test]]
+name = "suite_search_combined"
+path = "tests/suite_search_combined.rs"
+
+[[test]]
+name = "suite_services_part1_combined"
+path = "tests/suite_services_part1_combined.rs"
+
+[[test]]
+name = "suite_services_part2_combined"
+path = "tests/suite_services_part2_combined.rs"
+
+[[test]]
+name = "suite_services_part3_combined"
+path = "tests/suite_services_part3_combined.rs"
+
+[[test]]
+name = "suite_services_part4_combined"
+path = "tests/suite_services_part4_combined.rs"
+
+[[test]]
+name = "suite_services_part5_combined"
+path = "tests/suite_services_part5_combined.rs"
+
+[[test]]
+name = "suite_services_part6_combined"
+path = "tests/suite_services_part6_combined.rs"
+
+[[test]]
+name = "suite_sku_combined"
+path = "tests/suite_sku_combined.rs"
+
+[[test]]
+name = "suite_supplier_combined"
+path = "tests/suite_supplier_combined.rs"
+
+[[test]]
+name = "suite_system_combined"
+path = "tests/suite_system_combined.rs"
+
+[[test]]
+name = "suite_telemetry_combined"
+path = "tests/suite_telemetry_combined.rs"
+
+[[test]]
+name = "suite_test_part1_combined"
+path = "tests/suite_test_part1_combined.rs"
+
+[[test]]
+name = "suite_test_part2_combined"
+path = "tests/suite_test_part2_combined.rs"
+
+[[test]]
+name = "suite_utils_part1_combined"
+path = "tests/suite_utils_part1_combined.rs"
+
+[[test]]
+name = "suite_utils_part2_combined"
+path = "tests/suite_utils_part2_combined.rs"
+
+[[test]]
+name = "suite_wage_combined"
+path = "tests/suite_wage_combined.rs"
+
+[[test]]
+name = "suite_websocket_combined"
+path = "tests/suite_websocket_combined.rs"
+
+[[test]]
+name = "test_targets_registry_lock_test"
+path = "tests/test_targets_registry_lock_test.rs"
+
+[[test]]
+name = "wave10_combined"
+path = "tests/wave10_combined.rs"
+
+[[test]]
+name = "wave11_combined"
+path = "tests/wave11_combined.rs"
+
+[[test]]
+name = "wave12_combined"
+path = "tests/wave12_combined.rs"
+
+[[test]]
+name = "wave13_combined"
+path = "tests/wave13_combined.rs"
+
+[[test]]
+name = "wave14_combined"
+path = "tests/wave14_combined.rs"
+
+[[test]]
+name = "wave15_combined"
+path = "tests/wave15_combined.rs"
+
+[[test]]
+name = "wave16_combined"
+path = "tests/wave16_combined.rs"
+
+[[test]]
+name = "wave17_combined"
+path = "tests/wave17_combined.rs"
+
+[[test]]
+name = "wave18_combined"
+path = "tests/wave18_combined.rs"
+
+[[test]]
+name = "wave1_combined"
+path = "tests/wave1_combined.rs"
+
+[[test]]
+name = "wave26_combined"
+path = "tests/wave26_combined.rs"
+
+[[test]]
+name = "wave27_combined"
+path = "tests/wave27_combined.rs"
+
+[[test]]
+name = "wave2_combined"
+path = "tests/wave2_combined.rs"
+
+[[test]]
+name = "wave3_combined"
+path = "tests/wave3_combined.rs"
+
+[[test]]
+name = "wave4_combined"
+path = "tests/wave4_combined.rs"
+
+[[test]]
+name = "wave5_combined"
+path = "tests/wave5_combined.rs"
+
+[[test]]
+name = "wave6_combined"
+path = "tests/wave6_combined.rs"
+
+[[test]]
+name = "wave7_combined"
+path = "tests/wave7_combined.rs"
+
+[[test]]
+name = "wave8_combined"
+path = "tests/wave8_combined.rs"
+
+[[test]]
+name = "wave9_combined"
+path = "tests/wave9_combined.rs"

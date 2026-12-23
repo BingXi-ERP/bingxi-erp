@@ -10,7 +10,7 @@
   - tabs/CategoryDialogTab.vue      （分类管理弹窗）
 
   本主入口仅承担：Tab 切换与公共样式。
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div class="product-page">

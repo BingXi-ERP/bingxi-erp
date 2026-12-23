@@ -73,7 +73,7 @@ fn test_status_serialization() {
 
 #[test]
 fn test_status_parsing() {
-    // 批次 415：CustomOrderStatus 实现了 FromStr trait 返回 Result，
+    // ：CustomOrderStatus 实现了 FromStr trait 返回 Result，
     // 使用 .parse().ok() 转为 Option 保持原有测试语义
     assert_eq!(
         "draft".parse::<CustomOrderStatus>().ok(),

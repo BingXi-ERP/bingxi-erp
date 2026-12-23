@@ -3,11 +3,11 @@
 //! 已定案口径（本文件逐条钉死）：
 //! - 审批 = 通过/拒绝两条动作，各自给理由；理由必须**写进库也能被业务方从出参
 //!   逐字读回**。落点列（DDL 与实体取证见各用例注释）：
-//!   - `purchase_orders`：`rejected_reason`（system/mod.rs:344，VARCHAR(255) 可空）
+//!   - `purchase_orders`：`rejected_reason`（system/mod.rs，VARCHAR(255) 可空）
 //!     / `approval_reason`、`cancel_reason`（m0079 加列，TEXT 可空），
-//!     实体列 models/purchase_order.rs:108/:111/:114；
+//!     实体列 models/purchase_order.rs/:111/:114；
 //!   - `sales_orders`：`rejected_reason` / `approval_reason`（m0079 加列，TEXT 可空），
-//!     实体列 models/sales_order.rs:49/:51；**该表无 cancel_reason 列**（m0079
+//!     实体列 models/sales_order.rs/:51；**该表无 cancel_reason 列**（m0079
 //!     该域仅建两列），出参不存在该键——用例 3 为负向锁。
 //! - 出参 DTO：`PurchaseOrderDto`（services/po/order.rs）与 `SalesOrderDetail`
 //!   （services/so/mod.rs）补齐与列逐字同名 snake_case 键；无 `skip_serializing_if`，
@@ -220,16 +220,16 @@ async fn reason_readback_app() -> (Arc<DatabaseConnection>, axum::Router) {
         ..Default::default()
     };
     // `AppState::default()` 的全部子服务绑在 `DatabaseConnection::default()`
-    // （= sea-orm 的 `Disconnected` 变体，`src/container/mod.rs:334`）上，只覆盖 `db`
+    // （= sea-orm 的 `Disconnected` 变体，`src/container/mod.rs`）上，只覆盖 `db`
     // 字段不会把它们搬到真库。本锁用例 1 经真实 handler 走 PO reject
-    // （`src/handlers/purchase_order_handler.rs:377` → `notify_approval_result` `:383`）
-    // 与 SO approve（`src/handlers/sales_order_handler.rs:433` → `notify_order_approved`
+    // （`src/handlers/purchase_order_handler.rs` → `notify_approval_result` `:383`）
+    // 与 SO approve（`src/handlers/sales_order_handler.rs` → `notify_order_approved`
     // `:437`）两条成功路径，落库后必走站内通知；通知服务对 `Disconnected` 连接取
-    // backend 直接 panic（sea-orm-2.0.2 `src/database/db_connection.rs:727`）。
+    // backend 直接 panic（sea-orm-2.0.2 `src/database/db_connection.rs`）。
     // 详情/列表的 `data_permission_service` 触达点在 `if let Some(role_id)` 门内
-    // （`purchase_order_handler.rs:57`、`sales_order_handler.rs:200`），本夹具 AuthContext
+    // （`purchase_order_handler.rs`、`sales_order_handler.rs`），本夹具 AuthContext
     // 固定 `role_id: None` 不经该路径，故只补被测路径真正触达的事件通知服务。
-    // 生产装配无条件构造该服务并与 `state.db` 同池（`src/container/mod.rs:343`），
+    // 生产装配无条件构造该服务并与 `state.db` 同池（`src/container/mod.rs`），
     // 禁止用 `None` 绕过真实链路（那会把已装配的通知通道变成不可达分支）。
     state.event_notification_service = Some(Arc::new(EventNotificationService::new(db.clone())));
     async fn inject_auth(

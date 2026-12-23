@@ -3,7 +3,7 @@
  *
  * 派生（期望集）= 两个真实来源的静态合取，绝不在测试内手写期望表当派生：
  *   1. 角色真实权限码：GET /auth/me → UserInfo.permissions（后端由 role_permission 表构建，
- *      auth_handler.rs:71-91/106-120，正是前端路由守卫消费的同一份输入；任何登录用户可读，
+ *      auth_handler.rs/106-120，正是前端路由守卫消费的同一份输入；任何登录用户可读，
  *      33 个分片角色均以自身身份取码，不借 admin 会话、不撒伪权限码）；
  *   2. 路由 meta.permission：对 src/router/index.ts 源文件实时静态解析（loadRouterPermissions），
  *      路由不存在 ⇒ 该模块不可达（守卫将跳 /404，人人被拒）。
@@ -12,7 +12,7 @@
  *      实测面 goto /workflow 落点即 /bpm 的门控判定。不跟随 redirect 链会把别名恒派生为
  * "登录即可达"，与守卫实际行为分叉。
  *      链上的 redirect 目标缺失/成环/非字面量一律抛错判红交人工，禁止静默降级。
- *   匹配语义逐一对齐 router/index.ts:1514-1602 的 splitPermissionCode / actionEquivalent /
+ *   匹配语义逐一对齐 router/index.ts 的 splitPermissionCode / actionEquivalent /
  *   hasRoutePermission（通配 *:*、resource:*、read↔view、update↔edit）。
  *
  * 防漂移轨（assertRoutePermissionsInSync）：ROUTE_PERMISSIONS 是人工审阅过的"路由门控预期"
@@ -221,7 +221,7 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
 
 /**
  * 拉取当前登录角色自己的权限码（GET /auth/me → data.permissions）。
- * 这正是路由守卫（router/index.ts:1644-1649）消费的同一份后端权威数据；
+ * 这正是路由守卫（router/index.ts）消费的同一份后端权威数据；
  * 以角色自身会话读取，不冒充 admin、不为低权角色伪造 /roles 访问能力。
  */
 export async function fetchSelfPermissions(page: Page): Promise<string[]> {
@@ -521,7 +521,7 @@ export async function loadWorkspaceTabPermissions(): Promise<WorkspaceTabPermiss
   return parseWorkspaceTabPermissions(fs.readFileSync(workspacePath, 'utf-8'));
 }
 
-/** 拆分权限码 `"{resource}:{action}"`（与 router/index.ts:1514-1519 同源实现） */
+/** 拆分权限码 `"{resource}:{action}"`（与 router/index.ts 同源实现） */
 function splitPermissionCode(code: string): { resource: string; action: string } {
   const sepIdx = code.indexOf(':');
   return sepIdx > 0
@@ -529,7 +529,7 @@ function splitPermissionCode(code: string): { resource: string; action: string }
     : { resource: code, action: '' };
 }
 
-/** 动作等价（与 router/index.ts:1522-1536 同源）：*:* 之外 read↔view、update↔edit */
+/** 动作等价（与 router/index.ts 同源）：*:* 之外 read↔view、update↔edit */
 function actionEquivalent(userAction: string, requiredAction: string): boolean {
   if (userAction === '*' || userAction === requiredAction) return true;
   if (
@@ -685,7 +685,7 @@ const COARSE_DOMAIN_RESOURCES: Record<string, string[]> = {
 };
 
 /**
- * 权限码匹配——逐分支镜像 router/index.ts:1585-1602 hasRoutePermission：
+ * 权限码匹配——逐分支镜像 router/index.ts hasRoutePermission：
  * null/'' = 无 meta.permission，登录即可达；空数组 [] 在守卫里为真值且 some 恒 false（拒绝），
  * 镜像必须保留该边界语义，不得"顺手宽容"。
  */

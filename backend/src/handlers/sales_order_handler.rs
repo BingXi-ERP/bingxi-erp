@@ -144,7 +144,7 @@ pub async fn list_orders(
                 if hiding == DefaultAmountHiding::Hidden {
                     // 手机号脱敏（移除金额字段后仍需脱敏联系电话），条件与金额隐藏门同源。
                     // sales_orders 出参由 sales_order::Model 序列化生成，
-                    // contact_phone 是真实列（models/sales_order.rs:32），
+                    // contact_phone 是真实列（models/sales_order.rs），
                     // 该模型无 email 列，出参不存在 email 类键。
                     for order in list {
                         if let Some(obj) = order.as_object_mut() {
@@ -230,7 +230,7 @@ pub async fn get_order(
             .await;
             if hiding == DefaultAmountHiding::Hidden {
                 // 手机号脱敏（sales_order::Model 无 email 列，
-                // contact_phone 是真实列，models/sales_order.rs:32）
+                // contact_phone 是真实列，models/sales_order.rs）
                 if let Some(obj) = order_json.as_object_mut() {
                     if let Some(phone) = obj.get("contact_phone").and_then(|v| v.as_str()) {
                         if !phone.is_empty() {

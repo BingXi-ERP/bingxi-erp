@@ -1,9 +1,9 @@
 <!--
   VoucherListTab.vue - 凭证列表 Tab（拆分重构版）
-  任务编号: P14 批 2 I-3 第 1 批
+  任务编号: P14 批 2 I-3 
   拆分：870 行 → ~150 行 + 4 子组件 + 2 composable + 1 工具
   行为完全保持一致（仅结构重构）
-  批次 287：适配 useTableApi（v-model:page/page-size, queryParams, 移除 onMounted loadData）
+  ：适配 useTableApi（v-model:page/page-size, queryParams, 移除 onMounted loadData）
 -->
 <template>
   <div class="voucher-list-tab">

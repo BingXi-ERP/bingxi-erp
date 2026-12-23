@@ -102,7 +102,7 @@ async fn test_purchasereceiptservice_slhbcfdb() {
 /// （手法照抄 ap_payment_workflow_test 的 R-9 拆分范本）
 /// 钉"已建库空表上 create_receipt 引用不存在的前置单据 ⇒ 返回 Err 而非 panic"。
 ///
-/// 真实契约依据（读函数体，非读注释）：`purchase_receipt_ops/crud.rs:31-71`
+/// 真实契约依据（读函数体，非读注释）：`purchase_receipt_ops/crud.rs`
 /// create_receipt 走事务插入 `purchase_receipt(order_id=Some(1))`，而
 /// `purchase_orders` 不在 `test_common.rs` 种子白名单、已被 TRUNCATE ⇒ 23503 FK 拒绝
 /// （"purchase_receipt_workflow 建单失败"即此路径，Err 方向成立）。
@@ -122,7 +122,7 @@ async fn test_purchasereceiptservice_create_receipt_kdbfherr() {
 }
 
 /// test_purchasereceiptservice_confirm_receipt_kdbfherr —— 同族逐条核：读函数体
-/// `purchase_receipt_ops/state.rs:27-36,87-96`，confirm 先 begin 再 find_by_id +
+/// `purchase_receipt_ops/state.rs,87-96`，confirm 先 begin 再 find_by_id +
 /// lock_exclusive，空表 ⇒ None ⇒ `AppError::not_found`。断言由裸 `is_err()`
 /// **收紧**为钉 NOT_FOUND 机器码（夹具退化成 DATABASE_ERROR 时必须显形）。
 #[tokio::test]
@@ -142,7 +142,7 @@ async fn test_purchasereceiptservice_confirm_receipt_kdbfherr() {
 }
 
 /// test_purchasereceiptservice_get_receipt_kdbfherr —— 同族：读函数体
-/// `purchase_receipt_ops/query.rs:141-166`，find_by_id LEFT JOIN，空表 ⇒ None ⇒
+/// `purchase_receipt_ops/query.rs`，find_by_id LEFT JOIN，空表 ⇒ None ⇒
 /// `AppError::not_found`（:163）。收紧为钉 NOT_FOUND 机器码。
 #[tokio::test]
 async fn test_purchasereceiptservice_get_receipt_kdbfherr() {
@@ -163,7 +163,7 @@ async fn test_purchasereceiptservice_get_receipt_kdbfherr() {
 /// test_purchasereceiptservice_list_receipts_kdbfherr —— 拆分夹具前提后钉
 /// 另一件事：已建库、业务表已清空 ⇒ `list_receipts` 不 panic 且返回**空集**（total=0）。
 ///
-/// 真实契约依据（读函数体）：`purchase_receipt_ops/query.rs:64-138` 对空表 LEFT JOIN
+/// 真实契约依据（读函数体）：`purchase_receipt_ops/query.rs` 对空表 LEFT JOIN
 /// 分页返回 `Ok(([], 0))`；原断 `is_err()` 属"把真库化夹具当空 SQLite"的过期前提。
 /// 改判据**不是**
 /// 掩盖源码缺陷：空表返回空集正是列表端点的生产契约，schema 缺失报错形态不在此
@@ -196,7 +196,7 @@ async fn test_purchasereceiptservice_list_receipts_kdbfherr() {
 /// 判据用例不动）：`sample_request()` 引用 order_id=1 / warehouse_id=1 /
 /// material_id=1 / order_item_id=1，读函数体
 /// `purchase_receipt_ops/crud.rs::create_receipt` 与 DDL 逐一对应——
-/// - purchase_receipt.warehouse_id FK NOT NULL（m0009_add_purchase_extensions.rs:72/:90
+/// - purchase_receipt.warehouse_id FK NOT NULL（m0009_add_purchase_extensions.rs/:90
 ///   `fk_purchase_receipt_warehouse`），warehouses 空表 ⇒ 23503 ⇒ 本轮 CI 红原文
 ///   `DatabaseError("数据库查询错误")`；
 /// - purchase_receipt_item.product_id FK（m0009:135），products 须有父行；
@@ -213,18 +213,18 @@ async fn test_purchasereceiptservice_list_receipts_kdbfherr() {
 /// - `purchase_order_item`（该表迁移建表项）NOT NULL 无默认的金额/数量列全部补写
 ///   （line_no/quantity_alt/unit_price_foreign/discount_percent/tax_percent/
 ///   tax_amount/discount_amount/total_amount/received_quantity_alt/created_at/
-///   updated_at，models/purchase_order_item.rs:12-106）；quantity_tolerance_pct 留
-///   NULL=未行级指定，按品类默认解析（米→5%，crud.rs:287-300）。
+///   updated_at，models/purchase_order_item.rs）；quantity_tolerance_pct 留
+///   NULL=未行级指定，按品类默认解析（米→5%，crud.rs）。
 /// - purchase_orders 头行：confirm 链的 write_back_actual_delivery_date /
 ///   save_order_status_update 全行解码 purchase_order::Model
-///   （purchase_receipt_private.rs:180/146），其 warehouse_id/department_id/
+///   （purchase_receipt_private.rs/146），其 warehouse_id/department_id/
 ///   purchaser_id/currency/exchange_rate/total_*/order_status/created_by 为非
-///   Option（models/purchase_order.rs:41-99），生效 DDL 却是可空后补列
-///   （system/mod.rs:337-350），种子必须按服务层写入形态补全；order_status 用
+///   Option（models/purchase_order.rs），生效 DDL 却是可空后补列
+///   （system/mod.rs），种子必须按服务层写入形态补全；order_status 用
 ///   状态词表 token（APPROVED，收货对已审批单进行）。
 /// - products 行：link 守卫按 product_id 全行解码 product::Model 取 unit 做品类
-///   容差判定（crud.rs:290-300），unit/status/product_type 非 Option
-///   （models/product.rs:26/35/45），写入侧恒非空（handlers/product_handler.rs:383-390）。
+///   容差判定（crud.rs），unit/status/product_type 非 Option
+///   （models/product.rs/35/45），写入侧恒非空（handlers/product_handler.rs）。
 /// 走 `setup_test_db()`（TRUNCATE + RESTART IDENTITY）使显式 id=1 对齐引用；
 /// ignored lane `--test-threads=1` 串行无竞态。
 ///

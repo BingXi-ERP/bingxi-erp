@@ -199,7 +199,7 @@ impl ApReconciliationService {
             query = query.filter(ap_reconciliation::Column::EndDate.lte(ed));
         }
 
-        // 批次 259 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(ap_reconciliation::Column::CreatedAt, Order::Desc)
             .paginate(&*self.db, page_size);

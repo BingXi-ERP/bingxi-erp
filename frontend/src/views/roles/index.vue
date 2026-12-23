@@ -162,7 +162,7 @@ import { Plus } from '@element-plus/icons-vue';
 import type { FormInstance, FormRules } from 'element-plus';
 import { logger } from '@/utils/logger';
 import { useUserStore } from '@/store/user';
-import { dataPermissionResourceTypeLabelKey } from '@/constants/data-permission-resource';
+import { permissionResourceLabelKey } from '@/constants/permission-resource';
 import { permissionActionLabelKey } from '@/constants/permission-action';
 import {
   getRoleList,
@@ -413,15 +413,15 @@ interface PermissionTreeNode {
 
 // 权限目录按 resource_type 分组为两层树（后端 /permissions 无 parent_id 层级）。
 // 节点文案与权限管理页（views/permissions/index.vue）同源：资源 token 走
-// constants/data-permission-resource 的词条映射、动作 token 走
-// constants/permission-action 的映射，词表外原样显示后端 token 并留 warn——
+// constants/permission-resource 的词条映射（注册表词表优先、数据权限词表兜底）、
+// 动作 token 走 constants/permission-action 的映射，词表外原样显示后端 token 并留 warn——
 // 界面不再露出 `users::read` 这类原始键串。data-key 保持 `${rt}::${action}`/
 // `group::${rt}` 形态不变（e2e 与勾选集合计算都按该键契约定位，展示文案与主键解耦）。
 const warnedTreeTokens = new Set<string>();
 
 /** 资源 token 展示文案：有词条走 i18n，无词条原样显示并同 token 只 warn 一次 */
 const resourceTypeLabel = (value: string): string => {
-  const labelKey = dataPermissionResourceTypeLabelKey(value);
+  const labelKey = permissionResourceLabelKey(value);
   if (!labelKey && !warnedTreeTokens.has(`resource:${value}`)) {
     warnedTreeTokens.add(`resource:${value}`);
     logger.warn(`${t('system.role.message.unknownResourceType')}${value}`);

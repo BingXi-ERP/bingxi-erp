@@ -165,7 +165,7 @@ async fn test_fwslh_sqlitencsjk() {
     let _ = service;
 }
 
-// ============ 核心 CRUD 方法测试（批次 488 P1 补测）============
+// ============ 核心 CRUD 方法测试（ P1 补测）============
 //
 // 「无 schema 必须显式报错」一族的前提交集由负前提交集夹具提供：
 // `connect_empty_schema_db()` 连的是 CI 里**故意不跑迁移**的第二只 PostgreSQL

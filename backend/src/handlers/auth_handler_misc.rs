@@ -321,7 +321,7 @@ pub async fn enable_totp(
     }
 }
 
-/// 3. 生成 2FA 恢复码 (v11 批次 141 新增)
+/// 3. 生成 2FA 恢复码 (  新增)
 pub async fn generate_recovery_codes(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthContext>,
@@ -360,7 +360,7 @@ pub async fn get_current_user(
         })?;
 
     match user {
-        // 批次 24 v6 P0-2 修复：使用 build_with_permissions 补全 role_name 和 permissions，
+        //  v6 P0-2 修复：使用 build_with_permissions 补全 role_name 和 permissions，
         // 解决前端刷新页面后 role_name/permissions 缺失导致路由守卫 admin 绕过失效 + 403 跳转问题。
         Some(u) => {
             let user_info = UserInfo::build_with_permissions(state.db.as_ref(), &u).await;

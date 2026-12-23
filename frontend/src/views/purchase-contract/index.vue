@@ -1,8 +1,8 @@
 <!--
   purchase-contract/index.vue - 采购合同管理（拆分重构版）
-  任务编号: P14 批 2 I-3 第 3 批
+  任务编号: P14 批 2 I-3 
   拆分：644 行 → ~150 行 + 4 子组件 + 2 composable + 1 工具
-  批次 284：PurchaseContractFilter/PurchaseContractTable 接入 useTableApi（v-model:page/page-size + @fetch + @update:queryParams）
+  ：PurchaseContractFilter/PurchaseContractTable 接入 useTableApi（v-model:page/page-size + @fetch + @update:queryParams）
 -->
 <template>
   <div class="purchase-contract-page">

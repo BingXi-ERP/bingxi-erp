@@ -27,7 +27,7 @@ use crate::utils::admin_checker::can_access_audit_logs;
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 use crate::utils::sql_escape::safe_like_pattern;
-// V15 P0-S15 修复（Batch 475a）：导出注入水印（操作员/导出时间/导出条数）
+// V15  修复（Batch 475a）：导出注入水印（操作员/导出时间/导出条数）
 use crate::utils::xlsx_export::{
     WatermarkConfig, XlsxTable, build_xlsx_with_watermark, xlsx_response,
 };
@@ -230,7 +230,7 @@ pub async fn list_audit_logs(
         q = q.filter(audit_log::Column::RoleCode.eq(rc.clone()));
     }
     if let Some(kw) = &query.keyword {
-        // 批次 94 P2-3 修复：LIKE 模式注入，转义 % _ \ 特殊字符
+        //  P2-3 修复：LIKE 模式注入，转义 % _ \ 特殊字符
         let pattern = safe_like_pattern(kw);
         q = q.filter(
             audit_log::Column::ResourceId
@@ -246,7 +246,7 @@ pub async fn list_audit_logs(
 
     let total = paginator.num_items().await?;
     let logs = paginator
-        // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+        //  P2-A 修复（v5 复审）：page clamp 防 DoS
         .fetch_page(page.clamp(1, 1000).saturating_sub(1))
         .await?;
 

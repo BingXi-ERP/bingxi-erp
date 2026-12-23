@@ -19,12 +19,12 @@
 //!    本文件负断言第一时间变红（不在出参侧挂字段权限函数——摘要形状本身即收口）。
 //!
 //! 前端消费面证据（本波改动的可见性影响，均不构成对原文的功能依赖）：
-//! - `frontend/src/views/crm/tabs/CustomerListTab.vue:129/258-271`：contact_phone/
+//! - `frontend/src/views/crm/tabs/CustomerListTab.vue/258-271`：contact_phone/
 //!   contact_email 仅表格展示与新建表单字段；编辑弹窗校验规则 `/^1[3-9]\d{9}$/`
 //!   （:459-464）会拒绝掩码串回填覆盖，不存在"静默把掩码写回库"的通路；
-//! - `frontend/e2e/crm/05-assign-share-merge.spec.ts:327-334`：联系人回读只断言 `name`
+//! - `frontend/e2e/crm/05-assign-share-merge.spec.ts`：联系人回读只断言 `name`
 //!   键，不断言电话/邮箱原文；
-//! - `frontend/e2e/flow/22-crm-full.spec.ts:199`：GET /crm/customers/enhanced 仅健康探针。
+//! - `frontend/e2e/flow/22-crm-full.spec.ts`：GET /crm/customers/enhanced 仅健康探针。
 //! → 非 admin 在增强页开始看到掩码值，不破坏任何流程；本仓亦不以"让断言过"放行原文。
 //!
 //! 通道（路线一， 判责）：全部用例经 `test_common::setup_test_db` 连已迁移

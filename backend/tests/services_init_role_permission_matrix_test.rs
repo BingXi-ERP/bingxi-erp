@@ -6,7 +6,7 @@
 //!   （`init_service_ops/permission.rs` 的 production_manager 分组），中间件也支持 `*` 通配
 //!   （`middleware/permission.rs::matches_permission`），运行期却判无权限 ⇒ 授权行根本没落库。
 //! - `ci4675/rs/rs14/playwright-output.txt:257`：`[globalSetup] 后端现有角色 3 个`。
-//!   迁移 `m0001_initial_schema.rs:609-612` 只种 admin/manager/operator，而
+//!   迁移 `m0001_initial_schema.rs` 只种 admin/manager/operator，而
 //!   `init_service_ops/role.rs::create_default_roles` 旧写法是"admin 已存在即整体早退"，
 //!   于是矩阵里 34 个角色码在 roles 表解析不到、其业务授权一条都写不进去
 //!   （`if let Some(r) {..}` 无 else 分支，静默跳过）——这就是 403 与
@@ -43,7 +43,7 @@ use sea_orm::{
 use std::sync::Arc;
 
 /// 迁移 `m0001` 自带的三个种子角色：本文件只清自己补建出来的角色，绝不碰这三行
-/// （其它用例按 id=1/2/3 依赖它们，见 `contract_wave7_crm_read_vs_write_gate_test.rs:113` 口径）
+/// （其它用例按 id=1/2/3 依赖它们，见 `contract_wave7_crm_read_vs_write_gate_test.rs` 口径）
 const MIGRATION_SEED_ROLE_CODES: &[&str] = &["admin", "manager", "operator"];
 
 /// 初始化链要建的管理员账号（用例内自种子、结束时自清理）

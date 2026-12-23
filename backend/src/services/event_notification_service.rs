@@ -16,7 +16,7 @@ use crate::utils::html_escape::escape_html;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
 use std::sync::Arc;
 
-/// 多用户通知发送参数对象（批次 413 技术债务清理：引入参数对象消除 notify_multiple_users 的 too_many_arguments 警告。；聚合多用户通知所需的全部字段，避免函数签名携带 7 个参数。）
+/// 多用户通知发送参数对象（ 技术债务清理：引入参数对象消除 notify_multiple_users 的 too_many_arguments 警告。；聚合多用户通知所需的全部字段，避免函数签名携带 7 个参数。）
 #[derive(Debug, Clone)]
 pub struct NotificationPayload {
     /// 目标用户 ID 列表
@@ -70,7 +70,7 @@ impl EventNotificationService {
         self
     }
 
-    /// 构造库存预警通知请求体（批次 409 提取：原 notify_inventory_alert 方法内联的 CreateNotificationRequest 构造逻辑，；提取为独立纯函数便于单元测试通知字段完整性。）
+    /// 构造库存预警通知请求体（ 提取：原 notify_inventory_alert 方法内联的 CreateNotificationRequest 构造逻辑，；提取为独立纯函数便于单元测试通知字段完整性。）
     pub fn build_inventory_alert_notification(
         user_id: i32,
         product_name: &str,
@@ -149,7 +149,7 @@ impl EventNotificationService {
         )
     }
 
-    /// 获取指定用户的通知设置（v17 批次 47 新增：供 handler 循环外预加载设置）
+    /// 获取指定用户的通知设置（  新增：供 handler 循环外预加载设置）
     pub async fn get_setting_for_user(
         &self,
         user_id: i32,
@@ -175,7 +175,7 @@ impl EventNotificationService {
     async fn send_email_notification(&self, user_id: i32, subject: &str, html_content: String) {
         if let Some(email_service) = &self.email_service {
             if let Some(email) = self.get_user_email(user_id).await {
-                // P1-4b 修复（批次 80 v1 复审）：原 let _ = 静默吞错，
+                // P1-4b 修复（ v1 复审）：原 let _ = 静默吞错，
                 // 邮件发送失败时无任何日志，难以排查通知丢失原因。
                 // 改为 if let Err(e) = ... { tracing::warn!(...); }
                 if let Err(e) = email_service
@@ -417,7 +417,7 @@ impl EventNotificationService {
         Ok(())
     }
 
-    /// 订单审批通过通知（v10 P1 修复（批次 139）：原 sender_id: Some(0) 占位，现传入真实审批人 ID）
+    /// 订单审批通过通知（ P1 修复（）：原 sender_id: Some(0) 占位，现传入真实审批人 ID）
     pub async fn notify_order_approved(
         &self,
         user_id: i32,
@@ -539,13 +539,13 @@ impl EventNotificationService {
 
     // ========== 审批相关通知 ==========
 
-    // V15 P0-S14 死代码清理（批次 461）：删除 notify_pending_approval 方法
+    // V15  死代码清理（）：删除 notify_pending_approval 方法
     // 原因：该方法 pub 但 crate 内无任何调用方，属于真实死代码；
     // CI clippy 在 baseline 比对中报 `unused variable: applicant_name`（baseline 未收录此警告）
     // 依据死代码处理规范第六章「真正未使用的项应显式删除」。
     // 若后续审批流程需要"待审批任务通知"能力，应基于实际业务接入点重新实现。
     //
-    /// 审批结果通知（v10 P1 修复（批次 139）：原 sender_id: Some(0) 占位，现传入真实审批人 ID）
+    /// 审批结果通知（ P1 修复（）：原 sender_id: Some(0) 占位，现传入真实审批人 ID）
     pub async fn notify_approval_result(
         &self,
         user_id: i32,
@@ -632,7 +632,7 @@ impl EventNotificationService {
         Ok(())
     }
 
-    /// 库存预警批量通知（多用户单产品）（v17 批次 47 新增：循环外批量获取用户通知设置，避免循环内逐个查询（N+1）。；用于 event_bus 中同一产品预警通知给多个用户的场景。）
+    /// 库存预警批量通知（多用户单产品）（  新增：循环外批量获取用户通知设置，避免循环内逐个查询（N+1）。；用于 event_bus 中同一产品预警通知给多个用户的场景。）
     pub async fn notify_inventory_alert_batch(
         &self,
         user_ids: &[i32],
@@ -702,7 +702,7 @@ impl EventNotificationService {
     }
 
     /// 库存预警通知（基于已查询的设置，避免循环内重复查库）
-    /// v17 批次 47 新增：接收已查询的 user_notification_setting::Model，；用于多产品循环预警同一用户的场景（handler 中 user_id=0 的批量预警）。
+    ///   新增：接收已查询的 user_notification_setting::Model，；用于多产品循环预警同一用户的场景（handler 中 user_id=0 的批量预警）。
     pub async fn notify_inventory_alert_with_setting(
         &self,
         user_id: i32,
@@ -751,7 +751,7 @@ impl EventNotificationService {
         Ok(())
     }
 
-    // v10 P1-3 修复：删除 notify_inventory_count 死代码（inventory_count_service 已在 v9 P1-F 删除）
+    //  P1-3 修复：删除 notify_inventory_count 死代码（inventory_count_service 已在 v9 P1-F 删除）
 
     // ========== 采购相关通知 ==========
 
@@ -949,7 +949,7 @@ impl EventNotificationService {
         title: &str,
         content: &str,
     ) -> Result<usize, AppError> {
-        // v16 批次 45 修复：循环外批量获取用户通知设置，避免循环内逐个查询（N+1）
+        //   修复：循环外批量获取用户通知设置，避免循环内逐个查询（N+1）
         let setting_map = self
             .setting_service
             .get_or_create_default_batch(&user_ids)
@@ -986,14 +986,14 @@ impl EventNotificationService {
         Ok(delivered)
     }
 
-    /// 发送通知给多个用户（批次 413 技术债务清理：签名从 7 参数改为单一参数对象 `NotificationPayload`，；消除 `clippy::too_many_arguments` 警告。）
+    /// 发送通知给多个用户（ 技术债务清理：签名从 7 参数改为单一参数对象 `NotificationPayload`，；消除 `clippy::too_many_arguments` 警告。）
     pub async fn notify_multiple_users(
         &self,
         payload: NotificationPayload,
     ) -> Result<(), AppError> {
         let category = payload.business_type.as_deref().unwrap_or("SYSTEM");
 
-        // v16 批次 45 修复：循环外批量获取用户通知设置，避免循环内逐个查询（N+1）
+        //   修复：循环外批量获取用户通知设置，避免循环内逐个查询（N+1）
         let setting_map = self
             .setting_service
             .get_or_create_default_batch(payload.user_ids.as_slice())

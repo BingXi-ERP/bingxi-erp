@@ -1,6 +1,6 @@
 //! CRM 公海回收规则服务（crm/recycle_rule）
 //!
-//! 批次 23 v5 P0-4 修复：将原本存于 `handlers/missing_handlers.rs` 的
+//!  v5 P0-4 修复：将原本存于 `handlers/missing_handlers.rs` 的
 //! `static RECYCLE_RULES: LazyLock<RwLock<Vec<RecycleRule>>>` 内存存储
 //! 迁移至数据库 `crm_recycle_rules` 表，避免进程重启后丢失运行时修改。
 //!
@@ -125,7 +125,7 @@ impl RecycleRuleService {
     /// 删除回收规则
     pub async fn delete_rule(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         // P0 8-3 修复：delete 操作补审计日志
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             RecycleRuleEntity,
             _,

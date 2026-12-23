@@ -17,7 +17,7 @@
 // - Refresh Token 旋转时调用 `revoke_jti` 吊销旧 Token 的 JTI
 // - 每次受保护请求在 middleware 中调用 `is_jti_revoked` 检查
 //
-// 低危 #1 修复：JTI 黑名单从进程内 HashMap 迁移到 Redis（SETEX + TTL）。
+// 低危  修复：JTI 黑名单从进程内 HashMap 迁移到 Redis（SETEX + TTL）。
 // 进程内存储在多实例部署时不共享，撤销后的旧 JWT 在其他实例最多可继续使用
 // 2 小时（JWT 过期时间）。Redis 后端保证所有实例共享同一黑名单视图。
 // Redis 不可用时自动回退到内存（graceful degradation）。
@@ -170,7 +170,7 @@ pub async fn cleanup_expired_jti(_max_age_secs: i64) {
 }
 
 // =====================================================================
-// 用户级 Token 吊销表（修复安全漏洞 #9：删除/封禁用户后即时撤销其所有活跃 JWT）
+// 用户级 Token 吊销表（修复安全漏洞 ：删除/封禁用户后即时撤销其所有活跃 JWT）
 // =====================================================================
 //
 // 设计动机：现有 JTI 黑名单按 session_id（UUID）维度存储，
@@ -224,7 +224,7 @@ pub async fn is_user_token_revoked(user_id: i32, token_iat: i64) -> bool {
 }
 
 /// 清理过期的用户吊销记录（建议定期调用）
-/// v11 批次 145 P1-7 修复：原实现为占位（仅打印日志），现实现真实 TTL 清理。；清理策略：吊销记录超过 `REVOKED_USER_TTL_SECS`（默认 7 天）后自动清理；理由：JWT 最长有效期 2 小时，7 天后所有旧 Token 已过期，吊销记录无意义；清理后该用户的旧 Token 已自然过期，无需再保留吊销标记；返回被清理的记录数。
+///   P1-7 修复：原实现为占位（仅打印日志），现实现真实 TTL 清理。；清理策略：吊销记录超过 `REVOKED_USER_TTL_SECS`（默认 7 天）后自动清理；理由：JWT 最长有效期 2 小时，7 天后所有旧 Token 已过期，吊销记录无意义；清理后该用户的旧 Token 已自然过期，无需再保留吊销标记；返回被清理的记录数。
 pub async fn cleanup_revoked_users() -> usize {
     let now = chrono::Utc::now().timestamp();
     let ttl = REVOKED_USER_TTL_SECS;
@@ -251,10 +251,10 @@ pub async fn cleanup_revoked_users() -> usize {
 }
 
 /// 吊销记录 TTL（秒），默认 7 天
-/// v11 批次 145 P1-7：吊销记录超过此时间后自动清理。；JWT 最长有效期 2 小时，7 天后所有旧 Token 已过期，吊销记录无意义。；`pub(crate)` 以便 facade 测试夹具构造"过期"记录时引用同一常量。
+///   P1-7：吊销记录超过此时间后自动清理。；JWT 最长有效期 2 小时，7 天后所有旧 Token 已过期，吊销记录无意义。；`pub(crate)` 以便 facade 测试夹具构造"过期"记录时引用同一常量。
 pub const REVOKED_USER_TTL_SECS: i64 = 7 * 24 * 60 * 60;
 
-/// 启动吊销记录定期清理后台任务（v11 批次 145 P1-7：接入 app_state 初始化流程，每 24 小时清理一次过期吊销记录。；此任务为 best-effort，单次清理 panic 不会退出循环。）
+/// 启动吊销记录定期清理后台任务（  P1-7：接入 app_state 初始化流程，每 24 小时清理一次过期吊销记录。；此任务为 best-effort，单次清理 panic 不会退出循环。）
 pub fn start_revoked_user_cleanup_task() -> tokio::task::JoinHandle<()> {
     use futures::FutureExt;
     use std::panic::AssertUnwindSafe;
@@ -289,7 +289,7 @@ pub fn start_revoked_user_cleanup_task() -> tokio::task::JoinHandle<()> {
 }
 
 /// 显式注销用户吊销标记（用于用户重新激活场景）
-/// v11 批次 145 P1-7 修复：接入 user_service.update_user 业务，；当用户状态从"禁用"恢复为"active"时调用此函数清除吊销标记，；允许用户重新登录获取新 Token。；# 参数；`user_id`: 需注销的用户 ID
+///   P1-7 修复：接入 user_service.update_user 业务，；当用户状态从"禁用"恢复为"active"时调用此函数清除吊销标记，；允许用户重新登录获取新 Token。；# 参数；`user_id`: 需注销的用户 ID
 pub async fn unrevoke_user(user_id: i32) {
     let mut table = REVOKED_USERS.write().await;
     if table.remove(&user_id).is_some() {

@@ -1,6 +1,7 @@
 use axum::{
     Json,
     extract::{Path, Query, State},
+    http::HeaderMap,
 };
 use serde::{Deserialize, Serialize};
 use validator::Validate;
@@ -11,10 +12,11 @@ use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use crate::utils::admin_checker::is_admin_role;
 use crate::utils::error::AppError;
+use crate::utils::locale::{accept_language_locale, multi_ip_login_message};
 use crate::utils::response::ApiResponse;
 use crate::utils::xlsx_export::{XlsxTable, build_xlsx_response};
 
-/// P1-2e 修复（批次 81 v1 复审）：解锁账号请求 DTO
+/// P1-2e 修复（ v1 复审）：解锁账号请求 DTO
 /// 替代 unlock_account 中的 Json<serde_json::Value>，提供强类型校验
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
@@ -103,7 +105,7 @@ pub async fn list_login_logs(
     use crate::models::log_login;
     use sea_orm::{ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder};
 
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 
     let mut query_builder = log_login::Entity::find();
@@ -123,7 +125,7 @@ pub async fn list_login_logs(
     let logs = query_builder
         .order_by_desc(log_login::Column::LoginTime)
         .paginate(state.db.as_ref(), page_size)
-        // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+        //  P2-A 修复（v5 复审）：page clamp 防 DoS
         .fetch_page(page.clamp(1, 1000).saturating_sub(1))
         .await?;
 
@@ -227,7 +229,7 @@ pub async fn unlock_account(
     // P0 7-1 修复：解锁账号属敏感操作，仅 admin 可执行
     require_admin_role(&state, &auth).await?;
 
-    // P1-2e 修复（批次 81 v1 复审）：强类型 DTO + validator 替代 Json<Value>
+    // P1-2e 修复（ v1 复审）：强类型 DTO + validator 替代 Json<Value>
     params.validate().map_err(AppError::from)?;
 
     use crate::models::log_login;
@@ -248,7 +250,9 @@ pub async fn get_security_alerts(
     State(state): State<AppState>,
     _auth: AuthContext,
     Query(_params): Query<std::collections::HashMap<String, String>>,
+    headers: HeaderMap,
 ) -> Result<Json<ApiResponse<Vec<SecurityAlert>>>, AppError> {
+    let locale = accept_language_locale(&headers);
     use crate::models::log_login;
     use chrono::{Duration, Utc};
     use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
@@ -293,7 +297,7 @@ pub async fn get_security_alerts(
             ip_address: ips.first().cloned().unwrap_or_default(),
             location: None,
             detected_at: Utc::now().to_rfc3339(),
-            description: format!("24小时内从 {} 个不同 IP 登录", unique_ips.len()),
+            description: multi_ip_login_message(locale, unique_ips.len()),
         });
     }
 

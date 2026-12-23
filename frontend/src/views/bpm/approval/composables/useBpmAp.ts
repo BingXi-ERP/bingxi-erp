@@ -1,9 +1,9 @@
 /**
  * useBpmAp.ts - BPM 审批核心 composable
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 bpm/approval.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 bpm/approval.vue）
  * 提供待办/已办任务列表查询、分页、统计等核心方法
  * 业务流程（审批 / 转交 / 审批链）由 useBpmApProc 提供
- * 批次 283：pending/completed 2 个表格接入 useTableApi，stats 通过 watch 自动更新
+ * ：pending/completed 2 个表格接入 useTableApi，stats 通过 watch 自动更新
  */
 import { reactive, watch } from 'vue';
 import { type ApprovalTask } from '@/api/bpm-enhanced';
@@ -20,7 +20,7 @@ export function useBpmAp() {
   // 统计
   const stats = reactive({ pending: 0, completed: 0, urgent: 0, avgTime: 0 });
 
-  // 待办任务 - 接入 useTableApi（批次 283）
+  // 待办任务 - 接入 useTableApi（）
   const {
     data: pendingTasks,
     total: pendingTotal,
@@ -37,7 +37,7 @@ export function useBpmAp() {
     onError: (err: unknown) => logAuxLoadFailure(String(err), err),
   });
 
-  // 已办任务 - 接入 useTableApi（批次 283）
+  // 已办任务 - 接入 useTableApi（）
   const {
     data: completedTasks,
     total: completedTotal,
@@ -53,7 +53,7 @@ export function useBpmAp() {
     onError: (err: unknown) => logAuxLoadFailure(String(err), err),
   });
 
-  // 批次 283：监听待办数据变化更新统计（pending 总数 + urgent 紧急数）
+  // ：监听待办数据变化更新统计（pending 总数 + urgent 紧急数）
   watch([pendingTasks, pendingTotal], () => {
     stats.pending = pendingTotal.value;
     stats.urgent = pendingTasks.value.filter(
@@ -61,7 +61,7 @@ export function useBpmAp() {
     ).length;
   });
 
-  // 批次 283：监听已办数据变化更新统计（completed 总数）
+  // ：监听已办数据变化更新统计（completed 总数）
   watch([completedTasks, completedTotal], () => {
     stats.completed = completedTotal.value;
   });

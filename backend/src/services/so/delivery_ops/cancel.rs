@@ -1,6 +1,6 @@
 //! 销售发货-取消发货子模块（delivery_ops/cancel）
 //!
-//! 批次 488 D10-3 拆分：从原 `so/delivery.rs` L1084-1320 迁移。
+//!  D10-3 拆分：从原 `so/delivery.rs` L1084-1320 迁移。
 //! 包含 4 个取消发货相关方法：
 //! - revert_delivery_items / revert_order_status_if_needed（私有辅助）
 //! - cancel_delivery（公开 API）
@@ -35,7 +35,7 @@ use super::super::order::SalesService;
 
 impl SalesService {
     /// 取消销售发货单
-    /// 批次 216 P2-1 修复（v12 复审）：实现销售发货 cancel_delivery 功能，；移除 sales_delivery::CANCELLED 的 #[allow(dead_code)] 标注。；业务规则：恢复库存 + 回退订单明细已发货数量 + 恢复预留（取消发货循环体）
+    ///  P2-1 修复（ 复审）：实现销售发货 cancel_delivery 功能，；移除 sales_delivery::CANCELLED 的 #[allow(dead_code)] 标注。；业务规则：恢复库存 + 回退订单明细已发货数量 + 恢复预留（取消发货循环体）
     async fn revert_delivery_items(
         &self,
         delivery_items: &[sales_delivery_item::Model],

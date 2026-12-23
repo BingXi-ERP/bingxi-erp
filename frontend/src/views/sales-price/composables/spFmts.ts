@@ -9,7 +9,7 @@
  * price_approval::ALL 白名单透传写入），
  * active/expired 无服务层写入方（建表 DEFAULT 'ACTIVE' 已由 migration/src/domain/price_vocab_check
  * 收敛为 'pending'）—— 旧前端以它们做筛选与标签 ⇒ 筛选恒 0 行、标签回显裸 token。
- * 词表权威 backend/src/models/status/sales.rs:175-190::price_approval（小写
+ * 词表权威 backend/models/src/status/sales.rs::price_approval（小写
  * pending/approved/rejected/inactive，销售侧取值域为其去掉 inactive 的子集）；契约锁
  * backend/tests/contract_wave8_price_status_parity_test.rs 钉 词表常量==DB CHECK（含旁路写
  * inactive 被拒负例）；该测试不读前端文件，本模块数组与销售侧取值集的一致性

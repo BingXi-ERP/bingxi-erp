@@ -1,7 +1,7 @@
 //! 销售报价单集成测试（P1 批 65 测试资产清理）
 //!
 //! 本文件原含大量同义反复伪测试（测试本地变量/标准库 format! 宏/Decimal 运算），
-//! 不调用 QuotationService 任何方法，已于批次 65 清理。
+//! 不调用 QuotationService 任何方法，已于 清理。
 //!
 //! QuotationService 的业务方法（create_draft / list / update / cancel / submit / approve 等）
 //! 均需要数据库连接，无法在无 DB 的集成测试环境中调用，完整业务流程由 CI 集成环境执行。

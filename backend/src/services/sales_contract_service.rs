@@ -344,7 +344,7 @@ impl SalesContractService {
         for (idx, item) in items.iter().enumerate() {
             let amount = item.quantity * item.unit_price;
             // sales_contract_items.created_at / updated_at 均为 NOT NULL 且 DDL 无默认值
-            // （`migration/src/domain/v15/mod.rs:3531`）：`..Default::default()` 会把这两列
+            // （`migration/src/domain/v15/mod.rs`）：`..Default::default()` 会把这两列
             // 留成 Unset → INSERT 传 NULL → 违反非空约束，POST /sales/sales-contracts 直接 500。
             let now = chrono::Utc::now();
             let active_item = sales_contract_item::ActiveModel {

@@ -14,7 +14,7 @@ import type { ApiResponse } from '@/types/api';
  * - GET  /export-refunds/{id}/print                        申报表 DOCX 打印
  */
 
-/** 出口退税申报表（对齐 backend/src/models/export_refund_declaration.rs） */
+/** 出口退税申报表（对齐 backend/models/src/export_refund_declaration.rs） */
 export interface ExportRefundDeclaration {
   id: number;
   declaration_no: string;

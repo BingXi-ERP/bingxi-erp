@@ -5,7 +5,7 @@
 //! 拒清零部分副作用、以及 handler `map_err(internal/bad_request)`→`?` 透传——
 //! 业务拒绝/404 保持自身族与状态码，不得升级成 500/400）
 //!
-//! 覆盖端点与可空列（DDL/模型证据见各 `backend/src/models/*.rs`）：
+//! 覆盖端点与可空列（DDL/模型证据见各 `backend/models/src/*.rs`）：
 //! - PUT /warehouses/{id}：address/manager→manager_id/phone/contact_person/capacity/
 //!   warehouse_type 可空；name/is_default/status(→is_active) NOT NULL 拒清
 //! - PUT /warehouse/locations/{id}：location_type/max_weight/max_height/

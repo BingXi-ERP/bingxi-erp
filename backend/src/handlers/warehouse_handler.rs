@@ -14,15 +14,15 @@ use crate::models::location::{self as location_model};
 use crate::services::warehouse_service::WarehouseService;
 use crate::utils::error::AppError;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
-// V15 P0-S12/P0-S15 修复（Batch 475c）：导出端点使用水印版 xlsx 工具
+// V15 / 修复（Batch 475c）：导出端点使用水印版 xlsx 工具
 use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_with_watermark};
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use std::sync::Arc;
 
 /// 查询参数 - 仓库列表
-// V15 P0-S12 修复（Batch 475c）：派生 Clone，export_warehouses 需要 clone 后覆盖分页参数用于全量导出
+// V15  修复（Batch 475c）：派生 Clone，export_warehouses 需要 clone 后覆盖分页参数用于全量导出
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Clone, Deserialize, Validate)]
 pub struct WarehouseListQuery {
@@ -53,9 +53,9 @@ pub struct CreateWarehouseRequest {
     pub contact_person: Option<String>,
     /// 默认仓库标志（契约对齐：前端创建表单 is_default 开关）
     pub is_default: Option<bool>,
-    /// 仓库容量（批次 158 v11 真实接入：扩展 schema 持久化，原 #[allow(dead_code)] 移除）
+    /// 仓库容量（  真实接入：扩展 schema 持久化，原 #[allow(dead_code)] 移除）
     pub capacity: Option<i32>,
-    // 批次 93 P1 扩展：description 已接入 WarehouseService::create（写入 notes 列）
+    //  P1 扩展：description 已接入 WarehouseService::create（写入 notes 列）
     pub description: Option<String>,
     /// 仓库类型：greige=胚布仓（只存未染色/未做工艺的胚布）；finished=成品仓
     /// （只存染色/工艺后成品）；不传=不校验（匹号领域规则）
@@ -122,7 +122,7 @@ pub struct UpdateWarehouseRequest {
 
 // define_crud_handlers! 出参实参 = service 的真实返回类型（契约收紧）
 // list -> PaginatedResponse<warehouse::Model>，get/create/update -> warehouse::Model
-// （证据 services/warehouse_service.rs:29/75/83/242）
+// （证据 services/warehouse_service.rs/75/83/242）
 crate::define_crud_handlers!(
     WarehouseService,
     CreateWarehouseRequest,
@@ -192,7 +192,7 @@ pub async fn list_locations(
     _auth: AuthContext,
     Query(query): Query<LocationListQuery>,
 ) -> Result<Json<ApiResponse<PaginatedResponse<serde_json::Value>>>, AppError> {
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(10).clamp(1, 100);
 
     let mut query_builder = LocationEntity::find();
@@ -202,7 +202,7 @@ pub async fn list_locations(
     }
 
     let paginator = query_builder.paginate(&*state.db, page_size);
-    // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+    //  P2-A 修复（v5 复审）：page clamp 防 DoS
     let locations = paginator
         .fetch_page(page.clamp(1, 1000).saturating_sub(1))
         .await?;
@@ -268,7 +268,7 @@ pub async fn get_location(
     Ok(Json(ApiResponse::success(location_json)))
 }
 
-/// 更新库位（批次 197 P0-1：真实接入字段更新逻辑，原 stub 仅返回原记录）
+/// 更新库位（ P0-1：真实接入字段更新逻辑，原 stub 仅返回原记录）
 pub async fn update_location(
     State(state): State<AppState>,
     _auth: AuthContext,
@@ -340,7 +340,7 @@ pub async fn delete_location(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     // P0 8-3 修复：delete 操作补审计日志
-    // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+    //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
     crate::services::audit_log_service::AuditLogService::delete_with_audit::<LocationEntity, _>(
         &*state.db,
         "warehouse_location",

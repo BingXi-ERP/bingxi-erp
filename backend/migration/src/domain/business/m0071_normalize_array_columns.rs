@@ -9,32 +9,32 @@
 //! - 写入/回读整链失效，属线上数据可见性缺陷。
 //!
 //! 同型列穷举依据（模型定义 file:line ↔ 生效 DDL file:line ↔ 写入侧 file:line）：
-//! - purchase_receipt.attachment_urls   models/purchase_receipt.rs:78 ↔ business/m0009:82 ↔ services/purchase_receipt_ops/crud.rs:429-430、purchase_receipt_service.rs:138
-//! - ap_invoice.attachment_urls         models/ap_invoice.rs:91     ↔ business/m0012:37  ↔ services/ap_invoice_ops/crud.rs:84,150
-//! - ap_payment_request.attachment_urls models/ap_payment_request.rs:75 ↔ business/m0012:73 ↔ services/ap_payment_request_service.rs:223,306
-//! - ap_payment.attachment_urls         models/ap_payment.rs:71     ↔ business/m0012:124 ↔ services/ap_payment_service.rs:116,173
-//! - crm_lead.tags                      models/crm_lead.rs:123      ↔ business/m0013:295 ↔ services/crm/lead.rs:100,575
-//! - crm_opportunity.tags               models/crm_opportunity.rs:110 ↔ business/m0013:337 ↔ services/crm/opp.rs:140,491
-//! - crm_opportunity.product_ids        models/crm_opportunity.rs（Vec<i32>）↔ business/m0013:322 ↔ services/crm/opp.rs:132,476
-//! - crm_opportunity.product_names      models/crm_opportunity.rs（Vec<String>）↔ business/m0013:323 ↔ services/crm/opp.rs:133,479
+//! - purchase_receipt.attachment_urls   models/purchase_receipt.rs ↔ business/m0009:82 ↔ services/purchase_receipt_ops/crud.rs、purchase_receipt_service.rs
+//! - ap_invoice.attachment_urls         models/ap_invoice.rs     ↔ business/m0012:37  ↔ services/ap_invoice_ops/crud.rs,150
+//! - ap_payment_request.attachment_urls models/ap_payment_request.rs ↔ business/m0012:73 ↔ services/ap_payment_request_service.rs,306
+//! - ap_payment.attachment_urls         models/ap_payment.rs     ↔ business/m0012:124 ↔ services/ap_payment_service.rs,173
+//! - crm_lead.tags                      models/crm_lead.rs      ↔ business/m0013:295 ↔ services/crm/lead.rs,575
+//! - crm_opportunity.tags               models/crm_opportunity.rs ↔ business/m0013:337 ↔ services/crm/opp.rs,491
+//! - crm_opportunity.product_ids        models/crm_opportunity.rs（Vec<i32>）↔ business/m0013:322 ↔ services/crm/opp.rs,476
+//! - crm_opportunity.product_names      models/crm_opportunity.rs（Vec<String>）↔ business/m0013:323 ↔ services/crm/opp.rs,479
 //! - crm_opportunity.competitor_names   models/crm_opportunity.rs（Vec<String>）↔ business/m0013:330 ↔ 暂无写点（列型仍须与模型声明一致）
-//! - purchase_receipt_item.internal_piece_ids    models/purchase_receipt_item.rs（Vec<i32>）↔ business/m0009:129 ↔ services/purchase_receipt_ops/crud.rs:587（暂仅 None 写点）
+//! - purchase_receipt_item.internal_piece_ids    models/purchase_receipt_item.rs（Vec<i32>）↔ business/m0009:129 ↔ services/purchase_receipt_ops/crud.rs（暂仅 None 写点）
 //! - purchase_receipt_item.internal_piece_nos    models/purchase_receipt_item.rs（Vec<String>）↔ business/m0009:130 ↔ 同上 :588
 //! - purchase_receipt_item.supplier_piece_nos    models/purchase_receipt_item.rs（Vec<String>）↔ business/m0009:132 ↔ 同上 :590
 //!
 //! 为什么方向已定（TEXT 侧只有数组一条修法）：
-//! - 既有成文口径：`services/po/order.rs:43` 钉死 purchase_orders.attachment_urls
-//!   "真实列 TEXT[]"（建列 DDL `system/mod.rs:336 ADD COLUMN ... "attachment_urls" TEXT[]`），
-//!   `sales_crm/mod.rs:356` 明写"保留 crm_lead.tags **TEXT[]** 数组字段向后兼容
+//! - 既有成文口径：`services/po/order.rs` 钉死 purchase_orders.attachment_urls
+//!   "真实列 TEXT[]"（建列 DDL `system/mod.rs ADD COLUMN ... "attachment_urls" TEXT[]`），
+//!   `sales_crm/mod.rs` 明写"保留 crm_lead.tags **TEXT[]** 数组字段向后兼容
 //!   （add_tags handler 仍覆盖式更新该数组）"⇒ 同名同语义列的仓库既定形态就是数组；
-//! - `production/mod.rs:315` 对 crm_lead.tags 的 `ADD COLUMN IF NOT EXISTS "tags" JSONB`
+//! - `production/mod.rs` 对 crm_lead.tags 的 `ADD COLUMN IF NOT EXISTS "tags" JSONB`
 //!   因列已存在（business/m0013 先执行）是**恒 no-op**，从未生效，不构成反例；
 //! - 反向修法（模型降级 `Option<String>`）明确禁止（会分叉出第二套附件口径）；
 //!   标量 TEXT 与无 Json 属性的 Vec 模型在读写两侧都不可成立。
 //!
 //! 不在本迁移处理范围的同型列（修复方向在模型侧）：
 //! bpm_task.assignee_ids/assignee_names/candidate_role_ids/candidate_user_ids、
-//! bpm_process_instance.current_handler_ids/current_handler_names（system/mod.rs:75-96
+//! bpm_process_instance.current_handler_ids/current_handler_names（system/mod.rs
 //! 生效 DDL 为 JSONB）、aging_alert_rules.notify_roles
 //! （backend/migration/src/domain/v15/mod.rs CREATE 为 JSONB）。
 //! 仓规口径「模型类型必须跟随 DDL，不得反向改迁移迁就模型」：JSONB 是

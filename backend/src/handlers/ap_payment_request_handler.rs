@@ -451,7 +451,7 @@ pub async fn reject_request(
     // 拒绝理由服务端强制（照 handlers/quotation_handler.rs 的 reject 样板）：
     // 前端 inputValidator 只拦误操作，拦不住直连 API 的空串绕过；理由为空即
     // 审计断链，必须在入口拒绝。`ap_payment_request.rejected_reason` 列型为
-    // TEXT（migration/src/domain/business/m0012_add_ap_ar_finance_analysis.rs:84），
+    // TEXT（migration/src/domain/business/m0012_add_ap_ar_finance_analysis.rs），
     // 无字符数上限，故不引入自造长度校验、不截断。
     let reason = req.reason.trim().to_string();
     if reason.is_empty() {

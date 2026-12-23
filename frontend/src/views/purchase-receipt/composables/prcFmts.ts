@@ -1,6 +1,6 @@
 /**
  * prcFmts.ts - 采购入库格式化工具
- * 任务编号: P14 批 2 第 4 批（拆分原 purchaseReceipt/index.vue）
+ * 任务编号: P14 批 2 （拆分原 purchaseReceipt/index.vue）
  *
  * 状态标签文案/配色统一以 utils/purchase-receipt-status 为唯一事实源（与后端
  * models/status/purchase_inventory.rs 的 purchase_receipt / purchase_receipt_inspection

@@ -89,6 +89,14 @@ async fn exec(db: &sea_orm::DatabaseConnection, sql: &str) {
 /// roles.data_scope 列仅生产中间件加载用，参照 同款夹具口径）。
 async fn base_state() -> AppState {
     let db = test_common::setup_test_db().await;
+    // role_permissions 是迁移种子参照表，不参与 setup_test_db 的 TRUNCATE；
+    // 清掉其它用例可能残留的代操作键，保证「无键写 403」前提不被串库污染。
+    exec(
+        &db,
+        "DELETE FROM role_permissions WHERE role_id=2 AND resource_type='crm' AND action='cross_owner_write'",
+    )
+    .await;
+
     exec(
         &db,
         "INSERT INTO users (id,username,password_hash,is_active,is_totp_enabled,department_id,created_at,updated_at) VALUES
@@ -392,7 +400,7 @@ fn fn_body(code_src: &str, signature: &str) -> String {
 fn read_gate_and_write_gate_must_stay_separate_functions() {
     let src = include_str!("../src/utils/data_scope.rs").replace('\r', "");
     // 两扇门的边界用**符号定位 + 大括号配平**取，不用 `split(下一扇门签名)`：
-    // 后者会把写门的整段文档注释（`data_scope.rs:180-193` 解释"为什么读侧和写侧必须
+    // 后者会把写门的整段文档注释（`data_scope.rs` 解释"为什么读侧和写侧必须
     // 分家"、并逐条列出 `behalf_granted` 判定规则）吞进读门窗口，于是"读门不得掺入
     // 代操作键"这条棘轮被**文档**判红。注释先剥，再按符号切片。
     let code = code_only(&src);

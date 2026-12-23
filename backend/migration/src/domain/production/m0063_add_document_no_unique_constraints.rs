@@ -20,7 +20,7 @@
 //!   （m0012:20 / m0012:142 带 UNIQUE 的是 ap 侧 `ap_invoice.invoice_no` /
 //!    `ap_reconciliation.reconciliation_no`，ar 侧三列均无）
 //! - `ar_reconciliations.reconciliation_no` business/m0012:273
-//!   （sales_crm/mod.rs:433 的 `ADD COLUMN IF NOT EXISTS reconciliation_no`
+//!   （sales_crm/mod.rs 的 `ADD COLUMN IF NOT EXISTS reconciliation_no`
 //!    对已存在列是 no-op，不新增任何约束）
 //! - `ar_collections.collection_no`       business/m0012:248
 //! - `cost_collections.collection_no`     business/m0012:381
@@ -42,7 +42,7 @@
 //! `finance_invoices` 在 v15 域内建表，而本域（production）早于 v15 执行，
 //! 若注册在本域 up() 会因 "relation ... does not exist" 中断迁移链。
 //! 照仓内既有先例（m0058 目标表在 v15 域内建，up/down 后置到 v15 域尾调用，
-//! 见 domain/production/mod.rs:31-34 与 domain/v15/mod.rs 末段），
+//! 见 domain/production/mod.rs 与 domain/v15/mod.rs 末段），
 //! 本迁移文件留在 production 域（m00NN 命名序列），up/down 由 domain/v15/mod.rs
 //! 在其全部建表完成后调用。
 

@@ -9,7 +9,7 @@
  * 存什么：不存储，只固化 kg 与 m 两值。
  * 存哪里：无。
  *
- * 唯一事实来源是 backend/src/models/flow_card_material.rs 的 UNIT_KG 与 UNIT_METER：
+ * 唯一事实来源是 backend/models/src/flow_card_material.rs 的 UNIT_KG 与 UNIT_METER：
  * 投纱量要么按公斤要么按米，与库存行的公斤列与米数列一一对应，其它单位后端显式拒绝，
  * 不做任何换算或等比折算。
  * 注意与 constants/quotation-unit.ts 分属两套取值域：那边是产品交易单位的中文 token

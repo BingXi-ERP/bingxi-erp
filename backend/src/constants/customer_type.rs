@@ -43,8 +43,8 @@
 
 /// 零售 token——`ALLOWED` 成员之一，当前唯一的显式业务写值：
 /// 客户导入入口（`services/import_export_ops/import.rs`）按导入模板语境写本常量，
-/// 大小写必须与读侧的小写精确匹配一致（`services/customer_ops/crud.rs:136`、
-/// `services/customer_ops/query.rs:82`）——写大写 `"RETAIL"` 会让导入客户按类型筛选
+/// 大小写必须与读侧的小写精确匹配一致（`services/customer_ops/crud.rs`、
+/// `services/customer_ops/query.rs`）——写大写 `"RETAIL"` 会让导入客户按类型筛选
 /// 恒 0 行。**不是缺省值**：缺省见 `OTHER`。
 pub const RETAIL: &str = "retail";
 
@@ -61,7 +61,7 @@ pub const OTHER: &str = "other";
 /// `chk_customers_customer_type` 逐值同源；不增不减，分层词 `vip`/`normal` 永不并入）。
 pub const ALLOWED: &[&str] = &[RETAIL, "wholesale", "distributor", "manufacturer", OTHER];
 
-/// 核心成员判定：行为 = 重构前 `customer_handler.rs:76-89` 内联校验器的逐字符等价搬运——
+/// 核心成员判定：行为 = 重构前 `customer_handler.rs` 内联校验器的逐字符等价搬运——
 /// **不 trim、不做大小写归一**，精确匹配 `ALLOWED`；拒绝时规则 code 仍为
 /// `invalid_customer_type`（该 code 经 `readable_validation_errors` 无 message 分支
 /// 出参形如 `customer_type: invalid_customer_type`，族别 VALIDATION_ERROR / 400）。

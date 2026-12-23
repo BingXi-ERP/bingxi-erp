@@ -1,7 +1,7 @@
 <!--
   SlowQueryView.vue - 慢查询审计查看页（P13 批 1 B-慢查询审计）
   任务编号: P13 批 1 G
-  关联 spec: docs/superpowers/plans/2026-06-18-p13-batch1-comprehensive-plan.md §2.2
+  关联 spec: .2
   功能：
   - 分页 + 多维筛选（时间范围 / 最小执行时间 / 关键词）
   - V2Table 表格展示
@@ -213,7 +213,7 @@ const filterForm = reactive({
   keyword: '',
 });
 
-// 批次 267：接入 useTableApi，消除手写 page/pageSize/total/loading + loadData 重复
+// ：接入 useTableApi，消除手写 page/pageSize/total/loading + loadData 重复
 // API 返回 { items, total }，配置 listKey: 'items' 让 useTableApi 正确探测
 const { data, loading, page, pageSize, total, refresh, setQueryParam } = useTableApi<SlowQueryItem>(
   {
@@ -270,7 +270,7 @@ const truncate = (s: string, max: number): string => {
 };
 
 /**
- * 批次 267：同步筛选条件到 useTableApi.queryParams
+ * ：同步筛选条件到 useTableApi.queryParams
  * useTableApi 自动 watch page/pageSize 变化触发重载，无需手动 loadData
  */
 const syncQueryParams = () => {
@@ -379,7 +379,7 @@ const formatDateTime = (v: string | null | undefined): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 };
 
-// 批次 267：useTableApi 构造时自动初始加载列表，onMounted 仅加载统计
+// ：useTableApi 构造时自动初始加载列表，onMounted 仅加载统计
 onMounted(() => {
   loadStats();
 });
