@@ -1,6 +1,6 @@
 <!--
   ProductionTable.vue - 生产管理订单表（V2Table 包装）
-  拆分自 production/index.vue（P14 批 2 I-3 第 4 批）
+  拆分自 production/index.vue（P14 批 2 I-3 ）
   行为完全保持一致（仅结构重构）
 
   P9-3 清理：原文件级 vue/no-mutating-props disable 注释已删除
@@ -159,7 +159,7 @@ import type { ColumnDef } from '@/components/V2Table/types';
 import type { ProductionOrder } from '@/api/production';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { getStatusLabel, getStatusType } from '../composables/prdFmts';
-// P2-17 修复（批次 86 v2 复审）：h() 渲染函数无法使用 v-permission 指令，
+// P2-17 修复（ v2 复审）：h() 渲染函数无法使用 v-permission 指令，
 // 改为复用 router 守卫的 hasRoutePermission + useUserStore 做权限判断，
 // 行为与 v-permission 指令保持一致（无权限则不渲染该按钮）
 import { hasRoutePermission, canAccessDetailPermission } from '@/router';

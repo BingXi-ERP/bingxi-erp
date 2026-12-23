@@ -158,8 +158,8 @@ async function onStart() {
 }
 
 // 推进边按「当前状态」索引，字段名与 step 取值对齐 AdvanceStepPayload
-// （models/quality_8d_dto.rs:67-96 的 tagged enum，step 为 snake_case 变体名，
-//  且每个 step 的适用前态由后端 quality_8d_service.rs:440-450 规定）
+// （models/quality_8d_dto.rs 的 tagged enum，step 为 snake_case 变体名，
+//  且每个 step 的适用前态由后端 quality_8d_service.rs 规定）
 const STAGE_EDGES: Record<
   string,
   {

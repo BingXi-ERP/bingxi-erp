@@ -4,31 +4,31 @@
 //
 // 本链证明什么（覆盖此前"能进页面即绿"的权限域）：
 //   1) RBAC 按 URL 段推导的权限键真实生效：权限键 = /api/v1/erp/{seg3}/{seg4} 消歧后的资源键
-//      （middleware/permission.rs:267-300 extract_resource_info：seg3='crm'、seg4='leads' 不构成
-//      双层模块前缀（path_utils.rs:113-132 is_nested_module_prefix 未登记 crm/leads），故走
-//      resolve_module_prefixed_resource('crm','leads')（path_utils.rs:135-182，:166 消歧分支）
-//      ⇒ 运行时权威键是 **`crm-leads`**，与注册表同名（init_service.rs:143 PERMISSION_RESOURCES）；
+//      （middleware/permission.rs extract_resource_info：seg3='crm'、seg4='leads' 不构成
+//      双层模块前缀（path_utils.rs is_nested_module_prefix 未登记 crm/leads），故走
+//      resolve_module_prefixed_resource('crm','leads')（path_utils.rs，:166 消歧分支）
+//      ⇒ 运行时权威键是 **`crm-leads`**，与注册表同名（init_service.rs PERMISSION_RESOURCES）；
 //      action=method_to_action :325-327）。授未登记的 'leads' 假键不会命中任何派生键（授码端点
-//      不按注册表校验 resource_type，role_permission_service.rs:472-487 直插 ⇒ 授权行成死码）。
+//      不按注册表校验 resource_type，role_permission_service.rs 直插 ⇒ 授权行成死码）。
 //      新角色零授权 → 一切业务端点 403（check_permission :532 起查 role_permission 表，
 //      admin 短路 :496）；仅授 `crm-leads` 后 /crm/leads 通、/departments 仍 403——
 //      逐资源粒度，不是"非黑即白"。
 //   2) 行级数据范围 SELF 真实过滤行：新角色默认 data_scope=self
-//      （services/role_permission_service.rs:184-185；词表 all/dept/self，
-//      utils/data_scope.rs:28-35），列表按 owner_id 过滤
-//      （services/crm/lead.rs:141-151 → utils/data_scope.rs:106-109），
+//      （services/role_permission_service.rs；词表 all/dept/self，
+//      utils/data_scope.rs），列表按 owner_id 过滤
+//      （services/crm/lead.rs → utils/data_scope.rs），
 //      他人行在列表中真实不可见（不是"前端没渲染"）。
 //   3) 详情/改/删的 IDOR 防护：get/update/delete lead 均先以数据范围校验归属
-//      （handlers/crm_handler.rs:299-301/:346-348/:361-363 → lead.rs:358-367
-//      check_resource_owner(data_scope.rs:149-171)），越权 403 且**被拒资源零漂移**。
+//      （handlers/crm_handler.rs/:346-348/:361-363 → lead.rs
+//      check_resource_owner(data_scope.rs)），越权 403 且**被拒资源零漂移**。
 //   4) 越权 403 文案永久脱敏：PermissionDenied → code=FORBIDDEN
-//      （utils/error.rs:707-745，public_message 固定文案 :763-780）——本链只断 status+code，
+//      （utils/error.rs，public_message 固定文案 :763-780）——本链只断 status+code，
 //      不断原因文案（用户硬令）。
-//   5) 数据权限配置端点契约：scope_type 白名单（handlers/data_permission_handler.rs:143-146，
+//   5) 数据权限配置端点契约：scope_type 白名单（handlers/data_permission_handler.rs，
 //      取值 ALL/DEPT/DEPT_AND_BELOW/SELF/CUSTOM）越界 400 VALIDATION；非 admin 写配置 403
 //      （require_admin_role :22-32）；配置 hidden_fields 后 U 的线索列表行**真的不含该键**
-//      （crm_handler.rs:58-73 filter_fields_batch），而默认分支是脱敏非删除
-//      （P1-08-5，crm_handler.rs:75-101 + utils/field_mask.rs mask_phone）。
+//      （crm_handler.rs filter_fields_batch），而默认分支是脱敏非删除
+//      （P1-08-5，crm_handler.rs + utils/field_mask.rs mask_phone）。
 //   6) 客户收货地址出参的 PII 形态与客户域同一真源
 //      （services/crm/cust.rs::mask_customer_pii_defaults，经
 //      handlers/customer_address_handler.rs 的出参转换接入）：非 admin 会话 contact_phone
@@ -38,8 +38,8 @@
 // CI 测不到（显式声明）：
 //   - role.data_scope 的 DEPT_AND_BELOW：该取值无对应应用执行器；29-08 只覆盖 dept；
 //   - RLS 策略层（PostgreSQL app.user_id 会话变量）与应用层过滤的双保险一致性——需 DBA 侧验证；
-//   - 权限缓存跨实例失效（Redis pub/sub，permission.rs:400-461）单实例 CI 下不可测；
-//   - print/export 角色黑名单（permission.rs:463-478）与字段级写权限（field-permissions）。
+//   - 权限缓存跨实例失效（Redis pub/sub，permission.rs）单实例 CI 下不可测；
+//   - print/export 角色黑名单（permission.rs）与字段级写权限（field-permissions）。
 import { test, expect, type Page } from '../diagnose-fixture';
 import { applyAuthMocks } from '../smoke/_helpers';
 import {
@@ -65,7 +65,7 @@ test.afterEach(async ({ page }) => {
   CLEANUP.length = 0;
 });
 
-/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（FORBIDDEN 登记依据 utils/error.rs:709 CODE_FORBIDDEN） */
+/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（FORBIDDEN 登记依据 utils/error.rs CODE_FORBIDDEN） */
 const ERR_FORBIDDEN = APP_ERROR_CODES.FORBIDDEN;
 
 function requireNum(v: unknown, label: string): number {
@@ -95,7 +95,7 @@ async function seedRoleAndUser(
   const ts = Date.now().toString().slice(-6);
   const role = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/roles', {
     name: `E2F29角色${ts}${tag}`,
-    // 角色编码：小写字母/数字/下划线 3-50（role_permission_service.rs:151-158）
+    // 角色编码：小写字母/数字/下划线 3-50（role_permission_service.rs）
     code: `e2f29_${tag.toLowerCase()}_${ts}`,
   });
   const roleId = requireNum(role.id, '建角色');
@@ -180,7 +180,7 @@ test.describe('29 权限键与数据范围契约链', () => {
     let session: IsolatedAuthedSession | undefined;
     try {
       session = await loginInIsolatedContext(browser, username, password);
-      // 未登记的权限键：读列表被拒（permission.rs:524 check_permission 无 role_permission 行）
+      // 未登记的权限键：读列表被拒（permission.rs check_permission 无 role_permission 行）
       const deniedList = await apiCallExpectFail(
         session.page,
         'GET',
@@ -213,7 +213,7 @@ test.describe('29 权限键与数据范围契约链', () => {
 
       // 授权生效：U 可读列表（200）
       const beforeCreate = await listLeadsRaw(session.page);
-      // SELF 行过滤（data_scope.rs:106-109 + lead.rs:141-151）：admin 归属的行对 U 不可见
+      // SELF 行过滤（data_scope.rs + lead.rs）：admin 归属的行对 U 不可见
       expect(
         beforeCreate.some(l => Number(l.id) === adminLeadId),
         `SELF 范围用户不应看到 admin 归属线索 ${adminLeadId}，实际列表=${JSON.stringify(
@@ -221,9 +221,9 @@ test.describe('29 权限键与数据范围契约链', () => {
         ).slice(0, 300)}`
       ).toBe(false);
 
-      // U 自建线索（create 已授权；owner 落 U 自己，lead.rs:53）
+      // U 自建线索（create 已授权；owner 落 U 自己，lead.rs）
       // 注：crm_lead 的联系方式列名是 mobile_phone/email，P1-08-5 默认脱敏分支实际命中的是
-      // email（mask）与 address（remove）（crm_handler.rs:86-98 逐键取 contact_phone/email）
+      // email（mask）与 address（remove）（crm_handler.rs 逐键取 contact_phone/email）
       const own = await apiCallRaw<Record<string, unknown>>(session.page, 'POST', '/crm/leads', {
         company_name: `E2F29U线索${Date.now().toString().slice(-6)}`,
         contact_name: '归属人乙',
@@ -238,8 +238,8 @@ test.describe('29 权限键与数据范围契约链', () => {
       const ownRow = afterCreate.find(l => Number(l.id) === ownId);
       expect(ownRow, 'U 应看到自己归属的线索（SELF 不误伤本人）').toBeTruthy();
       expect(Number(ownRow!.owner_id), '行 owner_id=U 用户 id').toBe(userId);
-      // 默认脱敏分支（无 data_permission 配置且非 admin：crm_handler.rs:75-101）——
-      // email 被打码（field_mask.rs:16-25 首字母+***@域），address 键被移除；
+      // 默认脱敏分支（无 data_permission 配置且非 admin：crm_handler.rs）——
+      // email 被打码（field_mask.rs 首字母+***@域），address 键被移除；
       // 而不是"行没返回"
       expect(
         typeof ownRow!.email === 'string' &&
@@ -281,7 +281,7 @@ test.describe('29 权限键与数据范围契约链', () => {
     try {
       session = await loginInIsolatedContext(browser, username, password);
 
-      // 中间件放行（已授权）但数据范围拒绝（lead.rs:358-367 check_resource_owner）→ 403
+      // 中间件放行（已授权）但数据范围拒绝（lead.rs check_resource_owner）→ 403
       const deniedGet = await apiCallExpectFail(session.page, 'GET', `/crm/leads/${adminLeadId}`);
       expectForbidden(deniedGet, `SELF 用户 GET 他人线索详情`);
       const deniedPut = await apiCallExpectFail(session.page, 'PUT', `/crm/leads/${adminLeadId}`, {
@@ -330,7 +330,7 @@ test.describe('29 权限键与数据范围契约链', () => {
     await grantPermission(page, roleId, 'crm-leads', 'read');
     await grantPermission(page, roleId, 'crm-leads', 'create');
 
-    // 非法 scope_type → 400 VALIDATION（data_permission_handler.rs:143-146 白名单）
+    // 非法 scope_type → 400 VALIDATION（data_permission_handler.rs 白名单）
     const badScope = await apiCallExpectFail(page, 'POST', '/data-permissions', {
       role_id: roleId,
       resource_type: 'crm_lead',
@@ -343,7 +343,7 @@ test.describe('29 权限键与数据范围契约链', () => {
     try {
       session = await loginInIsolatedContext(browser, username, password);
       // U 写数据权限 → 403（未登记 data-permissions 键，中间件先行拒绝；handler 内还有
-      // require_admin_role 二次防线 data_permission_handler.rs:22-32）
+      // require_admin_role 二次防线 data_permission_handler.rs）
       const deniedWrite = await apiCallExpectFail(session.page, 'POST', '/data-permissions', {
         role_id: roleId,
         resource_type: 'crm_lead',
@@ -367,7 +367,7 @@ test.describe('29 权限键与数据范围契约链', () => {
       ).toBe(true);
 
       // admin 配置 hidden_fields=["email"]（POST /data-permissions，
-      // DataPermissionService 落库；读取应用点 crm_handler.rs:58-73）
+      // DataPermissionService 落库；读取应用点 crm_handler.rs）
       const cfg = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/data-permissions', {
         role_id: roleId,
         resource_type: 'crm_lead',

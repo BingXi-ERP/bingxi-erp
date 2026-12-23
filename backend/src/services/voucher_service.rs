@@ -1,4 +1,4 @@
-//! 凭证管理 Service（facade，批次 488 D10-2a 拆分）
+//! 凭证管理 Service（facade， D10-2a 拆分）
 //!
 //! 本文件为 facade 入口，仅保留 `VoucherService` struct + `new` 构造函数 + DTOs + 类型定义 + 单元测试。
 //! 业务实现已按职责拆分到 `voucher_ops/` 子模块（与 `voucher_service` 同为 `crate::services` 下兄弟模块）：
@@ -32,7 +32,7 @@ use std::sync::Arc;
 use crate::models::{voucher, voucher_item};
 use rust_decimal::Decimal;
 
-// 批次 102 v6 P3-1 修复：状态字符串常量化，引用 crate::models::status::voucher
+//  v6 P3-1 修复：状态字符串常量化，引用 crate::models::status::voucher
 
 /// 创建凭证请求
 #[derive(Debug, Clone)]
@@ -110,7 +110,7 @@ impl VoucherService {
     }
 }
 
-/// 凭证类型定义（v11 批次 155 P2-C：静态配置化，避免 handler 硬编码）
+/// 凭证类型定义（  P2-C：静态配置化，避免 handler 硬编码）
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct VoucherTypeDefinition {
     pub code: &'static str,
@@ -124,7 +124,7 @@ impl VoucherTypeDefinition {
 }
 
 /// 凭证详情（包含分录）
-// v11 批次 148 P2-A：移除失效的 dead_code 标注（get_by_id 方法返回 VoucherDetail，被 voucher_handler::get_voucher 真实调用）
+//   P2-A：移除失效的 dead_code 标注（get_by_id 方法返回 VoucherDetail，被 voucher_handler::get_voucher 真实调用）
 #[derive(Debug, Clone)]
 pub struct VoucherDetail {
     pub voucher: voucher::Model,

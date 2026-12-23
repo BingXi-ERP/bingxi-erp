@@ -1,11 +1,11 @@
 //! 采购退货明细三维回读 + Decimal 字符串出参锁（本波契约：DTO 补 color/dye/batch 三维）
 //!
 //! 锁定的 file:line 契约：
-//! - `backend/src/services/purchase_return_service.rs:993-1015`（PurchaseReturnItemDto
+//! - `backend/src/services/purchase_return_service.rs`（PurchaseReturnItemDto
 //!   含 color_no/dye_lot_no/batch_no 非空 String 三维，"真实回读非兜底默认"）
-//! - `backend/src/services/purchase_return_service.rs:1019-1038`（list_items：全列 SELECT +
+//! - `backend/src/services/purchase_return_service.rs`（list_items：全列 SELECT +
 //!   column_as 别名 + into_model::<Dto> 单次 JOIN 富化，维度随实体列带出）
-//! - `backend/src/services/purchase_return_service.rs:962-991`（Create/UpdateReturnItemRequest
+//! - `backend/src/services/purchase_return_service.rs`（Create/UpdateReturnItemRequest
 //!   三维 Option；create_item L1093-1095 缺省落空串——不是伪造值而是 inventory_stock 归一口径）
 //! - rust_decimal serde 默认字符串出参（前端 `quantity_alt` 按 string 消费；历史 500
 //!   为 po_order_items.returned_quantity INT4-vs-Decimal 列型问题，属活库迁移断言，见下）
@@ -399,7 +399,7 @@ async fn seed_full_po_context(
 /// approve **不在本夹具内**：全链用例（四维唯一命中）必须在拿到返回值后显式 approve，
 /// 歧义用例（同四维多行）必须以 approve 为被断言的失败点——两者对 approve 的期望相反，
 /// 写死在夹具里必有一侧假绿。扣库存与 PO received_quantity 回写只发生在
-/// `purchase_return_service.rs:301-355` 的 approve 事务内。
+/// `purchase_return_service.rs` 的 approve 事务内。
 async fn run_return_approve(
     db: std::sync::Arc<sea_orm::DatabaseConnection>,
     supplier_id: i32,
@@ -469,7 +469,7 @@ async fn purchase_return_approve_deducts_stock_and_writes_back_po() {
         .expect("四维唯一命中的审批链应成功");
     // 状态门反向锁：approve 之后再 submit 必须被状态门拒绝。
     // 断契约层（HTTP 状态码 + 机器码），不锁 Rust 变体、不锁文案：
-    // BusinessError 与 BusinessErrorDisplayable 在 error.rs:361-362/796-797
+    // BusinessError 与 BusinessErrorDisplayable 在 error.rs/796-797
     // 同为 (400, "BUSINESS_ERROR")，变体只区分"文案是否已由构造点声明可外显"，
     // 属内部通道；文案原文按本仓永久脱敏裁定不得作为断言对象。
     let resubmit = svc.submit_return(ret_id, 100).await;
@@ -590,7 +590,7 @@ async fn purchase_return_approve_ambiguous_four_dim_stock_rejected() {
         .await
         .expect_err("同四维多行必须显式报错（不兜底、不任选）");
     // 契约层断言：机器码 + HTTP 码。不锁 Rust 变体（BusinessError 与
-    // BusinessErrorDisplayable 在 error.rs:796-797/361-362 同为 400 + BUSINESS_ERROR，
+    // BusinessErrorDisplayable 在 error.rs/361-362 同为 400 + BUSINESS_ERROR，
     // 变体只表示"文案是否由构造点声明可外显"，属内部通道），
     // 也不锁文案原文（本仓裁定：拒绝原因文案永久脱敏，不得作为断言对象）。
     assert_eq!(

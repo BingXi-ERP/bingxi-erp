@@ -1,9 +1,9 @@
 use crate::models::supplier_evaluation_indicator;
 use crate::models::supplier_evaluation_record;
-// 批次 212 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::utils::error::AppError;
-// 批次 258 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use chrono::{DateTime, Datelike, Utc};
 use rust_decimal::Decimal;
@@ -371,7 +371,7 @@ impl SupplierEvaluationService {
         page_size: u64,
     ) -> Result<(Vec<supplier_evaluation_indicator::Model>, u64), AppError> {
         info!("查询供应商评级列表，页码：{}，每页：{}", page, page_size);
-        // 批次 258 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = supplier_evaluation_indicator::Entity::find()
             .order_by(supplier_evaluation_indicator::Column::Id, Order::Desc)
             .paginate(&*self.db, page_size);
@@ -509,8 +509,8 @@ impl SupplierEvaluationService {
     /// 构造评估记录富化查询的基底：实体全列 + 三个 LEFT JOIN 名列（供应商名 / 指标名 / 评估人姓名）。
     ///
     /// `supplier_evaluation_record::Relation` 为空（无声明式关系），故对三张目标表各构造一次内联
-    /// RelationDef（范式同 po/order_ops/crud.rs:492 与 purchase_return_service.rs:554，
-    /// 及 inventory_count_service.rs:237 的 `belongs_to(...).from(...).to(...).into()`）。
+    /// RelationDef（范式同 po/order_ops/crud.rs 与 purchase_return_service.rs，
+    /// 及 inventory_count_service.rs 的 `belongs_to(...).from(...).to(...).into()`）。
     /// 均为多对一 JOIN，不倍增行，单次查询无 N+1。
     /// evaluator_id 为可空外键：sea-orm 2.0.2 的 RelationBuilder 无 from_nulls，普通 from +
     /// JoinType::LeftJoin 即满足语义（外键为 NULL 的行仍保留，对应名列取 NULL）。

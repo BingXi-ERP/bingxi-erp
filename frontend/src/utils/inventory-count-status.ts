@@ -3,8 +3,8 @@ import { logger } from '@/utils/logger';
 /**
  * 库存盘点单状态（inventory_counts.status）的单一映射源。
  *
- * 取值与后端 models/status/purchase_inventory.rs:82 `inventory_count` 常量逐字一致（全小写）：
- * 建单写 pending（inventory_count_service.rs:155）、提交审批写 in_review（:417，
+ * 取值与后端 models/status/purchase_inventory.rs `inventory_count` 常量逐字一致（全小写）：
+ * 建单写 pending（inventory_count_service.rs）、提交审批写 in_review（:417，
  * 语义是「实盘已录入、等待复核确认」）、复核通过写 completed（:524）、驳回退回 pending（:663）。
  * 词表里没有 in_progress：写它的前端门控（编辑/完成按钮、状态筛选、统计卡）恒不可达。
  *

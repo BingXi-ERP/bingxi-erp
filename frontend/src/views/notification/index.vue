@@ -305,7 +305,7 @@ const isPhone = computed(() => width.value < 768);
 const unreadCount = ref(0);
 const statusFilter = ref('');
 
-// 批次 275：接入 useTableApi，消除手写 notificationList/pagination/fetchNotifications 重复
+// ：接入 useTableApi，消除手写 notificationList/pagination/fetchNotifications 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: notificationList,
@@ -322,7 +322,7 @@ const {
   onError: () => ElMessage.error(t('notification.index.messageLoadListFailed')),
 });
 
-// 批次 275：同步筛选条件到 useTableApi.queryParams
+// ：同步筛选条件到 useTableApi.queryParams
 // statusFilter 变化时调用此函数（模板 @change="handleStatusFilterChange"）
 const handleStatusFilterChange = () => {
   setQueryParam('status', statusFilter.value || undefined);
@@ -369,7 +369,7 @@ const handleMarkRead = async (item: Notification) => {
     fetchNotifications();
     fetchUnreadCount();
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (e instanceof Error ? e.message : String(e)) || t('notification.index.messageOperationFailed')
     );
@@ -480,7 +480,7 @@ const handleMarkAllRead = async () => {
     fetchNotifications();
     fetchUnreadCount();
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (e instanceof Error ? e.message : String(e)) || t('notification.index.messageOperationFailed')
     );
@@ -506,7 +506,7 @@ const handleDelete = async (item: Notification) => {
     fetchNotifications();
     fetchUnreadCount();
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(e)) {
       ElMessage.error(
         (e instanceof Error ? e.message : String(e)) || t('notification.index.messageDeleteFailed')
@@ -518,7 +518,7 @@ const handleDelete = async (item: Notification) => {
 const hasLoaded = createLazyLoader();
 
 onMounted(() => {
-  // 批次 275：useTableApi 构造时自动初始加载通知列表，无需手动调用 fetchNotifications
+  // ：useTableApi 构造时自动初始加载通知列表，无需手动调用 fetchNotifications
   loadIfNot('unreadCount', fetchUnreadCount, hasLoaded);
 });
 

@@ -13,11 +13,11 @@ import { i18n } from '@/i18n';
 import { useCompanyProfile } from '@/composables/useCompanyProfile';
 
 /**
- * 路由元信息类型扩展（批次 3：前端路由 meta 补齐）
+ * 路由元信息类型扩展（：前端路由 meta 补齐）
  *
  * - icon：Element Plus 图标组件名（与 MainLayout 菜单 icon 对齐）
  * - permission：访问该路由所需权限码（格式 "{resource}:{action}"，如 "inventory:read"）
- *   批次 22 v5 P0-6 修复后为严格模式：admin 角色绕过；空权限码用户不再放行；支持 "*" 通配
+ *    v5 P0-6 修复后为严格模式：admin 角色绕过；空权限码用户不再放行；支持 "*" 通配
  * - hidden：是否在菜单中隐藏（子页面如 detail/edit/create 等设为 true）
  */
 declare module 'vue-router' {
@@ -803,7 +803,7 @@ const router = createRouter({
 let initStatus: boolean | null = null;
 
 /**
- * 批次 22 v5 P0-8 修复：checkInitStatus 错误时默认 false（保守）
+ *  v5 P0-8 修复：checkInitStatus 错误时默认 false（保守）
  *
  * 原实现 HTTP 错误或 catch 时默认 true，会导致后端 5xx/网络故障时
  * 守卫放行 /setup 检查，未初始化系统被误判为已初始化，跳过 setup 流程。
@@ -812,7 +812,7 @@ let initStatus: boolean | null = null;
  */
 async function checkInitStatus(): Promise<boolean> {
   if (initStatus !== null) return initStatus;
-  // 批次 22 v5 P0-8：默认 false（保守），仅明确成功才置 true
+  //  v5 P0-8：默认 false（保守），仅明确成功才置 true
   let result = false;
   // CI/E2E 16+ 分片并发时后端响应显著变慢：不设本地 abort 硬超时（3s 超时会
   // 把"慢"误判为"未初始化"→ 守卫跳 /setup → 页面白屏连锁失败），
@@ -835,11 +835,11 @@ async function checkInitStatus(): Promise<boolean> {
           result = !!data.initialized;
         }
       } else {
-        // 批次 22 v5 P0-8：HTTP 错误保持 false，记录日志
+        //  v5 P0-8：HTTP 错误保持 false，记录日志
         logger.error(`检查系统初始化状态失败：HTTP ${response.status}（attempt ${attempt + 1}/3）`);
       }
     } catch (error) {
-      // 批次 22 v5 P0-8：catch 时保持 false，记录日志
+      //  v5 P0-8：catch 时保持 false，记录日志
       logger.error(`检查系统初始化状态失败（attempt ${attempt + 1}/3）:`, error);
     }
   }
@@ -944,8 +944,8 @@ router.beforeEach(async (to, _from, next) => {
       return;
     }
 
-    // 批次 3：路由 meta.permission 权限码校验
-    // 批次 22 v5 P0-6 修复：移除"空权限放行"，空权限码用户应被拒绝（保守安全）
+    // ：路由 meta.permission 权限码校验
+    //  v5 P0-6 修复：移除"空权限放行"，空权限码用户应被拒绝（保守安全）
     // P2 1-12 修复：删除 role_name !== 'admin' 字符串硬编码绕过，
     // 改为后端为 system 角色注入 *:* 通配权限，统一走 hasRoutePermission 权限码校验
     // - 权限码匹配支持通配符（*:* 超级通配 / resource:* 资源通配）与 read/view 等价

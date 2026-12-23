@@ -1,6 +1,6 @@
 <!--
   MaterialShortageSeverityCard.vue - 缺料级别进度卡片（Critical / Severe / Warning）
-  拆分自 material-shortage/index.vue（P14 批 2 I-3 第 5 批）
+  拆分自 material-shortage/index.vue（P14 批 2 I-3 ）
   计数与占比都取自后端 ShortageSummary，级别取值见 @/constants/shortage
 -->
 <template>

@@ -1,6 +1,6 @@
 <!--
   ReturnsTable.vue - 销售退货列表表格
-  任务编号: P14 批 2 I-3 第 7 批
+  任务编号: P14 批 2 I-3 
   拆分原 sales-returns/index.vue 的列表表格部分
 -->
 <template>
@@ -109,7 +109,7 @@
         <el-button size="small" @click="emit('view', row)">{{
           t('salesReturns.table.buttonDetail')
         }}</el-button>
-        <!-- P2-17 修复（批次 86 v2 复审）：编辑按钮补齐 v-permission -->
+        <!-- P2-17 修复（ v2 复审）：编辑按钮补齐 v-permission -->
         <el-button
           v-permission="PERMISSIONS.SALES_RETURN_UPDATE"
           size="small"
@@ -160,7 +160,7 @@ import {
   salesReturnStatusLabelKey,
   salesReturnStatusTagType as getStatusType,
 } from '@/utils/sales-return-status';
-// Batch 462 P0-S24：引入权限码常量，与后端 sales-returns 资源对齐
+//  ：引入权限码常量，与后端 sales-returns 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
 
 const { t } = useI18n({ useScope: 'global' });

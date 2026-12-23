@@ -27,7 +27,7 @@ pub enum SeasonalError {
     Validation(String),
     #[error("数据库错误: {0}")]
     Database(#[from] sea_orm::DbErr),
-    /// 批次 263：接入 paginate_with_total（返回 AppError）所需的错误转换
+    /// ：接入 paginate_with_total（返回 AppError）所需的错误转换
     #[error("应用错误: {0}")]
     App(#[from] AppError),
 }
@@ -43,12 +43,12 @@ impl ColorPriceSeasonalService {
     }
 
     pub fn from_state(state: &crate::container::AppState) -> Self {
-        // 批次 95 CI 修复：复用 new 构造函数，消除 new 的 dead_code 警告
+        //  CI 修复：复用 new 构造函数，消除 new 的 dead_code 警告
         Self::new(state.db.clone())
     }
 
     /// 列表查询
-    /// 批次 263 修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。；paginate_with_total 内部已做 page.saturating_sub(1) 偏移，调用方不可再减 1。；补 page.clamp(1, 1000) 防 DoS（page_size 已有 clamp(1,100)）。
+    ///  修复：接入 paginate_with_total 工具函数，消除手写 num_items + fetch_page 重复。；paginate_with_total 内部已做 page.saturating_sub(1) 偏移，调用方不可再减 1。；补 page.clamp(1, 1000) 防 DoS（page_size 已有 clamp(1,100)）。
     pub async fn list(
         &self,
         query: &ListSeasonalRulesQuery,
@@ -166,7 +166,7 @@ impl ColorPriceSeasonalService {
     }
 
     /// 删除规则
-    // 批次 94 P2-5 修复：补 user_id 参数 + 使用 delete_with_audit_i64 记录审计日志
+    //  P2-5 修复：补 user_id 参数 + 使用 delete_with_audit_i64 记录审计日志
     // 原实现仅软删除（is_active=false）无审计日志，改为物理删除 + 审计日志，满足合规追溯要求
     pub async fn delete(&self, id: i64, user_id: i32) -> Result<(), AppError> {
         crate::services::audit_log_service::AuditLogService::delete_with_audit_i64::<RuleEntity, _>(

@@ -1,6 +1,6 @@
 //! 缸号状态流转规则 Service impl 子模块（dye_batch_state_machine_ops/state_rule）
 //!
-//! 批次 490 D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移
+//!  D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移
 //! DyeBatchStateRuleService 的 impl 块（7 个方法）。
 //! 包含方法：create / update / delete / get_by_id / check_transition
 //! / list_allowed_transitions / list。

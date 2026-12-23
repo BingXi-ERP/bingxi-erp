@@ -21,7 +21,7 @@ pub struct AuditLogQuery {
     pub table_name: Option<String>,
     pub action: Option<String>,
     pub user_id: Option<i32>,
-    // 批次 111 P1-10：start_date / end_date 接入 list_audit_logs 的 created_at 日期范围过滤
+    //  P1-10：start_date / end_date 接入 list_audit_logs 的 created_at 日期范围过滤
     pub start_date: Option<String>,
     pub end_date: Option<String>,
     pub page: Option<u64>,
@@ -42,7 +42,7 @@ pub struct AuditLogItem {
     pub resource_name: Option<String>,
     pub description: Option<String>,
     pub ip_address: Option<String>,
-    /// 批次 397 修复：改为 Option<String>，None 时序列化为 JSON null 而非空字符串
+    ///  修复：改为 Option<String>，None 时序列化为 JSON null 而非空字符串
     pub created_at: Option<String>,
 }
 
@@ -61,7 +61,7 @@ pub async fn list_audit_logs(
     _auth: AuthContext,
     Query(query): Query<AuditLogQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 
     use crate::models::audit_log;
@@ -80,7 +80,7 @@ pub async fn list_audit_logs(
         query_builder = query_builder.filter(audit_log::Column::UserId.eq(user_id));
     }
 
-    // 批次 111 P1-10：接入 start_date / end_date 日期范围过滤（基于 created_at 列）
+    //  P1-10：接入 start_date / end_date 日期范围过滤（基于 created_at 列）
     // 支持 ISO 8601 日期或日期时间字符串（如 "2026-07-01" 或 "2026-07-01T00:00:00Z"）
     if let Some(start) = &query.start_date {
         if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(start) {
@@ -107,7 +107,7 @@ pub async fn list_audit_logs(
         .paginate(state.db.as_ref(), page_size);
 
     let total = paginator.num_items().await?;
-    // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+    //  P2-A 修复（v5 复审）：page clamp 防 DoS
     let logs = paginator
         .fetch_page(page.clamp(1, 1000).saturating_sub(1))
         .await?;

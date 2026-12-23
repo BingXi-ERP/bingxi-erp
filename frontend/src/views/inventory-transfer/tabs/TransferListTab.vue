@@ -97,7 +97,7 @@
           <el-button @click="handleReset">{{
             t('inventoryTransfer.transferList.button.reset')
           }}</el-button>
-          <!-- P2-10 修复（批次 82 v1 复审）：补齐 v-permission 按钮权限 -->
+          <!-- P2-10 修复（ v1 复审）：补齐 v-permission 按钮权限 -->
           <el-button
             v-permission="PERMISSIONS.TRANSFER_CREATE"
             type="primary"
@@ -293,7 +293,7 @@
         </el-table-column>
       </el-table>
 
-      <!-- 批次 391：分页由 useTableApi watch 自动加载，v-model 双向绑定 page/pageSize -->
+      <!-- ：分页由 useTableApi watch 自动加载，v-model 双向绑定 page/pageSize -->
       <div class="pagination-wrapper">
         <el-pagination
           v-model:current-page="page"
@@ -332,7 +332,7 @@ import {
 } from '@/utils/inventory-transfer-status';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 
-// 批次 34 v9 P1：接入 i18n，替换硬编码中文 ElMessage
+//  v9 P1：接入 i18n，替换硬编码中文 ElMessage
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
@@ -343,7 +343,7 @@ const emit = defineEmits<{
   delete: [row: InventoryTransferEntity];
 }>();
 
-// 批次 391：接入 useTableApi，统一分页规范（1-based），由 setup 自动加载 + watch page/pageSize 触发。
+// ：接入 useTableApi，统一分页规范（1-based），由 setup 自动加载 + watch page/pageSize 触发。
 // 后端 list_transfers 返回裸数组 ApiResponse<Vec<Value>>：useTableApi 把 res.data 数组挂到 payload.data，
 // 故显式钉住 listKey='data'，不依赖内部 list/items/data 探测（total 后端未返回，恒为 0）。
 const {

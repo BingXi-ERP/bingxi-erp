@@ -1,7 +1,7 @@
 //! 定制订单全流程跟踪 Handler
 //!
 //! 实现 13 个 HTTP 端点：CRUD + 流程推进 + 质检 + 售后
-//! 设计依据：docs/superpowers/specs/2026-06-16-custom-order-design.md §3.2
+//! 设计依据：.2
 //! 创建时间: 2026-06-17
 
 use axum::{

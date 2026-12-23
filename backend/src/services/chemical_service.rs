@@ -1,6 +1,6 @@
 //! 染化料主数据 Service（facade）
 //!
-//! v14 批次 429：染化料主数据完善
+//!  ：染化料主数据完善
 //! 依据：面料行业真实业务调研文档 §4.3 染化料管理 + §11.4 染化料主数据管理
 //! 真实业务流程：
 //!   染化料分类树（dye/auxiliary/chemical）→ 染化料主数据（GHS 危化品 + MSDS + 保质期 + 安全库存）
@@ -14,12 +14,12 @@
 //!
 //! 复用现有功能（§10.0.1）：
 //! - chemical_master 表：本批次新建（含 GHS 危化品标注 + MSDS 安全数据表）
-//! - suppliers 表：染化料供应商关联（批次 1 已建）
-//! - warehouses 表：批次存储仓库关联（批次 1 已建）
-//! - dye_batch 表：领用单关联染色缸号（批次 28 已建）
-//! - production_orders 表：领用单关联生产订单（批次 1 已建）
+//! - suppliers 表：染化料供应商关联（ 已建）
+//! - warehouses 表：批次存储仓库关联（ 已建）
+//! - dye_batch 表：领用单关联染色缸号（ 已建）
+//! - production_orders 表：领用单关联生产订单（ 已建）
 //!
-//! 批次 490 D10-3a 拆分：本文件作为 facade，保留纯函数 + Service struct + new 构造函数 + 测试。
+//!  D10-3a 拆分：本文件作为 facade，保留纯函数 + Service struct + new 构造函数 + 测试。
 //! 4 个 Service 的 impl 块迁移至 `chemical_ops` 子模块（master / category / lot / requisition）。
 //! DTO struct 迁移至 `chemical_ops::types`，本 facade 通过 `pub use` 二次 re-export 保持外部引用路径不变。
 

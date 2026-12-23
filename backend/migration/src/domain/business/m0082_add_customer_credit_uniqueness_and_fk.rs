@@ -7,8 +7,8 @@
 //!   ON DELETE 子句 = 默认 NO ACTION，与仓内既有 FK 如
 //!   `fk_sales_prices_customer` 同形）。
 //! - **调用方**：SeaORM migrator 链，注册在 `domain/business` 域 up 链尾、down 链首；
-//!   本表由本域 m0012 建（m0012_add_ap_ar_finance_analysis.rs:615），参照表
-//!   `customers` 由 system 域 m0001 建（system/m0001_initial_schema.rs:324，
+//!   本表由本域 m0012 建（m0012_add_ap_ar_finance_analysis.rs），参照表
+//!   `customers` 由 system 域 m0001 建（system/m0001_initial_schema.rs，
 //!   `"id" SERIAL PRIMARY KEY`），system 域先于 business 域执行，两者均早于本迁移。
 //! - **入参**：无（纯约束构建，不读取应用之外的数据）。
 //! - **传给谁**：唯一写入路径 `services/customer_credit_limit.rs::set_credit_rating`
@@ -35,7 +35,7 @@
 //! `customer_credit_ratings.customer_id` INTEGER NOT NULL（m0012:617），
 //! `customers.id` SERIAL/INTEGER（system m0001:325）；全仓 grep
 //! `ALTER COLUMN "customer_id" TYPE` 仅命中 custom_orders 加宽，未触及本表；
-//! 实体两侧同为 i32（models/customer_credit.rs:13、models/customer.rs:12），
+//! 实体两侧同为 i32（models/customer_credit.rs、models/customer.rs），
 //! 宽度一致，FK 可建，本迁移不设「暂缓列」。
 //!
 //! ## 存量安全性：fail-visible 守卫（禁止 UPDATE/DELETE 清洗、禁止静默 DROP）

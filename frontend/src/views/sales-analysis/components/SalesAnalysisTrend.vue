@@ -1,6 +1,6 @@
 <!--
   SalesAnalysisTrend.vue - 销售趋势折线图 + 销售构成饼图
-  拆分自 sales-analysis/index.vue（P14 批 2 I-3 第 6 批）
+  拆分自 sales-analysis/index.vue（P14 批 2 I-3 ）
   趋势折线消费后端按粒度分桶的时间序列（GET /crm/sales-analysis/trends，现算 sales_orders）
 -->
 <template>
@@ -75,7 +75,7 @@ const updateGranularity = (v: string | number | boolean | undefined) => {
   emit('update:granularity', hit);
 };
 
-// ECharts 实例 + 容器 ref（批次 95 P3-20 修复）
+// ECharts 实例 + 容器 ref（ P3-20 修复）
 const trendChartRef = ref<HTMLElement>();
 const pieChartRef = ref<HTMLElement>();
 let trendChart: ECharts | null = null;

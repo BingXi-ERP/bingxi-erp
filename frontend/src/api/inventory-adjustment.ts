@@ -3,7 +3,7 @@ import type { ApiResponse } from '@/types/api';
 
 /**
  * 库存调整单列表行出参：与后端
- * `backend/src/handlers/inventory_adjustment_handler.rs:85 AdjustmentSummary` 逐字段对齐
+ * `backend/src/handlers/inventory_adjustment_handler.rs AdjustmentSummary` 逐字段对齐
  * （list_adjustments 在 :311 逐字段构造该结构，信封键是 `adjustments`，见 :76
  * `AdjustmentListResponse{adjustments,total,page,page_size}`）。
  *
@@ -15,29 +15,29 @@ export interface InventoryAdjustmentEntity {
   id: number;
   adjustment_no: string;
   warehouse_id: number;
-  /** increase / decrease（models/inventory_adjustment.rs:28 注释的取值域） */
+  /** increase / decrease（models/inventory_adjustment.rs 注释的取值域） */
   adjustment_type: string;
-  /** damage / sample / correction / other（models/inventory_adjustment.rs:31 注释的取值域） */
+  /** damage / sample / correction / other（models/inventory_adjustment.rs 注释的取值域） */
   reason_type: string;
-  /** 取值见 utils/inventory-adjustment-status（models/status/purchase_inventory.rs:124） */
+  /** 取值见 utils/inventory-adjustment-status（models/status/purchase_inventory.rs） */
   status: string;
   total_quantity: string;
   created_at: string;
   /**
    * 需后端补出参：`AdjustmentSummary` 未包含 `adjustment_date`
-   * （列存在：models/inventory_adjustment.rs:25，详情结构 AdjustmentResponse:49 有返回）。
+   * （列存在：models/inventory_adjustment.rs，详情结构 AdjustmentResponse:49 有返回）。
    */
   adjustment_date: string | null;
   /** 需后端补出参：`AdjustmentResponse:52` 有 reason_description，`AdjustmentSummary` 未包含 */
   reason_description: string | null;
   /** 需后端 JOIN：`inventory_adjustments.warehouse_id` → warehouses.name */
   warehouse_name: string | null;
-  /** 需后端 JOIN：`inventory_adjustments.created_by`（models/inventory_adjustment.rs:43）→ users.real_name */
+  /** 需后端 JOIN：`inventory_adjustments.created_by`（models/inventory_adjustment.rs）→ users.real_name */
   created_by_name: string | null;
 }
 
 /**
- * 调整明细行出参：与后端 `handlers/inventory_adjustment_handler.rs:62 AdjustmentItemResponse`
+ * 调整明细行出参：与后端 `handlers/inventory_adjustment_handler.rs AdjustmentItemResponse`
  * 逐字段对齐（id/stock_id/quantity/quantity_before/quantity_after/unit_cost/amount/notes）。
  * 明细只带 `stock_id`，产品主数据名称需后端 JOIN inventory_stocks → products。
  */
@@ -57,7 +57,7 @@ export interface AdjustmentItem {
 }
 
 /**
- * 建单入参：与后端 `handlers/inventory_adjustment_handler.rs:23 CreateAdjustmentRequestPayload`
+ * 建单入参：与后端 `handlers/inventory_adjustment_handler.rs CreateAdjustmentRequestPayload`
  * 对齐。`adjustment_date` 由 handler 用 `DateTime::parse_from_rfc3339` 口径的
  * `.parse::<DateTime<Utc>>()` 解析（:105），只接受 RFC3339；明细数量是字符串（:37）。
  * 单号由后端 `generate_adjustment_no()` 生成，前端不提交。
@@ -89,7 +89,7 @@ export interface UpdateInventoryAdjustmentPayload {
   notes?: string | null;
 }
 
-/** 明细行入参：与后端 `handlers/inventory_adjustment_handler.rs:35 AdjustmentItemPayload` 对齐 */
+/** 明细行入参：与后端 `handlers/inventory_adjustment_handler.rs AdjustmentItemPayload` 对齐 */
 export interface AdjustmentItemPayload {
   stock_id: number;
   quantity: string;
@@ -98,7 +98,7 @@ export interface AdjustmentItemPayload {
 }
 
 /**
- * 列表查询参数：与后端 `handlers/inventory_adjustment_handler.rs:330 ListAdjustmentsParams`
+ * 列表查询参数：与后端 `handlers/inventory_adjustment_handler.rs ListAdjustmentsParams`
  * 对齐——该结构当前只有 page/page_size，单号与状态筛选后端未接收（提交后被 serde 丢弃，
  * 即筛选恒返回全量）。见交付报告「需要后端补入参」。
  */

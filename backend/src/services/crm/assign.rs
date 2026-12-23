@@ -1,6 +1,6 @@
 //! CRM 分配服务（crm/assign）
 //!
-//! v10 P1 批次 140 修复：原模块为占位注释，根据规则 0（保留的功能扩展空间视为未实现功能）真实实现。
+//!  P1  修复：原模块为占位注释，根据规则 0（保留的功能扩展空间视为未实现功能）真实实现。
 //! 提供客户/线索的进阶分配能力：
 //! - 自动分配（轮询）：将未分配线索按 round-robin 策略均衡分配给销售团队
 //! - 转移分配：将线索从当前归属人转移给新归属人，记录转移原因（带审计）
@@ -16,7 +16,7 @@ use std::sync::Arc;
 use tracing::info;
 
 use crate::models::{crm_lead, user};
-// 批次 236 v13 P1-1：线索状态常量接入（规则 0）
+//   P1-1：线索状态常量接入（规则 0）
 use crate::models::status::crm_lead as lead_status;
 use crate::services::assignment_history_service::{
     AssignmentHistoryService, CreateAssignmentHistoryRequest,

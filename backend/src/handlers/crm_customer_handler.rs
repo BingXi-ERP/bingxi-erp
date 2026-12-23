@@ -29,11 +29,11 @@ pub struct CustomerQueryParams {
     pub page: Option<u64>,
     pub page_size: Option<u64>,
     pub status: Option<String>,
-    // 批次 111 P1-10：keyword 接入 LeadQuery 模糊搜索（移除 dead_code 标注）
+    //  P1-10：keyword 接入 LeadQuery 模糊搜索（移除 dead_code 标注）
     pub keyword: Option<String>,
 }
 
-/// P1-2h 修复（批次 81 v1 复审）：添加标签请求 DTO
+/// P1-2h 修复（ v1 复审）：添加标签请求 DTO
 /// 替代 add_tags 中的 Json<serde_json::Value>，提供强类型校验
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
@@ -43,8 +43,8 @@ pub struct AddTagsDto {
     pub tags: Vec<String>,
 }
 
-/// P1-2h 修复（批次 81 v1 复审）：创建标签请求 DTO
-/// 批次 122 v8 复审 P1 修复：增加 category 字段，真实持久化到 crm_tag 表
+/// P1-2h 修复（ v1 复审）：创建标签请求 DTO
+///  v8 复审 P1 修复：增加 category 字段，真实持久化到 crm_tag 表
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
 pub struct CreateTagDto {
@@ -81,7 +81,7 @@ pub struct CreateTagDto {
 ///    非 admin 恒定执行；
 /// 2. 再叠加权限行的 `filter_fields_batch`（allowed 白名单保留 / hidden 移除）。
 /// 之所以不能像线索域那样"配了权限行就只按配置处理"：`filter_fields`（
-/// `services/data_permission_service.rs:202-222`）只会**删键**、不会把值还原成原文，
+/// `services/data_permission_service.rs`）只会**删键**、不会把值还原成原文，
 /// 而本域改造前的读出口（`customer_handler.rs` 列表/详情）是**无条件掩码**的——
 /// 若走"配置即放行"，配了 `allowed_fields` 含 `contact_phone` 的非 admin 角色会从
 /// 掩码变原文，等于借本批"收敛唯一实现"顺手放松权限；同时增强入口（本文件读出口）
@@ -177,14 +177,14 @@ pub async fn list_customers(
         page: params.page,
         page_size: params.page_size,
         lead_status: params.status,
-        // 批次 111 P1-10：透传 keyword 到 LeadQuery，由 list_leads 服务执行模糊搜索
+        //  P1-10：透传 keyword 到 LeadQuery，由 list_leads 服务执行模糊搜索
         source: None,
         keyword: params.keyword,
-        // v11 批次 153 P2-A：industry 字段新增，此处不过滤
+        //   P2-A：industry 字段新增，此处不过滤
         industry: None,
     };
 
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
     // list_leads 的返回已是 serde_json::Value，直接取所有权（不做 to_value 序列化往返），
     // 其分页信封为 PaginatedResponse{items,total,page,page_size}（utils/response.rs）
@@ -203,7 +203,7 @@ pub async fn get_customer(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = CrmService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
     let lead = service.get_lead(id, Some(&data_scope_ctx)).await?;
     // 增强页详情与本页列表/更新/联系人同挂客户侧唯一实现（裁定口径见 list_customers
@@ -255,7 +255,7 @@ pub async fn update_customer(
 
     // 行级数据权限门（与其它写入口同判定源，非新增机制）：增强页 PUT 落的是 customers 表行，
     // 故先走本域既有 `get_customer(id, Some(&ctx))` 预检——customers 的归属列是
-    // **owner_id**（`migration/src/domain/rls_dept/mod.rs:74`「customers/crm_lead/
+    // **owner_id**（`migration/src/domain/rls_dept/mod.rs`「customers/crm_lead/
     // crm_opportunity 以 owner_id 为归属列，suppliers/sales_orders 以 created_by」），
     // dept=department_id，判定源与标准入口（`customer_handler.rs` 写出口）及
     // `utils/data_scope.rs::check_resource_owner` 逐字同源（同 `merge_leads`/
@@ -280,7 +280,7 @@ pub async fn update_customer(
     )
     .await?;
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     let customer = customer_service
         .update_customer(UpdateCustomerArgs {
             customer_id: id,
@@ -345,7 +345,7 @@ pub async fn delete_customer(
         "客户删除（增强入口，落线索行）",
     )
     .await?;
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     service.delete_lead(id, auth.user_id).await?;
     Ok(Json(ApiResponse::success(
         serde_json::json!({"deleted": true}),
@@ -359,7 +359,7 @@ pub async fn add_tags(
     Path(id): Path<i32>,
     Json(req): Json<AddTagsDto>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
-    // P1-2h 修复（批次 81 v1 复审）：强类型 DTO + validator 替代 Json<Value>
+    // P1-2h 修复（ v1 复审）：强类型 DTO + validator 替代 Json<Value>
     req.validate().map_err(AppError::from)?;
 
     let service = CrmService::new(state.db.clone());
@@ -384,7 +384,7 @@ pub async fn add_tags(
         ..Default::default()
     };
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     let lead = service.update_lead(id, update_req, auth.user_id).await?;
     // 出参形状是线索行（crm_lead::Model），写响应复用线索侧同一字段级权限唯一实现
     let mut value = serde_json::to_value(lead)?;
@@ -397,7 +397,7 @@ pub async fn add_tags(
     Ok(Json(ApiResponse::success(value)))
 }
 
-/// GET /api/v1/erp/crm/customers/:id/contacts - 获取联系人列表；批次 90b
+/// GET /api/v1/erp/crm/customers/:id/contacts - 获取联系人列表；b
 /// P2-12：原实现从 crm_lead 拼接 JSON 伪联系人，改为查 customer_contacts 表真实数据。
 pub async fn list_contacts(
     State(state): State<AppState>,
@@ -448,7 +448,7 @@ pub async fn create_contact(
     )))
 }
 
-/// PUT /api/v1/erp/crm/customers/:id/contacts/:contact_id - 更新联系人；批次 90b P2-12：实现联系人编辑功能。
+/// PUT /api/v1/erp/crm/customers/:id/contacts/:contact_id - 更新联系人；b P2-12：实现联系人编辑功能。
 #[axum::debug_handler]
 pub async fn update_contact(
     Path((_customer_id, contact_id)): Path<(i32, i32)>,
@@ -517,7 +517,7 @@ pub async fn delete_contact(
     )))
 }
 
-/// GET /api/v1/erp/crm/tags - 获取标签列表；批次 122 v8 复审 P1 修复：原返回硬编码 5 个标签，改为查 crm_tag 表真实数据。
+/// GET /api/v1/erp/crm/tags - 获取标签列表； v8 复审 P1 修复：原返回硬编码 5 个标签，改为查 crm_tag 表真实数据。
 pub async fn list_tags(
     State(state): State<AppState>,
     _auth: AuthContext,
@@ -526,7 +526,7 @@ pub async fn list_tags(
     Ok(Json(ApiResponse::success(tags)))
 }
 
-/// POST /api/v1/erp/crm/tags - 创建标签；批次 122 v8 复审 P1 修复：原 create_tag 仅用时间戳生成假 id
+/// POST /api/v1/erp/crm/tags - 创建标签； v8 复审 P1 修复：原 create_tag 仅用时间戳生成假 id
 /// 返回，不持久化。 现真实 INSERT 到 crm_tag 表，返回含 id/name/color/category/created_at 的完整记录。
 pub async fn create_tag(
     State(state): State<AppState>,
@@ -547,7 +547,7 @@ pub async fn create_tag(
     Ok(Json(ApiResponse::success_with_message(tag, "标签创建成功")))
 }
 
-/// DELETE /api/v1/erp/crm/tags/:id - 删除标签；批次 122 v8 复审 P1 修复：原 delete_tag 直接返回
+/// DELETE /api/v1/erp/crm/tags/:id - 删除标签； v8 复审 P1 修复：原 delete_tag 直接返回
 /// {"deleted": true} 空操作。 现真实 DELETE FROM crm_tag WHERE id = ?，标签不存在时返回 404。
 pub async fn delete_tag(
     State(state): State<AppState>,

@@ -1,5 +1,5 @@
 // TwoFactorSetup 业务流程 composable
-// 拆分自 security/TwoFactorSetup.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 security/TwoFactorSetup.vue（P14 批 2 I-3 ）
 // 业务领域：双因素认证（启动设置 / 上下步 / 复制密钥 / 验证并启用 / 生成恢复码 / 复制恢复码 / 完成）
 // 注：Step 3 验证流程中通过 TwoFactorStep3 的 ref 调其 validate() 获取 token
 // 行为完全保持一致（仅结构重构）
@@ -17,7 +17,7 @@ export interface TwoFactorStep3Instance {
   clearError: () => void;
 }
 
-/** v11 批次 172 P2-1 修复：定义 TFA 主状态接口，替代 tfa: any */
+/**   P2-1 修复：定义 TFA 主状态接口，替代 tfa: any */
 export interface TfaState {
   currentStep: number;
   setupLoading: boolean;
@@ -94,7 +94,7 @@ export const useTfaProc = () => {
       const res = await enableTotp(token);
       if (res.code === 200 || res.code === 0) {
         ElMessage.success(res.message || msg.translate('tfaEnabledSuccess'));
-        // 批次 94 P2-12 修复：原客户端生成占位恢复码（Math.random 非密码学安全且服务端无记录），
+        //  P2-12 修复：原客户端生成占位恢复码（Math.random 非密码学安全且服务端无记录），
         // 改为调用服务端 API 获取恢复码（服务端使用密码学安全随机源生成并存储哈希）
         try {
           const codesRes = await generateRecoveryCodes();
@@ -120,7 +120,7 @@ export const useTfaProc = () => {
         }
       }
     } catch (error: unknown) {
-      // v11 批次 172 P2-1 修复：catch (error: any) 改为 unknown + 类型守卫
+      //   P2-1 修复：catch (error: any) 改为 unknown + 类型守卫
       logger.error('验证 TOTP 失败:', error);
       const errMsg = error instanceof Error ? error.message : String(error);
       if (tfaStep3Ref && typeof tfaStep3Ref.setError === 'function') {

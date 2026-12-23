@@ -350,7 +350,7 @@ async fn seed_base(db: &Arc<sea_orm::DatabaseConnection>) {
         abnormal_loss_amount: Set(Decimal::ZERO),
         total_cost: Set(Decimal::ZERO),
         unit_cost: Set(Decimal::ZERO),
-        // 收回资格门（services/outsourcing_ops/order.rs:48）：仅 issued/processing 可收回
+        // 收回资格门（services/outsourcing_ops/order.rs）：仅 issued/processing 可收回
         status: Set(outsourcing_order_status::PROCESSING.to_string()),
         is_deleted: Set(false),
         created_at: Set(now().into()),
@@ -927,7 +927,7 @@ async fn receipt_measured_values_land_on_piece_and_enable_label() {
     let receipt_id = created["id"].as_i64().expect("创建响应应回收回单 id") as i32;
 
     // 出参契约锁（前端回读口的真实形状）：收回单端点直接序列化 outsourcing_receipt::Model
-    // （handlers/outsourcing_handler.rs:303-310 返回类型直书 Model，无 rename ⇒ 键=列名 snake_case）。
+    // （handlers/outsourcing_handler.rs 返回类型直书 Model，无 rename ⇒ 键=列名 snake_case）。
     // 三键必须存在且等于提交值：缺键会被前端 `?? / ||` 兜底掩盖成"已实测"，与标签 fail-closed 口径分裂。
     let created_obj = created.as_object().expect("收回单出参应是对象");
     for key in ["weight", "width", "gram_weight"] {
@@ -2160,8 +2160,8 @@ async fn pieces_list_returns_measured_columns_and_barcode() {
     let miss_obj = miss.as_object().expect("条目应是对象");
     // 缺值考察对象仅为三实测列（本例种子有意缺 width/gram_weight/weight）；
     // barcode **不在**本清单：生产全部产匹路径都按"由 piece_no 派生"落库
-    // （piece_domain_service.rs:186/:657、fabric_inspection_service.rs:688、
-    // piece_split_handler.rs:229），本文件 seed_parent:428 同口径写入 ⇒ 它恒非 null，
+    // （piece_domain_service.rs/:657、fabric_inspection_service.rs、
+    // piece_split_handler.rs），本文件 seed_parent:428 同口径写入 ⇒ 它恒非 null，
     // 旧断言循环把它列进"缺值必须回 null"是测试自身矛盾（CI 族F 实得
     // barcode="OS220-L111" 判红）。双向覆盖：这里改钉"键存在 + 等于生产派生值"。
     for key in ["weight", "width", "gram_weight"] {

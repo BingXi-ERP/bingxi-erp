@@ -26,8 +26,8 @@ pub struct ArReportQuery {
 
 /// 获取统计报表
 /// GET /api/v1/erp/ar/reports/statistics
-// 批次 94 P2-7 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
-// 批次 248 v14 中风险修复：接入 CacheService 缓存报表结果
+//  P2-7 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//   中风险修复：接入 CacheService 缓存报表结果
 pub async fn get_statistics_report(
     auth: AuthContext,
     State(state): State<AppState>,
@@ -62,8 +62,8 @@ pub async fn get_statistics_report(
 
 /// 获取日报表
 /// GET /api/v1/erp/ar/reports/daily
-// 批次 94 P2-7 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
-// 批次 248 v14 中风险修复：接入 CacheService 缓存报表结果
+//  P2-7 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//   中风险修复：接入 CacheService 缓存报表结果
 pub async fn get_daily_report(
     auth: AuthContext,
     State(state): State<AppState>,
@@ -98,8 +98,8 @@ pub async fn get_daily_report(
 
 /// 获取月报表
 /// GET /api/v1/erp/ar/reports/monthly
-// 批次 94 P2-7 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
-// 批次 248 v14 中风险修复：接入 CacheService 缓存报表结果
+//  P2-7 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//   中风险修复：接入 CacheService 缓存报表结果
 pub async fn get_monthly_report(
     auth: AuthContext,
     State(state): State<AppState>,
@@ -134,8 +134,8 @@ pub async fn get_monthly_report(
 
 /// 获取账龄报表
 /// GET /api/v1/erp/ar/reports/aging
-// 批次 94 P2-7 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
-// 批次 248 v14 中风险修复：接入 CacheService 缓存报表结果
+//  P2-7 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//   中风险修复：接入 CacheService 缓存报表结果
 pub async fn get_aging_report(
     auth: AuthContext,
     State(state): State<AppState>,

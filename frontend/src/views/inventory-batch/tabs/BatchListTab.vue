@@ -55,7 +55,7 @@
           </el-form-item>
         </el-form>
         <div class="actions">
-          <!-- P2-10 修复（批次 82 v1 复审）：补齐 v-permission 按钮权限 -->
+          <!-- P2-10 修复（ v1 复审）：补齐 v-permission 按钮权限 -->
           <el-button v-permission="PERMISSIONS.BATCH_CREATE" type="primary" @click="handleCreate">{{
             t('inventoryBatch.batchListTab.buttonCreate')
           }}</el-button>
@@ -282,7 +282,7 @@
       />
     </el-card>
 
-    <!-- 批次 157b P1-1 修复：批次调拨对话框 -->
+    <!-- b P1-1 修复：批次调拨对话框 -->
     <el-dialog
       v-model="transferDialogVisible"
       :title="t('inventoryBatch.batchListTab.titleTransfer')"
@@ -404,7 +404,7 @@ function gradeTagType(grade: string | null | undefined): StockGradeTagType {
   return type ?? 'danger';
 }
 
-// 批次 276：接入 useTableApi，消除手写 batchList/loading/pagination/fetchBatches 重复
+// ：接入 useTableApi，消除手写 batchList/loading/pagination/fetchBatches 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: batchList,
@@ -423,7 +423,7 @@ const {
     ),
 });
 
-// 批次 276：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 const syncQueryParams = () => {
   // 参数名必须与后端 BatchListQuery 一致（snake_case），此前发 batchNo/colorNo 后端收不到
   setQueryParam('batch_no', queryParams.batchNo || undefined);
@@ -455,7 +455,7 @@ const handleCreate = () => emit('openForm', null);
 const handleView = (row: InventoryBatch) => emit('openForm', row);
 const handleEdit = (row: InventoryBatch) => emit('openForm', row);
 
-// 批次 157b P1-1 修复：批次调拨接入 transferBatch API
+// b P1-1 修复：批次调拨接入 transferBatch API
 const transferDialogVisible = ref(false);
 const transferSubmitting = ref(false);
 const transferFormRef = ref<FormInstance>();

@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS "product_color_prices" (
 
 CREATE INDEX IF NOT EXISTS "idx_color_prices_product_color" ON "product_color_prices"("product_id", "color_id");
 
--- omni_audit_logs 签名列迁移（P0 8-2 批次 53）
+-- omni_audit_logs 签名列迁移（P0 8-2 ）
 -- 创建时间: 2026-07-01
 -- 关联修复: 八维度审计 P0 8-2 — 审计日志签名计算后丢弃，无防篡改
 --
@@ -166,7 +166,7 @@ ALTER TABLE "omni_audit_logs" ADD COLUMN IF NOT EXISTS "signature" VARCHAR(128);
 
 COMMENT ON COLUMN "omni_audit_logs"."signature" IS 'HMAC-SHA256 防篡改签名（trace_id|event_type|action|payload）';
 
--- custom_orders 备注列迁移（批次 88 PH-1）
+-- custom_orders 备注列迁移（ PH-1）
 -- 创建时间: 2026-07-03
 -- 关联修复: 占位符 PH-1 — DTO 有 notes 字段但 service 层 `let _ = v;` 丢弃
 --
@@ -185,7 +185,7 @@ BEGIN
     END IF;
 END $$;
 
--- fixed_asset_disposals 处置损益列迁移（批次 88 PH-3）
+-- fixed_asset_disposals 处置损益列迁移（ PH-3）
 -- 创建时间: 2026-07-03
 -- 关联修复: 占位符 PH-3 — service 计算后 `let _disposal_gain_loss = ...` 丢弃
 --
@@ -196,7 +196,7 @@ END $$;
 ALTER TABLE "fixed_asset_disposals" ADD COLUMN IF NOT EXISTS "gain_loss" DECIMAL(15, 2);
 COMMENT ON COLUMN "fixed_asset_disposals"."gain_loss" IS '处置损益 = disposal_amount - 处置时账面净值（正数为收益，负数为损失，批次 88 PH-3 占位符实现）';
 
--- 固定资产折旧期间记录表迁移（批次 88 PH-2）
+-- 固定资产折旧期间记录表迁移（ PH-2）
 -- 创建时间: 2026-07-03
 -- 关联修复: 占位符 PH-2 — service `period` 参数仅写日志，未按期间记录折旧
 --
@@ -231,7 +231,7 @@ COMMENT ON COLUMN "fixed_asset_depreciation_records"."net_value_before" IS '本�
 COMMENT ON COLUMN "fixed_asset_depreciation_records"."net_value_after" IS '本期后账面净值';
 COMMENT ON COLUMN "fixed_asset_depreciation_records"."depreciation_method" IS '折旧方法（如 straight_line）';
 
--- 客户联系人表迁移（批次 90b P2-12）
+-- 客户联系人表迁移（b P2-12）
 -- 创建时间: 2026-07-03
 -- 关联修复: 前端 crm/detail.vue "新增联系人功能待实现" 占位符实现
 --
@@ -269,7 +269,7 @@ COMMENT ON COLUMN "customer_contacts"."is_primary" IS '是否主要联系人（�
 COMMENT ON COLUMN "customer_contacts"."remarks" IS '备注';
 COMMENT ON COLUMN "customer_contacts"."created_by" IS '创建人（关联 users.id）';
 
--- API 端点管理表（批次 91 P0-1）
+-- API 端点管理表（ P0-1）
 -- 管理 API 网关暴露的端点元数据，支持 CRUD 操作
 CREATE TABLE IF NOT EXISTS "api_endpoints" (
     "id" SERIAL PRIMARY KEY,
@@ -299,7 +299,7 @@ CREATE INDEX IF NOT EXISTS "idx_api_endpoints_module" ON "api_endpoints"("module
 -- 按状态索引，便于筛选启用的端点
 CREATE INDEX IF NOT EXISTS "idx_api_endpoints_status" ON "api_endpoints"("status");
 
--- 批次 92 P3-12/P3-13：fixed_asset_depreciation_records 外键策略 + 冗余索引清理
+--  P3-12/P3-13：fixed_asset_depreciation_records 外键策略 + 冗余索引清理
 -- 创建时间: 2026-07-03
 -- 关联修复:
 --   P3-12：外键 ON DELETE RESTRICT —— 禁止连带删除资产时静默删除折旧记录（保留审计完整性）
@@ -326,12 +326,12 @@ END $$;
 -- 3. 删除冗余单列索引（已被 UNIQUE(asset_id, period) 最左前缀覆盖）
 DROP INDEX IF EXISTS "idx_fa_depreciation_records_asset";
 
--- ar_reconciliations 备注列迁移（批次 109 P1-1）
+-- ar_reconciliations 备注列迁移（ P1-1）
 -- 创建时间: 2026-07-04
 -- 关联修复: v7 复审 P1-1 — DTO/Request 中 notes 字段已对外暴露但未持久化
---   - CreateReconciliationRequest.notes（services/ar/mod.rs:45）
---   - UpdateReconciliationRequest.notes（services/ar/mod.rs:57）
---   - GenerateReconciliationRequest.notes（services/ar/mod.rs:152）
+--   - CreateReconciliationRequest.notes（services/ar/mod.rs）
+--   - UpdateReconciliationRequest.notes（services/ar/mod.rs）
+--   - GenerateReconciliationRequest.notes（services/ar/mod.rs）
 --
 -- 向 ar_reconciliations 表添加 notes 列（TEXT，可选），存储对账单备注。
 -- 使用 ADD COLUMN IF NOT EXISTS 防止迁移重入。
@@ -339,7 +339,7 @@ DROP INDEX IF EXISTS "idx_fa_depreciation_records_asset";
 ALTER TABLE "ar_reconciliations" ADD COLUMN IF NOT EXISTS "notes" TEXT;
 COMMENT ON COLUMN "ar_reconciliations"."notes" IS '对账单备注（批次 109 P1-1 修复：原 DTO 有字段但未持久化）';
 
--- 批次 112 P1-9：api_keys 表添加 created_by 列
+--  P1-9：api_keys 表添加 created_by 列
 -- 原 api_keys 表无 created_by 列，list/get 历史密钥无法回溯创建者，handler 传 0 占位。
 -- 现新增 created_by 列（可空，兼容历史数据），由 create_api_key / regenerate_api_key 注入真实 user_id。
 
@@ -350,7 +350,7 @@ COMMENT ON COLUMN "api_keys"."created_by" IS 'API 密钥创建者用户 ID（批
 -- 创建外键索引便于按创建者查询
 CREATE INDEX IF NOT EXISTS "idx_api_keys_created_by" ON "api_keys" ("created_by");
 
--- 批次 122 v8 复审 P1 修复：CRM 标签字典表
+--  v8 复审 P1 修复：CRM 标签字典表
 -- 原 crm_customer_handler list_tags 返回硬编码 5 个标签，create_tag/delete_tag 为空操作假实现。
 -- 现新增 crm_tag 表存储标签字典（id/name/color/category/created_at），handler 真实接入。
 -- 保留 crm_lead.tags TEXT[] 数组字段向后兼容（add_tags handler 仍覆盖式更新该数组）。

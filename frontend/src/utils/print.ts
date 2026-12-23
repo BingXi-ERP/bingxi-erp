@@ -575,7 +575,7 @@ export function printSingleDocument<T extends Record<string, unknown>>(options: 
  * - `>` → `&gt;`
  * - `&` → `&amp;`
  * - `"` → `&quot;`
- * - `'` → `&#39;`
+ * - `'` → `&;`
  *
  * 不防御：
  * - javascript: URL（document.write 不会执行跳转）

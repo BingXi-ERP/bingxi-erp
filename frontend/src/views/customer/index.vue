@@ -20,7 +20,7 @@
         </el-breadcrumb>
       </div>
       <div class="header-actions">
-        <!-- P2-10 修复（批次 82 v1 复审）：补齐 v-permission 按钮权限 -->
+        <!-- P2-10 修复（ v1 复审）：补齐 v-permission 按钮权限 -->
         <el-button
           v-permission="PERMISSIONS.CUSTOMER_CREATE"
           type="primary"
@@ -377,7 +377,7 @@ import { printData } from '@/utils/print';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { useTableApi } from '@/composables/useTableApi';
-// Batch 468 P0-S28：引入权限码常量，与后端 customers 资源对齐
+//  ：引入权限码常量，与后端 customers 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
 import { hasRoutePermission } from '@/router';
 import { useUserStore } from '@/store/user';
@@ -414,7 +414,7 @@ const queryParams = reactive({
   status: '',
 });
 
-// 批次 276：接入 useTableApi，消除手写 customers/total/loading/fetchData 重复
+// ：接入 useTableApi，消除手写 customers/total/loading/fetchData 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: customers,
@@ -435,7 +435,7 @@ const {
     ),
 });
 
-// 批次 276：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 const syncQueryParams = () => {
   setQueryParam('keyword', queryParams.keyword || undefined);
   setQueryParam('customer_type', queryParams.customer_type || undefined);

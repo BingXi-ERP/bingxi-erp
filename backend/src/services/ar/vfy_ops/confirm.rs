@@ -1,6 +1,6 @@
 //! 应收对账 - 客户确认/争议（ar/vfy_ops/confirm）
 //!
-//! 批次 490 D10-4b 拆分自原 `ar/vfy.rs` 的 `customer_confirm` / `customer_dispute` 方法。
+//!  D10-4b 拆分自原 `ar/vfy.rs` 的 `customer_confirm` / `customer_dispute` 方法。
 //! 职责：带状态机校验（lock_exclusive 串行化并发）的客户对账单确认与争议提交，
 //! 审计日志经 `AuditLogService::update_with_audit` 写入；另提供开票前置门
 //! `ensure_customer_statement_confirmed`（确认态由本模块写入，判定也归本模块，供开票各腿共用）。
@@ -24,7 +24,7 @@ use super::super::ArReconciliationService;
 
 impl ArReconciliationService {
     /// 客户确认对账单（带状态校验）
-    /// 批次 27 v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更；原实现完全无 txn 无 lock，两并发 customer_confirm 同时通过状态门后基于过期状态写入，；导致 confirmed_by/confirmed_at 被覆盖、审计日志完全丢失（未走 update_with_audit）。
+    ///  v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更；原实现完全无 txn 无 lock，两并发 customer_confirm 同时通过状态门后基于过期状态写入，；导致 confirmed_by/confirmed_at 被覆盖、审计日志完全丢失（未走 update_with_audit）。
     pub async fn customer_confirm(
         &self,
         id: i32,
@@ -66,7 +66,7 @@ impl ArReconciliationService {
     }
 
     /// 客户提出争议（带状态校验）
-    /// 批次 27 v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更；原实现完全无 txn 无 lock，两并发 customer_dispute 同时通过状态门后基于过期状态写入，；导致 dispute_reason 被覆盖、审计日志完全丢失（未走 update_with_audit）。
+    ///  v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更；原实现完全无 txn 无 lock，两并发 customer_dispute 同时通过状态门后基于过期状态写入，；导致 dispute_reason 被覆盖、审计日志完全丢失（未走 update_with_audit）。
     pub async fn customer_dispute(
         &self,
         id: i32,

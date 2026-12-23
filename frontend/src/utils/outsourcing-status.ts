@@ -6,8 +6,8 @@ import { logger } from '@/utils/logger';
  * 取值与后端 models/status/wage_energy_chemical_business.rs::outsourcing_order_status 逐字一致
  * （draft/issued/processing/received/settled/closed/cancelled，全小写下划线，7 态）。
  * 状态机为 draft→issued→processing→received→settled→closed，任意非 closed→cancelled（同文件
- * 文档注释）。其中 received 由收回单 confirm 落库（services/outsourcing_ops/receipt.rs:444），
- * 结算是 received→settled（services/outsourcing_ops/order.rs:451-458）。词表缺任一 token，
+ * 文档注释）。其中 received 由收回单 confirm 落库（services/outsourcing_ops/receipt.rs），
+ * 结算是 received→settled（services/outsourcing_ops/order.rs）。词表缺任一 token，
  * 该状态列就会直接显示原始英文（旧缺陷：漏 received），故列表门槛与标签文案均须取自本词表原值。
  */
 export const OUTSOURCING_ORDER_STATUS = {

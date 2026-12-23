@@ -4,7 +4,7 @@ import type { ApiResponse } from '@/types/api';
 /**
  * 坯布实体类型。
  *
- * 真相源 backend/src/models/greige_fabric.rs（SeaORM Model 原样 snake_case 序列化）。
+ * 真相源 backend/models/src/greige_fabric.rs（SeaORM Model 原样 snake_case 序列化）。
  * 字段与后端 Model 逐字段对齐，/greige-fabrics 页面的列表列 prop 一律绑定这些真实字段；
  * 后端多出的列（is_deleted/created_by/safety_stock 等）本页不消费，按需再补。
  */

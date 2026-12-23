@@ -249,11 +249,11 @@ fn test_record_business_operation_by_type() {
     assert_eq!(approve_order_count, 1);
 }
 
-// ===== 批次 106 P1-2 新增：BusinessMetrics 接入验证 =====
+// =====  P1-2 新增：BusinessMetrics 接入验证 =====
 
 #[test]
 fn test_business_metrics_integrated_into_metrics_service() {
-    // 批次 106 P1-2 修复：验证 BusinessMetrics 已接入 MetricsService，
+    //  P1-2 修复：验证 BusinessMetrics 已接入 MetricsService，
     // 通过同一 Registry 注册，/metrics 端点 gather 时自动包含 erp_* 指标
     let metrics_service = test_metrics_service();
 

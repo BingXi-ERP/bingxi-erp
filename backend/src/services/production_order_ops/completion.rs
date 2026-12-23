@@ -1,6 +1,6 @@
 //! 生产订单-完成与库存联动子模块（production_order_ops/completion）
 //!
-//! 批次 488 D10-2 拆分：从原 `production_order_service.rs` L626-1243 迁移。
+//!  D10-2 拆分：从原 `production_order_service.rs` L626-1243 迁移。
 //! 包含 20 个完成生产订单相关方法：
 //! - check_capacity_for_scheduling（`pub(crate)` &self，被 crud 子模块 update_status 跨 impl 块调用）
 //! - apply_status_update_with_audit（`pub(crate)` associated fn，被 crud 子模块 update_status 跨 impl 块调用）
@@ -48,7 +48,7 @@ use crate::services::production_order_service::ProductionOrderService;
 type YarnStockLocator = (i32, i32, String, String, String);
 
 impl ProductionOrderService {
-    /// 排产状态变更时进行产能负荷校验（批次 386 v13 复审 B-P2-5 修复：原 update_status 直接更新状态，；未校验工作中心产能负荷，导致超载工作中心仍可排产。）
+    /// 排产状态变更时进行产能负荷校验（  复审 B-P2-5 修复：原 update_status 直接更新状态，；未校验工作中心产能负荷，导致超载工作中心仍可排产。）
     pub(crate) async fn check_capacity_for_scheduling(
         &self,
         model: &ProductionOrderModel,
@@ -224,7 +224,7 @@ impl ProductionOrderService {
     }
 
     /// 完成生产订单（事务包裹状态变更 + 库存联动）
-    /// 批次 9（2026-06-28）：原 `update_status` 在 COMPLETED 时先提交状态变更，；然后调用库存联动；如果库存联动失败，状态已变更但库存未扣减导致账实不符。；改为：在事务内更新状态 + 调用库存联动，任一失败回滚全部。；同时给订单查询加 FOR UPDATE 行锁，防止并发完成同一订单。
+    /// （2026-06-28）：原 `update_status` 在 COMPLETED 时先提交状态变更，；然后调用库存联动；如果库存联动失败，状态已变更但库存未扣减导致账实不符。；改为：在事务内更新状态 + 调用库存联动，任一失败回滚全部。；同时给订单查询加 FOR UPDATE 行锁，防止并发完成同一订单。
     pub(crate) async fn complete_production_order(
         &self,
         id: i32,
@@ -611,7 +611,7 @@ impl ProductionOrderService {
     }
 
     /// P2 1-4 修复：增加成品库存（从 handle_production_completion_inventory_txn 抽取）
-    /// 查询成品产品信息（克重/幅宽），在默认仓库更新或创建库存记录，记录 PRODUCTION_OUTPUT 流水；批次 9（2026-06-28）：加 FOR UPDATE 行锁，防止并发入库丢失更新
+    /// 查询成品产品信息（克重/幅宽），在默认仓库更新或创建库存记录，记录 PRODUCTION_OUTPUT 流水；（2026-06-28）：加 FOR UPDATE 行锁，防止并发入库丢失更新
     async fn increase_finished_goods_txn(
         txn: &sea_orm::DatabaseTransaction,
         order: &ProductionOrderModel,
@@ -625,7 +625,7 @@ impl ProductionOrderService {
             .await?
             .ok_or_else(|| AppError::business(format!("产品ID {} 不存在", order.product_id)))?;
 
-        // 批次 9（2026-06-28）：加 FOR UPDATE 行锁，防止并发入库丢失更新
+        // （2026-06-28）：加 FOR UPDATE 行锁，防止并发入库丢失更新
         let existing_stock = InventoryStockEntity::find()
             .filter(crate::models::inventory_stock::Column::ProductId.eq(order.product_id))
             .filter(crate::models::inventory_stock::Column::WarehouseId.eq(default_warehouse.id))
@@ -728,7 +728,7 @@ impl ProductionOrderService {
             Decimal::ZERO
         };
 
-        // v14 批次 419 修复 F-P0-1：从订单获取缸号/色号/批号，替代原 "DEFAULT" 硬编码
+        //   修复 F-P0-1：从订单获取缸号/色号/批号，替代原 "DEFAULT" 硬编码
         let new_stock = InventoryStockService::create_stock_fabric_txn(
             txn,
             CreateStockFabricArgs {

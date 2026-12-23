@@ -151,7 +151,7 @@ function jsonBodyType(sig) {
 /// 不限形请求体：`Json<serde_json::Value>` / `OptionalJson<serde_json::Value>` 这类
 /// "后端收 JSON 但不声明字段集"的形态。泛型壳正则只认大写开头的类型名，小写路径
 /// `serde_json::Value` 会被漏掉，进而被误判成"后端无体提取器、前端载荷被整体忽略"
-/// 的失配（print_handler.rs:1521/:1561 实证）。这里显式识别它，交由下游按
+/// 的失配（print_handler.rs/:1561 实证）。这里显式识别它，交由下游按
 /// "字段不可静态解析"归盲区并留原因，不判负也不判通过。
 function untypedJsonBodyType(sig) {
   return /(?:\bJson|\bOptionalJson)\s*<\s*(?:std::)?(?:serde_json::)?Value\s*>/.test(sig || '')
@@ -246,7 +246,7 @@ function rustFieldsOf(typeName, structIndex) {
 
 // 剥 `//…` 行注释与 `/*…*/` 块注释（字符串字面量内的不误伤）。
 // 本判定 盲区 2：本仓大量形参注解后拖着一行 `// 后端 xxx_handler::yyy` 说明注释，
-// 类型文本被注释污染后走「未处理的类型写法」盲区（fund.ts:50、purchase-price.ts:73 实锤）；
+// 类型文本被注释污染后走「未处理的类型写法」盲区（fund.ts、purchase-price.ts 实锤）；
 // 更危险的是注释里含 `,`/`)` 会把参数表切歪，连累同一签名里其它可解析形参。
 function stripTsComments(s) {
   const out = [];
@@ -624,13 +624,13 @@ function compareKeys(feKeys, beFields) {
 
 // 后端 multipart 证据源（本仓实测全部形态，命中任一即认定端点只收 multipart/form-data）：
 //  (1) 参数签名提取器 `multipart: Multipart`/`MultipartForm`/`multipart::Form`
-//      （crm_handler.rs:558、import_export_handler.rs:705、product_handler.rs:694、
-//       system_update_handler.rs:187、user_handler.rs:224）；
+//      （crm_handler.rs、import_export_handler.rs、product_handler.rs、
+//       system_update_handler.rs、user_handler.rs）；
 //  (2) 签名收 `Request` + 函数体 `<Multipart as FromRequest<_>>::from_request(...)`
-//      （supplier_handler.rs:804/:814，手构造是为把拒绝收进 AppError 信封并覆写 body limit）；
+//      （supplier_handler.rs/:814，手构造是为把拒绝收进 AppError 信封并覆写 body limit）；
 //  (3) 函数体字段/文件读取 `.next_field()`/`.get_file()`（(1)(2) 的后果证据，兜底识别）；
-//  (4) 经辅助函数间接取 multipart：`extract_*_from_multipart(...)`（system_update_handler.rs:192→:212）。
-// 红线：只匹配类型位/调用位，不匹配裸词——supplier_handler.rs:822/826 的中文拒绝文案含
+//  (4) 经辅助函数间接取 multipart：`extract_*_from_multipart(...)`（system_update_handler.rs→:212）。
+// 红线：只匹配类型位/调用位，不匹配裸词——supplier_handler.rs/826 的中文拒绝文案含
 // "multipart" 字样，按词面判会把纯 Json 端点误判成 multipart。
 function detectBackendMultipart(sig, body) {
   const s = String(sig || '');
@@ -667,8 +667,8 @@ function readApiFileSrc(file) {
 // 前端实发载荷形态：multipart（FormData 实发）/ json（对象字面量、JSON.stringify、
 // 非 FormData 的具名实参）/ none（根本没发）/ unknown（静态判不出，调用方必须落盲区）。
 // 证据形态与本仓实测对齐：调用点内联 new FormData()；函数体窗口内 `const x = new FormData()`
-// （crm.ts:315、data-import.ts:101、product.ts:275、sku-mapping.ts:146、supplier.ts:320、
-//  user-profile.ts:58 全部是这一形态）；形参类型直接标注 FormData。
+// （crm.ts、data-import.ts、product.ts、sku-mapping.ts、supplier.ts、
+//  user-profile.ts 全部是这一形态）；形参类型直接标注 FormData。
 // 注意：判 json 不依赖 config 的 Content-Type 覆写——手标 multipart 头而载荷是对象，
 // 浏览器实际发出的仍是 JSON 文本（无 boundary），后端 multipart 解析照样失败，
 // 按载荷本体形态判失配才是对的，头覆写只能当旁证、不能当免检。
@@ -694,7 +694,7 @@ function fePayloadForm(fn, payloadExpr, readSrc = readApiFileSrc) {
   }
   // 非形参标识符：在其所属导出函数的体窗口内找 `const x = new FormData` 赋值。
   // 窗口按「函数名声明 → 配平闭括号」定位，不按行号猜——feFunctions 的 fn.line 在三条
-  // 解析趟里分别是声明行/调用行（实测 crm.ts:314 与 supplier.ts:322 分属不同趟），
+  // 解析趟里分别是声明行/调用行（实测 crm.ts 与 supplier.ts 分属不同趟），
   // 以行为窗会漏掉声明趟函数体内的赋值，把 FormData 实发误判成 unknown。
   const src = readSrc(fn.file);
   if (typeof src === 'string' && fn.name) {
@@ -1046,7 +1046,7 @@ function main() {
       if (isEmptyish) continue;
       // multipart/字节流端点的证据不一定落在参数位：本仓存在 `request: Request` +
       // 函数体内 `<Multipart as FromRequest<_>>::from_request(...)` 的形态
-      // （supplier_handler.rs:795/:805，为把"请求形态非法"的拒绝收进 AppError 信封、
+      // （supplier_handler.rs/:805，为把"请求形态非法"的拒绝收进 AppError 信封、
       // 并按全局同值覆写请求体上限）。原先只扫签名 ⇒ 该形态被误判成"前端载荷被整体忽略"
       // 的失配；现两侧都看，且把证据位置写进盲区条目，便于复核而非吞掉。
       const beMultipart = /MultipartForm|[Mm]ultipart|Bytes|Extension</.test(sym.sig || '')

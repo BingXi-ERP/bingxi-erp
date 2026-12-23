@@ -11,26 +11,26 @@
 // 禁依赖共享 seed 行。
 //
 // 契约真值源（逐字段核对，非猜键名）：
-//   PO 状态词表（大写）      backend/src/models/status/purchase_inventory.rs:13-32
+//   PO 状态词表（大写）      backend/models/src/status/purchase_inventory.rs
 //     （DRAFT/PENDING_APPROVAL/APPROVED/PARTIAL_RECEIVED/COMPLETED/REJECTED/CANCELLED/CLOSED/SUBMITTED）
 //   收货词表（大写）         同上 :35-42（DRAFT/CONFIRMED/COMPLETED；confirm 直达 COMPLETED，
-//     state.rs:53-59 build_completed_receipt_active_model）
-//   CreatePurchaseOrderRequest        services/po/mod.rs:33-91（items 必填≥1 行 :88-90）
-//   CreateOrderItemRequest            services/po/mod.rs:111-143（quantity_alt_ordered 辅量 :125）
-//   UpdatePurchaseOrderRequest        services/po/mod.rs:94-108（单层 Option 全键）
-//   收货确认三门           services/purchase_receipt_ops/state.rs:84-104（DRAFT 门 + 明细数门）
-//   订单进度回写           services/purchase_receipt_private.rs:164-197
+//     state.rs build_completed_receipt_active_model）
+//   CreatePurchaseOrderRequest        services/po/mod.rs（items 必填≥1 行 :88-90）
+//   CreateOrderItemRequest            services/po/mod.rs（quantity_alt_ordered 辅量 :125）
+//   UpdatePurchaseOrderRequest        services/po/mod.rs（单层 Option 全键）
+//   收货确认三门           services/purchase_receipt_ops/state.rs（DRAFT 门 + 明细数门）
+//   订单进度回写           services/purchase_receipt_private.rs
 //     （received_quantity/received_quantity_alt 累加；determine_order_receipt_status
 //      :172-196 → 全收 COMPLETED / 部分 PARTIAL_RECEIVED）
-//   批次四维门             services/purchase_receipt_private.rs:183-196 require_receipt_batch
+//   批次四维门             services/purchase_receipt_private.rs require_receipt_batch
 //     （空/空白批次整单业务拒，不落库存行）
-//   收货自动生成应付       services/ap_invoice_ops/receipt.rs:71-175
+//   收货自动生成应付       services/ap_invoice_ops/receipt.rs
 //     （source_type="PURCHASE_RECEIPT" :43，amount=receipt.total_amount :172，初始 DRAFT）
-//   AP 门与词表            services/ap_invoice_ops/crud.rs:112-118（update 仅 DRAFT）+
-//     models/status/general.rs:14-33/finance.rs:47-50（DRAFT/AUDITED/PARTIAL_PAID/PAID；
+//   AP 门与词表            services/ap_invoice_ops/crud.rs（update 仅 DRAFT）+
+//     models/status/general.rs/finance.rs（DRAFT/AUDITED/PARTIAL_PAID/PAID；
 //     付款申请 APPROVING/APPROVED/REJECTED）——与 fullflow/10-ap 同源
-//   付款申请 submit 需明细  services/ap_payment_request_service.rs:336-338（10-ap 头注释同源）
-//   付款金额取申请额       services/ap_payment_service.rs:752-766；确认 REGISTERED→CONFIRMED :223-226
+//   付款申请 submit 需明细  services/ap_payment_request_service.rs（10-ap 头注释同源）
+//   付款金额取申请额       services/ap_payment_service.rs；确认 REGISTERED→CONFIRMED :223-226
 // 诚实标注：PurchaseReceiveDialog 采集批次号 + 辅助数量（usePurchRcv buildReceiptPayload；
 //   e2e/purchase/03 头注释），色号/缸号/等级留默认——收货对话框**无法录入**完整四维，
 //   四维全量入库已由 purchase/13-01 以 API+UI 审核组合覆盖；本文件按对话框真实能力
@@ -41,7 +41,7 @@
 //   backend/src/routes/finance.rs::ap_payment_routes 只注册 GET/POST 集合口、GET/PUT 单体口与
 //   /confirm、/print、/schedule 三个动作口，既无 DELETE /ap/payments/{id}，也无 cancel/reject。
 //   该族唯一的状态推进腿 confirm 不可当清理用：它不是纯状态写，而是
-//   services/ap_payment_service.rs:208-226 的复合副作用面——同事务回写应付发票
+//   services/ap_payment_service.rs 的复合副作用面——同事务回写应付发票
 //   paid_amount（:213-214 update_invoices_paid_amount）、commit 后生成付款凭证
 //   （:219 generate_payment_voucher）、补发 PaymentCompleted 事件联动 PAID
 //   （:221）并做预算核销（:223 write_off_payment_budget）。拿它做清理会把这些跨域写入
@@ -114,7 +114,7 @@ function requireNum(v: unknown, label: string): number {
   return n;
 }
 
-/** GET /purchase/orders/{id} 详情（handler 内嵌 items，purchase_order_handler.rs:100-127） */
+/** GET /purchase/orders/{id} 详情（handler 内嵌 items，purchase_order_handler.rs） */
 interface PoLite {
   id: number;
   order_no: string;
@@ -122,7 +122,7 @@ interface PoLite {
 }
 
 /**
- * 全键建 PO（CreatePurchaseOrderRequest 全部可送键，services/po/mod.rs:33-91），
+ * 全键建 PO（CreatePurchaseOrderRequest 全部可送键，services/po/mod.rs），
  * 推进到目标状态并逐段回查后端状态字面量；不达预期立即抛错（禁兜底）。
  * 明细含 quantity_alt_ordered=200 辅量（缺陷①历史丢字段靶心）。
  */
@@ -179,7 +179,7 @@ async function seedPo(
     'DRAFT',
     'PO详情初始（PurchaseOrderDto order_status 经 serde rename 为 status，services/po/order.rs:38-39）'
   );
-  // 明细内嵌（purchase_order_handler.rs:100-127 单查挂 order_json["items"]）
+  // 明细内嵌（purchase_order_handler.rs 单查挂 order_json["items"]）
   const items = pickListArray<Record<string, unknown>>(
     { items: detail.items },
     'items',
@@ -270,8 +270,8 @@ async function receiveViaUI(
   await expect(receiveQtyInput).toHaveValue(String(Number(qty)));
   await dialog.locator('input[placeholder="请输入辅助数量，无辅量填0"]').first().fill(altQty);
   await dialog.locator('input[placeholder="收货批次号"]').first().fill(batchNo);
-  // 只绑 200：CSRF token 一次性消费下 UI「确定收货」首个 POST 可能 403（csrf.rs:110 consume
-  // + :216-224 轮换，前端 axios 用恢复头静默重放，request.ts:197-223）。不过滤状态码时
+  // 只绑 200：CSRF token 一次性消费下 UI「确定收货」首个 POST 可能 403（csrf.rs consume
+  // + :216-224 轮换，前端 axios 用恢复头静默重放，request.ts）。不过滤状态码时
   // waitForResponse 命中 data=null 的 403 中间态，"收货响应入库单 id"落空即真红假象
   //（同 purchase/11-03 族）；toast「收货成功」已先断，真被拒时本行与 toast 双判红，不放宽。
   const createdResp = page
@@ -406,7 +406,7 @@ test.describe('20 采购到付款全流程契约链', () => {
       '库存行等级默认值（receipt_item_stock_key 缺省一等品）'
     );
 
-    // ④采购发票＝入库确认自动生成应付（ap_invoice_ops/receipt.rs:71-175）
+    // ④采购发票＝入库确认自动生成应付（ap_invoice_ops/receipt.rs）
     const apList1 = pickListArray<Record<string, unknown>>(
       await apiCallRaw<Record<string, unknown>>(
         page,
@@ -602,7 +602,7 @@ test.describe('20 采购到付款全流程契约链', () => {
     expectKeyValue(rcpt, 'receipt_status', 'COMPLETED', '首次确认后');
     CLEANUP.push({ path: `/purchase/receipts/${rcptId}`, label: `purchase_receipt#${rcptId}` });
 
-    // 重复 confirm：DRAFT 门（state.rs:84-88 business → 脱敏站点只锁 code）
+    // 重复 confirm：DRAFT 门（state.rs business → 脱敏站点只锁 code）
     const dup = await apiCallExpectFail(page, 'POST', `/purchase/receipts/${rcptId}/confirm`);
     expect(dup.status, `重复确认应 400，实际=${dup.status} body=${JSON.stringify(dup)}`).toBe(400);
     expect(failureCode(dup), '重复确认机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -664,7 +664,7 @@ test.describe('20 采购到付款全流程契约链', () => {
     // seedInspectionPass 前置与 /confirm 断言。确认门是否与建单门冗余属后端契约范畴，
     // 本任务不改动后端，仅在此点明。
 
-    // 付款申请无明细 submit 被拒（ap_payment_request_service.rs:336-338，10-ap 头注释同源）
+    // 付款申请无明细 submit 被拒（ap_payment_request_service.rs，10-ap 头注释同源）
     const noItem = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/ap/payment-requests', {
       supplier_id: ctx.supplierId,
       request_date: new Date().toISOString().slice(0, 10),
@@ -705,7 +705,7 @@ test.describe('20 采购到付款全流程契约链', () => {
     const { id: poId } = await seedPo(page, 'DRAFT');
     const marker = genCode('F20U');
 
-    // UpdatePurchaseOrderRequest 全键（services/po/mod.rs:94-108，单层 Option：全送避免 None 语义歧义）
+    // UpdatePurchaseOrderRequest 全键（services/po/mod.rs，单层 Option：全送避免 None 语义歧义）
     await apiCall(page, 'PUT', `/purchase/orders/${poId}`, {
       supplier_id: getCtx().supplierId,
       order_date: new Date().toISOString().slice(0, 10),
@@ -730,7 +730,7 @@ test.describe('20 采购到付款全流程契约链', () => {
     expectKeyValue(detail, 'shipping_terms', 'CIF', 'PO 改后运输条款');
     expectKeyValue(detail, 'notes', `E2E-F20-UPD-${marker}`, 'PO 改后备注');
     // 缺陷①回归钉（本波源码修复后应为绿）：attachment_urls 创建/更新真实落库
-    // （purchase_order.rs:87 列；写入 services/po/order_ops/crud.rs:268 / :591-592），
+    // （purchase_order.rs 列；写入 services/po/order_ops/crud.rs / :591-592），
     // 出参 PurchaseOrderDto（services/po/order.rs）已补同名键（键名与模型列同源
     // snake_case，Entity::find() 全列 SELECT 按列名直映，无二次查询）。
     // 本断言再红即回归（DTO 丢键 ⇒ 再编辑附件显示不出来），禁止放宽为"键缺失容忍"。

@@ -1,6 +1,6 @@
 //! 业务消息常量模块
 //!
-//! 批次 404 新增：集中管理 handler 层常用的 CRUD 业务消息，避免跨文件硬编码
+//!  新增：集中管理 handler 层常用的 CRUD 业务消息，避免跨文件硬编码
 //! 导致的文案不一致问题（如"删除成功" vs "客户删除成功" vs "评估已删除"）。
 //!
 //! 使用方式：
@@ -23,7 +23,7 @@ pub mod biz_msg {
     pub const EXECUTE_OK: &str = "执行成功";
 }
 
-/// AppError 错误消息常量（V15 批次 07 P1-10：集中管理 error.rs 硬编码中文，use crate::utils::messages::err_msg 引用）
+/// AppError 错误消息常量（V15  P1-10：集中管理 error.rs 硬编码中文，use crate::utils::messages::err_msg 引用）
 pub mod err_msg {
     // === Display 前缀（write! 拼接 msg） ===
     pub const DB_ERROR_PREFIX: &str = "数据库错误：";

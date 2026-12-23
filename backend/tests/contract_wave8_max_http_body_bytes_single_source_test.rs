@@ -3,10 +3,10 @@
 //! 背景（源码侧 a7a139eb..ff76d9f5 批次落地）：全局 HTTP 请求体上限常量的正源从
 //! `bootstrap/middleware_bootstrap.rs` 迁到 `constants.rs`，bootstrap 侧改为
 //! `pub use crate::constants::MAX_HTTP_BODY_BYTES;` 再导出
-//! （`middleware_bootstrap.rs:33`）。迁移的原因是本仓存在 **lib/bin 双 crate 树**：
-//! `bootstrap` 模块只挂在 bin crate（`main.rs:1 mod bootstrap;`，`lib.rs` 无该模块），
+//! （`middleware_bootstrap.rs`）。迁移的原因是本仓存在 **lib/bin 双 crate 树**：
+//! `bootstrap` 模块只挂在 bin crate（`main.rs mod bootstrap;`，`lib.rs` 无该模块），
 //! lib（`bingxi_backend::`，即集成测试可见的 crate）取不到 bin 侧模块；而
-//! `src/constants.rs` 被两侧各自 `mod` 同一份源文件（`lib.rs:11` + `main.rs:5`），
+//! `src/constants.rs` 被两侧各自 `mod` 同一份源文件（`lib.rs` + `main.rs`），
 //! 所以"同一数值"的**唯一真源就是这一个文件**。
 //!
 //! 为什么本锁必须是"运行时数值断言 + 源码扫描"两段式（而不是简单的等值断言）：
@@ -15,7 +15,7 @@
 //! 若再导出被改回"在 bootstrap 里另落一份 `pub const MAX_HTTP_BODY_BYTES`"，
 //! 两侧仍然各自编译通过、编译器永远发现不了漂移——这正是本次迁移要消除的假同源形态，
 //! 只能用源码扫描锁把"再导出未断"钉死（与本仓既有源码扫描锁同范式，
-//! 先例：`contract_wave2_po_item_update_fields_test.rs:707` 的 include_str! 扫描）。
+//! 先例：`contract_wave2_po_item_update_fields_test.rs` 的 include_str! 扫描）。
 //!
 //! 这条锁能检出的退化（逐条对应断言）：
 //! 1. 有人改动数值（如 12MB→8MB/20MB）而不改口径 ⇒ 值断言红；
@@ -76,7 +76,7 @@ fn max_http_body_bytes_value_pinned_12mb_over_csv_10mb_plus_margin() {
 }
 
 /// ② 文档口径不脱钩：正源常量自己的 `///` 文档块必须同时携带"12 MB"数值口径与
-/// "CSV 导入 10MB"来源口径（`constants.rs:40` 现状）。注释被删/改成别的数值而代码没动，
+/// "CSV 导入 10MB"来源口径（`constants.rs` 现状）。注释被删/改成别的数值而代码没动，
 /// 或代码改了注释没跟——都在此红。
 #[test]
 fn max_http_body_bytes_doc_keeps_csv_10mb_plus_margin_calibration() {
@@ -94,7 +94,7 @@ fn max_http_body_bytes_doc_keeps_csv_10mb_plus_margin_calibration() {
 /// ③ 再导出未断：`middleware_bootstrap.rs` 必须以 `pub use crate::constants::...`
 /// 引用正源，且**不得**再落本地 `const MAX_HTTP_BODY_BYTES` 定义（第二正源回潮）。
 /// 同时钉全局层的引用点：`DefaultBodyLimit::max(MAX_HTTP_BODY_BYTES)` 仍在挂层处生效
-/// （`middleware_bootstrap.rs:154` 现状），防止层被删除或改引它值后本锁失明。
+/// （`middleware_bootstrap.rs` 现状），防止层被删除或改引它值后本锁失明。
 #[test]
 fn middleware_bootstrap_reexports_single_source_and_never_redefines_locally() {
     assert!(
@@ -122,7 +122,7 @@ fn middleware_bootstrap_reexports_single_source_and_never_redefines_locally() {
 }
 
 /// ④ handler 单点覆写同源：资质附件上传的 `DefaultBodyLimit::max(...).apply` 必须引用
-/// `crate::constants::MAX_HTTP_BODY_BYTES`（`supplier_handler.rs:804` 现状），不许写死
+/// `crate::constants::MAX_HTTP_BODY_BYTES`（`supplier_handler.rs` 现状），不许写死
 /// 字面量或改引它值——否则业务侧 5MB 显式校验的可达通道与全局层脱钩。
 #[test]
 fn supplier_handler_body_limit_override_references_same_constant() {

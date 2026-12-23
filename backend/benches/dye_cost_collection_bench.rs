@@ -1,4 +1,4 @@
-//! 染整成本归集性能基准测试（V15 Batch 487 P0-T07）
+//! 染整成本归集性能基准测试（V15  P0-T07）
 //!
 //! 基准对象：ProductionRecipeService::parse_liquor_ratio + calculate_amounts（纯函数）
 //! 业务场景：大货处方审核时，根据浴比 + 布重 + 浓度计算各染料/助剂用量并归集成本

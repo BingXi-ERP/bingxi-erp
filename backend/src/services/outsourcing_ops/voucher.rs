@@ -1,6 +1,6 @@
 //! 委外加工会计分录凭证 Service impl 子模块（outsourcing_ops/voucher）
 //!
-//! 批次 489 D10-2b 拆分：从原 `outsourcing_service.rs` L1549-1705 迁移。
+//!  D10-2b 拆分：从原 `outsourcing_service.rs` L1549-1705 迁移。
 //! 包含 OutsourcingVoucherService 的 8 个方法：
 //! - create / delete / post（CRUD + 过账）
 //! - get_by_id / get_by_no / list_by_order / list（查询）
@@ -103,7 +103,7 @@ impl OutsourcingVoucherService {
             .map_err(|e| {
                 // 竞态兜底（照 role_permission/chemical_ops「预校验 + 23505 归类」范式）：
                 // 上方凭证号查重通过后、INSERT 落库前，并发请求可能已插入同码凭证。
-                // 本表 voucher_no 当前仅 NOT NULL 无 DB UNIQUE（v15/mod.rs:1179，待
+                // 本表 voucher_no 当前仅 NOT NULL 无 DB UNIQUE（v15/mod.rs，待
                 // 数据库专家补全列唯一索引）；索引就位后此处将以 23505 显式拒绝——
                 // 单语句 INSERT 原子失败、不留半行，归类必须与预检同口径的业务拒绝，
                 // 禁止 map_err 自造 database() 把撞号拍平成 500 吞真因。

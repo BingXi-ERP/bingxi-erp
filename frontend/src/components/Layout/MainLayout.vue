@@ -213,7 +213,7 @@ import { ElDrawer, ElAside } from 'element-plus';
 import { ArrowDown, Expand, Sunny, Moon, Search, Flag } from '@element-plus/icons-vue';
 import { useUserStore } from '@/store/user';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
-// 批次 6 修复（2026-06-28）：MainLayout 菜单按 permission 过滤（审计 #8 完整修复）
+//  修复（2026-06-28）：MainLayout 菜单按 permission 过滤（审计  完整修复）
 // 复用 router 守卫同款宽松匹配函数，保证菜单可见性与路由可达性一致。
 import { hasRoutePermission } from '@/router';
 // V15 P1-20-2 响应式断点 composable（md 以下视为移动端，侧边栏抽屉化）
@@ -274,8 +274,8 @@ const cachedViewNames = computed<string[]>(() => [
   'FinanceOverview',
 ]);
 
-// 批次 6：用户权限与角色响应式派生
-// 批次 22 v5 P0-5：permissions 为 readonly string[]，computed 类型同步
+// ：用户权限与角色响应式派生
+//  v5 P0-5：permissions 为 readonly string[]，computed 类型同步
 const userPermissions = computed<readonly string[]>(() => userStore.userInfo?.permissions || []);
 // P2 1-12 修复：删除 isAdmin computed（role_name === 'admin' 硬编码），统一走 *:* 通配权限
 
@@ -442,9 +442,9 @@ onBeforeUnmount(() => {
 let androidBackDisposers: (() => void)[] = [];
 
 /**
- * 批次 6（2026-06-28）：菜单项可见性判定
+ * （2026-06-28）：菜单项可见性判定
  *
- * 批次 22 v5 P0-7 修复：与守卫 P0-6 严格化保持一致，移除"空权限放行"。
+ *  v5 P0-7 修复：与守卫 P0-6 严格化保持一致，移除"空权限放行"。
  * - admin 角色直接通过
  * - 路由 meta.permission 不存在 → 放行（菜单 path 未配置 permission）
  * - 通过 hasRoutePermission 匹配（支持通配符、read/view 等价）
@@ -491,7 +491,7 @@ function canAccessMenu(menuItemPath: string): boolean {
   // 通过 router.resolve 找到匹配的叶子路由 record
   const resolved = router.resolve(menuItemPath);
   const leafRecord = resolved.matched[resolved.matched.length - 1];
-  // P1 4-1 修复（批次 64）：路由不存在 → 保守隐藏（return false）
+  // P1 4-1 修复（）：路由不存在 → 保守隐藏（return false）
   // 原实现 return true，菜单 path 配置错误或路由未注册时放行，菜单可见性泄露
   if (!leafRecord) return false;
   // P0 4-2 修复：hidden 路由不在菜单显示（详情/编辑/创建等子页面）

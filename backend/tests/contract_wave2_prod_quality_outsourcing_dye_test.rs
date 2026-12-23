@@ -240,8 +240,8 @@ async fn live_db() -> DatabaseConnection {
 /// dye_recipe_reject 域随拒绝通道扩至五值，种子行取 draft 两版均满足；
 /// recipe_name/color_code 为建表即 NOT NULL，m0003:27-35）。
 async fn seed_dye_recipe(db: &DatabaseConnection, recipe_no: &str) -> dye_recipe::Model {
-    // created_at/updated_at 为 DateTimeWithTimeZone（models/dye_recipe.rs:42-43，
-    // = DateTime<FixedOffset>，仓内惯用 `Utc::now().into()`，同 import_export_handler.rs:811）
+    // created_at/updated_at 为 DateTimeWithTimeZone（models/dye_recipe.rs，
+    // = DateTime<FixedOffset>，仓内惯用 `Utc::now().into()`，同 import_export_handler.rs）
     let now: chrono::DateTime<chrono::FixedOffset> = chrono::Utc::now().into();
     let row = dye_recipe::ActiveModel {
         recipe_no: Set(recipe_no.to_string()),

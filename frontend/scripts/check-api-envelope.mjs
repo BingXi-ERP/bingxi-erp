@@ -756,7 +756,10 @@ function callReturnType(expr, body, ctx, depth) {
 // 记录每个 struct 的字段 (name -> type) 与其数组字段集合。
 function buildStructIndex() {
   const index = {}; // name -> { vecFields: [{name, elem}], allFields: [{name,type}] }
-  for (const f of collectRsFiles(join(BACKEND, 'src'))) {
+  for (const f of [
+    ...collectRsFiles(join(BACKEND, 'src')),
+    ...collectRsFiles(join(BACKEND, 'models', 'src')),
+  ]) {
     const src = readFileSync(f, 'utf-8');
     const re = /\bpub\s+struct\s+([A-Za-z_]\w*)(?:<[^{]*?>)?\s*\{/g;
     let m;
@@ -1762,7 +1765,7 @@ function splitTopLevelRust(s) {
 //  ① `'` 在 TS 里是字符串引号（Rust 里多半是生命周期），不能按生命周期规则只吃一个词；
 //  ② `=>`（箭头函数类型/箭头函数实参）里的 `>` 绝不能当闭合符：旧实现把它计入深度，
 //     `() => void` 之后深度变成 -1，同一参数表/实参表里其后的顶层逗号再也切不出来 ——
-//     实测 fund.ts:50 一类「形参注解带回调」的载荷恒判不出，且 `request.post(url,
+//     实测 fund.ts 一类「形参注解带回调」的载荷恒判不出，且 `request.post(url,
 //     items.map(i => i.id), { params })` 的第 3 个实参会被并进第 2 个（取错载荷位）；
 //  ③ 深度一律夹在 0 以上（打负 = 后面的逗号全切不出来，属静默漏判）。
 // 片段不 trim；尾部空片段丢弃（与 splitRustTopLevelArgs/splitTopLevelCommas 口径一致）。

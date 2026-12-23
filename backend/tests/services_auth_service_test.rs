@@ -201,7 +201,7 @@ fn test_token_claims_fields() {
 }
 
 // =================================================================
-// 安全漏洞 #9 修复：用户级 Token 吊销函数单元测试
+// 安全漏洞  修复：用户级 Token 吊销函数单元测试
 // =================================================================
 
 /// 测试 `revoke_user_jtis` 后旧 iat Token 被判定为已吊销
@@ -278,7 +278,7 @@ async fn test_unrevoke_user_clears_revocation() {
     );
 }
 
-/// v11 批次 145 P1-7：测试 cleanup_revoked_users 清理过期吊销记录
+///   P1-7：测试 cleanup_revoked_users 清理过期吊销记录
 /// 由于 REVOKED_USERS 是进程内全局表，测试通过手动注入"过期"记录验证清理逻辑。；过期记录（revoked_at < now - TTL）应被清理，未过期记录应保留。
 #[tokio::test]
 async fn test_cleanup_revoked_users_removes_expired() {
@@ -318,7 +318,7 @@ async fn test_cleanup_revoked_users_removes_expired() {
     );
 }
 
-/// v11 批次 145 P1-7：测试 cleanup_revoked_users 保留未过期记录
+///   P1-7：测试 cleanup_revoked_users 保留未过期记录
 #[tokio::test]
 async fn test_cleanup_revoked_users_keeps_valid() {
     let test_user_id: i32 = 9_999_005;
@@ -346,7 +346,7 @@ async fn test_cleanup_revoked_users_keeps_valid() {
 }
 
 // =================================================================
-// 安全漏洞 #1 修复：JTI 黑名单→Redis 单元测试
+// 安全漏洞  修复：JTI 黑名单→Redis 单元测试
 // =================================================================
 //
 // 注：测试运行环境未配置 JTI_REDIS_URL/REDIS_URL，自动回退到进程内 HashMap。
@@ -409,7 +409,7 @@ async fn test_cleanup_expired_jti_removes_expired_entries() {
     assert!(is_jti_revoked(&fresh_jti).await, "未过期 JTI 应保留");
 }
 
-// ---------- 异步密码函数（批次 392 补测） ----------
+// ---------- 异步密码函数（ 补测） ----------
 
 /// 测试异步哈希密码返回有效哈希（验证 hash_password_async 能正确哈希密码且结果以 argon2id 前缀开头）
 #[tokio::test]

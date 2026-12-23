@@ -259,7 +259,7 @@ import { ref, watch, nextTick, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElEmpty, ElPagination } from 'element-plus';
 import type { PurchaseOrder, PurchaseOrderQueryParams } from '@/api/purchase';
-// Batch 468 P0-S28：引入权限码常量，与后端 purchase-orders 资源对齐
+//  ：引入权限码常量，与后端 purchase-orders 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
 // 行内操作的状态门槛以后端真实词表值为比较对象：
 // 提交/修改在后端允许 DRAFT 与 REJECTED（po/contract.rs submit_order、

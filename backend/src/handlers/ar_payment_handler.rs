@@ -10,7 +10,7 @@ use validator::Validate;
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 
-// 批次 98 P2-B 修复（v5 复审）：本地 validate_amount_range 已抽取到 utils::validator 模块，
+//  P2-B 修复（v5 复审）：本地 validate_amount_range 已抽取到 utils::validator 模块，
 // 统一追加 round_dp(2) 精度校验。#[validate(custom)] 引用改为 crate::utils::validator::validate_amount_range。
 
 /// 收款查询参数
@@ -25,7 +25,7 @@ pub struct ArPaymentQuery {
 }
 
 /// 创建收款请求
-/// 批次 31 v7 P1-6 修复：添加 Validate + 字段验证
+///  v7 P1-6 修复：添加 Validate + 字段验证
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
 pub struct CreateArPaymentRequest {
@@ -136,9 +136,9 @@ pub async fn list_payments(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = crate::services::ar_service::ArService::new(state.db.clone());
 
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(10).clamp(1, 100);
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
 
     let (payments, total) = service
@@ -170,7 +170,7 @@ pub async fn get_payment(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = crate::services::ar_service::ArService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
 
     let payment = service.get_payment(id, Some(&data_scope_ctx)).await?;
@@ -189,7 +189,7 @@ pub async fn create_payment(
     payload.validate()?;
     let service = crate::services::ar_service::ArService::new(state.db.clone());
 
-    // 批次 329 v10 复审 P3 修复：使用参数对象替代多参数
+    //   复审 P3 修复：使用参数对象替代多参数
     let params = crate::services::ar_service::CreateArPaymentParams {
         customer_id: payload.customer_id,
         amount: payload.amount,
@@ -217,7 +217,7 @@ pub async fn update_payment(
     payload.validate()?;
     let service = crate::services::ar_service::ArService::new(state.db.clone());
 
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_payment + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_payment + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_payment(id, Some(&data_scope_ctx)).await?;
 
@@ -248,7 +248,7 @@ pub async fn confirm_payment(
     Ok(Json(ApiResponse::success(payment)))
 }
 
-/// 取消收款（批次 158 v11 真实接入）
+/// 取消收款（  真实接入）
 /// POST /api/v1/erp/ar/payments/:id/cancel
 pub async fn cancel_payment(
     auth: AuthContext,

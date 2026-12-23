@@ -34,7 +34,7 @@ pub fn customers() -> Router<AppState> {
         .route("/customers", get(customer_handler::list_customers))
         .route("/customers", post(customer_handler::create_customer))
         .route("/customers/select", get(customer_handler::list_customers))
-        // V15 P0-S12 + P0-S15 新增（Batch 474）：客户列表带水印导出
+        // V15  +  新增（）：客户列表带水印导出
         // 路由顺序：静态路径 /customers/export 必须在 /customers/:id 之前注册，
         // 避免 axum 把 "export" 当作 :id 参数匹配（axum matchit 静态优先，但仍按注册顺序保险）
         .route(
@@ -244,7 +244,7 @@ pub fn crm_customers() -> Router<AppState> {
             post(crm_customer_handler::attach_customer_tag)
                 .delete(crm_customer_handler::detach_customer_tag),
         )
-        // 批次 90b P2-12：联系人 CRUD（GET 既有，新增 POST/PUT/DELETE）
+        // b P2-12：联系人 CRUD（GET 既有，新增 POST/PUT/DELETE）
         .route(
             "/customers/{id}/contacts",
             get(crm_customer_handler::list_contacts).post(crm_customer_handler::create_contact),
@@ -284,7 +284,7 @@ pub fn crm_pool() -> Router<AppState> {
             "/pool/{customer_id}/claim",
             post(crm_pool_handler::claim_specific),
         )
-        // V15 P0-S08 修复：公海规则 CRUD（保护期/领取上限/最大持有数）
+        // V15  修复：公海规则 CRUD（保护期/领取上限/最大持有数）
         .route(
             "/pool/rules",
             get(crm_pool_handler::list_pool_rules).post(crm_pool_handler::create_pool_rule),
@@ -296,7 +296,7 @@ pub fn crm_pool() -> Router<AppState> {
         )
 }
 
-/// V15 P0-S08 修复：客户转移审批路由（/transfer-approvals，多级审批流）
+/// V15  修复：客户转移审批路由（/transfer-approvals，多级审批流）
 /// 流程：申请→经理审批（普通客户完成）/→总监审批（大客户二次）→可取消
 pub fn crm_transfer_approvals() -> Router<AppState> {
     Router::new()
@@ -339,7 +339,7 @@ pub fn crm_assignments() -> Router<AppState> {
             "/assignments/history",
             get(crm_assignment_handler::list_assignment_history),
         )
-        // v10 P1 批次 140：assign 模块"保留扩展空间"功能真实接入
+        //  P1 ：assign 模块"保留扩展空间"功能真实接入
         .route(
             "/assignments/auto-assign",
             post(crm_assignment_handler::auto_assign),
@@ -385,12 +385,12 @@ fn crm_lead_routes() -> Router<AppState> {
             post(crate::handlers::crm_handler::create_lead)
                 .get(crate::handlers::crm_handler::list_leads),
         )
-        // v11 批次 141：导出线索为 xlsx（注册在 /:id 之前避免路径参数匹配）
+        //  ：导出线索为 xlsx（注册在 /:id 之前避免路径参数匹配）
         .route(
             "/leads/export",
             get(crate::handlers::crm_handler::export_leads),
         )
-        // v11 批次 157d-4：批量导入线索（xlsx），注册在 /:id 之前避免路径参数匹配
+        //  d-4：批量导入线索（xlsx），注册在 /:id 之前避免路径参数匹配
         .route(
             "/leads/import",
             post(crate::handlers::crm_handler::import_leads),
@@ -478,7 +478,7 @@ fn crm_opportunity_routes() -> Router<AppState> {
             post(crate::handlers::crm_handler::create_opportunity)
                 .get(crate::handlers::crm_handler::list_opportunities),
         )
-        // v11 批次 141：导出商机为 xlsx（注册在 /:id 之前避免路径参数匹配）
+        //  ：导出商机为 xlsx（注册在 /:id 之前避免路径参数匹配）
         .route(
             "/opportunities/export",
             get(crate::handlers::crm_handler::export_opportunities),
@@ -493,7 +493,7 @@ fn crm_opportunity_routes() -> Router<AppState> {
             "/opportunities/{id}/convert",
             post(crate::handlers::crm_handler::convert_opportunity_to_order),
         )
-        // V15 P0-B09（Batch 482）：商机关单（输单流程），必须填写流失原因
+        // V15 P0-B09（）：商机关单（输单流程），必须填写流失原因
         .route(
             "/opportunities/{id}/close-lost",
             post(crate::handlers::crm_handler::close_opportunity_as_lost),
@@ -619,7 +619,7 @@ pub fn routes() -> Router<AppState> {
         .merge(crm_customers())
         .merge(crm_tags())
         .merge(crm_pool())
-        // V15 P0-S08 修复：客户转移审批流
+        // V15  修复：客户转移审批流
         .merge(crm_transfer_approvals())
         .merge(crm_assignments())
         .merge(crm_sales_users())

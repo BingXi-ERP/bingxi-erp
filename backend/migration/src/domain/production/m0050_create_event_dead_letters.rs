@@ -1,6 +1,6 @@
 use sea_orm_migration::prelude::*;
 
-// B-P1-7 修复（批次 384 v13 复审）：事件死信队列表
+// B-P1-7 修复（  复审）：事件死信队列表
 // 事件处理失败超过最大重试次数后，将事件 payload 持久化到此表，供人工排查或补偿处理。
 
 #[derive(DeriveMigrationName)]

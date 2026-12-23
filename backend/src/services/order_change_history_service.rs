@@ -14,7 +14,7 @@ pub struct OrderChangeHistoryService {
     db: Arc<DatabaseConnection>,
 }
 
-/// 订单变更历史记录参数对象（批次 332 v10 复审 P3 修复：引入参数对象消除 record_change 的 too_many_arguments 警告。；聚合订单变更所需的全部字段，避免函数签名携带 9 个参数。）
+/// 订单变更历史记录参数对象（  复审 P3 修复：引入参数对象消除 record_change 的 too_many_arguments 警告。；聚合订单变更所需的全部字段，避免函数签名携带 9 个参数。）
 #[derive(Debug, Clone)]
 #[allow(dead_code, reason = "预留：订单变更历史记录，待接入")]
 pub struct OrderChangeRecord {
@@ -43,7 +43,7 @@ impl OrderChangeHistoryService {
         Self { db }
     }
 
-    /// 记录订单变更历史（批次 332 v10 复审 P3 修复：签名从 9 参数改为单一参数对象 `OrderChangeRecord`，；消除 `clippy::too_many_arguments` 警告。）
+    /// 记录订单变更历史（  复审 P3 修复：签名从 9 参数改为单一参数对象 `OrderChangeRecord`，；消除 `clippy::too_many_arguments` 警告。）
     pub async fn record_change(&self, record: OrderChangeRecord) -> Result<(), AppError> {
         let history = sales_order_change_history::ActiveModel {
             order_id: ActiveValue::Set(record.order_id),
@@ -99,7 +99,7 @@ impl OrderChangeHistoryService {
         order_id: i32,
         changed_by: i32,
     ) -> Result<(), AppError> {
-        // 批次 332 v10 复审 P3 修复：使用 OrderChangeRecord 参数对象替代多参数
+        //   复审 P3 修复：使用 OrderChangeRecord 参数对象替代多参数
         let record = OrderChangeRecord {
             order_id,
             change_type: "CREATE".to_string(),

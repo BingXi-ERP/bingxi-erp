@@ -1,6 +1,6 @@
 //! 应收账款-收款管理子模块（ar_ops/collection）
 //!
-//! 批次 488 D10-1 拆分：从原 `ar_service.rs` L112-751 迁移。
+//!  D10-1 拆分：从原 `ar_service.rs` L112-751 迁移。
 //! 包含收款管理方法：
 //! - list_payments / get_payment / create_payment（公开 API）
 //! - validate_payment_amount / check_payment_period_locked / load_customer_for_payment
@@ -24,11 +24,11 @@ use sea_orm::{
     ColumnTrait, ConnectionTrait, EntityTrait, JoinType, Order, PaginatorTrait, QueryFilter,
     QueryOrder, QuerySelect, RelationTrait, Set, TransactionTrait,
 };
-// 批次 389 P2-2：补充 warn/error 日志宏，关键操作失败场景补审计日志
+//  P2-2：补充 warn/error 日志宏，关键操作失败场景补审计日志
 use tracing::{info, warn};
 
 use crate::models::{ar_collection, ar_invoice, ar_reconciliation, ar_reconciliation_item};
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
@@ -63,7 +63,7 @@ impl ArService {
             query = query.filter(ar_collection::Column::CollectionNo.eq(no));
         }
 
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // ar_collection 表无 department_id，Dept 退化为 Self，使用 created_by（i32 必填）。
         if let Some(ctx) = data_scope {
             query = apply_data_scope(
@@ -96,7 +96,7 @@ impl ArService {
             .one(&*self.db)
             .await?
             .ok_or_else(|| AppError::not_found(format!("收款单 {} 不存在", payment_id)))?;
-        // V15 P0-S01：行级数据权限校验（IDOR 防护）
+        // V15 ：行级数据权限校验（IDOR 防护）
         // ar_collection 表无 department_id，使用成员归属集合判定；
         // ar_collection.created_by 是 i32（必填）。
         if let Some(ctx) = data_scope {
@@ -187,7 +187,7 @@ impl ArService {
     /// 金额校验：必须大于零且精度不超过 2 位小数
     fn validate_payment_amount(customer_id: i32, amount: Decimal) -> Result<(), AppError> {
         if amount <= Decimal::ZERO {
-            // 批次 389 P2-2：金额校验失败记录 warn 日志，便于审计异常收款行为
+            //  P2-2：金额校验失败记录 warn 日志，便于审计异常收款行为
             warn!(
                 target: "business_audit",
                 event = "AR_PAYMENT_INVALID_AMOUNT",
@@ -511,7 +511,7 @@ impl ArService {
             .ok_or_else(|| AppError::not_found(format!("收款单 {} 不存在", payment_id)))?;
 
         if collection.status != crate::models::status::ar::COLLECTION_PENDING {
-            // 批次 389 P2-2：状态门拒绝记录 warn 日志，便于审计非法状态变更
+            //  P2-2：状态门拒绝记录 warn 日志，便于审计非法状态变更
             warn!(
                 target: "business_audit",
                 event = "AR_PAYMENT_UPDATE_REJECTED",
@@ -709,7 +709,7 @@ impl ArService {
             .await?
             .ok_or_else(|| AppError::not_found(format!("收款单 {} 不存在", payment_id)))?;
         if collection.status != crate::models::status::ar::COLLECTION_PENDING {
-            // 批次 389 P2-2：状态门拒绝记录 warn 日志，便于审计非法状态变更
+            //  P2-2：状态门拒绝记录 warn 日志，便于审计非法状态变更
             warn!(
                 target: "business_audit",
                 event = "AR_PAYMENT_CONFIRM_REJECTED",

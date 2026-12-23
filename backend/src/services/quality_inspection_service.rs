@@ -5,7 +5,7 @@ use crate::models::status::purchase_inventory::{
     inventory_stock_grade, inventory_stock_quality_status, purchase_receipt_inspection,
 };
 use crate::models::unqualified_product;
-// 批次 212 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::models::status::price_approval;
 use crate::models::status::quality_dyeing::quality_handling;
@@ -24,8 +24,8 @@ use std::sync::Arc;
 use tracing::info;
 
 // =====================================================
-// v14 批次 421 T-P1-4：面料行业质检 A/B/C 级分级判定
-// 依据：fabric-industry-research.md §4.7 质量检验模块
+//   T-P1-4：面料行业质检 A/B/C 级分级判定
+// 依据：.7 质量检验模块
 // 业务规则：
 //   A 级（合格）：qualification_rate >= 95%，正常入库销售
 //   B 级（让步接收）：qualification_rate >= 80% 且 < 95%，降级销售（影响定价）
@@ -82,7 +82,7 @@ pub fn downgrade_price_factor() -> Decimal {
 }
 
 /// 根据合格率判定面料行业质检等级（A/B/C）
-/// 业务规则（fabric-industry-research.md §4.7）：rate >= 95% → A 级（合格）；80% <= rate < 95% → B 级（让步接收，降级销售）；rate < 80% → C 级（不合格，返工或报废）；入参 qualification_rate 为百分比形式（0-100），None 视为 0% 处理为 C 级
+/// 业务规则（.7）：rate >= 95% → A 级（合格）；80% <= rate < 95% → B 级（让步接收，降级销售）；rate < 80% → C 级（不合格，返工或报废）；入参 qualification_rate 为百分比形式（0-100），None 视为 0% 处理为 C 级
 pub fn determine_quality_grade(qualification_rate: Option<Decimal>) -> String {
     let rate = qualification_rate.unwrap_or(Decimal::ZERO);
     if rate >= grade_a_threshold() {
@@ -200,10 +200,10 @@ pub struct CreateInspectionRecordRequest {
     pub remark: Option<String>,
     // 缺陷类型（可选）
     pub defect_type: Option<String>,
-    // v14 批次 421 T-P1-4：面料行业质检等级 A/B/C
+    //   T-P1-4：面料行业质检等级 A/B/C
     // 可选字段：None 时由 determine_quality_grade 根据 qualification_rate 自动判定
     pub grade: Option<String>,
-    // v14 批次 421：按缸号追溯质检结果
+    //  ：按缸号追溯质检结果
     pub color_no: Option<String>,
     pub dye_lot_no: Option<String>,
     // 质检绑匹（可选）：指向 inventory_piece 主键。提供时服务端校验匹存在并改写
@@ -218,7 +218,7 @@ pub struct ProcessUnqualifiedRequest {
     pub unqualified_reason: String,
     pub handling_method: String,
     pub remark: Option<String>,
-    // v14 批次 421 T-P1-4：处理结果（降级销售单价/返工工时/报废损失金额）
+    //   T-P1-4：处理结果（降级销售单价/返工工时/报废损失金额）
     pub handling_result: Option<String>,
 }
 
@@ -392,7 +392,7 @@ impl QualityInspectionService {
             user_id, req.inspection_no
         );
 
-        // v14 批次 421 T-P1-4：grade 未显式提供时由 determine_quality_grade 自动判定
+        //   T-P1-4：grade 未显式提供时由 determine_quality_grade 自动判定
         let grade = Self::resolve_record_grade(&req);
 
         // 质检绑匹：piece_id 指向的匹必须存在（404 点名），并把多态锚改写为
@@ -557,8 +557,8 @@ impl QualityInspectionService {
 
         let record = self.get_record_by_id(record_id).await?;
 
-        // v14 批次 421 T-P1-4：根据质检等级校验处理方式符合面料行业业务规则
-        // 依据：fabric-industry-research.md §4.7 - B 级降级销售，C 级返工或报废
+        //   T-P1-4：根据质检等级校验处理方式符合面料行业业务规则
+        // 依据：.7 - B 级降级销售，C 级返工或报废
         let grade = record.grade.clone().unwrap_or_else(|| {
             // 兼容历史无 grade 字段的质检记录：根据合格率自动判定
             determine_quality_grade(record.qualification_rate)

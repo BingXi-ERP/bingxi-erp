@@ -56,10 +56,10 @@ async fn test_outsourcingreceiptservice_slhbcfdb() {
 /// ap_payment_workflow_test.rs 的拆分族手法：无 schema/空表逐条核契约）：
 /// 钉"已建库空业务表上 confirm 不存在的收回单 ⇒ **NOT_FOUND 机器码**，不 panic"。
 ///
-/// 真实契约依据（读函数体，非读注释）：`src/services/outsourcing_ops/receipt.rs:351-363`
+/// 真实契约依据（读函数体，非读注释）：`src/services/outsourcing_ops/receipt.rs`
 /// confirm 先 begin，`find_by_id + lock_exclusive` 空表 ⇒ None ⇒ `AppError::not_found`。
 /// 原注释"空 SQLite 数据库"前提已过期——`setup_test_db()` 现语义 = 已迁移 PG +
-/// TRUNCATE 业务表（`src/services/test_common.rs:17-24`）。断言由裸 `is_err()`
+/// TRUNCATE 业务表（`src/services/test_common.rs`）。断言由裸 `is_err()`
 /// **收紧**为钉机器码（夹具退化出 DATABASE_ERROR 时本条必须红），不比对 message。
 #[tokio::test]
 async fn test_outsourcingreceiptservice_confirm_kdbfherr() {
@@ -78,7 +78,7 @@ async fn test_outsourcingreceiptservice_confirm_kdbfherr() {
 }
 
 /// test_outsourcingreceiptservice_get_by_id_kdbfherr —— 同上族，本条真实契约经读
-/// 函数体确认为 **Err(NOT_FOUND)** 而非 Ok：`receipt.rs:685-691` find_by_id +
+/// 函数体确认为 **Err(NOT_FOUND)** 而非 Ok：`receipt.rs` find_by_id +
 /// is_deleted 过滤，空表 ⇒ None ⇒ `AppError::not_found`。
 /// 故保留 `setup_test_db()`（已建库空表）并把裸 `is_err()` 收紧为 NOT_FOUND 机器码；
 /// 不绑 `connect_empty_schema_db()`——两条前提验证的是不同事，这里钉的是"记录不存在"

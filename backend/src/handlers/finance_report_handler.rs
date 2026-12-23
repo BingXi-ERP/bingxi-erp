@@ -215,7 +215,7 @@ pub async fn get_subsidiary_ledger(
     Ok(Json(ApiResponse::success(ledger)))
 }
 
-/// F-P2-2 修复（批次 387 v13 复审）：报表穿透查询参数
+/// F-P2-2 修复（  复审）：报表穿透查询参数
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
 pub struct DrillDownQuery {
@@ -231,7 +231,7 @@ pub struct DrillDownQuery {
     pub end_date: Option<chrono::NaiveDate>,
 }
 
-/// F-P2-2 修复（批次 387 v13 复审）：报表穿透到凭证明细
+/// F-P2-2 修复（  复审）：报表穿透到凭证明细
 pub async fn drill_down_report(
     State(state): State<AppState>,
     Query(query): Query<DrillDownQuery>,

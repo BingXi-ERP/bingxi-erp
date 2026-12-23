@@ -1,6 +1,6 @@
 //! 多业务模式支持 Service（facade）
 //!
-//! v14 批次 431：多业务模式支持
+//!  ：多业务模式支持
 //! 依据：面料行业真实业务调研文档 §6 业务模式 6 种
 //!
 //! 核心能力：
@@ -17,7 +17,7 @@
 //! - outsourcing 委托加工：自制半成品 → 委外加工 → 收回成品 → 销售
 //! - toll_processing 来料加工：客户来料 → 加工 → 收取加工费
 //!
-//! 批次 489 D10-2b 拆分：本文件作为 facade，保留校验纯函数 + Service struct + new 构造函数 + 测试。
+//!  D10-2b 拆分：本文件作为 facade，保留校验纯函数 + Service struct + new 构造函数 + 测试。
 //! 4 个 Service 的 impl 块迁移至 `business_mode_ops` 子模块（config / flow_step / rule / order_link）。
 //! DTO struct 迁移至 `business_mode_ops::types`，本 facade 通过 `pub use` 二次 re-export 保持外部引用路径不变。
 
@@ -187,7 +187,7 @@ pub fn check_module_consistency(
     validate_material_source(material_source)?;
     validate_settlement_method(settlement_method)?;
 
-    // P0-D12（Batch 488）：抽取 match 各 arm 校验为独立函数，主函数仅做调度
+    // P0-D12（）：抽取 match 各 arm 校验为独立函数，主函数仅做调度
     // 圈复杂度从 ~35（6 arms × 6 if）降至 7（单一 match 调度）
     let args = ModeConsistencyArgs {
         require_purchase,

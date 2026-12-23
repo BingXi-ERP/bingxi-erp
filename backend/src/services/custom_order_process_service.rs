@@ -207,7 +207,7 @@ impl CustomOrderProcessService {
             .all(&*self.db)
             .await?;
 
-        // v11 批次 37 修复：批量查询所有节点的日志，按 node_id 分组，避免循环内逐个查询（N+1）
+        //   修复：批量查询所有节点的日志，按 node_id 分组，避免循环内逐个查询（N+1）
         let node_ids: Vec<_> = nodes.iter().map(|n| n.id).collect();
         let all_logs = if node_ids.is_empty() {
             Vec::new()

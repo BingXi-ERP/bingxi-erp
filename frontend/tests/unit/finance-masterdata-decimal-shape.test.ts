@@ -1,6 +1,6 @@
 /**
  * 财务主数据族（AP/资产/预算/辅助核算）rust_decimal 出参键形状锁（契约三向对锁的前端侧判据）。
- * 功能：把 backend/src/models 与 services/handlers 中金额/数量列的 Rust Decimal 声明、
+ * 功能：把 backend/models/src 与 services/handlers 中金额/数量列的 Rust Decimal 声明、
  * frontend/src/api 中对应接口的 TS 声明、以及本文件钉死清单三者互锁——后端列为 Decimal 的键
  * （rust_decimal 仅启 serde feature、未启 serde-floats，见 backend/Cargo.toml:60，序列化线格式
  * 为十进制字符串）在前端必须声明 string；i32/i64 计数键必须声明 number。任一侧单边改型即判红，
@@ -390,7 +390,13 @@ const BACKEND_SOURCES = [
 ];
 
 describe('财务主数据族金额键线格式形状锁（后端 Rust 声明 ↔ 前端 TS 声明 ↔ 钉死清单）', () => {
-  const backendText = BACKEND_SOURCES.map(f => readRepoSource(`backend/src/${f}`)).join('\n');
+  const backendText = BACKEND_SOURCES.map(f =>
+    readRepoSource(
+      f.startsWith('models/')
+        ? `backend/models/src/${f.slice('models/'.length)}`
+        : `backend/src/${f}`
+    )
+  ).join('\n');
 
   for (const c of DECIMAL_CONTRACTS) {
     it(`出参对锁：${c.iface}.${c.tsDecl.trim().replace(/;.*/, '')} ⇒ string，后端同键为 Decimal`, () => {

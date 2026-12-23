@@ -431,7 +431,7 @@ const hasLoaded = createLazyLoader();
 
 const customerOptions = ref<Customer[]>([]);
 
-// 批次 272：接入 useTableApi，消除手写 pagination/creditList/total + fetchCredits 重复
+// ：接入 useTableApi，消除手写 pagination/creditList/total + fetchCredits 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: creditList,
@@ -502,7 +502,7 @@ const isAvailableCreditPositive = (value: string | undefined | null): boolean =>
   return decimalWireToNumber(value) > 0;
 };
 
-// fetchCredits 由 useTableApi 的 refresh 提供（批次 272）
+// fetchCredits 由 useTableApi 的 refresh 提供（）
 
 const fetchCustomers = async () => {
   try {
@@ -711,7 +711,7 @@ const handleDeactivate = async (row: CustomerCredit) => {
   }
 };
 
-// 批次 272：useTableApi 构造时自动初始加载，无需 onMounted 调用 fetchCredits
+// ：useTableApi 构造时自动初始加载，无需 onMounted 调用 fetchCredits
 onMounted(() => {
   loadIfNot('fetchCustomers', fetchCustomers, hasLoaded);
 });

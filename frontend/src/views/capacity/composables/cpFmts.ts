@@ -1,5 +1,5 @@
 // capacity 格式化工具集合
-// 拆分自 capacity/index.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 capacity/index.vue（P14 批 2 I-3 ）
 import { i18n } from '@/i18n';
 import { logger } from '@/utils/logger';
 

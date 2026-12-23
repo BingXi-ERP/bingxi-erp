@@ -1,5 +1,5 @@
 /**
- * 纺织品安全合规域词表（与 backend/src/models/status/textile_safety.rs 同源的展示换算表）
+ * 纺织品安全合规域词表（与 backend/models/src/status/textile_safety.rs 同源的展示换算表）
  *
  * 存储 token 一律是后端稳定码（带 GB18401_ 前缀、内销 dom 等），展示文本只在本文件换算；
  * 新增取值必须先改后端词表与迁移 CHECK，再随动本表，两处集合相等由后端纸面用例锁死。

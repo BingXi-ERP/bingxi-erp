@@ -225,7 +225,7 @@ const emit = defineEmits<{
   reset: [];
   schemeSaved: [scheme: SavedScheme];
   schemeLoaded: [scheme: SavedScheme];
-  /** 条件组逻辑运算符切换（批次 253 修复：原 handleLogicChange 为空函数） */
+  /** 条件组逻辑运算符切换（ 修复：原 handleLogicChange 为空函数） */
   logicChange: [groupIndex: number, logic: 'AND' | 'OR', filters: FilterGroup[]];
 }>();
 
@@ -290,7 +290,7 @@ const handleFieldChange = (condition: FilterCondition) => {
   condition.value = '';
 };
 
-/// 条件组逻辑运算符切换处理（批次 253 修复：原为空函数，逻辑切换无响应）
+/// 条件组逻辑运算符切换处理（ 修复：原为空函数，逻辑切换无响应）
 ///
 /// 用户切换条件组的 AND/OR 逻辑时：
 /// 1. emit logicChange 事件让父组件可响应（如自动重新查询或更新预览）

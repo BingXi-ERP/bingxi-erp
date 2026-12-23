@@ -174,7 +174,7 @@ const deptNameById = computed<Map<number, string>>(() => {
   return map;
 });
 
-// v11 批次 170 P2-1 修复：reactive<any> 改为具体类型
+//   P2-1 修复：reactive<any> 改为具体类型
 interface DeptFormData {
   id: number | null;
   name: string;
@@ -292,7 +292,7 @@ const handleDelete = async (row: DepartmentTreeNode) => {
     ElMessage.success(t('departments.index.messageDeleteSuccess'));
     await loadDepartments();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||

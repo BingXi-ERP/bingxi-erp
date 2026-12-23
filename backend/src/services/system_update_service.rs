@@ -289,11 +289,11 @@ impl Default for SystemUpdateService {
 }
 
 // =====================================================
-// 批次 322 v9 复审低危修复：版本号解析共享函数
+//  v9 复审低危修复：版本号解析共享函数
 // =====================================================
 
 /// 解析语义版本号字符串为数字数组
-/// 批次 322 v9 复审低危修复：抽取 `compare_versions` 和 `compare_versions_for_sort`；中重复的版本号解析逻辑为共享函数，遵循 DRY 原则。；`pub(crate)`：github 子模块的 `compare_versions` / `compare_versions_for_sort` 调用。；# 示例；"1.2.3" → [1, 2, 3]；"2.0" → [2, 0]；"1.0.0-beta" → [1, 0, 0]（非数字部分被 filter_map 忽略）
+///  v9 复审低危修复：抽取 `compare_versions` 和 `compare_versions_for_sort`；中重复的版本号解析逻辑为共享函数，遵循 DRY 原则。；`pub(crate)`：github 子模块的 `compare_versions` / `compare_versions_for_sort` 调用。；# 示例；"1.2.3" → [1, 2, 3]；"2.0" → [2, 0]；"1.0.0-beta" → [1, 0, 0]（非数字部分被 filter_map 忽略）
 pub fn parse_version(v: &str) -> Vec<u32> {
     let mut result = Vec::new();
     for segment in v.split('.') {
@@ -432,11 +432,11 @@ pub(crate) fn normalize_versions_for_compare(a: &str, b: &str) -> (Vec<u32>, Vec
 }
 
 // =====================================================
-// 批次 323 v9 复审低危修复：extract_zip_entry 拆分
+//  v9 复审低危修复：extract_zip_entry 拆分
 // =====================================================
 
 /// 解压单个 zip 条目到指定目录（含路径校验 + 权限掩码）
-/// 批次 323 v9 复审低危修复：从 extract_update_package 拆分，保持单一职责。；原函数 60+ 行混合了目录准备、循环遍历、路径校验、权限设置多种职责。；`pub(crate)`：apply 子模块的 `extract_update_package` 调用。；# 安全；路径校验：`enclosed_name` + `starts_with` 双重防护 Tar Slip 路径穿越；权限掩码：`set_safe_permissions` 重置 SUID/SGID/sticky bit（P0-2 修复）
+///  v9 复审低危修复：从 extract_update_package 拆分，保持单一职责。；原函数 60+ 行混合了目录准备、循环遍历、路径校验、权限设置多种职责。；`pub(crate)`：apply 子模块的 `extract_update_package` 调用。；# 安全；路径校验：`enclosed_name` + `starts_with` 双重防护 Tar Slip 路径穿越；权限掩码：`set_safe_permissions` 重置 SUID/SGID/sticky bit（P0-2 修复）
 pub(crate) fn extract_zip_entry(
     zip_entry: &mut zip::read::ZipFile<'_, impl std::io::Read>,
     extract_dir: &Path,
@@ -506,7 +506,7 @@ pub fn set_safe_permissions(path: &Path, mode: u32, is_dir: bool) {
     if let Ok(metadata) = std::fs::metadata(path) {
         let mut perms = metadata.permissions();
         perms.set_mode(safe_mode);
-        // 权限设置失败不阻塞解压（与原批次 98 P2-C 行为一致）
+        // 权限设置失败不阻塞解压（与原 P2-C 行为一致）
         if let Err(e) = std::fs::set_permissions(path, perms) {
             tracing::warn!("设置权限失败 {:?}: {}", path, e);
         }

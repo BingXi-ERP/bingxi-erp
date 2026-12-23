@@ -11,8 +11,8 @@
  *
  * 判定依据（后端契约，只读引用，不改后端）：
  *   - 所有 AppError 经 IntoResponse 出参恒为标准错误体
- *     `{code,message,trace_id,timestamp}`（backend/src/utils/error.rs:429-436）；
- *   - 根 Router 未挂全局 fallback（backend/src/routes/mod.rs:534 仅挂
+ *     `{code,message,trace_id,timestamp}`（backend/src/utils/error.rs）；
+ *   - 根 Router 未挂全局 fallback（backend/src/routes/mod.rs 仅挂
  *     sql_injection_audit 中间件），未匹配路由由 axum 返回空体 404/405，
  *     因此"注册但数据缺失"（有 trace_id 的标准错误体）与"路径写错"（空体）可区分。
  */

@@ -87,8 +87,8 @@ import { Delete, Check, Edit } from '@element-plus/icons-vue';
 import { useI18n } from 'vue-i18n';
 import { logger } from '@/utils/logger';
 
-// v11 批次 182 P2-1 修复：通用组件保持泛化，icon 类型用 ComponentType，rows 用 unknown
-// FE-P2-2 修复（批次 388 v13 复审）：改造为泛型组件 generic="T"，
+//   P2-1 修复：通用组件保持泛化，icon 类型用 ComponentType，rows 用 unknown
+// FE-P2-2 修复（  复审）：改造为泛型组件 generic="T"，
 // selectedRows/handler/emit 全部使用 T[] 替代 unknown[]
 
 export interface BatchActionItem<T = unknown> {
@@ -219,7 +219,7 @@ const executeAction = async () => {
     ElMessage.success(t('common.batchActions.operationSuccess'));
     handleClear();
   } catch (error: unknown) {
-    // v11 批次 182 P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
+    //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
     const errMsg = error instanceof Error ? error.message : String(error);
     progressStatus.value = 'exception';
     progressText.value = t('common.batchActions.executeFailed', {

@@ -1,4 +1,4 @@
-// 批次 210 P2-5 修复（v12 复审）：测试中硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：测试中硬编码 "active" 替换为 master_data 常量
 use bingxi_backend::decs;
 use bingxi_backend::models::customer_credit;
 use bingxi_backend::models::status::master_data;

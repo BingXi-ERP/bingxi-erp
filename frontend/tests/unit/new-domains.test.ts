@@ -73,7 +73,7 @@ describe('新增域状态映射', () => {
   });
 
   it('委外状态映射与后端 7 态词表逐字对齐且双语可解析', () => {
-    // 取值来源：backend/src/models/status/wage_energy_chemical_business.rs::outsourcing_order_status
+    // 取值来源：backend/models/src/status/wage_energy_chemical_business.rs::outsourcing_order_status
     // （全小写下划线 7 态）。映射源已从 api 层迁到 utils/outsourcing-status.ts（单一权威），
     // 这里锁定完整序列而非单点：漏任一 token（历史缺陷是漏 received）该状态列就直接显英文原值。
     expect(OUTSOURCING_ORDER_STATUS_VALUES).toEqual([

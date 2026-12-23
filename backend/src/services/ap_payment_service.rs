@@ -3,7 +3,7 @@
 //! 付款服务层，负责付款执行的核心业务逻辑
 //! 包含付款单创建、确认、付款计划等管理
 
-// 批次 100 P3-A 修复（v5 复审）：状态字符串常量化，引用 crate::models::status
+//  P3-A 修复（v5 复审）：状态字符串常量化，引用 crate::models::status
 
 use crate::models::{ap_invoice, ap_payment, ap_payment_request, ap_payment_request_item};
 use crate::services::supplier_blacklist_service::SupplierBlacklistService;
@@ -12,7 +12,7 @@ use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
-// 批次 259 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use chrono::{Datelike, NaiveDate};
 use rust_decimal::Decimal;
@@ -204,7 +204,7 @@ impl ApPaymentService {
     }
 
     /// 确认付款（执行支付）
-    /// 批次 16（2026-06-28）：付款单状态门查询加 lock_exclusive，；防止并发 confirm 同一付款单导致 ap_invoice paid_amount 重复累加（资金双重支付风险）。；原状态门无锁，两并发 confirm 均通过 REGISTERED 检查，第二个 confirm 在 invoice lock 后；读取已更新的 paid_amount 再次累加，导致应付单已付金额翻倍。
+    /// （2026-06-28）：付款单状态门查询加 lock_exclusive，；防止并发 confirm 同一付款单导致 ap_invoice paid_amount 重复累加（资金双重支付风险）。；原状态门无锁，两并发 confirm 均通过 REGISTERED 检查，第二个 confirm 在 invoice lock 后；读取已更新的 paid_amount 再次累加，导致应付单已付金额翻倍。
     pub async fn confirm(&self, id: i32, user_id: i32) -> Result<ap_payment::Model, AppError> {
         let txn = (*self.db).begin().await?;
 
@@ -215,7 +215,7 @@ impl ApPaymentService {
 
         txn.commit().await?;
 
-        // F-P0-5 修复（批次 381 v13 复审）：确认付款后生成付款凭证（非阻断）
+        // F-P0-5 修复（  复审）：确认付款后生成付款凭证（非阻断）
         self.generate_payment_voucher(&payment, user_id).await;
         // P0 5-1 修复：commit 成功后补发 PaymentCompleted 事件，触发 event_bus 监听器自动标记 PAID
         Self::publish_payment_completed_events(payment.id, fully_paid_invoices, user_id);
@@ -312,7 +312,7 @@ impl ApPaymentService {
 
             let total_apply_amount: Decimal = items.iter().map(|item| item.apply_amount).sum();
 
-            // P1 3-12/5-6 修复（批次 63）：分摊总额为 0 时提前报错（防止状态与金额不一致）
+            // P1 3-12/5-6 修复（）：分摊总额为 0 时提前报错（防止状态与金额不一致）
             if total_apply_amount <= Decimal::ZERO && !items.is_empty() {
                 return Err(AppError::business(
                     "付款申请明细分摊总额必须大于 0，请检查申请明细的 apply_amount",
@@ -732,7 +732,7 @@ impl ApPaymentService {
             );
         }
 
-        // 批次 259 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(ap_payment::Column::CreatedAt, Order::Desc)
             .paginate(&*self.db, params.page_size);

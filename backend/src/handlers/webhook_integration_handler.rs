@@ -19,7 +19,7 @@ pub struct CreateWebhookIntegrationRequest {
     pub is_active: Option<bool>,
 }
 
-/// 批次 113 P1-1：Webhook 集成更新请求 DTO；全字段 Option，仅更新传入的字段，未传入字段保持不变。 platform 字段不参与更新（前端语义：创建时确定平台，不可修改）。
+///  P1-1：Webhook 集成更新请求 DTO；全字段 Option，仅更新传入的字段，未传入字段保持不变。 platform 字段不参与更新（前端语义：创建时确定平台，不可修改）。
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
 pub struct UpdateWebhookIntegrationRequest {
@@ -33,10 +33,10 @@ pub struct UpdateWebhookIntegrationRequest {
 #[derive(Debug, Deserialize)]
 pub struct SendWebhookMessageRequest {
     pub integration_id: i32,
-    // 批次 110 P0-2：message_type 接入业务，支持 text/markdown 两种消息类型
+    //  P0-2：message_type 接入业务，支持 text/markdown 两种消息类型
     pub message_type: String,
     pub content: String,
-    // 批次 110 P0-2：title 用于 markdown 类型消息的标题
+    //  P0-2：title 用于 markdown 类型消息的标题
     pub title: Option<String>,
 }
 
@@ -44,7 +44,7 @@ pub struct SendWebhookMessageRequest {
 #[derive(Debug, Deserialize)]
 pub struct WebhookCallbackRequest {
     pub event_type: String,
-    // 批次 110 P0-3：payload 接入业务（持久化日志 + 回执摘要），不再标注 dead_code
+    //  P0-3：payload 接入业务（持久化日志 + 回执摘要），不再标注 dead_code
     pub payload: serde_json::Value,
 }
 
@@ -76,7 +76,7 @@ pub struct WebhookCallbackResult {
     pub received: bool,
     pub event_type: String,
     pub processed_at: String,
-    /// 批次 110 P0-3：payload 处理回执摘要 - payload_size：原始 payload 序列化后的字节大小
+    ///  P0-3：payload 处理回执摘要 - payload_size：原始 payload 序列化后的字节大小
     /// - payload_keys：若 payload 为 Object，则记录其顶层字段名（最多 10 个），便于调用方核对
     pub payload_size: usize,
     pub payload_keys: Vec<String>,
@@ -175,7 +175,7 @@ pub async fn delete_integration(
     )))
 }
 
-/// 批次 113 P1-1：Webhook 集成更新 handler；修复 HTTP 语义：原路由 `PUT /integration/:id` 调用 `test_integration`（非幂等的动作触发）， 违反 PUT 的"整体替换/更新资源"语义。新增此 `update_integration` handler 实现真正的字段更新。；路由调整
+///  P1-1：Webhook 集成更新 handler；修复 HTTP 语义：原路由 `PUT /integration/:id` 调用 `test_integration`（非幂等的动作触发）， 违反 PUT 的"整体替换/更新资源"语义。新增此 `update_integration` handler 实现真正的字段更新。；路由调整
 /// - `PUT /:id` → `update_integration`（新增，部分字段更新） - `DELETE /integration/:id` → `delete_integration`（保留，原路径不变） - `POST /test-integration/:id` → `test_integration`（保留，作为唯一测试入口）
 pub async fn update_integration(
     State(state): State<AppState>,
@@ -247,7 +247,7 @@ pub async fn send_wechat_message(
         return Err(AppError::bad_request("消息内容不能为空"));
     }
 
-    // 批次 110 P0-2：根据 message_type 构建不同企业微信消息格式
+    //  P0-2：根据 message_type 构建不同企业微信消息格式
     // 支持 text（纯文本）和 markdown（markdown 格式）两种类型
     let payload = match req.message_type.as_str() {
         "text" => serde_json::json!({
@@ -312,7 +312,7 @@ pub async fn send_dingtalk_message(
         return Err(AppError::bad_request("消息内容不能为空"));
     }
 
-    // 批次 110 P0-2：根据 message_type 构建不同钉钉消息格式
+    //  P0-2：根据 message_type 构建不同钉钉消息格式
     // 支持 text（纯文本）和 markdown（markdown 格式，需 title）两种类型
     let payload = match req.message_type.as_str() {
         "text" => serde_json::json!({
@@ -438,7 +438,7 @@ pub async fn test_integration(
     // SSRF 缓解：测试接口不回显目标响应体，防止攻击者读取内网数据
     result.response_body = Some("出于安全原因，已隐藏响应内容".to_string());
 
-    // 批次 407 修复：序列化失败时不能返回 Null 但消息说"已发送"，会误导用户，改为返回错误
+    //  修复：序列化失败时不能返回 Null 但消息说"已发送"，会误导用户，改为返回错误
     Ok(Json(ApiResponse::success_with_message(
         serde_json::to_value(result).map_err(AppError::from)?,
         "测试消息已发送",

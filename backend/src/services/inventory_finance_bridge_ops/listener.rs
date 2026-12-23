@@ -20,7 +20,7 @@ use std::sync::Arc;
 use tokio::sync::broadcast::error::RecvError;
 use tracing::{error, info};
 
-/// L-29 修复（批次 373 v13 复审）：库存财务桥接监听器 spawn 句柄
+/// L-29 修复（  复审）：库存财务桥接监听器 spawn 句柄
 /// 保存句柄以便 shutdown 时 abort，避免 detached task 泄漏
 static BRIDGE_LISTENER_HANDLE: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>> =
     std::sync::Mutex::new(None);
@@ -30,7 +30,7 @@ impl InventoryFinanceBridgeService {
     pub fn start_listener(db: Arc<DatabaseConnection>) {
         let mut receiver = EVENT_BUS.subscribe();
 
-        // L-29 修复（批次 373 v13 复审）：保存 spawn 句柄供 shutdown abort
+        // L-29 修复（  复审）：保存 spawn 句柄供 shutdown abort
         let listener_handle = tokio::spawn(async move {
             // 广播通道的 Lagged 只说明本消费者落后、若干条被丢弃，接收器本身仍可用。
             // 原先写作 `while let Ok(event) = receiver.recv().await` 把 Lagged 当成终止条件，
@@ -52,7 +52,7 @@ impl InventoryFinanceBridgeService {
                         break;
                     }
                 };
-                // 批次 8（2026-06-28）：单次事件处理 panic 隔离
+                // （2026-06-28）：单次事件处理 panic 隔离
                 // 库存财务桥接监听器 panic 会导致库存交易不再生成会计凭证，
                 // 财务报表与库存数据不一致。
                 let result = AssertUnwindSafe(Self::handle_inventory_event_safe(db.clone(), event))
@@ -72,7 +72,7 @@ impl InventoryFinanceBridgeService {
             }
         });
 
-        // L-29 修复（批次 373 v13 复审）：保存句柄到全局 static
+        // L-29 修复（  复审）：保存句柄到全局 static
         if let Ok(mut guard) = BRIDGE_LISTENER_HANDLE.lock() {
             *guard = Some(listener_handle);
         }
@@ -102,7 +102,7 @@ impl InventoryFinanceBridgeService {
             );
 
             let bridge_service = InventoryFinanceBridgeService::new(db);
-            // 批次 337 v10 复审 P3 修复：使用 VoucherCreateArgs 参数对象替代多参数
+            //   复审 P3 修复：使用 VoucherCreateArgs 参数对象替代多参数
             let voucher_args = VoucherCreateArgs {
                 product_id,
                 warehouse_id,
@@ -127,7 +127,7 @@ impl InventoryFinanceBridgeService {
         }
     }
 
-    /// L-29 修复（批次 373 v13 复审）：优雅关闭库存财务桥接监听器
+    /// L-29 修复（  复审）：优雅关闭库存财务桥接监听器
     /// abort 后台 spawn task，防止 detached task 泄漏。幂等：多次调用安全。
     pub fn shutdown_listener() {
         let handle = match BRIDGE_LISTENER_HANDLE.lock() {

@@ -25,7 +25,7 @@ pub struct EvaluationIndicatorQuery {
     pub page_size: Option<i64>,
 }
 
-/// P1-2k 修复（批次 81 v1 复审）：更新供应商评估请求 DTO
+/// P1-2k 修复（ v1 复审）：更新供应商评估请求 DTO
 /// 替代 update_evaluation 中的 Json<serde_json::Value>，提供强类型校验
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
@@ -133,7 +133,7 @@ pub async fn list_ratings(
 ) -> Result<Json<ApiResponse<PaginatedResponse<supplier_evaluation_indicator::Model>>>, AppError> {
     info!("用户 {} 正在查询供应商评级列表", auth.user_id);
 
-    let page = params.page.unwrap_or(1).clamp(1, 1000) as u64; // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = params.page.unwrap_or(1).clamp(1, 1000) as u64; //  P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100) as u64;
 
     let service = SupplierEvaluationService::new(state.db.clone());
@@ -191,7 +191,7 @@ pub async fn list_evaluation_records(
         .get_evaluation_records(
             params.supplier_id,
             params.period,
-            params.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+            params.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
             params.page_size.unwrap_or(20).clamp(1, 100),
         )
         .await?;
@@ -227,7 +227,7 @@ pub async fn list_evaluations(
         .get_evaluation_records(
             params.supplier_id,
             params.period,
-            params.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+            params.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
             params.page_size.unwrap_or(20).clamp(1, 100),
         )
         .await?;
@@ -278,7 +278,7 @@ pub async fn update_evaluation(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     info!("用户 {} 更新评估: ID={}", auth.username, id);
 
-    // P1-2k 修复（批次 81 v1 复审）：强类型 DTO + validator 替代 Json<Value>
+    // P1-2k 修复（ v1 复审）：强类型 DTO + validator 替代 Json<Value>
     req.validate().map_err(AppError::from)?;
 
     let service = SupplierEvaluationService::new(state.db.clone());

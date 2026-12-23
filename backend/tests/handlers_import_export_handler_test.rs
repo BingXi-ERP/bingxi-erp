@@ -1,4 +1,4 @@
-//! 安全漏洞 #8 修复配套单测
+//! 安全漏洞  修复配套单测
 //!
 //! 测试目标：DTO #[validate] 注解在反序列化后能正确拒绝超限数据。
 //! 备注：handler 早期校验的测试需要 mock State/AppState/AuthContext，
@@ -7,7 +7,7 @@ use bingxi_backend::handlers::import_export_handler::ExcelImportRequest;
 use bingxi_backend::services::import_export_service::MAX_EXCEL_ROWS;
 use validator::Validate;
 
-/// 漏洞 #8 修复：Excel data 行数超过 1 万行 → validate() 失败
+/// 漏洞  修复：Excel data 行数超过 1 万行 → validate() 失败
 #[test]
 fn test_excel_import_request_rejects_exceeding_10k_rows() {
     // 构造一个 data 字段超过 1 万行的请求

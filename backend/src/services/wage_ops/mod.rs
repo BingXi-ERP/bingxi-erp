@@ -1,6 +1,6 @@
 //! 产量工资服务的业务实现子模块（wage_ops）
 //!
-//! 批次 490 D10-4a 拆分：从原 `wage_service.rs` 迁移 3 个 Service 的 impl 块。
+//!  D10-4a 拆分：从原 `wage_service.rs` 迁移 3 个 Service 的 impl 块。
 //! struct 定义 + new 构造函数 + DTOs + 9 个纯函数 + 测试保留在 facade `wage_service.rs`。
 //!
 //! 模块层级关系：

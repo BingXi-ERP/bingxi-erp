@@ -119,13 +119,13 @@ async fn test_purchasereceiptservice_new_zqcysjklj() {
 /// "schema 缺失必须报 Err"的负前提交集改绑 `connect_empty_schema_db()`
 /// （不跑迁移的 `bingxi_empty` 库）。原写法把 `setup_test_db()`（现语义 = 已迁移
 /// PG + TRUNCATE）当"无表 SQLite"用，前提已过期：已建表空库上 get_receipt(9999)
-/// 的真实契约是 Err(NOT_FOUND)（`purchase_receipt_ops/query.rs:163`），与本条要钉的
+/// 的真实契约是 Err(NOT_FOUND)（`purchase_receipt_ops/query.rs`），与本条要钉的
 /// "缺表报错"是两件事（后者已由 purchase_receipt_workflow 的空表族钉 NOT_FOUND）。
 /// 断言由裸 `is_err()` 收紧为钉 DATABASE_ERROR 机器码。
 ///
-/// 真实契约依据（读函数体）：`purchase_receipt_ops/query.rs:141-166` find_by_id
-/// LEFT JOIN `one(&*self.db).await?`；缺表 ⇒ DbErr::Query ⇒ `utils/error.rs:562-565`
-/// AppError::database ⇒ error_code "DATABASE_ERROR"（error.rs:747）。
+/// 真实契约依据（读函数体）：`purchase_receipt_ops/query.rs` find_by_id
+/// LEFT JOIN `one(&*self.db).await?`；缺表 ⇒ DbErr::Query ⇒ `utils/error.rs`
+/// AppError::database ⇒ error_code "DATABASE_ERROR"（error.rs）。
 #[tokio::test]
 async fn test_purchasereceiptservice_get_receipt_ksjkfherr() {
     let db = connect_empty_schema_db().await;
@@ -145,9 +145,9 @@ async fn test_purchasereceiptservice_get_receipt_ksjkfherr() {
 /// test_purchasereceiptservice_list_receipts_ksjkfherr —— 同族收紧：改绑
 /// `connect_empty_schema_db()`，裸 `is_err()` 收紧为钉 DATABASE_ERROR。
 ///
-/// 真实契约依据（读函数体）：`purchase_receipt_ops/query.rs:64-138` list_receipts
+/// 真实契约依据（读函数体）：`purchase_receipt_ops/query.rs` list_receipts
 /// 经 `paginate_with_total` 对 purchase_receipts LEFT JOIN 取页/计数，`?` 透传
-/// DbErr；缺表 ⇒ DbErr::Query ⇒ "DATABASE_ERROR"（error.rs:562-565,747）。
+/// DbErr；缺表 ⇒ DbErr::Query ⇒ "DATABASE_ERROR"（error.rs,747）。
 /// 已建表空库上真实契约是 `Ok(([], 0))`——该正向形态由 workflow 文件
 /// `test_purchasereceiptservice_list_receipts_kdbfherr` 在真库钉死，本条只锁缺表。
 #[tokio::test]
@@ -170,9 +170,9 @@ async fn test_purchasereceiptservice_list_receipts_ksjkfherr() {
 /// test_purchasereceiptservice_list_receipt_items_ksjkfherr —— 同族收紧：改绑
 /// `connect_empty_schema_db()`，裸 `is_err()` 收紧为钉 DATABASE_ERROR。
 ///
-/// 真实契约依据（读函数体）：`purchase_receipt_ops/query.rs:169-180`
+/// 真实契约依据（读函数体）：`purchase_receipt_ops/query.rs`
 /// purchase_receipt_items find `.all(&*self.db).await?`；缺表 ⇒ DbErr::Query ⇒
-/// "DATABASE_ERROR"（error.rs:562-565,747）。注意：已建表空库上本函数对不存在
+/// "DATABASE_ERROR"（error.rs,747）。注意：已建表空库上本函数对不存在
 /// 单据返回 `Ok(vec![])`（无 not_found 门）——"吞空集"是否算缺陷不在本条职责内，
 /// 本条只锁"缺表绝不静默吞成 Ok"。
 #[tokio::test]
@@ -197,12 +197,12 @@ async fn test_purchasereceiptservice_list_receipt_items_ksjkfherr() {
 /// 前提为"SQLite 内存数据库无表应返回 Err（非 panic）"，`setup_test_db()` 真库化后
 /// 该前提过期，改绑 `connect_empty_schema_db()`，裸 `is_err()` 收紧为钉 DATABASE_ERROR。
 ///
-/// 真实契约依据（读函数体）：`purchase_receipt_ops/crud.rs:31-51` create_receipt 对
+/// 真实契约依据（读函数体）：`purchase_receipt_ops/crud.rs` create_receipt 对
 /// items 只做 `validate_receipt_item_dimensions`（四维准入，空集合平凡通过；service
 /// 层不调 DTO 的 `#[validate(length(min=1))]`，"空明细必填"由 handler 边界 validate
 /// 负责，不属本条职责），首个 DB 步为事务 begin（:43，连库正常）后的黑名单查询
-/// （:46-48，`supplier_blacklist_service.rs:238-242` `?` 透传 DbErr）；
-/// 缺表 ⇒ "DATABASE_ERROR"（error.rs:562-565,747）。
+/// （:46-48，`supplier_blacklist_service.rs` `?` 透传 DbErr）；
+/// 缺表 ⇒ "DATABASE_ERROR"（error.rs,747）。
 #[tokio::test]
 async fn test_purchasereceiptservice_create_receipt_kmxfherr() {
     let db = connect_empty_schema_db().await;
@@ -243,7 +243,7 @@ async fn test_purchasereceiptservice_create_receipt_bczbfherr() {
 
 // ============ update_receipt 状态机校验测试 ============
 
-/// test_purchasereceiptservice_update_receipt_bczfhapperror（业务规则：update_receipt 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，crud.rs:389）。）
+/// test_purchasereceiptservice_update_receipt_bczfhapperror（业务规则：update_receipt 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，crud.rs）。）
 #[tokio::test]
 async fn test_purchasereceiptservice_update_receipt_bczfhapperror() {
     let db = setup_test_db().await;
@@ -261,7 +261,7 @@ async fn test_purchasereceiptservice_update_receipt_bczfhapperror() {
     );
 }
 
-/// test_purchasereceiptservice_delete_receipt_bczfhapperror（业务规则：delete_receipt 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，crud.rs:460）。）
+/// test_purchasereceiptservice_delete_receipt_bczfhapperror（业务规则：delete_receipt 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，crud.rs）。）
 #[tokio::test]
 async fn test_purchasereceiptservice_delete_receipt_bczfhapperror() {
     let db = setup_test_db().await;
@@ -278,7 +278,7 @@ async fn test_purchasereceiptservice_delete_receipt_bczfhapperror() {
     );
 }
 
-/// test_purchasereceiptservice_confirm_receipt_bczfhapperror（业务规则：confirm_receipt 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，state.rs:96）。）
+/// test_purchasereceiptservice_confirm_receipt_bczfhapperror（业务规则：confirm_receipt 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，state.rs）。）
 #[tokio::test]
 async fn test_purchasereceiptservice_confirm_receipt_bczfhapperror() {
     let db = setup_test_db().await;
@@ -298,7 +298,7 @@ async fn test_purchasereceiptservice_confirm_receipt_bczfhapperror() {
 // ============ 明细操作状态机校验测试 ============
 
 /// test_purchasereceiptservice_add_receipt_item_bczrkdfhapperror
-/// 业务规则：add_receipt_item 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，items.rs:46）。
+/// 业务规则：add_receipt_item 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，items.rs）。
 #[tokio::test]
 async fn test_purchasereceiptservice_add_receipt_item_bczrkdfhapperror() {
     let db = setup_test_db().await;
@@ -317,7 +317,7 @@ async fn test_purchasereceiptservice_add_receipt_item_bczrkdfhapperror() {
 }
 
 /// test_purchasereceiptservice_update_receipt_item_bczfhapperror
-/// 业务规则：update_receipt_item 不存在的明细返回 AppError::not_found（机器码 NOT_FOUND，items.rs:138）。
+/// 业务规则：update_receipt_item 不存在的明细返回 AppError::not_found（机器码 NOT_FOUND，items.rs）。
 #[tokio::test]
 async fn test_purchasereceiptservice_update_receipt_item_bczfhapperror() {
     let db = setup_test_db().await;
@@ -336,7 +336,7 @@ async fn test_purchasereceiptservice_update_receipt_item_bczfhapperror() {
 }
 
 /// test_purchasereceiptservice_delete_receipt_item_bczfhapperror
-/// 业务规则：delete_receipt_item 不存在的明细返回 AppError::not_found（机器码 NOT_FOUND，items.rs:272）。
+/// 业务规则：delete_receipt_item 不存在的明细返回 AppError::not_found（机器码 NOT_FOUND，items.rs）。
 #[tokio::test]
 async fn test_purchasereceiptservice_delete_receipt_item_bczfhapperror() {
     let db = setup_test_db().await;
@@ -356,7 +356,7 @@ async fn test_purchasereceiptservice_delete_receipt_item_bczfhapperror() {
 // ============ calculate_receipt_total 测试 ============
 
 /// test_purchasereceiptservice_calculate_receipt_total_bczfhapperror
-/// 业务规则：calculate_receipt_total 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，items.rs:340）。
+/// 业务规则：calculate_receipt_total 不存在的入库单返回 AppError::not_found（机器码 NOT_FOUND，items.rs）。
 #[tokio::test]
 async fn test_purchasereceiptservice_calculate_receipt_total_bczfhapperror() {
     let db = setup_test_db().await;

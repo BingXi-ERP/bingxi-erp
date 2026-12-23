@@ -1,20 +1,20 @@
 //! AR 收款端点 business/4xx 错误映射锁（本波契约：去掉 map_err(internal) 重包后原码原样传播）
 //!
 //! 锁定的 file:line 契约：
-//! - `backend/src/handlers/ar_payment_handler.rs:93-105`（get_payment：service 的
+//! - `backend/src/handlers/ar_payment_handler.rs`（get_payment：service 的
 //!   `AppError` 直接 `?` 传播，不再被 `.map_err(|e| AppError::internal(..))` 强转 500）
-//! - `backend/src/handlers/ar_payment_handler.rs:109-131`（create_payment：DTO `Validate`
+//! - `backend/src/handlers/ar_payment_handler.rs`（create_payment：DTO `Validate`
 //!   先行，校验错 400 VALIDATION_ERROR，不带病触库）
-//! - `backend/src/handlers/ar_payment_handler.rs:58-89`（list_payments 出参 data 键
+//! - `backend/src/handlers/ar_payment_handler.rs`（list_payments 出参 data 键
 //!   {list,total,page,page_size} —— 注意其列表键是 `list` 而非 items，形状在此锁死，防止误改）
-//! - `backend/src/utils/error.rs:166-183,468-504`（失败信封：BusinessError→400/BUSINESS_ERROR
+//! - `backend/src/utils/error.rs,468-504`（失败信封：BusinessError→400/BUSINESS_ERROR
 //!   且 message 脱敏为固定常量；InternalError→500/INTERNAL_ERROR；NotFound→404；
 //!   PermissionDenied→403/FORBIDDEN；business_displayable→400 且真实文案外显）
-//! - `backend/src/services/ar_ops/collection.rs:84-106`（get_payment 的 404/403 语义源）
-//! - `backend/src/services/ar_ops/collection.rs:409-486`（update_payment 备注/支票号分列：
+//! - `backend/src/services/ar_ops/collection.rs`（get_payment 的 404/403 语义源）
+//! - `backend/src/services/ar_ops/collection.rs`（update_payment 备注/支票号分列：
 //!   remark 三态落 ar_collections.remark 列、check_no 只接受支票号入参，互不覆盖；
 //!   三态=键缺席保持、显式 null 清空、字符串值覆盖）
-//! - `backend/src/services/ar_ops/json_helpers.rs:11-34`（collection_to_json 出参键
+//! - `backend/src/services/ar_ops/json_helpers.rs`（collection_to_json 出参键
 //!   与 models/ar_collection.rs 字段对齐：含 remark 与 check_no，写了必须读得回）
 //!
 //! 对任务书"message 不含『业务处理失败』强转"的落实口径：强转缺陷指旧代码把 4xx 重包成
@@ -175,7 +175,7 @@ async fn app_error_envelope_matrix_exact_status_code_message() {
     assert_eq!(v["code"], "BUSINESS_ERROR");
     assert_eq!(v["message"], "该线索已转商机，不可删除");
 
-    // 其余信封逐一钉死（error.rs:166-183 映射表）
+    // 其余信封逐一钉死（error.rs 映射表）
     let (status, v) = envelope_of(AppError::not_found("收款单 999999 不存在")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(v["code"], "NOT_FOUND");

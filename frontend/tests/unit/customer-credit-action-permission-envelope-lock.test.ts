@@ -62,7 +62,7 @@ const RESPONSE_RS = beSrc('utils/response.rs');
 const INIT_SERVICE_RS = beSrc('services/init_service.rs');
 const PERMISSION_MIDDLEWARE_RS = beSrc('middleware/permission.rs');
 const CREDIT_MODEL_RS = readRepoSource(
-  path.join(REPO_ROOT, 'backend', 'src', 'models', 'customer_credit.rs')
+  path.join(REPO_ROOT, 'backend', 'models', 'src', 'customer_credit.rs')
 );
 const CARGO_TOML = readRepoSource(path.join(REPO_ROOT, 'backend', 'Cargo.toml'));
 

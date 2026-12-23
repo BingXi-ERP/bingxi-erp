@@ -64,16 +64,16 @@ pub struct LoginRequest {
     // 可选：如果用户开启了 TOTP，则必须在登录时传入此项
     #[validate(length(max = 10, message = "TOTP令牌长度不能超过10个字符"))]
     pub totp_token: Option<String>,
-    // v11 批次 141：可选恢复码，当 totp_token 缺失时可用恢复码替代
+    //  ：可选恢复码，当 totp_token 缺失时可用恢复码替代
     #[validate(length(max = 32, message = "恢复码长度不能超过32个字符"))]
     pub recovery_code: Option<String>,
 }
 
-// 安全漏洞 #14 修复：LoginResponse 的 permissions 字段改为 `Vec<String>` 资源标识符
+// 安全漏洞  修复：LoginResponse 的 permissions 字段改为 `Vec<String>` 资源标识符
 // 格式 `"{resource}:{action}"`（如 "user.list:read"），前端可直接 `permissions.includes("user.list:read")` 判断。
 // 原 `UserPermissionDto { resource, action, resource_id }` 结构体已被删除（无其他引用）。
 
-/// 登录响应 DTO - 不再返回 `token`（#10）：access_token 已在 httpOnly Cookie 写入 - 不再返回 `refresh_token`（#13）
+/// 登录响应 DTO - 不再返回 `token`（）：access_token 已在 httpOnly Cookie 写入 - 不再返回 `refresh_token`（）
 /// refresh_token 已在 httpOnly Cookie 写入 - 仍返回 `csrf_token`：前端 form header 需携带，且由非 httpOnly Cookie 暴露给 JS
 #[allow(dead_code, reason = "序列化输出字段")]
 #[derive(Debug, Serialize, ToSchema)]
@@ -82,7 +82,7 @@ pub struct LoginResponse {
     pub user: UserInfo,
     /// 资源标识符列表（`"{resource}:{action}"` 格式）
     pub permissions: Vec<String>,
-    /// 密码是否过期（批次 198 P0-2：true 表示超过 90 天未修改，前端引导改密）
+    /// 密码是否过期（ P0-2：true 表示超过 90 天未修改，前端引导改密）
     pub password_expired: bool,
 }
 
@@ -93,26 +93,26 @@ pub struct UserInfo {
     pub username: String,
     pub email: Option<String>,
     pub role_id: Option<i32>,
-    /// 批次 24 v6 P0-2 修复：补全 role_name 字段，前端路由守卫依赖此字段判断 admin 绕过。
+    ///  v6 P0-2 修复：补全 role_name 字段，前端路由守卫依赖此字段判断 admin 绕过。
     /// 从 role 表 JOIN 获取，None 表示用户未分配角色或角色不存在。
     pub role_name: Option<String>,
-    /// 批次 24 v6 P0-2 修复：补全 permissions 字段，前端刷新页面后从 /auth/me 获取权限列表。
+    ///  v6 P0-2 修复：补全 permissions 字段，前端刷新页面后从 /auth/me 获取权限列表。
     /// 与 LoginResponse 顶层 permissions 格式一致（`"{resource}:{action}"`）。
     pub permissions: Vec<String>,
-    /// 批次 29 v7 P0-5 修复：补全 phone 字段（users 表已有此列），前端用户中心展示用
+    ///  v7 P0-5 修复：补全 phone 字段（users 表已有此列），前端用户中心展示用
     pub phone: Option<String>,
-    /// 批次 29 v7 P0-5 修复：补全 department_id 字段（users 表已有此列），前端用户中心展示用
+    ///  v7 P0-5 修复：补全 department_id 字段（users 表已有此列），前端用户中心展示用
     pub department_id: Option<i32>,
-    /// 批次 29 v7 P0-5 修复：补全 department_name 字段，从 departments 表 JOIN 获取。
+    ///  v7 P0-5 修复：补全 department_name 字段，从 departments 表 JOIN 获取。
     /// None 表示用户未分配部门或部门不存在。
     pub department_name: Option<String>,
-    /// 批次 29 v7 P0-4 修复：补全 is_totp_enabled 字段（users 表已有此列）。
+    ///  v7 P0-4 修复：补全 is_totp_enabled 字段（users 表已有此列）。
     /// 前端 2FA 检测依赖此字段，缺失会导致前端恒判 false，已开启 2FA 的用户也被引导再次设置。
     pub is_totp_enabled: bool,
-    /// 批次 29 v7 P0-5 修复：real_name 字段当前 users 表无对应列，暂返回 None。
+    ///  v7 P0-5 修复：real_name 字段当前 users 表无对应列，暂返回 None。
     /// B02-P2-4 评估后暂不实现，原因：需先新增数据库列并配套 migration 与前端改造，不在本批次范围。
     pub real_name: Option<String>,
-    /// 批次 29 v7 P0-5 修复：avatar 字段当前 users 表无对应列，暂返回 None。
+    ///  v7 P0-5 修复：avatar 字段当前 users 表无对应列，暂返回 None。
     /// B02-P2-4 评估后暂不实现，原因：需先新增数据库列并配套 migration 与前端改造，不在本批次范围。
     pub avatar: Option<String>,
     /// P1-08-1：用户协议/隐私政策同意时间
@@ -121,8 +121,8 @@ pub struct UserInfo {
 }
 
 impl UserInfo {
-    /// 批次 24 v6 P0-2 修复：构建包含 role_name 和 permissions 的 UserInfo。 此函数供 login 和 get_current_user 共用，确保前后端类型契约一致。；- `role_name`：从 role 表 code 字段获取（None 表示未分配角色）
-    /// - `permissions`：从 role_permission 表查询 allowed=true 的记录，格式 `"{resource}:{action}"` - `department_name`：批次 29 v7 P0-5 新增，从 departments 表 JOIN 获取
+    ///  v6 P0-2 修复：构建包含 role_name 和 permissions 的 UserInfo。 此函数供 login 和 get_current_user 共用，确保前后端类型契约一致。；- `role_name`：从 role 表 code 字段获取（None 表示未分配角色）
+    /// - `permissions`：从 role_permission 表查询 allowed=true 的记录，格式 `"{resource}:{action}"` - `department_name`： v7 P0-5 新增，从 departments 表 JOIN 获取
     pub async fn build_with_permissions(
         db: &sea_orm::DatabaseConnection,
         user: &crate::models::user::Model,
@@ -142,7 +142,7 @@ impl UserInfo {
             department_id: user.department_id,
             department_name,
             is_totp_enabled: user.is_totp_enabled,
-            // 批次 29 v7 P0-5：users 表当前无 real_name / avatar 列，暂返回 None
+            //  v7 P0-5：users 表当前无 real_name / avatar 列，暂返回 None
             real_name: None,
             avatar: None,
             agreed_to_terms_at: user.agreed_to_terms_at,
@@ -163,7 +163,7 @@ impl UserInfo {
             .map(|r| r.code)
     }
 
-    /// 查询用户权限列表（admin 角色返回 *:* 通配权限，其余按 role_permission 表查询）；V15 P0-S03 修复：仅 admin 角色注入 *:* 通配权限，与后端 admin_checker::is_admin_role 一致。 原实现用
+    /// 查询用户权限列表（admin 角色返回 *:* 通配权限，其余按 role_permission 表查询）；V15  修复：仅 admin 角色注入 *:* 通配权限，与后端 admin_checker::is_admin_role 一致。 原实现用
     /// is_system 判断导致 manager/operator 也获得 *:* 超级权限（is_system 语义为"系统内置不可删除"， 不应等同于"超级权限"）。现改为 code == ADMIN_ROLE_CODE 精确匹配，仅 admin 放行。
     async fn fetch_role_permissions(
         db: &sea_orm::DatabaseConnection,
@@ -197,7 +197,7 @@ impl UserInfo {
                             .collect()
                     })
                     .unwrap_or_else(|e| {
-                        // 批次 407 修复：权限查询失败时 fail-secure 返回空 Vec，但必须记录告警日志便于排查
+                        //  修复：权限查询失败时 fail-secure 返回空 Vec，但必须记录告警日志便于排查
                         tracing::warn!(error = %e, "权限查询失败，按无权限处理");
                         Vec::new()
                     })
@@ -236,11 +236,11 @@ impl UserInfo {
 // - redundant_clone：函数内多处 `.clone()`（payload.username / client_ip / csrf_token / token
 //   等）虽然当前都是必要消费，但 wave 3+ 接入新审计字段 / 多设备 session 跟踪时
 //   局部 clone 形态变化可能误报，预先抑制避免 CI 抖动。
-// - unused_variables：`rotated` / `csrf_ip` / `csrf_token` 在 wave 3 #7 强制轮换分支中
+// - unused_variables：`rotated` / `csrf_ip` / `csrf_token` 在 wave 3  强制轮换分支中
 //   短期作为中间值使用，未来若拆分到 helper 函数时可能暂时未消费，保留标注。
 // - needless_pass_by_value：axum Json 提取器要求 owned LoginRequest，无法改为引用。
 // login 函数
-// 批次 340 v11 复审 P1 修复：移除 `#[allow(clippy::redundant_clone)]` 抑制，
+//   复审 P1 修复：移除 `#[allow(clippy::redundant_clone)]` 抑制，
 // baseline 无此警告，原标注为防御性抑制。若 CI 报 redundant_clone 则需重构 clone 为引用传递。
 pub async fn login(
     State(state): State<AppState>,
@@ -621,7 +621,7 @@ fn extract_client_ip(audit_ctx: &Option<Extension<AuditContext>>, headers: &Head
         .map(|e| e.0.ip_address.clone())
         .filter(|s| !s.is_empty() && s != "unknown")
         .unwrap_or_else(|| {
-            // P3 维度 12 修复（批次 87）：headers-only 降级路径
+            // P3 维度 12 修复（）：headers-only 降级路径
             // 优先级与 audit_context::extract_client_ip 一致：X-Real-IP → X-Forwarded-For → "unknown"
             headers
                 .get("x-real-ip")
@@ -839,7 +839,7 @@ async fn record_login_success(
         audit_ctx.clone().map(|e| e.0),
     );
 
-    // 批次 114 P1-6：登录后更新最后登录时间失败改为 warn 日志（原 `let _ =` 静默吞错）
+    //  P1-6：登录后更新最后登录时间失败改为 warn 日志（原 `let _ =` 静默吞错）
     let user_svc = crate::services::user_service::UserService::new(state.db.clone());
     if let Err(e) = user_svc.update_last_login(user.id).await {
         tracing::warn!(error = %e, user_id = user.id, "更新最后登录时间失败（不影响登录主流程）");
@@ -1127,8 +1127,8 @@ pub(crate) async fn complete_login(
     client_ip: &str,
     _user_agent: &str,
 ) -> Result<axum::response::Response, AppError> {
-    // 批次 24 v6 P0-2 修复：使用统一的 build_with_permissions 构建 UserInfo
-    // 安全漏洞 #14 修复：权限列表转换为 `Vec<String>` 资源标识符 `"{resource}:{action}"`
+    //  v6 P0-2 修复：使用统一的 build_with_permissions 构建 UserInfo
+    // 安全漏洞  修复：权限列表转换为 `Vec<String>` 资源标识符 `"{resource}:{action}"`
     let user_info = UserInfo::build_with_permissions(state.db.as_ref(), &user).await;
     let permissions = user_info.permissions.clone();
 
@@ -1140,7 +1140,7 @@ pub(crate) async fn complete_login(
         .generate_refresh_token(user.id, &user.username, user.role_id, &session_id)
         .map_err(|e| AppError::internal(format!("生成刷新令牌失败：{}", e)))?;
 
-    // 批次 198 P0-2：检查密码是否过期（password_changed_at 为 None 时不强制过期，兼容存量用户）
+    //  P0-2：检查密码是否过期（password_changed_at 为 None 时不强制过期，兼容存量用户）
     let policy_svc = crate::services::auth::password_policy_service::PasswordPolicyService::new();
     let password_expired = user
         .password_changed_at
@@ -1181,7 +1181,7 @@ pub(crate) async fn complete_login(
 }
 
 // =================================================================
-// 安全漏洞 #10 + #13 + #14 修复的单测
+// 安全漏洞  +  +  修复的单测
 // 验证 LoginResponse 序列化后：
 //   - 不含 `token` 字段（access_token 已在 httpOnly Cookie 写入）
 //   - 不含 `refresh_token` 字段（refresh_token 已在 httpOnly Cookie 写入）

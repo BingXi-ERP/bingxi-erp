@@ -39,7 +39,7 @@ pub struct SendEmailRequest {
     pub html_content: Option<String>,
     pub text_content: Option<String>,
     pub template_id: Option<i32>,
-    // v11 批次 151 P2-A：接入模板参数渲染
+    //   P2-A：接入模板参数渲染
     // 当 template_id 和 template_params 同时提供时，加载模板并用 params 替换 {{key}} 占位符
     // template_params 应为 JSON 对象（如 {"name": "张三", "order_no": "ORD001"}）
     pub template_params: Option<serde_json::Value>,
@@ -87,7 +87,7 @@ pub async fn send_email(
     // M-1 修复：每用户每小时发送配额检查
     check_email_rate_limit(&state, auth.user_id).await?;
 
-    // v11 批次 151 P2-A：接入 template_params 模板参数渲染
+    //   P2-A：接入 template_params 模板参数渲染
     let mut req = req;
     apply_template_rendering(&state, &mut req).await?;
     reject_dangerous_html_before_queue(&req)?;
@@ -210,7 +210,7 @@ async fn check_email_rate_limit(state: &AppState, user_id: i32) -> Result<(), Ap
     Ok(())
 }
 
-/// 渲染模板（v11 批次 151 P2-A：template_id + template_params 替换 {{key}} 占位符）。
+/// 渲染模板（  P2-A：template_id + template_params 替换 {{key}} 占位符）。
 async fn apply_template_rendering(
     state: &AppState,
     req: &mut SendEmailRequest,

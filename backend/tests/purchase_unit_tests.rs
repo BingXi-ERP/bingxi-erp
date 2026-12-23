@@ -5,7 +5,7 @@ use bingxi_backend::ymd;
 use rust_decimal::Decimal;
 use std::collections::HashMap;
 // P9-1: 引入 decs! 宏统一测试夹具
-// 批次 343 v11 复审 P3 修复：移除 #[allow(unused_imports)]，decs! 宏已被广泛使用
+//   复审 P3 修复：移除 #[allow(unused_imports)]，decs! 宏已被广泛使用
 // decs 宏在测试中不可用，使用 Decimal::from_str 替代
 
 /* 采购订单状态 */

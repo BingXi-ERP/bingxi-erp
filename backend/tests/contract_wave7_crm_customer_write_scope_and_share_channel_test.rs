@@ -12,7 +12,7 @@
 //! 非 admin 的 all 范围无键跨 owner 写 403（用例 -C）、带键 2xx + 审计行
 //! actor=操作人（-D）；admin 通道用例保持 200。
 //! - `POST /customer-shares` 裸 500（e2e
-//!   `frontend/e2e/crm/05-assign-share-merge.spec.ts:341`，backend.log 真因：
+//!   `frontend/e2e/crm/05-assign-share-merge.spec.ts`，backend.log 真因：
 //!   `error occurred while decoding column "id": mismatched types; Rust type
 //!   core::option::Option<i32> (as SQL type INT4) is not compatible with SQL type INT8`，
 //!   trace_id=7ba6f4e5fa674e788464cdc7750e696e）。根因 = 模型 PK `i32` 与 m0082 DDL
@@ -621,8 +621,8 @@ fn source_scan_share_tables_pk_width_locked_to_bigint_ddl() {
         );
     }
     for model in [
-        "src/models/customer_share.rs",
-        "src/models/customer_team_member.rs",
+        "models/src/customer_share.rs",
+        "models/src/customer_team_member.rs",
     ] {
         let src = read_src(model);
         assert!(

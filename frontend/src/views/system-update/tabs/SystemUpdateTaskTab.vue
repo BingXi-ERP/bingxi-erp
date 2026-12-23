@@ -2,7 +2,7 @@
   SystemUpdateTaskTab.vue - 系统更新任务 Tab
   来源：原 system-update/index.vue 中 tasks tab
   拆分日期：2026-06-17 P1-3-Batch-5
-  批次 283：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
+  ：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
 -->
 <template>
   <el-card shadow="hover">

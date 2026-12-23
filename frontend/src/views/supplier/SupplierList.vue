@@ -215,7 +215,7 @@
 import { reactive, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElEmpty, ElPagination } from 'element-plus';
-// v11 批次 176 P2-1 修复：引入 Supplier 和 SupplierQueryParams 替代 any
+//   P2-1 修复：引入 Supplier 和 SupplierQueryParams 替代 any
 import type { Supplier, SupplierQueryParams } from '@/api/supplier';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 

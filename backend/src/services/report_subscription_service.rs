@@ -258,7 +258,7 @@ impl ReportSubscriptionService {
         query: SubscriptionQuery,
     ) -> Result<crate::utils::response::PaginatedResponse<ReportSubscriptionModel>, AppError> {
         let page = query.page.unwrap_or(1);
-        let page_size = query.page_size.unwrap_or(20).clamp(1, 100); // v10 P1-1 修复：page_size clamp(1,100) 防 DoS
+        let page_size = query.page_size.unwrap_or(20).clamp(1, 100); //  P1-1 修复：page_size clamp(1,100) 防 DoS
 
         let mut select = ReportSubscriptionEntity::find()
             .filter(crate::models::report_subscription::Column::Status.eq("ACTIVE"));
@@ -278,7 +278,7 @@ impl ReportSubscriptionService {
                 select.filter(crate::models::report_subscription::Column::IsEnabled.eq(is_enabled));
         }
 
-        // 批次 256 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         // 删除独立 count 查询，复用 paginator 的 num_items()，补充 page.clamp(1, 1000) 防 DoS
         let paginator = select
             .order_by_desc(crate::models::report_subscription::Column::CreatedAt)

@@ -1,20 +1,20 @@
 //! data-scope 越权参数化套件（本波 P0 无锁/IDOR 修复的 403/404/400 映射锁）
 //!
 //! 锁定的 file:line 契约：
-//! - `backend/src/handlers/inventory_adjustment_handler.rs:335-373,467-495`（get/list_items
+//! - `backend/src/handlers/inventory_adjustment_handler.rs,467-495`（get/list_items
 //!   走 `get_adjustment(Some(&ctx))`，71a6ac03 去除 map_err 后：403 不再伪装 404、404 不再降级）
-//! - `backend/src/handlers/inventory_adjustment_handler.rs:534-589` +
-//!   `backend/src/services/inventory_adjustment_service.rs:620-626`（item 级 IDOR：
+//! - `backend/src/handlers/inventory_adjustment_handler.rs` +
+//!   `backend/src/services/inventory_adjustment_service.rs`（item 级 IDOR：
 //!   `get_adjustment_id_by_item` 反查父单再走归属校验，8eac10bb）
-//! - `backend/src/services/inventory_adjustment_service.rs:490-516`（check_resource_owner
+//! - `backend/src/services/inventory_adjustment_service.rs`（check_resource_owner
 //!   不命中 → `AppError::permission_denied` = 403/FORBIDDEN；不存在 → 404/NOT_FOUND）
-//! - `backend/src/handlers/sales_order_handler.rs:409-427`（ship_order：payload.order_id !=
+//! - `backend/src/handlers/sales_order_handler.rs`（ship_order：payload.order_id !=
 //!   路径 :id → 400 BAD_REQUEST「双 id 错位」强校验；随后 get_order_detail(Some(&ctx)) 归属）
-//! - `backend/src/handlers/production_order_handler.rs:398-421,424-447`（操作日志只读归属
+//! - `backend/src/handlers/production_order_handler.rs,424-447`（操作日志只读归属
 //!   + update_status 状态流转前置 get_by_id(Some(&ctx))，8eac10bb/c7827f4b）
-//! - `backend/src/services/inv/inventory_move.rs:186-192,536+`（调拨 update/delete 前置
+//! - `backend/src/services/inv/inventory_move.rs,536+`（调拨 update/delete 前置
 //!   get_transfer_detail 归属 403）
-//! - `backend/src/middleware/auth_context.rs:103-134`（data_scope=None 缺省 → Self_ 最小权限）
+//! - `backend/src/middleware/auth_context.rs`（data_scope=None 缺省 → Self_ 最小权限）
 //!
 //! 覆盖策略：
 //! - 真 PostgreSQL（TEST_DATABASE_URL，夹具清空业务表 + RESTART IDENTITY）：
@@ -102,7 +102,7 @@ async fn call(app: &Router, method: Method, uri: &str, body: Option<Value>) -> (
 // =========================================================
 
 /// AuthContext.data_scope 未加载（None）时 to_data_scope_context 必须按 Self_ 处理
-/// （auth_context.rs:70 注释契约；越权套件的缺省语义根）
+/// （auth_context.rs 注释契约；越权套件的缺省语义根）
 #[test]
 fn auth_scope_none_defaults_to_self_min_privilege() {
     let ctx = make_scope_auth(7, None).to_data_scope_context();
@@ -445,9 +445,9 @@ async fn live_transfer_update_delete_scope_matrix() {
 
     let uri = format!("/inventory/transfers/{}", trf.id);
     // 本例锁的是 data-scope（owner 可写 / 非 owner 403），请求形态本身必须合法：
-    // status 在读模型里是非空列（models/inventory_transfer.rs:16 `pub status: String`），
-    // 显式 null 清空会被写门拒绝（services/inv/inventory_move.rs:676-680），
-    // 而编辑口只允许"同值幂等"覆盖（inventory_move.rs:304-319）⇒ 这里带当前值 pending。
+    // status 在读模型里是非空列（models/inventory_transfer.rs `pub status: String`），
+    // 显式 null 清空会被写门拒绝（services/inv/inventory_move.rs），
+    // 而编辑口只允许"同值幂等"覆盖（inventory_move.rs）⇒ 这里带当前值 pending。
     let patch = json!({ "status": "pending", "notes": "data-scope 套件", "items": null });
     // 三态语义的负分支（清空非空列）单独钉住，见下方 owner 段。
     let null_clear_patch = json!({ "status": null, "notes": "data-scope 套件" });

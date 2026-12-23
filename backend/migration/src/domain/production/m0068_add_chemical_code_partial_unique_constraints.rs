@@ -2,25 +2,25 @@
 //!
 //! 背景：`chemical_category.category_code` / `chemical_master.chemical_code` /
 //! `chemical_lot.lot_no` 三列建表时仅 `VARCHAR(255) NOT NULL`、无任何 UNIQUE/索引
-//! （证据：`domain/v15/mod.rs:2457/:2499/:2472` 建表 DDL），应用层判重
-//! （`services/chemical_ops/category.rs:50-60`、`master.rs::check_chemical_code_uniqueness`
-//! :101-107、`lot.rs:54-61`）均为「先查后插」，查重-插入竞态窗口可落重复未删行。
+//! （证据：`domain/v15/mod.rs/:2499/:2472` 建表 DDL），应用层判重
+//! （`services/chemical_ops/category.rs`、`master.rs::check_chemical_code_uniqueness`
+//! :101-107、`lot.rs`）均为「先查后插」，查重-插入竞态窗口可落重复未删行。
 //! 后端已在三服务 INSERT 路径加 `SqlErr::UniqueConstraintViolation` 竞态兜底降级
 //! （Wave-I §②），其生效前提就是本迁移的 DB 约束。
 //!
 //! 为什么必须是**部分索引**（`WHERE "is_deleted" = false`）而非全表 UNIQUE：
 //! 三处应用层判重口径都只查未软删行（`Column::IsDeleted.eq(false)`，
-//! category.rs:56 / master.rs:107 / lot.rs:59），即本表族既定语义 =
+//! category.rs / master.rs / lot.rs），即本表族既定语义 =
 //! **软删后同码可复用**；e2e `70-chemical-contract-gaps.spec.ts` 70-01/70-02 对该
 //! 复用语义有明确断言。建全表 UNIQUE 会打红该断言、破坏既定语义，故禁止。
 //!
 //! 列名/可空性实测核对（不猜）：
 //! - `chemical_category`：`category_code` VARCHAR(255) NOT NULL、`is_deleted`
-//!   BOOLEAN NOT NULL（v15/mod.rs:2459/:2466；实体 `models/chemical_category.rs:20/:34`）
+//!   BOOLEAN NOT NULL（v15/mod.rs/:2466；实体 `models/chemical_category.rs/:34`）
 //! - `chemical_master`：`chemical_code` VARCHAR(255) NOT NULL、`is_deleted`
-//!   BOOLEAN NOT NULL（v15/mod.rs:2501/:2541；实体 `models/chemical_master.rs:22/:111`）
+//!   BOOLEAN NOT NULL（v15/mod.rs/:2541；实体 `models/chemical_master.rs/:111`）
 //! - `chemical_lot`：`lot_no` VARCHAR(255) NOT NULL、`is_deleted`
-//!   BOOLEAN NOT NULL（v15/mod.rs:2474/:2492；实体 `models/chemical_lot.rs:22/:64`）
+//!   BOOLEAN NOT NULL（v15/mod.rs/:2492；实体 `models/chemical_lot.rs/:64`）
 //!   三列均 NOT NULL，无 NULL 绕过唯一性的问题；软删列名三表一致为 `is_deleted`。
 //!
 //! 存量重复处置策略（照 m0063/m0064/m0067 fail-visible 先例，禁止静默洗数据）：

@@ -1,5 +1,5 @@
 // security 格式化工具集合
-// 拆分自 security/index.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 security/index.vue（P14 批 2 I-3 ）
 // 行为完全保持一致（仅结构重构）
 
 /** 登录类型 → 中文标签 */

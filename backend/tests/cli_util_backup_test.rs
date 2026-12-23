@@ -42,5 +42,5 @@ fn test_get_systemd_dir_from_env() {
     }
 }
 
-// 批次 322 v9 复审低危修复：validate_dir_recursive 和 validate_extracted_paths 的
+//  v9 复审低危修复：validate_dir_recursive 和 validate_extracted_paths 的
 // 单元测试已迁移到共享模块 utils::path_validator，此处不再重复维护。

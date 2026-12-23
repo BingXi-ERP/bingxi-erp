@@ -1,6 +1,6 @@
 /**
  * useLgsProc.ts - 物流管理流程操作 composable
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 logistics/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 logistics/index.vue）
  * 封装创建 / 编辑 / 查看 / 发货 / 更新状态 / 删除等流程性方法
  * 行为完全保持一致（仅结构重构）
  *

@@ -1,7 +1,7 @@
 //! 库存直建两端点白坯/染色口径锁（contract wave2）
 //!
 //! 锁定的 file:line 契约：
-//! - `backend/src/services/inv/fabric_class.rs:36-63`（唯一权威判定：批次必填；
+//! - `backend/src/services/inv/fabric_class.rs`（唯一权威判定：批次必填；
 //!   色号为空=白坯禁带缸号、色号非空=染色布缸号必填；trim 归一；禁止按色号文本嗅探）
 //! - `backend/src/handlers/inventory_stock_handler_fabric.rs`（`admit_stock_fabric_trace`：
 //!   两条直建端点共用收口——拒绝文案 business_displayable 外显 + 白坯带缸号在判定层显式拒绝，

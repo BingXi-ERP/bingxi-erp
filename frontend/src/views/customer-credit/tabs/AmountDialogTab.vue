@@ -86,7 +86,7 @@ const rules: FormRules = {
     positive: true,
     integer: true,
     // 后端 occupy/release 共用 CreditAmountRequest，绑定 validate_amount_range 强制 amount>0
-    // （backend/src/handlers/customer_credit_handler.rs:82-84 + utils/validator.rs:14）；
+    // （backend/src/handlers/customer_credit_handler.rs + utils/validator.rs）；
     messages: {
       empty: t('customerCredit.amount.validation.amountRequired'),
       mustPositive: t('customerCredit.amount.validation.amountMustPositive'),

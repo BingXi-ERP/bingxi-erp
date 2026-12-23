@@ -228,7 +228,7 @@ impl DepartmentService {
         }
 
         // 检查父部门是否存在（如果提供了 parent_id）
-        // 批次 98 P2-C 修复（v5 复审）：去掉冗余 let _ = ，父级校验通过 ? 传播
+        //  P2-C 修复（v5 复审）：去掉冗余 let _ = ，父级校验通过 ? 传播
         if let Some(pid) = req.parent_id {
             DepartmentEntity::find_by_id(pid)
                 .one(&*self.db)
@@ -285,7 +285,7 @@ impl DepartmentService {
         Ok(result)
     }
 
-    /// 更新部门（批次 94 P2-10：补 user_id 参数，将 Some(0) 占位符改为真实操作人 user_id，；保证审计日志能追溯实际更新人。）
+    /// 更新部门（ P2-10：补 user_id 参数，将 Some(0) 占位符改为真实操作人 user_id，；保证审计日志能追溯实际更新人。）
     ///
     /// 字段三态语义（对齐 RFC 7386 JSON Merge Patch）：
     /// None（键缺席）=保持原值、Some(None)（显式 null）=置 NULL、Some(Some(v))=覆盖。
@@ -422,7 +422,7 @@ impl DepartmentService {
         Ok(result)
     }
 
-    /// 删除部门（批次 94 P2-10：补 user_id 参数，将 Some(0) 占位符改为真实操作人 user_id，；保证审计日志能追溯实际删除人。）
+    /// 删除部门（ P2-10：补 user_id 参数，将 Some(0) 占位符改为真实操作人 user_id，；保证审计日志能追溯实际删除人。）
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         // 检查是否有子部门
         let children_count = DepartmentEntity::find()

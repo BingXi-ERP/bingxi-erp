@@ -27,7 +27,7 @@ use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_
 use rust_decimal::Decimal;
 
 /// 查询参数
-// V15 P0-S12 修复（Batch 475e）：派生 Clone，export_collections 需要 clone 后覆盖分页参数用于全量导出
+// V15  修复（Batch 475e）：派生 Clone，export_collections 需要 clone 后覆盖分页参数用于全量导出
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Clone, Deserialize)]
 pub struct CostCollectionQuery {
@@ -52,7 +52,7 @@ pub struct CreateCostCollectionRequestDto {
     pub cost_object_no: Option<String>,
     pub batch_no: Option<String>,
     pub color_no: Option<String>,
-    // v14 批次 422 T-P1-6：按缸号核算成本
+    //   T-P1-6：按缸号核算成本
     pub dye_lot_no: Option<String>,
     pub workshop: Option<String>,
     pub direct_material: Decimal,
@@ -81,7 +81,7 @@ pub async fn list_collections(
             params.batch_no,
             params.color_no,
             params.status,
-            params.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+            params.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
             params.page_size.unwrap_or(20).clamp(1, 100),
             Some(&data_scope_ctx),
         )
@@ -148,7 +148,7 @@ pub async fn create_collection(
         cost_object_no: req.cost_object_no,
         batch_no: req.batch_no,
         color_no: req.color_no,
-        // v14 批次 422 T-P1-6：按缸号核算成本
+        //   T-P1-6：按缸号核算成本
         dye_lot_no: req.dye_lot_no,
         workshop: req.workshop,
         direct_material: req.direct_material,

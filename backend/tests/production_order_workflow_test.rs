@@ -110,7 +110,7 @@ fn test_scddztcl_dxfgyzx() {
 /// 流转卡只有一套数据库写入词表；禁止再引入无人引用的大写镜像别名。
 #[test]
 fn flow_card_status_vocabulary_has_no_uppercase_mirror() {
-    let source = include_str!("../src/models/status/production.rs");
+    let source = include_str!("../models/src/status/production.rs");
     let start = source
         .find("pub mod flow_card {")
         .expect("flow_card 状态模块缺失，需同步状态契约");
@@ -146,9 +146,9 @@ async fn test_productionorderservice_slhbcfdb() {
 /// 钉"已建库空表上 create（引用不存在的产品/工作中心）返回 **VALIDATION_ERROR**
 /// 机器码而非 panic"。
 ///
-/// 契约依据（读函数体，非读注释）：`production_order_ops/crud.rs:174-186` create
+/// 契约依据（读函数体，非读注释）：`production_order_ops/crud.rs` create
 /// 第一步 `validate_create_references`（:189-214）→ `validate_product_exists`（:48-58）
-/// 在空 `products` 表（`products` **不在** `test_common.rs:40-60` 种子白名单、会被
+/// 在空 `products` 表（`products` **不在** `test_common.rs` 种子白名单、会被
 /// TRUNCATE）上查不到 product_id=1 ⇒ `AppError::validation`。
 /// 断言钉机器码而非裸 `is_err()`：夹具若退化成 schema 缺失（DATABASE_ERROR）
 /// 或门控丢失（竟然 Ok）都必须显形——引用校验正是该调用的生产契约。
@@ -175,7 +175,7 @@ async fn test_productionorderservice_create_kdbfherr() {
 /// 返回 Err 而非 panic"。
 ///
 /// 为什么不能留在 `setup_test_db()` 上断 Err：读函数体确认
-/// `production_order_ops/crud.rs:375-402` get_by_id 返回 `Result<Option<Dto>, _>`，
+/// `production_order_ops/crud.rs` get_by_id 返回 `Result<Option<Dto>, _>`，
 /// 已建库空表上 `.one()` 得 None ⇒ **Ok(None)** 才是真实契约，`is_err()` 在真库化
 /// 夹具下必红——原断言的隐含前提是"SQLite 内存库无 schema"（文件头旧注释自陈），
 /// 该前提已随夹具真库化失效。留 Ok(None) 判据会丢掉本条原本要锁的
@@ -195,7 +195,7 @@ async fn test_productionorderservice_get_by_id_kdbfherr() {
 /// test_productionorderservice_list_kdbfherr —— 依据裁决 R-9 拆前提后钉另一件事：
 /// 已建库、业务表已清空 ⇒ `list` 不 panic 且返回**空集**（total=0）。
 ///
-/// 真实契约依据（读函数体）：`production_order_ops/crud.rs:423-` list 对空表
+/// 真实契约依据（读函数体）：`production_order_ops/crud.rs-` list 对空表
 /// LEFT JOIN 分页返回 `Ok(([], 0))`；原断 `is_err()` 是把真库化夹具当"空 SQLite"
 /// 的过期前提。schema 缺失的报错
 /// 形态已由上一条用例在 `bingxi_empty` 上钉死，本条不重复、不放宽。
@@ -223,7 +223,7 @@ async fn test_productionorderservice_list_kdbfherr() {
 }
 
 /// test_productionorderservice_submit_for_approval_kdbfherr —— 同族逐条核：读函数体
-/// `production_order_ops/approval.rs:34-46`，submit 先 begin 再 find_by_id +
+/// `production_order_ops/approval.rs`，submit 先 begin 再 find_by_id +
 /// lock_exclusive，空表 ⇒ None ⇒ `AppError::not_found` ⇒ 在已建库空表上**确实返回
 /// Err**，前提改法为"记录不存在 ⇒ NOT_FOUND"，裸 `is_err()` 收紧为钉机器码。
 #[tokio::test]
@@ -242,7 +242,7 @@ async fn test_productionorderservice_submit_for_approval_kdbfherr() {
     );
 }
 
-/// test_productionorderservice_approve_order_kdbfherr —— 同族：approval.rs:100-112
+/// test_productionorderservice_approve_order_kdbfherr —— 同族：approval.rs
 /// → `lock_and_validate_order_for_approval_txn`（:135 `ok_or_else(not_found)`），
 /// 空表 ⇒ None ⇒ Err(NOT_FOUND)。收紧为钉机器码。
 #[tokio::test]
@@ -272,17 +272,17 @@ async fn test_productionorderservice_approve_order_kdbfherr() {
 /// = 本轮 CI 红因原文）→ `validate_work_center_exists`（:76-88，work_centers 空表
 /// ⇒ ValidationError("工作中心ID 1 不存在")），故必须种 **products(1) 与
 /// work_centers(1)** 两父行。列形态按真表 DDL：products(code/name NOT NULL，
-/// 范式同 contract_wave5_receipt_return_three_state_test.rs:154）、work_centers(code UNIQUE NOT NULL / name NOT NULL）。
+/// 范式同 contract_wave5_receipt_return_three_state_test.rs）、work_centers(code UNIQUE NOT NULL / name NOT NULL）。
 /// 走 `setup_test_db()`（已迁移 PG + TRUNCATE + RESTART IDENTITY）使显式 id=1 与
 /// `sample_create_request()` 的引用恒对齐；ignored lane `--test-threads=1` 串行，
 /// 无同库竞态。
 /// products 种子列形态按 **实体整 Model 解码需求** 而非仅 DDL NOT NULL：
 /// create 引用校验 `validate_product_exists` 走 `ProductEntity::find_by_id(...).one()`
-/// 全行解码（production_order_ops/crud.rs:49），product::Model 声明
-/// unit/status/product_type 为非 Option String（models/product.rs:26/35/45），
-/// 三列的生效 DDL 却是可空无默认的后补列（system/mod.rs:325/328 及该表后续补充列的迁移建列项）；
-/// 写入侧三者恒非空（handlers/product_handler.rs:383-390 默认 "个"/master_data::ACTIVE
-/// ("active")/"成品"，services/product_ops/crud.rs:210 Set(unit)），故种子必须补齐，
+/// 全行解码（production_order_ops/crud.rs），product::Model 声明
+/// unit/status/product_type 为非 Option String（models/product.rs/35/45），
+/// 三列的生效 DDL 却是可空无默认的后补列（system/mod.rs/328 及该表后续补充列的迁移建列项）；
+/// 写入侧三者恒非空（handlers/product_handler.rs 默认 "个"/master_data::ACTIVE
+/// ("active")/"成品"，services/product_ops/crud.rs Set(unit)），故种子必须补齐，
 /// 否则解码报 `Missing value for column 'unit'`。取面料域真实词值：米 / active / 成品布。
 ///
 /// 完工（complete）步骤走**真实库存联动**：`update_status` 推进到 COMPLETED 时调用生产

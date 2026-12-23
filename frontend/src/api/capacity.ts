@@ -133,7 +133,7 @@ export const getLoadAnalysis = (params?: {
 }) =>
   request.get<ApiResponse<CapacityLoadItem[]>>('/production/capacity/load-analysis', { params });
 
-// GET /capacity/bottlenecks 实为 get_load_analysis（routes/production.rs:686），
+// GET /capacity/bottlenecks 实为 get_load_analysis（routes/production.rs），
 // 返回 Vec<CapacityLoadItem>（非 WorkCenter[]）。瓶颈侧栏按负荷项渲染。
 export const getCapacityBottlenecks = () =>
   request.get<ApiResponse<CapacityLoadItem[]>>('/production/capacity/bottlenecks');

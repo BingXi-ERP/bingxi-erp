@@ -1,4 +1,4 @@
-//! P0-T02 付款全流程集成测试（V15 Batch 487）
+//! P0-T02 付款全流程集成测试（V15 ）
 //!
 //! 覆盖：状态常量值 + Service 实例化 + DB 异常路径
 //! PAID 状态由 event_bus 监听器自动标记（confirm 后异步触发），
@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use bingxi_backend::models::status::{common, payment};
 use bingxi_backend::services::ap_payment_service::{ApPaymentListQuery, ApPaymentService};
-// 批次 490 D10-3b 修复：使用 super:: 限定本地 mod common，避免被 status::common 遮蔽
+//  D10-3b 修复：使用 super:: 限定本地 mod common，避免被 status::common 遮蔽
 use test_common::setup_test_db;
 
 // ===== 状态常量值正确性 =====
@@ -131,11 +131,11 @@ async fn test_appaymentservice_get_list_kdbfherr() {
 /// get_by_id/get_list 两条的拆分注释）：
 /// 钉"已建库空业务表上，confirm 不存在的单必须返回 **NOT_FOUND 机器码**而非 panic"。
 ///
-/// 真实契约依据（读函数体确认，非读注释）：`src/services/ap_payment_service.rs:194-226`
+/// 真实契约依据（读函数体确认，非读注释）：`src/services/ap_payment_service.rs`
 /// confirm 先 begin，再 `find_by_id + lock_exclusive`，空表 ⇒ None ⇒
 /// `AppError::not_found`。⇒ `is_err()` 方向本身成立，但原注释"空 SQLite 数据库"的
 /// 前提已过期（`setup_test_db()` 现语义 = 已迁移 PostgreSQL + TRUNCATE 业务表，
-/// 见 `src/services/test_common.rs:17-24`），且只钉 is_err 会把"任何 Err 都算过"的
+/// 见 `src/services/test_common.rs`），且只钉 is_err 会把"任何 Err 都算过"的
 /// 漂移放进来（如未来夹具退化 ⇒ DATABASE_ERROR 也过）。本条**收紧**为钉机器码，
 /// 不比对 message 原文（脱敏红线）。
 #[tokio::test]

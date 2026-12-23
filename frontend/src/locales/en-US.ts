@@ -1375,7 +1375,7 @@ export default {
       reset: 'Reset',
     },
     // 采购订单状态文案：键名即后端 purchase_order.order_status 的原值（见
-    // utils/purchase-status.ts 与 backend/src/models/status/purchase_inventory.rs）
+    // utils/purchase-status.ts 与 backend/models/src/status/purchase_inventory.rs）
     statusLabels: {
       DRAFT: 'Draft',
       PENDING_APPROVAL: 'Pending Approval',
@@ -1808,7 +1808,7 @@ export default {
     networkError: 'Network error',
     permissionDenied: 'Permission denied',
     sessionExpired: 'Session expired, please login again',
-    // V15 batch 07 P1-9: high-frequency ElMessage phrases (i18n centralized)
+    // V15  P1-9: high-frequency ElMessage phrases (i18n centralized)
     approveSuccess: 'Approval successful',
     approveFailed: 'Approval failed',
     submitSuccess: 'Submitted successfully',
@@ -1852,7 +1852,7 @@ export default {
     keepAtLeastTwoEntries: 'Keep at least two entries',
     entryMissingSubject: 'Subject is not selected on line {lines}, complete it before submitting',
     pleaseAddEntry: 'Please add at least one valid entry',
-    // V15 batch 07 P1: business high-frequency phrases
+    // V15  P1: business high-frequency phrases
     issueSuccess: 'Issue successful',
     returnSuccess: 'Return successful',
     lostRecorded: 'Lost recorded',
@@ -1958,7 +1958,7 @@ export default {
     newVersionCreated: 'New version created',
     versionActivated: 'Version activated',
     savedAsTemplate: 'Saved as template',
-    // V15 batch 07 P1: business process high-frequency phrases
+    // V15  P1: business process high-frequency phrases
     approvePassed: 'Approval passed',
     approveRejected: 'Approval rejected',
     checkComplete: 'Check complete',

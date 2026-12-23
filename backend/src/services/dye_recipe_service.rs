@@ -1,7 +1,7 @@
 //! 染色配方 Service
 //!
-//! v14 批次 423A：从 handler 抽取业务逻辑，建立 service 抽象层。
-//! 依据：面料行业真实业务调研文档 §11.1 化验室打样流程 + §13.1 批次 423 规划
+//!  A：从 handler 抽取业务逻辑，建立 service 抽象层。
+//! 依据：面料行业真实业务调研文档 §11.1 化验室打样流程 + §13.1  规划
 //!
 //! 核心能力：
 //! - 配方 CRUD + 软删除
@@ -75,10 +75,10 @@ pub struct CreateDyeRecipeRequest {
 /// 三态语义（RFC 7386，对齐 handlers/department_handler.rs 范式）：
 /// 键缺席=保持原值、显式 null=清空为 NULL（仅 DB 可空列）、有值=覆盖。
 /// 本域可空列依据：dye_recipe 补列全部为可空 ALTER
-/// （color_no system/mod.rs:118、color_name :117、fabric_type :120、dye_type :119、
+/// （color_no system/mod.rs、color_name :117、fabric_type :120、dye_type :119、
 /// chemical_formula :116、temperature :129、time_minutes :130、ph_value :125、
 /// liquor_ratio :123、auxiliaries :115、status :128、remarks :127）。
-/// color_code 例外：建表即 NOT NULL（system/m0003_add_dye_tables.rs:30），
+/// color_code 例外：建表即 NOT NULL（system/m0003_add_dye_tables.rs），
 /// 显式 null 由 service 入口在任何 DB 访问前拒绝。
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct UpdateDyeRecipeRequest {
@@ -139,7 +139,7 @@ impl DyeRecipeService {
     }
 
     /// 校验配方状态流转是否合法
-    /// （批次 423B 引入"待审核"中间态：草稿 → 待审核 → 已审核 / 已停用；支持待审核撤回草稿；
+    /// （B 引入"待审核"中间态：草稿 → 待审核 → 已审核 / 已停用；支持待审核撤回草稿；
     /// 保留草稿直审兼容路径）
     pub fn validate_status_transition(current: &str, new: &str) -> Result<(), AppError> {
         let valid = match current {
@@ -198,7 +198,7 @@ impl DyeRecipeService {
         Ok(())
     }
 
-    /// 提交配方审核（批次 423B：草稿 → 待审核，贯通化验室打样审批流）
+    /// 提交配方审核（B：草稿 → 待审核，贯通化验室打样审批流）
     pub async fn submit(&self, id: i32) -> Result<DyeRecipeModel, AppError> {
         // 归属门在 handler 前置（get_by_id 传 Some(&ctx)）；此处取记录做状态流转，传 None 不重复门。
         let model = self.get_by_id(id, None).await?;
@@ -211,7 +211,7 @@ impl DyeRecipeService {
 
         let mut active: ActiveModel = model.into();
         active.status = Set(Some(recipe_status::PENDING_APPROVAL.to_string()));
-        // 清除历史提交产生的 approved_by=-1 占位（批次 423B 前遗留）
+        // 清除历史提交产生的 approved_by=-1 占位（B 前遗留）
         if active.approved_by.is_set() {
             active.approved_by = NotSet;
         }
@@ -243,9 +243,9 @@ impl DyeRecipeService {
         // 为什么不再用旧的 "DR-{14位时间戳}-{4位随机}"：同秒并发碰撞概率非零，且
         // recipe_no 是配方业务识别与检索键（list 按前缀 contains 过滤、版本号按
         // "{recipe_no}-V{n}" 派生）。DDL 事实：recipe_no 为
-        // migration/src/domain/system/mod.rs:126 ALTER 追加的 VARCHAR(255) 列、
+        // migration/src/domain/system/mod.rs ALTER 追加的 VARCHAR(255) 列、
         // 无 UNIQUE 约束，唯一性由生成器 advisory 锁 + 事务内取号 + 占用探测保证
-        //（参照 services/quotation_ops/lifecycle.rs:54 的事务内取号路径）。
+        //（参照 services/quotation_ops/lifecycle.rs 的事务内取号路径）。
         let provided_no = req
             .recipe_no
             .clone()
@@ -468,7 +468,7 @@ impl DyeRecipeService {
         if let Some(v) = req.auxiliaries {
             active.auxiliaries = Set(v.map(crate::models::dye_recipe::Auxiliaries));
         }
-        // status：DB 可空列（system/mod.rs:128 补列无 NOT NULL；CHECK chk_dye_recipe_status
+        // status：DB 可空列（system/mod.rs 补列无 NOT NULL；CHECK chk_dye_recipe_status
         // 对 NULL 恒成立）——Some(None)=Set(None) 清空回"未定状态"，覆盖时校验状态流转
         if let Some(v) = req.status {
             if let Some(v) = v.as_ref() {

@@ -19,7 +19,7 @@ use crate::models::{
     customer_tag,
     sales_order::{Column as SalesOrderColumn, Entity as SalesOrderEntity},
 };
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{DataScopeContext, apply_department_scope, check_resource_owner};
 use crate::utils::error::AppError;
 use sea_orm::{
@@ -77,7 +77,7 @@ impl CrmService {
     ///
     /// 掩码列集合**不在本函数重写**：直接复用本仓 PII 列集合的权威定义
     /// `utils::field_mask::mask_contact_fields_for_role`。客户域真实列与该函数键集的对应关系：
-    /// - `customers.contact_phone` / `customers.contact_email`（`models/customer.rs:25/:28`）
+    /// - `customers.contact_phone` / `customers.contact_email`（`models/customer.rs/:28`）
     ///   → 命中权威电话键 `contact_phone` 与邮箱键 `contact_email`；
     /// - `customer_contacts.phone` / `customer_contacts.email`（`models/customer_contact.rs`）
     ///   → 命中权威电话键 `phone` 与邮箱键 `email`；
@@ -188,13 +188,13 @@ impl CrmService {
             .await?
             .ok_or_else(|| AppError::not_found(format!("客户 {} 不存在", customer_id)))?;
 
-        // V15 P0-S01：行级数据权限校验（IDOR 防护）
-        // D-2 收口：归属权威列 = `customers.owner_id`（models/customer.rs:97，
+        // V15 ：行级数据权限校验（IDOR 防护）
+        // D-2 收口：归属权威列 = `customers.owner_id`（models/customer.rs，
         // 0=未分配/公海），与 RLS 归属列口径同源（crm_write_guard 文件头：customers →
-        // owner_id）、同域先例 `customer_ops::crud.rs:95`、商机金额门（handler 取
+        // owner_id）、同域先例 `customer_ops::crud.rs`、商机金额门（handler 取
         // owner_id）逐一对齐；`created_by` 只是可空审计列，按它判归属在"转派后
         // 现任归属人被拒 / 原创建者越权"两个方向都是缺陷。
-        // dept 参数传 `department_id`（customers 已有该列，models/customer.rs:102，
+        // dept 参数传 `department_id`（customers 已有该列，models/customer.rs，
         // m_rls_dept_domain 加列、trg_customers_dept 触发器维护 = owner 的部门；
         // 早期注释"customer 表无 department_id，Dept 退化为 Self"已过时删除）。
         // fail-closed 语义（如实按列、无任何回落兜底）：
@@ -286,7 +286,7 @@ impl CrmService {
         page_size: u64,
         data_scope: Option<&DataScopeContext>,
     ) -> Result<serde_json::Value, AppError> {
-        // V15 P0-S01：行级数据权限校验（IDOR 防护）
+        // V15 ：行级数据权限校验（IDOR 防护）
         // D-2 收口：与 `get_customer_360` 同一归属口径——权威列
         // `customers.owner_id` + 触发器维护的 `department_id`（判定依据与 fail-closed
         // 语义的完整说明见 get_customer_360 处注释），不再用可空审计列 created_by。
@@ -313,7 +313,7 @@ impl CrmService {
             .paginate(&*self.db, page_size);
 
         let total = paginator.num_items().await?;
-        // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+        //  P2-A 修复（v5 复审）：page clamp 防 DoS
         let items: Vec<customer_followup::Model> = paginator
             .fetch_page(page.clamp(1, 1000).saturating_sub(1))
             .await?;
@@ -343,7 +343,7 @@ impl CrmService {
         let follow_up_type = req.r#type.clone().unwrap_or_else(|| "general".to_string());
         let content = req.content.clone().unwrap_or_default();
         let follow_up_at = chrono::Utc::now();
-        // P3 维度 3 修复（批次 87）：消除 expect panic，使用 unwrap_or_default 兜底
+        // P3 维度 3 修复（）：消除 expect panic，使用 unwrap_or_default 兜底
         // CI 修复：and_hms_opt 返回 Option<NaiveDateTime>，用 unwrap_or_default 替代
         // unwrap_or_else(T::default)（clippy::unwrap_or_default 建议）
         let next_follow_up_at: Option<chrono::DateTime<chrono::Utc>> = req

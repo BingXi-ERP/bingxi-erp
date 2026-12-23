@@ -355,7 +355,7 @@ import {
 } from '@/api/email';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
-// 批次 280：接入 useTableApi，消除手写 templates/records 分页重复
+// ：接入 useTableApi，消除手写 templates/records 分页重复
 import { useTableApi } from '@/composables/useTableApi';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -417,7 +417,7 @@ const {
   onError: (err: unknown) => logAuxLoadFailure(t('email.index.messageFetchRecordsFailed'), err),
 });
 
-// 批次 280：记录筛选状态 + 日期范围（分页由 useTableApi 管理）
+// ：记录筛选状态 + 日期范围（分页由 useTableApi 管理）
 const recordStatus = ref('');
 const recordDateRange = ref<[Date, Date] | null>(null);
 
@@ -460,7 +460,7 @@ const fetchStatistics = async () => {
   }
 };
 
-// 批次 280：组件 setup 阶段 useTableApi 已自动加载，但 email 页用 lazy-loader 按 tab 加载
+// ：组件 setup 阶段 useTableApi 已自动加载，但 email 页用 lazy-loader 按 tab 加载
 // 需要在首次进入 tab 时触发加载（lazy-loader 的 loadIfNot 会调用 fetchTemplates/fetchRecords）
 // TDZ 修复：initPage→loadTab 求值 tabLoaders 时引用 fetchStatistics，
 // 声明必须先于 initPage() 调用，否则生产构建抛 "Cannot access before initialization" 白屏
@@ -523,7 +523,7 @@ const handleDeleteTemplate = async (row: EmailTemplate) => {
   }
 };
 
-// 批次 280：记录查询时同步筛选条件到 useTableApi.queryParams
+// ：记录查询时同步筛选条件到 useTableApi.queryParams
 const handleSearchRecords = () => {
   setRecordQueryParam('status', recordStatus.value || undefined);
   if (recordDateRange.value) {

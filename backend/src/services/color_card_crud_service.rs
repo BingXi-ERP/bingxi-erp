@@ -120,7 +120,7 @@ impl ColorCardCrudService {
             query = query.filter(color_card::Column::Status.eq(s));
         }
         if let Some(k) = keyword {
-            // 批次 94 P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
+            //  P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
             let pattern = safe_like_pattern(&k);
             query = query.filter(color_card::Column::CardName.like(pattern));
         }
@@ -196,7 +196,7 @@ impl ColorCardCrudService {
         }
         active.updated_at = Set(Utc::now());
 
-        // 批次 92 P3-9：user_id 从 handler AuthContext 注入
+        //  P3-9：user_id 从 handler AuthContext 注入
         let result = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",
@@ -211,7 +211,7 @@ impl ColorCardCrudService {
     }
 
     /// 归档色卡（soft delete，状态变为 archived）
-    /// 批次 27 v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更；原实现完全无 txn 无 lock，并发 archive 重复归档，状态机失效。
+    ///  v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更；原实现完全无 txn 无 lock，并发 archive 重复归档，状态机失效。
     /// V15 P2 B05-P2-4：接入 validate_color_card_status_transition 校验闭环流转
     pub async fn archive(
         &self,
@@ -233,7 +233,7 @@ impl ColorCardCrudService {
         active.status = Set(card_status::ARCHIVED.to_string());
         active.updated_at = Set(Utc::now());
 
-        // 批次 92 P3-9：user_id 从 handler AuthContext 注入
+        //  P3-9：user_id 从 handler AuthContext 注入
         let result = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",
@@ -247,7 +247,7 @@ impl ColorCardCrudService {
         Ok(result)
     }
 
-    /// 标记色卡为遗失（v11 批次 154b：已接入 POST /:id/mark-lost 路由）（批次 27 v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更）
+    /// 标记色卡为遗失（ b：已接入 POST /:id/mark-lost 路由）（ v7 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更）
     /// V15 P2 B05-P2-4：接入 validate_color_card_status_transition 校验闭环流转
     pub async fn mark_lost(&self, id: i64, user_id: i32) -> Result<color_card::Model, CrudError> {
         let txn = self.db.begin().await?;
@@ -264,7 +264,7 @@ impl ColorCardCrudService {
         active.status = Set(card_status::LOST.to_string());
         active.updated_at = Set(Utc::now());
 
-        // 批次 92 P3-9：user_id 从 handler AuthContext 注入（mark_lost 暂未接入路由，
+        //  P3-9：user_id 从 handler AuthContext 注入（mark_lost 暂未接入路由，
         // 但签名已补全 user_id，待路由接入时直接传 auth.user_id）
         let result = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,

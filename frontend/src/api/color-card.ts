@@ -256,7 +256,7 @@ export function deleteColorItem(cardId: number, itemId: number) {
   return request.delete<{ data: null }>(`/color-cards/${cardId}/items/${itemId}`);
 }
 
-// 批次 98 P2-D 修复（v5 复审）：原 errors: any[] 改为显式错误项接口
+//  P2-D 修复（v5 复审）：原 errors: any[] 改为显式错误项接口
 export interface BatchImportError {
   row: number;
   message: string;
@@ -338,7 +338,7 @@ export function getIssueList(params: {
 
 // ============== 扫码查询 ==============
 
-// P2-9c 修复（批次 82 v1 复审）：扫码查询返回类型 any → unknown
+// P2-9c 修复（ v1 复审）：扫码查询返回类型 any → unknown
 export function scanColorCode(code: string) {
   return request.get<{ data: unknown }>(`/color-cards/scan/${encodeURIComponent(code)}`);
 }

@@ -1,6 +1,6 @@
 //! BI 分析 DTO 子模块（bi_analysis_ops/types）
 //!
-//! 批次 490 D10-3a 拆分：从原 `bi_analysis_service.rs` L24-230 迁移。
+//!  D10-3a 拆分：从原 `bi_analysis_service.rs` L24-230 迁移。
 //! 包含 8 个对外 response struct（BiResponse + 7 个业务 DTO）+ 13 个 FromQueryResult 中间结构
 //! + 1 个内部传递结构（KpiCurrentMetrics）。
 //!
@@ -241,7 +241,7 @@ pub(crate) struct KpiCurrentMetrics {
     pub(crate) avg_order_value: Decimal,
 }
 
-/// 透视矩阵行（v11 批次 144 P1-3：动态 SQL 透视矩阵）
+/// 透视矩阵行（  P1-3：动态 SQL 透视矩阵）
 #[derive(Debug, FromQueryResult)]
 pub(crate) struct PivotRow {
     pub(crate) row_key: Option<String>,

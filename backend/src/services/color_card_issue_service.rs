@@ -125,14 +125,14 @@ impl FromStr for IssueStatus {
 /// 色号创建门）**完全同源**：二者都是"色卡权威词表 `card_status` 内真实可达、
 /// 且会被写入的起始态"，不是各写一套的第二套常量——
 /// - 色卡状态流转权威 `validate_color_card_status_transition`
-///   （`color_card_crud_service.rs:335`）仅允许 `card_status::ISSUED` 由
+///   （`color_card_crud_service.rs`）仅允许 `card_status::ISSUED` 由
 ///   `card_status::DRAFT` 进入（`card_status::ISSUED => from == card_status::DRAFT`），
 ///   即发放语义下的起始态只有 draft；
-/// - 建卡落库即写 draft（`color_card_crud_service.rs:81`）；
+/// - 建卡落库即写 draft（`color_card_crud_service.rs`）；
 /// - 前端发放页只对 draft 卡开放取数（`views/color-cards/issues.vue` loadCards
 ///   `status:'draft'`）；
 /// - 历史死值 `active` 不在 `card_status::ALL` 与 DB CHECK `chk_color_card_status`
-///   （`migration/src/domain/v15/mod.rs:4493-4498`，存量 active 已回填 draft）内，
+///   （`migration/src/domain/v15/mod.rs`，存量 active 已回填 draft）内，
 ///   且没有任何端点能把它写回该列——比较它会让发放链路对所有真实色卡恒失败
 ///   （与 98f3bb0b 色号创建门同根因）。
 /// 守卫：本集合每个 token 必须引自色卡权威词表且 ∈ `card_status::ALL`。
@@ -387,7 +387,7 @@ impl ColorCardIssueService {
 
         txn.commit().await?;
 
-        // V15 Batch05-P1-3：发布 ColorCardIssued 事件（色卡库存扣减/过期回收/客户对色反馈）
+        // V15 -P1-3：发布 ColorCardIssued 事件（色卡库存扣减/过期回收/客户对色反馈）
         // 严格在事务 commit 之后发布，避免事件先于数据持久化被消费端读到
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::ColorCardIssued {

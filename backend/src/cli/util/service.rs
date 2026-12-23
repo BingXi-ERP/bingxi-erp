@@ -8,7 +8,7 @@ use super::{
 };
 
 /// 读取后端服务监听主机（环境变量 SERVER__HOST，默认 127.0.0.1）
-/// L-41 修复（批次 379 v13 复审）：消除 silent default，未设置时 eprintln 提示。
+/// L-41 修复（  复审）：消除 silent default，未设置时 eprintln 提示。
 /// 注：CLI 工具独立运行，不依赖 AppSettings；与 server.host 配置重复，
 /// 后续可考虑统一走 AppSettings（需 CLI 工具加载配置，技术债单独评估）。
 fn backend_host() -> String {
@@ -22,7 +22,7 @@ fn backend_host() -> String {
 }
 
 /// 读取后端服务监听端口（环境变量 SERVER__PORT，默认 8082）
-/// L-41 修复（批次 379 v13 复审）：消除 silent default，未设置时 eprintln 提示。
+/// L-41 修复（  复审）：消除 silent default，未设置时 eprintln 提示。
 /// 注：CLI 工具独立运行，不依赖 AppSettings；与 server.port 配置重复，
 /// 后续可考虑统一走 AppSettings（需 CLI 工具加载配置，技术债单独评估）。
 fn backend_port() -> String {
@@ -123,7 +123,7 @@ pub(super) fn cmd_restart() {
     println!("=== 重启服务 ===\n");
 
     println!("停止服务...");
-    // 批次 92 P3-8：stop 失败应告警（不中止，继续尝试 start）
+    //  P3-8：stop 失败应告警（不中止，继续尝试 start）
     if let Err(e) = run_cmd("systemctl", &["stop", SERVICE_NAME]) {
         println!("[ERROR] 停止服务失败（继续尝试启动）: {}", e);
     }
@@ -158,7 +158,7 @@ pub(super) fn cmd_logs(lines: u16, follow: bool, log_type: &str) {
             if follow {
                 args.push("-f");
             }
-            // 批次 95 P3-12：原 let _ = 静默吞错，改为 warn 日志告警
+            //  P3-12：原 let _ = 静默吞错，改为 warn 日志告警
             if let Err(e) = Command::new("journalctl")
                 .args(&args)
                 .stdin(std::process::Stdio::inherit())
@@ -174,7 +174,7 @@ pub(super) fn cmd_logs(lines: u16, follow: bool, log_type: &str) {
                 args.push("-f");
             }
             args.push(&path);
-            // 批次 95 P3-12：原 let _ = 静默吞错，改为 warn 日志告警
+            //  P3-12：原 let _ = 静默吞错，改为 warn 日志告警
             if let Err(e) = Command::new("tail")
                 .args(&args)
                 .stdin(std::process::Stdio::inherit())
@@ -188,7 +188,7 @@ pub(super) fn cmd_logs(lines: u16, follow: bool, log_type: &str) {
             if follow {
                 args.push("-f");
             }
-            // 批次 95 P3-12：原 let _ = 静默吞错，改为 warn 日志告警
+            //  P3-12：原 let _ = 静默吞错，改为 warn 日志告警
             if let Err(e) = Command::new("journalctl")
                 .args(&args)
                 .stdin(std::process::Stdio::inherit())
@@ -212,9 +212,9 @@ pub(super) fn cmd_health() {
     println!("{} 后端服务", status_icon(backend_ok));
 
     // HTTP 检查
-    // 批次 28 v7 P0-5 修复：健康检查端点从 /api/v1/erp/health 改为 /health。
-    // 批次 247 v14 中风险修复：URL 从环境变量 SERVER__HOST/SERVER__PORT 读取，默认 127.0.0.1:8082。
-    // 实际路由注册在 routes/mod.rs:359 和 routes/system.rs:196，均为顶层 /health。
+    //  v7 P0-5 修复：健康检查端点从 /api/v1/erp/health 改为 /health。
+    //   中风险修复：URL 从环境变量 SERVER__HOST/SERVER__PORT 读取，默认 127.0.0.1:8082。
+    // 实际路由注册在 routes/mod.rs 和 routes/system.rs，均为顶层 /health。
     let health_url = backend_health_url();
     println!("\n检查 HTTP 接口 ({})...", health_url);
     match run_cmd(

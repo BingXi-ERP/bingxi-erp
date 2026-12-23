@@ -1,9 +1,9 @@
 //! 契约测试：面料行业版销售订单出口不得整行原文回传联系方式
 //!
 //! 根因：面料订单复用 `sales_order` Entity（`services/so/fabric_order.rs`），
-//! `contact_phone`/`contact_person` 为真实列（`models/sales_order.rs:28-30`）。
+//! `contact_phone`/`contact_person` 为真实列（`models/sales_order.rs`）。
 //! 标准入口 GET /sales/orders* 已按权威列集合打码
-//! （`sales_order_handler.rs:98/:184` 调 `utils/field_mask::mask_contact_fields_for_role`），
+//! （`sales_order_handler.rs/:184` 调 `utils/field_mask::mask_contact_fields_for_role`），
 //! 而面料入口四个出口（列表 :66、详情、更新写响应、审核写响应）整行原文直出——
 //! **同一张表同一行**换入口即拿到 contact_phone 原文，属"同一份数据、不同入口不一致"
 //! 的打码旁路（update/approve 按 id 操作 sales_orders 任意行，不区分建档来源，
@@ -12,7 +12,7 @@
 //! `utils/field_mask::mask_contact_fields_for_role`（本仓 sales_order 形状出参的
 //! 既有唯一打码实现，与标准读出口同一调用、同一列集合；不新造判定分支、
 //! 不新增权限键）。create_fabric_order 同样挂同一掩码实现：面料建档行当前
-//! contact_person/contact_phone 由服务层恒置 None（fabric_order.rs:382-383
+//! contact_person/contact_phone 由服务层恒置 None（fabric_order.rs
 //! `Set(None)`），出参暂无原文可掩，但出参形状与 list/detail 同一张表同一批列——
 //! 统一掩码防"列一旦接入真实值即成旁路"，且与其余出口口径一致。
 //!

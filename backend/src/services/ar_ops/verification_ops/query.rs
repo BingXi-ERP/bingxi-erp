@@ -18,7 +18,7 @@ use sea_orm::{
 use serde_json::json;
 
 use crate::models::{ar_collection, ar_invoice, ar_reconciliation, ar_reconciliation_item};
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
@@ -77,7 +77,7 @@ impl ArService {
             query = query.filter(ar_reconciliation::Column::Id.is_in(rec_ids));
         }
 
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // ar_reconciliation 表无 department_id，Dept 退化为 Self，使用 created_by（Option<i32>）。
         if let Some(ctx) = data_scope {
             query = apply_data_scope(
@@ -111,7 +111,7 @@ impl ArService {
             .await?
             .ok_or_else(|| AppError::not_found(format!("核销单 {} 不存在", verification_id)))?;
 
-        // V15 P0-S01：行级数据权限校验（IDOR 防护）
+        // V15 ：行级数据权限校验（IDOR 防护）
         // ar_reconciliation 表无 department_id，使用成员归属集合判定；
         // ar_reconciliation.created_by 是 Option<i32>（可能为空，空时按"无主数据"处理）。
         if let Some(ctx) = data_scope {

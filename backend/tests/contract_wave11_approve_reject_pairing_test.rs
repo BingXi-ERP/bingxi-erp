@@ -41,7 +41,7 @@ use std::sync::Arc;
 /// 存在真实 `/reject` 末段端点的资源（运行时键口径，非 URL 段原名）。
 ///
 /// 判据只认"路径末段恰为 reject"的端点：`PATH_ACTION_KEYWORDS`
-/// （`middleware/permission.rs:226-229`）对末段做精确匹配，
+/// （`middleware/permission.rs`）对末段做精确匹配，
 /// `finance-approve`/`approve-l1` 这类复合段不派生 approve/reject 动作键，不入选。
 const RESOURCES_WITH_REJECT_ENDPOINT: &[(&str, &str)] = &[
     (

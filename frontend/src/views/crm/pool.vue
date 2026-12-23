@@ -340,7 +340,7 @@ const queryParams = reactive({
   daysInPool: '',
 });
 
-// 批次 269：接入 useTableApi，消除手写分页重复 + 修复原硬编码参数 bug
+// ：接入 useTableApi，消除手写分页重复 + 修复原硬编码参数 bug
 const {
   data: poolList,
   loading,

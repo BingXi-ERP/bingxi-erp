@@ -36,13 +36,13 @@ export function getIncotermUsageReport() {
 }
 
 // 环保税
-/** 后端 PeriodQuery 必填两键（environmental_tax_handler.rs:19-22，i32 非 Option） */
+/** 后端 PeriodQuery 必填两键（environmental_tax_handler.rs，i32 非 Option） */
 export interface DischargePeriodParams {
   period_year: number;
   period_month: number;
 }
 
-/** 对齐后端 CreateDischargeRecordRequest（services/environmental_tax_service.rs:23-35）；created_by 由后端从会话注入，前端不发送 */
+/** 对齐后端 CreateDischargeRecordRequest（services/environmental_tax_service.rs）；created_by 由后端从会话注入，前端不发送 */
 export interface CreateDischargeRecordPayload {
   /** 词表：wastewater / exhaust / solid_waste（service :179-187） */
   discharge_type: string;

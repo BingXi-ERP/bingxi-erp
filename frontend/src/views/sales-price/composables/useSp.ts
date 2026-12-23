@@ -1,9 +1,9 @@
 /**
  * useSp.ts - 销售价格核心 composable
- * 任务编号: P14 批 2 I-3 第 3 批（拆分原 sales-price/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 sales-price/index.vue）
  * 提供销售价格列表查询、表单管理、客户/产品加载、CRUD 等核心方法
  * 业务流程（审批/导出/查看）由 useSpProc 提供
- * 批次 284：priceList 接入 useTableApi，移除手写分页/加载逻辑
+ * ：priceList 接入 useTableApi，移除手写分页/加载逻辑
  */
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -27,7 +27,7 @@ import { useTableApi } from '@/composables/useTableApi';
  * undefined = 缺值 ⇒ 返回 undefined，由载荷构造处省略键（严禁伪造 0/''，教训：提交 bd6c407c；
  * 0 是合法业务值，会被如实转成 "0" 提交，与"缺值"可区分）。
  * String(number) 输出十进制或科学计数法（如 1e+21），两者均被后端 visit_str 的
- * from_str().or_else(from_scientific) 精确接收（rust_decimal-1.42.1/src/serde.rs:362-368）。
+ * from_str().or_else(from_scientific) 精确接收（rust_decimal-1.42.1/src/serde.rs）。
  */
 const toDecimalWire = (value: number | undefined): string | undefined =>
   value === undefined ? undefined : String(value);
@@ -51,7 +51,7 @@ const decimalFieldsToWire = (form: {
  * 对话框可见性由父组件本地 ref 管理
  */
 export function useSp() {
-  // 列表 - 接入 useTableApi（批次 284）
+  // 列表 - 接入 useTableApi（）
   const {
     data: priceList,
     total,

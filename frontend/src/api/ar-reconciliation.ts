@@ -7,7 +7,7 @@ import { request } from './request';
  * ⚠ 后端响应不存在 start_date/end_date/total_invoice/total_payment/total_adjustment/balance/
  *   status/customer_code/created_by_name 这些键；对账起止键名是 period_start/period_end，
  *   状态键名是 reconciliation_status（小写词表 draft/sent/confirmed/disputed/closed/cancelled，
- *   写入方 backend/src/models/status/finance.rs::ar）。前端自造键会恒为空列并让状态门控按钮不可达。
+ *   写入方 backend/models/src/status/finance.rs::ar）。前端自造键会恒为空列并让状态门控按钮不可达。
  */
 export interface ArReconciliationEntity {
   id: number;

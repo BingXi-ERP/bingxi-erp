@@ -1,6 +1,6 @@
 <!--
   LogisticsStat.vue - 物流管理统计卡片（4 张）
-  拆分自 logistics/index.vue（P14 批 2 I-3 第 4 批）
+  拆分自 logistics/index.vue（P14 批 2 I-3 ）
   总运单数取列表接口的全库 total，三张状态卡按当前页数据计数
 -->
 <template>

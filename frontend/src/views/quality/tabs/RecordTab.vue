@@ -9,7 +9,7 @@
                     handleExport (Batch 475d：改用后端 xlsx 导出) / handlePrint (新窗口) /
                     defineExpose({ fetchRecords }) / logger
   - 路径：/production/quality-inspection/records
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div class="record-tab">
@@ -183,7 +183,7 @@ import {
 } from '@/constants/quality-inspection-record';
 import { logger } from '@/utils/logger';
 import { escapeHtml } from '@/utils/print';
-// V15 P0-S12 修复（Batch 475d）：导出改用后端带水印 xlsx 接口
+// V15  修复（Batch 475d）：导出改用后端带水印 xlsx 接口
 // 后端 GET /production/quality-inspection/records/export 已就绪（含异步审计日志 + 水印）
 import { exportFromBackend } from '@/utils/export';
 
@@ -337,12 +337,12 @@ const openCreate = () => {
   actions?.openRecordDialog(null);
 };
 
-// 查看检验记录（v11 批次 159 P1-1 修复：接入 openRecordDialog 显示详情，替代占位 ElMessage.info）
+// 查看检验记录（  P1-1 修复：接入 openRecordDialog 显示详情，替代占位 ElMessage.info）
 const handleView = (row: QualityRecord) => {
   actions?.openRecordDialog(row);
 };
 
-// 导出 Excel（V15 P0-S12 修复 Batch 475d）
+// 导出 Excel（V15  修复 Batch 475d）
 // 规则 3：导出统一使用 xlsx 格式（禁止 CSV 作为最终交付格式）
 // 改为调用后端 GET /production/quality-inspection/records/export，后端注入水印 + 异步审计日志
 // 当前页面无筛选条件（前端未暴露 queryParams），导出全量数据

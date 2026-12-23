@@ -1,12 +1,12 @@
 //! AR 应收单列表 PaginatedResponse 形状锁（本波契约：裸 Vec → 标准分页信封）
 //!
 //! 锁定的 file:line 契约：
-//! - `backend/src/handlers/ar_invoice_handler.rs:61-88`（list_ar_invoices 返回
+//! - `backend/src/handlers/ar_invoice_handler.rs`（list_ar_invoices 返回
 //!   `Json<ApiResponse<PaginatedResponse<ar_invoice::Model>>>`，page clamp(1,1000)、
 //!   page_size clamp(1,100)，默认 page=1/page_size=20）
-//! - `backend/src/utils/response.rs:37-43`（PaginatedResponse 字段恰为
-//!   items/total/page/page_size）与 `response.rs:95-110`（success_paginated 组装）
-//! - `backend/src/services/ar_invoice_service.rs:243-272`（total=count 真实总数、
+//! - `backend/src/utils/response.rs`（PaginatedResponse 字段恰为
+//!   items/total/page/page_size）与 `response.rs`（success_paginated 组装）
+//! - `backend/src/services/ar_invoice_service.rs`（total=count 真实总数、
 //!   offset/limit 截断）
 //!
 //! 覆盖策略：

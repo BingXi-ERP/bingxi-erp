@@ -1,6 +1,6 @@
 //! 应收对账 - 核销服务门面（ar/vfy）
 //!
-//! 批次 490 D10-4b：原 `ar/vfy.rs`（1368 行）按 facade 模式拆分，业务方法实现
+//!  D10-4b：原 `ar/vfy.rs`（1368 行）按 facade 模式拆分，业务方法实现
 //! 迁移至 `ar/vfy_ops/` 子模块（match / aging / reconciliation / confirm）。
 //! 本文件保留为门面：重新导出公共 DTO 与 `ArReconciliationService`，并保留测试模块。
 //!

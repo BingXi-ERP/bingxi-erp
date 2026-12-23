@@ -723,8 +723,8 @@ impl BulkColorApprovalService {
         // 创建样布 inventory_piece 记录
         let now = Utc::now();
         // 样布匹行的幅宽/克重取自大货库存行（此处无独立录入），而这三列是成品布入库标签的
-        // 直读源 ⇒ 与 m0076 CHECK / 打卷门 fabric_inspection_service.rs:601-617 /
-        // 收回门 outsourcing_ops/receipt.rs:65-87 同口径（非空必须正值）。
+        // 直读源 ⇒ 与 m0076 CHECK / 打卷门 fabric_inspection_service.rs /
+        // 收回门 outsourcing_ops/receipt.rs 同口径（非空必须正值）。
         // 库存行里存在 0/负数属**上游数据问题**：点名要求按实更正库存实测值，
         // 绝不静默跳过、也不"顺手"改写成 NULL 把责任洗掉（那等于替伪实测值圆场）。
         if let Err(e) = crate::services::piece_domain_service::validate_piece_measured_triple(

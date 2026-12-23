@@ -306,7 +306,7 @@ impl BpmService {
                 )
             })?;
 
-        // P1 3-6 修复（批次 60）：改用 DocumentNumberGenerator 保证并发唯一性
+        // P1 3-6 修复（）：改用 DocumentNumberGenerator 保证并发唯一性
         // 原实现基于时间戳 + business_id，同秒并发 + 同 business_id 会产生重复单号
         let instance_no =
             crate::utils::number_generator::DocumentNumberGenerator::generate_no_with_txn(
@@ -379,7 +379,7 @@ impl BpmService {
         })
     }
 
-    /// 撤回流程实例（批次 157d-3 新增）：终止实例并取消所有待处理任务
+    /// 撤回流程实例（d-3 新增）：终止实例并取消所有待处理任务
     pub async fn cancel_instance(
         &self,
         instance_id: i32,

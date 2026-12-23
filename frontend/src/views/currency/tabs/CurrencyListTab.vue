@@ -349,7 +349,7 @@ const handleRateSubmit = async () => {
   });
 };
 
-// 批次 157d-1 修复：接入 setBaseCurrency API
+// d-1 修复：接入 setBaseCurrency API
 const setBase = async (row: Currency) => {
   if (!row.id) {
     ElMessage.warning(t('currency.message.currencyIdMissing'));

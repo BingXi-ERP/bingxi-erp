@@ -7,7 +7,7 @@ import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
 import { getReportTemplateList, executeReport as executeReportApi } from '@/api/advanced';
 
-// v11 批次 180 P2-1 修复：定义报表相关类型，替代 any
+//   P2-1 修复：定义报表相关类型，替代 any
 export interface ReportTemplate {
   template_code: string;
   template_name?: string;
@@ -43,7 +43,7 @@ export function useRpt() {
   const fetchReportTemplates = async () => {
     reportLoading.value = true;
     try {
-      // v11 批次 180 P2-1 修复：res: any 改为具体类型
+      //   P2-1 修复：res: any 改为具体类型
       const res = (await getReportTemplateList()) as { data?: ReportTemplate[] };
       reportTemplates.value = res.data || [];
     } finally {
@@ -56,7 +56,7 @@ export function useRpt() {
    */
   const executeReport = async (row: ReportTemplate) => {
     try {
-      // v11 批次 180 P2-1 修复：res: any 改为具体类型
+      //   P2-1 修复：res: any 改为具体类型
       const res = (await executeReportApi(row.template_code)) as { data?: ReportResult };
       reportData.value = res.data?.data || [];
       reportColumns.value = res.data?.columns || [];

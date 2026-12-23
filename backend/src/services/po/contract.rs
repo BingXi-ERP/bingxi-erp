@@ -15,7 +15,7 @@ use sea_orm::{
 };
 
 use super::order::PurchaseOrderService;
-// 批次 358 v13 复审 B-P1-5 修复：导入 BusinessEvent 和 EVENT_BUS，
+//   复审 B-P1-5 修复：导入 BusinessEvent 和 EVENT_BUS，
 // 在 approve_order commit 成功后发布 PurchaseOrderApproved 事件，
 // 触发库存财务桥接等下游订阅方生成采购入库相关凭证
 use crate::services::event_bus::{BusinessEvent, EVENT_BUS};
@@ -145,7 +145,7 @@ impl PurchaseOrderService {
     }
 
     /// 审批采购订单
-    /// 批次 22（2026-06-28 v5 P0-5）：补全事务边界 + lock_exclusive + 真实 user_id；原 `approve_order` 在 `&*self.db` 上裸查询 + 裸更新，无事务边界也无行锁，；并发审批同一订单可能基于过期快照导致重复审批或状态覆盖；同时 `update_with_audit` 的 user_id 传入 `Some(0)` 导致审计日志用户缺失。；改为：begin txn + lock_exclusive 查询 + 状态校验 + update_with_audit(&txn, Some(user_id)) + commit。
+    /// （2026-06-28 v5 P0-5）：补全事务边界 + lock_exclusive + 真实 user_id；原 `approve_order` 在 `&*self.db` 上裸查询 + 裸更新，无事务边界也无行锁，；并发审批同一订单可能基于过期快照导致重复审批或状态覆盖；同时 `update_with_audit` 的 user_id 传入 `Some(0)` 导致审计日志用户缺失。；改为：begin txn + lock_exclusive 查询 + 状态校验 + update_with_audit(&txn, Some(user_id)) + commit。
     /// 无审批理由的旧调用形态（BPM 回调等）走本门面：BPM 裁决意见只存
     /// bpm_task.approval_opinion，不回写 approval_reason 列（m0079 迁移文档否决双源）。
     pub async fn approve_order(
@@ -205,7 +205,7 @@ impl PurchaseOrderService {
 
         txn.commit().await?;
 
-        // 批次 358 v13 复审 B-P1-5 修复：commit 成功后发布 PurchaseOrderApproved 事件
+        //   复审 B-P1-5 修复：commit 成功后发布 PurchaseOrderApproved 事件
         // 原实现仅更新订单状态，未通知下游订阅方（库存财务桥接、BPM 流程等），
         // 导致采购审批 → 入库 → 凭证生成的业务闭环断裂。
         // 事件在 commit 后发布，避免事务回滚时已发布事件造成的幻事件。
@@ -218,7 +218,7 @@ impl PurchaseOrderService {
     }
 
     /// 拒绝采购订单
-    /// 批次 22（2026-06-28 v5 P0-5）：补全事务边界 + lock_exclusive + 真实 user_id；原 `reject_order` 在 `&*self.db` 上裸查询 + 裸更新，无事务边界也无行锁，；并发拒绝同一订单可能基于过期快照导致重复拒绝或状态覆盖；同时 `update_with_audit` 的 user_id 传入 `Some(0)` 导致审计日志用户缺失。；改为：begin txn + lock_exclusive 查询 + 状态校验 + update_with_audit(&txn, Some(user_id)) + commit。
+    /// （2026-06-28 v5 P0-5）：补全事务边界 + lock_exclusive + 真实 user_id；原 `reject_order` 在 `&*self.db` 上裸查询 + 裸更新，无事务边界也无行锁，；并发拒绝同一订单可能基于过期快照导致重复拒绝或状态覆盖；同时 `update_with_audit` 的 user_id 传入 `Some(0)` 导致审计日志用户缺失。；改为：begin txn + lock_exclusive 查询 + 状态校验 + update_with_audit(&txn, Some(user_id)) + commit。
     pub async fn reject_order(
         &self,
         order_id: i32,

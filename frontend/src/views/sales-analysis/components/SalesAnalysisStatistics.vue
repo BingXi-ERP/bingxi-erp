@@ -1,6 +1,6 @@
 <!--
   SalesAnalysisStatistics.vue - 销售分析 4 统计卡片
-  拆分自 sales-analysis/index.vue（P14 批 2 I-3 第 6 批）
+  拆分自 sales-analysis/index.vue（P14 批 2 I-3 ）
   行为完全保持一致（仅结构重构）
 -->
 <template>

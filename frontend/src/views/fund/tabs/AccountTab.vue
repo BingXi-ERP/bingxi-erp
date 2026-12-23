@@ -20,7 +20,7 @@
             <el-button type="success" @click="openTransferDialog()">
               <el-icon><Money /></el-icon>{{ t('fund.accountTab.buttonTransfer') }}
             </el-button>
-            <!-- P2-10 修复（批次 82 v1 复审）：补齐 v-permission 按钮权限 -->
+            <!-- P2-10 修复（ v1 复审）：补齐 v-permission 按钮权限 -->
             <el-button
               v-permission="PERMISSIONS.FUND_MANAGEMENT_CREATE"
               type="primary"
@@ -411,7 +411,7 @@ import {
   type FundAccount,
   type CreateFundAccountRequest,
 } from '@/api/fund';
-// 批次 278：迁移到 useTableApi composable，自动管理分页与 loading
+// ：迁移到 useTableApi composable，自动管理分页与 loading
 import { useTableApi } from '@/composables/useTableApi';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -428,7 +428,7 @@ const currentAccount = ref<FundAccount | null>(null);
 const accountFormRef = ref<FormInstance>();
 const operationFormRef = ref<FormInstance>();
 
-// 批次 278：使用 useTableApi 管理账户列表分页
+// ：使用 useTableApi 管理账户列表分页
 const {
   data: accountList,
   total,
@@ -448,7 +448,7 @@ const {
   },
 });
 
-// 批次 278：分页变化处理函数
+// ：分页变化处理函数
 const handlePageChange = (_p: number) => {
   // useTableApi 内部 watch page 自动触发刷新
 };

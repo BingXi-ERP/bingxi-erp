@@ -805,9 +805,9 @@ const printingPieceId = ref<number | null>(null);
 
 /**
  * 打开标签清单：验布打卷产出的是染色匹（后端 build_piece_active_model
- * piece_type="dyed"，fabric_inspection_service.rs:671），按 dye_lot_no + piece_type=dyed
+ * piece_type="dyed"，fabric_inspection_service.rs），按 dye_lot_no + piece_type=dyed
  * 下推 GET /inventory/pieces（词表值引自 api/inventory-transfer.ts::PIECE_TYPE，
- * 与 piece_domain_service.rs:18-19 逐字符相同）。
+ * 与 piece_domain_service.rs 逐字符相同）。
  * 后端列表无 inspection_id 过滤维度，清单范围=该缸号全部染色匹：其中委外收回/拆匹
  * 来源的匹三实测列为 NULL，打印会被后端 fail-closed 逐列点名拒绝——这是后端报告 §⑤
  * 声明的既有真实现状（后续"收回确认补录"另行立项），前端不预先隐藏也不掩饰提示。

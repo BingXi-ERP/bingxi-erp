@@ -36,7 +36,7 @@ impl AiAnalysisService {
         ));
 
         // --- 库存异常检测 (IQR 方法) ---
-        // P3 维度 6 修复（批次 87）：补 LIMIT 兜底防止全表加载 OOM
+        // P3 维度 6 修复（）：补 LIMIT 兜底防止全表加载 OOM
         let all_stocks = self.fetch_all_stocks().await?;
         let stock_quantities: Vec<f64> = all_stocks
             .iter()

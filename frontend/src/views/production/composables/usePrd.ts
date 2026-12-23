@@ -1,6 +1,6 @@
 /**
  * usePrd.ts - 生产管理核心 composable
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 production/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 production/index.vue）
  * 提供列表数据加载（V2Table + useTableApi）+ 过滤表单 + 订单表单状态
  * 业务流程（CRUD + 状态变更 + 导出 + 打印）由 usePrdProc 提供
  * 行为完全保持一致（仅结构重构）

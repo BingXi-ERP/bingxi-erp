@@ -66,7 +66,7 @@ pub async fn list_notifications(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = NotificationService::new(state.db.clone());
 
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 
     // 筛选值显式点名：未知取值直接 400，不再静默降级为"无筛选"。
@@ -197,7 +197,7 @@ pub async fn get_settings(
     let service = NotificationService::new(state.db.clone());
     let settings = service.get_user_settings(auth.user_id).await?;
 
-    // 批次 406 修复：序列化失败应传播错误而非返回 Null
+    //  修复：序列化失败应传播错误而非返回 Null
     let settings_json: Vec<serde_json::Value> = settings
         .into_iter()
         .map(|s| serde_json::to_value(s).map_err(AppError::from))

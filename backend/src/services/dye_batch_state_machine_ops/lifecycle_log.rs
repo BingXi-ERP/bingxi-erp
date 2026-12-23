@@ -1,6 +1,6 @@
 //! 缸号生命周期日志 Service impl 子模块（dye_batch_state_machine_ops/lifecycle_log）
 //!
-//! 批次 490 D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移
+//!  D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移
 //! DyeBatchLifecycleLogService 的 impl 块（6 个方法）。
 //! 包含方法：record_transition / get_by_id / list_by_batch / list_by_batch_no
 //! / get_latest_status / list。
@@ -73,7 +73,7 @@ impl DyeBatchLifecycleLogService {
             .await
             .map_err(|e| AppError::database(format!("缸号生命周期日志创建失败: {}", e)))?;
 
-        // V15 Batch05-P1-3：发布 DyeBatchStatusChanged 事件（设备占用/释放、看板更新）
+        // V15 -P1-3：发布 DyeBatchStatusChanged 事件（设备占用/释放、看板更新）
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::DyeBatchStatusChanged {
                 batch_id: result.batch_id,

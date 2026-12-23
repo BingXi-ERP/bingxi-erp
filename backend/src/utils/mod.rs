@@ -1,24 +1,24 @@
 pub mod admin_checker;
 // V15 P1-07 修复（缺陷 7.1-2）：app_state 已移至 crate::container，打破 utils↔services 循环依赖
 pub mod cache;
-// P0-D03/D04（Batch 488）：Redis 分布式缓存工具（L2 层，配合 cache_service 的 moka L1）
+// P0-D03/D04（）：Redis 分布式缓存工具（L2 层，配合 cache_service 的 moka L1）
 pub mod redis_cache;
 pub mod data_permission;
 pub mod decimal;
-// V15 P0-S01 新增：行级数据权限工具模块（DataScope + apply_data_scope + check_resource_owner）
+// V15  新增：行级数据权限工具模块（DataScope + apply_data_scope + check_resource_owner）
 pub mod data_scope;
 pub mod date_utils;
-// 批次 322 v9 复审低危修复：抽取 backup.rs 和 upgrade.rs 重复的路径校验逻辑到共享模块
+//  v9 复审低危修复：抽取 backup.rs 和 upgrade.rs 重复的路径校验逻辑到共享模块
 pub mod path_validator;
 pub mod request_ext;
 
-pub mod config; // Wave 4 漏洞 #12：统一 is_production 配置来源（APP_ENV）
+pub mod config; // Wave 4 漏洞 ：统一 is_production 配置来源（APP_ENV）
 pub mod di_container;
 pub mod dual_unit_converter;
 // 交货数量容差（超收/短量允收）解析——语义与 dual_unit_converter 的 0.5% 录入自洽校验严格区分
 pub mod delivery_tolerance;
 pub mod error;
-// 批次 348 v12 复审 P2-2：fabric_five_dimension 模块已删除（死代码，仅被已删除的 five_dimension_query_service 引用）
+//   复审 P2-2：fabric_five_dimension 模块已删除（死代码，仅被已删除的 five_dimension_query_service 引用）
 pub mod incoterms;
 pub mod locale;
 pub mod password_validator;
@@ -49,17 +49,17 @@ pub mod webhook_signature;
 pub mod color_space_converter;
 // P0-5 面料多色号定价扩展 - 价格计算引擎
 pub mod price_calculator;
-// 批次 106 修复：n_plus_one 工具模块已删除（删除 performance_optimizer 后零业务引用）
-// 批次 119 修复：token_bucket 模块已删除（生产限流已用 MemoryRateLimiter + Redis 双轨，TokenBucket 零业务引用）
+//  修复：n_plus_one 工具模块已删除（删除 performance_optimizer 后零业务引用）
+//  修复：token_bucket 模块已删除（生产限流已用 MemoryRateLimiter + Redis 双轨，TokenBucket 零业务引用）
 // P9-1 关键路径 unwrap 清理 - 统一 expect/unwrap 集中化工具
 pub mod unwrap_safe;
 // P0-Wave1 安全加固 - 安全事件审计
 pub mod audit;
-// 低危 #2 SSRF 防护 - Webhook URL 内网白名单校验
+// 低危  SSRF 防护 - Webhook URL 内网白名单校验
 pub mod ssrf_guard;
-// 批次 98 P2-B 修复（v5 复审）：通用金额/数量范围 + 精度校验
+//  P2-B 修复（v5 复审）：通用金额/数量范围 + 精度校验
 pub mod validator;
-// v11 批次 142：xlsx 导出工具（规则 3 强制要求所有导出使用 xlsx 格式）
+//  ：xlsx 导出工具（规则 3 强制要求所有导出使用 xlsx 格式）
 pub mod xlsx_export;
 // V15 P1 batch-08 缺陷 8：docx 导出工具（规则 3 强制要求合同/发票/报表支持 .docx 格式）
 pub mod docx_export;
@@ -67,7 +67,7 @@ pub mod docx_export;
 pub mod barcode;
 // V15 P1-9-1：全局导出并发控制工具（所有导出 handler 共享 AtomicUsize 计数器）
 pub mod export_concurrency;
-// 批次 404 新增：CRUD 通用业务消息常量（集中管理 handler 层硬编码中文消息）
+//  新增：CRUD 通用业务消息常量（集中管理 handler 层硬编码中文消息）
 pub mod messages;
 // batch-17 P3: 迁移跳跃检测
 pub mod migration_jump_detector;

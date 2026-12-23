@@ -180,7 +180,7 @@ const isPhone = computed(() => width.value < 768);
 /**
  * 凭证列表表格组件
  * 仅做展示，行内操作通过 emit 通知父组件
- * 批次 289：分页改为 v-model:page/page-size 绑定（由 useTableApi watch 自动加载）
+ * ：分页改为 v-model:page/page-size 绑定（由 useTableApi watch 自动加载）
  */
 const props = defineProps<{
   vouchers: Voucher[];

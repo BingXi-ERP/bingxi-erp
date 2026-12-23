@@ -1,6 +1,6 @@
 //! 多业务模式 ops 子模块入口（business_mode_ops）
 //!
-//! 批次 489 D10-2b 拆分：从原 `business_mode_service.rs` 拆出 4 个 Service impl 块。
+//!  D10-2b 拆分：从原 `business_mode_service.rs` 拆出 4 个 Service impl 块。
 //! - `config`：BusinessModeConfigService impl（模式配置 CRUD + 默认管理 + 详情查询）
 //! - `flow_step`：BusinessModeFlowStepService impl（流程节点 CRUD）
 //! - `rule`：BusinessModeRuleService impl（规则 CRUD）

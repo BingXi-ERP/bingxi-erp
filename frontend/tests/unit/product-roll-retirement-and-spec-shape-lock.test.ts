@@ -59,7 +59,7 @@ const converterSrc = readRepoSource(
 const convertSrc = readRepoSource(
   path.join(REPO_ROOT, 'backend/src/services/quotation_convert_service.rs')
 );
-const modelSrc = readRepoSource(path.join(REPO_ROOT, 'backend/src/models/product.rs'));
+const modelSrc = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/product.rs'));
 const migrationSrc = readRepoSource(
   path.join(
     REPO_ROOT,

@@ -9,14 +9,14 @@ use crate::utils::request_ext::PublicPathCache;
 use crate::utils::response::unauthorized_response;
 use axum::{body::Body, extract::State, http::Request, middleware::Next, response::Response};
 use axum_extra::extract::cookie::{Key, PrivateCookieJar};
-// V15 P0-S01：auth 中间件需要查询 role 和 user 表以加载 data_scope 和 department_id
+// V15 ：auth 中间件需要查询 role 和 user 表以加载 data_scope 和 department_id
 use dashmap::DashMap;
 use sea_orm::EntityTrait;
 use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::Instant;
 use tracing::{info, warn};
 
-/// 日志脱敏：截断 Authorization 头值，避免完整 Token 写入日志；低危 #4 修复：原实现直接把 `header_val` 拼到 warn 日志中， 可能导致完整 JWT Token 落地到日志文件/聚合系统，违反最小暴露原则
+/// 日志脱敏：截断 Authorization 头值，避免完整 Token 写入日志；低危  修复：原实现直接把 `header_val` 拼到 warn 日志中， 可能导致完整 JWT Token 落地到日志文件/聚合系统，违反最小暴露原则
 /// 本函数仅返回格式与长度供排错使用，Token 部分被截断。；参数 - `header_val`: 原始 Authorization 头值（可能含 `Bearer xxx...`）；返回 - 脱敏后的字符串：仅显示前缀与长度，如 `Bearer abc***(len=143)`
 pub fn mask_auth_header(header_val: &str) -> String {
     // 截取前 12 个字符（包含 "Bearer " 前缀和 Token 前 6 位），剩余长度记入日志
@@ -31,7 +31,7 @@ pub fn mask_auth_header(header_val: &str) -> String {
     }
 }
 
-/// 日志脱敏：用户名 PII 截断；低危 #4 修复：warn 级别日志中只保留用户名前 2 字符 + `***`， 避免明文 username
+/// 日志脱敏：用户名 PII 截断；低危  修复：warn 级别日志中只保留用户名前 2 字符 + `***`， 避免明文 username
 /// 进入日志聚合系统；保留前 2 字符仍可定位用户。；参数 - `username`: 原始用户名；返回 - 脱敏后的字符串，如 `al***`
 pub fn mask_username(username: &str) -> String {
     let chars: Vec<char> = username.chars().collect();
@@ -104,7 +104,7 @@ async fn is_user_active_cached(state: &AppState, user_id: i32) -> bool {
 }
 
 /// 判断是否启用 is_active 实时校验（环境变量开关）；默认开启（`true`），通过 `AUTH_CHECK_USER_ACTIVE=false` 可关闭以兼容 性能敏感或历史无 `is_active`
-/// 字段的环境。；L-36 修复（批次 370 v13 复审）：使用 LazyLock 确保首次调用时打印当前值， 消除 silent default（原实现环境变量未设置时静默使用 "true"，无任何日志）。
+/// 字段的环境。；L-36 修复（  复审）：使用 LazyLock 确保首次调用时打印当前值， 消除 silent default（原实现环境变量未设置时静默使用 "true"，无任何日志）。
 static USER_ACTIVE_CHECK_ENABLED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
     let raw = std::env::var("AUTH_CHECK_USER_ACTIVE").unwrap_or_else(|_| "true".to_string());
     let enabled = raw == "true";
@@ -131,7 +131,7 @@ pub async fn auth_middleware(
 ) -> Result<Response, Response> {
     let path = request.uri().path().to_string();
     let method = request.method().clone();
-    // P2-12c 修复（批次 83 v1 复审）：复用 audit_context 公开的 extract_client_ip helper
+    // P2-12c 修复（ v1 复审）：复用 audit_context 公开的 extract_client_ip helper
     // 原实现优先级错误（X-Forwarded-For → X-Real-IP），且不 split/trim X-Forwarded-For
     // 统一优先级：X-Real-IP → X-Forwarded-For(first, trim) → ConnectInfo → "unknown"
     let client_ip = crate::middleware::audit_context::extract_client_ip(&request);
@@ -184,7 +184,7 @@ pub async fn auth_middleware(
         legacy_token
     } else if let Some(header_val) = auth_header {
         if !header_val.starts_with("Bearer ") {
-            // 低危 #4 修复：避免完整 Authorization 头值落地到日志聚合系统
+            // 低危  修复：避免完整 Authorization 头值落地到日志聚合系统
             //   仅输出脱敏后的前缀和长度，原始 token 不会进入日志
             warn!(
                 path = %path,
@@ -253,10 +253,10 @@ pub async fn auth_middleware(
                 return Err(unauthorized_response("令牌已被吊销，请重新登录"));
             }
 
-            // 安全漏洞 #9 修复：检查用户级 Token 吊销表
+            // 安全漏洞  修复：检查用户级 Token 吊销表
             //    软删除/封禁用户时调用 `revoke_user_jtis(user_id, reason)` 标记该用户，
             //    后续该用户的所有 iat < revoked_at 的 Token 一律拒绝。
-            //    与 #6 的 `is_user_active_cached` 互补：#9 是即时进程内黑名单（不依赖 DB/缓存 TTL），
+            //    与  的 `is_user_active_cached` 互补： 是即时进程内黑名单（不依赖 DB/缓存 TTL），
             //    适用于"删除账户后立刻吊销所有活跃 session"的强一致场景。
             let is_user_revoked = crate::services::auth_service::is_user_token_revoked(
                 claims.sub,
@@ -286,7 +286,7 @@ pub async fn auth_middleware(
                 return Err(unauthorized_response("用户已被禁用或删除，请联系管理员"));
             }
 
-            // 安全漏洞 #6 修复：检查用户 is_active 状态
+            // 安全漏洞  修复：检查用户 is_active 状态
             //    防止被软删除 / 禁用用户的旧 JWT 在剩余有效期（最长 2 小时）内继续使用。
             //    通过 60 秒本地缓存避免每请求都查 DB；通过环境变量 AUTH_CHECK_USER_ACTIVE
             //    控制开关（默认 true）。
@@ -320,7 +320,7 @@ pub async fn auth_middleware(
             let csrf_session_id = claims.session_id.clone();
             let mut auth_context = AuthContext::from_claims(claims);
 
-            // V15 P0-S01 修复：从数据库加载 role.data_scope 和 user.department_id
+            // V15  修复：从数据库加载 role.data_scope 和 user.department_id
             // 注入 AuthContext，供 service 层 apply_data_scope 使用。
             // 查询失败时保持 None，service 层按 Self_ 处理（最小权限原则）。
             // 同一枚角色行里同时带着 roles.code：审计的角色维度复用它注入 SessionRoleCode

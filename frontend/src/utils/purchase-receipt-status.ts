@@ -6,13 +6,13 @@ import { logger } from '@/utils/logger';
  * 本文件覆盖 purchase_receipt 表的两列独立状态，取值与后端逐字一致：
  *
  * 1. receipt_status（入库状态，大写）：
- *    来源 backend/src/models/status/purchase_inventory.rs 的 purchase_receipt 模块
+ *    来源 backend/models/src/status/purchase_inventory.rs 的 purchase_receipt 模块
  *    （DRAFT/CONFIRMED/COMPLETED）。写入方见 services/purchase_receipt_service.rs
  *    （建单写 DRAFT、确认写 COMPLETED）。列表/详情接口直接 to_value(Model)，出参键为
  *    `receipt_status`（非 `status`），比较点必须与该原值逐字符相同。
  *
  * 2. inspection_status（质检状态，大写）：
- *    来源 backend/src/models/status/purchase_inventory.rs 的 purchase_receipt_inspection
+ *    来源 backend/models/src/status/purchase_inventory.rs 的 purchase_receipt_inspection
  *    模块（PENDING/PASSED/REJECTED/CONCESSION_ACCEPTED，与 DB CHECK
  *    chk_purchase_receipt_inspection_status 逐项相等）。建单初始值写 PENDING；
  *    CONCESSION_ACCEPTED 由让步接收端点写入（须复检改判后才可入库）。

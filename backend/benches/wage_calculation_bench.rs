@@ -1,4 +1,4 @@
-//! 产量工资计算性能基准测试（V15 Batch 487 P0-T07）
+//! 产量工资计算性能基准测试（V15  P0-T07）
 //!
 //! 基准对象：wage_service 的 compute_qualification_rate + calculate_wage_for_step（纯函数）
 //! 业务场景：车间工序完工后，根据实际产量 + 合格产量 + 工时计算工资

@@ -1,6 +1,6 @@
 //! 凭证服务-工作流子模块（voucher_ops/workflow）
 //!
-//! 批次 488 D10-2a 拆分：从原 `voucher_service.rs` L523-717 迁移。
+//!  D10-2a 拆分：从原 `voucher_service.rs` L523-717 迁移。
 //! 包含 5 个工作流方法：
 //! - submit / review / post（公开 API，状态机 draft→submitted→reviewed→posted）
 //! - validate_voucher / validate_voucher_in_transaction（post 的私有校验拆分）
@@ -27,12 +27,12 @@ use crate::services::voucher_service::VoucherService;
 
 impl VoucherService {
     /// 提交凭证
-    // 批次 24 v6 P1-4 修复：将 _user_id 改为 user_id，传入审计日志追溯操作人。
+    //  v6 P1-4 修复：将 _user_id 改为 user_id，传入审计日志追溯操作人。
     // 原签名用下划线前缀表示未使用，导致审计日志 user_id 硬编码为 0 无法追溯。
     pub async fn submit(&self, id: i32, user_id: i32) -> Result<voucher::Model, AppError> {
         info!("提交凭证 ID: {}", id);
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原状态门查询用 self.get_by_id 裸查询，未加行锁，并发提交可能双写状态。
         // 改为在事务内用 find_by_id(id).lock_exclusive() 串行化并发状态变更。
         let txn = (*self.db).begin().await?;
@@ -56,10 +56,10 @@ impl VoucherService {
         active_model.status =
             sea_orm::Set(crate::models::status::voucher::VOUCHER_SUBMITTED.to_string());
 
-        // 批次 11（2026-06-28）：事务包裹"凭证状态更新 + 审计日志"，保证原子性
+        // （2026-06-28）：事务包裹"凭证状态更新 + 审计日志"，保证原子性
         // 原 update_with_audit(&*self.db, ...) 内部 2 次独立写入非原子，
         // 审计插入失败会导致"凭证已提交但审计缺失"
-        // 批次 24 v6 P1-4 修复：user_id 从 0 改为传入的真实值
+        //  v6 P1-4 修复：user_id 从 0 改为传入的真实值
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",
@@ -77,7 +77,7 @@ impl VoucherService {
     pub async fn review(&self, id: i32, user_id: i32) -> Result<voucher::Model, AppError> {
         info!("审核凭证 ID: {}", id);
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原状态门查询用 self.get_by_id 裸查询，未加行锁，并发审核可能双写状态。
         // 改为在事务内用 find_by_id(id).lock_exclusive() 串行化并发状态变更。
         let txn = (*self.db).begin().await?;
@@ -101,12 +101,12 @@ impl VoucherService {
         active_model.reviewed_by = sea_orm::Set(Some(user_id));
         active_model.reviewed_at = sea_orm::Set(Some(chrono::Utc::now()));
 
-        // 批次 11（2026-06-28）：事务包裹"凭证审核状态更新 + 审计日志"，保证原子性
+        // （2026-06-28）：事务包裹"凭证审核状态更新 + 审计日志"，保证原子性
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",
             active_model,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -120,7 +120,7 @@ impl VoucherService {
     pub async fn post(&self, id: i32, user_id: i32) -> Result<voucher::Model, AppError> {
         info!("凭证过账 ID: {}", id);
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原状态门查询用 self.get_by_id 裸查询，未加行锁，并发过账可能双写状态。
         // 改为在事务内用 find_by_id(id).lock_exclusive() 串行化并发状态变更。
         let txn = (*self.db).begin().await?;
@@ -145,10 +145,10 @@ impl VoucherService {
         self.validate_voucher_in_transaction(id, &txn).await?;
 
         // 2. 更新科目余额
-        // 批次 94 P2-10：传入 user_id 用于余额变更审计日志
+        //  P2-10：传入 user_id 用于余额变更审计日志
         self.update_account_balances(id, user_id, &txn).await?;
 
-        // 2.5 F-P1-3 修复（批次 359 v13 复审）：写入辅助核算记录
+        // 2.5 F-P1-3 修复（  复审）：写入辅助核算记录
         // 原实现仅更新科目余额（account_balance），未写入 assist_accounting_record 表，
         // 导致辅助核算明细账与汇总表查询无数据。仅对包含辅助核算维度的分录写入。
         self.write_assist_accounting_records_txn(id, user_id, &txn)
@@ -164,7 +164,7 @@ impl VoucherService {
             &txn,
             "auto_audit",
             active_model,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;

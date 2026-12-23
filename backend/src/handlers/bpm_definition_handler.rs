@@ -1,6 +1,6 @@
 //! BPM 流程定义/版本/模板管理 handler
 //!
-//! 批次 67（P1 1-2 修复）：原所有 handler 标注 `#[allow(dead_code)]` 因 stub 未实现。
+//! （P1 1-2 修复）：原所有 handler 标注 `#[allow(dead_code)]` 因 stub 未实现。
 //! 现 service 层已实现真实逻辑，移除 dead_code 标注并注册路由。
 //!
 //! 字段映射说明：
@@ -211,7 +211,7 @@ pub async fn list_templates(
     Ok(Json(ApiResponse::success(page_to_frontend_json(res))))
 }
 
-/// 从模板创建流程定义；批次 199 P1-6 修复：原 handler 接收 `Json(_req)` 完全丢弃请求体， 客户端无法自定义新流程定义的
+/// 从模板创建流程定义； P1-6 修复：原 handler 接收 `Json(_req)` 完全丢弃请求体， 客户端无法自定义新流程定义的
 /// name/code/config 等字段。现真实接入 req， 由 service 层用 req 字段覆盖模板默认值（req 字段优先，未提供时回退模板值）。
 pub async fn create_from_template(
     State(state): State<AppState>,

@@ -1,9 +1,9 @@
 /**
  * usePc.ts - 采购合同核心 composable
- * 任务编号: P14 批 2 I-3 第 3 批（拆分原 purchase-contract/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchase-contract/index.vue）
  * 提供采购合同列表查询、表单管理、供应商加载、CRUD 等核心方法
  * 业务流程（提交/审批/执行/删除/导出）由 usePcProc 提供
- * 批次 284：contractList 接入 useTableApi，移除手写分页/加载逻辑
+ * ：contractList 接入 useTableApi，移除手写分页/加载逻辑
  */
 import { ref, reactive } from 'vue';
 import { FormInstance } from 'element-plus';
@@ -36,7 +36,7 @@ const explicitToNull = (v: string | null | undefined): string | null =>
  * 对话框可见性由父组件本地 ref 管理
  */
 export function usePc() {
-  // 列表 - 接入 useTableApi（批次 284）
+  // 列表 - 接入 useTableApi（）
   const {
     data: contractList,
     total,

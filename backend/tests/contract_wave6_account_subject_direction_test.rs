@@ -152,7 +152,7 @@ fn unique_suffix() -> i64 {
 
 /// 按 code 精确计数——"零新增行"判据的唯一可靠口径：参照表基数由迁移播种决定，
 /// 断全表行数等于某个数字（无论 1 还是当前实际值）都会把真实的新增行缺陷或环境差异
-/// 混进判定（见本文件头 §覆盖策略与 test_common.rs:26-28 的参照表说明）。
+/// 混进判定（见本文件头 §覆盖策略与 test_common.rs 的参照表说明）。
 async fn count_rows_by_code(db: &sea_orm::DatabaseConnection, code: &str) -> u64 {
     account_subject::Entity::find()
         .filter(account_subject::Column::Code.eq(code))
@@ -437,7 +437,7 @@ async fn update_rejects_chinese_direction_and_keeps_stored_english() {
     // 路线一：表结构唯一来源是 backend/migration（本文件其余用例同口径），
     // 不再自建 account_subjects DDL。
     let db = Arc::new(live_db().await);
-    // account_subjects 是迁移播种且**不得清空**的参照表（test_common.rs:36
+    // account_subjects 是迁移播种且**不得清空**的参照表（test_common.rs
     // SEALED_REFERENCE_TABLES 首项，m0006 建表时 code UNIQUE），因此本用例种一行
     // 带纳秒后缀的专属 code，零写入判据按这行专属 code 计数（文件头 §覆盖策略口径：
     // "零写入以行数增量表达，不声称全表为空"）。
@@ -657,7 +657,7 @@ async fn m198_normalize_case_mapping_idempotent_and_reversible_in_isolated_sandb
 
 #[test]
 fn source_scan_status_vocabulary_is_single_source_in_english() {
-    let src = code_only(&include_str!("../src/models/status/finance.rs").replace('\r', ""));
+    let src = code_only(&include_str!("../models/src/status/finance.rs").replace('\r', ""));
     for needle in [
         "pub mod account_subject {",
         "pub const DIRECTION_DEBIT: &str = \"debit\";",

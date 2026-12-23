@@ -1,6 +1,6 @@
 /**
  * prRtnFmts.ts - 采购退货格式化工具
- * 任务编号: P14 批 2 I-3 第 2 批（拆分原 purchase-return/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchase-return/index.vue）
  *
  * 状态词表/配色/文案键统一出自 utils/purchase-return-status（与后端
  * models/status/purchase_inventory.rs 的 purchase_return 原值 draft/submitted/approved/rejected

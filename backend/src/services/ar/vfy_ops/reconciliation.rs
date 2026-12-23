@@ -1,6 +1,6 @@
 //! 应收对账 - 自动生成对账单（ar/vfy_ops/reconciliation）
 //!
-//! 批次 490 D10-4b 拆分自原 `ar/vfy.rs` 的 `generate_reconciliation` 方法及其辅助函数。
+//!  D10-4b 拆分自原 `ar/vfy.rs` 的 `generate_reconciliation` 方法及其辅助函数。
 //! 职责：为指定客户在给定期间内拉取发票/收款/期初余额，汇总后生成对账单（含明细行）。
 //! 本模块扩展 `ArReconciliationService` 的 `generate_reconciliation` 公开方法与
 //! `fetch_invoices_for_reconciliation` / `fetch_collections_for_reconciliation` /
@@ -56,7 +56,7 @@ impl ArReconciliationService {
             ));
         }
 
-        // 批次 27 v7 P1 修复：事务边界泄漏，单号生成移入 txn，避免断号/重复
+        //  v7 P1 修复：事务边界泄漏，单号生成移入 txn，避免断号/重复
         let reconciliation_no = generate_reconciliation_no(&txn).await?;
 
         let invoices = Self::fetch_invoices_for_reconciliation(
@@ -185,7 +185,7 @@ impl ArReconciliationService {
             created_by: Set(Some(user_id)),
             created_at: Set(Utc::now()),
             updated_at: Set(Utc::now()),
-            // 批次 109 P1-1：接入 notes 持久化（原 DTO 有字段但未写入 DB）
+            //  P1-1：接入 notes 持久化（原 DTO 有字段但未写入 DB）
             notes: Set(req.notes.clone()),
         }
     }

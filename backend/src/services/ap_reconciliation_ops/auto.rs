@@ -33,11 +33,11 @@ impl ApReconciliationService {
         user_id: i32,
         ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> Result<Vec<AutoReconciliationResult>, AppError> {
-        // P3 维度 6 修复（批次 87）：补 LIMIT 兜底防止全表加载
+        // P3 维度 6 修复（）：补 LIMIT 兜底防止全表加载
         let suppliers = Self::fetch_all_suppliers(&self.db).await?;
         let supplier_ids: Vec<i32> = suppliers.iter().map(|s| s.id).collect();
 
-        // v12 批次 39 修复：批量预加载所有供应商的发票数和付款数，避免 for_each_concurrent 内逐个 count（N+1，2N 次查询）
+        //   修复：批量预加载所有供应商的发票数和付款数，避免 for_each_concurrent 内逐个 count（N+1，2N 次查询）
         // 行级数据范围下推：计数只统计可见归属行，与 generate_reconciliation 的汇总口径一致。
         let invoice_counts = Self::fetch_invoice_counts_by_supplier(
             &self.db,
@@ -63,7 +63,7 @@ impl ApReconciliationService {
             .for_each_concurrent(10, |sup| {
                 let results = results.clone();
                 let db = self.db.clone();
-                // v12 批次 39 修复：克隆预加载的计数 map 供并发任务读取（避免在闭包内查询 DB）
+                //   修复：克隆预加载的计数 map 供并发任务读取（避免在闭包内查询 DB）
                 let invoice_counts = invoice_counts.clone();
                 let payment_counts = payment_counts.clone();
                 let ctx = ctx.clone();
@@ -85,7 +85,7 @@ impl ApReconciliationService {
             })
             .await;
 
-        // 批次 23（2026-06-29 v5 P0-1）：避免 Arc::try_unwrap().unwrap() 在 future 被取消时 panic
+        // （2026-06-29 v5 P0-1）：避免 Arc::try_unwrap().unwrap() 在 future 被取消时 panic
         // 原 try_unwrap 依赖"所有 clone 已 drop"的隐含契约，future 取消时 strong_count > 1 导致 panic。
         // 改为 lock().await.clone() 模式，安全且无 panic 风险（auto_reconcile 是低频批处理，clone 成本可接受）。
         let results = results.lock().await.clone();
@@ -95,7 +95,7 @@ impl ApReconciliationService {
     async fn fetch_all_suppliers(
         db: &DatabaseConnection,
     ) -> Result<Vec<supplier::Model>, AppError> {
-        // P3 维度 6 修复（批次 87）：补 LIMIT 兜底防止全表加载
+        // P3 维度 6 修复（）：补 LIMIT 兜底防止全表加载
         supplier::Entity::find()
             .limit(10_000)
             .all(db)
@@ -249,7 +249,7 @@ impl ApReconciliationService {
         ctx: &crate::utils::data_scope::DataScopeContext,
     ) -> AutoReconciliationResult {
         let supplier_id = sup.id;
-        // v12 批次 39 修复：从预加载的计数 map 中取，避免循环内逐个 count（N+1）
+        //   修复：从预加载的计数 map 中取，避免循环内逐个 count（N+1）
         let invoice_count = invoice_counts.get(&sup.id).copied().unwrap_or(0);
         let payment_count = payment_counts.get(&sup.id).copied().unwrap_or(0);
 

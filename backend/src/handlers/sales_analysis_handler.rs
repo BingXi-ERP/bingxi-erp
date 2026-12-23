@@ -1,6 +1,6 @@
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::models::sales_analysis;
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
@@ -258,7 +258,7 @@ pub async fn update_sales_target(
     Ok(Json(ApiResponse::success(target)))
 }
 
-/// GET /api/v1/erp/sales-analysis/export - 导出销售分析报告；v11 批次 151 P2-A
+/// GET /api/v1/erp/sales-analysis/export - 导出销售分析报告；  P2-A
 /// service.export_report 已直接返回 xlsx 字节流， handler 只需构造下载响应，无需 CSV→xlsx 中间转换。
 pub async fn export_analysis(
     State(state): State<AppState>,
@@ -266,7 +266,7 @@ pub async fn export_analysis(
     Query(params): Query<ExportParams>,
 ) -> Result<axum::response::Response, AppError> {
     info!("正在导出销售分析报告");
-    // V15 P0-S11：提前 clone 查询条件用于审计日志（避免 service 调用 move 后 borrow of moved value）
+    // V15 ：提前 clone 查询条件用于审计日志（避免 service 调用 move 后 borrow of moved value）
     let audit_period = params.period.clone();
     let audit_format = params.format.clone();
 
@@ -278,7 +278,7 @@ pub async fn export_analysis(
         chrono::Utc::now().format("%Y%m%d_%H%M%S")
     );
 
-    // V15 P0-S11：导出审计日志写入（best-effort，异步不阻塞响应）
+    // V15 ：导出审计日志写入（best-effort，异步不阻塞响应）
     let event = AuditEvent {
         user_id: Some(auth.user_id),
         username: Some(auth.username.clone()),

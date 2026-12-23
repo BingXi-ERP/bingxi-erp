@@ -1,7 +1,7 @@
 <!--
   BpmDefinitionTable.vue - BPM 流程定义列表
-  拆分自 bpm/definitions.vue（P14 批 2 I-3 第 5 批）
-  批次 282：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
+  拆分自 bpm/definitions.vue（P14 批 2 I-3 ）
+  ：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
 -->
 <template>
   <el-card
@@ -172,7 +172,7 @@ const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-/** 列表组件（批次 282：page/pageSize props + v-model 绑定分页） */
+/** 列表组件（：page/pageSize props + v-model 绑定分页） */
 defineProps<{
   // 列表数据
   data: ProcessDefinition[];

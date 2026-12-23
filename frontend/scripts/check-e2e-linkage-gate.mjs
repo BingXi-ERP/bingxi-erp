@@ -63,7 +63,13 @@ function repoFileList(diskRoot) {
       }
     }
   };
-  for (const sub of ['backend/src', 'frontend/src', 'frontend/e2e', 'frontend/scripts']) {
+  for (const sub of [
+    'backend/src',
+    'backend/models/src',
+    'frontend/src',
+    'frontend/e2e',
+    'frontend/scripts',
+  ]) {
     walk(path.join(diskRoot, sub));
   }
   return out;

@@ -11,7 +11,7 @@
 //!    收口：新增客户域字段级权限唯一实现
 //!    `crm_customer_handler::apply_customer_field_permission`（判定源
 //!    `get_role_data_permission(role_id, "customer")` —— 与既有客户域读出口
-//!    `customer_handler.rs:154/:177/:222/:239` 用的同一个真实 resource_type 取值，不是新键；
+//!    `customer_handler.rs/:177/:222/:239` 用的同一个真实 resource_type 取值，不是新键；
 //!    字段过滤复用同一个 `filter_fields_batch`；默认脱敏复用
 //!    `CrmService::mask_customer_pii_defaults` → 权威列集合 `utils/field_mask`），
 //!    线索形状的两出口（`create_customer`/`add_tags`）复用线索侧既有
@@ -33,10 +33,10 @@
 //!    棘轮见 `contract_wave6_crm_customer_read_exits_mask_test.rs`。
 //!
 //! 前端消费面证据（写响应 mask 的影响面）：
-//! - `frontend/src/views/crm/tabs/CustomerListTab.vue:604/607`：`updateCustomer`/`createCustomer`
+//! - `frontend/src/views/crm/tabs/CustomerListTab.vue/607`：`updateCustomer`/`createCustomer`
 //!   之后 `await` 丢弃响应体，靠 `fetchCustomerList()` 重新拉列表；
-//! - `frontend/src/views/crm/detail.vue:496/499`：联系人写之后 `fetchContacts()` 重新 GET；
-//! - `frontend/e2e/crm/05-assign-share-merge.spec.ts:264`：`POST /crm/customers/{id}/contacts`
+//! - `frontend/src/views/crm/detail.vue/499`：联系人写之后 `fetchContacts()` 重新 GET；
+//! - `frontend/e2e/crm/05-assign-share-merge.spec.ts`：`POST /crm/customers/{id}/contacts`
 //!   的响应体不取任何键，联系方式回读走 `GET /crm/customers/{id}/contacts` 且只断言 `name`；
 //! - `frontend/src/api/crm-enhanced.ts`：`POST /crm/customers/enhanced/{id}/tags` 无调用方
 //!   （前端用 `/tags/{tagId}`），`add_tags` 出参无人消费。

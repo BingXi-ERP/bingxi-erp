@@ -291,7 +291,7 @@ async fn live_pg_customer_registry_detects_taken_and_freed_no() {
         // 状态 token 与写入方词表同源（models::status::master_data::ACTIVE）
         status: Set(bingxi_backend::models::status::master_data::ACTIVE.to_string()),
         customer_type: Set("retail".to_string()),
-        // customers.owner_id 无外键约束，0 = 公海客户（迁移 finance/mod.rs:110 列注释原文），
+        // customers.owner_id 无外键约束，0 = 公海客户（迁移 finance/mod.rs 列注释原文），
         // 属业务合法取值而非占位假值，因此不需要自种 users 父行
         owner_id: Set(0),
         created_at: Set(now),

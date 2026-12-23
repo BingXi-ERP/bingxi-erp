@@ -1,15 +1,15 @@
 //! 后端安全批「审计身份只认服务端会话」行为级活体证明（对应测试锁用例）
 //!
 //! 锁定的契约（每一域均为真库真 handler 行为证明，不是源码文本比对）：
-//! - `handlers/chemical_handler.rs:458-478` 领用单 approve/issue：handler **无 body 提取器**，
-//!   审批人/发料人取 `auth.user_id`（`services/chemical_ops/requisition.rs:203-235` 签名必填 i32）；
-//! - `handlers/dye_batch_state_machine_handler.rs:314-321` 回修单 approve：同上；
-//! - `handlers/production_recipe_handler.rs:158-168` 大货处方 approve、`:272-282` 加料处方 approve；
-//!   `handlers/dye_recipe_handler.rs:125-135` 染色配方 approve：同上；
-//! - `handlers/ai_model_management_handler.rs:40-101` create/approve/change_status：
+//! - `handlers/chemical_handler.rs` 领用单 approve/issue：handler **无 body 提取器**，
+//!   审批人/发料人取 `auth.user_id`（`services/chemical_ops/requisition.rs` 签名必填 i32）；
+//! - `handlers/dye_batch_state_machine_handler.rs` 回修单 approve：同上；
+//! - `handlers/production_recipe_handler.rs` 大货处方 approve、`:272-282` 加料处方 approve；
+//!   `handlers/dye_recipe_handler.rs` 染色配方 approve：同上；
+//! - `handlers/ai_model_management_handler.rs` create/approve/change_status：
 //!   DTO 仍带业务字段（approval_status/new_status 等），但 `approved_by`/`changed_by`
 //!   由 handler 传 `auth.user_id`，请求体伪造的同名键被 serde 直接忽略；
-//! - `handlers/custom_order_handler.rs:407-439` advance：DTO 只剩 `notes`
+//! - `handlers/custom_order_handler.rs` advance：DTO 只剩 `notes`
 //!   （`OptionalJson<AdvanceRequest>`），推进产生的流程日志 `process_logs.operator_id`
 //!   与下一节点 `process_nodes.operator_id` 由会话派生（该两列在库里有真外键 →users，
 //!   故本域夹具自种 users/customers/products 父行，口径同 contract_wave5_custom_order_status_unity）。
@@ -309,7 +309,7 @@ async fn chemical_requisition_issue_stamps_session_issuer_not_body_identity() {
 async fn chemical_requisition_approve_absent_body_forms_still_hit_real_state_gate() {
     // 缺体双断（ReqShape 口径同 contract_wave11_optional_json_body）：
     // 已审批行重复 approve，「带 JSON 头空体」与「无头空体」都必须命中
-    // services/chemical_ops/requisition.rs:203-210 的「仅 draft 可审批」状态门
+    // services/chemical_ops/requisition.rs 的「仅 draft 可审批」状态门
     // （400 BUSINESS_ERROR），且被拒后行审计列不得被半途写入。
     let db = setup_test_db().await;
     let seeded = seed_requisition(&db, "GATE", chemical_requisition_status::APPROVED).await;
@@ -766,7 +766,7 @@ async fn ai_model_version_approve_stamps_session_approver_not_body_identity() {
 #[tokio::test]
 async fn ai_model_version_change_status_stamps_session_changer_not_body_identity() {
     let db = setup_test_db().await;
-    // active 门：仅 approval_status=approved 的版本可激活（ai_model_management_service.rs:242-246）
+    // active 门：仅 approval_status=approved 的版本可激活（ai_model_management_service.rs）
     let vid = seed_model_version(&db, "w11-id-change", master_data::APPROVED).await;
     let read_db = db.clone();
     let state = AppState {

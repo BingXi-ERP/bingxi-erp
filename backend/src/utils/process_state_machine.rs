@@ -1,8 +1,8 @@
 //! 定制订单工艺流程状态机
 //!
-//! V15 P0-B11（Batch 483）：补齐打样和报价环节
+//! V15 P0-B11（）：补齐打样和报价环节
 //! 7 阶段工艺流程：draft → lab_dip → quotation → yarn_purchasing → dyeing → finishing → delivery → after_sales → completed
-//! 设计依据：V15 审计报告 batch-19 §23.2 缺陷 1 + docs/superpowers/specs/2026-06-16-custom-order-design.md §3.3
+//! 设计依据：V15 审计报告 batch-19 §23.2 缺陷 1 + .3
 //! 创建时间: 2026-06-17
 
 use crate::models::status::custom_order as co_status;

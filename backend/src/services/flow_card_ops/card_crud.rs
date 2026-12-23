@@ -1,6 +1,6 @@
 //! 流转卡 CRUD 与查询 impl 子模块（flow_card_ops/card_crud）
 //!
-//! D10 第 5 批拆分：从原 flow_card_service.rs 迁移 FlowCardService 的 7 个 CRUD/查询方法
+//! D10 拆分：从原 flow_card_service.rs 迁移 FlowCardService 的 7 个 CRUD/查询方法
 //!（create / update / delete / get_by_id / get_by_barcode / get_by_dye_lot / list）。
 //! 流转卡号在 create 的事务内经 DocumentNumberGenerator 取号
 //!（前缀常量 flow_card_service::FLOW_CARD_NO_PREFIX），条码与卡号同体；
@@ -47,12 +47,12 @@ impl FlowCardService {
 
         // 卡号 + 条码与主表 INSERT 收口到同一写入事务。
         // 为什么：production_flow_card.card_no/barcode 均 NOT NULL 且无 UNIQUE 约束
-        //（migration/src/domain/v15/mod.rs:3372-3373），旧手写
+        //（migration/src/domain/v15/mod.rs），旧手写
         // "FC-{14位时间戳}-{3位随机}" 与 "FC{14位时间戳}{6位随机}" 同秒并发碰撞概率
         // 非零；条码重复会让扫码路径 get_by_barcode 的 `.one()` 直接报错。
         // 现按 FLOW_CARD_NO_PREFIX 在事务内经生成器取号（pg_advisory_xact_lock
         // 持有到本事务提交，串行化并发取号，参照
-        // services/quotation_ops/lifecycle.rs:54 的事务内取号路径）；
+        // services/quotation_ops/lifecycle.rs 的事务内取号路径）；
         // 条码不再独立拼随机数，改为卡号同体（条码是卡号的扫码载体，
         // get_by_barcode/list 均按等值匹配存量值，历史条码不受影响）。
         let txn = (*self.db).begin().await?;

@@ -12,24 +12,24 @@
 //! - 软删除机制（不物理删除数据）
 //! - 密码哈希由调用方处理，本模块不处理明文密码
 use crate::models::user;
-// 批次 209 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::utils::error::AppError;
-// V15 P0-S05：SoD 职责分离互斥校验
+// V15 ：SoD 职责分离互斥校验
 use crate::models::role;
 use crate::models::role_conflict;
-// V15 P0-S06：用户角色变更审计
+// V15 ：用户角色变更审计
 use crate::models::permission_change_audit;
-// V15 P0-S07：用户角色变更/禁用时失效权限缓存 + 吊销 JWT
+// V15 ：用户角色变更/禁用时失效权限缓存 + 吊销 JWT
 use crate::middleware::permission::invalidate_permission_cache;
-// P0-D03（Batch 488）：Redis 分布式缓存接入（find_by_id 读穿透 + 写失效）
+// P0-D03（）：Redis 分布式缓存接入（find_by_id 读穿透 + 写失效）
 use crate::utils::redis_cache::{
     DEFAULT_CACHE_TTL_SECS, cache_key, redis_cache_del, redis_cache_get_json, redis_cache_set_json,
 };
 use sea_orm::DatabaseConnection;
 use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, Set};
 use std::sync::Arc;
-// 批次 389 P2-2：引入 tracing 日志宏，关键操作补审计/安全日志
+//  P2-2：引入 tracing 日志宏，关键操作补审计/安全日志
 use tracing::{info, warn};
 
 /// 用户服务（处理用户相关的业务逻辑）
@@ -54,7 +54,7 @@ impl UserService {
     }
 
     /// 按 ID 查找用户（命中 Redis 时直接返回缓存）
-    /// P0-D03（Batch 488）：接入 Redis 分布式缓存（5 分钟 TTL）；读穿透：先查 Redis，未命中查 DB 后回填 Redis；写失效：create/update/delete 时清除对应 key；# 参数；`id`: 用户 ID；# 返回；`Ok(user)`: 找到用户；`Err(DbErr::RecordNotFound)`: 用户不存在
+    /// P0-D03（）：接入 Redis 分布式缓存（5 分钟 TTL）；读穿透：先查 Redis，未命中查 DB 后回填 Redis；写失效：create/update/delete 时清除对应 key；# 参数；`id`: 用户 ID；# 返回；`Ok(user)`: 找到用户；`Err(DbErr::RecordNotFound)`: 用户不存在
     /// 更新当前登录用户资料（仅姓名/邮箱/电话，管理字段走管理员链路）
     pub async fn update_current_profile(
         &self,
@@ -134,7 +134,7 @@ impl UserService {
             .one(self.db.as_ref())
             .await?;
         if existing.is_some() {
-            // 批次 389 P2-2：用户创建被拒时记录 warn 日志，便于审计异常创建行为
+            //  P2-2：用户创建被拒时记录 warn 日志，便于审计异常创建行为
             warn!(
                 target: "business_audit",
                 event = "USER_CREATE_REJECTED",
@@ -175,10 +175,10 @@ impl UserService {
             is_active: Set(true),
             totp_secret: Set(None),
             is_totp_enabled: Set(false),
-            // v11 批次 141：2FA 恢复码字段（初始为 None）
+            //  ：2FA 恢复码字段（初始为 None）
             totp_recovery_codes: Set(None),
             last_login_at: Set(None),
-            // 批次 198 P0-2：创建时初始化 password_changed_at，作为密码过期策略锚点
+            //  P0-2：创建时初始化 password_changed_at，作为密码过期策略锚点
             password_changed_at: Set(Some(chrono::Utc::now())),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -190,7 +190,7 @@ impl UserService {
             .await
             .map_err(AppError::from)?;
 
-        // 批次 389 P2-2：用户创建成功记录 business_audit 审计日志
+        //  P2-2：用户创建成功记录 business_audit 审计日志
         info!(
             target: "business_audit",
             event = "USER_CREATED",
@@ -216,7 +216,7 @@ impl UserService {
         // P0-D03：失效用户缓存（last_login_at 已变更）
         redis_cache_del(&cache_key("user", user_id)).await;
 
-        // 批次 389 P2-2：用户登录时间更新记录 security_audit 安全审计日志
+        //  P2-2：用户登录时间更新记录 security_audit 安全审计日志
         info!(
             target: "security_audit",
             event = "USER_LOGIN",
@@ -227,7 +227,7 @@ impl UserService {
         Ok(())
     }
 
-    /// V15 P0-S05/P0-S23 修复：检查角色互斥冲突（真实接入）
+    /// V15 / 修复：检查角色互斥冲突（真实接入）
     /// 查询 role_conflicts 表，检查用户当前角色 code 与新角色 code 是否构成互斥对。；若构成互斥对，禁止变更并返回业务错误。；内置默认互斥只覆盖财务侧钱账分管（制单+审核、制单+出纳、审批+付款等 6 对）；生产与质量侧不内置互斥，纺织厂一人多岗为常态，企业需要时经管理面自配规则。；# 参数；`user_id`: 待变更角色的用户 ID；`new_role_id`: 用户即将分配的新角色 ID；# 返回；`Ok(())`: 无冲突（或用户当前无角色、新角色不在任何互斥对中）；`Err(AppError)`: 存在互斥冲突，返回冲突描述
     pub async fn check_role_conflict_for_user(
         &self,
@@ -271,7 +271,7 @@ impl UserService {
             .await
             .map_err(|e| AppError::database(format!("查询角色互斥规则失败: {}", e)))?;
 
-        // V15 P0-S23：真实互斥校验——检查当前角色与新角色是否构成互斥对
+        // V15 ：真实互斥校验——检查当前角色与新角色是否构成互斥对
         if let Some(conflict) =
             Self::find_conflict_pair(&current_role.code, &new_role.code, &conflicts)
         {
@@ -325,7 +325,7 @@ impl UserService {
         customer_id: Option<Option<i32>>,
         operator_id: i32,
     ) -> Result<user::Model, AppError> {
-        // V15 P0-S07：保存旧 role_id，用于角色变更时失效缓存
+        // V15 ：保存旧 role_id，用于角色变更时失效缓存
         let existing_user = user::Entity::find_by_id(user_id)
             .one(self.db.as_ref())
             .await?
@@ -342,7 +342,7 @@ impl UserService {
             user.phone = Set(Some(phone_val));
         }
         if let Some(role_id_val) = role_id {
-            // V15 P0-S05/P0-S23：SoD 职责分离互斥校验（真实接入）
+            // V15 /：SoD 职责分离互斥校验（真实接入）
             self.check_role_conflict_for_user(user_id, role_id_val)
                 .await?;
             user.role_id = Set(Some(role_id_val));
@@ -382,7 +382,7 @@ impl UserService {
         // P0-D03：失效用户缓存（用户信息已更新）
         redis_cache_del(&cache_key("user", user_id)).await;
 
-        // V15 P0-S07：角色变更后失效旧角色和新角色的权限缓存
+        // V15 ：角色变更后失效旧角色和新角色的权限缓存
         if let Some(new_role_id) = role_id {
             if let Some(old_rid) = old_role_id {
                 invalidate_permission_cache(old_rid);
@@ -397,7 +397,7 @@ impl UserService {
 
     /// 用户状态变更处理（吊销/恢复 JWT）
     async fn handle_user_status_change(&self, user_id: i32, becoming_active: bool) {
-        // 批次 389 P2-2：用户状态变更记录 security_audit 安全审计日志
+        //  P2-2：用户状态变更记录 security_audit 安全审计日志
         info!(
             target: "security_audit",
             event = "USER_STATUS_CHANGE",
@@ -407,10 +407,10 @@ impl UserService {
         );
 
         if becoming_active {
-            // v11 批次 145 P1-7：用户状态恢复为 active 时清除吊销标记
+            //   P1-7：用户状态恢复为 active 时清除吊销标记
             crate::services::auth_service::unrevoke_user(user_id).await;
         } else {
-            // V15 P0-S07 修复：禁用用户时吊销 JWT，与 delete_user 行为一致
+            // V15  修复：禁用用户时吊销 JWT，与 delete_user 行为一致
             if let Err(e) =
                 crate::services::auth_service::revoke_user_jtis(user_id, "USER_DISABLED").await
             {
@@ -433,7 +433,7 @@ impl UserService {
         old_role_id: Option<i32>,
         new_role_id: i32,
     ) {
-        // V15 P0-S06：写入用户角色变更审计日志（best-effort，失败不阻塞主流程）
+        // V15 ：写入用户角色变更审计日志（best-effort，失败不阻塞主流程）
         let audit = permission_change_audit::ActiveModel {
             id: Default::default(),
             change_type: Set("user_role_change".to_string()),
@@ -485,7 +485,7 @@ impl UserService {
         // P0-D03：失效用户缓存（用户已软删除）
         redis_cache_del(&cache_key("user", user_id)).await;
 
-        // 批次 389 P2-2：用户软删除记录 security_audit 安全审计日志
+        //  P2-2：用户软删除记录 security_audit 安全审计日志
         info!(
             target: "security_audit",
             event = "USER_SOFT_DELETED",

@@ -4,29 +4,29 @@
 //
 // 本链证明什么（不再是"页面能打开/能弹 toast"）：
 //   1) 供应商创建后**服务端取号与中文默认值真实落库**：supplier_code 由统一生成器取号
-//      （前缀 SUP，backend/src/services/supplier_service.rs:42-50），supplier_type 默认
-//      "普通供应商"（supplier_service.rs:103-106）、taxpayer_type 默认"一般纳税人"
-//      （supplier_service.rs:118-121）——GET 回读逐字符相等；名称唯一性冲突归业务族
-//      （supplier_service.rs:83-89 business_displayable）。
+//      （前缀 SUP，backend/src/services/supplier_service.rs），supplier_type 默认
+//      "普通供应商"（supplier_service.rs）、taxpayer_type 默认"一般纳税人"
+//      （supplier_service.rs）——GET 回读逐字符相等；名称唯一性冲突归业务族
+//      （supplier_service.rs business_displayable）。
 //   2) 供应商引用守卫：被采购订单引用时删除必须 400 BUSINESS_ERROR（非裸 500 靠 FK 兜底）
-//      （supplier_service.rs:515-521 "该供应商已被N引用"）；解除引用后删除成功、再 GET 404。
-//   3) 客户创建契约：编码缺省时服务端生成（前缀 CUS，customer_ops/update.rs:57-65）、
-//      缺省 status=active（词表 models/status/general.rs:53 master_data::ACTIVE，写入点
-//      customer_ops/update.rs:104-107）、缺省 country="中国"（update.rs:95-97）、
-//      payment_terms 缺省 30（customer_handler.rs:308-310 + constants.rs:24
+//      （supplier_service.rs "该供应商已被N引用"）；解除引用后删除成功、再 GET 404。
+//   3) 客户创建契约：编码缺省时服务端生成（前缀 CUS，customer_ops/update.rs）、
+//      缺省 status=active（词表 models/status/general.rs master_data::ACTIVE，写入点
+//      customer_ops/update.rs）、缺省 country="中国"（update.rs）、
+//      payment_terms 缺省 30（customer_handler.rs + constants.rs
 //      DEFAULT_PAYMENT_TERMS_DAYS）；
 //      customer_type 取值校验委托唯一词表模块 `backend/src/constants/customer_type.rs`
 //      的 `ALLOWED = [retail, wholesale, distributor, manufacturer, other]`（小写精确匹配，
-//      handler 侧钩子 customer_handler.rs:51/:77-78 `validate_customer_type` → 同模块 `check`），
+//      handler 侧钩子 customer_handler.rs/:77-78 `validate_customer_type` → 同模块 `check`），
 //      未提供该字段时缺省补 `OTHER`（`validate(None)`，渠道未知不猜零售）；越界归
-//      VALIDATION_ERROR；编码重复归业务族（customer_ops/crud.rs:47-49）。
+//      VALIDATION_ERROR；编码重复归业务族（customer_ops/crud.rs）。
 //   4) 客户删除是**软删除状态机**：DELETE 后记录仍在（status=inactive，词表
-//      general.rs:56，写入点 customer_ops/crud.rs:178），重复 DELETE 被状态门拒绝
-//      （crud.rs:170-175）。断"404"即假绿。
+//      general.rs，写入点 customer_ops/crud.rs），重复 DELETE 被状态门拒绝
+//      （crud.rs）。断"404"即假绿。
 //   5) 客户信用额度账本真实运算：set→available=limit-used；occupy 后 used/available
-//      同事务增减（customer_credit_limit.rs:120-121）；超额占用拒绝（:108-114）、
+//      同事务增减（customer_credit_limit.rs）；超额占用拒绝（:108-114）、
 //      超额释放拒绝（:156-161）、非 active 状态占用拒绝（:102-105）、deactivate 落
-//      status=inactive（:331，词表 general.rs:56）。金额被拒后**零漂移回读**。
+//      status=inactive（:331，词表 general.rs）。金额被拒后**零漂移回读**。
 //
 // CI 测不到（显式声明）：
 //   - 供应商资质审批门（supplier_qualification_gate）与 ES 同步（sync_customer_to_es 为
@@ -56,7 +56,7 @@ test.afterEach(async ({ page }) => {
   CLEANUP.length = 0;
 });
 
-/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（NOT_FOUND 登记依据 utils/error.rs:739） */
+/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（NOT_FOUND 登记依据 utils/error.rs） */
 const ERR_NOT_FOUND = APP_ERROR_CODES.NOT_FOUND;
 
 function requireNum(v: unknown, label: string): number {
@@ -115,7 +115,7 @@ test.describe('26 往来主数据契约链', () => {
     const supplierId = requireNum(created.id, '建供应商');
     CLEANUP.push({ path: `/purchase/suppliers/${supplierId}`, label: `supplier#${supplierId}` });
 
-    // 回读：取号前缀与中文默认值（写入点 supplier_service.rs:42-50/:103-106/:118-121）
+    // 回读：取号前缀与中文默认值（写入点 supplier_service.rs/:103-106/:118-121）
     const back = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
@@ -191,7 +191,7 @@ test.describe('26 往来主数据契约链', () => {
       `/crm/customers/${customerId}`
     );
     expect(String(back.customer_code ?? ''), 'customer_code 服务端取号前缀 CUS').toMatch(/^CUS/);
-    // 词表 models/status/general.rs:53（master_data::ACTIVE，小写）；写入点 customer_ops/update.rs:104-107
+    // 词表 models/status/general.rs（master_data::ACTIVE，小写）；写入点 customer_ops/update.rs
     expect(back.status, '新客默认状态 active（小写词表）').toBe('active');
     expect(back.country, '缺省国家（update.rs:95-97）').toBe('中国');
     expect(Number(back.payment_terms), '缺省账期 30（constants.rs:24）').toBe(30);
@@ -211,7 +211,7 @@ test.describe('26 往来主数据契约链', () => {
     expect(badType.status, '非法客户类型应 400').toBe(400);
     expect(failureCode(badType), '非法枚举机器码').toBe(APP_ERROR_CODES.VALIDATION_ERROR);
 
-    // 负例 2：credit_limit 非数字串 = 取值族（customer_handler.rs:269-274 P2-1）
+    // 负例 2：credit_limit 非数字串 = 取值族（customer_handler.rs P2-1）
     const badLimit = await apiCallExpectFail(page, 'POST', '/crm/customers', {
       customer_name: genName('F26额度'),
       credit_limit: '十万',
@@ -219,7 +219,7 @@ test.describe('26 往来主数据契约链', () => {
     expect(badLimit.status, '非法信用额度应 400').toBe(400);
     expect(failureCode(badLimit), '格式非法机器码').toBe(APP_ERROR_CODES.VALIDATION_ERROR);
 
-    // 负例 3：手工重复已存在的编码 = 业务族（customer_ops/crud.rs:47-49）
+    // 负例 3：手工重复已存在的编码 = 业务族（customer_ops/crud.rs）
     const dupCode = await apiCallExpectFail(page, 'POST', '/crm/customers', {
       customer_name: genName('F26重码'),
       customer_code: String(back.customer_code),
@@ -238,7 +238,7 @@ test.describe('26 往来主数据契约链', () => {
 
     await apiCall(page, 'DELETE', `/crm/customers/${customerId}`);
 
-    // 软删除契约（customer_ops/crud.rs:154-199）：记录仍在、状态词表值 inactive（general.rs:56）
+    // 软删除契约（customer_ops/crud.rs）：记录仍在、状态词表值 inactive（general.rs）
     const after = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
@@ -268,7 +268,7 @@ test.describe('26 往来主数据契约链', () => {
     CLEANUP.push({ path: `/crm/customers/${customerId}`, label: `customer#${customerId}` });
 
     // 建额度 10000（POST /crm/customer-credits 走 set_credit_rating，
-    // 初始 available=limit、used=0、status=active：customer_credit_limit.rs:57-66 + general.rs:53）
+    // 初始 available=limit、used=0、status=active：customer_credit_limit.rs + general.rs）
     await apiCall(page, 'POST', '/crm/customer-credits', {
       customer_id: customerId,
       credit_level: 'A',
@@ -284,7 +284,7 @@ test.describe('26 往来主数据契约链', () => {
     expectDecimal(credit.available_credit, 10000, '初始可用');
     expect(credit.status, '初始状态 active（general.rs:53）').toBe('active');
 
-    // occupy 3000 → used/available 同事务变更（customer_credit_limit.rs:120-121）
+    // occupy 3000 → used/available 同事务变更（customer_credit_limit.rs）
     await apiCall(page, 'POST', `/crm/customer-credits/${customerId}/occupy`, {
       amount: '3000',
     });
@@ -343,7 +343,7 @@ test.describe('26 往来主数据契约链', () => {
     expectDecimal(credit.used_credit, 0, '释放后 used 归零');
     expectDecimal(credit.available_credit, 10000, '释放后 available 复原');
 
-    // deactivate → status=inactive（customer_credit_limit.rs:331，general.rs:56）；
+    // deactivate → status=inactive（customer_credit_limit.rs，general.rs）；
     // 停用后占用被拒（:102-105 非活跃门）
     await apiCall(page, 'POST', `/crm/customer-credits/${customerId}/deactivate`);
     credit = await apiCallRaw<Record<string, unknown>>(

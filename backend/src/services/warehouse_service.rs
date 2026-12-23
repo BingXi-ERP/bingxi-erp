@@ -6,7 +6,7 @@ use sea_orm::{
 };
 
 use crate::models::warehouse::{self, Entity as WarehouseEntity};
-// 批次 211 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::utils::error::AppError;
 use crate::utils::messages::err_msg;
@@ -17,7 +17,7 @@ crate::define_service!(WarehouseService);
 
 /// 仓库编码（warehouses.warehouse_code）自动编码前缀：旧手写格式
 /// `WH{13位毫秒时间戳}{4位随机}`（同毫秒并发即重号，直撞 UNIQUE——DDL 证据
-/// migration/src/domain/system/m0001_initial_schema.rs:281
+/// migration/src/domain/system/m0001_initial_schema.rs
 /// `"warehouse_code" VARCHAR(50) NOT NULL UNIQUE`），
 /// 新格式统一 `{WH}{YYYYMMDD}{3位流水}`（前缀常量集中定义，
 /// 对齐 chemical_ops/requisition.rs 风格；人工传入码原样保留，
@@ -75,7 +75,7 @@ impl WarehouseService {
         let total = q.clone().count(&*self.db).await?;
 
         let page = query.page.unwrap_or(1);
-        let page_size = query.page_size.unwrap_or(10).clamp(1, 100); // v10 P1-1 修复：page_size clamp(1,100) 防 DoS
+        let page_size = query.page_size.unwrap_or(10).clamp(1, 100); //  P1-1 修复：page_size clamp(1,100) 防 DoS
 
         // 应用分页和排序
         let warehouses = q
@@ -281,7 +281,7 @@ impl WarehouseService {
             notes: Set(req.description.clone()),
             // 仓库类型（greige=胚布仓/finished=成品仓/NULL 不校验），匹号领域规则使用
             warehouse_type: Set(req.warehouse_type.clone()),
-            // 批次 158 v11 真实接入：capacity 字段持久化（原 #[allow(dead_code)] 移除）
+            //   真实接入：capacity 字段持久化（原 #[allow(dead_code)] 移除）
             capacity: Set(req.capacity),
             created_at: Set(Utc::now()),
             updated_at: Set(Utc::now()),
@@ -307,7 +307,7 @@ impl WarehouseService {
         Ok(())
     }
 
-    /// 更新仓库（批次 94 P2-10：补 user_id 参数，将 Some(0) 占位符改为真实操作人 user_id，；保证审计日志能追溯实际更新人。）
+    /// 更新仓库（ P2-10：补 user_id 参数，将 Some(0) 占位符改为真实操作人 user_id，；保证审计日志能追溯实际更新人。）
     ///
     /// 字段三态语义（对齐 RFC 7386 JSON Merge Patch）：
     /// None（键缺席）=保持原值、Some(None)（显式 null）=置 NULL（仅 DB 可空列）、Some(Some(v))=覆盖。
@@ -382,7 +382,7 @@ impl WarehouseService {
         if let Some(s) = req.status.flatten() {
             wh.is_active = Set(s == master_data::ACTIVE);
         }
-        // 批次 158 v11 真实接入：capacity 字段持久化（原 #[allow(dead_code)] 移除）
+        //   真实接入：capacity 字段持久化（原 #[allow(dead_code)] 移除）
         if let Some(c) = req.capacity {
             wh.capacity = Set(c);
         }

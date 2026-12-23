@@ -57,7 +57,7 @@ fn test_xlsx_xy_zqd_content_disposition() {
     assert!(disposition.contains("attachment"));
 }
 
-/// V15 P0-S15：WatermarkConfig::render 全字段填充应输出 4 段
+/// V15 ：WatermarkConfig::render 全字段填充应输出 4 段
 #[test]
 fn test_watermark_render_qzd() {
     let wm = WatermarkConfig {
@@ -73,14 +73,14 @@ fn test_watermark_render_qzd() {
     assert!(rendered.contains("客户列表导出"));
 }
 
-/// V15 P0-S15：WatermarkConfig::render 全字段为 None 应返回 None
+/// V15 ：WatermarkConfig::render 全字段为 None 应返回 None
 #[test]
 fn test_watermark_render_qk() {
     let wm = WatermarkConfig::default();
     assert!(wm.render().is_none());
 }
 
-/// V15 P0-S15：带水印 xlsx 构建应成功且文件大小合理
+/// V15 ：带水印 xlsx 构建应成功且文件大小合理
 #[test]
 fn test_xlsx_dsy_gj() {
     let table = XlsxTable {
@@ -109,7 +109,7 @@ fn test_xlsx_dsy_gj() {
     assert_eq!(&bytes[0..2], b"PK");
 }
 
-/// V15 P0-S15：水印为空时退化为 build_xlsx 行为（向后兼容）
+/// V15 ：水印为空时退化为 build_xlsx 行为（向后兼容）
 #[test]
 fn test_xlsx_dsy_ksyyth() {
     let table = XlsxTable {

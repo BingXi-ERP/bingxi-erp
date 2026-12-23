@@ -1,6 +1,6 @@
 //! 能耗管理服务的业务实现子模块（energy_ops）
 //!
-//! 批次 488 D10-2a 拆分：从原 `energy_service.rs` 迁移 4 个独立 service。
+//!  D10-2a 拆分：从原 `energy_service.rs` 迁移 4 个独立 service。
 //! 每个子模块自包含 struct + impl + DTOs。
 //!
 //! 模块层级关系：

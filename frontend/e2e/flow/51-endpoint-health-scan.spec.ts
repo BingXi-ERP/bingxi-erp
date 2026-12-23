@@ -33,7 +33,7 @@ const ROUTES: string[] = [
   '/ai/health',
   '/ai/summary',
   // —— 原 5 条 /advanced/ai/* 静态节点逐条处置（4 A 类改指、1 C 类移出，不静默）——
-  // A 类改指依据：analytics.rs:470-478 的 advanced() 对这些节点只注册 post()，
+  // A 类改指依据：analytics.rs 的 advanced() 对这些节点只注册 post()，
   // GET 打过去得 405 → 只进 warns 不参与断言（缝的说明见文件头判定矩阵）；
   // 同语义的真实 GET 契约改指如下，快照行号为 route-snapshot.txt：
   '/detect-anomalies', // snapshot:459 GET ai_analysis_handler::detect_anomalies（原 /advanced/ai/anomaly-detection）
@@ -42,7 +42,7 @@ const ROUTES: string[] = [
   // 原 /advanced/ai/sales-forecast：同语义 GET 为 /forecast-sales（snapshot:533），
   // 本清单下方已登记该端点 ⇒ 此处移出而不重复添加（重复条目只会虚增扫描计数）。
   // 原 /advanced/ai/recipe-optimization（C 类，移出）：snapshot:977 仅 POST
-  // （analytics.rs:477 optimize_recipe），无 GET 契约；配方档案的集合 GET 是**另一资源**
+  // （analytics.rs optimize_recipe），无 GET 契约；配方档案的集合 GET 是**另一资源**
   // /production/production-recipes（snapshot:758），本清单已含该条，不重复、也不改指冒充。
   // 该 POST-only 节点的 405 方法门语义由 51-2 负向清单真实锁定。
   '/alerts',
@@ -85,7 +85,7 @@ const ROUTES: string[] = [
   '/production/flow-cards',
   '/forecast-sales',
   // 原 '/funnel'（C 类，移出）：行为漏斗只注册 POST /api/v1/erp/funnel
-  //（analytics.rs:574 tracking_handler::get_funnel_analysis，snapshot:1275），GET 不存在。
+  //（analytics.rs tracking_handler::get_funnel_analysis，snapshot:1275），GET 不存在。
   // **禁止**改指 /crm/leads/funnel-report——那是"线索漏斗"另一资源，换资源冒充覆盖
   // 是本仓明令禁止的假绿形态。GET 405 语义由 51-2 负向清单锁定。
   // 另按"清单里本就存在的真实 GET 契约"补齐两条漏斗类 GET（不是替代被移出的行为漏斗 POST）：
@@ -105,7 +105,7 @@ const ROUTES: string[] = [
   // 原 '/production/outsourcing-orders/items'（C 类，移出）：集合上无 GET——快照里
   // /items 只有 POST(:1431 create_outsourcing_item)、/items/* 只有 GET by-order(:742)、
   // PUT(:1711)/DELETE(:87)；`items/by-order/{order_id}` 需活体 id，静态清单给不出。
-  // 真实覆盖在 e2e/fullflow/23-outsource-issue-receipt.spec.ts:246（对真实 seed 委外单
+  // 真实覆盖在 e2e/fullflow/23-outsource-issue-receipt.spec.ts（对真实 seed 委外单
   // GET /production/outsourcing-orders/items/by-order/${orderId} 并断言裸数组信封），
   // 该 GET 405 方法门由 51-2 负向清单锁定。
   '/production/outsourcing-orders/report',
@@ -187,8 +187,8 @@ test.describe.serial('51 全端点健康扫描（admin 全权上下文）', () =
         crashes.push(`GET ${path} → 404（幽灵路由：routes 声明但未装配）`);
       } else if (status === 429) {
         // AI 限流层单独记账（仅 429，不扩到其它任何码）：改指的 /detect-anomalies、
-        // /recommendations 与既有 /forecast-sales 落在 analytics.rs:331-332
-        // rate_limit_ai_endpoint（按 user_id 10 req/min，rate_limit.rs:330），51 单次
+        // /recommendations 与既有 /forecast-sales 落在 analytics.rs
+        // rate_limit_ai_endpoint（按 user_id 10 req/min，rate_limit.rs），51 单次
         // 扫描 AI 桶请求数远低于阈值；若分片并发把它打出 429，属限流器行为而非契约
         // 崩溃——单独点名进 warns，**不许**借此把 4xx 判据整体放宽。
         warns.push(
@@ -220,9 +220,9 @@ test.describe.serial('51 全端点健康扫描（admin 全权上下文）', () =
     //  ① route-snapshot.txt 证明该精确路径只注册了非 GET 方法、且不存在能匹配它的
     //     GET 通配（逐条列出核对到的 GET 集）；
     //  ② 中间件链推导得出确定码：seg3 ∈ 白名单词表（path_utils.rs is_module_prefix:12 /
-    //     is_direct_resource:177）⇒ validate_route_whitelist（permission.rs:121 调用，
+    //     is_direct_resource:177）⇒ validate_route_whitelist（permission.rs 调用，
     //     fn :59-70）放行；resource 映射非 unknown ⇒ 不走 fail-closed 403
-    //     （permission.rs:131-143）；admin 短路在 check_permission 内（permission.rs:497/:544）
+    //     （permission.rs）；admin 短路在 check_permission 内（permission.rs/:544）
     //     ⇒ 请求真正到达 axum 路由表；路径命中而方法不匹配 ⇒ **405**（不是白名单层的 403）。
     // 排除项（推导不出确定码，不做猜断言）：任何 seg3 不在词表的路径会先被白名单层
     // 拒成 403，与"方法门"无关；依赖活体 id/数据的节点不入静态清单。
@@ -243,9 +243,9 @@ test.describe.serial('51 全端点健康扫描（admin 全权上下文）', () =
           '/items 仅 POST（snapshot:1431 create_outsourcing_item），/items/* 上 GET 只有 by-order/* 形态（snapshot:742）匹配不了裸 /items，集合与 by-id 均无 GET（snapshot:738 仅集合）；seg3 "production" ∈ is_module_prefix ⇒ 确定 405（真实 items GET 覆盖见 fullflow/23-outsource-issue-receipt.spec.ts:246）',
       },
     ];
-    // AI 限流核算：本用例仅第 1 条经过 rate_limit_ai_endpoint（analytics.rs:483 层挂在
-    // advanced() 上；限流函数 rate_limit.rs:330，桶按 user_id 10 req/min）。51-1 命中同桶的最多 3 条
-    // （/detect-anomalies、/recommendations、/forecast-sales，analytics.rs:331-332 层），
+    // AI 限流核算：本用例仅第 1 条经过 rate_limit_ai_endpoint（analytics.rs 层挂在
+    // advanced() 上；限流函数 rate_limit.rs，桶按 user_id 10 req/min）。51-1 命中同桶的最多 3 条
+    // （/detect-anomalies、/recommendations、/forecast-sales，analytics.rs 层），
     // 51-1+51-2 合计 4 次 < 10；若被并发打出 429 属限流器行为，按 51-1 中"仅 429"口径
     // 记警告，不放宽方法门断言本身。
     for (const c of methodGateCases) {

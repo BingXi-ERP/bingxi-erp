@@ -178,7 +178,7 @@ const BASE_TRAVERSAL_MODULES: TraversalModule[] = [
 
   // ===== purchase 域 =====
   { id: 'purchase', route: '/purchase', domain: 'purchase', tier: 'C', noCreate: true },
-  // 客户集合 GET 在 /crm 组下（mod.rs:515 nest /api/v1/erp/crm）：route-snapshot.txt:359
+  // 客户集合 GET 在 /crm 组下（mod.rs nest /api/v1/erp/crm）：route-snapshot.txt:359
   {
     id: 'customer',
     route: '/customer',
@@ -234,7 +234,7 @@ const BASE_TRAVERSAL_MODULES: TraversalModule[] = [
   // process-routes 不在本清单：前端 router/index.ts 无 /process-routes 路由、src/views
   // 下亦无对应页面组件，page.goto('/process-routes') 落到 catch-all/空白路由，
   // Tier A 的「新建」按钮断言必然 waitFor 超时。
-  // 后端 /production/process-routes 端点确实存在（production.rs:225-231），属"有后端、
+  // 后端 /production/process-routes 端点确实存在（production.rs），属"有后端、
   // 无管理 UI"，不是可遍历的前端页面。
 
   // ===== quality 域 =====

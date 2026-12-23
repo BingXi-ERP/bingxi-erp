@@ -392,7 +392,7 @@ fn fn_body(code_src: &str, signature: &str) -> String {
 fn read_gate_and_write_gate_must_stay_separate_functions() {
     let src = include_str!("../src/utils/data_scope.rs").replace('\r', "");
     // 两扇门的边界用**符号定位 + 大括号配平**取，不用 `split(下一扇门签名)`：
-    // 后者会把写门的整段文档注释（`data_scope.rs:180-193` 解释"为什么读侧和写侧必须
+    // 后者会把写门的整段文档注释（`data_scope.rs` 解释"为什么读侧和写侧必须
     // 分家"、并逐条列出 `behalf_granted` 判定规则）吞进读门窗口，于是"读门不得掺入
     // 代操作键"这条棘轮被**文档**判红。注释先剥，再按符号切片。
     let code = code_only(&src);

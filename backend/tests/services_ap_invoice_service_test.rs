@@ -51,7 +51,7 @@ fn test_exchange_rate_conversion_not_shrunk_by_100() {
     );
 }
 
-// ============ 批次 393 补测：AP 状态常量与校验函数 ============
+// ============  补测：AP 状态常量与校验函数 ============
 
 /// test_apztclzzqx
 /// 验证 ap_invoice.invoice_status 字段使用的状态常量值与业务约定一致。；common::STATUS_DRAFT = "DRAFT"（草稿）；ap_invoice::INVOICE_AUDITED = "AUDITED"（已审核，AP 专属）；payment::PAYMENT_PAID = "PAID"（已付款）；payment::PAYMENT_PARTIAL_PAID = "PARTIAL_PAID"（部分付款）；common::STATUS_CANCELLED = "CANCELLED"（已取消）
@@ -148,7 +148,7 @@ fn test_jejyhs_ffjy() {
     );
 }
 
-// ============ 批次 393 补测：AP 状态机门 ============
+// ============  补测：AP 状态机门 ============
 
 /// 复现 approve 方法内的状态机门判定（源码位置：approve 方法内的状态门。；仅 common::STATUS_DRAFT 状态允许审核转 AUDITED。）
 fn can_approve(current_status: &str) -> bool {

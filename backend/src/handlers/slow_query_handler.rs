@@ -135,7 +135,7 @@ pub async fn list_slow_queries(
     // 关键词模糊搜索
     if let Some(kw) = &params.keyword {
         if !kw.trim().is_empty() {
-            // 批次 94 P2-3 修复：LIKE 模式注入，转义 % _ \ 特殊字符
+            //  P2-3 修复：LIKE 模式注入，转义 % _ \ 特殊字符
             let pattern = safe_like_pattern(kw);
             q = q.filter(slow_query::Column::QueryText.like(pattern));
         }
@@ -150,7 +150,7 @@ pub async fn list_slow_queries(
         .await
         .map_err(|e| AppError::database(format!("统计慢查询失败: {}", e)))?;
     let logs = paginator
-        // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+        //  P2-A 修复（v5 复审）：page clamp 防 DoS
         .fetch_page(page.clamp(1, 1000).saturating_sub(1))
         .await
         .map_err(|e| AppError::database(format!("查询慢查询失败: {}", e)))?;

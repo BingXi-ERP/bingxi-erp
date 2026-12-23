@@ -3,7 +3,7 @@ import type { ApiResponse } from '@/types/api';
 
 /**
  * 库存盘点单列表行出参：与后端
- * `backend/src/handlers/inventory_count_handler.rs:142 CountSummary` 逐字段对齐
+ * `backend/src/handlers/inventory_count_handler.rs CountSummary` 逐字段对齐
  * （list_counts 在 :242 逐字段构造；信封键是 `counts`，见 :133 `CountListResponse`）。
  */
 export interface InventoryCountEntity {
@@ -11,7 +11,7 @@ export interface InventoryCountEntity {
   count_no: string;
   warehouse_id: number;
   count_date: string;
-  /** 取值见 utils/inventory-count-status（models/status/purchase_inventory.rs:82） */
+  /** 取值见 utils/inventory-count-status（models/status/purchase_inventory.rs） */
   status: string;
   total_items: number;
   counted_items: number;
@@ -20,19 +20,19 @@ export interface InventoryCountEntity {
   /** 需后端补出参：`CountSummary` 未包含 notes（详情 `CountResponse:58` 有） */
   notes: string | null;
   /**
-   * 需后端补出参：主表有 `completed_at` 列（models/inventory_count.rs:25，Option，
+   * 需后端补出参：主表有 `completed_at` 列（models/inventory_count.rs，Option，
    * 审批通过时由 finalize_count_completion 写入），但 `CountSummary` 未包含，
    * 详情结构 `CountResponse:62` 才有——故列表「完成时间」列恒空。
    */
   completed_at: string | null;
-  /** 需后端 JOIN：`inventory_counts.warehouse_id`（models/inventory_count.rs:32 Relation::Warehouse）→ warehouses.name */
+  /** 需后端 JOIN：`inventory_counts.warehouse_id`（models/inventory_count.rs Relation::Warehouse）→ warehouses.name */
   warehouse_name: string | null;
-  /** 需后端 JOIN：`inventory_counts.created_by`（models/inventory_count.rs:22）→ users.real_name */
+  /** 需后端 JOIN：`inventory_counts.created_by`（models/inventory_count.rs）→ users.real_name */
   created_by_name: string | null;
 }
 
 /**
- * 盘点单详情出参：与后端 `handlers/inventory_count_handler.rs:49 CountResponse` 逐字段对齐
+ * 盘点单详情出参：与后端 `handlers/inventory_count_handler.rs CountResponse` 逐字段对齐
  * （get_count 返回该结构，含 items）。`warehouse_name`/`created_by_name` 仍需后端 JOIN。
  */
 export interface InventoryCountDetail {
@@ -59,7 +59,7 @@ export interface InventoryCountDetail {
 }
 
 /**
- * 盘点明细行出参：与后端 `handlers/inventory_count_handler.rs:94 CountItemResponse`
+ * 盘点明细行出参：与后端 `handlers/inventory_count_handler.rs CountItemResponse`
  * 逐字段对齐。数量是 rust_decimal `Decimal`（序列化为字符串）。
  */
 export interface CountItem {
@@ -83,10 +83,10 @@ export interface CountItem {
 }
 
 /**
- * 建单入参：与后端 `handlers/inventory_count_handler.rs:37 CreateCountPayload` 对齐。
+ * 建单入参：与后端 `handlers/inventory_count_handler.rs CreateCountPayload` 对齐。
  * `count_date` 由 handler `.parse::<DateTime<Utc>>()`（:202）解析，只接受 RFC3339；
  * 单号由后端生成（:214 create_count → generate_count_no），前端不提交 count_no；
- * 初始状态由服务写 pending（inventory_count_service.rs:155），前端不提交 status。
+ * 初始状态由服务写 pending（inventory_count_service.rs），前端不提交 status。
  */
 export interface CreateInventoryCountPayload {
   warehouse_id: number;
@@ -106,7 +106,7 @@ export interface UpdateInventoryCountPayload {
   notes?: string | null;
 }
 
-/** 实盘录入行入参：与后端 `handlers/inventory_count_handler.rs:180 RecordItemInput` 对齐（数量是字符串） */
+/** 实盘录入行入参：与后端 `handlers/inventory_count_handler.rs RecordItemInput` 对齐（数量是字符串） */
 export interface RecordCountItemPayload {
   stock_id: number;
   quantity_actual: string;
@@ -114,7 +114,7 @@ export interface RecordCountItemPayload {
 }
 
 /**
- * 列表查询参数：与后端 `handlers/inventory_count_handler.rs:157 ListCountsParams` 对齐
+ * 列表查询参数：与后端 `handlers/inventory_count_handler.rs ListCountsParams` 对齐
  * （只有 page/page_size/warehouse_id/status；单号 count_no 后端不接收，提交后被 serde 丢弃，
  * 即单号筛选恒返回全量）。见交付报告「需要后端补入参」。
  */

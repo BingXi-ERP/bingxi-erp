@@ -1,6 +1,6 @@
 //! 应收对账 - 账龄分桶报告（ar/vfy_ops/aging）
 //!
-//! 批次 490 D10-4b 拆分自原 `ar/vfy.rs` 的 `get_aging_report` 方法及其辅助函数。
+//!  D10-4b 拆分自原 `ar/vfy.rs` 的 `get_aging_report` 方法及其辅助函数。
 //! 职责：按到期日将未结发票金额分入 5 档账龄桶
 //! （当期 / 1-30 / 31-60 / 61-90 / 90+），输出客户级与整体汇总。
 //! 本模块扩展 `ArReconciliationService` 的 `get_aging_report` 公开方法与

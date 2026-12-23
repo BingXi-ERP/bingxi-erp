@@ -2,7 +2,7 @@ import { request } from './request';
 import type { ApiResponse } from '@/types/api';
 
 // 列表/详情出参 = 后端 purchase_return::Model，键为实体 snake_case；
-// return_status 词表权威 = backend/src/models/status/purchase_inventory.rs（purchase_return 模块）。
+// return_status 词表权威 = backend/models/src/status/purchase_inventory.rs（purchase_return 模块）。
 // 表内无订单号/供应商名/创建人姓名列，下方这些键需后端 JOIN 产出（见字段注）。
 export interface PurchaseReturn {
   id?: number;

@@ -67,7 +67,7 @@
         </el-select>
       </el-form-item>
       <!-- 后端 CreateAdjustmentRequestPayload 必填 adjustment_type / reason_type，
-           取值域见 models/inventory_adjustment.rs:28,31 注释 -->
+           取值域见 models/inventory_adjustment.rs,31 注释 -->
       <el-form-item
         :label="t('inventoryAdjustment.formDialogTab.labelAdjustmentType')"
         prop="adjustment_type"
@@ -475,7 +475,7 @@ const handleSubmit = async () => {
   submitLoading.value = true;
   try {
     // 后端入参键名逐一对应 CreateAdjustmentRequestPayload / UpdateAdjustmentRequestPayload
-    // （handlers/inventory_adjustment_handler.rs:23,382）：adjustment_date 需 RFC3339，
+    // （handlers/inventory_adjustment_handler.rs,382）：adjustment_date 需 RFC3339，
     // 明细数量为字符串；单号与状态由后端生成/流转，前端不提交。
     const fields = {
       warehouse_id: formData.warehouse_id,

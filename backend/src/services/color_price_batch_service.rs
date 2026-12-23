@@ -2,7 +2,7 @@
 //!
 //! 批量调价 + 审批（>10% 涨跌幅需经理审批）
 //! 创建时间: 2026-06-18
-//! 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §6.1
+//! 关联 spec: .1
 
 use chrono::Utc;
 use rust_decimal::Decimal;
@@ -20,7 +20,7 @@ use crate::models::color_price_history::{self, ActiveModel as HistoryActive};
 use crate::models::product_color_price::{
     self, ActiveModel as ColorPriceActive, Entity as ColorPriceEntity,
 };
-// 批次 158 v11 真实接入：审批状态常量替代字符串字面量
+//   真实接入：审批状态常量替代字符串字面量
 use crate::models::status::approval;
 
 /// 业务错误
@@ -50,7 +50,7 @@ pub struct ColorPriceBatchService {
     db: Arc<DatabaseConnection>,
 }
 
-// v11 批次 147 P2-B：移除失效的 dead_code 标注（被 handlers/color_price_handler.rs:211,232 真实调用）
+//   P2-B：移除失效的 dead_code 标注（被 handlers/color_price_handler.rs,232 真实调用）
 impl ColorPriceBatchService {
     pub fn from_state(state: &crate::container::AppState) -> Self {
         Self {
@@ -201,7 +201,7 @@ impl ColorPriceBatchService {
         approved_by: i32,
         dto: ApproveColorPriceDto,
     ) -> Result<product_color_price::Model, BatchError> {
-        // 批次 25 v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P0 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         let txn = (*self.db).begin().await?;
 
         let existing = ColorPriceEntity::find_by_id(id)

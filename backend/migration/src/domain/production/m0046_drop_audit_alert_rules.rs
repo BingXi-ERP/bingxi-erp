@@ -1,7 +1,7 @@
-//! 删除 audit_alert_rules 表（批次 202 P1-2）
+//! 删除 audit_alert_rules 表（ P1-2）
 //!
 //! 创建时间: 2026-07-08
-//! 关联修复: v12 复审 P1-2 — audit_alert_rule 模型死代码清理
+//! 关联修复:  复审 P1-2 — audit_alert_rule 模型死代码清理
 //!
 //! audit_alert_rules 表在 m0005 中创建，但对应的模型从未被任何
 //! handler/service/route 引用（grep "use crate::models::audit_alert_rule"
@@ -18,7 +18,7 @@ impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- 批次 202 P1-2：删除 audit_alert_rules 表
 -- 创建时间: 2026-07-08
--- 关联修复: v12 复审 P1-2 — audit_alert_rule 模型死代码清理
+-- 关联修复:  复审 P1-2 — audit_alert_rule 模型死代码清理
 --
 -- audit_alert_rules 表在 m0005（20260527000001）中创建，但对应的 Rust 模型
 -- 从未被任何 handler/service/route 引用，且审计告警功能不在项目规划文档中，
@@ -39,7 +39,7 @@ DROP TABLE IF EXISTS "audit_alert_rules" CASCADE;"#;
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- 批次 202 P1-2 回滚：重新创建 audit_alert_rules 表
 -- 创建时间: 2026-07-08
--- 关联修复: v12 复审 P1-2 — audit_alert_rule 模型死代码清理
+-- 关联修复:  复审 P1-2 — audit_alert_rule 模型死代码清理
 --
 -- 回滚时重新创建 audit_alert_rules 表（结构同 m0005 原始定义）。
 

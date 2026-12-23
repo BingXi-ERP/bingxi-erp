@@ -744,7 +744,7 @@ impl InventoryTransferService {
             .get(&key)
             .map(Self::compute_source_kg_per_meter)
             .unwrap_or(rust_decimal::Decimal::ZERO);
-        // 批次 97 P1-12 修复（v5 复审）：kg 计算补 round_dp(4) 防止精度漂移
+        //  P1-12 修复（v5 复审）：kg 计算补 round_dp(4) 防止精度漂移
         let new_quantity_kg = (quantity_kg + (item.quantity * source_kg_per_meter)).round_dp(4);
 
         Self::update_existing_stock_with_optimistic_lock(
@@ -1119,7 +1119,7 @@ impl InventoryTransferService {
         &self,
         transfer_id: i32,
     ) -> Result<Vec<InventoryTransferItemDetail>, AppError> {
-        // 批次 113 P1-8：移除 `let _ =` 显式丢弃，直接表达式语句校验存在性
+        //  P1-8：移除 `let _ =` 显式丢弃，直接表达式语句校验存在性
         self.get_transfer_detail(transfer_id, None).await?;
         // LEFT JOIN products 单次富化取 product_code/product_name/grade/unit（与详情明细口径一致，无逐行回查）
         let items = InventoryTransferItemEntity::find()
@@ -1227,7 +1227,7 @@ impl InventoryTransferService {
             quantity: sea_orm::ActiveValue::Set(quantity),
             shipped_quantity: sea_orm::ActiveValue::Set(rust_decimal::Decimal::ZERO),
             received_quantity: sea_orm::ActiveValue::Set(rust_decimal::Decimal::ZERO),
-            // unit_cost 是入参字段（mod.rs:93），建单批路径亦如实写入（inventory_move.rs:278），
+            // unit_cost 是入参字段（mod.rs），建单批路径亦如实写入（inventory_move.rs），
             // 此处不得用 NotSet 丢弃（同"入参有值被丢"缺陷，列可空 → Set(Option) 直存）
             unit_cost: sea_orm::ActiveValue::Set(req.unit_cost),
             notes: sea_orm::ActiveValue::Set(req.notes),
@@ -1235,7 +1235,7 @@ impl InventoryTransferService {
             updated_at: sea_orm::ActiveValue::Set(chrono::Utc::now()),
             // 面料行业追溯字段（T-P0-1），真实写入入参值
             color_no: sea_orm::ActiveValue::Set(dims.color_no),
-            // 白坯布缸号：列 DDL NOT NULL DEFAULT ''（system/mod.rs:292），Set(None) 会触发
+            // 白坯布缸号：列 DDL NOT NULL DEFAULT ''（system/mod.rs），Set(None) 会触发
             // NOT NULL 违例，白坯合法缺省走 NotSet 让 DEFAULT '' 生效（与建单路径同法）
             dye_lot_no: dims
                 .dye_lot_no
@@ -1406,11 +1406,11 @@ impl InventoryTransferService {
                 .await?;
             }
             active.color_no = sea_orm::ActiveValue::Set(dims.color_no);
-            // 缸号列 DDL 是 NOT NULL DEFAULT ''（system/mod.rs:292，且同迁移把历史 NULL
+            // 缸号列 DDL 是 NOT NULL DEFAULT ''（system/mod.rs，且同迁移把历史 NULL
             // 回填成 ''），所以 DB 里"无缸号"的合法表示是空串而不是 NULL：白坯未提供缸号
             // （dims.dye_lot_no=None，主动提供则如实保留）时必须落 ''。此处若 Set(None)
             // 会生成 `SET dye_lot_no = NULL` 撞 23502，
-            // 被拍平成脱敏 DATABASE_ERROR 500（同批建单路径 batch.rs:1225 / inventory_move.rs:339
+            // 被拍平成脱敏 DATABASE_ERROR 500（同批建单路径 batch.rs / inventory_move.rs
             // 用 NotSet 让 DEFAULT '' 生效，update 路径不能照抄——NotSet 会让"染色改白坯"
             // 残留旧缸号，同样是数据说谎）。
             active.dye_lot_no =

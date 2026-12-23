@@ -1,6 +1,6 @@
 //! 销售发货-库存辅助子模块（delivery_ops/inventory）
 //!
-//! 批次 488 D10-3 拆分：从原 `so/delivery.rs` L747-1082 迁移。
+//!  D10-3 拆分：从原 `so/delivery.rs` L747-1082 迁移。
 //! 包含 5 个库存辅助方法：
 //! - check_inventory（库存充足性校验，出库四维口径）
 //! - reduce_inventory_four_dim（按款号+色号+缸号+批次四维扣减库存，
@@ -160,7 +160,7 @@ impl SalesService {
             return Ok(());
         }
 
-        // v11 批次 38 修复：批量查询预留记录，避免循环内逐个查询（N+1）
+        //   修复：批量查询预留记录，避免循环内逐个查询（N+1）
         let product_ids: Vec<i32> = items.iter().map(|i| i.product_id).collect();
 
         // 批量查询该订单所有 pending 预留记录，按 product_id 索引（取每组第一条，与原 .one() 语义一致）
@@ -267,7 +267,7 @@ impl SalesService {
             item.piece_no.as_deref(),
         )?;
 
-        // 批次 9（2026-06-28）：加 FOR UPDATE 行锁，防止并发发货导致超扣
+        // （2026-06-28）：加 FOR UPDATE 行锁，防止并发发货导致超扣
         let candidates =
             Self::load_four_dim_candidates(item.product_id, warehouse_id, &dims, true, txn).await?;
         if candidates.is_empty() {
@@ -303,7 +303,7 @@ impl SalesService {
                 .iter()
                 .find(|s| s.id == alloc.stock_id)
                 .ok_or_else(|| AppError::internal("扣减规划返回了候选之外的库存行"))?;
-            // 批次 9（2026-06-28）：UPDATE 加防御性 WHERE 条件 quantity_available >= 扣减量，
+            // （2026-06-28）：UPDATE 加防御性 WHERE 条件 quantity_available >= 扣减量，
             // 即使并发绕过 SELECT FOR UPDATE（理论上不会发生），也能阻止超扣
             let reduce_result = inventory_stock::Entity::update_many()
                 .filter(inventory_stock::Column::Id.eq(stock.id))

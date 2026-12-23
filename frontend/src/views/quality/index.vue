@@ -1,6 +1,6 @@
 <!--
   quality/index.vue - 质量管理
-  D05 Batch 3：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
+  D05 ：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
 -->
 <template>
   <div class="quality-page">
@@ -308,7 +308,7 @@ import {
   rejectQualityStandard,
   getQualityRecordList,
   createQualityRecord,
-  // 批次 94 P2-12 修复：补全 updateQualityRecord 用于实现更新功能
+  //  P2-12 修复：补全 updateQualityRecord 用于实现更新功能
   updateQualityRecord,
   getQualityStandardVersions,
   type QualityStandard,
@@ -325,10 +325,10 @@ import {
   QUALITY_INSPECTION_TYPE_VALUES,
 } from '@/constants/quality-inspection-type';
 
-// v11 批次 173 P2-1 修复：el-tag type 类型
+//   P2-1 修复：el-tag type 类型
 type TagType = 'success' | 'warning' | 'info' | 'primary' | 'danger';
 
-// v11 批次 161 P2-5 修复：后端已支持分页（返回 PaginatedResponse 含 items+total），
+//   P2-5 修复：后端已支持分页（返回 PaginatedResponse 含 items+total），
 // RecordTab 通过 useTableApi 自动消费分页元数据，无需在此维护分页状态
 
 const { t } = useI18n({ useScope: 'global' });
@@ -346,7 +346,7 @@ const recordLoading = ref(false);
 const fetchStandards = async () => {
   standardLoading.value = true;
   try {
-    // v11 批次 173 P2-1 修复：const res: any 改为直接使用 API 返回类型
+    //   P2-1 修复：const res: any 改为直接使用 API 返回类型
     const res = await getQualityStandardList();
     standards.value = res.data;
   } catch (e: unknown) {
@@ -370,7 +370,7 @@ const fetchRecords = async () => {
 // 缺陷台账（不合格品列表）的取数与渲染归 DefectTab 自己，父页不持有该列表状态
 
 // 取值集合＝后端实际写入值（quality_standard_service.rs：draft:128 / approved:314 /
-// rejected:351 / archived:384 / active:417，active 走 master_data::ACTIVE，general.rs:52）。
+// rejected:351 / archived:384 / active:417，active 走 master_data::ACTIVE，general.rs）。
 // 后端从不写 'published'（handler 文档注释过时），故本映射不含它；词表外存量值原样直出不猜。
 const getStandardStatusLabel = (status: string) => {
   const map: Record<string, string> = {
@@ -384,7 +384,7 @@ const getStandardStatusLabel = (status: string) => {
 };
 
 const getStandardStatusType = (status: string): TagType => {
-  // v11 批次 173 P2-1 修复：Record<string, any> 改为 Record<string, TagType>
+  //   P2-1 修复：Record<string, any> 改为 Record<string, TagType>
   const map: Record<string, TagType> = {
     draft: 'info',
     approved: 'warning',
@@ -403,7 +403,7 @@ const standardForm = reactive({
   standard_code: '',
   standard_name: '',
   version: '1.0',
-  // 键名与后端出入参一致（models/quality_standard.rs:13）；取值词表见 api/quality.ts::QualityStandard 注释
+  // 键名与后端出入参一致（models/quality_standard.rs）；取值词表见 api/quality.ts::QualityStandard 注释
   standard_type: 'product' as string,
   status: 'draft' as const,
   content: '',
@@ -456,9 +456,9 @@ const submitStandard = async () => {
         });
       } else {
         // 创建载荷按 CreateQualityStandardPayload 逐键构造：后端 create DTO 的类型键为
-        // standard_type（quality_standard_handler.rs:41），实体上不存在的键（status/attachments 等）
+        // standard_type（quality_standard_handler.rs），实体上不存在的键（status/attachments 等）
         // 提交即被 serde 静默丢弃。standard_code 空串必须省略键——服务层按 is_none() 区分
-        // 自动生成/手工码（quality_standard_service.rs:116-117），空串会落手工分支存成空码。
+        // 自动生成/手工码（quality_standard_service.rs），空串会落手工分支存成空码。
         await createQualityStandard({
           standard_code: standardForm.standard_code || undefined,
           standard_name: standardForm.standard_name,
@@ -471,7 +471,7 @@ const submitStandard = async () => {
       standardDialogVisible.value = false;
       fetchStandards();
     } catch (e: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
       );
@@ -510,7 +510,7 @@ const confirmApprove = async () => {
       approveDialogVisible.value = false;
       fetchStandards();
     } catch (e: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
       );
@@ -534,7 +534,7 @@ const rejectStandard = async () => {
         inputType: 'textarea',
       }
     );
-    // 批次 157d-2 修复：接入 rejectQualityStandard API
+    // d-2 修复：接入 rejectQualityStandard API
     await rejectQualityStandard(approveStandardItem.value!.id, {
       reject_reason: reason.value || undefined,
     });
@@ -542,7 +542,7 @@ const rejectStandard = async () => {
     approveDialogVisible.value = false;
     fetchStandards();
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(e))
       ElMessage.error(
         (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
@@ -557,13 +557,13 @@ const versionHistoryList = ref<QualityStandard[]>([]);
 const viewVersionHistory = async (row: QualityStandard) => {
   versionHistoryLoading.value = true;
   try {
-    // v11 批次 173 P2-1 修复：const res: any 改为直接使用 API 返回类型
+    //   P2-1 修复：const res: any 改为直接使用 API 返回类型
     const res = await getQualityStandardVersions(row.id);
     // 安全检查：防止后端返回 data 为 null 时崩溃
     versionHistoryList.value = res.data;
     versionHistoryVisible.value = true;
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (e instanceof Error ? e.message : String(e)) || t('quality.message.fetchVersionHistoryFailed')
     );
@@ -681,7 +681,7 @@ const submitRecord = async () => {
   recordSubmitLoading.value = true;
   try {
     if (recordForm.id) {
-      // 批次 94 P2-12 修复：原占位"更新功能待实现"，现接入真实更新 API
+      //  P2-12 修复：原占位"更新功能待实现"，现接入真实更新 API
       // 后端 UpdateInspectionRecordRequest 无 product_id/inspection_no，更新载荷不提交。
       // 三态语义（RFC 7386）：对话框已回显原值；可空列 batch_no/inspector_id/remark
       // UI 清空 ⇒ 送显式 null（=清空为 NULL），未改动 ⇒ 原值回传；
@@ -708,7 +708,7 @@ const submitRecord = async () => {
     recordDialogVisible.value = false;
     fetchRecords();
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
     );

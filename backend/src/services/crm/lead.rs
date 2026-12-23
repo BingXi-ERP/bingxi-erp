@@ -4,13 +4,13 @@
 //! 拆分自原 `crm_service.rs`。
 
 use crate::models::{crm_lead, crm_opportunity, customer, customer_transfer_approval};
-// 批次 212 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
-// 批次 236 v13 P1-1：线索状态常量接入（规则 0）
+//   P1-1：线索状态常量接入（规则 0）
 use crate::models::status::crm_lead as lead_status;
 // 商机状态/阶段常量接入（规则 0）：线索转商机、漏斗统计读写点统一引用权威词表
 use crate::models::status::crm_opportunity as opp_status;
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScope, DataScopeContext, PoolVisibility, apply_department_scope_with_pool,
     check_resource_owner, check_resource_write_owner,
@@ -41,12 +41,12 @@ impl CrmService {
         user_id: i32,
         operator_name: &str,
     ) -> Result<crm_lead::Model, AppError> {
-        // P1 3-13 修复（批次 60）：包裹事务，确保单号生成的 advisory_xact_lock
+        // P1 3-13 修复（）：包裹事务，确保单号生成的 advisory_xact_lock
         // 与 INSERT 在同一事务内，锁覆盖完整临界区
         let txn = (*self.db).begin().await?;
 
         // 生成线索编号（如果用户提供则用用户的，否则用 DocumentNumberGenerator 生成）
-        // P1 3-13 修复（批次 60）：原实现基于时间戳，同秒并发会产生重复单号
+        // P1 3-13 修复（）：原实现基于时间戳，同秒并发会产生重复单号
         let lead_no = if let Some(custom_no) = req.lead_no {
             custom_no
         } else {
@@ -116,7 +116,7 @@ impl CrmService {
         data_scope: Option<&DataScopeContext>,
     ) -> Result<serde_json::Value, AppError> {
         let page = query.page.unwrap_or(1).clamp(1, 1000);
-        let page_size = query.page_size.unwrap_or(20).clamp(1, 100); // v10 P2-3 修复：crm 模块统一 clamp(1,100) 防 DoS
+        let page_size = query.page_size.unwrap_or(20).clamp(1, 100); //  P2-3 修复：crm 模块统一 clamp(1,100) 防 DoS
 
         let mut q = crm_lead::Entity::find();
 
@@ -124,12 +124,12 @@ impl CrmService {
             q = q.filter(crm_lead::Column::LeadStatus.eq(s));
         }
 
-        // 批次 111 P1-10：接入 source 过滤（精确匹配 lead_source 列）
+        //  P1-10：接入 source 过滤（精确匹配 lead_source 列）
         if let Some(source) = query.source {
             q = q.filter(crm_lead::Column::LeadSource.eq(source));
         }
 
-        // 批次 111 P1-10：接入 keyword 模糊搜索
+        //  P1-10：接入 keyword 模糊搜索
         // 匹配 company_name / contact_name / mobile_phone / email 四个字段（OR 关系）
         if let Some(keyword) = query.keyword {
             let pattern = format!("%{}%", keyword);
@@ -142,7 +142,7 @@ impl CrmService {
             );
         }
 
-        // v11 批次 153 P2-A：接入 industry 过滤（精确匹配 industry 列）
+        //   P2-A：接入 industry 过滤（精确匹配 industry 列）
         if let Some(industry) = query.industry {
             q = q.filter(crm_lead::Column::Industry.eq(industry));
         }
@@ -165,7 +165,7 @@ impl CrmService {
             .paginate(&*self.db, page_size);
 
         let total = paginator.num_items().await?;
-        // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+        //  P2-A 修复（v5 复审）：page clamp 防 DoS
         let items: Vec<crm_lead::Model> = paginator
             .fetch_page(page.clamp(1, 1000).saturating_sub(1))
             .await?;
@@ -275,7 +275,7 @@ impl CrmService {
         }
     }
 
-    /// 导出线索为 xlsx（v11 批次 142 升级：CSV → xlsx，规则 3 强制要求）
+    /// 导出线索为 xlsx（  升级：CSV → xlsx，规则 3 强制要求）
     /// 新增：前端 exportLeads API 真实接入。； 升级：导出格式从 CSV 升级为 xlsx（Excel 标准格式）。；查询所有匹配条件（不分页）的线索，生成 XlsxTable。；导出字段见 `EXPORT_LEAD_COLUMNS`
     ///
     /// 行级数据权限：`data_scope` 与 `list_leads` 同语义 —— 传入 ctx 时套用同一个
@@ -424,7 +424,7 @@ impl CrmService {
         }
     }
 
-    /// 批量导入线索（v11 批次 157d-4 新增）：解析 xlsx 字节并逐行创建线索
+    /// 批量导入线索（ d-4 新增）：解析 xlsx 字节并逐行创建线索
     /// xlsx 列顺序与 export_leads 一致：线索编号/公司名称/联系人/职位/手机号/座机/邮箱/线索来源/线索状态/负责人/优先级/创建时间；失败行不影响其他行，最终返回成功/失败统计与错误详情
     ///
     /// `operator_name`：真实操作人登录名，由入口 handler 传 `&auth.username`，一次性
@@ -508,7 +508,7 @@ impl CrmService {
             &*self.db,
             "auto_audit",
             lead_active,
-            // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             Some(user_id),
         )
         .await?;
@@ -629,7 +629,7 @@ impl CrmService {
         }
 
         // P0 8-3 修复：delete 操作补审计日志
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         let result = crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             crm_lead::Entity,
             _,
@@ -714,7 +714,7 @@ impl CrmService {
         lead_active.lead_status = Set(Some(status.to_string()));
         lead_active.updated_at = Set(Some(chrono::Utc::now()));
 
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::update_with_audit(
             &*self.db,
             "auto_audit",
@@ -752,7 +752,7 @@ impl CrmService {
         // 线索转化时渠道未知，缺省写 `OTHER`（不猜零售、不写分层词）：
         // - 分层 token 一律不入本列（`potential` 属 CLV 分层 segment 词表
         //   champion/loyal/potential/at_risk/lost，写进渠道列即混维撞名，
-        //   读侧 `services/customer_ops/crud.rs:136` / `query.rs:82` 的小写精确匹配永不命中）；
+        //   读侧 `services/customer_ops/crud.rs` / `query.rs` 的小写精确匹配永不命中）；
         // - "该客户来自线索转化"这一事实由下方 `source = "lead"` 承载，不靠本列表达；
         // - 显式提供的 customer_type 已在 handler 层（crm_handler.rs convert_lead）经
         //   `constants::customer_type::validate` 拒绝非法值，此处只承接缺省分支。

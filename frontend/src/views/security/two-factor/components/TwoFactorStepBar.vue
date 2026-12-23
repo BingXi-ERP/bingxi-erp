@@ -1,6 +1,6 @@
 <!--
   TwoFactorStepBar.vue - 2FA 设置步骤条（4 步）
-  拆分自 security/TwoFactorSetup.vue（P14 批 2 I-3 第 6 批）
+  拆分自 security/TwoFactorSetup.vue（P14 批 2 I-3 ）
   行为完全保持一致（仅结构重构）
 -->
 <template>

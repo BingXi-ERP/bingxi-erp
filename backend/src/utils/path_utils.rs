@@ -1,4 +1,4 @@
-// V15 P0-S21 修复：扩展模块前缀白名单至 60+ 类，清理脏数据。
+// V15  修复：扩展模块前缀白名单至 60+ 类，清理脏数据。
 //
 // 原实现仅 29 项，且含 15+ 脏数据（位置错误/单复数错误/非模块前缀），
 // 导致生产域、采购域等关键模块的权限粒度降级为模块级。
@@ -416,11 +416,11 @@ fn is_misc_direct_resource(part: &str) -> bool {
         | "payment-channels"
         // ===== 单据号查重（前端自动生成单据号后确认唯一性）=====
         | "document-no"
-        // V16 P0：审批流与 AI 模型直接资源（traversal 全量对照补齐，admin 被拒修复）
+        //  P0：审批流与 AI 模型直接资源（traversal 全量对照补齐，admin 被拒修复）
         | "export-approvals"
         | "role-change-approvals"
         | "ai-models"
-        // V16 P0：外贸/职业健康/物流域直接资源（37-print 矩阵 403 修复）
+        //  P0：外贸/职业健康/物流域直接资源（37-print 矩阵 403 修复）
         | "export-inspections"
         // 纺织品安全合规域直接资源（seg3 即权限资源名；未登记段会被白名单层
         // fail-closed 403 含 admin，登记后派生键与 PERMISSION_RESOURCES 及角色种子同词表）

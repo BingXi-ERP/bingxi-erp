@@ -3,14 +3,14 @@
 //! 检测/点名/重建约束/回读自证结构与 down 口径全部照它，不另起一套）
 //!
 //! 缺陷事实（三段证据，读函数体不读注释）：
-//! - 这三列是成品布入库标签的**直读源**：`services/print_service.rs:4991-5011` 按
+//! - 这三列是成品布入库标签的**直读源**：`services/print_service.rs` 按
 //!   `view.weight/width/gram_weight` 逐列判空 → `validation_displayable` 点名缺哪一列
 //!   （「请先补录打卷实测值」）。也就是说：落进这三列的值会被原样印到实物标签上。
 //! - 标签侧只判 NULL，不判取值：0 与负数在这里等同"已实测"，会被直接印上标签
-//!   （同族门已在两处承认这一点：`print_service.rs:4987-4989` 把 `length ≤ 0` 视同
+//!   （同族门已在两处承认这一点：`print_service.rs` 把 `length ≤ 0` 视同
 //!   "无实测依据"；m0075 对收回单三列落的就是 `IS NULL OR > 0`）。
 //! - 而库里这三列**没有任何值域约束**：建表 DDL
-//!   `domain/business/m0010_add_inventory_extensions.rs:126-143` 只有两条外键
+//!   `domain/business/m0010_add_inventory_extensions.rs` 只有两条外键
 //!   （`fk_inventory_piece_product` / `fk_inventory_piece_warehouse`），全仓 grep
 //!   `inventory_piece` + `CHECK|CONSTRAINT` 亦无任何针对这三列的约束（唯一命中是本
 //!   文件与 m0051 的 `uniq_inventory_piece_dye_lot_piece` 唯一键 DROP）。
@@ -20,9 +20,9 @@
 //! 为什么加了服务层门还要 DB CHECK（本仓已锁口径，见 m0075 文件头同一论证）：
 //! 服务层的 >0 门只在**经服务口的写入**上生效，且与并发写、脚本补数、后续新增调用点
 //! 无关。二者是同一取值域的两道门，取值域必须逐字符一致：
-//! - `services/fabric_inspection_service.rs:601-617`（打卷入库三列 > 0 门，
+//! - `services/fabric_inspection_service.rs`（打卷入库三列 > 0 门，
 //!   文案「打卷入库{列}必须大于 0」）；
-//! - `services/outsourcing_ops/receipt.rs:65-87`（委外收回三列 > 0 门，约束由 m0075 兜底）；
+//! - `services/outsourcing_ops/receipt.rs`（委外收回三列 > 0 门，约束由 m0075 兜底）；
 //! - `services/piece_domain_service.rs::validate_piece_measured_value`（本批补的匹行写入口门，
 //!   覆盖生产报工建匹 / 拆匹子卷重量 / 剪大货样建匹三条此前无门的落库路径）；
 //! - 本迁移的 DB CHECK（并发/旁路兜底，逐列独立命名使 23514 可归因到列）。
@@ -31,10 +31,10 @@
 //! 默认 0 会把无据伪装成实测值，见 m0075 同一结论）；只新增三条 `IS NULL OR > 0` CHECK。
 //!
 //! 域内注册位置：`inventory_piece` 由 **business 域**建表
-//! （`domain/business/m0010_add_inventory_extensions.rs:126`），执行链顺序见
+//! （`domain/business/m0010_add_inventory_extensions.rs`），执行链顺序见
 //! `migration/src/lib.rs`（system → business → sales_crm → production → …），
 //! production 域晚于 business ⇒ 本迁移注册在 `domain/production/mod.rs` 即可，
-//! 目标表与三列（business `mod.rs:110/:124` + production `mod.rs:346/:368/:369` 的
+//! 目标表与三列（business `mod.rs/:124` + production `mod.rs/:368/:369` 的
 //! `ADD COLUMN IF NOT EXISTS`，后者对已存在列恒 no-op）都已就位；这与 m0075 不同
 //! （`outsourcing_receipt` 由 v15 域建表、晚于 production，故其 up/down 后置到 v15 调用）。
 //! SHADOWED 事故族防线（本仓纪律）：不使用 `ADD COLUMN IF NOT EXISTS` 之后再叠

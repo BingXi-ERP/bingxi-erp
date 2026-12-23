@@ -330,7 +330,7 @@ import {
   getApprovalColor,
   type ColorPriceListItem,
 } from '@/api/color-price';
-// 批次 280：接入 useTableApi，消除手写 tableData/loading/total/loadData 重复
+// ：接入 useTableApi，消除手写 tableData/loading/total/loadData 重复
 import { useTableApi } from '@/composables/useTableApi';
 import SeasonalRulesTab from './tabs/SeasonalRulesTab.vue';
 import CustomerSpecialTab from './tabs/CustomerSpecialTab.vue';
@@ -352,7 +352,7 @@ const getApprovalLabel = (status: string) => t(`colorPrices.approvalStatus.${sta
 const router = useRouter();
 const selectedRows = ref<ColorPriceListItem[]>([]);
 
-// 批次 280：filterForm 仅保留筛选字段，分页字段由 useTableApi 管理
+// ：filterForm 仅保留筛选字段，分页字段由 useTableApi 管理
 const filterForm = reactive({
   product_id: undefined as number | undefined,
   color_id: undefined as number | undefined,
@@ -363,7 +363,7 @@ const filterForm = reactive({
   approval_status: undefined as string | undefined,
 });
 
-// 批次 280：useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
+// ：useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 // getColorPriceList 返回 PagedResponse<T>（{ items, total }），useTableApi detectList 会取 obj.items
 const {
   data: tableData,
@@ -376,7 +376,7 @@ const {
 } = useTableApi<ColorPriceListItem>({
   url: '/color-prices',
   onError: (err: unknown) => {
-    // v11 批次 180 P2-1 修复：unknown + 类型守卫
+    //   P2-1 修复：unknown + 类型守卫
     const errMsg = err instanceof Error ? err.message : String(err);
     ElMessage.error(
       t('colorPrices.message.loadFailed', { msg: errMsg || t('colorPrices.message.unknownError') })
@@ -384,7 +384,7 @@ const {
   },
 });
 
-// 批次 280：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 const syncQueryParams = () => {
   setQueryParam('product_id', filterForm.product_id || undefined);
   setQueryParam('color_id', filterForm.color_id || undefined);
@@ -432,7 +432,7 @@ const handleDelete = async (row: ColorPriceListItem) => {
     loadData();
   } catch (e: unknown) {
     if (isDialogDismissal(e)) return;
-    // v11 批次 180 P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
+    //   P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
     const errMsg = e instanceof Error ? e.message : String(e);
     ElMessage.error(
       t('colorPrices.message.deleteFailed', {

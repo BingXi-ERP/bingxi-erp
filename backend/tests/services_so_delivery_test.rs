@@ -105,7 +105,7 @@ fn check_inventory_stock_logic(
 
 // ===== 状态常量值正确性 =====
 
-/// test_xsfhztclzzqx（校验 sales_delivery 子模块的 PENDING/SHIPPED/CANCELLED 常量值，；避免硬编码字符串导致的拼写错误（批次 158 v11 接入）。）
+/// test_xsfhztclzzqx（校验 sales_delivery 子模块的 PENDING/SHIPPED/CANCELLED 常量值，；避免硬编码字符串导致的拼写错误（  接入）。）
 #[test]
 fn test_xsfhztclzzqx() {
     assert_eq!(delivery_status::PENDING, "pending");
@@ -441,7 +441,7 @@ async fn test_qxfh_xyzssjk() {
     assert!(result.is_err());
 }
 
-// ===== v14 批次 421 T-P1-5：缸号同订单校验 validate_dye_lot_consistency =====
+// =====   T-P1-5：缸号同订单校验 validate_dye_lot_consistency =====
 // 依据：.monkeycode/docs/research/fabric-industry-research.md §2.3 约束 5
 // 业务语义：一个缸号代表一次染色，同色不同缸存在肉眼可见色差，裁床严禁不同缸号面料混铺
 

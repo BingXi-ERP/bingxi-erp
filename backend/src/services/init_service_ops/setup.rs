@@ -82,7 +82,7 @@ impl InitService {
                     ))
                     .await;
 
-                // L-10 修复（批次 375 v13 复审）：移除冗余的 let _ = 查询结果丢弃代码块
+                // L-10 修复（  复审）：移除冗余的 let _ = 查询结果丢弃代码块
                 // 原实现计算了查询结果但立即丢弃，是无意义的死代码。
                 // query_result 在下方直接通过 map/map_err 处理，无需提前提取值。
 
@@ -127,7 +127,7 @@ impl InitService {
         // Run migrations before creating roles
         self.run_migrations().await?;
 
-        // v14 P0-1 修复：使用 spawn_blocking 包装 Argon2id 哈希计算，避免阻塞 tokio worker
+        //  P0-1 修复：使用 spawn_blocking 包装 Argon2id 哈希计算，避免阻塞 tokio worker
         let password_hash = AuthService::hash_password_async(admin_password.to_string())
             .await
             .map_err(|e| InitError::HashError(e.to_string()))?;
@@ -146,7 +146,7 @@ impl InitService {
             self.create_default_departments()
         )?;
 
-        // V15 P0-S03 修复：为 manager/operator 创建基本 role_permission 记录
+        // V15  修复：为 manager/operator 创建基本 role_permission 记录
         self.create_default_role_permissions().await?;
         self.create_default_bi_profit_field_permissions().await?;
 
@@ -274,7 +274,7 @@ impl InitService {
         let task_id_clone = task_id.clone();
         tokio::spawn(async move {
             use migration::{Migrator, MigratorTrait};
-            // 批次 7（2026-06-28）：一次性 spawn 任务 panic 隔离
+            // （2026-06-28）：一次性 spawn 任务 panic 隔离
             // 后台迁移任务 panic 会导致 task_id 永远停留在 Running，
             // 前端永远显示"初始化中"且无人能再次触发迁移。
             // 用 catch_unwind 包裹整个 async 块，panic 时也更新 task 状态为 Failed。
@@ -292,7 +292,7 @@ impl InitService {
             })
             .catch_unwind()
             .await;
-            // 批次 7：统一更新 task 状态（业务失败 / panic 都更新为 Failed）
+            // ：统一更新 task 状态（业务失败 / panic 都更新为 Failed）
             let final_status = Self::resolve_final_status(result);
             get_init_tasks()
                 .lock()

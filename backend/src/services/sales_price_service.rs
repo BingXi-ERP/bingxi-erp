@@ -15,8 +15,8 @@ use std::sync::Arc;
 use tracing::{info, warn};
 use validator::Validate;
 
-/// 双层 Option 反序列化适配器（本仓权威范式，见 `department_handler.rs:46` /
-/// `api_gateway_handler.rs:104`）。serde 对 `Option<Option<T>>` 的默认行为在遇到
+/// 双层 Option 反序列化适配器（本仓权威范式，见 `department_handler.rs` /
+/// `api_gateway_handler.rs`）。serde 对 `Option<Option<T>>` 的默认行为在遇到
 /// JSON null 时直接 `visit_none()`，把「显式 null」塌成外层 `None`，与「键缺席」
 /// 不可区分，三态清空从 HTTP 根本发不出来；本适配器先按内层 `Option<T>` 反序列化
 /// 再包一层：键缺席（配 `#[serde(default)]`）= `None`、显式 null = `Some(None)`、
@@ -31,18 +31,18 @@ where
 
 /// 手工维护销售价目的价格等级白名单（保守集，仅一等品/二等品）。
 ///
-/// 词表**唯一来源**是 `inventory_stock_grade`（models/status/purchase_inventory.rs:308-320，
+/// 词表**唯一来源**是 `inventory_stock_grade`（models/status/purchase_inventory.rs，
 /// 一等品/二等品/等外品）——该列的真实系统写入方与过滤消费方是质检降级联动
-/// （quality_inspection_service.rs:53-54 引用同一组词表常量）；抄字面量数组另立一套
+/// （quality_inspection_service.rs 引用同一组词表常量）；抄字面量数组另立一套
 /// 词表必然与唯一来源漂移，故本白名单一律引用常量。「等外品」
 /// （`inventory_stock_grade::OFF_GRADE`）当前未开放手工定价入口，不在白名单内。
 const SALES_PRICE_LEVEL_ALLOWED: &[&str] =
     &[inventory_stock_grade::FIRST, inventory_stock_grade::SECOND];
 
 /// 价格等级入参白名单校验：空串/纯空白/缺键 ⇒ `None`（落 NULL = 标准价语义，见
-/// quality_inspection_service.rs:711-725 `PriceLevel.is_null()` 认标准价，不得把该语义
+/// quality_inspection_service.rs `PriceLevel.is_null()` 认标准价，不得把该语义
 /// 改成空串）；合法值 trim 后原样返回；越界值 ⇒ 400 `VALIDATION_ERROR` 并回显允许值
-/// （范式照 handlers/inventory_stock_handler.rs:62-74 与销售侧 status 筛选校验）。
+/// （范式照 handlers/inventory_stock_handler.rs 与销售侧 status 筛选校验）。
 fn validate_price_level_input(raw: Option<String>) -> Result<Option<String>, AppError> {
     let Some(value) = raw.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) else {
         return Ok(None);
@@ -87,7 +87,7 @@ pub(crate) fn effective_on(on_date: chrono::NaiveDate) -> Condition {
 /// （实体仅有外键 ID，列表与导出的消费方需要人类可读标识）。
 ///
 /// JOIN 名列均 `Option<String>`（两表无 FK，孤儿行名称如实为 NULL，禁止造名兜底）；
-/// 实体自身列按 `sales_price` 约束保持原类型。范式照 `purchase_price_service.rs:19-40`。
+/// 实体自身列按 `sales_price` 约束保持原类型。范式照 `purchase_price_service.rs`。
 #[derive(Debug, Clone, Serialize, FromQueryResult)]
 pub struct SalesPriceView {
     pub id: i32,
@@ -160,7 +160,7 @@ pub struct UpdateSalesPriceInput {
     /// 三态（effective_date 为 NOT NULL 列）：键缺席=不改、有值=改值、显式 null=拒绝（不能清空必填列）
     #[serde(default, deserialize_with = "double_option")]
     pub effective_date: Option<Option<String>>,
-    /// 三态（可空列统一口径，照 department_service.rs:220-221 先例）
+    /// 三态（可空列统一口径，照 department_service.rs 先例）
     /// 键缺席=保持原值、显式 null=清空为 NULL、有值=改值
     #[serde(default, deserialize_with = "double_option")]
     pub expiry_date: Option<Option<String>>,
@@ -304,7 +304,7 @@ impl SalesPriceService {
 
         let total = query.clone().count(&*self.db).await?;
 
-        // 读模型富化（范式照 purchase_price_service.rs:104-114）：名称/编码列取自既有
+        // 读模型富化（范式照 purchase_price_service.rs）：名称/编码列取自既有
         // products/customers 两表，孤儿行（无 FK 约束）名称如实为 NULL。keyword 分支已挂过
         // 同两条 JOIN 时不再重复挂载，全查询恒定一条关系一次 JOIN。
         let mut enriched = query;
@@ -358,7 +358,7 @@ impl SalesPriceService {
             unit: Set(req.unit),
             price_type: Set(req.price_type),
             // 白名单校验后的等级：合法值 Some(v) 落库；空串/缺键 None 落 NULL——
-            // NULL 是"标准价"的既有语义载体（quality_inspection_service.rs:711-725 按
+            // NULL 是"标准价"的既有语义载体（quality_inspection_service.rs 按
             // price_level IS NULL 认标准价），不可写空串顶替。
             price_level: Set(validate_price_level_input(req.price_level)?),
             min_order_qty: Set(req.min_order_qty.unwrap_or_default()),
@@ -523,7 +523,7 @@ impl SalesPriceService {
     ) -> Result<sales_price::Model, AppError> {
         info!("更新销售价格，ID: {}", id);
 
-        // NOT NULL 列清空拒绝门控在任何 DB 访问之前（照 department_service.rs:228-250
+        // NOT NULL 列清空拒绝门控在任何 DB 访问之前（照 department_service.rs
         // 先例）：double_option 之后「显式 null」不再塌成「键缺席」，必须 fail-visible
         // 拒绝，而不是静默保持原值。
         if matches!(req.effective_date, Some(None)) {
@@ -578,7 +578,7 @@ impl SalesPriceService {
                 .parse()
                 .map_err(|e| AppError::validation_displayable(format!("日期格式错误：{}", e)))?);
         }
-        // expiry_date 三态（可空列统一清空口径；写法照 department_service.rs:258-261
+        // expiry_date 三态（可空列统一清空口径；写法照 department_service.rs
         // 的三态注释）：None=不 Set（列保持原值）/ Some(None)=Set(None) 清空为 NULL /
         // Some(Some(d))=严格解析后覆盖，非法日期 400，绝不静默。
         match req.expiry_date {

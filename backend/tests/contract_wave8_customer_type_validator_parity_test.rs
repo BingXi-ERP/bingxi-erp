@@ -19,8 +19,8 @@
 //! ⑤ 缺省口径锁：本列语义=渠道，**缺省一律 `other`**（未知渠道不猜零售）——
 //!    标准创建入口（`validate(None)`）与线索转化 service 缺省分支同一口径；
 //!    `"POTENTIAL"` / `vip` / `normal` 一律**不属** ALLOWED（分层词不入渠道列，
-//!    `potential` 已被 CLV 分层 segment 占用：services/crm/cust.rs:670-680
-//!    segment=champion/loyal/potential/at_risk/lost；models/customer_lifetime_value.rs:40）。
+//!    `potential` 已被 CLV 分层 segment 占用：services/crm/cust.rs
+//!    segment=champion/loyal/potential/at_risk/lost；models/customer_lifetime_value.rs）。
 //! ⑥ 判据锁：大客户转移审批的**唯一判据**是分层列 `customers.tier` 逐字符落在高档集合
 //!    `constants::customer_tier::MAJOR`（经 `customer_tier::is_major` 判定，NULL=未定档
 //!    判非大客户）。渠道列 `customer_type`（含旧 `== "vip"` 分支）与信用额度/预估金额

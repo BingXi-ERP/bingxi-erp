@@ -266,10 +266,10 @@ impl InventoryTransferService {
     ///
     /// 依据（同树三处，全部是"写入方即权威"的事实而非注释）：
     /// - `build_transfer_active_model` 的缺省值就是 `transfer_status::PENDING`；
-    /// - DB 列默认值同为 pending（migration `domain/v15/mod.rs:4381`
+    /// - DB 列默认值同为 pending（migration `domain/v15/mod.rs`
     ///   `ALTER COLUMN "status" SET DEFAULT 'pending'`）；
     /// - 审批/发货/收货各自的前置状态比较（本文件 `approve_transfer` 只接受 pending、
-    ///   `batch.rs:120` 只接受 approved、`batch.rs:608` 只接受 shipped）意味着
+    ///   `batch.rs` 只接受 approved、`batch.rs` 只接受 shipped）意味着
     ///   一条以其它状态"出生"的单据会永久卡在流程外：既进不了审批，也进不了发货/收货，
     ///   却能被库存操作误读——所以建单不接受任何非初始状态。
     ///
@@ -297,9 +297,9 @@ impl InventoryTransferService {
     /// - `pending → approved / rejected`：`approve_transfer`（本文件）额外做分级审批
     ///   角色校验（`inventory_transfer::can_approve_at_level`）并落
     ///   approved_by/approved_at/approval_level/approved_by_role；
-    /// - `approved → shipped`：`ship_transfer`（`batch.rs:86`）额外扣减调出仓库存、
+    /// - `approved → shipped`：`ship_transfer`（`batch.rs`）额外扣减调出仓库存、
     ///   写出库流水、维护在途与 shipped_at 并发布事件；
-    /// - `shipped → completed`：`receive_transfer`（`batch.rs:544`）额外做调入仓入库、
+    /// - `shipped → completed`：`receive_transfer`（`batch.rs`）额外做调入仓入库、
     ///   明细收货量与 received_at 并发布事件。
     ///
     /// 因此绕过这些函数改状态必然造成"状态说已发货、库存一分没动"的账实分裂
@@ -424,7 +424,7 @@ impl InventoryTransferService {
                 updated_at: sea_orm::ActiveValue::Set(chrono::Utc::now()),
                 // 面料追溯字段：白坯/染色校验归一后如实写入（禁止 NotSet 丢弃入参值）
                 color_no: sea_orm::ActiveValue::Set(dims.color_no),
-                // 列 DDL 为 NOT NULL DEFAULT ''（system/mod.rs:292）：白坯布缸号合法缺省，
+                // 列 DDL 为 NOT NULL DEFAULT ''（system/mod.rs）：白坯布缸号合法缺省，
                 // 用 NotSet 让 DB DEFAULT '' 生效，Set(None) 会触发 NOT NULL 违例
                 dye_lot_no: dims
                     .dye_lot_no
@@ -629,7 +629,7 @@ impl InventoryTransferService {
                 updated_at: sea_orm::ActiveValue::Set(chrono::Utc::now()),
                 // 面料追溯字段：白坯/染色校验归一后如实写入（禁止 NotSet 丢弃入参值）
                 color_no: sea_orm::ActiveValue::Set(dims.color_no),
-                // 列 DDL 为 NOT NULL DEFAULT ''（system/mod.rs:292）：白坯缸号用 NotSet 落 DEFAULT ''
+                // 列 DDL 为 NOT NULL DEFAULT ''（system/mod.rs）：白坯缸号用 NotSet 落 DEFAULT ''
                 dye_lot_no: dims
                     .dye_lot_no
                     .map(|v| sea_orm::ActiveValue::Set(Some(v)))
@@ -731,7 +731,7 @@ impl InventoryTransferService {
         // P1 batch-18 缺陷 6.1：注入审批人 role_id 用于分级审批权限校验
         role_id: Option<i32>,
     ) -> Result<InventoryTransferDetail, AppError> {
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 开启事务
         let txn = (*self.db).begin().await?;
 

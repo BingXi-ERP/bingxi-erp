@@ -1,6 +1,6 @@
 <!--
   SecurityStatistics.vue - 安全 4 统计卡片（今日登录/失败/锁定/告警）
-  拆分自 security/index.vue（P14 批 2 I-3 第 6 批）
+  拆分自 security/index.vue（P14 批 2 I-3 ）
   行为完全保持一致（仅结构重构）
   批次 D05 B4：接入 useI18n
 -->

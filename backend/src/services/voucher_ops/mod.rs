@@ -1,6 +1,6 @@
 //! 凭证服务的业务实现子模块（voucher_ops）
 //!
-//! 批次 488 D10-2a 拆分：从原 `voucher_service.rs` L115-1310 迁移 impl VoucherService 方法。
+//!  D10-2a 拆分：从原 `voucher_service.rs` L115-1310 迁移 impl VoucherService 方法。
 //!
 //! 模块层级关系：
 //! - `voucher_ops` 与 `voucher_service` 同为 `crate::services` 下的兄弟模块

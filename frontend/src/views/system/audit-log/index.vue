@@ -1,13 +1,13 @@
 <!--
   AuditLogView.vue - 审计日志查看页（P13 批 1 P3-2）
   任务编号: P13 批 1 H
-  关联 spec: docs/superpowers/plans/2026-06-18-p13-batch1-comprehensive-plan.md §2.1
+  关联 spec: .1
   功能：
   - 分页 + 多维筛选（时间范围 / 用户 / 操作类型 / 严重级别 / 资源类型 / 关键字）
   - V2Table 列表展示
   - 详情抽屉（el-drawer）展示 before/after 差异 JSON
   - CSV 导出按钮
-  D05 Batch 4：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
+  D05 ：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
 -->
 <template>
   <div class="audit-log-view">
@@ -306,7 +306,7 @@ const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-// D05 Batch 4：操作类型/严重级别下拉选项改为 computed，使 t() 在语言切换时响应式求值
+// D05 ：操作类型/严重级别下拉选项改为 computed，使 t() 在语言切换时响应式求值
 const opTypeOptions = computed<{ value: OperationType; label: string }[]>(() => [
   { value: 'CREATE', label: t('auditLog.operationType.create') },
   { value: 'UPDATE', label: t('auditLog.operationType.update') },
@@ -318,7 +318,7 @@ const opTypeOptions = computed<{ value: OperationType; label: string }[]>(() => 
   { value: 'OTHER', label: t('auditLog.operationType.other') },
 ]);
 
-// D05 Batch 4：操作类型标签改为函数，使 t() 在每次渲染时响应式求值
+// D05 ：操作类型标签改为函数，使 t() 在每次渲染时响应式求值
 const getOpTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
     CREATE: t('auditLog.operationType.create'),
@@ -340,7 +340,7 @@ const severityOptions = computed<{ value: Severity; label: string }[]>(() => [
   { value: 'CRITICAL', label: t('auditLog.severityLevel.critical') },
 ]);
 
-// D05 Batch 4：严重级别标签改为函数
+// D05 ：严重级别标签改为函数
 const getSeverityLabel = (severity: string) => {
   const labels: Record<string, string> = {
     INFO: t('auditLog.severityLevel.info'),
@@ -381,7 +381,7 @@ const filterForm = reactive({
   keyword: '',
 });
 
-// 批次 267：接入 useTableApi，消除手写 page/pageSize/total/loading + loadData 重复
+// ：接入 useTableApi，消除手写 page/pageSize/total/loading + loadData 重复
 // API 返回 { items, total }，配置 listKey: 'items' 让 useTableApi 正确探测
 const { data, loading, page, pageSize, total, refresh, setQueryParam } = useTableApi<AuditLogItem>({
   url: '/audit-logs',
@@ -394,7 +394,7 @@ const detailVisible = ref(false);
 const detailLoading = ref(false);
 const currentDetail = ref<AuditLogDetail | null>(null);
 
-// D05 Batch 4：表格列定义改为 computed，使 title 在语言切换时响应式求值
+// D05 ：表格列定义改为 computed，使 title 在语言切换时响应式求值
 const columns = computed<ColumnDef<AuditLogItem>[]>(() => [
   { key: 'id', title: 'ID', width: 70 },
   {
@@ -453,7 +453,7 @@ const columns = computed<ColumnDef<AuditLogItem>[]>(() => [
 ]);
 
 /**
- * 批次 267：同步筛选条件到 useTableApi.queryParams 并刷新
+ * ：同步筛选条件到 useTableApi.queryParams 并刷新
  * useTableApi 自动 watch page/pageSize 变化触发重载，无需手动 loadData
  */
 const syncQueryParams = () => {
@@ -589,7 +589,7 @@ const formatDateTime = (v: string | null | undefined): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 };
 
-// 批次 267：useTableApi 构造时自动初始加载，无需 onMounted
+// ：useTableApi 构造时自动初始加载，无需 onMounted
 </script>
 
 <style scoped>

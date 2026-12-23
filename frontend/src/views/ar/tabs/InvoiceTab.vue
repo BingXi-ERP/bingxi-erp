@@ -398,7 +398,7 @@ const invoiceRules: FormRules = {
 const getInvoiceStatusLabel = (status: string) => {
   // 真实 ar_invoice.status 值集（大写）：见 backend/src/services/ar_invoice_service.rs
   // create→STATUS_DRAFT、approve→STATUS_APPROVED、mark_as_paid→PAID/PARTIAL_PAID、cancel→STATUS_CANCELLED
-  // 常量定义 backend/src/models/status/general.rs（common / payment 子模块）
+  // 常量定义 backend/models/src/status/general.rs（common / payment 子模块）
   const keyMap: Record<string, string> = {
     DRAFT: 'arModule.invoice.statusDraft',
     APPROVED: 'arModule.invoice.statusApproved',
@@ -491,7 +491,7 @@ const submitInvoice = async () => {
 
   invoiceSubmitLoading.value = true;
   try {
-    // 请求体逐字段对齐后端 CreateArInvoiceRequestDto（handlers/ar_invoice_handler.rs:46）：
+    // 请求体逐字段对齐后端 CreateArInvoiceRequestDto（handlers/ar_invoice_handler.rs）：
     // 不含 invoice_no（后端 generate_invoice_no 自生成）、不含 tax_amount/remark（DTO 无此字段）。
     // 到期日为选填：留空时为 ''，后端把 due_date 反序列化为 Some("") 后 parse::<NaiveDate> 失败
     // →「到期日格式错误」422 使创建被拒；空串归 undefined（JSON 省略该键），后端回退为当天。
@@ -512,7 +512,7 @@ const submitInvoice = async () => {
   }
 };
 
-// 批次 157a P1-1 修复：接入 getARInvoice API 展示应收发票详情
+// a P1-1 修复：接入 getARInvoice API 展示应收发票详情
 const viewInvoice = async (row: ARInvoice) => {
   try {
     const res = await getARInvoice(row.id);
@@ -615,7 +615,7 @@ const handleExportInvoices = async () => {
 /**
  * 加载新建发票对话框「客户」下拉候选。
  * 后端 customer_handler::list_customers 返回 ApiResponse<PaginatedResponse<Customer>>，
- * 列表键为 items（api/customer.ts:42 契约）；不写兜底默认，加载失败仅记日志并留空
+ * 列表键为 items（api/customer.ts 契约）；不写兜底默认，加载失败仅记日志并留空
  * （空候选会让用户明确看到"无可选项"，而非被假数据掩盖）。
  */
 const loadCustomers = async () => {

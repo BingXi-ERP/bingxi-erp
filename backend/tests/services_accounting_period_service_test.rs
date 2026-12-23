@@ -13,7 +13,7 @@ use chrono::Utc;
 use rust_decimal::Decimal;
 use std::sync::Arc;
 
-// 会计期间状态常量（引用 status::accounting_period 模块，批次 232 v13 P1-1）
+// 会计期间状态常量（引用 status::accounting_period 模块，  P1-1）
 const PERIOD_STATUS_OPEN: &str = period_status::OPEN;
 const PERIOD_STATUS_CLOSED: &str = period_status::CLOSED;
 

@@ -15,7 +15,7 @@
 //! - `backend/src/services/dye_batch_cost_bridge_service.rs::build_draft_cost_request`
 //!   draft 成本归集产量分母 output_quantity_kg/_meters 取自 dye_batch 行完工真值
 //!   （原恒写 None）。单位成本不另造算法：仍由 CostCollectionService 既有
-//!   total_cost/产量 算法推导（cost_collection_service.rs:88-103、276-288）。
+//!   total_cost/产量 算法推导（cost_collection_service.rs、276-288）。
 //!
 //! 修复前必然红的机理：
 //! - ①：旧 complete handler 无 body 参数——同一路由请求带 JSON body 时 serde 无中间件
@@ -487,7 +487,7 @@ fn source_scan_cost_bridge_no_longer_hardcodes_none_denominators() {
 
 #[test]
 fn source_scan_model_and_dto_carry_three_columns_as_optional_decimal() {
-    let model = include_str!("../src/models/dye_batch.rs").replace('\r', "");
+    let model = include_str!("../models/src/dye_batch.rs").replace('\r', "");
     for col in ["actual_output_kg", "actual_output_m", "greige_input_kg"] {
         assert!(
             model.contains(&format!("pub {col}: Option<Decimal>")),

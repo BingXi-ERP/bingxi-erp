@@ -47,7 +47,7 @@ pub(crate) mod m0063_add_document_no_unique_constraints;
 // 直接注册本域 up 末尾即可。
 mod m0064_custom_order_status_add_change_pending;
 // m0065 委外发料匹占用存量回填：目标表 outsourcing_order / outsourcing_order_item
-// 在 domain/v15 域内建表（domain/v15/mod.rs:3227/:671），而 production 域早于该域执行，直接注册
+// 在 domain/v15 域内建表（domain/v15/mod.rs/:671），而 production 域早于该域执行，直接注册
 // 本域会因 "relation ... does not exist" 中断迁移链。照 m0058/m0063 先例，
 // up/down 由 domain/v15/mod.rs 在全部建表完成后调用，此处仅保留定义，
 // 提升可见性为 pub(crate)。
@@ -60,7 +60,7 @@ mod m0066_add_piece_no_to_transfer_items;
 // m0044 建表（早于本迁移执行），直接注册本域 up 末尾即可。
 mod m0067_aftersales_status_add_accepted_evaluated;
 // m0068 化学品三表编码列部分唯一索引：目标表 chemical_category/chemical_master/
-// chemical_lot 均在 domain/v15 域内建表（domain/v15/mod.rs:2457/:2499/:2472），production 域早于
+// chemical_lot 均在 domain/v15 域内建表（domain/v15/mod.rs/:2499/:2472），production 域早于
 // 该域执行。照 m0058/m0063/m0065 先例，up/down 由 domain/v15/mod.rs 在建表完成后
 // 调用，此处仅保留定义，提升可见性为 pub(crate)。
 pub(crate) mod m0068_add_chemical_code_partial_unique_constraints;
@@ -78,16 +78,16 @@ mod m0073_normalize_color_card_quantities;
 // m0044 建表（早于本迁移执行），直接注册本域 up 末尾即可（与 m0067 同口径）。
 mod m0074_aftersales_type_add_missing_values;
 // m0075 委外收回入库单补三列打卷实测值（weight/width/gram_weight，收回→产匹透传的数据源）：
-// 目标表 outsourcing_receipt 在 domain/v15 域内建表（domain/v15/mod.rs:689），而 production 域早于
+// 目标表 outsourcing_receipt 在 domain/v15 域内建表（domain/v15/mod.rs），而 production 域早于
 // 该域执行，直接注册本域会因 "relation outsourcing_receipt does not exist" 中断迁移链。
 // 照 m0058/m0063/m0065/m0068 先例，up/down 由 domain/v15/mod.rs 在全部建表完成后调用（up
-// 见 domain/v15/mod.rs:4618、down 见 :4627），此处仅保留定义，提升可见性为 pub(crate)。
+// 见 domain/v15/mod.rs、down 见 :4627），此处仅保留定义，提升可见性为 pub(crate)。
 pub(crate) mod m0075_add_outsourcing_receipt_measured_values;
 // m0076 给 inventory_piece 的 weight/width/gram_weight 三列补值域 CHECK
 // （`IS NULL OR > 0`）：这三列是成品布入库标签的**直读源**，
 // 服务层已有 >0 门（`outsourcing_ops/receipt.rs`、`inv/batch.rs`），CHECK 是并发/旁路
 // 写入的兜底——否则 0 或负值可落库并被**印上标签**（0 属伪造实测值）。
-// 注册链与 m0075 不同：目标表由 **business 域 m0010_add_inventory_extensions.rs:126** 建表，
+// 注册链与 m0075 不同：目标表由 **business 域 m0010_add_inventory_extensions.rs** 建表，
 // 而 lib.rs 域顺序为 system→business→sales_crm→**production**（business 早于本域执行），
 // 故直接注册本域即可，无需像 m0075 那样挂到 domain/v15 之后。
 mod m0076_add_inventory_piece_measured_checks;

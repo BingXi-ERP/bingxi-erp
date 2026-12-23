@@ -1,6 +1,6 @@
 //! 单据-业务模式关联 Service impl 子模块（business_mode_ops/order_link）
 //!
-//! 批次 489 D10-2b 拆分：从原 `business_mode_service.rs` L1262-1434 迁移。
+//!  D10-2b 拆分：从原 `business_mode_service.rs` L1262-1434 迁移。
 //! 包含 BusinessModeOrderLinkService 的 7 个方法：
 //! - link_order / create / update / delete（CRUD）
 //! - get_by_id / get_by_document / list（查询）
@@ -78,7 +78,7 @@ impl BusinessModeOrderLinkService {
             .await
             .map_err(|e| AppError::database(format!("单据业务模式关联创建失败: {}", e)))?;
 
-        // V15 Batch04-P1-6：发布单据业务模式关联事件，供下游订阅（如单据按业务模式路由流程、报表按模式归集）
+        // V15 -P1-6：发布单据业务模式关联事件，供下游订阅（如单据按业务模式路由流程、报表按模式归集）
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::OrderBusinessModeLinked {
                 document_type: document_type.to_string(),

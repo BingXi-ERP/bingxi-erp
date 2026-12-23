@@ -1,6 +1,6 @@
 //! 流转卡状态机流转 impl 子模块（flow_card_ops/card_state）
 //!
-//! D10 第 5 批拆分：从原 flow_card_service.rs 迁移 FlowCardService 的 10 个状态流转方法
+//! D10 拆分：从原 flow_card_service.rs 迁移 FlowCardService 的 10 个状态流转方法
 //!（schedule / start_preparing / complete_preparing / start_dyeing / complete_dyeing /
 //! start_inspecting / complete / ship / terminate / reactivate）。
 //! 状态流转校验纯函数 validate_status_transition 保留在 facade，本模块通过 Self:: 调用。

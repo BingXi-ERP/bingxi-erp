@@ -1,6 +1,6 @@
 //! 能耗管理 Service（facade）
 //!
-//! v14 批次 428：能耗管理贯通
+//!  ：能耗管理贯通
 //! 依据：面料行业真实业务调研文档 §12.6 能耗管理
 //! 真实业务流程：
 //!   能耗采集 → 能源计量设备（水/电/汽表，IoT 对接）→ 时间段登记能耗记录
@@ -15,12 +15,12 @@
 //! - 能耗分摊记录 CRUD + 状态机 + 月末分摊计算 + 关联 cost_collection
 //!
 //! 复用现有功能（§10.0.1）：
-//! - process_step_record 表：作为工时/产量数据源（批次 425 已建）
-//! - process_route 表：作为工序定义（批次 425 已建）
-//! - cost_collection 表：作为成本归集目标（批次 422 已建）
-//! - production_flow_card 表：作为缸号/流转卡关联（批次 425 已建）
+//! - process_step_record 表：作为工时/产量数据源（ 已建）
+//! - process_route 表：作为工序定义（ 已建）
+//! - cost_collection 表：作为成本归集目标（ 已建）
+//! - production_flow_card 表：作为缸号/流转卡关联（ 已建）
 //!
-//! 批次 488 D10-2a 拆分：本文件作为 facade，保留 9 个能耗计算纯函数 + 单元测试，
+//!  D10-2a 拆分：本文件作为 facade，保留 9 个能耗计算纯函数 + 单元测试，
 //! 4 个业务 Service（EnergyMeterService / EnergyConsumptionService /
 //! EnergyAllocationRuleService / EnergyAllocationRecordService）及其 DTOs
 //! 迁移至 `energy_ops` 子模块，并通过 `pub use` re-export，保持外部引用路径
@@ -32,7 +32,7 @@ use crate::models::status::energy_allocation_basis;
 use crate::models::status::energy_type;
 use crate::utils::error::AppError;
 
-// 批次 488 D10-2a 拆分：re-export 4 个业务 Service 及其 DTOs，保持外部引用路径不变
+//  D10-2a 拆分：re-export 4 个业务 Service 及其 DTOs，保持外部引用路径不变
 pub use crate::services::energy_ops::{
     // allocation_record
     AllocationRecordQuery,

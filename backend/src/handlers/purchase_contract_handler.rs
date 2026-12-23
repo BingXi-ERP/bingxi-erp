@@ -82,7 +82,7 @@ where
     Deserialize::deserialize(de).map(Some)
 }
 
-/// P1-2m 修复（批次 81 v1 复审）：更新采购合同请求 DTO
+/// P1-2m 修复（ v1 复审）：更新采购合同请求 DTO
 /// 字段语义 = 显式三态部分更新（对齐 RFC 7386 JSON Merge Patch）：
 /// 键缺席=保持原值、显式 `null`=清空为 NULL、有值=覆盖。
 /// NOT NULL 列（contract_name/supplier_id，m0009 DDL）同样保持三态可辨，但显式 null

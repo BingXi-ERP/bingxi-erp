@@ -3,7 +3,7 @@
 //! 语义定案：本列是**渠道**，权威词表唯一出现在 `backend/src/constants/customer_type.rs`
 //! 的 `ALLOWED`（retail/wholesale/distributor/manufacturer/other）。收口前库里混有
 //! RETAIL/POTENTIAL/normal/vip/NULL 等历史写入口留下的脏值，列本身可空、无默认、无
-//! CHECK（生效定义 = system/m0001_initial_schema.rs:332 `VARCHAR(20)`；finance/mod.rs:534
+//! CHECK（生效定义 = system/m0001_initial_schema.rs `VARCHAR(20)`；finance/mod.rs
 //! 的 `ADD COLUMN IF NOT EXISTS VARCHAR(255)` 因列早已存在是恒 no-op，从未生效）。
 //! CHECK 词表与应用校验同源同一五值，是为了避免两侧各自漂移：词表变更必须同时动
 //! constants 与本约束，本文件不引入第二套取值。

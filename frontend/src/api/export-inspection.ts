@@ -25,7 +25,7 @@ const bareApi = axios.create({
   withCredentials: true,
 });
 
-/** 出口商检记录（对齐 backend/src/models/export_inspection.rs） */
+/** 出口商检记录（对齐 backend/models/src/export_inspection.rs） */
 export interface ExportInspection {
   id: number;
   inspection_no: string;

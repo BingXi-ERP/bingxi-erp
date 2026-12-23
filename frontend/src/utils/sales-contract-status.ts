@@ -3,7 +3,7 @@ import { logger } from '@/utils/logger';
 /**
  * 销售合同状态的单一映射源。
  *
- * 词表出自写入方 `backend/src/models/status/bpm_crm_contract.rs:35-50` 的 `contract` 模块
+ * 词表出自写入方 `backend/models/src/status/bpm_crm_contract.rs` 的 `contract` 模块
  * （sales_contract_service.rs 写入 draft（建单）/active（::approve）/rejected（::reject）/
  * cancelled（::cancel），无 pending / completed）。
  * 取值必须与写入方逐字符相同，故此处只有小写 draft/active/cancelled/rejected。

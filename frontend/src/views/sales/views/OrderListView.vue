@@ -1,6 +1,6 @@
 <!--
   sales/views/OrderListView.vue - 销售订单列表（拆分重构版）
-  任务编号: P14 批 2 I-3 第 3 批
+  任务编号: P14 批 2 I-3 
   拆分：644 行 → ~150 行 + 3 子组件 + 2 composable + 1 工具
   行为完全保持一致（仅结构重构）
   说明：本文件保留原路径 views/（B3-1 拆分时已迁入），对话框子组件保留 OrderFormDialog / OrderViewDialog / DeliveryDialog
@@ -123,7 +123,7 @@ import DeliveryDialog from '../DeliveryDialog.vue';
 import ReservationCreateDialog from '../ReservationCreateDialog.vue';
 import BulkColorCreateDialog from '../BulkColorCreateDialog.vue';
 import ConvertToContractDialog from '../ConvertToContractDialog.vue';
-// Batch 468 P0-S28：引入权限码常量，与后端 sales-orders 资源对齐
+//  ：引入权限码常量，与后端 sales-orders 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
 
 const { t } = useI18n({ useScope: 'global' });

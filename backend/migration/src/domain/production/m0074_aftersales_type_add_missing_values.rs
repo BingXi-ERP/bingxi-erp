@@ -1,6 +1,6 @@
 //! 售后工单类型 CHECK 补齐 return_goods（退货）——三端词表同源收口
 //!
-//! 写入方唯一权威取值集合 `services/custom_order_aftersales_service.rs:145`
+//! 写入方唯一权威取值集合 `services/custom_order_aftersales_service.rs`
 //! （create 的类型白名单，UpdateAfterSalesDto 不含 issue_type、无其他写点）为 5 值：
 //! complaint / repair / exchange / return_goods / refund（return_goods=退货，
 //! 与退款是不同业务：物流收货+库存回库 vs 财务出账）；

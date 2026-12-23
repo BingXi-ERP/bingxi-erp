@@ -1,6 +1,6 @@
 //! 工序质量反馈单 Service impl 子模块（flow_card_ops/feedback）
 //!
-//! D10 第 5 批拆分：从原 flow_card_service.rs 迁移 QualityFeedbackService 的 5 个业务方法
+//! D10 拆分：从原 flow_card_service.rs 迁移 QualityFeedbackService 的 5 个业务方法
 //!（create / handle / close / get_by_id / list_by_flow_card）。
 //! 反馈单号在 create 的事务内经 DocumentNumberGenerator 取号
 //!（前缀常量 flow_card_service::QUALITY_FEEDBACK_NO_PREFIX）；
@@ -62,10 +62,10 @@ impl QualityFeedbackService {
         }
 
         // 反馈单号取号与 INSERT 同事务：process_quality_feedback.feedback_no
-        // NOT NULL 无 UNIQUE（migration/src/domain/v15/mod.rs:3278），旧手写
+        // NOT NULL 无 UNIQUE（migration/src/domain/v15/mod.rs），旧手写
         // "QF-{14位时间戳}-{3位随机}" 同秒并发碰撞概率非零；改为按
         // QUALITY_FEEDBACK_NO_PREFIX 经生成器在事务内取号（advisory 锁持有到提交，
-        // 参照 services/quotation_ops/lifecycle.rs:54）。
+        // 参照 services/quotation_ops/lifecycle.rs）。
         let txn = (*self.db).begin().await?;
         let feedback_no = DocumentNumberGenerator::generate_no_with_txn(
             &txn,

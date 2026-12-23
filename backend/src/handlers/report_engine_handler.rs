@@ -8,7 +8,7 @@ use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::services::report::{
     AggregateRequest, AggregationType, DataSource, ReportEngineService, ReportFilter,
 };
@@ -94,10 +94,10 @@ pub async fn execute_report(
     Query(query): Query<ExecuteReportQuery>,
 ) -> Result<Json<ApiResponse<ReportDataResponse>>, AppError> {
     let service = ReportEngineService::new(state.db);
-    let _page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let _page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let _page_size = query.page_size.unwrap_or(50).clamp(1, 100);
 
-    // 批次 407 修复：filters_json 解析失败时不能返回空列表，否则会忽略用户过滤条件可能泄露越权数据，改为返回验证错误
+    //  修复：filters_json 解析失败时不能返回空列表，否则会忽略用户过滤条件可能泄露越权数据，改为返回验证错误
     let filters = query
         .filters_json
         .as_deref()
@@ -193,7 +193,7 @@ pub async fn export_report(
     auth: AuthContext,
     Query(query): Query<ExportReportQuery>,
 ) -> Result<Json<ApiResponse<ExportReportResponse>>, AppError> {
-    // V15 P0-S11：clone state.db 避免后续审计日志写入时 borrow of moved value
+    // V15 ：clone state.db 避免后续审计日志写入时 borrow of moved value
     let service = ReportEngineService::new(state.db.clone());
 
     let filters = parse_export_filters(query.filters_json.as_deref())?;
@@ -229,7 +229,7 @@ pub async fn export_report(
         filename: format!("{}.{}", query.template_id, query.format),
     };
 
-    // V15 P0-S11：导出审计日志写入（best-effort，异步不阻塞响应）
+    // V15 ：导出审计日志写入（best-effort，异步不阻塞响应）
     let event = build_export_audit_event(&auth, &query, bytes.len());
     let svc = Arc::new(AuditLogService::new(state.db.clone()));
     svc.record_async(event, None);
@@ -329,7 +329,7 @@ pub async fn aggregate_report(
 
     let service = ReportEngineService::new(state.db);
     let aggregate_request = build_aggregate_request(request)?;
-    // v11 批次 154 P2-A：接入 DataSource::as_str / AggregationType::as_str 到诊断日志
+    //   P2-A：接入 DataSource::as_str / AggregationType::as_str 到诊断日志
     tracing::info!(
         data_source = aggregate_request.data_source.as_str(),
         aggregation_type = aggregate_request.aggregation_type.as_str(),
@@ -391,7 +391,7 @@ fn build_aggregate_request(req: AggregateReportRequest) -> Result<AggregateReque
     let data_source = parse_data_source(&req.data_source)?;
     let aggregation_type = parse_aggregation_type(&req.aggregation_type)?;
     let filters = build_report_filters(req.filters);
-    // 批次 95 P3-3~8：分页 clamp 防 DoS
+    //  P3-3~8：分页 clamp 防 DoS
     let _page = req.page.unwrap_or(1).clamp(1, 1000);
     let _page_size = req.page_size.unwrap_or(50).clamp(1, 100);
     Ok(AggregateRequest {
@@ -486,7 +486,7 @@ fn parse_date_range(
 }
 
 /// POST /api/v1/erp/report-engine/templates - 创建自定义报表模板。
-/// v11 批次 154 P2-A：接入 CreateTemplateRequest，调用 create_custom_template 写入 DB。
+///   P2-A：接入 CreateTemplateRequest，调用 create_custom_template 写入 DB。
 pub async fn create_custom_template(
     State(state): State<AppState>,
     auth: AuthContext,

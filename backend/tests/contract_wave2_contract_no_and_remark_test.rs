@@ -13,7 +13,7 @@
 //! 3. 供应商联系人四端点与资质同形门控：list/create/update/delete 先经父供应商
 //!    data_scope 归属门控；update/delete 的 service 双键校验错配
 //!    `(supplier_id, contact_id)` → business_displayable（400 + 用户可见文案，不脱敏）。
-//!    file: `handlers/supplier_handler.rs:204-296`、`services/supplier_service.rs`
+//!    file: `handlers/supplier_handler.rs`、`services/supplier_service.rs`
 //!          update/delete_supplier_contact。
 //!
 //! 覆盖策略（对齐 contract_wave1_data_scope_idor_test.rs 范式）：

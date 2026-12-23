@@ -626,6 +626,7 @@ dependencies = [
  "axum",
  "axum-extra",
  "base64 0.22.1",
+ "bingxi-models",
  "bytes",
  "calamine",
  "chrono",
@@ -685,6 +686,18 @@ dependencies = [
  "validator",
  "wiremock",
  "zip",
+]
+
+[[package]]
+name = "bingxi-models"
+version = "2026.1207.1"
+dependencies = [
+ "chrono",
+ "rust_decimal",
+ "sea-orm",
+ "serde",
+ "serde_json",
+ "validator",
 ]
 
 [[package]]
@@ -898,8 +911,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
+ "js-sys",
  "num-traits",
  "serde",
+ "wasm-bindgen",
  "windows-link",
 ]
 

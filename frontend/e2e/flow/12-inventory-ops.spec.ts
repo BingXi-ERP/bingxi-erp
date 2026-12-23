@@ -32,8 +32,8 @@ test.describe('库存调拨完整流程', () => {
 
     // 调出仓库必须有库存：出库对染色布强制四维=缸号/色号/批次/匹号（用户 2026-10-02 口径），
     // 调拨同销售出库走 consume_dyed_piece_for_outbound（inv/batch.rs），且**建单期**即
-    // validate_dyed_piece_for_outbound 预检真实可用匹（batch.rs:1193-1201）。
-    // ensureStockInWarehouse 命中的历史行 batch≠缸号——写入方（piece_domain_service.rs:540）
+    // validate_dyed_piece_for_outbound 预检真实可用匹（batch.rs）。
+    // ensureStockInWarehouse 命中的历史行 batch≠缸号——写入方（piece_domain_service.rs）
     // 的染色匹恒 batch_no=dye_lot_no=缸号，按该 tuple 真实链配不出可命中匹，建单即被拒。
     // 故改用 helpers.seedDyedOutboundBundle：batch=缸号 四维库存行 + 委外染色真实链
     // 同维 AVAILABLE 匹（flow/07 先例链），调出仓取可承载染色匹的仓库（确定性，不靠 ctx 漂移）。
@@ -112,8 +112,8 @@ test.describe('库存调拨完整流程', () => {
     ).toBeTruthy();
 
     // 验证初始状态：build_transfer_active_model 默认写 PENDING
-    // （inventory_move.rs:210-212；调拨词表只有 pending/approved/rejected/shipped/completed，
-    //  无 draft——见 purchase_inventory.rs:63-78）
+    // （inventory_move.rs；调拨词表只有 pending/approved/rejected/shipped/completed，
+    //  无 draft——见 purchase_inventory.rs）
     const created = await apiCallRaw<{ status: string }>(
       page,
       'GET',
@@ -131,7 +131,7 @@ test.describe('库存调拨完整流程', () => {
     );
     expect(approved.status.toLowerCase()).toBe('approved');
 
-    // 出库：update_transfer_to_shipped 写 "shipped"（batch.rs:457，词表无 in_transit）
+    // 出库：update_transfer_to_shipped 写 "shipped"（batch.rs，词表无 in_transit）
     await apiCall(page, 'POST', `/inventory/transfers/${transferId}/ship`);
     const shipped = await apiCallRaw<{ status: string }>(
       page,
@@ -188,7 +188,7 @@ test.describe('库存调拨完整流程', () => {
     // 验证审批动作端点(/inventory/transfers/:id/approve)落 omni_audit。
     // 事件类型以源码为唯一准：backend/src/middleware/omni_audit.rs::classify_operation
     // 优先级 0 规定"路径末段含 approve(或末段为 reject/submit)"→ event_type="APPROVE"，
-    // 而非 HTTP 方法映射的 CREATE。落库映射见 omni_audit_service.rs:207(omni.module 列=event_type)、
+    // 而非 HTTP 方法映射的 CREATE。落库映射见 omni_audit_service.rs(omni.module 列=event_type)、
     // :209(resource_type 列=infer_module_from_path 的业务段=inventory)、request_path=uri(含 approve)。
     // 故按 APPROVE + resource_type=inventory + request_path 含 approve 精确匹配，不放宽为恒真。
     const auditLogged = await verifyAuditLog(page, 'APPROVE', 'inventory', 'approve');
@@ -208,7 +208,7 @@ test.describe('库存调拨完整流程', () => {
     const ctx = getCtx();
 
     // 染色布建单为 fail-closed 校验：color_no 非白坯时必须同时提供缸号与批号，
-    // 否则 create_transfer_items_and_compute_total 直接 400（inventory_move.rs:247-258）；
+    // 否则 create_transfer_items_and_compute_total 直接 400（inventory_move.rs）；
     // 出库对染色布强制四维=缸/色/批/匹（用户 2026-10-02 口径）——建单期还要按
     // validate_dyed_piece_for_outbound 预检真实 AVAILABLE 匹，故 seed 必须走
     // seedDyedOutboundBundle（batch=缸号 库存行 + 真实链同维匹），否则本负例连
@@ -321,7 +321,7 @@ test.describe('库存调拨完整流程', () => {
     console.warn(`[白坯出库] 采购单已审批 poId=${poId}`);
 
     // ---- 2. 建白坯入库单（不带 color_code / lot_no）并确认入库 ----
-    // 后端 CreateReceiptItemRequest（purchase_receipt_dto.rs:54）material_code 为必填 String，
+    // 后端 CreateReceiptItemRequest（purchase_receipt_dto.rs）material_code 为必填 String，
     // 缺失即 422（"items[0]: missing field `material_code`"）。取产品真实编码填入。
     const product = await apiCallRaw<{ code?: string }>(page, 'GET', `/products/${productId}`);
     const materialCode = String(product.code ?? '');
@@ -463,18 +463,18 @@ test.describe('库存调拨完整流程', () => {
   // 放宽所有校验——与白坯出库测试同一判定源（fabric_class）双向锁死。
   // ============================================================
   // ============================================================
-  // 预留链贯穿（routes/inventory.rs:186-206 reservation_routes）：
+  // 预留链贯穿（routes/inventory.rs reservation_routes）：
   // POST /reservations → /{id}/lock → /{id}/release，每步 GET 回读状态，
   // 词表权威 = models/status/purchase_inventory.rs::inventory_reservation（小写
   // pending/locked/released/consumed/cancelled），service 写入值逐字符一致。
   // 可用量守恒（实现真相）：create_reservation/lock/release 三步均只动
-  // inventory_reservations 行（inventory_reservation_service.rs:25-127，无任何
+  // inventory_reservations 行（inventory_reservation_service.rs，无任何
   // inventory_stocks 更新）；库存可用量只在销售发货时扣减并把预留置 consumed
   // （so/delivery_ops/inventory.rs）。故本用例钉：预留链全程库存行的
   // quantity_available / quantity_reserved 不变，且 inventory_reservations.quantity
   // 恒等于建单预留量 —— 等式：avail(前) == avail(后)，reservation.quantity == 20。
   // 前置说明：inventory_reservations.order_id 有 FK → sales_orders.id
-  // （migration m0010_add_inventory_extensions.rs:63），必须引用真实销售订单，
+  // （migration m0010_add_inventory_extensions.rs），必须引用真实销售订单，
   // 不造假 ID（FK 裸违例会被 handler map_err 成 500，掩盖真实契约）。
   // ============================================================
   test('预留链贯穿：pending→locked→released 每步回读 + 库存可用量守恒', async ({ page }) => {
@@ -587,7 +587,7 @@ test.describe('库存调拨完整流程', () => {
       `回读：锁定后状态应为 locked（词表 purchase_inventory.rs::inventory_reservation::LOCKED），实际 ${rowLock!.status}`
     ).toBe('locked');
 
-    // 非法转换：locked 再 lock 应被状态门拒绝（service.rs:68-73 仅 pending 可锁定）
+    // 非法转换：locked 再 lock 应被状态门拒绝（service.rs 仅 pending 可锁定）
     const illegalRelock = await apiCallExpectFail(
       page,
       'POST',

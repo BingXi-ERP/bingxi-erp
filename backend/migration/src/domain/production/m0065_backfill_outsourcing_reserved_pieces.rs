@@ -30,9 +30,9 @@
 //! 任一命中即 RAISE EXCEPTION 中止迁移（消息含计数与最多 10 个样例匹号），
 //! 由人工对照业务处置存量数据后重跑。
 //!
-//! 域内注册位置：目标表 outsourcing_order（v15/mod.rs:3227）与
-//! outsourcing_order_item（v15/mod.rs:671）均在 v15 域内建表，而 production 域
-//! 早于 v15 执行（lib.rs:34 vs :36）；直接注册本域 up() 会因
+//! 域内注册位置：目标表 outsourcing_order（v15/mod.rs）与
+//! outsourcing_order_item（v15/mod.rs）均在 v15 域内建表，而 production 域
+//! 早于 v15 执行（lib.rs vs :36）；直接注册本域 up() 会因
 //! "relation ... does not exist" 中断迁移链（先例教训，见 m0058/m0063
 //! 文件头）。故照 m0063 先例：迁移文件留在 production 域（m00NN 命名序列），
 //! up/down 由 domain/v15/mod.rs 在全部建表完成后调用。

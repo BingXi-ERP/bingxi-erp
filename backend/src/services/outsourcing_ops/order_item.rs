@@ -1,6 +1,6 @@
 //! 委外加工发料明细 Service impl 子模块（outsourcing_ops/order_item）
 //!
-//! 批次 489 D10-2b 拆分：从原 `outsourcing_service.rs` L1002-1158 迁移。
+//!  D10-2b 拆分：从原 `outsourcing_service.rs` L1002-1158 迁移。
 //! 包含 OutsourcingOrderItemService 的 5 个方法：
 //! - create / update / delete（CRUD）
 //! - get_by_id / list_by_order（查询）

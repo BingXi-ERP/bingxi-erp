@@ -24,7 +24,7 @@
 //!   同构 DDL):携带伪造单号的创建请求走完 DTO 反序列化 + 服务链后,在**服务端取号**环节
 //!   显式失败,订单行零写入——证明"取号先于写入、客户号永不可达 INSERT"。
 //!   该失败分支在真库上的前置由夹具自建:一枚把当日 PO 号段基数顶到 u64::MAX 且自身
-//!   仍占用候选位的旁路病态号,命中 `utils/number_generator.rs:326-352` 的显式报错路径
+//!   仍占用候选位的旁路病态号,命中 `utils/number_generator.rs` 的显式报错路径
 //!   (源码注释自称"病态号段…最终走显式报错路径失败可见")。原 sqlite 通道是靠方言缺失
 //!   函数(pg_advisory_xact_lock 在 sqlite 不存在)偶然失败,属被废弃的 sqlite 可验性假设。
 //!   planned_quantity 缺键在 DTO 反序列化层即 400(required 语义)。
@@ -227,10 +227,10 @@ async fn forged_order_no_never_reaches_insert_zero_rows_written() {
 async fn missing_planned_quantity_rejected_at_dto_layer() {
     let (app, db, product_id) = seeded_app().await;
     // 生产链路把 axum 提取器拒绝（原生 415/422 纯文本）收口成 400 + VALIDATION_ERROR 的
-    // 地点是 `middleware/trace_context.rs:259` `normalize_extractor_rejection`，它挂在
-    // `catch_panic_middleware` 的响应回廊里（trace_context.rs:339-342）。测试 Router 不挂
+    // 地点是 `middleware/trace_context.rs` `normalize_extractor_rejection`，它挂在
+    // `catch_panic_middleware` 的响应回廊里（trace_context.rs）。测试 Router 不挂
     // 这一层就会锁到与生产不同的形态（裸 422）——按仓内既有范式
-    // （`contract_wave8_extractor_rejection_envelope_test.rs:114`）把该层真实挂上，
+    // （`contract_wave8_extractor_rejection_envelope_test.rs`）把该层真实挂上，
     // 走同源链路，断"状态码 + 机器码 + 零写入"三件，不放宽成"任意 4xx"。
     let app = app.layer(from_fn(catch_panic_middleware));
     let (status, v) = call(

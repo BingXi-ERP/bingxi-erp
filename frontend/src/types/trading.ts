@@ -4,20 +4,20 @@
 
 /**
  * 审批状态
- * FE-P2-1 修复（批次 388 v13 复审）：原 status?: string 过于宽泛，收窄为字面量联合类型
+ * FE-P2-1 修复（  复审）：原 status?: string 过于宽泛，收窄为字面量联合类型
  */
 export type ApprovalStatus =
   'draft' | 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired' | 'active' | 'inactive';
 
 /**
  * 币种
- * FE-P2-1 修复（批次 388 v13 复审）：原 currency: string 过于宽泛，收窄为标准 ISO 4217 子集
+ * FE-P2-1 修复（  复审）：原 currency: string 过于宽泛，收窄为标准 ISO 4217 子集
  */
 export type Currency = 'CNY' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'HKD';
 
 /**
  * 计量单位
- * FE-P2-1 修复（批次 388 v13 复审）：原 unit: string 过于宽泛，收窄为面料行业常用单位
+ * FE-P2-1 修复（  复审）：原 unit: string 过于宽泛，收窄为面料行业常用单位
  */
 export type Unit = 'meter' | 'kg' | 'piece' | 'roll' | 'box' | 'yard';
 

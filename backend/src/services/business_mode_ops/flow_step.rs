@@ -1,6 +1,6 @@
 //! 业务模式流程节点 Service impl 子模块（business_mode_ops/flow_step）
 //!
-//! 批次 489 D10-2b 拆分：从原 `business_mode_service.rs` L875-1046 迁移。
+//!  D10-2b 拆分：从原 `business_mode_service.rs` L875-1046 迁移。
 //! 包含 BusinessModeFlowStepService 的 5 个方法：
 //! - create / update / delete（CRUD）
 //! - get_by_id / list_by_mode（查询）

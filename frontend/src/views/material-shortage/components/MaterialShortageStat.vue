@@ -1,6 +1,6 @@
 <!--
   MaterialShortageStat.vue - 物料缺料 4 张统计卡片
-  拆分自 material-shortage/index.vue（P14 批 2 I-3 第 5 批）
+  拆分自 material-shortage/index.vue（P14 批 2 I-3 ）
   字段取自后端 ShortageSummary（实时检测结果汇总）
 -->
 <template>

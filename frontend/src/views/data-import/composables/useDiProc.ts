@@ -42,7 +42,7 @@ export interface DataImportTemplateFormData {
 }
 
 /**
- * 列定义守卫（唯一真相：import_export_handler.rs:506 ImportColumnDto，
+ * 列定义守卫（唯一真相：import_export_handler.rs ImportColumnDto，
  * 必填键 key/label/type/required；default_value/validation_rule 为 Option。
  * type 后端为自由 String，前端按 ImportColumn 声明的取值域收紧）
  */

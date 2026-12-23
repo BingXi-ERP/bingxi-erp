@@ -1,7 +1,7 @@
 /**
  * ppFmts.ts - 采购价格格式化工具
  *
- * 价格状态词表权威 = backend/src/models/status/sales 的 price_approval 模块（全小写），
+ * 价格状态词表权威 = backend/models/src/status/sales 的 price_approval 模块（全小写），
  * 采购侧四值均有写入方：建单写 pending（purchase_price_service.rs::create_price）、
  * 审批通过写 approved（::approve_price，仅 pending 可批的状态门在同函数）、
  * 审批拒绝写 rejected（::reject_price，仅 pending 起拒的状态门在同函数）、
@@ -106,7 +106,7 @@ function toFixed6(value: string): string {
 
 /**
  * 格式化货币（人民币 6 位定点），入参为后端 Decimal 序列化字符串
- * （backend/src/models/purchase_price.rs::Model.price: Decimal 非 Option ⇒ 线格式恒在）。
+ * （backend/models/src/purchase_price.rs::Model.price: Decimal 非 Option ⇒ 线格式恒在）。
  * null/undefined/'' 为“缺值”⇒ 显示 common.valueMissing，与真实 0 可区分
  * （禁止 `value ? … : '¥0.000000'` 这类把缺值当 0 的掩盖写法）；
  * 非数值字符串是契约违背 ⇒ 记日志后抛错，不静默兜底。

@@ -1,6 +1,6 @@
 //! 工资计算 Service impl 子模块（wage_ops/calculation）
 //!
-//! 批次 490 D10-4a 拆分：从原 `wage_service.rs` L857-1180 迁移。
+//!  D10-4a 拆分：从原 `wage_service.rs` L857-1180 迁移。
 //! 包含 WageCalculationService 的 8 个方法（new 留在 facade）+ 3 个私有 helper struct：
 //! - calculate（触发计算：查工序记录 → 匹配工价 → 计算工资 → 生成明细 + 汇总）
 //! - validate_wage_record（私有，校验仅 draft 状态可计算）

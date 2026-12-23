@@ -1,8 +1,8 @@
 <!--
   BpmDefinitionFilter.vue - BPM 流程定义过滤栏
-  拆分自 bpm/definitions.vue（P14 批 2 I-3 第 5 批）
+  拆分自 bpm/definitions.vue（P14 批 2 I-3 ）
   P9-3 批次 F Pattern A 重构：本地 ref 镜像 + watch 防循环 + emit 整体覆盖父组件
-  批次 282：接入 useTableApi 模式（handleSearch 同步筛选条件 + emit fetch）
+  ：接入 useTableApi 模式（handleSearch 同步筛选条件 + emit fetch）
 -->
 <template>
   <el-card class="filter-card">
@@ -40,7 +40,7 @@ import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n({ useScope: 'global' });
 
-// 批次 282：queryParams 类型放宽为 Record<string, unknown>（兼容 useTableApi）
+// ：queryParams 类型放宽为 Record<string, unknown>（兼容 useTableApi）
 const props = defineProps<{
   queryParams: Record<string, unknown>;
 }>();

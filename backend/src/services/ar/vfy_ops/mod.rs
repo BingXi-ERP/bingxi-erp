@@ -1,6 +1,6 @@
 //! 应收对账核销操作子模块（ar/vfy_ops）
 //!
-//! 批次 490 D10-4b 拆分自原 `ar/vfy.rs`（1368 行）的 `impl ArReconciliationService`
+//!  D10-4b 拆分自原 `ar/vfy.rs`（1368 行）的 `impl ArReconciliationService`
 //! 业务方法块，按业务子领域细分。每个子模块扩展 `ArReconciliationService` 的部分方法：
 //! - `match`          自动对账匹配（`auto_match` + 明细创建辅助）
 //! - `aging`          账龄分桶报告（`get_aging_report` + 分桶辅助）

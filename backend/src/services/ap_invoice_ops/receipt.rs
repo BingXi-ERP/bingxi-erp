@@ -1,6 +1,6 @@
 //! 采购入库/退货自动生成应付单 impl 子模块（ap_invoice_ops/receipt）
 //!
-//! 批次 490 D10-4b 拆分：从原 `ap_invoice_service.rs` L90-425 迁移。
+//!  D10-4b 拆分：从原 `ap_invoice_service.rs` L90-425 迁移。
 //! 包含 ApInvoiceService 的 2 个公开自动生成方法 + 9 个私有 helper：
 //! - auto_generate_from_receipt（从采购入库单自动生成应付单 + 同步生成应付凭证）
 //! - auto_generate_from_return（从采购退货单自动生成红字应付单 + 同步生成红字冲销凭证）
@@ -128,7 +128,7 @@ impl ApInvoiceService {
         let invoice =
             Self::build_and_insert_receipt_invoice(&txn, &receipt, invoice_no, user_id).await?;
 
-        // F-P0-7 修复（批次 382 v13 复审）：commit 前保存生成应付凭证所需字段
+        // F-P0-7 修复（  复审）：commit 前保存生成应付凭证所需字段
         // invoice 在 Ok 返回时被 move，提前捕获避免后续 voucher 生成无法访问
         let voucher_ctx = ReceiptVoucherContext::from_invoice(&invoice);
 

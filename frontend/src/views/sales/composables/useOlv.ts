@@ -1,6 +1,6 @@
 /**
  * useOlv.ts - 销售订单列表主业务 composable
- * 任务编号: P14 批 2 I-3 第 3 批（拆分原 sales/views/OrderListView.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 sales/views/OrderListView.vue）
  * 提供销售订单列表查询/分页/loading、辅助数据加载、统计计算、表单数据、列定义
  * 业务流程（审批/取消/发货/提交）由 useOlvProc 提供
  * 行为完全保持一致（仅结构重构）
@@ -273,7 +273,7 @@ export function useOlv() {
   /** 加载客户 */
   const fetchCustomers = async () => {
     try {
-      // 后端 GET /crm/customers 返回 ApiResponse<PaginatedResponse>（customer_handler.rs:142/206），
+      // 后端 GET /crm/customers 返回 ApiResponse<PaginatedResponse>（customer_handler.rs/206），
       // 拦截器后业务数组恒在 data.items。单形状直读，缺键即抛——不再「裸数组/items/list」三态探测
       // 或用 `|| []` 吞掉形状漂移（文档判负写法：会把契约漂移静默成「下拉恒空」的功能失效）。
       const res = await request.get<{ data?: { items?: Customer[] } }>('/crm/customers');
@@ -291,7 +291,7 @@ export function useOlv() {
   /** 加载产品 */
   const fetchProducts = async () => {
     try {
-      // 后端 GET /products 返回 ApiResponse<PaginatedResponse>（product_handler.rs:254/308），
+      // 后端 GET /products 返回 ApiResponse<PaginatedResponse>（product_handler.rs/308），
       // 列表键恒为 data.items。单形状直读、缺键即抛，同 fetchCustomers 口径。
       // page_size 必须显式带 100（后端 clamp 上限）：不带参时后端默认 page_size=10，
       // 产品超过 10 个后新建订单的产品下拉永远只见到第一页，第二页之后的产品选不到
@@ -313,7 +313,7 @@ export function useOlv() {
   /** 加载仓库（发货对话框「仓库」下拉数据源） */
   const fetchWarehouses = async () => {
     try {
-      // 后端 GET /warehouses 返回 ApiResponse<PaginatedResponse<Warehouse>>（warehouse_service.rs:21），
+      // 后端 GET /warehouses 返回 ApiResponse<PaginatedResponse<Warehouse>>（warehouse_service.rs），
       // 经 response 拦截器返回完整信封体 { code, data:{ items, total, page, page_size } }，列表键为 data.items
       // （契约见 api/warehouse.ts getWarehouseList、e2e ui-helpers listKey='items'）。
       // 此前误按「裸数组 / data.list」读取，命中不到 items 分支 → warehouses 恒为空 →

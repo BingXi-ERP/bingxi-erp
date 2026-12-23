@@ -419,15 +419,15 @@ async fn test_fwslh_xsjk() {
 /// 返回 DATABASE_ERROR 机器码而非 panic"，属负前提用例，绑
 /// `connect_empty_schema_db()`（不跑迁移的 `bingxi_empty` 库）。
 ///
-/// 真实契约依据（读函数体，非读注释）：`src/services/ar/vfy_ops/match.rs:22-63`
-/// auto_match 先 `parse_match_strategy`（match.rs:80-86，委托 `normalize_match_strategy`
+/// 真实契约依据（读函数体，非读注释）：`src/services/ar/vfy_ops/match.rs`
+/// auto_match 先 `parse_match_strategy`（match.rs，委托 `normalize_match_strategy`
 /// :92-101，"all" 合法 ⇒ Ok），随后
-/// `begin` + `load_match_customers`（match.rs:151-166 `customer::Entity::find`）；
-/// 缺表 ⇒ DbErr::Query ⇒ `utils/error.rs:561-578` AppError::database ⇒
-/// error_code "DATABASE_ERROR"（error.rs:798）。
+/// `begin` + `load_match_customers`（match.rs `customer::Entity::find`）；
+/// 缺表 ⇒ DbErr::Query ⇒ `utils/error.rs` AppError::database ⇒
+/// error_code "DATABASE_ERROR"（error.rs）。
 /// 本断言必须绑负前提交集而非 `setup_test_db()`：后者语义 = 已迁移 PG +
 /// TRUNCATE 业务表，空表 ⇒ customers=[] ⇒ 循环体不执行 ⇒ `Ok(vec![])` 才是
-/// 真实契约（match.rs:29-62），在其上断 `is_err` 必红。
+/// 真实契约（match.rs），在其上断 `is_err` 必红。
 #[tokio::test]
 #[ignore]
 async fn test_zddzwzlc_xsjk() {
@@ -455,11 +455,11 @@ async fn test_zddzwzlc_xsjk() {
 /// `connect_empty_schema_db()`，钉"schema 缺失时 get_aging_report 返回
 /// DATABASE_ERROR 而非 panic"。
 ///
-/// 真实契约依据：`src/services/ar/vfy_ops/aging.rs:31-52` get_aging_report 首步
-/// `load_unpaid_invoices`（aging.rs:54-73 `ar_invoice::Entity::find().all()`）；
-/// 缺表 ⇒ DbErr::Query ⇒ DATABASE_ERROR（error.rs:561-578,798）。
+/// 真实契约依据：`src/services/ar/vfy_ops/aging.rs` get_aging_report 首步
+/// `load_unpaid_invoices`（aging.rs `ar_invoice::Entity::find().all()`）；
+/// 缺表 ⇒ DbErr::Query ⇒ DATABASE_ERROR（error.rs,798）。
 /// 空表（真库化夹具）上则恒 `Ok`：invoices=[] ⇒ 五桶全零、total_receivable=0 的
-/// 报告（aging.rs:41-51），故本例不能绑 `setup_test_db()`，否则 `is_err()` 必红。
+/// 报告（aging.rs），故本例不能绑 `setup_test_db()`，否则 `is_err()` 必红。
 #[tokio::test]
 #[ignore]
 async fn test_zlbgwzlc_xsjk() {

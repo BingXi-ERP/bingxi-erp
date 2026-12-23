@@ -40,7 +40,7 @@ pub async fn update_setting(
     Json(req): Json<UpdateSettingRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = UserNotificationSettingService::new(state.db.clone());
-    // 批次 327 v10 复审 P3 修复：使用参数对象替代多参数
+    //   复审 P3 修复：使用参数对象替代多参数
     let params = UpdateNotificationSettingParams {
         email_enabled: req.email_enabled,
         internal_enabled: req.internal_enabled,

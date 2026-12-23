@@ -16,7 +16,7 @@ export interface StartEightdPayload {
 }
 
 /**
- * 推进请求（对齐 backend/src/models/quality_8d_dto.rs AdvanceStepPayload，
+ * 推进请求（对齐 backend/models/src/quality_8d_dto.rs AdvanceStepPayload，
  * serde(tag = "step", rename_all = "snake_case")——每条推进边有不同必填字段）
  */
 export type AdvanceEightdPayload =
@@ -60,7 +60,7 @@ export function printQuality8d(id: number) {
 
 /**
  * 8D 阶段状态值。必须与后端 `EightDStatus::as_str()` 完全一致
- * （services/quality_8d_service.rs:85-99）：此前这里写的是 d0~d8，
+ * （services/quality_8d_service.rs）：此前这里写的是 d0~d8，
  * 后端返回的却是 d0_plan/d1_team/...，列表按状态取推进边时全部落空，
  * 「推进下一阶段」对任何真实报告都提示无可推进的边，8D 流程在界面上走不动。
  */

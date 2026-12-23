@@ -24,7 +24,7 @@ use crate::services::production_recipe_service::{
     CreateProductionRecipeRequest, ProductionRecipeQuery, ProductionRecipeService,
     UpdateProductionRecipeRequest,
 };
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
@@ -317,7 +317,7 @@ impl ProductionRecipeService {
 
         let mut q = RecipeEntity::find().filter(production_recipe::Column::IsDeleted.eq(false));
 
-        // V15 P0-S01：行级数据权限过滤（production_recipe 表无 department_id，Dept 退化为 Self）
+        // V15 ：行级数据权限过滤（production_recipe 表无 department_id，Dept 退化为 Self）
         if let Some(ctx) = data_scope {
             q = apply_data_scope(
                 q,
@@ -384,7 +384,7 @@ impl ProductionRecipeService {
         recipe_id: i32,
         data_scope: Option<&DataScopeContext>,
     ) -> Result<Vec<AdditionModel>, AppError> {
-        // V15 P0-S01：校验大货处方存在 + 行级数据权限（透传 data_scope 给 get_by_id）
+        // V15 ：校验大货处方存在 + 行级数据权限（透传 data_scope 给 get_by_id）
         let _ = self.get_by_id(recipe_id, data_scope).await?;
         let items = AdditionEntity::find()
             .filter(production_recipe_addition::Column::ProductionRecipeId.eq(recipe_id))

@@ -195,11 +195,11 @@ pub async fn list_vouchers(
         batch_no: params.batch_no,
         color_no: params.color_no,
         page: params.page,
-        // v10 P1-1 修复：page_size clamp(1,100) 防 DoS
+        //  P1-1 修复：page_size clamp(1,100) 防 DoS
         page_size: params.page_size.map(|ps| ps.clamp(1, 100)),
     };
 
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将所有错误映射为 internal，
+    // P2-1 修复（  复审）：原 map_err 将所有错误映射为 internal，
     // service 返回 AppError，直接用 ? 透传保留原始错误分类
     let (vouchers, total) = service.get_list(query_params).await?;
     info!("用户 {} 查询凭证成功，共 {} 条", auth.username, total);
@@ -216,7 +216,7 @@ pub async fn get_voucher(
     info!("用户 {} 查询凭证详情 ID: {}", auth.username, id);
 
     let service = VoucherService::new(state.db.clone());
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将所有错误映射为 not_found，
+    // P2-1 修复（  复审）：原 map_err 将所有错误映射为 not_found，
     // service 返回 AppError，直接用 ? 透传保留原始错误分类
     let detail = service.get_by_id(id).await?;
     info!(
@@ -308,7 +308,7 @@ pub async fn submit_voucher(
     info!("用户 {} 提交凭证 ID: {}", auth.username, id);
 
     let service = VoucherService::new(state.db.clone());
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将所有错误映射为 bad_request，
+    // P2-1 修复（  复审）：原 map_err 将所有错误映射为 bad_request，
     // service 返回 AppError，直接用 ? 透传保留原始错误分类
     let voucher = service.submit(id, auth.user_id).await?;
     info!(
@@ -331,7 +331,7 @@ pub async fn review_voucher(
     info!("用户 {} 审核凭证 ID: {}", auth.username, id);
 
     let service = VoucherService::new(state.db.clone());
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将所有错误映射为 bad_request，
+    // P2-1 修复（  复审）：原 map_err 将所有错误映射为 bad_request，
     // service 返回 AppError，直接用 ? 透传保留原始错误分类
     let voucher = service.review(id, auth.user_id).await?;
     info!(
@@ -354,7 +354,7 @@ pub async fn post_voucher(
     info!("用户 {} 凭证过账 ID: {}", auth.username, id);
 
     let service = VoucherService::new(state.db.clone());
-    // P2-1 修复（批次 388 v13 复审）：原 map_err 将所有错误映射为 bad_request，
+    // P2-1 修复（  复审）：原 map_err 将所有错误映射为 bad_request，
     // service 返回 AppError，直接用 ? 透传保留原始错误分类
     let voucher = service.post(id, auth.user_id).await?;
     info!(
@@ -389,7 +389,7 @@ pub async fn unpost_voucher(
     )))
 }
 
-/// 获取凭证类型列表（v11 批次 155 P2-C：下沉到 VoucherService::available_voucher_types 静态配置化）
+/// 获取凭证类型列表（  P2-C：下沉到 VoucherService::available_voucher_types 静态配置化）
 pub async fn get_voucher_types()
 -> Json<ApiResponse<Vec<crate::services::voucher_service::VoucherTypeDefinition>>> {
     Json(ApiResponse::success(

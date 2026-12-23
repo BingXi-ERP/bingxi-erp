@@ -1,8 +1,8 @@
 //! 染色配方管理 Handler
 //!
-//! v14 批次 423A 重构：从直接 ActiveModel 操作改为调用 DyeRecipeService 抽象层，
+//!  A 重构：从直接 ActiveModel 操作改为调用 DyeRecipeService 抽象层，
 //! 状态字符串统一引用 status::dye_recipe 常量，业务逻辑下沉到 service 便于单元测试。
-//! 依据：面料行业真实业务调研文档 §11.1 化验室打样流程 + §13.1 批次 423 规划
+//! 依据：面料行业真实业务调研文档 §11.1 化验室打样流程 + §13.1  规划
 
 use axum::{
     Json,
@@ -13,7 +13,7 @@ use serde::Deserialize;
 
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::models::dye_recipe;
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
@@ -246,7 +246,7 @@ pub async fn get_recipe_versions(
     Ok(Json(ApiResponse::success(recipes)))
 }
 
-/// POST /api/v1/erp/dye-recipes/:id/submit - 提交配方审核；批次 423B 状态机贯通：DRAFT → PENDING_APPROVAL，
+/// POST /api/v1/erp/dye-recipes/:id/submit - 提交配方审核；B 状态机贯通：DRAFT → PENDING_APPROVAL，
 /// 化验室主管在待审核态执行审批（DRAFT 态仍保留直审兼容路径）。
 pub async fn submit_dye_recipe(
     State(state): State<AppState>,
@@ -462,7 +462,7 @@ fn record_dye_recipes_export_audit(
     row_count: usize,
     query: &DyeRecipeListQuery,
 ) {
-    // V15 P0-S11：导出审计日志写入
+    // V15 ：导出审计日志写入
     let event = AuditEvent {
         user_id: Some(auth.user_id),
         username: Some(auth.username.clone()),

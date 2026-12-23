@@ -1,4 +1,4 @@
-//! 生产订单服务（facade，批次 488 D10-2 拆分）
+//! 生产订单服务（facade， D10-2 拆分）
 //!
 //! 本文件为 facade 入口，仅保留 `ProductionOrderService` struct + `new` 构造函数 + 单元测试。
 //! 业务实现已按职责拆分到 `production_order_ops/` 子模块（与 `production_order_service` 同为 `crate::services` 下兄弟模块）：
@@ -26,7 +26,7 @@
 use sea_orm::DatabaseConnection;
 use std::sync::Arc;
 
-// 批次 488 D10-2 拆分：re-export 保持外部引用路径不变
+//  D10-2 拆分：re-export 保持外部引用路径不变
 pub use crate::services::production_order_ops::{
     CreateProductionOrderRequest, ProductionOrderDto, ProductionOrderQuery,
     UpdateProductionOrderRequest,

@@ -4393,33 +4393,33 @@ UPDATE "inventory_counts"    SET "status" = 'pending' WHERE "status" = 'draft';
 -- 目标表均在 system/business 域创建（早于 v15 域），本尾 ALTER/UPDATE 引用安全。
 
 -- 1) sales_delivery.status：词表 models/status/sales.rs 的 sales_delivery =
---    {pending, shipped, cancelled}（无 DRAFT）；so/delivery.rs:160 建单写 pending。
+--    {pending, shipped, cancelled}（无 DRAFT）；so/delivery.rs 建单写 pending。
 --    m0011:51 建表写 DEFAULT 'DRAFT'（大小写与词表双向不符）。回填 pending。
 ALTER TABLE "sales_delivery" ALTER COLUMN "status" SET DEFAULT 'pending';
 UPDATE "sales_delivery" SET "status" = 'pending' WHERE "status" = 'DRAFT';
 
 -- 2) sales_contracts.status：词表 models/status/bpm_crm_contract.rs 的 contract /
---    contract_status = {draft, ...} 小写；sales_contract_service.rs:105 建单写 contract::DRAFT。
+--    contract_status = {draft, ...} 小写；sales_contract_service.rs 建单写 contract::DRAFT。
 --    m0011:31 建表写 DEFAULT 'DRAFT'（大写越界）。回填 draft。
 ALTER TABLE "sales_contracts" ALTER COLUMN "status" SET DEFAULT 'draft';
 UPDATE "sales_contracts" SET "status" = 'draft' WHERE "status" = 'DRAFT';
 
--- 3) purchase_contracts.status：同上小写词表；purchase_contract_service.rs:70 建单写 "draft"。
+-- 3) purchase_contracts.status：同上小写词表；purchase_contract_service.rs 建单写 "draft"。
 --    m0009:31 建表写 DEFAULT 'DRAFT'（大写越界）。回填 draft。
 ALTER TABLE "purchase_contracts" ALTER COLUMN "status" SET DEFAULT 'draft';
 UPDATE "purchase_contracts" SET "status" = 'draft' WHERE "status" = 'DRAFT';
 
 -- 4) bpm_task.status：词表 models/status/bpm_crm_contract.rs 的 bpm_task =
---    {pending, completed, rejected, cancelled} 小写；bpm_ops/instance.rs:77 建单写
---    task_status::PENDING，且 instance.rs:200 按 'pending' 过滤。m0001:704 建表写
+--    {pending, completed, rejected, cancelled} 小写；bpm_ops/instance.rs 建单写
+--    task_status::PENDING，且 instance.rs 按 'pending' 过滤。m0001:704 建表写
 --    DEFAULT 'PENDING'（大写越界，绕过 service 建的任务永不被待办查询命中）。回填 pending。
 ALTER TABLE "bpm_task" ALTER COLUMN "status" SET DEFAULT 'pending';
 UPDATE "bpm_task" SET "status" = 'pending' WHERE "status" = 'PENDING';
 
--- 5) dye_batch.status：真实取值域是缸号生命周期 16 态（handlers/dye_batch_handler.rs:116
+-- 5) dye_batch.status：真实取值域是缸号生命周期 16 态（handlers/dye_batch_handler.rs
 --    经 dye_batch_state_machine_validation::is_valid_status 校验，词表
 --    models/status/quality_dyeing.rs 的 dye_batch_lifecycle_status = {pending_schedule, ...}）。
---    该列无 'pending'。建单默认 pending_schedule（dye_batch_handler.rs:121）。
+--    该列无 'pending'。建单默认 pending_schedule（dye_batch_handler.rs）。
 --    m0003:17 建表写 DEFAULT 'pending'（is_valid_status 直接判非法的死状态）。回填 pending_schedule。
 ALTER TABLE "dye_batch" ALTER COLUMN "status" SET DEFAULT 'pending_schedule';
 UPDATE "dye_batch" SET "status" = 'pending_schedule' WHERE "status" = 'pending';
@@ -4439,9 +4439,9 @@ UPDATE "purchase_prices" SET "status" = 'pending' WHERE "status" = 'ACTIVE';
 
 -- 7) inventory_piece.status / inventory_status：词表 models/status/purchase_inventory.rs 的
 --    inventory_piece = {AVAILABLE, UNAVAILABLE, RESERVED, SHIPPED, DEFECT, SAMPLE} 全大写。
---    外发准入判断（piece_domain_service.rs:189）与扫码/台账读侧（barcode_scanner_handler.rs:207,
---    210, 254）、piece_split_handler.rs:208、fabric_inspection_service.rs:645 一律按大写比对，
---    而生产报工逐匹登记与委外回仓两处写入曾硬编码小写 'available'（piece_domain_service.rs:110,
+--    外发准入判断（piece_domain_service.rs）与扫码/台账读侧（barcode_scanner_handler.rs,
+--    210, 254）、piece_split_handler.rs、fabric_inspection_service.rs 一律按大写比对，
+--    而生产报工逐匹登记与委外回仓两处写入曾硬编码小写 'available'（piece_domain_service.rs,
 --    121, 338, 349）⇒ 这些匹对所有读侧永久不可见，且在准入处被判定'非可用，不可外发发料'。
 --    写入侧已改为引用 inventory_piece::AVAILABLE 常量；此处归一历史行。
 UPDATE "inventory_piece" SET "status" = 'AVAILABLE' WHERE "status" = 'available';
@@ -4449,7 +4449,7 @@ UPDATE "inventory_piece" SET "inventory_status" = 'AVAILABLE' WHERE "inventory_s
 -- 8) financial_indicators.status：建表默认值落在写入方词表之外。
 --    m0012:350 写 DEFAULT 'ACTIVE'（大写），但该列唯一写入/过滤方是
 --    financial_analysis_service.rs（:200 过滤、:229/:687/:793/:1099 写入），用的是
---    models/status/general.rs:52 的 master_data::ACTIVE = "active"（小写主数据词表，
+--    models/status/general.rs 的 master_data::ACTIVE = "active"（小写主数据词表，
 --    该模块注释明确与 common::STATUS_ACTIVE 大写区分）。绕过 service 的 INSERT 因此
 --    落到 'ACTIVE'，对所有按 'active' 的指标查询永久不可见。
 ALTER TABLE "financial_indicators" ALTER COLUMN "status" SET DEFAULT 'active';
@@ -4509,8 +4509,8 @@ COMMENT ON COLUMN "color_cards"."status" IS
 -- 真实数据行落库为中文，而前端 RecipeTab.vue 按钮/标签用英文 draft/approved → 审批按钮永不渲染。
 -- 本项目口径：DB/service 用小写英文闭合词表，中文只出现在展示层。常量已改英文，本迁移把历史
 -- 中文值回填为对应英文，再收敛 DEFAULT、建 CHECK（该列此前为无默认无约束的 VARCHAR(255)）。
--- 域顺序依据：dye_recipe 表由 system 域创建（domain/system/m0003_add_dye_tables.rs:27 CREATE TABLE，
--- status 列在 domain/system/mod.rs:128 补列），system 执行早于 v15，故本 v15 尾 ALTER/UPDATE 引用安全。
+-- 域顺序依据：dye_recipe 表由 system 域创建（domain/system/m0003_add_dye_tables.rs CREATE TABLE，
+-- status 列在 domain/system/mod.rs 补列），system 执行早于 v15，故本 v15 尾 ALTER/UPDATE 引用安全。
 -- 顺序须为 DROP → 回填 → DEFAULT → ADD CHECK：旧库无此 CHECK，DROP 为空操作；回填写英文后再建
 -- CHECK，新库无历史行则 UPDATE 空操作、CHECK 直接成立（全新库 CI 与存量库升级均不 23514）。
 ALTER TABLE "dye_recipe" DROP CONSTRAINT IF EXISTS "chk_dye_recipe_status";
@@ -4537,7 +4537,7 @@ COMMENT ON COLUMN "dye_batch"."remarks" IS '缸号备注（建单/编辑表单�
 
 -- ========== product_supplier_mappings：唯一约束 + 反查索引 + 翻译部分索引 ==========
 -- 依据：product_supplier_mappings 表由 business 域 m0008 CREATE（domain/business/
--- m0008_add_supplier_and_product_extensions.rs:217），执行早于 v15，故此处 ALTER 安全。
+-- m0008_add_supplier_and_product_extensions.rs），执行早于 v15，故此处 ALTER 安全。
 
 -- 1. 去重（同 product_id + product_color_id + supplier_id 的多行，保留 is_primary=true
 --    且 priority 最小的那一行，其余删除），否则后续 ADD CONSTRAINT 因存量冲突失败。
@@ -4587,7 +4587,7 @@ COMMENT ON COLUMN "purchase_order_item"."supplier_color_no" IS '供应商色号�
         // m0058 交货数量容差行级列：其目标表 purchase_order_item / sales_contract_items
         // 均在本域上方大 SQL 包内 CREATE，故 ADD COLUMN 必须后置到此包执行之后。
         // 原注册于 production 域（早于 v15），首次真跑即报 "relation ... does not exist"
-        // (#4645) 拖垮整条迁移链。迁移文件类名 / MigrationName 未改，仅调整执行注册位置。
+        // () 拖垮整条迁移链。迁移文件类名 / MigrationName 未改，仅调整执行注册位置。
         crate::domain::production::m0058_add_delivery_tolerance::Migration
             .up(manager)
             .await?;

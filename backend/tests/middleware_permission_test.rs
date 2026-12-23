@@ -87,7 +87,7 @@ fn test_extract_resource_info_klj() {
 
 #[test]
 fn test_extract_resource_info_dzdbwpw_id() {
-    // V15 P0-S20 新增：动作关键字不应被误认为资源ID
+    // V15  新增：动作关键字不应被误认为资源ID
     let (rt, rid) = extract_resource_info("/api/v1/erp/sales/orders/approve");
     assert_eq!(rt, "orders");
     assert_eq!(rid, None);
@@ -95,7 +95,7 @@ fn test_extract_resource_info_dzdbwpw_id() {
 
 #[test]
 fn test_extract_resource_info_scymkqz() {
-    // V15 P0-S21 新增：production 模块前缀应正确提取资源
+    // V15  新增：production 模块前缀应正确提取资源
     let (rt, rid) = extract_resource_info("/api/v1/erp/production/dye-batches/789");
     assert_eq!(rt, "dye-batches");
     assert_eq!(rid, Some(789));
@@ -128,7 +128,7 @@ fn test_extract_resource_info_tzxljd_id_ts() {
 
 #[test]
 fn test_extract_resource_info_cgyxzpx() {
-    // V15 P0-S21 修正：purchase（单数）应正确识别为模块前缀
+    // V15  修正：purchase（单数）应正确识别为模块前缀
     // V15 P1-14.4-C：purchase/orders 消歧为 purchase-orders（与权限定义对齐）
     let (rt, rid) = extract_resource_info("/api/v1/erp/purchase/orders");
     assert_eq!(rt, "purchase-orders");
@@ -612,7 +612,7 @@ fn test_lifecycle_invalidate_all_then_reload() {
     invalidate_all_permission_cache();
 }
 
-// ===== extract_action_from_query 测试（V15 P0-S10）=====
+// ===== extract_action_from_query 测试（V15 ）=====
 
 #[test]
 fn test_extract_action_from_query_print_dz() {

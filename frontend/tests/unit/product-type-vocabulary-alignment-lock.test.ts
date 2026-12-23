@@ -38,7 +38,7 @@ function readRepoSource(absPath: string): string {
 }
 
 const backendVocabSrc = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/status/general.rs')
+  path.join(REPO_ROOT, 'backend/models/src/status/general.rs')
 );
 const formSrc = readRepoSource(
   path.join(FRONTEND_ROOT, 'src/views/product/tabs/ProductFormDialogTab.vue')

@@ -2,7 +2,7 @@
 //!
 //! 提供资产负债表、利润表、现金流量表等财务报表功能
 
-// 批次 100 P3-A 修复（v5 复审）：状态字符串常量化，引用 crate::models::status
+//  P3-A 修复（v5 复审）：状态字符串常量化，引用 crate::models::status
 
 pub use crate::models::dto::finance_report_dto::{
     BalanceSheet, CashFlowStatement, GeneralLedger, GeneralLedgerEntry, IncomeStatement,
@@ -33,7 +33,7 @@ impl FinanceReportService {
 
     /// 资产负债表
     pub async fn get_balance_sheet(&self) -> Result<BalanceSheet, AppError> {
-        // F-P1-2 修复（批次 363 v13 复审）：资产/负债项从凭证体系取时点余额
+        // F-P1-2 修复（  复审）：资产/负债项从凭证体系取时点余额
         // 原实现：存货取 QuantityAvailable（数量非金额，会计口径错误）；_ap_total 应付账款
         // 计算后未使用（死代码）；预收账款从客户信用额度取数（业务口径与会计口径混淆）。
         // 修复：按中国企业会计准则科目编码从已过账凭证分录累计借贷方差额取余额。
@@ -148,7 +148,7 @@ impl FinanceReportService {
         start_date: chrono::NaiveDate,
         end_date: chrono::NaiveDate,
     ) -> Result<IncomeStatement, AppError> {
-        // F-P1-2 修复（批次 362 v13 复审）：从凭证体系取数，移除硬编码比例
+        // F-P1-2 修复（  复审）：从凭证体系取数，移除硬编码比例
         // 原实现从 finance_invoice/finance_payment 业务表取数 + 硬编码 70%/15%/10%/5% 比例，
         // 违反禁止硬编码规则且与会计实务脱节。
         // 修复：从已过账凭证分录按科目编码前缀聚合，参考中国企业会计准则科目编码：
@@ -238,7 +238,7 @@ impl FinanceReportService {
         Ok((operating_expenses, total_operating_expenses))
     }
 
-    /// F-P1-2 修复（批次 362 v13 复审）：按科目编码前缀聚合已过账凭证金额
+    /// F-P1-2 修复（  复审）：按科目编码前缀聚合已过账凭证金额
     /// 从已过账凭证分录联表查询，按科目编码前缀过滤，返回借方或贷方总额。；用于利润表等财务报表从凭证体系取数，替代原硬编码比例估算。；参数说明：`prefix`：科目编码前缀（如 "60" 表示收入类，"64" 表示成本类）；`is_credit`：true 返回贷方总额（收入类），false 返回借方总额（成本/费用类）
     async fn sum_voucher_amount_by_subject_prefix(
         &self,
@@ -269,7 +269,7 @@ impl FinanceReportService {
         Ok(amount.unwrap_or(Decimal::ZERO))
     }
 
-    /// F-P1-2 修复（批次 363 v13 复审）：按科目编码前缀取科目余额（时点数）
+    /// F-P1-2 修复（  复审）：按科目编码前缀取科目余额（时点数）
     /// 从已过账凭证分录联表查询，按科目编码前缀过滤，返回借方累计与贷方累计的差额。；用于资产负债表等时点报表从凭证体系取数，替代原从业务表取数量或硬编码零值。；参数说明：`prefix`：科目编码前缀（如 "14" 表示存货类，"16" 表示固定资产类）；`is_asset`：true 返回借方-贷方（资产类余额方向），false 返回贷方-借方（负债/权益类余额方向）；`up_to_date`：截至该日期（含）的凭证参与累计
     async fn get_subject_balance_by_prefix(
         &self,
@@ -309,7 +309,7 @@ impl FinanceReportService {
         start_date: chrono::NaiveDate,
         end_date: chrono::NaiveDate,
     ) -> Result<CashFlowStatement, AppError> {
-        // F-P1-2 修复（批次 363 v13 复审）：投资/筹资活动从凭证体系取数，期初现金从科目余额取数
+        // F-P1-2 修复（  复审）：投资/筹资活动从凭证体系取数，期初现金从科目余额取数
         // 原实现：投资活动/筹资活动/期初现金均硬编码 Decimal::ZERO，违反禁止硬编码规则且报表失真。
         // 修复：按中国企业会计准则科目编码从已过账凭证分录取期间发生额与期初余额。
 
@@ -761,7 +761,7 @@ impl FinanceReportService {
         (entries, total_debit, total_credit)
     }
 
-    /// 按科目编码前缀穿透到凭证分录（F-P2-2 修复，批次 387 v13 复审）（复用 get_general_ledger 的联表模式，扩展返回业务单据追溯字段。；用于资产负债表/利润表/现金流量表穿透。）
+    /// 按科目编码前缀穿透到凭证分录（F-P2-2 修复，  复审）（复用 get_general_ledger 的联表模式，扩展返回业务单据追溯字段。；用于资产负债表/利润表/现金流量表穿透。）
     pub async fn drill_down_by_subject_prefix(
         &self,
         subject_prefix: String,
@@ -803,7 +803,7 @@ impl FinanceReportService {
             .collect())
     }
 
-    /// 按期间 + 科目编码穿透到凭证分录（F-P2-2 修复，批次 387 v13 复审）（用于试算平衡表穿透。period 格式 YYYY-MM，转换为月初到月末日期范围。）
+    /// 按期间 + 科目编码穿透到凭证分录（F-P2-2 修复，  复审）（用于试算平衡表穿透。period 格式 YYYY-MM，转换为月初到月末日期范围。）
     pub async fn drill_down_by_period_and_subject(
         &self,
         period: String,

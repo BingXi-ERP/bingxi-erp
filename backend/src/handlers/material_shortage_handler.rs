@@ -73,7 +73,7 @@ pub struct ShortageSummaryParams {
 }
 
 /// GET /api/v1/erp/material-shortage/alerts - 缺料预警列表
-// 批次 94 P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//  P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
 pub async fn list_shortage_alerts(
     State(state): State<AppState>,
     auth: AuthContext,
@@ -109,7 +109,7 @@ pub async fn list_shortage_alerts(
 }
 
 /// POST /api/v1/erp/material-shortage/check - 手动触发缺料检查
-// 批次 94 P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//  P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
 pub async fn check_material_shortage(
     State(state): State<AppState>,
     auth: AuthContext,
@@ -122,7 +122,7 @@ pub async fn check_material_shortage(
 }
 
 /// GET /api/v1/erp/material-shortage/summary - 缺料汇总
-// 批次 94 P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//  P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
 pub async fn get_shortage_summary(
     State(state): State<AppState>,
     auth: AuthContext,
@@ -167,7 +167,7 @@ pub struct SaveThresholdConfigRequest {
 }
 
 /// POST /api/v1/erp/material-shortage/threshold - 保存预警阈值配置
-// 批次 94 P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//  P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
 pub async fn save_threshold_config(
     State(state): State<AppState>,
     auth: AuthContext,
@@ -199,7 +199,7 @@ pub async fn save_threshold_config(
 }
 
 /// GET /api/v1/erp/material-shortage/threshold - 获取预警阈值配置
-// 批次 94 P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//  P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
 pub async fn get_threshold_config(
     State(state): State<AppState>,
     auth: AuthContext,
@@ -212,7 +212,7 @@ pub async fn get_threshold_config(
 }
 
 /// GET /api/v1/erp/material-shortage/replenishment - 获取补货建议
-// 批次 94 P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//  P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
 pub async fn get_replenishment_suggestions(
     State(state): State<AppState>,
     auth: AuthContext,
@@ -320,7 +320,7 @@ pub async fn get_monthly_report(
 /// `:id` 语义为 material_id（同物料至多一条未解决预警，见 persist_alerts）。
 /// 状态取值只能落在 shortage_alert_status::ALL（identified → purchase_request →
 /// purchase_order → received → resolved），出参为该条 alert 的持久化快照。
-// 批次 94 P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
+//  P2-8 修复：_auth → auth，记录鉴权审计日志（避免 unused 警告）
 pub async fn update_shortage_status(
     State(state): State<AppState>,
     auth: AuthContext,

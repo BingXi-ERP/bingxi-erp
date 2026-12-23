@@ -2,8 +2,8 @@
 //!
 //! 在现有 `utils/password_validator.rs` 基础上提供：
 //! 1. 密码强度校验：复用 PasswordPolicy 算法
-//! 2. 密码历史：禁止复用最近 N 次密码（批次 158 v11 真实接入 DB 持久化）
-//! 3. 密码过期：强制 90 天轮换（批次 198 P0-2 真实接入 login 流程）
+//! 2. 密码历史：禁止复用最近 N 次密码（  真实接入 DB 持久化）
+//! 3. 密码过期：强制 90 天轮换（ P0-2 真实接入 login 流程）
 //!
 //! 账户锁定策略由 auth_handler::login 基于 log_login 表独立实现（持久化 + per-IP/per-username 双阈值），
 //! 本服务不重复实现锁定逻辑。
@@ -58,7 +58,7 @@ pub struct PasswordPolicyService {
     pub default_policy: Arc<RwLock<PasswordPolicy>>,
     /// 密码历史容量
     pub history_capacity: usize,
-    /// 密码有效期（天），None = 永不过期（批次 198 P0-2 真实接入 login）
+    /// 密码有效期（天），None = 永不过期（ P0-2 真实接入 login）
     pub max_age_days: Option<i64>,
 }
 
@@ -84,7 +84,7 @@ impl PasswordPolicyService {
         crate::utils::password_validator::validate_password_with_policy(password, &policy)
     }
 
-    /// 校验密码 + 排除历史（批次 158 v11 真实接入：由 change_password handler 调用）
+    /// 校验密码 + 排除历史（  真实接入：由 change_password handler 调用）
     pub async fn validate_with_history(
         &self,
         password: &str,
@@ -101,7 +101,7 @@ impl PasswordPolicyService {
         result
     }
 
-    /// 检查密码是否过期（批次 198 P0-2 真实接入 login 流程）
+    /// 检查密码是否过期（ P0-2 真实接入 login 流程）
     /// 由 auth_handler::login 在认证成功后调用，；根据 users.password_changed_at 字段判断密码是否超过 max_age_days。
     pub fn is_expired(&self, last_changed: chrono::DateTime<chrono::Utc>) -> bool {
         match self.max_age_days {
@@ -113,7 +113,7 @@ impl PasswordPolicyService {
         }
     }
 
-    /// 从数据库加载用户密码历史（批次 158 v11 真实接入）
+    /// 从数据库加载用户密码历史（  真实接入）
     pub async fn load_history_from_db(
         &self,
         db: &DatabaseConnection,
@@ -133,7 +133,7 @@ impl PasswordPolicyService {
         Ok(history)
     }
 
-    /// 将旧密码哈希写入数据库历史表（批次 158 v11 真实接入）
+    /// 将旧密码哈希写入数据库历史表（  真实接入）
     pub async fn save_to_db(
         &self,
         db: &DatabaseConnection,

@@ -32,7 +32,7 @@ export interface LabDipRequest {
 }
 
 /**
- * 创建打样通知单（对齐后端 CreateLabDipRequestRequest，lab_dip_ops/types.rs:18）。
+ * 创建打样通知单（对齐后端 CreateLabDipRequestRequest，lab_dip_ops/types.rs）。
  * light_source 主对色光源（必填）、required_date 客户要求交期（必填 YYYY-MM-DD）；其余可选。
  */
 export interface CreateLabDipRequestPayload {
@@ -54,13 +54,13 @@ export interface CreateLabDipRequestPayload {
   remarks?: string;
 }
 
-/** 客户确认 OK 样（对齐后端 ApproveOkSampleRequest，lab_dip_handler.rs:162）：sample_id 必填，comment 可选 */
+/** 客户确认 OK 样（对齐后端 ApproveOkSampleRequest，lab_dip_handler.rs）：sample_id 必填，comment 可选 */
 export interface ApproveLabDipPayload {
   sample_id: number;
   comment?: string;
 }
 
-/** 完成建库（对齐后端 CompleteRequest，lab_dip_handler.rs:222）：production_recipe_id 必填 */
+/** 完成建库（对齐后端 CompleteRequest，lab_dip_handler.rs）：production_recipe_id 必填 */
 export interface CompleteLabDipPayload {
   production_recipe_id: number;
 }

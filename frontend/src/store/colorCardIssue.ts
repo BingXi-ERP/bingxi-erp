@@ -4,7 +4,7 @@
 // - composable 用于局部组件状态
 // - store 用于跨路由/跨组件共享（如顶部未归还数提示、库存快照）
 //
-// 创建时间：2026-07-18（Batch 477 P0-F11）
+// 创建时间：2026-07-18（ P0-F11）
 
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';

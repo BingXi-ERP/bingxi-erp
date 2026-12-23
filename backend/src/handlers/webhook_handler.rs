@@ -101,7 +101,7 @@ pub async fn delete_webhook(
 }
 
 // ============================================================================
-// 批次 108 P1-8 修复：webhook handler 真实实现（retry/get_logs/test_webhook 3 端点）
+//  P1-8 修复：webhook handler 真实实现（retry/get_logs/test_webhook 3 端点）
 //
 // 原状态：service::webhook_service.rs 的 test_webhook 方法标 #[allow(dead_code)]，
 // retry_webhook / get_webhook_logs 完全不存在；routes/analytics.rs 中
@@ -148,7 +148,7 @@ pub async fn test_webhook(
     )))
 }
 
-/// 重试 Webhook（POST /webhooks/:id/retry）；对上一次失败的 webhook 调用进行重试。批次 251 修复： 使用持久化的 last_payload + last_event
+/// 重试 Webhook（POST /webhooks/:id/retry）；对上一次失败的 webhook 调用进行重试。 修复： 使用持久化的 last_payload + last_event
 /// 重投原始业务数据，而非构造假 payload。；M-3 修复（v9 复审）：新增速率限制（10 次/分钟/用户），防止 SSRF 放大攻击 M-4 修复（v9 复审）：新增所有权校验，仅所有者可重试自己的 webhook
 pub async fn retry_webhook(
     State(state): State<AppState>,

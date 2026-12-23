@@ -88,8 +88,8 @@ impl ExportRefundService {
         Self { db }
     }
 
-    /// 单证核验状态唯一判定 token（models/export_customs_declaration.rs:39、
-    /// models/foreign_exchange_verification.rs:36 词表中的 verified 项）。
+    /// 单证核验状态唯一判定 token（models/export_customs_declaration.rs、
+    /// models/foreign_exchange_verification.rs 词表中的 verified 项）。
     /// 核验端点（verify_documents_completeness）、documents_complete
     /// （orders_documents_complete）与退税申报金额聚合
     /// （verified_export_sales_amount）三者共用此常量，禁止任何一处另写第二套状态规则。

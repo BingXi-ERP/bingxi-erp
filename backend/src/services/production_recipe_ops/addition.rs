@@ -19,7 +19,7 @@ use crate::services::production_recipe_service::{
     CreateProductionRecipeAdditionRequest, ProductionRecipeAdditionQuery,
     ProductionRecipeAdditionService,
 };
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{DataScopeContext, check_resource_owner_by_member_scope};
 use crate::utils::error::AppError;
 

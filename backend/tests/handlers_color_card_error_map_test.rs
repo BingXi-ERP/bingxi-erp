@@ -24,8 +24,8 @@ fn test_crud_err_audit_log_maps_to_database_not_validation() {
         "Display（日志侧）必须保留真实原因，实际={}",
         err
     );
-    // DatabaseError 的出参恒为脱敏常量 err_msg::DB_ERROR_PUBLIC（utils/messages.rs:40，
-    // 取值「数据库错误」；「数据库操作失败」是 DB_OP_FAIL（messages.rs:90），只作 From<DbErr> 兜底分类的
+    // DatabaseError 的出参恒为脱敏常量 err_msg::DB_ERROR_PUBLIC（utils/messages.rs，
+    // 取值「数据库错误」；「数据库操作失败」是 DB_OP_FAIL（messages.rs），只作 From<DbErr> 兜底分类的
     // **内部**文案，不是出参），断错值会让本用例恒红。
     assert_eq!(
         err.to_response().message,
@@ -34,7 +34,7 @@ fn test_crud_err_audit_log_maps_to_database_not_validation() {
     );
 }
 
-/// NotFound → NOT_FOUND / HTTP 404，出参为脱敏常量 err_msg::NOT_FOUND_PUBLIC（messages.rs:42）
+/// NotFound → NOT_FOUND / HTTP 404，出参为脱敏常量 err_msg::NOT_FOUND_PUBLIC（messages.rs）
 #[test]
 fn test_crud_err_not_foundys() {
     let err = crud_err(CrudError::NotFound);
@@ -49,8 +49,8 @@ fn test_crud_err_not_foundys() {
 }
 
 /// InvalidState 是**状态门**（非提交字段校验）⇒ 归 BUSINESS_ERROR 族；
-/// 用脱敏 `business` 构造 ⇒ 出参恒为 err_msg::BUSINESS_PUBLIC（messages.rs:43），
-/// 真实判定依据只进日志（error.rs:34「不确定的一律用 business」）。
+/// 用脱敏 `business` 构造 ⇒ 出参恒为 err_msg::BUSINESS_PUBLIC（messages.rs），
+/// 真实判定依据只进日志（error.rs「不确定的一律用 business」）。
 #[test]
 fn test_crud_err_invalid_stateys() {
     let err = crud_err(CrudError::InvalidState);

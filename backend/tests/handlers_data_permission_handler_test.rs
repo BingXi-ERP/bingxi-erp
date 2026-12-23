@@ -77,7 +77,7 @@ fn test_validate_custom_conditionjjzfchyh() {
 }
 
 // ===== 未覆盖分支补锁 =====
-// 头注承诺"6 个分支"，但按实现（data_permission_handler.rs:36-92）逐分支对照后
+// 头注承诺"6 个分支"，但按实现（data_permission_handler.rs）逐分支对照后
 // 存在**未钉分支**：非标量容器值（数组/嵌套对象）、标量顶层输入、空字段名、
 // 超长字段名、以及"特殊字符检查漏网但深度禁词网兜住"的组合形态。逐条钉住
 // （只收紧、不放宽；断言一律看 error_code 机器码，不比对文案原文）。

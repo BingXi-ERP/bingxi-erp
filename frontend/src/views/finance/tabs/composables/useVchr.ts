@@ -4,7 +4,7 @@
  * 提供凭证列表查询、表单管理、科目加载等核心方法
  * 流程操作（提交/审核/过账/导出/打印）由 useVchrProc 提供
  * 行为完全保持一致（仅结构重构）
- * 批次 289：vouchers 接入 useTableApi，移除手写分页逻辑，返回 reactive 包装
+ * ：vouchers 接入 useTableApi，移除手写分页逻辑，返回 reactive 包装
  */
 import { ref, reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';

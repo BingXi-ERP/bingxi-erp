@@ -1,6 +1,6 @@
 <!--
   bpm/index.vue - 审批管理
-  D05 Batch 2：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
+  D05 ：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
 -->
 <template>
   <div class="bpm-page">
@@ -634,7 +634,7 @@ const canReadMonitorFace = computed(() =>
   hasRoutePermission(PERMISSIONS.BPM_MONITOR_READ, userStore.userInfo?.permissions || [])
 );
 
-// v11 批次 162 P2-1 修复：el-tag type 联合字面量类型，替代 Record<string, any>
+//   P2-1 修复：el-tag type 联合字面量类型，替代 Record<string, any>
 type TagType = 'success' | 'warning' | 'info' | 'primary' | 'danger';
 
 const activeTab = ref('pending');
@@ -653,7 +653,7 @@ const avgProcessingTimeText = computed(() =>
     : `${Math.round(stats.value.avgProcessingTime)}${t('bpm.stats.minuteUnit')}`
 );
 
-// v11 批次 162 P2-1 修复：any[] 改为具体类型 BPMTask[]/BPMInstance[]
+//   P2-1 修复：any[] 改为具体类型 BPMTask[]/BPMInstance[]
 const pendingTasks = ref<BPMTask[]>([]);
 const processedTasks = ref<BPMTask[]>([]);
 const processInstances = ref<BPMInstance[]>([]);
@@ -670,7 +670,7 @@ const businessRelation = reactive<{
   result: null,
 });
 // 启动流程对话框
-// 字段以后端 StartProcessRequest 为准（models/dto/bpm_dto.rs:53-64）：
+// 字段以后端 StartProcessRequest 为准（models/dto/bpm_dto.rs）：
 // process_key / business_type / business_id / title 必填，
 // initiator_id / initiator_name 取登录用户，无 business_key 字段。
 const startProcessDialog = reactive<{
@@ -765,7 +765,7 @@ const fetchPendingTasks = async () => {
     const res = await getBpmTaskList({ status: 'pending' });
     pendingTasks.value = res.data?.items || [];
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('bpm.message.fetchPendingFailed')
@@ -779,7 +779,7 @@ const fetchProcessedTasks = async () => {
     const res = await getBpmTaskList({ status: 'completed' });
     processedTasks.value = res.data?.items || [];
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('bpm.message.fetchProcessedFailed')
@@ -793,7 +793,7 @@ const fetchProcessInstances = async () => {
     const res = await getBpmInstanceListForMonitor();
     processInstances.value = res.data?.items || [];
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('bpm.message.fetchInstancesFailed')
@@ -840,7 +840,7 @@ const handleStartProcess = async () => {
     return;
   }
   // 发起人身份取登录态：后端 StartProcessRequest 必填 initiator_id / initiator_name
-  //（models/dto/bpm_dto.rs:58-59），不伪造、不硬编码
+  //（models/dto/bpm_dto.rs），不伪造、不硬编码
   const user = userStore.userInfo;
   if (!user) {
     ElMessage.error(t('bpm.message.currentUserMissing'));
@@ -893,7 +893,7 @@ const handleQueryBusinessRelation = async () => {
       businessRelation.businessId
     );
     // 后端恒返回扁平 BpmBusinessRelation：未关联时 has_process=false / instance_id=0，
-    // 而非 null（services/bpm_ops/instance.rs:283-295）。整包存入 result。
+    // 而非 null（services/bpm_ops/instance.rs）。整包存入 result。
     businessRelation.result = res.data ?? null;
     if (businessRelation.result && !businessRelation.result.has_process) {
       ElMessage.info(t('bpm.message.businessRelationNotFound'));
@@ -917,7 +917,7 @@ const openBusinessRelationDialog = () => {
 
 const handleApprove = async (row: BPMTask) => {
   // 审批人身份取登录态：后端 ApproveTaskRequest 必填 handler_id / handler_name
-  //（models/dto/bpm_dto.rs:76-77）
+  //（models/dto/bpm_dto.rs）
   const user = userStore.userInfo;
   if (!user) {
     ElMessage.error(t('bpm.message.currentUserMissing'));
@@ -929,8 +929,8 @@ const handleApprove = async (row: BPMTask) => {
       t('bpm.message.approveConfirmTitle'),
       { type: 'info' }
     );
-    // 任务主键为 id（models/bpm_task.rs:13）；审批意见字段为 approval_opinion；
-    // action 取值域 approve | reject（services/bpm_ops/task.rs:45-49）
+    // 任务主键为 id（models/bpm_task.rs）；审批意见字段为 approval_opinion；
+    // action 取值域 approve | reject（services/bpm_ops/task.rs）
     await approveBpmTask({
       task_id: row.id,
       handler_id: user.id,
@@ -945,7 +945,7 @@ const handleApprove = async (row: BPMTask) => {
   }
 };
 
-// 后端详情为嵌套 ProcessInstanceDetail（services/bpm_service_dto.rs:52-57）：
+// 后端详情为嵌套 ProcessInstanceDetail（services/bpm_service_dto.rs）：
 // instance 为 bpm_process_instance::Model，流程名称取顶层 definition_name。
 const buildDetailLines = (d: BpmInstanceDetail): string[] => [
   `${t('bpm.detail.instanceId')}：${d.instance.instance_no}`,
@@ -957,10 +957,10 @@ const buildDetailLines = (d: BpmInstanceDetail): string[] => [
   `${t('bpm.detail.currentNode')}：${d.instance.current_node_name ?? ''}`,
 ];
 
-// 批次 157a P1-1 修复：接入 getInstanceDetail API 展示任务关联的流程实例详情
+// a P1-1 修复：接入 getInstanceDetail API 展示任务关联的流程实例详情
 const handleDetail = async (row: BPMTask) => {
   try {
-    // 任务指向的实例主键为外键 instance_id（models/bpm_task.rs:17）
+    // 任务指向的实例主键为外键 instance_id（models/bpm_task.rs）
     const instanceId = row.instance_id;
     if (!instanceId) {
       ElMessage.warning(t('bpm.message.instanceIdNotFound'));
@@ -1023,8 +1023,8 @@ const confirmTransfer = async () => {
   }
   transfer.loading = true;
   try {
-    // 任务主键为 id（models/bpm_task.rs:13）；三参对齐后端
-    // TransferTaskRequest { new_assignee_id, transfer_reason }（handlers/bpm_handler.rs:214-217）
+    // 任务主键为 id（models/bpm_task.rs）；三参对齐后端
+    // TransferTaskRequest { new_assignee_id, transfer_reason }（handlers/bpm_handler.rs）
     await transferBpmTask(transfer.taskId, transfer.assigneeId, transfer.reason);
     ElMessage.success(t('bpm.message.transferSuccess'));
     transfer.visible = false;
@@ -1042,7 +1042,7 @@ const handleUrge = async (row: BPMTask) => {
       type: 'warning',
     });
     // urgeBpmTask 第二参为必填催办消息（后端 UrgeTaskRequest.urge_message，
-    // handlers/bpm_handler.rs:238-240）；任务主键为 id（models/bpm_task.rs:13）
+    // handlers/bpm_handler.rs）；任务主键为 id（models/bpm_task.rs）
     await urgeBpmTask(row.id, t('bpm.message.urgeMessage'));
     ElMessage.success(t('bpm.message.urgeSuccess'));
   } catch (e) {
@@ -1050,12 +1050,12 @@ const handleUrge = async (row: BPMTask) => {
   }
 };
 
-// 批次 157a P1-1 修复：接入 getApprovalChain API 展示流程审批链追溯
-// v11 批次 162 P2-1 修复：row 联合类型 BPMTask | BPMInstance，替代 any
+// a P1-1 修复：接入 getApprovalChain API 展示流程审批链追溯
+//   P2-1 修复：row 联合类型 BPMTask | BPMInstance，替代 any
 const handleTrace = async (row: BPMTask | BPMInstance) => {
   try {
-    // BPMTask 的外键字段为 instance_id（models/bpm_task.rs:17），
-    // BPMInstance 的主键即 id（models/bpm_process_instance.rs:13）
+    // BPMTask 的外键字段为 instance_id（models/bpm_task.rs），
+    // BPMInstance 的主键即 id（models/bpm_process_instance.rs）
     const instanceId = 'instance_id' in row ? row.instance_id : row.id;
     if (!instanceId) {
       ElMessage.warning(t('bpm.message.instanceIdNotFound'));
@@ -1072,7 +1072,7 @@ const handleTrace = async (row: BPMTask | BPMInstance) => {
       return;
     }
     // 审批链条目字段以后端 ApprovalChainNode 为准
-    //（services/bpm_service_dto.rs:24-34）：无 order/approver_name/approved_at，
+    //（services/bpm_service_dto.rs）：无 order/approver_name/approved_at，
     // 序号由前端按下标生成，处理人=assignee_name，完成时间=completed_at
     const lines = chain.map(
       (item, index) =>
@@ -1087,11 +1087,11 @@ const handleTrace = async (row: BPMTask | BPMInstance) => {
     ElMessage.error(err.message || t('bpm.message.fetchApprovalChainFailed'));
   }
 };
-// 批次 157d-3 修复：接入 cancelInstance API 真实撤回流程
+// d-3 修复：接入 cancelInstance API 真实撤回流程
 const handleCancel = async (row: BPMInstance) => {
   try {
     const confirmRes = await ElMessageBox.confirm(
-      // 面向用户展示实例单号 instance_no（models/bpm_process_instance.rs:15）
+      // 面向用户展示实例单号 instance_no（models/bpm_process_instance.rs）
       t('bpm.message.cancelConfirm', { instanceId: row.instance_no }),
       t('bpm.message.cancelConfirmTitle'),
       {
@@ -1117,11 +1117,11 @@ const handleCancel = async (row: BPMInstance) => {
     logger.error(t('bpm.message.withdrawFailed'), err.message);
   }
 };
-// 批次 157a P1-1 修复：接入 getInstanceDetail API 展示流程实例详情
+// a P1-1 修复：接入 getInstanceDetail API 展示流程实例详情
 const handleViewProcess = async (row: BPMInstance) => {
   try {
-    // 后端 detail 路径参数为实例主键 id（handlers/bpm_handler.rs:156-158，
-    // services/bpm_ops/instance.rs:386 find_by_id）
+    // 后端 detail 路径参数为实例主键 id（handlers/bpm_handler.rs，
+    // services/bpm_ops/instance.rs find_by_id）
     const res = await getBpmInstanceById(String(row.id));
     const d = res.data;
     if (!d) {
@@ -1138,17 +1138,17 @@ const handleViewProcess = async (row: BPMInstance) => {
     ElMessage.error(err.message || t('bpm.message.fetchProcessDetailFailed'));
   }
 };
-// 批次 157a P1-1 修复：接入 getProcessVisualization API 展示流程图信息
+// a P1-1 修复：接入 getProcessVisualization API 展示流程图信息
 const handleProcessImage = async (row: BPMInstance) => {
   try {
-    // 后端 visualization 路径参数为实例主键 id（handlers/bpm_handler.rs:81-88 find_by_id）
+    // 后端 visualization 路径参数为实例主键 id（handlers/bpm_handler.rs find_by_id）
     const res = await getBpmProcessVisualization(String(row.id));
     const d = res.data;
     if (!d) {
       ElMessage.warning(t('bpm.message.processImageNotFound'));
       return;
     }
-    // 后端返回嵌套 { instance, definition, tasks, timeline }（handlers/bpm_handler.rs:120-138）
+    // 后端返回嵌套 { instance, definition, tasks, timeline }（handlers/bpm_handler.rs）
     const lines = [
       `${t('bpm.detail.instanceId')}：${d.instance.instance_no}`,
       `${t('bpm.detail.processName')}：${d.definition?.name ?? ''}`,
@@ -1157,7 +1157,7 @@ const handleProcessImage = async (row: BPMInstance) => {
     ];
     await ElMessageBox.alert(
       lines.join('\n'),
-      // 面向用户展示实例单号 instance_no（models/bpm_process_instance.rs:15）
+      // 面向用户展示实例单号 instance_no（models/bpm_process_instance.rs）
       t('bpm.detail.processImageTitle', { instanceId: row.instance_no }),
       {
         confirmButtonText: t('bpm.message.close'),

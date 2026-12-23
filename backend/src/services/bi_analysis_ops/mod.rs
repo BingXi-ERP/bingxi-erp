@@ -1,6 +1,6 @@
 //! BI 分析 ops 子模块入口（bi_analysis_ops）
 //!
-//! 批次 490 D10-3a 拆分：从原 `bi_analysis_service.rs` 拆出 BiAnalysisService 的 impl 块。
+//!  D10-3a 拆分：从原 `bi_analysis_service.rs` 拆出 BiAnalysisService 的 impl 块。
 //! - `sales`：销售聚合分析（按时间/客户/产品/区域/品类聚合 + 趋势）
 //! - `profit`：利润分析 + 核心 KPI（同比/环比增长率）
 //! - `drilldown`：下钻分析（年→月、月→日、客户→订单、产品→订单）

@@ -141,7 +141,7 @@ pub fn dye_recipes() -> Router<AppState> {
         )
 }
 
-/// 化验室打样路由（path 前缀 /lab-dip）；v14 批次 423B：化验室打样流程贯通 真实业务流程：打样通知单 → 打样（ABCD 多版样）→ 色样确认（OK 样）→ 复样 → 建数据库
+/// 化验室打样路由（path 前缀 /lab-dip）； B：化验室打样流程贯通 真实业务流程：打样通知单 → 打样（ABCD 多版样）→ 色样确认（OK 样）→ 复样 → 建数据库
 pub fn lab_dip() -> Router<AppState> {
     Router::new()
         // ===== 打样通知单 =====
@@ -172,7 +172,7 @@ pub fn lab_dip() -> Router<AppState> {
         .route("/lab-dip/resamples/by-request/{request_id}", get(lab_dip_handler::list_resamples_by_request))
 }
 
-/// 大货处方与加料处方路由（path 前缀 /production-recipes）；v14 批次 424：大货处方与加料处方流程 真实业务流程： 大货处方单：扫描流转卡条码 → 依据备布数量 → 加载小样处方/历史大货处方 → 根据浴比/浴量
+/// 大货处方与加料处方路由（path 前缀 /production-recipes）； ：大货处方与加料处方流程 真实业务流程： 大货处方单：扫描流转卡条码 → 依据备布数量 → 加载小样处方/历史大货处方 → 根据浴比/浴量
 /// → 填写物料明细 → 计算用量 → 开具大货处方单 → 审核后自动建立生产领用单据 加料处方单：扫描流转卡 → 加载已审核大货处方 → 登记加料物料 → 生成加料处方单 关键约束：同一工单号只能开一张大货处方单，追加物料须开加料处方单
 pub fn production_recipes() -> Router<AppState> {
     Router::new()
@@ -221,7 +221,7 @@ pub fn production_recipes() -> Router<AppState> {
         )
 }
 
-/// 流转卡与工序流转路由（path 前缀 /process-routes 和 /flow-cards）；v14 批次 425：流转卡条码与车间工序流转
+/// 流转卡与工序流转路由（path 前缀 /process-routes 和 /flow-cards）； ：流转卡条码与车间工序流转
 /// 真实业务流程：生产计划单 → 备布 → 排缸执行 → 流转卡打印（含条码） 扫码应用：白坯出库/染色进度/称料/工序流转/成品入库/发货
 pub fn flow_cards() -> Router<AppState> {
     Router::new()
@@ -292,7 +292,7 @@ pub fn flow_cards() -> Router<AppState> {
         )
 }
 
-/// 验布打卷路由（path 前缀 /fabric-inspections 和 /fabric-defects）；v14 批次 426：验布打卷流程贯通 真实业务流程：验布机对接码表/电子称
+/// 验布打卷路由（path 前缀 /fabric-inspections 和 /fabric-defects）； ：验布打卷流程贯通 真实业务流程：验布机对接码表/电子称
 /// → 疵点采集 → 生成验布报告 → 卷唛标签打印 → PDA 扫描卷唛条码 → 自动入库 评分制式：四分制（AATCC/ASTM D5430）/ 十分制（梭织布）
 pub fn fabric_inspections() -> Router<AppState> {
     Router::new()
@@ -329,7 +329,7 @@ pub fn fabric_inspections() -> Router<AppState> {
         )
 }
 
-/// 产量工资路由（path 前缀 /wage-rates、/wage-records、/wage-details）；v14 批次 427：产量工资核算贯通 真实业务流程：工序流转扫码
+/// 产量工资路由（path 前缀 /wage-rates、/wage-records、/wage-details）； ：产量工资核算贯通 真实业务流程：工序流转扫码
 /// → 工价方案定义 → 工资计算 → 班组汇总 → 进入财务工资核算 三维度产量统计：工序产量 + 设备产量 + 工人产量工资 等级系数：A 级全额/B 级 8 折/C 级不计
 pub fn wages() -> Router<AppState> {
     Router::new()
@@ -368,7 +368,7 @@ pub fn wages() -> Router<AppState> {
         )
 }
 
-/// 能耗管理路由（v14 批次 428：能耗管理贯通）；业务来源：面料行业真实业务调研文档 §12.6 能耗管理 路由分组： - /energy-meters：能源计量设备 CRUD - /energy-consumptions
+/// 能耗管理路由（ ：能耗管理贯通）；业务来源：面料行业真实业务调研文档 §12.6 能耗管理 路由分组： - /energy-meters：能源计量设备 CRUD - /energy-consumptions
 /// 能耗记录 CRUD + 状态机 - /energy-rules：能耗分摊规则 CRUD + 状态机 + 查询生效规则 - /energy-allocations：能耗分摊记录 CRUD + 状态机 + 月末自动分摊
 pub fn energy() -> Router<AppState> {
     Router::new()
@@ -422,7 +422,7 @@ pub fn energy() -> Router<AppState> {
         )
 }
 
-/// 委外加工管理路由（path 前缀 /outsourcing-orders、/outsourcing-receipts、/outsourcing-vouchers）；v14 批次 430：委托加工物资贯通 依据：面料行业真实业务调研文档 §5.4 委托加工物资核算三步分录 + §5.5 委外织布场景 + §5.7 损耗率标准 + §6.5 委托加工模式 真实业务流程： 委外订单（draft→issued→processing→received→settled→closed→cancelled）
+/// 委外加工管理路由（path 前缀 /outsourcing-orders、/outsourcing-receipts、/outsourcing-vouchers）； ：委托加工物资贯通 依据：面料行业真实业务调研文档 §5.4 委托加工物资核算三步分录 + §5.5 委外织布场景 + §5.7 损耗率标准 + §6.5 委托加工模式 真实业务流程： 委外订单（draft→issued→processing→received→settled→closed→cancelled）
 /// 发料明细（按面料四维标识追溯，发料分录：借 委托加工物资/贷 自制半成品-胚布） 收回入库单（draft→confirmed，含损耗分类；入库分录：借 库存商品-成品布/贷 委托加工物资） 会计凭证（issue 发料 / fee 加工费 / receipt 入库 / loss 损耗处理） 三步分录（§5.4）： 1. 发料：借 委托加工物资 / 贷 自制半成品-胚布 2. 加工费：借 委托加工物资 + 应交税费-进项税额 / 贷 银行存款 3. 入库：借 库存商品-成品布 / 贷 委托加工物资
 pub fn outsourcing() -> Router<AppState> {
     Router::new()
@@ -469,7 +469,7 @@ pub fn outsourcing() -> Router<AppState> {
         .route("/outsourcing-orders/report", get(outsourcing_handler::get_outsourcing_report))
 }
 
-/// 多业务模式支持路由（path 前缀 /business-modes、/business-mode-links）；v14 批次 431：多业务模式支持 依据：面料行业真实业务调研文档 §6 业务模式 6 种 真实业务：6 种典型业务模式（坯布经销/成品经销/染整加工/自织自染/委托加工/来料加工） 贯穿采购/库存/生产/委外/销售/结算全链路 路由分组： -
+/// 多业务模式支持路由（path 前缀 /business-modes、/business-mode-links）； ：多业务模式支持 依据：面料行业真实业务调研文档 §6 业务模式 6 种 真实业务：6 种典型业务模式（坯布经销/成品经销/染整加工/自织自染/委托加工/来料加工） 贯穿采购/库存/生产/委外/销售/结算全链路 路由分组： -
 /// /business-modes：业务模式配置 CRUD + 按代码查询 + 默认模式 + 完整详情 - /business-modes/flow-steps：流程节点 CRUD + 按模式查询 - /business-modes/rules：业务规则 CRUD + 按模式查询 - /business-mode-links：单据-业务模式关联 CRUD + 按单据查询
 pub fn business_mode() -> Router<AppState> {
     Router::new()
@@ -500,7 +500,7 @@ pub fn business_mode() -> Router<AppState> {
         .route("/business-mode-links/{id}", put(business_mode_handler::update_order_link).delete(business_mode_handler::delete_order_link))
 }
 
-/// 缸号全生命周期状态机路由（path 前缀 /dye-batch-lifecycle-logs、/dye-batch-state-rules、 /dye-batch-reworks、/dye-batch-operations）；v14 批次 432：缸号全生命周期状态机 依据：面料行业真实业务调研文档 §12.7 缸号状态机 + §3.2 缸号全生命周期追踪 真实业务流程：14 种状态流转（待排缸→已排缸→备布中→进缸染色→皂洗→固色→脱水→烘干→验布→入库→发货） 加上回修流转（验布/入库 →
+/// 缸号全生命周期状态机路由（path 前缀 /dye-batch-lifecycle-logs、/dye-batch-state-rules、 /dye-batch-reworks、/dye-batch-operations）； ：缸号全生命周期状态机 依据：面料行业真实业务调研文档 §12.7 缸号状态机 + §3.2 缸号全生命周期追踪 真实业务流程：14 种状态流转（待排缸→已排缸→备布中→进缸染色→皂洗→固色→脱水→烘干→验布→入库→发货） 加上回修流转（验布/入库 →
 /// 回修中 → 重新进缸染色）与终态保护（发货/取消/终止不可流转） 路由分组：/dye-batch-lifecycle-logs 生命周期日志 CRUD + 按缸号查询 + 获取最新状态 + 记录流转； /dye-batch-state-rules 状态流转规则 CRUD + 校验流转 + 查询允许的流转； /dye-batch-reworks 回修记录 CRUD + 审批 + 开始/完成/取消回修； /dye-batch-operations 操作记录 CRUD + 按类型查询 + 按缸号查询。
 pub fn dye_batch_state_machine() -> Router<AppState> {
     Router::new()
@@ -551,7 +551,7 @@ pub fn quality_inspection() -> Router<AppState> {
             "/quality-inspection/records",
             post(quality_inspection_handler::create_record),
         )
-        // V15 P0-S12 修复（Batch 475d）：质量检验记录导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475d）：质量检验记录导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/quality-inspection/records/export",
             get(quality_inspection_handler::export_records),
@@ -607,7 +607,7 @@ pub fn cost_collections() -> Router<AppState> {
             "/cost-collections",
             post(cost_collection_handler::create_collection),
         )
-        // V15 P0-S12 修复（Batch 475e）：成本归集导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475e）：成本归集导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/cost-collections/export",
             get(cost_collection_handler::export_collections),
@@ -646,7 +646,7 @@ pub fn production() -> Router<AppState> {
             get(production_order_handler::list_production_orders)
                 .post(production_order_handler::create_production_order),
         )
-        // V15 P0-S12 修复（Batch 475c）：生产订单导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
+        // V15  修复（Batch 475c）：生产订单导出端点（必须在 /:id 之前注册，避免 axum matchit 把 "export" 当 :id 匹配）
         .route(
             "/production-orders/orders/export",
             get(production_order_handler::export_production_orders),

@@ -312,7 +312,7 @@ impl CurrencyService {
             select = select.filter(crate::models::exchange_rate::Column::FromCurrency.eq(from));
         }
 
-        // 批次 257 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = select
             .order_by_desc(crate::models::exchange_rate::Column::EffectiveDate)
             .paginate(&*self.db, page_size);
@@ -350,7 +350,7 @@ impl CurrencyService {
         if rate <= Decimal::ZERO {
             return Err(AppError::business_displayable("汇率必须大于0"));
         }
-        // P0-1 历史缺陷值防护（与 ap_invoice_service.rs:92-95 同语义）：
+        // P0-1 历史缺陷值防护（与 ap_invoice_service.rs 同语义）：
         // 0.01 曾导致本位币换算被缩小 100 倍，任何入口都不得写入
         if rate == Decimal::new(1, 2) {
             return Err(AppError::business(
@@ -396,7 +396,7 @@ impl CurrencyService {
             select = select.filter(crate::models::exchange_rate::Column::EffectiveDate.lte(end));
         }
 
-        // 批次 257 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = select
             .order_by_desc(crate::models::exchange_rate::Column::EffectiveDate)
             .paginate(&*self.db, page_size);
@@ -471,7 +471,7 @@ impl CurrencyService {
             }
         };
 
-        // P3 维度 4 修复（批次 87）：汇率换算补 round_dp(2) 精度归一化
+        // P3 维度 4 修复（）：汇率换算补 round_dp(2) 精度归一化
         let converted_amount = (amount * rate).round_dp(2);
 
         Ok(ConversionResult {

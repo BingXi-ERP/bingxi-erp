@@ -3,7 +3,7 @@
 //! 终结的静默失效机制：`ALTER TABLE ... ADD COLUMN IF NOT EXISTS ... NOT NULL/DEFAULT/
 //! 数组类型` 在**列已存在**时被 PG 恒 no-op 吞掉——迁移文本写了约束/类型，真实列
 //! 却是先建域的裸定义（可空标量）。 实证两族
-//! - customers.owner_id：system/mod.rs:229 裸 `INTEGER` 先生效，finance/mod.rs:109 的
+//! - customers.owner_id：system/mod.rs 裸 `INTEGER` 先生效，finance/mod.rs 的
 //!   `NOT NULL DEFAULT 0` 恒 no-op ⇒ NULL 行使 `customers_isolation` RLS 判据
 //!   （owner_id=… OR owner_id=0）两侧皆 unknown，公海/历史行对所有人不可见
 //!   （ci4671-triage §2.3 A1 后果 B），且模型非 Option i32 回读炸（p4/p5/p6 三红）；
@@ -99,7 +99,7 @@ const EXPECTED: &[ColExpect] = &[
         column_default: None,
         why: "m0071：models/ap_payment.rs:71 Option<Vec<String>>",
     },
-    // ---- m0071：CRM 标签/产品数组列（sales_crm/mod.rs:356 成文 TEXT[] 口径） ----
+    // ---- m0071：CRM 标签/产品数组列（sales_crm/mod.rs 成文 TEXT[] 口径） ----
     ColExpect {
         table: "crm_lead",
         column: "tags",

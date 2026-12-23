@@ -11,34 +11,34 @@
 // 按单号回查精确锚定，afterEach 尽力清理；不依赖共享 seed 行。
 //
 // 契约真值源：
-//   报价状态词表（小写）    backend/src/models/status/sales.rs:114-126 quotation
+//   报价状态词表（小写）    backend/models/src/status/sales.rs quotation
 //     （draft/approved/rejected/cancelled）+ :193-202 quotation_ext
-//     （pending_approval/expired/converted）；转订单门 services/quotation_convert_service.rs:121-124
+//     （pending_approval/expired/converted）；转订单门 services/quotation_convert_service.rs
 //     （仅 approved 可转，business → 脱敏站点只锁 code）
 //   转订单字段翻译         services/quotation_convert_service.rs::copy_quotation_items_to_order
 //     （quantity/unit_price/subtotal/total_amount/quantity_meters/quantity_kg ← 报价行+DualUnitConverter；
 //      quotations/13-01 已钉同源断言基准：qty40×12.5、米 40、公斤 40*180*150/100000=10.8）
-//   销售订单状态词表（小写） models/status/sales.rs:14-33（draft/pending/approved/partial_shipped/shipped/completed…）
-//   发货门/状态推导         services/so/delivery_ops/ship.rs:111（仅 approved 可发货）、
+//   销售订单状态词表（小写） models/status/sales.rs（draft/pending/approved/partial_shipped/shipped/completed…）
+//   发货门/状态推导         services/so/delivery_ops/ship.rs（仅 approved 可发货）、
 //     :462-482（全发 shipped / 部分 partial_shipped）、发货单 delivery status=shipped（:182，
-//     sales_delivery 词表 sales.rs:46-52 小写 pending/shipped/cancelled）
+//     sales_delivery 词表 sales.rs 小写 pending/shipped/cancelled）
 //   四维出库扣减            services/so/delivery_ops/inventory.rs::reduce_inventory_four_dim
 //     （quantity_available -= 出库量、quantity_shipped += 出库量、quantity_on_hand 守恒；
 //      出库对染色布强制四维=缸号/色号/批次/匹号（用户 2026-10-02 口径），缺维由
 //      require_outbound_dimensions 判 VALIDATION 族且外显真实原因（fix(outbound) 后），
 //      匹号未命中真实可用匹属 BUSINESS 族）
-//   路径-载荷一致性门       handlers/sales_order_handler.rs:418-420（不一致 400 BAD_REQUEST，真实 message 外显）
-//   发货单回读形状          handlers/sales_order_handler.rs:687-702：data = {list,total}（**非** items！
+//   路径-载荷一致性门       handlers/sales_order_handler.rs（不一致 400 BAD_REQUEST，真实 message 外显）
+//   发货单回读形状          handlers/sales_order_handler.rs：data = {list,total}（**非** items！
 //     信封键名以 handler 出参为准，前端读取键必须同源，列入契约表）
-//   AR 发票                 handlers/ar_invoice_handler.rs:46-58 CreateArInvoiceRequestDto（无 tax_amount/
+//   AR 发票                 handlers/ar_invoice_handler.rs CreateArInvoiceRequestDto（无 tax_amount/
 //     quantity_meters/quantity_kg 键 → 该域列无法录入，fullflow/11-ar 已钉，本文件不复断）；
-//     状态门 services/ar_invoice_service.rs:330（update 仅 DRAFT）、:405-428（approve DRAFT→APPROVED）、
-//     词表 models/status/general.rs:16-46（DRAFT/APPROVED/PAID/PARTIAL_PAID/CANCELLED 大写）
-//   AR 收款                 handlers/ar_payment_handler.rs:31-46 CreateArPaymentRequest；
-//     创建即关联发票按剩余未收量分摊 services/ar_ops/collection.rs:138-146/:267-367
+//     状态门 services/ar_invoice_service.rs（update 仅 DRAFT）、:405-428（approve DRAFT→APPROVED）、
+//     词表 models/status/general.rs（DRAFT/APPROVED/PAID/PARTIAL_PAID/CANCELLED 大写）
+//   AR 收款                 handlers/ar_payment_handler.rs CreateArPaymentRequest；
+//     创建即关联发票按剩余未收量分摊 services/ar_ops/collection.rs/:267-367
 //     （received_amount += allocate、unpaid 重算、derive 状态 PAID/PARTIAL_PAID）；
-//     收款状态词表小写 pending/confirmed/cancelled models/status/finance.rs:11-19；
-//     confirm 仅 pending（collection.rs:486-497）
+//     收款状态词表小写 pending/confirmed/cancelled models/status/finance.rs；
+//     confirm 仅 pending（collection.rs）
 // 诚实标注：AR 收款**不含核销端点联动**（received 累加发生在 create_payment 的 invoice_ids 分摊，
 //   非 confirm 时），测试按该真实时序断言；发货走 API 动作端点（UI DeliveryDialog 已由
 //   sales/04、sales/13 覆盖），本文件不重复脆弱 UI，专注权威状态回读。
@@ -46,7 +46,7 @@
 //   报价族**未注册** DELETE /quotations/{id}（backend/src/routes/quotations.rs::routes 只挂
 //   GET/PUT 加动作 POST），登记它等于每次 afterEach 打空一发 404/405 并被 tryCleanup 吞成告警。
 //   该族在册的终止腿只有 POST /quotations/{id}/cancel：写 quotation_status::CANCELLED，
-//   字面量 "cancelled"（models/status/sales.rs:114-126 quotation 模组，四值全小写；
+//   字面量 "cancelled"（models/status/sales.rs quotation 模组，四值全小写；
 //   写入点 services/quotation_ops/lifecycle.rs::QuotationService::cancel），且对 "converted"
 //   明确拒绝（同一 cancel 方法开头的状态门 business_displayable，归 BUSINESS 族）、
 //   对已 cancelled 幂等直返。
@@ -167,7 +167,7 @@ async function seedApprovedQuotation(page: Page): Promise<{ id: number; quotatio
 
   await apiCall(page, 'POST', `/quotations/${id}/submit`);
   const after = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/quotations/${id}`);
-  // 词表：sales.rs:75-90 + :106-116（小写 draft/pending_approval/approved/…）
+  // 词表：sales.rs + :106-116（小写 draft/pending_approval/approved/…）
   const st = String(after.status ?? '');
   if (st !== 'approved') {
     // 走 BPM 审批态则补 approve（真实流转，非跳过）
@@ -287,7 +287,7 @@ test.describe('21 销售到收款全流程契约链', () => {
 
     // ── 四维库存备货（专用：quotationProductId + 唯一色/缸/批，本例可精确归因）──
     // 出库对染色布强制四维=缸号/色号/批次/匹号（用户 2026-10-02 口径）：批次必须等于缸号
-    // ——写入方 piece_domain_service.rs:540 生成染色匹恒 batch_no=dye_lot_no=缸号，旧写法
+    // ——写入方 piece_domain_service.rs 生成染色匹恒 batch_no=dye_lot_no=缸号，旧写法
     // batch=`E21B…` 独立值按该 tuple 造不出真实匹。改用 helpers.seedDyedOutboundBundle：
     // batch=缸号 库存行 40 米 + 委外染色真实链同维 2 匹 AVAILABLE（发料逐匹/回仓确认，flow/07 先例）。
     const target = await pickDyeableWarehouse(page);
@@ -333,7 +333,7 @@ test.describe('21 销售到收款全流程契约链', () => {
 
     // ── 发货两笔：15 → partial_shipped；再 25 → shipped；库存与匹状态逐项回读 ──
     // 染色布出库第四维=匹号（用户 2026-10-02 口径）：两笔各带真实链产出的一匹，
-    // 出库后该匹必须 AVAILABLE→SHIPPED（piece_domain_service.rs:674 CAS 消耗）。
+    // 出库后该匹必须 AVAILABLE→SHIPPED（piece_domain_service.rs CAS 消耗）。
     await apiCall(page, 'POST', `/sales/orders/${soId}/ship`, {
       order_id: soId,
       warehouse_code: whCode,
@@ -516,7 +516,7 @@ test.describe('21 销售到收款全流程契约链', () => {
   }) => {
     const ctx = getCtx();
 
-    // A) draft 报价直接 convert → 400 BUSINESS_ERROR（quotation_convert_service.rs:121-124）
+    // A) draft 报价直接 convert → 400 BUSINESS_ERROR（quotation_convert_service.rs）
     if (!ctx.quotationProductId || !ctx.customerId || !ctx.userIds[0]) {
       throw new Error('前置缺失：报价域 ctx 未就绪');
     }
@@ -557,7 +557,7 @@ test.describe('21 销售到收款全流程契约链', () => {
     // A) 收尾：用本族唯一在册终止腿把这张草稿报价真实收到终态（本波清理位点改造 S1 片的改造点）。
     // 为什么放在负例断言之后：cancel 前必须先证"转单被拒无痕（仍 draft）"，先取消就没这个前提了。
     // 词表逐字取写入方 services/quotation_ops/lifecycle.rs::QuotationService::cancel 的 status
-    // 写入行 → quotation_status::CANCELLED = "cancelled"（models/status/sales.rs:114-126 全小写），
+    // 写入行 → quotation_status::CANCELLED = "cancelled"（models/status/sales.rs 全小写），
     // 不做任何大小写转换。
     // 检测力：cancel 腿被撤/改挂 → apiCall 见非 200 码即抛、用例当场红；腿在但状态写错
     // （写成大写 CANCELLED、或漏写仍 draft）→ 下面逐字回读红；重复 cancel 应幂等直返
@@ -573,7 +573,7 @@ test.describe('21 销售到收款全流程契约链', () => {
     );
     expectKeyValue(qCancelTwice, 'status', 'cancelled', '重复 cancel 幂等（词值不漂移）');
 
-    // B) draft 销售订单发货 → 400 BUSINESS_ERROR（ship.rs:111 仅 approved）
+    // B) draft 销售订单发货 → 400 BUSINESS_ERROR（ship.rs 仅 approved）
     const so = await seedApprovedSO(page, ctx.productIds[1] ?? ctx.productIds[0], '10');
     // 先回退不可行，改为另建一张仅 submit 到 pending 的订单再拒发货？pending 也不能发货（同门）。
     // 用新建未提交订单（draft）：
@@ -615,8 +615,8 @@ test.describe('21 销售到收款全流程契约链', () => {
     expect(fMismatch.status, '路径/载荷不一致应 400').toBe(400);
     expect(failureCode(fMismatch), '不一致机器码 BAD_REQUEST').toBe(APP_ERROR_CODES.BAD_REQUEST);
 
-    // D) 缺维发货 → 400 VALIDATION_ERROR 且外显真实原因（inventory_deduction.rs:242
-    //    require_outbound_dimensions → fabric_class.rs:42-58 批次必填；fix(outbound) 已把
+    // D) 缺维发货 → 400 VALIDATION_ERROR 且外显真实原因（inventory_deduction.rs
+    //    require_outbound_dimensions → fabric_class.rs 批次必填；fix(outbound) 已把
     //    缺维拒绝改回可外显——旧期望 BUSINESS_ERROR 是"包装层把 VALIDATION 降级"时代的口径，
     //    新口径缺维属字段必填族 VALIDATION，状态门/充足性才是 BUSINESS；此处如实对齐口径，
     //    并钉文案非脱敏常量）
@@ -716,7 +716,7 @@ test.describe('21 销售到收款全流程契约链', () => {
     const invId = requireNum(inv.id, '建 AR 发票');
     CLEANUP.push({ path: `/ar/invoices/${invId}`, label: `ar_invoice(gate)#${invId}` });
 
-    // DRAFT 直接 mark-as-paid 被拒（白名单 APPROVED/PARTIAL_PAID，ar_invoice_service.rs:461-471，
+    // DRAFT 直接 mark-as-paid 被拒（白名单 APPROVED/PARTIAL_PAID，ar_invoice_service.rs，
     // 该处用 bad_request → 锁 BAD_REQUEST）
     const fPaid = await apiCallExpectFail(page, 'POST', `/ar/invoices/${invId}/mark-as-paid`);
     expect(fPaid.status, 'DRAFT mark-as-paid 应 400').toBe(400);

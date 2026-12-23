@@ -165,7 +165,7 @@
           fixed="right"
         >
           <template #default="{ row }">
-            <!-- v11 批次 168 P2-1 修复：row as any 改为 row as DyeRecipe -->
+            <!--   P2-1 修复：row as any 改为 row as DyeRecipe -->
             <el-button type="primary" link size="small" @click="handleView(row as DyeRecipe)">{{
               t('dyeRecipe.index.buttonView')
             }}</el-button>
@@ -411,7 +411,7 @@ const queryParams = reactive({
   status: '',
 });
 
-// 批次 271：接入 useTableApi，消除手写 page/pageSize/total/loading + getList 重复
+// ：接入 useTableApi，消除手写 page/pageSize/total/loading + getList 重复
 // useTableApi 自动管理分页状态、loading、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: recipeList,
@@ -465,7 +465,7 @@ const formRules = {
   content: [{ required: true, message: t('dyeRecipe.index.ruleContentRequired'), trigger: 'blur' }],
 };
 
-// 批次 271：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 // useTableApi 自动 watch page/pageSize 变化触发重载，无需手动 getList
 const syncQueryParams = () => {
   setQueryParam('recipe_no', queryParams.recipe_no || undefined);
@@ -507,7 +507,7 @@ const handleCreate = () => {
   dialogVisible.value = true;
 };
 
-// 查看（v14 P0-3 修复：实现只读查看功能，原 handler 为空导致业务失效）
+// 查看（ P0-3 修复：实现只读查看功能，原 handler 为空导致业务失效）
 const handleView = (row: DyeRecipe) => {
   dialogTitle.value = t('dyeRecipe.index.titleView');
   isView.value = true;
@@ -610,7 +610,7 @@ const handleVersion = async (row: DyeRecipe) => {
   }
 };
 
-// 查看版本（v14 中风险修复：实现版本详情查看逻辑，原 handler 为空导致功能失效）
+// 查看版本（ 中风险修复：实现版本详情查看逻辑，原 handler 为空导致功能失效）
 const handleViewVersion = (row: DyeRecipe) => {
   versionVisible.value = false;
   dialogTitle.value = t('dyeRecipe.index.titleViewVersion', { version: row.version });
@@ -712,7 +712,7 @@ const canApprove = (status: DyeRecipeStatus) =>
 // 拒绝门槛与后端 validate_can_reject 同源：仅待审核可拒（草稿态后端会直接业务拒绝）
 const canReject = (status: DyeRecipeStatus) => status === DYE_RECIPE_STATUS.PENDING_APPROVAL;
 
-// 批次 271：useTableApi 构造时自动初始加载，无需 onMounted 调用 getList
+// ：useTableApi 构造时自动初始加载，无需 onMounted 调用 getList
 </script>
 
 <style scoped>

@@ -41,25 +41,25 @@ pub struct PurchaseOrderDto {
     pub shipping_terms: Option<String>,
     pub notes: Option<String>,
     /// 附件 URL 列表：purchase_orders.attachment_urls 真实列（TEXT[]，
-    /// models/purchase_order.rs:87，DDL migration/src/domain/system/mod.rs:326）。
+    /// models/purchase_order.rs，DDL migration/src/domain/system/mod.rs）。
     /// 键名与模型列同源 snake_case；list_orders/get_order 走 Entity::find()
     /// 全列 SELECT + into_model::<Dto>() 按列名直映（本仓读取富化唯一范式，
-    /// 参照 crud.rs:761 的 build_orders_query（column_as + JoinType::LeftJoin 链路），禁止二次查询拼 N+1。
-    /// 写入侧同源：crud.rs:268（创建）/ :591-592（更新）。
+    /// 参照 crud.rs 的 build_orders_query（column_as + JoinType::LeftJoin 链路），禁止二次查询拼 N+1。
+    /// 写入侧同源：crud.rs（创建）/ :591-592（更新）。
     pub attachment_urls: Option<Vec<String>>,
     /// 审批通过理由：purchase_orders.approval_reason 真实列（m0079 加列，TEXT 可空，
-    /// models/purchase_order.rs:111）。写入方 `services/po/contract.rs` approve 路径；
+    /// models/purchase_order.rs）。写入方 `services/po/contract.rs` approve 路径；
     /// 选填口径：空/纯空白归一为 None ⇒ 列保持 NULL=未采集。键名与列名逐字同源
     /// snake_case，无 skip_serializing_if：键恒存在，未采集出参为 null（前端据此
     /// 区分「未审批」与「字段缺失」）。
     pub approval_reason: Option<String>,
-    /// 审批拒绝理由：purchase_orders.rejected_reason 真实列（system/mod.rs:344 加列，
-    /// VARCHAR(255) 可空，models/purchase_order.rs:108）。写入方 `services/po/contract.rs`
+    /// 审批拒绝理由：purchase_orders.rejected_reason 真实列（system/mod.rs 加列，
+    /// VARCHAR(255) 可空，models/purchase_order.rs）。写入方 `services/po/contract.rs`
     /// reject 路径（服务端 trim 非空必填）。两动作两列：approve 不写本列、reject 不写
     /// approval_reason/cancel_reason。
     pub rejected_reason: Option<String>,
     /// 取消动作理由：purchase_orders.cancel_reason 真实列（m0079 加列，TEXT 可空，
-    /// models/purchase_order.rs:114）。写入方 `services/po/contract.rs` cancel 路径；
+    /// models/purchase_order.rs）。写入方 `services/po/contract.rs` cancel 路径；
     /// cancel 不得挪用 rejected_reason（该列回归只承载 reject 拒绝结论）。
     pub cancel_reason: Option<String>,
     /// 转采来源销售订单 ID：purchase_orders.source_sales_order_id 真实列（可空，

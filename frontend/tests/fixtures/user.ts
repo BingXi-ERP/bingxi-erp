@@ -1,5 +1,5 @@
 /**
- * 用户域测试 mock 数据夹具（V15 批次 06 P1-6 修复）
+ * 用户域测试 mock 数据夹具（V15  P1-6 修复）
  * 规则 6：测试 mock 数据禁止硬编码在测试用例中，统一抽取到 fixtures。
  * 使用 createXxxMock(overrides?) 工厂函数模式，便于通过 overrides 灵活定制。
  */
@@ -92,9 +92,7 @@ export function createUserInfoMock(overrides: Partial<UserInfo> = {}): UserInfo 
 }
 
 /** 创建登录响应 mock（默认 admin 用户 + 空权限列表） */
-export function createLoginResponseMock(
-  overrides: Partial<LoginResponse> = {}
-): LoginResponse {
+export function createLoginResponseMock(overrides: Partial<LoginResponse> = {}): LoginResponse {
   return {
     user: createUserInfoMock(),
     permissions: [],

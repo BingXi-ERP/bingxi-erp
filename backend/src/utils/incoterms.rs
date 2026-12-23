@@ -1,6 +1,6 @@
 //! Incoterms 2020 贸易术语工具
 //!
-//! V15 P0-B14（Batch 482）：补齐 11 种 Incoterms 2020 标准术语。
+//! V15 P0-B14（）：补齐 11 种 Incoterms 2020 标准术语。
 //! 原仅 5 种（FOB/CIF/EXW/DDP/DAP），新增 6 种（FCA/CPT/CIP/DPU/FAS/CFR）。
 //! 补齐后覆盖集装箱贸易（FCA）、空运/快递（CPT/CIP）、海运（CFR/FAS）、
 //! 卸货场景（DPU）等全部贸易场景，避免术语误用引发国际贸易纠纷。

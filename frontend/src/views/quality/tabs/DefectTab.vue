@@ -2,7 +2,7 @@
   DefectTab.vue - 缺陷管理 Tab
   来源：原 quality/index.vue 中 缺陷管理 tab 内容
   拆分日期：2026-06-15 B3-4
-  D05 Batch 8 Group B：接入 useI18n
+  D05  Group B：接入 useI18n
 -->
 <template>
   <div class="defect-tab">
@@ -141,7 +141,7 @@
     <!--
       处置结果对话框（D1②）：本对话框提交的是**台账行原地更新**，契约 = 后端
       ProcessResultRequest 两键（handling_method 必填 + reason 可选，
-      services/quality_inspection_service.rs:197-206），路径 id 用行自身 id。
+      services/quality_inspection_service.rs），路径 id 用行自身 id。
       开单字段（unqualified_qty / unqualified_reason / handling_result / remark）属
       ProcessUnqualifiedRequest 的质检记录开单契约，不再在此采集。
       选项排除 scrap 与端点状态门一致：处置结果端点对 scrap 恒 BUSINESS 拒绝

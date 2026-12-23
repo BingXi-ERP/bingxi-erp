@@ -281,7 +281,7 @@ impl SystemUpdateService {
         Ok(relative)
     }
 
-    /// 准备解压目录（清理旧目录 + 创建新目录）（批次 323 v9 复审低危修复：从 extract_update_package 拆分，保持单一职责。）
+    /// 准备解压目录（清理旧目录 + 创建新目录）（ v9 复审低危修复：从 extract_update_package 拆分，保持单一职责。）
     fn prepare_extract_dir(&self, extract_dir: &Path) -> Result<(), UpdateError> {
         if extract_dir.exists() {
             fs::remove_dir_all(extract_dir)?;
@@ -491,7 +491,7 @@ impl SystemUpdateService {
             .append(true)
             .open(&log_file)
         {
-            // 批次 98 P2-C 修复（v5 复审）：吞错改日志记录，日志写入失败不应阻塞业务
+            //  P2-C 修复（v5 复审）：吞错改日志记录，日志写入失败不应阻塞业务
             if let Err(e) = file.write_all(log_entry.as_bytes()) {
                 tracing::warn!("写入更新日志失败 {:?}: {}", log_file, e);
             }

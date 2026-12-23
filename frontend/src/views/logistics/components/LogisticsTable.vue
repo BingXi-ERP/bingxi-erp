@@ -1,7 +1,7 @@
 <!--
   LogisticsTable.vue - 物流管理运单表
-  拆分自 logistics/index.vue（P14 批 2 I-3 第 4 批）
-  批次 287：page/pageSize props + v-model 绑定分页
+  拆分自 logistics/index.vue（P14 批 2 I-3 ）
+  ：page/pageSize props + v-model 绑定分页
   迁移至 V2Table 虚拟滚动表格（行为完全保持一致，仅结构重构）
 -->
 <template>
@@ -126,7 +126,7 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 /**
- * 物流运单列表组件（批次 287：page/pageSize props + v-model 绑定分页）
+ * 物流运单列表组件（：page/pageSize props + v-model 绑定分页）
  * 迁移至 V2Table 虚拟滚动表格，保留原 props/emits 签名以维持父组件兼容
  */
 defineProps<{

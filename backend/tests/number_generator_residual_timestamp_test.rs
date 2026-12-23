@@ -2,10 +2,10 @@
 //!
 //! 覆盖点位（前缀常量 → 落库列 → UNIQUE 证据）：
 //! - `services/warehouse_service.rs`：`WH` → `warehouses.warehouse_code`
-//!   UNIQUE（migration/src/domain/system/m0001_initial_schema.rs:281），
+//!   UNIQUE（migration/src/domain/system/m0001_initial_schema.rs），
 //!   人工传入码原样保留、仅缺省自动取号；
 //! - `services/scheduling_auto.rs`：`SCH` → `scheduling_result.batch_no`
-//!   无 UNIQUE（m0007_...rs:129 NOT NULL、:148 普通索引），事务内取号防同号。
+//!   无 UNIQUE（m0007_...rs NOT NULL、:148 普通索引），事务内取号防同号。
 //!
 //! 分层策略（对齐既有先例）：
 //! 1. 静态源码契约（无需 DB，必跑）：时间戳/随机数拼号已消失、取号与 INSERT
@@ -260,7 +260,7 @@ mod live_pg {
         );
 
         // 2) 重复人工码：显式业务拒绝 + 零副作用。
-        //    分类口径（warehouse_service.rs:106-153「同事务预校验 + 23505 归类」范式）：
+        //    分类口径（warehouse_service.rs「同事务预校验 + 23505 归类」范式）：
         //    人工码已存在属**用户可自行修正的业务冲突** ⇒ BUSINESS_ERROR；
         //    真撞 warehouse_code UNIQUE 的并发兜底分支同样归口业务拒绝，
         //    只有非唯一类 DbErr 才原样上抛。旧前提"23505 必须以 DatabaseError 上抛"

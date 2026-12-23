@@ -1,5 +1,5 @@
 /**
- * 染整域测试 mock 数据夹具（V15 批次 06 P1-6 修复）
+ * 染整域测试 mock 数据夹具（V15  P1-6 修复）
  * 规则 6：测试 mock 数据禁止硬编码在测试用例中，统一抽取到 fixtures。
  * 覆盖染缸批次（4 种状态：pending/in_progress/completed/cancelled）。
  */

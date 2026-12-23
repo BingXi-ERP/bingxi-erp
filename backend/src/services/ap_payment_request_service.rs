@@ -5,12 +5,12 @@
 
 use crate::models::{ap_invoice, ap_payment_request, ap_payment_request_item};
 use crate::utils::admin_checker::{ADMIN_ROLE_CODE, MANAGER_ROLE_CODE};
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
-// 批次 259 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
@@ -22,9 +22,9 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use validator::Validate;
 
-// 批次 102 v6 P3-3 修复：状态字符串常量化，引用 crate::models::status
+//  v6 P3-3 修复：状态字符串常量化，引用 crate::models::status
 
-/// 付款审批金额阶梯常量（v18 批次 48：消除硬编码，与 quotation_approval_service 阈值一致）
+/// 付款审批金额阶梯常量（ ：消除硬编码，与 quotation_approval_service 阈值一致）
 const PAYMENT_APPROVAL_THRESHOLD_MANAGER: i64 = 100_000; // 10 万以下 manager 可审批
 const PAYMENT_APPROVAL_THRESHOLD_ADMIN: i64 = 500_000; // 10-50 万仅 admin 可审批
 
@@ -168,7 +168,7 @@ impl ApPaymentRequestService {
     }
 
     /// 服务端权威解析币种与汇率（创建入口唯一注入口）：
-    /// - 币种缺省按本位币（models/ap_payment_request.rs:49 列 DEFAULT 'CNY'，
+    /// - 币种缺省按本位币（models/ap_payment_request.rs 列 DEFAULT 'CNY'，
     ///   取值口径 crate::constants::DEFAULT_CURRENCY，不另立第二套词表；
     ///   币种白名单校验在 services/currency_service.rs 既有实现，本函数不重复造）；
     /// - 本位币（= DEFAULT_CURRENCY）：汇率恒为 1，前端即使传值也**忽略**并保持服务端权威
@@ -266,7 +266,7 @@ impl ApPaymentRequestService {
         Ok(())
     }
 
-    /// 更新付款申请（仅草稿状态）（批次 86 v2 复审 P2-6 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更）
+    /// 更新付款申请（仅草稿状态）（ v2 复审 P2-6 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更）
     pub async fn update(
         &self,
         id: i32,
@@ -330,7 +330,7 @@ impl ApPaymentRequestService {
             &txn,
             "auto_audit",
             request_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -340,7 +340,7 @@ impl ApPaymentRequestService {
         Ok(request)
     }
 
-    /// 删除付款申请（仅草稿/被拒状态）（批次 86 v2 复审 P2-7 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更）
+    /// 删除付款申请（仅草稿/被拒状态）（ v2 复审 P2-7 修复：find_by_id 后追加 lock_exclusive 串行化并发状态变更）
     pub async fn delete(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         let txn = (*self.db).begin().await?;
 
@@ -435,7 +435,7 @@ impl ApPaymentRequestService {
             &txn,
             "auto_audit",
             request_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -486,7 +486,7 @@ impl ApPaymentRequestService {
             &txn,
             "auto_audit",
             request_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -535,7 +535,7 @@ impl ApPaymentRequestService {
             &txn,
             "auto_audit",
             request_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
@@ -555,7 +555,7 @@ impl ApPaymentRequestService {
             .one(&*self.db)
             .await?
             .ok_or_else(|| AppError::not_found(format!("付款申请 ID: {}", id)))?;
-        // V15 P0-S01：行级数据权限校验（IDOR 防护）
+        // V15 ：行级数据权限校验（IDOR 防护）
         // ap_payment_request 表无 department_id，使用成员归属集合判定；
         // ap_payment_request.created_by 是 i32（必填）。
         if let Some(ctx) = data_scope {
@@ -593,7 +593,7 @@ impl ApPaymentRequestService {
             query = query.filter(ap_payment_request::Column::RequestDate.lte(ed));
         }
 
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // ap_payment_request 表无 department_id，Dept 退化为 Self；
         // ap_payment_request.created_by 是 i32（必填）。
         if let Some(ctx) = data_scope {
@@ -605,7 +605,7 @@ impl ApPaymentRequestService {
             );
         }
 
-        // 批次 259 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(ap_payment_request::Column::CreatedAt, Order::Desc)
             .paginate(&*self.db, params.page_size);
@@ -615,7 +615,7 @@ impl ApPaymentRequestService {
     }
 
     /// 检查审批权限（按金额分级）
-    // 批次 24 v6 P1-1 修复：原实现仅判断 role_id 是否存在，所有有角色的用户都能审批任意金额，
+    //  v6 P1-1 修复：原实现仅判断 role_id 是否存在，所有有角色的用户都能审批任意金额，
     // 存在严重越权漏洞（普通员工可审批 50 万+ 付款）。
     // 改为查询 role 表获取 role_code，按角色 code 实现分级审批：
     //   - admin：可审批任意金额（系统管理员）
@@ -644,7 +644,7 @@ impl ApPaymentRequestService {
         };
 
         // 按金额分级审批
-        // v18 批次 48 修复：消除金额与角色编码硬编码，改用常量
+        //   修复：消除金额与角色编码硬编码，改用常量
         let threshold_manager = Decimal::new(PAYMENT_APPROVAL_THRESHOLD_MANAGER, 0);
         let threshold_admin = Decimal::new(PAYMENT_APPROVAL_THRESHOLD_ADMIN, 0);
         if amount <= &threshold_manager {

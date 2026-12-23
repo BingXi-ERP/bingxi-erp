@@ -9,7 +9,7 @@ import type { ApiResponse } from '@/types/api';
  * 非空列不得标可选（否则掩盖后端不返回的键）。
  */
 
-/** 维度：`assist_accounting_handler.rs:17-24` */
+/** 维度：`assist_accounting_handler.rs` */
 export interface AssistDimensionResponse {
   id: number;
   dimension_code: string;
@@ -19,7 +19,7 @@ export interface AssistDimensionResponse {
   sort_order: number;
 }
 
-/** 记录：`assist_accounting_handler.rs:29-51`（无 record_no/amount/accounting_period 列） */
+/** 记录：`assist_accounting_handler.rs`（无 record_no/amount/accounting_period 列） */
 export interface AssistRecordResponse {
   id: number;
   business_type: string;
@@ -28,7 +28,7 @@ export interface AssistRecordResponse {
   account_subject_id: number;
   debit_amount: string;
   credit_amount: string;
-  // 复合串，形如 `P{product}|B{batch}|C{color}|D{dye_lot}|G{grade}`（five_dimension_service.rs:156-163）
+  // 复合串，形如 `P{product}|B{batch}|C{color}|D{dye_lot}|G{grade}`（five_dimension_service.rs）
   five_dimension_id: string;
   product_id: number;
   batch_no: string;
@@ -45,7 +45,7 @@ export interface AssistRecordResponse {
   created_at: string;
 }
 
-/** 记录列表载荷：`/records` 与穿透查询返回的封装体（`assist_accounting_handler.rs:73-78`） */
+/** 记录列表载荷：`/records` 与穿透查询返回的封装体（`assist_accounting_handler.rs`） */
 export interface AssistRecordListResponse {
   records: AssistRecordResponse[];
   total: number;
@@ -53,7 +53,7 @@ export interface AssistRecordListResponse {
   page_size: number;
 }
 
-/** 汇总：`assist_accounting_handler.rs:56-68`（total_* 为 Decimal 字符串） */
+/** 汇总：`assist_accounting_handler.rs`（total_* 为 Decimal 字符串） */
 export interface AssistSummaryResponse {
   id: number;
   accounting_period: string;
@@ -69,7 +69,7 @@ export interface AssistSummaryResponse {
 }
 
 /**
- * 记录列表查询参数，对齐 `assist_accounting_handler.rs:83-90` 的 `Query<AssistRecordQueryParams>`
+ * 记录列表查询参数，对齐 `assist_accounting_handler.rs` 的 `Query<AssistRecordQueryParams>`
  * （全为 Option，均可缺省）。
  */
 export interface AssistRecordQueryParams {
@@ -82,7 +82,7 @@ export interface AssistRecordQueryParams {
 }
 
 /**
- * 汇总查询参数，对齐 `assist_accounting_handler.rs:321-324`：后端 `accounting_period: String` 为必填，
+ * 汇总查询参数，对齐 `assist_accounting_handler.rs`：后端 `accounting_period: String` 为必填，
  * 不得在前端标可选（缺它后端反序列化即失败）。
  */
 export interface AssistSummaryQueryParams {

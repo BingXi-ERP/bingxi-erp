@@ -7,7 +7,7 @@ use sha2::Sha256;
 
 type HmacSha256 = Hmac<Sha256>;
 
-/// 计算 Webhook 出站签名（HMAC-SHA256）；P1-B 修复出站/入站统一算法避免长度扩展攻击，批次 117 P1-5 改返回 Result 避免 spawn 内 panic。payload 为请求体，secret 为 HMAC key，Ok(String) 为 64 字符小写 hex 摘要，Err(String) 为初始化失败
+/// 计算 Webhook 出站签名（HMAC-SHA256）；P1-B 修复出站/入站统一算法避免长度扩展攻击， P1-5 改返回 Result 避免 spawn 内 panic。payload 为请求体，secret 为 HMAC key，Ok(String) 为 64 字符小写 hex 摘要，Err(String) 为初始化失败
 pub fn sign_webhook_payload(payload: &str, secret: &str) -> Result<String, String> {
     let mut mac = HmacSha256::new_from_slice(secret.as_bytes())
         .map_err(|e| format!("HMAC 初始化失败: {}", e))?;
@@ -23,7 +23,7 @@ pub fn verify_webhook_signature(
     signature: &str,
 ) -> Result<bool, crate::utils::error::AppError> {
     // P1-B 修复：复用 sign_webhook_payload 计算签名，确保出站/入站使用同一份算法
-    // 批次 117 P1-5：sign_webhook_payload 返回 Result，签名计算失败时返回 401
+    //  P1-5：sign_webhook_payload 返回 Result，签名计算失败时返回 401
     let computed =
         sign_webhook_payload(payload, secret).map_err(crate::utils::error::AppError::internal)?;
 

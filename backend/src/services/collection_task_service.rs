@@ -1,4 +1,4 @@
-//! 催收任务服务（V15 P0-B03 Batch 481 创建）
+//! 催收任务服务（V15 P0-B03  创建）
 //!
 //! 业务流程：
 //! - 期末扫描逾期 ar_invoice，自动生成催收任务（按客户聚合）
@@ -36,7 +36,7 @@ use crate::utils::number_generator::DocumentNumberGenerator;
 use crate::utils::pagination::paginate_with_total;
 
 /// 催收任务号前缀（存量数据形如 `CT-{YYYYMMDD}-{3位序号}`，列
-/// `"task_no" VARCHAR(50) NOT NULL UNIQUE`，DDL 证据 v15/mod.rs:119；
+/// `"task_no" VARCHAR(50) NOT NULL UNIQUE`，DDL 证据 v15/mod.rs；
 /// 保留 `CT-` 前缀与 3 位流水宽度，与生成器默认宽度一致）
 const COLLECTION_TASK_NO_PREFIX: &str = "CT-";
 

@@ -168,7 +168,7 @@ fn bpm_instance_routes() -> Router<AppState> {
             "/bpm/instances/{instance_id}/detail",
             get(bpm_handler::get_instance_detail),
         )
-        // 批次 157d-3 新增：撤回流程实例
+        // d-3 新增：撤回流程实例
         .route(
             "/bpm/instances/{instance_id}/cancel",
             post(bpm_handler::cancel_instance),
@@ -192,7 +192,7 @@ fn bpm_monitor_routes() -> Router<AppState> {
 /// BPM 流程定义/版本/模板路由（/bpm/definitions、/bpm/versions、/bpm/templates）
 fn bpm_definition_routes() -> Router<AppState> {
     Router::new()
-        // 批次 67（P1 1-2 修复）：BPM 流程定义/版本/模板管理路由
+        // （P1 1-2 修复）：BPM 流程定义/版本/模板管理路由
         // 原 stub 占位未注册，现 service 层已实现真实逻辑
         .route(
             "/bpm/definitions",

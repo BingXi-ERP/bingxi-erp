@@ -1,7 +1,7 @@
 use bingxi_backend::middleware::rate_limit::*;
 use std::time::Duration;
 
-/// 漏洞 #6 修复单元测试：未配置 Redis 时，check_redis_rate_limit 返回 Ok(None)；验证：默认（无 REDIS_URL /
+/// 漏洞  修复单元测试：未配置 Redis 时，check_redis_rate_limit 返回 Ok(None)；验证：默认（无 REDIS_URL /
 /// RATE_LIMIT_REDIS_URL）环境下， Redis 限流器应返回 `Ok(None)`，由调用方（`check_rate_limit`）回退到内存限流
 #[tokio::test]
 async fn test_redis_rate_limiter_disabled_when_no_url() {
@@ -22,7 +22,7 @@ async fn test_redis_rate_limiter_disabled_when_no_url() {
     );
 }
 
-/// 漏洞 #6 修复单元测试：check_rate_limit 在无 Redis 时回退内存；验证：check_rate_limit 优先 Redis，未配置时回退到内存限流器
+/// 漏洞  修复单元测试：check_rate_limit 在无 Redis 时回退内存；验证：check_rate_limit 优先 Redis，未配置时回退到内存限流器
 #[tokio::test]
 async fn test_check_rate_limit_falls_back_to_memory() {
     unsafe {
@@ -43,7 +43,7 @@ async fn test_check_rate_limit_falls_back_to_memory() {
     );
 }
 
-/// 漏洞 #6 修复单元测试：MemoryRateLimiter 基础功能
+/// 漏洞  修复单元测试：MemoryRateLimiter 基础功能
 #[tokio::test]
 async fn test_memory_rate_limiter_basic() {
     let limiter = MemoryRateLimiter::new(3, Duration::from_millis(100));

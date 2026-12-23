@@ -1,6 +1,6 @@
 //! 缸号全生命周期状态机 Service 的业务实现子模块（dye_batch_state_machine_ops）
 //!
-//! 批次 490 D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移 4 个 Service 的 impl 块。
+//!  D10-4a 拆分：从原 `dye_batch_state_machine_service.rs` 迁移 4 个 Service 的 impl 块。
 //! 每个子模块包含对应 Service 的业务方法 impl 块（struct + new 保留在 facade）。
 //!
 //! 模块层级关系：

@@ -16,7 +16,7 @@ use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, Set};
 
 impl ImportExportService {
     /// 执行数据导入
-    /// 批次 327 v10 复审 P3 修复：移除误报的 #[allow]；too_many_arguments：仅 3 参数（import_type, data, user_id），远低于阈值 7；needless_pass_by_value：参数均为引用或 Copy 类型，不会触发；redundant_clone：签名层面无 clone 操作，不会触发
+    ///   复审 P3 修复：移除误报的 #[allow]；too_many_arguments：仅 3 参数（import_type, data, user_id），远低于阈值 7；needless_pass_by_value：参数均为引用或 Copy 类型，不会触发；redundant_clone：签名层面无 clone 操作，不会触发
     pub async fn import_data(
         &self,
         import_type: &str,
@@ -164,8 +164,8 @@ impl ImportExportService {
             bank_account: Set(None),
             status: Set(master_data::ACTIVE.to_string()),
             // 缺陷修（波0，非值域变更）：此前硬编码大写 "RETAIL"，而全部读侧对
-            // customers.customer_type 是小写精确匹配（services/customer_ops/crud.rs:136、
-            // query.rs:82）⇒ 导入客户的类型筛选永不命中。归一为唯一词表模块的真实 token。
+            // customers.customer_type 是小写精确匹配（services/customer_ops/crud.rs、
+            // query.rs）⇒ 导入客户的类型筛选永不命中。归一为唯一词表模块的真实 token。
             customer_type: Set(crate::constants::customer_type::RETAIL.to_string()),
             notes: Set(None),
             created_by: Set(Some(user_id)),
@@ -181,7 +181,7 @@ impl ImportExportService {
             annual_purchase: Set(None),
             quality_requirement: Set(None),
             inspection_standard: Set(None),
-            // V15 P0-S08 修复：导入客户时业务负责人默认为操作人
+            // V15  修复：导入客户时业务负责人默认为操作人
             owner_id: Set(user_id),
             owner_assigned_at: Set(Some(now)),
             // batch-13 P3：客户特殊工艺和来源字段

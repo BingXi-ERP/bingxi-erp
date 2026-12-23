@@ -1,7 +1,7 @@
 //! 库存汇总查询方法（summary / alerts）
 //!
 //! 拆分自 inventory_stock_service.rs：汇总与告警查询独立成文件。
-//! 批次 400 修复：移除 record_transaction 非事务版本（已被 inventory_stock_txn.rs 的 record_transaction_txn 事务版本取代）。
+//!  修复：移除 record_transaction 非事务版本（已被 inventory_stock_txn.rs 的 record_transaction_txn 事务版本取代）。
 
 use chrono::Utc;
 use rust_decimal::Decimal;
@@ -21,7 +21,7 @@ use crate::utils::pagination::paginate_with_total;
 use crate::utils::response::PaginatedResponse;
 
 /// 根据库存 Model 派生计算 alert_type 字符串
-/// 批次 126 v8 复审 P2 修复：替换原硬编码 "normal"。；v11 批次 144 P1-4 修复：扩展 OverStock（高于上限）和 SlowMoving（滞销）告警判定。；OverStock: max_stock_point > 0 && quantity_available > max_stock_point；SlowMoving: last_movement_date 距今 > SLOW_MOVING_THRESHOLD_DAYS 天；判定优先级（高优先级先返回）：1. stock_status != "正常" → discrepancy（盘点差异/状态异常）；2. quantity_available == 0 && reorder_point > 0 → out_of_stock（缺货）；3. reorder_point > 0 && quantity_available < reorder_point → low_stock（低于下限）；4. max_stock_point > 0 && quantity_available > max_stock_point → over_stock（高于上限）；5. expiry_date 存在且距今 ≤ EXPIRING_THRESHOLD_DAYS 天 → expiring（即将过期）；6. last_movement_date 距今 > SLOW_MOVING_THRESHOLD_DAYS 天 → slow_moving（滞销）；7. 否则 → normal
+///  v8 复审 P2 修复：替换原硬编码 "normal"。；  P1-4 修复：扩展 OverStock（高于上限）和 SlowMoving（滞销）告警判定。；OverStock: max_stock_point > 0 && quantity_available > max_stock_point；SlowMoving: last_movement_date 距今 > SLOW_MOVING_THRESHOLD_DAYS 天；判定优先级（高优先级先返回）：1. stock_status != "正常" → discrepancy（盘点差异/状态异常）；2. quantity_available == 0 && reorder_point > 0 → out_of_stock（缺货）；3. reorder_point > 0 && quantity_available < reorder_point → low_stock（低于下限）；4. max_stock_point > 0 && quantity_available > max_stock_point → over_stock（高于上限）；5. expiry_date 存在且距今 ≤ EXPIRING_THRESHOLD_DAYS 天 → expiring（即将过期）；6. last_movement_date 距今 > SLOW_MOVING_THRESHOLD_DAYS 天 → slow_moving（滞销）；7. 否则 → normal
 pub fn compute_alert_type(s: &inventory_stock::Model) -> &'static str {
     // 1. 状态异常优先（冻结/待检等）
     if s.stock_status != inventory_stock_status::NORMAL {
@@ -37,7 +37,7 @@ pub fn compute_alert_type(s: &inventory_stock::Model) -> &'static str {
     }
     // 4. 高于上限（可用量 > 库存上限，且设置了上限）
     //
-    // v11 批次 144 P1-4：接入 max_stock_point 字段，实现 OverStock 告警。
+    //   P1-4：接入 max_stock_point 字段，实现 OverStock 告警。
     if s.max_stock_point > Decimal::ZERO && s.quantity_available > s.max_stock_point {
         return AlertType::OverStock.code();
     }
@@ -50,7 +50,7 @@ pub fn compute_alert_type(s: &inventory_stock::Model) -> &'static str {
     }
     // 6. 滞销（最后一次库存变动距今 > 阈值天数）
     //
-    // v11 批次 144 P1-4：接入 last_movement_date 字段，实现 SlowMoving 告警。
+    //   P1-4：接入 last_movement_date 字段，实现 SlowMoving 告警。
     // last_movement_date 为 NULL 表示从未发生过库存变动（视为滞销）。
     if let Some(last_move) = s.last_movement_date {
         let now = Utc::now();
@@ -68,7 +68,7 @@ pub fn compute_alert_type(s: &inventory_stock::Model) -> &'static str {
 use super::inventory_stock_service::{InventoryStockService, InventorySummaryQueryResult};
 
 /// 库存流水记录参数对象
-/// 批次 338 v10 复审 P3 修复：引入参数对象消除 record_transaction 的 too_many_arguments 警告。；聚合库存流水记录所需的全部字段，避免函数签名携带 18 个参数。；批次 400 修复：record_transaction 非事务版本已移除，此参数对象由 inventory_stock_txn.rs 的 record_transaction_txn 事务版本复用。
+///   复审 P3 修复：引入参数对象消除 record_transaction 的 too_many_arguments 警告。；聚合库存流水记录所需的全部字段，避免函数签名携带 18 个参数。； 修复：record_transaction 非事务版本已移除，此参数对象由 inventory_stock_txn.rs 的 record_transaction_txn 事务版本复用。
 #[derive(Debug, Clone)]
 pub struct RecordTransactionArgs {
     /// 交易类型
@@ -164,7 +164,7 @@ impl InventoryStockService {
             .filter(inventory_stock::Column::StockStatus.eq(inventory_stock_status::NORMAL))
             .filter(inventory_stock::Column::QualityStatus.eq(quality_status::PASS));
 
-        // 批次 266：接入 paginate_with_total，消除手写 count + fetch_page 重复
+        // ：接入 paginate_with_total，消除手写 count + fetch_page 重复
         // 聚合查询使用 into_model::<InventorySummaryQueryResult>，泛型 M = InventorySummaryQueryResult
         let paginator = query
             .into_model::<InventorySummaryQueryResult>()
@@ -215,7 +215,7 @@ impl InventoryStockService {
     }
 
     /// 按产品查询库存
-    /// 批次 263 修复：接入 paginate_with_total 工具函数，修复原 fetch_page(page) 未做；saturating_sub(1) 偏移的 bug（page 为 1-based，fetch_page 接收 0-based，原实现跳过第一页）。；补 clamp(1, 1000) 防 DoS。
+    ///  修复：接入 paginate_with_total 工具函数，修复原 fetch_page(page) 未做；saturating_sub(1) 偏移的 bug（page 为 1-based，fetch_page 接收 0-based，原实现跳过第一页）。；补 clamp(1, 1000) 防 DoS。
     pub async fn get_stock_by_product(
         &self,
         product_id: i32,
@@ -233,7 +233,7 @@ impl InventoryStockService {
     }
 
     /// 获取库存告警
-    /// 批次 126 v8 复审 P2 修复：alert_type 字段从硬编码 "normal" 改为派生计算。；compute_alert_type 函数根据 stock_status / quantity_available / reorder_point /；expiry_date / max_stock_point / last_movement_date 派生告警类型；（discrepancy/out_of_stock/low_stock/over_stock/expiring/slow_moving/normal）。；v11 批次 144 P1-4 修复：接入 max_stock_point 字段，支持 OverStock（高于上限）告警；接入 last_movement_date 字段，支持 SlowMoving（滞销）告警；返回字段包含 reorder_point / max_stock_point / expiry_date / last_movement_date /；stock_status，便于前端展示阈值上下文。
+    ///  v8 复审 P2 修复：alert_type 字段从硬编码 "normal" 改为派生计算。；compute_alert_type 函数根据 stock_status / quantity_available / reorder_point /；expiry_date / max_stock_point / last_movement_date 派生告警类型；（discrepancy/out_of_stock/low_stock/over_stock/expiring/slow_moving/normal）。；  P1-4 修复：接入 max_stock_point 字段，支持 OverStock（高于上限）告警；接入 last_movement_date 字段，支持 SlowMoving（滞销）告警；返回字段包含 reorder_point / max_stock_point / expiry_date / last_movement_date /；stock_status，便于前端展示阈值上下文。
     ///
     /// P1 batch-18 缺陷 7.2：检测到非 normal 告警时同步推送站内信+邮件给计划员/仓管员
     pub async fn get_stock_alerts(
@@ -290,8 +290,8 @@ impl InventoryStockService {
         let alert_list: Vec<StockAlertRow> = stocks
             .into_iter()
             .map(|s| {
-                // 批次 126 v8 复审 P2 修复：派生计算 alert_type（替换硬编码 "normal"）
-                // v11 批次 144 P1-4：扩展 OverStock / SlowMoving 告警判定
+                //  v8 复审 P2 修复：派生计算 alert_type（替换硬编码 "normal"）
+                //   P1-4：扩展 OverStock / SlowMoving 告警判定
                 let alert_type = compute_alert_type(&s);
                 let product = product_map.get(&s.product_id);
                 if product.is_none() {

@@ -1,6 +1,6 @@
 /**
  * pcFmts.ts - 采购合同格式化工具
- * 任务编号: P14 批 2 I-3 第 3 批（拆分原 purchase-contract/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchase-contract/index.vue）
  *
  * 状态词表以写入方为准：建单写 contract::DRAFT，审批通过 draft→ACTIVE
  * （purchase_contract_service.rs::approve），审批拒绝 draft→REJECTED（::reject，与取消 cancelled

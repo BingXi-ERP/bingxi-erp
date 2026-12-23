@@ -1,8 +1,8 @@
 <!--
   SecurityLogTable.vue - 登录日志表（含过滤栏 + 分页）
-  拆分自 security/index.vue（P14 批 2 I-3 第 6 批）
+  拆分自 security/index.vue（P14 批 2 I-3 ）
   P9-3 批次 F 重构：移除 vue/no-mutating-props 抑制，改用本地 ref 镜像 + watch 防循环
-  批次 282：接入 useTableApi 模式（page/pageSize props + handleSearch 同步筛选条件）
+  ：接入 useTableApi 模式（page/pageSize props + handleSearch 同步筛选条件）
   批次 D05 B4：接入 useI18n
 -->
 <template>
@@ -188,7 +188,7 @@ const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-// 批次 282：queryParams 类型放宽为 Record<string, unknown>（兼容 useTableApi）
+// ：queryParams 类型放宽为 Record<string, unknown>（兼容 useTableApi）
 const props = defineProps<{
   data: LoginLog[];
   loading: boolean;

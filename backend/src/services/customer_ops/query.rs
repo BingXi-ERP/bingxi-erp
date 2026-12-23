@@ -186,7 +186,7 @@ impl CustomerService {
         permission_filter: Option<DataPermissionFilter>,
         data_scope: Option<&DataScopeContext>,
     ) -> Result<serde_json::Value, AppError> {
-        // V15 P0-S01：先校验行级数据权限（IDOR 防护），复用 get_customer 的校验逻辑
+        // V15 ：先校验行级数据权限（IDOR 防护），复用 get_customer 的校验逻辑
         let model = self.get_customer(customer_id, data_scope).await?;
 
         let customer = if let Some(filter) = permission_filter {

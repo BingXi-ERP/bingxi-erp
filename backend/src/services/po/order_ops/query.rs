@@ -34,7 +34,7 @@ impl PurchaseOrderService {
         // （若 FromQueryResult 按默认列名匹配不到列会 TryGetError 导致接口 500）
         // returned_quantity 的 0 必须写成 `CAST(0 AS NUMERIC)` 而非裸 `Expr::value(0)`：
         // 裸整数常量在 Postgres 结果集里带 INT4 OID，而 DTO 字段是 Decimal(NUMERIC)，
-        // 解码期会因 INT4 与 Option<Decimal> 不匹配抛 500（CI #4653）；显式 CAST 令列 OID
+        // 解码期会因 INT4 与 Option<Decimal> 不匹配抛 500（CI ）；显式 CAST 令列 OID
         // 为 numeric，与 FromQueryResult 期望类型同源，勿改回整数字面量。
         // 明细必须按 line_no 升序返回：Postgres 无 ORDER BY 时行序不确定，并发写入下
         // 按 items[i] 对齐提交行的金额账用例会读到串位数量（提交 10/4 时回读第 1 行

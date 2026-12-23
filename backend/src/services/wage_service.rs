@@ -1,9 +1,9 @@
 //! 产量工资 Service（facade）
 //!
-//! v14 批次 427：产量工资核算贯通
+//!  ：产量工资核算贯通
 //! 依据：面料行业真实业务调研文档 §12.5 产量工资（计件计时）
 //! 真实业务流程：
-//!   工序流转扫码 → process_step_record 自动记录工人 IDs + 实际产量 + 合格产量（批次 425 已建）
+//!   工序流转扫码 → process_step_record 自动记录工人 IDs + 实际产量 + 合格产量（ 已建）
 //!   工价方案定义 → 每道工序的计件/计时单价 + A/B/C 等级系数
 //!   工资计算 → 按工序记录 + 工价方案 + 等级系数自动计算每个工人的应得工资
 //!   班组汇总 → 按车间/周期汇总工资，自动进入财务工资核算模块
@@ -15,11 +15,11 @@
 //! - 三维度产量统计（工序产量 + 设备产量 + 工人产量工资）
 //!
 //! 复用现有功能（§10.0.1）：
-//! - process_step_record 表：作为产量数据源（批次 425 已建）
-//! - process_route 表：作为工序定义（批次 425 已建）
-//! - determine_quality_grade 函数：A/B/C 等级判定（批次 421 已建）
+//! - process_step_record 表：作为产量数据源（ 已建）
+//! - process_route 表：作为工序定义（ 已建）
+//! - determine_quality_grade 函数：A/B/C 等级判定（ 已建）
 //!
-//! 批次 490 D10-4a 拆分：本文件作为 facade，保留 9 个工资计算纯函数 + 3 个 Service struct
+//!  D10-4a 拆分：本文件作为 facade，保留 9 个工资计算纯函数 + 3 个 Service struct
 //! + new 构造函数 + 7 个 DTOs + 单元测试。3 个 Service 的 impl 块迁移至 `wage_ops` 子模块
 //!（rate / record / calculation），通过 db 字段 pub(crate) 让 ops 访问，外部引用路径不变。
 
@@ -79,7 +79,7 @@ pub fn compute_qualification_rate(
 }
 
 /// 依据合格率判定质检等级（A/B/C）
-/// 业务规则（复用批次 421 determine_quality_grade）：合格率 ≥ 95% → A 级（合格）；80% ≤ 合格率 < 95% → B 级（让步接收）；合格率 < 80% → C 级（不合格）
+/// 业务规则（复用 determine_quality_grade）：合格率 ≥ 95% → A 级（合格）；80% ≤ 合格率 < 95% → B 级（让步接收）；合格率 < 80% → C 级（不合格）
 pub fn determine_grade_by_qualification_rate(rate: Decimal) -> String {
     determine_quality_grade(Some(rate))
 }

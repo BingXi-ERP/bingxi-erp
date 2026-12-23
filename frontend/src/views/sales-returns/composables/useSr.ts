@@ -1,6 +1,6 @@
 /**
  * useSr.ts - 销售退货核心 composable
- * 任务编号: P14 批 2 I-3 第 7 批（拆分原 sales-returns/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 sales-returns/index.vue）
  * 提供退货单列表查询、表单管理、销售订单/客户/产品加载、CRUD 等核心方法
  * 审批流程由 useSrProc 提供
  * 行为完全保持一致（仅结构重构）
@@ -28,8 +28,8 @@ import { getCustomerList } from '@/api/customer';
 import { getProductList } from '@/api/product';
 import logger, { logAuxLoadFailure } from '@/utils/logger';
 
-// v11 批次 163 P2-1 修复：定义具体类型替代 any
-// v11 批次 174 P2-1 修复：导出接口供 ReturnEditDialog 使用
+//   P2-1 修复：定义具体类型替代 any
+//   P2-1 修复：导出接口供 ReturnEditDialog 使用
 export interface SalesOrderOption {
   id: number;
   order_no: string;
@@ -92,7 +92,7 @@ export function useSr() {
   // 列表 loading
   const loading = ref(false);
 
-  // v11 批次 163 P2-1 修复：any[] 改为具体类型 SalesReturn[]
+  //   P2-1 修复：any[] 改为具体类型 SalesReturn[]
   const returnList = ref<SalesReturn[]>([]);
 
   // 分页总数（来自后端 PaginatedResponse.total）
@@ -154,7 +154,7 @@ export function useSr() {
         `[sales-return] 列表加载成功 page=${queryParams.page} 返回 ${res.data.items.length} 行 / 共 ${res.data.total} 行`
       );
     } catch (error: unknown) {
-      // v11 批次 163 P2-1 修复：catch (error: any) 改为 unknown + 类型守卫
+      //   P2-1 修复：catch (error: any) 改为 unknown + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
       logAuxLoadFailure('[sales-return] 列表加载失败', error);
       ElMessage.error(errMsg || msg.translate('loadReturnListFailed'));

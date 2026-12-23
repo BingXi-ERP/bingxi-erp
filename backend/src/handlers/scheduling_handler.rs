@@ -389,7 +389,7 @@ pub async fn adjust_schedule_task(
 
     // 返回前端期望的 ScheduleTask 形态（id/order_no/start_time/end_time）
     let format_date = |d: chrono::NaiveDate| -> String {
-        // P3 维度 3 修复（批次 87）：消除 expect panic，常量 (0,0,0) 必然合法，用 unwrap_or_default 兜底
+        // P3 维度 3 修复（）：消除 expect panic，常量 (0,0,0) 必然合法，用 unwrap_or_default 兜底
         // CI 修复：用 unwrap_or_default 替代 unwrap_or_else(T::default)（clippy::unwrap_or_default 建议）
         let time = chrono::NaiveTime::from_hms_opt(0, 0, 0).unwrap_or_default();
         chrono::NaiveDateTime::new(d, time).and_utc().to_rfc3339()
@@ -424,7 +424,7 @@ pub async fn list_scheduled_orders(
         end_date: None,
         date_from: query.date_from,
         date_to: query.date_to,
-        page: query.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+        page: query.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
         page_size: query.page_size.unwrap_or(20).clamp(1, 100),
     };
 
@@ -450,7 +450,7 @@ pub async fn list_scheduled_orders(
     Ok(Json(ApiResponse::success_paginated(
         response,
         total,
-        query.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+        query.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
         query.page_size.unwrap_or(20).clamp(1, 100),
     )))
 }

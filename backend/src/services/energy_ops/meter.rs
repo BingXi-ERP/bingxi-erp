@@ -1,6 +1,6 @@
 //! 能源计量设备 Service
 //!
-//! 批次 488 D10-2a 拆分：从原 `energy_service.rs` 迁移 EnergyMeterService + 3 个 DTOs。
+//!  D10-2a 拆分：从原 `energy_service.rs` 迁移 EnergyMeterService + 3 个 DTOs。
 
 use rust_decimal::Decimal;
 use sea_orm::DatabaseConnection;
@@ -96,10 +96,10 @@ impl EnergyMeterService {
         }
 
         // 设备编号取号与 INSERT 同事务：energy_meter.meter_no NOT NULL 无 UNIQUE
-        //（migration/src/domain/v15/mod.rs:2843），旧手写
+        //（migration/src/domain/v15/mod.rs），旧手写
         // "EM-{14位时间戳}-{3位随机}" 同秒并发碰撞概率非零；改为按
         // ENERGY_METER_NO_PREFIX 经生成器在事务内取号（pg_advisory_xact_lock
-        // 持有到提交，参照 services/quotation_ops/lifecycle.rs:54）。
+        // 持有到提交，参照 services/quotation_ops/lifecycle.rs）。
         let txn = (*self.db).begin().await?;
         let meter_no = DocumentNumberGenerator::generate_no_with_txn(
             &txn,

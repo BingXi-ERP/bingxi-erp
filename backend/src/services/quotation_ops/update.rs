@@ -25,7 +25,7 @@ use std::collections::HashMap;
 
 impl QuotationService {
     /// 更新报价单（仅 draft / rejected 状态可更新）
-    /// 批次 85 v2：状态门+重算移入 txn+lock_exclusive 防 TOCTOU；批次 94 用 update_with_audit 记审计
+    ///  v2：状态门+重算移入 txn+lock_exclusive 防 TOCTOU； 用 update_with_audit 记审计
     pub async fn update(
         &self,
         id: i64,
@@ -139,7 +139,7 @@ impl QuotationService {
         }
     }
 
-    /// 校验并应用 price_terms 更新（批次 111 P1-2：更新时同样校验贸易术语合法性）
+    /// 校验并应用 price_terms 更新（ P1-2：更新时同样校验贸易术语合法性）
     pub(crate) fn apply_price_terms_update(
         active: &mut QuotationActive,
         price_terms: &Option<String>,

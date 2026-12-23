@@ -63,12 +63,12 @@ export interface FixedAssetCreateRequest {
   location?: string;
   /**
    * 后端 CreateAssetRequestDto.original_value 为 Option<rust_decimal>
-   * （handlers/fixed_asset_handler.rs:60）；rust_decimal 未启 serde-floats
+   * （handlers/fixed_asset_handler.rs）；rust_decimal 未启 serde-floats
    * （backend/Cargo.toml:60），JSON 浮点字面量在反序列化层即被拒绝，
    * 金额以两位小数十进制字符串下发。
    */
   original_value: string;
-  /** 后端 useful_life 为 Option<i32>（handlers/fixed_asset_handler.rs:61，单位为年），JSON number */
+  /** 后端 useful_life 为 Option<i32>（handlers/fixed_asset_handler.rs，单位为年），JSON number */
   useful_life: number;
   depreciation_method: string;
   purchase_date: string;
@@ -131,7 +131,7 @@ export interface DisposalRequest {
   disposal_type: string;
   /**
    * 后端 DisposalRequestDto.disposal_value 为 rust_decimal 非 Option
-   * （handlers/fixed_asset_handler.rs:81）；serde-floats 未启用（backend/Cargo.toml:60），
+   * （handlers/fixed_asset_handler.rs）；serde-floats 未启用（backend/Cargo.toml:60），
    * 浮点字面量反序列化即拒，处置金额以两位小数十进制字符串下发。
    */
   disposal_value: string;

@@ -8,9 +8,9 @@
 //! 本锁钉住补齐后的语义：
 //! 1. 四个键进入真实 WHERE（purchase_receipt_ops/query.rs），且 `total` 与 items
 //!    同源于**已过滤**查询（paginate_with_total 对同一 paginator 取数+计数，
-//!    utils/pagination.rs:20-21），封死「items 过滤了、total 没过滤」第二形态；
-//! 2. keyword 覆盖列 = `purchase_receipt.receipt_no`（models/purchase_receipt.rs:26）
-//!    与 `purchase_receipt_item.material_name`（models/purchase_receipt_item.rs:18，
+//!    utils/pagination.rs），封死「items 过滤了、total 没过滤」第二形态；
+//! 2. keyword 覆盖列 = `purchase_receipt.receipt_no`（models/purchase_receipt.rs）
+//!    与 `purchase_receipt_item.material_name`（models/purchase_receipt_item.rs，
 //!    入库明细自带物料名快照列，不 join products——本单明细即"产品名"权威来源）；
 //!    明细为主表一对多，用 EXISTS 相关子查询匹配，禁止 LEFT JOIN 行倍增污染 total；
 //! 3. 日期区间含首尾（receipt_date 为 DATE 列非时间戳，gte/lte 天然含两端日）；
@@ -447,7 +447,7 @@ async fn empty_and_blank_filters_deserialize_to_none() {
     // 页面未填写的筛选项以 ?keyword=&receipt_date_from= 形态提交 → None
     // （依据 utils/query_params.rs 头注裁定：缺失键与空串在边界收敛为同一语义）。
     // 注：warehouse_id 等数值键的空串剔除由全局中间件
-    // normalize_empty_query_params（bootstrap/middleware_bootstrap.rs:135/359）负责，
+    // normalize_empty_query_params（bootstrap/middleware_bootstrap.rs/359）负责，
     // 探针 Router 不含该层，故此处只锁字段级 empty_str_as_none 的三个字符串键。
     assert_eq!(
         probe("/q?keyword=&receipt_date_from=&receipt_date_to=").await,
@@ -620,7 +620,7 @@ async fn live_postgres_keyword_case_sensitivity_and_inclusive_range() {
     assert_eq!(rows.len(), 2);
 
     // PG 专有：LIKE 大小写敏感——小写变体不得命中大写单号（sqlite 上此断言不成立，
-    // 故只能在活库锁；钉住与采购订单列表（crud.rs:695-702）同一 LIKE 口径，
+    // 故只能在活库锁；钉住与采购订单列表（crud.rs）同一 LIKE 口径，
     // 未来若全域改 ILIKE 需一并评估此锁）
     let (rows, t) = svc
         .list_receipts(

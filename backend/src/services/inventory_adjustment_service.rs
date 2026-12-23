@@ -3,12 +3,12 @@ use crate::models::{
     inventory_adjustment, inventory_adjustment_item, inventory_stock, user, warehouse,
 };
 use crate::services::event_bus::{BusinessEvent, EVENT_BUS};
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
-// 批次 260 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
@@ -260,7 +260,7 @@ impl InventoryAdjustmentService {
     }
 
     /// 创建库存调整单（带事务）
-    /// D08 Tier 4 子批次2：拆分为 ≤50 行主函数 + 3 个 helper（build_adjustment_active_model / fetch_stocks_map / create_adjustment_items）
+    /// D08 Tier 4 子：拆分为 ≤50 行主函数 + 3 个 helper（build_adjustment_active_model / fetch_stocks_map / create_adjustment_items）
     pub async fn create_adjustment(
         &self,
         request: CreateAdjustmentRequest,
@@ -380,7 +380,7 @@ impl InventoryAdjustmentService {
         // 开启事务
         let txn = (*self.db).begin().await?;
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原状态门查询未加行锁，并发审核可能双写状态。
         let adjustment_model = inventory_adjustment::Entity::find_by_id(adjustment_id)
             .lock_exclusive()
@@ -409,7 +409,7 @@ impl InventoryAdjustmentService {
                 &txn,
                 "auto_audit",
                 adjustment,
-                // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 approved_by
+                // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 approved_by
                 Some(approved_by),
             )
             .await?;
@@ -448,7 +448,7 @@ impl InventoryAdjustmentService {
     }
 
     /// 乐观锁更新库存 + 构建事件列表
-    /// D08 Tier 4 子批次2：拆分为 ≤50 行主函数 + 3 个 helper（fetch_stocks_for_adjustment / apply_single_stock_update / build_adjustment_event）
+    /// D08 Tier 4 子：拆分为 ≤50 行主函数 + 3 个 helper（fetch_stocks_for_adjustment / apply_single_stock_update / build_adjustment_event）
     async fn apply_stock_updates_for_adjustment(
         txn: &sea_orm::DatabaseTransaction,
         items: Vec<inventory_adjustment_item::Model>,
@@ -593,7 +593,7 @@ impl InventoryAdjustmentService {
         &self,
         adjustment_id: i32,
     ) -> Result<inventory_adjustment::Model, AppError> {
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原状态门查询用 &*self.db 裸查询无行锁，且 update 也用裸连接，无事务保护。
         // 改为在事务内用 find_by_id(id).lock_exclusive() 串行化并发状态变更，update 一并纳入事务。
         let txn = (*self.db).begin().await?;
@@ -645,7 +645,7 @@ impl InventoryAdjustmentService {
             )
             .join(JoinType::LeftJoin, created_by_rel);
 
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // inventory_adjustment 表无 department_id，Dept 退化为 Self，使用 created_by（Option<i32>）。
         if let Some(ctx) = data_scope {
             query = apply_data_scope(
@@ -662,7 +662,7 @@ impl InventoryAdjustmentService {
             query = query.filter(inventory_adjustment::Column::Status.eq(s));
         }
 
-        // 批次 260 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(inventory_adjustment::Column::CreatedAt, Order::Desc)
             .into_model::<AdjustmentListRow>()
@@ -743,7 +743,7 @@ impl InventoryAdjustmentService {
             ));
         }
 
-        // P1-11 修复（批次 79 v1 复审）：状态门 + update 移入单一事务，加 lock_exclusive 串行化
+        // P1-11 修复（ v1 复审）：状态门 + update 移入单一事务，加 lock_exclusive 串行化
         // 原实现状态门查询在 self.db 上、update 也在 self.db 上，无事务边界，
         // 并发场景下可能在状态检查通过后、update 前发生状态变更，导致已审批/已驳回单被篡改。
         let txn = (*self.db).begin().await?;
@@ -799,7 +799,7 @@ impl InventoryAdjustmentService {
         adjustment_id: i32,
         user_id: i32,
     ) -> Result<(), AppError> {
-        // P1-12 修复（批次 79 v1 复审）：状态门移入单一事务，加 lock_exclusive 串行化
+        // P1-12 修复（ v1 复审）：状态门移入单一事务，加 lock_exclusive 串行化
         // 原实现状态门查询在 self.db 上、delete 在 txn 上，
         // 并发场景下可能在状态检查通过后、delete 前发生状态变更，导致已审批/已驳回单被误删。
         let txn = (*self.db).begin().await?;
@@ -825,7 +825,7 @@ impl InventoryAdjustmentService {
             .await?;
 
         // 再删除主表（P0 8-3 修复：补审计日志）
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             inventory_adjustment::Entity,
             _,
@@ -854,7 +854,7 @@ impl InventoryAdjustmentService {
         adjustment_id: i32,
     ) -> Result<Vec<inventory_adjustment_item::Model>, AppError> {
         // 确认主单存在
-        // 批次 113 P1-8：移除 `let _ =` 显式丢弃，直接表达式语句校验存在性
+        //  P1-8：移除 `let _ =` 显式丢弃，直接表达式语句校验存在性
         self.get_adjustment(adjustment_id, None).await?;
 
         let items = inventory_adjustment_item::Entity::find()

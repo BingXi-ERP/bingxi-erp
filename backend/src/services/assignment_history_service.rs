@@ -39,7 +39,7 @@ pub struct AssignmentHistoryQuery {
     pub lead_id: Option<i32>,
     pub user_id: Option<i32>,
     pub action: Option<String>,
-    // v11 批次 149 P2-A：接入 date_from/date_to filter（list 方法中按 created_at 范围筛选）
+    //   P2-A：接入 date_from/date_to filter（list 方法中按 created_at 范围筛选）
     pub date_from: Option<String>,
     pub date_to: Option<String>,
     pub page: Option<u64>,
@@ -87,7 +87,7 @@ impl AssignmentHistoryService {
     }
 
     /// 在指定事务内创建分配历史记录
-    /// v10 P1 批次 140 新增：供 `CrmAssignService::auto_assign_leads` / `transfer_lead`；在事务内写入历史记录，确保线索更新与历史记录的原子性。
+    ///  P1  新增：供 `CrmAssignService::auto_assign_leads` / `transfer_lead`；在事务内写入历史记录，确保线索更新与历史记录的原子性。
     pub async fn create_with_txn<C>(
         &self,
         txn: &C,
@@ -127,7 +127,7 @@ impl AssignmentHistoryService {
         data_scope: Option<&DataScopeContext>,
     ) -> Result<(Vec<AssignmentHistoryModel>, u64), AppError> {
         let page = query.page.unwrap_or(1);
-        let page_size = query.page_size.unwrap_or(20).clamp(1, 100); // v10 P1-1 修复：page_size clamp(1,100) 防 DoS
+        let page_size = query.page_size.unwrap_or(20).clamp(1, 100); //  P1-1 修复：page_size clamp(1,100) 防 DoS
 
         let mut select = AssignmentHistoryEntity::find();
 
@@ -191,7 +191,7 @@ impl AssignmentHistoryService {
             select = select.filter(crate::models::assignment_history::Column::Action.eq(action));
         }
 
-        // v11 批次 149 P2-A：接入 date_from/date_to filter，按 created_at 范围筛选
+        //   P2-A：接入 date_from/date_to filter，按 created_at 范围筛选
         // 字段类型为 Option<String>，前端通常传 "yyyy-MM-dd" 格式；解析失败静默忽略
         if let Some(date_from) = &query.date_from {
             if let Ok(date) = chrono::NaiveDate::parse_from_str(date_from, "%Y-%m-%d") {

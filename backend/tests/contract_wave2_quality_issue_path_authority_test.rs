@@ -1,7 +1,7 @@
 //! 质检上报端点归属权威契约锁（售后先例同构缺陷，本波修复）
 //!
 //! 锁定的 file:line 契约（修复后形态）：
-//! - `backend/src/models/quality_issue_dto.rs::ReportQualityIssueDto`
+//! - `backend/models/src/quality_issue_dto.rs::ReportQualityIssueDto`
 //!   `custom_order_id` 已从请求体契约移除（修复前为非 Option 必填、无 serde
 //!   default，前端不发该键必在反序列化层 missing field —— 上报 100% 失败）
 //! - `backend/src/handlers/custom_order_handler.rs::report_quality_issue`
@@ -349,7 +349,7 @@ fn source_scan_quality_err_displayable_mapping() {
 /// report_issue 必须以独立参数取归属并 Set(custom_order_id)
 #[test]
 fn source_scan_dto_and_service_signature() {
-    let dto_src = include_str!("../src/models/quality_issue_dto.rs");
+    let dto_src = include_str!("../models/src/quality_issue_dto.rs");
     let dto = extract_block(dto_src, "pub struct ReportQualityIssueDto");
     assert!(
         !dto.contains("custom_order_id"),

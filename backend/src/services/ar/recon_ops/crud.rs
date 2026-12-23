@@ -4,7 +4,7 @@
 //! 职责：对账单的基本增删改查与明细查询。
 //! 本模块扩展 `ArReconciliationService` 的 CRUD 公开方法。
 //!
-//! 批次 108 P1-6 修复：update 等方法已通过 /ar-reconciliations 路由接入业务
+//!  P1-6 修复：update 等方法已通过 /ar-reconciliations 路由接入业务
 //! （ar_reconciliation_handler.rs + routes/finance.rs），移除 dead_code 标注。
 
 use chrono::Utc;
@@ -61,7 +61,7 @@ impl ArReconciliationService {
             created_by: Set(req.created_by),
             created_at: Set(Utc::now()),
             updated_at: Set(Utc::now()),
-            // 批次 109 P1-1：接入 notes 持久化（原 DTO 有字段但未写入 DB）
+            //  P1-1：接入 notes 持久化（原 DTO 有字段但未写入 DB）
             notes: Set(req.notes),
         };
 
@@ -126,7 +126,7 @@ impl ArReconciliationService {
                 select.filter(crate::models::ar_reconciliation::Column::CustomerId.eq(customer_id));
         }
 
-        // 批次 109 P3：按对账单日期范围过滤（原 ListResultsQuery.start_date/end_date 未使用）
+        //  P3：按对账单日期范围过滤（原 ListResultsQuery.start_date/end_date 未使用）
         if let Some(start_date) = query.start_date {
             select = select.filter(
                 crate::models::ar_reconciliation::Column::ReconciliationDate.gte(start_date),
@@ -155,7 +155,7 @@ impl ArReconciliationService {
         req: UpdateReconciliationRequest,
         user_id: i32,
     ) -> Result<ReconciliationModel, AppError> {
-        // P1 3-1 修复（批次 61）：状态机 lock_exclusive 补全，串行化并发更新
+        // P1 3-1 修复（）：状态机 lock_exclusive 补全，串行化并发更新
         // 原实现无 txn 无 lock，并发更新会导致 closing_balance 计算基于过期数据。
         let txn = (*self.db).begin().await?;
 
@@ -183,7 +183,7 @@ impl ArReconciliationService {
         if let Some(total_collections) = req.total_collections {
             active_model.total_collections = Set(total_collections);
         }
-        // 批次 109 P1-1：接入 notes 持久化（原 DTO 有字段但未写入 DB）
+        //  P1-1：接入 notes 持久化（原 DTO 有字段但未写入 DB）
         if let Some(notes) = req.notes {
             active_model.notes = Set(Some(notes));
         }
@@ -199,7 +199,7 @@ impl ArReconciliationService {
 
         active_model.updated_at = Set(Utc::now());
 
-        // 批次 92 P3-9：user_id 从 handler AuthContext 注入
+        //  P3-9：user_id 从 handler AuthContext 注入
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",

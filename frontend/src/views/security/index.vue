@@ -1,8 +1,8 @@
 <!--
   security/index.vue - 登录安全（拆分重构版）
-  任务编号: P14 批 2 I-3 第 6 批
+  任务编号: P14 批 2 I-3 
   拆分：547 行 → ~100 行 + 4 子组件 + 2 composable + 1 工具
-  批次 282：SecurityLogTable 接入 useTableApi（v-model:page/page-size + @fetch + @update:queryParams）
+  ：SecurityLogTable 接入 useTableApi（v-model:page/page-size + @fetch + @update:queryParams）
   批次 D05 B4：接入 useI18n
 -->
 <template>
@@ -66,7 +66,7 @@ const { t } = useI18n({ useScope: 'global' });
 const sec = useSec();
 const secProc = useSecProc();
 
-// 批次 282：移除 getLoginLogs（useTableApi setup 自动加载），保留其他 3 个非分页 fetch
+// ：移除 getLoginLogs（useTableApi setup 自动加载），保留其他 3 个非分页 fetch
 onMounted(() => {
   sec.getStats();
   sec.getLockedAccounts();

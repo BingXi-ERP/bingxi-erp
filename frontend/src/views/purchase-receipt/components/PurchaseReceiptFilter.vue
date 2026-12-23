@@ -1,7 +1,7 @@
 <!--
   PurchaseReceiptFilter.vue - 采购入库过滤栏
-  拆分自 purchaseReceipt/index.vue（P14 批 2 I-3 第 4 批）
-  批次 285：接入 useTableApi 模式（localQuery + handleSearch/handleReset）
+  拆分自 purchaseReceipt/index.vue（P14 批 2 I-3 ）
+  ：接入 useTableApi 模式（localQuery + handleSearch/handleReset）
 -->
 <template>
   <div class="filter-container">
@@ -90,7 +90,7 @@ interface StatusOptItem {
 }
 
 /**
- * 采购入库过滤栏组件（批次 285：localQuery + handleSearch/handleReset 模式）
+ * 采购入库过滤栏组件（：localQuery + handleSearch/handleReset 模式）
  */
 const props = defineProps<{
   // 查询参数（由父组件管理，子组件通过 emit('update:queryParams') 回写）

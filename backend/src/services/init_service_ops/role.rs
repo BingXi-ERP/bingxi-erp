@@ -11,7 +11,7 @@ use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, Set};
 
 impl InitService {
     pub(crate) async fn create_default_roles(&self) -> Result<role::Model, InitError> {
-        // 批次 24 v6 P0-1 修复：使用 ADMIN_ROLE_CODE 常量替代硬编码 "admin"，
+        //  v6 P0-1 修复：使用 ADMIN_ROLE_CODE 常量替代硬编码 "admin"，
         // 与 admin_checker.rs 保持单一真相源，避免角色编码变更时多处不同步。
         let admin_role = match self.find_existing_admin_role().await? {
             Some(existing) => existing,
@@ -20,7 +20,7 @@ impl InitService {
 
         // E6 的上游断链就在这里：旧写法"admin 已存在即整体早退"，业务角色
         // 一条都不建。迁移 m0001 只种 admin/manager/operator 三行
-        // （`migration/src/domain/system/m0001_initial_schema.rs:609-612`），而 CI/e2e 库
+        // （`migration/src/domain/system/m0001_initial_schema.rs`），而 CI/e2e 库
         // 恰好处于"admin 已存在"的状态（实证：`ci4675/rs/rs14/playwright-output.txt:257`
         // "[globalSetup] 后端现有角色 3 个"），于是 `permission.rs` 矩阵里 34 个角色码在
         // roles 表解析不到、其业务授权一条都写不进去 ⇒ production_manager 读生产工单 403、
@@ -57,7 +57,7 @@ impl InitService {
             description: Set(Some("系统管理员".to_string())),
             permissions: Set(Some("[\"*\"]".to_string())),
             is_system: Set(true),
-            // V15 P0-S01：admin 角色数据范围为 all（全部数据）
+            // V15 ：admin 角色数据范围为 all（全部数据）
             data_scope: Set("all".to_string()),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -104,7 +104,7 @@ impl InitService {
                 "[\"user:view\", \"product:*\", \"inventory:read\", \"inventory:create\", \"inventory:update\", \"sales:read\", \"sales:create\", \"sales:update\"]".to_string(),
             )),
             is_system: Set(true),
-            // V15 P0-S01：manager 角色数据范围为 dept（本部门数据）
+            // V15 ：manager 角色数据范围为 dept（本部门数据）
             data_scope: Set("dept".to_string()),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -121,7 +121,7 @@ impl InitService {
                 "[\"product:view\", \"inventory:view\", \"sales:view\"]".to_string(),
             )),
             is_system: Set(true),
-            // V15 P0-S01：operator 角色数据范围为 self（仅本人数据）
+            // V15 ：operator 角色数据范围为 self（仅本人数据）
             data_scope: Set("self".to_string()),
             created_at: Set(chrono::Utc::now()),
             updated_at: Set(chrono::Utc::now()),
@@ -129,9 +129,9 @@ impl InitService {
     }
 
     fn build_business_roles() -> Vec<role::ActiveModel> {
-        // V15 P0-S04：补齐业务角色（仅创建角色记录，权限在 create_default_role_permissions 中配置）
+        // V15 ：补齐业务角色（仅创建角色记录，权限在 create_default_role_permissions 中配置）
         // 覆盖面料行业 ERP 全业务场景：管理/销售/采购/库存/生产/质量/财务/CRM/物流/人力/安全/IT
-        // V15 P0-S01：每个角色配置 data_scope（all/dept/self）
+        // V15 ：每个角色配置 data_scope（all/dept/self）
         // 元组第四项为 data_scope：all（管理层）/ dept（经理）/ self（执行角色）
         let now = chrono::Utc::now();
         let mut roles = Self::build_front_business_roles(now);
@@ -277,7 +277,7 @@ impl InitService {
             description: Set(Some(desc.to_string())),
             permissions: Set(None),
             is_system: Set(true),
-            // V15 P0-S01：配置数据范围（all/dept/self）
+            // V15 ：配置数据范围（all/dept/self）
             data_scope: Set(scope.to_string()),
             created_at: Set(now),
             updated_at: Set(now),

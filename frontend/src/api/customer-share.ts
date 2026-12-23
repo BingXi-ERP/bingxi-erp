@@ -37,7 +37,7 @@ export function listSignedContracts() {
  * POST /customer-shares 请求体，对齐后端 services/crm/customer_team_share_service.rs::ShareCustomerRequest
  * （Deserialize 无 rename_all）：customer_id/shared_to_user_id 非 Option 必填；
  * permission 为 Option<String>，缺省后端默认 view，且服务层 validate_share_permission_type
- * （customer_team_share_service.rs:677-687）强校验词表 **view/edit/full**——
+ * （customer_team_share_service.rs）强校验词表 **view/edit/full**——
  * 前端旧键名 target_user_id 与旧取值 read/write 均不在后端契约内（read/write 必 422）。
  */
 export interface CreateCustomerShareInput {

@@ -17,7 +17,7 @@ use crate::constants::customer_tier;
 use crate::models::color_price_dto::{
     CreateColorPriceDto, ListColorPricesQuery, UpdateColorPriceDto,
 };
-// 批次 158 v11 真实接入：审批状态常量替代字符串字面量
+//   真实接入：审批状态常量替代字符串字面量
 use crate::models::product_color_price::{
     self, ActiveModel as ColorPriceActive, Entity as ColorPriceEntity,
 };
@@ -37,7 +37,7 @@ pub enum CrudError {
     Validation(String),
     #[error("数据库错误: {0}")]
     Database(#[from] sea_orm::DbErr),
-    /// 批次 263：接入 paginate_with_total（返回 AppError）所需的错误转换
+    /// ：接入 paginate_with_total（返回 AppError）所需的错误转换
     #[error("应用错误: {0}")]
     App(#[from] AppError),
 }

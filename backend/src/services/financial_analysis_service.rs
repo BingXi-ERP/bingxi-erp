@@ -1,6 +1,6 @@
 use crate::models::financial_analysis;
 use crate::models::financial_analysis_result;
-// 批次 211 P2-5 修复（v12 复审）：硬编码 "active" 替换为 master_data 常量
+//  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::utils::error::AppError;
 use chrono::{NaiveDate, Utc};
@@ -204,7 +204,7 @@ impl FinancialAnalysisService {
 
         let indicators = query
             .order_by(financial_analysis::Column::Id, Order::Desc)
-            // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+            //  P2-A 修复（v5 复审）：page clamp 防 DoS
             .offset((params.page.clamp(1, 1000).saturating_sub(1) * params.page_size) as u64)
             .limit(params.page_size as u64)
             .all(&*self.db)
@@ -496,7 +496,7 @@ impl FinancialAnalysisService {
             .filter(account_balance::Column::Period.eq(period))
             .all(&*self.db)
             .await?;
-        // P3 维度 6 修复（批次 87）：补 LIMIT 兜底防止全表加载
+        // P3 维度 6 修复（）：补 LIMIT 兜底防止全表加载
         let subjects = account_subject::Entity::find()
             .limit(10_000)
             .all(&*self.db)

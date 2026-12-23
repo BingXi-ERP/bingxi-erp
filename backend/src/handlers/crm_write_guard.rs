@@ -16,7 +16,7 @@
 //!
 //! ## 归属列（owner）的取列口径（调用方必须遵守）
 //! `resource_owner_id` 由调用方按**该表在 DB 层的 RLS 归属列**传入，权威原文见
-//! `migration/src/domain/rls_dept/mod.rs:74`：
+//! `migration/src/domain/rls_dept/mod.rs`：
 //! - `customers` / `crm_lead` / `crm_opportunity` → **`owner_id`**（0 = 未分配/公海）；
 //! - `suppliers` / `sales_orders` → `created_by`。
 //!

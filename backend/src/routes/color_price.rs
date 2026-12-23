@@ -2,11 +2,11 @@
 //!
 //! 16 端点：色号价格 CRUD + 批量调价 + 审批 + 历史 + 计算 + 阶梯价 + 客户专属价 + 季节规则
 //! 创建时间: 2026-06-18
-//! 关联 spec: docs/superpowers/specs/2026-06-16-color-price-extension-design.md §4.1
+//! 关联 spec: .1
 
 use axum::{
     Router,
-    // 批次 357 v13 复审 baseline 清零：移除 unused import put
+    //   复审 baseline 清零：移除 unused import put
     routing::{delete, get, post},
 };
 

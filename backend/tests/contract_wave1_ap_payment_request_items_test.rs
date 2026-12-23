@@ -1,15 +1,15 @@
 //! AP 付款申请 items 可选 + submit 门控锁（本波契约：items 不再必填、无明细不可提交）
 //!
 //! 锁定的 file:line 契约：
-//! - `backend/src/services/ap_payment_request_service.rs:597-656`
+//! - `backend/src/services/ap_payment_request_service.rs`
 //!   （CreateApPaymentRequest.items：`Option<Vec<..>> + #[serde(default)]`，缺键/null 均解码通过）
-//! - `backend/src/services/ap_payment_request_service.rs:62-98`
+//! - `backend/src/services/ap_payment_request_service.rs`
 //!   （create：items 缺省按空明细建 DRAFT 主表、金额取表头，不伪造 invoice_id NOT NULL 外键脏明细）
-//! - `backend/src/services/ap_payment_request_service.rs:308-361`（submit 门控：
+//! - `backend/src/services/ap_payment_request_service.rs`（submit 门控：
 //!   L330-338 无明细分支 `AppError::business_displayable("付款申请没有明细，不可提交")`
 //!   ——公开拒绝文案外显（用户已定口径）；
 //!   L323-328 非 DRAFT 拒提交；状态词表值来自 common::STATUS_DRAFT / ap_payment_request::APPROVAL_APPROVING）
-//! - `backend/src/handlers/ap_payment_request_handler.rs:159-186`（create_request：
+//! - `backend/src/handlers/ap_payment_request_handler.rs`（create_request：
 //!   validate 先行、service 错误 `?` 传播）
 //!
 //! 覆盖策略：

@@ -1,7 +1,7 @@
 //! 审计日志增强迁移
 //!
 //! 创建时间: 2026-06-18
-//! 关联计划: 2026-06-18-p13-batch1-comprehensive-plan.md §2.1
+//! 关联计划: .1
 //!
 //! 在 main 已有的 audit_logs 表（m0001 创建）基础上，
 //! 增量添加 operation_type / severity / request_id / before_snapshot / after_snapshot 五列，
@@ -17,7 +17,7 @@ impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let sql = r#"-- 审计日志增强迁移（P13 批 1 P3-2）
 -- 创建时间: 2026-06-18
--- 关联计划: 2026-06-18-p13-batch1-comprehensive-plan.md §2.1
+-- 关联计划: .1
 --
 -- 在 main 已有的 audit_logs 表（m0001 创建，12 字段）基础上，
 -- 增量添加操作类型/严重级别/请求追踪/差异快照等新列。

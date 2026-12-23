@@ -6,7 +6,7 @@ mod constants; // BE-C: 全局常量（lib crate bingxi_backend::constants 的�
 mod docs;
 mod handlers;
 mod middleware;
-mod models;
+pub use bingxi_backend::models;
 mod observability;
 mod routes;
 mod search; // P9-8 Elasticsearch 集成（lib crate bingxi_backend::search 的镜像引用）
@@ -24,7 +24,7 @@ use crate::bootstrap::service_bootstrap::BootstrapShutdownHandles;
 use crate::config::settings::AppSettings;
 
 /// 优雅停机信号监听（Ctrl+C / SIGTERM）。
-/// 批次 114 P1-5：signal handler 安装失败改为优雅退出，避免 spawn 任务内 panic 影响 runtime。
+///  P1-5：signal handler 安装失败改为优雅退出，避免 spawn 任务内 panic 影响 runtime。
 async fn shutdown_signal() {
     let ctrl_c = async {
         if let Err(e) = tokio::signal::ctrl_c().await {

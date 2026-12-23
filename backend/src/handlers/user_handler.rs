@@ -12,8 +12,8 @@ use crate::utils::audit::{self, SecurityEvent};
 use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
 use crate::utils::password_validator::validate_password;
-// 批次 103 P0-3 修复：接入 PasswordPolicyService 的 is_common_password / contains_username_fragment / strength_feedback_zh
-// 批次 158 v11 真实接入：build_password_blacklist 用于批量黑名单校验
+//  P0-3 修复：接入 PasswordPolicyService 的 is_common_password / contains_username_fragment / strength_feedback_zh
+//   真实接入：build_password_blacklist 用于批量黑名单校验
 use crate::services::auth::password_policy_service::{
     build_password_blacklist, contains_username_fragment, is_common_password, strength_feedback_zh,
 };
@@ -48,14 +48,14 @@ async fn require_admin_role(state: &AppState, auth: &AuthContext) -> Result<(), 
 
 fn validate_password_strength(password: &str) -> Result<(), ValidationError> {
     let mut result = validate_password(password);
-    // 批次 103 P0-3 修复：接入 PasswordPolicyService 的常见密码黑名单检查
+    //  P0-3 修复：接入 PasswordPolicyService 的常见密码黑名单检查
     if is_common_password(password) {
         result.is_valid = false;
         result
             .errors
             .push("密码不能是常见弱密码（如 password/123456/qwerty 等）".to_string());
     }
-    // 批次 158 v11 真实接入：build_password_blacklist 批量黑名单校验
+    //   真实接入：build_password_blacklist 批量黑名单校验
     // 与 is_common_password 互补：is_common_password 用子串匹配（宽松），
     // build_password_blacklist 用精确匹配（严格），双重防护
     let blacklist = build_password_blacklist();
@@ -68,7 +68,7 @@ fn validate_password_strength(password: &str) -> Result<(), ValidationError> {
     if result.is_valid {
         Ok(())
     } else {
-        // 批次 103 P0-3 修复：使用 strength_feedback_zh 生成中文反馈
+        //  P0-3 修复：使用 strength_feedback_zh 生成中文反馈
         let msg = strength_feedback_zh(&result);
         let mut err = ValidationError::new("password_strength");
         err.message = Some(std::borrow::Cow::Owned(msg));
@@ -234,7 +234,7 @@ pub async fn get_user(
     auth: AuthContext,
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<UserResponse>>, AppError> {
-    // 安全漏洞 #3 修复：非 admin 角色只能查自己
+    // 安全漏洞  修复：非 admin 角色只能查自己
     // 缺角色时直接拒绝（避免 role_id=0 误匹配"超级管理员"角色）
     let role_id = auth
         .role_id
@@ -391,7 +391,7 @@ pub async fn create_user(
 
     let user_service = UserService::new(state.db.clone());
 
-    // v14 P0-1 修复：使用 spawn_blocking 包装 Argon2id 哈希计算，避免阻塞 tokio worker
+    //  P0-1 修复：使用 spawn_blocking 包装 Argon2id 哈希计算，避免阻塞 tokio worker
     // AuthError 有保语义的 From<AuthError> for AppError 映射（哈希系统故障→internal），
     // 不得重包丢原因
     let password_hash = AuthService::hash_password_async(payload.password.clone()).await?;
@@ -690,7 +690,7 @@ pub async fn delete_user(
     let event = build_delete_audit_event(&auth, &existing_user, id, before_snapshot);
     let svc = Arc::new(AuditLogService::new(state.db.clone()));
     svc.record_async(event, audit_ctx.map(|e| e.0));
-    // v11 批次 156 P2-D：双写 log_security_event（结构化告警，与 AuditLogService 落库互补）
+    //   P2-D：双写 log_security_event（结构化告警，与 AuditLogService 落库互补）
     log_user_deleted_security_event(&auth, &existing_user, id).await;
     Ok(Json(ApiResponse::success(DeleteUserResponse {
         success: true,
@@ -790,7 +790,7 @@ fn build_delete_audit_event(
     }
 }
 
-/// v11 批次 156 P2-D：双写 log_security_event（结构化告警，与 AuditLogService 落库互补）。
+///   P2-D：双写 log_security_event（结构化告警，与 AuditLogService 落库互补）。
 async fn log_user_deleted_security_event(auth: &AuthContext, existing_user: &user::Model, id: i32) {
     audit::log_security_event(
         audit::SecurityEvent::UserDeleted,

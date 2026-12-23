@@ -126,7 +126,7 @@ fn test_ztpp_jdclztksc() {
 
 /// test_cwxx_sdsbbhztzyzwsm（复现 lock_reservation 中非 PENDING 状态的错误消息构造：消息应包含实际状态值与"只有待处理状态的预留可以锁定"中文说明。）
 ///
-/// 装配点对齐 `services/inventory_reservation_service.rs:68-75`：状态门拒绝用
+/// 装配点对齐 `services/inventory_reservation_service.rs`：状态门拒绝用
 /// `AppError::business_displayable`（族=BUSINESS_ERROR，出参 message **外显**真实拒绝原因，
 /// 不是脱敏常量），与本仓 `contract_wave2_reservation_error_mapping_test.rs` 的钉法一致。
 #[test]
@@ -150,7 +150,7 @@ fn test_cwxx_sdsbbhztzyzwsm() {
 
 /// test_cwxx_sfsbbhztzyzwsm（复现 release_reservation 中非 LOCKED/PENDING 状态的错误消息构造：消息应包含实际状态值与"只有已锁定或待处理状态的预留可以释放"中文说明。）
 ///
-/// 装配点对齐 `services/inventory_reservation_service.rs:107-115`（business_displayable）。
+/// 装配点对齐 `services/inventory_reservation_service.rs`（business_displayable）。
 #[test]
 fn test_cwxx_sfsbbhztzyzwsm() {
     let status = reservation_status::CONSUMED;
@@ -168,7 +168,7 @@ fn test_cwxx_sfsbbhztzyzwsm() {
 
 /// test_cwxx_scsbbhztzyzwsm（复现 delete_reservation 中非 PENDING 状态的错误消息构造：消息应包含实际状态值与"只有待处理状态的预留可以删除"中文说明。）
 ///
-/// 装配点对齐 `services/inventory_reservation_service.rs:218-225`（business_displayable）。
+/// 装配点对齐 `services/inventory_reservation_service.rs`（business_displayable）。
 #[test]
 fn test_cwxx_scsbbhztzyzwsm() {
     let status = reservation_status::LOCKED;
@@ -231,10 +231,10 @@ async fn test_fwslcj() {
 /// `connect_empty_schema_db()`（`setup_test_db()` 现语义 = 已迁移 PG + TRUNCATE，
 /// 缺表前提在它身上不成立），断言 Err 并钉死错误族 DATABASE_ERROR。
 ///
-/// 真实契约依据（读函数体）：`src/services/inventory_reservation_service.rs:91-104`
+/// 真实契约依据（读函数体）：`src/services/inventory_reservation_service.rs`
 /// lock_reservation begin（:98，连库正常）后 `find_by_id + lock_exclusive`
 /// （:100-102）打在 inventory_reservations 表；缺表 ⇒ DbErr::Query ⇒
-/// `utils/error.rs:562-565` ⇒ "DATABASE_ERROR"（error.rs:747）。
+/// `utils/error.rs` ⇒ "DATABASE_ERROR"（error.rs）。
 /// （注：真库化空表上本函数另有正向契约 Err(NOT_FOUND, :104)，该形态已由
 /// contract_wave2_reservation_error_mapping 族在真库钉死，本条不重复、只锁缺表。）
 #[tokio::test]
@@ -257,9 +257,9 @@ async fn test_sdyl_wbjgfhcw() {
 
 /// test_sfyl_wbjgfhcw —— 同族：绑定空 schema 库，钉 DATABASE_ERROR。
 ///
-/// 真实契约依据（读函数体）：`src/services/inventory_reservation_service.rs:130-143`
+/// 真实契约依据（读函数体）：`src/services/inventory_reservation_service.rs`
 /// release_reservation begin（:137）后 `find_by_id + lock_exclusive`（:139-141）；
-/// 缺表 ⇒ DbErr::Query ⇒ DATABASE_ERROR（error.rs:562-565,747）。
+/// 缺表 ⇒ DbErr::Query ⇒ DATABASE_ERROR（error.rs,747）。
 #[tokio::test]
 #[ignore]
 async fn test_sfyl_wbjgfhcw() {
@@ -279,8 +279,8 @@ async fn test_sfyl_wbjgfhcw() {
 }
 
 /// test_cxyllb_wbjgfhcw —— 同族：绑定空 schema 库（区别于真库化空表——那里分页
-/// 返回 `Ok(([], 0))` 才是契约，见 inventory_reservation_service.rs:207-210 +
-/// `utils/pagination.rs:17-23`，不能用来断"缺表报错"）。
+/// 返回 `Ok(([], 0))` 才是契约，见 inventory_reservation_service.rs +
+/// `utils/pagination.rs`，不能用来断"缺表报错"）。
 /// 本条只锁"缺表必须报错、绝不静默吞成空集/panic"⇒ 钉 DATABASE_ERROR。
 #[tokio::test]
 #[ignore]

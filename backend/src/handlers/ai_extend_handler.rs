@@ -5,12 +5,12 @@
 //! 设计依据：doto.md P2-4 任务清单
 //! 创建时间: 2026-06-17
 //!
-//! V15 P0-S26：AI 端点权限码注册（对应 PERMISSION_RESOURCES 中 ai-* 资源）
+//! V15 ：AI 端点权限码注册（对应 PERMISSION_RESOURCES 中 ai-* 资源）
 //! 权限映射：工艺优化端点 → ai-process-opt:read/write，
 //! 质量预测端点 → ai-quality-pred:read/write，
 //! /ai/summary → ai-summary:read，
 //! /ai/health → 无权限码（健康检查，公开）
-//! V15 P0-S27：所有查询/写操作端点接入 data_scope 过滤 + 资源归属校验（IDOR 防护）。
+//! V15 ：所有查询/写操作端点接入 data_scope 过滤 + 资源归属校验（IDOR 防护）。
 //! 销售员仅看自己创建的 AI 推理记录，部门经理看本部门（AI 表无 department_id，Dept 退化为 Self），管理员看全部。
 
 use axum::{
@@ -316,7 +316,7 @@ pub async fn ai_summary(
 }
 
 /// GET /api/v1/erp/ai/health
-/// AI 服务健康检查（v11 批次 155 P2-C：算法元信息下沉到 AiExtendService::algorithm_metadata）
+/// AI 服务健康检查（  P2-C：算法元信息下沉到 AiExtendService::algorithm_metadata）
 pub async fn ai_health() -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     use crate::services::ai_extend_service::AiExtendService;
     Ok(Json(ApiResponse::success(serde_json::json!({

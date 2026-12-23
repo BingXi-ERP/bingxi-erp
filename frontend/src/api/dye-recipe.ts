@@ -2,7 +2,7 @@ import { request } from './request';
 import type { ApiResponse } from '@/types/api';
 
 /**
- * 染色配方状态词表（唯一真相源：backend/src/models/status/quality_dyeing.rs::dye_recipe，
+ * 染色配方状态词表（唯一真相源：backend/models/src/status/quality_dyeing.rs::dye_recipe，
  * 与 CHECK "chk_dye_recipe_status" 取值集逐项相等；中文只出现在 i18n 展示层）
  */
 export const DYE_RECIPE_STATUS = {
@@ -70,8 +70,8 @@ export function createDyeRecipe(data: Partial<DyeRecipe>): Promise<ApiResponse<D
  * 染色配方更新载荷 —— 逐字段对齐后端 UpdateDyeRecipeRequest
  * （services/dye_recipe_service.rs，三态语义 RFC 7386 JSON Merge Patch）：
  * 键缺席=保持原值、显式 null=清空为 NULL（仅声明 `| null` 的 DB 可空列）、有值=覆盖。
- * 可空列依据 system 域 DDL（system/mod.rs:113-131 补列全部可空）。
- * color_code 为建表 NOT NULL（system/m0003_add_dye_tables.rs:30），不声明 null——
+ * 可空列依据 system 域 DDL（system/mod.rs 补列全部可空）。
+ * color_code 为建表 NOT NULL（system/m0003_add_dye_tables.rs），不声明 null——
  * 显式 null 会被后端 business_displayable 拒绝。
  * recipe_name 同为建表 NOT NULL，且对话框可编辑
  * （views/dye-recipe/index.vue 配方名输入框 + ruleRecipeNameRequired），按「有值=覆盖」送当前值、

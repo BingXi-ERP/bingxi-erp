@@ -23,7 +23,7 @@ pub async fn list_inspections(
     State(state): State<AppState>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = PurchaseInspectionService::new(state.db.clone());
-    let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = params.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
     let (inspections, total) = service
         .list_inspections(
@@ -159,7 +159,7 @@ pub struct InspectionQueryParams {
     pub inspection_date_to: Option<String>,
 }
 
-/// P1-2i 修复（批次 81 v1 复审）：创建质检明细请求 DTO 替代 create_inspection_item 中的
+/// P1-2i 修复（ v1 复审）：创建质检明细请求 DTO 替代 create_inspection_item 中的
 /// Json<serde_json::Value>，提供强类型校验 需要 Serialize：handler 将 DTO 序列化为 Value 回显给前端
 #[allow(dead_code, reason = "序列化/反序列化字段")]
 #[derive(Debug, Deserialize, Serialize, Validate)]
@@ -178,7 +178,7 @@ pub struct CreateInspectionItemDto {
     pub remark: Option<String>,
 }
 
-/// P1-2i 修复（批次 81 v1 复审）：更新质检明细请求 DTO 替代 update_inspection_item 中的
+/// P1-2i 修复（ v1 复审）：更新质检明细请求 DTO 替代 update_inspection_item 中的
 /// Json<serde_json::Value>，所有字段可选 需要 Serialize：handler 将 DTO 序列化为 Value 回显给前端
 #[allow(dead_code, reason = "序列化/反序列化字段")]
 #[derive(Debug, Deserialize, Serialize, Validate)]
@@ -196,7 +196,7 @@ pub struct UpdateInspectionItemDto {
 // 质检明细 Handler
 // =====================================================
 
-/// 获取质检明细列表；批次 131 v9 复审 P0：原返回硬编码空列表 {items: [], total: 0}， 现真实查询 purchase_inspection_items 表。
+/// 获取质检明细列表； v9 复审 P0：原返回硬编码空列表 {items: [], total: 0}， 现真实查询 purchase_inspection_items 表。
 pub async fn list_inspection_items(
     Path(id): Path<i32>,
     State(state): State<AppState>,
@@ -212,7 +212,7 @@ pub async fn list_inspection_items(
     }))))
 }
 
-/// 创建质检明细；批次 131 v9 复审 P0：原仅记日志不落库，现真实 INSERT purchase_inspection_items 表。
+/// 创建质检明细； v9 复审 P0：原仅记日志不落库，现真实 INSERT purchase_inspection_items 表。
 pub async fn create_inspection_item(
     Path(id): Path<i32>,
     State(state): State<AppState>,
@@ -241,7 +241,7 @@ pub async fn create_inspection_item(
     )))
 }
 
-/// 更新质检明细；批次 131 v9 复审 P0：原仅记日志不更新，现真实 UPDATE purchase_inspection_items 表。
+/// 更新质检明细； v9 复审 P0：原仅记日志不更新，现真实 UPDATE purchase_inspection_items 表。
 pub async fn update_inspection_item(
     Path((id, item_id)): Path<(i32, i32)>,
     State(state): State<AppState>,
@@ -268,7 +268,7 @@ pub async fn update_inspection_item(
     )))
 }
 
-/// 删除质检明细；批次 131 v9 复审 P0：原仅记日志不删除，现真实 DELETE purchase_inspection_items 表。
+/// 删除质检明细； v9 复审 P0：原仅记日志不删除，现真实 DELETE purchase_inspection_items 表。
 pub async fn delete_inspection_item(
     Path((id, item_id)): Path<(i32, i32)>,
     State(state): State<AppState>,

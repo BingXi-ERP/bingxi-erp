@@ -1,6 +1,6 @@
 //! 销售发货服务的内部类型定义（delivery_ops/types）
 //!
-//! 批次 488 D10-3 拆分：从原 `so/delivery.rs` L99-124 迁移。
+//!  D10-3 拆分：从原 `so/delivery.rs` L99-124 迁移。
 //! 3 个 struct 仅 delivery_ops 子模块内部使用，可见性 `pub(super)`（delivery_ops 可见）。
 
 use rust_decimal::Decimal;

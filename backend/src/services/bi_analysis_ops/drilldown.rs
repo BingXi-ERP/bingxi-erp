@@ -1,6 +1,6 @@
 //! 下钻分析 Service impl 子模块（bi_analysis_ops/drilldown）
 //!
-//! 批次 490 D10-3a 拆分：从原 `bi_analysis_service.rs` L943-1269 迁移。
+//!  D10-3a 拆分：从原 `bi_analysis_service.rs` L943-1269 迁移。
 //! 包含 BiAnalysisService 的 4 个公开方法 + 6 个私有 helper：
 //! - drilldown_year_to_month / drilldown_month_to_day
 //!   / drilldown_customer_to_order / drilldown_product_to_order（4 公开方法）

@@ -1,12 +1,12 @@
 /**
  * usePrc.ts - 采购入库核心 composable
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 purchaseReceipt/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchaseReceipt/index.vue）
  * 提供列表查询 / 表单 / 选项加载 / 详情等核心方法
  * 业务流程（提交 / 删除 / 审核）由 usePrcProc 提供
  *
  * 注意：返回值使用 reactive({...}) 包装，父组件可直接访问字段（自动解包 ref）
  * 子组件通过 :model-value/@update:model-value 模式传入；不会修改 prop
- * 批次 285：tableData 接入 useTableApi，移除手写分页/加载逻辑
+ * ：tableData 接入 useTableApi，移除手写分页/加载逻辑
  */
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -36,7 +36,7 @@ export interface PrcForm {
  * 集中管理列表、分页、搜索表单、入库表单、选项加载、详情
  */
 export function usePrc() {
-  // 列表 - 接入 useTableApi（批次 285）
+  // 列表 - 接入 useTableApi（）
   const {
     data: tableData,
     total,

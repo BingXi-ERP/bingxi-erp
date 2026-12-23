@@ -354,7 +354,7 @@ jobs:
               echo "::error::PR 事件不做自动回推（merge ref 推不回目标分支）。请本地执行：cd backend && cargo fmt --all"
               echo "本次 run 已验证可修正的差异如下："
               # 此处已 cd 到 $GITHUB_WORKSPACE，而报告写在 backend/reports/ 下
-              # （#4669 实证：原相对路径报 `head: cannot open reports/cargo-fmt-diff.txt`，
+              # （ 实证：原相对路径报 `head: cannot open reports/cargo-fmt-diff.txt`，
               #   产物 report.md 的 diff 段是空壳，判责时看不到差异内容）
               head -60 backend/reports/cargo-fmt-diff.txt || true
               exit 1
@@ -667,7 +667,7 @@ jobs:
                  }' reports/clippy-output.json 2>/dev/null \
             > reports/clippy-warnings.json
 
-          # 5. V15 Batch 485 修订：恢复 baseline 机制（仅 clippy，test 保持零容忍）
+          # 5. V15  修订：恢复 baseline 机制（仅 clippy，test 保持零容忍）
           # 原因：默认 features 下有 1781 个预存 dead_code 警告，无法在一个批次中清零。
           # baseline 机制：首次跑自动建立基线，后续 PR 仅"新增警告"阻塞 CI（NEW_COUNT > 0）。
           NEW_COUNT=0
@@ -1028,7 +1028,7 @@ jobs:
               # 无论 FIXED_COUNT 是否 > 0，都用当前真实警告完全重建 baseline。
               # 这样 baseline 永远反映 main 最新真实状态，过时项在下次 main CI 时自动清除。
               # PR 分支保留 NEW_COUNT > 0 阻塞机制（在主 clippy step 中处理）。
-              # Batch 488 D08-1 教训保留：clippy 编译失败（退出码 101）时不重建 baseline，
+              #  D08-1 教训保留：clippy 编译失败（退出码 101）时不重建 baseline，
               # 避免用不完整的 current 替换 baseline 导致下次 CI 误报新警告。
               if [ "$CI_REF" = "refs/heads/main" ] && [ "$CLIPPY_BASELINE_MODE" = "strict" ] && [ "$CLIPPY_ERROR_COUNT_VAL" = "0" ]; then
                 echo "📝 自动重建 baseline：用当前真实警告完全替换（$CLIPPY_BASELINE_COUNT → $CLIPPY_CURRENT_COUNT，已修复 $CLIPPY_FIXED_COUNT 条，新增 $CLIPPY_NEW_COUNT 条）"
@@ -1116,7 +1116,7 @@ jobs:
 
           # 报告生成阶段关闭 pipefail，防止 sort|head 管道因 broken pipe
           # (head 提前关闭管道) 导致 SIGPIPE 退出码 2 中断整个 CI 步骤。
-          # 历史缺陷：CI #1417 因 race 触发 sort: write failed: Broken pipe，
+          # 历史缺陷：CI  因 race 触发 sort: write failed: Broken pipe，
           # 在到达 exit 0（渐进式不阻塞）之前退出。
           set +o pipefail
 
@@ -1200,7 +1200,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          # V15 批次 07 P1-6 修复：ESLint error 阻塞 CI（移除渐进式 exit 0）
+          # V15  P1-6 修复：ESLint error 阻塞 CI（移除渐进式 exit 0）
           # 修复方法：cd frontend && npm run format && npm run lint -- --fix
           # 注意：仅 error 阻塞，warning 不阻塞（eslint 默认 warning 返回 exit 1）
           if [ "$TOTAL_ERRORS" -gt 0 ]; then
@@ -1681,7 +1681,7 @@ jobs:
           path: backend/target/release
 
       - name: 建负前提交集专用空库（bingxi_empty，故意不跑迁移）
-        # 契约测试路线一（#4669 判责）：断言"库存在但没有业务表 ⇒ 服务报 DATABASE_ERROR"的用例
+        # 契约测试路线一（ 判责）：断言"库存在但没有业务表 ⇒ 服务报 DATABASE_ERROR"的用例
         # 必须有真正未迁移的库可用；旧实现靠 sqlite::memory: 空库冒充，同时把全部用例拖进
         # sqlite 方言失真。建库后硬校验它确实是 0 表，否则那族锁验证的是假前提 → 直接判红。
         run: |
@@ -1779,7 +1779,7 @@ jobs:
           set -e
 
           # 统计测试结果（权威源 = nextest 自己的 Summary 行，见 scripts/ci/nextest-summary.sh）
-          # 旧写法 `awk '/^ FAIL /'` 永不匹配 nextest 的 8 空格缩进状态行 ⇒ #4669 里
+          # 旧写法 `awk '/^ FAIL /'` 永不匹配 nextest 的 8 空格缩进状态行 ⇒  里
           # 215 例真实失败被报告成"通过 0 / 失败 0"，并同时落"进程异常退出"文案。
           read -r PASSED FAILED SKIPPED TOTAL HAS_SUMMARY < <(
             bash "$GITHUB_WORKSPACE/scripts/ci/nextest-summary.sh" reports/nextest-output.txt
@@ -1879,7 +1879,7 @@ jobs:
               # lib/bin 双计观察（仅展示，门禁判定仍用 Summary 原始数）：backend/src
               # 的同一单测会同时编译进 `bingxi-backend`(lib) 与 `bingxi-backend::bin/
               # server`(bin) 两个测试单元，nextest 按 target+name 计数 ⇒ FAILED 是
-              # "target 计次"而非唯一用例数（run #4671 p1 报 8 实 7）。消除双计的根修
+              # "target 计次"而非唯一用例数（run  p1 报 8 实 7）。消除双计的根修
               # 在把 src 单测移出 bin 编译单元（backend 侧），报告只负责如实点名。
               DUP_EXTRA=$(sed -n '/^ *Summary \[/,$p' reports/nextest-output.clean.txt | grep -E "^[[:space:]]+FAIL \[" \
                 | awk '{line=$0; sub(/^.*\) /,"",line); idx=index(line," "); name=(idx>0 ? substr(line,idx+1) : line); c[name]++} END{e=0; for(k in c) if(c[k]>1) e+=c[k]-1; print e+0}')
@@ -2098,7 +2098,7 @@ jobs:
           set -e
 
           # 计数与分片同款：权威源 = Summary 行（旧 `awk '/^ FAIL /'` 匹配不到 8 空格
-          # 缩进状态行，#4669 的 ignored 报告因此写"通过 0 / 失败 0 / 总计 0"却 exit 100）
+          # 缩进状态行， 的 ignored 报告因此写"通过 0 / 失败 0 / 总计 0"却 exit 100）
           read -r PASSED FAILED SKIPPED TOTAL HAS_SUMMARY < <(
             bash "$GITHUB_WORKSPACE/scripts/ci/nextest-summary.sh" reports/nextest-ignored-output.txt
           )
@@ -2244,7 +2244,7 @@ jobs:
         run: |
           mkdir -p reports
           set +e
-          # V15 批次 06 P1-12 修复：添加 --coverage 启用覆盖率收集
+          # V15  P1-12 修复：添加 --coverage 启用覆盖率收集
           # 配合 vitest.config.ts 的 thresholds（60% 门槛）与根目录 codecov.yml
           npx vitest run --coverage --reporter=default --reporter=junit --outputFile.reporter=junit=reports/vitest-junit.xml 2>&1 \
             | tee reports/vitest-output.txt
@@ -2287,7 +2287,7 @@ jobs:
 
           exit $EXIT_CODE
 
-      - name: 上传前端覆盖率到 Codecov（V15 批次 06 P1-12）
+      - name: 上传前端覆盖率到 Codecov（V15  P1-12）
         if: always()
         uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4
         with:
@@ -2377,7 +2377,7 @@ jobs:
           restore-keys: |
             criterion-${{ env.RUST_VERSION }}-
 
-      - name: 运行 cargo bench（V15 批次 06 P1-10）
+      - name: 运行 cargo bench（V15  P1-10）
         working-directory: backend
         env:
           CI_REF_NAME: ${{ github.ref_name }}
@@ -2518,7 +2518,7 @@ jobs:
 
       - name: 确保 Cargo.lock 存在（构建可重复性）
         run: |
-          # PR #238 移除了 --locked 但未生成 Cargo.lock，导致每次 cargo build 重新解析依赖
+          # PR  移除了 --locked 但未生成 Cargo.lock，导致每次 cargo build 重新解析依赖
           # 这里确保 backend/Cargo.lock 存在并纳入版本控制
           if [ ! -f "backend/Cargo.lock" ]; then
             echo "📝 backend/Cargo.lock 不存在，自动生成"
@@ -2600,7 +2600,7 @@ jobs:
 
       - name: 构建后端 (Release)
         working-directory: backend
-        # 任务 #116：注入与 release tag 同格式的四段版本（YYYY.M.D.HHMM）作为权威版本，
+        # ：注入与 release tag 同格式的四段版本（YYYY.M.D.HHMM）作为权威版本，
         # 供 build.rs 编译期写入 BINGXI_RELEASE_VERSION，使部署实例 current 与 GitHub
         # tag latest 同为四段，跨格式比较假阴性从根上消除（tag / PR / main 三种触发均经此步）。
         env:
@@ -2710,7 +2710,7 @@ jobs:
       - name: E2E 分片覆盖自检（分配并集 == --list 全集）
         working-directory: frontend
         run: |
-          # 任务 #306 门禁：ci-e2e 的"目录分组 + hash 分片"是手工登记，历史上
+          #  门禁：ci-e2e 的"目录分组 + hash 分片"是手工登记，历史上
           # e2e/fullflow/（96 条）漏登记导致主 CI 全绿但整目录从未执行。本步用真实
           # `playwright test --list`（只收集不执行）三层校验：workflow 解析锚点、
           # 每分组 --shard 序号 1..N 无缺口、分组并集==chromium 全集。
@@ -2959,7 +2959,7 @@ jobs:
           cp release/backend/server release/bingxi-erp/backend/
           cp release/backend/bingxi release/bingxi-erp/backend/
           cp backend/.env.example release/bingxi-erp/backend/
-          # 批次 28 v7 P0-3 修复：config.yaml 已从版本库移除，发布包改用 config.yaml.example 模板
+          #  v7 P0-3 修复：config.yaml 已从版本库移除，发布包改用 config.yaml.example 模板
           # 实际生产配置由 deploy-latest.sh 在服务器上基于 /etc/bingxi/.env 生成
           cp backend/config.yaml.example release/bingxi-erp/backend/config.yaml.example 2>/dev/null || true
           cp backend/config.test.yaml.example release/bingxi-erp/backend/ 2>/dev/null || true
@@ -3053,7 +3053,7 @@ jobs:
           ls -lh release-*.tar.gz
 
       - name: 生成官方校验资产（SHA-256 / MD5）
-        # 任务 #121：CI 产出第一方官方校验资产，作为后端/CLI 下载后 SHA-256 强校验的权威源。
+        # ：CI 产出第一方官方校验资产，作为后端/CLI 下载后 SHA-256 强校验的权威源。
         # SHA-256 为安全判据；MD5 仅补充记录（不抗碰撞，不作独立门槛）。
         run: |
           set -euo pipefail
@@ -3124,7 +3124,7 @@ jobs:
           fi
           echo "✅ 发布包文件存在: $(du -h "$RELEASE_FILE" | cut -f1)"
 
-          # 任务 #121：官方校验资产必须存在才能上传（缺失即 fail-fast，绝不静默放行无校验的发布）
+          # ：官方校验资产必须存在才能上传（缺失即 fail-fast，绝不静默放行无校验的发布）
           if [ ! -f "$SHA_FILE" ] || [ ! -f "$MD_FILE" ]; then
             echo "::error::官方校验资产缺失（$SHA_FILE 或 $MD_FILE），拒绝上传 Release"
             ls -la release-*.sha256 release-*.md5 2>/dev/null || echo "无校验资产文件"
@@ -3184,7 +3184,7 @@ jobs:
           fi
           echo "✅ Release 资产数量: $ASSET_COUNT"
 
-          # 任务 #121：确认官方校验资产确实随 Release 上传（缺失则后端/CLI 将取不到校验值 → fail-closed）。
+          # ：确认官方校验资产确实随 Release 上传（缺失则后端/CLI 将取不到校验值 → fail-closed）。
           # 显式断言不静默：任一校验资产缺失即报错终止本步。
           ASSET_NAMES=$(gh release view "$TAG_NAME" --repo ${{ github.repository }} --json assets -q '.assets[].name' 2>/dev/null || echo "")
           if ! printf '%s\n' "$ASSET_NAMES" | grep -qxF "$SHA_FILE"; then
@@ -3300,7 +3300,7 @@ jobs:
       #            check-e2e-shard-coverage.mjs 自检强制并集==全集）
       # label 只标"跑的是哪个目录的第几片"：Playwright --shard 按用例 hash 分配，
       # 分片与 spec 文件之间没有对应关系。原先按 spec 号段命名（如
-      # "flow: 11~22-returns/inventory/crm"）是错的——run 35722450943 该分片实际
+      # "flow: 11~22-returns/inventory/crm"）是错的——2450943 该分片实际
       # 跑的是 05-system/06-collaboration/07-fabric-four-dim/08-business-modes，
       # 按错误标签排查会把人引向完全无关的 spec。
       # 分片清单与 label 的唯一事实来源：frontend/scripts/e2e-shard-registry.mjs 的
@@ -3529,7 +3529,7 @@ jobs:
             EXIT_CODE=$(tail -1 /tmp/shard-exit.txt)
             # timeout 杀掉包装进程时上面的 echo 根本没执行，取到空串；
             # 若不兜成 124，后续 exit "$EXIT_CODE" 会退化成 exit（=0），超时被记成通过
-            # ——run 34041167918 起十余分片的"绿"就是这么来的。
+            # ——1167918 起十余分片的"绿"就是这么来的。
             EXIT_CODE=${EXIT_CODE:-124}
             echo "exit: $EXIT_CODE"
             # 最终输出供后续报告步骤使用
@@ -4166,7 +4166,7 @@ jobs:
         working-directory: frontend
         run: |
           # 拆分安装：--with-deps 的 apt 环节在连续 apt-get update 后偶发锁
-          # 竞争/超时（run 34135035908 step#9 失败），故不阻塞
+          # 竞争/超时（5035908 step#9 失败），故不阻塞
           npx playwright install-deps chromium || echo "::warning::playwright install-deps 失败（镜像已预装依赖，继续）"
 
       - name: 准备 Setup 模式环境（重置空库 + 启动后端）
@@ -4236,7 +4236,7 @@ jobs:
         continue-on-error: true
 
   # ==========================================================================
-  # Job 16b: 功能完整性校验（用户任务 1.1，2026-09-10）
+  # Job 16b: 功能完整性校验（用户.1，2026-09-10）
   # 三方对照：README/用户协议声明的功能模块 vs 前端路由 vs 后端路由；
   # 联网校验：npm registry 查询核心依赖最新版，标记过时主版本。
   # 缺口输出报告；核心功能缺失（协议声明但前后端均无）→ fail。
@@ -4524,7 +4524,7 @@ jobs:
           fi
           python3 << 'PYEOF'
           r"""
-          #330 注释形态门禁（硬红档 diff-only + 棘轮档行号引用基线）
+           注释形态门禁（硬红档 diff-only + 棘轮档行号引用基线）
 
           口径权威 = 决策建议书 2026-10-06 第四轮 §1 裁定（决策专家裁定＝自动采纳）。
           规则原文 = .monkeycode/MEMORY.md 注释 IR（"代码注释规范"条目）：
@@ -4595,10 +4595,10 @@ jobs:
               # "主色 #123456" 这类合法注释判红；CI run 号另有 R3 腿覆盖。
               ('R1.任务号', re.compile(r'任务\s*#?\d+')),
               ('R1.看板引用', re.compile(r'(?<![\w/])#\d{1,5}\b')),
-              # 带字母后缀的看板号（`#323c` 这类子条目写法）：`#\d+\b` 因数字与字母间无词
+              # 带字母后缀的看板号（`` 这类子条目写法）：`#\d+\b` 因数字与字母间无词
               # 边界而整条腿空转。只收"2-4 位数字 + 恰好 1 个字母"，避开 `#1a73e8` 色值。
               ('R1.看板后缀', re.compile(r'(?<![\w/])#\d{2,4}[a-z](?![\w])')),
-              # 看板工作项的另一种写法：裸 `W1`/`W4`（"W3 让步键""判责 W4"）。
+              # 看板工作项的另一种写法：裸 ``/``（" 让步键""判责 "）。
               # 前后都不许接词字符，故 `W3C`（后接字母）、`net_weight_w7`（前接下划线）、
               # `/api/W12`（前接斜杠）一律不命中——它们是标准名/字段名/路径而非看板号。
               ('R1.看板W号', re.compile(r'(?<![\w/])W\d{1,3}(?![\w])')),
@@ -4610,17 +4610,17 @@ jobs:
               # 只猎"版本史/排障史"式裸用。本仓迁移域目录实名 migration/src/domain/v15/，
               # 注释按路径指它是 IR 要求的"指向仓内证据"，故路径相邻形态一律放行——
               # 否则准确引用反被判红，规则会逼注释退化成"不敢写路径"。
-              # 大小写同判：`V14` 与 `v14` 是同一种排障史写法，域目录名放行按小写比对
+              # 大小写同判：`` 与 `` 是同一种排障史写法，域目录名放行按小写比对
               # （见 scan_text 的 tok.lower()）。
               ('R2.v编号', re.compile(r'(?<![\w/\\.\-])[vV]1\d(?![\w/\\.\-])')),
               # 英文批次写法：与 R2.批次号同一禁令的另一语系形态。只认 batch + 可选 # + 数字，
               # batchNo/batch_size 这类标识符不含空格与裸数字，天然不误伤。
               ('R2.Batch号', re.compile(r'(?i)\bbatch\s*#?\d+\b')),
-              # 中文"波次六/波次 12"：变更日志式交付批次。中文数词自成一体，\d+ 抓不到，
+              # 中文"/"：变更日志式交付批次。中文数词自成一体，\d+ 抓不到，
               # 故数字与中文数词两支都要有；"波次划分/按波次下发"（指工厂染色波次）后不接数词。
               ('R2.波次', re.compile(r'波次\s*(?:[〇○零一二两三四五六七八九十百千]+|\d+)')),
               ('R2.P-S段', re.compile(r'P\d-S\d+')),
-              # R3 run 号：`run \d{4}`（含 `run #4675` / `run 34067844812` 形态）
+              # R3 run 号：`run \d{4}`（含 `run ` / `7844812` 形态）
               ('R3.run号', re.compile(r'run\s*#?\d{4}')),
               # R4 仓外报告路径：盘符绝对路径 / git-bash 风格 /x/Users / 仓外 *.md §N 章节引用
               ('R4.盘符路径', re.compile(r'[A-Za-z]:[/\\]Users[/\\]')),
@@ -4772,7 +4772,7 @@ jobs:
                           continue
                       tok = m.group(0)
                       # 结构名放行：`v15 域`/`domain/v15` 指的是真实存在的迁移域
-                      # 目录（IR 要求注释指向仓内证据），与 `v14 排障史` 同类写法
+                      # 目录（IR 要求注释指向仓内证据），与 ` 排障史` 同类写法
                       # 不同物；目录不存在时（v13/v14）本通道不生效。
                       if rid == 'R2.v编号':
                           if domains is None:
@@ -4799,7 +4799,7 @@ jobs:
               ('R2.批次序', 'probe_r2d.rs', '//! 行为级活体证明 —— 第 5 批（库存盘点 / 跌价准备）\n'),
               ('R2.v编号', 'probe_r2b.ts', '// v14 排障史\n'),
               # 存在性通道必须"目标不存在时照旧判红"，否则它会退化成万能放行：
-              # v16 不是本仓任何迁移域目录名（域目录现仅 v15）。
+              #  不是本仓任何迁移域目录名（域目录现仅 v15）。
               ('R2.v编号', 'probe_r2e.rs', '// v16 排障史：先按此顺序改写再回填\n'),
               # 大写形态必须与同规则一道被探针覆盖：只测小写会让"加大小写"这条腿
               # 静默失效（规则里漏 IGNORECASE 之类的错误无人发现）
@@ -5270,7 +5270,7 @@ jobs:
 
 
   # ==========================================================================
-  # Job 16d: E2E 真实性门禁（用户任务 1.3，2026-09-10）
+  # Job 16d: E2E 真实性门禁（用户.3，2026-09-10）
   # ！！！ 未经人工确定本 job 不可随意变更（DO-NOT-MODIFY-WITHOUT-HUMAN-APPROVAL）！！！
   # 置于全部 E2E job 之后，双重校验：
   # 1. 动态：ci-e2e / ci-e2e-setup-wizard 全部 success（role-permission-matrix 已于 2026-12-22 E2E 精简下线）
@@ -5284,7 +5284,7 @@ jobs:
     timeout-minutes: 15
     needs: [ci-info, ci-e2e, ci-e2e-linkage, ci-e2e-setup-wizard]
     # !cancelled()：默认 success() 语义让本 job 在上游 E2E 红的轮次整体 skip，
-    # 而"防伪全绿"的门禁恰恰最需要在上游红时执行（run #4671 实证盲区；同型修复
+    # 而"防伪全绿"的门禁恰恰最需要在上游红时执行（run  实证盲区；同型修复
     # 先例 571878e7 给前端静态门禁子步加 !cancelled()）。语义不放宽：动态步对
     # 上游非 success 依旧自行 exit 1 点名，只是不再被 skip 吞掉。
     if: ${{ !cancelled() && needs.ci-info.outputs.full_suite == 'true' }}

@@ -1366,7 +1366,7 @@ export default {
       reset: '重置',
     },
     // 采购订单状态文案：键名即后端 purchase_order.order_status 的原值（见
-    // utils/purchase-status.ts 与 backend/src/models/status/purchase_inventory.rs）
+    // utils/purchase-status.ts 与 backend/models/src/status/purchase_inventory.rs）
     statusLabels: {
       DRAFT: '草稿',
       PENDING_APPROVAL: '待审批',
@@ -1796,7 +1796,7 @@ export default {
     networkError: '网络异常',
     permissionDenied: '权限不足',
     sessionExpired: '会话已过期，请重新登录',
-    // V15 批次 07 P1-9：补充高频 ElMessage 短语（i18n 集中管理）
+    // V15  P1-9：补充高频 ElMessage 短语（i18n 集中管理）
     approveSuccess: '审批成功',
     approveFailed: '审批失败',
     submitSuccess: '提交成功',
@@ -1837,7 +1837,7 @@ export default {
     keepAtLeastTwoEntries: '至少保留两条分录',
     entryMissingSubject: '第 {lines} 行未选择科目，请补全后再提交',
     pleaseAddEntry: '请至少添加一条有效的分录',
-    // V15 批次 07 P1：补充业务高频短语
+    // V15  P1：补充业务高频短语
     issueSuccess: '发放成功',
     returnSuccess: '归还成功',
     lostRecorded: '已登记遗失',
@@ -1942,7 +1942,7 @@ export default {
     newVersionCreated: '新版本已创建',
     versionActivated: '版本已激活',
     savedAsTemplate: '已保存为模板',
-    // V15 批次 07 P1：补充业务流程高频短语
+    // V15  P1：补充业务流程高频短语
     approvePassed: '审批通过',
     approveRejected: '审批拒绝',
     checkComplete: '检查完成',

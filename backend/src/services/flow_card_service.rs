@@ -1,6 +1,6 @@
 //! 流转卡与工序流转 Service（facade）
 //!
-//! v14 批次 425：流转卡条码与车间工序流转。本文件作为 facade，保留 4 个 Service struct
+//!  ：流转卡条码与车间工序流转。本文件作为 facade，保留 4 个 Service struct
 //! + new 构造函数 + 5 个纯函数（单号生成/状态校验）+ 单元测试。
 //! 业务 impl 块迁移至 flow_card_ops 子模块（route / card_crud / card_state / step / feedback），
 //! 通过 db 字段 pub(crate) 让 ops 访问，外部引用路径不变。

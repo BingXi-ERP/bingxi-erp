@@ -63,7 +63,7 @@ pub struct OmniAuditMessage {
     pub old_value: Option<Value>,
     pub new_value: Option<Value>,
     /// 请求条件/查询条件（query string）
-    /// V15 P0-S19 补齐：从请求 URL query string 提取，用于审计日志快速筛选
+    /// V15  补齐：从请求 URL query string 提取，用于审计日志快速筛选
     pub condition: Option<String>,
 }
 
@@ -71,7 +71,7 @@ pub struct OmniAuditEngine {
     sender: mpsc::Sender<OmniAuditMessage>,
     /// HMAC 签名密钥；通过 secret_key_fingerprint 暴露指纹供运维校验
     secret_key: Vec<u8>,
-    /// L-30 修复（批次 372 v13 复审）：异步引擎 spawn 句柄
+    /// L-30 修复（  复审）：异步引擎 spawn 句柄
     /// 保存句柄以便 shutdown 时 abort，避免 detached task 泄漏。；使用 Mutex<Option<...>> 实现幂等 shutdown（多次调用安全）。
     handle: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
 }
@@ -80,7 +80,7 @@ impl OmniAuditEngine {
     pub fn new(db: Arc<DatabaseConnection>) -> Result<Self, String> {
         let secret_key = Self::resolve_secret_key()?;
         let (sender, receiver) = mpsc::channel::<OmniAuditMessage>(10000);
-        // L-30 修复（批次 372 v13 复审）：保存 spawn 句柄供 shutdown 使用
+        // L-30 修复（  复审）：保存 spawn 句柄供 shutdown 使用
         let handle = Self::spawn_audit_worker(db, secret_key.clone(), receiver);
         Ok(Self {
             sender,
@@ -91,11 +91,11 @@ impl OmniAuditEngine {
 
     /// 解析并校验审计签名密钥（生产环境必须显式设置 AUDIT_SECRET_KEY）
     fn resolve_secret_key() -> Result<String, String> {
-        // v5 审计批次 21：测试环境专用默认密钥（含 "test" 关键词命中 validate_secret 黑名单，避免误用生产）
+        // v5 审计：测试环境专用默认密钥（含 "test" 关键词命中 validate_secret 黑名单，避免误用生产）
         // 仅在 cfg!(test) 或 ENV=test/development 时作为兜底默认密钥使用
         const TEST_DEFAULT_KEY: &str = "test-only-audit-secret-do-not-use-in-production-32b";
 
-        // 批次 92 P3-7：用 match 替代 unwrap_or_else，生产缺失密钥时直接 return Err
+        //  P3-7：用 match 替代 unwrap_or_else，生产缺失密钥时直接 return Err
         // （闭包内的 return 仅从闭包返回，无法跳出 new）
         let secret_key = match std::env::var("AUDIT_SECRET_KEY") {
             Ok(k) => k,
@@ -133,11 +133,11 @@ impl OmniAuditEngine {
     ) -> tokio::task::JoinHandle<()> {
         let db_clone = db.clone();
         let secret_key_clone = secret_key.clone();
-        // L-30 修复（批次 372 v13 复审）：保存 spawn 返回的 JoinHandle 供 shutdown() abort
+        // L-30 修复（  复审）：保存 spawn 返回的 JoinHandle 供 shutdown() abort
         tokio::spawn(async move {
             tracing::info!("OmniAudit 异步收集引擎已启动");
             while let Some(msg) = receiver.recv().await {
-                // 批次 7（2026-06-28）：单次消息处理 panic 隔离，确保单次 panic 不退出循环
+                // （2026-06-28）：单次消息处理 panic 隔离，确保单次 panic 不退出循环
                 // 防御性 catch_unwind：避免调用链路未来 panic 导致整个审计引擎 spawn 死亡
                 let result = AssertUnwindSafe(async {
                     Self::process_single_message(&db_clone, secret_key_clone.as_bytes(), msg).await;
@@ -145,7 +145,7 @@ impl OmniAuditEngine {
                 .catch_unwind()
                 .await;
 
-                // 批次 7：panic 隔离后的结果处理
+                // ：panic 隔离后的结果处理
                 if let Err(panic_payload) = result {
                     let panic_msg = panic_payload
                         .downcast_ref::<String>()
@@ -336,7 +336,7 @@ impl OmniAuditEngine {
             msg.trace_id, msg.event_type, msg.action, payload_str
         );
         // 使用 HMAC-SHA256 对关键字段签名；签名失败降级为空字符串不阻断写入
-        // P0 8-2 修复（批次 53）：签名持久化至 signature 列实现防篡改
+        // P0 8-2 修复（）：签名持久化至 signature 列实现防篡改
         match crate::utils::hash::hmac_sha256_hex(secret_key, sign_material.as_bytes()) {
             Ok(sig) => sig,
             Err(e) => {
@@ -393,11 +393,11 @@ impl OmniAuditEngine {
             duration_ms: ActiveValue::Set(Some(msg.duration_ms)),
             old_value: ActiveValue::Set(msg.old_value),
             new_value: ActiveValue::Set(msg.new_value),
-            // P0 修复（批次 5）：原 .expect() 改为 fixed_offset() 消除 panic 风险
+            // P0 修复（）：原 .expect() 改为 fixed_offset() 消除 panic 风险
             created_at: ActiveValue::Set(Some(Utc::now().fixed_offset())),
-            // P0 8-2 修复（批次 53）：持久化 HMAC-SHA256 签名实现审计日志防篡改
+            // P0 8-2 修复（）：持久化 HMAC-SHA256 签名实现审计日志防篡改
             signature: ActiveValue::Set(Some(signature)),
-            // V15 P0-S19 补齐：请求条件/查询条件写入审计日志
+            // V15  补齐：请求条件/查询条件写入审计日志
             condition: ActiveValue::Set(msg.condition),
             // V15 P2-Batch-03：审计日志导出审批字段
             operation_category: Default::default(),
@@ -409,7 +409,7 @@ impl OmniAuditEngine {
     pub fn log(&self, msg: OmniAuditMessage) {
         let sender = self.sender.clone();
         tokio::spawn(async move {
-            // 批次 8（2026-06-28）：一次性 spawn panic 隔离
+            // （2026-06-28）：一次性 spawn panic 隔离
             let result = AssertUnwindSafe(async {
                 if let Err(e) = sender.send(msg).await {
                     tracing::error!("投递审计日志至 Channel 失败: {}", e);
@@ -440,8 +440,8 @@ impl OmniAuditEngine {
         hash.iter().take(8).map(|b| format!("{:02x}", b)).collect()
     }
 
-    /// L-30 修复（批次 372 v13 复审）：优雅关闭异步审计引擎
-    /// abort 后台 spawn task，防止 detached task 泄漏。；幂等：多次调用安全，仅首次调用实际 abort（Mutex<Option> take 后为 None）。；# 调用时机；在进程收到 SIGTERM/SIGINT 优雅关闭后调用，确保审计引擎 task 不会；在 runtime drop 前继续尝试写入已关闭的数据库连接。；批次 403 修复：shutdown 路径禁止 panic。原 `lock().unwrap()` 在 Mutex；poisoned（持有锁的线程 panic）时会再次 panic，导致进程无法优雅退出。；改用 `unwrap_or_else(|e| e.into_inner())` 安全访问 poisoned lock 的内部数据。
+    /// L-30 修复（  复审）：优雅关闭异步审计引擎
+    /// abort 后台 spawn task，防止 detached task 泄漏。；幂等：多次调用安全，仅首次调用实际 abort（Mutex<Option> take 后为 None）。；# 调用时机；在进程收到 SIGTERM/SIGINT 优雅关闭后调用，确保审计引擎 task 不会；在 runtime drop 前继续尝试写入已关闭的数据库连接。； 修复：shutdown 路径禁止 panic。原 `lock().unwrap()` 在 Mutex；poisoned（持有锁的线程 panic）时会再次 panic，导致进程无法优雅退出。；改用 `unwrap_or_else(|e| e.into_inner())` 安全访问 poisoned lock 的内部数据。
     pub fn shutdown(&self) {
         if let Some(handle) = self.handle.lock().unwrap_or_else(|e| e.into_inner()).take() {
             handle.abort();

@@ -1,6 +1,6 @@
 //! 应付单报表分析 impl 子模块（ap_invoice_ops/report）
 //!
-//! 批次 490 D10-4b 拆分：从原 `ap_invoice_service.rs` L794-930 迁移。
+//!  D10-4b 拆分：从原 `ap_invoice_service.rs` L794-930 迁移。
 //! 包含 ApInvoiceService 的 3 个报表分析方法：
 //! - get_aging_analysis（账龄分析，按 6 区间分桶未付清应付单）
 //! - get_balance_summary（应付余额汇总，总应付/已付/未付/数量）
@@ -129,7 +129,7 @@ impl ApInvoiceService {
     }
 
     /// 获取应付统计报表
-    /// 批次 133 v9 复审 P1：原 handler get_statistics 返回 "统计报表功能开发中" 占位，；现综合调用 get_balance_summary + get_aging_analysis + 按状态分组统计，；返回完整统计报表（余额汇总 + 账龄分析 + 状态分布）。
+    ///  v9 复审 P1：原 handler get_statistics 返回 "统计报表功能开发中" 占位，；现综合调用 get_balance_summary + get_aging_analysis + 按状态分组统计，；返回完整统计报表（余额汇总 + 账龄分析 + 状态分布）。
     pub async fn get_statistics(
         &self,
         supplier_id: Option<i32>,

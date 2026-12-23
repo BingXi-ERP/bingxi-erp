@@ -9,7 +9,7 @@
 //! - `POST /export-inspections`（`export_inspection.created_by`，DDL `INTEGER NOT NULL`：
 //!   `backend/migration/src/domain/v15/mod.rs` 的 `export_inspection` 建表段）；
 //! - `POST /customers`（`customers.created_by` 可空且有 users 外键，见 `seed_users` 注释；
-//!   模型 `backend/src/models/customer.rs` 的 `created_by` 字段为 `Option<i32>`）。
+//!   模型 `backend/models/src/customer.rs` 的 `created_by` 字段为 `Option<i32>`）。
 //!
 //! 证明形态（夹具范式同 contract_wave11_created_by_from_session_batch1）：
 //! ① 会话注入用户 A（`from_fn_with_state(make_auth(A), inject_auth)`）；

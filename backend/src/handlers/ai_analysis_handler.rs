@@ -32,8 +32,8 @@ pub async fn forecast_sales(
     auth: AuthContext,
     Query(query): Query<ForecastSalesQuery>,
 ) -> Result<Json<ApiResponse<Vec<SalesForecastResponse>>>, AppError> {
-    // V15 P0-S26：AI 端点权限码 ai-forecast:read（权限由 middleware 强制）
-    // V15 P0-S27 预备：记录调用者身份，为后续 data_scope 过滤铺路
+    // V15 ：AI 端点权限码 ai-forecast:read（权限由 middleware 强制）
+    // V15  预备：记录调用者身份，为后续 data_scope 过滤铺路
     tracing::info!(
         user_id = auth.user_id,
         username = %auth.username,
@@ -80,8 +80,8 @@ pub async fn optimize_inventory(
     auth: AuthContext,
     Query(query): Query<OptimizeInventoryQuery>,
 ) -> Result<Json<ApiResponse<Vec<InventorySuggestionResponse>>>, AppError> {
-    // V15 P0-S26：AI 端点权限码 ai-inventory-opt:read
-    // V15 P0-S27 预备：记录调用者身份
+    // V15 ：AI 端点权限码 ai-inventory-opt:read
+    // V15  预备：记录调用者身份
     tracing::info!(
         user_id = auth.user_id,
         username = %auth.username,
@@ -128,8 +128,8 @@ pub async fn detect_anomalies(
     auth: AuthContext,
     Query(query): Query<DetectAnomaliesQuery>,
 ) -> Result<Json<ApiResponse<Vec<AnomalyDetectionResponse>>>, AppError> {
-    // V15 P0-S26：AI 端点权限码 ai-anomaly:read
-    // V15 P0-S27 预备：记录调用者身份
+    // V15 ：AI 端点权限码 ai-anomaly:read
+    // V15  预备：记录调用者身份
     tracing::info!(
         user_id = auth.user_id,
         username = %auth.username,
@@ -177,8 +177,8 @@ pub async fn get_recommendations(
     auth: AuthContext,
     Query(query): Query<RecommendationsQuery>,
 ) -> Result<Json<ApiResponse<Vec<SmartRecommendationResponse>>>, AppError> {
-    // V15 P0-S26：AI 端点权限码 ai-recommendation:read
-    // V15 P0-S27 预备：记录调用者身份
+    // V15 ：AI 端点权限码 ai-recommendation:read
+    // V15  预备：记录调用者身份
     tracing::info!(
         user_id = auth.user_id,
         username = %auth.username,

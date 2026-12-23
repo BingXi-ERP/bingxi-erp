@@ -438,7 +438,7 @@ async fn list_with_allowed_fields_keeps_tel_phone_raw() {
 // ---------------------------------------------------------------------------
 
 /// 只保留"代码 + 字符串字面量"：整行注释（`//`/`///`/`//!`）逐行剔除。
-/// 本节禁词是"原文直出的整行 to_value"，而 `crm_pool_handler.rs:147` 的**文档注释**
+/// 本节禁词是"原文直出的整行 to_value"，而 `crm_pool_handler.rs` 的**文档注释**
 /// 正在描述"修复前这里是 serde_json::to_value(updated_lead)? 原文直出"——不剥注释
 /// 就把整改说明判成旁路复活（判责 B1①）。
 /// 按行处理而不做字符级扫描：被锁 handler 里 JSON/SQL 字符串成对出现的引号会让
@@ -500,7 +500,7 @@ fn all_lead_pii_exits_share_one_masking_implementation() {
     let handler = code_only(&include_str!("../src/handlers/crm_handler.rs").replace('\r', ""));
 
     // 公海写响应：领取与回收都必须过共用实现；禁项扫描对象是**出参构造点**
-    // （各自的函数体），不是整文件原文——`crm_pool_handler.rs:147` 的文档注释里
+    // （各自的函数体），不是整文件原文——`crm_pool_handler.rs` 的文档注释里
     // 正当写着"修复前这里是 `serde_json::to_value(updated_lead)?` 原文直出"，
     // 按整文件计数会把这段说明判成旁路复活（判责 B1①）。
     for name in ["claim_from_pool", "recycle_to_pool"] {

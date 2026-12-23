@@ -3,26 +3,26 @@
 // **声明：本文件未在本地实跑（本机禁跑 Playwright），仅按后端源码契约编写，待 CI/联调验证。**
 //
 // 本链证明什么（覆盖此前只测"待办列表能看到行"的 BPM 链）：
-//   1) 定义状态门：流程定义创建默认 DRAFT（services/bpm_process_definition_service.rs:58），
-//      DRAFT 定义发起流程必须 404（services/bpm_ops/instance.rs:114-119 仅找 status=ACTIVE）；
-//      版本激活后 status=ACTIVE（bpm_process_definition_service.rs:224）才可发起——
+//   1) 定义状态门：流程定义创建默认 DRAFT（services/bpm_process_definition_service.rs），
+//      DRAFT 定义发起流程必须 404（services/bpm_ops/instance.rs 仅找 status=ACTIVE）；
+//      版本激活后 status=ACTIVE（bpm_process_definition_service.rs）才可发起——
 //      "未发布的流程不可运行"。编码唯一（:39-55 business_displayable "流程编码已存在"）。
-//   2) 发起实例：instance_no 服务端取号 BPM 前缀（instance.rs:121-130）、status=PROCESSING
-//      （词表 models/status/bpm_crm_contract.rs:84-96 大写；写入点 instance.rs:141）、
-//      首任务 task_no=TSK 前缀、status=pending（小写词表 bpm_crm_contract.rs:100-112，
-//      写入点 instance.rs:48-83）。
+//   2) 发起实例：instance_no 服务端取号 BPM 前缀（instance.rs）、status=PROCESSING
+//      （词表 models/status/bpm_crm_contract.rs 大写；写入点 instance.rs）、
+//      首任务 task_no=TSK 前缀、status=pending（小写词表 bpm_crm_contract.rs，
+//      写入点 instance.rs）。
 //   3) 审批动作取值域：action ∉ {approve,reject} → 400 VALIDATION_ERROR
-//      （services/bpm_ops/task.rs:45-61），且校验先于任何写（被拒后任务零漂移）；
-//      非 pending 任务再审批 → 400 BUSINESS（task.rs:119-124 状态门）。
+//      （services/bpm_ops/task.rs），且校验先于任何写（被拒后任务零漂移）；
+//      非 pending 任务再审批 → 400 BUSINESS（task.rs 状态门）。
 //   4) approve 链路推进：完成 t1 → 任务 completed + actual_handler_id=**已认证操作人**
-//      （task.rs:79-82/:161-162，前端伪造 handler_id 不采信）+ handled_at + 意见回读；
-//      自动创建 t2 pending（task.rs:299-316）；完成 t2 → 走到 end_event → 实例 COMPLETED
-//      + completed_at（task.rs:256-269/:367-387）；业务关联端点计数回读
-//      （instance.rs:249-297：task_count/completed_tasks/pending_tasks）。
-//   5) reject 语义：任务 rejected、实例 TERMINATED+completed_at（task.rs:214-235）。
+//      （task.rs/:161-162，前端伪造 handler_id 不采信）+ handled_at + 意见回读；
+//      自动创建 t2 pending（task.rs）；完成 t2 → 走到 end_event → 实例 COMPLETED
+//      + completed_at（task.rs/:367-387）；业务关联端点计数回读
+//      （instance.rs：task_count/completed_tasks/pending_tasks）。
+//   5) reject 语义：任务 rejected、实例 TERMINATED+completed_at（task.rs）。
 //   6) 撤回语义：处理中实例 cancel → 实例 CANCELLED、pending 任务批量 CANCELLED 且意见=撤回
-//      原因（instance.rs:169-245）；终态再撤回 → 400 BUSINESS "流程已结束"（:186-191）；
-//      转办/催办只允许 pending 任务（task.rs:445-448/:467-470）。
+//      原因（instance.rs）；终态再撤回 → 400 BUSINESS "流程已结束"（:186-191）；
+//      转办/催办只允许 pending 任务（task.rs/:467-470）。
 //
 // 处理人取值口径：节点 assignee_value 配为当前分片 admin 的用户 id（字符串），
 // 审批动作的真实处理人取 AuthContext（不取 body.handler_id），断言按 auth user id 回读。
@@ -52,7 +52,7 @@ test.afterEach(async ({ page }) => {
   CLEANUP.length = 0;
 });
 
-/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（NOT_FOUND 登记依据 utils/error.rs:739） */
+/** AppError 机器码取源 flow/helpers 的 APP_ERROR_CODES（NOT_FOUND 登记依据 utils/error.rs） */
 const ERR_NOT_FOUND = APP_ERROR_CODES.NOT_FOUND;
 
 function requireNum(v: unknown, label: string): number {
@@ -64,8 +64,8 @@ function requireNum(v: unknown, label: string): number {
 
 /**
  * 两节点直线流程 config：start→t1(user_task)→t2(user_task)→end
- * （节点/边形状 = services/bpm_service.rs:138-173 resolve_first_task_node 与
- *   bpm_ops/task.rs:272-319 try_advance_to_next_node 的实际消费形状）
+ * （节点/边形状 = services/bpm_service.rs resolve_first_task_node 与
+ *   bpm_ops/task.rs try_advance_to_next_node 的实际消费形状）
  */
 function twoStepFlowConfig(assigneeId: number) {
   return {
@@ -98,7 +98,7 @@ async function createActivatedDefinition(
   });
   const id = requireNum(def.id, '建流程定义');
   CLEANUP.push({ path: `/bpm/definitions/${id}`, label: `bpm_definition#${id}` });
-  // 版本激活 → ACTIVE（bpm_process_definition_service.rs:188-229，路由 /bpm/versions/{id}/activate）
+  // 版本激活 → ACTIVE（bpm_process_definition_service.rs，路由 /bpm/versions/{id}/activate）
   await apiCall(page, 'POST', `/bpm/versions/${id}/activate`);
   return { id, code };
 }
@@ -123,7 +123,7 @@ async function startProcess(
   return { instanceId, instanceNo: String(res.instance_no ?? ''), taskIds };
 }
 
-/** 审批任务（action 词表 task.rs:45-46；handler_id/handler_name 为 DTO 必填但服务端不采信） */
+/** 审批任务（action 词表 task.rs；handler_id/handler_name 为 DTO 必填但服务端不采信） */
 function approveBody(taskId: number, action: 'approve' | 'reject', opinion: string) {
   const ctx = getCtx();
   return {
@@ -136,7 +136,7 @@ function approveBody(taskId: number, action: 'approve' | 'reject', opinion: stri
 }
 
 /** GET 实例详情（ProcessInstanceDetail：{instance,tasks,approval_chain,definition_name}，
- *  键名源 services/bpm_service_dto.rs:47-57） */
+ *  键名源 services/bpm_service_dto.rs） */
 async function instanceDetail(page: Page, instanceId: number) {
   const detail = await apiCallRaw<Record<string, unknown>>(
     page,
@@ -173,11 +173,11 @@ test.describe('28 BPM 审批链契约', () => {
     });
     const defId = requireNum(def.id, '建定义');
     CLEANUP.push({ path: `/bpm/definitions/${defId}`, label: `bpm_definition#${defId}` });
-    // 出参键=实体真源 code/name（bpm_definition_handler.rs:30-52 model_to_frontend_json）
+    // 出参键=实体真源 code/name（bpm_definition_handler.rs model_to_frontend_json）
     expect(def.code, '定义 code 回读').toBe(code);
     expect(def.status, '新定义默认 DRAFT（bpm_process_definition_service.rs:58）').toBe('DRAFT');
 
-    // DRAFT 发起 → 404（instance.rs:114-119 "not found or inactive"，NOT_FOUND 码）
+    // DRAFT 发起 → 404（instance.rs "not found or inactive"，NOT_FOUND 码）
     const failDraft = await apiCallExpectFail(page, 'POST', '/bpm/process/start', {
       process_key: code,
       business_type: 'E2E_F28_BIZ',
@@ -189,7 +189,7 @@ test.describe('28 BPM 审批链契约', () => {
     expect(failDraft.status, '未激活定义发起应 404').toBe(404);
     expect(failureCode(failDraft), '状态门机器码').toBe(ERR_NOT_FOUND);
 
-    // 激活 → ACTIVE（词表写入点 bpm_process_definition_service.rs:224）→ 可发起
+    // 激活 → ACTIVE（词表写入点 bpm_process_definition_service.rs）→ 可发起
     await apiCall(page, 'POST', `/bpm/versions/${defId}/activate`);
     const activated = await apiCallRaw<Record<string, unknown>>(
       page,
@@ -202,7 +202,7 @@ test.describe('28 BPM 审批链契约', () => {
     expect(inst.status, '实例 PROCESSING（bpm_crm_contract.rs:86）').toBe('PROCESSING');
     expect(instanceId > 0, '发起成功返回实例 id').toBe(true);
 
-    // 编码重复 → 400 BUSINESS（bpm_process_definition_service.rs:39-55）
+    // 编码重复 → 400 BUSINESS（bpm_process_definition_service.rs）
     const dup = await apiCallExpectFail(page, 'POST', '/bpm/definitions', {
       name: `E2E重复编码-${code}`,
       code,
@@ -229,7 +229,7 @@ test.describe('28 BPM 审批链契约', () => {
       /^TSK/
     );
 
-    // 非法动作取值 → 400 VALIDATION（task.rs:52-61），校验先于写：任务零漂移
+    // 非法动作取值 → 400 VALIDATION（task.rs），校验先于写：任务零漂移
     const badAction = await apiCallExpectFail(page, 'POST', '/bpm/tasks/approve', {
       ...approveBody(t1, 'approve', ''),
       action: 'transfer',
@@ -239,8 +239,8 @@ test.describe('28 BPM 审批链契约', () => {
     d = await instanceDetail(page, instanceId);
     expect(d.tasks[0].status, '非法动作后任务仍 pending（零漂移）').toBe('pending');
 
-    // 审批 t1 → completed，处理人=已认证用户（task.rs:79-82 不采信 body.handler_id），
-    // 意见/时间落库；t2 自动创建 pending（task.rs:299-316）
+    // 审批 t1 → completed，处理人=已认证用户（task.rs 不采信 body.handler_id），
+    // 意见/时间落库；t2 自动创建 pending（task.rs）
     await apiCall(page, 'POST', '/bpm/tasks/approve', approveBody(t1, 'approve', 'E2E一级同意'));
     d = await instanceDetail(page, instanceId);
     const done1 = d.tasks.find(t => Number(t.id) === t1);
@@ -254,7 +254,7 @@ test.describe('28 BPM 审批链契约', () => {
     const midInst = await instanceDetail(page, instanceId);
     expect(midInst.inst.status, 't2 未完成时实例必须仍 PROCESSING').toBe('PROCESSING');
 
-    // 重复审批 t1 → 400 BUSINESS（task.rs:119-124 状态门）
+    // 重复审批 t1 → 400 BUSINESS（task.rs 状态门）
     const dupApprove = await apiCallExpectFail(page, 'POST', '/bpm/tasks/approve', {
       ...approveBody(t1, 'approve', ''),
       action: 'approve',
@@ -262,7 +262,7 @@ test.describe('28 BPM 审批链契约', () => {
     expect(dupApprove.status, '重复审批应 400').toBe(400);
     expect(failureCode(dupApprove), '重复审批机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
 
-    // 审批 t2 → 走到 end_event → 实例 COMPLETED + completed_at（task.rs:263-268/:367-387）
+    // 审批 t2 → 走到 end_event → 实例 COMPLETED + completed_at（task.rs/:367-387）
     await apiCall(
       page,
       'POST',
@@ -273,7 +273,7 @@ test.describe('28 BPM 审批链契约', () => {
     expect(d.inst.status, '全链审批后实例 COMPLETED（大写词表 :89）').toBe('COMPLETED');
     expect(d.inst.completed_at, 'completed_at 真实写入').toBeTruthy();
 
-    // 业务关联端点计数回读（instance.rs:249-297）
+    // 业务关联端点计数回读（instance.rs）
     const rel = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
@@ -338,7 +338,7 @@ test.describe('28 BPM 审批链契约', () => {
     page,
   }) => {
     const ctx = getCtx();
-    // 节点 assignee 配成哨兵 id（999999，bpm_task.actual_handler_id 无 FK，instance.rs:73-77 原样落库），
+    // 节点 assignee 配成哨兵 id（999999，bpm_task.actual_handler_id 无 FK，instance.rs 原样落库），
     // 转办目标才是当前用户——两值不同，"转办生效"不可被"配置本就等于目标"假绿
     const { code } = await createActivatedDefinition(page, 'F28T', 999999);
     const { instanceId, taskIds } = await startProcess(page, code, 'TRF');
@@ -351,7 +351,7 @@ test.describe('28 BPM 审批链契约', () => {
       'config assignee_value 原样落库（前置：与转办目标不同）'
     ).toBe(999999);
 
-    // 转办 pending 任务 → actual_handler_id 改写（task.rs:432-458）
+    // 转办 pending 任务 → actual_handler_id 改写（task.rs）
     const newAssignee = ctx.userIds[0];
     await apiCall(page, 'POST', `/bpm/tasks/${t1}/transfer`, {
       new_assignee_id: newAssignee,
@@ -362,7 +362,7 @@ test.describe('28 BPM 审批链契约', () => {
     expect(Number(task?.actual_handler_id), '转办后处理人字段回读=新处理人').toBe(newAssignee);
     expect(String(task?.approval_opinion ?? ''), '转办留痕 [转办] 前缀').toMatch(/^\[转办\]/);
 
-    // 审批完成该任务后：转办/催办状态门生效（task.rs:445-448/:467-470）
+    // 审批完成该任务后：转办/催办状态门生效（task.rs/:467-470）
     await apiCall(page, 'POST', '/bpm/tasks/approve', approveBody(t1, 'approve', 'E2E完成t1'));
     const trfDone = await apiCallExpectFail(page, 'POST', `/bpm/tasks/${t1}/transfer`, {
       new_assignee_id: newAssignee,

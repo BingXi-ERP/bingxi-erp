@@ -30,11 +30,11 @@ pub const PUBLIC_PATHS: &[&str] = &[
     // 属公开只读接口（仅返回布尔值，不泄露敏感信息），未登录/登录后均需访问。
     // 未放行时 401 → 守卫判 initialized=false → 重定向 /setup → 页面内容不渲染
     "/api/v1/erp/init/status",
-    // 批次 110 P0-1：Webhook 回调端点（第三方平台调用，无法持有 JWT）
+    //  P0-1：Webhook 回调端点（第三方平台调用，无法持有 JWT）
     // 安全等价：handle_generic_callback 内部通过 HMAC-SHA256 签名验证替代认证
     // （X-Webhook-Signature 头 + webhook_secret 密钥校验）
     "/api/v1/erp/webhooks/integrations/callback",
-    // 批次 261 修复：初始化高危接口放行 JWT 认证，由 init_token_middleware
+    //  修复：初始化高危接口放行 JWT 认证，由 init_token_middleware
     // 用 X-Init-Token（恒定时间比较）替代认证。
     // 设计意图：系统首次部署时数据库无 users 表，无法登录获取 JWT，
     // 需用 X-Init-Token 替代。只放行 initialize 系列（高危接口已受
@@ -79,7 +79,7 @@ pub fn is_public_path(path: &str) -> bool {
 ///   （`init_service_ops/permission.rs` SHELL_PERMISSIONS 仅 dashboard/notifications，业务角色亦无）
 ///   中出现 → 任何非 admin 角色整页刷新时守卫 fetchUserInfo(GET /auth/me) 必 403，
 ///   被 request.ts 拦截器踢回 /login，用户彻底无法进入任何受保护页（admin 靠 `*:*` 掩盖此缺口）。
-///   这正是本端点 `批次 24 v6 P0-2` 注释要根治的"刷新后 permissions 缺失→403 跳转"回归。
+///   这正是本端点 ` v6 P0-2` 注释要根治的"刷新后 permissions 缺失→403 跳转"回归。
 ///   安全等价：GET 无 CSRF 消费面，返回体只含调用者自身数据无越权面，故仅需认证、免 RBAC。
 /// - `/users/change-password`：自助改密端点（`handlers/user_handler.rs::change_password`）。
 ///   与 `/auth/me` 同族——按 URL 段推导出的业务资源是 `users`（POST → action=create），

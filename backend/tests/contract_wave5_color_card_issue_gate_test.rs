@@ -4,10 +4,10 @@
 //! 本锁防回潮的断裂（闸门 1 若比一个永不出现的状态值，发放链路对所有真实色卡恒 400，
 //! 与色号创建门失败同根因）：
 //! - `color_card_issue_service.rs` 闸门 1 比较裸字面量 `"active"`；
-//! - 但色卡权威词表 `color_card::ALL`（models/status/wage_energy_chemical_business.rs:157）
-//!   不含 active，DB CHECK `chk_color_card_status`（backend/migration/src/domain/v15/mod.rs:4495-4500）已把
+//! - 但色卡权威词表 `color_card::ALL`（models/status/wage_energy_chemical_business.rs）
+//!   不含 active，DB CHECK `chk_color_card_status`（backend/migration/src/domain/v15/mod.rs）已把
 //!   历史 active 回填为 draft，且没有任何端点能把色卡写成 active；
-//! - 发放流转权威 `validate_color_card_status_transition`（color_card_crud_service.rs:326）
+//! - 发放流转权威 `validate_color_card_status_transition`（color_card_crud_service.rs）
 //!   仅允许 `DRAFT → ISSUED` ⇒ 发放门放行集合 = `{draft}`；
 //! - 前端发放页 `views/color-cards/issues.vue` 也只取 `status:'draft'` 的卡去发放。
 //!
@@ -21,7 +21,7 @@
 //! - 全部数据用例走 `test_common::setup_test_db()`（已迁移 PG + 清空业务表）：
 //!   反向 issued/archived 卡 → CardNotIssuable + 400 契约 + 零落库；
 //!   legacy `active` 死值做**双层锁**（真 PG 的 `chk_color_card_status`
-//!   不含 active（backend/migration/src/domain/v15/mod.rs:4495-4500），"库里存在
+//!   不含 active（backend/migration/src/domain/v15/mod.rs），"库里存在
 //!   active 脏行"这一前置在真库不可能成立——改为活库层断"写死值被 DB 拒且零漂移"，
 //!   应用层继续由词表/源码扫描锁固化"代码不得把 active 当可发放态"，两层都在本文件）。
 //! - issue_err 分层纯函数断言（无 DB）；两路源码扫描锁（色卡死值 / 工艺节点裸字面量形态）。
@@ -323,7 +323,7 @@ fn source_scan_issue_gate_no_dead_active_and_tokens_from_word_list() {
 
     // (b) 色卡状态比较/写入行不得再出现裸 "active" 或 master_data::ACTIVE。
     //     区分依据：customer.status 的 'active' 属 master_data 词表（active/inactive
-    //     合法且被真实写入，如 customer_credit_limit.rs:66），只放行含 customer 的行。
+    //     合法且被真实写入，如 customer_credit_limit.rs），只放行含 customer 的行。
     assert!(
         !src.contains("master_data::ACTIVE"),
         "发放服务不得引用 master_data::ACTIVE 作色卡状态"

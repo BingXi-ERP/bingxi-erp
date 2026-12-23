@@ -46,13 +46,13 @@ pub async fn list_transfers(
     let transfer_service = InventoryTransferService::new(state.db.clone());
 
     let page_req = PageRequest {
-        page: query.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+        page: query.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
         page_size: query.page_size.unwrap_or(10).clamp(1, 100),
     };
     // PageRequest 不是 Copy，list_transfers 会拿走它 ⇒ 之后再读 page_req 是 use-after-move，
     // 故先把分页两值取出，用于回传给前端分页条。
     let (page, page_size) = (page_req.page, page_req.page_size);
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
 
     let transfers = transfer_service
@@ -88,7 +88,7 @@ pub async fn get_transfer(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let transfer_service = InventoryTransferService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
     let transfer = transfer_service
         .get_transfer_detail(id, Some(&data_scope_ctx))
@@ -131,7 +131,7 @@ pub async fn create_transfer(
     }
 
     let transfer_service = InventoryTransferService::new(state.db.clone());
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     let transfer = transfer_service
         .create_transfer(request, auth.user_id)
         .await?;
@@ -150,13 +150,13 @@ pub async fn update_transfer(
     Json(request): Json<UpdateInventoryTransferRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let transfer_service = InventoryTransferService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_transfer_detail + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_transfer_detail + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     transfer_service
         .get_transfer_detail(id, Some(&data_scope_ctx))
         .await?;
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     let transfer = transfer_service
         .update_transfer(id, request, auth.user_id)
         .await?;
@@ -175,7 +175,7 @@ pub async fn approve_transfer(
     Json(request): Json<ApproveTransferRequest>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let transfer_service = InventoryTransferService::new(state.db.clone());
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     // P1 batch-18 缺陷 6.1：注入 role_id 用于分级审批权限校验
     let transfer = transfer_service
         .approve_transfer(
@@ -233,13 +233,13 @@ pub async fn delete_transfer(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let transfer_service = InventoryTransferService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——删除前先校验资源归属（复用 P0-S01 的 get_transfer_detail + data_scope_ctx）
+    // V15 ：IDOR 防护——删除前先校验资源归属（复用  的 get_transfer_detail + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     transfer_service
         .get_transfer_detail(id, Some(&data_scope_ctx))
         .await?;
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     // 原 map_err(bad_request) 会把 service 的 not_found/业务拒绝等真实错误类型压成 400，
     // 改为 ? 透传（错误按真正责任模块定性）
     transfer_service.delete_transfer(id, auth.user_id).await?;

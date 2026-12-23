@@ -8,14 +8,14 @@
 //!
 //! 修复口径与权限依据（全部为既有机制，未新增权限键、未放宽任何判定）：
 //! - RBAC 层：`/api/v1/erp/crm/pool/recycle` 与 `/pool/claim` 由 URL 段推导出
-//!   **同一个键** `pool:create`（`middleware/permission.rs:259` `extract_resource_info`；
-//!   `crm` 是模块前缀 `utils/path_utils.rs:75`，`resolve_module_prefixed_resource`
+//!   **同一个键** `pool:create`（`middleware/permission.rs` `extract_resource_info`；
+//!   `crm` 是模块前缀 `utils/path_utils.rs`，`resolve_module_prefixed_resource`
 //!   默认臂保留 `pool`；POST → action=create，`recycle`/`claim` 均不在
-//!   `PATH_ACTION_KEYWORDS`），admin 角色在 `permission.rs:536`
+//!   `PATH_ACTION_KEYWORDS`），admin 角色在 `permission.rs`
 //!   `admin_checker::is_admin_role`（roles.code='admin'）处整体放行。
 //!   ⇒ RBAC 区分不了 claim/recycle，"谁能写哪一行"只能由行级数据权限决定。
 //! - recycle：与 `list_leads`/`get_lead`/`update_lead`/`delete_lead` 正常路径同口径注入
-//!   `auth.to_data_scope_context()`，复用 `utils/data_scope.rs:149-171`
+//!   `auth.to_data_scope_context()`，复用 `utils/data_scope.rs`
 //!   `check_resource_owner`：`Self_` 仅原归属人本人、`Dept` 需资源 department_id ∈
 //!   可见部门集合、`All`（admin/总经理 role.data_scope='all'）可越界；不满足 → 403。
 //! - claim：公海行的业务语义是"无归属人、对有权进公海者开放"，**不套私海归属门**
@@ -133,7 +133,7 @@ async fn exec(db: &sea_orm::DatabaseConnection, sql: &str) {
 /// AuditLogService::update_with_audit 取操作人用户名需真实 users/audit_logs 表，
 /// 二者均由迁移提供；trg_crm_lead_dept 触发器按 owner 的 users.department_id
 /// 回填冗余部门列，布尔列按 PG 写 TRUE/FALSE）。
-/// roles 不再插：id=1 code='admin'（is_admin_role 判定源，admin_checker.rs:86-87）
+/// roles 不再插：id=1 code='admin'（is_admin_role 判定源，admin_checker.rs）
 /// 为迁移种子参照行。customer_pool_rules 为迁移真实表，批量领取路径
 /// 的规则校验读到空表 → 走默认值兜底，无需建表也无需播种。
 /// department_id 不手写：由触发器维护。
@@ -167,13 +167,13 @@ async fn seeded_db() -> Arc<sea_orm::DatabaseConnection> {
 
 fn build_app(db: &Arc<sea_orm::DatabaseConnection>, auth: AuthContext) -> Router {
     // 装配补全（族I Disconnected 根因）：handler 走两条独立的数据库把手——写路径用
-    // state.db（CrmService::new(state.db)，见 crm_pool_handler.rs:197/266），
+    // state.db（CrmService::new(state.db)，见 crm_pool_handler.rs/266），
     // 出参字段级权限走 state.data_permission_service 内嵌连接
-    // （crm_handler.rs:57 resolve_role_data_permission）。AppState::default() 用
-    // DatabaseConnection::default()（= sea-orm Disconnected，container/mod.rs:334）
+    // （crm_handler.rs resolve_role_data_permission）。AppState::default() 用
+    // DatabaseConnection::default()（= sea-orm Disconnected，container/mod.rs）
     // 构造 data_permission_service，只覆盖 db 字段会让后者仍持 Disconnected，
     // mask_lead_write_response → get_role_data_permission 直接 panic（Disconnected）。
-    // 与生产装配链同形（container/mod.rs:221）：用同一真实测试库重建后注入。
+    // 与生产装配链同形（container/mod.rs）：用同一真实测试库重建后注入。
     let state = AppState {
         db: db.clone(),
         data_permission_service: Arc::new(DataPermissionService::new(db.clone())),

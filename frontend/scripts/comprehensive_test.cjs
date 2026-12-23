@@ -5,7 +5,7 @@
 const puppeteer = require('puppeteer')
 const fs = require('fs')
 
-// 批次 28 v7 P0-1 修复：移除硬编码生产 IP + admin/admin123 凭据。
+//  v7 P0-1 修复：移除硬编码生产 IP + admin/admin123 凭据。
 // 原值直接暴露生产服务器地址与默认管理员密码，攻击者扫描 GitHub 即可登录系统。
 // 改为强制要求环境变量，缺失时直接退出（fail-secure）。
 //   - TEST_BASE_URL：被测系统基础地址（如 http://localhost:3000）

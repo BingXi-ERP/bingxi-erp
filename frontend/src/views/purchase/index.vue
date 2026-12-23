@@ -109,7 +109,7 @@ const { t } = useI18n({ useScope: 'global' });
 const list = usePurchList();
 
 // 业务操作（查看/审批/打印/导出）
-// V15 P0-S12 修复（Batch 475b）：传入 getQueryParams，导出时传递列表筛选条件
+// V15  修复（Batch 475b）：传入 getQueryParams，导出时传递列表筛选条件
 const act = usePurchAct(
   () => list.orders.value,
   list.getStatusText,

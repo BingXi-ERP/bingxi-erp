@@ -2,7 +2,7 @@
 //!
 //! 覆盖：盘点状态常量值 + Service 构造签名 + 请求 DTO 字段语义 + 已建库空表异常路径
 //! （夹具 `setup_test_db()` = 已迁移 PostgreSQL + 业务表 TRUNCATE，
-//! 契约见 `src/services/test_common.rs:14-18`；各条契约按被测函数体核定）。
+//! 契约见 `src/services/test_common.rs`；各条契约按被测函数体核定）。
 //! InventoryCountService 所有业务方法（create_count / record_count_items /
 //! submit_for_approval / approve_count 等）均需数据库事务，
 //! 完整业务流程由 CI 集成环境执行（同 test_quality_standard.rs / ap_payment_workflow_test.rs 模式）。
@@ -92,8 +92,8 @@ async fn test_inventory_count_service_instantiation() {
 /// 验证在**已建库空表**上 get_count 不存在记录返回 Err(NOT_FOUND) 而非 panic。
 ///
 /// 真库夹具前提：`setup_test_db()` = 已迁移 PG + TRUNCATE 业务表
-/// （`src/services/test_common.rs:14-18`）。契约按读函数体判定：
-/// `inventory_count_service.rs:285-293` find_by_id 空表 ⇒ None ⇒ `AppError::not_found`
+/// （`src/services/test_common.rs`）。契约按读函数体判定：
+/// `inventory_count_service.rs` find_by_id 空表 ⇒ None ⇒ `AppError::not_found`
 /// ⇒ Err 方向成立；断言钉 NOT_FOUND 机器码，防把夹具退化（DATABASE 族）当本条命中。
 #[tokio::test]
 async fn test_get_count_returns_err_on_empty_db() {
@@ -114,7 +114,7 @@ async fn test_get_count_returns_err_on_empty_db() {
 /// 验证在**已建库空表**上 create_count 命中"仓库下无库存记录"业务门 ⇒
 /// Err(BUSINESS_ERROR) 而非 panic。
 ///
-/// 真实契约依据（读函数体，非读注释）：`inventory_count_service.rs:107-130`
+/// 真实契约依据（读函数体，非读注释）：`inventory_count_service.rs`
 /// create_count 先取号、再 `fetch_stocks_for_count_txn`，`inventory_stocks` 属业务表
 /// 被 TRUNCATE ⇒ 快照恒空 ⇒ `AppError::business("仓库 … 下无库存记录…")`。
 /// 断言钉 BUSINESS_ERROR 机器码——若该门控被误接成静默建空单（Ok）或退化

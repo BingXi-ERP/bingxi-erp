@@ -1,6 +1,6 @@
 /**
  * AP/Asset/Budget 出参 Decimal→JSON 字符串金额键形状锁（契约三向对锁的前端侧判据）。
- * 功能：把 backend/src/models/{ap_invoice,ap_verification,fixed_asset,budget_management,
+ * 功能：把 backend/models/src/{ap_invoice,ap_verification,fixed_asset,budget_management,
  * budget_item_periods,budget_plan,budget_execution,budget_version}.rs 与
  * services/ap_reconciliation_ops/types.rs 中金额列的 Rust 类型（Decimal / Option<Decimal>）、
  * frontend/src/api/{ap,asset,budget}.ts 对应接口的字段声明（string / string | null）、以及本文件
@@ -33,26 +33,26 @@ const AP_API_SRC = readRepoSource(path.join(FRONTEND_ROOT, 'src/api/ap.ts'));
 const ASSET_API_SRC = readRepoSource(path.join(FRONTEND_ROOT, 'src/api/asset.ts'));
 const BUDGET_API_SRC = readRepoSource(path.join(FRONTEND_ROOT, 'src/api/budget.ts'));
 
-const AP_INVOICE_RS = readRepoSource(path.join(REPO_ROOT, 'backend/src/models/ap_invoice.rs'));
+const AP_INVOICE_RS = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/ap_invoice.rs'));
 const AP_VERIFICATION_RS = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/ap_verification.rs')
+  path.join(REPO_ROOT, 'backend/models/src/ap_verification.rs')
 );
 const AP_SUMMARY_TYPES_RS = readRepoSource(
   path.join(REPO_ROOT, 'backend/src/services/ap_reconciliation_ops/types.rs')
 );
-const FIXED_ASSET_RS = readRepoSource(path.join(REPO_ROOT, 'backend/src/models/fixed_asset.rs'));
+const FIXED_ASSET_RS = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/fixed_asset.rs'));
 const BUDGET_ITEM_RS = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/budget_management.rs')
+  path.join(REPO_ROOT, 'backend/models/src/budget_management.rs')
 );
 const BUDGET_PERIOD_RS = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/budget_item_periods.rs')
+  path.join(REPO_ROOT, 'backend/models/src/budget_item_periods.rs')
 );
-const BUDGET_PLAN_RS = readRepoSource(path.join(REPO_ROOT, 'backend/src/models/budget_plan.rs'));
+const BUDGET_PLAN_RS = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/budget_plan.rs'));
 const BUDGET_EXEC_RS = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/budget_execution.rs')
+  path.join(REPO_ROOT, 'backend/models/src/budget_execution.rs')
 );
 const BUDGET_VERSION_RS = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/models/budget_version.rs')
+  path.join(REPO_ROOT, 'backend/models/src/budget_version.rs')
 );
 
 /** 截取 TS 接口块正文（含字段类型原文）。找不到接口即抛错，防判据静默失去覆盖。 */

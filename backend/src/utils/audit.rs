@@ -22,7 +22,7 @@ pub enum SecurityEvent {
     ResetPassword,
     /// 鉴权失败（角色不足 / 资源越权）
     AuthorizationDenied,
-    /// 用户被删除（软删除 + 吊销其所有活跃 JWT，v11 批次 156 P2-D：delete_user 双写接入）
+    /// 用户被删除（软删除 + 吊销其所有活跃 JWT，  P2-D：delete_user 双写接入）
     UserDeleted,
     /// 测试数据库连接（数据库敏感探测行为）
     TestDatabaseConnection,

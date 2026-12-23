@@ -2,7 +2,7 @@ import { request } from './request';
 import type { ApiResponse } from '@/types/api';
 
 /**
- * 出参键与 backend/src/models/export_approval_request.rs 的 Model 序列化逐字段对齐
+ * 出参键与 backend/models/src/export_approval_request.rs 的 Model 序列化逐字段对齐
  * （snake_case；Option→可空、非 Option→必存在，NOT NULL 列不得标可空）。
  * export_params 为后端 Option<ExportParams> 新类型透传 JSON 值。
  * 令牌生命周期改造（m0105）后出参脱敏：download_token 与 token_hash 恒为 null

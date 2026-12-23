@@ -1,4 +1,4 @@
-//! 财务预警服务（V15 P0-B04 Batch 481 创建）
+//! 财务预警服务（V15 P0-B04  创建）
 //!
 //! 4 类预警：
 //! - ar_overdue：应收超额（扫描逾期未收 ar_invoice）
@@ -42,7 +42,7 @@ use crate::utils::number_generator::DocumentNumberGenerator;
 use crate::utils::pagination::paginate_with_total;
 
 /// 财务预警单号前缀（存量数据形如 `FA-{YYYYMMDD}-{4位序号}`；列
-/// `"alert_no" VARCHAR(50) NOT NULL UNIQUE`，DDL 证据 v15/mod.rs:175；
+/// `"alert_no" VARCHAR(50) NOT NULL UNIQUE`，DDL 证据 v15/mod.rs；
 /// 保留 `FA-` 前缀与 4 位流水宽度）
 const FINANCE_ALERT_NO_PREFIX: &str = "FA-";
 

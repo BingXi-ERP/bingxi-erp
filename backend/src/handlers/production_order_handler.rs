@@ -22,9 +22,9 @@ use crate::services::production_order_service::{
 use crate::utils::error::AppError;
 use crate::utils::messages::biz_msg;
 use crate::utils::response::{ApiResponse, PaginatedResponse};
-// V15 P0-S12/P0-S15 修复（Batch 475c）：导出端点使用水印版 xlsx 工具
+// V15 / 修复（Batch 475c）：导出端点使用水印版 xlsx 工具
 use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_with_watermark};
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use std::sync::Arc;
@@ -95,7 +95,7 @@ pub struct UpdateProductionOrderPayload {
     pub remarks: Option<Option<String>>,
 }
 
-/// P1-2f 修复（批次 81 v1 复审）：更新生产订单状态请求 DTO 替代 update_production_order_status
+/// P1-2f 修复（ v1 复审）：更新生产订单状态请求 DTO 替代 update_production_order_status
 /// 中的 Json<serde_json::Value>， 提供强类型校验 + 状态白名单校验
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
@@ -107,7 +107,7 @@ pub struct UpdateProductionOrderStatusDto {
     pub actual_quantity: Option<String>,
 }
 
-/// P1-2f 修复（批次 81 v1 复审）：生产订单状态白名单校验 仅允许以下状态值，避免任意字符串写入数据库 白名单与
+/// P1-2f 修复（ v1 复审）：生产订单状态白名单校验 仅允许以下状态值，避免任意字符串写入数据库 白名单与
 /// production_order_service::validate_status_transition 保持一致
 fn validate_production_order_status(status: &str) -> Result<(), validator::ValidationError> {
     const ALLOWED: &[&str] = &[
@@ -259,7 +259,7 @@ pub async fn get_production_order(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<ProductionOrderResponse>>, AppError> {
     let service = ProductionOrderService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
 
     let model = service
@@ -279,14 +279,14 @@ pub async fn list_production_orders(
     Query(query): Query<ListProductionOrdersQuery>,
 ) -> Result<Json<ApiResponse<PaginatedResponse<ProductionOrderResponse>>>, AppError> {
     let service = ProductionOrderService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
 
     let query_params = ProductionOrderQuery {
         order_no: query.order_no,
         status: query.status,
         product_id: query.product_id,
-        page: query.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+        page: query.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
         page_size: query.page_size.unwrap_or(20).clamp(1, 100),
     };
 
@@ -298,7 +298,7 @@ pub async fn list_production_orders(
     Ok(Json(ApiResponse::success_paginated(
         responses,
         total,
-        query.page.unwrap_or(1).clamp(1, 1000), // 批次 95 P3-3~8：分页 clamp 防 DoS
+        query.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
         query.page_size.unwrap_or(20).clamp(1, 100),
     )))
 }
@@ -311,7 +311,7 @@ pub async fn update_production_order(
     Json(payload): Json<UpdateProductionOrderPayload>,
 ) -> Result<Json<ApiResponse<ProductionOrderResponse>>, AppError> {
     let service = ProductionOrderService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_by_id + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_by_id + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     let _ = service.get_by_id(id, Some(&data_scope_ctx)).await?;
 
@@ -401,7 +401,7 @@ pub async fn delete_production_order(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<String>>, AppError> {
     let service = ProductionOrderService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——删除前先校验资源归属（复用 P0-S01 的 get_by_id + data_scope_ctx）
+    // V15 ：IDOR 防护——删除前先校验资源归属（复用  的 get_by_id + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     let _ = service.get_by_id(id, Some(&data_scope_ctx)).await?;
     service.delete(id, auth.user_id).await?;
@@ -473,7 +473,7 @@ pub async fn update_production_progress(
     Ok(Json(ApiResponse::success(response)))
 }
 
-/// 获取生产订单操作日志；批次 132 v9 复审 P1：原返回固定空列表 {logs: []}， 现真实查询
+/// 获取生产订单操作日志； v9 复审 P1：原返回固定空列表 {logs: []}， 现真实查询
 /// audit_logs 表，按 resource_id = order_id 过滤，按 created_at 倒序返回。
 pub async fn get_production_order_logs(
     State(state): State<AppState>,
@@ -507,7 +507,7 @@ pub async fn update_production_order_status(
     Path(id): Path<i32>,
     Json(payload): Json<UpdateProductionOrderStatusDto>,
 ) -> Result<Json<ApiResponse<ProductionOrderResponse>>, AppError> {
-    // P1-2f 修复（批次 81 v1 复审）：强类型 DTO + validator + 状态白名单 替代 Json<Value>
+    // P1-2f 修复（ v1 复审）：强类型 DTO + validator + 状态白名单 替代 Json<Value>
     payload.validate().map_err(AppError::from)?;
 
     let service = ProductionOrderService::new(state.db.clone());
@@ -628,18 +628,18 @@ fn record_production_orders_export_audit(
     svc.record_async(event, None);
 }
 
-/// 导出生产订单列表；V15 P0-S12/P0-S15 修复（Batch 475c）：导出注入水印 + 异步审计日志；规则 3：导出统一使用 xlsx 格式 V15 P0-S11：导出审计日志写入（best-effort，异步不阻塞响应） V15 P0-S15：水印行在 xlsx 第
-/// 0 行（合并所有列），标题行下移到第 1 行，数据行从第 2 行起；重要：生产订单表有行级数据权限（V15 P0-S01），必须调 `to_data_scope_context` + `service.list(query, Some(&data_scope_ctx))` 保证数据隔离
+/// 导出生产订单列表；V15 / 修复（Batch 475c）：导出注入水印 + 异步审计日志；规则 3：导出统一使用 xlsx 格式 V15 ：导出审计日志写入（best-effort，异步不阻塞响应） V15 ：水印行在 xlsx 第
+/// 0 行（合并所有列），标题行下移到第 1 行，数据行从第 2 行起；重要：生产订单表有行级数据权限（V15 ），必须调 `to_data_scope_context` + `service.list(query, Some(&data_scope_ctx))` 保证数据隔离
 pub async fn export_production_orders(
     State(state): State<AppState>,
     auth: AuthContext,
     Query(query): Query<ListProductionOrdersQuery>,
 ) -> Result<axum::response::Response, AppError> {
     let service = ProductionOrderService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（导出与列表查询保持一致的数据隔离）
+    // V15 ：提取行级数据权限上下文（导出与列表查询保持一致的数据隔离）
     let data_scope_ctx = auth.to_data_scope_context();
 
-    // V15 P0-S12 修复（Batch 475c）：导出全量数据（page=1/page_size=10000）
+    // V15  修复（Batch 475c）：导出全量数据（page=1/page_size=10000）
     let query_params = ProductionOrderQuery {
         order_no: query.order_no.clone(),
         status: query.status.clone(),
@@ -659,7 +659,7 @@ pub async fn export_production_orders(
     );
     record_production_orders_export_audit(&state, &auth, row_count, &query, &filename);
 
-    // V15 P0-S15 修复（Batch 475c）：注入水印（操作员/导出时间/导出条数）
+    // V15  修复（Batch 475c）：注入水印（操作员/导出时间/导出条数）
     let watermark = WatermarkConfig {
         operator: Some(auth.username.clone()),
         ip_address: None,

@@ -16,7 +16,7 @@ use validator::Validate;
 
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::models::color_card_item;
 use crate::models::dye_batch;
@@ -79,8 +79,8 @@ pub struct UpdateDyeBatchRequest {
 /// 依据：.monkeycode/docs/research/fabric-industry-research.md:149-158 缸号承载"最终落布重量"；印染完工申报必登记
 /// 实际产量（单位成本/单位能耗均以产量为分母）。三值必填、为正、≤10 亿、最多 2 位小数
 /// （DECIMAL(12,2) 列精度），复用全仓统一范围校验 `utils::validator::validate_amount_range`
-/// （先例：ar_payment_handler.rs:33）。产出/投料比不做拒绝门：仓内唯一权威失重率口径是
-/// 委外域"正常/异常损耗"核算分类标准（outsourcing_service.rs:76-97 染色 5%，§5.7 行业中值），
+/// （先例：ar_payment_handler.rs）。产出/投料比不做拒绝门：仓内唯一权威失重率口径是
+/// 委外域"正常/异常损耗"核算分类标准（outsourcing_service.rs 染色 5%，§5.7 行业中值），
 /// 语义为损耗分类而非完工拒绝边界，硬套会误伤真实发生的异常损耗完工；
 /// 完工拒绝阈值待产品给口径（见交付报告登记项）。
 #[derive(Debug, Deserialize, Validate)]
@@ -126,7 +126,7 @@ pub async fn list_dye_batches(
     Query(query): Query<DyeBatchListQuery>,
 ) -> Result<Json<ApiResponse<PaginatedResponse<DyeBatchDto>>>, AppError> {
     let _data_scope = auth.to_data_scope_context();
-    let page = query.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = query.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = query.page_size.unwrap_or(20).clamp(1, 100);
 
     // §5 范式：LEFT JOIN 坯布表，把 fabric_name 以列别名 greige_fabric_name 富化进同一查询，
@@ -155,7 +155,7 @@ pub async fn list_dye_batches(
         .into_model::<DyeBatchDto>()
         .paginate(&*state.db, page_size);
     let total = paginator.num_items().await?;
-    // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+    //  P2-A 修复（v5 复审）：page clamp 防 DoS
     let batches = paginator
         .fetch_page(page.clamp(1, 1000).saturating_sub(1))
         .await?;
@@ -187,16 +187,16 @@ pub struct ResolvedDyeIdentity {
 
 /// 新建链路白坯/染色身份归一（唯一入口，禁止任何造假默认值：值只能来自用户提交或主数据派生）。
 ///
-/// 口径与 `services/inv/fabric_class.rs:25-65`（白坯/染色判定全仓唯一实现）同型：
+/// 口径与 `services/inv/fabric_class.rs`（白坯/染色判定全仓唯一实现）同型：
 /// - `color_no` 为空（None/纯空白，trim 归一）⇒ 白坯：色号的真实表示就是"没有颜色"，
 ///   `color_code`/`color_name` 为 NOT NULL 列，白坯以空串落库表达（同源收口先例：
-///   `handlers/inventory_stock_handler_dto.rs:19` "白坯空值以空串表达，落库列 NOT NULL"、
+///   `handlers/inventory_stock_handler_dto.rs` "白坯空值以空串表达，落库列 NOT NULL"、
 ///   `services/purchase_return_service.rs` 三维归一空串口径）；白坯免缸号 ⇒ `dye_lot_no`
-///   归一为空串（`handlers/inventory_stock_handler_fabric.rs:137-160`：白坯携带染缸料将
+///   归一为空串（`handlers/inventory_stock_handler_fabric.rs`：白坯携带染缸料将
 ///   永久提不出，故主动归一，不得回填占位值）。
 /// - `color_no` 非空 ⇒ 染色布：`dye_lot_no` 必填，缺失即显式 400（fabric_class:54-58 同文案
 ///   "染色布必须提供缸号"）；`color_code`/`color_name` 由色号主数据派生——按 color_code
-///   全局反查色卡明细（查询形态同 `services/color_card_scan_service.rs:71-82`，本仓唯一
+///   全局反查色卡明细（查询形态同 `services/color_card_scan_service.rs`，本仓唯一
 ///   不带 product_id 的色号→名称权威查找；`product_colors` 是产品维度档案，dye_batch 无
 ///   product_id，不可用作反查源）。档案无此色 ⇒ 显式 400（文案只回显用户提交的色号）；
 ///   同色号多条记录无法唯一定位 ⇒ 显式业务错，不任选不兜底（四维歧义报业务错同源口径）。
@@ -272,9 +272,9 @@ pub async fn create_dye_batch(
     // 染色身份归一：值只能来自用户提交或主数据派生，禁止造假默认值。旧形态在色号缺失时
     // 把 color_code/color_name/dye_lot_no 回退为占位假值（测试用字面量与写死的假色名），
     // 假数据会出现在列表、打印单据与成本归集四维标识
-    //（services/dye_batch_cost_bridge_service.rs:129-175）上。
+    //（services/dye_batch_cost_bridge_service.rs）上。
     // 术语：dye_lot_no（染色批号）与 batch_no（缸号）是两个概念、非同一值
-    //（models/dye_batch.rs:20-21 与 dye_batch_cost_bridge_service.rs:142 术语注释），
+    //（models/dye_batch.rs 与 dye_batch_cost_bridge_service.rs 术语注释），
     // 故新建时染色批号由表单真实采集，缺失即显式拒绝，不从 batch_no 派生、不写占位值。
     let identity =
         resolve_dye_color_identity(&*state.db, req.color_no.clone(), req.dye_lot_no.clone())
@@ -318,11 +318,11 @@ pub async fn create_dye_batch(
 
     // 自动生成缸号：取号与主表 INSERT 收口到同一写入事务。
     // 为什么：dye_batch.batch_no 带 UNIQUE 约束（migration/src/domain/system/
-    // m0003_add_dye_tables.rs:12 `"batch_no" VARCHAR(50) NOT NULL UNIQUE`），
+    // m0003_add_dye_tables.rs `"batch_no" VARCHAR(50) NOT NULL UNIQUE`），
     // 旧手写 "DB-{14位时间戳}-{4位随机}" 同秒并发碰撞概率非零，撞约束即 500。
     // 现走 DocumentNumberGenerator::insert_with_no_retry：pg_advisory_xact_lock
     // 事务内取号 + INSERT 撞 23505 时在保存点内重新取号重试
-    //（用法参照 services/so/order_crud.rs:125）。
+    //（用法参照 services/so/order_crud.rs）。
     let txn = (*state.db).begin().await?;
     let provided_no = req
         .batch_no
@@ -493,7 +493,7 @@ pub async fn complete_dye_batch(
     Json(req): Json<CompleteDyeBatchRequest>,
 ) -> Result<Json<ApiResponse<dye_batch::Model>>, AppError> {
     // 输入校验先于状态推进：非法产出值一律 validation_displayable（只回显用户提交数值），
-    // 绝不静默推进状态。From<ValidationErrors> 已统一映射为可外显 400（utils/error.rs:449）。
+    // 绝不静默推进状态。From<ValidationErrors> 已统一映射为可外显 400（utils/error.rs）。
     req.validate().map_err(AppError::from)?;
 
     let model = dye_batch::Entity::find_by_id(id)
@@ -613,7 +613,7 @@ pub async fn export_dye_batches(
     let table = build_dye_batch_xlsx_table(&batches);
     let row_count = batches.len();
 
-    // V15 P0-S11：导出审计日志写入（best-effort，异步不阻塞响应）
+    // V15 ：导出审计日志写入（best-effort，异步不阻塞响应）
     let event = build_dye_batch_audit_event(&auth, &query, row_count);
     let svc = Arc::new(AuditLogService::new(state.db.clone()));
     svc.record_async(event, None);

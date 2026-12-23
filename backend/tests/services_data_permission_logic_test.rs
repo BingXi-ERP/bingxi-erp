@@ -131,7 +131,7 @@ fn test_data_scope_filter_semantics() {
 }
 
 // ===== 写门行为锁（与 utils/data_scope.rs 真实实现同源）=====
-// "超管跨 owner 写"（data_scope.rs:179-214）与"公海领取/回收"的写侧边界：
+// "超管跨 owner 写"（data_scope.rs）与"公海领取/回收"的写侧边界：
 // contract_wave7_crm_read_vs_write_gate:416 只做函数体字符串比对，handler 级活体锁
 // 在 AppState::default() 的 Disconnected 哨兵下 sea-orm 直接 panic 而非 Err，
 // 两者都覆盖不到行为面。本组用例直接调用纯函数门，不依赖任何连接，把两条口径的
@@ -150,7 +150,7 @@ fn ctx(
     }
 }
 
-/// 本人行恒可写：三种 scope 一律放行，且**先于** behalf 判定（data_scope.rs:203-205）。
+/// 本人行恒可写：三种 scope 一律放行，且**先于** behalf 判定（data_scope.rs）。
 /// 特别地：All 用户 + 未持代操作键写自己的行必须 true（"仅非本人行"判据的写侧镜像）。
 #[test]
 fn write_gate_own_row_always_allowed_regardless_of_behalf() {
@@ -169,7 +169,7 @@ fn write_gate_own_row_always_allowed_regardless_of_behalf() {
     }
 }
 
-/// 超管跨 owner 写 = **All 档仅凭 behalf_granted**（data_scope.rs:207）：
+/// 超管跨 owner 写 = **All 档仅凭 behalf_granted**（data_scope.rs）：
 /// 持 `crm_data/cross_owner_write` 键才放行，未授予一律拒——可见性(All)不等于可变更权。
 /// 公海行（owner_id=0，Some(0)）在 All 档同样受该键门控：0 != 本人 ⇒ 走 behalf 判定。
 #[test]
@@ -201,7 +201,7 @@ fn write_gate_all_scope_requires_explicit_behalf_key() {
 }
 
 /// Dept 跨 owner 写 = 资源部门 ∈ 可见部门集合（部门经理代管本部门是 dept 本职，
-/// 不需额外键，data_scope.rs:208-211）；部门缺失/越部门一律拒。
+/// 不需额外键，data_scope.rs）；部门缺失/越部门一律拒。
 #[test]
 fn write_gate_dept_scope_uses_visible_dept_set_not_behalf() {
     use bingxi_backend::utils::data_scope::{DataScope, check_resource_write_owner};
@@ -221,7 +221,7 @@ fn write_gate_dept_scope_uses_visible_dept_set_not_behalf() {
     );
 }
 
-/// Self_ 档跨 owner 恒拒（data_scope.rs:212）；behalf/部门命中都不得松动。
+/// Self_ 档跨 owner 恒拒（data_scope.rs）；behalf/部门命中都不得松动。
 /// 公海行（Some(0)）对 Self 档同样恒拒——"领取"必须走 claim 专用入口而非直改。
 #[test]
 fn write_gate_self_scope_never_crosses_owner() {

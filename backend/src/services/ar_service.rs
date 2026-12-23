@@ -1,4 +1,4 @@
-//! 应收账款服务（facade，批次 488 D10-1 拆分）
+//! 应收账款服务（facade， D10-1 拆分）
 //!
 //! 本文件为 facade 入口，仅保留 `ArService` struct + `new` 构造函数 + 单元测试。
 //! 业务实现已按职责拆分到 `ar_ops/` 子模块（与 `ar_service` 同为 `crate::services` 下兄弟模块）：
@@ -26,7 +26,7 @@
 use sea_orm::DatabaseConnection;
 use std::sync::Arc;
 
-// 批次 488 D10-1 拆分：re-export 保持外部引用路径 `crate::services::ar_service::CreateArPaymentParams` 不变
+//  D10-1 拆分：re-export 保持外部引用路径 `crate::services::ar_service::CreateArPaymentParams` 不变
 pub use crate::services::ar_ops::CreateArPaymentParams;
 
 /// 应收账款服务（facade，impl 块分散到 `ar_ops/` 子模块）

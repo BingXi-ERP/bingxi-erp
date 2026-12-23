@@ -2,7 +2,7 @@ import { request } from './request';
 import type { ApiResponse } from '@/types/api';
 
 // 列表出参 = 后端 PurchasePriceView（JOIN 富化行），详情/历史出参 = purchase_price::Model。
-// status 词表权威 = backend/src/models/status/sales.rs 的 price_approval（全小写四值），
+// status 词表权威 = backend/models/src/status/sales.rs 的 price_approval（全小写四值），
 // 与 DB CHECK chk_purchase_price_status 恰等；审批理由两列（approval_reason/rejected_reason，
 // 由 m0079 加列）当前无消费方展示、列表读模型也不携带 ⇒ 本行型刻意不声明，补键只会造出恒空假列。
 // 读接口 Decimal 线格式：后端 rust_decimal 序列化为 JSON 字符串 ⇒ 前端如实声明 string，

@@ -1,12 +1,12 @@
 use crate::models::finance_payment;
 use crate::models::status::finance_payment as payment_status;
-// V15 P0-S01：行级数据权限工具
+// V15 ：行级数据权限工具
 use crate::utils::data_scope::{
     DataScopeContext, apply_data_scope, check_resource_owner_by_member_scope,
 };
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
-// 批次 260 修复：接入 paginate_with_total 统一分页逻辑
+//  修复：接入 paginate_with_total 统一分页逻辑
 use crate::utils::pagination::paginate_with_total;
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
@@ -35,7 +35,7 @@ pub struct CreatePaymentInput {
 }
 
 /// 付款单号前缀（存量数据以 "PAY-" 开头；列 `"payment_no" VARCHAR(50) NOT NULL UNIQUE`，
-/// DDL 证据 migration/src/domain/system/m0001_initial_schema.rs:499）
+/// DDL 证据 migration/src/domain/system/m0001_initial_schema.rs）
 const PAYMENT_NO_PREFIX: &str = "PAY-";
 
 impl FinancePaymentService {
@@ -52,7 +52,7 @@ impl FinancePaymentService {
             .one(&*self.db)
             .await?
             .ok_or_else(|| AppError::not_found(format!("付款 ID {} 不存在", id)))?;
-        // V15 P0-S01：行级数据权限校验（IDOR 防护）
+        // V15 ：行级数据权限校验（IDOR 防护）
         // finance_payment 表无 department_id，使用成员归属集合判定；
         // finance_payment.created_by 是 Option<i32>（create_payment 时已显式 Set(Some(auth.user_id))）。
         if let Some(ctx) = data_scope {
@@ -75,7 +75,7 @@ impl FinancePaymentService {
             return Err(AppError::business("付款金额精度不能超过 2 位小数"));
         }
 
-        // P1 5-4 修复（批次 63）：整体包裹 txn，发票存在性检查与付款插入原子化
+        // P1 5-4 修复（）：整体包裹 txn，发票存在性检查与付款插入原子化
         // 原实现发票检查用 &*self.db，付款插入也用 &*self.db，无事务包裹，
         // 并发可创建引用已删除发票的付款（检查与插入之间存在 TOCTOU 窗口）。
         use sea_orm::TransactionTrait;
@@ -151,7 +151,7 @@ impl FinancePaymentService {
             query = query.filter(finance_payment::Column::Status.eq(s));
         }
 
-        // V15 P0-S01：行级数据权限过滤
+        // V15 ：行级数据权限过滤
         // finance_payment 表无 department_id，Dept 退化为 Self；
         // finance_payment.created_by 是 Option<i32>（create_payment 时已显式 Set(Some(auth.user_id))）。
         if let Some(ctx) = data_scope {
@@ -163,7 +163,7 @@ impl FinancePaymentService {
             );
         }
 
-        // 批次 260 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query.paginate(&*self.db, page_size);
         let (payments, total) = paginate_with_total(paginator, page.clamp(1, 1000)).await?;
 

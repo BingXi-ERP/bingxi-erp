@@ -99,7 +99,7 @@ fn rolls_leg_rejects_non_positive_piece_metadata() {
 #[test]
 fn roll_key_and_pairing_helper_fully_retired_from_write_paths() {
     for rel in [
-        "src/models/product.rs",
+        "models/src/product.rs",
         "src/handlers/product_handler.rs",
         "src/services/product_service.rs",
         "src/services/product_ops/crud.rs",

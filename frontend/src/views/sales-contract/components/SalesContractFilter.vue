@@ -1,7 +1,7 @@
 <!--
   SalesContractFilter.vue - 销售合同过滤栏
-  拆分自 sales-contract/index.vue（P14 批 2 I-3 第 1 批）
-  批次 284：接入 useTableApi 模式（localQuery + handleSearch/handleReset，保留 dateRange/date-change）
+  拆分自 sales-contract/index.vue（P14 批 2 I-3 ）
+  ：接入 useTableApi 模式（localQuery + handleSearch/handleReset，保留 dateRange/date-change）
 -->
 <template>
   <el-card shadow="hover" class="filter-card">
@@ -81,7 +81,7 @@ import {
 const { t } = useI18n({ useScope: 'global' });
 
 /**
- * 销售合同过滤栏组件（批次 284：localQuery + handleSearch/handleReset 模式，保留 dateRange/date-change）
+ * 销售合同过滤栏组件（：localQuery + handleSearch/handleReset 模式，保留 dateRange/date-change）
  */
 const props = defineProps<{
   // 查询参数（由父组件管理，子组件通过 emit('update:queryParams') 回写）

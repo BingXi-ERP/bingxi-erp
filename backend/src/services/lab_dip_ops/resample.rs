@@ -60,10 +60,10 @@ impl LabDipResampleService {
         Self::validate_workshop_fabric_batch(&req.workshop_fabric_batch)?;
         // 复样单号取号、复样 INSERT 与源样状态回写收口到同一写入事务：
         // lab_dip_resample.resample_no NOT NULL 无 UNIQUE
-        //（migration/src/domain/v15/mod.rs:3019），旧手写
+        //（migration/src/domain/v15/mod.rs），旧手写
         // "RS-{14位时间戳}-{3位随机}" 同秒并发碰撞概率非零；改为按
         // LAB_DIP_RESAMPLE_NO_PREFIX 经生成器在事务内取号（advisory 锁持有到提交，
-        // 参照 services/quotation_ops/lifecycle.rs:54）。
+        // 参照 services/quotation_ops/lifecycle.rs）。
         let txn = (*self.db).begin().await?;
         let resample_no = DocumentNumberGenerator::generate_no_with_txn(
             &txn,

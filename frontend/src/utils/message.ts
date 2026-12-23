@@ -1,5 +1,5 @@
 /**
- * i18n 感知的 ElMessage 包装器（V15 批次 07 P1-9 修复）
+ * i18n 感知的 ElMessage 包装器（V15  P1-9 修复）
  * 解决 ElMessage 硬编码中文问题，集中管理高频提示短语。
  * 用法：
  *   import { msg } from '@/utils/message'

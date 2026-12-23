@@ -212,7 +212,7 @@ test.describe('跨域越权成对矩阵: 生产工单 production-orders', () => 
 
 /**
  * 匹号领域的运行时权限键是 `pieces:read` / `pieces:print`（URL 段推导，
- * path_utils.rs:102-117 默认分支取 segment4；matches_permission 按资源段精确匹配，
+ * path_utils.rs 默认分支取 segment4；matches_permission 按资源段精确匹配，
  * `inventory:*` 不覆盖）。三通道授予（init 矩阵 / m0069 迁移 / e2e 补授）此前只有
  * 文本级双向钉，**没有任何"真实 token 访问端点不被 RBAC 拒"的端到端证据**——
  * 而本 spec 的其余用例都用 admin（`*:*` 掩盖一切缺授），CI 永远测不到该缺口。

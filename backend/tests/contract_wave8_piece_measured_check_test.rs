@@ -7,11 +7,11 @@
 //!    ⇒ 本例同时是**注册链的活体证明**：m0076 未在 `domain/production/mod.rs` 注册前，
 //!    本文件第 1/2 例必红（这正是"迁移文本写了 ≠ 库里生效"要防的假绿）。
 //! 2. **服务层同口径**：匹行的三条落库路径（生产报工建匹 / 拆匹剪裁 / 委外收回产匹）
-//!    必须与 DB 同口径 `> 0`（拒绝归校验族，与打卷门 `fabric_inspection_service.rs:601-617`、
-//!    收回门 `outsourcing_ops/receipt.rs:65-87` 同族同码），禁止"只加 DB 约束、放任服务层写 0"。
+//!    必须与 DB 同口径 `> 0`（拒绝归校验族，与打卷门 `fabric_inspection_service.rs`、
+//!    收回门 `outsourcing_ops/receipt.rs` 同族同码），禁止"只加 DB 约束、放任服务层写 0"。
 //!
 //! 为什么这三列值得单独一条门：它们是成品布入库标签的**直读源**
-//! （`print_service.rs:4991-5011` 逐列判空后原样印出），标签只判 NULL 不判取值 ⇒
+//! （`print_service.rs` 逐列判空后原样印出），标签只判 NULL 不判取值 ⇒
 //! 一条 `weight=0` 的行会被当成"已实测"直接印上实物标签，0 就是伪造实测值。
 //!
 //! 夹具约定：表结构唯一来源 = `backend/migration`（不自建 DDL）；`setup_test_db()` 缺

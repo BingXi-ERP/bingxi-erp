@@ -5,7 +5,7 @@
 //!   的结论采集：`frontend/src/views/purchase-inspection/composables/usePiProc.ts`
 //!   （inputPattern 由 `frontend/src/utils/purchase-inspection-result.ts` 的权威常量
 //!   构造，原样提交 token）；真实落库 token 全集 = pass / fail / partial。
-//! - 本域权威词表 `backend/src/models/status/purchase_inventory.rs::purchase_inspection_result`
+//! - 本域权威词表 `backend/models/src/status/purchase_inventory.rs::purchase_inspection_result`
 //!   与前端常量逐字同源；后端完成校验与「结论→入库单检验状态」映射共用该表的
 //!   `to_receipt_inspection_status`（Some ⟺ 词表内），校验与映射同源、不漂移。
 //! - 通用质检记录域 `quality_inspection_records.inspection_result` 的中文词表

@@ -35,7 +35,7 @@ impl ArReconciliationService {
                 .await?;
 
         let mut results = Vec::new();
-        // v13 P1-3：N+1 重构，收集所有明细 ActiveModel，循环结束后批量 INSERT
+        //  P1-3：N+1 重构，收集所有明细 ActiveModel，循环结束后批量 INSERT
         let mut all_items_to_insert: Vec<crate::models::ar_reconciliation_item::ActiveModel> =
             Vec::new();
 
@@ -160,7 +160,7 @@ impl ArReconciliationService {
                     .ok_or_else(|| AppError::not_found(format!("客户 {} 不存在", cid)))?,
             ])
         } else {
-            // P3 维度 6 修复（批次 87）：LIMIT 兜底防止全表加载
+            // P3 维度 6 修复（）：LIMIT 兜底防止全表加载
             Ok(customer::Entity::find().limit(10_000).all(txn).await?)
         }
     }
@@ -232,7 +232,7 @@ impl ArReconciliationService {
             Self::bucket_period_and_opening(cust_invoices, req.start_date);
         let total_invoices: Decimal = invoices.iter().map(|inv| inv.invoice_amount).sum();
         let total_collections: Decimal = cust_collections.iter().map(|c| c.collection_amount).sum();
-        // 批次 27 v7 P1：单号生成在 txn 内，避免断号/重复
+        //  v7 P1：单号生成在 txn 内，避免断号/重复
         let reconciliation_no = generate_reconciliation_no(txn).await?;
         let closing_balance =
             Self::compute_closing_balance(opening_balance, total_invoices, total_collections);
@@ -426,7 +426,7 @@ impl ArReconciliationService {
             created_by: Set(Some(user_id)),
             created_at: Set(Utc::now()),
             updated_at: Set(Utc::now()),
-            // 批次 109 P1-1：auto_match 无 notes 入参，设为 None
+            //  P1-1：auto_match 无 notes 入参，设为 None
             notes: Set(None),
         }
     }

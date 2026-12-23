@@ -25,7 +25,7 @@ async function unwrap<T>(p: Promise<{ data: { data?: T } }>): Promise<T> {
   return body.data as T;
 }
 
-// ===== 实体类型（与 backend/src/models/textile_*.rs 对齐） =====
+// ===== 实体类型（与 backend/models/src/textile_*.rs 对齐） =====
 
 export interface TextileSubmission {
   id: number;

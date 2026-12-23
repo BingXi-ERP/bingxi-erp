@@ -1,6 +1,6 @@
 //! 流转卡与工序流转业务实现子模块（flow_card_ops）
 //!
-//! D10 第 5 批拆分：从原 flow_card_service.rs 迁移 4 个 Service 的 impl 块。
+//! D10 拆分：从原 flow_card_service.rs 迁移 4 个 Service 的 impl 块。
 //! struct 定义 + new 构造函数 + 9 个 DTOs + 5 个纯函数 + 单元测试保留在 facade flow_card_service.rs。
 //!
 //! 模块层级关系：

@@ -1,6 +1,6 @@
 //! CRM 公海回收规则自动执行器（crm/recycle_executor）
 //!
-//! V15 P0-B07（Batch 482）：实现 CRM 回收规则的自动执行。
+//! V15 P0-B07（）：实现 CRM 回收规则的自动执行。
 //!
 //! 设计依据：审计报告 §18.3-D1 — 回收规则仅有 CRUD 无自动执行
 //! 修复前：`recycle_rule.rs` 仅实现规则增删改查，无 scheduler/cron 自动执行回收，
@@ -30,7 +30,7 @@ use tracing::{info, warn};
 
 use crate::models::crm_lead::{self, Entity as LeadEntity};
 use crate::models::crm_recycle_rule::{self, Entity as RecycleRuleEntity};
-// 批次 236 v13 P1-1：线索状态常量接入（规则 0）
+//   P1-1：线索状态常量接入（规则 0）
 use crate::models::status::crm_lead as lead_status;
 use crate::utils::error::AppError;
 

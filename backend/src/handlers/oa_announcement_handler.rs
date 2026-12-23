@@ -1,4 +1,4 @@
-//! OA 公告 Handler（P0-D17 / Batch 488 + 缺陷 7.2 可见性过滤）
+//! OA 公告 Handler（P0-D17 /  + 缺陷 7.2 可见性过滤）
 //!
 //! 通过 `define_tuple_crud_handlers!` 宏生成基础 CRUD，其中 `list`（缺陷 7.2 需按
 //! visibility_scope 过滤）与 `get`（需按 can_manage 收口状态面）由本文件手写覆盖，

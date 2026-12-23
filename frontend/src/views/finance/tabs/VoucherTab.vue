@@ -3,7 +3,7 @@
   任务编号: P14 批 1 B3 I-2
   拆分：567 行 → ~95 行 + 4 子组件 + 2 composable + 1 工具
   行为完全保持一致（仅结构重构）
-  批次 289：适配 useTableApi（v-model:page/page-size, queryParams, 移除 onMounted fetchVouchers）
+  ：适配 useTableApi（v-model:page/page-size, queryParams, 移除 onMounted fetchVouchers）
 -->
 <template>
   <div class="voucher-tab">
@@ -90,7 +90,7 @@ import VoucherTable from './components/VoucherTable.vue';
 import VoucherForm from './components/VoucherForm.vue';
 import VoucherDetail from './components/VoucherDetail.vue';
 import type { Voucher } from '@/api/finance';
-// Batch 468 P0-S28：引入权限码常量，与后端 vouchers 资源对齐
+//  ：引入权限码常量，与后端 vouchers 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
 
 const { t } = useI18n({ useScope: 'global' });

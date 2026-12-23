@@ -6,7 +6,7 @@
 //! - 创建 sales_orders 草稿
 //! - 更新报价单状态为 converted，记录 converted_sales_order_id，并沿审计写入单点留下这次跃迁
 //!
-//! Week 2 任务 8 - 销售报价单模块
+//! Week 2  - 销售报价单模块
 //! 创建时间: 2026-06-16
 //! 关联计划: 2026-06-16-sales-quotation-plan.md Task 8
 

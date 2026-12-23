@@ -1,6 +1,6 @@
 //! 销售报价单转订单服务测试
 //!
-//! Week 2 任务 8 - 销售报价单模块
+//! Week 2  - 销售报价单模块
 //! 关联计划: 2026-06-16-sales-quotation-plan.md Task 8
 
 use bingxi_backend::models::sales_quotation_item;

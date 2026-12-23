@@ -5,7 +5,7 @@
 //! - 4 个钻取：year-to-month / month-to-day / customer-to-order / product-to-order
 //! - 4 个切片/上卷：slice / dice / rollup / pivot
 //!
-//! v9 批次 130 修复：所有 handler 从静态方法调用改为实例方法调用，
+//! v9  修复：所有 handler 从静态方法调用改为实例方法调用，
 //! 通过 `state.db.clone()` 注入数据库连接到 BiAnalysisService。
 
 use axum::{

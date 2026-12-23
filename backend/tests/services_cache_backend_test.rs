@@ -72,7 +72,7 @@ async fn test_mock_backend_invalidate_prefix_js() {
 
 #[tokio::test]
 async fn test_mock_backend_dtzr_trait() {
-    // V15 批次 07 P1-7 修复核心目标：通过 trait 对象动态注入，单测不依赖真实 moka
+    // V15  P1-7 修复核心目标：通过 trait 对象动态注入，单测不依赖真实 moka
     async fn exercise_backend(backend: &dyn CacheBackend) {
         backend.set("k1".to_string(), b"v1".to_vec()).await;
         let _ = backend.get("k1").await;

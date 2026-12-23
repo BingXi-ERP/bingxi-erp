@@ -19,7 +19,7 @@
 //    POST `/ap/payments/{id}/confirm`（1030）。ap/payments 族在册只有 GET/POST/PUT/confirm，
 //    **没有删除腿**，本文件不断言不存在的 DELETE。
 //
-// 出参键名 = backend/src/models/{purchase_receipt,purchase_receipt_item,purchase_order_item,
+// 出参键名 = backend/models/src/{purchase_receipt,purchase_receipt_item,purchase_order_item,
 // ap_invoice,ap_payment_request,ap_payment_request_item,ap_payment}.rs 字段名（snake_case）。
 // `/purchase/orders/{id}` 的 items 由 handlers/purchase_order_handler.rs 走
 // `column_as(product.name→product_name, product.code→product_code)+LeftJoin+into_json()`，

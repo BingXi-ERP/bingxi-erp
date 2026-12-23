@@ -5,9 +5,9 @@
  * 说明：smoke 测试使用 mock 绕过鉴权（不依赖后端）；
  * 业务流程测试（color-card/sales/purchase 等）使用真实后端登录，不使用本文件。
  *
- * V15 Batch 487 P0-T05 修复（规则 5）：
+ * V15  P0-T05 修复（规则 5）：
  * - applyAuthMocks 不再自动调用 mockBusinessApi，让 sales/* / purchase/* 等业务流程
- *   E2E 走真实后端（修复批次 190 E2E 通过率 0% 的根因之一）
+ *   E2E 走真实后端（修复 E2E 通过率 0% 的根因之一）
  * - mockBusinessApi 函数保留，仅供 enhanced/multi-role-collaboration.spec.ts 等
  *   多上下文隔离测试显式调用（此类测试不依赖业务数据，只需页面可加载）
  * - 业务流程测试严禁调用 mockBusinessApi（违反规则 5）
@@ -99,7 +99,7 @@ const EMPTY_PAGINATION = {
  * 无响应会导致断言超时。此函数注册在 mockAuthMe / mockInitStatus 之后，
  * 对未匹配的业务 API 返回空分页数据。
  *
- * V15 Batch 487 P0-T05 修复（规则 5）：
+ * V15  P0-T05 修复（规则 5）：
  * - applyAuthMocks 不再自动调用本函数，业务流程测试（sales/purchase 等）
  *   必须走真实后端，禁止调用本函数
  * - 本函数仅供 enhanced/multi-role-collaboration.spec.ts 等多上下文隔离
@@ -127,7 +127,7 @@ export async function mockBusinessApi(context: BrowserContext): Promise<void> {
 
 /**
  * AI 限流专用第二用户（e2e_ai_s{shard}）用户名派生。
- * 后端 AI 端点限流按 user_id 维度（rate_limit.rs:330），不同用户名 → 不同 user_id → 独立桶。
+ * 后端 AI 端点限流按 user_id 维度（rate_limit.rs），不同用户名 → 不同 user_id → 独立桶。
  * ai/01 使用 e2e_admin_s{shard}，ai/02 使用此用户，两文件并行不再争抢同一 10/min 窗口。
  * global-setup 在创建分片主账号后同步创建此用户（admin 角色，访问 AI 端点无 403）。
  */

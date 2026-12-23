@@ -47,7 +47,7 @@ pub async fn request_logging_middleware(
     let path = request.uri().path();
 
     if is_state_changing_method(&method) {
-        // P1 2-5 修复（批次 64）：cookie 名从 jwt= 改为 access_token=
+        // P1 2-5 修复（）：cookie 名从 jwt= 改为 access_token=
         let has_cookie = request
             .headers()
             .get("cookie")

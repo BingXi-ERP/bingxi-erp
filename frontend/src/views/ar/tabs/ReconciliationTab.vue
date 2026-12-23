@@ -299,7 +299,7 @@ const totalCollectionsField = useNumberField(
 
 const getReconciliationStatusLabel = (status: string | null) => {
   // 真实 ar_reconciliation.reconciliation_status 值集（小写）：
-  // draft/sent/confirmed/disputed/closed/cancelled（backend/src/models/status/finance.rs:22 起）
+  // draft/sent/confirmed/disputed/closed/cancelled（backend/models/src/status/finance.rs 起）
   const keyMap: Record<string, string> = {
     draft: 'arModule.reconciliation.statusDraft',
     confirmed: 'arModule.reconciliation.statusConfirmed',

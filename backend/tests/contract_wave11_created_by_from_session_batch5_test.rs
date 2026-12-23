@@ -12,7 +12,7 @@
 //!   服务层 `inventory_write_down_service.rs` 同样是转发。
 //!   注：`inventory_write_down.created_by` 在 DDL 里是 `INTEGER NOT NULL`
 //!   （`backend/migration/src/domain/v15/mod.rs` 的 `inventory_write_down` 建表段）⇒ 模型为 `i32`
-//!   （`backend/src/models/inventory_write_down.rs` 的 `created_by` 字段），落库形态必须是 `Set(user_id)`
+//!   （`backend/models/src/inventory_write_down.rs` 的 `created_by` 字段），落库形态必须是 `Set(user_id)`
 //!   而非 `Set(Some(user_id))`；`inventory_counts.created_by` 则是可空列
 //!   （`backend/migration/src/domain/system/m0001_initial_schema.rs` 的 `inventory_counts` 建表段）⇒ `Option<i32>`。
 //!

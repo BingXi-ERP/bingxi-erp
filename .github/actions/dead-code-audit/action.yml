@@ -69,32 +69,33 @@ runs:
       id: before
       shell: bash
       run: |
-        BEFORE=$(grep -rln '#!\[allow(dead_code)\]' backend/src 2>/dev/null | wc -l)
+        BEFORE=$(grep -rln '#!\[allow(dead_code)\]' backend/src backend/models/src 2>/dev/null | wc -l)
         echo "before_count=$BEFORE" >> "$GITHUB_OUTPUT"
         echo "审计前 file-level allow 数: $BEFORE"
 
     - name: 备份源代码
       shell: bash
       run: |
-        rm -rf /tmp/src-backup
+        rm -rf /tmp/src-backup /tmp/models-src-backup
         cp -r backend/src /tmp/src-backup
+        cp -r backend/models/src /tmp/models-src-backup
         echo "源代码已备份到 /tmp/src-backup"
 
     - name: 剥离 file-level #![allow(dead_code)] 与 TODO 注释（仅审计用，随后恢复）
       shell: bash
       run: |
-        find backend/src -name '*.rs' -exec sed -i \
+        find backend/src backend/models/src -name '*.rs' -exec sed -i \
           -e '/^#!\[allow(dead_code)\]$/d' \
           -e '/^\/\/ TODO(tech-debt):.*$/d' \
           {} \;
-        REMAINING=$(grep -rln '#!\[allow(dead_code)\]' backend/src 2>/dev/null | wc -l)
+        REMAINING=$(grep -rln '#!\[allow(dead_code)\]' backend/src backend/models/src 2>/dev/null | wc -l)
         echo "剥离后剩余 file-level allow: $REMAINING（应为 0）"
         if [ "$REMAINING" -ne "0" ]; then
           echo "::warning::仍有 $REMAINING 个 file-level allow 未被剥离（写法不在剥离规则内），dead_code 统计可能偏低"
-          grep -rln '#!\[allow(dead_code)\]' backend/src 2>/dev/null | head -5
+          grep -rln '#!\[allow(dead_code)\]' backend/src backend/models/src 2>/dev/null | head -5
         fi
         # 项级 #[allow(dead_code)] 是"逐项标注技术债"的合法写法，保留不动，仅计数
-        ITEM_ALLOW=$(grep -rn '#\[allow(dead_code)\]' backend/src 2>/dev/null | wc -l)
+        ITEM_ALLOW=$(grep -rn '#\[allow(dead_code)\]' backend/src backend/models/src 2>/dev/null | wc -l)
         echo "保留的项级 allow 数（不参与剥离）: $ITEM_ALLOW"
 
     - name: 跑 cargo check --all-targets 收集 dead_code 警告
@@ -128,9 +129,10 @@ runs:
       shell: bash
       if: always()
       run: |
-        rm -rf backend/src
+        rm -rf backend/src backend/models/src
         cp -r /tmp/src-backup backend/src
-        RESTORED=$(grep -rln '#!\[allow(dead_code)\]' backend/src 2>/dev/null | wc -l)
+        cp -r /tmp/models-src-backup backend/models/src
+        RESTORED=$(grep -rln '#!\[allow(dead_code)\]' backend/src backend/models/src 2>/dev/null | wc -l)
         echo "源代码已恢复，恢复后 file-level allow 数: $RESTORED（应与审计前 ${{ steps.before.outputs.before_count }} 一致）"
 
     - name: 生成审计报告

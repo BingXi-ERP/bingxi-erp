@@ -7,7 +7,7 @@ use crate::services::audit_cleanup_service::AuditCleanupService;
 use crate::services::audit_log_service::AuditLogService;
 use crate::services::failover_service::FailoverExecutor;
 
-/// L-26 修复（批次 374 v13 复审）：app_state 后台任务 spawn 句柄
+/// L-26 修复（  复审）：app_state 后台任务 spawn 句柄
 /// 保存审计清理 + 用户吊销清理句柄，供 shutdown 时 abort
 static APP_STATE_BACKGROUND_TASKS: std::sync::Mutex<Vec<tokio::task::JoinHandle<()>>> =
     std::sync::Mutex::new(Vec::new());
@@ -42,7 +42,7 @@ pub struct AppState {
     pub db: Arc<DatabaseConnection>,
     pub miniapp: MiniappConfig,
     pub omni_audit: Arc<OmniAuditEngine>,
-    /// L-32 修复（批次 380 v13 复审）：审计日志服务（mpsc channel + handle 保存）
+    /// L-32 修复（  复审）：审计日志服务（mpsc channel + handle 保存）
     pub audit_log: Arc<AuditLogService>,
     pub audit_cleanup: Arc<AuditCleanupService>,
     pub jwt_secret: String,
@@ -76,17 +76,17 @@ pub struct AppState {
     /// M-1 修复：每用户每小时邮件发送配额计数器
     /// key = (user_id, hour_bucket_secs)，value = 已发送封数
     pub email_send_counters: Arc<DashMap<(i32, u64), Arc<AtomicU32>>>,
-    /// 批次 104 P0-1 修复：搜索客户端（Elasticsearch 集成，当前为 mock 实现，配置 ELASTICSEARCH_URL 后切换为真实 ES）
+    ///  P0-1 修复：搜索客户端（Elasticsearch 集成，当前为 mock 实现，配置 ELASTICSEARCH_URL 后切换为真实 ES）
     pub search_client: Arc<dyn SearchClient>,
-    /// 批次 107 P1-1 修复：进程内 L1 缓存（moka LRU+TTL）；L1 进程内超低延迟热点数据，L2 为 AppCache/Redis 分布式跨实例共享；场景：Dashboard/配置/报表热点；CACHE_ENABLED=false 关闭
+    ///  P1-1 修复：进程内 L1 缓存（moka LRU+TTL）；L1 进程内超低延迟热点数据，L2 为 AppCache/Redis 分布式跨实例共享；场景：Dashboard/配置/报表热点；CACHE_ENABLED=false 关闭
     pub cache_service: Arc<CacheService>,
-    /// V15 P0-B17（Batch 484）：主备切换执行器（维护 primary+backup 两个 DB 连接，ArcSwap 原子切换；备库未配置时 switch_to_backup 返回 Err 降级为仅更新 status 表）
+    /// V15 P0-B17（）：主备切换执行器（维护 primary+backup 两个 DB 连接，ArcSwap 原子切换；备库未配置时 switch_to_backup 返回 Err 降级为仅更新 status 表）
     pub failover_executor: Arc<FailoverExecutor>,
     /// V15 P2 20.6-A：API 网关动态路由端点缓存
     pub endpoint_cache: crate::middleware::dynamic_router::EndpointCache,
 }
 
-/// 应用状态构造参数对象（批次 331 v10 复审 P3 修复：聚合 8 个参数消除 too_many_arguments 警告）
+/// 应用状态构造参数对象（  复审 P3 修复：聚合 8 个参数消除 too_many_arguments 警告）
 pub struct AppStateParams {
     /// 数据库连接
     pub db: Arc<DatabaseConnection>,
@@ -94,7 +94,7 @@ pub struct AppStateParams {
     pub miniapp: MiniappConfig,
     /// 全量审计引擎
     pub omni_audit: Arc<OmniAuditEngine>,
-    /// L-32 修复（批次 380 v13 复审）：审计日志服务（mpsc channel + handle 保存）
+    /// L-32 修复（  复审）：审计日志服务（mpsc channel + handle 保存）
     pub audit_log: Arc<AuditLogService>,
     /// 审计清理服务
     pub audit_cleanup: Arc<AuditCleanupService>,
@@ -108,7 +108,7 @@ pub struct AppStateParams {
     pub webhook_secret: String,
     /// CORS 允许的源列表
     pub allowed_origins: Vec<String>,
-    /// V15 P0-B17（Batch 484）：主备切换执行器（main.rs 构造后注入）
+    /// V15 P0-B17（）：主备切换执行器（main.rs 构造后注入）
     pub failover_executor: Arc<FailoverExecutor>,
 }
 
@@ -125,7 +125,7 @@ impl FromRef<AppState> for Arc<MetricsService> {
 }
 
 impl AppState {
-    /// 创建应用全局状态，构造失败时返回错误（例如指标注册冲突；批次 331 v10 复审 P3 修复：使用 AppStateParams 参数对象替代 8 个独立参数）
+    /// 创建应用全局状态，构造失败时返回错误（例如指标注册冲突；  复审 P3 修复：使用 AppStateParams 参数对象替代 8 个独立参数）
     pub fn with_secrets_and_cors(params: AppStateParams) -> Result<Self, String> {
         // 启动用户吊销记录清理后台任务（后台任务，失败不阻塞启动）
         spawn_background_tasks();
@@ -164,7 +164,7 @@ struct AppServices {
 
 /// 启动用户吊销记录清理后台任务（L-26 修复：保存句柄供 shutdown abort）。
 fn spawn_background_tasks() {
-    // v11 批次 145 P1-7：启动用户吊销记录定期清理任务（每 24 小时清理一次）
+    //   P1-7：启动用户吊销记录定期清理任务（每 24 小时清理一次）
     let revoked_handle = crate::services::auth_service::start_revoked_user_cleanup_task();
     if let Ok(mut tasks) = APP_STATE_BACKGROUND_TASKS.lock() {
         tasks.push(revoked_handle);
@@ -213,7 +213,7 @@ fn build_app_services(
     let di_container = Arc::new(DIContainer::new());
     let email_service = EmailService::from_env().map(Arc::new);
     // 站内通知不依赖 SMTP：此处无条件构造 EventNotificationService，仅在缺少 SMTP 配置时不启用邮件通道。
-    // 服务内部按 Option<Arc<EmailService>> 区分邮件通道（event_notification_service.rs:110）；
+    // 服务内部按 Option<Arc<EmailService>> 区分邮件通道（event_notification_service.rs）；
     // 若把整个 EventNotificationService 配成 None，订单/OA 公告/库存预警等站内通知会静默不产生。
     let event_notification_service = Some(Arc::new(
         match &email_service {
@@ -257,7 +257,7 @@ fn build_app_services(
 /// 构造 AppState（消费 params 与 services，inline 构造 cache/计数器/搜索/缓存服务）。
 fn construct_app_state(params: AppStateParams, services: AppServices) -> AppState {
     let metrics = Arc::new(services.metrics);
-    // V15 批次 07 P1-8 修复：CacheService 注入 BusinessMetrics，缓存命中/未命中自动上报 Prometheus
+    // V15  P1-8 修复：CacheService 注入 BusinessMetrics，缓存命中/未命中自动上报 Prometheus
     let cache_service =
         Arc::new(CacheService::new().with_metrics(metrics.business_metrics.clone()));
     AppState {
@@ -291,13 +291,13 @@ fn construct_app_state(params: AppStateParams, services: AppServices) -> AppStat
         custom_order_aftersales: services.custom_order_aftersales,
         // M-1 修复：邮件发送配额计数器
         email_send_counters: Arc::new(DashMap::new()),
-        // 批次 104 P0-1 修复：搜索客户端初始化（根据环境变量决定真实 ES 或 mock）
+        //  P0-1 修复：搜索客户端初始化（根据环境变量决定真实 ES 或 mock）
         search_client: init_search_client(),
-        // 批次 107 P1-1 修复 + V15 批次 07 P1-8 修复：
+        //  P1-1 修复 + V15  P1-8 修复：
         // L1 本地缓存初始化（根据 CACHE_ENABLED 环境变量决定是否启用），
         // 并注入 BusinessMetrics 实现 Prometheus 自动上报
         cache_service,
-        // V15 P0-B17（Batch 484）：主备切换执行器（main.rs 注入）
+        // V15 P0-B17（）：主备切换执行器（main.rs 注入）
         failover_executor: params.failover_executor,
         // V15 P2 20.6-A：API 网关动态路由端点缓存（TTL 60s）
         endpoint_cache: crate::middleware::dynamic_router::EndpointCache::new(60),
@@ -392,7 +392,7 @@ impl Default for AppState {
         // 因此不能用 #[cfg(not(test))] panic 来阻止生产调用——改为依赖文档约定。
         let svc = build_test_services();
         let metrics = Arc::new(svc.metrics);
-        // V15 批次 07 P1-8 修复：测试环境也注入 BusinessMetrics
+        // V15  P1-8 修复：测试环境也注入 BusinessMetrics
         let cache_service =
             Arc::new(CacheService::new().with_metrics(metrics.business_metrics.clone()));
         Self {
@@ -427,12 +427,12 @@ impl Default for AppState {
             custom_order_aftersales: svc.custom_order_aftersales,
             // M-1 修复：测试环境也使用独立配额计数器
             email_send_counters: Arc::new(DashMap::new()),
-            // 批次 104 P0-1 修复：测试环境使用 mock 搜索客户端
+            //  P0-1 修复：测试环境使用 mock 搜索客户端
             search_client: init_search_client(),
-            // 批次 107 P1-1 修复 + V15 批次 07 P1-8 修复：
+            //  P1-1 修复 + V15  P1-8 修复：
             // 测试环境启用 L1 本地缓存，并注入 BusinessMetrics
             cache_service,
-            // V15 P0-B17（Batch 484）：测试环境 failover_executor（仅主库）
+            // V15 P0-B17（）：测试环境 failover_executor（仅主库）
             failover_executor: svc.failover_executor,
             // V15 P2 20.6-A：测试环境 API 网关动态路由端点缓存
             endpoint_cache: crate::middleware::dynamic_router::EndpointCache::new(60),
@@ -440,8 +440,8 @@ impl Default for AppState {
     }
 }
 
-/// 批次 104 P0-1 修复：初始化搜索客户端（按 ELASTICSEARCH_URL 决定类型：空=mock 内存 HashMap 开发/测试/CI；已设置=真实 reqwest 直连 ES REST API 生产环境）
-/// 设计避免强制依赖 ES，CI 无 ES 仍可运行；批次 123 v8 复审 P1 修复：原 real() stub 已真实实现 reqwest 直连，索引初始化在 main.rs ensure_indices() 调用
+///  P0-1 修复：初始化搜索客户端（按 ELASTICSEARCH_URL 决定类型：空=mock 内存 HashMap 开发/测试/CI；已设置=真实 reqwest 直连 ES REST API 生产环境）
+/// 设计避免强制依赖 ES，CI 无 ES 仍可运行； v8 复审 P1 修复：原 real() stub 已真实实现 reqwest 直连，索引初始化在 main.rs ensure_indices() 调用
 fn init_search_client() -> Arc<dyn SearchClient> {
     let es_url = std::env::var("ELASTICSEARCH_URL").unwrap_or_default();
     if es_url.is_empty() {
@@ -454,7 +454,7 @@ fn init_search_client() -> Arc<dyn SearchClient> {
     }
 }
 
-/// L-26 修复（批次 374 v13 复审）：关闭 app_state 后台定时任务
+/// L-26 修复（  复审）：关闭 app_state 后台定时任务
 /// abort 审计清理 + 用户吊销清理 task，幂等安全
 pub fn shutdown_app_state_background_tasks() {
     let tasks = match APP_STATE_BACKGROUND_TASKS.lock() {

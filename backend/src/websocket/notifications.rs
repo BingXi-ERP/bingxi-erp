@@ -11,7 +11,7 @@
 //! 6. 接收服务端广播（来自 notification_service.send() 或 Redis Pub/Sub）
 //! 7. 断开时自动清理
 //!
-//! 安全设计（v12 P1-4 修复）：原方案通过 URL query 传递 JWT（`?token=<JWT>`），
+//! 安全设计（ P1-4 修复）：原方案通过 URL query 传递 JWT（`?token=<JWT>`），
 //! JWT 会泄露到浏览器历史、服务器 access log、中间代理日志。改用一次性短时票据后，
 //! 即使票据泄露也已在握手时被消费，且票据本身不是 JWT，无法用于其他 API。
 //!
@@ -118,7 +118,7 @@ impl ConnectionManager {
     pub fn broadcast(&self, user_id: i64, message: String) {
         let key = user_id;
         if let Some(tx) = self.senders.get(&key) {
-            // L-7 修复（批次 375 v13 复审）：发送失败不再吞错，记录 warn 日志
+            // L-7 修复（  复审）：发送失败不再吞错，记录 warn 日志
             //（无活跃订阅者时 send 返回 Err，通常发生在连接关闭过渡期）
             if tx.send(message).is_err() {
                 tracing::warn!(
@@ -322,7 +322,7 @@ impl NotificationBroadcaster {
     }
 }
 
-/// 全局 NotificationBroadcaster 单例；批次 24 v6 P0-2 修复：WebSocket 单例破坏 - 原实现：handle_socket 创建本地 `ConnectionManager::new()`， 与
+/// 全局 NotificationBroadcaster 单例； v6 P0-2 修复：WebSocket 单例破坏 - 原实现：handle_socket 创建本地 `ConnectionManager::new()`， 与
 /// NotificationBroadcaster 内部 manager 是两个不同实例， 即使 broadcast_notification 被调用也无法到达 ws 客户端。 - 修复后：所有 ws handler 通过本全局单例获取 manager，保证广播与订阅共享同一份数据。
 static NOTIFICATION_BROADCASTER: OnceLock<NotificationBroadcaster> = OnceLock::new();
 
@@ -394,7 +394,7 @@ pub async fn start_ws_pubsub_subscriber() {
     tracing::warn!("WebSocket Redis Pub/Sub 订阅器流结束（Redis 连接断开或服务器关闭）");
 }
 
-// ==================== WebSocket 票据管理器（v12 P1-4 修复） ====================
+// ==================== WebSocket 票据管理器（ P1-4 修复） ====================
 
 /// 票据有效期（30 秒）
 const WS_TICKET_TTL: Duration = Duration::from_secs(30);
@@ -405,7 +405,7 @@ struct WsTicketEntry {
     expires_at: Instant,
 }
 
-/// WebSocket 票据管理器（全局单例）；v12 P1-4 修复：替代 URL query 传递 JWT 的方案。 客户端通过 HTTP POST（携带
+/// WebSocket 票据管理器（全局单例）； P1-4 修复：替代 URL query 传递 JWT 的方案。 客户端通过 HTTP POST（携带
 /// httpOnly Cookie JWT）获取一次性短时票据， 再用票据建立 WebSocket 连接。票据 30 秒过期、一次性消费， 即使泄露也无法复用。
 pub struct WsTicketManager {
     tickets: Arc<DashMap<String, WsTicketEntry>>,
@@ -548,7 +548,7 @@ pub async fn ws_notifications_handler(
 
 /// 处理 WebSocket 连接
 async fn handle_socket(socket: WebSocket, auth: AuthInfo) {
-    // 批次 24 v6 P0-2：使用全局 NotificationBroadcaster 的 manager（与 broadcast_notification 共享数据）
+    //  v6 P0-2：使用全局 NotificationBroadcaster 的 manager（与 broadcast_notification 共享数据）
     let manager = get_notification_broadcaster().manager();
     let mut rx = manager.register(auth.user_id);
     let (mut sender, mut receiver) = socket.split();
@@ -562,7 +562,7 @@ async fn handle_socket(socket: WebSocket, auth: AuthInfo) {
     let last_activity_recv = last_activity.clone();
     let last_activity_send = last_activity.clone();
 
-    // L-31 修复（批次 371）：recv_task/send_task 声明 mut 供 select! &mut 借用以便后续 abort
+    // L-31 修复（）：recv_task/send_task 声明 mut 供 select! &mut 借用以便后续 abort
     let mut recv_task = tokio::spawn(async move {
         while let Some(msg) = receiver.next().await {
             // 更新最后活动时间
@@ -570,7 +570,7 @@ async fn handle_socket(socket: WebSocket, auth: AuthInfo) {
                 chrono::Utc::now().timestamp(),
                 std::sync::atomic::Ordering::Relaxed,
             );
-            // 批次 8（2026-06-28）：单次消息处理 panic 隔离
+            // （2026-06-28）：单次消息处理 panic 隔离
             let result = AssertUnwindSafe(async { handle_recv_message(msg, user_id) })
                 .catch_unwind()
                 .await;
@@ -682,7 +682,7 @@ fn handle_recv_message(msg: Result<Message, axum::Error>, user_id: i64) -> bool 
     true
 }
 
-/// 记录 spawn panic 隔离日志（批次 8：recv/send 单次消息 panic 隔离共用）。
+/// 记录 spawn panic 隔离日志（：recv/send 单次消息 panic 隔离共用）。
 fn log_spawn_panic_isolation(panic_payload: Box<dyn std::any::Any + Send>, context: &str) {
     let panic_msg = panic_payload
         .downcast_ref::<String>()

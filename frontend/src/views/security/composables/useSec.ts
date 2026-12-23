@@ -1,7 +1,7 @@
 // security 主业务 composable
-// 拆分自 security/index.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 security/index.vue（P14 批 2 I-3 ）
 // 业务领域：登录安全（stats + loginLogs + lockedAccounts + securityAlerts + 过滤/分页）
-// 批次 282：loginLogs 接入 useTableApi，lockedAccounts/securityAlerts 保持原样（无分页）
+// ：loginLogs 接入 useTableApi，lockedAccounts/securityAlerts 保持原样（无分页）
 import { reactive, ref } from 'vue';
 import { getSecurityStats, getLockedAccountList, getSecurityAlertList } from '@/api/security';
 import type { LoginLog, LockedAccount, SecurityAlert } from '@/api/security';
@@ -30,7 +30,7 @@ export const useSec = () => {
     securityAlerts: 0,
   });
 
-  // 登录日志 - 接入 useTableApi（批次 282）
+  // 登录日志 - 接入 useTableApi（）
   const {
     data: loginLogs,
     total,

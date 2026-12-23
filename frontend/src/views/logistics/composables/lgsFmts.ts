@@ -1,6 +1,6 @@
 /**
  * lgsFmts.ts - 物流管理格式化工具
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 logistics/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 logistics/index.vue）
  * 提供状态类型/文本映射、运费格式化等纯函数
  */
 import { i18n } from '@/i18n';

@@ -30,7 +30,7 @@ impl PurchaseOrderService {
         req: CreateOrderItemRequest,
         user_id: i32,
     ) -> Result<purchase_order_item::Model, AppError> {
-        // 批次 19（2026-06-28）：补全事务边界，明细写与总金额重算原子化。
+        // （2026-06-28）：补全事务边界，明细写与总金额重算原子化。
         // 原实现明细 insert 与 calculate_order_total 非原子且均用 &*self.db，
         // 并发 add_order_item 会导致总金额丢失更新。
         let txn = (*self.db).begin().await?;
@@ -138,7 +138,7 @@ impl PurchaseOrderService {
         req: UpdateOrderItemRequest,
         user_id: i32,
     ) -> Result<purchase_order_item::Model, AppError> {
-        // 批次 19（2026-06-28）：补全事务边界，明细 update 与总金额重算原子化。
+        // （2026-06-28）：补全事务边界，明细 update 与总金额重算原子化。
         // 原实现明细 update_with_audit 与 calculate_order_total 非原子且均用 &*self.db，
         // 并发 update_order_item 会导致总金额丢失更新。
         let txn = (*self.db).begin().await?;
@@ -263,13 +263,13 @@ impl PurchaseOrderService {
             &txn,
             "auto_audit",
             item_active,
-            // P1 1-1 修复（批次 59b）：原 Some(0) 占位符改为真实操作人 user_id
+            // P1 1-1 修复（b）：原 Some(0) 占位符改为真实操作人 user_id
             Some(user_id),
         )
         .await?;
 
         // 6. 更新订单总金额（事务内调用 _txn 变体，保证明细写与重算原子性）
-        // 批次 94 P2-10：透传 user_id 用于审计日志
+        //  P2-10：透传 user_id 用于审计日志
         self.calculate_order_total_txn(order.id, &txn, user_id)
             .await?;
 
@@ -280,7 +280,7 @@ impl PurchaseOrderService {
 
     /// 删除订单明细
     pub async fn delete_order_item(&self, item_id: i32, user_id: i32) -> Result<(), AppError> {
-        // 批次 19（2026-06-28）：补全事务边界，明细 delete 与总金额重算原子化。
+        // （2026-06-28）：补全事务边界，明细 delete 与总金额重算原子化。
         // 原实现明细 delete 与 calculate_order_total 非原子且均用 &*self.db，
         // 并发 delete_order_item 会导致总金额丢失更新。
         let txn = (*self.db).begin().await?;
@@ -320,7 +320,7 @@ impl PurchaseOrderService {
             .await?;
 
         // 6. 更新订单总金额（事务内调用 _txn 变体，保证明细写与重算原子性）
-        // 批次 94 P2-10：透传 user_id 用于审计日志
+        //  P2-10：透传 user_id 用于审计日志
         self.calculate_order_total_txn(order.id, &txn, user_id)
             .await?;
 
@@ -330,7 +330,7 @@ impl PurchaseOrderService {
     }
 
     /// 计算订单总金额（事务版本）
-    /// 批次 19（2026-06-28）：新增 _txn 变体，接受外部事务参数，；供已有事务的调用方使用，保证明细写与总金额重算原子性。；内部 3 处 DB 句柄全部使用 txn，主表查询加 lock_exclusive 串行化并发重算，；防止两个并发重算基于过期明细快照导致丢失更新。
+    /// （2026-06-28）：新增 _txn 变体，接受外部事务参数，；供已有事务的调用方使用，保证明细写与总金额重算原子性。；内部 3 处 DB 句柄全部使用 txn，主表查询加 lock_exclusive 串行化并发重算，；防止两个并发重算基于过期明细快照导致丢失更新。
     pub async fn calculate_order_total_txn(
         &self,
         order_id: i32,
@@ -366,7 +366,7 @@ impl PurchaseOrderService {
         order_active.total_quantity = Set(total_quantity);
         order_active.total_quantity_alt = Set(total_quantity_alt);
         order_active.updated_at = Set(chrono::Utc::now());
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::update_with_audit(
             txn,
             "auto_audit",
@@ -379,10 +379,10 @@ impl PurchaseOrderService {
     }
 
     /// 计算订单总金额（便捷入口，内部自建事务）
-    /// 批次 19（2026-06-28）：改为便捷入口，内部 begin + 调 _txn + commit。；已在事务内的调用方应直接调用 calculate_order_total_txn 以复用事务。
+    /// （2026-06-28）：改为便捷入口，内部 begin + 调 _txn + commit。；已在事务内的调用方应直接调用 calculate_order_total_txn 以复用事务。
     pub async fn calculate_order_total(&self, order_id: i32, user_id: i32) -> Result<(), AppError> {
         let txn = (*self.db).begin().await?;
-        // 批次 94 P2-10：透传 user_id 用于审计日志
+        //  P2-10：透传 user_id 用于审计日志
         self.calculate_order_total_txn(order_id, &txn, user_id)
             .await?;
         txn.commit().await?;

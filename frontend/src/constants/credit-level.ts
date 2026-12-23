@@ -5,7 +5,7 @@
  * - 列定义 backend/migration/src/domain/business/
  *   m0012_add_ap_ar_finance_analysis.rs：credit_level VARCHAR(20)，
  *   可空、无 CHECK、无 DEFAULT；
- * - 实体字段 backend/src/models/customer_credit.rs 的
+ * - 实体字段 backend/models/src/customer_credit.rs 的
  *   credit_level: Option<String>；
  * - 写入方 backend/src/services/customer_credit_limit.rs 的 set_credit_rating：
  *   未提供时后端自己落 B，不是前端该兜的值；

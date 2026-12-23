@@ -1,6 +1,6 @@
 <!--
   PurchaseInspectionStat.vue - 采购验货统计卡片（4 张）
-  拆分自 purchase-inspection/index.vue（P14 批 2 I-3 第 5 批）
+  拆分自 purchase-inspection/index.vue（P14 批 2 I-3 ）
   数据为服务端聚合（GET /purchase/inspections/stats）的只读展示层：
   stats 为 null 表示未取到（失败/未返回），数值渲染「—」明确留空，不兜底 0。
 -->

@@ -1,6 +1,6 @@
 use bingxi_backend::middleware::auth::*;
 
-/// 低危 #4 修复：测试 Authorization 头脱敏（正常长度）
+/// 低危  修复：测试 Authorization 头脱敏（正常长度）
 #[test]
 fn test_mask_auth_header_normal_length() {
     let token = "Bearer abcdef1234567890.thisisafakesignaturevalue";
@@ -16,7 +16,7 @@ fn test_mask_auth_header_normal_length() {
     );
 }
 
-/// 低危 #4 修复：测试 Authorization 头脱敏（短 header）
+/// 低危  修复：测试 Authorization 头脱敏（短 header）
 #[test]
 fn test_mask_auth_header_short() {
     let short = "abc";
@@ -24,7 +24,7 @@ fn test_mask_auth_header_short() {
     assert_eq!(masked, "***redacted***(len=3)");
 }
 
-/// 低危 #4 修复：测试 Authorization 头脱敏（边界 = 12 字符）
+/// 低危  修复：测试 Authorization 头脱敏（边界 = 12 字符）
 #[test]
 fn test_mask_auth_header_boundary() {
     // "Bearer xxxxx" = 12 字符（B-e-a-r-e-r- -x-x-x-x-x），正好等于 PREFIX_KEEP
@@ -34,14 +34,14 @@ fn test_mask_auth_header_boundary() {
     assert_eq!(masked, "***redacted***(len=12)");
 }
 
-/// 低危 #4 修复：测试用户名脱敏（长用户名）
+/// 低危  修复：测试用户名脱敏（长用户名）
 #[test]
 fn test_mask_username_long() {
     let masked = mask_username("admin_user");
     assert_eq!(masked, "ad***", "长用户名应保留前 2 字符 + ***");
 }
 
-/// 低危 #4 修复：测试用户名脱敏（短用户名）
+/// 低危  修复：测试用户名脱敏（短用户名）
 #[test]
 fn test_mask_username_short() {
     assert_eq!(mask_username("ab"), "***");
@@ -49,7 +49,7 @@ fn test_mask_username_short() {
     assert_eq!(mask_username(""), "***");
 }
 
-/// 低危 #4 修复：测试中文用户名脱敏（按字符而非字节截断）
+/// 低危  修复：测试中文用户名脱敏（按字符而非字节截断）
 #[test]
 fn test_mask_username_chinese() {
     // 中文字符 1 个 = 3 字节，chars() 按 Unicode 字符截断

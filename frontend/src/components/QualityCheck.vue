@@ -198,7 +198,7 @@ import {
 
 const { t } = useI18n({ useScope: 'global' });
 
-// v11 批次 181 P2-1 修复：使用 API 导出的 QualityIssue 类型，替代本地定义
+//   P2-1 修复：使用 API 导出的 QualityIssue 类型，替代本地定义
 
 const props = defineProps<{
   orderId: number;
@@ -306,7 +306,7 @@ async function handleReportSubmit() {
     reportVisible.value = false;
     emit('refresh');
   } catch (e: unknown) {
-    // v11 批次 180 P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
+    //   P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
     const errMsg = e instanceof Error ? e.message : String(e);
     ElMessage.error(errMsg || t('common.qualityCheck.reportFailed'));
   } finally {
@@ -336,7 +336,7 @@ async function handleResolveSubmit() {
     resolveVisible.value = false;
     emit('refresh');
   } catch (e: unknown) {
-    // v11 批次 180 P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
+    //   P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
     const errMsg = e instanceof Error ? e.message : String(e);
     ElMessage.error(errMsg || t('common.qualityCheck.resolveFailed'));
   } finally {

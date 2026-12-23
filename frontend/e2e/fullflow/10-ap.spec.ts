@@ -4,28 +4,28 @@
 // submit 无明细门控）互补，本文件专攻用户报的两类缺陷在 AP 链上的契约靶心：
 //   ①「创建时保存的数据不完整」——用 Create*Request 的**全部键**建单，再 GET 详情+列表逐字段回读；
 //   ②「提交/保存报请求错误」——4xx 一律断真实机器码，且 message 必须是具体原因
-//     （不得等于脱敏常量「请求参数验证失败」/「业务处理失败」，utils/messages.rs:41,43）。
+//     （不得等于脱敏常量「请求参数验证失败」/「业务处理失败」，utils/messages.rs,43）。
 // 钉住的契约真值源（禁猜键名，全部逐项对齐）：
-//   CreateApInvoiceRequest  backend/src/services/ap_invoice_ops/types.rs:24-69
-//   UpdateApInvoiceRequest  同上:72-101（单层 Option：省略键=保持原值，ap_invoice_ops/crud.rs:127-152
+//   CreateApInvoiceRequest  backend/src/services/ap_invoice_ops/types.rs
+//   UpdateApInvoiceRequest  同上:72-101（单层 Option：省略键=保持原值，ap_invoice_ops/crud.rs
 //     为 if-let 覆写；该端点**不存在显式 null 清空语义**，清空诉求列后端缺口清单）
-//   create_manual 落库      backend/src/services/ap_invoice_ops/crud.rs:38-101（tax_amount/
+//   create_manual 落库      backend/src/services/ap_invoice_ops/crud.rs（tax_amount/
 //     attachment_urls/notes/currency/exchange_rate 均 Set，缺任一键回读必红）
-//   AP 状态词表（大写）     backend/src/models/status/general.rs:14-33 + finance.rs:47-50
+//   AP 状态词表（大写）     backend/models/src/status/general.rs + finance.rs
 //     （DRAFT/AUDITED/PARTIAL_PAID/PAID/CANCELLED，APPROVING/REJECTED）
-//   状态门：update/delete 仅 DRAFT（crud.rs:112-118/176+，business→脱敏）；approve DRAFT→AUDITED；
+//   状态门：update/delete 仅 DRAFT（crud.rs/176+，business→脱敏）；approve DRAFT→AUDITED；
 //     cancel 仅 AUDITED/PARTIAL_PAID（crud.rs 头注释）；mark_as_paid 白名单 AUDITED/PARTIAL_PAID
-//   付款申请 CreateApPaymentRequest services/ap_payment_request_service.rs:600-657（items 可缺省，
+//   付款申请 CreateApPaymentRequest services/ap_payment_request_service.rs（items 可缺省，
 //     但 submit 门控 :336-338 要求有明细，且明细 invoice_id 为 NOT NULL FK，item 校验 :122-126
 //     引用单不得为 DRAFT/CANCELLED）；审批分级门控 :542-592（admin 全额度可批，e2e_admin=admin）
-//   付款单 CreateApPaymentRequest(付款) services/ap_payment_service.rs:752-766：request_id 必填、
-//     申请须 APPROVED、金额取申请额；确认门 REGISTERED→CONFIRMED（ap_payment_service.rs:223-226）；
+//   付款单 CreateApPaymentRequest(付款) services/ap_payment_service.rs：request_id 必填、
+//     申请须 APPROVED、金额取申请额；确认门 REGISTERED→CONFIRMED（ap_payment_service.rs）；
 //     更新仅 REGISTERED（:138）
 //   列表形状：GET /ap/invoices → PaginatedResponse{items,total,page,page_size}
-//     （handlers/ap_invoice_handler.rs:66-70）
+//     （handlers/ap_invoice_handler.rs）
 // 诚实标注（测不到/缺口，不造假）：
-//   - PUT /ap/invoices/{id} 无 tax_amount/currency/exchange_rate 键（types.rs:72-101），「清空可空列」
-//     在该端点不可表达——按单层 Option 真实语义断「送显式 null ⇒ 原值仍在」（crud.rs:127-152 的
+//   - PUT /ap/invoices/{id} 无 tax_amount/currency/exchange_rate 键（types.rs），「清空可空列」
+//     在该端点不可表达——按单层 Option 真实语义断「送显式 null ⇒ 原值仍在」（crud.rs 的
 //     if-let 即证据），并已在报告「后端缺口清单」点名：若产品口径要求可清空，需后端引入三态 DTO。
 //   - /ap/reconciliations/auto、/ap/reports/* 依赖真实账龄数据且跨分片聚合，内容级断言不稳定，
 //     不在本文件重写（对账链已由 finance/11-03/04 覆盖）。
@@ -48,7 +48,7 @@ test.afterEach(async ({ page }) => {
   CLEANUP.length = 0;
 });
 
-// 后端脱敏常量（utils/messages.rs:41,43）：4xx 的 message 若等于二者即判红（缺陷②的靶心）。
+// 后端脱敏常量（utils/messages.rs,43）：4xx 的 message 若等于二者即判红（缺陷②的靶心）。
 const DESENSITIZED_CONSTANTS = ['请求参数验证失败', '业务处理失败'];
 
 /** 键存在且值与提交值严格相等（缺键/不等即红，信息列出实际键集，杜绝静默丢字段）。 */
@@ -212,10 +212,10 @@ test.describe('10 AP 应付全流程契约链', () => {
     });
     const detail = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ap/invoices/${id}`);
     expectDecimal(detail, 'amount', 9876.54, 'AP改后');
-    // 金额改动联动 unpaid（crud.rs:143-144：unpaid = amount - paid，paid=0）
+    // 金额改动联动 unpaid（crud.rs：unpaid = amount - paid，paid=0）
     expectDecimal(detail, 'unpaid_amount', 9876.54, 'AP改后联动');
     expectKeyValue(detail, 'notes', 'E2E-AP-改后', 'AP改后');
-    // ②显式 null 的真实语义=保持原值（单层 Option，ap_invoice_ops/crud.rs:145-152）；
+    // ②显式 null 的真实语义=保持原值（单层 Option，ap_invoice_ops/crud.rs）；
     //   若回读为 null/[] 说明后端把 None 当清空写库 = 数据丢失缺陷，判红。
     expectKeyValue(
       detail,
@@ -238,7 +238,7 @@ test.describe('10 AP 应付全流程契约链', () => {
     const id = requireId(created, '建应付单');
 
     // cancel(DRAFT) 被拒（cancel 白名单 AUDITED/PARTIAL_PAID，crud.rs 头注释 :11）。
-    // 体必填 reason: String（handlers/ap_invoice_handler.rs:204-206 CancelInvoiceRequest）——
+    // 体必填 reason: String（handlers/ap_invoice_handler.rs CancelInvoiceRequest）——
     // 无体将被 axum Json 提取器在进门闸前拒掉（非业务码），故必须带合法体才能命中业务门。
     const failCancel = await apiCallExpectFail(page, 'POST', `/ap/invoices/${id}/cancel`, {
       reason: 'E2E 非法状态取消尝试',
@@ -249,7 +249,7 @@ test.describe('10 AP 应付全流程契约链', () => {
     expectKeyValue(untouched, 'invoice_status', 'DRAFT', 'cancel 被拒后应无痕');
     expectDecimal(untouched, 'amount', 1000.5, 'cancel 被拒后金额未半改');
 
-    // mark-as-paid(DRAFT) 被拒（白名单 AUDITED/PARTIAL_PAID，crud.rs:263-272 AppError::business）
+    // mark-as-paid(DRAFT) 被拒（白名单 AUDITED/PARTIAL_PAID，crud.rs AppError::business）
     const failPaid = await apiCallExpectFail(page, 'POST', `/ap/invoices/${id}/mark-as-paid`);
     expect(failPaid.status, 'DRAFT mark-as-paid 应 400').toBe(400);
     expect(failureCode(failPaid), 'DRAFT mark-as-paid 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -270,7 +270,7 @@ test.describe('10 AP 应付全流程契约链', () => {
     const reread = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ap/invoices/${id}`);
     expectKeyValue(reread, 'invoice_status', 'AUDITED', 'approve 回读');
 
-    // AUDITED 后 update 被拒（仅 DRAFT 可改，crud.rs:112-118）且回读无痕迹
+    // AUDITED 后 update 被拒（仅 DRAFT 可改，crud.rs）且回读无痕迹
     const failUpd = await apiCallExpectFail(page, 'PUT', `/ap/invoices/${id}`, { amount: 1 });
     expect(failUpd.status, 'AUDITED update 应 400').toBe(400);
     expect(failureCode(failUpd), 'AUDITED update 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -341,7 +341,7 @@ test.describe('10 AP 应付全流程契约链', () => {
     expectKeyValue(detail, 'notes', 'E2E-申请-全字段', '申请详情');
     expectKeyValue(detail, 'approval_status', 'DRAFT', '申请初始');
     // 缺陷①「再编辑显示不出来」靶心：付款申请明细 items 必须可从详情端点回读。
-    // 现源码 get_request（handlers/ap_payment_request_handler.rs:112-146）仅 to_value(model) 平铺，
+    // 现源码 get_request（handlers/ap_payment_request_handler.rs）仅 to_value(model) 平铺，
     // 未内嵌 items，也无申请明细子资源端点 ⇒ 前端重编辑必然拿不到明细。本断言**预期判红**，
     // 红即点名该 handler 行号交编排派修（禁止在此放宽为"键缺失容忍"）。
     if (!Array.isArray(detail.items)) {
@@ -366,7 +366,7 @@ test.describe('10 AP 应付全流程契约链', () => {
     );
     expectKeyValue(rereadSub, 'approval_status', 'APPROVING', 'submit 回读');
 
-    // 非法前置：APPROVING 再 submit 被拒且无痕（service.rs:310-316 状态门 AppError::business）
+    // 非法前置：APPROVING 再 submit 被拒且无痕（service.rs 状态门 AppError::business）
     const failResub = await apiCallExpectFail(page, 'POST', `/ap/payment-requests/${id}/submit`);
     expect(failResub.status, '重复 submit 应 400').toBe(400);
     expect(failureCode(failResub), '重复 submit 机器码').toBe(APP_ERROR_CODES.BUSINESS_ERROR);
@@ -421,7 +421,7 @@ test.describe('10 AP 应付全流程契约链', () => {
       `/ap/payment-requests/${id}`
     );
     expectKeyValue(reread, 'approval_status', 'REJECTED', 'reject 回读');
-    // 拒绝原因持久化回读（ap_payment_request.rs:110 rejected_reason）
+    // 拒绝原因持久化回读（ap_payment_request.rs rejected_reason）
     expectKeyValue(reread, 'rejected_reason', 'E2E 拒绝原因', 'reject 原因回读');
 
     // 已审批的申请不可删（删除门仅 DRAFT/REJECTED，service:283-289）；先另建一单走到 APPROVED
@@ -498,7 +498,7 @@ test.describe('10 AP 应付全流程契约链', () => {
     expectKeyValue(detail, 'notes', 'E2E-付款-备注', '付款详情');
     expectKeyValue(detail, 'payment_status', 'REGISTERED', '付款初始');
 
-    // PUT（仅 REGISTERED 可改，ap_payment_service.rs:138）：transaction_no 新值，payment_date 省略保持
+    // PUT（仅 REGISTERED 可改，ap_payment_service.rs）：transaction_no 新值，payment_date 省略保持
     await apiCall(page, 'PUT', `/ap/payments/${paymentId}`, { transaction_no: 'TXN-E2E-0001' });
     const afterUpd = await apiCallRaw<Record<string, unknown>>(
       page,
@@ -560,7 +560,7 @@ test.describe('10 AP 应付全流程契约链', () => {
       `4xx message 必须是具体原因而非脱敏常量，实际=${JSON.stringify(f1.message)}（不满足即后端脱敏缺陷，判红并报 file:line utils/messages.rs:41）`
     ).toBe(true);
 
-    // 币种非 3 字母 → #[validate(length(equal=3))]（types.rs:49-50）
+    // 币种非 3 字母 → #[validate(length(equal=3))]（types.rs）
     const f2 = await apiCallExpectFail(page, 'POST', '/ap/invoices', {
       supplier_id: supplierId,
       amount: 10,
@@ -575,7 +575,7 @@ test.describe('10 AP 应付全流程契约链', () => {
       `币种违规 message 应具体而非脱敏常量，实际=${JSON.stringify(f2.message)}`
     ).toBe(true);
 
-    // 账期越界（range 0..365，types.rs:39-40）
+    // 账期越界（range 0..365，types.rs）
     const f3 = await apiCallExpectFail(page, 'POST', '/ap/invoices', {
       supplier_id: supplierId,
       amount: 10,

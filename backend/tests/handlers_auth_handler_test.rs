@@ -16,7 +16,7 @@ fn build_test_login_response() -> LoginResponse {
                 "user.list:write".to_string(),
                 "order:read".to_string(),
             ],
-            // 批次 29 v7 P0-4+5：补全新增的 6 个字段（与生产构造保持一致）
+            //  v7 P0-4+5：补全新增的 6 个字段（与生产构造保持一致）
             phone: Some("13800000000".to_string()),
             department_id: Some(1),
             department_name: Some("研发部".to_string()),
@@ -34,7 +34,7 @@ fn build_test_login_response() -> LoginResponse {
     }
 }
 
-/// 测试 #10：LoginResponse JSON 序列化结果不含 `token` 字段 原因：access_token
+/// 测试 ：LoginResponse JSON 序列化结果不含 `token` 字段 原因：access_token
 /// 已通过 httpOnly Cookie 写入响应，响应体再含 token 字段会增加 XSS/中间人/前端日志泄露的攻击面
 #[test]
 fn test_login_response_omits_token_field() {
@@ -49,7 +49,7 @@ fn test_login_response_omits_token_field() {
     );
 }
 
-/// 测试 #13：LoginResponse JSON 序列化结果不含 `refresh_token` 字段 原因：refresh_token
+/// 测试 ：LoginResponse JSON 序列化结果不含 `refresh_token` 字段 原因：refresh_token
 /// 已通过 httpOnly Cookie 写入响应，响应体再含 refresh_token 字段 同样会增加泄露风险
 #[test]
 fn test_login_response_omits_refresh_token_field() {
@@ -64,7 +64,7 @@ fn test_login_response_omits_refresh_token_field() {
     );
 }
 
-/// 测试 #14：LoginResponse 的 `permissions` 字段是 `Vec<String>` 类型
+/// 测试 ：LoginResponse 的 `permissions` 字段是 `Vec<String>` 类型
 /// 验证资源标识符格式 `"{resource}:{action}"`，且不暴露内部 `resource_id` 主键
 #[test]
 fn test_login_response_permissions_is_string_array() {

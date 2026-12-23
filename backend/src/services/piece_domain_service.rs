@@ -25,16 +25,16 @@ pub const PIECE_TYPE_DYED: &str = "dyed";
 /// 单列取值域门：`inventory_piece` 的实测值列**非空时必须是正值**。
 ///
 /// 为什么要有这道门（不是重复劳动）：这三列是成品布入库标签的直读源
-/// （`services/print_service.rs:4991-5011` 逐列判空后原样印出），标签只判 NULL 不判取值，
+/// （`services/print_service.rs` 逐列判空后原样印出），标签只判 NULL 不判取值，
 /// 所以 0 与负数在这里等同"已实测"会被直接印上实物标签 —— 那是伪造实测档案。
 ///
 /// 同一取值域在本仓有四处彼此指认的实现，取值口径必须逐字符一致（`IS NULL OR > 0`）：
 /// - DB CHECK（并发/旁路写入的兜底）：`weight/width/gram_weight` 三条
 ///   `chk_inventory_piece_*_positive`（migration `m0076`）、收回单同名列
 ///   `chk_outsourcing_receipt_*_positive`（migration `m0075`）；
-/// - 打卷入库存口：`services/fabric_inspection_service.rs:601-617`
+/// - 打卷入库存口：`services/fabric_inspection_service.rs`
 ///   （文案「打卷入库{列}必须大于 0」）；
-/// - 委外收回口：`services/outsourcing_ops/receipt.rs:65-87`；
+/// - 委外收回口：`services/outsourcing_ops/receipt.rs`；
 /// - 本函数：匹行落库前（生产报工建匹 / 收回透传建匹 / 拆匹剪裁 / 剪大货样建匹）。
 ///
 /// 拒绝归校验族（值域越界是"我填错了"），与上面两处的既有口径同族同码；
@@ -106,28 +106,8 @@ pub async fn validate_warehouse_for_piece_type<C: ConnectionTrait>(
     }
 }
 
-/// 生产报工逐匹登记输入（生产匹号生成时机 = 生产报工）
-#[derive(Debug, Clone, Deserialize)]
-pub struct ReportPieceInput {
-    /// 生产匹号
-    pub piece_no: String,
-    /// 机台号（胚布织造机台）
-    pub machine_no: Option<String>,
-    /// 开机人（什么人开的机器）
-    pub machine_operator: Option<String>,
-    /// 长度（米，必填）
-    pub length: rust_decimal::Decimal,
-    /// 重量（千克）
-    pub weight: Option<rust_decimal::Decimal>,
-    /// 幅宽（cm）
-    pub width: Option<rust_decimal::Decimal>,
-    /// 克重（g/m²）
-    pub gram_weight: Option<rust_decimal::Decimal>,
-    /// 入库的胚布仓库（必须为胚布仓或未分类仓库）
-    pub warehouse_id: i32,
-    /// 生产日期
-    pub production_date: Option<chrono::NaiveDate>,
-}
+/// 生产报工逐匹登记输入（生产匹号生成时机 = 生产报工；定义在模型层）
+pub use crate::models::dto::flow_card_dto::ReportPieceInput;
 
 /// 生产报工逐匹登记：为工艺单的胚布产出创建生产匹（piece_type=greige）
 ///
@@ -498,9 +478,9 @@ pub struct OutsourcingReceiptPieceContext<'a> {
     pub warehouse_id: Option<i32>,
     pub length_m: rust_decimal::Decimal,
     // 收回单实测三列（m0075 建列为 DECIMAL(18,4)，migration/src/domain/production/
-    // m0075_add_outsourcing_receipt_measured_values.rs:105）逐列透传：有值必落、无值落 NULL。
+    // m0075_add_outsourcing_receipt_measured_values.rs）逐列透传：有值必落、无值落 NULL。
     // 不得改用 products.width/gram_weight 之类的标称值兜底，也不得 unwrap_or(ZERO)——成品布入库
-    // 标签全取匹行实测值、缺值 fail-closed 逐列点名（print_service.rs:4982-5010），兜底会印出假档案。
+    // 标签全取匹行实测值、缺值 fail-closed 逐列点名（print_service.rs），兜底会印出假档案。
     pub weight: Option<rust_decimal::Decimal>,
     pub width: Option<rust_decimal::Decimal>,
     pub gram_weight: Option<rust_decimal::Decimal>,
@@ -537,7 +517,7 @@ pub async fn create_piece_from_outsourcing_receipt<C: ConnectionTrait>(
         operator_id,
         remarks,
     } = ctx;
-    // 透传落库前的取值域门：收回单侧已有同口径门（outsourcing_ops/receipt.rs:65-87 +
+    // 透传落库前的取值域门：收回单侧已有同口径门（outsourcing_ops/receipt.rs +
     // m0075 CHECK），这里再判一次不是重复劳动而是防"收回单行被旁路改成 0 后继续产匹"——
     // 匹行是标签直读源，门必须落在标签源本身这一侧的写入点（DB 兜底 = m0076 CHECK）。
     validate_piece_measured_triple("委外收回产匹", None, weight, width, gram_weight)?;
@@ -645,7 +625,7 @@ pub async fn create_piece_from_outsourcing_receipt<C: ConnectionTrait>(
         length: Set(length_m),
         // 收回单实测三列逐列直落匹行（建列 m0075 → 收回单 DTO → confirm 收回 → 此处，调用点
         // outsourcing_ops/receipt.rs 构造 OutsourcingReceiptPieceContext）；无实测值保持 NULL，
-        // 由标签侧 fail-closed 逐列点名拒绝（print_service.rs:4982-5010），此处不回落主数据/不兜底。
+        // 由标签侧 fail-closed 逐列点名拒绝（print_service.rs），此处不回落主数据/不兜底。
         weight: Set(weight),
         width: Set(width),
         gram_weight: Set(gram_weight),

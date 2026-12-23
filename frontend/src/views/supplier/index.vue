@@ -18,7 +18,7 @@
         </el-breadcrumb>
       </div>
       <div class="header-actions">
-        <!-- P2-10 修复（批次 82 v1 复审）：补齐 v-permission 按钮权限 -->
+        <!-- P2-10 修复（ v1 复审）：补齐 v-permission 按钮权限 -->
         <el-button v-permission="PERMISSIONS.SUPPLIER_CREATE" type="primary" @click="handleCreate">
           <el-icon><Plus /></el-icon>
           {{ t('supplier.index.button.create') }}
@@ -109,7 +109,7 @@ import { useExportApproval } from '@/composables/useExportApproval';
 import { printData } from '@/utils/print';
 import { logger } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
-// Batch 468 P0-S28：引入权限码常量，与后端 suppliers 资源对齐
+//  ：引入权限码常量，与后端 suppliers 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -129,7 +129,7 @@ const queryParams = reactive({
   is_processor: undefined as boolean | undefined,
 });
 
-// 批次 277：接入 useTableApi，消除手写 suppliers/total/loading/fetchData 重复
+// ：接入 useTableApi，消除手写 suppliers/total/loading/fetchData 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: suppliers,
@@ -150,7 +150,7 @@ const {
     ),
 });
 
-// 批次 277：同步筛选条件到 useTableApi.queryParams 并刷新（SupplierList 仍通过 props 接收 queryParams）
+// ：同步筛选条件到 useTableApi.queryParams 并刷新（SupplierList 仍通过 props 接收 queryParams）
 const syncQueryParams = () => {
   setQueryParam('keyword', queryParams.keyword || undefined);
   setQueryParam('grade', queryParams.grade || undefined);
@@ -159,14 +159,14 @@ const syncQueryParams = () => {
   setQueryParam('is_processor', queryParams.is_processor);
 };
 
-// 批次 277：搜索时先同步筛选条件再刷新
+// ：搜索时先同步筛选条件再刷新
 const handleSearch = () => {
   syncQueryParams();
   page.value = 1;
   fetchData();
 };
 
-// 批次 277：SupplierList 子组件分页变化时同步到 useTableApi 的 page/pageSize
+// ：SupplierList 子组件分页变化时同步到 useTableApi 的 page/pageSize
 // SupplierList 通过 update:query-params emit 包含 page/page_size 的 queryParams
 const handleQueryParamsUpdate = (v: SupplierQueryParams) => {
   Object.assign(queryParams, v);

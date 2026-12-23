@@ -1,6 +1,6 @@
 /**
  * usePrdProc.ts - 生产管理流程操作 composable
- * 任务编号: P14 批 2 I-3 第 4 批（拆分原 production/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 production/index.vue）
  * 封装状态变更 / 导出 CSV / 打印等流程性方法
  * 行为完全保持一致（仅结构重构）
  *
@@ -23,14 +23,14 @@ import {
 } from '@/api/production';
 import { getStatusLabel } from './prdFmts';
 import { escapeHtml } from '@/utils/print';
-// V15 P0-S12 修复（Batch 475c）：导出改用后端带水印 xlsx 接口
+// V15  修复（Batch 475c）：导出改用后端带水印 xlsx 接口
 // 后端 GET /production-orders/orders/export 已就绪（含行级数据权限 + 异步审计日志 + 水印）
 import { exportFromBackend } from '@/utils/export';
 
 /**
  * 流程回调（接收 usePrd 返回的状态，自动解包后的值类型）
  *
- * V15 P0-S12 修复（Batch 475c）：新增 getQueryParams，用于导出时传递列表筛选条件
+ * V15  修复（Batch 475c）：新增 getQueryParams，用于导出时传递列表筛选条件
  * 保证导出数据与当前列表筛选一致（status/product_id）
  */
 interface PrdCallbacks {
@@ -38,7 +38,7 @@ interface PrdCallbacks {
   data: ProductionOrder[];
   // 刷新列表
   refresh: () => Promise<void>;
-  // V15 P0-S12 修复（Batch 475c）：获取当前筛选条件（status/product_id），用于导出
+  // V15  修复（Batch 475c）：获取当前筛选条件（status/product_id），用于导出
   getQueryParams?: () => { status?: string; product_id?: number };
 }
 
@@ -92,7 +92,7 @@ export function usePrdProc(cb: PrdCallbacks) {
   };
 
   /**
-   * 导出 Excel（V15 P0-S12 修复 Batch 475c）
+   * 导出 Excel（V15  修复 Batch 475c）
    *
    * 规则 3：导出统一使用 xlsx 格式（禁止 CSV 作为最终交付格式）
    * 改为调用后端 GET /production/production-orders/orders/export，后端注入水印 + 行级数据权限 + 异步审计日志

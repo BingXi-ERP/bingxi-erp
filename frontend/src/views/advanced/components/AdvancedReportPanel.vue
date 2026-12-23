@@ -5,7 +5,7 @@
  * 包含：报表模板列表、执行报表、导出报表、报表结果展示弹窗
  * 数据与函数全部由父组件通过 props 传入
  */
-// v11 批次 180 P2-1 修复：从 useRpt 导入具体类型替代 any
+//   P2-1 修复：从 useRpt 导入具体类型替代 any
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';

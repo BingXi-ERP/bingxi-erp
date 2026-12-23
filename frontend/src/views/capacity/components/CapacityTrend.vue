@@ -1,6 +1,6 @@
 <!--
   CapacityTrend.vue - 产能数量趋势 ECharts 图（含 ECharts 实例生命周期管理）
-  拆分自 capacity/index.vue（P14 批 2 I-3 第 6 批）
+  拆分自 capacity/index.vue（P14 批 2 I-3 ）
   当前按工作中心真实数量口径渲染计划量、实际量与日产能
 -->
 <template>

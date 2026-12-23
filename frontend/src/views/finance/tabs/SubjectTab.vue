@@ -371,7 +371,7 @@ const subjectRules = computed<FormRules>(() => ({
 const subjectTreeData = computed(() => subjects.value);
 
 /**
- * 科目类别。account_subjects 表**没有 category 列**（backend/src/models/account_subject.rs），
+ * 科目类别。account_subjects 表**没有 category 列**（backend/models/src/account_subject.rs），
  * 出参里也没有该键，原先按 row.category 渲染必然空白（第三方工单 BUG-020）。
  * 改按《企业会计准则》科目编码首位推导：1 资产 / 2 负债 / 3 共同 / 4 所有者权益 /
  * 5 成本 / 6 损益；编码不在该范围时原样显示，不臆造类别。

@@ -162,8 +162,8 @@ const G2_SOURCES: &[(&str, &str)] = &[
 ];
 
 /// (返回 `Result<_, AppError>` 的调用名, 出现于哪些 G2 文件)——
-/// 签名逐一在服务层源码核实（webhook_service.rs:67/103/118/341/362/368、
-/// slow_query_collector.rs:132、totp_service.rs:9/47/114、
+/// 签名逐一在服务层源码核实（webhook_service.rs/103/118/341/362/368、
+/// slow_query_collector.rs、totp_service.rs/47/114、
 /// oa_announcement_service 的 list_for_user/publish/archive），
 /// 任何一处被 `.map_err(|..| AppError::internal(..))` 重包即根因回潮。
 const APP_ERROR_RETURNING_CALLS: &[(&str, &[&str])] = &[

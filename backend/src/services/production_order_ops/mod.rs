@@ -1,6 +1,6 @@
 //! 生产订单服务的业务实现子模块（production_order_ops）
 //!
-//! 批次 488 D10-2 拆分：从原 `production_order_service.rs` L86-1502 迁移。
+//!  D10-2 拆分：从原 `production_order_service.rs` L86-1502 迁移。
 //!
 //! 模块层级关系：
 //! - `production_order_ops` 与 `production_order_service` 同为 `crate::services` 下的兄弟模块

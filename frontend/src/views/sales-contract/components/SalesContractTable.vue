@@ -1,7 +1,7 @@
 <!--
   SalesContractTable.vue - 销售合同列表表格
-  拆分自 sales-contract/index.vue（P14 批 2 I-3 第 1 批）
-  批次 284：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
+  拆分自 sales-contract/index.vue（P14 批 2 I-3 ）
+  ：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
   本次迁移：el-table + el-pagination → V2Table 虚拟滚动表格
 -->
 <template>
@@ -90,7 +90,7 @@ import V2Table from '@/components/V2Table/index.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import type { ColumnDef } from '@/components/V2Table/types';
 import type { SalesContract } from '@/api/sales-contract';
-// P2-17 修复（批次 86 v2 复审）：h() 渲染函数无法使用 v-permission 指令，
+// P2-17 修复（ v2 复审）：h() 渲染函数无法使用 v-permission 指令，
 // 改为复用 router 守卫的 hasRoutePermission + useUserStore 做权限判断，
 // 行为与 v-permission 指令保持一致（无权限则不渲染该按钮）
 import { hasRoutePermission } from '@/router';
@@ -126,7 +126,7 @@ const getStatusLabel = (status: string): string => {
 };
 
 /**
- * 销售合同列表表格组件（批次 284：page/pageSize props + v-model 绑定分页）
+ * 销售合同列表表格组件（：page/pageSize props + v-model 绑定分页）
  * 迁移至 V2Table 虚拟滚动表格，移除 el-table / el-pagination
  */
 defineProps<{
@@ -209,8 +209,8 @@ const columns = computed<ColumnDef<SalesContract>[]>(() => [
     title: t('salesContract.table.columnTotalAmount'),
     width: 120,
     align: 'right',
-    // 后端 sales_contract.rs:17 total_amount=Option<Decimal> → JSON 字符串（或 null），
-    // 前端类型如实声明 string | null（api/sales-contract.ts:12,25）；formatCurrency 只吃 number，
+    // 后端 sales_contract.rs total_amount=Option<Decimal> → JSON 字符串（或 null），
+    // 前端类型如实声明 string | null（api/sales-contract.ts,25）；formatCurrency 只吃 number，
     // 故消费处 Number() 归一，null 透传由 formatCurrency 统一显示，禁止对字符串直接 .toFixed。
     formatter: row => formatCurrency(row.total_amount == null ? null : Number(row.total_amount)),
   },

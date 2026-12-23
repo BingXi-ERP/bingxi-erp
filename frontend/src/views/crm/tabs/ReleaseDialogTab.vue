@@ -78,7 +78,7 @@ const handleSubmit = async () => {
   if (!props.customerId) return;
   try {
     submitLoading.value = true;
-    // 后端契约 RecycleRequest（crm_pool_handler.rs:45-48）：单条 lead_id 回收，reason 为 Option，空值省略
+    // 后端契约 RecycleRequest（crm_pool_handler.rs）：单条 lead_id 回收，reason 为 Option，空值省略
     await recycleCustomerToPool({
       lead_id: props.customerId,
       reason: form.reason || undefined,

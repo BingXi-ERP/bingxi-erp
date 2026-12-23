@@ -1,9 +1,9 @@
 /**
  * usePrRtn.ts - 采购退货核心 composable
- * 任务编号: P14 批 2 I-3 第 2 批（拆分原 purchase-return/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchase-return/index.vue）
  * 提供采购退货列表查询、表单管理、供应商/采购单/产品加载、CRUD 等核心方法
  * 业务流程（提交审批/审批/拒绝/删除）由 usePrRtnProc 提供
- * 批次 286：tableData 接入 useTableApi，移除手写分页逻辑
+ * ：tableData 接入 useTableApi，移除手写分页逻辑
  */
 import { ref, reactive, watch } from 'vue';
 import { msg } from '@/utils/message';

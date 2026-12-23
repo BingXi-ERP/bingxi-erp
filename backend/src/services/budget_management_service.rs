@@ -1,9 +1,9 @@
 use crate::models::{
     budget_execution, budget_item_periods, budget_management, budget_plan, budget_version,
 };
-// 批次 158 v11 真实接入：审批状态常量替代字符串字面量
+//   真实接入：审批状态常量替代字符串字面量
 use crate::models::status::approval;
-// 批次 209 P2-5 修复（v12 复审）：预算方案/项目状态字符串替换为 budget 常量
+//  P2-5 修复（ 复审）：预算方案/项目状态字符串替换为 budget 常量
 use crate::models::status::budget;
 use crate::utils::data_scope::{DataScope, DataScopeContext, apply_department_scope};
 use crate::utils::error::AppError;
@@ -23,7 +23,7 @@ use tracing::{info, warn};
 /// `{前缀}{YYYYMMDD}{流水}`）
 mod no_prefix {
     /// 预算科目代码（budget_items.item_code，DDL 无 UNIQUE：
-    /// m0012_add_ap_ar_finance_analysis.rs:462）
+    /// m0012_add_ap_ar_finance_analysis.rs）
     pub const ITEM_CODE: &str = "BUD-";
     /// 预算调整单号（budget_adjustments.adjustment_no，DDL UNIQUE：同文件 :496）
     pub const ADJUST_NO: &str = "BA";
@@ -109,7 +109,7 @@ impl BudgetManagementService {
 
         let items = query
             .order_by(budget_management::Column::Id, Order::Desc)
-            // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+            //  P2-A 修复（v5 复审）：page clamp 防 DoS
             .offset((params.page.clamp(1, 1000).saturating_sub(1) * params.page_size) as u64)
             .limit(params.page_size as u64)
             .all(&*self.db)
@@ -283,7 +283,7 @@ impl BudgetManagementService {
             level: Set(level),
             status: Set(budget::ACTIVE.to_string()),
             plan_id: Set(req.plan_id),
-            // v11 批次 145 P1-8：接入扩展字段（此前被丢弃，造成数据丢失）
+            //   P1-8：接入扩展字段（此前被丢弃，造成数据丢失）
             budget_year: Set(req.budget_year),
             planned_amount: Set(req.planned_amount),
             remark: Set(req.remark),
@@ -314,7 +314,7 @@ impl BudgetManagementService {
     ) -> Result<budget_management::Model, AppError> {
         info!("用户 {} 正在更新预算科目：{}", user_id, id);
 
-        // P1 5-21 修复（批次 61）：状态机 lock_exclusive 补全 + 审计日志
+        // P1 5-21 修复（）：状态机 lock_exclusive 补全 + 审计日志
         // 原实现无 txn 无 lock 无审计，直接 save(&*self.db)，并发更新竞态 + 操作无追溯。
         // 改为 txn + lock_exclusive + update_with_audit。
         let txn = (*self.db).begin().await?;
@@ -340,7 +340,7 @@ impl BudgetManagementService {
         if let Some(status) = req.status {
             item.status = Set(status);
         }
-        // v11 批次 145 P1-8：接入扩展字段（此前被丢弃，更新无效）
+        //   P1-8：接入扩展字段（此前被丢弃，更新无效）
         let effective_planned_amount = req.planned_amount.unwrap_or(prior_planned_amount);
         if let Some(planned_amount) = req.planned_amount {
             item.planned_amount = Set(planned_amount);
@@ -601,7 +601,7 @@ impl BudgetManagementService {
         // 不一致则拒绝审批（清晰 AppError），杜绝"方案总额与明细对不上"进入执行阶段。
         self.validate_plan_items_consistency(plan_id).await?;
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         // 原状态门查询用 self.get_plan_by_id 裸查询无行锁，且 save 也用裸连接，无事务保护。
         // 改为在事务内用 find_by_id(id).lock_exclusive() 串行化并发状态变更，save 一并纳入事务。
         let txn = (*self.db).begin().await?;
@@ -632,7 +632,7 @@ impl BudgetManagementService {
     }
 
     /// 预算方案执行
-    /// v11 批次 145 P1-8：真实接入 create_execution 逻辑；原实现仅 lock_exclusive + 状态检查后直接 commit，BudgetExecuteRequest 的所有字段；（actual_amount/expense_type/expense_date/remark）均被丢弃，造成 dead_code 标注。；修复：1. lock_exclusive 串行化并发状态变更（保留批次 26 v6 P1 修复）；2. 状态门检查通过后，在事务内插入 budget_execution 记录；execution_type = "使用"（表示预算实际支出）；amount = req.actual_amount；expense_type / expense_date / remark 透传；3. plan 状态变更为 "active"（执行中）
+    ///   P1-8：真实接入 create_execution 逻辑；原实现仅 lock_exclusive + 状态检查后直接 commit，BudgetExecuteRequest 的所有字段；（actual_amount/expense_type/expense_date/remark）均被丢弃，造成 dead_code 标注。；修复：1. lock_exclusive 串行化并发状态变更（保留 v6 P1 修复）；2. 状态门检查通过后，在事务内插入 budget_execution 记录；execution_type = "使用"（表示预算实际支出）；amount = req.actual_amount；expense_type / expense_date / remark 透传；3. plan 状态变更为 "active"（执行中）
     pub async fn execute_plan(
         &self,
         req: BudgetExecuteRequest,
@@ -643,7 +643,7 @@ impl BudgetManagementService {
             user_id, req.plan_id, req.actual_amount, req.expense_type
         );
 
-        // 批次 26 v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
+        //  v6 P1 修复：状态机 lock_exclusive 补全，串行化并发状态变更
         let txn = (*self.db).begin().await?;
         let plan = budget_plan::Entity::find_by_id(req.plan_id)
             .lock_exclusive()
@@ -658,7 +658,7 @@ impl BudgetManagementService {
             ));
         }
 
-        // v11 批次 145 P1-8：在事务内创建预算执行明细
+        //   P1-8：在事务内创建预算执行明细
         // 内联插入（而非调用 self.create_execution），因为 create_execution 使用 &*self.db 而非 txn，
         // 这里必须在 txn 内插入以保证与 plan 状态变更的原子性。
         let active_execution = budget_execution::ActiveModel {
@@ -702,7 +702,7 @@ impl BudgetManagementService {
         Ok(plan)
     }
 
-    /// 创建预算执行明细（用于记录预算的下达、调整和使用；批次 329 v10 复审 P3 修复：使用 CreateBudgetExecutionParams 参数对象替代 8 个独立参数）
+    /// 创建预算执行明细（用于记录预算的下达、调整和使用；  复审 P3 修复：使用 CreateBudgetExecutionParams 参数对象替代 8 个独立参数）
     pub async fn create_execution(
         &self,
         params: CreateBudgetExecutionParams,
@@ -861,7 +861,7 @@ impl BudgetManagementService {
 
         // 记录调整单（审批流修复：创建为 PENDING 状态，待审批通过后才生效）。
         // 原实现 "BA"+Local 秒级时间戳：同秒并发调整必撞 adjustment_no UNIQUE
-        // （DDL：m0012_add_ap_ar_finance_analysis.rs:496）表现为裸 500，
+        // （DDL：m0012_add_ap_ar_finance_analysis.rs）表现为裸 500，
         // 改走生成器：事务内 advisory lock 取号 + 23505 保存点重试。
         let build_adjustment = |adjust_no: String| crate::models::budget_adjustment::ActiveModel {
             adjustment_no: sea_orm::Set(adjust_no),
@@ -1106,7 +1106,7 @@ impl BudgetManagementService {
         Ok(available_amount >= amount)
     }
 
-    /// 强制拦截预算超支 — V15 P0-B06（Batch 482）
+    /// 强制拦截预算超支 — V15 P0-B06（）
     /// 设计依据：审计报告 §17.7-D1 — 预算超支无拦截；修复前：check_budget_available 仅返回 bool，调用方 check_and_occupy_budget 吞掉结果；仅记录 warn 日志不阻断，导致预算超支可发生，预算管理形同虚设。；修复后：本方法在预算不足时直接返回错误，调用方必须用 ? 传播以阻断业务流程。；业务规则：1. 部门无预算方案（get_available_plan_by_department 返回 None）→ 返回错误；2. 预算方案未审批/未激活 → check_budget_available 内部已校验；3. 预算可用金额 < 申请金额 → 返回错误（含明细：可用/申请/已下达/已执行）；4. 预算可用金额 ≥ 申请金额 → 返回 Ok(plan_id)，调用方可继续 occupy_budget
     pub async fn enforce_budget_available(
         &self,

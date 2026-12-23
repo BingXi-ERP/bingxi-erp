@@ -183,9 +183,9 @@ test.describe('面料单据专用字段全链路验证', () => {
       color_no: colorNo,
       items: [
         {
-          // 原材料入库借方：预置科目里"原材料"是 1403（migration finance/mod.rs:736），
+          // 原材料入库借方：预置科目里"原材料"是 1403（migration finance/mod.rs），
           // 不存在 1401；用不存在的编码会在凭证 create 的 assist 明细 lookup_subject_id 处
-          // 抛"科目不存在"（voucher_ops/assist.rs:177-179）。
+          // 抛"科目不存在"（voucher_ops/assist.rs）。
           subject_code: '1403',
           debit: '100',
           credit: '0',
@@ -206,7 +206,7 @@ test.describe('面料单据专用字段全链路验证', () => {
       ],
     };
 
-    // 凭证创建端点是 POST /vouchers（routes/finance.rs:224 create_voucher），
+    // 凭证创建端点是 POST /vouchers（routes/finance.rs create_voucher），
     // 与下方 GET /vouchers/{id} 同前缀；不存在 /finance/vouchers 路由。
     const result = await apiCall<{ id?: number }>(page, 'POST', '/vouchers', voucherData);
     const voucherId = result.data?.id;
@@ -259,7 +259,7 @@ test.describe('面料单据专用字段全链路验证', () => {
   test('染色批次：缸号追溯字段验证', async ({ page }) => {
     const ctx = getCtx();
     const batchNo = genCode('DB');
-    // 染色身份前置：后端归一（dye_batch_handler.rs:203 resolve_dye_color_identity）按提交
+    // 染色身份前置：后端归一（dye_batch_handler.rs resolve_dye_color_identity）按提交
     // 的色号反查**色卡明细档案** color_card_items.color_code 且要求全局唯一命中，
     // ctx.colorNos 是 product_colors 产品维度档案、不可作反查源，故自建专属色卡+唯一入档色号。
     const archive = await seedColorCardArchive(page, { context: '21d 染色批次' });

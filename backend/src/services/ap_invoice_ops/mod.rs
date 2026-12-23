@@ -1,6 +1,6 @@
 //! 应付单服务的业务实现子模块（ap_invoice_ops）
 //!
-//! 批次 490 D10-4b 拆分：从原 `ap_invoice_service.rs` 迁移 ApInvoiceService 的 impl 块。
+//!  D10-4b 拆分：从原 `ap_invoice_service.rs` 迁移 ApInvoiceService 的 impl 块。
 //! struct 定义 + new 构造函数 + ApInvoiceListQuery + 校验纯函数 + 单号生成宏 + 单元测试
 //! 保留在 facade `ap_invoice_service.rs`。
 //!

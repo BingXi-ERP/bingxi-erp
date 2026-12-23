@@ -3,14 +3,14 @@ use bingxi_backend::services::init_service::*;
 #[test]
 fn to_connection_string_preserves_ip_host() {
     // 回退测试：确保 host 中合法的 IP 字符（数字、.）不会被错误编码
-    // 批次 28 v7 P0-2 修复：原测试数据使用真实生产 IP，已改为 RFC 5737 文档示例段
+    //  v7 P0-2 修复：原测试数据使用真实生产 IP，已改为 RFC 5737 文档示例段
     let cfg = DatabaseConfig {
         host: "192.0.2.100".to_string(),
         port: "5432".to_string(),
         name: "bingxi".to_string(),
         username: "bingxi".to_string(),
         password: "p@ss word".to_string(),
-        // v5 审计批次 21：ssl_mode 缺省时回退到 prefer（原为 disable）
+        // v5 审计：ssl_mode 缺省时回退到 prefer（原为 disable）
         ssl_mode: None,
     };
     let s = cfg.to_connection_string();
@@ -26,7 +26,7 @@ fn to_connection_string_preserves_ip_host() {
         "s = {}",
         s
     );
-    // v5 审计批次 21：ssl_mode 缺省时默认 prefer
+    // v5 审计：ssl_mode 缺省时默认 prefer
     assert!(s.ends_with("/bingxi?sslmode=prefer"));
 }
 
@@ -39,7 +39,7 @@ fn to_connection_string_preserves_dns_host() {
         name: "bingxi".to_string(),
         username: "u".to_string(),
         password: "p".to_string(),
-        // v5 审计批次 21：ssl_mode 缺省时回退到 prefer
+        // v5 审计：ssl_mode 缺省时回退到 prefer
         ssl_mode: None,
     };
     let s = cfg.to_connection_string();
@@ -56,7 +56,7 @@ fn to_connection_string_preserves_ipv6_host() {
         name: "bingxi".to_string(),
         username: "u".to_string(),
         password: "p".to_string(),
-        // v5 审计批次 21：ssl_mode 缺省时回退到 prefer
+        // v5 审计：ssl_mode 缺省时回退到 prefer
         ssl_mode: None,
     };
     let s = cfg.to_connection_string();

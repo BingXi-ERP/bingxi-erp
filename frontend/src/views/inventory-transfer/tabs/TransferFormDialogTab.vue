@@ -269,7 +269,7 @@ import {
   type InventoryTransferStatus,
 } from '@/utils/inventory-transfer-status';
 
-// 批次 34 v9 P1：接入 i18n，替换硬编码中文 ElMessage
+//  v9 P1：接入 i18n，替换硬编码中文 ElMessage
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
@@ -524,7 +524,7 @@ const newItem = reactive({ product_id: 1, quantity: 1 });
 
 const editable = computed(() => {
   const s = formData.status;
-  // 已发出/已完成不可再编辑（词表见 models/status/purchase_inventory.rs:63，
+  // 已发出/已完成不可再编辑（词表见 models/status/purchase_inventory.rs，
   // 后端没有 received 这一值）
   return s !== INVENTORY_TRANSFER_STATUS.SHIPPED && s !== INVENTORY_TRANSFER_STATUS.COMPLETED;
 });

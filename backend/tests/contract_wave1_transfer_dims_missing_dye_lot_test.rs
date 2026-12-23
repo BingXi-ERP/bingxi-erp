@@ -8,13 +8,13 @@
 //! - `backend/src/services/inv/fabric_class.rs`（唯一判定来源：批次必填；
 //!   色号非空=染色布 → 缸号必填 + `normalize_outbound_piece_no` 匹号必填，
 //!   仅按空串判定不看名称；trim 归一；白坯免缸号免匹号，但携带缸号须显式拒绝）
-//! - `backend/src/services/inv/stock.rs:24-60,71-114`（check_from_warehouse_inventory：
+//! - `backend/src/services/inv/stock.rs,71-114`（check_from_warehouse_inventory：
 //!   调拨建单事务内按四维精确匹配调出仓库存；同产品多批次必须传维度定位；
 //!   白坯维持宽松不强制缸号——两分支都在此锁死，防止回归改回单维 product_id）
-//! - `backend/src/handlers/inventory_transfer_handler.rs:105-150`（create_transfer HTTP 层：
+//! - `backend/src/handlers/inventory_transfer_handler.rs`（create_transfer HTTP 层：
 //!   上述业务错经 `?` 传播为 400，扣减校验失败事务整体回滚不残留单据）
 //! - PO 回写/退货审批链的四维行为锁在 `contract_wave1_purchase_return_dimensions_test.rs`
-//!   （purchase_return_service.rs:444-506/566-734），本文件不重复。
+//!   （purchase_return_service.rs/566-734），本文件不重复。
 //!
 //! 覆盖策略：
 //! - require_outbound_dimensions 与调拨 DTO 为纯函数/serde 断言（**无需任何 DB**）：
@@ -299,7 +299,7 @@ async fn live_create_transfer_dyed_missing_dye_lot_400_and_rollback() {
     //          + 白坯库存行（色号空串/缸号 NULL 的白坯真实口径，50，供 ②白坯免缸号放行组）——
     // 修复夹具坏前提（判责取证）：本用例头注释原自述"播种白坯库存行"，但下方只插了
     // 染色行；②的请求色号缺席归一为空串，match_single_item_against_stocks
-    // （inv/stock.rs:88-105）按 `s.color_no == dims.color_no` 匹配，COL-A 行对白坯明细恒不命中
+    // （inv/stock.rs）按 `s.color_no == dims.color_no` 匹配，COL-A 行对白坯明细恒不命中
     // ⇒ "无匹配库存"正当 400（BUSINESS），检验的并不是"白坯免缸号被过度收紧"。
     // 补真白坯行后，②才真正走"白坯按款号+批次宽松放行"分支。
     let p = product::ActiveModel {
@@ -361,7 +361,7 @@ async fn live_create_transfer_dyed_missing_dye_lot_400_and_rollback() {
     .await
     .unwrap();
     // 白坯库存行（同料同批 B7）：色号空串 + 缸号 NULL 是白坯的真实落库口径
-    // （fabric_class.rs:17-18：color_no NOT NULL 空串、dye_lot_no 可空白坯合法 NULL；
+    // （fabric_class.rs：color_no NOT NULL 空串、dye_lot_no 可空白坯合法 NULL；
     // inv/stock.rs 单测先例 stock(1, "", None, "B1")），不塞假默认值。
     let _greige_stock = inventory_stock::ActiveModel {
         warehouse_id: Set(wh_ids[0]),
@@ -491,13 +491,13 @@ async fn live_create_transfer_dyed_missing_dye_lot_400_and_rollback() {
 /// **不给值 ⇒ 缺省 None**；`dye_lot_no` 给非空值必须显式拒绝，不给值则保持无缸号。
 ///
 /// 为什么 src 内既有锁不够（源码专家点名"需要测试补钉否则易回潮"）：
-/// - `fabric_class.rs:191-200`（#[cfg(test)] 反向锁）与 A 组纯函数矩阵只钉**归一函数**；
-/// - 真正会把用户给值"清空"的位置是**回写落库环节**——`inv/inventory_move.rs:323-345`
+/// - `fabric_class.rs`（#[cfg(test)] 反向锁）与 A 组纯函数矩阵只钉**归一函数**；
+/// - 真正会把用户给值"清空"的位置是**回写落库环节**——`inv/inventory_move.rs`
 ///   `create_transfer_items_and_compute_total` 把 `dims` 如实 Set 进
 ///   `inventory_transfer_item::ActiveModel`（`:336-345`，注释明言"禁止 NotSet 丢弃入参值"）。
 ///   该环节退化成对白坯统一 `Set(None)`/清空重归一时，纯函数锁全绿、用户值却照样丢——
 ///   只有走真实数据结构（真 HTTP create → 真 PG 明细行回读）才检得出。
-/// - 出参回显同样必须带上保留值：响应 items 由 `get_transfer_detail`（inventory_move.rs:149,197-210）
+/// - 出参回显同样必须带上保留值：响应 items 由 `get_transfer_detail`（inventory_move.rs,197-210）
 ///   真库重读，本用例同时钉响应与 DB 行两层。
 ///
 /// 三组明细如何区分白坯新口径（防假绿设计）：

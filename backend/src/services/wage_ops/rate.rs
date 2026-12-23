@@ -1,6 +1,6 @@
 //! 工序工价 Service impl 子模块（wage_ops/rate）
 //!
-//! 批次 490 D10-4a 拆分：从原 `wage_service.rs` L265-587 迁移。
+//!  D10-4a 拆分：从原 `wage_service.rs` L265-587 迁移。
 //! 包含 WageRateService 的 11 个方法（new 留在 facade）：
 //! - generate_rate_no（私有带事务臂，统一生成器生成单号 PWR{YYYYMMDD}{NNN}，
 //!   advisory 锁占用在 create 自开的建单事务上）

@@ -1,6 +1,6 @@
 //! Model → JSON 序列化辅助函数（ar_ops/json_helpers）
 //!
-//! 批次 488 D10-1 拆分：从原 `ar_service.rs` L2180-2270 迁移。
+//!  D10-1 拆分：从原 `ar_service.rs` L2180-2270 迁移。
 //! 4 个自由函数：collection_to_json / invoice_to_json / reconciliation_to_json / reconciliation_item_to_json
 
 use serde_json::json;

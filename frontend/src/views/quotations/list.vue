@@ -400,7 +400,7 @@ function handleReset() {
   handleSearch();
 }
 
-// 批次 268：分页变化（useTableApi 自动 watch 重载，此处无需手动调用）
+// ：分页变化（useTableApi 自动 watch 重载，此处无需手动调用）
 function onPageChange(_p: number) {
   // useTableApi watch page 自动触发 refresh
 }
@@ -471,7 +471,7 @@ function formatAmount(value?: string | null): string {
   return formatDecimalAmount(value);
 }
 
-// 批次 268：useTableApi 构造时自动初始加载列表，onMounted 仅加载客户下拉
+// ：useTableApi 构造时自动初始加载列表，onMounted 仅加载客户下拉
 onMounted(() => {
   loadCustomers();
 });

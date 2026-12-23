@@ -3,7 +3,7 @@
  * 功能：
  * 1) GET /crm/customers/enhanced 的行载荷是后端 crm_lead 模型整行直序列化
  *    （services/crm/lead.rs::list_leads 组 PaginatedResponse 的 items 键，出口仅做掩码/删键
- *    不补键），出参键集恒 ⊆ backend/src/models/crm_lead.rs 的 Model 字段名集；
+ *    不补键），出参键集恒 ⊆ backend/models/src/crm_lead.rs 的 Model 字段名集；
  * 2) 前端 CustomerWithTags 不得声明后端该端点从不输出的聚合键
  *    （total_amount/total_orders/last_follow_up/contacts），消费视图
  *    （RfmTab）不得再绑定它们；
@@ -33,7 +33,7 @@ function readRepoSource(absPath: string): string {
 
 const CRM_ENHANCED_SRC = readRepoSource(path.join(FRONTEND_ROOT, 'src/api/crm-enhanced.ts'));
 const RFM_TAB_SRC = readRepoSource(path.join(FRONTEND_ROOT, 'src/views/crm/tabs/RfmTab.vue'));
-const LEAD_MODEL_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/src/models/crm_lead.rs'));
+const LEAD_MODEL_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/crm_lead.rs'));
 const LEAD_SERVICE_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/src/services/crm/lead.rs'));
 const ENHANCED_HANDLER_SRC = readRepoSource(
   path.join(REPO_ROOT, 'backend/src/handlers/crm_customer_handler.rs')

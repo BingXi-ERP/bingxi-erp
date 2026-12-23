@@ -384,11 +384,11 @@ async fn test_fwslcj() {
 /// 错位 ⇒ 改绑 `connect_empty_schema_db()`（不跑迁移的 `bingxi_empty` 库），并把裸
 /// `is_err()` **收紧**为钉 DATABASE_ERROR 机器码。
 ///
-/// 真实契约依据（读函数体）：`src/services/ap_reconciliation_ops/crud.rs:29-104`
+/// 真实契约依据（读函数体）：`src/services/ap_reconciliation_ops/crud.rs`
 /// generate_reconciliation 在 begin（:34，连库正常）后首步 `generate_reconciliation_no()`
 /// （:37，`impl_generate_no!` 宏按 ap_reconciliation 表计数取号）；缺表 ⇒ DbErr::Query
-/// ⇒ `utils/error.rs:562-565` AppError::database ⇒ error_code "DATABASE_ERROR"
-/// （error.rs:747）。即便退到后续查询（:40 ap_invoice find）同样缺表同族错。
+/// ⇒ `utils/error.rs` AppError::database ⇒ error_code "DATABASE_ERROR"
+/// （error.rs）。即便退到后续查询（:40 ap_invoice find）同样缺表同族错。
 #[tokio::test]
 #[ignore]
 async fn test_scdzd_xyzssjk() {
@@ -428,7 +428,7 @@ async fn test_scdzd_xyzssjk() {
 /// 范本见 600e5640 ap_payment confirm 条）：钉"已建库空表上 confirm 不存在的
 /// 对账单 ⇒ NOT_FOUND 机器码，而非 panic"。
 ///
-/// 真实契约依据（读函数体）：`src/services/ap_reconciliation_ops/confirm.rs:100-111`
+/// 真实契约依据（读函数体）：`src/services/ap_reconciliation_ops/confirm.rs`
 /// begin 后 find_by_id + lock_exclusive，空表 ⇒ None ⇒ `AppError::not_found`（:111）；
 /// 状态门（非 PENDING ⇒ BUSINESS，:113-118）只有记录存在才可达，本条夹具下必先在
 /// not_found 处返回。裸 `is_err()` 会把状态门或夹具退化混进来 ⇒ 钉死机器码。
@@ -464,8 +464,8 @@ async fn test_qrdzd_xyzssjk() {
 /// test_hqdzdlb_xyzssjk —— 依据裁决 R-9 拆前提后钉另一件事：已建库、业务表已
 /// 清空 ⇒ `get_list` 不 panic 且返回**空集**（total=0）。
 ///
-/// 真实契约依据（读函数体）：`src/services/ap_reconciliation_ops/crud.rs:117-149`
-/// get_list 对空表走 `paginate_with_total`（`utils/pagination.rs:17-23`
+/// 真实契约依据（读函数体）：`src/services/ap_reconciliation_ops/crud.rs`
+/// get_list 对空表走 `paginate_with_total`（`utils/pagination.rs`
 /// fetch_page=[] / num_items=0）⇒ `Ok(([], 0))`；本条旧注释自己就写了
 /// "有 schema 无记录时为 Ok((vec![], 0))"——现夹具正是该前提交集，旧 `is_err()`
 /// 锁的是另一半（缺表报错，已由 test_scdzd 改绑空 schema 库钉死），二者拆开、

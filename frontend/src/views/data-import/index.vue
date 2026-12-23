@@ -1,8 +1,8 @@
 <!--
   data-import/index.vue - 数据导入管理（拆分重构版）
-  任务编号: P14 批 2 I-3 第 5 批
+  任务编号: P14 批 2 I-3 
   拆分：596 行 → ~120 行 + 4 子组件 + 2 composable + 1 工具
-  批次 289：适配 useTableApi（v-model:page/page-size, queryParams, 移除 onMounted fetch）
+  ：适配 useTableApi（v-model:page/page-size, queryParams, 移除 onMounted fetch）
   行为完全保持一致（仅结构重构）
 -->
 <template>

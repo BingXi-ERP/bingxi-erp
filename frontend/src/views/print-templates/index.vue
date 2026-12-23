@@ -1,6 +1,6 @@
 <!--
   print-templates/index.vue - 打印模板管理
-  D05 Batch 2：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
+  D05 ：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
 -->
 <template>
   <div class="print-templates-page">
@@ -421,7 +421,7 @@ import {
 } from '@/api/print-templates';
 import { getPrintTargetList } from '@/api/print-targets';
 import { PERMISSIONS } from '@/constants/permissions';
-// 批次 277：接入 useTableApi，消除手写 list/total/listLoading/fetchData 重复
+// ：接入 useTableApi，消除手写 list/total/listLoading/fetchData 重复
 import { useTableApi } from '@/composables/useTableApi';
 import { logAuxLoadFailure } from '@/utils/logger';
 
@@ -429,7 +429,7 @@ const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-// 批次 277：useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
+// ：useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 // getPrintTemplateList 返回 ApiResponse<PrintTemplate[]>（{ data: T[], total: number }），
 // useTableApi detectList 会 fallback 到 obj.data 取裸数组，detectTotal 取外层 total
 const {
@@ -443,13 +443,13 @@ const {
 } = useTableApi<PrintTemplate>({
   url: '/print-templates',
   onError: (err: unknown) =>
-    // 批次 98 P2-D 修复（v5 复审）：unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：unknown + 类型守卫
     ElMessage.error(
       (err instanceof Error ? err.message : String(err)) || t('printTemplates.message.loadFailed')
     ),
 });
 
-// 批次 277：listQuery 仅保留筛选字段用于表单 v-model 绑定，分页字段由 useTableApi 管理
+// ：listQuery 仅保留筛选字段用于表单 v-model 绑定，分页字段由 useTableApi 管理
 const listQuery = reactive({
   keyword: '',
   module: '',
@@ -457,7 +457,7 @@ const listQuery = reactive({
   status: '',
 });
 
-// D05 Batch 2：moduleMap/typeMap 改为函数返回，使 t() 在每次渲染时响应式求值（参照 AssetListTab.vue 的 getCategoryLabel）
+// D05 ：moduleMap/typeMap 改为函数返回，使 t() 在每次渲染时响应式求值（参照 AssetListTab.vue 的 getCategoryLabel）
 const getModuleLabel = (module: string) => {
   const map: Record<string, string> = {
     sales: t('printTemplates.module.sales'),
@@ -684,7 +684,7 @@ const handleSubmit = async () => {
       dialogVisible.value = false;
       fetchData();
     } catch (error: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('printTemplates.message.operationFailed')
@@ -710,7 +710,7 @@ const handleDelete = async (row: PrintTemplate) => {
     ElMessage.success(t('printTemplates.message.deleteSuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -743,10 +743,10 @@ const handlePreview = async (row: PrintTemplate) => {
   currentPreviewTemplate.value = row;
   try {
     const res = await previewPrintTemplate(row.id);
-    // P2-16 修复回归（批次 86）：res.data 是 PrintTemplatePreviewResult，取 html 字段
+    // P2-16 修复回归（）：res.data 是 PrintTemplatePreviewResult，取 html 字段
     previewData.value = res.data?.html || '';
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('printTemplates.message.previewFailed')
@@ -772,7 +772,7 @@ const handleSetDefault = async (row: PrintTemplate) => {
     ElMessage.success(t('printTemplates.message.setDefaultSuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -787,7 +787,7 @@ const handleCopy = async (row: PrintTemplate) => {
     ElMessage.success(t('printTemplates.message.copySuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('printTemplates.message.copyFailed')
@@ -795,7 +795,7 @@ const handleCopy = async (row: PrintTemplate) => {
   }
 };
 
-// 批次 277：同步筛选条件到 useTableApi.queryParams，再触发刷新
+// ：同步筛选条件到 useTableApi.queryParams，再触发刷新
 const syncQueryParams = () => {
   setQueryParam('keyword', listQuery.keyword || undefined);
   setQueryParam('module', listQuery.module || undefined);
@@ -803,14 +803,14 @@ const syncQueryParams = () => {
   setQueryParam('status', listQuery.status || undefined);
 };
 
-// 批次 277：搜索前先同步筛选条件，重置到首页再加载
+// ：搜索前先同步筛选条件，重置到首页再加载
 const handleSearch = () => {
   syncQueryParams();
   page.value = 1;
   fetchData();
 };
 
-// 批次 277：分页（useTableApi 自动 watch page/pageSize 变化触发重载）
+// ：分页（useTableApi 自动 watch page/pageSize 变化触发重载）
 const handlePageChange = (p: number) => {
   page.value = p;
 };
@@ -820,7 +820,7 @@ const handleSizeChange = (s: number) => {
   page.value = 1;
 };
 
-// 批次 277：useTableApi 构造时自动初始加载，无需 onMounted 调用 fetchData
+// ：useTableApi 构造时自动初始加载，无需 onMounted 调用 fetchData
 </script>
 
 <style scoped>

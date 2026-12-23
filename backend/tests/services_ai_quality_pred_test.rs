@@ -41,7 +41,7 @@ fn make_record(
         remark: remark.map(|s| s.to_string()),
         // A.15.3：质检记录的缺陷类型字段（测试夹具默认不指定，走 remark 关键词兜底）
         defect_type: None,
-        // V15 Batch 485：补齐 v14 批次 421 新增字段（color_no/dye_lot_no/grade）
+        // V15 ：补齐   新增字段（color_no/dye_lot_no/grade）
         // 测试夹具不涉及缸号/颜色追溯，使用 None
         grade: None,
         color_no: None,

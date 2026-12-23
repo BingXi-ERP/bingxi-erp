@@ -4,7 +4,7 @@
 //! 本文件,保证"真库活体回放的语句"与"迁移实际执行的语句"逐字符同一,杜绝测试侧
 //! 另抄一份 SQL 造成漂移。全部语句仅 PostgreSQL 方言(本仓迁移即 PG)。
 //!
-//! 表清单与归属列与 m_rls_dept_domain(rls_dept/mod.rs:48-57)一一对应:
+//! 表清单与归属列与 m_rls_dept_domain(rls_dept/mod.rs)一一对应:
 //! customers / crm_lead / crm_opportunity 按 owner_id,suppliers / sales_orders 按 created_by。
 
 /// 备份表:存量回填前,把"将被改写的行"原值入表(参照 m0007 的精确可回退做法)。
@@ -54,7 +54,7 @@ SELECT 'sales_orders', so.id, so.department_id
                    WHERE b.table_name = 'sales_orders' AND b.row_id = so.id)"#;
 
 /// 存量回填:5 表 department_id 按当前 users.department_id 对齐。
-/// 形态复用 m_rls_dept_domain(rls_dept/mod.rs:48-57)的 UPDATE ... FROM(单条批量,非游标),
+/// 形态复用 m_rls_dept_domain(rls_dept/mod.rs)的 UPDATE ... FROM(单条批量,非游标),
 /// 额外 IS DISTINCT FROM 谓词使语句可重入:第二次执行起匹配 0 行、零影响。
 pub const BACKFILL_ALIGN_SQL: &str = r#"
 UPDATE customers c SET department_id = u.department_id
@@ -75,7 +75,7 @@ FROM users u WHERE so.created_by = u.id
 
 /// 性能支撑:新触发器按 created_by = NEW.id 批量重算 sales_orders,而该表现有索引
 /// 不含 created_by(m0001:405-408 只有 order_no/customer_id/status/order_date;
-/// 对照 finance 域已为 suppliers 建过 idx_suppliers_created_by,finance/mod.rs:115)。
+/// 对照 finance 域已为 suppliers 建过 idx_suppliers_created_by,finance/mod.rs)。
 /// 缺了它,每次用户换部门都对 sales_orders 全表顺序扫描。IF NOT EXISTS 幂等。
 pub const CREATED_BY_INDEX_SQL: &str = r#"
 CREATE INDEX IF NOT EXISTS idx_sales_orders_created_by ON sales_orders (created_by);"#;
@@ -86,11 +86,11 @@ pub const SYNC_FUNCTION_SQL: &str = r#"
 CREATE OR REPLACE FUNCTION sync_data_department_by_user_dept() RETURNS TRIGGER
 LANGUAGE plpgsql AS $$
 BEGIN
-  -- 表清单/归属列复用 m_rls_dept_domain(rls_dept/mod.rs:48-57)。只 SET department_id、
+  -- 表清单/归属列复用 m_rls_dept_domain(rls_dept/mod.rs)。只 SET department_id、
   -- 不触碰归属列,5 表各自的 BEFORE UPDATE OF owner_id/created_by 触发器不会再次触发
   -- (无递归)。NEW.department_id 为 NULL(用户被移出部门)时各行同步置 NULL——与
-  -- rls_dept 触发函数反查不到 users 行置 NULL 的语义一致(rls_dept/mod.rs:72-73、81-83)。
-  -- 公海哨兵(rls_dept/mod.rs:45-49):customers.owner_id=0 表示无归属人;users.id 自增
+  -- rls_dept 触发函数反查不到 users 行置 NULL 的语义一致(rls_dept/mod.rs、81-83)。
+  -- 公海哨兵(rls_dept/mod.rs):customers.owner_id=0 表示无归属人;users.id 自增
   -- 从 1 起,NEW.id=0 不应存在,显式排除以防异常行把全部公海行误染成某部门。
   IF NEW.id <> 0 THEN
     UPDATE customers c SET department_id = NEW.department_id
@@ -109,7 +109,7 @@ END $$;"#;
 
 /// 触发时机取 AFTER UPDATE 而非 BEFORE:AFTER 时 users 行新值已写入本事务,
 /// 与之并发提交的其他写路径经 5 表 BEFORE 触发函数反查 users.department_id
-/// (rls_dept/mod.rs:78-85)读到的即改后值,两条触发路径在同事务内读同一部门,
+/// (rls_dept/mod.rs)读到的即改后值,两条触发路径在同事务内读同一部门,
 /// 不存在"先改冗余列再被旧值覆写"的窗口;BEFORE 则函数体里反查到的仍是旧部门。
 /// WHEN 谓词只在 department_id 真正变化时触发(UPDATE OF 列名命中但值不变时
 /// PostgreSQL 默认也会逐行触发,这里显式收掉空转重算)。

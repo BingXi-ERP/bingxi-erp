@@ -1,6 +1,6 @@
 /**
  * useSchG.ts - 排产甘特图核心 composable
- * 任务编号: P14 批 2 I-3 第 2 批（拆分原 scheduling/gantt.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 scheduling/gantt.vue）
  * 提供甘特图数据加载、对话框状态管理、任务点击处理
  * ECharts 渲染由 SchedulingGanttChart 子组件内部管理
  * 自动排程业务流程由 useSchGProc 提供
@@ -58,7 +58,7 @@ export function useSchG() {
     optimization_target: 'balance_load',
   });
 
-  // 冲突列表（v11 批次 181 P2-1 修复：统一使用 API 的 ConflictItem 类型，替代本地不完整接口）
+  // 冲突列表（  P2-1 修复：统一使用 API 的 ConflictItem 类型，替代本地不完整接口）
   const conflictList = ref<ConflictItem[]>([]);
 
   // 日期范围文本
@@ -85,10 +85,10 @@ export function useSchG() {
       // 安全检查：防止后端返回 data 为 null 时崩溃
       if (res.data) ganttData.value = res.data;
     } catch (error: unknown) {
-      // v11 批次 181 P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
+      //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
       ElMessage.error(errMsg || msg.translate('loadGanttDataFailed'));
-      // v11 批次 181 P2-1 修复：null as any 改为具体类型的空对象
+      //   P2-1 修复：null as any 改为具体类型的空对象
       ganttData.value = {
         work_centers: [],
         date_range: { start: '', end: '' },
@@ -124,7 +124,7 @@ export function useSchG() {
       adjustDialogVisible.value = false;
       await fetchGanttData();
     } catch (error: unknown) {
-      // v11 批次 181 P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
+      //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
       ElMessage.error(errMsg || msg.translate('scheduleAdjustFailed'));
     } finally {

@@ -1,8 +1,8 @@
 /**
  * usePiProc.ts - 采购验货流程操作 composable
- * 任务编号: P14 批 2 I-3 第 5 批（拆分原 purchase-inspection/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchase-inspection/index.vue）
  * 封装查询 / 重置 / 创建 / 编辑 / 查看 / 提交 / 完成等流程性方法
- * 批次 286：适配 useTableApi（queryParams 放宽为 Record<string, unknown>，page 独立字段）
+ * ：适配 useTableApi（queryParams 放宽为 Record<string, unknown>，page 独立字段）
  *
  * 设计说明：通过 callbacks 接收 usePi 的状态引用（Reactive 包装层）
  */

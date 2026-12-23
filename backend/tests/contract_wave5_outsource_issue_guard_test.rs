@@ -700,7 +700,7 @@ fn code_only(src: &str) -> String {
 /// 规范形（**仅用于正向 contains**）：在 `code_only` 文本上剔除全部空白，并消掉闭合
 /// 定界符前的尾逗号（rustfmt 把 `f(a, b)` 拆成多行后末实参必带 `,`，是折行的必然
 /// 产物而非语义）。负向 `!contains` 一律只用 `code_only`，不套本函数——去空白会
-/// 扩大匹配面（与本文件既有 `strip_ws` 纪律、`sku_mapping_contract_test.rs:138` 同口径）。
+/// 扩大匹配面（与本文件既有 `strip_ws` 纪律、`sku_mapping_contract_test.rs` 同口径）。
 fn canon(src: &str) -> String {
     let mut out: String = code_only(src)
         .chars()
@@ -719,7 +719,7 @@ fn canon(src: &str) -> String {
 /// 符号定位取函数体：从 `signature`（**跳过注释里的同名词**，只在 `code_only` 文本上找）
 /// 起，到下一个函数/条目符号之前为止。替代"行号常量"与"符号 + 固定字节窗"两种脆写法：
 /// 本仓重构会移动行号与字节偏移，而符号名是测试与被锁源码之间唯一稳定的锚点
-/// （文件头与 `contract_wave5_delete_precheck_and_status_literal_lock_test.rs:23` 同式先例）。
+/// （文件头与 `contract_wave5_delete_precheck_and_status_literal_lock_test.rs` 同式先例）。
 fn fn_body(code_src: &str, signature: &str) -> String {
     let anchor = code_src.find(signature).unwrap_or_else(|| {
         panic!("待锁符号不存在: {signature}（若该符号确已被改名/删除，请连同本锁一起更新判据）")

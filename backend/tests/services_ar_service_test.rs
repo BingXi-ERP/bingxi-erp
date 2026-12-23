@@ -1,4 +1,4 @@
-//! 应收账款服务单元测试（批次 393 补测）
+//! 应收账款服务单元测试（ 补测）
 //!
 //! 覆盖目标：
 //! - AR 状态常量值正确性（COLLECTION_*/MATCH_* 大小写混合）
@@ -56,7 +56,7 @@ fn greedy_match(payment_amount: Decimal, unpaid_amounts: &[Decimal]) -> (Vec<Dec
 /// test_arztclzzqx（验证 ar_collection.status（小写）和 ar_reconciliation_item.match_status（大写）；的常量值与业务约定一致，防止大小写混淆导致状态匹配失败。）
 #[test]
 fn test_arztclzzqx() {
-    // ar_collection.status（小写值，批次 231 v13 P1-1 统一小写）
+    // ar_collection.status（小写值，  P1-1 统一小写）
     assert_eq!(status::ar::COLLECTION_PENDING, "pending");
     assert_eq!(status::ar::COLLECTION_CONFIRMED, "confirmed");
     assert_eq!(status::ar::COLLECTION_CANCELLED, "cancelled");

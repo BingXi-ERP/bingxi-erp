@@ -2,7 +2,7 @@
 //!
 //! 三重防线（普查 A1/B2 + P1 500 拍平族）：
 //! 1. **表名同源锁**：`services/ar_ops/report.rs` 内每一处 `ar_invoice` 都必须
-//!    是复数 `ar_invoices`（与 `models/ar_invoice.rs:11` 的
+//!    是复数 `ar_invoices`（与 `models/ar_invoice.rs` 的
 //!    `#[sea_orm(table_name = "ar_invoices")]` 同源）；出现任何单数形态即判红。
 //!    根因：裸 SQL 写 `FROM ar_invoice`（单数）在全新库首查即 42P01，被 handler
 //!    的 internal 重包压成 500（普查 A1）。

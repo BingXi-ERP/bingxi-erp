@@ -128,7 +128,7 @@ export type BPMTaskStatus = 'pending' | 'completed' | 'rejected' | 'cancelled';
 export type BPMInstanceStatus = 'PROCESSING' | 'COMPLETED' | 'TERMINATED' | 'CANCELLED';
 
 /**
- * 业务关联查询响应（唯一真相：services/bpm_service_dto.rs:10-20 BpmBusinessRelation，
+ * 业务关联查询响应（唯一真相：services/bpm_service_dto.rs BpmBusinessRelation，
  * 由 handlers/bpm_handler.rs get_business_relation 原样序列化，扁平结构）。
  */
 export interface BpmBusinessRelation {
@@ -144,7 +144,7 @@ export interface BpmBusinessRelation {
 }
 
 /**
- * 流程实例详情响应（唯一真相：services/bpm_service_dto.rs:52-57 ProcessInstanceDetail）。
+ * 流程实例详情响应（唯一真相：services/bpm_service_dto.rs ProcessInstanceDetail）。
  * 后端返回的是**嵌套**结构：instance 为完整 bpm_process_instance::Model，
  * tasks 为 bpm_task::Model 数组，approval_chain 为 ApprovalChainNode 数组。
  */
@@ -155,7 +155,7 @@ export interface BpmInstanceDetail {
   approval_chain: ApprovalChainItem[];
 }
 
-/** 可视化响应内嵌的实例节点（handlers/bpm_handler.rs:121-129，字段为后端 json! 手挑的子集） */
+/** 可视化响应内嵌的实例节点（handlers/bpm_handler.rs，字段为后端 json! 手挑的子集） */
 export interface BpmVizInstanceNode {
   id: number;
   instance_no: string;
@@ -166,7 +166,7 @@ export interface BpmVizInstanceNode {
   end_time: string | null;
 }
 
-/** 可视化响应内嵌的任务节点（handlers/bpm_handler.rs:106-116） */
+/** 可视化响应内嵌的任务节点（handlers/bpm_handler.rs） */
 export interface BpmVizTaskNode {
   id: number;
   task_no: string;
@@ -180,7 +180,7 @@ export interface BpmVizTaskNode {
 }
 
 /**
- * 流程可视化响应（唯一真相：handlers/bpm_handler.rs:120-138 get_process_visualization，
+ * 流程可视化响应（唯一真相：handlers/bpm_handler.rs get_process_visualization，
  * 返回 { instance, definition, tasks, timeline } 的**嵌套**结构）。
  */
 export interface BpmProcessVisualization {
@@ -263,7 +263,7 @@ export const getBpmInstanceListForMonitor = (params?: MonitorInstancesParams) =>
     params,
   });
 
-// 批次 157d-3 新增：撤回流程实例（接收实例主键 id: number）
+// d-3 新增：撤回流程实例（接收实例主键 id: number）
 // D14 Batch 5b：原 bpmApi.cancelInstance 转为风格 B 函数
 export const cancelBpmInstance = (instanceId: number, cancelReason?: string) =>
   request.post<ApiResponse<null>>(`/bpm/instances/${instanceId}/cancel`, {

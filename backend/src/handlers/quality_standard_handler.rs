@@ -5,9 +5,9 @@ use crate::services::quality_standard_service::QualityStandardService;
 use crate::utils::ApiResponse;
 use crate::utils::error::AppError;
 use crate::utils::optional_json::OptionalJson;
-// V15 P0-S12/P0-S15 修复（Batch 475d）：导出端点使用水印版 xlsx 工具
+// V15 / 修复（Batch 475d）：导出端点使用水印版 xlsx 工具
 use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_with_watermark};
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use axum::{
@@ -22,7 +22,7 @@ use std::sync::Arc;
 use tracing::info;
 
 /// 质量标准查询参数 DTO
-// V15 P0-S12 修复（Batch 475d）：派生 Clone，export_standards 需要 clone 后覆盖分页参数用于全量导出
+// V15  修复（Batch 475d）：派生 Clone，export_standards 需要 clone 后覆盖分页参数用于全量导出
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Clone, Deserialize)]
 pub struct QualityStandardQuery {
@@ -124,7 +124,7 @@ pub struct QualityApproveRequest {
     pub approval_comment: Option<String>,
 }
 
-/// 质量标准驳回请求 DTO（批次 157d-2 新增）
+/// 质量标准驳回请求 DTO（d-2 新增）
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
 pub struct QualityRejectRequest {
@@ -266,7 +266,7 @@ pub async fn approve_standard(
     Ok(Json(ApiResponse::success("审批成功".to_string())))
 }
 
-/// 驳回质量标准（批次 157d-2 新增）
+/// 驳回质量标准（d-2 新增）
 #[axum::debug_handler]
 pub async fn reject_standard(
     Path(id): Path<i32>,
@@ -328,7 +328,7 @@ pub async fn list_versions(
     let service = QualityStandardService::new(state.db.clone());
     let versions = service.get_version_history(id).await?;
 
-    // 批次 406 修复：序列化失败应传播错误而非返回 Null，避免 API 返回空数据掩盖问题
+    //  修复：序列化失败应传播错误而非返回 Null，避免 API 返回空数据掩盖问题
     let version_list: Vec<serde_json::Value> = versions
         .into_iter()
         .map(|v| serde_json::to_value(v).map_err(AppError::from))
@@ -477,7 +477,7 @@ fn record_standards_export_audit(
     svc.record_async(event, None);
 }
 
-/// GET /api/v1/erp/quality-standards/export - 导出质量标准列表（带水印 + 异步审计日志）；V15 P0-S12 修复（Batch 475d）：导出接入后端 - 注入水印（operator/exported_at/extra 含条数）
+/// GET /api/v1/erp/quality-standards/export - 导出质量标准列表（带水印 + 异步审计日志）；V15  修复（Batch 475d）：导出接入后端 - 注入水印（operator/exported_at/extra 含条数）
 /// - 异步审计日志（OperationType::Export） - 直接调 service.get_standards_list 取全量数据（page=1/page_size=10000） - 不复用 list_standards handler 逻辑（保持单一职责）
 pub async fn export_standards(
     State(state): State<AppState>,
@@ -485,7 +485,7 @@ pub async fn export_standards(
     Query(query): Query<QualityStandardQuery>,
 ) -> Result<axum::response::Response, AppError> {
     let service = QualityStandardService::new(state.db.clone());
-    // V15 P0-S12 修复（Batch 475d）：导出全量数据
+    // V15  修复（Batch 475d）：导出全量数据
     let query_params = crate::services::quality_standard_service::QualityStandardQueryParams {
         standard_type: query.standard_type,
         status: query.status,
@@ -505,7 +505,7 @@ pub async fn export_standards(
         chrono::Utc::now().format("%Y%m%d_%H%M%S")
     );
     record_standards_export_audit(&state, &auth, row_count, &filename);
-    // V15 P0-S15 修复（Batch 475d）：注入水印（操作员/导出时间/导出条数）
+    // V15  修复（Batch 475d）：注入水印（操作员/导出时间/导出条数）
     let watermark = WatermarkConfig {
         operator: Some(auth.username.clone()),
         ip_address: None,

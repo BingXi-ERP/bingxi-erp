@@ -90,7 +90,7 @@ export interface UpdateSalesTargetPayload {
   remarks?: string;
 }
 
-// P2-9c 修复（批次 82 v1 复审）：销售统计列表查询参数强类型化
+// P2-9c 修复（ v1 复审）：销售统计列表查询参数强类型化
 export interface SalesStatsQueryParams {
   period?: string;
   start_date?: string;
@@ -98,7 +98,7 @@ export interface SalesStatsQueryParams {
   category_id?: number;
 }
 
-// P2-9c 修复（批次 82 v1 复审）：销售报表导出查询参数强类型化
+// P2-9c 修复（ v1 复审）：销售报表导出查询参数强类型化
 // 对齐后端 sales_analysis_handler::ExportParams（仅 period/format；start_date/end_date/category_id
 // 后端不读，此前写在类型里属"传了被丢"的假筛选）
 export interface SalesExportQueryParams {

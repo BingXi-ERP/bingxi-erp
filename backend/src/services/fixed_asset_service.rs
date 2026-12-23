@@ -27,7 +27,7 @@ use tracing::{error, info};
 /// 业务侧识别/检索断裂。各列唯一性证据见括号内 DDL 位置）
 mod no_prefix {
     /// 资产编号（fixed_assets.asset_no，DDL 无 UNIQUE：
-    /// m0012_add_ap_ar_finance_analysis.rs:518）
+    /// m0012_add_ap_ar_finance_analysis.rs）
     pub const ASSET_NO: &str = "FA-";
     /// 处置单号（fixed_asset_disposals.disposal_no UNIQUE：同文件 :551）
     pub const DISPOSAL_NO: &str = "D";
@@ -163,7 +163,7 @@ impl FixedAssetService {
     ) -> Result<fixed_asset::Model, AppError> {
         // 自动生成资产编号：用户显式传入则原样使用；缺省时在写入事务内经编号生成器
         // 取号——fixed_assets.asset_no 无 DB UNIQUE（DDL 证据
-        // migration/src/domain/business/m0012_add_ap_ar_finance_analysis.rs:518），
+        // migration/src/domain/business/m0012_add_ap_ar_finance_analysis.rs），
         // 取号与 INSERT 同事务靠 pg_advisory_xact_lock 串行化，防并发重号
         let manual_asset_no = req.asset_no.clone();
         let txn = (*self.db).begin().await?;
@@ -685,7 +685,7 @@ impl FixedAssetService {
         // 创建处置记录。
         // 取号收口到生成器：原 "D"+Local日期+asset_id 拼接，同一资产同日第二次处置
         // 必产生相同处置单号，撞 disposal_no UNIQUE（DDL：
-        // m0012_add_ap_ar_finance_analysis.rs:551 `"disposal_no" VARCHAR(50) NOT NULL UNIQUE`）
+        // m0012_add_ap_ar_finance_analysis.rs `"disposal_no" VARCHAR(50) NOT NULL UNIQUE`）
         // 直接 500。id 保持 Default（v3 P1-1：Set(0) 会覆盖 SERIAL 导致主键冲突）。
         let inserted_disposal = DocumentNumberGenerator::insert_with_no_retry(
             &txn,
@@ -1149,7 +1149,7 @@ impl FixedAssetService {
         let txn = (*self.db).begin().await?;
 
         // 盘点计划号收口到生成器（原 "FAC"+UTC日期+4位随机 同日并发靠运气，
-        // count_no 有表级 UNIQUE：v15/mod.rs:1562 CONSTRAINT "uk_fac_count_no"）
+        // count_no 有表级 UNIQUE：v15/mod.rs CONSTRAINT "uk_fac_count_no"）
         let plan = DocumentNumberGenerator::insert_with_no_retry(
             &txn,
             no_prefix::COUNT_NO,

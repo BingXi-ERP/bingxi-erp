@@ -1,7 +1,7 @@
 <!--
   PurchaseContractFilter.vue - 采购合同过滤栏
-  拆分自 purchase-contract/index.vue（P14 批 2 I-3 第 3 批）
-  批次 284：接入 useTableApi 模式（localQuery + handleSearch/handleReset）
+  拆分自 purchase-contract/index.vue（P14 批 2 I-3 ）
+  ：接入 useTableApi 模式（localQuery + handleSearch/handleReset）
 -->
 <template>
   <el-card shadow="hover" class="filter-card">
@@ -76,7 +76,7 @@ import type { Supplier } from '@/api/supplier';
 const { t } = useI18n({ useScope: 'global' });
 
 /**
- * 采购合同过滤栏组件（批次 284：localQuery + handleSearch/handleReset 模式）
+ * 采购合同过滤栏组件（：localQuery + handleSearch/handleReset 模式）
  */
 const props = defineProps<{
   // 查询参数（由父组件管理，子组件通过 emit('update:queryParams') 回写）

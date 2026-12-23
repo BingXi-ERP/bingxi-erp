@@ -129,9 +129,9 @@ impl FailoverMetrics {
 
 impl Default for FailoverMetrics {
     fn default() -> Self {
-        // 批次 92 P3-7 / 批次 95 P3-1 修复：
+        //  P3-7 /  P3-1 修复：
         // 原实现 mk_counter/mk_gauge 内 panic! 与"回退到空结构"语义矛盾，
-        // 批次 92 仅加 tracing::error! 仍未真正消除 panic!。
+        //  仅加 tracing::error! 仍未真正消除 panic!。
         // IntCounterVec::new / IntGaugeVec::new 仅在指标名/标签名非法时返回 Err，
         // 此处所有名称均为静态常量，运行时不可能失败；真正失败属于不可恢复的编程错误。
         // 由于 Default trait 签名必须返回 Self（无法 return Err），
@@ -663,7 +663,7 @@ pub struct HealthStatus {
 // ==================== V15 P0-B17：FailoverExecutor（主备 DB 连接原子切换） ====================
 
 /// 主备切换执行器
-/// V15 P0-B17（Batch 484）：修复审计报告 batch-17 §20.4-B 缺陷；维护 primary + optional backup 两个 `DatabaseConnection`，；通过 `ArcSwap<DatabaseConnection>` 实现运行时原子切换。；业务层通过 `get_current()` 获取当前活跃连接。；设计要点：`current` 是 `Arc<ArcSwap<DatabaseConnection>>`，load_full() 返回 `Arc<DatabaseConnection>`；`switch_to_backup()` 原子 store 备库连接，业务层下次 load 即生效；`switch_to_primary()` 原子 store 主库连接（人工确认回切时调用）；备库未配置（`backup = None`）时 `switch_to_backup` 返回 Err，降级为仅更新 status 表；线程安全：`ArcSwap` 内部无锁，多线程并发 load/store 安全。
+/// V15 P0-B17（）：修复审计报告 batch-17 §20.4-B 缺陷；维护 primary + optional backup 两个 `DatabaseConnection`，；通过 `ArcSwap<DatabaseConnection>` 实现运行时原子切换。；业务层通过 `get_current()` 获取当前活跃连接。；设计要点：`current` 是 `Arc<ArcSwap<DatabaseConnection>>`，load_full() 返回 `Arc<DatabaseConnection>`；`switch_to_backup()` 原子 store 备库连接，业务层下次 load 即生效；`switch_to_primary()` 原子 store 主库连接（人工确认回切时调用）；备库未配置（`backup = None`）时 `switch_to_backup` 返回 Err，降级为仅更新 status 表；线程安全：`ArcSwap` 内部无锁，多线程并发 load/store 安全。
 pub struct FailoverExecutor {
     /// 当前活跃 DB 连接（ArcSwap 原子替换）
     current: Arc<ArcSwap<DatabaseConnection>>,
@@ -724,7 +724,7 @@ impl FailoverExecutor {
 // ==================== V15 P0-B16：FailoverMonitor（后台健康监控） ====================
 
 /// 主备隔离后台监控任务
-/// V15 P0-B16（Batch 484）：修复审计报告 batch-17 §20.4-A 缺陷；每 `interval`（默认 5s）执行一次 DB 健康探测（SELECT 1），；连续 `failure_threshold`（默认 3）次失败时自动调用 `test_switch`。；启停控制：通过 `auto_switch_enabled` 开关（环境变量 `FAILOVER_AUTO_SWITCH_ENABLED`），；默认 false（仅记录日志 + 递增 consecutive_failures，不自动切换），；显式设为 true 时才触发自动切换。；防抖：自动切换成功后重置 consecutive_failures，避免反复触发。
+/// V15 P0-B16（）：修复审计报告 batch-17 §20.4-A 缺陷；每 `interval`（默认 5s）执行一次 DB 健康探测（SELECT 1），；连续 `failure_threshold`（默认 3）次失败时自动调用 `test_switch`。；启停控制：通过 `auto_switch_enabled` 开关（环境变量 `FAILOVER_AUTO_SWITCH_ENABLED`），；默认 false（仅记录日志 + 递增 consecutive_failures，不自动切换），；显式设为 true 时才触发自动切换。；防抖：自动切换成功后重置 consecutive_failures，避免反复触发。
 pub struct FailoverMonitor {
     /// FailoverService 实例（持有 db + metrics + executor）
     service: FailoverService,

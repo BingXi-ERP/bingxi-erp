@@ -156,7 +156,7 @@ async fn test_cache_set_with_ttl_h_set_qczdy_ttl() {
     assert_eq!(cache.get("k1").await, Some(b"v2".to_vec()));
 }
 
-/// V15 批次 07 P1-8 修复测试：with_metrics 注入后，命中/未命中自动上报 Prometheus
+/// V15  P1-8 修复测试：with_metrics 注入后，命中/未命中自动上报 Prometheus
 #[tokio::test]
 async fn test_cache_with_metrics_zdsb_prometheus() {
     use bingxi_backend::services::business_metrics::BusinessMetrics;
@@ -185,7 +185,7 @@ async fn test_cache_with_metrics_zdsb_prometheus() {
     );
 }
 
-/// V15 批次 07 P1-8 修复测试：未注入 metrics 时，缓存功能正常，不 panic
+/// V15  P1-8 修复测试：未注入 metrics 时，缓存功能正常，不 panic
 #[tokio::test]
 async fn test_cache_w_metrics_rzcgz() {
     let cache = CacheService::builder()

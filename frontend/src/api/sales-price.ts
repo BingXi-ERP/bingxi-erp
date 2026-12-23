@@ -25,7 +25,7 @@ export interface SalesPrice {
   effective_date: string;
   // 后端 Option<NaiveDate> ⇒ 响应可为 null
   expiry_date: string | null;
-  // 销售侧取值全集 = pending/approved/rejected（词表权威 backend/src/models/status/sales.rs::price_approval；
+  // 销售侧取值全集 = pending/approved/rejected（词表权威 backend/models/src/status/sales.rs::price_approval；
   // inactive 无销售侧生产者，DB CHECK chk_sales_price_status 与本三值恰等，列表筛选白名单同集）
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;

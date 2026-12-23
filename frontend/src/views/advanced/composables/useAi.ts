@@ -14,7 +14,7 @@ import {
   getRecommendations as getRecommendationsApi,
 } from '@/api/advanced';
 
-// v11 批次 171 P2-1 修复：定义 AI 分析结果接口类型，替代 any
+//   P2-1 修复：定义 AI 分析结果接口类型，替代 any
 export interface ForecastResult {
   sales_amount: string;
   order_count: number;
@@ -54,7 +54,7 @@ export function useAi() {
   // 销售预测状态
   const forecastPeriod = ref('3m');
   const forecastLoading = ref(false);
-  // v11 批次 171 P2-1 修复：ref<any> 改为具体接口类型
+  //   P2-1 修复：ref<any> 改为具体接口类型
   const forecastResult = ref<ForecastResult | null>(null);
 
   // 库存优化状态
@@ -81,14 +81,14 @@ export function useAi() {
   const runSalesForecast = async () => {
     forecastLoading.value = true;
     try {
-      // v11 批次 171 P2-1 修复：res: any 改为 ApiResponse<ForecastResult>
+      //   P2-1 修复：res: any 改为 ApiResponse<ForecastResult>
       const res = (await forecastSales({
         period: forecastPeriod.value,
       })) as ApiResponse<ForecastResult>;
       forecastResult.value = res.data;
       msg.success('predictionComplete');
     } catch (e: unknown) {
-      // v11 批次 171 P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
+      //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (e instanceof Error ? e.message : String(e)) || msg.translate('predictionFailed')
       );

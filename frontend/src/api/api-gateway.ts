@@ -14,7 +14,7 @@ export interface ApiEndpoint {
   authorization: string[];
   request_schema: Record<string, unknown>;
   response_schema: Record<string, unknown>;
-  // 后端 endpoint_to_json 恒定回传（api_gateway_handler.rs:129-151）：version 缺省 "v1"，
+  // 后端 endpoint_to_json 恒定回传（api_gateway_handler.rs）：version 缺省 "v1"，
   // deprecated_at/sunset_at 为可空，deprecation_note 缺省空串
   version: string;
   deprecated_at: string | null;
@@ -71,7 +71,7 @@ export interface UpdateApiEndpointRequest {
 
 /**
  * /api-gateway/endpoints GET 的查询参数。
- * 对应后端 api_gateway_handler::ApiGwQuery（backend/src/handlers/api_gateway_handler.rs:62），
+ * 对应后端 api_gateway_handler::ApiGwQuery（backend/src/handlers/api_gateway_handler.rs），
  * 无 rename_all → snake_case，全 Option → 可选。
  * 后端不读 order_by/order_dir/supplier_name/... （ApiGwQuery 之外的未知键不参与反序列化，被忽略）。
  */

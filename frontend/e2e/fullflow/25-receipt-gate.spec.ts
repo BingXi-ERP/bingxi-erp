@@ -86,7 +86,7 @@ function requireNum(v: unknown, label: string): number {
  * 分页响应取 items（严格单形状）。
  *
  * 后端 `/ap/invoices` 恒出 PaginatedResponse{items,total,page,page_size}
- * （handlers/ap_invoice_handler.rs:67）。旧写法 `(x.items ?? x)` 再配
+ * （handlers/ap_invoice_handler.rs）。旧写法 `(x.items ?? x)` 再配
  * `Array.isArray(...) ? ... : []` 是双形状探测：真漂移时静默得到空列表，
  * 会让"不应生成应付"（空列表=通过）与"应生成应付"（空列表=找不到）两类
  * 断言同时失真——前者假绿、后者假红，且都看不出是信封问题。现直接红。
@@ -337,7 +337,7 @@ test.describe('25 收货入库质检门控契约链', () => {
     page,
   }) => {
     // POST /ap/invoices/auto-generate 可被 HTTP 直连调用、不经 confirm，
-    // 因此它是门控的第二入口（ap_invoice_ops/receipt.rs:113 复用同一判定）。
+    // 因此它是门控的第二入口（ap_invoice_ops/receipt.rs 复用同一判定）。
     // 此前该入口在全部 e2e 中零覆盖——门控只测了 confirm 半边等于没测结算半边。
     const pending = await seedReceipt(page, 'F25G');
     const failPending = await apiCallExpectFail(page, 'POST', '/ap/invoices/auto-generate', {

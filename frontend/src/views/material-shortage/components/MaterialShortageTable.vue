@@ -1,6 +1,6 @@
 <!--
   MaterialShortageTable.vue - 物料缺料预警列表（含级别 / 状态筛选、状态推进）
-  拆分自 material-shortage/index.vue（P14 批 2 I-3 第 5 批）
+  拆分自 material-shortage/index.vue（P14 批 2 I-3 ）
   行数据为后端 ShortageAlertView：实时缺料结果 + 未解决预警的落库状态
 -->
 <template>

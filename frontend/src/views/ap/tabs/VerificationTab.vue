@@ -375,7 +375,7 @@ const loadUnverifiedForSupplier = async (supplierId: number) => {
       getUnverifiedAPInvoices(supplierId),
       getUnverifiedAPPayments(supplierId),
     ]);
-    // 两端均返回裸数组（handlers/ap_verification_handler.rs:208/236 serde_json::to_value(Vec<...>)），
+    // 两端均返回裸数组（handlers/ap_verification_handler.rs/236 serde_json::to_value(Vec<...>)），
     // 无需多形状探测。
     // unpaid_amount 为 rust_decimal 出参十进制字符串，显式 Number 归一后再比较
     // （字符串与数字的 `>` 关系运算是隐式 coercion，契约要求逐点显式化）

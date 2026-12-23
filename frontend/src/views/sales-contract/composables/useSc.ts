@@ -1,9 +1,9 @@
 /**
  * useSc.ts - 销售合同核心 composable
- * 任务编号: P14 批 2 I-3 第 1 批（拆分原 sales-contract/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 sales-contract/index.vue）
  * 提供销售合同列表查询、表单管理、客户加载、CRUD 等核心方法
  * 业务流程（提交审批/审批/执行/打印/导出）由 useScProc 提供
- * 批次 284：contractList 接入 useTableApi，移除手写分页/加载逻辑
+ * ：contractList 接入 useTableApi，移除手写分页/加载逻辑
  *
  * P0 契约修复（本轮）：
  * 1. 明细回源：后端 get_list/get_by_id 从不返回 items（实体无该键），原 prepareEdit 直接读
@@ -46,7 +46,7 @@ const explicitToNull = (v: string | null | undefined): string | null =>
  * 对话框可见性由父组件本地 ref 管理
  */
 export function useSc() {
-  // 列表 - 接入 useTableApi（批次 284）
+  // 列表 - 接入 useTableApi（）
   const {
     data: contractList,
     total,
@@ -118,7 +118,7 @@ export function useSc() {
   // 懒加载标记
   const hasLoaded = createLazyLoader();
 
-  /** 处理日期范围变化（批次 284：改为 setQueryParam + page=1 + refresh） */
+  /** 处理日期范围变化（：改为 setQueryParam + page=1 + refresh） */
   const handleDateChange = () => {
     if (dateRange.value) {
       setQueryParam('signed_date_from', dateRange.value[0].toISOString().split('T')[0]);
@@ -239,7 +239,7 @@ export function useSc() {
 
   /**
    * 表单明细行 → 后端 CreateContractItemDto。
-   * 后端 update 对明细走「delete_many + 整表重插」（services/sales_contract_service.rs:316-321），
+   * 后端 update 对明细走「delete_many + 整表重插」（services/sales_contract_service.rs），
    * 回显保留的真实列 product_id/product_spec/delivery_date/remarks 必须原样回传
    * （null=真实空值，禁止塞默认值），否则每次编辑保存把这几列洗成 NULL。
    */

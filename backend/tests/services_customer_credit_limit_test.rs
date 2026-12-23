@@ -79,7 +79,7 @@ fn test_xyedjs_sfcjzc() {
 }
 
 /// test_xydjpd_mrztclj
-/// 验证 set_credit_rating 中 Option 字段的默认值填充规则：credit_level 默认 "B"、credit_score 默认 60、credit_days 默认 30；入参 credit_limit 为 Option<Decimal>，None 表示未提供（customer_credit_limit.rs:41/:70）
+/// 验证 set_credit_rating 中 Option 字段的默认值填充规则：credit_level 默认 "B"、credit_score 默认 60、credit_days 默认 30；入参 credit_limit 为 Option<Decimal>，None 表示未提供（customer_credit_limit.rs/:70）
 #[test]
 fn test_xydjpd_mrztclj() {
     // 模拟 CreditRatingRequest 字段全为 None 的场景
@@ -152,7 +152,7 @@ fn test_edcxjc_zyztfhy() {
     assert!(should_reject);
 
     // 「客户信用状态非活跃」是前置状态未满足的状态门，
-    // 源码 occupy_credit 用 AppError::business_displayable（customer_credit_limit.rs:122），族 = BUSINESS_ERROR。
+    // 源码 occupy_credit 用 AppError::business_displayable（customer_credit_limit.rs），族 = BUSINESS_ERROR。
     let err = AppError::business_displayable("客户信用状态非活跃");
     assert!(matches!(err, AppError::BusinessErrorDisplayable(_)));
     assert_eq!(err.error_code(), "BUSINESS_ERROR");
@@ -365,7 +365,7 @@ async fn test_fwslcj() {
 /// 机器码，而非 panic"：裸 `is_err()` 会把夹具退化（DATABASE_ERROR）混进判据，
 /// 故钉死机器码。
 ///
-/// 真实契约依据（读函数体）：`src/services/customer_credit_limit.rs:98-133`
+/// 真实契约依据（读函数体）：`src/services/customer_credit_limit.rs`
 /// begin（:110，连库正常）后对 customer_credit 实体（表 customer_credit_ratings）
 /// find + FOR UPDATE（:112-116），
 /// 空表 ⇒ None ⇒ `AppError::not_found`（:117）；状态门/额度门（:119-133 ⇒ BUSINESS）
@@ -393,10 +393,10 @@ async fn test_zyxyed_xypjbcz() {
 /// check_credit_warning 返回数据库错误"，夹具绑 `connect_empty_schema_db()`，并在
 /// 裸 `is_err()` 之上钉死 DATABASE_ERROR 机器码。若绑 `setup_test_db()`
 /// （已建表 + TRUNCATE），空表上 get_by_customer_id ⇒ None ⇒ 恒
-/// `Ok(None)`（customer_credit_limit.rs:294-298 + customer_credit_service.rs:81-86），
+/// `Ok(None)`（customer_credit_limit.rs + customer_credit_service.rs），
 /// `is_err()` 必红。缺表首触库点 = get_by_customer_id 的
-/// `customer_credit::Entity::find().one()`（customer_credit_service.rs:81-84）⇒
-/// DbErr::Query ⇒ `utils/error.rs:561-578` ⇒ "DATABASE_ERROR"（error.rs:798）。
+/// `customer_credit::Entity::find().one()`（customer_credit_service.rs）⇒
+/// DbErr::Query ⇒ `utils/error.rs` ⇒ "DATABASE_ERROR"（error.rs）。
 #[tokio::test]
 #[ignore]
 async fn test_jcxyyj_xyzssjk() {
@@ -416,7 +416,7 @@ async fn test_jcxyyj_xyzssjk() {
 }
 
 /// test_jcxykyx_xyzssjk —— 文档自陈契约："无信用评级记录时应返回 Ok(true)
-/// （允许下单）"。真实契约依据（读函数体）：`src/services/customer_credit_limit.rs:256-271`
+/// （允许下单）"。真实契约依据（读函数体）：`src/services/customer_credit_limit.rs`
 /// check_credit_available 对 get_by_customer_id 得 None 的记录**显式早返回
 /// `Ok(true)`**（:261-264）；真库化空表正是"无记录"提交集。
 /// 断言无条件 expect Ok + 断 true：夹具退化报 Err 时本条显形为红，

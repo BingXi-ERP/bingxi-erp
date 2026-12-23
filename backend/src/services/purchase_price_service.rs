@@ -184,7 +184,7 @@ impl PurchasePriceService {
             .join(JoinType::LeftJoin, purchase_price::Relation::Product.def())
             .join(JoinType::LeftJoin, purchase_price::Relation::Supplier.def())
             .order_by(purchase_price::Column::Id, Order::Desc)
-            // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+            //  P2-A 修复（v5 复审）：page clamp 防 DoS
             .offset((params.page.clamp(1, 1000).saturating_sub(1) * params.page_size) as u64)
             .limit(params.page_size as u64)
             .into_model::<PurchasePriceView>()
@@ -302,8 +302,8 @@ impl PurchasePriceService {
         price.approval_reason = Set(Some(approval_reason));
 
         // 使用 update_with_audit 在事务内同步写入审计日志
-        // P2-3 修复（批次 84 v1 复审）：有意忽略返回的 ActiveModel（字段已通过 Set 表达更新意图），仅传播错误
-        // 批次 94 P2-11：审计日志为关键路径，错误已通过 ? 传播；去掉 let _ = 直接丢弃 ActiveModel 返回值
+        // P2-3 修复（ v1 复审）：有意忽略返回的 ActiveModel（字段已通过 Set 表达更新意图），仅传播错误
+        //  P2-11：审计日志为关键路径，错误已通过 ? 传播；去掉 let _ = 直接丢弃 ActiveModel 返回值
         crate::services::audit_log_service::AuditLogService::update_with_audit(
             &txn,
             "auto_audit",

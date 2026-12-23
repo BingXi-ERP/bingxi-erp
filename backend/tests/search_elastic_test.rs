@@ -269,7 +269,7 @@ async fn test_search_syncer() {
     assert_eq!(client.doc_count(indices::CUSTOMERS).await, 1);
 }
 
-// ============ 批次 321 v9 复审 M-5 修复：SSRF 校验测试 ============
+// ============  v9 复审 M-5 修复：SSRF 校验测试 ============
 
 /// 测试 try_real 拒绝 loopback IP（127.0.0.1）
 #[test]

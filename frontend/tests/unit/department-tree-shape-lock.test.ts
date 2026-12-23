@@ -46,7 +46,7 @@ const TREE_SERVICE_SRC = readRepoSource(
 const TREE_HANDLER_SRC = readRepoSource(
   path.join(REPO_ROOT, 'backend/src/handlers/department_handler.rs')
 );
-const DEPT_MODEL_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/src/models/department.rs'));
+const DEPT_MODEL_SRC = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/department.rs'));
 const DEPT_API_SRC = readRepoSource(path.join(FRONTEND_ROOT, 'src/api/department.ts'));
 const DEPT_PAGE_SRC = readRepoSource(path.join(FRONTEND_ROOT, 'src/views/departments/index.vue'));
 

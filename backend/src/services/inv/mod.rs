@@ -102,7 +102,7 @@ pub struct InventoryTransferItemDetail {
     pub notes: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
-    // 面料行业追溯字段（v14 批次 417 T-P0-1）：入参已收、库中已存，出参必须如实回传
+    // 面料行业追溯字段（  T-P0-1）：入参已收、库中已存，出参必须如实回传
     pub color_no: String,
     pub dye_lot_no: Option<String>,
     pub batch_no: String,
@@ -197,7 +197,7 @@ pub struct UpdateInventoryTransferRequest {
 /// models/inventory_transfer_item.rs 模型为非 Option 列）不开 null 清空，
 /// 显式 null 由 service 在任何 DB 访问前拒绝；可空列 notes/unit_cost 开放置 NULL。
 /// `dye_lot_no` 模型虽是 Option，但列 DDL 是 `NOT NULL DEFAULT ''`
-/// （migration/src/domain/system/mod.rs:292，同迁移已把历史 NULL 回填 ''），
+/// （migration/src/domain/system/mod.rs，同迁移已把历史 NULL 回填 ''），
 /// 故它的"清空"落空串（DB 里"无缸号"的合法表示即 ''），绝不能落 NULL。
 #[derive(Debug, Deserialize)]
 pub struct UpdateInventoryTransferItemRequest {

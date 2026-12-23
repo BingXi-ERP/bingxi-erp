@@ -28,9 +28,9 @@
 //! 全部 14 列均为「可空、无默认值」的 ADD COLUMN：PostgreSQL 11+ 加 NULL 默认列
 //! 不重写表，存量行该列一律 NULL，语义=「历史上未采集/未落该列」，零数据改写；
 //! 不做任何 UPDATE 回填（拒绝在迁移里造值）。既有列一律不动：
-//! - `sales_quotations.rejection_reason`（sales_crm/mod.rs:60，TEXT）已存在——不重命名、
+//! - `sales_quotations.rejection_reason`（sales_crm/mod.rs，TEXT）已存在——不重命名、
 //!   不新建同义列；
-//! - `purchase_orders.rejected_reason`（system/mod.rs:344，VARCHAR(255)）已存在且真实
+//! - `purchase_orders.rejected_reason`（system/mod.rs，VARCHAR(255)）已存在且真实
 //!   承载 reject 理由——保持原名原型，仅由新列 `cancel_reason` 拆出被挪用的 cancel 语义；
 //! - `purchase_return.rejected_reason`（business/m0009:199，TEXT）已存在——不重建。
 //!

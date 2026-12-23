@@ -2,11 +2,11 @@
 //!
 //! 16 端点：CRUD + 流程推进 + 质检 + 售后 + 销售订单转
 //! 创建时间: 2026-06-17
-//! 关联 spec: docs/superpowers/specs/2026-06-16-custom-order-design.md §3.2
+//! 关联 spec: .2
 
 use axum::{
     Router,
-    // 批次 357 v13 复审 baseline 清零：移除 unused import delete
+    //   复审 baseline 清零：移除 unused import delete
     routing::{get, post, put},
 };
 

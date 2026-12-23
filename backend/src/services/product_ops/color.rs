@@ -59,7 +59,7 @@ impl ProductService {
     }
 
     /// 创建产品色号
-    /// 批次 412 技术债务清理：签名从 7 参数改为 2 参数（product_id + CreateProductColorInput），；复用已有的 `CreateProductColorInput` 参数对象，消除 `clippy::too_many_arguments` 警告。
+    ///  技术债务清理：签名从 7 参数改为 2 参数（product_id + CreateProductColorInput），；复用已有的 `CreateProductColorInput` 参数对象，消除 `clippy::too_many_arguments` 警告。
     pub async fn create_product_color(
         &self,
         product_id: i32,
@@ -135,7 +135,7 @@ impl ProductService {
         Ok(results)
     }
 
-    /// 更新产品色号（批次 330 v10 复审 P3 修复：使用 UpdateProductColorParams 参数对象替代 8 个独立参数）
+    /// 更新产品色号（  复审 P3 修复：使用 UpdateProductColorParams 参数对象替代 8 个独立参数）
     pub async fn update_product_color(
         &self,
         params: UpdateProductColorParams,
@@ -197,7 +197,7 @@ impl ProductService {
             &*self.db,
             "auto_audit",
             color,
-            // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+            //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
             Some(user_id),
         )
         .await?;
@@ -207,7 +207,7 @@ impl ProductService {
     /// 删除产品色号
     pub async fn delete_product_color(&self, id: i32, user_id: i32) -> Result<(), AppError> {
         // P0 8-3 修复：delete 操作补审计日志
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             ProductColorEntity,
             _,

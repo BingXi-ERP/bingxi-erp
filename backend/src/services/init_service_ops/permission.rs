@@ -66,10 +66,10 @@ const SHELL_PERMISSIONS: &[PermPair] = &[
 ///
 /// 判据必须是**角色级 + allowed=true**，不是"同键有行就算"：
 /// - 记录级行（`resource_id = Some(..)`）按 `matches_permission`
-///   （`middleware/permission.rs:619-637`：`(Some(_), None) => false`）不能放行整集合请求。
+///   （`middleware/permission.rs`：`(Some(_), None) => false`）不能放行整集合请求。
 ///   若拿它顶替角色级授权，矩阵会跳过写入、生产工单列表 403 依旧，而 init 报"成功"——
 ///   这正是"半截授权被当成已授权"的形态之一，故记录级行两侧都不计入。
-/// - `allowed = false` 是显式拒绝型权限（`role_permission_service.rs:366` 口径：
+/// - `allowed = false` 是显式拒绝型权限（`role_permission_service.rs` 口径：
 ///   "allowed=false 的拒绝型权限不构成冲突"），矩阵不得覆盖它（覆盖＝放大授权面，
 ///   属授权语义变更，不在本修范围），但必须点名留痕，不得静默当成已授权。
 struct ExistingRoleGrants {
@@ -131,7 +131,7 @@ pub fn find_unregistered_matrix_resources(
 }
 
 impl InitService {
-    /// 创建全部角色的 role_permission 权限矩阵（V15 P0-S03/S04/S20，覆盖 60+ 资源 × 11 操作码）。
+    /// 创建全部角色的 role_permission 权限矩阵（V15 /S04/S20，覆盖 60+ 资源 × 11 操作码）。
     ///
     /// 幂等与可观测性口径（根修，见本模块顶部说明）
     /// - 幂等**按角色逐条 (resource,action) 对账**：库里已有的角色级授权跳过（可重入、不重复插），
@@ -518,7 +518,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
 
     /// 高管域角色权限定义（gm 总经理 / deputy_gm 副总经理，全资源 read + AI 域只读）。
     fn executive_role_resources() -> RoleResourceSlice {
-        // V15 P0-S26：AI 域只读权限（管理层可查看所有 AI 分析结果）
+        // V15 ：AI 域只读权限（管理层可查看所有 AI 分析结果）
         &[
             (
                 "gm",

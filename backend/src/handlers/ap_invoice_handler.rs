@@ -23,7 +23,7 @@ use tracing::{info, warn};
 use validator::Validate;
 
 /// 查询应付单列表参数
-// V15 P0-S12 修复（Batch 475e）：派生 Clone，export_ap_invoices 需要 clone 后覆盖分页参数用于全量导出
+// V15  修复（Batch 475e）：派生 Clone，export_ap_invoices 需要 clone 后覆盖分页参数用于全量导出
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Clone, Deserialize)]
 pub struct ApInvoiceQueryParams {
@@ -48,7 +48,7 @@ pub async fn list_ap_invoices(
     );
 
     let service = ApInvoiceService::new(state.db.clone());
-    let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = params.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
     // 行级数据范围：构造 ctx 下推 created_by 归属过滤，分页 total 与可见集一致
     let ctx = auth.to_data_scope_context();
@@ -161,7 +161,7 @@ pub async fn delete_ap_invoice(
     info!("用户 {} 删除应付单 ID: {}", auth.username, id);
 
     let service = ApInvoiceService::new(state.db.clone());
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     service.delete(id, auth.user_id).await?;
 
     info!("用户 {} 删除应付单成功", auth.username);
@@ -332,7 +332,7 @@ pub async fn get_balance_summary(
     Ok(Json(ApiResponse::success(serde_json::to_value(summary)?)))
 }
 
-/// 获取应付统计报表；批次 133 v9 复审 P1：原返回 "统计报表功能开发中" 占位， 现综合调用 get_balance_summary
+/// 获取应付统计报表； v9 复审 P1：原返回 "统计报表功能开发中" 占位， 现综合调用 get_balance_summary
 /// + get_aging_analysis + 按状态分组统计， 返回完整统计报表（余额汇总 + 账龄分析 + 状态分布）。
 pub async fn get_statistics(
     Query(params): Query<ApInvoiceQueryParams>,
@@ -438,7 +438,7 @@ fn record_ap_invoices_export_audit(
     svc.record_async(event, None);
 }
 
-/// GET /api/v1/erp/ap/invoices/export - 导出应付发票列表（带水印 + 异步审计日志）；V15 P0-S12 修复（Batch 475e）：导出接入后端 -
+/// GET /api/v1/erp/ap/invoices/export - 导出应付发票列表（带水印 + 异步审计日志）；V15  修复（Batch 475e）：导出接入后端 -
 /// 注入水印（operator/exported_at/extra 含条数） - 异步审计日志（OperationType::Export） - 调 service.get_list 取数据（page=1/page_size=10000）
 /// 注：get_list 现按 auth.to_data_scope_context() 下推行级数据范围，导出集为「当前用户可见集」而非全表
 pub async fn export_ap_invoices(

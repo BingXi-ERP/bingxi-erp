@@ -74,10 +74,10 @@ impl LabDipRequestService {
         }
 
         // 打样通知单号取号与 INSERT 同事务：lab_dip_request.request_no NOT NULL
-        // 无 UNIQUE（migration/src/domain/v15/mod.rs:2986），旧手写
+        // 无 UNIQUE（migration/src/domain/v15/mod.rs），旧手写
         // "LD-{14位时间戳}-{3位随机}" 同秒并发碰撞概率非零；改为按
         // LAB_DIP_REQUEST_NO_PREFIX 经生成器在事务内取号（pg_advisory_xact_lock
-        // 持有到提交，参照 services/quotation_ops/lifecycle.rs:54）。
+        // 持有到提交，参照 services/quotation_ops/lifecycle.rs）。
         let txn = (*self.db).begin().await?;
         let request_no = DocumentNumberGenerator::generate_no_with_txn(
             &txn,

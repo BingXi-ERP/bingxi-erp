@@ -277,7 +277,7 @@ const PPE_TYPES = ['mask', 'gloves', 'goggles', 'earplug', 'respirator', 'suit']
 
 /**
  * 表格列显式声明：prop 必须是后端 Model 真实输出的键
- * （models/occupational_hazard_monitoring.rs:16-47、models/ppe_distribution_record.rs:15-37），
+ * （models/occupational_hazard_monitoring.rs、models/ppe_distribution_record.rs），
  * 顺序按业务阅读顺序排列，而不是跟着 JSON 键序走。
  * 旧实现用 `Object.keys(rows[0]).slice(0, 6)` 采样列，而 serde_json 序列化 Model 时对象键按
  * 字母序落 map ⇒ 前 6 恒为 created_at/created_by/exceeding_ratio/hazard_name/hazard_type/

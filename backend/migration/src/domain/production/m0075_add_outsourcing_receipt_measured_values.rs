@@ -4,32 +4,32 @@
 //! 产匹时的逐列透传，所以实测值的采集点必须落在实物经手的收回入库环节——本迁移建的就是这组采集列。
 //!
 //! 字段口径（全取匹行实测值、不回落主数据、缺值写 NULL 并由标签逐列点名拒绝）：
-//! - 标签侧 fail-closed 逐列判空点名：`services/print_service.rs:4999-5010`
+//! - 标签侧 fail-closed 逐列判空点名：`services/print_service.rs`
 //!   （`get_inventory_piece_label_print_data` 按 `view.weight/width/gram_weight/barcode` 收集缺失列），
-//!   拒绝文案「请先补录打卷实测值」在 `services/print_service.rs:5018-5022`；米数列虽是 NOT NULL，
-//!   `≤ 0` 同样视同无实测依据（`services/print_service.rs:4995-4998`）。
-//! - 透传落库：`services/piece_domain_service.rs:647-649`（`create_piece_from_outsourcing_receipt`
+//!   拒绝文案「请先补录打卷实测值」在 `services/print_service.rs`；米数列虽是 NOT NULL，
+//!   `≤ 0` 同样视同无实测依据（`services/print_service.rs`）。
+//! - 透传落库：`services/piece_domain_service.rs`（`create_piece_from_outsourcing_receipt`
 //!   `:516` 把上下文 `OutsourcingReceiptPieceContext` `:493-510` 的三列原样写入匹行；缺值保持 NULL），
-//!   调用点 `services/outsourcing_ops/receipt.rs:507-525`（确认收回时取收回单行的三列）。
+//!   调用点 `services/outsourcing_ops/receipt.rs`（确认收回时取收回单行的三列）。
 //! - 收回路径不经打卷入口，打卷侧的必填门（`RollFabricRequest #[validate(required)]`，
-//!   `services/fabric_inspection_service.rs:200-210`）覆盖不到它，实测值只能由收回单自身承载。
+//!   `services/fabric_inspection_service.rs`）覆盖不到它，实测值只能由收回单自身承载。
 //! - 故新列可空且不带 DEFAULT：NULL 表达"未补录"，对应匹的标签继续被拒绝打印。回落
 //!   `products.width/gram_weight` 标称值会让标签掺印标称值，破坏「账（匹行）→标（签）→实（卷）」
 //!   同一性；塞默认值 0 是把无据伪装成实测值（0 kg / 0 cm 无业务含义，且标签只判 NULL，见上）。
 //!
 //! 列形态（与目标列严格同型，保证透传无损）：
-//! - 类型取 `inventory_piece` 同名列的 `DECIMAL(18,4)`（生效 DDL `domain/production/mod.rs:376`
+//! - 类型取 `inventory_piece` 同名列的 `DECIMAL(18,4)`（生效 DDL `domain/production/mod.rs`
 //!   weight / `:377` width / `:354` gram_weight），单位同模型注释：weight=千克、width=cm、
-//!   gram_weight=g/m²；消费侧对应 `models/outsourcing_receipt.rs:71-78`（`Option<Decimal>`）与
-//!   入参 `services/outsourcing_ops/types.rs:230-234`；
+//!   gram_weight=g/m²；消费侧对应 `models/outsourcing_receipt.rs`（`Option<Decimal>`）与
+//!   入参 `services/outsourcing_ops/types.rs`；
 //! - 可空（NULL=未补录）：收回时是否强制必填由端点/业务侧门控，不由本迁移收紧——同形态先例
 //!   `m0062_add_dye_batch_actual_output`（同为可空新增列 `:30-32`，必填由端点校验保证 `:15`，
 //!   并在列注释里声明 `:33-35`）；
 //! - 必要约束 = 值域 CHECK（非空时必须 > 0）：三列各自独立命名，使 23514 的归因能精确到列；
-//!   服务层另有同域值的 400 门（`services/outsourcing_ops/receipt.rs:65-74`，建单 `:230`、
+//!   服务层另有同域值的 400 门（`services/outsourcing_ops/receipt.rs`，建单 `:230`、
 //!   编辑 `:373-383`），CHECK 是并发/旁路写入的兜底，两者取值域逐字符一致，不新造第二套口径。
 //!
-//! 注册位置：目标表 `outsourcing_receipt` 由 v15 域内建表（`domain/v15/mod.rs:689-714`，建表语句
+//! 注册位置：目标表 `outsourcing_receipt` 由 v15 域内建表（`domain/v15/mod.rs`，建表语句
 //! 本身不含这三列，其唯一来源即本迁移），而 production 域早于 v15 执行——直接注册本域会因
 //! "relation outsourcing_receipt does not exist" 中断整条迁移链。照 m0058/m0063/m0065/m0068 先例，
 //! 迁移文件仍属 production 域（本文件），up/down 由 `domain/v15/mod.rs` 在建表完成后调用
@@ -83,7 +83,7 @@ pub struct Migration;
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        // 1) 结构前提 fail-visible：表由 v15 域建表语句（domain/v15/mod.rs:689）创建，缺失说明
+        // 1) 结构前提 fail-visible：表由 v15 域建表语句（domain/v15/mod.rs）创建，缺失说明
         //    迁移链形态与本迁移前提不符（注册位置被改动），拒绝"跳过即通过"。
         let probe = r#"
 DO $$

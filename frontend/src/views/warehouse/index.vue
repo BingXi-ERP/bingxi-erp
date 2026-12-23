@@ -426,13 +426,13 @@ import {
   type Warehouse,
   type WarehouseLocation,
 } from '@/api/warehouse';
-// V15 P0-S12 修复（Batch 475c）：导出改用后端带水印 xlsx 接口
+// V15  修复（Batch 475c）：导出改用后端带水印 xlsx 接口
 // 后端 GET /warehouses/export 已就绪（含异步审计日志 + 水印）
 // 注意：后端 WarehouseListQuery 使用 search 字段而非 keyword，前端需做映射
 import { exportFromBackend } from '@/utils/export';
 import { printData } from '@/utils/print';
 import { useTableApi } from '@/composables/useTableApi';
-// Batch 462 P0-S24：引入权限码常量，与后端 warehouses 资源对齐
+//  ：引入权限码常量，与后端 warehouses 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
 import { logger } from '@/utils/logger';
 import NumericInput from '@/components/NumericInput.vue';
@@ -452,7 +452,7 @@ const queryParams = reactive({
   status: '',
 });
 
-// 批次 275：接入 useTableApi，消除手写 warehouses/total/loading/fetchData 重复
+// ：接入 useTableApi，消除手写 warehouses/total/loading/fetchData 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: warehouses,
@@ -470,7 +470,7 @@ const {
     ),
 });
 
-// 批次 275：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 const syncQueryParams = () => {
   setQueryParam('search', queryParams.keyword || undefined);
   setQueryParam('warehouse_type', queryParams.warehouse_type || undefined);
@@ -594,7 +594,7 @@ const handleDelete = async (row: Warehouse) => {
     ElMessage.success(t('warehouse.index.messageDeleteSuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -647,7 +647,7 @@ const handleSubmit = async () => {
       dialogVisible.value = false;
       fetchData();
     } catch (error: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('warehouse.index.messageOperationFailed')
@@ -659,7 +659,7 @@ const handleSubmit = async () => {
 };
 
 const handleExport = async () => {
-  // V15 P0-S12 修复（Batch 475c）：导出改用后端带水印 xlsx 接口
+  // V15  修复（Batch 475c）：导出改用后端带水印 xlsx 接口
   // 调用后端 GET /warehouses/export，传入当前列表筛选条件（status/search），
   // 保证导出数据与列表筛选一致；后端注入水印 + 异步审计日志
   // 注意：后端 WarehouseListQuery 用 search 字段（前端 queryParams.keyword 需映射）
@@ -699,7 +699,7 @@ const handlePrint = () => {
   });
 };
 
-// 批次 275：useTableApi 构造时自动初始加载，无需 onMounted 调用 fetchData
+// ：useTableApi 构造时自动初始加载，无需 onMounted 调用 fetchData
 
 // ===== 仓库详情（getWarehouseById 回源） =====
 const detailVisible = ref(false);

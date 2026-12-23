@@ -1,7 +1,7 @@
 <!--
   PurchaseContractTable.vue - 采购合同列表表格
-  拆分自 purchase-contract/index.vue（P14 批 2 I-3 第 3 批）
-  批次 284：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
+  拆分自 purchase-contract/index.vue（P14 批 2 I-3 ）
+  ：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
 -->
 <template>
   <el-card shadow="hover" class="table-card">
@@ -185,7 +185,7 @@
             @click="emit('view', row as PurchaseContract)"
             >{{ t('purchaseContract.table.view') }}</el-button
           >
-          <!-- P2-17 修复（批次 86 v2 复审）：编辑/删除按钮补齐 v-permission -->
+          <!-- P2-17 修复（ v2 复审）：编辑/删除按钮补齐 v-permission -->
           <el-button
             v-if="row.status === 'draft'"
             v-permission="PERMISSIONS.PURCHASE_CONTRACT_UPDATE"
@@ -260,7 +260,7 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 /**
- * 采购合同列表表格组件（批次 284：page/pageSize props + v-model 绑定分页）
+ * 采购合同列表表格组件（：page/pageSize props + v-model 绑定分页）
  */
 defineProps<{
   // 列表数据

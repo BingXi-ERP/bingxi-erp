@@ -82,7 +82,7 @@ async fn seed_qualifications(db: &DatabaseConnection) -> i32 {
     let sid = parent.id;
 
     // created_at/updated_at 列为 DateTimeWithTimeZone（= DateTime<FixedOffset>），
-    // 仓内惯用 `Utc::now().into()`（同 src/handlers/import_export_handler.rs:811）
+    // 仓内惯用 `Utc::now().into()`（同 src/handlers/import_export_handler.rs）
     let now: chrono::DateTime<chrono::FixedOffset> = Utc::now().into();
     let far = chrono::NaiveDate::from_ymd_opt(2030, 12, 31).unwrap();
     for qid in [911i32, 912, 913, 914, 915] {

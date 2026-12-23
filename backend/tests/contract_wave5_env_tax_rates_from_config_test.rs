@@ -3,7 +3,7 @@
 //! 权威链（本锁的唯一判据）：
 //! - **污染当量值＝法定不可调值**：唯一来源 `backend/src/constants/environmental_tax.rs`
 //!   （COD=1kg、氨氮=0.5kg、VOCs=0.5kg、污泥=1吨——kg 口径即 1000，逐项搬自改造前
-//!   `environmental_tax_service.rs:167-173` 的 match 分支，只搬源不改数）。
+//!   `environmental_tax_service.rs` 的 match 分支，只搬源不改数）。
 //!   未登记污染物必须被显式拒绝（`statutory_pollution_equivalent` 返回 `None` → 校验错误），
 //!   禁止旧的 `_ => 1kg` 兜底继续算出看似正常的税额。
 //! - **适用税额＝地方可变值**：配置项 `AppSettings::env_tax_rate_per_equivalent`
@@ -147,7 +147,7 @@ async fn unregistered_pollutant_rejected_4xx_no_default_equivalent() {
 
 #[test]
 fn statutory_equivalents_match_legal_values_item_by_item() {
-    // 逐项对照改造前 environmental_tax_service.rs:167-173 的 match 分支取值
+    // 逐项对照改造前 environmental_tax_service.rs 的 match 分支取值
     for name in ["COD", "cod"] {
         assert_eq!(
             statutory_pollution_equivalent(name),

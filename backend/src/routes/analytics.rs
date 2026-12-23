@@ -277,7 +277,7 @@ pub fn emails() -> Router<AppState> {
         )
 }
 
-/// Webhook 集成路由（内部 path 保留 `/`、`/callback` 等，nest 装配时再加前缀）；最终 path = `/api/v1/erp/webhooks/integrations/...`（与前端一致）。；批次 113 P1-1 修复 HTTP 语义： - 移除原 `PUT /integration/:id` 调用
+/// Webhook 集成路由（内部 path 保留 `/`、`/callback` 等，nest 装配时再加前缀）；最终 path = `/api/v1/erp/webhooks/integrations/...`（与前端一致）。； P1-1 修复 HTTP 语义： - 移除原 `PUT /integration/:id` 调用
 /// `test_integration`（非幂等动作触发，违反 PUT 语义） - 新增 `PUT /:id` 调用 `update_integration`（真正的字段更新） - 保留 `DELETE /integration/:id` 调用 `delete_integration` - 保留 `POST /test-integration/:id` 作为唯一测试入口（动作触发语义）
 pub fn webhook_integrations() -> Router<AppState> {
     Router::new()
@@ -312,7 +312,7 @@ pub fn webhook_integrations() -> Router<AppState> {
         )
 }
 
-/// AI 智能分析路由；V15 P0-S26：AI 端点权限码注册（对应 PERMISSION_RESOURCES 中 ai-* 资源） 权限映射：/forecast-sales → ai-forecast:read
+/// AI 智能分析路由；V15 ：AI 端点权限码注册（对应 PERMISSION_RESOURCES 中 ai-* 资源） 权限映射：/forecast-sales → ai-forecast:read
 /// /optimize-inventory → ai-inventory-opt:read， /detect-anomalies → ai-anomaly:read， /recommendations → ai-recommendation:read
 pub fn ai() -> Router<AppState> {
     Router::new()
@@ -350,7 +350,7 @@ pub fn reports() -> Router<AppState> {
         )
 }
 
-/// Webhook 路由；批次 108 P1-8 修复：补齐 retry/get_logs/test 3 端点，接入 service 中已实现的方法。 - POST /:id/test  → test_webhook（触发一次 test 事件
+/// Webhook 路由； P1-8 修复：补齐 retry/get_logs/test 3 端点，接入 service 中已实现的方法。 - POST /:id/test  → test_webhook（触发一次 test 事件
 /// 验证配置正确性） - POST /:id/retry → retry_webhook（重试上一次失败的 webhook 调用） - GET  /:id/logs  → get_webhook_logs（返回 webhook 执行状态）
 pub fn webhooks() -> Router<AppState> {
     Router::new()
@@ -415,7 +415,7 @@ pub fn data_permissions() -> Router<AppState> {
         )
 }
 
-/// 消息通知路由；`POST /announcement` 为管理员系统公告（v16 补齐手动发通知能力）
+/// 消息通知路由；`POST /announcement` 为管理员系统公告（ 补齐手动发通知能力）
 pub fn notifications() -> Router<AppState> {
     Router::new()
         .route("/", get(notification_handler::list_notifications))
@@ -451,7 +451,7 @@ pub fn user_notification_settings() -> Router<AppState> {
     )
 }
 
-/// Advanced 分析路由（nest 到 /api/v1/erp/advanced）；内部 path 与前端 `/advanced/ai/...`、`/advanced/reports/...` 完全一致。；V15 P0-S26：AI 端点权限码注册（对应 PERMISSION_RESOURCES 中 ai-* 资源） 权限映射：/ai/sales-forecast → ai-forecast:read
+/// Advanced 分析路由（nest 到 /api/v1/erp/advanced）；内部 path 与前端 `/advanced/ai/...`、`/advanced/reports/...` 完全一致。；V15 ：AI 端点权限码注册（对应 PERMISSION_RESOURCES 中 ai-* 资源） 权限映射：/ai/sales-forecast → ai-forecast:read
 /// /ai/inventory-optimization → ai-inventory-opt:read， /ai/anomaly-detection → ai-anomaly:read， /ai/recommendations → ai-recommendation:read， /ai/recipe-optimization → ai-recipe-opt:read， /ai/quality-prediction → ai-quality-pred:read
 pub fn advanced() -> Router<AppState> {
     // AI 推理腿专用速率限制（10 req/min/user），只挂在下面逐条点名的六条推理腿上。
@@ -549,7 +549,7 @@ pub fn bi() -> Router<AppState> {
         )
 }
 
-/// 跟踪路由；v11 批次 143 P1-2：真实实现追踪分析功能（7 个端点全部挂载） - POST /page-view — 记录页面访问 - GET /page-view/stats — 页面访问统计 - GET /page-view/stats/by-day
+/// 跟踪路由；  P1-2：真实实现追踪分析功能（7 个端点全部挂载） - POST /page-view — 记录页面访问 - GET /page-view/stats — 页面访问统计 - GET /page-view/stats/by-day
 /// — 按日统计 - GET /popular-pages — 热门页面排行 - POST /behavior — 记录用户行为 - POST /funnel — 漏斗分析 - GET /user-path — 用户路径分析
 pub fn tracking() -> Router<AppState> {
     Router::new()

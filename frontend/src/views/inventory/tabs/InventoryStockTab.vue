@@ -180,7 +180,7 @@ import {
   INVENTORY_STOCK_STATUS_LABEL_KEY,
   INVENTORY_STOCK_STATUS_OPTIONS,
 } from '@/constants/inventory-stock-status';
-// v11 批次 160 P2-7 修复：导入具体接口类型替代 any[]
+//   P2-7 修复：导入具体接口类型替代 any[]
 import type { InventoryStock } from '@/api/inventory';
 import type { Warehouse } from '@/api/warehouse';
 

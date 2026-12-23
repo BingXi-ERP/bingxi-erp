@@ -1,9 +1,9 @@
 /**
  * usePp.ts - 采购价格核心 composable
- * 任务编号: P14 批 2 I-3 第 3 批（拆分原 purchase-price/index.vue）
+ * 任务编号: P14 批 2 I-3 （拆分原 purchase-price/index.vue）
  * 提供采购价格列表查询、表单管理、供应商/产品加载、CRUD 等核心方法
  * 业务流程（停用/导出/查看/历史）由 usePpProc 提供
- * 批次 285：priceList 接入 useTableApi，移除手写分页/加载逻辑
+ * ：priceList 接入 useTableApi，移除手写分页/加载逻辑
  */
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -29,7 +29,7 @@ import { i18n } from '@/i18n';
  * 对话框可见性由父组件本地 ref 管理
  */
 export function usePp() {
-  // 列表 - 接入 useTableApi（批次 285）
+  // 列表 - 接入 useTableApi（）
   const {
     data: priceList,
     total,

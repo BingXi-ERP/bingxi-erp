@@ -1,6 +1,6 @@
 import type { Directive, DirectiveBinding } from 'vue';
 import { useUserStore } from '@/store/user';
-// 批次 22 v5 P0-3 阶段 A：复用 router 守卫的 hasRoutePermission，保持行为一致
+//  v5 P0-3 阶段 A：复用 router 守卫的 hasRoutePermission，保持行为一致
 import { hasRoutePermission, canAccessDetailPermission } from '@/router';
 
 /** v-permission-detail 指令值：目标资源类型 + 动作（详情用 read / 编辑用 update） */
@@ -32,7 +32,7 @@ export const permission: Directive = {
     // 改为后端为 system 角色注入 *:* 通配权限，hasRoutePermission 自动处理通配符
     // 从用户信息中获取权限列表
     const permissions = user.permissions || [];
-    // 批次 22 v5 P0-3 阶段 A 修复：复用 router 守卫的 hasRoutePermission
+    //  v5 P0-3 阶段 A 修复：复用 router 守卫的 hasRoutePermission
     // 与守卫行为一致：通配符 + read/view 等价，避免指令与守卫判断不一致
     let hasPermission = false;
 

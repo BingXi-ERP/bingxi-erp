@@ -2,7 +2,7 @@
 //!
 //! 锁定的根因(与已修的 BI sales 聚合范式同源):
 //! - 写入方权威词表 `crate::models::status::sales::sales_order` 各状态均为**小写**
-//!   (DRAFT="draft"、CANCELLED="cancelled",见 models/status/sales.rs:16/28)。
+//!   (DRAFT="draft"、CANCELLED="cancelled",见 models/status/sales.rs/28)。
 //! - 修复前 build_dimension_sql 的 customer/product/salesperson 三个维度 SQL 与
 //!   query_turnover_rate 销售侧子查询,裸 SQL 用**大写**字面量
 //!   `NOT IN ('CANCELLED', 'DRAFT')` 排除。Postgres 大小写敏感 ⇒ 排除门恒不命中,

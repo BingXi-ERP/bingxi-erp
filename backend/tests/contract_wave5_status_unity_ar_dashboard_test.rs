@@ -3,7 +3,7 @@
 //! 锁定的两条口径：
 //! 1. **AR 报表口径分裂**：`services/ar_ops/report.rs` 的 8 处过滤门只写
 //!    `status <> CANCELLED`，而 AR 发票创建写入的就是 `common::STATUS_DRAFT`
-//!    （services/ar/inv.rs:222）⇒ 草稿应收被计入 total/unpaid/逾期额/回款率分母，
+//!    （services/ar/inv.rs）⇒ 草稿应收被计入 total/unpaid/逾期额/回款率分母，
 //!    与 BI（`bi_analysis_ops/*` 用 `NOT IN (CANCELLED, DRAFT)`）和仪表盘口径自相矛盾。
 //!    同族裸 `"CANCELLED"` 字面量：`ar/vfy_ops/aging.rs`（SeaORM 账龄）、
 //!    `fund_management_service.rs` 现金流预测应收侧。
@@ -705,7 +705,7 @@ async fn ar_four_reports_on_real_db_count_only_approved() {
     // ar_invoices.customer_id → customers 真外键，父行自插（ID=77）
     seed_customer_77(&db).await;
     let customer_id = 77;
-    // 哨兵业务员 id（salesperson_id 列为无 FK 的裸 INTEGER，见 m0012 + business/mod.rs:51）：
+    // 哨兵业务员 id（salesperson_id 列为无 FK 的裸 INTEGER，见 m0012 + business/mod.rs）：
     // 取远超真实用户量级的固定值，账龄端按它隔离，不受库内既有数据污染
     let sid: i32 = 2_096_120_001;
 

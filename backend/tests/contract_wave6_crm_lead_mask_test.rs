@@ -3,7 +3,7 @@
 //! 根因（修复前实证）：crm_handler.rs 的 P1-08-5「默认脱敏」块（无数据权限行 +
 //! 非 admin 分支）读写的键是 `contact_phone`，但 crm_lead 出参由
 //! `serde_json::to_value(crm_lead::Model)` 生成，手机号真实列名是
-//! `mobile_phone`（models/crm_lead.rs:40），`contact_phone` 键根本不存在
+//! `mobile_phone`（models/crm_lead.rs），`contact_phone` 键根本不存在
 //! （只存在于 customer / customer_address / sales_order / supplier 模型）——
 //! 手机号脱敏恒不生效，非 admin 拿到完全未打码的手机号；同块的 email/address 是生效的。
 //!
@@ -87,7 +87,7 @@ async fn exec(db: &sea_orm::DatabaseConnection, sql: &str) {
 ///   按其 users.department_id 回填线索冗余部门列）；
 /// - crm_lead：一条 owner_id=50 的线索，携带原始手机号/邮箱/地址。
 /// roles 不再插：属迁移种子参照表，id=1 code='admin'（is_admin_role 判定源，
-/// admin_checker.rs:86）与 id=2（data_permissions 外键父行）已由迁移播种。
+/// admin_checker.rs）与 id=2（data_permissions 外键父行）已由迁移播种。
 async fn seeded_state(hidden_fields: Option<&[&str]>) -> AppState {
     let db = test_common::setup_test_db().await;
 
@@ -238,7 +238,7 @@ async fn role_with_data_permission_hidden_fields_takes_precedence() {
 // ---------------------------------------------------------------------------
 // 3) admin（role_id=1）：保持原值
 //    依据：get_role_data_permission 对 roles.code='admin' 返回
-//    Ok(Some{ allowed:None, hidden:None })（data_permission_service.rs:64）→
+//    Ok(Some{ allowed:None, hidden:None })（data_permission_service.rs）→
 //    filter_fields_batch 空操作；默认打码分支 `role_id != 1` 亦不可达。
 // ---------------------------------------------------------------------------
 
@@ -280,7 +280,7 @@ fn lead_default_mask_is_single_implementation_on_real_columns() {
         !handler.contains(r#"get("contact_phone")"#),
         "crm_handler.rs 回潮：对 crm_lead 出参读不存在的 contact_phone 键打码"
     );
-    // 权威列集合必须含 crm_lead 真实列（models/crm_lead.rs:40/:43）与 email；
+    // 权威列集合必须含 crm_lead 真实列（models/crm_lead.rs/:43）与 email；
     // 漏任一列 = 该列原文直通（曾实证到的 tel_phone 漏码即此类）
     let phone_keys = field_mask
         .split("pub fn mask_contact_fields_for_role")

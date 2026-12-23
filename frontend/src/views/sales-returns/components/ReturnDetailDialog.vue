@@ -1,6 +1,6 @@
 <!--
   ReturnDetailDialog.vue - 销售退货详情对话框
-  任务编号: P14 批 2 I-3 第 7 批
+  任务编号: P14 批 2 I-3 
   拆分原 sales-returns/index.vue 的详情对话框部分
 -->
 <template>

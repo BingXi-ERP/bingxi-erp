@@ -1,5 +1,5 @@
 use crate::models::{fund_account, fund_management, fund_transfer_record};
-// 批次 210 P2-5 修复（v12 复审）：资金账户状态字符串替换为 master_data 常量
+//  P2-5 修复（ 复审）：资金账户状态字符串替换为 master_data 常量
 use crate::models::status::master_data;
 // 行级数据权限：读列表下推 scope 过滤 + 单行详情归属门（无 department_id 列的表走成员集合语义）
 use crate::utils::data_scope::{
@@ -19,7 +19,7 @@ use tracing::info;
 
 /// 资金转账单号前缀（存量数据以 "TR" 开头，见原 create_transfer_record
 /// `format!("TR{ts}")`；列无 UNIQUE，DDL 证据
-/// m0012_add_ap_ar_finance_analysis.rs:591）
+/// m0012_add_ap_ar_finance_analysis.rs）
 const FUND_TRANSFER_NO_PREFIX: &str = "TR";
 
 /// V15 P1 17.6-D3：资金账户类型常量（不同账户类型对账方式与风控规则不同，需差异化处理。）
@@ -46,7 +46,7 @@ pub fn requires_reconciliation(account_type: &str) -> bool {
 pub use crate::models::dto::fund_management_dto::*;
 
 /// V15 P0-B05：大额调拨阈值（§17.6-D1）
-/// 金额超过此阈值的调拨必须由前端二次确认（弹窗 + 用户显式确认），；后端校验 `TransferFundRequest.confirm_large == true` 才放行。；注意：rust_decimal 1.x 中 `Decimal::new` 不是 `const fn`，；故使用普通 `fn` 而非 `const`（参考批次 481 经验）。
+/// 金额超过此阈值的调拨必须由前端二次确认（弹窗 + 用户显式确认），；后端校验 `TransferFundRequest.confirm_large == true` 才放行。；注意：rust_decimal 1.x 中 `Decimal::new` 不是 `const fn`，；故使用普通 `fn` 而非 `const`（参考 经验）。
 fn large_transfer_threshold() -> Decimal {
     // 10 万（100,000.00）
     Decimal::new(100_000, 0)
@@ -184,7 +184,7 @@ impl FundManagementService {
             );
         }
 
-        // 批次 266：接入 paginate_with_total，消除手写 count + offset/limit 重复
+        // ：接入 paginate_with_total，消除手写 count + offset/limit 重复
         // 补 page_size.clamp(1, 100) 防 DoS（原实现仅 clamp page，page_size 无上限保护）
         let paginator = query
             .order_by(fund_management::Column::Id, Order::Desc)
@@ -293,7 +293,7 @@ impl FundManagementService {
         if amount <= Decimal::ZERO {
             return Err(AppError::validation("金额必须大于零"));
         }
-        // P2-4 修复（批次 84 v1 复审）：金额精度校验，最多 2 位小数（货币精度）
+        // P2-4 修复（ v1 复审）：金额精度校验，最多 2 位小数（货币精度）
         if amount.round_dp(2) != amount {
             return Err(AppError::validation("金额精度不能超过 2 位小数"));
         }
@@ -333,7 +333,7 @@ impl FundManagementService {
         if amount <= Decimal::ZERO {
             return Err(AppError::validation("金额必须大于零"));
         }
-        // P2-4 修复（批次 84 v1 复审）：金额精度校验，最多 2 位小数（货币精度）
+        // P2-4 修复（ v1 复审）：金额精度校验，最多 2 位小数（货币精度）
         if amount.round_dp(2) != amount {
             return Err(AppError::validation("金额精度不能超过 2 位小数"));
         }
@@ -495,7 +495,7 @@ impl FundManagementService {
     ) -> Result<crate::models::fund_transfer_record::Model, AppError> {
         // 转账单号收口到生成器：原 "TR"+Local 秒级时间戳，同秒两笔转账产生
         // 重复单号且 fund_transfers.transfer_no 无 UNIQUE 兜底（DDL：
-        // m0012_add_ap_ar_finance_analysis.rs:591），错误无法被发现。
+        // m0012_add_ap_ar_finance_analysis.rs），错误无法被发现。
         // 列无唯一约束 → 用「写入事务内取号」路径（advisory lock 持到提交）。
         let txn = self.db.begin().await?;
         let transfer_no = DocumentNumberGenerator::generate_no_with_width_txn(
@@ -903,7 +903,7 @@ impl FundManagementService {
 
         // 应付流出：未付应付发票（未取消，未付金额>0，到期日在 [today, horizon]）；
         // 排除门取值同应收侧，引用写入方词表常量（ap_invoice.invoice_status 大写，
-        // CANCELLED 复用 common 词表，见 models/status/finance.rs:46 注释）
+        // CANCELLED 复用 common 词表，见 models/status/finance.rs 注释）
         let ap_invoices = crate::models::ap_invoice::Entity::find()
             .filter(
                 crate::models::ap_invoice::Column::InvoiceStatus

@@ -128,7 +128,7 @@ fn purchase_receipt_routes() -> Router<AppState> {
             "/receipts/{id}/rejudge",
             post(purchase_receipt_handler::rejudge_receipt),
         )
-        // v11 批次 154c：手动重算入库单总金额（运维兜底入口）
+        //  c：手动重算入库单总金额（运维兜底入口）
         .route(
             "/receipts/{id}/recalculate",
             post(purchase_receipt_handler::recalculate_receipt_total),
@@ -349,7 +349,7 @@ pub fn suppliers() -> Router<AppState> {
         .route("/suppliers", get(supplier_handler::list_suppliers))
         .route("/suppliers", post(supplier_handler::create_supplier))
         .route("/suppliers/select", get(supplier_handler::list_suppliers))
-        // V15 P0-S12 + P0-S15 新增（Batch 474）：供应商列表带水印导出
+        // V15  +  新增（）：供应商列表带水印导出
         // 路由顺序：静态路径 /suppliers/export 必须在 /suppliers/:id 之前注册，
         // 避免 axum 把 "export" 当作 :id 参数匹配
         .route(

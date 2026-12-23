@@ -16,7 +16,7 @@ macro_rules! define_service {
     };
 }
 
-/// 通用单号生成函数宏（减少 generate_*_no 模板代码；无 txn 变体用 &*self.db 依赖 UNIQUE 约束去重，带 txn 变体用调用方传入的 &DatabaseTransaction，P1 5-10 改调 generate_no_with_txn 避免 savepoint 上 advisory_xact_lock 提前释放；批次 346 改 $entity 为 path metavariable 消除 clippy 警告）
+/// 通用单号生成函数宏（减少 generate_*_no 模板代码；无 txn 变体用 &*self.db 依赖 UNIQUE 约束去重，带 txn 变体用调用方传入的 &DatabaseTransaction，P1 5-10 改调 generate_no_with_txn 避免 savepoint 上 advisory_xact_lock 提前释放； 改 $entity 为 path metavariable 消除 clippy 警告）
 #[macro_export]
 macro_rules! impl_generate_no {
     ($fn_name:ident, $prefix:expr, $entity:path, $column:expr) => {
@@ -32,7 +32,7 @@ macro_rules! impl_generate_no {
             &self,
             $conn: &sea_orm::DatabaseTransaction,
         ) -> Result<String, $crate::utils::error::AppError> {
-            // P1 5-10 修复（批次 60）：调用 generate_no_with_txn 直接在传入 txn 上获取
+            // P1 5-10 修复（）：调用 generate_no_with_txn 直接在传入 txn 上获取
             // advisory_xact_lock，避免在 savepoint 上加锁导致锁提前释放
             $crate::utils::number_generator::DocumentNumberGenerator::generate_no_with_txn(
                 $conn, $prefix, $entity, $column,
@@ -46,7 +46,7 @@ macro_rules! impl_generate_no {
 ///
 /// 出参类型形参（契约收紧）：`$list_resp_ty` 为 list 的**真实**载荷类型
 /// （各域 service 一律返回 `PaginatedResponse<T>`，序列化后顶层键为
-/// `items/total/page/page_size`，见 utils/response.rs:39-45），`$item_resp_ty` 为
+/// `items/total/page/page_size`，见 utils/response.rs），`$item_resp_ty` 为
 /// get/create/update 的真实单对象类型（各域 service 一律返回实体 `Model`）。
 /// 原实现把 typed 结果经 `serde_json::to_value` 塌成 `serde_json::Value`，出参形状
 /// 在类型层消失，前端与门禁（check-api-envelope）均无法静态验证分页信封键名与行类型，
@@ -158,7 +158,7 @@ macro_rules! define_crud_handlers {
                 return Err($crate::utils::error::AppError::from(e));
             }
             let service = <$service_ty>::new(state.db.clone());
-            // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+            //  P2-10：注入真实操作人 user_id 用于审计日志
             let item = service.update(id, auth.user_id, req).await?;
             Ok(axum::Json(
                 $crate::utils::response::ApiResponse::success_with_message(
@@ -177,7 +177,7 @@ macro_rules! define_crud_handlers {
             $crate::utils::error::AppError,
         > {
             let service = <$service_ty>::new(state.db.clone());
-            // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+            //  P2-10：注入真实操作人 user_id 用于审计日志
             service.delete(id, auth.user_id).await?;
             Ok(axum::Json(
                 $crate::utils::response::ApiResponse::success_with_message(

@@ -78,9 +78,9 @@ pub async fn list_sales_returns(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<PaginatedResponse<SalesReturnView>>>, AppError> {
     let service = SalesReturnService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
-    let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = params.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
 
     let (items, total) = service
@@ -106,7 +106,7 @@ pub async fn get_sales_return(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<SalesReturnView>>, AppError> {
     let service = SalesReturnService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
     let return_order = service.get_return_detail(id, Some(&data_scope_ctx)).await?;
     Ok(Json(ApiResponse::success(return_order)))
@@ -132,7 +132,7 @@ pub async fn update_sales_return(
     Json(req): Json<UpdateSalesReturnRequest>,
 ) -> Result<Json<ApiResponse<crate::models::sales_return::Model>>, AppError> {
     let service = SalesReturnService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_return + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_return + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_return(id, Some(&data_scope_ctx)).await?;
     let return_order = service.update_return(id, req, auth.user_id).await?;
@@ -147,7 +147,7 @@ pub async fn delete_sales_return(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = SalesReturnService::new(state.db.clone());
-    // V15 P0-S02：IDOR 防护——删除前先校验资源归属（复用 P0-S01 的 get_return + data_scope_ctx）
+    // V15 ：IDOR 防护——删除前先校验资源归属（复用  的 get_return + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     service.get_return(id, Some(&data_scope_ctx)).await?;
     service.delete_return(id, auth.user_id).await?;
@@ -245,7 +245,7 @@ pub async fn create_return_item(
         }
     }
     let service = SalesReturnService::new(state.db.clone());
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     let item = service.add_return_item(id, req, auth.user_id).await?;
     Ok(Json(ApiResponse::success(item)))
 }
@@ -258,7 +258,7 @@ pub async fn update_return_item(
     Json(req): Json<UpdateReturnItemRequest>,
 ) -> Result<Json<ApiResponse<crate::models::sales_return_item::Model>>, AppError> {
     let service = SalesReturnService::new(state.db.clone());
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     let item = service
         .update_return_item(
             item_id,

@@ -6,10 +6,10 @@
 //! - `opp`     商机（opportunity）管理
 //! - `cust`    客户管理（增强 CRUD、360 视图、跟进记录、RFM 分析）
 //! - `pool`    公海（客户池）领取
-//! - `assign`  分配（assignment）服务（v10 P1 批次 140 真实实现：自动分配 + 转移分配）
-//! - `recycle_rule` 公海回收规则 CRUD（批次 23 v5 P0-4：内存存储迁移至数据库）
+//! - `assign`  分配（assignment）服务（ P1  真实实现：自动分配 + 转移分配）
+//! - `recycle_rule` 公海回收规则 CRUD（ v5 P0-4：内存存储迁移至数据库）
 //! - `recycle_executor` 公海回收规则自动执行器（V15 P0-B07：定时扫描自动回收）
-//! - `customer_transfer_approval` 客户转移审批服务（V15 P0-S08：多级审批流）
+//! - `customer_transfer_approval` 客户转移审批服务（V15 ：多级审批流）
 //! - `customer_team_share` 客户团队协作与数据共享服务（V15 P1 18.4-D2/D3）
 //!
 //! 兼容说明：原 `crate::services::crm::cust::*` 路径需要由上层
@@ -23,16 +23,16 @@ pub mod cust;
 // PII 按需揭示域服务：字段白名单、原文投影与成功留痕的唯一实现
 //（消费方 handlers/crm_customer_handler.rs::reveal_customer_pii）
 pub mod pii_reveal;
-// V15 P0-S08 修复：客户转移审批服务
+// V15  修复：客户转移审批服务
 pub mod customer_transfer_approval_service;
 // V15 P1 batch-15 18.4-D2/D3：客户团队协作与数据共享服务
 pub mod customer_team_share_service;
 pub mod lead;
 pub mod opp;
 pub mod pool;
-// 批次 23 v5 P0-4：CRM 公海回收规则持久化服务
+//  v5 P0-4：CRM 公海回收规则持久化服务
 pub mod recycle_rule;
-// V15 P0-B07（Batch 482）：公海回收规则自动执行器（定时扫描自动回收）
+// V15 P0-B07（）：公海回收规则自动执行器（定时扫描自动回收）
 pub mod recycle_executor;
 
 // =====================================================
@@ -60,7 +60,7 @@ pub struct OpportunityBrief {
     pub expected_close_date: Option<chrono::NaiveDate>,
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// 行归属列（D-1 收口， 加列）：投影自 `crm_opportunity.owner_id` 权威归属列
-    /// （models/crm_opportunity.rs:67，0=未分配）。360 内嵌商机子集要与列表端点共用同一个
+    /// （models/crm_opportunity.rs，0=未分配）。360 内嵌商机子集要与列表端点共用同一个
     /// `crm_handler::apply_opportunity_field_permission`（"仅剔非本人行金额"），owner 判据
     /// 必须随行可得；缺该列的行会被门按"非本人行"fail-closed 剔金额（会误伤本人行），
     /// 故简报投影必须携带。对既有消费方为**增量键**，不改变原键序。
@@ -190,6 +190,6 @@ pub struct RfmSegmentItem {
 // 统一对外导出
 // =====================================================
 
-// 批次 341 v11 复审 P2 修复：删除 CrmService 未使用重导出。
+//   复审 P2 修复：删除 CrmService 未使用重导出。
 // crm_handler.rs 直接使用 crate::services::crm::cust::CrmService 路径导入，
 // 此处重导出无任何调用点，属于历史遗留的预留 API。

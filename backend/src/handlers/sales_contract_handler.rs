@@ -12,9 +12,9 @@ use crate::services::so::order::SalesService;
 use crate::utils::ApiResponse;
 use crate::utils::error::AppError;
 use crate::utils::optional_json::OptionalJson;
-// V15 P0-S12/P0-S15 修复（Batch 475d）：导出端点使用水印版 xlsx 工具
+// V15 / 修复（Batch 475d）：导出端点使用水印版 xlsx 工具
 use crate::utils::xlsx_export::{WatermarkConfig, XlsxTable, build_xlsx_response_with_watermark};
-// V15 P0-S11：导出审计日志写入所需依赖
+// V15 ：导出审计日志写入所需依赖
 use crate::models::audit_log::{OperationType, Severity};
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use axum::{
@@ -27,7 +27,7 @@ use tracing::{info, warn};
 use validator::Validate;
 
 /// 销售合同查询参数 DTO
-// V15 P0-S12 修复（Batch 475d）：派生 Clone，export_contracts 需要 clone 后覆盖分页参数用于全量导出
+// V15  修复（Batch 475d）：派生 Clone，export_contracts 需要 clone 后覆盖分页参数用于全量导出
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Clone, Deserialize)]
 pub struct SalesContractQuery {
@@ -124,7 +124,7 @@ where
     Deserialize::deserialize(de).map(Some)
 }
 
-/// P1-2o 修复（批次 81 v1 复审）：更新销售合同请求 DTO
+/// P1-2o 修复（ v1 复审）：更新销售合同请求 DTO
 /// 字段语义 = 显式三态部分更新（对齐 RFC 7386 JSON Merge Patch）：
 /// 键缺席=保持原值、显式 `null`=清空为 NULL（仅 DB 可空列）、有值=覆盖；items=明细整表替换。
 /// NOT NULL 列（contract_name/customer_id，m0011 DDL）不开 null 清空，显式 null 由 service 拒绝。
@@ -803,7 +803,7 @@ fn record_contracts_export_audit(
     svc.record_async(event, None);
 }
 
-/// GET /api/v1/erp/sales-contracts/export - 导出销售合同列表（带水印 + 异步审计日志）；V15 P0-S12 修复（Batch 475d）：导出接入后端 - 注入水印（operator/exported_at/extra
+/// GET /api/v1/erp/sales-contracts/export - 导出销售合同列表（带水印 + 异步审计日志）；V15  修复（Batch 475d）：导出接入后端 - 注入水印（operator/exported_at/extra
 /// 含条数） - 异步审计日志（OperationType::Export） - 直接调 service.get_list 取全量数据（page=1/page_size=10000） - 不复用 list_contracts handler 逻辑（保持单一职责）
 pub async fn export_contracts(
     State(state): State<AppState>,
@@ -812,7 +812,7 @@ pub async fn export_contracts(
 ) -> Result<axum::response::Response, AppError> {
     let scope_ctx = auth.to_data_scope_context();
     let service = SalesContractService::new(state.db.clone());
-    // V15 P0-S12 修复（Batch 475d）：导出全量数据（覆盖分页参数）
+    // V15  修复（Batch 475d）：导出全量数据（覆盖分页参数）
     let query_params = crate::services::sales_contract_service::SalesContractQueryParams {
         keyword: query.keyword,
         status: query.status,
@@ -835,7 +835,7 @@ pub async fn export_contracts(
         chrono::Utc::now().format("%Y%m%d_%H%M%S")
     );
     record_contracts_export_audit(&state, &auth, row_count, &filename);
-    // V15 P0-S15 修复（Batch 475d）：注入水印（操作员/导出时间/导出条数）
+    // V15  修复（Batch 475d）：注入水印（操作员/导出时间/导出条数）
     let watermark = WatermarkConfig {
         operator: Some(auth.username.clone()),
         ip_address: None,

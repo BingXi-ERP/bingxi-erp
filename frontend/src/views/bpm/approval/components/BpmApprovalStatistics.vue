@@ -1,6 +1,6 @@
 <!--
   BpmApprovalStatistics.vue - BPM 审批统计卡片（4 张）
-  拆分自 bpm/approval.vue（P14 批 2 I-3 第 4 批）
+  拆分自 bpm/approval.vue（P14 批 2 I-3 ）
   行为完全保持一致（仅结构重构）
 -->
 <template>

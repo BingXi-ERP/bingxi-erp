@@ -87,7 +87,7 @@
       />
       <el-table-column :label="t('common.afterSales.colOperation')" width="220" fixed="right">
         <!-- 缺陷 B：动作严格对齐后端 is_valid_transition
-             （custom_order_aftersales_service.rs:406-418）：
+             （custom_order_aftersales_service.rs）：
              opened→accepted/rejected/closed；accepted→processing/rejected/closed；
              processing→resolved/closed/rejected；resolved→evaluated/closed；evaluated→closed -->
         <template #default="{ row }">
@@ -199,8 +199,8 @@
           <el-input v-model="form.description" type="textarea" :rows="3" />
         </el-form-item>
         <!-- 缺陷 C：后端 CreateAfterSalesDto 的 reason_category / reason_detail /
-             quality_issue_id（custom_order_aftersales_service.rs:39-45）此前完全不采集。
-             分类取值以后端权威注释为准（migration v15/mod.rs:1891 列 COMMENT）：
+             quality_issue_id（custom_order_aftersales_service.rs）此前完全不采集。
+             分类取值以后端权威注释为准（migration v15/mod.rs 列 COMMENT）：
              quality / logistics / customer_preference / other，不臆造枚举。 -->
         <el-form-item :label="t('common.afterSales.formReasonCategory')" prop="reason_category">
           <el-select v-model="form.reason_category" clearable style="width: 100%">

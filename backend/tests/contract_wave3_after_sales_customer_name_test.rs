@@ -1,7 +1,7 @@
 //! 售后工单读侧客户名富化契约锁（customer_name 只允许来自 LEFT JOIN 真值）
 //!
 //! 锁定契约（修复后形态）：
-//! - `backend/src/models/custom_order_response_dto.rs::AfterSalesInfo`
+//! - `backend/models/src/custom_order_response_dto.rs::AfterSalesInfo`
 //!   （`customer_name: Option<String>`，同时 derive `FromQueryResult` 作为读侧
 //!   into_model 视图对象；`customer_id` 仍为 NOT NULL i32 如实透传）
 //! - `backend/src/services/custom_order_aftersales_service.rs::list_by_order` /
@@ -21,7 +21,7 @@
 //!
 //! 覆盖策略（全部真实行为，无 mock）：
 //! - 真库 PostgreSQL（迁移产出的 after_sales / customers / custom_orders / products
-//!   真实表，真实表名/列名：`models/customer.rs:9` table_name="customers"、
+//!   真实表，真实表名/列名：`models/customer.rs` table_name="customers"、
 //!   `:19` pub customer_name）；FK 前置链：售后→定制订单→客户/产品，用例自种子
 //! - "客户存在"态：创建响应 / 列表 / 更新响应三端 customer_name 忠实回显真实名
 //! - "客户行缺失"态（真库 FK 实证）：建单必须被拒且出可见错误信封，
@@ -85,10 +85,10 @@ async fn inject_auth(
 /// 真库 customers（m0001 基础表：customer_code/customer_name NOT NULL）种子
 async fn seed_customer(db: &sea_orm::DatabaseConnection, id: i32, code: &str, name: &str) {
     // 预构造 Statement 执行走 execute_raw（sea-orm 2.0.2 ConnectionTrait，同仓内
-    // 已编译写法 src/utils/number_generator.rs:263）；execute(&S: StatementBuilder) 不适用
+    // 已编译写法 src/utils/number_generator.rs）；execute(&S: StatementBuilder) 不适用
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
-        // 波0 夹具补 NULL 地雷：customers.customer_type 模型非 Option（models/customer.rs:65）
+        // 波0 夹具补 NULL 地雷：customers.customer_type 模型非 Option（models/customer.rs）
         // 而 DDL 可空，省略该列的种下行按模型读出即 SeaORM 类型错；补真实白名单值（唯一词表模块）。
         format!(
             "INSERT INTO customers (id, customer_code, customer_name, customer_type) VALUES ($1, $2, $3, '{}')",
@@ -420,7 +420,7 @@ fn strip_html_comments(src: &str) -> String {
 #[test]
 fn source_scan_dto_customer_name_field() {
     // 锚点与 derive 区定位都在剥注释文本上进行（防注释里的同名符号骗走窗起点）
-    let src = code_only(include_str!("../src/models/custom_order_response_dto.rs"));
+    let src = code_only(include_str!("../models/src/custom_order_response_dto.rs"));
     let struct_pos = src
         .find("pub struct AfterSalesInfo")
         .expect("AfterSalesInfo 锚点丢失");

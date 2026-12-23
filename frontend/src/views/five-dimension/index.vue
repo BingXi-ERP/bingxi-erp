@@ -47,7 +47,7 @@ const searchForm = ref({
   grade: '',
 });
 
-// 批次 273：接入 useTableApi，消除手写 tableData/total/loading/pagination/loadData 重复
+// ：接入 useTableApi，消除手写 tableData/total/loading/pagination/loadData 重复
 // 修复 0-based 分页 bug：原 page-1 传 0 被后端 max(1) 修正为 1，page=2 时传 1 offset=0，分页错乱
 // useTableApi 使用 1-based 分页，与后端 page.unwrap_or(1).max(1) + (page-1)*page_size 一致
 const {
@@ -112,7 +112,7 @@ const searchTypeOptions = [
   { label: t('fiveDimension.index.searchTypeGrade'), value: 'grade' },
 ];
 
-// 批次 273：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 // useTableApi 自动 watch page/pageSize 变化触发重载，无需手动 loadData
 const syncQueryParams = () => {
   setQueryParam(
@@ -154,7 +154,7 @@ const handlePageSizeChange = (s: number) => {
 
 const openViewDialog = async (item: FiveDimensionStatsResponse) => {
   try {
-    // v11 批次 179 P2-1 修复：res: any 改为具体类型
+    //   P2-1 修复：res: any 改为具体类型
     const res = (await getStatsByFiveDimensionId(item.five_dimension_id)) as {
       data?: FiveDimensionStatsResponse;
     };
@@ -172,7 +172,7 @@ const handleParse = async () => {
     return;
   }
   try {
-    // v11 批次 179 P2-1 修复：res: any 改为具体类型
+    //   P2-1 修复：res: any 改为具体类型
     const res = (await parseFiveDimensionId(parseInput.value)) as {
       data?: { success?: boolean; dimension?: FiveDimensionItem; error?: string };
     };
@@ -195,7 +195,7 @@ const handleQuickSearch = async () => {
     return;
   }
   try {
-    // v11 批次 179 P2-1 修复：res: any 改为具体类型
+    //   P2-1 修复：res: any 改为具体类型
     const res = (await searchFiveDimension({
       keyword: searchKeyword.value,
       search_type: searchType.value,
@@ -216,7 +216,7 @@ const selectFromSearch = (item: FiveDimensionItem) => {
   handleSearch();
 };
 
-// 批次 273：useTableApi 构造时自动初始加载，无需 setup 顶层调用 loadData
+// ：useTableApi 构造时自动初始加载，无需 setup 顶层调用 loadData
 </script>
 
 <template>

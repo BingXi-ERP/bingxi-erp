@@ -1,6 +1,6 @@
 //! 染化料分类 Service impl 子模块（chemical_ops/category）
 //!
-//! 批次 490 D10-3a 拆分：从原 `chemical_service.rs` L738-909 迁移。
+//!  D10-3a 拆分：从原 `chemical_service.rs` L738-909 迁移。
 //! 包含 ChemicalCategoryService 的 6 个方法：
 //! - create / update / delete（CRUD）
 //! - get_by_id / list / get_tree（查询）

@@ -106,7 +106,7 @@ export function useArChart() {
           type: 'bar',
           data: buckets.map((b: AgingBucket) => Number(b.amount)),
           itemStyle: {
-            // v11 批次 182 P2-1 修复：(params: any) 改为 echarts 的回调参数类型
+            //   P2-1 修复：(params: any) 改为 echarts 的回调参数类型
             color: (params: { dataIndex: number }) => {
               return AGING_COLORS[params.dataIndex] || 'var(--bx-color-primary)';
             },

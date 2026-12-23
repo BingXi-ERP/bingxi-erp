@@ -10,7 +10,7 @@ export interface ProductionOrder {
   order_no: string;
   sales_order_id?: number;
   product_id: number;
-  // 名称列：ProductionOrderResponse（handlers/production_order_handler.rs:93）只有 product_id、
+  // 名称列：ProductionOrderResponse（handlers/production_order_handler.rs）只有 product_id、
   // 无 product_name，需后端按 §5 范式 LEFT JOIN product.product_name 输出为 product_name。
   product_name: string | null;
   planned_quantity: string;
@@ -81,7 +81,7 @@ export function getProductionOrder(id: number): Promise<ApiResponse<ProductionOr
 }
 
 /**
- * 创建生产订单载荷 —— 与后端 CreateProductionOrderPayload（handlers/production_order_handler.rs:40，
+ * 创建生产订单载荷 —— 与后端 CreateProductionOrderPayload（handlers/production_order_handler.rs，
  * 字段集 sales_order_id/product_id/planned_quantity/planned_start_date/planned_end_date/priority/
  * work_center_id/remarks）对齐，独立于出参类型 ProductionOrder 声明：出参 planned_quantity 是
  * Decimal 序列化字符串、入参是 Decimal（rust_decimal 反序列化同时接受 JSON number，见
@@ -110,7 +110,7 @@ export function createProductionOrder(
 // 更新生产订单载荷 —— 逐字段对齐后端 UpdateProductionOrderPayload
 // （handlers/production_order_handler.rs，三态语义 RFC 7386 JSON Merge Patch）：
 // 键缺席=保持原值、显式 null=清空为 NULL（仅后端 DB 可空列，见下 | null 声明）、有值=覆盖。
-// NOT NULL 列（planned_quantity/priority，backend/migration/src/domain/business/m0007_add_mrp_production_bom.rs:78/84）
+// NOT NULL 列（planned_quantity/priority，backend/migration/src/domain/business/m0007_add_mrp_production_bom.rs/84）
 // 不声明 null：清空必被后端 business_displayable 拒绝，前端禁送。
 export interface UpdateProductionOrderPayload {
   planned_quantity?: number;
@@ -171,7 +171,7 @@ export function reportProductionProgress(
 }
 
 // 获取生产订单操作日志：后端返回 {order_id, logs, total}，logs 为 audit_logs 记录
-// （字段与 backend/src/models/audit_log.rs::Model 对齐；旧的 operator/remark 是前端臆造字段）
+// （字段与 backend/models/src/audit_log.rs::Model 对齐；旧的 operator/remark 是前端臆造字段）
 export interface ProductionOrderAuditLog {
   id: number;
   username: string | null;

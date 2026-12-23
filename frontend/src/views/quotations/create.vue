@@ -273,7 +273,7 @@ function defaultValidUntil(): string {
 
 /** 表单数据（编辑态：金额/数量/税率为 number 与 NumericInput 双向绑定；提交前 quotationToWire 转后端 DecimalWire string） */
 const form = reactive<QuotationEditForm>({
-  // v11 批次 163 P2-1 修复：undefined as any 改为类型断言
+  //   P2-1 修复：undefined as any 改为类型断言
   customer_id: undefined as unknown as number,
   sales_user_id: 0,
   quotation_date: todayStr(),
@@ -325,7 +325,7 @@ const rules: FormRules = {
   ],
   items: [
     {
-      // v11 批次 163 P2-1 修复：validator 参数类型化（FormItemRule validator 签名）
+      //   P2-1 修复：validator 参数类型化（FormItemRule validator 签名）
       validator: (_rule: unknown, value: QuotationItemEditForm[], cb: (error?: Error) => void) => {
         if (!value || value.length === 0) {
           cb(new Error(t('quotations.create.validateItemsRequired')));
@@ -558,7 +558,7 @@ async function handleSaveDraft() {
       const id = Number(props.quotationId || route.params.id);
       const res = await updateQuotation(id, payload);
       ElMessage.success(t('quotations.create.draftUpdated'));
-      // v11 批次 163 P2-1 修复：res.data as any 改为 QuotationResponseDto
+      //   P2-1 修复：res.data as any 改为 QuotationResponseDto
       router.push(`/quotations/${res.data?.id ?? id}`);
     } else {
       const res = await createQuotation(payload);
@@ -566,7 +566,7 @@ async function handleSaveDraft() {
       router.push(`/quotations/${res.data?.id ?? ''}`);
     }
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (e instanceof Error ? e.message : String(e)) || t('quotations.create.saveFailed')
     );
@@ -592,7 +592,7 @@ async function handleSubmit() {
     if (isEdit.value) {
       const id = Number(props.quotationId || route.params.id);
       const res = await updateQuotation(id, payload);
-      // v11 批次 163 P2-1 修复：res.data as any 改为 QuotationResponseDto
+      //   P2-1 修复：res.data as any 改为 QuotationResponseDto
       quotationId = res.data?.id ?? id;
     } else {
       const res = await createQuotation(payload);
@@ -602,7 +602,7 @@ async function handleSubmit() {
     ElMessage.success(t('quotations.create.submitSuccess'));
     router.push(`/quotations/${quotationId}`);
   } catch (e: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (e instanceof Error ? e.message : String(e)) || t('quotations.create.submitFailed')
     );

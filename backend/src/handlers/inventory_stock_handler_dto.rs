@@ -57,7 +57,7 @@ pub struct StockResponse {
     pub quantity_available: Decimal,
     pub quantity_reserved: Decimal,
     pub reorder_point: Decimal,
-    /// 库存上限（v11 批次 144 P1-4：新增，支持 OverStock 告警阈值展示）
+    /// 库存上限（  P1-4：新增，支持 OverStock 告警阈值展示）
     pub max_stock_point: Decimal,
     pub bin_location: Option<String>,
     // ===== 库位事实（录入面 POST /inventory/stock/fabric 提交 shelf_no 与 layer_no）=====

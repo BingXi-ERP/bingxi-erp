@@ -1,7 +1,7 @@
 <!--
   SalesPriceTable.vue - 销售价格列表表格
-  拆分自 sales-price/index.vue（P14 批 2 I-3 第 3 批）
-  批次 284：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
+  拆分自 sales-price/index.vue（P14 批 2 I-3 ）
+  ：接入 useTableApi 模式（page/pageSize props + v-model 绑定分页）
 -->
 <template>
   <el-card shadow="hover" class="table-card">
@@ -202,7 +202,7 @@
           <el-button type="primary" link size="small" @click="emit('view', row as SalesPriceRow)">{{
             t('salesPrice.table.buttonView')
           }}</el-button>
-          <!-- P2-17 修复（批次 86 v2 复审）：编辑按钮补齐 v-permission -->
+          <!-- P2-17 修复（ v2 复审）：编辑按钮补齐 v-permission -->
           <el-button
             v-if="row.status === 'pending'"
             v-permission="PERMISSIONS.SALES_PRICE_UPDATE"
@@ -254,7 +254,7 @@ import {
   getStatusLabel,
   getPriceTypeLabel,
 } from '../composables/spFmts';
-// Batch 462 P0-S24：引入权限码常量，与后端 sales-prices 资源对齐
+//  ：引入权限码常量，与后端 sales-prices 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -262,7 +262,7 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 /**
- * 销售价格列表表格组件（批次 284：page/pageSize props + v-model 绑定分页）
+ * 销售价格列表表格组件（：page/pageSize props + v-model 绑定分页）
  */
 defineProps<{
   // 列表数据（后端 list_prices 富化行 SalesPriceView ⇒ SalesPriceRow）

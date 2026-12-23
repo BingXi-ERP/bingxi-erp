@@ -12,7 +12,7 @@ fn main() {
     });
 
     let salt = SaltString::generate(&mut OsRng);
-    // L-13 修复（批次 376 v13 复审）：消除 expect 调用，改为 unwrap_or_else + 兜底参数
+    // L-13 修复（  复审）：消除 expect 调用，改为 unwrap_or_else + 兜底参数
     // Params::new(m=65536, t=3, p=4) 为静态合法值，理论永远成功
     let params = argon2::Params::new(65536, 3, 4, None).unwrap_or_else(|e| {
         eprintln!(

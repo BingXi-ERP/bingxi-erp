@@ -2,7 +2,7 @@
 //!
 //! 锁定的根因(与已修的 sales 聚合范式同源):
 //! - 写入方权威词表 `crate::models::status::sales::sales_order` 各状态均为**小写**
-//!   (DRAFT="draft"、CANCELLED="cancelled",见 models/status/sales.rs:16/28)。
+//!   (DRAFT="draft"、CANCELLED="cancelled",见 models/status/sales.rs/28)。
 //! - 修复前 profit.rs(profit_analysis/fetch_current_kpi/yoy×2/mom×2 共 6 处)与
 //!   olap.rs(execute_pivot_query 1 处)裸 SQL 用**大写**字面量
 //!   `NOT IN ('CANCELLED', 'DRAFT')` 排除。Postgres 字符串比较大小写敏感
@@ -22,7 +22,7 @@
 //!
 //! 缓存纪律说明:本测试直连真库 PostgreSQL(路线一:`test_common::setup_test_db()`，
 //! 已迁移库)、经真实谓词聚合,不经 BI service 的 5min TTL
-//! 内存缓存(bi_analysis_service.rs:32-48),不受陈旧缓存影响,参数键无需互异避让。
+//! 内存缓存(bi_analysis_service.rs),不受陈旧缓存影响,参数键无需互异避让。
 //!
 //! 真库口径说明:生产列为 DECIMAL/NUMERIC,聚合出参在 SELECT 侧显式
 //! `::float8` 后按 f64 解码(与旧 sqlite REAL 通道等价的精确二进制小数,

@@ -29,7 +29,7 @@ use crate::services::product_service::{
 use crate::utils::error::AppError;
 use crate::utils::messages::err_msg;
 use crate::utils::number_generator::DocumentNumberGenerator;
-// P0-D03（Batch 488）：Redis 分布式缓存接入（get_product 读穿透 + 写失效）
+// P0-D03（）：Redis 分布式缓存接入（get_product 读穿透 + 写失效）
 // V15 P2 B07-P2-6：使用差异化 TTL（PRODUCT_CACHE_TTL_SECS=600s，产品目录低波动率）
 use crate::utils::redis_cache::{
     PRODUCT_CACHE_TTL_SECS, cache_key, redis_cache_del, redis_cache_get_json, redis_cache_set_json,
@@ -158,7 +158,7 @@ impl ProductService {
         Ok(product)
     }
 
-    /// 创建产品（面料行业版）（批次 339 v10 复审 P3 修复：签名从 19 参数改为单一参数对象 `CreateProductArgs`，；消除 `clippy::too_many_arguments` 警告。）
+    /// 创建产品（面料行业版）（  复审 P3 修复：签名从 19 参数改为单一参数对象 `CreateProductArgs`，；消除 `clippy::too_many_arguments` 警告。）
     /// 判据三连、ActiveModel 构造与类别外键预校验各自独立成函数，
     /// 与通用数据导入中心产品腿（import_export_ops::import::import_product_row）共用同一组，
     /// 单条 HTTP 建品 两路文件导入与批量四条路径都撞同一份判据，任一路径无法绕过。
@@ -357,7 +357,7 @@ impl ProductService {
         }
 
         // P0 8-3 修复：delete 操作补审计日志
-        // 批次 94 P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
+        //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         let delete_result =
             crate::services::audit_log_service::AuditLogService::delete_with_audit::<
                 ProductEntity,
@@ -378,7 +378,7 @@ impl ProductService {
         // P0-D03：失效产品缓存（产品已删除）
         redis_cache_del(&cache_key("product", id)).await;
 
-        // 批次 125 v8 复审 P1 修复：PG 事务提交后删除 ES 文档（最终一致性）
+        //  v8 复审 P1 修复：PG 事务提交后删除 ES 文档（最终一致性）
         // 产品是硬删除，ES 文档也需删除
         if let Err(e) = self.search_syncer.delete_product(id).await {
             tracing::warn!(

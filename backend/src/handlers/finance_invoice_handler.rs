@@ -35,7 +35,7 @@ pub struct InvoiceListResponse {
     pub total: u64,
 }
 
-/// 创建发票请求 DTO 用于强类型校验 create_finance_invoice 的入参， 替代原先无类型校验的 serde_json::Value。；P1-5 修复（批次 81 v1 复审）：金额字段 f64 → Decimal
+/// 创建发票请求 DTO 用于强类型校验 create_finance_invoice 的入参， 替代原先无类型校验的 serde_json::Value。；P1-5 修复（ v1 复审）：金额字段 f64 → Decimal
 /// 消除浮点精度漂移风险。 validator crate 的 range 在 Decimal 上不支持，改用自定义 does_not_contain 校验， 非负校验在 handler 中通过 is_sign_negative 显式执行。
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize, Validate)]
@@ -67,7 +67,7 @@ pub async fn list_finance_invoices(
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<InvoiceListResponse>>, AppError> {
     let service = FinanceInvoiceService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文
+    // V15 ：提取行级数据权限上下文
     let data_scope_ctx = auth.to_data_scope_context();
 
     let invoices = service.list_invoices(Some(&data_scope_ctx)).await?;
@@ -107,7 +107,7 @@ pub async fn get_finance_invoice(
     Path(id): Path<i32>,
 ) -> Result<Json<ApiResponse<InvoiceResponse>>, AppError> {
     let service = FinanceInvoiceService::new(state.db.clone());
-    // V15 P0-S01：提取行级数据权限上下文（IDOR 防护）
+    // V15 ：提取行级数据权限上下文（IDOR 防护）
     let data_scope_ctx = auth.to_data_scope_context();
 
     match service.get_invoice(id, Some(&data_scope_ctx)).await {
@@ -138,7 +138,7 @@ pub async fn create_finance_invoice(
     // 强类型校验：替代原先无校验的 serde_json::Value
     payload.validate().map_err(AppError::from)?;
 
-    // P1-5 修复（批次 81 v1 复审）：金额非负校验 + round_dp(2) 精度归一化
+    // P1-5 修复（ v1 复审）：金额非负校验 + round_dp(2) 精度归一化
     // Decimal 不支持 validator::range，因此非负校验在 handler 内显式执行
     if payload.amount.is_sign_negative()
         || payload.tax_amount.is_sign_negative()
@@ -189,7 +189,7 @@ pub async fn update_finance_invoice(
 
     let service = FinanceInvoiceService::new(state.db.clone());
 
-    // V15 P0-S02：IDOR 防护——更新前先校验资源归属（复用 P0-S01 的 get_invoice + data_scope_ctx）
+    // V15 ：IDOR 防护——更新前先校验资源归属（复用  的 get_invoice + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     let _ = service.get_invoice(id, Some(&data_scope_ctx)).await?;
 
@@ -226,11 +226,11 @@ pub async fn delete_finance_invoice(
 ) -> Result<Json<ApiResponse<()>>, AppError> {
     let service = FinanceInvoiceService::new(state.db.clone());
 
-    // V15 P0-S02：IDOR 防护——删除前先校验资源归属（复用 P0-S01 的 get_invoice + data_scope_ctx）
+    // V15 ：IDOR 防护——删除前先校验资源归属（复用  的 get_invoice + data_scope_ctx）
     let data_scope_ctx = auth.to_data_scope_context();
     let _ = service.get_invoice(id, Some(&data_scope_ctx)).await?;
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     service.delete_invoice(id, auth.user_id).await?;
 
     Ok(Json(ApiResponse::success(())))
@@ -243,7 +243,7 @@ pub async fn approve_finance_invoice(
 ) -> Result<Json<ApiResponse<InvoiceResponse>>, AppError> {
     let service = FinanceInvoiceService::new(state.db.clone());
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     match service.approve_invoice(id, auth.user_id).await {
         Ok(Some(invoice)) => Ok(Json(ApiResponse::success(InvoiceResponse {
             id: invoice.id,
@@ -272,7 +272,7 @@ pub async fn verify_invoice(
 ) -> Result<Json<ApiResponse<InvoiceResponse>>, AppError> {
     let service = FinanceInvoiceService::new(state.db.clone());
 
-    // 批次 94 P2-10：注入真实操作人 user_id 用于审计日志
+    //  P2-10：注入真实操作人 user_id 用于审计日志
     match service.verify_invoice(id, auth.user_id).await {
         Ok(Some(invoice)) => Ok(Json(ApiResponse::success(InvoiceResponse {
             id: invoice.id,

@@ -24,7 +24,7 @@ import {
   createStockAdjustment,
   STOCK_ALERT_PAGE_SIZE,
 } from '@/api/inventory';
-// P2-18 修复（批次 86 v2 复审）：清理 6 处 as any，改为显式类型断言
+// P2-18 修复（ v2 复审）：清理 6 处 as any，改为显式类型断言
 import type { ApiResponse } from '@/types/api';
 import type { InventoryStock, StockAlert, Paginated } from '@/api/inventory';
 // V15 P2 B06-P2-3 修复（规则 6）：内联 mock 数据抽取到 fixtures 工厂函数

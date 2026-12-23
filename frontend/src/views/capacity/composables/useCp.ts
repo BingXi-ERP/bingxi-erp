@@ -1,7 +1,7 @@
 // capacity 主业务 composable
-// 拆分自 capacity/index.vue（P14 批 2 I-3 第 6 批）
+// 拆分自 capacity/index.vue（P14 批 2 I-3 ）
 // 业务领域：产能管理（summary/trend/workCenters/bottlenecks + 分页 + 过滤）
-// 批次 288：workCenters 接入 useTableApi，移除手写分页逻辑
+// ：workCenters 接入 useTableApi，移除手写分页逻辑
 import { reactive, ref, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';

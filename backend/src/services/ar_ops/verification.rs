@@ -4,7 +4,7 @@
 //! 业务方法实现迁移至 `ar_ops/verification_ops/` 子模块（query / auto / manual）。
 //! 本文件保留为门面，仅含模块文档说明。
 //!
-//! 原始迁移历史：批次 488 D10-1 从原 `ar_service.rs` L753-1778 迁移至本模块。
+//! 原始迁移历史： D10-1 从原 `ar_service.rs` L753-1778 迁移至本模块。
 //!
 //! 核销管理 23 个方法分布：
 //! - 查询类（4，公开 API）：list_verifications / get_verification /

@@ -7,7 +7,7 @@
 //    /production/quality-inspection/records/{id}、/production/dye-batches、
 //    /production/dye-batch-reworks（含 {id}/approve、{id}/start、{id}/complete）；
 //    前端 baseURL=/api/v1/erp，调用只写其后部分。
-//  · 出参键名 = backend/src/models/{outsourcing_order,outsourcing_receipt,outsourcing_voucher,
+//  · 出参键名 = backend/models/src/{outsourcing_order,outsourcing_receipt,outsourcing_voucher,
 //    quality_inspection_record,dye_batch_rework}.rs 字段名（snake_case）；
 //    列表是 PaginatedResponse{items,total,page,page_size}，查询键 page/page_size。
 //  · 状态词表逐字符照写入方（大小写混用是故意的，不做规范化）：
@@ -19,7 +19,7 @@
 //    （loss 即「非正常损耗单独追责」腿）；quality_inspection_result 是中文 待检/合格/不合格
 //    （禁止英文化）；quality_inspection_type 含 outsourcing_receipt；dye_batch_rework_status
 //    draft/approved/in_progress/completed/cancelled；dye_batch_rework_type 含 color_difference。
-//    以上词表唯一事实来源：backend/src/models/status/{wage_energy_chemical_business,quality_dyeing}.rs。
+//    以上词表唯一事实来源：backend/models/src/status/{wage_energy_chemical_business,quality_dyeing}.rs。
 //  · 派生值一律只认后端出参，不在用例里重算再与自己比对：收回确认落 loss_quantity/loss_rate/
 //    loss_type/is_loss_normal/abnormal_loss_amount/total_cost/unit_cost 并回写订单
 //    （services/outsourcing_ops/{receipt,order}.rs）；不合格回仓自动建质检记录并把合格量记 0、

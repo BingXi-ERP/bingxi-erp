@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::models::{customer, inventory_stock, product, sales_order, warehouse};
-// 库存台账状态取本列自己的中文主数据值（正常/报废/已删除）。批次 209 曾把
+// 库存台账状态取本列自己的中文主数据值（正常/报废/已删除）。 曾把
 // 硬编码 "active" 换成 `master_data::ACTIVE`——那是另一张表的状态域，按它过滤
 // `inventory_stocks.stock_status` 恒零命中，仪表盘的库存四张卡因此长期显示 0。
 use crate::models::status::master_data;
@@ -22,7 +22,7 @@ use crate::utils::date_utils::today_start_utc;
 use crate::utils::data_scope::{DataScopeContext, apply_department_scope, build_data_scope_sql};
 use crate::utils::error::AppError;
 
-// ==================== 批次 134 v9 P1 修复：销售统计 raw SQL 中间结构 ====================
+// ====================  v9 P1 修复：销售统计 raw SQL 中间结构 ====================
 // 原 by_customer/by_product/by_salesperson 为 vec![] 占位，现使用 raw SQL 真实聚合。
 
 #[derive(Debug, FromQueryResult)]
@@ -32,7 +32,7 @@ struct SalesByDimensionRow {
     order_count: Option<i64>,
 }
 
-// ==================== 批次 135 v9 P1 修复：库存统计 raw SQL 中间结构 ====================
+// ====================  v9 P1 修复：库存统计 raw SQL 中间结构 ====================
 // 原 by_category/aging_analysis 为 vec![] 占位，turnover_rate 为 "0.0" 硬编码，现真实聚合。
 
 #[derive(Debug, FromQueryResult)]
@@ -417,7 +417,7 @@ impl DashboardService {
             .clone()
             .select_only()
             // order_date 列为 TIMESTAMPTZ，直接解码 NaiveDate 类型不匹配
-            // （run 34067844812 shard-12：mismatched types NaiveDate vs TIMESTAMPTZ），
+            // （7844812 shard-12：mismatched types NaiveDate vs TIMESTAMPTZ），
             // 用 PG cast ::date 转为日期后按日分组
             .expr_as(
                 Expr::col(sales_order::Column::OrderDate).cast_as(Alias::new("date")),
@@ -504,7 +504,7 @@ impl DashboardService {
     }
 
     /// 按维度（customer/product/salesperson）聚合销售统计
-    /// 批次 134 v9 P1 修复：替代原 vec![] 占位。；通过 raw SQL 关联对应主数据表，按维度字段分组聚合销售额与订单数。；排除 CANCELLED/DRAFT 状态订单。
+    ///  v9 P1 修复：替代原 vec![] 占位。；通过 raw SQL 关联对应主数据表，按维度字段分组聚合销售额与订单数。；排除 CANCELLED/DRAFT 状态订单。
     /// 缺陷 4.3 补全：raw SQL 与 BI 分维同源，注入角色数据范围片段（sales_orders 别名 s）。
     /// 占位符顺序严格对齐参数顺序，避免 $N 撞号：$1/$2=排除门 → $3..=数据范围（可能 0 或 1 个）
     /// → 其后顺延=日期过滤。self 用绑定 created_by；dept 有可见部门时按 department_id =
@@ -640,7 +640,7 @@ impl DashboardService {
             .collect()
     }
 
-    /// 获取库存统计数据（批次 135 v9 P1 修复：原 turnover_rate/by_category/aging_analysis 为硬编码占位，；现真实聚合查询。）
+    /// 获取库存统计数据（ v9 P1 修复：原 turnover_rate/by_category/aging_analysis 为硬编码占位，；现真实聚合查询。）
     pub async fn get_inventory_statistics(
         &self,
         _start_date: Option<DateTime<Utc>>,
@@ -728,7 +728,7 @@ impl DashboardService {
         let warehouse_map: HashMap<i32, warehouse::Model> =
             warehouses.into_iter().map(|w| (w.id, w)).collect();
 
-        // 批次 135：按仓库分组查询库存价值（quantity_meters * cost_price）
+        // ：按仓库分组查询库存价值（quantity_meters * cost_price）
         // 库存门绑定中文词表常量 inventory_stock_status::NORMAL（$1）：本列权威取值为
         // 正常/报废/已删除，PG 比较区分大小写且中英不同，旧英文小写裸字面量恒零命中。
         let warehouse_value_stmt = Statement::from_sql_and_values(
@@ -771,7 +771,7 @@ impl DashboardService {
         Ok(warehouse_stats)
     }
 
-    /// 按品类分组聚合库存（批次 135 v9 P1 修复）（raw SQL 关联 products + product_categories 表，按品类名分组聚合数量与价值。）
+    /// 按品类分组聚合库存（ v9 P1 修复）（raw SQL 关联 products + product_categories 表，按品类名分组聚合数量与价值。）
     async fn query_inventory_by_category(&self) -> Result<Vec<InventoryByCategory>, AppError> {
         // 库存门绑定中文词表常量 inventory_stock_status::NORMAL（$1），禁止裸英文/中文字面量
         let stmt = Statement::from_sql_and_values(
@@ -807,7 +807,7 @@ impl DashboardService {
         Ok(results)
     }
 
-    /// 库存账龄分析（批次 135 v9 P1 修复）
+    /// 库存账龄分析（ v9 P1 修复）
     /// 按 last_movement_date（NULL 时回退 created_at）计算账龄区间：0-30天；31-60天；61-90天；90天以上；返回每个区间的数量与百分比。
     async fn query_inventory_aging(&self) -> Result<Vec<AgingData>, AppError> {
         // 库存门绑定中文词表常量 inventory_stock_status::NORMAL（$1），禁止裸英文/中文字面量
@@ -874,7 +874,7 @@ impl DashboardService {
         Ok(results)
     }
 
-    /// 计算库存周转率（批次 135 v9 P1 修复）
+    /// 计算库存周转率（ v9 P1 修复）
     /// 周转率 = 销售数量 / 库存数量（无量纲）；销售数量：SUM(sales_order_items.quantity) WHERE 订单状态非 CANCELLED/DRAFT；库存数量：SUM(inventory_stocks.quantity_meters) WHERE stock_status = 中文词表 inventory_stock_status::NORMAL（正常）；返回保留 4 位小数的字符串。
     async fn query_turnover_rate(&self) -> Result<String, AppError> {
         // 排除门取值绑定写入方权威词表（小写）：$1=cancelled、$2=draft；

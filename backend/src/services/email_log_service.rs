@@ -13,7 +13,7 @@ use std::sync::Arc;
 use sea_orm::DatabaseConnection;
 
 use crate::models::email_log::{ActiveModel, Entity as EmailLogEntity, Model as EmailLogModel};
-// 批次 236 v13 P1-1：邮件日志状态常量接入（规则 0）
+//   P1-1：邮件日志状态常量接入（规则 0）
 use crate::models::status::email_log;
 use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
@@ -233,7 +233,7 @@ impl EmailLogService {
             );
         }
 
-        // 批次 256 修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
+        //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = select
             .order_by_desc(crate::models::email_log::Column::CreatedAt)
             .paginate(&*self.db, page_size);

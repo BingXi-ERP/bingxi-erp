@@ -29,7 +29,7 @@ pub async fn list_transactions(
     Query(params): Query<ListTransactionParams>,
 ) -> Result<Json<ApiResponse<PaginatedResponse<TransactionResponse>>>, AppError> {
     // 页码采用 1-based 约定，由 paginate_with_total 内部转换为 0-based
-    let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = params.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
 
     let (transactions, total) = list_transactions_in_scope(
@@ -131,7 +131,7 @@ pub async fn get_inventory_summary(
 > {
     let service = InventoryStockService::new(state.db.clone());
 
-    let page = params.page.unwrap_or(1).clamp(1, 1000); // 批次 95 P3-3~8：分页 clamp 防 DoS
+    let page = params.page.unwrap_or(1).clamp(1, 1000); //  P3-3~8：分页 clamp 防 DoS
     let page_size = params.page_size.unwrap_or(20).clamp(1, 100);
 
     let (summary_items, total) = service
@@ -182,9 +182,9 @@ pub async fn get_stock_by_product(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = InventoryStockService::new(state.db.clone());
 
-    // v11 批次 36 修复：page_size clamp 防止 DoS（PageRequest 自带 limit 方法但此处未调用，直接透传原始值）
+    //   修复：page_size clamp 防止 DoS（PageRequest 自带 limit 方法但此处未调用，直接透传原始值）
     let page_size = query.page_size.clamp(1, 100);
-    // 批次 98 P2-A 修复（v5 复审）：page clamp 防 DoS
+    //  P2-A 修复（v5 复审）：page clamp 防 DoS
     let page = query.page.clamp(1, 1000);
     // service 已返回 AppError（DbErr 经 From<DbErr> 按约束名归 DATABASE_ERROR 族），
     // 直接 `?` 透传保留真实 status/code；此前 map_err(internal) 重包会把 4xx/分类错误

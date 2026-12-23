@@ -1,7 +1,7 @@
 //! 契约测试：CRM 公海列表行级 scope + phone/email 掩码锁
 //!
 //! 根因（修复前实证）：crm_pool_handler.rs 的 list_pool 调
-//! `service.list_leads(query, None)` —— services/crm/lead.rs:143-151 中
+//! `service.list_leads(query, None)` —— services/crm/lead.rs 中
 //! 行级数据权限过滤 `apply_department_scope_with_pool` 仅在
 //! `data_scope = Some(ctx)` 时应用，传 None 即整体跳过行级过滤（跨行泄露）；
 //! 且出参构造对 mobile_phone/email 原样直通，无 crm_handler::list_leads
@@ -16,7 +16,7 @@
 //!    mask_phone 形态（前 3 后 4、不含原文中段数字）、email 为 mask_email 形态；
 //! 2. 行级 scope 生效：B（user 60，self）看不到 A（owner 50）的公海/私海线索
 //!    （修复前 None 绕过行级过滤，A 的公海线索对 B 可见——本用例修复前必红）；
-//! 3. admin（role_id=1、roles.code='admin'，判定源 admin_checker.rs:87）→
+//! 3. admin（role_id=1、roles.code='admin'，判定源 admin_checker.rs）→
 //!    get_role_data_permission 返回 Ok(Some{allowed:None,hidden:None}) →
 //!    filter_fields_batch 空操作且默认打码分支（role_id != 1）不可达 → 原值契约；
 //! 4. 源码扫描锁（shrink-only 棘轮）：crm_pool_handler.rs 中
@@ -25,7 +25,7 @@
 //! 覆盖边界（已落地，用户 2026-10-02 拍板 ②）：
 //! `apply_department_scope_with_pool`（utils/data_scope.rs）对 crm_lead 采用
 //! `PoolVisibility::Open`——公海行可见性与归属条件相互独立（OR），与 DB 层
-//! RLS USING 的独立公海 OR 支（rls_dept/mod.rs:195-207）同形态。
+//! RLS USING 的独立公海 OR 支（rls_dept/mod.rs）同形态。
 //! 修复前 Dept 分支为 `(self ∪ dept) AND 公海条件`、Self 分支无公海放行，
 //! self 销售在公海列表看不到他人公海线索。用例 1/2 按新语义断言可见集，
 //! 用例 5（原 #[ignore] 记录该边界的目标契约）已取消 ignore 成为常跑回归锁；
@@ -100,7 +100,7 @@ async fn exec(db: &sea_orm::DatabaseConnection, sql: &str) {
 ///   id=1 A（owner 50）的公海线索，携带原始手机号/邮箱/地址；
 ///   id=2 A（owner 50）的私海线索（status='new'）；
 ///   id=3 B（owner 60）的公海线索。
-/// roles 不再插：id=1 code='admin'（is_admin_role 判定源，admin_checker.rs:86-87）
+/// roles 不再插：id=1 code='admin'（is_admin_role 判定源，admin_checker.rs）
 /// 与 id=2 均为迁移种子参照行，不参与清空；每个用例重建同构线索种子即可保证
 /// ADMIN_ROLE_CACHE（按 role_id 进程级缓存）在任何执行顺序下取值一致。
 /// department_id 不手写：迁移触发器 trg_crm_lead_dept 按 owner 的
@@ -320,7 +320,7 @@ fn pool_handler_never_calls_list_leads_without_scope() {
 // 5) 常跑回归锁（原 #[ignore] 目标契约，用户 2026-10-02 拍板 ② 落地）：
 //    Self 分支的公海放行——公海行可见性与归属条件相互独立（OR），
 //    self 销售在公海页能看到他人公海线索，与 RLS USING 的独立公海 OR 支
-//    （rls_dept/mod.rs:195-207）同口径；私海行仍被行级 scope + 状态谓词挡住。
+//    （rls_dept/mod.rs）同口径；私海行仍被行级 scope + 状态谓词挡住。
 // ---------------------------------------------------------------------------
 
 #[tokio::test]

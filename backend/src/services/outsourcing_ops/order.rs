@@ -1,6 +1,6 @@
 //! 委外加工订单 Service impl 子模块（outsourcing_ops/order）
 //!
-//! 批次 489 D10-2b 拆分：从原 `outsourcing_service.rs` L291-963 迁移。
+//!  D10-2b 拆分：从原 `outsourcing_service.rs` L291-963 迁移。
 //! 包含 OutsourcingOrderService 的 12 个方法：
 //! - create / update / delete（CRUD）
 //! - issue_order / record_processing / settle / close_order / cancel（状态机）
@@ -230,7 +230,7 @@ impl OutsourcingOrderService {
             standard_loss_rate: Set(Some(standard_loss_rate)),
             material_cost: Set(req.material_cost),
             // 三费真实入参（CreateOutsourcingOrderRequest，NOT NULL 列
-            // v15/mod.rs:3247-3249）：建单缺省键经 serde(default) 为 0，与原
+            // v15/mod.rs）：建单缺省键经 serde(default) 为 0，与原
             // Set(ZERO) 初始化同值；draft 期亦可经 PUT 补录（update 三态）
             processing_fee: Set(req.processing_fee),
             freight_fee: Set(req.freight_fee),
@@ -274,7 +274,7 @@ impl OutsourcingOrderService {
         let result = active.insert(&*self.db).await.map_err(|e| {
             // 竞态兜底（照 role_permission/chemical_ops「预校验 + 23505 归类」范式）：
             // 上方 order_no 查重通过后、INSERT 落库前，并发请求可能已插入同码未删行。
-            // 本表当前 order_no 仅 NOT NULL 无 DB UNIQUE（v15/mod.rs:3229，待数据库
+            // 本表当前 order_no 仅 NOT NULL 无 DB UNIQUE（v15/mod.rs，待数据库
             // 专家补部分唯一索引）；索引就位后此处将以 23505 显式拒绝——单语句
             // INSERT 原子失败、不留半行，归类必须与预检同口径，禁止拍平 500 吞真因。
             if matches!(e.sql_err(), Some(SqlErr::UniqueConstraintViolation(_))) {
@@ -300,7 +300,7 @@ impl OutsourcingOrderService {
     /// 三态写入（RFC 7386，对齐 department_service::update）：
     /// None=不 Set、Some(None)=Set(None) 置 NULL（仅 DB 可空列）、Some(Some(v))=Set(v) 覆盖；
     /// NOT NULL 列（order_type/supplier_id/issue_date/issue_quantity/issue_unit/material_cost/
-    /// processing_fee/freight_fee/tax_amount，v15 outsourcing_order DDL v15/mod.rs:3227-3262）
+    /// processing_fee/freight_fee/tax_amount，v15 outsourcing_order DDL v15/mod.rs）
     /// 的显式 null 在任何 DB 访问前拒绝（外显不脱敏）。
     pub async fn update(
         &self,
@@ -460,7 +460,7 @@ impl OutsourcingOrderService {
         }
         // 三费：NOT NULL 列（v15 outsourcing_order DDL :3247-3249，Some(None) 已在入口拒绝）
         // ——有值覆盖、缺席保持；加工费/运费参与 total_cost 成本链，税额单独记入
-        // 结算 FEE 凭证的 tax_amount（settle 语义 order.rs:484 注释，本请求补齐后成立）
+        // 结算 FEE 凭证的 tax_amount（settle 语义 order.rs 注释，本请求补齐后成立）
         if let Some(v) = req.processing_fee.flatten() {
             if v < Decimal::ZERO {
                 return Err(AppError::business("加工费不能为负"));
@@ -648,7 +648,7 @@ impl OutsourcingOrderService {
         active.updated_at = Set(crate::utils::date_utils::utc_now_fixed());
         let updated = active.update(&*self.db).await?;
 
-        // V15 Batch04-P1-5：发布委外加工中事件，供生产看板/进度追踪订阅
+        // V15 -P1-5：发布委外加工中事件，供生产看板/进度追踪订阅
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::OutsourcingProcessingRecorded {
                 order_id: updated.id,
@@ -767,7 +767,7 @@ impl OutsourcingOrderService {
 
         txn.commit().await?;
 
-        // V15 Batch04-P1-5：发布委外结算事件，供成本归集/应付账款订阅
+        // V15 -P1-5：发布委外结算事件，供成本归集/应付账款订阅
         let normal_loss = (updated.loss_quantity - updated.abnormal_loss_amount).max(Decimal::ZERO);
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::OutsourcingOrderSettled {
@@ -811,7 +811,7 @@ impl OutsourcingOrderService {
         let updated = active.update(&txn).await?;
         txn.commit().await?;
 
-        // V15 Batch04-P1-5：发布委外完成事件，供库存入库/成本结转订阅
+        // V15 -P1-5：发布委外完成事件，供库存入库/成本结转订阅
         crate::services::event_bus::EVENT_BUS.publish(
             crate::services::event_bus::BusinessEvent::OutsourcingOrderCompleted {
                 order_id: updated.id,

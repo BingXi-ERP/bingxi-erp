@@ -143,7 +143,7 @@ export interface ReportExportRequest {
 }
 
 /**
- * 导出响应（唯一真相：export_handler json! 构造，report_enhanced_handler.rs:488-495）。
+ * 导出响应（唯一真相：export_handler json! 构造，report_enhanced_handler.rs）。
  * 后端返回 JSON 信封 + base64 content，并非二进制流——禁止 responseType:'blob'
  * （blob 会把整个 JSON 信封存进"xlsx 文件"，得到损坏文件）。
  */
@@ -164,9 +164,9 @@ export function exportReport(
   return request.post(`/reports/enhanced/templates/${templateId}/export`, data ?? {});
 }
 
-// 增强预览契约：键名/形状逐字对齐后端 json! 构造（report_enhanced_handler.rs:512-518）
+// 增强预览契约：键名/形状逐字对齐后端 json! 构造（report_enhanced_handler.rs）
 // 与其数据源 execute_custom_report 的返回类型 (Vec<String>, Vec<Vec<String>>, u64)
-// （report_template_service.rs:559）——columns 为字符串表头数组，data 为「行=字符串数组」的二维数组，
+// （report_template_service.rs）——columns 为字符串表头数组，data 为「行=字符串数组」的二维数组，
 // 而非此前臆造的 fields/rows 对象形状。
 
 /** 报表预览结果 */

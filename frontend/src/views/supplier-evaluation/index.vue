@@ -558,7 +558,7 @@ const activeTab = ref('records');
 const rankingList = ref<(SupplierScore & { rank: number })[]>([]);
 const supplierList = ref<Supplier[]>([]);
 
-// 批次 268：接入 useTableApi，消除手写 recordPagination + fetchRecords 重复
+// ：接入 useTableApi，消除手写 recordPagination + fetchRecords 重复
 // API 参数用驼峰 pageSize，配置 pageSizeKey: 'pageSize'
 // API 返回 res.data?.items，useTableApi 默认 listKey='list' 兼容
 const {
@@ -616,7 +616,7 @@ const fetchSuppliers = async () => {
 
 const fetchRankings = async () => {
   try {
-    // v11 批次 176 P2-1 修复：res: any 改为直接使用 API 返回类型
+    //   P2-1 修复：res: any 改为直接使用 API 返回类型
     const res = await getSupplierRankings({ limit: 20 });
     if (res.data) {
       rankingList.value = (res.data || []).map((item: SupplierScore, index: number) => ({
@@ -934,14 +934,14 @@ const handleSaveRecord = async () => {
   });
 };
 
-// 批次 268：分页变化（useTableApi 自动 watch 重载，此处无需手动调用）
+// ：分页变化（useTableApi 自动 watch 重载，此处无需手动调用）
 const onRecordPageChange = (_p: number) => {
   // useTableApi watch page 自动触发 refresh
 };
 
 const hasLoaded = createLazyLoader();
 
-// 批次 268：useTableApi 构造时自动初始加载列表，onMounted 仅加载排名 + 供应商下拉
+// ：useTableApi 构造时自动初始加载列表，onMounted 仅加载排名 + 供应商下拉
 onMounted(() => {
   loadIfNot('rankings', fetchRankings, hasLoaded);
   loadIfNot('suppliers', fetchSuppliers, hasLoaded);

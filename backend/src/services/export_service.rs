@@ -1,7 +1,7 @@
 //! 导出服务
 //!
 //! 提供 Excel、Word 格式的导出功能
-//! v11 批次 161 CI2：移除 CSV 导出，规则 3 要求 xlsx 交付
+//!   CI2：移除 CSV 导出，规则 3 要求 xlsx 交付
 //! V15 P1 batch-08 缺陷 8：新增 docx 导出，规则 3 要求合同/发票/报表支持 .docx
 
 use crate::utils::docx_export::{DocxKeyValue, DocxPageLayout, build_docx_with_kv_and_image};

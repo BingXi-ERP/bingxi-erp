@@ -157,12 +157,12 @@ async fn approval_app() -> (Arc<DatabaseConnection>, axum::Router) {
         ..Default::default()
     };
     // `AppState::default()` 的全部子服务绑在 `DatabaseConnection::default()`
-    // （= sea-orm 的 `Disconnected` 变体，`src/container/mod.rs:334`）上，只覆盖 `db`
+    // （= sea-orm 的 `Disconnected` 变体，`src/container/mod.rs`）上，只覆盖 `db`
     // 字段不会把它们搬到真库。本锁的用例 1/2 经真实 handler 成功批准 SO，落库后必走
-    // 站内通知（`src/handlers/sales_order_handler.rs:433` → `notify_order_approved`
+    // 站内通知（`src/handlers/sales_order_handler.rs` → `notify_order_approved`
     // `:437`），通知服务对 `Disconnected` 连接取 backend 直接 panic
-    // （sea-orm-2.0.2 `src/database/db_connection.rs:727`）。生产装配无条件构造该服务
-    // 并与 `state.db` 同池（`src/container/mod.rs:343`），故此处按生产口径把它重建到
+    // （sea-orm-2.0.2 `src/database/db_connection.rs`）。生产装配无条件构造该服务
+    // 并与 `state.db` 同池（`src/container/mod.rs`），故此处按生产口径把它重建到
     // 真库上——禁止用 `None` 绕过真实链路（那会把已装配的通知通道变成不可达分支）。
     state.event_notification_service = Some(Arc::new(EventNotificationService::new(db.clone())));
     async fn inject_auth(

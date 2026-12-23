@@ -25,7 +25,7 @@ pub mod payload_serde {
             customer_id: i32,
             items: Vec<ShippedItem>,
         },
-        // B-P1-4 修复（批次 361 v13 复审）：销售订单状态变更事件
+        // B-P1-4 修复（  复审）：销售订单状态变更事件
         SalesOrderSubmitted {
             order_id: i32,
             customer_id: i32,
@@ -61,7 +61,7 @@ pub mod payload_serde {
             collection_id: i32,
             invoice_id: Option<i32>,
             amount: Decimal,
-            /// P1 1-1 修复（批次 78 v1 复审）：收款操作人 ID
+            /// P1 1-1 修复（ v1 复审）：收款操作人 ID
             user_id: i32,
         },
         PurchaseOrderApproved {
@@ -118,7 +118,7 @@ pub mod payload_serde {
             color_no: String,
             created_by: Option<i32>,
         },
-        // B-P1-3 修复（批次 384 v13 复审）：客户/供应商主数据变更事件
+        // B-P1-3 修复（  复审）：客户/供应商主数据变更事件
         CustomerUpdated {
             customer_id: i32,
             customer_name: String,
@@ -129,7 +129,7 @@ pub mod payload_serde {
             supplier_name: String,
             user_id: i32,
         },
-        // v14 批次 420 修复 T-P1-3：染色完成/质检完成事件
+        //   修复 T-P1-3：染色完成/质检完成事件
         DyeBatchCompleted {
             batch_id: i32,
             batch_no: String,
@@ -145,7 +145,7 @@ pub mod payload_serde {
             result: String,
             inspector_id: Option<i32>,
         },
-        // V15 Batch05-P1-3：面料行业 6 个核心业务事件
+        // V15 -P1-3：面料行业 6 个核心业务事件
         ProcessStepReported {
             step_record_id: i32,
             flow_card_id: i32,
@@ -193,7 +193,7 @@ pub mod payload_serde {
             issued_by: Option<i32>,
             issued_at: chrono::DateTime<chrono::Utc>,
         },
-        // V15 Batch04-P1-3：工资确认/发放事件
+        // V15 -P1-3：工资确认/发放事件
         WageConfirmed {
             wage_record_id: i32,
             record_no: String,
@@ -206,7 +206,7 @@ pub mod payload_serde {
             total_amount: Decimal,
             paid_by: i32,
         },
-        // V15 Batch04-P1-5：委外加工业务事件
+        // V15 -P1-5：委外加工业务事件
         OutsourcingMaterialIssued {
             order_id: i32,
             order_no: String,
@@ -242,7 +242,7 @@ pub mod payload_serde {
             return_quantity: Decimal,
             voucher_no_receipt: Option<String>,
         },
-        // V15 Batch04-P1-6：业务模式切换事件
+        // V15 -P1-6：业务模式切换事件
         BusinessModeChanged {
             mode_id: i32,
             mode_code: String,

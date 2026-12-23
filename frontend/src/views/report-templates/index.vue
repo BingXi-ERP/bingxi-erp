@@ -1,6 +1,6 @@
 <!--
   report-templates/index.vue - 报表中心
-  D05 Batch 3：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
+  D05 ：接入 useI18n，所有硬编码中文迁移到 locales/zh-CN.ts + en-US.ts
 -->
 <template>
   <div class="report-templates-page">
@@ -239,7 +239,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus, Search } from '@element-plus/icons-vue';
 // Wave B-2 修复（B3-1）：引入 DOMPurify 用于净化后端返回的 HTML 模板，防止 XSS
 import DOMPurify from 'dompurify';
-// v14 中风险安全修复（批次 243）：引入 escapeHtml 对单元格值做 HTML 转义，
+//  中风险安全修复（）：引入 escapeHtml 对单元格值做 HTML 转义，
 // 防止后端数据中包含的恶意 HTML/脚本经 v-html 渲染后误导用户（DOMPurify 默认允许 <img>/<a> 等标签）
 import { escapeHtml } from '@/utils/print';
 import { triggerBlobDownload } from '@/utils/export';
@@ -251,7 +251,7 @@ import {
   exportReportTemplate,
   type ReportTemplate,
 } from '@/api/report-templates';
-// 批次 277：接入 useTableApi composable，统一表格分页/加载/查询逻辑
+// ：接入 useTableApi composable，统一表格分页/加载/查询逻辑
 import { useTableApi } from '@/composables/useTableApi';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -264,7 +264,7 @@ const queryParams = reactive({
   status: '',
 });
 
-// 批次 277：接入 useTableApi，消除手写 list/total/listLoading/fetchData 重复
+// ：接入 useTableApi，消除手写 list/total/listLoading/fetchData 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载
 const {
   data: list,
@@ -277,20 +277,20 @@ const {
 } = useTableApi<ReportTemplate>({
   url: '/reports/enhanced/templates',
   onError: (err: unknown) =>
-    // 批次 98 P2-D 修复（v5 复审）：类型守卫提取错误信息
+    //  P2-D 修复（v5 复审）：类型守卫提取错误信息
     ElMessage.error(
       (err instanceof Error ? err.message : String(err)) || t('reportTemplates.message.loadFailed')
     ),
 });
 
-// 批次 277：同步筛选条件到 useTableApi.queryParams 并刷新
+// ：同步筛选条件到 useTableApi.queryParams 并刷新
 const syncQueryParams = () => {
   setQueryParam('keyword', queryParams.keyword || undefined);
   setQueryParam('report_type', queryParams.report_type || undefined);
   setQueryParam('status', queryParams.status || undefined);
 };
 
-// D05 Batch 3：categoryMap 改为函数返回，使 t() 在每次渲染时响应式求值（参照 print-templates/index.vue 的 getModuleLabel）
+// D05 ：categoryMap 改为函数返回，使 t() 在每次渲染时响应式求值（参照 print-templates/index.vue 的 getModuleLabel）
 // report_type 词表为 sales/inventory/finance/production/custom（后端不强制枚举，落库存原值）
 const getCategoryLabel = (reportType: string) => {
   const map: Record<string, string> = {
@@ -406,7 +406,7 @@ const handleSubmit = async () => {
       dialogVisible.value = false;
       fetchData();
     } catch (error: unknown) {
-      // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+      //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
           t('reportTemplates.message.operationFailed')
@@ -428,7 +428,7 @@ const handleDelete = async (row: ReportTemplate) => {
     ElMessage.success(t('reportTemplates.message.deleteSuccess'));
     fetchData();
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -463,7 +463,7 @@ const handlePreview = async (row: ReportTemplate) => {
     // columns 为表头名，data 为行数组（每行是与 columns 等长的字符串数组）
     const { columns, data } = res.data;
     if (columns.length && data.length) {
-      // v14 中风险安全修复（批次 243）：表头与单元格值均经 escapeHtml 转义，
+      //  中风险安全修复（）：表头与单元格值均经 escapeHtml 转义，
       // 防止后端返回的字段名/数据中包含 <img onerror> 等危险标签误导用户
       const headerHtml = columns.map(c => `<th>${escapeHtml(c)}</th>`).join('');
       const bodyHtml = data
@@ -476,7 +476,7 @@ const handlePreview = async (row: ReportTemplate) => {
       previewData.value = '';
     }
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('reportTemplates.message.previewFailed')
@@ -501,7 +501,7 @@ const handleGenerate = async (row: ReportTemplate) => {
     triggerBlobDownload(blob, filename);
     ElMessage.success(t('reportTemplates.message.generateSuccess'));
   } catch (error: unknown) {
-    // 批次 98 P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
+    //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     ElMessage.error(
       (error instanceof Error ? error.message : String(error)) ||
         t('reportTemplates.message.generateFailed')
@@ -509,14 +509,14 @@ const handleGenerate = async (row: ReportTemplate) => {
   }
 };
 
-// 批次 277：搜索/重置（同步筛选条件到 useTableApi 后重置到第一页并刷新）
+// ：搜索/重置（同步筛选条件到 useTableApi 后重置到第一页并刷新）
 const handleSearch = () => {
   syncQueryParams();
   page.value = 1;
   fetchData();
 };
 
-// 批次 277：分页（useTableApi 自动 watch page/pageSize 变化触发重载）
+// ：分页（useTableApi 自动 watch page/pageSize 变化触发重载）
 const handlePageChange = (p: number) => {
   page.value = p;
 };

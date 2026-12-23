@@ -5,7 +5,7 @@
 //   1. 利润表「从已过账凭证按科目前缀聚合」的装配恒等链（service:146-186，
 //      60=收入(贷) 64=成本(借) 6601/6602/6603=费用(借)），并用真实 seed 过账证数据进表（非 vacuous）。
 //   2. 试算平衡表 period 参数 + 自建唯一科目行的期间发生额精确回读
-//      （models/dto/finance_report_dto.rs:64-87；service:472-497 取数=account_subject 列）。
+//      （models/dto/finance_report_dto.rs；service:472-497 取数=account_subject 列）。
 //   3. 总账 /reports/general-ledger/{code} 按自建科目精确命中自建凭证分录
 //      （GeneralLedgerEntry :91-100）。
 //   4. 现金流量表装配恒等 net_change = operating+investing+financing；ending=beginning+net_change
@@ -215,9 +215,9 @@ test.describe('15 财务报表/导出/快照契约链', () => {
       { subjectId: sub.id, debit: 4321, credit: 0, summary: 'E2E15借发生' },
       { subjectId: counter.id, debit: 0, credit: 4321, summary: 'E2E15贷发生' },
     ]);
-    // 试算取数=account_subject 本期列（finance_report_service.rs:485-497），过账同步写入后
+    // 试算取数=account_subject 本期列（finance_report_service.rs），过账同步写入后
     // 仍需按当期刷新保险（refresh-balance API；period=YYYY-MM，
-    // handlers/account_subject_handler.rs:220-232）
+    // handlers/account_subject_handler.rs）
     await apiCall(page, 'POST', `/subjects/${sub.id}/refresh-balance?period=${currentPeriod()}`);
     await apiCall(
       page,
