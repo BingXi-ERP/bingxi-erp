@@ -235,7 +235,17 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
 
-      - name: 安装 Tauri CLI
+      - name: 缓存 Tauri CLI
+        id: tauri-cli-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cargo/bin/cargo-tauri
+          key: cargo-tauri-cli-${{ env.RUST_VERSION }}-v2
+          restore-keys: |
+            cargo-tauri-cli-${{ env.RUST_VERSION }}-
+
+      - name: 安装 Tauri CLI（缓存未命中才编译安装）
+        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version "^2" --locked
 
       - name: 生成应用图标
@@ -388,14 +398,14 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          cargo tauri android build --debug --apk > /tmp/apk-build-1.log 2>&1
+          cargo tauri android build --debug --apk --target x86_64 > /tmp/apk-build-1.log 2>&1
           RC=$?
           set -e
           cat /tmp/apk-build-1.log
           if [ "$RC" -ne 0 ] && grep -qE 'Could not GET|Could not download|Could not resolve|Connection reset|Read timed out|status code 5[0-9][0-9]' /tmp/apk-build-1.log; then
             echo '上游构件拉取中断哨兵命中，原样重跑一次（第二次结果即终局）'
             set +e
-            cargo tauri android build --debug --apk > /tmp/apk-build-2.log 2>&1
+            cargo tauri android build --debug --apk --target x86_64 > /tmp/apk-build-2.log 2>&1
             RC2=$?
             set -e
             cat /tmp/apk-build-2.log
@@ -407,7 +417,7 @@ jobs:
       - name: 严格冒烟·3 校验 APK 清单（包名/launcher/minSdk/权限/明文流量/插件类/体积）
         run: |
           set -euo pipefail
-          APK="$(find mobile-app/src-tauri/gen/android/app/build/outputs/apk -path '*universal/debug/*.apk' | head -1)"
+          APK="$(find mobile-app/src-tauri/gen/android/app/build/outputs/apk -path '*debug/*.apk' | head -1)"
           test -n "$APK" || { echo '未找到 universal debug APK'; exit 1; }
           AAPT="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS}/aapt"
           BADGE="$("$AAPT" dump badging "$APK")"
@@ -440,7 +450,7 @@ jobs:
         # 存哪里 只读判定，不落盘。
         run: |
           set -euo pipefail
-          APK="$(find mobile-app/src-tauri/gen/android/app/build/outputs/apk -path '*universal/debug/*.apk' | head -1)"
+          APK="$(find mobile-app/src-tauri/gen/android/app/build/outputs/apk -path '*debug/*.apk' | head -1)"
           test -n "$APK" || { echo '未找到 universal debug APK'; exit 1; }
           node mobile-app/scripts/assert-apk-icon.mjs --self-test
           node mobile-app/scripts/assert-apk-icon.mjs "$APK" mobile-app/app-icon.png frontend/src/assets/logo.png mobile-app/src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher.png
@@ -449,7 +459,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bingxi-erp-android-debug
-          path: mobile-app/src-tauri/gen/android/app/build/outputs/apk/**/universal/debug/*.apk
+          path: mobile-app/src-tauri/gen/android/app/build/outputs/apk/**/debug/*.apk
           if-no-files-found: error
 
       - name: 构建 release APK（未签名，发布轮必需产物）
@@ -690,7 +700,8 @@ jobs:
         #        find 的结果留在上一个 shell，装包行的 APK 变量展开成空串，adb 直接以
         #        文件名不以 apk 结尾拒收。放本步导出是唯一能跨 step 存住值的正规通道。
         #        本步放在模拟器启动之前，产物问题当场点名，不占用七分钟的开机时间。
-        # 选哪个包 本 job 只下载 bingxi-erp-android-debug，即 universal debug APK，
+        # 选哪个包 本 job 只下载 bingxi-erp-android-debug，即 x86_64 debug APK（模拟器
+        #        唯一运行架构；429MB universal 包 adb install 实测 6.3min，单 ABI 大幅缩短），
         #        装包后的 run-as 与 WebView 首选项断言要求 debuggable，release 签名包不满足；
         #        发布轮的 bingxi-erp-android-release-signed 不由本 job 消费，两个包不共享产物名也不互查。
         #        因此 apk 目录内的 .apk 必须恰好 1 个，多包说明产物被扩大，拒绝猜测装哪个。
