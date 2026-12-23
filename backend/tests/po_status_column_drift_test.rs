@@ -43,7 +43,12 @@ fn read(p: &Path) -> String {
 /// 遗留 `status` 列必须不映射进采购单实体，`order_status` 才是映射列。
 #[test]
 fn po_entity_maps_only_order_status() {
-    let model = read(&src_root().parent().unwrap().join("models/src/purchase_order.rs"));
+    let model = read(
+        &src_root()
+            .parent()
+            .unwrap()
+            .join("models/src/purchase_order.rs"),
+    );
     assert!(
         model.contains("pub order_status: String"),
         "采购单实体必须映射 order_status 列"
