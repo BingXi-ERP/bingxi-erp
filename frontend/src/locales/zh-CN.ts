@@ -1528,6 +1528,16 @@ export default {
     },
   },
   finance: {
+    statusLabels: {
+      active: '启用',
+      inactive: '停用',
+      pending: '待处理',
+      approved: '已批准',
+      draft: '草稿',
+      retired: '已停用',
+      archived: '已归档',
+      rejected: '已驳回',
+    },
     index: {
       tabSubject: '科目管理',
       tabVoucher: '凭证管理',
@@ -12184,6 +12194,7 @@ export default {
       apPaymentRequest: '付款申请',
       crmLead: '销售线索',
       crmOpportunity: '销售机会',
+      biAnalysis: '经营分析',
     },
   },
   notification: {

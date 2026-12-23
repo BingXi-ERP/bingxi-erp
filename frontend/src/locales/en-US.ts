@@ -1539,6 +1539,16 @@ export default {
     },
   },
   finance: {
+    statusLabels: {
+      active: 'Active',
+      inactive: 'Inactive',
+      pending: 'Pending',
+      approved: 'Approved',
+      draft: 'Draft',
+      retired: 'Retired',
+      archived: 'Archived',
+      rejected: 'Rejected',
+    },
     index: {
       tabSubject: 'Subjects',
       tabVoucher: 'Vouchers',
@@ -12266,6 +12276,7 @@ export default {
       apPaymentRequest: 'AP Payment Request',
       crmLead: 'CRM Lead',
       crmOpportunity: 'CRM Opportunity',
+      biAnalysis: 'Business Analysis',
     },
   },
   notification: {
