@@ -398,14 +398,14 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          cargo tauri android build --debug --apk --target x86_64-linux-android > /tmp/apk-build-1.log 2>&1
+          cargo tauri android build --debug --apk --target x86_64 > /tmp/apk-build-1.log 2>&1
           RC=$?
           set -e
           cat /tmp/apk-build-1.log
           if [ "$RC" -ne 0 ] && grep -qE 'Could not GET|Could not download|Could not resolve|Connection reset|Read timed out|status code 5[0-9][0-9]' /tmp/apk-build-1.log; then
             echo '上游构件拉取中断哨兵命中，原样重跑一次（第二次结果即终局）'
             set +e
-            cargo tauri android build --debug --apk --target x86_64-linux-android > /tmp/apk-build-2.log 2>&1
+            cargo tauri android build --debug --apk --target x86_64 > /tmp/apk-build-2.log 2>&1
             RC2=$?
             set -e
             cat /tmp/apk-build-2.log

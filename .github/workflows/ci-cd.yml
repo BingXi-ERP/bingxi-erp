@@ -2870,7 +2870,7 @@ jobs:
       # 7min + 429MB 包 adb install 约 6min，PR 轮跳过省 ~15min）；APK 运行期
       # 验证由发布轮模拟器 E2E 与第三方真机验收承担。false 曾让 android-e2e
       # 整 job 跳过的旧裁定随分级口径修订。
-      run_e2e: ${{ github.event_name != 'pull_request' }}
+      run_e2e: ${{ github.event_name != 'pull_request' && 'true' || 'false' }}
       app_version: ${{ needs.ci-build-rust.outputs.app_version }}
       cargo_version: ${{ needs.ci-build-rust.outputs.cargo_version }}
     secrets:

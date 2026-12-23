@@ -8,7 +8,7 @@
   {
     "audit": "cache-poisoning",
     "site": "android.yml:10",
-    "count": 1,
+    "count": 2,
     "reason": "该审计把\"运行期产出并上传 artifact 的工作流\"整体按 on: 行锚定，不评估具体触发面。android.yml 无 pull_request_target / workflow_run，触发面为 workflow_call（本仓发布轮）、同仓 pull_request（路径限定 mobile-app/**）、指定分支 push 与 android-v* tag、release published；能写缓存的运行本身即有推送权，PR 面只跑 debug 且 BUILD_RELEASE 恒 false。APK 上传是交付物本身，不能删除。"
   }
 ]
