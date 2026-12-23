@@ -2593,20 +2593,6 @@ jobs:
           sed -i "s/^version = \".*\"/version = \"$CARGO_VERSION\"/" mobile-app/src-tauri/Cargo.toml
           echo "对外版本 $VERSION / Cargo 版本 $CARGO_VERSION"
 
-      - name: 更新 Cargo.toml 版本号
-        run: |
-          # Cargo.toml 要求 SemVer 3 段格式，将 YYYY.M.D.HHMM 转为 YYYY.MDHHMM
-          VERSION="${{ steps.version.outputs.version }}"
-          # 分割版本号
-          IFS='.' read -r YEAR MONTH DAY TIME <<< "$VERSION"
-          # 月日转 MD 三位数：$((10#$MONTH * 100 + 10#$DAY)) 强制十进制，
-          # printf 会把 "08"/"09" 当八进制无效数直接炸（同 HOUR=09 场景）。
-          MD=$((10#$MONTH * 100 + 10#$DAY))
-          # TIME 已补零为 HHMM（如 0703），Cargo semver 不接受前导零，必须转十进制再拼
-          CARGO_VERSION="${YEAR}.${MD}.$((10#$TIME))"
-          sed -i "s/^version = \".*\"/version = \"$CARGO_VERSION\"/" backend/Cargo.toml
-          echo "更新后版本: $(grep '^version' backend/Cargo.toml)"
-
       - name: Setup Rust（系统依赖）
         uses: ./.github/actions/setup-rust
         with:
@@ -2619,6 +2605,9 @@ jobs:
         # 任务 #116：注入与 release tag 同格式的四段版本（YYYY.M.D.HHMM）作为权威版本，
         # 供 build.rs 编译期写入 BINGXI_RELEASE_VERSION，使部署实例 current 与 GitHub
         # tag latest 同为四段，跨格式比较假阴性从根上消除（tag / PR / main 三种触发均经此步）。
+        # backend/Cargo.toml 版本保持仓内固定不动：权威版本走 BINGXI_RELEASE_VERSION env，
+        # 每轮 sed 改 Cargo.toml 会使 Cargo.lock 重写、cargo- 缓存 key 漂移并触发
+        # 456 个依赖 crate 全量重编（约 4.4min 无谓开销）。
         env:
           # LTO 链接期峰值内存由 rustc 内 rayon 并行驱动（默认=核数 4）。限 2 线程把
           # 链接峰值降约一半，配合 16GB swap：物理内存扛住、不再 thrashing 丢心跳
