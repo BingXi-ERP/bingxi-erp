@@ -7,7 +7,6 @@
 //!   成品仓（finished）只能存放染色/工艺后的成品
 
 use sea_orm::{ActiveModelTrait, ColumnTrait, ConnectionTrait, QueryFilter, QueryOrder, Set};
-use serde::Deserialize;
 
 use crate::models::inventory_piece;
 use crate::models::status::purchase_inventory::inventory_piece as piece_status;

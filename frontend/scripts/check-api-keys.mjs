@@ -37,7 +37,10 @@ const walk = (dir, out = []) => {
 // ---------- 后端字段全集 ----------
 export function buildUniverse() {
   const universe = new Set();
-  for (const f of walk(path.join(REPO, 'backend', 'src')).filter(x => x.endsWith('.rs'))) {
+  for (const f of [
+    ...walk(path.join(REPO, 'backend', 'src')),
+    ...walk(path.join(REPO, 'backend', 'models', 'src')),
+  ].filter(x => x.endsWith('.rs'))) {
     const lines = fs.readFileSync(f, 'utf8').split(/\r?\n/);
     for (const line of lines) {
       for (const m of line.matchAll(/pub(?:\([a-z]+\))?\s+([a-z_][a-z0-9_]*)\s*:/g))

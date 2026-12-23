@@ -4559,9 +4559,10 @@ jobs:
                调用形态（iter_comment_lines -> scan_text），任一未命中即 exit 1。
                模板：backend/tests/contract_wave11_rbac_key_derivation_test.rs
                （"消歧分支解析结果为空——本锁空跑"即 fail 的同型纪律）。
-            ② 计数自证：打印扫描文件数/命中行数/各规则命中数；扫描文件数<500 或
-               任一"类"全量 0 命中 => 判本步失败（类级恒 0=探测器或扫描面失效；
-               存量清零后该自证通道应随规则基线通道一并正式关闭——裁定步骤 3）。
+            ② 计数自证：打印扫描文件数/命中行数/各规则命中数；扫描文件数<500
+               => 判本步失败（防扫描面失效；探测器活性由①的探针自检含正反探针保证）。
+               类级 0 命中通道已于存量清零后按裁定步骤 3 正式关闭：清零后类级 0
+               是预期终态，继续拦截新增形态的判据是③的 diff-only。
             ③ diff-only fail-closed：拿不到 base 或 git diff 为空集 => 判本步失败，
                禁止"取不到 diff 就当作没有新增"的静默通过。
             - R1..R4 仅对 base..HEAD 新增/修改行中的注释判定；存量只列示（步骤 1）。
@@ -5070,12 +5071,8 @@ jobs:
                   cat_counts[CATEGORY_OF[rid]] = cat_counts.get(CATEGORY_OF[rid], 0) + cnt
               for cat, cnt in sorted(cat_counts.items()):
                   out(f'   类计 {cat}: {cnt}')
-                  if cnt == 0:
-                      m = (f'禁止形态类 {cat} 全量 0 命中——类级恒 0 是探测器/扫描面失效信号，'
-                           '须人工复核（存量清零后应连同基线通道一并正式关闭该规则，'
-                           '而非放任假绿）')
-                      out('::error::' + m)
-                      failures.append(m)
+              # 存量清零后类级 0 命中是预期终态；探测器活性由①的探针自检（含正反探针）
+              # 与扫描文件数地板共同保证，新增形态仍由③的 diff-only 拦截。
 
               out(f'   硬红档抽样（每规则前 {SAMPLE_N} 条；存量仅列示，不拦截——'
                   '拦截走 diff-only）：')
