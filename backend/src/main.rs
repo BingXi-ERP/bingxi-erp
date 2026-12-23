@@ -1,27 +1,11 @@
-mod bootstrap;
-mod config;
-// V15 P1-07 修复（缺陷 7.1-2）：container 模块镜像声明（让 server bin 也能解析 crate::container）
-mod container;
-mod constants; // BE-C: 全局常量（lib crate bingxi_backend::constants 的镜像引用，让 server bin 也能解析 crate::constants）
-mod docs;
-mod handlers;
-mod middleware;
-mod models;
-mod observability;
-mod routes;
-mod search; // P9-8 Elasticsearch 集成（lib crate bingxi_backend::search 的镜像引用）
-mod services;
-mod utils;
-mod websocket; // P3-2 WebSocket 实时通信（lib crate bingxi_backend::websocket 的镜像引用）
-
 use std::net::SocketAddr;
 
 use axum::Router;
 use tower_http::cors::CorsLayer;
 use tracing::{info, warn};
 
-use crate::bootstrap::service_bootstrap::BootstrapShutdownHandles;
-use crate::config::settings::AppSettings;
+use bingxi_backend::bootstrap::service_bootstrap::BootstrapShutdownHandles;
+use bingxi_backend::config::settings::AppSettings;
 
 /// 优雅停机信号监听（Ctrl+C / SIGTERM）。
 /// 批次 114 P1-5：signal handler 安装失败改为优雅退出，避免 spawn 任务内 panic 影响 runtime。
@@ -62,13 +46,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // JWT 需要显式安装 CryptoProvider
     let _ = jsonwebtoken::crypto::rust_crypto::DEFAULT_PROVIDER.install_default();
 
-    let settings = crate::bootstrap::infra_bootstrap::init_env_and_logging()?;
-    let cors = crate::bootstrap::middleware_bootstrap::build_cors_layer(
+    let settings = bingxi_backend::bootstrap::infra_bootstrap::init_env_and_logging()?;
+    let cors = bingxi_backend::bootstrap::middleware_bootstrap::build_cors_layer(
         settings.cors.allowed_origins.clone(),
     );
 
     let (app, mut shutdown_handles) = build_app(&settings, cors).await?;
-    let app = crate::bootstrap::middleware_bootstrap::apply_hsts_if_production(app);
+    let app = bingxi_backend::bootstrap::middleware_bootstrap::apply_hsts_if_production(app);
 
     start_http_server(app, &settings.server.host, &settings.server.port).await?;
     shutdown_resources(&mut shutdown_handles).await;
@@ -81,7 +65,7 @@ async fn build_app(
     settings: &AppSettings,
     cors: CorsLayer,
 ) -> Result<(Router, BootstrapShutdownHandles), Box<dyn std::error::Error>> {
-    let db_result = crate::bootstrap::infra_bootstrap::connect_database(settings).await;
+    let db_result = bingxi_backend::bootstrap::infra_bootstrap::connect_database(settings).await;
     let mut shutdown_handles = BootstrapShutdownHandles::default();
 
     let app = match db_result {
@@ -89,16 +73,23 @@ async fn build_app(
             info!("数据库连接成功，启动完整模式");
             // 完整模式：迁移 → 服务创建 → 后台任务 → AppState 组装（见 bootstrap_full_mode）
             let (app_state, handles) =
-                crate::bootstrap::service_bootstrap::bootstrap_full_mode(db, settings).await?;
+                bingxi_backend::bootstrap::service_bootstrap::bootstrap_full_mode(db, settings)
+                    .await?;
             shutdown_handles = handles;
-            crate::bootstrap::middleware_bootstrap::apply_full_mode_layers(app_state, cors.clone())
+            bingxi_backend::bootstrap::middleware_bootstrap::apply_full_mode_layers(
+                app_state,
+                cors.clone(),
+            )
         }
         Err(e) => {
             info!("数据库连接失败: {}", e);
             info!("启动初始化模式，提供数据库配置API");
             // Setup 模式：仅暴露 /init/* 接口，TS-S-1 由 init_token_middleware 保护
-            let router = crate::bootstrap::routes_bootstrap::create_init_router();
-            crate::bootstrap::middleware_bootstrap::apply_init_mode_layers(router, cors.clone())
+            let router = bingxi_backend::bootstrap::routes_bootstrap::create_init_router();
+            bingxi_backend::bootstrap::middleware_bootstrap::apply_init_mode_layers(
+                router,
+                cors.clone(),
+            )
         }
     };
 
@@ -142,21 +133,21 @@ async fn start_http_server(
 /// 计数如实上报，不允许当作成功；消费者终止结果无论成败取消都打显式日志。
 async fn shutdown_resources(shutdown_handles: &mut BootstrapShutdownHandles) {
     // L-27+L-28+L-29 修复：关闭事件总线所有 spawn task，防止 detached task 泄漏
-    crate::services::event_bus::shutdown_event_bus();
+    bingxi_backend::services::event_bus::shutdown_event_bus();
 
     // L-30/L-32 修复：关闭 OmniAuditEngine
     shutdown_handles.shutdown();
 
     // L-26 修复：关闭所有 main.rs 后台定时任务
-    crate::bootstrap::service_bootstrap::shutdown_main_background_tasks();
+    bingxi_backend::bootstrap::service_bootstrap::shutdown_main_background_tasks();
 
     // L-26 修复：关闭 AppState 后台任务（审计清理 + 用户吊销清理）
-    crate::container::shutdown_app_state_background_tasks();
+    bingxi_backend::container::shutdown_app_state_background_tasks();
 
     // 生产者全部停止后再排空审计总线，此时不会再有新事件入队，排空目标即最终积压。
     // 排空结果连同未落库条数一起写进关停日志，完整与不完整都要留痕。
-    let timeout = crate::services::audit_log_service::SHUTDOWN_FLUSH_TIMEOUT;
-    let counts = crate::services::audit_log_service::flush(timeout).await;
+    let timeout = bingxi_backend::services::audit_log_service::SHUTDOWN_FLUSH_TIMEOUT;
+    let counts = bingxi_backend::services::audit_log_service::flush(timeout).await;
     if counts.pending == 0 && counts.failed == 0 && counts.panicked == 0 {
         info!(
             inserted = counts.inserted,
@@ -175,7 +166,7 @@ async fn shutdown_resources(shutdown_handles: &mut BootstrapShutdownHandles) {
 
     // 排空（或到点未排空）之后再终止消费者 task：句柄被 take 后置空，天然幂等；
     // await 该句柄只有在 task 真正结束后返回，以 is_cancelled 确定性确认终止，不靠 sleep 猜时序。
-    if let Some(consumer) = crate::services::audit_log_service::shutdown_consumer() {
+    if let Some(consumer) = bingxi_backend::services::audit_log_service::shutdown_consumer() {
         match consumer.await {
             Err(e) if e.is_cancelled() => info!("审计日志消费者 task 已确认终止（abort 生效）"),
             Ok(()) => info!("审计日志消费者 task 已自然退出（abort 前恰完成收尾）"),

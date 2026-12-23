@@ -3,6 +3,7 @@
 //! 本项目使用 SeaORM 1.0 + Axum + Tokio 技术栈
 //! 数据库：PostgreSQL 18
 
+pub mod bootstrap;
 pub mod cli;
 pub mod config;
 // V15 P1-07 修复（缺陷 7.1-2）：AppState 从 utils/ 移至独立 container/ 模块
