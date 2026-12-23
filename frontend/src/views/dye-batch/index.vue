@@ -180,7 +180,7 @@
           :label="t('dyeBatch.index.colOperation')"
           width="200"
           align="center"
-          fixed="right"
+          :fixed="isPhone ? undefined : 'right'"
         >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="handleView(row as DyeBatch)">{{

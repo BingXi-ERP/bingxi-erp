@@ -141,7 +141,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('warehouse.index.colOperation')" width="240" fixed="right">
+        <el-table-column
+          :label="t('warehouse.index.colOperation')"
+          width="240"
+          :fixed="isPhone ? undefined : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="openDetail(row as Warehouse)">{{
               t('warehouse.index.buttonDetail')
@@ -352,7 +356,7 @@
         <el-table-column label="色号管理" width="90" align="center">
           <template #default="{ row }">{{ row.is_color_managed ? '是' : '否' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="120" :fixed="isPhone ? undefined : 'right'">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="openLocationForm(row)">{{
               t('warehouse.index.buttonEdit')

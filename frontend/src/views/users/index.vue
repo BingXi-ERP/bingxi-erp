@@ -82,7 +82,11 @@
         <el-table-column prop="created_at" :label="t('system.user.table.createdAt')" width="160">
           <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
         </el-table-column>
-        <el-table-column :label="t('system.user.table.operation')" width="150" fixed="right">
+        <el-table-column
+          :label="t('system.user.table.operation')"
+          width="150"
+          :fixed="isPhone ? undefined : 'right'"
+        >
           <template #default="{ row }">
             <!-- 编辑与删除按钮由 users 域的 update 与 delete 权限键控可见性 -->
             <!-- 表格行按 User 类型取用，不用 any 绕开形状校验 -->

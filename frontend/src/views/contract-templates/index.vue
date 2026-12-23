@@ -59,7 +59,11 @@
         <el-table-column prop="status" :label="t('contractTemplate.status')" width="100">
           <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="340" fixed="right">
+        <el-table-column
+          :label="t('common.operation')"
+          width="340"
+          :fixed="isPhone ? undefined : 'right'"
+        >
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">
               {{ t('contractTemplate.clauses') }}
@@ -149,7 +153,11 @@
             :label="t('contractTemplate.reviewStatus')"
             width="110"
           />
-          <el-table-column :label="t('common.operation')" width="120" fixed="right">
+          <el-table-column
+            :label="t('common.operation')"
+            width="120"
+            :fixed="isPhone ? undefined : 'right'"
+          >
             <template #default="{ row }">
               <el-button
                 v-if="current?.status === 'draft' && row.legal_review_status !== 'approved'"
@@ -240,6 +248,7 @@
 <script setup lang="ts">
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, computed } from 'vue';
+import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import {
   createContractTemplate,
@@ -266,6 +275,8 @@ import { logger } from '@/utils/logger';
 import { isDialogDismissal } from '@/utils/monitor';
 
 const { t } = useI18n({ useScope: 'global' });
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 
 const loading = ref(false);
 const clauseLoading = ref(false);
