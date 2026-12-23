@@ -176,7 +176,7 @@ function collectTargetSpecFiles(targets) {
   return [...files.values()].sort((left, right) => left.path.localeCompare(right.path));
 }
 
-function playwrightList(targets) {
+function playwrightList(targets, shard = null) {
   const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
   const args = [
     'playwright',
@@ -184,6 +184,7 @@ function playwrightList(targets) {
     '--project=chromium',
     '--list',
     '--reporter=json',
+    ...(shard ? [`--shard=${shard}`] : []),
     ...targets,
   ];
   const r = spawnSync(npx, args, {
@@ -224,7 +225,7 @@ function playwrightList(targets) {
   for (const root of doc.suites || []) walk(root, []);
   if (ids.length === 0)
     fail(
-      `C. 分组 ${targets.join(' ')} 的 --list 结果为 0 条用例（目标写错/目录空/全被 testIgnore 排除，均属静默丢覆盖）`
+      `C. ${shard ? `分片 ${shard}` : `分组 ${targets.join(' ')}`} 的 --list 结果为 0 条用例（目标写错/目录空/全被 testIgnore 排除/hash 分片落空，均属静默丢覆盖）`
     );
   return ids;
 }
@@ -284,6 +285,15 @@ if (errors.length === 0) {
     if (missing.length)
       fail(`C. ${missing.length} 条用例存在于 testMatch 全集但从未被任何分片分配（静默丢覆盖）`);
     if (extra.length) fail(`C. ${extra.length} 条被分片分配的用例不在全集内`);
+    // hash 分片空片守卫：--list 不带 --shard 时并集完整，但按用例 hash 分 N 片时某些片
+    // 可能分到 0 条（实测 flow 12 spec 分 6 片时 3/6 为空、分 4 片时 2/4 为空），CI 运行时
+    // 该 job 产出 0 用例并触发 E2E 真实性门禁空片判红。逐一用真实 --shard 验证非空，
+    // 把空片挡在 ci-build-fe 阶段。
+    for (const a of assignments) {
+      if (a.total <= 1) continue;
+      const ids = playwrightList(a.targets, `${a.no}/${a.total}`);
+      if (ids) note(`  分片 ${a.shard}（--shard=${a.no}/${a.total}）→ ${ids.length} 条`);
+    }
   }
 }
 
