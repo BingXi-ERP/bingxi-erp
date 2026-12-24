@@ -1,6 +1,7 @@
 # E2E 与质量治理总纲（重组版 2026-11-02）
 
 > **📌 最新主线状态（2026-12-11）**：12-10 体检台账的 T-01~T-25 项已通过 9 支 PR（#1442–#1450）全部 squash 合并入 main（顶端 `73491a57f`），open PR 归零，本地/远端仅剩 `main`。本报告为时点快照，文中计数/结论可能已演进；此后状态以 [INDEX.md](./INDEX.md) 项目状态行与 [缺陷台账](./backend-defect-register-2026-12-10.md) 为准。
+> **📌 小程序下线裁定（2026-12-24）**：小程序已下线（用户裁定：项目只保留手机端与 Web 端）。本文凡把小程序列为当前交付物、待纳入门禁或待排期车道的表述，一律按"该域已下线"处理；文中历史取证与计数保留不动。
 本文件是两段在跑会话（ERP开发任务推进与CI管理、ERP 开发）里全部指令与执行记录重组后的**单一事实来源**。
 原文为五章约 208 条口号式要求，本次梳理做了四件事：去重、分级、逐条对账仓库现状、纠正与现行裁定冲突的口径。
 规则本体仍以 `.monkeycode/MEMORY.md` 为准，未完成任务队列仍以 `.monkeycode/doto.md` 为准，本文件只负责"E2E 与质量治理"这条线的目标、边界与排期。
@@ -22,7 +23,7 @@ CI e2e 分片矩阵 45 片（flow 20 + smoke 5 + traversal 5 + extras 15），�
 | 状态机与时序门（未审批不能转单、红冲后不可引用） | 三 反向链路、4.1 R、4.3、4.1 E | 4 |
 | 并发与幂等（重复点击、多标签页、多单锁同缸） | 4.1 H/K、4.2、三 面料专项 | 4 |
 | 打印/导出/附件 | 三 单据模板、4.1 C/G、4.4、五 | 5 |
-| 移动端与小程序 | 4.1 B/I、三 微信链路、4.10、五 全章 | 4 |
+| 移动端与小程序（小程序域已下线） | 4.1 B/I、三 微信链路、4.10、五 全章 | 4 |
 
 208 条 → **12 个用例簇 + 5 个治理层 + 6 个执行波次**（本文件后续章节）。
 
@@ -55,7 +56,7 @@ CI e2e 分片矩阵 45 片（flow 20 + smoke 5 + traversal 5 + extras 15），�
 | 存量漏测分母 | 配对门自测口径实测：端点 1822 枚，e2e 已覆盖 1166，**前端有调用点却零 e2e 引用 189 枚**，前端零调用 467 枚（豁免池） | 工单 G2：189 枚按域切批补测，号段见第 7 节预分配表。**已按裁定处置（本地待推）**：G3 覆盖率宣称换成棘轮——判定器加"分母只准降不准升"档，基线 `frontend/scripts/e2e-pairing-coverage-baseline.json` 只能由 `--write-coverage-baseline` 重算，缺基线自曝退 9，反向自证由 9 道增至 12 道全命中，实跑 `ratchet=ok 189/189` 绿。车道 `wt-pairing-ratchet`，三枚提交 |
 | 测试真实性门 | `e2e-authenticity-guard` 已落地（动态 needs ＋ 静态禁 mock，带 DO-NOT-MODIFY 标记） | 工单 G3：底数口径对齐——历史登记只记 3 处，实测源级 `test.skip` 24 处，判定面偏窄会放行假绿 |
 | 覆盖率门 | codecov 全 `informational` ＋ 前端 vitest 四项阈值实测 1，"80%／跌幅 5%"只是配置里的宣称 | **已按裁定处置**：不再用百分比覆盖率当门，改用上一行的配对覆盖率棘轮（分母可复现、只准降不准升）。宣称与实态的差异已在第 8 节裁定记录里点名 |
-| 小程序门禁（打包／依赖／语法／包大小） | **主干不存在**：main 无 `miniprogram` 跟踪文件；七道静态门与 `miniprogram-checks.yml` 只在在途分支 `feat/miniprogram-adapt` | 工单 G4：先裁小程序树是否入主干（待裁项 6），门才谈得上纳入；纳入时须与"构建 npm"同支，禁先排产物 |
+| 小程序门禁（打包／依赖／语法／包大小） | **已下线（2026-12-24）**：小程序整体下线，项目只保留手机端与 Web 端；主干始终无 `miniprogram` 跟踪文件，原静态门与 `miniprogram-checks.yml` 不再纳入主干 | 工单 G4 随之关闭：小程序树不入主干，相关静态门不纳入主干 |
 | 端点基线 | `route-snapshot.mjs --check` 在 `ci-static-checks` 内，绝对前缀只在 `routes/mod.rs` 一次 nest | 挂载重构必须让快照输出逐字节不变（既有硬规矩） |
 | 契约四向 | `check-contract`／`check-api-paths`／`check-api-envelope`／`check-api-request`／`check-route-mount` 同在 `ci-static-checks` | 新用例不许绕过信封声明，列表形状必填 listKey |
 | 注释规范 | R1-R4 只判 diff 行硬红，R5 全量对基线棘轮 | 文档与本类规划文件不在扫描面（backend/frontend/.github ＋ 十种扩展名） |
@@ -112,13 +113,13 @@ CI e2e 分片矩阵 45 片（flow 20 + smoke 5 + traversal 5 + extras 15），�
 
 ---
 
-## 6. L4 移动端与小程序（原第五章）
+## 6. L4 移动端（小程序域已下线，原第五章）
 
 拆成三条互不混淆的线：
 
-1. **前端整改（功能面）**：流式卡片与明细折叠、长文本换行、数字键盘与小数校验拦截非法值、模糊搜索联想、附件与图片预览压缩、分包体积、首页菜单轻量化。已有对应门：`check-no-stepper-control`（步进控件禁）、小程序包体积 2048/20480KB（在途分支）。
-2. **自动化（测试面）**：H5 视口现仅 4 支 spec 触及（flow/00/78/87/121），移动端越权与写后回读未成链；小程序树无任何 UI 自动化（`mobile-app/` 是 Tauri＋Android 壳，无 spec；小程序代码不在主干）。
-3. **人工验收清单（不建工单，只建清单）**：PDA 扫码、蓝牙／云打印实机、强光可读性、杀后台、横竖屏与输入法适配、不同微信版本与基础库、Safari/Firefox 与 4K/1366 分辨率、禁用 JS 降级、Monkey 随机测试。CI 里 Firefox project 只在本地 config 声明、实际只跑 chromium，扩浏览器面属另行裁定。
+1. **前端整改（功能面）**：流式卡片与明细折叠、长文本换行、数字键盘与小数校验拦截非法值、模糊搜索联想、附件与图片预览压缩、分包体积、首页菜单轻量化。已有对应门：`check-no-stepper-control`（步进控件禁）。小程序包体积 2048/20480KB 门随小程序下线作废，不再维护。
+2. **自动化（测试面）**：H5 视口现仅 4 支 spec 触及（flow/00/78/87/121），移动端越权与写后回读未成链；小程序树已于 2026-12-24 整体下线，其 UI 自动化不再规划（`mobile-app/` 是 Tauri＋Android 壳，无 spec）。
+3. **人工验收清单（不建工单，只建清单）**：PDA 扫码、蓝牙／云打印实机、强光可读性、杀后台、横竖屏与输入法适配、Safari/Firefox 与 4K/1366 分辨率、禁用 JS 降级、Monkey 随机测试。CI 里 Firefox project 只在本地 config 声明、实际只跑 chromium，扩浏览器面属另行裁定。
 
 ---
 
@@ -149,8 +150,8 @@ CI e2e 分片矩阵 45 片（flow 20 + smoke 5 + traversal 5 + extras 15），�
 | 2 配对门成硬拦 | **已执行，机制已纠正** | 原推荐语"并入 `ci-cleanup-retry` needs"在 GitHub 语法上做不到——`needs` 不能跨工作流。实际落法：判定搬进 `ci-cd.yml` 做成 `ci-e2e-pairing` job（只在 `pull_request` 跑，缺分支起点判负而不是跳过），needs 27→28，顶层 job 29；独立工作流撤 `pull_request` 触发、留 `push: main` 与手工两条腿。车道 `wt-pairing-hard`（`041c32c7` ＋ AGENTS 计数与行号漂移同步一枚）。本地实测：YAML 可解析且 needs 全覆盖、actionlint 原生面零发现、`bash -n` 过、注释门命中 0（改动文件 4）。shellcheck 面与 CI 固定版 actionlint 1.7.12 交云端（本地工装下载的是 linux 二进制，Windows 跑不了，脚本自陈"拒绝判绿"属环境限制不是代码红） |
 | 3 覆盖率宣称换成棘轮 | **已执行** | 判定器加"分母只准降不准升"档，三态判定（缺基线或计数与成员清单不一致退 9、上升判红并逐条点名、改善只提示重算）；基线 `frontend/scripts/e2e-pairing-coverage-baseline.json` 由 `--write-coverage-baseline` 实测生成，含 189 枚成员清单以便点名。反向自证 9→12 道全命中，实跑 `ratchet=ok 189/189` 绿。车道 `wt-pairing-ratchet`（三枚提交） |
 | 4 客户与供应商门户角色 | **取证已回，实施切片已重划** | 只读取证结论见第 10 节：外部主体归属没有通用机制，客户侧与供应商侧多数端点根本不存在，新开 portal 前缀会撞权限白名单 fail-closed 与键退化。因此 W2 从"加两枚角色"改切三片，取证结论出来前不动代码，避免为过用例造角色 |
-| 5 凭据落点 | **地基已落，代码腿在跑** | 本地配置 `backend/.env`（权限 0600，被 `backend/.gitignore` 命中，`git grep` 在全部被跟踪内容里对这些值零命中，工作树干净）。仓库侧只出现变量名：`WECHAT_MP_APPID`／`WECHAT_MP_SECRET`（公众号模板消息）、`WECHAT_MINIAPP_APPID`／`WECHAT_MINIAPP_SECRET`（小程序订阅消息，另用另一对凭据，公众号那对不能用）、三枚模板 ID 变量留空占位（等后台选定模板再填，代码缺失时须显式报"模板未配置"而不是静默）。openid 绑定迁移分派 `m0128`（域 `wechat_mp_binding`，链尾实测 `m0123`，`m0124` 至 `m0127` 与 `m0130` 已被在途与预留占走），车道 `wt-wxmp`。**GitHub Secrets 未创建**（属仓库设置写操作，需你授权或你在 UI 做）。两枚 Secret 已出现在会话记录里，建议按已暴露处理并重置 |
-| 6 小程序树 | **维持不推** | 主干仍无 `miniprogram` 跟踪文件；静态门与 `miniprogram-checks.yml` 留在 `feat/miniprogram-adapt`，与凭据落点同批进 |
+| 5 凭据落点 | **地基已落，代码腿在跑** | 本地配置 `backend/.env`（权限 0600，被 `backend/.gitignore` 命中，`git grep` 在全部被跟踪内容里对这些值零命中，工作树干净）。仓库侧只出现变量名：`WECHAT_MP_APPID`／`WECHAT_MP_SECRET`（公众号模板消息）、`WECHAT_MINIAPP_APPID`／`WECHAT_MINIAPP_SECRET`（小程序订阅消息；小程序已于 2026-12-24 下线，这对凭据随之作废）、三枚模板 ID 变量留空占位（等后台选定模板再填，代码缺失时须显式报"模板未配置"而不是静默）。openid 绑定迁移分派 `m0128`（域 `wechat_mp_binding`，链尾实测 `m0123`，`m0124` 至 `m0127` 与 `m0130` 已被在途与预留占走），车道 `wt-wxmp`。**GitHub Secrets 未创建**（属仓库设置写操作，需你授权或你在 UI 做）。两枚 Secret 已出现在会话记录里，建议按已暴露处理并重置 |
+| 6 小程序树 | **已下线（2026-12-24 用户裁定）** | 小程序整体下线，项目只保留手机端与 Web 端；主干始终无 `miniprogram` 跟踪文件，原静态门与 `miniprogram-checks.yml` 不再纳入主干，本裁定项关闭 |
 
 待你授权才能做的三件事：把 `wt-pairing-hard`、`wt-pairing-ratchet` 两条车道推上远端并各开一支 PR（hub 文件 `ci-cd.yml` 的改动会与在途 1144 撞面，需按串行推次序处理）；创建上述 GitHub Secrets；以及另一会话已就绪未推的三支换根分支。
 

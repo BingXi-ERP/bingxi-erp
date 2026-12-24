@@ -39,7 +39,7 @@
 | 4.32 | 异常流程与容错降级 | 48-compensation-assertions、474-http-idempotency-replay-guard、18-resilience-boundary | 「收货确认后必须生成 AP 应付单」 | 已闭合 |
 | 4.33 | 隐私脱敏与审计合规 | 462-audit-terminal-role-traceability、447-print-template-export-masking、12-invoice-details | 「非高风险操作 risk_flag 应为 NULL」 | 有承载·口径待定（留存期与高风险复核待拍） |
 | 4.34 | 无障碍与可访问性 | — | 仅 getByRole/aria-label 定位，无键盘/焦点/对比度/读屏断言 | 缺承载（手工/审计性质，方案本身偏人工走查） |
-| 4.35 | 微信小程序深度 | 510-quotation-approval-dual-channel-notification、124-webhooks-core-integrations-contract | 「审批通过应给创建人落一条站内信」 | 缺承载（仅通知/webhook 后端腿，小程序前端无专项；用户已主动推迟小程序推送面） |
+| 4.35 | 微信小程序深度 | 510-quotation-approval-dual-channel-notification、124-webhooks-core-integrations-contract | 「审批通过应给创建人落一条站内信」 | 缺承载（仅通知/webhook 后端腿；小程序已于 2026-12-24 整体下线，用户裁定项目只保留手机端与 Web 端，本节随之关闭） |
 | 4.36 | 二维码/条码与扫码识别 | 23-color-card-full、211-fabric-roll-detail、400-greige-lot-diff-and-remnant-persistence | 「扫码结果应命中本例自建色号」 | 已闭合 |
 | 4.37 | 面料行业色差与计量深度 | 452-meterage-shrinkage-unit-conversion-conservation、210-lab-dip-color-difference、212-fabric-color-difference | 「米↔公斤 往返换算米数差必须为 0」 | 有承载·口径待定（ΔE 阈值/公差/缩水率/单位待拍） |
 | 4.38 | 备份恢复与误操作回滚 | 117-report-enhanced-template-lifecycle-chain | 「回滚后 name 必须回到版本 1 旧名」 | 缺承载（仅报表模板版本回滚，无库备份/回收站/快照恢复） |
@@ -74,5 +74,5 @@
 
 ## 五、边界与声明
 - 本台账以 `origin/main` 树为准，取证全程只读，未跑测试；「有承载」不等于某次 CI 全绿，运行结论按各 PR run。
-- 4.26/34/35/38 与 4.41 I/N 为真实缺口，其中 4.34 无障碍、4.35 小程序前端、4.38 备份恢复属人工/环境/用户已推迟面，非纯代码可闭环；4.26 支付回调幂等、4.41 I 三端字段 diff、4.41 N 联动矩阵为可新增 E2E 的明确切片。
+- 4.26/34/35/38 与 4.41 I/N 为真实缺口，其中 4.34 无障碍、4.35 小程序前端（小程序已于 2026-12-24 整体下线，本节关闭）、4.38 备份恢复属人工/环境/已关闭或推迟面，非纯代码可闭环；4.26 支付回调幂等、4.41 I 三端字段 diff、4.41 N 联动矩阵为可新增 E2E 的明确切片。
 - 口径待拍项待用户裁定后再进入实现与断言固化，不在本台账阶段改动源码。

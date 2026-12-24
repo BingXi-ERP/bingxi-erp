@@ -48,9 +48,9 @@
 
 **QA-7 契约变更能被静态门拦住**
 - 刺激：后端改响应键名 / 改路由首段 / 加缺 i18n 键。
-- 证据：`check-api-envelope.mjs`、`check-contract.mjs`、`check-api-paths.mjs`、`check-route-mount.mjs`、`route-snapshot.mjs --check`（逐字节）、`check-i18n.mjs`、`mp-endpoint-check.cjs`。
+- 证据：`check-api-envelope.mjs`、`check-contract.mjs`、`check-api-paths.mjs`、`check-route-mount.mjs`、`route-snapshot.mjs --check`（逐字节）、`check-i18n.mjs`；`mp-endpoint-check.cjs` 属小程序域门禁，已随小程序 2026-12-24 下线而失效。
 - 判定：**已支持**，覆盖度高于一般同类仓库。
-- 缺口：**无门管"前缀写法是否走常量"**（F4 的 179 处硬编码）、**无门管"迁移是否注册"**（F6）、**无门管层级环**（F5）。
+- 缺口：**无门管"前缀写法是否走常量"**（F4 的 179 处硬编码在小程序侧，该域已下线、此项作废）、**无门管"迁移是否注册"**（F6）、**无门管层级环**（F5）。
 
 **QA-8 测试不被改成绿**
 - 证据：`e2e-authenticity-guard`（禁 mock/route 拦截，要求真后端真 PG）、`e2e-pairing.yml` 棘轮基线、项目规则"源码错改源码，测试错改测试"。

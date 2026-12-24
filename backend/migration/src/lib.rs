@@ -31,6 +31,7 @@
 //!   → bom_mrp_permission_withdrawal
 //!   → http_idempotency_guard
 //!   → wechat_mp_binding
+//!   → miniapp_identity_drop
 //!
 //! 迁移名: m_system_domain / m_business_domain / m_sales_crm_domain /
 //!         m_production_domain / m_finance_domain / m_v15_domain / m_rls_dept_domain /
@@ -285,6 +286,10 @@
 //!    （缸号/色号/成分/米数/单价/金额直接落列，成分免 product JOIN）。只新增两表，不改既有表、
 //!    不回填。置于链尾为新的顶层条目（并入 business 建表域会被台账整体跳过、建表永不执行），
 //!    customers 与 products 建表早于本域
+//! 47. miniapp_identity_drop: 小程序身份绑定表下线域——删除 miniapp_identity 表
+//!    （2026-12-24 用户裁定：项目不需要微信小程序，只保留手机端与 Web 端；小程序登录
+//!    handler、微信接口服务与身份实体模型已一并删除）。down 按建表域同构 DDL 重建该表；
+//!    置于链尾为新的顶层条目（并入 miniapp_identity 建表域会被台账整体跳过、永不执行）
 
 pub use sea_orm_migration::prelude::*;
 
@@ -428,6 +433,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::business_trace_bill_index::Migration),
             // 业务追溯链补 When/Why/How 内容维度列
             Box::new(domain::business_trace_five_dim_ext::Migration),
+            // 小程序身份绑定表下线（产品下线：只保留手机端与 Web 端）
+            Box::new(domain::miniapp_identity_drop::Migration),
         ]
     }
 }

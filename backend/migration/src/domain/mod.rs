@@ -243,6 +243,9 @@ pub mod quality_standard_tolerance;
 pub mod bi_profit_field_grant;
 // 微信小程序身份绑定表。独立顶层域，复用库上也会执行。
 pub mod miniapp_identity;
+// 小程序身份绑定表下线域（产品下线：只保留手机端与 Web 端）。链尾独立域：
+// 并入 miniapp_identity 所在域在复用库上会因台账已记账被整体跳过。
+pub mod miniapp_identity_drop;
 // TOCTOU 生产域状态列词表 CHECK 收口（dye_batch_rework/chemical_requisition/outsourcing_order）。
 pub mod toctou_vocab_check;
 // 财务域凭证建审分离（会计制单、财务经理复核记账）。链尾独立域，避免角色收窄在复用库上被整体跳过。

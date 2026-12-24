@@ -21,12 +21,12 @@ workspace "布行 ERP 系统模型" "bingxi-erp 当前态 C4 模型（L1 上下�
             }
         }
 
-        mpOperator = person "小程序一线使用者" "推断角色：门店/车间侧询价、单据与打印操作者。具体岗位与授权范围未由代码或产品文档确认。" {
-            tags "Inferred"
+        mpOperator = person "小程序一线使用者（已下线）" "推断角色：门店/车间侧询价、单据与打印操作者。小程序已于 2026-12-24 整体下线（用户裁定：项目只保留手机端与 Web 端），该角色随之作废，保留仅为历史建模痕迹。" {
+            tags "Inferred,Offline"
             properties {
                 sourceRefs "miniprogram/app.json:40-41 (pages + packageA/B/C 分包 196 页声明)"
                 confidence "low"
-                validation "需产品口径或权限矩阵确认小程序面向员工还是客户"
+                validation "小程序域已下线，无需再确认其面向员工还是客户"
             }
         }
 
@@ -39,7 +39,7 @@ workspace "布行 ERP 系统模型" "bingxi-erp 当前态 C4 模型（L1 上下�
             }
         }
 
-        wechatPlatform = softwareSystem "微信平台" "服务号消息下发与小程序侧能力；出站走 outbox worker。" {
+        wechatPlatform = softwareSystem "微信平台" "服务号消息下发；小程序侧能力已随 2026-12-24 小程序下线作废；出站走 outbox worker。" {
             tags "ExternalSystem"
             properties {
                 sourceRefs "backend/src/services/mod.rs:240,409-410; backend/src/models/wechat_mp_*.rs"
@@ -47,12 +47,12 @@ workspace "布行 ERP 系统模型" "bingxi-erp 当前态 C4 模型（L1 上下�
             }
         }
 
-        fallbackHost = softwareSystem "第三方回退主机 duibu.cn" "小程序 rootHost 指向的外部域名，与自建 bingxiHost 并列配置。用途未证实。" {
-            tags "ExternalSystem,Unknown"
+        fallbackHost = softwareSystem "第三方回退主机 duibu.cn" "小程序 rootHost 指向的外部域名，与自建 bingxiHost 并列配置。用途未证实；小程序已于 2026-12-24 下线，该节点随之作废。" {
+            tags "ExternalSystem,Unknown,Offline"
             properties {
                 sourceRefs "miniprogram/envConfig.js:44-77"
                 confidence "low"
-                validation "待确认该域名承担的是回退转发、素材托管还是历史遗留；若为数据出境路径需并入合规评估"
+                validation "待确认该域名承担的是回退转发、素材托管还是历史遗留；若为数据出境路径需并入合规评估（小程序下线后该路径不再可达）"
             }
         }
 
@@ -85,11 +85,12 @@ workspace "布行 ERP 系统模型" "bingxi-erp 当前态 C4 模型（L1 上下�
                 }
             }
 
-            miniprogram = container "微信小程序" "微信原生小程序（非 uni-app/Taro），196 条页面声明 + 228 个 .wxml，主包 + packageA/B/C 分包，Vant Weapp UI。" "WeChat MiniProgram / @vant/weapp 1.11" {
-                tags "MobileApp"
+            miniprogram = container "微信小程序（已下线）" "微信原生小程序（非 uni-app/Taro），196 条页面声明 + 228 个 .wxml，主包 + packageA/B/C 分包，Vant Weapp UI。2026-12-24 用户裁定小程序整体下线（项目只保留手机端与 Web 端），该容器不作为交付物，保留仅为历史建模痕迹。" "WeChat MiniProgram / @vant/weapp 1.11" {
+                tags "MobileApp,Offline"
                 properties {
                     sourceRefs "miniprogram/app.json:40-41; miniprogram/package.json:5,7; miniprogram/project.config.json; miniprogram/libs/services/request.js:55"
                     confidence "high"
+                    validation "小程序域已下线，节点与相关关系均标记 Offline"
                 }
             }
 
@@ -273,9 +274,12 @@ workspace "布行 ERP 系统模型" "bingxi-erp 当前态 C4 模型（L1 上下�
 
         # ============ 关系：参与者 → 系统 ============
         staff -> erp.spa "日常业务操作" "HTTPS"
-        staff -> erp.miniprogram "移动场景询价/单据/打印" "微信容器"
-        mpOperator -> erp.miniprogram "使用" "微信容器" {
-            tags "Inferred"
+        staff -> erp.miniprogram "移动场景询价/单据/打印（已下线）" "微信容器" {
+            tags "Offline"
+            properties { confidence "low" }
+        }
+        mpOperator -> erp.miniprogram "使用（已下线）" "微信容器" {
+            tags "Inferred,Offline"
             properties { confidence "low" }
         }
         customerUser -> erp.spa "访问客户门户只读面" "HTTPS" {
@@ -302,7 +306,8 @@ workspace "布行 ERP 系统模型" "bingxi-erp 当前态 C4 模型（L1 上下�
         erp.spa -> erp.backend "调用 REST（baseURL=/api/v1/erp，withCredentials 携带 httpOnly Cookie，401 自动刷新重放）" "JSON/HTTPS" {
             properties { sourceRefs "frontend/src/api/request.ts:125,129,192,236-268" }
         }
-        erp.miniprogram -> erp.backend "调用同一 REST 前缀（BINGXI_PREFIX），会话回读 /auth/me" "JSON/HTTPS" {
+        erp.miniprogram -> erp.backend "调用同一 REST 前缀（BINGXI_PREFIX），会话回读 /auth/me（已下线）" "JSON/HTTPS" {
+            tags "Offline"
             properties { sourceRefs "miniprogram/libs/utils/apiGateway.js:32; miniprogram/app.js:48; .github/workflows/miniprogram-checks.yml:9" }
         }
         erp.backend -> erp.pg "读写业务数据（SeaORM 连接池 + RLS 会话钩子）" "SQL" {
@@ -331,8 +336,8 @@ workspace "布行 ERP 系统模型" "bingxi-erp 当前态 C4 模型（L1 上下�
             tags "Unknown"
             properties { confidence "low" }
         }
-        erp.miniprogram -> fallbackHost "rootHost 回退域名（用途未证实）" "HTTPS" {
-            tags "Unknown"
+        erp.miniprogram -> fallbackHost "rootHost 回退域名（用途未证实；已下线）" "HTTPS" {
+            tags "Unknown,Offline"
             properties { sourceRefs "miniprogram/envConfig.js:44-77" confidence "low" }
         }
 

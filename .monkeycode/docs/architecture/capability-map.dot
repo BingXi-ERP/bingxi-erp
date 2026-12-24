@@ -159,11 +159,11 @@ digraph capability_map {
 
     // ================= 客户端复用面 =================
     subgraph cluster_clients {
-        label="同一契约的四个消费端";
+        label="同一契约的消费端（小程序已于 2026-12-24 下线）";
         style="rounded,dashed"; color="#999999";
 
         spa [label="Vue SPA\nbaseURL=/api/v1/erp\n114 个 views 域\napi/request.ts:125", fillcolor="#dbe5f1"];
-        mp  [label="微信小程序\nBINGXI_PREFIX=/api/v1/erp\n196 页声明\napiGateway.js:32", fillcolor="#dbe5f1"];
+        mp  [label="微信小程序（已下线 2026-12-24）\nBINGXI_PREFIX=/api/v1/erp\n196 页声明\napiGateway.js:32", fillcolor="#d9d9d9"];
         ta  [label="Tauri 安卓壳\n复用 ../dist，无独立 API 面\ntauri.conf.json:9-10", fillcolor="#dbe5f1"];
         cl  [label="CLI bingxi\nadmin/migrate/util，不走 HTTP\nbin/cli.rs:9-13", fillcolor="#dbe5f1"];
     }
@@ -191,7 +191,7 @@ digraph capability_map {
     dataperm  -> sales    [label="RLS dept 过滤（策略 fail-open）", color="#cc0000", style=dashed];
 
     spa -> sales    [label="HTTP", color="#4a6fa5"];
-    mp  -> sales    [label="HTTP", color="#4a6fa5"];
+    mp  -> sales    [label="HTTP（已下线）", color="#999999", style=dotted];
     ta  -> spa      [label="装载 dist", color="#4a6fa5"];
     cl  -> fin      [label="运维写路径", color="#4a6fa5", style=dotted];
 }

@@ -113,7 +113,9 @@ install_cli() {
 - CI job：revert 引入 `cli-check` 与发布资产的 commit 即恢复原发布内容。
 - 一等文件抽取：revert `install_cli` 改动并把 `bingxi-cli.sh` 内容粘回 heredoc（本设计的 commit 保留原脚本内容，revert 可逆）。
 
-### 9. 小程序源码包发布（同批授权）
+### 9. 小程序源码包发布（**已下线 2026-12-24，不再实施**）
+
+**下线裁定**：小程序已整体下线（用户裁定：项目只保留手机端与 Web 端），本节连同第 10 节验收标准第 6/7 条一并作废，发布链不再产出小程序资产。下文保留为设计时点的历史记录。
 
 **问题**：`miniapp-windows-build.yml` 已在 Windows runner 上真实 `npm run build:mp-weixin` 并校验包体积，但产物 `miniapp/dist/build/mp-weixin` 只校验不上传，主发布链 `package-release → github-release` 的 needs 与资产列表里完全没有小程序。结果是「源码上线但发布包从未产出」。
 
@@ -128,8 +130,8 @@ install_cli() {
 
 ### 10. 验收标准（补充）
 
-6. 最新 Release 含 `miniapp-mp-weixin-<ver>.tar.gz` 与 `.sha256` 两个资产；
-7. 发布 job 的小程序构建步骤失败即阻塞 Release（fail-visible，不静默跳过）。
+6. ~~最新 Release 含 `miniapp-mp-weixin-<ver>.tar.gz` 与 `.sha256` 两个资产~~（**已下线 2026-12-24，小程序域整体下线，该条作废**）；
+7. ~~发布 job 的小程序构建步骤失败即阻塞 Release~~（**已下线 2026-12-24，随之作废**）。
 
 ## 验收标准
 
@@ -138,5 +140,5 @@ install_cli() {
 3. 最新 Release 含 `bingxi-cli-<ver>.sh` 与 `.sha256` 两个资产；
 4. `deploy.sh` 的 `install_cli` 从一等文件安装，heredoc 已删除；
 5. 所有改动有独立 commit / PR，CI 全绿后合并；
-6. 最新 Release 含 `miniapp-mp-weixin-<ver>.tar.gz` 与 `.sha256` 两个资产；
-7. 发布 job 的小程序构建步骤失败即阻塞 Release（fail-visible，不静默跳过）。
+6. ~~最新 Release 含 `miniapp-mp-weixin-<ver>.tar.gz` 与 `.sha256` 两个资产~~（**已下线 2026-12-24，小程序域整体下线，该条作废**）；
+7. ~~发布 job 的小程序构建步骤失败即阻塞 Release（fail-visible，不静默跳过）~~（**已下线 2026-12-24，随之作废**）。

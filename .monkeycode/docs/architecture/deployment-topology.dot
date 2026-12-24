@@ -15,7 +15,7 @@ digraph deployment_topology {
     edge [fontsize=9, arrowsize=0.6];
 
     // ================= 使用者 =================
-    users [label="内部操作员浏览器 / 微信小程序 / 安卓壳 WebView", shape=ellipse, fillcolor="#dbe5f1"];
+    users [label="内部操作员浏览器 / 安卓壳 WebView", shape=ellipse, fillcolor="#dbe5f1"];
 
     // ================= 生产主机 =================
     subgraph cluster_host {
@@ -86,7 +86,7 @@ digraph deployment_topology {
         s3 [label="dead-code-audit.yml 周一 01:00 + PR closed\nstrip allow(dead_code) 后统计", fillcolor="#ffffff"];
         s4 [label="e2e-pairing.yml 每日 02:37 + PR/push 路径触发\n功能↔用例配对棘轮基线", fillcolor="#ffffff"];
         s5 [label="e2e-batch.yml 仅 workflow_dispatch\n每 30 批次手动全量（60 分钟预算）", fillcolor="#ffffff"];
-        s6 [label="miniprogram-checks.yml / android.yml\n路径限定 + workflow_call 复用", fillcolor="#ffffff"];
+        s6 [label="miniprogram-checks.yml（已下线 2026-12-24）/ android.yml\n路径限定 + workflow_call 复用", fillcolor="#ffffff"];
         s7 [label="compose.scan-baseline.yml（非编排）\n仅声明 postgres:16 / redis:7 / nginx:1.30 版本下限\n供 trivy 与 check-middleware-version-floor.mjs 消费", fillcolor="#ffffff"];
     }
     ci -> s1 [style=dotted, color="#999999"];

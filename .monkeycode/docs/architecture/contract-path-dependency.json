@@ -1,6 +1,6 @@
 {
   "generated": "2026-11-26",
-  "method": "SPA 按 request.ts:125 的相对写法与硬编码全前缀分别计数；MP 按 apiGateway.js:32 同理。inBackend 由 routes/ + handlers/ 的 .nest/.route 字面量首段集合判定。",
+  "method": "SPA 按 request.ts:125 的相对写法与硬编码全前缀分别计数；MP 按 apiGateway.js:32 同理（MP 轴为小程序下线前历史实测值）。inBackend 由 routes/ + handlers/ 的 .nest/.route 字面量首段集合判定。",
   "backendSegmentsKnown": [
     "accounting-periods",
     "accuracy-reports",
@@ -308,30 +308,30 @@
     {
       "seg": "production",
       "spa": 118,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\cost.ts",
         "frontend\\src\\api\\dye-batch.ts",
         "frontend\\src\\api\\dye-recipe.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "sales",
       "spa": 21,
-      "mp": 34,
+      "mpOffline": 34,
       "spaFull": 0,
-      "mpFull": 34,
+      "mpFullOffline": 34,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\sales-contract.ts",
         "frontend\\src\\api\\sales-fabric-order.ts",
         "frontend\\src\\api\\sales-price.ts"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\orderCreate.js",
         "miniprogram\\libs\\services\\ServicesCustomer.js",
         "miniprogram\\libs\\services\\ServicesOrder.js"
@@ -340,30 +340,30 @@
     {
       "seg": "purchase",
       "spa": 52,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\purchase-contract.ts",
         "frontend\\src\\api\\purchase-price.ts",
         "frontend\\src\\api\\purchase-receipt.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "crm",
       "spa": 40,
-      "mp": 8,
+      "mpOffline": 8,
       "spaFull": 0,
-      "mpFull": 8,
+      "mpFullOffline": 8,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\crm.ts",
         "frontend\\src\\api\\customer-credit.ts",
         "frontend\\src\\api\\customer.ts"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCardType.js",
         "miniprogram\\libs\\services\\ServicesCustomer.js"
       ]
@@ -371,41 +371,41 @@
     {
       "seg": "ap",
       "spa": 39,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\ap.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "inventory",
       "spa": 39,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\inventory-adjustment.ts",
         "frontend\\src\\api\\inventory-batch.ts",
         "frontend\\src\\api\\inventory-count.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "products",
       "spa": 2,
-      "mp": 33,
+      "mpOffline": 33,
       "spaFull": 0,
-      "mpFull": 33,
+      "mpFullOffline": 33,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\sku-mapping.ts",
         "frontend\\src\\views\\product\\tabs\\ProductListTab.vue"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\orderCreate.js",
         "miniprogram\\libs\\services\\ServicesCard.js",
         "miniprogram\\libs\\services\\ServicesCardType.js"
@@ -414,14 +414,14 @@
     {
       "seg": "ar",
       "spa": 22,
-      "mp": 5,
+      "mpOffline": 5,
       "spaFull": 0,
-      "mpFull": 5,
+      "mpFullOffline": 5,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\ar.ts"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesOrder.js",
         "miniprogram\\packageA\\services\\services-demand.js",
         "miniprogram\\packageB\\libs\\services\\ServicesOrder.js"
@@ -430,42 +430,42 @@
     {
       "seg": "budgets",
       "spa": 21,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\budget.ts",
         "frontend\\src\\views\\budget\\tabs\\BudgetItemTab.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "custom-orders",
       "spa": 17,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\custom-order.ts",
         "frontend\\src\\views\\custom-orders\\list.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "users",
       "spa": 7,
-      "mp": 10,
+      "mpOffline": 10,
       "spaFull": 0,
-      "mpFull": 10,
+      "mpFullOffline": 10,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\user-profile.ts",
         "frontend\\src\\api\\user.ts",
         "frontend\\src\\views\\users\\index.vue"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\orderPrint.js",
         "miniprogram\\libs\\services\\ServicesCenter.js",
         "miniprogram\\libs\\services\\ServicesReturn.js"
@@ -474,54 +474,54 @@
     {
       "seg": "finance",
       "spa": 16,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\accounting-period.ts",
         "frontend\\src\\api\\invoice-detail.ts",
         "frontend\\src\\api\\omni-audit.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "vouchers",
       "spa": 16,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\finance.ts",
         "frontend\\src\\api\\voucher.ts",
         "frontend\\src\\views\\finance\\tabs\\composables\\useVchr.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "reports",
       "spa": 15,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\report-enhanced.ts",
         "frontend\\src\\api\\report-templates.ts",
         "frontend\\src\\views\\report-templates\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "bi",
       "spa": 0,
-      "mp": 15,
+      "mpOffline": 15,
       "spaFull": 0,
-      "mpFull": 15,
+      "mpFullOffline": 15,
       "inBackend": "yes",
       "spaFiles": [],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesIndex.js",
         "miniprogram\\packageA\\services\\ServicesDataCenter.js",
         "miniprogram\\packageB\\libs\\services\\ServicesIndex.js"
@@ -530,79 +530,79 @@
     {
       "seg": "fund-management",
       "spa": 13,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\fund.ts",
         "frontend\\src\\views\\fund\\tabs\\AccountTab.vue",
         "frontend\\src\\views\\fund\\tabs\\TransferTab.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "system-update",
       "spa": 13,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\system-update.ts",
         "frontend\\src\\views\\system-update\\composables\\useSysUpd.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "ar-reconciliations-enhanced",
       "spa": 12,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\ar-reconciliation-enhanced.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "bulk-color-approvals",
       "spa": 12,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\bulk-color-approval.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "data-import",
       "spa": 12,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\data-import.ts",
         "frontend\\src\\views\\data-import\\composables\\useDi.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "notifications",
       "spa": 8,
-      "mp": 4,
+      "mpOffline": 4,
       "spaFull": 0,
-      "mpFull": 4,
+      "mpFullOffline": 4,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\notification.ts",
         "frontend\\src\\views\\notification\\index.vue"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCustomer.js",
         "miniprogram\\libs\\services\\ServicesIndex.js",
         "miniprogram\\packageB\\libs\\services\\ServicesIndex.js"
@@ -611,24 +611,24 @@
     {
       "seg": "ai-models",
       "spa": 12,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\system-governance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "behavior",
       "spa": 0,
-      "mp": 12,
+      "mpOffline": 12,
       "spaFull": 0,
-      "mpFull": 12,
+      "mpFullOffline": 12,
       "inBackend": "yes",
       "spaFiles": [],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\servicesDemand.js",
         "miniprogram\\libs\\services\\ServicesSubscription.js",
         "miniprogram\\libs\\services\\ServicesUserLog.js"
@@ -637,12 +637,12 @@
     {
       "seg": "auth",
       "spa": 0,
-      "mp": 12,
+      "mpOffline": 12,
       "spaFull": 0,
-      "mpFull": 12,
+      "mpFullOffline": 12,
       "inBackend": "yes",
       "spaFiles": [],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesIndex.js",
         "miniprogram\\libs\\services\\ServicesUser.js",
         "miniprogram\\packageB\\libs\\services\\ServicesCenter.js"
@@ -651,30 +651,30 @@
     {
       "seg": "ar-reconciliations",
       "spa": 10,
-      "mp": 1,
+      "mpOffline": 1,
       "spaFull": 0,
-      "mpFull": 1,
+      "mpFullOffline": 1,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\ar-reconciliation.ts",
         "frontend\\src\\api\\ar.ts",
         "frontend\\src\\views\\ar-reconciliation\\index.vue"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\packageA\\services\\services-demand.js"
       ]
     },
     {
       "seg": "dashboard",
       "spa": 4,
-      "mp": 7,
+      "mpOffline": 7,
       "spaFull": 0,
-      "mpFull": 7,
+      "mpFullOffline": 7,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\dashboard.ts"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCustomer.js",
         "miniprogram\\libs\\services\\ServicesIndex.js",
         "miniprogram\\packageB\\libs\\services\\ServicesIndex.js"
@@ -683,14 +683,14 @@
     {
       "seg": "roles",
       "spa": 7,
-      "mp": 4,
+      "mpOffline": 4,
       "spaFull": 0,
-      "mpFull": 4,
+      "mpFullOffline": 4,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\role.ts"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCenter.js",
         "miniprogram\\packageB\\libs\\services\\ServicesCenter.js"
       ]
@@ -698,40 +698,40 @@
     {
       "seg": "subjects",
       "spa": 10,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\account-subject.ts",
         "frontend\\src\\api\\finance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "quality-standards",
       "spa": 10,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\quality.ts",
         "frontend\\src\\views\\quality-standards\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "user",
       "spa": 3,
-      "mp": 7,
+      "mpOffline": 7,
       "spaFull": 0,
-      "mpFull": 7,
+      "mpFullOffline": 7,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\user-profile.ts"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCenter.js",
         "miniprogram\\packageB\\libs\\services\\ServicesCenter.js",
         "miniprogram\\packageB\\pages\\personal-center\\edit-info\\edit-info.js"
@@ -740,25 +740,25 @@
     {
       "seg": "print-templates",
       "spa": 9,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\print-templates.ts",
         "frontend\\src\\views\\print-templates\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "product-categories",
       "spa": 0,
-      "mp": 9,
+      "mpOffline": 9,
       "spaFull": 0,
-      "mpFull": 9,
+      "mpFullOffline": 9,
       "inBackend": "yes",
       "spaFiles": [],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCard.js",
         "miniprogram\\libs\\services\\ServicesCardType.js",
         "miniprogram\\packageB\\libs\\services\\ServicesCard.js"
@@ -767,61 +767,61 @@
     {
       "seg": "advanced",
       "spa": 8,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\advanced.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "fixed-assets",
       "spa": 8,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\asset.ts",
         "frontend\\src\\views\\fixed-assets\\tabs\\AssetListTab.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "labor-contracts",
       "spa": 8,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\labor-contract.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "textile-submissions",
       "spa": 8,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\textile-safety.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "page-view",
       "spa": 0,
-      "mp": 8,
+      "mpOffline": 8,
       "spaFull": 0,
-      "mpFull": 8,
+      "mpFullOffline": 8,
       "inBackend": "yes",
       "spaFiles": [],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesIndex.js",
         "miniprogram\\libs\\services\\ServicesShop.js",
         "miniprogram\\libs\\services\\ServicesUser.js"
@@ -830,14 +830,14 @@
     {
       "seg": "company-profile",
       "spa": 3,
-      "mp": 4,
+      "mpOffline": 4,
       "spaFull": 0,
-      "mpFull": 4,
+      "mpFullOffline": 4,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\company-profile.ts"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCenter.js",
         "miniprogram\\libs\\services\\ServicesIndex.js",
         "miniprogram\\packageB\\libs\\services\\ServicesCenter.js"
@@ -846,198 +846,198 @@
     {
       "seg": "oa-announcements",
       "spa": 6,
-      "mp": 1,
+      "mpOffline": 1,
       "spaFull": 0,
-      "mpFull": 1,
+      "mpFullOffline": 1,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\oa-announcement.ts"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesIndex.js"
       ]
     },
     {
       "seg": "permission-delegations",
       "spa": 7,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\system-governance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "role-relations",
       "spa": 7,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\system-governance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "device-connections",
       "spa": 7,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\system-governance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "role-change-approvals",
       "spa": 7,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\system-governance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "textile-reports",
       "spa": 7,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\textile-safety.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "api-gateway",
       "spa": 6,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\api-gateway.ts",
         "frontend\\src\\views\\api-gateway\\composables\\useApiEp.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "customer-shares",
       "spa": 6,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\customer-share.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "period-adjustments",
       "spa": 6,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\period-adjustment.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "quality-8d-reports",
       "spa": 6,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\quality-8d.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "social-insurance",
       "spa": 6,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\social-insurance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "bad-debts",
       "spa": 5,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\bad-debt.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "scanner",
       "spa": 5,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\barcode-scanner.ts",
         "frontend\\src\\views\\barcode-scanner\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "departments",
       "spa": 5,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\department.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "export-refunds",
       "spa": 5,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\tax-rebate.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "color-cards",
       "spa": 1,
-      "mp": 4,
+      "mpOffline": 4,
       "spaFull": 0,
-      "mpFull": 4,
+      "mpFullOffline": 4,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\color-cards\\list.vue"
       ],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCustomer.js",
         "miniprogram\\packageA\\services\\ServicesDataCenter.js",
         "miniprogram\\packageB\\libs\\services\\ServicesSearch.js"
@@ -1046,536 +1046,537 @@
     {
       "seg": "collection-tasks",
       "spa": 4,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\bad-debt.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "business-trace",
       "spa": 4,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\business-trace.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "chemicals",
       "spa": 4,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\chemical.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "currencies",
       "spa": 4,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\currency.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "contract-signatures",
       "spa": 4,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\customer-share.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "print-targets",
       "spa": 4,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\print-targets.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "init",
       "spa": 4,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 4,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\router\\index.ts",
         "frontend\\src\\views\\Setup.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "bpm",
       "spa": 4,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\bpm\\approval\\composables\\useBpmAp.ts",
         "frontend\\src\\views\\bpm\\definitions\\composables\\useBpmDf.ts",
         "frontend\\src\\views\\bpm\\templates.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "chemical-lots",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\chemical.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "chemical-categories",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\chemical.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "pollution-permits",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\compliance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "pollution-monitoring",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\compliance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "incoterms",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\export-compliance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "field-permissions",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\field-permission.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "print-tasks",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\print-tasks.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "textile-test-items",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\textile-safety.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "textile-limit-rules",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\textile-safety.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "textile-export-requirements",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\textile-safety.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "webhooks",
       "spa": 3,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\webhooks\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "audit-logs",
       "spa": 2,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\audit.ts",
         "frontend\\src\\views\\system\\audit-log\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "exchange-rates",
       "spa": 2,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\currency.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "customer-team-members",
       "spa": 2,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\customer-share.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "user-notification-settings",
       "spa": 2,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\notification.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "system",
       "spa": 2,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 2,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "NOT-FOUND",
       "spaFiles": [
         "frontend\\src\\store\\system.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "ai",
       "spa": 2,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\ai-extend\\process-optimization.vue",
         "frontend\\src\\views\\ai-extend\\quality-prediction.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "warehouses",
       "spa": 2,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\purchase-receipt\\composables\\usePrc.ts",
         "frontend\\src\\views\\warehouse\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "health",
       "spa": 2,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 2,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\Setup.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "certificates",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\export-inspection.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "financial-analysis",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\financial-analysis.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "permissions",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\api\\role.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "tracking",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 1,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "NOT-FOUND",
       "spaFiles": [
         "frontend\\src\\utils\\monitor.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "performance",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 1,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "NOT-FOUND",
       "spaFiles": [
         "frontend\\src\\utils\\performance.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "ws",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 1,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\utils\\websocket.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "assist-accounting",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\assist-accounting\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "color-prices",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\color-prices\\list.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "email-templates",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\email\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "email-records",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\email\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "material-shortage",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\material-shortage\\composables\\useMs.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "suppliers",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\purchase-receipt\\composables\\usePrc.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "quotations",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\quotations\\list.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "scheduling",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\scheduling\\composables\\useSchM.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "login-logs",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\security\\composables\\useSec.ts"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "slow-queries",
       "spa": 1,
-      "mp": 0,
+      "mpOffline": 0,
       "spaFull": 0,
-      "mpFull": 0,
+      "mpFullOffline": 0,
       "inBackend": "yes",
       "spaFiles": [
         "frontend\\src\\views\\system\\slow-query\\index.vue"
       ],
-      "mpFiles": []
+      "mpOfflineFiles": []
     },
     {
       "seg": "search",
       "spa": 0,
-      "mp": 1,
+      "mpOffline": 1,
       "spaFull": 0,
-      "mpFull": 1,
+      "mpFullOffline": 1,
       "inBackend": "yes",
       "spaFiles": [],
-      "mpFiles": [
+      "mpOfflineFiles": [
         "miniprogram\\libs\\services\\ServicesCard.js"
       ]
     }
-  ]
+  ],
+  "miniappStatus": "小程序已下线（2026-12-24 用户裁定：项目只保留手机端与 Web 端）。以下 MP 轴为下线前的历史实测值，保留供追溯，不代表当前交付物。"
 }
