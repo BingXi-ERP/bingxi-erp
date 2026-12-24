@@ -3,10 +3,10 @@
 #
 # 三种模式由仓库变量 AUTO_RELEASE_MODE 控制（Settings → Secrets and variables →
 # Actions → Variables，改值即生效，无需改 CI 文件）：
-#   off      关闭自动发版：合并 PR 与每日定时都不发版，仅手动 workflow_dispatch 可发
-#   on_merge 合并即发：有新 PR 合并进 main（push）即检查并发版
-#   daily    每日检查（默认，变量未设置时按此处理）：北京时间 06:15 检查 main 是否有
-#            晚于最新 Release 的提交，有则发版
+#   关闭        关闭自动发版：合并 PR 与每日定时都不发版，仅手动 workflow_dispatch 可发
+#   合并即发    有新 PR 合并进 main（push）即检查并发版
+#   每日定时    每日检查（默认，变量未设置时按此处理）：北京时间 06:15 检查 main 是否有
+#               晚于最新 Release 的提交，有则发版
 # 手动运行本工作流可用 mode 入参临时覆盖模式（留空读仓库变量）；选 off 则跳过。
 #
 # 为什么触发 workflow_dispatch 而不是打 tag：ci-cd.yml 的 package-release /
@@ -41,15 +41,15 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: '临时覆盖模式（auto = 读仓库变量 AUTO_RELEASE_MODE；可选 off / on_merge / daily）'
+        description: '临时覆盖模式（跟随仓库变量 = 读 AUTO_RELEASE_MODE；可选 关闭 / 合并即发 / 每日定时）'
         required: false
         type: choice
-        default: 'auto'
+        default: '跟随仓库变量'
         options:
-          - 'auto'
-          - 'off'
-          - 'on_merge'
-          - 'daily'
+          - '跟随仓库变量'
+          - '关闭'
+          - '合并即发'
+          - '每日定时'
 
 permissions:
   actions: write
@@ -81,30 +81,30 @@ jobs:
         run: |
           set -euo pipefail
 
-          mode="${MODE_INPUT:-auto}"
-          if [ "$mode" = "auto" ]; then
-            mode="${MODE_VAR:-daily}"
+          mode="${MODE_INPUT:-跟随仓库变量}"
+          if [ "$mode" = "跟随仓库变量" ]; then
+            mode="${MODE_VAR:-每日定时}"
           fi
           echo "自动发版模式: $mode（触发事件: $EVENT_NAME）"
 
           case "$mode" in
-            off|on_merge|daily) ;;
+            关闭|合并即发|每日定时) ;;
             *)
-              echo "::error::未知 AUTO_RELEASE_MODE=$mode（合法值 off / on_merge / daily）"
+              echo "::error::未知 AUTO_RELEASE_MODE=$mode（合法值 关闭 / 合并即发 / 每日定时）"
               exit 1
               ;;
           esac
 
-          if [ "$mode" = "off" ]; then
-            echo "自动发版已关闭（off），跳过"
+          if [ "$mode" = "关闭" ]; then
+            echo "自动发版已关闭，跳过"
             exit 0
           fi
-          if [ "$mode" = "daily" ] && [ "$EVENT_NAME" = "push" ]; then
-            echo "模式=daily：合并不直接发版，交由每日定时检查"
+          if [ "$mode" = "每日定时" ] && [ "$EVENT_NAME" = "push" ]; then
+            echo "模式=每日定时：合并不直接发版，交由每日定时检查"
             exit 0
           fi
-          if [ "$mode" = "on_merge" ] && [ "$EVENT_NAME" = "schedule" ]; then
-            echo "模式=on_merge：定时轮不额外发版，仅在合并时触发"
+          if [ "$mode" = "合并即发" ] && [ "$EVENT_NAME" = "schedule" ]; then
+            echo "模式=合并即发：定时轮不额外发版，仅在合并时触发"
             exit 0
           fi
 
