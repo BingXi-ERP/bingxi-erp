@@ -1893,9 +1893,9 @@ jobs:
             echo "::warning::根分区可用不足 12GB，归档解包存在失败风险"
           fi
           set +e
+          # 归档已按二进制均衡分片（并集==全集且互斥），不再叠加 --partition
           cargo-nextest nextest run \
             --archive-file "nextest-archive-shard-${{ matrix.partition }}.tar.zst" \
-            # 归档已按二进制均衡分片（并集==全集且互斥），不再叠加 --partition
             --test-threads=1 \
             --no-fail-fast \
             > reports/nextest-output.txt 2>&1
