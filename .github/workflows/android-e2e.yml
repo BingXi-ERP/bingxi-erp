@@ -1,0 +1,150 @@
+# ==============================================================================
+# 安卓模拟器 E2E（独立工作流，不占 PR 门禁也不占发布轮关键路径）
+#
+# 触发：手动 workflow_dispatch + 每日北京时间 02:40（UTC 18:40，错峰非整点）。
+# 为什么拆出：模拟器无 KVM 走 TCG 纯软件模拟，开机约 7min + 114MB 包装包数分钟，
+#   整条 E2E 实测 15.1min；放在 PR 与发布轮内会直接拖慢两族流水线。
+# 1+2+3 优化：
+#   1. x86_64 单 ABI debug APK（114MB，仅模拟器运行架构；debug 才可 run-as/WebView 断言）
+#   2. AVD 快照缓存：actions/cache 缓存 ~/.android/avd + ~/.android/cache，
+#      emulator-options 去掉 -no-snapshot 让快照生效，二次开机 ~7min → ~1min
+#   3. api-level 33 + disable-animations: true（交给 action 关动画，省掉脚本内 settings 重试）
+# 权限：仅使用本仓源码与 secret，不接触签名证书（E2E 只装 debug 包）。
+# ==============================================================================
+name: 🤖 Android 模拟器 E2E（独立）
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 18 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  android-emulator-e2e:
+    name: 模拟器 E2E（x86_64，装包/启动/前台/WebView/无 ANR 与崩溃）
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: 设置 JDK
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 设置 Android SDK / NDK / build-tools
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;26.1.10909125"
+
+      - name: 设置 Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: 设置 Rust 与 Android 目标三元组
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: 缓存 Tauri CLI
+        id: tauri-cli-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cargo/bin/cargo-tauri
+          key: cargo-tauri-cli-v2
+
+      - name: 安装 Tauri CLI（缓存未命中才编译安装）
+        if: steps.tauri-cli-cache.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version '^2' --locked
+
+      - name: 缓存 AVD 快照（加速 TCG 软件模拟开机）
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.android/avd
+            ~/.android/cache
+          key: avd-snapshot-x86-64-v1
+
+      - name: 构建 x86_64 debug APK
+        working-directory: mobile-app
+        env:
+          NDK_HOME: ${{ format('{0}/ndk/26.1.10909125', env.ANDROID_HOME) }}
+        run: |
+          set -euo pipefail
+          cargo tauri android build --debug --apk --target x86_64
+
+      - name: 定位待安装 APK 并导出
+        env:
+          APP_ID: com.bingxi.erp
+        run: |
+          set -euo pipefail
+          APK="$(find mobile-app/src-tauri/gen/android/app/build/outputs/apk -path '*debug/*.apk' | head -1)"
+          test -n "$APK" || { echo "::error::未找到 x86_64 debug APK"; exit 1; }
+          echo "APK=$PWD/$APK" >> "$GITHUB_ENV"
+          echo "模拟器消费的 APK: $APK ($(stat -c%s "$APK") 字节)"
+
+      - name: Android Emulator 端到端
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+          APP_ID: com.bingxi.erp
+        with:
+          api-level: 33
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            # runner 逐行以独立 sh 执行，跨行变量与续行均不保留。赋值守卫使用须同处一行。
+            # 跨 step 传值只认前序 step 写入 GITHUB_ENV 的变量（APK 由 定位待安装 APK 并导出 步导出，
+            # APP_ID 由工作流 env 注入），环境变量能进每一行的 shell，shell 内赋的变量不能。
+            # 设备侧只核对 API 33 上仍生效的权限。maxSdkVersion 低于平台 SDK 的 uses-permission
+            # 由 PackageParser 在解析期丢弃（BLUETOOTH 与 BLUETOOTH_ADMIN 为 30，READ_EXTERNAL_STORAGE 为 32，
+            # WRITE_EXTERNAL_STORAGE 为 28），这四条声明的完整性由 APK 静态断言 assert-apk-permissions.py 负责。
+            test -n "${APK:-}" && test -f "${APK:-}" || { echo "E2E: 无 APK 产物，装包行取不到有效路径（当前 APK='${APK:-}'）"; ls -laR apk 2>/dev/null | head -40; exit 1; }; echo "E2E: 待安装 APK $APK"
+            # sys.boot_completed 置 1 早于 package 服务可用，此时装包只会得到找不到 package 服务的报错。
+            # 装包前先轮询 package 服务，装包本身再做有界重试，把启动竞态与真正的装包失败区分开。
+            i=0; until adb shell service check package 2>/dev/null | grep -q found; do i=$((i+1)); if [ "$i" -ge 40 ]; then echo 'E2E: package 服务 120 秒内未就绪'; adb shell service list | head -20; exit 1; fi; sleep 3; done; echo 'E2E: package 服务已就绪'
+            # sys.boot_completed 早于 settings 服务稳定；动画关闭必须有界重试，不能把瞬时 Broken pipe 当应用失败。
+            i=0; until adb shell settings put global window_animation_scale 0.0 && adb shell settings put global transition_animation_scale 0.0 && adb shell settings put global animator_animation_scale 0.0; do i=$((i+1)); if [ "$i" -ge 20 ]; then echo 'E2E: settings 服务 60 秒内未稳定'; exit 1; fi; sleep 3; done; echo 'E2E: 动画已关闭'
+            # 装包重试的预算按墙上时间给 900 秒总窗口，不按固定次数计，超窗即断，窗口保持有界。
+            # 为什么 上限按实测物理耗时定。universal debug 包实测 429211995 字节，成功轮单次
+            #        adb install 实测 378 秒。单次上限取在该实测耗时之下（180 秒）必然把健康装包
+            #        砍在途中，两次尝试都被砍即整段以超时退出码判红。
+            #        单次上限取 600 秒与总窗口取 900 秒都留出 378 秒之上的余量而不贴边，
+            #        再盖住无硬件加速时 system_server 重启后 package 服务重新注册要几分钟，
+            #        与本步之前 package 服务轮询的 120 秒上限相加仍是各自有界，不放开成无限等待。
+            # 怎么做 窗口内退避从 10 秒起倍增到 60 秒封顶，单次 adb install 用 timeout 钉在 600 秒内返回，
+            #        避免一次挂住把整个窗口吃穿。退出码 124 与 137 表示本次超时，与找不到 package 服务
+            #        与管道断开与设备离线同样按瞬时处理继续退避，其余失败打印原文并即刻判红，
+            #        真装不上不会被退避兜成假绿。
+            # 自证 每次尝试结束都打印本次 adb install 的墙钟秒数与退出码，成功与失败两条路径同样打印，
+            #        单次真实耗时即可从日志直读，不必再从相邻行的时间戳反推。
+            # 超窗怎么办 判红前把最后一次失败原文与 sys.boot_completed 与 package 服务可达性一并打出，
+            #        让下轮日志自证是装不上还是窗口不够，不无限重试也不失败放行。
+            # 写法约束 取退出码用先置零再 赋值后接或号赋 RC 的形态，失败的安装调用不能裸露给 errexit，
+            #        否则第一次装不上就整段中断，退避形同没写。
+            W0=$(date +%s); DEADLINE=$((W0+900)); OK=""; LAST=""; TRIES=0; WAIT=10; while [ -z "$OK" ]; do TRIES=$((TRIES+1)); RC=0; T0=$(date +%s); OUT="$(timeout -k 10 600 adb install -r "$APK" 2>&1)" || RC=$?; TD=$(( $(date +%s) - T0 )); printf 'E2E: 第 %s 次 adb install 耗时 %s 秒 rc=%s\n' "$TRIES" "$TD" "$RC"; if [ "$RC" = 0 ]; then OK=1; break; fi; if [ "$RC" = 124 ] || [ "$RC" = 137 ]; then LAST="第 $TRIES 次 adb install 在 600 秒内未返回 rc=$RC"; else LAST="$OUT"; fi; printf '%s\n' "$LAST"; if [ "$RC" != 124 ] && [ "$RC" != 137 ]; then printf '%s\n' "$LAST" | grep -qE "Can't find service|Broken pipe|device offline|closed" || { echo 'E2E: 装包失败且不属于瞬时故障'; exit 1; }; fi; NOW=$(date +%s); [ "$NOW" -lt "$DEADLINE" ] || break; REM=$((DEADLINE-NOW)); if [ "$WAIT" -gt "$REM" ]; then WAIT=$REM; fi; sleep "$WAIT"; WAIT=$((WAIT*2)); if [ "$WAIT" -gt 60 ]; then WAIT=60; fi; done; if [ -z "$OK" ]; then echo "E2E: 装包在 900 秒窗口内共 $TRIES 次尝试仍未成功，超窗判红"; echo 'E2E: 最后一次 adb 失败原文'; printf '%s\n' "$LAST"; echo "E2E: sys.boot_completed $(adb shell getprop sys.boot_completed 2>&1 | tr -d '\r')"; echo "E2E: package 服务可达性 $(adb shell service check package 2>&1 | tr -d '\r')"; exit 1; fi; echo "E2E: APK 安装完成（第 $TRIES 次尝试，累计 $(( $(date +%s) - W0 )) 秒）"
+            adb shell dumpsys package "${APP_ID}" | grep -q 'android.permission.INTERNET' || { echo 'E2E: 安装包未声明 INTERNET 联网权限'; exit 1; }
+            adb shell dumpsys package "${APP_ID}" | grep -q 'android.permission.CAMERA' || { echo 'E2E: 安装包未声明 CAMERA 相机权限'; exit 1; }
+            adb shell dumpsys package "${APP_ID}" | grep -q 'android.permission.BLUETOOTH_CONNECT' || { echo 'E2E: 安装包未声明 BLUETOOTH_CONNECT 蓝牙权限'; exit 1; }
+            adb logcat -c; adb logcat -b crash -c; adb logcat -b events -c
+            COMP="$(adb shell cmd package resolve-activity --brief "${APP_ID}" | tail -1 | tr -d '\r')"; case "$COMP" in "${APP_ID}"/*) echo "E2E: launcher 组件 $COMP" ;; *) echo "E2E: launcher 组件异常 $COMP"; exit 1 ;; esac; adb shell am start -W -n "$COMP" || { echo 'E2E: 启动 launcher 组件失败'; exit 1; }
+            sleep 8
+            adb shell pidof "${APP_ID}" | tr -d '\r' | grep -q . || { echo 'E2E: 应用进程未存活'; exit 1; }
+            adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | grep -q "${APP_ID}/" || { echo 'E2E: 目标 Activity 未处于前台'; adb shell dumpsys activity activities | tail -40; exit 1; }
+            adb shell dumpsys window windows | grep -q "${APP_ID}/" || { echo 'E2E: 应用窗口未创建'; exit 1; }
+            adb shell run-as "${APP_ID}" true || { echo 'E2E: run-as 不可用，debug 包应可调试'; exit 1; }
+            i=0; WV=""; while [ "$i" -lt 30 ]; do i=$((i+1)); adb shell run-as "${APP_ID}" ls shared_prefs 2>/dev/null | grep -qi webview && { WV=1; break; }; sleep 3; done; test -n "$WV" || { echo 'E2E: 本应用 WebView 未初始化（shared_prefs 内无 WebView 首选项）'; adb logcat -d | tail -50; exit 1; }; echo 'E2E: 本应用 WebView 已初始化'
+            adb logcat -d --pid="$(adb shell pidof -s "${APP_ID}" | tr -d '\r')" | tail -20
+            # 无外设的 headless 模拟器上系统进程（如蓝牙栈）会自行 SIGABRT，崩溃缓冲不能整体当本应用崩溃。
+            # 判据只认本应用自身的崩溃：native 崩溃行含本应用包名，或 Java 崩溃块的 Process 行含本应用包名。
+            # 取缓冲与打印以及两条崩溃判据必须同处一行，跨行取 shell 变量会让判据消费到空串而恒判通过。
+            CRASH_BUF="$(adb logcat -d -b crash)"; echo '===== crash buffer 全文 ====='; printf '%s\n' "$CRASH_BUF"; printf '%s\n' "$CRASH_BUF" | grep -E 'Fatal signal' | grep -q "${APP_ID}" && { echo 'E2E: 本应用发生 native 崩溃见 crash buffer'; exit 1; } || true; printf '%s\n' "$CRASH_BUF" | grep -A6 'FATAL EXCEPTION' | grep -q "Process: ${APP_ID}" && { echo 'E2E: 本应用发生 Java 崩溃见 crash buffer'; exit 1; } || true
+            adb logcat -d -b events | grep -q "am_anr.*${APP_ID}" && { echo 'E2E: 应用发生 ANR'; exit 1; } || true
+            adb logcat -d -b events | grep -q "am_crash.*${APP_ID}" && { echo 'E2E: 应用发生进程崩溃事件'; exit 1; } || true
+            echo 'E2E: 装包，启动，前台，WebView 初始化，无 ANR 与崩溃 全部通过'

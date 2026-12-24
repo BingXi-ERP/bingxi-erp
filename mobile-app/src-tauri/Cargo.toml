@@ -12,6 +12,14 @@ rust-version = "1.77.2"
 name = "bingxi_mobile_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# 安卓发布包性能优化：默认 release 为 opt-level=3 / lto=false / codegen-units=16，
+# 移动端 JNI 静态库与 WebView 冷启动对体积与指令调度敏感，收窄为 thin LTO + 单码元 + strip。
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
