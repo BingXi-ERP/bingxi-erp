@@ -218,10 +218,6 @@ jobs:
           path: reports/env-info.*
           retention-days: 90
 
-      - name: 写入 Step Summary
-        run: |
-          cat reports/env-info.md >> "$GITHUB_STEP_SUMMARY"
-
 # ==============================================================================
 # Job 2: Rust 格式检查（渐进式严格化）
 # ==============================================================================
@@ -1071,15 +1067,6 @@ jobs:
             reports/
             backend/reports/
           retention-days: 90
-
-      - name: 写入 Step Summary
-        if: always()
-        run: |
-          if [ -f backend/reports/clippy-report.md ]; then
-            cat backend/reports/clippy-report.md >> "$GITHUB_STEP_SUMMARY"
-          elif [ -f reports/clippy-report.md ]; then
-            cat reports/clippy-report.md >> "$GITHUB_STEP_SUMMARY"
-          fi
 
 # ==============================================================================
 # Job 5: 前端检查（ESLint + 类型检查，同一环境跑两条）
@@ -2453,13 +2440,6 @@ jobs:
           # 只保存当轮数据，无法在此判回归；本 job 的真实门禁是上面的 cargo bench
           # 执行失败（编译错/崩溃/基准缺失）即判红，回归趋势由报告产物离线跟踪。
 
-      - name: 写入 Step Summary
-        if: always()
-        run: |
-          if [ -f backend/reports/perf-bench-report.md ]; then
-            cat backend/reports/perf-bench-report.md >> "$GITHUB_STEP_SUMMARY"
-          fi
-
       - name: 上传性能基准报告
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -2668,21 +2648,6 @@ jobs:
             backend/target/release/bingxi
           retention-days: 30
 
-      - name: 写入 Step Summary
-        run: |
-          {
-            echo "## Rust 后端构建"
-            echo ""
-            if [ -f "backend/target/release/server" ] && [ -f "backend/target/release/bingxi" ]; then
-              echo "✅ 构建成功"
-              echo "- server: $(du -h backend/target/release/server | cut -f1)"
-              echo "- bingxi: $(du -h backend/target/release/bingxi | cut -f1)"
-              echo "- 版本: ${{ steps.version.outputs.version }}"
-            else
-              echo "❌ 构建失败"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-
 # ==============================================================================
 # Job 12: 前端构建
 # ==============================================================================
@@ -2792,22 +2757,6 @@ jobs:
           name: frontend-dist
           path: frontend/dist/
           retention-days: 30
-
-      - name: 写入 Step Summary
-        run: |
-          {
-            echo "## 前端构建"
-            echo ""
-            if [ -d "frontend/dist" ]; then
-              FILE_COUNT=$(find frontend/dist -type f | wc -l)
-              TOTAL_SIZE=$(du -sh frontend/dist | cut -f1)
-              echo "✅ 构建成功"
-              echo "- 文件数: $FILE_COUNT"
-              echo "- 总大小: $TOTAL_SIZE"
-            else
-              echo "❌ 构建失败"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
 
   # ==============================================================================
   # 仅验证分支：探针。证明"可复用工作流里 upload-artifact 的产物，在同一个 run 的
