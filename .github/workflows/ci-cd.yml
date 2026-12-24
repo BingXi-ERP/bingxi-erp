@@ -1584,6 +1584,137 @@ jobs:
           path: backend/nextest-archive.tar.zst
           retention-days: 7
 
+
+      - name: 生成二进制均衡分片方案（并集/互斥/用例守恒硬校验）
+        if: needs.ci-info.outputs.full_suite == 'true'
+        working-directory: backend
+        env:
+          CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports/shards
+          cargo nextest list --message-format json > reports/nextest-list.json
+          python3 ../scripts/ci/split-nextest-archive.py \
+            --list-json reports/nextest-list.json \
+            --shards 10 \
+            --out-dir reports/shards
+
+      - name: 按二进制生成 10 份小归档
+        if: needs.ci-info.outputs.full_suite == 'true'
+        working-directory: backend
+        env:
+          CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
+        run: |
+          set -euo pipefail
+          for i in {1..10}; do
+            filter="$(cat "reports/shards/shard-${i}.filterset")"
+            echo "归档分片 $i/10: $(wc -c < "reports/shards/shard-${i}.filterset") 字节 filterset"
+            cargo nextest archive -E "$filter" \
+              --archive-file "nextest-archive-shard-${i}.tar.zst"
+          done
+          find . -maxdepth 1 -name nextest-archive-shard-\*.tar.zst -exec ls -l {} +
+
+      - name: 上传二进制分片归档 1/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-1
+          path: backend/nextest-archive-shard-1.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 2/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-2
+          path: backend/nextest-archive-shard-2.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 3/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-3
+          path: backend/nextest-archive-shard-3.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 4/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-4
+          path: backend/nextest-archive-shard-4.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 5/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-5
+          path: backend/nextest-archive-shard-5.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 6/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-6
+          path: backend/nextest-archive-shard-6.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 7/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-7
+          path: backend/nextest-archive-shard-7.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 8/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-8
+          path: backend/nextest-archive-shard-8.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 9/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-9
+          path: backend/nextest-archive-shard-9.tar.zst
+          retention-days: 7
+
+      - name: 上传二进制分片归档 10/10
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nextest-archive-shard-10
+          path: backend/nextest-archive-shard-10.tar.zst
+          retention-days: 7
+
+      - name: 构建测试用 migrate CLI（dev profile，复用本 job 已编译的 dev 依赖）
+        # 分片与 ignored job 只需要 bingxi migrate run 建表，之前却为这一条命令
+        # 串等 ci-build-rust 的 release thin LTO 构建（实测 18.8~20.6min）。
+        # dev profile 的 bin 与本 job nextest archive 共享 target/debug 依赖，
+        # 只多一次链接，让测试面在 archive 完成（12.8~18.0min）即可启动。
+        if: needs.ci-info.outputs.full_suite == 'true'
+        working-directory: backend
+        env:
+          CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
+        run: |
+          cargo build --bin bingxi
+          test -x target/debug/bingxi
+
+      - name: 上传测试用 migrate CLI
+        if: needs.ci-info.outputs.full_suite == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: backend-cli-dev
+          path: backend/target/debug/bingxi
+          retention-days: 7
+
 # ==============================================================================
   # Job 8: Rust 单元测试分片（从 archive 运行，不重复编译）
   # ==============================================================================
@@ -1596,10 +1727,11 @@ jobs:
     runs-on: ubuntu-latest
     # 10 个分片仅从 archive 运行测试（不编译），时间大幅缩短
     timeout-minutes: 360
-    # ci-build-rust 提供 release `bingxi` CLI（backend-binary 产物），
-    # 用于分片执行前对本 job 专属 postgres service 跑 migrate。
+    # ci-build-test-artifacts 提供 nextest archive 与 dev `bingxi` CLI（backend-cli-dev 产物），
+    # 用于分片执行前对本 job 专属 postgres service 跑 migrate；不再串等 ci-build-rust 的
+    # release thin LTO 构建（只为了这一条 migrate 命令，实测多等 2.6~6min）。
     # 没有已迁移 schema，setup_test_db() 指向的 PG 只是空库，"集成测试"仍是假覆盖。
-    needs: [ci-info, ci-build-test-artifacts, ci-build-rust]
+    needs: [ci-info, ci-build-test-artifacts]
     # 只在 PR 与手动全量轮跑测试（主干不自动触发，PR 阶段已验证）
     if: needs.ci-info.outputs.full_suite == 'true'
     strategy:
@@ -1640,32 +1772,37 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Setup Rust（llvm-tools-preview + 系统依赖含 postgresql-client）
-        uses: ./.github/actions/setup-rust
-        with:
-          components: llvm-tools-preview
-          system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
-          # 本 job 只从 archive 跑测试、不编译任何 crate：backend/target 与 cargo registry 的
-          # 多 GB 恢复纯属白等（10 分区 × 每次几分钟），故关断编译目录缓存。
-          target-cache: 'false'
+      - name: 安装最小运行依赖（postgresql-client）
+        # nextest 官方非需求：目标机无需安装 Cargo，用 cargo-nextest nextest 替代 cargo nextest。
+        # 分片只从 archive 跑已编译二进制、不编译任何 crate，故跳过 Setup Rust 整段
+        # （rustup 缓存 + 工具链 + sccache 缓存实测 ~43s/片）；仅保留 psql 用于建空库与验表。
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-client
 
       - name: 安装 cargo-nextest
         uses: ./.github/actions/setup-nextest
 
-      - name: 下载预编译测试 archive
+      - name: 下载本分片的二进制小归档（仅 ~1/10 体积，解包也仅 ~1/10 二进制）
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: nextest-archive
+          name: nextest-archive-shard-${{ matrix.partition }}
           path: backend/
 
       - name: 校验 nextest 归档完整性（截断即重取一次，仍坏则点名制品判红）
         uses: ./.github/actions/verify-nextest-archive
+        with:
+          artifact-name: nextest-archive-shard-${{ matrix.partition }}
+          archive-file: nextest-archive-shard-${{ matrix.partition }}.tar.zst
 
-      - name: 下载后端 CLI 二进制（migrate 用，复用 ci-build-rust release 产物，分片不重编）
+      - name: 下载后端 CLI 二进制（migrate 用，复用预编译 job 的 dev 产物，分片不重编）
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: backend-binary
-          path: backend/target/release
+          name: backend-cli-dev
+          path: backend/target/debug
 
       - name: 建负前提交集专用空库（bingxi_empty，故意不跑迁移）
         # 契约测试路线一（ 判责）：断言"库存在但没有业务表 ⇒ 服务报 DATABASE_ERROR"的用例
@@ -1688,8 +1825,8 @@ jobs:
         # 严禁静默跳过后带着空 schema 跑测试造成假绿。
         run: |
           set -e
-          chmod +x target/release/bingxi
-          ./target/release/bingxi migrate run
+          chmod +x target/debug/bingxi
+          ./target/debug/bingxi migrate run
           # 迁移"成功但没建表"同样是假绿，psql 硬校验 schema 非空 + 核心表存在
           TABLES=$(psql "$DATABASE_URL" -At -c "select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'")
           echo "迁移后 public 基表数量: $TABLES"
@@ -1756,9 +1893,9 @@ jobs:
             echo "::warning::根分区可用不足 12GB，归档解包存在失败风险"
           fi
           set +e
-          cargo nextest run \
-            --archive-file nextest-archive.tar.zst \
-            --partition hash:${{ matrix.partition }}/10 \
+          cargo-nextest nextest run \
+            --archive-file "nextest-archive-shard-${{ matrix.partition }}.tar.zst" \
+            # 归档已按二进制均衡分片（并集==全集且互斥），不再叠加 --partition
             --test-threads=1 \
             --no-fail-fast \
             > reports/nextest-output.txt 2>&1
@@ -1936,7 +2073,7 @@ jobs:
     name: 🧪 Rust 集成测试（ignored 真库用例）
     runs-on: ubuntu-latest
     timeout-minutes: 360
-    needs: [ci-info, ci-build-test-artifacts, ci-build-rust]
+    needs: [ci-info, ci-build-test-artifacts]
     if: needs.ci-info.outputs.full_suite == 'true'
     services:
       postgres:
@@ -1983,13 +2120,14 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Setup Rust（系统依赖含 postgresql-client）
-        uses: ./.github/actions/setup-rust
-        with:
-          system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
-          # 本 job 只从 archive 跑测试、不编译任何 crate：backend/target 与 cargo registry 的
-          # 多 GB 恢复纯属白等（10 分区 × 每次几分钟），故关断编译目录缓存。
-          target-cache: 'false'
+      - name: 安装最小运行依赖（postgresql-client）
+        # 与分片同源：只从 archive 跑已编译二进制，无需安装 Cargo 工具链，仅 psql 必需。
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-client
 
       - name: 安装 cargo-nextest
         uses: ./.github/actions/setup-nextest
@@ -2003,11 +2141,11 @@ jobs:
       - name: 校验 nextest 归档完整性（与分片同一判据）
         uses: ./.github/actions/verify-nextest-archive
 
-      - name: 下载后端 CLI 二进制（migrate 用）
+      - name: 下载后端 CLI 二进制（migrate 用，复用预编译 job 的 dev 产物）
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: backend-binary
-          path: backend/target/release
+          name: backend-cli-dev
+          path: backend/target/debug
 
       - name: 建负前提交集专用空库（bingxi_empty，与分片同款，故意不跑迁移）
         run: |
@@ -2026,8 +2164,8 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/ignored-test-logs
-          chmod +x target/release/bingxi
-          ./target/release/bingxi migrate run
+          chmod +x target/debug/bingxi
+          ./target/debug/bingxi migrate run
           TABLES=$(psql "$DATABASE_URL" -At -c "select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'")
           echo "迁移后 public 基表数量: $TABLES"
           if [ "${TABLES:-0}" -lt 50 ]; then
@@ -2075,7 +2213,7 @@ jobs:
         run: |
           mkdir -p reports
           set +e
-          cargo nextest run \
+          cargo-nextest nextest run \
             --archive-file nextest-archive.tar.zst \
             --run-ignored only \
             --test-threads=1 \
