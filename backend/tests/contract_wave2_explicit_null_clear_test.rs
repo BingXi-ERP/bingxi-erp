@@ -464,6 +464,8 @@ async fn live_purchase_update_null_clears_nullable_and_absent_keeps_with_audit_t
                 category_id: None,
                 is_processor: None,
                 processor_type: None,
+                status: None,
+                is_enabled: None,
                 contacts: None,
                 remarks: None,
                 qualifications: None,
