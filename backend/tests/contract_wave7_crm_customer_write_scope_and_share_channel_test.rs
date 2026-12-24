@@ -116,6 +116,13 @@ async fn query_names(db: &sea_orm::DatabaseConnection, sql: &str) -> Vec<Value> 
 
 async fn base_state() -> AppState {
     let db = test_common::setup_test_db().await;
+    // role_permissions 是迁移种子参照表，不参与 setup_test_db 的 TRUNCATE；
+    // 清掉其它用例可能残留的代操作键，保证「无键写 403」前提不被串库污染。
+    exec(
+        &db,
+        "DELETE FROM role_permissions WHERE role_id=2 AND resource_type='crm' AND action='cross_owner_write'",
+    )
+    .await;
     // roles 不插：迁移种子参照表（id=1 code='admin'、id=2 为非 admin 角色）。
     exec(
         &db,
