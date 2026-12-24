@@ -4,7 +4,7 @@
 //
 // 定位：信息工具，不是门禁。只读矩阵文件、只写标准输出；不写仓内任何文件，
 // 不设置非零退出码。判定器检测力由 report-e2e-linkage.test.mjs 的 node:test 断言证明，
-// 与 check-e2e-feature-pairing.mjs 的端点级棘轮、ci-e2e 分片判绿完全无关。
+// 与 ci-e2e 分片判绿完全无关。
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
