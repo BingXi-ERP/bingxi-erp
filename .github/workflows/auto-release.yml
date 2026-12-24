@@ -1,40 +1,67 @@
 # ==============================================================================
-# 每日自动发版检查（main 主线对比最新 Release）
+# 自动发版（可切换模式）
 #
-# 功能：每天北京时间 06:15 检查 main 自最新 Release 发布以来是否有新 commit；
-#   有更新则触发 ci-cd.yml 的手动发布轮（full_suite=true, skip_release=false）
-#   产出并发布最新版本；无更新则跳过。跟现有发版形式完全一致，只把"人工点击"换成定时触发。
+# 三种模式由仓库变量 AUTO_RELEASE_MODE 控制（Settings → Secrets and variables →
+# Actions → Variables，改值即生效，无需改 CI 文件）：
+#   off      关闭自动发版：合并 PR 与每日定时都不发版，仅手动 workflow_dispatch 可发
+#   on_merge 合并即发：有新 PR 合并进 main（push）即检查并发版
+#   daily    每日检查（默认，变量未设置时按此处理）：北京时间 06:15 检查 main 是否有
+#            晚于最新 Release 的提交，有则发版
+# 手动运行本工作流可用 mode 入参临时覆盖模式（留空读仓库变量）；选 off 则跳过。
+#
 # 为什么触发 workflow_dispatch 而不是打 tag：ci-cd.yml 的 package-release /
 #   github-release 两个 job 的 if 只放行 workflow_dispatch + main（v* tag push 只跑
 #   漏洞检测等验证 job，不打包不发布）。真正唯一的发布入口是手动轮，所以本 workflow
 #   用 `gh workflow run ci-cd.yml --ref main` 驱动它，不重复实现打包逻辑，也不打任何 tag。
 # 判定：main 上是否存在晚于最新 Release 发布时间的 commit（GitHub commits?since 权威源）。
 #   有 ⇒ 触发发布；无 ⇒ 跳过。不依赖 tag 名/版本号做比较，只用 Release 的发布时间与 commit 事实。
-#   质量前提：合并到 main 的 PR 已由 branch protection / PR CI 全绿门禁保证；
-#   手动发布轮本身还会再跑一遍全套（含测试/E2E/审计），红则 release 不产出。
+#   质量前提：合并到 main 的 PR 已由 PR CI 全绿门禁保证；手动发布轮本身还会再跑一遍全套
+#   （含测试/E2E/审计），红则 release 不产出。
+# 防重：已有 ci-cd 发布轮在跑/排队时跳过本次触发，避免连续合并 PR 堆叠多个发布轮。
 # 无 Release 时：跳过（不首发，避免历史仓库无 Release 时意外产出）。
 # 时区：cron 用 UTC；15 22 * * * = 北京时间次日 06:15。
 #   为何不用整点 0 22：GitHub schedule 在整点（尤其每小时 0 分）是高负载高峰，会延迟
 #   甚至直接丢弃该次触发（本仓实测 12-16 北京 06:00 那次整点 schedule 未触发，
 #   手动 dispatch 兜底才发版）；错峰到非整点显著降低丢弃概率。同 coverage.yml(20 18)、
 #   vuln-scan-daily.yml(30 2) 均错峰到非整点。
-# 权限：actions: write（触发 ci-cd.yml）+ contents: read（读 Release 与 commits）。
+# 权限：actions: write（触发 ci-cd.yml 并查询在跑轮次）+ contents: read（读 Release 与 commits）。
 # ==============================================================================
-name: 🚀 每日自动发版检查
+name: 🚀 自动发版（可切换模式）
 
 on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - '.monkeycode/**'
   schedule:
     # UTC 22:15 = 北京时间次日 06:15（错峰到非整点，规避 GitHub 整点 schedule 丢弃）
     - cron: '15 22 * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: '临时覆盖模式（auto = 读仓库变量 AUTO_RELEASE_MODE；可选 off / on_merge / daily）'
+        required: false
+        type: choice
+        default: 'auto'
+        options:
+          - 'auto'
+          - 'off'
+          - 'on_merge'
+          - 'daily'
 
 permissions:
   actions: write
   contents: read
 
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
 jobs:
   check-and-trigger:
-    name: 检查 main 更新并触发发布
+    name: 按模式检查 main 更新并触发发布
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -44,12 +71,42 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: 判定 main 是否有晚于最新 Release 的提交并触发发布
+      - name: 判定模式与 main 是否有晚于最新 Release 的提交并触发发布
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          MODE_VAR: ${{ vars.AUTO_RELEASE_MODE }}
+          MODE_INPUT: ${{ github.event.inputs.mode }}
         run: |
           set -euo pipefail
+
+          mode="${MODE_INPUT:-auto}"
+          if [ "$mode" = "auto" ]; then
+            mode="${MODE_VAR:-daily}"
+          fi
+          echo "自动发版模式: $mode（触发事件: $EVENT_NAME）"
+
+          case "$mode" in
+            off|on_merge|daily) ;;
+            *)
+              echo "::error::未知 AUTO_RELEASE_MODE=$mode（合法值 off / on_merge / daily）"
+              exit 1
+              ;;
+          esac
+
+          if [ "$mode" = "off" ]; then
+            echo "自动发版已关闭（off），跳过"
+            exit 0
+          fi
+          if [ "$mode" = "daily" ] && [ "$EVENT_NAME" = "push" ]; then
+            echo "模式=daily：合并不直接发版，交由每日定时检查"
+            exit 0
+          fi
+          if [ "$mode" = "on_merge" ] && [ "$EVENT_NAME" = "schedule" ]; then
+            echo "模式=on_merge：定时轮不额外发版，仅在合并时触发"
+            exit 0
+          fi
 
           # 最新 Release 的发布时间（权威源，不读 tag 名/版本号）
           published_at=$(gh release view --json publishedAt -q '.publishedAt' 2>/dev/null || true)
@@ -60,15 +117,22 @@ jobs:
           echo "最新 Release 发布时间: $published_at"
 
           # 该时间点之后 main 上是否有新 commit（commits API 的 since 为排他：取 strictly after）
-          newest=$(gh api "repos/$GH_REPO/commits?sha=main&since=$published_at&per_page=1" \
-            -q '.[0].sha // empty' 2>/dev/null || true)
+          newest=$(gh api "repos/$GH_REPO/commits?sha=main&since=$published_at&per_page=1"             -q '.[0].sha // empty' 2>/dev/null || true)
           if [ -z "$newest" ]; then
             echo "main 自最新 Release 以来无新提交，跳过"
             exit 0
           fi
           echo "main 有新提交: $newest（晚于 $published_at）"
 
+          # 已有 ci-cd 发布轮在跑/排队时跳过，避免连续合并 PR 堆叠多个发布轮
+          for status in in_progress queued; do
+            running=$(gh run list --workflow=ci-cd.yml --branch=main --status="$status"               --limit=1 --json databaseId -q '.[0].databaseId // empty' 2>/dev/null || true)
+            if [ -n "$running" ]; then
+              echo "已有 ci-cd 发布轮处于 $status（run $running），跳过本次触发"
+              exit 0
+            fi
+          done
+
           echo "触发 ci-cd.yml 手动发布轮（full_suite=true, skip_release=false）"
-          gh workflow run ci-cd.yml --ref main \
-            -f full_suite=true -f skip_release=false
+          gh workflow run ci-cd.yml --ref main             -f full_suite=true -f skip_release=false
           echo "✅ 已触发"

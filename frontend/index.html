@@ -18,14 +18,26 @@
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
-    <!-- V15 P1-20-1 PWA Service Worker 注册（生产环境生效，开发环境跳过避免热更新冲突） -->
+    <!-- V15 P1-20-1 PWA Service Worker 注册（生产 HTTPS 生效，开发环境跳过避免热更新冲突） -->
     <script>
+      // updateViaCache: 'none' 让浏览器每次绕过 HTTP 缓存取 sw.js（配合 nginx 对 /sw.js 的
+      // no-cache）：否则 sw.js 随 .js 走 30 天强缓存，发版后新 CACHE_VERSION 永远下发不到客户端。
+      // 已有 SW 接管页面时，controllerchange 说明新版本已激活，刷新一次切到新 chunk 引用；
+      // 首次安装（hadController=false）不刷新，避免新访客首屏被额外重载。
       if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        const hadController = !!navigator.serviceWorker.controller;
+        let swRefreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hadController || swRefreshing) return;
+          swRefreshing = true;
+          window.location.reload();
+        });
         window.addEventListener('load', () => {
           navigator.serviceWorker
-            .register('/sw.js', { scope: '/' })
+            .register('/sw.js', { scope: '/', updateViaCache: 'none' })
             .then((reg) => {
               console.info('[PWA] Service Worker registered:', reg.scope);
+              reg.update();
             })
             .catch((err) => {
               console.warn('[PWA] Service Worker registration failed:', err);
