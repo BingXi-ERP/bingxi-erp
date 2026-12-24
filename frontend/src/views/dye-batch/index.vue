@@ -103,6 +103,12 @@
           show-overflow-tooltip
         />
         <el-table-column
+          prop="dye_lot_no"
+          :label="t('dyeBatch.index.colDyeLotNo')"
+          width="120"
+          show-overflow-tooltip
+        />
+        <el-table-column
           prop="greige_fabric_name"
           :label="t('dyeBatch.index.colProduct')"
           width="150"

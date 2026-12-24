@@ -12603,12 +12603,12 @@ export default {
       filterColorNo: '色号',
 
       filterStatus: '状态',
-      filterBatchNo: '批次号',
-      filterDyeLotNo: '缸号',
-      placeholderDyeLotNo: '请输入缸号',
-      colDyeLotNo: '缸号',
+      filterBatchNo: '缸号',
+      filterDyeLotNo: '染色批号',
+      placeholderDyeLotNo: '请输入染色批号',
+      colDyeLotNo: '染色批号',
       colIndex: '序号',
-      colBatchNo: '批次号',
+      colBatchNo: '缸号',
       colProduct: '坯布档案',
       colColorNo: '色号',
       colColorCode: '颜色代码',
@@ -12630,7 +12630,7 @@ export default {
       ariaPagination: '批次列表分页',
       ariaEditDialog: '批次编辑对话框',
       ariaForm: '批次表单',
-      placeholderBatchNo: '请输入批次号',
+      placeholderBatchNo: '请输入缸号',
       placeholderSelectProduct: '请选择坯布档案（先在生产/坯布建档）',
       noGreigeFabricsHint: '暂无坯布档案，请先在生产/坯布建档后回到此页新建批次',
       placeholderColorNo: '请输入色号',
@@ -12641,10 +12641,10 @@ export default {
 
       placeholderStatus: '请选择状态',
 
-      ruleBatchNoRequired: '请输入批次号',
+      ruleBatchNoRequired: '请输入缸号',
       ruleProductRequired: '请选择产品',
 
-      ruleDyeLotNoRequired: '染色布必须填写缸号',
+      ruleDyeLotNoRequired: '染色布必须填写染色批号',
       ruleDyeDateRequired: '请选择染色日期',
       ruleQuantityRequired: '请输入数量',
 

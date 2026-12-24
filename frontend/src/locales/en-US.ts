@@ -12685,12 +12685,12 @@ export default {
       filterColorNo: 'Color No.',
 
       filterStatus: 'Status',
-      filterBatchNo: 'Batch No.',
+      filterBatchNo: 'Vessel No.',
       filterDyeLotNo: 'Dye Lot No.',
       placeholderDyeLotNo: 'Enter dye lot no.',
       colDyeLotNo: 'Dye Lot No.',
       colIndex: 'Index',
-      colBatchNo: 'Batch No.',
+      colBatchNo: 'Vessel No.',
       colProduct: 'Greige fabric',
       colColorNo: 'Color No.',
       colColorCode: 'Color Code',
@@ -12712,7 +12712,7 @@ export default {
       ariaPagination: 'Batch List Pagination',
       ariaEditDialog: 'Batch Edit Dialog',
       ariaForm: 'Batch Form',
-      placeholderBatchNo: 'Enter batch no.',
+      placeholderBatchNo: 'Enter vessel no.',
       placeholderSelectProduct: 'Select greige fabric (create it first)',
       noGreigeFabricsHint: 'No greige fabric yet; create one first, then come back',
       placeholderColorNo: 'Enter color no.',
@@ -12723,7 +12723,7 @@ export default {
 
       placeholderStatus: 'Select status',
 
-      ruleBatchNoRequired: 'Please enter batch no.',
+      ruleBatchNoRequired: 'Please enter vessel no.',
       ruleProductRequired: 'Please select product',
 
       ruleDyeLotNoRequired: 'Dye lot no. is required for dyed fabric',
