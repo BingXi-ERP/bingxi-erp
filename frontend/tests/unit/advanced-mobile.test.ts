@@ -35,6 +35,7 @@ vi.mock('@/api/report-enhanced', () => ({
   sendSubscriptionNow: vi.fn(),
   getAvailableFields: vi.fn(),
   previewReport: vi.fn(),
+  getReportTemplateList: vi.fn(),
 }));
 
 const labels = zhCN.advancedModule;
@@ -297,6 +298,12 @@ beforeEach(() => {
       total: 1,
       preview_rows: 1,
     },
+  });
+  // 订阅卡片/表格的模板列按模板名显示：模板列表需返回与 template_id=9 匹配的模板
+  vi.mocked(subscriptionApi.getReportTemplateList).mockResolvedValue({
+    code: 200,
+    message: '',
+    data: { items: [{ id: 9, name: 'Daily sales' } as never], total: 1 },
   });
 });
 
@@ -676,7 +683,7 @@ describe('Subscription panel mobile cards', () => {
       expect(cardFields(wrapper.get('.subscriptions-mobile'))).toEqual([
         { label: 'ID', value: '1' },
         { label: labels.subscription.name, value: 'subscription-1' },
-        { label: labels.subscription.templateId, value: '9' },
+        { label: labels.subscription.templateId, value: 'Daily sales' },
         { label: labels.subscription.frequency, value: labels.subscription.daily },
         { label: '收件人', value: 'a@example.com；b@example.com' },
         { label: labels.subscription.exportFormat, value: 'xlsx' },

@@ -128,9 +128,13 @@ describe('销售族数值录入点位 零步进与未填态形状锁', () => {
     expect(NUMBER_INPUT_UTILS_SRC).toMatch(
       /return current === undefined \? undefined : \(opts\.min \?\? 0\);/
     );
-    // 回显归一：null 与 undefined 出空串 不给用户看见 null 字样或 0 假量
+    // 回显归一：null 与 undefined 出空串 不给用户看见 null 字样或 0 假量；
+    // 后端 rust_decimal 出参是十进制字符串，先归一为数值再判有限性
+    expect(NUMBER_INPUT_UTILS_SRC).toMatch(/if \(v === null \|\| v === undefined\) return '';/);
     expect(NUMBER_INPUT_UTILS_SRC).toMatch(
-      /if \(v === null \|\| v === undefined \|\| !Number\.isFinite\(v\)\) return '';/
+      /if \(typeof v === 'string' && v\.trim\(\) === ''\) return '';/
     );
+    expect(NUMBER_INPUT_UTILS_SRC).toMatch(/const num = typeof v === 'string' \? Number\(v\) : v;/);
+    expect(NUMBER_INPUT_UTILS_SRC).toMatch(/if \(!Number\.isFinite\(num\)\) return '';/);
   });
 });
