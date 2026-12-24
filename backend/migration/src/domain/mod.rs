@@ -259,3 +259,6 @@ pub mod operator_scope_narrow;
 // 已取消应付发票存量 unpaid_amount 清零（BUG-008）。链尾独立域：并入 ap_invoice 所在
 // business 域在复用库上会因台账已记账被整体跳过。
 pub mod ap_cancelled_unpaid_reset;
+// 供应商启用状态两列归一（NULL 回填 + 成文缺省落 DEFAULT）。链尾独立域：并入 suppliers
+// 所在 finance 域在复用库上会因台账已记账被整体跳过。
+pub mod supplier_status_default;
