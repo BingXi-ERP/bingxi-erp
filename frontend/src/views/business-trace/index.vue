@@ -59,12 +59,22 @@ const backwardForm = ref({
 });
 
 const byBillForm = ref<{
-  kind: 'delivery_no' | 'purchase_no' | 'sales_no' | 'waybill_no' | 'customer_code';
+  kind:
+    | 'delivery_no'
+    | 'purchase_no'
+    | 'sales_no'
+    | 'waybill_no'
+    | 'customer_code'
+    | 'production_no'
+    | 'quality_no'
+    | 'return_no'
+    | 'invoice_no'
+    | 'voucher_no';
   no: string;
 }>({ kind: 'delivery_no', no: '' });
 const byBillResult = ref<TraceChainResponse[]>([]);
 
-/** 单据号五选一追溯：销售单/出货单/运单/客户编码/采购单任一 → 完整链节点 */
+/** 单据号追溯：销售/出货/运单/客户编码/采购/生产/质检/退货/应收/凭证任一 → 完整链节点 */
 const handleByBillTrace = async () => {
   if (!byBillForm.value.no.trim()) return;
   loading.value = true;
@@ -539,6 +549,23 @@ const handleCreateSnapshot = async (chainId?: string) => {
                     <ElOption
                       :label="$t('businessTrace.byBill.kindCustomerCode')"
                       value="customer_code"
+                    />
+                    <ElOption
+                      :label="$t('businessTrace.byBill.kindProductionNo')"
+                      value="production_no"
+                    />
+                    <ElOption
+                      :label="$t('businessTrace.byBill.kindQualityNo')"
+                      value="quality_no"
+                    />
+                    <ElOption :label="$t('businessTrace.byBill.kindReturnNo')" value="return_no" />
+                    <ElOption
+                      :label="$t('businessTrace.byBill.kindInvoiceNo')"
+                      value="invoice_no"
+                    />
+                    <ElOption
+                      :label="$t('businessTrace.byBill.kindVoucherNo')"
+                      value="voucher_no"
                     />
                   </ElSelect>
                 </ElFormItem>

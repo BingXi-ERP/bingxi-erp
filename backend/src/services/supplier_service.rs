@@ -57,6 +57,7 @@ impl SupplierService {
         user_id: i32,
     ) -> Result<supplier::Model, AppError> {
         self.check_supplier_name_unique(&req.supplier_name).await?;
+        Self::validate_supplier_status(req.status.as_deref())?;
 
         let txn = (*self.db).begin().await?;
         // 编码取号 + 判重 + INSERT 收敛到 DocumentNumberGenerator::insert_with_no_retry
@@ -113,6 +114,12 @@ impl SupplierService {
         supplier_code: String,
         user_id: i32,
     ) -> supplier::ActiveModel {
+        // 启用状态缺省在函数外先算好：内联在 Set(Some(...)) 里会随 rustfmt 版本在
+        // 「闭包体换行」与「单行」之间漂移，写成局部变量后两种版本结果一致。
+        let status = req
+            .status
+            .clone()
+            .unwrap_or_else(|| crate::models::status::master_data::ACTIVE.to_string());
         supplier::ActiveModel {
             supplier_code: Set(supplier_code),
             supplier_name: Set(req.supplier_name.clone()),
@@ -148,12 +155,37 @@ impl SupplierService {
             category_id: Set(req.category_id),
             is_processor: Set(req.is_processor.unwrap_or(false)),
             processor_type: Set(req.processor_type.clone()),
+            // 启用状态与更新路径同源写入（更新分支见 `apply_supplier_business_fields`）：
+            // 入参省略时按成文缺省 active 落库，不留 NULL——列表按 status 判启用/停用，
+            // NULL 会显示成停用、编辑态两个选项都不选中，且状态再也改不回来。
+            status: Set(Some(status)),
+            is_enabled: Set(Some(req.is_enabled.unwrap_or(true))),
             // 备注与更新路径同源写入（更新分支见 `apply_supplier_business_fields`）：
             // 建单时用户填的备注必须落库，入参省略则该可空列保持 NULL（不造默认值）。
             remarks: Set(req.remarks.clone()),
             created_by: Set(Some(user_id)),
             ..Default::default()
         }
+    }
+
+    /// 校验供应商启用状态取值（与主数据词表 master_data::ACTIVE/INACTIVE 逐字符同源）。
+    fn validate_supplier_status(status: Option<&str>) -> Result<(), AppError> {
+        let Some(value) = status.map(str::trim).filter(|s| !s.is_empty()) else {
+            return Ok(());
+        };
+        let allowed = [
+            crate::models::status::master_data::ACTIVE,
+            crate::models::status::master_data::INACTIVE,
+        ];
+        if allowed.contains(&value) {
+            return Ok(());
+        }
+        Err(AppError::validation_displayable(format!(
+            "供应商状态取值非法：{}（可选 {} / {}）",
+            value,
+            crate::models::status::master_data::ACTIVE,
+            crate::models::status::master_data::INACTIVE
+        )))
     }
 
     /// 批量插入供应商联系人
@@ -1191,6 +1223,12 @@ pub struct CreateSupplierRequest {
     pub category_id: Option<i32>,
     pub is_processor: Option<bool>,
     pub processor_type: Option<String>,
+    /// 启用状态（DDL VARCHAR NULL，创建缺省 active）。与 `UpdateSupplierRequest.status`
+    /// 同名同类型：创建与更新的字段集合必须对称，否则前端建档弹窗选的启用/停用会在
+    /// 建单时被 serde 静默丢弃、库里落成 NULL（列表显示停用、编辑态两个选项都不选中）。
+    pub status: Option<String>,
+    /// 是否启用（DDL BOOLEAN NULL，创建缺省 true）。与 `UpdateSupplierRequest.is_enabled` 对称。
+    pub is_enabled: Option<bool>,
     /// 备注（DDL TEXT NULL）。与 `UpdateSupplierRequest.remarks` 同名同类型：
     /// 创建与更新的字段集合必须对称，否则前端建档弹窗填的备注会在建单时被静默丢弃。
     pub remarks: Option<String>,

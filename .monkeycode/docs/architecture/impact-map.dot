@@ -11,7 +11,7 @@ digraph impact_blast_radius {
     fontname="Helvetica";
     labelloc="t";
     fontsize=17;
-    label="三类高危震中的爆炸半径　·　实测：utils fan-in 537 / models 461 / container 261 / 后端 301 资源段 / SPA 92 段 / 小程序 19 段\n停止条件：跨进程边界（CI 门、浏览器运行时）即止，不外推运行时行为";
+    label="三类高危震中的爆炸半径　·　实测：utils fan-in 537 / models 461 / container 261 / 后端 301 资源段 / SPA 92 段 / 小程序 19 段（小程序已于 2026-12-24 下线，该值为下线前实测）\n停止条件：跨进程边界（CI 门、浏览器运行时）即止，不外推运行时行为";
 
     node [shape=box, style="rounded,filled", fontsize=10];
     edge [fontsize=9, arrowsize=0.6];
@@ -51,10 +51,10 @@ digraph impact_blast_radius {
     B_model -> B_ser -> B_env;
     B_model -> B_err [style=dashed, color="#999999"];
     B_api [label="frontend/src/api/*.ts 接口定义（约 120 文件）\n写 camelCase 或自创键 ⇒ 列恒空、筛选恒 0 行、按钮恒不可达", fillcolor="#f4cccc"];
-    B_mp  [label="miniprogram/libs/services/*.js（20 个）\n179 处硬编码 /api/v1/erp 全前缀", fillcolor="#f4cccc"];
+    B_mp  [label="miniprogram/libs/services/*.js（20 个）\n179 处硬编码 /api/v1/erp 全前缀\n（小程序已下线 2026-12-24）", fillcolor="#d9d9d9"];
     B_uni [label="前端单测 62 + E2E 470", fillcolor="#d0e4f7"];
     B_ser -> B_api [label="键名逐字符对齐", color="#38761d"];
-    B_ser -> B_mp  [label="键名对齐", color="#38761d", style=dashed];
+    B_ser -> B_mp  [label="键名对齐（已下线）", color="#999999", style=dashed];
     B_api -> B_uni [color="#38761d"];
     gB1 [label="门禁 check-api-envelope.mjs", shape=box, fillcolor="#f4cccc", color="#cc0000"];
     gB2 [label="门禁 check-contract.mjs", shape=box, fillcolor="#f4cccc", color="#cc0000"];
@@ -78,14 +78,14 @@ digraph impact_blast_radius {
     C_src -> C_snap [color="#cc0000"];
     C_src -> C_paths [color="#cc0000"];
     C_fe [label="SPA 触达 92 段（相对写法，baseURL=/api/v1/erp）", fillcolor="#d0e4f7"];
-    C_mp [label="小程序触达 19 段（179 处硬编码全前缀）", fillcolor="#d0e4f7"];
-    C_pair [label="两端共用仅 13 段；SPA 独有 79，小程序独有 6", fillcolor="#fff2cc"];
-    C_gate [label="miniprogram-checks.yml → mp-endpoint-check.cjs\n针对 /api/v1/erp 调用点对账", shape=box, fillcolor="#f4cccc", color="#cc0000"];
+    C_mp [label="小程序触达 19 段（179 处硬编码全前缀）\n（已下线 2026-12-24）", fillcolor="#d9d9d9"];
+    C_pair [label="两端共用仅 13 段；SPA 独有 79，小程序独有 6（下线前实测）", fillcolor="#fff2cc"];
+    C_gate [label="miniprogram-checks.yml → mp-endpoint-check.cjs\n针对 /api/v1/erp 调用点对账\n（已下线 2026-12-24）", shape=box, fillcolor="#d9d9d9", color="#999999"];
     C_perm -> C_fe [color="#674ea7", style=dashed];
-    C_perm -> C_mp [color="#674ea7", style=dashed];
-    C_mp -> C_pair [color="#b45f06"];
+    C_perm -> C_mp [color="#999999", style=dashed];
+    C_mp -> C_pair [color="#999999"];
     C_fe -> C_pair [color="#b45f06"];
-    C_mp -> C_gate [color="#cc0000"];
+    C_mp -> C_gate [color="#999999", style=dashed];
 
     // ==================== 震中 D：AppState 字段 ====================
     subgraph cluster_D {

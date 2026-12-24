@@ -43,28 +43,6 @@ pub async fn record_login_attempt(
     insert_login_attempt(state, attempt).await;
 }
 
-/// 按登录通道记录尝试，小程序通道使用 `miniapp`，既有密码登录保持 `password`。
-pub async fn record_miniapp_login_attempt(
-    state: &AppState,
-    username: &str,
-    user_id: i32,
-    ip_address: &str,
-    user_agent: &str,
-    status: &str,
-    fail_reason: Option<&str>,
-) {
-    let attempt = build_login_attempt(
-        username,
-        user_id,
-        ip_address,
-        user_agent,
-        "miniapp",
-        status,
-        fail_reason,
-    );
-    insert_login_attempt(state, attempt).await;
-}
-
 fn build_login_attempt(
     username: &str,
     user_id: i32,

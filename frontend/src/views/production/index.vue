@@ -142,7 +142,11 @@ const openCreate = () => {
 /** 打开编辑对话框 */
 const onOpenEdit = (row: ProductionOrder) => {
   prd.resetOrderForm();
-  Object.assign(prd.orderForm, row);
+  Object.assign(prd.orderForm, row, {
+    // 后端 planned_quantity 是 rust_decimal 序列化字符串（如 "100.00"），表单模型是 number；
+    // 原样赋值会让数值控件回显为空框（Number.isFinite("100.00") 为 false）。
+    planned_quantity: row.planned_quantity == null ? undefined : Number(row.planned_quantity),
+  });
   dialogVisible.value = true;
 };
 

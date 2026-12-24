@@ -148,11 +148,11 @@
               />
             </template>
           </el-table-column>
-          <el-table-column
-            prop="legal_review_status"
-            :label="t('contractTemplate.reviewStatus')"
-            width="110"
-          />
+          <el-table-column :label="t('contractTemplate.reviewStatus')" width="110">
+            <template #default="{ row }">
+              {{ t(statusLabelKey(row.legal_review_status)) }}
+            </template>
+          </el-table-column>
           <el-table-column
             :label="t('common.operation')"
             width="120"

@@ -124,6 +124,7 @@
             v-model="row.unit_price"
             :min="0"
             :precision="2"
+            optional
             style="width: 100%"
             @change="(v: number | undefined) => recalcTax(row, v)"
           />
@@ -136,6 +137,7 @@
             v-model="row.unit_price_with_tax"
             :min="0"
             :precision="2"
+            optional
             style="width: 100%"
             @change="(v: number | undefined) => recalcNet(row, v)"
           />

@@ -1,5 +1,0 @@
-export { profileService } from './services/profile'
-export { useProfile } from './composables/useProfile'
-export { useChangePassword } from './composables/useChangePassword'
-export { useEditProfile } from './composables/useEditProfile'
-export type { Profile, ChangePasswordInput, UpdateProfileInput } from './types'

@@ -2,18 +2,20 @@
 
 口径来源：本看板按目标第七、八章建立，是当前缺陷/功能补齐工单的唯一可视化入口。每条工单标注类型（Bug 缺陷 / 功能补齐）、优先级（P0/P1/P2）、状态、准入证据、关联 E2E 用例或 PR。状态流转遵循 7.3：新建 → 待评估 → 待开发 → 开发中 → 待测试 → 验证中 → 已关闭 / 搁置，不允许跳步。事实以本仓与远端 PR 现状为准，凡与早期报告冲突以本看板实量结论为准。
 
+> **📌 小程序下线裁定（2026-12-24）**：小程序已下线（用户裁定：项目只保留手机端与 Web 端）。本看板中凡挂在小程序侧或以小程序为唯一载体的工单（DC-001、DC-002 第一批载体、DC-002 余项的小程序契约腿、DC-015 的小程序门户面）随之关闭或改判；其中属后端权限/数据口径的缺口对手机端与 Web 端仍然有效，须换非小程序载体继续验证。
+
 ## 一、状态看板（P0 置顶）
 
 ### 验证中
 
 | 编号 | 类型 | 优先级 | 标题 | 准入证据 | 关联用例 / PR | 负责人 |
 |------|------|--------|------|----------|---------------|--------|
-| DC-001 | 功能补齐 | P1 | 小程序接口层客户越权 E2E 用例集 | miniprogram/ 有工程但 6 条独有链路零 E2E，仅 7 道静态门（completion audit 实量） | `frontend/e2e/miniprogram/01-customer-access.spec.ts` / PR #1320 | 测试 |
-| DC-002（第一批） | 功能补齐 | P1 | 写操作参数篡改 IDOR（目标 4.1-P / 3.6） | 现有 data-scope-isolation 仅覆盖读越权；换他人 ID 改金额 0.01、DELETE 他人单据的写越权为真实缺口 | `frontend/e2e/miniprogram/02-write-idor.spec.ts` / PR #1320（head fcff7e120） | 测试 |
+| DC-001 | 功能补齐 | P1 | 小程序接口层客户越权 E2E 用例集（**已关闭：小程序域已下线**） | 小程序已于 2026-12-24 整体下线（用户裁定：项目只保留手机端与 Web 端），小程序侧独有链路的 E2E 用例集不再建设 | 原载体 `frontend/e2e/miniprogram/01-customer-access.spec.ts` / PR #1320 随小程序下线作废 | 测试 |
+| DC-002（第一批） | 功能补齐 | P1 | 写操作参数篡改 IDOR（目标 4.1-P / 3.6） | 现有 data-scope-isolation 仅覆盖读越权；换他人 ID 改金额 0.01、DELETE 他人单据的写越权为真实缺口（后端缺口对手机端与 Web 端仍然成立） | 原载体 `frontend/e2e/miniprogram/02-write-idor.spec.ts` 随 2026-12-24 小程序下线作废，须换非小程序载体覆盖；PR #1320（head fcff7e120） | 测试 |
 | DC-003 | 功能补齐 | P1 | 统一测试数据工厂 builder API | 代码已交付：`frontend/e2e/factory/test-data-factory.ts` 聚合客户/线索/色卡原子造数、自动追踪 id、LIFO 统一回收；`data-factory.spec.ts` 为真实消费者（造数→按 id 回读→cleanup）。字段照抄已验证端点，不自造键 | 载体分支 `test/data-factory-1119`（commit `114e0fb`）已推送保工；本地 prettier/eslint/`playwright --list`、配对门 `PAIRING_GREEN`、api-paths 门均绿；待 CI 队列消化后开 PR、全量绿且合入 main 再关单 | 测试 |
-| DC-015 | Bug 缺陷 | P1 | 小程序门户应收余额与订单收付款字段失真 | PR #1397 已把订单列表/详情改为按绑定客户与订单号聚合有效 AR 净额，dashboard 直接汇总绑定客户有效应收；`653-customer-portal-receivable-consistency.spec.ts` 覆盖部分收款、取消红冲、重新发货、作废、分页与他户隔离 | `frontend/e2e/flow/653-customer-portal-receivable-consistency.spec.ts` / PR #1397；当前全量 CI 验证中，以 PR 当前 head 为准 | 后端 / 测试 |
+| DC-015 | Bug 缺陷 | P1 | 客户门户应收余额与订单收付款字段失真（小程序门户面已随 2026-12-24 下线关闭，门户 API 仍供手机端与 Web 端） | PR #1397 已把订单列表/详情改为按绑定客户与订单号聚合有效 AR 净额，dashboard 直接汇总绑定客户有效应收；`653-customer-portal-receivable-consistency.spec.ts` 覆盖部分收款、取消红冲、重新发货、作废、分页与他户隔离 | `frontend/e2e/flow/653-customer-portal-receivable-consistency.spec.ts` / PR #1397；当前全量 CI 验证中，以 PR 当前 head 为准 | 后端 / 测试 |
 
-验收标准（7.4）：客户角色越权访问 5 个内部单据端点（sales/orders、products、ar-reconciliations、crm/customers、purchase/orders）由后端返回 401/403；CI 全量面绿；不依赖前端按钮隐藏。事实核对已记入 PR #1320 描述（端点在 route-snapshot、权限码在册、不在 AUTH_ONLY、customer 可登录）。
+验收标准（7.4）：客户角色越权访问 5 个内部单据端点（sales/orders、products、ar-reconciliations、crm/customers、purchase/orders）由后端返回 401/403；CI 全量面绿；不依赖前端按钮隐藏。事实核对已记入 PR #1320 描述（端点在 route-snapshot、权限码在册、不在 AUTH_ONLY、customer 可登录）。小程序侧 E2E 用例集随 2026-12-24 小程序下线关闭；上述 401/403 后端口径对手机端与 Web 端仍然有效，须换非小程序载体复验。
 
 DC-002 第一批验收标准（7.4）：两个不同 user_id 的 self 角色，跨 owner PUT 把他人线索金额改成 0.01、DELETE 他人线索，后端返回 403 固定脱敏信封并带字符串机器码；owner 回读金额仍为原值、记录仍在（实证未篡改）。后端承载体为 `update_lead`/`delete_lead` 的 `ensure_cross_owner_write_allowed` 写门（crm_handler.rs:719/753）。本地静态检查 prettier/eslint/playwright --list 全绿；CI run 44601446625（CI/CD）+ 44601446715（配对门）在新 head 物化 pending，待终态方可关闭。
 
@@ -21,7 +23,7 @@ DC-002 第一批验收标准（7.4）：两个不同 user_id 的 self 角色，�
 
 | 编号 | 类型 | 优先级 | 标题 | 缺口证据 | 计划 | 负责人 |
 |------|------|--------|------|----------|------|--------|
-| DC-002（余项） | 功能补齐 | P1 | 询样/对账跨端互通与分享卡片可见性正向用例 | 第一批写 IDOR 已进验证中；远端树复核纠正假阴：`flow/431-customer-team-share-and-signature.spec.ts` 已覆盖 customer-shares 的 403+FORBIDDEN 统一机器码、by-user 通道只回读本人行且交叉互查不可见，在途 #1300 还有 531/532 小程序共享契约——"分享卡片越权负例空白"不成立，勿重复建设。真实余项收敛为询样提交/客户对账确认的**正向可见性**，受 DC-007 客户业务账号缺失约束 | 负例不重复建；正向待第一批 CI 终态且 DC-007 账号体系明确后同专支追加 | 测试 |
+| DC-002（余项） | 功能补齐 | P1 | 询样/对账跨端互通与分享卡片可见性正向用例 | 第一批写 IDOR 已进验证中；远端树复核纠正假阴：`flow/431-customer-team-share-and-signature.spec.ts` 已覆盖 customer-shares 的 403+FORBIDDEN 统一机器码、by-user 通道只回读本人行且交叉互查不可见，在途 #1300 还有 531/532 小程序共享契约（小程序已于 2026-12-24 下线，该批契约随之作废）——"分享卡片越权负例空白"不成立，勿重复建设。真实余项收敛为询样提交/客户对账确认的**正向可见性**，受 DC-007 客户业务账号缺失约束 | 负例不重复建；正向待第一批 CI 终态且 DC-007 账号体系明确后同专支追加 | 测试 |
 | DC-004 | 功能补齐 | P2 | 分环境预制脚本与独立库隔离 | 2026-11-26 复核：`playwright.config.ts` 仍写死 localhost；但 CI 45 个矩阵 job 各有独立 PostgreSQL service，旧“共用同库”结论作废。现有 `setup-wizard-real-env.sh` 支持换库与端口，缺统一环境入口及防误连非测试库门 | 复用 setup 脚本与 globalSetup，增加 `E2E_BASE_URL` 配置和 test 库名校验；无需修改 ci-cd.yml | 测试 / 运维 |
 | DC-008（重开） | 功能补齐 | P1 | 联动影响矩阵 PR 门禁（4.41.N）——原误判已关闭，抽检证实未落地 | 2026-11-20 复核：#1306 与 #1352 均 closed/merged=false，但当前 #1351 head `5b86db36` 逐文件承载 `e2e-linkage-gate.yml`、`check-e2e-linkage-gate.mjs`、`check-e2e-linkage-gate.test.mjs`、`frontend/scripts/e2e-linkage-matrix.json`；ci-cd.yml 原文仍有 `ci-e2e-linkage` job、`check-e2e-linkage-gate.mjs --json --specs-out` 调用与收尾聚合器引用；main 尚未合入，对应任务 #41/#47 仍 in_progress | 兑现载体已验证为 fail-closed，不再以 report-only 工具关单；待 #1351 当前 head 全量 CI success 并合并后，blob 回读 main 再关单 | 测试 / CI |
 

@@ -1,16 +1,17 @@
-//! 属性测试：五维追溯单据号五选一的类型校验不变量。
+//! 属性测试：五维追溯单据号检索的类型校验不变量。
 //!
-//! 背景：by-bill 端点支持 5 种单据类型（销售/出货/运单/客户编码/采购），
-//! 类型集合是单一事实来源；不在集合内的类型必须被拒（否则派生出任何角色
-//! 都授予不了的死键或全表扫）。本锁枚举输入空间断言合法集恰好 5 个且闭合。
+//! 背景：by-bill 端点支持 10 种单据类型（销售/出货/运单/客户编码/采购/生产/
+//! 质检/退货/应收/凭证），类型集合是单一事实来源；不在集合内的类型必须被拒
+//! （否则派生出任何角色都授予不了的死键或全表扫）。本锁枚举输入空间断言合法集
+//! 恰好 10 个且闭合。
 
 use bingxi_backend::services::business_trace_service::{
     TRACE_BILL_KINDS, is_valid_trace_bill_kind,
 };
 
 #[test]
-fn bill_kind_set_is_exactly_five_named_values() {
-    assert_eq!(TRACE_BILL_KINDS.len(), 5, "五选一必须恰好 5 种单据类型");
+fn bill_kind_set_is_exactly_ten_named_values() {
+    assert_eq!(TRACE_BILL_KINDS.len(), 10, "单据类型必须恰好 10 种");
     for kind in TRACE_BILL_KINDS {
         assert!(
             is_valid_trace_bill_kind(kind),

@@ -4,6 +4,7 @@
   "approvedAt": null,
   "expiresAt": "2026-12-31T23:59:59.000Z",
   "scope": "dev/build/test dependency tree only",
+  "miniappStatus": "小程序已下线（2026-12-24 用户裁定：项目只保留手机端与 Web 端）；本文件为小程序域下线前的 dev 依赖风险接受记录，仅作历史留档，不再适用于当前交付面。",
   "packages": [],
   "rationale": "2026-11-28 Vite 6.4.6 工具链升级后，生产依赖树与 dev/build/test 树的 critical/high 均为 0，当前没有需要接受的 dev critical/high 包。本文件不构成批准，status 保持 pending、未签署；若后续复扫出现新的 dev critical/high，必须另行精确评估并有效签署，不能沿用本次结论。",
   "controls": [

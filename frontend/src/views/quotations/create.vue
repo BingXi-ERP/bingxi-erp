@@ -332,7 +332,13 @@ const rules: FormRules = {
           return;
         }
         const invalid = value.find(
-          i => !i.product_id || !i.unit || i.quantity <= 0 || i.unit_price < 0
+          i =>
+            !i.product_id ||
+            !i.unit ||
+            i.quantity <= 0 ||
+            i.unit_price == null ||
+            i.unit_price_with_tax == null ||
+            i.unit_price < 0
         );
         if (invalid) {
           cb(new Error(t('quotations.create.validateItemsInvalid')));

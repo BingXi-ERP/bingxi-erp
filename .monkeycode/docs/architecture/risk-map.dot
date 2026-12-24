@@ -43,7 +43,7 @@ digraph risk_map {
         t_env    [label="utils/response.rs:17-45\nutils/error.rs（1260 行）"];
         t_fe     [label="frontend/src/views（114 域，132 文件兜底）\nfrontend/src/api（0 兜底）"];
         t_routes [label="routes/（44 文件 · 301 资源段）"];
-        t_mp     [label="miniprogram/libs/services\n179 处硬编码全前缀"];
+        t_mp     [label="miniprogram/libs/services\n179 处硬编码全前缀\n（已下线 2026-12-24）"];
         t_mig    [label="backend/migration/src/lib.rs:286-379\n134 个 m0*.rs"];
         t_layers [label="services ↔ container/middleware/handlers\n24 条层级环"];
         t_deploy [label="单 Linux + systemd + nginx\n无 Dockerfile/compose"];
@@ -59,7 +59,7 @@ digraph risk_map {
         g_env    [label="check-api-envelope.mjs"];
         g_path   [label="check-api-paths.mjs\ncheck-route-mount.mjs"];
         g_snap   [label="route-snapshot.mjs --check\n逐字节不变"];
-        g_mpep   [label="mp-endpoint-check.cjs\n按 /api/v1/erp 调用点对账"];
+        g_mpep   [label="mp-endpoint-check.cjs\n按 /api/v1/erp 调用点对账\n（已下线 2026-12-24）"];
         g_pair   [label="e2e-pairing.yml\n功能↔用例配对棘轮"];
         g_auth   [label="e2e-authenticity-guard\n防 mock 假绿"];
         g_clean  [label="ci-cleanup-retry\nneeds 27 job 聚合"];

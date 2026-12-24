@@ -7,10 +7,6 @@ mod handlers_inventory_stock_negative_test;
 mod handlers_inventory_stock_status_test;
 #[path = "handlers_logistics_waybill_test.rs"]
 mod handlers_logistics_waybill_test;
-#[path = "handlers_miniapp_login_audit_test.rs"]
-mod handlers_miniapp_login_audit_test;
-#[path = "handlers_miniapp_login_test.rs"]
-mod handlers_miniapp_login_test;
 #[path = "handlers_outsourcing_receipt_test.rs"]
 mod handlers_outsourcing_receipt_test;
 #[path = "handlers_print_handler_test.rs"]

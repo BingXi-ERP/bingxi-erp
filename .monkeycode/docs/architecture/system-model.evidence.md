@@ -5,13 +5,15 @@
 取证时间 2026-11-26，主仓 `E:\work\bingxi\repo1`（已排除 `.qoder/worktrees/` 下的工作树副本）。
 取证手段：文件枚举 + 行数统计 + 定向 grep + 关键装配点逐行读；未执行任何本地编译/测试。
 
+> **📌 小程序下线标记（2026-12-24）**：小程序已下线（用户裁定：项目只保留手机端与 Web 端）。本索引中以小程序为取证对象的条目保留为**下线前历史事实**，在 DSL 与图中已标 `Offline` 标签，不再代表当前交付面。
+
 ## 置信度判定口径
 
 | 标签 | 判定条件 | 本模型实例 |
 | --- | --- | --- |
 | high | 装配点、清单、路由注册、依赖声明等直接代码证据 | 洋葱栈定序、路由 nest 清单、SeaORM 实体、nginx 反代 |
 | medium | 多路间接信号一致但无直接确认 | 客户门户边界、Kafka 收发、AI 出网 |
-| low | 仅由命名/目录/文档推知 | 小程序使用者角色、duibu.cn 用途 |
+| low | 仅由命名/目录/文档推知 | 小程序使用者角色、duibu.cn 用途（小程序域已于 2026-12-24 下线，两项随之关闭） |
 | unknown | 刻意留空待查 | 支付回调链路 |
 
 ## 规模实测台账
@@ -42,7 +44,7 @@
 - 信封与旁路：`utils/response.rs:17-26,40-45,71-80,88-115,133-138`；旁路 `utils/error.rs`（1260 行/11 处 IntoResponse）、`handlers/budget_management_handler.rs:924,938,954,972,1005`、`handlers/supplier_handler.rs:1232`、`routes_bootstrap.rs:50-72`
 - AppState 与循环依赖动机：`container/mod.rs:10-45,125,453`、`lib.rs:8-9`
 - WS / 检索 / 调度 / 可观测 / CLI：`websocket/notifications.rs`(697)、`search/elastic.rs:185,213,245`、`utils/scheduler_framework.rs:146,263-289` + `service_bootstrap.rs:870-976`、`observability/{config,span,trace_context}.rs` + `telemetry.rs:1-38`、`cli/mod.rs:20-35` + `bin/cli.rs:9-13`
-- 客户端：`frontend/src/api/request.ts:125,129,192,236-268`、`miniprogram/libs/utils/apiGateway.js:32`、`mobile-app/src-tauri/tauri.conf.json:9-10`
+- 客户端：`frontend/src/api/request.ts:125,129,192,236-268`、`miniprogram/libs/utils/apiGateway.js:32`（小程序已下线 2026-12-24）、`mobile-app/src-tauri/tauri.conf.json:9-10`
 - 入口层：`deploy/nginx.conf:39,56-66,58,83-86`、`frontend/nginx.conf:3,19,37`、`deploy/bingxi-backend.service:9-37`、`快速部署/install.sh:1-20,73`
 - 容器缺失事实：全仓 find 仅命中 `compose.scan-baseline.yml`，**无任何 Dockerfile / 可编排 compose**（该文件 `:9` 自陈此事）
 
@@ -51,7 +53,7 @@
 | 边 | 类型 | 证据 |
 | --- | --- | --- |
 | SPA → 后端 | 运行时调用，同步 HTTP | `api/request.ts:125` baseURL + `:129` withCredentials |
-| 小程序 → 后端 | 运行时调用，同步 HTTP | `apiGateway.js:32`、`app.js:48`；CI 端点对账 `miniprogram-checks.yml:9` |
+| 小程序 → 后端（已下线 2026-12-24） | 运行时调用，同步 HTTP | `apiGateway.js:32`、`app.js:48`；CI 端点对账 `miniprogram-checks.yml:9` |
 | 安卓壳 → SPA | 装载（非调用） | `tauri.conf.json:9-10` frontendDist/devUrl、`lib.rs:61` 复用 httpOnly+CSRF |
 | 后端 → PG | 数据访问 | `infra_bootstrap.rs:84-116`、`Cargo.toml:24` |
 | 后端 → Redis | 缓存/发布订阅，可降级 | `redis_cache.rs:40-54`（未配置即 no-op）、`service_bootstrap.rs:144-154` |

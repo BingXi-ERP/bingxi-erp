@@ -2,9 +2,9 @@
 
 > **给执行智能体：** 必用子技能：推荐 `superpowers:subagent-driven-development`，或 `superpowers:executing-plans`；按任务逐个实现。步骤用复选框（`- [ ]`）跟踪。
 
-**目标：** 让服务器上的 `bingxi` CLI 能一句 `bingxi self-update` 安全自更新，并让 CI 检查 CLI、把 CLI 与小程序源码包作为独立资产发布到 GitHub Release。
+**目标：** 让服务器上的 `bingxi` CLI 能一句 `bingxi self-update` 安全自更新，并让 CI 检查 CLI、把 CLI 作为独立资产发布到 GitHub Release。**小程序源码包资产（任务 5）已于 2026-12-24 随小程序整体下线作废（用户裁定：项目只保留手机端与 Web 端），不再实施。**
 
-**架构：** 把 CLI 从 `deploy.sh` 的 heredoc 抽成 `deploy/bingxi-cli.sh` 一等文件；CLI 通过 GitHub Release 的独立 `bingxi-cli-<ver>.sh` + SHA-256 资产自更新，下载校验后原子替换；CI 新增 cli-check job，并在发布 job 内构建/上传 CLI 与小程序资产。
+**架构：** 把 CLI 从 `deploy.sh` 的 heredoc 抽成 `deploy/bingxi-cli.sh` 一等文件；CLI 通过 GitHub Release 的独立 `bingxi-cli-<ver>.sh` + SHA-256 资产自更新，下载校验后原子替换；CI 新增 cli-check job，并在发布 job 内构建/上传 CLI 资产。
 
 **技术栈：** Bash（`set -euo pipefail`）、curl、sha256sum、GitHub Actions（ubuntu-latest / windows-build 已存在）、uni-app `npm run build:mp-weixin`。
 
@@ -19,7 +19,7 @@
 - CLI 下载必须 `curl -sSL` 跟随 GitHub 301；SHA-256 是唯一安全判据；任何失败保留旧 CLI。
 - 旧仓库 `57231307/1` 已 301 到 `BingXi-ERP/bingxi-erp`，资产地址统一使用 `BingXi-ERP/bingxi-erp`。
 - 新增/修改 CI job 必须同步加入 `ci-cleanup-retry` 的 `needs`（ci-cd.yml:5687）。
-- 小程序包是源码构建产物（供微信开发者工具导入），不是可直接安装 apk，文案不得宣称「安装包」。
+- 小程序包是源码构建产物（供微信开发者工具导入），不是可直接安装 apk，文案不得宣称「安装包」。（**已下线 2026-12-24**：小程序整体下线，本约束随之作废）
 
 ---
 
@@ -371,7 +371,7 @@ git commit -m "ci(release): 发布 CLI 独立脚本与 SHA-256 校验资产"
 
 ---
 
-### 任务 5：发布小程序源码包
+### 任务 5：发布小程序源码包（**已下线 2026-12-24，任务作废**：小程序整体下线，项目只保留手机端与 Web 端，发布链不再产出小程序资产；本任务内容保留为历史记录）
 
 **文件：**
 - Modify: `.github/workflows/ci-cd.yml`（`github-release` job 内新增构建+打包+上传步骤）
@@ -449,7 +449,7 @@ sudo bingxi self-update
 
 - `release-<ver>.tar.gz`：应用发布包（后端+前端+deploy 脚本）
 - `bingxi-cli-<ver>.sh` + `.sha256`：管理 CLI 独立资产
-- `miniapp-mp-weixin-<ver>.tar.gz` + `.sha256`：小程序源码构建产物（供微信开发者工具导入）
+- ~~`miniapp-mp-weixin-<ver>.tar.gz` + `.sha256`：小程序源码构建产物（供微信开发者工具导入）~~（已下线 2026-12-24，随之作废）
 ```
 
 - [ ] **步骤 2：端到端验收（合并后手动发版轮）**
@@ -458,7 +458,7 @@ Run（在 CI 发版 run 的 artifact/Release 页面）：
 ```bash
 gh release view v<ver> --json assets -q '.assets[].name'
 ```
-预期： 输出同时包含 `release-<ver>.tar.gz`、`bingxi-cli-<ver>.sh`、`bingxi-cli-<ver>.sh.sha256`、`miniapp-mp-weixin-<ver>.tar.gz`、`miniapp-mp-weixin-<ver>.tar.gz.sha256` 及各自校验资产。
+预期： 输出同时包含 `release-<ver>.tar.gz`、`bingxi-cli-<ver>.sh`、`bingxi-cli-<ver>.sh.sha256` 及各自校验资产（小程序资产 `miniapp-mp-weixin-<ver>.tar.gz` 已随 2026-12-24 小程序下线不再产出）。
 
 - [ ] **步骤 3：提交**
 

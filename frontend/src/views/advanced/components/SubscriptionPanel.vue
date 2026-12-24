@@ -3,8 +3,10 @@
     <el-tabs v-model="innerTab">
       <el-tab-pane :label="t('advancedModule.tabSubscription')" name="subscriptions">
         <div class="toolbar">
-          <el-button type="primary" @click="openCreate">新建订阅</el-button>
-          <el-button plain @click="loadSubscriptions">刷新</el-button>
+          <el-button type="primary" @click="openCreate">{{
+            t('advancedModule.subscription.create')
+          }}</el-button>
+          <el-button plain @click="loadSubscriptions">{{ t('common.refresh') }}</el-button>
         </div>
         <section
           v-if="isPhone"
@@ -24,7 +26,7 @@
                 </div>
                 <div>
                   <dt>{{ t('advancedModule.subscription.templateId') }}</dt>
-                  <dd>{{ row.template_id }}</dd>
+                  <dd>{{ templateName(row.template_id) }}</dd>
                 </div>
                 <div>
                   <dt>{{ t('advancedModule.subscription.frequency') }}</dt>
@@ -33,7 +35,7 @@
                   </dd>
                 </div>
                 <div>
-                  <dt>收件人</dt>
+                  <dt>{{ t('advancedModule.subscription.recipients') }}</dt>
                   <dd>{{ row.recipients.join('；') || '-' }}</dd>
                 </div>
                 <div>
@@ -41,7 +43,7 @@
                   <dd>{{ row.export_format }}</dd>
                 </div>
                 <div>
-                  <dt>状态</dt>
+                  <dt>{{ t('common.status') }}</dt>
                   <dd>
                     <el-tag :type="row.is_enabled ? 'success' : 'info'">
                       {{
@@ -58,12 +60,18 @@
                 </div>
               </dl>
               <div class="card-actions">
-                <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+                <el-button link type="primary" @click="openEdit(row)">{{
+                  t('common.edit')
+                }}</el-button>
                 <el-button link @click="handleToggle(row)">{{
                   row.is_enabled ? t('advancedModule.subscription.inactive') : t('common.enable')
                 }}</el-button>
-                <el-button link type="success" @click="handleSendNow(row)">立即发送</el-button>
-                <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+                <el-button link type="success" @click="handleSendNow(row)">{{
+                  t('advancedModule.subscription.sendNow')
+                }}</el-button>
+                <el-button link type="danger" @click="handleDelete(row)">{{
+                  t('common.delete')
+                }}</el-button>
               </div>
             </li>
           </ul>
@@ -80,11 +88,9 @@
             min-width="140"
             show-overflow-tooltip
           />
-          <el-table-column
-            prop="template_id"
-            :label="t('advancedModule.subscription.templateId')"
-            width="110"
-          />
+          <el-table-column :label="t('advancedModule.subscription.templateId')" width="160">
+            <template #default="{ row }">{{ templateName(row.template_id) }}</template>
+          </el-table-column>
           <el-table-column
             prop="frequency"
             :label="t('advancedModule.subscription.frequency')"
@@ -94,7 +100,11 @@
               <el-tag>{{ scheduleLabel(row.frequency) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="收件人" min-width="180" show-overflow-tooltip>
+          <el-table-column
+            :label="t('advancedModule.subscription.recipients')"
+            min-width="180"
+            show-overflow-tooltip
+          >
             <template #default="{ row }">{{ row.recipients.join('；') || '-' }}</template>
           </el-table-column>
           <el-table-column
@@ -102,7 +112,7 @@
             :label="t('advancedModule.subscription.exportFormat')"
             width="90"
           />
-          <el-table-column label="状态" width="90">
+          <el-table-column :label="t('common.status')" width="90">
             <template #default="{ row }">
               <el-tag :type="row.is_enabled ? 'success' : 'info'">
                 {{
@@ -118,83 +128,109 @@
           >
             <template #default="{ row }">{{ row.last_run_at || '-' }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="250" fixed="right">
+          <el-table-column :label="t('common.action')" width="250" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="primary" size="small" @click="openEdit(row)">{{
+                t('common.edit')
+              }}</el-button>
               <el-button link size="small" @click="handleToggle(row)">{{
                 row.is_enabled ? t('advancedModule.subscription.inactive') : t('common.enable')
               }}</el-button>
-              <el-button link type="success" size="small" @click="handleSendNow(row)"
-                >立即发送</el-button
-              >
-              <el-button link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+              <el-button link type="success" size="small" @click="handleSendNow(row)">{{
+                t('advancedModule.subscription.sendNow')
+              }}</el-button>
+              <el-button link type="danger" size="small" @click="handleDelete(row)">{{
+                t('common.delete')
+              }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="字段与预览" name="preview">
+      <el-tab-pane :label="t('advancedModule.tabFieldsPreview')" name="preview">
         <div class="section-block">
-          <h4>可用字段查询</h4>
+          <h4>{{ t('advancedModule.subscription.fieldsQueryTitle') }}</h4>
           <div class="toolbar">
-            <el-select v-model="fieldType" style="width: 180px" placeholder="模板类型">
+            <el-select
+              v-model="fieldType"
+              style="width: 180px"
+              :placeholder="t('advancedModule.subscription.templateType')"
+            >
               <el-option label="sales" value="sales" />
               <el-option label="inventory" value="inventory" />
               <el-option label="production" value="production" />
               <el-option label="finance" value="finance" />
               <el-option label="customer" value="customer" />
             </el-select>
-            <el-button type="primary" plain :loading="fieldLoading" @click="loadFields">
-              查询字段
-            </el-button>
+            <el-button type="primary" plain :loading="fieldLoading" @click="loadFields">{{
+              t('advancedModule.subscription.loadFields')
+            }}</el-button>
           </div>
           <template v-if="fields.length">
             <section v-if="isPhone" class="subscription-mobile fields-mobile">
-              <ul class="card-list" aria-label="可用字段列表">
+              <ul class="card-list" :aria-label="t('advancedModule.subscription.fieldsListAria')">
                 <li v-for="(row, index) in fields" :key="row.key + '-' + index" class="card-item">
                   <dl class="card-fields">
                     <div>
-                      <dt>字段键</dt>
+                      <dt>{{ t('advancedModule.subscription.fieldKey') }}</dt>
                       <dd>{{ row.key }}</dd>
                     </div>
                     <div>
-                      <dt>名称</dt>
+                      <dt>{{ t('advancedModule.subscription.fieldName') }}</dt>
                       <dd>{{ row.label }}</dd>
                     </div>
                     <div>
-                      <dt>类型</dt>
+                      <dt>{{ t('advancedModule.subscription.fieldType') }}</dt>
                       <dd>{{ row.type }}</dd>
                     </div>
                     <div>
-                      <dt>可排序</dt>
-                      <dd>{{ row.sortable ? '是' : '否' }}</dd>
+                      <dt>{{ t('advancedModule.subscription.sortable') }}</dt>
+                      <dd>{{ row.sortable ? t('common.yes') : t('common.no') }}</dd>
                     </div>
                   </dl>
                 </li>
               </ul>
             </section>
             <el-table v-else :data="fields" border size="small">
-              <el-table-column prop="key" label="字段键" min-width="140" />
-              <el-table-column prop="label" label="名称" min-width="140" />
-              <el-table-column prop="type" label="类型" width="100" />
-              <el-table-column label="可排序" width="90">
-                <template #default="{ row }">{{ row.sortable ? '是' : '否' }}</template>
+              <el-table-column
+                prop="key"
+                :label="t('advancedModule.subscription.fieldKey')"
+                min-width="140"
+              />
+              <el-table-column
+                prop="label"
+                :label="t('advancedModule.subscription.fieldName')"
+                min-width="140"
+              />
+              <el-table-column
+                prop="type"
+                :label="t('advancedModule.subscription.fieldType')"
+                width="100"
+              />
+              <el-table-column :label="t('advancedModule.subscription.sortable')" width="90">
+                <template #default="{ row }">{{
+                  row.sortable ? t('common.yes') : t('common.no')
+                }}</template>
               </el-table-column>
             </el-table>
           </template>
         </div>
 
         <div class="section-block">
-          <h4>增强报表预览</h4>
+          <h4>{{ t('advancedModule.subscription.enhancedPreview') }}</h4>
           <div class="toolbar">
-            <el-input v-model="previewTemplateId" placeholder="模板 ID" style="width: 140px" />
-            <el-button type="primary" plain :loading="previewLoading" @click="loadPreview">
-              预览
-            </el-button>
+            <el-input
+              v-model="previewTemplateId"
+              :placeholder="t('advancedModule.subscription.templateIdPlaceholder')"
+              style="width: 140px"
+            />
+            <el-button type="primary" plain :loading="previewLoading" @click="loadPreview">{{
+              t('advancedModule.subscription.preview')
+            }}</el-button>
           </div>
           <template v-if="previewResult">
             <section v-if="isPhone" class="subscription-mobile preview-mobile">
-              <ul class="card-list" aria-label="增强报表预览">
+              <ul class="card-list" :aria-label="t('advancedModule.subscription.enhancedPreview')">
                 <li v-for="(row, rowIndex) in previewRows" :key="rowIndex" class="card-item">
                   <dl class="card-fields">
                     <div v-for="(col, colIndex) in previewColumns" :key="col">
@@ -221,7 +257,9 @@
                 <template #default="{ row }">{{ row[idx] }}</template>
               </el-table-column>
             </el-table>
-            <p class="preview-total">共 {{ previewResult.total }} 行</p>
+            <p class="preview-total">
+              {{ t('advancedModule.subscription.previewTotal', { count: previewResult.total }) }}
+            </p>
           </template>
         </div>
       </el-tab-pane>
@@ -229,7 +267,7 @@
 
     <el-dialog
       v-model="subDialogVisible"
-      :title="editingId ? '编辑订阅' : '新建订阅'"
+      :title="subDialogTitle"
       :width="isPhone ? 'calc(100vw - 24px)' : '520'"
     >
       <el-form :model="subForm" label-width="100px" :label-position="isPhone ? 'top' : 'right'">
@@ -240,43 +278,42 @@
             maxlength="100"
           />
         </el-form-item>
-        <el-form-item label="模板 ID" required>
-          <!-- 后端 UpdateSubscriptionRequest 无 template_id：编辑态模板不可改 -->
-          <NumericInput
-            v-model="subForm.template_id"
-            :disabled="!!editingId"
-            class="w-full"
-            :min="1"
-          />
+        <el-form-item :label="t('advancedModule.subscription.templateId')" required>
+          <!-- 后端 UpdateSubscriptionRequest 无 template_id：编辑态模板不可改残 -->
+          <el-select v-model="subForm.template_id" :disabled="!!editingId" style="width: 100%">
+            <el-option v-for="tpl in templates" :key="tpl.id" :label="tpl.name" :value="tpl.id" />
+          </el-select>
         </el-form-item>
-        <el-form-item label="发送周期" required>
+        <el-form-item :label="t('advancedModule.subscription.frequencyLabel')" required>
           <el-select v-model="subForm.frequency" style="width: 100%">
             <el-option :label="t('advancedModule.subscription.daily')" value="DAILY" />
             <el-option :label="t('advancedModule.subscription.weekly')" value="WEEKLY" />
             <el-option :label="t('advancedModule.subscription.monthly')" value="MONTHLY" />
           </el-select>
         </el-form-item>
-        <el-form-item label="收件人" required>
+        <el-form-item :label="t('advancedModule.subscription.recipients')" required>
           <el-input
             v-model="subForm.recipientsText"
-            placeholder="多个邮箱用英文逗号分隔"
+            :placeholder="t('advancedModule.subscription.recipientsPlaceholder')"
             type="textarea"
             :rows="2"
           />
         </el-form-item>
-        <el-form-item label="导出格式" required>
+        <el-form-item :label="t('advancedModule.subscription.exportFormatLabel')" required>
           <el-select v-model="subForm.export_format" style="width: 100%">
             <el-option label="xlsx" value="xlsx" />
             <el-option label="docx" value="docx" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="editingId" label="启用">
+        <el-form-item v-if="editingId" :label="t('common.enable')">
           <el-switch v-model="subForm.is_enabled" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="subDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="subSaving" @click="handleSave">保存</el-button>
+        <el-button @click="subDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="subSaving" @click="handleSave">{{
+          t('common.save')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -285,7 +322,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted } from 'vue';
 import { msg } from '@/utils/message';
-import NumericInput from '@/components/NumericInput.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -300,10 +336,13 @@ import {
   sendSubscriptionNow,
   getAvailableFields,
   previewReport,
+  getReportTemplateList,
   type ReportSubscription,
   type ReportField,
   type ReportPreviewResult,
 } from '@/api/report-enhanced';
+// getReportTemplateList 出参 items 的元素类型（report-templates.ts 定义，含 id/name）
+import type { ReportTemplate as TemplateItem } from '@/api/report-templates';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -316,6 +355,27 @@ const subLoading = ref(false);
 const subDialogVisible = ref(false);
 const subSaving = ref(false);
 const editingId = ref<number | null>(null);
+
+/** 订阅弹窗标题：新建态与编辑态各一句（editingId 为空即新建态）。 */
+const subDialogTitle = computed(() =>
+  editingId.value
+    ? t('advancedModule.subscription.editTitle')
+    : t('advancedModule.subscription.createTitle')
+);
+
+// ===== 报表模板列表：订阅行的 template_id 是数字外键，展示时映射为模板名 =====
+const templates = ref<TemplateItem[]>([]);
+const templateNameMap = computed(() => new Map(templates.value.map(tpl => [tpl.id, tpl.name])));
+const templateName = (id: number) => templateNameMap.value.get(id) ?? '-';
+
+async function loadTemplates() {
+  try {
+    const res = await getReportTemplateList({ page: 1, page_size: 100 });
+    templates.value = res.data.items;
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('advancedModule.subscription.loadTemplatesFailed'), e);
+  }
+}
 
 // 字段键逐字对齐后端 CreateSubscriptionRequest/UpdateSubscriptionRequest：
 // frequency 取值 DAILY/WEEKLY/MONTHLY（service 严格校验）；无 schedule_time —— 后端不落库该概念，
@@ -342,7 +402,7 @@ async function loadSubscriptions() {
     const res = await getSubscriptionList({ page: 1, page_size: 50 });
     subscriptions.value = res.data.items;
   } catch (e: unknown) {
-    logAuxLoadFailure('加载订阅列表失败', e);
+    logAuxLoadFailure(t('advancedModule.subscription.loadListFailed'), e);
   } finally {
     subLoading.value = false;
   }
@@ -352,7 +412,8 @@ const openCreate = () => {
   editingId.value = null;
   Object.assign(subForm, {
     name: '',
-    template_id: 1,
+    // 默认选中模板列表首项，避免下拉出现无对应选项的裸数字
+    template_id: templates.value[0]?.id ?? 1,
     frequency: 'DAILY',
     recipientsText: '',
     export_format: 'xlsx',
@@ -424,13 +485,16 @@ const handleToggle = async (row: ReportSubscription) => {
     );
     await loadSubscriptions();
   } catch (e) {
-    ElMessage.error((e as Error).message || '操作失败');
+    ElMessage.error((e as Error).message || t('common.failed'));
   }
 };
 
 const handleSendNow = async (row: ReportSubscription) => {
   try {
-    await ElMessageBox.confirm(`立即发送订阅 #${row.id}？`, '确认');
+    await ElMessageBox.confirm(
+      t('advancedModule.subscription.sendNowConfirm', { id: row.id }),
+      t('common.confirm')
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('SubscriptionPanel.handleSendNow', error);
@@ -440,13 +504,17 @@ const handleSendNow = async (row: ReportSubscription) => {
     msg.success('legacyNotice65');
     await loadSubscriptions();
   } catch (e) {
-    ElMessage.error((e as Error).message || '发送失败');
+    ElMessage.error((e as Error).message || t('advancedModule.subscription.sendFailed'));
   }
 };
 
 const handleDelete = async (row: ReportSubscription) => {
   try {
-    await ElMessageBox.confirm(`确认删除订阅 #${row.id}？`, '确认', { type: 'warning' });
+    await ElMessageBox.confirm(
+      t('advancedModule.subscription.deleteConfirm', { id: row.id }),
+      t('common.confirm'),
+      { type: 'warning' }
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('SubscriptionPanel.handleDelete', error);
@@ -456,7 +524,9 @@ const handleDelete = async (row: ReportSubscription) => {
     msg.success('legacyNotice90');
     await loadSubscriptions();
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
+    if (!isDialogDismissal(e)) {
+      ElMessage.error((e as Error).message || t('advancedModule.subscription.deleteFailed'));
+    }
   }
 };
 
@@ -472,7 +542,7 @@ async function loadFields() {
     // 后端 data 为 { template_type, fields }，列表在 fields 键
     fields.value = res.data.fields;
   } catch (e) {
-    ElMessage.error((e as Error).message || '查询字段失败');
+    ElMessage.error((e as Error).message || t('advancedModule.subscription.loadFieldsFailed'));
   } finally {
     fieldLoading.value = false;
   }
@@ -505,7 +575,7 @@ async function loadPreview() {
     // 后端成功响应恒含 data，直接赋值；不用 `?? null` 掩盖契约形状问题。
     previewResult.value = res.data;
   } catch (e) {
-    ElMessage.error((e as Error).message || '预览失败');
+    ElMessage.error((e as Error).message || t('advancedModule.subscription.previewFailed'));
   } finally {
     previewLoading.value = false;
   }
@@ -513,6 +583,7 @@ async function loadPreview() {
 
 onMounted(() => {
   loadSubscriptions();
+  loadTemplates();
 });
 </script>
 

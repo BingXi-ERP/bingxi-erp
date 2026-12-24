@@ -5,6 +5,8 @@
 `business-readiness-findings.md`（业务应用适配度）、`deployment-topology.dot`（运行形态）
 架构基线：`system-model.structurizr.dsl`；依赖事实：`dependency-graph.json`、`contract-path-dependency.json`
 
+> **📌 小程序下线标记（2026-12-24）**：小程序已下线（用户裁定：项目只保留手机端与 Web 端）。本评审中以小程序为受评对象的发现保留为**下线前历史事实**，相关节点与边已在图/DSL 中标 `Offline`，不再作为待整改项。
+
 ## 评审目标与风险容忍度
 
 这套系统是一个**纺织面料行业的单企业生产型 ERP**：四端共契约、单库、单进程后端、已真实部署（`deploy/deploy.sh`、`快速部署/install.sh`、`deploy-report-2026-06-21.md` 是一次真实上线记录）。
@@ -47,10 +49,10 @@
 说明：`views/advanced/components/SubscriptionPanel.vue:372` 有注释明确"已加载载荷不做 `?? []` 兜底"，说明规则被知晓且部分执行 ⇒ 这是**执行不一致**，不是认知缺失。
 
 ### F4　三端契约高度不对称，而权限键由 URL 段推导
-实测：后端 301 个资源段，SPA 触达 92、小程序触达 19，**两端共用仅 13**；SPA 独有 79，小程序独有 6。
+实测：后端 301 个资源段，SPA 触达 92、小程序触达 19（下线前实测），**两端共用仅 13**；SPA 独有 79，小程序独有 6。
 叠加 `permission.rs:212-223` 的"权限键=f(seg3,seg4)"，端点不对称**直接等于鉴权键不对称**：同一业务能力在两端要求不同权限记录，一处漏配即权限漂移。
 已核实一例：`/users/*`（`routes/iam.rs:23-32`，含 `/users/me`）与 `/user/profile`、`/user/avatar`（`routes/mod.rs:247,251`）职责重叠却分属两个鉴权命名空间。
-写法失控一例：小程序自有 `BINGXI_PREFIX` 常量（`libs/utils/apiGateway.js:32`）但 **179 处硬编码全前缀**（SPA 仅 11 处）。
+写法失控一例：小程序自有 `BINGXI_PREFIX` 常量（`libs/utils/apiGateway.js:32`）但 **179 处硬编码全前缀**（SPA 仅 11 处）——小程序已于 2026-12-24 下线，本条随之作废。
 影响属性：安全、可回归性。证据强度：high（计数与位置均可复演）。
 
 ### F5　层级环 24 条，全经 5 个枢纽；`container` 自身成环
@@ -88,7 +90,7 @@ Kafka 侧：依赖、`KAFKA_*` 配置面（`settings.rs:1164-1182`）、`event_k
 | F14 | 观测端口冲突：后端默认 **8082**（`config.yaml.example:14-16`、`frontend/nginx.conf:37`），但 `monitoring/prometheus.yml:32-37` 抓 **localhost:8080** 的 `/metrics`；且 `frontend/nginx.conf`（8080→backend:8082）与 `deploy/nginx.conf`（systemd 同机）两套入口拓扑并存 | 两侧配置对读 | 可观测性 |
 | F15 | 覆盖率门全部 informational：`codecov.yml` target 60%、backend-services 80%、patch 80%，`informational=true` **不阻塞合并**；仓库规则也写明"零必需状态检查"（分支 ruleset 无 required checks） | `codecov.yml:8-46` | 可回归性 |
 | F16 | 上传件落本机磁盘、无对象存储（无 S3/OSS/minio 依赖），备份与扩容与单盘耦合 | `Cargo.toml` grep、`routes/static.rs` | 可运维性 |
-| F17 | 版本号 7 处各自为政：SPA `2026.617.0001`、根 `VERSION` `2026.723.1842`、`Cargo.toml` `2026.810.1`、小程序 `1.0.0`/`1.0.0`/`3.13.10`、Tauri `0.1.0`×2；仅根 `VERSION` 被 `deploy.sh:599` 消费，CI 发版轮 sed 改写 Cargo 版本（`ci-cd.yml:2506-2530`） | 各文件原文 | 交付一致性 |
+| F17 | 版本号 7 处各自为政：SPA `2026.617.0001`、根 `VERSION` `2026.723.1842`、`Cargo.toml` `2026.810.1`、小程序 `1.0.0`/`1.0.0`/`3.13.10`（小程序已于 2026-12-24 下线，其版本声明随之作废）、Tauri `0.1.0`×2；仅根 `VERSION` 被 `deploy.sh:599` 消费，CI 发版轮 sed 改写 Cargo 版本（`ci-cd.yml:2506-2530`） | 各文件原文 | 交付一致性 |
 
 ## 与既有文档的对账（本轮重测）
 

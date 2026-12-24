@@ -170,8 +170,10 @@ async function seedApprovedQuotation(page: Page): Promise<{ id: number; quotatio
   // 词表：sales.rs + :106-116（小写 draft/pending_approval/approved/…）
   const st = String(after.status ?? '');
   if (st !== 'approved') {
-    // 走 BPM 审批态则补 approve（真实流转，非跳过）
-    await apiCall(page, 'POST', `/quotations/${id}/approve`);
+    // 走 BPM 审批态则补 approve（真实流转，非跳过）；审批理由为后端必填校验项
+    await apiCall(page, 'POST', `/quotations/${id}/approve`, {
+      approval_reason: 'E2E-F21 同意报价',
+    });
     const r = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/quotations/${id}`);
     if (String(r.status) !== 'approved') {
       throw new Error(

@@ -464,14 +464,14 @@ onNewNotification(() => {
   void refreshUnread();
 });
 
-if (userStore.userInfo) {
-  void refreshUnread();
-  startNotificationWs();
-}
-
 onMounted(() => {
   // MainLayout 挂载于已鉴权外壳内，此时登录态成立：拉取共享公司档案一次并缓存。
   void loadCompanyProfile();
+  // 首屏未读数与 WS 必须无条件触发：setup 期 userStore.userInfo 可能尚未异步就绪，
+  // 挂在 `if (userStore.userInfo)` 内会把首拉整段跳过，角标一直显示 0，
+  // 直到 30s 轮询或 WS 事件才补上。
+  void refreshUnread();
+  startNotificationWs();
   // WS 断连期间靠定时轮询兑现注释中的回退口径，避免角标停留在旧未读数
   unreadPollTimer = setInterval(() => void refreshUnread(), 30000);
   document.addEventListener('visibilitychange', onVisibilityChange);

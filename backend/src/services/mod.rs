@@ -201,6 +201,8 @@ pub mod customer_portal_service;
 pub mod quotation_pricing_service;
 // 报价超折扣审批门：阈值单行配置读取与折扣判定单点（提交腿与阈值配置面共用）
 pub mod quotation_discount_service;
+// 报价指导价审批门：默认指导销售价读取与「低于指导价需审批」判定单点
+pub mod quotation_guide_price_service;
 pub mod quotation_service;
 // D11 拆分：quotation_service.rs facade 的业务实现子模块（crud/update/lifecycle/calc/types）
 pub mod quotation_ops;
@@ -242,7 +244,6 @@ pub mod amount_visibility;
 pub mod email_service;
 // 公众号模板消息通知腿，与邮件同属出件通道
 pub mod wechat_mp_service;
-pub mod wechat_miniapp_service;
 pub mod event_notification_service;
 pub mod notification_scheduler;
 pub mod notification_service;

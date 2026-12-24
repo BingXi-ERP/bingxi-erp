@@ -28,8 +28,8 @@
 - 🔒 若要把该门挂进 `ci-cd.yml` 并登记进 `ci-cleanup-retry` 的 `needs`（现 27 个 job），需当轮授权。
 
 **B3　前缀写法统一**（对应 F4 的写法部分）
-- 动作：把小程序 179 处硬编码 `/api/v1/erp/...` 收敛到 `BINGXI_PREFIX`（`libs/utils/apiGateway.js:32`）；SPA 剩余 11 处（`router/index.ts`、`store/system.ts`、`utils/{monitor,performance,websocket}.ts`、`views/Setup.vue`）逐个判定是"必须绕过 baseURL"还是"该改相对写法"。
-- 验收：新增静态门统计"硬编码全前缀计数"并配棘轮基线（只降不升）；不改 `mp-endpoint-check.cjs` 的既有对账语义。
+- 动作：SPA 剩余 11 处硬编码 `/api/v1/erp/...`（`router/index.ts`、`store/system.ts`、`utils/{monitor,performance,websocket}.ts`、`views/Setup.vue`）逐个判定是"必须绕过 baseURL"还是"该改相对写法"。小程序侧 179 处硬编码（`libs/utils/apiGateway.js:32`）随小程序 2026-12-24 下线而作废，不再整改。
+- 验收：新增静态门统计"硬编码全前缀计数"并配棘轮基线（只降不升）。
 
 **B4　信封旁路清点**（对应 F3）
 - 动作：把四类旁路分类归档——设计内（二进制导出 `supplier_handler.rs:1232`、Setup 模式 `routes_bootstrap.rs:50-72`）保留并写明豁免理由；真旁路（`budget_management_handler.rs:924,938,954,972,1005` 的裸 `Json(json!)`）改走 `ApiResponse`。
@@ -65,7 +65,7 @@
 
 **D4　软删口径统一**（对应 F13）：先定"哪些单据软删、哪些作废"，再决定 `sales_orders` 是否补 `is_deleted`（补列要同步扫 545 个测试构造点，历史出过 E0063）。
 
-**D5　版本同源**（对应 F17）：7 处版本声明收敛到单一真源 + 构建期注入（后端已有 `build.rs` 的 `BINGXI_RELEASE_VERSION` 通道，`:8-22`）。注意 Tauri `tauri.conf.json` 强制 semver 只收 3 段、小程序可 4 段的既有约束。
+**D5　版本同源**（对应 F17）：7 处版本声明收敛到单一真源 + 构建期注入（后端已有 `build.rs` 的 `BINGXI_RELEASE_VERSION` 通道，`:8-22`）。注意 Tauri `tauri.conf.json` 强制 semver 只收 3 段的既有约束；小程序可 4 段的约束随小程序 2026-12-24 下线而作废。
 
 ## 明确不做
 

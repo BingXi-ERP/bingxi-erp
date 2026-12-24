@@ -278,6 +278,22 @@ const { columns: stockColumns } = useTableColumns<InventoryStock>([
       row.quantity_on_hand != null ? Number(row.quantity_on_hand).toLocaleString() : '-',
   },
   {
+    key: 'quantity_available',
+    title: t('inventory.stockTab.colAvailable'),
+    width: 110,
+    align: 'right',
+    formatter: (row: InventoryStock) =>
+      row.quantity_available != null ? Number(row.quantity_available).toLocaleString() : '-',
+  },
+  {
+    key: 'quantity_shipped',
+    title: t('inventory.stockTab.colShipped'),
+    width: 110,
+    align: 'right',
+    formatter: (row: InventoryStock) =>
+      row.quantity_shipped != null ? Number(row.quantity_shipped).toLocaleString() : '-',
+  },
+  {
     key: 'stock_status',
     title: t('inventory.stockTab.colStatus'),
     width: 100,

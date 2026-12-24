@@ -28,7 +28,6 @@ sudo bingxi self-update
 |---|---|
 | `release-<ver>.tar.gz` | 应用发布包（后端 + 前端 + deploy 脚本） |
 | `bingxi-cli-<ver>.sh` + `.sha256` | 管理 CLI 独立资产，供 `bingxi self-update` 使用 |
-| `miniapp-mp-weixin-<ver>.tar.gz` + `.sha256` | 小程序源码构建产物（供微信开发者工具导入，非可直接安装 apk） |
 
 ## CLI 更新与系统更新的区别
 

@@ -26,7 +26,7 @@
               v-model="localForm.supplier_id"
               :placeholder="t('purchase.createDlg.supplierPlaceholder')"
               style="width: 100%"
-              @change="onSupplierChange"
+              @change="onSupplierChangeWithLocal"
             >
               <el-option
                 v-for="s in suppliers"
@@ -134,16 +134,16 @@
             <NumericInput
               v-model="item.quantity"
               class="col-qty"
-              @change="onCalculateSubtotal(item)"
               :min="1"
+              @change="onCalculateSubtotal(item)"
             />
             <NumericInput
               v-model="item.unit_price"
               class="col-price"
               :placeholder="t('purchase.createDlg.unitPricePlaceholder')"
-              @change="onCalculateSubtotal(item)"
               :min="0"
               :precision="2"
+              @change="onCalculateSubtotal(item)"
             />
             <NumericInput
               v-model="item.tax_rate"
@@ -166,11 +166,36 @@
                 v-else-if="item.resolve_error"
                 class="resolved-error"
                 :title="item.resolve_error"
+                >{{ item.resolve_error }}</span
               >
-                {{ item.resolve_error }}
-                <!-- 解析被拒时把「去对照表补一级对照」变成可一键完成：带入本行供应商+产品+色号，
-                     保存成功后立即重跑本行解析，不必跳出单据再回来重选（第三方工单 BUG-001 方案 B）。 -->
+              <!-- 只有真正发起了解析请求才显示"正在校验"：三要素齐备但未发起（idle）不是校验中 -->
+              <span v-else-if="item.resolve_state === 'resolving'" class="resolved-placeholder">{{
+                t('purchase.createDlg.supplierInfoResolving')
+              }}</span>
+              <span
+                v-else-if="item.product_id && item.color_id && localForm.supplier_id"
+                class="resolved-placeholder"
+                >{{ t('purchase.createDlg.supplierInfoUnresolved') }}</span
+              >
+              <span v-else-if="item.product_id && item.color_id" class="resolved-placeholder">{{
+                t('purchase.createDlg.supplierInfoNeedSupplier')
+              }}</span>
+              <span v-else class="resolved-placeholder">--</span>
+              <!-- 补对照入口独立成行：供应商标识列定宽且不换行，入口挤在同一行会被截断点不到
+                   （第三方工单 BUG-002「无快速新建SKU入口」的可见性根因）。
+                   就地新建覆盖"供应商商品已存在"的场景，供应商商品本身还没建时只能去对照表补录 -->
+              <span
+                v-if="
+                  item.resolve_error ||
+                  (item.product_id &&
+                    item.color_id &&
+                    localForm.supplier_id &&
+                    item.resolve_state !== 'resolving')
+                "
+                class="supplier-info-actions"
+              >
                 <el-button
+                  v-permission="PERMISSIONS.SKU_MAPPING_CREATE"
                   link
                   type="primary"
                   size="small"
@@ -178,16 +203,16 @@
                   @click="openQuickMapping(index)"
                   >{{ t('purchase.createDlg.quickMapping') }}</el-button
                 >
+                <el-button
+                  v-permission="PERMISSIONS.SKU_MAPPING_READ"
+                  link
+                  type="primary"
+                  size="small"
+                  class="open-sku-mapping-btn"
+                  @click="openSkuMappingList"
+                  >{{ t('purchase.createDlg.openSkuMappingList') }}</el-button
+                >
               </span>
-              <span
-                v-else-if="item.product_id && item.color_id && localForm.supplier_id"
-                class="resolved-placeholder"
-                >{{ t('purchase.createDlg.supplierInfoResolving') }}</span
-              >
-              <span v-else-if="item.product_id && item.color_id" class="resolved-placeholder">{{
-                t('purchase.createDlg.supplierInfoNeedSupplier')
-              }}</span>
-              <span v-else class="resolved-placeholder">--</span>
             </div>
             <NumericInput v-model="item.subtotal" class="col-amount" readonly :precision="2" />
             <el-button
@@ -286,7 +311,9 @@ import { logAuxLoadFailure } from '@/utils/logger';
 import NumericInput from '@/components/NumericInput.vue';
 import { ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { ElMessage, type FormRules, type FormInstance } from 'element-plus';
+import { PERMISSIONS } from '@/constants/permissions';
 import type { Supplier } from '@/api/supplier';
 import type { Product, ProductColor } from '@/api/product';
 import type { Warehouse } from '@/api/warehouse';
@@ -297,6 +324,7 @@ import { getSupplierProductColorList, getSupplierProductList } from '@/api/suppl
 import type { CreateFormData, CreateItem } from '../composables/useCreate';
 
 const { t } = useI18n({ useScope: 'global' });
+const router = useRouter();
 
 const props = defineProps<{
   modelValue: boolean;
@@ -321,7 +349,7 @@ const props = defineProps<{
       color_id?: number | null;
     }
   ) => void;
-  onSupplierChange: () => void;
+  onSupplierChange: (supplierId?: number) => void;
   onCalculateSubtotal: (item: CreateItem) => void;
   calculateTotal: () => number;
 }>();
@@ -357,6 +385,31 @@ const onColorSelectWithLocal = (index: number) => {
     product_id: item?.product_id,
     color_id: item?.color_id,
   });
+};
+
+/**
+ * 供应商 change 当帧本地表单已更新、父态 supplier_id 尚未回写：
+ * 显式把本次选中的供应商交给父层，避免父层拿旧供应商（或空值）重解析各行。
+ */
+const onSupplierChangeWithLocal = (supplierId?: number) => {
+  props.onSupplierChange(supplierId ?? localForm.value.supplier_id);
+};
+
+/**
+ * 跳 SKU 对照表维护页：/product 工作区下的 sku-mapping 页签（workspaces.ts 登记）。
+ * 目标页的筛选不读路由 query（useSkuMappingList 的 queryParams 不取 route 参数），
+ * 因此只带页签定位参数，不臆造本行产品/色号查询参数。
+ *
+ * 用新标签打开而不是同标签 router.push：补对照必须离开本对话框，同标签跳转会
+ * 连带卸载建单弹窗，用户已录但未保存的明细与供应商/产品选择一并丢失。新标签
+ * 保留建单现场，补完对照回原页再重新校验。
+ */
+const openSkuMappingList = () => {
+  const href = router.resolve({
+    path: '/product',
+    query: { workspace_tab: 'sku-mapping' },
+  }).href;
+  window.open(href, '_blank', 'noopener');
 };
 
 const quickMappingColorOptions = ref<Array<{ label: string; value: number }>>([]);
@@ -642,6 +695,14 @@ watch(
 
 .resolved-error {
   color: var(--bx-color-danger);
+}
+
+/* 补对照入口独立成行：col-supplier-info 定宽且 nowrap，入口与文案同行会被截断点不到 */
+.supplier-info-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  white-space: normal;
 }
 
 .total-amount {

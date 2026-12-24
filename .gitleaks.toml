@@ -24,14 +24,17 @@ paths = [
   '''backend/config\.yaml$''',
   '''backend/out\.txt$''',
   '''debug_request\.js$''',
-  # 小程序门禁自检脚本，内含文档保留段 IP（203.0.113.0/24）与合成 appSecret 夹具
+  # 历史遗留（小程序产品已下线，文件已不在 HEAD）：gitleaks 读全量历史，
+  # 旧小程序门禁自检脚本内的文档保留段 IP（203.0.113.0/24）与合成 appSecret 夹具
+  # 只存在于历史提交，保留该路径级豁免避免全历史扫描误报。
   '''scripts/ci/miniprogram-checks\.sh$''',
 ]
 regexes = [
   '''REDACTED''',
   '''trace_id=[0-9a-f]{16}|span_id=[0-9a-f]{16}''',
   '''example|placeholder|change-me|dummy|sample|test-token|fake-token|ci-setup-wizard-real-token''',
-  # miniapp 制品扫描器自测的合成私钥历史串（非真实凭据；精确匹配，不放行整文件）
+  # 历史遗留（小程序产品已下线，扫描器已删）：miniapp 制品扫描器自测的合成私钥历史串
+  # （非真实凭据；精确匹配，不放行整文件）。该串仍留在历史提交里，故此条豁免保留。
   '''c2VsZi10ZXN0LW5vdC1hLXJlYWwta2V[5]''',
   # 2026-11-28 miniapp E2E 曾把 CI-only 初始化令牌写入工作流；它不是微信/ERP 凭据。
   # 现行工作流已改为每次运行随机生成；此条仅放行该历史合成值，通用 API Key 规则仍启用。

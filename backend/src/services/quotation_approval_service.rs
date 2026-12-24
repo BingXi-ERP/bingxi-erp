@@ -8,6 +8,11 @@
 //! - 超折扣审批门（与金额阶梯并列的强制条件，取更严者）：任一明细行折扣率严格大于
 //!   配置表阈值时，报价单**不得**由自批腿进入可下发状态，必须提交主管审批；阈值与实际
 //!   折扣的读取与判定单点在 `services/quotation_discount_service.rs`
+//! - 指导价审批门（与金额阶梯、超折扣门并列，取更严者）：任一明细行单价低于该行
+//!   默认指导销售价（产品色价，已扣客户等级折扣）时，报价单**不得**由自批腿进入
+//!   可下发状态，必须提交主管审批；取不到指导价基准（无生效色价、无色号）同样
+//!   不放行——没有价格基准无法证明「不低于指导价」。读取与判定单点在
+//!   `services/quotation_guide_price_service.rs`
 //! - BPM 集成（提交 / 完成审批实例）
 //!
 //! Week 2  - 销售报价单模块
@@ -38,6 +43,7 @@ use crate::services::bpm_ops::task::{APPROVE_ACTION, REJECT_ACTION};
 use crate::services::bpm_ops::{bpm_start_failure_error, process_key};
 use crate::services::bpm_service::BpmService;
 use crate::services::quotation_discount_service::QuotationDiscountService;
+use crate::services::quotation_guide_price_service::QuotationGuidePriceService;
 use crate::utils::error::AppError;
 
 /// 金额阶梯常量
@@ -231,20 +237,32 @@ impl QuotationApprovalService {
         // 判定读的是单据明细已落库的折扣事实（discount_rate），阈值读单行配置表，缺行 fail-closed。
         let discount_service = QuotationDiscountService::new(self.db.clone());
         let verdict = discount_service.evaluate(&*self.db, quotation_id).await?;
+
+        // 指导价门：任一明细行单价低于该行默认指导销售价 ⇒ 必须走审批；
+        // 取不到指导价（无生效色价/无色号）同样不放行——没有价格基准就无法证明
+        // 「不低于指导价」，自批写入的 approved 是可下发客户的外部态。
+        let guide = QuotationGuidePriceService::evaluate(&*self.db, quotation_id).await?;
         tracing::info!(
             quotation_id,
             approver_role = role.code(),
             threshold_pct = %verdict.threshold_pct,
             max_discount_pct = %verdict.max_discount_pct,
             over_threshold = verdict.over_threshold,
-            "报价提交路由判定完成：按金额阶梯与超折扣门取更严者"
+            guide_compared_items = guide.compared_items,
+            guide_below_items = guide.below_items.len(),
+            guide_missing_items = guide.missing_items.len(),
+            guide_requires_approval = guide.requires_approval(),
+            "报价提交路由判定完成：按金额阶梯、超折扣门与指导价门取更严者"
         );
 
-        if role == ApproverRole::Salesperson && !verdict.over_threshold {
+        if role == ApproverRole::Salesperson
+            && !verdict.over_threshold
+            && !guide.requires_approval()
+        {
             // 小额自批：直接 approved
             self.self_approve(quotation_id, user_id).await
         } else {
-            // 中大额，或折扣超阈：提交 BPM 走主管审批
+            // 中大额、折扣超阈或低于指导价：提交 BPM 走主管审批
             self.submit_to_bpm(quotation.id, user_id).await
         }
     }
@@ -297,6 +315,24 @@ impl QuotationApprovalService {
             return Err(AppError::business_displayable(format!(
                 "报价折扣率 {} % 已超过超折扣审批阈值 {} %，须经主管审批通过后方可下发客户",
                 verdict.max_discount_pct, verdict.threshold_pct
+            )));
+        }
+
+        // 指导价硬断言：与超折扣门同位置重算，锁内读数与提交腿预检查同一快照。
+        // submit 已把低于指导价的单据送去主管审批，能走到这里说明单价或色价在预检查
+        // 之后变过，锁内重算是唯一能钉住"低于指导价不得进入可下发态"的位置。
+        let guide = QuotationGuidePriceService::evaluate(&txn, quotation_id).await?;
+        if guide.requires_approval() {
+            tracing::warn!(
+                quotation_id,
+                operator_user_id = user_id,
+                guide_below_items = guide.below_items.len(),
+                guide_missing_items = guide.missing_items.len(),
+                "报价自批被拒：低于默认指导销售价或缺少指导价基准，状态未改动，必须改走主管审批"
+            );
+            return Err(AppError::business_displayable(format!(
+                "报价 {} 低于默认指导销售价或缺少指导价基准，须经主管审批通过后方可下发客户",
+                guide.reason()
             )));
         }
 
