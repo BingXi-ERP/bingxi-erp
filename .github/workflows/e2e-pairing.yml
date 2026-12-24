@@ -71,14 +71,14 @@ on:
     inputs:
       mode:
         description: >-
-          判定面。incremental 只判本支相对起点新增的端点（PR 门禁语义，判负即禁合并）；
-          full 判全量面并按 e2e-feature-pairing-ratchet.json 只对新漏配判红（定期语义）。
+          判定面。增量判定只判本支相对起点新增的端点（PR 门禁语义，判负即禁合并）；
+          全量判定判全量面并按 e2e-feature-pairing-ratchet.json 只对新漏配判红（定期语义）。
         required: false
-        default: incremental
+        default: 增量判定
         type: choice
         options:
-          - incremental
-          - full
+          - 增量判定
+          - 全量判定
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -117,7 +117,7 @@ jobs:
             schedule) mode=full ;;
             workflow_dispatch)
               case "$DISPATCH_MODE" in
-                full) mode=full ;;
+                全量判定) mode=full ;;
                 *) mode=incremental ;;
               esac
               ;;

@@ -62,12 +62,12 @@ on:
       run_e2e:
         description: "是否跑模拟器端到端（push 与 release 直接触发不受此输入控制，恒跑）"
         # options 只与 type: choice 搭配合法（GitHub 模式与 actionlint 同源判定），
-        # 挂在 type: string 上是解析期风险；选值仍是字符串 'true'/'false'，判据不变。
+        # 挂在 type: string 上是解析期风险；workflow_call 传入的 'false' 判据仍保留。
         type: choice
         options:
-          - 'true'
-          - 'false'
-        default: 'true'
+          - '运行'
+          - '跳过'
+        default: '运行'
   # PR 触发：安卓端改动过去只在本分支 push 时跑，导致权限与插件注入等步骤在 PR 里完全没有曝光。
   # 只跑 debug 构建与模拟器 E2E；签名与发布步骤由 BUILD_RELEASE 输入控制，PR 下恒 false。
   pull_request:
@@ -675,7 +675,7 @@ jobs:
     # 被调用时读输入 run_e2e，调用方显式传字符串 false 即跳过，未传按声明默认 false 跳过。
     # 手工 dispatch 读手填 run_e2e（默认 true，保持旧行为恒跑）。
     # push 与 release 直接触发无输入通道，判空不等于 false，恒运行，行为不变。
-    if: ${{ inputs.run_e2e != 'false' && github.event.inputs.run_e2e != 'false' }}
+    if: ${{ inputs.run_e2e != 'false' && github.event.inputs.run_e2e != '跳过' }}
     # CI 模拟器无 GPU，本 job 只验证装包，权限生效，前台，窗口，WebView 初始化与无崩溃，
     # 不做像素与点击断言，真机渲染与业务交互留真机验收。
     name: 模拟器 E2E（装包，启动，前台，WebView 初始化，无 ANR 与崩溃）
