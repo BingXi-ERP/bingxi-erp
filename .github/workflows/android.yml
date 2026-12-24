@@ -499,6 +499,52 @@ jobs:
           python3 scripts/assert-apk-permissions.py "$APK" "$AAPT2"
           node scripts/assert-apk-icon.mjs "$APK" app-icon.png ../frontend/src/assets/logo.png src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher.png
 
+
+      - name: 上传未签名 release APK（供签名 job 消费）
+        if: env.BUILD_RELEASE == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bingxi-erp-android-release-unsigned
+          path: mobile-app/src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  android-sign:
+    # 签名与签名产物独立成 job：仅发布轮（build_release=true）执行；
+    # android-e2e 只依赖 android-apk，不必等签名即可并行启动。
+    name: 签名 release APK 并上传签名产物
+    needs: android-apk
+    if: ${{ inputs.build_release == true || github.event.inputs.build_release == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: 下载未签名 release APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: bingxi-erp-android-release-unsigned
+          path: mobile-app/src-tauri/gen/android/app/build/outputs/apk/universal/release
+
+      - name: 校验未签名 APK 落盘
+        run: |
+          set -euo pipefail
+          DIR="mobile-app/src-tauri/gen/android/app/build/outputs/apk/universal/release"
+          APKS=$(find "$DIR" -maxdepth 1 -type f -name '*.apk' | sort)
+          test -n "$APKS" || { echo "::error::$DIR 内未找到未签名 release APK"; exit 1; }
+          echo "待签名 APK: $APKS"
+
+      - name: 设置 JDK（keytool）
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: 设置 Android build-tools（apksigner / zipalign）
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: "build-tools;${{ env.ANDROID_BUILD_TOOLS }}"
+
       - name: 准备签名证书
         # 调用方为本文件的签名 release APK 步与上传签名证书（公钥）步。入参为四枚签名 secret 与
         # 一枚仓库变量 ANDROID_CERT_FINGERPRINT，全部经 env 注入，既不进命令行拼接也不进日志。
@@ -511,7 +557,6 @@ jobs:
         # 存什么存哪里 生成物落 RUNNER_TEMP 下 bingxi-signing 目录（keystore 与口令文件与证书），
         # 来源与指纹经 outputs 传日志，口令与 base64 经 GITHUB_ENV 传签名步，全部不进日志。
         id: signing
-        if: env.BUILD_RELEASE == 'true'
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
@@ -627,7 +672,6 @@ jobs:
         # 口令与 base64 只经 env 传递不进日志；BUILD_TOOLS_VERSION 供动作内 zipalign 与 apksigner。
         # 步 id 供上传签名 release APK 步判本轮签名成没成，据此选上传路径形态。
         id: signReleaseApk
-        if: env.BUILD_RELEASE == 'true'
         uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407 # v1
         with:
           releaseDirectory: mobile-app/src-tauri/gen/android/app/build/outputs/apk/universal/release
@@ -644,7 +688,7 @@ jobs:
         # 失败轮（签名步未成功，含构建断言判红导致签名被跳过）改上传 release 目录全部 APK，
         # 让断言判红的当轮未签名包也能进制品供事后取证，旧口径下这些轮根本不落包。
         # 失败轮 android-apk job 已红，Release 附资产步在 needs 链上不会消费该制品，不存在误附未签名包的路。
-        if: ${{ always() && env.BUILD_RELEASE == 'true' }}
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bingxi-erp-android-release-signed
@@ -656,7 +700,6 @@ jobs:
         # 用途是让任何人能独立核对本轮 APK 的签名指纹，并与仓库变量 ANDROID_CERT_FINGERPRINT
         # 钉住的那枚比对是否同一把钥匙。
         # 入参为准备签名证书步产出的 release.cer；存到产物 bingxi-erp-android-signing-certificate。
-        if: env.BUILD_RELEASE == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bingxi-erp-android-signing-certificate
@@ -669,7 +712,6 @@ jobs:
         # 不入产物、不入日志；签名步已经通过 env 取走所需材料，删除不影响后续步骤。
         if: always()
         run: rm -rf "$RUNNER_TEMP/bingxi-signing"
-
   android-e2e:
     # E2E 开关只认输入值，不再用 event_name 猜是否被调用（可复用工作流里 event_name 是调用方事件，旧写法恒真导致被传 false 也照跑）。
     # 被调用时读输入 run_e2e，调用方显式传字符串 false 即跳过，未传按声明默认 false 跳过。
