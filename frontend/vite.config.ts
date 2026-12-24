@@ -5,7 +5,7 @@ import Components from 'unplugin-vue-components/vite';
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { resolve } from 'path';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 
 // 后端代理目标：默认 8082（常规后端/CI 34 分片）；Setup 向导真实链路 E2E
 // 用独立后端实例（8083，专用空库），通过 VITE_PROXY_TARGET 环境变量切换。
@@ -41,8 +41,40 @@ function buildHttpsOption(): false | true | { key: Buffer; cert: Buffer } {
 }
 const HTTPS_OPTION = buildHttpsOption();
 
+// Service Worker 缓存版本注入：public/sw.js 留 __BINGXI_SW_CACHE_VERSION__ 占位，构建结束时
+// 替换为本次构建的唯一版本。CACHE_VERSION 每次发版都变 ⇒ activate 清理全部旧缓存，
+// 消除「新版已发布但浏览器仍跑旧静态资源」（此前新版导航看不到的根因）。
+// 版本优先级：BINGXI_RELEASE_VERSION（发版注入）> GITHUB_SHA（CI 每次提交必变）> 本地时间戳。
+const SW_CACHE_PLACEHOLDER = '__BINGXI_SW_CACHE_VERSION__';
+
+function swCacheVersionPlugin() {
+  const version =
+    process.env.BINGXI_RELEASE_VERSION || process.env.GITHUB_SHA || `local-${Date.now()}`;
+  return {
+    name: 'bingxi-sw-cache-version',
+    apply: 'build' as const,
+    // closeBundle 在 public 目录复制之后执行，此时 dist/sw.js 才是最终产物
+    closeBundle() {
+      const swPath = resolve(__dirname, 'dist/sw.js');
+      // 产物缺失不能静默跳过：占位符残留等于版本恒定、旧缓存永不清理，正是本次要消灭的形态
+      if (!existsSync(swPath)) {
+        throw new Error('[sw-cache-version] dist/sw.js 不存在，无法注入缓存版本');
+      }
+      const text = readFileSync(swPath, 'utf-8');
+      if (!text.includes(SW_CACHE_PLACEHOLDER)) {
+        throw new Error(
+          `[sw-cache-version] dist/sw.js 缺少 ${SW_CACHE_PLACEHOLDER} 占位符，缓存版本无法注入`
+        );
+      }
+      writeFileSync(swPath, text.split(SW_CACHE_PLACEHOLDER).join(version), 'utf-8');
+      console.info(`[sw-cache-version] 注入缓存版本 ${version}`);
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    swCacheVersionPlugin(),
     vue(),
     AutoImport({
       resolvers: [ElementPlusResolver()],

@@ -9,7 +9,10 @@
  * 版本管理：CACHE_VERSION 更新时自动清理旧缓存
  */
 
-const CACHE_VERSION = 'v15-p1-v1';
+// 构建期由 vite 插件（vite.config.ts 的 swCacheVersionPlugin）注入实际版本：
+// BINGXI_RELEASE_VERSION（CI 发版注入）> GITHUB_SHA（每次合并的新提交必变）> 构建时间戳。
+// 版本必变 ⇒ activate 清理全部旧缓存，消除「新版已发布但浏览器仍跑旧静态资源」。
+const CACHE_VERSION = '__BINGXI_SW_CACHE_VERSION__';
 const STATIC_CACHE = `bx-erp-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `bx-erp-runtime-${CACHE_VERSION}`;
 const OFFLINE_URL = '/index.html';
