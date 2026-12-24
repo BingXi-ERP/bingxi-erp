@@ -1494,6 +1494,8 @@ export default {
       quickMappingPrereqMissing: 'Pick supplier, product and color first',
       quickMappingLoadProductsFailed: 'Failed to load supplier products',
       quickMappingLoadColorsFailed: 'Failed to load supplier colors',
+      supplierInfoUnresolved: 'SKU mapping not resolved yet',
+      openSkuMappingList: 'Go to SKU mapping',
       supplierInfoNeedSupplier: 'Shown after choosing a supplier',
       delete: 'Delete',
       addItem: '+ Add Item',

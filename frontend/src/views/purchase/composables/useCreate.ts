@@ -48,6 +48,13 @@ export interface CreateItem {
    * 提示消失后"供应商标识"这一列还得说清自己是为什么空着。
    */
   resolve_error: string | null;
+  /**
+   * 行级解析状态机：idle=未真正发起解析（前置三要素不齐或刚被清空）、resolving=请求在途、
+   * done=请求已收口（成功看 resolved，被拒看 resolve_error）。
+   * 区分"正在校验"与"从未发起"：resolved/resolve_error 双空在 idle 态同样成立，
+   * 不能据此渲染校验中，需按 resolve_state 判定。
+   */
+  resolve_state: 'idle' | 'resolving' | 'done';
 }
 
 /**
@@ -80,6 +87,7 @@ const defaultItem = (): CreateItem => ({
   quantity_tolerance_pct: undefined,
   resolved: null,
   resolve_error: null,
+  resolve_state: 'idle',
 });
 
 const defaultForm = (): CreateFormData => ({
@@ -193,10 +201,11 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
         rawPrice == null || rawPrice === '' ? undefined : Number(rawPrice);
       calculateSubtotal(createForm.value.items[index]);
     }
-    // 换产品时清色号和已解析映射，也清掉上一行遗留的拒绝原因
+    // 换产品时清色号和已解析映射，也清掉上一行遗留的拒绝原因与解析状态
     createForm.value.items[index].color_id = null;
     createForm.value.items[index].resolved = null;
     createForm.value.items[index].resolve_error = null;
+    createForm.value.items[index].resolve_state = 'idle';
   };
 
   /**
@@ -224,12 +233,14 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
     if (!supplierId || !item.product_id || !item.color_id) {
       item.resolved = null;
       item.resolve_error = null;
+      item.resolve_state = 'idle';
       return;
     }
     // 发请求前先清空上一轮的解析结果。换供应商时在途窗口里那一列若仍挂着上一个供应商的对照，
     // 提交门认的就是这个 resolved，等于把别的供应商标识当成当前行的事实
     item.resolved = null;
     item.resolve_error = null;
+    item.resolve_state = 'resolving';
     try {
       const res = await resolveSkuMapping({
         product_id: item.product_id,
@@ -260,19 +271,26 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
       item.resolve_error = resolveFailureReason(error);
       console.error('[purchase] resolveSkuMapping error:', error);
     }
+    // 无论成功、200 空出参还是被拒，这一行都已收口：状态落到 done，
+    // 界面据此判定"不再校验中"，避免请求已结束仍挂着"正在校验SKU对照"
+    item.resolve_state = 'done';
   };
 
   /**
    * 供应商变更时，若已选产品+色号则重新解析
+   * supplierId 为对话框本地表单当前选中的供应商（可空）：dialog 的本地表单经 nextTick
+   * 异步回写父态，change 当帧父态仍是旧供应商，用旧值解析会把上一个供应商的对照挂到本行。
    */
-  const handleSupplierChange = () => {
+  const handleSupplierChange = (supplierId?: number | undefined) => {
+    const currentSupplierId = supplierId ?? createForm.value.supplier_id;
     for (let i = 0; i < createForm.value.items.length; i++) {
       const item = createForm.value.items[i];
-      if (item.product_id && item.color_id && createForm.value.supplier_id) {
-        handleColorSelect(i);
+      if (item.product_id && item.color_id && currentSupplierId) {
+        handleColorSelect(i, { supplier_id: currentSupplierId });
       } else {
         item.resolved = null;
         item.resolve_error = null;
+        item.resolve_state = 'idle';
       }
     }
   };

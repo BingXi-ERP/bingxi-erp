@@ -1483,6 +1483,8 @@ export default {
       quickMappingPrereqMissing: '供应商、产品与色号都选好后才能新建对照',
       quickMappingLoadProductsFailed: '加载供应商商品失败',
       quickMappingLoadColorsFailed: '加载供应商色号失败',
+      supplierInfoUnresolved: 'SKU对照尚未解析',
+      openSkuMappingList: '去SKU对照表',
       supplierInfoNeedSupplier: '选择供应商后带出对照',
       delete: '删除',
       addItem: '+ 添加明细',
