@@ -41,12 +41,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: '临时覆盖模式（留空读仓库变量 AUTO_RELEASE_MODE；可选 off / on_merge / daily）'
+        description: '临时覆盖模式（auto = 读仓库变量 AUTO_RELEASE_MODE；可选 off / on_merge / daily）'
         required: false
         type: choice
-        default: ''
+        default: 'auto'
         options:
-          - ''
+          - 'auto'
           - 'off'
           - 'on_merge'
           - 'daily'
@@ -81,8 +81,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          mode="${MODE_INPUT:-}"
-          if [ -z "$mode" ]; then
+          mode="${MODE_INPUT:-auto}"
+          if [ "$mode" = "auto" ]; then
             mode="${MODE_VAR:-daily}"
           fi
           echo "自动发版模式: $mode（触发事件: $EVENT_NAME）"
