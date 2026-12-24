@@ -22,7 +22,10 @@ use crate::models::{product_color_price, sales_quotation, sales_quotation_item};
 use crate::utils::error::AppError;
 
 /// VIP 客户等级折扣率（与定价服务一致：VIP 95 折）。
-const VIP_DISCOUNT_RATE: Decimal = Decimal::new(5, 2);
+/// `Decimal::new` 不是 const fn，不能放进编译期常量，故按需构造。
+fn vip_discount_rate() -> Decimal {
+    Decimal::new(5, 2)
+}
 
 /// 低于指导价的明细行
 #[derive(Debug, Clone)]
@@ -200,7 +203,7 @@ impl QuotationGuidePriceService {
     /// 客户等级折扣率：仅 VIP 有折扣，其余等级无折扣（与定价服务同口径）。
     fn customer_level_discount_rate(customer_level: Option<&str>) -> Decimal {
         match customer_level.map(|l| l.trim().to_ascii_uppercase()) {
-            Some(level) if level == "VIP" => VIP_DISCOUNT_RATE,
+            Some(level) if level == "VIP" => vip_discount_rate(),
             _ => Decimal::ZERO,
         }
     }
