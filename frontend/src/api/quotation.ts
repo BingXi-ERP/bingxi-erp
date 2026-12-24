@@ -483,8 +483,8 @@ export interface QuotationItemEditForm {
   specification?: string;
   unit: string;
   quantity: number;
-  unit_price: number;
-  unit_price_with_tax: number;
+  unit_price: number | undefined;
+  unit_price_with_tax: number | undefined;
   tier_pricing?: TierPricingEditItem[];
   discount_rate?: number;
   notes?: string;
@@ -532,14 +532,22 @@ function tierPricingToWire(items: TierPricingEditItem[]): TierPricingItem[] {
 
 /** 明细行编辑态 → 后端 CreateQuotationItemDto（写线 string；可选字段缺值省略键） */
 export function quotationItemToWire(row: QuotationItemEditForm): CreateQuotationItemDto {
+  if (row.unit_price === undefined) {
+    throw new Error('quotationItemToWire: unit_price is required (NOT NULL decimal column)');
+  }
+  if (row.unit_price_with_tax === undefined) {
+    throw new Error(
+      'quotationItemToWire: unit_price_with_tax is required (NOT NULL decimal column)'
+    );
+  }
   return {
     product_id: row.product_id as number,
     ...(row.color_id !== undefined ? { color_id: row.color_id } : {}),
     ...(row.specification !== undefined ? { specification: row.specification } : {}),
     unit: row.unit,
     quantity: numberToDecimalWire(row.quantity) as string,
-    unit_price: numberToDecimalWire(row.unit_price) as string,
-    unit_price_with_tax: numberToDecimalWire(row.unit_price_with_tax) as string,
+    unit_price: numberToDecimalWire(row.unit_price)!,
+    unit_price_with_tax: numberToDecimalWire(row.unit_price_with_tax)!,
     ...(row.tier_pricing ? { tier_pricing: tierPricingToWire(row.tier_pricing) } : {}),
     ...(row.discount_rate !== undefined
       ? { discount_rate: numberToDecimalWire(row.discount_rate)! }
