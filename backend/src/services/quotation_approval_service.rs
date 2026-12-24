@@ -241,8 +241,7 @@ impl QuotationApprovalService {
         // 指导价门：任一明细行单价低于该行默认指导销售价 ⇒ 必须走审批；
         // 取不到指导价（无生效色价/无色号）同样不放行——没有价格基准就无法证明
         // 「不低于指导价」，自批写入的 approved 是可下发客户的外部态。
-        let guide_service = QuotationGuidePriceService::new(self.db.clone());
-        let guide = guide_service.evaluate(&*self.db, quotation_id).await?;
+        let guide = QuotationGuidePriceService::evaluate(&*self.db, quotation_id).await?;
         tracing::info!(
             quotation_id,
             approver_role = role.code(),
@@ -322,9 +321,7 @@ impl QuotationApprovalService {
         // 指导价硬断言：与超折扣门同位置重算，锁内读数与提交腿预检查同一快照。
         // submit 已把低于指导价的单据送去主管审批，能走到这里说明单价或色价在预检查
         // 之后变过，锁内重算是唯一能钉住"低于指导价不得进入可下发态"的位置。
-        let guide = QuotationGuidePriceService::new(self.db.clone())
-            .evaluate(&txn, quotation_id)
-            .await?;
+        let guide = QuotationGuidePriceService::evaluate(&txn, quotation_id).await?;
         if guide.requires_approval() {
             tracing::warn!(
                 quotation_id,

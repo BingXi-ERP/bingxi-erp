@@ -13,10 +13,7 @@
 //! 自批腿写入的 approved 是可下发给客户的外部态，不能在没有价格基准时放行。
 
 use rust_decimal::Decimal;
-use sea_orm::{
-    ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
-};
-use std::sync::Arc;
+use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder};
 
 use crate::models::{product_color_price, sales_quotation, sales_quotation_item};
 use crate::utils::error::AppError;
@@ -84,18 +81,12 @@ impl GuidePriceVerdict {
 }
 
 /// 报价指导价校验服务
-pub struct QuotationGuidePriceService {
-    db: Arc<DatabaseConnection>,
-}
+/// 报价指导价校验服务（无状态：全部查询走传入的连接，以支持事务内调用）。
+pub struct QuotationGuidePriceService;
 
 impl QuotationGuidePriceService {
-    pub fn new(db: Arc<DatabaseConnection>) -> Self {
-        Self { db }
-    }
-
     /// 校验报价单全部明细行是否低于默认指导销售价。
     pub async fn evaluate<C: ConnectionTrait>(
-        &self,
         conn: &C,
         quotation_id: i64,
     ) -> Result<GuidePriceVerdict, AppError> {
@@ -122,9 +113,14 @@ impl QuotationGuidePriceService {
                 });
                 continue;
             };
-            match self
-                .resolve_guide_price(conn, &quotation, item.product_id, color_id, discount_rate)
-                .await?
+            match Self::resolve_guide_price(
+                conn,
+                &quotation,
+                item.product_id,
+                color_id,
+                discount_rate,
+            )
+            .await?
             {
                 Some(guide_price) => {
                     verdict.compared_items += 1;
@@ -161,7 +157,6 @@ impl QuotationGuidePriceService {
     /// 选行顺序：客户等级匹配行优先，其次无等级限制的通用行；
     /// 仅取未绑定特定客户（customer_id 为空）的记录——客户专属价不是「默认指导价」。
     async fn resolve_guide_price<C: ConnectionTrait>(
-        &self,
         conn: &C,
         quotation: &sales_quotation::Model,
         product_id: i64,
