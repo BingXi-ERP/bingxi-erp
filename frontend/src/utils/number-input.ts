@@ -254,8 +254,18 @@ export function bindNumeric(
   return resolved;
 }
 
-/** 数字模型到录入框回显文本的归一 空值出空串 给定精度时按小数位显示 供 :model-value 复用 */
-export function numericView(v: number | null | undefined, precision?: number): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return '';
-  return precision !== undefined ? v.toFixed(precision) : String(v);
+/**
+ * 数字模型到录入框回显文本的归一 空值出空串 给定精度时按小数位显示 供 :model-value 复用
+ *
+ * 入参同时接受数字与十进制字符串：后端 rust_decimal 出参一律是字符串（如 "100.00"），
+ * 而编辑回填常把出参整体 Object.assign 进表单，字符串会原样落到数值控件上。
+ * 这里不 Number 化会让 `Number.isFinite("100.00")` 判为 false、回显成空框。
+ * 空串/null/undefined 一律出空串（`Number('')` 是 0，不能让它冒充已填 0）。
+ */
+export function numericView(v: number | string | null | undefined, precision?: number): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string' && v.trim() === '') return '';
+  const num = typeof v === 'string' ? Number(v) : v;
+  if (!Number.isFinite(num)) return '';
+  return precision !== undefined ? num.toFixed(precision) : String(num);
 }
