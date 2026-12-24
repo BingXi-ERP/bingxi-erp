@@ -1258,6 +1258,7 @@ export default {
       colDyeLot: 'Dye Lot',
       colGrade: 'Grade',
       colAvailable: 'Available Qty',
+      colShipped: 'Shipped Qty',
       colQualityStatus: 'Quality Status',
       colQuantity: 'Stock Qty',
       colStatus: 'Status',

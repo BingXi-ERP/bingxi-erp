@@ -1250,6 +1250,7 @@ export default {
       colDyeLot: '缸号',
       colGrade: '等级',
       colAvailable: '可用量',
+      colShipped: '已发量',
       colQualityStatus: '质量状态',
       colQuantity: '库存数量',
       colStatus: '状态',
