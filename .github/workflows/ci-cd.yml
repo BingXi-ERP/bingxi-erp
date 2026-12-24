@@ -1612,7 +1612,7 @@ jobs:
             cargo nextest archive -E "$filter" \
               --archive-file "nextest-archive-shard-${i}.tar.zst"
           done
-          find . -maxdepth 1 -name nextest-archive-shard-\*.tar.zst -exec ls -l {} +
+          for i in {1..10}; do stat -c "%n %s bytes" "nextest-archive-shard-${i}.tar.zst"; done
 
       - name: 上传二进制分片归档 1/10
         if: needs.ci-info.outputs.full_suite == 'true'
