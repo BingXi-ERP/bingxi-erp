@@ -84,7 +84,7 @@ export interface TraceQueryParams {
 export const getTraceByFiveDimension = (fiveDimensionId: number | string) =>
   request.get(`/business-trace/five-dimension/${fiveDimensionId}`);
 
-/** 单据号五选一追溯：kind=delivery_no|purchase_no|sales_no|waybill_no|customer_code */
+/** 单据号追溯：kind=delivery_no|purchase_no|sales_no|waybill_no|customer_code|production_no|quality_no|return_no|invoice_no|voucher_no */
 export const traceByBill = (params: { kind: string; no: string }) =>
   request.get('/business-trace/by-bill', { params });
 

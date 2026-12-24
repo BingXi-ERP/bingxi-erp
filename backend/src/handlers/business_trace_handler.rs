@@ -71,11 +71,12 @@ pub struct TraceStageDetail {
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
 
-/// 单据号五选一追溯参数
+/// 单据号追溯参数
 #[allow(dead_code, reason = "反序列化输入字段")]
 #[derive(Debug, Deserialize)]
 pub struct ByBillTraceParams {
-    /// 单据类型：delivery_no / purchase_no / sales_no / waybill_no / customer_code
+    /// 单据类型：delivery_no / purchase_no / sales_no / waybill_no / customer_code /
+    /// production_no / quality_no / return_no / invoice_no / voucher_no
     pub kind: String,
     /// 单据号（客户编码时为 customer_code 值）
     pub no: String,
@@ -172,9 +173,10 @@ pub async fn get_trace_by_five_dimension(
 }
 
 /// 正向追溯
-/// 单据号五选一追溯（销售单号/出货单号/运单号/客户编码/采购单号）
+/// 单据号追溯（销售单号/出货单号/运单号/客户编码/采购单号/生产订单号/质检单号/
+/// 退货单号/应收单号/凭证号）
 ///
-/// 五类单号先解析为该批货的追溯链锚点，再返回完整链节点（含各环节）。
+/// 单号先解析为该批货的追溯链锚点，再返回完整链节点（含各环节）。
 /// 未命中返回 404，避免前端把空结果当"成功但无数据"。
 pub async fn trace_by_bill(
     State(state): State<AppState>,
@@ -356,6 +358,8 @@ pub fn get_stage_name(stage: &str) -> String {
         "PRODUCTION_INPUT" => "生产投入".to_string(),
         "PRODUCTION_OUTPUT" => "生产产出".to_string(),
         "SALES_DELIVERY" => "销售发货".to_string(),
+        "QUALITY_INSPECTION" => "质量检验".to_string(),
+        "SALES_RETURN" => "销售退货".to_string(),
         _ => format!("未知环节 ({})", stage),
     }
 }

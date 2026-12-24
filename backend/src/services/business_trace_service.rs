@@ -5,18 +5,24 @@ use serde_json::json;
 use std::sync::Arc;
 
 use crate::models::{
-    business_trace_assist_link, business_trace_chain, business_trace_snapshot, customer,
-    logistics_waybill, purchase_order, purchase_receipt, sales_delivery, sales_order,
+    ar_invoice, business_trace_assist_link, business_trace_chain, business_trace_snapshot,
+    customer, logistics_waybill, production_order, purchase_order, purchase_receipt,
+    quality_inspection_record, sales_delivery, sales_order, sales_return, voucher,
 };
 use crate::utils::error::AppError;
 
-/// 五维追溯支持的单据类型（五选一检索的合法取值，单一事实来源）。
+/// 五维追溯支持的单据类型（单号检索的合法取值，单一事实来源）。
 /// match 分派与 TRACE_BILL_KINDS 均引用这些常量，改值时两处同步。
 pub const TRACE_BILL_KIND_DELIVERY: &str = "delivery_no";
 pub const TRACE_BILL_KIND_PURCHASE: &str = "purchase_no";
 pub const TRACE_BILL_KIND_SALES: &str = "sales_no";
 pub const TRACE_BILL_KIND_WAYBILL: &str = "waybill_no";
 pub const TRACE_BILL_KIND_CUSTOMER: &str = "customer_code";
+pub const TRACE_BILL_KIND_PRODUCTION: &str = "production_no";
+pub const TRACE_BILL_KIND_QUALITY: &str = "quality_no";
+pub const TRACE_BILL_KIND_RETURN: &str = "return_no";
+pub const TRACE_BILL_KIND_INVOICE: &str = "invoice_no";
+pub const TRACE_BILL_KIND_VOUCHER: &str = "voucher_no";
 
 pub const TRACE_BILL_KINDS: &[&str] = &[
     TRACE_BILL_KIND_DELIVERY,
@@ -24,6 +30,11 @@ pub const TRACE_BILL_KINDS: &[&str] = &[
     TRACE_BILL_KIND_SALES,
     TRACE_BILL_KIND_WAYBILL,
     TRACE_BILL_KIND_CUSTOMER,
+    TRACE_BILL_KIND_PRODUCTION,
+    TRACE_BILL_KIND_QUALITY,
+    TRACE_BILL_KIND_RETURN,
+    TRACE_BILL_KIND_INVOICE,
+    TRACE_BILL_KIND_VOUCHER,
 ];
 
 /// 单据类型合法性判定（纯函数，供属性测试与 resolver 共用）。
@@ -149,16 +160,21 @@ impl BusinessTraceService {
         Ok(all_traces)
     }
 
-    /// 五维追溯·单据号五选一解析：把单据号解析为该批货关联的完整追溯链。
+    /// 五维追溯·单据号检索解析：把单据号解析为该批货关联的完整追溯链。
     ///
-    /// 五类单号 → 链锚点映射：
+    /// 单号 → 链锚点映射：
     /// - delivery_no（出货单号）：直查链 SALES_DELIVERY 节点；
     /// - purchase_no（采购单号）：purchase_orders.order_no → 其收货单 order_id → 链 PURCHASE_RECEIPT
     ///   节点（链里 current_bill_no 存的是收货单号 receipt_no，不是采购单号）；
     /// - sales_no（销售单号）：sales_orders.order_no → 出货单 order_id → 链 SALES_DELIVERY 节点；
     /// - waybill_no（运单号）：logistics_waybills.tracking_number → order_id+order_type →
     ///   销售走 sales_delivery / 采购走 purchase_receipt → 链节点；
-    /// - customer_code（客户编码）：customers.customer_code → customer_id → 该客户所有 SALES_DELIVERY 节点。
+    /// - customer_code（客户编码）：customers.customer_code → customer_id → 该客户所有 SALES_DELIVERY 节点；
+    /// - production_no（生产订单号）：production_orders.order_no → 链 PRODUCTION_OUTPUT 节点；
+    /// - quality_no（质检单号）：quality_inspection_records.inspection_no → 链 QUALITY_INSPECTION 节点；
+    /// - return_no（退货单号）：sales_returns.return_no → 链 SALES_RETURN 节点；
+    /// - invoice_no（应收单号）：ar_invoices.invoice_no → 出货链节点，缺出货单时按自带批次维度命中链节点；
+    /// - voucher_no（凭证号）：vouchers.voucher_no → 生产单/批次维度命中链节点。
     ///
     /// 锚点按 five_dimension_id 去重后逐链取完整节点（复用 find_trace_chain_by_five_dimension）。
     /// 找不到返回空 Vec，由调用方转 404。
@@ -182,6 +198,11 @@ impl BusinessTraceService {
             TRACE_BILL_KIND_SALES => self.anchors_by_sales_no(bill_no).await?,
             TRACE_BILL_KIND_WAYBILL => self.anchors_by_waybill_no(bill_no).await?,
             TRACE_BILL_KIND_CUSTOMER => self.anchors_by_customer_code(bill_no).await?,
+            TRACE_BILL_KIND_PRODUCTION => self.anchors_by_production_no(bill_no).await?,
+            TRACE_BILL_KIND_QUALITY => self.anchors_by_quality_no(bill_no).await?,
+            TRACE_BILL_KIND_RETURN => self.anchors_by_return_no(bill_no).await?,
+            TRACE_BILL_KIND_INVOICE => self.anchors_by_invoice_no(bill_no).await?,
+            TRACE_BILL_KIND_VOUCHER => self.anchors_by_voucher_no(bill_no).await?,
             other => {
                 return Err(AppError::validation_displayable(format!(
                     "不支持的单据类型：{}（可选 {}）",
@@ -352,6 +373,188 @@ impl BusinessTraceService {
             .all(&*self.db)
             .await
             .map_err(AppError::from)
+    }
+
+    /// 生产订单号 → 链 PRODUCTION_OUTPUT 节点。
+    ///
+    /// 按 current_bill_id 命中（链节点落的是生产订单主键），不依赖链里冗余的
+    /// current_bill_no 文本，历史行号口径差异同样可命中。
+    async fn anchors_by_production_no(
+        &self,
+        production_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let order = production_order::Entity::find()
+            .filter(production_order::Column::OrderNo.eq(production_no))
+            .one(&*self.db)
+            .await?;
+        let order = match order {
+            Some(o) => o,
+            None => return Ok(Vec::new()),
+        };
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("PRODUCTION_OUTPUT"))
+            .filter(business_trace_chain::Column::CurrentBillId.eq(order.id))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 质检单号 → 链 QUALITY_INSPECTION 节点。
+    ///
+    /// 质检记录落链时 current_bill_no 写的是 `QC-{id}` 而非业务单号
+    /// inspection_no，故按 current_bill_id（质检记录主键）命中，两种口径都能查到。
+    async fn anchors_by_quality_no(
+        &self,
+        quality_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let record = quality_inspection_record::Entity::find()
+            .filter(quality_inspection_record::Column::InspectionNo.eq(quality_no))
+            .one(&*self.db)
+            .await?;
+        let record = match record {
+            Some(r) => r,
+            None => return Ok(Vec::new()),
+        };
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("QUALITY_INSPECTION"))
+            .filter(business_trace_chain::Column::CurrentBillId.eq(record.id))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 退货单号 → 链 SALES_RETURN 节点。
+    async fn anchors_by_return_no(
+        &self,
+        return_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let ret = sales_return::Entity::find()
+            .filter(sales_return::Column::ReturnNo.eq(return_no))
+            .one(&*self.db)
+            .await?;
+        let ret = match ret {
+            Some(r) => r,
+            None => return Ok(Vec::new()),
+        };
+        business_trace_chain::Entity::find()
+            .filter(business_trace_chain::Column::CurrentBillType.eq("SALES_RETURN"))
+            .filter(business_trace_chain::Column::CurrentBillId.eq(ret.id))
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 应收单号 → 出货链节点；无出货单时按应收自带的批次/色号/缸号维度命中链节点。
+    async fn anchors_by_invoice_no(
+        &self,
+        invoice_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let inv = ar_invoice::Entity::find()
+            .filter(ar_invoice::Column::InvoiceNo.eq(invoice_no))
+            .one(&*self.db)
+            .await?;
+        let inv = match inv {
+            Some(i) => i,
+            None => return Ok(Vec::new()),
+        };
+        let mut delivery_nos: Vec<String> = Vec::new();
+        if let Some(so_no) = inv.sales_order_no.as_deref().filter(|s| !s.is_empty()) {
+            let so = sales_order::Entity::find()
+                .filter(sales_order::Column::OrderNo.eq(so_no))
+                .one(&*self.db)
+                .await?;
+            if let Some(so) = so {
+                let deliveries = sales_delivery::Entity::find()
+                    .filter(sales_delivery::Column::OrderId.eq(so.id))
+                    .all(&*self.db)
+                    .await?;
+                delivery_nos.extend(deliveries.into_iter().map(|d| d.delivery_no));
+            }
+        }
+        if let Some(src) = inv.source_bill_no.as_deref().filter(|s| !s.is_empty()) {
+            let delivery = sales_delivery::Entity::find()
+                .filter(sales_delivery::Column::DeliveryNo.eq(src))
+                .one(&*self.db)
+                .await?;
+            if let Some(delivery) = delivery {
+                delivery_nos.push(delivery.delivery_no);
+            }
+        }
+        let mut anchors: Vec<business_trace_chain::Model> = Vec::new();
+        if !delivery_nos.is_empty() {
+            anchors.extend(
+                business_trace_chain::Entity::find()
+                    .filter(business_trace_chain::Column::CurrentBillType.eq("SALES_DELIVERY"))
+                    .filter(business_trace_chain::Column::CurrentBillNo.is_in(delivery_nos))
+                    .all(&*self.db)
+                    .await?,
+            );
+        }
+        anchors.extend(
+            self.anchors_by_batch_dimension(
+                inv.batch_no.as_deref(),
+                inv.color_no.as_deref(),
+                inv.dye_lot_no.as_deref(),
+            )
+            .await?,
+        );
+        Ok(anchors)
+    }
+
+    /// 凭证号 → 生产单链节点与批次维度链节点。
+    async fn anchors_by_voucher_no(
+        &self,
+        voucher_no: &str,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let v = voucher::Entity::find()
+            .filter(voucher::Column::VoucherNo.eq(voucher_no))
+            .one(&*self.db)
+            .await?;
+        let v = match v {
+            Some(x) => x,
+            None => return Ok(Vec::new()),
+        };
+        let mut anchors: Vec<business_trace_chain::Model> = Vec::new();
+        if let Some(po_no) = v.production_order_no.as_deref().filter(|s| !s.is_empty()) {
+            anchors.extend(self.anchors_by_production_no(po_no).await?);
+        }
+        anchors.extend(
+            self.anchors_by_batch_dimension(
+                v.batch_no.as_deref(),
+                v.color_no.as_deref(),
+                v.dye_lot_no.as_deref(),
+            )
+            .await?,
+        );
+        Ok(anchors)
+    }
+
+    /// 批次/色号/缸号 → 链节点（财务单据自带批次维度时的兜底锚点）。
+    ///
+    /// 三项全空时不命中任何链节点（不拿空条件全表扫）。
+    async fn anchors_by_batch_dimension(
+        &self,
+        batch_no: Option<&str>,
+        color_no: Option<&str>,
+        dye_lot_no: Option<&str>,
+    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+        let batch = batch_no.filter(|s| !s.is_empty());
+        let color = color_no.filter(|s| !s.is_empty());
+        let dye_lot = dye_lot_no.filter(|s| !s.is_empty());
+        if batch.is_none() && color.is_none() && dye_lot.is_none() {
+            return Ok(Vec::new());
+        }
+        let mut query = business_trace_chain::Entity::find();
+        if let Some(b) = batch {
+            query = query.filter(business_trace_chain::Column::BatchNo.eq(b));
+        }
+        if let Some(c) = color {
+            query = query.filter(business_trace_chain::Column::ColorNo.eq(c));
+        }
+        if let Some(d) = dye_lot {
+            query = query.filter(business_trace_chain::Column::DyeLotNo.eq(d));
+        }
+        query.all(&*self.db).await.map_err(AppError::from)
     }
 
     /// 创建追溯快照
