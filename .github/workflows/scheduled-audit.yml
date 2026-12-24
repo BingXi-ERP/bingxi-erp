@@ -1,49 +1,44 @@
 # ==============================================================================
-# 单独收集 Rust 覆盖率。
+# 定时只读审计（合并原 coverage.yml / vuln-scan-daily.yml / dead-code-audit.yml）
 #
-# 为什么从 ci-cd.yml 搬出来：这个 job 要做一次插桩编译，并把 10 个分区已经跑完的同一套
-# nextest 再执行一遍（ 实测 52.8min）。它留在主轮里既不产出判定结论（步骤名自陈
-# "信息性收集（不阻塞 CI）"），又与那 82 个 job 抢同一份 runner 并发额度、把整轮墙钟的尾巴
-# 拉长。搬出后覆盖率只在每日定时与手工触发时收集：PR 轮不再为它付机时，
-# 合并门也不再被一个观测项卡住。主干 push 已不是本 workflow 的触发事件（合并 PR 不自动跑主线）。
-#
-# 判据来源：通过/失败/跳过/总计四个计数一律取 nextest 自己输出的 Summary 行，判定器复用
-# `scripts/ci/nextest-summary.sh`（与 ci-cd.yml 各测试 job 同一个脚本，避免副本过期）。
-# 真实测试失败仍是信息性、不阻塞；但拿不到 Summary 行（编译失败或进程中途崩溃，本轮根本没跑成）
-# 判红退出，因为那时有 0/0/0 会被下游读成"全部通过"。
-# 调用方：每日定时与手工触发。入参：无（直接读工作区源码）。
-# 存什么：行覆盖率（cargo llvm-cov 写 backend/coverage/cobertura.xml）与上述四项计数。
-# 存哪里：runner 临时目录 + artifact（保留 30 天）+ Codecov + step summary。
+# 三个 job 各自保留原 cron 与判定语义，按 github.event.schedule 精确分流：
+#   - ci-coverage-rust：每日 UTC 18:20（北京 02:20）Rust 覆盖率单独收集
+#   - security-vulnerability-scan：每日 UTC 02:30（北京 10:30）主干漏洞扫描
+#   - dead-code-audit：每周五 UTC 16:33（北京周六 00:33）死代码审计周报
+# 手动 workflow_dispatch 用 target 入参选择跑哪一项（all = 三项全跑），避免一次触发
+# 拉起三份各自 360 分钟级的重活；三个 job 各自保留独立并发组，互不取消。
+# 三者均为只读，permissions 最小（contents: read）。
 # ==============================================================================
-name: 📊 Rust 覆盖率（单独收集）
+name: 定时只读审计（覆盖率 / 漏洞 / 死代码）
 
 on:
-  # 主干 push 不再触发（合并 PR 不自动跑主线），覆盖率靠每日定时与手工触发两条腿。
   schedule:
-    # UTC 18:20 = 北京 02:20，每天一次；要改频率只动这一行。
     - cron: '20 18 * * *'
+    - cron: '30 2 * * *'
+    - cron: '33 16 * * 5'
   workflow_dispatch:
+    inputs:
+      target:
+        description: '手动触发时选择要跑的审计项（all = 三项全跑）'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - 'all'
+          - 'coverage'
+          - 'vuln'
+          - 'dead-code'
 
 permissions:
   contents: read
 
 env:
-  # 与 ci-cd.yml 的 workflow 级 env 同源。缺这块就是 run 1/2 的失败原文：
-  # dtolnay/rust-toolchain 报 "'toolchain' is a required input"，因为 composite action
-  # 取的是 env.RUST_VERSION，而它此前只定义在 ci-cd.yml 顶层。
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  RUST_VERSION: "1.94.1"
+  RUST_VERSION: 1.94.1
+  NODE_VERSION: 22
   RUST_BACKTRACE: full
   CARGO_TERM_COLOR: always
   CARGO_TERM_PROGRESS_WHEN: never
-
-defaults:
-  run:
-    shell: bash
-
-concurrency:
-  group: coverage-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
 
@@ -70,6 +65,10 @@ jobs:
   #   · taiki-e/install-action 固定到与 setup-rust 同一版本 v2.56.0（原来是浮动 @v2）。
   # ==============================================================================
   ci-coverage-rust:
+    if: (github.event_name == 'schedule' && github.event.schedule == '20 18 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.target == 'all' || inputs.target == 'coverage'))
+    concurrency:
+      group: coverage-${{ github.ref }}
+      cancel-in-progress: false
     name: 📊 Rust 覆盖率
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -284,3 +283,90 @@ jobs:
             backend/reports/
             backend/coverage/
           retention-days: 30
+
+  security-vulnerability-scan:
+    if: (github.event_name == 'schedule' && github.event.schedule == '30 2 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.target == 'all' || inputs.target == 'vuln'))
+    concurrency:
+      group: vuln-${{ github.ref }}
+      cancel-in-progress: false
+    name: 🛡️ 全面漏洞检测（主干每日轮）
+    runs-on: ubuntu-latest
+    # 与 PR 轮同一工作量预算（cargo audit 全量解析加 npm audit 加依赖图加三道扫描器安装）
+    timeout-minutes: 60
+    steps:
+      - name: 检出代码（含完整历史，gitleaks 需要）
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: 全面漏洞检测步骤组（本体在 ./.github/actions/vuln-scan）
+        uses: ./.github/actions/vuln-scan
+
+      - name: 上传依赖审计报告（cargo audit 与 npm audit 与 zizmor 原始输出）
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vuln-scan-daily-audit-reports
+          path: reports/audit/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: 上传依赖图记录（cargo tree 与 npm ls）
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vuln-scan-daily-dependency-trees
+          path: reports/deps/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: 上传漏洞扫描全量报告
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vuln-scan-daily-${{ github.run_id }}
+          path: reports/
+          retention-days: 30
+          if-no-files-found: error
+
+  dead-code-audit:
+    if: (github.event_name == 'schedule' && github.event.schedule == '33 16 * * 5') || (github.event_name == 'workflow_dispatch' && (inputs.target == 'all' || inputs.target == 'dead-code'))
+    concurrency:
+      group: dead-code-${{ github.ref }}
+      cancel-in-progress: false
+    name: 🧟 死代码全量审计
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: 启用 16GB swap（审计 cargo check 峰值兜底）
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END{print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then echo "已有 swap ≥16GB"; exit 0; fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+
+      - name: 死代码审计（含门禁判定）
+        id: audit
+        uses: ./.github/actions/dead-code-audit
+        with:
+          artifact-name: dead-code-audit-weekly-${{ github.run_id }}
+          retention-days: '30'
+          fail-on-warnings: 'true'
+
+      - name: 写报告到 Step Summary
+        if: always()
+        run: |
+          [ -s /tmp/audit-report.md ] && cat /tmp/audit-report.md >> "$GITHUB_STEP_SUMMARY" || echo "（无报告文件，审计步骤未产出）"
