@@ -220,6 +220,7 @@ fn test_createstockfabricargs_csdxgz() {
         location_id: Some(5),
         shelf_no: Some("A-01".to_string()),
         layer_no: Some("L1".to_string()),
+        created_by: Some(1),
     };
     assert_eq!(args.location_id, Some(5));
     assert_eq!(args.shelf_no.as_deref(), Some("A-01"));

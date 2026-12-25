@@ -201,6 +201,8 @@ pub struct CreateStockFabricArgs {
     pub shelf_no: Option<String>,
     /// 层号（可选）
     pub layer_no: Option<String>,
+    /// 操作人 ID（库存财务桥接凭证归属；直建面料库存必须传入）
+    pub created_by: Option<i32>,
 }
 
 /// 创建面料批次参数对象（缺陷 3 修复：消除 create_batch_fabric 的 too_many_arguments 警告）
@@ -621,6 +623,7 @@ impl InventoryStockService {
             location_id,
             shelf_no,
             layer_no,
+            created_by,
         } = args;
 
         // P2 5-23 修复：service 层校验仓库/产品存在性，外键完整性不再仅依赖数据库
@@ -647,7 +650,30 @@ impl InventoryStockService {
             layer_no,
         });
 
-        active_stock.insert(&*self.db).await.map_err(AppError::from)
+        let stock = active_stock
+            .insert(&*self.db)
+            .await
+            .map_err(AppError::from)?;
+
+        // 面料直建库存同为库存初始入账，与 POST /inventory/stock 手工建库同口径发库存流水事件，
+        // 由库存财务桥接生成凭证（否则面料建库无凭证）。
+        // created_by 必须透传操作人：桥接凭证强校验创建人，缺失会拒绝生成并遗留待重放事件。
+        EVENT_BUS.publish(BusinessEvent::InventoryTransactionCreated {
+            transaction_id: stock.id,
+            transaction_type: "MANUAL_STOCK_IN".to_string(),
+            product_id: stock.product_id,
+            warehouse_id: stock.warehouse_id,
+            quantity_meters: stock.quantity_meters,
+            quantity_kg: stock.quantity_kg,
+            source_bill_type: Some("MANUAL_STOCK_IN".to_string()),
+            source_bill_no: None,
+            source_bill_id: None,
+            batch_no: stock.batch_no.clone(),
+            color_no: stock.color_no.clone(),
+            created_by,
+        });
+
+        Ok(stock)
     }
 
     /// 校验仓库和产品存在性（service 层外键完整性防御）
