@@ -1,7 +1,8 @@
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::middleware::public_routes::{
-    is_auth_only_path, is_customer_portal_read_path, is_public_path, is_self_service_path,
+    is_auth_only_path, is_customer_portal_read_path, is_public_path, is_reference_data_read_path,
+    is_self_service_path,
 };
 use crate::models::audit_log::{OperationType, Severity};
 use crate::models::role_permission;
@@ -115,6 +116,17 @@ pub async fn permission_middleware(
     {
         tracing::debug!(
             "认证豁免 RBAC 路径放行: path={}, user_id={}",
+            path,
+            auth.user_id
+        );
+        return Ok(next.run(request).await);
+    }
+
+    // 基础参照数据只读放行：任何已认证角色的表单下拉（部门/仓库/产品/客户/供应商）
+    // 都需要这些公共主数据；只放行 GET 列表与数字 ID 详情，写操作仍走 RBAC。
+    if is_reference_data_read_path(path, method.as_str()) {
+        tracing::debug!(
+            "基础参照数据只读放行: path={}, user_id={}",
             path,
             auth.user_id
         );

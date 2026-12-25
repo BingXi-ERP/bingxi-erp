@@ -175,3 +175,45 @@ pub fn is_auth_only_path(path: &str) -> bool {
     let clean_path = path.split(['?', '#']).next().unwrap_or(path);
     AUTH_ONLY_PATHS.contains(&clean_path)
 }
+
+/// 基础参照数据只读资源清单：所有已认证角色的表单下拉都需要的公共主数据。
+///
+/// 用户口径（2026-12-25 #1589）：「有权限功能所需基础数据（产品/客户/仓库/部门/供应商）
+/// 必须可读可选」。此前这些资源的 `read` 权限按角色逐个配，导致采购/销售/财务等
+/// 非管理角色建单时下拉恒空（403 被前端静默为「无数据」），单据无法提交。
+/// 本清单只放行列表/详情 GET（不含写、不含导出），写操作仍走各自 RBAC 键。
+pub fn is_reference_data_read_path(path: &str, method: &str) -> bool {
+    if !method.eq_ignore_ascii_case("GET") {
+        return false;
+    }
+    let clean_path = path.split(['?', '#']).next().unwrap_or(path);
+    let Some(rest) = clean_path.strip_prefix("/api/v1/erp/") else {
+        return false;
+    };
+    const REFERENCE_PREFIXES: &[&str] = &[
+        "departments",
+        "warehouses",
+        "products",
+        "customers",
+        "suppliers",
+    ];
+    let segments: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
+    if segments.is_empty() || !REFERENCE_PREFIXES.contains(&segments[0]) {
+        return false;
+    }
+    // 列表（无后续段）或详情（一个纯数字 ID 段，无更深层）
+    if segments.len() == 1
+        || (segments.len() == 2 && segments[1].bytes().all(|b| b.is_ascii_digit()))
+    {
+        return true;
+    }
+    // 产品色号子资源（/products/{id}/colors）：采购/报价表单的色号下拉所需
+    if segments[0] == "products"
+        && segments.len() == 3
+        && segments[1].bytes().all(|b| b.is_ascii_digit())
+        && segments[2] == "colors"
+    {
+        return true;
+    }
+    false
+}
