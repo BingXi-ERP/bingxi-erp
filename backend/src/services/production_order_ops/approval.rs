@@ -305,6 +305,12 @@ impl ProductionOrderService {
             .ok_or_else(|| AppError::not_found("生产订单不存在"))?;
 
         let new_status = crate::models::status::common::STATUS_APPROVED;
+        // 幂等回写：手动审批（approve_order）先落 APPROVED 后经 BPM 事件回来，
+        // 此处若已处于目标态则直接返回，不重复转换（与 quotation 同口径）。
+        if model.status == new_status {
+            txn.commit().await?;
+            return Ok(model);
+        }
         Self::validate_status_transition(&model.status, new_status)?;
 
         let mut active_model: ActiveModel = model.into();
@@ -340,6 +346,11 @@ impl ProductionOrderService {
             .ok_or_else(|| AppError::not_found("生产订单不存在"))?;
 
         let new_status = crate::models::status::production::PRODUCTION_REJECTED;
+        // 幂等回写：已处于拒绝态则直接返回，不重复转换（与 approve 路径同口径）。
+        if model.status == new_status {
+            txn.commit().await?;
+            return Ok(model);
+        }
         Self::validate_status_transition(&model.status, new_status)?;
 
         let mut active_model: ActiveModel = model.into();
