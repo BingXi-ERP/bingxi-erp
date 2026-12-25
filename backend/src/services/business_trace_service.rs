@@ -1415,12 +1415,39 @@ impl BusinessTraceService {
             };
 
             if let Err(e) = self.upsert_chain_node(node, false, true).await {
-                tracing::warn!(
-                    "业务追溯 chain tail 写入失败 delivery={} item={}: {}",
+                // 链节点写入失败必须留痕可追：error 日志 + 落死信补偿记录。
+                // 旧实现仅 warn，进程重启后失败痕迹丢失，「已发货但追溯链缺失」无从排查。
+                tracing::error!(
+                    "业务追溯 chain tail 写入失败 delivery={} item={} chain={}: {}",
                     delivery.id,
                     item.id,
+                    trace_chain_id,
                     e
                 );
+                if let Err(dead_err) =
+                    crate::services::event_retry_service::EventRetryService::new(self.db.clone())
+                        .dead_letter_now(
+                            "BUSINESS_TRACE_SALES_DELIVERY",
+                            serde_json::json!({
+                                "delivery_id": delivery.id,
+                                "delivery_no": delivery.delivery_no,
+                                "item_id": item.id,
+                                "product_id": item.product_id,
+                                "batch_no": batch_no,
+                                "color_no": color_no,
+                                "trace_chain_id": trace_chain_id,
+                            }),
+                            "SALES_DELIVERY 追溯链节点写入失败",
+                            &e.to_string(),
+                        )
+                        .await
+                {
+                    tracing::error!(
+                        "业务追溯 chain tail 写入失败死信落库失败 delivery={}: {}",
+                        delivery.id,
+                        dead_err
+                    );
+                }
             }
 
             // 刷新 chain 快照：查询 head 节点 + 当前 tail 节点

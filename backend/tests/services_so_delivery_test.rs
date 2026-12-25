@@ -548,5 +548,6 @@ fn build_ship_item(
         color_no: None,
         dye_lot_no,
         piece_no: None,
+        stock_id: None,
     }
 }
