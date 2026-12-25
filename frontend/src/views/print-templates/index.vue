@@ -856,9 +856,10 @@ const handleSizeChange = (s: number) => {
   margin-top: 16px;
 }
 .preview-container {
+  min-width: 0;
   min-height: 300px;
-  max-height: 500px;
-  overflow-y: auto;
+  max-height: 560px;
+  overflow: auto;
   border: 1px solid var(--bx-border-lighter);
   border-radius: 4px;
   padding: 16px;

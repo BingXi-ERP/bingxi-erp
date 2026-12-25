@@ -43,12 +43,23 @@
       </el-form>
 
       <el-table :data="templates" border stripe v-loading="loading">
-        <el-table-column prop="template_code" :label="t('contractTemplate.code')" width="180" />
-        <el-table-column prop="title" :label="t('contractTemplate.name')" min-width="180" />
+        <el-table-column
+          prop="template_code"
+          :label="t('contractTemplate.code')"
+          width="180"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="title"
+          :label="t('contractTemplate.name')"
+          min-width="180"
+          show-overflow-tooltip
+        />
         <el-table-column
           prop="contract_type"
           :label="t('contractTemplate.contractType')"
-          width="160"
+          width="180"
+          show-overflow-tooltip
         >
           <template #default="{ row }">{{ contractTypeLabel(row.contract_type) }}</template>
         </el-table-column>
