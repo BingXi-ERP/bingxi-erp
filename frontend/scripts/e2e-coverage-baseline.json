@@ -600,6 +600,10 @@
         {
           "tab": "/advanced?workspace_tab=main",
           "reason": "欠账（tab /advanced?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
+        },
+        {
+          "tab": "/finance-report?workspace_tab=subscriptions",
+          "reason": "判据边界（新增报表订阅 tab）：权限门由 44-role-matrix 遍历覆盖，列表行级交互断言待补测"
         }
       ],
       "formSubmit": [
@@ -990,6 +994,10 @@
         {
           "tab": "/advanced?workspace_tab=main",
           "reason": "欠账（tab /advanced?workspace_tab=main）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
+        },
+        {
+          "tab": "/finance-report?workspace_tab=subscriptions",
+          "reason": "判据边界（新增报表订阅 tab）：订阅表单提交断言待补测"
         }
       ],
       "dialog": [
@@ -1444,6 +1452,10 @@
         {
           "tab": "/advanced?workspace_tab=main",
           "reason": "欠账（tab /advanced?workspace_tab=main）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
+        },
+        {
+          "tab": "/finance-report?workspace_tab=subscriptions",
+          "reason": "判据边界（新增报表订阅 tab）：新建/编辑订阅弹窗断言待补测"
         }
       ]
     }

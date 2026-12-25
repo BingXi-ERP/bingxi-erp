@@ -12,7 +12,8 @@
 #            → 发布面 [security-vulnerability-scan（依赖漏洞+秘密+依赖图，合并原 ci-audit 与
 #              ci-deps）, ci-android-apk] → [package-release] → [github-release]
 #            → 测试面（13 个 job，一律由 ci-info 的 full_suite 输出放行）
-#              [ci-test-rust（先经 ci-build-test-artifacts，10 分片）, ci-test-rust-ignored,
+#              [ci-build-cli-dev（测试面 migrate 用 dev CLI，与预编译并行）],
+#              [ci-test-rust（先经 ci-build-test-artifacts + ci-build-cli-dev，10 分片）, ci-test-rust-ignored,
 #               ci-test-fe, ci-perf-bench, ci-e2e（门禁版 1 分片：13 条轻量主干冒烟 + 端点健康扫描，浏览器全量回归移交第三方）,
 #
 #               ci-e2e-setup-wizard, feature-completeness-check,
@@ -30,7 +31,7 @@
 #   注：任何新增 job 必须同时加入 ci-cleanup-retry.needs，否则不参与门禁。
 # ==============================================================================
 
-name: CI/CD Pipeline - 严格构建验证 + 全面日志
+name: 集成流水线
 
 on:
   push:
@@ -440,8 +441,8 @@ jobs:
           sccache: 'false'
           mem_per_unit_gb: '5'
           max_jobs: '3'
-          # 阶段 1 采集在本 job 编译 --all-targets：开 target-cache 复用 cargo- key 的
-          # 依赖产物（与预编译/死代码同族缓存），并把本 job 的 check 编译产物存回同 key
+          # clippy check 产物用独立 scope，避免与 test/release target 抢同一 cache key
+          cache-scope: clippy
           target-cache: 'true'
 
       - name: 启用 16GB swap（多编译 job 并行峰值兜底）
@@ -1526,24 +1527,8 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Setup Rust（系统依赖含 postgresql-client）
-        id: rust-setup
-        uses: ./.github/actions/setup-rust
-        with:
-          components: clippy
-          system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
-          sccache: 'false'
-          # 测试二进制编译峰值高。多编译 job 并发时 4 路全局过载（runner 失联），统一限 2 路。
-          mem_per_unit_gb: '5'
-          max_jobs: '2'
-          # 跨 run 复用 dev 编译产物（cargo- key 含 backend/target，与 Clippy/死代码同族缓存）：
-          # 命中后 nextest archive 只增量编变更 crate，冷编 87m 的主因就是本 job 每轮全量重编
-          target-cache: 'true'
-
-      - name: 启用 16GB swap（多编译 job 并行峰值兜底）
-        # 与 ci-build-rust / ci-perf-bench 同时段并行编译时，多个 Rust 编译 job 抢同一规格
-        # runner 的内存，实测 ci-build-rust annotation=hosted runner lost communication
-        # （CPU/Memory 饥饿）。本 job 的 dev 全量编译同样有峰值，补 16GB swap 缓解 OOM。
+      - name: 启用 16GB swap（编译峰值兜底）
+        # 先于 Setup Rust 执行：swap 生效后 setup-rust 的内存探测才会把 swap 计入并行度预算。
         # runner 镜像预置 swap 通常仅 4GB，检测总量、不足 16GB 补差额（"有 swap 就跳过"
         # 会导致 16GB 未生效）。runner 用后即毁，无需卸载。
         run: |
@@ -1562,6 +1547,21 @@ jobs:
           sudo swapon /swapfile-lto
           free -h
           swapon --show
+
+      - name: Setup Rust（系统依赖含 postgresql-client）
+        id: rust-setup
+        uses: ./.github/actions/setup-rust
+        with:
+          components: clippy
+          system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
+          sccache: 'false'
+          # 3 路（clippy 已验证 3 路约提速 30%）；16GB swap 先于探测开启，内存预算把 swap 计入
+          mem_per_unit_gb: '5'
+          max_jobs: '3'
+          # test/dev 编译产物独立 scope：避免与 clippy/release job 抢同一 cache key 导致
+          # 先保存的小 target 占坑、本 job 每轮全量重编（实测 16m+）
+          cache-scope: test
+          target-cache: 'true'
 
       - name: 安装 cargo-nextest
         uses: ./.github/actions/setup-nextest
@@ -1597,6 +1597,7 @@ jobs:
           python3 ../scripts/ci/split-nextest-archive.py \
             --list-json reports/nextest-list.json \
             --shards 10 \
+            --weights ../scripts/ci/nextest-binary-weights.json \
             --out-dir reports/shards
 
       - name: 按二进制生成 10 份小归档
@@ -1694,12 +1695,54 @@ jobs:
           path: backend/nextest-archive-shard-10.tar.zst
           retention-days: 7
 
-      - name: 构建测试用 migrate CLI（dev profile，复用本 job 已编译的 dev 依赖）
-        # 分片与 ignored job 只需要 bingxi migrate run 建表，之前却为这一条命令
-        # 串等 ci-build-rust 的 release thin LTO 构建（实测 18.8~20.6min）。
-        # dev profile 的 bin 与本 job nextest archive 共享 target/debug 依赖，
-        # 只多一次链接，让测试面在 archive 完成（12.8~18.0min）即可启动。
-        if: needs.ci-info.outputs.full_suite == 'true'
+# ==============================================================================
+  # Job 7b: 测试用 migrate CLI（dev profile，独立 job 并行于预编译）
+  # ==============================================================================
+  # 分片与 ignored job 只需要 bingxi migrate run 建表。此前该 bin 在
+  # ci-build-test-artifacts 末尾串行构建（archive 完成后又编 5.6min），是 PR 关键路径
+  # 最长尾之一；移出后与 nextest archive 并行，cold 路径不再串等、warm 缓存命中更快。
+  # 配套：ci-test-rust / ci-test-rust-ignored 的 needs 已加入本 job。
+  ci-build-cli-dev:
+    name: 🔧 Rust 测试 CLI（dev，migrate 用）
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    needs: ci-info
+    if: needs.ci-info.outputs.full_suite == 'true'
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: 启用 16GB swap（编译峰值兜底）
+        run: |
+          set -euo pipefail
+          CURRENT_KB=$(awk 'NR>1 {s+=$3} END {print s+0}' /proc/swaps)
+          NEED_KB=$((16 * 1024 * 1024))
+          if [ "$CURRENT_KB" -ge "$NEED_KB" ]; then
+            echo "已有 swap ${CURRENT_KB} 字节 ≥ 16GB，无需补充"
+            exit 0
+          fi
+          ADD_MB=$(( (NEED_KB - CURRENT_KB) / 1024 ))
+          echo "预置 swap ${CURRENT_KB} 字节不足 16GB，补充 ${ADD_MB}MB swapfile"
+          sudo fallocate -l "${ADD_MB}M" /swapfile-lto
+          sudo chmod 600 /swapfile-lto
+          sudo mkswap /swapfile-lto
+          sudo swapon /swapfile-lto
+          free -h
+          swapon --show
+
+      - name: Setup Rust（系统依赖）
+        id: rust-setup
+        uses: ./.github/actions/setup-rust
+        with:
+          system-deps: pkg-config libssl-dev protobuf-compiler
+          sccache: 'false'
+          mem_per_unit_gb: '5'
+          max_jobs: '3'
+          # dev bin 专属 scope：避免与其他 job 抢 key；命中后只增量编变更 crate
+          cache-scope: cli
+          target-cache: 'true'
+
+      - name: 构建测试用 migrate CLI（dev profile）
         working-directory: backend
         env:
           CARGO_BUILD_JOBS: ${{ steps.rust-setup.outputs.cargo_jobs }}
@@ -1708,7 +1751,6 @@ jobs:
           test -x target/debug/bingxi
 
       - name: 上传测试用 migrate CLI
-        if: needs.ci-info.outputs.full_suite == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: backend-cli-dev
@@ -1731,7 +1773,7 @@ jobs:
     # 用于分片执行前对本 job 专属 postgres service 跑 migrate；不再串等 ci-build-rust 的
     # release thin LTO 构建（只为了这一条 migrate 命令，实测多等 2.6~6min）。
     # 没有已迁移 schema，setup_test_db() 指向的 PG 只是空库，"集成测试"仍是假覆盖。
-    needs: [ci-info, ci-build-test-artifacts]
+    needs: [ci-info, ci-build-test-artifacts, ci-build-cli-dev]
     # 只在 PR 与手动全量轮跑测试（主干不自动触发，PR 阶段已验证）
     if: needs.ci-info.outputs.full_suite == 'true'
     strategy:
@@ -2073,7 +2115,7 @@ jobs:
     name: 🧪 Rust 集成测试（ignored 真库用例）
     runs-on: ubuntu-latest
     timeout-minutes: 360
-    needs: [ci-info, ci-build-test-artifacts]
+    needs: [ci-info, ci-build-test-artifacts, ci-build-cli-dev]
     if: needs.ci-info.outputs.full_suite == 'true'
     services:
       postgres:
@@ -2466,6 +2508,7 @@ jobs:
           # bench 编译同一 thin LTO profile；多编译 job 并发时 4 路全局过载，统一限 2 路。
           mem_per_unit_gb: '5'
           max_jobs: '2'
+          cache-scope: bench
 
       - name: 启用 16GB swap（thin LTO 编译峰值兜底）
         # 性能基准 job 的 bench 编译与 ci-build-rust 同一 profile（release thin LTO），
@@ -2689,6 +2732,8 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           system-deps: pkg-config libssl-dev protobuf-compiler
+          # release 构建独立 scope：跨 run 复用 release target，避免与 test/clippy 抢 key
+          cache-scope: release
           # 禁用 sccache：server 常驻进程与 2 路 release thin LTO 的 rustc 峰值叠加，
           # 物理内存不足时 OOM killer 杀掉 sccache（实测两次 run 在编译约 15 分钟后
           # "server shut down unexpectedly, compiling locally instead"），随后全量
@@ -5485,6 +5530,7 @@ jobs:
       ci-lint-rust,
       ci-lint-fe,
       ci-build-test-artifacts,
+      ci-build-cli-dev,
       ci-test-rust,
       ci-test-rust-ignored,
       ci-android-apk,
@@ -5540,6 +5586,7 @@ jobs:
           if full_suite:
               must_run |= {
                   'feature-completeness-check',
+                  'ci-build-cli-dev',
                   'ci-test-rust','ci-test-rust-ignored','ci-test-fe',
                   'ci-e2e',
                   'ci-e2e-setup-wizard','e2e-authenticity-guard',

@@ -821,3 +821,85 @@ pub async fn restore_pieces_on_delivery_cancel<C: ConnectionTrait>(
     }
     Ok(())
 }
+
+/// 手工建库（POST /inventory/stock 与 /inventory/stock/fabric）入库时手动录入匹号的落库函数：
+/// 染色布出库四维（缸/色/批/匹）的第四维基础数据，写入后发货匹号下拉与四维 CAS 消耗即命中。
+///
+/// dye_lot_id 留空与 scan_inbound 同口径（m0051 部分唯一索引只覆盖 dye_lot_id 非空的行）；
+/// length/weight 取库存行的 quantity_meters/quantity_kg，幅宽/克重取库存行的可选物理列。
+/// piece_no 冲突（同产品+缸+批维度下重复录入）→ 整单拒绝（validation_displayable），
+/// 不静默跳过（跳过会让发货端发现缺匹、且用户不知道录入失败）。
+pub async fn create_dyed_piece_for_manual_stock(
+    db: &sea_orm::DatabaseConnection,
+    stock: &crate::models::inventory_stock::Model,
+    piece_no: &str,
+    operator_id: Option<i32>,
+) -> Result<(), AppError> {
+    use sea_orm::EntityTrait;
+
+    // 同维度（产品+缸号+批次+匹号）重复录入校验：dye_lot_id 为空所以 m0051 不拦，这里手动拦
+    let dup = inventory_piece::Entity::find()
+        .filter(inventory_piece::Column::PieceNo.eq(piece_no))
+        .filter(inventory_piece::Column::ProductId.eq(stock.product_id))
+        .filter(inventory_piece::Column::BatchNo.eq(&stock.batch_no))
+        .filter(inventory_piece::Column::DyeLotNo.eq(stock.dye_lot_no.clone().unwrap_or_default()))
+        .one(db)
+        .await?;
+    if dup.is_some() {
+        return Err(AppError::validation_displayable(format!(
+            "匹号 {} 在产品/批次/缸号下已存在，请勿重复录入",
+            piece_no
+        )));
+    }
+
+    let now_utc = crate::utils::date_utils::utc_now_fixed().with_timezone(&chrono::Utc);
+    let active = inventory_piece::ActiveModel {
+        id: sea_orm::ActiveValue::NotSet,
+        piece_no: Set(piece_no.to_string()),
+        piece_type: Set(PIECE_TYPE_DYED.to_string()),
+        machine_no: Set(None),
+        machine_operator: Set(None),
+        warehouse_in_at: Set(Some(now_utc)),
+        dye_lot_id: Set(None),
+        dye_lot_no: Set(stock.dye_lot_no.clone().unwrap_or_default()),
+        color_no: Set(stock.color_no.clone()),
+        batch_no: Set(stock.batch_no.clone()),
+        product_id: Set(stock.product_id),
+        warehouse_id: Set(stock.warehouse_id),
+        length: Set(stock.quantity_meters),
+        weight: Set(Some(stock.quantity_kg)),
+        width: Set(stock.width),
+        gram_weight: Set(stock.gram_weight),
+        production_date: Set(None),
+        quality_status: Set(Some(stock.quality_status.clone())),
+        supplier_piece_no: Set(None),
+        position_no: Set(stock.bin_location.clone()),
+        package_no: Set(None),
+        shelf_life: Set(None),
+        barcode: Set(Some(piece_no.to_string())),
+        parent_piece_id: Set(None),
+        inspection_id: Set(None),
+        piece_seq: Set(None),
+        location_id: Set(stock.location_id),
+        scan_type: Set(None),
+        status: Set(piece_status::AVAILABLE.to_string()),
+        remarks: Set(Some("入库时手动录入匹号".to_string())),
+        created_at: Set(now_utc),
+        updated_at: Set(now_utc),
+        created_by: Set(operator_id),
+        updated_by: Set(None),
+        original_length: Set(None),
+        original_weight: Set(None),
+    };
+
+    let created = active.insert(db).await.map_err(AppError::from)?;
+    tracing::info!(
+        piece_id = created.id,
+        piece_no = %created.piece_no,
+        stock_id = stock.id,
+        batch_no = %stock.batch_no,
+        dye_lot_no = %created.dye_lot_no,
+        "手工建库同步录入匹号（发货四维基础数据）"
+    );
+    Ok(())
+}

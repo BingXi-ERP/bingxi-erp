@@ -417,6 +417,8 @@ const stockForm = reactive({
   color_code: '',
   // 染色布缸号：色号非空时必填，后端 validate_fabric_trace 强制校验
   dye_lot_no: '',
+  // 匹号：入库时手动录入（出库四维的第四维基础数据），染色布建议填写
+  piece_no: '',
   // 等级取值域唯一来源 constants/stock-grade.ts（NOT NULL 列，新建必须显式给值）
   grade: STOCK_GRADE.first as string,
   location: '',
@@ -431,6 +433,7 @@ const openStockDialog = (row?: InventoryStock) => {
   stockForm.batch_no = row?.batch_no || '';
   stockForm.color_code = row?.color_no || '';
   stockForm.dye_lot_no = row?.dye_lot_no || '';
+  stockForm.piece_no = '';
   stockForm.grade = row?.grade || STOCK_GRADE.first;
   stockForm.location = row?.bin_location || '';
   // 新建的「数量」按 POST 契约进主计量 quantity_meters；编辑按 PUT 纠偏口径读写在库量
@@ -479,6 +482,7 @@ const submitStock = async () => {
       color_no: stockForm.color_code,
       // 染色布必填缸号，白坯（色号为空）不携带，避免后端白坯带缸号拒绝
       ...(stockForm.dye_lot_no.trim() ? { dye_lot_no: stockForm.dye_lot_no.trim() } : {}),
+      ...(stockForm.piece_no.trim() ? { piece_no: stockForm.piece_no.trim() } : {}),
       grade: stockForm.grade,
       quantity_meters: stockForm.quantity,
     });

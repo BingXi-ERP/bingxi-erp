@@ -727,6 +727,7 @@ export default {
       fiveDimension: 'Five Dimension',
       dataPermission: 'Data Permission',
       reportTemplates: 'Report Templates',
+      reportSubscription: 'Report Subscriptions',
       dataImport: 'Data Import',
       printTemplates: 'Print Templates',
       printTargets: 'Print Targets',
@@ -1324,6 +1325,8 @@ export default {
       kg: 'Qty (kg)',
       batchRequired: 'Batch no. is required',
       loadWarehousesFailed: 'Failed to load warehouses',
+      pieceNo: 'Piece No',
+      pieceNoPlaceholder: 'Enter piece no for dyed fabric (required for outbound)',
     },
 
     stockDetail: {
@@ -11944,6 +11947,7 @@ export default {
 
       labelApprovedBy: 'Approved By',
       labelPostedBy: 'Posted By',
+      labelCreatedBy: 'Created By',
       labelApprovedAt: 'Approved At',
       labelPostedAt: 'Posted At',
       labelCreatedAt: 'Created At',

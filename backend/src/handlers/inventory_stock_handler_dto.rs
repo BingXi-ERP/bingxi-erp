@@ -45,6 +45,10 @@ pub struct CreateStockFabricRequest {
     /// 层号
     #[validate(length(max = 50, message = "层号长度不能超过50个字符"))]
     pub layer_no: Option<String>,
+    /// 匹号（手动录入，染色布出库四维的第四维基础数据；
+    /// 提供时建库同步写 inventory_piece，发货匹号下拉即可命中）
+    #[validate(length(max = 50, message = "匹号长度不能超过50个字符"))]
+    pub piece_no: Option<String>,
 }
 
 #[allow(dead_code, reason = "序列化输出字段")]

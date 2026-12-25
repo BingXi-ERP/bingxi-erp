@@ -50,7 +50,8 @@ async fn inject_auth(
 fn build_test_app(state: AppState, auth: AuthContext) -> Router {
     Router::new()
         .route("/api/v1/erp/users", get(ok_handler))
-        .route("/api/v1/erp/products", get(ok_handler))
+        .route("/api/v1/erp/products", get(ok_handler).post(ok_handler))
+        .route("/api/v1/erp/orders", get(ok_handler))
         // 层序：inject_auth（外层，先执行）→ permission_middleware（内层，后执行）
         .layer(from_fn_with_state(state.clone(), permission_middleware))
         .layer(from_fn_with_state(auth, inject_auth))
@@ -170,6 +171,7 @@ async fn test_non_admin_denied_without_permission() {
 }
 
 /// 场景 2（14.11-A）：不同非 admin 角色（role_id=888）访问另一受限资源 → 403
+/// 样例取 /orders（非基础参照数据）；基础参照数据只读放行由下方独立用例钉住。
 #[tokio::test]
 async fn test_non_admin_denied_on_different_resource() {
     let state = AppState::default();
@@ -178,7 +180,7 @@ async fn test_non_admin_denied_on_different_resource() {
 
     let req = Request::builder()
         .method("GET")
-        .uri("/api/v1/erp/products")
+        .uri("/api/v1/erp/orders")
         .body(Body::empty())
         .expect("构造 GET 请求失败");
 
@@ -187,6 +189,38 @@ async fn test_non_admin_denied_on_different_resource() {
         resp.status(),
         StatusCode::FORBIDDEN,
         "非 admin 角色访问任意受限资源都应返回 403"
+    );
+}
+
+/// 基础参照数据只读放行：已认证非 admin 角色可读 products 列表，但写操作仍按 RBAC 403
+#[tokio::test]
+async fn test_reference_data_read_only_allows_authenticated_non_admin() {
+    let state = AppState::default();
+    let auth = make_auth(2002, "manager_user", Some(888));
+    let app = build_test_app(state, auth);
+
+    let read = Request::builder()
+        .method("GET")
+        .uri("/api/v1/erp/products")
+        .body(Body::empty())
+        .expect("构造 GET 请求失败");
+    let resp = app.oneshot(read).await.expect("执行请求失败");
+    assert_eq!(resp.status(), StatusCode::OK, "基础参照数据只读应放行");
+
+    let app = build_test_app(
+        AppState::default(),
+        make_auth(2002, "manager_user", Some(888)),
+    );
+    let write = Request::builder()
+        .method("POST")
+        .uri("/api/v1/erp/products")
+        .body(Body::empty())
+        .expect("构造 POST 请求失败");
+    let resp = app.oneshot(write).await.expect("执行请求失败");
+    assert_eq!(
+        resp.status(),
+        StatusCode::FORBIDDEN,
+        "基础参照数据写操作仍须 RBAC 403"
     );
 }
 

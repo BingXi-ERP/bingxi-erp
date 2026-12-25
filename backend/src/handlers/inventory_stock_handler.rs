@@ -193,6 +193,7 @@ pub async fn create_stock(
             stock_status,
             quality_status,
             created_by: Some(auth.user_id),
+            piece_no: payload.piece_no.clone(),
         })
         .await?;
 

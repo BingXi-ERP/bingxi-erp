@@ -77,7 +77,7 @@ const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
   '/ap': ['main'],
   '/voucher': ['vouchers', 'subjects', 'periods', 'adjustments', 'assist'],
   '/fixed-assets': ['assets', 'fund', 'budget', 'budget-approvals', 'cost', 'currency'],
-  '/finance-report': ['reports', 'templates', 'analysis'],
+  '/finance-report': ['reports', 'templates', 'analysis', 'subscriptions'],
   '/quality': ['main', '8d', 'fabric-inspections'],
   '/business-trace': ['trace', 'export', 'environmental', 'textile-safety', 'textile-master'],
   '/bpm': ['main', 'definitions', 'templates', 'approval'],

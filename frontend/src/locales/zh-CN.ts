@@ -721,6 +721,7 @@ export default {
       fiveDimension: '多维分析',
       dataPermission: '数据权限',
       reportTemplates: '报表模板',
+      reportSubscription: '报表订阅',
       dataImport: '数据导入',
       printTemplates: '打印模板',
       printTargets: '打印目标',
@@ -1315,6 +1316,8 @@ export default {
       kg: '数量（kg）',
       batchRequired: '请输入批号',
       loadWarehousesFailed: '获取仓库列表失败',
+      pieceNo: '匹号',
+      pieceNoPlaceholder: '染色布请录入匹号（发货四维基础数据）',
     },
 
     stockDetail: {
@@ -11873,6 +11876,7 @@ export default {
       labelPostedBy: '记账人',
       labelApprovedAt: '审核时间',
       labelPostedAt: '记账时间',
+      labelCreatedBy: '创建人',
       labelCreatedAt: '创建时间',
       statusDraft: '草稿',
 

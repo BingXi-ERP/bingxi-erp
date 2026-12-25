@@ -56,6 +56,10 @@ export interface VoucherEntity {
   gram_weight?: string | null;
   attachment_count?: number;
   created_by?: number;
+  /** 人员姓名富化（后端单次批量查询 users，列表与详情同源） */
+  created_by_name?: string | null;
+  reviewed_by_name?: string | null;
+  posted_by_name?: string | null;
   reviewed_by?: number | null;
   reviewed_at?: string | null;
   posted_by?: number | null;

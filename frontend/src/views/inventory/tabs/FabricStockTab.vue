@@ -146,6 +146,12 @@
         <el-form-item :label="t('inventory.stockTab.colDyeLot')" prop="dye_lot_no">
           <el-input v-model="form.dye_lot_no" />
         </el-form-item>
+        <el-form-item :label="t('inventory.fabricStock.pieceNo')" prop="piece_no">
+          <el-input
+            v-model="form.piece_no"
+            :placeholder="t('inventory.fabricStock.pieceNoPlaceholder')"
+          />
+        </el-form-item>
         <el-form-item :label="t('inventory.fabricStock.grade')" prop="grade">
           <el-select v-model="form.grade">
             <el-option label="一等品" value="一等品" />
@@ -221,6 +227,7 @@ const form = reactive({
   batch_no: '',
   color_no: '',
   dye_lot_no: '',
+  piece_no: '',
   grade: '一等品',
   quantity_meters: 0,
   quantity_kg: 0,
@@ -250,6 +257,7 @@ const handleSubmit = async () => {
       batch_no: form.batch_no,
       color_no: form.color_no,
       dye_lot_no: form.dye_lot_no || undefined,
+      piece_no: form.piece_no.trim() || undefined,
       grade: form.grade,
       quantity_meters: form.quantity_meters,
       quantity_kg: form.quantity_kg,

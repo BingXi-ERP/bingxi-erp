@@ -283,8 +283,8 @@ impl ProductionOrderService {
         // 2. 校验生产数量
         let production_qty = order.actual_quantity.unwrap_or(order.planned_quantity);
         if production_qty.is_zero() {
-            return Err(AppError::business(
-                "生产数量为零，无法执行库存联动".to_string(),
+            return Err(AppError::business_displayable(
+                "生产数量为零，无法完成生产；请填写实际生产数量".to_string(),
             ));
         }
 
@@ -314,7 +314,11 @@ impl ProductionOrderService {
             .filter(crate::models::warehouse::Column::IsActive.eq(true))
             .one(txn)
             .await?
-            .ok_or_else(|| AppError::business("未找到可用仓库，无法执行库存联动"))
+            .ok_or_else(|| {
+                AppError::business_displayable(
+                    "系统中没有可用仓库，无法完成生产；请先在基础设置中启用仓库",
+                )
+            })
     }
 
     /// 扣减纱线库存：扣料来源是该生产订单名下全部流转卡的投纱明细行，
@@ -336,8 +340,8 @@ impl ProductionOrderService {
         let inputs = FlowCardMaterialService::collect_for_order(txn, order.id).await?;
 
         if inputs.is_empty() {
-            return Err(AppError::business(format!(
-                "生产订单 {} 没有流转卡投纱明细，无法扣减纱线库存；请先为该订单的流转卡登记投纱",
+            return Err(AppError::business_displayable(format!(
+                "生产订单 {} 没有流转卡投纱明细，无法完成生产；请先为该订单的流转卡登记投纱",
                 order.order_no
             )));
         }
@@ -746,6 +750,7 @@ impl ProductionOrderService {
                 shelf_no: None,
                 layer_no: None,
                 created_by: None,
+                piece_no: None,
             },
         )
         .await?;

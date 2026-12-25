@@ -566,7 +566,8 @@ const routes: RouteRecordRaw[] = [
         meta: {
           titleKey: 'pageTitle.user_profile',
           icon: 'Setting',
-          permission: 'users:read',
+          // 个人中心仅需认证：后端 GET/PUT /user/profile 已在 SELF_SERVICE_PATHS 免 RBAC，
+          // 只操作 auth.user_id 自身；前端若再挂 users:read 会把非管理角色挡在 /403。
           requiresAuth: true,
           hidden: true,
         }, // 该入口要求下方 meta.permission 列出的模块读权限键

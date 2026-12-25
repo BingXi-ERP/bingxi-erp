@@ -142,7 +142,7 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
   ],
   'print-templates': ['users:read', 'audit-logs:read'],
   'system-update': ['system-update-check:read', 'users:read', 'number-rules:read'],
-  'finance-report': ['finance:read', 'audit-logs:read'],
+  'finance-report': ['finance:read', 'audit-logs:read', 'reports:read'],
   'color-cards-list': ['inventory:read', 'color_card_issue:read', 'sales:read'],
   'dye-batch': [
     'dye-batches:read',

@@ -190,6 +190,7 @@ fn test_createstockargs_csdxgz() {
         stock_status: "正常".to_string(),
         quality_status: "合格".to_string(),
         created_by: Some(1),
+        piece_no: None,
     };
     assert_eq!(args.warehouse_id, 1);
     assert_eq!(args.product_id, 2);
@@ -221,6 +222,7 @@ fn test_createstockfabricargs_csdxgz() {
         shelf_no: Some("A-01".to_string()),
         layer_no: Some("L1".to_string()),
         created_by: Some(1),
+        piece_no: None,
     };
     assert_eq!(args.location_id, Some(5));
     assert_eq!(args.shelf_no.as_deref(), Some("A-01"));
@@ -259,6 +261,7 @@ async fn test_create_stock_jyckczx() {
         stock_status: "正常".to_string(),
         quality_status: "合格".to_string(),
         created_by: Some(1),
+        piece_no: None,
     };
     let result = service.create_stock(args).await;
     assert!(result.is_err(), "仓库不存在时应返回 Err");
