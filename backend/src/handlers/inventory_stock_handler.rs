@@ -149,7 +149,7 @@ pub async fn get_stock(
 
 pub async fn create_stock(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Json(payload): Json<CreateStockFabricRequest>,
 ) -> Result<Json<ApiResponse<StockResponse>>, AppError> {
     // DTO 校验补齐：此前复用 CreateStockFabricRequest 却从未 validate()，
@@ -192,6 +192,7 @@ pub async fn create_stock(
             width: payload.width,
             stock_status,
             quality_status,
+            created_by: Some(auth.user_id),
         })
         .await?;
 

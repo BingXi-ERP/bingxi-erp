@@ -8,7 +8,7 @@ use axum::{
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
-use crate::services::business_trace_service::BusinessTraceService;
+use crate::services::business_trace_service::{BusinessTraceService, TraceChainEnrichedRow};
 
 /// 追溯链响应
 #[allow(dead_code, reason = "序列化输出字段")]
@@ -35,6 +35,12 @@ pub struct TraceChainResponse {
     pub stage_purpose: Option<String>,
     pub process_params: Option<serde_json::Value>,
     pub created_at: chrono::DateTime<chrono::Utc>,
+    /// 全链路单据反查所需的主数据名称与匹号（单次 LEFT JOIN / 批量富化，无 N+1）
+    pub product_name: Option<String>,
+    pub supplier_name: Option<String>,
+    pub customer_name: Option<String>,
+    pub warehouse_name: Option<String>,
+    pub piece_no: Option<String>,
 }
 
 /// 完整追溯链响应
@@ -69,6 +75,39 @@ pub struct TraceStageDetail {
     pub supplier_name: Option<String>,
     pub customer_name: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl From<TraceChainEnrichedRow> for TraceChainResponse {
+    fn from(t: TraceChainEnrichedRow) -> Self {
+        Self {
+            id: t.id,
+            trace_chain_id: t.trace_chain_id,
+            five_dimension_id: t.five_dimension_id,
+            product_id: t.product_id,
+            batch_no: t.batch_no,
+            color_no: t.color_no,
+            dye_lot_no: t.dye_lot_no,
+            grade: t.grade,
+            current_stage: t.current_stage,
+            current_bill_type: t.current_bill_type,
+            current_bill_no: t.current_bill_no,
+            quantity_meters: t.quantity_meters,
+            quantity_kg: t.quantity_kg,
+            warehouse_id: t.warehouse_id,
+            supplier_id: t.supplier_id,
+            customer_id: t.customer_id,
+            trace_status: t.trace_status,
+            stage_occurred_at: t.stage_occurred_at,
+            stage_purpose: t.stage_purpose,
+            process_params: t.process_params,
+            created_at: t.created_at,
+            product_name: t.product_name,
+            supplier_name: t.supplier_name,
+            customer_name: t.customer_name,
+            warehouse_name: t.warehouse_name,
+            piece_no: t.piece_no,
+        }
+    }
 }
 
 /// 单据号追溯参数
@@ -188,48 +227,31 @@ pub async fn trace_by_bill(
         .resolve_trace_by_bill(&params.kind, &params.no)
         .await?;
 
-    if traces.is_empty() {
-        return Err(AppError::not_found(format!(
-            "未找到单据 {}={} 的追溯链",
+    // 单据本身不存在才 404；已建单据但下游节点尚未发生（如已审批未发货）返回空链与友好提示，
+    // 避免把真实单据误报成「资源不存在」。
+    if traces.is_empty() && !service.bill_exists(&params.kind, &params.no).await? {
+        return Err(AppError::not_found_displayable(format!(
+            "未找到单据 {}={}，请核对单据号",
             params.kind, params.no
         )));
     }
 
-    let trace_responses: Vec<TraceChainResponse> = traces
-        .into_iter()
-        .map(|t| TraceChainResponse {
-            id: t.id,
-            trace_chain_id: t.trace_chain_id,
-            five_dimension_id: t.five_dimension_id,
-            product_id: t.product_id,
-            batch_no: t.batch_no,
-            color_no: t.color_no,
-            dye_lot_no: t.dye_lot_no,
-            grade: t.grade,
-            current_stage: t.current_stage,
-            current_bill_type: t.current_bill_type,
-            current_bill_no: t.current_bill_no,
-            quantity_meters: t.quantity_meters,
-            quantity_kg: t.quantity_kg,
-            warehouse_id: t.warehouse_id,
-            supplier_id: t.supplier_id,
-            customer_id: t.customer_id,
-            trace_status: t.trace_status,
-            stage_occurred_at: t.stage_occurred_at,
-            stage_purpose: t.stage_purpose,
-            process_params: t.process_params,
-            created_at: t.created_at,
-        })
-        .collect();
+    let trace_responses: Vec<TraceChainResponse> =
+        traces.into_iter().map(TraceChainResponse::from).collect();
 
     let total = trace_responses.len() as u64;
+    let message = if trace_responses.is_empty() {
+        "该单据已建立，但尚未产生追溯链节点（如未发货/未入库），相关环节发生后即可追溯"
+    } else {
+        "单据号追溯完成"
+    };
 
     Ok(Json(ApiResponse::success_with_message(
         TraceListResponse {
             traces: trace_responses,
             total,
         },
-        "单据号追溯完成",
+        message,
     )))
 }
 
@@ -267,6 +289,11 @@ pub async fn forward_trace(
             stage_purpose: t.stage_purpose,
             process_params: t.process_params,
             created_at: t.created_at,
+            product_name: None,
+            supplier_name: None,
+            customer_name: None,
+            warehouse_name: None,
+            piece_no: None,
         })
         .collect();
 
@@ -318,6 +345,11 @@ pub async fn backward_trace(
             stage_purpose: t.stage_purpose,
             process_params: t.process_params,
             created_at: t.created_at,
+            product_name: None,
+            supplier_name: None,
+            customer_name: None,
+            warehouse_name: None,
+            piece_no: None,
         })
         .collect();
 

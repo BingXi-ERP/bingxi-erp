@@ -67,7 +67,7 @@ pub async fn list_stock_fabric(
 }
 pub async fn create_stock_fabric(
     State(state): State<AppState>,
-    _auth: AuthContext,
+    auth: AuthContext,
     Json(payload): Json<CreateStockFabricRequest>,
 ) -> Result<Json<ApiResponse<StockFabricResponse>>, AppError> {
     // 输入验证：DTO 校验拒绝只回显用户自己提交的字段规则，走 From<ValidationErrors>
@@ -109,6 +109,7 @@ pub async fn create_stock_fabric(
             location_id: payload.location_id,
             shelf_no: payload.shelf_no,
             layer_no: payload.layer_no,
+            created_by: Some(auth.user_id),
         })
         .await?;
 

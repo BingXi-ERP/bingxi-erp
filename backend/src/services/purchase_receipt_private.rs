@@ -391,6 +391,7 @@ impl PurchaseReceiptService {
                     location_id: None,
                     shelf_no: None,
                     layer_no: None,
+                    created_by: None,
                 },
             )
             .await?;

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 /// 敏感操作类型
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SensitiveAction {
     /// 删除操作
     Delete,
@@ -159,8 +159,17 @@ impl SensitiveActionAlert {
             return Some(SensitiveAction::UserManagement);
         }
 
-        // 角色管理
-        if resource_lower.contains("role") {
+        // 角色管理：仅对变更类操作告警，避免 GET 列表/详情刷屏
+        if resource_lower.contains("role")
+            && (action_lower.contains("create")
+                || action_lower.contains("update")
+                || action_lower.contains("delete")
+                || action_lower.contains("remove")
+                || action_lower.contains("assign")
+                || action_lower == "post"
+                || action_lower == "put"
+                || action_lower == "patch")
+        {
             return Some(SensitiveAction::RoleManagement);
         }
 
@@ -211,5 +220,37 @@ impl SensitiveActionAlert {
         }
 
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn role_read_does_not_trigger_role_management_alert() {
+        assert!(SensitiveActionAlert::check_and_alert("GET", "roles", 1, "admin", None).is_none());
+        assert!(
+            SensitiveActionAlert::check_and_alert("GET", "role_permissions", 1, "admin", None)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn role_write_triggers_role_management_alert() {
+        assert_eq!(
+            SensitiveActionAlert::check_and_alert("POST", "roles", 1, "admin", None),
+            Some(SensitiveAction::RoleManagement)
+        );
+        assert_eq!(
+            SensitiveActionAlert::check_and_alert("PUT", "roles", 1, "admin", None),
+            Some(SensitiveAction::RoleManagement)
+        );
+        // 删除分支在角色分支之前匹配：DELETE /roles 按既有语义分类为删除操作（High 级），
+        // 仍产生敏感告警，只是类型不是 RoleManagement。
+        assert_eq!(
+            SensitiveActionAlert::check_and_alert("DELETE", "roles", 1, "admin", None),
+            Some(SensitiveAction::Delete)
+        );
     }
 }

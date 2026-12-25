@@ -87,6 +87,7 @@ impl InventoryStockService {
             location_id,
             shelf_no,
             layer_no,
+            created_by: _,
         } = args;
         // 公斤数按调用方提交的事实原样落库（下方 ActiveModel 直接用 quantity_kg），
         // 不做 米×克重×门幅 反算：与非事务版 `create_stock_fabric` 同口径，两条建库
