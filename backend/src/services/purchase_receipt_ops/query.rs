@@ -10,8 +10,8 @@
 
 use sea_orm::sea_query::{Condition, Expr, Query, SelectStatement};
 use sea_orm::{
-    ColumnTrait, EntityTrait, ExprTrait, JoinType, Order, PaginatorTrait, QueryFilter, QueryOrder,
-    QuerySelect, RelationTrait,
+    ColumnTrait, DatabaseConnection, EntityTrait, ExprTrait, JoinType, Order, PaginatorTrait,
+    QueryFilter, QueryOrder, QuerySelect, RelationTrait,
 };
 
 use crate::models::{
@@ -24,6 +24,7 @@ use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
 use crate::utils::sql_escape::safe_like_pattern;
 use chrono::NaiveDate;
+use std::collections::HashMap;
 
 /// 明细物料名关键字相关子查询（EXISTS，非 JOIN）：`purchase_receipt_item.material_name`
 /// 与主表是一对多，若为凑关键字改 LEFT JOIN 会行倍增、污染分页 total；
@@ -150,9 +151,53 @@ impl PurchaseReceiptService {
             .into_model::<PurchaseReceiptDto>()
             .paginate(&*self.db, page_size);
 
-        let (items, total) = paginate_with_total(paginator, page.clamp(1, 1000)).await?;
+        let (mut items, total) = paginate_with_total(paginator, page.clamp(1, 1000)).await?;
+        Self::attach_receiver_and_inspector_names(&*self.db, &mut items).await?;
 
         Ok((items, total))
+    }
+
+    /// 收货人/质检人姓名批量富化：一次查 users，避免列表/详情逐行 N+1。
+    /// 姓名取 real_name（非空优先），否则 username；未关联用户或未质检时为 NULL。
+    async fn attach_receiver_and_inspector_names(
+        db: &DatabaseConnection,
+        rows: &mut [PurchaseReceiptDto],
+    ) -> Result<(), AppError> {
+        let mut ids = Vec::with_capacity(rows.len() * 2);
+        for row in rows {
+            if let Some(id) = row.receiver_id {
+                ids.push(id);
+            }
+            if let Some(id) = row.inspector_id {
+                ids.push(id);
+            }
+        }
+        let name_map: HashMap<i32, String> = if ids.is_empty() {
+            HashMap::new()
+        } else {
+            user::Entity::find()
+                .filter(user::Column::Id.is_in(ids))
+                .all(db)
+                .await?
+                .into_iter()
+                .map(|user| {
+                    (
+                        user.id,
+                        user.real_name
+                            .as_deref()
+                            .map(str::trim)
+                            .filter(|name| !name.is_empty())
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| user.username.clone()),
+                    )
+                })
+                .collect()
+        };
+        for row in rows {
+            row.receiver_name = row.receiver_id.and_then(|id| name_map.get(&id).cloned());
+            row.inspector_name = row.inspector_id.and_then(|id| name_map.get(&id).cloned());
+        }
+        Ok(())
     }
 
     /// 行级归属门：入库单存在性→404 先行，再按 created_by + department_id 走部门族判定，
@@ -177,7 +222,7 @@ impl PurchaseReceiptService {
 
     /// 获取入库单详情 —— 同样 LEFT JOIN 富化名称字段。
     pub async fn get_receipt(&self, receipt_id: i32) -> Result<PurchaseReceiptDto, AppError> {
-        let receipt = purchase_receipt::Entity::find_by_id(receipt_id)
+        let mut receipt = purchase_receipt::Entity::find_by_id(receipt_id)
             .column_as(supplier::Column::SupplierName, "supplier_name")
             .column_as(warehouse::Column::Name, "warehouse_name")
             .column_as(purchase_order::Column::OrderNo, "purchase_order_no")
@@ -200,6 +245,7 @@ impl PurchaseReceiptService {
             .await?
             .ok_or_else(|| AppError::not_found(format!("采购入库单 {}", receipt_id)))?;
 
+        Self::attach_receiver_and_inspector_names(&*self.db, &mut [receipt]).await?;
         Ok(receipt)
     }
 
