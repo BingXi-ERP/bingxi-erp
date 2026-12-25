@@ -379,7 +379,7 @@ impl InventoryStockService {
         // 同步写 inventory_piece，发货匹号下拉与四维 CAS 消耗（piece_domain_service）即可命中。
         // 匹号唯一性冲突属数据录入错误，整单拒绝而非静默跳过（静默会让发货端发现缺匹）。
         if let Some(piece_no) = piece_no.filter(|p| !p.is_empty()) {
-            if color_no.is_empty() {
+            if stock.color_no.is_empty() {
                 return Err(AppError::validation_displayable(
                     "白坯布（无色号）不参与匹号维度，请清除匹号后重试",
                 ));
