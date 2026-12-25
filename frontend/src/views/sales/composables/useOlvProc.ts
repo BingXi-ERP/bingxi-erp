@@ -4,6 +4,7 @@
  */
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { ref } from 'vue';
+import { i18n } from '@/i18n';
 import {
   approveSalesOrder,
   cancelSalesOrder,
@@ -196,7 +197,13 @@ export function useOlvProc(refresh: RefreshCallbacks) {
   /** 提交订单（后端 submit 写入 pending，approve/reject 都以 pending 为前置状态） */
   const handleSubmitOrder = async (row: SalesOrder) => {
     try {
-      await ElMessageBox.confirm('确定提交此订单进入审批流程吗？', '确认', { type: 'info' });
+      // 确认框带出单号：销售列表行密集时，用户需要在确认前
+      // 核对单号当场发现目标单并非视觉所在行，避免误提交其他单据
+      await ElMessageBox.confirm(
+        i18n.global.t('sales.table.submitConfirm', { orderNo: row.order_no }),
+        '确认',
+        { type: 'info' }
+      );
       await submitSalesOrder(row.id);
       msg.success('submitSuccess');
       await refresh.refresh();

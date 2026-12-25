@@ -132,6 +132,8 @@ export interface QuotationResponseDto {
   tax_amount: string;
   /** Rust: Decimal */
   total_amount: string;
+  /** 后端 QuotationResponseDto.submitted_by（Option<i64>，最近一次把单据推进审批流的操作人；提交人不得自批，前端据此隐藏批准入口） */
+  submitted_by?: number | null;
   /** Rust: Option<i64> */
   approved_by?: number;
   approved_at?: string;

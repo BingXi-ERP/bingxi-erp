@@ -109,6 +109,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
 import { msg } from '@/utils/message';
+import { toLocalDateString } from '@/utils';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -247,7 +248,8 @@ async function onCreate() {
 
 async function onMarkPaid(row: SocialInsurance) {
   const { value } = await ElMessageBox.prompt('缴费日期（YYYY-MM-DD）', '标记已缴', {
-    inputValue: new Date().toISOString().slice(0, 10),
+    // 本地时区日期（避免 toISOString 取 UTC 日期在东八区凌晨错一天）
+    inputValue: toLocalDateString(),
   });
   if (!value) {
     msg.warning('legacyNotice114');

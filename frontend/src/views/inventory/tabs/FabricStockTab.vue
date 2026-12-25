@@ -104,7 +104,28 @@
         :label-position="isPhone ? 'top' : 'right'"
       >
         <el-form-item :label="t('inventory.reservation.product')" prop="product_id">
-          <NumericInput v-model="form.product_id" :min="1" />
+          <!--
+            产品选择为服务端搜索（GET /products 分页上限 100，本地全量过滤会截断）：
+            按名称/编码搜索取首页，选中值写 form.product_id 随保存落库；
+            替代原「产品 ID」数字输入：可搜名称、搜不到才输 ID 且必须命中真实产品；选中后带入匹配可回显、带不出来才允许匹配。
+          -->
+          <el-select
+            v-model="form.product_id"
+            filterable
+            remote
+            clearable
+            :remote-method="searchProducts"
+            :loading="productLoading"
+            :placeholder="t('quotations.itemEditor.selectProduct')"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="p in productOptions"
+              :key="p.id"
+              :label="p.product_name"
+              :value="p.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('inventory.stockTab.colWarehouse')" prop="warehouse_id">
           <el-select v-model="form.warehouse_id" filterable>
@@ -157,6 +178,7 @@ import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { getStockFabricList, createStockFabric } from '@/api/inventory';
 import { getWarehouseList, type Warehouse } from '@/api/warehouse';
+import { getProductList, type Product } from '@/api/product';
 import NumericInput from '@/components/NumericInput.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 
@@ -166,6 +188,8 @@ const isPhone = computed(() => width.value < 768);
 
 const rows = ref<Record<string, unknown>[]>([]);
 const warehouses = ref<Warehouse[]>([]);
+const productOptions = ref<Product[]>([]);
+const productLoading = ref(false);
 const loading = ref(false);
 const dialogVisible = ref(false);
 const submitting = ref(false);
@@ -251,11 +275,32 @@ const fetchWarehouses = async () => {
   }
 };
 
+// 服务端搜索产品（与仓内既有可搜索选择器同口径：filterable remote + 关键词搜索取首页）。
+// 后端列表 page_size 上限为 100，一次性全量取数不可行，靠搜索命中。
+const searchProducts = async (keyword: string) => {
+  productLoading.value = true;
+  try {
+    const res = await getProductList({
+      page: 1,
+      page_size: 50,
+      status: 'active',
+      ...(keyword ? { search: keyword } : {}),
+    });
+    productOptions.value = res.data?.items ?? [];
+  } catch (error) {
+    logAuxLoadFailure(t('quotations.itemEditor.productLoadFailed'), error);
+    productOptions.value = [];
+  } finally {
+    productLoading.value = false;
+  }
+};
+
 defineExpose({ refresh: fetchFabricStock });
 
 onMounted(() => {
   fetchFabricStock();
   fetchWarehouses();
+  void searchProducts('');
 });
 </script>
 

@@ -103,7 +103,11 @@ function commit(): void {
   if (next !== current) {
     model.value = next as T;
   }
-  emit('change', model.value as T);
+  // change 出参必须携带本次提交的权威值，不能读 model.value：defineModel 在父级绑定
+  // v-model 时 set 只 emit 不更新本地值，本地值要等父级 re-render 后才同步。set 后立刻
+  // 读 model.value 拿到的是旧值，调用方联动（如报价明细 recalcTax）会用旧值把刚写入
+  // 的单价盖回 0——这正是报价单价失焦后回退 0.00 的根因。
+  emit('change', next as T);
   // 自定义外层不接 el-form 的 change 广播 提交后主动触发本项校验
   formItem?.validate('change').catch(() => undefined);
 }

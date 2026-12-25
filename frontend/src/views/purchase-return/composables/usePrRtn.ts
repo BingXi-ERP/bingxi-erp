@@ -7,6 +7,7 @@
  */
 import { ref, reactive, watch } from 'vue';
 import { msg } from '@/utils/message';
+import { toLocalDateString } from '@/utils';
 import { getPurchaseOrderList, type PurchaseOrder } from '@/api/purchase';
 import { getSupplierList } from '@/api/supplier';
 import { getProductList, type Product } from '@/api/product';
@@ -366,7 +367,7 @@ export function usePrRtn() {
         purchaseOrderId: insp.order_id ?? undefined,
         receiptId: insp.receipt_id ?? undefined,
         supplierId: insp.supplier_id,
-        returnDate: new Date().toISOString().slice(0, 10),
+        returnDate: toLocalDateString(),
         warehouseId: undefined,
         reasonType,
         reason: insp.defect_description || '',

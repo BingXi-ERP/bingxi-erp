@@ -1118,12 +1118,14 @@ impl BudgetManagementService {
             .get_available_plan_by_department(department_id)
             .await?
             .ok_or_else(|| {
-                // 前置门：部门无可用预算方案，属业务流程前置未满足，归业务族；
-                // 文案含内部部门 ID，按 error.rs 安全边界保持脱敏 business。
-                AppError::business(format!(
-                    "部门 {} 无可用预算方案，无法提交单据（V15 P0-B06 强制拦截）",
-                    department_id
-                ))
+                // 前置门：部门无可用预算方案，属业务流程前置未满足。
+                // 拒因必须到达操作者（静默失败禁止）：原文案带内部部门 ID 与内部审计项编号，
+                // 按 error.rs 安全边界只能脱敏 business；现文案不再携带内部标识，改走
+                // 对齐 budget 占用失败的外显拒因风格：不泄露部门内部标识与审计项编号，仅给可执行的业务提示。
+                AppError::business_displayable(
+                    "所选部门无可用预算方案，无法创建采购单，请先在预算管理中为该部门建立并启用预算方案"
+                        .to_string(),
+                )
             })?;
 
         // 2. 检查预算是否充足
@@ -1152,12 +1154,21 @@ impl BudgetManagementService {
                 .sum();
 
             let available_amount = issued_amount - executed_amount;
-            // 额度门：提交量受系统记录的预算余额约束，属业务族；文案含余额数字，
-            // 按 error.rs 安全边界不得外显，保持脱敏 business。
-            return Err(AppError::business(format!(
-                "预算余额不足，无法提交单据（V15 P0-B06 强制拦截）：申请金额={}, 可用金额={}, 已下达={}, 已执行={}",
-                amount, available_amount, issued_amount, executed_amount
-            )));
+            // 额度门：提交量受系统记录的预算余额约束。明细数字只进日志供事后排查，
+            // 外显文案不带数字与内部标识，同 occupy_budget「预算余额不足，无法占用」
+            // 的简洁文案先例：外显拒因不带金额与内部标识，只给可执行的下一步。
+            warn!(
+                plan_id = plan.id,
+                requested_amount = %amount,
+                available_amount = %available_amount,
+                issued_amount = %issued_amount,
+                executed_amount = %executed_amount,
+                "预算余额不足，采购单提交被拦截"
+            );
+            return Err(AppError::business_displayable(
+                "预算余额不足，无法创建采购单，请核实该部门预算方案额度或联系预算管理员"
+                    .to_string(),
+            ));
         }
 
         Ok(plan.id)

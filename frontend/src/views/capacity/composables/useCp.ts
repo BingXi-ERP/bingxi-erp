@@ -20,8 +20,9 @@ import type {
 } from '@/api/capacity';
 import { useTableApi } from '@/composables/useTableApi';
 import { logAuxLoadFailure } from '@/utils/logger';
+import { toLocalDateString } from '@/utils';
 
-const toDateInput = (d: Date): string => d.toISOString().slice(0, 10);
+const toDateInput = (d: Date): string => toLocalDateString(d);
 
 /** capacity 主业务 composable（返回 reactive 包装的字段，父组件可直接 .字段 解包） */
 export const useCp = () => {

@@ -318,14 +318,23 @@ const canSubmit = computed(
     ['draft', 'rejected'].includes(quotation.value.status) &&
     hasRoutePermission(PERMISSIONS.QUOTATION_SUBMIT, userPermissions.value)
 );
+// 内控门：提交人不得审批自己提交的单据（pending_approval 的单据是被
+// 金额阶梯/超折扣/指导价门拦下须他人裁决的，提交人自批等于绕过这些门。
+// 后端 approve/reject 同口径硬校验兜底，此处仅隐藏入口（避免点了才报错）。
+const isSubmitter = computed(
+  () =>
+    quotation.value?.submitted_by != null && quotation.value.submitted_by === userStore.userInfo?.id
+);
 const canApprove = computed(
   () =>
     quotation.value?.status === 'pending_approval' &&
+    !isSubmitter.value &&
     hasRoutePermission(PERMISSIONS.QUOTATION_APPROVE, userPermissions.value)
 );
 const canReject = computed(
   () =>
     quotation.value?.status === 'pending_approval' &&
+    !isSubmitter.value &&
     hasRoutePermission(PERMISSIONS.QUOTATION_REJECT, userPermissions.value)
 );
 const canConvert = computed(
