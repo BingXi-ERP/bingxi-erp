@@ -24,6 +24,7 @@ use crate::models::status::approval;
 use crate::services::quotation_approval_service::QuotationApprovalService;
 use crate::services::quotation_convert_service::QuotationConvertService;
 use crate::services::quotation_discount_service::QuotationDiscountService;
+use crate::services::quotation_guide_price_service::QuotationGuidePriceService;
 use crate::services::quotation_pricing_service::{PricingContext, QuotationPricingService};
 use crate::services::quotation_service::{QuotationService, ServiceError};
 use crate::utils::error::AppError;
@@ -154,6 +155,18 @@ pub async fn get_quotation(
         .into_model::<QuotationItemResponseDto>()
         .all(&*state.db)
         .await?;
+
+    // 指导价：一次批量算出本单各行应价（与审批门同选行口径），回填每行 guide_price。
+    // 取不到指导价时为 null（前端显示「-」），绝不以 0 冒充。
+    let item_keys: Vec<(i64, i64, Option<i64>)> = items
+        .iter()
+        .map(|i| (i.id, i.product_id, i.color_id))
+        .collect();
+    let guide_price_map =
+        QuotationGuidePriceService::guide_price_map(&*state.db, &model, &item_keys).await?;
+    for item in items.iter_mut() {
+        item.guide_price = guide_price_map.get(&item.id).copied();
+    }
 
     let terms: Vec<QuotationTermResponseDto> = crate::models::sales_quotation_term::Entity::find()
         .filter(crate::models::sales_quotation_term::Column::QuotationId.eq(id))

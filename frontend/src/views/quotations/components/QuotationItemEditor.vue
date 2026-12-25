@@ -41,7 +41,7 @@
             <el-option
               v-for="p in optionsFor(row)"
               :key="p.id"
-              :label="p.product_name"
+              :label="`${p.product_code} - ${p.product_name}`"
               :value="p.id"
             />
           </el-select>
@@ -141,6 +141,17 @@
             style="width: 100%"
             @change="(v: number | undefined) => recalcNet(row, v)"
           />
+        </template>
+      </el-table-column>
+
+      <!-- 指导价只读列：后端详情出参的十进制字符串原样展示（不 Number 化丢精度），
+           取不到指导价显示「-」，绝不以 0 冒充 -->
+      <el-table-column :label="t('quotations.itemEditor.guidePrice')" min-width="120" align="right">
+        <template #default="{ row }">
+          <span v-if="row.guide_price !== null && row.guide_price !== undefined">{{
+            row.guide_price
+          }}</span>
+          <span v-else>-</span>
         </template>
       </el-table-column>
 

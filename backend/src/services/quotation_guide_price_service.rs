@@ -2,8 +2,10 @@
 //!
 //! 业务功能：
 //! - 取报价明细行对应的默认指导销售价（`product_color_price.base_price`，
-//!   默认口径：产品 + 色号 + 币种 + 生效期内 + 启用 + 未绑定特定客户）
+//!   默认口径：产品 + 色号 + 币种 + 生效期内 + 启用 + 已审批 + 未绑定特定客户）
 //! - 判定行单价是否低于指导价：低于 ⇒ 报价必须走审批；不低于（高于或等于）⇒ 不用批
+//! - 批量口径：`guide_price_map` 一次查询算出整单各行指导价，供详情/试价出参透出，
+//!   与单行审批门 `evaluate` 共用同一套选行与折扣规则，杜绝两套口径分叉
 //!
 //! 口径与 `services/quotation_pricing_service.rs` 对齐：指导价先按客户等级选行，
 //! 再扣同口径的客户等级折扣（VIP 95 折），得到该行的「应价」——比较基准必须是
@@ -12,9 +14,12 @@
 //! 取不到指导价（无色号 / 无生效色价）时按「无法证明不低于」处理，需走审批：
 //! 自批腿写入的 approved 是可下发给客户的外部态，不能在没有价格基准时放行。
 
+use std::collections::HashMap;
+
 use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder};
 
+use crate::models::status::approval as price_approval_status;
 use crate::models::{product_color_price, sales_quotation, sales_quotation_item};
 use crate::utils::error::AppError;
 
@@ -156,6 +161,8 @@ impl QuotationGuidePriceService {
     ///
     /// 选行顺序：客户等级匹配行优先，其次无等级限制的通用行；
     /// 仅取未绑定特定客户（customer_id 为空）的记录——客户专属价不是「默认指导价」。
+    /// 候选行过滤口径与写入侧一致：启用（is_active）+ 已审批（approval_status）
+    /// + 报价日期落在生效期内（effective_from ≤ 报价日期 且 effective_to 为空或 ≥ 报价日期）。
     async fn resolve_guide_price<C: ConnectionTrait>(
         conn: &C,
         quotation: &sales_quotation::Model,
@@ -163,21 +170,48 @@ impl QuotationGuidePriceService {
         color_id: i64,
         discount_rate: Decimal,
     ) -> Result<Option<Decimal>, AppError> {
-        let rows = product_color_price::Entity::find()
-            .filter(product_color_price::Column::ProductId.eq(product_id))
-            .filter(product_color_price::Column::ColorId.eq(color_id))
+        let rows = Self::find_candidate_rows(conn, quotation, &[(product_id, color_id)]).await?;
+
+        Ok(Self::select_guide_price(
+            &rows,
+            quotation.customer_level.as_deref(),
+            discount_rate,
+        ))
+    }
+
+    /// 查询一批 (产品, 色号) 对的候选色价行（单次查询，供单行与批量共用同一过滤口径）。
+    async fn find_candidate_rows<C: ConnectionTrait>(
+        conn: &C,
+        quotation: &sales_quotation::Model,
+        pairs: &[(i64, i64)],
+    ) -> Result<Vec<product_color_price::Model>, AppError> {
+        let product_ids: Vec<i64> = pairs.iter().map(|(p, _)| *p).collect();
+        let color_ids: Vec<i64> = pairs.iter().map(|(_, c)| *c).collect();
+        Ok(product_color_price::Entity::find()
+            .filter(product_color_price::Column::ProductId.is_in(product_ids))
+            .filter(product_color_price::Column::ColorId.is_in(color_ids))
             .filter(product_color_price::Column::Currency.eq(&quotation.currency))
             .filter(product_color_price::Column::IsActive.eq(true))
+            .filter(product_color_price::Column::ApprovalStatus.eq(price_approval_status::APPROVED))
             .filter(product_color_price::Column::CustomerId.is_null())
             .filter(product_color_price::Column::EffectiveFrom.lte(quotation.quotation_date))
+            .filter(
+                product_color_price::Column::EffectiveTo
+                    .is_null()
+                    .or(product_color_price::Column::EffectiveTo.gte(quotation.quotation_date)),
+            )
             .all(conn)
-            .await?;
+            .await?)
+    }
 
-        let level = quotation
-            .customer_level
-            .as_deref()
-            .map(str::trim)
-            .filter(|l| !l.is_empty());
+    /// 在候选行里选行并套客户等级折扣（单行审批门与批量透出共用的唯一规则）。
+    /// 客户等级匹配行优先，其次无等级限制的通用行；取不到行返回 None。
+    fn select_guide_price(
+        rows: &[product_color_price::Model],
+        level: Option<&str>,
+        discount_rate: Decimal,
+    ) -> Option<Decimal> {
+        let level = level.map(str::trim).filter(|l| !l.is_empty());
         let selected = level
             .and_then(|l| {
                 rows.iter().find(|row| {
@@ -189,10 +223,74 @@ impl QuotationGuidePriceService {
             })
             .or_else(|| rows.iter().find(|row| row.customer_level.is_none()));
 
-        Ok(selected.map(|row| {
+        selected.map(|row| {
             let base_price = row.base_price;
             (base_price - (base_price * discount_rate).round_dp(2)).round_dp(2)
-        }))
+        })
+    }
+
+    /// 批量计算报价单各明细行的指导价（已扣客户等级折扣的应价）。
+    ///
+    /// 入参为 (明细行 id, 产品 id, 色号 id) 三元组；返回「行 id → 指导价」映射。
+    /// 候选色价行按本单涉及的全部 (产品, 色号) 对一次查出（与单行 `resolve_guide_price`
+    /// 同过滤口径：启用 + 已审批 + 未绑定特定客户 + 报价日期在生效期内），
+    /// 再在内存里按与单行相同的选行与折扣规则逐行计算，杜绝 N+1 逐行查询。
+    ///
+    /// 未选色号的行、以及取不到生效默认色价的行，映射值为 None（前端显示「-」），
+    /// 绝不以 0 冒充指导价。
+    pub async fn guide_price_map<C: ConnectionTrait>(
+        conn: &C,
+        quotation: &sales_quotation::Model,
+        items: &[(i64, i64, Option<i64>)],
+    ) -> Result<HashMap<i64, Option<Decimal>>, AppError> {
+        let discount_rate = Self::customer_level_discount_rate(quotation.customer_level.as_deref());
+        // 先按行 id 全置 None：无色号行没有指导价基准（与审批门同口径），有色号行随后覆写
+        let mut result: HashMap<i64, Option<Decimal>> = items
+            .iter()
+            .map(|(item_id, _, _)| (*item_id, None))
+            .collect();
+
+        // 收集本单涉及且带色号的 (产品, 色号) 对；一对都没有则无需查询
+        let mut pairs: Vec<(i64, i64)> = Vec::new();
+        for (_, product_id, color_id) in items {
+            if let Some(color_id) = color_id {
+                pairs.push((*product_id, *color_id));
+            }
+        }
+        if pairs.is_empty() {
+            return Ok(result);
+        }
+
+        let rows = Self::find_candidate_rows(conn, quotation, &pairs).await?;
+        // 候选行按 (产品, 色号) 分组，供同对多行复用
+        let mut rows_by_pair: HashMap<(i64, i64), Vec<product_color_price::Model>> = HashMap::new();
+        for row in rows {
+            rows_by_pair
+                .entry((row.product_id, row.color_id))
+                .or_default()
+                .push(row);
+        }
+
+        for (product_id, color_id) in &pairs {
+            let rows_for_pair = rows_by_pair
+                .get(&(*product_id, *color_id))
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
+            let Some(guide_price) = Self::select_guide_price(
+                rows_for_pair,
+                quotation.customer_level.as_deref(),
+                discount_rate,
+            ) else {
+                continue;
+            };
+            for (item_id, item_product_id, item_color_id) in items {
+                if *item_product_id == *product_id && *item_color_id == Some(*color_id) {
+                    result.insert(*item_id, Some(guide_price));
+                }
+            }
+        }
+
+        Ok(result)
     }
 
     /// 客户等级折扣率：仅 VIP 有折扣，其余等级无折扣（与定价服务同口径）。

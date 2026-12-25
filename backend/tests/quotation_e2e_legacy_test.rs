@@ -75,6 +75,7 @@ fn test_response_dto_serializable() {
         unit: "米".to_string(),
         quantity: dec("100"),
         unit_price: dec("50.00"),
+        guide_price: None,
         unit_price_with_tax: dec("56.50"),
         amount: dec("5000.00"),
         amount_with_tax: dec("5650.00"),

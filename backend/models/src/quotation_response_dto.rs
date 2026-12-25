@@ -131,6 +131,12 @@ pub struct QuotationItemResponseDto {
     pub unit: String,
     pub quantity: Decimal,
     pub unit_price: Decimal,
+    /// 指导价（默认色价扣客户等级折扣后的应价）。由报价组装侧用
+    /// `QuotationGuidePriceService` 批量算出后回填，不是查询列，故标
+    /// `#[sea_orm(skip)]`（查询时取默认值 None，组装处覆写）。
+    /// 取不到指导价时为 null（前端显示「-」），绝不以 0 冒充。
+    #[sea_orm(skip)]
+    pub guide_price: Option<Decimal>,
     pub unit_price_with_tax: Decimal,
     pub amount: Decimal,
     pub amount_with_tax: Decimal,
@@ -159,6 +165,8 @@ impl From<sales_quotation_item::Model> for QuotationItemResponseDto {
             unit: m.unit,
             quantity: m.quantity,
             unit_price: m.unit_price,
+            // 指导价不是实体列，由组装处（报价详情 handler）按批口径回填
+            guide_price: None,
             unit_price_with_tax: m.unit_price_with_tax,
             amount: m.amount,
             amount_with_tax: m.amount_with_tax,
