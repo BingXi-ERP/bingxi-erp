@@ -1,4 +1,4 @@
-# layers=8 endpoints=1854
+# layers=8 endpoints=1856
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -555,6 +555,7 @@ GET	/api/v1/erp/fixed-assets/depreciation-policy-changes/*	fixed_asset_handler::
 GET	/api/v1/erp/fixed-assets/disposals	fixed_asset_handler::list_disposals	finance
 GET	/api/v1/erp/fixed-assets/export	fixed_asset_handler::export_assets	finance
 GET	/api/v1/erp/fixed-assets/impairment-tests/*	fixed_asset_handler::get_impairment_tests	finance
+GET	/api/v1/erp/fixed-assets/summary	fixed_asset_handler::get_asset_summary	finance
 GET	/api/v1/erp/forecast-sales	ai_analysis_handler::forecast_sales	analytics
 GET	/api/v1/erp/fund-management/accounts	fund_management_handler::list_accounts	finance
 GET	/api/v1/erp/fund-management/accounts/*	fund_management_handler::get_account	finance
@@ -954,6 +955,7 @@ GET	/api/v1/erp/scheduling/results/*/print	print_handler::scheduling_result_prin
 GET	/api/v1/erp/scheduling/tasks	scheduling_handler::list_scheduled_orders	mod
 GET	/api/v1/erp/search/customers	search_api::search_customers	mod
 GET	/api/v1/erp/search/doc-types	search_api::list_doc_types	mod
+GET	/api/v1/erp/search/production-orders	search_api::search_production_orders	mod
 GET	/api/v1/erp/search/products	search_api::search_products	mod
 GET	/api/v1/erp/search/sales-orders	search_api::search_sales_orders	mod
 GET	/api/v1/erp/slow-queries	slow_query_handler::list_slow_queries	system

@@ -9,6 +9,7 @@
  * （queryForm/orderForm），未用 reactive({...}) 包装，避免 ref 自动解包后无法回写
  */
 import { ref, reactive } from 'vue';
+import { useRoute } from 'vue-router';
 import { useTableApi } from '@/composables/useTableApi';
 import type { ProductionOrder } from '@/api/production';
 
@@ -47,6 +48,18 @@ export function usePrd() {
     order_no: '',
     status: '',
   });
+
+  // Consume the order_no query param used by global-search navigation; the page's
+  // onMounted refresh then loads exactly that production order.
+  const route = useRoute();
+  const routeOrderNo = Array.isArray(route.query.order_no)
+    ? route.query.order_no[0]
+    : route.query.order_no;
+  if (typeof routeOrderNo === 'string' && routeOrderNo.trim()) {
+    queryForm.order_no = routeOrderNo;
+    setQueryParam('order_no', routeOrderNo);
+    page.value = 1;
+  }
 
   // 订单表单
   // 计划起止日期留空时必须为 undefined（不是 ''）：后端 CreateProductionOrderPayload 的
