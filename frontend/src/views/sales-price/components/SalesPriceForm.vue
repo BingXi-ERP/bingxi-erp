@@ -27,7 +27,12 @@
               :placeholder="t('salesPrice.form.placeholderProduct')"
               filterable
             >
-              <el-option v-for="p in products" :key="p.id" :label="p.product_name" :value="p.id" />
+              <el-option
+                v-for="p in products"
+                :key="p.id"
+                :label="`${p.product_code} - ${p.product_name}`"
+                :value="p.id"
+              />
             </el-select>
           </el-form-item>
         </el-col>

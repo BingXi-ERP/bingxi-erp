@@ -199,8 +199,8 @@ async fn concurrent_start_process_reuses_single_instance_and_task() {
         .expect("PostgreSQL 当前后端 PID 必须返回一行")
         .try_get_by_index(0)
         .expect("BPM 取号阻塞事务 PID 解码失败");
-    let today = Utc::now().format("%Y%m%d").to_string();
-    let tomorrow = (Utc::now() + ChronoDuration::days(1))
+    let today = chrono::Local::now().format("%Y%m%d").to_string();
+    let tomorrow = (chrono::Local::now() + ChronoDuration::days(1))
         .format("%Y%m%d")
         .to_string();
     for date in [&today, &tomorrow] {

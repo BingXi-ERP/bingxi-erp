@@ -35,7 +35,7 @@
           <el-option
             v-for="p in productOptions"
             :key="p.id"
-            :label="p.product_name"
+            :label="`${p.product_code} - ${p.product_name}`"
             :value="p.id"
           />
         </el-select>

@@ -247,7 +247,7 @@ async fn concurrent_cancel_cannot_leave_orphan_bpm_instance() {
         .expect("PostgreSQL 当前后端 PID 必须返回一行")
         .try_get_by_index(0)
         .expect("BPM 取号阻塞事务 PID 解码失败");
-    let lock_started_at = Utc::now();
+    let lock_started_at = chrono::Local::now();
     let today = lock_started_at.format("%Y%m%d").to_string();
     let tomorrow = (lock_started_at + ChronoDuration::days(1))
         .format("%Y%m%d")

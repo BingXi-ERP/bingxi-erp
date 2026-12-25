@@ -294,7 +294,7 @@ async fn configured_rule_never_fills_gap_below_historical_max() {
     let rule_key = format!("NRG{nonce}");
     let (mut rule, _) = seed_rule(db.as_ref(), &rule_key).await;
     rule = update_rule(&service, rule.id, rule.version, &rule_key, 4, "day").await;
-    let today = Utc::now().format("%Y%m%d").to_string();
+    let today = chrono::Local::now().format("%Y%m%d").to_string();
     let historical_code = format!("{rule_key}{today}0009");
     let now = Utc::now();
     customer::ActiveModel {

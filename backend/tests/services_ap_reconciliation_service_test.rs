@@ -559,7 +559,7 @@ fn test_zddzjg_sbztzfc() {
 fn test_dzdhgs_recqz() {
     // 复现宏定义的前缀常量
     let prefix = "REC";
-    let today = Utc::now();
+    let today = chrono::Local::now();
     let date_part = today.format("%Y%m%d").to_string();
     // 模拟序号部分（实际由宏内 SQL MAX+1 决定）
     let seq_part = "001";

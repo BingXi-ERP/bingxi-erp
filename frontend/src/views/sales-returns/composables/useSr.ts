@@ -209,10 +209,11 @@ export function useSr() {
     }
   };
 
-  // 加载产品下拉
+  // 加载产品下拉：显式拉大页（后端默认 page_size=10，按 code 升序分页会把新编码
+  // 产品挡在首页之外，下拉按编码/名称过滤恒「无数据」）
   const loadProducts = async () => {
     try {
-      const res = await getProductList();
+      const res = await getProductList({ page: 1, page_size: 1000 });
       productList.value = (res.data?.items || []) as unknown as ProductOption[];
     } catch (error: unknown) {
       logAuxLoadFailure('加载产品列表失败', error);
