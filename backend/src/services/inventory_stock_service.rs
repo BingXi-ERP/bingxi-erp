@@ -299,6 +299,7 @@ impl InventoryStockService {
             stock_status,
             quality_status,
             created_by,
+            piece_no,
         } = args;
         // P2 5-23 修复：service 层校验仓库/产品存在性，外键完整性不再仅依赖数据库
         use crate::models::{product, warehouse};
@@ -643,6 +644,7 @@ impl InventoryStockService {
             shelf_no,
             layer_no,
             created_by,
+            piece_no,
         } = args;
 
         // P2 5-23 修复：service 层校验仓库/产品存在性，外键完整性不再仅依赖数据库

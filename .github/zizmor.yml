@@ -29,7 +29,7 @@ rules:
     #   Low 置信报 high；该审计对本工作流的定位锚点是 on: 那一行。
     # 不选 lookup-only 与删步的理由：二者都会让基准数据每轮从零重建，回归监控随即失去意义。
     ignore:
-      - ci-cd.yml:35
+      - ci-cd.yml:36
       # 位点：android.yml 的 on: 段（该审计把"运行期产出并上传 artifact 的工作流"
       # 整体按 on: 行锚定，不评估具体触发面）。
       # 为什么不构成投毒面：本工作流没有 pull_request_target、没有 workflow_run，

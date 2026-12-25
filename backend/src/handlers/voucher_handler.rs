@@ -6,6 +6,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use sea_orm::{ColumnTrait, EntityTrait};
 use serde::Deserialize;
 use tracing::{info, warn};
 
@@ -186,7 +187,7 @@ pub async fn list_vouchers(
     Query(params): Query<VoucherQuery>,
     State(state): State<AppState>,
     auth: AuthContext,
-) -> Result<Json<ApiResponse<Vec<voucher::Model>>>, AppError> {
+) -> Result<Json<ApiResponse<Vec<serde_json::Value>>>, AppError> {
     info!("用户 {} 查询凭证列表", auth.username);
 
     let service = VoucherService::new(state.db.clone());

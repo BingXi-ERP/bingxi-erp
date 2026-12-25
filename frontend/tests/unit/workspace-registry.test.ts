@@ -72,7 +72,7 @@ describe('业务工作台注册表', () => {
     );
     expect(missing).toEqual([]);
     const tabModules = TRAVERSAL_MODULES.filter(module => module.route.includes('?workspace_tab='));
-    expect(tabModules).toHaveLength(121);
+    expect(tabModules).toHaveLength(122);
     expect(new Set(tabModules.map(module => module.id)).size).toBe(tabModules.length);
   });
 
