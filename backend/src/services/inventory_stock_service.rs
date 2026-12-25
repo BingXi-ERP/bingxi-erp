@@ -167,7 +167,7 @@ pub struct CreateStockArgs {
     pub stock_status: String,
     /// 质量状态
     pub quality_status: String,
-    /// 操作人 ID（库存财务桥接凭证归属；手工建库必须传入）
+    /// 操作人 ID（库存财务桥接凭证归属；手工建库必须传入，缺失会导致凭证生成失败并遗留待重放事件）。
     pub created_by: Option<i32>,
 }
 
@@ -201,6 +201,8 @@ pub struct CreateStockFabricArgs {
     pub shelf_no: Option<String>,
     /// 层号（可选）
     pub layer_no: Option<String>,
+    /// 操作人 ID（库存财务桥接凭证归属；直建面料库存必须传入）
+    pub created_by: Option<i32>,
     /// 操作人 ID（库存财务桥接凭证归属；直建面料库存必须传入）
     pub created_by: Option<i32>,
 }
