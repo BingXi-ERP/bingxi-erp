@@ -106,7 +106,7 @@ const GRANTS: &[(&str, &[(&str, &str)])] = &[
 fn grant_rows_sql() -> String {
     let mut rows = String::new();
     for (role, pairs) in GRANTS {
-        for (resource, action) in pairs {
+        for (resource, action) in pairs.iter() {
             if !rows.is_empty() {
                 rows.push_str(",\n                ");
             }
