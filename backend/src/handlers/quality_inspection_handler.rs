@@ -174,10 +174,8 @@ pub async fn list_records(
     Query(params): Query<RecordQuery>,
     State(state): State<AppState>,
     auth: AuthContext,
-) -> Result<
-    Json<ApiResponse<crate::utils::response::PaginatedResponse<quality_inspection_record::Model>>>,
-    AppError,
-> {
+) -> Result<Json<ApiResponse<crate::utils::response::PaginatedResponse<serde_json::Value>>>, AppError>
+{
     info!("用户 {} 正在查询质量检验记录列表", auth.user_id);
 
     let page = params.page.unwrap_or(1).clamp(1, 1000) as u64;
@@ -220,12 +218,12 @@ pub async fn get_record(
     State(state): State<AppState>,
     Path(id): Path<i32>,
     auth: AuthContext,
-) -> Result<Json<ApiResponse<quality_inspection_record::Model>>, AppError> {
+) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     info!("用户 {} 正在查询质量检验记录，ID: {}", auth.user_id, id);
 
     let service = QualityInspectionService::new(state.db.clone());
-    let record = service.get_record_by_id(id).await?;
-    info!("质量检验记录查询成功，ID：{}", record.id);
+    let record = service.get_record_detail(id).await?;
+    info!("质量检验记录查询成功，ID：{}", id);
 
     Ok(Json(ApiResponse::success(record)))
 }
@@ -259,9 +257,6 @@ pub struct UpdateInspectionRecordRequest {
     /// 检验日期：DB NOT NULL（m0005:166）——显式 null 被拒绝
     #[serde(default, deserialize_with = "double_option")]
     pub inspection_date: Option<Option<chrono::NaiveDate>>,
-    /// 检验员 ID：DB 可空 INTEGER（m0005:167）——显式 null 清空
-    #[serde(default, deserialize_with = "double_option")]
-    pub inspector_id: Option<Option<i32>>,
     /// 送检总数：实体 Model 非 Option Decimal（system/mod.rs 补列）——显式 null 被拒绝
     #[serde(default, deserialize_with = "double_option")]
     pub total_qty: Option<Option<rust_decimal::Decimal>>,
@@ -375,9 +370,6 @@ pub async fn update_record(
     // DB 可空列：Some(None)=Set(None) 清空、Some(Some(v))=Set(Some(v)) 覆盖、None=不 Set
     if let Some(v) = req.batch_no {
         active.batch_no = Set(v);
-    }
-    if let Some(v) = req.inspector_id {
-        active.inspector_id = Set(v);
     }
     if let Some(v) = req.qualified_qty {
         active.qualified_qty = Set(v);
@@ -764,11 +756,8 @@ pub async fn export_records(
     let (records, _total) = service.get_records_list(query_params).await?;
     let row_count = records.len();
 
-    // 序列化为 JSON 以统一字段处理
-    let records_json: Vec<serde_json::Value> = records
-        .into_iter()
-        .map(|r| serde_json::to_value(r).map_err(AppError::from))
-        .collect::<Result<Vec<_>, _>>()?;
+    // service 层已把实体行富化为 JSON（含 inspector_name），导出沿用同一出参。
+    let records_json = records;
 
     let table = build_records_table(records_json)?;
     let filename = format!(

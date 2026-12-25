@@ -5,6 +5,7 @@ use crate::models::status::purchase_inventory::{
     inventory_stock_grade, inventory_stock_quality_status, purchase_receipt_inspection,
 };
 use crate::models::unqualified_product;
+use crate::models::user;
 //  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::models::status::price_approval;
@@ -20,6 +21,7 @@ use sea_orm::{
     Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::info;
 
@@ -190,7 +192,6 @@ pub struct CreateInspectionRecordRequest {
     pub supplier_id: Option<i32>,
     pub customer_id: Option<i32>,
     pub inspection_date: NaiveDate,
-    pub inspector_id: Option<i32>,
     pub total_qty: Decimal,
     pub inspected_qty: Decimal,
     pub qualified_qty: Option<Decimal>,
@@ -321,10 +322,18 @@ impl QualityInspectionService {
         Ok(record)
     }
 
+    /// 质检记录详情出参：实体全字段 + `inspector_name`（登录用户姓名由写入方落库，
+    /// 读取时一次批量查 users 富化，禁止前端再拉用户主数据逐行映射）。
+    pub async fn get_record_detail(&self, id: i32) -> Result<serde_json::Value, AppError> {
+        let record = self.get_record_by_id(id).await?;
+        let mut enriched = Self::enrich_records_inspector_names(&*self.db, vec![record]).await?;
+        Ok(enriched.pop().expect("单条记录富化后必有出参"))
+    }
+
     pub async fn get_records_list(
         &self,
         params: RecordListParams,
-    ) -> Result<(Vec<quality_inspection_record::Model>, u64), AppError> {
+    ) -> Result<(Vec<serde_json::Value>, u64), AppError> {
         let mut query = quality_inspection_record::Entity::find();
 
         if let Some(inspection_type) = &params.inspection_type {
@@ -353,14 +362,63 @@ impl QualityInspectionService {
 
         let total = query.clone().count(&*self.db).await?;
 
-        let records = query
+        let records: Vec<quality_inspection_record::Model> = query
             .order_by(quality_inspection_record::Column::Id, Order::Desc)
             .offset((params.page.clamp(1, 1000).saturating_sub(1) * params.page_size) as u64)
             .limit(params.page_size as u64)
             .all(&*self.db)
             .await?;
 
+        let records = Self::enrich_records_inspector_names(&*self.db, records).await?;
         Ok((records, total))
+    }
+
+    /// 一次批量查询 users，把记录行附加 `inspector_name`（real_name 非空优先，
+    /// 否则 username）。出参保留实体全部键，仅新增该键，键值为 null 表示未指派。
+    async fn enrich_records_inspector_names(
+        db: &sea_orm::DatabaseConnection,
+        records: Vec<quality_inspection_record::Model>,
+    ) -> Result<Vec<serde_json::Value>, AppError> {
+        let ids = records
+            .iter()
+            .filter_map(|record| record.inspector_id)
+            .collect::<Vec<i32>>();
+        let name_map = Self::inspector_name_map(db, &ids).await?;
+
+        let enriched = records
+            .into_iter()
+            .map(|record| {
+                let inspector_id = record.inspector_id;
+                let mut value = serde_json::to_value(record).map_err(AppError::from)?;
+                if let Some(object) = value.as_object_mut() {
+                    let inspector_name = inspector_id.and_then(|id| name_map.get(&id).cloned());
+                    object.insert(
+                        "inspector_name".to_string(),
+                        inspector_name
+                            .map(serde_json::Value::String)
+                            .unwrap_or(serde_json::Value::Null),
+                    );
+                }
+                Ok(value)
+            })
+            .collect::<Result<Vec<_>, AppError>>()?;
+        Ok(enriched)
+    }
+
+    async fn inspector_name_map(
+        db: &sea_orm::DatabaseConnection,
+        ids: &[i32],
+    ) -> Result<HashMap<i32, String>, AppError> {
+        if ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        Ok(user::Entity::find()
+            .filter(user::Column::Id.is_in(ids.to_vec()))
+            .all(db)
+            .await?
+            .into_iter()
+            .map(|user| (user.id, user.real_name.or(Some(user.username))))
+            .collect())
     }
 
     pub async fn create_record(
@@ -402,7 +460,7 @@ impl QualityInspectionService {
             None => req,
         };
 
-        let active_model = Self::build_inspection_record_active_model(req, grade);
+        let active_model = Self::build_inspection_record_active_model(req, grade, user_id);
         let result = active_model.insert(txn).await?;
         info!("质量检验记录创建成功：{}", result.inspection_no);
 
@@ -459,10 +517,12 @@ impl QualityInspectionService {
         determined
     }
 
-    /// 构建质检记录 ActiveModel（消费 req 字段，grade 由外部解析传入）
+    /// 构建质检记录 ActiveModel（消费 req 字段，grade 由外部解析传入）。
+    /// 检验员由触发本次质检的会话用户自动填入，请求体不承载 inspector_id。
     fn build_inspection_record_active_model(
         req: CreateInspectionRecordRequest,
         grade: String,
+        user_id: i32,
     ) -> quality_inspection_record::ActiveModel {
         quality_inspection_record::ActiveModel {
             inspection_no: Set(req.inspection_no),
@@ -474,7 +534,7 @@ impl QualityInspectionService {
             supplier_id: Set(req.supplier_id),
             customer_id: Set(req.customer_id),
             inspection_date: Set(req.inspection_date),
-            inspector_id: Set(req.inspector_id),
+            inspector_id: Set(Some(user_id)),
             total_qty: Set(req.total_qty),
             inspected_qty: Set(req.inspected_qty),
             qualified_qty: Set(req.qualified_qty),
@@ -528,6 +588,8 @@ impl QualityInspectionService {
             Some(r) => {
                 let mut receipt_active: crate::models::purchase_receipt::ActiveModel = r.into();
                 receipt_active.inspection_status = Set(receipt_status.to_string());
+                // 质检人由触发本次质检的会话用户自动落库，建单人不得被写成质检人。
+                receipt_active.inspector_id = Set(Some(user_id));
                 // P1 1-1 修复：原 Some(0) 占位符改为真实操作人 user_id
                 crate::services::audit_log_service::AuditLogService::update_with_audit(
                     txn,

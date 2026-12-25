@@ -59,6 +59,10 @@ pub struct PurchaseReceiptDto {
     pub purchase_order_no: Option<String>,
     /// 创建人姓名：created_by -> users.real_name（LEFT JOIN）
     pub created_by_name: Option<String>,
+    /// 收货人姓名：receiver_id -> users.real_name（批量富化）
+    pub receiver_name: Option<String>,
+    /// 质检人姓名：inspector_id -> users.real_name（批量富化；未质检时为 null）
+    pub inspector_name: Option<String>,
 }
 
 /// 创建采购入库单请求
@@ -78,9 +82,6 @@ pub struct CreatePurchaseReceiptRequest {
 
     /// 部门 ID
     pub department_id: Option<i32>,
-
-    /// 质检员 ID
-    pub inspector_id: Option<i32>,
 
     /// 备注
     pub notes: Option<String>,
@@ -126,9 +127,6 @@ pub struct UpdatePurchaseReceiptRequest {
     /// DB 可空列 department_id（m0009 DDL）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     pub department_id: Option<Option<i32>>,
-    /// DB 可空列 inspector_id（m0009 DDL）——显式 null 清空
-    #[serde(default, deserialize_with = "double_option")]
-    pub inspector_id: Option<Option<i32>>,
     /// DB 可空列 notes TEXT（m0009 DDL）——显式 null 清空
     #[serde(default, deserialize_with = "double_option")]
     pub notes: Option<Option<String>>,

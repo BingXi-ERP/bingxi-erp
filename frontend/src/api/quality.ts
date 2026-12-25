@@ -92,9 +92,18 @@ export interface QualityRecord {
 }
 
 /**
+ * 质检记录列表/详情富化出参：实体字段 + 后端批量富化的 inspector_name。
+ * 后端 handler 在实体序列化后附加该键，未指派为 null。
+ */
+export interface QualityRecordView extends QualityRecord {
+  inspector_name: string | null;
+}
+
+/**
  * 新建质检记录请求体：后端 CreateInspectionRecordRequest 里非 Option 的字段都必须提交
  * （inspection_no / inspection_type / product_id / inspection_date / total_qty /
  * inspected_qty / inspection_result），少一个即被反序列化拒绝。
+ * inspector_id 不属请求契约：检验员由后端取会话用户自动落库，前端不得上送。
  */
 export interface CreateQualityRecordPayload {
   inspection_no: string;
@@ -105,7 +114,6 @@ export interface CreateQualityRecordPayload {
   inspected_qty: string | number;
   inspection_result: string;
   batch_no?: string;
-  inspector_id?: number;
   supplier_id?: number;
   customer_id?: number;
   remark?: string;
@@ -116,16 +124,16 @@ export interface CreateQualityRecordPayload {
 
 // 质检记录更新载荷 —— 对齐后端 UpdateInspectionRecordRequest（handlers/quality_inspection_handler.rs，
 // 三态语义 RFC 7386）：键缺席=保持原值、显式 null=清空为 NULL（仅下列可空列）、有值=覆盖。
-// 可空列依据 m0005/system 域 DDL（batch_no m0005:162、inspector_id :167、qualified_qty :169、
+// 可空列依据 m0005/system 域 DDL（batch_no m0005:162、qualified_qty :169、
 // unqualified_qty :170 及 system/mod.rs 补列 color_no/defect_type/dye_lot_no/grade/
 // qualification_rate/remark）。
+// inspector_id 不在更新契约内：检验员由创建时会话用户写入，更新不得改判。
 // NOT NULL/模型非 Option 列（inspection_type/inspection_date/total_qty/inspected_qty/
 // inspection_result）不声明 null——显式 null 会被后端 business_displayable 拒绝。
 export interface UpdateQualityRecordPayload {
   inspection_type?: string;
   batch_no?: string | null;
   inspection_date?: string;
-  inspector_id?: number | null;
   total_qty?: string | number;
   inspected_qty?: string | number;
   qualified_qty?: string | number | null;

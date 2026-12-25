@@ -463,13 +463,11 @@ impl PurchaseReceiptService {
         if let Some(receipt_date) = req.receipt_date.flatten() {
             receipt_active.receipt_date = Set(receipt_date);
         }
-        // department_id/inspector_id/notes/attachment_urls 为 DB 可空列：
-        // Some(inner)=Set(inner)，显式 null 直落 NULL
+        // department_id/notes/attachment_urls 为 DB 可空列：
+        // Some(inner)=Set(inner)，显式 null 直落 NULL。
+        // inspector_id 不在此更新：建单时未质检保持 NULL，完成质检时由质检回写链写入。
         if let Some(department_id) = req.department_id {
             receipt_active.department_id = Set(department_id);
-        }
-        if let Some(inspector_id) = req.inspector_id {
-            receipt_active.inspector_id = Set(inspector_id);
         }
         if let Some(notes) = req.notes {
             receipt_active.notes = Set(notes);

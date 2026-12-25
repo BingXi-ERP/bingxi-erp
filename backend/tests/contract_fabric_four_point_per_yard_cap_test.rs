@@ -65,8 +65,6 @@ async fn four_point_inspecting(db: &DatabaseConnection) -> fabric_inspection_rec
                 product_name: None,
                 color_no: None,
                 inspection_date: NaiveDate::from_ymd_opt(2026, 10, 20).unwrap(),
-                inspector_id: None,
-                inspector_name: None,
                 machine_no: None,
                 scoring_system: Some(fabric_scoring::FOUR_POINT.to_string()),
                 fabric_width_inches: Some(dec("44")),
