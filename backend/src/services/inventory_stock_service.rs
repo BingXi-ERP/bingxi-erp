@@ -167,6 +167,8 @@ pub struct CreateStockArgs {
     pub stock_status: String,
     /// 质量状态
     pub quality_status: String,
+    /// 操作人 ID（库存财务桥接凭证归属；手工建库必须传入）
+    pub created_by: Option<i32>,
 }
 
 /// 创建面料库存参数对象
@@ -290,6 +292,7 @@ impl InventoryStockService {
             width,
             stock_status,
             quality_status,
+            created_by,
         } = args;
         // P2 5-23 修复：service 层校验仓库/产品存在性，外键完整性不再仅依赖数据库
         use crate::models::{product, warehouse};
@@ -348,8 +351,8 @@ impl InventoryStockService {
 
         // 手工建库是库存的初始入账，须与采购入库/生产完工同口径发库存流水事件，
         // 由库存财务桥接生成「借：库存商品 1405 / 贷：待处理财产损溢 1901」凭证；
-        // 此前不发事件导致新建库存无凭证、财务账缺存货借方。
         // 建库量必 > 0（resolve_quantity_kg/校验保证），走盘盈凭证分支（quantity_meters > 0）。
+        // created_by 必须透传操作人：桥接凭证强校验创建人，缺失会导致凭证生成失败并遗留待重放事件。
         EVENT_BUS.publish(BusinessEvent::InventoryTransactionCreated {
             transaction_id: stock.id,
             transaction_type: "MANUAL_STOCK_IN".to_string(),
@@ -362,7 +365,7 @@ impl InventoryStockService {
             source_bill_id: None,
             batch_no,
             color_no,
-            created_by: None,
+            created_by: args.created_by,
         });
 
         Ok(stock)
