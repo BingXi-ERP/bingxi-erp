@@ -22,6 +22,10 @@ inputs:
     description: '每个并行编译单元的内存峰值估值(GB)。普通 dev 编译 5；thin LTO 链接阶段峰值远高于 dev，用 7'
     required: false
     default: '5'
+  cache-scope:
+    description: '目标缓存命名空间：不同编译形态（clippy/test/dev-bin/release/bench）的 job 必须各用不同 scope，避免同 key 竞态导致先保存的小 target 占坑、其余 job 每轮全量重编'
+    required: false
+    default: ''
   max_jobs:
     description: '并行度硬上限。thin LTO release 构建实测 4 路同时链接会导致换页 thrashing + runner 失联（22min→54min 失败），限 2 或 3 路；dev 编译留空用探测值'
     required: false
@@ -57,9 +61,9 @@ runs:
           ~/.cargo/registry
           ~/.cargo/git
           backend/target
-        key: cargo-${{ env.RUST_VERSION }}-${{ hashFiles('backend/Cargo.lock') }}
+        key: cargo-${{ env.RUST_VERSION }}${{ inputs.cache-scope != '' && format('-{0}', inputs.cache-scope) || '' }}-${{ hashFiles('backend/Cargo.lock') }}
         restore-keys: |
-          cargo-${{ env.RUST_VERSION }}-
+          cargo-${{ env.RUST_VERSION }}${{ inputs.cache-scope != '' && format('-{0}', inputs.cache-scope) || '' }}-
 
     - name: 安装 sccache（编译缓存，加速重复编译）
       if: inputs.sccache == 'true'
