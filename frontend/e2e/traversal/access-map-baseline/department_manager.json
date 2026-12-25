@@ -1,5 +1,9 @@
 {
   "role": "department_manager",
-  "reachableRoutes": ["/dashboard", "/notification"],
+  "reachableRoutes": [
+    "/dashboard",
+    "/notification",
+    "/system/profile"
+  ],
   "provenance": "ci-mirrored"
 }

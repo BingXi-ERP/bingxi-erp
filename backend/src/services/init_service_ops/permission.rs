@@ -691,6 +691,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // update（模板维护/改条款正文）归 system_admin，本岗不持改权。
                     ("contract-templates", "read"),
                     ("contract-templates", "approve"),
+                    ("stock", "read"),
+                    ("quality-inspections", "read"),
+                    ("logistics", "read"),
                 ],
             ),
             (
@@ -762,6 +765,11 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("crm-leads", "delete"),
                     ("crm-leads", "read"),
                     ("crm-leads", "update"),
+                    ("products", "read"),
+                    ("stock", "read"),
+                    ("quality-inspections", "read"),
+                    ("logistics", "read"),
+                    ("sales-analysis", "read"),
                 ],
             ),
             // 销售总监：大客户转单二级审批的终审腿（POST /crm/transfer-approvals/{id}/
@@ -890,6 +898,17 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("supplier-qualifications", "read"),
                     ("suppliers", "create"),
                     ("suppliers", "update"),
+                    ("warehouses", "read"),
+                    ("stock", "read"),
+                    ("ap-invoices", "read"),
+                    ("ap-payments", "read"),
+                    ("ap-verifications", "read"),
+                    ("ap-reconciliations", "read"),
+                    ("ap-aging", "read"),
+                    ("ap-daily", "read"),
+                    ("ap-monthly", "read"),
+                    ("ap-statistics", "read"),
+                    ("bpm-tasks", "read"),
                 ],
             ),
         ]
@@ -998,6 +1017,8 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("greige-fabrics", "read"),
                     ("greige-fabrics", "create"),
                     ("suppliers", "read"),
+                    ("logistics", "read"),
+                    ("quality-inspections", "read"),
                 ],
             ),
         ]
@@ -1009,7 +1030,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
             (
                 "production_manager",
                 &[
-                    ("production-orders", "*"),
                     ("dye-batches", "*"),
                     // 建审分离：dye-recipes/dye-batch-reworks/production-recipes 的建改删
                     // 执行归染色主管 dyeing_master（已持对应通配），生产经理只审批 + 只读。
@@ -1063,7 +1083,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     // greige-fabrics:* 随角色合并带入，按最小授权口径不保留通配）。
                     ("inventory", "read"),
                     ("outsourcing-vouchers", "read"),
-                    ("production-orders", "read"),
                     // 产品主数据建档维护：原由部门经理的 products:* 覆盖，经理收窄为
                     // 只读监督后落到本岗（生产建档岗，坯布/产品档案同源维护）。
                     ("products", "read"),
@@ -1072,6 +1091,12 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("purchase-orders", "read"),
                     ("purchase-receipts", "read"),
                     ("stock", "read"),
+                    ("production-orders", "read"),
+                    ("production-orders", "create"),
+                    ("production-orders", "update"),
+                    ("production-orders", "delete"),
+                    ("production-orders", "submit"),
+                    ("quality-inspections", "read"),
                 ],
             ),
             (
@@ -1181,6 +1206,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("fabric-inspections", "*"),
                     ("products", "read"),
                     ("quality-standards", "read"),
+                    ("production-orders", "read"),
+                    ("stock", "read"),
+                    ("bpm-tasks", "read"),
                 ],
             ),
         ]
@@ -1273,6 +1301,19 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("customer-credits", "update"),
                     ("customer-credits", "delete"),
                     ("customer-credits", "release"),
+                    ("ar-invoices", "read"),
+                    ("ar-payments", "read"),
+                    ("ar-verifications", "read"),
+                    ("ar-collections", "read"),
+                    ("ar-aging", "read"),
+                    ("ar-daily", "read"),
+                    ("ar-monthly", "read"),
+                    ("ar-statistics", "read"),
+                    ("customers", "read"),
+                    ("suppliers", "read"),
+                    ("orders", "read"),
+                    ("purchase-orders", "read"),
+                    ("stock", "read"),
                 ],
             ),
             (
@@ -1451,6 +1492,10 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("logistics", "read"),
                     ("logistics", "update"),
                     ("ship-orders", "read"),
+                    ("stock", "read"),
+                    ("warehouses", "read"),
+                    ("orders", "read"),
+                    ("bpm-tasks", "read"),
                 ],
             ),
             (

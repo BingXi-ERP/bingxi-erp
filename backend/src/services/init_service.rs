@@ -100,6 +100,9 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "purchase-returns",
     "purchase-contracts",
     "purchase-prices",
+    // 采购来料质检单（/purchase/inspections 挂载在 purchase 模块下，URL 段 inspections 经
+    // RESOURCE_NAME_MAP 消歧为本名）：此前未登记则其运行时键不可授，非超管恒 403。
+    "purchase-inspections",
     "suppliers",
     "supplier-evaluations",
     "supplier-blacklists",

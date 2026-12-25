@@ -1,20 +1,13 @@
 {
   "role": "auditor",
   "reachableRoutes": [
-    "/ar",
     "/business-trace",
-    "/color-cards/list",
     "/contract-templates",
     "/dashboard",
-    "/finance",
     "/finance-report",
-    "/fixed-assets",
     "/notification",
     "/omni-audit",
     "/print-templates",
-    "/purchase",
-    "/sales-analysis",
-    "/voucher",
-    "/wage"
+    "/system/profile"
   ]
 }

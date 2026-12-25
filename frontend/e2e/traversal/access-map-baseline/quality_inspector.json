@@ -1,15 +1,16 @@
 {
   "role": "quality_inspector",
   "reachableRoutes": [
+    "/bpm",
     "/business-trace",
-    "/color-cards/list",
     "/dashboard",
     "/dye-batch",
+    "/inventory",
     "/notification",
     "/product",
-    "/purchase",
+    "/production",
     "/quality",
-    "/sales-analysis",
-    "/wage"
+    "/system/profile",
+    "/workflow"
   ]
 }

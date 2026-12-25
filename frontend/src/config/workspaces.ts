@@ -218,32 +218,52 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       () => import('@/views/sales-contract/index.vue'),
       'sales-contracts:read'
     ),
-    tab('custom', 'customOrders', () => import('@/views/custom-orders/list.vue'), 'inventory:read'),
+    tab(
+      'custom',
+      'customOrders',
+      () => import('@/views/custom-orders/list.vue'),
+      'custom-orders:read'
+    ),
   ]),
   '/color-cards/list': workspace('/color-cards/list', 'colorCardsList', [
-    tab('cards', 'colorCardsList', () => import('@/views/color-cards/list.vue'), 'inventory:read'),
+    tab(
+      'cards',
+      'colorCardsList',
+      () => import('@/views/color-cards/list.vue'),
+      'color-cards:read'
+    ),
     tab(
       'issues',
       'colorCardsIssue',
       () => import('@/views/color-cards/issues.vue'),
-      'color_card_issue:read'
+      'color-cards:read'
     ),
     tab(
       'color-prices',
       'colorPricesList',
       () => import('@/views/color-prices/list.vue'),
-      'inventory:read'
+      'color-prices:read'
     ),
     tab(
       'batch-adjust',
       'colorPricesBatchAdjust',
       () => import('@/views/color-prices/batch-adjust.vue'),
-      'inventory:read'
+      'color-prices:read'
     ),
-    tab('sales-price', 'salesPrice', () => import('@/views/sales-price/index.vue'), 'sales:read'),
+    tab(
+      'sales-price',
+      'salesPrice',
+      () => import('@/views/sales-price/index.vue'),
+      'sales-prices:read'
+    ),
   ]),
   '/sales-analysis': workspace('/sales-analysis', 'salesAnalysis', [
-    tab('main', 'salesAnalysis', () => import('@/views/sales-analysis/index.vue'), 'sales:read'),
+    tab(
+      'main',
+      'salesAnalysis',
+      () => import('@/views/sales-analysis/index.vue'),
+      'sales-analysis:read'
+    ),
   ]),
   '/supplier': workspace('/supplier', 'supplier', [
     tab('profile', 'supplier', () => import('@/views/supplier/index.vue'), 'suppliers:read'),
@@ -261,36 +281,41 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ),
   ]),
   '/purchase': workspace('/purchase', 'purchaseOrder', [
-    tab('orders', 'purchaseOrder', () => import('@/views/purchase/index.vue'), 'purchases:read'),
+    tab(
+      'orders',
+      'purchaseOrder',
+      () => import('@/views/purchase/index.vue'),
+      'purchase-orders:read'
+    ),
     tab(
       'receipts',
       'purchaseReceipt',
       () => import('@/views/purchase-receipt/index.vue'),
-      'purchases:read'
+      'purchase-receipts:read'
     ),
     tab(
       'inspections',
       'purchaseInspection',
       () => import('@/views/purchase-inspection/index.vue'),
-      'purchases:read'
+      'purchase-inspections:read'
     ),
     tab(
       'returns',
       'purchaseReturn',
       () => import('@/views/purchase-return/index.vue'),
-      'purchases:read'
+      'purchase-returns:read'
     ),
     tab(
       'contracts',
       'purchaseContract',
       () => import('@/views/purchase-contract/index.vue'),
-      'purchases:read'
+      'purchase-contracts:read'
     ),
     tab(
       'prices',
       'purchasePrice',
       () => import('@/views/purchase-price/index.vue'),
-      'purchases:read'
+      'purchase-prices:read'
     ),
     tab('outsourcing', 'outsourcing', () => import('@/views/outsourcing/index.vue'), [
       'outsourcing-orders:read',
@@ -361,7 +386,7 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ),
   ]),
   '/wage': workspace('/wage', 'wage', [
-    tab('main', 'wage', () => import('@/views/wage/index.vue'), 'production:read'),
+    tab('main', 'wage', () => import('@/views/wage/index.vue'), 'wages:read'),
     tab(
       'labor-contracts',
       'laborContracts',
@@ -382,12 +407,12 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ),
   ]),
   '/inventory': workspace('/inventory', 'inventoryList', [
-    tab('main', 'inventoryList', () => import('@/views/inventory/index.vue'), 'inventory:read'),
+    tab('main', 'inventoryList', () => import('@/views/inventory/index.vue'), 'stock:read'),
     tab(
       'batches',
       'inventoryBatch',
       () => import('@/views/inventory-batch/index.vue'),
-      'inventory:read'
+      'stock:read'
     ),
     tab(
       'five-dimension',
@@ -402,47 +427,52 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'count',
       'inventoryCount',
       () => import('@/views/inventory-count/index.vue'),
-      'inventory:read'
+      'counts:read'
     ),
     tab(
       'transfer',
       'inventoryTransfer',
       () => import('@/views/inventory-transfer/index.vue'),
-      'inventory:read'
+      'transfers:read'
     ),
     tab(
       'adjustment',
       'inventoryAdjustment',
       () => import('@/views/inventory-adjustment/index.vue'),
-      'inventory:read'
+      'adjustments:read'
     ),
   ]),
   '/logistics': workspace('/logistics', 'logistics', [
-    tab('main', 'logistics', () => import('@/views/logistics/index.vue'), 'inventory:read'),
+    tab('main', 'logistics', () => import('@/views/logistics/index.vue'), 'logistics:read'),
     tab(
       'scanner',
       'barcodeScanner',
       () => import('@/views/barcode-scanner/index.vue'),
-      'inventory:read'
+      'logistics:read'
     ),
   ]),
   '/finance': workspace('/finance', 'financeManagement', [
-    tab('main', 'financeManagement', () => import('@/views/finance/index.vue'), 'finance:read'),
+    tab(
+      'main',
+      'financeManagement',
+      () => import('@/views/finance/index.vue'),
+      'financial-analysis:read'
+    ),
   ]),
   '/ar': workspace('/ar', 'ar', [
-    tab('main', 'ar', () => import('@/views/ar/index.vue'), 'finance:read'),
+    tab('main', 'ar', () => import('@/views/ar/index.vue'), 'ar-invoices:read'),
     tab(
       'reconciliation',
       'arReconciliation',
       () => import('@/views/ar-reconciliation/index.vue'),
-      'finance:read'
+      'ar-reconciliations:read'
     ),
-    tab('bad-debts', 'badDebts', () => import('@/views/bad-debts/index.vue'), 'finance:read'),
+    tab('bad-debts', 'badDebts', () => import('@/views/bad-debts/index.vue'), 'bad-debts:read'),
     tab(
       'invoices',
       'invoiceDetails',
       () => import('@/views/invoice-details/index.vue'),
-      'finance:read'
+      'ar-invoices:read'
     ),
   ]),
   '/ap': workspace('/ap', 'ap', [
@@ -459,51 +489,56 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ]),
   ]),
   '/voucher': workspace('/voucher', 'voucher', [
-    tab('vouchers', 'voucher', () => import('@/views/voucher/index.vue'), 'finance:read'),
+    tab('vouchers', 'voucher', () => import('@/views/voucher/index.vue'), 'vouchers:read'),
     tab(
       'subjects',
       'accountSubject',
       () => import('@/views/account-subject/index.vue'),
-      'finance:read'
+      'subjects:read'
     ),
     tab(
       'periods',
       'accountingPeriod',
       () => import('@/views/accounting-period/index.vue'),
-      'finance:read'
+      'accounting-periods:read'
     ),
     tab(
       'adjustments',
       'periodAdjustments',
       () => import('@/views/period-adjustments/index.vue'),
-      'finance:read'
+      'period-adjustments:read'
     ),
     tab(
       'assist',
       'assistAccounting',
       () => import('@/views/assist-accounting/index.vue'),
-      'finance:read'
+      'assist-accounting:read'
     ),
   ]),
   '/fixed-assets': workspace('/fixed-assets', 'fixedAssets', [
-    tab('assets', 'fixedAssets', () => import('@/views/fixed-assets/index.vue'), 'finance:read'),
-    tab('fund', 'fund', () => import('@/views/fund/index.vue'), 'finance:read'),
-    tab('budget', 'budget', () => import('@/views/budget/index.vue'), 'finance:read'),
+    tab(
+      'assets',
+      'fixedAssets',
+      () => import('@/views/fixed-assets/index.vue'),
+      'fixed-assets:read'
+    ),
+    tab('fund', 'fund', () => import('@/views/fund/index.vue'), 'fund-management:read'),
+    tab('budget', 'budget', () => import('@/views/budget/index.vue'), 'budgets:read'),
     tab(
       'budget-approvals',
       'budgetApprovals',
       () => import('@/views/budgets/index.vue'),
-      'finance:read'
+      'budgets:read'
     ),
-    tab('cost', 'cost', () => import('@/views/cost/index.vue'), 'finance:read'),
-    tab('currency', 'currency', () => import('@/views/currency/index.vue'), 'finance:read'),
+    tab('cost', 'cost', () => import('@/views/cost/index.vue'), 'cost-collections:read'),
+    tab('currency', 'currency', () => import('@/views/currency/index.vue'), 'currencies:read'),
   ]),
   '/finance-report': workspace('/finance-report', 'financeReport', [
     tab(
       'reports',
       'financeReport',
       () => import('@/views/finance-report/index.vue'),
-      'finance:read'
+      'reports:read'
     ),
     tab(
       'templates',
@@ -515,7 +550,7 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'analysis',
       'financialAnalysis',
       () => import('@/views/financial-analysis/index.vue'),
-      'finance:read'
+      'financial-analysis:read'
     ),
     tab(
       'subscriptions',
@@ -529,7 +564,7 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'quality-standards:read',
       'quality-inspections:read',
     ]),
-    tab('8d', 'quality8d', () => import('@/views/quality-8d/index.vue'), 'inventory:read'),
+    tab('8d', 'quality8d', () => import('@/views/quality-8d/index.vue'), 'quality-issues:read'),
     tab(
       'fabric-inspections',
       'fabricInspections',
@@ -538,17 +573,15 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ),
   ]),
   '/business-trace': workspace('/business-trace', 'businessTrace', [
-    tab(
-      'trace',
-      'businessTrace',
-      () => import('@/views/business-trace/index.vue'),
-      'audit-logs:read'
-    ),
+    tab('trace', 'businessTrace', () => import('@/views/business-trace/index.vue'), [
+      'audit-logs:read',
+      'orders:read',
+    ]),
     tab(
       'export',
       'exportCompliance',
       () => import('@/views/export-compliance/index.vue'),
-      'sales:read'
+      'export-inspections:read'
     ),
     tab(
       'environmental',

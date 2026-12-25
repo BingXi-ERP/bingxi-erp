@@ -1,24 +1,22 @@
 {
   "role": "sales_manager",
   "reachableRoutes": [
-    "/ar",
     "/bpm",
     "/business-trace",
     "/color-cards/list",
     "/contract-templates",
     "/customer",
     "/dashboard",
-    "/finance",
     "/finance-report",
-    "/fixed-assets",
+    "/inventory",
+    "/logistics",
     "/notification",
-    "/purchase",
+    "/quality",
     "/quotations",
     "/quotations/new",
     "/sales",
     "/sales-analysis",
-    "/voucher",
-    "/wage",
+    "/system/profile",
     "/workflow"
   ]
 }

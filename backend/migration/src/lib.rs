@@ -446,6 +446,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::production_submitted_by::Migration),
             // BPM 首节点岗位或签存量同步：销售/生产流程定义首节点改岗位或签
             Box::new(domain::bpm_assignee_sync::Migration),
+            // 八角色权限矩阵存量对齐：补差集授权键、收 production-orders 通配
+            Box::new(domain::role_permission_matrix::Migration),
         ]
     }
 }
