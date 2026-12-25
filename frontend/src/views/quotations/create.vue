@@ -232,6 +232,7 @@ import {
 import { getCustomerList } from '@/api/customer';
 import { useUserStore } from '@/store/user';
 import { decimalWireToNumber, formatDecimalAmount } from '@/utils/money';
+import { toLocalDateString } from '@/utils';
 import QuotationItemEditor from './components/QuotationItemEditor.vue';
 import TermEditor from './components/TermEditor.vue';
 import NumericInput from '@/components/NumericInput.vue';
@@ -261,14 +262,14 @@ const copyFromId = computed(() => {
   return Number.isFinite(id) && id > 0 ? id : 0;
 });
 
-/** 当前日期 YYYY-MM-DD */
+/** 当前日期 YYYY-MM-DD（本地时区：#1586 D9——toISOString 取的是 UTC 日期，东八区凌晨建单会错一天，与销售订单页本地日期口径对齐） */
 function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalDateString();
 }
 
-/** 默认 30 天后 */
+/** 默认 30 天后（本地时区，同 todayStr 口径） */
 function defaultValidUntil(): string {
-  return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return toLocalDateString(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
 }
 
 /** 表单数据（编辑态：金额/数量/税率为 number 与 NumericInput 双向绑定；提交前 quotationToWire 转后端 DecimalWire string） */

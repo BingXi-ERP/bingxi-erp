@@ -397,6 +397,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
+import { toLocalDateString } from '@/utils';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -601,7 +602,7 @@ const handleEvaluate = async (row: CustomerCredit) => {
     // 载荷不带 id——该键不在 DTO 上，传了也只会被 serde 丢弃（幽灵写键）。
     await evaluateCustomerCredit({
       customer_id: customerId,
-      evaluation_date: new Date().toISOString().slice(0, 10),
+      evaluation_date: toLocalDateString(),
     });
     ElMessage.success(t('customerCredit.index.message.evaluateSuccess'));
     fetchCredits();

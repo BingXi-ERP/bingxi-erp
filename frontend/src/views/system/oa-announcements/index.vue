@@ -340,6 +340,7 @@
 
 <script setup lang="ts">
 import { PERMISSIONS } from '@/constants/permissions';
+import { toLocalDateString } from '@/utils';
 import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted } from 'vue';
@@ -404,8 +405,9 @@ const form = reactive({
   title: '',
   content: '',
   announcement_type: 'NOTICE',
-  publish_date: new Date().toISOString().slice(0, 10),
-  effective_date: new Date().toISOString().slice(0, 10),
+  // 本地时区日期（#1586 D9）：toISOString 取 UTC 日期，东八区凌晨默认日期会错一天
+  publish_date: toLocalDateString(),
+  effective_date: toLocalDateString(),
   expiry_date: '',
   remarks: '',
   is_top: false,
@@ -455,8 +457,8 @@ const openDialog = (row?: OaAnnouncement) => {
       title: '',
       content: '',
       announcement_type: 'NOTICE',
-      publish_date: new Date().toISOString().slice(0, 10),
-      effective_date: new Date().toISOString().slice(0, 10),
+      publish_date: toLocalDateString(),
+      effective_date: toLocalDateString(),
       expiry_date: '',
       remarks: '',
       is_top: false,
