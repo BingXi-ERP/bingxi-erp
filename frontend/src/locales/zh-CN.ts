@@ -721,6 +721,7 @@ export default {
       fiveDimension: '多维分析',
       dataPermission: '数据权限',
       reportTemplates: '报表模板',
+      reportSubscription: '报表订阅',
       dataImport: '数据导入',
       printTemplates: '打印模板',
       printTargets: '打印目标',

@@ -727,6 +727,7 @@ export default {
       fiveDimension: 'Five Dimension',
       dataPermission: 'Data Permission',
       reportTemplates: 'Report Templates',
+      reportSubscription: 'Report Subscriptions',
       dataImport: 'Data Import',
       printTemplates: 'Print Templates',
       printTargets: 'Print Targets',

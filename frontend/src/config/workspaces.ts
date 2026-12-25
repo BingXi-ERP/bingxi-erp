@@ -112,6 +112,7 @@ const MENU_LABEL_KEYS = {
   quality8d: 'layout.menu.quality8d',
   quotations: 'layout.menu.quotations',
   reportTemplates: 'layout.menu.reportTemplates',
+  reportSubscription: 'layout.menu.reportSubscription',
   rolePermissions: 'layout.menu.rolePermissions',
   roles: 'layout.menu.roles',
   salesAnalysis: 'layout.menu.salesAnalysis',
@@ -515,6 +516,12 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'financialAnalysis',
       () => import('@/views/financial-analysis/index.vue'),
       'finance:read'
+    ),
+    tab(
+      'subscriptions',
+      'reportSubscription',
+      () => import('@/views/advanced/components/SubscriptionPanel.vue'),
+      'reports:read'
     ),
   ]),
   '/quality': workspace('/quality', 'quality', [
