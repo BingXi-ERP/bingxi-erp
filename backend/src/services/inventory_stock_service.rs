@@ -203,8 +203,6 @@ pub struct CreateStockFabricArgs {
     pub layer_no: Option<String>,
     /// 操作人 ID（库存财务桥接凭证归属；直建面料库存必须传入）
     pub created_by: Option<i32>,
-    /// 操作人 ID（库存财务桥接凭证归属；直建面料库存必须传入）
-    pub created_by: Option<i32>,
 }
 
 /// 创建面料批次参数对象（缺陷 3 修复：消除 create_batch_fabric 的 too_many_arguments 警告）
@@ -369,7 +367,7 @@ impl InventoryStockService {
             source_bill_id: None,
             batch_no,
             color_no,
-            created_by: args.created_by,
+            created_by,
         });
 
         Ok(stock)
