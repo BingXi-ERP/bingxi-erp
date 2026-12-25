@@ -131,3 +131,48 @@ describe('报价明细单价失焦（BUG-004 复现）', () => {
     expect(updates![updates!.length - 1][0], '失焦后数量不得归零').toBe(100);
   });
 });
+
+describe('父级 v-model 绑定下的 change 出参（#1586 D1 根因回归）', () => {
+  it('父级接住 onUpdate:modelValue 时 change 出参是本次提交值而非旧模型值', async () => {
+    // defineModel 的 set 在父级绑定 v-model 时只 emit 不更新本地值，本地值要等父级
+    // re-render 后由 watchSyncEffect 同步。此前 change 事件读 model.value 拿到的是
+    // 旧本地值（0），报价明细 recalcTax 用它把刚写入的单价覆盖回 0——单价失焦回退
+    // 0.00 的根因。本用例挂真实 onUpdate 处理器钉住该路径。
+    let parentValue: number | undefined = 0;
+    const wrapper = mountNumeric({
+      modelValue: 0,
+      min: 0,
+      precision: 2,
+      optional: true,
+      'onUpdate:modelValue': (v: number | undefined) => {
+        parentValue = v;
+      },
+    });
+    await typeAndCommit(wrapper, '10');
+    const updates = wrapper.emitted('update:modelValue');
+    expect(updates![updates!.length - 1][0], 'v-model 写回 10').toBe(10);
+    expect(parentValue, '父级同步收到 10').toBe(10);
+    const changes = wrapper.emitted('change');
+    expect(
+      changes![changes!.length - 1][0],
+      'change 出参必须是本次提交值 10 而非未回写的旧模型值 0'
+    ).toBe(10);
+  });
+
+  it('同一 v-model 场景清空（optional）change 出参 undefined 不回旧值', async () => {
+    let parentValue: number | undefined = 10;
+    const wrapper = mountNumeric({
+      modelValue: 10,
+      min: 0,
+      precision: 2,
+      optional: true,
+      'onUpdate:modelValue': (v: number | undefined) => {
+        parentValue = v;
+      },
+    });
+    await typeAndCommit(wrapper, '');
+    const changes = wrapper.emitted('change');
+    expect(changes![changes!.length - 1][0], '清空出参为 undefined 而非旧值 10').toBeUndefined();
+    expect(parentValue, '父级模型同步清空').toBeUndefined();
+  });
+});
