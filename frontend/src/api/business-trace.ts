@@ -31,6 +31,11 @@ export interface TraceChainResponse {
   stage_occurred_at?: string;
   stage_purpose?: string;
   process_params?: unknown;
+  product_name?: string;
+  supplier_name?: string;
+  customer_name?: string;
+  warehouse_name?: string;
+  piece_no?: string;
 }
 
 /// 追溯环节信息（FullTraceChainResponse.stages 元素类型）

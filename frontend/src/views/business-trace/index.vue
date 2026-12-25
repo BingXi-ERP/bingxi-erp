@@ -19,6 +19,7 @@ import {
   ElResult,
   ElSelect,
   ElOption,
+  ElAlert,
 } from 'element-plus';
 import NumericInput from '@/components/NumericInput.vue';
 import { Search, ArrowRightBold, ArrowLeftBold, Camera } from '@element-plus/icons-vue';
@@ -74,6 +75,7 @@ const byBillForm = ref<{
   no: string;
 }>({ kind: 'delivery_no', no: '' });
 const byBillResult = ref<TraceChainResponse[]>([]);
+const byBillHint = ref('');
 
 /** 单据号追溯：销售/出货/运单/客户编码/采购/生产/质检/退货/应收/凭证任一 → 完整链节点 */
 const handleByBillTrace = async () => {
@@ -83,10 +85,15 @@ const handleByBillTrace = async () => {
     const res = (await traceByBill({
       kind: byBillForm.value.kind,
       no: byBillForm.value.no.trim(),
-    })) as { data?: { traces?: TraceChainResponse[] } };
+    })) as { data?: { traces?: TraceChainResponse[] }; message?: string };
     byBillResult.value = res.data?.traces || [];
+    // 已建单据尚未发生下游节点（如未发货）返回空链与友好说明，不弹错误 toast
+    byBillHint.value =
+      byBillResult.value.length === 0 ? t('businessTrace.byBill.emptyChainHint') : '';
   } catch (e: unknown) {
     byBillResult.value = [];
+    // 404 由拦截器外显后端友好文案；此处仅兜底未走拦截器的异常路径
+    byBillHint.value = isGlobalErrorShown(e) ? '' : t('businessTrace.byBill.notFoundHint');
     // 响应拦截器对失败请求已外显统一提示（error 带 GLOBAL_ERROR_SHOWN 标记），
     // 不再重复弹 toast，避免同一次失败触发两个同文案提示。
     if (!isGlobalErrorShown(e)) {
@@ -599,6 +606,14 @@ const handleCreateSnapshot = async (chainId?: string) => {
           </ElForm>
         </ElCard>
 
+        <ElAlert
+          v-if="byBillHint"
+          :title="byBillHint"
+          type="info"
+          :closable="false"
+          show-icon
+          style="margin-bottom: 12px"
+        />
         <ElTable
           v-if="byBillResult.length > 0"
           :data="byBillResult"
@@ -612,7 +627,32 @@ const handleCreateSnapshot = async (chainId?: string) => {
             :label="$t('businessTrace.field.traceChainId')"
             width="200"
           />
+          <ElTableColumn
+            prop="product_name"
+            :label="$t('businessTrace.byBill.colProductName')"
+            min-width="140"
+          />
+          <ElTableColumn
+            prop="supplier_name"
+            :label="$t('businessTrace.byBill.colSupplierName')"
+            min-width="140"
+          />
+          <ElTableColumn
+            prop="customer_name"
+            :label="$t('businessTrace.byBill.colCustomerName')"
+            min-width="140"
+          />
+          <ElTableColumn
+            prop="warehouse_name"
+            :label="$t('businessTrace.byBill.colWarehouseName')"
+            min-width="120"
+          />
           <ElTableColumn prop="batch_no" :label="$t('businessTrace.field.batchNo')" width="140" />
+          <ElTableColumn
+            prop="piece_no"
+            :label="$t('businessTrace.byBill.colPieceNo')"
+            width="140"
+          />
           <ElTableColumn prop="color_no" :label="$t('businessTrace.field.colorNo')" width="110" />
           <ElTableColumn
             prop="current_stage"

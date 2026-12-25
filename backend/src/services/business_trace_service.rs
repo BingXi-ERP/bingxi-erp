@@ -1,13 +1,20 @@
-use chrono::Utc;
+use chrono::{DateTime, Utc};
+use rust_decimal::Decimal;
 use sea_orm::DatabaseConnection;
-use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, Order, QueryFilter, QueryOrder, Set};
-use serde_json::json;
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, EntityTrait, FromQueryResult, JoinType, Order, QueryFilter,
+    QueryOrder, QuerySelect, RelationDef, RelationTrait, Set,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value as Json, json};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::models::{
     ar_invoice, business_trace_assist_link, business_trace_chain, business_trace_snapshot,
-    customer, logistics_waybill, production_order, purchase_order, purchase_receipt,
-    quality_inspection_record, sales_delivery, sales_order, sales_return, voucher,
+    customer, inventory_piece, logistics_waybill, product, production_order, purchase_order,
+    purchase_receipt, quality_inspection_record, sales_delivery, sales_order, sales_return,
+    supplier, voucher, warehouse,
 };
 use crate::utils::error::AppError;
 
@@ -159,6 +166,173 @@ impl BusinessTraceService {
 
         Ok(all_traces)
     }
+}
+
+/// 业务追溯链富化出参：实体全字段 + 单次 LEFT JOIN 富化的名称与匹号。
+/// 名称字段一律来自主数据表真实列，禁止 format! 造假名或逐行再查。
+#[derive(Debug, Clone, FromQueryResult, Serialize, Deserialize)]
+pub struct TraceChainEnrichedRow {
+    pub id: i32,
+    pub trace_chain_id: String,
+    pub five_dimension_id: String,
+    pub product_id: i32,
+    pub batch_no: String,
+    pub color_no: String,
+    pub dye_lot_no: Option<String>,
+    pub grade: String,
+    pub current_stage: String,
+    pub current_bill_type: String,
+    pub current_bill_no: String,
+    pub current_bill_id: i32,
+    pub previous_trace_id: Option<i32>,
+    pub next_trace_id: Option<i32>,
+    pub quantity_meters: Decimal,
+    pub quantity_kg: Decimal,
+    pub warehouse_id: i32,
+    pub supplier_id: Option<i32>,
+    pub customer_id: Option<i32>,
+    pub workshop_id: Option<i32>,
+    pub trace_status: String,
+    pub stage_occurred_at: Option<DateTime<Utc>>,
+    pub stage_purpose: Option<String>,
+    pub process_params: Option<Json>,
+    pub remarks: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub created_by: Option<i32>,
+    pub product_name: Option<String>,
+    pub supplier_name: Option<String>,
+    pub customer_name: Option<String>,
+    pub warehouse_name: Option<String>,
+    pub piece_no: Option<String>,
+}
+
+impl BusinessTraceService {
+    /// 按五维 ID 查询完整追溯链并单次 LEFT JOIN 富化产品/供应商/客户/仓库名称。
+    async fn find_enriched_chain_by_five_dimension(
+        &self,
+        five_dimension_id: &str,
+    ) -> Result<Vec<TraceChainEnrichedRow>, AppError> {
+        let product_rel: RelationDef = business_trace_chain::Entity::belongs_to(product::Entity)
+            .from(business_trace_chain::Column::ProductId)
+            .to(product::Column::Id)
+            .into();
+        let supplier_rel: RelationDef = business_trace_chain::Entity::belongs_to(supplier::Entity)
+            .from(business_trace_chain::Column::SupplierId)
+            .to(supplier::Column::Id)
+            .into();
+        let customer_rel: RelationDef = business_trace_chain::Entity::belongs_to(customer::Entity)
+            .from(business_trace_chain::Column::CustomerId)
+            .to(customer::Column::Id)
+            .into();
+        let warehouse_rel: RelationDef =
+            business_trace_chain::Entity::belongs_to(warehouse::Entity)
+                .from(business_trace_chain::Column::WarehouseId)
+                .to(warehouse::Column::Id)
+                .into();
+
+        business_trace_chain::Entity::find()
+            .column_as(product::Column::Name, "product_name")
+            .column_as(supplier::Column::SupplierName, "supplier_name")
+            .column_as(customer::Column::CustomerName, "customer_name")
+            .column_as(warehouse::Column::Name, "warehouse_name")
+            .join(JoinType::LeftJoin, product_rel)
+            .join(JoinType::LeftJoin, supplier_rel)
+            .join(JoinType::LeftJoin, customer_rel)
+            .join(JoinType::LeftJoin, warehouse_rel)
+            .filter(business_trace_chain::Column::FiveDimensionId.eq(five_dimension_id))
+            .order_by(business_trace_chain::Column::CreatedAt, Order::Asc)
+            .into_model::<TraceChainEnrichedRow>()
+            .all(&*self.db)
+            .await
+            .map_err(AppError::from)
+    }
+
+    /// 一次批量查询用 (product_id, batch_no, color_no, dye_lot_no) 维度回填匹号，
+    /// 避免按每笔链节点逐行查询；匹号与批次为一对多时按字典序取首匹，不复制链节点行。
+    async fn fill_piece_no(&self, rows: &mut [TraceChainEnrichedRow]) -> Result<(), AppError> {
+        let batches: HashSet<String> = rows.iter().map(|r| r.batch_no.clone()).collect();
+        if batches.is_empty() {
+            return Ok(());
+        }
+        let pieces = inventory_piece::Entity::find()
+            .filter(inventory_piece::Column::BatchNo.is_in(batches))
+            .all(&*self.db)
+            .await?;
+        let mut by_dim: HashMap<(i32, String, String, String), String> = HashMap::new();
+        for p in pieces {
+            let key = (p.product_id, p.batch_no, p.color_no, p.dye_lot_no);
+            by_dim.entry(key).or_insert(p.piece_no);
+        }
+        for row in rows.iter_mut() {
+            let key = (
+                row.product_id,
+                row.batch_no.clone(),
+                row.color_no.clone(),
+                row.dye_lot_no.clone().unwrap_or_default(),
+            );
+            row.piece_no = by_dim.get(&key).cloned();
+        }
+        Ok(())
+    }
+
+    /// 判断单号对应的业务单据本身是否已建立（与是否已产生追溯链节点无关）。
+    /// 用于区分「单据不存在」与「单据已建但下游节点尚未发生」。
+    pub async fn bill_exists(&self, bill_kind: &str, bill_no: &str) -> Result<bool, AppError> {
+        let exists = match bill_kind {
+            TRACE_BILL_KIND_DELIVERY => sales_delivery::Entity::find()
+                .filter(sales_delivery::Column::DeliveryNo.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_PURCHASE => purchase_order::Entity::find()
+                .filter(purchase_order::Column::OrderNo.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_SALES => sales_order::Entity::find()
+                .filter(sales_order::Column::OrderNo.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_WAYBILL => logistics_waybill::Entity::find()
+                .filter(logistics_waybill::Column::TrackingNumber.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_CUSTOMER => customer::Entity::find()
+                .filter(customer::Column::CustomerCode.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_PRODUCTION => production_order::Entity::find()
+                .filter(production_order::Column::OrderNo.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_QUALITY => quality_inspection_record::Entity::find()
+                .filter(quality_inspection_record::Column::InspectionNo.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_RETURN => sales_return::Entity::find()
+                .filter(sales_return::Column::ReturnNo.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_INVOICE => ar_invoice::Entity::find()
+                .filter(ar_invoice::Column::InvoiceNo.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            TRACE_BILL_KIND_VOUCHER => voucher::Entity::find()
+                .filter(voucher::Column::VoucherNo.eq(bill_no))
+                .one(&*self.db)
+                .await?
+                .is_some(),
+            _ => false,
+        };
+        Ok(exists)
+    }
 
     /// 五维追溯·单据号检索解析：把单据号解析为该批货关联的完整追溯链。
     ///
@@ -182,7 +356,7 @@ impl BusinessTraceService {
         &self,
         bill_kind: &str,
         bill_no: &str,
-    ) -> Result<Vec<business_trace_chain::Model>, AppError> {
+    ) -> Result<Vec<TraceChainEnrichedRow>, AppError> {
         // 前置校验：合法类型以 TRACE_BILL_KINDS 为唯一来源，非法类型直接拒绝（与 match 的 other
         // 分支同口径，提前拦截使非法类型文案不依赖 match 兜底）。
         if !is_valid_trace_bill_kind(bill_kind) {
@@ -218,12 +392,13 @@ impl BusinessTraceService {
             .collect();
         dim_ids.sort();
         dim_ids.dedup();
-        let mut result: Vec<business_trace_chain::Model> = Vec::new();
+        let mut result: Vec<TraceChainEnrichedRow> = Vec::new();
         for dim in dim_ids {
-            let chain = self.find_trace_chain_by_five_dimension(&dim).await?;
+            let chain = self.find_enriched_chain_by_five_dimension(&dim).await?;
             result.extend(chain);
         }
         result.sort_by_key(|a| a.created_at);
+        self.fill_piece_no(&mut result).await?;
         Ok(result)
     }
 

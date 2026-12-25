@@ -2656,6 +2656,14 @@ export default {
       colHow: 'Process/Params',
       colTime: 'Recorded At',
       colAction: 'Action',
+      colProductName: 'Product',
+      colSupplierName: 'Supplier',
+      colCustomerName: 'Customer',
+      colWarehouseName: 'Warehouse',
+      colPieceNo: 'Piece No',
+      emptyChainHint:
+        'This bill exists but no trace chain nodes yet (e.g. not shipped or not received). Trace becomes available after the next stage completes.',
+      notFoundHint: 'Bill not found. Please check the bill number.',
     },
     field: {
       traceChainId: 'Trace Chain ID',

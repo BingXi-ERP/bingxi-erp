@@ -2634,6 +2634,14 @@ export default {
       colHow: '工艺/参数',
       colTime: '记录时间',
       colAction: '操作',
+      colProductName: '产品名称',
+      colSupplierName: '供应商',
+      colCustomerName: '客户',
+      colWarehouseName: '仓库',
+      colPieceNo: '匹号',
+      emptyChainHint:
+        '该单据已建立，但尚未产生追溯链节点（如未发货/未入库），相关环节发生后即可追溯',
+      notFoundHint: '未找到该单据，请核对单据号',
     },
     field: {
       traceChainId: '追溯链 ID',
