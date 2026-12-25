@@ -102,7 +102,7 @@ export function useLgsProc(cb: LgsCallbacks) {
       driver_name: row.driver_name,
       driver_phone: row.driver_phone,
       freight_fee: row.freight_fee,
-      expected_arrival: row.expected_arrival,
+      expected_arrival: row.expected_arrival ? row.expected_arrival.slice(0, 10) : '',
       notes: row.notes,
     });
     cb.dialogVisible = true;
@@ -133,13 +133,16 @@ export function useLgsProc(cb: LgsCallbacks) {
           driver_name: cb.formData.driver_name,
           driver_phone: cb.formData.driver_phone,
           freight_fee: cb.formData.freight_fee,
-          expected_arrival: cb.formData.expected_arrival,
+          expected_arrival: cb.formData.expected_arrival || undefined,
           notes: cb.formData.notes,
         };
         await updateLogistics(cb.formData.id, payload);
         msg.success('updateSuccess');
       } else {
-        await createLogistics(cb.formData);
+        await createLogistics({
+          ...cb.formData,
+          expected_arrival: cb.formData.expected_arrival || undefined,
+        });
         msg.success('createSuccess');
       }
       cb.dialogVisible = false;
