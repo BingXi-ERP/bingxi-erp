@@ -750,6 +750,7 @@ impl ProductionOrderService {
                 shelf_no: None,
                 layer_no: None,
                 created_by: None,
+                piece_no: None,
             },
         )
         .await?;

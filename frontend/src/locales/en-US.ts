@@ -1324,6 +1324,8 @@ export default {
       kg: 'Qty (kg)',
       batchRequired: 'Batch no. is required',
       loadWarehousesFailed: 'Failed to load warehouses',
+      pieceNo: 'Piece No',
+      pieceNoPlaceholder: 'Enter piece no for dyed fabric (required for outbound)',
     },
 
     stockDetail: {

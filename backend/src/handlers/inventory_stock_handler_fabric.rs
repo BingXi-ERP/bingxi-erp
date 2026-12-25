@@ -110,6 +110,7 @@ pub async fn create_stock_fabric(
             shelf_no: payload.shelf_no,
             layer_no: payload.layer_no,
             created_by: Some(auth.user_id),
+            piece_no: payload.piece_no.clone(),
         })
         .await?;
 

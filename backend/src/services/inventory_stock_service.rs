@@ -169,6 +169,8 @@ pub struct CreateStockArgs {
     pub quality_status: String,
     /// 操作人 ID（库存财务桥接凭证归属；手工建库必须传入，缺失会导致凭证生成失败并遗留待重放事件）。
     pub created_by: Option<i32>,
+    /// 匹号（手动录入；染色布出库四维第四维。提供时建库同步写 inventory_piece）
+    pub piece_no: Option<String>,
 }
 
 /// 创建面料库存参数对象
@@ -203,6 +205,8 @@ pub struct CreateStockFabricArgs {
     pub layer_no: Option<String>,
     /// 操作人 ID（库存财务桥接凭证归属；直建面料库存必须传入）
     pub created_by: Option<i32>,
+    /// 匹号（手动录入；染色布出库四维第四维。提供时建库同步写 inventory_piece）
+    pub piece_no: Option<String>,
 }
 
 /// 创建面料批次参数对象（缺陷 3 修复：消除 create_batch_fabric 的 too_many_arguments 警告）
@@ -369,6 +373,21 @@ impl InventoryStockService {
             color_no,
             created_by,
         });
+
+        // 入库时手动录入的匹号是出库四维（缸/色/批/匹）的基础数据：染色布提供 piece_no 时
+        // 同步写 inventory_piece，发货匹号下拉与四维 CAS 消耗（piece_domain_service）即可命中。
+        // 匹号唯一性冲突属数据录入错误，整单拒绝而非静默跳过（静默会让发货端发现缺匹）。
+        if let Some(piece_no) = piece_no.filter(|p| !p.is_empty()) {
+            if color_no.is_empty() {
+                return Err(AppError::validation_displayable(
+                    "白坯布（无色号）不参与匹号维度，请清除匹号后重试",
+                ));
+            }
+            crate::services::piece_domain_service::create_dyed_piece_for_manual_stock(
+                &*self.db, &stock, &piece_no, created_by,
+            )
+            .await?;
+        }
 
         Ok(stock)
     }
@@ -672,6 +691,20 @@ impl InventoryStockService {
             color_no: stock.color_no.clone(),
             created_by,
         });
+
+        // 入库时手动录入的匹号是出库四维（缸/色/批/匹）的基础数据：染色布提供 piece_no 时
+        // 同步写 inventory_piece，发货匹号下拉与四维 CAS 消耗（piece_domain_service）即可命中。
+        if let Some(piece_no) = piece_no.filter(|p| !p.is_empty()) {
+            if stock.color_no.is_empty() {
+                return Err(AppError::validation_displayable(
+                    "白坯布（无色号）不参与匹号维度，请清除匹号后重试",
+                ));
+            }
+            crate::services::piece_domain_service::create_dyed_piece_for_manual_stock(
+                &*self.db, &stock, &piece_no, created_by,
+            )
+            .await?;
+        }
 
         Ok(stock)
     }

@@ -1315,6 +1315,8 @@ export default {
       kg: '数量（kg）',
       batchRequired: '请输入批号',
       loadWarehousesFailed: '获取仓库列表失败',
+      pieceNo: '匹号',
+      pieceNoPlaceholder: '染色布请录入匹号（发货四维基础数据）',
     },
 
     stockDetail: {
