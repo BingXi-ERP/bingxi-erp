@@ -11875,6 +11875,7 @@ export default {
       labelPostedBy: '记账人',
       labelApprovedAt: '审核时间',
       labelPostedAt: '记账时间',
+      labelCreatedBy: '创建人',
       labelCreatedAt: '创建时间',
       statusDraft: '草稿',
 

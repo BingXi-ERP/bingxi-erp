@@ -175,6 +175,10 @@ pub struct VoucherDetailResponse {
     #[serde(flatten)]
     pub voucher: voucher::Model,
     pub entries: Vec<VoucherItemResponseDto>,
+    /// 人员姓名富化（单次批量查询 users.real_name，杜绝裸 ID 展示；悬挂外键为空）
+    pub created_by_name: Option<String>,
+    pub reviewed_by_name: Option<String>,
+    pub posted_by_name: Option<String>,
 }
 
 /// 查询凭证列表
@@ -204,7 +208,54 @@ pub async fn list_vouchers(
     let (vouchers, total) = service.get_list(query_params).await?;
     info!("用户 {} 查询凭证成功，共 {} 条", auth.username, total);
 
-    Ok(Json(ApiResponse::success(vouchers)))
+    // 人员姓名富化：单次批量查询 users.real_name（杜绝逐行查询），
+    // 出参键 = voucher::Model 全字段 + created_by_name / reviewed_by_name / posted_by_name。
+    let mut ids: Vec<i32> = Vec::new();
+    for v in &vouchers {
+        ids.push(v.created_by);
+        if let Some(id) = v.reviewed_by {
+            ids.push(id);
+        }
+        if let Some(id) = v.posted_by {
+            ids.push(id);
+        }
+    }
+    let name_map: std::collections::HashMap<i32, Option<String>> =
+        crate::models::user::Entity::find()
+            .filter(crate::models::user::Column::Id.is_in(ids))
+            .all(&*state.db)
+            .await?
+            .into_iter()
+            .map(|u| (u.id, u.real_name.or(Some(u.username))))
+            .collect();
+    let lookup = |uid: Option<i32>| -> Option<String> {
+        uid.and_then(|id| name_map.get(&id).and_then(|n| n.clone()))
+    };
+    let rows: Vec<serde_json::Value> = vouchers
+        .into_iter()
+        .map(|v| {
+            let created_by_name = lookup(Some(v.created_by));
+            let reviewed_by_name = lookup(v.reviewed_by);
+            let posted_by_name = lookup(v.posted_by);
+            let mut value = serde_json::to_value(v).map_err(AppError::from)?;
+            if let Some(obj) = value.as_object_mut() {
+                for (key, name) in [
+                    ("created_by_name", created_by_name),
+                    ("reviewed_by_name", reviewed_by_name),
+                    ("posted_by_name", posted_by_name),
+                ] {
+                    obj.insert(
+                        key.to_string(),
+                        name.map(serde_json::Value::String)
+                            .unwrap_or(serde_json::Value::Null),
+                    );
+                }
+            }
+            Ok(value)
+        })
+        .collect::<Result<Vec<_>, AppError>>()?;
+
+    Ok(Json(ApiResponse::success(rows)))
 }
 
 /// 获取凭证详情
@@ -224,8 +275,30 @@ pub async fn get_voucher(
         auth.username, detail.voucher.voucher_no
     );
 
-    // 契约对齐：响应顶层凭证字段（flatten）+ entries 分录列表
+    let mut ids: Vec<i32> = vec![detail.voucher.created_by];
+    if let Some(uid) = detail.voucher.reviewed_by {
+        ids.push(uid);
+    }
+    if let Some(uid) = detail.voucher.posted_by {
+        ids.push(uid);
+    }
+    let name_map: std::collections::HashMap<i32, Option<String>> =
+        crate::models::user::Entity::find()
+            .filter(crate::models::user::Column::Id.is_in(ids))
+            .all(&*state.db)
+            .await?
+            .into_iter()
+            .map(|u| (u.id, u.real_name.or(Some(u.username))))
+            .collect();
+    let lookup = |uid: Option<i32>| -> Option<String> {
+        uid.and_then(|id| name_map.get(&id).and_then(|n| n.clone()))
+    };
+
+    // 契约对齐：响应顶层凭证字段（flatten）+ entries 分录列表 + 人员姓名
     let response = VoucherDetailResponse {
+        created_by_name: lookup(Some(detail.voucher.created_by)),
+        reviewed_by_name: lookup(detail.voucher.reviewed_by),
+        posted_by_name: lookup(detail.voucher.posted_by),
         voucher: detail.voucher,
         entries: detail.items.into_iter().map(Into::into).collect(),
     };

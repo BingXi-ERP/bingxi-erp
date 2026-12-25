@@ -11946,6 +11946,7 @@ export default {
 
       labelApprovedBy: 'Approved By',
       labelPostedBy: 'Posted By',
+      labelCreatedBy: 'Created By',
       labelApprovedAt: 'Approved At',
       labelPostedAt: 'Posted At',
       labelCreatedAt: 'Created At',

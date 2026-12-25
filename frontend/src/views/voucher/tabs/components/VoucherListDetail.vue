@@ -54,11 +54,14 @@
         </div>
       </div>
       <ElDescriptions :column="3" border class="voucher-meta">
+        <ElDescriptionsItem :label="t('voucher.voucherListDetail.labelCreatedBy')">{{
+          viewData.created_by_name || '-'
+        }}</ElDescriptionsItem>
         <ElDescriptionsItem :label="t('voucher.voucherListDetail.labelApprovedBy')">{{
-          viewData.reviewed_by ?? '-'
+          viewData.reviewed_by_name || '-'
         }}</ElDescriptionsItem>
         <ElDescriptionsItem :label="t('voucher.voucherListDetail.labelPostedBy')">{{
-          viewData.posted_by ?? '-'
+          viewData.posted_by_name || '-'
         }}</ElDescriptionsItem>
         <ElDescriptionsItem :label="t('voucher.voucherListDetail.labelApprovedAt')">{{
           viewData.reviewed_at || '-'

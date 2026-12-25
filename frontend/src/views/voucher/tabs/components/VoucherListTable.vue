@@ -118,11 +118,15 @@
     />
     <!--
       P0 修复（移除假契约列）：后端 GET /vouchers 列表返回 Vec<voucher::Model>，
-      从不包含 total_debit/total_credit（无合计列）与 created_by_name/approved_by_name/
-      posted_by_name（无姓名 JOIN，实体仅有 created_by/reviewed_by/posted_by 数值 ID）。
-      原列读取恒 undefined（显示 0.00 / 空），已移除；如产品需要「列表合计/经办人姓名」，
-      需后端 get_list 增加批量聚合与 users JOIN 富化（已在修复汇报中登记，待拍板）。
+      不包含 total_debit/total_credit（无合计列）。
+      人员姓名由后端 get_list 单次批量查询 users 富化为 created_by_name /
+      reviewed_by_name / posted_by_name（无 N+1），列表与详情同源展示真实姓名。
     -->
+    <ElTableColumn
+      prop="created_by_name"
+      :label="t('finance.voucherTable.columnCreatedBy')"
+      min-width="120"
+    />
     <ElTableColumn prop="status" :label="t('voucher.voucherListTable.columnStatus')" width="100">
       <template #default="scope">
         <span :class="['status-tag', getStatusClass(scope.row.status)]">
