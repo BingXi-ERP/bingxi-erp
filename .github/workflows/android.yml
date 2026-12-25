@@ -5,7 +5,7 @@
 #
 # 安全：仅受信触发或同仓 PR；不将任何 GitHub event 载荷拼进 shell；输入经校验。
 # PR 触发只跑 debug 构建与模拟器 E2E，签名与发布步骤由 BUILD_RELEASE 输入控制，PR 下恒为 false，不接触签名 secret。
-name: Android (Tauri)
+name: 安卓应用构建
 
 on:
   # workflow_call：供 ci-cd.yml 的 📱 安卓客户端 APK job 以"可复用工作流"方式调用（甲路线）。

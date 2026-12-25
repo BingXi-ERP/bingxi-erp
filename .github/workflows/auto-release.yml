@@ -26,7 +26,7 @@
 #   vuln-scan-daily.yml(30 2) 均错峰到非整点。
 # 权限：actions: write（触发 ci-cd.yml 并查询在跑轮次）+ contents: read（读 Release 与 commits）。
 # ==============================================================================
-name: 🚀 自动发版（可切换模式）
+name: 🚀 自动发版
 
 on:
   push:

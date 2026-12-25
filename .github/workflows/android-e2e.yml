@@ -11,7 +11,7 @@
 #   3. api-level 33 + disable-animations: true（交给 action 关动画，省掉脚本内 settings 重试）
 # 权限：仅使用本仓源码与 secret，不接触签名证书（E2E 只装 debug 包）。
 # ==============================================================================
-name: 🤖 Android 模拟器 E2E（独立）
+name: 🤖 安卓端到端
 
 on:
   workflow_dispatch:

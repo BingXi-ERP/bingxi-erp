@@ -8,7 +8,7 @@
 # 独立成文件而不塞进 ci-cd.yml：ci-cd 的 ci-cleanup-retry 是 27-job 聚合网，改它需要同步
 # ci-cleanup-retry 的 needs 列表；独立门（同 e2e-pairing/e2e-linkage-gate 惯例）不改主网，
 # 作为 required check 在 PR 上独立阻塞。
-name: 📏 E2E 覆盖棘轮门禁
+name: 📏 覆盖棘轮门禁
 
 on:
   pull_request:
