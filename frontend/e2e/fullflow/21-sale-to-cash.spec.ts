@@ -174,7 +174,7 @@ async function seedApprovedQuotation(page: Page): Promise<{ id: number; quotatio
   const st = String(after.status ?? '');
   if (st !== 'approved') {
     // 走 BPM 审批态则补 approve（真实流转，非跳过）；审批理由为后端必填校验项
-    // 内控规则（#1586 D2）：审批人不得是提交人本人——本单 submitted_by 是本 worker 会话账号，
+    // 内控规避：审批人不得是提交人本人。因为 submitted_by 是本 worker 会话账号，
     // 须用 global-setup 预置的 AI 隔离账号（admin 角色、与本会话账号不同 user_id）在独立
     // 浏览器上下文内真实登录完成审批，与本会话 cookie 互不干扰（14 号用例同模式的审批人先例）
     const browser = page.context().browser();

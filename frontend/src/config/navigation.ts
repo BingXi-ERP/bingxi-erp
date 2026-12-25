@@ -103,7 +103,7 @@ export const NAV_TREE: NavNode[] = [
       L('/bpm', 'layout.menu.bpm'),
       L('/ai-extend', 'layout.menu.aiExtend'),
       L('/omni-audit', 'layout.menu.omniAudit'),
-      // #1586 D13：高级功能（含报表订阅）原埋在「系统管理→运维」深层，测试按报表语义
+      // 高级功能（订报表订阅）原埋在「系统管理→运维」深层，报表类入口预期在
       // 在财务/AI/自动化组找不到入口；与本组语义（智能分析/报表/审计）同域，挪入本组
       L('/advanced', 'layout.menu.advanced'),
     ],

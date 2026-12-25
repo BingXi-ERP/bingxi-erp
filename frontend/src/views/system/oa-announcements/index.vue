@@ -405,7 +405,7 @@ const form = reactive({
   title: '',
   content: '',
   announcement_type: 'NOTICE',
-  // 本地时区日期（#1586 D9）：toISOString 取 UTC 日期，东八区凌晨默认日期会错一天
+  // 本地时区日期（避免 toISOString 取 UTC 日期在东八区凌晨错一天）
   publish_date: toLocalDateString(),
   effective_date: toLocalDateString(),
   expiry_date: '',

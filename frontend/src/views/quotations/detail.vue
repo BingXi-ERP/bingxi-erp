@@ -318,7 +318,7 @@ const canSubmit = computed(
     ['draft', 'rejected'].includes(quotation.value.status) &&
     hasRoutePermission(PERMISSIONS.QUOTATION_SUBMIT, userPermissions.value)
 );
-// 内控门（#1586 D2）：提交人不得审批自己提交的单——pending_approval 的单都是被
+// 内控门：提交人不得审批自己提交的单据（pending_approval 的单据是被
 // 金额阶梯/超折扣/指导价门拦下须他人裁决的，提交人自批等于绕过这些门。
 // 后端 approve/reject 同口径硬校验兜底，此处仅隐藏入口（避免点了才报错）。
 const isSubmitter = computed(

@@ -248,7 +248,7 @@ async function onCreate() {
 
 async function onMarkPaid(row: SocialInsurance) {
   const { value } = await ElMessageBox.prompt('缴费日期（YYYY-MM-DD）', '标记已缴', {
-    // 本地时区日期（#1586 D9）：toISOString 取的是 UTC 日期，东八区凌晨会错一天
+    // 本地时区日期（避免 toISOString 取 UTC 日期在东八区凌晨错一天）
     inputValue: toLocalDateString(),
   });
   if (!value) {

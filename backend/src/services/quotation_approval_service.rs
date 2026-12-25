@@ -730,7 +730,7 @@ impl QuotationApprovalService {
         let quotation = self
             .lock_and_validate_quotation_for_approval_txn(quotation_id, &txn)
             .await?;
-        // 内控硬规则：提交人不得审批自己提交的报价单（#1586 D2）。
+        // 内控硬规则：提交人不得审批自己提交的报价单。
         // pending_approval 的单据都是被金额阶梯/超折扣/指导价门拦下、须他人裁决的；
         // 提交人本人点批准等于把这些门全部绕过，而 approved 是可下发客户的外部态。
         if quotation.submitted_by == Some(approver_id as i64) {
@@ -802,7 +802,7 @@ impl QuotationApprovalService {
         let quotation = self
             .lock_and_validate_quotation_for_approval_txn(quotation_id, txn)
             .await?;
-        // 内控硬规则（与 approve 同口径，#1586 D2）：提交人不得裁决自己提交的报价单。
+        // 内控硬规则：同 approve 对称，提交人不得驳回自己提交的报价单。
         // 拒绝虽是收口动作，但提交人自拒会清空 BPM 待办并回写 rejected，
         // 同样属于"自己裁决自己提交的单"，一并拦截保持两腿口径一致。
         if quotation.submitted_by == Some(approver_id as i64) {

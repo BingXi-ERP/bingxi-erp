@@ -197,7 +197,7 @@ export function useOlvProc(refresh: RefreshCallbacks) {
   /** 提交订单（后端 submit 写入 pending，approve/reject 都以 pending 为前置状态） */
   const handleSubmitOrder = async (row: SalesOrder) => {
     try {
-      // 确认文案带单号（#1586 D8）：虚拟表格行操作若与视觉行错位，用户可在确认前
+      // 确认框带出单号：销售列表行密集时，用户需要在确认前
       // 核对单号当场发现目标单并非视觉所在行，避免误提交其他单据
       await ElMessageBox.confirm(
         i18n.global.t('sales.table.submitConfirm', { orderNo: row.order_no }),

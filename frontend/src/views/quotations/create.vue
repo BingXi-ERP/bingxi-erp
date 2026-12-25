@@ -262,7 +262,7 @@ const copyFromId = computed(() => {
   return Number.isFinite(id) && id > 0 ? id : 0;
 });
 
-/** 当前日期 YYYY-MM-DD（本地时区：#1586 D9——toISOString 取的是 UTC 日期，东八区凌晨建单会错一天，与销售订单页本地日期口径对齐） */
+/** 当前日期 YYYY-MM-DD（本地时区；禁止 toISOString 取 UTC 日期导致东八区凌晨错一天）。 */
 function todayStr(): string {
   return toLocalDateString();
 }

@@ -88,7 +88,7 @@ const handleByBillTrace = async () => {
   } catch (e: unknown) {
     byBillResult.value = [];
     // 响应拦截器对失败请求已外显统一提示（error 带 GLOBAL_ERROR_SHOWN 标记），
-    // 上层据此抑制重复弹 toast，避免同一次失败弹两条相同错误（#1586 D5 双 toast「请求的资源不存在」）
+    // 不再重复弹 toast，避免同一次失败触发两个同文案提示。
     if (!isGlobalErrorShown(e)) {
       const err = e as { message?: string };
       ElMessage.error(err.message || t('businessTrace.byBill.traceFailed'));
