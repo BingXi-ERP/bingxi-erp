@@ -195,7 +195,7 @@ pub async fn get_stats(
     info!("用户 {} 正在获取销售概览统计", auth.user_id);
     let service = SalesAnalysisService::new(state.db.clone());
     let stats = service
-        .get_overview_stats(auth.to_data_scope_context(), state.cache.clone())
+        .get_overview_stats(auth.to_data_scope_context())
         .await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(stats)?)))
 }

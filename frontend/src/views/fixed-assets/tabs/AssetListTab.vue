@@ -21,6 +21,21 @@
       </div>
     </div>
 
+    <el-row v-loading="summaryLoading" :gutter="16" class="summary-row">
+      <el-col :xs="24" :sm="12" :lg="6">
+        <el-card shadow="hover" class="summary-card">
+          <div class="summary-label">{{ $t('fixedAssets.table.accumulatedDepreciation') }}</div>
+          <div class="summary-value">¥{{ fmtNum(summary.total_depreciation) }}</div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :sm="12" :lg="6">
+        <el-card shadow="hover" class="summary-card">
+          <div class="summary-label">{{ $t('fixedAssets.table.originalValue') }}</div>
+          <div class="summary-value">¥{{ fmtNum(summary.total_original_value) }}</div>
+        </el-card>
+      </el-col>
+    </el-row>
+
     <el-card shadow="hover" class="filter-card">
       <el-form :inline="true" :model="queryForm" :aria-label="$t('fixedAssets.filter.ariaLabel')">
         <el-form-item :label="$t('fixedAssets.filter.assetName')">
@@ -370,7 +385,7 @@
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
-import { computed, ref, reactive } from 'vue';
+import { computed, ref, reactive, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -378,6 +393,7 @@ import { numberInputRules } from '@/utils/number-input';
 import { Plus, Refresh, Download } from '@element-plus/icons-vue';
 import {
   getAsset,
+  getAssetSummary,
   createAsset,
   updateAsset,
   deleteAsset as deleteAssetApi,
@@ -385,6 +401,7 @@ import {
   batchDepreciateAssets,
   disposeAsset,
   type FixedAsset,
+  type FixedAssetSummary,
   type FixedAssetCreateRequest,
   type FixedAssetUpdateRequest,
   type DisposalRequest,
@@ -489,6 +506,32 @@ const syncQueryParams = () => {
   setQueryParam('status', queryForm.status || undefined);
 };
 
+// ：固定资产汇总卡片（折旧总额 / 总成本）。口径与列表同源：下发与列表相同的
+// 筛选条件（keyword/status/asset_category），后端复用同一筛选构造聚合，
+// 保证卡片所统计的行恒等于列表默认能列出的行。
+const summary = ref<FixedAssetSummary>({
+  total_depreciation: '0.00',
+  total_original_value: '0.00',
+});
+const summaryLoading = ref(false);
+const fetchSummary = async () => {
+  summaryLoading.value = true;
+  try {
+    const res = await getAssetSummary({
+      keyword: queryForm.keyword || undefined,
+      status: queryForm.status || undefined,
+      asset_category: queryForm.category || undefined,
+    });
+    if (res.data) {
+      summary.value = res.data;
+    }
+  } catch (e) {
+    logger.error(t('fixedAssets.message.loadListFailed'), e);
+  } finally {
+    summaryLoading.value = false;
+  }
+};
+
 // ：分页变化处理函数
 const handlePageChange = (_p: number) => {
   // useTableApi 内部 watch page 自动触发刷新
@@ -583,6 +626,8 @@ const handleSearch = () => {
   syncQueryParams();
   page.value = 1;
   fetchAssets();
+  // 汇总卡片与列表同源：筛选条件变化时同步刷新，保证卡片行集=列表行集
+  fetchSummary();
 };
 
 const handleReset = () => {
@@ -591,6 +636,11 @@ const handleReset = () => {
   queryForm.status = '';
   handleSearch();
 };
+
+// 页面初始加载：列表由 useTableApi 自动拉取，汇总卡片同步拉取一次
+onMounted(() => {
+  fetchSummary();
+});
 
 // ===== 资产详情（getAsset 按 ID 回源） =====
 const detailVisible = ref(false);

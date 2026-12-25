@@ -177,7 +177,7 @@ test.describe('10 AP 应付全流程契约链', () => {
     const list = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
-      `/ap/invoices?supplier_id=${supplierId}&page=1&page_size=100`
+      `/ap/invoices?supplier_id=${supplierId}&invoice_status=DRAFT&page=1&page_size=100`
     );
     for (const k of ['items', 'total', 'page', 'page_size']) {
       expect(

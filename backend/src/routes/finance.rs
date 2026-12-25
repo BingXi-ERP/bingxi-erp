@@ -256,6 +256,11 @@ pub fn fixed_assets() -> Router<AppState> {
             "/fixed-assets/export",
             get(fixed_asset_handler::export_assets),
         )
+        // 固定资产汇总卡片端点（同在 /:id 之前注册，避免 "summary" 被当作 :id 匹配）
+        .route(
+            "/fixed-assets/summary",
+            get(fixed_asset_handler::get_asset_summary),
+        )
         .route("/fixed-assets/{id}", get(fixed_asset_handler::get_asset))
         .route("/fixed-assets/{id}", put(fixed_asset_handler::update_asset))
         .route(

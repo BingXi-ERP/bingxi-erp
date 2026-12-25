@@ -5,14 +5,13 @@ use crate::models::sales_analysis;
 use crate::models::sales_order;
 // 硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
-use crate::models::status::sales::sales_order as so_status;
 use crate::services::bi_analysis_service::{
     BiAnalysisService, CustomerRank, ProductRank, TimeSeriesPoint,
 };
 use crate::utils::cache::AppCache;
 use crate::utils::data_scope::{DataScopeContext, apply_department_scope};
 use crate::utils::error::AppError;
-use chrono::{Datelike, NaiveDate};
+use chrono::{Datelike, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, Order, PaginatorTrait,
@@ -520,27 +519,117 @@ impl SalesAnalysisService {
         Ok(target)
     }
 
-    /// 概览统计时间窗：返回 `(本月桶键, 上月桶键, 窗口起=上月首日, 窗口止=本月末日)`。
+    /// 概览统计时间窗：返回 `(本月桶键, 上月桶键, 本月首日, 上月首日)`。
     /// 桶键口径与 `parse_target_period` 月支一致（`YYYY-MM`，对应聚合实现点
-    /// `build_period_expr` 月支 `to_char(order_date, 'YYYY-MM')` 的零填充形态）；
-    /// 月末日推导与月支同法（首日 + 1 月 − 1 日），保证与复用点窗口边界同源。
-    /// 传给谁：本文件 `get_overview_stats`（唯一消费点，单次 `sales_by_time` 取两桶）。
+    /// `build_period_expr` 月支 `to_char(order_date, 'YYYY-MM')` 的零填充形态）。
+    /// 月首推导与仪表盘概览 `dashboard_service::compute_start_of_month` **同源**：
+    /// 均以 `Utc::now()` 取当前日（不取本地时区），保证两处「本月」月首逐日一致——
+    /// 此前本函数取 `Local::now()`，服务器本地时区与 UTC 跨月时两处月首错位，
+    /// 销售分析概览因此与仪表盘统计落在不同月份桶（假零/错桶根因之一）。
+    /// 传给谁：本文件 `get_overview_stats`（唯一消费点，两桶各一次聚合）。
     fn month_window() -> (String, String, NaiveDate, NaiveDate) {
-        let today = chrono::Local::now().date_naive();
+        let today = Utc::now().date_naive();
         let cur_first = today.with_day(1).expect("day=1 对任意有效日期恒合法");
         let prev_first = cur_first
             .checked_sub_months(chrono::Months::new(1))
             .expect("当前日期回拨 1 个月必在 NaiveDate 有效范围内");
-        let cur_end = cur_first
-            .checked_add_months(chrono::Months::new(1))
-            .expect("当前日期前推 1 个月必在 NaiveDate 有效范围内")
-            - chrono::Duration::days(1);
         (
             cur_first.format("%Y-%m").to_string(),
             prev_first.format("%Y-%m").to_string(),
+            cur_first,
             prev_first,
-            cur_end,
         )
+    }
+
+    /// 月桶成交聚合：`sales_orders` 上单次标量聚合取 `(订单数, 成交额, 成本额)`。
+    ///
+    /// 口径与仪表盘概览「本月销售额/订单数」**同源**（缺陷 1591 D13-1 修复）：
+    /// 日期字段 `order_date`、边界 `>= 月首`（无上界，与仪表盘 `monthly_sales` 的
+    /// `OrderDate.gte(start_of_month)` 逐条件一致）、**不排任何订单状态**
+    /// （草稿/已取消等全状态计入——仪表盘概览卡片同样不排状态）。此前本统计走
+    /// 复用点 `sales_by_time`，其自带 `status NOT IN (cancelled, draft)` 排除门，
+    /// 草稿/已取消订单被结构性剔除，成交单全为草稿时概览恒 0（假零根因）。
+    /// 成本列与复用点 `sales_by_time` 同构（`SUM(sales_order_items.quantity *
+    /// products.cost_price)`，`COALESCE` 兜底），供毛利率分子使用，不改成本口径。
+    /// 入参：窗口起点 `start`（闭）、可选终点 `end_exclusive`（开，`None` 表无上界）。
+    /// 数据范围走 `apply_department_scope`（sales_orders 既有先例，与复用点同形态）。
+    /// 返回什么：标量聚合恒返 1 行，0 分支为结构不可达（保留解包防驱动层异常整列 500）。
+    async fn month_bucket_aggregate(
+        &self,
+        start: NaiveDate,
+        end_exclusive: Option<NaiveDate>,
+        scope: &DataScopeContext,
+    ) -> Result<(i64, Decimal, Decimal), AppError> {
+        let mut query = sales_order::Entity::find()
+            .select_only()
+            .column_as(Expr::cust("COUNT(*)"), "order_count")
+            .column_as(Expr::col(sales_order::Column::TotalAmount).sum(), "revenue")
+            .column_as(
+                Expr::cust(
+                    "COALESCE(SUM((SELECT SUM(si.quantity * COALESCE(p.cost_price, 0)) \
+                     FROM sales_order_items si \
+                     LEFT JOIN products p ON p.id = si.product_id \
+                     WHERE si.order_id = sales_orders.id)), 0)",
+                ),
+                "cost",
+            );
+        query = query.filter(sales_order::Column::OrderDate.gte(start));
+        if let Some(end) = end_exclusive {
+            query = query.filter(sales_order::Column::OrderDate.lt(end));
+        }
+        query = apply_department_scope(
+            query,
+            scope,
+            sales_order::Column::CreatedBy,
+            sales_order::Column::DepartmentId,
+        );
+        let row = query
+            .into_tuple::<(i64, Option<Decimal>, Option<Decimal>)>()
+            .one(&*self.db)
+            .await?;
+        Ok((
+            row.0,
+            row.1.unwrap_or(Decimal::ZERO),
+            row.2.unwrap_or(Decimal::ZERO),
+        ))
+    }
+
+    /// 窗口内活跃客户数：`sales_orders` 上 `COUNT(DISTINCT customer_id)` 的唯一只读腿
+    /// （复用点无此能力：`sales_by_customer` 受排名 limit clamp 限制且返回 TOP N，不可挪用）。
+    ///
+    /// 谁调：本文件 `get_overview_stats`（本月/上月各一次，两值走同一 `pct_change`）。
+    /// 入参：`(窗口起, 窗口止开区间)` —— `None` 表无上界，与成交额/订单数两腿同边界。
+    /// 谓词与 `month_bucket_aggregate` 同源：`order_date` 同向边界 + **不排任何订单状态**
+    /// （与仪表盘概览口径一致，缺陷 1591 D13-1 修复）。
+    /// 数据范围走仓内 sales_orders 既有先例 `apply_department_scope`。
+    /// 返回什么：该窗口内成交（去重）客户数，存内存不落库；无 GROUP BY 的标量聚合
+    /// 恒返 1 行，0 分支为结构不可达（保留 map 解包防驱动层异常整列 500）。
+    async fn month_active_customer_count(
+        &self,
+        window: (NaiveDate, Option<NaiveDate>),
+        scope: &DataScopeContext,
+    ) -> Result<i64, AppError> {
+        let (start, end_exclusive) = window;
+        let mut query = sales_order::Entity::find()
+            .filter(sales_order::Column::OrderDate.gte(start))
+            .select_only()
+            .column_as(
+                Expr::cust("COUNT(DISTINCT customer_id)"),
+                "active_customers",
+            );
+        if let Some(end) = end_exclusive {
+            query = query.filter(sales_order::Column::OrderDate.lt(end));
+        }
+        let row = apply_department_scope(
+            query,
+            scope,
+            sales_order::Column::CreatedBy,
+            sales_order::Column::DepartmentId,
+        )
+        .into_tuple::<(i64,)>()
+        .one(&*self.db)
+        .await?;
+        Ok(row.map(|(count,)| count).unwrap_or(0))
     }
 
     /// 环比百分比：`(本 - 上) / 上 * 100`。上桶缺失或为 0 ⇒ None（无基数不可比，
@@ -560,118 +649,72 @@ impl SalesAnalysisService {
         Some(delta.as_f64() / prev.as_f64() * 100.0)
     }
 
-    /// 窗口内活跃客户数：`sales_orders` 上 `COUNT(DISTINCT customer_id)` 的唯一只读腿
-    /// （复用点无此能力：`sales_by_customer` 受排名 limit clamp 限制且返回 TOP N，不可挪用）。
-    ///
-    /// 谁调：本文件 `get_overview_stats`（本月/上月各一次，两值走同一 `pct_change`）。
-    /// 入参：`(窗口起, 窗口止)` 闭区间 + 登录者数据范围引用。
-    /// 谓词与复用点 `sales_by_time` 同源：`order_date` 同向闭区间 + 排除
-    /// cancelled/draft（词表取 `crate::models::status::sales::sales_order` 常量，
-    /// 不写字面量；复用点同样不排 rejected，保持同口径）。
-    /// 数据范围走仓内 sales_orders 既有先例 `apply_department_scope`
-    /// （RLS 五表专用，dept 分支「本人行 OR department_id ∈ 可见部门集合」，
-    /// 与复用点 `build_data_scope_sql` 的 scope_sql 同形态，见 dashboard_service 同款调用）。
-    /// 返回什么：该窗口内成交（去重）客户数，存内存不落库；无 GROUP BY 的标量聚合
-    /// 恒返 1 行，0 分支为结构不可达（保留 map 解包防驱动层异常整列 500）。
-    async fn month_active_customer_count(
-        &self,
-        window: (NaiveDate, NaiveDate),
-        scope: &DataScopeContext,
-    ) -> Result<i64, AppError> {
-        let (start, end) = window;
-        let row = apply_department_scope(
-            sales_order::Entity::find()
-                .filter(
-                    sales_order::Column::Status.is_not_in([so_status::CANCELLED, so_status::DRAFT]),
-                )
-                .filter(sales_order::Column::OrderDate.gte(start))
-                .filter(sales_order::Column::OrderDate.lte(end))
-                .select_only()
-                .column_as(
-                    Expr::cust("COUNT(DISTINCT customer_id)"),
-                    "active_customers",
-                ),
-            scope,
-            sales_order::Column::CreatedBy,
-            sales_order::Column::DepartmentId,
-        )
-        .into_tuple::<(i64,)>()
-        .one(&*self.db)
-        .await?;
-        Ok(row.map(|(count,)| count).unwrap_or(0))
-    }
-
     /// 销售概览统计 —— 现算 `sales_orders` 月桶，不再读 `sales_statistics`。
     ///
     /// 换源的决定性事实与该表零实绩写入方（见 `get_trends` 文档注释同款记录）：
     /// 概览的四枚成交指标只有 `sales_orders` 有实绩来源。
     ///
     /// 谁调：handler `sales_analysis_handler::get_stats`（GET stats 路由）。
-    /// 入参：登录者数据范围 + 共享缓存，透传给复用点（范围门、状态排除门与
-    /// 5min TTL 缓存均由复用点自带）；成交聚合**复用**
-    /// `BiAnalysisService::sales_by_time`（月粒度**单次**查询取本月与上月两桶，
-    /// 不重写第二套聚合 SQL、不查两次）；活跃客户数走本文件唯一只读腿
-    /// `month_active_customer_count`（本月/上月各一次，聚合能力不在复用点内）。
-    /// 两态口径：本桶缺失 = 当月真无成交（单量与成交额为真 0）；上桶缺失或为 0 =
-    /// 无环比基数，三枚环比出 null，不 0 兜底；毛利率 = 本桶利润 ÷ 本桶成交额 × 100
+    /// 入参：登录者数据范围。成交聚合走本文件 `month_bucket_aggregate`（月粒度本月/上月
+    /// 各一次标量聚合），**口径与仪表盘概览「本月销售额/订单数」同源**（缺陷 1591 D13-1
+    /// 修复）：日期字段 `order_date`、边界 `>= 月首`（无上界）、不排任何订单状态
+    /// （见 `month_bucket_aggregate` 文档注释）；不再走复用点 `sales_by_time`——其自带
+    /// `status NOT IN (cancelled, draft)` 排除门，与仪表盘口径相悖，是销售分析概览假零的根因。
+    /// 活跃客户数走本文件唯一只读腿 `month_active_customer_count`（本月/上月各一次，
+    /// 同边界同状态口径）。两态口径：本桶无成交 = 当月真 0；上桶为 0 = 无环比基数，
+    /// 三枚环比出 null，不 0 兜底；毛利率 = 本桶利润 ÷ 本桶成交额 × 100
     /// 后 `round_dp(2)`，本桶成交额为 0 时出 null，不以 0 冒充 0%。
     /// 已知局限：成本口径沿用复用点 `COALESCE(...,0)` 兜底——成本缺失的成交行
     /// 利润按全额计，会系统性虚高毛利率（本层沿用既有行为，不另修成本口径）。
     pub async fn get_overview_stats(
         &self,
         scope: DataScopeContext,
-        cache: Arc<AppCache>,
     ) -> Result<SalesOverviewStats, AppError> {
-        info!("获取销售概览统计（现算 sales_orders 月桶）");
+        info!("获取销售概览统计（现算 sales_orders 月桶，口径与仪表盘概览同源）");
 
-        let (cur_key, prev_key, win_start, win_end) = Self::month_window();
-        // 月首/上月末由桶键推导，形态与 parse_target_period 月支完全同法（"{p}-01"）
-        let cur_first = NaiveDate::parse_from_str(&format!("{cur_key}-01"), "%Y-%m-%d")
-            .expect("month_window 产出的桶键恒为合法 YYYY-MM");
-        let prev_end = cur_first - chrono::Duration::days(1);
+        let (cur_key, prev_key, cur_first, prev_first) = Self::month_window();
 
-        let bi = BiAnalysisService::new_with_cache(self.db.clone(), scope.clone(), cache);
-        let points = bi.sales_by_time(win_start, win_end, "month").await?;
-        let cur = points.iter().find(|p| p.period == cur_key);
-        let prev = points.iter().find(|p| p.period == prev_key);
+        // 本月桶：order_date >= 本月首日（无上界，与仪表盘 monthly_sales 逐条件一致）
+        let (cur_orders, cur_revenue, cur_cost) =
+            self.month_bucket_aggregate(cur_first, None, &scope).await?;
+        // 上月桶：order_date >= 上月首日 且 < 本月首日（与本月桶无缝分区，不重叠不遗漏）
+        let (prev_orders, prev_revenue, prev_cost) = self
+            .month_bucket_aggregate(prev_first, Some(cur_first), &scope)
+            .await?;
 
-        // 本桶缺失 = 当月真无成交：真 0，不是"无法判定"
-        let month_orders = cur.map(|p| p.order_count).unwrap_or(0);
-        // 金额四腿：复用点的十进制文本解析回 Decimal（不经 f64 中转）；
-        // 文本不可解析时 `parse_trend_money` 已 `warn!` 留痕，此处按"不可用"落到 None
-        let cur_amount = cur.and_then(|p| parse_trend_money(p.total_amount.as_str()));
-        let cur_profit = cur.and_then(|p| parse_trend_money(p.profit_amount.as_str()));
-        let prev_amount = prev.and_then(|p| parse_trend_money(p.total_amount.as_str()));
-        let prev_profit = prev.and_then(|p| parse_trend_money(p.profit_amount.as_str()));
-        // 本桶成交额出参（Decimal）：不可用时按 0（同桶成交额 0 ⇒ 毛利率走 None）
-        let month_amount = cur_amount.unwrap_or(Decimal::ZERO);
+        // 本桶缺失（标量聚合恒返 1 行，此处为结构不可达守卫）= 当月真无成交：真 0
+        let month_orders = cur_orders;
+        let cur_amount = cur_revenue;
+        let cur_profit = cur_revenue - cur_cost;
+        let prev_amount = prev_revenue;
+        let prev_profit = prev_revenue - prev_cost;
 
-        // 毛利率：分母（本桶成交额）缺失或 ≤0 一律 None（无除法口径，不 0 兜底）
-        let gross_profit_rate = match (cur_amount, cur_profit) {
-            (Some(amount), Some(profit)) if amount > Decimal::ZERO => {
-                Some((profit / amount * Decimal::from(100)).round_dp(2))
+        // 毛利率：分母（本桶成交额）≤0 一律 None（无除法口径，不 0 兜底）
+        let gross_profit_rate = match cur_revenue {
+            amount if amount > Decimal::ZERO => {
+                Some((cur_profit / amount * Decimal::from(100)).round_dp(2))
             }
             _ => None,
         };
 
         let cur_customers = self
-            .month_active_customer_count((cur_first, win_end), &scope)
+            .month_active_customer_count((cur_first, None), &scope)
             .await?;
         let prev_customers = self
-            .month_active_customer_count((win_start, prev_end), &scope)
+            .month_active_customer_count((prev_first, Some(cur_first)), &scope)
             .await?;
 
         Ok(SalesOverviewStats {
             month_orders,
-            month_amount,
+            month_amount: cur_amount,
             gross_profit_rate,
             active_customers: cur_customers,
             order_trend: Self::pct_change(
-                cur.map(|p| Decimal::from(p.order_count)),
-                prev.map(|p| Decimal::from(p.order_count)),
+                Some(Decimal::from(cur_orders)),
+                Some(Decimal::from(prev_orders)),
             ),
-            amount_trend: Self::pct_change(cur_amount, prev_amount),
-            profit_trend: Self::pct_change(cur_profit, prev_profit),
+            amount_trend: Self::pct_change(Some(cur_amount), Some(prev_amount)),
+            profit_trend: Self::pct_change(Some(cur_profit), Some(prev_profit)),
             customer_trend: Self::pct_change(
                 Some(Decimal::from(cur_customers)),
                 Some(Decimal::from(prev_customers)),

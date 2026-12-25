@@ -92,6 +92,21 @@ pub struct FixedAssetDto {
     pub responsible_person_name: Option<String>,
 }
 
+/// 固定资产汇总卡片出参（缺陷 1591 D13-3 修复）。
+///
+/// 两枚卡片（折旧总额、总成本/原值合计）的统计口径与资产列表**同源**：
+/// 复用列表同一 `build_asset_query` 筛选构造（关键词/状态/类别，缺省不过滤=全量资产），
+/// 单次标量聚合 `SUM(accumulated_depreciation)` / `SUM(original_value)`，
+/// 保证「卡片所统计的行」恒等于「列表默认能列出的行」，不另造第二套过滤口径。
+/// 金额为 rust_decimal，出参十进制字符串。
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FixedAssetSummary {
+    /// 折旧总额：SUM(accumulated_depreciation)
+    pub total_depreciation: Decimal,
+    /// 总成本（原值合计）：SUM(original_value)
+    pub total_original_value: Decimal,
+}
+
 /// 折旧政策变更请求参数
 #[derive(Debug, Clone)]
 pub struct DepreciationPolicyChangeRequest {
@@ -271,6 +286,39 @@ impl FixedAssetService {
             paginate_with_total(paginator, params.page.clamp(1, 1000) as u64).await?;
 
         Ok((assets, total))
+    }
+
+    /// 资产汇总卡片取数：与列表同源的筛选构造 + 单次标量聚合。
+    ///
+    /// 谁调：handler `fixed_asset_handler::get_asset_summary`（GET /fixed-assets/summary）。
+    /// 入参：与列表同一 `AssetQueryParams`（只用筛选字段，分页字段不参与）。
+    /// 口径：复用 `build_asset_query`（关键词/状态/类别，缺省不过滤=全量资产），
+    /// 保证卡片所统计的行恒等于列表默认能列出的行（缺陷 1591 D13-3 修复），
+    /// 不另造第二套状态/启用/类型过滤口径。
+    /// 聚合：`SUM(accumulated_depreciation)` 与 `SUM(original_value)` 单次查询同取。
+    pub async fn get_summary(
+        &self,
+        params: &AssetQueryParams,
+    ) -> Result<FixedAssetSummary, AppError> {
+        let query = self
+            .build_asset_query(params)
+            .select_only()
+            .column_as(
+                Expr::col(fixed_asset::Column::AccumulatedDepreciation).sum(),
+                "total_depreciation",
+            )
+            .column_as(
+                Expr::col(fixed_asset::Column::OriginalValue).sum(),
+                "total_original_value",
+            );
+        let row = query
+            .into_tuple::<(Option<Decimal>, Option<Decimal>)>()
+            .one(&*self.db)
+            .await?;
+        Ok(FixedAssetSummary {
+            total_depreciation: row.0.unwrap_or(Decimal::ZERO),
+            total_original_value: row.1.unwrap_or(Decimal::ZERO),
+        })
     }
 
     /// 导出取数：按当前筛选分批取满全部行

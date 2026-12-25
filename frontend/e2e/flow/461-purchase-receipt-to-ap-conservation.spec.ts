@@ -360,14 +360,15 @@ async function listBySupplier(
   page: Page,
   base: string,
   supplierId: number,
-  label: string
+  label: string,
+  extraQuery = ''
 ): Promise<Record<string, unknown>[]> {
   const pageSize = 100;
   const all: Record<string, unknown>[] = [];
   for (let pageNo = 1; pageNo <= 10; pageNo += 1) {
     const rows = await readPagedRows(
       page,
-      `${base}?supplier_id=${supplierId}&page=${pageNo}&page_size=${pageSize}`,
+      `${base}?supplier_id=${supplierId}&page=${pageNo}&page_size=${pageSize}${extraQuery}`,
       `${label} 第 ${pageNo} 页`
     );
     all.push(...rows);
@@ -404,7 +405,15 @@ async function invoicesForReceipt(
   receiptId: number,
   label: string
 ): Promise<Record<string, unknown>[]> {
-  const rows = await listBySupplier(page, '/ap/invoices', supplierId, label);
+  // 默认列表口径已与「待付款金额」卡片对齐（排除 DRAFT/CANCELLED），
+  // 定位自动生成（初始态 DRAFT）的应付单须显式按状态筛选
+  const rows = await listBySupplier(
+    page,
+    '/ap/invoices',
+    supplierId,
+    label,
+    '&invoice_status=DRAFT'
+  );
   return rows.filter(
     r =>
       String(r.source_type) === AP_SOURCE_TYPE_PURCHASE_RECEIPT && Number(r.source_id) === receiptId
