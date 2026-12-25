@@ -171,6 +171,8 @@ pub struct CreateStockArgs {
     pub created_by: Option<i32>,
     /// 匹号（手动录入；染色布出库四维第四维。提供时建库同步写 inventory_piece）
     pub piece_no: Option<String>,
+    /// 仓位（库位位置文本，可选）
+    pub bin_location: Option<String>,
 }
 
 /// 创建面料库存参数对象
@@ -207,6 +209,8 @@ pub struct CreateStockFabricArgs {
     pub created_by: Option<i32>,
     /// 匹号（手动录入；染色布出库四维第四维。提供时建库同步写 inventory_piece）
     pub piece_no: Option<String>,
+    /// 仓位（库位位置文本，可选）
+    pub bin_location: Option<String>,
 }
 
 /// 创建面料批次参数对象（缺陷 3 修复：消除 create_batch_fabric 的 too_many_arguments 警告）
@@ -252,6 +256,7 @@ struct StockFabricFields {
     location_id: Option<i32>,
     shelf_no: Option<String>,
     layer_no: Option<String>,
+    bin_location: Option<String>,
 }
 
 impl InventoryStockService {
@@ -300,6 +305,7 @@ impl InventoryStockService {
             quality_status,
             created_by,
             piece_no,
+            bin_location,
         } = args;
         // P2 5-23 修复：service 层校验仓库/产品存在性，外键完整性不再仅依赖数据库
         use crate::models::{product, warehouse};
@@ -344,7 +350,7 @@ impl InventoryStockService {
             location_id: Set(None),
             shelf_no: Set(None),
             layer_no: Set(None),
-            bin_location: Set(None),
+            bin_location: Set(bin_location.filter(|v| !v.trim().is_empty())),
             stock_status: Set(stock_status),
             quality_status: Set(quality_status),
             version: Set(0),
@@ -573,10 +579,15 @@ impl InventoryStockService {
         color_no: &str,
         warehouse_id: Option<i32>,
     ) -> Result<Vec<inventory_stock::Model>, AppError> {
-        let mut query = inventory_stock::Entity::find()
-            .filter(inventory_stock::Column::BatchNo.eq(batch_no))
-            .filter(inventory_stock::Column::ColorNo.eq(color_no));
-
+        // 空串筛选不参与下推（前端面料库存列表无筛选时传空串）：
+        // 原实现 eq("") 使带批次/色号的真实库存行恒被排除，列表假空而台账与发货可选匹有数据。
+        let mut query = inventory_stock::Entity::find();
+        if !batch_no.is_empty() {
+            query = query.filter(inventory_stock::Column::BatchNo.eq(batch_no));
+        }
+        if !color_no.is_empty() {
+            query = query.filter(inventory_stock::Column::ColorNo.eq(color_no));
+        }
         if let Some(wid) = warehouse_id {
             query = query.filter(inventory_stock::Column::WarehouseId.eq(wid));
         }
@@ -645,6 +656,7 @@ impl InventoryStockService {
             layer_no,
             created_by,
             piece_no,
+            bin_location,
         } = args;
 
         // P2 5-23 修复：service 层校验仓库/产品存在性，外键完整性不再仅依赖数据库
@@ -669,6 +681,7 @@ impl InventoryStockService {
             location_id,
             shelf_no,
             layer_no,
+            bin_location,
         });
 
         let stock = active_stock
@@ -747,6 +760,7 @@ impl InventoryStockService {
             location_id,
             shelf_no,
             layer_no,
+            bin_location,
         } = fields;
         inventory_stock::ActiveModel {
             id: Default::default(),
@@ -778,7 +792,7 @@ impl InventoryStockService {
             location_id: Set(location_id),
             shelf_no: Set(shelf_no),
             layer_no: Set(layer_no),
-            bin_location: Set(None),
+            bin_location: Set(bin_location.filter(|v| !v.trim().is_empty())),
             stock_status: Set(inventory_stock_status::NORMAL.to_string()),
             quality_status: Set(quality_status::PASS.to_string()),
             version: Set(0),

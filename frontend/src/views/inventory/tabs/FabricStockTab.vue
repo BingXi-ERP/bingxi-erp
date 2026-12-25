@@ -24,15 +24,23 @@
             </div>
             <div class="field">
               <dt>{{ t('inventory.reservation.product') }}</dt>
-              <dd>{{ row.product_id }}</dd>
+              <dd>{{ productLabel(row.product_id) }}</dd>
             </div>
             <div class="field">
               <dt>{{ t('inventory.stockTab.colWarehouse') }}</dt>
-              <dd>{{ row.warehouse_id }}</dd>
+              <dd>{{ warehouseLabel(row.warehouse_id) }}</dd>
             </div>
             <div class="field">
               <dt>{{ t('inventory.stockTab.colBatchNo') }}</dt>
               <dd>{{ row.batch_no }}</dd>
+            </div>
+            <div class="field">
+              <dt>{{ t('inventory.stockTab.colDyeLot') }}</dt>
+              <dd>{{ row.dye_lot_no || '-' }}</dd>
+            </div>
+            <div class="field">
+              <dt>{{ t('inventory.stockTab.colLocation') }}</dt>
+              <dd>{{ row.bin_location || '-' }}</dd>
             </div>
             <div class="field">
               <dt>{{ t('inventory.fabricStock.colorNo') }}</dt>
@@ -52,7 +60,7 @@
             </div>
             <div class="field">
               <dt>{{ t('common.createTime') }}</dt>
-              <dd>{{ row.created_at }}</dd>
+              <dd>{{ formatDateTime(row.created_at) }}</dd>
             </div>
           </dl>
         </li>
@@ -61,12 +69,12 @@
 
     <el-table v-if="!isPhone" v-loading="loading" :data="rows" border stripe>
       <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="product_id" :label="t('inventory.reservation.product')" width="100" />
-      <el-table-column
-        prop="warehouse_id"
-        :label="t('inventory.stockTab.colWarehouse')"
-        width="100"
-      />
+      <el-table-column :label="t('inventory.reservation.product')" width="140">
+        <template #default="{ row }">{{ productLabel(row.product_id) }}</template>
+      </el-table-column>
+      <el-table-column :label="t('inventory.stockTab.colWarehouse')" width="120">
+        <template #default="{ row }">{{ warehouseLabel(row.warehouse_id) }}</template>
+      </el-table-column>
       <el-table-column prop="batch_no" :label="t('inventory.stockTab.colBatchNo')" width="130" />
       <el-table-column prop="color_no" :label="t('inventory.fabricStock.colorNo')" width="110" />
       <el-table-column prop="grade" :label="t('inventory.fabricStock.grade')" width="90" />
@@ -88,7 +96,12 @@
       >
         <template #default="{ row }">{{ Number(row.quantity_kg ?? 0).toLocaleString() }}</template>
       </el-table-column>
-      <el-table-column prop="created_at" :label="t('common.createTime')" width="170" />
+      <el-table-column :label="t('inventory.stockTab.colLocation')" width="110">
+        <template #default="{ row }">{{ row.bin_location || '-' }}</template>
+      </el-table-column>
+      <el-table-column :label="t('common.createTime')" width="170">
+        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+      </el-table-column>
     </el-table>
 
     <el-dialog
@@ -152,6 +165,12 @@
             :placeholder="t('inventory.fabricStock.pieceNoPlaceholder')"
           />
         </el-form-item>
+        <el-form-item :label="t('inventory.fabricStock.binLocation')" prop="bin_location">
+          <el-input
+            v-model="form.bin_location"
+            :placeholder="t('inventory.fabricStock.binLocationPlaceholder')"
+          />
+        </el-form-item>
         <el-form-item :label="t('inventory.fabricStock.grade')" prop="grade">
           <el-select v-model="form.grade">
             <el-option label="一等品" value="一等品" />
@@ -182,7 +201,9 @@ import { logAuxLoadFailure } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
-import { getStockFabricList, createStockFabric } from '@/api/inventory';
+import { getStockFabricList, createStockFabric, type StockFabricResponse } from '@/api/inventory';
+import { formatDateTime } from '@/utils';
+import { isGlobalErrorShown } from '@/api/request';
 import { getWarehouseList, type Warehouse } from '@/api/warehouse';
 import { getProductList, type Product } from '@/api/product';
 import NumericInput from '@/components/NumericInput.vue';
@@ -192,7 +213,7 @@ const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-const rows = ref<Record<string, unknown>[]>([]);
+const rows = ref<StockFabricResponse[]>([]);
 const warehouses = ref<Warehouse[]>([]);
 const productOptions = ref<Product[]>([]);
 const productLoading = ref(false);
@@ -201,21 +222,21 @@ const dialogVisible = ref(false);
 const submitting = ref(false);
 const formRef = ref<FormInstance>();
 
+const productLabel = (productId: number | undefined) =>
+  productOptions.value.find(p => p.id === productId)?.product_name ?? String(productId ?? '');
+const warehouseLabel = (warehouseId: number | undefined) =>
+  warehouses.value.find(w => w.id === warehouseId)?.warehouse_name ?? String(warehouseId ?? '');
+
 const fetchFabricStock = async () => {
   loading.value = true;
   try {
     const res = await getStockFabricList({ page: 1, page_size: 100 });
-    const d = res.data as unknown as
-      | { items?: Record<string, unknown>[]; list?: Record<string, unknown>[] }
-      | Record<string, unknown>[]
-      | undefined;
-    rows.value =
-      (d && typeof d === 'object' && !Array.isArray(d)
-        ? d.items || d.list
-        : (d as Record<string, unknown>[])) || [];
+    rows.value = res.data ?? [];
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -228,6 +249,7 @@ const form = reactive({
   color_no: '',
   dye_lot_no: '',
   piece_no: '',
+  bin_location: '',
   grade: '一等品',
   quantity_meters: 0,
   quantity_kg: 0,
@@ -258,6 +280,7 @@ const handleSubmit = async () => {
       color_no: form.color_no,
       dye_lot_no: form.dye_lot_no || undefined,
       piece_no: form.piece_no.trim() || undefined,
+      bin_location: form.bin_location.trim() || undefined,
       grade: form.grade,
       quantity_meters: form.quantity_meters,
       quantity_kg: form.quantity_kg,
@@ -267,7 +290,9 @@ const handleSubmit = async () => {
     fetchFabricStock();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     submitting.value = false;
   }
