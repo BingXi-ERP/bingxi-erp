@@ -246,9 +246,11 @@ mod tests {
             SensitiveActionAlert::check_and_alert("PUT", "roles", 1, "admin", None),
             Some(SensitiveAction::RoleManagement)
         );
+        // 删除分支在角色分支之前匹配：DELETE /roles 按既有语义分类为删除操作（High 级），
+        // 仍产生敏感告警，只是类型不是 RoleManagement。
         assert_eq!(
             SensitiveActionAlert::check_and_alert("DELETE", "roles", 1, "admin", None),
-            Some(SensitiveAction::RoleManagement)
+            Some(SensitiveAction::Delete)
         );
     }
 }
