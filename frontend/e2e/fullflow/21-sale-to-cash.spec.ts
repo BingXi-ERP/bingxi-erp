@@ -71,7 +71,10 @@ import {
   seedDyedOutboundBundle,
   readDyedPieceByNo,
   APP_ERROR_CODES,
+  loginInIsolatedContext,
+  baseAdminPassword,
 } from '../flow/helpers';
+import { getAiTestUsername } from '../fixtures/auth';
 import { pickListArray } from '../flow/ui-helpers';
 
 const CLEANUP: Array<{ path: string; label: string }> = [];
@@ -171,14 +174,32 @@ async function seedApprovedQuotation(page: Page): Promise<{ id: number; quotatio
   const st = String(after.status ?? '');
   if (st !== 'approved') {
     // 走 BPM 审批态则补 approve（真实流转，非跳过）；审批理由为后端必填校验项
-    await apiCall(page, 'POST', `/quotations/${id}/approve`, {
-      approval_reason: 'E2E-F21 同意报价',
-    });
-    const r = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/quotations/${id}`);
-    if (String(r.status) !== 'approved') {
-      throw new Error(
-        `报价单 submit/approve 后应为 approved（实际 ${JSON.stringify(r.status)}，id=${id}）`
+    // 内控规则（#1586 D2）：审批人不得是提交人本人——本单 submitted_by 是本 worker 会话账号，
+    // 须用 global-setup 预置的 AI 隔离账号（admin 角色、与本会话账号不同 user_id）在独立
+    // 浏览器上下文内真实登录完成审批，与本会话 cookie 互不干扰（14 号用例同模式的审批人先例）
+    const browser = page.context().browser();
+    if (!browser) throw new Error('F21：无法取得 browser 以建独立审批会话');
+    const approver = await loginInIsolatedContext(
+      browser,
+      getAiTestUsername(),
+      baseAdminPassword()
+    );
+    try {
+      await apiCall(approver.page, 'POST', `/quotations/${id}/approve`, {
+        approval_reason: 'E2E-F21 同意报价',
+      });
+      const r = await apiCallRaw<Record<string, unknown>>(
+        approver.page,
+        'GET',
+        `/quotations/${id}`
       );
+      if (String(r.status) !== 'approved') {
+        throw new Error(
+          `报价单 submit/approve 后应为 approved（实际 ${JSON.stringify(r.status)}，id=${id}）`
+        );
+      }
+    } finally {
+      await approver.close();
     }
   }
   const quotation_no = String(after.quotation_no ?? res.quotation_no ?? '');
