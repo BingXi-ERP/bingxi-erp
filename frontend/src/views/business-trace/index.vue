@@ -22,6 +22,7 @@ import {
 } from 'element-plus';
 import NumericInput from '@/components/NumericInput.vue';
 import { Search, ArrowRightBold, ArrowLeftBold, Camera } from '@element-plus/icons-vue';
+import { isGlobalErrorShown } from '@/api/request';
 import {
   getTraceByFiveDimension,
   forwardTrace,
@@ -86,8 +87,12 @@ const handleByBillTrace = async () => {
     byBillResult.value = res.data?.traces || [];
   } catch (e: unknown) {
     byBillResult.value = [];
-    const err = e as { message?: string };
-    ElMessage.error(err.message || t('businessTrace.byBill.traceFailed'));
+    // 响应拦截器对失败请求已外显统一提示（error 带 GLOBAL_ERROR_SHOWN 标记），
+    // 上层据此抑制重复弹 toast，避免同一次失败弹两条相同错误（#1586 D5 双 toast「请求的资源不存在」）
+    if (!isGlobalErrorShown(e)) {
+      const err = e as { message?: string };
+      ElMessage.error(err.message || t('businessTrace.byBill.traceFailed'));
+    }
   } finally {
     loading.value = false;
   }
