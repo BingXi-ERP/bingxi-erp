@@ -5,6 +5,7 @@
 import { ref } from 'vue';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import { msg } from '@/utils/message';
+import { isGlobalErrorShown } from '@/api/request';
 import { createPurchaseOrder } from '@/api/purchase';
 import { resolveSkuMapping } from '@/api/sku-mapping';
 import { i18n } from '@/i18n';
@@ -384,9 +385,13 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
       createDialogVisible.value = false;
       onSuccess();
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : '') || msg.translate('createFailed')
-      );
+      // 响应拦截器对失败请求已外显统一提示（error 带 GLOBAL_ERROR_SHOWN 标记），
+      // 上层据此抑制重复弹 toast，避免同一次失败弹两条相同错误（#1586 D3 双 toast）
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : '') || msg.translate('createFailed')
+        );
+      }
     } finally {
       creating.value = false;
     }
