@@ -162,7 +162,6 @@ describe('导航树与路由表闭合', () => {
       'organization',
       'governance',
       'printExport',
-      'integration',
       'ops',
     ]);
     for (const section of sections) {

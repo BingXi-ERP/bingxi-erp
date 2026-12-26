@@ -102,7 +102,7 @@
                   </div>
                   <div class="field">
                     <dt>{{ $t('colorCards.issue.activeTable.customerId') }}</dt>
-                    <dd>{{ row.customer_id }}</dd>
+                    <dd>{{ row.customer_name || '-' }}</dd>
                   </div>
                   <div class="field">
                     <dt>{{ $t('colorCards.issue.activeTable.issueQty') }}</dt>
@@ -169,11 +169,9 @@
               :label="$t('colorCards.issue.activeTable.cardId')"
               width="100"
             />
-            <el-table-column
-              :label="$t('colorCards.issue.activeTable.customerId')"
-              prop="customer_id"
-              width="100"
-            />
+            <el-table-column :label="$t('colorCards.issue.activeTable.customerId')" width="140">
+              <template #default="{ row }">{{ row.customer_name || '-' }}</template>
+            </el-table-column>
             <el-table-column
               :label="$t('colorCards.issue.activeTable.issueQty')"
               prop="issue_qty"
@@ -253,7 +251,7 @@
                   </div>
                   <div class="field">
                     <dt>{{ $t('colorCards.issue.historyTable.customerId') }}</dt>
-                    <dd>{{ row.customer_id }}</dd>
+                    <dd>{{ row.customer_name || '-' }}</dd>
                   </div>
                   <div class="field">
                     <dt>{{ $t('colorCards.issue.historyTable.issueQty') }}</dt>
@@ -313,11 +311,9 @@
               :label="$t('colorCards.issue.historyTable.cardId')"
               width="100"
             />
-            <el-table-column
-              prop="customer_id"
-              :label="$t('colorCards.issue.historyTable.customerId')"
-              width="100"
-            />
+            <el-table-column :label="$t('colorCards.issue.historyTable.customerId')" width="140">
+              <template #default="{ row }">{{ row.customer_name || '-' }}</template>
+            </el-table-column>
             <el-table-column
               prop="issue_qty"
               :label="$t('colorCards.issue.historyTable.issueQty')"

@@ -128,6 +128,8 @@ export interface IssueRecordInfo {
   id: number;
   color_card_id: number;
   customer_id: number;
+  /** 客户名称（后端列表出口批量富化；客户不存在时为 null） */
+  customer_name?: string | null;
   issue_qty: number;
   issued_by: number;
   issued_at: string;

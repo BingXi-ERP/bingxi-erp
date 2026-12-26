@@ -170,7 +170,7 @@ fn ap_family_grant_channels_agree_key_by_key() {
 fn ap_family_grant_role_sets_are_the_same_two_posts() {
     let matrix = matrix_ap_keys(&read_repo(MATRIX));
     let migration = migration_ap_keys(&read_repo(GRANT_MIGRATION));
-    let expect: BTreeSet<String> = ["finance_manager", "accountant"]
+    let expect: BTreeSet<String> = ["finance_manager", "accountant", "purchase_clerk"]
         .iter()
         .map(|s| s.to_string())
         .collect();

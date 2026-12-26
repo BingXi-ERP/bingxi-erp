@@ -94,14 +94,8 @@ function resolveTabEntry(identifier: string): string[] {
 describe('应付壳页 /ap 门控：只认后端在册细键', () => {
   const gate = shellGateFromRouter(ROUTER_SRC);
 
-  it('门控为非空细键集合，且不含任何粗域键', () => {
+  it('门控为非空细键集合，且每枚键都是"资源:动作"形态（粗域键反向展开已移除）', () => {
     expect(gate.length, '应付壳页门控为空集等于把页面锁死给超管').toBeGreaterThan(0);
-    const coarseDomains = Object.keys(parseCoarseDomainResources(PERMISSIONS_SRC));
-    const offenders = coarseOffenders(gate, coarseDomains);
-    expect(
-      offenders,
-      `/ap 仍引用粗域键（会被展开为整域并集放行）：${offenders.join(', ')}`
-    ).toEqual([]);
     for (const code of gate) {
       expect(code, `/ap 门控项 ${code} 不是 "资源:动作" 形态`).toContain(':');
       expect(code.split(':')[1], `/ap 门控项 ${code} 缺动作段`).not.toBe('');
@@ -122,10 +116,15 @@ describe('应付壳页 /ap 门控：只认后端在册细键', () => {
     expect(declared).toEqual(gate);
   });
 
-  it('router 与 e2e 权限模型的 COARSE_DOMAIN_RESOURCES 逐字相同（人工镜像表不得分叉）', () => {
-    expect(parseCoarseDomainResources(PERMISSION_MODEL_SRC)).toEqual(
-      parseCoarseDomainResources(PERMISSIONS_SRC)
-    );
+  it('粗域键反向展开已整体移除，router 与 e2e 权限模型均不得再定义展开表', () => {
+    expect(
+      PERMISSIONS_SRC.includes('COARSE_DOMAIN_RESOURCES'),
+      '权限判定源里仍存在粗域展开表'
+    ).toBe(false);
+    expect(
+      PERMISSION_MODEL_SRC.includes('COARSE_DOMAIN_RESOURCES'),
+      'e2e 权限模型里仍存在粗域展开表'
+    ).toBe(false);
   });
 });
 
@@ -175,20 +174,18 @@ describe('应付页签级可达性门控：与壳页门控同源且真被模板�
 });
 
 describe('检测力自证：四类单边改动必须被上面的锁抓到', () => {
-  it('夹具一：把 /ap 里一枚细键换回粗域键 finance:read，粗域键判据与三处一致判据同时点名', () => {
+  it('夹具一：把 /ap 里一枚细键换成注册表外键 finance:read，在册判据与三处一致判据同时点名', () => {
     // 夹具本身必须生效：'ap-invoices:read' 在 router 文本里只出现在 /ap 门控数组内
     const mutated = ROUTER_SRC.replace("'ap-invoices:read',", "'finance:read',");
     expect(mutated, '夹具替换未生效（router 文本形态已变，本自证需同步修订）').not.toBe(ROUTER_SRC);
     const mutatedGate = shellGateFromRouter(mutated);
-    const coarseDomains = Object.keys(parseCoarseDomainResources(PERMISSIONS_SRC));
-    expect(coarseDomains).toContain('finance');
     expect(
-      coarseOffenders(mutatedGate, coarseDomains),
-      '粗域键混进 /ap 门控却没被判据抓到'
+      unregisteredResources(mutatedGate, BACKEND_RESOURCES),
+      '注册表外键混进 /ap 门控却没被在册判据抓到'
     ).toEqual(['finance']);
     expect(mutatedGate).not.toEqual([...AP_SHELL_ENTRY_PERMISSIONS]);
     // 现值必须干净，否则上面两条判据在没有回归时也"恒红"，自证就失去意义
-    expect(coarseOffenders(shellGateFromRouter(ROUTER_SRC), coarseDomains)).toEqual([]);
+    expect(unregisteredResources(shellGateFromRouter(ROUTER_SRC), BACKEND_RESOURCES)).toEqual([]);
   });
 
   it('夹具二：注册表删掉 ap-aging，在册判据必须点名该键（编造/失注册键的检出力）', () => {

@@ -238,21 +238,13 @@
             style="width: 100%"
           />
         </el-form-item>
-        <el-form-item :label="$t('quality.recordDialog.inspector')" prop="inspector_id">
-          <el-select
-            v-model="recordForm.inspector_id"
-            filterable
-            clearable
+        <el-form-item :label="$t('quality.recordDialog.inspector')">
+          <el-input
+            :model-value="recordForm.inspector_name"
+            readonly
             :placeholder="$t('quality.recordDialog.inspectorPlaceholder')"
             style="width: 100%"
-          >
-            <el-option
-              v-for="item in inspectorOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
+          />
         </el-form-item>
         <el-form-item :label="$t('quality.recordDialog.totalQty')" prop="total_qty">
           <NumericInput v-model="recordForm.total_qty" :min="0" :precision="2" />
@@ -315,6 +307,7 @@ import {
   type QualityRecord,
 } from '@/api/quality';
 import { useQualityLookups } from './composables/useQualityLookups';
+import { useUserStore } from '@/store/user';
 import {
   QUALITY_RECORD_RESULT,
   QUALITY_RECORD_RESULT_LABEL_KEY,
@@ -576,8 +569,13 @@ const recordDialogVisible = ref(false);
 const recordFormRef = ref<FormInstance>();
 const recordSubmitLoading = ref(false);
 
-// 记录表只存 product_id / inspector_id，界面按主数据选择而不是让人手输名称
-const { load: loadLookups, productOptions, inspectorOptions } = useQualityLookups();
+// 记录表只存 product_id，产品名称按主数据选择；检验人由后端按会话用户自动落库，
+// 界面只读展示当前登录用户真实姓名，不提供编辑也不上送 inspector_id。
+const { load: loadLookups, productOptions } = useQualityLookups();
+const userStore = useUserStore();
+const currentInspectorName = computed(
+  () => userStore.userInfo?.real_name || userStore.userInfo?.username || ''
+);
 
 // 检验类型与检验结论的取值词表出自 constants，切语言时文案随之更新
 const inspectionTypeOptions = computed(() =>
@@ -605,7 +603,7 @@ const emptyRecordForm = () => ({
   product_id: undefined as number | undefined,
   batch_no: '',
   inspection_date: '',
-  inspector_id: undefined as number | undefined,
+  inspector_name: '',
   total_qty: undefined as number | undefined,
   inspected_qty: undefined as number | undefined,
   inspection_result: QUALITY_RECORD_RESULT.pending as string,
@@ -642,7 +640,7 @@ const openRecordDialog = (row?: QualityRecord) => {
       product_id: row.product_id,
       batch_no: row.batch_no ?? '',
       inspection_date: row.inspection_date,
-      inspector_id: row.inspector_id ?? undefined,
+      inspector_name: currentInspectorName.value,
       total_qty: Number(row.total_qty),
       inspected_qty: Number(row.inspected_qty),
       inspection_result: row.inspection_result,
@@ -650,6 +648,7 @@ const openRecordDialog = (row?: QualityRecord) => {
     });
   } else {
     Object.assign(recordForm, emptyRecordForm());
+    recordForm.inspector_name = currentInspectorName.value;
   }
   recordDialogVisible.value = true;
 };
@@ -675,7 +674,6 @@ const submitRecord = async () => {
     inspected_qty,
     inspection_result: recordForm.inspection_result,
     batch_no: recordForm.batch_no || undefined,
-    inspector_id: recordForm.inspector_id,
     remark: recordForm.remark || undefined,
   };
   recordSubmitLoading.value = true;
@@ -683,7 +681,7 @@ const submitRecord = async () => {
     if (recordForm.id) {
       //  P2-12 修复：原占位"更新功能待实现"，现接入真实更新 API
       // 后端 UpdateInspectionRecordRequest 无 product_id/inspection_no，更新载荷不提交。
-      // 三态语义（RFC 7386）：对话框已回显原值；可空列 batch_no/inspector_id/remark
+      // 三态语义（RFC 7386）：对话框已回显原值；可空列 batch_no/remark
       // UI 清空 ⇒ 送显式 null（=清空为 NULL），未改动 ⇒ 原值回传；
       // NOT NULL/模型非 Option 列（inspection_type/inspection_date/total_qty/
       // inspected_qty/inspection_result）恒送值——送 null 会被后端拒绝。
@@ -694,7 +692,6 @@ const submitRecord = async () => {
         inspected_qty,
         inspection_result: recordForm.inspection_result,
         batch_no: recordForm.batch_no || null,
-        inspector_id: recordForm.inspector_id ?? null,
         remark: recordForm.remark || null,
       });
     } else {

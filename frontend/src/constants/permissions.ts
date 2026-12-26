@@ -361,7 +361,7 @@ export const PERMISSIONS = {
   AUDIT_READ: 'audit-logs:read',
 
   // 财务域粗域键：后端没有名为 finance 的 resource 段（finance 只是 URL 模块前缀），
-  // finance:read 的可放行集合由 router 的 COARSE_DOMAIN_RESOURCES.finance 细资源并集解释，
+  // finance 域各菜单入口已改按细资源键声明，不再做粗域键反向展开，
   // 供财务各功能页的页面级门控使用；页面内按钮一律用下面各资源的派生真名键，不得用本粗键兼职。
   FINANCE_READ: 'finance:read',
 

@@ -424,6 +424,8 @@ export interface CreateStockRequest {
   layer_no?: string;
   /** 匹号：入库时手动录入（染色布出库四维的第四维基础数据），提供时建库同步写 inventory_piece */
   piece_no?: string;
+  /** 仓位：入库时手动录入的库位位置文本，对应 bin_location 列 */
+  bin_location?: string;
 }
 
 /** 库存基础响应（对应后端 inventory_stock_handler_dto.rs::StockResponse）。

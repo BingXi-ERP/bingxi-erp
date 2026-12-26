@@ -6,13 +6,12 @@
     "/customer",
     "/dashboard",
     "/dye-batch",
-    "/finance",
-    "/finance-report",
     "/fixed-assets",
     "/notification",
     "/product",
     "/production",
     "/purchase",
+    "/system/profile",
     "/voucher",
     "/wage"
   ]

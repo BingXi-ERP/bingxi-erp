@@ -788,7 +788,6 @@ impl OutsourcingReceiptService {
             supplier_id: Some(order.supplier_id),
             customer_id: None,
             inspection_date,
-            inspector_id: Some(inspector_id),
             total_qty: receipt.return_quantity,
             inspected_qty: receipt.return_quantity,
             qualified_qty: Some(qualified_qty),

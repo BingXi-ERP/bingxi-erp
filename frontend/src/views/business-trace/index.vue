@@ -87,9 +87,15 @@ const handleByBillTrace = async () => {
       no: byBillForm.value.no.trim(),
     })) as { data?: { traces?: TraceChainResponse[] }; message?: string };
     byBillResult.value = res.data?.traces || [];
-    // 已建单据尚未发生下游节点（如未发货）返回空链与友好说明，不弹错误 toast
+    // 空链时优先展示接口返回的真实说明（后端已按单据实际状态如实区分
+    // 「尚未产生下游节点」与「已发货但链节点缺失（写入未成功）」），
+    // 接口未带 message 时才回退到现有固定提示文案
     byBillHint.value =
-      byBillResult.value.length === 0 ? t('businessTrace.byBill.emptyChainHint') : '';
+      byBillResult.value.length === 0
+        ? res.message && res.message.trim() !== ''
+          ? res.message
+          : t('businessTrace.byBill.emptyChainHint')
+        : '';
   } catch (e: unknown) {
     byBillResult.value = [];
     // 404 由拦截器外显后端友好文案；此处仅兜底未走拦截器的异常路径

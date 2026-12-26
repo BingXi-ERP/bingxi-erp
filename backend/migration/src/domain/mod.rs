@@ -262,3 +262,9 @@ pub mod ap_cancelled_unpaid_reset;
 // 供应商启用状态两列归一（NULL 回填 + 成文缺省落 DEFAULT）。链尾独立域：并入 suppliers
 // 所在 finance 域在复用库上会因台账已记账被整体跳过。
 pub mod supplier_status_default;
+// 生产订单提交人列域（自审拦截），链尾独立域
+pub mod production_submitted_by;
+// BPM 首节点岗位或签存量同步（销售/生产流程定义），链尾独立域
+pub mod bpm_assignee_sync;
+// 八角色权限矩阵存量库对齐（补差集键、收 production-orders 通配），链尾独立域
+pub mod role_permission_matrix;

@@ -1,4 +1,6 @@
 use crate::container::AppState;
+use crate::models::sales_order;
+use crate::models::status::sales_order as so_status;
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
 use axum::{
@@ -6,9 +8,12 @@ use axum::{
     extract::{Path, Query, State},
 };
 use rust_decimal::Decimal;
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use serde::{Deserialize, Serialize};
 
-use crate::services::business_trace_service::{BusinessTraceService, TraceChainEnrichedRow};
+use crate::services::business_trace_service::{
+    BusinessTraceService, TRACE_BILL_KIND_SALES, TraceChainEnrichedRow,
+};
 
 /// 追溯链响应
 #[allow(dead_code, reason = "序列化输出字段")]
@@ -241,9 +246,32 @@ pub async fn trace_by_bill(
 
     let total = trace_responses.len() as u64;
     let message = if trace_responses.is_empty() {
-        "该单据已建立，但尚未产生追溯链节点（如未发货/未入库），相关环节发生后即可追溯"
+        // 销售单号且链节点缺失时，查订单实际状态如实说明：已发货/部分发货的订单
+        // 链节点缺失属于写入异常（非「尚未发货」），避免把系统写入失败误导成业务未发生。
+        if params.kind == TRACE_BILL_KIND_SALES {
+            let order_status = sales_order::Entity::find()
+                .filter(sales_order::Column::OrderNo.eq(&params.no))
+                .one(&*state.db)
+                .await?
+                .map(|o| o.status);
+            match order_status {
+                Some(status)
+                    if status == so_status::SHIPPED || status == so_status::PARTIAL_SHIPPED =>
+                {
+                    "该订单已发货，但追溯链节点缺失（写入未成功），请核对发货时间与系统日志"
+                        .to_string()
+                }
+                _ => {
+                    "该单据已建立，但尚未产生追溯链节点（如未发货/未入库），相关环节发生后即可追溯"
+                        .to_string()
+                }
+            }
+        } else {
+            "该单据已建立，但尚未产生追溯链节点（如未发货/未入库），相关环节发生后即可追溯"
+                .to_string()
+        }
     } else {
-        "单据号追溯完成"
+        "单据号追溯完成".to_string()
     };
 
     Ok(Json(ApiResponse::success_with_message(
@@ -251,7 +279,7 @@ pub async fn trace_by_bill(
             traces: trace_responses,
             total,
         },
-        message,
+        &message,
     )))
 }
 

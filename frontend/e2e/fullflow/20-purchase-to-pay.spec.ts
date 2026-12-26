@@ -411,7 +411,7 @@ test.describe('20 采购到付款全流程契约链', () => {
       await apiCallRaw<Record<string, unknown>>(
         page,
         'GET',
-        `/ap/invoices?supplier_id=${getCtx().supplierId}&page=1&page_size=100`
+        `/ap/invoices?supplier_id=${getCtx().supplierId}&invoice_status=DRAFT&page=1&page_size=100`
       ),
       'items',
       '应付发票列表'

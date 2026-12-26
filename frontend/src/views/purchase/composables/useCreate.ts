@@ -24,6 +24,11 @@ export interface ResolvedMapping {
 export interface CreateItem {
   product_id: number | undefined;
   color_id: number | null;
+  /**
+   * 所选色号选项的色号编号（color_no）：提交时透传后端明细 `color_no`，
+   * 落库为采购明细色号快照列 color_code。未选色号时为 null，提交省略该键。
+   */
+  color_no?: string | null;
   quantity: number;
   /**
    * 行级单价，undefined 或 null 表示未填写，0 是人工显式声明的合法值（样布 赠品 寄售行）；
@@ -202,8 +207,9 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
         rawPrice == null || rawPrice === '' ? undefined : Number(rawPrice);
       calculateSubtotal(createForm.value.items[index]);
     }
-    // 换产品时清色号和已解析映射，也清掉上一行遗留的拒绝原因与解析状态
+    // 换产品时清色号、色号编号和已解析映射，也清掉上一行遗留的拒绝原因与解析状态
     createForm.value.items[index].color_id = null;
+    createForm.value.items[index].color_no = null;
     createForm.value.items[index].resolved = null;
     createForm.value.items[index].resolve_error = null;
     createForm.value.items[index].resolve_state = 'idle';
@@ -220,6 +226,7 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
       supplier_id?: number | null;
       product_id?: number | null;
       color_id?: number | null;
+      color_no?: string | null;
     }
   ) => {
     const item = createForm.value.items[index];
@@ -230,6 +237,8 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
       if (overrides.product_id != null) item.product_id = overrides.product_id;
       if (overrides.color_id != null) item.color_id = overrides.color_id;
       else if (overrides.color_id === null) item.color_id = null;
+      // 色号编号随色号选择一并带出（未选色号传 null 即清空），供提交时透传 color_no
+      if (overrides.color_no !== undefined) item.color_no = overrides.color_no;
     }
     if (!supplierId || !item.product_id || !item.color_id) {
       item.resolved = null;
@@ -331,23 +340,9 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
       msg.warning('pleaseAddPurchaseDetail');
       return;
     }
-    // 无对照即拒绝转采购。要报出第几行和这一行被拒的原因，只说"存在未建立SKU对照的明细行"
-    // 时操作员不知道该去SKU对照表补哪一条，尤其是产品级通用对照存在而本色号级对照缺失的情形
-    const unresolved = createForm.value.items
-      .map((item, idx) => ({ item, row: idx + 1 }))
-      .filter(
-        ({ item }) => item.product_id && item.quantity > 0 && item.color_id && !item.resolved
-      );
-    if (unresolved.length > 0) {
-      creating.value = false;
-      const first = unresolved[0];
-      msg.error('skuMappingUnresolvedRows', {
-        count: unresolved.length,
-        row: first.row,
-        reason: first.item.resolve_error ?? i18n.global.t('message.skuMappingResolveNotRun'),
-      });
-      return;
-    }
+    // 普通新建采购不对「已选色号但 SKU 对照未解析成功」做前端硬拦截：
+    // 后端普通新建（不带来源销售订单）本就不做 SKU 对照解析、允许无对照或无色号建单，
+    // 对照解析只是"供应商标识"列的只读带出。解析被拒的原因已在行内就地展示，不阻断提交。
     // supplier_id/order_date/warehouse_id/department_id 均由表单必填校验保证非空，
     // 缺失时上方 validate() 已中断，此处收敛类型供契约负载使用。
     const supplierId = createForm.value.supplier_id;
@@ -379,6 +374,8 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
           ...(item.quantity_tolerance_pct != null
             ? { quantity_tolerance_pct: item.quantity_tolerance_pct }
             : {}),
+          // 色号编号透传后端明细 color_no（落 color_code 快照列）；未选色号省略该键，不传 null 冒充
+          ...(item.color_no ? { color_no: item.color_no } : {}),
         })),
       });
       msg.success('purchaseOrderCreated');

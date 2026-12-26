@@ -22,7 +22,7 @@ mod test_common;
 use bingxi_backend::models::customer;
 use bingxi_backend::search::{ElasticClient, SearchClient};
 use bingxi_backend::services::customer_service::{CreateCustomerArgs, CustomerService};
-use chrono::Utc;
+use chrono::Local;
 use rust_decimal::Decimal;
 use sea_orm::{
     ConnectionTrait, Database, DatabaseConnection, DbBackend, EntityTrait, Statement,
@@ -33,7 +33,7 @@ use test_common::setup_test_db;
 
 /// 当日客户编码前缀（与生成器口径一致，CUS 加 YYYYMMDD）
 fn date_prefix() -> String {
-    format!("CUS{}", Utc::now().format("%Y%m%d"))
+    format!("CUS{}", Local::now().format("%Y%m%d"))
 }
 
 /// 另开一条旁路连接（与业务连接不同会话，才能持有未提交占位行并互相阻塞）

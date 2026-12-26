@@ -24,6 +24,7 @@ use crate::models::status::approval;
 use crate::services::quotation_approval_service::QuotationApprovalService;
 use crate::services::quotation_convert_service::QuotationConvertService;
 use crate::services::quotation_discount_service::QuotationDiscountService;
+use crate::services::quotation_guide_price_service::QuotationGuidePriceService;
 use crate::services::quotation_pricing_service::{PricingContext, QuotationPricingService};
 use crate::services::quotation_service::{QuotationService, ServiceError};
 use crate::utils::error::AppError;
@@ -143,17 +144,30 @@ pub async fn get_quotation(
     let model = service.get_by_id_scoped(id, &ctx).await?;
 
     // 明细：LEFT JOIN products，取真实 name/code 别名为 product_name/product_code（单次查询）
-    let items: Vec<QuotationItemResponseDto> = crate::models::sales_quotation_item::Entity::find()
-        .column_as(crate::models::product::Column::Name, "product_name")
-        .column_as(crate::models::product::Column::Code, "product_code")
-        .join(
-            sea_orm::JoinType::LeftJoin,
-            crate::models::sales_quotation_item::Relation::Product.def(),
-        )
-        .filter(crate::models::sales_quotation_item::Column::QuotationId.eq(id))
-        .into_model::<QuotationItemResponseDto>()
-        .all(&*state.db)
-        .await?;
+    let mut items: Vec<QuotationItemResponseDto> =
+        crate::models::sales_quotation_item::Entity::find()
+            .column_as(crate::models::product::Column::Name, "product_name")
+            .column_as(crate::models::product::Column::Code, "product_code")
+            .join(
+                sea_orm::JoinType::LeftJoin,
+                crate::models::sales_quotation_item::Relation::Product.def(),
+            )
+            .filter(crate::models::sales_quotation_item::Column::QuotationId.eq(id))
+            .into_model::<QuotationItemResponseDto>()
+            .all(&*state.db)
+            .await?;
+
+    // 指导价：一次批量算出本单各行应价（与审批门同选行口径），回填每行 guide_price。
+    // 取不到指导价时为 null（前端显示「-」），绝不以 0 冒充。
+    let item_keys: Vec<(i64, i64, Option<i64>)> = items
+        .iter()
+        .map(|i| (i.id, i.product_id, i.color_id))
+        .collect();
+    let guide_price_map =
+        QuotationGuidePriceService::guide_price_map(&*state.db, &model, &item_keys).await?;
+    for item in items.iter_mut() {
+        item.guide_price = guide_price_map.get(&item.id).copied().flatten();
+    }
 
     let terms: Vec<QuotationTermResponseDto> = crate::models::sales_quotation_term::Entity::find()
         .filter(crate::models::sales_quotation_term::Column::QuotationId.eq(id))

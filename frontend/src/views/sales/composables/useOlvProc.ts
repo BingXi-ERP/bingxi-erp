@@ -23,6 +23,7 @@ import type { OrderForm, OrderItemForm } from './useOlv';
 import { logger } from '@/utils/logger';
 import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
+import { isGlobalErrorShown } from '@/api/request';
 import { promptApprovalReason, promptRejectReason } from '@/composables/useActionPrompts';
 import type { CreateSalesOrderPayload, SalesOrderItemPayload, SalesShipItem } from '@/api/sales';
 
@@ -34,6 +35,8 @@ interface RefreshCallbacks {
 /** 发货对话框表单中与出库四维扣减相关的字段（与 useOlv deliveryForm 结构兼容） */
 interface SalesShipForm {
   order_id: number;
+  /** 发货日期（YYYY-MM-DD 串，el-date-picker value-format 口径；未选为空串不下发） */
+  delivery_date?: string;
   items: {
     product_id: number;
     deliver_quantity: number;
@@ -42,6 +45,8 @@ interface SalesShipForm {
     batch_no: string;
     /** 匹号：染色布必填，白坯为空串（提交时省略该键，不发空串占位） */
     piece_no: string;
+    /** 锁定的库存行 ID：选中库存行时携带，提交时透传给后端限定扣减行 */
+    stock_id?: number;
   }[];
 }
 
@@ -161,10 +166,13 @@ export function useOlvProc(refresh: RefreshCallbacks) {
         order_id: form.order_id,
         warehouse_code: warehouseCode,
         remarks: undefined,
+        // 发货日期：已选才下发（空串不发，后端按发货当日落库）
+        ...(form.delivery_date ? { delivery_date: form.delivery_date } : {}),
         items: form.items
           .filter(i => i.deliver_quantity > 0)
           .map<SalesShipItem>(i =>
             // 白坯（色号为空）无匹号维度：省略该键而非发空串/占位值
+            // 锁定库存行：已选库存行才下发 stock_id，后端扣减候选限定为该行
             i.piece_no
               ? {
                   product_id: i.product_id,
@@ -173,6 +181,7 @@ export function useOlvProc(refresh: RefreshCallbacks) {
                   dye_lot_no: i.dye_lot_no,
                   batch_no: i.batch_no,
                   piece_no: i.piece_no,
+                  ...(i.stock_id ? { stock_id: i.stock_id } : {}),
                 }
               : {
                   product_id: i.product_id,
@@ -180,6 +189,7 @@ export function useOlvProc(refresh: RefreshCallbacks) {
                   color_no: i.color_no,
                   dye_lot_no: i.dye_lot_no,
                   batch_no: i.batch_no,
+                  ...(i.stock_id ? { stock_id: i.stock_id } : {}),
                 }
           ),
       });
@@ -187,8 +197,12 @@ export function useOlvProc(refresh: RefreshCallbacks) {
       await refresh.refresh();
       return true;
     } catch (error) {
-      const err = error as { message?: string };
-      ElMessage.error(err.message || msg.translate('shipFailed'));
+      // 响应拦截器已对失败请求外显统一提示（error 带 GLOBAL_ERROR_SHOWN 标记），
+      // 此处不再重复弹 toast，避免同一次失败触发两个同文案提示。
+      if (!isGlobalErrorShown(error)) {
+        const err = error as { message?: string };
+        ElMessage.error(err.message || msg.translate('shipFailed'));
+      }
       logger.error('发货失败:', error);
       return false;
     }

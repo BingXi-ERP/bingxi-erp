@@ -120,11 +120,14 @@ export const NAV_TREE: NavNode[] = [
       S('printExport', 'layout.section.printExport', [
         L('/print-templates', 'layout.menu.printTemplates'),
       ]),
-      S('integration', 'layout.section.integration', [
-        L('/notification', 'layout.menu.notification'),
-      ]),
       S('ops', 'layout.section.ops', [L('/system-update', 'layout.menu.systemUpdate')]),
     ],
     'Setting'
+  ),
+  G(
+    'notification',
+    'layout.group.notification',
+    [L('/notification', 'layout.menu.notification')],
+    'Bell'
   ),
 ];

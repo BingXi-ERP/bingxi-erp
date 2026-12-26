@@ -37,6 +37,7 @@
             <el-date-picker
               :model-value="form.delivery_date"
               type="date"
+              value-format="YYYY-MM-DD"
               :placeholder="t('sales.delivery.datePlaceholder')"
               style="width: 100%"
               @update:model-value="(v: string) => updateForm('delivery_date', v)"
@@ -81,7 +82,7 @@
                 @update:model-value="(v: string) => onStockRowChange(row, v)"
               >
                 <el-option
-                  v-for="s in props.stockRows[row.product_id] || []"
+                  v-for="s in stockRowOptions[row.product_id] || []"
                   :key="stockRowKey(s)"
                   :label="stockRowLabel(s)"
                   :value="stockRowKey(s)"
@@ -221,6 +222,7 @@ const onWarehouseChange = (warehouseId: number) => {
   const resetItems = props.form.items.map(item => ({
     ...item,
     stock_row_key: '',
+    stock_id: undefined,
     color_no: '',
     batch_no: '',
     dye_lot_no: '',
@@ -239,6 +241,8 @@ const onStockRowChange = (row: DeliveryItemForm, key: string) => {
   const updated: DeliveryItemForm = {
     ...row,
     stock_row_key: key,
+    // 锁定选中库存行：后端按 stock_id 限定扣减候选，避免跨行乱扣
+    stock_id: stock.id,
     color_no: stock.color_no ?? '',
     batch_no: stock.batch_no ?? '',
     dye_lot_no: stock.dye_lot_no ?? '',
@@ -252,8 +256,21 @@ const onStockRowChange = (row: DeliveryItemForm, key: string) => {
   }
 };
 
+/**
+ * 出库前三维候选库存行（防御过滤）：父组件已按产品分桶，此处再按 product_id 过滤一遍，
+ * 防止混入其他产品的库存行进入选项（误选跨产品行会被后端行归属校验拒绝发货）。
+ */
+const stockRowOptions = computed(() => {
+  const map: Record<number, InventoryStock[]> = {};
+  for (const [pid, rows] of Object.entries(props.stockRows)) {
+    const productId = Number(pid);
+    map[productId] = (rows || []).filter(s => s.product_id === productId);
+  }
+  return map;
+});
+
 const stockRowLabel = (s: InventoryStock) =>
-  `${t('sales.delivery.dyeLotNo')}: ${s.dye_lot_no || '-'} · ${t('sales.delivery.colorNo')}: ${s.color_no} · ${t('sales.delivery.batchNo')}: ${s.batch_no} · ${t('sales.delivery.availableQty')}: ${s.quantity_available}`;
+  `${s.product_name || s.product_code || s.product_id} · ${t('sales.delivery.dyeLotNo')}: ${s.dye_lot_no || '-'} · ${t('sales.delivery.colorNo')}: ${s.color_no} · ${t('sales.delivery.batchNo')}: ${s.batch_no} · ${t('sales.delivery.availableQty')}: ${s.quantity_available}`;
 
 /** 匹选项文案：匹号 + 该匹真实米数（后端 Decimal 串，展示前 Number() 归一，禁造数） */
 const pieceOptionLabel = (p: InventoryPieceRow) =>

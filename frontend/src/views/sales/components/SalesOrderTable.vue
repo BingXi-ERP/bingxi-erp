@@ -253,7 +253,9 @@ const fullColumns = computed<ColumnDef<SalesOrder>[]>(() => [
     // 表滚动同步，叠加 V2Table 动态行高模式（估高 48 与实测行高有偏差）后固定层行数据
     // 可能滞后主体一帧，点首行按钮实际操作到旧行（测试反馈点首行提交、旧单变待审批）。
     // 去掉固定列后按钮随主体行渲染，行操作与单号严格同帧绑定。
-    width: 600,
+    // 宽度按活跃态最多 7 个按钮的实际排布收口：520px 容纳不换行，再宽会挤压表体列宽。
+    width: 520,
+    minWidth: 520,
     renderCell: (row: SalesOrder) => {
       const buttons = [
         h(

@@ -152,6 +152,12 @@ const RESOURCE_NAME_MAP: &[(&str, &str, &str)] = &[
     ("purchase", "receipts", "purchase-receipts"),
     ("purchase", "contracts", "purchase-contracts"),
     ("purchase", "prices", "purchase-prices"),
+    // 采购来料质检单挂载在 purchase 模块下（/purchase/inspections），URL 段 inspections 与
+    // 注册表权威名 purchase-inspections 同词对齐，缺此条运行时键会漂到段名 inspections 死键。
+    ("purchase", "inspections", "purchase-inspections"),
+    // 全局搜索的销售单号查询面（/search/sales-orders）：URL 段 sales-orders 不在注册表，
+    // 消歧为订单域权威资源 orders，否则运行期派生 sales-orders:read 死键，非超管恒 403。
+    ("search", "sales-orders", "orders"),
     ("sales", "returns", "sales-returns"),
     ("sales", "contracts", "sales-contracts"),
     ("sales", "prices", "sales-prices"),

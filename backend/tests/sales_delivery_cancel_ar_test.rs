@@ -246,8 +246,10 @@ impl SeededCase {
                 color_no: Some(String::new()),
                 dye_lot_no: None,
                 piece_no: None,
+                stock_id: None,
             }],
             remarks: None,
+            delivery_date: None,
         }
     }
 

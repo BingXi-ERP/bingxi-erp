@@ -86,8 +86,8 @@ const GROUP: &[(&str, usize, usize, &str)] = &[
     ),
     (
         "src/routes/search_api.rs",
-        3,
-        3,
+        2,
+        2,
         include_str!("../src/routes/search_api.rs"),
     ),
     (

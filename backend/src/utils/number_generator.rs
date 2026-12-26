@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use crate::utils::error::AppError;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, FixedOffset};
 use sea_orm::{
     ActiveModelBehavior, ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseBackend,
     DatabaseTransaction, EntityTrait, FromQueryResult, IntoActiveModel, QueryFilter, QueryOrder,
@@ -40,7 +40,7 @@ pub struct ResolvedNumberRule {
     pub seq_width: usize,
     pub configured: bool,
     source_rule: Option<(i32, i32)>,
-    resolved_at: DateTime<Utc>,
+    resolved_at: DateTime<FixedOffset>,
 }
 
 #[derive(Debug, Clone)]
@@ -63,7 +63,7 @@ impl DocumentNumberGenerator {
         conn: &impl ConnectionTrait,
         rule_key: &str,
         requested_width: usize,
-        now: DateTime<Utc>,
+        now: DateTime<FixedOffset>,
     ) -> Result<ResolvedNumberRule, AppError> {
         let rule = crate::models::system_number_rule::Entity::find()
             .filter(crate::models::system_number_rule::Column::RuleKey.eq(rule_key))
@@ -106,7 +106,7 @@ impl DocumentNumberGenerator {
         seq_width: i32,
         reset_mode: &str,
         requested_width: usize,
-        now: DateTime<Utc>,
+        now: DateTime<FixedOffset>,
     ) -> Result<ResolvedNumberRule, AppError> {
         let prefix = prefix.trim();
         if prefix.is_empty() || prefix.chars().count() > 50 {
@@ -152,7 +152,7 @@ impl DocumentNumberGenerator {
         rule_key: &str,
         rule_id: i32,
         current_version: i32,
-        now: DateTime<Utc>,
+        now: DateTime<FixedOffset>,
     ) -> Result<Vec<PreviousNumberRuleConfig>, AppError> {
         use crate::models::system_number_rule_revision::{Column, Entity};
         let revisions = Entity::find()
@@ -228,7 +228,9 @@ impl DocumentNumberGenerator {
         E::Model: Sync + Send + FromQueryResult + 'db,
         C: ColumnTrait,
     {
-        let now = Utc::now();
+        // 单据号日期段取本地时区（chrono::Local，与仓库其余业务日期口径一致）：
+        // 东八区凌晨 0:00-7:59 用 UTC 日期会把当天单号落到前一天（如 CUS1225）。
+        let now = chrono::Local::now().fixed_offset();
 
         // 事务/保存点生命周期失败是真正的 DbErr：按语义归口 AppError::database
         // （分类与日志口径同 utils/error.rs 的 From<DbErr> 映射），不再降级成 internal；
@@ -296,7 +298,9 @@ impl DocumentNumberGenerator {
         E::Model: Sync + Send + FromQueryResult + 'db,
         C: ColumnTrait,
     {
-        let now = Utc::now();
+        // 单据号日期段取本地时区（与 generate_no_with_width 同口径，见其注释）：
+        // 东八区凌晨用 UTC 日期会把当天单号落到前一天。
+        let now = chrono::Local::now().fixed_offset();
         let rule = Self::resolve_rule(txn, prefix, width, now).await?;
 
         Self::lock_prefix(txn, &rule.output_prefix, &rule.period).await?;
@@ -441,7 +445,7 @@ impl DocumentNumberGenerator {
     /// 既有标准格式的日期段拼装点：`{前缀}{YYYYMMDD}`。
     /// 抽成纯函数只为让单测能锁定既有格式逐字符不变（SO/PO/QT/LD/DN 等前缀族
     /// 的输出不因年月变体的加入而变化）；`generate_no` 族的唯一调用点。
-    fn full_date_prefix(prefix: &str, now: DateTime<Utc>) -> String {
+    fn full_date_prefix(prefix: &str, now: DateTime<FixedOffset>) -> String {
         format!("{}{}", prefix, now.format("%Y%m%d"))
     }
 
@@ -1038,8 +1042,11 @@ mod tests {
     use super::*;
     use chrono::TimeZone;
 
-    fn at(y: i32, m: u32, d: u32) -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(y, m, d, 8, 0, 0).unwrap()
+    fn at(y: i32, m: u32, d: u32) -> DateTime<FixedOffset> {
+        chrono::Local
+            .with_ymd_and_hms(y, m, d, 8, 0, 0)
+            .unwrap()
+            .fixed_offset()
     }
 
     #[test]

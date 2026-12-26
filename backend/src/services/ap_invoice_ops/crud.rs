@@ -655,6 +655,16 @@ impl ApInvoiceService {
         }
         if let Some(status) = params.invoice_status {
             query = query.filter(ap_invoice::Column::InvoiceStatus.eq(status));
+        } else {
+            // 缺陷 1591 D13-2 修复：列表默认口径与「待付款金额」卡片同源。
+            // 卡片（get_balance_summary，ap_invoice_ops/report.rs）只计 AUDITED/PARTIAL_PAID/PAID，
+            // 草稿（未审批，非既成应付）与已取消（作废）不计入待付；此前列表默认不排任何状态，
+            // 默认视图里出现草稿/已取消行而其未付额不进卡片，两处口径互相矛盾。
+            // 显式按状态筛选时尊重用户选择，不叠加默认排除门。
+            query = query.filter(ap_invoice::Column::InvoiceStatus.is_not_in([
+                crate::models::status::common::STATUS_CANCELLED,
+                crate::models::status::common::STATUS_DRAFT,
+            ]));
         }
         if let Some(itype) = params.invoice_type {
             query = query.filter(ap_invoice::Column::InvoiceType.eq(itype));

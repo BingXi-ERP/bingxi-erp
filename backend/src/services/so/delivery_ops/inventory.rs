@@ -267,9 +267,57 @@ impl SalesService {
             item.piece_no.as_deref(),
         )?;
 
-        // （2026-06-28）：加 FOR UPDATE 行锁，防止并发发货导致超扣
-        let candidates =
-            Self::load_four_dim_candidates(item.product_id, warehouse_id, &dims, true, txn).await?;
+        // （2026-06-28）：加 FOR UPDATE 行锁，防止并发发货导致超扣。
+        // 发货明细显式携带 stock_id 时锁定选中库存行：候选限定为该行，避免跨行乱扣；
+        // 仍校验该行归属（产品/仓库/色号/批次）与发货一致，不一致以可外显原因整单拒绝
+        //（内部标识只进日志不出参）。缺省 None 保持原四维候选逻辑，兼容其他调用方。
+        let candidates = match item.stock_id {
+            Some(stock_id) => {
+                let stock = inventory_stock::Entity::find_by_id(stock_id)
+                    .lock_exclusive()
+                    .one(txn)
+                    .await?
+                    .ok_or_else(|| {
+                        tracing::warn!(
+                            stock_id,
+                            product_id = item.product_id,
+                            "发货明细指定的库存行不存在，拒绝发货"
+                        );
+                        AppError::validation_displayable("所选库存行不存在，请重新选择库存行")
+                    })?;
+                if stock.product_id != item.product_id || stock.warehouse_id != warehouse_id {
+                    tracing::warn!(
+                        stock_id,
+                        stock_product_id = stock.product_id,
+                        request_product_id = item.product_id,
+                        stock_warehouse_id = stock.warehouse_id,
+                        request_warehouse_id = warehouse_id,
+                        "发货明细指定的库存行不属于本次发货的产品/仓库，拒绝发货"
+                    );
+                    return Err(AppError::validation_displayable(
+                        "所选库存行不属于本次发货的产品或仓库，请重新选择库存行",
+                    ));
+                }
+                if stock.color_no != dims.color_no || stock.batch_no != dims.batch_no {
+                    tracing::warn!(
+                        stock_id,
+                        stock_color_no = %stock.color_no,
+                        stock_batch_no = %stock.batch_no,
+                        request_color_no = %dims.color_no,
+                        request_batch_no = %dims.batch_no,
+                        "发货明细指定的库存行色号/批次与发货明细不一致，拒绝发货"
+                    );
+                    return Err(AppError::validation_displayable(
+                        "所选库存行的色号或批次与发货明细不一致，请重新选择库存行",
+                    ));
+                }
+                vec![stock]
+            }
+            None => {
+                Self::load_four_dim_candidates(item.product_id, warehouse_id, &dims, true, txn)
+                    .await?
+            }
+        };
         if candidates.is_empty() {
             // 该四维组合（含可回退的其他缸）完全无库存记录：明确报错，不回退到"产品+色号"
             return Err(Self::no_stock_error(item.product_id, &dims));
@@ -298,19 +346,49 @@ impl SalesService {
         })?;
 
         let mut reductions: Vec<StockReduction> = Vec::with_capacity(allocations.len());
+        // 同一库存行被拆成多笔扣减时，折算公斤数必须以「该行已扣后剩余米数/公斤数」
+        // 为基准，否则第二笔起用发货前的存量做基数，多笔累计会超扣公斤数。
+        let mut deducted_per_row: HashMap<i32, (Decimal, Decimal)> = HashMap::new();
         for alloc in allocations {
             let stock = candidates
                 .iter()
                 .find(|s| s.id == alloc.stock_id)
                 .ok_or_else(|| AppError::internal("扣减规划返回了候选之外的库存行"))?;
+            let (used_meters, used_kg) = *deducted_per_row
+                .entry(stock.id)
+                .or_insert((Decimal::ZERO, Decimal::ZERO));
             // （2026-06-28）：UPDATE 加防御性 WHERE 条件 quantity_available >= 扣减量，
-            // 即使并发绕过 SELECT FOR UPDATE（理论上不会发生），也能阻止超扣
-            let reduce_result = inventory_stock::Entity::update_many()
+            // 即使并发绕过 SELECT FOR UPDATE（理论上不会发生），也能阻止超扣。
+            // 台账在库量/米数同步扣减：在库量与米数随本次发货扣同量（gte 保护防负），
+            // 公斤数按本笔扣减米数占该行米数的比例折算（kg_alloc = 行公斤数 × 本笔米数 / 行米数，
+            // Decimal 计算 round_dp(4)）；行米数为 0 时无折算基准，不动公斤数。
+            // 扣减失败（rows_affected=0）即报错，随事务回滚，不做任何兜底。
+            let remaining_meters = stock.quantity_meters - used_meters;
+            let kg_alloc = if remaining_meters > Decimal::ZERO {
+                ((stock.quantity_kg - used_kg) * alloc.quantity / remaining_meters).round_dp(4)
+            } else {
+                Decimal::ZERO
+            };
+            *deducted_per_row.get_mut(&stock.id).unwrap() =
+                (used_meters + alloc.quantity, used_kg + kg_alloc);
+            let mut reduce_update = inventory_stock::Entity::update_many()
                 .filter(inventory_stock::Column::Id.eq(stock.id))
                 .filter(inventory_stock::Column::QuantityAvailable.gte(alloc.quantity))
+                .filter(inventory_stock::Column::QuantityOnHand.gte(alloc.quantity))
+                .filter(inventory_stock::Column::QuantityMeters.gte(alloc.quantity))
                 .col_expr(
                     inventory_stock::Column::QuantityAvailable,
                     sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityAvailable)
+                        .sub(alloc.quantity),
+                )
+                .col_expr(
+                    inventory_stock::Column::QuantityOnHand,
+                    sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityOnHand)
+                        .sub(alloc.quantity),
+                )
+                .col_expr(
+                    inventory_stock::Column::QuantityMeters,
+                    sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityMeters)
                         .sub(alloc.quantity),
                 )
                 .col_expr(
@@ -321,9 +399,15 @@ impl SalesService {
                 .col_expr(
                     inventory_stock::Column::UpdatedAt,
                     sea_orm::sea_query::Expr::val(chrono::Utc::now()),
-                )
-                .exec(txn)
-                .await?;
+                );
+            if kg_alloc > Decimal::ZERO {
+                reduce_update = reduce_update.col_expr(
+                    inventory_stock::Column::QuantityKg,
+                    sea_orm::sea_query::Expr::col(inventory_stock::Column::QuantityKg)
+                        .sub(kg_alloc),
+                );
+            }
+            let reduce_result = reduce_update.exec(txn).await?;
             if reduce_result.rows_affected == 0 {
                 return Err(AppError::business(format!(
                     "款号（产品 {}）色号 {} 批次 {} 库存不足（并发冲突或库存已被其他事务扣减）",
@@ -345,9 +429,17 @@ impl SalesService {
             });
         }
 
-        // 出库四维之匹号消耗（染色布）：米数扣减完成后在同一事务内 CAS（AVAILABLE→SHIPPED），
-        // 未命中即整单拒绝回滚——库存按匹真实扣减，不允许"账面扣了米、匹还挂着可用"。
+        // 匹号与实际扣减缸号的一致性门禁：匹号绑定出库单指定缸号，若实际扣到了其他缸
+        //（显式跨缸回退，或锁定库存行的缸号与指定缸号不符），继续按指定缸号消耗匹会米匹错位。
+        // 扣减已在本事务内发生，此处整单拒绝、随事务回滚，给出可外显的明确拒因。
         if let Some(piece_no) = dims.piece_no.as_deref() {
+            if reductions.iter().any(|r| r.is_cross_dye_lot()) {
+                return Err(AppError::business_displayable(
+                    "实际扣减库存行的缸号与发货指定的缸号不一致（跨缸回退），而匹号与指定缸号绑定，为避免米匹错位，请重新选择缸号匹配且库存充足的库存行",
+                ));
+            }
+            // 出库四维之匹号消耗（染色布）：米数扣减完成后在同一事务内 CAS（AVAILABLE→SHIPPED），
+            // 未命中即整单拒绝回滚——库存按匹真实扣减，不允许"账面扣了米、匹还挂着可用"。
             let ctx = crate::services::piece_domain_service::OutboundPieceContext {
                 product_id: item.product_id,
                 warehouse_id,

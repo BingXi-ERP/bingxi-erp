@@ -4,8 +4,8 @@ use crate::models::audit_log::{OperationType, Severity};
 use crate::models::fixed_asset;
 use crate::services::audit_log_service::{AuditEvent, AuditLogService};
 use crate::services::fixed_asset_service::{
-    CreateAssetRequest, DepreciationPolicyChangeRequest, DepreciationResult, DisposalRequest,
-    FixedAssetService,
+    AssetQueryParams, CreateAssetRequest, DepreciationPolicyChangeRequest, DepreciationResult,
+    DisposalRequest, FixedAssetService, FixedAssetSummary,
 };
 use crate::utils::ApiResponse;
 use crate::utils::error::AppError;
@@ -107,6 +107,36 @@ pub async fn list_assets(
     info!("资产列表查询成功，共 {} 条记录", assets.len());
 
     Ok(Json(ApiResponse::success(assets)))
+}
+
+/// 获取固定资产汇总卡片（折旧总额 / 总成本）。
+///
+/// 口径与资产列表同源：复用列表同一筛选构造（关键词/状态/类别，缺省不过滤=全量资产），
+/// 保证卡片所统计的行恒等于列表默认能列出的行（缺陷 1591 D13-3 修复）。
+pub async fn get_asset_summary(
+    Query(params): Query<AssetQuery>,
+    State(state): State<AppState>,
+    auth: AuthContext,
+) -> Result<Json<ApiResponse<FixedAssetSummary>>, AppError> {
+    info!("用户 {} 正在查询固定资产汇总卡片", auth.user_id);
+
+    let service = FixedAssetService::new(state.db.clone());
+    let query_params = AssetQueryParams {
+        keyword: params.keyword,
+        status: params.status,
+        asset_category: params.asset_category,
+        // 汇总为标量聚合，不涉分页，两键给默认值仅为满足结构构造
+        page: 1,
+        page_size: 10,
+    };
+
+    let summary = service.get_summary(&query_params).await?;
+    info!(
+        "固定资产汇总卡片查询成功：折旧总额 {}，总成本 {}",
+        summary.total_depreciation, summary.total_original_value
+    );
+
+    Ok(Json(ApiResponse::success(summary)))
 }
 
 /// 获取资产详情

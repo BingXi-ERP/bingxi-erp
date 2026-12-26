@@ -750,6 +750,7 @@ impl ProductionOrderService {
                 shelf_no: None,
                 layer_no: None,
                 created_by: None,
+                bin_location: None,
                 piece_no: None,
             },
         )

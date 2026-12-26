@@ -23,7 +23,7 @@
 //     :462-482（全发 shipped / 部分 partial_shipped）、发货单 delivery status=shipped（:182，
 //     sales_delivery 词表 sales.rs 小写 pending/shipped/cancelled）
 //   四维出库扣减            services/so/delivery_ops/inventory.rs::reduce_inventory_four_dim
-//     （quantity_available -= 出库量、quantity_shipped += 出库量、quantity_on_hand 守恒；
+//     （quantity_available -= 出库量、quantity_shipped += 出库量、quantity_on_hand -= 出库量（发货确认扣库存口径）；
 //      出库对染色布强制四维=缸号/色号/批次/匹号（用户 2026-10-02 口径），缺维由
 //      require_outbound_dimensions 判 VALIDATION 族且外显真实原因（fix(outbound) 后），
 //      匹号未命中真实可用匹属 BUSINESS 族）
@@ -384,8 +384,8 @@ test.describe('21 销售到收款全流程契约链', () => {
     expectDecimal(
       s1,
       'quantity_on_hand',
-      Number(before.quantity_on_hand),
-      '现存量守恒（on_hand=available+shipped，不因出库变动）'
+      Number(before.quantity_on_hand) - 15,
+      '发货确认同步扣在库量（on_hand=出库前在库-出库量，与可用量同扣）'
     );
     const p1 = await readDyedPieceByNo(page, {
       productId: ctx.quotationProductId as number,

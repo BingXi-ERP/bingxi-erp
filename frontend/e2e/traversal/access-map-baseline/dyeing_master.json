@@ -1,21 +1,14 @@
 {
   "role": "dyeing_master",
   "reachableRoutes": [
-    "/ar",
-    "/business-trace",
     "/color-cards/list",
     "/dashboard",
     "/dye-batch",
-    "/finance",
     "/finance-report",
-    "/fixed-assets",
     "/notification",
     "/product",
     "/production",
-    "/purchase",
     "/quality",
-    "/sales-analysis",
-    "/voucher",
-    "/wage"
+    "/system/profile"
   ]
 }

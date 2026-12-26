@@ -15,15 +15,21 @@
 use super::SalesOrderDetail;
 use super::order::SalesService;
 use crate::middleware::audit_context::{RISK_VOID, mark_audit_high_risk, set_audit_doc_no};
+use crate::models::bpm_task;
+use crate::models::dto::bpm_dto::ApproveTaskRequest;
 use crate::models::sales_order;
 use crate::models::sales_order::Entity as SalesOrderEntity;
+use crate::models::status::bpm_task as task_status;
 use crate::models::status::sales_order as so_status;
 //  P2-5 修复（ 复审）：硬编码 "active" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::services::bpm_ops::instance::StartProcessOutcome;
+use crate::services::bpm_ops::task::{APPROVE_ACTION, REJECT_ACTION};
 use crate::services::bpm_ops::{bpm_start_failure_error, process_key};
 use crate::utils::error::AppError;
-use sea_orm::{DatabaseTransaction, EntityTrait, QuerySelect, TransactionTrait};
+use sea_orm::{
+    ColumnTrait, DatabaseTransaction, EntityTrait, QueryFilter, QuerySelect, TransactionTrait,
+};
 
 impl SalesService {
     // cancel_order / submit_order / approve_order / complete_order
@@ -360,6 +366,7 @@ impl SalesService {
 
         let order = self.lookup_order_for_approval(&txn, order_id).await?;
         self.validate_order_for_approval(&order)?;
+        let reason_for_bpm = reason.clone();
         let order = self
             .update_order_to_approved(&txn, order, user_id, reason)
             .await?;
@@ -368,6 +375,9 @@ impl SalesService {
 
         // B-P1-4 修复（  复审）：commit 后发布 SalesOrderApproved 事件
         self.publish_approval_event(order_id, order.customer_id, user_id);
+        // 业务页审批后关闭对应 BPM 任务，避免业务已批但 BPM 待办仍 pending
+        self.close_bpm_tasks_after_business_decision(order_id, user_id, true, reason_for_bpm)
+            .await;
 
         Ok(order)
     }
@@ -442,6 +452,199 @@ impl SalesService {
                 user_id,
             },
         );
+    }
+
+    /// BPM 终审回写专用审批通过：只更新销售订单状态，不回调 BPM、不发布审批事件，避免
+    /// BPM → BpmProcessFinished → 本方法 → BPM 的循环。已处于已审批态则直接返回（幂等）。
+    pub async fn approve_order_via_bpm(
+        &self,
+        order_id: i32,
+        approver_id: i32,
+    ) -> Result<sales_order::Model, AppError> {
+        let txn = (*self.db).begin().await?;
+        let order = self.lookup_order_for_approval(&txn, order_id).await?;
+        if order.status == so_status::APPROVED {
+            txn.commit().await?;
+            return Ok(order);
+        }
+        self.validate_order_for_approval(&order)?;
+        let order = self
+            .update_order_to_approved(&txn, order, approver_id, None)
+            .await?;
+        txn.commit().await?;
+        Ok(order)
+    }
+
+    /// 业务页审批/驳回提交后关闭对应 BPM 任务与实例（容错：失败只记日志，不回改已提交裁决）。
+    ///
+    /// 定位口径同生产：先按 business_type+business_id 找流程实例，再查该实例 pending 任务。
+    /// 通过时若存在处理人就是当前操作人的待办，走引擎 `approve_task`（或签会顺带收敛同节点
+    /// 其余待办）；否则（存量任务挂在旧 admin 名下等）直接调用 `finalize_pending_tasks_for_business`
+    /// 收口实例。驳回业务语义是整单拒绝，统一走直接收口，避免或签仅一人驳回时残留兄弟待办。
+    pub(crate) async fn close_bpm_tasks_after_business_decision(
+        &self,
+        order_id: i32,
+        user_id: i32,
+        approved: bool,
+        opinion: Option<String>,
+    ) {
+        let bpm_service = crate::services::bpm_service::BpmService::new(self.db.clone());
+        let action = if approved {
+            APPROVE_ACTION.to_string()
+        } else {
+            REJECT_ACTION.to_string()
+        };
+        let instance = match bpm_service
+            .get_process_by_business("sales_order", i64::from(order_id))
+            .await
+        {
+            Ok(Some(instance)) => instance,
+            Ok(None) => {
+                tracing::warn!(
+                    business_type = "sales_order",
+                    business_id = order_id,
+                    expected_action = %action,
+                    "销售订单审批 BPM 回写：未找到该单的流程实例，待办任务无法闭环，需人工对账"
+                );
+                return;
+            }
+            Err(e) => {
+                tracing::error!(
+                    error = %e,
+                    business_type = "sales_order",
+                    business_id = order_id,
+                    "销售订单审批 BPM 回写：查询流程实例失败，任务未闭环"
+                );
+                return;
+            }
+        };
+        let pending_tasks = match bpm_task::Entity::find()
+            .filter(bpm_task::Column::InstanceId.eq(instance.id))
+            .filter(bpm_task::Column::Status.eq(task_status::PENDING))
+            .all(&*self.db)
+            .await
+        {
+            Ok(tasks) => tasks,
+            Err(e) => {
+                tracing::error!(
+                    error = %e,
+                    business_type = "sales_order",
+                    business_id = order_id,
+                    instance_id = instance.id,
+                    "销售订单审批 BPM 回写：查询待办任务失败，任务未闭环"
+                );
+                return;
+            }
+        };
+        if pending_tasks.is_empty() {
+            tracing::warn!(
+                business_type = "sales_order",
+                business_id = order_id,
+                instance_id = instance.id,
+                expected_task_status = task_status::PENDING,
+                "销售订单审批 BPM 回写：该实例下无状态为待处理的 bpm_task，裁决与理由未进 BPM，需人工对账"
+            );
+            return;
+        }
+        if !approved {
+            if let Err(e) = bpm_service
+                .finalize_pending_tasks_for_business(instance.id, false, user_id, opinion.clone())
+                .await
+            {
+                tracing::warn!(
+                    error = %e,
+                    business_type = "sales_order",
+                    business_id = order_id,
+                    instance_id = instance.id,
+                    "销售订单审批 BPM 回写失败（不阻断已提交的业务状态）"
+                );
+            } else {
+                tracing::info!(
+                    business_type = "sales_order",
+                    business_id = order_id,
+                    instance_id = instance.id,
+                    approved,
+                    "销售订单审批 BPM 任务已按业务驳回直接收口"
+                );
+            }
+            return;
+        }
+        let handler_task = pending_tasks
+            .iter()
+            .find(|task| task.actual_handler_id == Some(user_id));
+        match handler_task {
+            Some(task) => {
+                let req = ApproveTaskRequest {
+                    task_id: task.id,
+                    // handler_name 不被 approve_task 消费，处理人姓名由 actor_id 在事务内回读
+                    handler_id: user_id,
+                    handler_name: String::new(),
+                    action: action.clone(),
+                    approval_opinion: opinion.clone(),
+                    attachment_urls: None,
+                };
+                if let Err(e) = bpm_service.approve_task(req, Some(user_id)).await {
+                    tracing::warn!(
+                        error = %e,
+                        task_id = task.id,
+                        business_type = "sales_order",
+                        business_id = order_id,
+                        "销售订单审批 BPM 任务审批失败，转直接收口"
+                    );
+                    if let Err(finalize_err) = bpm_service
+                        .finalize_pending_tasks_for_business(
+                            instance.id,
+                            true,
+                            user_id,
+                            opinion.clone(),
+                        )
+                        .await
+                    {
+                        tracing::warn!(
+                            error = %finalize_err,
+                            business_type = "sales_order",
+                            business_id = order_id,
+                            instance_id = instance.id,
+                            "销售订单审批 BPM 任务直接收口失败（不阻断已提交的业务状态）"
+                        );
+                    }
+                } else {
+                    tracing::info!(
+                        task_id = task.id,
+                        business_id = order_id,
+                        approved,
+                        "销售订单审批 BPM 回写完成"
+                    );
+                }
+            }
+            None => {
+                if let Err(e) = bpm_service
+                    .finalize_pending_tasks_for_business(
+                        instance.id,
+                        true,
+                        user_id,
+                        opinion.clone(),
+                    )
+                    .await
+                {
+                    tracing::warn!(
+                        error = %e,
+                        business_type = "sales_order",
+                        business_id = order_id,
+                        instance_id = instance.id,
+                        "销售订单审批 BPM 任务直接收口失败（不阻断已提交的业务状态）"
+                    );
+                } else {
+                    tracing::info!(
+                        business_type = "sales_order",
+                        business_id = order_id,
+                        instance_id = instance.id,
+                        approved,
+                        "销售订单审批 BPM 任务已按业务通过直接收口"
+                    );
+                }
+            }
+        }
     }
 
     /// 完成订单（P1-11 修复（2026-06-25 综合审计）：新增 user_id 参数，；原 Some(0) 硬编码导致审计日志无法追溯完成操作人。）
