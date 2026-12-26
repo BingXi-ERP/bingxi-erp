@@ -17,7 +17,7 @@ use rust_decimal::prelude::ToPrimitive;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, ExprTrait, FromQueryResult,
     JoinType, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait, Set,
-    TransactionTrait,
+    TransactionTrait, sea_query::Expr,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -315,9 +315,16 @@ impl FixedAssetService {
             .into_tuple::<(Option<Decimal>, Option<Decimal>)>()
             .one(&*self.db)
             .await?;
+        let Some((total_depreciation, total_original_value)) = row else {
+            error!("get_summary: 资产汇总聚合查询未返回行，兜底返回零值汇总卡片");
+            return Ok(FixedAssetSummary {
+                total_depreciation: Decimal::ZERO,
+                total_original_value: Decimal::ZERO,
+            });
+        };
         Ok(FixedAssetSummary {
-            total_depreciation: row.0.unwrap_or(Decimal::ZERO),
-            total_original_value: row.1.unwrap_or(Decimal::ZERO),
+            total_depreciation: total_depreciation.unwrap_or(Decimal::ZERO),
+            total_original_value: total_original_value.unwrap_or(Decimal::ZERO),
         })
     }
 

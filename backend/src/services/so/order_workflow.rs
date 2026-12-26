@@ -27,7 +27,9 @@ use crate::services::bpm_ops::instance::StartProcessOutcome;
 use crate::services::bpm_ops::task::{APPROVE_ACTION, REJECT_ACTION};
 use crate::services::bpm_ops::{bpm_start_failure_error, process_key};
 use crate::utils::error::AppError;
-use sea_orm::{DatabaseTransaction, EntityTrait, QueryFilter, TransactionTrait};
+use sea_orm::{
+    ColumnTrait, DatabaseTransaction, EntityTrait, QueryFilter, QuerySelect, TransactionTrait,
+};
 
 impl SalesService {
     // cancel_order / submit_order / approve_order / complete_order
@@ -364,6 +366,7 @@ impl SalesService {
 
         let order = self.lookup_order_for_approval(&txn, order_id).await?;
         self.validate_order_for_approval(&order)?;
+        let reason_for_bpm = reason.clone();
         let order = self
             .update_order_to_approved(&txn, order, user_id, reason)
             .await?;
@@ -373,7 +376,7 @@ impl SalesService {
         // B-P1-4 修复（  复审）：commit 后发布 SalesOrderApproved 事件
         self.publish_approval_event(order_id, order.customer_id, user_id);
         // 业务页审批后关闭对应 BPM 任务，避免业务已批但 BPM 待办仍 pending
-        self.close_bpm_tasks_after_business_decision(order_id, user_id, true, reason.clone())
+        self.close_bpm_tasks_after_business_decision(order_id, user_id, true, reason_for_bpm)
             .await;
 
         Ok(order)
@@ -478,7 +481,7 @@ impl SalesService {
     /// 通过时若存在处理人就是当前操作人的待办，走引擎 `approve_task`（或签会顺带收敛同节点
     /// 其余待办）；否则（存量任务挂在旧 admin 名下等）直接调用 `finalize_pending_tasks_for_business`
     /// 收口实例。驳回业务语义是整单拒绝，统一走直接收口，避免或签仅一人驳回时残留兄弟待办。
-    async fn close_bpm_tasks_after_business_decision(
+    pub(crate) async fn close_bpm_tasks_after_business_decision(
         &self,
         order_id: i32,
         user_id: i32,

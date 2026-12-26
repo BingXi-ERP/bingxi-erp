@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 
 use rust_decimal::Decimal;
-use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder};
+use sea_orm::{ColumnTrait, Condition, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder};
 
 use crate::models::status::approval as price_approval_status;
 use crate::models::{product_color_price, sales_quotation, sales_quotation_item};
@@ -196,9 +196,9 @@ impl QuotationGuidePriceService {
             .filter(product_color_price::Column::CustomerId.is_null())
             .filter(product_color_price::Column::EffectiveFrom.lte(quotation.quotation_date))
             .filter(
-                product_color_price::Column::EffectiveTo
-                    .is_null()
-                    .or(product_color_price::Column::EffectiveTo.gte(quotation.quotation_date)),
+                Condition::any()
+                    .add(product_color_price::Column::EffectiveTo.is_null())
+                    .add(product_color_price::Column::EffectiveTo.gte(quotation.quotation_date)),
             )
             .all(conn)
             .await?)

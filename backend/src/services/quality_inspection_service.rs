@@ -417,7 +417,17 @@ impl QualityInspectionService {
             .all(db)
             .await?
             .into_iter()
-            .map(|user| (user.id, user.real_name.or(Some(user.username))))
+            .map(|user| {
+                // real_name 空白视为未填，回落 username，保证检验人存在时姓名非空
+                let name = user
+                    .real_name
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| user.username.clone());
+                (user.id, name)
+            })
             .collect())
     }
 

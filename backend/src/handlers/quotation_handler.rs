@@ -165,7 +165,7 @@ pub async fn get_quotation(
     let guide_price_map =
         QuotationGuidePriceService::guide_price_map(&*state.db, &model, &item_keys).await?;
     for item in items.iter_mut() {
-        item.guide_price = guide_price_map.get(&item.id).copied();
+        item.guide_price = guide_price_map.get(&item.id).copied().flatten();
     }
 
     let terms: Vec<QuotationTermResponseDto> = crate::models::sales_quotation_term::Entity::find()

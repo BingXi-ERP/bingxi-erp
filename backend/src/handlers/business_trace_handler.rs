@@ -8,6 +8,7 @@ use axum::{
     extract::{Path, Query, State},
 };
 use rust_decimal::Decimal;
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use serde::{Deserialize, Serialize};
 
 use crate::services::business_trace_service::{
@@ -278,7 +279,7 @@ pub async fn trace_by_bill(
             traces: trace_responses,
             total,
         },
-        message,
+        &message,
     )))
 }
 

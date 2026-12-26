@@ -14,8 +14,8 @@ use crate::utils::error::AppError;
 use chrono::{Datelike, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, Order, PaginatorTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set, sea_query::Expr,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, ExprTrait, Order,
+    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, sea_query::Expr,
 };
 use serde::Serialize;
 use std::collections::HashMap;
@@ -587,10 +587,14 @@ impl SalesAnalysisService {
             .into_tuple::<(i64, Option<Decimal>, Option<Decimal>)>()
             .one(&*self.db)
             .await?;
+        let Some((order_count, revenue, cost)) = row else {
+            warn!("month_bucket_aggregate: 月桶成交聚合查询未返回行，兜底返回零值");
+            return Ok((0, Decimal::ZERO, Decimal::ZERO));
+        };
         Ok((
-            row.0,
-            row.1.unwrap_or(Decimal::ZERO),
-            row.2.unwrap_or(Decimal::ZERO),
+            order_count,
+            revenue.unwrap_or(Decimal::ZERO),
+            cost.unwrap_or(Decimal::ZERO),
         ))
     }
 

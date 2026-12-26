@@ -164,7 +164,7 @@ impl PurchaseReceiptService {
         rows: &mut [PurchaseReceiptDto],
     ) -> Result<(), AppError> {
         let mut ids = Vec::with_capacity(rows.len() * 2);
-        for row in rows {
+        for row in rows.iter_mut() {
             if let Some(id) = row.receiver_id {
                 ids.push(id);
             }
@@ -245,7 +245,8 @@ impl PurchaseReceiptService {
             .await?
             .ok_or_else(|| AppError::not_found(format!("采购入库单 {}", receipt_id)))?;
 
-        Self::attach_receiver_and_inspector_names(&*self.db, &mut [receipt]).await?;
+        Self::attach_receiver_and_inspector_names(&*self.db, std::slice::from_mut(&mut receipt))
+            .await?;
         Ok(receipt)
     }
 

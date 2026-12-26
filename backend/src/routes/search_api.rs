@@ -124,7 +124,7 @@ async fn fallback_sales_order_hits(
             .all(db)
             .await?
             .into_iter()
-            .map(|row| (row.id, row.name))
+            .map(|row| (row.id, row.customer_name))
             .collect()
     };
     Ok(orders
@@ -264,7 +264,7 @@ pub async fn search_production_orders(
             hits: Vec::new(),
         })));
     }
-    let hits = production_order::Entity::find()
+    let hits: Vec<ProductionOrderHit> = production_order::Entity::find()
         .filter(production_order::Column::OrderNo.like(safe_like_pattern(&keyword)))
         .order_by_desc(production_order::Column::Id)
         .limit(20)

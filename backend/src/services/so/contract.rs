@@ -10,7 +10,7 @@ use crate::models::status::sales_order as so_status;
 use crate::models::{customer, sales_order};
 use crate::services::so::order::SalesService;
 use crate::utils::error::AppError;
-use sea_orm::{DatabaseTransaction, EntityTrait, Set, TransactionTrait};
+use sea_orm::{DatabaseTransaction, EntityTrait, QuerySelect, Set, TransactionTrait};
 
 impl SalesService {
     /// 拒绝销售订单（PENDING→REJECTED），事务内释放已占用的信用额度。

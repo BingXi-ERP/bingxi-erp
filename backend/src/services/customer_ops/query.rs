@@ -44,7 +44,7 @@ impl CustomerService {
                 data_scope,
             )
             .await?;
-        let items: Vec<serde_json::Value> = paged
+        let mut items: Vec<serde_json::Value> = paged
             .items
             .into_iter()
             .map(|c| serde_json::to_value(c).map_err(AppError::from))
@@ -165,8 +165,11 @@ impl CustomerService {
                     // real_name 空白视为未填，回落 username，保证负责人存在时 owner_name 非空
                     let name = u
                         .real_name
+                        .as_deref()
+                        .map(str::trim)
                         .filter(|name| !name.is_empty())
-                        .or(Some(u.username.clone()));
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| u.username.clone());
                     (u.id, name)
                 })
                 .collect()
@@ -218,7 +221,7 @@ impl CustomerService {
             Self::apply_customer_list_filters(query, &status, &customer_type, &keyword, data_scope);
         let total = query.clone().count(&*self.db).await?;
         let offset = page_req.page.saturating_sub(1) * page_req.page_size;
-        let customers = if let Some(filter) = permission_filter {
+        let mut customers = if let Some(filter) = permission_filter {
             self.fetch_customers_with_permission_filter(query, &filter, offset, page_req.page_size)
                 .await?
         } else {
