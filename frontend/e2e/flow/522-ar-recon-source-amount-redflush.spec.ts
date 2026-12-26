@@ -1,5 +1,5 @@
 import { test, expect } from '../diagnose-fixture';
-import { loginViaUI, apiCall, apiCallRaw, getCtx, ensureTestEntities, tryCleanup } from './helpers';
+import { loginViaUI, apiCall, apiCallAsApprover, apiCallRaw, getCtx, ensureTestEntities, tryCleanup } from './helpers';
 
 /**
  * 522 应收对账三项账务口径：发票聚合唯一性、金额守恒、红字对冲
@@ -272,7 +272,7 @@ test.describe.serial('522 应收对账三项账务口径（聚合唯一性/金�
     });
     expect(so.id, '自建销售订单须返回主键').toBeGreaterThan(0);
     await apiCallRaw(page, 'POST', `/sales/orders/${so.id}/submit`);
-    await apiCallRaw(page, 'POST', `/sales/orders/${so.id}/approve`);
+    await apiCallAsApprover(page, 'POST', `/sales/orders/${so.id}/approve`);
 
     // 建退货单挂自建订单，退货明细引用同一商品；审批时按 total_amount 生成红字应收单
     const ret = await apiCallRaw<SalesReturnRow>(page, 'POST', '/sales/sales-returns', {
