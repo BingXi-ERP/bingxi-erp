@@ -30,12 +30,14 @@ use bingxi_backend::models::fabric_inspection_record;
 use bingxi_backend::models::status::fabric_grade;
 use bingxi_backend::models::status::fabric_inspection;
 use bingxi_backend::models::status::fabric_scoring;
+use bingxi_backend::models::user;
 use bingxi_backend::services::fabric_inspection_service::{
     CreateDefectRequest, CreateInspectionRequest, FabricDefectService, FabricInspectionService,
     GradeInspectionRequest,
 };
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
+use sea_orm::Set;
 use sea_orm::{DatabaseConnection, EntityTrait};
 use std::str::FromStr;
 use std::sync::Arc;
@@ -53,8 +55,27 @@ fn defect_service(db: &DatabaseConnection) -> FabricDefectService {
     FabricDefectService::new(Arc::new(db.clone()))
 }
 
+/// 建一个可作验布员登录用户的夹具（验布创建按登录用户登记验布员，缺用户即拒）
+async fn seed_user(db: &DatabaseConnection) {
+    user::ActiveModel {
+        id: Set(1),
+        username: Set("it_four_point".to_string()),
+        password_hash: Set("test-only-not-a-real-hash".to_string()),
+        real_name: Set(Some("四分制验布操作人".to_string())),
+        is_active: Set(true),
+        is_totp_enabled: Set(false),
+        created_at: Set(chrono::Utc::now()),
+        updated_at: Set(chrono::Utc::now()),
+        ..Default::default()
+    }
+    .insert(db)
+    .await
+    .unwrap_or_else(|e| panic!("种子验布操作人失败: {e}"));
+}
+
 /// 建一张幅宽 44 英寸的四分制验布单并推进到 inspecting（返回落库回读的行）
 async fn four_point_inspecting(db: &DatabaseConnection) -> fabric_inspection_record::Model {
+    seed_user(db).await;
     let svc = inspection_service(db);
     let created = svc
         .create(
