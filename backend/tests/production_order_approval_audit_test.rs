@@ -40,20 +40,6 @@ async fn seed_fixture(db: &sea_orm::DatabaseConnection) {
     ))
     .await
     .expect("种子操作人插入失败");
-    db.execute_raw(Statement::from_sql_and_values(
-        DbBackend::Postgres,
-        "INSERT INTO users (id, username, password_hash, real_name, is_active, is_totp_enabled, created_at, updated_at) \
-         VALUES ($1, $2, $3, $4, true, false, $5, $5)",
-        vec![
-            STATUS_OPERATOR_ID.into(),
-            "production_approval_approver".to_string().into(),
-            "test-only-not-a-real-hash".to_string().into(),
-            "生产审批审批人".to_string().into(),
-            now.into(),
-        ],
-    ))
-    .await
-    .expect("种子操作人插入失败");
 
     for (sql, what) in [
         (
@@ -127,11 +113,18 @@ fn snapshot_status(snapshot: &Option<audit_log::AuditValue>) -> Option<&str> {
         .and_then(|status| status.as_str())
 }
 
-fn assert_transition(row: &audit_log::Model, order_id: i32, before: &str, after: &str) {
-    assert_eq!(row.user_id, Some(OPERATOR_ID), "审计必须落真实操作人");
+fn assert_transition(
+    row: &audit_log::Model,
+    order_id: i32,
+    before: &str,
+    after: &str,
+    operator_id: i32,
+    operator_username: &str,
+) {
+    assert_eq!(row.user_id, Some(operator_id), "审计必须落真实操作人");
     assert_eq!(
         row.username.as_deref(),
-        Some("production_approval_auditor"),
+        Some(operator_username),
         "审计必须落操作人用户名"
     );
     assert_eq!(row.action, "UPDATE", "审批动作必须落 UPDATE 审计");
@@ -159,6 +152,14 @@ fn assert_transition(row: &audit_log::Model, order_id: i32, before: &str, after:
 async fn production_order_submit_and_approval_actions_write_audit_snapshots() {
     let db = Arc::new(setup_test_db().await);
     seed_fixture(&db).await;
+    db.execute_raw(Statement::from_sql_and_values(
+        DbBackend::Postgres,
+        "INSERT INTO users (id, username, password_hash, real_name, is_active, is_totp_enabled, created_at, updated_at) \
+         VALUES ($1, 'production_approval_approver', 'test-only-not-a-real-hash', '生产审批审批人', true, false, NOW(), NOW())",
+        vec![STATUS_OPERATOR_ID.into()],
+    ))
+    .await
+    .expect("种子审批人插入失败");
     let service = ProductionOrderService::new(Arc::clone(&db));
 
     let approved_order = service
@@ -184,6 +185,8 @@ async fn production_order_submit_and_approval_actions_write_audit_snapshots() {
         approved_order.id,
         common::STATUS_DRAFT,
         production::PRODUCTION_PENDING_APPROVAL,
+        OPERATOR_ID,
+        "production_approval_auditor",
     );
 
     let approved = service
@@ -208,6 +211,8 @@ async fn production_order_submit_and_approval_actions_write_audit_snapshots() {
         approved_order.id,
         production::PRODUCTION_PENDING_APPROVAL,
         common::STATUS_APPROVED,
+        STATUS_OPERATOR_ID,
+        "production_approval_approver",
     );
 
     let rejected_order = service
@@ -241,6 +246,8 @@ async fn production_order_submit_and_approval_actions_write_audit_snapshots() {
         rejected_order.id,
         production::PRODUCTION_PENDING_APPROVAL,
         production::PRODUCTION_REJECTED,
+        STATUS_OPERATOR_ID,
+        "production_approval_approver",
     );
 }
 
