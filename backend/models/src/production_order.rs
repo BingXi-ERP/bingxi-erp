@@ -107,6 +107,8 @@ pub struct Model {
 
     /// 创建人 ID
     pub created_by: i32,
+    /// 提交审批的操作人 ID（自审拦截依据；提交时写入，存量按 created_by 回填）
+    pub submitted_by: Option<i32>,
 
     /// 是否删除
 

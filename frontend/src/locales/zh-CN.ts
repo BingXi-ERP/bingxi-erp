@@ -608,10 +608,11 @@ export default {
       home: '首页',
     },
     search: {
-      placeholder: '全局搜索（订单/客户/产品）',
+      placeholder: '全局搜索（订单/生产单/客户/产品）',
       salesOrders: '销售订单',
       customers: '客户',
       products: '产品',
+      productionOrders: '生产订单',
       noResult: '无匹配结果',
       hint: '输入至少 2 个字符进行搜索',
       partialFailure: '部分类型搜索暂不可用，当前仅显示已返回结果',
@@ -747,6 +748,7 @@ export default {
       environmentalCompliance: '环保合规',
     },
     group: {
+      notification: '通知',
       marketing: '销售',
       supplychain: '采购',
       production: '生产',
@@ -760,7 +762,6 @@ export default {
       organization: '成员',
       governance: '权限',
       printExport: '打印',
-      integration: '通知',
       ops: '运维',
     },
     main: {
@@ -1267,7 +1268,7 @@ export default {
     stockDialog: {
       editReadonlyHint:
         '编辑仅支持在库量纠偏与库位调整；产品/仓库/批次/色号/等级为归属维度，更新接口不接收这些字段，变更请走库存调整或出入库流程',
-      createLocationHint: '创建接口不接收库位，保存后可在编辑库存中设置',
+      createLocationHint: '仓位可随入库一并填写，保存后也可在编辑库存中调整',
       productPlaceholder: '按产品编码或名称搜索',
     },
     statCards: {
@@ -1318,6 +1319,8 @@ export default {
       loadWarehousesFailed: '获取仓库列表失败',
       pieceNo: '匹号',
       pieceNoPlaceholder: '染色布请录入匹号（发货四维基础数据）',
+      binLocation: '仓位',
+      binLocationPlaceholder: '请输入仓位/库位位置（可选）',
     },
 
     stockDetail: {
@@ -1468,7 +1471,7 @@ export default {
 
       productPlaceholder: '选择产品',
       colColor: '色号',
-      noColorsHint: '该产品尚未维护色号，请先在产品档案中新增色号',
+      noColorsHint: '该产品尚未维护色号，可在明细行直接填写单价，照常创建无色号采购单',
       loadColorsFailed: '加载色号列表失败',
       colorPlaceholder: '选择色号',
       colSupplierInfo: '供应商标识',
@@ -2017,8 +2020,6 @@ export default {
     loadBackupDetailFailed: '获取备份详情失败',
     loadTaskDetailFailed: '获取更新任务详情失败',
     skuMappingResolveFailed: 'SKU对照解析失败，请稍后重试',
-    skuMappingUnresolvedRows: '有 {count} 行缺少可用的SKU对照，先处理第 {row} 行（{reason}）',
-    skuMappingResolveNotRun: '该行尚未解析到供应商对照，请重新选择色号',
     skuMappingFormRequired: '请选择产品、供应商与供应商商品',
     skuMappingFormPriceInvalid: '协议价需填不小于 0 的数字，最多两位小数',
     skuMappingFormMoqInvalid: '最小起订量需填不小于 0 的数字，最多两位小数',
@@ -6269,6 +6270,7 @@ export default {
       enabledMsg: '订阅已启用',
       disabledMsg: '订阅已停用',
       loadListFailed: '加载订阅列表失败',
+      noTemplateHint: '请先创建报表模板，再创建订阅',
       loadTemplatesFailed: '加载报表模板失败',
       fieldsQueryTitle: '可用字段查询',
       fieldsListAria: '可用字段列表',
@@ -7677,8 +7679,6 @@ export default {
         cell: {
           tagsLoading: '标签加载中',
           tagsLoadFailed: '标签加载失败',
-          ownerLoading: '负责人加载中',
-          ownerLoadFailed: '负责人加载失败',
           ownerUnassigned: '未分配',
         },
       },
@@ -8360,6 +8360,7 @@ export default {
       tableAriaLabel: '报价明细编辑表',
       colProduct: '产品',
       selectProduct: '选择产品',
+      guidePrice: '指导价',
       colProductCode: '产品编码',
       colComposition: '成分',
       colWidth: '幅宽',
@@ -8474,6 +8475,7 @@ export default {
     },
     detail: {
       title: '报价单详情',
+      guidePrice: '指导价',
       back: '返回',
       edit: '编辑',
       submitApproval: '提交审批',
@@ -9752,6 +9754,7 @@ export default {
         scheduling: '排程',
         'material-shortage': '缺料',
         'quality-inspections': '质检',
+        'purchase-inspections': '采购来料质检',
         'quality-issues': '质量问题',
         'quality-standards': '质量标准',
         'fabric-inspections': '面料检验',

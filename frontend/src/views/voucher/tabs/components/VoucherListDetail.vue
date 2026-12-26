@@ -70,7 +70,7 @@
           viewData.posted_at || '-'
         }}</ElDescriptionsItem>
         <ElDescriptionsItem :label="t('voucher.voucherListDetail.labelCreatedAt')">{{
-          viewData.created_at || '-'
+          formatDateTime(viewData.created_at)
         }}</ElDescriptionsItem>
       </ElDescriptions>
     </div>
@@ -80,6 +80,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { formatDateTime } from '@/utils';
 import type { VoucherEntity } from '@/api/voucher';
 import { getStatusClass } from '../composables/vchrLstFmts';
 

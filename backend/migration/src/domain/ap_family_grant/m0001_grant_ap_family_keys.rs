@@ -73,6 +73,15 @@ const GRANTS: &[(&str, &str, &str)] = &[
     ("accountant", "ap-payment-requests", "submit"),
     ("accountant", "ap-reconciliations", "read"),
     ("accountant", "ap-reconciliations", "create"),
+    // purchase_clerk：采购员只读应付（按 2026-12-26 八角色矩阵差集补齐）
+    ("purchase_clerk", "ap-invoices", "read"),
+    ("purchase_clerk", "ap-payments", "read"),
+    ("purchase_clerk", "ap-verifications", "read"),
+    ("purchase_clerk", "ap-reconciliations", "read"),
+    ("purchase_clerk", "ap-aging", "read"),
+    ("purchase_clerk", "ap-daily", "read"),
+    ("purchase_clerk", "ap-monthly", "read"),
+    ("purchase_clerk", "ap-statistics", "read"),
 ];
 
 /// 受授角色码（`init_service_ops/role.rs` 种子码，按码反查 id，不硬编 id）

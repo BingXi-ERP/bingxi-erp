@@ -29,7 +29,7 @@
 //! `#[ignore]`，由 CI 专用 job（`--run-ignored only`，先 `bingxi migrate run`）执行；
 //! 依赖环境变量 `TEST_DATABASE_URL`。缺失即显式 panic，不静默回退 sqlite。
 //!
-//! 已知微小竞态：用例内多次使用 `Utc::now().format("%Y%m%d")`，跨 UTC 午夜
+//! 已知微小竞态：用例内多次使用 `chrono::Local::now().format("%Y%m%d")`，跨本地午夜
 //! 运行时日期变化会导致断言失败（专用 job 低概率事件，失败为显式红而非假绿）。
 
 use bingxi_backend::models::customer;
@@ -52,7 +52,7 @@ async fn live_db() -> DatabaseConnection {
 }
 
 fn today() -> String {
-    Utc::now().format("%Y%m%d").to_string()
+    chrono::Local::now().format("%Y%m%d").to_string()
 }
 
 /// 用测试前缀 + 日期 + 指定位构造单号字面量（宽度 3，零填充）

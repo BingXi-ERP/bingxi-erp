@@ -41,7 +41,7 @@
             </div>
             <div>
               <dt>{{ t('logistics.table.column.expectedArrival') }}</dt>
-              <dd>{{ formatDateTime(row.expected_arrival) }}</dd>
+              <dd>{{ formatDateOnly(row.expected_arrival) }}</dd>
             </div>
             <div>
               <dt>{{ t('logistics.table.column.status') }}</dt>
@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatDateTime } from '@/utils';
+import { formatDateOnly } from '@/utils';
 import { h, computed } from 'vue';
 import { ElButton, ElTag } from 'element-plus';
 import { useI18n } from 'vue-i18n';
@@ -176,7 +176,7 @@ const columns = computed<ColumnDef<LogisticsWaybill>[]>(() => [
     key: 'expected_arrival',
     title: t('logistics.table.column.expectedArrival'),
     width: 120,
-    formatter: row => formatDateTime(row.expected_arrival),
+    formatter: row => formatDateOnly(row.expected_arrival),
   },
   {
     // 状态列：渲染 el-tag，颜色与文本由状态映射决定

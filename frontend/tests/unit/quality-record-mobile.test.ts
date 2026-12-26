@@ -40,7 +40,7 @@ describe('质检记录 Tab 手机端适配契约锁', () => {
       'product_id',
       'batch_no',
       'inspection_date',
-      'inspector_id',
+      'formatInspectorName',
       'inspection_result',
     ]) {
       expect(pk, `手机卡缺少字段 ${f}`).toContain(f);
@@ -48,7 +48,7 @@ describe('质检记录 Tab 手机端适配契约锁', () => {
     for (const fn of [
       'inspectionTypeLabel',
       'productName',
-      'inspectorName',
+      'formatInspectorName',
       'resultTagType',
       'resultLabel',
     ]) {

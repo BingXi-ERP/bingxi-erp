@@ -174,6 +174,11 @@ export interface QuotationItemResponseDto {
   quantity: string;
   /** Rust: Decimal */
   unit_price: string;
+  /**
+   * 指导价（默认色价扣客户等级折扣后的应价）；Rust: Option<Decimal>。
+   * 后端必返该键：取不到指导价时为 null，前端显示「-」，绝不按 0 处理。
+   */
+  guide_price: string | null;
   /** Rust: Decimal */
   unit_price_with_tax: string;
   /** Rust: Decimal */
@@ -487,6 +492,11 @@ export interface QuotationItemEditForm {
   quantity: number;
   unit_price: number | undefined;
   unit_price_with_tax: number | undefined;
+  /**
+   * 指导价只读透传（后端详情出参 guide_price 的十进制字符串，仅显示不落提交体）；
+   * 新建态行无此值时为 undefined，界面显示「-」。
+   */
+  guide_price?: string | null;
   tier_pricing?: TierPricingEditItem[];
   discount_rate?: number;
   notes?: string;

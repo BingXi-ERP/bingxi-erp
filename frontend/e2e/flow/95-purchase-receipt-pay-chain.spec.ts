@@ -933,7 +933,7 @@ test.describe('95 采购收货→入库→应付→付款 数值对账链', () =
       await apiCallRaw<Record<string, unknown>>(
         page,
         'GET',
-        `/ap/invoices?supplier_id=${ctx.supplierId}&page=1&page_size=100`
+        `/ap/invoices?supplier_id=${ctx.supplierId}&invoice_status=DRAFT&page=1&page_size=100`
       ),
       'items',
       '应付发票列表'
@@ -1196,7 +1196,7 @@ test.describe('95 采购收货→入库→应付→付款 数值对账链', () =
       await apiCallRaw<Record<string, unknown>>(
         page,
         'GET',
-        `/ap/invoices?supplier_id=${ctx.supplierId}&page=1&page_size=100`
+        `/ap/invoices?supplier_id=${ctx.supplierId}&invoice_status=DRAFT&page=1&page_size=100`
       ),
       'items',
       '含税应付列表'

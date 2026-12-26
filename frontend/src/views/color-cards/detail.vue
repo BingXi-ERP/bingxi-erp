@@ -882,10 +882,14 @@ const handleExport = () => {
 
 const formatDate = (s?: string) => (s ? new Date(s).toLocaleString('zh-CN') : '-');
 
+// 页签名集合与模板 el-tab-pane name 一一对应：非法 ?tab= 值不写入，避免高亮与内容错位
+const DETAIL_TAB_NAMES = ['info', 'items', 'issue'] as const;
 watch(
   () => route.query.tab,
   val => {
-    if (val) activeTab.value = String(val);
+    if (typeof val === 'string' && (DETAIL_TAB_NAMES as readonly string[]).includes(val)) {
+      activeTab.value = val;
+    }
   }
 );
 

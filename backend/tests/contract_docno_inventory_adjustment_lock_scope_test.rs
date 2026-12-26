@@ -21,7 +21,7 @@ mod test_common;
 use bingxi_backend::models::inventory_adjustment;
 use bingxi_backend::services::inventory_adjustment_service::InventoryAdjustmentService;
 use bingxi_backend::utils::number_generator::DocumentNumberGenerator;
-use chrono::Utc;
+use chrono::Local;
 use sea_orm::{
     ConnectionTrait, Database, DatabaseConnection, DbBackend, Statement, TransactionTrait,
 };
@@ -67,7 +67,7 @@ async fn adjustment_no_taken_on_caller_txn_keeps_advisory_lock_until_txn_ends() 
     // 单号形态顺带钉住：前缀 ADJ 加年月日加三位流水（allocate_no 的格式口径，
     // 前缀字面量与 facade 的 impl_generate_no! 声明一致，漂移由
     // tests/contract_wave2_document_no_parity_test.rs 的格式对拍拦截）
-    let date_prefix = format!("ADJ{}", Utc::now().format("%Y%m%d"));
+    let date_prefix = format!("ADJ{}", Local::now().format("%Y%m%d"));
     assert!(
         adjustment_no.starts_with(&date_prefix),
         "单号应以调整前缀与当日日期起头，实得 {adjustment_no}"

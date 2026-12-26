@@ -423,6 +423,11 @@ const loadUserProfile = async () => {
     const res = await getUserProfile();
     if (res.data) {
       Object.assign(profileForm, res.data);
+      // 库内 real_name 为 NULL/空串（如 admin 种子）时回填 username 作为初始姓名：
+      // 姓名是必填项，留空会让「姓名*」恒空且保存前必被校验拦；用户可在保存时改为真实姓名。
+      if (!profileForm.real_name) {
+        profileForm.real_name = profileForm.username;
+      }
     }
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫

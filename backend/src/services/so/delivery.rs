@@ -46,6 +46,9 @@ pub struct ShipOrderRequest {
     pub items: Vec<ShipOrderItemRequest>,
     #[validate(length(max = 500, message = "备注长度不能超过500个字符"))]
     pub remarks: Option<String>,
+    /// 发货日期（可选；缺省时按发货当日 `Utc::now().date_naive()` 落库，
+    /// 与 sales_deliveries.delivery_date 列同口径）
+    pub delivery_date: Option<chrono::NaiveDate>,
 }
 
 #[derive(Debug, Validate, Deserialize)]
@@ -68,6 +71,9 @@ pub struct ShipOrderItemRequest {
     /// 白坯布（色号为空）免填；serde 层保持 Option（白坯合法），必填判定在
     /// fabric_class::normalize_outbound_piece_no（经 require_outbound_dimensions）
     pub piece_no: Option<String>,
+    /// 锁定的库存行 ID（inventory_stocks.id，可选）：携带时四维扣减候选限定为该行，
+    /// 并校验该行产品/仓库/色号/批次与发货一致，避免跨行乱扣；缺省保持原候选逻辑
+    pub stock_id: Option<i32>,
 }
 
 // =====================================================

@@ -49,7 +49,6 @@ fn sample_request() -> CreatePurchaseReceiptRequest {
         receipt_date: ymd!(2026, 7, 19),
         warehouse_id: 1,
         department_id: Some(1),
-        inspector_id: Some(10),
         notes: Some("测试入库单".to_string()),
         attachment_urls: Some(vec!["file://test.png".to_string()]),
         items: vec![sample_item()],
@@ -397,7 +396,6 @@ fn test_updatepurchasereceiptrequest_mrzqwnone() {
     assert!(req.supplier_id.is_none());
     assert!(req.receipt_date.is_none());
     assert!(req.department_id.is_none());
-    assert!(req.inspector_id.is_none());
     assert!(req.notes.is_none());
     assert!(req.attachment_urls.is_none());
 }

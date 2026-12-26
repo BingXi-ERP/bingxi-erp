@@ -347,6 +347,7 @@ const props = defineProps<{
       supplier_id?: number | null;
       product_id?: number | null;
       color_id?: number | null;
+      color_no?: string | null;
     }
   ) => void;
   onSupplierChange: (supplierId?: number) => void;
@@ -380,10 +381,16 @@ const quickMappingProductOptions = ref<Array<{ label: string; value: number }>>(
 /** 色号 change 当帧把 dialog 本地表单的当前值显式传给解析函数，绕开 update:form 的 nextTick 异步回写 */
 const onColorSelectWithLocal = (index: number) => {
   const item = localForm.value.items[index];
+  // 色号选项的真实色号编号（color_no）一并带回父层，提交时透传后端明细 color_no；
+  // 未选色号（含清空）时传 null，父层据此清空行上 color_no 并在提交时省略该键
+  const color = item?.color_id
+    ? (itemColorCache.value[item.product_id!] ?? []).find(c => c.id === item.color_id)
+    : undefined;
   props.onColorSelect(index, {
     supplier_id: localForm.value.supplier_id,
     product_id: item?.product_id,
     color_id: item?.color_id,
+    color_no: color?.color_no ?? null,
   });
 };
 
@@ -572,8 +579,8 @@ watch(
         try {
           const res = await getProductColorList(pid);
           itemColorCache.value[pid] = res.data ?? [];
-          // 产品档案本身可能未维护色号（建档不自动生成），下拉为空时给出可执行的说明，
-          // 避免用户反复点下拉却只看到「无数据」。
+          // 产品档案本身可能未维护色号（建档不自动生成），下拉为空时给出温和说明：
+          // 不阻断建单——未维护色号时可在明细行直接填写单价，照常创建无色号采购单。
           if (itemColorCache.value[pid].length === 0) {
             ElMessage.warning(t('purchase.createDlg.noColorsHint'));
           }

@@ -41,6 +41,7 @@ use crate::models::status::fabric_grade;
 use crate::models::status::fabric_inspection as inspection_status;
 use crate::models::status::fabric_scoring;
 use crate::models::status::inventory_piece as piece_status;
+use crate::models::user;
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
 
@@ -193,8 +194,6 @@ pub struct CreateInspectionRequest {
     pub product_name: Option<String>,
     pub color_no: Option<String>,
     pub inspection_date: chrono::NaiveDate,
-    pub inspector_id: Option<i32>,
-    pub inspector_name: Option<String>,
     pub machine_no: Option<String>,
     pub scoring_system: Option<String>,
     pub fabric_width_inches: Option<Decimal>,
@@ -204,8 +203,6 @@ pub struct CreateInspectionRequest {
 /// 更新验布记录请求（仅 pending 状态可更新）
 #[derive(Debug, Clone, Deserialize)]
 pub struct UpdateInspectionRequest {
-    pub inspector_id: Option<i32>,
-    pub inspector_name: Option<String>,
     pub machine_no: Option<String>,
     pub scoring_system: Option<String>,
     pub fabric_width_inches: Option<Decimal>,
@@ -290,6 +287,20 @@ impl FabricInspectionService {
             }
         }
 
+        // 验布员由触发本次建单的会话用户自动填入：请求体不得承载身份，
+        // 姓名取该用户 real_name（非空优先），否则 username。查不到用户即显式拒绝。
+        let inspector = user::Entity::find_by_id(user_id)
+            .one(&*self.db)
+            .await?
+            .ok_or_else(|| AppError::business_displayable("当前登录用户不存在，无法登记验布员"))?;
+        let inspector_name = inspector
+            .real_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| inspector.username.clone());
+
         // 取号与 INSERT 同事务：原实现「秒级时间戳+3位随机」同秒并发直接产生
         // 重复验布单号（inspection_no 无 UNIQUE 兜底，重复无法被发现）；
         // advisory lock 持到提交，串行化同日并发的取号+插入。
@@ -317,8 +328,8 @@ impl FabricInspectionService {
             product_name: Set(req.product_name),
             color_no: Set(req.color_no),
             inspection_date: Set(req.inspection_date),
-            inspector_id: Set(req.inspector_id),
-            inspector_name: Set(req.inspector_name),
+            inspector_id: Set(Some(user_id)),
+            inspector_name: Set(Some(inspector_name)),
             machine_no: Set(req.machine_no),
             scoring_system: Set(scoring_system),
             inspected_yards: Set(Decimal::ZERO),
@@ -367,12 +378,6 @@ impl FabricInspectionService {
 
         let mut active: InspectionActiveModel = model.into();
 
-        if let Some(v) = req.inspector_id {
-            active.inspector_id = Set(Some(v));
-        }
-        if let Some(v) = req.inspector_name {
-            active.inspector_name = Set(Some(v));
-        }
         if let Some(v) = req.machine_no {
             active.machine_no = Set(Some(v));
         }

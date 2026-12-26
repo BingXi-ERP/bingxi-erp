@@ -169,7 +169,7 @@ mod live_pg {
     }
 
     fn today() -> String {
-        Utc::now().format("%Y%m%d").to_string()
+        chrono::Local::now().format("%Y%m%d").to_string()
     }
 
     /// 结构校验：`{prefix}{YYYYMMDD}{3位数字流水}`

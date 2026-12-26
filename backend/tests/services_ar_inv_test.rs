@@ -17,7 +17,7 @@ fn compute_due_date(payment_terms_days: i32) -> chrono::NaiveDate {
 
 /// 复刻 DocumentNumberGenerator 的格式化逻辑（仅单号格式部分）。
 fn format_invoice_no(prefix: &str, sequence: u32) -> String {
-    let today = Utc::now().format("%Y%m%d").to_string();
+    let today = chrono::Local::now().format("%Y%m%d").to_string();
     format!("{}{}{:03}", prefix, today, sequence)
 }
 

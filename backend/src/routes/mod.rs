@@ -443,6 +443,7 @@ fn suppliers_select_alias() -> Router<AppState> {
 fn search_routes() -> Router<AppState> {
     Router::new()
         .route("/search/sales-orders", get(search_api::search_sales_orders))
+        .route("/search/production-orders", get(search_api::search_production_orders))
         .route("/search/customers", get(search_api::search_customers))
         .route("/search/products", get(search_api::search_products))
         //   P2-D：接入 DocType 公共 API

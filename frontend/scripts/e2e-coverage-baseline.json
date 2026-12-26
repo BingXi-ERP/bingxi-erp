@@ -62,6 +62,18 @@
       "reason": "判据边界（待归类）：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     },
     {
+      "resource": "aging-alert-rules",
+      "reason": "判据边界（财务基础配置端点）：移除粗域展开表后 e2e 语料不再提及此配置资源名，业务 E2E 未覆盖；仅登记豁免，不静默丢弃"
+    },
+    {
+      "resource": "aging-grades",
+      "reason": "判据边界（财务基础配置端点）：移除粗域展开表后 e2e 语料不再提及此配置资源名，业务 E2E 未覆盖；仅登记豁免，不静默丢弃"
+    },
+    {
+      "resource": "asset-categories",
+      "reason": "判据边界（财务基础配置端点）：移除粗域展开表后 e2e 语料不再提及此配置资源名，业务 E2E 未覆盖；仅登记豁免，不静默丢弃"
+    },
+    {
       "resource": "behavior",
       "reason": "判据边界（安全/分析域（内部端点，非业务主链））：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     },
@@ -72,6 +84,10 @@
     {
       "resource": "excel",
       "reason": "判据边界（待归类）：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
+    },
+    {
+      "resource": "industry-benchmarks",
+      "reason": "判据边界（财务基础配置端点）：移除粗域展开表后 e2e 语料不再提及此配置资源名，业务 E2E 未覆盖；仅登记豁免，不静默丢弃"
     },
     {
       "resource": "optimize-inventory",

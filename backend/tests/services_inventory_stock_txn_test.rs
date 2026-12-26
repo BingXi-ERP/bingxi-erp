@@ -123,6 +123,7 @@ fn test_create_stock_fabric_args_hgh_zdwz() {
         layer_no: Some("L1".to_string()),
         created_by: None,
         piece_no: None,
+        bin_location: None,
     };
 
     // 逐字段断言，验证含缸号场景的完整构造
@@ -160,6 +161,7 @@ fn test_create_stock_fabric_args_bhgh_kxzdw_none() {
         layer_no: None,
         created_by: None,
         piece_no: None,
+        bin_location: None,
     };
 
     // 逐字段断言，验证不含缸号场景的可选字段均为 None

@@ -38,7 +38,7 @@ async fn live_db() -> DatabaseConnection {
 }
 
 fn today() -> String {
-    Utc::now().format("%Y%m%d").to_string()
+    chrono::Local::now().format("%Y%m%d").to_string()
 }
 
 fn code(pfx: &str, seq: u32) -> String {

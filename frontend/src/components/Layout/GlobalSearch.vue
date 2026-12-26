@@ -48,6 +48,17 @@
           <span class="opt-sub">{{ p.code }}</span>
         </el-option>
       </el-option-group>
+      <el-option-group v-if="productionOrders.length" :label="t('layout.search.productionOrders')">
+        <el-option
+          v-for="p in productionOrders"
+          :key="`prd-${p.order_no}`"
+          :value="`production-order:${p.order_no}`"
+          :label="p.order_no"
+        >
+          <span class="opt-main">{{ p.order_no }}</span>
+          <span class="opt-sub">{{ p.status }}</span>
+        </el-option>
+      </el-option-group>
       <template #empty>
         <el-empty v-if="searched" :description="t('layout.search.noResult')" :image-size="48" />
         <div v-else class="search-hint">{{ t('layout.search.hint') }}</div>
@@ -63,10 +74,12 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
   searchCustomers,
+  searchProductionOrders,
   searchProducts,
   searchSalesOrders,
   type CustomerHit,
   type ProductHit,
+  type ProductionOrderHit,
   type SalesOrderHit,
 } from '@/api/search';
 
@@ -82,12 +95,14 @@ let requestSequence = 0;
 const orders = ref<SalesOrderHit[]>([]);
 const customers = ref<CustomerHit[]>([]);
 const products = ref<ProductHit[]>([]);
+const productionOrders = ref<ProductionOrderHit[]>([]);
 
 async function doSearch(q: string) {
   const sequence = ++requestSequence;
   orders.value = [];
   customers.value = [];
   products.value = [];
+  productionOrders.value = [];
   error.value = null;
   if (!q || q.trim().length < 2) {
     searched.value = false;
@@ -101,16 +116,19 @@ async function doSearch(q: string) {
     searchSalesOrders(keyword, { size: 5 }),
     searchCustomers(keyword, { size: 5 }),
     searchProducts(keyword, { size: 5 }),
+    searchProductionOrders(keyword, { size: 5 }),
   ]);
   if (sequence !== requestSequence) return;
 
-  const [so, cu, pr] = results;
+  const [so, cu, pr, prd] = results;
   if (so.status === 'fulfilled') orders.value = so.value.hits;
   else logger.error('Global search failed for sales orders');
   if (cu.status === 'fulfilled') customers.value = cu.value.hits;
   else logger.error('Global search failed for customers');
   if (pr.status === 'fulfilled') products.value = pr.value.hits;
   else logger.error('Global search failed for products');
+  if (prd.status === 'fulfilled') productionOrders.value = prd.value.hits;
+  else logger.error('Global search failed for production orders');
 
   const rejectedCount = results.filter(result => result.status === 'rejected').length;
   error.value =
@@ -128,9 +146,16 @@ function onPick(value: string) {
     router.push({ path: '/customer', query: { id } });
   } else if (type === 'product') {
     router.push({ path: '/product', query: { id } });
+  } else if (type === 'production-order') {
+    router.push({ path: '/production', query: { order_no: id } });
   }
   selected.value = '';
-  if (type === 'sales-order' || type === 'customer' || type === 'product') {
+  if (
+    type === 'sales-order' ||
+    type === 'customer' ||
+    type === 'product' ||
+    type === 'production-order'
+  ) {
     emit('select');
   }
 }

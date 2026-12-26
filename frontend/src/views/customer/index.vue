@@ -262,13 +262,11 @@
               <span v-else-if="tagsCellView(row.id).state === 'loading'" class="no-tags">{{
                 $t('customer.index.table.cell.tagsLoading')
               }}</span>
-              <span v-else class="cell-load-failed">{{
-                $t('customer.index.table.cell.tagsLoadFailed')
-              }}</span>
+              <span v-else class="no-tags">-</span>
             </template>
           </el-table-column>
           <el-table-column :label="$t('customer.index.table.column.owner')" width="100">
-            <template #default="{ row }">{{ ownerDisplay(row.owner_id) }}</template>
+            <template #default="{ row }">{{ ownerDisplay(row) }}</template>
           </el-table-column>
           <el-table-column
             prop="province"
@@ -358,7 +356,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { ref, reactive, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox, ElEmpty, ElPagination } from 'element-plus';
@@ -369,13 +367,11 @@ import {
   type Customer,
   type CustomerTagBrief,
 } from '@/api/customer';
-import { getSalesUserList, type SalesUser } from '@/api/crm-enhanced';
 import { formatCurrency } from '@/utils';
 import { EXPORT_APPROVAL_REQUEST_PERMISSION_KEY } from '@/constants/export-approval';
 import { useExportApproval } from '@/composables/useExportApproval';
 import { printData } from '@/utils/print';
-import { logger, logAuxLoadFailure } from '@/utils/logger';
-import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
+import { logger } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
 //  ：引入权限码常量，与后端 customers 资源对齐
 import { PERMISSIONS } from '@/constants/permissions';
@@ -387,7 +383,6 @@ import CustomerFormTab from './tabs/CustomerFormTab.vue';
 const { t } = useI18n({ useScope: 'global' });
 
 const router = useRouter();
-const hasLoaded = createLazyLoader();
 
 // 手机卡片断点与权限判定（与桌面 v-permission 指令同源口径）
 const { width } = useBreakpoint();
@@ -401,7 +396,7 @@ const canDelete = computed(() =>
   hasRoutePermission(PERMISSIONS.CUSTOMER_DELETE, userPermissions.value)
 );
 
-// 行内没有 tags / owner_name 键：标签经单客户端点逐行取数，负责人经销售用户集合联显
+// 行内 owner_name 键由后端列表出口批量富化插入（无 tags 键：标签经单客户端点逐行取数）
 type CustomerRow = Customer & { owner_id: number };
 
 const formDialogVisible = ref(false);
@@ -514,33 +509,59 @@ const getStatusTag = (status: string) => {
 };
 
 // 标签列数据源：GET /crm/customers/{id}/tags 无批量出口，按当前页行逐 id 取数；
-// 失败标记 failed 并在单元格显式呈现，不把"取数失败"伪装成"没有标签"。
+// 成功（含 0 个标签）或失败都必须退出「加载中...」：失败记 logger.error 并重试一次，
+// 仍失败显示空占位，不把「取数失败」伪装成无限加载，也不静默吞掉。
 type TagsCellState =
   { status: 'loading' } | { status: 'failed' } | { status: 'ready'; tags: CustomerTagBrief[] };
 const tagsStates = ref(new Map<number, TagsCellState>());
 const tagsInFlight = new Set<number>();
+const TAGS_MAX_ATTEMPT = 2;
 
 const loadTagsForRow = (id: number) => {
-  if (tagsStates.value.has(id) || tagsInFlight.has(id)) return;
+  // 已成功或正在请求的行不重复取数；失败行允许重试（列表刷新时重新进入）
+  const existing = tagsStates.value.get(id);
+  if (existing && existing.status !== 'failed') return;
+  if (tagsInFlight.has(id)) return;
   tagsInFlight.add(id);
   tagsStates.value.set(id, { status: 'loading' });
-  getCustomerTags(id)
-    .then(res => {
-      tagsStates.value.set(id, { status: 'ready', tags: res.data });
-    })
-    .catch((error: unknown) => {
-      tagsStates.value.set(id, { status: 'failed' });
-      logAuxLoadFailure(t('customer.index.table.cell.tagsLoadFailed'), error);
-    })
-    .finally(() => {
-      tagsInFlight.delete(id);
-    });
+  const fetchTags = (attempt: number) => {
+    getCustomerTags(id)
+      .then(res => {
+        // 契约校验：端点出参为裸数组，非数组即结构漂移，抛入失败分支而不是掩盖成空标签
+        if (!Array.isArray(res.data)) {
+          throw new Error(`客户 ${id} 标签出参不是数组：${JSON.stringify(res.data)}`);
+        }
+        tagsStates.value.set(id, { status: 'ready', tags: res.data });
+      })
+      .catch((error: unknown) => {
+        if (attempt < TAGS_MAX_ATTEMPT) {
+          fetchTags(attempt + 1);
+          return;
+        }
+        tagsStates.value.set(id, { status: 'failed' });
+        logger.error(t('customer.index.table.cell.tagsLoadFailed'), error);
+      })
+      .finally(() => {
+        tagsInFlight.delete(id);
+      });
+  };
+  fetchTags(1);
 };
 
 watch(
   customers,
   rows => {
-    rows.forEach(row => loadTagsForRow(row.id));
+    rows.forEach(row => {
+      loadTagsForRow(row.id);
+      // owner_id 非 0 但 owner_name 缺失属富化漂移（负责人用户已删等）：
+      // 显式记日志不静默吞，展示侧仍走占位，不显示原始 id。
+      if (row.owner_id && row.owner_id > 0 && !row.owner_name) {
+        logger.error('客户负责人缺少 owner_name 富化', {
+          customer_id: row.id,
+          owner_id: row.owner_id,
+        });
+      }
+    });
   },
   { immediate: true }
 );
@@ -554,30 +575,11 @@ const tagsCellView = (
   return { state: 'ready', tags: cell.tags };
 };
 
-// 负责人列：/crm/sales-users 单次拉全量后本地联显；owner_id=0 为公海未分配。
-// 非 0 但不在集合内显示 #id，让数据漂移可见而不是臆造姓名或吞成空。
-const salesUsers = ref<SalesUser[]>([]);
-const ownerLoadState = ref<'loading' | 'ready' | 'failed'>('loading');
-const ownerNameById = computed(
-  () => new Map(salesUsers.value.map(u => [u.id, u.real_name || u.username]))
-);
-
-const fetchOwners = async () => {
-  try {
-    const res = await getSalesUserList();
-    salesUsers.value = res.data;
-    ownerLoadState.value = 'ready';
-  } catch (error) {
-    ownerLoadState.value = 'failed';
-    logAuxLoadFailure(t('customer.index.table.cell.ownerLoadFailed'), error);
-  }
-};
-
-const ownerDisplay = (ownerId: number): string => {
-  if (ownerId === 0) return t('customer.index.table.cell.ownerUnassigned');
-  if (ownerLoadState.value === 'loading') return t('customer.index.table.cell.ownerLoading');
-  if (ownerLoadState.value === 'failed') return t('customer.index.table.cell.ownerLoadFailed');
-  return ownerNameById.value.get(ownerId) ?? `#${ownerId}`;
+// 负责人列：后端列表出口已带 owner_name（单次 users 批量富化，见 customer_ops/query.rs），
+// 直接显示；无负责人或富化缺失（user 已删等）一律显示空占位，不显示原始 id。
+const ownerDisplay = (row: { owner_id?: number; owner_name?: string | null }): string => {
+  if (!row.owner_id || !row.owner_name) return t('customer.index.table.cell.ownerUnassigned');
+  return row.owner_name;
 };
 
 const openCreateDialog = () => {
@@ -668,10 +670,10 @@ const handlePrint = () => {
         formatter: v => (v == null ? '' : getCustomerTypeLabel(String(v))),
       },
       {
-        key: 'owner_id',
+        key: 'owner_name',
         title: t('customer.index.table.column.owner'),
         width: '80px',
-        formatter: v => (v == null ? '' : ownerDisplay(Number(v))),
+        formatter: v => (v == null ? '' : String(v)),
       },
       {
         key: 'status',
@@ -684,10 +686,6 @@ const handlePrint = () => {
   });
   logger.info(t('customer.index.print.logGenerated'));
 };
-
-onMounted(() => {
-  loadIfNot('owners', fetchOwners, hasLoaded);
-});
 </script>
 
 <style scoped>
@@ -795,10 +793,6 @@ onMounted(() => {
 }
 .no-tags {
   color: var(--bx-text-secondary);
-  font-size: 12px;
-}
-.cell-load-failed {
-  color: var(--bx-color-danger);
   font-size: 12px;
 }
 </style>

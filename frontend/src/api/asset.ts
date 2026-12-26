@@ -100,6 +100,28 @@ export function getAssetList(params?: FixedAssetListQuery): Promise<ApiResponse<
   return request.get('/fixed-assets', { params });
 }
 
+/**
+ * 固定资产汇总卡片出参，对齐后端 services/fixed_asset_service.rs::FixedAssetSummary。
+ * 口径与资产列表同源（同一筛选构造，缺省不过滤=全量资产）：卡片所统计的行恒等于
+ * 列表默认能列出的行。金额为 rust_decimal，出参十进制字符串。
+ */
+export interface FixedAssetSummary {
+  /** 折旧总额：SUM(accumulated_depreciation)，十进制字符串 */
+  total_depreciation: string;
+  /** 总成本（原值合计）：SUM(original_value)，十进制字符串 */
+  total_original_value: string;
+}
+
+/**
+ * 固定资产汇总卡片：与列表同源的筛选条件（keyword/status/asset_category）下发，
+ * 后端单次标量聚合返回折旧总额与总成本。
+ */
+export function getAssetSummary(
+  params?: Pick<FixedAssetListQuery, 'keyword' | 'status' | 'asset_category'>
+): Promise<ApiResponse<FixedAssetSummary>> {
+  return request.get('/fixed-assets/summary', { params });
+}
+
 export function getAsset(id: number): Promise<ApiResponse<FixedAsset>> {
   return request.get(`/fixed-assets/${id}`);
 }

@@ -22,6 +22,7 @@ import { getDashboardStats, type AuditStats, type AuditLog } from '@/api/omni-au
 import type { ApiResponse } from '@/types/api';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { formatDateTime } from '@/utils';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -268,7 +269,7 @@ loadStats();
                 </div>
                 <div>
                   <dt>{{ t('omniAudit.index.colTime') }}</dt>
-                  <dd>{{ row.created_at }}</dd>
+                  <dd>{{ formatDateTime(row.created_at) }}</dd>
                 </div>
               </dl>
               <div class="order-actions">
@@ -291,18 +292,35 @@ loadStats();
           :aria-label="t('omniAudit.index.ariaLogsTable')"
         >
           <ElTableColumn prop="id" :label="t('omniAudit.index.colId')" width="80" />
-          <ElTableColumn prop="username" :label="t('omniAudit.index.colUser')" width="100" />
-          <ElTableColumn prop="module" :label="t('omniAudit.index.colEventType')" width="120" />
-          <ElTableColumn prop="action" :label="t('omniAudit.index.colAction')" width="100" />
+          <ElTableColumn
+            prop="username"
+            :label="t('omniAudit.index.colUser')"
+            width="100"
+            show-overflow-tooltip
+          />
+          <ElTableColumn
+            prop="module"
+            :label="t('omniAudit.index.colEventType')"
+            width="120"
+            show-overflow-tooltip
+          />
+          <ElTableColumn
+            prop="action"
+            :label="t('omniAudit.index.colAction')"
+            width="100"
+            show-overflow-tooltip
+          />
           <ElTableColumn
             prop="resource_name"
             :label="t('omniAudit.index.colResource')"
             width="120"
+            show-overflow-tooltip
           />
           <ElTableColumn
             prop="description"
             :label="t('omniAudit.index.colEventName')"
             width="150"
+            show-overflow-tooltip
           />
           <ElTableColumn prop="response_status" :label="t('omniAudit.index.colStatus')" width="100">
             <template #default="scope">
@@ -317,7 +335,9 @@ loadStats();
             width="100"
             align="right"
           />
-          <ElTableColumn prop="created_at" :label="t('omniAudit.index.colTime')" width="180" />
+          <ElTableColumn :label="t('omniAudit.index.colTime')" width="180">
+            <template #default="scope">{{ formatDateTime(scope.row.created_at) }}</template>
+          </ElTableColumn>
           <ElTableColumn :label="t('omniAudit.index.colOperation')" width="100" align="center">
             <template #default="scope">
               <ElButton size="small" @click="openViewDialog(scope.row as AuditLog)">{{
@@ -385,7 +405,7 @@ loadStats();
             viewData.duration_ms
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="t('omniAudit.index.labelCreatedAt')">{{
-            viewData.created_at
+            formatDateTime(viewData.created_at)
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="t('omniAudit.index.titleRequestParams')" :span="2">{{
             viewData.request_method ? viewData.request_method + ' ' + viewData.request_path : '-'

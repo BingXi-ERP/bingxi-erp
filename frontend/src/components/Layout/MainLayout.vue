@@ -591,6 +591,16 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+/* 面包屑保持横向单行：允许收缩并在溢出时省略，避免竖排堆叠后截断 */
+.header-left :deep(.el-breadcrumb) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .header-right .user-info {
   cursor: pointer;

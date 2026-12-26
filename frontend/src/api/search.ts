@@ -41,6 +41,13 @@ export interface ProductHit {
   price: number;
 }
 
+export interface ProductionOrderHit {
+  id: number;
+  order_no: string;
+  status: string;
+  product_id: number;
+}
+
 export interface SearchResponse<T> {
   total: number;
   took_ms: number;
@@ -75,4 +82,11 @@ export function searchProducts(
   params?: { from?: number; size?: number; category?: string }
 ) {
   return search<ProductHit>('/search/products', { q, ...params });
+}
+
+export function searchProductionOrders(
+  q: string,
+  params?: { from?: number; size?: number; status?: string }
+) {
+  return search<ProductionOrderHit>('/search/production-orders', { q, ...params });
 }

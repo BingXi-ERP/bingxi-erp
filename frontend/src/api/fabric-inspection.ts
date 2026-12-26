@@ -37,8 +37,6 @@ export interface CreateFabricInspectionPayload {
   product_id?: number;
   product_name?: string;
   color_no?: string;
-  inspector_id?: number;
-  inspector_name?: string;
   machine_no?: string;
   /** 评分制式：four_point / ten_point，见 constants/fabric-scoring */
   scoring_system?: string;
@@ -46,10 +44,8 @@ export interface CreateFabricInspectionPayload {
   remarks?: string;
 }
 
-/** 更新入参：后端 UpdateInspectionRequest 只接受这五个字段（缸号/色号/日期建单后不可改） */
+/** 更新入参：后端 UpdateInspectionRequest 不接收验布员字段（验布员建单时按会话用户写入） */
 export interface UpdateFabricInspectionPayload {
-  inspector_id?: number;
-  inspector_name?: string;
   machine_no?: string;
   scoring_system?: string;
   fabric_width_inches?: number;

@@ -110,7 +110,7 @@
           <el-input v-model="form.color_no" :disabled="!!editingId" />
         </el-form-item>
         <el-form-item label="验布员">
-          <el-input v-model="form.inspector_name" />
+          <el-input :model-value="currentInspectorName" readonly />
         </el-form-item>
         <el-form-item label="机台号">
           <el-input v-model="form.machine_no" />
@@ -150,6 +150,9 @@
         <el-descriptions-item label="色号">{{ detailRow.color_no || '-' }}</el-descriptions-item>
         <el-descriptions-item label="验布日期">{{
           detailRow.inspection_date || '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item label="验布员">{{
+          detailRow.inspector_name || '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="机台">{{ detailRow.machine_no || '-' }}</el-descriptions-item>
         <el-descriptions-item label="评分制式">{{
@@ -403,6 +406,7 @@
 import { statusLabelKey } from '@/utils/status-display';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { useUserStore } from '@/store/user';
 import {
   FABRIC_SCORING,
   FABRIC_SCORING_LABEL,
@@ -454,6 +458,10 @@ import { triggerBlobDownload } from '@/utils/export';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
+const userStore = useUserStore();
+const currentInspectorName = computed(
+  () => userStore.userInfo?.real_name || userStore.userInfo?.username || ''
+);
 const isPhone = computed(() => width.value < 768);
 const inspections = ref<FabricInspection[]>([]);
 const loading = ref(false);
@@ -467,7 +475,6 @@ const form = reactive({
   inspection_date: '',
   dye_lot_no: '',
   color_no: '',
-  inspector_name: '',
   machine_no: '',
   scoring_system: FABRIC_SCORING.fourPoint as string,
   fabric_width_inches: undefined as number | undefined,
@@ -521,7 +528,6 @@ function openCreate() {
     inspection_date: todayIso(),
     dye_lot_no: '',
     color_no: '',
-    inspector_name: '',
     machine_no: '',
     scoring_system: FABRIC_SCORING.fourPoint as string,
     fabric_width_inches: undefined,
@@ -537,7 +543,6 @@ async function onCreate() {
       inspection_date: form.inspection_date,
       dye_lot_no: form.dye_lot_no || undefined,
       color_no: form.color_no || undefined,
-      inspector_name: form.inspector_name || undefined,
       machine_no: form.machine_no || undefined,
       scoring_system: form.scoring_system || undefined,
       fabric_width_inches: form.fabric_width_inches ?? undefined,
@@ -564,7 +569,6 @@ function openEdit(row: FabricInspection) {
     inspection_date: (row.inspection_date as string) || todayIso(),
     dye_lot_no: (row.dye_lot_no as string) || '',
     color_no: (row.color_no as string) || '',
-    inspector_name: (row.inspector_name as string) || '',
     machine_no: (row.machine_no as string) || '',
     scoring_system: (row.scoring_system as string) || FABRIC_SCORING.fourPoint,
     fabric_width_inches: (row.fabric_width_inches as number | undefined) ?? undefined,
@@ -578,7 +582,6 @@ async function onSave() {
     saving.value = true;
     try {
       await updateFabricInspection(editingId.value, {
-        inspector_name: form.inspector_name || undefined,
         machine_no: form.machine_no || undefined,
         scoring_system: form.scoring_system || undefined,
         fabric_width_inches: form.fabric_width_inches ?? undefined,

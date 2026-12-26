@@ -175,7 +175,7 @@ const routes: RouteRecordRaw[] = [
         name: 'AP',
         component: () => import('@/views/ap/index.vue'),
         // 应付域壳页门控：只认后端 PERMISSION_RESOURCES 在册的应付族细键（九枚 = 六个页签
-        // 各自入口判据的并集），不再用粗域键 finance:read——后者经 COARSE_DOMAIN_RESOURCES
+        // 各自入口判据的并集），不再用粗域键 finance:read——粗域键按细资源精确匹配后不再放行
         // 展开为整个财务域 51 枚细资源的并集，只持凭证/工资/汇率/成本读权的岗位（含出纳）
         // 也能打开应付壳页，属跨域越权入口。
         // 本数组与 constants/permissions.ts 的 AP_SHELL_ENTRY_PERMISSIONS 由静态锁

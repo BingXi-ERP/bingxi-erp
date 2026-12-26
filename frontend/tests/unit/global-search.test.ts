@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import GlobalSearch from '@/components/Layout/GlobalSearch.vue';
-import { searchCustomers, searchProducts, searchSalesOrders } from '@/api/search';
+import {
+  searchCustomers,
+  searchProducts,
+  searchProductionOrders,
+  searchSalesOrders,
+} from '@/api/search';
 import zhCN from '@/locales/zh-CN';
 
 const { get, push, logError, logInfo } = vi.hoisted(() => ({
@@ -51,7 +56,12 @@ function fixtures() {
     created_at: new Date().toISOString(),
     items: [],
   };
-  return { cu, pr, so };
+  return {
+    cu,
+    pr,
+    so,
+    po: { id: 42, order_no: `PO-${randomUUID()}`, status: 'draft', product_id: pr.id },
+  };
 }
 
 function envelope<T>(hits: T[]) {
@@ -134,6 +144,11 @@ const searches = [
   { search: searchSalesOrders, path: '/search/sales-orders', fixture: () => fixtures().so },
   { search: searchCustomers, path: '/search/customers', fixture: () => fixtures().cu },
   { search: searchProducts, path: '/search/products', fixture: () => fixtures().pr },
+  {
+    search: searchProductionOrders,
+    path: '/search/production-orders',
+    fixture: () => fixtures().po,
+  },
 ];
 const invalidResponses = [
   { label: 'missing data', response: { code: 200 } },
@@ -161,11 +176,12 @@ describe('search API response boundary', () => {
 
 describe('GlobalSearch with real API wrappers', () => {
   it('renders hits from all three ApiResponse.data payloads', async () => {
-    const { so, cu, pr } = fixtures();
+    const { so, cu, pr, po } = fixtures();
     get.mockImplementation(async url => {
       if (url === '/search/sales-orders') return envelope([so]);
       if (url === '/search/customers') return envelope([cu]);
       if (url === '/search/products') return envelope([pr]);
+      if (url === '/search/production-orders') return envelope([po]);
       throw new Error('Unexpected search endpoint');
     });
     const wrapper = renderSearch();
@@ -175,11 +191,13 @@ describe('GlobalSearch with real API wrappers', () => {
       `sales-order:${so.order_no}`,
       `customer:${cu.id}`,
       `product:${pr.id}`,
+      `production-order:${po.order_no}`,
     ]);
     expect(wrapper.findAll('.option-stub').map(option => option.attributes('data-label'))).toEqual([
       so.order_no,
       cu.name,
       pr.name,
+      po.order_no,
     ]);
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });

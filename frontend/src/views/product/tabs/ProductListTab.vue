@@ -155,7 +155,11 @@
               </div>
               <div>
                 <dt>{{ t('product.productListTab.colPrice') }}</dt>
-                <dd>{{ row.price ? formatCurrency(row.price) : '-' }}</dd>
+                <dd>
+                  {{
+                    row.price !== null && row.price !== undefined ? formatCurrency(row.price) : '-'
+                  }}
+                </dd>
               </div>
               <div>
                 <dt>{{ t('product.productListTab.colStatus') }}</dt>
@@ -247,7 +251,9 @@
           align="right"
         >
           <template #default="{ row }">
-            <span v-if="row.price">{{ formatCurrency(row.price) }}</span>
+            <span v-if="row.price !== null && row.price !== undefined">
+              {{ formatCurrency(row.price) }}
+            </span>
             <span v-else>-</span>
           </template>
         </el-table-column>

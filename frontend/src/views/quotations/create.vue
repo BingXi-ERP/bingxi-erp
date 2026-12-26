@@ -453,6 +453,7 @@ function mapQuotationItemToEditForm(i: QuotationItemResponseDto): QuotationItemE
     unit: i.unit,
     quantity: decimalWireToNumber(i.quantity),
     unit_price: decimalWireToNumber(i.unit_price),
+    ...(i.guide_price != null ? { guide_price: i.guide_price } : {}),
     unit_price_with_tax: decimalWireToNumber(i.unit_price_with_tax),
     ...(tier ? { tier_pricing: tier } : {}),
     ...(i.discount_rate != null ? { discount_rate: decimalWireToNumber(i.discount_rate) } : {}),

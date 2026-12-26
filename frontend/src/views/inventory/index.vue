@@ -164,7 +164,7 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="t('inventory.stockTab.colLocation')">
-          <el-input v-model="stockForm.location" :disabled="!stockEditingId" />
+          <el-input v-model="stockForm.location" />
         </el-form-item>
         <el-form-item :label="t('inventory.stockTab.colQuantity')">
           <NumericInput v-model="stockForm.quantity" :min="0" :precision="2" />
@@ -472,8 +472,6 @@ const submitStock = async () => {
       return;
     }
     const { createStock } = await import('@/api/inventory');
-    // POST /inventory/stock（CreateStockFabricRequest）不接收 bin_location——
-    // 库位只能在保存后经编辑 PUT 写入（表单已在创建态禁用该输入并提示）；
     // grade 取 constants/stock-grade.ts 词表值（此前硬编码 'A' 落在取值域之外）
     await createStock({
       warehouse_id: stockForm.warehouse_id,
@@ -483,6 +481,7 @@ const submitStock = async () => {
       // 染色布必填缸号，白坯（色号为空）不携带，避免后端白坯带缸号拒绝
       ...(stockForm.dye_lot_no.trim() ? { dye_lot_no: stockForm.dye_lot_no.trim() } : {}),
       ...(stockForm.piece_no.trim() ? { piece_no: stockForm.piece_no.trim() } : {}),
+      bin_location: stockForm.location.trim() || undefined,
       grade: stockForm.grade,
       quantity_meters: stockForm.quantity,
     });

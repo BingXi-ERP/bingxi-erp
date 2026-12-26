@@ -21,7 +21,7 @@
 //!      dye_lot_no 模型虽为 Option 但列 DDL 是 NOT NULL DEFAULT ''，"清空"落 ''）
 //!    - PUT /sales/returns/{id}（order_id/notes 可空；reason_detail 虚拟入参）
 //!    - PUT /sales/returns/{id}/items/{item_id}（reason→notes 可空）
-//!    - PUT /purchase/receipts/{id}（department_id/inspector_id/notes/attachment_urls 可空）
+//!    - PUT /purchase/receipts/{id}（department_id/notes/attachment_urls 可空）
 //!    - PUT /purchase/receipts/{id}/items/{item_id}（batch_no/color_code/lot_no/grade/gram_weight/width/quantity_alt/unit_price/location_code/notes/piece_no 可空）
 //!    - PUT /purchase/returns/{id}（reason_type/reason_detail/notes 全部可空）
 //!    - PUT /purchase/returns/{id}/items/{item_id}（notes 可空）
@@ -474,13 +474,11 @@ fn receipt_and_purchase_return_dto_distinguish_absent_null_and_value() {
         serde_json::from_value(json!({
             "notes": null,
             "attachment_urls": null,
-            "inspector_id": null,
             "supplier_id": null,
         }))
         .expect("入库单头 update DTO 三态反序列化失败");
     assert!(matches!(header.notes, Some(None)));
     assert!(matches!(header.attachment_urls, Some(None)));
-    assert!(matches!(header.inspector_id, Some(None)));
     assert!(
         matches!(header.supplier_id, Some(None)),
         "NOT NULL 列 supplier_id 显式 null 可辨"
@@ -1756,7 +1754,7 @@ async fn live_receipt_update_null_clears_nullable_and_absent_keeps() {
         receipt_date: Set(chrono::NaiveDate::from_ymd_opt(2026, 9, 1).unwrap()),
         warehouse_id: Set(1),
         department_id: Set(Some(1)),
-        inspector_id: Set(Some(2)),
+        inspector_id: Set(None),
         inspection_status: Set("PENDING".to_string()),
         receipt_status: Set(receipt_status::DRAFT.to_string()),
         total_quantity: Set(Decimal::ZERO),
@@ -1774,14 +1772,13 @@ async fn live_receipt_update_null_clears_nullable_and_absent_keeps() {
     .unwrap();
 
     let service = PurchaseReceiptService::new(Arc::new(db.clone()));
-    // 三态：notes/inspector_id/attachment_urls 显式 null 清空；receipt_date/supplier_id/
-    // department_id 键缺席保持
+    // 三态：notes/attachment_urls 显式 null 清空；receipt_date/supplier_id/
+    // department_id 键缺席保持（inspector_id 不属更新契约，质检回写链专属）
     let after = service
         .update_receipt(
             created.id,
             purchase_receipt_dto::UpdatePurchaseReceiptRequest {
                 notes: Some(None),
-                inspector_id: Some(None),
                 attachment_urls: Some(None),
                 ..Default::default()
             },
@@ -1790,10 +1787,6 @@ async fn live_receipt_update_null_clears_nullable_and_absent_keeps() {
         .await
         .expect("入库单三态 update 失败");
     assert!(after.notes.is_none(), "发 null 后 notes 必须为 NULL");
-    assert!(
-        after.inspector_id.is_none(),
-        "发 null 后 inspector_id 必须为 NULL"
-    );
     assert!(
         after.attachment_urls.is_none(),
         "发 null 后 attachment_urls 必须为 NULL"

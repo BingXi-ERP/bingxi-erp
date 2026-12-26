@@ -399,7 +399,7 @@ async fn test_scddqlc_cjdwc() {
 
     // 3. 审批通过（PENDING_APPROVAL → APPROVED）
     let order = svc
-        .approve_order(order.id, 1, "审批人", true, None)
+        .approve_order(order.id, 2, "审批人", true, None)
         .await
         .expect("审批失败");
     assert_eq!(order.status, common::STATUS_APPROVED);

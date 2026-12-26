@@ -102,6 +102,7 @@ export const PERMISSION_RESOURCE_OPTIONS: PermissionResourceOption[] = [
   { value: 'capacity', labelKey: 'system.permission.resource.capacity' },
   { value: 'scheduling', labelKey: 'system.permission.resource.scheduling' },
   { value: 'material-shortage', labelKey: 'system.permission.resource.material-shortage' },
+  { value: 'purchase-inspections', labelKey: 'system.permission.resource.purchase-inspections' },
   { value: 'quality-inspections', labelKey: 'system.permission.resource.quality-inspections' },
   { value: 'quality-issues', labelKey: 'system.permission.resource.quality-issues' },
   { value: 'quality-standards', labelKey: 'system.permission.resource.quality-standards' },

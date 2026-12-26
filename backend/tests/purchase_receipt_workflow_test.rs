@@ -26,7 +26,6 @@ fn sample_request() -> CreatePurchaseReceiptRequest {
         warehouse_id: 1,
         receipt_date: chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
         department_id: None,
-        inspector_id: None,
         notes: None,
         attachment_urls: None,
         items: vec![CreateReceiptItemRequest {

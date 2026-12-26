@@ -210,8 +210,8 @@ async fn create_request_keeps_application_and_bpm_invisible_until_commit() {
     seed_definition(&db, approver).await;
 
     let blocker = db.begin().await.expect("创建 BPM 取号阻塞事务失败");
-    let today = Utc::now().format("%Y%m%d").to_string();
-    let tomorrow = (Utc::now() + ChronoDuration::days(1))
+    let today = chrono::Local::now().format("%Y%m%d").to_string();
+    let tomorrow = (chrono::Local::now() + ChronoDuration::days(1))
         .format("%Y%m%d")
         .to_string();
     for date in [&today, &tomorrow] {

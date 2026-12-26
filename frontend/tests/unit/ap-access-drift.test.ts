@@ -40,7 +40,6 @@ import {
   ROUTER_TS,
   parseBackendResourceRegistry,
   parseBackendRoleGrantGroups,
-  parseCoarseDomainResources,
   readRepoSource,
 } from './ap-gate-sources';
 
@@ -49,9 +48,61 @@ const PERMISSIONS_SRC = readRepoSource(PERMISSIONS_TS);
 const BACKEND_RESOURCES = parseBackendResourceRegistry(readRepoSource(BACKEND_REGISTRY_RS));
 /** 后端角色授权矩阵现值（角色码 → 资源:动作 列表） */
 const MATRIX_GROUPS = parseBackendRoleGrantGroups(readRepoSource(BACKEND_MATRIX_RS));
-/** 粗域键 finance 展开后的细资源段集（旧口径"持该域任一细资源读权即放行整域壳页"的判据来源） */
-const FINANCE_COARSE_RESOURCES = parseCoarseDomainResources(PERMISSIONS_SRC).finance;
-const COARSE_DOMAIN_KEYS = Object.keys(parseCoarseDomainResources(PERMISSIONS_SRC));
+/** 审计用冻结的历史粗域清单（粗域键反向展开已从权限判定移除后，本测试仍需复算旧口径差异集） */
+const FINANCE_COARSE_RESOURCES: string[] = [
+  'vouchers',
+  'subjects',
+  'fixed-assets',
+  'budgets',
+  'cost-collections',
+  'financial-analysis',
+  'fund-management',
+  'currencies',
+  'exchange-rates',
+  'ar-reconciliations',
+  'ar-reconciliations-enhanced',
+  'accounting-periods',
+  'period-adjustments',
+  'period-report-snapshots',
+  'aging-alert-rules',
+  'aging-grades',
+  'asset-categories',
+  'industry-benchmarks',
+  'wages',
+  'reports',
+  'ap-invoices',
+  'ap-payments',
+  'ap-verifications',
+  'ap-payment-requests',
+  'ap-reconciliations',
+  'ap-aging',
+  'ap-daily',
+  'ap-monthly',
+  'ap-statistics',
+  'ar-invoices',
+  'ar-payments',
+  'ar-verifications',
+  'ar-collections',
+  'ar-aging',
+  'ar-daily',
+  'ar-monthly',
+  'ar-statistics',
+  'finance-invoices',
+  'finance-payments',
+  'finance-audit',
+  'finance-balance-sheet',
+  'finance-cash-flow',
+  'finance-general-ledger',
+  'finance-income-statement',
+  'finance-subsidiary-ledger',
+  'finance-trial-balance',
+  'finance-drill-down',
+  'bad-debts',
+  'collection-tasks',
+  'finance-alerts',
+  'assist-accounting',
+];
+const COARSE_DOMAIN_KEYS = ['finance', 'sales', 'purchases', 'production'];
 
 /** /ap 收细键后的新门控（守卫实际消费的同一份值，由 e2e 解析器从 router 源文本取） */
 const NEW_SHELL_GATE: string[] = (() => {
@@ -66,6 +117,24 @@ const NEW_SHELL_GATE: string[] = (() => {
 
 /** 改动前的门控（粗域键）：只在复算里出现一次，作为"旧口径"的显式输入 */
 const OLD_SHELL_GATE = 'finance:read';
+
+/**
+ * 旧口径匹配：粗域键按 FINANCE_COARSE_RESOURCES 展开为该域任一细资源读命中。
+ * 这是历史语义的本地复算，与现网 hasRoutePermission 的精确匹配显式区分，
+ * 防止"粗域展开移除后旧口径退化为恒 false"造成差异集假漂。
+ */
+function hasOldCoarseFinanceGate(permissions: readonly string[]): boolean {
+  return permissions.some(code => {
+    if (code === '*:*') return true;
+    const idx = code.indexOf(':');
+    const resource = idx > 0 ? code.slice(0, idx) : code;
+    const action = idx > 0 ? code.slice(idx + 1) : '';
+    return (
+      FINANCE_COARSE_RESOURCES.includes(resource) &&
+      (action === '*' || action === 'read' || action === 'view')
+    );
+  });
+}
 
 /**
  * 前置那支的应付族授予集（前置声明，见文件头"输入 2"）。
@@ -181,7 +250,7 @@ type DriftRow = { role: string; before: boolean; after: boolean; explain: string
 
 function buildDriftTable(): DriftRow[] {
   return RECOMPUTABLE_ROLES.map(role => {
-    const before = hasRoutePermission(OLD_SHELL_GATE, permissionsOf(role));
+    const before = hasOldCoarseFinanceGate(permissionsOf(role));
     const after = hasRoutePermission(NEW_SHELL_GATE, permissionsOf(role));
     const heldNew = permissionsOf(role).filter(code => NEW_SHELL_GATE.includes(code));
     const explain = after
@@ -250,7 +319,7 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
   it('旧口径与重采基线的差异集恰为七个收权岗，其余岗位未被牵动', () => {
     const diverged: string[] = [];
     for (const role of RECOMPUTABLE_ROLES) {
-      const derivedOld = hasRoutePermission(OLD_SHELL_GATE, permissionsOf(role));
+      const derivedOld = hasOldCoarseFinanceGate(permissionsOf(role));
       if (derivedOld !== BASELINE_REACHES_AP.get(role)) diverged.push(role);
     }
     expect(diverged.sort(), `差异集漂了：${diverged.join(', ')}`).toEqual([
@@ -272,7 +341,7 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
 });
 
 describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面已合入）', () => {
-  it('恰好七份基线失去 /ap，三份保留（含超管），无岗位新增', () => {
+  it('六份基线失去 /ap，四份保留（含超管），无岗位新增', () => {
     const table = buildDriftTable();
     // 漂移表进 CI 日志：基线重采按这张表逐份核对，不再另抄清单
     console.warn(`[ap-access-drift] ${JSON.stringify(table)}`);
@@ -296,7 +365,7 @@ describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面�
       'qc_manager',
       'sales_manager',
     ]);
-    expect(keepers).toEqual(['accountant', 'admin', 'finance_manager']);
+    expect(keepers).toEqual(['accountant', 'admin', 'finance_manager', 'purchase_clerk']);
     expect(gainers).toEqual([]);
   });
 

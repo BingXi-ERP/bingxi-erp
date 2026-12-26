@@ -21,7 +21,7 @@ mod test_common;
 use bingxi_backend::models::ap_reconciliation;
 use bingxi_backend::services::ap_reconciliation_service::ApReconciliationService;
 use bingxi_backend::utils::number_generator::DocumentNumberGenerator;
-use chrono::Utc;
+use chrono::Local;
 use sea_orm::{
     ConnectionTrait, Database, DatabaseConnection, DbBackend, Statement, TransactionTrait,
 };
@@ -67,7 +67,7 @@ async fn ap_reconciliation_no_taken_on_caller_txn_keeps_advisory_lock_until_txn_
     // 单号形态顺带钉住，前缀 REC 加年月日加三位流水（REC20260315001），
     // 前缀字面量与 ap_reconciliation_service 的 impl_generate_no 声明一致，
     // 漂移由 tests/contract_wave2_document_no_parity_test.rs 的格式对拍拦截
-    let date_prefix = format!("REC{}", Utc::now().format("%Y%m%d"));
+    let date_prefix = format!("REC{}", Local::now().format("%Y%m%d"));
     assert!(
         reconciliation_no.starts_with(&date_prefix),
         "单号应以供应商对账前缀与当日日期起头，实得 {reconciliation_no}"

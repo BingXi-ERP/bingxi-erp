@@ -89,6 +89,7 @@ impl InventoryStockService {
             layer_no,
             created_by: _,
             piece_no: _,
+            bin_location,
         } = args;
         // 公斤数按调用方提交的事实原样落库（下方 ActiveModel 直接用 quantity_kg），
         // 不做 米×克重×门幅 反算：与非事务版 `create_stock_fabric` 同口径，两条建库
@@ -123,7 +124,7 @@ impl InventoryStockService {
             location_id: Set(location_id),
             shelf_no: Set(shelf_no),
             layer_no: Set(layer_no),
-            bin_location: Set(None),
+            bin_location: Set(bin_location.filter(|v| !v.trim().is_empty())),
             stock_status: Set(inventory_stock_status::NORMAL.to_string()),
             quality_status: Set(quality_status::PASS.to_string()),
             version: Set(0),

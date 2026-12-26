@@ -36,7 +36,7 @@ describe('色卡发放页手机端适配契约锁', () => {
     const pk = block('issue-active-mobile');
     for (const f of [
       'color_card_id',
-      'customer_id',
+      'customer_name',
       'issue_qty',
       'issued_by',
       'issued_at',
@@ -59,7 +59,7 @@ describe('色卡发放页手机端适配契约锁', () => {
     const pk = block('issue-history-mobile');
     for (const f of [
       'color_card_id',
-      'customer_id',
+      'customer_name',
       'issue_qty',
       'dye_lot_no',
       'status',

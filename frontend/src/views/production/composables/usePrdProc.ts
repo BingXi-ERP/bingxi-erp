@@ -8,6 +8,7 @@
  * 由于 usePrd 返回 reactive({...})，父组件传入 prd.data 等会自动解包为值
  */
 import { isDialogDismissal } from '@/utils/monitor';
+import { isGlobalErrorShown } from '@/api/request';
 import { reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -61,7 +62,7 @@ export function usePrdProc(cb: PrdCallbacks) {
       msg.success('statusUpdateSuccess');
       await cb.refresh();
     } catch (e: unknown) {
-      if (!isDialogDismissal(e)) {
+      if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
         const err = e as { message?: string };
         ElMessage.error(err.message || msg.translate('statusUpdateFailed'));
       }
@@ -84,7 +85,7 @@ export function usePrdProc(cb: PrdCallbacks) {
       msg.success('deleteSuccess');
       await cb.refresh();
     } catch (e: unknown) {
-      if (!isDialogDismissal(e)) {
+      if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
         const err = e as { message?: string };
         ElMessage.error(err.message || msg.translate('deleteFailed'));
       }
@@ -159,7 +160,7 @@ export function usePrdProc(cb: PrdCallbacks) {
       ElMessage.success(i18n.global.t('production.table.msgSubmitApprovalSuccess'));
       await cb.refresh();
     } catch (error) {
-      if (!isDialogDismissal(error)) {
+      if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
         ElMessage.error(
           (error as Error).message || i18n.global.t('production.table.msgSubmitApprovalFailed')
         );
@@ -199,7 +200,7 @@ export function usePrdProc(cb: PrdCallbacks) {
       );
       await cb.refresh();
     } catch (error) {
-      if (!isDialogDismissal(error)) {
+      if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
         ElMessage.error(
           (error as Error).message || i18n.global.t('production.table.msgApproveFailed')
         );
@@ -236,7 +237,7 @@ export function usePrdProc(cb: PrdCallbacks) {
       ElMessage.success(i18n.global.t('production.table.msgProgressReported'));
       await cb.refresh();
     } catch (error) {
-      if (!isDialogDismissal(error)) {
+      if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
         ElMessage.error(
           (error as Error).message || i18n.global.t('production.table.msgProgressFailed')
         );

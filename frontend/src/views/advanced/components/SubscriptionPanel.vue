@@ -326,6 +326,7 @@ import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
+import { isGlobalErrorShown } from '@/api/request';
 import { useI18n } from 'vue-i18n';
 import {
   getSubscriptionList,
@@ -412,8 +413,8 @@ const openCreate = () => {
   editingId.value = null;
   Object.assign(subForm, {
     name: '',
-    // 默认选中模板列表首项，避免下拉出现无对应选项的裸数字
-    template_id: templates.value[0]?.id ?? 1,
+    // 无模板时不塞裸数字 1（后端会报模板不存在 404 并把页面打进 ErrorBoundary）
+    template_id: templates.value[0]?.id ?? (0 as number),
     frequency: 'DAILY',
     recipientsText: '',
     export_format: 'xlsx',
@@ -444,6 +445,10 @@ const handleSave = async () => {
     ElMessage.warning(t('advancedModule.subscription.fillRequired'));
     return;
   }
+  if (templates.value.length === 0) {
+    ElMessage.warning(t('advancedModule.subscription.noTemplateHint'));
+    return;
+  }
   subSaving.value = true;
   try {
     if (editingId.value) {
@@ -469,6 +474,10 @@ const handleSave = async () => {
     }
     subDialogVisible.value = false;
     await loadSubscriptions();
+  } catch (e: unknown) {
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('advancedModule.subscription.loadListFailed'));
+    }
   } finally {
     subSaving.value = false;
   }

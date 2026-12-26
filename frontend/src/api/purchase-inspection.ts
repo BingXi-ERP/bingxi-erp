@@ -122,7 +122,8 @@ export interface PurchaseInspectionQueryParams {
 /**
  * 创建质检单请求（严格对齐 backend CreatePurchaseInspectionRequest，
  * services/purchase_inspection_service 内定义）。
- * 注意：后端 supplier_id 是 Option<i32>，但 service 代码在 None 时报错，实际为必填。
+ * 注意：后端 supplier_id 是 Option<i32>，但 service 代码在 None 时直接 validation 拒绝，故按必填建模。
+ * inspector_id 不属请求契约：检验员由后端取会话用户自动落库，前端不得上送。
  * 不含 items：明细通过 POST /inspections/{id}/items 单独提交。
  * remark 字段：后端键名是 notes（非 remark），历史前端用 remark 字段会被 Axum 丢弃。
  */
@@ -132,7 +133,6 @@ export interface CreatePurchaseInspectionPayload {
   /** 后端声明为 Option<i32>，但 create_inspection 在 None 时直接 validation 拒绝，故按必填建模 */
   supplier_id: number;
   inspection_date?: string;
-  inspector_id?: number;
   inspection_type?: string;
   sample_size?: number;
   /** 后端键名是 notes（非 remark） */

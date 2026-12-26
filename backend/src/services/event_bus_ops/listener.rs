@@ -1599,7 +1599,10 @@ async fn handle_bpm_sales_order(
     };
     let sales_service = crate::services::so::order::SalesService::new(db.clone(), search_client);
     if approved {
-        if let Err(e) = sales_service.approve_order(order_id, approver_id).await {
+        if let Err(e) = sales_service
+            .approve_order_via_bpm(order_id, approver_id)
+            .await
+        {
             tracing::error!(
                 "Failed to approve sales_order {} via BPM: {}（已落死信补偿记录等待重放）",
                 order_id,
@@ -1612,7 +1615,7 @@ async fn handle_bpm_sales_order(
         }
     } else {
         match sales_service
-            .reject_order(order_id, "BPM审批拒绝".to_string(), approver_id)
+            .reject_order_via_bpm(order_id, "BPM审批拒绝".to_string(), approver_id)
             .await
         {
             Ok(_) => tracing::info!("Successfully rejected sales_order {} via BPM", order_id),

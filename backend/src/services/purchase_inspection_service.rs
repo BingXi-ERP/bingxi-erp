@@ -83,7 +83,7 @@ impl PurchaseInspectionService {
     pub async fn create_inspection(
         &self,
         req: CreatePurchaseInspectionRequest,
-        _user_id: i32,
+        user_id: i32,
     ) -> Result<purchase_inspection::Model, AppError> {
         // 引用存在性校验先于任何写库动作（含取号）：receipt_id 指向的入库单不存在时
         // 显式 404（含 ID 的真实原因走脱敏 not_found），不把坏引用交给 DB 外键行为
@@ -127,7 +127,7 @@ impl PurchaseInspectionService {
                 inspection_date: Set(req
                     .inspection_date
                     .unwrap_or_else(|| Utc::now().date_naive())),
-                inspector_id: Set(req.inspector_id),
+                inspector_id: Set(Some(user_id)),
                 inspection_type: Set(req.inspection_type.clone()),
                 sample_size: Set(req.sample_size),
                 defect_count: Set(Some(0)),
@@ -252,6 +252,10 @@ impl PurchaseInspectionService {
         inspection_active.inspection_result = Set(Some(req.inspection_result));
         inspection_active.inspection_status = Set(Some(pis_status::COMPLETED.to_string()));
         inspection_active.quality_score = Set(Some(quality_score));
+        // 检验员/完成人/完成时间由触发本次完成动作的会话用户自动填入，请求体不承载身份。
+        inspection_active.inspector_id = Set(Some(user_id));
+        inspection_active.completed_by = Set(Some(user_id));
+        inspection_active.completed_at = Set(Some(Utc::now()));
         inspection_active.updated_at = Set(Utc::now());
 
         let inspection = crate::services::audit_log_service::AuditLogService::update_with_audit(
@@ -663,9 +667,6 @@ pub struct CreatePurchaseInspectionRequest {
 
     /// 质检日期
     pub inspection_date: Option<chrono::NaiveDate>,
-
-    /// 质检员 ID
-    pub inspector_id: Option<i32>,
 
     /// 质检类型
     pub inspection_type: Option<String>,

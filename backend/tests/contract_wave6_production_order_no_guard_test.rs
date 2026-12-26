@@ -136,7 +136,7 @@ async fn seed_product(db: &DatabaseConnection) -> i32 {
 /// order_type='normal'(NOT NULL+CHECK 词表)、status/priority 不 Set(由 DB DEFAULT 生效)、
 /// planned_quantity 给合法数量 1(该列 NOT NULL 且无 DB 默认值,不塞 0 假值)。
 async fn seed_exhausted_number_segment(db: &DatabaseConnection, product_id: i32) -> String {
-    let probe_no = format!("PO{}MAX", Utc::now().format("%Y%m%d"));
+    let probe_no = format!("PO{}MAX", chrono::Local::now().format("%Y%m%d"));
     production_order::ActiveModel {
         order_no: Set(probe_no.clone()),
         product_id: Set(product_id),

@@ -73,6 +73,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { isGlobalErrorShown } from '@/api/request';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { logger } from '@/utils/logger';
@@ -189,7 +190,9 @@ const onSubmitForm = async () => {
     await prd.refresh();
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('production.index.messageOperationFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(err.message || t('production.index.messageOperationFailed'));
+    }
   } finally {
     prd.submitLoading = false;
   }

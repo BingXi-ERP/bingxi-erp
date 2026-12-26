@@ -1,5 +1,9 @@
 {
   "role": "report_viewer",
-  "reachableRoutes": ["/dashboard", "/notification"],
+  "reachableRoutes": [
+    "/dashboard",
+    "/notification",
+    "/system/profile"
+  ],
   "provenance": "ci-mirrored"
 }

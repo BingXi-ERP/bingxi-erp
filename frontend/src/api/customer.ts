@@ -27,6 +27,9 @@ export interface Customer {
   // 非 Option，响应恒回该键，故此处不标可选（标 ? 会诱导出 `?? ''` 式空值兜底假绿）。
   customer_type: string;
   status: string;
+  // 负责人姓名：后端列表出口单次批量富化插入（customer_ops/query.rs），键恒存在；
+  // owner_id=0（公海未分配）或 user 查不到时为 null，消费点显示空占位，不显示原始 id。
+  owner_name: string | null;
   notes?: string;
   customer_industry?: string;
   main_products?: string;

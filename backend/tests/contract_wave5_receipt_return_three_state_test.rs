@@ -10,7 +10,7 @@
 //!   warehouse_type 可空；name/is_default/status(→is_active) NOT NULL 拒清
 //! - PUT /warehouse/locations/{id}：location_type/max_weight/max_height/
 //!   is_batch_managed/is_color_managed 可空；location_code NOT NULL 拒清（入口）
-//! - PUT /purchase/receipts/{id}：department_id/inspector_id/notes/attachment_urls 可空；
+//! - PUT /purchase/receipts/{id}：department_id/notes/attachment_urls 可空；
 //!   supplier_id/receipt_date NOT NULL 拒清
 //! - PUT /purchase/receipts/{id}/items/{item_id}：batch_no/color_code/lot_no/grade/
 //!   gram_weight/width/quantity_alt/unit_price/location_code/notes/piece_no 可空；
@@ -391,7 +391,6 @@ fn receipt_header_and_item_dto_shape_lock() {
         serde_json::from_value(json!({
             "supplier_id": null,
             "department_id": null,
-            "inspector_id": 7,
             "notes": null,
             "attachment_urls": null,
         }))
@@ -404,7 +403,6 @@ fn receipt_header_and_item_dto_shape_lock() {
         matches!(header.department_id, Some(None)),
         "可空 department_id null=清空"
     );
-    assert!(matches!(header.inspector_id, Some(Some(7))));
     assert!(matches!(header.notes, Some(None)));
     assert!(matches!(header.attachment_urls, Some(None)));
     assert!(header.receipt_date.is_none(), "缺席键=保持原值");

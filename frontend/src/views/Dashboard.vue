@@ -74,16 +74,26 @@ onMounted(async () => {
 
 .dashboard-header {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
   margin-bottom: 24px;
 }
 
 .dashboard-title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 28px;
   font-weight: 600;
   color: var(--bx-text-primary);
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-header :deep(.el-date-editor) {
+  flex: 0 0 auto;
+  max-width: 100%;
 }
 
 .charts-row {

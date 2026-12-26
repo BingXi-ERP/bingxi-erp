@@ -80,7 +80,7 @@ async fn advisory_lock_count(db: &DatabaseConnection) -> i64 {
 
 /// 当日单号日期段前缀（与生成器口径一致，前缀加 YYYYMMDD）
 fn date_prefix(prefix: &str) -> String {
-    format!("{}{}", prefix, Utc::now().format("%Y%m%d"))
+    format!("{}{}", prefix, chrono::Local::now().format("%Y%m%d"))
 }
 
 /// 逐站点生成两对用例，正向钉带事务臂的锁作用域，变异自检钉自开事务形态放锁

@@ -21,7 +21,7 @@ mod test_common;
 use bingxi_backend::models::purchase_return;
 use bingxi_backend::services::purchase_return_service::PurchaseReturnService;
 use bingxi_backend::utils::number_generator::DocumentNumberGenerator;
-use chrono::Utc;
+use chrono::Local;
 use sea_orm::{
     ConnectionTrait, Database, DatabaseConnection, DbBackend, Statement, TransactionTrait,
 };
@@ -67,7 +67,7 @@ async fn purchase_return_no_taken_on_caller_txn_keeps_advisory_lock_until_txn_en
     // 单号形态顺带钉住，前缀 RT 加年月日加三位流水（RT20260315001），
     // 前缀字面量与 purchase_return_service 的 impl_generate_no 声明一致，
     // 漂移由 tests/contract_wave2_document_no_parity_test.rs 的格式对拍拦截
-    let date_prefix = format!("RT{}", Utc::now().format("%Y%m%d"));
+    let date_prefix = format!("RT{}", Local::now().format("%Y%m%d"));
     assert!(
         return_no.starts_with(&date_prefix),
         "单号应以采购退货前缀与当日日期起头，实得 {return_no}"

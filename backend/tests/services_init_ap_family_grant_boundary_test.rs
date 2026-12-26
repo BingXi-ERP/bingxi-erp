@@ -182,8 +182,8 @@ fn ap_grants_are_confined_to_finance_roles() {
     holders.dedup();
     assert_eq!(
         holders,
-        vec!["accountant", "finance_manager"],
-        "ap-* 键的矩阵持有者必须恰为会计与财务经理两岗，出现第三角色即扩权（admin 走 *:* blanket，不在矩阵行内）"
+        vec!["accountant", "finance_manager", "purchase_clerk"],
+        "ap-* 键的矩阵持有者必须恰为会计、财务经理与采购员（只读应付）三岗，出现第四角色即扩权（admin 走 *:* blanket，不在矩阵行内）"
     );
 
     let accountant_rows = ap_rows_of(&rows, "accountant");
@@ -219,6 +219,28 @@ fn ap_grants_are_confined_to_finance_roles() {
         11,
         "finance_manager 的 ap-* 授权行数必须恰为十一枚，实得 {manager_rows:?}"
     );
+    let clerk_rows = ap_rows_of(&rows, "purchase_clerk");
+    assert_eq!(
+        clerk_rows.len(),
+        8,
+        "purchase_clerk 的 ap-* 授权行数必须恰为八枚，实得 {clerk_rows:?}"
+    );
+    for expected in [
+        ("ap-aging", "read"),
+        ("ap-daily", "read"),
+        ("ap-invoices", "read"),
+        ("ap-monthly", "read"),
+        ("ap-payments", "read"),
+        ("ap-reconciliations", "read"),
+        ("ap-statistics", "read"),
+        ("ap-verifications", "read"),
+    ] {
+        assert!(
+            clerk_rows.contains(&expected),
+            "purchase_clerk 的 ap-* 授予面缺 {expected:?}，多授或漏授都要显式过本锁"
+        );
+    }
+
     for expected in [
         ("ap-aging", "read"),
         ("ap-daily", "read"),

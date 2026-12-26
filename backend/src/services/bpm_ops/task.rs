@@ -107,6 +107,15 @@ impl BpmService {
         actor_name: &str,
         txn: &sea_orm::DatabaseTransaction,
     ) -> Result<(Option<crate::services::event_bus::BusinessEvent>, Vec<i32>), AppError> {
+        // 单人审批也必须校验处理人归属：任务已绑定处理人时，非本任务处理人不得抢批并覆盖
+        // actual_handler_id（多人或签已有同型校验，单人分支此前缺失，会允许任意登录者代批）。
+        if let Some(handler_id) = ctx.task.actual_handler_id {
+            if handler_id != actor_id {
+                return Err(AppError::business_displayable(
+                    "该工单不是分配给当前操作人的审批任务，不能代为审批",
+                ));
+            }
+        }
         self.update_task_status(req, &ctx.task, actor_id, actor_name, txn)
             .await?;
         let mut pending_event = None;
@@ -395,6 +404,67 @@ impl BpmService {
             Some(actor_id),
         )
         .await?;
+        Ok(())
+    }
+
+    /// 业务页审批后的 BPM 闭环：直接把该实例下全部 pending 任务置为终态并收口实例，
+    /// 不推进审批链、不发布 BpmProcessFinished 事件，避免业务页又反向触发 BPM 回写循环。
+    ///
+    /// 用于业务页审批人不是 BPM 任务处理人（如存量任务仍挂在旧 admin 名下、或岗位或签中
+    /// 只批准了其中一枚任务）的场景；带行锁串行化，任务与实例状态同事务更新并写审计。
+    pub async fn finalize_pending_tasks_for_business(
+        &self,
+        instance_id: i32,
+        approved: bool,
+        actor_id: i32,
+        opinion: Option<String>,
+    ) -> Result<(), AppError> {
+        let txn = self.db.begin().await?;
+        let instance = bpm_process_instance::Entity::find_by_id(instance_id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found("流程实例不存在"))?;
+        let actor_name = self.resolve_actor_name(&txn, actor_id).await?;
+        let action = if approved {
+            APPROVE_ACTION.to_string()
+        } else {
+            REJECT_ACTION.to_string()
+        };
+        let pending_tasks = bpm_task::Entity::find()
+            .filter(bpm_task::Column::InstanceId.eq(instance_id))
+            .filter(bpm_task::Column::Status.eq(task_status::PENDING))
+            .all(&txn)
+            .await?;
+        for task in pending_tasks {
+            let req = crate::models::dto::bpm_dto::ApproveTaskRequest {
+                task_id: task.id,
+                handler_id: actor_id,
+                handler_name: actor_name.clone(),
+                action: action.clone(),
+                approval_opinion: opinion.clone(),
+                attachment_urls: None,
+            };
+            self.update_task_status(&req, &task, actor_id, &actor_name, &txn)
+                .await?;
+        }
+        let mut instance_active: bpm_process_instance::ActiveModel = instance.into();
+        let final_status = if approved {
+            instance_status::COMPLETED
+        } else {
+            instance_status::TERMINATED
+        };
+        instance_active.status = Set(Some(final_status.to_string()));
+        instance_active.completed_at = Set(Some(chrono::Utc::now()));
+        instance_active.updated_at = Set(Some(chrono::Utc::now()));
+        crate::services::audit_log_service::AuditLogService::update_with_audit(
+            &txn,
+            "bpm_process_instance",
+            instance_active,
+            Some(actor_id),
+        )
+        .await?;
+        txn.commit().await?;
         Ok(())
     }
 

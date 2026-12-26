@@ -149,7 +149,6 @@ fn ui_like_req(
         order_id: None,
         supplier_id,
         inspection_date: Some(date(2026, 9, 1)),
-        inspector_id: None,
         inspection_type: None,
         sample_size: None,
         notes: Some(format!("E2E-W15-{}", unique_suffix())),

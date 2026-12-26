@@ -2,18 +2,17 @@
   "role": "purchase_clerk",
   "reachableRoutes": [
     "/ai-extend",
-    "/color-cards/list",
+    "/ap",
+    "/bpm",
     "/dashboard",
     "/dye-batch",
     "/inventory",
-    "/logistics",
     "/notification",
     "/product",
     "/purchase",
-    "/quality",
-    "/sales",
     "/supplier",
-    "/wage",
-    "/warehouse"
+    "/system/profile",
+    "/warehouse",
+    "/workflow"
   ]
 }

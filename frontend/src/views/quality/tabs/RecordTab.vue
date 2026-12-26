@@ -103,7 +103,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('quality.recordTab.colInspector') }}</dt>
-                <dd>{{ inspectorName(row.inspector_id) }}</dd>
+                <dd>{{ formatInspectorName(row) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quality.recordTab.colResult') }}</dt>
@@ -167,7 +167,7 @@ import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import V2Table from '@/components/V2Table/index.vue';
 import type { ColumnDef } from '@/components/V2Table/types';
-import { type QualityRecord } from '@/api/quality';
+import { type QualityRecord, type QualityRecordView } from '@/api/quality';
 import { useQualityLookups } from '../composables/useQualityLookups';
 import {
   QUALITY_INSPECTION_TYPE_LABEL_KEY,
@@ -197,12 +197,14 @@ const actions = inject<{
 }>('qualityActions');
 
 // 检验记录列表（由 useTableApi 接管分页/loading/重试）
-const { data, loading, page, pageSize, total, refresh, setQueryParam } = useTableApi<QualityRecord>(
-  '/production/quality-inspection/records'
-);
+const { data, loading, page, pageSize, total, refresh, setQueryParam } =
+  useTableApi<QualityRecordView>('/production/quality-inspection/records');
 
-// 记录表只存 id，名称按主数据翻（与父页面共用同一份缓存）
-const { load: loadLookups, productName, inspectorName, productOptions } = useQualityLookups();
+// 记录表只存产品 id，产品名称按主数据翻（与父页面共用同一份缓存）；
+// 检验人姓名使用后端富化的 inspector_name，未指派显示占位。
+const { load: loadLookups, productName, productOptions } = useQualityLookups();
+
+const formatInspectorName = (row: QualityRecordView): string => row.inspector_name ?? '-';
 
 // 筛选条件与后端 RecordQuery 一一对应；下拉取值全部来自 constants 词表
 const filters = reactive({
@@ -276,19 +278,19 @@ const resultTagType = (value: string): 'success' | 'danger' | 'warning' =>
  * - 结果列：el-tag 三色映射（合格→success, 不合格→danger, 待检/越界→warning）
  * - 操作列：查看按钮（fixed right）
  */
-const columns: ColumnDef<QualityRecord>[] = [
+const columns: ColumnDef<QualityRecordView>[] = [
   { key: 'inspection_no', title: t('quality.recordTab.colRecordNo'), width: 140, fixed: 'left' },
   {
     key: 'inspection_type',
     title: t('quality.recordTab.colInspectionType'),
     width: 120,
-    formatter: (row: QualityRecord) => inspectionTypeLabel(row.inspection_type),
+    formatter: (row: QualityRecordView) => inspectionTypeLabel(row.inspection_type),
   },
   {
     key: 'product_id',
     title: t('quality.recordTab.colProduct'),
     width: 150,
-    formatter: (row: QualityRecord) => productName(row.product_id),
+    formatter: (row: QualityRecordView) => productName(row.product_id),
   },
   { key: 'batch_no', title: t('quality.recordTab.colBatchNo'), width: 140 },
   { key: 'inspection_date', title: t('quality.recordTab.colInspectionDate'), width: 120 },
@@ -296,14 +298,14 @@ const columns: ColumnDef<QualityRecord>[] = [
     key: 'inspector_id',
     title: t('quality.recordTab.colInspector'),
     width: 100,
-    formatter: (row: QualityRecord) => inspectorName(row.inspector_id),
+    formatter: (row: QualityRecordView) => formatInspectorName(row),
   },
   {
     key: 'inspection_result',
     title: t('quality.recordTab.colResult'),
     width: 100,
     align: 'center',
-    renderCell: (row: QualityRecord) => {
+    renderCell: (row: QualityRecordView) => {
       const type = resultTagType(row.inspection_result);
       const text = resultLabel(row.inspection_result);
       return h(ElTag, { type, size: 'small' }, () => text);
@@ -314,7 +316,7 @@ const columns: ColumnDef<QualityRecord>[] = [
     title: t('quality.recordTab.colActions'),
     width: 120,
     fixed: 'right',
-    renderCell: (row: QualityRecord) =>
+    renderCell: (row: QualityRecordView) =>
       h(
         ElButton,
         { type: 'primary', link: true, size: 'small', onClick: () => handleView(row) },
@@ -363,7 +365,7 @@ const buildPrintRows = (): string => {
     <tr>
       <td>${escapeHtml(item.inspection_no)}</td><td>${escapeHtml(inspectionTypeLabel(item.inspection_type))}</td>
       <td>${escapeHtml(productName(item.product_id))}</td><td>${escapeHtml(item.batch_no ?? '')}</td>
-      <td>${escapeHtml(item.inspection_date)}</td><td>${escapeHtml(inspectorName(item.inspector_id))}</td>
+      <td>${escapeHtml(item.inspection_date)}</td><td>${escapeHtml(formatInspectorName(item))}</td>
       <td>${escapeHtml(resultLabel(item.inspection_result))}</td>
     </tr>
   `

@@ -1,5 +1,9 @@
 {
   "role": "ar_accountant",
-  "reachableRoutes": ["/dashboard", "/notification"],
+  "reachableRoutes": [
+    "/dashboard",
+    "/notification",
+    "/system/profile"
+  ],
   "provenance": "ci-mirrored"
 }

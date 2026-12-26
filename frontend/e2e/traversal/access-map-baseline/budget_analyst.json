@@ -1,5 +1,9 @@
 {
   "role": "budget_analyst",
-  "reachableRoutes": ["/dashboard", "/notification"],
+  "reachableRoutes": [
+    "/dashboard",
+    "/notification",
+    "/system/profile"
+  ],
   "provenance": "ci-mirrored"
 }

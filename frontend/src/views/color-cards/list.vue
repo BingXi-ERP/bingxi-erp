@@ -154,11 +154,17 @@
         stripe
         :aria-label="$t('colorCards.table.ariaLabel')"
       >
-        <el-table-column prop="card_no" :label="$t('colorCards.table.cardNo')" width="180" />
+        <el-table-column
+          prop="card_no"
+          :label="$t('colorCards.table.cardNo')"
+          width="180"
+          show-overflow-tooltip
+        />
         <el-table-column
           prop="card_name"
           :label="$t('colorCards.table.cardName')"
           min-width="200"
+          show-overflow-tooltip
         />
         <el-table-column :label="$t('colorCards.table.type')" width="100">
           <template #default="{ row }">
@@ -187,7 +193,7 @@
         <el-table-column prop="created_at" :label="$t('colorCards.table.createdAt')" width="180">
           <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
         </el-table-column>
-        <el-table-column :label="$t('colorCards.table.operation')" width="200" fixed="right">
+        <el-table-column :label="$t('colorCards.table.operation')" width="220" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleView(row)">{{
               $t('colorCards.table.detail')

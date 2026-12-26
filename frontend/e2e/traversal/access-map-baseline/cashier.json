@@ -1,12 +1,10 @@
 {
   "role": "cashier",
   "reachableRoutes": [
-    "/ar",
     "/dashboard",
-    "/finance",
-    "/finance-report",
     "/fixed-assets",
     "/notification",
+    "/system/profile",
     "/voucher"
   ]
 }

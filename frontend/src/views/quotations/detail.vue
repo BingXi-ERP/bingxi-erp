@@ -152,6 +152,16 @@
                 <dd>{{ formatAmount(row.unit_price_with_tax) }}</dd>
               </div>
               <div class="field">
+                <dt>{{ t('quotations.detail.guidePrice') }}</dt>
+                <dd>
+                  {{
+                    row.guide_price !== null && row.guide_price !== undefined
+                      ? row.guide_price
+                      : '-'
+                  }}
+                </dd>
+              </div>
+              <div class="field">
                 <dt>{{ t('quotations.detail.colAmount') }}</dt>
                 <dd>{{ formatAmount(row.amount) }}</dd>
               </div>
@@ -195,6 +205,15 @@
           align="right"
         >
           <template #default="{ row }">{{ formatAmount(row.unit_price_with_tax) }}</template>
+        </el-table-column>
+        <!-- 指导价只读列：后端十进制字符串原样展示（不 Number 化丢精度），取不到显示「-」 -->
+        <el-table-column :label="t('quotations.detail.guidePrice')" width="120" align="right">
+          <template #default="{ row }">
+            <span v-if="row.guide_price !== null && row.guide_price !== undefined">{{
+              row.guide_price
+            }}</span>
+            <span v-else>-</span>
+          </template>
         </el-table-column>
         <el-table-column :label="t('quotations.detail.colAmount')" width="140" align="right">
           <template #default="{ row }">{{ formatAmount(row.amount) }}</template>

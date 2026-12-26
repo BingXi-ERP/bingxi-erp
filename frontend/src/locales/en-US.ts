@@ -613,10 +613,11 @@ export default {
       home: 'Home',
     },
     search: {
-      placeholder: 'Global search (orders/customers/products)',
+      placeholder: 'Global search (orders/production orders/customers/products)',
       salesOrders: 'Sales Orders',
       customers: 'Customers',
       products: 'Products',
+      productionOrders: 'Production Orders',
       noResult: 'No results',
       hint: 'Type at least 2 characters to search',
       partialFailure:
@@ -753,6 +754,7 @@ export default {
       environmentalCompliance: 'Environmental Compliance',
     },
     group: {
+      notification: 'Notifications',
       marketing: 'Sales',
       supplychain: 'Procurement',
       production: 'Production',
@@ -766,7 +768,6 @@ export default {
       organization: 'Members',
       governance: 'Permissions',
       printExport: 'Print',
-      integration: 'Notifications',
       ops: 'Operations',
     },
     main: {
@@ -1275,8 +1276,7 @@ export default {
     stockDialog: {
       editReadonlyHint:
         'Editing only supports on-hand quantity correction and bin location changes; product/warehouse/batch/color/grade are ownership dimensions this update endpoint does not accept — use stock adjustment or in/out-of-stock flows to change them',
-      createLocationHint:
-        'The create endpoint does not accept a bin location; set it via Edit Stock after saving',
+      createLocationHint: 'Enter bin location at stock-in or adjust it later via edit',
       productPlaceholder: 'Search by product code or name',
     },
     statCards: {
@@ -1327,6 +1327,8 @@ export default {
       loadWarehousesFailed: 'Failed to load warehouses',
       pieceNo: 'Piece No',
       pieceNoPlaceholder: 'Enter piece no for dyed fabric (required for outbound)',
+      binLocation: 'Bin Location',
+      binLocationPlaceholder: 'Enter bin / shelf location (optional)',
     },
 
     stockDetail: {
@@ -1479,7 +1481,8 @@ export default {
 
       productPlaceholder: 'Select product',
       colColor: 'Color',
-      noColorsHint: 'This product has no colors yet; add them in the product profile first',
+      noColorsHint:
+        'This product has no colors maintained yet; you can enter the unit price on the line and create a purchase order without a color.',
       loadColorsFailed: 'Failed to load colors',
       colorPlaceholder: 'Select color',
       colSupplierInfo: 'Supplier Ref',
@@ -2034,9 +2037,6 @@ export default {
     loadBackupDetailFailed: 'Failed to fetch backup detail',
     loadTaskDetailFailed: 'Failed to fetch update task detail',
     skuMappingResolveFailed: 'SKU mapping resolve failed, please retry later',
-    skuMappingUnresolvedRows:
-      '{count} detail line(s) have no usable SKU mapping; fix line {row} first ({reason})',
-    skuMappingResolveNotRun: 'This line has no resolved supplier mapping yet, reselect the color',
     skuMappingFormRequired: 'Please select product, supplier and supplier product',
     skuMappingFormPriceInvalid: 'Agreed price must be a number not less than 0, up to 2 decimals',
     skuMappingFormMoqInvalid: 'Min order qty must be a number not less than 0, up to 2 decimals',
@@ -6321,6 +6321,7 @@ export default {
       enabledMsg: 'Subscription enabled',
       disabledMsg: 'Subscription disabled',
       loadListFailed: 'Failed to load subscriptions',
+      noTemplateHint: 'Create a report template before adding a subscription',
       loadTemplatesFailed: 'Failed to load report templates',
       fieldsQueryTitle: 'Field Query',
       fieldsListAria: 'Available fields list',
@@ -7731,8 +7732,6 @@ export default {
         cell: {
           tagsLoading: 'Loading tags',
           tagsLoadFailed: 'Failed to load tags',
-          ownerLoading: 'Loading owner',
-          ownerLoadFailed: 'Failed to load owner',
           ownerUnassigned: 'Unassigned',
         },
       },
@@ -8421,6 +8420,7 @@ export default {
       tableAriaLabel: 'Quotation Item Editor Table',
       colProduct: 'Product',
       selectProduct: 'Select Product',
+      guidePrice: 'Guide Price',
       colProductCode: 'Product Code',
       colComposition: 'Composition',
       colWidth: 'Width',
@@ -8536,6 +8536,7 @@ export default {
     },
     detail: {
       title: 'Quotation Detail',
+      guidePrice: 'Guide Price',
       back: 'Back',
       edit: 'Edit',
       submitApproval: 'Submit for Approval',
@@ -9822,6 +9823,7 @@ export default {
         scheduling: 'Scheduling',
         'material-shortage': 'Material Shortage',
         'quality-inspections': 'Quality Inspections',
+        'purchase-inspections': 'Purchase Incoming Inspections',
         'quality-issues': 'Quality Issues',
         'quality-standards': 'Quality Standards',
         'fabric-inspections': 'Fabric Inspections',

@@ -46,6 +46,9 @@ export interface DeliveryItemForm {
   piece_no: string;
   /** 选中的库存行组合键（`${color_no}__${batch_no}__${dye_lot_no}`，前端定位选项用） */
   stock_row_key: string;
+  /** 锁定的库存行 ID（inventory_stocks.id）：选中库存行时写入，换仓/清维度时清空；
+   * 提交时透传给后端 ShipOrderItemRequest.stock_id，后端扣减候选限定为该行 */
+  stock_id?: number;
   quantity: number;
   delivered_quantity: number;
   deliver_quantity: number;

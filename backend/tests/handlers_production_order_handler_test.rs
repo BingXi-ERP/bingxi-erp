@@ -29,6 +29,7 @@ fn make_production_order_model(id: i32, status: &str) -> ProductionOrderModel {
         original_batch_id: None,
         schedule_batch_key: None,
         created_by: 1,
+        submitted_by: None,
         created_at: Utc::now(),
         updated_at: Utc::now(),
     }

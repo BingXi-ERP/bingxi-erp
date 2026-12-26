@@ -135,15 +135,16 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
   'omni-audit': ['audit-logs:read'],
   'business-trace': [
     'audit-logs:read',
-    'sales:read',
+    'orders:read',
+    'export-inspections:read',
     'users:read',
     'textile-submissions:read',
     'textile-test-items:read',
   ],
   'print-templates': ['users:read', 'audit-logs:read'],
   'system-update': ['system-update-check:read', 'users:read', 'number-rules:read'],
-  'finance-report': ['finance:read', 'audit-logs:read', 'reports:read'],
-  'color-cards-list': ['inventory:read', 'color_card_issue:read', 'sales:read'],
+  'finance-report': ['reports:read', 'audit-logs:read', 'financial-analysis:read'],
+  'color-cards-list': ['color-cards:read', 'color-prices:read', 'sales-prices:read'],
   'dye-batch': [
     'dye-batches:read',
     'dye-recipes:read',
@@ -153,12 +154,12 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
     'flow-cards:read',
     'chemicals:read',
   ],
-  warehouse: ['warehouses:read', 'inventory:read'],
+  warehouse: ['warehouses:read', 'counts:read', 'transfers:read', 'adjustments:read'],
   'ai-extend': ['inventory:read'],
   // 工作台入口门控取所属 Tab 权限并集；每个 Tab 仍按原细粒度权限过滤。
   users: ['users:read'],
   permissions: ['users:read', 'admin:read'],
-  finance: ['finance:read'],
+  finance: ['financial-analysis:read'],
   // /ap 的门控已从粗域键收成九枚应付族细键（六页签入口判据的并集），
   // 值顺序与 router 源文本内的字面量数组逐项对应；出纳等只持财务域其他细读权的岗位
   // 由此不再被并集放行进入应付壳页。
@@ -173,19 +174,28 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
     'ap-monthly:read',
     'ap-statistics:read',
   ],
-  ar: ['finance:read'],
+  ar: ['ar-invoices:read', 'ar-reconciliations:read', 'bad-debts:read'],
   customer: ['customers:read', 'customer-credits:read'],
   supplier: ['suppliers:read'],
   product: ['products:read', 'sku-mappings:read', 'supplier-products:read', 'greige-fabrics:read'],
-  inventory: ['inventory:read', 'users:read'],
-  sales: ['orders:read', 'sales-returns:read', 'sales-contracts:read', 'inventory:read'],
+  inventory: ['stock:read', 'users:read'],
+  sales: ['orders:read', 'sales-returns:read', 'sales-contracts:read', 'custom-orders:read'],
   // 以下 5 项门控值按 router 真值钉住：若沿用 purchase:read 族旧值，会把持
   // purchases:read 的角色整片误判 denied。router 若改动这些门控，防漂移门禁会判红并要求人工复核。
-  purchase: ['purchases:read', 'outsourcing-orders:read', 'outsourcing-receipts:read'],
+  purchase: [
+    'purchase-orders:read',
+    'purchase-receipts:read',
+    'purchase-inspections:read',
+    'purchase-returns:read',
+    'purchase-contracts:read',
+    'purchase-prices:read',
+    'outsourcing-orders:read',
+    'outsourcing-receipts:read',
+  ],
   quality: [
     'quality-standards:read',
     'quality-inspections:read',
-    'inventory:read',
+    'quality-issues:read',
     'fabric-inspections:read',
   ],
   production: [
@@ -203,7 +213,9 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
     'bpm-templates:read',
     'bpm-approvals:create',
   ],
-  'sales-analysis': ['sales:read'],
+  'sales-analysis': ['sales-analysis:read'],
+  wage: ['wages:read', 'users:read'],
+  logistics: ['logistics:read'],
   // /workflow 是纯别名（router 里 `redirect: '/bpm'`），门控事实来源是
   // 目标路由 /bpm 的 meta——登记本条不是为了参与派生（派生走 redirect 链继承，见
   // parseRouterPermissions），而是把"workflow→bpm 的对应关系"钉进人工评审锚：
@@ -546,145 +558,6 @@ function actionEquivalent(userAction: string, requiredAction: string): boolean {
 }
 
 /**
- * 粗域键到细资源段集，必须与 router 里 index 文件的 COARSE_DOMAIN_RESOURCES 逐字一致（同源镜像），否则派生侧与实际守卫分叉会推高 drift。仅 4 个无对应后端 resource 段的粗键需展开。
- *
- * 细名唯一名源是后端 utils/path_utils.rs 的 RESOURCE_NAME_MAP 消歧目标与
- * init_service.rs 的 PERMISSION_RESOURCES 在册资源名：财务域随域改名后 ap/ar/gl/
- * fund-transfers 这些旧段名既不在册也不可被 URL 段派生，留在本表会让派生侧把
- * "只有死码授权的角色"误判为可达，与实际守卫分叉。
- */
-const COARSE_DOMAIN_RESOURCES: Record<string, string[]> = {
-  finance: [
-    'vouchers',
-    'subjects',
-    'fixed-assets',
-    'budgets',
-    'cost-collections',
-    'financial-analysis',
-    'fund-management',
-    'currencies',
-    'exchange-rates',
-    'ar-reconciliations',
-    'ar-reconciliations-enhanced',
-    'accounting-periods',
-    'period-adjustments',
-    'period-report-snapshots',
-    'aging-alert-rules',
-    'aging-grades',
-    'asset-categories',
-    'industry-benchmarks',
-    'wages',
-    'reports',
-    // 应付域细资源：URL 段在 ap 前缀下随域改名（发票/付款/核销/请款/对账/账龄与报表维度）
-    'ap-invoices',
-    'ap-payments',
-    'ap-verifications',
-    'ap-payment-requests',
-    'ap-reconciliations',
-    'ap-aging',
-    'ap-daily',
-    'ap-monthly',
-    'ap-statistics',
-    // 应收域细资源：URL 段在 ar 前缀下随域改名（收款/催收同族）
-    'ar-invoices',
-    'ar-payments',
-    'ar-verifications',
-    'ar-collections',
-    'ar-aging',
-    'ar-daily',
-    'ar-monthly',
-    'ar-statistics',
-    // 总账与财务报表域细资源：URL 段在 finance 前缀下随域改名
-    'finance-invoices',
-    'finance-payments',
-    'finance-audit',
-    'finance-balance-sheet',
-    'finance-cash-flow',
-    'finance-general-ledger',
-    'finance-income-statement',
-    'finance-subsidiary-ledger',
-    'finance-trial-balance',
-    'finance-drill-down',
-    // 根级挂载的财务族直接资源：第四段是同一资源下的查询维度或动作，URL 段即权威资源名
-    'bad-debts',
-    'collection-tasks',
-    'finance-alerts',
-    'assist-accounting',
-  ],
-  sales: [
-    'orders',
-    'quotations',
-    'sales-returns',
-    'sales-contracts',
-    'sales-prices',
-    'sales-analysis',
-    'custom-orders',
-    'fabric-orders',
-    'customers',
-    'color-cards',
-    'color-prices',
-    'export-inspections',
-    'pieces',
-    'reports',
-  ],
-  purchases: [
-    'purchase-orders',
-    'purchase-contracts',
-    'purchase-prices',
-    'purchase-receipts',
-    'purchase-returns',
-    'suppliers',
-    'supplier-products',
-    'supplier-qualifications',
-    'supplier-evaluations',
-    'supplier-product-colors',
-    'sku-mappings',
-    'products',
-    'product-categories',
-    'inventory',
-    'reports',
-  ],
-  production: [
-    'production-orders',
-    'process-routes',
-    'production-recipes',
-    'dye-batches',
-    'dye-recipes',
-    'lab-dip',
-    'greige-fabrics',
-    'fabric-inspections',
-    'flow-cards',
-    'capacity',
-    'scheduling',
-    'outsourcing-orders',
-    'outsourcing-receipts',
-    'outsourcing-vouchers',
-    'material-shortage',
-    'business-modes',
-    'chemicals',
-    'chemical-lots',
-    'chemical-requisitions',
-    'chemical-categories',
-    'energy-meters',
-    'energy-consumptions',
-    'equipment',
-    'maintenance-records',
-    'dye-batch-lifecycle-logs',
-    'dye-batch-operations',
-    'dye-batch-reworks',
-    'dye-batch-state-rules',
-    'color-cards',
-    'color-prices',
-    'pieces',
-    'inventory',
-    'stock',
-    'suppliers',
-    'purchase-orders',
-    'reports',
-  ],
-};
-
-/**
  * 权限码匹配——逐分支镜像 router/index.ts hasRoutePermission：
  * null/'' = 无 meta.permission，登录即可达；空数组 [] 在守卫里为真值且 some 恒 false（拒绝），
  * 镜像必须保留该边界语义，不得"顺手宽容"。
@@ -697,11 +570,10 @@ export function hasRoutePermission(
   const requiredList = Array.isArray(required) ? required : [required];
   return requiredList.some(req => {
     const { resource: reqResource, action: reqAction } = splitPermissionCode(req);
-    const domain = COARSE_DOMAIN_RESOURCES[reqResource];
     return userPermissions.some(up => {
       const { resource: upResource, action: upAction } = splitPermissionCode(up);
       if (upResource === '*' && upAction === '*') return true;
-      if (domain ? !domain.includes(upResource) : upResource !== reqResource) return false;
+      if (upResource !== reqResource) return false;
       return actionEquivalent(upAction, reqAction);
     });
   });

@@ -11,6 +11,12 @@ export interface PurchaseReceiptEntity {
   supplier_name?: string;
   warehouse_id: number;
   warehouse_name?: string;
+  receiver_id?: number;
+  /** 后端富化：receiver_id -> users.real_name（无 real_name 时 username） */
+  receiver_name?: string;
+  inspector_id?: number;
+  /** 后端富化：inspector_id -> users.real_name（无 real_name 时 username）；未质检为 null */
+  inspector_name?: string;
   /**
    * 入库状态：后端 purchase_receipt.receipt_status（大写 DRAFT/CONFIRMED/COMPLETED）。
    * 列表/详情接口直接 serde_json::to_value(Model)，出参键为 receipt_status——此前误写成
@@ -183,7 +189,6 @@ export interface CreatePurchaseReceiptRequest {
   receipt_date: string;
   warehouse_id: number;
   department_id?: number;
-  inspector_id?: number;
   notes?: string;
   attachment_urls?: string[];
   items: CreateReceiptItemRequest[];
@@ -195,8 +200,9 @@ export interface CreatePurchaseReceiptRequest {
  * 三态语义（RFC 7386 JSON Merge Patch）：键缺席=保持原值、显式 null=清空为 NULL、有值=覆盖。
  * - supplier_id/receipt_date 映射 NOT NULL 列（m0009 DDL）：禁止送 null
  *   （后端 400「供应商/入库日期不能清空：该字段为必填项」）——不改即省略键；
- * - department_id/inspector_id/notes/attachment_urls 为 DB 可空列（m0009 DDL）：
+ * - department_id/notes/attachment_urls 为 DB 可空列（m0009 DDL）：
  *   清空须显式送 null，禁止塌成 `|| undefined`（省略=保持原值）。
+ *   inspector_id 不属更新契约：建单时未质检保持 NULL，完成质检时由质检回写链写入。
  * PUT 仅接受这 6 个表头字段：receipt_no/receipt_status/warehouse_id/total_amount/items 等均不在
  * 更新契约（单号与状态走专用端点、仓库不可改、明细走 item 级端点）。
  * 备注的真实键名是 notes（响应模型无 remark 列）。
@@ -206,7 +212,6 @@ export interface UpdatePurchaseReceiptPayload {
   /** receipt_date 后端为 NaiveDate，格式 YYYY-MM-DD */
   receipt_date?: string;
   department_id?: number | null;
-  inspector_id?: number | null;
   notes?: string | null;
   attachment_urls?: string[] | null;
 }

@@ -9,8 +9,7 @@
     "/quotations",
     "/quotations/new",
     "/sales",
-    "/sales-analysis",
-    "/wage"
+    "/system/profile"
   ],
   "provenance": "ci-mirrored"
 }

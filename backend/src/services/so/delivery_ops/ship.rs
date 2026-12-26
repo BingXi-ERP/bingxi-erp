@@ -56,14 +56,52 @@ impl SalesService {
         self.post_commit_shipment_effects(&delivery, post_ctx, items_result, user_id)
             .await;
 
-        // 业务追溯 chain tail 接入（best-effort，失败不阻塞销售发货）
+        // 业务追溯 chain tail 接入（best-effort，失败不阻塞销售发货，但绝不静默吞错）：
+        // 发货明细已在上方事务内 insert 成功，此处重查失败必须显式处理——旧实现
+        // unwrap_or_default 会把失败吞成空 vec，导致「已发货但追溯链节点缺失」被误报为
+        // 未发货。主事务已提交无法回滚，失败打 error 日志并落死信等待补偿。
         let trace_service =
             crate::services::business_trace_service::BusinessTraceService::new(self.db.clone());
-        let delivery_items: Vec<sales_delivery_item::Model> = sales_delivery_item::Entity::find()
-            .filter(sales_delivery_item::Column::DeliveryId.eq(delivery.id))
-            .all(&*self.db)
-            .await
-            .unwrap_or_default();
+        let delivery_items: Vec<sales_delivery_item::Model> =
+            match sales_delivery_item::Entity::find()
+                .filter(sales_delivery_item::Column::DeliveryId.eq(delivery.id))
+                .all(&*self.db)
+                .await
+            {
+                Ok(items) => items,
+                Err(e) => {
+                    tracing::error!(
+                        "追溯链写入重查发货明细失败：delivery_no={} delivery_id={}: {}",
+                        delivery.delivery_no,
+                        delivery.id,
+                        e
+                    );
+                    if let Err(dead_err) =
+                        crate::services::event_retry_service::EventRetryService::new(
+                            self.db.clone(),
+                        )
+                        .dead_letter_now(
+                            "BUSINESS_TRACE_SALES_DELIVERY",
+                            serde_json::json!({
+                                "delivery_id": delivery.id,
+                                "delivery_no": delivery.delivery_no,
+                                "order_id": delivery.order_id,
+                                "operator_id": user_id,
+                            }),
+                            "追溯链写入重查发货明细失败",
+                            &e.to_string(),
+                        )
+                        .await
+                    {
+                        tracing::error!(
+                            "追溯链写入失败死信落库失败 delivery_no={}: {}",
+                            delivery.delivery_no,
+                            dead_err
+                        );
+                    }
+                    Vec::new()
+                }
+            };
         trace_service
             .record_sales_delivery(&delivery, &delivery_items, user_id)
             .await;
@@ -243,7 +281,10 @@ impl SalesService {
             order_id: Set(request.order_id),
             customer_id: Set(order.customer_id),
             warehouse_id: Set(warehouse.id),
-            delivery_date: Set(chrono::Utc::now().date_naive()),
+            // 发货日期：请求显式携带则用请求值，缺省按发货当日
+            delivery_date: Set(request
+                .delivery_date
+                .unwrap_or_else(|| chrono::Utc::now().date_naive())),
             status: Set(delivery_status::SHIPPED.to_string()),
             total_quantity: Set(request.items.iter().map(|i| i.quantity).sum()),
             total_amount: Set(Decimal::ZERO),

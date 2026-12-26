@@ -95,7 +95,9 @@ impl ReportSubscriptionService {
         let template = ReportTemplateEntity::find_by_id(req.template_id)
             .one(&*self.db)
             .await?
-            .ok_or_else(|| AppError::not_found(format!("报表模板 {} 不存在", req.template_id)))?;
+            .ok_or_else(|| {
+                AppError::not_found_displayable("报表模板不存在，请先创建报表模板再订阅")
+            })?;
 
         if !template.is_public && template.created_by != user_id {
             return Err(AppError::permission_denied(

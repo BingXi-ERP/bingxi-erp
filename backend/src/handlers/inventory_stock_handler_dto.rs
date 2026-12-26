@@ -49,6 +49,9 @@ pub struct CreateStockFabricRequest {
     /// 提供时建库同步写 inventory_piece，发货匹号下拉即可命中）
     #[validate(length(max = 50, message = "匹号长度不能超过50个字符"))]
     pub piece_no: Option<String>,
+    /// 仓位（库位编码/位置文本，可选）
+    #[validate(length(max = 50, message = "仓位长度不能超过50个字符"))]
+    pub bin_location: Option<String>,
 }
 
 #[allow(dead_code, reason = "序列化输出字段")]

@@ -9,8 +9,8 @@
 //! - get_customer_with_filter（带数据权限过滤的详情查询，复用 get_customer 行级校验）
 
 use sea_orm::{
-    ColumnTrait, EntityTrait, ExprTrait, Order, PaginatorTrait, QueryFilter, QueryOrder,
-    QuerySelect,
+    ColumnTrait, DatabaseConnection, EntityTrait, ExprTrait, Order, PaginatorTrait, QueryFilter,
+    QueryOrder, QuerySelect,
 };
 
 use crate::models::customer::{self, Entity as CustomerEntity};
@@ -44,11 +44,12 @@ impl CustomerService {
                 data_scope,
             )
             .await?;
-        let items: Vec<serde_json::Value> = paged
+        let mut items: Vec<serde_json::Value> = paged
             .items
             .into_iter()
             .map(|c| serde_json::to_value(c).map_err(AppError::from))
             .collect::<Result<Vec<_>, _>>()?;
+        Self::enrich_owner_names(&*self.db, &mut items).await?;
         Ok(Some(PaginatedResponse::new(
             items,
             paged.total,
@@ -135,6 +136,62 @@ impl CustomerService {
         Ok(json_rows)
     }
 
+    /// 负责人姓名富化：收集本页行的 owner_id 集，单次 users 查询取
+    /// real_name（缺省回落 username，与凭证域 created_by_name 的兜底口径一致），
+    /// 出参每行插入 `owner_name` 键（原键全保留）。owner_id=0（公海未分配）或
+    /// user 查不到时为 null，不伪造姓名。
+    async fn enrich_owner_names(
+        db: &DatabaseConnection,
+        rows: &mut [serde_json::Value],
+    ) -> Result<(), AppError> {
+        let owner_ids: Vec<i32> = rows
+            .iter()
+            .filter_map(|row| {
+                row.get("owner_id")
+                    .and_then(|v| v.as_i64())
+                    .filter(|id| *id > 0)
+                    .and_then(|id| i32::try_from(id).ok())
+            })
+            .collect();
+        let name_map: std::collections::HashMap<i32, String> = if owner_ids.is_empty() {
+            std::collections::HashMap::new()
+        } else {
+            crate::models::user::Entity::find()
+                .filter(crate::models::user::Column::Id.is_in(owner_ids))
+                .all(db)
+                .await?
+                .into_iter()
+                .map(|u| {
+                    // real_name 空白视为未填，回落 username，保证负责人存在时 owner_name 非空
+                    let name = u
+                        .real_name
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|name| !name.is_empty())
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| u.username.clone());
+                    (u.id, name)
+                })
+                .collect()
+        };
+        for row in rows.iter_mut() {
+            let owner_name = row
+                .get("owner_id")
+                .and_then(|v| v.as_i64())
+                .and_then(|id| i32::try_from(id).ok())
+                .and_then(|id| name_map.get(&id).cloned());
+            if let Some(obj) = row.as_object_mut() {
+                obj.insert(
+                    "owner_name".to_string(),
+                    owner_name
+                        .map(serde_json::Value::String)
+                        .unwrap_or(serde_json::Value::Null),
+                );
+            }
+        }
+        Ok(())
+    }
+
     /// 获取客户列表（带数据权限过滤）
     pub async fn list_customers_with_filter(
         &self,
@@ -164,13 +221,14 @@ impl CustomerService {
             Self::apply_customer_list_filters(query, &status, &customer_type, &keyword, data_scope);
         let total = query.clone().count(&*self.db).await?;
         let offset = page_req.page.saturating_sub(1) * page_req.page_size;
-        let customers = if let Some(filter) = permission_filter {
+        let mut customers = if let Some(filter) = permission_filter {
             self.fetch_customers_with_permission_filter(query, &filter, offset, page_req.page_size)
                 .await?
         } else {
             self.fetch_customers_all_fields_json(query, offset, page_req.page_size)
                 .await?
         };
+        Self::enrich_owner_names(&*self.db, &mut customers).await?;
         Ok(PaginatedResponse::new(
             customers,
             total,

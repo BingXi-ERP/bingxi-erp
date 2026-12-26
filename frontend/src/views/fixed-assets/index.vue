@@ -45,6 +45,23 @@ const { t } = useI18n({ useScope: 'global' });
 :deep(.filter-card) {
   margin-bottom: 20px;
 }
+:deep(.summary-row) {
+  margin-bottom: 20px;
+}
+:deep(.summary-card) {
+  border-radius: 12px;
+}
+:deep(.summary-label) {
+  font-size: 14px;
+  color: var(--bx-text-secondary);
+  margin-bottom: 8px;
+}
+:deep(.summary-value) {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--bx-text-primary);
+  line-height: 1.2;
+}
 :deep(.pagination-wrapper) {
   margin-top: 16px;
   display: flex;

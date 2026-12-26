@@ -326,7 +326,6 @@ async fn create_with_missing_receipt_rejected_404_before_any_write() {
                 order_id: None,
                 supplier_id: Some(1),
                 inspection_date: None,
-                inspector_id: None,
                 inspection_type: None,
                 sample_size: None,
                 notes: None,

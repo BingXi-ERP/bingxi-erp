@@ -253,6 +253,8 @@ export interface SalesShipItem {
   batch_no: string;
   /** 染色布必填（后端 fabric_class::normalize_outbound_piece_no 判定）；白坯省略该键 */
   piece_no?: string;
+  /** 锁定的库存行 ID（后端 ShipOrderItemRequest.stock_id，可选）：携带时后端扣减候选限定为该行 */
+  stock_id?: number;
 }
 
 export interface SalesShipPayload {
@@ -260,6 +262,8 @@ export interface SalesShipPayload {
   warehouse_code: string;
   items: SalesShipItem[];
   remarks?: string;
+  /** 发货日期（后端 ShipOrderRequest.delivery_date，可选；后端缺省按发货当日） */
+  delivery_date?: string;
 }
 
 export const shipSalesOrder = (orderId: number, data: SalesShipPayload) =>

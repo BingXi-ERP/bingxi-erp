@@ -448,7 +448,7 @@ async fn seed_approved_request(admin: &DatabaseConnection, tag: &str, supplier_i
 
 /// 当日单号前缀（前缀字面量与各 service facade 的 impl_generate_no! 声明同源）
 fn date_prefix(prefix: &str) -> String {
-    format!("{}{}", prefix, Utc::now().format("%Y%m%d"))
+    format!("{}{}", prefix, chrono::Local::now().format("%Y%m%d"))
 }
 
 /// 单号形态顺带钉住：前缀加年月日加三位流水

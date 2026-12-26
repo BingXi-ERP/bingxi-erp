@@ -39,7 +39,7 @@
         </el-tag>
       </el-descriptions-item>
       <el-descriptions-item :label="t('logistics.detail.label.expectedArrival')">{{
-        detail.expected_arrival ? formatDateTime(detail.expected_arrival) : '-'
+        detail.expected_arrival ? formatDateOnly(detail.expected_arrival) : '-'
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('logistics.detail.label.actualArrival')">{{
         detail.actual_arrival ? formatDateTime(detail.actual_arrival) : '-'
@@ -157,7 +157,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatDateTime } from '@/utils';
+import { formatDateOnly, formatDateTime } from '@/utils';
 import { computed, reactive, ref, watch } from 'vue';
 import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';

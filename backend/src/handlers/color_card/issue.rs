@@ -10,6 +10,7 @@ use axum::{
 };
 use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -80,6 +81,8 @@ pub struct IssueRecordInfo {
     pub id: i64,
     pub color_card_id: i64,
     pub customer_id: i64,
+    /// 客户名称（customers.customer_name 批量富化；客户不存在时为 null，不伪造）
+    pub customer_name: Option<String>,
     pub issue_qty: i32,
     pub issued_by: i64,
     pub issued_at: DateTime<Utc>,
@@ -101,6 +104,8 @@ impl From<color_card_issue::Model> for IssueRecordInfo {
             id: m.id,
             color_card_id: m.color_card_id,
             customer_id: m.customer_id,
+            // customer_name 由列表/详情出口批量富化，Model 转换时先置 None
+            customer_name: None,
             issue_qty: m.issue_qty,
             issued_by: m.issued_by,
             issued_at: m.issued_at,
@@ -447,7 +452,32 @@ pub async fn list_issues(
     // V15 P1 10.4-2：cost_amount 按权限脱敏（无 export 权限的用户隐藏 compensation_amount）
     let can_view_cost = can_view_cost_amount(&state, &auth).await;
     let masked = ColorCardIssueService::mask_cost_amount(items, can_view_cost);
-    let infos: Vec<IssueRecordInfo> = masked.into_iter().map(Into::into).collect();
+    // 客户名称富化：收集本页 customer_id 集，单次 customers 查询取 customer_name（杜绝逐行查询）。
+    // 客户行不存在时为 null，由前端显示空占位，不伪造客户名。
+    let customer_ids: Vec<i64> = masked.iter().map(|m| m.customer_id).collect();
+    let customer_names: std::collections::HashMap<i64, String> = if customer_ids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        crate::models::customer::Entity::find()
+            .filter(
+                crate::models::customer::Column::Id
+                    .is_in(customer_ids.iter().map(|id| *id as i32).collect::<Vec<_>>()),
+            )
+            .all(&*state.db)
+            .await?
+            .into_iter()
+            .map(|c| (c.id as i64, c.customer_name))
+            .collect()
+    };
+    let infos: Vec<IssueRecordInfo> = masked
+        .into_iter()
+        .map(|m| {
+            let customer_name = customer_names.get(&m.customer_id).cloned();
+            let mut info: IssueRecordInfo = m.into();
+            info.customer_name = customer_name;
+            info
+        })
+        .collect();
     Ok(Json(ApiResponse::success(IssuePagedResponse {
         items: infos,
         total,
