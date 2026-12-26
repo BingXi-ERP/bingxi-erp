@@ -1494,7 +1494,6 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("ship-orders", "read"),
                     ("stock", "read"),
                     ("warehouses", "read"),
-                    ("orders", "read"),
                     ("bpm-tasks", "read"),
                 ],
             ),
