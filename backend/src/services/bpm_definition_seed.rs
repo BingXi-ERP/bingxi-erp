@@ -312,14 +312,13 @@ fn needs_first_node_assignee_sync(
     {
         return false;
     }
-    match config
-        .get("node_modes")
-        .and_then(|modes| modes.get(node_id))
-        .and_then(|mode| mode.as_str())
-    {
-        Some("orsign") | Some("countersign") => false,
-        _ => true,
-    }
+    !matches!(
+        config
+            .get("node_modes")
+            .and_then(|modes| modes.get(node_id))
+            .and_then(|mode| mode.as_str()),
+        Some("orsign") | Some("countersign")
+    )
 }
 
 /// 幂等落库出厂内置审批流程定义：按 `code` 唯一约束 ON CONFLICT DO NOTHING，只补不覆盖。

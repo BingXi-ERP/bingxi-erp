@@ -676,7 +676,7 @@ impl SalesAnalysisService {
     ) -> Result<SalesOverviewStats, AppError> {
         info!("获取销售概览统计（现算 sales_orders 月桶，口径与仪表盘概览同源）");
 
-        let (cur_key, prev_key, cur_first, prev_first) = Self::month_window();
+        let (_cur_key, _prev_key, cur_first, prev_first) = Self::month_window();
 
         // 本月桶：order_date >= 本月首日（无上界，与仪表盘 monthly_sales 逐条件一致）
         let (cur_orders, cur_revenue, cur_cost) =
