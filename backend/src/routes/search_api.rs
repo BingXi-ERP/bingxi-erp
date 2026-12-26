@@ -225,11 +225,7 @@ pub async fn search_customers(
 ) -> Result<Json<ApiResponse<CustomerSearchResponse>>, AppError> {
     let keyword = params.q.clone().unwrap_or_default();
     let query: SearchQuery = params.into();
-    let result = match state
-        .search_client
-        .search(indices::CUSTOMERS, &query)
-        .await
-    {
+    let result = match state.search_client.search(indices::CUSTOMERS, &query).await {
         Ok(result) => result,
         Err(e) => {
             tracing::warn!(
@@ -396,7 +392,7 @@ pub async fn search_quotations(
             .map(|row| (row.id, row.customer_name))
             .collect()
     };
-    let hits = quotations
+    let hits: Vec<QuotationHit> = quotations
         .into_iter()
         .map(|q| QuotationHit {
             id: q.id,
