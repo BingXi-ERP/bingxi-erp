@@ -131,7 +131,7 @@ BEGIN
         ('sales_manager','sales_rep','production_manager','quality_inspector',
          'warehouse_keeper','logistics_coordinator','finance_manager','purchase_clerk')
     LOOP
-        FOR v IN (VALUES
+        FOR v IN SELECT * FROM (VALUES
                 {rows}
             ) AS v(role_code, res, act)
         WHERE v.role_code = (SELECT code FROM "roles" WHERE id = r.id)
