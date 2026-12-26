@@ -11,7 +11,7 @@
 #   3. api-level 33 + disable-animations: true（交给 action 关动画，省掉脚本内 settings 重试）
 # 权限：仅使用本仓源码与 secret，不接触签名证书（E2E 只装 debug 包）。
 # ==============================================================================
-name: 🤖 安卓端到端
+name: 安卓端到端
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   android-emulator-e2e:
-    name: 模拟器 E2E（x86_64，装包/启动/前台/WebView/无 ANR 与崩溃）
+    name: 模拟器 E2E
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
