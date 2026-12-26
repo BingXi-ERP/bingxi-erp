@@ -391,11 +391,19 @@ async function syncRowProduct(
 
 /** 产品变化时带出主档资料：先重置行上全部带出值，再按新产品回填；清空产品则全部置空 */
 async function handleProductChange(row: QuotationItemRow, productId: number | undefined) {
+  const previousProductId = currentProductId.get(row);
+  const hadPrice = (row.unit_price ?? 0) > 0 || (row.unit_price_with_tax ?? 0) > 0;
   // 重置色号与本地色号列表，同时清掉单位与规格快照，杜绝残留上一个产品的数据
   row.color_id = undefined;
   row._colors = [];
   row.unit = '';
   row.specification = '';
+  if (previousProductId !== undefined && previousProductId !== productId && hadPrice) {
+    row.unit_price = undefined;
+    row.unit_price_with_tax = undefined;
+    row._priceSource = undefined;
+    ElMessage.warning(t('quotations.itemEditor.priceClearedOnProductChange'));
+  }
   if (!productId) {
     currentProductId.delete(row);
     emit('update:modelValue', [...props.modelValue]);

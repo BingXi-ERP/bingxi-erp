@@ -342,8 +342,25 @@ const rules: FormRules = {
             i.unit_price < 0
         );
         if (invalid) {
+          if (invalid.unit_price == null || invalid.unit_price_with_tax == null) {
+            cb(new Error(t('quotations.create.validateItemsPriceRequired')));
+            return;
+          }
           cb(new Error(t('quotations.create.validateItemsInvalid')));
           return;
+        }
+        const seenPrice = new Map<number, [number, number]>();
+        for (const i of value) {
+          const key = i.product_id as number;
+          const price = seenPrice.get(key);
+          if (!price) {
+            seenPrice.set(key, [i.unit_price as number, i.unit_price_with_tax as number]);
+            continue;
+          }
+          if (price[0] !== i.unit_price || price[1] !== i.unit_price_with_tax) {
+            cb(new Error(t('quotations.create.validateSameProductPrice')));
+            return;
+          }
         }
         cb();
       },

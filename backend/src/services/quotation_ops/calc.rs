@@ -4,6 +4,7 @@
 //! 包含 calculate_totals（金额计算）/ validate_create（业务校验）/ validate_price_terms（贸易术语校验）。
 
 use rust_decimal::Decimal;
+use std::collections::HashMap;
 
 use crate::models::quotation_create_dto::{CreateQuotationDto, CreateQuotationItemDto};
 use crate::services::quotation_service::{QuotationService, ServiceError};
@@ -73,6 +74,7 @@ impl QuotationService {
                 "有效期截止必须不早于报价日期".to_string(),
             ));
         }
+        Self::validate_item_price_consistency(&dto.items).map_err(ServiceError::Validation)?;
         //  P1-2：接入 utils/incoterms.rs，用 Incoterms2020::from_code 解析+校验并记录业务元数据
         let incoterm = Self::validate_price_terms(&dto.price_terms)?;
         tracing::info!(
@@ -83,6 +85,33 @@ impl QuotationService {
             requires_duty_paid = %incoterm.requires_duty_paid(),
             "报价单贸易术语已校验"
         );
+        Ok(())
+    }
+
+    /// 同一报价单内相同产品必须同一报价；不同产品可同价可不同价。
+    /// 净价与含税价均比对，避免单据在不同税率展示口径下出现同产品两套价格。
+    pub fn validate_item_price_consistency(items: &[CreateQuotationItemDto]) -> Result<(), String> {
+        let mut seen: HashMap<i64, (usize, Decimal, Decimal)> = HashMap::new();
+        for (idx, item) in items.iter().enumerate() {
+            if let Some(&(first_idx, first_price, first_price_with_tax)) =
+                seen.get(&item.product_id)
+            {
+                if item.unit_price != first_price
+                    || item.unit_price_with_tax != first_price_with_tax
+                {
+                    return Err(format!(
+                        "同一报价单内相同产品的报价必须一致：第 {} 行与第 {} 行单价不同",
+                        first_idx + 1,
+                        idx + 1
+                    ));
+                }
+            } else {
+                seen.insert(
+                    item.product_id,
+                    (idx, item.unit_price, item.unit_price_with_tax),
+                );
+            }
+        }
         Ok(())
     }
 

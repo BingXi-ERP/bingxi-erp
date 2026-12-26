@@ -169,6 +169,8 @@ impl QuotationService {
                 "明细至少 1 条".to_string(),
             ));
         }
+        // 同一报价单内相同产品必须同一报价，不同产品可同价可不同价（与创建同源）
+        Self::validate_item_price_consistency(&items).map_err(AppError::validation_displayable)?;
         // 与创建同源的报价行单位一致性校验：更新明细同样必须跟随产品主数据交易单位
         Self::validate_item_units_against_products(txn, &items).await?;
         // 色号快照落库：与创建同源，按 color_id 反查固化 color_no/pantone_code
