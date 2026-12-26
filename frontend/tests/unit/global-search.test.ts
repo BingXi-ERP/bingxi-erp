@@ -7,6 +7,7 @@ import {
   searchCustomers,
   searchProducts,
   searchProductionOrders,
+  searchQuotations,
   searchSalesOrders,
 } from '@/api/search';
 import zhCN from '@/locales/zh-CN';
@@ -60,6 +61,12 @@ function fixtures() {
     cu,
     pr,
     so,
+    qt: {
+      id: cu.id + 2,
+      quotation_no: `QT-${randomUUID()}`,
+      customer_name: cu.name,
+      status: 'pending_approval',
+    },
     po: { id: 42, order_no: `PO-${randomUUID()}`, status: 'draft', product_id: pr.id },
   };
 }
@@ -142,6 +149,7 @@ afterEach(() => {
 
 const searches = [
   { search: searchSalesOrders, path: '/search/sales-orders', fixture: () => fixtures().so },
+  { search: searchQuotations, path: '/search/quotations', fixture: () => fixtures().qt },
   { search: searchCustomers, path: '/search/customers', fixture: () => fixtures().cu },
   { search: searchProducts, path: '/search/products', fixture: () => fixtures().pr },
   {
@@ -175,10 +183,11 @@ describe('search API response boundary', () => {
 });
 
 describe('GlobalSearch with real API wrappers', () => {
-  it('renders hits from all three ApiResponse.data payloads', async () => {
-    const { so, cu, pr, po } = fixtures();
+  it('renders hits from all five ApiResponse.data payloads', async () => {
+    const { so, qt, cu, pr, po } = fixtures();
     get.mockImplementation(async url => {
       if (url === '/search/sales-orders') return envelope([so]);
+      if (url === '/search/quotations') return envelope([qt]);
       if (url === '/search/customers') return envelope([cu]);
       if (url === '/search/products') return envelope([pr]);
       if (url === '/search/production-orders') return envelope([po]);
@@ -189,12 +198,14 @@ describe('GlobalSearch with real API wrappers', () => {
     await flushPromises();
     expect(values(wrapper)).toEqual([
       `sales-order:${so.order_no}`,
+      `quotation:${qt.id}`,
       `customer:${cu.id}`,
       `product:${pr.id}`,
       `production-order:${po.order_no}`,
     ]);
     expect(wrapper.findAll('.option-stub').map(option => option.attributes('data-label'))).toEqual([
       so.order_no,
+      qt.quotation_no,
       cu.name,
       pr.name,
       po.order_no,
