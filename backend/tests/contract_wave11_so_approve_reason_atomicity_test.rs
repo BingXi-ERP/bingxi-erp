@@ -41,7 +41,9 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use test_common::setup_test_db;
 
-/// 注入到 AuthContext 并落 approved_by/审计的操作人主键（users 逐例被夹具清空）
+/// 注入到 AuthContext 并落 approved_by/审计的审批人主键（users 逐例被夹具清空；与提交人区分）
+const APPROVER_ID: i32 = 9742;
+/// 销售订单提交人主键（created_by 指向本用户，须由 APPROVER_ID 审批）
 const OPERATOR_ID: i32 = 9741;
 
 fn now() -> DateTime<Utc> {
@@ -49,20 +51,33 @@ fn now() -> DateTime<Utc> {
 }
 
 async fn seed_operator(db: &Arc<DatabaseConnection>) {
-    user::ActiveModel {
-        id: Set(OPERATOR_ID),
-        username: Set("w11_so_approve_atomicity".to_string()),
-        password_hash: Set("test-only-not-a-real-hash".to_string()),
-        real_name: Set(Some("SO批准并单事务契约锁操作人".to_string())),
-        is_active: Set(true),
-        is_totp_enabled: Set(false),
-        created_at: Set(now()),
-        updated_at: Set(now()),
-        ..Default::default()
+    for (id, username, real_name) in [
+        (
+            OPERATOR_ID,
+            "w11_so_approve_submitter",
+            "SO批准并单事务契约锁提交人",
+        ),
+        (
+            APPROVER_ID,
+            "w11_so_approve_atomicity",
+            "SO批准并单事务契约锁操作人",
+        ),
+    ] {
+        user::ActiveModel {
+            id: Set(id),
+            username: Set(username.to_string()),
+            password_hash: Set("test-only-not-a-real-hash".to_string()),
+            real_name: Set(Some(real_name.to_string())),
+            is_active: Set(true),
+            is_totp_enabled: Set(false),
+            created_at: Set(now()),
+            updated_at: Set(now()),
+            ..Default::default()
+        }
+        .insert(db.as_ref())
+        .await
+        .unwrap_or_else(|e| panic!("种子操作人 {id} 插入失败: {e}"));
     }
-    .insert(db.as_ref())
-    .await
-    .unwrap_or_else(|e| panic!("种子操作人插入失败: {e}"));
 }
 
 async fn seed_customer(db: &Arc<DatabaseConnection>, tag: &str) -> i32 {
@@ -174,7 +189,7 @@ async fn approval_app() -> (Arc<DatabaseConnection>, axum::Router) {
         next.run(request).await
     }
     let auth = bingxi_backend::middleware::auth_context::AuthContext {
-        user_id: OPERATOR_ID,
+        user_id: APPROVER_ID,
         username: "w11_so_approve_atomicity".to_string(),
         role_id: None,
         department_id: None,
@@ -271,7 +286,7 @@ async fn approve_with_reason_lands_status_and_reason_on_same_row() {
     );
     assert_eq!(
         row.approved_by,
-        Some(OPERATOR_ID),
+        Some(APPROVER_ID),
         "批准必须记录审批人（与理由同事务写入）"
     );
     assert!(
@@ -363,7 +378,7 @@ async fn approve_facade_without_reason_keeps_approval_reason_null() {
     let search_client: Arc<dyn SearchClient> = Arc::new(ElasticClient::mock());
     let service = SalesService::new(db.clone(), search_client);
     let order = service
-        .approve_order(order_id, OPERATOR_ID)
+        .approve_order(order_id, APPROVER_ID)
         .await
         .unwrap_or_else(|e| panic!("门面（无理由形态）批准不得失败：{e}"));
     assert_eq!(
@@ -400,5 +415,29 @@ async fn approve_facade_without_reason_keeps_approval_reason_null() {
         after["approval_reason"],
         Value::Null,
         "门面批准 after 快照理由必须为 NULL（None 不 Set 列）"
+    );
+}
+
+#[tokio::test]
+async fn submitter_cannot_approve_own_sales_order() {
+    let db = Arc::new(setup_test_db().await);
+    seed_operator(&db).await;
+    let customer_id = seed_customer(&db, "SELF").await;
+    let order_id = seed_pending_so(&db, "SELF", customer_id).await;
+    let search_client: Arc<dyn SearchClient> = Arc::new(ElasticClient::mock());
+    let service = SalesService::new(db.clone(), search_client);
+    let err = service
+        .approve_order(order_id, OPERATOR_ID)
+        .await
+        .expect_err("提交人不得审批自己提交的销售订单");
+    assert_eq!(err.error_code(), "BUSINESS_ERROR");
+    assert_eq!(
+        read_so(&db, order_id).await.status,
+        so_status::PENDING,
+        "自审被拒后订单状态必须保持 pending"
+    );
+    assert!(
+        update_audit_rows(&db, order_id).await.is_empty(),
+        "自审被拒不得产生 UPDATE 审计行"
     );
 }

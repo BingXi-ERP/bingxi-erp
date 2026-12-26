@@ -42,6 +42,18 @@ impl SalesService {
             )));
         }
 
+        // 与 approve_order_with_reason 对称：提交人不得驳回自己提交的销售订单。
+        if order.created_by == Some(user_id) {
+            tracing::warn!(
+                order_id,
+                operator_user_id = user_id,
+                "销售订单驳回被拒：操作人是提交人本人"
+            );
+            return Err(AppError::business_displayable(
+                "审批人不得是销售订单提交人本人，须由他人审批",
+            ));
+        }
+
         let customer_id_for_event = self
             .reject_order_in_txn(order, reason.clone(), user_id, &txn)
             .await?
@@ -131,6 +143,17 @@ impl SalesService {
                 "订单状态为{}，不允许拒绝",
                 order.status
             )));
+        }
+        // 与 reject_order / approve_order_via_bpm 对称：提交人不得经 BPM 回写驳回自己提交的单。
+        if order.created_by == Some(approver_id) {
+            tracing::warn!(
+                order_id,
+                operator_user_id = approver_id,
+                "销售订单 BPM 回写驳回被拒：操作人是提交人本人"
+            );
+            return Err(AppError::business_displayable(
+                "审批人不得是销售订单提交人本人，须由他人审批",
+            ));
         }
         self.reject_order_in_txn(order, reason.clone(), approver_id, &txn)
             .await?;
