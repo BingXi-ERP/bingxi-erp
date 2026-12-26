@@ -132,7 +132,7 @@ impl SalesService {
                 order.status
             )));
         }
-        self.reject_order_in_txn(order, reason, approver_id, &txn)
+        self.reject_order_in_txn(order, reason.clone(), approver_id, &txn)
             .await?;
         txn.commit().await?;
         tracing::info!(

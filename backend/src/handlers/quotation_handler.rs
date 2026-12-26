@@ -144,17 +144,18 @@ pub async fn get_quotation(
     let model = service.get_by_id_scoped(id, &ctx).await?;
 
     // 明细：LEFT JOIN products，取真实 name/code 别名为 product_name/product_code（单次查询）
-    let items: Vec<QuotationItemResponseDto> = crate::models::sales_quotation_item::Entity::find()
-        .column_as(crate::models::product::Column::Name, "product_name")
-        .column_as(crate::models::product::Column::Code, "product_code")
-        .join(
-            sea_orm::JoinType::LeftJoin,
-            crate::models::sales_quotation_item::Relation::Product.def(),
-        )
-        .filter(crate::models::sales_quotation_item::Column::QuotationId.eq(id))
-        .into_model::<QuotationItemResponseDto>()
-        .all(&*state.db)
-        .await?;
+    let mut items: Vec<QuotationItemResponseDto> =
+        crate::models::sales_quotation_item::Entity::find()
+            .column_as(crate::models::product::Column::Name, "product_name")
+            .column_as(crate::models::product::Column::Code, "product_code")
+            .join(
+                sea_orm::JoinType::LeftJoin,
+                crate::models::sales_quotation_item::Relation::Product.def(),
+            )
+            .filter(crate::models::sales_quotation_item::Column::QuotationId.eq(id))
+            .into_model::<QuotationItemResponseDto>()
+            .all(&*state.db)
+            .await?;
 
     // 指导价：一次批量算出本单各行应价（与审批门同选行口径），回填每行 guide_price。
     // 取不到指导价时为 null（前端显示「-」），绝不以 0 冒充。
