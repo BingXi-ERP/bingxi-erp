@@ -606,17 +606,14 @@ impl BudgetManagementService {
             .one(&txn)
             .await?
             .ok_or_else(|| AppError::not_found(format!("预算科目不存在：{}", id)))?;
-        let status = item.status.as_deref();
-        if status != Some(budget::DRAFT)
-            && status != Some("pending")
-            && status != Some(budget::REJECTED)
-        {
+        let status = item.status.as_str();
+        if status != budget::DRAFT && status != "pending" && status != budget::REJECTED {
             return Err(AppError::business_displayable(
                 "预算科目状态不允许审批".to_string(),
             ));
         }
         let mut active: budget_management::ActiveModel = item.into();
-        active.status = Set(Some(budget::APPROVED.to_string()));
+        active.status = Set(budget::APPROVED.to_string());
         if let Some(opinion) = opinion {
             active.remark = Set(Some(opinion));
         }
