@@ -171,7 +171,10 @@ async fn update_conflict_rollback_audit_and_generator_are_consistent() {
         "更新与回滚各写一条审计，过期请求不写"
     );
 
-    let now = Utc.with_ymd_and_hms(2026, 11, 26, 12, 0, 0).unwrap();
+    let now = Utc
+        .with_ymd_and_hms(2026, 11, 26, 12, 0, 0)
+        .unwrap()
+        .fixed_offset();
     let resolved = DocumentNumberGenerator::resolve_rule(db.as_ref(), &rule_key, 3, now)
         .await
         .expect("取号器必须即时读取恢复后的专用规则");
