@@ -131,13 +131,13 @@ BEGIN
         ('sales_manager','sales_rep','production_manager','quality_inspector',
          'warehouse_keeper','logistics_coordinator','finance_manager','purchase_clerk')
     LOOP
-        FOR v IN SELECT * FROM (VALUES
+        FOR rec IN SELECT * FROM (VALUES
                 {rows}
-            ) AS v(role_code, res, act)
-        WHERE v.role_code = (SELECT code FROM "roles" WHERE id = r.id)
+            ) AS grant_row(role_code, res, act)
+        WHERE grant_row.role_code = (SELECT code FROM "roles" WHERE id = r.id)
         LOOP
             INSERT INTO "role_permissions" ("role_id", "resource_type", "action", "allowed", "created_at", "updated_at")
-            SELECT r.id, v.res, v.act, TRUE, NOW(), NOW()
+            SELECT r.id, rec.res, rec.act, TRUE, NOW(), NOW()
              WHERE NOT EXISTS (
                    SELECT 1 FROM "role_permissions" q
                     WHERE q."role_id" = r.id AND q."resource_type" = v.res
