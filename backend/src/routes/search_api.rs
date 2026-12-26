@@ -13,11 +13,13 @@
 
 use axum::Json;
 use axum::extract::{Query, State};
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect};
+use sea_orm::{
+    ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::container::AppState;
-use crate::models::{customer, production_order, sales_order};
+use crate::models::{customer, production_order, sales_order, sales_quotation};
 use crate::search::{CustomerDoc, DocType, ProductDoc, SalesOrderDoc, SearchQuery, indices};
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
@@ -95,6 +97,23 @@ pub struct ProductionOrderHit {
     pub order_no: String,
     pub status: String,
     pub product_id: i32,
+}
+
+/// 报价单搜索响应（数据库 LIKE 兜底形态，与前端 GlobalSearch 报价单分组逐键对齐）
+#[derive(Debug, Serialize)]
+pub struct QuotationSearchResponse {
+    pub total: i64,
+    pub took_ms: i64,
+    pub hits: Vec<QuotationHit>,
+}
+
+/// 报价单搜索响应行
+#[derive(Debug, Serialize)]
+pub struct QuotationHit {
+    pub id: i64,
+    pub quotation_no: String,
+    pub customer_name: String,
+    pub status: String,
 }
 
 /// 数据库 LIKE 兜底查询销售订单（ES 报错或 0 命中时启用）。
@@ -199,28 +218,87 @@ pub async fn search_sales_orders(
 }
 
 /// GET /search/customers?q=...； P0-1 修复：从 stub 真实接入 SearchClient
+/// ES 报错或 0 命中时回退数据库 LIKE（客户名/编码），未配置 ES 的部署同样可搜客户名。
 pub async fn search_customers(
     State(state): State<AppState>,
     Query(params): Query<SearchParams>,
 ) -> Result<Json<ApiResponse<CustomerSearchResponse>>, AppError> {
+    let keyword = params.q.clone().unwrap_or_default();
     let query: SearchQuery = params.into();
-    let result = state
+    let result = match state
         .search_client
         .search(indices::CUSTOMERS, &query)
         .await
-        .map_err(|e| AppError::internal(format!("搜索客户失败: {}", e)))?;
+    {
+        Ok(result) => result,
+        Err(e) => {
+            tracing::warn!(
+                error = %e,
+                keyword = %keyword,
+                "客户 ES 搜索失败，转为数据库 LIKE 兜底"
+            );
+            let hits = fallback_customer_hits(&state.db, &keyword).await?;
+            return Ok(Json(ApiResponse::success(CustomerSearchResponse {
+                total: hits.len() as i64,
+                took_ms: 0,
+                hits,
+            })));
+        }
+    };
 
     let hits: Vec<CustomerDoc> = result
         .hits
         .into_iter()
         .filter_map(|hit| serde_json::from_value(hit.source).ok())
         .collect();
+    if hits.is_empty() {
+        let fallback = fallback_customer_hits(&state.db, &keyword).await?;
+        return Ok(Json(ApiResponse::success(CustomerSearchResponse {
+            total: fallback.len() as i64,
+            took_ms: result.took_ms,
+            hits: fallback,
+        })));
+    }
 
     Ok(Json(ApiResponse::success(CustomerSearchResponse {
         total: result.total,
         took_ms: result.took_ms,
         hits,
     })))
+}
+
+/// 数据库 LIKE 兜底查询客户（客户名或编码），按主键倒序取前 20 行。
+async fn fallback_customer_hits(
+    db: &DatabaseConnection,
+    keyword: &str,
+) -> Result<Vec<CustomerDoc>, AppError> {
+    if keyword.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let pattern = safe_like_pattern(keyword);
+    let rows = customer::Entity::find()
+        .filter(
+            Condition::any()
+                .add(customer::Column::CustomerName.like(pattern.clone()))
+                .add(customer::Column::CustomerCode.like(pattern)),
+        )
+        .order_by_desc(customer::Column::Id)
+        .limit(20)
+        .all(db)
+        .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| CustomerDoc {
+            id: row.id,
+            code: row.customer_code,
+            name: row.customer_name,
+            contact_person: row.contact_person,
+            phone: row.contact_phone,
+            email: row.contact_email,
+            address: row.address,
+            tier: row.tier.unwrap_or_default(),
+        })
+        .collect())
 }
 
 /// GET /search/products?q=...； P0-1 修复：从 stub 真实接入 SearchClient
@@ -279,6 +357,58 @@ pub async fn search_production_orders(
         })
         .collect();
     Ok(Json(ApiResponse::success(ProductionOrderSearchResponse {
+        total: hits.len() as i64,
+        took_ms: 0,
+        hits,
+    })))
+}
+
+/// GET /search/quotations?q=...；按报价单号 LIKE 匹配，客户名一次批量补全（无逐行 N+1）。
+/// 全局搜索此前只覆盖销售/生产单号，报价单号无匹配；本端点与销售单号同形态走数据库真值，
+/// 不依赖 ES 索引（未配置 ES 的环境同样可搜）。
+pub async fn search_quotations(
+    State(state): State<AppState>,
+    Query(params): Query<SearchParams>,
+) -> Result<Json<ApiResponse<QuotationSearchResponse>>, AppError> {
+    let keyword = params.q.unwrap_or_default();
+    if keyword.trim().is_empty() {
+        return Ok(Json(ApiResponse::success(QuotationSearchResponse {
+            total: 0,
+            took_ms: 0,
+            hits: Vec::new(),
+        })));
+    }
+    let quotations = sales_quotation::Entity::find()
+        .filter(sales_quotation::Column::QuotationNo.like(safe_like_pattern(&keyword)))
+        .order_by_desc(sales_quotation::Column::Id)
+        .limit(20)
+        .all(&*state.db)
+        .await?;
+    let customer_ids: Vec<i32> = quotations.iter().map(|q| q.customer_id).collect();
+    let customer_names = if customer_ids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        customer::Entity::find()
+            .filter(customer::Column::Id.is_in(customer_ids.iter().copied()))
+            .all(&*state.db)
+            .await?
+            .into_iter()
+            .map(|row| (row.id, row.customer_name))
+            .collect()
+    };
+    let hits = quotations
+        .into_iter()
+        .map(|q| QuotationHit {
+            id: q.id,
+            quotation_no: q.quotation_no,
+            customer_name: customer_names
+                .get(&q.customer_id)
+                .cloned()
+                .unwrap_or_default(),
+            status: q.status,
+        })
+        .collect();
+    Ok(Json(ApiResponse::success(QuotationSearchResponse {
         total: hits.len() as i64,
         took_ms: 0,
         hits,
