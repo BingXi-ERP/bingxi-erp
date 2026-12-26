@@ -346,22 +346,31 @@ impl SalesService {
         })?;
 
         let mut reductions: Vec<StockReduction> = Vec::with_capacity(allocations.len());
+        // 同一库存行被拆成多笔扣减时，折算公斤数必须以「该行已扣后剩余米数/公斤数」
+        // 为基准，否则第二笔起用发货前的存量做基数，多笔累计会超扣公斤数。
+        let mut deducted_per_row: HashMap<i32, (Decimal, Decimal)> = HashMap::new();
         for alloc in allocations {
             let stock = candidates
                 .iter()
                 .find(|s| s.id == alloc.stock_id)
                 .ok_or_else(|| AppError::internal("扣减规划返回了候选之外的库存行"))?;
+            let (used_meters, used_kg) = *deducted_per_row
+                .entry(stock.id)
+                .or_insert((Decimal::ZERO, Decimal::ZERO));
             // （2026-06-28）：UPDATE 加防御性 WHERE 条件 quantity_available >= 扣减量，
             // 即使并发绕过 SELECT FOR UPDATE（理论上不会发生），也能阻止超扣。
             // 台账在库量/米数同步扣减：在库量与米数随本次发货扣同量（gte 保护防负），
             // 公斤数按本笔扣减米数占该行米数的比例折算（kg_alloc = 行公斤数 × 本笔米数 / 行米数，
             // Decimal 计算 round_dp(4)）；行米数为 0 时无折算基准，不动公斤数。
             // 扣减失败（rows_affected=0）即报错，随事务回滚，不做任何兜底。
-            let kg_alloc = if stock.quantity_meters > Decimal::ZERO {
-                (stock.quantity_kg * alloc.quantity / stock.quantity_meters).round_dp(4)
+            let remaining_meters = stock.quantity_meters - used_meters;
+            let kg_alloc = if remaining_meters > Decimal::ZERO {
+                ((stock.quantity_kg - used_kg) * alloc.quantity / remaining_meters).round_dp(4)
             } else {
                 Decimal::ZERO
             };
+            *deducted_per_row.get_mut(&stock.id).unwrap() =
+                (used_meters + alloc.quantity, used_kg + kg_alloc);
             let mut reduce_update = inventory_stock::Entity::update_many()
                 .filter(inventory_stock::Column::Id.eq(stock.id))
                 .filter(inventory_stock::Column::QuantityAvailable.gte(alloc.quantity))
