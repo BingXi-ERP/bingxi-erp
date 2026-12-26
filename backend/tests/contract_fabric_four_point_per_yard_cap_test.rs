@@ -37,7 +37,7 @@ use bingxi_backend::services::fabric_inspection_service::{
 };
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
-use sea_orm::{ActiveModelTrait, EntityTrait, Set};
+use sea_orm::{ActiveModelTrait, Set};
 use sea_orm::{DatabaseConnection, EntityTrait};
 use std::str::FromStr;
 use std::sync::Arc;
