@@ -119,39 +119,29 @@ fn grant_rows_sql() -> String {
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        let sql = format!(
-            r#"
-DO $$
-BEGIN
-    DELETE FROM "role_permissions" p
-     WHERE p."resource_type" = 'production-orders' AND p."action" = '*'
-       AND p."role_id" IN (SELECT id FROM "roles" WHERE "code" = 'production_manager');
-
-    FOR r IN SELECT id FROM "roles" WHERE "code" IN
-        ('sales_manager','sales_rep','production_manager','quality_inspector',
-         'warehouse_keeper','logistics_coordinator','finance_manager','purchase_clerk')
-    LOOP
-        FOR rec IN SELECT * FROM (VALUES
-                {rows}
-            ) AS grant_row(role_code, res, act)
-        WHERE grant_row.role_code = (SELECT code FROM "roles" WHERE id = r.id)
-        LOOP
-            INSERT INTO "role_permissions" ("role_id", "resource_type", "action", "allowed", "created_at", "updated_at")
-            SELECT r.id, rec.res, rec.act, TRUE, NOW(), NOW()
-             WHERE NOT EXISTS (
-                   SELECT 1 FROM "role_permissions" q
-                    WHERE q."role_id" = r.id AND q."resource_type" = v.res
-                      AND q."action" = v.act AND q."allowed" = TRUE
-             );
-        END LOOP;
-    END LOOP;
-    RAISE NOTICE '八角色权限矩阵存量对齐完成';
-END
-$$;
-"#,
+        let conn = manager.get_connection();
+        conn.execute_unprepared(
+            r#"DELETE FROM "role_permissions" p
+                WHERE p."resource_type" = 'production-orders' AND p."action" = '*'
+                  AND p."role_id" IN (SELECT id FROM "roles" WHERE "code" = 'production_manager');"#,
+        )
+        .await?;
+        let grants_sql = format!(
+            r#"INSERT INTO "role_permissions" ("role_id", "resource_type", "action", "allowed", "created_at", "updated_at")
+SELECT r.id, v.res, v.act, TRUE, NOW(), NOW()
+  FROM "roles" r
+  JOIN (VALUES
+{rows}
+    ) AS v(role_code, res, act)
+  ON v.role_code = r."code"
+ WHERE NOT EXISTS (
+       SELECT 1 FROM "role_permissions" q
+        WHERE q."role_id" = r.id AND q."resource_type" = v.res
+          AND q."action" = v.act AND q."allowed" = TRUE
+ );"#,
             rows = grant_rows_sql()
         );
-        manager.get_connection().execute_unprepared(&sql).await?;
+        conn.execute_unprepared(&grants_sql).await?;
         Ok(())
     }
 
