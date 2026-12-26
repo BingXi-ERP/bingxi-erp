@@ -40,6 +40,20 @@ async fn seed_fixture(db: &sea_orm::DatabaseConnection) {
     ))
     .await
     .expect("种子操作人插入失败");
+    db.execute_raw(Statement::from_sql_and_values(
+        DbBackend::Postgres,
+        "INSERT INTO users (id, username, password_hash, real_name, is_active, is_totp_enabled, created_at, updated_at) \
+         VALUES ($1, $2, $3, $4, true, false, $5, $5)",
+        vec![
+            STATUS_OPERATOR_ID.into(),
+            "production_approval_approver".to_string().into(),
+            "test-only-not-a-real-hash".to_string().into(),
+            "生产审批审批人".to_string().into(),
+            now.into(),
+        ],
+    ))
+    .await
+    .expect("种子操作人插入失败");
 
     for (sql, what) in [
         (
@@ -175,7 +189,7 @@ async fn production_order_submit_and_approval_actions_write_audit_snapshots() {
     let approved = service
         .approve_order(
             approved_order.id,
-            OPERATOR_ID,
+            STATUS_OPERATOR_ID,
             "生产审批审计测试人",
             true,
             None,
@@ -208,7 +222,7 @@ async fn production_order_submit_and_approval_actions_write_audit_snapshots() {
     let rejected = service
         .approve_order(
             rejected_order.id,
-            OPERATOR_ID,
+            STATUS_OPERATOR_ID,
             "生产审批审计测试人",
             false,
             None,
