@@ -33,8 +33,8 @@ WHERE d."code" = 'sales_order_approval'
   AND EXISTS (SELECT 1 FROM jsonb_array_elements(d."config"->'nodes') n
               WHERE n->>'id' = 'approve_task' AND n->'assignee_ids' IS NULL)
   AND (d."config"->'node_modes' IS NULL
-       OR d."config"->'node_modes'->'approve_task' IS NULL
-       OR d."config"->'node_modes'->'approve_task' <> 'orsign')
+       OR d."config"->'node_modes'->>'approve_task' IS NULL
+       OR d."config"->'node_modes'->>'approve_task' <> 'orsign')
   AND EXISTS (
       SELECT 1 FROM "users" u JOIN "roles" r ON r."id" = u."role_id"
       WHERE r."code" = '{role_code}' AND u."is_active"
@@ -71,8 +71,8 @@ WHERE d."code" = 'production_order_approval'
   AND EXISTS (SELECT 1 FROM jsonb_array_elements(d."config"->'nodes') n
               WHERE n->>'id' = 'approve_task' AND n->'assignee_ids' IS NULL)
   AND (d."config"->'node_modes' IS NULL
-       OR d."config"->'node_modes'->'approve_task' IS NULL
-       OR d."config"->'node_modes'->'approve_task' <> 'orsign')
+       OR d."config"->'node_modes'->>'approve_task' IS NULL
+       OR d."config"->'node_modes'->>'approve_task' <> 'orsign')
   AND EXISTS (
       SELECT 1 FROM "users" u JOIN "roles" r ON r."id" = u."role_id"
       WHERE r."code" = '{role_code}' AND u."is_active"
