@@ -390,6 +390,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
@@ -519,7 +520,9 @@ const handleView = async (row: LeadRow) => {
     });
   } catch (error) {
     logger.warn(t('crmLeads.message.getDetailFailed'), (error as Error).message);
-    ElMessage.error(t('crmLeads.message.getDetailFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('crmLeads.message.getDetailFailed'));
+    }
   }
 };
 
@@ -539,7 +542,9 @@ const handleContact = async (row: LeadRow) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       logger.warn(t('crmLeads.message.contactFailed'), (error as Error).message);
-      ElMessage.error(t('crmLeads.message.contactFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('crmLeads.message.contactFailed'));
+      }
     }
   }
 };
@@ -560,7 +565,9 @@ const handleConvert = async (row: LeadRow) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       logger.warn(t('crmLeads.message.convertFailed'), (error as Error).message);
-      ElMessage.error(t('crmLeads.message.convertFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('crmLeads.message.convertFailed'));
+      }
     }
   }
 };
@@ -581,7 +588,9 @@ const handleLost = async (row: LeadRow) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       logger.warn(t('crmLeads.message.lostFailed'), (error as Error).message);
-      ElMessage.error(t('crmLeads.message.lostFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('crmLeads.message.lostFailed'));
+      }
     }
   }
 };
@@ -624,7 +633,9 @@ const handleScore = async (row: LeadRow) => {
     getList();
   } catch (error) {
     logger.warn('lead score failed', (error as Error).message);
-    ElMessage.error(t('crmLeads.message.scoreFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('crmLeads.message.scoreFailed'));
+    }
   }
 };
 
@@ -660,7 +671,9 @@ const handleImport = () => {
       getList();
     } catch (e: unknown) {
       const err = e as Error;
-      ElMessage.error(err.message || t('crmLeads.message.importFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('crmLeads.message.importFailed'));
+      }
       logger.error(t('crmLeads.message.importFailed'), err.message);
     }
   };
@@ -675,7 +688,9 @@ const handleDownloadTemplate = async () => {
     ElMessage.success(t('crmLeads.message.templateDownloaded'));
   } catch (e: unknown) {
     const err = e as Error;
-    ElMessage.error(err.message || t('crmLeads.message.templateDownloadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('crmLeads.message.templateDownloadFailed'));
+    }
   }
 };
 
@@ -696,7 +711,9 @@ const handleExport = async () => {
     ElMessage.success(t('crmLeads.message.exportSuccess'));
   } catch (error) {
     logger.error(t('crmLeads.message.exportFailed'), error);
-    ElMessage.error(t('crmLeads.message.exportFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('crmLeads.message.exportFailed'));
+    }
   }
 };
 
