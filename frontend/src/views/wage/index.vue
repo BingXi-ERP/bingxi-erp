@@ -398,6 +398,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -518,7 +519,9 @@ async function onCreate() {
     await load();
   } catch (e) {
     logAuxLoadFailure(t('wage.messages.createFailed'), e);
-    ElMessage.error((e as Error).message || t('wage.messages.createFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.createFailed'));
+    }
   } finally {
     saving.value = false;
   }
@@ -570,7 +573,9 @@ async function onSaveRecord() {
     recordEditVisible.value = false;
     await load();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.updateFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.updateFailed'));
+    }
   } finally {
     recordSaving.value = false;
   }
@@ -592,7 +597,9 @@ async function onDeleteRecord(row: WageRecord) {
     ElMessage.success(t('wage.messages.deleted'));
     await load();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.deleteFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.deleteFailed'));
+    }
   }
 }
 
@@ -603,7 +610,9 @@ async function onExportDetails(row: WageRecord) {
     triggerBlobDownload(blob as unknown as Blob, `wage_details_${row.id}.xlsx`);
     ElMessage.success(t('wage.messages.exported'));
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.exportFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.exportFailed'));
+    }
   }
 }
 
@@ -634,7 +643,9 @@ async function onWorkerDetails() {
     if (details.value.length) ElMessage.success(t('common.success'));
     else ElMessage.success(t('wage.messages.noWorkerHistory'));
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.queryFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.queryFailed'));
+    }
   } finally {
     workerLoading.value = false;
   }
@@ -663,7 +674,9 @@ async function onQueryEffective() {
       ? JSON.stringify(res.data, null, 2)
       : t('wage.messages.effectiveNone');
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.queryFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.queryFailed'));
+    }
   } finally {
     effectiveLoading.value = false;
   }
@@ -675,7 +688,9 @@ async function loadProcessRoutes() {
     processRoutes.value = res.data;
   } catch (e) {
     logAuxLoadFailure(t('wage.messages.loadRoutesFailed'), e);
-    ElMessage.error((e as Error).message || t('wage.messages.loadRoutesFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.loadRoutesFailed'));
+    }
   }
 }
 
@@ -771,7 +786,9 @@ const loadRates = async () => {
     const res = await getWageRateList({ page: 1, page_size: 100 });
     wageRates.value = res.data.items;
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.loadRatesFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.loadRatesFailed'));
+    }
   } finally {
     rateLoading.value = false;
   }
@@ -820,7 +837,9 @@ const onSaveRate = async () => {
     rateDialogVisible.value = false;
     await loadRates();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.saveRateFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.saveRateFailed'));
+    }
   } finally {
     rateSaving.value = false;
   }
@@ -856,7 +875,9 @@ const onActivateRate = async (row: WageRate) => {
     ElMessage.success(t('wage.messages.activated'));
     await loadRates();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.activateFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.activateFailed'));
+    }
   }
 };
 
@@ -866,7 +887,9 @@ const onDisableRate = async (row: WageRate) => {
     ElMessage.success(t('wage.messages.disabled'));
     await loadRates();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.disableFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.disableFailed'));
+    }
   }
 };
 
@@ -888,7 +911,9 @@ const onDeleteRate = async (row: WageRate) => {
     ElMessage.success(t('wage.messages.deleted'));
     await loadRates();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('wage.messages.deleteRateFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('wage.messages.deleteRateFailed'));
+    }
   }
 };
 </script>
