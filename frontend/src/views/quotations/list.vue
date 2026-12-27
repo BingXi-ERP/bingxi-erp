@@ -86,11 +86,11 @@
               </div>
               <div class="field">
                 <dt>{{ t('quotations.list.colQuotationDate') }}</dt>
-                <dd>{{ row.quotation_date }}</dd>
+                <dd>{{ formatDateOnly(String(row.quotation_date ?? '')) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quotations.list.colValidUntil') }}</dt>
-                <dd>{{ row.valid_until }}</dd>
+                <dd>{{ formatDateOnly(String(row.valid_until ?? '')) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quotations.list.colPriceTerms') }}</dt>
@@ -293,6 +293,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly } from '@/utils';
 import { statusLabelKey } from '@/utils/status-display';
 // 报价单列表页脚本
 // - 列表加载

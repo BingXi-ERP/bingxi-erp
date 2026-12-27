@@ -53,11 +53,11 @@
                   </div>
                   <div class="field">
                     <dt>{{ t('crmAssignment.ruleTable.createdAt') }}</dt>
-                    <dd>{{ row.created_at }}</dd>
+                    <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
                   </div>
                   <div class="field">
                     <dt>{{ t('crmAssignment.ruleTable.updatedAt') }}</dt>
-                    <dd>{{ row.updated_at }}</dd>
+                    <dd>{{ formatDateTime(String(row.updated_at ?? '')) }}</dd>
                   </div>
                 </dl>
                 <div class="card-actions">
@@ -335,6 +335,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
