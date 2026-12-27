@@ -455,6 +455,7 @@ import {
   type FabricInspection,
 } from '@/api/fabric-inspection';
 import { triggerBlobDownload } from '@/utils/export';
+import { isGlobalErrorShown } from '@/api/request';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -552,9 +553,10 @@ async function onCreate() {
     dialogVisible.value = false;
     await load();
   } catch (e) {
-    ElMessage.error(
-      (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '创建失败'
-    );
+    if (!isGlobalErrorShown(e))
+      ElMessage.error(
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '创建失败'
+      );
   } finally {
     saving.value = false;
   }
@@ -592,9 +594,11 @@ async function onSave() {
       editingId.value = null;
       await load();
     } catch (e) {
-      ElMessage.error(
-        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '更新失败'
-      );
+      if (!isGlobalErrorShown(e))
+        ElMessage.error(
+          (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+            '更新失败'
+        );
     } finally {
       saving.value = false;
     }
@@ -649,7 +653,7 @@ async function viewDefect(row: Record<string, unknown>) {
       `疵点 #${row.id}`
     );
   } catch (e) {
-    ElMessage.error((e as Error).message || '查询疵点失败');
+    if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || '查询疵点失败');
   }
 }
 
@@ -666,7 +670,8 @@ async function removeDefect(row: Record<string, unknown>) {
     msg.success('legacyNotice81');
     if (detailRow.value?.id) await openDetail({ id: detailRow.value.id } as FabricInspection);
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
+    if (!isDialogDismissal(e))
+      if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || '删除失败');
   }
 }
 
@@ -793,7 +798,7 @@ async function onRollSubmit() {
     rollVisible.value = false;
     await load();
   } catch (e) {
-    ElMessage.error((e as Error).message || '打卷失败');
+    if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || '打卷失败');
   } finally {
     rollSaving.value = false;
   }
@@ -843,7 +848,7 @@ async function openPieceLabelDialog(row: FabricInspection) {
     labelPieces.value = items;
   } catch (error) {
     logger.error(t('fabricInspections.label.loadFailed'), error);
-    ElMessage.error(t('fabricInspections.label.loadFailed'));
+    if (!isGlobalErrorShown(error)) ElMessage.error(t('fabricInspections.label.loadFailed'));
   } finally {
     labelLoading.value = false;
   }
@@ -896,7 +901,8 @@ async function onPrintPieceLabel(row: InventoryPieceRow) {
         logger.info('[fabric-inspections] 标签已交系统打印', { pieceNo: row.piece_no });
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
-        ElMessage.error(`${msg.translate('printSystemFailed')}，${detail}`);
+        if (!isGlobalErrorShown(error))
+          ElMessage.error(`${msg.translate('printSystemFailed')}，${detail}`);
       }
       return;
     }
@@ -915,7 +921,8 @@ async function onPrintPieceLabel(row: InventoryPieceRow) {
         traceId: envelope.trace_id,
         status,
       });
-      ElMessage.error(t('fabricInspections.label.printBusinessRejected'));
+      if (!isGlobalErrorShown(e))
+        ElMessage.error(t('fabricInspections.label.printBusinessRejected'));
     } else if (envelope) {
       logger.error(envelope.message, {
         pieceNo: row.piece_no,
@@ -924,14 +931,14 @@ async function onPrintPieceLabel(row: InventoryPieceRow) {
         status,
         error: e,
       });
-      ElMessage.error(envelope.message);
+      if (!isGlobalErrorShown(e)) ElMessage.error(envelope.message);
     } else {
       logger.error(t('fabricInspections.label.printFailed'), {
         pieceNo: row.piece_no,
         status,
         error: e,
       });
-      ElMessage.error(t('fabricInspections.label.printFailed'));
+      if (!isGlobalErrorShown(e)) ElMessage.error(t('fabricInspections.label.printFailed'));
     }
   } finally {
     printingPieceId.value = null;
@@ -998,7 +1005,7 @@ async function onDefectSubmit() {
     defectVisible.value = false;
     await load();
   } catch (e) {
-    ElMessage.error((e as Error).message || '疵点登记失败');
+    if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || '疵点登记失败');
   } finally {
     defectSaving.value = false;
   }
@@ -1032,9 +1039,10 @@ async function onGradeSubmit() {
     gradeVisible.value = false;
     await load();
   } catch (e) {
-    ElMessage.error(
-      (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '定级失败'
-    );
+    if (!isGlobalErrorShown(e))
+      ElMessage.error(
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '定级失败'
+      );
   } finally {
     saving.value = false;
   }
@@ -1052,9 +1060,10 @@ async function onClose(row: FabricInspection) {
     msg.success('legacyNotice52');
     await load();
   } catch (e) {
-    ElMessage.error(
-      (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '关闭失败'
-    );
+    if (!isGlobalErrorShown(e))
+      ElMessage.error(
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '关闭失败'
+      );
   }
 }
 
@@ -1070,9 +1079,10 @@ async function onDelete(row: FabricInspection) {
     msg.success('legacyNotice55');
     await load();
   } catch (e) {
-    ElMessage.error(
-      (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '删除失败'
-    );
+    if (!isGlobalErrorShown(e))
+      ElMessage.error(
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '删除失败'
+      );
   }
 }
 
