@@ -238,6 +238,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, watch } from 'vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
@@ -369,7 +370,9 @@ const loadStockRows = async (productId: number) => {
     };
   } catch (error) {
     logger.error(t('inventoryTransfer.transferForm.stockRowLoadFailed'), error);
-    ElMessage.error(t('inventoryTransfer.transferForm.stockRowLoadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('inventoryTransfer.transferForm.stockRowLoadFailed'));
+    }
   }
 };
 
@@ -411,7 +414,9 @@ const loadAvailablePieces = async (item: TransferItemForm) => {
     };
   } catch (error) {
     logger.error(t('inventoryTransfer.transferForm.pieceNoLoadFailed'), error);
-    ElMessage.error(t('inventoryTransfer.transferForm.pieceNoLoadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('inventoryTransfer.transferForm.pieceNoLoadFailed'));
+    }
   }
 };
 
@@ -537,7 +542,9 @@ const fetchServerItems = async () => {
     };
     serverItems.value = res.data?.items ?? [];
   } catch (e) {
-    ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+    }
   } finally {
     detailLoading.value = false;
   }
@@ -554,7 +561,9 @@ const handleAddItem = async () => {
     ElMessage.success(t('inventoryTransfer.transferList.message.success'));
     await fetchServerItems();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+    }
   } finally {
     itemSaving.value = false;
   }
@@ -569,7 +578,9 @@ const handleSaveItem = async (row: ServerItem) => {
     ElMessage.success(t('inventoryTransfer.transferList.message.success'));
     await fetchServerItems();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+    }
   }
 };
 
@@ -590,7 +601,11 @@ const handleDeleteItem = async (row: ServerItem) => {
     await fetchServerItems();
   } catch (e) {
     if (!isDialogDismissal(e)) {
-      ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e as Error).message || t('inventoryTransfer.transferList.message.failure')
+        );
+      }
     }
   }
 };
@@ -655,7 +670,9 @@ const handleSubmit = async () => {
     emit('update:modelValue', false);
     emit('submitted');
   } catch (error) {
-    ElMessage.error((error as Error).message || t('message.operationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error).message || t('message.operationFailed'));
+    }
     logger.error(t('inventoryTransfer.transferForm.saveFailed'), (error as Error).message);
   } finally {
     submitLoading.value = false;
