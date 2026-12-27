@@ -159,3 +159,16 @@ export function compareDecimalStrings(a: string, b: string): -1 | 0 | 1 {
   const result = cmpUnsigned(a, b);
   return negativeA ? ((result === 0 ? 0 : result === 1 ? -1 : 1) as -1 | 0 | 1) : result;
 }
+
+/** 按币种管理主档（symbol + name）展示金额：¥1,130.00（人民币）。
+ *  复用 formatDecimalSafe；symbol/name 缺省时不伪造符号或单位名称。 */
+export function formatCurrencyAmount(
+  value: string | number | null | undefined,
+  symbol?: string | null,
+  name?: string | null
+): string {
+  const amount = formatDecimalSafe(value);
+  const prefix = symbol && symbol.trim() ? symbol.trim() : '';
+  const unit = name && name.trim() ? `（${name.trim()}）` : '';
+  return `${prefix}${amount}${unit}`;
+}
