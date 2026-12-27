@@ -212,6 +212,7 @@ import { STOCK_GRADE, STOCK_GRADE_VALUES, STOCK_GRADE_LABEL_KEY } from '@/consta
 import { formatNumber, getStockStatusLabel } from './composables/invFmts';
 import { logger } from '@/utils/logger';
 import NumericInput from '@/components/NumericInput.vue';
+import { isGlobalErrorShown } from '@/api/request';
 
 const hasLoaded = createLazyLoader();
 const router = useRouter();
@@ -554,10 +555,11 @@ const handleView = async (row: InventoryStock) => {
       confirmButtonText: t('inventory.stockDetail.close'),
     });
   } catch (error) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('inventory.message.fetchStockDetailFailed')
-    );
+    if (!isGlobalErrorShown(error))
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('inventory.message.fetchStockDetailFailed')
+      );
   }
 };
 
