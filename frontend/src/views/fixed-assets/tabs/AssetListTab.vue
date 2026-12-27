@@ -383,6 +383,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
 import { computed, ref, reactive, onMounted } from 'vue';
@@ -491,10 +492,12 @@ const {
   url: '/fixed-assets',
   defaultPageSize: 20,
   onError: (err: unknown) => {
-    if (err instanceof Error) {
-      ElMessage.error(err.message || t('fixedAssets.message.loadListFailed'));
-    } else {
-      ElMessage.error(t('fixedAssets.message.loadListFailed'));
+    if (!isGlobalErrorShown(err)) {
+      if (err instanceof Error) {
+        ElMessage.error(err.message || t('fixedAssets.message.loadListFailed'));
+      } else {
+        ElMessage.error(t('fixedAssets.message.loadListFailed'));
+      }
     }
   },
 });
@@ -656,7 +659,9 @@ const openDetail = async (row: FixedAsset) => {
       detailVisible.value = true;
     }
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '获取详情失败');
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '获取详情失败');
+    }
   }
 };
 
@@ -721,7 +726,9 @@ const handleSubmit = async () => {
       fetchAssets();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('fixedAssets.message.operationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('fixedAssets.message.operationFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -745,7 +752,9 @@ const handleDelete = async (row: FixedAsset) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('fixedAssets.message.deleteFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('fixedAssets.message.deleteFailed'));
+      }
     }
   }
 };
@@ -769,7 +778,9 @@ const handleDepreciate = async (row: FixedAsset) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('fixedAssets.message.depreciateFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('fixedAssets.message.depreciateFailed'));
+      }
     }
   }
 };
@@ -806,7 +817,9 @@ const submitDisposal = async () => {
       fetchAssets();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('fixedAssets.message.disposeFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('fixedAssets.message.disposeFailed'));
+      }
     } finally {
       disposalSubmitting.value = false;
     }
@@ -860,7 +873,9 @@ const handleDepreciateAll = async () => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('fixedAssets.message.batchDepreciateFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('fixedAssets.message.batchDepreciateFailed'));
+      }
     }
   }
 };
