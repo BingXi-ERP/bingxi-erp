@@ -24,7 +24,7 @@
             </div>
             <div>
               <dt>{{ t('sales.table.totalAmount') }}</dt>
-              <dd>{{ formatAmount(row.total_amount || 0) }}</dd>
+              <dd>{{ formatOrderAmount(row.total_amount, row.currency) }}</dd>
             </div>
             <div>
               <dt>{{ t('sales.table.status') }}</dt>
@@ -149,9 +149,11 @@ import { canAccessDetailPermission, hasRoutePermission } from '@/router';
 import { PERMISSIONS } from '@/constants/permissions';
 import { SALES_ORDER_CONVERTIBLE_TO_CONTRACT_STATUSES } from '@/utils/sales-status';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { getStatusType, getStatusText, formatAmount } from '../composables/olvFmts';
+import { getStatusType, getStatusText } from '../composables/olvFmts';
+import { loadOrderCurrencies, formatOrderAmount } from '../composables/useOrderCurrency';
 
 const { t } = useI18n({ useScope: 'global' });
+void loadOrderCurrencies();
 const userStore = useUserStore();
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);

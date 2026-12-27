@@ -10,6 +10,8 @@ export interface SalesOrder {
   required_date?: string;
   status: string;
   total_amount: string;
+  /** 后端 SalesOrderDetail.currency（sales_orders.currency NOT NULL 列）⇒ 出参键恒存在 */
+  currency: string;
   tax_amount?: number;
   discount_amount?: number;
   /** 后端 SalesOrderDetail 未返回此键（仅 created_by），需后端补进详情 DTO */
