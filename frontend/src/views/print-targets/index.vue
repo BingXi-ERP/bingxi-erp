@@ -423,6 +423,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -541,10 +542,12 @@ async function fetchList(): Promise<void> {
     logger.info('[print-targets] list loaded, count=%d', res.data.length);
   } catch (error: unknown) {
     logger.error('[print-targets] list load failed', error);
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('printTargets.message.loadFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('printTargets.message.loadFailed')
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -788,10 +791,12 @@ const handleSubmit = async (): Promise<void> => {
     await fetchList();
   } catch (error: unknown) {
     logger.error('[print-targets] submit failed', error);
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('printTargets.message.operationFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('printTargets.message.operationFailed')
+      );
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -817,10 +822,12 @@ const handleDelete = async (row: PrintTarget): Promise<void> => {
   } catch (error: unknown) {
     if (!isDialogDismissal(error)) {
       logger.error('[print-targets] delete failed', error);
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('printTargets.message.deleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('printTargets.message.deleteFailed')
+        );
+      }
     }
   } finally {
     deletingId.value = null;
@@ -939,7 +946,11 @@ async function refreshBluetoothState(): Promise<void> {
     }
   } catch (error) {
     logger.error('[print-targets] 读取已配对蓝牙设备失败', error);
-    ElMessage.error(bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.listFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.listFailed')
+      );
+    }
   } finally {
     btLoading.value = false;
   }
@@ -951,9 +962,11 @@ async function handleBluetoothSettings(): Promise<void> {
     ElMessage.success(t('printTargets.bluetooth.message.settingsOpened'));
   } catch (error) {
     logger.error('[print-targets] 打开系统蓝牙设置失败', error);
-    ElMessage.error(
-      bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.settingsFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.settingsFailed')
+      );
+    }
   }
 }
 
@@ -983,9 +996,11 @@ async function handleBluetoothConnect(): Promise<void> {
     ElMessage.success(t('printTargets.bluetooth.message.connectSuccess'));
   } catch (error) {
     logger.error('[print-targets] 连接蓝牙打印机失败', error);
-    ElMessage.error(
-      bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.connectFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.connectFailed')
+      );
+    }
   } finally {
     btLoading.value = false;
   }
@@ -999,9 +1014,11 @@ async function handleBluetoothDisconnect(): Promise<void> {
     ElMessage.success(t('printTargets.bluetooth.message.disconnectSuccess'));
   } catch (error) {
     logger.error('[print-targets] 断开蓝牙打印机失败', error);
-    ElMessage.error(
-      bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.disconnectFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.disconnectFailed')
+      );
+    }
   } finally {
     btLoading.value = false;
   }
