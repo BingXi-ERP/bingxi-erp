@@ -216,6 +216,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -253,10 +254,14 @@ const {
   refresh: fetchTransfers,
 } = useTableApi<FundTransferRecord>({
   url: '/fund-management/transfers',
-  onError: (err: unknown) =>
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) || t('fund.transferTab.messageFetchFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('fund.transferTab.messageFetchFailed')
+      );
+    }
+  },
 });
 
 const transferForm = reactive({
@@ -335,8 +340,10 @@ const fetchAccounts = async () => {
     // 后端 list_accounts 返回 ApiResponse<Vec<Model>> ⇒ data 就是裸数组
     accountList.value = res.data;
   } catch (e) {
-    const err = e as Error;
-    ElMessage.error(err.message || t('fund.transferTab.messageFetchAccountsFailed'));
+    if (!isGlobalErrorShown(e)) {
+      const err = e as Error;
+      ElMessage.error(err.message || t('fund.transferTab.messageFetchAccountsFailed'));
+    }
   }
 };
 
@@ -376,7 +383,7 @@ const handleTransferSubmit = async () => {
           }
         );
       } catch (reason: unknown) {
-        if (!isDialogDismissal(reason)) {
+        if (!isDialogDismissal(reason) && !isGlobalErrorShown(reason)) {
           ElMessage.error(
             reason instanceof Error
               ? reason.message
@@ -399,8 +406,10 @@ const handleTransferSubmit = async () => {
       transferVisible.value = false;
       fetchTransfers();
     } catch (e) {
-      const err = e as Error;
-      ElMessage.error(err.message || t('fund.transferTab.messageTransferFailed'));
+      if (!isGlobalErrorShown(e)) {
+        const err = e as Error;
+        ElMessage.error(err.message || t('fund.transferTab.messageTransferFailed'));
+      }
     } finally {
       transferSubmitLoading.value = false;
     }
@@ -434,8 +443,10 @@ const viewTransferDetail = async (row: FundTransferRecord) => {
       confirmButtonText: t('fund.transferTab.buttonClose'),
     });
   } catch (e) {
-    const err = e as Error;
-    ElMessage.error(err.message || t('fund.transferTab.messageFetchDetailFailed'));
+    if (!isGlobalErrorShown(e)) {
+      const err = e as Error;
+      ElMessage.error(err.message || t('fund.transferTab.messageFetchDetailFailed'));
+    }
   }
 };
 
