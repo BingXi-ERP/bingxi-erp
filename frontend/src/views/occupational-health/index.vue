@@ -238,6 +238,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import {
@@ -354,7 +355,9 @@ async function loadExams() {
   try {
     exams.value = (await getHealthExamList()).data.items;
   } catch (error: unknown) {
-    ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -367,7 +370,9 @@ async function onScanWarnings() {
     const res = await scanExamExpiryWarnings();
     warnings.value = JSON.stringify(res.data, null, 2);
   } catch (error: unknown) {
-    ElMessage.error(errorText(error, 'occupationalHealth.message.warningsScanFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errorText(error, 'occupationalHealth.message.warningsScanFailed'));
+    }
   } finally {
     scanningWarn.value = false;
   }
@@ -408,7 +413,9 @@ async function onCreateExam() {
     examDialogVisible.value = false;
     await loadExams();
   } catch (error: unknown) {
-    ElMessage.error(errorText(error, 'occupationalHealth.message.examCreateFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errorText(error, 'occupationalHealth.message.examCreateFailed'));
+    }
   } finally {
     saving.value = false;
   }
@@ -460,7 +467,9 @@ async function loadHazards() {
   try {
     hazards.value = (await getHazardMonitoringList()).data.items;
   } catch (error: unknown) {
-    ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
+    }
   } finally {
     loadingHazard.value = false;
   }
@@ -511,7 +520,9 @@ async function onCreateHazard() {
     hazardDialogVisible.value = false;
     await loadHazards();
   } catch (error: unknown) {
-    ElMessage.error(errorText(error, 'occupationalHealth.message.hazardCreateFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errorText(error, 'occupationalHealth.message.hazardCreateFailed'));
+    }
   } finally {
     savingHazard.value = false;
   }
@@ -546,7 +557,9 @@ async function loadPpe() {
   try {
     ppe.value = (await getPpeDistributionList()).data.items;
   } catch (error: unknown) {
-    ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errorText(error, 'occupationalHealth.message.loadFailed'));
+    }
   } finally {
     loadingPpe.value = false;
   }
@@ -564,7 +577,9 @@ async function onScanPpeExpired() {
     ElMessage.success(t('occupationalHealth.message.ppeScanDone', { count: res.data.length }));
     await loadPpe();
   } catch (error: unknown) {
-    ElMessage.error(errorText(error, 'occupationalHealth.message.ppeScanFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errorText(error, 'occupationalHealth.message.ppeScanFailed'));
+    }
   } finally {
     scanningPpe.value = false;
   }
@@ -616,7 +631,9 @@ async function onCreatePpe() {
     ppeDialogVisible.value = false;
     await loadPpe();
   } catch (error: unknown) {
-    ElMessage.error(errorText(error, 'occupationalHealth.message.ppeCreateFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errorText(error, 'occupationalHealth.message.ppeCreateFailed'));
+    }
   } finally {
     savingPpe.value = false;
   }
