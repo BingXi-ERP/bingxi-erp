@@ -38,7 +38,9 @@
             </div>
             <div>
               <dt>{{ t('arModule.verification.date') }}</dt>
-              <dd>{{ row.verification_date }}</dd>
+              <dd>
+                {{ row.verification_date ? formatDateOnly(String(row.verification_date)) : '' }}
+              </dd>
             </div>
             <div>
               <dt>{{ t('arModule.verification.amount') }}</dt>
@@ -212,6 +214,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly } from '@/utils';
 import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
