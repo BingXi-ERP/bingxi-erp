@@ -105,6 +105,10 @@ jobs:
       # 聚合门按 success 与 skipped 放行。消费方是各测试 job 的 job 级 if，入参取事件名与
       # 手动输入 full_suite，结果只写 GITHUB_OUTPUT，不落文件。
       full_suite: ${{ steps.plan-scope.outputs.full_suite }}
+      # android_changed 决定本轮是否验证/发布安卓端：安卓端源码（mobile-app/**、android.yml 构建脚本、
+      # 图标同源锁的 web logo）有变动才为 true。PR 轮对比 PR 基线，发布轮对比上一 Release 标签；
+      # 判定不可得时保守取 true（宁可多跑一次安卓端验证，不静默跳过）。
+      android_changed: ${{ steps.android-scope.outputs.android_changed }}
     steps:
       - name: 检出代码
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -130,6 +134,64 @@ jobs:
             echo "full_suite=false" >> "$GITHUB_OUTPUT"
             echo "范围=基本：$EVENT_NAME（或手动运行显式关掉 full_suite）只跑格式、静态检查、lint、类型、构建与发布链"
           fi
+
+      - name: 判定安卓端源码是否变动
+        id: android-scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ANDROID_PATHS=(mobile-app .github/workflows/android.yml frontend/src/assets/logo.png)
+          android_changed=true
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base=""
+            if [ -n "$PR_BASE_SHA" ] && [ "$PR_BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
+              if ! git cat-file -e "${PR_BASE_SHA}^{commit}" 2>/dev/null; then
+                git fetch --no-tags --depth=1 origin "$PR_BASE_SHA" >/dev/null 2>&1 || true
+              fi
+              if git cat-file -e "${PR_BASE_SHA}^{commit}" 2>/dev/null; then
+                base="$PR_BASE_SHA"
+              fi
+            fi
+            if [ -z "$base" ] && [ -n "$PR_BASE_REF" ]; then
+              git fetch --no-tags --depth=1 origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}" >/dev/null 2>&1 || true
+              if git cat-file -e "refs/remotes/origin/${PR_BASE_REF}^{commit}" 2>/dev/null; then
+                base="refs/remotes/origin/${PR_BASE_REF}"
+              fi
+            fi
+            if [ -n "$base" ]; then
+              changed_files="$(git diff --name-only "$base" HEAD -- "${ANDROID_PATHS[@]}")"
+              if [ -n "$changed_files" ]; then
+                android_changed=true
+              else
+                android_changed=false
+              fi
+            else
+              echo "::warning::PR 基线提交不可达，保守按安卓端有变动处理"
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            prev_tag="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name' 2>/dev/null || true)"
+            if [ -n "$prev_tag" ] && [ "$prev_tag" != "null" ]; then
+              if ! git cat-file -e "${prev_tag}^{commit}" 2>/dev/null; then
+                git fetch --no-tags --depth=1 origin "refs/tags/${prev_tag}:refs/tags/${prev_tag}" >/dev/null 2>&1 || true
+              fi
+              if git cat-file -e "${prev_tag}^{commit}" 2>/dev/null; then
+                changed_files="$(git diff --name-only "$prev_tag" HEAD -- "${ANDROID_PATHS[@]}")"
+                if [ -n "$changed_files" ]; then
+                  android_changed=true
+                else
+                  android_changed=false
+                fi
+              else
+                echo "::warning::上一 Release 标签 ${prev_tag} 提交不可达，保守按安卓端有变动处理"
+              fi
+            fi
+          fi
+          echo "android_changed=$android_changed" >> "$GITHUB_OUTPUT"
+          echo "安卓端源码变动判定: android_changed=$android_changed（事件 ${EVENT_NAME}）"
 
       - name: 收集环境信息
         env:
@@ -2986,15 +3048,16 @@ jobs:
 
   # ==============================================================================
   # 安卓客户端 APK：以可复用工作流方式调用 android.yml（脚本只有一份，不复制第二套）
-  # 只在发布事件（v* tag 与未跳过发布的手动运行）与 PR 上跑。
+  # 安卓端源码有变动时才跑（见 ci-info 的 android_changed）：PR 轮按 PR 改动判定，
+  # 发布轮按与上一 Release 标签的差异判定，未变动则跳过构建与验证。
   # ==============================================================================
   ci-android-apk:
     name: 📱 安卓客户端 APK
     needs: [ci-info, ci-build-rust]
-    # PR 也放行，为的是安卓链（workflow_call 接线、权限与插件注入、产物可达性）在合并前就曝光问题；
+    # 安卓端按需验证：仅当本轮安卓端源码有变动才构建（PR 与发布轮同一判据）；
     # PR 轮 build_release 为 false（不签名），仅发布事件才用签名证书出包。
     # 主干 push 已不是本 workflow 的触发事件（合并 PR 不自动跑主线），故条件里不再列 main 分支。
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.skip_release != 'true' && needs.ci-info.outputs.full_suite == 'true')
+    if: needs.ci-info.outputs.android_changed == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.skip_release != 'true' && needs.ci-info.outputs.full_suite == 'true'))
     with:
       # PR 轮只做 debug 构建与严格冒烟校验，不接触签名 secret；签名仅限发布轮。
       build_release: ${{ github.event_name != 'pull_request' }}
@@ -3146,14 +3209,16 @@ jobs:
 # ==============================================================================
   github-release:
     name: 🚀 GitHub Release
-    # 必须等 APK job：本 job 末尾要把已签名 APK 附到同一个 Release，不等就会出现
-    # "Release 先建好、APK 还没产"的竞态。代价是安卓构建失败会连带把整条发布挡住
-    # （宁可不发，也不发一个少资产的 Release）。
+    # 安卓端源码有变动时等 APK job：本 job 末尾要把已签名 APK 附到同一个 Release，不等就会出现
+    # "Release 先建好、APK 还没产"的竞态；安卓构建失败会连带把整条发布挡住
+    # （宁可不发，也不发一个少资产的 Release）。安卓端源码未变动时 APK job 呈 skipped，发布照常继续。
     needs: [ci-info, package-release, ci-android-apk, ci-android-apk-probe]
     runs-on: ubuntu-latest
     timeout-minutes: 360
     # 唯一对外发布关口：仅手动运行 main 且未跳过发布才建 Release；构建/打包验证照旧。
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.skip_release != 'true' && needs.ci-info.outputs.full_suite == 'true'
+    # !cancelled() 让前置 skipped（安卓端未变动）不再按默认 success() 语义阻断本 job，
+    # failure 与 cancelled 由 contains 显式拦住。
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.skip_release != 'true' && needs.ci-info.outputs.full_suite == 'true' && !(contains(needs.*.result, 'failure')) && !(contains(needs.*.result, 'cancelled')) }}
     permissions:
       contents: write
       pull-requests: read
@@ -3314,12 +3379,20 @@ jobs:
           echo "✅ 官方校验资产已上传: $SHA_FILE, $MD_FILE"
 
       - name: 附加安卓客户端 APK 资产
+        # 安卓端源码有变动（ci-android-apk 真实执行）时，签名 APK 必须随 Release 发布，
+        # 取不到即判红；未变动时 APK job 呈 skipped，本步显式跳过并如实记录。
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANDROID_CHANGED: ${{ needs.ci-info.outputs.android_changed }}
         run: |
           # 把已签名 release APK 及其校验文件附到本轮刚建的同一个 Release。
           # 只认签名产物：debug 包挂到正式 Release 会误导使用者，宁可不附。
           # 发布轮要求签名安卓包，取不到即判红，不再 warning 后退 0（少资产不是成功）。
+          if [ "$ANDROID_CHANGED" != "true" ]; then
+            echo "安卓端源码本轮未变动，APK 构建已跳过，不附加安卓资产"
+            exit 0
+          fi
           TAG_NAME="${{ needs.package-release.outputs.tag_name }}"
           VERSION="${{ needs.package-release.outputs.version }}"
           mkdir -p apk-in
@@ -5559,6 +5632,7 @@ jobs:
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           FULL_SUITE: ${{ needs.ci-info.outputs.full_suite }}
+          ANDROID_CHANGED: ${{ needs.ci-info.outputs.android_changed }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_REF: ${{ github.ref }}
           SKIP_RELEASE: ${{ github.event.inputs.skip_release }}
@@ -5594,12 +5668,14 @@ jobs:
           # bench 只在手动全量轮跑（挪出 PR），仅 workflow_dispatch 时强制要求 success
           if full_suite and event == 'workflow_dispatch':
               must_run |= {'ci-perf-bench'}
-          # ci-android-apk: PR 轮或发布轮（两者都带 full_suite，发布还需 publish）
-          if event == 'pull_request' or (publish and full_suite):
+          # ci-android-apk: PR 轮或发布轮（两者都带 full_suite，发布还需 publish），且安卓端源码有变动
+          if (event == 'pull_request' or (publish and full_suite)) and os.environ.get('ANDROID_CHANGED', 'true') == 'true':
               must_run |= {'ci-android-apk'}
-          # 发布专属三件：仅 manual-main + full_suite + 未跳过发布
+          # 发布专属：仅 manual-main + full_suite + 未跳过发布；探针只随安卓端变动后的 APK 构建一起要求
           if publish and full_suite:
-              must_run |= {'ci-android-apk-probe','package-release','github-release'}
+              must_run |= {'package-release','github-release'}
+              if os.environ.get('ANDROID_CHANGED', 'true') == 'true':
+                  must_run |= {'ci-android-apk-probe'}
           bad=[]
           for job,v in needs.items():
               res=v.get('result')
