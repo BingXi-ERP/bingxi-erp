@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import { nextTick, type Component } from 'vue';
@@ -587,7 +588,7 @@ describe('Advanced report panel mobile cards', () => {
         { label: labels.report.colCode, value: 'T-1' },
         { label: labels.report.colCategory, value: 'sales' },
         { label: labels.report.colDesc, value: 'daily summary' },
-        { label: labels.report.colCreatedAt, value: '2026-11-01T09:00:00Z' },
+        { label: labels.report.colCreatedAt, value: formatDateTime('2026-11-01T09:00:00Z') },
       ]);
       const actions = wrapper.get('.report-templates-mobile').findAll('.card-actions button');
       expect(actions.map(button => button.text().trim())).toEqual([

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 /**
  * AdvancedReportPanel - 报表引擎 tab 视图组件（纯展示）
  * 任务编号: P13 批 1 B3 I-1（拆分 advanced/index.vue 第 2 个 tab）
@@ -74,7 +75,7 @@ const closeReportResult = () => emit('update:report-result-visible', false);
               </div>
               <div>
                 <dt>{{ t('advancedModule.report.colCreatedAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ row.created_at ? formatDateTime(String(row.created_at)) : '' }}</dd>
               </div>
             </dl>
             <div class="card-actions">
