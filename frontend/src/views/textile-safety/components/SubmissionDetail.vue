@@ -437,6 +437,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
@@ -528,8 +529,10 @@ async function load() {
   loading.value = true;
   try {
     detail.value = await getSubmission(props.submissionId);
-  } catch {
-    msg.error('legacyNotice36');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice36');
+    }
   } finally {
     loading.value = false;
   }
@@ -547,7 +550,9 @@ async function regenerateItems() {
     await load();
     emit('changed');
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '清单推导失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '清单推导失败'));
+    }
   }
 }
 
@@ -582,7 +587,9 @@ async function submitCheck() {
     checkDialogVisible.value = false;
     await load();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '核查登记失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '核查登记失败'));
+    }
   }
 }
 
@@ -628,7 +635,9 @@ async function submitReport() {
     await load();
     emit('changed');
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '报告登记失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '报告登记失败'));
+    }
   }
 }
 
@@ -644,7 +653,9 @@ async function runGate(row: TextileReport) {
     }
     await load();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '完整性门核对失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '完整性门核对失败'));
+    }
   }
 }
 
@@ -702,7 +713,9 @@ async function submitResults() {
     resultsDialogVisible.value = false;
     await load();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '实测保存失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '实测保存失败'));
+    }
   }
 }
 
@@ -713,7 +726,9 @@ async function judgeReport(row: TextileReport) {
     ElMessage.success(`报告判定完成 ${judged.length} 行，其中不合格 ${fails} 行`);
     await load();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '报告判定失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '报告判定失败'));
+    }
   }
 }
 
@@ -738,7 +753,9 @@ async function judgeSubmission() {
     await load();
     emit('changed');
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '整单判定失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '整单判定失败'));
+    }
   } finally {
     judging.value = false;
   }

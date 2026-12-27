@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -63,7 +64,9 @@ const {
   },
   onError: (err: unknown) => {
     logAuxLoadFailure(t('assistAccounting.message.fetchRecordsFailed'), err);
-    ElMessage.error(t('assistAccounting.message.fetchRecordsFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('assistAccounting.message.fetchRecordsFailed'));
+    }
   },
 });
 
@@ -110,7 +113,9 @@ const loadDimensions = async () => {
     dimensions.value = res.data;
   } catch (error) {
     logAuxLoadFailure(t('assistAccounting.message.loadDimensionFailed'), error);
-    ElMessage.error(t('assistAccounting.message.loadDimensionFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('assistAccounting.message.loadDimensionFailed'));
+    }
   }
 };
 
@@ -126,7 +131,9 @@ const loadSummary = async () => {
     summaryData.value = res.data;
   } catch (error) {
     logAuxLoadFailure(t('assistAccounting.message.loadSummaryFailed'), error);
-    ElMessage.error(t('assistAccounting.message.loadSummaryFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('assistAccounting.message.loadSummaryFailed'));
+    }
   } finally {
     summaryLoading.value = false;
   }
