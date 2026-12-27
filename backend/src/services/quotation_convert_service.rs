@@ -192,6 +192,7 @@ impl QuotationConvertService {
         now: chrono::DateTime<Utc>,
     ) -> OrderActive {
         OrderActive {
+            currency: Set(quotation.currency.clone()),
             id: Default::default(),
             approval_reason: Set(None),
             rejected_reason: Set(None),

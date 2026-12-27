@@ -23,6 +23,8 @@ pub struct Model {
     pub discount_amount: Decimal,
     pub shipping_cost: Decimal,
     pub total_amount: Decimal,
+    /// 结算币种（ISO 码）：报价转单继承报价币种，手工建单默认 CNY，建后不可改
+    pub currency: String,
     pub paid_amount: Decimal,
     pub balance_amount: Decimal,
     pub shipping_address: Option<String>,

@@ -25,7 +25,8 @@ import { toLocalDateString, formatDateOnly } from '@/utils';
 import { sumDecimalAmounts } from '@/utils/money';
 import type { Customer } from '@/api/customer';
 import type { Product } from '@/api/product';
-import { getStatusType, getStatusText, formatAmount } from './olvFmts';
+import { getStatusType, getStatusText } from './olvFmts';
+import { loadOrderCurrencies, formatOrderAmount } from './useOrderCurrency';
 
 /**
  * 销售发货明细行表单类型
@@ -112,6 +113,7 @@ export interface OrderForm {
  * 对话框可见性由父组件本地 ref 管理
  */
 export function useOlv() {
+  void loadOrderCurrencies();
   // 过滤表单（本地 UI 状态）
   const filterForm = reactive({
     order_no: '',
@@ -234,7 +236,7 @@ export function useOlv() {
       title: i18n.global.t('sales.table.totalAmount'),
       width: 120,
       align: 'right',
-      renderCell: (row: SalesOrder) => h('span', formatAmount(row.total_amount || 0)),
+      renderCell: (row: SalesOrder) => h('span', formatOrderAmount(row.total_amount, row.currency)),
     },
     {
       key: 'status',

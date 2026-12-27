@@ -25,6 +25,7 @@ fn make_order_model(
     total_amount: Decimal,
 ) -> SalesOrderEntityModel {
     SalesOrderEntityModel {
+        currency: "CNY".to_string(),
         id,
         order_no: format!("SO-TEST-{}", id),
         customer_id,

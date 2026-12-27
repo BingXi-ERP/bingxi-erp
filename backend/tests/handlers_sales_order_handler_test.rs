@@ -9,6 +9,7 @@ use serde_json::json;
 /// 构造测试用的销售订单模型
 fn make_sales_order_model(id: i32, status: &str) -> SalesOrderModel {
     SalesOrderModel {
+        currency: "CNY".to_string(),
         id,
         order_no: format!("SO-2026-{:04}", id),
         customer_id: 1,
