@@ -38,6 +38,50 @@ use crate::services::voucher_service::{
 };
 
 impl VoucherService {
+    /// 解析凭证结算币种：报价链来源（应收发票/销售发货单）继承上游币种，其它来源按本位币 CNY。
+    async fn resolve_currency_from_source(
+        db: &sea_orm::DatabaseTransaction,
+        req: &CreateVoucherRequest,
+    ) -> String {
+        if let Some(sid) = req.source_bill_id {
+            match req.source_type.as_deref() {
+                Some("AR_INVOICE") => {
+                    if let Ok(Some(m)) = crate::models::ar_invoice::Entity::find_by_id(sid as i32)
+                        .one(db)
+                        .await
+                    {
+                        return m.currency;
+                    }
+                    warn!(
+                        source_bill_id = sid,
+                        "voucher currency fallback CNY: AR invoice not found"
+                    );
+                    return "CNY".to_string();
+                }
+                Some("SALES_DELIVERY") => {
+                    if let Ok(Some(m)) =
+                        crate::models::sales_delivery::Entity::find_by_id(sid as i32)
+                            .one(db)
+                            .await
+                    {
+                        return m.currency;
+                    }
+                    warn!(
+                        source_bill_id = sid,
+                        "voucher currency fallback CNY: sales delivery not found"
+                    );
+                    return "CNY".to_string();
+                }
+                _ => {}
+            }
+        }
+        info!(
+            source_type = ?req.source_type,
+            "voucher currency uses base CNY for non-quotation-chain source"
+        );
+        "CNY".to_string()
+    }
+
     /// 创建凭证（期间校验+借贷平衡+单号+事务+科目校验+分录批量插入）
     pub async fn create(
         &self,
@@ -73,7 +117,9 @@ impl VoucherService {
         .await?;
 
         // 4. 创建凭证主表
+        let currency = Self::resolve_currency_from_source(&txn, &req).await;
         let active_model = voucher::ActiveModel {
+            currency: sea_orm::Set(currency),
             voucher_no: sea_orm::Set(voucher_no),
             voucher_type: sea_orm::Set(req.voucher_type),
             voucher_date: sea_orm::Set(req.voucher_date),

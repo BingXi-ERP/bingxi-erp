@@ -37,6 +37,8 @@ pub struct Model {
     pub gram_weight: Option<Decimal>,
 
     // 状态
+    /// 结算币种：销售链来源继承上游币种，非销售链来源默认本位币 CNY，建后不可改
+    pub currency: String,
     pub status: String,
     pub attachment_count: i32,
 
