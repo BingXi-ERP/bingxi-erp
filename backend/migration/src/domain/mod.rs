@@ -267,6 +267,7 @@ pub mod ap_cancelled_unpaid_reset;
 pub mod supplier_status_default;
 // 生产订单提交人列域（自审拦截），链尾独立域
 pub mod production_submitted_by;
+pub mod sales_delivery_currency;
 // BPM 首节点岗位或签存量同步（销售/生产流程定义），链尾独立域
 pub mod bpm_assignee_sync;
 // 八角色权限矩阵存量库对齐（补差集键、收 production-orders 通配），链尾独立域

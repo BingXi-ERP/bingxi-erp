@@ -40,6 +40,8 @@ pub struct Model {
 
     /// 总金额
     pub total_amount: Decimal,
+    /// 结算币种：建发货单时继承销售订单 currency，建后不可改
+    pub currency: String,
 
     /// 备注
     pub remarks: Option<String>,

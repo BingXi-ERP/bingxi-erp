@@ -293,6 +293,7 @@ async fn seed(db: &sea_orm::DatabaseConnection) {
     .unwrap();
 
     sales_delivery::ActiveModel {
+        currency: sea_orm::ActiveValue::Set("CNY".to_string()),
         id: Set(DELIVERY_ID),
         delivery_no: Set("DN-GATE-0001".to_string()),
         order_id: Set(SO_OWN),

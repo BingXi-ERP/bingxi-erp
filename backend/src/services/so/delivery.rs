@@ -161,6 +161,7 @@ impl SalesService {
             ));
         }
         let delivery = sales_delivery::ActiveModel {
+            currency: sea_orm::ActiveValue::Set(order.currency.clone()),
             id: Default::default(),
             // P1 3-8 修复（）：改用 DocumentNumberGenerator 保证并发唯一性
             delivery_no: Set(

@@ -444,6 +444,7 @@ impl MigratorTrait for Migrator {
             Box::new(domain::miniapp_identity_drop::Migration),
             // 生产订单提交人列：自审拦截依据（存量按 created_by 回填）
             Box::new(domain::production_submitted_by::Migration),
+            Box::new(domain::sales_delivery_currency::Migration),
             // BPM 首节点岗位或签存量同步：销售/生产流程定义首节点改岗位或签
             Box::new(domain::bpm_assignee_sync::Migration),
             // 八角色权限矩阵存量对齐：补差集授权键、收 production-orders 通配

@@ -1959,6 +1959,7 @@ mod xlsx_print_tests {
 
     fn delivery_fixture() -> sales_delivery::Model {
         sales_delivery::Model {
+            currency: "CNY".to_string(),
             id: 11,
             delivery_no: "SH20260115001".to_string(),
             order_id: 1,
