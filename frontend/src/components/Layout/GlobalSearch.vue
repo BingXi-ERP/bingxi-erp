@@ -26,6 +26,17 @@
           <span class="opt-sub">{{ o.customer_name }} · ¥{{ o.total_amount }}</span>
         </el-option>
       </el-option-group>
+      <el-option-group v-if="quotations.length" :label="t('layout.search.quotations')">
+        <el-option
+          v-for="q in quotations"
+          :key="`qt-${q.id}`"
+          :value="`quotation:${q.id}`"
+          :label="q.quotation_no"
+        >
+          <span class="opt-main">{{ q.quotation_no }}</span>
+          <span class="opt-sub">{{ q.customer_name }}</span>
+        </el-option>
+      </el-option-group>
       <el-option-group v-if="customers.length" :label="t('layout.search.customers')">
         <el-option
           v-for="c in customers"
@@ -76,10 +87,12 @@ import {
   searchCustomers,
   searchProductionOrders,
   searchProducts,
+  searchQuotations,
   searchSalesOrders,
   type CustomerHit,
   type ProductHit,
   type ProductionOrderHit,
+  type QuotationHit,
   type SalesOrderHit,
 } from '@/api/search';
 
@@ -93,6 +106,7 @@ const searched = ref(false);
 const error = ref<'partialFailure' | 'failed' | null>(null);
 let requestSequence = 0;
 const orders = ref<SalesOrderHit[]>([]);
+const quotations = ref<QuotationHit[]>([]);
 const customers = ref<CustomerHit[]>([]);
 const products = ref<ProductHit[]>([]);
 const productionOrders = ref<ProductionOrderHit[]>([]);
@@ -100,6 +114,7 @@ const productionOrders = ref<ProductionOrderHit[]>([]);
 async function doSearch(q: string) {
   const sequence = ++requestSequence;
   orders.value = [];
+  quotations.value = [];
   customers.value = [];
   products.value = [];
   productionOrders.value = [];
@@ -114,15 +129,18 @@ async function doSearch(q: string) {
   const keyword = q.trim();
   const results = await Promise.allSettled([
     searchSalesOrders(keyword, { size: 5 }),
+    searchQuotations(keyword, { size: 5 }),
     searchCustomers(keyword, { size: 5 }),
     searchProducts(keyword, { size: 5 }),
     searchProductionOrders(keyword, { size: 5 }),
   ]);
   if (sequence !== requestSequence) return;
 
-  const [so, cu, pr, prd] = results;
+  const [so, qt, cu, pr, prd] = results;
   if (so.status === 'fulfilled') orders.value = so.value.hits;
   else logger.error('Global search failed for sales orders');
+  if (qt.status === 'fulfilled') quotations.value = qt.value.hits;
+  else logger.error('Global search failed for quotations');
   if (cu.status === 'fulfilled') customers.value = cu.value.hits;
   else logger.error('Global search failed for customers');
   if (pr.status === 'fulfilled') products.value = pr.value.hits;
@@ -139,9 +157,11 @@ async function doSearch(q: string) {
 
 function onPick(value: string) {
   const [type, id] = value.split(':');
-  // 跳转目标对齐 router 现有路由：/sales、/customer、/product
+  // 跳转目标对齐 router 现有路由：/sales、/quotations/:id、/customer、/product、/production
   if (type === 'sales-order') {
     router.push({ path: '/sales', query: { order_no: id } });
+  } else if (type === 'quotation') {
+    router.push({ path: `/quotations/${id}` });
   } else if (type === 'customer') {
     router.push({ path: '/customer', query: { id } });
   } else if (type === 'product') {
@@ -152,6 +172,7 @@ function onPick(value: string) {
   selected.value = '';
   if (
     type === 'sales-order' ||
+    type === 'quotation' ||
     type === 'customer' ||
     type === 'product' ||
     type === 'production-order'

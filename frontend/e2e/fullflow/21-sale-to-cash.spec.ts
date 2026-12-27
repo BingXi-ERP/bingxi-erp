@@ -62,6 +62,7 @@ import {
   ensureTestEntities,
   getCtx,
   apiCall,
+  apiCallAsApprover,
   apiCallRaw,
   apiCallExpectFail,
   failureCode,
@@ -227,7 +228,7 @@ async function seedApprovedSO(
   await apiCall(page, 'POST', `/sales/orders/${id}/submit`);
   const sub = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/sales/orders/${id}`);
   expectKeyValue(sub, 'status', 'pending', 'submit 回读（词表 sales.rs:14-33 小写）');
-  await apiCall(page, 'POST', `/sales/orders/${id}/approve`);
+  await apiCallAsApprover(page, 'POST', `/sales/orders/${id}/approve`);
   const app = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/sales/orders/${id}`);
   expectKeyValue(app, 'status', 'approved', 'approve 回读');
   return { id, order_no: String(app.order_no) };
@@ -306,7 +307,7 @@ test.describe('21 销售到收款全流程契约链', () => {
 
     // 订单状态机推进到 approved（发货前置）
     await apiCall(page, 'POST', `/sales/orders/${soId}/submit`);
-    await apiCall(page, 'POST', `/sales/orders/${soId}/approve`);
+    await apiCallAsApprover(page, 'POST', `/sales/orders/${soId}/approve`);
 
     // ── 四维库存备货（专用：quotationProductId + 唯一色/缸/批，本例可精确归因）──
     // 出库对染色布强制四维=缸号/色号/批次/匹号（用户 2026-10-02 口径）：批次必须等于缸号

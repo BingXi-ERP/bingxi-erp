@@ -703,12 +703,12 @@ pub async fn approve_budget(
 
     let service = BudgetManagementService::new(state.db.clone());
 
-    service
-        .approve_plan(id, auth.user_id, req.and_then(|r| r.opinion))
+    let item = service
+        .approve_budget_item(id, auth.user_id, req.and_then(|r| r.opinion))
         .await?;
 
     Ok(Json(ApiResponse::success_with_message(
-        serde_json::json!({"id": id}),
+        serde_json::to_value(item)?,
         "预算审批成功",
     )))
 }

@@ -48,6 +48,13 @@ export interface ProductionOrderHit {
   product_id: number;
 }
 
+export interface QuotationHit {
+  id: number;
+  quotation_no: string;
+  customer_name: string;
+  status: string;
+}
+
 export interface SearchResponse<T> {
   total: number;
   took_ms: number;
@@ -89,4 +96,8 @@ export function searchProductionOrders(
   params?: { from?: number; size?: number; status?: string }
 ) {
   return search<ProductionOrderHit>('/search/production-orders', { q, ...params });
+}
+
+export function searchQuotations(q: string, params?: { from?: number; size?: number }) {
+  return search<QuotationHit>('/search/quotations', { q, ...params });
 }

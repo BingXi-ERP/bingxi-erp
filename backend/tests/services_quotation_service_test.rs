@@ -253,6 +253,69 @@ fn test_validate_price_terms_ffdmfhcw() {
 
 // ============ 状态常量值正确性测试 ============
 
+/// test_bjdxtp_yyzp
+/// 同一报价单可多产品混报：不同产品可同价可不同价，同产品多行同价亦允许。
+#[test]
+fn test_bjdxtp_yyzp() {
+    let mut first = sample_item();
+    first.product_id = 1001;
+    let mut same_product = sample_item();
+    same_product.product_id = 1001;
+    let mut other_product_diff_price = sample_item();
+    other_product_diff_price.product_id = 1002;
+    other_product_diff_price.unit_price = decs!(20);
+    other_product_diff_price.unit_price_with_tax = decs!(22.6);
+    let mut other_product_same_price = sample_item();
+    other_product_same_price.product_id = 1003;
+    assert!(
+        QuotationService::validate_item_price_consistency(&[
+            first,
+            same_product,
+            other_product_diff_price,
+            other_product_same_price,
+        ])
+        .is_ok()
+    );
+}
+
+/// test_bjdxtp_tpbc
+/// 同产品多行不同净价必须拦截并点名冲突行。
+#[test]
+fn test_bjdxtp_tpbc() {
+    let mut first = sample_item();
+    first.product_id = 1001;
+    let mut second = sample_item();
+    second.product_id = 1001;
+    second.unit_price = decs!(12);
+    second.unit_price_with_tax = decs!(13.56);
+    let err = QuotationService::validate_item_price_consistency(&[first, second]).unwrap_err();
+    assert!(err.contains("第 1 行与第 2 行"), "实得：{err}");
+    assert!(err.contains("一致"), "实得：{err}");
+}
+
+/// test_bjdxtp_hsbjbc
+/// 同产品净价相同但含税价不同同样属于同产品两套报价，必须拦截。
+#[test]
+fn test_bjdxtp_hsbjbc() {
+    let mut first = sample_item();
+    first.product_id = 1001;
+    let mut second = sample_item();
+    second.product_id = 1001;
+    second.unit_price_with_tax = decs!(12);
+    let err = QuotationService::validate_item_price_consistency(&[first, second]).unwrap_err();
+    assert!(err.contains("第 1 行与第 2 行"), "实得：{err}");
+}
+
+/// test_bjdxtp_wrlj
+/// 创建与更新两条写路径都必须经过同产品同价一致性校验，防止只在一条路径加门。
+#[test]
+fn test_bjdxtp_wrlj() {
+    let calc = include_str!("../src/services/quotation_ops/calc.rs");
+    let update = include_str!("../src/services/quotation_ops/update.rs");
+    assert!(calc.contains("Self::validate_item_price_consistency(&dto.items)"));
+    assert!(update.contains("Self::validate_item_price_consistency(&items)"));
+}
+
 /// test_bjdztcl_zzqx
 #[test]
 fn test_bjdztcl_zzqx() {

@@ -27,6 +27,7 @@ import {
 import { withNumberRuleConfigLock } from './number-rule-config-lock.mjs';
 // 产品类型单源常量（与后端 models/status/general.rs::product_type 同源）：
 // 补建产品的 product_type 取值必须经 PRODUCT_TYPE.<键> 引用，禁止散落中文面值。
+import { getAiTestUsername } from '../fixtures/auth';
 import { PRODUCT_TYPE } from '../../src/constants/product-type';
 
 export const API_BASE = process.env.API_BASE || 'http://localhost:8082';
@@ -3746,6 +3747,28 @@ export async function loginInIsolatedContext(
       });
     },
   };
+}
+
+/**
+ * 以独立审批人身份执行写请求（与建单人/提交人不同 user_id）。
+ * 自审拦截口径：提交人不得审批/驳回自己提交的单据；E2E 用 global-setup 预置的
+ * AI 隔离账号（admin 角色，独立 user_id）在独立浏览器上下文真实登录完成审批，
+ * 与本用例会话 cookie 互不干扰。
+ */
+export async function apiCallAsApprover<T = unknown>(
+  page: Page,
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: ApiRequestBody
+): Promise<ApiResponse<T>> {
+  const browser = page.context().browser();
+  if (!browser) throw new Error('apiCallAsApprover：无法取得 browser 以建独立审批会话');
+  const approver = await loginInIsolatedContext(browser, getAiTestUsername(), baseAdminPassword());
+  try {
+    return await apiCall<T>(approver.page, method, path, body);
+  } finally {
+    await approver.close();
+  }
 }
 
 /**

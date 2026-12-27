@@ -588,6 +588,47 @@ impl BudgetManagementService {
         Ok(())
     }
 
+    /// 预算科目审批（budget_items 行，与「预算审批」页签同源）。
+    ///
+    /// `POST /budgets/{id}/approve` 指向预算科目而非预算方案：两者同表前缀却分属
+    /// `budget_management` 与 `budget_plan`，审批方案由 `/budgets/plans/{id}/approve` 承担。
+    /// 事务内行锁读单→状态门（草稿/待审批可批）→写 approved 与选填审批意见→提交。
+    pub async fn approve_budget_item(
+        &self,
+        id: i32,
+        user_id: i32,
+        opinion: Option<String>,
+    ) -> Result<budget_management::Model, AppError> {
+        info!("用户 {} 正在审批预算科目：{}", user_id, id);
+        let txn = (*self.db).begin().await?;
+        let item = budget_management::Entity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("预算科目不存在：{}", id)))?;
+        let status = item.status.as_str();
+        if status != budget::DRAFT && status != "pending" && status != budget::REJECTED {
+            return Err(AppError::business_displayable(
+                "预算科目状态不允许审批".to_string(),
+            ));
+        }
+        let mut active: budget_management::ActiveModel = item.into();
+        active.status = Set(budget::APPROVED.to_string());
+        if let Some(opinion) = opinion {
+            active.remark = Set(Some(opinion));
+        }
+        let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
+            &txn,
+            "auto_audit",
+            active,
+            Some(user_id),
+        )
+        .await?;
+        txn.commit().await?;
+        info!("预算科目审批通过：{}", id);
+        Ok(updated)
+    }
+
     /// 预算方案审批
     pub async fn approve_plan(
         &self,

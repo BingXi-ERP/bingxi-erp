@@ -1444,6 +1444,20 @@ export async function ensureRoleUsers(): Promise<void> {
 async function ensureGlobalBusinessSeed(
   ctx: Awaited<ReturnType<typeof request.newContext>>
 ): Promise<void> {
+  const approverHolder: {
+    ctx?: Awaited<ReturnType<typeof request.newContext>>;
+  } = {};
+  try {
+    await ensureGlobalBusinessSeedBody(ctx, approverHolder);
+  } finally {
+    if (approverHolder.ctx) await approverHolder.ctx.dispose();
+  }
+}
+
+async function ensureGlobalBusinessSeedBody(
+  ctx: Awaited<ReturnType<typeof request.newContext>>,
+  approverHolder: { ctx?: Awaited<ReturnType<typeof request.newContext>> }
+): Promise<void> {
   // 种子失败硬账：静默失败必须响亮化。
   // 收集**本分片种子阶段的全部失败**——既包括「导致种子行根本产不出来」的硬失败，
   // 也包括 ⚠️ 软失败（reportSeedWrite 的 4xx/5xx；若只打印不进台账，会出现
@@ -1481,6 +1495,36 @@ async function ensureGlobalBusinessSeed(
     requestWithCsrfRecovery(ctx, 'post', url, headers, data);
   const seedPut = (url: string, data: Record<string, unknown>) =>
     requestWithCsrfRecovery(ctx, 'put', url, headers, data);
+
+  // 独立审批人会话：销售订单自审拦截要求审批人 != 提交人，种子自建单的提交人是
+  // SHARD_USERNAME，审批改走预置的 AI 隔离账号（不同 user_id 的 admin 账号）真实登录。
+  const ownApproverCtx = await request.newContext({
+    baseURL: API_BASE,
+    extraHTTPHeaders: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+  });
+  const approverLogin = await loginWithRetry(ownApproverCtx, AI_USERNAME, BASE_PASSWORD);
+  if (!approverLogin.ok()) {
+    await ownApproverCtx.dispose();
+    throw new Error(
+      `globalSeed 审批人登录失败 (user=${AI_USERNAME}): HTTP ${approverLogin.status()} ${await approverLogin.text()}`
+    );
+  }
+  const approverCookies = (await ownApproverCtx.storageState()).cookies;
+  const approverCsrfCookie = approverCookies.find(c => c.name === 'csrf_token');
+  if (!approverCsrfCookie) {
+    await ownApproverCtx.dispose();
+    throw new Error('globalSeed 审批人会话缺 csrf_token cookie');
+  }
+  approverHolder.ctx = ownApproverCtx;
+  const approverHeaders = { ...headers, 'X-CSRF-Token': approverCsrfCookie.value };
+  const approverPost = (url: string, data: Record<string, unknown>) => {
+    const target = approverHolder.ctx;
+    if (!target) throw new Error('globalSeed 审批人会话未就绪');
+    return requestWithCsrfRecovery(target, 'post', url, approverHeaders, data);
+  };
 
   // 辅助：安全 JSON 解析（响应可能是非 2xx 的文本）
   const safeJson = async (resp: {
@@ -2090,7 +2134,7 @@ async function ensureGlobalBusinessSeed(
           if (!submitResp.ok()) {
             await reportSeedWrite(submitResp, `销售订单提交(approved 前置) id=${id}`);
           }
-          const approveResp = await seedPost(`${API_PREFIX}/sales/orders/${id}/approve`, {});
+          const approveResp = await approverPost(`${API_PREFIX}/sales/orders/${id}/approve`, {});
           if (approveResp.ok()) {
             console.log(`[globalSeed] 创建销售订单(approved) id=${id}`);
           } else {

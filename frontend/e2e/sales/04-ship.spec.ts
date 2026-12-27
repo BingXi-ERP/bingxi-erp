@@ -40,6 +40,7 @@ import {
   ensureTestEntities,
   getCtx,
   apiCall,
+  apiCallAsApprover,
   apiCallRaw,
   apiCallExpectFail,
   tryCleanup,
@@ -100,7 +101,7 @@ async function seedApprovedOrder(page: Page): Promise<SalesOrderLite> {
   if (afterSubmit.status !== 'pending') {
     throw new Error(`submit 后状态应为 pending（实际 ${afterSubmit.status}，id=${id}）`);
   }
-  await apiCall(page, 'POST', `/sales/orders/${id}/approve`);
+  await apiCallAsApprover(page, 'POST', `/sales/orders/${id}/approve`);
   const afterApprove = await apiCallRaw<SalesOrderLite>(page, 'GET', `/sales/orders/${id}`);
   if (afterApprove.status !== 'approved') {
     throw new Error(`approve 后状态应为 approved（实际 ${afterApprove.status}，id=${id}）`);

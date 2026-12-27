@@ -2,6 +2,7 @@ import { test, expect } from '../diagnose-fixture';
 import {
   loginViaUI,
   apiCall,
+  apiCallAsApprover,
   apiCallRaw,
   apiCallExpectFail,
   genCode,
@@ -189,7 +190,7 @@ test.describe('采购退货完整流程', () => {
     const soId = so.data?.id;
     expect(soId, `销售订单创建失败：${JSON.stringify(so).slice(0, 200)}`).toBeTruthy();
     await apiCall(page, 'POST', `/sales/orders/${soId}/submit`);
-    await apiCall(page, 'POST', `/sales/orders/${soId}/approve`);
+    await apiCallAsApprover(page, 'POST', `/sales/orders/${soId}/approve`);
 
     // 4. 四维发货：落库出库明细行 = 上面那组维度（实际被扣库存行的真实维度）+ 第四维匹号
     await apiCall(page, 'POST', `/sales/orders/${soId}/ship`, {

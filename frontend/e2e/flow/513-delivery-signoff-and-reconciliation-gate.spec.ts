@@ -17,7 +17,7 @@
 // 不受并发用例干扰。清理依赖批次唯一取值隔离，不做删除动作。
 
 import { test, expect, type Page } from '../diagnose-fixture';
-import { apiCall, apiCallRaw, apiCallExpectFail } from './helpers';
+import { apiCall, apiCallAsApprover, apiCallRaw, apiCallExpectFail } from './helpers';
 import { ensureTestEntities } from './helpers';
 import { PRODUCT_TYPE } from '../../src/constants/product-type';
 
@@ -107,7 +107,7 @@ async function createApprovedOrder(
   });
   const orderId = readNumber(created.id, '销售建单');
   await apiCall(page, 'POST', `/sales/orders/${orderId}/submit`);
-  await apiCall(page, 'POST', `/sales/orders/${orderId}/approve`);
+  await apiCallAsApprover(page, 'POST', `/sales/orders/${orderId}/approve`);
   const detail = await apiCallRaw<Row>(page, 'GET', `/sales/orders/${orderId}`);
   expectStatusChar(detail.status, 'approved', '订单审批后状态');
   return { orderId, orderNo: String(detail.order_no ?? '') };

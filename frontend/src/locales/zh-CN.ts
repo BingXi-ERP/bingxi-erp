@@ -608,8 +608,9 @@ export default {
       home: '首页',
     },
     search: {
-      placeholder: '全局搜索（订单/生产单/客户/产品）',
+      placeholder: '全局搜索（订单/报价单/生产单/客户/产品）',
       salesOrders: '销售订单',
+      quotations: '报价单',
       customers: '客户',
       products: '产品',
       productionOrders: '生产订单',
@@ -8388,6 +8389,7 @@ export default {
       delete: '删除',
       colorLoadFailed: '获取产品色号列表失败',
       productLoadFailed: '获取产品列表失败',
+      priceClearedOnProductChange: '已切换产品，旧报价已清空，请重新报价',
     },
     termEditor: {
       termLabel: '条款 {n}',
@@ -8464,6 +8466,8 @@ export default {
       validateTaxRateRequired: '请填写税率（百分数，系统不设默认档位）',
       validateItemsRequired: '请至少添加 1 个产品明细',
       validateItemsInvalid: '明细行必须选择产品、由产品带出单位且数量 > 0',
+      validateItemsPriceRequired: '明细行必须填写单价与含税单价，切换产品后请重新报价',
+      validateSameProductPrice: '同一报价单内相同产品的单价必须一致，不同产品可分别报价',
       validateForm: '请检查表单填写是否正确',
       loadFailed: '加载报价单失败',
       draftUpdated: '草稿已更新',

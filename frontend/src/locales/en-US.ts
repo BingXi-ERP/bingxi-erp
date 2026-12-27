@@ -613,8 +613,9 @@ export default {
       home: 'Home',
     },
     search: {
-      placeholder: 'Global search (orders/production orders/customers/products)',
+      placeholder: 'Global search (orders/quotations/production orders/customers/products)',
       salesOrders: 'Sales Orders',
+      quotations: 'Quotations',
       customers: 'Customers',
       products: 'Products',
       productionOrders: 'Production Orders',
@@ -8448,6 +8449,7 @@ export default {
       delete: 'Delete',
       colorLoadFailed: 'Failed to fetch product color list',
       productLoadFailed: 'Failed to load product list',
+      priceClearedOnProductChange: 'Product changed: old price cleared, please re-quote',
     },
     termEditor: {
       termLabel: 'Term {n}',
@@ -8525,6 +8527,9 @@ export default {
       validateItemsRequired: 'Please add at least 1 product item',
       validateItemsInvalid:
         'Each item must have a product, a unit derived from the product, and quantity > 0',
+      validateItemsPriceRequired: 'Each item needs a unit price; re-quote after changing products',
+      validateSameProductPrice:
+        'The same product must have one unit price within a quotation; different products may be quoted separately',
       validateForm: 'Please check the form for errors',
       loadFailed: 'Failed to load quotation',
       draftUpdated: 'Draft updated',

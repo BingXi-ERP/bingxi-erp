@@ -11,6 +11,7 @@
 import { test, expect } from '../diagnose-fixture';
 import {
   apiCall,
+  apiCallAsApprover,
   apiCallRaw,
   apiCallExpectFail,
   ensureTestEntities,
@@ -161,7 +162,7 @@ test.describe('91 出库→开票（应收自动生成与金额一致性）', ()
     const orderId = requireNum(created.id, '建销售订单');
     CLEANUP.push({ path: `/sales/orders/${orderId}`, label: `so#${orderId}` });
     await apiCall(page, 'POST', `/sales/orders/${orderId}/submit`);
-    await apiCall(page, 'POST', `/sales/orders/${orderId}/approve`);
+    await apiCallAsApprover(page, 'POST', `/sales/orders/${orderId}/approve`);
 
     // 发货前：该订单名下不允许已存在销售来源应收（未出库先落应收=账实两头空的前兆）
     const beforeShip = await findInvoiceBySource(page, customerId, orderId);
