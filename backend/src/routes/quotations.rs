@@ -16,6 +16,8 @@ use crate::handlers::quotation_handler;
 /// 销售报价单路由（nest 到 /api/v1/erp/quotations）
 pub fn routes() -> Router<AppState> {
     Router::new()
+        // 静态子路径先于 /{id} 注册
+        .route("/guide-price", get(quotation_handler::get_guide_price))
         // 列表 + 创建
         .route("/", get(quotation_handler::list_quotations).post(quotation_handler::create_quotation))
         // 详情 + 更新

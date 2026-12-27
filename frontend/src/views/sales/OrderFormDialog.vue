@@ -21,6 +21,24 @@
       :aria-label="t('sales.orderForm.formAriaLabel')"
     >
       <el-divider content-position="left">{{ t('sales.orderForm.basicInfo') }}</el-divider>
+      <el-form-item v-if="!localData.id" :label="t('sales.orderForm.sourceQuotation')">
+        <el-select
+          v-model="selectedQuotationId"
+          clearable
+          filterable
+          :loading="quotationLoading"
+          :placeholder="t('sales.orderForm.sourceQuotationPlaceholder')"
+          style="width: 100%"
+          @change="handleQuotationSelect"
+        >
+          <el-option
+            v-for="q in approvedQuotations"
+            :key="q.id"
+            :label="`${q.quotation_no} · ${q.customer_name ?? ''}`"
+            :value="q.id"
+          />
+        </el-select>
+      </el-form-item>
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('sales.orderForm.customer')" prop="customer_id">
@@ -236,6 +254,7 @@ import type { Customer } from '@/api/customer';
 import { getProductColorList, type Product } from '@/api/product';
 import type { ProductColor } from '@/api/product';
 import { logger } from '@/utils/logger';
+import { getQuotation, getQuotationList, type QuotationResponseDto } from '@/api/quotation';
 import NumericInput from '@/components/NumericInput.vue';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -311,12 +330,69 @@ watch(
   { deep: true, immediate: true }
 );
 
+const approvedQuotations = ref<QuotationResponseDto[]>([]);
+const selectedQuotationId = ref<number | undefined>(undefined);
+const quotationLoading = ref(false);
+
+async function loadApprovedQuotations() {
+  quotationLoading.value = true;
+  try {
+    const res = await getQuotationList({ status: 'approved', page: 1, page_size: 100 });
+    approvedQuotations.value = res.data?.items ?? [];
+  } catch (error) {
+    logger.error(t('sales.orderForm.quotationLoadFailed'), error);
+    approvedQuotations.value = [];
+  } finally {
+    quotationLoading.value = false;
+  }
+}
+
+/** 选择已审批报价：带入客户与明细，单价严格取报价审批价而非产品主档价 */
+async function handleQuotationSelect(quotationId: number | undefined) {
+  if (!quotationId) return;
+  try {
+    const res = await getQuotation(quotationId);
+    const q = res.data;
+    if (!q) return;
+    if (q.customer_id && props.customers.some(c => c.id === q.customer_id)) {
+      localData.customer_id = q.customer_id;
+      handleCustomerChange(q.customer_id);
+    }
+    localData.items = q.items.map((item, index) => {
+      const unitPrice = Number(item.unit_price);
+      const quantity = Number(item.quantity);
+      const row: OrderItemForm = {
+        id: Date.now() + index,
+        product_id: item.product_id,
+        product_name: item.product_name ?? '',
+        product_code: item.product_code ?? '',
+        color_no: item.color_code ?? '',
+        quantity: Number.isFinite(quantity) ? quantity : 0,
+        unit: item.unit,
+        unit_price: Number.isFinite(unitPrice) ? unitPrice : 0,
+        subtotal: 0,
+        quantity_tolerance_pct: undefined,
+      };
+      calculateSubtotal(row);
+      void ensureColorOptions(row.product_id);
+      return row;
+    });
+    ElMessage.success(t('sales.orderForm.quotationApplied'));
+  } catch (error) {
+    logger.error(t('sales.orderForm.quotationLoadFailed'), error);
+  }
+}
+
 // 编辑回显：对话框打开时按各行已选产品预加载色号选项，使已存 color_no 命中下拉项正常显示
 watch(
   () => props.visible,
   visible => {
     if (!visible) return;
     props.formData.items.forEach(item => ensureColorOptions(item.product_id));
+    if (!props.formData.id) {
+      selectedQuotationId.value = undefined;
+      void loadApprovedQuotations();
+    }
   }
 );
 

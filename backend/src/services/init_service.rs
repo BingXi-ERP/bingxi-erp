@@ -90,6 +90,10 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "custom-orders",
     "color-cards",
     "color-prices",
+    // 创建态指导价预查面：`GET /api/v1/erp/quotations/guide-price` 的运行时读键，
+    // 派生自 URL 第四段。与 discount-config 同理：不登记则非超管目录勾不到、
+    // 报价明细编辑器预查恒 403。
+    "guide-price",
     // 超折扣审批阈值配置面：`GET|PUT /api/v1/erp/quotations/discount-config` 的运行时键
     // 由 URL 第四段经 utils/path_utils.rs::RESOURCE_NAME_MAP 消歧为本名，与角色矩阵授予
     // 及存量库补授迁移 m0134 逐字符同源。未登记即目录勾不到、种子授不了、存量授权行永不命中。

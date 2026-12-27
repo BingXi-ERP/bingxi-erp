@@ -19,3 +19,5 @@ mod contract_wave13_dept_scope_member_set_test;
 mod contract_wave13_flow_gates_batch_test;
 #[path = "contract_wave13_list_scope_pushdown_test.rs"]
 mod contract_wave13_list_scope_pushdown_test;
+#[path = "contract_wave13_quotation_guide_price_preview_test.rs"]
+mod contract_wave13_quotation_guide_price_preview_test;

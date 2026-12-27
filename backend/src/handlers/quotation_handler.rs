@@ -4,7 +4,7 @@
 //! 关联计划: 2026-06-16-sales-quotation-plan.md Task 9
 //! 创建时间: 2026-06-16
 
-use chrono::Utc;
+use chrono::{NaiveDate, Utc};
 // v9 P1-G 修复（修正）：仅移除未使用的 ActiveModelTrait（测试模块内有独立 import）。
 // 保留 QueryFilter（主代码大量使用 .filter()）；保留 ColumnTrait（Column.eq 需要其支持）。
 use sea_orm::{ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QuerySelect, RelationTrait};
@@ -576,6 +576,43 @@ pub async fn list_expired(
 // ----------------------------------------------------------------------
 // 定价引擎
 // ----------------------------------------------------------------------
+
+/// GET /api/v1/erp/quotations/guide-price
+/// 创建态按 (产品, 色号, 币种, 客户等级, 报价日期) 预查默认指导价应价，
+/// 与审批门共用同一选行与折扣规则；取不到返回 null，绝不以 0 冒充。
+#[derive(Debug, Deserialize)]
+#[allow(dead_code, reason = "反序列化输入字段")]
+pub struct GuidePriceQuery {
+    pub product_id: i64,
+    pub color_id: i64,
+    pub currency: String,
+    pub customer_level: Option<String>,
+    pub quotation_date: NaiveDate,
+}
+
+#[derive(Debug, Serialize)]
+pub struct GuidePriceResponse {
+    pub guide_price: Option<rust_decimal::Decimal>,
+}
+
+pub async fn get_guide_price(
+    _auth: AuthContext,
+    State(state): State<AppState>,
+    Query(query): Query<GuidePriceQuery>,
+) -> Result<Json<ApiResponse<GuidePriceResponse>>, AppError> {
+    let guide_price = QuotationGuidePriceService::resolve_for_item(
+        &*state.db,
+        query.product_id,
+        query.color_id,
+        &query.currency,
+        query.customer_level.as_deref(),
+        query.quotation_date,
+    )
+    .await?;
+    Ok(Json(ApiResponse::success(GuidePriceResponse {
+        guide_price,
+    })))
+}
 
 /// POST /api/v1/erp/quotations/calculate-price
 pub async fn calculate_price(

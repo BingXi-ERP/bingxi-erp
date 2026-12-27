@@ -917,6 +917,10 @@ export default {
     },
     orderForm: {
       basicInfo: 'Basic Information',
+      sourceQuotation: 'Source Quotation',
+      sourceQuotationPlaceholder: 'Select an approved quotation (uses approved unit prices)',
+      quotationApplied: 'Items and approved unit prices applied from quotation',
+      quotationLoadFailed: 'Failed to load approved quotations',
       customer: 'Customer',
       customerPlaceholder: 'Select customer',
       customerRequired: 'Please select a customer',
@@ -8450,6 +8454,7 @@ export default {
       colorLoadFailed: 'Failed to fetch product color list',
       productLoadFailed: 'Failed to load product list',
       priceClearedOnProductChange: 'Product changed: old price cleared, please re-quote',
+      guidePriceLoadFailed: 'Failed to load product guide price',
     },
     termEditor: {
       termLabel: 'Term {n}',
@@ -8546,6 +8551,14 @@ export default {
       edit: 'Edit',
       submitApproval: 'Submit for Approval',
       approve: 'Approve',
+      guidePriceVerdict: 'Guide Price Verdict',
+      verdictBelow: 'Below guide price · Supervisor approval required',
+      verdictMissing: 'No guide price baseline · Supervisor approval required',
+      verdictOk: 'Not below guide price',
+      submitSelfApproved: 'Self-approved and effective',
+      submitToSupervisor: 'Submitted for supervisor approval',
+      selfApprovalBlockedHint:
+        'Approval by another user is required; submitter cannot self-approve',
       reject: 'Reject',
       convertOrder: 'Convert to Sales Order',
       cancel: 'Cancel',
@@ -8591,7 +8604,6 @@ export default {
       updatedAt: 'Updated: ',
       notExist: 'Quotation does not exist',
       loadFailed: 'Failed to load quotation',
-      submitSuccess: 'Submitted for approval',
 
       approveSuccess: 'Approved',
 
@@ -9796,6 +9808,7 @@ export default {
         'color-cards': 'Color Cards',
         'color-prices': 'Color Prices',
         'quotation-discount-config': 'Quotation Discount Config',
+        'guide-price': 'Quotation Guide Price',
         'purchase-orders': 'Purchase Orders',
         'purchase-receipts': 'Purchase Receipts',
         'purchase-returns': 'Purchase Returns',

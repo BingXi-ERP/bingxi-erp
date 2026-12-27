@@ -911,6 +911,10 @@ export default {
     },
     orderForm: {
       basicInfo: '基本信息',
+      sourceQuotation: '来源报价',
+      sourceQuotationPlaceholder: '选择已审批报价（自动带入单价）',
+      quotationApplied: '已按审批报价带入明细与单价',
+      quotationLoadFailed: '加载已审批报价失败',
       customer: '客户',
       customerPlaceholder: '选择客户',
       customerRequired: '请选择客户',
@@ -8390,6 +8394,7 @@ export default {
       colorLoadFailed: '获取产品色号列表失败',
       productLoadFailed: '获取产品列表失败',
       priceClearedOnProductChange: '已切换产品，旧报价已清空，请重新报价',
+      guidePriceLoadFailed: '获取产品指导价失败',
     },
     termEditor: {
       termLabel: '条款 {n}',
@@ -8484,6 +8489,13 @@ export default {
       edit: '编辑',
       submitApproval: '提交审批',
       approve: '批准',
+      guidePriceVerdict: '指导价判定',
+      verdictBelow: '低于指导价·须主管审批',
+      verdictMissing: '无指导价基准·须主管审批',
+      verdictOk: '不低于指导价',
+      submitSelfApproved: '已自批生效',
+      submitToSupervisor: '已提交主管审批',
+      selfApprovalBlockedHint: '本单须由他人审批，提交人不可自批',
       reject: '拒绝',
       convertOrder: '转销售订单',
       cancel: '取消',
@@ -8529,7 +8541,6 @@ export default {
       updatedAt: '更新：',
       notExist: '报价单不存在',
       loadFailed: '加载报价单失败',
-      submitSuccess: '已提交审批',
 
       approveSuccess: '已批准',
 
@@ -9726,6 +9737,7 @@ export default {
         'color-cards': '色卡',
         'color-prices': '色卡价格',
         'quotation-discount-config': '报价折扣配置',
+        'guide-price': '报价指导价',
         'purchase-orders': '采购订单',
         'purchase-receipts': '采购入库',
         'purchase-returns': '采购退货',

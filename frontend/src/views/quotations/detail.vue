@@ -16,6 +16,12 @@
             <span class="quotation-no">{{ quotation.quotation_no }}</span>
           </span>
           <div class="actions">
+            <span
+              v-if="quotation.status === 'pending_approval' && isSubmitter"
+              class="approval-hint"
+            >
+              {{ t('quotations.detail.selfApprovalBlockedHint') }}
+            </span>
             <el-button @click="$router.back()">{{ t('quotations.detail.back') }}</el-button>
             <el-button v-if="canEdit" @click="$router.push(`/quotations/${quotation.id}/edit`)">
               {{ t('quotations.detail.edit') }}
@@ -162,6 +168,10 @@
                 </dd>
               </div>
               <div class="field">
+                <dt>{{ t('quotations.detail.guidePriceVerdict') }}</dt>
+                <dd>{{ guidePriceVerdictLabel(row) }}</dd>
+              </div>
+              <div class="field">
                 <dt>{{ t('quotations.detail.colAmount') }}</dt>
                 <dd>{{ formatAmount(row.amount) }}</dd>
               </div>
@@ -214,6 +224,9 @@
             }}</span>
             <span v-else>-</span>
           </template>
+        </el-table-column>
+        <el-table-column :label="t('quotations.detail.guidePriceVerdict')" min-width="180">
+          <template #default="{ row }">{{ guidePriceVerdictLabel(row) }}</template>
         </el-table-column>
         <el-table-column :label="t('quotations.detail.colAmount')" width="140" align="right">
           <template #default="{ row }">{{ formatAmount(row.amount) }}</template>
@@ -270,7 +283,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import { promptApprovalReason, promptRejectReason } from '@/composables/useActionPrompts';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { formatDecimalAmount } from '@/utils/money';
+import { compareDecimalStrings, formatDecimalAmount } from '@/utils/money';
 import { useUserStore } from '@/store/user';
 import { hasRoutePermission } from '@/router';
 import { PERMISSIONS } from '@/constants/permissions';
@@ -284,6 +297,7 @@ import {
   QUOTATION_STATUS_LABELS,
   QUOTATION_STATUS_TAG_TYPES,
   TERM_TYPE_LABELS,
+  type QuotationItemResponseDto,
   type QuotationResponseDto,
   type QuotationStatus,
   type TermType,
@@ -400,11 +414,26 @@ function formatAmount(value?: string | null): string {
   return formatDecimalAmount(value);
 }
 
+/** 指导价三分支判定：低于指导价或无基准须主管审批；不低于则可自批（仍受金额与折扣门约束） */
+function guidePriceVerdictLabel(row: QuotationItemResponseDto): string {
+  if (row.guide_price === null || row.guide_price === undefined) {
+    return t('quotations.detail.verdictMissing');
+  }
+  return String(row.unit_price) !== '' &&
+    compareDecimalStrings(String(row.unit_price), String(row.guide_price)) < 0
+    ? t('quotations.detail.verdictBelow')
+    : t('quotations.detail.verdictOk');
+}
+
 /** 提交审批 */
 async function handleSubmit() {
   if (!quotation.value) return;
-  await submitQuotation(quotation.value.id);
-  ElMessage.success(t('quotations.detail.submitSuccess'));
+  const res = await submitQuotation(quotation.value.id);
+  ElMessage.success(
+    res.data?.status === 'approved'
+      ? t('quotations.detail.submitSelfApproved')
+      : t('quotations.detail.submitToSupervisor')
+  );
   loadData();
 }
 
@@ -580,5 +609,11 @@ onMounted(loadData);
 
 .quot-items-mobile .field-emphasis dd {
   font-weight: 500;
+}
+
+.approval-hint {
+  color: var(--el-color-warning);
+  font-size: 14px;
+  align-self: center;
 }
 </style>

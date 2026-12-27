@@ -284,6 +284,23 @@ export function getQuotationList(
   });
 }
 
+export interface QuotationGuidePriceQuery {
+  product_id: number;
+  color_id: number;
+  currency: string;
+  customer_level?: string;
+  quotation_date: string;
+}
+
+/** 创建态预查默认指导价应价（与审批门同源；取不到为 null，绝不按 0 处理） */
+export function getQuotationGuidePrice(
+  params: QuotationGuidePriceQuery
+): Promise<ApiResponse<{ guide_price: string | null }>> {
+  return request.get<ApiResponse<{ guide_price: string | null }>>('/quotations/guide-price', {
+    params,
+  });
+}
+
 /**
  * 获取报价单详情
  * @param id 报价单 ID
@@ -315,11 +332,11 @@ export function updateQuotation(
 }
 
 /**
- * 提交审批（按金额阶梯：<10万自批 / 10-50万经理 / >50万总经理）
+ * 提交审批（按金额阶梯 + 超折扣门 + 指导价门取更严者：可自批直接 approved，否则 pending_approval）
  * @param id 报价单 ID
  */
-export function submitQuotation(id: number): Promise<ApiResponse<null>> {
-  return request.post<ApiResponse<null>>(`/quotations/${id}/submit`);
+export function submitQuotation(id: number): Promise<ApiResponse<QuotationResponseDto>> {
+  return request.post<ApiResponse<QuotationResponseDto>>(`/quotations/${id}/submit`);
 }
 
 /**
