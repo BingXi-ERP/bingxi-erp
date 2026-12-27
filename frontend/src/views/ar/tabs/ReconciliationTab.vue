@@ -237,6 +237,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
 import { formatDecimalSafe } from '@/utils/money';
 import { useI18n } from 'vue-i18n';
@@ -325,7 +326,9 @@ const fetchReconciliations = async () => {
     reconciliations.value = res.data.items;
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('arModule.reconciliation.fetchListFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('arModule.reconciliation.fetchListFailed'));
+    }
   } finally {
     reconciliationLoading.value = false;
   }
@@ -377,7 +380,9 @@ const submitReconciliation = async () => {
     fetchReconciliations();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     reconciliationSubmitLoading.value = false;
   }
@@ -396,7 +401,9 @@ const confirmReconciliation = async (row: ARReconciliation) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
