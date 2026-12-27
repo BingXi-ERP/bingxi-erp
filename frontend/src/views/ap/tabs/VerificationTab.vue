@@ -28,7 +28,9 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.verification.verificationDate') }}</dt>
-                <dd>{{ row.verification_date }}</dd>
+                <dd>
+                  {{ row.verification_date ? formatDateOnly(String(row.verification_date)) : '' }}
+                </dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.verification.verificationAmount') }}</dt>
@@ -51,7 +53,7 @@
               </div>
               <div>
                 <dt>{{ $t('common.createTime') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ row.created_at ? formatDateTime(String(row.created_at)) : '' }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -82,6 +84,7 @@
           prop="verification_date"
           :label="$t('apModule.verification.verificationDate')"
           width="120"
+          :formatter="formatDateOnlyCell"
         />
         <el-table-column
           :label="$t('apModule.verification.verificationAmount')"
@@ -111,7 +114,12 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="created_at" :label="$t('common.createTime')" width="160" />
+        <el-table-column
+          prop="created_at"
+          :label="$t('common.createTime')"
+          width="160"
+          :formatter="formatDateTimeCell"
+        />
         <el-table-column :label="$t('common.action')" width="100" fixed="right">
           <template #default="{ row }">
             <el-button size="small" link @click="showVerificationDetail(row as APVerification)">
@@ -260,6 +268,14 @@
 </template>
 
 <script setup lang="ts">
+function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateOnly(String(cellValue)) : '';
+}
+function formatDateTimeCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateTime(String(cellValue)) : '';
+}
+
+import { formatDateOnly, formatDateTime } from '@/utils';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
 import { formatDecimalSafe } from '@/utils/money';
 import { useNumberField } from '@/composables/useNumberField';

@@ -34,11 +34,11 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.startDate') }}</dt>
-                <dd>{{ row.start_date }}</dd>
+                <dd>{{ row.start_date ? formatDateOnly(String(row.start_date)) : '' }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.endDate') }}</dt>
-                <dd>{{ row.end_date }}</dd>
+                <dd>{{ row.end_date ? formatDateOnly(String(row.end_date)) : '' }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.invoiceAmount') }}</dt>
@@ -110,11 +110,13 @@
           prop="start_date"
           :label="$t('apModule.reconciliation.startDate')"
           width="120"
+          :formatter="formatDateOnlyCell"
         />
         <el-table-column
           prop="end_date"
           :label="$t('apModule.reconciliation.endDate')"
           width="120"
+          :formatter="formatDateOnlyCell"
         />
         <el-table-column
           :label="$t('apModule.reconciliation.invoiceAmount')"
@@ -256,6 +258,11 @@
 </template>
 
 <script setup lang="ts">
+function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateOnly(String(cellValue)) : '';
+}
+
+import { formatDateOnly } from '@/utils';
 import { ref, reactive, onMounted, computed } from 'vue';
 import { formatDecimalSafe } from '@/utils/money';
 import { logger } from '@/utils/logger';

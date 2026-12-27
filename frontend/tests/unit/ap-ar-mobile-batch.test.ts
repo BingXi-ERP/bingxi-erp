@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import ElementPlus, { ElDialog, ElForm, ElMessage, ElMessageBox, ElPagination } from 'element-plus';
@@ -258,7 +259,9 @@ for (const breakpoint of [320, 767, 768, 1280]) {
       expect(field(list[0], ap.verification.verificationDate, 1).text()).toBe('2026-11-16');
       expect(field(list[0], ap.verification.verificationAmount, 2).text()).toBe('1,234.50');
       expect(field(list[0], common.status, 3).text()).toBe(ap.verification.statusCompleted);
-      expect(field(list[0], common.createTime, 4).text()).toBe(verifications[0].created_at);
+      expect(field(list[0], common.createTime, 4).text()).toBe(
+        formatDateTime(verifications[0].created_at)
+      );
       expect(field(list[1], ap.verification.verificationAmount, 2).text()).toBe('0.00');
       expect(field(list[1], common.status, 3).text()).toBe(ap.verification.statusCancelled);
       expect(field(list[1], common.createTime, 4).text()).toBe('');
