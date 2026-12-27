@@ -587,6 +587,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -766,10 +767,12 @@ const fetchPendingTasks = async () => {
     pendingTasks.value = res.data?.items || [];
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('bpm.message.fetchPendingFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('bpm.message.fetchPendingFailed')
+      );
+    }
     pendingTasks.value = [];
   }
 };
@@ -780,10 +783,12 @@ const fetchProcessedTasks = async () => {
     processedTasks.value = res.data?.items || [];
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('bpm.message.fetchProcessedFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('bpm.message.fetchProcessedFailed')
+      );
+    }
     processedTasks.value = [];
   }
 };
@@ -794,10 +799,12 @@ const fetchProcessInstances = async () => {
     processInstances.value = res.data?.items || [];
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('bpm.message.fetchInstancesFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('bpm.message.fetchInstancesFailed')
+      );
+    }
     processInstances.value = [];
   }
 };
@@ -814,10 +821,12 @@ const fetchMonitorStats = async () => {
       stats.value.avgProcessingTime = d.avg_process_duration_minutes;
     }
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('bpm.message.fetchMonitorStatsFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('bpm.message.fetchMonitorStatsFailed')
+      );
+    }
   }
 };
 
@@ -872,10 +881,12 @@ const handleStartProcess = async () => {
       fetchProcessInstances();
     }
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('bpm.message.startProcessFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('bpm.message.startProcessFailed')
+      );
+    }
   } finally {
     startProcessDialog.loading = false;
   }
@@ -899,10 +910,12 @@ const handleQueryBusinessRelation = async () => {
       ElMessage.info(t('bpm.message.businessRelationNotFound'));
     }
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('bpm.message.fetchBusinessRelationFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('bpm.message.fetchBusinessRelationFailed')
+      );
+    }
     businessRelation.result = null;
   }
 };
@@ -979,7 +992,9 @@ const handleDetail = async (row: BPMTask) => {
   } catch (e) {
     if (!isDialogDismissal(e)) logger.error(String(e));
     const err = e as Error;
-    ElMessage.error(err.message || t('bpm.message.fetchDetailFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('bpm.message.fetchDetailFailed'));
+    }
   }
 };
 
@@ -1011,7 +1026,9 @@ const handleTransfer = async (row: BPMTask) => {
     // 候选人取不到时不猜接收人：清空列表并显式报错，避免退化成手填内部 ID。
     transfer.candidates = [];
     logger.error(String(e));
-    ElMessage.error(t('message.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('message.loadFailed'));
+    }
   }
 };
 
@@ -1084,7 +1101,9 @@ const handleTrace = async (row: BPMTask | BPMInstance) => {
   } catch (e) {
     if (!isDialogDismissal(e)) logger.error(String(e));
     const err = e as Error;
-    ElMessage.error(err.message || t('bpm.message.fetchApprovalChainFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('bpm.message.fetchApprovalChainFailed'));
+    }
   }
 };
 // d-3 修复：接入 cancelInstance API 真实撤回流程
@@ -1113,7 +1132,9 @@ const handleCancel = async (row: BPMInstance) => {
   } catch (e: unknown) {
     if (isDialogDismissal(e)) return;
     const err = e as Error;
-    ElMessage.error(err.message || t('bpm.message.cancelFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('bpm.message.cancelFailed'));
+    }
     logger.error(t('bpm.message.withdrawFailed'), err.message);
   }
 };
@@ -1135,7 +1156,9 @@ const handleViewProcess = async (row: BPMInstance) => {
   } catch (e) {
     if (!isDialogDismissal(e)) logger.error(String(e));
     const err = e as Error;
-    ElMessage.error(err.message || t('bpm.message.fetchProcessDetailFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('bpm.message.fetchProcessDetailFailed'));
+    }
   }
 };
 // a P1-1 修复：接入 getProcessVisualization API 展示流程图信息
@@ -1166,7 +1189,9 @@ const handleProcessImage = async (row: BPMInstance) => {
   } catch (e) {
     if (!isDialogDismissal(e)) logger.error(String(e));
     const err = e as Error;
-    ElMessage.error(err.message || t('bpm.message.fetchProcessImageFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('bpm.message.fetchProcessImageFailed'));
+    }
   }
 };
 
