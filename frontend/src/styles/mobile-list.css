@@ -75,6 +75,14 @@
     align-items: flex-start;
   }
 
+  /* 标题独占一行，避免窄屏下被右侧操作按钮挤成单字竖排（仪表盘/客户管理等页） */
+  .main-content .page-header .page-title,
+  .main-content .dashboard-header .dashboard-title {
+    flex: 1 0 100%;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
   /* 症状三，弹窗与抽屉错位或超屏：弹窗体限高可滚，抽屉宽度不超过视口 */
   .el-dialog__body {
     max-height: 68vh;
