@@ -14,7 +14,7 @@
 mod test_common;
 
 use bingxi_backend::decs;
-use bingxi_backend::models::product_color_price;
+use bingxi_backend::models::{product, product_color, product_color_price};
 use bingxi_backend::services::quotation_guide_price_service::QuotationGuidePriceService;
 use bingxi_backend::services::test_common::setup_test_db;
 use chrono::{NaiveDate, Utc};
@@ -33,23 +33,58 @@ fn now() -> chrono::DateTime<Utc> {
     Utc::now()
 }
 
-/// 播种色价行：候选过滤口径与 `find_candidate_rows` 逐列对齐
+/// 播种色价行：先按唯一后缀插入真实产品与色号（`product_color_prices` 的
+/// product_id/color_id 外键指向这两表），再播种色价行，候选过滤口径与
+/// `find_candidate_rows` 逐列对齐。
 struct ColorPriceSeed {
     id: i64,
-    product_id: i32,
-    color_id: i32,
     base_price: rust_decimal::Decimal,
     currency: &'static str,
     customer_level: Option<&'static str>,
     flag: i32,
 }
 
-async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
+async fn seed_color_prices(db: &Arc<DatabaseConnection>) -> (i32, i32) {
+    let suffix = {
+        // 每个用例独立 setup_test_db 清表，后缀用固定标记即可，不依赖时间戳
+        "GPP"
+    };
+    let ts = now();
+    let product_id = product::ActiveModel {
+        name: Set(format!("指导价预查测试面料-{suffix}")),
+        code: Set(format!("GP-PREVIEW-{suffix}")),
+        unit: Set("米".to_string()),
+        status: Set("active".to_string()),
+        is_deleted: Set(false),
+        product_type: Set("fabric".to_string()),
+        created_at: Set(ts),
+        updated_at: Set(ts),
+        ..Default::default()
+    }
+    .insert(db.as_ref())
+    .await
+    .expect("种子产品插入失败")
+    .id;
+
+    let color_id = product_color::ActiveModel {
+        product_id: Set(product_id),
+        color_no: Set(format!("GP-PREVIEW-COLOR-{suffix}")),
+        color_name: Set("预查测试色".to_string()),
+        color_type: Set("常规色".to_string()),
+        extra_cost: Set(decs!(0)),
+        is_active: Set(true),
+        created_at: Set(ts),
+        updated_at: Set(ts),
+        ..Default::default()
+    }
+    .insert(db.as_ref())
+    .await
+    .expect("种子色号插入失败")
+    .id;
+
     let rows: Vec<ColorPriceSeed> = vec![
         ColorPriceSeed {
             id: PRICE_A,
-            product_id: 8001,
-            color_id: 8101,
             base_price: decs!(100),
             currency: "CNY",
             customer_level: None,
@@ -57,8 +92,6 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
         },
         ColorPriceSeed {
             id: PRICE_B,
-            product_id: 8001,
-            color_id: 8101,
             base_price: decs!(100),
             currency: "CNY",
             customer_level: Some("VIP"),
@@ -66,8 +99,6 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
         },
         ColorPriceSeed {
             id: PRICE_C,
-            product_id: 8001,
-            color_id: 8101,
             base_price: decs!(100),
             currency: "CNY",
             customer_level: None,
@@ -75,8 +106,6 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
         },
         ColorPriceSeed {
             id: PRICE_D,
-            product_id: 8001,
-            color_id: 8101,
             base_price: decs!(100),
             currency: "CNY",
             customer_level: None,
@@ -84,8 +113,6 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
         },
         ColorPriceSeed {
             id: PRICE_E,
-            product_id: 8001,
-            color_id: 8101,
             base_price: decs!(100),
             currency: "CNY",
             customer_level: None,
@@ -93,8 +120,6 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
         },
         ColorPriceSeed {
             id: PRICE_F,
-            product_id: 8001,
-            color_id: 8101,
             base_price: decs!(100),
             currency: "CNY",
             customer_level: None,
@@ -102,8 +127,6 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
         },
         ColorPriceSeed {
             id: PRICE_G,
-            product_id: 8001,
-            color_id: 8101,
             base_price: decs!(100),
             currency: "USD",
             customer_level: None,
@@ -112,16 +135,14 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
     ];
     for row in rows {
         let id = row.id;
-        let product_id = row.product_id;
-        let color_id = row.color_id;
         let base_price = row.base_price;
         let currency = row.currency;
         let customer_level = row.customer_level;
         let flag = row.flag;
         let mut active = product_color_price::ActiveModel {
             id: Set(id),
-            product_id: Set(product_id as i64),
-            color_id: Set(color_id as i64),
+            product_id: Set(product_id),
+            color_id: Set(color_id),
             currency: Set(currency.to_string()),
             base_price: Set(base_price),
             effective_from: Set(NaiveDate::from_ymd_opt(2026, 1, 1).unwrap()),
@@ -129,16 +150,16 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
             customer_level: Set(customer_level.map(|l| l.to_string())),
             min_quantity: Set(Some(decs!(1))),
             notes: Set(None),
-            created_at: Set(now()),
-            updated_at: Set(now()),
+            created_at: Set(ts),
+            updated_at: Set(ts),
             max_quantity: Set(Some(decs!(1000))),
             customer_id: Set(if flag == 5 { Some(9001) } else { None }),
             season: Set(None),
             is_active: Set(flag != 3),
             priority: Set(0),
-            created_by: Set(Some(8101)),
+            created_by: Set(Some(8102)),
             approved_by: Set(Some(8102)),
-            approved_at: Set(Some(now())),
+            approved_at: Set(Some(ts)),
             approval_status: Set(if flag == 2 {
                 "PENDING".to_string()
             } else {
@@ -153,6 +174,7 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
             .await
             .unwrap_or_else(|e| panic!("种子色价 {id} 插入失败: {e}"));
     }
+    (product_id, color_id)
 }
 
 /// test_guide_preview_prefers_customer_level_row
@@ -160,12 +182,18 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
 #[tokio::test]
 async fn test_guide_preview_prefers_customer_level_row() {
     let db = Arc::new(setup_test_db().await);
-    seed_color_prices(&db).await;
+    let (product_id, color_id) = seed_color_prices(&db).await;
     let date = NaiveDate::from_ymd_opt(2026, 7, 1).unwrap();
-    let guide =
-        QuotationGuidePriceService::resolve_for_item(&*db, 8001, 8101, "CNY", Some("VIP"), date)
-            .await
-            .unwrap();
+    let guide = QuotationGuidePriceService::resolve_for_item(
+        &*db,
+        product_id,
+        color_id,
+        "CNY",
+        Some("VIP"),
+        date,
+    )
+    .await
+    .unwrap();
     assert_eq!(guide, Some(decs!(95)), "VIP 行 100 元应打 95 折为 95");
 }
 
@@ -174,12 +202,18 @@ async fn test_guide_preview_prefers_customer_level_row() {
 #[tokio::test]
 async fn test_guide_preview_generic_row_when_no_vip_level() {
     let db = Arc::new(setup_test_db().await);
-    seed_color_prices(&db).await;
+    let (product_id, color_id) = seed_color_prices(&db).await;
     let date = NaiveDate::from_ymd_opt(2026, 7, 1).unwrap();
-    let guide =
-        QuotationGuidePriceService::resolve_for_item(&*db, 8001, 8101, "CNY", Some("A"), date)
-            .await
-            .unwrap();
+    let guide = QuotationGuidePriceService::resolve_for_item(
+        &*db,
+        product_id,
+        color_id,
+        "CNY",
+        Some("A"),
+        date,
+    )
+    .await
+    .unwrap();
     assert_eq!(guide, Some(decs!(100)), "A 级客户取通用行无折扣");
 }
 
@@ -188,9 +222,9 @@ async fn test_guide_preview_generic_row_when_no_vip_level() {
 #[tokio::test]
 async fn test_guide_preview_none_when_no_candidates() {
     let db = Arc::new(setup_test_db().await);
-    seed_color_prices(&db).await;
+    let (product_id, color_id) = seed_color_prices(&db).await;
     let date = NaiveDate::from_ymd_opt(2026, 7, 1).unwrap();
-    let got = QuotationGuidePriceService::resolve_for_item(&*db, 8003, 8103, "CNY", None, date)
+    let got = QuotationGuidePriceService::resolve_for_item(&*db, 999999, 999999, "CNY", None, date)
         .await
         .unwrap();
     assert_eq!(got, None, "无候选色价行时不得伪造 0 指导价");
@@ -201,10 +235,10 @@ async fn test_guide_preview_none_when_no_candidates() {
 #[tokio::test]
 async fn test_guide_preview_filters_by_currency_and_effective_period() {
     let db = Arc::new(setup_test_db().await);
-    seed_color_prices(&db).await;
+    let (product_id, color_id) = seed_color_prices(&db).await;
     let date = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
     let guide_usd =
-        QuotationGuidePriceService::resolve_for_item(&*db, 8001, 8101, "USD", None, date)
+        QuotationGuidePriceService::resolve_for_item(&*db, product_id, color_id, "USD", None, date)
             .await
             .unwrap();
     assert_eq!(
@@ -213,10 +247,40 @@ async fn test_guide_preview_filters_by_currency_and_effective_period() {
         "USD 查询应命中 USD 行，而非 CNY 行"
     );
     // 过期行：2026-06-30 到期，2026-12-01 查询不得入选
+    let expired_product_id = product::ActiveModel {
+        name: Set("过期色价测试面料".to_string()),
+        code: Set("GP-EXPIRED".to_string()),
+        unit: Set("米".to_string()),
+        status: Set("active".to_string()),
+        is_deleted: Set(false),
+        product_type: Set("fabric".to_string()),
+        created_at: Set(now()),
+        updated_at: Set(now()),
+        ..Default::default()
+    }
+    .insert(db.as_ref())
+    .await
+    .expect("过期组合产品插入失败")
+    .id;
+    let expired_color_id = product_color::ActiveModel {
+        product_id: Set(expired_product_id),
+        color_no: Set("GP-EXPIRED-COLOR".to_string()),
+        color_name: Set("过期测试色".to_string()),
+        color_type: Set("常规色".to_string()),
+        extra_cost: Set(decs!(0)),
+        is_active: Set(true),
+        created_at: Set(now()),
+        updated_at: Set(now()),
+        ..Default::default()
+    }
+    .insert(db.as_ref())
+    .await
+    .expect("过期组合色号插入失败")
+    .id;
     let expired = product_color_price::ActiveModel {
         id: Set(72002),
-        product_id: Set(8004),
-        color_id: Set(8104),
+        product_id: Set(expired_product_id),
+        color_id: Set(expired_color_id),
         currency: Set("CNY".to_string()),
         base_price: Set(decs!(200)),
         effective_from: Set(NaiveDate::from_ymd_opt(2025, 1, 1).unwrap()),
@@ -237,8 +301,15 @@ async fn test_guide_preview_filters_by_currency_and_effective_period() {
         approval_status: Set("APPROVED".to_string()),
     };
     expired.insert(db.as_ref()).await.unwrap();
-    let got = QuotationGuidePriceService::resolve_for_item(&*db, 8004, 8104, "CNY", None, date)
-        .await
-        .unwrap();
+    let got = QuotationGuidePriceService::resolve_for_item(
+        &*db,
+        expired_product_id,
+        expired_color_id,
+        "CNY",
+        None,
+        date,
+    )
+    .await
+    .unwrap();
     assert_eq!(got, None, "有效期外行不得入选指导价基准");
 }
