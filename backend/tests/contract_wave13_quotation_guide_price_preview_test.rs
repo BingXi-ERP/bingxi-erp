@@ -67,7 +67,7 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
             created_at: Set(now()),
             updated_at: Set(now()),
             max_quantity: Set(Some(decs!(1000))),
-            customer_id: Set(if flag == 5 { Some(9001i64) } else { None }),
+            customer_id: Set(if flag == 5 { Some(9001) } else { None }),
             season: Set(None),
             is_active: Set(flag != 3),
             priority: Set(0),
