@@ -455,6 +455,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -518,8 +519,10 @@ async function loadItems() {
   try {
     const data = await listTestItems(itemBasis.value || undefined);
     items.value = data.items;
-  } catch {
-    msg.error('legacyNotice32');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice32');
+    }
   } finally {
     itemsLoading.value = false;
   }
@@ -530,8 +533,10 @@ async function loadLimits() {
   try {
     const data = await listLimitRules({ safety_category: limitCategory.value || undefined });
     limits.value = data.rules;
-  } catch {
-    msg.error('legacyNotice38');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice38');
+    }
   } finally {
     limitsLoading.value = false;
   }
@@ -542,8 +547,10 @@ async function loadRequirements() {
   try {
     const data = await listExportRequirements(reqMarket.value || undefined);
     requirements.value = data.requirements;
-  } catch {
-    msg.error('legacyNotice22');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice22');
+    }
   } finally {
     reqLoading.value = false;
   }
@@ -619,7 +626,9 @@ async function saveItem() {
     itemDialogVisible.value = false;
     await loadItems();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '保存失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '保存失败'));
+    }
   }
 }
 
@@ -634,7 +643,7 @@ async function removeItem(row: TextileTestItem) {
     msg.success('legacyNotice55');
     await loadItems();
   } catch (e: unknown) {
-    if (e !== 'cancel') ElMessage.error(extractError(e, '删除失败'));
+    if (e !== 'cancel' && !isGlobalErrorShown(e)) ElMessage.error(extractError(e, '删除失败'));
   }
 }
 
@@ -728,7 +737,9 @@ async function saveLimit() {
     limitDialogVisible.value = false;
     await loadLimits();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '保存失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '保存失败'));
+    }
   }
 }
 
@@ -743,7 +754,7 @@ async function removeLimit(row: TextileLimitRule) {
     msg.success('legacyNotice55');
     await loadLimits();
   } catch (e: unknown) {
-    if (e !== 'cancel') ElMessage.error(extractError(e, '删除失败'));
+    if (e !== 'cancel' && !isGlobalErrorShown(e)) ElMessage.error(extractError(e, '删除失败'));
   }
 }
 
@@ -813,7 +824,9 @@ async function saveReq() {
     reqDialogVisible.value = false;
     await loadRequirements();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '保存失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '保存失败'));
+    }
   }
 }
 
@@ -826,7 +839,7 @@ async function removeReq(row: TextileExportRequirement) {
     msg.success('legacyNotice55');
     await loadRequirements();
   } catch (e: unknown) {
-    if (e !== 'cancel') ElMessage.error(extractError(e, '删除失败'));
+    if (e !== 'cancel' && !isGlobalErrorShown(e)) ElMessage.error(extractError(e, '删除失败'));
   }
 }
 
