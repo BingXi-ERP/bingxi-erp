@@ -420,6 +420,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, ref, watch } from 'vue';
 import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';
@@ -552,8 +553,10 @@ const loadSalesFunnel = async () => {
       end_date: funnelDateRange.value?.[1],
     });
     funnelReport.value = res.data ?? null;
-  } catch {
-    msg.error('legacyNotice37');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice37');
+    }
   } finally {
     funnelLoading.value = false;
   }
@@ -568,8 +571,10 @@ const loadWeightedForecast = async () => {
   try {
     const res = await getWeightedForecast();
     forecast.value = res.data ?? null;
-  } catch {
-    msg.error('legacyNotice23');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice23');
+    }
   } finally {
     forecastLoading.value = false;
   }
@@ -594,8 +599,10 @@ const handleDetectDuplicates = async () => {
       company_name: dupCompany.value || undefined,
     });
     dupGroups.value = unwrapList<DuplicateLeadGroup>(res.data);
-  } catch {
-    msg.error('legacyNotice137');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice137');
+    }
   } finally {
     dupLoading.value = false;
   }
@@ -641,8 +648,10 @@ const submitMerge = async () => {
     );
     mergeVisible.value = false;
     await handleDetectDuplicates();
-  } catch {
-    msg.error('legacyNotice45');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice45');
+    }
   } finally {
     mergeLoading.value = false;
   }
@@ -660,8 +669,10 @@ const loadLeadFunnelReport = async () => {
       end_date: reportDateRange.value?.[1],
     });
     leadFunnelReport.value = res.data ?? null;
-  } catch {
-    msg.error('legacyNotice33');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice33');
+    }
   } finally {
     reportLoading.value = false;
   }
@@ -689,22 +700,28 @@ const loadCustomerValue = async () => {
       .then(res => {
         clv.value = res.data ?? null;
       })
-      .catch(() => {
-        msg.error('legacyNotice30');
+      .catch(error => {
+        if (!isGlobalErrorShown(error)) {
+          msg.error('legacyNotice30');
+        }
       }),
     getCustomerAddressList(customerId)
       .then(res => {
         addresses.value = unwrapList<CustomerAddress>(res.data);
       })
-      .catch(() => {
-        msg.error('legacyNotice27');
+      .catch(error => {
+        if (!isGlobalErrorShown(error)) {
+          msg.error('legacyNotice27');
+        }
       }),
     getCustomerAuditLogs(customerId, { operation: auditOperation.value || undefined })
       .then(res => {
         auditLogs.value = unwrapList<CustomerAuditLog>(res.data);
       })
-      .catch(() => {
-        msg.error('legacyNotice29');
+      .catch(error => {
+        if (!isGlobalErrorShown(error)) {
+          msg.error('legacyNotice29');
+        }
       }),
   ];
   await Promise.all(tasks);
@@ -728,8 +745,10 @@ const handleCalculateClv = async () => {
     const res = await calculateCustomerClv(customerId);
     clv.value = res.data ?? null;
     msg.success('legacyNotice2');
-  } catch {
-    msg.error('legacyNotice3');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice3');
+    }
   } finally {
     clvCalculating.value = false;
   }
@@ -752,8 +771,10 @@ const handleCreditQuery = async () => {
     // 后端无评级行时以 AppError::not_found 返回（customer_credit_handler.rs），
     // 2xx 的 data 恒是实体本体，不存在 null 分支，故不写 `?? null` 兜底
     creditInfo.value = res.data;
-  } catch {
-    msg.error('legacyNotice78');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice78');
+    }
   } finally {
     creditLoading.value = false;
   }
@@ -886,8 +907,10 @@ const handleSaveAddress = async () => {
     addressDialogVisible.value = false;
     const res = await getCustomerAddressList(customerId);
     addresses.value = unwrapList<CustomerAddress>(res.data);
-  } catch {
-    msg.error('legacyNotice7');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice7');
+    }
   } finally {
     addressSaving.value = false;
   }
@@ -907,8 +930,10 @@ const handleDeleteAddress = async (row: CustomerAddress) => {
     msg.success('legacyNotice46');
     const res = await getCustomerAddressList(customerId);
     addresses.value = unwrapList<CustomerAddress>(res.data);
-  } catch {
-    msg.error('legacyNotice15');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice15');
+    }
   }
 };
 
@@ -946,8 +971,10 @@ const handleSaveAuditLog = async () => {
     auditDialogVisible.value = false;
     const res = await getCustomerAuditLogs(customerId);
     auditLogs.value = unwrapList<CustomerAuditLog>(res.data);
-  } catch {
-    msg.error('legacyNotice83');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice83');
+    }
   } finally {
     auditSaving.value = false;
   }
@@ -968,7 +995,9 @@ const handleRfmScore = async () => {
     rfmRow.value = res.data ?? null;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || '加载 RFM 评分失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || '加载 RFM 评分失败');
+    }
   } finally {
     rfmLoading.value = false;
   }
@@ -991,7 +1020,9 @@ const loadAssignmentHistory = async () => {
     assignmentHistory.value = res.data.items;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || '加载分配历史失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || '加载分配历史失败');
+    }
   } finally {
     assignmentLoading.value = false;
   }
