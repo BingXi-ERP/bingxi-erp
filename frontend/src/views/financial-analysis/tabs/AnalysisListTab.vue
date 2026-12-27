@@ -349,6 +349,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import StatusTag from '@/components/StatusTag.vue';
@@ -437,7 +438,9 @@ const fetchReports = async () => {
   } catch (e) {
     const err = e as Error;
     logAuxLoadFailure(t('financialAnalysis.analysisListTab.logFetchFailed'), err);
-    ElMessage.error(err.message || t('financialAnalysis.analysisListTab.messageFetchFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('financialAnalysis.analysisListTab.messageFetchFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -486,7 +489,11 @@ const handleSubmit = async () => {
       fetchReports();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('financialAnalysis.analysisListTab.messageOperationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          err.message || t('financialAnalysis.analysisListTab.messageOperationFailed')
+        );
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -501,7 +508,9 @@ const executeReport = async (row: FinancialReport) => {
     fetchReports();
   } catch (e) {
     const err = e as Error;
-    ElMessage.error(err.message || t('financialAnalysis.analysisListTab.messageExecuteFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('financialAnalysis.analysisListTab.messageExecuteFailed'));
+    }
   }
 };
 
@@ -526,9 +535,11 @@ const handleParamExec = async () => {
     paramExecVisible.value = false;
     fetchReports();
   } catch (e) {
-    ElMessage.error(
-      (e as Error).message || t('financialAnalysis.analysisListTab.messageExecuteFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e as Error).message || t('financialAnalysis.analysisListTab.messageExecuteFailed')
+      );
+    }
   } finally {
     paramExecSaving.value = false;
   }
@@ -560,7 +571,9 @@ const handleSaveIndicator = async () => {
     ElMessage.success(t('common.success'));
     indicatorVisible.value = false;
   } catch (e) {
-    ElMessage.error((e as Error).message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('common.failed'));
+    }
   } finally {
     indicatorSaving.value = false;
   }
@@ -591,7 +604,9 @@ const handleTrendQuery = async () => {
     trendRows.value = trends as unknown as Array<Record<string, unknown>>;
     trendCols.value = trendRows.value.length ? Object.keys(trendRows.value[0]).slice(0, 8) : [];
   } catch (e) {
-    ElMessage.error((e as Error).message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('common.failed'));
+    }
   } finally {
     trendLoading.value = false;
   }
@@ -630,9 +645,11 @@ const viewReport = async (row: FinancialReport) => {
       );
     }
   } catch (err) {
-    ElMessage.error(
-      (err as Error).message || t('financialAnalysis.analysisListTab.messageFetchFailed')
-    );
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err as Error).message || t('financialAnalysis.analysisListTab.messageFetchFailed')
+      );
+    }
   }
 };
 
@@ -650,7 +667,9 @@ const deleteReport = async (row: FinancialReport) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('financialAnalysis.analysisListTab.messageDeleteFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('financialAnalysis.analysisListTab.messageDeleteFailed'));
+      }
     }
   }
 };
