@@ -34,25 +34,90 @@ fn now() -> chrono::DateTime<Utc> {
 }
 
 /// 播种色价行：候选过滤口径与 `find_candidate_rows` 逐列对齐
+struct ColorPriceSeed {
+    id: i64,
+    product_id: i32,
+    color_id: i32,
+    base_price: rust_decimal::Decimal,
+    currency: &'static str,
+    customer_level: Option<&'static str>,
+    flag: i32,
+}
+
 async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
-    let rows: Vec<(
-        i64,
-        i32,
-        i32,
-        rust_decimal::Decimal,
-        &str,
-        Option<&str>,
-        i32,
-    )> = vec![
-        (PRICE_A, 8001, 8101, decs!(100), "CNY", None, 0),
-        (PRICE_B, 8001, 8101, decs!(100), "CNY", Some("VIP"), 1),
-        (PRICE_C, 8001, 8101, decs!(100), "CNY", None, 2),
-        (PRICE_D, 8001, 8101, decs!(100), "CNY", None, 3),
-        (PRICE_E, 8001, 8101, decs!(100), "CNY", None, 4),
-        (PRICE_F, 8001, 8101, decs!(100), "CNY", None, 5),
-        (PRICE_G, 8001, 8101, decs!(100), "USD", None, 6),
+    let rows: Vec<ColorPriceSeed> = vec![
+        ColorPriceSeed {
+            id: PRICE_A,
+            product_id: 8001,
+            color_id: 8101,
+            base_price: decs!(100),
+            currency: "CNY",
+            customer_level: None,
+            flag: 0,
+        },
+        ColorPriceSeed {
+            id: PRICE_B,
+            product_id: 8001,
+            color_id: 8101,
+            base_price: decs!(100),
+            currency: "CNY",
+            customer_level: Some("VIP"),
+            flag: 1,
+        },
+        ColorPriceSeed {
+            id: PRICE_C,
+            product_id: 8001,
+            color_id: 8101,
+            base_price: decs!(100),
+            currency: "CNY",
+            customer_level: None,
+            flag: 2,
+        },
+        ColorPriceSeed {
+            id: PRICE_D,
+            product_id: 8001,
+            color_id: 8101,
+            base_price: decs!(100),
+            currency: "CNY",
+            customer_level: None,
+            flag: 3,
+        },
+        ColorPriceSeed {
+            id: PRICE_E,
+            product_id: 8001,
+            color_id: 8101,
+            base_price: decs!(100),
+            currency: "CNY",
+            customer_level: None,
+            flag: 4,
+        },
+        ColorPriceSeed {
+            id: PRICE_F,
+            product_id: 8001,
+            color_id: 8101,
+            base_price: decs!(100),
+            currency: "CNY",
+            customer_level: None,
+            flag: 5,
+        },
+        ColorPriceSeed {
+            id: PRICE_G,
+            product_id: 8001,
+            color_id: 8101,
+            base_price: decs!(100),
+            currency: "USD",
+            customer_level: None,
+            flag: 6,
+        },
     ];
-    for (id, product_id, color_id, base_price, currency, customer_level, flag) in rows {
+    for row in rows {
+        let id = row.id;
+        let product_id = row.product_id;
+        let color_id = row.color_id;
+        let base_price = row.base_price;
+        let currency = row.currency;
+        let customer_level = row.customer_level;
+        let flag = row.flag;
         let mut active = product_color_price::ActiveModel {
             id: Set(id),
             product_id: Set(product_id as i64),
