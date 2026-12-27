@@ -331,6 +331,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import NumericInput from '@/components/NumericInput.vue';
 import { ref, reactive, computed } from 'vue';
@@ -386,7 +387,9 @@ const {
       err instanceof Error
         ? err.message || t('cost.collectionList.message.loadListFailed')
         : t('cost.collectionList.message.loadListFailed');
-    ElMessage.error(msg);
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(msg);
+    }
   },
 });
 
@@ -570,7 +573,9 @@ const handleSubmit = async () => {
       fetchCollections();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('cost.collectionList.message.operationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('cost.collectionList.message.operationFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -593,7 +598,9 @@ const handleDelete = async (row: CostCollection) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('cost.collectionList.message.deleteFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('cost.collectionList.message.deleteFailed'));
+      }
     }
   }
 };
@@ -615,7 +622,9 @@ const auditCollection = async (row: CostCollection, approved: boolean) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('cost.collectionList.message.operationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('cost.collectionList.message.operationFailed'));
+      }
     }
   }
 };
