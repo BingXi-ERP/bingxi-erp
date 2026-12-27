@@ -41,7 +41,7 @@
             </div>
             <div class="field">
               <dt>{{ t('systemUpdate.backupTab.columnCreatedAt') }}</dt>
-              <dd>{{ row.created_at }}</dd>
+              <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
             </div>
           </dl>
           <div class="card-actions">
@@ -170,6 +170,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';

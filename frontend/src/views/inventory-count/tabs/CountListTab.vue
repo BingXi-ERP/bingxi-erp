@@ -116,7 +116,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('inventoryCount.listTab.colCountDate') }}</dt>
-                <dd>{{ row.count_date }}</dd>
+                <dd>{{ formatDateOnly(String(row.count_date ?? '')) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('inventoryCount.listTab.colWarehouse') }}</dt>
@@ -136,7 +136,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('inventoryCount.listTab.colCreatedAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('inventoryCount.listTab.colCompletedAt') }}</dt>
@@ -315,6 +315,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly, formatDateTime } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
