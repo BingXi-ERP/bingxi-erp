@@ -117,7 +117,6 @@ pub async fn create_adjustment(
             .quantity
             .parse::<Decimal>()
             .map_err(|e| AppError::validation_displayable(format!("数量格式错误：{}", e)))?;
-
         items.push(AdjustmentItemRequest {
             stock_id: item.stock_id,
             quantity,
