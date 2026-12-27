@@ -74,6 +74,8 @@ export interface Opportunity {
    * 后端 Decimal 序列化为 JSON 字符串；null = 库中无值；
    * 字段级数据权限（仅非本人行）下该键会被**整键移除**，消费方须用 `'estimated_amount' in row` 区分"不外显"与"无值"。 */
   estimated_amount?: string | number | null;
+  /** 商机币种：crm_opportunity.currency 真实列 Option<String>，有值即按币种管理展示符号与单位名称 */
+  currency?: string;
   expected_close_date: string;
   description: string;
   created_by: number;
