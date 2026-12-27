@@ -16,6 +16,7 @@
 
 use std::collections::HashMap;
 
+use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, Condition, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder};
 
@@ -170,7 +171,13 @@ impl QuotationGuidePriceService {
         color_id: i64,
         discount_rate: Decimal,
     ) -> Result<Option<Decimal>, AppError> {
-        let rows = Self::find_candidate_rows(conn, quotation, &[(product_id, color_id)]).await?;
+        let rows = Self::find_candidate_rows(
+            conn,
+            &quotation.currency,
+            quotation.quotation_date,
+            &[(product_id, color_id)],
+        )
+        .await?;
 
         Ok(Self::select_guide_price(
             &rows,
@@ -179,10 +186,11 @@ impl QuotationGuidePriceService {
         ))
     }
 
-    /// 查询一批 (产品, 色号) 对的候选色价行（单次查询，供单行与批量共用同一过滤口径）。
+    /// 按报价日期与币种查询一批 (产品, 色号) 对的候选色价行（单次查询，供单行与批量共用同一过滤口径）。
     async fn find_candidate_rows<C: ConnectionTrait>(
         conn: &C,
-        quotation: &sales_quotation::Model,
+        currency: &str,
+        quotation_date: NaiveDate,
         pairs: &[(i64, i64)],
     ) -> Result<Vec<product_color_price::Model>, AppError> {
         let product_ids: Vec<i64> = pairs.iter().map(|(p, _)| *p).collect();
@@ -190,15 +198,15 @@ impl QuotationGuidePriceService {
         Ok(product_color_price::Entity::find()
             .filter(product_color_price::Column::ProductId.is_in(product_ids))
             .filter(product_color_price::Column::ColorId.is_in(color_ids))
-            .filter(product_color_price::Column::Currency.eq(&quotation.currency))
+            .filter(product_color_price::Column::Currency.eq(currency))
             .filter(product_color_price::Column::IsActive.eq(true))
             .filter(product_color_price::Column::ApprovalStatus.eq(price_approval_status::APPROVED))
             .filter(product_color_price::Column::CustomerId.is_null())
-            .filter(product_color_price::Column::EffectiveFrom.lte(quotation.quotation_date))
+            .filter(product_color_price::Column::EffectiveFrom.lte(quotation_date))
             .filter(
                 Condition::any()
                     .add(product_color_price::Column::EffectiveTo.is_null())
-                    .add(product_color_price::Column::EffectiveTo.gte(quotation.quotation_date)),
+                    .add(product_color_price::Column::EffectiveTo.gte(quotation_date)),
             )
             .all(conn)
             .await?)
@@ -261,7 +269,9 @@ impl QuotationGuidePriceService {
             return Ok(result);
         }
 
-        let rows = Self::find_candidate_rows(conn, quotation, &pairs).await?;
+        let rows =
+            Self::find_candidate_rows(conn, &quotation.currency, quotation.quotation_date, &pairs)
+                .await?;
         // 候选行按 (产品, 色号) 分组，供同对多行复用
         let mut rows_by_pair: HashMap<(i64, i64), Vec<product_color_price::Model>> = HashMap::new();
         for row in rows {
@@ -291,6 +301,27 @@ impl QuotationGuidePriceService {
         }
 
         Ok(result)
+    }
+
+    /// 创建态按单 (产品, 色号) 预查指导价应价（与审批门同一选行与折扣规则）。
+    /// 供报价明细编辑器选中产品/色号时实时展示；取不到返回 None（前端显示「-」，绝不造 0）。
+    pub async fn resolve_for_item<C: ConnectionTrait>(
+        conn: &C,
+        product_id: i64,
+        color_id: i64,
+        currency: &str,
+        customer_level: Option<&str>,
+        quotation_date: NaiveDate,
+    ) -> Result<Option<Decimal>, AppError> {
+        let rows =
+            Self::find_candidate_rows(conn, currency, quotation_date, &[(product_id, color_id)])
+                .await?;
+        let discount_rate = Self::customer_level_discount_rate(customer_level);
+        Ok(Self::select_guide_price(
+            &rows,
+            customer_level,
+            discount_rate,
+        ))
     }
 
     /// 客户等级折扣率：仅 VIP 有折扣，其余等级无折扣（与定价服务同口径）。

@@ -153,6 +153,8 @@
             v-model="form.items"
             :currency="form.currency"
             :tax-rate="form.tax_rate"
+            :customer-level="form.customer_level"
+            :quotation-date="form.quotation_date"
           />
         </el-form-item>
 

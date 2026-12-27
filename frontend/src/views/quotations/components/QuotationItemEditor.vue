@@ -77,6 +77,7 @@
             :placeholder="t('quotations.itemEditor.noColor')"
             style="width: 100%"
             :disabled="!row.product_id"
+            @change="(v: number | undefined) => handleColorChange(row, v)"
           >
             <el-option
               v-for="c in row._colors || []"
@@ -187,6 +188,7 @@ import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
 import { getProductColorList, getProductById, getProductList } from '@/api/product';
+import { getQuotationGuidePrice } from '@/api/quotation';
 import type { Product } from '@/api/product';
 import type { QuotationItemEditForm } from '@/api/quotation';
 import { formatDecimalAmount } from '@/utils/money';
@@ -212,6 +214,9 @@ const props = defineProps<{
   currency: string;
   /** 单据税率（百分数口径，13 表示 13%），未填写时不换算含税单价，组件不持有档位 */
   taxRate?: number;
+  /** 客户等级与报价日期参与默认指导价应价（VIP 95 折 / 色价生效期） */
+  customerLevel?: string;
+  quotationDate?: string;
 }>();
 const emit = defineEmits<{
   (e: 'update:modelValue', value: QuotationItemRow[]): void;
@@ -389,12 +394,48 @@ async function syncRowProduct(
   await ensureRowColors(row, productId);
 }
 
+/** 指导价预查序号：快速切换产品/色号时只允许最新一次结果写回该行 */
+const guidePriceSeq = new WeakMap<QuotationItemRow, number>();
+
+/** 按单据币种/客户等级/报价日期与行产品色号预查默认指导价应价（仅展示，不落提交体） */
+async function refreshGuidePrice(row: QuotationItemRow) {
+  const seq = (guidePriceSeq.get(row) ?? 0) + 1;
+  guidePriceSeq.set(row, seq);
+  if (!row.product_id || !row.color_id || !props.quotationDate) {
+    row.guide_price = null;
+    return;
+  }
+  try {
+    const res = await getQuotationGuidePrice({
+      product_id: row.product_id,
+      color_id: row.color_id,
+      currency: props.currency,
+      ...(props.customerLevel ? { customer_level: props.customerLevel } : {}),
+      quotation_date: props.quotationDate,
+    });
+    if (guidePriceSeq.get(row) !== seq) return;
+    row.guide_price = res.data?.guide_price ?? null;
+  } catch (error) {
+    if (guidePriceSeq.get(row) !== seq) return;
+    logAuxLoadFailure(t('quotations.itemEditor.guidePriceLoadFailed'), error);
+    row.guide_price = null;
+  }
+  emit('update:modelValue', [...props.modelValue]);
+}
+
+/** 色号变化时重查该行指导价；清空色号则无指导价基准 */
+function handleColorChange(row: QuotationItemRow, colorId: number | undefined) {
+  row.color_id = colorId;
+  void refreshGuidePrice(row);
+}
+
 /** 产品变化时带出主档资料：先重置行上全部带出值，再按新产品回填；清空产品则全部置空 */
 async function handleProductChange(row: QuotationItemRow, productId: number | undefined) {
   const previousProductId = currentProductId.get(row);
   const hadPrice = (row.unit_price ?? 0) > 0 || (row.unit_price_with_tax ?? 0) > 0;
   // 重置色号与本地色号列表，同时清掉单位与规格快照，杜绝残留上一个产品的数据
   row.color_id = undefined;
+  row.guide_price = null;
   row._colors = [];
   row.unit = '';
   row.specification = '';
@@ -404,12 +445,13 @@ async function handleProductChange(row: QuotationItemRow, productId: number | un
     row._priceSource = undefined;
     ElMessage.warning(t('quotations.itemEditor.priceClearedOnProductChange'));
   }
+  await Promise.all([
+    ...(productId ? [syncRowProduct(row, productId, true)] : []),
+    refreshGuidePrice(row),
+  ]);
   if (!productId) {
     currentProductId.delete(row);
-    emit('update:modelValue', [...props.modelValue]);
-    return;
   }
-  await syncRowProduct(row, productId, true);
   // 强制响应式：发出新数组
   emit('update:modelValue', [...props.modelValue]);
 }
@@ -471,6 +513,14 @@ watch(
         recalcTax(row, row.unit_price);
       }
     });
+  }
+);
+
+/** 币种/客户等级/报价日期变化后重算各行指导价应价（生效期与 VIP 折扣随单据头变化） */
+watch(
+  () => [props.currency, props.customerLevel, props.quotationDate],
+  () => {
+    props.modelValue.forEach(row => void refreshGuidePrice(row));
   }
 );
 

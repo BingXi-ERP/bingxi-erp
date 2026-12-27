@@ -135,3 +135,27 @@ export function formatDecimalSafe(value: string | number | null | undefined): st
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${negative ? '-' : ''}${grouped}.${cents}`;
 }
+
+/** 比较两个十进制字符串（a < b 返回 -1，相等 0，a > b 返回 1）；全程字符串域，不经 Number 中转 */
+export function compareDecimalStrings(a: string, b: string): -1 | 0 | 1 {
+  for (const text of [a, b]) {
+    if (!/^-?\d+(?:\.\d+)?$/.test(text)) {
+      throw new Error(`compareDecimalStrings 收到非十进制文本: ${text}`);
+    }
+  }
+  const negativeA = a.startsWith('-');
+  const negativeB = b.startsWith('-');
+  if (negativeA !== negativeB) return negativeA ? -1 : 1;
+  const cmpUnsigned = (x: string, y: string): -1 | 0 | 1 => {
+    const [xi = '', xf = ''] = x.replace(/^-/, '').split('.');
+    const [yi = '', yf = ''] = y.replace(/^-/, '').split('.');
+    const len = Math.max(xf.length, yf.length);
+    const left = xi.padStart(Math.max(xi.length, yi.length), '0') + xf.padEnd(len, '0');
+    const right = yi.padStart(Math.max(xi.length, yi.length), '0') + yf.padEnd(len, '0');
+    if (left < right) return -1;
+    if (left > right) return 1;
+    return 0;
+  };
+  const result = cmpUnsigned(a, b);
+  return negativeA ? ((result === 0 ? 0 : result === 1 ? -1 : 1) as -1 | 0 | 1) : result;
+}
