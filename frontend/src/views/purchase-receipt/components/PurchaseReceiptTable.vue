@@ -15,7 +15,7 @@
           </div>
           <div>
             <dt>{{ t('purchaseReceipt.table.column.receiptDate') }}</dt>
-            <dd>{{ row.receipt_date }}</dd>
+            <dd>{{ formatDateOnly(String(row.receipt_date ?? '')) }}</dd>
           </div>
           <div>
             <dt>{{ t('purchaseReceipt.table.column.purchaseOrderNo') }}</dt>
@@ -63,7 +63,7 @@
           </div>
           <div>
             <dt>{{ t('purchaseReceipt.table.column.createdAt') }}</dt>
-            <dd>{{ row.created_at }}</dd>
+            <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
           </div>
         </dl>
         <div class="order-actions">
@@ -309,6 +309,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly, formatDateTime } from '@/utils';
 import { PERMISSIONS } from '@/constants/permissions';
 import { computed } from 'vue';
 import { View, Edit, Delete, Check } from '@element-plus/icons-vue';

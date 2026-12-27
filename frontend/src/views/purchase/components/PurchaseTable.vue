@@ -22,7 +22,7 @@
             </div>
             <div>
               <dt>{{ t('purchase.table.colOrderDate') }}</dt>
-              <dd>{{ row.order_date }}</dd>
+              <dd>{{ formatDateOnly(String(row.order_date ?? '')) }}</dd>
             </div>
             <div>
               <dt>{{ t('purchase.table.colTotalAmount') }}</dt>
@@ -255,6 +255,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly } from '@/utils';
 import { ref, watch, nextTick, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElEmpty, ElPagination } from 'element-plus';
