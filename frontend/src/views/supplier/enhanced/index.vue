@@ -528,6 +528,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { computed, ref, reactive } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -609,9 +610,11 @@ const loadSupplierInfo = async () => {
   try {
     const res = await getSupplierById(id);
     supplier.value = res.data ?? null;
-  } catch {
+  } catch (error: unknown) {
     supplier.value = null;
-    ElMessage.error(t('supplier.enhanced.message.loadSupplierFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.loadSupplierFailed'));
+    }
   }
 };
 
@@ -622,8 +625,10 @@ const loadContacts = async () => {
   try {
     const res = await getSupplierContactList(id);
     contacts.value = unwrapList<SupplierContact>(res.data);
-  } catch {
-    ElMessage.error(t('supplier.enhanced.message.loadContactsFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.loadContactsFailed'));
+    }
   } finally {
     contactsLoading.value = false;
   }
@@ -636,8 +641,10 @@ const loadQualifications = async () => {
   try {
     const res = await getSupplierQualificationList(id);
     qualifications.value = unwrapList<SupplierQualification>(res.data);
-  } catch {
-    ElMessage.error(t('supplier.enhanced.message.loadQualificationsFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.loadQualificationsFailed'));
+    }
   } finally {
     qualificationsLoading.value = false;
   }
@@ -649,9 +656,11 @@ const loadBalance = async () => {
   try {
     const res = await getSupplierBalance(id);
     balance.value = res.data ?? null;
-  } catch {
+  } catch (error: unknown) {
     balance.value = null;
-    ElMessage.error(t('supplier.enhanced.message.loadBalanceFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.loadBalanceFailed'));
+    }
   }
 };
 
@@ -662,8 +671,10 @@ const loadHistory = async () => {
   try {
     const res = await getSupplierPurchaseHistory(id, { limit: 50 });
     historyRows.value = unwrapList<PurchaseHistoryItem>(res.data);
-  } catch {
-    ElMessage.error(t('supplier.enhanced.message.loadHistoryFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.loadHistoryFailed'));
+    }
   } finally {
     historyLoading.value = false;
   }
@@ -831,8 +842,10 @@ const handleDeleteContact = async (row: SupplierContact) => {
     await deleteSupplierContact(id, row.id);
     ElMessage.success(t('supplier.enhanced.message.contactDeleteSuccess'));
     await loadContacts();
-  } catch {
-    ElMessage.error(t('supplier.enhanced.message.contactDeleteFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.contactDeleteFailed'));
+    }
   }
 };
 
@@ -869,8 +882,10 @@ const submitContact = async () => {
       }
       contactDialogVisible.value = false;
       await loadContacts();
-    } catch {
-      ElMessage.error(t('supplier.enhanced.message.contactSaveFailed'));
+    } catch (error: unknown) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('supplier.enhanced.message.contactSaveFailed'));
+      }
     } finally {
       contactSubmitting.value = false;
     }
@@ -918,8 +933,10 @@ const handleDeleteQualification = async (row: SupplierQualification) => {
     await deleteSupplierQualification(id, row.id);
     ElMessage.success(t('supplier.enhanced.message.qualDeleteSuccess'));
     await loadQualifications();
-  } catch {
-    ElMessage.error(t('supplier.enhanced.message.qualDeleteFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.qualDeleteFailed'));
+    }
   }
 };
 
@@ -1007,10 +1024,12 @@ const submitQualification = async () => {
           await loadQualifications();
         }
       }
-    } catch {
+    } catch (error: unknown) {
       // 拦截器已按后端失败信封外显真实 message（business_displayable 时为原文），
       // 此处再给一条归属明确的兜底文案，指明失败发生在资质保存环节
-      ElMessage.error(t('supplier.enhanced.message.qualSaveFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('supplier.enhanced.message.qualSaveFailed'));
+      }
     } finally {
       qualificationSubmitting.value = false;
     }
@@ -1078,7 +1097,9 @@ const uploadQualificationAttachment = async (
     return true;
   } catch (error: unknown) {
     const reason = await extractBackendErrorReason(error);
-    ElMessage.error(t('supplier.enhanced.message.attachmentUploadFailed', { reason }));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.attachmentUploadFailed', { reason }));
+    }
     return false;
   }
 };
@@ -1096,7 +1117,9 @@ const viewQualificationAttachment = async (supplier?: number, qualificationId?: 
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (error: unknown) {
     const reason = await extractBackendErrorReason(error);
-    ElMessage.error(t('supplier.enhanced.message.attachmentViewFailed', { reason }));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.attachmentViewFailed', { reason }));
+    }
   }
 };
 
@@ -1128,9 +1151,11 @@ const loadEvaluationIndicators = async () => {
   try {
     const res = await getEvaluationIndicatorList({ page_size: 100 });
     evaluationIndicators.value = unwrapList<EvaluationIndicator>(res.data);
-  } catch {
+  } catch (error: unknown) {
     evaluationIndicators.value = [];
-    ElMessage.error(t('supplier.enhanced.message.loadIndicatorsFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.loadIndicatorsFailed'));
+    }
   }
 };
 
@@ -1162,7 +1187,9 @@ const handleEvaluate = async () => {
     await loadEvaluationHistory();
   } catch (error: unknown) {
     const reason = await extractBackendErrorReason(error);
-    ElMessage.error(t('supplier.enhanced.message.evalFailed', { reason }));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.evalFailed', { reason }));
+    }
   } finally {
     evalSubmitting.value = false;
   }
@@ -1178,8 +1205,10 @@ const loadEvaluationHistory = async () => {
   try {
     const res = await getSupplierEvaluationHistory(id);
     evaluationHistory.value = unwrapList(res.data);
-  } catch {
-    ElMessage.error(t('supplier.enhanced.message.evalHistoryFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.enhanced.message.evalHistoryFailed'));
+    }
   } finally {
     evalHistoryLoading.value = false;
   }
