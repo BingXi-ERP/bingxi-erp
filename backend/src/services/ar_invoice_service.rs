@@ -71,6 +71,71 @@ impl ArInvoiceService {
             crate::models::status::payment::PAYMENT_PARTIAL_PAID
         }
     }
+    /// 解析来源单据的结算币种：SALES_ORDER / SALES_DELIVERY / 退货红字原订单 / sales_order_no，
+    /// 均取不到来源时回落本位币 CNY 并打 warn（不静默丢币种来源问题）。
+    async fn resolve_source_currency(
+        db: &DatabaseTransaction,
+        req: &CreateArInvoiceRequest,
+    ) -> String {
+        if let Some(sid) = req.source_bill_id {
+            match req.source_type.as_deref() {
+                Some("SALES_ORDER") => {
+                    if let Ok(Some(m)) = crate::models::sales_order::Entity::find_by_id(sid as i32)
+                        .one(db)
+                        .await
+                    {
+                        return m.currency;
+                    }
+                }
+                Some("SALES_DELIVERY") => {
+                    if let Ok(Some(m)) =
+                        crate::models::sales_delivery::Entity::find_by_id(sid as i32)
+                            .one(db)
+                            .await
+                    {
+                        return m.currency;
+                    }
+                }
+                Some("SALES_RETURN") => {
+                    if let Ok(Some(sr)) =
+                        crate::models::sales_return::Entity::find_by_id(sid as i32)
+                            .one(db)
+                            .await
+                    {
+                        if let Some(oid) = sr.sales_order_id {
+                            if let Ok(Some(m)) = crate::models::sales_order::Entity::find_by_id(oid)
+                                .one(db)
+                                .await
+                            {
+                                return m.currency;
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        if let Some(ono) = req
+            .sales_order_no
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            if let Ok(Some(m)) = crate::models::sales_order::Entity::find()
+                .filter(crate::models::sales_order::Column::OrderNo.eq(ono.to_string()))
+                .one(db)
+                .await
+            {
+                return m.currency;
+            }
+        }
+        tracing::warn!(
+            source_type = ?req.source_type,
+            source_bill_id = ?req.source_bill_id,
+            "AR currency fallback to CNY: source order/delivery currency not resolved"
+        );
+        "CNY".to_string()
+    }
 
     /// 创建应收单
     pub async fn create(
@@ -107,6 +172,7 @@ impl ArInvoiceService {
 
         // 在应收事务内取号，锁随本事务提交才释放，与下方 active_model.insert(&txn) 同临界区
         let invoice_no = self.generate_invoice_no(&txn).await?;
+        let currency = Self::resolve_source_currency(&txn, &req).await;
         let active_model = Self::build_ar_invoice_active_model(
             req,
             invoice_no,
@@ -114,6 +180,7 @@ impl ArInvoiceService {
             invoice_amount,
             invoice_date,
             user_id,
+            currency,
         );
         let result = active_model.insert(&txn).await?;
         txn.commit().await?;
@@ -156,8 +223,10 @@ impl ArInvoiceService {
         invoice_amount: Decimal,
         invoice_date: chrono::NaiveDate,
         user_id: i32,
+        currency: String,
     ) -> ar_invoice::ActiveModel {
         ar_invoice::ActiveModel {
+            currency: sea_orm::Set(currency),
             invoice_no: sea_orm::Set(invoice_no),
             invoice_date: sea_orm::Set(invoice_date),
             due_date: sea_orm::Set(
@@ -232,7 +301,9 @@ impl ArInvoiceService {
             customer_id, invoice_amount, source_bill_id
         );
 
+        let currency = Self::resolve_source_currency(txn, &req).await;
         let active_model = ar_invoice::ActiveModel {
+            currency: sea_orm::Set(currency),
             invoice_no: sea_orm::Set(invoice_no),
             invoice_date: sea_orm::Set(
                 req.invoice_date

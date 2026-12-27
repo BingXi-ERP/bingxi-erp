@@ -34,6 +34,8 @@ pub struct Model {
     pub sales_order_no: Option<String>,
 
     // 金额
+    /// 结算币种：沿来源订单/发货单继承，无来源手工建单默认 CNY，建后不可改
+    pub currency: String,
     pub invoice_amount: Decimal,
     pub received_amount: Decimal,
     pub unpaid_amount: Decimal,
