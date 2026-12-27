@@ -273,3 +273,4 @@ pub mod bpm_assignee_sync;
 pub mod ar_invoice_currency;
 // 八角色权限矩阵存量库对齐（补差集键、收 production-orders 通配），链尾独立域
 pub mod role_permission_matrix;
+pub mod voucher_currency;

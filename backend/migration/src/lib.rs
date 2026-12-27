@@ -450,6 +450,7 @@ impl MigratorTrait for Migrator {
             Box::new(domain::ar_invoice_currency::Migration),
             // 八角色权限矩阵存量对齐：补差集授权键、收 production-orders 通配
             Box::new(domain::role_permission_matrix::Migration),
+            Box::new(domain::voucher_currency::Migration),
             // 库存批次只读补授（存量库通道）
             Box::new(domain::readonly_batches_grant::Migration),
             Box::new(domain::sales_order_currency::Migration),

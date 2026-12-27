@@ -47,6 +47,7 @@ fn make_voucher_item_request(debit: Decimal, credit: Decimal) -> VoucherItemRequ
 /// 构建测试用凭证模型夹具（封装 voucher::Model 的构造，状态字段可定制，便于状态门校验测试复用。）
 fn make_voucher_model(status: &str) -> VoucherEntityModel {
     VoucherEntityModel {
+        currency: "CNY".to_string(),
         id: 1,
         voucher_no: "JZ20260101001".to_string(),
         voucher_type: "记".to_string(),

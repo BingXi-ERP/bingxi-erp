@@ -8,6 +8,7 @@ fn make_voucher_model(id: i32, status: &str) -> VoucherModel {
     VoucherModel {
         id,
         voucher_no: format!("V-2026-{:04}", id),
+        currency: "CNY".to_string(),
         voucher_date: Utc::now().naive_utc().date(),
         voucher_type: "记账凭证".to_string(),
         source_type: Some("sales_order".to_string()),
