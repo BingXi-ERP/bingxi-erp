@@ -44,7 +44,7 @@ struct ColorPriceSeed {
     flag: i32,
 }
 
-async fn seed_color_prices(db: &Arc<DatabaseConnection>) -> (i32, i32) {
+async fn seed_color_prices(db: &Arc<DatabaseConnection>) -> (i64, i64) {
     let suffix = {
         // 每个用例独立 setup_test_db 清表，后缀用固定标记即可，不依赖时间戳
         "GPP"
@@ -141,8 +141,8 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) -> (i32, i32) {
         let flag = row.flag;
         let mut active = product_color_price::ActiveModel {
             id: Set(id),
-            product_id: Set(product_id),
-            color_id: Set(color_id),
+            product_id: Set(i64::from(product_id)),
+            color_id: Set(i64::from(color_id)),
             currency: Set(currency.to_string()),
             base_price: Set(base_price),
             effective_from: Set(NaiveDate::from_ymd_opt(2026, 1, 1).unwrap()),
@@ -174,7 +174,7 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) -> (i32, i32) {
             .await
             .unwrap_or_else(|e| panic!("种子色价 {id} 插入失败: {e}"));
     }
-    (product_id, color_id)
+    (i64::from(product_id), i64::from(color_id))
 }
 
 /// test_guide_preview_prefers_customer_level_row
@@ -279,8 +279,8 @@ async fn test_guide_preview_filters_by_currency_and_effective_period() {
     .id;
     let expired = product_color_price::ActiveModel {
         id: Set(72002),
-        product_id: Set(expired_product_id),
-        color_id: Set(expired_color_id),
+        product_id: Set(i64::from(expired_product_id)),
+        color_id: Set(i64::from(expired_color_id)),
         currency: Set("CNY".to_string()),
         base_price: Set(decs!(200)),
         effective_from: Set(NaiveDate::from_ymd_opt(2025, 1, 1).unwrap()),
