@@ -44,26 +44,41 @@ use test_common::setup_test_db;
 /// 注入到 AuthContext 并落 created_by/purchaser_id 的操作人主键
 /// （users 逐例被夹具清空，可显式固定）
 const OPERATOR_ID: i32 = 9841;
+/// 销售订单审批人主键（SO created_by=OPERATOR_ID，须由本用户审批/拒绝，避免自审拦截）
+const APPROVER_ID: i32 = 9842;
 
 fn now() -> DateTime<Utc> {
     Utc::now()
 }
 
 async fn seed_operator(db: &Arc<DatabaseConnection>) {
-    user::ActiveModel {
-        id: Set(OPERATOR_ID),
-        username: Set("w11_po_so_reason_readback".to_string()),
-        password_hash: Set("test-only-not-a-real-hash".to_string()),
-        real_name: Set(Some("PO/SO理由回读契约锁操作人".to_string())),
-        is_active: Set(true),
-        is_totp_enabled: Set(false),
-        created_at: Set(now()),
-        updated_at: Set(now()),
-        ..Default::default()
+    for (uid, uname, uname_cn) in [
+        (
+            OPERATOR_ID,
+            "w11_po_so_reason_readback",
+            "PO/SO理由回读契约锁操作人",
+        ),
+        (
+            APPROVER_ID,
+            "w11_po_so_reason_readback_appr",
+            "PO/SO理由回读契约锁审批人",
+        ),
+    ] {
+        user::ActiveModel {
+            id: Set(uid),
+            username: Set(uname.to_string()),
+            password_hash: Set("test-only-not-a-real-hash".to_string()),
+            real_name: Set(Some(uname_cn.to_string())),
+            is_active: Set(true),
+            is_totp_enabled: Set(false),
+            created_at: Set(now()),
+            updated_at: Set(now()),
+            ..Default::default()
+        }
+        .insert(db.as_ref())
+        .await
+        .unwrap_or_else(|e| panic!("种子用户 {uname} 插入失败: {e}"));
     }
-    .insert(db.as_ref())
-    .await
-    .unwrap_or_else(|e| panic!("种子操作人插入失败: {e}"));
 }
 
 /// suppliers 属封存参照表不被清空，显式 id 会跨例撞主键，自增插入后回读真实主键
@@ -212,25 +227,15 @@ async fn read_so(db: &Arc<DatabaseConnection>, id: i32) -> sales_order::Model {
 /// HTTP 形态夹具：两域 approve/reject（+PO cancel、SO cancel）动作端点与
 /// 详情/列表读取端点共九个；auth 注入与空串剔除中间件照 wave11 三单审批锁先例。
 /// 路径形态与真实路由（routes/purchase.rs / routes/sales.rs）逐字符一致。
-async fn reason_readback_app() -> (Arc<DatabaseConnection>, axum::Router) {
+/// PO 端点用 OPERATOR_ID；SO 端点用 APPROVER_ID（SO 的 created_by=OPERATOR_ID，
+/// 须由不同账号审批/拒绝，避免自审拦截）。
+async fn reason_readback_app() -> (Arc<DatabaseConnection>, axum::Router, axum::Router) {
     let db = Arc::new(setup_test_db().await);
     seed_operator(&db).await;
     let mut state = AppState {
         db: db.clone(),
         ..Default::default()
     };
-    // `AppState::default()` 的全部子服务绑在 `DatabaseConnection::default()`
-    // （= sea-orm 的 `Disconnected` 变体，`src/container/mod.rs`）上，只覆盖 `db`
-    // 字段不会把它们搬到真库。本锁用例 1 经真实 handler 走 PO reject
-    // （`src/handlers/purchase_order_handler.rs` → `notify_approval_result` `:383`）
-    // 与 SO approve（`src/handlers/sales_order_handler.rs` → `notify_order_approved`
-    // `:437`）两条成功路径，落库后必走站内通知；通知服务对 `Disconnected` 连接取
-    // backend 直接 panic（sea-orm-2.0.2 `src/database/db_connection.rs`）。
-    // 详情/列表的 `data_permission_service` 触达点在 `if let Some(role_id)` 门内
-    // （`purchase_order_handler.rs`、`sales_order_handler.rs`），本夹具 AuthContext
-    // 固定 `role_id: None` 不经该路径，故只补被测路径真正触达的事件通知服务。
-    // 生产装配无条件构造该服务并与 `state.db` 同池（`src/container/mod.rs`），
-    // 禁止用 `None` 绕过真实链路（那会把已装配的通知通道变成不可达分支）。
     state.event_notification_service = Some(Arc::new(EventNotificationService::new(db.clone())));
     async fn inject_auth(
         auth: axum::extract::State<bingxi_backend::middleware::auth_context::AuthContext>,
@@ -240,7 +245,7 @@ async fn reason_readback_app() -> (Arc<DatabaseConnection>, axum::Router) {
         request.extensions_mut().insert(auth.0);
         next.run(request).await
     }
-    let auth = bingxi_backend::middleware::auth_context::AuthContext {
+    let operator_auth = bingxi_backend::middleware::auth_context::AuthContext {
         user_id: OPERATOR_ID,
         username: "w11_po_so_reason_readback".to_string(),
         role_id: None,
@@ -249,7 +254,16 @@ async fn reason_readback_app() -> (Arc<DatabaseConnection>, axum::Router) {
         dept_ids: None,
         dept_member_user_ids: None,
     };
-    let app = axum::Router::new()
+    let so_auth = bingxi_backend::middleware::auth_context::AuthContext {
+        user_id: APPROVER_ID,
+        username: "w11_po_so_reason_readback_appr".to_string(),
+        role_id: None,
+        department_id: None,
+        data_scope: Some("all".to_string()),
+        dept_ids: None,
+        dept_member_user_ids: None,
+    };
+    let po_app = axum::Router::new()
         .route(
             "/purchase/orders/{id}/approve",
             axum::routing::post(purchase_order_handler::approve_order),
@@ -270,6 +284,23 @@ async fn reason_readback_app() -> (Arc<DatabaseConnection>, axum::Router) {
             "/purchase/orders",
             axum::routing::get(purchase_order_handler::list_orders),
         )
+        .with_state(state)
+        .layer(axum::middleware::from_fn_with_state(
+            operator_auth,
+            inject_auth,
+        ))
+        .layer(axum::middleware::from_fn(
+            bingxi_backend::utils::query_params::normalize_empty_query_params,
+        ));
+    let so_state = {
+        let mut s = AppState {
+            db: db.clone(),
+            ..Default::default()
+        };
+        s.event_notification_service = Some(Arc::new(EventNotificationService::new(db.clone())));
+        s
+    };
+    let so_app = axum::Router::new()
         .route(
             "/sales/orders/{id}/approve",
             axum::routing::post(sales_order_handler::approve_order),
@@ -290,12 +321,12 @@ async fn reason_readback_app() -> (Arc<DatabaseConnection>, axum::Router) {
             "/sales/orders",
             axum::routing::get(sales_order_handler::list_orders),
         )
-        .with_state(state)
-        .layer(axum::middleware::from_fn_with_state(auth, inject_auth))
+        .with_state(so_state)
+        .layer(axum::middleware::from_fn_with_state(so_auth, inject_auth))
         .layer(axum::middleware::from_fn(
             bingxi_backend::utils::query_params::normalize_empty_query_params,
         ));
-    (db, app)
+    (db, po_app, so_app)
 }
 
 async fn post_json(app: &axum::Router, uri: &str, body: Value) -> (axum::http::StatusCode, Value) {
@@ -380,7 +411,7 @@ fn assert_reason_null(row: &Value, key: &str, where_: &str) {
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
-    let (db, app) = reason_readback_app().await;
+    let (db, po_app, _so_app) = reason_readback_app().await;
     let supplier_id = seed_supplier(&db, "P1").await;
     let warehouse_id = seed_warehouse(&db, "P1").await;
 
@@ -394,7 +425,7 @@ async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
     .await;
     let raw_approval = "  价格与交期均在授权区间内，同意通过  ";
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders/{approved_id}/approve"),
         json!({ "approval_reason": raw_approval }),
     )
@@ -416,7 +447,7 @@ async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
     .await;
     let reject_reason = "超出年度框架协议单价上限，不予通过";
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders/{rejected_id}/reject"),
         json!({ "reason": reject_reason }),
     )
@@ -430,7 +461,7 @@ async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
     let cancelled_id = seed_po(&db, po_status::DRAFT, supplier_id, warehouse_id, "P1c").await;
     let cancel_reason = "重复下单，作废本单";
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders/{cancelled_id}/cancel"),
         json!({ "reason": cancel_reason }),
     )
@@ -442,7 +473,7 @@ async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
     );
 
     // 详情端点逐字回读 + 双列防污染 + notes 防挪用
-    let (status, detail) = get_json(&app, &format!("/purchase/orders/{approved_id}")).await;
+    let (status, detail) = get_json(&po_app, &format!("/purchase/orders/{approved_id}")).await;
     assert_eq!(status, axum::http::StatusCode::OK, "详情必须 200：{detail}");
     let data = &detail["data"];
     assert_eq!(
@@ -463,7 +494,7 @@ async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
         "approve 不得挪用 notes 列承载理由"
     );
 
-    let (status, detail) = get_json(&app, &format!("/purchase/orders/{rejected_id}")).await;
+    let (status, detail) = get_json(&po_app, &format!("/purchase/orders/{rejected_id}")).await;
     assert_eq!(status, axum::http::StatusCode::OK, "详情必须 200：{detail}");
     let data = &detail["data"];
     assert_eq!(
@@ -479,7 +510,7 @@ async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
         "reject 不得挪用 notes 列承载理由"
     );
 
-    let (status, detail) = get_json(&app, &format!("/purchase/orders/{cancelled_id}")).await;
+    let (status, detail) = get_json(&po_app, &format!("/purchase/orders/{cancelled_id}")).await;
     assert_eq!(status, axum::http::StatusCode::OK, "详情必须 200：{detail}");
     let data = &detail["data"];
     assert_eq!(
@@ -497,7 +528,7 @@ async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
 
     // 列表端点同一链（Entity::find 全列 + into_model）逐字回读三列
     let (status, body) = get_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders?page=1&page_size=50&supplier_id={supplier_id}"),
     )
     .await;
@@ -568,13 +599,13 @@ async fn po_reason_columns_readback_via_detail_and_list_verbatim() {
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn so_reason_columns_readback_via_detail_and_list_verbatim() {
-    let (db, app) = reason_readback_app().await;
+    let (db, _po_app, so_app) = reason_readback_app().await;
     let customer_id = seed_customer(&db, "S2").await;
 
     let approved_id = seed_so(&db, so_status::PENDING, customer_id, "S2a").await;
     let raw_approval = "  客户信用额度与交期均已复核，同意通过  ";
     let (status, v) = post_json(
-        &app,
+        &so_app,
         &format!("/sales/orders/{approved_id}/approve"),
         json!({ "approval_reason": raw_approval }),
     )
@@ -589,7 +620,7 @@ async fn so_reason_columns_readback_via_detail_and_list_verbatim() {
     let rejected_id = seed_so(&db, so_status::PENDING, customer_id, "S2b").await;
     let reject_reason = "低于成本价且无授信支撑，不予通过";
     let (status, v) = post_json(
-        &app,
+        &so_app,
         &format!("/sales/orders/{rejected_id}/reject"),
         json!({ "reason": reject_reason }),
     )
@@ -600,7 +631,7 @@ async fn so_reason_columns_readback_via_detail_and_list_verbatim() {
         "pending→rejected 权威路径必须 200，实得 {v}"
     );
 
-    let (status, detail) = get_json(&app, &format!("/sales/orders/{approved_id}")).await;
+    let (status, detail) = get_json(&so_app, &format!("/sales/orders/{approved_id}")).await;
     assert_eq!(status, axum::http::StatusCode::OK, "详情必须 200：{detail}");
     let data = &detail["data"];
     assert_eq!(
@@ -620,7 +651,7 @@ async fn so_reason_columns_readback_via_detail_and_list_verbatim() {
         "approve 不得挪用 notes 列承载理由"
     );
 
-    let (status, detail) = get_json(&app, &format!("/sales/orders/{rejected_id}")).await;
+    let (status, detail) = get_json(&so_app, &format!("/sales/orders/{rejected_id}")).await;
     assert_eq!(status, axum::http::StatusCode::OK, "详情必须 200：{detail}");
     let data = &detail["data"];
     assert_eq!(
@@ -636,7 +667,7 @@ async fn so_reason_columns_readback_via_detail_and_list_verbatim() {
     );
 
     let (status, body) = get_json(
-        &app,
+        &so_app,
         &format!("/sales/orders?page=1&page_size=50&customer_id={customer_id}"),
     )
     .await;
@@ -690,19 +721,20 @@ async fn so_reason_columns_readback_via_detail_and_list_verbatim() {
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn so_output_has_no_cancel_reason_key_negative_lock() {
-    let (db, app) = reason_readback_app().await;
+    let (db, _po_app, so_app) = reason_readback_app().await;
     let customer_id = seed_customer(&db, "S3").await;
 
     // 走真实 cancel 动作后再读回：取消动作本身在该域无任何理由列可落
     let cancelled_id = seed_so(&db, so_status::PENDING, customer_id, "S3a").await;
-    let (status, v) = post_empty_body(&app, &format!("/sales/orders/{cancelled_id}/cancel")).await;
+    let (status, v) =
+        post_empty_body(&so_app, &format!("/sales/orders/{cancelled_id}/cancel")).await;
     assert_eq!(
         status,
         axum::http::StatusCode::OK,
         "pending→cancelled 取消路径必须 200，实得 {v}"
     );
 
-    let (status, detail) = get_json(&app, &format!("/sales/orders/{cancelled_id}")).await;
+    let (status, detail) = get_json(&so_app, &format!("/sales/orders/{cancelled_id}")).await;
     assert_eq!(status, axum::http::StatusCode::OK, "详情必须 200：{detail}");
     let data = &detail["data"];
     assert_eq!(
@@ -732,7 +764,7 @@ async fn so_output_has_no_cancel_reason_key_negative_lock() {
     );
 
     let (status, body) = get_json(
-        &app,
+        &so_app,
         &format!("/sales/orders?page=1&page_size=50&customer_id={customer_id}"),
     )
     .await;
@@ -786,7 +818,7 @@ async fn post_empty_body(app: &axum::Router, uri: &str) -> (axum::http::StatusCo
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn reject_blank_reason_fails_closed_and_row_untouched() {
-    let (db, app) = reason_readback_app().await;
+    let (db, po_app, so_app) = reason_readback_app().await;
     let supplier_id = seed_supplier(&db, "P4").await;
     let warehouse_id = seed_warehouse(&db, "P4").await;
     let po_id = seed_po(
@@ -799,7 +831,7 @@ async fn reject_blank_reason_fails_closed_and_row_untouched() {
     .await;
 
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders/{po_id}/reject"),
         json!({ "reason": "   " }),
     )
@@ -831,7 +863,7 @@ async fn reject_blank_reason_fails_closed_and_row_untouched() {
     let customer_id = seed_customer(&db, "S4").await;
     let so_id = seed_so(&db, so_status::PENDING, customer_id, "S4").await;
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/sales/orders/{so_id}/reject"),
         json!({ "reason": "   " }),
     )
@@ -857,14 +889,14 @@ async fn reject_blank_reason_fails_closed_and_row_untouched() {
     );
 
     // 失败路径之后详情出参：两键恒存在且为 null（未采集态可读、键不被吞）
-    let (status, detail) = get_json(&app, &format!("/purchase/orders/{po_id}")).await;
+    let (status, detail) = get_json(&po_app, &format!("/purchase/orders/{po_id}")).await;
     assert_eq!(status, axum::http::StatusCode::OK, "详情必须 200：{detail}");
     let data = &detail["data"];
     assert_reason_null(data, "rejected_reason", "PO 未决行详情");
     assert_reason_null(data, "approval_reason", "PO 未决行详情");
     assert_reason_null(data, "cancel_reason", "PO 未决行详情");
 
-    let (status, detail) = get_json(&app, &format!("/sales/orders/{so_id}")).await;
+    let (status, detail) = get_json(&so_app, &format!("/sales/orders/{so_id}")).await;
     assert_eq!(status, axum::http::StatusCode::OK, "详情必须 200：{detail}");
     let data = &detail["data"];
     assert_reason_null(data, "rejected_reason", "SO 未决行详情");

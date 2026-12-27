@@ -44,6 +44,8 @@ use std::sync::Arc;
 use test_common::setup_test_db;
 
 const OPERATOR_ID: i32 = 9501;
+/// 销售订单提交人主键（created_by 指向本用户，须由 APPROVER_ID 审批/拒绝）
+const APPROVER_ID: i32 = 9502;
 /// 逐例种入的真实产品父行主键（products 属业务表、夹具逐例 TRUNCATE 后可显式固定 id）
 const SEED_PRODUCT_ID: i32 = 9511;
 
@@ -52,20 +54,33 @@ fn now() -> DateTime<Utc> {
 }
 
 async fn seed_operator(db: &Arc<DatabaseConnection>) {
-    user::ActiveModel {
-        id: Set(OPERATOR_ID),
-        username: Set("w11_order_approval".to_string()),
-        password_hash: Set("test-only-not-a-real-hash".to_string()),
-        real_name: Set(Some("订单退货审批契约锁操作人".to_string())),
-        is_active: Set(true),
-        is_totp_enabled: Set(false),
-        created_at: Set(now()),
-        updated_at: Set(now()),
-        ..Default::default()
+    for (uid, uname, uname_cn) in [
+        (
+            OPERATOR_ID,
+            "w11_order_approval",
+            "订单退货审批契约锁操作人",
+        ),
+        (
+            APPROVER_ID,
+            "w11_order_approver",
+            "订单退货审批契约锁审批人",
+        ),
+    ] {
+        user::ActiveModel {
+            id: Set(uid),
+            username: Set(uname.to_string()),
+            password_hash: Set("test-only-not-a-real-hash".to_string()),
+            real_name: Set(Some(uname_cn.to_string())),
+            is_active: Set(true),
+            is_totp_enabled: Set(false),
+            created_at: Set(now()),
+            updated_at: Set(now()),
+            ..Default::default()
+        }
+        .insert(db.as_ref())
+        .await
+        .unwrap_or_else(|e| panic!("种子用户 {uname} 插入失败: {e}"));
     }
-    .insert(db.as_ref())
-    .await
-    .unwrap_or_else(|e| panic!("种子操作人插入失败: {e}"));
 }
 
 /// 种子真实供应商父行：suppliers 属封存参照表不被清空，显式 id 会跨例撞主键，
@@ -278,23 +293,15 @@ async fn seed_return_item(db: &Arc<DatabaseConnection>, return_id: i32, tag: &st
 
 /// HTTP 形态夹具：三域 approve/reject（+PO cancel）七端点；auth 注入与空串剔除
 /// 中间件照 `contract_wave11_price_reject_test.rs` 先例。
-async fn order_approval_app() -> (Arc<DatabaseConnection>, axum::Router) {
+/// SO 端点用 APPROVER_ID（避免与 created_by 同一用户触发自审拦截）；PO/退货端点
+/// 用 OPERATOR_ID。
+async fn order_approval_app() -> (Arc<DatabaseConnection>, axum::Router, axum::Router) {
     let db = Arc::new(setup_test_db().await);
     seed_operator(&db).await;
     let mut state = AppState {
         db: db.clone(),
         ..Default::default()
     };
-    // `AppState::default()` 的全部子服务绑在 `DatabaseConnection::default()`
-    // （= sea-orm 的 `Disconnected` 变体，`src/container/mod.rs`）上，只覆盖 `db`
-    // 字段不会把它们搬到真库。本锁三个成功路径在落库之后必走站内通知：
-    // PO reject（`src/handlers/purchase_order_handler.rs`）、
-    // 退货 reject（`src/handlers/purchase_return_handler.rs`）、
-    // SO approve（`src/handlers/sales_order_handler.rs`），
-    // 通知服务对 `Disconnected` 连接取 backend 直接 panic
-    // （sea-orm-2.0.2 `src/database/db_connection.rs`）。生产装配无条件构造该服务
-    // 并与 `state.db` 同池（`src/container/mod.rs`/`:343`），故此处按生产口径把它
-    // 重建到真库上——禁止用 `None` 绕过真实链路（那会把已装配的通知通道变成不可达分支）。
     state.event_notification_service = Some(Arc::new(EventNotificationService::new(db.clone())));
     async fn inject_auth(
         auth: axum::extract::State<bingxi_backend::middleware::auth_context::AuthContext>,
@@ -304,7 +311,7 @@ async fn order_approval_app() -> (Arc<DatabaseConnection>, axum::Router) {
         request.extensions_mut().insert(auth.0);
         next.run(request).await
     }
-    let auth = bingxi_backend::middleware::auth_context::AuthContext {
+    let operator_auth = bingxi_backend::middleware::auth_context::AuthContext {
         user_id: OPERATOR_ID,
         username: "w11_order_approval".to_string(),
         role_id: None,
@@ -313,7 +320,38 @@ async fn order_approval_app() -> (Arc<DatabaseConnection>, axum::Router) {
         dept_ids: None,
         dept_member_user_ids: None,
     };
-    let app = axum::Router::new()
+    let so_auth = bingxi_backend::middleware::auth_context::AuthContext {
+        user_id: APPROVER_ID,
+        username: "w11_order_approver".to_string(),
+        role_id: None,
+        department_id: None,
+        data_scope: Some("all".to_string()),
+        dept_ids: None,
+        dept_member_user_ids: None,
+    };
+    let so_app = axum::Router::new()
+        .route(
+            "/sales/orders/{id}/approve",
+            axum::routing::post(sales_order_handler::approve_order),
+        )
+        .route(
+            "/sales/orders/{id}/reject",
+            axum::routing::post(sales_order_handler::reject_order),
+        )
+        .with_state({
+            let mut s = AppState {
+                db: db.clone(),
+                ..Default::default()
+            };
+            s.event_notification_service =
+                Some(Arc::new(EventNotificationService::new(db.clone())));
+            s
+        })
+        .layer(axum::middleware::from_fn_with_state(so_auth, inject_auth))
+        .layer(axum::middleware::from_fn(
+            bingxi_backend::utils::query_params::normalize_empty_query_params,
+        ));
+    let po_app = axum::Router::new()
         .route(
             "/purchase/orders/{id}/approve",
             axum::routing::post(purchase_order_handler::approve_order),
@@ -327,14 +365,6 @@ async fn order_approval_app() -> (Arc<DatabaseConnection>, axum::Router) {
             axum::routing::post(purchase_order_handler::cancel_order),
         )
         .route(
-            "/sales/orders/{id}/approve",
-            axum::routing::post(sales_order_handler::approve_order),
-        )
-        .route(
-            "/sales/orders/{id}/reject",
-            axum::routing::post(sales_order_handler::reject_order),
-        )
-        .route(
             "/purchase/returns/{id}/approve",
             axum::routing::post(purchase_return_handler::approve_purchase_return),
         )
@@ -343,11 +373,14 @@ async fn order_approval_app() -> (Arc<DatabaseConnection>, axum::Router) {
             axum::routing::post(purchase_return_handler::reject_purchase_return),
         )
         .with_state(state)
-        .layer(axum::middleware::from_fn_with_state(auth, inject_auth))
+        .layer(axum::middleware::from_fn_with_state(
+            operator_auth,
+            inject_auth,
+        ))
         .layer(axum::middleware::from_fn(
             bingxi_backend::utils::query_params::normalize_empty_query_params,
         ));
-    (db, app)
+    (db, po_app, so_app)
 }
 
 async fn post_json(app: &axum::Router, uri: &str, body: Value) -> (axum::http::StatusCode, Value) {
@@ -408,7 +441,7 @@ async fn post_empty_body(app: &axum::Router, uri: &str) -> (axum::http::StatusCo
 
 #[tokio::test]
 async fn po_reject_blank_reason_is_400_validation_and_row_untouched() {
-    let (db, app) = order_approval_app().await;
+    let (db, po_app, _so_app) = order_approval_app().await;
     let supplier_id = seed_supplier(&db, "T1PO").await;
     let warehouse_id = seed_warehouse(&db, "T1PO").await;
     let id = seed_po(
@@ -422,7 +455,7 @@ async fn po_reject_blank_reason_is_400_validation_and_row_untouched() {
 
     for blank in ["", "   ", "\t  "] {
         let (status, v) = post_json(
-            &app,
+            &po_app,
             &format!("/purchase/orders/{id}/reject"),
             json!({ "reason": blank }),
         )
@@ -456,13 +489,13 @@ async fn po_reject_blank_reason_is_400_validation_and_row_untouched() {
 
 #[tokio::test]
 async fn so_reject_blank_reason_is_400_validation_and_row_untouched() {
-    let (db, app) = order_approval_app().await;
+    let (db, _po_app, so_app) = order_approval_app().await;
     let customer_id = seed_customer(&db, "T1SO").await;
     let id = seed_so(&db, so_status::PENDING, customer_id, "T1SO").await;
 
     for blank in ["", "   ", "\t  "] {
         let (status, v) = post_json(
-            &app,
+            &so_app,
             &format!("/sales/orders/{id}/reject"),
             json!({ "reason": blank }),
         )
@@ -493,13 +526,13 @@ async fn so_reject_blank_reason_is_400_validation_and_row_untouched() {
 
 #[tokio::test]
 async fn return_reject_blank_reason_is_400_validation_and_row_untouched() {
-    let (db, app) = order_approval_app().await;
+    let (db, po_app, _so_app) = order_approval_app().await;
     let supplier_id = seed_supplier(&db, "T1RT").await;
     let id = seed_return(&db, pr_status::SUBMITTED, supplier_id, "T1RT").await;
 
     for blank in ["", "   ", "\t  "] {
         let (status, v) = post_json(
-            &app,
+            &po_app,
             &format!("/purchase/returns/{id}/reject"),
             json!({ "reason": blank }),
         )
@@ -545,7 +578,7 @@ async fn return_reject_blank_reason_is_400_validation_and_row_untouched() {
 
 #[tokio::test]
 async fn po_reject_persists_rejected_reason_verbatim_and_notes_untouched() {
-    let (db, app) = order_approval_app().await;
+    let (db, po_app, _so_app) = order_approval_app().await;
     let supplier_id = seed_supplier(&db, "T2PO").await;
     let warehouse_id = seed_warehouse(&db, "T2PO").await;
     let id = seed_po(
@@ -559,7 +592,7 @@ async fn po_reject_persists_rejected_reason_verbatim_and_notes_untouched() {
 
     let raw = "  价格条款与资信复核不通过，拒绝  ";
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders/{id}/reject"),
         json!({ "reason": raw }),
     )
@@ -599,13 +632,13 @@ async fn po_reject_persists_rejected_reason_verbatim_and_notes_untouched() {
 
 #[tokio::test]
 async fn so_reject_persists_rejected_reason_verbatim_and_notes_untouched() {
-    let (db, app) = order_approval_app().await;
+    let (db, _po_app, so_app) = order_approval_app().await;
     let customer_id = seed_customer(&db, "T2SO").await;
     let id = seed_so(&db, so_status::PENDING, customer_id, "T2SO").await;
 
     let raw = "  交期无法满足客户合同约束，拒绝  ";
     let (status, v) = post_json(
-        &app,
+        &so_app,
         &format!("/sales/orders/{id}/reject"),
         json!({ "reason": raw }),
     )
@@ -636,13 +669,13 @@ async fn so_reject_persists_rejected_reason_verbatim_and_notes_untouched() {
 
 #[tokio::test]
 async fn return_reject_persists_rejected_reason_and_reason_detail_untouched() {
-    let (db, app) = order_approval_app().await;
+    let (db, po_app, _so_app) = order_approval_app().await;
     let supplier_id = seed_supplier(&db, "T2RT").await;
     let id = seed_return(&db, pr_status::SUBMITTED, supplier_id, "T2RT").await;
 
     let raw = "  质检判不合格，整批退回  ";
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/returns/{id}/reject"),
         json!({ "reason": raw }),
     )
@@ -686,7 +719,7 @@ async fn return_reject_persists_rejected_reason_and_reason_detail_untouched() {
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn po_cancel_writes_cancel_reason_not_rejected_reason() {
-    let (db, app) = order_approval_app().await;
+    let (db, po_app, _so_app) = order_approval_app().await;
     let supplier_id = seed_supplier(&db, "T3PO").await;
     let warehouse_id = seed_warehouse(&db, "T3PO").await;
     let id = seed_po(&db, po_status::DRAFT, supplier_id, warehouse_id, "T3PO").await;
@@ -704,7 +737,7 @@ async fn po_cancel_writes_cancel_reason_not_rejected_reason() {
     // reject/approve 两动作，cancel 档不在本批口径内），故提交不带前后空白的理由
     let reason = "供应商产能不足，商务侧取消";
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders/{id}/cancel"),
         json!({ "reason": reason }),
     )
@@ -751,7 +784,7 @@ async fn po_cancel_writes_cancel_reason_not_rejected_reason() {
 
 #[tokio::test]
 async fn po_approve_optional_reason_absent_blank_and_verbatim() {
-    let (db, app) = order_approval_app().await;
+    let (db, po_app, _so_app) = order_approval_app().await;
     let supplier_id = seed_supplier(&db, "T4PO").await;
     let warehouse_id = seed_warehouse(&db, "T4PO").await;
 
@@ -764,7 +797,7 @@ async fn po_approve_optional_reason_absent_blank_and_verbatim() {
         "T4PO-A",
     )
     .await;
-    let (status, v) = post_empty_body(&app, &format!("/purchase/orders/{id1}/approve")).await;
+    let (status, v) = post_empty_body(&po_app, &format!("/purchase/orders/{id1}/approve")).await;
     assert_eq!(
         status,
         axum::http::StatusCode::OK,
@@ -795,7 +828,7 @@ async fn po_approve_optional_reason_absent_blank_and_verbatim() {
     )
     .await;
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders/{id2}/approve"),
         json!({ "approval_reason": "   " }),
     )
@@ -823,7 +856,7 @@ async fn po_approve_optional_reason_absent_blank_and_verbatim() {
     .await;
     let raw = "  比价合规，予以通过  ";
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/orders/{id3}/approve"),
         json!({ "approval_reason": raw }),
     )
@@ -848,12 +881,12 @@ async fn po_approve_optional_reason_absent_blank_and_verbatim() {
 
 #[tokio::test]
 async fn so_approve_optional_reason_absent_blank_and_verbatim() {
-    let (db, app) = order_approval_app().await;
+    let (db, _po_app, so_app) = order_approval_app().await;
     let customer_id = seed_customer(&db, "T4SO").await;
 
     // 形态①：不带 body 放行且 NULL
     let id1 = seed_so(&db, so_status::PENDING, customer_id, "T4SO-A").await;
-    let (status, v) = post_empty_body(&app, &format!("/sales/orders/{id1}/approve")).await;
+    let (status, v) = post_empty_body(&so_app, &format!("/sales/orders/{id1}/approve")).await;
     assert_eq!(
         status,
         axum::http::StatusCode::OK,
@@ -866,7 +899,7 @@ async fn so_approve_optional_reason_absent_blank_and_verbatim() {
     // 形态②：纯空白落 NULL
     let id2 = seed_so(&db, so_status::PENDING, customer_id, "T4SO-B").await;
     let (status, v) = post_json(
-        &app,
+        &so_app,
         &format!("/sales/orders/{id2}/approve"),
         json!({ "approval_reason": "  \t" }),
     )
@@ -883,7 +916,7 @@ async fn so_approve_optional_reason_absent_blank_and_verbatim() {
     let id3 = seed_so(&db, so_status::PENDING, customer_id, "T4SO-C").await;
     let raw = "  客户信用与交期复核通过  ";
     let (status, v) = post_json(
-        &app,
+        &so_app,
         &format!("/sales/orders/{id3}/approve"),
         json!({ "approval_reason": raw }),
     )
@@ -909,14 +942,14 @@ async fn so_approve_optional_reason_absent_blank_and_verbatim() {
 
 #[tokio::test]
 async fn return_approve_optional_reason_absent_and_verbatim() {
-    let (db, app) = order_approval_app().await;
+    let (db, po_app, _so_app) = order_approval_app().await;
     let supplier_id = seed_supplier(&db, "T4RT").await;
     seed_product(&db).await;
 
     // 形态①：不带 body 放行且 NULL
     let id1 = seed_return(&db, pr_status::SUBMITTED, supplier_id, "T4RT-A").await;
     seed_return_item(&db, id1, "T4RT-A").await;
-    let (status, v) = post_empty_body(&app, &format!("/purchase/returns/{id1}/approve")).await;
+    let (status, v) = post_empty_body(&po_app, &format!("/purchase/returns/{id1}/approve")).await;
     assert_eq!(
         status,
         axum::http::StatusCode::OK,
@@ -939,7 +972,7 @@ async fn return_approve_optional_reason_absent_and_verbatim() {
     seed_return_item(&db, id2, "T4RT-B").await;
     let raw = "  退货数量与质检单一致，同意退货  ";
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/returns/{id2}/approve"),
         json!({ "approval_reason": raw }),
     )
@@ -974,12 +1007,12 @@ async fn return_approve_optional_reason_absent_and_verbatim() {
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn return_rejected_row_is_terminal_for_both_approve_and_reject() {
-    let (db, app) = order_approval_app().await;
+    let (db, po_app, _so_app) = order_approval_app().await;
     let supplier_id = seed_supplier(&db, "T5RT").await;
     let id = seed_return(&db, pr_status::SUBMITTED, supplier_id, "T5RT").await;
 
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/returns/{id}/reject"),
         json!({ "reason": "首轮拒绝成立" }),
     )
@@ -992,7 +1025,7 @@ async fn return_rejected_row_is_terminal_for_both_approve_and_reject() {
 
     // 再批准：状态门拦（理由给满，排除必填档干扰，只测门）
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/returns/{id}/approve"),
         json!({ "approval_reason": "终态后重试批准" }),
     )
@@ -1009,7 +1042,7 @@ async fn return_rejected_row_is_terminal_for_both_approve_and_reject() {
 
     // 再拒绝：同样被门拦
     let (status, v) = post_json(
-        &app,
+        &po_app,
         &format!("/purchase/returns/{id}/reject"),
         json!({ "reason": "终态后重试拒绝" }),
     )
