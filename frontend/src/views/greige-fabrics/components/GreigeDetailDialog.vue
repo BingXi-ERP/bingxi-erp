@@ -33,7 +33,7 @@
           {{ row.color_code ?? '-' }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('greigeFabrics.detail.labelCreatedAt')">
-          {{ row.created_at }}
+          {{ formatDateTime(String(row.created_at ?? '')) }}
         </el-descriptions-item>
       </el-descriptions>
 
@@ -169,6 +169,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
