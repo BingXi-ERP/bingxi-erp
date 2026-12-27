@@ -28,7 +28,7 @@
             </div>
             <div>
               <dt>{{ t('apModule.paymentRequest.requestDate') }}</dt>
-              <dd>{{ row.request_date }}</dd>
+              <dd>{{ row.request_date ? formatDateOnly(String(row.request_date)) : '' }}</dd>
             </div>
             <div>
               <dt>{{ t('apModule.paymentRequest.requestAmount') }}</dt>
@@ -114,6 +114,7 @@
         prop="request_date"
         :label="t('apModule.paymentRequest.requestDate')"
         width="110"
+        :formatter="formatDateOnlyCell"
       />
       <el-table-column
         prop="payment_type"
@@ -433,6 +434,11 @@
 </template>
 
 <script setup lang="ts">
+function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateOnly(String(cellValue)) : '';
+}
+
+import { formatDateOnly } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import { formatDecimalSafe } from '@/utils/money';
 import { paymentMethodLabel, usePaymentMethods } from '@/composables/usePaymentMethods';

@@ -64,7 +64,7 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.invoice.invoiceDate') }}</dt>
-                <dd>{{ row.invoice_date }}</dd>
+                <dd>{{ row.invoice_date ? formatDateOnly(String(row.invoice_date)) : '' }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.invoice.invoiceAmount') }}</dt>
@@ -124,6 +124,7 @@
           prop="invoice_date"
           :label="$t('apModule.invoice.invoiceDate')"
           width="120"
+          :formatter="formatDateOnlyCell"
         />
         <el-table-column :label="$t('apModule.invoice.invoiceAmount')" width="120" align="right">
           <template #default="{ row }">
@@ -159,7 +160,12 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="due_date" :label="$t('apModule.invoice.dueDate')" width="120" />
+        <el-table-column
+          prop="due_date"
+          :label="$t('apModule.invoice.dueDate')"
+          width="120"
+          :formatter="formatDateOnlyCell"
+        />
         <el-table-column :label="$t('common.operation')" width="180" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="viewInvoice(row as APInvoice)">{{
@@ -323,6 +329,11 @@
 </template>
 
 <script setup lang="ts">
+function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateOnly(String(cellValue)) : '';
+}
+
+import { formatDateOnly } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import { formatDecimalSafe } from '@/utils/money';
 import { ref, reactive, toRef, onMounted, computed } from 'vue';

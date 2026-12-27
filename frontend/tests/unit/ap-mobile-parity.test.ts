@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import ElementPlus, { ElDialog, ElForm, ElMessage, ElMessageBox } from 'element-plus';
@@ -203,7 +204,9 @@ for (const width of [320, 767, 768, 1280]) {
       expect(field(list[0], width, labels.payment.bankAccount, 6).text()).toBe(
         payments[0].bank_account
       );
-      expect(field(list[0], width, common.createTime, 7).text()).toBe(payments[0].created_at);
+      expect(field(list[0], width, common.createTime, 7).text()).toBe(
+        formatDateTime(payments[0].created_at)
+      );
       expect(field(list[0], width, labels.payment.paymentDate, 2).text()).toBe(
         payments[0].payment_date
       );

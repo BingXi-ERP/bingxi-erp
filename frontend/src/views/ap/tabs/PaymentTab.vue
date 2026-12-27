@@ -28,7 +28,7 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.payment.paymentDate') }}</dt>
-                <dd>{{ row.payment_date }}</dd>
+                <dd>{{ row.payment_date ? formatDateOnly(String(row.payment_date)) : '' }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.payment.paymentAmount') }}</dt>
@@ -44,7 +44,7 @@
               </div>
               <div>
                 <dt>{{ $t('common.createTime') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ row.created_at ? formatDateTime(String(row.created_at)) : '' }}</dd>
               </div>
               <div>
                 <dt>{{ $t('common.status') }}</dt>
@@ -96,6 +96,7 @@
           prop="payment_date"
           :label="$t('apModule.payment.paymentDate')"
           width="120"
+          :formatter="formatDateOnlyCell"
         />
         <el-table-column :label="$t('apModule.payment.paymentAmount')" width="120" align="right">
           <template #default="{ row }">
@@ -132,7 +133,12 @@
           :label="$t('apModule.payment.bankAccount')"
           width="150"
         />
-        <el-table-column prop="created_at" :label="$t('common.createTime')" width="160" />
+        <el-table-column
+          prop="created_at"
+          :label="$t('common.createTime')"
+          width="160"
+          :formatter="formatDateTimeCell"
+        />
         <el-table-column :label="$t('common.operation')" width="160" fixed="right">
           <template #default="{ row }">
             <el-button
@@ -228,6 +234,14 @@
 </template>
 
 <script setup lang="ts">
+function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateOnly(String(cellValue)) : '';
+}
+function formatDateTimeCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateTime(String(cellValue)) : '';
+}
+
+import { formatDateOnly, formatDateTime } from '@/utils';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { formatDecimalSafe } from '@/utils/money';
 import { useI18n } from 'vue-i18n';
