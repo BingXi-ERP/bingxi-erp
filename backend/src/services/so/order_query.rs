@@ -342,6 +342,7 @@ impl SalesService {
             discount_amount: order.discount_amount,
             shipping_cost: order.shipping_cost,
             total_amount: order.total_amount,
+            currency: order.currency,
             paid_amount: order.paid_amount,
             balance_amount: order.balance_amount,
             shipping_address: order.shipping_address,

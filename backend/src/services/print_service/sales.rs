@@ -1740,6 +1740,7 @@ mod xlsx_print_tests {
 
     fn order_fixture() -> sales_order::Model {
         sales_order::Model {
+            currency: "CNY".to_string(),
             id: 1,
             order_no: "SO20260115001".to_string(),
             customer_id: 7,

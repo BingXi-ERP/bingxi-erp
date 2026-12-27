@@ -60,6 +60,8 @@ pub struct SalesOrderDetail {
     pub discount_amount: rust_decimal::Decimal,
     pub shipping_cost: rust_decimal::Decimal,
     pub total_amount: rust_decimal::Decimal,
+    /// 结算币种：与 sales_orders.currency 同键透出，下游展示金额符号与单位名称
+    pub currency: String,
     pub paid_amount: rust_decimal::Decimal,
     pub balance_amount: rust_decimal::Decimal,
     pub shipping_address: Option<String>,

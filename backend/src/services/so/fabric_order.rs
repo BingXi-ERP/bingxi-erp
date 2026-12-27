@@ -469,6 +469,7 @@ impl SalesService {
         user_id: i32,
     ) -> sales_order::ActiveModel {
         sales_order::ActiveModel {
+            currency: Set("CNY".to_string()),
             // id 交由 SERIAL 序列生成；显式 Set(0) 会写入主键 0 并在第二次插入时主键冲突
             id: NotSet,
             order_no: Set(order_no),

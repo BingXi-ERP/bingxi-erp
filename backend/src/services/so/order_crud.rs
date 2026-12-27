@@ -248,6 +248,7 @@ impl SalesService {
         user_id: i32,
     ) -> sales_order::ActiveModel {
         sales_order::ActiveModel {
+            currency: sea_orm::ActiveValue::Set("CNY".to_string()),
             id: Default::default(),
             order_no: sea_orm::ActiveValue::Set(order_no),
             customer_id: sea_orm::ActiveValue::Set(request.customer_id),

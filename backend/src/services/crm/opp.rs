@@ -586,6 +586,10 @@ impl CrmService {
             .estimated_amount
             .unwrap_or(rust_decimal::Decimal::ZERO);
         let order = sales_order::ActiveModel {
+            currency: Set(opportunity
+                .currency
+                .clone()
+                .unwrap_or_else(|| "CNY".to_string())),
             id: Default::default(),
             order_no: Set(order_no.clone()),
             customer_id: Set(customer_id),
