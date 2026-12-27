@@ -519,6 +519,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -570,7 +571,11 @@ const {
 } = useTableApi<EvaluationRecord>({
   url: '/purchase/supplier-evaluations/records',
   pageSizeKey: 'pageSize',
-  onError: () => ElMessage.error(t('supplierEvaluation.index.message.fetchRecordsFailed')),
+  onError: error => {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplierEvaluation.index.message.fetchRecordsFailed'));
+    }
+  },
 });
 
 const recordDialogVisible = ref(false);
@@ -624,8 +629,10 @@ const fetchRankings = async () => {
         rank: index + 1,
       }));
     }
-  } catch {
-    ElMessage.error(t('supplierEvaluation.index.message.fetchRankingsFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplierEvaluation.index.message.fetchRankingsFailed'));
+    }
   }
 };
 
@@ -679,8 +686,10 @@ const fetchIndicators = async () => {
     const res = await getEvaluationIndicatorList({ page: 1, page_size: 100 });
     // 后端 list_indicators 返回 ApiResponse<Vec<Model>> ⇒ 裸数组
     indicatorList.value = res.data;
-  } catch {
-    ElMessage.error(t('supplierEvaluation.index.message.fetchIndicatorsFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplierEvaluation.index.message.fetchIndicatorsFailed'));
+    }
   } finally {
     indicatorLoading.value = false;
   }
@@ -700,7 +709,9 @@ const handleSaveIndicator = async () => {
     await fetchIndicators();
   } catch (e: unknown) {
     const errMsg = e instanceof Error ? e.message : String(e);
-    ElMessage.error(errMsg || t('supplierEvaluation.index.message.saveFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(errMsg || t('supplierEvaluation.index.message.saveFailed'));
+    }
   }
 };
 
@@ -715,8 +726,10 @@ const fetchEvaluations = async () => {
     const res = await getEvaluationList({ page: 1, page_size: 50 });
     // 后端 list_evaluations 返回 ApiResponse<Vec<Model>> ⇒ 裸数组
     evaluationList.value = res.data;
-  } catch {
-    ElMessage.error(t('supplierEvaluation.index.message.fetchEvaluationsFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplierEvaluation.index.message.fetchEvaluationsFailed'));
+    }
   } finally {
     evaluationLoading.value = false;
   }
@@ -779,8 +792,10 @@ const handleDeleteEvaluation = async (row: EvaluationRecord) => {
     await deleteEvaluation(row.id);
     ElMessage.success(t('supplierEvaluation.index.evaluations.message.deleteSuccess'));
     await fetchEvaluations();
-  } catch {
-    ElMessage.error(t('supplierEvaluation.index.message.deleteFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplierEvaluation.index.message.deleteFailed'));
+    }
   }
 };
 
@@ -800,8 +815,10 @@ const handleQueryScore = async () => {
     if (!scoreResult.value) {
       ElMessage.info(t('supplierEvaluation.index.message.fetchScoreFailed'));
     }
-  } catch {
-    ElMessage.error(t('supplierEvaluation.index.message.fetchScoreFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplierEvaluation.index.message.fetchScoreFailed'));
+    }
   }
 };
 
@@ -927,7 +944,9 @@ const handleSaveRecord = async () => {
       if (activeTab.value === 'evaluations') await fetchEvaluations();
     } catch (e: unknown) {
       const errMsg = e instanceof Error ? e.message : String(e);
-      ElMessage.error(errMsg || t('supplierEvaluation.index.message.saveFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(errMsg || t('supplierEvaluation.index.message.saveFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
