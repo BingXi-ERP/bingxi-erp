@@ -268,6 +268,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
   return cellValue ? formatDateOnly(String(cellValue)) : '';
 }
@@ -337,7 +338,9 @@ const fetchVerifications = async () => {
     verifications.value = payload.items;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.verification.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.verification.fetchListFailed'));
+    }
   } finally {
     verificationLoading.value = false;
   }
@@ -450,7 +453,9 @@ const submitVerification = async () => {
     fetchVerifications();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     verificationSubmitLoading.value = false;
   }
@@ -489,7 +494,9 @@ const handleAutoVerify = async () => {
   } catch (e) {
     if (isDialogDismissal(e)) return;
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     autoVerifying.value = false;
   }
@@ -523,7 +530,9 @@ const handleCancelVerification = async (row: APVerification) => {
     fetchVerifications();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     cancelling.value = false;
   }
