@@ -396,6 +396,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { toLocalDateString } from '@/utils';
 import { ref, computed, onMounted } from 'vue';
@@ -446,7 +447,9 @@ const {
   // 此处显式点明 listKey，取数键与 api 层声明的信封字段同词，不靠后备键序猜形。
   listKey: 'items',
   onError: (e: unknown) => {
-    ElMessage.error(t('customerCredit.index.message.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('customerCredit.index.message.fetchListFailed'));
+    }
     logger.warn(t('customerCredit.index.log.fetchListFailed'), String(e));
   },
 });
@@ -578,8 +581,10 @@ const handleViewDetail = async (row: CustomerCredit) => {
     detailRecord.value = res.data;
     detailDialogVisible.value = true;
   } catch (e) {
-    const err = e as Error;
-    ElMessage.error(err.message || t('customerCredit.index.message.fetchDetailFailed'));
+    if (!isGlobalErrorShown(e)) {
+      const err = e as Error;
+      ElMessage.error(err.message || t('customerCredit.index.message.fetchDetailFailed'));
+    }
     logger.warn(t('customerCredit.index.log.fetchDetailFailed'), String(e));
   }
 };
@@ -607,7 +612,7 @@ const handleEvaluate = async (row: CustomerCredit) => {
     ElMessage.success(t('customerCredit.index.message.evaluateSuccess'));
     fetchCredits();
   } catch (e) {
-    if (!isDialogDismissal(e)) {
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
       const err = e as Error;
       ElMessage.error(err.message || t('customerCredit.index.message.evaluateFailed'));
     }
@@ -653,8 +658,10 @@ const submitEdit = async () => {
     editDialogVisible.value = false;
     fetchCredits();
   } catch (e) {
-    const err = e as Error;
-    ElMessage.error(err.message || t('customerCredit.index.message.updateFailed'));
+    if (!isGlobalErrorShown(e)) {
+      const err = e as Error;
+      ElMessage.error(err.message || t('customerCredit.index.message.updateFailed'));
+    }
   } finally {
     editSubmitting.value = false;
   }
@@ -679,7 +686,7 @@ const handleDelete = async (row: CustomerCredit) => {
     ElMessage.success(t('customerCredit.index.message.deleteSuccess'));
     fetchCredits();
   } catch (e) {
-    if (!isDialogDismissal(e)) {
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
       const err = e as Error;
       ElMessage.error(err.message || t('customerCredit.index.message.deleteFailed'));
     }
@@ -705,7 +712,7 @@ const handleDeactivate = async (row: CustomerCredit) => {
     ElMessage.success(t('customerCredit.index.message.deactivateSuccess'));
     fetchCredits();
   } catch (e) {
-    if (!isDialogDismissal(e)) {
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
       const err = e as Error;
       ElMessage.error(err.message || t('customerCredit.index.message.deactivateFailed'));
     }
