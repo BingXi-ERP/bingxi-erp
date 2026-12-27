@@ -29,9 +29,9 @@
       </el-table-column>
       <el-table-column :label="t('scheduling.ganttConflict.column.overlapTime')" width="220">
         <template #default="{ row }">
-          <div>{{ formatTime(row.overlap_start) }}</div>
+          <div>{{ formatConflictTime(row.overlap_start) }}</div>
           <div>{{ t('scheduling.ganttConflict.to') }}</div>
-          <div>{{ formatTime(row.overlap_end) }}</div>
+          <div>{{ formatConflictTime(row.overlap_end) }}</div>
         </template>
       </el-table-column>
       <el-table-column :label="t('scheduling.ganttConflict.column.severity')" width="100">
@@ -54,6 +54,10 @@
 import { useI18n } from 'vue-i18n';
 import { Switch } from '@element-plus/icons-vue';
 import { formatTime } from '../composables/schGFmts';
+
+function formatConflictTime(time: string): string {
+  return time ? formatTime(time) : t('scheduling.ganttConflict.unscheduled');
+}
 
 const { t } = useI18n({ useScope: 'global' });
 
