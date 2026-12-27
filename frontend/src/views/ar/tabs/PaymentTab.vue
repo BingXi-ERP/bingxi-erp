@@ -222,6 +222,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
 import { formatDecimalSafe } from '@/utils/money';
@@ -277,7 +278,9 @@ const fetchPayments = async () => {
     payments.value = res.data.items;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -374,7 +377,9 @@ const handleSubmit = async () => {
     fetchPayments();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     submitting.value = false;
   }
@@ -393,7 +398,9 @@ const confirmPayment = async (row: ARPayment) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
@@ -415,7 +422,9 @@ const printCollection = async (row: ARPayment) => {
     triggerBlobDownload(blob, `${row.payment_no}.docx`);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('arModule.payment.printFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('arModule.payment.printFailed'));
+    }
   }
 };
 

@@ -212,6 +212,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
 import { formatDecimalSafe } from '@/utils/money';
@@ -259,7 +260,9 @@ const fetchVerifications = async () => {
     verifications.value = res.data.items;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -283,7 +286,9 @@ const handleAutoVerify = async () => {
     fetchVerifications();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     autoVerifying.value = false;
   }
@@ -329,7 +334,9 @@ const openManualDialog = async () => {
     unverifiedPayments.value = payRes.data;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   }
 };
 
@@ -348,7 +355,9 @@ const submitManual = async () => {
     fetchVerifications();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     submitting.value = false;
   }
@@ -378,7 +387,9 @@ const cancelVerification = async (row: ARVerification) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
