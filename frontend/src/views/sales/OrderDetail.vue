@@ -37,7 +37,7 @@
           {{ order?.required_date?.slice(0, 10) }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.totalAmount')">
-          {{ Number(order?.total_amount ?? 0).toFixed(2) }}
+          {{ formatOrderAmount(order?.total_amount, order?.currency) }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.contactPerson')">
           {{ order?.contact_person || '-' }}
@@ -186,6 +186,7 @@ import { useUserStore } from '@/store/user';
 import { hasRoutePermission } from '@/router';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { loadOrderCurrencies, formatOrderAmount } from './composables/useOrderCurrency';
 import ConvertToContractDialog from './ConvertToContractDialog.vue';
 
 const { width } = useBreakpoint();
@@ -227,6 +228,7 @@ function onConvertSuccess(contractId: number) {
 }
 
 onMounted(async () => {
+  void loadOrderCurrencies();
   loading.value = true;
   try {
     const res = await getSalesOrderById(Number(route.params.id));

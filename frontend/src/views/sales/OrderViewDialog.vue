@@ -39,7 +39,7 @@
         order?.shipping_address
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('sales.orderView.orderAmount')">
-        {{ formatAmount(order?.total_amount) }}
+        {{ formatOrderAmount(order?.total_amount, order?.currency) }}
       </el-descriptions-item>
       <el-descriptions-item :label="t('sales.orderView.creatorName')">{{
         order?.creator_name
@@ -83,7 +83,9 @@
         width="100"
         align="right"
       >
-        <template #default="{ row }">¥{{ row.unit_price.toLocaleString() }}</template>
+        <template #default="{ row }">{{
+          formatOrderAmount(row.unit_price, order?.currency)
+        }}</template>
       </el-table-column>
       <el-table-column
         prop="subtotal"
@@ -92,7 +94,7 @@
         align="right"
       >
         <template #default="{ row }">
-          <strong>¥{{ row.subtotal.toLocaleString() }}</strong>
+          <strong>{{ formatOrderAmount(row.subtotal, order?.currency) }}</strong>
         </template>
       </el-table-column>
       <el-table-column
@@ -137,9 +139,10 @@ import PrintDocumentDialog from '@/components/Print/PrintDocumentDialog.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { salesStatusLabelKey, salesStatusTagType } from '@/utils/sales-status';
 import { formatDateOnly } from '@/utils';
-import { formatAmount } from './composables/olvFmts';
+import { loadOrderCurrencies, formatOrderAmount } from './composables/useOrderCurrency';
 
 const { t } = useI18n({ useScope: 'global' });
+void loadOrderCurrencies();
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
