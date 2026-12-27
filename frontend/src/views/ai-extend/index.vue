@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -233,7 +234,7 @@ const applyRateColor = computed(() => {
                   </div>
                   <div>
                     <dt>{{ $t('aiExtend.overview.colTime') }}</dt>
-                    <dd>{{ row.created_at }}</dd>
+                    <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
                   </div>
                 </dl>
               </li>
@@ -347,7 +348,7 @@ const applyRateColor = computed(() => {
                   </div>
                   <div>
                     <dt>{{ $t('aiExtend.overview.colTime') }}</dt>
-                    <dd>{{ row.created_at }}</dd>
+                    <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
                   </div>
                 </dl>
               </li>

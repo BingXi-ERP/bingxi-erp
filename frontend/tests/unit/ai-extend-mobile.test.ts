@@ -17,6 +17,7 @@ import ProcessDetail from '@/views/ai-extend/process-detail.vue';
 import ProcessOptimization from '@/views/ai-extend/process-optimization.vue';
 import QualityPrediction from '@/views/ai-extend/quality-prediction.vue';
 import { permission } from '@/directives/permission';
+import { formatDateTime } from '@/utils';
 import { request } from '@/api/request';
 
 vi.unmock('vue-router');
@@ -367,7 +368,7 @@ describe('AI overview responsive presentation', () => {
         { label: labels.overview.colSource, value: 'k-NN 加权' },
         { label: labels.overview.colConfidence, value: '0.86' },
         { label: labels.overview.colApplied, value: labels.overview.applied },
-        { label: labels.overview.colTime, value: rawTime },
+        { label: labels.overview.colTime, value: formatDateTime(rawTime) },
       ]);
       expect(fields(quality[0])).toEqual([
         { label: labels.overview.colProductId, value: '' },
@@ -375,7 +376,7 @@ describe('AI overview responsive presentation', () => {
         { label: labels.overview.colRiskScore, value: '64' },
         { label: labels.overview.colTrend, value: '上升' },
         { label: labels.overview.colAck, value: labels.overview.unacknowledged },
-        { label: labels.overview.colTime, value: rawTime },
+        { label: labels.overview.colTime, value: formatDateTime(rawTime) },
       ]);
     } else {
       expect(process[0].findAll('td .cell').map(cell => cell.text().trim())).toEqual([
