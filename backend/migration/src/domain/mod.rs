@@ -270,5 +270,6 @@ pub mod production_submitted_by;
 pub mod sales_delivery_currency;
 // BPM 首节点岗位或签存量同步（销售/生产流程定义），链尾独立域
 pub mod bpm_assignee_sync;
+pub mod ar_invoice_currency;
 // 八角色权限矩阵存量库对齐（补差集键、收 production-orders 通配），链尾独立域
 pub mod role_permission_matrix;
