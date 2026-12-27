@@ -385,6 +385,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -491,7 +492,9 @@ const fetchCustomer360 = async () => {
     shippingAddresses.value = d.shipping_addresses;
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('crmDetail.message.loadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('crmDetail.message.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -505,7 +508,9 @@ const fetchContacts = async () => {
     contacts.value = res.data || [];
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    ElMessage.error(msg || t('crmDetail.message.contactLoadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(msg || t('crmDetail.message.contactLoadFailed'));
+    }
   } finally {
     contactsLoading.value = false;
   }
@@ -519,7 +524,9 @@ const fetchRfmScore = async () => {
     rfmScore.value = res.data;
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    ElMessage.error(msg || t('crmDetail.message.loadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(msg || t('crmDetail.message.loadFailed'));
+    }
   }
 };
 
@@ -591,7 +598,9 @@ const handleRevealPii = async (field: 'phone' | 'email') => {
     ElMessage.success(t('crmDetail.reveal.traced'));
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    ElMessage.error(msg || t('crmDetail.reveal.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(msg || t('crmDetail.reveal.failed'));
+    }
   }
 };
 
@@ -643,7 +652,9 @@ const handleDeleteContact = async (row: Contact) => {
   } catch (error) {
     if (isDialogDismissal(error)) return;
     const msg = error instanceof Error ? error.message : String(error);
-    ElMessage.error(msg || t('crmDetail.message.deleteFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(msg || t('crmDetail.message.deleteFailed'));
+    }
   }
 };
 
@@ -691,7 +702,9 @@ const submitContactForm = async () => {
     fetchContacts();
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    ElMessage.error(msg || t('crmDetail.message.operationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(msg || t('crmDetail.message.operationFailed'));
+    }
   } finally {
     contactSubmitting.value = false;
   }
