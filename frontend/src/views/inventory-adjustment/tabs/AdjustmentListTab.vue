@@ -119,7 +119,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('inventoryAdjustment.listTab.colAdjustDate') }}</dt>
-                <dd>{{ row.adjustment_date }}</dd>
+                <dd>{{ formatDateOnly(String(row.adjustment_date ?? '')) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('inventoryAdjustment.listTab.colWarehouse') }}</dt>
@@ -147,7 +147,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('inventoryAdjustment.listTab.colCreatedAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -288,6 +288,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly, formatDateTime } from '@/utils';
 import { reactive, watch, computed } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
