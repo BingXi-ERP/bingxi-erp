@@ -653,6 +653,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { isGlobalErrorShown } from '@/api/request';
 import StatusTag from '@/components/StatusTag.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -981,7 +982,8 @@ const onDelete = async (row: OutsourcingOrder) => {
     // 取消/关闭确认框是正常中止路径，不是错误；其余 reject 按真实失败外显并留痕
     if (!isDialogDismissal(e)) {
       logger.error('[outsourcing] 删除确认对话框异常', e);
-      ElMessage.error((e as Error).message || t('message.deleteFailed'));
+      if (!isGlobalErrorShown(e))
+        ElMessage.error((e as Error).message || t('message.deleteFailed'));
     }
     return;
   }
@@ -990,7 +992,7 @@ const onDelete = async (row: OutsourcingOrder) => {
     msg.deleteOk();
     await load();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('message.deleteFailed'));
+    if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || t('message.deleteFailed'));
   }
 };
 
@@ -1080,7 +1082,7 @@ const loadProductionPieces = async () => {
     productionPiecesMap.value = { ...productionPiecesMap.value, [productId]: res.data.items };
   } catch (e) {
     logger.error('[outsourcing] 加载可用生产匹失败', e);
-    ElMessage.error(t('outsourcing.message.pieceNoLoadFailed'));
+    if (!isGlobalErrorShown(e)) ElMessage.error(t('outsourcing.message.pieceNoLoadFailed'));
   }
 };
 
@@ -1454,7 +1456,8 @@ const onConfirmReceipt = async (row: OutsourcingReceipt) => {
     // 取消/关闭确认框是正常中止路径，不是错误；其余 reject 按真实失败外显并留痕
     if (!isDialogDismissal(e)) {
       logger.error('[outsourcing] 收回确认对话框异常', e);
-      ElMessage.error((e as Error).message || t('outsourcing.message.confirmReceiptFailed'));
+      if (!isGlobalErrorShown(e))
+        ElMessage.error((e as Error).message || t('outsourcing.message.confirmReceiptFailed'));
     }
     return;
   }
@@ -1464,7 +1467,8 @@ const onConfirmReceipt = async (row: OutsourcingReceipt) => {
     await loadReceipts();
     await load();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('outsourcing.message.confirmReceiptFailed'));
+    if (!isGlobalErrorShown(e))
+      ElMessage.error((e as Error).message || t('outsourcing.message.confirmReceiptFailed'));
   }
 };
 
@@ -1486,7 +1490,8 @@ const act = async (
       // 弹窗取消不是错误：isDialogDismissal 命中即静默中止；其余 reject 外显并留痕
       if (!isDialogDismissal(e)) {
         logger.error('[outsourcing] 操作确认对话框异常', e);
-        ElMessage.error((e as Error).message || t('message.operationFailed'));
+        if (!isGlobalErrorShown(e))
+          ElMessage.error((e as Error).message || t('message.operationFailed'));
       }
       return;
     }
