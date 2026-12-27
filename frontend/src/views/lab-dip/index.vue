@@ -242,6 +242,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -393,8 +394,10 @@ const loadList = async () => {
     requestList.value = unwrapList(res.data);
     total.value =
       res.data && !Array.isArray(res.data) ? (res.data.total ?? 0) : requestList.value.length;
-  } catch {
-    ElMessage.error(t('labDip.index.messageFetchListFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('labDip.index.messageFetchListFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -452,7 +455,9 @@ const runAction = async (action: StatusAction, row: LabDipRequest) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    ElMessage.error(t('labDip.index.messageOperationFailed', { action: action.label }));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('labDip.index.messageOperationFailed', { action: action.label }));
+    }
   }
 };
 
@@ -493,8 +498,10 @@ const submitCreate = async () => {
       ElMessage.success(t('labDip.index.messageCreateSuccess'));
       createVisible.value = false;
       await loadList();
-    } catch {
-      ElMessage.error(t('labDip.index.messageCreateFailed'));
+    } catch (error: unknown) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('labDip.index.messageCreateFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -517,7 +524,9 @@ const handleDelete = async (row: LabDipRequest) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    ElMessage.error(t('labDip.index.messageDeleteFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('labDip.index.messageDeleteFailed'));
+    }
   }
 };
 

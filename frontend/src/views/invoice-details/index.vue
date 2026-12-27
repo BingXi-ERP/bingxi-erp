@@ -139,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -255,8 +256,10 @@ const loadList = async () => {
   try {
     const res = await getFinanceInvoiceList();
     invoiceList.value = unwrapList(res.data);
-  } catch {
-    msg.error('legacyNotice24');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice24');
+    }
   } finally {
     loading.value = false;
   }
@@ -297,7 +300,9 @@ const runAction = async (action: StatusAction, row: FinanceInvoice) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    ElMessage.error(`操作失败：${action.label}`);
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(`操作失败：${action.label}`);
+    }
   }
 };
 
@@ -323,8 +328,10 @@ const handleDetail = async (row: FinanceInvoice) => {
   try {
     const res = await getFinanceInvoice(row.id);
     if (res.data) detailRow.value = res.data;
-  } catch {
-    msg.error('legacyNotice25');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice25');
+    }
   }
 };
 
@@ -346,8 +353,10 @@ const submitCreate = async () => {
       msg.success('legacyNotice43');
       createVisible.value = false;
       await loadList();
-    } catch {
-      msg.error('legacyNotice42');
+    } catch (error: unknown) {
+      if (!isGlobalErrorShown(error)) {
+        msg.error('legacyNotice42');
+      }
     } finally {
       submitLoading.value = false;
     }

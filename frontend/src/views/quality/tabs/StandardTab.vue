@@ -219,6 +219,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ref, computed, onMounted, defineEmits, inject } from 'vue';
@@ -316,7 +317,9 @@ const handleView = async (row: QualityStandard) => {
     actions?.openStandardDialog(res.data);
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('quality.standardTab.messageFetchDetailFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('quality.standardTab.messageFetchDetailFailed'));
+    }
   }
 };
 
@@ -332,10 +335,12 @@ const handleDelete = async (row: QualityStandard) => {
     await fetchStandards();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('quality.standardTab.messageDeleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('quality.standardTab.messageDeleteFailed')
+        );
+      }
     }
   }
 };
@@ -355,7 +360,9 @@ const handlePublish = async (row: QualityStandard) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('quality.standardTab.messageOperationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('quality.standardTab.messageOperationFailed'));
+      }
     }
   }
 };
