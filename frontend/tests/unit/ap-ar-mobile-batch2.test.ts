@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import ElementPlus, {
@@ -310,7 +311,9 @@ for (const breakpoint of [320, 767, 768, 1280]) {
       expect(field(list[0], ar.reconciliation.paymentAmount, 4).text()).toBe('1,000.00');
       expect(field(list[0], ar.reconciliation.difference, 5).text()).toBe('0.00');
       expect(field(list[0], common.status, 6).text()).toBe(ar.reconciliation.statusDraft);
-      expect(field(list[0], ar.reconciliation.confirmedAt, 7).text()).toBe('2026-11-16T10:00:00Z');
+      expect(field(list[0], ar.reconciliation.confirmedAt, 7).text()).toBe(
+        formatDateTime('2026-11-16T10:00:00Z')
+      );
       expect(field(list[1], ar.reconciliation.customer, 1).text()).toBe('');
       expect(field(list[1], ar.reconciliation.paymentAmount, 4).text()).toBe('887.50');
       expect(field(list[1], ar.reconciliation.confirmedAt, 7).text()).toBe('');
