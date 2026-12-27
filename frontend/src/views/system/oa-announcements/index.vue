@@ -72,11 +72,11 @@
               </div>
               <div class="field">
                 <dt>{{ t('system.oaAnnouncement.column.publishDate') }}</dt>
-                <dd>{{ row.publish_date }}</dd>
+                <dd>{{ formatDateOnly(String(row.publish_date ?? '')) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('system.oaAnnouncement.column.createdAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -340,7 +340,7 @@
 
 <script setup lang="ts">
 import { PERMISSIONS } from '@/constants/permissions';
-import { toLocalDateString } from '@/utils';
+import { toLocalDateString, formatDateOnly, formatDateTime } from '@/utils';
 import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted } from 'vue';
