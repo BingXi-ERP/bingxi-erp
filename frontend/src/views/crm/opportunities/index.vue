@@ -460,8 +460,11 @@ import {
 } from '@/api/crm';
 import { getCustomerList, type Customer } from '@/api/customer';
 import { formatCurrency } from '@/utils';
+import { formatCurrencyAmount } from '@/utils/money';
+import { getCurrencyList, type Currency } from '@/api/currency';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
+import { msg } from '@/utils/message';
 import { useTableApi } from '@/composables/useTableApi';
 import {
   OPPORTUNITY_STAGE,
@@ -717,11 +720,27 @@ const getStageLabel = (stage: string) => {
 // - 键缺失 = 本入口不外显金额 → 中性占位（只说结论，不显示任何判定原因）；
 // - null/undefined（键在但库中无值）→ '-' 无值占位，不伪装成 ¥0.00；
 // - Decimal 出参为 JSON 字符串，须经 formatCurrency 归一，禁止 .toFixed()。
+const opportunityCurrencies = ref<Currency[]>([]);
+
+async function loadOpportunityCurrencies() {
+  try {
+    const res = await getCurrencyList();
+    opportunityCurrencies.value = (res.data ?? []).filter(c => c.is_active !== false);
+    logger.info('Opportunity currencies loaded');
+  } catch (error) {
+    msg.loadFail();
+    logAuxLoadFailure('Opportunity currency list load failed', error);
+  }
+}
+
 const displayEstimatedAmount = (row: OpportunityRow): string => {
   if (!('estimated_amount' in row)) return t('crmOpportunities.table.amountHidden');
   const value = row.estimated_amount;
   if (value === null || value === undefined) return '-';
-  return formatCurrency(value);
+  const hit = row.currency
+    ? opportunityCurrencies.value.find(c => c.code === row.currency)
+    : undefined;
+  return hit ? formatCurrencyAmount(value, hit.symbol, hit.name) : formatCurrency(value);
 };
 
 // 赢率列展示：后端 crm_opportunity.win_probability 为 Option<Decimal> 整行直出，
@@ -735,6 +754,7 @@ const displayWinProbability = (row: OpportunityRow): string => {
 };
 
 onMounted(() => {
+  void loadOpportunityCurrencies();
   // useTableApi 已自动初始加载，此处仅懒加载客户下拉数据
   loadIfNot('customers', fetchCustomers, hasLoaded);
 });
