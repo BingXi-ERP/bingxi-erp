@@ -274,6 +274,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -320,7 +321,11 @@ const {
   // 钉到后端真实键（notification_handler::list_notifications → json!({ items, total })）
   listKey: 'items',
   pageSizeKey: 'page_size',
-  onError: () => ElMessage.error(t('notification.index.messageLoadListFailed')),
+  onError: err => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('notification.index.messageLoadListFailed'));
+    }
+  },
 });
 
 // ：同步筛选条件到 useTableApi.queryParams
@@ -345,8 +350,10 @@ const handleView = async (item: Notification) => {
       fetchNotifications();
       refreshUnread();
     }
-  } catch {
-    ElMessage.error(t('notification.index.messageLoadDetailFailed'));
+  } catch (e: unknown) {
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('notification.index.messageLoadDetailFailed'));
+    }
   }
 };
 
@@ -360,9 +367,12 @@ const handleMarkRead = async (item: Notification) => {
     refreshUnread();
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('notification.index.messageOperationFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) ||
+          t('notification.index.messageOperationFailed')
+      );
+    }
   }
 };
 
@@ -388,7 +398,9 @@ const handleBatchRead = async () => {
     fetchNotifications();
     refreshUnread();
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(e instanceof Error ? e.message : String(e));
+    }
   }
 };
 
@@ -434,7 +446,9 @@ const openSettings = async () => {
     Object.assign(settingForm, res.data);
   } catch (e: unknown) {
     logAuxLoadFailure(t('system.notification.message.loadFailed'), e);
-    ElMessage.error(t('system.notification.message.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('system.notification.message.loadFailed'));
+    }
   } finally {
     settingsLoading.value = false;
   }
@@ -457,7 +471,9 @@ const handleSaveSetting = async () => {
     settingsVisible.value = false;
   } catch (e: unknown) {
     logger.error(t('system.notification.message.saveFailed'), e);
-    ElMessage.error(t('system.notification.message.saveFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('system.notification.message.saveFailed'));
+    }
   } finally {
     settingsSaving.value = false;
   }
@@ -471,9 +487,12 @@ const handleMarkAllRead = async () => {
     refreshUnread();
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('notification.index.messageOperationFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) ||
+          t('notification.index.messageOperationFailed')
+      );
+    }
   }
 };
 
@@ -497,7 +516,7 @@ const handleDelete = async (item: Notification) => {
     refreshUnread();
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    if (!isDialogDismissal(e)) {
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
       ElMessage.error(
         (e instanceof Error ? e.message : String(e)) || t('notification.index.messageDeleteFailed')
       );
@@ -569,10 +588,12 @@ const sendAnnouncement = async () => {
     announcementForm.content = '';
     announcementForm.userIds = [];
   } catch (e: unknown) {
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) ||
-        t('system.notification.announce.message.sendFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) ||
+          t('system.notification.announce.message.sendFailed')
+      );
+    }
   } finally {
     announceSending.value = false;
   }
