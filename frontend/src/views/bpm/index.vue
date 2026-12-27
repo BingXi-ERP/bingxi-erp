@@ -762,7 +762,7 @@ const handleTabChange = (tabName: string) => {
 
 const fetchPendingTasks = async () => {
   try {
-    const res = await getBpmTaskList({ status: 'pending' });
+    const res = await getBpmTaskList({ status: 'pending', page_size: 100 });
     pendingTasks.value = res.data?.items || [];
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫

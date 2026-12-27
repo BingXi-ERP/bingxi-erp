@@ -5,6 +5,7 @@ use crate::models::dto::bpm_dto::{
 };
 use crate::models::status::bpm_task as task_status;
 use crate::services::bpm_service::BpmService;
+use crate::utils::admin_checker::is_admin_role;
 use crate::utils::data_scope::DataScope;
 use crate::utils::error::AppError;
 use crate::utils::optional_json::OptionalJson;
@@ -83,12 +84,32 @@ pub async fn cancel_instance(
     Ok(Json(ApiResponse::success("撤回成功".to_string())))
 }
 
+async fn scope_task_query_for(
+    query: TaskQuery,
+    auth: &AuthContext,
+    state: &AppState,
+    endpoint: &str,
+) -> TaskQuery {
+    let is_admin = match auth.role_id {
+        Some(role_id) => is_admin_role(&*state.db, role_id).await,
+        None => false,
+    };
+    scope_task_query(query, auth, endpoint, is_admin)
+}
+
 /// 待办读取范围：非「全部数据范围」的调用方只能读自己的工单，
 /// 且忽略其传入的他人 `user_id`（登录身份才是唯一事实来源）。
-fn scope_task_query(query: TaskQuery, auth: &AuthContext, endpoint: &str) -> TaskQuery {
-    // 与全站同源：data_scope 是无 CHECK 约束的原始串（大小写混存），未加载时按最小权限处理，
-    // 直接比对字面 "all" 会把 All/ALL 的超管误判成普通范围、连本该可见的待办都收窄掉。
-    if DataScope::parse_scope(auth.data_scope.as_deref().unwrap_or_default()) == DataScope::All {
+fn scope_task_query(
+    query: TaskQuery,
+    auth: &AuthContext,
+    endpoint: &str,
+    is_admin: bool,
+) -> TaskQuery {
+    // admin（全权限角色）不受岗位限制，可见全部待办；普通账号只看本人/岗位待办。
+    // data_scope 为无 CHECK 约束原始串，用 DataScope::parse_scope 解析避免 All/ALL 误判。
+    if is_admin
+        || DataScope::parse_scope(auth.data_scope.as_deref().unwrap_or_default()) == DataScope::All
+    {
         return query;
     }
     if let Some(claimed) = query.user_id
@@ -113,7 +134,7 @@ pub async fn query_tasks(
     Query(query): Query<TaskQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
-    let query = scope_task_query(query, &auth, "/bpm/tasks");
+    let query = scope_task_query_for(query, &auth, &state, "/bpm/tasks").await;
     let res = service.query_user_tasks(query).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
 }
@@ -324,7 +345,7 @@ pub async fn get_pending_tasks(
     Query(query): Query<TaskQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
-    let query = scope_task_query(query, &auth, "/bpm/tasks/pending");
+    let query = scope_task_query_for(query, &auth, &state, "/bpm/tasks/pending").await;
     let query = TaskQuery {
         status: Some(task_status::PENDING.to_string()),
         ..query
@@ -342,7 +363,7 @@ pub async fn get_completed_tasks(
     Query(query): Query<TaskQuery>,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
-    let query = scope_task_query(query, &auth, "/bpm/tasks/completed");
+    let query = scope_task_query_for(query, &auth, &state, "/bpm/tasks/completed").await;
     let query = TaskQuery {
         status: Some(task_status::COMPLETED.to_string()),
         ..query
