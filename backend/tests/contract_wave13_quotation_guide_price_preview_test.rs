@@ -303,8 +303,8 @@ async fn test_guide_preview_filters_by_currency_and_effective_period() {
     expired.insert(db.as_ref()).await.unwrap();
     let got = QuotationGuidePriceService::resolve_for_item(
         &*db,
-        expired_product_id,
-        expired_color_id,
+        i64::from(expired_product_id),
+        i64::from(expired_color_id),
         "CNY",
         None,
         date,
