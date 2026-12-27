@@ -221,7 +221,15 @@
           :aria-current="activeMenu === item.path ? 'page' : undefined"
           @click="router.push(item.path)"
         >
-          <el-icon :size="20"><component :is="item.icon" /></el-icon>
+          <el-badge
+            v-if="item.badge && unreadCount > 0"
+            :value="unreadCount"
+            :max="99"
+            class="mobile-bottom-badge"
+          >
+            <el-icon :size="20"><component :is="item.icon" /></el-icon>
+          </el-badge>
+          <el-icon v-else :size="20"><component :is="item.icon" /></el-icon>
           <span>{{ t(item.labelKey) }}</span>
         </button>
       </nav>
@@ -259,7 +267,6 @@ import {
   ShoppingCart,
   Box,
   Cpu,
-  User,
 } from '@element-plus/icons-vue';
 import { useUserStore } from '@/store/user';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
@@ -377,7 +384,12 @@ const mobileBottomItems = computed(() => {
     { path: '/sales', labelKey: 'layout.menu.salesOrder', icon: ShoppingCart },
     { path: '/inventory', labelKey: 'layout.group.inventory', icon: Box },
     { path: '/production', labelKey: 'layout.group.production', icon: Cpu },
-    { path: '/system/profile', labelKey: 'layout.user.profile', icon: User },
+    {
+      path: '/notification',
+      labelKey: 'layout.main.mobileMyNotification',
+      icon: Bell,
+      badge: true,
+    },
   ];
   return all.filter(i => canAccessMenu(i.path));
 });
@@ -899,6 +911,10 @@ async function handleLogout() {
   color: var(--bx-text-secondary);
   font-size: 12px;
   cursor: pointer;
+}
+.mobile-bottom-badge {
+  display: inline-flex;
+  line-height: 1;
 }
 .mobile-bottom-item.is-active {
   color: var(--bx-color-primary);
