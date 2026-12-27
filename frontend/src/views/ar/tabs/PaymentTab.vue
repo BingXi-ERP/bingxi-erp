@@ -35,7 +35,7 @@
             </div>
             <div>
               <dt>{{ t('arModule.payment.paymentDate') }}</dt>
-              <dd>{{ row.payment_date }}</dd>
+              <dd>{{ row.payment_date ? formatDateOnly(String(row.payment_date)) : '' }}</dd>
             </div>
             <div>
               <dt>{{ t('arModule.payment.method') }}</dt>
@@ -86,7 +86,12 @@
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="payment_no" :label="t('arModule.payment.paymentNo')" min-width="150" />
       <el-table-column prop="customer_id" :label="t('arModule.payment.customer')" width="90" />
-      <el-table-column prop="payment_date" :label="t('arModule.payment.paymentDate')" width="110" />
+      <el-table-column
+        prop="payment_date"
+        :label="t('arModule.payment.paymentDate')"
+        width="110"
+        :formatter="formatDateCell"
+      />
       <el-table-column prop="payment_method" :label="t('arModule.payment.method')" width="110" />
       <el-table-column
         prop="amount"
@@ -222,6 +227,10 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly } from '@/utils';
+function formatDateCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateOnly(String(cellValue)) : '';
+}
 import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
