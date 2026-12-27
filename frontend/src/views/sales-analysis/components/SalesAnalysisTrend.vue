@@ -101,9 +101,11 @@ const renderTrendChart = (data: SalesTrendResult[]) => {
   trendChart.setOption({
     tooltip: { trigger: 'axis' },
     legend: {
+      type: 'scroll',
+      top: 0,
       data: [t('salesAnalysis.trend.seriesAmount'), t('salesAnalysis.trend.seriesOrderCount')],
     },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    grid: { left: '3%', right: '4%', top: 64, bottom: '3%', containLabel: true },
     xAxis: { type: 'category', boundaryGap: false, data: periods },
     yAxis: [
       { type: 'value', name: t('salesAnalysis.trend.yAxisAmount') },
@@ -140,11 +142,20 @@ const renderPieChart = (composition: ProductRanking[]) => {
     : [{ name: t('salesAnalysis.trend.noData'), value: 0 }];
   pieChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-    legend: { orient: 'vertical', left: 'left' },
+    legend: {
+      type: 'scroll',
+      orient: 'vertical',
+      left: 0,
+      top: 'middle',
+      width: '34%',
+      formatter: (name: string) => (name.length > 10 ? `${name.slice(0, 10)}…` : name),
+      tooltip: { show: true },
+    },
     series: [
       {
         type: 'pie',
-        radius: ['40%', '70%'],
+        center: ['64%', '50%'],
+        radius: ['35%', '60%'],
         avoidLabelOverlap: false,
         itemStyle: { borderRadius: 10, borderColor: 'var(--bx-bg-page)', borderWidth: 2 },
         label: { show: false, position: 'center' },
