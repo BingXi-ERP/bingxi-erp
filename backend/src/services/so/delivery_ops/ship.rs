@@ -268,6 +268,7 @@ impl SalesService {
     ) -> Result<sales_delivery::Model, AppError> {
         // 单据号由 DocumentNumberGenerator 生成，保证并发唯一（同秒并发不重复）
         let delivery = sales_delivery::ActiveModel {
+            currency: sea_orm::ActiveValue::Set(order.currency.clone()),
             id: Default::default(),
             delivery_no: Set(
                 crate::utils::number_generator::DocumentNumberGenerator::generate_no_with_txn(

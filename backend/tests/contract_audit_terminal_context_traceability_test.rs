@@ -1008,6 +1008,7 @@ async fn seed_leg_delivery(
     delivery_no: &str,
 ) -> i32 {
     let row = sales_delivery::ActiveModel {
+        currency: sea_orm::ActiveValue::Set("CNY".to_string()),
         id: NotSet,
         delivery_no: Set(delivery_no.to_string()),
         order_id: Set(order_id),
