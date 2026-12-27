@@ -73,9 +73,9 @@ const emit = defineEmits<{
 }>();
 
 /** 格式化时间 */
-const formatTime = (t: string) => {
-  if (!t) return '-';
-  return t.replace('T', ' ').slice(0, 16);
+const formatTime = (time: string) => {
+  if (!time) return t('scheduling.ganttConflict.unscheduled');
+  return time.replace('T', ' ').slice(0, 16);
 };
 </script>
 

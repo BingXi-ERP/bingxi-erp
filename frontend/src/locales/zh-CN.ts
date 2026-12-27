@@ -8685,6 +8685,7 @@ export default {
       },
     },
     ganttConflict: {
+      unscheduled: '未排期',
       title: '排程冲突',
       ariaLabel: {
         dialog: '排程冲突列表对话框',

@@ -8750,6 +8750,7 @@ export default {
       },
     },
     ganttConflict: {
+      unscheduled: 'Not scheduled',
       title: 'Schedule Conflicts',
       ariaLabel: {
         dialog: 'Schedule Conflict List Dialog',
