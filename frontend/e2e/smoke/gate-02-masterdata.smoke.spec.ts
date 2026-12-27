@@ -14,7 +14,7 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
     const name = `门禁面料${TS}`;
     const created = await apiCallRaw<{ id?: number }>(page, 'POST', '/products', {
       name,
-      code: `GM-FAB-${TS}`,
+      code: `GMFAB${TS}`,
       category_id: getCtx().productCategoryIds[0],
       unit: '米',
       status: 'active',

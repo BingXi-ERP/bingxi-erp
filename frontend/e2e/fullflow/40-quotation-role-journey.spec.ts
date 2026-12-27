@@ -350,7 +350,7 @@ test.describe('40 报价单多角色审批流转', () => {
           role: 'production_manager',
           label: '建面料产品（products:create 真实持有岗）',
           run: async ({ session, registerCleanup }) => {
-            const code = genCode('F40P');
+            const code = genCode('F40P').replace(/-/g, '');
             const created = await apiCallRaw<Row>(session.page, 'POST', '/products', {
               code,
               name: `E2E报价产品${code}`,
@@ -680,7 +680,7 @@ test.describe('40 报价单多角色审批流转', () => {
           role: 'production_manager',
           label: '建面料产品（驳回链）',
           run: async ({ session, registerCleanup }) => {
-            const code = genCode('F40RP');
+            const code = genCode('F40RP').replace(/-/g, '');
             const created = await apiCallRaw<Row>(session.page, 'POST', '/products', {
               code,
               name: `E2E报价产品${code}`,

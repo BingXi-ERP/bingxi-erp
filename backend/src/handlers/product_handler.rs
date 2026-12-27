@@ -475,7 +475,16 @@ pub async fn create_product(
 
     // 自动生成产品编码
     let code = match req.code {
-        Some(c) if !c.is_empty() => c,
+        Some(c) if !c.is_empty() => {
+            // 口径：手动录入产品编码仅允许英文字母与阿拉伯数字（组合/纯字母/纯数字），
+            // 禁中文、特殊符号与空格；系统自动生成编码不在此限制内。
+            if c.trim() != c || !c.chars().all(|ch| ch.is_ascii_alphanumeric()) {
+                return Err(AppError::validation_displayable(
+                    "产品编码仅允许英文字母与阿拉伯数字（组合/纯字母/纯数字），不允许中文、特殊符号或空格",
+                ));
+            }
+            c
+        }
         _ => product_service.generate_product_code().await?,
     };
 

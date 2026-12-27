@@ -385,7 +385,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
         // 编码/名称带「末6位毫秒时间戳 + 当前基数 seq」唯一后缀，保证幂等：
         // 与 seed 产品及历史数据不重名，重跑/并发分片各建各的，不制造冲突。
         const result = await apiCall<{ id?: number }>(page, 'POST', '/products', {
-          code: `E2E-P${Date.now().toString().slice(-6)}${seq}`,
+          code: `E2EP${Date.now().toString().slice(-6)}${seq}`,
           name: `E2E产品${Date.now().toString().slice(-6)}${seq}`,
           unit: '米',
           category_id: catId,
@@ -438,7 +438,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
     .padStart(3, '0');
   const hostSuffix = `${Date.now().toString().slice(-6)}${ctx.productIds.length}${parallelTail}`;
   const hostProduct = await apiCall<{ id?: number }>(page, 'POST', '/products', {
-    code: `E2E-P${hostSuffix}`,
+    code: `E2EP${hostSuffix}`,
     name: `E2E产品${hostSuffix}`,
     unit: '米',
     category_id: hostCatId,
@@ -673,7 +673,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
   // 历史产品单位（可能为 个/公斤/码…）冲突。故本用例无条件自建一个带 unit 的产品，
   // 并读回后端 product::Model.unit 作为报价行单位的唯一事实来源，实现单位配对、自给自足。
   try {
-    const qpCode = genCode('E2E-QP');
+    const qpCode = genCode('E2EQP').replace(/-/g, '');
     const created = await apiCall<{ id?: number; unit?: string }>(page, 'POST', '/products', {
       code: qpCode,
       name: `E2E报价产品${qpCode}`,

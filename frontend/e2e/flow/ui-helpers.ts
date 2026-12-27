@@ -617,7 +617,7 @@ export async function createProductUI(page: Page): Promise<number | undefined> {
     .locator('input')
     .first();
   await codeInput.waitFor({ state: 'visible', timeout: 20000 });
-  await codeInput.fill(_genCode('E2E-P'));
+  await codeInput.fill(_genCode('E2EP'));
   const nameInput = dialog
     .locator('.el-form-item')
     .filter({ hasText: '产品名称' })

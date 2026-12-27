@@ -254,7 +254,7 @@ function voucherOfType(
 async function ownProduct(page: Page, tag: string): Promise<{ id: number; code: string }> {
   const ctx = getCtx();
   if (!ctx.productCategoryIds[0]) throw new Error('前置缺失：ctx.productCategoryIds[0] 未就绪');
-  const code = genCode(`E457${tag}`);
+  const code = genCode(`E457${tag}`).replace(/-/g, '');
   const created = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/products', {
     code,
     name: `E2E委外返工扣款${tag}${code}`,
