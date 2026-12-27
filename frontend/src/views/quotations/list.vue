@@ -98,7 +98,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('quotations.list.colAmount') }}</dt>
-                <dd>{{ row.currency }} {{ formatAmount(row.total_amount) }}</dd>
+                <dd>{{ formatAmount(row.total_amount, row.currency) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quotations.list.colStatus') }}</dt>
@@ -181,7 +181,7 @@
         </el-table-column>
         <el-table-column :label="t('quotations.list.colAmount')" width="160" align="right">
           <template #default="{ row }">
-            {{ row.currency }} {{ formatAmount(row.total_amount) }}
+            {{ formatAmount(row.total_amount, row.currency) }}
           </template>
         </el-table-column>
         <el-table-column :label="t('quotations.list.colStatus')" width="100" align="center">
@@ -308,7 +308,7 @@ import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import { Plus } from '@element-plus/icons-vue';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { formatDecimalAmount } from '@/utils/money';
+import { useCurrencyFormat } from '@/composables/useCurrencyFormat';
 import {
   cancelQuotation,
   convertQuotation,
@@ -468,12 +468,11 @@ async function handleConvert(row: QuotationResponseDto) {
 }
 
 /** 金额格式化（保留 2 位 + 千分位）：后端 rust_decimal 出参形态是 JSON 十进制字符串，须经 utils/money 归一后展示 */
-function formatAmount(value?: string | null): string {
-  return formatDecimalAmount(value);
-}
+const { loadCurrencies, formatAmount } = useCurrencyFormat();
 
 // ：useTableApi 构造时自动初始加载列表，onMounted 仅加载客户下拉
 onMounted(() => {
+  void loadCurrencies();
   loadCustomers();
 });
 
