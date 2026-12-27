@@ -8536,6 +8536,7 @@ export default {
       validateValidUntil: 'Please select valid until',
       validatePriceTerms: 'Please select price terms',
       validateCurrency: 'Please select currency',
+      currencyLoadFailed: 'Failed to load currency list',
       validateExchangeRate: 'Please enter exchange rate',
       validateTaxRateRequired: 'Please enter the tax rate (percent value; no default tier)',
       validateItemsRequired: 'Please add at least 1 product item',

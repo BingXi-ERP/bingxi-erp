@@ -6,10 +6,11 @@
 use chrono::Utc;
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, Set,
-    TransactionTrait,
+    ActiveModelTrait, ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
+    Set, TransactionTrait,
 };
 
+use crate::models::currency;
 use crate::models::customer;
 use crate::models::product;
 use crate::models::product_color;
@@ -54,6 +55,8 @@ impl QuotationService {
             now,
         );
         let result = active.insert(&txn).await?;
+        // 结算币种须为币种管理在册且启用的币种（口径：报价环节定死结算币种，后续单据沿用）
+        Self::validate_settlement_currency(&txn, &dto.currency).await?;
         // 报价行单位跟随产品主数据交易单位（单一真源）：前端传入与产品不一致即拒创建，
         // 不静默覆盖，杜绝「报价/订单/库存单位各写一套」的自由文本漂移
         Self::validate_item_units_against_products(&txn, &dto.items).await?;
@@ -250,6 +253,49 @@ impl QuotationService {
     /// 列表查询（分页 + 过滤 + 行级数据权限）
     /// data_scope 为 Some 时在查询构造处下推 scope 过滤（非 post-filter），
     /// 保证分页 total 与可见集一致。客户端 sales_user_id 仅在可见集内再收窄。
+    /// 结算币种校验：币种管理在册且启用方可作为报价结算币种。
+    ///
+    /// 币种管理表为空（尚未启用币种管理）时放行并留痕，不阻断既有报价流程；
+    /// 有在册币种时，未命中或已停用/已删除的币种一律拒创建（可外显文案）。
+    async fn validate_settlement_currency(
+        txn: &sea_orm::DatabaseTransaction,
+        currency_code: &str,
+    ) -> Result<(), ServiceError> {
+        let total = currency::Entity::find()
+            .count(txn)
+            .await
+            .map_err(ServiceError::Database)?;
+        if total == 0 {
+            tracing::warn!(
+                "币种管理无在册币种，跳过报价结算币种校验（币种: {}）",
+                currency_code
+            );
+            return Ok(());
+        }
+        let hit = currency::Entity::find()
+            .filter(currency::Column::Code.eq(currency_code))
+            .filter(
+                Condition::any()
+                    .add(currency::Column::IsActive.eq(true))
+                    .add(currency::Column::IsActive.is_null()),
+            )
+            .filter(
+                Condition::any()
+                    .add(currency::Column::IsDeleted.eq(false))
+                    .add(currency::Column::IsDeleted.is_null()),
+            )
+            .one(txn)
+            .await
+            .map_err(ServiceError::Database)?;
+        if hit.is_none() {
+            tracing::warn!("报价结算币种不在币种管理在册启用集合内: {}", currency_code);
+            return Err(ServiceError::Validation(format!(
+                "结算币种 {currency_code} 须为币种管理中已启用的币种"
+            )));
+        }
+        Ok(())
+    }
+
     pub async fn list(
         &self,
         page: u64,

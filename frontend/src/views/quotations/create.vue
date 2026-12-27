@@ -89,9 +89,12 @@
           <el-col :span="8">
             <el-form-item :label="t('quotations.create.labelCurrency')" prop="currency">
               <el-select v-model="form.currency" style="width: 100%">
-                <el-option :label="t('quotations.create.currencyCny')" value="CNY" />
-                <el-option :label="t('quotations.create.currencyUsd')" value="USD" />
-                <el-option :label="t('quotations.create.currencyEur')" value="EUR" />
+                <el-option
+                  v-for="opt in currencySelectOptions"
+                  :key="opt.code"
+                  :label="opt.label"
+                  :value="opt.code"
+                />
               </el-select>
             </el-form-item>
           </el-col>
@@ -232,6 +235,7 @@ import {
   type TierPricingEditItem,
 } from '@/api/quotation';
 import { getCustomerList } from '@/api/customer';
+import { getCurrencyList, type Currency } from '@/api/currency';
 import { useUserStore } from '@/store/user';
 import { decimalWireToNumber, formatDecimalAmount } from '@/utils/money';
 import { toLocalDateString } from '@/utils';
@@ -647,7 +651,35 @@ function onTermsChange(value: CreateQuotationTermDto[]) {
   form.terms = value;
 }
 
+/** 结算币种选项：币种管理在册启用项优先（符号与名称取自主数据）；
+ *  币种管理尚未配置（列表为空）时沿用既有三项，避免阻断既有报价流程。 */
+const currencyOptions = ref<Currency[]>([]);
+const currencySelectOptions = computed(() => {
+  if (currencyOptions.value.length > 0) {
+    return currencyOptions.value.map(c => ({
+      code: c.code,
+      label: `${c.symbol ? c.symbol + ' ' : ''}${c.code} ${c.name}`,
+    }));
+  }
+  return [
+    { code: 'CNY', label: t('quotations.create.currencyCny') },
+    { code: 'USD', label: t('quotations.create.currencyUsd') },
+    { code: 'EUR', label: t('quotations.create.currencyEur') },
+  ];
+});
+
+async function loadCurrencies() {
+  try {
+    const res = await getCurrencyList();
+    currencyOptions.value = (res.data ?? []).filter(c => c.is_active !== false);
+  } catch (error) {
+    logAuxLoadFailure(t('quotations.create.currencyLoadFailed'), error);
+    currencyOptions.value = [];
+  }
+}
+
 onMounted(async () => {
+  await loadCurrencies();
   await loadCustomers();
   if (isEdit.value) {
     await loadExisting();
