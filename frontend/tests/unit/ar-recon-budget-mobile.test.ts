@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
@@ -461,7 +462,7 @@ for (const width of widths) {
           '1000.00',
           '0.00',
           ar.index.statusDraft,
-          '2026-11-16T10:00:00Z',
+          formatDateTime('2026-11-16T10:00:00Z'),
         ],
         [
           'AR-2',
