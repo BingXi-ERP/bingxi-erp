@@ -248,6 +248,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, reactive, ref, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -491,11 +492,13 @@ const submitForm = async () => {
     dialogVisible.value = false;
   } catch (e: unknown) {
     const detail = backendMessageOf(e);
-    ElMessage.error(
-      detail
-        ? `${t('system.fieldPermission.message.saveFailed')}: ${detail}`
-        : t('system.fieldPermission.message.saveFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        detail
+          ? `${t('system.fieldPermission.message.saveFailed')}: ${detail}`
+          : t('system.fieldPermission.message.saveFailed')
+      );
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -547,11 +550,13 @@ const removeFieldPermission = async (row: FieldPermissionRow) => {
     ElMessage.success(t('system.fieldPermission.message.deleted'));
   } catch (e: unknown) {
     const detail = backendMessageOf(e);
-    ElMessage.error(
-      detail
-        ? `${t('system.fieldPermission.message.deleteFailed')}: ${detail}`
-        : t('system.fieldPermission.message.deleteFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        detail
+          ? `${t('system.fieldPermission.message.deleteFailed')}: ${detail}`
+          : t('system.fieldPermission.message.deleteFailed')
+      );
+    }
   }
 };
 
