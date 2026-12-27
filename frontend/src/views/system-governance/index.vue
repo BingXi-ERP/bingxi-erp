@@ -454,6 +454,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { onMounted, reactive, ref, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
@@ -716,7 +717,9 @@ async function loadDelegations() {
     delegations.value = unwrapDataArray(await getDelegationList());
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -729,7 +732,9 @@ async function onExpireOverdue() {
     await loadDelegations();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -750,7 +755,9 @@ async function onRevoke(row: Record<string, unknown>) {
     await loadDelegations();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -769,7 +776,9 @@ async function onDelegationDetail(row: Record<string, unknown>) {
     await showDetail(res.data ?? res);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -797,7 +806,9 @@ async function onLoadActiveDelegations() {
     ElMessage.success(t('systemGovernance.msg.activeDelegationsLoaded', { id: delegateeId }));
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -875,7 +886,9 @@ async function onSaveDelegation() {
     await loadDelegations();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -920,7 +933,9 @@ async function onCreateRelation() {
     await loadRelations();
   } catch (e: unknown) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -941,7 +956,9 @@ async function onDeleteRelation(row: Record<string, unknown>) {
     await loadRelations();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -987,7 +1004,9 @@ async function onCreateVersion() {
     await loadModels();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1010,7 +1029,9 @@ async function onApprove(row: Record<string, unknown>) {
     await loadModels();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1019,7 +1040,9 @@ async function onDrift(row: Record<string, unknown>) {
     aiResult.value = JSON.stringify(await detectModelDrift(row.id as number), null, 2);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1028,7 +1051,9 @@ async function onEvaluations(row: Record<string, unknown>) {
     aiResult.value = JSON.stringify(await getModelEvaluations(row.id as number), null, 2);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1037,7 +1062,9 @@ async function onReconcile() {
     aiResult.value = JSON.stringify(await reconcileMonthly(), null, 2);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1046,7 +1073,9 @@ async function onAccuracyReports() {
     aiResult.value = JSON.stringify(await getAccuracyReports(), null, 2);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1088,7 +1117,9 @@ async function onRegisterDevice() {
     await loadDevices();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1099,7 +1130,9 @@ async function onDeviceDetail(row: Record<string, unknown>) {
     await showDetail(res.data ?? res);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1111,7 +1144,9 @@ async function onDeviceHeartbeat(row: Record<string, unknown>) {
     await loadDevices();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1133,7 +1168,9 @@ async function onDisconnectDevice(row: Record<string, unknown>) {
     await loadDevices();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1155,7 +1192,9 @@ async function onCleanupTimeoutDevices() {
     await loadDevices();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 }
 
@@ -1173,7 +1212,9 @@ const onModelStatus = async (row: Record<string, unknown>, newStatus: 'active' |
     loadModels();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 };
 
@@ -1195,7 +1236,9 @@ const onModelEvaluation = async (row?: Record<string, unknown>) => {
     ElMessage.success(t('systemGovernance.msg.evaluationCreated'));
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 };
 
@@ -1216,7 +1259,9 @@ const onDecisionLogs = async () => {
     );
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 };
 
@@ -1231,7 +1276,9 @@ const loadRoleChanges = async () => {
     roleChanges.value = unwrapList<Record<string, unknown>>(res.data);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.loadFailed'));
+    }
   } finally {
     roleChangeLoading.value = false;
   }
@@ -1295,7 +1342,9 @@ const onSaveRoleChange = async () => {
     await loadRoleChanges();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 };
 
@@ -1306,7 +1355,9 @@ const onRoleChangeDetail = async (row: Record<string, unknown>) => {
     await showDetail(res.data ?? res);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 };
 
@@ -1344,7 +1395,9 @@ const onRoleChangeAction = async (
     loadRoleChanges();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
+    }
   }
 };
 
