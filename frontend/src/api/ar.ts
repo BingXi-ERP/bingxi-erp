@@ -21,6 +21,8 @@ export interface ARInvoice {
   customer_name: string;
   invoice_date: string;
   invoice_amount: string;
+  /** 后端 ar_invoices.currency（NOT NULL）⇒ 响应键恒存在 */
+  currency: string;
   tax_amount: string | null;
   received_amount: string;
   unpaid_amount: string;
