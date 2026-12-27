@@ -6,28 +6,46 @@
       v-bind="sidebarAttrs"
       :class="isMobile ? 'mobile-sidebar' : 'aside'"
     >
-      <div class="logo">
-        <img class="logo-mark" :src="brandLogo" alt="" />
-        <h2>{{ brandName }}</h2>
-      </div>
-      <el-menu
-        :default-active="activeMenu"
-        class="menu"
-        background-color="var(--bx-aside-bg)"
-        text-color="var(--bx-text-secondary)"
-        active-text-color="var(--bx-color-primary)"
-        role="menubar"
-        :aria-label="t('layout.menuAriaLabel')"
-        @select="handleRailSelect"
+      <div
+        class="drawer-touch-area"
+        @touchstart.passive="onDrawerTouchStart"
+        @touchmove.passive="onDrawerTouchMove"
       >
-        <NavTree
-          :nodes="navTree"
-          :can-access="canAccessMenu"
-          :is-open="isMenuOpen"
-          :mode="isMobile ? 'tree' : 'rail'"
-          :active-group-key="activeGroupKey"
-        />
-      </el-menu>
+        <div class="logo">
+          <img class="logo-mark" :src="brandLogo" alt="" />
+          <h2>{{ brandName }}</h2>
+          <el-button
+            v-if="isMobile"
+            class="drawer-close-btn"
+            size="large"
+            text
+            :aria-label="t('layout.main.closeSidebar')"
+            :title="t('layout.main.closeSidebar')"
+            @click="drawerVisible = false"
+          >
+            ×
+          </el-button>
+        </div>
+        <el-menu
+          :default-active="activeMenu"
+          class="menu"
+          background-color="var(--bx-aside-bg)"
+          text-color="var(--bx-text-secondary)"
+          active-text-color="var(--bx-color-primary)"
+          role="menubar"
+          :unique-opened="isMobile"
+          :aria-label="t('layout.menuAriaLabel')"
+          @select="handleRailSelect"
+        >
+          <NavTree
+            :nodes="isMobile ? mobileNavTree : navTree"
+            :can-access="canAccessMenu"
+            :is-open="isMenuOpen"
+            :mode="isMobile ? 'tree' : 'rail'"
+            :active-group-key="activeGroupKey"
+          />
+        </el-menu>
+      </div>
     </component>
 
     <el-container>
@@ -186,6 +204,27 @@
           </ErrorBoundary>
         </router-view>
       </el-main>
+      <!-- 手机端底部固定 5 个常用入口：仪表盘/销售订单/库存/生产/我的（个人中心），
+           按角色权限过滤显示，1 步直达；通知入口保留右上角铃铛 -->
+      <nav
+        v-if="isMobile"
+        class="mobile-bottom-nav"
+        role="navigation"
+        :aria-label="t('layout.main.mobileBottomNavAriaLabel')"
+      >
+        <button
+          v-for="item in mobileBottomItems"
+          :key="item.path"
+          type="button"
+          class="mobile-bottom-item"
+          :class="{ 'is-active': activeMenu === item.path }"
+          :aria-current="activeMenu === item.path ? 'page' : undefined"
+          @click="router.push(item.path)"
+        >
+          <el-icon :size="20"><component :is="item.icon" /></el-icon>
+          <span>{{ t(item.labelKey) }}</span>
+        </button>
+      </nav>
     </el-container>
   </el-container>
 </template>
@@ -209,7 +248,19 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 // V15 P1-20-2 响应式侧边栏：动态组件切换需要显式导入 ElDrawer/ElAside
 import { ElDrawer, ElAside } from 'element-plus';
-import { ArrowDown, Expand, Sunny, Moon, Search, Flag } from '@element-plus/icons-vue';
+import {
+  ArrowDown,
+  Expand,
+  Sunny,
+  Moon,
+  Search,
+  Flag,
+  HomeFilled,
+  ShoppingCart,
+  Box,
+  Cpu,
+  User,
+} from '@element-plus/icons-vue';
 import { useUserStore } from '@/store/user';
 import ErrorBoundary from '@/components/ErrorBoundary.vue';
 //  修复（2026-06-28）：MainLayout 菜单按 permission 过滤（审计  完整修复）
@@ -291,6 +342,46 @@ const handleMenuClose = (index: string) => {
 
 // 导航树可见性：单项取路由 meta.permission，分组取子树内任一可达单项；不再维护第二份清单
 const navTree = NAV_TREE;
+
+/** 手机端设置三级直达：system 组下的二级分组（S 组）扁平化为其叶子，不再组下套一层 */
+const mobileNavTree = computed<NavNode[]>(() => {
+  const walk = (nodes: NavNode[]): NavNode[] =>
+    nodes.map(n => {
+      if (isLeafNode(n)) return n;
+      if (n.key === 'system') {
+        // 只保留设置组内可达叶子，扁平成一层列表（三级直达）
+        const leaves = flattenLeaves(n.children);
+        return { ...n, children: leaves } as NavGroup;
+      }
+      return { ...n, children: walk(n.children) } as NavGroup;
+    });
+  return walk(navTree);
+});
+
+function flattenLeaves(nodes: NavNode[]): NavLeaf[] {
+  const out: NavLeaf[] = [];
+  for (const n of nodes) {
+    if (isLeafNode(n)) {
+      if (canAccessMenu(n.path)) out.push(n);
+    } else {
+      out.push(...flattenLeaves(n.children));
+    }
+  }
+  return out;
+}
+
+/** 手机端底部固定 5 个常用入口（仪表盘/销售订单/库存/生产/我的），按角色权限过滤 */
+const mobileBottomItems = computed(() => {
+  const all = [
+    { path: '/dashboard', labelKey: 'layout.menu.dashboard', icon: HomeFilled },
+    { path: '/sales', labelKey: 'layout.menu.salesOrder', icon: ShoppingCart },
+    { path: '/inventory', labelKey: 'layout.group.inventory', icon: Box },
+    { path: '/production', labelKey: 'layout.group.production', icon: Cpu },
+    { path: '/system/profile', labelKey: 'layout.user.profile', icon: User },
+  ];
+  return all.filter(i => canAccessMenu(i.path));
+});
+
 const isMenuOpen = (key: string) => openedMenus.value.includes(key);
 
 const isLeafNode = (node: NavNode): node is NavLeaf => node.kind === 'leaf';
@@ -387,6 +478,15 @@ const sidebarAttrs = computed<Record<string, unknown>>(() => {
 const openDrawer = () => {
   searchVisible.value = false;
   drawerVisible.value = true;
+};
+let drawerTouchStartX = 0;
+const onDrawerTouchStart = (e: TouchEvent) => {
+  drawerTouchStartX = e.touches[0]?.clientX ?? 0;
+};
+const onDrawerTouchMove = (e: TouchEvent) => {
+  const currentX = e.touches[0]?.clientX ?? drawerTouchStartX;
+  // 左滑超过 60px 关闭抽屉（滑动关闭）
+  if (drawerTouchStartX - currentX > 60) drawerVisible.value = false;
 };
 const openSearch = () => {
   drawerVisible.value = false;
@@ -762,6 +862,47 @@ async function handleLogout() {
 .lang-code {
   font-size: 12px;
   letter-spacing: 0.5px;
+}
+.drawer-close-btn {
+  margin-left: auto;
+  font-size: 22px;
+  color: var(--bx-text-secondary);
+}
+.mobile-sidebar :deep(.el-menu-item),
+.mobile-sidebar :deep(.el-sub-menu__title) {
+  min-height: 48px;
+  height: auto;
+  line-height: 1.4;
+}
+.mobile-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  background: var(--bx-bg-color, #ffffff);
+  border-top: 1px solid var(--bx-border-lighter, #e5e7eb);
+  padding-bottom: var(--bx-safe-bottom);
+}
+.mobile-bottom-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--bx-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.mobile-bottom-item.is-active {
+  color: var(--bx-color-primary);
+  font-weight: 600;
 }
 </style>
 
