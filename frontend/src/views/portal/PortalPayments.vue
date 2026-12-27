@@ -83,7 +83,7 @@
           :label="t('portal.payments.columnCreatedAt')"
           min-width="180"
         >
-          <template #default="{ row }">{{ row.created_at }}</template>
+          <template #default="{ row }">{{ formatDateTime(String(row.created_at ?? '')) }}</template>
         </el-table-column>
       </el-table>
 
@@ -102,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { onMounted, reactive, ref } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
