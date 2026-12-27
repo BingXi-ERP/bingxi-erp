@@ -426,6 +426,10 @@ const handleCustomerChange = (customerId: number) => {
   const customer = props.customers.find(c => c.id === customerId);
   if (customer) {
     localData.customer_name = customer.customer_name;
+    // 客户联系人/电话随所选客户自动带出（主档未配置则留空，不伪造占位）；
+    // 用户选客户后仍可按单修改
+    localData.contact_person = customer.contact_person ?? '';
+    localData.contact_phone = customer.contact_phone ?? '';
   }
 };
 
