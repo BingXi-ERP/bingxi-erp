@@ -403,6 +403,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import NumericInput from '@/components/NumericInput.vue';
 import { ref, reactive, computed, onMounted } from 'vue';
@@ -446,11 +447,14 @@ const {
   setQueryParam,
 } = useTableApi<PrintTemplate>({
   url: '/print-templates',
-  onError: (err: unknown) =>
+  onError: (err: unknown) => {
     //  P2-D 修复（v5 复审）：unknown + 类型守卫
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) || t('printTemplates.message.loadFailed')
-    ),
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) || t('printTemplates.message.loadFailed')
+      );
+    }
+  },
 });
 
 // ：listQuery 仅保留筛选字段用于表单 v-model 绑定，分页字段由 useTableApi 管理
@@ -689,10 +693,12 @@ const handleSubmit = async () => {
       fetchData();
     } catch (error: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('printTemplates.message.operationFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('printTemplates.message.operationFailed')
+        );
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -716,10 +722,12 @@ const handleDelete = async (row: PrintTemplate) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('printTemplates.message.deleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('printTemplates.message.deleteFailed')
+        );
+      }
   }
 };
 
@@ -751,10 +759,12 @@ const handlePreview = async (row: PrintTemplate) => {
     previewData.value = res.data?.html || '';
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('printTemplates.message.previewFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('printTemplates.message.previewFailed')
+      );
+    }
     previewData.value = '';
   } finally {
     previewLoading.value = false;
@@ -778,10 +788,12 @@ const handleSetDefault = async (row: PrintTemplate) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('printTemplates.message.setDefaultFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('printTemplates.message.setDefaultFailed')
+        );
+      }
   }
 };
 
@@ -792,10 +804,12 @@ const handleCopy = async (row: PrintTemplate) => {
     fetchData();
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('printTemplates.message.copyFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('printTemplates.message.copyFailed')
+      );
+    }
   }
 };
 
