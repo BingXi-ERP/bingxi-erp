@@ -135,7 +135,10 @@ const handleFiveDimensionTrace = async () => {
     if (res.data) traceResult.value = res.data;
     snapshotMessage.value = '';
   } catch (error) {
-    ElMessage.error(t('businessTrace.message.traceFailed'));
+    // 拦截器已外显统一错误提示（带 GLOBAL_ERROR_SHOWN 标记）时不重复弹 toast
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('businessTrace.message.traceFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -155,7 +158,9 @@ const handleForwardTrace = async () => {
     })) as { data?: { traces?: TraceChainResponse[] } };
     forwardResult.value = res.data?.traces || [];
   } catch (error) {
-    ElMessage.error(t('businessTrace.message.forwardTraceFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('businessTrace.message.forwardTraceFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -175,7 +180,9 @@ const handleBackwardTrace = async () => {
     })) as { data?: { traces?: TraceChainResponse[] } };
     backwardResult.value = res.data?.traces || [];
   } catch (error) {
-    ElMessage.error(t('businessTrace.message.backwardTraceFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('businessTrace.message.backwardTraceFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -195,7 +202,9 @@ const handleCreateSnapshot = async (chainId?: string) => {
     if (res.data) snapshotMessage.value = res.data;
     ElMessage.success(t('businessTrace.message.snapshotCreated'));
   } catch (error) {
-    ElMessage.error(t('businessTrace.message.createSnapshotFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('businessTrace.message.createSnapshotFailed'));
+    }
   } finally {
     loading.value = false;
   }
