@@ -881,8 +881,8 @@ async function handleLogout() {
   bottom: 0;
   z-index: 1000;
   display: flex;
-  background: var(--bx-bg-color, #ffffff);
-  border-top: 1px solid var(--bx-border-lighter, #e5e7eb);
+  background: var(--bx-bg-base);
+  border-top: 1px solid var(--bx-border-lighter);
   padding-bottom: var(--bx-safe-bottom);
 }
 .mobile-bottom-item {
