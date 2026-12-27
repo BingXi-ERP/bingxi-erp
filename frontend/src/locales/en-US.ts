@@ -782,6 +782,7 @@ export default {
       sidebarDrawerTitle: 'System navigation menu',
       closeSidebar: 'Close sidebar',
       mobileBottomNavAriaLabel: 'Mobile quick navigation',
+      mobileMyNotification: 'Notifications',
       openSearch: 'Open global search',
       searchTitle: 'Global search',
 
