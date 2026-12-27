@@ -448,6 +448,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::bpm_assignee_sync::Migration),
             // 八角色权限矩阵存量对齐：补差集授权键、收 production-orders 通配
             Box::new(domain::role_permission_matrix::Migration),
+            // 库存批次只读补授（存量库通道）
+            Box::new(domain::readonly_batches_grant::Migration),
         ]
     }
 }

@@ -694,6 +694,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("stock", "read"),
                     ("quality-inspections", "read"),
                     ("logistics", "read"),
+                    ("batches", "read"),
                 ],
             ),
             (
@@ -770,6 +771,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("quality-inspections", "read"),
                     ("logistics", "read"),
                     ("sales-analysis", "read"),
+                    ("batches", "read"),
                 ],
             ),
             // 销售总监：大客户转单二级审批的终审腿（POST /crm/transfer-approvals/{id}/
@@ -909,6 +911,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("ap-monthly", "read"),
                     ("ap-statistics", "read"),
                     ("bpm-tasks", "read"),
+                    ("batches", "read"),
                 ],
             ),
         ]
@@ -1097,6 +1100,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("production-orders", "delete"),
                     ("production-orders", "submit"),
                     ("quality-inspections", "read"),
+                    ("batches", "read"),
                 ],
             ),
             (
@@ -1209,6 +1213,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("production-orders", "read"),
                     ("stock", "read"),
                     ("bpm-tasks", "read"),
+                    ("batches", "read"),
                 ],
             ),
         ]
@@ -1314,6 +1319,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("orders", "read"),
                     ("purchase-orders", "read"),
                     ("stock", "read"),
+                    ("batches", "read"),
                 ],
             ),
             (
@@ -1495,6 +1501,7 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("stock", "read"),
                     ("warehouses", "read"),
                     ("bpm-tasks", "read"),
+                    ("batches", "read"),
                 ],
             ),
             (

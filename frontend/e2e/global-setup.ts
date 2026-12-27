@@ -649,7 +649,7 @@ const SEED_ROLES = [
 
 // 应用外壳权限码：与后端 init_service_ops/permission.rs 的 SHELL_PERMISSIONS 一致——
 // 登录后落地页 /dashboard，主框架铃铛拉取自身未读数。缺码的角色登录后停在 /403。
-const SHELL_PERMISSIONS = ['dashboard:read', 'notifications:read'];
+const SHELL_PERMISSIONS = ['dashboard:read', 'notifications:read', 'batches:read'];
 
 // SEED_ROLES 中部分角色承载专项业务 spec（如 purchase/sku-mapping.spec.ts 的保密矩阵、
 // 采购维护端到端），仅给 SHELL 无法访问对应端点。此映射为这些角色叠加"本 spec 真实需要"
