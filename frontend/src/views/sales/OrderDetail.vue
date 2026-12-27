@@ -31,10 +31,10 @@
           }}</StatusTag>
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.orderDate')">
-          {{ order?.order_date?.slice(0, 10) }}
+          {{ formatDateOnly(order?.order_date) }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.requiredDate')">
-          {{ order?.required_date?.slice(0, 10) }}
+          {{ formatDateOnly(order?.required_date) }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('sales.orderDetail.totalAmount')">
           {{ formatOrderAmount(order?.total_amount, order?.currency) }}
@@ -187,6 +187,7 @@ import { hasRoutePermission } from '@/router';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { loadOrderCurrencies, formatOrderAmount } from './composables/useOrderCurrency';
+import { formatDateOnly } from '@/utils';
 import ConvertToContractDialog from './ConvertToContractDialog.vue';
 
 const { width } = useBreakpoint();
