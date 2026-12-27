@@ -8476,6 +8476,7 @@ export default {
       validateValidUntil: '请选择有效期',
       validatePriceTerms: '请选择价格条款',
       validateCurrency: '请选择币种',
+      currencyLoadFailed: '加载币种列表失败',
       validateExchangeRate: '请输入汇率',
       validateTaxRateRequired: '请填写税率（百分数，系统不设默认档位）',
       validateItemsRequired: '请至少添加 1 个产品明细',
