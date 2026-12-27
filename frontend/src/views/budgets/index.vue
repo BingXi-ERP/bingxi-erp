@@ -228,6 +228,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -375,9 +376,11 @@ const loadVersions = async (row: BudgetItem) => {
       ? res.data
       : ((res.data as { items?: BudgetVersion[] } | null)?.items ?? []);
     versionMap.value = { ...versionMap.value, [row.id]: versions };
-  } catch {
+  } catch (error: unknown) {
     versionMap.value = { ...versionMap.value, [row.id]: [] };
-    msg.error('legacyNotice28');
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice28');
+    }
   } finally {
     versionLoadingMap.value = { ...versionLoadingMap.value, [row.id]: false };
   }
@@ -402,8 +405,10 @@ const loadList = async () => {
     budgetList.value = unwrapList(res.data);
     total.value =
       res.data && !Array.isArray(res.data) ? (res.data.total ?? 0) : budgetList.value.length;
-  } catch {
-    msg.error('legacyNotice39');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice39');
+    }
   } finally {
     loading.value = false;
   }
@@ -459,7 +464,9 @@ const runAction = async (action: StatusAction, row: BudgetItem) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    ElMessage.error(`操作失败：${action.label}`);
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(`操作失败：${action.label}`);
+    }
   }
 };
 
@@ -500,8 +507,10 @@ const submitCreate = async () => {
       msg.success('legacyNotice142');
       createVisible.value = false;
       await loadList();
-    } catch {
-      msg.error('legacyNotice141');
+    } catch (error: unknown) {
+      if (!isGlobalErrorShown(error)) {
+        msg.error('legacyNotice141');
+      }
     } finally {
       submitLoading.value = false;
     }
