@@ -65,6 +65,10 @@ export const PERMISSION_RESOURCE_OPTIONS: PermissionResourceOption[] = [
     value: 'quotation-discount-config',
     labelKey: 'system.permission.resource.quotation-discount-config',
   },
+  {
+    value: 'guide-price',
+    labelKey: 'system.permission.resource.guide-price',
+  },
   { value: 'purchase-orders', labelKey: 'system.permission.resource.purchase-orders' },
   { value: 'purchase-receipts', labelKey: 'system.permission.resource.purchase-receipts' },
   { value: 'purchase-returns', labelKey: 'system.permission.resource.purchase-returns' },

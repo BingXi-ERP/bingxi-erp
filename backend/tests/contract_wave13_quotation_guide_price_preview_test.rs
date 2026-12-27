@@ -67,7 +67,7 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
             created_at: Set(now()),
             updated_at: Set(now()),
             max_quantity: Set(Some(decs!(1000))),
-            customer_id: Set(if flag == 5 { Some(9001) } else { None }),
+            customer_id: Set(if flag == 5 { Some(9001i64) } else { None }),
             season: Set(None),
             is_active: Set(flag != 3),
             priority: Set(0),
@@ -94,11 +94,11 @@ async fn seed_color_prices(db: &Arc<DatabaseConnection>) {
 /// VIP 客户优先选客户等级行，并按 VIP 95 折得到应价（与审批门同口径）。
 #[tokio::test]
 async fn test_guide_preview_prefers_customer_level_row() {
-    let db = setup_test_db().await;
+    let db = Arc::new(setup_test_db().await);
     seed_color_prices(&db).await;
     let date = NaiveDate::from_ymd_opt(2026, 7, 1).unwrap();
     let guide =
-        QuotationGuidePriceService::resolve_for_item(&db, 8001, 8101, "CNY", Some("VIP"), date)
+        QuotationGuidePriceService::resolve_for_item(&*db, 8001, 8101, "CNY", Some("VIP"), date)
             .await
             .unwrap();
     assert_eq!(guide, Some(decs!(95)), "VIP 行 100 元应打 95 折为 95");
@@ -108,11 +108,11 @@ async fn test_guide_preview_prefers_customer_level_row() {
 /// 非 VIP 客户取无等级限制的通用行，无折扣。
 #[tokio::test]
 async fn test_guide_preview_generic_row_when_no_vip_level() {
-    let db = setup_test_db().await;
+    let db = Arc::new(setup_test_db().await);
     seed_color_prices(&db).await;
     let date = NaiveDate::from_ymd_opt(2026, 7, 1).unwrap();
     let guide =
-        QuotationGuidePriceService::resolve_for_item(&db, 8001, 8101, "CNY", Some("A"), date)
+        QuotationGuidePriceService::resolve_for_item(&*db, 8001, 8101, "CNY", Some("A"), date)
             .await
             .unwrap();
     assert_eq!(guide, Some(decs!(100)), "A 级客户取通用行无折扣");
@@ -122,10 +122,10 @@ async fn test_guide_preview_generic_row_when_no_vip_level() {
 /// 候选为空（该组合无色价行）时返回 None，绝不造 0。
 #[tokio::test]
 async fn test_guide_preview_none_when_no_candidates() {
-    let db = setup_test_db().await;
+    let db = Arc::new(setup_test_db().await);
     seed_color_prices(&db).await;
     let date = NaiveDate::from_ymd_opt(2026, 7, 1).unwrap();
-    let got = QuotationGuidePriceService::resolve_for_item(&db, 8003, 8103, "CNY", None, date)
+    let got = QuotationGuidePriceService::resolve_for_item(&*db, 8003, 8103, "CNY", None, date)
         .await
         .unwrap();
     assert_eq!(got, None, "无候选色价行时不得伪造 0 指导价");
@@ -135,11 +135,11 @@ async fn test_guide_preview_none_when_no_candidates() {
 /// 币种不符与不在生效期内的候选行必须被过滤掉。
 #[tokio::test]
 async fn test_guide_preview_filters_by_currency_and_effective_period() {
-    let db = setup_test_db().await;
+    let db = Arc::new(setup_test_db().await);
     seed_color_prices(&db).await;
     let date = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
     let guide_usd =
-        QuotationGuidePriceService::resolve_for_item(&db, 8001, 8101, "USD", None, date)
+        QuotationGuidePriceService::resolve_for_item(&*db, 8001, 8101, "USD", None, date)
             .await
             .unwrap();
     assert_eq!(
@@ -172,7 +172,7 @@ async fn test_guide_preview_filters_by_currency_and_effective_period() {
         approval_status: Set("APPROVED".to_string()),
     };
     expired.insert(db.as_ref()).await.unwrap();
-    let got = QuotationGuidePriceService::resolve_for_item(&db, 8004, 8104, "CNY", None, date)
+    let got = QuotationGuidePriceService::resolve_for_item(&*db, 8004, 8104, "CNY", None, date)
         .await
         .unwrap();
     assert_eq!(got, None, "有效期外行不得入选指导价基准");

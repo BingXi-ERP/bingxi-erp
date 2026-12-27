@@ -9808,6 +9808,7 @@ export default {
         'color-cards': 'Color Cards',
         'color-prices': 'Color Prices',
         'quotation-discount-config': 'Quotation Discount Config',
+        'guide-price': 'Quotation Guide Price',
         'purchase-orders': 'Purchase Orders',
         'purchase-receipts': 'Purchase Receipts',
         'purchase-returns': 'Purchase Returns',

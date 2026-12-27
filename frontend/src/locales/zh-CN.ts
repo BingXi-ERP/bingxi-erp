@@ -9737,6 +9737,7 @@ export default {
         'color-cards': '色卡',
         'color-prices': '色卡价格',
         'quotation-discount-config': '报价折扣配置',
+        'guide-price': '报价指导价',
         'purchase-orders': '采购订单',
         'purchase-receipts': '采购入库',
         'purchase-returns': '采购退货',
