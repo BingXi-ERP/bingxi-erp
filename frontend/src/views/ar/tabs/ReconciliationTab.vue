@@ -62,7 +62,7 @@
               </div>
               <div>
                 <dt>{{ $t('arModule.reconciliation.confirmedAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ row.created_at ? formatDateTime(String(row.created_at)) : '' }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -146,6 +146,7 @@
           prop="created_at"
           :label="$t('arModule.reconciliation.confirmedAt')"
           width="160"
+          :formatter="formatDateTimeCell"
         />
         <el-table-column :label="$t('common.operation')" width="120" fixed="right">
           <template #default="{ row }">
@@ -237,6 +238,10 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
+function formatDateTimeCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateTime(String(cellValue)) : '';
+}
 import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
 import { formatDecimalSafe } from '@/utils/money';
