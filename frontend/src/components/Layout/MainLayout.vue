@@ -642,15 +642,24 @@ async function handleLogout() {
   /* 高度与安全区相加而不是覆盖，沉浸布局下 logo 文字才不被状态栏压住 */
   height: calc(60px + var(--bx-safe-top));
   padding-top: var(--bx-safe-top);
+  padding-left: 12px;
+  padding-right: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: visible;
   background-color: var(--layout-aside-logo-bg);
 }
 .logo h2 {
   color: var(--layout-text-light);
-  font-size: 20px;
+  font-size: 16px;
+  line-height: 1.25;
   margin: 0;
+  max-width: calc(100% - 42px);
+  white-space: normal;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
 }
 .logo-mark {
   /* 图形按行高取方，flex:none 保证窄屏文字省略时不被压扁 */
