@@ -8555,6 +8555,7 @@ export default {
       customerLoadFailed: 'Failed to load customers',
     },
     detail: {
+      currencyLoadFailed: 'Failed to load currency list',
       title: 'Quotation Detail',
       guidePrice: 'Guide Price',
       back: 'Back',

@@ -8493,6 +8493,7 @@ export default {
       customerLoadFailed: '获取客户列表失败',
     },
     detail: {
+      currencyLoadFailed: '加载币种列表失败',
       title: '报价单详情',
       guidePrice: '指导价',
       back: '返回',

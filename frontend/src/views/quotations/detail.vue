@@ -281,9 +281,11 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
+import { logAuxLoadFailure } from '@/utils/logger';
 import { promptApprovalReason, promptRejectReason } from '@/composables/useActionPrompts';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { compareDecimalStrings, formatDecimalAmount } from '@/utils/money';
+import { compareDecimalStrings, formatCurrencyAmount } from '@/utils/money';
+import { getCurrencyList, type Currency } from '@/api/currency';
 import { useUserStore } from '@/store/user';
 import { hasRoutePermission } from '@/router';
 import { PERMISSIONS } from '@/constants/permissions';
@@ -326,6 +328,7 @@ async function loadData() {
   try {
     const res = await getQuotation(id);
     quotation.value = res.data as QuotationResponseDto;
+    applyQuoteCurrency(quotation.value?.currency);
   } catch (e: unknown) {
     ElMessage.error(
       (e instanceof Error ? e.message : String(e)) || t('quotations.detail.loadFailed')
@@ -409,9 +412,32 @@ function termTypeLabel(type: TermType): string {
   return TERM_TYPE_LABELS[type] || type;
 }
 
-/** 金额展示：后端 rust_decimal 出参形态是 JSON 十进制字符串，须经 utils/money 归一后展示 */
+/** 币种主数据（symbol + name 同步取自同一币种记录，不得只换符号不换单位） */
+const currencyOptions = ref<Currency[]>([]);
+const currencySymbol = ref('');
+const currencyName = ref('');
+
+/** 报价单结算币种对应的符号与名称：取不到主数据时留空，不伪造符号或单位名 */
+function applyQuoteCurrency(currencyCode?: string | null) {
+  const hit = currencyOptions.value.find(c => c.code === currencyCode);
+  currencySymbol.value = hit?.symbol ?? '';
+  currencyName.value = hit?.name ?? '';
+}
+
+async function loadCurrencies() {
+  try {
+    const res = await getCurrencyList();
+    currencyOptions.value = res.data ?? [];
+  } catch (error) {
+    logAuxLoadFailure(t('quotations.detail.currencyLoadFailed'), error);
+    currencyOptions.value = [];
+  }
+}
+
+/** 金额展示：后端 rust_decimal 出参形态是 JSON 十进制字符串，须经 utils/money 归一后展示，
+ *  并按结算币种带出符号与币种名称（¥1,130.00（人民币）） */
 function formatAmount(value?: string | null): string {
-  return formatDecimalAmount(value);
+  return formatCurrencyAmount(value, currencySymbol.value, currencyName.value);
 }
 
 /** 指导价三分支判定：低于指导价或无基准须主管审批；不低于则可自批（仍受金额与折扣门约束） */
@@ -500,7 +526,10 @@ async function handleCancel() {
   loadData();
 }
 
-onMounted(loadData);
+onMounted(async () => {
+  await loadCurrencies();
+  await loadData();
+});
 </script>
 
 <style scoped>
