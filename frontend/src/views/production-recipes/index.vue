@@ -232,6 +232,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, ref, reactive, onMounted } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -289,7 +290,9 @@ const loadList = async () => {
     const res = await getProductionRecipeList({ page: 1, page_size: 50 });
     list.value = unwrap(res.data);
   } catch (e) {
-    ElMessage.error(`加载配方列表失败: ${(e as Error).message}`);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(`加载配方列表失败: ${(e as Error).message}`);
+    }
   } finally {
     loading.value = false;
   }
@@ -317,7 +320,9 @@ const submitCreate = async () => {
     dialogVisible.value = false;
     await loadList();
   } catch (e) {
-    ElMessage.error(`创建失败: ${(e as Error).message}`);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(`创建失败: ${(e as Error).message}`);
+    }
   } finally {
     submitting.value = false;
   }
@@ -329,7 +334,9 @@ const runAction = async (_row: ProductionRecipe, label: string, fn: () => Promis
     ElMessage.success(`${label}成功`);
     await loadList();
   } catch (e) {
-    ElMessage.error(`${label}失败: ${(e as Error).message}`);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(`${label}失败: ${(e as Error).message}`);
+    }
   }
 };
 
@@ -376,7 +383,9 @@ const submitForm = async () => {
       editingId.value = null;
       await loadList();
     } catch (e) {
-      ElMessage.error(`更新失败: ${(e as Error).message}`);
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(`更新失败: ${(e as Error).message}`);
+      }
     } finally {
       submitting.value = false;
     }
@@ -458,7 +467,9 @@ const handleSaveAddition = async () => {
     additionDialogVisible.value = false;
     await loadAdditions();
   } catch (e) {
-    ElMessage.error(`创建失败: ${(e as Error).message}`);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(`创建失败: ${(e as Error).message}`);
+    }
   } finally {
     additionSaving.value = false;
   }
@@ -471,7 +482,9 @@ const handleApproveAddition = async (row: Record<string, unknown>) => {
     msg.success('legacyNotice20');
     await loadAdditions();
   } catch (e) {
-    ElMessage.error(`审批失败: ${(e as Error).message}`);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(`审批失败: ${(e as Error).message}`);
+    }
   }
 };
 
@@ -481,7 +494,9 @@ const handleCloseAddition = async (row: Record<string, unknown>) => {
     msg.success('legacyNotice18');
     await loadAdditions();
   } catch (e) {
-    ElMessage.error(`关闭失败: ${(e as Error).message}`);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(`关闭失败: ${(e as Error).message}`);
+    }
   }
 };
 
@@ -522,7 +537,9 @@ const handleCalculate = async () => {
       : ((d as { items?: Array<Record<string, unknown>> })?.items ?? []);
     msg.success('legacyNotice93');
   } catch (e) {
-    ElMessage.error(`试算失败: ${(e as Error).message}`);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(`试算失败: ${(e as Error).message}`);
+    }
   } finally {
     calcLoading.value = false;
   }
