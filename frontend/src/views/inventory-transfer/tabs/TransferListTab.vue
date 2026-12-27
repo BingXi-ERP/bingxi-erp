@@ -123,7 +123,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('inventoryTransfer.transferList.table.transferDate') }}</dt>
-                <dd>{{ row.transfer_date }}</dd>
+                <dd>{{ formatDateOnly(String(row.transfer_date ?? '')) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('inventoryTransfer.transferList.table.fromWarehouse') }}</dt>
@@ -151,7 +151,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('inventoryTransfer.transferList.table.createdAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -323,7 +323,7 @@ import {
 } from '@/api/inventory-transfer';
 import { useTableApi } from '@/composables/useTableApi';
 import { logAuxLoadFailure } from '@/utils/logger';
-import { formatCurrency } from '@/utils';
+import { formatCurrency, formatDateOnly, formatDateTime } from '@/utils';
 import {
   INVENTORY_TRANSFER_STATUS,
   INVENTORY_TRANSFER_STATUSES,
