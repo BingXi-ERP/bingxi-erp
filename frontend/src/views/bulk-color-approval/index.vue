@@ -274,6 +274,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
@@ -391,9 +392,11 @@ const loadList = async () => {
     const res = await getBulkColorApprovalList({ page: 1, page_size: 50 });
     list.value = unwrap(res.data);
   } catch (e) {
-    ElMessage.error(
-      t('bulkColorApproval.index.messageFetchListFailed', { msg: (e as Error).message })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('bulkColorApproval.index.messageFetchListFailed', { msg: (e as Error).message })
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -497,9 +500,11 @@ const submitCreate = async () => {
     dialogVisible.value = false;
     await loadList();
   } catch (e) {
-    ElMessage.error(
-      t('bulkColorApproval.index.messageCreateFailed', { msg: (e as Error).message })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('bulkColorApproval.index.messageCreateFailed', { msg: (e as Error).message })
+      );
+    }
   } finally {
     submitting.value = false;
   }
@@ -511,12 +516,14 @@ const runAction = async (_row: BulkColorApproval, label: string, fn: () => Promi
     ElMessage.success(t('bulkColorApproval.index.messageActionSuccess', { action: label }));
     await loadList();
   } catch (e) {
-    ElMessage.error(
-      t('bulkColorApproval.index.messageActionFailed', {
-        action: label,
-        msg: (e as Error).message,
-      })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('bulkColorApproval.index.messageActionFailed', {
+          action: label,
+          msg: (e as Error).message,
+        })
+      );
+    }
   }
 };
 
@@ -613,7 +620,9 @@ const openStatistics = async () => {
     const res = await getBulkColorApprovalStatistics();
     statsResult.value = JSON.stringify(res.data ?? res, null, 2);
   } catch (e) {
-    ElMessage.error((e as Error).message || t('bulkColorApproval.index.messageFetchStatsFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('bulkColorApproval.index.messageFetchStatsFailed'));
+    }
   } finally {
     statsLoading.value = false;
   }
