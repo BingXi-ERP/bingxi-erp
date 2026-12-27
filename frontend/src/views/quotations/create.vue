@@ -88,7 +88,7 @@
         <el-row :gutter="20">
           <el-col :span="8">
             <el-form-item :label="t('quotations.create.labelCurrency')" prop="currency">
-              <el-select v-model="form.currency" style="width: 100%">
+              <el-select v-model="form.currency" style="width: 100%" :disabled="isEdit">
                 <el-option
                   v-for="opt in currencySelectOptions"
                   :key="opt.code"
