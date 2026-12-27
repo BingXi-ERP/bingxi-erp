@@ -158,11 +158,19 @@
               </div>
               <div class="field">
                 <dt>{{ $t('crmLeads.table.lastFollowUp') }}</dt>
-                <dd>{{ row.last_follow_up_date }}</dd>
+                <dd>
+                  {{
+                    row.last_follow_up_date ? formatDateOnly(String(row.last_follow_up_date)) : ''
+                  }}
+                </dd>
               </div>
               <div class="field">
                 <dt>{{ $t('crmLeads.table.nextFollowUp') }}</dt>
-                <dd>{{ row.next_follow_up_date }}</dd>
+                <dd>
+                  {{
+                    row.next_follow_up_date ? formatDateOnly(String(row.next_follow_up_date)) : ''
+                  }}
+                </dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -390,6 +398,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly } from '@/utils';
 import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
