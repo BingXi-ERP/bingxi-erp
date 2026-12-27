@@ -92,7 +92,7 @@
               </div>
               <div class="field">
                 <dt>{{ $t('exportApprovals.colCreatedAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
               </div>
               <div class="field">
                 <dt>{{ $t('exportApprovals.colToken') }}</dt>
@@ -414,6 +414,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRouter } from 'vue-router';
