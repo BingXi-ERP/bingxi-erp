@@ -42,7 +42,7 @@
             </div>
             <div>
               <dt>{{ $t('bpm.definitions.table.createdAt') }}</dt>
-              <dd>{{ row.created_at }}</dd>
+              <dd>{{ row.created_at ? formatDateTime(String(row.created_at)) : '' }}</dd>
             </div>
           </dl>
           <div class="card-actions">
@@ -161,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getCategoryText, getStatusType, getStatusText } from '../composables/bpmDfFmts';

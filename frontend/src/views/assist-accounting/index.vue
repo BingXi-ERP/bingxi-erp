@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -293,7 +294,7 @@ loadDimensions();
                 </div>
                 <div class="field">
                   <dt>{{ $t('assistAccounting.recordsTable.createdAt') }}</dt>
-                  <dd>{{ row.created_at }}</dd>
+                  <dd>{{ row.created_at ? formatDateTime(String(row.created_at)) : '' }}</dd>
                 </div>
               </dl>
               <div class="card-actions">

@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
@@ -329,7 +330,7 @@ for (const width of widths) {
           expect(cardField(row, labels[3]).text()).toBe(item.version);
           expect(cardField(row, labels[4]).text()).toBe(status);
           expect(cardField(row, labels[5]).text()).toBe(item.description ?? '');
-          expect(cardField(row, labels[6]).text()).toBe(item.created_at);
+          expect(cardField(row, labels[6]).text()).toBe(formatDateTime(item.created_at));
         } else {
           const cells = row
             .findAll('td .cell')
