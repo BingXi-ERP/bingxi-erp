@@ -50,6 +50,7 @@ import type {
 import logger, { logAuxLoadFailure } from '@/utils/logger';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { formatDecimalText } from '@/utils/money';
+import { isGlobalErrorShown } from '@/api/request';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -112,7 +113,7 @@ async function loadAll() {
 
     renderCharts();
   } catch (e) {
-    ElMessage.error(t('biSalesAnalysis.message.loadFailed'));
+    if (!isGlobalErrorShown(e)) ElMessage.error(t('biSalesAnalysis.message.loadFailed'));
     logAuxLoadFailure(t('biSalesAnalysis.message.loadFailed'), e);
   }
 }
@@ -261,7 +262,7 @@ async function loadMonthToDay() {
     const res = await getDrilldownMonthToDay(year, month);
     monthToDayData.value = unwrapBi(res);
   } catch (e) {
-    ElMessage.error(t('biSalesAnalysis.message.monthToDayFailed'));
+    if (!isGlobalErrorShown(e)) ElMessage.error(t('biSalesAnalysis.message.monthToDayFailed'));
     logger.error(t('biSalesAnalysis.message.monthToDayFailed'), e);
   }
 }
@@ -278,7 +279,7 @@ async function loadCustomerToOrder() {
     const res = await getDrilldownCustomerToOrder(id);
     customerOrderDrill.value = unwrapBi(res);
   } catch (e) {
-    ElMessage.error(t('biSalesAnalysis.message.customerToOrderFailed'));
+    if (!isGlobalErrorShown(e)) ElMessage.error(t('biSalesAnalysis.message.customerToOrderFailed'));
     logAuxLoadFailure(t('biSalesAnalysis.message.customerToOrderFailed'), e);
   }
 }
@@ -295,7 +296,7 @@ async function loadProductToOrder() {
     const res = await getDrilldownProductToOrder(id);
     productOrderDrill.value = unwrapBi(res);
   } catch (e) {
-    ElMessage.error(t('biSalesAnalysis.message.productToOrderFailed'));
+    if (!isGlobalErrorShown(e)) ElMessage.error(t('biSalesAnalysis.message.productToOrderFailed'));
     logAuxLoadFailure(t('biSalesAnalysis.message.productToOrderFailed'), e);
   }
 }
