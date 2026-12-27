@@ -863,7 +863,7 @@ async fn reject_blank_reason_fails_closed_and_row_untouched() {
     let customer_id = seed_customer(&db, "S4").await;
     let so_id = seed_so(&db, so_status::PENDING, customer_id, "S4").await;
     let (status, v) = post_json(
-        &po_app,
+        &so_app,
         &format!("/sales/orders/{so_id}/reject"),
         json!({ "reason": "   " }),
     )
