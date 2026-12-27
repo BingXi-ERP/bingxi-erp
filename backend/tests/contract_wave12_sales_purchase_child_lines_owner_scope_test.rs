@@ -11,9 +11,12 @@
 //! - `handlers::purchase_return_handler::list_purchase_return_items`
 //! 存什么 / 存哪里：拒绝写口（`/sales/orders/{id}/reject`）成功改 `sales_orders.status`；
 //! 越权拒绝必须零漂移（回读真库比对 status），放行必须真写（status 翻转为 rejected）。
+//! 销售订单拒绝另有自审内控门：提交人不得自驳（BUSINESS_ERROR 且零漂移），
+//! 须由非提交人的审批人（data_scope=all）拒单才能翻转状态。
 //!
 //! 每站点两判据（+ 写站另钉状态零漂移）：
-//! - 本人（OWNER_A 读/写自己名下父单的子面）：2xx 且数据如实回显真实子行（非空、非 mock）；
+//! - 本人（OWNER_A 读/写自己名下父单的子面）：2xx 且数据如实回显真实子行（非空、非 mock），
+//!   唯一例外是 SO reject 写口被自审门拦（见上）；
 //! - 他人（OWNER_A 读/写 OWNER_B 名下父单的子面）：403 + 机器码 FORBIDDEN，绝不降级成
 //!   2xx 空列表（那是前端"该单无变更/无发货/无明细"的假绿）；对写站，403 后回读真库确认
 //!   status 零漂移（拒绝必须先于落库，不允许先写再拒）；
@@ -66,6 +69,8 @@ use tower::ServiceExt;
 // 固定播种 id：owner_a 名下父单及其子行可读/可写，owner_b 名下父单为越权目标。
 const OWNER_A: i32 = 8001;
 const OWNER_B: i32 = 8002;
+/// 销售订单审批人（非提交人，data_scope=all，用于写口放行/拒单成功路径）
+const APPROVER_ID: i32 = 8003;
 const DEPT_ID: i32 = 1; // 迁移种子参照表 departments 的稳定主部门
 const CUSTOMER_ID: i32 = 8100;
 const PRODUCT_ID: i32 = 8120;
@@ -93,6 +98,18 @@ fn make_auth(user_id: i32) -> AuthContext {
         role_id: Some(2),
         department_id: Some(DEPT_ID),
         data_scope: Some("self".to_string()),
+        dept_ids: None,
+        dept_member_user_ids: None,
+    }
+}
+
+fn make_approver_auth(user_id: i32) -> AuthContext {
+    AuthContext {
+        user_id,
+        username: format!("scope_approver_{user_id}"),
+        role_id: None,
+        department_id: Some(DEPT_ID),
+        data_scope: Some("all".to_string()),
         dept_ids: None,
         dept_member_user_ids: None,
     }
@@ -166,7 +183,7 @@ async fn seeded_app(
 async fn seed(db: &sea_orm::DatabaseConnection) {
     let supplier_id = first_supplier_id(db).await;
 
-    for uid in [OWNER_A, OWNER_B] {
+    for uid in [OWNER_A, OWNER_B, APPROVER_ID] {
         user::ActiveModel {
             id: Set(uid),
             username: Set(format!("scope_owner_{uid}")),
@@ -535,7 +552,7 @@ async fn d09_history_of_others_order_is_403() {
 // D10 POST /sales/orders/{id}/reject（写口，另钉状态零漂移）
 // =============================================================
 #[tokio::test]
-async fn d10_reject_own_order_is_2xx_and_flips_status() {
+async fn d10_reject_own_order_is_business_error_and_approver_reject_flips_status() {
     let (app, db) = seeded_app(make_auth(OWNER_A), |r| {
         r.route("/sales/orders/{id}/reject", post(reject_order))
     })
@@ -548,12 +565,35 @@ async fn d10_reject_own_order_is_2xx_and_flips_status() {
         Some(json!({ "reason": "客户信用超限" })),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "own 拒单应 2xx: {v}");
-    // 放行必须真写：回读真库确认状态从 pending 翻转为 rejected（证明不是先拒后放的假绿）
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "提交人自驳必须被自审门拦住: {v}"
+    );
+    assert_eq!(v["code"], "BUSINESS_ERROR", "自审拒绝归业务族: {v}");
+    assert_eq!(
+        read_so_status(&db, SO_OWN).await,
+        "pending",
+        "自审拒绝后订单状态必须零漂移"
+    );
+
+    // 放行必须真写：由非提交人的审批人拒单，回读真库确认 pending→rejected
+    let (approver_app, db) = seeded_app(make_approver_auth(APPROVER_ID), |r| {
+        r.route("/sales/orders/{id}/reject", post(reject_order))
+    })
+    .await;
+    let (status, v) = call(
+        &approver_app,
+        Method::POST,
+        &format!("/sales/orders/{SO_OWN}/reject"),
+        Some(json!({ "reason": "客户信用超限" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "审批人拒单应 2xx: {v}");
     assert_eq!(
         read_so_status(&db, SO_OWN).await,
         "rejected",
-        "合法 owner 拒单应真实翻转状态为 rejected"
+        "审批人拒单应真实翻转状态为 rejected"
     );
 }
 
