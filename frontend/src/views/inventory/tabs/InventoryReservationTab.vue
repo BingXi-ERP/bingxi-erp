@@ -48,7 +48,7 @@
             </div>
             <div class="field">
               <dt>{{ t('common.createTime') }}</dt>
-              <dd>{{ row.created_at }}</dd>
+              <dd>{{ formatDateTime(String(row.created_at ?? '')) }}</dd>
             </div>
           </dl>
           <div class="card-actions">
@@ -139,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
