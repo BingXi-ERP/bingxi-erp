@@ -650,6 +650,9 @@ async function handleLogout() {
   overflow: visible;
   background-color: var(--layout-aside-logo-bg);
 }
+.notification-badge :deep(.el-badge__content.is-fixed) {
+  right: 10px;
+}
 .logo h2 {
   color: var(--layout-text-light);
   font-size: 16px;
@@ -806,6 +809,10 @@ async function handleLogout() {
   .header-right .notification-badge,
   .header-right .theme-toggle-btn {
     flex: 0 0 44px;
+  }
+  .header-right .notification-badge {
+    margin-right: 10px;
+    overflow: visible;
   }
 
   .header-right :deep(.el-button) {
