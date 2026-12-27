@@ -131,6 +131,7 @@
             :loading="productLoading"
             :placeholder="t('quotations.itemEditor.selectProduct')"
             style="width: 100%"
+            @change="handleProductChange"
           >
             <el-option
               v-for="p in productOptions"
@@ -183,6 +184,12 @@
         </el-form-item>
         <el-form-item :label="t('inventory.fabricStock.kg')" prop="quantity_kg">
           <NumericInput v-model="form.quantity_kg" :min="0" :precision="2" />
+        </el-form-item>
+        <el-form-item :label="t('inventory.fabricStock.gramWeight')" prop="gram_weight">
+          <NumericInput v-model="form.gram_weight" :min="0" :precision="2" />
+        </el-form-item>
+        <el-form-item :label="t('inventory.fabricStock.width')" prop="width">
+          <NumericInput v-model="form.width" :min="0" :precision="2" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -253,6 +260,8 @@ const form = reactive({
   grade: '一等品',
   quantity_meters: 0,
   quantity_kg: 0,
+  gram_weight: 0,
+  width: 0,
 });
 
 const rules: FormRules = {
@@ -265,6 +274,20 @@ const rules: FormRules = {
   batch_no: [
     { required: true, message: t('inventory.fabricStock.batchRequired'), trigger: 'blur' },
   ],
+};
+
+/** 选中产品后从主档带出克重/幅宽（主档未配置则置空，不伪造 0） */
+const handleProductChange = (productId: number | undefined) => {
+  if (!productId) {
+    form.gram_weight = 0;
+    form.width = 0;
+    return;
+  }
+  const product = productOptions.value.find(p => p.id === productId);
+  const gram = Number(product?.gram_weight ?? 0);
+  const width = Number(product?.width ?? 0);
+  form.gram_weight = Number.isFinite(gram) ? gram : 0;
+  form.width = Number.isFinite(width) ? width : 0;
 };
 
 const handleSubmit = async () => {
@@ -284,6 +307,8 @@ const handleSubmit = async () => {
       grade: form.grade,
       quantity_meters: form.quantity_meters,
       quantity_kg: form.quantity_kg,
+      gram_weight: form.gram_weight || undefined,
+      width: form.width || undefined,
     });
     ElMessage.success(t('common.success'));
     dialogVisible.value = false;

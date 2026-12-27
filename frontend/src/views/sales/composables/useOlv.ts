@@ -54,6 +54,12 @@ export interface DeliveryItemForm {
   deliver_quantity: number;
   unit_price: number;
   remarks: string;
+  /** 批次克重快照（g/m²，选库存行时从该行带出，仅展示） */
+  gram_weight?: number | null;
+  /** 批次幅宽快照（cm，选库存行时从该行带出，仅展示） */
+  width?: number | null;
+  /** 批次公斤快照（选库存行时从该行带出，仅展示） */
+  quantity_kg?: number | null;
 }
 
 /** 库存行组合键（发货明细选择器用） */

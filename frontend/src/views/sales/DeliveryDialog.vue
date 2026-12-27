@@ -93,6 +93,18 @@
           <el-table-column prop="dye_lot_no" :label="t('sales.delivery.dyeLotNo')" width="120" />
           <el-table-column prop="color_no" :label="t('sales.delivery.colorNo')" width="100" />
           <el-table-column prop="batch_no" :label="t('sales.delivery.batchNo')" width="110" />
+          <!-- 批次重量快照：克重/幅宽/公斤随所选库存行带出，仅展示不落发货提交体；
+               取不到显示「-」，绝不以 0 冒充 -->
+          <el-table-column :label="t('sales.delivery.batchWeight')" min-width="150">
+            <template #default="{ row }">
+              <span v-if="row.gram_weight || row.width || row.quantity_kg">
+                {{ t('sales.delivery.gramWeight') }}{{ row.gram_weight || '-' }} ·
+                {{ t('sales.delivery.width') }}{{ row.width || '-' }} · {{ t('sales.delivery.kg')
+                }}{{ row.quantity_kg || '-' }}
+              </span>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
           <!-- 出库第四维（染色布=色号非空强制）：匹号只能从该缸该批现存 AVAILABLE 真实匹中选定；
                白坯不参与匹号维度，不渲染本控件 -->
           <el-table-column :label="t('sales.delivery.pieceNo')" width="180">
@@ -248,6 +260,10 @@ const onStockRowChange = (row: DeliveryItemForm, key: string) => {
     dye_lot_no: stock.dye_lot_no ?? '',
     // 维度改选即旧匹号失效（匹按 产品+缸+批 归属），先清空再由父组件按新维度重取
     piece_no: '',
+    // 批次重量快照随所选库存行带出（克重/幅宽/公斤），仅展示不落发货提交体
+    gram_weight: Number(stock.gram_weight ?? 0) || 0,
+    width: Number(stock.width ?? 0) || 0,
+    quantity_kg: Number(stock.quantity_kg ?? 0) || 0,
   };
   const newItems = props.form.items.map(item => (item === row ? updated : item));
   emit('update:form', { ...props.form, items: newItems });
