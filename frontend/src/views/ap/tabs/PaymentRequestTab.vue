@@ -438,6 +438,7 @@ function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown)
   return cellValue ? formatDateOnly(String(cellValue)) : '';
 }
 
+import { isGlobalErrorShown } from '@/api/request';
 import { formatDateOnly } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import { formatDecimalSafe } from '@/utils/money';
@@ -538,7 +539,9 @@ const fetchRequests = async () => {
     requests.value = res.data.items;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -621,7 +624,9 @@ const fetchSuppliers = async () => {
     logger.info(`[付款申请] 供应商选项加载成功，共 ${suppliers.value.length} 条`);
   } catch (e) {
     logAuxLoadFailure(t('apModule.paymentRequest.loadSuppliersFailed'), e);
-    ElMessage.error(t('apModule.paymentRequest.loadSuppliersFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('apModule.paymentRequest.loadSuppliersFailed'));
+    }
   }
 };
 
@@ -644,7 +649,9 @@ const loadPayableInvoices = async (supplierId: number) => {
   } catch (e) {
     payableInvoices.value = [];
     logger.error(t('apModule.paymentRequest.loadInvoicesFailed'), e);
-    ElMessage.error(t('apModule.paymentRequest.loadInvoicesFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('apModule.paymentRequest.loadInvoicesFailed'));
+    }
   } finally {
     invoicesLoading.value = false;
   }
@@ -849,7 +856,9 @@ const handleSubmit = async () => {
     fetchRequests();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     submitting.value = false;
   }
@@ -866,7 +875,9 @@ const submitRequest = async (row: APPaymentRequest) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
@@ -882,7 +893,9 @@ const approveRequest = async (row: APPaymentRequest) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
@@ -904,7 +917,9 @@ const rejectRequest = async (row: APPaymentRequest) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
@@ -920,7 +935,9 @@ const removeRequest = async (row: APPaymentRequest) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
