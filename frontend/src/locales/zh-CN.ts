@@ -774,6 +774,8 @@ export default {
       toggleSidebar: '切换侧边栏',
       toggleSidebarAriaLabel: '展开或收起侧边栏菜单',
       sidebarDrawerTitle: '系统导航菜单',
+      closeSidebar: '关闭侧边栏',
+      mobileBottomNavAriaLabel: '手机端常用入口导航',
       openSearch: '打开全局搜索',
       searchTitle: '全局搜索',
 

@@ -780,6 +780,8 @@ export default {
       toggleSidebar: 'Toggle sidebar',
       toggleSidebarAriaLabel: 'Expand or collapse the sidebar menu',
       sidebarDrawerTitle: 'System navigation menu',
+      closeSidebar: 'Close sidebar',
+      mobileBottomNavAriaLabel: 'Mobile quick navigation',
       openSearch: 'Open global search',
       searchTitle: 'Global search',
 
