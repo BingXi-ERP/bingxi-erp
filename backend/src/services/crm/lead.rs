@@ -748,18 +748,20 @@ impl CrmService {
         user_id: i32,
         customer_code: String,
     ) -> customer::ActiveModel {
-        // customer_type 是**渠道**列，唯一词表见 `constants::customer_type::ALLOWED`。
-        // 线索转化时渠道未知，缺省写 `OTHER`（不猜零售、不写分层词）：
+        // customer_type 是**客户类型**列（纺织行业八类），唯一词表见
+        // `constants::customer_type::ALLOWED`。线索转化时类型未知，缺省写 `OTH`
+        // （不猜具体行业、不写分层词）：
         // - 分层 token 一律不入本列（`potential` 属 CLV 分层 segment 词表
-        //   champion/loyal/potential/at_risk/lost，写进渠道列即混维撞名，
-        //   读侧 `services/customer_ops/crud.rs` / `query.rs` 的小写精确匹配永不命中）；
+        //   champion/loyal/potential/at_risk/lost，写进类型列即混维撞名，
+        //   读侧 `services/customer_ops/query.rs` 的小写精确匹配永不命中）；
         // - "该客户来自线索转化"这一事实由下方 `source = "lead"` 承载，不靠本列表达；
         // - 显式提供的 customer_type 已在 handler 层（crm_handler.rs convert_lead）经
-        //   `constants::customer_type::validate` 拒绝非法值，此处只承接缺省分支。
+        //   `constants::customer_type::validate` 拒绝非法值，此处只承接缺省分支；
+        //   与 convert_lead_to_customer 取号前的同源解析一致（同一 req 字段、同一缺省）。
         let customer_type = req
             .customer_type
             .clone()
-            .unwrap_or_else(|| crate::constants::customer_type::OTHER.to_string());
+            .unwrap_or_else(|| crate::constants::customer_type::OTH.to_string());
         customer::ActiveModel {
             id: Default::default(),
             customer_code: Set(customer_code),
@@ -873,11 +875,23 @@ impl CrmService {
             .company_name
             .clone()
             .unwrap_or_else(|| lead.contact_name.clone());
-        // 客户编码：统一生成器（CUS{YYYYMMDD}{3位流水}，与 customer_ops::generate_customer_code 同源）
+        // 客户类型先行解析（缺省 OTH=类型未知），编码按类型前缀取号，与 build_customer_active
+        // 写入的类型同源，避免取号前缀与落库类型分叉。
+        let customer_type = req
+            .customer_type
+            .clone()
+            .unwrap_or_else(|| crate::constants::customer_type::OTH.to_string());
+        // 客户编码：统一生成器（{类型前缀3位}{6位流水} 共 9 位，规则键=类型映射前缀，
+        // 由 m_customer_type_eight_class 注册 seq_width=6、reset_mode=never）
+        let rule_key =
+            crate::constants::customer_type::code_prefix(&customer_type).ok_or_else(|| {
+                tracing::error!(customer_type = %customer_type, "线索转化客户类型非法，无法按类型取号");
+                AppError::business_displayable("客户类型非法，无法生成客户编码")
+            })?;
         let customer_code =
             crate::utils::number_generator::DocumentNumberGenerator::generate_no_with_txn(
                 &txn,
-                "CUS",
+                rule_key,
                 customer::Entity,
                 customer::Column::CustomerCode,
             )

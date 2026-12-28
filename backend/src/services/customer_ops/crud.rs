@@ -43,8 +43,26 @@ impl CustomerService {
         let txn = (*self.db).begin().await?;
 
         let customer = match manual_code {
-            // 手工编码：在写入事务内 lock_exclusive 查重，与存量重复即业务错误。
+            // 手工编码：强制 9 位格式（3 位类型前缀 + 6 位数字流水）且前缀与客户类型一致
+            // （测试方 2026-12-28 口径），再在写入事务内 lock_exclusive 查重，与存量重复即业务错误。
             Some(code) => {
+                let expected_prefix = crate::constants::customer_type::code_prefix(
+                    &args.customer_type,
+                )
+                .ok_or_else(|| {
+                    AppError::validation_displayable(format!(
+                        "客户类型 {} 非法，无法校验编码前缀",
+                        &args.customer_type
+                    ))
+                })?;
+                let nine_digit = code.len() == 9
+                    && code.starts_with(expected_prefix)
+                    && code[3..].bytes().all(|byte| byte.is_ascii_digit());
+                if !nine_digit {
+                    return Err(AppError::validation_displayable(format!(
+                        "客户编码须为 9 位：{expected_prefix}+6位数字流水（前缀与客户类型对应）"
+                    )));
+                }
                 let existing = CustomerEntity::find()
                     .filter(customer::Column::CustomerCode.eq(&code))
                     .lock_exclusive()
@@ -68,11 +86,19 @@ impl CustomerService {
             // 双双通过查重后一枚 INSERT 撞 23505 被原样抛成 DATABASE_ERROR。
             // 现走 insert_with_no_retry：pg_advisory_xact_lock 在本写入事务内取号并持有到提交，
             // INSERT 撞 23505（旁路/人工重复号）时在保存点内重新取号有界重试，非唯一约束类
-            // SQL 错误原样上抛；流水宽度沿用 DEFAULT_SEQ_WIDTH=3，不在业务侧另加零位宽。
+            // SQL 错误原样上抛；规则键取客户类型映射的 3 位前缀（m_customer_type_eight_class
+            // 注册 seq_width=6、reset_mode=never），输出「前缀+6位流水」共 9 位编码。
             None => {
+                let rule_key = crate::constants::customer_type::code_prefix(&args.customer_type)
+                    .ok_or_else(|| {
+                        AppError::validation_displayable(format!(
+                            "客户类型 {} 非法，无法按类型取号",
+                            &args.customer_type
+                        ))
+                    })?;
                 DocumentNumberGenerator::insert_with_no_retry(
                     &txn,
-                    "CUS",
+                    rule_key,
                     CustomerEntity,
                     customer::Column::CustomerCode,
                     |code| Self::build_customer_active_model(&args, code),
