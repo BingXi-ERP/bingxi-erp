@@ -312,6 +312,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
 import { QUALITY_TOLERANCE_SOURCES } from '@/constants/quality-tolerance';
@@ -561,10 +562,12 @@ const handleSubmit = async () => {
       fetchData();
     } catch (error: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('qualityStandards.message.operationFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('qualityStandards.message.operationFailed')
+        );
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -584,10 +587,12 @@ const handleDelete = async (row: QualityStandard) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('qualityStandards.message.deleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('qualityStandards.message.deleteFailed')
+        );
+      }
   }
 };
 
@@ -604,10 +609,12 @@ const handleApprove = async (row: QualityStandard) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('qualityStandards.message.approveFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('qualityStandards.message.approveFailed')
+        );
+      }
   }
 };
 
@@ -626,10 +633,12 @@ const handlePublish = async (row: QualityStandard) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('qualityStandards.message.publishFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('qualityStandards.message.publishFailed')
+        );
+      }
   }
 };
 
@@ -646,10 +655,12 @@ const handleArchive = async (row: QualityStandard) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('qualityStandards.message.archiveFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('qualityStandards.message.archiveFailed')
+        );
+      }
   }
 };
 
