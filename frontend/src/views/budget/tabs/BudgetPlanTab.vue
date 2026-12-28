@@ -230,6 +230,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, toRef, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -279,7 +280,9 @@ const loadPlans = async () => {
     const res = await getBudgetPlanList({ page: 1, page_size: 100 });
     plans.value = Array.isArray(res.data) ? res.data : [];
   } catch (error) {
-    ElMessage.error((error as Error)?.message || t('budget.plan.message.loadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error)?.message || t('budget.plan.message.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -365,7 +368,9 @@ const handleSubmit = async () => {
     dialogVisible.value = false;
     await loadPlans();
   } catch (error) {
-    ElMessage.error((error as Error)?.message || t('budget.message.operationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error)?.message || t('budget.message.operationFailed'));
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -388,7 +393,9 @@ const handleApprove = async (row: BudgetPlan) => {
     await loadPlans();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error)?.message || t('budget.message.auditFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error)?.message || t('budget.message.auditFailed'));
+      }
     }
   }
 };
@@ -409,7 +416,9 @@ const handleReject = async (row: BudgetPlan) => {
     await loadPlans();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error)?.message || t('budget.message.auditFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error)?.message || t('budget.message.auditFailed'));
+      }
     }
   }
 };
@@ -431,7 +440,9 @@ const handleDelete = async (row: BudgetPlan) => {
     await loadPlans();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error)?.message || t('budget.plan.message.deleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error)?.message || t('budget.plan.message.deleteFailed'));
+      }
     }
   }
 };
