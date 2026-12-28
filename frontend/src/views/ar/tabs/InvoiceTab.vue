@@ -315,6 +315,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, toRef, computed, onMounted } from 'vue';
 import { formatCurrencyAmount } from '@/utils/money';
 import { getCurrencyList, type Currency } from '@/api/currency';
@@ -462,7 +463,9 @@ const fetchInvoices = async () => {
     invoiceTotal.value = res.data.total;
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('arModule.invoice.fetchListFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('arModule.invoice.fetchListFailed'));
+    }
   } finally {
     invoiceLoading.value = false;
   }
@@ -524,7 +527,9 @@ const submitInvoice = async () => {
     fetchInvoices();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     invoiceSubmitLoading.value = false;
   }
@@ -557,7 +562,9 @@ const viewInvoice = async (row: ARInvoice) => {
     });
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('arModule.invoice.fetchDetailFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('arModule.invoice.fetchDetailFailed'));
+    }
   }
 };
 
@@ -574,7 +581,9 @@ const approveInvoice = async (row: ARInvoice) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
@@ -589,7 +598,9 @@ const cancelInvoice = async (row: ARInvoice) => {
     fetchInvoices();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   }
 };
 

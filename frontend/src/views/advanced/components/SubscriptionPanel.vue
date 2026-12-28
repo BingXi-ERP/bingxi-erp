@@ -476,7 +476,9 @@ const handleSave = async () => {
     await loadSubscriptions();
   } catch (e: unknown) {
     if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || t('advancedModule.subscription.loadListFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error((e as Error).message || t('advancedModule.subscription.loadListFailed'));
+      }
     }
   } finally {
     subSaving.value = false;
@@ -494,7 +496,9 @@ const handleToggle = async (row: ReportSubscription) => {
     );
     await loadSubscriptions();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('common.failed'));
+    }
   }
 };
 
@@ -513,7 +517,9 @@ const handleSendNow = async (row: ReportSubscription) => {
     msg.success('legacyNotice65');
     await loadSubscriptions();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('advancedModule.subscription.sendFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('advancedModule.subscription.sendFailed'));
+    }
   }
 };
 
@@ -534,7 +540,9 @@ const handleDelete = async (row: ReportSubscription) => {
     await loadSubscriptions();
   } catch (e) {
     if (!isDialogDismissal(e)) {
-      ElMessage.error((e as Error).message || t('advancedModule.subscription.deleteFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error((e as Error).message || t('advancedModule.subscription.deleteFailed'));
+      }
     }
   }
 };
@@ -551,7 +559,9 @@ async function loadFields() {
     // 后端 data 为 { template_type, fields }，列表在 fields 键
     fields.value = res.data.fields;
   } catch (e) {
-    ElMessage.error((e as Error).message || t('advancedModule.subscription.loadFieldsFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('advancedModule.subscription.loadFieldsFailed'));
+    }
   } finally {
     fieldLoading.value = false;
   }
@@ -584,7 +594,9 @@ async function loadPreview() {
     // 后端成功响应恒含 data，直接赋值；不用 `?? null` 掩盖契约形状问题。
     previewResult.value = res.data;
   } catch (e) {
-    ElMessage.error((e as Error).message || t('advancedModule.subscription.previewFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('advancedModule.subscription.previewFailed'));
+    }
   } finally {
     previewLoading.value = false;
   }
