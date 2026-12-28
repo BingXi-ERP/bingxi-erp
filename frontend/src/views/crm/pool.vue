@@ -51,15 +51,18 @@
             clearable
             @change="handleQuery"
           >
-            <!-- 公海列表行的 customer_type 显示/筛选线：value 取后端渠道词表
-                 constants::customer_type::ALLOWED 五值。分层词 normal/vip 不属本列。
+            <!-- 公海列表行的 customer_type 显示/筛选线：value 取后端客户类型词表
+                 constants::customer_type::ALLOWED 八类。分层词 normal/vip 不属本列。
                  ⚠️ 公海规则(rule scope)的 all/wholesale/retail/vip 是另一套词表
                  （crm_pool_handler 规则作用域），本批不动。 -->
-            <el-option :label="t('crmPool.customerType.retail')" value="retail" />
-            <el-option :label="t('crmPool.customerType.wholesale')" value="wholesale" />
-            <el-option :label="t('crmPool.customerType.distributor')" value="distributor" />
-            <el-option :label="t('crmPool.customerType.manufacturer')" value="manufacturer" />
-            <el-option :label="t('crmPool.customerType.other')" value="other" />
+            <el-option :label="t('crmPool.customerType.gar')" value="gar" />
+            <el-option :label="t('crmPool.customerType.trd')" value="trd" />
+            <el-option :label="t('crmPool.customerType.mid')" value="mid" />
+            <el-option :label="t('crmPool.customerType.brd')" value="brd" />
+            <el-option :label="t('crmPool.customerType.hom')" value="hom" />
+            <el-option :label="t('crmPool.customerType.des')" value="des" />
+            <el-option :label="t('crmPool.customerType.ret')" value="ret" />
+            <el-option :label="t('crmPool.customerType.oth')" value="oth" />
           </el-select>
         </el-form-item>
         <el-form-item :label="t('crmPool.filter.daysInPool')">
@@ -451,15 +454,18 @@ const handleCurrentChange = (val: number) => {
   page.value = val;
 };
 
-// 公海行回读值是后端渠道 token（constants::customer_type::ALLOWED 五值），映射表按同一词表取文案；
+// 公海行回读值是后端客户类型 token（constants::customer_type::ALLOWED 八类），映射表按同一词表取文案；
 // 未知/历史脏值不吞不造假名，回落显示原始 token。
 const getCustomerTypeLabel = (type: string) => {
   const labelMap: Record<string, string> = {
-    retail: t('crmPool.customerType.retail'),
-    wholesale: t('crmPool.customerType.wholesale'),
-    distributor: t('crmPool.customerType.distributor'),
-    manufacturer: t('crmPool.customerType.manufacturer'),
-    other: t('crmPool.customerType.other'),
+    gar: t('crmPool.customerType.gar'),
+    trd: t('crmPool.customerType.trd'),
+    mid: t('crmPool.customerType.mid'),
+    brd: t('crmPool.customerType.brd'),
+    hom: t('crmPool.customerType.hom'),
+    des: t('crmPool.customerType.des'),
+    ret: t('crmPool.customerType.ret'),
+    oth: t('crmPool.customerType.oth'),
   };
   return labelMap[type] || type;
 };
@@ -467,11 +473,14 @@ const getCustomerTypeLabel = (type: string) => {
 // tag 颜色仅供列表视觉区分，不承载状态/层级语义。
 const getCustomerTypeTag = (type: string) => {
   const typeMap: Record<string, string> = {
-    retail: '',
-    wholesale: 'success',
-    distributor: 'warning',
-    manufacturer: 'info',
-    other: 'danger',
+    gar: '',
+    trd: 'success',
+    mid: 'warning',
+    brd: 'info',
+    hom: 'success',
+    des: 'warning',
+    ret: 'info',
+    oth: 'danger',
   };
   return typeMap[type] || '';
 };
