@@ -214,6 +214,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -319,7 +320,9 @@ const fetchSubjects = async () => {
     subjectList.value = readAccountSubjectList(res);
   } catch (e) {
     const err = e as Error;
-    ElMessage.error(err.message || t('accountSubject.message.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('accountSubject.message.fetchListFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -417,7 +420,9 @@ const handleSubmit = async () => {
       fetchSubjects();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('accountSubject.message.operationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('accountSubject.message.operationFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -437,7 +442,9 @@ const deleteSubject = async (row: AccountSubjectEntity) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('accountSubject.message.deleteFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('accountSubject.message.deleteFailed'));
+      }
     }
   }
 };
