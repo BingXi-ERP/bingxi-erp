@@ -94,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -155,7 +156,9 @@ const handleAdd = async () => {
     emit('changed');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('product.categoryDialogTab.messageAddFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('product.categoryDialogTab.messageAddFailed'));
+    }
   }
 };
 
@@ -178,7 +181,9 @@ const handleRename = async (row: ProductCategory) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('product.categoryDialogTab.messageAddFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('product.categoryDialogTab.messageAddFailed'));
+      }
     }
   }
 };
@@ -197,7 +202,9 @@ const handleDelete = async (row: ProductCategory) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('product.categoryDialogTab.messageDeleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('product.categoryDialogTab.messageDeleteFailed'));
+      }
     }
   }
 };

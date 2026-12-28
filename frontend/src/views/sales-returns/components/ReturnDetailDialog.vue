@@ -154,6 +154,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, reactive, ref, watch } from 'vue';
 import { logger } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
@@ -269,7 +270,9 @@ const handleAddItem = async () => {
     ElMessage.success(t('salesReturns.detailDialog.itemSuccess'));
     await refreshServerItems();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('salesReturns.detailDialog.itemFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('salesReturns.detailDialog.itemFailed'));
+    }
   } finally {
     itemSaving.value = false;
   }
@@ -306,7 +309,9 @@ const handleUpdateItem = async () => {
     editingItemId.value = null;
     await refreshServerItems();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('salesReturns.detailDialog.itemFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('salesReturns.detailDialog.itemFailed'));
+    }
   } finally {
     itemSaving.value = false;
   }
@@ -339,7 +344,9 @@ const handleDeleteItem = async (row: SalesReturnItem) => {
     await refreshServerItems();
   } catch (e) {
     if (!isDialogDismissal(e)) {
-      ElMessage.error((e as Error).message || t('salesReturns.detailDialog.itemFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error((e as Error).message || t('salesReturns.detailDialog.itemFailed'));
+      }
     }
   }
 };
