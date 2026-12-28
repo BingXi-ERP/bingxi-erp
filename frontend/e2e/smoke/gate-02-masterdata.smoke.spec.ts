@@ -53,10 +53,10 @@ test.describe('门禁冒烟 02：纺织核心基础资料', () => {
     const customerName = `门禁贸易客户${TS}`;
     const customer = await apiCallRaw<{ id?: number }>(page, 'POST', '/crm/customers', {
       customer_name: customerName,
-      customer_code: `GM-CUS-${genCode('C')}`,
+      customer_code: `RET${String(Date.now() % 1000000).padStart(6, '0')}`,
       contact_person: '门禁联系人',
       contact_phone: '13900000002',
-      customer_type: 'retail',
+      customer_type: 'ret',
     });
     expect(customer?.id, '客户保存必须返回主键').toBeTruthy();
 

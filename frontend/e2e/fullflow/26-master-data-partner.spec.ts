@@ -16,10 +16,11 @@
 //      payment_terms 缺省 30（customer_handler.rs + constants.rs
 //      DEFAULT_PAYMENT_TERMS_DAYS）；
 //      customer_type 取值校验委托唯一词表模块 `backend/src/constants/customer_type.rs`
-//      的 `ALLOWED = [retail, wholesale, distributor, manufacturer, other]`（小写精确匹配，
+//      的 `ALLOWED = [gar, trd, mid, brd, hom, des, ret, oth]`（纺织行业八类，小写精确匹配，
 //      handler 侧钩子 customer_handler.rs/:77-78 `validate_customer_type` → 同模块 `check`），
-//      未提供该字段时缺省补 `OTHER`（`validate(None)`，渠道未知不猜零售）；越界归
-//      VALIDATION_ERROR；编码重复归业务族（customer_ops/crud.rs）。
+//      未提供该字段时缺省补 `OTH`（`validate(None)`，类型未知不猜具体行业）；越界归
+//      VALIDATION_ERROR；编码重复归业务族（customer_ops/crud.rs）。服务端取号按类型前缀
+//      输出「3位前缀+6位流水」共 9 位编码。
 //   4) 客户删除是**软删除状态机**：DELETE 后记录仍在（status=inactive，词表
 //      general.rs，写入点 customer_ops/crud.rs），重复 DELETE 被状态门拒绝
 //      （crud.rs）。断"404"即假绿。
@@ -193,16 +194,17 @@ test.describe('26 往来主数据契约链', () => {
       'GET',
       `/crm/customers/${customerId}`
     );
-    expect(String(back.customer_code ?? ''), 'customer_code 服务端取号前缀 CUS').toMatch(/^CUS/);
+    expect(
+      String(back.customer_code ?? ''),
+      'customer_code 服务端取号=缺省类型 OTH 前缀+6位流水共 9 位'
+    ).toMatch(/^OTH\d{6}$/);
     // 词表 models/status/general.rs（master_data::ACTIVE，小写）；写入点 customer_ops/update.rs
     expect(back.status, '新客默认状态 active（小写词表）').toBe('active');
     expect(back.country, '缺省国家（update.rs:95-97）').toBe('中国');
     expect(Number(back.payment_terms), '缺省账期 30（constants.rs:24）').toBe(30);
-    // 缺省渠道 other：请求未提供 customer_type 时 handler 走
-    // `constants::customer_type::validate(None)` → OTHER（渠道未知，不猜零售）
-    expect(back.customer_type, '缺省客户类型 other（constants/customer_type.rs OTHER）').toBe(
-      'other'
-    );
+    // 缺省类型 oth：请求未提供 customer_type 时 handler 走
+    // `constants::customer_type::validate(None)` → OTH（类型未知，不猜具体行业）
+    expect(back.customer_type, '缺省客户类型 oth（constants/customer_type.rs OTH）').toBe('oth');
     expectDecimal(back.credit_limit, 0, '缺省信用额度（handler 未传置 ZERO，:267-274）');
 
     // 负例 1：customer_type 越界 = 取值族 VALIDATION_ERROR（constants/customer_type.rs ALLOWED

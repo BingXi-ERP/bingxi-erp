@@ -10,11 +10,11 @@
 //      不存在线索 404。
 //   2) 线索转化"一转三写"（lead.rs `convert_lead_to_customer`：建客户 + mark_lead_converted
 //      + 自动建商机，同事务）：lead→converted+converted_customer_id+converted_at；
-//      新客 status=active（词表 general.rs）/source='lead'/customer_type='other'
-//      ——customer_type 是**渠道**列，线索转化时渠道未知，写入点 lead.rs
-//      `build_customer_active` 的缺省分支补 `constants::customer_type::OTHER`；钉 'other' 而非
+//      新客 status=active（词表 general.rs）/source='lead'/customer_type='oth'
+//      ——customer_type 是**客户类型**列（纺织行业八类），线索转化时类型未知，写入点 lead.rs
+//      `build_customer_active` 的缺省分支补 `constants::customer_type::OTH`；钉 'oth' 而非
 //      分层词的理由：potential 属 CLV 分层 segment 词表（champion/loyal/potential/at_risk/lost），
-//      混维写进渠道列就是缺陷值，读侧按渠道精确匹配永不命中，故本链只能钉渠道 token；
+//      混维写进类型列就是缺陷值，读侧按类型精确匹配永不命中，故本链只能钉类型 token；
 //      自动生成"初步接洽"商机 stage=QUALIFICATION、status=OPEN、
 //      赢率 20（词表 bpm_crm_contract.rs 大写）；
 //      重复转化被状态门拒绝（lead.rs `validate_lead_for_conversion` BUSINESS_ERROR）。
@@ -217,15 +217,18 @@ test.describe('27 CRM 线索→商机→订单契约链', () => {
     );
     expect(leadBack.converted_at, 'converted_at 必须真实写入').toBeTruthy();
 
-    // 2) 客户回读：active 词表（general.rs）/source=lead/customer_type=other
-    //    （写入点 lead.rs `build_customer_active`，渠道列缺省 = constants::customer_type::OTHER）
+    // 2) 客户回读：active 词表（general.rs）/source=lead/customer_type=oth
+    //    （写入点 lead.rs `build_customer_active`，类型列缺省 = constants::customer_type::OTH）
     const cust = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
       `/crm/customers/${customerId}`
     );
     expect(cust.status, '转化客户默认 active（小写主数据词表）').toBe('active');
-    expect(String(cust.customer_code ?? ''), '客户编码服务端取号 CUS 前缀').toMatch(/^CUS/);
+    expect(
+      String(cust.customer_code ?? ''),
+      '客户编码服务端取号=缺省类型 OTH 前缀+6位流水共 9 位'
+    ).toMatch(/^OTH\d{6}$/);
     expect(cust.customer_name, '客户名继承线索公司名').toBe(String(lead.company_name));
     expect(cust.source, '来源标记 lead（lead.rs build_customer_active 的 source 字段）').toBe(
       'lead'
