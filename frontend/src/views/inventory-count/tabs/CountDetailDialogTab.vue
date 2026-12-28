@@ -114,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed, watch } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import NumericInput from '@/components/NumericInput.vue';
@@ -188,7 +189,9 @@ const fetchDetail = async () => {
       notes: i.notes,
     }));
   } catch (error) {
-    ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+    }
   } finally {
     itemsLoading.value = false;
   }
@@ -223,7 +226,9 @@ const handleRecordItems = async () => {
     ElMessage.success(t('inventoryCount.listTab.messageSuccess'));
     await fetchDetail();
   } catch (error) {
-    ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+    }
   } finally {
     recording.value = false;
   }
@@ -236,7 +241,9 @@ const handleUpdateItem = async (row: CountDetailItem) => {
     ElMessage.success(t('inventoryCount.listTab.messageSuccess'));
     await fetchDetail();
   } catch (error) {
-    ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+    }
   }
 };
 
@@ -258,7 +265,9 @@ const handleDeleteItem = async (row: CountDetailItem) => {
     await fetchDetail();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      }
     }
   }
 };
