@@ -44,7 +44,7 @@
               </div>
               <div>
                 <dt>{{ $t('arReconciliationModule.confirmTime') }}</dt>
-                <dd>{{ row.confirmed_at }}</dd>
+                <dd>{{ row.confirmed_at ? formatDateTime(String(row.confirmed_at)) : '' }}</dd>
               </div>
               <div>
                 <dt>{{ $t('arReconciliationModule.remark') }}</dt>
@@ -141,6 +141,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CircleCheck, CircleClose } from '@element-plus/icons-vue';
