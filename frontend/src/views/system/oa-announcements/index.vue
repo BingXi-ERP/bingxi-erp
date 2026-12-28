@@ -339,6 +339,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { PERMISSIONS } from '@/constants/permissions';
 import { toLocalDateString, formatDateOnly, formatDateTime } from '@/utils';
 import { msg } from '@/utils/message';
@@ -385,7 +386,9 @@ const fetchList = async () => {
     list.value = res.data.items;
     total.value = res.data.total;
   } catch (e) {
-    ElMessage.error((e as Error).message || t('system.oaAnnouncement.message.fetchFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('system.oaAnnouncement.message.fetchFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -514,7 +517,9 @@ const submitForm = async () => {
     dialogVisible.value = false;
     fetchList();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('system.oaAnnouncement.message.operationFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('system.oaAnnouncement.message.operationFailed'));
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -530,7 +535,9 @@ const handlePublish = async (row: OaAnnouncement) => {
     ElMessage.success(`公告已发布${count > 0 ? `，已通知 ${count} 位用户` : ''}`);
     fetchList();
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '发布失败');
+    if (!isGlobalErrorShown(e)) {
+      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '发布失败');
+    }
   }
 };
 
@@ -541,7 +548,9 @@ const handleArchive = async (row: OaAnnouncement) => {
     msg.success('legacyNotice10');
     fetchList();
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '归档失败');
+    if (!isGlobalErrorShown(e)) {
+      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '归档失败');
+    }
   }
 };
 
@@ -554,7 +563,9 @@ const handleDelete = async (row: OaAnnouncement) => {
     msg.deleteOk();
     fetchList();
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
+    if (!isGlobalErrorShown(e)) {
+      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
+    }
   }
 };
 
