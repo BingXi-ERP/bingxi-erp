@@ -306,6 +306,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { deepClone } from '@/utils';
 import { logAuxLoadFailure } from '@/utils/logger';
 import NumericInput from '@/components/NumericInput.vue';
@@ -519,7 +520,9 @@ const submitQuickMapping = async () => {
     onColorSelectWithLocal(index);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('purchase.createDlg.quickMappingSaveFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('purchase.createDlg.quickMappingSaveFailed'));
+    }
   } finally {
     quickMappingSaving.value = false;
   }
@@ -586,7 +589,9 @@ watch(
           }
         } catch (e) {
           logAuxLoadFailure(t('purchase.createDlg.loadColorsFailed'), e);
-          ElMessage.error(t('purchase.createDlg.loadColorsFailed'));
+          if (!isGlobalErrorShown(e)) {
+            ElMessage.error(t('purchase.createDlg.loadColorsFailed'));
+          }
         } finally {
           itemColorLoading.value[i] = false;
         }
