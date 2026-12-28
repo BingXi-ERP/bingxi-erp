@@ -24,7 +24,7 @@ impl MigrationName for Migration {
 }
 
 /// 旧五类 → 新八类映射（测试方 2026-12-28 口径；manufacturer 归服装厂为最大类推断，
-/// 已在 Issue #1594 回帖注明可改映射重跑）
+/// 映射口径已与测试方确认，如需调整可改本映射后重跑迁移）
 const TYPE_MAP: &[(&str, &str)] = &[
     ("retail", "ret"),
     ("wholesale", "mid"),
@@ -286,8 +286,6 @@ $$;
 "#,
             eight_list_old = eight_list_old,
         );
-        // type_rows 仅 up 使用；down 的映射还原靠备份表，无需 VALUES 映射。
-        let _ = type_rows;
         manager.get_connection().execute_unprepared(&sql).await?;
         Ok(())
     }

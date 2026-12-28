@@ -836,9 +836,7 @@ async fn missing_customer_type_lands_other_via_service_and_column_default() {
     if default_raw != "<NULL>" {
         assert_eq!(
             default_token,
-            [OTH.to_string()]
-                .into_iter()
-                .collect::<BTreeSet<String>>(),
+            [OTH.to_string()].into_iter().collect::<BTreeSet<String>>(),
             "活库 column_default 表达式里出现的取值字面量必须恰好是 {{'{OTH}'}} 一个 \
              （NULL 与任何其它 token 一律拒绝）；实际渲染: {default_raw:?}"
         );

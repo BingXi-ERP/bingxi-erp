@@ -37,7 +37,10 @@ fn customer_create_wires_generation_and_insert_in_same_txn() {
             "DocumentNumberGenerator::insert_with_no_retry(",
             "自动编码走同事务取号加保存点重试的生成器",
         ),
-        ("customer_type::code_prefix(", "取号规则键按客户类型前缀映射（不再硬编码 CUS）"),
+        (
+            "customer_type::code_prefix(",
+            "取号规则键按客户类型前缀映射（不再硬编码 CUS）",
+        ),
         (
             "customer::Column::CustomerCode",
             "取号占用探测落在 customer_code 列",
