@@ -174,6 +174,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { apiUrl } from '@/api/base-url';
 import { ref, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -384,7 +385,9 @@ async function testConnection() {
     }
   } catch (error) {
     dbConnected.value = false;
-    ElMessage.error(t('setupPage.message.dbConnectFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('setupPage.message.dbConnectFailed'));
+    }
   } finally {
     testing.value = false;
   }
@@ -428,7 +431,9 @@ async function install() {
       ElMessage.error(data.data?.message || data.message || t('setupPage.message.installFailed'));
     }
   } catch (error) {
-    ElMessage.error(t('setupPage.message.installFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('setupPage.message.installFailed'));
+    }
   } finally {
     installing.value = false;
   }

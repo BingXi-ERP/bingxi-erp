@@ -102,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -175,7 +176,11 @@ const onReserve = async (row: SalesOrder) => {
     reservationDialogVisible.value = true;
   } catch (error) {
     const err = error as { message?: string };
-    ElMessage.error(err.message || t('sales.reservation.loadItemsFailed'));
+    if (!isGlobalErrorShown(error)) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('sales.reservation.loadItemsFailed'));
+      }
+    }
   }
 };
 
@@ -196,7 +201,11 @@ const onReserveSubmit = async (payload: {
     // 本页列表为销售订单而非预留（预留列表在库存页），关框即完成，无需刷新订单列表
   } catch (error) {
     const err = error as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
+    }
   } finally {
     olvReservationSubmitting.value = false;
   }
@@ -219,7 +228,11 @@ const onBulkColor = async (row: SalesOrder) => {
     bulkColorDialogVisible.value = true;
   } catch (error) {
     const err = error as { message?: string };
-    ElMessage.error(err.message || t('sales.bulkColor.loadItemsFailed'));
+    if (!isGlobalErrorShown(error)) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('sales.bulkColor.loadItemsFailed'));
+      }
+    }
   }
 };
 
@@ -242,7 +255,11 @@ const onBulkColorSubmit = async (payload: {
     // 本页列表为销售订单而非批色单（批色列表在批色页），关框即完成，无需刷新订单列表
   } catch (error) {
     const err = error as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
+    }
   } finally {
     olvBulkColorSubmitting.value = false;
   }
