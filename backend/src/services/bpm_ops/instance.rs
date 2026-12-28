@@ -172,23 +172,20 @@ impl BpmService {
             // 落 actual_handler_name，避免待办/审批列表回退成裸 ID（显示数字 1）。
             let actual_handler_name = match handler_name {
                 Some(name) => Some(name),
-                None => {
-                    let name = match handler_id {
-                        Some(uid) => {
-                            let row = user::Entity::find_by_id(uid).one(txn).await?;
-                            row.and_then(|u| {
-                                u.real_name
-                                    .as_deref()
-                                    .map(str::trim)
-                                    .filter(|s| !s.is_empty())
-                                    .map(str::to_string)
-                                    .or_else(|| Some(u.username.clone()))
-                            })
-                        }
-                        None => None,
-                    };
-                    name
-                }
+                None => match handler_id {
+                    Some(uid) => {
+                        let row = user::Entity::find_by_id(uid).one(txn).await?;
+                        row.and_then(|u| {
+                            u.real_name
+                                .as_deref()
+                                .map(str::trim)
+                                .filter(|s| !s.is_empty())
+                                .map(str::to_string)
+                                .or_else(|| Some(u.username.clone()))
+                        })
+                    }
+                    None => None,
+                },
             };
             let task_model = bpm_task::ActiveModel {
                 instance_id: Set(instance.id),
