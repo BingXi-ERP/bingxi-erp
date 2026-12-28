@@ -329,6 +329,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
   return cellValue ? formatDateOnly(String(cellValue)) : '';
 }
@@ -390,7 +391,9 @@ const handleAutoGenerate = async () => {
   } catch (e) {
     if (isDialogDismissal(e)) return;
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     autoGenerating.value = false;
   }
@@ -407,7 +410,9 @@ const showAgingAnalysis = async () => {
     agingVisible.value = true;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   }
 };
 
@@ -463,7 +468,9 @@ const fetchInvoices = async () => {
     invoices.value = payload.items;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.invoice.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.invoice.fetchListFailed'));
+    }
   } finally {
     invoiceLoading.value = false;
   }
@@ -581,7 +588,9 @@ const submitInvoice = async () => {
     fetchInvoices();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     invoiceSubmitLoading.value = false;
   }
@@ -613,7 +622,9 @@ const viewInvoice = async (row: APInvoice) => {
     });
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.invoice.fetchDetailFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.invoice.fetchDetailFailed'));
+    }
   }
 };
 
@@ -630,7 +641,9 @@ const approveInvoice = async (row: APInvoice) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
@@ -652,7 +665,9 @@ const cancelInvoice = async (row: APInvoice) => {
     fetchInvoices();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   }
 };
 

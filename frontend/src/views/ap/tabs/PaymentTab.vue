@@ -234,6 +234,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
   return cellValue ? formatDateOnly(String(cellValue)) : '';
 }
@@ -292,7 +293,9 @@ const fetchSuppliers = async () => {
     suppliers.value = res.data?.items || [];
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.payment.supplierFetchFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.payment.supplierFetchFailed'));
+    }
   }
 };
 
@@ -303,7 +306,9 @@ const fetchPayments = async () => {
     payments.value = unwrapList<APPayment>(res.data);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.payment.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.payment.fetchListFailed'));
+    }
   } finally {
     paymentLoading.value = false;
   }
@@ -355,7 +360,9 @@ const loadApprovableRequests = async () => {
     approvableRequests.value = requests.filter(r => !usedRequestIds.has(r.id));
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.payment.requestFetchFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.payment.requestFetchFailed'));
+    }
   } finally {
     approvedLoading.value = false;
   }
@@ -386,7 +393,9 @@ const submitPayment = async () => {
     await fetchPayments();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     paymentSubmitLoading.value = false;
   }
@@ -424,7 +433,9 @@ const confirmPayment = async (row: APPayment) => {
   } catch (e) {
     if (isDialogDismissal(e)) return;
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.payment.confirmFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.payment.confirmFailed'));
+    }
   }
 };
 
@@ -434,7 +445,9 @@ const printPayment = async (row: APPayment) => {
     triggerBlobDownload(blob, `${row.payment_no}.docx`);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.payment.printFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.payment.printFailed'));
+    }
   }
 };
 
