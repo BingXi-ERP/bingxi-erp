@@ -177,9 +177,7 @@ const onReserve = async (row: SalesOrder) => {
   } catch (error) {
     const err = error as { message?: string };
     if (!isGlobalErrorShown(error)) {
-      if (!isGlobalErrorShown(error)) {
-        ElMessage.error(err.message || t('sales.reservation.loadItemsFailed'));
-      }
+      ElMessage.error(err.message || t('sales.reservation.loadItemsFailed'));
     }
   }
 };
@@ -202,9 +200,7 @@ const onReserveSubmit = async (payload: {
   } catch (error) {
     const err = error as { message?: string };
     if (!isGlobalErrorShown(error)) {
-      if (!isGlobalErrorShown(error)) {
-        ElMessage.error(err.message || t('common.failed'));
-      }
+      ElMessage.error(err.message || t('common.failed'));
     }
   } finally {
     olvReservationSubmitting.value = false;
@@ -229,9 +225,7 @@ const onBulkColor = async (row: SalesOrder) => {
   } catch (error) {
     const err = error as { message?: string };
     if (!isGlobalErrorShown(error)) {
-      if (!isGlobalErrorShown(error)) {
-        ElMessage.error(err.message || t('sales.bulkColor.loadItemsFailed'));
-      }
+      ElMessage.error(err.message || t('sales.bulkColor.loadItemsFailed'));
     }
   }
 };
@@ -256,9 +250,7 @@ const onBulkColorSubmit = async (payload: {
   } catch (error) {
     const err = error as { message?: string };
     if (!isGlobalErrorShown(error)) {
-      if (!isGlobalErrorShown(error)) {
-        ElMessage.error(err.message || t('common.failed'));
-      }
+      ElMessage.error(err.message || t('common.failed'));
     }
   } finally {
     olvBulkColorSubmitting.value = false;
