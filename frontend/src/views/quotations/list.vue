@@ -56,9 +56,9 @@
             style="width: 160px"
           >
             <el-option
-              v-for="(label, value) in QUOTATION_STATUS_LABELS"
+              v-for="(key, value) in QUOTATION_STATUS_LABEL_KEYS"
               :key="value"
-              :label="label"
+              :label="t(key)"
               :value="value"
             />
           </el-select>
@@ -104,7 +104,7 @@
                 <dt>{{ t('quotations.list.colStatus') }}</dt>
                 <dd>
                   <el-tag :type="tagType(row.status as QuotationStatus)">
-                    {{ QUOTATION_STATUS_LABELS[row.status as QuotationStatus] || row.status }}
+                    {{ t(QUOTATION_STATUS_LABEL_KEYS[row.status as QuotationStatus]) || row.status }}
                   </el-tag>
                 </dd>
               </div>
@@ -187,7 +187,7 @@
         <el-table-column :label="t('quotations.list.colStatus')" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="tagType(row.status as QuotationStatus)">
-              {{ QUOTATION_STATUS_LABELS[row.status as QuotationStatus] || row.status }}
+              {{ t(QUOTATION_STATUS_LABEL_KEYS[row.status as QuotationStatus]) || row.status }}
             </el-tag>
           </template>
         </el-table-column>
@@ -317,13 +317,13 @@ import {
   setQuotationTerms,
   getExpiringQuotationList,
   getExpiredQuotationList,
-  QUOTATION_STATUS_LABELS,
   QUOTATION_STATUS_TAG_TYPES,
   type QuotationResponseDto,
   type QuotationStatus,
   type CreateQuotationTermDto,
   type TermType,
 } from '@/api/quotation';
+import { QUOTATION_STATUS_LABEL_KEYS } from '@/utils/quotation-status';
 import { getCustomerList } from '@/api/customer';
 
 /** el-tag 类型联合（与 element-plus TagProps.type 对齐） */

@@ -8442,6 +8442,15 @@ export default {
       orderIdPrefix: ' (Order ID: ',
       orderIdSuffix: ')',
     },
+    statusLabels: {
+      draft: 'Draft',
+      pending_approval: 'Pending Approval',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      expired: 'Expired',
+      converted: 'Converted',
+      cancelled: 'Cancelled',
+    },
     itemEditor: {
       addProduct: 'Add Product',
       emptyText: 'No items, please click Add',

@@ -22,7 +22,7 @@
             >
               {{ t('quotations.detail.selfApprovalBlockedHint') }}
             </span>
-            <el-button @click="$router.back()">{{ t('quotations.detail.back') }}</el-button>
+            <el-button @click="$router.push('/quotations')">{{ t('quotations.detail.back') }}</el-button>
             <el-button v-if="canEdit" @click="$router.push(`/quotations/${quotation.id}/edit`)">
               {{ t('quotations.detail.edit') }}
             </el-button>
@@ -296,7 +296,6 @@ import {
   rejectQuotation,
   cancelQuotation,
   convertQuotation,
-  QUOTATION_STATUS_LABELS,
   QUOTATION_STATUS_TAG_TYPES,
   TERM_TYPE_LABELS,
   type QuotationItemResponseDto,
@@ -306,6 +305,7 @@ import {
   type QuotationTermResponseDto,
   type ConvertResponse,
 } from '@/api/quotation';
+import { QUOTATION_STATUS_LABEL_KEYS } from '@/utils/quotation-status';
 
 /** el-tag 类型联合（与 element-plus TagProps.type 对齐） */
 type TagType = '' | 'success' | 'warning' | 'info' | 'danger';
@@ -401,7 +401,7 @@ const groupedTerms = computed(() => {
 const hasTerms = computed(() => quotation.value?.terms && quotation.value.terms.length > 0);
 
 function statusLabel(s: QuotationStatus): string {
-  return QUOTATION_STATUS_LABELS[s] || s;
+  return t(QUOTATION_STATUS_LABEL_KEYS[s]) || s;
 }
 
 function tagType(s: QuotationStatus): TagType {

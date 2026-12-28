@@ -8382,6 +8382,15 @@ export default {
       orderIdPrefix: '（订单 ID: ',
       orderIdSuffix: '）',
     },
+    statusLabels: {
+      draft: '草稿',
+      pending_approval: '待审批',
+      approved: '已批准',
+      rejected: '已拒绝',
+      expired: '已过期',
+      converted: '已转订单',
+      cancelled: '已取消',
+    },
     itemEditor: {
       addProduct: '添加产品',
       emptyText: '暂无明细，请点击添加',
