@@ -99,7 +99,9 @@
               </div>
               <div class="field">
                 <dt>{{ t('quality.recordTab.colInspectionDate') }}</dt>
-                <dd>{{ row.inspection_date }}</dd>
+                <dd>
+                  {{ row.inspection_date ? formatDateOnly(String(row.inspection_date)) : '' }}
+                </dd>
               </div>
               <div class="field">
                 <dt>{{ t('quality.recordTab.colInspector') }}</dt>
@@ -149,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly } from '@/utils';
 /**
  * 检验记录 Tab（V2Table 迁移版）
  * - V2Table：基于 el-table-v2 的虚拟滚动通用组件
