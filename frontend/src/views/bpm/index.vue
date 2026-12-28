@@ -168,7 +168,7 @@
             <el-table-column prop="due_date" :label="$t('bpm.pendingTable.dueDate')" width="160">
               <template #default="{ row }">
                 <span v-if="row.due_date" :class="{ overdue: isOverdue(row.due_date) }">
-                  {{ row.due_date }}
+                  {{ formatDateOnly(String(row.due_date)) }}
                 </span>
                 <span v-else>-</span>
               </template>
@@ -587,6 +587,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateOnly } from '@/utils';
 import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, onMounted } from 'vue';
