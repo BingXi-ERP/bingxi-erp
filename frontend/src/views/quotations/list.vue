@@ -104,7 +104,9 @@
                 <dt>{{ t('quotations.list.colStatus') }}</dt>
                 <dd>
                   <el-tag :type="tagType(row.status as QuotationStatus)">
-                    {{ t(QUOTATION_STATUS_LABEL_KEYS[row.status as QuotationStatus]) || row.status }}
+                    {{
+                      t(QUOTATION_STATUS_LABEL_KEYS[row.status as QuotationStatus]) || row.status
+                    }}
                   </el-tag>
                 </dd>
               </div>

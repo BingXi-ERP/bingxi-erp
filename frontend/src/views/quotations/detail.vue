@@ -22,7 +22,9 @@
             >
               {{ t('quotations.detail.selfApprovalBlockedHint') }}
             </span>
-            <el-button @click="$router.push('/quotations')">{{ t('quotations.detail.back') }}</el-button>
+            <el-button @click="$router.push('/quotations')">{{
+              t('quotations.detail.back')
+            }}</el-button>
             <el-button v-if="canEdit" @click="$router.push(`/quotations/${quotation.id}/edit`)">
               {{ t('quotations.detail.edit') }}
             </el-button>
