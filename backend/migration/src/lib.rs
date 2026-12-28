@@ -453,6 +453,7 @@ impl MigratorTrait for Migrator {
             Box::new(domain::voucher_currency::Migration),
             // 库存批次只读补授（存量库通道）
             Box::new(domain::readonly_batches_grant::Migration),
+            Box::new(domain::dashboard_notifications_grant::Migration),
             Box::new(domain::sales_order_currency::Migration),
         ]
     }
