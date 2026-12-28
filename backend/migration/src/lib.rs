@@ -455,6 +455,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::readonly_batches_grant::Migration),
             Box::new(domain::dashboard_notifications_grant::Migration),
             Box::new(domain::sales_order_currency::Migration),
+            // 供应商编码 9 位化（SUP+6位流水，存量重写+规则注册）
+            Box::new(domain::supplier_code_nine_digit::Migration),
         ]
     }
 }

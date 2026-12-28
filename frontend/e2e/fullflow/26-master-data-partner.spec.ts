@@ -121,7 +121,10 @@ test.describe('26 往来主数据契约链', () => {
       'GET',
       `/purchase/suppliers/${supplierId}`
     );
-    expect(String(back.supplier_code ?? ''), 'supplier_code 服务端取号前缀 SUP').toMatch(/^SUP/);
+    // 测试方 2026-12-28 口径：供应商编码收敛 9 位（SUP+6位流水），迁移 m_supplier_code_nine_digit 注册规则
+    expect(String(back.supplier_code ?? ''), 'supplier_code 服务端取号 9 位 SUP+6位流水').toMatch(
+      /^SUP\d{6}$/
+    );
     expect(back.supplier_name, '名称回读').toBe(name);
     expect(back.supplier_type, '缺省供应商类型（中文业务 token，禁止被改写/英文化）').toBe(
       '普通供应商'
