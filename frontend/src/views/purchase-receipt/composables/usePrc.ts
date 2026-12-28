@@ -11,7 +11,7 @@
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
-import { request } from '@/api/request';
+import { isGlobalErrorShown, request } from '@/api/request';
 import { type PurchaseReceiptEntity, type ReceiptItem } from '@/api/purchase-receipt';
 import { getProductList, type Product } from '@/api/product';
 import { logger } from '@/utils/logger';
@@ -57,7 +57,9 @@ export function usePrc() {
     onError: (err: unknown) => {
       // 使用类型守卫安全提取错误信息
       const errMsg = err instanceof Error ? err.message : '';
-      ElMessage.error(errMsg || msg.translate('loadFailed'));
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(errMsg || msg.translate('loadFailed'));
+      }
     },
   });
 

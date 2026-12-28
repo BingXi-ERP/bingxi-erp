@@ -2,6 +2,7 @@
  * usePurchRcv - 采购收货 composable
  * 任务编号: P13 批 1 B3 I-1（拆分 purchase/index.vue 收货对话框）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -155,7 +156,9 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
         `[收货] 采购订单 ${row.order_no} 明细十进制字段解析失败，拒绝打开收货对话框`,
         error
       );
-      msg.error('loadPurchaseOrderDetailFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('loadPurchaseOrderDetailFailed');
+      }
       return;
     }
 
@@ -283,16 +286,20 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
           msg.success('receiveConcessionSuccess');
         } catch (error: unknown) {
           logger.error(`[收货] 入库单 ${createdId} 建单成功但让步接收应用失败`, error);
-          msg.error('concessionApplyFailed');
+          if (!isGlobalErrorShown(error)) {
+            msg.error('concessionApplyFailed');
+          }
         }
       } else {
         msg.success('receiveSuccess');
       }
       onSuccess();
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : '') || msg.translate('receiveFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : '') || msg.translate('receiveFailed')
+        );
+      }
     }
   };
 

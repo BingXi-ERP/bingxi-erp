@@ -12,6 +12,7 @@
  *   没有 transfer 语义（非 reject 即按 approve 推进流程，会把转办写成审批）。
  * - /bpm/instances/{id}/chain → services/bpm_service_dto.rs ApprovalChainNode
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive } from 'vue';
 import { type FormInstance, type FormRules } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -127,7 +128,9 @@ export function useBpmApProc(refresh: RefreshCallbacks) {
       // 候选人取不到时不猜测接收人：清空列表并显式报错，避免用户盲填 ID。
       transferCandidates.value = [];
       logger.error(String(e));
-      msg.error('loadFailed');
+      if (!isGlobalErrorShown(e)) {
+        msg.error('loadFailed');
+      }
     }
   };
 

@@ -3,6 +3,7 @@
 // 业务领域：双因素认证（启动设置 / 上下步 / 复制密钥 / 验证并启用 / 生成恢复码 / 复制恢复码 / 完成）
 // 注：Step 3 验证流程中通过 TwoFactorStep3 的 ref 调其 validate() 获取 token
 // 行为完全保持一致（仅结构重构）
+import { isGlobalErrorShown } from '@/api/request';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
 import { useRouter } from 'vue-router';
@@ -72,8 +73,10 @@ export const useTfaProc = () => {
     try {
       await navigator.clipboard.writeText(tfa.secretText);
       msg.success('secretKeyCopied');
-    } catch {
-      msg.error('copyFailed');
+    } catch (error) {
+      if (!isGlobalErrorShown(error)) {
+        msg.error('copyFailed');
+      }
     }
   };
 
@@ -126,7 +129,9 @@ export const useTfaProc = () => {
       if (tfaStep3Ref && typeof tfaStep3Ref.setError === 'function') {
         tfaStep3Ref.setError(errMsg || '验证失败，请检查令牌是否正确');
       } else {
-        ElMessage.error(errMsg || msg.translate('verifyFailedCheckToken'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg || msg.translate('verifyFailedCheckToken'));
+        }
       }
     } finally {
       tfa.enableLoading = false;
@@ -138,8 +143,10 @@ export const useTfaProc = () => {
     try {
       await navigator.clipboard.writeText(tfa.recoveryCodes.join('\n'));
       msg.success('recoveryCodesCopied');
-    } catch {
-      msg.error('copyFailed');
+    } catch (error) {
+      if (!isGlobalErrorShown(error)) {
+        msg.error('copyFailed');
+      }
     }
   };
 

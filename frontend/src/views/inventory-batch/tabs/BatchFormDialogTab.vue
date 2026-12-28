@@ -111,6 +111,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, watch, computed } from 'vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
@@ -313,9 +314,11 @@ const handleSubmit = async () => {
       emit('update:modelValue', false);
       emit('submitted');
     } catch (error) {
-      ElMessage.error(
-        (error as Error).message || t('inventoryBatch.batchFormDialog.messageFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error as Error).message || t('inventoryBatch.batchFormDialog.messageFailed')
+        );
+      }
       logger.error(t('inventoryBatch.batchFormDialog.messageSaveFailed'), (error as Error).message);
     } finally {
       submitLoading.value = false;

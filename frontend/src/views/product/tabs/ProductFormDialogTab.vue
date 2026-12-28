@@ -508,6 +508,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -963,7 +964,9 @@ const handleSubmit = async () => {
     emit('submitted');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('product.productFormDialogTab.messageOperationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('product.productFormDialogTab.messageOperationFailed'));
+    }
     logger.error(t('product.productFormDialogTab.messageSaveFailed'), err.message);
   } finally {
     submitLoading.value = false;

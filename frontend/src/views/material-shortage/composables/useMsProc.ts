@@ -4,6 +4,7 @@
  *
  * 设计说明：通过 callbacks 接收 useMs 的状态引用（Reactive 包装层）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
@@ -65,7 +66,9 @@ export function useMsProc(cb: MsCallbacks) {
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : msg.translate('checkFailed');
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
     } finally {
       cb.checking = false;
     }
@@ -106,7 +109,9 @@ export function useMsProc(cb: MsCallbacks) {
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : msg.translate('saveFailed');
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
       await cb.fetchShortages();
     }
   };

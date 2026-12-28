@@ -430,7 +430,9 @@ const {
   defaultParams: { plan_id: props.plan.id },
   defaultPageSize: 20,
   onError: (err: unknown) => {
-    ElMessage.error((err as Error)?.message || t('budget.item.message.loadFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error((err as Error)?.message || t('budget.item.message.loadFailed'));
+    }
   },
 });
 

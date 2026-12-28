@@ -362,10 +362,13 @@ const {
   // 后端 list_quotations 只输出 items；strictListKey 禁止旧 list 键误命中
   listKey: 'items',
   strictListKey: true,
-  onError: (e: unknown) =>
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quotations.list.loadFailed')
-    ),
+  onError: (e: unknown) => {
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('quotations.list.loadFailed')
+      );
+    }
+  },
 });
 
 /** 同步筛选条件到 useTableApi.queryParams */

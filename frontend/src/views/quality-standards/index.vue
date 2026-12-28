@@ -361,11 +361,14 @@ const {
   setQueryParam,
 } = useTableApi<QualityStandard>({
   url: '/quality-standards',
-  onError: (err: unknown) =>
-    //  P2-D 修复（v5 复审）：unknown 类型守卫
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) || t('qualityStandards.message.loadFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('qualityStandards.message.loadFailed')
+      );
+    }
+  },
 });
 
 // ：同步 listQuery 筛选条件到 useTableApi.queryParams

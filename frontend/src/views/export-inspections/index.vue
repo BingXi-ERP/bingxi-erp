@@ -121,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, ref } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -167,8 +168,10 @@ const loadList = async () => {
     });
     inspectionList.value = unwrapList(data);
     total.value = Array.isArray(data) ? data.length : (data?.total ?? 0);
-  } catch {
-    msg.error('legacyNotice26');
+  } catch (error) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice26');
+    }
   } finally {
     loading.value = false;
   }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -80,7 +81,9 @@ const {
   defaultPageSize: 20,
   onError: (err: unknown) => {
     logAuxLoadFailure(t('barcodeScanner.message.fetchHistoryFailed'), err);
-    ElMessage.error(t('barcodeScanner.message.fetchHistoryFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('barcodeScanner.message.fetchHistoryFailed'));
+    }
   },
 });
 

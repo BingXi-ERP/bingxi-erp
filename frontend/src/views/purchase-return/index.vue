@@ -101,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
@@ -225,7 +226,9 @@ async function processInspectionQueue() {
     } catch (error) {
       logger.error('Failed to clear purchase return inspection trigger', { inspectionId, error });
       if (getInspectionId() === inspectionId) {
-        ElMessage.error(t('purchaseReturn.message.inspectionLoadFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(t('purchaseReturn.message.inspectionLoadFailed'));
+        }
       }
     }
   }

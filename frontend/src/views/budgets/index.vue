@@ -529,7 +529,9 @@ const handleDelete = async (row: BudgetItem) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    msg.deleteFail();
+    if (!isGlobalErrorShown(error)) {
+      msg.deleteFail();
+    }
   }
 };
 

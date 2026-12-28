@@ -4,6 +4,7 @@
  * 提供 ECharts 柱状图与饼图的初始化、配置、销毁等方法
  * 行为完全保持一致（仅结构重构）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, nextTick } from 'vue';
 import { echarts } from '@/utils/echarts';
 import type { ECharts } from '@/utils/echarts';
@@ -71,8 +72,10 @@ export function useArChart() {
       agingReport.value = res.data;
       await nextTick();
       renderCharts();
-    } catch {
-      ElMessage.error(t('arReconciliationModule.loadAgingFailed'));
+    } catch (error) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('arReconciliationModule.loadAgingFailed'));
+      }
     }
   };
 

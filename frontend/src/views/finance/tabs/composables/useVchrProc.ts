@@ -4,6 +4,7 @@
  * 封装凭证查看、提交、审核、过账、导出、打印等流程性方法
  * 行为完全保持一致（仅结构重构）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -33,7 +34,9 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
     } catch (error) {
       if (!isDialogDismissal(error)) {
         const err = error as Error;
-        ElMessage.error(err.message || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(err.message || msg.translate('operationFailed'));
+        }
       }
     }
   };
@@ -48,7 +51,9 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
     } catch (error) {
       if (!isDialogDismissal(error)) {
         const err = error as Error;
-        ElMessage.error(err.message || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(err.message || msg.translate('operationFailed'));
+        }
       }
     }
   };
@@ -65,7 +70,9 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
     } catch (error) {
       if (!isDialogDismissal(error)) {
         const err = error as Error;
-        ElMessage.error(err.message || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(err.message || msg.translate('operationFailed'));
+        }
       }
     }
   };

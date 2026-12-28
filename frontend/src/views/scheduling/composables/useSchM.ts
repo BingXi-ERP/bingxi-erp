@@ -6,6 +6,7 @@
  * 行为完全保持一致（仅结构重构）
  * ：taskList 接入 useTableApi，移除手写分页逻辑
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -49,7 +50,9 @@ export function useSchM() {
     },
     onError: (err: unknown) => {
       logAuxLoadFailure('获取排程任务失败:', err);
-      msg.error('loadScheduleTaskFailed');
+      if (!isGlobalErrorShown(err)) {
+        msg.error('loadScheduleTaskFailed');
+      }
     },
   });
 
@@ -118,7 +121,9 @@ export function useSchM() {
     } catch (error: unknown) {
       //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('loadConflictListFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('loadConflictListFailed'));
+      }
       conflictList.value = [];
     } finally {
       conflictLoading.value = false;
@@ -158,7 +163,9 @@ export function useSchM() {
     } catch (error: unknown) {
       //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('scheduleAdjustFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('scheduleAdjustFailed'));
+      }
       return false;
     } finally {
       adjusting.value = false;

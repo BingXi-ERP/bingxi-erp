@@ -5,6 +5,7 @@
  * 设计说明：通过 callbacks 接收 useDi 的状态引用（Reactive 包装层）；
  * 由于 useDi 返回 reactive({...})，父组件传入 di.fetchTemplates 等会自动解包为值
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -148,8 +149,10 @@ export function useDiProc(cb: DiCallbacks) {
         if (columnsText.value) {
           try {
             templateForm.columns = JSON.parse(columnsText.value);
-          } catch {
-            msg.error('invalidJsonFormat');
+          } catch (error) {
+            if (!isGlobalErrorShown(error)) {
+              msg.error('invalidJsonFormat');
+            }
             return;
           }
         }
@@ -193,7 +196,9 @@ export function useDiProc(cb: DiCallbacks) {
       } catch (error: unknown) {
         const errMsg = error instanceof Error ? error.message : '操作失败';
         logger.error(errMsg);
-        ElMessage.error(errMsg);
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg);
+        }
       } finally {
         templateSubmitLoading.value = false;
       }
@@ -213,7 +218,9 @@ export function useDiProc(cb: DiCallbacks) {
       if (!isDialogDismissal(error)) {
         const errMsg = error instanceof Error ? error.message : '删除失败';
         logger.error(errMsg);
-        ElMessage.error(errMsg);
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg);
+        }
       }
     }
   };
@@ -229,7 +236,9 @@ export function useDiProc(cb: DiCallbacks) {
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : '下载失败';
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
     }
   };
 
@@ -275,7 +284,9 @@ export function useDiProc(cb: DiCallbacks) {
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : '导入失败';
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
     } finally {
       uploadLoading.value = false;
     }
@@ -294,7 +305,9 @@ export function useDiProc(cb: DiCallbacks) {
       if (!isDialogDismissal(error)) {
         const errMsg = error instanceof Error ? error.message : '取消失败';
         logger.error(errMsg);
-        ElMessage.error(errMsg);
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg);
+        }
       }
     }
   };
@@ -310,7 +323,9 @@ export function useDiProc(cb: DiCallbacks) {
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : '重试失败';
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
     }
   };
 
@@ -325,7 +340,9 @@ export function useDiProc(cb: DiCallbacks) {
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : '下载失败';
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
     }
   };
 

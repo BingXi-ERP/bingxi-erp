@@ -169,6 +169,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { formatDateTime } from '@/utils';
 import { ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -315,7 +316,9 @@ const loadDetail = async (id: number): Promise<void> => {
     }
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('greigeFabrics.detail.messageLoadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('greigeFabrics.detail.messageLoadFailed'));
+    }
     logAuxLoadFailure('[greige.detail] 坯布详情取数失败', error);
   } finally {
     loading.value = false;

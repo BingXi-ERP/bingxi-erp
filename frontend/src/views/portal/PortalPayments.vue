@@ -102,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { formatDateTime } from '@/utils';
 import { onMounted, reactive, ref } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
@@ -138,7 +139,9 @@ const fetchRows = async () => {
     total.value = res.data.total;
   } catch (e) {
     logger.error(t('portal.payments.loadFailed'), e);
-    ElMessage.error(t('portal.payments.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('portal.payments.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }

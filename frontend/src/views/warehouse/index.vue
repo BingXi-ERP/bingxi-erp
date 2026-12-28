@@ -468,10 +468,14 @@ const {
   setQueryParam,
 } = useTableApi<Warehouse>({
   url: '/warehouses',
-  onError: (err: unknown) =>
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) || t('warehouse.index.messageFetchFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('warehouse.index.messageFetchFailed')
+      );
+    }
+  },
 });
 
 // ：同步筛选条件到 useTableApi.queryParams 并刷新

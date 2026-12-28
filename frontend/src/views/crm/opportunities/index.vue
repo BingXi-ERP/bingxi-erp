@@ -443,6 +443,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useI18n } from 'vue-i18n';
@@ -591,7 +592,9 @@ const handleWin = async (row: OpportunityRow) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       logger.warn(t('crmOpportunities.message.winFailed'), (error as Error).message);
-      ElMessage.error(t('crmOpportunities.message.winFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('crmOpportunities.message.winFailed'));
+      }
     }
   }
 };
@@ -619,7 +622,9 @@ const handleConvertToOrder = async (row: OpportunityRow) => {
     getList();
   } catch (error) {
     const err = error as { message?: string };
-    ElMessage.error(err.message || t('crmOpportunities.message.convertFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('crmOpportunities.message.convertFailed'));
+    }
   }
 };
 
@@ -675,7 +680,9 @@ const handleLost = async (row: OpportunityRow) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       logger.warn(t('crmOpportunities.message.lostFailed'), (error as Error).message);
-      ElMessage.error(t('crmOpportunities.message.lostFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('crmOpportunities.message.lostFailed'));
+      }
     }
   }
 };
@@ -695,7 +702,9 @@ const handleExport = async () => {
     ElMessage.success(t('crmOpportunities.message.exportSuccess'));
   } catch (error) {
     logger.error(t('crmOpportunities.message.exportFailed'), error);
-    ElMessage.error(t('crmOpportunities.message.exportFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('crmOpportunities.message.exportFailed'));
+    }
   }
 };
 

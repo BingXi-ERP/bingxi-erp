@@ -218,6 +218,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -368,6 +369,7 @@ watch(
 );
 
 function msgError(e: unknown) {
+  if (isGlobalErrorShown(e)) return;
   const message =
     e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
   ElMessage.error(message || t('sales.convert.loadFailed'));

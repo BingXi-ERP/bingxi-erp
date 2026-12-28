@@ -2,6 +2,7 @@
  * useVchrLstProc.ts - 凭证列表流程操作 composable
  * 封装凭证打印、导出、审核、记账、反记账、删除等流程性方法
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
 import { i18n } from '@/i18n';
@@ -114,7 +115,9 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
         return;
       }
       const err = error as Error;
-      ElMessage.error(err.message || msg.translate('submitFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || msg.translate('submitFailed'));
+      }
     }
   };
 

@@ -349,6 +349,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
 import NumericInput from '@/components/NumericInput.vue';
@@ -416,11 +417,14 @@ const {
   setQueryParam,
 } = useTableApi<InventoryBatch>({
   url: '/inventory/batches',
-  onError: (err: unknown) =>
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) ||
-        t('inventoryBatch.batchListTab.messageFetchFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('inventoryBatch.batchListTab.messageFetchFailed')
+      );
+    }
+  },
 });
 
 // ：同步筛选条件到 useTableApi.queryParams 并刷新
@@ -546,9 +550,11 @@ const onSubmitTransfer = async () => {
       transferDialogVisible.value = false;
       fetchBatches();
     } catch (error) {
-      ElMessage.error(
-        (error as Error).message || t('inventoryBatch.batchListTab.messageTransferFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error as Error).message || t('inventoryBatch.batchListTab.messageTransferFailed')
+        );
+      }
     } finally {
       transferSubmitting.value = false;
     }
@@ -567,9 +573,11 @@ const handleDelete = async (row: InventoryBatch) => {
     fetchBatches();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error(
-        (error as Error).message || t('inventoryBatch.batchListTab.messageDeleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error as Error).message || t('inventoryBatch.batchListTab.messageDeleteFailed')
+        );
+      }
     }
   }
 };

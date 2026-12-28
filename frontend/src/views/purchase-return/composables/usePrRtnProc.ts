@@ -2,6 +2,7 @@
  * usePrRtnProc.ts - 采购退货业务流程 composable
  * 提供采购退货提交流程（提交审批/审批/拒绝/删除）操作
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -64,7 +65,9 @@ export function usePrRtnProc(deps: { fetchData: () => Promise<void> }) {
       await deps.fetchData();
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('approveFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('approveFailed'));
+      }
       logger.error('审批失败:', error);
     }
   };
@@ -83,7 +86,9 @@ export function usePrRtnProc(deps: { fetchData: () => Promise<void> }) {
       await deps.fetchData();
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('rejectFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('rejectFailed'));
+      }
       logger.error('拒绝失败:', error);
     }
   };

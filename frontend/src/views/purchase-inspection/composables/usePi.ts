@@ -9,6 +9,7 @@
  * 注意：返回值使用 reactive({...}) 包装，父组件可直接访问字段（自动解包 ref）
  * 子组件通过 :model-value/@update:model-value 模式传入；不会修改 prop
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -128,7 +129,9 @@ export function usePi() {
       if (seq !== statsSeq) return;
       stats.value = null;
       logAuxLoadFailure('[purchase-inspection] 统计卡服务端聚合取数失败', error);
-      msg.error('loadFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('loadFailed');
+      }
     }
   };
 
@@ -282,7 +285,9 @@ export function usePi() {
       }));
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : '获取入库单明细失败，请稍后重试';
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
       logger.error('获取入库单明细失败:', error);
       formData.items = [];
     } finally {

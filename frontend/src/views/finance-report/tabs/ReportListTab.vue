@@ -657,6 +657,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -809,7 +810,9 @@ const handleGenerate = async () => {
   } catch (e) {
     const err = e as Error;
     logger.error(t('financeReport.reportListTab.messageGenerateFailed'), err);
-    ElMessage.error(err.message || t('financeReport.reportListTab.messageGenerateFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('financeReport.reportListTab.messageGenerateFailed'));
+    }
   } finally {
     loading.value = false;
   }

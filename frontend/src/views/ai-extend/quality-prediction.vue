@@ -49,7 +49,11 @@ const {
 } = useTableApi<AiQualityPrediction>({
   url: '/ai/quality-predictions',
   listKey: 'items',
-  onError: () => ElMessage.error(t('aiExtend.qualityPrediction.loadListFailed')),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('aiExtend.qualityPrediction.loadListFailed'));
+    }
+  },
 });
 
 // 派生下拉选项（从 LABEL 字典生成 OPTIONS 数组，供 el-select 使用）

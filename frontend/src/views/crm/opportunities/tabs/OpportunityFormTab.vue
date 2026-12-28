@@ -152,6 +152,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, ref, reactive, watch } from 'vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
@@ -356,7 +357,9 @@ const handleSubmit = async () => {
     emit('submitted');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('crmOpportunityForm.message.validationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('crmOpportunityForm.message.validationFailed'));
+    }
     logger.warn(t('crmOpportunityForm.message.validationFailed'), err.message);
   } finally {
     submitLoading.value = false;

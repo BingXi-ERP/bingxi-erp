@@ -353,6 +353,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -421,11 +422,14 @@ const {
   url: '/crm/customers',
   // 钉到后端真实键（customer_handler::list_customers → PaginatedResponse{ items, total, page, page_size }）
   listKey: 'items',
-  onError: (err: unknown) =>
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) ||
-        t('customer.index.message.fetchListFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('customer.index.message.fetchListFailed')
+      );
+    }
+  },
 });
 
 // ：同步筛选条件到 useTableApi.queryParams 并刷新
@@ -623,7 +627,9 @@ const handleDelete = async (row: Customer) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('customer.index.message.deleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('customer.index.message.deleteFailed'));
+      }
     }
   }
 };

@@ -253,6 +253,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, ref, reactive, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
@@ -478,7 +479,9 @@ const handleSubmit = async () => {
     emit('submitted');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('customer.form.message.validationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('customer.form.message.validationFailed'));
+    }
     logger.warn(t('customer.form.message.validationFailed'), err.message);
   } finally {
     submitLoading.value = false;

@@ -51,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -102,7 +103,9 @@ const handleDeleteTransfer = async (row: InventoryTransferEntity) => {
     await deleteInventoryTransfer(row.id as number);
     ElMessage.success(t('inventoryTransfer.transferList.message.success'));
   } catch (e) {
-    ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('inventoryTransfer.transferList.message.failure'));
+    }
   }
 };
 const handleSubmitted = () => {

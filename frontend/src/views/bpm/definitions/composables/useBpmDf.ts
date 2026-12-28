@@ -5,6 +5,7 @@
  *
  * 注意：返回值使用 reactive({...}) 包装，父组件可直接访问字段（自动解包 ref）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { getBpmVersionList, type ProcessDefinition, type ProcessVersion } from '@/api/bpm-enhanced';
@@ -33,7 +34,9 @@ export function useBpmDf() {
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : '获取流程定义列表失败';
       logAuxLoadFailure(msg, err);
-      ElMessage.error(msg);
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(msg);
+      }
     },
   });
 
@@ -85,7 +88,9 @@ export function useBpmDf() {
     } catch (error) {
       const msg = error instanceof Error ? error.message : '获取版本列表失败';
       logger.error(msg);
-      ElMessage.error(msg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(msg);
+      }
     } finally {
       versionLoading.value = false;
     }

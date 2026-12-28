@@ -2,6 +2,7 @@
  * useSupplierProductList - 供应商商品目录列表 composable
  * 按供应商过滤 + 关键字搜索 + 分页；顺带加载供应商下拉供筛选与表单复用。
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { reactive, ref, onMounted } from 'vue';
 import { msg } from '@/utils/message';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -94,7 +95,9 @@ export function useSupplierProductList() {
       msg.updateOk();
       loadData();
     } catch (error: unknown) {
-      msg.updateFail();
+      if (!isGlobalErrorShown(error)) {
+        msg.updateFail();
+      }
       console.error('[supplier-product] toggleEnabled error:', error);
     }
   };

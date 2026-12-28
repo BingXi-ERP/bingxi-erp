@@ -6,6 +6,7 @@
  * 自动排程业务流程由 useSchGProc 提供
  * 行为完全保持一致（仅结构重构）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -87,7 +88,9 @@ export function useSchG() {
     } catch (error: unknown) {
       //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('loadGanttDataFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('loadGanttDataFailed'));
+      }
       //   P2-1 修复：null as any 改为具体类型的空对象
       ganttData.value = {
         work_centers: [],
@@ -126,7 +129,9 @@ export function useSchG() {
     } catch (error: unknown) {
       //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('scheduleAdjustFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('scheduleAdjustFailed'));
+      }
     } finally {
       adjusting.value = false;
     }

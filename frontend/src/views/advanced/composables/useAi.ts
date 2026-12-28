@@ -2,6 +2,7 @@
  * useAi - AI 智能分析 tab 业务逻辑 composable
  * 任务编号: P13 批 1 B3 I-1（拆分 advanced/index.vue 第 1 个 tab）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -89,9 +90,11 @@ export function useAi() {
       msg.success('predictionComplete');
     } catch (e: unknown) {
       //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (e instanceof Error ? e.message : String(e)) || msg.translate('predictionFailed')
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) || msg.translate('predictionFailed')
+        );
+      }
     } finally {
       forecastLoading.value = false;
     }
@@ -107,9 +110,11 @@ export function useAi() {
       inventoryResult.value = res.data;
       msg.success('optimizationSuggestionsGenerated');
     } catch (e: unknown) {
-      ElMessage.error(
-        (e instanceof Error ? e.message : String(e)) || msg.translate('generationFailed')
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) || msg.translate('generationFailed')
+        );
+      }
     } finally {
       inventoryLoading.value = false;
     }
@@ -127,9 +132,11 @@ export function useAi() {
       anomalyResult.value = res.data;
       msg.success('detectionComplete');
     } catch (e: unknown) {
-      ElMessage.error(
-        (e instanceof Error ? e.message : String(e)) || msg.translate('detectionFailed')
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) || msg.translate('detectionFailed')
+        );
+      }
     } finally {
       anomalyLoading.value = false;
     }
@@ -145,7 +152,11 @@ export function useAi() {
       recommendationResult.value = res.data;
       msg.success('recommendationsFetched');
     } catch (e: unknown) {
-      ElMessage.error((e instanceof Error ? e.message : String(e)) || msg.translate('fetchFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) || msg.translate('fetchFailed')
+        );
+      }
     } finally {
       recommendLoading.value = false;
     }

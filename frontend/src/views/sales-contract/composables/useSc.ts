@@ -12,6 +12,7 @@
  * 2. 表头键名三端对齐：create/update payload 补齐 signed_date/effective_date/expiry_date/
  *    payment_method/delivery_location 真实列；update 由「只发 2 个字段」改为全量 PATCH。
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -69,7 +70,9 @@ export function useSc() {
     onError: (err: unknown) => {
       // 使用类型守卫安全提取错误信息
       const errMsg = err instanceof Error ? err.message : '';
-      ElMessage.error(errMsg || msg.translate('loadSalesContractListFailed'));
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(errMsg || msg.translate('loadSalesContractListFailed'));
+      }
     },
   });
 
@@ -230,10 +233,12 @@ export function useSc() {
     } catch (error) {
       logger.error('获取销售合同明细失败:', error);
       formData.items = [];
-      ElMessage.error(
-        (error instanceof Error ? error.message : '') ||
-          msg.translate('loadSalesContractListFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : '') ||
+            msg.translate('loadSalesContractListFailed')
+        );
+      }
     }
   };
 
@@ -311,7 +316,9 @@ export function useSc() {
     } catch (error: unknown) {
       // 使用类型守卫安全提取错误信息
       if (error instanceof Error && error.message) {
-        ElMessage.error(error.message || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(error.message || msg.translate('operationFailed'));
+        }
       }
       return false;
     }

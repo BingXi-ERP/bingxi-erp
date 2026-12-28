@@ -638,7 +638,9 @@ const handleSubmit = async () => {
         try {
           form.variables = JSON.parse(variablesText.value);
         } catch (e) {
-          ElMessage.error(t('printTemplates.message.variablesFormatError'));
+          if (!isGlobalErrorShown(e)) {
+            ElMessage.error(t('printTemplates.message.variablesFormatError'));
+          }
           return;
         }
       }

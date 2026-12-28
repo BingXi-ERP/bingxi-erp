@@ -277,11 +277,14 @@ const {
   setQueryParam,
 } = useTableApi<ReportTemplate>({
   url: '/reports/enhanced/templates',
-  onError: (err: unknown) =>
-    //  P2-D 修复（v5 复审）：类型守卫提取错误信息
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) || t('reportTemplates.message.loadFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('reportTemplates.message.loadFailed')
+      );
+    }
+  },
 });
 
 // ：同步筛选条件到 useTableApi.queryParams 并刷新

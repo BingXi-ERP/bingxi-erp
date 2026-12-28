@@ -2,6 +2,7 @@
  * usePurchAct - 采购单业务操作 composable
  * 包含：审批、查看、打印、导出
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref } from 'vue';
 import { logger } from '@/utils/logger';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -81,7 +82,9 @@ export function usePurchAct(
     } catch (error: unknown) {
       if (isDialogDismissal(error)) return;
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('approveFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('approveFailed'));
+      }
     }
   };
 
@@ -148,7 +151,9 @@ export function usePurchAct(
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
         const errMsg = error instanceof Error ? error.message : String(error);
-        ElMessage.error(errMsg || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg || msg.translate('operationFailed'));
+        }
       }
     }
   };
@@ -166,7 +171,9 @@ export function usePurchAct(
       onRefresh();
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('operationFailed'));
+      }
     }
   };
 
@@ -180,7 +187,9 @@ export function usePurchAct(
       onRefresh();
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('operationFailed'));
+      }
     }
   };
 
@@ -200,7 +209,9 @@ export function usePurchAct(
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
         const errMsg = error instanceof Error ? error.message : String(error);
-        ElMessage.error(errMsg || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg || msg.translate('operationFailed'));
+        }
       }
     }
   };

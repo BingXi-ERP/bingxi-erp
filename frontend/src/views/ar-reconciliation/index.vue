@@ -85,7 +85,9 @@ const {
 } = useTableApi<ArReconciliationEntity>({
   url: '/ar-reconciliations',
   onError: (e: unknown) => {
-    ElMessage.error(t('arReconciliationModule.index.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('arReconciliationModule.index.loadFailed'));
+    }
     logger.warn(t('arReconciliationModule.index.loadListFailed'), String(e));
   },
 });

@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -157,7 +158,9 @@ const fetchReport = async () => {
     sections.value = buildSections(res.data, type);
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
     sections.value = [];
   } finally {
     loading.value = false;

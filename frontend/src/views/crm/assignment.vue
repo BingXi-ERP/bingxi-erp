@@ -335,6 +335,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { formatDateTime } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted } from 'vue';
@@ -489,7 +490,9 @@ const handleBatchAssign = async () => {
     await fetchAssignableCustomers();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('crmAssignment.batchAssign.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('crmAssignment.batchAssign.failed'));
+    }
   } finally {
     batchSaving.value = false;
   }
@@ -511,7 +514,9 @@ const handleDeleteRule = async (row: { id: number; name: string }) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('crmAssignment.message.deleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('crmAssignment.message.deleteFailed'));
+      }
     }
   }
 };

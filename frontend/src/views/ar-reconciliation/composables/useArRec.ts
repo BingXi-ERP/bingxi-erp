@@ -5,6 +5,7 @@
  * 争议管理由 useArDisp 提供
  * 行为完全保持一致（仅结构重构）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { i18n } from '@/i18n';
@@ -63,8 +64,10 @@ export function useArRec() {
       // 对账结果列表端点返回分页信封，列表承载在 items 键，总数在 total 键
       tableData.value = res.data.items;
       total.value = res.data.total;
-    } catch {
-      ElMessage.error(t('arReconciliationModule.loadResultsFailed'));
+    } catch (error) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('arReconciliationModule.loadResultsFailed'));
+      }
     } finally {
       loading.value = false;
     }
@@ -91,7 +94,9 @@ export function useArRec() {
       await loadData();
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
-        ElMessage.error(t('arReconciliationModule.startReconcileFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(t('arReconciliationModule.startReconcileFailed'));
+        }
       }
     } finally {
       reconcileLoading.value = false;
@@ -106,8 +111,10 @@ export function useArRec() {
       detailData.value = res.data.details;
       currentReconciliation.value = row;
       detailDialogVisible.value = true;
-    } catch {
-      ElMessage.error(t('arReconciliationModule.fetchDetailFailed'));
+    } catch (error) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('arReconciliationModule.fetchDetailFailed'));
+      }
     }
   };
 
@@ -123,7 +130,9 @@ export function useArRec() {
       ElMessage.success(t('arReconciliationModule.confirmationSent'));
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
-        ElMessage.error(t('arReconciliationModule.sendConfirmationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(t('arReconciliationModule.sendConfirmationFailed'));
+        }
       }
     }
   };
@@ -139,8 +148,10 @@ export function useArRec() {
       confirmData.value = res.data.items;
       confirmTotal.value = res.data.total;
       confirmDialogVisible.value = true;
-    } catch {
-      ElMessage.error(t('arReconciliationModule.loadConfirmationsFailed'));
+    } catch (error) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('arReconciliationModule.loadConfirmationsFailed'));
+      }
     }
   };
 
@@ -160,7 +171,9 @@ export function useArRec() {
       await handleViewConfirmations();
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
-        ElMessage.error(t('common.failed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(t('common.failed'));
+        }
       }
     }
   };

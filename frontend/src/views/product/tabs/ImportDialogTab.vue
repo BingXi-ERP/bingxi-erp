@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -93,7 +94,9 @@ const handleDownloadTemplate = async () => {
     ElMessage.success(t('product.importDialogTab.messageTemplateDownloadSuccess'));
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('product.importDialogTab.messageTemplateDownloadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('product.importDialogTab.messageTemplateDownloadFailed'));
+    }
   }
 };
 
@@ -116,7 +119,9 @@ const handleSubmit = async () => {
     emit('submitted');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('product.importDialogTab.messageImportFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('product.importDialogTab.messageImportFailed'));
+    }
     logger.error(t('product.importDialogTab.messageImportFailed'), err.message);
   } finally {
     importLoading.value = false;

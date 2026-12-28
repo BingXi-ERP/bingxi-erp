@@ -208,6 +208,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';
@@ -356,8 +357,10 @@ const loadList = async () => {
     adjustmentList.value = unwrapList(res.data);
     total.value =
       res.data && !Array.isArray(res.data) ? (res.data.total ?? 0) : adjustmentList.value.length;
-  } catch {
-    msg.error('legacyNotice31');
+  } catch (error) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice31');
+    }
   } finally {
     loading.value = false;
   }
@@ -387,7 +390,9 @@ const runAction = async (action: StatusAction, row: PeriodAdjustment) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    ElMessage.error(`操作失败：${action.label}`);
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(`操作失败：${action.label}`);
+    }
   }
 };
 
@@ -434,8 +439,10 @@ const submitCreate = async () => {
       msg.success('legacyNotice77');
       createVisible.value = false;
       await loadList();
-    } catch {
-      msg.error('legacyNotice76');
+    } catch (error) {
+      if (!isGlobalErrorShown(error)) {
+        msg.error('legacyNotice76');
+      }
     } finally {
       submitLoading.value = false;
     }

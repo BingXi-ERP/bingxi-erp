@@ -442,9 +442,13 @@ const {
   defaultPageSize: 20,
   onError: (err: unknown) => {
     if (err instanceof Error) {
-      ElMessage.error(err.message || t('fund.accountTab.messageFetchFailed'));
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(err.message || t('fund.accountTab.messageFetchFailed'));
+      }
     } else {
-      ElMessage.error(t('fund.accountTab.messageFetchFailed'));
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(t('fund.accountTab.messageFetchFailed'));
+      }
     }
   },
 });

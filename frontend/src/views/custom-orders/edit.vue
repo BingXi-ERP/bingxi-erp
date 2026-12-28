@@ -150,6 +150,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRoute, useRouter } from 'vue-router';
@@ -291,7 +292,9 @@ async function handleSubmit() {
     router.push(`/custom-orders/${orderId}`);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    ElMessage.error(msg || t('common.save') + ' 失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(msg || t('common.save') + ' 失败');
+    }
   } finally {
     submitting.value = false;
   }

@@ -101,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { onMounted, reactive, ref } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
@@ -136,7 +137,9 @@ const fetchRows = async () => {
     total.value = res.data.total;
   } catch (e) {
     logger.error(t('portal.returns.loadFailed'), e);
-    ElMessage.error(t('portal.returns.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('portal.returns.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }

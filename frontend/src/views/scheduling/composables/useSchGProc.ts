@@ -4,6 +4,7 @@
  * 提供排产自动排程的执行 + 冲突展示流程
  * 行为完全保持一致（仅结构重构）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -52,7 +53,9 @@ export function useSchGProc(deps: SchGDeps) {
     } catch (error: unknown) {
       //   P2-1 修复：catch (error: any) 改为 catch (error: unknown) + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('autoScheduleFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('autoScheduleFailed'));
+      }
     } finally {
       scheduling.value = false;
     }

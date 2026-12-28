@@ -141,6 +141,7 @@
 <script setup lang="ts">
 // 新建色号价格页
 // 提交逻辑：调用 createColorPrice，成功后跳转回列表页
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -299,11 +300,13 @@ const handleSubmit = async () => {
     ElMessage.success(t('colorPrices.message.createSuccess'));
     router.push('/color-cards/list?workspace_tab=color-prices');
   } catch (e: unknown) {
-    ElMessage.error(
-      t('colorPrices.message.createFailed', {
-        msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
-      })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorPrices.message.createFailed', {
+          msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
+        })
+      );
+    }
   } finally {
     submitting.value = false;
   }

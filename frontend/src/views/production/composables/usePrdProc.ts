@@ -268,7 +268,11 @@ export function usePrdProc(cb: PrdCallbacks) {
         }
       );
     } catch (error) {
-      ElMessage.error((error as Error).message || i18n.global.t('production.table.logsLoadFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error as Error).message || i18n.global.t('production.table.logsLoadFailed')
+        );
+      }
     }
   };
 

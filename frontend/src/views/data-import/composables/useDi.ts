@@ -7,6 +7,7 @@
  *
  * 注意：返回值使用 reactive({...}) 包装，父组件可直接访问字段（自动解包 ref）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive } from 'vue';
 import { msg } from '@/utils/message';
 import type { ImportTemplate, ImportTask } from '@/api/data-import';
@@ -41,7 +42,9 @@ export function useDi() {
     },
     onError: (err: unknown) => {
       logAuxLoadFailure('获取模板列表失败', err);
-      msg.error('loadTemplateListFailed');
+      if (!isGlobalErrorShown(err)) {
+        msg.error('loadTemplateListFailed');
+      }
     },
   });
 
@@ -62,7 +65,9 @@ export function useDi() {
     },
     onError: (err: unknown) => {
       logAuxLoadFailure('获取任务列表失败', err);
-      msg.error('loadTaskListFailed');
+      if (!isGlobalErrorShown(err)) {
+        msg.error('loadTaskListFailed');
+      }
     },
   });
 

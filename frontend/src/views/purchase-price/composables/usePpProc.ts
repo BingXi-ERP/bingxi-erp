@@ -2,6 +2,7 @@
  * usePpProc.ts - 采购价格流程操作 composable
  * 封装采购价格停用/审批（通过/拒绝）/查看/历史/导出等流程性方法
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -53,7 +54,9 @@ export function usePpProc(refresh: RefreshCallbacks) {
       // 取消/X 关闭是流程中止，不是失败，不能记成错误日志
       if (isDialogDismissal(error)) return;
       logger.error('采购价格停用失败:', error);
-      msg.error('disableFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('disableFailed');
+      }
     }
   };
 
@@ -74,7 +77,9 @@ export function usePpProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       logger.error('采购价格审批通过失败:', error);
-      msg.error('approveFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('approveFailed');
+      }
     }
   };
 
@@ -94,7 +99,9 @@ export function usePpProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       logger.error('采购价格审批拒绝失败:', error);
-      msg.error('rejectFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('rejectFailed');
+      }
     }
   };
 

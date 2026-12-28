@@ -3,6 +3,7 @@
  * 外层对话框列出该商品色号（搜索/分页），内层对话框新建/编辑单条色号。
  * 表被 FK 引用无硬删，停用走 update is_enabled=false。
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
 import {
@@ -144,7 +145,9 @@ export function useSupplierProductColor(onSuccess: () => void) {
       await loadColors();
       onSuccess();
     } catch (error: unknown) {
-      msg.saveFail();
+      if (!isGlobalErrorShown(error)) {
+        msg.saveFail();
+      }
       console.error('[supplier-product-color] submit error:', error);
     } finally {
       saving.value = false;
@@ -165,7 +168,9 @@ export function useSupplierProductColor(onSuccess: () => void) {
       msg.updateOk();
       await loadColors();
     } catch (error: unknown) {
-      msg.updateFail();
+      if (!isGlobalErrorShown(error)) {
+        msg.updateFail();
+      }
       console.error('[supplier-product-color] toggleEnabled error:', error);
     }
   };

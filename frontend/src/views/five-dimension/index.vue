@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, ref, reactive } from 'vue';
 import { logger } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
@@ -61,7 +62,11 @@ const {
 } = useTableApi<FiveDimensionStatsResponse>({
   url: '/crm/five-dimension/stats',
   listKey: 'items',
-  onError: () => ElMessage.error(t('fiveDimension.index.messageLoadFailed')),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('fiveDimension.index.messageLoadFailed'));
+    }
+  },
 });
 
 const viewDialogVisible = ref(false);
@@ -162,7 +167,9 @@ const openViewDialog = async (item: FiveDimensionStatsResponse) => {
     viewDialogVisible.value = true;
     loadAssistRecords(item.five_dimension_id);
   } catch (error) {
-    ElMessage.error(t('fiveDimension.index.messageFetchDetailFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('fiveDimension.index.messageFetchDetailFailed'));
+    }
   }
 };
 
@@ -204,7 +211,9 @@ const handleQuickSearch = async () => {
     })) as { data?: { items?: FiveDimensionItem[] } };
     searchResults.value = res.data?.items || [];
   } catch (error) {
-    ElMessage.error(t('fiveDimension.index.messageSearchFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('fiveDimension.index.messageSearchFailed'));
+    }
   }
 };
 

@@ -143,11 +143,14 @@ const {
   url: '/purchase/suppliers',
   // 钉到后端真实键（supplier_service::list_suppliers → PaginatedResponse{ items, total, page, page_size }）
   listKey: 'items',
-  onError: (err: unknown) =>
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) ||
-        t('supplier.index.message.fetchListFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('supplier.index.message.fetchListFailed')
+      );
+    }
+  },
 });
 
 // ：同步筛选条件到 useTableApi.queryParams 并刷新（SupplierList 仍通过 props 接收 queryParams）

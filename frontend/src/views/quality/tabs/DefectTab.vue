@@ -190,6 +190,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, ref, reactive, onMounted } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -325,7 +326,9 @@ const submitProcess = async () => {
     fetchDefects();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('quality.defectTab.messageOperationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('quality.defectTab.messageOperationFailed'));
+    }
   } finally {
     processing.value = false;
   }

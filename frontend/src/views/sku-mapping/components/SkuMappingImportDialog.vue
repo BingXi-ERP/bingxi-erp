@@ -88,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -126,7 +127,9 @@ const loadTemplateMeta = async () => {
     templateMeta.value = res.data;
   } catch (e: unknown) {
     const err = e as Error;
-    ElMessage.error(err.message || t('skuMapping.messageTemplateDownloadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('skuMapping.messageTemplateDownloadFailed'));
+    }
   } finally {
     templateLoading.value = false;
   }
@@ -149,7 +152,9 @@ const handleDownloadTemplate = async () => {
     ElMessage.success(t('skuMapping.messageTemplateDownloaded'));
   } catch (e: unknown) {
     const err = e as Error;
-    ElMessage.error(err.message || t('skuMapping.messageTemplateDownloadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('skuMapping.messageTemplateDownloadFailed'));
+    }
   } finally {
     templateLoading.value = false;
   }

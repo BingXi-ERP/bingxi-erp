@@ -100,6 +100,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRoute, useRouter } from 'vue-router';
@@ -141,9 +142,11 @@ async function loadData() {
     const res = await getQuotation(id);
     quotation.value = res.data as QuotationResponseDto;
   } catch (e: unknown) {
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quotations.approval.loadFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('quotations.approval.loadFailed')
+      );
+    }
     quotation.value = null;
   } finally {
     loading.value = false;

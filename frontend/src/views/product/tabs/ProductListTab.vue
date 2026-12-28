@@ -612,7 +612,9 @@ const {
     // ：类型守卫处理错误，避免直接 as Error 强转
     const message =
       err instanceof Error ? err.message : t('product.productListTab.messageFetchFailed');
-    ElMessage.error(message);
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(message);
+    }
   },
 });
 

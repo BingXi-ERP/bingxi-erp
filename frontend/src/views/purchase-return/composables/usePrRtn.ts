@@ -5,6 +5,7 @@
  * 业务流程（提交审批/审批/拒绝/删除）由 usePrRtnProc 提供
  * ：tableData 接入 useTableApi，移除手写分页逻辑
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, watch } from 'vue';
 import { msg } from '@/utils/message';
 import { toLocalDateString } from '@/utils';
@@ -419,7 +420,9 @@ export function usePrRtn() {
     if (row.id) {
       loadFormItems(row.id).catch((error: unknown) => {
         logger.error('[purchase-return] 明细回填失败', error);
-        msg.error('loadFailed');
+        if (!isGlobalErrorShown(error)) {
+          msg.error('loadFailed');
+        }
       });
     }
   };

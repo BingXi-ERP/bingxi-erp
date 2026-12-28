@@ -7,6 +7,7 @@
  * 设计说明：通过 callbacks 接收 usePrc 的状态引用（Reactive 包装层）；
  * 由于 usePrc 返回 reactive({...})，父组件传入 prc.searchForm 等会自动解包为值
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { reactive, ref } from 'vue';
 import { logger } from '@/utils/logger';
 import { isDialogDismissal } from '@/utils/monitor';
@@ -191,7 +192,9 @@ export function usePrcProc(cb: PrcCallbacks) {
       cb.dialogVisible = true;
     } catch (error) {
       logger.error(`[入库编辑] 入库单 ${row.receipt_no} 明细回显失败（十进制解析契约违例）`, error);
-      msg.error('loadDetailFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('loadDetailFailed');
+      }
     }
   };
 
@@ -204,7 +207,9 @@ export function usePrcProc(cb: PrcCallbacks) {
       cb.detailData = itemsRes.data;
       cb.viewDialogVisible = true;
     } catch (error) {
-      msg.error('loadDetailFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('loadDetailFailed');
+      }
     }
   };
 
@@ -396,7 +401,9 @@ export function usePrcProc(cb: PrcCallbacks) {
       cb.dialogVisible = false;
       await cb.loadData();
     } catch (error) {
-      msg.error('operationFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('operationFailed');
+      }
     } finally {
       submitting.value = false;
     }
@@ -471,7 +478,9 @@ export function usePrcProc(cb: PrcCallbacks) {
       // 取消/关闭是用户主动放弃，不是错误
       if (isDialogDismissal(error)) return;
       logger.error('[让步接收] 理由输入异常', error);
-      msg.error('operationFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('operationFailed');
+      }
       return;
     }
     try {
@@ -520,7 +529,9 @@ export function usePrcProc(cb: PrcCallbacks) {
       if (error !== 'cancel') {
         if (isDialogDismissal(error)) return;
         logger.error('[复检改判] 结论选择异常', error);
-        msg.error('operationFailed');
+        if (!isGlobalErrorShown(error)) {
+          msg.error('operationFailed');
+        }
         return;
       }
       payload = { inspection_result: 'fail', reason: '' };
@@ -542,7 +553,9 @@ export function usePrcProc(cb: PrcCallbacks) {
     } catch (error: unknown) {
       if (isDialogDismissal(error)) return;
       logger.error('[复检改判] 理由输入异常', error);
-      msg.error('operationFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('operationFailed');
+      }
       return;
     }
     payload.reason = reason;

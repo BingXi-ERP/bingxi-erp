@@ -282,6 +282,7 @@
  * 审计日志查看页（P13 批 1 P3-2）
  * - 后端路由：/api/v1/erp/audit-logs（list / detail / export）
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElTag, ElButton, ElPagination } from 'element-plus';
@@ -386,7 +387,11 @@ const filterForm = reactive({
 const { data, loading, page, pageSize, total, refresh, setQueryParam } = useTableApi<AuditLogItem>({
   url: '/audit-logs',
   listKey: 'items',
-  onError: () => ElMessage.error(t('auditLog.message.loadFailed')),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('auditLog.message.loadFailed'));
+    }
+  },
 });
 
 // 详情抽屉
@@ -533,7 +538,9 @@ const handleViewDetail = async (row: AuditLogItem) => {
   try {
     currentDetail.value = await getAuditLog(row.id);
   } catch (err) {
-    ElMessage.error(t('auditLog.message.loadDetailFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('auditLog.message.loadDetailFailed'));
+    }
     detailVisible.value = false;
   } finally {
     detailLoading.value = false;

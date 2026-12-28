@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, watch, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -118,7 +119,9 @@ const handlePass = async () => {
       emit('update:modelValue', false);
     } catch (error) {
       const err = error as Error;
-      ElMessage.error(err.message || t('quality.approveDialogTab.messageOperationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('quality.approveDialogTab.messageOperationFailed'));
+      }
       logger.error(t('quality.approveDialogTab.messageApproveFailed'), err.message);
     } finally {
       submitLoading.value = false;
@@ -151,7 +154,9 @@ const handleReject = async () => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('quality.approveDialogTab.messageOperationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('quality.approveDialogTab.messageOperationFailed'));
+      }
       logger.error(t('quality.approveDialogTab.messageRejectFailed'), err.message);
     }
   } finally {

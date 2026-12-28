@@ -235,6 +235,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { reactive, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -286,7 +287,11 @@ const {
 } = useTableApi<ColorCardListItem>({
   url: '/color-cards',
   listKey: 'items',
-  onError: () => ElMessage.error(t('colorCards.message.loadListFailed')),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('colorCards.message.loadListFailed'));
+    }
+  },
 });
 
 const filterForm = reactive({
@@ -356,9 +361,13 @@ const handleArchive = async (row: ColorCardListItem) => {
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(e))
-      ElMessage.error(
-        t('colorCards.message.archiveFailed') + ': ' + (e instanceof Error ? e.message : String(e))
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          t('colorCards.message.archiveFailed') +
+            ': ' +
+            (e instanceof Error ? e.message : String(e))
+        );
+      }
   }
 };
 

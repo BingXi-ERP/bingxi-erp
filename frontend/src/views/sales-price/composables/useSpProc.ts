@@ -2,6 +2,7 @@
  * useSpProc.ts - 销售价格流程操作 composable
  * 封装销售价格审批（通过/拒绝）/查看/历史/导出等流程性方法
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -59,7 +60,9 @@ export function useSpProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       logger.error('销售价目审批通过失败:', error);
-      msg.error('approveFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('approveFailed');
+      }
     }
   };
 
@@ -79,7 +82,9 @@ export function useSpProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       logger.error('销售价目审批拒绝失败:', error);
-      msg.error('rejectFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('rejectFailed');
+      }
     }
   };
 
@@ -97,7 +102,9 @@ export function useSpProc(refresh: RefreshCallbacks) {
       historyVisible.value = true;
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('loadHistoryFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('loadHistoryFailed'));
+      }
     }
   };
 

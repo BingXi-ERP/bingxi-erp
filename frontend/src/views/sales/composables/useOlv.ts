@@ -13,7 +13,7 @@ import { useRoute } from 'vue-router';
 import { useTableApi } from '@/composables/useTableApi';
 import type { ColumnDef } from '@/components/V2Table/types';
 import { type SalesOrder, type SalesOrderItem } from '@/api/sales';
-import { request } from '@/api/request';
+import { isGlobalErrorShown, request } from '@/api/request';
 import { getStockList, type InventoryStock } from '@/api/inventory';
 import {
   getAvailablePieces,
@@ -536,7 +536,9 @@ export function useOlv() {
     } catch (error) {
       const text = i18n.global.t('sales.delivery.pieceNoLoadFailed');
       logger.error(text, error);
-      ElMessage.error(text);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(text);
+      }
     }
   };
 

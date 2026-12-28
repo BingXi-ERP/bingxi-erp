@@ -3,6 +3,7 @@
  * 任务编号: P14 批 1 B3 I-2
  * 提供争议对话框、提交争议、解决争议等业务方法
  */
+import { isGlobalErrorShown } from '@/api/request';
 import { ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { i18n } from '@/i18n';
@@ -76,8 +77,10 @@ export function useArDisp(loadData: () => Promise<void>) {
       ElMessage.success(t('arReconciliationModule.disputeSubmitted'));
       disputeDialogVisible.value = false;
       await loadData();
-    } catch {
-      ElMessage.error(t('arReconciliationModule.submitDisputeFailed'));
+    } catch (error) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('arReconciliationModule.submitDisputeFailed'));
+      }
     }
   };
 
@@ -98,7 +101,9 @@ export function useArDisp(loadData: () => Promise<void>) {
       await openDisputeDialog({ id: row.id } as AutoReconciliationResult);
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
-        ElMessage.error(t('arReconciliationModule.resolveDisputeFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(t('arReconciliationModule.resolveDisputeFailed'));
+        }
       }
     }
   };
