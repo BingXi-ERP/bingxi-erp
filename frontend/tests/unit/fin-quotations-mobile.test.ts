@@ -46,7 +46,7 @@ describe('报价单列表手机端适配契约锁', () => {
       expect(pk, `手机卡缺少字段 ${f}`).toContain(f);
     }
     expect(pk).toContain('formatAmount');
-    expect(pk).toContain('QUOTATION_STATUS_LABELS');
+    expect(pk).toContain('QUOTATION_STATUS_LABEL_KEYS');
     expect(pk).toContain('tagType(');
   });
 
