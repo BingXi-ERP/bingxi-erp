@@ -577,7 +577,7 @@ for (const width of widths) {
       expect(fieldText(rows[0], ar.sourceNo, 0)).toBe('AR-1');
       expect(fieldText(rows[0], ar.reconciliationPeriod, 1)).toBe('2026-11-01 ~ 2026-11-15');
       expect(fieldText(rows[0], ar.disputeDescription, 2)).toBe('Amount mismatch');
-      expect(fieldText(rows[0], common.createTime, 3)).toBe('2026-11-16T10:00:00Z');
+      expect(fieldText(rows[0], common.createTime, 3)).toBe(formatDateTime('2026-11-16T10:00:00Z'));
       expect(fieldText(rows[1], ar.disputeDescription, 2)).toBe('');
       expect(actionLabels(rows[0])).toEqual([ar.resolve]);
       expect(actionLabels(rows[1])).toEqual([]);

@@ -64,7 +64,7 @@
               </div>
               <div>
                 <dt>{{ $t('common.createTime') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ row.created_at ? formatDateTime(String(row.created_at)) : '' }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -103,7 +103,12 @@
           :label="$t('arReconciliationModule.disputeDescription')"
           show-overflow-tooltip
         />
-        <el-table-column prop="created_at" :label="$t('common.createTime')" width="160" />
+        <el-table-column
+          prop="created_at"
+          :label="$t('common.createTime')"
+          width="160"
+          :formatter="formatDateTimeCell"
+        />
         <el-table-column :label="$t('common.operation')" width="100" align="center">
           <template #default="scope">
             <el-button
@@ -122,6 +127,10 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils';
+function formatDateTimeCell(_row: unknown, _column: unknown, cellValue: unknown): string {
+  return cellValue ? formatDateTime(String(cellValue)) : '';
+}
 import { computed, ref, watch, nextTick } from 'vue';
 import type { CreateDisputePayload, DisputeRecord } from '@/api/ar-reconciliation-enhanced';
 import { useBreakpoint } from '@/composables/useBreakpoint';
