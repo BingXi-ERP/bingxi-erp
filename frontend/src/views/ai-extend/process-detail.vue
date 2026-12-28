@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
@@ -45,7 +46,9 @@ async function load() {
       }
     }
   } catch (e) {
-    ElMessage.error(t('aiExtend.process.loadDetailFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('aiExtend.process.loadDetailFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -61,7 +64,9 @@ async function handleDelete() {
     ElMessage.success(t('aiExtend.process.deleted'));
     router.replace('/ai-extend?workspace_tab=process-optimization');
   } catch (e) {
-    ElMessage.error(t('message.deleteFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('message.deleteFailed'));
+    }
   }
 }
 
@@ -85,7 +90,9 @@ async function handleApply() {
     msg.success('legacyNotice57');
     await load();
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '应用失败');
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '应用失败');
+    }
   } finally {
     applying.value = false;
   }
@@ -115,7 +122,9 @@ async function handleHistoryQuery() {
     });
     historyItems.value = res.items ?? [];
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '查询历史失败');
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '查询历史失败');
+    }
   } finally {
     historyLoading.value = false;
   }

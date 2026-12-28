@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { reactive, ref, computed } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -54,7 +55,11 @@ const {
 } = useTableApi<AiProcessOptimization>({
   url: '/ai/process-optimizations',
   listKey: 'items',
-  onError: () => ElMessage.error(t('message.loadFailed')),
+  onError: err => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('message.loadFailed'));
+    }
+  },
 });
 
 const dialogVisible = ref(false);
@@ -113,7 +118,9 @@ async function handleBatchCreate() {
     page.value = 1;
     await load();
   } catch (e) {
-    ElMessage.error((e as Error).message || '批量创建失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '批量创建失败');
+    }
   } finally {
     batchSaving.value = false;
   }
@@ -145,7 +152,9 @@ async function submitCreate() {
     await load();
     router.push(`/ai-extend/process-detail/${created.id}`);
   } catch (e) {
-    ElMessage.error(t('message.createFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('message.createFailed'));
+    }
   } finally {
     submitting.value = false;
   }
@@ -162,7 +171,9 @@ async function handleDelete(row: AiProcessOptimization) {
     ElMessage.success(t('aiExtend.process.deleted'));
     await load();
   } catch (e) {
-    ElMessage.error(t('message.deleteFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('message.deleteFailed'));
+    }
   }
 }
 
