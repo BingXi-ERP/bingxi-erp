@@ -239,6 +239,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -340,8 +341,10 @@ async function loadList() {
     });
     rows.value = data.items;
     total.value = data.total;
-  } catch {
-    msg.error('legacyNotice35');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice35');
+    }
   } finally {
     loading.value = false;
   }
@@ -365,7 +368,9 @@ async function submitCreate() {
     createVisible.value = false;
     await loadList();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '创建失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '创建失败'));
+    }
   } finally {
     creating.value = false;
   }
@@ -401,7 +406,9 @@ async function advance(row: TextileSubmission, next: string) {
     }
     await loadList();
   } catch (e: unknown) {
-    ElMessage.error(extractError(e, '状态迁移失败'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(extractError(e, '状态迁移失败'));
+    }
   }
 }
 
