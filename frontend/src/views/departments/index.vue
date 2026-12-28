@@ -132,6 +132,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { numberInputRules } from '@/utils/number-input';
 import { PERMISSIONS } from '@/constants/permissions';
@@ -213,7 +214,9 @@ const loadUserOptions = async () => {
     userOptions.value = res.data?.users ?? [];
   } catch (e) {
     logger.error('加载负责人候选失败', e);
-    ElMessage.error(t('departments.index.messageLoadDetailFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('departments.index.messageLoadDetailFailed'));
+    }
   }
 };
 
@@ -239,10 +242,12 @@ const loadDepartments = async () => {
     const treeRes = await getDepartmentTree();
     deptTreeData.value = treeRes.data;
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('departments.index.messageLoadListFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('departments.index.messageLoadListFailed')
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -280,10 +285,12 @@ const handleEdit = async (row: DepartmentTreeNode) => {
   try {
     detail = (await getDepartment(row.id)).data;
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('departments.index.messageLoadDetailFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('departments.index.messageLoadDetailFailed')
+      );
+    }
     return;
   }
   Object.assign(formData, {
@@ -316,10 +323,12 @@ const handleDelete = async (row: DepartmentTreeNode) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error)) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('departments.index.messageDeleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('departments.index.messageDeleteFailed')
+        );
+      }
     }
   }
 };
@@ -362,11 +371,13 @@ const handleSubmit = async () => {
       dialogVisible.value = false;
       await loadDepartments();
     } catch (error) {
-      ElMessage.error(
-        dialogMode.value === 'create'
-          ? t('departments.index.messageCreateFailed')
-          : t('departments.index.messageUpdateFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          dialogMode.value === 'create'
+            ? t('departments.index.messageCreateFailed')
+            : t('departments.index.messageUpdateFailed')
+        );
+      }
     } finally {
       submitLoading.value = false;
     }

@@ -275,6 +275,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, onMounted, computed } from 'vue';
 import { logger } from '@/utils/logger';
@@ -386,9 +387,11 @@ const fetchRoles = async () => {
     }
   } catch (e) {
     const err = e as Error;
-    ElMessage.error(
-      `${t('dataPermission.index.messageLoadRolesFailed')}${err.message || t('dataPermission.index.messageUnknownError')}`
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        `${t('dataPermission.index.messageLoadRolesFailed')}${err.message || t('dataPermission.index.messageUnknownError')}`
+      );
+    }
   }
 };
 
@@ -438,8 +441,10 @@ const fetchPermissions = async () => {
       // 两端点均返回裸数组载荷
       permissionList.value = res.data;
     }
-  } catch {
-    ElMessage.error(t('dataPermission.index.messageLoadPermissionsFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('dataPermission.index.messageLoadPermissionsFailed'));
+    }
   } finally {
     permissionLoading.value = false;
   }
@@ -610,7 +615,9 @@ const handleSavePermission = async () => {
       const err = error as Error;
       logger.error(t('dataPermission.index.messageJsonInvalid'), err);
       // 解析器抛出的都是具名 i18n 消息，直接点名；仅在消息缺失时退回泛化文案
-      ElMessage.error(err.message || t('dataPermission.index.messageJsonInvalid'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('dataPermission.index.messageJsonInvalid'));
+      }
       return;
     }
 
@@ -631,12 +638,14 @@ const handleSavePermission = async () => {
     permissionDialogVisible.value = false;
     fetchPermissions();
   } catch (e: unknown) {
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) ||
-        (isEdit.value
-          ? t('dataPermission.index.messageUpdateFailed')
-          : t('dataPermission.index.messageSaveFailed'))
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) ||
+          (isEdit.value
+            ? t('dataPermission.index.messageUpdateFailed')
+            : t('dataPermission.index.messageSaveFailed'))
+      );
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -667,10 +676,12 @@ const handleDeletePermission = async (row: DataPermissionRow) => {
   } catch (e: unknown) {
     if (!isDialogDismissal(e)) {
       logger.error(t('dataPermission.index.messageDeleteFailed'), e);
-      ElMessage.error(
-        (e instanceof Error ? e.message : String(e)) ||
-          t('dataPermission.index.messageDeleteFailed')
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) ||
+            t('dataPermission.index.messageDeleteFailed')
+        );
+      }
     }
   }
 };
