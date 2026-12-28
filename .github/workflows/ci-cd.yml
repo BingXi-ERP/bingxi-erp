@@ -1617,9 +1617,10 @@ jobs:
           components: clippy
           system-deps: pkg-config libssl-dev postgresql-client protobuf-compiler
           sccache: 'false'
-          # 3 路（clippy 已验证 3 路约提速 30%）；16GB swap 先于探测开启，内存预算把 swap 计入
+          # 2 路：PR 预编译在 7GB 内存 runner 上 3 路峰值触发 OOM SIGKILL/链接 SIGBUS，
+          # 降为 2 路降低编译峰值（16GB swap 仍生效），不改变断言与编译产物。
           mem_per_unit_gb: '5'
-          max_jobs: '3'
+          max_jobs: '2'
           # test/dev 编译产物独立 scope：避免与 clippy/release job 抢同一 cache key 导致
           # 先保存的小 target 占坑、本 job 每轮全量重编（实测 16m+）
           cache-scope: test
