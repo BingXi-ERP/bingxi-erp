@@ -362,6 +362,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -710,10 +711,14 @@ const handleRegisterStock = async () => {
     // 库存不得低于已发放量这类拒绝是后端点名的成文口径，原文要外显给用户，
     // 只报"保存失败"会让人以为是不受控的前端问题
     if (reason) {
-      ElMessage.error(reason);
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(reason);
+      }
     } else {
       logAuxLoadFailure('色卡库存登记失败', e);
-      ElMessage.error(t('colorCards.detail.stockDialog.saveFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(t('colorCards.detail.stockDialog.saveFailed'));
+      }
     }
   } finally {
     stockSubmitting.value = false;
@@ -814,7 +819,9 @@ const handleDeleteItem = async (item: ColorItemInfo) => {
     loadData();
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    if (!isDialogDismissal(e)) ElMessage.error(t('colorCards.detail.message.deleteFailed'));
+    if (!isGlobalErrorShown(e)) {
+      if (!isDialogDismissal(e)) ElMessage.error(t('colorCards.detail.message.deleteFailed'));
+    }
   }
 };
 
@@ -826,11 +833,13 @@ const handleScanItem = async (item: ColorItemInfo) => {
     showScanDialog.value = true;
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      t('colorCards.detail.message.scanFailed') +
-        ': ' +
-        (e instanceof Error ? e.message : String(e))
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorCards.detail.message.scanFailed') +
+          ': ' +
+          (e instanceof Error ? e.message : String(e))
+      );
+    }
   }
 };
 

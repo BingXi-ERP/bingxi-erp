@@ -297,6 +297,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElEmpty } from 'element-plus';
@@ -408,7 +409,9 @@ const fetchFunds = async () => {
     funds.value = res.data;
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('arModule.fund.fetchListFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('arModule.fund.fetchListFailed'));
+    }
   } finally {
     fundLoading.value = false;
   }
@@ -436,7 +439,9 @@ const submitFund = async () => {
     fetchFunds();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     fundSubmitLoading.value = false;
   }
@@ -515,7 +520,9 @@ const submitFundOperation = async () => {
     fetchFunds();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     fundOperationLoading.value = false;
   }
