@@ -249,6 +249,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
@@ -400,7 +401,9 @@ const fetchServerItems = async () => {
     };
     serverItems.value = res.data?.items ?? [];
   } catch (e) {
-    ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+    }
   } finally {
     detailLoading.value = false;
   }
@@ -420,7 +423,9 @@ const handleAddItem = async () => {
     ElMessage.success(t('inventoryAdjustment.listTab.messageSuccess'));
     await fetchServerItems();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+    }
   } finally {
     itemSaving.value = false;
   }
@@ -435,7 +440,9 @@ const handleSaveItem = async (row: ServerItem) => {
     ElMessage.success(t('inventoryAdjustment.listTab.messageSuccess'));
     await fetchServerItems();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+    }
   }
 };
 
@@ -456,7 +463,9 @@ const handleDeleteItem = async (row: ServerItem) => {
     await fetchServerItems();
   } catch (e) {
     if (!isDialogDismissal(e)) {
-      ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+      }
     }
   }
 };
@@ -512,9 +521,11 @@ const handleSubmit = async () => {
     emit('update:modelValue', false);
     emit('submitted');
   } catch (error) {
-    ElMessage.error(
-      (error as Error).message || t('inventoryAdjustment.formDialogTab.messageFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error as Error).message || t('inventoryAdjustment.formDialogTab.messageFailed')
+      );
+    }
     logger.error(
       t('inventoryAdjustment.formDialogTab.messageSaveFailed'),
       (error as Error).message
