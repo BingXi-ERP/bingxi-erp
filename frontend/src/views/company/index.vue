@@ -102,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, reactive, ref, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -213,7 +214,9 @@ const fetchCompanyInfo = async () => {
     profileLoaded.value = true;
   } catch (error) {
     logger.error(t('system.company.message.loadFailed'), error);
-    ElMessage.error(t('system.company.message.loadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('system.company.message.loadFailed'));
+    }
   }
 };
 
@@ -233,7 +236,9 @@ const onLogoFileChange = async (event: Event) => {
     format = detectImageFormat(await readFileHead(file));
   } catch (error) {
     logger.error(t('system.company.message.logoReadFailed'), error);
-    ElMessage.error(t('system.company.message.logoReadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('system.company.message.logoReadFailed'));
+    }
     return;
   }
   if (format !== 'png') {
@@ -286,7 +291,9 @@ const saveCompanyInfo = async () => {
     await refresh();
   } catch (error) {
     const err = error as { message?: string };
-    ElMessage.error(err.message || t('system.company.message.saveFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('system.company.message.saveFailed'));
+    }
   } finally {
     companySubmitLoading.value = false;
   }

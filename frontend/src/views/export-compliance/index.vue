@@ -193,6 +193,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -468,7 +469,9 @@ async function loadDischarge() {
     // data 为裸数组 Vec<pollutant_discharge_record::Model>（handler :42-46），非分页信封
     dischargeRecords.value = res.data;
   } catch (error: unknown) {
-    ElMessage.error(envErrorText(error, 'environmentalTax.message.loadFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(envErrorText(error, 'environmentalTax.message.loadFailed'));
+    }
   } finally {
     loadingDischarge.value = false;
   }
@@ -516,7 +519,9 @@ async function onCreateDischarge() {
     // 新建记录归属所选申报期间之外的月份时，列表按当前期间过滤可能不呈现，属真实过滤语义
     await loadDischarge();
   } catch (error: unknown) {
-    ElMessage.error(envErrorText(error, 'environmentalTax.message.createFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(envErrorText(error, 'environmentalTax.message.createFailed'));
+    }
   } finally {
     savingDischarge.value = false;
   }
@@ -530,7 +535,9 @@ async function onGenDeclaration() {
     const res = await getTaxDeclaration(periodQuery(envPeriod.value));
     declarationResult.value = JSON.stringify(res.data, null, 2);
   } catch (error: unknown) {
-    ElMessage.error(envErrorText(error, 'environmentalTax.message.declarationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(envErrorText(error, 'environmentalTax.message.declarationFailed'));
+    }
   } finally {
     generating.value = false;
   }

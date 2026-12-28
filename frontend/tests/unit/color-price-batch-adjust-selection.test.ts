@@ -5,7 +5,8 @@ import BatchAdjust from '@/views/color-prices/batch-adjust.vue';
 import { getColorPriceList } from '@/api/color-price';
 import type { ColorPriceListItem } from '@/api/color-price';
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
   useRoute: () => ({ query: { ids: '1' } }),
   useRouter: () => ({ back: vi.fn(), replace: vi.fn() }),
 }));

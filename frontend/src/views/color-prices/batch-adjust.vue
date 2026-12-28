@@ -216,6 +216,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, onMounted, reactive, computed, nextTick } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -298,11 +299,13 @@ const loadPrices = async () => {
       tableRef.value?.toggleRowSelection(row, true);
     }
   } catch (e: unknown) {
-    ElMessage.error(
-      t('colorPrices.message.loadFailed', {
-        msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
-      })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorPrices.message.loadFailed', {
+          msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
+        })
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -346,11 +349,13 @@ const handleSubmit = async () => {
       })
     );
   } catch (e: unknown) {
-    ElMessage.error(
-      t('colorPrices.message.batchAdjustFailed', {
-        msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
-      })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorPrices.message.batchAdjustFailed', {
+          msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
+        })
+      );
+    }
   } finally {
     submitting.value = false;
   }
@@ -380,11 +385,13 @@ const handleCalculate = async () => {
       })
     );
   } catch (e: unknown) {
-    ElMessage.error(
-      t('colorPrices.message.calcFailed', {
-        msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
-      })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorPrices.message.calcFailed', {
+          msg: e instanceof Error ? e.message : t('colorPrices.message.unknownError'),
+        })
+      );
+    }
   }
 };
 
