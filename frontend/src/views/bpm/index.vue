@@ -94,12 +94,12 @@
                   </div>
                   <div>
                     <dt>{{ $t('bpm.pendingTable.applyTime') }}</dt>
-                    <dd>{{ task.created_at || '-' }}</dd>
+                    <dd>{{ formatDateTime(task.created_at) }}</dd>
                   </div>
                   <div>
                     <dt>{{ $t('bpm.pendingTable.dueDate') }}</dt>
                     <dd :class="{ overdue: task.due_date && isOverdue(task.due_date) }">
-                      {{ task.due_date || '-' }}
+                      {{ formatDateTime(task.due_date) }}
                     </dd>
                   </div>
                   <div>
@@ -587,7 +587,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatDateOnly } from '@/utils';
+import { formatDateOnly, formatDateTime } from '@/utils';
 import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, onMounted } from 'vue';
