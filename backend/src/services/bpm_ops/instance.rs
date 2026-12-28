@@ -25,9 +25,9 @@ use crate::models::status::bpm_instance as instance_status;
 use crate::models::status::bpm_task as task_status;
 use crate::models::{bpm_process_definition, bpm_process_instance, bpm_task};
 use crate::services::bpm_ops::sign_mode::{self, node_assignee_ids, node_sign_mode};
-use crate::services::bpm_ops::{applicant_department, ApplicantDept};
-use crate::services::bpm_service::evaluate_bpm_condition;
+use crate::services::bpm_ops::{ApplicantDept, applicant_department};
 use crate::services::bpm_service::BpmService;
+use crate::services::bpm_service::evaluate_bpm_condition;
 use crate::services::bpm_service_dto::{
     ApprovalChainNode, BpmBusinessRelation, ProcessInstanceDetail,
 };
