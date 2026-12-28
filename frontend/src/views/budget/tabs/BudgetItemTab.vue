@@ -363,6 +363,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -580,7 +581,9 @@ const openDialog = async (row?: BudgetItem) => {
       const periods = res.data?.periods ?? [];
       form.periods = periods.map(p => parsePeriod(p.period, p.planned_amount, p.actual_amount));
     } catch (error) {
-      ElMessage.error((error as Error)?.message || t('budget.message.detailFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error)?.message || t('budget.message.detailFailed'));
+      }
     }
   } else {
     form.id = undefined;
@@ -636,7 +639,9 @@ const handleSubmit = async () => {
     dialogVisible.value = false;
     await refreshItems();
   } catch (error) {
-    ElMessage.error((error as Error)?.message || t('budget.message.operationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error)?.message || t('budget.message.operationFailed'));
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -654,7 +659,9 @@ const handleDelete = async (row: BudgetItem) => {
     await refreshItems();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error)?.message || t('budget.message.deleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error)?.message || t('budget.message.deleteFailed'));
+      }
     }
   }
 };
@@ -699,7 +706,9 @@ const handleAdjust = async () => {
     adjustVisible.value = false;
     await refreshItems();
   } catch (error) {
-    ElMessage.error((error as Error)?.message || t('budget.message.operationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error)?.message || t('budget.message.operationFailed'));
+    }
   } finally {
     adjustSaving.value = false;
   }

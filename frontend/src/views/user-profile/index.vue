@@ -307,6 +307,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -431,10 +432,12 @@ const loadUserProfile = async () => {
     }
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('userProfile.message.loadProfileFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('userProfile.message.loadProfileFailed')
+      );
+    }
   }
 };
 
@@ -464,10 +467,12 @@ const handleAvatarChange = async (uploadFile: UploadFile) => {
     }
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('userProfile.message.avatarUploadFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('userProfile.message.avatarUploadFailed')
+      );
+    }
   }
 };
 
@@ -488,10 +493,12 @@ const handleSaveProfile = async () => {
       ElMessage.success(t('userProfile.message.profileSaveSuccess'));
     } catch (error: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('userProfile.message.profileSaveFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('userProfile.message.profileSaveFailed')
+        );
+      }
     } finally {
       profileLoading.value = false;
     }
@@ -517,10 +524,12 @@ const handleChangePassword = async () => {
       passwordFormRef.value?.resetFields();
     } catch (error: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('userProfile.message.passwordChangeFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('userProfile.message.passwordChangeFailed')
+        );
+      }
     } finally {
       passwordLoading.value = false;
     }
