@@ -245,10 +245,12 @@ const fetchData = async () => {
     stocks.value = res.data?.items || [];
     total.value = res.data?.total || 0;
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('inventory.message.fetchStockFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('inventory.message.fetchStockFailed')
+      );
+    }
     stocks.value = [];
     total.value = 0;
   } finally {
@@ -272,10 +274,12 @@ const fetchAlerts = async () => {
       );
     }
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('inventory.message.fetchAlertFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('inventory.message.fetchAlertFailed')
+      );
+    }
     alerts.value = [];
   }
 };
@@ -286,10 +290,12 @@ const fetchWarehouses = async () => {
     const res = await getWarehouseList({ page: 1, page_size: 1000 });
     warehouses.value = res.data?.items || [];
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('inventory.message.fetchWarehouseFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('inventory.message.fetchWarehouseFailed')
+      );
+    }
     warehouses.value = [];
   }
 };
@@ -300,10 +306,12 @@ const fetchProducts = async () => {
     const res = await getProductList({ page: 1, page_size: 1000 });
     products.value = res.data?.items || [];
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('inventory.message.fetchProductFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('inventory.message.fetchProductFailed')
+      );
+    }
     products.value = [];
   }
 };
@@ -392,10 +400,12 @@ const onSubmitAdjustment = async (form: AdjustmentForm) => {
     adjustmentDialogVisible.value = false;
     fetchData();
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('inventory.message.adjustmentFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('inventory.message.adjustmentFailed')
+      );
+    }
   } finally {
     adjustmentSubmitting.value = false;
   }
@@ -490,7 +500,11 @@ const submitStock = async () => {
     stockDialogVisible.value = false;
     fetchData();
   } catch (error: unknown) {
-    ElMessage.error((error instanceof Error ? error.message : String(error)) || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) || t('common.failed')
+      );
+    }
   } finally {
     stockSubmitLoading.value = false;
   }
@@ -512,7 +526,11 @@ const handleDeleteStock = async (row: InventoryStock) => {
     ElMessage.success(t('common.success'));
     fetchData();
   } catch (error: unknown) {
-    ElMessage.error((error instanceof Error ? error.message : String(error)) || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) || t('common.failed')
+      );
+    }
   }
 };
 
@@ -526,7 +544,11 @@ const handleExportStock = async () => {
       `inventory-${new Date().toISOString().split('T')[0]}.xlsx`
     );
   } catch (error: unknown) {
-    ElMessage.error((error instanceof Error ? error.message : String(error)) || t('common.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) || t('common.failed')
+      );
+    }
   }
 };
 
@@ -556,10 +578,12 @@ const handleView = async (row: InventoryStock) => {
     });
   } catch (error) {
     if (!isGlobalErrorShown(error))
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('inventory.message.fetchStockDetailFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('inventory.message.fetchStockDetailFailed')
+        );
+      }
   }
 };
 
