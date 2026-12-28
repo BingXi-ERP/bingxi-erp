@@ -22,7 +22,6 @@ mod test_common;
 use bingxi_backend::models::customer;
 use bingxi_backend::search::{ElasticClient, SearchClient};
 use bingxi_backend::services::customer_service::{CreateCustomerArgs, CustomerService};
-use chrono::Local;
 use rust_decimal::Decimal;
 use sea_orm::{
     ConnectionTrait, Database, DatabaseConnection, DbBackend, EntityTrait, Statement,
@@ -31,9 +30,10 @@ use sea_orm::{
 use std::sync::Arc;
 use test_common::setup_test_db;
 
-/// 当日客户编码前缀（与生成器口径一致，CUS 加 YYYYMMDD）
+/// 自动取号前缀（缺省类型 oth → 规则键 OTH，与 constants::customer_type::code_prefix 同源；
+/// 编码为「前缀+6位流水」共 9 位，不再按日期重置）
 fn date_prefix() -> String {
-    format!("CUS{}", Local::now().format("%Y%m%d"))
+    "OTH".to_string()
 }
 
 /// 另开一条旁路连接（与业务连接不同会话，才能持有未提交占位行并互相阻塞）
@@ -74,7 +74,7 @@ fn make_args(name: &str) -> CreateCustomerArgs {
         tax_id: None,
         bank_name: None,
         bank_account: None,
-        customer_type: bingxi_backend::constants::customer_type::OTHER.to_string(),
+        customer_type: bingxi_backend::constants::customer_type::OTH.to_string(),
         status: None,
         customer_industry: None,
         main_products: None,
@@ -110,7 +110,7 @@ async fn customer_sequential_create_yields_distinct_code() {
     let prefix = date_prefix();
     assert!(
         first.customer_code.starts_with(&prefix) && second.customer_code.starts_with(&prefix),
-        "自动编码应以当日 CUS 前缀起头，实得 {} 与 {}",
+        "自动编码应以 OTH 前缀起头，实得 {} 与 {}",
         first.customer_code,
         second.customer_code
     );
@@ -174,12 +174,12 @@ async fn customer_conflict_retry_recovers_without_database_error() {
     let db = Arc::new(setup_test_db().await);
     let bypass = bypass_connection().await;
 
-    let taken_no = format!("{}001", date_prefix());
+    let taken_no = format!("{}000001", date_prefix());
     let btxn = bypass.begin().await.expect("旁路事务开启失败");
     let seed_values: Vec<sea_orm::Value> = vec![
         taken_no.clone().into(),
         "旁路占号客户".into(),
-        bingxi_backend::constants::customer_type::OTHER
+        bingxi_backend::constants::customer_type::OTH
             .to_string()
             .into(),
     ];

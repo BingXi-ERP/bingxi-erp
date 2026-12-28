@@ -168,7 +168,7 @@ async fn seed_scene(db: &DatabaseConnection) {
         db.execute_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,status,owner_id,created_by,customer_type,tier,created_at,updated_at)
-             VALUES ($1,$2,'分层判据锁客户',0,30,'active',$3,$4,'other',$5,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
+             VALUES ($1,$2,'分层判据锁客户',0,30,'active',$3,$4,'oth',$5,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
             values,
         ))
         .await

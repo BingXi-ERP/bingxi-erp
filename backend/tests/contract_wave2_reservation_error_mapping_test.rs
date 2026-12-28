@@ -90,7 +90,7 @@ async fn seed_reservation_chain(
         credit_limit: Set(rust_decimal::Decimal::ZERO),
         payment_terms: Set(30),
         status: Set(master_data::ACTIVE.to_string()),
-        customer_type: Set("retail".to_string()),
+        customer_type: Set("ret".to_string()),
         owner_id: Set(100),
         created_by: Set(Some(100)),
         created_at: Set(fixed_time()),

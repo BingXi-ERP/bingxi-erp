@@ -33,6 +33,11 @@ const TYPE_MAP: &[(&str, &str)] = &[
     ("other", "oth"),
 ];
 
+/// CHECK 取值唯一种子（与 `constants/customer_type.rs` 的 ALLOWED 逐值同源）；
+/// 词表契约锁测试（contract_wave11_customer_type_check_test.rs）按本字面量解析迁移原文
+/// 期望值，改词表必须两侧同步。
+pub const ALLOWED_SQL: &str = "'gar','trd','mid','brd','hom','des','ret','oth'";
+
 /// 新八类 token → 编码 3 位大写前缀（与 constants/customer_type.rs code_prefix 逐值同源）
 const PREFIX_MAP: &[(&str, &str)] = &[
     ("gar", "GAR"),
@@ -179,8 +184,9 @@ $$;
 ALTER TABLE "customers" DROP CONSTRAINT IF EXISTS "chk_customers_customer_type";
 ALTER TABLE "customers"
     ADD CONSTRAINT "chk_customers_customer_type"
-    CHECK ("customer_type" IN ({eight_list}));
+    CHECK ("customer_type" IN ({allowed}));
 ALTER TABLE "customers" ALTER COLUMN "customer_type" SET DEFAULT 'oth';
+ALTER TABLE "customers" ALTER COLUMN "customer_type" SET NOT NULL;
 COMMENT ON COLUMN "customers"."customer_type" IS
     '客户类型（纺织行业八类）- gar/trd/mid/brd/hom/des/ret/oth；权威词表 backend/src/constants/customer_type.rs，DB 侧约束 chk_customers_customer_type';
 
@@ -230,6 +236,7 @@ ON CONFLICT ("rule_id", "version") DO NOTHING;
             type_rows = type_rows,
             prefix_rows = prefix_rows,
             eight_list = eight_list,
+            allowed = ALLOWED_SQL,
             rules_rows = rules_rows,
         );
         manager.get_connection().execute_unprepared(&sql).await?;

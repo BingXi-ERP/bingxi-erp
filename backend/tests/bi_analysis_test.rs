@@ -54,7 +54,7 @@ async fn exec_seed(db: &DatabaseConnection) {
         // （NOT NULL DEFAULT 还是 Option<String>）等存量回填波裁定，本波只补数据不动 schema。
         format!(
             "INSERT INTO customers (id, customer_code, customer_name, customer_type) VALUES ($1, $2, $3, '{}')",
-            bingxi_backend::constants::customer_type::RETAIL
+            bingxi_backend::constants::customer_type::RET
         ),
         vec![
             1i32.into(),

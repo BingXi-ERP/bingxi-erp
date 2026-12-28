@@ -110,7 +110,7 @@ async fn seed(db: &DatabaseConnection) {
         &format!(
             "INSERT INTO customers (id, customer_code, customer_name, customer_type, owner_id, created_by, department_id) \
              VALUES ($1,'WS14-C','WS14客户','{}',$2,$2,$3) ON CONFLICT (id) DO NOTHING",
-            bingxi_backend::constants::customer_type::RETAIL
+            bingxi_backend::constants::customer_type::RET
         ),
         vec![CUST.into(), USER_SELF.into(), DEPT_SELF.into()],
     )

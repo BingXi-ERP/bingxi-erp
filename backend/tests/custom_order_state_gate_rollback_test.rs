@@ -64,7 +64,7 @@ async fn seed_fixture(status: &str, approved_sample_id: Option<i32>) -> GateFixt
         credit_limit: Set(Decimal::ZERO),
         payment_terms: Set(30),
         status: Set("active".to_string()),
-        customer_type: Set("retail".to_string()),
+        customer_type: Set("ret".to_string()),
         owner_id: Set(actor.id),
         created_by: Set(Some(actor.id)),
         created_at: Set(now),

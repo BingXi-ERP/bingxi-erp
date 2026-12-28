@@ -114,7 +114,7 @@ async fn seed_customer(db: &DatabaseConnection) {
         DbBackend::Postgres,
         format!(
             "INSERT INTO customers (id, customer_code, customer_name, customer_type) VALUES ($1, $2, $3, '{}')",
-            bingxi_backend::constants::customer_type::RETAIL
+            bingxi_backend::constants::customer_type::RET
         ),
         vec![
             SEED_CUSTOMER_ID.into(),

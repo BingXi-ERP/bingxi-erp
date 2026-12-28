@@ -128,8 +128,8 @@ async fn build_state() -> Arc<sea_orm::DatabaseConnection> {
         &db,
         &format!(
             "INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,status,owner_id,created_by,customer_type,created_at,updated_at) VALUES
-             ({CUSTOMER_SOURCE},'CUS-SRC','合并源客户',0,30,'active',{USER_OP},{USER_OP},'retail','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
-             ({CUSTOMER_TARGET},'CUS-TGT','合并目标客户',0,30,'active',{USER_OP},{USER_OP},'retail','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"
+             ({CUSTOMER_SOURCE},'CUS-SRC','合并源客户',0,30,'active',{USER_OP},{USER_OP},'ret','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
+             ({CUSTOMER_TARGET},'CUS-TGT','合并目标客户',0,30,'active',{USER_OP},{USER_OP},'ret','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"
         ),
     )
     .await;

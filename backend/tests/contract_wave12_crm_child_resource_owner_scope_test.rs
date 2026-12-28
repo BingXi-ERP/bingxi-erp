@@ -139,7 +139,7 @@ async fn seed(db: &sea_orm::DatabaseConnection) {
             credit_limit: Set(Decimal::ZERO),
             payment_terms: Set(30),
             status: Set("active".to_string()),
-            customer_type: Set("retail".to_string()),
+            customer_type: Set("ret".to_string()),
             owner_id: Set(owner),
             department_id: Set(Some(1)),
             created_at: Set(Utc::now()),

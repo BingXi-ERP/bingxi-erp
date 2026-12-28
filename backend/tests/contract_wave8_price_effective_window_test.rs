@@ -142,7 +142,7 @@ async fn seed_customer(db: &Arc<DatabaseConnection>) -> i32 {
         payment_terms: Set(30),
         status: Set("active".to_string()),
         // 词表安全侧成员（见 models/customer.rs 列注）
-        customer_type: Set("retail".to_string()),
+        customer_type: Set("ret".to_string()),
         created_at: Set(now()),
         updated_at: Set(now()),
         ..Default::default()

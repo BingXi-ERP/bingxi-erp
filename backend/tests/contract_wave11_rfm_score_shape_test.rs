@@ -74,7 +74,7 @@ async fn seed_user_and_customer(db: &sea_orm::DatabaseConnection) {
         credit_limit: Set(Decimal::ZERO),
         payment_terms: Set(30),
         status: Set("active".to_string()),
-        customer_type: Set("retail".to_string()),
+        customer_type: Set("ret".to_string()),
         owner_id: Set(7),
         created_at: Set(now),
         updated_at: Set(now),

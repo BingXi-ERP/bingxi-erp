@@ -128,7 +128,7 @@ async fn seed_node_chain(db: &sea_orm::DatabaseConnection) -> (i64, i32, i32) {
         credit_limit: Set(Decimal::ZERO),
         payment_terms: Set(30),
         status: Set("active".to_string()),
-        customer_type: Set(bingxi_backend::constants::customer_type::OTHER.to_string()),
+        customer_type: Set(bingxi_backend::constants::customer_type::OTH.to_string()),
         owner_id: Set(user_a),
         created_by: Set(Some(user_a)),
         created_at: Set(now),

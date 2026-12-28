@@ -594,7 +594,7 @@ async fn customer_insert_without_owner_id_defaults_to_pool_zero() {
         credit_limit: Set(Decimal::ZERO),
         payment_terms: Set(30),
         status: Set("active".to_string()),
-        customer_type: Set("wholesale".to_string()),
+        customer_type: Set("mid".to_string()),
         created_at: Set(Utc::now()),
         updated_at: Set(Utc::now()),
         // owner_id 故意不设：验证库默认 0 生效（非夹具口径）

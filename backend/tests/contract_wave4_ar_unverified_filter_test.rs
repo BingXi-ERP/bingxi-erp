@@ -122,7 +122,7 @@ async fn seed_fk_prerequisites(db: &DatabaseConnection) {
             r#"INSERT INTO customers (id, customer_code, customer_name, customer_type, payment_terms, status) VALUES
            (1, 'W4AR-C1', 'AR过滤锁客户一', '{0}', 30, 'active'),
            (2, 'W4AR-C2', 'AR过滤锁客户二', '{0}', 30, 'active')"#,
-            bingxi_backend::constants::customer_type::RETAIL
+            bingxi_backend::constants::customer_type::RET
         ),
     )
     .await;

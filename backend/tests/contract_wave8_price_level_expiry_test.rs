@@ -91,7 +91,7 @@ async fn seed_customer(db: &Arc<DatabaseConnection>, id: i32, name: &str) {
         status: Set("active".to_string()),
         // 词表安全侧：constants::customer_type::ALLOWED 成员（见 models/customer.rs 列注）；
         // 词表外的取值会在种子插入时被 chk_customers_customer_type CHECK 直接拒绝。
-        customer_type: Set("retail".to_string()),
+        customer_type: Set("ret".to_string()),
         created_at: Set(now()),
         updated_at: Set(now()),
         ..Default::default()
@@ -108,7 +108,7 @@ fn create_input(price_level: Option<&str>, expiry_date: Option<&str>) -> CreateS
         customer_id: Some(SEED_CUSTOMER_ID),
         // 与种子客户同口径：constants::customer_type::ALLOWED 成员（sales_prices 侧为透传列，
         // 值仍取词表合法成员，避免与 customers 行语义互相矛盾）
-        customer_type: Some("retail".to_string()),
+        customer_type: Some("ret".to_string()),
         price: Decimal::new(10000, 2),
         currency: Some("CNY".to_string()),
         unit: "米".to_string(),

@@ -146,7 +146,7 @@ async fn base_state(permissions: Option<&str>) -> AppState {
              contact_phone,contact_email,address,credit_limit,payment_terms,status,
              customer_type,owner_id,created_at,updated_at) VALUES
              (1,'CUS-0001','甲客户','张三','{C_PHONE}','{C_EMAIL}','{C_ADDRESS}',
-              0,30,'active','retail',{OWNER},
+              0,30,'active','ret',{OWNER},
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"
         ),
     )

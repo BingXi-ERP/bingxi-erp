@@ -182,7 +182,7 @@ async fn seeded_db() -> Arc<DatabaseConnection> {
          contact_phone,contact_email,address,tax_id,customer_industry,
          credit_limit,payment_terms,status,customer_type,owner_id,created_at,updated_at) VALUES
          (1,'CUS-W360SO-0001','360订单门客户','张三','{CUST_PHONE}','so@example.com',
-          '河北省邢台市主街0号','TAX-A-0001','面料',0,30,'active','retail',{USER_OWNER},
+          '河北省邢台市主街0号','TAX-A-0001','面料',0,30,'active','ret',{USER_OWNER},
           '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"
     );
     exec(&db, &cust_sql).await;

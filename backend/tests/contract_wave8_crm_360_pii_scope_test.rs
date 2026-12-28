@@ -258,16 +258,16 @@ async fn seeded_db() -> Arc<DatabaseConnection> {
              contact_phone,contact_email,address,tax_id,customer_industry,
              credit_limit,payment_terms,status,customer_type,owner_id,created_at,updated_at) VALUES
              (1,'CUS-W9-0001','波九客户A','张三','{A_PHONE}','{A_EMAIL}','{A_ADDRESS}',
-              'TAX-A-0001','面料',0,30,'active','retail',{USER_A},
+              'TAX-A-0001','面料',0,30,'active','ret',{USER_A},
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
              (2,'CUS-W9-0002','波九客户B','李四','{B_PHONE}','{B_EMAIL}','{B_ADDRESS}',
-              'TAX-B-0002','针织',0,30,'active','retail',{USER_B},
+              'TAX-B-0002','针织',0,30,'active','ret',{USER_B},
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
              (3,'CUS-W9-0003','波九客户C','王五','{C_PHONE}','carol@example.com',
-              '广东省广州市丙路3号','TAX-C-0003','纱线',0,30,'active','retail',{USER_C},
+              '广东省广州市丙路3号','TAX-C-0003','纱线',0,30,'active','ret',{USER_C},
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
              (4,'CUS-W9-0004','波九公海客户','无主','{POOL_PHONE}','{POOL_EMAIL}','{POOL_ADDRESS}',
-              'TAX-D-0004','杂项',0,30,'active','retail',0,
+              'TAX-D-0004','杂项',0,30,'active','ret',0,
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"
         ),
     )

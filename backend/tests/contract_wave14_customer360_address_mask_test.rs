@@ -160,7 +160,7 @@ async fn seeded_db() -> Arc<DatabaseConnection> {
          contact_phone,contact_email,address,tax_id,customer_industry,
          credit_limit,payment_terms,status,customer_type,owner_id,created_at,updated_at) VALUES
          (1,'CUS-W14-0001','波十四客户A','张三','{CUST_PHONE}','{CUST_EMAIL}','{CUST_ADDRESS}',
-          'TAX-A-0001','面料',0,30,'active','retail',{USER_OWNER},
+          'TAX-A-0001','面料',0,30,'active','ret',{USER_OWNER},
           '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"
     );
     exec(&db, &cust_sql).await;

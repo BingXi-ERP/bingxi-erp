@@ -1,14 +1,14 @@
-//! customers.customer_type 渠道词表——**真库活体契约锁**（CHECK 与应用词表同源、端点/库层
-//! 双层拒写、缺省真落 other）
+//! customers.customer_type 客户类型词表——**真库活体契约锁**（CHECK 与应用词表同源、
+//! 端点/库层双层拒写、缺省真落 oth）
 //!
 //! ## 被测对象（三处真源，任一漂移本文件即红）
-//! 1. 迁移原文：`migration/src/domain/business/m0078_finalize_customer_type_domain.rs`
-//!    的 `const ALLOWED_SQL`（CHECK 取值唯一种子，经 `allowed = ALLOWED_SQL` 填进
-//!    `CHECK ("customer_type" IN ({allowed}))`）与 `SET DEFAULT 'other'` 行；
-//!    前置只读点名迁移 `m0077_report_customer_type_dirty_values.rs` 携带同一份
-//!    `ALLOWED_SQL`。两支文件均注册在 business up 链（`business/mod.rs`）。
-//! 2. 应用权威词表：`src/constants/customer_type.rs` 的 `ALLOWED`/`OTHER`
-//!    （全仓唯一出现点；`validate(None) => OTHER` 是标准创建入口的缺省补值唯一路径）。
+//! 1. 迁移原文：`migration/src/domain/customer_type_eight_class.rs`（链尾收口）的
+//!    `const ALLOWED_SQL`（八值 CHECK 种子，经 `allowed = ALLOWED_SQL` 填进
+//!    `CHECK ("customer_type" IN ({allowed}))`）与 `SET DEFAULT 'oth'` 行；
+//!    历史两支 `business/m0077`/`m0078` 携带同一份旧五值 `ALLOWED_SQL`（互等断言
+//!    钉历史口径不被单边改写）。
+//! 2. 应用权威词表：`src/constants/customer_type.rs` 的 `ALLOWED`/`OTH`
+//!    （全仓唯一出现点；`validate(None) => OTH` 是标准创建入口的缺省补值唯一路径）。
 //! 3. 活库目录：`pg_constraint`（contype='c'、convalidated、pg_get_constraintdef）与
 //!    `information_schema.columns`（is_nullable、column_default）——收口后的真实生效形态。
 //!
@@ -33,7 +33,7 @@
 //!   **不断任何用户可见文案**（业务拒绝文案永久脱敏，文案不是契约面）。
 //!
 //! ## 期望值来源（防恒真）
-//! 合法值集合与缺省 token 一律取**运行时** `constants::customer_type::ALLOWED/OTHER` 与
+//! 合法值集合与缺省 token 一律取**运行时** `constants::customer_type::ALLOWED/OTH` 与
 //! **迁移原文解析**、**活库目录读数**三方对撞，测试文件内不手抄第二套取值清单；
 //! 越界探针是历史脏值形态与大小写漂移样本（`VIP`/`Other`/分层词/空白混入），
 //! 每个必失败用例都配同模板合法值对照，防夹具本身写坏导致拒绝集体假绿。
@@ -62,7 +62,7 @@ use axum::{
     response::Response,
     routing::{post, put},
 };
-use bingxi_backend::constants::customer_type::{ALLOWED, OTHER, RETAIL};
+use bingxi_backend::constants::customer_type::{ALLOWED, OTH, RET, code_prefix};
 use bingxi_backend::container::AppState;
 use bingxi_backend::handlers::customer_handler;
 use bingxi_backend::middleware::auth_context::AuthContext;
@@ -78,6 +78,8 @@ use tower::ServiceExt;
 const CHK_NAME: &str = "chk_customers_customer_type";
 const M0077_REL: &str = "migration/src/domain/business/m0077_report_customer_type_dirty_values.rs";
 const M0078_REL: &str = "migration/src/domain/business/m0078_finalize_customer_type_domain.rs";
+/// 八类词表收口迁移（当前活库 CHECK/DEFAULT 的真源，词表改动必须与此同步）
+const EIGHT_REL: &str = "migration/src/domain/customer_type_eight_class.rs";
 const HANDLER_REL: &str = "src/handlers/customer_handler.rs";
 
 /// 本文件专属 id 带（990_6xx，见文件头「id 带与种子」）
@@ -90,7 +92,7 @@ const PUT_TARGET_ID: i32 = 990_660; // PUT 端点拒绝用例的目标行（应�
 /// PG 对 varchar 列默认值的两种等价文本渲染（`pg_get_expr` 是否补写类型标注由 PG 决定，
 /// 语义同一个表达式；取值 token 恰 1 个——NULL 与其它 token 一律拒绝，"默认值真的求值为
 /// other"由用例 4 的行为回读证明，目录断言只负责"存在默认值且字面量形态正确"）
-const DEFAULT_RENDERINGS: [&str; 2] = ["'other'", "'other'::character varying"];
+const DEFAULT_RENDERINGS: [&str; 2] = ["'oth'", "'oth'::character varying"];
 
 /// 端点层越界探针：分层词大写/缺省桶大写漂移形态（本仓踩过的中英/大小写混维样本）、
 /// 分层词、CLV segment 词、空串、前导空白混入（校验不 trim ⇒ 必须拒）。
@@ -181,7 +183,7 @@ fn constraint_of(err: &DbErr) -> Option<String> {
     }
 }
 
-/// 提取文本中全部单引号 token（`'retail'::character varying` ⇒ retail）。
+/// 提取文本中全部单引号 token（`'ret'::character varying` ⇒ retail）。
 /// 引号不闭合直接 panic——解析面失守必须炸，不许静默产出残缺集合。
 fn quoted_tokens(text: &str) -> BTreeSet<String> {
     let mut tokens = BTreeSet::new();
@@ -410,7 +412,7 @@ async fn send_json(app: &Router, method: Method, uri: &str, body: Value) -> (Sta
 //      行被改写 ⇒ 锚点 contains/解析 panic 红；
 //    · 活库 CHECK 值域与前两者任一不等（迁移未注册、down 半态、旁路又加第二条 CHECK、
 //      NOT VALID）⇒ 目录断言红；
-//    · SET DEFAULT 行 token 漂移（如改成 'retail'）⇒ 与 OTHER 相等断言红。
+//    · SET DEFAULT 行 token 漂移（如改成 'ret'）⇒ 与 OTH 相等断言红。
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn check_vocab_in_migrations_equals_app_allowed_equals_live_db_check() {
@@ -420,44 +422,46 @@ async fn check_vocab_in_migrations_equals_app_allowed_equals_live_db_check() {
 
     let from_m0077 = parse_allowed_sql_tokens(&m0077_src, M0077_REL);
     let from_m0078 = parse_allowed_sql_tokens(&m0078_src, M0078_REL);
+    let eight_src = read_repo_file(EIGHT_REL);
+    let from_eight = parse_allowed_sql_tokens(&eight_src, EIGHT_REL);
     let runtime: BTreeSet<String> = ALLOWED.iter().map(|t| t.to_string()).collect();
 
     assert_eq!(
-        from_m0078, runtime,
-        "m0078 ALLOWED_SQL 解析集与运行时 constants::customer_type::ALLOWED 不是同一集合\
+        from_eight, runtime,
+        "八类迁移 ALLOWED_SQL 解析集与运行时 constants::customer_type::ALLOWED 不是同一集合\
          （集合相等判据，包含关系不算）：\n迁移原文={from_m0078:?}\n应用词表={runtime:?}"
     );
     assert_eq!(
         from_m0077, from_m0078,
-        "m0077 点名口径与 m0078 收口口径分叉（两支迁移必须共用同一份五值清单）：\n\
+        "m0077 点名口径与 m0078 收口口径分叉（两支历史迁移必须共用同一份旧五值清单）：\n\
          m0077={from_m0077:?}\nm0078={from_m0078:?}"
     );
 
     // 接线形态：CHECK 取值只能来自 ALLOWED_SQL 这一份种子，约束名与收口动作逐字钉住
     assert!(
-        m0078_src.contains("ADD CONSTRAINT \"chk_customers_customer_type\""),
+        eight_src.contains("ADD CONSTRAINT \"chk_customers_customer_type\""),
         "m0078 必须以带引号约束名 {CHK_NAME} 添加 CHECK（本锁与错误归因按该名），\
          实际原文未出现该字面量"
     );
     assert!(
-        m0078_src.contains("CHECK (\"customer_type\" IN ({allowed}))"),
+        eight_src.contains("CHECK (\"customer_type\" IN ({allowed}))"),
         "m0078 的 CHECK 必须是 `\"customer_type\" IN ({{allowed}})` 占位形态——\
          值域唯一由 ALLOWED_SQL 注入；改成内联第二套清单即漂移"
     );
     assert!(
-        m0078_src.contains("allowed = ALLOWED_SQL,"),
+        eight_src.contains("allowed = ALLOWED_SQL,"),
         "m0078 的 format 实参必须把 {{allowed}} 绑定到 ALLOWED_SQL（同一份清单），\
          换绑其它来源=库里词表与 constants 脱钩"
     );
     assert!(
-        m0078_src.contains("ALTER COLUMN \"customer_type\" SET NOT NULL"),
+        eight_src.contains("ALTER COLUMN \"customer_type\" SET NOT NULL"),
         "m0078 必须包含 SET NOT NULL 收口（NULL 不再是合法存储形态的定案）"
     );
-    let parsed_default = parse_set_default_token(&m0078_src);
+    let parsed_default = parse_set_default_token(&eight_src);
     assert_eq!(
-        parsed_default, OTHER,
-        "m0078 原文的列缺省 token 必须等于运行时 constants::customer_type::OTHER\
-         （缺省桶字面量两处同源）：迁移原文='{parsed_default}' 应用缺省='{OTHER}'"
+        parsed_default, OTH,
+        "八类迁移原文的列缺省 token 必须等于运行时 constants::customer_type::OTH\
+         （缺省桶字面量两处同源）：迁移原文='{parsed_default}' 应用缺省='{OTH}'"
     );
 
     // —— 活库目录：约束真实存在、类型/校验位正确、值域与前两向逐元素相等 ——
@@ -590,8 +594,9 @@ async fn check_vocab_in_migrations_equals_app_allowed_equals_live_db_check() {
 async fn endpoint_accepts_each_allowed_value_and_stores_verbatim() {
     let (db, app) = app_with_db().await;
 
-    for token in ALLOWED {
-        let code = format!("CT-LCK-OK-{token}");
+    for (idx, token) in ALLOWED.iter().enumerate() {
+        let prefix = code_prefix(token).expect("ALLOWED 成员必须有编码前缀映射");
+        let code = format!("{prefix}0000{:02}", idx + 1);
         let (status, v) = send_json(
             &app,
             Method::POST,
@@ -642,8 +647,8 @@ async fn endpoint_accepts_each_allowed_value_and_stores_verbatim() {
 #[tokio::test]
 async fn out_of_vocab_rejected_by_endpoint_layer_and_db_check_backstops_bypass_writes() {
     let (db, app) = app_with_db().await;
-    // PUT 目标行：owner=操作人本人（排除跨 owner 写门干扰），起点值 'retail'
-    insert_customer_typed(&db, PUT_TARGET_ID, "retail")
+    // PUT 目标行：owner=操作人本人（排除跨 owner 写门干扰），起点值 'ret'
+    insert_customer_typed(&db, PUT_TARGET_ID, "ret")
         .await
         .unwrap_or_else(|e| panic!("前置：种 PUT 目标行失败: {e}"));
 
@@ -697,8 +702,8 @@ async fn out_of_vocab_rejected_by_endpoint_layer_and_db_check_backstops_bypass_w
     let kept = customer_type_of_id(&db, PUT_TARGET_ID).await;
     assert_eq!(
         kept.as_deref(),
-        Some("retail"),
-        "被拒的 PUT 不得改动目标行（起点 'retail'），实际: {kept:?}"
+        Some("ret"),
+        "被拒的 PUT 不得改动目标行（起点 'ret'），实际: {kept:?}"
     );
 
     // —— 3b. 库层 CHECK 兜底：旁路裸 SQL 绕开所有应用校验 ——
@@ -731,35 +736,35 @@ async fn out_of_vocab_rejected_by_endpoint_layer_and_db_check_backstops_bypass_w
     }
 
     // —— 反假绿对照：与上面完全同模板的合法值必须插得进 ——
-    insert_customer_typed(&db, PROBE_LEGAL_ID, OTHER)
+    insert_customer_typed(&db, PROBE_LEGAL_ID, OTH)
         .await
         .unwrap_or_else(|e| {
             panic!(
-                "合法值 '{OTHER}' 同模板直插必须成功（失败说明夹具/列清单写坏，\
+                "合法值 '{OTH}' 同模板直插必须成功（失败说明夹具/列清单写坏，\
                  上面一排\"必失败\"就失去对照意义）: {e}"
             )
         });
     let landed = customer_type_of_id(&db, PROBE_LEGAL_ID).await;
     assert_eq!(
         landed.as_deref(),
-        Some(OTHER),
-        "对照行必须原样落 '{OTHER}'，实际: {landed:?}"
+        Some(OTH),
+        "对照行必须原样落 '{OTH}'，实际: {landed:?}"
     );
 }
 
 // ---------------------------------------------------------------------------
 // 4. 缺省真落 other，且钉"缺省不是 handler 硬塞的兜底"：
-//    4a 行为（服务缺省腿）：POST 不带 customer_type ⇒ 落库值 == 运行时 OTHER
-//       且 != RETAIL（未知渠道不猜零售）；
+//    4a 行为（服务缺省腿）：POST 不带 customer_type ⇒ 落库值 == 运行时 OTH
+//       且 != RET（未知渠道不猜零售）；
 //    4b 行为（列缺省腿，独立于任何应用代码）：旁路裸 SQL **省略该列**直插必须成功且
-//       落库值 == OTHER——若缺省只活在 handler/service 里而列上没有 DEFAULT，
+//       落库值 == OTH——若缺省只活在 handler/service 里而列上没有 DEFAULT，
 //       这一行会直接撞 NOT NULL（23502）红在这里；
-//    4c 目录：column_default 的字面量 token 与 m0078 原文解析、运行时 OTHER 三向一致
+//    4c 目录：column_default 的字面量 token 与 m0078 原文解析、运行时 OTH 三向一致
 //       （在用例 1 已钉渲染形态，这里补行为回读后的一致性收口）；
 //    4d 源码扫描：标准创建入口的缺省补值唯一经 `constants::customer_type::validate`
-//       （None→OTHER 的模块路径），handler 文件内不得出现内联 `"other"` 字面量兜底——
+//       （None→OTH 的模块路径），handler 文件内不得出现内联 `"other"` 字面量兜底——
 //       缺省值全仓只允许出现在词表模块常量与列 DEFAULT 两处。
-//    改坏什么必红：validate(None) 改成 RETAIL ⇒ 4a 红；撤列 DEFAULT ⇒ 4b 红；
+//    改坏什么必红：validate(None) 改成 RET ⇒ 4a 红；撤列 DEFAULT ⇒ 4b 红；
 //    handler 回潮 unwrap_or("other") 式硬塞 ⇒ 4d 红（同时 4b 仍独立证明列缺省存在，
 //    不允许用 handler 兜底顶替列缺省，也不允许反过来）。
 // ---------------------------------------------------------------------------
@@ -768,7 +773,7 @@ async fn missing_customer_type_lands_other_via_service_and_column_default() {
     let (db, app) = app_with_db().await;
 
     // 4a. 端点缺省腿：不带 customer_type 建客户
-    let code = "CT-LCK-DEF-EP";
+    let code = "OTH000001";
     let (status, v) = send_json(
         &app,
         Method::POST,
@@ -784,13 +789,13 @@ async fn missing_customer_type_lands_other_via_service_and_column_default() {
     let landed = customer_type_of_code(&db, code).await;
     assert_eq!(
         landed.as_deref(),
-        Some(OTHER),
-        "缺省落库值必须等于运行时 constants::customer_type::OTHER（缺省桶=渠道未知），\
-         期望 '{OTHER}' 实际 {landed:?}"
+        Some(OTH),
+        "缺省落库值必须等于运行时 constants::customer_type::OTH（缺省桶=渠道未知），\
+         期望 '{OTH}' 实际 {landed:?}"
     );
     assert_ne!(
-        OTHER, RETAIL,
-        "缺省桶常量与零售 token 必须是两个不同的值——若有人把 OTHER 常量改成 \"{RETAIL}\"，\
+        OTH, RET,
+        "缺省桶常量与零售 token 必须是两个不同的值——若有人把 OTH 常量改成 \"{RET}\"，\
          上面的等值回读会跟着一起绿（测的是漂移后的口径本身），这里独立拦截：\
          缺省不得猜零售，把未知当已知写死会污染渠道维度的全部下游筛选与统计"
     );
@@ -807,16 +812,16 @@ async fn missing_customer_type_lands_other_via_service_and_column_default() {
     let column_landed = customer_type_of_id(&db, DEFAULT_PROBE_ID).await;
     assert_eq!(
         column_landed.as_deref(),
-        Some(OTHER),
-        "列 DEFAULT 求值必须落 '{OTHER}'（与词表模块 OTHER 同源同值），实际: {column_landed:?}"
+        Some(OTH),
+        "列 DEFAULT 求值必须落 '{OTH}'（与词表模块 OTH 同源同值），实际: {column_landed:?}"
     );
 
     // 4c. 目录字面量与迁移原文、运行时三向一致
-    let m0078_src = read_repo_file(M0078_REL);
-    let parsed_default = parse_set_default_token(&m0078_src);
+    let eight_src = read_repo_file(EIGHT_REL);
+    let parsed_default = parse_set_default_token(&eight_src);
     assert_eq!(
-        parsed_default, OTHER,
-        "m0078 原文 SET DEFAULT token 与运行时 OTHER 不等（迁移原文={parsed_default:?}）"
+        parsed_default, OTH,
+        "八类迁移原文 SET DEFAULT token 与运行时 OTH 不等（迁移原文={parsed_default:?}）"
     );
     let default_raw = one_text(
         &db,
@@ -831,10 +836,10 @@ async fn missing_customer_type_lands_other_via_service_and_column_default() {
     if default_raw != "<NULL>" {
         assert_eq!(
             default_token,
-            [OTHER.to_string()]
+            [OTH.to_string()]
                 .into_iter()
                 .collect::<BTreeSet<String>>(),
-            "活库 column_default 表达式里出现的取值字面量必须恰好是 {{'{OTHER}'}} 一个 \
+            "活库 column_default 表达式里出现的取值字面量必须恰好是 {{'{OTH}'}} 一个 \
              （NULL 与任何其它 token 一律拒绝）；实际渲染: {default_raw:?}"
         );
     } else {
@@ -852,11 +857,11 @@ async fn missing_customer_type_lands_other_via_service_and_column_default() {
             "crate::constants::customer_type::validate(payload.customer_type.as_deref())?"
         ),
         "标准创建入口的缺省补值必须经唯一词表模块 `customer_type::validate` \
-         （None→OTHER 的模块路径是缺省的唯一来源）"
+         （None→OTH 的模块路径是缺省的唯一来源）"
     );
     assert!(
         !handler_src.contains("\"other\""),
         "customer_handler.rs 出现内联 \"other\" 字面量=缺省口径第二套（硬塞兜底），\
-         缺省值必须只来自 constants::customer_type::OTHER 与列 DEFAULT"
+         缺省值必须只来自 constants::customer_type::OTH 与列 DEFAULT"
     );
 }

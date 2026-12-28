@@ -211,7 +211,7 @@ async fn seeded_db(permissions: Option<&str>) -> Arc<sea_orm::DatabaseConnection
         &db,
         "INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,
          status,customer_type,owner_id,created_at,updated_at) VALUES
-         (1,'CUS-0001','契约客户',0,30,'active','retail',50,
+         (1,'CUS-0001','契约客户',0,30,'active','ret',50,
          '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
     )
     .await;

@@ -163,7 +163,7 @@ async fn seed_customer(db: &sea_orm::DatabaseConnection) -> i32 {
         credit_limit: Set(Decimal::ZERO),
         payment_terms: Set(30),
         status: Set("active".to_string()),
-        customer_type: Set(bingxi_backend::constants::customer_type::RETAIL.to_string()),
+        customer_type: Set(bingxi_backend::constants::customer_type::RET.to_string()),
         owner_id: Set(OPERATOR_ID),
         created_at: Set(now()),
         updated_at: Set(now()),
