@@ -61,7 +61,7 @@ async fn seed_customer_and_credit(db: &DatabaseConnection) -> i32 {
         credit_limit: Set(CREDIT_LIMIT),
         payment_terms: Set(30),
         status: Set(master_data::ACTIVE.to_string()),
-        customer_type: Set("other".to_string()),
+        customer_type: Set("oth".to_string()),
         owner_id: Set(OPERATOR_ID),
         created_at: Set(now),
         updated_at: Set(now),

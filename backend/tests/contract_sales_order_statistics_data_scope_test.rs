@@ -80,7 +80,7 @@ async fn seed_reference(db: &sea_orm::DatabaseConnection) {
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         "INSERT INTO customers (id, customer_code, customer_name, customer_type, status, payment_terms)
-         VALUES ($1, $2, $3, 'retail', 'active', 30)",
+         VALUES ($1, $2, $3, 'ret', 'active', 30)",
         vec![
             CUSTOMER_ID.into(),
             "SO-STAT-SCOPE-C".to_string().into(),

@@ -120,7 +120,7 @@ async function createActiveCustomer(
 ): Promise<number> {
   const res = await apiCall<{ id?: number }>(page, 'POST', '/crm/customers', {
     customer_name: `91${tag}活跃客户${Date.now()}`,
-    customer_type: 'retail',
+    customer_type: 'ret',
     status: 'active',
   });
   const id = res?.data?.id;

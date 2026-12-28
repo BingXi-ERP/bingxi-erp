@@ -136,7 +136,7 @@ async fn seeded_app() -> (Router, sea_orm::DatabaseConnection) {
         DbBackend::Postgres,
         r#"INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,
                  status,customer_type,owner_id,created_at,updated_at) VALUES
-                 (1,'W2QI-CUS-1','质检上报客户',0,30,'active','retail',100,
+                 (1,'W2QI-CUS-1','质检上报客户',0,30,'active','ret',100,
                   '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"#,
         Vec::<sea_orm::Value>::new(),
     ))

@@ -456,15 +456,18 @@ const contactFormRules: FormRules = {
   email: [{ type: 'email', message: t('crmDetail.validation.emailPattern'), trigger: 'blur' }],
 };
 
-// 详情回读值是后端渠道 token（constants::customer_type::ALLOWED 五值），映射表按同一词表取文案；
+// 详情回读值是后端客户类型 token（constants::customer_type::ALLOWED 八类），映射表按同一词表取文案；
 // 未知/历史脏值不吞不造假名，回落显示原始 token（getTypeLabel 的 `|| type` 分支即此行为）。
 const getTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
-    retail: t('crmDetail.customerType.retail'),
-    wholesale: t('crmDetail.customerType.wholesale'),
-    distributor: t('crmDetail.customerType.distributor'),
-    manufacturer: t('crmDetail.customerType.manufacturer'),
-    other: t('crmDetail.customerType.other'),
+    gar: t('crmDetail.customerType.gar'),
+    trd: t('crmDetail.customerType.trd'),
+    mid: t('crmDetail.customerType.mid'),
+    brd: t('crmDetail.customerType.brd'),
+    hom: t('crmDetail.customerType.hom'),
+    des: t('crmDetail.customerType.des'),
+    ret: t('crmDetail.customerType.ret'),
+    oth: t('crmDetail.customerType.oth'),
   };
   return labels[type] || type;
 };
@@ -472,11 +475,14 @@ const getTypeLabel = (type: string) => {
 // tag 颜色仅供视觉区分，不承载状态/层级语义。
 const getTypeTag = (type: string) => {
   const typeMap: Record<string, string> = {
-    retail: '',
-    wholesale: 'success',
-    distributor: 'warning',
-    manufacturer: 'info',
-    other: 'danger',
+    gar: '',
+    trd: 'success',
+    mid: 'warning',
+    brd: 'info',
+    hom: 'success',
+    des: 'warning',
+    ret: 'info',
+    oth: 'danger',
   };
   return typeMap[type] || '';
 };

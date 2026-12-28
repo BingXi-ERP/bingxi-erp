@@ -146,7 +146,7 @@ async fn base_state(permissions: Option<&str>) -> AppState {
              contact_phone,contact_email,address,credit_limit,payment_terms,status,
              customer_type,owner_id,created_at,updated_at) VALUES
              (1,'CUS-0001','甲客户','张三','{C_PHONE}','{C_EMAIL}','{C_ADDRESS}',
-              0,30,'active','retail',{OWNER},
+              0,30,'active','ret',{OWNER},
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"
         ),
     )
@@ -549,7 +549,7 @@ async fn standard_customer_create_response_is_masked_not_raw() {
         &app,
         "/erp/crm/customers",
         json!({
-            "customer_code": "CUS-HTTP-9101",
+            "customer_code": "OTH000002",
             "customer_name": "新建契约客户",
             "contact_person": "李四",
             "contact_phone": C_PHONE,

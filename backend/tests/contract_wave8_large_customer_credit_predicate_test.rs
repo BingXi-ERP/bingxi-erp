@@ -87,7 +87,7 @@ mod test_common;
 use bingxi_backend::constants::customer_tier::{
     ALLOWED as TIER_ALLOWED, GOLD, MAJOR, NORMAL, SILVER, VIP, is_major,
 };
-use bingxi_backend::constants::customer_type::{ALLOWED as CHANNEL_ALLOWED, OTHER};
+use bingxi_backend::constants::customer_type::{ALLOWED as CHANNEL_ALLOWED, OTH};
 use bingxi_backend::models::customer_transfer_approval::{STATUS_PENDING, STATUS_REJECTED};
 use bingxi_backend::models::status::crm_lead as lead_status;
 use bingxi_backend::services::crm::customer_transfer_approval_service::{
@@ -103,10 +103,10 @@ use test_common::setup_test_db;
 const CHK_TIER_NAME: &str = "chk_customers_tier";
 
 /// 渠道取值（全部必须是 `customer_type::ALLOWED` 成员；在本判据里渠道是纯噪声变量）
-const CHANNEL_RETAIL: &str = "retail";
-const CHANNEL_WHOLESALE: &str = "wholesale";
-const CHANNEL_DISTRIBUTOR: &str = "distributor";
-const CHANNEL_MANUFACTURER: &str = "manufacturer";
+const CHANNEL_RETAIL: &str = "ret";
+const CHANNEL_WHOLESALE: &str = "mid";
+const CHANNEL_DISTRIBUTOR: &str = "mid";
+const CHANNEL_MANUFACTURER: &str = "gar";
 
 const USER_OWNER: i32 = 992_001;
 const USER_TARGET: i32 = 992_002;
@@ -191,10 +191,10 @@ const CASES: &[TierCase] = &[
         customer_id: Some(992_016),
         tier: None,
         credit_scaled: 0,
-        channel: OTHER,
+        channel: OTH,
         expect_large: false,
         why: "tier=NULL（未定档）：无既有评级依据不许猜档，NULL 既不是 NORMAL 也不是\
-              任何高档，必须判非大客户；缺省渠道 other 同样不参与判定",
+              任何高档，必须判非大客户；缺省渠道 oth 同样不参与判定",
     },
     TierCase {
         lead_id: 992_027,
@@ -428,7 +428,7 @@ async fn insert_customer_tier(
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         "INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,status,owner_id,created_by,customer_type,tier,created_at,updated_at)
-         VALUES ($1,$2,'判据旁路探针',0,30,'active',$3,$4,'other',$5,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
+         VALUES ($1,$2,'判据旁路探针',0,30,'active',$3,$4,'oth',$5,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
         values,
     ))
     .await

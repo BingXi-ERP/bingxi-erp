@@ -101,7 +101,7 @@ async fn seed_customer(db: &DatabaseConnection, tag: u64) -> i32 {
         credit_limit: Set(Decimal::ZERO),
         payment_terms: Set(30),
         status: Set("active".to_string()),
-        customer_type: Set(bingxi_backend::constants::customer_type::OTHER.to_string()),
+        customer_type: Set(bingxi_backend::constants::customer_type::OTH.to_string()),
         owner_id: Set(TEST_USER_ID),
         created_by: Set(Some(TEST_USER_ID)),
         created_at: Set(now),

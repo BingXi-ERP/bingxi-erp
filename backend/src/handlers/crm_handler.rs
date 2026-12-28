@@ -1117,8 +1117,8 @@ pub async fn convert_lead(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     // customer_type 显式提供时经唯一词表模块校验，拒绝族别/文案与标准客户入口同源
     // （400 + VALIDATION_ERROR）。校验先于任何触库。
-    // 缺省（None）**不在这里补值**——由 service 层 `build_customer_active` 统一写
-    // `constants::customer_type::OTHER`（渠道未知），handler 侧不做兜底以免出现第二套缺省口径。
+    // 缺省（None）**不在这里补值**——由 service 层统一写
+    // `constants::customer_type::OTH`（类型未知），handler 侧不做兜底以免出现第二套缺省口径。
     if let Some(raw) = req.customer_type.as_deref() {
         crate::constants::customer_type::validate(Some(raw))?;
     }

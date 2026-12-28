@@ -160,7 +160,7 @@ async fn seeded_db() -> DatabaseConnection {
         &db,
         r#"INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,
                  status,customer_type,owner_id,created_at,updated_at) VALUES
-             (1,'W5TS-CUS-1','三态锁退货客户',0,30,'active','retail',9101,
+             (1,'W5TS-CUS-1','三态锁退货客户',0,30,'active','ret',9101,
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')"#,
     )
     .await;

@@ -106,7 +106,7 @@ async fn seed_customers_1_2(db: &DatabaseConnection) {
             credit_limit: Set(Decimal::from_str("0.00").unwrap()),
             payment_terms: Set(30),
             status: Set("active".to_string()),
-            customer_type: Set("retail".to_string()),
+            customer_type: Set("ret".to_string()),
             created_at: Set(Utc::now()),
             updated_at: Set(Utc::now()),
             ..Default::default()

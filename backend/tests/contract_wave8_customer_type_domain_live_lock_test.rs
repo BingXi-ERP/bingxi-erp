@@ -3,7 +3,7 @@
 //! ## 被测对象（三处交叉，任一漂移本文件即红）
 //! 1. **源码权威词表**：`backend/src/constants/customer_type.rs`
 //!    `ALLOWED = [retail, wholesale, distributor, manufacturer, other]`；同文件
-//!    `:60 OTHER = "other"` 是全仓唯一缺省写值（`validate(None) => OTHER`，:91-103），
+//!    `:60 OTH = "other"` 是全仓唯一缺省写值（`validate(None) => OTH`，:91-103），
 //!    分层词 `vip`/`normal` 被 `check`（:72-78）逐字符拒绝。
 //! 2. **迁移落地**：`backend/migration/src/domain/business/m0078_finalize_customer_type_domain.rs`
 //!    ——:73 建备份列 `customer_type_pre_domain_fix VARCHAR(20)`；:81-85 定案回填；
@@ -30,7 +30,7 @@
 //!   `pg_get_expr` 输出，本文件按**允许两种渲染 + 第 4 条用例的行为回读**双重钉死；
 //!   这不是放宽：渲染差异只来自是否补写类型标注，二者是同一个表达式的两种文本形态，
 //!   取值集合仍是恰好的 2 个（NULL 与任何其它 token 一律拒绝），而"默认值真的求值为
-//!   other"这条**语义**由第 4 条用例（省略列→回读等于 `OTHER` 且不等于 `RETAIL`）行为级
+//!   other"这条**语义**由第 4 条用例（省略列→回读等于 `OTH` 且不等于 `RET`）行为级
 //!   证明；目录断言只负责"存在默认值、且默认值是 other 的字面量"。
 //!
 //! ## 参照表约束与 id 带
@@ -59,7 +59,7 @@
 
 mod test_common;
 
-use bingxi_backend::constants::customer_type::{ALLOWED, OTHER, RETAIL};
+use bingxi_backend::constants::customer_type::{ALLOWED, OTH, RET};
 use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, DbErr, RuntimeErr, Statement};
 use test_common::setup_test_db;
 
@@ -86,7 +86,7 @@ const BACKUP_PROBE_ID: i32 = 991_060;
 
 /// 分层词、大写混维词与边界值——全部判定为非法的写入形态。
 /// `POTENTIAL` 属 CLV 分层 segment 词表（constants/customer_type.rs），
-/// `RETAIL`/`OTHER` 是**大写形式**（读侧 `services/customer_ops/crud.rs`、`query.rs`
+/// `RET`/`OTH` 是**大写形式**（读侧 `services/customer_ops/crud.rs`、`query.rs`
 /// 是小写精确匹配，写大写即永远筛不到；本列 CHECK 逐字符敏感），
 /// `''`（空串，边界：空串≠NULL，也是历史旁路写入口的常见产物）与 `'gold'`
 /// （长度合法但词表外造词）必须同样被 CHECK 拒。
@@ -95,7 +95,7 @@ const BANNED_TOKENS: &[&str] = &["vip", "POTENTIAL", "RETAIL", "OTHER", "normal"
 /// PG 对 varchar 列默认值的两种等价文本渲染（`information_schema.columns.column_default`
 /// = `pg_get_expr(adbin, adrelid)`，是否补写 `::character varying` 类型标注由 PG 决定，
 /// 语义同一个表达式）。取值集合恰这 2 个，不接受 NULL 或其它 token——理由见文件头。
-const DEFAULT_RENDERINGS: [&str; 2] = ["'other'", "'other'::character varying"];
+const DEFAULT_RENDERINGS: [&str; 2] = ["'oth'", "'oth'::character varying"];
 
 // ---------------------------------------------------------------------------
 // 助手（裸 SQL 一律走 execute_raw / query_*_raw，不引入第二套连接方式）
@@ -440,7 +440,7 @@ async fn check_constraint_actually_rejects_out_of_domain_tokens() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. DEFAULT 真的生效：省略列 → 回读 'other'（同时钉「缺省不猜 retail」）
+// 4. DEFAULT 真的生效：省略列 → 回读 'oth'（同时钉「缺省不猜任何具体行业」）
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
@@ -454,21 +454,21 @@ async fn default_fills_other_when_column_is_omitted() {
     let got = customer_type_of(&db, DEFAULT_PROBE_ID).await;
     assert_eq!(
         got.as_deref(),
-        Some(OTHER),
-        "省略列的行必须落成 '{OTHER}'（m0078:112 `SET DEFAULT 'other'` 的行为级证明；\
-         缺省语义=渠道未知）；期望: '{OTHER}'  实际: {got:?}"
+        Some(OTH),
+        "省略列的行必须落成 '{OTH}'（m_customer_type_eight_class `SET DEFAULT 'oth'` 的行为级证明；\
+         缺省语义=类型未知）；期望: '{OTH}'  实际: {got:?}"
     );
     assert_ne!(
         got.as_deref().unwrap_or_default(),
-        RETAIL,
-        "缺省**不得**猜成 '{RETAIL}'——那是替业务方做了一个可能为假的断言，会污染渠道维度的\
-         全部下游筛选与统计（选型依据 constants/customer_type.rs:53-60；线索转化入口同理，\
-         `services/crm/lead.rs` 的缺省分支也写 OTHER）"
+        RET,
+        "缺省**不得**猜成 '{RET}'——那是替业务方做了一个可能为假的断言，会污染渠道维度的\
+         全部下游筛选与统计（选型见 constants/customer_type.rs 缺省口径；线索转化入口同理，\
+         `services/crm/lead.rs` 的缺省分支也写 OTH）"
     );
 
     let retail_defaulted = count_customers(
         &db,
-        &format!("customer_code LIKE 'CT-DEFAULT-%' AND customer_type='{RETAIL}'"),
+        &format!("customer_code LIKE 'CT-DEFAULT-%' AND customer_type='{RET}'"),
     )
     .await;
     assert_eq!(
@@ -582,7 +582,7 @@ async fn backup_column_exists_and_stays_outside_check_constraint() {
         format!("CT-BACKUP-{BACKUP_PROBE_ID}").into(),
         USER_OWNER.into(),
         USER_CREATOR.into(),
-        OTHER.into(),
+        OTH.into(),
         "vip".into(),
     ];
     db.execute_raw(Statement::from_sql_and_values(

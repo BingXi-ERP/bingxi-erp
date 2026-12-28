@@ -81,19 +81,16 @@
             :placeholder="$t('customer.index.filter.customerTypePlaceholder')"
             clearable
           >
-            <!-- value 取后端唯一词表 constants::customer_type::ALLOWED 的五个渠道 token；
-                 分层词 normal/vip 不属本列（后端 400 拒绝），少列一个合法值就筛不出该类客户。 -->
-            <el-option :label="$t('customer.index.filterOption.typeRetail')" value="retail" />
-            <el-option :label="$t('customer.index.filterOption.typeWholesale')" value="wholesale" />
-            <el-option
-              :label="$t('customer.index.filterOption.typeDistributor')"
-              value="distributor"
-            />
-            <el-option
-              :label="$t('customer.index.filterOption.typeManufacturer')"
-              value="manufacturer"
-            />
-            <el-option :label="$t('customer.index.filterOption.typeOther')" value="other" />
+            <!-- value 取后端唯一词表 constants::customer_type::ALLOWED 的八个客户类型
+                 token；分层词 normal/vip 不属本列（后端 400 拒绝），少列一个合法值就筛不出该类客户。 -->
+            <el-option :label="$t('customer.index.filterOption.typeGar')" value="gar" />
+            <el-option :label="$t('customer.index.filterOption.typeTrd')" value="trd" />
+            <el-option :label="$t('customer.index.filterOption.typeMid')" value="mid" />
+            <el-option :label="$t('customer.index.filterOption.typeBrd')" value="brd" />
+            <el-option :label="$t('customer.index.filterOption.typeHom')" value="hom" />
+            <el-option :label="$t('customer.index.filterOption.typeDes')" value="des" />
+            <el-option :label="$t('customer.index.filterOption.typeRet')" value="ret" />
+            <el-option :label="$t('customer.index.filterOption.typeOth')" value="oth" />
           </el-select>
         </el-form-item>
         <el-form-item :label="$t('customer.index.filter.status')">
@@ -462,28 +459,34 @@ const handleSizeChange = (s: number) => {
   page.value = 1;
 };
 
-// 回读值是后端渠道 token（constants::customer_type::ALLOWED 五值），映射表按同一词表逐值取文案；
+// 回读值是后端客户类型 token（constants::customer_type::ALLOWED 八类），映射表按同一词表逐值取文案；
 // 文案复用同命名空间的 filterOption.type*。未知/历史脏值不吞不造假名，回落显示原始 token。
 // 入参非可选：api/customer.ts 的 Customer.customer_type 跟随 DB 的 NOT NULL 列，恒有值。
 const getCustomerTypeLabel = (type: string) => {
   const labelMap: Record<string, string> = {
-    retail: t('customer.index.filterOption.typeRetail'),
-    wholesale: t('customer.index.filterOption.typeWholesale'),
-    distributor: t('customer.index.filterOption.typeDistributor'),
-    manufacturer: t('customer.index.filterOption.typeManufacturer'),
-    other: t('customer.index.filterOption.typeOther'),
+    gar: t('customer.index.filterOption.typeGar'),
+    trd: t('customer.index.filterOption.typeTrd'),
+    mid: t('customer.index.filterOption.typeMid'),
+    brd: t('customer.index.filterOption.typeBrd'),
+    hom: t('customer.index.filterOption.typeHom'),
+    des: t('customer.index.filterOption.typeDes'),
+    ret: t('customer.index.filterOption.typeRet'),
+    oth: t('customer.index.filterOption.typeOth'),
   };
   return labelMap[type] || type;
 };
 
-// tag 颜色仅供列表视觉区分，不承载状态/层级语义；同一 token 在四个页面各自配色不影响契约。
+// tag 颜色仅供列表视觉区分，不承载状态/层级语义；同一 token 在各页面各自配色不影响契约。
 const getCustomerTypeTag = (type: string) => {
   const typeMap: Record<string, string> = {
-    retail: '',
-    wholesale: 'success',
-    distributor: 'warning',
-    manufacturer: 'info',
-    other: 'danger',
+    gar: '',
+    trd: 'success',
+    mid: 'warning',
+    brd: 'info',
+    hom: 'success',
+    des: 'warning',
+    ret: 'info',
+    oth: 'danger',
   };
   return typeMap[type] || '';
 };

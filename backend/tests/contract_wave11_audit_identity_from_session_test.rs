@@ -858,7 +858,7 @@ async fn custom_order_advance_stamps_session_operator_in_node_and_log() {
         credit_limit: Set(Decimal::ZERO),
         payment_terms: Set(30),
         status: Set("active".to_string()),
-        customer_type: Set(customer_type::OTHER.to_string()),
+        customer_type: Set(customer_type::OTH.to_string()),
         owner_id: Set(owner.id),
         created_by: Set(Some(owner.id)),
         created_at: Set(now()),

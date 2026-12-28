@@ -226,10 +226,10 @@ async fn seeded_db(permissions: Option<&str>) -> Arc<sea_orm::DatabaseConnection
         &db,
         "INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,
              status,customer_type,owner_id,created_at,updated_at) VALUES
-         (1,'CUS-OPP-0001','商机导出客户一',0,30,'active','retail',50,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
-         (2,'CUS-OPP-0002','商机导出客户二',0,30,'active','retail',50,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
-         (3,'CUS-OPP-0003','商机导出客户三',0,30,'active','retail',60,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
-         (4,'CUS-OPP-0004','商机导出客户四',0,30,'active','retail',60,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
+         (1,'CUS-OPP-0001','商机导出客户一',0,30,'active','ret',50,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
+         (2,'CUS-OPP-0002','商机导出客户二',0,30,'active','ret',50,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
+         (3,'CUS-OPP-0003','商机导出客户三',0,30,'active','ret',60,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
+         (4,'CUS-OPP-0004','商机导出客户四',0,30,'active','ret',60,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
     )
     .await;
 

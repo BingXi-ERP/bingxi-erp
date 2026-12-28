@@ -178,7 +178,7 @@ test.describe.serial('97 8D 全阶段推进链', () => {
       customer_name: `97客户${tag}`,
       contact_person: `97联系人${tag}`,
       contact_phone: `139${Date.now().toString().slice(-8)}`,
-      customer_type: 'retail',
+      customer_type: 'ret',
       status: 'active',
     });
     const customerId = Number(customer.id);

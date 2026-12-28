@@ -13,7 +13,7 @@ fn make_customer_model(id: i32) -> CustomerModel {
         id,
         customer_code: format!("C-2026-{:04}", id),
         customer_name: format!("测试客户-{}", id),
-        customer_type: "retail".to_string(),
+        customer_type: "ret".to_string(),
         province: Some("四川".to_string()),
         city: Some("成都".to_string()),
         address: Some("测试地址".to_string()),
@@ -43,7 +43,7 @@ fn test_customer_model_serialization() {
 
     assert_eq!(json["id"], 1);
     assert_eq!(json["customer_code"], "C-2026-0001");
-    assert_eq!(json["customer_type"], "retail");
+    assert_eq!(json["customer_type"], "ret");
     assert_eq!(json["status"], "active");
 }
 

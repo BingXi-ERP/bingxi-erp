@@ -101,7 +101,7 @@ async fn base_state() -> AppState {
         &db,
         "INSERT INTO customers (id,customer_code,customer_name,contact_person,contact_phone,
          credit_limit,payment_terms,status,customer_type,owner_id,created_at,updated_at)
-         VALUES (1,'CUS-0001','甲客户','张三','13711112222',0,30,'active','retail',50,
+         VALUES (1,'CUS-0001','甲客户','张三','13711112222',0,30,'active','ret',50,
          '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
     )
     .await;

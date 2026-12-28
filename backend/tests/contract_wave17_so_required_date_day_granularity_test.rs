@@ -77,7 +77,7 @@ async fn seed_customer(db: &DatabaseConnection) {
         credit_limit: Set(Decimal::new(999_999, 0)),
         payment_terms: Set(30),
         status: Set(master_data::ACTIVE.to_string()),
-        customer_type: Set("retail".to_string()),
+        customer_type: Set("ret".to_string()),
         owner_id: Set(OPERATOR_ID),
         created_at: Set(now()),
         updated_at: Set(now()),

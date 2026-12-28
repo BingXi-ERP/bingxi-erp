@@ -956,7 +956,7 @@ async fn seed_leg_customer(db: &sea_orm::DatabaseConnection) -> i32 {
         credit_limit: Set(Decimal::ZERO),
         payment_terms: Set(30),
         status: Set("active".to_string()),
-        customer_type: Set(customer_type::OTHER.to_string()),
+        customer_type: Set(customer_type::OTH.to_string()),
         owner_id: Set(0),
         created_by: Set(Some(100)),
         created_at: Set(Utc::now()),

@@ -220,9 +220,9 @@ async fn seeded_db() -> Arc<DatabaseConnection> {
         "INSERT INTO customers (id,customer_code,customer_name,contact_person,
              credit_limit,payment_terms,status,customer_type,owner_id,created_by,
              created_at,updated_at) VALUES
-             (1,'CUS-W8-0001','波次八客户','张三',0,30,'active','retail',50,80,
+             (1,'CUS-W8-0001','波次八客户','张三',0,30,'active','ret',50,80,
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
-             (2,'CUS-W8-0002','公海客户','李四',0,30,'active','retail',0,50,
+             (2,'CUS-W8-0002','公海客户','李四',0,30,'active','ret',0,50,
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
     )
     .await;

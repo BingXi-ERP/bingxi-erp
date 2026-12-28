@@ -181,7 +181,7 @@ async fn insert_customer_tier(
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         "INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,status,owner_id,created_by,customer_type,tier,created_at,updated_at)
-         VALUES ($1,$2,'分层词表活体锁探针',0,30,'active',$3,$4,'other',$5,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
+         VALUES ($1,$2,'分层词表活体锁探针',0,30,'active',$3,$4,'oth',$5,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
         values,
     ))
     .await
@@ -199,7 +199,7 @@ async fn insert_customer_omitting_tier(db: &DatabaseConnection, id: i32) -> Resu
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         "INSERT INTO customers (id,customer_code,customer_name,credit_limit,payment_terms,status,owner_id,created_by,customer_type,created_at,updated_at)
-         VALUES ($1,$2,'省略tier探针',0,30,'active',$3,$4,'other','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
+         VALUES ($1,$2,'省略tier探针',0,30,'active',$3,$4,'oth','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
         values,
     ))
     .await

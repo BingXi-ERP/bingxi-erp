@@ -98,7 +98,7 @@ async fn seed_customer(db: &Arc<DatabaseConnection>, id: i32, name: &str) {
         payment_terms: Set(30),
         status: Set("active".to_string()),
         // 词表安全侧：constants::customer_type::ALLOWED 成员（见 models/customer.rs 列注）
-        customer_type: Set("retail".to_string()),
+        customer_type: Set("ret".to_string()),
         created_at: Set(now()),
         updated_at: Set(now()),
         ..Default::default()
@@ -144,7 +144,7 @@ fn sales_create_input(product_id: i32, customer_id: Option<i32>) -> CreateSalesP
     CreateSalesPriceInput {
         product_id,
         customer_id,
-        customer_type: Some("retail".to_string()),
+        customer_type: Some("ret".to_string()),
         price: Decimal::new(10000, 2),
         currency: Some("CNY".to_string()),
         unit: "米".to_string(),

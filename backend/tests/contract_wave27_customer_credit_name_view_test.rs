@@ -106,7 +106,7 @@ async fn seed_customer(db: &DatabaseConnection, id: i32, code: &str, name: &str)
         format!(
             "INSERT INTO customers (id, customer_code, customer_name, customer_type, credit_limit, \
              owner_id, status, payment_terms) VALUES ($1, $2, $3, '{}', 0, 0, 'active', 30)",
-            bingxi_backend::constants::customer_type::RETAIL
+            bingxi_backend::constants::customer_type::RET
         ),
         vec![id.into(), code.to_string().into(), name.to_string().into()],
     ))

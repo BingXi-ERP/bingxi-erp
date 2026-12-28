@@ -142,7 +142,7 @@ async fn base_state() -> AppState {
              contact_phone,contact_email,address,credit_limit,payment_terms,status,
              customer_type,owner_id,created_by,created_at,updated_at) VALUES
              (1,'CUS-0001','甲客户','张三','13812348888','alice@example.com',
-              '河北省邢台市某某路 1 号',0,30,'active','retail',50,50,
+              '河北省邢台市某某路 1 号',0,30,'active','ret',50,50,
               '2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
     )
     .await;

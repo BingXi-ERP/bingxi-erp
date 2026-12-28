@@ -92,7 +92,7 @@ async fn seed_customer(db: &sea_orm::DatabaseConnection, id: i32, code: &str, na
         // 而 DDL 可空，省略该列的种下行按模型读出即 SeaORM 类型错；补真实白名单值（唯一词表模块）。
         format!(
             "INSERT INTO customers (id, customer_code, customer_name, customer_type) VALUES ($1, $2, $3, '{}')",
-            bingxi_backend::constants::customer_type::RETAIL
+            bingxi_backend::constants::customer_type::RET
         ),
         vec![id.into(), code.to_string().into(), name.to_string().into()],
     ))

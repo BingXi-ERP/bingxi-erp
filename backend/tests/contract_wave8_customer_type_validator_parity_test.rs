@@ -11,7 +11,7 @@
 //!    "非法值被拒"正例。校验置于任何触库之前 ⇒ `AppState::default()`（Disconnected
 //!    哨兵）即可测；若把入口改回"不校验"，这两笔会直接触库（哨兵 panic/透传落库），
 //!    本文件必红。
-//! ③ 导入写入值 ∈ ALLOWED：钉死 `import.rs` 客户导入写 `constants::customer_type::RETAIL`
+//! ③ 导入写入值 ∈ ALLOWED：钉死 `import.rs` 客户导入写 `constants::customer_type::RET`
 //!    （小写真实 token）；写回大写 `"RETAIL"` 字面量即红（源码扫描 + 集合成员双锁）。
 //! ④ 唯一模块与标准入口行为等价：同一输入表逐值比对"validator 通道结果"与
 //!    "模块 validate 结果"（现树函数产生，不手抄期望）——接受/拒绝一致、拒绝信封一致、
@@ -284,18 +284,18 @@ async fn convert_lead_illegal_customer_type_is_rejected_not_passthrough() {
 fn import_write_value_is_allowed_lowercase_token() {
     // 集合成员锁：导入缺省写值就是唯一词表的真实 token
     assert!(
-        customer_type::ALLOWED.contains(&customer_type::RETAIL),
+        customer_type::ALLOWED.contains(&customer_type::RET),
         "导入写入缺省值必须是 ALLOWED 成员（当前：{}）",
-        customer_type::RETAIL
+        customer_type::RET
     );
     assert_eq!(
-        customer_type::RETAIL,
-        "retail",
+        customer_type::RET,
+        "ret",
         "导入缺省 token 必须小写（读侧小写精确匹配）"
     );
     assert_ne!(
-        customer_type::RETAIL.to_uppercase().as_str(),
-        customer_type::RETAIL,
+        customer_type::RET.to_uppercase().as_str(),
+        customer_type::RET,
         "防御：RETAIL≠retail 的大小写差异是本缺陷的根因，两端不可混"
     );
 
@@ -304,8 +304,8 @@ fn import_write_value_is_allowed_lowercase_token() {
         .join("src/services/import_export_ops/import.rs");
     let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("读取 {path:?} 失败: {e}"));
     assert!(
-        src.contains(r#"customer_type: Set(crate::constants::customer_type::RETAIL.to_string())"#),
-        "import.rs 客户导入必须写 constants::customer_type::RETAIL（值只允许在唯一模块出现一次）"
+        src.contains(r#"customer_type: Set(crate::constants::customer_type::RET.to_string())"#),
+        "import.rs 客户导入必须写 constants::customer_type::RET（值只允许在唯一模块出现一次）"
     );
     assert!(
         !src.contains(r#"customer_type: Set("RETAIL".to_string())"#),
@@ -395,12 +395,12 @@ async fn module_none_default_equals_create_entry_default_and_is_other() {
         .expect("None 缺省分支不得报错（现行行为：创建入口缺省 other）");
     assert_eq!(
         default_value,
-        customer_type::OTHER,
-        "创建入口缺省必须等于 constants::customer_type::OTHER"
+        customer_type::OTH,
+        "创建入口缺省必须等于 constants::customer_type::OTH"
     );
     assert_eq!(
-        default_value, "other",
-        "缺省 token 字面值必须是小写 other（与 DB 列 DEFAULT 'other' 同源）"
+        default_value, "oth",
+        "缺省 token 字面值必须是小写 oth（与 DB 列 DEFAULT 'oth' 同源）"
     );
     assert!(
         customer_type::ALLOWED.contains(&default_value.as_str()),
@@ -408,7 +408,7 @@ async fn module_none_default_equals_create_entry_default_and_is_other() {
     );
     assert_ne!(
         default_value,
-        customer_type::RETAIL,
+        customer_type::RET,
         "缺省不得等于 retail：未知渠道不猜零售"
     );
     // validator 通道对 None 不触发 custom 函数（Option 跳过）：
@@ -470,15 +470,15 @@ fn lead_conversion_default_is_other_and_tier_tokens_never_enter_channel_column()
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/services/crm/lead.rs");
     let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("读取 {path:?} 失败: {e}"));
     assert!(
-        src.contains(r#".unwrap_or_else(|| crate::constants::customer_type::OTHER.to_string())"#),
-        "lead.rs 转化缺省必须是 constants::customer_type::OTHER（值只允许在唯一模块出现一次）"
+        src.contains(r#".unwrap_or_else(|| crate::constants::customer_type::OTH.to_string())"#),
+        "lead.rs 转化缺省必须是 constants::customer_type::OTH（值只允许在唯一模块出现一次）"
     );
     assert!(
         !src.contains("POTENTIAL"),
         "lead.rs 回潮大写脏值 \"POTENTIAL\"：渠道列写分层词 ⇒ 读侧小写精确匹配永不命中（混维撞名）"
     );
     assert!(
-        !src.contains(r#"customer_type::RETAIL.to_string())"#),
+        !src.contains(r#"customer_type::RET.to_string())"#),
         "lead.rs 转化缺省不得改成 RETAIL：未知渠道不猜零售"
     );
 

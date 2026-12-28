@@ -105,7 +105,7 @@ async fn seed_fk_prerequisites(db: &sea_orm::DatabaseConnection) {
         // 口径取账期 30 天、状态 'active' 供真实值。
         format!(
             "INSERT INTO customers (id, customer_code, customer_name, customer_type, status, payment_terms) VALUES ($1, $2, $3, '{}', 'active', 30)",
-            bingxi_backend::constants::customer_type::RETAIL
+            bingxi_backend::constants::customer_type::RET
         ),
         vec![
             10i32.into(),

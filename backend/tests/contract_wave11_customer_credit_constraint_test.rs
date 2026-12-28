@@ -88,7 +88,7 @@ async fn seed_customer(db: &DatabaseConnection) {
         ),
     )
     .await;
-    let channel = "retail";
+    let channel = "ret";
     assert!(
         ALLOWED.contains(&channel),
         "种子渠道值 '{channel}' 必须在权威词表 ALLOWED={ALLOWED:?} 内，否则会被 customers CHECK 拒在种子阶段"

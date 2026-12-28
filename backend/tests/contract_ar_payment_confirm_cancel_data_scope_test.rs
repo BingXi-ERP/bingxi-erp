@@ -165,7 +165,7 @@ async fn seed_customer(db: &sea_orm::DatabaseConnection) {
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
         r#"INSERT INTO customers (id, customer_code, customer_name, credit_limit, payment_terms, status, customer_type, owner_id, created_at, updated_at)
-           VALUES ($1, $2, $3, 0, 30, 'active', 'retail', $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"#,
+           VALUES ($1, $2, $3, 0, 30, 'active', 'ret', $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"#,
         vec![
             CUSTOMER_ID.into(),
             "AR-SCOPE-C01".to_string().into(),

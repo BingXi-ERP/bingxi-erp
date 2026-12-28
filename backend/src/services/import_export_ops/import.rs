@@ -163,10 +163,10 @@ impl ImportExportService {
             bank_name: Set(None),
             bank_account: Set(None),
             status: Set(master_data::ACTIVE.to_string()),
-            // 缺陷修（波0，非值域变更）：此前硬编码大写 "RETAIL"，而全部读侧对
-            // customers.customer_type 是小写精确匹配（services/customer_ops/crud.rs、
-            // query.rs）⇒ 导入客户的类型筛选永不命中。归一为唯一词表模块的真实 token。
-            customer_type: Set(crate::constants::customer_type::RETAIL.to_string()),
+            // 导入模板承载的是零售散客（业务口径明确，非缺省补值）；token 必须与
+            // 读侧小写精确匹配同源（services/customer_ops/query.rs），写大写或非词表
+            // 值会让导入客户的类型筛选恒 0 行。
+            customer_type: Set(crate::constants::customer_type::RET.to_string()),
             notes: Set(None),
             created_by: Set(Some(user_id)),
             // m_rls_dept_domain：department_id 由 trg_customers_dept 触发器自动维护
