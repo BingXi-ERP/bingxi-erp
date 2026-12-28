@@ -695,6 +695,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("quality-inspections", "read"),
                     ("logistics", "read"),
                     ("batches", "read"),
+                    ("dashboard", "read"),
+                    ("notifications", "read"),
+                    ("notifications", "delete"),
                 ],
             ),
             (
@@ -772,6 +775,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("logistics", "read"),
                     ("sales-analysis", "read"),
                     ("batches", "read"),
+                    ("dashboard", "read"),
+                    ("notifications", "read"),
+                    ("notifications", "delete"),
                 ],
             ),
             // 销售总监：大客户转单二级审批的终审腿（POST /crm/transfer-approvals/{id}/
@@ -912,6 +918,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("ap-statistics", "read"),
                     ("bpm-tasks", "read"),
                     ("batches", "read"),
+                    ("dashboard", "read"),
+                    ("notifications", "read"),
+                    ("notifications", "delete"),
                 ],
             ),
         ]
@@ -1022,6 +1031,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("suppliers", "read"),
                     ("logistics", "read"),
                     ("quality-inspections", "read"),
+                    ("dashboard", "read"),
+                    ("notifications", "read"),
+                    ("notifications", "delete"),
                 ],
             ),
         ]
@@ -1101,6 +1113,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("production-orders", "submit"),
                     ("quality-inspections", "read"),
                     ("batches", "read"),
+                    ("dashboard", "read"),
+                    ("notifications", "read"),
+                    ("notifications", "delete"),
                 ],
             ),
             (
@@ -1214,6 +1229,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("stock", "read"),
                     ("bpm-tasks", "read"),
                     ("batches", "read"),
+                    ("dashboard", "read"),
+                    ("notifications", "read"),
+                    ("notifications", "delete"),
                 ],
             ),
         ]
@@ -1320,6 +1338,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("purchase-orders", "read"),
                     ("stock", "read"),
                     ("batches", "read"),
+                    ("dashboard", "read"),
+                    ("notifications", "read"),
+                    ("notifications", "delete"),
                 ],
             ),
             (
@@ -1502,6 +1523,9 @@ WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director'
                     ("warehouses", "read"),
                     ("bpm-tasks", "read"),
                     ("batches", "read"),
+                    ("dashboard", "read"),
+                    ("notifications", "read"),
+                    ("notifications", "delete"),
                 ],
             ),
             (

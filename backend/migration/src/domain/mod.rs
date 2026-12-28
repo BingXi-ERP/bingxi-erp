@@ -187,6 +187,7 @@ pub mod audit_append_only_guard;
 pub mod piece_inventory_status_drop;
 // 库存批次只读补授域（存量库通道），链尾独立域
 pub mod readonly_batches_grant;
+pub mod dashboard_notifications_grant;
 pub mod sales_order_currency;
 // 库存匹米数列扩位域：把 length 列型对齐收回数量的计量口径，链尾独立域（建表与加列均早于本域）。
 pub mod piece_length_scale_widen;
