@@ -87,7 +87,7 @@ mod test_common;
 use bingxi_backend::constants::customer_tier::{
     ALLOWED as TIER_ALLOWED, GOLD, MAJOR, NORMAL, SILVER, VIP, is_major,
 };
-use bingxi_backend::constants::customer_type::{ALLOWED as CHANNEL_ALLOWED, OTHER};
+use bingxi_backend::constants::customer_type::{ALLOWED as CHANNEL_ALLOWED, OTH};
 use bingxi_backend::models::customer_transfer_approval::{STATUS_PENDING, STATUS_REJECTED};
 use bingxi_backend::models::status::crm_lead as lead_status;
 use bingxi_backend::services::crm::customer_transfer_approval_service::{
