@@ -289,7 +289,8 @@
           <el-table-column
             prop="status"
             :label="$t('customer.index.table.column.status')"
-            width="80"
+            width="120"
+            show-overflow-tooltip
           >
             <template #default="{ row }">
               <el-tag :type="getStatusTag(row.status)" size="small">
