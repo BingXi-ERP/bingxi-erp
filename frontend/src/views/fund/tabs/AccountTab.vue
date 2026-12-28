@@ -394,6 +394,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ref, reactive, computed } from 'vue';
@@ -575,7 +576,9 @@ const handleSubmitForm = async () => {
       fetchAccounts();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('fund.accountTab.messageOperationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('fund.accountTab.messageOperationFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -621,7 +624,9 @@ const handleOperationSubmit = async () => {
       fetchAccounts();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('fund.accountTab.messageOperationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('fund.accountTab.messageOperationFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -648,7 +653,9 @@ const handleDelete = async (row: FundAccount) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('fund.accountTab.messageDeleteFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('fund.accountTab.messageDeleteFailed'));
+      }
     }
   }
 };
