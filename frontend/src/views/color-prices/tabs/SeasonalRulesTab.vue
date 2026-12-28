@@ -223,6 +223,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -286,7 +287,9 @@ const loadRules = async () => {
     const res = await getSeasonalRuleList({});
     rules.value = res.data.items;
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(e instanceof Error ? e.message : String(e));
+    }
   } finally {
     loading.value = false;
   }
@@ -329,7 +332,9 @@ const handleEdit = async (row: SeasonalPriceRule) => {
       is_active: rule.is_active,
     });
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(e instanceof Error ? e.message : String(e));
+    }
   }
 };
 
@@ -377,7 +382,9 @@ const handleSave = async () => {
     dialogVisible.value = false;
     await loadRules();
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(e instanceof Error ? e.message : String(e));
+    }
   } finally {
     saving.value = false;
   }
@@ -400,7 +407,9 @@ const handleDelete = async (row: SeasonalPriceRule) => {
     await loadRules();
   } catch (e: unknown) {
     if (isDialogDismissal(e)) return;
-    ElMessage.error(e instanceof Error ? e.message : String(e));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(e instanceof Error ? e.message : String(e));
+    }
   }
 };
 

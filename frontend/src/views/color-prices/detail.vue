@@ -318,6 +318,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, onMounted, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -375,9 +376,11 @@ const loadData = async () => {
     tiers.value = tierRes.data.items;
   } catch (e: unknown) {
     //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      t('colorPrices.message.loadFailed', { msg: e instanceof Error ? e.message : String(e) })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorPrices.message.loadFailed', { msg: e instanceof Error ? e.message : String(e) })
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -460,9 +463,13 @@ const onSubmitTier = async () => {
       loadData();
     } catch (e: unknown) {
       //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        t('colorPrices.message.tierAddFailed', { msg: e instanceof Error ? e.message : String(e) })
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          t('colorPrices.message.tierAddFailed', {
+            msg: e instanceof Error ? e.message : String(e),
+          })
+        );
+      }
     } finally {
       tierSubmitting.value = false;
     }
@@ -482,9 +489,11 @@ const handleDeleteTier = async (row: PriceTier) => {
   } catch (e: unknown) {
     //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
     if (isDialogDismissal(e)) return;
-    ElMessage.error(
-      t('colorPrices.message.deleteFailed', { msg: e instanceof Error ? e.message : String(e) })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorPrices.message.deleteFailed', { msg: e instanceof Error ? e.message : String(e) })
+      );
+    }
   }
 };
 
@@ -557,9 +566,11 @@ const onSubmitEdit = async () => {
       editDialogVisible.value = false;
       loadData();
     } catch (e: unknown) {
-      ElMessage.error(
-        t('colorPrices.message.loadFailed', { msg: e instanceof Error ? e.message : String(e) })
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          t('colorPrices.message.loadFailed', { msg: e instanceof Error ? e.message : String(e) })
+        );
+      }
     } finally {
       editSaving.value = false;
     }
@@ -591,9 +602,11 @@ const onSubmitApprove = async () => {
     approveDialogVisible.value = false;
     loadData();
   } catch (e: unknown) {
-    ElMessage.error(
-      t('colorPrices.message.loadFailed', { msg: e instanceof Error ? e.message : String(e) })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorPrices.message.loadFailed', { msg: e instanceof Error ? e.message : String(e) })
+      );
+    }
   } finally {
     approveSaving.value = false;
   }
