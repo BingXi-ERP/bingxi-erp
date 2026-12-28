@@ -111,6 +111,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -184,7 +185,9 @@ const handleAdd = async () => {
     emit('updated');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('crmTagsPanel.message.addFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('crmTagsPanel.message.addFailed'));
+    }
   }
 };
 
@@ -195,7 +198,9 @@ const handleRemove = async (tagId: number) => {
     emit('updated');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('crmTagsPanel.message.removeFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('crmTagsPanel.message.removeFailed'));
+    }
   }
 };
 
@@ -228,7 +233,9 @@ const submitGlobalTag = async () => {
     fetchTags();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('crmTagsPanel.message.addFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('crmTagsPanel.message.addFailed'));
+    }
   } finally {
     globalTagSubmitting.value = false;
   }
@@ -245,7 +252,9 @@ const removeGlobalTag = async (tag: CustomerTag) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('crmTagsPanel.message.removeFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('crmTagsPanel.message.removeFailed'));
+      }
     }
   }
 };
