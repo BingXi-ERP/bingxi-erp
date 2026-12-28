@@ -356,18 +356,28 @@ const rules: FormRules = {
           cb(new Error(t('quotations.create.validateItemsInvalid')));
           return;
         }
-        const seenPrice = new Map<number, [number, number]>();
+        const seenPrice = new Map<number, [number, number, number]>();
+        let rowIdx = 0;
         for (const i of value) {
           const key = i.product_id as number;
           const price = seenPrice.get(key);
           if (!price) {
-            seenPrice.set(key, [i.unit_price as number, i.unit_price_with_tax as number]);
+            seenPrice.set(key, [rowIdx, i.unit_price as number, i.unit_price_with_tax as number]);
+            rowIdx++;
             continue;
           }
-          if (price[0] !== i.unit_price || price[1] !== i.unit_price_with_tax) {
-            cb(new Error(t('quotations.create.validateSameProductPrice')));
+          if (price[1] !== i.unit_price || price[2] !== i.unit_price_with_tax) {
+            cb(
+              new Error(
+                t('quotations.create.validateSameProductPriceRows', {
+                  first: price[0] + 1,
+                  current: rowIdx + 1,
+                })
+              )
+            );
             return;
           }
+          rowIdx++;
         }
         cb();
       },

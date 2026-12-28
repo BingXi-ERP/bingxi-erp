@@ -8557,8 +8557,8 @@ export default {
       validateItemsInvalid:
         'Each item must have a product, a unit derived from the product, and quantity > 0',
       validateItemsPriceRequired: 'Each item needs a unit price; re-quote after changing products',
-      validateSameProductPrice:
-        'The same product must have one unit price within a quotation; different products may be quoted separately',
+      validateSameProductPriceRows:
+        'The same product must have one unit price within a quotation: row {first} and row {current} have different unit prices',
       validateForm: 'Please check the form for errors',
       loadFailed: 'Failed to load quotation',
       draftUpdated: 'Draft updated',
