@@ -275,3 +275,6 @@ pub mod ar_invoice_currency;
 // 八角色权限矩阵存量库对齐（补差集键、收 production-orders 通配），链尾独立域
 pub mod role_permission_matrix;
 pub mod voucher_currency;
+// 供应商编码 9 位化（SUP+6位流水，存量重写+规则注册），链尾独立域：suppliers 所在
+// finance 域在复用库上已记账，并入会被整体跳过。
+pub mod supplier_code_nine_digit;
