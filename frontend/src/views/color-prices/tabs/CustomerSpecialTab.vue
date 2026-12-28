@@ -179,6 +179,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -255,7 +256,9 @@ const loadList = async () => {
     const res = await getCustomerSpecialPriceList();
     items.value = res.data.items;
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(e instanceof Error ? e.message : String(e));
+    }
   } finally {
     loading.value = false;
   }
@@ -303,7 +306,9 @@ const handleSave = async () => {
     dialogVisible.value = false;
     await loadList();
   } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(e instanceof Error ? e.message : String(e));
+    }
   } finally {
     saving.value = false;
   }

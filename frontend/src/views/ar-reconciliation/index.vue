@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
@@ -221,7 +222,9 @@ const openViewDialog = async (row: ArReconciliationEntity) => {
     detailData.value = detailRes.data?.details ?? [];
     viewDialogVisible.value = true;
   } catch (error) {
-    ElMessage.error(t('arReconciliationModule.index.fetchDetailFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('arReconciliationModule.index.fetchDetailFailed'));
+    }
   }
 };
 
@@ -254,7 +257,9 @@ const handleSubmit = async () => {
     dialogVisible.value = false;
     loadData();
   } catch (error) {
-    ElMessage.error(t('common.message.operationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('common.message.operationFailed'));
+    }
   }
 };
 
