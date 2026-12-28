@@ -171,7 +171,7 @@ impl BpmService {
             // 单人指派时 assignees 携带的姓名为 None，按处理人 ID 补查用户表取显示名，
             // 落 actual_handler_name，避免待办/审批列表回退成裸 ID（显示数字 1）。
             let actual_handler_name = match handler_name {
-                Some(name) => name,
+                Some(name) => Some(name),
                 None => {
                     let name = match handler_id {
                         Some(uid) => {
@@ -187,7 +187,7 @@ impl BpmService {
                         }
                         None => None,
                     };
-                    name.unwrap_or_default()
+                    name
                 }
             };
             let task_model = bpm_task::ActiveModel {
