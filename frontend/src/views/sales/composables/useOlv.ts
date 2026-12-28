@@ -123,17 +123,6 @@ export function useOlv() {
     dateRange: [] as Date[] | null,
   });
 
-  // 消费全局搜索跳转带入的 order_no 查询参数，列表据此过滤（与生产列表 usePrd 同一范式）
-  const route = useRoute();
-  const routeOrderNo = Array.isArray(route.query.order_no)
-    ? route.query.order_no[0]
-    : route.query.order_no;
-  if (typeof routeOrderNo === 'string' && routeOrderNo.trim()) {
-    filterForm.order_no = routeOrderNo;
-    setQueryParam('order_no', routeOrderNo);
-    page.value = 1;
-  }
-
   // 列表数据（由 useTableApi 接管分页/loading/重试）
   const tableApi = useTableApi<SalesOrder>('/sales/orders');
   const {
@@ -146,6 +135,17 @@ export function useOlv() {
     reset: resetTable,
     setQueryParam,
   } = tableApi;
+
+  // 消费全局搜索跳转带入的 order_no 查询参数，列表据此过滤（与生产列表 usePrd 同一范式）
+  const route = useRoute();
+  const routeOrderNo = Array.isArray(route.query.order_no)
+    ? route.query.order_no[0]
+    : route.query.order_no;
+  if (typeof routeOrderNo === 'string' && routeOrderNo.trim()) {
+    filterForm.order_no = routeOrderNo;
+    setQueryParam('order_no', routeOrderNo);
+    page.value = 1;
+  }
 
   // 辅助数据（不走 useTableApi，保留原 request.get 写法）
   const customers = ref<Customer[]>([]);
