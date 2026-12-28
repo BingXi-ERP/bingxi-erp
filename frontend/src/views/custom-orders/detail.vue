@@ -256,6 +256,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
 import { ref, reactive, computed, onMounted, watch } from 'vue';
@@ -331,7 +332,9 @@ async function loadData() {
     order.value = (res.data || res) as unknown as CustomOrderDetail;
   } catch (e) {
     logAuxLoadFailure(t('customOrders.detail.messageLoadFailed'), e);
+    if (!isGlobalErrorShown(e)) {
     ElMessage.error(t('customOrders.detail.messageLoadFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -355,7 +358,9 @@ async function handleAdvance() {
   } catch (e: unknown) {
     if (!isDialogDismissal(e)) {
       const msg = e instanceof Error ? e.message : String(e);
+      if (!isGlobalErrorShown(e)) {
       ElMessage.error(msg || t('customOrders.detail.messageAdvanceFailed'));
+      }
     }
   }
 }
@@ -377,7 +382,9 @@ async function handleCancel() {
   } catch (e: unknown) {
     if (!isDialogDismissal(e)) {
       const msg = e instanceof Error ? e.message : String(e);
+      if (!isGlobalErrorShown(e)) {
       ElMessage.error(msg || t('customOrders.detail.messageCancelFailed'));
+      }
     }
   }
 }
@@ -436,7 +443,9 @@ const handleCreateNode = async () => {
     nodeDialogVisible.value = false;
     await loadData();
   } catch (e) {
+    if (!isGlobalErrorShown(e)) {
     ElMessage.error((e as Error).message || t('customOrders.detail.nodeFailed'));
+    }
   } finally {
     nodeSaving.value = false;
   }
@@ -461,7 +470,9 @@ const handleUpdateNode = async () => {
     nodeUpdateVisible.value = false;
     await loadData();
   } catch (e) {
+    if (!isGlobalErrorShown(e)) {
     ElMessage.error((e as Error).message || t('customOrders.detail.nodeFailed'));
+    }
   } finally {
     nodeSaving.value = false;
   }
@@ -488,7 +499,9 @@ const handleCreateNodeLog = async () => {
     nodeLogVisible.value = false;
     await loadData();
   } catch (e) {
+    if (!isGlobalErrorShown(e)) {
     ElMessage.error((e as Error).message || t('customOrders.detail.nodeFailed'));
+    }
   } finally {
     nodeSaving.value = false;
   }
