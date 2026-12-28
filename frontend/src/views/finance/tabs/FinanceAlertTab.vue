@@ -374,6 +374,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
@@ -442,7 +443,9 @@ const fetchAlerts = async () => {
     alerts.value = res.data.items;
   } catch (e) {
     logger.error(t('finance.alertTab.fetchListFailed'), e);
-    ElMessage.error(t('finance.alertTab.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('finance.alertTab.fetchListFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -483,7 +486,9 @@ const handleScan = async () => {
     await fetchAlerts();
   } catch (e) {
     logger.error(t('finance.alertTab.scanFailed'), e);
-    ElMessage.error(t('finance.alertTab.scanFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('finance.alertTab.scanFailed'));
+    }
   } finally {
     scanning.value = false;
   }
@@ -500,7 +505,9 @@ const handleAcknowledge = async (row: FinanceAlert) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       logger.error(t('finance.alertTab.acknowledgeFailed'), e);
-      ElMessage.error(t('finance.alertTab.acknowledgeFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(t('finance.alertTab.acknowledgeFailed'));
+      }
     }
   }
 };
@@ -515,7 +522,9 @@ const openDetail = async (row: FinanceAlert) => {
     detail.value = res.data;
   } catch (e) {
     logger.error(t('finance.alertTab.fetchDetailFailed'), e);
-    ElMessage.error(t('finance.alertTab.fetchDetailFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('finance.alertTab.fetchDetailFailed'));
+    }
     detailVisible.value = false;
   } finally {
     detailLoading.value = false;
@@ -544,7 +553,9 @@ const handleResolve = async () => {
     await fetchAlerts();
   } catch (e) {
     logger.error(t('finance.alertTab.resolveFailed'), e);
-    ElMessage.error(t('finance.alertTab.resolveFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('finance.alertTab.resolveFailed'));
+    }
   } finally {
     resolving.value = false;
   }
