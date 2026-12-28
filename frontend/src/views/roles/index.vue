@@ -158,6 +158,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
 import { formatDateTime } from '@/utils';
@@ -199,9 +200,11 @@ const fetchRoles = async () => {
     roles.value = res.data.roles;
   } catch (e: unknown) {
     // catch 参数按 unknown 处理并经类型守卫取消息，避免 any 掩盖异常形状
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('system.role.message.fetchFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('system.role.message.fetchFailed')
+      );
+    }
   } finally {
     roleLoading.value = false;
   }
@@ -267,9 +270,11 @@ const submitRole = async () => {
     fetchRoles();
   } catch (e: unknown) {
     // catch 参数按 unknown 处理并经类型守卫取消息，避免 any 掩盖异常形状
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('system.role.message.operationFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('system.role.message.operationFailed')
+      );
+    }
   } finally {
     roleSubmitLoading.value = false;
   }
@@ -288,9 +293,11 @@ const deleteRole = async (row: Role) => {
   } catch (e: unknown) {
     // catch 参数按 unknown 处理并经类型守卫取消息，避免 any 掩盖异常形状
     if (!isDialogDismissal(e))
-      ElMessage.error(
-        (e instanceof Error ? e.message : String(e)) || t('system.role.message.deleteFailed')
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) || t('system.role.message.deleteFailed')
+        );
+      }
   }
 };
 
@@ -625,11 +632,13 @@ const submitPermissions = async () => {
   } catch (e: unknown) {
     logger.error(`[角色授权] 整批替换授予失败，role_id=${currentRoleId.value}`, e);
     const detail = backendMessageOf(e);
-    ElMessage.error(
-      detail
-        ? `${t('system.role.message.permissionSaveFailed')}: ${detail}`
-        : t('system.role.message.permissionSaveFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        detail
+          ? `${t('system.role.message.permissionSaveFailed')}: ${detail}`
+          : t('system.role.message.permissionSaveFailed')
+      );
+    }
   } finally {
     permissionSubmitLoading.value = false;
   }
