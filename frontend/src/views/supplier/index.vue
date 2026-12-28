@@ -237,10 +237,12 @@ const handleDelete = async (row: Supplier) => {
     fetchData();
   } catch (error: unknown) {
     if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('supplier.index.message.deleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('supplier.index.message.deleteFailed')
+        );
+      }
     }
   }
 };
@@ -279,10 +281,12 @@ const handleSubmit = async () => {
     dialogVisible.value = false;
     fetchData();
   } catch (error: unknown) {
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('supplier.index.message.operationFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('supplier.index.message.operationFailed')
+      );
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -317,7 +321,9 @@ const handleScanQualification = async () => {
     ElMessage.success(t('supplier.index.message.qualificationScanSuccess', { count }));
   } catch (error) {
     logger.error('[Supplier] 资质预警扫描失败', error);
-    ElMessage.error(t('supplier.index.message.qualificationScanFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('supplier.index.message.qualificationScanFailed'));
+    }
   } finally {
     qualificationScanning.value = false;
   }
