@@ -258,6 +258,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 function formatDateOnlyCell(_row: unknown, _column: unknown, cellValue: unknown): string {
   return cellValue ? formatDateOnly(String(cellValue)) : '';
 }
@@ -327,7 +328,9 @@ const fetchReconciliations = async () => {
     reconciliations.value = payload.items;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.reconciliation.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.reconciliation.fetchListFailed'));
+    }
   } finally {
     reconciliationLoading.value = false;
   }
@@ -367,7 +370,9 @@ const submitReconciliation = async () => {
     fetchReconciliations();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('apModule.reconciliation.generateFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('apModule.reconciliation.generateFailed'));
+    }
   }
 };
 
@@ -384,7 +389,9 @@ const confirmReconciliation = async (row: APReconciliation) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
@@ -405,7 +412,9 @@ const disputeReconciliation = async (row: APReconciliation) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as { message?: string };
-      ElMessage.error(err.message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('common.failed'));
+      }
     }
   }
 };
@@ -436,7 +445,9 @@ const handleAutoReconcile = async () => {
     fetchReconciliations();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     autoReconciling.value = false;
   }
@@ -460,7 +471,9 @@ const showSummary = async () => {
     };
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
     return;
   }
   summaryVisible.value = true;
