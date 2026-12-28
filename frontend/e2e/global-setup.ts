@@ -1733,7 +1733,7 @@ async function ensureGlobalBusinessSeedBody(
       // 无任何产品，创建一个新的带克重的
       const ts = Date.now().toString().slice(-6);
       const createResp = await seedPost(`${API_PREFIX}/products`, {
-        code: `E2E-GP${ts}`,
+        code: `E2EGP${ts}`,
         name: `E2E全局产品${ts}`,
         unit: '米',
         category_id: fabricCategoryId,

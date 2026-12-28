@@ -4618,6 +4618,8 @@ export default {
       buttonCancel: '取消',
       buttonSave: '保存',
       validateProductCodeRequired: '请输入产品编码',
+      validateProductCodeFormat:
+        '产品编码仅允许英文字母与数字（组合、纯字母或纯数字），不允许中文、特殊符号或空格',
       validateProductCodeMax: '长度不能超过50个字符',
       validateProductNameRequired: '请输入产品名称',
       validateProductNameMax: '长度不能超过200个字符',

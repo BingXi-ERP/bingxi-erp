@@ -42,7 +42,7 @@ fn condition_sql(condition: &sea_orm::sea_query::Condition) -> String {
 #[test]
 fn test_create_product_request_accepts_barcode() {
     let req: CreateProductRequest = serde_json::from_str(&format!(
-        r#"{{"name":"纯棉坯布","code":"FAB-0001","unit":"米","barcode":"{SAMPLE_BARCODE}"}}"#
+        r#"{{"name":"纯棉坯布","code":"FAB0001","unit":"米","barcode":"{SAMPLE_BARCODE}"}}"#
     ))
     .expect("创建产品请求应能反序列化 barcode");
     assert_eq!(req.barcode.as_deref(), Some(SAMPLE_BARCODE));
@@ -129,7 +129,7 @@ fn test_product_color_extra_cost_rejects_out_of_range_values() {
 fn test_barcode_length_limited_to_column_width() {
     let too_long = "9".repeat(101);
     let req: CreateProductRequest = serde_json::from_str(&format!(
-        r#"{{"name":"纯棉坯布","code":"FAB-0002","barcode":"{too_long}"}}"#
+        r#"{{"name":"纯棉坯布","code":"FAB0002","barcode":"{too_long}"}}"#
     ))
     .expect("创建产品请求反序列化失败");
     let err = req.validate().expect_err("101 字符条码应被长度校验拒绝");
@@ -145,7 +145,7 @@ fn test_product_model_returns_barcode() {
     let model: product::Model = serde_json::from_value(serde_json::json!({
         "id": 1,
         "name": "纯棉坯布",
-        "code": "FAB-0003",
+        "code": "FAB0003",
         "barcode": SAMPLE_BARCODE,
         "unit": "米",
         "status": master_data::ACTIVE,
