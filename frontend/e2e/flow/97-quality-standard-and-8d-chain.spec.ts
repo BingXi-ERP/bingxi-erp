@@ -193,7 +193,7 @@ test.describe.serial('97 8D 全阶段推进链', () => {
 
     const product = await apiCallRaw<Row>(page, 'POST', '/products', {
       name: `97布${tag}`,
-      code: `97P${tag}`,
+      code: `97P${tag.replace(/-/g, '')}`,
       category_id: categoryId,
       unit: 'm',
       // 质量标准/8D 链宿主产品不做米↔公斤换算，取非面料类型免带面料三键
