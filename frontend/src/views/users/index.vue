@@ -189,6 +189,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { formatDateTime } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive } from 'vue';
@@ -231,10 +232,14 @@ const {
   defaultPageSize: 10,
   // /users 响应 data 形如 { users: [...], total }（非 items/list 包装），必须显式指定 listKey
   listKey: 'users',
-  onError: (err: unknown) =>
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) || t('system.user.message.loadListFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('system.user.message.loadListFailed')
+      );
+    }
+  },
 });
 
 // 筛选条件同步进 useTableApi.queryParams 后刷新
@@ -421,9 +426,11 @@ const submitUser = async () => {
     fetchUsers();
   } catch (e: unknown) {
     // catch 参数按 unknown 处理并经类型守卫取消息，避免 any 掩盖异常形状
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('system.user.message.operationFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('system.user.message.operationFailed')
+      );
+    }
   } finally {
     userSubmitLoading.value = false;
   }
@@ -441,7 +448,7 @@ const deleteUser = async (row: User) => {
     fetchUsers();
   } catch (e: unknown) {
     // catch 参数按 unknown 处理并经类型守卫取消息，避免 any 掩盖异常形状
-    if (!isDialogDismissal(e))
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e))
       ElMessage.error(
         (e instanceof Error ? e.message : String(e)) || t('system.user.message.deleteFailed')
       );
