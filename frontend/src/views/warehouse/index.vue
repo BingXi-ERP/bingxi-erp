@@ -600,10 +600,12 @@ const handleDelete = async (row: Warehouse) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('warehouse.index.messageDeleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('warehouse.index.messageDeleteFailed')
+        );
+      }
     }
   }
 };
@@ -652,10 +654,12 @@ const handleSubmit = async () => {
       fetchData();
     } catch (error: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('warehouse.index.messageOperationFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('warehouse.index.messageOperationFailed')
+        );
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -829,7 +833,9 @@ const handleSaveLocation = async () => {
     locFormVisible.value = false;
     await fetchLocations();
   } catch (e) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(e instanceof Error ? e.message : String(e));
+    }
   } finally {
     locSaving.value = false;
   }
@@ -847,10 +853,12 @@ const handleDeleteLocation = async (row: WarehouseLocation) => {
     await fetchLocations();
   } catch (error: unknown) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('warehouse.index.messageDeleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('warehouse.index.messageDeleteFailed')
+        );
+      }
     }
   }
 };

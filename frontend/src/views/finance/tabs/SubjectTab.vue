@@ -289,6 +289,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -436,7 +437,9 @@ const fetchSubjects = async () => {
     subjects.value = buildSubjectTree(res.data);
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('finance.subjectTab.messageFetchFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('finance.subjectTab.messageFetchFailed'));
+    }
   } finally {
     subjectLoading.value = false;
   }
@@ -501,7 +504,9 @@ const submitSubject = async () => {
     fetchSubjects();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('finance.subjectTab.messageOperationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('finance.subjectTab.messageOperationFailed'));
+    }
   } finally {
     subjectSubmitLoading.value = false;
   }
@@ -520,7 +525,9 @@ const deleteSubject = async (row: AccountSubject) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('finance.subjectTab.messageDeleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('finance.subjectTab.messageDeleteFailed'));
+      }
     }
   }
 };

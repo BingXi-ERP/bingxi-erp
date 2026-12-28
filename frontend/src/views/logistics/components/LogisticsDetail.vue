@@ -157,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { formatDateOnly, formatDateTime } from '@/utils';
 import { computed, reactive, ref, watch } from 'vue';
 import { msg } from '@/utils/message';
@@ -232,7 +233,9 @@ const fetchEvents = async () => {
       ? d
       : ((d as { items?: Array<Record<string, unknown>> })?.items ?? []);
   } catch (e) {
-    ElMessage.error((e as Error).message || '获取轨迹失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '获取轨迹失败');
+    }
   } finally {
     eventsLoading.value = false;
   }
@@ -273,7 +276,9 @@ const handleSaveEvent = async () => {
     eventDialogVisible.value = false;
     await fetchEvents();
   } catch (e) {
-    ElMessage.error((e as Error).message || '登记失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '登记失败');
+    }
   } finally {
     eventSaving.value = false;
   }
@@ -292,7 +297,9 @@ const handleLinkPo = async () => {
     msg.success('legacyNotice51');
     linkPoVisible.value = false;
   } catch (e) {
-    ElMessage.error((e as Error).message || '关联失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '关联失败');
+    }
   } finally {
     linkSaving.value = false;
   }
