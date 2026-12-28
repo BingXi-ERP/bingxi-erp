@@ -19,14 +19,15 @@ use sea_orm::{
 
 use crate::models::department;
 use crate::models::dto::bpm_dto::{StartProcessRequest, StartProcessResponse};
+use crate::models::user;
 
 use crate::models::status::bpm_instance as instance_status;
 use crate::models::status::bpm_task as task_status;
 use crate::models::{bpm_process_definition, bpm_process_instance, bpm_task};
 use crate::services::bpm_ops::sign_mode::{self, node_assignee_ids, node_sign_mode};
-use crate::services::bpm_ops::{ApplicantDept, applicant_department};
-use crate::services::bpm_service::BpmService;
+use crate::services::bpm_ops::{applicant_department, ApplicantDept};
 use crate::services::bpm_service::evaluate_bpm_condition;
+use crate::services::bpm_service::BpmService;
 use crate::services::bpm_service_dto::{
     ApprovalChainNode, BpmBusinessRelation, ProcessInstanceDetail,
 };
@@ -164,9 +165,31 @@ impl BpmService {
                     })
                     .collect()
             };
-        for (handler_id, _handler_name, variables) in assignees {
+        for (handler_id, handler_name, variables) in assignees {
             let (variables, due_date) =
                 super::timeout::apply_timeout_snapshot(variables, timeout_policy.as_ref(), now)?;
+            // 单人指派时 assignees 携带的姓名为 None，按处理人 ID 补查用户表取显示名，
+            // 落 actual_handler_name，避免待办/审批列表回退成裸 ID（显示数字 1）。
+            let actual_handler_name = match handler_name {
+                Some(name) => name,
+                None => {
+                    let name = match handler_id {
+                        Some(uid) => {
+                            let row = user::Entity::find_by_id(uid).one(txn).await?;
+                            row.and_then(|u| {
+                                u.real_name
+                                    .as_deref()
+                                    .map(str::trim)
+                                    .filter(|s| !s.is_empty())
+                                    .map(str::to_string)
+                                    .or_else(|| Some(u.username.clone()))
+                            })
+                        }
+                        None => None,
+                    };
+                    name.unwrap_or_default()
+                }
+            };
             let task_model = bpm_task::ActiveModel {
                 instance_id: Set(instance.id),
                 process_definition_id: Set(definition.id),
@@ -189,6 +212,7 @@ impl BpmService {
                 node_type: Set("user_task".to_string()),
                 task_type: Set(Some("user_task".to_string())),
                 actual_handler_id: Set(handler_id),
+                actual_handler_name: Set(actual_handler_name),
                 assignee_ids: Set(if multi_ids.is_empty() {
                     None
                 } else {
