@@ -268,6 +268,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -491,8 +492,10 @@ const loadList = async () => {
       period_month: queryMonth.value || undefined,
     });
     declarationList.value = unwrapList(res.data);
-  } catch {
-    msg.error('legacyNotice34');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice34');
+    }
   } finally {
     loading.value = false;
   }
@@ -556,8 +559,10 @@ const submitCreate = async () => {
       msg.success('legacyNotice132');
       createVisible.value = false;
       await loadList();
-    } catch {
-      msg.error('legacyNotice131');
+    } catch (error: unknown) {
+      if (!isGlobalErrorShown(error)) {
+        msg.error('legacyNotice131');
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -591,8 +596,10 @@ const submitDeclaration = async () => {
       });
       msg.success('legacyNotice72');
       declarationVisible.value = false;
-    } catch {
-      msg.error('legacyNotice71');
+    } catch (error: unknown) {
+      if (!isGlobalErrorShown(error)) {
+        msg.error('legacyNotice71');
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -617,8 +624,10 @@ const submitCalc = async () => {
       carryforward_from_prev: calcForm.carryforward_from_prev ?? 0,
     });
     calcResult.value = res.data;
-  } catch {
-    msg.error('legacyNotice9');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice9');
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -630,8 +639,10 @@ const submitVerify = async () => {
   try {
     const res = await verifyDocumentsCompleteness(verifyOrderId.value);
     verifyResult.value = Boolean(res.data?.documents_complete);
-  } catch {
-    msg.error('legacyNotice40');
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      msg.error('legacyNotice40');
+    }
   } finally {
     submitLoading.value = false;
   }

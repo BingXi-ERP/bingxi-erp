@@ -281,6 +281,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import NumericInput from '@/components/NumericInput.vue';
 import { computed, ref, reactive, onMounted, provide } from 'vue';
@@ -465,9 +466,11 @@ const submitStandard = async () => {
       fetchStandards();
     } catch (e: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
+        );
+      }
     } finally {
       standardSubmitLoading.value = false;
     }
@@ -504,9 +507,11 @@ const confirmApprove = async () => {
       fetchStandards();
     } catch (e: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
+        );
+      }
     } finally {
       approveSubmitLoading.value = false;
     }
@@ -537,9 +542,11 @@ const rejectStandard = async () => {
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(e))
-      ElMessage.error(
-        (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
-      );
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(
+          (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
+        );
+      }
   }
 };
 
@@ -557,9 +564,12 @@ const viewVersionHistory = async (row: QualityStandard) => {
     versionHistoryVisible.value = true;
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quality.message.fetchVersionHistoryFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) ||
+          t('quality.message.fetchVersionHistoryFailed')
+      );
+    }
   } finally {
     versionHistoryLoading.value = false;
   }
@@ -706,9 +716,11 @@ const submitRecord = async () => {
     fetchRecords();
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('quality.message.operationFailed')
+      );
+    }
   } finally {
     recordSubmitLoading.value = false;
   }
