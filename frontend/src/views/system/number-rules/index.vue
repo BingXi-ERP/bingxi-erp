@@ -405,6 +405,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -685,7 +686,9 @@ async function refreshAfterConflict(): Promise<void> {
     msg.info('refreshSuccess');
   } catch (error) {
     logger.error('刷新编码规则版本失败', error);
-    msg.error('operationFailed');
+    if (!isGlobalErrorShown(error)) {
+      msg.error('operationFailed');
+    }
   } finally {
     conflictRefreshing.value = false;
   }
@@ -705,7 +708,9 @@ async function confirmRollback(revision: NumberRuleRevision): Promise<void> {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       logger.error('编码规则回滚确认失败', error);
-      msg.error('operationFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('operationFailed');
+      }
     }
     return;
   }
@@ -754,7 +759,9 @@ async function submitRollback(): Promise<void> {
       } catch (versionError) {
         logger.error('回滚冲突后核对编码规则版本失败', versionError);
         rollbackFailed.value = true;
-        msg.error('operationFailed');
+        if (!isGlobalErrorShown(versionError)) {
+          msg.error('operationFailed');
+        }
         return;
       }
       if (versionChanged) {
@@ -781,7 +788,9 @@ async function refreshRollbackAfterConflict(): Promise<void> {
     msg.info('refreshSuccess');
   } catch (error) {
     logger.error('刷新编码规则回滚版本失败', error);
-    msg.error('operationFailed');
+    if (!isGlobalErrorShown(error)) {
+      msg.error('operationFailed');
+    }
   } finally {
     conflictRefreshing.value = false;
   }
