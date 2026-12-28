@@ -634,7 +634,7 @@ impl BudgetManagementService {
         &self,
         plan_id: i32,
         user_id: i32,
-        _approval_comment: Option<String>,
+        approval_comment: Option<String>,
     ) -> Result<(), AppError> {
         info!("用户 {} 正在审批预算方案：{}", user_id, plan_id);
 
@@ -661,11 +661,44 @@ impl BudgetManagementService {
             ));
         }
 
+        let total_amount = plan.total_amount;
         let mut plan_active: budget_plan::ActiveModel = plan.into();
         plan_active.status = Set(Some(budget::APPROVED.to_string()));
         plan_active.approved_by = Set(Some(user_id));
         plan_active.approved_at = Set(Some(chrono::Utc::now()));
+        if let Some(comment) = approval_comment
+            .as_deref()
+            .map(str::trim)
+            .filter(|c| !c.is_empty())
+        {
+            plan_active.remark = Set(Some(comment.to_string()));
+        }
         plan_active.save(&txn).await?;
+
+        // 审批通过即下达全额额度（同事务、幂等）：预算余额 = 下达 - 使用，
+        // 否则采购等后续单据读到的可用余额恒为 0。
+        let existing_issue = budget_execution::Entity::find()
+            .filter(budget_execution::Column::PlanId.eq(plan_id))
+            .filter(budget_execution::Column::ExecutionType.eq("下达"))
+            .one(&txn)
+            .await?;
+        if existing_issue.is_none() {
+            let issue = budget_execution::ActiveModel {
+                id: sea_orm::NotSet,
+                plan_id: Set(plan_id),
+                item_id: Set(None),
+                execution_type: Set("下达".to_string()),
+                amount: Set(total_amount),
+                expense_type: Set(None),
+                expense_date: Set(chrono::Utc::now().date_naive()),
+                related_document_type: Set(None),
+                related_document_id: Set(None),
+                remark: Set(Some("方案审批通过自动下达全额额度".to_string())),
+                created_by: Set(Some(user_id)),
+                created_at: Set(chrono::Utc::now()),
+            };
+            issue.insert(&txn).await?;
+        }
         txn.commit().await?;
 
         info!("预算方案审批通过：{}", plan_id);
