@@ -191,10 +191,10 @@ const CASES: &[TierCase] = &[
         customer_id: Some(992_016),
         tier: None,
         credit_scaled: 0,
-        channel: OTHER,
+        channel: OTH,
         expect_large: false,
         why: "tier=NULL（未定档）：无既有评级依据不许猜档，NULL 既不是 NORMAL 也不是\
-              任何高档，必须判非大客户；缺省渠道 other 同样不参与判定",
+              任何高档，必须判非大客户；缺省渠道 oth 同样不参与判定",
     },
     TierCase {
         lead_id: 992_027,
