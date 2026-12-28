@@ -293,6 +293,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { formatDateOnly } from '@/utils';
 import { statusLabelKey } from '@/utils/status-display';
 // 报价单列表页脚本
@@ -494,7 +495,9 @@ const showTerms = async (row: QuotationResponseDto) => {
     termsRows.value = (res.data as unknown as Array<Record<string, unknown>>) || [];
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     termsLoading.value = false;
   }
@@ -533,7 +536,9 @@ const addTerm = async () => {
     termsRows.value = (res.data as unknown as Array<Record<string, unknown>>) || [];
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     termsSaving.value = false;
   }
@@ -552,7 +557,9 @@ const removeTerm = async (row: Record<string, unknown>) => {
     termsRows.value = remain as unknown as Array<Record<string, unknown>>;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     termsSaving.value = false;
   }
@@ -573,7 +580,9 @@ const showExpiring = async (expired: boolean) => {
     expiringRows.value = d as QuotationResponseDto[];
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   }
 };
 </script>

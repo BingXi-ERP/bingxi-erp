@@ -315,6 +315,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { formatDateOnly, formatDateTime } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
@@ -439,7 +440,9 @@ const handleSubmit = async (row: InventoryCountEntity) => {
     fetchCounts();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      }
     }
   } finally {
     endRowAction();
@@ -459,7 +462,9 @@ const handleApprove = async (row: InventoryCountEntity) => {
     fetchCounts();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      }
     }
   } finally {
     endRowAction();
@@ -479,7 +484,9 @@ const handleReject = async (row: InventoryCountEntity) => {
     fetchCounts();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      }
     }
   } finally {
     endRowAction();
@@ -499,7 +506,9 @@ const handleDelete = async (row: InventoryCountEntity) => {
     fetchCounts();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error).message || t('inventoryCount.listTab.messageFailure'));
+      }
     }
   } finally {
     endRowAction();
