@@ -110,7 +110,7 @@ test('两个真实进程按获取顺序进入临界区，不会并发持有', as
       if (!w || w.child.exitCode === null) w.child.kill();
     }
     await Promise.allSettled([a.done, b?.done ?? Promise.resolve()]);
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -133,7 +133,7 @@ test('同一异步调用链可重入，不会自锁', async () => {
     );
     assert.deepEqual(events, ['outer:start', 'inner', 'outer:end']);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -157,7 +157,7 @@ test('回调抛错时释放锁，后续调用可立即获取', async () => {
     });
     assert.equal(value, 'next');
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -178,6 +178,6 @@ test('持有者进程已退出时自动回收陈旧锁', async () => {
     assert.equal(value, 'recovered');
     assert.equal(existsSync(lockPath), false);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
