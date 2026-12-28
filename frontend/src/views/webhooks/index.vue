@@ -114,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, reactive, ref, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -238,8 +239,10 @@ const saveWebhook = async () => {
     webhookDialogVisible.value = false;
     fetchWebhooks();
   } catch (e) {
-    const err = e as { message?: string };
-    ElMessage.error(err.message || t('system.webhook.message.saveFailed'));
+    if (!isGlobalErrorShown(e)) {
+      const err = e as { message?: string };
+      ElMessage.error(err.message || t('system.webhook.message.saveFailed'));
+    }
   } finally {
     submitLoading.value = false;
   }
@@ -257,8 +260,10 @@ const deleteWebhook = async (row: WebhookRow) => {
     fetchWebhooks();
   } catch (e) {
     if (!isDialogDismissal(e)) {
-      const err = e as { message?: string };
-      ElMessage.error(err.message || t('system.webhook.message.deleteFailed'));
+      if (!isGlobalErrorShown(e)) {
+        const err = e as { message?: string };
+        ElMessage.error(err.message || t('system.webhook.message.deleteFailed'));
+      }
     }
   }
 };
@@ -268,8 +273,10 @@ const testWebhook = async (row: WebhookRow) => {
     await request.post(`/webhooks/integrations/test-integration/${row.id}`);
     ElMessage.success(t('system.webhook.message.testSent'));
   } catch (e) {
-    const err = e as { message?: string };
-    ElMessage.error(err.message || t('system.webhook.message.testFailed'));
+    if (!isGlobalErrorShown(e)) {
+      const err = e as { message?: string };
+      ElMessage.error(err.message || t('system.webhook.message.testFailed'));
+    }
   }
 };
 
