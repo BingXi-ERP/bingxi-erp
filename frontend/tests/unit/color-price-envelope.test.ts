@@ -16,7 +16,8 @@ vi.mock('@/composables/useBreakpoint', () => ({
   useBreakpoint: () => ({ width: { value: 1200 } }),
 }));
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
   useRoute: () => ({ params: { id: '1' } }),
 }));
 

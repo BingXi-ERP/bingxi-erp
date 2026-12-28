@@ -192,6 +192,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -285,7 +286,9 @@ const fetchCurrencies = async () => {
     currencyList.value = res.data;
   } catch (e) {
     const err = e as Error;
-    ElMessage.error(err.message || t('currency.message.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('currency.message.fetchListFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -314,7 +317,9 @@ const handleSubmit = async () => {
       fetchCurrencies();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('currency.message.createFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('currency.message.createFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -342,7 +347,9 @@ const handleRateSubmit = async () => {
       rateDialogVisible.value = false;
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('currency.message.rateCreateFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('currency.message.rateCreateFailed'));
+      }
     } finally {
       rateSubmitLoading.value = false;
     }
@@ -367,7 +374,9 @@ const setBase = async (row: Currency) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('currency.message.setBaseFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('currency.message.setBaseFailed'));
+      }
     }
   }
 };
@@ -389,7 +398,9 @@ const handleDelete = async (row: Currency) => {
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
-      ElMessage.error(err.message || t('currency.message.deleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('currency.message.deleteFailed'));
+      }
     }
   }
 };
