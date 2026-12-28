@@ -192,6 +192,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { numberInputRules } from '@/utils/number-input';
@@ -292,7 +293,9 @@ const fetchPeriods = async () => {
     periodList.value = d;
   } catch (e) {
     const err = e as Error;
-    ElMessage.error(err.message || t('accountingPeriod.message.fetchListFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('accountingPeriod.message.fetchListFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -362,7 +365,9 @@ const handleSubmit = async () => {
       fetchPeriods();
     } catch (e) {
       const err = e as Error;
-      ElMessage.error(err.message || t('accountingPeriod.message.operationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('accountingPeriod.message.operationFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -387,7 +392,9 @@ const closePeriod = async (row: AccountingPeriodDetail) => {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
       logger.error('月末结账操作失败', { periodId: row.id, error: err.message });
-      ElMessage.error(err.message || t('accountingPeriod.message.closeFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('accountingPeriod.message.closeFailed'));
+      }
     }
   }
 };
@@ -413,7 +420,9 @@ const reopenPeriod = async (row: AccountingPeriodDetail) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('accountingPeriod.message.operationFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('accountingPeriod.message.operationFailed'));
+      }
     }
   }
 };
@@ -431,7 +440,9 @@ const deletePeriod = async (row: AccountingPeriodDetail) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
-      ElMessage.error(err.message || t('accountingPeriod.message.deleteFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('accountingPeriod.message.deleteFailed'));
+      }
     }
   }
 };
@@ -453,7 +464,9 @@ const handleInitYear = async () => {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
       logger.error(t('accountingPeriod.message.initFailed'), err);
-      ElMessage.error(err.message || t('accountingPeriod.message.initFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || t('accountingPeriod.message.initFailed'));
+      }
     }
   }
 };

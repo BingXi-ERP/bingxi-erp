@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { reactive, ref, computed } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -114,7 +115,9 @@ async function submitCreate() {
     await load();
     showDetail(items.value[0]);
   } catch (e) {
-    ElMessage.error(t('message.createFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('message.createFailed'));
+    }
   } finally {
     submitting.value = false;
   }
@@ -126,7 +129,9 @@ async function handleAck(row: AiQualityPrediction) {
     ElMessage.success(t('aiExtend.qualityPrediction.ackSuccess'));
     await load();
   } catch (e) {
-    ElMessage.error(t('aiExtend.qualityPrediction.ackFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('aiExtend.qualityPrediction.ackFailed'));
+    }
   }
 }
 
@@ -143,7 +148,9 @@ async function handleDelete(row: AiQualityPrediction) {
     ElMessage.success(t('aiExtend.qualityPrediction.deleted'));
     await load();
   } catch (e) {
-    ElMessage.error(t('message.deleteFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('message.deleteFailed'));
+    }
   }
 }
 
@@ -188,7 +195,9 @@ async function handleBatchCreate() {
     batchText.value = '';
     await load();
   } catch (e) {
-    ElMessage.error((e as Error).message || '批量预测失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '批量预测失败');
+    }
   } finally {
     batchSaving.value = false;
   }
@@ -214,7 +223,9 @@ async function loadByProduct() {
     });
     byProductItems.value = res.items ?? [];
   } catch (e) {
-    ElMessage.error((e as Error).message || '查询失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '查询失败');
+    }
   } finally {
     byProductLoading.value = false;
   }
