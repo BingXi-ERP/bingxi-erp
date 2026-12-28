@@ -67,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -95,7 +96,9 @@ watch(
         const res = await getProductionOrder(props.order.id);
         if (res.data) freshOrder.value = res.data;
       } catch (e) {
-        ElMessage.error((e as Error).message || '获取生产订单详情失败');
+        if (!isGlobalErrorShown(e)) {
+          ElMessage.error((e as Error).message || '获取生产订单详情失败');
+        }
       }
     } else if (!val) {
       freshOrder.value = null;
