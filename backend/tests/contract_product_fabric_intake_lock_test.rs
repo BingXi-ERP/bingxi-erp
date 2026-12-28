@@ -309,7 +309,7 @@ fn product_output_carries_meters_per_kg_with_deterministic_shape() {
     use bingxi_backend::handlers::product_handler::append_meters_per_kg;
 
     let mut row = serde_json::json!({
-        "code": "PRD-001",
+        "code": "PRD001",
         "width": "150.00",
         "gram_weight": "200.00"
     });
@@ -320,7 +320,7 @@ fn product_output_carries_meters_per_kg_with_deterministic_shape() {
         "齐备行必须随出参下发派生键，值为向下截断一位小数的十进制字符串"
     );
 
-    let mut missing_gram = serde_json::json!({ "code": "PRD-002", "width": "150.00" });
+    let mut missing_gram = serde_json::json!({ "code": "PRD002", "width": "150.00" });
     append_meters_per_kg(&mut missing_gram);
     assert_eq!(
         missing_gram.get("meters_per_kg"),
@@ -328,7 +328,7 @@ fn product_output_carries_meters_per_kg_with_deterministic_shape() {
         "缺克重时键必须存在且为 null，不得缺席也不得落 0"
     );
 
-    let mut missing_width = serde_json::json!({ "code": "PRD-003", "gram_weight": "200.00" });
+    let mut missing_width = serde_json::json!({ "code": "PRD003", "gram_weight": "200.00" });
     append_meters_per_kg(&mut missing_width);
     assert_eq!(
         missing_width.get("meters_per_kg"),
@@ -337,7 +337,7 @@ fn product_output_carries_meters_per_kg_with_deterministic_shape() {
     );
 
     let mut zero_width =
-        serde_json::json!({ "code": "PRD-004", "width": "0.00", "gram_weight": "200.00" });
+        serde_json::json!({ "code": "PRD004", "width": "0.00", "gram_weight": "200.00" });
     append_meters_per_kg(&mut zero_width);
     assert_eq!(
         zero_width.get("meters_per_kg"),

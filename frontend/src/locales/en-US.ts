@@ -4656,6 +4656,8 @@ export default {
       buttonCancel: 'Cancel',
       buttonSave: 'Save',
       validateProductCodeRequired: 'Please enter product code',
+      validateProductCodeFormat:
+        'Product code allows only English letters and digits (alphanumeric, letters-only, or digits-only); no Chinese characters, special symbols, or spaces',
       validateProductCodeMax: 'Length cannot exceed 50 characters',
       validateProductNameRequired: 'Please enter product name',
       validateProductNameMax: 'Length cannot exceed 200 characters',

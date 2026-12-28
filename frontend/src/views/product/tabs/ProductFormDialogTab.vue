@@ -707,6 +707,15 @@ const formRules = computed<FormRules>(() => {
         message: t('product.productFormDialogTab.validateProductCodeRequired'),
         trigger: 'blur',
       },
+      ...(props.mode === 'create'
+        ? [
+            {
+              pattern: /^[A-Za-z0-9]+$/,
+              message: t('product.productFormDialogTab.validateProductCodeFormat'),
+              trigger: 'blur',
+            },
+          ]
+        : []),
       {
         max: 50,
         message: t('product.productFormDialogTab.validateProductCodeMax'),

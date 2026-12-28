@@ -39,13 +39,14 @@ use crate::utils::sql_escape::safe_like_pattern;
 impl ProductService {
     /// 生成产品编码
     pub async fn generate_product_code(&self) -> Result<String, crate::utils::error::AppError> {
-        DocumentNumberGenerator::generate_no(
+        let code = DocumentNumberGenerator::generate_no(
             &*self.db,
             "PRD",
             product::Entity,
             product::Column::Code,
         )
-        .await
+        .await?;
+        Ok(code.replace('-', ""))
     }
 
     /// 产品关键词检索覆盖的列：名称/编码/条码

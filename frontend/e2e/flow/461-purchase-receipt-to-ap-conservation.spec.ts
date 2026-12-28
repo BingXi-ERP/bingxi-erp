@@ -485,7 +485,7 @@ async function ownProduct(
 ): Promise<{ id: number; code: string; name: string; unit: string }> {
   const ctx = getCtx();
   if (!ctx.productCategoryIds[0]) throw new Error('前置缺失：ctx.productCategoryIds[0] 未就绪');
-  const code = genCode(`E461P${tag}`);
+  const code = genCode(`E461P${tag}`).replace(/-/g, '');
   const created = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/products', {
     code,
     name: `E2E采购应付${tag}${code}`,

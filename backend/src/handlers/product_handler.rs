@@ -473,10 +473,21 @@ pub async fn create_product(
 
     let product_service = ProductService::new(state.db.clone(), state.search_client.clone());
 
-    // 自动生成产品编码
+    // 主档案产品编码必须手动录入，不允许自动生成，且仅允许英文字母与阿拉伯数字
     let code = match req.code {
-        Some(c) if !c.is_empty() => c,
-        _ => product_service.generate_product_code().await?,
+        Some(c) if !c.is_empty() => {
+            if c.trim() != c || !c.chars().all(|ch| ch.is_ascii_alphanumeric()) {
+                return Err(AppError::validation_displayable(
+                    "产品编码仅允许英文字母与阿拉伯数字（组合/纯字母/纯数字），不允许中文、特殊符号或空格",
+                ));
+            }
+            c
+        }
+        _ => {
+            return Err(AppError::validation_displayable(
+                "产品编码不能为空，请手动录入英文字母与阿拉伯数字组合",
+            ));
+        }
     };
 
     let product = product_service

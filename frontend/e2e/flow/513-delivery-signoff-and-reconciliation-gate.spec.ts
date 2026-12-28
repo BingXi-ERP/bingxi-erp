@@ -58,7 +58,7 @@ async function resolveProductAndWarehouse(
   // 建单/发货链路因此踩到校验门。自建一支本腿专属面料产品（键名与必填面照
   // helpers 报价专用产品范式：面料类必录门要求成分/克重/幅宽/每匹米数齐全），
   // 与 11 号用例「锚定真实来源行」同源——本腿全链只认该自建行，零共享行依赖。
-  const code513 = `E2E-513-${Date.now().toString().slice(-9)}`;
+  const code513 = `E2E513${Date.now().toString().slice(-9)}`;
   const created = await apiCallRaw<Row>(page, 'POST', '/products', {
     code: code513,
     name: `签收对账门专属产品${code513}`,
@@ -394,7 +394,11 @@ test('513-04 部分签收仍拦对账，全签后明细与余额守恒', async (
   };
 
   // 先签第一张：门必须按“该客户存在任一未签收送货单”拦截，而不是只看是否有签收记录。
-  await apiCall(page, 'POST', `/sales/orders/${first.orderId}/deliveries/${firstShip.deliveryId}/sign`);
+  await apiCall(
+    page,
+    'POST',
+    `/sales/orders/${first.orderId}/deliveries/${firstShip.deliveryId}/sign`
+  );
   const partial = await apiCallExpectFail(
     page,
     'POST',
@@ -413,7 +417,11 @@ test('513-04 部分签收仍拦对账，全签后明细与余额守恒', async (
   if (!secondPending) throw new Error('第二张送货单读回不存在');
   expect(secondPending.signed_at, '第二张送货单签收前 signed_at 为空').toBeNull();
 
-  await apiCall(page, 'POST', `/sales/orders/${second.orderId}/deliveries/${secondShip.deliveryId}/sign`);
+  await apiCall(
+    page,
+    'POST',
+    `/sales/orders/${second.orderId}/deliveries/${secondShip.deliveryId}/sign`
+  );
 
   const day = new Date().toISOString().slice(0, 10);
   const invoiceAmount = 200;
@@ -433,11 +441,7 @@ test('513-04 部分签收仍拦对账，全签后明细与余额守恒', async (
     payment_date: day,
   });
   const paymentId = readNumber(payment.id, 'AR 收款 id');
-  const confirmed = await apiCallRaw<Row>(
-    page,
-    'POST',
-    `/ar/payments/${paymentId}/confirm`
-  );
+  const confirmed = await apiCallRaw<Row>(page, 'POST', `/ar/payments/${paymentId}/confirm`);
   expect(confirmed.status, '收款确认后才进入对账聚合').toBe('confirmed');
 
   const generated = await apiCallRaw<Row>(
@@ -449,7 +453,10 @@ test('513-04 部分签收仍拦对账，全签后明细与余额守恒', async (
   const reconId = readNumber(generated.id, '对账单 id');
   expect(generated.reconciliation_no, '对账单号非空').toBeTruthy();
   const opening = Number(generated.opening_balance);
-  expect(Number.isFinite(opening), `期初余额不可解析：${JSON.stringify(generated.opening_balance)}`).toBe(true);
+  expect(
+    Number.isFinite(opening),
+    `期初余额不可解析：${JSON.stringify(generated.opening_balance)}`
+  ).toBe(true);
   expect(opening, '专属客户无期初应收').toBe(0);
   const details = await apiCallRaw<{ reconciliation: Row; details: Array<Row> }>(
     page,
@@ -462,12 +469,13 @@ test('513-04 部分签收仍拦对账，全签后明细与余额守恒', async (
   const invoiceLineTotal = details.details
     .filter(d => d.item_type === 'INVOICE')
     .reduce((sum, d) => sum + Number(d.amount || 0), 0);
-  expect(Number(generated.total_invoices), '发票合计应等于明细 INVOICE 行之和').toBe(invoiceLineTotal);
+  expect(Number(generated.total_invoices), '发票合计应等于明细 INVOICE 行之和').toBe(
+    invoiceLineTotal
+  );
   expect(Number(generated.total_collections), '收款合计').toBe(paymentAmount);
-  expect(
-    Number(generated.closing_balance),
-    '期末=期初+发票-收款'
-  ).toBe(opening + invoiceLineTotal - paymentAmount);
+  expect(Number(generated.closing_balance), '期末=期初+发票-收款').toBe(
+    opening + invoiceLineTotal - paymentAmount
+  );
 
   const invoiceItem = details.details.find(
     d => d.item_type === 'INVOICE' && Number(d.document_id) === invoiceId
