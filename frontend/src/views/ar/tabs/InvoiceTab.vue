@@ -367,7 +367,7 @@ function formatArAmount(value: string | number | null | undefined, code?: string
 
 const invoices = ref<ARInvoice[]>([]);
 const customers = ref<Customer[]>([]);
-const invoiceLoading = ref(false);
+const invoiceLoading = ref(true);
 const invoiceSubmitLoading = ref(false);
 const invoiceDialogVisible = ref(false);
 const invoiceFormRef = ref<FormInstance>();
