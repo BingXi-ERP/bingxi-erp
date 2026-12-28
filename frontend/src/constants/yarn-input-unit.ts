@@ -37,3 +37,11 @@ export const MATERIAL_UNIT_LABEL_KEY: Record<MaterialUnitValue, string> = {
 /** 词表外的单位值原样展示、不猜测含义（读面兜底判定用，写面候选只出本表两值） */
 export const isMaterialUnit = (value: string): value is MaterialUnitValue =>
   MATERIAL_UNIT_VALUES.includes(value as MaterialUnitValue);
+
+/**
+ * 读面显示别名：存量数据里可能存在历史 token（如 meter），映射到受控 token 后走同一套
+ * i18n 标签，避免读面把词表外原值直接露出。仅用于展示归一，写面候选与后端校验不受此影响。
+ */
+export const MATERIAL_UNIT_DISPLAY_ALIAS: Record<string, MaterialUnitValue> = {
+  meter: MATERIAL_UNIT.meter,
+};

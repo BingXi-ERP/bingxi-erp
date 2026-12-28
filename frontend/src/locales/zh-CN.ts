@@ -8505,7 +8505,8 @@ export default {
       validateItemsRequired: '请至少添加 1 个产品明细',
       validateItemsInvalid: '明细行必须选择产品、由产品带出单位且数量 > 0',
       validateItemsPriceRequired: '明细行必须填写单价与含税单价，切换产品后请重新报价',
-      validateSameProductPrice: '同一报价单内相同产品的单价必须一致，不同产品可分别报价',
+      validateSameProductPriceRows:
+        '同一报价单内相同产品的报价必须一致：第 {first} 行与第 {current} 行单价不同',
       validateForm: '请检查表单填写是否正确',
       loadFailed: '加载报价单失败',
       draftUpdated: '草稿已更新',

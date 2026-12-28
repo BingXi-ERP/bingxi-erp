@@ -481,6 +481,7 @@ import {
   MATERIAL_UNIT,
   MATERIAL_UNIT_VALUES,
   MATERIAL_UNIT_LABEL_KEY,
+  MATERIAL_UNIT_DISPLAY_ALIAS,
   isMaterialUnit,
 } from '@/constants/yarn-input-unit';
 import { STOCK_GRADE_VALUES, STOCK_GRADE_LABEL_KEY } from '@/constants/stock-grade';
@@ -989,7 +990,8 @@ function gradeText(grade: string): string {
 }
 
 function unitText(unit: string): string {
-  return isMaterialUnit(unit) ? t(MATERIAL_UNIT_LABEL_KEY[unit]) : unit;
+  const normalized = MATERIAL_UNIT_DISPLAY_ALIAS[unit] ?? unit;
+  return isMaterialUnit(normalized) ? t(MATERIAL_UNIT_LABEL_KEY[normalized]) : unit;
 }
 
 async function loadMaterials(flowCardId: number): Promise<void> {
