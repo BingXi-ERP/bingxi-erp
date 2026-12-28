@@ -549,7 +549,7 @@ async fn standard_customer_create_response_is_masked_not_raw() {
         &app,
         "/erp/crm/customers",
         json!({
-            "customer_code": "CUS-HTTP-9101",
+            "customer_code": "OTH000002",
             "customer_name": "新建契约客户",
             "contact_person": "李四",
             "contact_phone": C_PHONE,

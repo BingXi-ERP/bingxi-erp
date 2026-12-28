@@ -298,7 +298,8 @@ async fn customer_created_by_comes_from_session_not_body() {
         state,
         vec![("/customers", post(customer_handler::create_customer))],
     );
-    let customer_code = format!("CB6-{}", chrono::Utc::now().timestamp_nanos_opt().unwrap());
+    // 客户编码须为合法 9 位（默认客户类型 oth → 前缀 OTH + 6 位数字流水）
+    let customer_code = "OTH000001".to_string();
     let mut body = serde_json::Map::new();
     body.insert("customer_code".to_string(), json!(customer_code.clone()));
     body.insert("customer_name".to_string(), json!("建单人会话锁客户"));
