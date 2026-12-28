@@ -282,7 +282,7 @@
  * 审计日志查看页（P13 批 1 P3-2）
  * - 后端路由：/api/v1/erp/audit-logs（list / detail / export）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElTag, ElButton, ElPagination } from 'element-plus';

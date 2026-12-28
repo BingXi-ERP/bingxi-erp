@@ -5,7 +5,7 @@
  * 业务流程（提交审批/审批/拒绝/删除）由 usePrRtnProc 提供
  * ：tableData 接入 useTableApi，移除手写分页逻辑
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, watch } from 'vue';
 import { msg } from '@/utils/message';
 import { toLocalDateString } from '@/utils';

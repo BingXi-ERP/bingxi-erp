@@ -3,7 +3,7 @@
 // 业务领域：双因素认证（启动设置 / 上下步 / 复制密钥 / 验证并启用 / 生成恢复码 / 复制恢复码 / 完成）
 // 注：Step 3 验证流程中通过 TwoFactorStep3 的 ref 调其 validate() 获取 token
 // 行为完全保持一致（仅结构重构）
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
 import { useRouter } from 'vue-router';

@@ -6,7 +6,7 @@
  * 行为完全保持一致（仅结构重构）
  * ：vouchers 接入 useTableApi，移除手写分页逻辑，返回 reactive 包装
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';

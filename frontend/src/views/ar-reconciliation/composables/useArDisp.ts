@@ -3,7 +3,7 @@
  * 任务编号: P14 批 1 B3 I-2
  * 提供争议对话框、提交争议、解决争议等业务方法
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { i18n } from '@/i18n';

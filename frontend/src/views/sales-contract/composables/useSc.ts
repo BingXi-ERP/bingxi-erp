@@ -12,7 +12,7 @@
  * 2. 表头键名三端对齐：create/update payload 补齐 signed_date/effective_date/expiry_date/
  *    payment_method/delivery_location 真实列；update 由「只发 2 个字段」改为全量 PATCH。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';

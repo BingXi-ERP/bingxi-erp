@@ -13,7 +13,8 @@ import { useRoute } from 'vue-router';
 import { useTableApi } from '@/composables/useTableApi';
 import type { ColumnDef } from '@/components/V2Table/types';
 import { type SalesOrder, type SalesOrderItem } from '@/api/sales';
-import { isGlobalErrorShown, request } from '@/api/request';
+import { request } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { getStockList, type InventoryStock } from '@/api/inventory';
 import {
   getAvailablePieces,

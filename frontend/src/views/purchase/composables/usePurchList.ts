@@ -2,7 +2,7 @@
  * usePurchList - 采购单列表与查询 composable
  * 任务编号: P13 批 1 B3 I-1（拆分 purchase/index.vue）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';

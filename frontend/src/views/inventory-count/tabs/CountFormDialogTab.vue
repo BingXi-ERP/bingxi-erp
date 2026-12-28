@@ -75,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, ref, reactive, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';

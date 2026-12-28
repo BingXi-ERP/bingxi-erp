@@ -2,7 +2,7 @@
  * useSupplierProductDialog - 供应商商品新建/编辑对话框 composable
  * 注意：proc 传给子组件时传 reactive 代理本身，不可对象字面量快照。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
 import {

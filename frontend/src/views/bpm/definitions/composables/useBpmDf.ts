@@ -5,7 +5,7 @@
  *
  * 注意：返回值使用 reactive({...}) 包装，父组件可直接访问字段（自动解包 ref）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { getBpmVersionList, type ProcessDefinition, type ProcessVersion } from '@/api/bpm-enhanced';

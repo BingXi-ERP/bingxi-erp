@@ -50,7 +50,7 @@ import type {
 import logger, { logAuxLoadFailure } from '@/utils/logger';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { formatDecimalText } from '@/utils/money';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();

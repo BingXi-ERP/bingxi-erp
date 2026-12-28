@@ -23,7 +23,7 @@ import type { OrderForm, OrderItemForm } from './useOlv';
 import { logger } from '@/utils/logger';
 import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { promptApprovalReason, promptRejectReason } from '@/composables/useActionPrompts';
 import type { CreateSalesOrderPayload, SalesOrderItemPayload, SalesShipItem } from '@/api/sales';
 

@@ -37,7 +37,7 @@ import {
   type ReconciliationDetailItem,
 } from '@/api/ar-reconciliation-enhanced';
 import { getCustomerSelectList } from '@/api/customer';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { logger } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
 import ArReconciliationEnhanced from './enhanced.vue';

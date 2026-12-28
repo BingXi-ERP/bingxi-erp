@@ -6,7 +6,7 @@
  * 自动排程业务流程由 useSchGProc 提供
  * 行为完全保持一致（仅结构重构）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, computed, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';

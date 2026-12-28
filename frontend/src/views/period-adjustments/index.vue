@@ -208,7 +208,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';

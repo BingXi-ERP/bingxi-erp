@@ -180,7 +180,7 @@
  * 慢查询审计查看页（P13 批 1 B-慢查询审计）
  * - 后端路由：/api/v1/erp/slow-queries（list / stats / refresh）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, onMounted, h, computed } from 'vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { logAuxLoadFailure } from '@/utils/logger';

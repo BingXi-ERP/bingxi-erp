@@ -2,7 +2,7 @@
  * useVchrLstProc.ts - 凭证列表流程操作 composable
  * 封装凭证打印、导出、审核、记账、反记账、删除等流程性方法
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
 import { i18n } from '@/i18n';

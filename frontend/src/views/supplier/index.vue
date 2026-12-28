@@ -87,7 +87,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import SupplierList from './SupplierList.vue';
 import SupplierDialog from './SupplierDialog.vue';
 // 表单模型与空白态的单一定义（与 SupplierDialog 共用，禁止父子两处各写一份默认值）

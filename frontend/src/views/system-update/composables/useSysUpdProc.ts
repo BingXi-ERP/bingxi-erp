@@ -7,7 +7,7 @@
  * 故本文件不再提供指向不存在端点的调用封装（restore 属真不可逆动作，
  * 将来 HTTP 化须独立设计审计+二次确认后再补）。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';

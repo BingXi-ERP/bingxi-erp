@@ -403,7 +403,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import NumericInput from '@/components/NumericInput.vue';
 import { ref, reactive, computed, onMounted } from 'vue';

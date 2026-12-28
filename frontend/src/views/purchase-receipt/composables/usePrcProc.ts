@@ -7,7 +7,7 @@
  * 设计说明：通过 callbacks 接收 usePrc 的状态引用（Reactive 包装层）；
  * 由于 usePrc 返回 reactive({...})，父组件传入 prc.searchForm 等会自动解包为值
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref } from 'vue';
 import { logger } from '@/utils/logger';
 import { isDialogDismissal } from '@/utils/monitor';

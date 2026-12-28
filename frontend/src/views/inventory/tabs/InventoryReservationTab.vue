@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { formatDateTime } from '@/utils';
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, computed, onMounted } from 'vue';

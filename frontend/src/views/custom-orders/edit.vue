@@ -150,7 +150,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRoute, useRouter } from 'vue-router';

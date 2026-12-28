@@ -2,7 +2,7 @@
  * useSupplierProductList - 供应商商品目录列表 composable
  * 按供应商过滤 + 关键字搜索 + 分页；顺带加载供应商下拉供筛选与表单复用。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref, onMounted } from 'vue';
 import { msg } from '@/utils/message';
 import { logAuxLoadFailure } from '@/utils/logger';

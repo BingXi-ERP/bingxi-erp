@@ -2,7 +2,7 @@
  * usePpProc.ts - 采购价格流程操作 composable
  * 封装采购价格停用/审批（通过/拒绝）/查看/历史/导出等流程性方法
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';

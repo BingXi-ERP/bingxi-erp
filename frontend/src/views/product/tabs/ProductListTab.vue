@@ -540,7 +540,7 @@ import { ref, reactive, watch, onMounted, computed, defineEmits, defineExpose } 
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty, ElPagination } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import {
   Plus,
   Upload,

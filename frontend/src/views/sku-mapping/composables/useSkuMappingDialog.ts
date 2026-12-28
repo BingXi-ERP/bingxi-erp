@@ -8,7 +8,7 @@
  * 后两级用 el-select-v2（虚拟滚动）+ 远程搜索 + 分页，禁止一次性拉全量
  * （单商品可上千色号）。切换上级会清空下级。编辑态按 id 各发一次单条 GET 回显 label。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
 import {

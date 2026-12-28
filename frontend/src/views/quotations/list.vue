@@ -295,7 +295,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { formatDateOnly } from '@/utils';
 import { statusLabelKey } from '@/utils/status-display';
 // 报价单列表页脚本

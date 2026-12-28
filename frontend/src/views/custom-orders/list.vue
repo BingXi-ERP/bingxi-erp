@@ -229,7 +229,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
 import { ref, computed } from 'vue';

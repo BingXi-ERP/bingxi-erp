@@ -1,7 +1,7 @@
 /**
  * useSkuMappingList - SKU 对照表列表 composable
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref, onMounted } from 'vue';
 import { msg } from '@/utils/message';
 import { logAuxLoadFailure } from '@/utils/logger';

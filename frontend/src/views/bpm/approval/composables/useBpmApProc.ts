@@ -12,7 +12,7 @@
  *   没有 transfer 语义（非 reject 即按 approve 推进流程，会把转办写成审批）。
  * - /bpm/instances/{id}/chain → services/bpm_service_dto.rs ApprovalChainNode
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { type FormInstance, type FormRules } from 'element-plus';
 import { msg } from '@/utils/message';

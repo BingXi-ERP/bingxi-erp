@@ -2,7 +2,7 @@
  * usePurchAct - 采购单业务操作 composable
  * 包含：审批、查看、打印、导出
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref } from 'vue';
 import { logger } from '@/utils/logger';
 import { ElMessage, ElMessageBox } from 'element-plus';

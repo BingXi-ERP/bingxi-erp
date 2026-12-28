@@ -3,7 +3,7 @@
  * 外层对话框列出该商品色号（搜索/分页），内层对话框新建/编辑单条色号。
  * 表被 FK 引用无硬删，停用走 update is_enabled=false。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
 import {

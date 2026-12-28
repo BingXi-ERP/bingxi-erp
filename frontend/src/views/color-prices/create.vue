@@ -141,7 +141,7 @@
 <script setup lang="ts">
 // 新建色号价格页
 // 提交逻辑：调用 createColorPrice，成功后跳转回列表页
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';

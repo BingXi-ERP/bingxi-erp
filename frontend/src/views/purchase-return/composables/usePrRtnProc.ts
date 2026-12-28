@@ -2,7 +2,7 @@
  * usePrRtnProc.ts - 采购退货业务流程 composable
  * 提供采购退货提交流程（提交审批/审批/拒绝/删除）操作
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';

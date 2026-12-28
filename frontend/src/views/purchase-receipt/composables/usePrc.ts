@@ -11,7 +11,8 @@
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
-import { isGlobalErrorShown, request } from '@/api/request';
+import { request } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { type PurchaseReceiptEntity, type ReceiptItem } from '@/api/purchase-receipt';
 import { getProductList, type Product } from '@/api/product';
 import { logger } from '@/utils/logger';

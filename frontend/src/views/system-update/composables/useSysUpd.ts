@@ -6,7 +6,7 @@
  * update-status 的真实生效字段（applied_version / restart_pending）判定是否已生效，
  * 并把后端权威重启结论 message 如实呈现，绝不伪造百分比或谎称服务已重启。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';

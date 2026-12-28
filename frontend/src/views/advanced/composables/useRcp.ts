@@ -2,7 +2,7 @@
  * useRcp - 工艺优化（染色配方）tab 业务逻辑 composable
  * 任务编号: P13 批 1 B3 I-1（拆分 advanced/index.vue 第 4 个 tab）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';

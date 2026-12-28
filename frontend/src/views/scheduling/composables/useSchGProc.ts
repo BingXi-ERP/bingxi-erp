@@ -4,7 +4,7 @@
  * 提供排产自动排程的执行 + 冲突展示流程
  * 行为完全保持一致（仅结构重构）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';

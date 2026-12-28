@@ -228,7 +228,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { deepClone } from '@/utils';
 import { computed, ref, watch, nextTick } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';

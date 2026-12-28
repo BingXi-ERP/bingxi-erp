@@ -158,7 +158,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { statusLabelKey } from '@/utils/status-display';
 import { computed, reactive, ref, toRef, onMounted } from 'vue';
 import { msg } from '@/utils/message';

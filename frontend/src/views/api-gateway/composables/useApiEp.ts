@@ -2,7 +2,7 @@
  * useApiEp.ts - API 网关接口管理 composable
  * 提供接口列表查询、新建、编辑、删除等业务方法（列表/分页由 useTableApi 承载）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';

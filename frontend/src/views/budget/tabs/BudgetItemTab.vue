@@ -388,7 +388,7 @@ import { PERMISSIONS } from '@/constants/permissions';
 import { isDialogDismissal } from '@/utils/monitor';
 import { sumDecimalAmounts } from '@/utils/money';
 import { exportFromBackend } from '@/utils/export';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 

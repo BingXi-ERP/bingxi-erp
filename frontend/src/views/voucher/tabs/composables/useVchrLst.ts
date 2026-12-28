@@ -18,7 +18,7 @@
  * - 编辑回显走详情端点（flatten voucher::Model + entries 双命名分录），
  *   查看详情的借贷合计由 entries 前端派生（后端列表/详情无合计列）。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, watch, reactive, computed } from 'vue';
 import { msg } from '@/utils/message';
 import {

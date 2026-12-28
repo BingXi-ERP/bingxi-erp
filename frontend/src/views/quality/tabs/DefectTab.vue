@@ -190,7 +190,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, ref, reactive, onMounted } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';

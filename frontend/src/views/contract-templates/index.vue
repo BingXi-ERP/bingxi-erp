@@ -278,7 +278,7 @@ import {
   type TemplateListQuery,
 } from '@/api/contract-template';
 import { PERMISSIONS } from '@/constants/permissions';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import type { FormInstance, FormRules } from 'element-plus';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';

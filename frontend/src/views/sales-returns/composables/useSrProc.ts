@@ -5,7 +5,7 @@
  * 列表/表单/CRUD 状态由 useSr 提供
  * 行为完全保持一致（仅结构重构）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';

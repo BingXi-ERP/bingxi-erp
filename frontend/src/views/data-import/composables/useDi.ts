@@ -7,7 +7,7 @@
  *
  * 注意：返回值使用 reactive({...}) 包装，父组件可直接访问字段（自动解包 ref）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { msg } from '@/utils/message';
 import type { ImportTemplate, ImportTask } from '@/api/data-import';

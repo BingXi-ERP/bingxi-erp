@@ -2,7 +2,7 @@
  * usePcProc.ts - 采购合同流程操作 composable
  * 封装采购合同提交审批/审批（通过/拒绝）/执行/删除/导出等流程性方法
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
 import { triggerBlobDownload } from '@/utils/export';

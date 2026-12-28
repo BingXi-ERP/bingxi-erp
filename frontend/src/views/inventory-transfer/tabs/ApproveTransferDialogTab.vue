@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

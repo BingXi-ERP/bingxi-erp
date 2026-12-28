@@ -4,7 +4,7 @@
  * 封装凭证查看、提交、审核、过账、导出、打印等流程性方法
  * 行为完全保持一致（仅结构重构）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';

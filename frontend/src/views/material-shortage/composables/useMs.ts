@@ -4,7 +4,7 @@
  * 提供汇总 / 列表 / 分页 / 过滤等核心方法
  * 业务流程（触发检查 / 预警状态推进 / 筛选）由 useMsProc 提供
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';

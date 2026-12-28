@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { onMounted, reactive, ref } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';

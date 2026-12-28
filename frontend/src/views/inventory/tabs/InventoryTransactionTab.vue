@@ -113,7 +113,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { formatDateTime } from '@/utils';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';

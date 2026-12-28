@@ -13,7 +13,7 @@
  * 存什么：当前关键字取回的候选、已选主键对应的钉住项、加载中标志、请求序号。
  * 存哪里：全部是本组合式闭包内的响应式状态，不写入全局 store，也不落浏览器存储。
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, ref } from 'vue';
 
 import { i18n } from '@/i18n';

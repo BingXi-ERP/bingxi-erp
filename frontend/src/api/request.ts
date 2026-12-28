@@ -7,6 +7,7 @@ import { msg } from '@/utils/message';
 // - 凭据由后端写入 httpOnly Cookie，前端 JS 不可读
 // - 401 自动刷新通过 refresh_token Cookie 自动携带，无需前端取 token
 import { loadCsrfToken, clearCsrfToken } from '@/utils/storage';
+import { GLOBAL_ERROR_SHOWN } from './global-error-mark';
 import router from '@/router';
 import { refreshToken as refreshApi } from './auth';
 import type { ApiResponse } from '@/types/api';
@@ -50,16 +51,7 @@ function showErrorOnce(message: string): void {
   ElMessage.error(message);
 }
 
-const GLOBAL_ERROR_SHOWN = '__globalErrorShown';
-
-/** 响应拦截器已对该错误外显统一提示；上层 catch 应据此抑制重复 toast（错误本身仍上抛）。 */
-export function isGlobalErrorShown(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    (error as Record<string, unknown>)[GLOBAL_ERROR_SHOWN] === true
-  );
-}
+export { isGlobalErrorShown, GLOBAL_ERROR_SHOWN } from './global-error-mark';
 
 /**
  * 从后端错误响应体中提取 message。

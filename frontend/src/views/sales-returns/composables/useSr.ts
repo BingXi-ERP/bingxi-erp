@@ -5,7 +5,7 @@
  * 审批流程由 useSrProc 提供
  * 行为完全保持一致（仅结构重构）
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import type { FormInstance } from 'element-plus';
 import { ElMessage } from 'element-plus';

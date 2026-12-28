@@ -5,7 +5,7 @@
  * 业务流程（审批/导出/查看）由 useSpProc 提供
  * ：priceList 接入 useTableApi，移除手写分页/加载逻辑
  */
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { FormInstance } from 'element-plus';
