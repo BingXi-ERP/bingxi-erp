@@ -833,7 +833,9 @@ const handleDownloadWithToken = async (row: ExportApprovalRequest) => {
     logger.error(t('product.productListTab.exportDownloadFailedLog', { id: row.id }), error);
     const backendMessage = await extractBlobErrorMessage(error);
     if (backendMessage) {
-      ElMessage.error(backendMessage);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(backendMessage);
+      }
     }
     // 失败同样回源刷新令牌真实状态（已用尽或已过期），绝不静默重试掩盖 403
     await loadMyExportRequests();
@@ -854,7 +856,11 @@ const handleDelete = async (row: Product) => {
     fetchData();
   } catch (error) {
     if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
-      ElMessage.error((error as Error).message || t('product.productListTab.messageDeleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error as Error).message || t('product.productListTab.messageDeleteFailed')
+        );
+      }
     }
   }
 };
@@ -942,7 +948,9 @@ const submitColor = async () => {
     colorRows.value = (res.data as unknown as ProductColor[]) || [];
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     colorSubmitting.value = false;
   }
@@ -979,7 +987,9 @@ const handleDeleteColor = async (row: ProductColor) => {
     colorRows.value = (res.data as unknown as ProductColor[]) || [];
   } catch (e) {
     if (!isDialogDismissal(e)) {
-      ElMessage.error((e as { message?: string }).message || t('common.failed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error((e as { message?: string }).message || t('common.failed'));
+      }
     }
   }
 };
@@ -1011,7 +1021,9 @@ const handleBatchColors = async () => {
     const res = await getProductColorList(colorProduct.value.id);
     colorRows.value = (res.data as unknown as ProductColor[]) || [];
   } catch (e) {
-    ElMessage.error((e as { message?: string }).message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as { message?: string }).message || t('common.failed'));
+    }
   } finally {
     batchColorSaving.value = false;
   }
@@ -1059,7 +1071,9 @@ const handleBatchProduct = async () => {
     batchProductText.value = '';
     fetchData();
   } catch (e) {
-    ElMessage.error((e as { message?: string }).message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as { message?: string }).message || t('common.failed'));
+    }
   } finally {
     batchProductSaving.value = false;
   }
@@ -1083,7 +1097,11 @@ const handleBatchDelete = async () => {
     fetchData();
   } catch (error) {
     if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
-      ElMessage.error((error as Error).message || t('product.productListTab.messageDeleteFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error as Error).message || t('product.productListTab.messageDeleteFailed')
+        );
+      }
     }
   }
 };
