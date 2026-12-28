@@ -465,6 +465,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -696,8 +697,10 @@ const loadList = async () => {
     cardList.value = unwrapList(res.data);
     total.value =
       res.data && !Array.isArray(res.data) ? (res.data.total ?? 0) : cardList.value.length;
-  } catch {
-    ElMessage.error(t('flowCards.index.messageFetchListFailed'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('flowCards.index.messageFetchListFailed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -753,7 +756,9 @@ const runAction = async (action: StatusAction, row: FlowCard) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    ElMessage.error(t('flowCards.index.messageOperationFailed', { action: action.label }));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('flowCards.index.messageOperationFailed', { action: action.label }));
+    }
   }
 };
 
@@ -796,8 +801,10 @@ const submitCreate = async () => {
       ElMessage.success(t('flowCards.index.messageCreateSuccess'));
       createVisible.value = false;
       await loadList();
-    } catch {
-      ElMessage.error(t('flowCards.index.messageCreateFailed'));
+    } catch (error: unknown) {
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(t('flowCards.index.messageCreateFailed'));
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -820,7 +827,9 @@ const handleDelete = async (row: FlowCard) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    ElMessage.error(t('flowCards.index.messageDeleteFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('flowCards.index.messageDeleteFailed'));
+    }
   }
 };
 
@@ -994,7 +1003,9 @@ async function loadMaterials(flowCardId: number): Promise<void> {
     if (seq !== materialsSeq) return;
     materialList.value = [];
     logAuxLoadFailure(t('flowCards.materials.messageFetchFailed'), error);
-    msg.error('loadFailed');
+    if (!isGlobalErrorShown(error)) {
+      msg.error('loadFailed');
+    }
   } finally {
     if (seq === materialsSeq) materialsLoading.value = false;
   }
@@ -1039,7 +1050,9 @@ async function openMaterialEdit(row: FlowCardMaterialView): Promise<void> {
     void restoreWarehouse(latest.warehouse_id);
   } catch (error) {
     logAuxLoadFailure(t('flowCards.materials.messageFetchFailed'), error);
-    msg.error('loadFailed');
+    if (!isGlobalErrorShown(error)) {
+      msg.error('loadFailed');
+    }
   }
 }
 
