@@ -231,6 +231,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -381,8 +382,10 @@ const handleSubmit = async () => {
       if (parametersText.value) {
         try {
           parameters = JSON.parse(parametersText.value) as Record<string, unknown>;
-        } catch {
-          ElMessage.error(t('reportTemplates.message.parametersFormatError'));
+        } catch (error: unknown) {
+          if (!isGlobalErrorShown(error)) {
+            ElMessage.error(t('reportTemplates.message.parametersFormatError'));
+          }
           return;
         }
       }
@@ -407,10 +410,12 @@ const handleSubmit = async () => {
       fetchData();
     } catch (error: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('reportTemplates.message.operationFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('reportTemplates.message.operationFailed')
+        );
+      }
     } finally {
       submitLoading.value = false;
     }
@@ -430,10 +435,12 @@ const handleDelete = async (row: ReportTemplate) => {
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(error))
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          t('reportTemplates.message.deleteFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            t('reportTemplates.message.deleteFailed')
+        );
+      }
   }
 };
 
@@ -477,10 +484,12 @@ const handlePreview = async (row: ReportTemplate) => {
     }
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('reportTemplates.message.previewFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('reportTemplates.message.previewFailed')
+      );
+    }
     previewData.value = '';
   } finally {
     previewLoading.value = false;
@@ -502,10 +511,12 @@ const handleGenerate = async (row: ReportTemplate) => {
     ElMessage.success(t('reportTemplates.message.generateSuccess'));
   } catch (error: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (error instanceof Error ? error.message : String(error)) ||
-        t('reportTemplates.message.generateFailed')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('reportTemplates.message.generateFailed')
+      );
+    }
   }
 };
 
