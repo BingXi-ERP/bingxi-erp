@@ -167,6 +167,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { msg } from '@/utils/message';
@@ -305,7 +306,9 @@ const loadLots = async () => {
     const res = await getChemicalLotList();
     chemicalLots.value = res.data.items;
   } catch (e) {
-    ElMessage.error((e as Error).message || '加载批次失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '加载批次失败');
+    }
   } finally {
     lotLoading.value = false;
   }
@@ -327,7 +330,9 @@ const onSaveLot = async () => {
     lotDialogVisible.value = false;
     loadLots();
   } catch (e) {
-    ElMessage.error((e as Error).message || '保存失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '保存失败');
+    }
   } finally {
     lotSaving.value = false;
   }
@@ -355,7 +360,9 @@ const onDeleteLot = async (row: Record<string, unknown>) => {
     msg.deleteOk();
     loadLots();
   } catch (e) {
-    ElMessage.error((e as Error).message || '删除失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '删除失败');
+    }
   }
 };
 
@@ -373,7 +380,9 @@ const loadCategories = async () => {
     const res = await getChemicalCategoryList();
     chemicalCategories.value = res.data.items;
   } catch (e) {
-    ElMessage.error((e as Error).message || '加载分类失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '加载分类失败');
+    }
   } finally {
     categoryLoading.value = false;
   }
@@ -395,7 +404,9 @@ const onSaveCategory = async () => {
     categoryDialogVisible.value = false;
     loadCategories();
   } catch (e) {
-    ElMessage.error((e as Error).message || '保存失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '保存失败');
+    }
   } finally {
     categorySaving.value = false;
   }
@@ -420,7 +431,9 @@ const onDeleteCategory = async (row: Record<string, unknown>) => {
     msg.deleteOk();
     loadCategories();
   } catch (e) {
-    ElMessage.error((e as Error).message || '删除失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '删除失败');
+    }
   }
 };
 </script>

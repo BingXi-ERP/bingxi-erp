@@ -189,6 +189,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -374,7 +375,9 @@ async function onShare() {
     shareVisible.value = false;
     await loadShares();
   } catch (e) {
-    ElMessage.error((e as Error).message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('common.failed'));
+    }
   }
 }
 
@@ -482,7 +485,9 @@ async function onSharesByCustomer() {
     shares.value = unwrapList(res);
     ElMessage.success(`客户 ${value} 的共享已加载`);
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '查询失败');
+    if (!isGlobalErrorShown(e)) {
+      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '查询失败');
+    }
   }
 }
 
@@ -496,7 +501,9 @@ async function onSharesByUser() {
     shares.value = unwrapList(res);
     ElMessage.success(`用户 ${value} 的共享已加载`);
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '查询失败');
+    if (!isGlobalErrorShown(e)) {
+      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '查询失败');
+    }
   }
 }
 
@@ -517,7 +524,9 @@ async function onCheckSharePermission() {
     const res = await checkSharePermission(params);
     ElMessageBox.alert(JSON.stringify(res.data ?? res, null, 2), '权限检查结果');
   } catch (e) {
-    if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '检查失败');
+    if (!isGlobalErrorShown(e)) {
+      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '检查失败');
+    }
   }
 }
 
@@ -533,7 +542,9 @@ async function onListUserTeams() {
     teamMembers.value = unwrapList(res);
     ElMessage.success(`用户 ${teamQuery.user_id} 的团队已加载`);
   } catch (e) {
-    ElMessage.error((e as Error).message || '查询失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '查询失败');
+    }
   }
 }
 
@@ -555,7 +566,9 @@ async function onCheckTeamMember() {
       '成员校验结果'
     );
   } catch (e) {
-    ElMessage.error((e as Error).message || '校验失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '校验失败');
+    }
   }
 }
 
