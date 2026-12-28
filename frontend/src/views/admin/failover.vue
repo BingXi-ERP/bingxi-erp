@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -87,9 +88,11 @@ async function loadData() {
     health.value = healthRes.data || { database: 'unknown', cache: 'unknown' };
   } catch (err: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (err: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      t('adminFailover.loadFailed', { msg: err instanceof Error ? err.message : String(err) })
-    );
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        t('adminFailover.loadFailed', { msg: err instanceof Error ? err.message : String(err) })
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -113,9 +116,11 @@ async function handleSwitch(functionName: string) {
   } catch (err: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (err: any) 改为 unknown + 类型守卫
     if (!isDialogDismissal(err)) {
-      ElMessage.error(
-        t('adminFailover.switchFailed', { msg: err instanceof Error ? err.message : String(err) })
-      );
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(
+          t('adminFailover.switchFailed', { msg: err instanceof Error ? err.message : String(err) })
+        );
+      }
     }
   }
 }
