@@ -204,6 +204,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/request';
 // 新建/编辑报价单页脚本
 // - 接受 quotationId prop 时为编辑模式，否则为新建
 // - query.copyFrom 存在时为"复制为新单"：复用按 id 载入详情预填表头/明细，但仍保持新建态（isEdit=false），
@@ -514,9 +515,11 @@ async function loadExisting() {
       });
     }
   } catch (e: unknown) {
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quotations.create.loadFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('quotations.create.loadFailed')
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -544,9 +547,11 @@ async function loadForCopy() {
       form.sales_user_id = 0;
     }
   } catch (e: unknown) {
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quotations.create.loadFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('quotations.create.loadFailed')
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -577,8 +582,10 @@ async function handleSaveDraft() {
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
-  } catch {
-    ElMessage.error(t('quotations.create.validateForm'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('quotations.create.validateForm'));
+    }
     return;
   }
   await ensureSalesUserId();
@@ -598,9 +605,11 @@ async function handleSaveDraft() {
     }
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quotations.create.saveFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('quotations.create.saveFailed')
+      );
+    }
   } finally {
     submitting.value = false;
   }
@@ -611,8 +620,10 @@ async function handleSubmit() {
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
-  } catch {
-    ElMessage.error(t('quotations.create.validateForm'));
+  } catch (error: unknown) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('quotations.create.validateForm'));
+    }
     return;
   }
   await ensureSalesUserId();
@@ -634,9 +645,11 @@ async function handleSubmit() {
     router.push(`/quotations/${quotationId}`);
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quotations.create.submitFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('quotations.create.submitFailed')
+      );
+    }
   } finally {
     submitting.value = false;
   }
