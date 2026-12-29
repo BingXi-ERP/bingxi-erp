@@ -26,11 +26,12 @@ export const OUTSOURCING_QUALITY_STATUS_VALUES: OutsourcingQualityStatusValue[] 
   OUTSOURCING_QUALITY_STATUS.unqualified,
 ];
 
-export const OUTSOURCING_QUALITY_STATUS_LABELS: Record<string, string> = {
-  [OUTSOURCING_QUALITY_STATUS.pending]: '待检',
-  [OUTSOURCING_QUALITY_STATUS.qualified]: '合格',
-  [OUTSOURCING_QUALITY_STATUS.concession]: '让步接收',
-  [OUTSOURCING_QUALITY_STATUS.unqualified]: '不合格',
+/** i18n 文案键（locales 的 outsourcing.qualityStatusLabels.*），渲染处用 t() 取值 */
+export const OUTSOURCING_QUALITY_STATUS_LABEL_KEYS: Record<string, string> = {
+  [OUTSOURCING_QUALITY_STATUS.pending]: 'outsourcing.qualityStatusLabels.pending',
+  [OUTSOURCING_QUALITY_STATUS.qualified]: 'outsourcing.qualityStatusLabels.qualified',
+  [OUTSOURCING_QUALITY_STATUS.concession]: 'outsourcing.qualityStatusLabels.concession',
+  [OUTSOURCING_QUALITY_STATUS.unqualified]: 'outsourcing.qualityStatusLabels.unqualified',
 };
 
 /** 建单可选结论：待检由「未给结论」自动落库，不作为界面选项 */

@@ -14403,6 +14403,12 @@ export default {
     },
   },
   outsourcing: {
+    qualityStatusLabels: {
+      pending: 'Pending Inspection',
+      qualified: 'Qualified',
+      concession: 'Concession',
+      unqualified: 'Unqualified',
+    },
     form: {
       materialCost: 'Material Cost',
       supplier: 'Supplier / Processor',

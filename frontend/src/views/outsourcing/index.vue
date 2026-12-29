@@ -550,7 +550,7 @@
             <el-option
               v-for="value in OUTSOURCING_QUALITY_FORM_VALUES"
               :key="value"
-              :label="OUTSOURCING_QUALITY_STATUS_LABELS[value]"
+              :label="t(OUTSOURCING_QUALITY_STATUS_LABEL_KEYS[value])"
               :value="value"
             />
           </el-select>
@@ -671,7 +671,7 @@ import {
 import {
   OUTSOURCING_QUALITY_FORM_VALUES,
   OUTSOURCING_QUALITY_STATUS,
-  OUTSOURCING_QUALITY_STATUS_LABELS,
+  OUTSOURCING_QUALITY_STATUS_LABEL_KEYS,
   OUTSOURCING_QUALITY_STATUS_TAG_TYPE,
   OUTSOURCING_QUALITY_STATUS_VALUES,
   type OutsourcingQualityTagType,
@@ -715,14 +715,14 @@ const { t } = useI18n();
  */
 function qualityLabel(value: string | null | undefined): string {
   const raw = value ?? OUTSOURCING_QUALITY_STATUS.pending;
-  const label = OUTSOURCING_QUALITY_STATUS_LABELS[raw];
-  if (!label) {
+  const key = OUTSOURCING_QUALITY_STATUS_LABEL_KEYS[raw];
+  if (!key) {
     logger.warn(
       `[outsourcing] 未知收回质检结论「${raw}」，不在取值域 ${OUTSOURCING_QUALITY_STATUS_VALUES.join('/')} 内`
     );
     return raw;
   }
-  return label;
+  return t(key);
 }
 
 function qualityTagType(value: string | null | undefined): OutsourcingQualityTagType {
