@@ -39,7 +39,7 @@
         </ElTableV2>
       </template>
     </ElAutoResizer>
-    <div v-if="total !== undefined" class="v2-table-pagination">
+    <div v-if="total !== undefined && !loading" class="v2-table-pagination">
       <ElPagination
         :current-page="page"
         :page-size="pageSize"
