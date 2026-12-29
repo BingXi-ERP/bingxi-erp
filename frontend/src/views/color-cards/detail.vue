@@ -616,7 +616,7 @@ const handleSaveEdit = async () => {
     stripEditQuery();
     ElMessage.success(t('common.message.updateSuccess'));
   } catch (e: unknown) {
-    logAuxLoadFailure('色卡卡面信息保存失败', e);
+    logAuxLoadFailure(t('colorCards.detail.message.logSaveCardInfoFailed'), e);
   } finally {
     saving.value = false;
   }
@@ -715,7 +715,7 @@ const handleRegisterStock = async () => {
         ElMessage.error(reason);
       }
     } else {
-      logAuxLoadFailure('色卡库存登记失败', e);
+      logAuxLoadFailure(t('colorCards.detail.message.logStockRegisterFailed'), e);
       if (!isGlobalErrorShown(e)) {
         ElMessage.error(t('colorCards.detail.stockDialog.saveFailed'));
       }
@@ -743,7 +743,7 @@ const loadData = async () => {
     };
     issueRecords.value = recordsRes.data?.items || [];
   } catch (e: unknown) {
-    logAuxLoadFailure('色卡详情加载失败', e);
+    logAuxLoadFailure(t('colorCards.detail.message.logLoadDetailFailed'), e);
   } finally {
     loading.value = false;
   }

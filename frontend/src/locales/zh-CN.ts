@@ -5353,6 +5353,9 @@ export default {
         scanFailed: '扫码查询失败',
         importEmpty: '导入内容为空',
         importResult: '导入完成：成功 {success} 条，失败 {failed} 条',
+        logSaveCardInfoFailed: '色卡卡面信息保存失败',
+        logStockRegisterFailed: '色卡库存登记失败',
+        logLoadDetailFailed: '色卡详情加载失败',
       },
     },
     issue: {

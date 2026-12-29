@@ -5405,6 +5405,9 @@ export default {
         scanFailed: 'Scan query failed',
         importEmpty: 'Import content is empty',
         importResult: 'Import done: {success} succeeded, {failed} failed',
+        logSaveCardInfoFailed: 'Failed to save color card info',
+        logStockRegisterFailed: 'Failed to register color card inventory',
+        logLoadDetailFailed: 'Failed to load color card details',
       },
     },
     issue: {
