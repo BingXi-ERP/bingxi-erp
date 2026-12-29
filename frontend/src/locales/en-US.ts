@@ -12475,6 +12475,10 @@ export default {
     },
   },
   voucher: {
+    validation: {
+      voucherDateRequired: 'Please select voucher date',
+      voucherTypeRequired: 'Please select voucher type',
+    },
     voucherListTab: {
       pageTitle: 'Voucher Management',
     },
@@ -12593,6 +12597,8 @@ export default {
       editTitle: 'Edit Voucher',
       detailLoadFailedLog: 'Failed to load detail',
       operationFailedLog: 'Operation failed',
+      subjectsContractInvalidLog: 'Subject tree response should be an array, actual: {raw}',
+      voucherDetailLoadFailedLog: 'Failed to load voucher detail',
     },
   },
   exportApprovals: {

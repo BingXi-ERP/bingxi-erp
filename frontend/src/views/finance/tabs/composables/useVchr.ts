@@ -7,6 +7,7 @@
  * ：vouchers 接入 useTableApi，移除手写分页逻辑，返回 reactive 包装
  */
 import { isGlobalErrorShown } from '@/api/global-error-mark';
+import { i18n } from '@/i18n';
 import { ref, reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
@@ -48,7 +49,7 @@ export function useVchr() {
       status: '',
     },
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取凭证列表失败', err);
+      logAuxLoadFailure(i18n.global.t('voucher.message.listLoadFailedLog'), err);
       if (!isGlobalErrorShown(err)) {
         msg.error('loadVoucherListFailed');
       }
@@ -69,7 +70,7 @@ export function useVchr() {
         value: t.code,
       }));
     } catch (error) {
-      logAuxLoadFailure('获取凭证类型失败', error);
+      logAuxLoadFailure(i18n.global.t('voucher.message.typesLoadFailedLog'), error);
     }
   };
 
@@ -86,8 +87,20 @@ export function useVchr() {
   });
 
   const voucherRules: FormRules = {
-    voucher_date: [{ required: true, message: '请选择凭证日期', trigger: 'change' }],
-    voucher_type: [{ required: true, message: '请选择凭证类型', trigger: 'change' }],
+    voucher_date: [
+      {
+        required: true,
+        message: i18n.global.t('voucher.validation.voucherDateRequired'),
+        trigger: 'change',
+      },
+    ],
+    voucher_type: [
+      {
+        required: true,
+        message: i18n.global.t('voucher.validation.voucherTypeRequired'),
+        trigger: 'change',
+      },
+    ],
   };
 
   // 详情相关
@@ -141,12 +154,16 @@ export function useVchr() {
       // 非数组即契约不符，显式判红，不试探 items/data 掩盖缺键。
       const d = res.data;
       if (!Array.isArray(d)) {
-        throw new Error(`科目树出参应为数组，实际：${JSON.stringify(d).slice(0, 200)}`);
+        throw new Error(
+          i18n.global.t('voucher.message.subjectsContractInvalidLog', {
+            raw: JSON.stringify(d).slice(0, 200),
+          })
+        );
       }
       subjects.value = d;
     } catch (error) {
       const err = error as Error;
-      logger.warn('获取科目列表失败', err.message);
+      logger.warn(i18n.global.t('voucher.message.subjectsLoadFailedLog'), err.message);
     }
   };
 
@@ -240,7 +257,7 @@ export function useVchr() {
       detail.total_credit = entries.reduce((s, e) => s + Number(e.credit ?? 0), 0);
       currentVoucher.value = detail;
     } catch (error) {
-      logger.error('获取凭证详情失败', error);
+      logger.error(i18n.global.t('voucher.message.voucherDetailLoadFailedLog'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('loadDetailFailed');
       }

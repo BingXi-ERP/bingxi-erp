@@ -12389,6 +12389,10 @@ export default {
     },
   },
   voucher: {
+    validation: {
+      voucherDateRequired: '请选择凭证日期',
+      voucherTypeRequired: '请选择凭证类型',
+    },
     voucherListTab: {
       pageTitle: '凭证管理',
     },
@@ -12506,6 +12510,8 @@ export default {
       editTitle: '编辑凭证',
       detailLoadFailedLog: '获取详情失败',
       operationFailedLog: '操作失败',
+      subjectsContractInvalidLog: '科目树出参应为数组，实际：{raw}',
+      voucherDetailLoadFailedLog: '获取凭证详情失败',
     },
   },
   exportApprovals: {
