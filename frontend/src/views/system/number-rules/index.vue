@@ -568,7 +568,7 @@ async function loadRules(): Promise<void> {
     rules.value = [];
     total.value = 0;
     listFailed.value = true;
-    logger.error('加载编码规则列表失败', error);
+    logger.error(t('system.numberRules.logLoadListFailed'), error);
   } finally {
     listLoading.value = false;
   }
@@ -583,7 +583,7 @@ async function loadDetail(id: number): Promise<void> {
   } catch (error) {
     selectedDetail.value = null;
     detailFailed.value = true;
-    logger.error('加载编码规则历史失败', error);
+    logger.error(t('system.numberRules.logLoadHistoryFailed'), error);
   } finally {
     detailLoading.value = false;
   }
@@ -652,13 +652,13 @@ async function saveEdit(): Promise<void> {
     await loadRules();
     msg.updateOk();
   } catch (error) {
-    logger.error('更新编码规则失败', error);
+    logger.error(t('system.numberRules.logUpdateFailed'), error);
     if (isBusinessError(error)) {
       let versionChanged: boolean;
       try {
         versionChanged = await hasVersionChanged(rule.id, editBaseVersion.value);
       } catch (versionError) {
-        logger.error('更新冲突后核对编码规则版本失败', versionError);
+        logger.error(t('system.numberRules.logUpdateConflictRecheckFailed'), versionError);
         editFailed.value = true;
         if (!isGlobalErrorShown(error)) {
           msg.updateFail();
@@ -690,7 +690,7 @@ async function refreshAfterConflict(): Promise<void> {
     versionConflict.value = false;
     msg.info('refreshSuccess');
   } catch (error) {
-    logger.error('刷新编码规则版本失败', error);
+    logger.error(t('system.numberRules.logRefreshVersionFailed'), error);
     if (!isGlobalErrorShown(error)) {
       msg.error('operationFailed');
     }
@@ -712,7 +712,7 @@ async function confirmRollback(revision: NumberRuleRevision): Promise<void> {
     );
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      logger.error('编码规则回滚确认失败', error);
+      logger.error(t('system.numberRules.logRollbackConfirmFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('operationFailed');
       }
@@ -756,13 +756,13 @@ async function submitRollback(): Promise<void> {
     await loadRules();
     msg.updateOk();
   } catch (error) {
-    logger.error('回滚编码规则失败', error);
+    logger.error(t('system.numberRules.logRollbackFailed'), error);
     if (isBusinessError(error)) {
       let versionChanged: boolean;
       try {
         versionChanged = await hasVersionChanged(target.rule_id, rollbackBaseVersion.value);
       } catch (versionError) {
-        logger.error('回滚冲突后核对编码规则版本失败', versionError);
+        logger.error(t('system.numberRules.logRollbackConflictRecheckFailed'), versionError);
         rollbackFailed.value = true;
         if (!isGlobalErrorShown(versionError)) {
           msg.error('operationFailed');
@@ -794,7 +794,7 @@ async function refreshRollbackAfterConflict(): Promise<void> {
     rollbackConflict.value = false;
     msg.info('refreshSuccess');
   } catch (error) {
-    logger.error('刷新编码规则回滚版本失败', error);
+    logger.error(t('system.numberRules.logRefreshRollbackVersionFailed'), error);
     if (!isGlobalErrorShown(error)) {
       msg.error('operationFailed');
     }
