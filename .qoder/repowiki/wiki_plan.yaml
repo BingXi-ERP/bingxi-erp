@@ -111,7 +111,7 @@ repowiki:
     - title: "路由聚合挂载与 URL 权限键推导"
       goal: "解释 /api/v1/erp 命名空间的组合方式、相对 .route() 规则、同前缀多 nest 合并与权限键推导的一致性要求。"
       parent: "后端架构、中间件与数据契约"
-      hints: "以 backend/src/routes/mod.rs（如 .nest(\"/api/v1/erp\", ...)、build_erp_root_router 及返回类型显式标注 Router<AppState> 的原因注释）和 backend/src/routes/ 下各域文件为准。说明相对路径写法和绝对前缀唯一 nest 原则、同一业务存在多个挂载点时如何辨认真实 handler（用 grep 实码核实例子，不引用不存在的 handlers/advanced/reorder.rs），以及 handler 内 pub fn router() 例外现状（对照 frontend/scripts/check-route-mount.mjs 白名单与 backend/src/handlers/sales_return_handler.rs）。"
+      hints: '以 backend/src/routes/mod.rs（如 .nest("/api/v1/erp", ...)、build_erp_root_router 及返回类型显式标注 Router<AppState> 的原因注释）和 backend/src/routes/ 下各域文件为准。说明相对路径写法和绝对前缀唯一 nest 原则、同一业务存在多个挂载点时如何辨认真实 handler（用 grep 实码核实例子，不引用不存在的 handlers/advanced/reorder.rs），以及 handler 内 pub fn router() 例外现状（对照 frontend/scripts/check-route-mount.mjs 白名单与 backend/src/handlers/sales_return_handler.rs）。'
     - title: "统一响应信封、AppError 与 Decimal 契约"
       goal: "给出成功响应、分页响应、失败错误体、数值序列化与查询参数归一化的唯一契约及前端消费方式。"
       parent: "后端架构、中间件与数据契约"
