@@ -263,6 +263,7 @@
 
       <div class="pagination-bar">
         <ElPagination
+          v-if="!loading"
           v-model:current-page="searchForm.page"
           v-model:page-size="searchForm.page_size"
           :total="total"
