@@ -34,7 +34,7 @@
         TARGET_MARKET_LABELS[detail?.submission.target_market ?? '']
       }}</el-descriptions-item>
       <el-descriptions-item label="批次">{{
-        detail?.submission.batch_no || '未挂批次'
+        detail?.submission.batch_no || t('textileSafety.submissionDetail.noBatch')
       }}</el-descriptions-item>
       <el-descriptions-item label="色号">{{ detail?.submission.color_no }}</el-descriptions-item>
       <el-descriptions-item label="工艺">{{ detail?.submission.process_no }}</el-descriptions-item>
@@ -104,7 +104,11 @@
         <el-table-column label="强制性" width="90">
           <template #default="{ row }">
             <el-tag size="small" :type="row.mandatory ? 'danger' : 'info'">
-              {{ row.mandatory ? '强制' : '自愿' }}
+              {{
+                row.mandatory
+                  ? t('textileSafety.submissionDetail.mandatory')
+                  : t('textileSafety.submissionDetail.voluntary')
+              }}
             </el-tag>
           </template>
         </el-table-column>
@@ -136,7 +140,9 @@
         <el-table-column prop="check_desc" label="现场描述" min-width="160" show-overflow-tooltip />
         <el-table-column label="人工结论" width="110">
           <template #default="{ row }">{{
-            VERDICT_LABELS[row.manual_conclusion ?? ''] ?? row.manual_conclusion ?? '待补'
+            VERDICT_LABELS[row.manual_conclusion ?? ''] ??
+            row.manual_conclusion ??
+            t('textileSafety.submissionDetail.pendingFill')
           }}</template>
         </el-table-column>
         <el-table-column label="判定" width="90">
@@ -439,6 +445,7 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import {
@@ -482,6 +489,7 @@ import {
 const props = defineProps<{ submissionId: number }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
 
+const { t } = useI18n({ useScope: 'global' });
 const loading = ref(false);
 const judging = ref(false);
 const detail = ref<DetailPayload | null>(null);
@@ -505,21 +513,20 @@ function exclusionNote(reportNo: string): string {
   return ADOPTION_REASON_LABELS[hit.reason] ?? hit.reason;
 }
 
+const EXEMPTION_TAG_KEYS = new Set([
+  'wet_processing',
+  'laundering_fade_non_final',
+  'plain_or_bleached',
+  'traditional_hand_dyed',
+]);
+const exemptionLabel = (k: string): string =>
+  EXEMPTION_TAG_KEYS.has(k) ? t(`textileSafety.submissionDetail.exemptions.${k}`) : k;
+
 const exemptionText = computed(() => {
   const raw = detail.value?.submission.exemption_tags;
-  if (!raw) return '无';
-  return raw
-    .split(',')
-    .map(t => EXEMPTION_TAG_TEXT[t] ?? t)
-    .join('、');
+  if (!raw) return t('textileSafety.submissionDetail.none');
+  return raw.split(',').map(exemptionLabel).join('、');
 });
-
-const EXEMPTION_TAG_TEXT: Record<string, string> = {
-  wet_processing: '后续湿处理',
-  laundering_fade_non_final: '需洗涤褪色非最终产品',
-  plain_or_bleached: '本色或漂白',
-  traditional_hand_dyed: '扎染蜡染手工着色',
-};
 
 const gb31701Items = computed(() =>
   (detail.value?.items ?? []).filter(i => i.basis_standard === 'GB31701')
@@ -551,7 +558,7 @@ async function regenerateItems() {
     emit('changed');
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '清单推导失败'));
+      ElMessage.error(extractError(e, t('textileSafety.submissionDetail.listDeriveFailed')));
     }
   }
 }
@@ -588,7 +595,7 @@ async function submitCheck() {
     await load();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '核查登记失败'));
+      ElMessage.error(extractError(e, t('textileSafety.submissionDetail.checkRegisterFailed')));
     }
   }
 }
@@ -613,9 +620,27 @@ const reportForm = reactive<RegisterReportBody>({
   report_file_url: '',
 });
 const reportRules: FormRules = {
-  report_no: [{ required: true, message: '报告编号必填', trigger: 'blur' }],
-  inspection_agency: [{ required: true, message: '检验机构必填', trigger: 'blur' }],
-  issue_date: [{ required: true, message: '签发日期必填', trigger: 'change' }],
+  report_no: [
+    {
+      required: true,
+      message: t('textileSafety.submissionDetail.reportNoRequired'),
+      trigger: 'blur',
+    },
+  ],
+  inspection_agency: [
+    {
+      required: true,
+      message: t('textileSafety.submissionDetail.agencyRequired'),
+      trigger: 'blur',
+    },
+  ],
+  issue_date: [
+    {
+      required: true,
+      message: t('textileSafety.submissionDetail.issueDateRequired'),
+      trigger: 'change',
+    },
+  ],
 };
 
 function openReportDialog() {
@@ -636,7 +661,7 @@ async function submitReport() {
     emit('changed');
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '报告登记失败'));
+      ElMessage.error(extractError(e, t('textileSafety.submissionDetail.reportRegisterFailed')));
     }
   }
 }
@@ -645,16 +670,19 @@ async function runGate(row: TextileReport) {
   try {
     const result = await acceptReport(row.id);
     if (result.missing_elements.length === 0) {
-      ElMessage.success(`报告 ${row.report_no} 已过完整性门（受理）`);
+      ElMessage.success(t('textileSafety.submissionDetail.gateAccepted', { no: row.report_no }));
     } else {
       ElMessage.warning(
-        `报告 ${row.report_no} 被退回，缺项：${result.missing_elements.map(codeName).join('、')}`
+        t('textileSafety.submissionDetail.gateRejected', {
+          no: row.report_no,
+          missing: result.missing_elements.map(codeName).join('、'),
+        })
       );
     }
     await load();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '完整性门核对失败'));
+      ElMessage.error(extractError(e, t('textileSafety.submissionDetail.gateCheckFailed')));
     }
   }
 }
@@ -693,7 +721,7 @@ async function submitResults() {
       String(r.measured_value).trim() !== ''
     ) {
       if (Number.isNaN(Number(r.measured_value))) {
-        ElMessage.error(`项目 ${r.item_code} 的实测数值不是合法数字`);
+        ElMessage.error(t('textileSafety.submissionDetail.invalidMeasured', { code: r.item_code }));
         return;
       }
     }
@@ -714,7 +742,7 @@ async function submitResults() {
     await load();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '实测保存失败'));
+      ElMessage.error(extractError(e, t('textileSafety.submissionDetail.measuredSaveFailed')));
     }
   }
 }
@@ -723,11 +751,13 @@ async function judgeReport(row: TextileReport) {
   try {
     const judged = await apiJudgeReport(row.id);
     const fails = judged.filter(r => r.verdict === 'fail').length;
-    ElMessage.success(`报告判定完成 ${judged.length} 行，其中不合格 ${fails} 行`);
+    ElMessage.success(
+      t('textileSafety.submissionDetail.judgeDone', { count: judged.length, fails })
+    );
     await load();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '报告判定失败'));
+      ElMessage.error(extractError(e, t('textileSafety.submissionDetail.judgeFailed')));
     }
   }
 }
@@ -737,13 +767,24 @@ async function judgeSubmission() {
   try {
     const outcome = await apiJudgeSubmission(props.submissionId);
     const parts = [
-      `整单结论：${VERDICT_LABELS[outcome.submission.overall_verdict ?? ''] ?? '未产出'}`,
-      `本次采信报告：${outcome.adoption.adopted?.report_no ?? '无（未产出结论）'}`,
+      t('textileSafety.submissionDetail.overallVerdict', {
+        verdict:
+          VERDICT_LABELS[outcome.submission.overall_verdict ?? ''] ??
+          t('textileSafety.submissionDetail.notProduced'),
+      }),
+      t('textileSafety.submissionDetail.adoptedReport', {
+        no: outcome.adoption.adopted?.report_no ?? t('textileSafety.submissionDetail.adoptedNone'),
+      }),
     ];
     parts.push(outcome.stock_link.scope_note);
     // 被排除的报告逐枚带原因点名（过期、缺有效期、出具日未到达、被替代、门未放行）
     for (const item of outcome.adoption.excluded) {
-      parts.push(`排除 ${item.report_no}：${ADOPTION_REASON_LABELS[item.reason] ?? item.reason}`);
+      parts.push(
+        t('textileSafety.submissionDetail.excludedItem', {
+          no: item.report_no,
+          reason: ADOPTION_REASON_LABELS[item.reason] ?? item.reason,
+        })
+      );
     }
     if (outcome.submission.overall_verdict === 'fail') {
       ElMessage.warning(parts.join('；'));
@@ -754,7 +795,7 @@ async function judgeSubmission() {
     emit('changed');
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '整单判定失败'));
+      ElMessage.error(extractError(e, t('textileSafety.submissionDetail.submissionJudgeFailed')));
     }
   } finally {
     judging.value = false;

@@ -8,6 +8,7 @@
  */
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
+import { i18n } from '@/i18n';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
 import {
@@ -109,7 +110,7 @@ export function useSysUpd() {
       const res = await getCurrentVersion();
       currentVersion.value = res.data;
     } catch (error: unknown) {
-      logAuxLoadFailure('获取当前版本失败:', error);
+      logAuxLoadFailure(i18n.global.t('systemUpdate.sysUpdLog.currentVersionFailed'), error);
     }
   };
 
@@ -156,7 +157,7 @@ export function useSysUpd() {
         if (!res.data.restart_pending && versionMatched) return;
       } catch (error: unknown) {
         // 重启窗口内后端可能短暂不可达：这不是业务失败，记录后继续观测，不当作已生效/已失败
-        logAuxLoadFailure('更新生效状态轮询失败（可能处于重启窗口）:', error);
+        logAuxLoadFailure(i18n.global.t('systemUpdate.sysUpdLog.pollFailed'), error);
       }
       await sleep(STATUS_POLL_INTERVAL_MS);
     }

@@ -10394,6 +10394,11 @@ export default {
     },
   },
   purchaseContract: {
+    pcLog: {
+      listFailed: '获取采购合同列表失败:',
+      suppliersFailed: '获取供应商列表失败:',
+      validateFailed: '表单验证失败:',
+    },
     validation: {
       deliveryDateRequired: '请选择交货日期',
       supplierRequired: '请选择供应商',
@@ -11401,6 +11406,38 @@ export default {
     revokeTitle: '确认',
   },
   textileSafety: {
+    submissionDetail: {
+      gateAccepted: '报告 {no} 已过完整性门（受理）',
+      invalidMeasured: '项目 {code} 的实测数值不是合法数字',
+      judgeDone: '报告判定完成 {count} 行，其中不合格 {fails} 行',
+      noBatch: '未挂批次',
+      mandatory: '强制',
+      voluntary: '自愿',
+      pendingFill: '待补',
+      none: '无',
+      exemptions: {
+        wet_processing: '后续湿处理',
+        laundering_fade_non_final: '需洗涤褪色非最终产品',
+        plain_or_bleached: '本色或漂白',
+        traditional_hand_dyed: '扎染蜡染手工着色',
+      },
+      listDeriveFailed: '清单推导失败',
+      checkRegisterFailed: '核查登记失败',
+      reportNoRequired: '报告编号必填',
+      agencyRequired: '检验机构必填',
+      issueDateRequired: '签发日期必填',
+      reportRegisterFailed: '报告登记失败',
+      gateRejected: '报告 {no} 被退回，缺项：{missing}',
+      gateCheckFailed: '完整性门核对失败',
+      measuredSaveFailed: '实测保存失败',
+      judgeFailed: '报告判定失败',
+      overallVerdict: '整单结论：{verdict}',
+      notProduced: '未产出',
+      adoptedReport: '本次采信报告：{no}',
+      adoptedNone: '无（未产出结论）',
+      excludedItem: '排除 {no}：{reason}',
+      submissionJudgeFailed: '整单判定失败',
+    },
     master: {
       deleteRequirementConfirm: '删除要求 {code}？',
       deleteTitle: '删除确认',
@@ -11520,6 +11557,10 @@ export default {
       buttonDelete: '删除',
       notSupported: '暂不支持',
       paginationAriaLabel: '系统备份列表分页',
+    },
+    sysUpdLog: {
+      currentVersionFailed: '获取当前版本失败:',
+      pollFailed: '更新生效状态轮询失败（可能处于重启窗口）:',
     },
     taskTab: {
       tableAriaLabel: '系统更新任务列表',

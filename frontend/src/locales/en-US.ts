@@ -10471,6 +10471,11 @@ export default {
     },
   },
   purchaseContract: {
+    pcLog: {
+      listFailed: 'Failed to load purchase contract list:',
+      suppliersFailed: 'Failed to load supplier list:',
+      validateFailed: 'Form validation failed:',
+    },
     validation: {
       deliveryDateRequired: 'Please select delivery date',
       supplierRequired: 'Please select supplier',
@@ -11475,6 +11480,38 @@ export default {
     revokeTitle: 'Confirm',
   },
   textileSafety: {
+    submissionDetail: {
+      gateAccepted: 'Report {no} passed the completeness gate (accepted)',
+      invalidMeasured: 'Measured value for item {code} is not a valid number',
+      judgeDone: 'Report judged {count} rows, {fails} failed',
+      noBatch: 'No batch',
+      mandatory: 'Mandatory',
+      voluntary: 'Voluntary',
+      pendingFill: 'To fill',
+      none: 'None',
+      exemptions: {
+        wet_processing: 'Subsequent wet processing',
+        laundering_fade_non_final: 'Washing fade non-final product',
+        plain_or_bleached: 'Plain or bleached',
+        traditional_hand_dyed: 'Tie-dye/batik hand-dyed',
+      },
+      listDeriveFailed: 'Checklist derivation failed',
+      checkRegisterFailed: 'Verification registration failed',
+      reportNoRequired: 'Report number is required',
+      agencyRequired: 'Inspection agency is required',
+      issueDateRequired: 'Issue date is required',
+      reportRegisterFailed: 'Report registration failed',
+      gateRejected: 'Report {no} rejected, missing: {missing}',
+      gateCheckFailed: 'Completeness gate check failed',
+      measuredSaveFailed: 'Measured value save failed',
+      judgeFailed: 'Report judging failed',
+      overallVerdict: 'Overall verdict: {verdict}',
+      notProduced: 'Not produced',
+      adoptedReport: 'Adopted report: {no}',
+      adoptedNone: 'None (no verdict produced)',
+      excludedItem: 'Excluded {no}: {reason}',
+      submissionJudgeFailed: 'Submission judging failed',
+    },
     master: {
       deleteRequirementConfirm: 'Delete requirement {code}?',
       deleteTitle: 'Confirm Delete',
@@ -11596,6 +11633,10 @@ export default {
       buttonDelete: 'Delete',
       notSupported: 'Not supported yet',
       paginationAriaLabel: 'System Backup List Pagination',
+    },
+    sysUpdLog: {
+      currentVersionFailed: 'Failed to get current version:',
+      pollFailed: 'Update status polling failed (possibly in restart window):',
     },
     taskTab: {
       tableAriaLabel: 'System Update Task List',
