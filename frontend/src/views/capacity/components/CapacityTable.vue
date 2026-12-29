@@ -63,6 +63,7 @@
         </li>
       </ul>
       <el-pagination
+        v-if="!tableLoading"
         :current-page="page"
         :page-size="pageSize"
         :total="total"
@@ -127,6 +128,7 @@
         </el-table-column>
       </el-table>
       <el-pagination
+        v-if="!tableLoading"
         :current-page="page"
         :page-size="pageSize"
         :total="total"
