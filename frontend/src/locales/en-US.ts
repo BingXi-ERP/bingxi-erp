@@ -605,6 +605,10 @@ export default {
       colContent: 'Content',
       colUser: 'Operator',
     },
+    message: {
+      loadChartDataFailed: 'Failed to load chart data',
+      loadSalesTrendFailed: 'Failed to load sales trend',
+    },
   },
   layout: {
     brand: 'Bingxi Management Platform',

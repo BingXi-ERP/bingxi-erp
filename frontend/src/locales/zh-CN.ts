@@ -600,6 +600,10 @@ export default {
       colContent: '内容',
       colUser: '操作人',
     },
+    message: {
+      loadChartDataFailed: '获取图表数据失败',
+      loadSalesTrendFailed: '获取销售趋势失败',
+    },
   },
   layout: {
     brand: '秉羲纺织 ERP',
