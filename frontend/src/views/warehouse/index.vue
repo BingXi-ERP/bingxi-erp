@@ -728,7 +728,10 @@ const openDetail = async (row: Warehouse) => {
       detailVisible.value = true;
     }
   } catch (e) {
-    logger.warn('仓库详情回源失败', e instanceof Error ? e.message : String(e));
+    logger.warn(
+      t('warehouse.warehouseLog.detailReloadFailed'),
+      e instanceof Error ? e.message : String(e)
+    );
   }
 };
 
