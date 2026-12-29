@@ -2,39 +2,64 @@
   <div class="production-recipes-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>生产配方管理</h2>
+        <h2>{{ t('productionRecipes.title') }}</h2>
         <div class="header-actions">
-          <el-button type="primary" @click="handleCreate">新建配方</el-button>
-          <el-button plain @click="calcVisible = true">配方试算</el-button>
+          <el-button type="primary" @click="handleCreate">{{
+            t('productionRecipes.newRecipe')
+          }}</el-button>
+          <el-button plain @click="calcVisible = true">{{ t('productionRecipes.calc') }}</el-button>
         </div>
       </div>
 
       <el-table v-loading="loading" :data="list" border>
-        <el-table-column prop="recipe_no" label="配方编号" min-width="160" />
-        <el-table-column prop="fabric_name" label="面料名称" min-width="140">
+        <el-table-column
+          :prop="'recipe_no'"
+          :label="t('productionRecipes.columns.recipeNo')"
+          min-width="160"
+        />
+        <el-table-column
+          prop="fabric_name"
+          :label="t('productionRecipes.columns.fabricName')"
+          min-width="140"
+        >
           <template #default="{ row }">{{ row.fabric_name || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="fabric_spec" label="面料规格" min-width="120">
+        <el-table-column
+          prop="fabric_spec"
+          :label="t('productionRecipes.columns.fabricSpec')"
+          min-width="120"
+        >
           <template #default="{ row }">{{ row.fabric_spec || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="color_no" label="色号" width="120">
+        <el-table-column
+          prop="color_no"
+          :label="t('productionRecipes.columns.colorNo')"
+          width="120"
+        >
           <template #default="{ row }">{{ row.color_no || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="110" align="center">
+        <el-table-column
+          prop="status"
+          :label="t('productionRecipes.columns.status')"
+          width="110"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="statusTag(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column :label="t('productionRecipes.columns.action')" width="280" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" link type="primary" @click="openDetail(row)">详情</el-button>
+            <el-button size="small" link type="primary" @click="openDetail(row)">{{
+              t('productionRecipes.buttons.detail')
+            }}</el-button>
             <el-button
               v-if="row.status === 'draft'"
               size="small"
               link
               type="primary"
               @click="openEdit(row)"
-              >编辑</el-button
+              >{{ t('productionRecipes.buttons.edit') }}</el-button
             >
             <el-button
               v-if="row.status === 'draft'"
@@ -42,7 +67,7 @@
               link
               type="success"
               @click="handleApprove(row)"
-              >审批</el-button
+              >{{ t('productionRecipes.buttons.approve') }}</el-button
             >
             <el-button
               v-if="row.status === 'draft' || row.status === 'approved'"
@@ -50,7 +75,7 @@
               link
               type="warning"
               @click="handleClose(row)"
-              >关闭</el-button
+              >{{ t('productionRecipes.buttons.close') }}</el-button
             >
             <el-button
               v-if="row.status === 'draft'"
@@ -58,7 +83,7 @@
               link
               type="danger"
               @click="handleCancel(row)"
-              >取消</el-button
+              >{{ t('productionRecipes.buttons.cancel') }}</el-button
             >
             <el-button
               v-if="row.status === 'draft'"
@@ -66,7 +91,7 @@
               link
               type="danger"
               @click="handleDelete(row)"
-              >删除</el-button
+              >{{ t('productionRecipes.buttons.delete') }}</el-button
             >
           </template>
         </el-table-column>
@@ -75,58 +100,83 @@
 
     <el-dialog
       v-model="dialogVisible"
-      :title="editingId ? '编辑生产配方' : '新建生产配方'"
+      :title="editingId ? t('productionRecipes.editTitle') : t('productionRecipes.createTitle')"
       :width="isPhone ? '95%' : '520px'"
     >
       <el-form :model="form" label-width="90px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="面料名称" required>
+        <el-form-item :label="t('productionRecipes.form.fabricName')" required>
           <el-input v-model="form.fabric_name" />
         </el-form-item>
-        <el-form-item label="备布重量" required>
+        <el-form-item :label="t('productionRecipes.form.fabricWeight')" required>
           <NumericInput v-model="form.fabric_weight" style="width: 100%" :min="1" />
         </el-form-item>
-        <el-form-item label="色号">
+        <el-form-item :label="t('productionRecipes.form.colorNo')">
           <el-input v-model="form.color_no" />
         </el-form-item>
-        <el-form-item label="浴比" required>
-          <el-input v-model="form.liquor_ratio" placeholder="如：1:10" />
+        <el-form-item :label="t('productionRecipes.form.liquorRatio')" required>
+          <el-input
+            v-model="form.liquor_ratio"
+            :placeholder="t('productionRecipes.form.liquorRatioPlaceholder')"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitForm">确定</el-button>
+        <el-button @click="dialogVisible = false">{{
+          t('productionRecipes.form.cancel')
+        }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitForm">{{
+          t('productionRecipes.form.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="配方详情" :width="isPhone ? '95%' : '760px'">
+    <el-dialog
+      v-model="detailVisible"
+      :title="t('productionRecipes.detail.title')"
+      :width="isPhone ? '95%' : '760px'"
+    >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
-        <el-descriptions-item label="配方编号">{{ detailRow.recipe_no }}</el-descriptions-item>
-        <el-descriptions-item label="面料名称">{{
+        <el-descriptions-item :label="t('productionRecipes.detail.recipeNo')">{{
+          detailRow.recipe_no
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('productionRecipes.detail.fabricName')">{{
           detailRow.fabric_name || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="面料规格">{{
+        <el-descriptions-item :label="t('productionRecipes.detail.fabricSpec')">{{
           detailRow.fabric_spec || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="色号">{{ detailRow.color_no || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="浴比">{{
+        <el-descriptions-item :label="t('productionRecipes.detail.colorNo')">{{
+          detailRow.color_no || '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('productionRecipes.detail.liquorRatio')">{{
           detailRow.liquor_ratio || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{ statusText(detailRow.status) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('productionRecipes.detail.status')">{{
+          statusText(detailRow.status)
+        }}</el-descriptions-item>
       </el-descriptions>
 
-      <h4 class="section-title">加料处方</h4>
+      <h4 class="section-title">{{ t('productionRecipes.detail.additionsTitle') }}</h4>
       <el-table v-loading="additionLoading" :data="additions" border size="small" max-height="260">
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="addition_reason" label="加料原因" min-width="140">
+        <el-table-column
+          :prop="'addition_reason'"
+          :label="t('productionRecipes.detail.additionReason')"
+          min-width="140"
+        >
           <template #default="{ row }">{{ row.addition_reason || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="total_cost" label="总成本" width="100">
+        <el-table-column
+          :prop="'total_cost'"
+          :label="t('productionRecipes.detail.totalCost')"
+          width="100"
+        >
           <template #default="{ row }">{{ row.total_cost ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column prop="status" :label="t('productionRecipes.columns.status')" width="100">
           <template #default="{ row }">{{ row.status || '-' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column :label="t('productionRecipes.columns.action')" width="150" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'pending'"
@@ -134,7 +184,7 @@
               type="success"
               size="small"
               @click="handleApproveAddition(row)"
-              >审批</el-button
+              >{{ t('productionRecipes.buttons.approve') }}</el-button
             >
             <el-button
               v-if="row.status === 'approved'"
@@ -142,7 +192,7 @@
               type="warning"
               size="small"
               @click="handleCloseAddition(row)"
-              >关闭</el-button
+              >{{ t('productionRecipes.buttons.close') }}</el-button
             >
           </template>
         </el-table-column>
@@ -153,13 +203,15 @@
         </el-button>
       </div>
       <template #footer>
-        <el-button @click="detailVisible = false">关闭</el-button>
+        <el-button @click="detailVisible = false">{{
+          t('productionRecipes.detail.close')
+        }}</el-button>
       </template>
     </el-dialog>
 
     <el-dialog
       v-model="additionDialogVisible"
-      title="新增加料处方"
+      :title="t('productionRecipes.additionDialog.title')"
       :width="isPhone ? '95%' : '560px'"
     >
       <el-form
@@ -167,65 +219,93 @@
         label-width="100px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="加料原因">
-          <el-input v-model="additionForm.addition_reason" placeholder="如：色光偏浅补料" />
+        <el-form-item :label="t('productionRecipes.additionDialog.reason')">
+          <el-input
+            v-model="additionForm.addition_reason"
+            :placeholder="t('productionRecipes.additionDialog.reasonPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="物料明细" required>
+        <el-form-item :label="t('productionRecipes.calcDialog.detail')" required>
           <el-input
             v-model="additionForm.detailText"
             type="textarea"
             :rows="4"
-            placeholder='JSON 数组，如 [{"material_code":"M01","material_name":"元明粉","amount":120,"unit":"kg","category":"salt"}]'
+            :placeholder="t('productionRecipes.additionDialog.detailPlaceholder')"
           />
         </el-form-item>
-        <el-form-item label="总成本">
+        <el-form-item :label="t('productionRecipes.additionDialog.totalCost')">
           <NumericInput v-model="additionForm.total_cost" :min="0" :precision="2" />
         </el-form-item>
-        <el-form-item label="备注"><el-input v-model="additionForm.remarks" /></el-form-item>
+        <el-form-item :label="t('productionRecipes.additionDialog.remarks')"
+          ><el-input v-model="additionForm.remarks"
+        /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="additionDialogVisible = false">取消</el-button>
+        <el-button @click="additionDialogVisible = false">{{
+          t('productionRecipes.additionDialog.cancel')
+        }}</el-button>
         <el-button type="primary" :loading="additionSaving" @click="handleSaveAddition">
-          保存
+          {{ t('productionRecipes.additionDialog.save') }}
         </el-button>
       </template>
     </el-dialog>
 
     <el-dialog
       v-model="calcVisible"
-      title="配方试算（按备布重量/浴比）"
+      :title="t('productionRecipes.calcDialog.title')"
       :width="isPhone ? '95%' : '600px'"
     >
       <el-form :model="calcForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="备布重量 kg" required>
+        <el-form-item :label="t('productionRecipes.calcDialog.fabricWeight')" required>
           <NumericInput v-model="calcForm.fabric_weight" :min="0.01" :precision="2" />
         </el-form-item>
-        <el-form-item label="浴比" required>
-          <el-input v-model="calcForm.liquor_ratio" placeholder="如 1:8" />
+        <el-form-item :label="t('productionRecipes.calcDialog.liquorRatio')" required>
+          <el-input
+            v-model="calcForm.liquor_ratio"
+            :placeholder="t('productionRecipes.calcDialog.liquorRatioPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="调整系数">
+        <el-form-item :label="t('productionRecipes.calcDialog.adjustmentFactor')">
           <NumericInput v-model="calcForm.adjustment_factor" :min="0" :precision="2" />
         </el-form-item>
-        <el-form-item label="物料明细" required>
+        <el-form-item :label="t('productionRecipes.additionDialog.detail')" required>
           <el-input
             v-model="calcForm.itemsText"
             type="textarea"
             :rows="4"
-            placeholder='JSON 数组，物料需含 concentration，如 [{"material_code":"M01","material_name":"活性红","concentration":2.5,"unit":"g/L","category":"dye"}]'
+            :placeholder="t('productionRecipes.calcDialog.detailPlaceholder')"
           />
         </el-form-item>
       </el-form>
       <el-table v-if="calcResult.length" :data="calcResult" border size="small" max-height="240">
-        <el-table-column prop="material_code" label="物料编码" min-width="110" />
-        <el-table-column prop="material_name" label="物料名称" min-width="120" />
-        <el-table-column prop="amount" label="用量" width="100" />
-        <el-table-column prop="unit" label="单位" width="80" />
+        <el-table-column
+          :prop="'material_code'"
+          :label="t('productionRecipes.calcDialog.materialCode')"
+          min-width="110"
+        />
+        <el-table-column
+          :prop="'material_name'"
+          :label="t('productionRecipes.calcDialog.materialName')"
+          min-width="120"
+        />
+        <el-table-column
+          :prop="'amount'"
+          :label="t('productionRecipes.calcDialog.amount')"
+          width="100"
+        />
+        <el-table-column
+          :prop="'unit'"
+          :label="t('productionRecipes.calcDialog.unit')"
+          width="80"
+        />
       </el-table>
       <template #footer>
-        <el-button @click="calcVisible = false">取消</el-button>
-        <el-button type="primary" :loading="calcLoading" @click="handleCalculate"
-          >开始试算</el-button
-        >
+        <el-button @click="calcVisible = false">{{
+          t('productionRecipes.calcDialog.cancel')
+        }}</el-button>
+        <el-button type="primary" :loading="calcLoading" @click="handleCalculate">{{
+          t('productionRecipes.calcDialog.run')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -273,8 +353,10 @@ const form = reactive({
   liquor_ratio: '1:10',
 });
 
+const RECIPE_STATUS_TOKENS = new Set(['draft', 'approved', 'closed', 'cancelled']);
+
 const statusText = (s: string) =>
-  ({ draft: '草稿', approved: '已审核', closed: '已关闭', cancelled: '已取消' })[s] ?? s;
+  RECIPE_STATUS_TOKENS.has(s) ? t(`productionRecipes.statusLabels.${s}`) : s;
 const statusTag = (s: ProductionRecipeStatus | string) =>
   (({ approved: 'success', closed: 'info', cancelled: 'danger' }) as Record<string, string>)[s] ??
   'warning';
@@ -291,7 +373,7 @@ const loadList = async () => {
     list.value = unwrap(res.data);
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(`加载配方列表失败: ${(e as Error).message}`);
+      ElMessage.error(`${t('productionRecipes.messages.loadFailed')}: ${(e as Error).message}`);
     }
   } finally {
     loading.value = false;
@@ -321,7 +403,7 @@ const submitCreate = async () => {
     await loadList();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(`创建失败: ${(e as Error).message}`);
+      ElMessage.error(`${t('productionRecipes.messages.createFailed')}: ${(e as Error).message}`);
     }
   } finally {
     submitting.value = false;
@@ -331,11 +413,13 @@ const submitCreate = async () => {
 const runAction = async (_row: ProductionRecipe, label: string, fn: () => Promise<unknown>) => {
   try {
     await fn();
-    ElMessage.success(`${label}成功`);
+    ElMessage.success(t('productionRecipes.messages.actionSuccess', { action: label }));
     await loadList();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(`${label}失败: ${(e as Error).message}`);
+      ElMessage.error(
+        `${t('productionRecipes.messages.actionFailed', { action: label })}: ${(e as Error).message}`
+      );
     }
   }
 };
@@ -343,15 +427,21 @@ const runAction = async (_row: ProductionRecipe, label: string, fn: () => Promis
 const handleApprove = (row: ProductionRecipe) => {
   // 审批人身份由后端按会话（AuthContext.user_id）派生，请求体不承载；
   // 前端不得再取登录 ID 组装载荷或对缺失身份做前置锁死。
-  return runAction(row, '审批', () => approveProductionRecipe(row.id));
+  return runAction(row, t('productionRecipes.actions.approve'), () =>
+    approveProductionRecipe(row.id)
+  );
 };
 const handleClose = (row: ProductionRecipe) =>
-  runAction(row, '关闭', () => closeProductionRecipe(row.id));
+  runAction(row, t('productionRecipes.actions.close'), () => closeProductionRecipe(row.id));
 const handleCancel = (row: ProductionRecipe) =>
-  runAction(row, '取消', () => cancelProductionRecipe(row.id));
+  runAction(row, t('productionRecipes.actions.cancel'), () => cancelProductionRecipe(row.id));
 const handleDelete = async (row: ProductionRecipe) => {
-  await ElMessageBox.confirm(`确认删除配方 ${row.recipe_no}?`, '删除确认', { type: 'warning' });
-  await runAction(row, '删除', () => deleteProductionRecipe(row.id));
+  await ElMessageBox.confirm(
+    t('productionRecipes.messages.deleteConfirm', { no: row.recipe_no }),
+    t('productionRecipes.messages.deleteTitle'),
+    { type: 'warning' }
+  );
+  await runAction(row, t('productionRecipes.actions.delete'), () => deleteProductionRecipe(row.id));
 };
 
 // ===== 编辑（draft 态，updateProductionRecipe） =====
@@ -384,7 +474,7 @@ const submitForm = async () => {
       await loadList();
     } catch (e) {
       if (!isGlobalErrorShown(e)) {
-        ElMessage.error(`更新失败: ${(e as Error).message}`);
+        ElMessage.error(`${t('productionRecipes.messages.updateFailed')}: ${(e as Error).message}`);
       }
     } finally {
       submitting.value = false;
@@ -468,7 +558,7 @@ const handleSaveAddition = async () => {
     await loadAdditions();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(`创建失败: ${(e as Error).message}`);
+      ElMessage.error(`${t('productionRecipes.messages.createFailed')}: ${(e as Error).message}`);
     }
   } finally {
     additionSaving.value = false;
@@ -483,7 +573,7 @@ const handleApproveAddition = async (row: Record<string, unknown>) => {
     await loadAdditions();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(`审批失败: ${(e as Error).message}`);
+      ElMessage.error(`${t('productionRecipes.messages.approveFailed')}: ${(e as Error).message}`);
     }
   }
 };
@@ -495,7 +585,7 @@ const handleCloseAddition = async (row: Record<string, unknown>) => {
     await loadAdditions();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(`关闭失败: ${(e as Error).message}`);
+      ElMessage.error(`${t('productionRecipes.messages.closeFailed')}: ${(e as Error).message}`);
     }
   }
 };
@@ -538,7 +628,7 @@ const handleCalculate = async () => {
     msg.success('legacyNotice93');
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(`试算失败: ${(e as Error).message}`);
+      ElMessage.error(`${t('productionRecipes.messages.calcFailed')}: ${(e as Error).message}`);
     }
   } finally {
     calcLoading.value = false;
