@@ -13,6 +13,7 @@ import { msg } from '@/utils/message';
 import type { ImportTemplate, ImportTask } from '@/api/data-import';
 import { useTableApi } from '@/composables/useTableApi';
 import { logAuxLoadFailure } from '@/utils/logger';
+import { i18n } from '@/i18n';
 
 /**
  * 数据导入主业务 composable
@@ -41,7 +42,7 @@ export function useDi() {
       module: '',
     },
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取模板列表失败', err);
+      logAuxLoadFailure(i18n.global.t('message.loadTemplateListFailed'), err);
       if (!isGlobalErrorShown(err)) {
         msg.error('loadTemplateListFailed');
       }
@@ -64,7 +65,7 @@ export function useDi() {
       status: '',
     },
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取任务列表失败', err);
+      logAuxLoadFailure(i18n.global.t('message.loadTaskListFailed'), err);
       if (!isGlobalErrorShown(err)) {
         msg.error('loadTaskListFailed');
       }
