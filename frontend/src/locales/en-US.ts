@@ -1611,6 +1611,30 @@ export default {
       cancel: 'Cancel',
       confirm: 'Confirm Receipt',
     },
+    message: {
+      loadSuppliersFailed: 'Failed to load suppliers',
+      loadProductsFailed: 'Failed to load products',
+      loadWarehousesFailed: 'Failed to load warehouses',
+      loadDepartmentsFailed: 'Failed to load departments',
+      receiveDecimalMissing: 'Purchase order item line {line} is missing decimal column {field}',
+      receiveDecimalInvalid:
+        'Purchase order item line {line}: decimal column {field} is not a valid decimal: {value}',
+      receiveDetailItemsMissing:
+        '[Receive] Purchase order detail returned no usable items, refusing to open the receive dialog',
+      receiveDetailFetchFailed: '[Receive] Failed to fetch items of purchase order {orderNo}',
+      receiveDetailParseFailed:
+        '[Receive] Failed to parse decimal fields of purchase order {orderNo} items, refusing to open the receive dialog',
+      receiveBatchMissing:
+        '[Receive] Product {productId} has no batch no., refusing to create the receipt',
+      receiveAltQtyMissing:
+        '[Receive] Line {line} has no auxiliary quantity (required key quantity_alt of the create contract), refusing to create the receipt',
+      receiveConcessionReasonMissing:
+        '[Receive] Concession receive checked but reason empty, refusing to submit',
+      receiveConcessionIdMissing:
+        '[Receive] Create response missing id, cannot apply concession receive',
+      receiveConcessionApplyFailedAfterCreate:
+        '[Receive] Receipt {receiptId} created but concession receive failed to apply',
+    },
     index: {
       pageAriaLabel: 'Purchase Management',
       createDlgAriaLabel: 'Create Purchase Order Dialog',
@@ -10596,6 +10620,14 @@ export default {
       delete: 'Delete',
       deleteConfirm: 'Delete this contract?',
       paginationAria: 'Purchase Contract List Pagination',
+    },
+    message: {
+      approveFailed: 'Purchase contract approval failed',
+      rejectFailed: 'Purchase contract rejection failed',
+      executeFailed: 'Execution failed',
+      deleteFailed: 'Deletion failed',
+      exportFailed: 'Export failed',
+      exportFilename: 'Purchase Contracts',
     },
     status: {
       draft: 'Draft',

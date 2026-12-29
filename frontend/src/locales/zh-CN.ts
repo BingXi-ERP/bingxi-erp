@@ -1600,6 +1600,25 @@ export default {
       cancel: '取消',
       confirm: '确定收货',
     },
+    message: {
+      loadSuppliersFailed: '获取供应商列表失败',
+      loadProductsFailed: '获取产品列表失败',
+      loadWarehousesFailed: '获取仓库列表失败',
+      loadDepartmentsFailed: '获取部门列表失败',
+      receiveDecimalMissing: '采购订单明细第 {line} 行缺少十进制列 {field}',
+      receiveDecimalInvalid: '采购订单明细第 {line} 行的 {field} 不是合法十进制：{value}',
+      receiveDetailItemsMissing: '[收货] 采购订单详情未返回可用明细，拒绝打开收货对话框',
+      receiveDetailFetchFailed: '[收货] 获取采购订单 {orderNo} 明细失败',
+      receiveDetailParseFailed:
+        '[收货] 采购订单 {orderNo} 明细十进制字段解析失败，拒绝打开收货对话框',
+      receiveBatchMissing: '[收货] 产品 {productId} 未录入批次号，拒绝建单',
+      receiveAltQtyMissing:
+        '[收货] 第 {line} 行未录入辅助数量（创建契约必填键 quantity_alt），拒绝建单',
+      receiveConcessionReasonMissing: '[收货] 勾选让步接收但未填理由，拒绝提交',
+      receiveConcessionIdMissing: '[收货] 建单响应缺少 id，无法对其应用让步接收',
+      receiveConcessionApplyFailedAfterCreate:
+        '[收货] 入库单 {receiptId} 建单成功但让步接收应用失败',
+    },
     index: {
       pageAriaLabel: '采购管理',
       createDlgAriaLabel: '新建采购单对话框',
@@ -10518,6 +10537,14 @@ export default {
       delete: '删除',
       deleteConfirm: '确认删除该合同？',
       paginationAria: '采购合同列表分页',
+    },
+    message: {
+      approveFailed: '采购合同审批通过失败',
+      rejectFailed: '采购合同审批拒绝失败',
+      executeFailed: '执行失败',
+      deleteFailed: '删除失败',
+      exportFailed: '导出失败',
+      exportFilename: '采购合同',
     },
     status: {
       draft: '草稿',

@@ -175,7 +175,7 @@ export function usePurchList() {
       suppliers.value = extractList<Supplier>(res.data);
       stats.value.supplierCount = suppliers.value.length;
     } catch (error) {
-      logAuxLoadFailure('获取供应商列表失败:', error);
+      logAuxLoadFailure(i18n.global.t('purchase.message.loadSuppliersFailed'), error);
     }
   };
 
@@ -187,7 +187,7 @@ export function usePurchList() {
       const res = await getProductList({ page_size: 1000 });
       products.value = extractList<Product>(res.data);
     } catch (error) {
-      logAuxLoadFailure('获取产品列表失败:', error);
+      logAuxLoadFailure(i18n.global.t('purchase.message.loadProductsFailed'), error);
     }
   };
 
@@ -199,7 +199,7 @@ export function usePurchList() {
       const res = await getWarehouseList({ page_size: 1000 });
       warehouses.value = extractList<Warehouse>(res.data);
     } catch (error) {
-      logAuxLoadFailure('获取仓库列表失败:', error);
+      logAuxLoadFailure(i18n.global.t('purchase.message.loadWarehousesFailed'), error);
     }
   };
 
@@ -211,7 +211,7 @@ export function usePurchList() {
       const res = await getDepartmentList({ page: 1, page_size: 1000 });
       departments.value = extractList<Department>(res.data);
     } catch (error) {
-      logAuxLoadFailure('获取部门列表失败:', error);
+      logAuxLoadFailure(i18n.global.t('purchase.message.loadDepartmentsFailed'), error);
     }
   };
 
