@@ -2,6 +2,7 @@
  * useApiEp.ts - API 网关接口管理 composable
  * 提供接口列表查询、新建、编辑、删除等业务方法（列表/分页由 useTableApi 承载）
  */
+import { useI18n } from 'vue-i18n';
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive } from 'vue';
@@ -21,6 +22,7 @@ import { useTableApi } from '@/composables/useTableApi';
  * 返回 reactive 包装，父组件可直接 .字段 访问（无需 .value）
  */
 export function useApiEp() {
+  const { t } = useI18n({ useScope: 'global' });
   const {
     data: endpoints,
     total: endpointTotal,
@@ -63,9 +65,13 @@ export function useApiEp() {
   });
 
   const endpointRules: FormRules = {
-    path: [{ required: true, message: '请输入接口路径', trigger: 'blur' }],
-    method: [{ required: true, message: '请选择请求方法', trigger: 'change' }],
-    description: [{ required: true, message: '请输入描述', trigger: 'blur' }],
+    path: [{ required: true, message: t('apiGateway.endpointTab.pathRequired'), trigger: 'blur' }],
+    method: [
+      { required: true, message: t('apiGateway.endpointTab.methodRequired'), trigger: 'change' },
+    ],
+    description: [
+      { required: true, message: t('apiGateway.endpointTab.descriptionRequired'), trigger: 'blur' },
+    ],
   };
 
   const openEndpointDialog = (row?: ApiEndpoint) => {
@@ -165,7 +171,11 @@ export function useApiEp() {
 
   const handleDeleteEndpoint = async (row: ApiEndpoint) => {
     try {
-      await ElMessageBox.confirm('确定要删除此接口吗？', '确认删除', { type: 'warning' });
+      await ElMessageBox.confirm(
+        t('apiGateway.endpointTab.deleteConfirm'),
+        t('apiGateway.endpointTab.delete'),
+        { type: 'warning' }
+      );
       await deleteApiEndpoint(row.id);
       msg.success('deleteSuccess');
       await fetchEndpoints();
@@ -199,8 +209,8 @@ export function useApiEp() {
       inactive: 'info',
     } as Record<string, string>,
     endpointStatusMap: {
-      active: '已激活',
-      inactive: '未激活',
+      active: t('apiGateway.endpointTab.statusActive'),
+      inactive: t('apiGateway.endpointTab.statusInactive'),
     } as Record<string, string>,
     fetchEndpoints,
     endpointDialogVisible,
