@@ -10671,6 +10671,21 @@ export default {
   purchaseInspection: {
     message: {
       supplierNotDerived: 'Receipt carries no supplier; cannot create inspection',
+      itemBackfillFailedLog: '[Purchase Inspection] Item backfill failed',
+      detailItemsLoadFailedLog: '[Purchase Inspection] Detail items load failed',
+      loadDetailFailedLog: 'Failed to load detail',
+      createAbortedSupplierMissingLog:
+        'Inspection creation aborted: selected receipt carries no supplier_id',
+      submitFailedLog: 'Submission failed',
+      operationFailedLog: 'Operation failed',
+      loadListFailedLog: 'Failed to load data',
+      statsContractInvalidLog:
+        '[purchase-inspection] stats response violates contract: keys {keys} missing or non-integer counts, actual={raw}',
+      statsLoadFailedLog: '[purchase-inspection] Stats card server-side aggregation fetch failed',
+      suppliersLoadFailedLog: '[purchase-inspection] Failed to load supplier list',
+      receiptsLoadFailedLog: '[purchase-inspection] Failed to load receipt list',
+      receiptItemsLoadFailed: 'Failed to load receipt items, please try again later',
+      receiptItemsLoadFailedLog: 'Failed to load receipt items',
     },
     validation: {
       inspectionDateRequired: 'Please select inspection date',
@@ -10969,6 +10984,12 @@ export default {
     },
     proc: {
       disableConfirm: 'Disable this purchase price?',
+    },
+    message: {
+      disableFailedLog: 'Failed to disable purchase price',
+      approveFailedLog: 'Failed to approve purchase price',
+      rejectFailedLog: 'Failed to reject purchase price',
+      historyLoadFailedLog: 'Failed to load history',
     },
   },
   purchaseReturn: {

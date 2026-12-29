@@ -53,7 +53,7 @@ export function usePpProc(refresh: RefreshCallbacks) {
     } catch (error: unknown) {
       // 取消/X 关闭是流程中止，不是失败，不能记成错误日志
       if (isDialogDismissal(error)) return;
-      logger.error('采购价格停用失败:', error);
+      logger.error(i18n.global.t('purchasePrice.message.disableFailedLog'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('disableFailed');
       }
@@ -76,7 +76,7 @@ export function usePpProc(refresh: RefreshCallbacks) {
       msg.success('approveSuccess');
       await refresh.getList();
     } catch (error: unknown) {
-      logger.error('采购价格审批通过失败:', error);
+      logger.error(i18n.global.t('purchasePrice.message.approveFailedLog'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('approveFailed');
       }
@@ -98,7 +98,7 @@ export function usePpProc(refresh: RefreshCallbacks) {
       msg.success('rejectSuccess');
       await refresh.getList();
     } catch (error: unknown) {
-      logger.error('采购价格审批拒绝失败:', error);
+      logger.error(i18n.global.t('purchasePrice.message.rejectFailedLog'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('rejectFailed');
       }
@@ -118,7 +118,7 @@ export function usePpProc(refresh: RefreshCallbacks) {
       historyList.value = res.data || [];
       historyVisible.value = true;
     } catch (error) {
-      logger.error('获取历史记录失败:', error);
+      logger.error(i18n.global.t('purchasePrice.message.historyLoadFailedLog'), error);
     }
   };
 

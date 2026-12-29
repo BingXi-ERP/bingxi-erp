@@ -70,7 +70,7 @@ export function usePi() {
       inspection_date_to: '',
     },
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取数据失败:', err);
+      logAuxLoadFailure(i18n.global.t('purchaseInspection.message.loadListFailedLog'), err);
     },
   });
 
@@ -105,7 +105,10 @@ export function usePi() {
     );
     if (invalid.length > 0) {
       throw new Error(
-        `[purchase-inspection] stats 响应契约不符：键 ${invalid.join('/')} 缺失或非整数计数，实际=${JSON.stringify(raw)}`
+        i18n.global.t('purchaseInspection.message.statsContractInvalidLog', {
+          keys: invalid.join('/'),
+          raw: JSON.stringify(raw),
+        })
       );
     }
     return obj as PurchaseInspectionStats;
@@ -128,7 +131,7 @@ export function usePi() {
     } catch (error) {
       if (seq !== statsSeq) return;
       stats.value = null;
-      logAuxLoadFailure('[purchase-inspection] 统计卡服务端聚合取数失败', error);
+      logAuxLoadFailure(i18n.global.t('purchaseInspection.message.statsLoadFailedLog'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('loadFailed');
       }
@@ -219,7 +222,7 @@ export function usePi() {
         name: s.supplier_name,
       }));
     } catch (error) {
-      logAuxLoadFailure('[purchase-inspection] 加载供应商列表失败', error);
+      logAuxLoadFailure(i18n.global.t('purchaseInspection.message.suppliersLoadFailedLog'), error);
     }
   };
 
@@ -237,7 +240,7 @@ export function usePi() {
           supplier_id: r.supplier_id,
         }));
     } catch (error) {
-      logAuxLoadFailure('[purchase-inspection] 加载入库单列表失败', error);
+      logAuxLoadFailure(i18n.global.t('purchaseInspection.message.receiptsLoadFailedLog'), error);
     }
   };
 
@@ -284,11 +287,14 @@ export function usePi() {
         defect_reason: '',
       }));
     } catch (error) {
-      const errMsg = error instanceof Error ? error.message : '获取入库单明细失败，请稍后重试';
+      const errMsg =
+        error instanceof Error
+          ? error.message
+          : i18n.global.t('purchaseInspection.message.receiptItemsLoadFailed');
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(errMsg);
       }
-      logger.error('获取入库单明细失败:', error);
+      logger.error(i18n.global.t('purchaseInspection.message.receiptItemsLoadFailedLog'), error);
       formData.items = [];
     } finally {
       receiptItemsLoading.value = false;
