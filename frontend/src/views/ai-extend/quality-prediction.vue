@@ -194,13 +194,19 @@ async function handleBatchCreate() {
   batchSaving.value = true;
   try {
     const res = await batchCreateQualityPredictions(requests as never[]);
-    ElMessage.success(`批量完成：成功 ${res.succeeded} / 失败 ${res.failed} / 共 ${res.total}`);
+    ElMessage.success(
+      t('aiExtend.qualityPrediction.batchDone', {
+        succeeded: res.succeeded,
+        failed: res.failed,
+        total: res.total,
+      })
+    );
     batchCreateVisible.value = false;
     batchText.value = '';
     await load();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '批量预测失败');
+      ElMessage.error((e as Error).message || t('aiExtend.qualityPrediction.batchPredictFailed'));
     }
   } finally {
     batchSaving.value = false;
@@ -228,7 +234,7 @@ async function loadByProduct() {
     byProductItems.value = res.items ?? [];
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '查询失败');
+      ElMessage.error((e as Error).message || t('aiExtend.qualityPrediction.queryFailed'));
     }
   } finally {
     byProductLoading.value = false;
