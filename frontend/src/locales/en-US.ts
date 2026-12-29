@@ -11371,6 +11371,16 @@ export default {
     },
   },
   // 成品布入库（验布打卷）： 标签打印与打卷实测值必填口径的用户可见文案
+  environmentalCompliance: {
+    revokeConfirm: 'Revoke permit {permitNo}?',
+    revokeTitle: 'Confirm',
+  },
+  textileSafety: {
+    master: {
+      deleteRequirementConfirm: 'Delete requirement {code}?',
+      deleteTitle: 'Confirm Delete',
+    },
+  },
   fabricInspections: {
     roll: {
       warehouseRequired: 'Roll stock-in requires selecting a warehouse',
@@ -11385,6 +11395,15 @@ export default {
       formIncomplete:
         'Required roll stock-in fields are incomplete; please fill them in before submitting',
       validateFailed: 'Roll dialog validation failed',
+    },
+    procConfirm: {
+      loadListFailed: 'Failed to load inspection list',
+      deleteDefectConfirm: 'Delete defect #{id}?',
+      closeConfirm: 'Close this inspection?',
+      closeTitle: 'Confirm Close',
+      closeFailed: 'Close failed',
+      deleteConfirm: 'Delete this inspection?',
+      deleteTitle: 'Confirm Delete',
     },
     label: {
       button: 'Print label',

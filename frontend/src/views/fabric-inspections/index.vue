@@ -517,7 +517,7 @@ async function load() {
   try {
     inspections.value = unwrapList(await getFabricInspectionList());
   } catch (e) {
-    logAuxLoadFailure('加载验布列表失败', e);
+    logAuxLoadFailure(t('fabricInspections.procConfirm.loadListFailed'), e);
   } finally {
     loading.value = false;
   }
@@ -660,7 +660,11 @@ async function viewDefect(row: Record<string, unknown>) {
 // 疵点删除（仅 inspecting 态）
 async function removeDefect(row: Record<string, unknown>) {
   try {
-    await ElMessageBox.confirm(`确认删除疵点 #${row.id}？`, '删除确认', { type: 'warning' });
+    await ElMessageBox.confirm(
+      t('fabricInspections.procConfirm.deleteDefectConfirm', { id: row.id }),
+      t('fabricInspections.procConfirm.deleteTitle'),
+      { type: 'warning' }
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('fabricInspections.removeDefect', error);
@@ -1050,7 +1054,10 @@ async function onGradeSubmit() {
 
 async function onClose(row: FabricInspection) {
   try {
-    await ElMessageBox.confirm('确认关闭该验布单？', '关闭确认');
+    await ElMessageBox.confirm(
+      t('fabricInspections.procConfirm.closeConfirm'),
+      t('fabricInspections.procConfirm.closeTitle')
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('fabricInspections.onClose', error);
@@ -1062,14 +1069,18 @@ async function onClose(row: FabricInspection) {
   } catch (e) {
     if (!isGlobalErrorShown(e))
       ElMessage.error(
-        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '关闭失败'
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+          t('fabricInspections.procConfirm.closeFailed')
       );
   }
 }
 
 async function onDelete(row: FabricInspection) {
   try {
-    await ElMessageBox.confirm('确认删除该验布单？', '删除确认');
+    await ElMessageBox.confirm(
+      t('fabricInspections.procConfirm.deleteConfirm'),
+      t('fabricInspections.procConfirm.deleteTitle')
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('fabricInspections.onDelete', error);
