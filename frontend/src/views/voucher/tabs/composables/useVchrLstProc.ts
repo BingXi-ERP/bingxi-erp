@@ -35,7 +35,7 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
   };
 
   /** 打印当前列表 */
-  const printTitle = '会计凭证列表';
+  const printTitle = i18n.global.t('voucher.voucherListTable.printTitle');
 
   const handlePrint = async () => {
     const list = getList();
@@ -71,7 +71,7 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
 
   /** 导出 Excel（规则 3：禁止 CSV 作为最终交付格式） */
   const handleExport = () => {
-    exportFromBackend('/vouchers/export', {}, '会计凭证');
+    exportFromBackend('/vouchers/export', {}, i18n.global.t('voucher.voucherListTable.exportName'));
   };
 
   /** 删除凭证 */
@@ -81,9 +81,13 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
       return;
     }
     try {
-      await ElMessageBox.confirm('确定要删除这个凭证吗？', '提示', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('voucher.voucherListTable.deleteConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await deleteVoucher(row.id!);
       msg.success('deleteSuccess');
       await loadData();
@@ -124,9 +128,13 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
   /** 审核凭证 */
   const handleApprove = async (row: VoucherEntity) => {
     try {
-      await ElMessageBox.confirm('确定要审核这个凭证吗？', '提示', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('voucher.voucherListTable.approveConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await approveVoucher(row.id!);
       msg.success('auditSuccess');
       await loadData();
@@ -138,9 +146,13 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
   /** 记账凭证 */
   const handlePost = async (row: VoucherEntity) => {
     try {
-      await ElMessageBox.confirm('确定要记账这个凭证吗？', '提示', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('voucher.voucherListTable.postConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await postVoucher(row.id!);
       msg.success('bookSuccess');
       await loadData();
@@ -152,9 +164,13 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
   /** 反记账 */
   const handleUnpost = async (row: VoucherEntity) => {
     try {
-      await ElMessageBox.confirm('确定要反记账这个凭证吗？', '提示', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('voucher.voucherListTable.unpostConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await unpostVoucher(row.id!);
       msg.success('unbookSuccess');
       await loadData();
