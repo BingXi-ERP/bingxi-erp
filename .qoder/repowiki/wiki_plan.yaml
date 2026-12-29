@@ -1,14 +1,14 @@
 version: 1
 repowiki:
   notes:
-    - text: "全部 Wiki 页面正文、标题与图表说明使用简体中文；代码符号、文件路径、URL 与状态 token 保留原文。面向研发、实施与二次开发维护者，每个主题先讲清业务规则、角色操作与状态流转，再映射到真实代码位置，关键结论附仓库相对路径引用。"
-    - text: "事实源优先级：当前分支实码（backend/src/、backend/models/src/、backend/migration/src/、frontend/src/、.github/workflows/、deploy/、monitoring/）高于一切文档。AGENTS.md、.monkeycode/MEMORY.md、.monkeycode/docs/（含 ARCHITECTURE.md、CODEBASE_INTERNALS.md、INTERFACES.md）与 README.md 如与实码冲突（例如旧模型路径 backend/src/models、README 中的 Loki、已下线的 MRP），必须指出差异并以实码为准，禁止把已删除的表、路由或权限写成现存功能。"
-    - text: "数据与状态事实：SeaORM 实体与状态词表位于 backend/models/src/（状态在 backend/models/src/status/），迁移位于 backend/migration/src/；各表主键与字段类型逐一对照实体文件实码，不要统一假设为 UUID 或 i32。状态 token 以状态模块与写入方 service 为准，逐字符保留大小写与中文词表（中文业务词表禁止英文化），前端门控与写入值必须一致。"
-    - text: "前后端契约事实：响应键名以最终 handler 的序列化对象、backend/models/src/ 实体与 DTO 为准（通常 snake_case）；金额 Decimal 以 JSON 字符串传输；分页与错误信封对照 backend/src/utils/response.rs 与 backend/src/utils/error.rs，并说明 Setup 模式例外与 frontend/src/api/request.ts 解包逻辑。禁止编造 camelCase 键或用空数组/默认值兜底掩盖缺键。"
-    - text: "路由与权限事实：路由在 backend/src/routes/ 写相对路径并在 backend/src/routes/mod.rs 通过 .nest() 挂载；权限键由 URL 段与方法/末段/query action 推导（backend/src/middleware/permission.rs）。如存在 handler 内 pub fn router() 例外，须对照 frontend/scripts/check-route-mount.mjs 与 frontend/scripts/route-snapshot.mjs 的实际基线说明，不要凭文档断言数量。"
-    - text: "列表名称展示统一讲解单次查询 JOIN 富化范式（参考 backend/src/services/po/order_ops/crud.rs 的查询构造与 DTO 映射），明确禁止逐行查询 N+1 和伪造「客户 #id」之类假名。讲具体业务域列表时指出其对应的实体/DTO 与关联表。"
-    - text: "工程与质量纪律：说明禁止兜底掩盖、禁止假成功/占位实现、单据号由系统自动生成且前端只读、注释只描述当前功能而非变更流水账。验证章节强调后端类型与构建由 CI 证明、本地仅运行允许的静态检查；E2E 必须真后端加真 PostgreSQL、禁止 mock 与路由拦截，并解释假绿反模式与判绿证据链（当前 head 完整 SHA、ci-cd.yml 全量 run、剥离聚合派生门后统计上游业务 job）。"
-    - text: "架构图、中间件调用链与核心单据状态机使用 Mermaid 绘制，节点使用真实模块名、路由路径、状态 token 或表名。未在仓库核实的数字（用例总数、路由总数、表数量）不要写死；历史审计台账与过时设计文档只作演进背景，不作为当前实现依据。"
+    - text: '全部 Wiki 页面正文、标题与图表说明使用简体中文；代码符号、文件路径、URL 与状态 token 保留原文。面向研发、实施与二次开发维护者，每个主题先讲清业务规则、角色操作与状态流转，再映射到真实代码位置，关键结论附仓库相对路径引用。'
+    - text: '事实源优先级：当前分支实码（backend/src/、backend/models/src/、backend/migration/src/、frontend/src/、.github/workflows/、deploy/、monitoring/）高于一切文档。AGENTS.md、.monkeycode/MEMORY.md、.monkeycode/docs/（含 ARCHITECTURE.md、CODEBASE_INTERNALS.md、INTERFACES.md）与 README.md 如与实码冲突（例如旧模型路径 backend/src/models、README 中的 Loki、已下线的 MRP），必须指出差异并以实码为准，禁止把已删除的表、路由或权限写成现存功能。'
+    - text: '数据与状态事实：SeaORM 实体与状态词表位于 backend/models/src/（状态在 backend/models/src/status/），迁移位于 backend/migration/src/；各表主键与字段类型逐一对照实体文件实码，不要统一假设为 UUID 或 i32。状态 token 以状态模块与写入方 service 为准，逐字符保留大小写与中文词表（中文业务词表禁止英文化），前端门控与写入值必须一致。'
+    - text: '前后端契约事实：响应键名以最终 handler 的序列化对象、backend/models/src/ 实体与 DTO 为准（通常 snake_case）；金额 Decimal 以 JSON 字符串传输；分页与错误信封对照 backend/src/utils/response.rs 与 backend/src/utils/error.rs，并说明 Setup 模式例外与 frontend/src/api/request.ts 解包逻辑。禁止编造 camelCase 键或用空数组/默认值兜底掩盖缺键。'
+    - text: '路由与权限事实：路由在 backend/src/routes/ 写相对路径并在 backend/src/routes/mod.rs 通过 .nest() 挂载；权限键由 URL 段与方法/末段/query action 推导（backend/src/middleware/permission.rs）。如存在 handler 内 pub fn router() 例外，须对照 frontend/scripts/check-route-mount.mjs 与 frontend/scripts/route-snapshot.mjs 的实际基线说明，不要凭文档断言数量。'
+    - text: '列表名称展示统一讲解单次查询 JOIN 富化范式（参考 backend/src/services/po/order_ops/crud.rs 的查询构造与 DTO 映射），明确禁止逐行查询 N+1 和伪造「客户 #id」之类假名。讲具体业务域列表时指出其对应的实体/DTO 与关联表。'
+    - text: '工程与质量纪律：说明禁止兜底掩盖、禁止假成功/占位实现、单据号由系统自动生成且前端只读、注释只描述当前功能而非变更流水账。验证章节强调后端类型与构建由 CI 证明、本地仅运行允许的静态检查；E2E 必须真后端加真 PostgreSQL、禁止 mock 与路由拦截，并解释假绿反模式与判绿证据链（当前 head 完整 SHA、ci-cd.yml 全量 run、剥离聚合派生门后统计上游业务 job）。'
+    - text: '架构图、中间件调用链与核心单据状态机使用 Mermaid 绘制，节点使用真实模块名、路由路径、状态 token 或表名。未在仓库核实的数字（用例总数、路由总数、表数量）不要写死；历史审计台账与过时设计文档只作演进背景，不作为当前实现依据。'
     - text: "结算币种与计价事实（2026-12-28 已合入 main）：报价单定死结算币种 currency，沿报价→销售订单→发货→应收→凭证继承且不可中途变更（迁移 backend/migration/src/domain/sales_order_currency.rs、sales_delivery_currency.rs、ar_invoice_currency.rs、voucher_currency.rs，列 NOT NULL DEFAULT 'CNY'）。金额展示以后端 backend/src/utils/currency_amount.rs 与前端 frontend/src/utils/money.ts 的 formatCurrencyAmount、frontend/src/composables/useCurrencyFormat.ts 为准（符号+金额+单位名称），币种主数据查不到不伪造符号，无 currency 列页面按本位币处理。重量计价换算以 backend/src/utils/weight_conversion.rs 与 frontend/src/utils/weight.ts 实码公式为准（存量单不重算、批次实际称重优先）。"
     - text: "CI 判绿与近期前端约定：判 CI 全绿须同时核对 ci-cd.yml 全量 run 与所有触发的独立工作流（如 e2e-coverage-gate.yml、e2e-linkage-gate.yml）均 success。前端复用优先、样式配色使用 design token 不新增硬编码色；请求异常提示用 frontend/src/api/request.ts 的 isGlobalErrorShown 按拦截器标记去重（只包请求异常提示，不包表单本地校验）；展示型辅助主数据（如币种列表）加载失败用 frontend/src/utils/logger.ts 的 logAuxLoadFailure 打显式日志而不弹全局 toast；日期展示非空才格式化、空值保持空串，并同步手机卡片与桌面表格列。"
   documents:
