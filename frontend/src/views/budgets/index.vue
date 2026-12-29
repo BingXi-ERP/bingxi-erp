@@ -125,6 +125,7 @@
       </el-table>
 
       <el-pagination
+        v-if="!loading"
         v-model:current-page="page"
         v-model:page-size="pageSize"
         :total="total"
