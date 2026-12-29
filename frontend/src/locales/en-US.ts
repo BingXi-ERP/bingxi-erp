@@ -11789,6 +11789,13 @@ export default {
       yAxisOrderCount: 'Order Count',
       noData: 'No Data',
     },
+    message: {
+      statsLoadFailed: 'Failed to load statistics',
+      productRankingLoadFailed: 'Failed to load product ranking',
+      customerRankingLoadFailed: 'Failed to load customer ranking',
+      salesTargetsLoadFailed: 'Failed to load sales targets',
+      trendLoadFailed: 'Failed to load sales trend data',
+    },
   },
   financialAnalysis: {
     index: {

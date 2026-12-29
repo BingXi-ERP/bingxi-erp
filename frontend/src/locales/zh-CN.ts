@@ -11710,6 +11710,13 @@ export default {
       yAxisOrderCount: '订单数',
       noData: '暂无数据',
     },
+    message: {
+      statsLoadFailed: '获取统计数据失败',
+      productRankingLoadFailed: '获取产品排名失败',
+      customerRankingLoadFailed: '获取客户排名失败',
+      salesTargetsLoadFailed: '获取销售目标失败',
+      trendLoadFailed: '获取销售趋势数据失败',
+    },
   },
   financialAnalysis: {
     index: {

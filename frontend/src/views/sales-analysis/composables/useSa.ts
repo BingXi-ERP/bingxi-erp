@@ -17,6 +17,7 @@ import {
   type SalesTrendResult,
 } from '@/api/sales-analysis';
 import { logAuxLoadFailure } from '@/utils/logger';
+import { i18n } from '@/i18n';
 
 /** 销售分析主业务 composable（返回 reactive 包装的字段，父组件可直接 .字段 解包） */
 export const useSa = () => {
@@ -66,7 +67,7 @@ export const useSa = () => {
         Object.assign(stats, res.data);
       }
     } catch (error) {
-      logAuxLoadFailure('获取统计数据失败:', error);
+      logAuxLoadFailure(i18n.global.t('salesAnalysis.message.statsLoadFailed'), error);
     } finally {
       statsLoading.value = false;
     }
@@ -84,7 +85,7 @@ export const useSa = () => {
       const key = productRankType.value === 'quantity' ? 'quantity' : 'amount';
       productRanking.value = [...rows].sort((a, b) => Number(b[key]) - Number(a[key]));
     } catch (error) {
-      logAuxLoadFailure('获取产品排名失败:', error);
+      logAuxLoadFailure(i18n.global.t('salesAnalysis.message.productRankingLoadFailed'), error);
     }
   };
 
@@ -96,7 +97,7 @@ export const useSa = () => {
       const key = customerRankType.value === 'orders' ? 'order_count' : 'amount';
       customerRanking.value = [...rows].sort((a, b) => Number(b[key]) - Number(a[key]));
     } catch (error) {
-      logAuxLoadFailure('获取客户排名失败:', error);
+      logAuxLoadFailure(i18n.global.t('salesAnalysis.message.customerRankingLoadFailed'), error);
     }
   };
 
@@ -106,7 +107,7 @@ export const useSa = () => {
       const res = await fetchSalesTargetList();
       salesTargets.value = res.data || [];
     } catch (error) {
-      logAuxLoadFailure('获取销售目标失败:', error);
+      logAuxLoadFailure(i18n.global.t('salesAnalysis.message.salesTargetsLoadFailed'), error);
     }
   };
 
@@ -117,7 +118,7 @@ export const useSa = () => {
       const res = await fetchSalesTrendData({ granularity: trendGranularity.value });
       trendData.value = res.data;
     } catch (error) {
-      logAuxLoadFailure('获取销售趋势数据失败:', error);
+      logAuxLoadFailure(i18n.global.t('salesAnalysis.message.trendLoadFailed'), error);
     }
   };
 
