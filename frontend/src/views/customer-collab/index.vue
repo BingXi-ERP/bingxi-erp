@@ -211,7 +211,9 @@
           ><el-input v-model="teamForm.user_id" inputmode="numeric" class="w-full"
         /></el-form-item>
         <el-form-item :label="t('customerCollab.forms.role')"
-          ><el-input v-model="teamForm.role" :placeholder="t('customerCollab.forms.rolePlaceholder')"
+          ><el-input
+            v-model="teamForm.role"
+            :placeholder="t('customerCollab.forms.rolePlaceholder')"
         /></el-form-item>
       </el-form>
       <template #footer>
