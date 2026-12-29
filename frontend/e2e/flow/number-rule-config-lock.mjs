@@ -93,7 +93,18 @@ async function acquire(lockPath, timeoutMs, retryMs) {
           if (current.token !== token) {
             throw new Error(`编码规则锁 owner 不匹配，拒绝删除他人锁：${lockPath}`);
           }
-          await rm(lockPath, { recursive: true, force: true });
+          try {
+            await rm(lockPath, { recursive: true, force: true });
+          } catch (error) {
+            // 释放与下一持有者获取存在 TOCTOU：本进程删空锁目录后、rmdir 前，
+            // 等待者可能已通过 rename(.pending-*, lockPath) 用带 owner.json 的
+            // 目录接管锁，使 rmdir 报 ENOTEMPTY。此时锁已归后继者，释放已完成，
+            // 不应让本进程 worker 以非零码退出；owner 仍属自己则照抛真实故障。
+            if (error.code !== 'ENOTEMPTY') throw error;
+            const successor = await readOwner(lockPath);
+            if (successor && successor.token !== token) return;
+            throw error;
+          }
         },
       };
     } catch (error) {
