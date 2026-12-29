@@ -769,12 +769,6 @@ export default {
       workflowIntelligence: 'Automation',
       system: 'Settings',
     },
-    section: {
-      organization: 'Members',
-      governance: 'Permissions',
-      printExport: 'Print',
-      ops: 'Operations',
-    },
     main: {
       notifications: 'Notifications',
       breadcrumbAriaLabel: 'Breadcrumb navigation',

@@ -763,12 +763,6 @@ export default {
       workflowIntelligence: '自动化',
       system: '设置',
     },
-    section: {
-      organization: '成员',
-      governance: '权限',
-      printExport: '打印',
-      ops: '运维',
-    },
     main: {
       notifications: '通知中心',
       breadcrumbAriaLabel: '面包屑导航',
