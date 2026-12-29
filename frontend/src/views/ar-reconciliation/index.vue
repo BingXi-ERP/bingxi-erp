@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
