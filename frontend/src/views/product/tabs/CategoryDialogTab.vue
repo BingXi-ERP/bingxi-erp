@@ -154,6 +154,7 @@ const handleAdd = async () => {
     newCategoryName.value = '';
     fetchCategories();
     emit('changed');
+    emit('update:modelValue', false);
   } catch (error) {
     const err = error as Error;
     if (!isGlobalErrorShown(error)) {
