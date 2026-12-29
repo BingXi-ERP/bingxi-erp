@@ -418,7 +418,11 @@ export function usePrcProc(cb: PrcCallbacks) {
       return;
     }
     try {
-      await ElMessageBox.confirm('确定要删除这个入库单吗？', '提示', { type: 'warning' });
+      await ElMessageBox.confirm(
+        t('purchaseReceipt.procConfirm.deleteConfirm'),
+        t('common.message.confirmTitle'),
+        { type: 'warning' }
+      );
       await deletePurchaseReceipt(row.id!);
       msg.success('deleteSuccess');
       await cb.loadData();
@@ -430,7 +434,11 @@ export function usePrcProc(cb: PrcCallbacks) {
   /** 审核入库单 */
   const handleApprove = async (row: PurchaseReceiptEntity) => {
     try {
-      await ElMessageBox.confirm('确定要审核这个入库单吗？', '提示', { type: 'warning' });
+      await ElMessageBox.confirm(
+        t('purchaseReceipt.procConfirm.reviewConfirm'),
+        t('common.message.confirmTitle'),
+        { type: 'warning' }
+      );
       await approvePurchaseReceipt(row.id!);
       msg.success('auditSuccess');
       await cb.loadData();

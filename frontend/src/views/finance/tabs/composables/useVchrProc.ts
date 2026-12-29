@@ -8,6 +8,7 @@ import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
+import { i18n } from '@/i18n';
 import {
   submitVoucher as submitVoucherApi,
   reviewVoucher as reviewVoucherApi,
@@ -27,7 +28,11 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
   /** 提交凭证 */
   const submitVoucher = async (row: Voucher) => {
     try {
-      await ElMessageBox.confirm('确定提交该凭证吗？', '提交确认', { type: 'info' });
+      await ElMessageBox.confirm(
+        i18n.global.t('voucher.voucherProc.submitConfirm'),
+        i18n.global.t('voucher.voucherProc.submitTitle'),
+        { type: 'info' }
+      );
       await submitVoucherApi(row.id);
       msg.success('submitSuccess');
       await fetchVouchers();
@@ -44,7 +49,11 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
   /** 审核凭证 */
   const reviewVoucher = async (row: Voucher) => {
     try {
-      await ElMessageBox.confirm('确定审核该凭证吗？', '审核确认', { type: 'info' });
+      await ElMessageBox.confirm(
+        i18n.global.t('voucher.voucherProc.reviewConfirm'),
+        i18n.global.t('voucher.voucherProc.reviewTitle'),
+        { type: 'info' }
+      );
       await reviewVoucherApi(row.id);
       msg.success('auditSuccess');
       await fetchVouchers();
@@ -61,9 +70,13 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
   /** 过账凭证 */
   const postVoucher = async (row: Voucher) => {
     try {
-      await ElMessageBox.confirm('确定过账该凭证吗？过账后不可修改。', '过账确认', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('voucher.voucherProc.postConfirm'),
+        i18n.global.t('voucher.voucherProc.postTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await postVoucherApi(row.id);
       msg.success('postSuccess');
       await fetchVouchers();
@@ -79,7 +92,7 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
 
   /** 导出 Excel（规则 3：禁止 CSV 作为最终交付格式） */
   const handleExportVouchers = () => {
-    exportFromBackend('/vouchers/export', {}, '凭证列表');
+    exportFromBackend('/vouchers/export', {}, i18n.global.t('voucher.voucherProc.exportName'));
   };
 
   /** 打印当前凭证列表 */
