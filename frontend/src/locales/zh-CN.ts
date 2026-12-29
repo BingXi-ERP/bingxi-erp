@@ -11781,6 +11781,13 @@ export default {
       yAxisOrderCount: '订单数',
       noData: '暂无数据',
     },
+    message: {
+      statsLoadFailed: '获取统计数据失败',
+      productRankingLoadFailed: '获取产品排名失败',
+      customerRankingLoadFailed: '获取客户排名失败',
+      salesTargetsLoadFailed: '获取销售目标失败',
+      trendLoadFailed: '获取销售趋势数据失败',
+    },
   },
   financialAnalysis: {
     index: {
@@ -12144,6 +12151,14 @@ export default {
       APPROVED: '已审批',
       SUBMITTED: '待审核',
       DRAFT: '草稿',
+    },
+    message: {
+      listLoaded: '[销售退货] 列表加载成功 page={page} 返回 {rows} 行 / 共 {total} 行',
+      listLoadFailed: '[销售退货] 列表加载失败',
+      salesOrdersLoadFailed: '加载销售订单失败',
+      customersLoadFailed: '加载客户列表失败',
+      productsLoadFailed: '加载产品列表失败',
+      itemsBackfillFailed: '[销售退货] 明细回填失败',
     },
     filter: {
       buttonReset: '重置',

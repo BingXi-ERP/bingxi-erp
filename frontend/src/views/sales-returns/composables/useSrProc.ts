@@ -151,7 +151,7 @@ export function useSrProc(sr: ReturnType<typeof import('./useSr').useSr>) {
         }
       );
       await executeSalesReturn(row.id);
-      msg.success('auditSuccess');
+      msg.success('executeSuccess');
       await sr.loadReturns();
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {

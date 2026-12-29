@@ -11869,6 +11869,13 @@ export default {
       yAxisOrderCount: 'Order Count',
       noData: 'No Data',
     },
+    message: {
+      statsLoadFailed: 'Failed to load statistics',
+      productRankingLoadFailed: 'Failed to load product ranking',
+      customerRankingLoadFailed: 'Failed to load customer ranking',
+      salesTargetsLoadFailed: 'Failed to load sales targets',
+      trendLoadFailed: 'Failed to load sales trend data',
+    },
   },
   financialAnalysis: {
     index: {
@@ -12232,6 +12239,14 @@ export default {
       APPROVED: 'Approved',
       SUBMITTED: 'Submitted',
       DRAFT: 'Draft',
+    },
+    message: {
+      listLoaded: '[Sales Return] List loaded page={page}, {rows} rows / {total} total',
+      listLoadFailed: '[Sales Return] Failed to load list',
+      salesOrdersLoadFailed: 'Failed to load sales orders',
+      customersLoadFailed: 'Failed to load customers',
+      productsLoadFailed: 'Failed to load products',
+      itemsBackfillFailed: '[Sales Return] Failed to backfill return items',
     },
     filter: {
       buttonReset: 'Reset',
