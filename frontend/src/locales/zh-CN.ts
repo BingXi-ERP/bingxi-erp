@@ -10784,6 +10784,10 @@ export default {
       },
     },
     messageDetailLoadFailed: '获取采购退货单详情失败',
+    procConfirm: {
+      submitConfirm: '确定要提交该退货单吗？',
+      deleteConfirm: '确定要删除该退货单吗？',
+    },
     message: {
       inspectionLoadFailed: '加载质检单数据失败，无法预填退货',
     },
@@ -10931,6 +10935,10 @@ export default {
     },
     index: {
       pageAriaLabel: '采购入库管理',
+    },
+    procConfirm: {
+      deleteConfirm: '确定要删除这个入库单吗？',
+      reviewConfirm: '确定要审核这个入库单吗？',
     },
     // 入库状态（purchase_receipt.receipt_status，大写原值 = 键名）
     statusLabels: {
@@ -11997,6 +12005,15 @@ export default {
       statusSubmitted: '已提交',
       statusReviewed: '已审核',
       statusPosted: '已记账',
+    },
+    voucherProc: {
+      submitConfirm: '确定提交该凭证吗？',
+      submitTitle: '提交确认',
+      reviewConfirm: '确定审核该凭证吗？',
+      reviewTitle: '审核确认',
+      postConfirm: '确定过账该凭证吗？过账后不可修改。',
+      postTitle: '过账确认',
+      exportName: '凭证列表',
     },
     voucherListFilter: {
       placeholderVoucherNo: '凭证号',

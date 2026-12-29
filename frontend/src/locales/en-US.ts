@@ -10858,6 +10858,10 @@ export default {
       },
     },
     messageDetailLoadFailed: 'Failed to fetch purchase return detail',
+    procConfirm: {
+      submitConfirm: 'Submit this return?',
+      deleteConfirm: 'Delete this return?',
+    },
     message: {
       inspectionLoadFailed: 'Failed to load inspection data, cannot prefill return form',
     },
@@ -11005,6 +11009,10 @@ export default {
     },
     index: {
       pageAriaLabel: 'Purchase Receipt Management',
+    },
+    procConfirm: {
+      deleteConfirm: 'Delete this receipt?',
+      reviewConfirm: 'Review this receipt?',
     },
     statusLabels: {
       DRAFT: 'Draft',
@@ -12070,6 +12078,15 @@ export default {
       statusSubmitted: 'Submitted',
       statusReviewed: 'Reviewed',
       statusPosted: 'Posted',
+    },
+    voucherProc: {
+      submitConfirm: 'Submit this voucher?',
+      submitTitle: 'Confirm Submit',
+      reviewConfirm: 'Review this voucher?',
+      reviewTitle: 'Confirm Review',
+      postConfirm: 'Post this voucher? It cannot be modified after posting.',
+      postTitle: 'Confirm Post',
+      exportName: 'Voucher List',
     },
     voucherListFilter: {
       placeholderVoucherNo: 'Voucher No.',
