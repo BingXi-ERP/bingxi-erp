@@ -55,7 +55,7 @@ export function usePc() {
       date_range: [] as string[],
     },
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取采购合同列表失败:', err);
+      logAuxLoadFailure(i18n.global.t('purchaseContract.pcLog.listFailed'), err);
     },
   });
 
@@ -122,7 +122,7 @@ export function usePc() {
       const res = await getSupplierList();
       suppliers.value = res.data?.items || [];
     } catch (error) {
-      logAuxLoadFailure('获取供应商列表失败:', error);
+      logAuxLoadFailure(i18n.global.t('purchaseContract.pcLog.suppliersFailed'), error);
     }
   };
 
@@ -229,7 +229,7 @@ export function usePc() {
       await getList();
       return true;
     } catch (error) {
-      logger.error('表单验证失败:', error);
+      logger.error(i18n.global.t('purchaseContract.pcLog.validateFailed'), error);
       return false;
     }
   };
