@@ -457,6 +457,7 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRoute } from 'vue-router';
@@ -491,6 +492,7 @@ import {
   TARGET_MARKET_LABELS,
   optionList,
 } from '@/constants/textile-safety';
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -832,9 +834,13 @@ async function saveReq() {
 
 async function removeReq(row: TextileExportRequirement) {
   try {
-    await ElMessageBox.confirm(`删除要求 ${row.requirement_code}？`, '删除确认', {
-      type: 'warning',
-    });
+    await ElMessageBox.confirm(
+      t('textileSafety.master.deleteRequirementConfirm', { code: row.requirement_code }),
+      t('textileSafety.master.deleteTitle'),
+      {
+        type: 'warning',
+      }
+    );
     await deleteExportRequirement(row.id);
     msg.success('legacyNotice55');
     await loadRequirements();
