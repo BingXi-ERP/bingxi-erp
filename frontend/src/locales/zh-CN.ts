@@ -4206,6 +4206,8 @@ export default {
       rejectPlaceholder: '驳回原因（选填）',
       rejectSuccess: '驳回成功',
       fetchVersionHistoryFailed: '获取版本历史失败',
+      loadProductMasterFailed: '质检产品主数据加载失败',
+      productNotInMasterData: '质检记录引用了主数据中不存在的产品',
     },
     validation: {
       standardCodeRequired: '请输入标准编号',

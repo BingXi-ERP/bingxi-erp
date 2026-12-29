@@ -8,6 +8,7 @@
 import { computed, ref } from 'vue';
 import { getProductList, type Product } from '@/api/product';
 import { logger } from '@/utils/logger';
+import { i18n } from '@/i18n';
 
 const products = ref<Product[]>([]);
 let loading: Promise<void> | null = null;
@@ -22,7 +23,9 @@ export function useQualityLookups() {
         } catch (err: unknown) {
           // 失败后允许下一次挂载重试，不把失败的 Promise 永久缓存
           loading = null;
-          logger.warn('质检产品主数据加载失败', { error: String(err) });
+          logger.warn(i18n.global.t('quality.message.loadProductMasterFailed'), {
+            error: String(err),
+          });
         }
       })();
     }
@@ -36,7 +39,7 @@ export function useQualityLookups() {
   const productName = (id: number): string => {
     const hit = productOptions.value.find(p => p.value === id);
     if (!hit) {
-      logger.warn('质检记录引用了主数据中不存在的产品', { product_id: id });
+      logger.warn(i18n.global.t('quality.message.productNotInMasterData'), { product_id: id });
       return String(id);
     }
     return hit.label;

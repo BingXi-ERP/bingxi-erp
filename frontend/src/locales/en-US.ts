@@ -4243,6 +4243,8 @@ export default {
       rejectPlaceholder: 'Reject reason (optional)',
       rejectSuccess: 'Rejected successfully',
       fetchVersionHistoryFailed: 'Failed to load version history',
+      loadProductMasterFailed: 'Failed to load quality product master data',
+      productNotInMasterData: 'Quality record references a product missing from master data',
     },
     validation: {
       standardCodeRequired: 'Please enter standard code',
