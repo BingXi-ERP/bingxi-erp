@@ -181,6 +181,7 @@
           :description="$t('components.v2Table.empty')"
         />
         <ElPagination
+          v-if="!loading"
           v-model:current-page="page"
           v-model:page-size="pageSize"
           :page-sizes="[10, 20, 50]"
@@ -328,7 +329,7 @@
           </el-table-column>
         </el-table>
 
-        <div class="pagination-wrapper">
+        <div v-if="!loading" class="pagination-wrapper">
           <el-pagination
             v-model:current-page="page"
             v-model:page-size="pageSize"

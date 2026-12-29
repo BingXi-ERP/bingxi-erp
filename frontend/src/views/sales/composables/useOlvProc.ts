@@ -77,7 +77,11 @@ export function useOlvProc(refresh: RefreshCallbacks) {
   /** 取消订单 */
   const handleCancel = async (row: SalesOrder) => {
     try {
-      await ElMessageBox.confirm('确定取消此订单吗？', '确认', { type: 'warning' });
+      await ElMessageBox.confirm(
+        i18n.global.t('sales.table.cancelConfirm'),
+        i18n.global.t('common.confirm'),
+        { type: 'warning' }
+      );
       await cancelSalesOrder(row.id);
       msg.success('cancelSuccess');
       await refresh.refresh();
@@ -221,7 +225,7 @@ export function useOlvProc(refresh: RefreshCallbacks) {
       // 核对单号当场发现目标单并非视觉所在行，避免误提交其他单据
       await ElMessageBox.confirm(
         i18n.global.t('sales.table.submitConfirm', { orderNo: row.order_no }),
-        '确认',
+        i18n.global.t('common.confirm'),
         { type: 'info' }
       );
       await submitSalesOrder(row.id);
@@ -256,9 +260,13 @@ export function useOlvProc(refresh: RefreshCallbacks) {
   /** 删除订单（仅草稿态可删） */
   const handleDelete = async (row: SalesOrder) => {
     try {
-      await ElMessageBox.confirm('删除后订单不可恢复，确认删除吗？', '删除', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('sales.table.deleteConfirm'),
+        i18n.global.t('common.delete'),
+        {
+          type: 'warning',
+        }
+      );
       await deleteSalesOrder(row.id);
       msg.success('deleteSuccess');
       await refresh.refresh();
@@ -278,10 +286,14 @@ export function useOlvProc(refresh: RefreshCallbacks) {
       const res = await getSalesDeliveryList(row.id);
       const list = res.data.items;
       const lines = [
-        `发货记录 ${list.length} 条`,
+        i18n.global.t('sales.table.deliveryRecordCount', { count: list.length }),
         ...list.slice(0, 5).map(d => `${d.delivery_no || d.id}（${d.status}）`),
       ];
-      ElMessageBox.alert(lines.join('\n'), `订单 ${row.order_no} 详情`, { type: 'info' });
+      ElMessageBox.alert(
+        lines.join('\n'),
+        i18n.global.t('sales.table.deliveryDetailTitle', { orderNo: row.order_no }),
+        { type: 'info' }
+      );
     } catch (error) {
       const err = error as { message?: string };
       if (!isGlobalErrorShown(error)) {
@@ -296,7 +308,11 @@ export function useOlvProc(refresh: RefreshCallbacks) {
       const res = await getSalesOrderStatistics({});
       const d = (res.data ?? {}) as unknown as Record<string, unknown>;
       const lines = Object.entries(d).map(([k, v]) => `${k}: ${v}`);
-      ElMessageBox.alert(lines.join('\n') || '暂无统计数据', '销售统计', { type: 'info' });
+      ElMessageBox.alert(
+        lines.join('\n') || i18n.global.t('sales.table.statisticsEmpty'),
+        i18n.global.t('sales.table.statisticsTitle'),
+        { type: 'info' }
+      );
     } catch (error) {
       const err = error as { message?: string };
       if (!isGlobalErrorShown(error)) {
