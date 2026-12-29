@@ -136,7 +136,80 @@ pub async fn query_tasks(
     let service = BpmService::new(state.db.clone());
     let query = scope_task_query_for(query, &auth, &state, "/bpm/tasks").await;
     let res = service.query_user_tasks(query).await?;
-    Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
+    let mut value = serde_json::to_value(res)?;
+    inject_task_applicant_name(&state.db, &mut value).await?;
+    Ok(Json(ApiResponse::success(value)))
+}
+
+/// 待办列表联查申请人姓名：任务模型无 applicant 字段，申请人落在流程实例
+/// （applicant_id）。批量联查 instance→applicant→real_name，注入每个任务项，
+/// 避免前端把 actual_handler_name（处理人）误当申请人展示。
+async fn inject_task_applicant_name(
+    db: &crate::db::DbConnection,
+    value: &mut serde_json::Value,
+) -> Result<(), AppError> {
+    use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
+    use crate::models::{bpm_process_instance, user};
+
+    let items = value
+        .get_mut("items")
+        .and_then(|v| v.as_array_mut());
+    let Some(items) = items else {
+        return Ok(());
+    };
+    if items.is_empty() {
+        return Ok(());
+    }
+    let instance_ids: Vec<i32> = items
+        .iter()
+        .filter_map(|it| it.get("instance_id").and_then(|v| v.as_i64()).map(|n| n as i32))
+        .collect();
+    if instance_ids.is_empty() {
+        return Ok(());
+    }
+    let instances = bpm_process_instance::Entity::find()
+        .filter(bpm_process_instance::Column::Id.is_in(instance_ids.iter().copied()))
+        .all(db.as_ref())
+        .await?;
+    let applicant_ids: Vec<i32> = instances
+        .iter()
+        .map(|i| i.applicant_id)
+        .filter(|id| *id != 0)
+        .collect();
+    let users = if applicant_ids.is_empty() {
+        Vec::new()
+    } else {
+        user::Entity::find()
+            .filter(user::Column::Id.is_in(applicant_ids.iter().copied()))
+            .all(db.as_ref())
+            .await?
+    };
+    let name_by_id: std::collections::HashMap<i32, String> = users
+        .iter()
+        .map(|u| {
+            let name = u
+                .real_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .or_else(|| Some(u.username.clone()))
+                .unwrap_or_default();
+            (u.id, name)
+        })
+        .collect();
+    let applicant_by_instance: std::collections::HashMap<i32, String> = instances
+        .iter()
+        .filter_map(|i| name_by_id.get(&i.applicant_id).map(|n| (i.id, n.clone())))
+        .collect();
+    for it in items {
+        if let Some(inst_id) = it.get("instance_id").and_then(|v| v.as_i64()).map(|n| n as i32) {
+            if let Some(name) = applicant_by_instance.get(&inst_id) {
+                it.as_object_mut().map(|o| o.insert("applicant_name".to_string(), serde_json::Value::String(name.clone())));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// BPM business relation query params

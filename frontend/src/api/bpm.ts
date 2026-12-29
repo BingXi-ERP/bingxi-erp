@@ -62,6 +62,8 @@ export interface BPMTask {
   priority?: string | null;
   actual_handler_id?: number | null;
   actual_handler_name?: string | null;
+  /** 申请人姓名：联查流程实例 applicant_id → 用户 real_name，由后端 query_tasks 注入 */
+  applicant_name?: string | null;
   approval_opinion?: string | null;
   handled_at?: string | null;
   due_date?: string | null;
