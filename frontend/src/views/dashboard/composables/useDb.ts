@@ -11,6 +11,7 @@ import {
 } from '@/api/dashboard';
 import type { DashboardOverview, SalesDataPoint, InventoryByCategory } from '@/api/dashboard';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
+import { i18n } from '@/i18n';
 
 /** Dashboard 主业务 composable（返回 reactive 包装的字段，父组件可直接 .字段 解包） */
 export const useDb = () => {
@@ -64,7 +65,7 @@ export const useDb = () => {
       categoryDistribution.value = inventoryRes.data?.by_category ?? [];
     } catch (error: unknown) {
       //  P2-D 修复（v5 复审）：原 catch (error: any) 改为 unknown + 类型守卫
-      logAuxLoadFailure('获取图表数据失败:', error);
+      logAuxLoadFailure(i18n.global.t('dashboard.message.loadChartDataFailed'), error);
       trendData.value = [];
       categoryDistribution.value = [];
     }
@@ -87,7 +88,7 @@ export const useDb = () => {
       const res = await getDashboardSalesStats();
       trendData.value = res.data?.daily_sales ?? [];
     } catch (error) {
-      logger.error('获取销售趋势失败:', error);
+      logger.error(i18n.global.t('dashboard.message.loadSalesTrendFailed'), error);
       trendData.value = [];
     }
   };
