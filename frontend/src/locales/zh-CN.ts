@@ -7259,6 +7259,17 @@ export default {
       loadSalesUsersFailed: '获取销售员列表失败',
     },
   },
+  crmEnhanced: {
+    message: {
+      deleteAddressConfirm: '确认删除地址 #{id}？',
+    },
+  },
+  socialInsurance: {
+    loadListFailed: '社保参保记录加载失败',
+    markPaidTitle: '标记已缴',
+    paymentDatePrompt: '缴费日期（YYYY-MM-DD）',
+    cancelConfirm: '确认取消该参保记录？',
+  },
   crmTagsPanel: {
     title: '标签管理',
     addTag: '添加标签',
@@ -7280,6 +7291,8 @@ export default {
       addFailed: '添加标签失败',
       removeSuccess: '标签已移除',
       removeFailed: '移除标签失败',
+      deleteTagConfirm: '确认删除全局标签「{name}」？',
+      deleteTagTitle: '删除标签',
     },
   },
   crmTransferDialog: {
