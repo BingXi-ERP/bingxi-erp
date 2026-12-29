@@ -155,6 +155,8 @@ impl SupplierService {
             category_id: Set(req.category_id),
             is_processor: Set(req.is_processor.unwrap_or(false)),
             processor_type: Set(req.processor_type.clone()),
+            grade: Set(req.grade.clone()),
+            grade_score: Set(req.grade_score),
             // 启用状态与更新路径同源写入（更新分支见 `apply_supplier_business_fields`）：
             // 入参省略时按成文缺省 active 落库，不留 NULL——列表按 status 判启用/停用，
             // NULL 会显示成停用、编辑态两个选项都不选中，且状态再也改不回来。
@@ -1223,6 +1225,12 @@ pub struct CreateSupplierRequest {
     pub category_id: Option<i32>,
     pub is_processor: Option<bool>,
     pub processor_type: Option<String>,
+    /// 供应商等级（DDL VARCHAR NULL，取值 A/B/C/D）。与 `UpdateSupplierRequest.grade`
+    /// 同名同类型：创建与更新的字段集合必须对称，否则前端建档弹窗选的等级会在建单时
+    /// 被 serde 静默丢弃、库里落成 NULL（等级列与筛选恒空）。
+    pub grade: Option<String>,
+    /// 等级评分（DDL DECIMAL NULL）。与 `UpdateSupplierRequest.grade_score` 同名同类型。
+    pub grade_score: Option<Decimal>,
     /// 启用状态（DDL VARCHAR NULL，创建缺省 active）。与 `UpdateSupplierRequest.status`
     /// 同名同类型：创建与更新的字段集合必须对称，否则前端建档弹窗选的启用/停用会在
     /// 建单时被 serde 静默丢弃、库里落成 NULL（列表显示停用、编辑态两个选项都不选中）。
