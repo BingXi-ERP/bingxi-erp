@@ -5485,6 +5485,8 @@ export default {
         lostSuccess: 'Marked as lost',
         damagedSuccess: 'Marked as damaged',
         cancelSuccess: 'Issue cancelled',
+        loadCardsFailed: 'Failed to load color cards',
+        loadIssueRecordsFailed: 'Failed to load color card issue records',
       },
     },
   },

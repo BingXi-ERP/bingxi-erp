@@ -5438,6 +5438,8 @@ export default {
         lostSuccess: '已标记为遗失',
         damagedSuccess: '已标记为损坏',
         cancelSuccess: '已取消发放',
+        loadCardsFailed: '加载色号列表失败',
+        loadIssueRecordsFailed: '加载色卡问题记录失败',
       },
     },
   },
