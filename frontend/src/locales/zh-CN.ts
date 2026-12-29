@@ -11052,6 +11052,11 @@ export default {
         submit: '确定',
       },
     },
+    validation: {
+      supplierRequired: '请选择供应商',
+      warehouseRequired: '请选择仓库',
+      receiptDateRequired: '请选择入库日期',
+    },
     detail: {
       title: '入库单详情',
       aria: {
@@ -11160,6 +11165,9 @@ export default {
       rejudgeSelectError: '[复检改判] 结论选择异常',
       rejudgePromptError: '[复检改判] 理由输入异常',
       rejudgeFailedLog: '[复检改判] 入库单 {receiptNo} 改判失败',
+      loadSuppliersFailed: '加载供应商失败',
+      loadWarehousesFailed: '加载仓库失败',
+      loadProductsFailed: '加载产品失败',
     },
     // 入库状态（purchase_receipt.receipt_status，大写原值 = 键名）
     statusLabels: {

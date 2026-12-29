@@ -11129,6 +11129,11 @@ export default {
         submit: 'Confirm',
       },
     },
+    validation: {
+      supplierRequired: 'Please select a supplier',
+      warehouseRequired: 'Please select a warehouse',
+      receiptDateRequired: 'Please select receipt date',
+    },
     detail: {
       title: 'Receipt Detail',
       aria: {
@@ -11239,6 +11244,9 @@ export default {
       rejudgeSelectError: '[Rejudge] Error selecting conclusion',
       rejudgePromptError: '[Rejudge] Error in reason input',
       rejudgeFailedLog: '[Rejudge] Receipt {receiptNo} rejudge failed',
+      loadSuppliersFailed: 'Failed to load suppliers',
+      loadWarehousesFailed: 'Failed to load warehouses',
+      loadProductsFailed: 'Failed to load products',
     },
     statusLabels: {
       DRAFT: 'Draft',
