@@ -1267,6 +1267,9 @@ export default {
 
       fetchProductFailed: '获取产品列表失败',
     },
+    log: {
+      unknownStockStatus: '未知库存台账状态，后端主数据值清单需同步：{status}',
+    },
 
     alertTab: {
       colProductCode: '产品编码',
@@ -11513,6 +11516,11 @@ export default {
       deleteFailedLog: '删除失败',
       noNextStatusLog: '[useLgsProc] 状态「{status}」没有可选的推进目标',
     },
+    log: {
+      unknownStatusType:
+        '[lgsFmts] 未知运单状态「{status}」，不在后端状态机 IN_TRANSIT/DELIVERED/SIGNED 内',
+      unknownStatusLabelKey: '[lgsFmts] 未知运单状态「{status}」，无对应文案键',
+    },
   },
   apiGateway: {
     index: {
@@ -14164,6 +14172,10 @@ export default {
     },
     audit: {
       unknownOperator: '未知操作人',
+    },
+    log: {
+      unknownStatusLabel: '[prdFmts] 未知生产订单状态「{status}」，不在后端状态机取值内',
+      unknownStatusType: '[prdFmts] 未知生产订单状态「{status}」，无法取配色',
     },
   },
   inventoryAdjustment: {

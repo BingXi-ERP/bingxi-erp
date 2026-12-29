@@ -1275,6 +1275,10 @@ export default {
 
       fetchProductFailed: 'Failed to load product list',
     },
+    log: {
+      unknownStockStatus:
+        'Unknown stock ledger status; the backend master data value list needs syncing: {status}',
+    },
 
     alertTab: {
       colProductCode: 'Product Code',
@@ -11600,6 +11604,11 @@ export default {
       deleteFailedLog: 'Deletion failed',
       noNextStatusLog: '[useLgsProc] Status "{status}" has no available next status',
     },
+    log: {
+      unknownStatusType:
+        '[lgsFmts] Unknown waybill status "{status}", not in the backend state machine IN_TRANSIT/DELIVERED/SIGNED',
+      unknownStatusLabelKey: '[lgsFmts] Unknown waybill status "{status}", no label key for it',
+    },
   },
   apiGateway: {
     index: {
@@ -14264,6 +14273,12 @@ export default {
     },
     audit: {
       unknownOperator: 'Unknown operator',
+    },
+    log: {
+      unknownStatusLabel:
+        '[prdFmts] Unknown production order status "{status}", not in the backend state machine',
+      unknownStatusType:
+        '[prdFmts] Unknown production order status "{status}", unable to determine tag color',
     },
   },
   inventoryAdjustment: {
