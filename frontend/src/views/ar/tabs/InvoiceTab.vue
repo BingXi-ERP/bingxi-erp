@@ -196,6 +196,7 @@
 
       <div class="pagination-wrapper" :class="{ 'pagination-wrapper--phone': isPhone }">
         <el-pagination
+          v-if="!invoiceLoading"
           :current-page="invoicePage"
           :page-size="invoicePageSize"
           :page-sizes="[10, 20, 50, 100]"

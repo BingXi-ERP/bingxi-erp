@@ -214,6 +214,7 @@
         <ElEmpty v-if="!loading && leadList.length === 0" />
         <div class="pagination-container">
           <el-pagination
+            v-if="!loading"
             v-model:current-page="page"
             v-model:page-size="pageSize"
             :page-sizes="[10, 20, 50, 100]"
@@ -376,6 +377,7 @@
 
       <div class="pagination-container">
         <el-pagination
+          v-if="!loading"
           v-model:current-page="page"
           v-model:page-size="pageSize"
           :page-sizes="[10, 20, 50, 100]"

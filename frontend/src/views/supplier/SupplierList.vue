@@ -119,6 +119,7 @@
           :description="t('components.v2Table.empty')"
         />
         <ElPagination
+          v-if="!loading"
           v-model:current-page="localQuery.page"
           v-model:page-size="localQuery.page_size"
           :page-sizes="[10, 20, 50]"
@@ -201,6 +202,7 @@
 
       <div class="pagination-wrapper">
         <el-pagination
+          v-if="!loading"
           v-model:current-page="localQuery.page"
           v-model:page-size="localQuery.page_size"
           :page-sizes="[10, 20, 50, 100]"
