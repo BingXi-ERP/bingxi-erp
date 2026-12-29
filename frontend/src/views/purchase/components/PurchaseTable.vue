@@ -91,6 +91,7 @@
         :description="t('components.v2Table.empty')"
       />
       <ElPagination
+        v-if="!loading"
         v-model:current-page="localQueryParams.page"
         v-model:page-size="localQueryParams.page_size"
         :page-sizes="[10, 20, 50]"
