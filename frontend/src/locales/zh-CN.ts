@@ -8310,6 +8310,7 @@ export default {
         operationFailed: '操作失败',
         qualificationScanSuccess: '资质预警扫描完成，命中 {count} 条',
         qualificationScanFailed: '资质预警扫描失败，请检查权限或稍后重试',
+        qualificationScanLogFailed: '[Supplier] 资质预警扫描失败',
       },
       print: {
         title: '供应商列表',
@@ -9131,6 +9132,9 @@ export default {
         running: '生产中工单',
         conflicts: '冲突数量',
       },
+    },
+    message: {
+      loadTasksFailed: '获取排程任务失败:',
     },
     index: {
       pageAriaLabel: '排产管理',
@@ -14916,6 +14920,9 @@ export default {
       productDescription: '可选说明',
       unit: '如 米 / 公斤',
       remarks: '可选备注',
+    },
+    message: {
+      loadSuppliersFailed: '加载供应商列表失败',
     },
     color: {
       title: '色号维护',

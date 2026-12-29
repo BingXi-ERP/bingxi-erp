@@ -8373,6 +8373,7 @@ export default {
         operationFailed: 'Operation Failed',
         qualificationScanSuccess: 'Qualification scan completed: {count} warning(s)',
         qualificationScanFailed: 'Qualification scan failed. Check permissions or retry later',
+        qualificationScanLogFailed: '[Supplier] Qualification warning scan failed',
       },
       print: {
         title: 'Supplier List',
@@ -9203,6 +9204,9 @@ export default {
         running: 'Running Orders',
         conflicts: 'Conflict Count',
       },
+    },
+    message: {
+      loadTasksFailed: 'Failed to load scheduling tasks:',
     },
     index: {
       pageAriaLabel: 'Production Scheduling',
@@ -15018,6 +15022,9 @@ export default {
       productDescription: 'Optional description',
       unit: 'e.g. meter / kg',
       remarks: 'Optional remarks',
+    },
+    message: {
+      loadSuppliersFailed: 'Failed to load supplier list',
     },
     color: {
       title: 'Color Maintenance',
