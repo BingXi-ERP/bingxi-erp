@@ -420,9 +420,13 @@ const handleClaimSelected = async () => {
     return;
   }
   try {
-    await ElMessageBox.confirm(`确认认领选中的 ${ids.length} 个客户？`, t('crmPool.batchClaim'), {
-      type: 'info',
-    });
+    await ElMessageBox.confirm(
+      t('crmPool.message.batchClaimConfirm', { count: ids.length }),
+      t('crmPool.batchClaim'),
+      {
+        type: 'info',
+      }
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('crmPool.batchClaim', error);
