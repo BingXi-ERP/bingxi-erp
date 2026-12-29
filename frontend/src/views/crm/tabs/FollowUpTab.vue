@@ -40,6 +40,7 @@
 
     <div class="pagination-wrapper">
       <el-pagination
+        v-if="!loading"
         v-model:current-page="query.page"
         v-model:page-size="query.page_size"
         :aria-label="t('crmFollowUp.paginationAriaLabel')"
@@ -132,6 +133,7 @@ const emit = defineEmits<{
 }>();
 
 const followUps = ref<FollowUpRecord[]>([]);
+const loading = ref(true);
 const total = ref(0);
 const dialogVisible = ref(false);
 const submitLoading = ref(false);
@@ -180,6 +182,8 @@ const fetchFollowUps = async () => {
     logger.warn(t('crmFollowUp.message.loadFailed'), err.message);
     followUps.value = [];
     total.value = 0;
+  } finally {
+    loading.value = false;
   }
 };
 
