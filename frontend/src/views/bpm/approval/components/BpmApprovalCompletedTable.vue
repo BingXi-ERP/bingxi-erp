@@ -42,6 +42,7 @@
       </ul>
       <ElEmpty v-if="!loading && tasks.length === 0" :description="t('components.v2Table.empty')" />
       <ElPagination
+        v-if="!loading"
         :current-page="page"
         :page-size="pageSize"
         :page-sizes="[10, 20, 50]"
