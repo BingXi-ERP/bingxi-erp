@@ -28,7 +28,7 @@
                           : 'warning'
                     "
                   >
-                    {{ BAD_DEBT_STATUS_LABEL[row.status] ?? '未知状态' }}
+                    {{ BAD_DEBT_STATUS_LABEL[row.status] ?? t('badDebts.labels.unknownStatus') }}
                   </el-tag>
                 </dd>
               </div>
@@ -51,7 +51,7 @@
 
       <el-table v-if="!isPhone" v-loading="loading" :data="debts" border>
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column label="状态" width="110">
+        <el-table-column :label="t('badDebts.columns.status')" width="110">
           <template #default="{ row }">
             <el-tag
               :type="
@@ -62,7 +62,7 @@
                     : 'warning'
               "
             >
-              {{ BAD_DEBT_STATUS_LABEL[row.status] ?? '未知状态' }}
+              {{ BAD_DEBT_STATUS_LABEL[row.status] ?? t('badDebts.labels.unknownStatus') }}
             </el-tag>
           </template>
         </el-table-column>
@@ -74,7 +74,7 @@
             show-overflow-tooltip
           />
         </template>
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column :label="t('badDebts.columns.operation')" width="180" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'pending'"
@@ -118,7 +118,9 @@
                           : 'primary'
                     "
                   >
-                    {{ COLLECTION_TASK_STATUS_LABEL[row.status] ?? '未知状态' }}
+                    {{
+                      COLLECTION_TASK_STATUS_LABEL[row.status] ?? t('badDebts.labels.unknownStatus')
+                    }}
                   </el-tag>
                 </dd>
               </div>
@@ -149,7 +151,7 @@
 
       <el-table v-if="!isPhone" v-loading="loadingTasks" :data="tasks" border>
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column label="状态" width="110">
+        <el-table-column :label="t('badDebts.columns.status')" width="110">
           <template #default="{ row }">
             <el-tag
               :type="
@@ -160,7 +162,7 @@
                     : 'primary'
               "
             >
-              {{ COLLECTION_TASK_STATUS_LABEL[row.status] ?? '未知状态' }}
+              {{ COLLECTION_TASK_STATUS_LABEL[row.status] ?? t('badDebts.labels.unknownStatus') }}
             </el-tag>
           </template>
         </el-table-column>
@@ -172,7 +174,7 @@
             show-overflow-tooltip
           />
         </template>
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column :label="t('badDebts.columns.operation')" width="180" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="row.status !== 'cancelled' && row.status !== 'completed'"
@@ -193,17 +195,21 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="provisionVisible" title="运行坏账计提" :width="isPhone ? '95%' : '460px'">
+    <el-dialog
+      v-model="provisionVisible"
+      :title="t('badDebts.provision.dialogTitle')"
+      :width="isPhone ? '95%' : '460px'"
+    >
       <el-form
         ref="provisionFormRef"
         :model="provisionForm"
         :rules="provisionRules"
         label-width="120px"
       >
-        <el-form-item label="计提年度" prop="period_year">
+        <el-form-item :label="t('badDebts.provision.periodYear')" prop="period_year">
           <el-input v-model="provisionForm.period_year" class="w-full" inputmode="numeric" />
         </el-form-item>
-        <el-form-item label="计提月份" prop="period_month">
+        <el-form-item :label="t('badDebts.provision.periodMonth')" prop="period_month">
           <el-input v-model="provisionForm.period_month" class="w-full" inputmode="numeric" />
         </el-form-item>
       </el-form>
@@ -237,6 +243,7 @@ import {
   type CollectionTask,
 } from '@/api/bad-debt';
 
+const { t } = useI18n({ useScope: 'global' });
 const debts = ref<BadDebt[]>([]);
 const tasks = ref<CollectionTask[]>([]);
 const loading = ref(false);
@@ -250,14 +257,14 @@ const provisionForm = reactive({
 const provisionFormRef = ref<FormInstance>();
 const provisionRules: FormRules = {
   period_year: numberInputRules({
-    label: '计提年度',
+    label: t('badDebts.provision.periodYear'),
     required: true,
     min: 2000,
     max: 2100,
     integer: true,
   }),
   period_month: numberInputRules({
-    label: '计提月份',
+    label: t('badDebts.provision.periodMonth'),
     required: true,
     min: 1,
     max: 12,
@@ -297,7 +304,7 @@ async function load() {
     debts.value = unwrapList<BadDebt>(d);
     tasks.value = unwrapList<CollectionTask>(t);
   } catch (e: unknown) {
-    logAuxLoadFailure('坏账与催收任务加载失败', e);
+    logAuxLoadFailure(t('badDebts.loadFailed'), e);
   } finally {
     loading.value = false;
     loadingTasks.value = false;
@@ -322,20 +329,22 @@ async function onProvision() {
 }
 
 async function onConfirm(row: BadDebt) {
-  await ElMessageBox.confirm('确认该坏账计提？', '确认');
+  await ElMessageBox.confirm(t('badDebts.provision.confirm'), t('common.confirm'));
   await confirmBadDebt(row.id);
   msg.success('legacyNotice62');
   await load();
 }
 
 async function onReverse(row: BadDebt) {
-  await ElMessageBox.confirm('确认冲销该坏账？', '冲销确认');
+  await ElMessageBox.confirm(
+    t('badDebts.provision.writeOffConfirm'),
+    t('badDebts.provision.writeOffTitle')
+  );
   await reverseBadDebt(row.id);
   msg.success('legacyNotice53');
   await load();
 }
 
-const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
