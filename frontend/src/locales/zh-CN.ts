@@ -1307,6 +1307,17 @@ export default {
     transaction: {
       colNo: '流水号',
       colType: '类型',
+      typePurchaseReceipt: '采购入库',
+      typePurchaseReturn: '采购退货',
+      typeSalesDelivery: '销售出库',
+      typeSalesReturn: '销售退货',
+      typeProductionOutput: '生产入库',
+      typeProductionConsumption: '生产领料',
+      typeInventoryAdjustment: '库存调整',
+      typeInventoryCount: '库存盘点',
+      typeManualStockIn: '手工入库',
+      typeTransferIn: '调拨入库',
+      typeTransferOut: '调拨出库',
     },
     reservation: {
       product: '产品',

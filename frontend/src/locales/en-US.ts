@@ -1315,6 +1315,17 @@ export default {
     transaction: {
       colNo: 'Transaction No.',
       colType: 'Type',
+      typePurchaseReceipt: 'Purchase Receipt',
+      typePurchaseReturn: 'Purchase Return',
+      typeSalesDelivery: 'Sales Delivery',
+      typeSalesReturn: 'Sales Return',
+      typeProductionOutput: 'Production Output',
+      typeProductionConsumption: 'Production Consumption',
+      typeInventoryAdjustment: 'Inventory Adjustment',
+      typeInventoryCount: 'Inventory Count',
+      typeManualStockIn: 'Manual Stock In',
+      typeTransferIn: 'Transfer In',
+      typeTransferOut: 'Transfer Out',
     },
     reservation: {
       product: 'Product',
