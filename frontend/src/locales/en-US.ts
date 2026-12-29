@@ -13428,6 +13428,11 @@ export default {
       messageCreateFailed: 'Failed to create flow card',
       messageDeleteConfirm: 'Delete flow card {no}?',
       messageDeleteFailed: 'Delete failed',
+      statusUnknown: 'Unknown status',
+      logYarnNotInCache:
+        '[flowCards] Selected yarn is not in the cached lookup; number and name cannot be retrieved from source data',
+      logMaterialSaveFailed: '[flowCards] Failed to save yarn input details',
+      logMaterialVoidFailed: '[flowCards] Failed to void yarn input details',
     },
     picker: {
       noData: 'Type keywords to search',

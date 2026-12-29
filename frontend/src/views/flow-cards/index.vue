@@ -46,7 +46,9 @@
         <el-table-column prop="status" :label="t('common.status')" width="110" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status as FlowCardStatus] ?? 'info'">
-              {{ statusTextMap[row.status as FlowCardStatus] ?? '未知状态' }}
+              {{
+                statusTextMap[row.status as FlowCardStatus] ?? t('flowCards.index.statusUnknown')
+              }}
             </el-tag>
           </template>
         </el-table-column>
@@ -201,7 +203,7 @@
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('common.status')">
           <el-tag :type="statusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? '未知状态' }}
+            {{ statusTextMap[detailRow.status] ?? t('flowCards.index.statusUnknown') }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item :label="t('flowCards.index.colProduct')">{{
@@ -971,7 +973,7 @@ function onYarnChange(value: unknown): void {
   }
   const info = yarnInfoCache.get(value);
   if (!info) {
-    logger.warn('[flowCards] 选中纱线不在带出缓存，编号与名称无法从源数据取回', { id: value });
+    logger.warn(t('flowCards.index.logYarnNotInCache'), { id: value });
     materialDisplay.material_no = '';
     materialDisplay.material_name = '';
     return;
@@ -1119,7 +1121,7 @@ async function submitMaterial(): Promise<void> {
     materialDialogVisible.value = false;
     await loadMaterials(card.id);
   } catch (error) {
-    logger.error('[flowCards] 投纱明细保存失败', error);
+    logger.error(t('flowCards.index.logMaterialSaveFailed'), error);
     if (!isGlobalErrorShown(error)) {
       if (materialEditId.value === null) msg.createFail();
       else msg.updateFail();
@@ -1147,7 +1149,7 @@ async function handleMaterialDelete(row: FlowCardMaterialView): Promise<void> {
     await loadMaterials(selectedCard.value.id);
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    logger.error('[flowCards] 投纱明细作废失败', error);
+    logger.error(t('flowCards.index.logMaterialVoidFailed'), error);
     if (!isGlobalErrorShown(error)) {
       msg.deleteFail();
     }

@@ -13332,6 +13332,10 @@ export default {
       messageCreateFailed: '流转卡创建失败',
       messageDeleteConfirm: '确认删除流转卡 {no} 吗？',
       messageDeleteFailed: '删除失败',
+      statusUnknown: '未知状态',
+      logYarnNotInCache: '[flowCards] 选中纱线不在带出缓存，编号与名称无法从源数据取回',
+      logMaterialSaveFailed: '[flowCards] 投纱明细保存失败',
+      logMaterialVoidFailed: '[flowCards] 投纱明细作废失败',
     },
     picker: {
       noData: '输入关键字搜索',
