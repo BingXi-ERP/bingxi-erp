@@ -3427,6 +3427,10 @@ export default {
         connectFailed: '连接打印机失败',
         disconnectSuccess: '打印机已断开',
         disconnectFailed: '断开打印机失败',
+        logReadPairedFailed: '[print-targets] 读取已配对蓝牙设备失败',
+        logOpenSettingsFailed: '[print-targets] 打开系统蓝牙设置失败',
+        logConnectFailed: '[print-targets] 连接蓝牙打印机失败',
+        logDisconnectFailed: '[print-targets] 断开蓝牙打印机失败',
       },
     },
     routing: {

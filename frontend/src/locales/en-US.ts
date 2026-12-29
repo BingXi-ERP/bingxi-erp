@@ -3459,6 +3459,10 @@ export default {
         connectFailed: 'Failed to connect printer',
         disconnectSuccess: 'Printer disconnected',
         disconnectFailed: 'Failed to disconnect printer',
+        logReadPairedFailed: '[print-targets] Failed to read paired Bluetooth devices',
+        logOpenSettingsFailed: '[print-targets] Failed to open system Bluetooth settings',
+        logConnectFailed: '[print-targets] Failed to connect Bluetooth printer',
+        logDisconnectFailed: '[print-targets] Failed to disconnect Bluetooth printer',
       },
     },
     routing: {
