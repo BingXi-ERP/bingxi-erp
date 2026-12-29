@@ -11943,6 +11943,12 @@ export default {
       customerRankingLoadFailed: 'Failed to load customer ranking',
       salesTargetsLoadFailed: 'Failed to load sales targets',
       trendLoadFailed: 'Failed to load sales trend data',
+      editTargetPrompt: 'Enter the new target amount for period "{period}" (current: ¥{amount})',
+      editTargetTitle: 'Edit Sales Target',
+      targetAmountInvalid: 'Please enter a valid non-negative number',
+      editTargetFailedLog: 'Failed to edit target',
+      exportFilename: 'Sales Analysis Report',
+      exportFailedLog: 'Export failed',
     },
   },
   financialAnalysis: {

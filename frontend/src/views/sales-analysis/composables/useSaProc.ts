@@ -13,6 +13,7 @@ import {
   exportSalesAnalysisReport,
 } from '@/api/sales-analysis';
 import { logger } from '@/utils/logger';
+import { i18n } from '@/i18n';
 import { useSa } from './useSa';
 
 /** 销售分析业务流程 composable（编辑目标 + 导出报表 + 排名类型切换） */
@@ -29,12 +30,16 @@ export const useSaProc = () => {
       // 取最近一个周期目标进行编辑（多目标场景可后续扩展为选择式对话框）
       const target = targets[0];
       const { value } = await ElMessageBox.prompt(
-        `请输入周期「${target.period}」的新目标金额（当前：¥${target.target_amount}）`,
-        '编辑销售目标',
+        i18n.global.t('salesAnalysis.message.editTargetPrompt', {
+          period: target.period,
+          amount: target.target_amount,
+        }),
+        i18n.global.t('salesAnalysis.message.editTargetTitle'),
         {
           inputValue: String(target.target_amount),
           inputValidator: (v: string) =>
-            (!isNaN(Number(v)) && Number(v) >= 0) || '请输入有效的非负数字',
+            (!isNaN(Number(v)) && Number(v) >= 0) ||
+            i18n.global.t('salesAnalysis.message.targetAmountInvalid'),
         }
       );
       await updateSalesTarget(target.period, {
@@ -43,7 +48,7 @@ export const useSaProc = () => {
       msg.success('updateSuccess');
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        logger.error('编辑目标失败:', error);
+        logger.error(i18n.global.t('salesAnalysis.message.editTargetFailedLog'), error);
         if (!isGlobalErrorShown(error)) {
           msg.error('editTargetFailed');
         }
@@ -55,10 +60,13 @@ export const useSaProc = () => {
   const handleExport = async () => {
     try {
       const res = await exportSalesAnalysisReport();
-      triggerBlobDownload(res as Blob, '销售分析报表.xlsx');
+      triggerBlobDownload(
+        res as Blob,
+        `${i18n.global.t('salesAnalysis.message.exportFilename')}.xlsx`
+      );
       msg.success('exportSuccess');
     } catch (error) {
-      logger.error('导出失败:', error);
+      logger.error(i18n.global.t('salesAnalysis.message.exportFailedLog'), error);
     }
   };
 

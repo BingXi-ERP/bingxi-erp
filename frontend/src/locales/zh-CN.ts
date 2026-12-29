@@ -11854,6 +11854,12 @@ export default {
       customerRankingLoadFailed: '获取客户排名失败',
       salesTargetsLoadFailed: '获取销售目标失败',
       trendLoadFailed: '获取销售趋势数据失败',
+      editTargetPrompt: '请输入周期「{period}」的新目标金额（当前：¥{amount}）',
+      editTargetTitle: '编辑销售目标',
+      targetAmountInvalid: '请输入有效的非负数字',
+      editTargetFailedLog: '编辑目标失败',
+      exportFilename: '销售分析报表',
+      exportFailedLog: '导出失败',
     },
   },
   financialAnalysis: {
