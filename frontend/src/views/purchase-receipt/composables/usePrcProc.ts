@@ -57,11 +57,17 @@ import type { PrcForm } from './usePrc';
  */
 function toRequiredDecimal(value: unknown, field: string, lineNo: unknown): number {
   if (value === null || value === undefined) {
-    throw new Error(`入库明细第 ${String(lineNo)} 行缺少必填十进制列 ${field}`);
+    throw new Error(t('purchaseReceipt.message.itemDecimalRequired', { line: lineNo, field }));
   }
   const n = Number(value);
   if (!Number.isFinite(n)) {
-    throw new Error(`入库明细第 ${String(lineNo)} 行的 ${field} 不是合法十进制：${String(value)}`);
+    throw new Error(
+      t('purchaseReceipt.message.itemDecimalInvalid', {
+        line: lineNo,
+        field,
+        value: String(value),
+      })
+    );
   }
   return n;
 }
@@ -70,7 +76,13 @@ function toOptionalDecimal(value: unknown, field: string, lineNo: unknown): numb
   if (value === null || value === undefined) return undefined;
   const n = Number(value);
   if (!Number.isFinite(n)) {
-    throw new Error(`入库明细第 ${String(lineNo)} 行的 ${field} 不是合法十进制：${String(value)}`);
+    throw new Error(
+      t('purchaseReceipt.message.itemDecimalInvalid', {
+        line: lineNo,
+        field,
+        value: String(value),
+      })
+    );
   }
   return n;
 }
@@ -191,7 +203,10 @@ export function usePrcProc(cb: PrcCallbacks) {
       cb.form = { ...(res.data as unknown as PrcForm), items };
       cb.dialogVisible = true;
     } catch (error) {
-      logger.error(`[入库编辑] 入库单 ${row.receipt_no} 明细回显失败（十进制解析契约违例）`, error);
+      logger.error(
+        t('purchaseReceipt.message.editLoadParseFailed', { receiptNo: row.receipt_no }),
+        error
+      );
       if (!isGlobalErrorShown(error)) {
         msg.error('loadDetailFailed');
       }
@@ -267,7 +282,13 @@ export function usePrcProc(cb: PrcCallbacks) {
     if (broken >= 0) {
       msg.error('receiptItemMasterMissing', { line: broken + 1 });
       logger.error(
-        `[入库明细] 第 ${broken + 1} 行物料主数据缺失：material_code=${validItems[broken].material_code} material_name=${validItems[broken].material_name} unit_master=${validItems[broken].unit_master} product_id=${validItems[broken].product_id}`
+        t('purchaseReceipt.message.itemMasterMissingLog', {
+          line: broken + 1,
+          materialCode: validItems[broken].material_code,
+          materialName: validItems[broken].material_name,
+          unitMaster: validItems[broken].unit_master,
+          productId: validItems[broken].product_id,
+        })
       );
       return;
     }
@@ -277,7 +298,9 @@ export function usePrcProc(cb: PrcCallbacks) {
     const missingBatch = validItems.find(it => !it.batch_no?.trim());
     if (missingBatch) {
       msg.warning('receiveBatchRequired');
-      logger.warn(`[入库明细] 产品 ${missingBatch.product_id} 未录入批次号，四维不全，拒绝建单`);
+      logger.warn(
+        t('purchaseReceipt.message.batchMissingLog', { productId: missingBatch.product_id })
+      );
       return;
     }
     // 染色布追溯口径（与后端 wave5l validate_fabric_trace 对齐）：色号非空 ⇒ 缸号必填。
@@ -286,7 +309,10 @@ export function usePrcProc(cb: PrcCallbacks) {
     if (missingLot) {
       msg.warning('lotNoRequiredForColor');
       logger.warn(
-        `[入库明细] 产品 ${missingLot.product_id} 已填色号（${missingLot.color_code}）但未填缸号，染色布追溯维度不全，拒绝建单`
+        t('purchaseReceipt.message.lotMissingLog', {
+          productId: missingLot.product_id,
+          colorCode: missingLot.color_code,
+        })
       );
       return;
     }
@@ -302,9 +328,7 @@ export function usePrcProc(cb: PrcCallbacks) {
     );
     if (missingAltIndex >= 0) {
       msg.warning('receiptItemAltQtyRequired', { line: missingAltIndex + 1 });
-      logger.warn(
-        `[入库明细] 第 ${missingAltIndex + 1} 行未录入辅助数量（创建契约必填键 quantity_alt），拒绝提交`
-      );
+      logger.warn(t('purchaseReceipt.message.altQtyMissingLog', { line: missingAltIndex + 1 }));
       return;
     }
 
@@ -455,7 +479,7 @@ export function usePrcProc(cb: PrcCallbacks) {
    */
   const handleConcede = async (row: PurchaseReceiptEntity) => {
     if (row.id == null) {
-      logger.error('[让步接收] 行缺少 id，拒绝打开理由输入');
+      logger.error(t('purchaseReceipt.message.concedeRowIdMissing'));
       msg.error('operationFailed');
       return;
     }
@@ -485,7 +509,7 @@ export function usePrcProc(cb: PrcCallbacks) {
     } catch (error: unknown) {
       // 取消/关闭是用户主动放弃，不是错误
       if (isDialogDismissal(error)) return;
-      logger.error('[让步接收] 理由输入异常', error);
+      logger.error(t('purchaseReceipt.message.concedePromptError'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('operationFailed');
       }
@@ -497,7 +521,10 @@ export function usePrcProc(cb: PrcCallbacks) {
       await cb.loadData();
     } catch (error: unknown) {
       // 非 2xx 由响应拦截器外显后端 message（状态门/字段校验文案），此处仅记日志
-      logger.error(`[让步接收] 入库单 ${row.receipt_no} 让步失败`, error);
+      logger.error(
+        t('purchaseReceipt.message.concedeFailedLog', { receiptNo: row.receipt_no }),
+        error
+      );
     }
   };
 
@@ -508,7 +535,7 @@ export function usePrcProc(cb: PrcCallbacks) {
    */
   const handleRejudge = async (row: PurchaseReceiptEntity) => {
     if (row.id == null) {
-      logger.error('[复检改判] 行缺少 id，拒绝打开改判输入');
+      logger.error(t('purchaseReceipt.message.rejudgeRowIdMissing'));
       msg.error('operationFailed');
       return;
     }
@@ -536,7 +563,7 @@ export function usePrcProc(cb: PrcCallbacks) {
       // 点「改判为不合格」→ reject 'cancel'；关闭/取消 → reject 'close'/其他
       if (error !== 'cancel') {
         if (isDialogDismissal(error)) return;
-        logger.error('[复检改判] 结论选择异常', error);
+        logger.error(t('purchaseReceipt.message.rejudgeSelectError'), error);
         if (!isGlobalErrorShown(error)) {
           msg.error('operationFailed');
         }
@@ -560,7 +587,7 @@ export function usePrcProc(cb: PrcCallbacks) {
       reason = (res.value ?? '').trim();
     } catch (error: unknown) {
       if (isDialogDismissal(error)) return;
-      logger.error('[复检改判] 理由输入异常', error);
+      logger.error(t('purchaseReceipt.message.rejudgePromptError'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('operationFailed');
       }
@@ -572,7 +599,10 @@ export function usePrcProc(cb: PrcCallbacks) {
       msg.success('rejudgeSuccess');
       await cb.loadData();
     } catch (error: unknown) {
-      logger.error(`[复检改判] 入库单 ${row.receipt_no} 改判失败`, error);
+      logger.error(
+        t('purchaseReceipt.message.rejudgeFailedLog', { receiptNo: row.receipt_no }),
+        error
+      );
     }
   };
 

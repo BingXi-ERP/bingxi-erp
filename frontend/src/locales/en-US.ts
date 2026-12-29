@@ -11219,6 +11219,27 @@ export default {
       deleteConfirm: 'Delete this receipt?',
       reviewConfirm: 'Review this receipt?',
     },
+    message: {
+      itemDecimalRequired: 'Line {line} is missing required decimal column {field}',
+      itemDecimalInvalid: 'The {field} of line {line} is not a valid decimal: {value}',
+      editLoadParseFailed:
+        '[Receipt Edit] Failed to render items of receipt {receiptNo} (decimal parse contract violation)',
+      itemMasterMissingLog:
+        '[Receipt Item] Line {line} material master data missing: material_code={materialCode} material_name={materialName} unit_master={unitMaster} product_id={productId}',
+      batchMissingLog:
+        '[Receipt Item] Product {productId} has no batch number; four dimensions incomplete, receipt creation rejected',
+      lotMissingLog:
+        '[Receipt Item] Product {productId} has color no. ({colorCode}) but no lot no.; dyeing traceability incomplete, receipt creation rejected',
+      altQtyMissingLog:
+        '[Receipt Item] Line {line} is missing alt quantity (required contract key quantity_alt), submission rejected',
+      concedeRowIdMissing: '[Concession] Row is missing id, refusing to open reason prompt',
+      concedePromptError: '[Concession] Error in reason input',
+      concedeFailedLog: '[Concession] Receipt {receiptNo} concession failed',
+      rejudgeRowIdMissing: '[Rejudge] Row is missing id, refusing to open rejudge prompt',
+      rejudgeSelectError: '[Rejudge] Error selecting conclusion',
+      rejudgePromptError: '[Rejudge] Error in reason input',
+      rejudgeFailedLog: '[Rejudge] Receipt {receiptNo} rejudge failed',
+    },
     statusLabels: {
       DRAFT: 'Draft',
       CONFIRMED: 'Confirmed',

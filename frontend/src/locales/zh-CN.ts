@@ -11142,6 +11142,25 @@ export default {
       deleteConfirm: '确定要删除这个入库单吗？',
       reviewConfirm: '确定要审核这个入库单吗？',
     },
+    message: {
+      itemDecimalRequired: '入库明细第 {line} 行缺少必填十进制列 {field}',
+      itemDecimalInvalid: '入库明细第 {line} 行的 {field} 不是合法十进制：{value}',
+      editLoadParseFailed: '[入库编辑] 入库单 {receiptNo} 明细回显失败（十进制解析契约违例）',
+      itemMasterMissingLog:
+        '[入库明细] 第 {line} 行物料主数据缺失：material_code={materialCode} material_name={materialName} unit_master={unitMaster} product_id={productId}',
+      batchMissingLog: '[入库明细] 产品 {productId} 未录入批次号，四维不全，拒绝建单',
+      lotMissingLog:
+        '[入库明细] 产品 {productId} 已填色号（{colorCode}）但未填缸号，染色布追溯维度不全，拒绝建单',
+      altQtyMissingLog:
+        '[入库明细] 第 {line} 行未录入辅助数量（创建契约必填键 quantity_alt），拒绝提交',
+      concedeRowIdMissing: '[让步接收] 行缺少 id，拒绝打开理由输入',
+      concedePromptError: '[让步接收] 理由输入异常',
+      concedeFailedLog: '[让步接收] 入库单 {receiptNo} 让步失败',
+      rejudgeRowIdMissing: '[复检改判] 行缺少 id，拒绝打开改判输入',
+      rejudgeSelectError: '[复检改判] 结论选择异常',
+      rejudgePromptError: '[复检改判] 理由输入异常',
+      rejudgeFailedLog: '[复检改判] 入库单 {receiptNo} 改判失败',
+    },
     // 入库状态（purchase_receipt.receipt_status，大写原值 = 键名）
     statusLabels: {
       DRAFT: '草稿',
