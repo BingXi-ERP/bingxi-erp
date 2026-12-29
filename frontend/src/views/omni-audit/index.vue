@@ -360,6 +360,7 @@ loadStats();
           style="margin-top: 16px; text-align: right"
         >
           <ElPagination
+            v-if="!loading"
             v-model:current-page="page"
             v-model:page-size="pageSize"
             :page-sizes="[10, 20, 50, 100]"

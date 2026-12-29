@@ -97,6 +97,7 @@
         />
       </el-table>
       <el-pagination
+        v-if="!permissionListLoading"
         v-model:current-page="permissionPage"
         v-model:page-size="permissionPageSize"
         :total="filteredPermissionList.length"
