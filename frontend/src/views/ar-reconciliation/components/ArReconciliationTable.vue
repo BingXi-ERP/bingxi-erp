@@ -208,6 +208,7 @@
       </el-table-column>
     </el-table>
     <el-pagination
+      v-if="!loading"
       :current-page="pagination.page"
       :page-size="pagination.pageSize"
       :total="total"
