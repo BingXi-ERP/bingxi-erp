@@ -422,6 +422,7 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
 import NumericInput from '@/components/NumericInput.vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -463,6 +464,7 @@ import {
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import RfmTab from '../tabs/RfmTab.vue';
 
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -920,7 +922,11 @@ const handleDeleteAddress = async (row: CustomerAddress) => {
   const customerId = clvCustomerId.value;
   if (!customerId) return;
   try {
-    await ElMessageBox.confirm(`确认删除地址 #${row.id}？`, '确认', { type: 'warning' });
+    await ElMessageBox.confirm(
+      t('crmEnhanced.message.deleteAddressConfirm', { id: row.id }),
+      t('common.confirm'),
+      { type: 'warning' }
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('crmEnhanced.handleDeleteAddress', error);
