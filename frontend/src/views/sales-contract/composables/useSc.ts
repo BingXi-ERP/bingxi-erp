@@ -12,6 +12,7 @@
  * 2. 表头键名三端对齐：create/update payload 补齐 signed_date/effective_date/expiry_date/
  *    payment_method/delivery_location 真实列；update 由「只发 2 个字段」改为全量 PATCH。
  */
+import { i18n } from '@/i18n';
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -140,7 +141,7 @@ export function useSc() {
       const res = await getCustomerList();
       customers.value = res.data?.items || [];
     } catch (error) {
-      logAuxLoadFailure('获取客户列表失败:', error);
+      logAuxLoadFailure(i18n.global.t('salesContract.log.customersFailed'), error);
     }
   };
 
@@ -166,7 +167,7 @@ export function useSc() {
 
   /** 准备新建表单（父组件需自行打开对话框） */
   const prepareCreate = () => {
-    dialogTitle.value = '新建销售合同';
+    dialogTitle.value = i18n.global.t('salesContract.createTitle');
     Object.assign(formData, {
       id: undefined,
       contract_no: '',
@@ -193,7 +194,7 @@ export function useSc() {
    *   quantity/unit_price/quantity_tolerance_pct 出参为 string，绑定数值控件前归一为 number
    */
   const prepareEdit = async (row: SalesContract) => {
-    dialogTitle.value = '编辑销售合同';
+    dialogTitle.value = i18n.global.t('salesContract.editTitle');
     // 可空列出参为真实 null 时原样承接（不再 `?? ''` 洗成空串）：
     // 回显忠实是「显式 null 清空」三态语义的前提——未动的 NULL 行提交同一 NULL 即幂等。
     Object.assign(formData, {
@@ -231,7 +232,7 @@ export function useSc() {
         remarks: it.remarks,
       }));
     } catch (error) {
-      logger.error('获取销售合同明细失败:', error);
+      logger.error(i18n.global.t('salesContract.log.detailFailed'), error);
       formData.items = [];
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(
