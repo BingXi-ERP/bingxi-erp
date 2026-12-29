@@ -111,7 +111,11 @@ export function usePcProc(refresh: RefreshCallbacks) {
   /** 删除 */
   const handleDelete = async (row: PurchaseContract) => {
     try {
-      await ElMessageBox.confirm('确认删除该合同？', '提示', { type: 'warning' });
+      await ElMessageBox.confirm(
+        i18n.global.t('purchaseContract.table.deleteConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        { type: 'warning' }
+      );
       await deletePurchaseContract(row.id);
       msg.success('deleteSuccess');
       await refresh.getList();
