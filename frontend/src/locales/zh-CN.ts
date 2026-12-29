@@ -8597,6 +8597,10 @@ export default {
         deleteFailed: '删除失败',
       },
     },
+    log: {
+      aggregationFailed: '[supplier-evaluation] 供应商评分聚合取数失败',
+      compareNotInCandidates: '[supplier-evaluation] 对比选中项不在主数据候选中，行名称留空',
+    },
   },
   quotations: {
     approvalProgress: {
@@ -11872,6 +11876,14 @@ export default {
       thSignedDate: '签订日期',
       thStatus: '状态',
     },
+    createTitle: '新建销售合同',
+    editTitle: '编辑销售合同',
+    log: {
+      approvePassFailed: '销售合同审批通过失败:',
+      approveRejectFailed: '销售合同审批拒绝失败:',
+      customersFailed: '获取客户列表失败:',
+      detailFailed: '获取销售合同明细失败:',
+    },
   },
   budgets: {
     form: {
@@ -11998,6 +12010,22 @@ export default {
       labelEffectiveDate: '生效日期',
       labelExpiryDate: '到期日期',
       labelStatus: '状态',
+    },
+    validation: {
+      productRequired: '请选择产品',
+      priceRequired: '请输入销售价格',
+      currencyRequired: '请选择币种',
+      unitRequired: '请选择单位',
+      effectiveDateRequired: '请选择生效日期',
+      priceTypeRequired: '请选择价格类型',
+    },
+    createTitle: '新建销售价格',
+    editTitle: '编辑销售价格',
+    log: {
+      approvePassFailed: '销售价目审批通过失败:',
+      approveRejectFailed: '销售价目审批拒绝失败:',
+      customersFailed: '获取客户列表失败:',
+      productsFailed: '获取产品列表失败:',
     },
   },
   salesReturns: {
@@ -14761,6 +14789,10 @@ export default {
         isEnabled: '启用',
         status: '校验',
       },
+    },
+    log: {
+      productsFailed: '加载产品列表失败',
+      suppliersFailed: '加载供应商列表失败',
     },
   },
   supplierProduct: {

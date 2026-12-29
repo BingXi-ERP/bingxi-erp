@@ -5,6 +5,7 @@
  * 业务流程（审批/导出/查看）由 useSpProc 提供
  * ：priceList 接入 useTableApi，移除手写分页/加载逻辑
  */
+import { i18n } from '@/i18n';
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -107,12 +108,48 @@ export function useSp() {
 
   // 表单验证规则
   const formRules = {
-    product_id: [{ required: true, message: '请选择产品', trigger: 'change' }],
-    price: [{ required: true, message: '请输入销售价格', trigger: 'blur' }],
-    currency: [{ required: true, message: '请选择币种', trigger: 'change' }],
-    unit: [{ required: true, message: '请选择单位', trigger: 'change' }],
-    effective_date: [{ required: true, message: '请选择生效日期', trigger: 'change' }],
-    price_type: [{ required: true, message: '请选择价格类型', trigger: 'change' }],
+    product_id: [
+      {
+        required: true,
+        message: i18n.global.t('salesPrice.validation.productRequired'),
+        trigger: 'change',
+      },
+    ],
+    price: [
+      {
+        required: true,
+        message: i18n.global.t('salesPrice.validation.priceRequired'),
+        trigger: 'blur',
+      },
+    ],
+    currency: [
+      {
+        required: true,
+        message: i18n.global.t('salesPrice.validation.currencyRequired'),
+        trigger: 'change',
+      },
+    ],
+    unit: [
+      {
+        required: true,
+        message: i18n.global.t('salesPrice.validation.unitRequired'),
+        trigger: 'change',
+      },
+    ],
+    effective_date: [
+      {
+        required: true,
+        message: i18n.global.t('salesPrice.validation.effectiveDateRequired'),
+        trigger: 'change',
+      },
+    ],
+    price_type: [
+      {
+        required: true,
+        message: i18n.global.t('salesPrice.validation.priceTypeRequired'),
+        trigger: 'change',
+      },
+    ],
   };
 
   // 懒加载标记
@@ -124,7 +161,7 @@ export function useSp() {
       const res = await getCustomerList({ page: 1, page_size: 1000 });
       customers.value = res.data?.items || [];
     } catch (error) {
-      logAuxLoadFailure('获取客户列表失败:', error);
+      logAuxLoadFailure(i18n.global.t('salesPrice.log.customersFailed'), error);
     }
   };
 
@@ -134,7 +171,7 @@ export function useSp() {
       const res = await getProductList({ page: 1, page_size: 1000 });
       products.value = res.data?.items || [];
     } catch (error) {
-      logAuxLoadFailure('获取产品列表失败:', error);
+      logAuxLoadFailure(i18n.global.t('salesPrice.log.productsFailed'), error);
     }
   };
 
@@ -158,7 +195,7 @@ export function useSp() {
 
   /** 准备新建表单（父组件需自行打开对话框） */
   const prepareCreate = () => {
-    dialogTitle.value = '新建销售价格';
+    dialogTitle.value = i18n.global.t('salesPrice.createTitle');
     Object.assign(formData, {
       id: undefined,
       product_id: undefined,
@@ -176,7 +213,7 @@ export function useSp() {
 
   /** 准备编辑表单（父组件需自行打开对话框） */
   const prepareEdit = (row: SalesPrice) => {
-    dialogTitle.value = '编辑销售价格';
+    dialogTitle.value = i18n.global.t('salesPrice.editTitle');
     // 显式逐字段映射（替代整体 Object.assign(formData, row)）：
     // 1) 读接口 price/min_order_qty 是 Decimal 字符串（后端 models/sales_price.rs::Model 两字段
     //    Decimal、rust_decimal 仅启用 serde feature ⇒ JSON 线格式为字符串），

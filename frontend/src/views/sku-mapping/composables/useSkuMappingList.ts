@@ -1,6 +1,7 @@
 /**
  * useSkuMappingList - SKU 对照表列表 composable
  */
+import { i18n } from '@/i18n';
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref, onMounted } from 'vue';
 import { msg } from '@/utils/message';
@@ -50,7 +51,7 @@ export function useSkuMappingList() {
       const res = await getProductList({ page_size: 200 });
       products.value = res.data.items;
     } catch (error: unknown) {
-      logAuxLoadFailure('加载产品列表失败', error);
+      logAuxLoadFailure(i18n.global.t('skuMapping.log.productsFailed'), error);
     }
   };
 
@@ -59,7 +60,7 @@ export function useSkuMappingList() {
       const res = await getSupplierList({ page_size: 200 });
       suppliers.value = res.data.items;
     } catch (error: unknown) {
-      logAuxLoadFailure('加载供应商列表失败', error);
+      logAuxLoadFailure(i18n.global.t('skuMapping.log.suppliersFailed'), error);
     }
   };
 

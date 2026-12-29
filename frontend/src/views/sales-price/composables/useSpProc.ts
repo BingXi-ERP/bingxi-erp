@@ -2,6 +2,7 @@
  * useSpProc.ts - 销售价格流程操作 composable
  * 封装销售价格审批（通过/拒绝）/查看/历史/导出等流程性方法
  */
+import { i18n } from '@/i18n';
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -59,7 +60,7 @@ export function useSpProc(refresh: RefreshCallbacks) {
       msg.success('approveSuccess');
       await refresh.getList();
     } catch (error: unknown) {
-      logger.error('销售价目审批通过失败:', error);
+      logger.error(i18n.global.t('salesPrice.log.approvePassFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('approveFailed');
       }
@@ -81,7 +82,7 @@ export function useSpProc(refresh: RefreshCallbacks) {
       msg.success('rejectSuccess');
       await refresh.getList();
     } catch (error: unknown) {
-      logger.error('销售价目审批拒绝失败:', error);
+      logger.error(i18n.global.t('salesPrice.log.approveRejectFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('rejectFailed');
       }

@@ -104,7 +104,7 @@ export function useScProc(refresh: RefreshCallbacks) {
       msg.success('approveSuccess');
       await refresh.getList();
     } catch (error: unknown) {
-      logger.error('销售合同审批通过失败:', error);
+      logger.error(i18n.global.t('salesContract.log.approvePassFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('approveFailed');
       }
@@ -133,7 +133,7 @@ export function useScProc(refresh: RefreshCallbacks) {
       msg.success('rejectSuccess');
       await refresh.getList();
     } catch (error: unknown) {
-      logger.error('销售合同审批拒绝失败:', error);
+      logger.error(i18n.global.t('salesContract.log.approveRejectFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('rejectFailed');
       }
