@@ -2899,6 +2899,10 @@ export default {
       NORMAL: 'Normal',
       IDLE: 'Idle',
     },
+    message: {
+      loadWorkCenterListFailed: 'Failed to load work center list',
+      loadLoadAnalysisFailed: 'Failed to load capacity load analysis',
+    },
     common: {
       yes: 'Yes',
     },
@@ -4243,6 +4247,8 @@ export default {
       rejectPlaceholder: 'Reject reason (optional)',
       rejectSuccess: 'Rejected successfully',
       fetchVersionHistoryFailed: 'Failed to load version history',
+      loadProductMasterFailed: 'Failed to load quality product master data',
+      productNotInMasterData: 'Quality record references a product missing from master data',
     },
     validation: {
       standardCodeRequired: 'Please enter standard code',
@@ -11937,6 +11943,12 @@ export default {
       customerRankingLoadFailed: 'Failed to load customer ranking',
       salesTargetsLoadFailed: 'Failed to load sales targets',
       trendLoadFailed: 'Failed to load sales trend data',
+      editTargetPrompt: 'Enter the new target amount for period "{period}" (current: ¥{amount})',
+      editTargetTitle: 'Edit Sales Target',
+      targetAmountInvalid: 'Please enter a valid non-negative number',
+      editTargetFailedLog: 'Failed to edit target',
+      exportFilename: 'Sales Analysis Report',
+      exportFailedLog: 'Export failed',
     },
   },
   financialAnalysis: {

@@ -22,6 +22,7 @@ import type {
 import { useTableApi } from '@/composables/useTableApi';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { toLocalDateString } from '@/utils';
+import { i18n } from '@/i18n';
 
 const toDateInput = (d: Date): string => toLocalDateString(d);
 
@@ -47,7 +48,7 @@ export const useCp = () => {
     listKey: 'data',
     defaultPageSize: 10,
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取工作中心列表失败:', err);
+      logAuxLoadFailure(i18n.global.t('capacityModule.message.loadWorkCenterListFailed'), err);
       if (!isGlobalErrorShown(err)) {
         msg.error('loadWorkCenterFailed');
       }
@@ -182,7 +183,7 @@ export const useCp = () => {
       if (res.data) loadItems.value = res.data;
       else loadItems.value = [];
     } catch (error: unknown) {
-      logAuxLoadFailure('获取产能负荷分析失败:', error);
+      logAuxLoadFailure(i18n.global.t('capacityModule.message.loadLoadAnalysisFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('loadCapacityOverviewFailed');
       }
