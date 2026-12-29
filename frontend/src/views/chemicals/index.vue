@@ -170,6 +170,7 @@
 import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
@@ -191,6 +192,7 @@ import {
   deleteChemicalCategory,
   type Chemical,
 } from '@/api/chemical';
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -231,7 +233,7 @@ async function load() {
   try {
     chemicals.value = unwrapList(await getChemicalList());
   } catch (e: unknown) {
-    logAuxLoadFailure('染化料列表加载失败', e);
+    logAuxLoadFailure(t('chemicals.loadListFailed'), e);
   } finally {
     loading.value = false;
   }
@@ -277,7 +279,10 @@ function onEdit(row: Chemical) {
 }
 
 async function onDelete(row: Chemical) {
-  await ElMessageBox.confirm(`确认删除 ${row.chemical_name}？`, '删除确认');
+  await ElMessageBox.confirm(
+    t('chemicals.procConfirm.deleteConfirm', { name: row.chemical_name }),
+    t('chemicals.procConfirm.deleteTitle')
+  );
   await deleteChemical(row.id);
   msg.success('legacyNotice55');
   await load();
@@ -307,7 +312,7 @@ const loadLots = async () => {
     chemicalLots.value = res.data.items;
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '加载批次失败');
+      ElMessage.error((e as Error).message || t('chemicals.loadLotsFailed'));
     }
   } finally {
     lotLoading.value = false;
@@ -331,7 +336,7 @@ const onSaveLot = async () => {
     loadLots();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '保存失败');
+      ElMessage.error((e as Error).message || t('chemicals.saveFailed'));
     }
   } finally {
     lotSaving.value = false;
@@ -350,7 +355,11 @@ const onEditLot = (row: Record<string, unknown>) => {
 
 const onDeleteLot = async (row: Record<string, unknown>) => {
   try {
-    await ElMessageBox.confirm(`确认删除批次 ${row.lot_no}？`, '删除确认', { type: 'warning' });
+    await ElMessageBox.confirm(
+      t('chemicals.procConfirm.deleteLotConfirm', { lotNo: row.lot_no }),
+      t('chemicals.procConfirm.deleteTitle'),
+      { type: 'warning' }
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('chemicals.onDeleteLot', error);
@@ -361,7 +370,7 @@ const onDeleteLot = async (row: Record<string, unknown>) => {
     loadLots();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '删除失败');
+      ElMessage.error((e as Error).message || t('chemicals.deleteFailed'));
     }
   }
 };
@@ -381,7 +390,7 @@ const loadCategories = async () => {
     chemicalCategories.value = res.data.items;
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '加载分类失败');
+      ElMessage.error((e as Error).message || t('chemicals.loadCategoriesFailed'));
     }
   } finally {
     categoryLoading.value = false;
@@ -405,7 +414,7 @@ const onSaveCategory = async () => {
     loadCategories();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '保存失败');
+      ElMessage.error((e as Error).message || t('chemicals.saveFailed'));
     }
   } finally {
     categorySaving.value = false;
@@ -421,7 +430,11 @@ const onEditCategory = (row: Record<string, unknown>) => {
 
 const onDeleteCategory = async (row: Record<string, unknown>) => {
   try {
-    await ElMessageBox.confirm(`确认删除分类「${row.name}」？`, '删除确认', { type: 'warning' });
+    await ElMessageBox.confirm(
+      t('chemicals.procConfirm.deleteCategoryConfirm', { name: row.name }),
+      t('chemicals.procConfirm.deleteTitle'),
+      { type: 'warning' }
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('chemicals.onDeleteCategory', error);
@@ -432,7 +445,7 @@ const onDeleteCategory = async (row: Record<string, unknown>) => {
     loadCategories();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '删除失败');
+      ElMessage.error((e as Error).message || t('chemicals.deleteFailed'));
     }
   }
 };
