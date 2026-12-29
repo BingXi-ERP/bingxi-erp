@@ -8287,6 +8287,7 @@ export default {
         operationFailed: '操作失败',
         qualificationScanSuccess: '资质预警扫描完成，命中 {count} 条',
         qualificationScanFailed: '资质预警扫描失败，请检查权限或稍后重试',
+        qualificationScanLogFailed: '[Supplier] 资质预警扫描失败',
       },
       print: {
         title: '供应商列表',

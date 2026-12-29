@@ -323,7 +323,7 @@ const handleScanQualification = async () => {
     const count = Array.isArray(res?.data) ? res.data.length : 0;
     ElMessage.success(t('supplier.index.message.qualificationScanSuccess', { count }));
   } catch (error) {
-    logger.error('[Supplier] 资质预警扫描失败', error);
+    logger.error(t('supplier.index.message.qualificationScanLogFailed'), error);
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(t('supplier.index.message.qualificationScanFailed'));
     }

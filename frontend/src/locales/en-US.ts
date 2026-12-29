@@ -8345,6 +8345,7 @@ export default {
         operationFailed: 'Operation Failed',
         qualificationScanSuccess: 'Qualification scan completed: {count} warning(s)',
         qualificationScanFailed: 'Qualification scan failed. Check permissions or retry later',
+        qualificationScanLogFailed: '[Supplier] Qualification warning scan failed',
       },
       print: {
         title: 'Supplier List',
