@@ -4,7 +4,7 @@
   行为完全保持一致（仅结构重构）
 -->
 <template>
-  <el-row :gutter="20" class="stats-row">
+  <el-row v-loading="loading" :gutter="20" class="stats-row">
     <el-col :xs="24" :sm="12" :lg="6">
       <el-card shadow="hover" class="stat-card">
         <div class="stat-content">
@@ -90,6 +90,7 @@ const { t } = useI18n({ useScope: 'global' });
 // 环比与毛利率在契约里就是可空，这里不再另抄一份非空声明）
 defineProps<{
   stats: SalesStats;
+  loading?: boolean;
 }>();
 
 /**

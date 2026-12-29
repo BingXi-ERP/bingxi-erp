@@ -31,7 +31,7 @@
          旧地址由路由重定向到 ?tab=bi，页面以 query 为页签唯一状态源。 -->
     <el-tabs v-model="activeTab" @tab-change="handleTabChange">
       <el-tab-pane :label="t('salesAnalysis.index.tabOverview')" name="overview">
-        <SalesAnalysisStatistics :stats="sa.stats" />
+        <SalesAnalysisStatistics :stats="sa.stats" :loading="sa.statsLoading" />
 
         <SalesAnalysisTrend
           :granularity="sa.trendGranularity"
