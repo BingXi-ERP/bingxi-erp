@@ -10,6 +10,9 @@ import { useRouter } from 'vue-router';
 import { setupTotp, enableTotp, generateRecoveryCodes } from '@/api/auth';
 import { useUserStore } from '@/store/user';
 import { logger } from '@/utils/logger';
+import { i18n } from '@/i18n';
+
+const t = i18n.global.t.bind(i18n.global);
 
 /** TwoFactorStep3 子组件暴露的接口（defineExpose 提供的 validate/setError 方法） */
 export interface TwoFactorStep3Instance {
@@ -48,7 +51,7 @@ export const useTfaProc = () => {
         msg.error('loadTfaSettingsFailed');
       }
     } catch (error) {
-      logger.error('启动 2FA 设置失败:', error);
+      logger.error(t('security.message.logTfaSetupFailed'), error);
     } finally {
       tfa.setupLoading = false;
     }
@@ -103,7 +106,7 @@ export const useTfaProc = () => {
           const codesRes = await generateRecoveryCodes();
           tfa.recoveryCodes = codesRes.data || [];
         } catch (e) {
-          logger.error('获取恢复码失败:', e);
+          logger.error(t('security.message.logRecoveryCodesFailed'), e);
           msg.warning('tfaEnabledButRecoveryCodesFailed');
           tfa.recoveryCodes = [];
         }
@@ -111,23 +114,23 @@ export const useTfaProc = () => {
         try {
           await userStore.fetchUserInfo();
         } catch (e) {
-          logger.warn('刷新用户信息失败:', e);
+          logger.warn(t('security.message.logRefreshUserFailed'), e);
         }
         tfa.currentStep = 3;
       } else {
         // 将错误传给 TwoFactorStep3（接口已扩展 setError，直接调用）
         if (tfaStep3Ref && typeof tfaStep3Ref.setError === 'function') {
-          tfaStep3Ref.setError(res.message || '验证失败，请重试');
+          tfaStep3Ref.setError(res.message || msg.translate('verifyFailedRetry'));
         } else {
           ElMessage.error(res.message || msg.translate('verifyFailedRetry'));
         }
       }
     } catch (error: unknown) {
       //   P2-1 修复：catch (error: any) 改为 unknown + 类型守卫
-      logger.error('验证 TOTP 失败:', error);
+      logger.error(t('security.message.logTotpVerifyFailed'), error);
       const errMsg = error instanceof Error ? error.message : String(error);
       if (tfaStep3Ref && typeof tfaStep3Ref.setError === 'function') {
-        tfaStep3Ref.setError(errMsg || '验证失败，请检查令牌是否正确');
+        tfaStep3Ref.setError(errMsg || msg.translate('verifyFailedCheckToken'));
       } else {
         if (!isGlobalErrorShown(error)) {
           ElMessage.error(errMsg || msg.translate('verifyFailedCheckToken'));
@@ -159,7 +162,9 @@ export const useTfaProc = () => {
   const initOnMount = () => {
     if (!userStore.userInfo) {
       // 触发一次获取，确保 is_totp_enabled 字段存在
-      userStore.fetchUserInfo().catch(e => logger.warn('获取用户信息失败:', e));
+      userStore
+        .fetchUserInfo()
+        .catch(e => logger.warn(t('security.message.logFetchUserFailed'), e));
     }
   };
 

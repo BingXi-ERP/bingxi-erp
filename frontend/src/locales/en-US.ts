@@ -9344,6 +9344,11 @@ export default {
       logLoginLogsFailed: 'Failed to load login logs',
       logLockedAccountsFailed: 'Failed to load locked accounts',
       logAlertsFailed: 'Failed to load security alerts',
+      logTfaSetupFailed: 'Failed to start 2FA setup',
+      logRecoveryCodesFailed: 'Failed to fetch recovery codes',
+      logRefreshUserFailed: 'Failed to refresh user info',
+      logTotpVerifyFailed: 'Failed to verify TOTP',
+      logFetchUserFailed: 'Failed to fetch user info',
     },
     twoFactor: {
       step1: {

@@ -9281,6 +9281,11 @@ export default {
       logLoginLogsFailed: '获取登录日志失败',
       logLockedAccountsFailed: '获取锁定账户失败',
       logAlertsFailed: '获取安全告警失败',
+      logTfaSetupFailed: '启动 2FA 设置失败',
+      logRecoveryCodesFailed: '获取恢复码失败',
+      logRefreshUserFailed: '刷新用户信息失败',
+      logTotpVerifyFailed: '验证 TOTP 失败',
+      logFetchUserFailed: '获取用户信息失败',
     },
     twoFactor: {
       step1: {
