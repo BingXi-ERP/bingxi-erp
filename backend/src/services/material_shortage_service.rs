@@ -497,15 +497,15 @@ impl MaterialShortageService {
         use crate::models::user::{self, Column as UserColumn};
         use sea_orm::QueryFilter;
 
-        // 查询目标角色 ID（admin/manager/purchase_clerk/planner）
+        // 查询目标角色 ID（admin/gm/purchase/planner/warehouse）
         let target_role_ids: Vec<i32> = role::Entity::find()
             .filter(
                 RoleColumn::Code
                     .eq("admin")
-                    .or(RoleColumn::Code.eq("manager"))
-                    .or(RoleColumn::Code.eq("purchase_clerk"))
+                    .or(RoleColumn::Code.eq("gm"))
+                    .or(RoleColumn::Code.eq("purchase"))
                     .or(RoleColumn::Code.eq("planner"))
-                    .or(RoleColumn::Code.eq("warehouse_manager")),
+                    .or(RoleColumn::Code.eq("warehouse")),
             )
             .all(&*self.db)
             .await

@@ -2,7 +2,7 @@
 //!
 //! 钉三条判据（缺一不可，全部真库回读/真调用，不看"代码里有没有这个函数"）：
 //! ① 内置默认**恰好 6 对**且全是财务侧钱账分管组合（整表集合相等，不是包含）；
-//! ② 生产↔质量那 2 对（`production_manager↔qc_manager`、`dyeing_master↔quality_inspector`）
+//! ② 生产↔质量那 2 对（`production_manager↔qc_manager`、`production↔quality_safety`）
 //!    **不在**默认集内：同一用户在两岗之间换岗，`check_role_conflict_for_user` 必须放行
 //!    （纺织厂一人多岗为常态）；而财务侧保留的默认对仍必须拦——证明本批没有把机制整体放宽；
 //! ③ 机制没被改坏的铁证：手工插入一条自定义互斥规则后，同一对角色的换岗必须被**真实拦住**，
@@ -33,35 +33,29 @@ use sea_orm::{
 };
 use std::sync::Arc;
 
-/// 应保留的 6 对内置默认（财务侧钱账分管），与链尾域 `role_conflicts_drop_production_sod`
-/// 的保留清单及 `migration/src/domain/finance/` 的种子逐字同源（此处按字典序书写，
+/// 应保留的 3 对内置默认（财务侧钱账分管），与链尾域 `role_consolidation` 的 m0009
+/// 改码结果及 `migration/src/domain/finance/` 的种子逐字同源（此处按字典序书写，
 /// 与该表 chk_role_order 约束一致）。
-const BUILTIN_FINANCE_PAIRS: [(&str, &str); 6] = [
-    ("accountant", "cashier"),
-    ("accountant", "finance_manager"),
-    ("cashier", "finance_manager"),
-    ("cashier", "purchase_clerk"),
-    ("cashier", "purchase_manager"),
+const BUILTIN_FINANCE_PAIRS: [(&str, &str); 3] = [
+    ("cashier", "finance"),
+    ("cashier", "purchase"),
     ("cashier", "sales_manager"),
 ];
 
-/// 本批撤掉的 2 对：不得再作为内置默认出现（生产与质量侧不内置硬互斥）。
-const DROPPED_PRODUCTION_QC_PAIRS: [(&str, &str); 2] = [
-    ("dyeing_master", "quality_inspector"),
-    ("production_manager", "qc_manager"),
-];
+/// 本批撤掉的生产↔质量对：不得再作为内置默认出现（生产与质量侧不内置硬互斥）。
+const DROPPED_PRODUCTION_QC_PAIRS: [(&str, &str); 1] = [("production", "quality_safety")];
 
 /// 内置默认的冲突类型取值（建表种子与链尾域都按该值写）。
 const BUILTIN_CONFLICT_TYPE: &str = "sod";
 
 /// 判据②③用的两个岗（均为角色定义表在册码，见 `init_service_ops/role.rs`）：库里已有则
 /// 复用、没有则自建并在用例结束时删除自建行，绝不改动其它用例依赖的种子角色。
-const ROLE_DYEING_MASTER: &str = "dyeing_master";
-const ROLE_QUALITY_INSPECTOR: &str = "quality_inspector";
+const ROLE_PRODUCTION: &str = "production";
+const ROLE_QUALITY_SAFETY: &str = "quality_safety";
 
 /// 判据②的财务侧对照正例用岗（保留默认对的两端）。
 const ROLE_CASHIER: &str = "cashier";
-const ROLE_ACCOUNTANT: &str = "accountant";
+const ROLE_FINANCE: &str = "finance";
 
 /// 判据③自插的自定义互斥规则描述文案。它同时是"这一行是本文件自插"的唯一特征：
 /// 自清理只按它精确删，删不到任何内置种子行（种子描述与此不同）。
@@ -262,8 +256,8 @@ async fn test_production_qc_role_switch_is_allowed_by_builtin_defaults() {
     delete_custom_rule(&db).await;
 
     let mut created_roles: Vec<i32> = Vec::new();
-    let dyeing_id = ensure_role_tracked(&db, ROLE_DYEING_MASTER, &mut created_roles).await;
-    let qc_id = ensure_role_tracked(&db, ROLE_QUALITY_INSPECTOR, &mut created_roles).await;
+    let dyeing_id = ensure_role_tracked(&db, ROLE_PRODUCTION, &mut created_roles).await;
+    let qc_id = ensure_role_tracked(&db, ROLE_QUALITY_SAFETY, &mut created_roles).await;
     let svc = UserService::new(Arc::new(db.clone()));
 
     // 正向：现挂染色班长 → 换质检员，必须放行
@@ -272,7 +266,7 @@ async fn test_production_qc_role_switch_is_allowed_by_builtin_defaults() {
         .await
         .unwrap_or_else(|e| {
             panic!(
-                "{ROLE_DYEING_MASTER} -> {ROLE_QUALITY_INSPECTOR} 不该被拦（该互斥对已从内置默认\
+                "{ROLE_PRODUCTION} -> {ROLE_QUALITY_SAFETY} 不该被拦（该互斥对已从内置默认\
                  撤除），实得 {e:?}"
             )
         });
@@ -283,21 +277,19 @@ async fn test_production_qc_role_switch_is_allowed_by_builtin_defaults() {
         .await
         .unwrap_or_else(|e| {
             panic!(
-                "{ROLE_QUALITY_INSPECTOR} -> {ROLE_DYEING_MASTER} 不该被拦（同一对用户互斥与\
+                "{ROLE_QUALITY_SAFETY} -> {ROLE_PRODUCTION} 不该被拦（同一对用户互斥与\
                  方向无关），实得 {e:?}"
             )
         });
 
     // 对照正例：财务侧保留的默认对必须仍拦——证明本批只撤生产质量，没有把机制整体放宽
     let cashier_id = ensure_role_tracked(&db, ROLE_CASHIER, &mut created_roles).await;
-    let accountant_id = ensure_role_tracked(&db, ROLE_ACCOUNTANT, &mut created_roles).await;
+    let finance_id = ensure_role_tracked(&db, ROLE_FINANCE, &mut created_roles).await;
     let user_id = insert_user_with_role(&db, cashier_id).await;
     let blocked = svc
-        .check_role_conflict_for_user(user_id, accountant_id)
+        .check_role_conflict_for_user(user_id, finance_id)
         .await
-        .expect_err(
-            "cashier<->accountant 仍是内置默认互斥对，换岗必须被拦；放行说明财务侧默认被误删",
-        );
+        .expect_err("cashier<->finance 仍是内置默认互斥对，换岗必须被拦；放行说明财务侧默认被误删");
     assert_eq!(blocked.error_code(), "BUSINESS_ERROR", "实得 {blocked:?}");
 
     cleanup(&db, &created_roles).await;
@@ -312,8 +304,8 @@ async fn test_custom_conflict_rule_blocks_then_release() {
     delete_custom_rule(&db).await;
 
     let mut created_roles: Vec<i32> = Vec::new();
-    let dyeing_id = ensure_role_tracked(&db, ROLE_DYEING_MASTER, &mut created_roles).await;
-    let qc_id = ensure_role_tracked(&db, ROLE_QUALITY_INSPECTOR, &mut created_roles).await;
+    let dyeing_id = ensure_role_tracked(&db, ROLE_PRODUCTION, &mut created_roles).await;
+    let qc_id = ensure_role_tracked(&db, ROLE_QUALITY_SAFETY, &mut created_roles).await;
     let user_id = insert_user_with_role(&db, dyeing_id).await;
     let svc = UserService::new(Arc::new(db.clone()));
 
@@ -322,11 +314,11 @@ async fn test_custom_conflict_rule_blocks_then_release() {
         .await
         .unwrap_or_else(|e| panic!("插入自定义规则前不该被拦，实得 {e:?}"));
 
-    insert_custom_rule(&db, ROLE_DYEING_MASTER, ROLE_QUALITY_INSPECTOR).await;
+    insert_custom_rule(&db, ROLE_PRODUCTION, ROLE_QUALITY_SAFETY).await;
 
     let err = match svc.check_role_conflict_for_user(user_id, qc_id).await {
         Ok(()) => panic!(
-            "已插入 {ROLE_DYEING_MASTER}<->{ROLE_QUALITY_INSPECTOR} 自定义互斥规则，换岗仍放行\
+            "已插入 {ROLE_PRODUCTION}<->{ROLE_QUALITY_SAFETY} 自定义互斥规则，换岗仍放行\
              ——说明互斥校验被改坏（表不再驱动判定）"
         ),
         Err(e) => e,
@@ -339,8 +331,8 @@ async fn test_custom_conflict_rule_blocks_then_release() {
     assert_eq!(err.error_code(), "BUSINESS_ERROR", "实得 {err:?}");
     for token in [
         "角色互斥冲突",
-        ROLE_DYEING_MASTER,
-        ROLE_QUALITY_INSPECTOR,
+        ROLE_PRODUCTION,
+        ROLE_QUALITY_SAFETY,
         CUSTOM_RULE_DESCRIPTION,
     ] {
         assert!(

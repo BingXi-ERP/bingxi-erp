@@ -1,11 +1,11 @@
-//! 撤掉两条内置「生产 ↔ 质量」SoD 互斥种子，财务钱账分管的 6 对保持内置默认
+//! 撤掉一条内置「生产 ↔ 质量」SoD 互斥种子，财务钱账分管的 3 对保持内置默认
 //!
 //! ## 六要素
 //! - **功能**：从 `role_conflicts`（SoD 互斥角色对表）按精确
-//!   `(role_a_code, role_b_code, conflict_type)` 三元组删掉 2 行内置默认
-//!   （`production_manager↔qc_manager`、`dyeing_master↔quality_inspector`）。
+//!   `(role_a_code, role_b_code, conflict_type)` 三元组删掉 1 行内置默认
+//!   （`production↔quality_safety`）。
 //!   纺织厂一人多岗是常态，生产侧与质量侧不得由系统内置硬互斥；钱账分管
-//!   （会计/出纳/财务经理与采购、销售收款侧共 6 对）仍作为系统内置默认保留。
+//!   （出纳与财务/采购/销售侧共 3 对）仍作为系统内置默认保留。
 //! - **调用方**：SeaORM migrator 链，注册在 `migration/src/domain/` 全部既有域之后
 //!   （链尾新顶层域）。必须是新域而不是改 `migration/src/domain/finance/`（该域建表并
 //!   播种这 8 对）：已应用的域在复用库上因台账已记账被整体跳过，删种动作永不执行。
@@ -21,53 +21,34 @@
 //! - **存什么**：只删数据行；不改表结构、不改约束。
 //! - **存哪里**：PostgreSQL `public.role_conflicts` 表。
 //!
-//! ## 保留的内置默认（6 对，全部财务侧钱账分管）
-//! `accountant↔finance_manager`、`accountant↔cashier`、`cashier↔finance_manager`、
-//! `cashier↔purchase_manager`、`cashier↔purchase_clerk`、`cashier↔sales_manager`。
-//! 该清单与本域的删除动作互锁：up 在删除前后各数一次这 6 对的在场行数，不等即
+//! ## 保留的内置默认（3 对，全部财务侧钱账分管）
+//! `cashier↔finance`、`cashier↔purchase`、`cashier↔sales_manager`。
+//! 该清单与本域的删除动作互锁：up 在删除前后各数一次这 3 对的在场行数，不等即
 //! `RAISE EXCEPTION` 中止——误伤财务默认或企业自配行时绝不静默放过。
 //!
 //! ## 幂等与 0 行语义
 //! up 逐对精确删除，重跑第二次命中 0 行属正常结果（该库从未跑过 `finance` 域种子，
 //! 或本域已跑过一次）；影响行数一律 `RAISE NOTICE` 点名外显，不做静默跳过。
-//! down 用与 `finance` 域原种子逐字相同的取值与列集合插回这 2 对，配
+//! down 用与 `finance` 域原种子逐字相同的取值与列集合插回这 1 对，配
 //! `ON CONFLICT (role_a_code, role_b_code) DO NOTHING`，重复执行不撞 `uniq_role_pair`。
 
 use sea_orm_migration::prelude::*;
 
 /// 本域撤掉的内置默认，逐字取自 `finance` 域建表时种进 `role_conflicts` 的取值
 /// （role_a_code, role_b_code, conflict_type）。删除只按这三元组精确命中。
-const DROP_CONFLICT_TRIPLES: [(&str, &str, &str); 2] = [
-    ("production_manager", "qc_manager", "sod"),
-    ("dyeing_master", "quality_inspector", "sod"),
-];
+const DROP_CONFLICT_TRIPLES: [(&str, &str, &str); 1] = [("production", "quality_safety", "sod")];
 
-/// 必须原样保留的 6 对内置默认（财务侧钱账分管），作为删除前后在场行数自检的判据集。
-const KEEP_FINANCE_PAIRS: [(&str, &str); 6] = [
-    ("accountant", "finance_manager"),
-    ("accountant", "cashier"),
-    ("cashier", "finance_manager"),
-    ("cashier", "purchase_manager"),
-    ("cashier", "purchase_clerk"),
+/// 必须原样保留的 3 对内置默认（财务侧钱账分管），作为删除前后在场行数自检的判据集。
+const KEEP_FINANCE_PAIRS: [(&str, &str); 3] = [
+    ("cashier", "finance"),
+    ("cashier", "purchase"),
     ("cashier", "sales_manager"),
 ];
 
 /// down 插回时使用的完整行（含 description），取值逐字照 `finance` 域原种子的
 /// `(role_a_code, role_b_code, conflict_type, description)` 四列。
-const RESTORE_ROWS: [(&str, &str, &str, &str); 2] = [
-    (
-        "production_manager",
-        "qc_manager",
-        "sod",
-        "生产与质量管理互斥",
-    ),
-    (
-        "dyeing_master",
-        "quality_inspector",
-        "sod",
-        "染色主管与质检员互斥",
-    ),
-];
+const RESTORE_ROWS: [(&str, &str, &str, &str); 1] =
+    [("production", "quality_safety", "sod", "生产与质量管理互斥")];
 
 /// 把二元组列表拼成 SQL 行构造器 `IN (('a','b'),('c','d'))`。
 ///
@@ -126,7 +107,7 @@ BEGIN
     SELECT COUNT(*) INTO kept_after FROM "role_conflicts"
       WHERE ("role_a_code", "role_b_code") IN ({keep_pairs});
     IF kept_after <> kept_before THEN
-        RAISE EXCEPTION 'm_role_conflicts_drop_production_sod：删除动作误伤保留清单（删前 % 行、删后 % 行）——本域只准删 production_manager<->qc_manager 与 dyeing_master<->quality_inspector 两对', kept_before, kept_after;
+        RAISE EXCEPTION 'm_role_conflicts_drop_production_sod：删除动作误伤保留清单（删前 % 行、删后 % 行）——本域只准删 production<->quality_safety 一对', kept_before, kept_after;
     END IF;
     RAISE NOTICE 'm_role_conflicts_drop_production_sod：删除后自检——应保留的财务侧 {keep_count} 对内置默认仍在场 % 行，与删除前一致', kept_after;
 END;
@@ -157,7 +138,7 @@ BEGIN
 {rows}
     ON CONFLICT ("role_a_code", "role_b_code") DO NOTHING;
     GET DIAGNOSTICS hit = ROW_COUNT;
-    RAISE NOTICE 'm_role_conflicts_drop_production_sod down：按原种子插回 2 对生产质量互斥默认，实际插入 % 行（0 行=已存在，重复回退等价）', hit;
+    RAISE NOTICE 'm_role_conflicts_drop_production_sod down：按原种子插回 1 对生产质量互斥默认，实际插入 % 行（0 行=已存在，重复回退等价）', hit;
 END;
 $$;
 "#

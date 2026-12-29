@@ -317,7 +317,7 @@ impl DataPermissionService {
                 return Ok(true);
             }
         }
-        Ok(matches!(role_code, "finance" | "warehouse_manager"))
+        Ok(matches!(role_code, "finance" | "warehouse"))
     }
 
     /// V15 P1 batch-19 缺陷 23.1.1：获取用户部门树数据范围（含兼职部门及子部门）

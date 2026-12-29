@@ -9,7 +9,7 @@
 //! **绝不覆盖**既有行（用户在流程定义页对节点/审批人的任何调整永不受启动重跑影响）。
 //! 唯一例外：销售订单/生产订单首节点出厂初始形态是绑定单个 admin 用户的单人审批，与岗位审批
 //! 口径冲突；启动/初始化时若发现存量首节点仍是该旧单人形态，则更新为对应岗位（sales_manager /
-//! production_manager）全部启用用户的或签配置。已是或签新配置的定义不再重写。
+//! production）全部启用用户的或签配置。已是或签新配置的定义不再重写。
 //!
 //! 节点图形态按定义自带形态判别构造，与业务发起侧同源：常规审批链为单节点人工审批
 //! （`start_event → user_task → end_event` 三节点两条边）；导出审批链为按风险等级分叉的
@@ -42,7 +42,7 @@ const DEFINITION_STATUS_ACTIVE: &str = "ACTIVE";
 const SALES_MANAGER_ROLE_CODE: &str = "sales_manager";
 
 /// 生产订单审批首节点对应的岗位角色编码：种子按该角色全部启用用户生成或签处理人。
-const PRODUCTION_MANAGER_ROLE_CODE: &str = "production_manager";
+const PRODUCTION_MANAGER_ROLE_CODE: &str = "production";
 
 /// 内置定义的节点图形态判别：出厂清单里不同流程的图构造不同，落库时按各自形态构造，
 /// 避免把两级审批链降级成单节点而使二级审批腿消失。
@@ -97,7 +97,7 @@ const BUILTIN_APPROVAL_DEFINITIONS: &[BuiltinApprovalDefinition] = &[
         code: "production_order_approval",
         name: "生产订单审批流程",
         category: "production",
-        description: "出厂内置：生产订单提交后的单节点或签审批链路，审批人取 production_manager 岗位全部启用用户，可在流程定义页调整",
+        description: "出厂内置：生产订单提交后的单节点或签审批链路，审批人取 production 岗位全部启用用户，可在流程定义页调整",
         graph: BuiltinApprovalGraph::SingleNode,
         target_role_code: Some(PRODUCTION_MANAGER_ROLE_CODE),
     },

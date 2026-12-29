@@ -39,8 +39,7 @@ DECLARE
 BEGIN
     SELECT COUNT(*) INTO hit
       FROM roles
-     WHERE code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director',
-                    'finance_manager', 'accountant', 'data_analyst');
+     WHERE code IN ('gm', 'sales_manager', 'finance', 'auditor');
     IF hit = 0 THEN
         RAISE NOTICE 'BI 利润字段默认授权未命中角色；新装库由初始化链在建角色后同口径补授';
     ELSE
@@ -57,8 +56,7 @@ WITH inserted AS (
     CROSS JOIN (
         VALUES ('total_cost'), ('total_profit'), ('gross_margin')
     ) AS f(field_name)
-    WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director',
-                     'finance_manager', 'accountant', 'data_analyst')
+    WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
       AND NOT EXISTS (
           SELECT 1 FROM field_permissions fp
            WHERE fp.role_id = r.id
@@ -79,8 +77,7 @@ WITH inserted AS (
         (role_id, resource_type, resource_id, action, allowed, created_at, updated_at)
     SELECT r.id, 'bi-analysis', NULL, 'read', TRUE, NOW(), NOW()
     FROM roles r
-    WHERE r.code IN ('gm', 'deputy_gm', 'manager', 'sales_manager', 'sales_director',
-                     'finance_manager', 'accountant', 'data_analyst')
+    WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
       AND NOT EXISTS (
           SELECT 1 FROM role_permissions rp
            WHERE rp.role_id = r.id
