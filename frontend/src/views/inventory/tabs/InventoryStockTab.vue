@@ -133,6 +133,7 @@
           :description="t('components.v2Table.empty')"
         />
         <ElPagination
+          v-if="!loading"
           :current-page="localQuery.page"
           :page-size="localQuery.page_size"
           :page-sizes="[10, 20, 50]"
