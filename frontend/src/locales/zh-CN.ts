@@ -14262,6 +14262,20 @@ export default {
     },
     checkResult: '缺料检查完成，当前缺料物料 {count} 项',
     confirmStatusChange: '确认将物料「{material}」的缺料预警状态更新为「{status}」？',
+    log: {
+      unknownLevelTagType:
+        '[msFmts] 未知缺料级别「{level}」，不在后端取值 Critical/Severe/Warning/Normal 内',
+      unknownLevelLabelKey: '[msFmts] 未知缺料级别「{level}」，无对应文案键',
+      unknownStatusTagType:
+        '[msFmts] 未知缺料预警状态「{status}」，不在后端状态机 identified/purchase_request/purchase_order/received/resolved 内',
+      unknownStatusLabelKey: '[msFmts] 未知缺料预警状态「{status}」，无对应文案键',
+      unknownPriorityTagType:
+        '[msFmts] 未知补货优先级「{priority}」，不在后端取值 URGENT/HIGH/MEDIUM/LOW 内',
+      unknownPriorityLabelKey: '[msFmts] 未知补货优先级「{priority}」，无对应文案键',
+      unparseableTime: '[msFmts] 无法解析时间值「{value}」',
+      invalidQuantity: '[msFmts] 缺料数量不是合法数值：{value}',
+      invalidRate: '[msFmts] 缺口率不是合法数值：{rate}',
+    },
     level: {
       critical: '紧急',
       severe: '严重',

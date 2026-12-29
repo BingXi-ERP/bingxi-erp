@@ -14360,6 +14360,22 @@ export default {
     },
     checkResult: 'Shortage check finished, {count} materials are short',
     confirmStatusChange: 'Update the shortage alert status of "{material}" to "{status}"?',
+    log: {
+      unknownLevelTagType:
+        '[msFmts] Unknown shortage level "{level}", not in backend values Critical/Severe/Warning/Normal',
+      unknownLevelLabelKey: '[msFmts] Unknown shortage level "{level}", no label key for it',
+      unknownStatusTagType:
+        '[msFmts] Unknown shortage alert status "{status}", not in backend state machine identified/purchase_request/purchase_order/received/resolved',
+      unknownStatusLabelKey:
+        '[msFmts] Unknown shortage alert status "{status}", no label key for it',
+      unknownPriorityTagType:
+        '[msFmts] Unknown replenishment priority "{priority}", not in backend values URGENT/HIGH/MEDIUM/LOW',
+      unknownPriorityLabelKey:
+        '[msFmts] Unknown replenishment priority "{priority}", no label key for it',
+      unparseableTime: '[msFmts] Unable to parse time value "{value}"',
+      invalidQuantity: '[msFmts] Shortage quantity is not a valid number: {value}',
+      invalidRate: '[msFmts] Deficit rate is not a valid number: {rate}',
+    },
     level: {
       critical: 'Critical',
       severe: 'Severe',

@@ -19,9 +19,7 @@ import {
 export const getLevelTagType = (level: string): ShortageTagType => {
   const type = SHORTAGE_LEVEL_TAG_TYPE[level];
   if (!type) {
-    logger.warn(
-      `[msFmts] 未知缺料级别「${level}」，不在后端取值 Critical/Severe/Warning/Normal 内`
-    );
+    logger.warn(i18n.global.t('materialShortage.log.unknownLevelTagType', { level }));
     return 'info';
   }
   return type;
@@ -31,7 +29,7 @@ export const getLevelTagType = (level: string): ShortageTagType => {
 export const getLevelText = (level: string): string => {
   const key = SHORTAGE_LEVEL_LABEL_KEY[level];
   if (!key) {
-    logger.warn(`[msFmts] 未知缺料级别「${level}」，无对应文案键`);
+    logger.warn(i18n.global.t('materialShortage.log.unknownLevelLabelKey', { level }));
     return level;
   }
   return i18n.global.t(key);
@@ -42,9 +40,7 @@ export const getStatusTagType = (status: string | null | undefined): ShortageTag
   if (!status) return 'info';
   const type = SHORTAGE_ALERT_STATUS_TAG_TYPE[status];
   if (!type) {
-    logger.warn(
-      `[msFmts] 未知缺料预警状态「${status}」，不在后端状态机 identified/purchase_request/purchase_order/received/resolved 内`
-    );
+    logger.warn(i18n.global.t('materialShortage.log.unknownStatusTagType', { status }));
     return 'info';
   }
   return type;
@@ -55,7 +51,7 @@ export const getStatusText = (status: string | null | undefined): string => {
   if (!status) return i18n.global.t('materialShortage.table.statusUnsaved');
   const key = SHORTAGE_ALERT_STATUS_LABEL_KEY[status];
   if (!key) {
-    logger.warn(`[msFmts] 未知缺料预警状态「${status}」，无对应文案键`);
+    logger.warn(i18n.global.t('materialShortage.log.unknownStatusLabelKey', { status }));
     return status;
   }
   return i18n.global.t(key);
@@ -65,7 +61,7 @@ export const getStatusText = (status: string | null | undefined): string => {
 export const getPriorityTagType = (priority: string): ShortageTagType => {
   const type = REPLENISHMENT_PRIORITY_TAG_TYPE[priority];
   if (!type) {
-    logger.warn(`[msFmts] 未知补货优先级「${priority}」，不在后端取值 URGENT/HIGH/MEDIUM/LOW 内`);
+    logger.warn(i18n.global.t('materialShortage.log.unknownPriorityTagType', { priority }));
     return 'info';
   }
   return type;
@@ -75,7 +71,7 @@ export const getPriorityTagType = (priority: string): ShortageTagType => {
 export const getPriorityText = (priority: string): string => {
   const key = REPLENISHMENT_PRIORITY_LABEL_KEY[priority];
   if (!key) {
-    logger.warn(`[msFmts] 未知补货优先级「${priority}」，无对应文案键`);
+    logger.warn(i18n.global.t('materialShortage.log.unknownPriorityLabelKey', { priority }));
     return priority;
   }
   return i18n.global.t(key);
@@ -86,7 +82,7 @@ export const formatDateTime = (value: string | null | undefined): string => {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    logger.warn(`[msFmts] 无法解析时间值「${value}」`);
+    logger.warn(i18n.global.t('materialShortage.log.unparseableTime', { value }));
     return value;
   }
   return date.toLocaleString();
@@ -96,7 +92,7 @@ export const formatDateTime = (value: string | null | undefined): string => {
 export const formatQuantity = (value: number | string | null | undefined): string => {
   const num = Number(value);
   if (!Number.isFinite(num)) {
-    logger.warn(`[msFmts] 缺料数量不是合法数值：${String(value)}`);
+    logger.warn(i18n.global.t('materialShortage.log.invalidQuantity', { value: String(value) }));
     return String(value ?? '');
   }
   return Number.isInteger(num) ? String(num) : num.toFixed(2);
@@ -106,7 +102,7 @@ export const formatQuantity = (value: number | string | null | undefined): strin
 export const formatDeficitRate = (rate: number | string | null | undefined): string => {
   const num = Number(rate);
   if (!Number.isFinite(num)) {
-    logger.warn(`[msFmts] 缺口率不是合法数值：${String(rate)}`);
+    logger.warn(i18n.global.t('materialShortage.log.invalidRate', { rate: String(rate) }));
     return String(rate ?? '');
   }
   return `${num.toFixed(1)}%`;
