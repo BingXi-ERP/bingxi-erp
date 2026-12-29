@@ -12497,6 +12497,16 @@ export default {
     index: {
       pageAriaLabel: '凭证管理',
     },
+    message: {
+      listLoadFailedLog: '获取凭证列表失败',
+      addTitle: '新增凭证',
+      typesLoadFailedLog: '获取凭证类型失败',
+      subjectsLoadFailedLog: '获取科目列表失败',
+      generateNoFailedLog: '生成凭证号失败',
+      editTitle: '编辑凭证',
+      detailLoadFailedLog: '获取详情失败',
+      operationFailedLog: '操作失败',
+    },
   },
   exportApprovals: {
     title: '导出审批',

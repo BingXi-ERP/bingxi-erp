@@ -12584,6 +12584,16 @@ export default {
     index: {
       pageAriaLabel: 'Voucher Management',
     },
+    message: {
+      listLoadFailedLog: 'Failed to load voucher list',
+      addTitle: 'Add Voucher',
+      typesLoadFailedLog: 'Failed to load voucher types',
+      subjectsLoadFailedLog: 'Failed to load account subjects',
+      generateNoFailedLog: 'Failed to generate voucher number',
+      editTitle: 'Edit Voucher',
+      detailLoadFailedLog: 'Failed to load detail',
+      operationFailedLog: 'Operation failed',
+    },
   },
   exportApprovals: {
     title: 'Export Approvals',

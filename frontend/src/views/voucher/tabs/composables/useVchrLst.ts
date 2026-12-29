@@ -19,6 +19,7 @@
  *   查看详情的借贷合计由 entries 前端派生（后端列表/详情无合计列）。
  */
 import { isGlobalErrorShown } from '@/api/global-error-mark';
+import { i18n } from '@/i18n';
 import { ref, watch, reactive, computed } from 'vue';
 import { msg } from '@/utils/message';
 import {
@@ -83,7 +84,7 @@ export function useVchrLst() {
       status: '',
     },
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取凭证列表失败', err);
+      logAuxLoadFailure(i18n.global.t('voucher.message.listLoadFailedLog'), err);
       if (!isGlobalErrorShown(err)) {
         msg.error('loadVoucherListFailed');
       }
@@ -91,7 +92,7 @@ export function useVchrLst() {
   });
 
   // 新建/编辑对话框表单（reactive 包装以便子组件双向同步字段）
-  const dialogTitle = ref('新增凭证');
+  const dialogTitle = ref(i18n.global.t('voucher.message.addTitle'));
   const form = reactive<{
     id?: number;
     voucher_no: string;
@@ -140,7 +141,7 @@ export function useVchrLst() {
       const items = Array.isArray(res.data) ? res.data : [];
       voucherTypes.value = items.map(t => ({ label: t.name, value: t.code }));
     } catch (error) {
-      logAuxLoadFailure('获取凭证类型失败', error);
+      logAuxLoadFailure(i18n.global.t('voucher.message.typesLoadFailedLog'), error);
     }
   };
 
@@ -172,7 +173,7 @@ export function useVchrLst() {
       };
       accountSubjectOptions.value = flattenOptions();
     } catch (error) {
-      logAuxLoadFailure('获取科目列表失败', error);
+      logAuxLoadFailure(i18n.global.t('voucher.message.subjectsLoadFailedLog'), error);
     }
   };
 
@@ -208,7 +209,7 @@ export function useVchrLst() {
 
   /** 准备新增对话框数据（父组件调用后需自行打开对话框） */
   const openAddDialog = async () => {
-    dialogTitle.value = '新增凭证';
+    dialogTitle.value = i18n.global.t('voucher.message.addTitle');
     resetForm();
     try {
       const res = await generateVoucherNo();
@@ -217,7 +218,7 @@ export function useVchrLst() {
         typeof data === 'string' ? data : (data as { voucher_no?: string })?.voucher_no || '';
       form.voucher_no = voucherNo;
     } catch (error) {
-      logger.error('生成凭证号失败', error);
+      logger.error(i18n.global.t('voucher.message.generateNoFailedLog'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('generateVoucherNoFailed');
       }
@@ -230,7 +231,7 @@ export function useVchrLst() {
    * Decimal→string），按 UI 编辑模型归一后回填。
    */
   const openEditDialog = async (row: VoucherEntity) => {
-    dialogTitle.value = '编辑凭证';
+    dialogTitle.value = i18n.global.t('voucher.message.editTitle');
     const res = await getVoucher(row.id!);
     const detail = res.data;
     resetForm({
@@ -255,7 +256,7 @@ export function useVchrLst() {
       // 安全检查：防止后端返回 data 为 null 时崩溃
       if (res.data) viewData.value = res.data;
     } catch (error) {
-      logger.error('获取详情失败', error);
+      logger.error(i18n.global.t('voucher.message.detailLoadFailedLog'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('loadDetailFailed');
       }
@@ -321,7 +322,7 @@ export function useVchrLst() {
       await loadData();
       return true;
     } catch (error) {
-      logger.error('操作失败', error);
+      logger.error(i18n.global.t('voucher.message.operationFailedLog'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('operationFailed');
       }
