@@ -10586,6 +10586,14 @@ export default {
       createAbortedSupplierMissingLog: '质检单创建中止：所选入库单未带出 supplier_id',
       submitFailedLog: '提交失败',
       operationFailedLog: '操作失败',
+      loadListFailedLog: '获取数据失败',
+      statsContractInvalidLog:
+        '[purchase-inspection] stats 响应契约不符：键 {keys} 缺失或非整数计数，实际={raw}',
+      statsLoadFailedLog: '[purchase-inspection] 统计卡服务端聚合取数失败',
+      suppliersLoadFailedLog: '[purchase-inspection] 加载供应商列表失败',
+      receiptsLoadFailedLog: '[purchase-inspection] 加载入库单列表失败',
+      receiptItemsLoadFailed: '获取入库单明细失败，请稍后重试',
+      receiptItemsLoadFailedLog: '获取入库单明细失败',
     },
     validation: {
       inspectionDateRequired: '请选择检验日期',

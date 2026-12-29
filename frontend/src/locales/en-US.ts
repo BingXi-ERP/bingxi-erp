@@ -10672,6 +10672,14 @@ export default {
         'Inspection creation aborted: selected receipt carries no supplier_id',
       submitFailedLog: 'Submission failed',
       operationFailedLog: 'Operation failed',
+      loadListFailedLog: 'Failed to load data',
+      statsContractInvalidLog:
+        '[purchase-inspection] stats response violates contract: keys {keys} missing or non-integer counts, actual={raw}',
+      statsLoadFailedLog: '[purchase-inspection] Stats card server-side aggregation fetch failed',
+      suppliersLoadFailedLog: '[purchase-inspection] Failed to load supplier list',
+      receiptsLoadFailedLog: '[purchase-inspection] Failed to load receipt list',
+      receiptItemsLoadFailed: 'Failed to load receipt items, please try again later',
+      receiptItemsLoadFailedLog: 'Failed to load receipt items',
     },
     validation: {
       inspectionDateRequired: 'Please select inspection date',
