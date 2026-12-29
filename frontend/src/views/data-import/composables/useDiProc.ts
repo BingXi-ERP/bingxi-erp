@@ -9,6 +9,7 @@ import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
+import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
 import {
   updateImportTemplate,
@@ -81,6 +82,7 @@ interface DiCallbacks {
  * 数据导入流程操作方法集合
  */
 export function useDiProc(cb: DiCallbacks) {
+  const { t } = useI18n({ useScope: 'global' });
   // 模板对话框
   const templateDialogVisible = ref(false);
   const templateFormRef = ref<FormInstance>();
@@ -99,10 +101,18 @@ export function useDiProc(cb: DiCallbacks) {
   });
 
   const templateRules: FormRules = {
-    template_code: [{ required: true, message: '请输入模板编号', trigger: 'blur' }],
-    template_name: [{ required: true, message: '请输入模板名称', trigger: 'blur' }],
-    module: [{ required: true, message: '请选择模块', trigger: 'change' }],
-    file_format: [{ required: true, message: '请选择文件格式', trigger: 'change' }],
+    template_code: [
+      { required: true, message: t('dataImport.message.templateCodeRequired'), trigger: 'blur' },
+    ],
+    template_name: [
+      { required: true, message: t('dataImport.message.templateNameRequired'), trigger: 'blur' },
+    ],
+    module: [
+      { required: true, message: t('dataImport.message.moduleRequired'), trigger: 'change' },
+    ],
+    file_format: [
+      { required: true, message: t('dataImport.message.fileFormatRequired'), trigger: 'change' },
+    ],
   };
 
   // 上传对话框
@@ -187,14 +197,15 @@ export function useDiProc(cb: DiCallbacks) {
           // 属后端缺口（已登记串行清单）：如实失败并给出可读原因，不发不存在的端点、
           // 不伪报成功。按钮移除与否待产品拍板。
           msg.error('createTemplateUnsupported');
-          logger.error('后端未提供导入模板创建端点（POST /data-import/templates 不存在）');
+          logger.error(t('dataImport.message.createEndpointMissing'));
           return;
         }
         msg.success('operationSuccess');
         templateDialogVisible.value = false;
         await cb.fetchTemplates();
       } catch (error: unknown) {
-        const errMsg = error instanceof Error ? error.message : '操作失败';
+        const errMsg =
+          error instanceof Error ? error.message : t('dataImport.message.operationFailed');
         logger.error(errMsg);
         if (!isGlobalErrorShown(error)) {
           ElMessage.error(errMsg);
@@ -210,13 +221,18 @@ export function useDiProc(cb: DiCallbacks) {
    */
   const handleDeleteTemplate = async (row: ImportTemplate) => {
     try {
-      await ElMessageBox.confirm('确定要删除此模板吗？', '确认删除', { type: 'warning' });
+      await ElMessageBox.confirm(
+        t('dataImport.message.deleteTemplateConfirm'),
+        t('common.confirm'),
+        { type: 'warning' }
+      );
       await deleteImportTemplate(row.id);
       msg.success('deleteSuccess');
       await cb.fetchTemplates();
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
-        const errMsg = error instanceof Error ? error.message : '删除失败';
+        const errMsg =
+          error instanceof Error ? error.message : t('dataImport.message.deleteFailed');
         logger.error(errMsg);
         if (!isGlobalErrorShown(error)) {
           ElMessage.error(errMsg);
@@ -234,7 +250,8 @@ export function useDiProc(cb: DiCallbacks) {
       triggerBlobDownload(blob, `${row.template_name}_模板.${row.file_format}`);
       msg.success('templateDownloaded');
     } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : '下载失败';
+      const errMsg =
+        error instanceof Error ? error.message : t('dataImport.message.downloadFailed');
       logger.error(errMsg);
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(errMsg);
@@ -282,7 +299,7 @@ export function useDiProc(cb: DiCallbacks) {
       await cb.fetchTasks();
       cb.activeTab = 'tasks';
     } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : '导入失败';
+      const errMsg = error instanceof Error ? error.message : t('dataImport.message.importFailed');
       logger.error(errMsg);
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(errMsg);
@@ -297,13 +314,18 @@ export function useDiProc(cb: DiCallbacks) {
    */
   const handleCancelTask = async (row: ImportTask) => {
     try {
-      await ElMessageBox.confirm('确定要取消此任务吗？', '确认取消', { type: 'warning' });
+      await ElMessageBox.confirm(
+        t('dataImport.message.cancelTaskConfirm'),
+        t('dataImport.message.cancelTaskTitle'),
+        { type: 'warning' }
+      );
       await cancelImportTask(row.id);
       msg.success('taskCancelled');
       await cb.fetchTasks();
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
-        const errMsg = error instanceof Error ? error.message : '取消失败';
+        const errMsg =
+          error instanceof Error ? error.message : t('dataImport.message.cancelFailed');
         logger.error(errMsg);
         if (!isGlobalErrorShown(error)) {
           ElMessage.error(errMsg);
@@ -338,7 +360,8 @@ export function useDiProc(cb: DiCallbacks) {
       triggerBlobDownload(blob, `错误日志_${row.task_code}.txt`);
       msg.success('errorLogDownloaded');
     } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : '下载失败';
+      const errMsg =
+        error instanceof Error ? error.message : t('dataImport.message.downloadFailed');
       logger.error(errMsg);
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(errMsg);
