@@ -1229,6 +1229,11 @@ export default {
     index: {
       pageAriaLabel: '销售管理',
     },
+    orderList: {
+      log: {
+        shipFailed: '发货失败:',
+      },
+    },
   },
   inventory: {
     page: {

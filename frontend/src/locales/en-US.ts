@@ -1237,6 +1237,11 @@ export default {
     index: {
       pageAriaLabel: 'Sales Management',
     },
+    orderList: {
+      log: {
+        shipFailed: 'Shipping failed:',
+      },
+    },
   },
   inventory: {
     page: {
