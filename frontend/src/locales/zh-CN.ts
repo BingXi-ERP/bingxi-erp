@@ -10525,6 +10525,14 @@ export default {
       deleteConfirm: '确认删除该合同？',
       paginationAria: '采购合同列表分页',
     },
+    message: {
+      approveFailed: '采购合同审批通过失败',
+      rejectFailed: '采购合同审批拒绝失败',
+      executeFailed: '执行失败',
+      deleteFailed: '删除失败',
+      exportFailed: '导出失败',
+      exportFilename: '采购合同',
+    },
     status: {
       draft: '草稿',
 

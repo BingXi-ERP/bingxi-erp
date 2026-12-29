@@ -46,7 +46,7 @@ export function usePcProc(refresh: RefreshCallbacks) {
       msg.success('approveSuccess');
       await refresh.getList();
     } catch (error: unknown) {
-      logger.error('采购合同审批通过失败:', error);
+      logger.error(i18n.global.t('purchaseContract.message.approveFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('approveFailed');
       }
@@ -75,7 +75,7 @@ export function usePcProc(refresh: RefreshCallbacks) {
       msg.success('rejectSuccess');
       await refresh.getList();
     } catch (error: unknown) {
-      logger.error('采购合同审批拒绝失败:', error);
+      logger.error(i18n.global.t('purchaseContract.message.rejectFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('rejectFailed');
       }
@@ -104,7 +104,7 @@ export function usePcProc(refresh: RefreshCallbacks) {
       msg.success('executeSuccess');
       await refresh.getList();
     } catch (error) {
-      logger.error('执行失败:', error);
+      logger.error(i18n.global.t('purchaseContract.message.executeFailed'), error);
     }
   };
 
@@ -120,7 +120,7 @@ export function usePcProc(refresh: RefreshCallbacks) {
       msg.success('deleteSuccess');
       await refresh.getList();
     } catch (error) {
-      logger.error('删除失败:', error);
+      logger.error(i18n.global.t('purchaseContract.message.deleteFailed'), error);
     }
   };
 
@@ -128,10 +128,13 @@ export function usePcProc(refresh: RefreshCallbacks) {
   const handleExport = async () => {
     try {
       const blob = await exportPurchaseContracts();
-      triggerBlobDownload(blob as Blob, `采购合同_${new Date().toISOString().split('T')[0]}.xlsx`);
+      triggerBlobDownload(
+        blob as Blob,
+        `${i18n.global.t('purchaseContract.message.exportFilename')}_${new Date().toISOString().split('T')[0]}.xlsx`
+      );
       msg.success('exportSuccess');
     } catch (error) {
-      logger.error('导出失败:', error);
+      logger.error(i18n.global.t('purchaseContract.message.exportFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('exportFailed');
       }

@@ -10607,6 +10607,14 @@ export default {
       deleteConfirm: 'Delete this contract?',
       paginationAria: 'Purchase Contract List Pagination',
     },
+    message: {
+      approveFailed: 'Purchase contract approval failed',
+      rejectFailed: 'Purchase contract rejection failed',
+      executeFailed: 'Execution failed',
+      deleteFailed: 'Deletion failed',
+      exportFailed: 'Export failed',
+      exportFilename: 'Purchase Contracts',
+    },
     status: {
       draft: 'Draft',
 
