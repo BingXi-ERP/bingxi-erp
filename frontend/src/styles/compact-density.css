@@ -91,6 +91,24 @@
 
 .el-dialog {
   --el-dialog-padding-primary: 12px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+}
+
+.el-dialog__body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.el-dialog.is-align-center {
+  margin: auto;
+}
+
+.el-dialog.is-fullscreen {
+  max-width: none;
+  max-height: none;
 }
 
 /* 分页条：总条数/跳转项与页码组的横向间距收一档（默认 16px） */
