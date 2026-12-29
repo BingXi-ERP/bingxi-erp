@@ -59,6 +59,7 @@
         :description="t('components.v2Table.empty')"
       />
       <ElPagination
+        v-if="!voucherLoading"
         :current-page="page"
         :page-size="pageSize"
         :page-sizes="[10, 20, 50]"
@@ -151,6 +152,7 @@
     </el-table>
     <div class="pagination-wrapper">
       <el-pagination
+        v-if="!voucherLoading"
         :current-page="page"
         :page-size="pageSize"
         :page-sizes="[10, 20, 50, 100]"
