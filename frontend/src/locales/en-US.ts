@@ -10665,6 +10665,13 @@ export default {
   purchaseInspection: {
     message: {
       supplierNotDerived: 'Receipt carries no supplier; cannot create inspection',
+      itemBackfillFailedLog: '[Purchase Inspection] Item backfill failed',
+      detailItemsLoadFailedLog: '[Purchase Inspection] Detail items load failed',
+      loadDetailFailedLog: 'Failed to load detail',
+      createAbortedSupplierMissingLog:
+        'Inspection creation aborted: selected receipt carries no supplier_id',
+      submitFailedLog: 'Submission failed',
+      operationFailedLog: 'Operation failed',
     },
     validation: {
       inspectionDateRequired: 'Please select inspection date',

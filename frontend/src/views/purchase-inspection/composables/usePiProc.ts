@@ -132,7 +132,7 @@ export function usePiProc(cb: PiCallbacks) {
           cb.formData.items = itemsRes.data.items.map(toInspectionUiRow);
         }
       } catch (error) {
-        logger.error('[purchase-inspection] 明细回填失败', error);
+        logger.error(t('purchaseInspection.message.itemBackfillFailedLog'), error);
       }
     }
   };
@@ -151,10 +151,10 @@ export function usePiProc(cb: PiCallbacks) {
         const itemsRes = await getPurchaseInspectionItemList(row.id!);
         cb.detailItems = itemsRes.data.items.map(toInspectionUiRow);
       } catch (error) {
-        logger.error('[purchase-inspection] 详情明细加载失败', error);
+        logger.error(t('purchaseInspection.message.detailItemsLoadFailedLog'), error);
       }
     } catch (error) {
-      logger.error('获取详情失败:', error);
+      logger.error(t('purchaseInspection.message.loadDetailFailedLog'), error);
     }
   };
 
@@ -181,7 +181,7 @@ export function usePiProc(cb: PiCallbacks) {
         // 取不到就是入库单数据不完整，显式报错并中止提交，不能静默发出一个必然失败的请求。
         if (cb.formData.supplier_id === undefined) {
           ElMessage.error(t('purchaseInspection.message.supplierNotDerived'));
-          logger.error('质检单创建中止：所选入库单未带出 supplier_id', {
+          logger.error(t('purchaseInspection.message.createAbortedSupplierMissingLog'), {
             receipt_id: cb.formData.receipt_id,
           });
           return;
@@ -198,7 +198,7 @@ export function usePiProc(cb: PiCallbacks) {
       cb.dialogVisible = false;
       await cb.fetchData();
     } catch (error) {
-      logger.error('提交失败:', error);
+      logger.error(t('purchaseInspection.message.submitFailedLog'), error);
     } finally {
       cb.submitLoading = false;
     }
@@ -251,7 +251,7 @@ export function usePiProc(cb: PiCallbacks) {
       await cb.fetchData();
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        logger.error('操作失败:', error);
+        logger.error(t('purchaseInspection.message.operationFailedLog'), error);
       }
     }
   };

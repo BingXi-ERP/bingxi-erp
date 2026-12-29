@@ -10580,6 +10580,12 @@ export default {
   purchaseInspection: {
     message: {
       supplierNotDerived: '入库单未带出供应商，无法创建质检单',
+      itemBackfillFailedLog: '[purchase-inspection] 明细回填失败',
+      detailItemsLoadFailedLog: '[purchase-inspection] 详情明细加载失败',
+      loadDetailFailedLog: '获取详情失败',
+      createAbortedSupplierMissingLog: '质检单创建中止：所选入库单未带出 supplier_id',
+      submitFailedLog: '提交失败',
+      operationFailedLog: '操作失败',
     },
     validation: {
       inspectionDateRequired: '请选择检验日期',
