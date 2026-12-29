@@ -3766,6 +3766,22 @@ export default {
         urgent: '紧急任务',
         avgTime: '平均处理时长',
       },
+      context: {
+        ariaLabel: '审批任务上下文',
+        applicant: '申请人',
+        taskNo: '任务编号',
+        instanceNo: '流程实例号',
+        docTitle: '业务单据',
+        approver: '当前审批人',
+        details: '单据要点',
+        formFieldQuotationNo: '报价单号',
+        formFieldOrderNo: '单号',
+        formFieldTotalAmount: '金额',
+        formFieldCurrency: '币种',
+        formFieldProductId: '产品',
+        formFieldPlannedQuantity: '计划数量',
+        formFieldWorkCenterId: '工作中心',
+      },
       approvalDialog: {
         ariaLabel: '审批对话框',
         approveTitle: '审批通过',
@@ -3800,6 +3816,8 @@ export default {
       },
       pendingTable: {
         taskNo: '任务编号',
+        applicant: '申请人',
+        docTitle: '业务单据',
         instanceId: '流程实例',
         handler: '处理人',
         status: '状态',
@@ -3816,6 +3834,8 @@ export default {
       },
       completedTable: {
         taskNo: '任务编号',
+        applicant: '申请人',
+        docTitle: '业务单据',
         instanceId: '流程实例',
         taskName: '任务名称',
 

@@ -3802,6 +3802,22 @@ export default {
         urgent: 'Urgent',
         avgTime: 'Avg Processing Time',
       },
+      context: {
+        ariaLabel: 'Approval Task Context',
+        applicant: 'Applicant',
+        taskNo: 'Task No.',
+        instanceNo: 'Instance No.',
+        docTitle: 'Business Document',
+        approver: 'Current Approver',
+        details: 'Document Details',
+        formFieldQuotationNo: 'Quotation No.',
+        formFieldOrderNo: 'Order No.',
+        formFieldTotalAmount: 'Amount',
+        formFieldCurrency: 'Currency',
+        formFieldProductId: 'Product',
+        formFieldPlannedQuantity: 'Planned Quantity',
+        formFieldWorkCenterId: 'Work Center',
+      },
       approvalDialog: {
         ariaLabel: 'Approval Dialog',
         approveTitle: 'Approve',
@@ -3836,6 +3852,8 @@ export default {
       },
       pendingTable: {
         taskNo: 'Task No.',
+        applicant: 'Applicant',
+        docTitle: 'Business Document',
         instanceId: 'Instance',
         handler: 'Handler',
         status: 'Status',
@@ -3852,6 +3870,8 @@ export default {
       },
       completedTable: {
         taskNo: 'Task No.',
+        applicant: 'Applicant',
+        docTitle: 'Business Document',
         instanceId: 'Instance',
         taskName: 'Task Name',
 

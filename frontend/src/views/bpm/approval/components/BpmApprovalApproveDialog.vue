@@ -13,6 +13,7 @@
     destroy-on-close
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >
+    <BpmApprovalTaskContext :task="currentTask" />
     <el-form
       :model="localApproveForm"
       label-width="80px"
@@ -49,6 +50,7 @@ import { ref, watch, nextTick, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import type { ApprovalTask } from '@/api/bpm-enhanced';
+import BpmApprovalTaskContext from './BpmApprovalTaskContext.vue';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();

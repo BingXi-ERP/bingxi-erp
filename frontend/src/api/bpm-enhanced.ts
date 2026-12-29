@@ -159,7 +159,9 @@ export interface TransferTaskAction {
 
 /**
  * 待办/已办任务行（唯一真相：backend models/bpm_task.rs Model，
- * 由 /bpm/tasks/pending、/bpm/tasks/completed 原样序列化返回）
+ * 由 /bpm/tasks/pending、/bpm/tasks/completed 序列化返回；
+ * applicant_name / instance_no / instance_title / form_data 由 handler 联查流程实例回填
+ * （backend models/dto/bpm_dto.rs::TaskWithApplicant））
  * 任务状态词表为小写：pending / completed / rejected / cancelled
  */
 export interface ApprovalTask {
@@ -175,8 +177,14 @@ export interface ApprovalTask {
   priority?: string | null;
   actual_handler_id?: number | null;
   actual_handler_name?: string | null;
-  /** 申请人姓名：联查流程实例 applicant_id → 用户 real_name，由后端 query_tasks 注入 */
+  /** 申请人姓名：联查流程实例 applicant_id → 用户 real_name，由后端 task 列表回填 */
   applicant_name?: string | null;
+  /** 流程实例编号（bpm_process_instance.instance_no） */
+  instance_no?: string | null;
+  /** 流程实例标题（含业务单号，bpm_process_instance.title） */
+  instance_title?: string | null;
+  /** 流程实例业务表单快照（发起方落库的业务要点，如报价单号/金额） */
+  form_data?: Record<string, unknown> | null;
   action?: string | null;
   approval_opinion?: string | null;
   handled_at?: string | null;
