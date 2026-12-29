@@ -7,6 +7,7 @@ import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
+import { i18n } from '@/i18n';
 import { promptApprovalReason, promptRejectReason } from '@/composables/useActionPrompts';
 import {
   submitPurchaseReturn,
@@ -32,7 +33,11 @@ export function usePrRtnProc(deps: { fetchData: () => Promise<void> }) {
   /** 提交退货单（draft → pending） */
   const handleSubmit = async (row: PurchaseReturn) => {
     try {
-      await ElMessageBox.confirm('确定要提交该退货单吗？', '提示', { type: 'warning' });
+      await ElMessageBox.confirm(
+        i18n.global.t('purchaseReturn.procConfirm.submitConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        { type: 'warning' }
+      );
       await submitPurchaseReturn(row.id!);
       msg.success('submitSuccess');
       await deps.fetchData();
@@ -96,7 +101,11 @@ export function usePrRtnProc(deps: { fetchData: () => Promise<void> }) {
   /** 删除退货单 */
   const handleDelete = async (row: PurchaseReturn) => {
     try {
-      await ElMessageBox.confirm('确定要删除该退货单吗？', '提示', { type: 'warning' });
+      await ElMessageBox.confirm(
+        i18n.global.t('purchaseReturn.procConfirm.deleteConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        { type: 'warning' }
+      );
       await deletePurchaseReturn(row.id!);
       msg.success('deleteSuccess');
       await deps.fetchData();
