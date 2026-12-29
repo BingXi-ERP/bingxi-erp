@@ -2,9 +2,11 @@
   <div class="page">
     <el-tabs v-model="activeTab" type="border-card">
       <!-- 合同签署 -->
-      <el-tab-pane label="合同签署" name="signature">
+      <el-tab-pane :label="t('customerCollab.tabs.signature')" name="signature">
         <div class="toolbar mb">
-          <el-button type="primary" @click="signVisible = true">签署合同</el-button>
+          <el-button type="primary" @click="signVisible = true">{{
+            t('customerCollab.buttons.signContract')
+          }}</el-button>
         </div>
         <el-table v-loading="loadingSig" :data="signatures" border>
           <el-table-column prop="id" label="ID" width="70" />
@@ -16,23 +18,37 @@
             min-width="150"
             show-overflow-tooltip
           />
-          <el-table-column label="操作" width="180" fixed="right">
+          <el-table-column :label="t('common.operation')" width="180" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="primary" plain @click="onVerify(row)">验证</el-button>
-              <el-button size="small" type="danger" plain @click="onRevoke(row)">撤销</el-button>
+              <el-button size="small" type="primary" plain @click="onVerify(row)">{{
+                t('customerCollab.buttons.verify')
+              }}</el-button>
+              <el-button size="small" type="danger" plain @click="onRevoke(row)">{{
+                t('customerCollab.buttons.revoke')
+              }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
 
       <!-- 客户共享 -->
-      <el-tab-pane label="客户共享" name="share">
+      <el-tab-pane :label="t('customerCollab.tabs.share')" name="share">
         <div class="toolbar mb">
-          <el-button type="primary" @click="shareVisible = true">共享客户</el-button>
-          <el-button plain @click="onExpireOverdue">清理过期共享</el-button>
-          <el-button plain @click="onSharesByCustomer">按客户查共享</el-button>
-          <el-button plain @click="onSharesByUser">按用户查共享</el-button>
-          <el-button plain @click="onCheckSharePermission">共享权限检查</el-button>
+          <el-button type="primary" @click="shareVisible = true">{{
+            t('customerCollab.buttons.shareCustomer')
+          }}</el-button>
+          <el-button plain @click="onExpireOverdue">{{
+            t('customerCollab.buttons.clearExpiredShares')
+          }}</el-button>
+          <el-button plain @click="onSharesByCustomer">{{
+            t('customerCollab.buttons.queryByCustomer')
+          }}</el-button>
+          <el-button plain @click="onSharesByUser">{{
+            t('customerCollab.buttons.queryByUser')
+          }}</el-button>
+          <el-button plain @click="onCheckSharePermission">{{
+            t('customerCollab.buttons.checkSharePermission')
+          }}</el-button>
         </div>
         <el-table v-loading="loadingShare" :data="shares" border>
           <el-table-column prop="id" label="ID" width="70" />
@@ -44,36 +60,50 @@
             min-width="150"
             show-overflow-tooltip
           />
-          <el-table-column label="操作" width="120" fixed="right">
+          <el-table-column :label="t('common.operation')" width="120" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="danger" plain @click="onRevokeShare(row)"
-                >撤销</el-button
-              >
+              <el-button size="small" type="danger" plain @click="onRevokeShare(row)">{{
+                t('customerCollab.buttons.revoke')
+              }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
 
       <!-- 客户团队 -->
-      <el-tab-pane label="客户团队" name="team">
+      <el-tab-pane :label="t('customerCollab.tabs.team')" name="team">
         <el-form ref="teamQueryRef" :model="teamQuery" :rules="teamQueryRules" inline class="mb">
-          <el-form-item label="客户ID" prop="customer_id"
-            ><el-input v-model="teamQuery.customer_id" inputmode="numeric" placeholder="客户ID"
+          <el-form-item :label="t('customerCollab.forms.customerId')" prop="customer_id"
+            ><el-input
+              v-model="teamQuery.customer_id"
+              inputmode="numeric"
+              :placeholder="t('customerCollab.forms.customerId')"
           /></el-form-item>
           <el-form-item
-            ><el-button type="primary" plain @click="onLoadTeam">查询团队</el-button></el-form-item
+            ><el-button type="primary" plain @click="onLoadTeam">{{
+              t('customerCollab.buttons.queryTeam')
+            }}</el-button></el-form-item
           >
           <el-form-item
-            ><el-button plain @click="teamVisible = true">添加成员</el-button></el-form-item
+            ><el-button plain @click="teamVisible = true">{{
+              t('customerCollab.buttons.addMember')
+            }}</el-button></el-form-item
           >
-          <el-form-item label="用户ID" prop="user_id"
-            ><el-input v-model="teamQuery.user_id" inputmode="numeric" placeholder="用户ID"
+          <el-form-item :label="t('customerCollab.forms.userId')" prop="user_id"
+            ><el-input
+              v-model="teamQuery.user_id"
+              inputmode="numeric"
+              :placeholder="t('customerCollab.forms.userId')"
           /></el-form-item>
           <el-form-item
-            ><el-button plain @click="onListUserTeams">按用户查团队</el-button></el-form-item
+            ><el-button plain @click="onListUserTeams">{{
+              t('customerCollab.buttons.listUserTeams')
+            }}</el-button></el-form-item
           >
           <el-form-item
-            ><el-button plain @click="onCheckTeamMember">成员校验</el-button></el-form-item
+            ><el-button plain @click="onCheckTeamMember">{{
+              t('customerCollab.buttons.checkMember')
+            }}</el-button></el-form-item
           >
         </el-form>
         <el-table :data="teamMembers" border>
@@ -81,18 +111,18 @@
           <template v-for="[key, label] in TEAM_COLUMNS" :key="key">
             <el-table-column :prop="key" :label="label" min-width="150" show-overflow-tooltip />
           </template>
-          <el-table-column label="操作" width="120" fixed="right">
+          <el-table-column :label="t('common.operation')" width="120" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="danger" plain @click="onRemoveMember(row)"
-                >移除</el-button
-              >
+              <el-button size="small" type="danger" plain @click="onRemoveMember(row)">{{
+                t('customerCollab.buttons.remove')
+              }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="signVisible" title="签署合同" width="480">
+    <el-dialog v-model="signVisible" :title="t('customerCollab.buttons.signContract')" width="480">
       <el-form
         ref="signFormRef"
         :model="signForm"
@@ -100,7 +130,7 @@
         label-width="110px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="合同类型" required>
+        <el-form-item :label="t('customerCollab.forms.contractType')" required>
           <el-select v-model="signForm.contract_type" class="w-full">
             <el-option
               :label="t('customerCollab.contractTypes.purchaseContract')"
@@ -116,20 +146,24 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="合同ID" prop="contract_id" required
+        <el-form-item :label="t('customerCollab.forms.contractId')" prop="contract_id" required
           ><el-input v-model="signForm.contract_id" inputmode="numeric" class="w-full"
         /></el-form-item>
-        <el-form-item label="签署人ID" prop="signer_id" required
+        <el-form-item :label="t('customerCollab.forms.signerId')" prop="signer_id" required
           ><el-input v-model="signForm.signer_id" inputmode="numeric" class="w-full"
         /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="signVisible = false">取消</el-button>
-        <el-button type="primary" @click="onSign">签署</el-button>
+        <el-button @click="signVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="onSign">{{ t('customerCollab.buttons.sign') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="shareVisible" title="共享客户" width="480">
+    <el-dialog
+      v-model="shareVisible"
+      :title="t('customerCollab.buttons.shareCustomer')"
+      width="480"
+    >
       <el-form
         ref="shareFormRef"
         :model="shareForm"
@@ -137,7 +171,7 @@
         label-width="110px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="客户ID" prop="customer_id" required
+        <el-form-item :label="t('customerCollab.forms.customerId')" prop="customer_id" required
           ><el-input v-model="shareForm.customer_id" inputmode="numeric" class="w-full"
         /></el-form-item>
         <el-form-item
@@ -146,7 +180,7 @@
           required
           ><el-input v-model="shareForm.shared_to_user_id" inputmode="numeric" class="w-full"
         /></el-form-item>
-        <el-form-item label="权限" required>
+        <el-form-item :label="t('customerCollab.forms.permission')" required>
           <!-- 后端词表唯一真相：customer_share.rs SHARE_PERMISSION_VIEW/EDIT/FULL = view/edit/full，
                服务层 validate_share_permission_type 强校验（旧值 read/write 必 422） -->
           <el-select v-model="shareForm.permission" class="w-full">
@@ -157,12 +191,12 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="shareVisible = false">取消</el-button>
-        <el-button type="primary" @click="onShare">保存</el-button>
+        <el-button @click="shareVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="onShare">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="teamVisible" title="添加团队成员" width="460">
+    <el-dialog v-model="teamVisible" :title="t('customerCollab.buttons.addMember')" width="460">
       <el-form
         ref="teamFormRef"
         :model="teamForm"
@@ -170,19 +204,19 @@
         label-width="110px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="客户ID" prop="customer_id" required
+        <el-form-item :label="t('customerCollab.forms.customerId')" prop="customer_id" required
           ><el-input v-model="teamForm.customer_id" inputmode="numeric" class="w-full"
         /></el-form-item>
-        <el-form-item label="用户ID" prop="user_id" required
+        <el-form-item :label="t('customerCollab.forms.userId')" prop="user_id" required
           ><el-input v-model="teamForm.user_id" inputmode="numeric" class="w-full"
         /></el-form-item>
-        <el-form-item label="角色"
-          ><el-input v-model="teamForm.role" placeholder="owner / member"
+        <el-form-item :label="t('customerCollab.forms.role')"
+          ><el-input v-model="teamForm.role" :placeholder="t('customerCollab.forms.rolePlaceholder')"
         /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="teamVisible = false">取消</el-button>
-        <el-button type="primary" @click="onAddMember">保存</el-button>
+        <el-button @click="teamVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="onAddMember">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -228,24 +262,24 @@ const unwrapList = <T,>(p: unknown): T[] => (p as { data: T[] }).data;
 const signatures = ref<Array<Record<string, unknown>>>([]);
 // 列清单固定（合同签署返回 sales_contract 实体；客户共享为 customer_share::Model）：
 // 列名固定而不按数据行推导：空数据时动态推导列集为空，表格只剩 ID 与操作列。
-const SIGNATURE_COLUMNS: ReadonlyArray<[string, string]> = [
-  ['contract_no', '合同编号'],
-  ['contract_name', '合同名称'],
-  ['customer_name', '客户'],
-  ['total_amount', '合同金额'],
-  ['signed_date', '签署日期'],
-  ['effective_date', '生效日期'],
-  ['expiry_date', '到期日期'],
-  ['status', '状态'],
-];
-const SHARE_COLUMNS: ReadonlyArray<[string, string]> = [
-  ['customer_id', '客户ID'],
-  ['shared_by_user_name', '共享人'],
-  ['shared_to_user_name', '接收人'],
-  ['permission', '权限'],
-  ['status', '状态'],
-  ['shared_at', '共享时间'],
-];
+const SIGNATURE_COLUMNS = computed<ReadonlyArray<[string, string]>>(() => [
+  ['contract_no', t('customerCollab.sigColumns.contractNo')],
+  ['contract_name', t('customerCollab.sigColumns.contractName')],
+  ['customer_name', t('customerCollab.sigColumns.customerName')],
+  ['total_amount', t('customerCollab.sigColumns.totalAmount')],
+  ['signed_date', t('customerCollab.sigColumns.signedDate')],
+  ['effective_date', t('customerCollab.sigColumns.effectiveDate')],
+  ['expiry_date', t('customerCollab.sigColumns.expiryDate')],
+  ['status', t('customerCollab.sigColumns.status')],
+]);
+const SHARE_COLUMNS = computed<ReadonlyArray<[string, string]>>(() => [
+  ['customer_id', t('customerCollab.shareColumns.customerId')],
+  ['shared_by_user_name', t('customerCollab.shareColumns.sharedByUserName')],
+  ['shared_to_user_name', t('customerCollab.shareColumns.sharedToUserName')],
+  ['permission', t('customerCollab.shareColumns.permission')],
+  ['status', t('customerCollab.shareColumns.status')],
+  ['shared_at', t('customerCollab.shareColumns.sharedAt')],
+]);
 const loadingSig = ref(false);
 const signVisible = ref(false);
 // 手写录入文本模型（ID 为正整数，范围靠 numberInputRules 单源校验器，不靠步进按钮）；
@@ -257,8 +291,18 @@ const signForm = reactive({
 });
 const signFormRef = ref<FormInstance>();
 const signRules = computed<FormRules>(() => ({
-  contract_id: numberInputRules({ label: '合同ID', required: true, min: 1, integer: true }),
-  signer_id: numberInputRules({ label: '签署人ID', required: true, min: 1, integer: true }),
+  contract_id: numberInputRules({
+    label: t('customerCollab.forms.contractId'),
+    required: true,
+    min: 1,
+    integer: true,
+  }),
+  signer_id: numberInputRules({
+    label: t('customerCollab.forms.signerId'),
+    required: true,
+    min: 1,
+    integer: true,
+  }),
 }));
 
 async function loadSignatures() {
@@ -266,7 +310,7 @@ async function loadSignatures() {
   try {
     signatures.value = unwrapList(await listSignedContracts());
   } catch (e: unknown) {
-    logAuxLoadFailure('合同签署列表加载失败', e);
+    logAuxLoadFailure(t('customerCollab.messages.signatureLoadFailed'), e);
   } finally {
     loadingSig.value = false;
   }
@@ -294,11 +338,17 @@ async function onSign() {
 
 async function onVerify(row: Record<string, unknown>) {
   const res = await verifySignature(row.id as number);
-  ElMessageBox.alert(JSON.stringify(res, null, 2), `签名 #${row.id} 验证结果`);
+  ElMessageBox.alert(
+    JSON.stringify(res, null, 2),
+    t('customerCollab.messages.verifyResultTitle', { id: row.id })
+  );
 }
 
 async function onRevoke(row: Record<string, unknown>) {
-  await ElMessageBox.confirm('确认撤销该签名？', '确认');
+  await ElMessageBox.confirm(
+    t('customerCollab.messages.revokeSignatureConfirm'),
+    t('common.confirm')
+  );
   await revokeSignature(row.id as number);
   msg.success('legacyNotice59');
   await loadSignatures();
@@ -328,7 +378,12 @@ const shareForm = reactive({
 });
 const shareFormRef = ref<FormInstance>();
 const shareRules = computed<FormRules>(() => ({
-  customer_id: numberInputRules({ label: '客户ID', required: true, min: 1, integer: true }),
+  customer_id: numberInputRules({
+    label: t('customerCollab.forms.customerId'),
+    required: true,
+    min: 1,
+    integer: true,
+  }),
   shared_to_user_id: numberInputRules({
     label: t('crmCustomerShare.sharedToUserId'),
     required: true,
@@ -342,7 +397,7 @@ async function loadShares() {
   try {
     shares.value = unwrapList(await listCustomerShares());
   } catch (e: unknown) {
-    logAuxLoadFailure('客户共享列表加载失败', e);
+    logAuxLoadFailure(t('customerCollab.messages.shareLoadFailed'), e);
   } finally {
     loadingShare.value = false;
   }
@@ -382,7 +437,7 @@ async function onShare() {
 }
 
 async function onRevokeShare(row: Record<string, unknown>) {
-  await ElMessageBox.confirm('确认撤销该共享？', '确认');
+  await ElMessageBox.confirm(t('customerCollab.messages.revokeShareConfirm'), t('common.confirm'));
   await revokeShare(row.id as number);
   msg.success('legacyNotice59');
   await loadShares();
@@ -390,7 +445,9 @@ async function onRevokeShare(row: Record<string, unknown>) {
 
 async function onExpireOverdue() {
   const res = await expireOverdueShares();
-  ElMessage.success(`清理完成：${JSON.stringify(res).slice(0, 60)}`);
+  ElMessage.success(
+    t('customerCollab.messages.cleanupDone', { summary: JSON.stringify(res).slice(0, 60) })
+  );
   await loadShares();
 }
 
@@ -412,8 +469,12 @@ const TEAM_COLUMNS = computed<ReadonlyArray<[string, string]>>(() => [
 const teamQuery = reactive({ customer_id: '', user_id: '' });
 const teamQueryRef = ref<FormInstance>();
 const teamQueryRules = computed<FormRules>(() => ({
-  customer_id: numberInputRules({ label: '客户ID', min: 1, integer: true }),
-  user_id: numberInputRules({ label: '用户ID', min: 1, integer: true }),
+  customer_id: numberInputRules({
+    label: t('customerCollab.forms.customerId'),
+    min: 1,
+    integer: true,
+  }),
+  user_id: numberInputRules({ label: t('customerCollab.forms.userId'), min: 1, integer: true }),
 }));
 const teamVisible = ref(false);
 const teamForm = reactive({
@@ -423,8 +484,18 @@ const teamForm = reactive({
 });
 const teamFormRef = ref<FormInstance>();
 const teamFormRules = computed<FormRules>(() => ({
-  customer_id: numberInputRules({ label: '客户ID', required: true, min: 1, integer: true }),
-  user_id: numberInputRules({ label: '用户ID', required: true, min: 1, integer: true }),
+  customer_id: numberInputRules({
+    label: t('customerCollab.forms.customerId'),
+    required: true,
+    min: 1,
+    integer: true,
+  }),
+  user_id: numberInputRules({
+    label: t('customerCollab.forms.userId'),
+    required: true,
+    min: 1,
+    integer: true,
+  }),
 }));
 
 async function onLoadTeam() {
@@ -468,7 +539,7 @@ async function onAddMember() {
 }
 
 async function onRemoveMember(row: Record<string, unknown>) {
-  await ElMessageBox.confirm('确认移除该成员？', '确认');
+  await ElMessageBox.confirm(t('customerCollab.messages.removeMemberConfirm'), t('common.confirm'));
   await removeTeamMember(row.id as number);
   msg.success('legacyNotice63');
   await onLoadTeam();
@@ -477,32 +548,42 @@ async function onRemoveMember(row: Record<string, unknown>) {
 // ===== 共享/团队查询与校验工具（getSharesByCustomer/getSharesByUser/checkSharePermission/isTeamMember/listUserTeams） =====
 async function onSharesByCustomer() {
   try {
-    const { value } = await ElMessageBox.prompt('请输入客户ID', '按客户查共享', {
-      inputPattern: /^\d+$/,
-      inputErrorMessage: '请输入数字ID',
-    });
+    const { value } = await ElMessageBox.prompt(
+      t('customerCollab.messages.promptCustomerId'),
+      t('customerCollab.messages.queryByCustomerTitle'),
+      {
+        inputPattern: /^\d+$/,
+        inputErrorMessage: t('customerCollab.messages.numericIdRequired'),
+      }
+    );
     const res = await getSharesByCustomer(Number(value));
     shares.value = unwrapList(res);
-    ElMessage.success(`客户 ${value} 的共享已加载`);
+    ElMessage.success(t('customerCollab.messages.customerSharesLoaded', { id: value }));
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '查询失败');
+      if (!isDialogDismissal(e))
+        ElMessage.error((e as Error).message || t('customerCollab.messages.queryFailed'));
     }
   }
 }
 
 async function onSharesByUser() {
   try {
-    const { value } = await ElMessageBox.prompt('请输入用户ID', '按用户查共享', {
-      inputPattern: /^\d+$/,
-      inputErrorMessage: '请输入数字ID',
-    });
+    const { value } = await ElMessageBox.prompt(
+      t('customerCollab.messages.promptUserId'),
+      t('customerCollab.messages.queryByUserTitle'),
+      {
+        inputPattern: /^\d+$/,
+        inputErrorMessage: t('customerCollab.messages.numericIdRequired'),
+      }
+    );
     const res = await getSharesByUser(Number(value));
     shares.value = unwrapList(res);
-    ElMessage.success(`用户 ${value} 的共享已加载`);
+    ElMessage.success(t('customerCollab.messages.userSharesLoaded', { id: value }));
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '查询失败');
+      if (!isDialogDismissal(e))
+        ElMessage.error((e as Error).message || t('customerCollab.messages.queryFailed'));
     }
   }
 }
@@ -510,8 +591,8 @@ async function onSharesByUser() {
 async function onCheckSharePermission() {
   try {
     const { value } = await ElMessageBox.prompt(
-      '请输入检查参数 JSON，如 {"customer_id":1,"user_id":2}',
-      '共享权限检查',
+      t('customerCollab.messages.checkPermissionPrompt'),
+      t('customerCollab.messages.checkPermissionTitle'),
       { inputValue: '{"customer_id":1,"user_id":2}' }
     );
     let params: Record<string, unknown>;
@@ -522,10 +603,14 @@ async function onCheckSharePermission() {
       return;
     }
     const res = await checkSharePermission(params);
-    ElMessageBox.alert(JSON.stringify(res.data ?? res, null, 2), '权限检查结果');
+    ElMessageBox.alert(
+      JSON.stringify(res.data ?? res, null, 2),
+      t('customerCollab.messages.checkPermissionResultTitle')
+    );
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '检查失败');
+      if (!isDialogDismissal(e))
+        ElMessage.error((e as Error).message || t('customerCollab.messages.checkFailed'));
     }
   }
 }
@@ -540,10 +625,10 @@ async function onListUserTeams() {
   try {
     const res = await listUserTeams(Number(teamQuery.user_id));
     teamMembers.value = unwrapList(res);
-    ElMessage.success(`用户 ${teamQuery.user_id} 的团队已加载`);
+    ElMessage.success(t('customerCollab.messages.userTeamsLoaded', { id: teamQuery.user_id }));
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '查询失败');
+      ElMessage.error((e as Error).message || t('customerCollab.messages.queryFailed'));
     }
   }
 }
@@ -562,12 +647,14 @@ async function onCheckTeamMember() {
     });
     const d = res.data as { is_member?: boolean } | undefined;
     ElMessageBox.alert(
-      d?.is_member ? '该用户是此客户团队成员' : '该用户不是此客户团队成员',
-      '成员校验结果'
+      d?.is_member
+        ? t('customerCollab.messages.memberCheckYes')
+        : t('customerCollab.messages.memberCheckNo'),
+      t('customerCollab.messages.memberCheckTitle')
     );
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '校验失败');
+      ElMessage.error((e as Error).message || t('customerCollab.messages.verifyFailed'));
     }
   }
 }
