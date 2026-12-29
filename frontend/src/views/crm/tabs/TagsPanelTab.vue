@@ -243,9 +243,13 @@ const submitGlobalTag = async () => {
 
 const removeGlobalTag = async (tag: CustomerTag) => {
   try {
-    await ElMessageBox.confirm(`确认删除全局标签「${tag.name}」？`, '删除标签', {
-      type: 'warning',
-    });
+    await ElMessageBox.confirm(
+      t('crmTagsPanel.message.deleteTagConfirm', { name: tag.name }),
+      t('crmTagsPanel.message.deleteTagTitle'),
+      {
+        type: 'warning',
+      }
+    );
     await deleteCrmTag(tag.id);
     ElMessage.success(t('crmTagsPanel.message.removeSuccess'));
     fetchTags();

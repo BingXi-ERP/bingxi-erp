@@ -7315,6 +7315,17 @@ export default {
       loadSalesUsersFailed: 'Failed to load sales users',
     },
   },
+  crmEnhanced: {
+    message: {
+      deleteAddressConfirm: 'Delete address #{id}?',
+    },
+  },
+  socialInsurance: {
+    loadListFailed: 'Failed to load social insurance records',
+    markPaidTitle: 'Mark as Paid',
+    paymentDatePrompt: 'Payment date (YYYY-MM-DD)',
+    cancelConfirm: 'Cancel this insurance record?',
+  },
   crmTagsPanel: {
     title: 'Tag Management',
     addTag: 'Add Tag',
@@ -7336,6 +7347,8 @@ export default {
       addFailed: 'Failed to add tag',
       removeSuccess: 'Tag removed',
       removeFailed: 'Failed to remove tag',
+      deleteTagConfirm: 'Delete global tag "{name}"?',
+      deleteTagTitle: 'Delete Tag',
     },
   },
   crmTransferDialog: {

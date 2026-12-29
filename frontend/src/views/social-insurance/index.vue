@@ -108,6 +108,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
 import { toLocalDateString } from '@/utils';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -126,6 +127,7 @@ import {
   INSURANCE_STATUS_LABEL,
   type SocialInsurance,
 } from '@/api/social-insurance';
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -208,7 +210,7 @@ async function load() {
       })
     );
   } catch (e: unknown) {
-    logAuxLoadFailure('社保参保记录加载失败', e);
+    logAuxLoadFailure(t('socialInsurance.loadListFailed'), e);
   } finally {
     loading.value = false;
   }
@@ -247,10 +249,14 @@ async function onCreate() {
 }
 
 async function onMarkPaid(row: SocialInsurance) {
-  const { value } = await ElMessageBox.prompt('缴费日期（YYYY-MM-DD）', '标记已缴', {
-    // 本地时区日期（避免 toISOString 取 UTC 日期在东八区凌晨错一天）
-    inputValue: toLocalDateString(),
-  });
+  const { value } = await ElMessageBox.prompt(
+    t('socialInsurance.paymentDatePrompt'),
+    t('socialInsurance.markPaidTitle'),
+    {
+      // 本地时区日期（避免 toISOString 取 UTC 日期在东八区凌晨错一天）
+      inputValue: toLocalDateString(),
+    }
+  );
   if (!value) {
     msg.warning('legacyNotice114');
     return;
@@ -261,7 +267,7 @@ async function onMarkPaid(row: SocialInsurance) {
 }
 
 async function onCancel(row: SocialInsurance) {
-  await ElMessageBox.confirm('确认取消该参保记录？', '确认');
+  await ElMessageBox.confirm(t('socialInsurance.cancelConfirm'), t('common.confirm'));
   await cancelInsurance(row.id);
   msg.success('legacyNotice56');
   await load();
