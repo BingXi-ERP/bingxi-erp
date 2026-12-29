@@ -25,6 +25,9 @@ export const useSa = () => {
   // month_amount 取数前是无值可显，用空串占位，显示层走缺值文案，不用 0 冒充"本月成交为零"；
   // gross_profit_rate 与四枚 trend 后端为可空出参（null＝无除法口径/上月桶不可比），
   // 初值同为 null，取数失败或后端未返回该键时保持 null，禁止回落 0（0 会被读成"持平/零毛利"）。
+  // 统计卡首屏取数标志：初值 true，取数完成前统计卡走加载态，
+  // 避免 month_orders/active_customers 的 0 初值被读成真实统计（闪0）。
+  const statsLoading = ref(true);
   const stats = reactive<SalesStats>({
     month_orders: 0,
     month_amount: '',
@@ -64,6 +67,8 @@ export const useSa = () => {
       }
     } catch (error) {
       logAuxLoadFailure('获取统计数据失败:', error);
+    } finally {
+      statsLoading.value = false;
     }
   };
 
@@ -123,6 +128,7 @@ export const useSa = () => {
 
   return reactive({
     stats,
+    statsLoading,
     trendGranularity,
     productRankType,
     customerRankType,
