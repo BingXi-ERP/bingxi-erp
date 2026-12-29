@@ -241,16 +241,20 @@ const columns = computed<ColumnDef<ApprovalTask>[]>(() => [
     key: 'priority',
     title: t('bpm.approval.pendingTable.priority'),
     width: 100,
-    renderCell: (row: ApprovalTask) =>
-      h(
-        ElTag,
-        {
-          type: getPriorityType(row.priority || '') as
-            'success' | 'warning' | 'info' | 'primary' | 'danger',
-          size: 'small',
-        },
-        { default: () => getPriorityTextFmt(row.priority || '') }
-      ),
+    renderCell: (row: ApprovalTask) => {
+      const priority = row.priority;
+      return priority
+        ? h(
+            ElTag,
+            {
+              type: getPriorityType(priority) as
+                'success' | 'warning' | 'info' | 'primary' | 'danger',
+              size: 'small',
+            },
+            { default: () => getPriorityTextFmt(priority) }
+          )
+        : h('span', '-');
+    },
   },
   {
     key: '__actions__',
