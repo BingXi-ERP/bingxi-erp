@@ -89,7 +89,7 @@
               </div>
               <div>
                 <dt>{{ t('supplier.list.column.type') }}</dt>
-                <dd>{{ row.supplier_type || '-' }}</dd>
+                <dd>{{ supplierTypeLabel(row.supplier_type) }}</dd>
               </div>
               <div>
                 <dt>{{ t('supplier.list.column.status') }}</dt>
@@ -171,7 +171,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="supplier_type" :label="t('supplier.list.column.type')" width="100" />
+        <el-table-column :label="t('supplier.list.column.type')" width="100">
+          <template #default="{ row }">
+            {{ supplierTypeLabel(row.supplier_type) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="status" :label="t('supplier.list.column.status')" width="80">
           <template #default="{ row }">
             <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">
@@ -244,6 +248,19 @@ const emit = defineEmits<{
 }>();
 
 const localQuery = reactive({ ...props.queryParams });
+
+/** 供应商类型 i18n 键（复用 supplier.dialog.option.*，与新建/编辑表单同源） */
+const SUPPLIER_TYPE_LABEL_KEYS: Record<string, string> = {
+  manufacturer: 'supplier.dialog.option.manufacturer',
+  distributor: 'supplier.dialog.option.distributor',
+  service: 'supplier.dialog.option.service',
+};
+
+const supplierTypeLabel = (value: string | null | undefined): string => {
+  if (!value) return '-';
+  const key = SUPPLIER_TYPE_LABEL_KEYS[value];
+  return key ? t(key) : value;
+};
 
 /** 等级 → Element Plus Tag 类型映射 */
 const getGradeTag = (grade: string): 'success' | 'warning' | 'danger' | 'info' => {
