@@ -14023,6 +14023,12 @@ export default {
       sectionTrace: 'Dye Traceability',
       sectionPolicy: 'Inventory Policy Thresholds',
       sectionRemarks: 'Remarks',
+      supplierNameLookupFailed: '[Greige Detail] Failed to look up supplier name',
+      warehouseNameLookupFailed: '[Greige Detail] Failed to look up warehouse name',
+      productNameLookupFailed: '[Greige Detail] Failed to look up product name',
+      purchaseReceiptNoLookupFailed: '[Greige Detail] Failed to look up purchase receipt no.',
+      purchaseOrderNoLookupFailed: '[Greige Detail] Failed to look up purchase order no.',
+      fetchFailed: '[Greige Detail] Failed to fetch greige fabric detail',
     },
   },
   productionRecipes: {

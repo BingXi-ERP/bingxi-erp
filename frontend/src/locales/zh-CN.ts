@@ -13923,6 +13923,12 @@ export default {
       sectionTrace: '染色追溯',
       sectionPolicy: '库存策略阈值',
       sectionRemarks: '备注',
+      supplierNameLookupFailed: '[坯布详情] 供应商名称回查失败',
+      warehouseNameLookupFailed: '[坯布详情] 仓库名称回查失败',
+      productNameLookupFailed: '[坯布详情] 产品名称回查失败',
+      purchaseReceiptNoLookupFailed: '[坯布详情] 采购入库单号回查失败',
+      purchaseOrderNoLookupFailed: '[坯布详情] 采购订单号回查失败',
+      fetchFailed: '[坯布详情] 坯布详情取数失败',
     },
   },
   productionRecipes: {
