@@ -2321,6 +2321,9 @@ export default {
       formAriaLabel: 'AI Quality Prediction Form',
       issuesTableAriaLabel: 'Top Issues Attribution List',
       detailFailed: 'Failed to fetch quality prediction detail',
+      batchDone: 'Batch done: {succeeded} succeeded / {failed} failed / {total} total',
+      batchPredictFailed: 'Batch prediction failed',
+      queryFailed: 'Query failed',
     },
     process: {
       invalidId: 'Invalid process optimization ID',
@@ -2408,6 +2411,8 @@ export default {
       paginationAriaLabel: 'Process Optimization List Pagination',
       createDialogAriaLabel: 'Process Optimization Create Dialog',
       formAriaLabel: 'Process Optimization Form',
+      batchDone: 'Batch done: {succeeded} succeeded / {failed} failed / {total} total',
+      batchCreateFailed: 'Batch creation failed',
     },
     overview: {
       title: 'AI Analysis',
@@ -7204,6 +7209,7 @@ export default {
     message: {
       loadFailed: 'Failed to load pool list',
       selectToClaim: 'Please select customers to claim',
+      batchClaimConfirm: 'Claim the {count} selected customer(s)?',
       claimSuccess: 'Claimed successfully',
       loadUsersFailed: 'Failed to load users',
     },

@@ -112,14 +112,20 @@ async function handleBatchCreate() {
   batchSaving.value = true;
   try {
     const res = await batchCreateProcessOptimizations(requests as never[]);
-    ElMessage.success(`批量完成：成功 ${res.succeeded} / 失败 ${res.failed} / 共 ${res.total}`);
+    ElMessage.success(
+      t('aiExtend.process.batchDone', {
+        succeeded: res.succeeded,
+        failed: res.failed,
+        total: res.total,
+      })
+    );
     batchVisible.value = false;
     batchText.value = '';
     page.value = 1;
     await load();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '批量创建失败');
+      ElMessage.error((e as Error).message || t('aiExtend.process.batchCreateFailed'));
     }
   } finally {
     batchSaving.value = false;
