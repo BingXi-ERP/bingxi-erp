@@ -109,7 +109,7 @@
               :type="action.danger ? 'danger' : 'primary'"
               @click="runAction(action, row)"
             >
-              {{ action.label }}
+              {{ t(`budgets.actions.${action.label}`) }}
             </el-button>
             <el-button
               v-if="canDelete(row)"
@@ -260,11 +260,11 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 const statusTextMap: Record<BudgetItemStatus, string> = {
-  draft: '草稿',
-  pending: '待审批',
-  approved: '已批准',
-  rejected: '已驳回',
-  active: '执行中',
+  draft: t('budgets.status.draft'),
+  pending: t('budgets.status.pending'),
+  approved: t('budgets.status.approved'),
+  rejected: t('budgets.status.rejected'),
+  active: t('budgets.status.active'),
 };
 
 const statusTagMap: Record<
@@ -279,8 +279,8 @@ const statusTagMap: Record<
 };
 
 const versionStatusTextMap: Record<string, string> = {
-  draft: '草稿',
-  approved: '已批准',
+  draft: t('budgets.versionStatus.draft'),
+  approved: t('budgets.versionStatus.approved'),
 };
 
 const versionStatusTagMap: Record<string, 'info' | 'success'> = {
@@ -297,20 +297,20 @@ interface StatusAction {
 /** 审批链：draft 提交审批 → pending 审批/驳回 → approved / rejected */
 const nextActionMap: Record<BudgetItemStatus, StatusAction[]> = {
   draft: [
-    { key: 'detail', label: '详情' },
-    { key: 'submit', label: '提交审批' },
+    { key: 'detail', label: 'detail' },
+    { key: 'submit', label: 'submit' },
   ],
   pending: [
-    { key: 'detail', label: '详情' },
-    { key: 'approve', label: '审批' },
-    { key: 'reject', label: '驳回', danger: true },
+    { key: 'detail', label: 'detail' },
+    { key: 'approve', label: 'approve' },
+    { key: 'reject', label: 'reject', danger: true },
   ],
-  approved: [{ key: 'detail', label: '详情' }],
+  approved: [{ key: 'detail', label: 'detail' }],
   rejected: [
-    { key: 'detail', label: '详情' },
-    { key: 'approve', label: '审批' },
+    { key: 'detail', label: 'detail' },
+    { key: 'approve', label: 'approve' },
   ],
-  active: [{ key: 'detail', label: '详情' }],
+  active: [{ key: 'detail', label: 'detail' }],
 };
 
 const loading = ref(false);
@@ -352,21 +352,21 @@ const formData = reactive<{
 });
 
 const formRules: FormRules = {
-  item_name: [{ required: true, message: '请输入预算名称', trigger: 'blur' }],
+  item_name: [{ required: true, message: t('budgets.form.itemNameRequired'), trigger: 'blur' }],
   planned_amount: numberInputRules({
-    label: '计划金额',
+    label: t('budgets.form.plannedAmount'),
     required: true,
     min: 0,
     precision: 2,
-    messages: { empty: '请输入计划金额' },
+    messages: { empty: t('budgets.form.plannedAmountEmpty') },
   }),
   budget_year: numberInputRules({
-    label: '预算年度',
+    label: t('budgets.form.budgetYear'),
     min: 2000,
     max: 2100,
     integer: true,
   }),
-  plan_id: [{ required: true, message: '请选择所属预算方案', trigger: 'change' }],
+  plan_id: [{ required: true, message: t('budgets.form.planIdPlaceholder'), trigger: 'change' }],
 };
 
 const loadVersions = async (row: BudgetItem) => {
@@ -433,40 +433,52 @@ const runAction = async (action: StatusAction, row: BudgetItem) => {
     }
     if (action.key === 'approve') {
       const { value } = await ElMessageBox.prompt(
-        `确认审批通过预算「${row.item_name}」吗？可填写审批意见。`,
-        '审批确认',
+        t('budgets.confirm.approvePrompt', { itemName: row.item_name }),
+        t('budgets.confirm.approveTitle'),
         {
-          confirmButtonText: '通过',
-          cancelButtonText: '取消',
-          inputPlaceholder: '审批意见（选填）',
+          confirmButtonText: t('budgets.confirm.approveButton'),
+          cancelButtonText: t('common.cancel'),
+          inputPlaceholder: t('budgets.confirm.approvePlaceholder'),
         }
       );
       await approveBudgetRecord(row.id, value || undefined);
     } else if (action.key === 'reject') {
       const { value } = await ElMessageBox.prompt(
-        `确认驳回预算「${row.item_name}」吗？请填写驳回原因。`,
-        '驳回确认',
+        t('budgets.confirm.rejectPrompt', { itemName: row.item_name }),
+        t('budgets.confirm.rejectTitle'),
         {
-          confirmButtonText: '确认驳回',
-          cancelButtonText: '取消',
-          inputPlaceholder: '驳回原因（选填）',
+          confirmButtonText: t('budgets.confirm.rejectButton'),
+          cancelButtonText: t('common.cancel'),
+          inputPlaceholder: t('budgets.confirm.rejectPlaceholder'),
         }
       );
       await rejectBudget(row.id, value || undefined);
     } else {
-      await ElMessageBox.confirm(`确认将预算「${row.item_name}」提交审批吗？`, '提交确认', {
-        confirmButtonText: '确认',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        t('budgets.confirm.submitPrompt', { itemName: row.item_name }),
+        t('budgets.confirm.submitTitle'),
+        {
+          confirmButtonText: t('budgets.confirm.submitButton'),
+          cancelButtonText: t('common.cancel'),
+          type: 'warning',
+        }
+      );
       await submitBudget(row.id);
     }
-    ElMessage.success(`操作成功：${action.label}`);
+    ElMessage.success(
+      t('budgets.message.actionSuccess', {
+        action: t(`budgets.actions.${action.label}`),
+      })
+    );
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
     if (!isGlobalErrorShown(error)) {
-      ElMessage.error(`操作失败：${action.label}`);
+      ElMessage.error(
+        t('budgets.message.actionFailed', {
+          action: t(`budgets.actions.${action.label}`),
+        })
+      );
     }
   }
 };
@@ -520,11 +532,15 @@ const submitCreate = async () => {
 
 const handleDelete = async (row: BudgetItem) => {
   try {
-    await ElMessageBox.confirm(`确认删除预算「${row.item_name}」吗？`, '删除确认', {
-      confirmButtonText: '确认删除',
-      cancelButtonText: '取消',
-      type: 'warning',
-    });
+    await ElMessageBox.confirm(
+      t('budgets.confirm.deletePrompt', { itemName: row.item_name }),
+      t('budgets.confirm.deleteTitle'),
+      {
+        confirmButtonText: t('budgets.confirm.deleteButton'),
+        cancelButtonText: t('common.cancel'),
+        type: 'warning',
+      }
+    );
     await deleteBudget(row.id);
     msg.deleteOk();
     await loadList();
@@ -544,7 +560,7 @@ const fetchPlanList = async () => {
     const res = await getBudgetPlanList({ page: 1, page_size: 200 });
     planList.value = Array.isArray(res.data) ? res.data : [];
   } catch (error) {
-    logAuxLoadFailure('加载预算方案列表失败', error);
+    logAuxLoadFailure(t('budgets.message.logPlanListFailed'), error);
   }
 };
 
