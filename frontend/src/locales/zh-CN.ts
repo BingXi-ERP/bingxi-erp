@@ -14296,7 +14296,6 @@ export default {
       breadcrumbWarehouse: '仓储管理',
       breadcrumbCurrent: '库存调整',
       messageFetchWarehouseFailed: '获取仓库列表失败',
-      messageFetchProductFailed: '获取产品列表失败',
     },
     listTab: {
       statLabelTotal: '调整单数',
@@ -14351,7 +14350,9 @@ export default {
       labelReason: '调整原因',
       placeholderReason: '请输入调整原因',
       dividerItems: '调整明细',
-      placeholderProduct: '选择产品',
+      placeholderStock: '选择库存行',
+      stockRequired: '请为每条明细选择库存行',
+      stockRowLoadFailed: '加载库存行失败',
       placeholderQuantity: '数量',
       placeholderPrice: '单价',
       placeholderRemark: '备注',

@@ -37,7 +37,6 @@
       v-model="formDialogVisible"
       :current-row="currentRow"
       :warehouses="warehouses"
-      :products="products"
       :mode="dialogMode"
       @submitted="handleSubmitted"
     />
@@ -57,7 +56,6 @@ import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import { getWarehouseList, type Warehouse } from '@/api/warehouse';
-import { getProductList, type Product } from '@/api/product';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { logAuxLoadFailure } from '@/utils/logger';
 import {
@@ -78,7 +76,6 @@ const approveDialogVisible = ref(false);
 const approveRow = ref<InventoryAdjustmentEntity | null>(null);
 
 const warehouses = ref<Warehouse[]>([]);
-const products = ref<Product[]>([]);
 
 const openForm = (mode: 'create' | 'edit' | 'view', row: InventoryAdjustmentEntity | null) => {
   currentRow.value = row;
@@ -127,19 +124,9 @@ const fetchWarehouses = async () => {
   }
 };
 
-const fetchProducts = async () => {
-  try {
-    const res = await getProductList({ page: 1, page_size: 1000 });
-    products.value = (res.data?.items as Product[] | undefined) || [];
-  } catch (error) {
-    logAuxLoadFailure(t('inventoryAdjustment.index.messageFetchProductFailed'), error);
-  }
-};
-
 const hasLoaded = createLazyLoader();
 onMounted(() => {
   loadIfNot('warehouses', fetchWarehouses, hasLoaded);
-  loadIfNot('products', fetchProducts, hasLoaded);
 });
 </script>
 

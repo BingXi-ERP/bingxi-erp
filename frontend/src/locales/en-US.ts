@@ -14403,7 +14403,6 @@ export default {
       breadcrumbWarehouse: 'Warehouse Management',
       breadcrumbCurrent: 'Stock Adjustment',
       messageFetchWarehouseFailed: 'Failed to fetch warehouse list',
-      messageFetchProductFailed: 'Failed to fetch product list',
     },
     listTab: {
       statLabelTotal: 'Adjustment Orders',
@@ -14458,7 +14457,9 @@ export default {
       labelReason: 'Reason',
       placeholderReason: 'Please enter reason',
       dividerItems: 'Adjustment Items',
-      placeholderProduct: 'Select product',
+      placeholderStock: 'Select stock row',
+      stockRequired: 'Select a stock row for every item',
+      stockRowLoadFailed: 'Failed to load stock rows',
       placeholderQuantity: 'Quantity',
       placeholderPrice: 'Unit Price',
       placeholderRemark: 'Remark',
