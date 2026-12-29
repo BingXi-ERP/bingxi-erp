@@ -255,12 +255,62 @@ impl ContractTemplateService {
         .insert(&txn)
         .await?;
 
-        for clause in req.clauses.as_deref().unwrap_or_default() {
-            Self::insert_clause_txn(&txn, created.id, clause).await?;
+        let explicit_clauses = req.clauses.as_deref().unwrap_or_default();
+        if explicit_clauses.is_empty() {
+            // 未显式带条款时按词表自动装配必备 16 枚 + 该类专章（与 m0119 种子模板
+            // 同源），避免新建模板「0 条无条款」
+            let defaults = Self::default_clauses_from_library(&txn, &created).await?;
+            for clause in &defaults {
+                Self::insert_clause_txn(&txn, created.id, clause).await?;
+            }
+        } else {
+            for clause in explicit_clauses {
+                Self::insert_clause_txn(&txn, created.id, clause).await?;
+            }
         }
 
         txn.commit().await?;
         Ok(created)
+    }
+
+    /// 新建模板未显式带条款时的缺省集：按词表码（必备 + 该类专章）取条款库，
+    /// 顺序与种子模板一致（必备在前、专章续后），逐条复核复位 pending。
+    /// 条款库缺码显式报错，不静默跳过（fail-closed）。
+    async fn default_clauses_from_library(
+        txn: &sea_orm::DatabaseTransaction,
+        created: &contract_template::Model,
+    ) -> Result<Vec<UpsertClauseRequest>, AppError> {
+        let codes: Vec<&str> = contract_clause_code::MANDATORY
+            .iter()
+            .copied()
+            .chain(
+                contract_clause_code::special_codes_for_type(&created.contract_type)
+                    .iter()
+                    .copied(),
+            )
+            .collect();
+        let libs = clause_library::Entity::find()
+            .filter(clause_library::Column::ClauseCode.is_in(codes.iter().copied()))
+            .all(txn)
+            .await?;
+        let mut out = Vec::with_capacity(codes.len());
+        for (idx, code) in codes.iter().enumerate() {
+            let lib = libs.iter().find(|l| l.clause_code == *code).ok_or_else(|| {
+                AppError::business_displayable(format!(
+                    "条款库缺少必备条款 {code}，无法为新模板装配条款集"
+                ))
+            })?;
+            out.push(UpsertClauseRequest {
+                clause_code: lib.clause_code.clone(),
+                title: lib.title.clone(),
+                body: None,
+                library_clause_id: Some(lib.id),
+                required: Some(contract_clause_code::MANDATORY.contains(code)),
+                sort: idx as i16 + 1,
+                applies_when: None,
+            });
+        }
+        Ok(out)
     }
 
     /// 改版：以源行为底新增一行 version 递增的 draft，条款项整组复制且逐条复核复位 pending。

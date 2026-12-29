@@ -188,6 +188,20 @@ pub mod contract_clause_code {
     pub fn is_valid(token: &str) -> bool {
         ALL.contains(&token)
     }
+
+    /// 按合同类别附加的专章条款码（必备 16 枚之外）。种源为 m0119 十类模板
+    /// 逐类附加集（出口销售两枚、面料纱线采购与染整各一枚强制安全标准）；
+    /// 未登记类别只带必备集。新增类别需在此同步登记。
+    pub fn special_codes_for_type(contract_type: &str) -> &'static [&'static str] {
+        match contract_type {
+            super::contract_type::EXPORT_SALES => {
+                &[EXPORT_SPECIAL_TERMS, EXPORT_CONTROL_SCREENING]
+            }
+            super::contract_type::FABRIC_YARN_PURCHASE => &[MANDATORY_SAFETY_STANDARD],
+            super::contract_type::DYEING_FINISHING => &[MANDATORY_SAFETY_STANDARD],
+            _ => &[],
+        }
+    }
 }
 
 /// 逐条法务复核状态。
