@@ -10979,6 +10979,12 @@ export default {
     proc: {
       disableConfirm: 'Disable this purchase price?',
     },
+    message: {
+      disableFailedLog: 'Failed to disable purchase price',
+      approveFailedLog: 'Failed to approve purchase price',
+      rejectFailedLog: 'Failed to reject purchase price',
+      historyLoadFailedLog: 'Failed to load history',
+    },
   },
   purchaseReturn: {
     validation: {

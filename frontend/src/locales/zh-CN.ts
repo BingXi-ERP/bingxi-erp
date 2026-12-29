@@ -10893,6 +10893,12 @@ export default {
     proc: {
       disableConfirm: '确认停用该采购价格？',
     },
+    message: {
+      disableFailedLog: '采购价格停用失败',
+      approveFailedLog: '采购价格审批通过失败',
+      rejectFailedLog: '采购价格审批拒绝失败',
+      historyLoadFailedLog: '获取历史记录失败',
+    },
   },
   purchaseReturn: {
     validation: {
