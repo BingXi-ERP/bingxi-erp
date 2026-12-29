@@ -5461,6 +5461,8 @@ export default {
         lostSuccess: '已标记为遗失',
         damagedSuccess: '已标记为损坏',
         cancelSuccess: '已取消发放',
+        loadCardsFailed: '加载色号列表失败',
+        loadIssueRecordsFailed: '加载色卡问题记录失败',
       },
     },
   },
@@ -10912,6 +10914,7 @@ export default {
     },
     detail: {
       title: '退货单详情',
+      loadItemsFailed: '[purchase-return] 详情明细加载失败',
       aria: {
         dialog: '退货单详情对话框',
         itemsTable: '退货单明细表',
@@ -11384,6 +11387,7 @@ export default {
         typeInTransit: '运输中',
         typeArrived: '到达',
         typeDelivered: '签收',
+        unknownEventTypeLog: '物流轨迹存在词表外的事件类型',
       },
     },
     statusDialog: {

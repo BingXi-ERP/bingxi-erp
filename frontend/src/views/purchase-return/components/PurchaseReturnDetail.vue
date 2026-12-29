@@ -144,7 +144,7 @@ watch(
         const res = await getPurchaseReturnItemList(props.detailData.id);
         serverItems.value = res.data;
       } catch (error) {
-        logger.error('[purchase-return] 详情明细加载失败', error);
+        logger.error(t('purchaseReturn.detail.loadItemsFailed'), error);
         serverItems.value = [];
       } finally {
         itemsLoading.value = false;

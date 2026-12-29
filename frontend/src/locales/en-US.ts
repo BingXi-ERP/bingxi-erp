@@ -5513,6 +5513,8 @@ export default {
         lostSuccess: 'Marked as lost',
         damagedSuccess: 'Marked as damaged',
         cancelSuccess: 'Issue cancelled',
+        loadCardsFailed: 'Failed to load color cards',
+        loadIssueRecordsFailed: 'Failed to load color card issue records',
       },
     },
   },
@@ -10997,6 +10999,7 @@ export default {
     },
     detail: {
       title: 'Return Order Detail',
+      loadItemsFailed: '[purchase-return] Failed to load return order items',
       aria: {
         dialog: 'Return Order Detail Dialog',
         itemsTable: 'Return Order Items Table',
@@ -11468,6 +11471,7 @@ export default {
         typeInTransit: 'In Transit',
         typeArrived: 'Arrived',
         typeDelivered: 'Delivered',
+        unknownEventTypeLog: 'Logistics tracking event type not in lookup table',
       },
     },
     statusDialog: {
