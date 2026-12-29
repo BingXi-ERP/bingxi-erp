@@ -369,8 +369,8 @@ const setBase = async (row: Currency) => {
       { type: 'warning' }
     );
     await setBaseCurrency(row.id);
+    await fetchCurrencies();
     ElMessage.success(t('currency.message.setBaseSuccess'));
-    fetchCurrencies();
   } catch (error) {
     if (!isDialogDismissal(error)) {
       const err = error as Error;
