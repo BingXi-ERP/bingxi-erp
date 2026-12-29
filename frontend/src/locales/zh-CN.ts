@@ -11507,6 +11507,11 @@ export default {
       deleteFailedLog: '删除失败',
       noNextStatusLog: '[useLgsProc] 状态「{status}」没有可选的推进目标',
     },
+    log: {
+      unknownStatusType:
+        '[lgsFmts] 未知运单状态「{status}」，不在后端状态机 IN_TRANSIT/DELIVERED/SIGNED 内',
+      unknownStatusLabelKey: '[lgsFmts] 未知运单状态「{status}」，无对应文案键',
+    },
   },
   apiGateway: {
     index: {

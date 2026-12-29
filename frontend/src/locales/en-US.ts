@@ -11594,6 +11594,11 @@ export default {
       deleteFailedLog: 'Deletion failed',
       noNextStatusLog: '[useLgsProc] Status "{status}" has no available next status',
     },
+    log: {
+      unknownStatusType:
+        '[lgsFmts] Unknown waybill status "{status}", not in the backend state machine IN_TRANSIT/DELIVERED/SIGNED',
+      unknownStatusLabelKey: '[lgsFmts] Unknown waybill status "{status}", no label key for it',
+    },
   },
   apiGateway: {
     index: {

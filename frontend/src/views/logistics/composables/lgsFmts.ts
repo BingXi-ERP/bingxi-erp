@@ -17,9 +17,7 @@ import {
 export const getStatusType = (status: string): WaybillTagType => {
   const type = WAYBILL_STATUS_TAG_TYPE[status];
   if (!type) {
-    logger.warn(
-      `[lgsFmts] 未知运单状态「${status}」，不在后端状态机 IN_TRANSIT/DELIVERED/SIGNED 内`
-    );
+    logger.warn(i18n.global.t('logistics.log.unknownStatusType', { status }));
     return 'info';
   }
   return type;
@@ -31,7 +29,7 @@ export const getStatusType = (status: string): WaybillTagType => {
 export const getStatusText = (status: string): string => {
   const key = WAYBILL_STATUS_LABEL_KEY[status];
   if (!key) {
-    logger.warn(`[lgsFmts] 未知运单状态「${status}」，无对应文案键`);
+    logger.warn(i18n.global.t('logistics.log.unknownStatusLabelKey', { status }));
     return status;
   }
   return i18n.global.t(key);
