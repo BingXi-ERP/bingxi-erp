@@ -71,7 +71,7 @@ function qualityDefectReasonType(): string {
     opt => opt.labelKey === 'common.returnReason.qualityDefect'
   );
   if (!option) {
-    throw new Error('[purchase-return] 共用退货原因词表缺少 qualityDefect 档，无法预填退货原因');
+    throw new Error(i18n.global.t('purchaseReturn.message.logReasonVocabularyMissing'));
   }
   return option.value;
 }
@@ -117,7 +117,7 @@ export function usePrRtn() {
       end_date: '',
     },
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取数据失败:', err);
+      logAuxLoadFailure(i18n.global.t('purchaseReturn.message.logLoadListFailed'), err);
     },
   });
 
@@ -237,7 +237,7 @@ export function usePrRtn() {
         name: s.supplier_name,
       }));
     } catch (error) {
-      logAuxLoadFailure('获取供应商列表失败', error);
+      logAuxLoadFailure(i18n.global.t('purchaseReturn.message.logSuppliersFailed'), error);
     }
   };
 
@@ -247,7 +247,7 @@ export function usePrRtn() {
       const res = await getPurchaseOrderList({ page: 1, page_size: 500 });
       purchaseOrders.value = (res.data?.items || []) as unknown as PurchaseOrder[];
     } catch (error) {
-      logAuxLoadFailure('获取采购订单列表失败', error);
+      logAuxLoadFailure(i18n.global.t('purchaseReturn.message.logPurchaseOrdersFailed'), error);
     }
   };
 
@@ -264,7 +264,7 @@ export function usePrRtn() {
         price: 0,
       }));
     } catch (error) {
-      logAuxLoadFailure('获取产品列表失败', error);
+      logAuxLoadFailure(i18n.global.t('purchaseReturn.message.logProductsFailed'), error);
     }
   };
 
@@ -274,7 +274,7 @@ export function usePrRtn() {
       const res = await getWarehouseList({ page: 1, page_size: 1000 });
       warehouses.value = res.data?.items || [];
     } catch (error) {
-      logAuxLoadFailure('获取仓库列表失败', error);
+      logAuxLoadFailure(i18n.global.t('purchaseReturn.message.logWarehousesFailed'), error);
     }
   };
 
@@ -359,7 +359,9 @@ export function usePrRtn() {
       ]);
       const insp = inspRes.data;
       if (!insp) {
-        logger.error('[purchase-return] 质检单数据为空', { inspectionId });
+        logger.error(i18n.global.t('purchaseReturn.message.logInspectionEmpty'), {
+          inspectionId,
+        });
         return false;
       }
       // 表头预填：采购订单/入库单/供应商/退货日期
@@ -389,12 +391,14 @@ export function usePrRtn() {
           // 故维度不预填、不写死、不从空兜底：留 undefined 由退货员按实际退的库存行选定。
         }));
       if (formData.items.length === 0) {
-        logger.error('[purchase-return] 质检单无不合格明细，退货单无可派生行', { inspectionId });
+        logger.error(i18n.global.t('purchaseReturn.message.logInspectionNoDefectItems'), {
+          inspectionId,
+        });
         return false;
       }
       return true;
     } catch (error) {
-      logger.error('[purchase-return] 从质检单预填退货表单失败', error);
+      logger.error(i18n.global.t('purchaseReturn.message.logPrefillFromInspectionFailed'), error);
       return false;
     }
   };
@@ -419,7 +423,7 @@ export function usePrRtn() {
     removedItemIds.value = [];
     if (row.id) {
       loadFormItems(row.id).catch((error: unknown) => {
-        logger.error('[purchase-return] 明细回填失败', error);
+        logger.error(i18n.global.t('purchaseReturn.message.logItemsFillFailed'), error);
         if (!isGlobalErrorShown(error)) {
           msg.error('loadFailed');
         }
@@ -446,13 +450,13 @@ export function usePrRtn() {
         const itemsRes = await getPurchaseReturnItemList(id);
         detailItems.value = itemsRes.data;
       } catch (error) {
-        logger.error('获取退货明细失败:', error);
+        logger.error(i18n.global.t('purchaseReturn.message.logReturnItemsFailed'), error);
         detailItems.value = [];
       } finally {
         detailItemsLoading.value = false;
       }
     } catch (error) {
-      logger.error('获取详情失败:', error);
+      logger.error(i18n.global.t('purchaseReturn.message.logDetailFailed'), error);
     }
   };
 
@@ -584,7 +588,7 @@ export function usePrRtn() {
       fetchData();
       return true;
     } catch (error) {
-      logger.error('提交失败:', error);
+      logger.error(i18n.global.t('purchaseReturn.message.logSubmitFailed'), error);
       return false;
     }
   };

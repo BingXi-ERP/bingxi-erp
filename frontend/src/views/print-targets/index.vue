@@ -945,7 +945,7 @@ async function refreshBluetoothState(): Promise<void> {
       btSelectedAddress.value = state.printers[0].address;
     }
   } catch (error) {
-    logger.error('[print-targets] 读取已配对蓝牙设备失败', error);
+    logger.error(t('printTargets.bluetooth.message.logReadPairedFailed'), error);
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
         bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.listFailed')
@@ -961,7 +961,7 @@ async function handleBluetoothSettings(): Promise<void> {
     await openBluetoothSettings();
     ElMessage.success(t('printTargets.bluetooth.message.settingsOpened'));
   } catch (error) {
-    logger.error('[print-targets] 打开系统蓝牙设置失败', error);
+    logger.error(t('printTargets.bluetooth.message.logOpenSettingsFailed'), error);
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
         bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.settingsFailed')
@@ -995,7 +995,7 @@ async function handleBluetoothConnect(): Promise<void> {
     savePrinterPreference({ name: connection.name, address: connection.address });
     ElMessage.success(t('printTargets.bluetooth.message.connectSuccess'));
   } catch (error) {
-    logger.error('[print-targets] 连接蓝牙打印机失败', error);
+    logger.error(t('printTargets.bluetooth.message.logConnectFailed'), error);
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
         bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.connectFailed')
@@ -1013,7 +1013,7 @@ async function handleBluetoothDisconnect(): Promise<void> {
     btConnectedAddress.value = null;
     ElMessage.success(t('printTargets.bluetooth.message.disconnectSuccess'));
   } catch (error) {
-    logger.error('[print-targets] 断开蓝牙打印机失败', error);
+    logger.error(t('printTargets.bluetooth.message.logDisconnectFailed'), error);
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
         bluetoothErrorDetail(error) || t('printTargets.bluetooth.message.disconnectFailed')

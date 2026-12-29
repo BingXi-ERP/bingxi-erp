@@ -340,7 +340,7 @@ const partySides = computed(() => [
 const contractTypeLabel = (value: string): string => {
   const key = contractTypes.value.find(item => item.value === value)?.labelKey;
   if (!key) {
-    logger.error('未识别的合同模板类别', { value });
+    logger.error(t('contractTemplate.logUnknownType'), { value });
     return value;
   }
   return t(key);
@@ -349,7 +349,7 @@ const contractTypeLabel = (value: string): string => {
 const partySideLabel = (value: string): string => {
   const key = partySides.value.find(item => item.value === value)?.labelKey;
   if (!key) {
-    logger.error('未识别的合同模板立场', { value });
+    logger.error(t('contractTemplate.logUnknownPartySide'), { value });
     return value;
   }
   return t(key);
@@ -411,7 +411,7 @@ const submitCreate = async () => {
     createVisible.value = false;
     await fetchTemplates();
   } catch (e) {
-    logger.error('保存合同模板失败', e);
+    logger.error(t('contractTemplate.logSaveTemplateFailed'), e);
     if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   } finally {
     createSaving.value = false;
@@ -425,7 +425,7 @@ const retireTemplate = async (row: ContractTemplate) => {
     msg.success('operationSuccess');
     await fetchTemplates();
   } catch (e) {
-    logger.error('停用合同模板失败', e);
+    logger.error(t('contractTemplate.logDisableTemplateFailed'), e);
     if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   }
 };
@@ -445,7 +445,7 @@ const removeTemplate = async (row: ContractTemplate) => {
     msg.success('operationSuccess');
     await fetchTemplates();
   } catch (e) {
-    logger.error('删除合同模板失败', e);
+    logger.error(t('contractTemplate.logDeleteTemplateFailed'), e);
     if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   }
 };
@@ -457,7 +457,7 @@ const fetchTemplates = async () => {
     templates.value = res.data?.items ?? [];
     total.value = res.data?.total ?? 0;
   } catch (e) {
-    logger.error('加载合同模板失败', e);
+    logger.error(t('contractTemplate.logLoadTemplatesFailed'), e);
     if (!isGlobalErrorShown(e)) {
       msg.error('loadFailed');
     }
@@ -478,7 +478,7 @@ const openDetail = async (row: ContractTemplate) => {
     clauses.value = (res.data ?? []).map(c => ({ ...c, body: c.body ?? c.library_body ?? '' }));
     originalClauseBodies.value = Object.fromEntries(clauses.value.map(c => [c.id, c.body ?? '']));
   } catch (e) {
-    logger.error('加载条款失败', e);
+    logger.error(t('contractTemplate.logLoadClausesFailed'), e);
     if (!isGlobalErrorShown(e)) {
       msg.error('loadFailed');
     }
@@ -530,7 +530,7 @@ const saveClauses = async (row: ContractTemplate) => {
     await openDetail(row);
     await fetchTemplates();
   } catch (e) {
-    logger.error('保存条款失败', e);
+    logger.error(t('contractTemplate.logSaveClausesFailed'), e);
     if (!isGlobalErrorShown(e)) msg.error('operationFailed');
   } finally {
     clauseSaving.value = false;
@@ -568,7 +568,7 @@ const approveClause = async (row: ContractTemplateClause) => {
     await openDetail(current.value);
   } catch (e) {
     if (!isDialogDismissal(e)) {
-      logger.error('条款复核失败', e);
+      logger.error(t('contractTemplate.logReviewClausesFailed'), e);
       if (!isGlobalErrorShown(e)) {
         msg.error('operationFailed');
       }

@@ -3459,6 +3459,10 @@ export default {
         connectFailed: 'Failed to connect printer',
         disconnectSuccess: 'Printer disconnected',
         disconnectFailed: 'Failed to disconnect printer',
+        logReadPairedFailed: '[print-targets] Failed to read paired Bluetooth devices',
+        logOpenSettingsFailed: '[print-targets] Failed to open system Bluetooth settings',
+        logConnectFailed: '[print-targets] Failed to connect Bluetooth printer',
+        logDisconnectFailed: '[print-targets] Failed to disconnect Bluetooth printer',
       },
     },
     routing: {
@@ -11146,6 +11150,22 @@ export default {
       approveFailedLog: 'Approval failed',
       rejectFailedLog: 'Rejection failed',
       deleteFailedLog: 'Deletion failed',
+      logLoadListFailed: 'Failed to load list data',
+      logSuppliersFailed: 'Failed to load supplier list',
+      logPurchaseOrdersFailed: 'Failed to load purchase order list',
+      logProductsFailed: 'Failed to load product list',
+      logWarehousesFailed: 'Failed to load warehouse list',
+      logInspectionEmpty: '[purchase-return] Inspection record data is empty',
+      logInspectionNoDefectItems:
+        '[purchase-return] Inspection record has no non-conforming items; no return line can be derived',
+      logPrefillFromInspectionFailed:
+        '[purchase-return] Failed to prefill the return form from the inspection record',
+      logItemsFillFailed: '[purchase-return] Failed to fill return items',
+      logReturnItemsFailed: 'Failed to load return item details',
+      logDetailFailed: 'Failed to load details',
+      logSubmitFailed: 'Failed to submit',
+      logReasonVocabularyMissing:
+        '[purchase-return] Shared return reason vocabulary is missing the qualityDefect grade; return reason cannot be prefilled',
     },
   },
   purchaseReceipt: {
@@ -15329,5 +15349,14 @@ export default {
     typeFreight: 'Freight Transport',
     typeWarehousing: 'Warehousing',
     typeConfidentiality: 'Confidentiality Framework',
+    logUnknownType: 'Unrecognized contract template type',
+    logUnknownPartySide: 'Unrecognized contract template party side',
+    logSaveTemplateFailed: 'Failed to save contract template',
+    logDisableTemplateFailed: 'Failed to deactivate contract template',
+    logDeleteTemplateFailed: 'Failed to delete contract template',
+    logLoadTemplatesFailed: 'Failed to load contract templates',
+    logLoadClausesFailed: 'Failed to load clauses',
+    logSaveClausesFailed: 'Failed to save clauses',
+    logReviewClausesFailed: 'Failed to review clauses',
   },
 };
