@@ -11301,6 +11301,7 @@ export default {
         typeInTransit: '运输中',
         typeArrived: '到达',
         typeDelivered: '签收',
+        unknownEventTypeLog: '物流轨迹存在词表外的事件类型',
       },
     },
     statusDialog: {

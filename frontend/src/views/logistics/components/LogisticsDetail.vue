@@ -190,7 +190,7 @@ const eventTypeOptions = computed(() =>
 
 const eventTypeText = (value: string): string => {
   if (isLogisticsEventType(value)) return t(LOGISTICS_EVENT_TYPE_LABEL_KEY[value]);
-  logger.warn('物流轨迹存在词表外的事件类型', { event_type: value });
+  logger.warn(t('logistics.detail.events.unknownEventTypeLog'), { event_type: value });
   return value;
 };
 

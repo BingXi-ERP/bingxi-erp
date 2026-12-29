@@ -11376,6 +11376,7 @@ export default {
         typeInTransit: 'In Transit',
         typeArrived: 'Arrived',
         typeDelivered: 'Delivered',
+        unknownEventTypeLog: 'Logistics tracking event type not in lookup table',
       },
     },
     statusDialog: {
