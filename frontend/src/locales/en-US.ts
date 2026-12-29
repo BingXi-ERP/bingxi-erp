@@ -1480,6 +1480,8 @@ export default {
       approve: 'Approve',
       submit: 'Submit',
       reject: 'Reject',
+      submitConfirm: 'Submit purchase order {orderNo} to the approval flow?',
+      submitConfirmTitle: 'Confirm Submit',
       paginationAria: 'Purchase order list pagination',
       mobileCardAria: 'Purchase order mobile card list',
     },
@@ -8434,6 +8436,10 @@ export default {
       flexible: 'Flexible hours',
     },
     message: {
+      loadListFailed: 'Failed to load labor contracts',
+      terminateTitle: 'Terminate Contract',
+      terminateDatePrompt: 'Termination date (YYYY-MM-DD)',
+      terminateReasonPrompt: 'Termination reason',
       validateRequired:
         'Please fill in worker, contract no, start date, signing date and working hours system',
     },
@@ -10473,6 +10479,7 @@ export default {
       approve: 'Approve',
       execute: 'Execute',
       delete: 'Delete',
+      deleteConfirm: 'Delete this contract?',
       paginationAria: 'Purchase Contract List Pagination',
     },
     status: {

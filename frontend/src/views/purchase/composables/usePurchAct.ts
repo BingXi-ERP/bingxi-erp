@@ -7,6 +7,7 @@ import { ref } from 'vue';
 import { logger } from '@/utils/logger';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
+import { i18n } from '@/i18n';
 import { isDialogDismissal } from '@/utils/monitor';
 import { promptApprovalReason, promptRejectReason } from '@/composables/useActionPrompts';
 import printJS from 'print-js';
@@ -142,9 +143,13 @@ export function usePurchAct(
    */
   const handleSubmitOrder = async (row: PurchaseOrder) => {
     try {
-      await ElMessageBox.confirm(`确定提交采购单 ${row.order_no} 进入审批流程吗？`, '提交确认', {
-        type: 'info',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('purchase.table.submitConfirm', { orderNo: row.order_no }),
+        i18n.global.t('purchase.table.submitConfirmTitle'),
+        {
+          type: 'info',
+        }
+      );
       await submitPurchaseOrder(row.id);
       msg.success('purchaseOrderSubmitted', { orderNo: row.order_no });
       onRefresh();
