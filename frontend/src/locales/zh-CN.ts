@@ -10992,6 +10992,10 @@ export default {
     },
     message: {
       inspectionLoadFailed: '加载质检单数据失败，无法预填退货',
+      submitFailedLog: '提交失败',
+      approveFailedLog: '审批失败',
+      rejectFailedLog: '拒绝失败',
+      deleteFailedLog: '删除失败',
     },
   },
   purchaseReceipt: {

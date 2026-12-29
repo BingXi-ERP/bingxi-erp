@@ -11069,6 +11069,10 @@ export default {
     },
     message: {
       inspectionLoadFailed: 'Failed to load inspection data, cannot prefill return form',
+      submitFailedLog: 'Submission failed',
+      approveFailedLog: 'Approval failed',
+      rejectFailedLog: 'Rejection failed',
+      deleteFailedLog: 'Deletion failed',
     },
   },
   purchaseReceipt: {

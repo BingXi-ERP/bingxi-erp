@@ -43,7 +43,7 @@ export function usePrRtnProc(deps: { fetchData: () => Promise<void> }) {
       await deps.fetchData();
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        logger.error('提交失败:', error);
+        logger.error(i18n.global.t('purchaseReturn.message.submitFailedLog'), error);
       }
     }
   };
@@ -73,7 +73,7 @@ export function usePrRtnProc(deps: { fetchData: () => Promise<void> }) {
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(errMsg || msg.translate('approveFailed'));
       }
-      logger.error('审批失败:', error);
+      logger.error(i18n.global.t('purchaseReturn.message.approveFailedLog'), error);
     }
   };
 
@@ -94,7 +94,7 @@ export function usePrRtnProc(deps: { fetchData: () => Promise<void> }) {
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(errMsg || msg.translate('rejectFailed'));
       }
-      logger.error('拒绝失败:', error);
+      logger.error(i18n.global.t('purchaseReturn.message.rejectFailedLog'), error);
     }
   };
 
@@ -111,7 +111,7 @@ export function usePrRtnProc(deps: { fetchData: () => Promise<void> }) {
       await deps.fetchData();
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        logger.error('删除失败:', error);
+        logger.error(i18n.global.t('purchaseReturn.message.deleteFailedLog'), error);
       }
     }
   };
