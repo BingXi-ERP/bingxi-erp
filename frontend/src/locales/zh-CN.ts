@@ -3788,6 +3788,15 @@ export default {
       },
     },
     definitions: {
+      proc: {
+        reloadFallback: '流程定义回源失败，使用行数据',
+        deleteConfirm: '确定要删除流程定义「{name}」吗？',
+        deleteTitle: '确认删除',
+        submitBlocked: '流程定义提交被拦截：{detail}',
+        newVersionConfirm: '确定要创建新版本吗？',
+        newVersionChangeLog: '新建版本',
+        templateNameSuffix: '{name}模板',
+      },
       title: '流程定义',
       create: '新建流程',
       formRules: {
@@ -11925,6 +11934,17 @@ export default {
       buttonReject: '驳回',
       buttonExecute: '执行退货',
     },
+    proc: {
+      approveConfirm: '确定审核通过退货单 {no} 吗？',
+      approveTitle: '审核确认',
+      submitConfirm: '确定提交退货单 {no} 吗？',
+      submitTitle: '提交确认',
+      rejectPrompt: '请输入驳回原因',
+      rejectTitle: '驳回 {no}',
+      rejectRequired: '驳回原因不能为空',
+      executeConfirm: '确定执行退货单 {no} 吗？',
+      executeTitle: '执行确认',
+    },
   },
   fund: {
     index: {
@@ -12149,6 +12169,12 @@ export default {
       buttonPost: '记账',
       buttonUnpost: '反记账',
       submitConfirmContent: '确定要提交这个凭证吗？提交后可进入审核流程',
+      printTitle: '会计凭证列表',
+      exportName: '会计凭证',
+      deleteConfirm: '确定要删除这个凭证吗？',
+      approveConfirm: '确定要审核这个凭证吗？',
+      postConfirm: '确定要记账这个凭证吗？',
+      unpostConfirm: '确定要反记账这个凭证吗？',
       statusDraft: '草稿',
 
       // P0 三端同源：后端凭证状态机 draft→submitted→reviewed→posted（status::finance::voucher）
