@@ -15325,6 +15325,15 @@ export default {
       settleSuccess: 'Order settled',
       closeSuccess: 'Order closed',
       cancelSuccess: 'Order cancelled',
+      unknownQualityStatus:
+        '[Outsourcing] Unknown return receipt quality status "{raw}", not in allowed values {allowed}',
+      supplierOptionsLoadFailed: 'Failed to load outsourcing supplier options',
+      ordersLoadFailed: 'Failed to load outsourcing order list',
+      deleteConfirmDialogError: '[Outsourcing] Delete confirmation dialog error',
+      piecesLoadFailed: '[Outsourcing] Failed to load available production pieces',
+      receiptsLoadFailed: 'Failed to load outsourcing return receipt list',
+      receiptConfirmDialogError: '[Outsourcing] Return receipt confirmation dialog error',
+      operationConfirmDialogError: '[Outsourcing] Operation confirmation dialog error',
     },
   },
   occupationalHealth: {
