@@ -1240,6 +1240,7 @@ export default {
     orderList: {
       log: {
         shipFailed: 'Shipping failed:',
+        stockRowsLoadFailed: 'Failed to load stock rows for the shipping warehouse',
       },
     },
   },

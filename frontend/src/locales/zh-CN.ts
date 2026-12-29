@@ -1232,6 +1232,7 @@ export default {
     orderList: {
       log: {
         shipFailed: '发货失败:',
+        stockRowsLoadFailed: '加载发货仓库存行失败',
       },
     },
   },
