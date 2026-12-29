@@ -25,8 +25,8 @@
             <div class="field">
               <dt>{{ t('inventory.transaction.colType') }}</dt>
               <dd>
-                <el-tag size="small" :type="row.transaction_type === 'in' ? 'success' : 'warning'">
-                  {{ row.transaction_type }}
+                <el-tag size="small" :type="transactionTypeTagType(String(row.transaction_type))">
+                  {{ transactionTypeText(String(row.transaction_type)) }}
                 </el-tag>
               </dd>
             </div>
@@ -77,8 +77,8 @@
         width="110"
       >
         <template #default="{ row }">
-          <el-tag size="small" :type="row.transaction_type === 'in' ? 'success' : 'warning'">
-            {{ row.transaction_type }}
+          <el-tag size="small" :type="transactionTypeTagType(String(row.transaction_type))">
+            {{ transactionTypeText(String(row.transaction_type)) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -120,10 +120,23 @@ import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { getTransactionList, type TransactionQueryParams } from '@/api/inventory';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import {
+  inventoryTransactionTypeLabelKey,
+  inventoryTransactionTypeTagType,
+} from '@/constants/inventory-transaction-type';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
+
+/** 交易类型 → 文案：表外取值按原值展示，不猜含义 */
+const transactionTypeText = (transactionType: string) => {
+  const key = inventoryTransactionTypeLabelKey(transactionType);
+  return key ? t(key) : transactionType;
+};
+
+const transactionTypeTagType = (transactionType: string) =>
+  inventoryTransactionTypeTagType(transactionType);
 
 const transactions = ref<Record<string, unknown>[]>([]);
 const loading = ref(false);
