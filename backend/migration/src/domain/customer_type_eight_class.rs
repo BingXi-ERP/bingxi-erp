@@ -1,10 +1,13 @@
 //! 客户类型词表替换为纺织行业八类 + 客户编码 9 位化（测试方 2026-12-28 拍板，旧五类作废）。
 //!
-//! 三件事：
-//! 1) 存量类型重写：retail→ret、wholesale→mid、distributor→mid、manufacturer→gar、
-//!    other→oth（旧值备份到 customer_code_nine_digit 同风格的备份表，down 可还原）。
-//! 2) CHECK 替换：DROP 旧 `chk_customers_customer_type`（m0078 引入的五值），ADD 八值
-//!    同名约束（禁止 NOT VALID，收尾自证约束存在且 convalidated，参照 m0078）；
+//! 三件事（顺序契约：先放宽约束、再改数据、最后加新约束）：
+//! 1) 备份表 + 先 DROP 旧五值 CHECK + 存量类型重写：retail→ret、wholesale→mid、
+//!    distributor→mid、manufacturer→gar、other→oth（旧值备份到 customer_code_nine_digit
+//!    同风格的备份表，down 可还原）。旧约束不先 DROP，UPDATE 写入 ret/mid/gar/oth 等新值
+//!    会立即违约（带存量数据的库必违约；空库 UPDATE 0 行不触发）。
+//! 2) CHECK 替换：DROP 旧 `chk_customers_customer_type`（m0078 引入的五值）已上移到
+//!    「1)」段数据重写之前（先放宽后改数据）；ADD 八值同名约束放在改数之后
+//!    （禁止 NOT VALID，收尾自证约束存在且 convalidated，参照 m0078）；
 //!    列缺省改 `SET DEFAULT 'oth'`，COMMENT 同步新词表。
 //! 3) 编码重写 + 规则注册：存量客户编码按新类型前缀重写为「前缀+6位流水」9 位
 //!    （每前缀独立流水，基数取该前缀既有 6 位号最大值，避免撞号；旧码同表备份）；
@@ -92,7 +95,7 @@ impl MigrationTrait for Migration {
             .join(", ");
         let sql = format!(
             r#"
--- 1) 备份表 + 存量类型重写（旧值备份，down 可还原）
+-- 1) 备份表 + 先放宽旧五值 CHECK + 存量类型重写（旧值备份，down 可还原）
 CREATE TABLE IF NOT EXISTS "customer_type_eight_class_backup" (
     "customer_id" INTEGER PRIMARY KEY,
     "old_type" VARCHAR(50),
@@ -100,6 +103,10 @@ CREATE TABLE IF NOT EXISTS "customer_type_eight_class_backup" (
     "new_type" VARCHAR(50) NOT NULL,
     "new_code" VARCHAR(50) NOT NULL
 );
+
+-- 顺序契约：旧 CHECK（m0078 五值）仍在位时，下方的类型重写会写入 ret/mid/gar/oth
+-- 等词表外新值并立即违约。必须先 DROP 放宽约束，再改数据，最后在「-- 3)」加八值约束。
+ALTER TABLE "customers" DROP CONSTRAINT IF EXISTS "chk_customers_customer_type";
 
 DO $$
 DECLARE
@@ -181,7 +188,7 @@ END
 $$;
 
 -- 3) CHECK 替换为八值 + 缺省改 oth + COMMENT 同步
-ALTER TABLE "customers" DROP CONSTRAINT IF EXISTS "chk_customers_customer_type";
+-- （旧约束已在「-- 1)」段先 DROP：先放宽后改数据，避免存量重写新值违约旧五值 CHECK）
 ALTER TABLE "customers"
     ADD CONSTRAINT "chk_customers_customer_type"
     CHECK ("customer_type" IN ({allowed}));
@@ -253,6 +260,10 @@ DO $$
 DECLARE
     v_rows INTEGER;
 BEGIN
+    -- 顺序契约：八值 CHECK 仍在位时，下方还原会写入 retail/other 等旧值并立即
+    -- 违约。必须先 DROP 放宽约束，再还原数据，最后在本块尾恢复五值 CHECK。
+    ALTER TABLE "customers" DROP CONSTRAINT IF EXISTS "chk_customers_customer_type";
+
     IF EXISTS (
         SELECT 1 FROM information_schema.tables
         WHERE table_name = 'customer_type_eight_class_backup'
@@ -273,7 +284,7 @@ BEGIN
     UPDATE "customers" SET "customer_type" = 'other'
      WHERE "customer_type" NOT IN ({eight_list_old});
 
-    ALTER TABLE "customers" DROP CONSTRAINT IF EXISTS "chk_customers_customer_type";
+    -- （八值约束已在块首 DROP 放宽，此处只需恢复五值约束）
     ALTER TABLE "customers"
         ADD CONSTRAINT "chk_customers_customer_type"
         CHECK ("customer_type" IN ({eight_list_old}));
