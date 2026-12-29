@@ -344,7 +344,7 @@ const fetchStandards = async () => {
     const res = await getQualityStandardList();
     standards.value = res.data;
   } catch (e: unknown) {
-    logAuxLoadFailure('质量标准列表加载失败', e);
+    logAuxLoadFailure(t('quality.qualityLog.standardsLoadFailed'), e);
   } finally {
     standardLoading.value = false;
   }

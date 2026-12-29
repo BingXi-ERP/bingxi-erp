@@ -267,7 +267,9 @@ const inspectionTypeLabel = (value: string): string => {
 // 检验结论：取值词表见 constants/quality-inspection-record（库里落的是中文稳定值）
 const resultLabel = (value: string): string => {
   if (isQualityRecordResult(value)) return t(QUALITY_RECORD_RESULT_LABEL_KEY[value]);
-  logger.warn('质检记录存在词表外的检验结论值', { inspection_result: value });
+  logger.warn(t('quality.qualityLog.recordResultOffVocab'), {
+    inspection_result: value,
+  });
   return value;
 };
 
