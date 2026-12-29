@@ -6259,6 +6259,11 @@ export default {
       monthToDayFailed: 'Failed to load month-to-day drilldown',
       customerToOrderFailed: 'Failed to load customer-to-order drilldown',
       productToOrderFailed: 'Failed to load product-to-order drilldown',
+      logCategoryFailed: 'Failed to fetch category statistics',
+      logSliceFailed: 'Slice query failed',
+      logDiceFailed: 'Dice query failed',
+      logRollupFailed: 'Rollup query failed',
+      logPivotFailed: 'Pivot query failed',
     },
     drill: {
       customerOrderTableAriaLabel: 'Customer orders drilldown table',
@@ -6267,6 +6272,34 @@ export default {
       amount: 'Amount',
       date: 'Date',
       quantity: 'Quantity',
+      title: 'Data Drilldown',
+      yearPlaceholder: 'Year (e.g. 2026)',
+      monthPlaceholder: 'Month (1-12)',
+      monthToDayButton: 'Drill Month → Day',
+      customerIdPlaceholder: 'Customer ID',
+      customerToOrderButton: 'Drill Customer → Orders',
+      productIdPlaceholder: 'Product ID',
+      productToOrderButton: 'Drill Product → Orders',
+    },
+    category: {
+      title: 'Category Statistics',
+      loadButton: 'Load Category Statistics',
+      column: 'Category',
+      percentage: 'Share %',
+    },
+    multi: {
+      title: 'Multi-dimensional Analysis',
+      sliceDimensionPlaceholder: 'Slice dimension',
+      filtersPlaceholder: 'Filter JSON, e.g. {\'{\'}"region":"East China"{\'}\'}',
+      sliceButton: 'Slice',
+      diceButton: 'Dice',
+      rollupFromPlaceholder: 'Rollup from dimension',
+      rollupToPlaceholder: 'Target dimension',
+      rollupButton: 'Rollup',
+      pivotRowPlaceholder: 'Row dimension',
+      pivotColPlaceholder: 'Column dimension',
+      pivotMeasurePlaceholder: 'Measure (e.g. total_amount)',
+      pivotButton: 'Pivot',
     },
   },
   adminFailover: {
@@ -13508,6 +13541,11 @@ export default {
       messageCreateFailed: 'Failed to create flow card',
       messageDeleteConfirm: 'Delete flow card {no}?',
       messageDeleteFailed: 'Delete failed',
+      statusUnknown: 'Unknown status',
+      logYarnNotInCache:
+        '[flowCards] Selected yarn is not in the cached lookup; number and name cannot be retrieved from source data',
+      logMaterialSaveFailed: '[flowCards] Failed to save yarn input details',
+      logMaterialVoidFailed: '[flowCards] Failed to void yarn input details',
     },
     picker: {
       noData: 'Type keywords to search',
@@ -14440,6 +14478,22 @@ export default {
     },
     checkResult: 'Shortage check finished, {count} materials are short',
     confirmStatusChange: 'Update the shortage alert status of "{material}" to "{status}"?',
+    log: {
+      unknownLevelTagType:
+        '[msFmts] Unknown shortage level "{level}", not in backend values Critical/Severe/Warning/Normal',
+      unknownLevelLabelKey: '[msFmts] Unknown shortage level "{level}", no label key for it',
+      unknownStatusTagType:
+        '[msFmts] Unknown shortage alert status "{status}", not in backend state machine identified/purchase_request/purchase_order/received/resolved',
+      unknownStatusLabelKey:
+        '[msFmts] Unknown shortage alert status "{status}", no label key for it',
+      unknownPriorityTagType:
+        '[msFmts] Unknown replenishment priority "{priority}", not in backend values URGENT/HIGH/MEDIUM/LOW',
+      unknownPriorityLabelKey:
+        '[msFmts] Unknown replenishment priority "{priority}", no label key for it',
+      unparseableTime: '[msFmts] Unable to parse time value "{value}"',
+      invalidQuantity: '[msFmts] Shortage quantity is not a valid number: {value}',
+      invalidRate: '[msFmts] Deficit rate is not a valid number: {rate}',
+    },
     level: {
       critical: 'Critical',
       severe: 'Severe',

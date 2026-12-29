@@ -237,7 +237,7 @@ async function loadCategory() {
     if (!isGlobalErrorShown(e)) {
       msg.error('legacyNotice87');
     }
-    logger.error('获取品类统计失败', e);
+    logger.error(t('biSalesAnalysis.message.logCategoryFailed'), e);
   } finally {
     categoryLoading.value = false;
   }
@@ -335,7 +335,7 @@ async function runSlice() {
     if (!isGlobalErrorShown(e)) {
       msg.error('legacyNotice14');
     }
-    logger.error('切片查询失败', e);
+    logger.error(t('biSalesAnalysis.message.logSliceFailed'), e);
   }
 }
 
@@ -349,7 +349,7 @@ async function runDice() {
     if (!isGlobalErrorShown(e)) {
       msg.error('legacyNotice13');
     }
-    logger.error('切块查询失败', e);
+    logger.error(t('biSalesAnalysis.message.logDiceFailed'), e);
   }
 }
 
@@ -365,7 +365,7 @@ async function runRollup() {
     if (!isGlobalErrorShown(e)) {
       msg.error('legacyNotice5');
     }
-    logger.error('上卷查询失败', e);
+    logger.error(t('biSalesAnalysis.message.logRollupFailed'), e);
   }
 }
 
@@ -381,7 +381,7 @@ async function runPivot() {
     if (!isGlobalErrorShown(e)) {
       msg.error('legacyNotice134');
     }
-    logger.error('透视查询失败', e);
+    logger.error(t('biSalesAnalysis.message.logPivotFailed'), e);
   }
 }
 
@@ -520,7 +520,7 @@ watch(isPhone, () => nextTick(resizeCharts));
     <!-- 6. 品类统计 -->
     <el-card class="chart-card">
       <div class="section-toolbar">
-        <h3>品类统计</h3>
+        <h3>{{ $t('biSalesAnalysis.category.title') }}</h3>
         <el-button
           type="primary"
           plain
@@ -528,38 +528,76 @@ watch(isPhone, () => nextTick(resizeCharts));
           :loading="categoryLoading"
           @click="loadCategory"
         >
-          查询品类统计
+          {{ $t('biSalesAnalysis.category.loadButton') }}
         </el-button>
       </div>
       <el-table v-if="categories.length" :data="categories" stripe>
-        <el-table-column prop="category" label="品类" min-width="140" />
-        <el-table-column prop="total_amount" label="销售额">
+        <el-table-column
+          prop="category"
+          :label="$t('biSalesAnalysis.category.column')"
+          min-width="140"
+        />
+        <el-table-column prop="total_amount" :label="$t('biSalesAnalysis.monthly.totalAmount')">
           <template #default="{ row }">{{ formatCurrency(row.total_amount) }}</template>
         </el-table-column>
-        <el-table-column prop="percentage" label="占比 %" width="120" />
+        <el-table-column
+          prop="percentage"
+          :label="$t('biSalesAnalysis.category.percentage')"
+          width="120"
+        />
       </el-table>
     </el-card>
 
     <!-- 7. 钻取中心：月→日 / 客户→订单 / 产品→订单 -->
     <el-card class="chart-card">
-      <h3>数据钻取</h3>
+      <h3>{{ $t('biSalesAnalysis.drill.title') }}</h3>
       <div class="drill-toolbar">
-        <el-input v-model="monthDrill.year" placeholder="年（如 2026）" style="width: 120px" />
-        <el-input v-model="monthDrill.month" placeholder="月（1-12）" style="width: 120px" />
-        <el-button type="primary" plain @click="loadMonthToDay">钻取 月→日</el-button>
-        <el-input v-model="customerDrillId" placeholder="客户ID" style="width: 120px" />
-        <el-button type="primary" plain @click="loadCustomerToOrder">钻取 客户→订单</el-button>
-        <el-input v-model="productDrillId" placeholder="产品ID" style="width: 120px" />
-        <el-button type="primary" plain @click="loadProductToOrder">钻取 产品→订单</el-button>
+        <el-input
+          v-model="monthDrill.year"
+          :placeholder="$t('biSalesAnalysis.drill.yearPlaceholder')"
+          style="width: 120px"
+        />
+        <el-input
+          v-model="monthDrill.month"
+          :placeholder="$t('biSalesAnalysis.drill.monthPlaceholder')"
+          style="width: 120px"
+        />
+        <el-button type="primary" plain @click="loadMonthToDay">{{
+          $t('biSalesAnalysis.drill.monthToDayButton')
+        }}</el-button>
+        <el-input
+          v-model="customerDrillId"
+          :placeholder="$t('biSalesAnalysis.drill.customerIdPlaceholder')"
+          style="width: 120px"
+        />
+        <el-button type="primary" plain @click="loadCustomerToOrder">{{
+          $t('biSalesAnalysis.drill.customerToOrderButton')
+        }}</el-button>
+        <el-input
+          v-model="productDrillId"
+          :placeholder="$t('biSalesAnalysis.drill.productIdPlaceholder')"
+          style="width: 120px"
+        />
+        <el-button type="primary" plain @click="loadProductToOrder">{{
+          $t('biSalesAnalysis.drill.productToOrderButton')
+        }}</el-button>
       </div>
 
       <el-table v-if="monthToDayData.length" :data="monthToDayData" stripe class="drill-table">
-        <el-table-column prop="period" label="日期" width="130" />
-        <el-table-column prop="total_amount" label="销售额">
+        <el-table-column prop="period" :label="$t('biSalesAnalysis.drill.date')" width="130" />
+        <el-table-column prop="total_amount" :label="$t('biSalesAnalysis.monthly.totalAmount')">
           <template #default="{ row }">{{ formatCurrency(row.total_amount) }}</template>
         </el-table-column>
-        <el-table-column prop="order_count" label="订单数" width="110" />
-        <el-table-column prop="quantity" label="数量" width="110" />
+        <el-table-column
+          prop="order_count"
+          :label="$t('biSalesAnalysis.monthly.orderCount')"
+          width="110"
+        />
+        <el-table-column
+          prop="quantity"
+          :label="$t('biSalesAnalysis.monthly.quantity')"
+          width="110"
+        />
       </el-table>
 
       <el-table
@@ -597,29 +635,57 @@ watch(isPhone, () => nextTick(resizeCharts));
 
     <!-- 8. 多维分析：切片 / 切块 / 上卷 / 透视 -->
     <el-card class="chart-card">
-      <h3>多维分析</h3>
+      <h3>{{ $t('biSalesAnalysis.multi.title') }}</h3>
       <div class="drill-toolbar">
-        <el-input v-model="multiForm.dimension" placeholder="切片维度" style="width: 130px" />
+        <el-input
+          v-model="multiForm.dimension"
+          :placeholder="$t('biSalesAnalysis.multi.sliceDimensionPlaceholder')"
+          style="width: 130px"
+        />
         <el-input
           v-model="multiForm.filters"
-          placeholder='过滤条件 JSON，如 {"region":"华东"}'
+          :placeholder="$t('biSalesAnalysis.multi.filtersPlaceholder')"
           style="width: 260px"
         />
-        <el-button type="primary" plain @click="runSlice">切片</el-button>
-        <el-button type="primary" plain @click="runDice">切块</el-button>
-        <el-input v-model="rollupForm.from" placeholder="上卷起始维度" style="width: 130px" />
-        <el-input v-model="rollupForm.to" placeholder="目标维度" style="width: 130px" />
-        <el-button type="primary" plain @click="runRollup">上卷</el-button>
+        <el-button type="primary" plain @click="runSlice">{{
+          $t('biSalesAnalysis.multi.sliceButton')
+        }}</el-button>
+        <el-button type="primary" plain @click="runDice">{{
+          $t('biSalesAnalysis.multi.diceButton')
+        }}</el-button>
+        <el-input
+          v-model="rollupForm.from"
+          :placeholder="$t('biSalesAnalysis.multi.rollupFromPlaceholder')"
+          style="width: 130px"
+        />
+        <el-input
+          v-model="rollupForm.to"
+          :placeholder="$t('biSalesAnalysis.multi.rollupToPlaceholder')"
+          style="width: 130px"
+        />
+        <el-button type="primary" plain @click="runRollup">{{
+          $t('biSalesAnalysis.multi.rollupButton')
+        }}</el-button>
       </div>
       <div class="drill-toolbar">
-        <el-input v-model="pivotForm.row" placeholder="行维度" style="width: 130px" />
-        <el-input v-model="pivotForm.col" placeholder="列维度" style="width: 130px" />
+        <el-input
+          v-model="pivotForm.row"
+          :placeholder="$t('biSalesAnalysis.multi.pivotRowPlaceholder')"
+          style="width: 130px"
+        />
+        <el-input
+          v-model="pivotForm.col"
+          :placeholder="$t('biSalesAnalysis.multi.pivotColPlaceholder')"
+          style="width: 130px"
+        />
         <el-input
           v-model="pivotForm.measure"
-          placeholder="度量（如 total_amount）"
+          :placeholder="$t('biSalesAnalysis.multi.pivotMeasurePlaceholder')"
           style="width: 200px"
         />
-        <el-button type="primary" plain @click="runPivot">透视</el-button>
+        <el-button type="primary" plain @click="runPivot">{{
+          $t('biSalesAnalysis.multi.pivotButton')
+        }}</el-button>
       </div>
       <pre v-if="multiResult" class="multi-result">{{ multiResult }}</pre>
     </el-card>
