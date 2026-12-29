@@ -163,6 +163,7 @@
     </el-table>
 
     <el-pagination
+      v-if="!list.loading.value"
       v-model:current-page="list.queryParams.page"
       v-model:page-size="list.queryParams.page_size"
       :total="list.total.value"

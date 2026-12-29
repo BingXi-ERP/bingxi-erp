@@ -86,6 +86,7 @@
     </el-table>
 
     <el-pagination
+      v-if="!proc.loading.value"
       v-model:current-page="proc.queryParams.page"
       v-model:page-size="proc.queryParams.page_size"
       :total="proc.total.value"
