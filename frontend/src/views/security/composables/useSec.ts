@@ -7,6 +7,9 @@ import { getSecurityStats, getLockedAccountList, getSecurityAlertList } from '@/
 import type { LoginLog, LockedAccount, SecurityAlert } from '@/api/security';
 import { logAuxLoadFailure } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
+import { i18n } from '@/i18n';
+
+const t = i18n.global.t.bind(i18n.global);
 
 /**
  * 统计卡视图模型：由三个端点装配。锁定与告警两卡是各自端点返回数组的条数，
@@ -47,7 +50,7 @@ export const useSec = () => {
     // LoginLogQuery 仅 {user_id,username,status,page,page_size}：原 date_range 后端不读
     // （时间范围过滤属后端缺口，已登记串行清单），筛选控件与参数一并移除
     defaultParams: { username: '', status: '' },
-    onError: (err: unknown) => logAuxLoadFailure('获取登录日志失败:', err),
+    onError: (err: unknown) => logAuxLoadFailure(t('security.message.logLoginLogsFailed'), err),
   });
 
   // 锁定账户
@@ -71,7 +74,7 @@ export const useSec = () => {
         stats.todayFailures = res.data.failed_logins;
       }
     } catch (error) {
-      logAuxLoadFailure('获取统计数据失败:', error);
+      logAuxLoadFailure(t('security.message.logStatsFailed'), error);
     }
   };
 
@@ -83,7 +86,7 @@ export const useSec = () => {
       lockedAccounts.value = res.data || [];
       stats.lockedAccounts = lockedAccounts.value.length;
     } catch (error) {
-      logAuxLoadFailure('获取锁定账户失败:', error);
+      logAuxLoadFailure(t('security.message.logLockedAccountsFailed'), error);
     } finally {
       lockLoading.value = false;
     }
@@ -97,7 +100,7 @@ export const useSec = () => {
       securityAlerts.value = res.data || [];
       stats.securityAlerts = securityAlerts.value.length;
     } catch (error) {
-      logAuxLoadFailure('获取安全告警失败:', error);
+      logAuxLoadFailure(t('security.message.logAlertsFailed'), error);
     } finally {
       alertLoading.value = false;
     }

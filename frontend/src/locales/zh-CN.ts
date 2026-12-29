@@ -9277,6 +9277,10 @@ export default {
     message: {
       unlockFailed: '解锁失败',
       exportFailed: '导出失败',
+      logStatsFailed: '获取统计数据失败',
+      logLoginLogsFailed: '获取登录日志失败',
+      logLockedAccountsFailed: '获取锁定账户失败',
+      logAlertsFailed: '获取安全告警失败',
     },
     twoFactor: {
       step1: {

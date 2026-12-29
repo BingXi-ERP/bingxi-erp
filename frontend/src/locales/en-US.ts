@@ -9340,6 +9340,10 @@ export default {
     message: {
       unlockFailed: 'Unlock failed',
       exportFailed: 'Export failed',
+      logStatsFailed: 'Failed to load security statistics',
+      logLoginLogsFailed: 'Failed to load login logs',
+      logLockedAccountsFailed: 'Failed to load locked accounts',
+      logAlertsFailed: 'Failed to load security alerts',
     },
     twoFactor: {
       step1: {
