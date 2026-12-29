@@ -1331,6 +1331,7 @@ export default {
       colBatchNo: 'Batch No.',
       colColorCode: 'Color Code',
       colDyeLot: 'Dye Lot',
+      colPieceNo: 'Piece No.',
       colGrade: 'Grade',
       colAvailable: 'Available Qty',
       colShipped: 'Shipped Qty',
@@ -1350,6 +1351,7 @@ export default {
         'Editing only supports on-hand quantity correction and bin location changes; product/warehouse/batch/color/grade are ownership dimensions this update endpoint does not accept — use stock adjustment or in/out-of-stock flows to change them',
       createLocationHint: 'Enter bin location at stock-in or adjust it later via edit',
       productPlaceholder: 'Search by product code or name',
+      pieceNoPlaceholder: 'Enter piece no. for dyed fabric (required for outbound)',
     },
     statCards: {
       alert: 'Stock Alerts',

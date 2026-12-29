@@ -1322,6 +1322,7 @@ export default {
       colBatchNo: '批次号',
       colColorCode: '颜色编码',
       colDyeLot: '缸号',
+      colPieceNo: '匹号',
       colGrade: '等级',
       colAvailable: '可用量',
       colShipped: '已发量',
@@ -1341,6 +1342,7 @@ export default {
         '编辑仅支持在库量纠偏与库位调整；产品/仓库/批次/色号/等级为归属维度，更新接口不接收这些字段，变更请走库存调整或出入库流程',
       createLocationHint: '仓位可随入库一并填写，保存后也可在编辑库存中调整',
       productPlaceholder: '按产品编码或名称搜索',
+      pieceNoPlaceholder: '染色布请录入匹号（发货四维基础数据）',
     },
     statCards: {
       alert: '库存预警',
