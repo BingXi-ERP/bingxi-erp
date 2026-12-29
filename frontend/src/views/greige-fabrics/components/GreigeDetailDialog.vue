@@ -253,7 +253,7 @@ const loadRelatedNames = async (data: GreigeFabric): Promise<void> => {
           supplierName.value = res.data?.supplier_name ?? null;
         })
         .catch(error => {
-          logAuxLoadFailure('[greige.detail] 供应商名称回查失败', error);
+          logAuxLoadFailure(t('greigeFabrics.detail.supplierNameLookupFailed'), error);
         })
     );
   }
@@ -264,7 +264,7 @@ const loadRelatedNames = async (data: GreigeFabric): Promise<void> => {
           warehouseName.value = res.data?.warehouse_name ?? null;
         })
         .catch(error => {
-          logAuxLoadFailure('[greige.detail] 仓库名称回查失败', error);
+          logAuxLoadFailure(t('greigeFabrics.detail.warehouseNameLookupFailed'), error);
         })
     );
   }
@@ -275,7 +275,7 @@ const loadRelatedNames = async (data: GreigeFabric): Promise<void> => {
           productName.value = res.data?.product_name ?? null;
         })
         .catch(error => {
-          logAuxLoadFailure('[greige.detail] 产品名称回查失败', error);
+          logAuxLoadFailure(t('greigeFabrics.detail.productNameLookupFailed'), error);
         })
     );
   }
@@ -286,7 +286,7 @@ const loadRelatedNames = async (data: GreigeFabric): Promise<void> => {
           purchaseReceiptNo.value = res.data?.receipt_no ?? null;
         })
         .catch(error => {
-          logAuxLoadFailure('[greige.detail] 采购入库单号回查失败', error);
+          logAuxLoadFailure(t('greigeFabrics.detail.purchaseReceiptNoLookupFailed'), error);
         })
     );
   }
@@ -298,7 +298,7 @@ const loadRelatedNames = async (data: GreigeFabric): Promise<void> => {
           purchaseOrderNo.value = res.data?.order_no ?? null;
         })
         .catch(error => {
-          logAuxLoadFailure('[greige.detail] 采购订单号回查失败', error);
+          logAuxLoadFailure(t('greigeFabrics.detail.purchaseOrderNoLookupFailed'), error);
         })
     );
   }
@@ -319,7 +319,7 @@ const loadDetail = async (id: number): Promise<void> => {
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(err.message || t('greigeFabrics.detail.messageLoadFailed'));
     }
-    logAuxLoadFailure('[greige.detail] 坯布详情取数失败', error);
+    logAuxLoadFailure(t('greigeFabrics.detail.fetchFailed'), error);
   } finally {
     loading.value = false;
   }

@@ -81,7 +81,7 @@ export function useGreigePicker(
     } catch (error: unknown) {
       if (seq !== searchSeq) return;
       candidates.value = [];
-      logAuxLoadFailure('[greige] 坯布实体候选远程搜索失败', error);
+      logAuxLoadFailure(i18n.global.t('greigeFabrics.picker.searchFailed'), error);
       if (!isGlobalErrorShown(error)) {
         msg.error('loadFailed');
       }
@@ -103,7 +103,7 @@ export function useGreigePicker(
     }
     const found = options.value.find(item => item.id === id);
     if (found === undefined) {
-      logger.warn('[greige] 选中项不在当前候选并集中，名称回显无法钉住', { id });
+      logger.warn(i18n.global.t('greigeFabrics.picker.selectionNotInOptions'), { id });
       return;
     }
     pinned.value = [found];
@@ -131,7 +131,7 @@ export function useGreigePicker(
       // 名称取到即用真实名称；后端按主键查无此行时同样落兜底项，不假装成功
       pinned.value = [found ?? { id, label: idFallbackLabel(id) }];
     } catch (error: unknown) {
-      logAuxLoadFailure('[greige] 坯布关联实体名称回显失败', error);
+      logAuxLoadFailure(i18n.global.t('greigeFabrics.picker.labelLookupFailed'), error);
       pinned.value = [{ id, label: idFallbackLabel(id) }];
     }
   };

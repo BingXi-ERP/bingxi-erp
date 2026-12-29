@@ -14103,6 +14103,10 @@ export default {
     picker: {
       noData: 'No matching option',
       idFallback: 'ID #{id} (name lookup failed)',
+      searchFailed: '[Greige] Failed to remotely search greige entity candidates',
+      selectionNotInOptions:
+        '[Greige] Selected item is not in the current candidate set, label echo cannot be pinned',
+      labelLookupFailed: '[Greige] Failed to look up related entity names for greige',
     },
     rules: {
       required: 'Please fill in {field}',
@@ -14138,6 +14142,12 @@ export default {
       sectionTrace: 'Dye Traceability',
       sectionPolicy: 'Inventory Policy Thresholds',
       sectionRemarks: 'Remarks',
+      supplierNameLookupFailed: '[Greige Detail] Failed to look up supplier name',
+      warehouseNameLookupFailed: '[Greige Detail] Failed to look up warehouse name',
+      productNameLookupFailed: '[Greige Detail] Failed to look up product name',
+      purchaseReceiptNoLookupFailed: '[Greige Detail] Failed to look up purchase receipt no.',
+      purchaseOrderNoLookupFailed: '[Greige Detail] Failed to look up purchase order no.',
+      fetchFailed: '[Greige Detail] Failed to fetch greige fabric detail',
     },
   },
   productionRecipes: {
@@ -15446,6 +15456,15 @@ export default {
       settleSuccess: 'Order settled',
       closeSuccess: 'Order closed',
       cancelSuccess: 'Order cancelled',
+      unknownQualityStatus:
+        '[Outsourcing] Unknown return receipt quality status "{raw}", not in allowed values {allowed}',
+      supplierOptionsLoadFailed: 'Failed to load outsourcing supplier options',
+      ordersLoadFailed: 'Failed to load outsourcing order list',
+      deleteConfirmDialogError: '[Outsourcing] Delete confirmation dialog error',
+      piecesLoadFailed: '[Outsourcing] Failed to load available production pieces',
+      receiptsLoadFailed: 'Failed to load outsourcing return receipt list',
+      receiptConfirmDialogError: '[Outsourcing] Return receipt confirmation dialog error',
+      operationConfirmDialogError: '[Outsourcing] Operation confirmation dialog error',
     },
   },
   occupationalHealth: {

@@ -13999,6 +13999,9 @@ export default {
     picker: {
       noData: '没有匹配的候选',
       idFallback: '编号 #{id}（名称回查失败）',
+      searchFailed: '[坯布] 坯布实体候选远程搜索失败',
+      selectionNotInOptions: '[坯布] 选中项不在当前候选并集中，名称回显无法钉住',
+      labelLookupFailed: '[坯布] 坯布关联实体名称回显失败',
     },
     rules: {
       required: '请填写{field}',
@@ -14034,6 +14037,12 @@ export default {
       sectionTrace: '染色追溯',
       sectionPolicy: '库存策略阈值',
       sectionRemarks: '备注',
+      supplierNameLookupFailed: '[坯布详情] 供应商名称回查失败',
+      warehouseNameLookupFailed: '[坯布详情] 仓库名称回查失败',
+      productNameLookupFailed: '[坯布详情] 产品名称回查失败',
+      purchaseReceiptNoLookupFailed: '[坯布详情] 采购入库单号回查失败',
+      purchaseOrderNoLookupFailed: '[坯布详情] 采购订单号回查失败',
+      fetchFailed: '[坯布详情] 坯布详情取数失败',
     },
   },
   productionRecipes: {
@@ -15320,6 +15329,14 @@ export default {
       settleSuccess: '结算成功',
       closeSuccess: '关闭成功',
       cancelSuccess: '取消成功',
+      unknownQualityStatus: '[委外] 未知收回质检结论「{raw}」，不在取值域 {allowed} 内',
+      supplierOptionsLoadFailed: '委外供应商候选加载失败',
+      ordersLoadFailed: '委外订单列表加载失败',
+      deleteConfirmDialogError: '[委外] 删除确认对话框异常',
+      piecesLoadFailed: '[委外] 加载可用生产匹失败',
+      receiptsLoadFailed: '委外收货列表加载失败',
+      receiptConfirmDialogError: '[委外] 收回确认对话框异常',
+      operationConfirmDialogError: '[委外] 操作确认对话框异常',
     },
   },
   occupationalHealth: {
