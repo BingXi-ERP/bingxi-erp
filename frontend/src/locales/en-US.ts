@@ -11504,6 +11504,14 @@ export default {
         signed: 'Signed',
       },
     },
+    message: {
+      detailLoadFailedLog: 'Failed to load detail',
+      submitFailedLog: 'Submission failed',
+      statusUpdateFailedLog: 'Status update failed',
+      signFailedLog: 'Sign-off failed',
+      deleteFailedLog: 'Deletion failed',
+      noNextStatusLog: '[useLgsProc] Status "{status}" has no available next status',
+    },
   },
   apiGateway: {
     index: {

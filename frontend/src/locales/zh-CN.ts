@@ -11420,6 +11420,14 @@ export default {
         signed: '已签收',
       },
     },
+    message: {
+      detailLoadFailedLog: '获取详情失败',
+      submitFailedLog: '提交失败',
+      statusUpdateFailedLog: '状态更新失败',
+      signFailedLog: '签收失败',
+      deleteFailedLog: '删除失败',
+      noNextStatusLog: '[useLgsProc] 状态「{status}」没有可选的推进目标',
+    },
   },
   apiGateway: {
     index: {
