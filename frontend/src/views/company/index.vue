@@ -43,6 +43,36 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('system.company.label.taxRegistrationNumber')">
+              <el-input v-model="companyForm.tax_registration_number" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('system.company.label.taxpayerType')">
+              <el-input v-model="companyForm.taxpayer_type" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('system.company.label.registeredCapital')">
+              <el-input v-model="companyForm.registered_capital" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('system.company.label.establishmentDate')">
+              <el-date-picker
+                v-model="companyForm.establishment_date"
+                type="date"
+                value-format="YYYY-MM-DD"
+                style="width: 100%"
+                clearable
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-divider content-position="left">{{ t('system.company.divider.contact') }}</el-divider>
         <el-row :gutter="20">
           <el-col :span="12">
@@ -51,8 +81,20 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item :label="t('system.company.label.fax')">
+              <el-input v-model="companyForm.fax" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
             <el-form-item :label="t('system.company.label.email')">
               <el-input v-model="companyForm.email" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('system.company.label.website')">
+              <el-input v-model="companyForm.website" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -89,6 +131,14 @@
               t('system.company.button.removeLogo')
             }}</el-button>
           </div>
+        </el-form-item>
+        <el-form-item :label="t('system.company.label.description')">
+          <el-input
+            v-model="companyForm.description"
+            type="textarea"
+            :rows="3"
+            :placeholder="t('system.company.label.description')"
+          />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="companySubmitLoading" @click="saveCompanyInfo">{{
