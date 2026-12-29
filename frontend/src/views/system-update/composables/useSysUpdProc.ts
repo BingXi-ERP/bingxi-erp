@@ -11,6 +11,7 @@ import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
+import { i18n } from '@/i18n';
 import { cancelUpdateTask, rollbackUpdate, type UpdateTask } from '@/api/system-update';
 
 /** 刷新回调 */
@@ -25,7 +26,11 @@ export function useSysUpdProc(refresh: RefreshCallbacks) {
   /** 取消任务 */
   const handleCancelTask = async (row: UpdateTask) => {
     try {
-      await ElMessageBox.confirm('确定要取消此任务吗？', '确认取消', { type: 'warning' });
+      await ElMessageBox.confirm(
+        i18n.global.t('systemUpdate.taskTab.cancelTaskConfirm'),
+        i18n.global.t('systemUpdate.taskTab.cancelTaskTitle'),
+        { type: 'warning' }
+      );
       await cancelUpdateTask(row.id);
       msg.success('taskCancelled');
       await refresh.fetchTasks();
@@ -44,9 +49,13 @@ export function useSysUpdProc(refresh: RefreshCallbacks) {
   /** 回滚 */
   const handleRollback = async (row: UpdateTask) => {
     try {
-      await ElMessageBox.confirm(`确定要回滚到版本 ${row.from_version} 吗？`, '确认回滚', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('systemUpdate.taskTab.rollbackConfirm', { version: row.from_version }),
+        i18n.global.t('systemUpdate.taskTab.rollbackTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await rollbackUpdate(row.from_version);
       msg.success('rollbackTaskCreated');
       await refresh.fetchTasks();
