@@ -156,6 +156,7 @@
 
     <div class="pagination-container">
       <el-pagination
+        v-if="!loading"
         :current-page="page"
         :page-size="pageSize"
         :page-sizes="[10, 20, 50]"

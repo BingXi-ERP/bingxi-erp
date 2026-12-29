@@ -91,6 +91,7 @@
         </el-table-column>
       </el-table>
       <el-pagination
+        v-if="!listLoading"
         v-model:current-page="page"
         v-model:page-size="pageSize"
         :total="total"
