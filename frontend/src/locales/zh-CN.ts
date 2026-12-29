@@ -14832,6 +14832,9 @@ export default {
       unit: '如 米 / 公斤',
       remarks: '可选备注',
     },
+    message: {
+      loadSuppliersFailed: '加载供应商列表失败',
+    },
     color: {
       title: '色号维护',
       create: '新增色号',

@@ -14925,6 +14925,9 @@ export default {
       unit: 'e.g. meter / kg',
       remarks: 'Optional remarks',
     },
+    message: {
+      loadSuppliersFailed: 'Failed to load supplier list',
+    },
     color: {
       title: 'Color Maintenance',
       create: 'New Color',

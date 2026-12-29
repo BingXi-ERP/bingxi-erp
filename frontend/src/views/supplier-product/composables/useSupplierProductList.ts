@@ -4,6 +4,7 @@
  */
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref, onMounted } from 'vue';
+import { i18n } from '@/i18n';
 import { msg } from '@/utils/message';
 import { logAuxLoadFailure } from '@/utils/logger';
 import {
@@ -53,7 +54,7 @@ export function useSupplierProductList() {
       const res = await getSupplierList({ page_size: 200 });
       suppliers.value = res.data.items;
     } catch (error: unknown) {
-      logAuxLoadFailure('加载供应商列表失败', error);
+      logAuxLoadFailure(i18n.global.t('supplierProduct.message.loadSuppliersFailed'), error);
     }
   };
 
