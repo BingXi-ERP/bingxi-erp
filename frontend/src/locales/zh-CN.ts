@@ -10356,6 +10356,10 @@ export default {
         fetchPermissionFailed: '获取权限失败',
         unknownResourceType: '资源词表缺少该条目的文案，已按原码显示：',
         unknownActionType: '动作词表缺少该条目的文案，已按原码显示：',
+        grantsNotLoadedLog: '[角色授权] 授予现状未读取成功，拒绝整批替换，role_id={roleId}',
+        dutyPrecheckBlockedLog: '[角色授权] 终集合职责预检拦截，role_id={roleId}: {conflicts}',
+        readBackMismatchLog: '[角色授权] 读回与提交不一致，role_id={roleId}',
+        replaceGrantsFailedLog: '[角色授权] 整批替换授予失败，role_id={roleId}',
       },
     },
     webhook: {

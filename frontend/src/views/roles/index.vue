@@ -594,7 +594,7 @@ const backendMessageOf = (error: unknown): string => {
 
 const submitPermissions = async () => {
   if (!grantsLoaded.value) {
-    logger.warn(`[角色授权] 授予现状未读取成功，拒绝整批替换，role_id=${currentRoleId.value}`);
+    logger.warn(t('system.role.message.grantsNotLoadedLog', { roleId: currentRoleId.value }));
     ElMessage.error(t('system.role.message.permissionNotLoaded'));
     return;
   }
@@ -605,7 +605,10 @@ const submitPermissions = async () => {
       t('system.role.message.permissionDutyConflict', { resources: conflicts.join(', ') })
     );
     logger.warn(
-      `[角色授权] 终集合职责预检拦截，role_id=${currentRoleId.value}: ${conflicts.join(',')}`
+      t('system.role.message.dutyPrecheckBlockedLog', {
+        roleId: currentRoleId.value,
+        conflicts: conflicts.join(','),
+      })
     );
     return;
   }
@@ -619,7 +622,7 @@ const submitPermissions = async () => {
     const diff = diffDesiredAgainstReadBack(desired, readBack.data);
     if (diff.missing.length > 0 || diff.extra.length > 0 || diff.mismatched.length > 0) {
       logger.error(
-        `[角色授权] 读回与提交不一致，role_id=${currentRoleId.value}`,
+        t('system.role.message.readBackMismatchLog', { roleId: currentRoleId.value }),
         `missing=${diff.missing.join('|')}`,
         `extra=${diff.extra.join('|')}`,
         `mismatched=${diff.mismatched.join('|')}`
@@ -630,7 +633,10 @@ const submitPermissions = async () => {
     ElMessage.success(t('system.role.message.permissionSuccess'));
     permissionDialogVisible.value = false;
   } catch (e: unknown) {
-    logger.error(`[角色授权] 整批替换授予失败，role_id=${currentRoleId.value}`, e);
+    logger.error(
+      t('system.role.message.replaceGrantsFailedLog', { roleId: currentRoleId.value }),
+      e
+    );
     const detail = backendMessageOf(e);
     if (!isGlobalErrorShown(e)) {
       ElMessage.error(

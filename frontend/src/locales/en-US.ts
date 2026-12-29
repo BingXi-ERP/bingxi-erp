@@ -10440,6 +10440,13 @@ export default {
         fetchPermissionFailed: 'Failed to load permissions',
         unknownResourceType: 'No label for this resource token, showing the raw code:',
         unknownActionType: 'No label for this action token, showing the raw code:',
+        grantsNotLoadedLog:
+          '[role-grants] Grant state not loaded, refusing batch replace, role_id={roleId}',
+        dutyPrecheckBlockedLog:
+          '[role-grants] Duty pre-check blocked the final set, role_id={roleId}: {conflicts}',
+        readBackMismatchLog:
+          '[role-grants] Read-back differs from submitted grants, role_id={roleId}',
+        replaceGrantsFailedLog: '[role-grants] Batch replace of grants failed, role_id={roleId}',
       },
     },
     webhook: {
