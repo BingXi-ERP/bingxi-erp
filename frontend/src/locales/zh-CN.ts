@@ -1267,6 +1267,9 @@ export default {
 
       fetchProductFailed: '获取产品列表失败',
     },
+    log: {
+      unknownStockStatus: '未知库存台账状态，后端主数据值清单需同步：{status}',
+    },
 
     alertTab: {
       colProductCode: '产品编码',

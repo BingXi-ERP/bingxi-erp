@@ -3,6 +3,7 @@
  * 任务编号: P14 批 2 I-3 （拆分原 inventory/index.vue）
  * 提供数字千分位等纯函数
  */
+import { i18n } from '@/i18n';
 import type { Warehouse } from '@/api/warehouse';
 import { INVENTORY_STOCK_STATUS_LABEL_KEY } from '@/constants/inventory-stock-status';
 import { logger } from '@/utils/logger';
@@ -23,7 +24,7 @@ export const getWarehouseLabel = (wh: Pick<Warehouse, 'warehouse_name'>) => wh.w
 export const getStockStatusLabel = (status: string, translate: (key: string) => string): string => {
   const key = INVENTORY_STOCK_STATUS_LABEL_KEY[status];
   if (!key) {
-    logger.warn(`未知库存台账状态，后端主数据值清单需同步：${status}`);
+    logger.warn(i18n.global.t('inventory.log.unknownStockStatus', { status }));
     return status;
   }
   return translate(key);

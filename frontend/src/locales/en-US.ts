@@ -1275,6 +1275,10 @@ export default {
 
       fetchProductFailed: 'Failed to load product list',
     },
+    log: {
+      unknownStockStatus:
+        'Unknown stock ledger status; the backend master data value list needs syncing: {status}',
+    },
 
     alertTab: {
       colProductCode: 'Product Code',
