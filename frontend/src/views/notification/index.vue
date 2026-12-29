@@ -55,6 +55,9 @@
               <el-tag v-else-if="item.notification_type === 'EMAIL'" type="success">{{
                 t('notification.index.typeEmail')
               }}</el-tag>
+              <el-tag v-else-if="item.notification_type === 'SMS'" type="warning">{{
+                t('notification.index.typeSms')
+              }}</el-tag>
               <el-tag v-else type="warning">{{ item.notification_type }}</el-tag>
             </div>
             <div class="item-time">{{ formatDateTime(item.created_at) }}</div>
@@ -124,6 +127,9 @@
             >
             <el-tag v-else-if="currentNotification.notification_type === 'EMAIL'" type="success">{{
               t('notification.index.typeEmail')
+            }}</el-tag>
+            <el-tag v-else-if="currentNotification.notification_type === 'SMS'" type="warning">{{
+              t('notification.index.typeSms')
             }}</el-tag>
             <el-tag v-else type="warning">{{ currentNotification.notification_type }}</el-tag>
           </div>
