@@ -12157,6 +12157,44 @@ export default {
       planIdPlaceholder: 'Please select a budget plan',
     },
   },
+  invoiceDetails: {
+    status: {
+      pending: 'Pending Approval',
+      approved: 'Approved',
+      verified: 'Verified',
+      rejected: 'Rejected',
+    },
+    actions: {
+      approve: 'Approve',
+      reject: 'Reject',
+      verify: 'Verify',
+    },
+    form: {
+      invoiceNoRequired: 'Invoice number is required',
+      amount: 'Invoice Amount',
+      amountEmpty: 'Invoice amount is required',
+      taxAmount: 'Tax Amount',
+      taxAmountEmpty: 'Tax amount is required',
+      totalAmount: 'Total Amount',
+      totalAmountEmpty: 'Total amount is required',
+    },
+    confirm: {
+      approveTitle: 'Approval Confirmation',
+      rejectTitle: 'Rejection Confirmation',
+      verifyTitle: 'Verification Confirmation',
+      approvePrompt: 'Approve invoice {invoiceNo}?',
+      rejectPrompt: 'Reject invoice {invoiceNo}? You may enter a rejection reason.',
+      verifyPrompt: 'Verify invoice {invoiceNo}?',
+      confirmApprove: 'Approve',
+      confirmReject: 'Confirm Reject',
+      confirmVerify: 'Confirm Verify',
+      rejectReasonPlaceholder: 'Rejection reason (optional)',
+    },
+    message: {
+      actionSuccess: 'Operation succeeded: {action}',
+      actionFailed: 'Operation failed: {action}',
+    },
+  },
   salesPrice: {
     statusLabels: {
       pending: 'Pending',

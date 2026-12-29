@@ -12068,6 +12068,44 @@ export default {
       planIdPlaceholder: '请选择所属预算方案',
     },
   },
+  invoiceDetails: {
+    status: {
+      pending: '待审批',
+      approved: '已审批',
+      verified: '已核销',
+      rejected: '已驳回',
+    },
+    actions: {
+      approve: '审批',
+      reject: '驳回',
+      verify: '核销',
+    },
+    form: {
+      invoiceNoRequired: '请输入发票号',
+      amount: '发票金额',
+      amountEmpty: '请输入发票金额',
+      taxAmount: '税额',
+      taxAmountEmpty: '请输入税额',
+      totalAmount: '价税合计',
+      totalAmountEmpty: '请输入价税合计',
+    },
+    confirm: {
+      approveTitle: '审批确认',
+      rejectTitle: '驳回确认',
+      verifyTitle: '核销确认',
+      approvePrompt: '确认审批通过发票 {invoiceNo} 吗？',
+      rejectPrompt: '确认驳回发票 {invoiceNo} 吗？可填写驳回原因。',
+      verifyPrompt: '确认核销发票 {invoiceNo} 吗？',
+      confirmApprove: '通过',
+      confirmReject: '确认驳回',
+      confirmVerify: '确认核销',
+      rejectReasonPlaceholder: '驳回原因（选填）',
+    },
+    message: {
+      actionSuccess: '操作成功：{action}',
+      actionFailed: '操作失败：{action}',
+    },
+  },
   salesPrice: {
     statusLabels: {
       pending: '待审批',

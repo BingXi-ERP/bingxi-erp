@@ -43,7 +43,7 @@
               :type="action.danger ? 'danger' : 'primary'"
               @click="runAction(action, row)"
             >
-              {{ action.label }}
+              {{ t(`invoiceDetails.actions.${action.label}`) }}
             </el-button>
           </template>
         </el-table-column>
@@ -148,6 +148,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
 import { numberInputRules } from '@/utils/number-input';
 import { generateUniqueDocNo } from '@/utils/document-no';
+import { useI18n } from 'vue-i18n';
 import {
   getFinanceInvoiceList,
   getFinanceInvoice,
@@ -158,14 +159,15 @@ import {
   type FinanceInvoice,
   type FinanceInvoiceStatus,
 } from '@/api/invoice-detail';
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 const statusTextMap: Record<FinanceInvoiceStatus, string> = {
-  pending: '待审批',
-  approved: '已审批',
-  verified: '已核销',
-  rejected: '已驳回',
+  pending: t('invoiceDetails.status.pending'),
+  approved: t('invoiceDetails.status.approved'),
+  verified: t('invoiceDetails.status.verified'),
+  rejected: t('invoiceDetails.status.rejected'),
 };
 
 const statusTagMap: Record<
@@ -187,10 +189,10 @@ interface StatusAction {
 /** 状态链：pending 审批/驳回 → approved 核销 → verified */
 const nextActionMap: Record<FinanceInvoiceStatus, StatusAction[]> = {
   pending: [
-    { key: 'approve', label: '审批' },
-    { key: 'reject', label: '驳回', danger: true },
+    { key: 'approve', label: 'approve' },
+    { key: 'reject', label: 'reject', danger: true },
   ],
-  approved: [{ key: 'verify', label: '核销' }],
+  approved: [{ key: 'verify', label: 'verify' }],
   verified: [],
   rejected: [],
 };
@@ -216,27 +218,29 @@ const formData = reactive<{
 });
 
 const formRules: FormRules = {
-  invoice_no: [{ required: true, message: '请输入发票号', trigger: 'blur' }],
+  invoice_no: [
+    { required: true, message: t('invoiceDetails.form.invoiceNoRequired'), trigger: 'blur' },
+  ],
   amount: numberInputRules({
-    label: '发票金额',
+    label: t('invoiceDetails.form.amount'),
     required: true,
     min: 0,
     precision: 2,
-    messages: { empty: '请输入发票金额' },
+    messages: { empty: t('invoiceDetails.form.amountEmpty') },
   }),
   tax_amount: numberInputRules({
-    label: '税额',
+    label: t('invoiceDetails.form.taxAmount'),
     required: true,
     min: 0,
     precision: 2,
-    messages: { empty: '请输入税额' },
+    messages: { empty: t('invoiceDetails.form.taxAmountEmpty') },
   }),
   total_amount: numberInputRules({
-    label: '价税合计',
+    label: t('invoiceDetails.form.totalAmount'),
     required: true,
     min: 0,
     precision: 2,
-    messages: { empty: '请输入价税合计' },
+    messages: { empty: t('invoiceDetails.form.totalAmountEmpty') },
   }),
 };
 
@@ -271,37 +275,53 @@ const getNextActions = (row: FinanceInvoice): StatusAction[] =>
 const runAction = async (action: StatusAction, row: FinanceInvoice) => {
   try {
     if (action.key === 'approve') {
-      await ElMessageBox.confirm(`确认审批通过发票 ${row.invoice_no} 吗？`, '审批确认', {
-        confirmButtonText: '通过',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        t('invoiceDetails.confirm.approvePrompt', { invoiceNo: row.invoice_no }),
+        t('invoiceDetails.confirm.approveTitle'),
+        {
+          confirmButtonText: t('invoiceDetails.confirm.confirmApprove'),
+          cancelButtonText: t('common.cancel'),
+          type: 'warning',
+        }
+      );
       await approveFinanceInvoice(row.id);
     } else if (action.key === 'reject') {
       const { value } = await ElMessageBox.prompt(
-        `确认驳回发票 ${row.invoice_no} 吗？可填写驳回原因。`,
-        '驳回确认',
+        t('invoiceDetails.confirm.rejectPrompt', { invoiceNo: row.invoice_no }),
+        t('invoiceDetails.confirm.rejectTitle'),
         {
-          confirmButtonText: '确认驳回',
-          cancelButtonText: '取消',
-          inputPlaceholder: '驳回原因（选填）',
+          confirmButtonText: t('invoiceDetails.confirm.confirmReject'),
+          cancelButtonText: t('common.cancel'),
+          inputPlaceholder: t('invoiceDetails.confirm.rejectReasonPlaceholder'),
         }
       );
       await updateFinanceInvoice(row.id, { status: 'rejected', notes: value || undefined });
     } else {
-      await ElMessageBox.confirm(`确认核销发票 ${row.invoice_no} 吗？`, '核销确认', {
-        confirmButtonText: '确认核销',
-        cancelButtonText: '取消',
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        t('invoiceDetails.confirm.verifyPrompt', { invoiceNo: row.invoice_no }),
+        t('invoiceDetails.confirm.verifyTitle'),
+        {
+          confirmButtonText: t('invoiceDetails.confirm.confirmVerify'),
+          cancelButtonText: t('common.cancel'),
+          type: 'warning',
+        }
+      );
       await verifyFinanceInvoice(row.id);
     }
-    ElMessage.success(`操作成功：${action.label}`);
+    ElMessage.success(
+      t('invoiceDetails.message.actionSuccess', {
+        action: t(`invoiceDetails.actions.${action.label}`),
+      })
+    );
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
     if (!isGlobalErrorShown(error)) {
-      ElMessage.error(`操作失败：${action.label}`);
+      ElMessage.error(
+        t('invoiceDetails.message.actionFailed', {
+          action: t(`invoiceDetails.actions.${action.label}`),
+        })
+      );
     }
   }
 };
