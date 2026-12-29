@@ -34,6 +34,7 @@
 
     <div class="pagination-wrapper">
       <el-pagination
+        v-if="!sr.loading.value"
         v-model:current-page="sr.queryParams.page"
         v-model:page-size="sr.queryParams.page_size"
         :page-sizes="[10, 20, 50, 100]"

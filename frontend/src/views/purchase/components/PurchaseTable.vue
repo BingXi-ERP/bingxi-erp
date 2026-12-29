@@ -241,6 +241,7 @@
 
     <div class="pagination-wrapper">
       <el-pagination
+        v-if="!loading"
         v-model:current-page="localQueryParams.page"
         v-model:page-size="localQueryParams.page_size"
         :page-sizes="[10, 20, 50, 100]"
