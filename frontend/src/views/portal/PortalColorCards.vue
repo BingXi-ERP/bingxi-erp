@@ -82,6 +82,7 @@
       </el-table>
 
       <el-pagination
+        v-if="!loading"
         class="portal-pagination"
         layout="total, sizes, prev, pager, next"
         :total="total"
