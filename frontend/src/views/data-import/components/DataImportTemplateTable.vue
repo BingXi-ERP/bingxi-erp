@@ -167,6 +167,7 @@
 
     <div class="pagination-container">
       <el-pagination
+        v-if="!loading"
         class="mobile-pagination"
         :current-page="page"
         :page-size="pageSize"

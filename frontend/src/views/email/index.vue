@@ -88,6 +88,7 @@
         </el-table>
 
         <el-pagination
+          v-if="!templatesLoading"
           v-model:current-page="templatePage"
           v-model:page-size="templatePageSize"
           :total="templateTotal"
@@ -172,6 +173,7 @@
         </el-table>
 
         <el-pagination
+          v-if="!recordsLoading"
           v-model:current-page="recordPage"
           v-model:page-size="recordPageSize"
           :total="recordTotal"
