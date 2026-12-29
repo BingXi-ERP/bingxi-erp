@@ -8659,6 +8659,11 @@ export default {
         deleteFailed: 'Delete failed',
       },
     },
+    log: {
+      aggregationFailed: '[supplier-evaluation] Failed to aggregate supplier scores',
+      compareNotInCandidates:
+        '[supplier-evaluation] Compared selection not in master data candidates, row name left blank',
+    },
   },
   quotations: {
     approvalProgress: {
@@ -11907,6 +11912,14 @@ export default {
       thSignedDate: 'Signed Date',
       thStatus: 'Status',
     },
+    createTitle: 'New Sales Contract',
+    editTitle: 'Edit Sales Contract',
+    log: {
+      approvePassFailed: 'Sales contract approval failed:',
+      approveRejectFailed: 'Sales contract rejection failed:',
+      customersFailed: 'Failed to load customer list:',
+      detailFailed: 'Failed to load sales contract detail:',
+    },
   },
   budgets: {
     form: {
@@ -12033,6 +12046,22 @@ export default {
       labelEffectiveDate: 'Effective Date',
       labelExpiryDate: 'Expiry Date',
       labelStatus: 'Status',
+    },
+    validation: {
+      productRequired: 'Please select a product',
+      priceRequired: 'Please enter the sales price',
+      currencyRequired: 'Please select a currency',
+      unitRequired: 'Please select a unit',
+      effectiveDateRequired: 'Please select an effective date',
+      priceTypeRequired: 'Please select a price type',
+    },
+    createTitle: 'New Sales Price',
+    editTitle: 'Edit Sales Price',
+    log: {
+      approvePassFailed: 'Sales price approval failed:',
+      approveRejectFailed: 'Sales price rejection failed:',
+      customersFailed: 'Failed to load customer list:',
+      productsFailed: 'Failed to load product list:',
     },
   },
   salesReturns: {
@@ -14715,6 +14744,10 @@ export default {
         isEnabled: 'Enabled',
         status: 'Check',
       },
+    },
+    log: {
+      productsFailed: 'Failed to load product list',
+      suppliersFailed: 'Failed to load supplier list',
     },
   },
   supplierProduct: {
