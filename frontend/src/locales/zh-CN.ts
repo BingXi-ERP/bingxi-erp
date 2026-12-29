@@ -9304,6 +9304,15 @@ export default {
     message: {
       unlockFailed: '解锁失败',
       exportFailed: '导出失败',
+      logStatsFailed: '获取统计数据失败',
+      logLoginLogsFailed: '获取登录日志失败',
+      logLockedAccountsFailed: '获取锁定账户失败',
+      logAlertsFailed: '获取安全告警失败',
+      logTfaSetupFailed: '启动 2FA 设置失败',
+      logRecoveryCodesFailed: '获取恢复码失败',
+      logRefreshUserFailed: '刷新用户信息失败',
+      logTotpVerifyFailed: '验证 TOTP 失败',
+      logFetchUserFailed: '获取用户信息失败',
     },
     twoFactor: {
       step1: {
@@ -9635,6 +9644,15 @@ export default {
       rollbackTitle: '回滚编码规则',
       rollbackFormAria: '编码规则回滚表单',
       rollbackFailed: '编码规则回滚失败',
+      logLoadListFailed: '加载编码规则列表失败',
+      logLoadHistoryFailed: '加载编码规则历史失败',
+      logUpdateFailed: '更新编码规则失败',
+      logUpdateConflictRecheckFailed: '更新冲突后核对编码规则版本失败',
+      logRefreshVersionFailed: '刷新编码规则版本失败',
+      logRollbackConfirmFailed: '编码规则回滚确认失败',
+      logRollbackFailed: '回滚编码规则失败',
+      logRollbackConflictRecheckFailed: '回滚冲突后核对编码规则版本失败',
+      logRefreshRollbackVersionFailed: '刷新编码规则回滚版本失败',
       rollbackDescription:
         '将版本 {version} 的配置作为新版本应用，当前版本为 {currentVersion}。原历史不会被删除。',
       rollbackConfirm: '确认回滚到历史版本 {version}？回滚将追加一个新版本。',

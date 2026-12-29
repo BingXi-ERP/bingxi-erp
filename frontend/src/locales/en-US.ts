@@ -9373,6 +9373,15 @@ export default {
     message: {
       unlockFailed: 'Unlock failed',
       exportFailed: 'Export failed',
+      logStatsFailed: 'Failed to load security statistics',
+      logLoginLogsFailed: 'Failed to load login logs',
+      logLockedAccountsFailed: 'Failed to load locked accounts',
+      logAlertsFailed: 'Failed to load security alerts',
+      logTfaSetupFailed: 'Failed to start 2FA setup',
+      logRecoveryCodesFailed: 'Failed to fetch recovery codes',
+      logRefreshUserFailed: 'Failed to refresh user info',
+      logTotpVerifyFailed: 'Failed to verify TOTP',
+      logFetchUserFailed: 'Failed to fetch user info',
     },
     twoFactor: {
       step1: {
@@ -9708,6 +9717,17 @@ export default {
       rollbackTitle: 'Roll Back Number Rule',
       rollbackFormAria: 'Number rule rollback form',
       rollbackFailed: 'Failed to roll back the number rule',
+      logLoadListFailed: 'Failed to load number rules',
+      logLoadHistoryFailed: 'Failed to load number rule history',
+      logUpdateFailed: 'Failed to update the number rule',
+      logUpdateConflictRecheckFailed:
+        'Failed to recheck the number rule version after an update conflict',
+      logRefreshVersionFailed: 'Failed to refresh the number rule version',
+      logRollbackConfirmFailed: 'Failed to confirm the number rule rollback',
+      logRollbackFailed: 'Failed to roll back the number rule',
+      logRollbackConflictRecheckFailed:
+        'Failed to recheck the number rule version after a rollback conflict',
+      logRefreshRollbackVersionFailed: 'Failed to refresh the rollback number rule version',
       rollbackDescription:
         'Apply the configuration from revision {version} as a new revision. The current version is {currentVersion}, and existing history is retained.',
       rollbackConfirm: 'Roll back to revision {version}? The rollback appends a new revision.',
