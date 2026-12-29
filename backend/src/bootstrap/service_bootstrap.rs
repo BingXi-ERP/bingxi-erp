@@ -158,13 +158,14 @@ pub async fn bootstrap_full_mode(
     Ok((app_state, shutdown_handles))
 }
 
-/// 打印子系统启动初始化：在迁移完成、开始对外服务之前，用 `AppState` 将使用的同一连接执行两件事：
+/// 打印子系统启动初始化：在迁移完成、开始对外服务之前，用 `AppState` 将使用的同一连接执行三件事：
 /// 1. 幂等种子内置打印模板（缺失才补，绝不覆盖用户既有模板行）；
-/// 2. 收割上一进程遗留的在途打印任务（pending/queued/dispatched）转 failed 并写非空 error_message，
+/// 2. 幂等种子系统默认打印目标（缺失才补，保证派发链路在首个打印请求前即有启用目标可命中）；
+/// 3. 收割上一进程遗留的在途打印任务（pending/queued/dispatched）转 failed 并写非空 error_message，
 ///    避免进程重启后出现永远不到终态的 phantom 行。
 ///
-/// 两步任一数据库错误都以致命初始化错误上抛：打印无模板即不可渲染、遗留在途行即状态不可信，
-/// 均不容忍带病对外服务。
+/// 三步任一数据库错误都以致命初始化错误上抛：打印无模板即不可渲染、无启用目标即不可派发、
+/// 遗留在途行即状态不可信，均不容忍带病对外服务。
 async fn init_print_subsystem(
     db: &Arc<DatabaseConnection>,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -172,6 +173,10 @@ async fn init_print_subsystem(
     {
         tracing::error!(error = %e, "FATAL: 内置打印模板种子失败，打印子系统不可用");
         return Err(format!("内置打印模板种子失败: {e}").into());
+    }
+    if let Err(e) = crate::services::print_target_seed::seed_builtin_print_targets(&**db).await {
+        tracing::error!(error = %e, "FATAL: 系统默认打印目标种子失败，打印派发链路不可用");
+        return Err(format!("系统默认打印目标种子失败: {e}").into());
     }
     reap_interrupted_print_tasks(db).await?;
     Ok(())

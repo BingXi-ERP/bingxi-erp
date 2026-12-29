@@ -17,6 +17,9 @@
 //! - 种子行被降位后若再被停用/启用：重新启用只恢复”可经显式 id 出件”的资格，
 //!   不发起竞位、不夺回默认位（要换默认行须走显式设默认）。
 //! - `status` 取状态词表 [`print_template_status::ACTIVE`]、`is_default` 置真两条保持不变。
+//! - `default_target_name` 固定写系统默认打印目标符号编码
+//!   （[`SYSTEM_DEFAULT_PRINTER_TARGET_CODE`]），使受理链路在请求未显式指定 `target_name`
+//!   时回落到该启用目标，避免「打印需指定打印目标」的 400 空门。
 //! - 纸张/方向/四边边距/份数/条码等布局列一律不写，回落 `print_templates` 建表列默认
 //!   （A4 / portrait / 15mm / copies 1 / barcode true），布局单一来源仍归渲染链路。
 //! - `content` / `description` 取内置集合既有正文描述，不新造模板内容。
@@ -26,6 +29,7 @@ use tracing::{info, warn};
 
 use crate::handlers::print_handler::builtin_print_templates;
 use crate::models::status::print::print_template_status;
+use crate::services::print_target_seed::SYSTEM_DEFAULT_PRINTER_TARGET_CODE;
 use crate::utils::error::AppError;
 
 /// 种子创建人快照（内置模板非某个真实用户所建，以系统账号身份落库，展示用）。
@@ -43,8 +47,8 @@ pub async fn seed_builtin_print_templates(db: &DatabaseConnection) -> Result<(),
     // 列名与占位符顺序一一对应；status/is_default/created_by/created_by_name 均以绑定值传入，
     // 避免任何业务字面量拼入 SQL 文本。
     let sql = "INSERT INTO print_templates \
-               (template_code, template_name, description, module, doc_type, content, status, is_default, created_by, created_by_name) \
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \
+               (template_code, template_name, description, module, doc_type, content, default_target_name, status, is_default, created_by, created_by_name) \
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) \
                ON CONFLICT (template_code) DO NOTHING";
 
     for t in &templates {
@@ -55,6 +59,7 @@ pub async fn seed_builtin_print_templates(db: &DatabaseConnection) -> Result<(),
             sea_orm::Value::from(t.doc_type.clone()),
             sea_orm::Value::from(t.doc_type.clone()),
             sea_orm::Value::from(t.template_content.clone()),
+            sea_orm::Value::from(SYSTEM_DEFAULT_PRINTER_TARGET_CODE.to_string()),
             sea_orm::Value::from(print_template_status::ACTIVE.to_string()),
             sea_orm::Value::from(true),
             sea_orm::Value::from(BUILTIN_SEED_CREATED_BY),
