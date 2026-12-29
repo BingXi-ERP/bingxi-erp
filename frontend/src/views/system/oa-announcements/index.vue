@@ -425,12 +425,40 @@ const deptOptions = ref<{ id: number; name: string }[]>([]);
 const roleOptions = ref<Role[]>([]);
 
 const rules: FormRules = {
-  title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
-  content: [{ required: true, message: '请输入内容', trigger: 'blur' }],
-  announcement_type: [{ required: true, message: '请选择类型', trigger: 'change' }],
-  publish_date: [{ required: true, message: '请选择发布日期', trigger: 'change' }],
-  effective_date: [{ required: true, message: '请选择生效日期', trigger: 'change' }],
-  visibility_scope: [{ required: true, message: '请选择可见范围', trigger: 'change' }],
+  title: [
+    { required: true, message: t('system.oaAnnouncement.message.titleRequired'), trigger: 'blur' },
+  ],
+  content: [
+    {
+      required: true,
+      message: t('system.oaAnnouncement.message.contentRequired'),
+      trigger: 'blur',
+    },
+  ],
+  announcement_type: [
+    { required: true, message: t('system.oaAnnouncement.message.typeRequired'), trigger: 'change' },
+  ],
+  publish_date: [
+    {
+      required: true,
+      message: t('system.oaAnnouncement.message.publishDateRequired'),
+      trigger: 'change',
+    },
+  ],
+  effective_date: [
+    {
+      required: true,
+      message: t('system.oaAnnouncement.message.effectiveDateRequired'),
+      trigger: 'change',
+    },
+  ],
+  visibility_scope: [
+    {
+      required: true,
+      message: t('system.oaAnnouncement.message.visibilityRequired'),
+      trigger: 'change',
+    },
+  ],
 };
 
 const openDialog = (row?: OaAnnouncement) => {
@@ -528,44 +556,63 @@ const submitForm = async () => {
 
 const handlePublish = async (row: OaAnnouncement) => {
   try {
-    await ElMessageBox.confirm('确认发布该公告？发布后将自动向目标用户推送站内通知。', '发布确认', {
-      type: 'warning',
-    });
+    await ElMessageBox.confirm(
+      t('system.oaAnnouncement.message.publishConfirm'),
+      t('system.oaAnnouncement.message.publishTitle'),
+      {
+        type: 'warning',
+      }
+    );
     const res = await publishOaAnnouncement(row.id!);
     const count = (res.data as { notified_count?: number })?.notified_count ?? 0;
-    ElMessage.success(`公告已发布${count > 0 ? `，已通知 ${count} 位用户` : ''}`);
+    ElMessage.success(
+      count > 0
+        ? t('system.oaAnnouncement.message.publishSuccessWithCount', { count })
+        : t('system.oaAnnouncement.message.publishSuccess')
+    );
     fetchList();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '发布失败');
+      if (!isDialogDismissal(e))
+        ElMessage.error((e as Error).message || t('system.oaAnnouncement.message.publishFailed'));
     }
   }
 };
 
 const handleArchive = async (row: OaAnnouncement) => {
   try {
-    await ElMessageBox.confirm('确认归档该公告？', '归档确认', { type: 'warning' });
+    await ElMessageBox.confirm(
+      t('system.oaAnnouncement.message.archiveConfirm'),
+      t('system.oaAnnouncement.message.archiveTitle'),
+      { type: 'warning' }
+    );
     await archiveOaAnnouncement(row.id!);
     msg.success('legacyNotice10');
     fetchList();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '归档失败');
+      if (!isDialogDismissal(e))
+        ElMessage.error((e as Error).message || t('system.oaAnnouncement.message.archiveFailed'));
     }
   }
 };
 
 const handleDelete = async (row: OaAnnouncement) => {
   try {
-    await ElMessageBox.confirm('确认删除该公告？仅草稿状态可删除。', '删除确认', {
-      type: 'warning',
-    });
+    await ElMessageBox.confirm(
+      t('system.oaAnnouncement.message.deleteConfirm'),
+      t('system.oaAnnouncement.message.deleteTitle'),
+      {
+        type: 'warning',
+      }
+    );
     await deleteOaAnnouncement(row.id!);
     msg.deleteOk();
     fetchList();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      if (!isDialogDismissal(e)) ElMessage.error((e as Error).message || '删除失败');
+      if (!isDialogDismissal(e))
+        ElMessage.error((e as Error).message || t('system.oaAnnouncement.message.deleteFailed'));
     }
   }
 };
