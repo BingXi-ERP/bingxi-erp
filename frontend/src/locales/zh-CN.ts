@@ -13888,6 +13888,9 @@ export default {
     picker: {
       noData: '没有匹配的候选',
       idFallback: '编号 #{id}（名称回查失败）',
+      searchFailed: '[坯布] 坯布实体候选远程搜索失败',
+      selectionNotInOptions: '[坯布] 选中项不在当前候选并集中，名称回显无法钉住',
+      labelLookupFailed: '[坯布] 坯布关联实体名称回显失败',
     },
     rules: {
       required: '请填写{field}',

@@ -13988,6 +13988,10 @@ export default {
     picker: {
       noData: 'No matching option',
       idFallback: 'ID #{id} (name lookup failed)',
+      searchFailed: '[Greige] Failed to remotely search greige entity candidates',
+      selectionNotInOptions:
+        '[Greige] Selected item is not in the current candidate set, label echo cannot be pinned',
+      labelLookupFailed: '[Greige] Failed to look up related entity names for greige',
     },
     rules: {
       required: 'Please fill in {field}',
