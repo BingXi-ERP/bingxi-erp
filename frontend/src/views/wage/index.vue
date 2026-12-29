@@ -227,7 +227,7 @@
           v-for="col in detailCols"
           :key="col"
           :prop="col"
-          :label="col.replace(/_/g, ' ')"
+          :label="detailColumnLabel(col)"
           min-width="120"
           show-overflow-tooltip
         />
@@ -464,6 +464,47 @@ const loading = ref(false);
 const saving = ref(false);
 const dialogVisible = ref(false);
 const detailsVisible = ref(false);
+const DETAIL_COLUMN_LABELS = [
+  { value: 'id', labelKey: 'wage.detailColumns.id' },
+  { value: 'wage_record_id', labelKey: 'wage.detailColumns.wage_record_id' },
+  { value: 'step_record_id', labelKey: 'wage.detailColumns.step_record_id' },
+  { value: 'flow_card_id', labelKey: 'wage.detailColumns.flow_card_id' },
+  { value: 'dye_lot_no', labelKey: 'wage.detailColumns.dye_lot_no' },
+  { value: 'process_route_id', labelKey: 'wage.detailColumns.process_route_id' },
+  { value: 'route_code', labelKey: 'wage.detailColumns.route_code' },
+  { value: 'route_name', labelKey: 'wage.detailColumns.route_name' },
+  { value: 'process_type', labelKey: 'wage.detailColumns.process_type' },
+  { value: 'worker_id', labelKey: 'wage.detailColumns.worker_id' },
+  { value: 'worker_name', labelKey: 'wage.detailColumns.worker_name' },
+  { value: 'equipment_id', labelKey: 'wage.detailColumns.equipment_id' },
+  { value: 'equipment_name', labelKey: 'wage.detailColumns.equipment_name' },
+  { value: 'wage_type', labelKey: 'wage.detailColumns.wage_type' },
+  { value: 'grade', labelKey: 'wage.detailColumns.grade' },
+  { value: 'actual_quantity', labelKey: 'wage.detailColumns.actual_quantity' },
+  { value: 'qualified_quantity', labelKey: 'wage.detailColumns.qualified_quantity' },
+  { value: 'qualification_rate', labelKey: 'wage.detailColumns.qualification_rate' },
+  { value: 'piece_price', labelKey: 'wage.detailColumns.piece_price' },
+  { value: 'time_price', labelKey: 'wage.detailColumns.time_price' },
+  { value: 'grade_ratio', labelKey: 'wage.detailColumns.grade_ratio' },
+  { value: 'duration_minutes', labelKey: 'wage.detailColumns.duration_minutes' },
+  { value: 'weekday_overtime_minutes', labelKey: 'wage.detailColumns.weekday_overtime_minutes' },
+  { value: 'weekend_overtime_minutes', labelKey: 'wage.detailColumns.weekend_overtime_minutes' },
+  { value: 'holiday_overtime_minutes', labelKey: 'wage.detailColumns.holiday_overtime_minutes' },
+  { value: 'overtime_pay', labelKey: 'wage.detailColumns.overtime_pay' },
+  { value: 'piece_wage', labelKey: 'wage.detailColumns.piece_wage' },
+  { value: 'time_wage', labelKey: 'wage.detailColumns.time_wage' },
+  { value: 'wage_amount', labelKey: 'wage.detailColumns.wage_amount' },
+  { value: 'id_card_no', labelKey: 'wage.detailColumns.id_card_no' },
+  { value: 'individual_income_tax', labelKey: 'wage.detailColumns.individual_income_tax' },
+  { value: 'remarks', labelKey: 'wage.detailColumns.remarks' },
+  { value: 'is_deleted', labelKey: 'wage.detailColumns.is_deleted' },
+  { value: 'created_at', labelKey: 'wage.detailColumns.created_at' },
+  { value: 'updated_at', labelKey: 'wage.detailColumns.updated_at' },
+];
+const detailColumnLabel = (col: string): string => {
+  const item = DETAIL_COLUMN_LABELS.find(e => e.value === col);
+  return item ? t(item.labelKey) : col.replace(/_/g, ' ');
+};
 const detailCols = ref<string[]>([]);
 
 const form = reactive({ period_start: '', period_end: '', workshop: '', remarks: '' });
