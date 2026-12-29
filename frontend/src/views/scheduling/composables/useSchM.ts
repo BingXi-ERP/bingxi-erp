@@ -9,6 +9,7 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, watch } from 'vue';
 import { ElMessage } from 'element-plus';
+import { i18n } from '@/i18n';
 import { msg } from '@/utils/message';
 import {
   detectSchedulingConflicts,
@@ -49,7 +50,7 @@ export function useSchM() {
       status: '',
     },
     onError: (err: unknown) => {
-      logAuxLoadFailure('获取排程任务失败:', err);
+      logAuxLoadFailure(i18n.global.t('scheduling.message.loadTasksFailed'), err);
       if (!isGlobalErrorShown(err)) {
         msg.error('loadScheduleTaskFailed');
       }

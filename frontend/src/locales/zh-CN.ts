@@ -9110,6 +9110,9 @@ export default {
         conflicts: '冲突数量',
       },
     },
+    message: {
+      loadTasksFailed: '获取排程任务失败:',
+    },
     index: {
       pageAriaLabel: '排产管理',
     },

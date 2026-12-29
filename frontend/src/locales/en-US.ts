@@ -9177,6 +9177,9 @@ export default {
         conflicts: 'Conflict Count',
       },
     },
+    message: {
+      loadTasksFailed: 'Failed to load scheduling tasks:',
+    },
     index: {
       pageAriaLabel: 'Production Scheduling',
     },
