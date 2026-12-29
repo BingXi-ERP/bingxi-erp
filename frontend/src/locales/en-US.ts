@@ -11143,6 +11143,21 @@ export default {
       approveFailedLog: 'Approval failed',
       rejectFailedLog: 'Rejection failed',
       deleteFailedLog: 'Deletion failed',
+      logLoadListFailed: 'Failed to load list data',
+      logSuppliersFailed: 'Failed to load supplier list',
+      logPurchaseOrdersFailed: 'Failed to load purchase order list',
+      logProductsFailed: 'Failed to load product list',
+      logWarehousesFailed: 'Failed to load warehouse list',
+      logInspectionEmpty: '[purchase-return] Inspection record data is empty',
+      logInspectionNoDefectItems:
+        '[purchase-return] Inspection record has no non-conforming items; no return line can be derived',
+      logPrefillFromInspectionFailed: '[purchase-return] Failed to prefill the return form from the inspection record',
+      logItemsFillFailed: '[purchase-return] Failed to fill return items',
+      logReturnItemsFailed: 'Failed to load return item details',
+      logDetailFailed: 'Failed to load details',
+      logSubmitFailed: 'Failed to submit',
+      logReasonVocabularyMissing:
+        '[purchase-return] Shared return reason vocabulary is missing the qualityDefect grade; return reason cannot be prefilled',
     },
   },
   purchaseReceipt: {
