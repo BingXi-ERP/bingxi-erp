@@ -161,6 +161,7 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { statusLabelKey } from '@/utils/status-display';
 import { computed, reactive, ref, toRef, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -176,6 +177,7 @@ import {
   scanExceedanceAlerts,
   type PollutantMonitoringRecord,
 } from '@/api/compliance';
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -265,7 +267,11 @@ const handleSavePermit = async () => {
 
 const handleRevoke = async (row: Record<string, unknown>) => {
   try {
-    await ElMessageBox.confirm(`确认撤销许可证 ${row.permit_no}？`, '确认', { type: 'warning' });
+    await ElMessageBox.confirm(
+      t('environmentalCompliance.revokeConfirm', { permitNo: row.permit_no }),
+      t('environmentalCompliance.revokeTitle'),
+      { type: 'warning' }
+    );
   } catch (error: unknown) {
     if (isDialogDismissal(error)) return;
     rethrowNonDismissal('environmentalCompliance.handleRevoke', error);

@@ -11328,6 +11328,16 @@ export default {
     },
   },
   // 成品布入库（验布打卷）： 标签打印与打卷实测值必填口径的用户可见文案
+  environmentalCompliance: {
+    revokeConfirm: '确认撤销许可证 {permitNo}？',
+    revokeTitle: '确认',
+  },
+  textileSafety: {
+    master: {
+      deleteRequirementConfirm: '删除要求 {code}？',
+      deleteTitle: '删除确认',
+    },
+  },
   fabricInspections: {
     roll: {
       warehouseRequired: '打卷入库必须选择仓库',
@@ -11341,6 +11351,15 @@ export default {
       gramWeightPositive: '打卷入库克重(g/m²)必须大于 0',
       formIncomplete: '打卷入库必填项未填写完整，请补全后提交',
       validateFailed: '打卷对话框校验未通过',
+    },
+    procConfirm: {
+      loadListFailed: '加载验布列表失败',
+      deleteDefectConfirm: '确认删除疵点 #{id}？',
+      closeConfirm: '确认关闭该验布单？',
+      closeTitle: '关闭确认',
+      closeFailed: '关闭失败',
+      deleteConfirm: '确认删除该验布单？',
+      deleteTitle: '删除确认',
     },
     label: {
       button: '打印标签',
