@@ -13,6 +13,7 @@ import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
 import { request } from '@/api/request';
 import { isGlobalErrorShown } from '@/api/global-error-mark';
+import { i18n } from '@/i18n';
 import { type PurchaseReceiptEntity, type ReceiptItem } from '@/api/purchase-receipt';
 import { getProductList, type Product } from '@/api/product';
 import { logger } from '@/utils/logger';
@@ -78,9 +79,27 @@ export function usePrc() {
 
   // 表单验证规则
   const formRules = {
-    supplier_id: [{ required: true, message: '请选择供应商', trigger: 'change' }],
-    warehouse_id: [{ required: true, message: '请选择仓库', trigger: 'change' }],
-    receipt_date: [{ required: true, message: '请选择入库日期', trigger: 'change' }],
+    supplier_id: [
+      {
+        required: true,
+        message: i18n.global.t('purchaseReceipt.validation.supplierRequired'),
+        trigger: 'change',
+      },
+    ],
+    warehouse_id: [
+      {
+        required: true,
+        message: i18n.global.t('purchaseReceipt.validation.warehouseRequired'),
+        trigger: 'change',
+      },
+    ],
+    receipt_date: [
+      {
+        required: true,
+        message: i18n.global.t('purchaseReceipt.validation.receiptDateRequired'),
+        trigger: 'change',
+      },
+    ],
   };
 
   // 详情对话框
@@ -102,7 +121,7 @@ export function usePrc() {
       // 安全检查：防止后端返回 data 为 null 时崩溃
       if (res.data) supplierOptions.value = res.data;
     } catch (error) {
-      logger.warn('加载供应商失败:', error);
+      logger.warn(i18n.global.t('purchaseReceipt.message.loadSuppliersFailed'), error);
     }
   };
 
@@ -115,7 +134,7 @@ export function usePrc() {
       // 安全检查：防止后端返回 data 为 null 时崩溃
       if (res.data) warehouseOptions.value = res.data;
     } catch (error) {
-      logger.warn('加载仓库失败:', error);
+      logger.warn(i18n.global.t('purchaseReceipt.message.loadWarehousesFailed'), error);
     }
   };
 
@@ -134,7 +153,7 @@ export function usePrc() {
         unit: p.unit,
       }));
     } catch (error) {
-      logger.warn('加载产品失败:', error);
+      logger.warn(i18n.global.t('purchaseReceipt.message.loadProductsFailed'), error);
     }
   };
 

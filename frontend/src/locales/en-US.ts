@@ -11083,6 +11083,10 @@ export default {
     },
     message: {
       inspectionLoadFailed: 'Failed to load inspection data, cannot prefill return form',
+      submitFailedLog: 'Submission failed',
+      approveFailedLog: 'Approval failed',
+      rejectFailedLog: 'Rejection failed',
+      deleteFailedLog: 'Deletion failed',
     },
   },
   purchaseReceipt: {
@@ -11142,6 +11146,11 @@ export default {
         cancel: 'Cancel',
         submit: 'Confirm',
       },
+    },
+    validation: {
+      supplierRequired: 'Please select a supplier',
+      warehouseRequired: 'Please select a warehouse',
+      receiptDateRequired: 'Please select receipt date',
     },
     detail: {
       title: 'Receipt Detail',
@@ -11232,6 +11241,30 @@ export default {
     procConfirm: {
       deleteConfirm: 'Delete this receipt?',
       reviewConfirm: 'Review this receipt?',
+    },
+    message: {
+      itemDecimalRequired: 'Line {line} is missing required decimal column {field}',
+      itemDecimalInvalid: 'The {field} of line {line} is not a valid decimal: {value}',
+      editLoadParseFailed:
+        '[Receipt Edit] Failed to render items of receipt {receiptNo} (decimal parse contract violation)',
+      itemMasterMissingLog:
+        '[Receipt Item] Line {line} material master data missing: material_code={materialCode} material_name={materialName} unit_master={unitMaster} product_id={productId}',
+      batchMissingLog:
+        '[Receipt Item] Product {productId} has no batch number; four dimensions incomplete, receipt creation rejected',
+      lotMissingLog:
+        '[Receipt Item] Product {productId} has color no. ({colorCode}) but no lot no.; dyeing traceability incomplete, receipt creation rejected',
+      altQtyMissingLog:
+        '[Receipt Item] Line {line} is missing alt quantity (required contract key quantity_alt), submission rejected',
+      concedeRowIdMissing: '[Concession] Row is missing id, refusing to open reason prompt',
+      concedePromptError: '[Concession] Error in reason input',
+      concedeFailedLog: '[Concession] Receipt {receiptNo} concession failed',
+      rejudgeRowIdMissing: '[Rejudge] Row is missing id, refusing to open rejudge prompt',
+      rejudgeSelectError: '[Rejudge] Error selecting conclusion',
+      rejudgePromptError: '[Rejudge] Error in reason input',
+      rejudgeFailedLog: '[Rejudge] Receipt {receiptNo} rejudge failed',
+      loadSuppliersFailed: 'Failed to load suppliers',
+      loadWarehousesFailed: 'Failed to load warehouses',
+      loadProductsFailed: 'Failed to load products',
     },
     statusLabels: {
       DRAFT: 'Draft',
