@@ -396,6 +396,7 @@ loadDimensions();
         <!-- ：分页由 useTableApi watch 自动加载，v-model 双向绑定 page/pageSize -->
         <div class="pagination-wrapper" style="margin-top: 16px; text-align: right">
           <ElPagination
+            v-if="!recordsLoading"
             v-model:current-page="page"
             v-model:page-size="pageSize"
             :page-sizes="[10, 20, 50, 100]"

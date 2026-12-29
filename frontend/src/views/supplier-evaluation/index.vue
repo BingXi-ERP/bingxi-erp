@@ -65,6 +65,7 @@
           </el-table>
 
           <el-pagination
+            v-if="!recordLoading"
             v-model:current-page="recordPage"
             v-model:page-size="recordPageSize"
             :total="recordTotal"
@@ -564,6 +565,7 @@ const supplierList = ref<Supplier[]>([]);
 // API 返回 res.data?.items，useTableApi 默认 listKey='list' 兼容
 const {
   data: recordList,
+  loading: recordLoading,
   page: recordPage,
   pageSize: recordPageSize,
   total: recordTotal,
