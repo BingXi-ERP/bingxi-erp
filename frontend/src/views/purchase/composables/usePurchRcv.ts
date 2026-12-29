@@ -7,6 +7,7 @@ import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
 import { logger } from '@/utils/logger';
+import { i18n } from '@/i18n';
 import {
   createPurchaseReceipt,
   concedePurchaseReceipt,
@@ -91,12 +92,21 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
    */
   const parseItemDecimal = (value: unknown, field: string, lineNo: unknown): number => {
     if (value === null || value === undefined || value === '') {
-      throw new Error(`采购订单明细第 ${String(lineNo)} 行缺少十进制列 ${field}`);
+      throw new Error(
+        i18n.global.t('purchase.message.receiveDecimalMissing', {
+          line: String(lineNo),
+          field,
+        })
+      );
     }
     const n = Number(value);
     if (!Number.isFinite(n)) {
       throw new Error(
-        `采购订单明细第 ${String(lineNo)} 行的 ${field} 不是合法十进制：${String(value)}`
+        i18n.global.t('purchase.message.receiveDecimalInvalid', {
+          line: String(lineNo),
+          field,
+          value: String(value),
+        })
       );
     }
     return n;
@@ -120,7 +130,7 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
       // 缺键/空数组一律显式报错中止，不用 || [] 之类的默认值掩盖。
       const items = (res.data as unknown as { items?: PurchaseOrderItem[] })?.items;
       if (!Array.isArray(items) || items.length === 0) {
-        logger.error('[收货] 采购订单详情未返回可用明细，拒绝打开收货对话框', {
+        logger.error(i18n.global.t('purchase.message.receiveDetailItemsMissing'), {
           orderNo: row.order_no,
           items,
         });
@@ -130,7 +140,10 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
       detailItems = items;
     } catch (error: unknown) {
       // 非 2xx 由 api/request.ts 响应拦截器统一提示后端 message，此处只记日志并中止打开
-      logger.error(`[收货] 获取采购订单 ${row.order_no} 明细失败`, error);
+      logger.error(
+        i18n.global.t('purchase.message.receiveDetailFetchFailed', { orderNo: row.order_no }),
+        error
+      );
       return;
     }
 
@@ -153,7 +166,7 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
       }));
     } catch (error: unknown) {
       logger.error(
-        `[收货] 采购订单 ${row.order_no} 明细十进制字段解析失败，拒绝打开收货对话框`,
+        i18n.global.t('purchase.message.receiveDetailParseFailed', { orderNo: row.order_no }),
         error
       );
       if (!isGlobalErrorShown(error)) {
@@ -242,7 +255,11 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
     const missingBatch = validItems.find(item => !item.batch_no.trim());
     if (missingBatch) {
       msg.warning('receiveBatchRequired');
-      logger.warn(`[收货] 产品 ${missingBatch.product_id} 未录入批次号，拒绝建单`);
+      logger.warn(
+        i18n.global.t('purchase.message.receiveBatchMissing', {
+          productId: missingBatch.product_id,
+        })
+      );
       return;
     }
     // 辅量必填拦截（与正规入库页 usePrcProc 同口径）：创建契约 quantity_alt 为非 Option 必填键
@@ -255,7 +272,7 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
     if (missingAltIndex >= 0) {
       msg.warning('receiptItemAltQtyRequired', { line: missingAltIndex + 1 });
       logger.warn(
-        `[收货] 第 ${missingAltIndex + 1} 行未录入辅助数量（创建契约必填键 quantity_alt），拒绝建单`
+        i18n.global.t('purchase.message.receiveAltQtyMissing', { line: missingAltIndex + 1 })
       );
       return;
     }
@@ -264,7 +281,7 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
     const concessionReason = receiveForm.value.concession_reason.trim();
     if (receiveForm.value.concession_enabled && !concessionReason) {
       msg.warning('concessionReasonRequired');
-      logger.warn('[收货] 勾选让步接收但未填理由，拒绝提交');
+      logger.warn(i18n.global.t('purchase.message.receiveConcessionReasonMissing'));
       return;
     }
     try {
@@ -276,7 +293,7 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
         // 如实点名并刷新列表（可在入库页行内「让步接收」重试），禁止静默吞错。
         const createdId = (created.data as unknown as PurchaseReceiptEntity | undefined)?.id;
         if (createdId == null) {
-          logger.error('[收货] 建单响应缺少 id，无法对其应用让步接收', created);
+          logger.error(i18n.global.t('purchase.message.receiveConcessionIdMissing'), created);
           msg.error('concessionApplyFailed');
           onSuccess();
           return;
@@ -285,7 +302,12 @@ export function usePurchRcv(onSuccess: () => void, getProducts: () => Product[])
           await concedePurchaseReceipt(createdId, { reason: concessionReason });
           msg.success('receiveConcessionSuccess');
         } catch (error: unknown) {
-          logger.error(`[收货] 入库单 ${createdId} 建单成功但让步接收应用失败`, error);
+          logger.error(
+            i18n.global.t('purchase.message.receiveConcessionApplyFailedAfterCreate', {
+              receiptId: createdId,
+            }),
+            error
+          );
           if (!isGlobalErrorShown(error)) {
             msg.error('concessionApplyFailed');
           }
