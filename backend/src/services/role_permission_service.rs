@@ -101,6 +101,28 @@ pub struct ReplacePermissionsResult {
     pub deleted: u64,
 }
 
+/// 角色编码格式：前 3 位字母 + 后 6 位数字，共 9 位。
+/// 创建角色的对外写入口在入库前调用本函数，非法编码直接 400 拒绝。
+pub fn validate_role_code_format(code: &str) -> Result<(), AppError> {
+    let chars: Vec<char> = code.chars().collect();
+    if chars.len() != 9 {
+        return Err(AppError::validation_displayable(
+            "角色编码必须为 9 位：前 3 位字母加后 6 位数字",
+        ));
+    }
+    if !chars[..3].iter().all(|c| c.is_ascii_alphabetic()) {
+        return Err(AppError::validation_displayable(
+            "角色编码前 3 位必须为字母",
+        ));
+    }
+    if !chars[3..].iter().all(|c| c.is_ascii_digit()) {
+        return Err(AppError::validation_displayable(
+            "角色编码后 6 位必须为数字",
+        ));
+    }
+    Ok(())
+}
+
 /// 角色权限服务
 pub struct RolePermissionService {
     db: Arc<DatabaseConnection>,
@@ -268,17 +290,7 @@ impl RolePermissionService {
 
     /// 创建角色
     pub async fn create_role(&self, request: CreateRoleRequest) -> Result<RoleDetail, AppError> {
-        // 缺陷 14.1-D 修复：角色编码命名规范校验（仅允许小写字母、数字、下划线，3-50 字符）
-        if request.code.len() < 3 || request.code.len() > 50 {
-            return Err(AppError::business("角色编码长度必须在 3-50 字符之间"));
-        }
-        if !request
-            .code
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-        {
-            return Err(AppError::business("角色编码仅允许小写字母、数字和下划线"));
-        }
+        validate_role_code_format(&request.code)?;
         // 缺陷 14.5-C 修复：is_system=true 时 code 必须为 admin（应用层约束）
         if request.is_system.unwrap_or(false) && request.code != "admin" {
             return Err(AppError::business(

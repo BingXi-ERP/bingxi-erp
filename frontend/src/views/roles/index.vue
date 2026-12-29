@@ -90,7 +90,11 @@
           <el-input v-model="roleForm.name" :disabled="!!roleForm.id" />
         </el-form-item>
         <el-form-item :label="t('system.role.form.label.code')" prop="code">
-          <el-input v-model="roleForm.code" :disabled="!!roleForm.id" />
+          <el-input
+            v-model="roleForm.code"
+            :disabled="!!roleForm.id"
+            :placeholder="t('system.role.form.placeholder.code')"
+          />
         </el-form-item>
         <el-form-item :label="t('system.role.form.label.description')" prop="description">
           <el-input v-model="roleForm.description" type="textarea" :rows="3" />
@@ -222,9 +226,18 @@ const roleForm = reactive({
   description: '',
 });
 
+const ROLE_CODE_PATTERN = /^[A-Za-z]{3}[0-9]{6}$/;
+
 const roleRules: FormRules = {
   name: [{ required: true, message: t('system.role.message.requiredName'), trigger: 'blur' }],
-  code: [{ required: true, message: t('system.role.message.requiredCode'), trigger: 'blur' }],
+  code: [
+    { required: true, message: t('system.role.message.requiredCode'), trigger: 'blur' },
+    {
+      pattern: ROLE_CODE_PATTERN,
+      message: t('system.role.message.codeFormat'),
+      trigger: 'blur',
+    },
+  ],
 };
 
 const openRoleDialog = (row?: Role) => {
