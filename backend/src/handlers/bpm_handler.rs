@@ -98,15 +98,17 @@ async fn scope_task_query_for(
     scope_task_query(query, auth, endpoint, is_admin)
 }
 
-/// 待办读取范围：非「全部数据范围」的调用方只能读自己的工单，
-/// 且忽略其传入的他人 `user_id`（登录身份才是唯一事实来源）。
+/// 待办读取范围：可见范围交由数据范围口径决定（全部/可见部门成员/仅本人，见
+/// `utils::data_scope::apply_data_scope`），此处只负责剔除调用方传入的他人
+/// `user_id`（登录身份才是唯一事实来源，不得借参数放宽可见范围）。
 fn scope_task_query(
     query: TaskQuery,
     auth: &AuthContext,
     endpoint: &str,
     is_admin: bool,
 ) -> TaskQuery {
-    // admin（全权限角色）不受岗位限制，可见全部待办；普通账号只看本人/岗位待办。
+    // admin（全权限角色）与「全部数据范围」不受岗位限制，可见全部待办；
+    // 普通账号可见范围由数据范围（dept/self）在服务层统一收窄。
     // data_scope 为无 CHECK 约束原始串，用 DataScope::parse_scope 解析避免 All/ALL 误判。
     if is_admin
         || DataScope::parse_scope(auth.data_scope.as_deref().unwrap_or_default()) == DataScope::All
@@ -120,13 +122,14 @@ fn scope_task_query(
             endpoint = endpoint,
             claimed_user_id = claimed,
             authenticated_user = auth.user_id,
-            "任务查询请求指定了他人 user_id，按登录用户收窄返回范围"
+            "任务查询请求指定了他人 user_id，已忽略该过滤（可见范围仍按数据范围口径收窄）"
         );
+        return TaskQuery {
+            user_id: None,
+            ..query
+        };
     }
-    TaskQuery {
-        user_id: Some(auth.user_id),
-        ..query
-    }
+    query
 }
 
 pub async fn query_tasks(
@@ -136,7 +139,8 @@ pub async fn query_tasks(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
     let query = scope_task_query_for(query, &auth, &state, "/bpm/tasks").await;
-    let res = service.query_user_tasks(query).await?;
+    let data_scope_ctx = auth.to_data_scope_context();
+    let res = service.query_user_tasks(query, Some(&data_scope_ctx)).await?;
     let applicant_by_instance = load_applicant_names(&state.db, &res.items).await?;
     let items: Vec<TaskWithApplicant> = res
         .items
@@ -318,9 +322,11 @@ pub struct MonitorQuery {
 /// 获取流程监控统计
 pub async fn get_monitor_stats(
     State(state): State<AppState>,
+    auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
-    let stats = service.get_monitor_stats().await?;
+    let data_scope_ctx = auth.to_data_scope_context();
+    let stats = service.get_monitor_stats(Some(&data_scope_ctx)).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(stats)?)))
 }
 
@@ -412,7 +418,8 @@ pub async fn get_pending_tasks(
         status: Some(task_status::PENDING.to_string()),
         ..query
     };
-    let res = service.query_user_tasks(query).await?;
+    let data_scope_ctx = auth.to_data_scope_context();
+    let res = service.query_user_tasks(query, Some(&data_scope_ctx)).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
 }
 
@@ -430,7 +437,8 @@ pub async fn get_completed_tasks(
         status: Some(task_status::COMPLETED.to_string()),
         ..query
     };
-    let res = service.query_user_tasks(query).await?;
+    let data_scope_ctx = auth.to_data_scope_context();
+    let res = service.query_user_tasks(query, Some(&data_scope_ctx)).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
 }
 
