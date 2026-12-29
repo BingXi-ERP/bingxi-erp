@@ -2,6 +2,7 @@
  * useRpt - 报表引擎 tab 业务逻辑 composable
  * 任务编号: P13 批 1 B3 I-1（拆分 advanced/index.vue 第 2 个 tab）
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -63,7 +64,9 @@ export function useRpt() {
       reportResultVisible.value = true;
     } catch (e: unknown) {
       const errMsg = e instanceof Error ? e.message : String(e);
-      ElMessage.error(errMsg || msg.translate('executeFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(errMsg || msg.translate('executeFailed'));
+      }
     }
   };
 
@@ -75,7 +78,9 @@ export function useRpt() {
       msg.success('exportSuccess');
     } catch (e: unknown) {
       const errMsg = e instanceof Error ? e.message : String(e);
-      ElMessage.error(errMsg || msg.translate('exportFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(errMsg || msg.translate('exportFailed'));
+      }
     }
   };
 

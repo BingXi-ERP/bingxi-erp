@@ -309,6 +309,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, watch, computed } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { PERMISSIONS } from '@/constants/permissions';
@@ -364,7 +365,9 @@ const {
   },
   onError: (err: unknown) => {
     logAuxLoadFailure(t('inventoryTransfer.transferList.message.loadListFailed'), err);
-    ElMessage.error(t('message.loadFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('message.loadFailed'));
+    }
   },
 });
 
@@ -427,9 +430,11 @@ const handleShip = async (row: InventoryTransferEntity) => {
     await fetchTransfers();
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error(
-        (error as Error).message || t('inventoryTransfer.transferList.message.failure')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error as Error).message || t('inventoryTransfer.transferList.message.failure')
+        );
+      }
     }
   }
 };
@@ -443,9 +448,11 @@ const handleGenerateNo = async () => {
       (res as { transfer_no?: string })?.transfer_no;
     ElMessageBox.alert(no || '-', t('inventoryTransfer.transferList.message.generateNoTitle'));
   } catch (error) {
-    ElMessage.error(
-      (error as Error).message || t('inventoryTransfer.transferList.message.failure')
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        (error as Error).message || t('inventoryTransfer.transferList.message.failure')
+      );
+    }
   }
 };
 </script>

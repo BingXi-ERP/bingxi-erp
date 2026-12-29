@@ -363,7 +363,6 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -388,6 +387,7 @@ import { PERMISSIONS } from '@/constants/permissions';
 import { isDialogDismissal } from '@/utils/monitor';
 import { sumDecimalAmounts } from '@/utils/money';
 import { exportFromBackend } from '@/utils/export';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 
@@ -430,7 +430,9 @@ const {
   defaultParams: { plan_id: props.plan.id },
   defaultPageSize: 20,
   onError: (err: unknown) => {
-    ElMessage.error((err as Error)?.message || t('budget.item.message.loadFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error((err as Error)?.message || t('budget.item.message.loadFailed'));
+    }
   },
 });
 

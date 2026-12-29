@@ -18,6 +18,7 @@
  * - 编辑回显走详情端点（flatten voucher::Model + entries 双命名分录），
  *   查看详情的借贷合计由 entries 前端派生（后端列表/详情无合计列）。
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, watch, reactive, computed } from 'vue';
 import { msg } from '@/utils/message';
 import {
@@ -83,7 +84,9 @@ export function useVchrLst() {
     },
     onError: (err: unknown) => {
       logAuxLoadFailure('获取凭证列表失败', err);
-      msg.error('loadVoucherListFailed');
+      if (!isGlobalErrorShown(err)) {
+        msg.error('loadVoucherListFailed');
+      }
     },
   });
 
@@ -215,7 +218,9 @@ export function useVchrLst() {
       form.voucher_no = voucherNo;
     } catch (error) {
       logger.error('生成凭证号失败', error);
-      msg.error('generateVoucherNoFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('generateVoucherNoFailed');
+      }
     }
   };
 
@@ -251,7 +256,9 @@ export function useVchrLst() {
       if (res.data) viewData.value = res.data;
     } catch (error) {
       logger.error('获取详情失败', error);
-      msg.error('loadDetailFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('loadDetailFailed');
+      }
     }
   };
 
@@ -315,7 +322,9 @@ export function useVchrLst() {
       return true;
     } catch (error) {
       logger.error('操作失败', error);
-      msg.error('operationFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('operationFailed');
+      }
       return false;
     }
   };

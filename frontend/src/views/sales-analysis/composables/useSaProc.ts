@@ -2,6 +2,7 @@
 // 拆分自 sales-analysis/index.vue（P14 批 2 I-3 ）
 // 业务领域：销售分析（编辑目标 + 导出报表 + 排名类型切换）
 // 行为完全保持一致（仅结构重构）
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -43,7 +44,9 @@ export const useSaProc = () => {
     } catch (error) {
       if (!isDialogDismissal(error)) {
         logger.error('编辑目标失败:', error);
-        msg.error('editTargetFailed');
+        if (!isGlobalErrorShown(error)) {
+          msg.error('editTargetFailed');
+        }
       }
     }
   };

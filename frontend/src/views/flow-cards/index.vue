@@ -465,7 +465,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -1119,8 +1119,10 @@ async function submitMaterial(): Promise<void> {
     await loadMaterials(card.id);
   } catch (error) {
     logger.error('[flowCards] 投纱明细保存失败', error);
-    if (materialEditId.value === null) msg.createFail();
-    else msg.updateFail();
+    if (!isGlobalErrorShown(error)) {
+      if (materialEditId.value === null) msg.createFail();
+      else msg.updateFail();
+    }
   } finally {
     materialSubmitLoading.value = false;
   }
@@ -1145,7 +1147,9 @@ async function handleMaterialDelete(row: FlowCardMaterialView): Promise<void> {
   } catch (error) {
     if (isDialogDismissal(error)) return;
     logger.error('[flowCards] 投纱明细作废失败', error);
-    msg.deleteFail();
+    if (!isGlobalErrorShown(error)) {
+      msg.deleteFail();
+    }
   }
 }
 

@@ -57,6 +57,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { computed, ref, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -109,7 +110,9 @@ const handlePass = async () => {
     emit('update:modelValue', false);
     emit('submitted');
   } catch (error) {
-    ElMessage.error((error as Error).message || t('message.operationFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error).message || t('message.operationFailed'));
+    }
     logger.error(t('inventoryTransfer.approveTransfer.approveFailed'), (error as Error).message);
   } finally {
     submitLoading.value = false;
@@ -132,7 +135,9 @@ const handleReject = async () => {
     emit('submitted');
   } catch (error) {
     if (!isDialogDismissal(error)) {
-      ElMessage.error((error as Error).message || t('message.operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error((error as Error).message || t('message.operationFailed'));
+      }
     }
   } finally {
     submitLoading.value = false;

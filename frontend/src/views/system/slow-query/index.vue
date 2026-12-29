@@ -180,6 +180,7 @@
  * 慢查询审计查看页（P13 批 1 B-慢查询审计）
  * - 后端路由：/api/v1/erp/slow-queries（list / stats / refresh）
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, onMounted, h, computed } from 'vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -219,7 +220,11 @@ const { data, loading, page, pageSize, total, refresh, setQueryParam } = useTabl
   {
     url: '/slow-queries',
     listKey: 'items',
-    onError: () => ElMessage.error(t('system.slowQuery.message.loadFailed')),
+    onError: (err: unknown) => {
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(t('system.slowQuery.message.loadFailed'));
+      }
+    },
   }
 );
 
@@ -325,8 +330,10 @@ const handleRefresh = async () => {
     ElMessage.success(res.message);
     // 刷新完成后重新加载列表（useTableApi.refresh）+ 统计
     await Promise.all([refresh(), loadStats()]);
-  } catch {
-    ElMessage.error(t('system.slowQuery.message.refreshFailed'));
+  } catch (error) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('system.slowQuery.message.refreshFailed'));
+    }
   } finally {
     refreshing.value = false;
   }

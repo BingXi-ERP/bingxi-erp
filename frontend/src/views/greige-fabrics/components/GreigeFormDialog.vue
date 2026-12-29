@@ -398,6 +398,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FormInstance, FormRules } from 'element-plus';
@@ -934,12 +935,14 @@ const handleSubmit = async (): Promise<void> => {
     emit('saved');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(
-      err.message ||
-        (isEdit.value
-          ? t('greigeFabrics.index.messageUpdateFailed')
-          : t('greigeFabrics.index.messageCreateFailed'))
-    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(
+        err.message ||
+          (isEdit.value
+            ? t('greigeFabrics.index.messageUpdateFailed')
+            : t('greigeFabrics.index.messageCreateFailed'))
+      );
+    }
   } finally {
     submitting.value = false;
   }

@@ -243,6 +243,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { deepClone, toLocalDateString } from '@/utils';
 import { ref, reactive, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -514,7 +515,9 @@ const handleSubmit = async () => {
   } catch (error) {
     const err = error as { message?: string };
     if (err.message) {
-      ElMessage.error(err.message || t('sales.orderForm.operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || t('sales.orderForm.operationFailed'));
+      }
     }
   }
 };

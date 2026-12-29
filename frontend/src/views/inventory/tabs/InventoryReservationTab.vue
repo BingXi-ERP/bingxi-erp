@@ -139,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { formatDateTime } from '@/utils';
 import { statusLabelKey } from '@/utils/status-display';
 import { ref, computed, onMounted } from 'vue';
@@ -179,7 +180,9 @@ const fetchReservations = async () => {
     reservations.value = res.data.items;
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   } finally {
     loading.value = false;
   }
@@ -192,7 +195,9 @@ const runAction = async (action: () => Promise<unknown>, msg: string) => {
     fetchReservations();
   } catch (e) {
     const err = e as { message?: string };
-    ElMessage.error(err.message || t('common.failed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('common.failed'));
+    }
   }
 };
 

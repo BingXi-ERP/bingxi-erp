@@ -410,7 +410,7 @@
 
 <script setup lang="ts">
 import { isDialogDismissal } from '@/utils/monitor';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
@@ -468,10 +468,14 @@ const {
   setQueryParam,
 } = useTableApi<Warehouse>({
   url: '/warehouses',
-  onError: (err: unknown) =>
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) || t('warehouse.index.messageFetchFailed')
-    ),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('warehouse.index.messageFetchFailed')
+      );
+    }
+  },
 });
 
 // ：同步筛选条件到 useTableApi.queryParams 并刷新

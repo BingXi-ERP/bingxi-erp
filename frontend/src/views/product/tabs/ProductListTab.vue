@@ -540,7 +540,7 @@ import { ref, reactive, watch, onMounted, computed, defineEmits, defineExpose } 
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, ElEmpty, ElPagination } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import {
   Plus,
   Upload,
@@ -612,7 +612,9 @@ const {
     // ：类型守卫处理错误，避免直接 as Error 强转
     const message =
       err instanceof Error ? err.message : t('product.productListTab.messageFetchFailed');
-    ElMessage.error(message);
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(message);
+    }
   },
 });
 

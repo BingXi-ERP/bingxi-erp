@@ -100,6 +100,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -137,7 +138,9 @@ const fetchRows = async () => {
     total.value = res.data.total;
   } catch (e) {
     logger.error(t('portal.reconciliations.loadFailed'), e);
-    ElMessage.error(t('portal.reconciliations.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('portal.reconciliations.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }

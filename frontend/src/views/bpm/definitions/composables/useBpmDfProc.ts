@@ -4,6 +4,7 @@
  *
  * 设计说明：通过 callbacks 接收 useBpmDf 的状态引用（Reactive 包装层）
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -258,7 +259,9 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
       if (!isDialogDismissal(error)) {
         const errMsg = error instanceof Error ? error.message : msg.translate('deleteFailed');
         logger.error(errMsg);
-        ElMessage.error(errMsg);
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg);
+        }
       }
     }
   };
@@ -318,7 +321,9 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : msg.translate('operationFailed');
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
     } finally {
       cb.submitLoading = false;
     }
@@ -345,7 +350,9 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
         const errMsg =
           error instanceof Error ? error.message : msg.translate('createVersionFailed');
         logger.error(errMsg);
-        ElMessage.error(errMsg);
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg);
+        }
       }
     }
   };
@@ -363,7 +370,9 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
       const errMsg =
         error instanceof Error ? error.message : msg.translate('activateVersionFailed');
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
     }
   };
 
@@ -396,7 +405,9 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : msg.translate('saveFailed');
       logger.error(errMsg);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
     } finally {
       cb.templateLoading = false;
     }

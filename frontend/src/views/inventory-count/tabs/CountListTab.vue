@@ -315,7 +315,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { formatDateOnly, formatDateTime } from '@/utils';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
@@ -380,10 +380,12 @@ const {
   listKey: 'counts',
   onError: (err: unknown) => {
     logAuxLoadFailure(t('inventoryCount.listTab.messageFetchFailure'), err);
-    ElMessage.error(
-      (err instanceof Error ? err.message : String(err)) ||
-        t('inventoryCount.listTab.messageFetchFailure')
-    );
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        (err instanceof Error ? err.message : String(err)) ||
+          t('inventoryCount.listTab.messageFetchFailure')
+      );
+    }
   },
 });
 

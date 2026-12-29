@@ -2,6 +2,7 @@
  * usePurchList - 采购单列表与查询 composable
  * 任务编号: P13 批 1 B3 I-1（拆分 purchase/index.vue）
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -143,10 +144,12 @@ export function usePurchList() {
         o => o.status === PURCHASE_ORDER_STATUS.APPROVED
       ).length;
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : '') ||
-          msg.translate('loadPurchaseOrderListFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : '') ||
+            msg.translate('loadPurchaseOrderListFailed')
+        );
+      }
       orders.value = [];
       total.value = 0;
     } finally {

@@ -315,6 +315,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -378,9 +379,13 @@ const {
   onError: (err: unknown) => {
     //   P2-1 修复：unknown + 类型守卫
     const errMsg = err instanceof Error ? err.message : String(err);
-    ElMessage.error(
-      t('colorPrices.message.loadFailed', { msg: errMsg || t('colorPrices.message.unknownError') })
-    );
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(
+        t('colorPrices.message.loadFailed', {
+          msg: errMsg || t('colorPrices.message.unknownError'),
+        })
+      );
+    }
   },
 });
 
@@ -434,11 +439,13 @@ const handleDelete = async (row: ColorPriceListItem) => {
     if (isDialogDismissal(e)) return;
     //   P2-1 修复：catch (e: any) 改为 catch (e: unknown) + 类型守卫
     const errMsg = e instanceof Error ? e.message : String(e);
-    ElMessage.error(
-      t('colorPrices.message.deleteFailed', {
-        msg: errMsg || t('colorPrices.message.unknownError'),
-      })
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        t('colorPrices.message.deleteFailed', {
+          msg: errMsg || t('colorPrices.message.unknownError'),
+        })
+      );
+    }
   }
 };
 

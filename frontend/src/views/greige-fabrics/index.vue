@@ -390,6 +390,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -597,7 +598,9 @@ const handleDelete = async (row: GreigeFabric): Promise<void> => {
     await refresh();
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('greigeFabrics.index.messageDeleteFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('greigeFabrics.index.messageDeleteFailed'));
+    }
   }
 };
 

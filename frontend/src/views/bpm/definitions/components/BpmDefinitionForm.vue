@@ -228,6 +228,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { deepClone } from '@/utils';
 import { computed, ref, watch, nextTick } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -365,7 +366,9 @@ const searchAssignees = async (node: ProcessNodeRow, keyword: string): Promise<v
     rowCandidates.value[node.id] = [];
     const text = error instanceof Error ? error.message : String(error);
     logAuxLoadFailure(text, error);
-    ElMessage.error(text);
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(text);
+    }
   } finally {
     rowLoading.value[node.id] = false;
   }

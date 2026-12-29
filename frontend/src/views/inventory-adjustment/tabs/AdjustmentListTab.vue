@@ -288,6 +288,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { formatDateOnly, formatDateTime } from '@/utils';
 import { reactive, watch, computed } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
@@ -336,7 +337,9 @@ const {
   },
   onError: (err: unknown) => {
     logAuxLoadFailure(t('inventoryAdjustment.listTab.fetchAdjustmentFailed'), err);
-    ElMessage.error(t('inventoryAdjustment.listTab.messageFetchFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('inventoryAdjustment.listTab.messageFetchFailed'));
+    }
   },
 });
 

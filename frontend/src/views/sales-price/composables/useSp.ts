@@ -5,6 +5,7 @@
  * 业务流程（审批/导出/查看）由 useSpProc 提供
  * ：priceList 接入 useTableApi，移除手写分页/加载逻辑
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { FormInstance } from 'element-plus';
@@ -72,7 +73,9 @@ export function useSp() {
     onError: (err: unknown) => {
       // 使用类型守卫安全提取错误信息
       const errMsg = err instanceof Error ? err.message : '';
-      ElMessage.error(errMsg || msg.translate('loadSalesPriceListFailed'));
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(errMsg || msg.translate('loadSalesPriceListFailed'));
+      }
     },
   });
 
@@ -241,7 +244,9 @@ export function useSp() {
     } catch (error: unknown) {
       // 使用类型守卫安全提取错误信息
       if (error instanceof Error && error.message) {
-        ElMessage.error(error.message || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(error.message || msg.translate('operationFailed'));
+        }
       }
       return false;
     }

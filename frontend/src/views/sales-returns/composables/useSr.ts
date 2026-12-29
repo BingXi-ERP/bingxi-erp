@@ -5,6 +5,7 @@
  * 审批流程由 useSrProc 提供
  * 行为完全保持一致（仅结构重构）
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import type { FormInstance } from 'element-plus';
 import { ElMessage } from 'element-plus';
@@ -157,7 +158,9 @@ export function useSr() {
       //   P2-1 修复：catch (error: any) 改为 unknown + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
       logAuxLoadFailure('[sales-return] 列表加载失败', error);
-      ElMessage.error(errMsg || msg.translate('loadReturnListFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('loadReturnListFailed'));
+      }
     } finally {
       loading.value = false;
     }
@@ -297,7 +300,9 @@ export function useSr() {
     if (row.id !== undefined) {
       loadFormItems(row.id).catch((error: unknown) => {
         logger.error('[sales-return] 退货明细回填失败', error);
-        msg.error('loadFailed');
+        if (!isGlobalErrorShown(error)) {
+          msg.error('loadFailed');
+        }
       });
     }
   };
@@ -451,10 +456,14 @@ export function useSr() {
       return true;
     } catch (error: unknown) {
       // 表头已写入而明细失败是可能发生的中间态：如实上报真实错误，不假装回滚
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          (dialogMode === 'create' ? msg.translate('createFailed') : msg.translate('updateFailed'))
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            (dialogMode === 'create'
+              ? msg.translate('createFailed')
+              : msg.translate('updateFailed'))
+        );
+      }
       return false;
     }
   };

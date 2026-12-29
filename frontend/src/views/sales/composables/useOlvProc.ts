@@ -23,7 +23,7 @@ import type { OrderForm, OrderItemForm } from './useOlv';
 import { logger } from '@/utils/logger';
 import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { promptApprovalReason, promptRejectReason } from '@/composables/useActionPrompts';
 import type { CreateSalesOrderPayload, SalesOrderItemPayload, SalesShipItem } from '@/api/sales';
 
@@ -68,7 +68,9 @@ export function useOlvProc(refresh: RefreshCallbacks) {
     } catch (error) {
       if (isDialogDismissal(error)) return;
       const err = error as { message?: string };
-      ElMessage.error(err.message || msg.translate('operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || msg.translate('operationFailed'));
+      }
     }
   };
 
@@ -82,7 +84,9 @@ export function useOlvProc(refresh: RefreshCallbacks) {
     } catch (error) {
       if (!isDialogDismissal(error)) {
         const err = error as { message?: string };
-        ElMessage.error(err.message || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(err.message || msg.translate('operationFailed'));
+        }
       }
     }
   };
@@ -144,7 +148,9 @@ export function useOlvProc(refresh: RefreshCallbacks) {
       return true;
     } catch (error) {
       const err = error as { message?: string };
-      ElMessage.error(err.message || msg.translate('operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || msg.translate('operationFailed'));
+      }
       return false;
     } finally {
       submitting.value = false;
@@ -224,7 +230,9 @@ export function useOlvProc(refresh: RefreshCallbacks) {
     } catch (error) {
       if (!isDialogDismissal(error)) {
         const err = error as { message?: string };
-        ElMessage.error(err.message || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(err.message || msg.translate('operationFailed'));
+        }
       }
     }
   };
@@ -239,7 +247,9 @@ export function useOlvProc(refresh: RefreshCallbacks) {
       await refresh.refresh();
     } catch (error) {
       const err = error as { message?: string };
-      ElMessage.error(err.message || msg.translate('operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || msg.translate('operationFailed'));
+      }
     }
   };
 
@@ -255,7 +265,9 @@ export function useOlvProc(refresh: RefreshCallbacks) {
     } catch (error) {
       if (!isDialogDismissal(error)) {
         const err = error as { message?: string };
-        ElMessage.error(err.message || msg.translate('operationFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(err.message || msg.translate('operationFailed'));
+        }
       }
     }
   };
@@ -272,7 +284,9 @@ export function useOlvProc(refresh: RefreshCallbacks) {
       ElMessageBox.alert(lines.join('\n'), `订单 ${row.order_no} 详情`, { type: 'info' });
     } catch (error) {
       const err = error as { message?: string };
-      ElMessage.error(err.message || msg.translate('operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || msg.translate('operationFailed'));
+      }
     }
   };
 
@@ -285,7 +299,9 @@ export function useOlvProc(refresh: RefreshCallbacks) {
       ElMessageBox.alert(lines.join('\n') || '暂无统计数据', '销售统计', { type: 'info' });
     } catch (error) {
       const err = error as { message?: string };
-      ElMessage.error(err.message || msg.translate('operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || msg.translate('operationFailed'));
+      }
     }
   };
 

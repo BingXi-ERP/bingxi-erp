@@ -229,6 +229,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import StatusTag from '@/components/StatusTag.vue';
 import { ref, computed } from 'vue';
@@ -269,7 +270,9 @@ const {
   listKey: 'items',
   onError: (err: unknown) => {
     logAuxLoadFailure(t('customOrders.list.messageLoadFailed'), err);
-    ElMessage.error(t('customOrders.list.messageLoadFailed'));
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('customOrders.list.messageLoadFailed'));
+    }
   },
 });
 
@@ -348,7 +351,9 @@ async function handleAdvance(row: CustomOrderListItem) {
   } catch (e: unknown) {
     if (!isDialogDismissal(e)) {
       const msg = e instanceof Error ? e.message : String(e);
-      ElMessage.error(msg || t('customOrders.list.messageAdvanceFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(msg || t('customOrders.list.messageAdvanceFailed'));
+      }
     }
   }
 }
@@ -371,7 +376,9 @@ async function handleCancel(row: CustomOrderListItem) {
   } catch (e: unknown) {
     if (!isDialogDismissal(e)) {
       const msg = e instanceof Error ? e.message : String(e);
-      ElMessage.error(msg || t('customOrders.list.messageCancelFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(msg || t('customOrders.list.messageCancelFailed'));
+      }
     }
   }
 }

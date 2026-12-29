@@ -1,6 +1,7 @@
 /**
  * useSkuMappingList - SKU 对照表列表 composable
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref, onMounted } from 'vue';
 import { msg } from '@/utils/message';
 import { logAuxLoadFailure } from '@/utils/logger';
@@ -92,7 +93,9 @@ export function useSkuMappingList() {
       msg.deleteOk();
       loadData();
     } catch (error: unknown) {
-      msg.deleteFail();
+      if (!isGlobalErrorShown(error)) {
+        msg.deleteFail();
+      }
       console.error('[sku-mapping] handleDelete error:', error);
     }
   };

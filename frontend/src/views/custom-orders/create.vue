@@ -148,6 +148,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRouter } from 'vue-router';
@@ -288,7 +289,9 @@ async function handleSubmit() {
     router.push(`/custom-orders/${orderId}`);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    ElMessage.error(msg || t('customOrders.create.messageCreateFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(msg || t('customOrders.create.messageCreateFailed'));
+    }
   } finally {
     submitting.value = false;
   }

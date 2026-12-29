@@ -51,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -105,7 +106,9 @@ const handleDeleteAdjustment = async (row: InventoryAdjustmentEntity) => {
     await deleteInventoryAdjustment(row.id as number);
     ElMessage.success(t('inventoryAdjustment.listTab.messageSuccess'));
   } catch (e) {
-    ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('inventoryAdjustment.listTab.messageFailure'));
+    }
   }
 };
 const handleSubmitted = () => {

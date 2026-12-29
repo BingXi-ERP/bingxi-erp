@@ -2,6 +2,7 @@
  * useQlt - 质量预测 tab 业务逻辑 composable
  * 任务编号: P13 批 1 B3 I-1（拆分 advanced/index.vue 第 5 个 tab）
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -73,7 +74,9 @@ export function useQlt() {
       if (res.data) qualityResult.value = res.data;
       msg.success('predictionComplete');
     } catch (e: unknown) {
-      ElMessage.error((e instanceof Error ? e.message : '') || msg.translate('predictionFailed'));
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error((e instanceof Error ? e.message : '') || msg.translate('predictionFailed'));
+      }
     } finally {
       qualityLoading.value = false;
     }

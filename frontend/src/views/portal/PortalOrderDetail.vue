@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, onMounted, ref } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { useI18n } from 'vue-i18n';
@@ -111,7 +112,9 @@ const fetchDetail = async () => {
   } catch (e) {
     logger.error(t('portal.detail.loadFailed'), e);
     notFound.value = true;
-    ElMessage.error(t('portal.detail.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('portal.detail.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }

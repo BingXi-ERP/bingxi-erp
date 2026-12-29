@@ -8,7 +8,7 @@
  * 由于 usePrd 返回 reactive({...})，父组件传入 prd.data 等会自动解包为值
  */
 import { isDialogDismissal } from '@/utils/monitor';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -268,7 +268,11 @@ export function usePrdProc(cb: PrdCallbacks) {
         }
       );
     } catch (error) {
-      ElMessage.error((error as Error).message || i18n.global.t('production.table.logsLoadFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error as Error).message || i18n.global.t('production.table.logsLoadFailed')
+        );
+      }
     }
   };
 

@@ -157,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, computed, onMounted, watch } from 'vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { useRoute } from 'vue-router';
@@ -264,7 +265,9 @@ async function loadData() {
     timeline.value = res.data || null;
   } catch (e) {
     logAuxLoadFailure(t('customOrders.tracking.messageLoadFailed'), e);
-    ElMessage.error(t('customOrders.tracking.messageLoadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('customOrders.tracking.messageLoadFailed'));
+    }
   } finally {
     loading.value = false;
   }

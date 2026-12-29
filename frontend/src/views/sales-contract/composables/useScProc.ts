@@ -2,6 +2,7 @@
  * useScProc.ts - 销售合同流程操作 composable
  * 封装销售合同提交审批/审批（通过/拒绝）/执行/删除/打印/导出/查看等流程性方法
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -104,7 +105,9 @@ export function useScProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       logger.error('销售合同审批通过失败:', error);
-      msg.error('approveFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('approveFailed');
+      }
     }
   };
 
@@ -131,7 +134,9 @@ export function useScProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       logger.error('销售合同审批拒绝失败:', error);
-      msg.error('rejectFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('rejectFailed');
+      }
     }
   };
 
@@ -157,7 +162,9 @@ export function useScProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      ElMessage.error(errMsg || msg.translate('executeFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg || msg.translate('executeFailed'));
+      }
     }
   };
 
@@ -175,7 +182,9 @@ export function useScProc(refresh: RefreshCallbacks) {
     } catch (error: unknown) {
       if (!isDialogDismissal(error)) {
         const errMsg = error instanceof Error ? error.message : String(error);
-        ElMessage.error(errMsg || msg.translate('deleteFailed'));
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(errMsg || msg.translate('deleteFailed'));
+        }
       }
     }
   };

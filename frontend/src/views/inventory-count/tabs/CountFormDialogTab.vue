@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, ref, reactive, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -190,7 +191,9 @@ const handleSubmit = async () => {
     emit('update:modelValue', false);
     emit('submitted');
   } catch (error) {
-    ElMessage.error((error as Error).message || t('inventoryCount.formDialogTab.messageFailure'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error((error as Error).message || t('inventoryCount.formDialogTab.messageFailure'));
+    }
     logger.error(t('inventoryCount.formDialogTab.messageSaveFailure'), (error as Error).message);
   } finally {
     submitLoading.value = false;

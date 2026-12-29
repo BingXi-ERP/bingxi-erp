@@ -414,6 +414,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { formatDateTime } from '@/utils';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -540,7 +541,9 @@ const handleCopyToken = async () => {
     ElMessage.success(t('common.copied'));
   } catch (error) {
     logger.error(t('exportApprovals.logCopyFailed'), error);
-    ElMessage.error(t('exportApprovals.tokenCopyFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('exportApprovals.tokenCopyFailed'));
+    }
   }
 };
 
@@ -608,7 +611,9 @@ const goToExport = (row: ExportApprovalRequest) => {
   } catch (error) {
     // 词表外资源类型 normalize 抛错，留痕外显
     logger.error(t('exportApprovals.logRouteFailed', { id: row.id }), error);
-    ElMessage.error(error instanceof Error ? error.message : String(error));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(error instanceof Error ? error.message : String(error));
+    }
   }
 };
 

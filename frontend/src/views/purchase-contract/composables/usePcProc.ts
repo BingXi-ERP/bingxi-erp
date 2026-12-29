@@ -2,6 +2,7 @@
  * usePcProc.ts - 采购合同流程操作 composable
  * 封装采购合同提交审批/审批（通过/拒绝）/执行/删除/导出等流程性方法
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
 import { triggerBlobDownload } from '@/utils/export';
@@ -46,7 +47,9 @@ export function usePcProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       logger.error('采购合同审批通过失败:', error);
-      msg.error('approveFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('approveFailed');
+      }
     }
   };
 
@@ -73,7 +76,9 @@ export function usePcProc(refresh: RefreshCallbacks) {
       await refresh.getList();
     } catch (error: unknown) {
       logger.error('采购合同审批拒绝失败:', error);
-      msg.error('rejectFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('rejectFailed');
+      }
     }
   };
 
@@ -123,7 +128,9 @@ export function usePcProc(refresh: RefreshCallbacks) {
       msg.success('exportSuccess');
     } catch (error) {
       logger.error('导出失败:', error);
-      msg.error('exportFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('exportFailed');
+      }
     }
   };
 

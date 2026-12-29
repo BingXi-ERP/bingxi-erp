@@ -2,6 +2,7 @@
 // 拆分自 capacity/index.vue（P14 批 2 I-3 ）
 // 业务领域：产能管理（summary/trend/workCenters/bottlenecks + 分页 + 过滤）
 // ：workCenters 接入 useTableApi，移除手写分页逻辑
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref, computed, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -47,7 +48,9 @@ export const useCp = () => {
     defaultPageSize: 10,
     onError: (err: unknown) => {
       logAuxLoadFailure('获取工作中心列表失败:', err);
-      msg.error('loadWorkCenterFailed');
+      if (!isGlobalErrorShown(err)) {
+        msg.error('loadWorkCenterFailed');
+      }
     },
   });
 
@@ -91,9 +94,12 @@ export const useCp = () => {
       // 安全检查：防止后端返回 data 为 null 时崩溃
       if (res.data) summary.value = res.data;
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : '') || msg.translate('loadCapacityOverviewFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : '') ||
+            msg.translate('loadCapacityOverviewFailed')
+        );
+      }
       summary.value = {
         total_work_centers: 0,
         normal_count: 0,
@@ -123,9 +129,11 @@ export const useCp = () => {
       });
       trendData.value = res.data ?? [];
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : '') || msg.translate('loadCapacityTrendFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : '') || msg.translate('loadCapacityTrendFailed')
+        );
+      }
       trendData.value = [];
     }
   };
@@ -149,10 +157,12 @@ export const useCp = () => {
       // 安全检查：防止后端返回 data 为 null 时崩溃
       if (res.data) bottlenecks.value = res.data;
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : '') ||
-          msg.translate('loadBottleneckAnalysisFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : '') ||
+            msg.translate('loadBottleneckAnalysisFailed')
+        );
+      }
       bottlenecks.value = [];
     } finally {
       bottleneckLoading.value = false;
@@ -173,7 +183,9 @@ export const useCp = () => {
       else loadItems.value = [];
     } catch (error: unknown) {
       logAuxLoadFailure('获取产能负荷分析失败:', error);
-      msg.error('loadCapacityOverviewFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('loadCapacityOverviewFailed');
+      }
     }
   };
 

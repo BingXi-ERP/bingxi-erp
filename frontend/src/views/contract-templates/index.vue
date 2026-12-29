@@ -278,7 +278,7 @@ import {
   type TemplateListQuery,
 } from '@/api/contract-template';
 import { PERMISSIONS } from '@/constants/permissions';
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import type { FormInstance, FormRules } from 'element-plus';
 import { ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -457,7 +457,9 @@ const fetchTemplates = async () => {
     total.value = res.data?.total ?? 0;
   } catch (e) {
     logger.error('加载合同模板失败', e);
-    msg.error('loadFailed');
+    if (!isGlobalErrorShown(e)) {
+      msg.error('loadFailed');
+    }
   } finally {
     loading.value = false;
   }
@@ -476,7 +478,9 @@ const openDetail = async (row: ContractTemplate) => {
     originalClauseBodies.value = Object.fromEntries(clauses.value.map(c => [c.id, c.body ?? '']));
   } catch (e) {
     logger.error('加载条款失败', e);
-    msg.error('loadFailed');
+    if (!isGlobalErrorShown(e)) {
+      msg.error('loadFailed');
+    }
   } finally {
     clauseLoading.value = false;
   }
@@ -490,7 +494,7 @@ const legalReviewTemplate = async (row: ContractTemplate) => {
     msg.success('operationSuccess');
     await fetchTemplates();
   } catch (e) {
-    if (!isDialogDismissal(e)) msg.error('operationFailed');
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) msg.error('operationFailed');
   }
 };
 
@@ -538,7 +542,7 @@ const activateTemplate = async (row: ContractTemplate) => {
     msg.success('operationSuccess');
     await fetchTemplates();
   } catch (e) {
-    if (!isDialogDismissal(e)) msg.error('operationFailed');
+    if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) msg.error('operationFailed');
   }
 };
 
@@ -564,7 +568,9 @@ const approveClause = async (row: ContractTemplateClause) => {
   } catch (e) {
     if (!isDialogDismissal(e)) {
       logger.error('条款复核失败', e);
-      msg.error('operationFailed');
+      if (!isGlobalErrorShown(e)) {
+        msg.error('operationFailed');
+      }
     }
   }
 };

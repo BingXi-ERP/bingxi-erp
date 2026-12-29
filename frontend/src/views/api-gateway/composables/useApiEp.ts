@@ -2,6 +2,7 @@
  * useApiEp.ts - API 网关接口管理 composable
  * 提供接口列表查询、新建、编辑、删除等业务方法（列表/分页由 useTableApi 承载）
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { ref, reactive } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -30,10 +31,14 @@ export function useApiEp() {
     refresh: fetchEndpoints,
   } = useTableApi<ApiEndpoint>({
     url: '/api-gateway/endpoints',
-    onError: (err: unknown) =>
-      ElMessage.error(
-        (err instanceof Error ? err.message : String(err)) || msg.translate('loadApiEndpointFailed')
-      ),
+    onError: (err: unknown) => {
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(
+          (err instanceof Error ? err.message : String(err)) ||
+            msg.translate('loadApiEndpointFailed')
+        );
+      }
+    },
   });
 
   const endpointDialogVisible = ref(false);
@@ -105,7 +110,9 @@ export function useApiEp() {
           try {
             endpointForm.request_schema = JSON.parse(requestSchemaText.value);
           } catch (_e) {
-            msg.error('invalidRequestSchema');
+            if (!isGlobalErrorShown(_e)) {
+              msg.error('invalidRequestSchema');
+            }
             return;
           }
         }
@@ -113,7 +120,9 @@ export function useApiEp() {
           try {
             endpointForm.response_schema = JSON.parse(responseSchemaText.value);
           } catch (_e) {
-            msg.error('invalidResponseSchema');
+            if (!isGlobalErrorShown(_e)) {
+              msg.error('invalidResponseSchema');
+            }
             return;
           }
         }
@@ -142,10 +151,12 @@ export function useApiEp() {
         endpointDialogVisible.value = false;
         await fetchEndpoints();
       } catch (error: unknown) {
-        ElMessage.error(
-          (error instanceof Error ? error.message : String(error)) ||
-            msg.translate('operationFailed')
-        );
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(
+            (error instanceof Error ? error.message : String(error)) ||
+              msg.translate('operationFailed')
+          );
+        }
       } finally {
         endpointSubmitLoading.value = false;
       }
@@ -160,9 +171,12 @@ export function useApiEp() {
       await fetchEndpoints();
     } catch (error: unknown) {
       if (!isDialogDismissal(error))
-        ElMessage.error(
-          (error instanceof Error ? error.message : String(error)) || msg.translate('deleteFailed')
-        );
+        if (!isGlobalErrorShown(error)) {
+          ElMessage.error(
+            (error instanceof Error ? error.message : String(error)) ||
+              msg.translate('deleteFailed')
+          );
+        }
     }
   };
 

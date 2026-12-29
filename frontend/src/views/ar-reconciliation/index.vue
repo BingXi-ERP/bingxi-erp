@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
 import { ref, computed, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
@@ -37,6 +36,7 @@ import {
   type ReconciliationDetailItem,
 } from '@/api/ar-reconciliation-enhanced';
 import { getCustomerSelectList } from '@/api/customer';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { logger } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
 import ArReconciliationEnhanced from './enhanced.vue';
@@ -85,7 +85,9 @@ const {
 } = useTableApi<ArReconciliationEntity>({
   url: '/ar-reconciliations',
   onError: (e: unknown) => {
-    ElMessage.error(t('arReconciliationModule.index.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('arReconciliationModule.index.loadFailed'));
+    }
     logger.warn(t('arReconciliationModule.index.loadListFailed'), String(e));
   },
 });

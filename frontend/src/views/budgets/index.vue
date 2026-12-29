@@ -228,7 +228,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -529,7 +529,9 @@ const handleDelete = async (row: BudgetItem) => {
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
-    msg.deleteFail();
+    if (!isGlobalErrorShown(error)) {
+      msg.deleteFail();
+    }
   }
 };
 

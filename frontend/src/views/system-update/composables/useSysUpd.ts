@@ -6,6 +6,7 @@
  * update-status 的真实生效字段（applied_version / restart_pending）判定是否已生效，
  * 并把后端权威重启结论 message 如实呈现，绝不伪造百分比或谎称服务已重启。
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -63,10 +64,13 @@ export function useSysUpd() {
     refresh: fetchTasks,
   } = useTableApi<UpdateTask>({
     url: '/system-update/tasks',
-    onError: (err: unknown) =>
-      ElMessage.error(
-        (err instanceof Error ? err.message : String(err)) || msg.translate('loadTaskListFailed')
-      ),
+    onError: (err: unknown) => {
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(
+          (err instanceof Error ? err.message : String(err)) || msg.translate('loadTaskListFailed')
+        );
+      }
+    },
   });
 
   // 系统备份 - 接入 useTableApi（后端返回 ApiResponse<PaginatedResponse<SystemBackup>>）
@@ -79,10 +83,14 @@ export function useSysUpd() {
     refresh: fetchBackups,
   } = useTableApi<SystemBackup>({
     url: '/system-update/backups',
-    onError: (err: unknown) =>
-      ElMessage.error(
-        (err instanceof Error ? err.message : String(err)) || msg.translate('loadBackupListFailed')
-      ),
+    onError: (err: unknown) => {
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(
+          (err instanceof Error ? err.message : String(err)) ||
+            msg.translate('loadBackupListFailed')
+        );
+      }
+    },
   });
 
   // 备份表单
@@ -118,10 +126,12 @@ export function useSysUpd() {
         msg.info('alreadyLatestVersion');
       }
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          msg.translate('checkUpdateFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            msg.translate('checkUpdateFailed')
+        );
+      }
     } finally {
       isChecking.value = false;
     }
@@ -183,10 +193,12 @@ export function useSysUpd() {
       }
       await Promise.all([fetchTasks(), fetchBackups(), handleCheckUpdate()]);
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          msg.translate('applyUpdateFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            msg.translate('applyUpdateFailed')
+        );
+      }
     } finally {
       isUpdating.value = false;
     }
@@ -207,10 +219,12 @@ export function useSysUpd() {
       await fetchBackups();
       return true;
     } catch (error: unknown) {
-      ElMessage.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          msg.translate('createBackupFailed')
-      );
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(
+          (error instanceof Error ? error.message : String(error)) ||
+            msg.translate('createBackupFailed')
+        );
+      }
       return false;
     } finally {
       backupSubmitLoading.value = false;

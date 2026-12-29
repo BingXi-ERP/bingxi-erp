@@ -18,6 +18,7 @@
  * - supplier_product_code/supplier_color_no 为保密快照列，由后端按 color_no
  *   走与创建路径同一套映射反查逻辑派生，前端不提交、只回显。
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, reactive, watch } from 'vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
@@ -125,7 +126,9 @@ async function saveItem(item: PurchaseOrderItem) {
     emit('saved');
   } catch (error: unknown) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    ElMessage.error(errMsg || msg.translate('updateFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(errMsg || msg.translate('updateFailed'));
+    }
   } finally {
     draft.saving = false;
   }

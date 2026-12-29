@@ -394,7 +394,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ref, reactive, computed } from 'vue';
@@ -442,9 +442,13 @@ const {
   defaultPageSize: 20,
   onError: (err: unknown) => {
     if (err instanceof Error) {
-      ElMessage.error(err.message || t('fund.accountTab.messageFetchFailed'));
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(err.message || t('fund.accountTab.messageFetchFailed'));
+      }
     } else {
-      ElMessage.error(t('fund.accountTab.messageFetchFailed'));
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(t('fund.accountTab.messageFetchFailed'));
+      }
     }
   },
 });

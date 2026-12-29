@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, ref, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -121,7 +122,9 @@ const handleSubmit = async () => {
     emit('submitted');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('crmOpportunityFollow.message.failed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('crmOpportunityFollow.message.failed'));
+    }
     logger.warn(t('crmOpportunityFollow.message.failed'), err.message);
   } finally {
     submitLoading.value = false;

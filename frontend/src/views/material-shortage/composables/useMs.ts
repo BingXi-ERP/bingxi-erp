@@ -4,6 +4,7 @@
  * 提供汇总 / 列表 / 分页 / 过滤等核心方法
  * 业务流程（触发检查 / 预警状态推进 / 筛选）由 useMsProc 提供
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -51,7 +52,9 @@ export function useMs() {
     },
     onError: (err: unknown) => {
       logAuxLoadFailure('获取缺料列表失败', err);
-      msg.error('loadMaterialShortageFailed');
+      if (!isGlobalErrorShown(err)) {
+        msg.error('loadMaterialShortageFailed');
+      }
     },
   });
 
@@ -70,7 +73,9 @@ export function useMs() {
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : '获取补货建议失败';
       logAuxLoadFailure(errMsg, error);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
       suggestions.value = [];
     } finally {
       suggestionsLoading.value = false;
@@ -87,7 +92,9 @@ export function useMs() {
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : '获取缺料汇总失败';
       logAuxLoadFailure(errMsg, error);
-      ElMessage.error(errMsg);
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(errMsg);
+      }
       summary.value = {} as MaterialShortageSummary;
     }
   };

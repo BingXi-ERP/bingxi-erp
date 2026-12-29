@@ -121,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
@@ -365,7 +366,9 @@ const submit = async (): Promise<void> => {
     emit('done');
   } catch (error) {
     const err = error as Error;
-    ElMessage.error(err.message || t('greigeFabrics.index.messageStockFailed'));
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('greigeFabrics.index.messageStockFailed'));
+    }
   } finally {
     submitting.value = false;
   }

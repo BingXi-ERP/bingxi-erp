@@ -158,6 +158,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { statusLabelKey } from '@/utils/status-display';
 import { computed, reactive, ref, toRef, onMounted } from 'vue';
 import { msg } from '@/utils/message';
@@ -274,7 +275,9 @@ const handleRevoke = async (row: Record<string, unknown>) => {
     msg.success('legacyNotice59');
     await loadPermits();
   } catch (e) {
-    ElMessage.error((e as Error).message || '撤销失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '撤销失败');
+    }
   }
 };
 
@@ -380,7 +383,9 @@ const handleScanAlerts = async () => {
     ElMessage.warning(total > 0 ? `发现 ${total} 条超标警报，详见后端返回` : '无超标警报');
     await loadRecords();
   } catch (e) {
-    ElMessage.error((e as Error).message || '扫描失败');
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || '扫描失败');
+    }
   } finally {
     scanLoading.value = false;
   }

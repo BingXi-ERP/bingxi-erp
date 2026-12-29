@@ -6,6 +6,7 @@
  * 行为完全保持一致（仅结构重构）
  * ：vouchers 接入 useTableApi，移除手写分页逻辑，返回 reactive 包装
  */
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
@@ -48,7 +49,9 @@ export function useVchr() {
     },
     onError: (err: unknown) => {
       logAuxLoadFailure('获取凭证列表失败', err);
-      msg.error('loadVoucherListFailed');
+      if (!isGlobalErrorShown(err)) {
+        msg.error('loadVoucherListFailed');
+      }
     },
   });
 
@@ -215,7 +218,9 @@ export function useVchr() {
       return true;
     } catch (error) {
       const err = error as Error;
-      ElMessage.error(err.message || msg.translate('operationFailed'));
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(err.message || msg.translate('operationFailed'));
+      }
       return false;
     } finally {
       voucherSubmitLoading.value = false;
@@ -236,7 +241,9 @@ export function useVchr() {
       currentVoucher.value = detail;
     } catch (error) {
       logger.error('获取凭证详情失败', error);
-      msg.error('loadDetailFailed');
+      if (!isGlobalErrorShown(error)) {
+        msg.error('loadDetailFailed');
+      }
     }
   };
 

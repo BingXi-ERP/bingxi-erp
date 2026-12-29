@@ -278,6 +278,7 @@
 </template>
 
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -332,9 +333,11 @@ async function loadData() {
     quotation.value = res.data as QuotationResponseDto;
     applyQuoteCurrency(quotation.value?.currency);
   } catch (e: unknown) {
-    ElMessage.error(
-      (e instanceof Error ? e.message : String(e)) || t('quotations.detail.loadFailed')
-    );
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(
+        (e instanceof Error ? e.message : String(e)) || t('quotations.detail.loadFailed')
+      );
+    }
     quotation.value = null;
   } finally {
     loading.value = false;

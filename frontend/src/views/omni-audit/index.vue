@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -59,7 +60,11 @@ const {
 } = useTableApi<AuditLog>({
   url: '/finance/audit/search',
   listKey: 'items',
-  onError: () => ElMessage.error(t('omniAudit.index.messageLoadLogsFailed')),
+  onError: (err: unknown) => {
+    if (!isGlobalErrorShown(err)) {
+      ElMessage.error(t('omniAudit.index.messageLoadLogsFailed'));
+    }
+  },
 });
 
 const viewDialogVisible = ref(false);
@@ -76,8 +81,10 @@ const loadStats = async () => {
     // res.data 即业务数据（AuditStats），无需 res.data!.data 双层访问
     const res = await getDashboardStats();
     stats.value = (res as ApiResponse<AuditStats> | undefined)?.data ?? null;
-  } catch {
-    ElMessage.error(t('omniAudit.index.messageLoadStatsFailed'));
+  } catch (error) {
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('omniAudit.index.messageLoadStatsFailed'));
+    }
   } finally {
     statsLoading.value = false;
   }

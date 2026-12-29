@@ -405,7 +405,7 @@
 </template>
 
 <script setup lang="ts">
-import { isGlobalErrorShown } from '@/api/request';
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -659,7 +659,9 @@ async function saveEdit(): Promise<void> {
       } catch (versionError) {
         logger.error('更新冲突后核对编码规则版本失败', versionError);
         editFailed.value = true;
-        msg.updateFail();
+        if (!isGlobalErrorShown(error)) {
+          msg.updateFail();
+        }
         return;
       }
       if (versionChanged) {
@@ -668,7 +670,9 @@ async function saveEdit(): Promise<void> {
       }
     }
     editFailed.value = true;
-    msg.updateFail();
+    if (!isGlobalErrorShown(error)) {
+      msg.updateFail();
+    }
   } finally {
     submitting.value = false;
   }
@@ -770,7 +774,9 @@ async function submitRollback(): Promise<void> {
       }
     }
     rollbackFailed.value = true;
-    msg.error('operationFailed');
+    if (!isGlobalErrorShown(error)) {
+      msg.error('operationFailed');
+    }
   } finally {
     rollbackSubmitting.value = false;
   }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { formatDateTime } from '@/utils';
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
@@ -31,7 +32,9 @@ async function load() {
     summary.value = s;
     health.value = h;
   } catch (e) {
-    ElMessage.error(t('message.loadFailed'));
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('message.loadFailed'));
+    }
   } finally {
     loading.value = false;
   }
