@@ -883,7 +883,7 @@ const fetchCompareRow = async (
     if (isNoEvaluationRecord(error)) {
       return { supplierId, supplierName, score: null, outcome: 'noRecord' };
     }
-    logAuxLoadFailure('[supplier-evaluation] 供应商评分聚合取数失败', error);
+    logAuxLoadFailure(t('supplierEvaluation.log.aggregationFailed'), error);
     return { supplierId, supplierName, score: null, outcome: 'failed' };
   }
 };
@@ -900,7 +900,7 @@ const runCompare = async (): Promise<void> => {
       compareIds.value.map(id => {
         const supplierName = nameById.get(id);
         if (supplierName === undefined) {
-          logger.error('[supplier-evaluation] 对比选中项不在主数据候选中，行名称留空', { id });
+          logger.error(t('supplierEvaluation.log.compareNotInCandidates'), { id });
           return Promise.resolve<SupplierCompareRow>({
             supplierId: id,
             supplierName: null,
