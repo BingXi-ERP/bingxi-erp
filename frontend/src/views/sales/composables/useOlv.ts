@@ -498,7 +498,7 @@ export function useOlv() {
       }
       deliveryStockRows.value = map;
     } catch (error) {
-      logger.error('加载发货仓库存行失败', error);
+      logger.error(i18n.global.t('sales.orderList.log.stockRowsLoadFailed'), error);
       deliveryStockRows.value = {};
       throw error;
     }

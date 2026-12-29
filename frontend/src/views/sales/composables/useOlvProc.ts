@@ -213,7 +213,7 @@ export function useOlvProc(refresh: RefreshCallbacks) {
         const err = error as { message?: string };
         ElMessage.error(err.message || msg.translate('shipFailed'));
       }
-      logger.error('发货失败:', error);
+      logger.error(i18n.global.t('sales.orderList.log.shipFailed'), error);
       return false;
     }
   };

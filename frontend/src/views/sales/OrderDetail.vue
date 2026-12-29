@@ -235,7 +235,7 @@ onMounted(async () => {
     const res = await getSalesOrderById(Number(route.params.id));
     order.value = res.data ?? null;
   } catch (e: unknown) {
-    logAuxLoadFailure('销售订单详情加载失败', e);
+    logAuxLoadFailure(t('sales.orderDetail.log.loadFailed'), e);
   } finally {
     loading.value = false;
   }

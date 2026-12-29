@@ -1034,6 +1034,9 @@ export default {
       unitPrice: 'Unit Price',
       subtotal: 'Subtotal',
       tolerance: 'Tolerance %',
+      log: {
+        loadFailed: 'Failed to load sales order detail',
+      },
     },
     orderView: {
       title: 'Order Detail',
@@ -1240,6 +1243,12 @@ export default {
     },
     index: {
       pageAriaLabel: 'Sales Management',
+    },
+    orderList: {
+      log: {
+        shipFailed: 'Shipping failed:',
+        stockRowsLoadFailed: 'Failed to load stock rows for the shipping warehouse',
+      },
     },
   },
   inventory: {

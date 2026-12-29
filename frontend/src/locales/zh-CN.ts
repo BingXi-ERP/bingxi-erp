@@ -1028,6 +1028,9 @@ export default {
       unitPrice: '单价',
       subtotal: '小计',
       tolerance: '交货容差 %',
+      log: {
+        loadFailed: '销售订单详情加载失败',
+      },
     },
     orderView: {
       title: '订单详情',
@@ -1232,6 +1235,12 @@ export default {
     },
     index: {
       pageAriaLabel: '销售管理',
+    },
+    orderList: {
+      log: {
+        shipFailed: '发货失败:',
+        stockRowsLoadFailed: '加载发货仓库存行失败',
+      },
     },
   },
   inventory: {
