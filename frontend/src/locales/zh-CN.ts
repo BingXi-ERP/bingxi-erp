@@ -11466,6 +11466,14 @@ export default {
         signed: '已签收',
       },
     },
+    message: {
+      detailLoadFailedLog: '获取详情失败',
+      submitFailedLog: '提交失败',
+      statusUpdateFailedLog: '状态更新失败',
+      signFailedLog: '签收失败',
+      deleteFailedLog: '删除失败',
+      noNextStatusLog: '[useLgsProc] 状态「{status}」没有可选的推进目标',
+    },
   },
   apiGateway: {
     index: {
@@ -12442,6 +12450,10 @@ export default {
     },
   },
   voucher: {
+    validation: {
+      voucherDateRequired: '请选择凭证日期',
+      voucherTypeRequired: '请选择凭证类型',
+    },
     voucherListTab: {
       pageTitle: '凭证管理',
     },
@@ -12549,6 +12561,18 @@ export default {
     },
     index: {
       pageAriaLabel: '凭证管理',
+    },
+    message: {
+      listLoadFailedLog: '获取凭证列表失败',
+      addTitle: '新增凭证',
+      typesLoadFailedLog: '获取凭证类型失败',
+      subjectsLoadFailedLog: '获取科目列表失败',
+      generateNoFailedLog: '生成凭证号失败',
+      editTitle: '编辑凭证',
+      detailLoadFailedLog: '获取详情失败',
+      operationFailedLog: '操作失败',
+      subjectsContractInvalidLog: '科目树出参应为数组，实际：{raw}',
+      voucherDetailLoadFailedLog: '获取凭证详情失败',
     },
   },
   exportApprovals: {

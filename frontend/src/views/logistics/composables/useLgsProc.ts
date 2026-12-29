@@ -115,7 +115,7 @@ export function useLgsProc(cb: LgsCallbacks) {
       cb.detailData = res.data;
       cb.detailDialogVisible = true;
     } catch (error) {
-      logger.error('获取详情失败:', error);
+      logger.error(i18n.global.t('logistics.message.detailLoadFailedLog'), error);
     }
   };
 
@@ -148,7 +148,7 @@ export function useLgsProc(cb: LgsCallbacks) {
       cb.dialogVisible = false;
       await cb.fetchData();
     } catch (error) {
-      logger.error('提交失败:', error);
+      logger.error(i18n.global.t('logistics.message.submitFailedLog'), error);
     } finally {
       cb.submitLoading = false;
     }
@@ -170,7 +170,7 @@ export function useLgsProc(cb: LgsCallbacks) {
       cb.statusDialogVisible = false;
       await cb.fetchData();
     } catch (error) {
-      logger.error('状态更新失败:', error);
+      logger.error(i18n.global.t('logistics.message.statusUpdateFailedLog'), error);
     }
   };
 
@@ -190,7 +190,7 @@ export function useLgsProc(cb: LgsCallbacks) {
       await cb.fetchData();
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        logger.error('签收失败:', error);
+        logger.error(i18n.global.t('logistics.message.signFailedLog'), error);
       }
     }
   };
@@ -208,7 +208,7 @@ export function useLgsProc(cb: LgsCallbacks) {
       await cb.fetchData();
     } catch (error) {
       if (!isDialogDismissal(error)) {
-        logger.error('删除失败:', error);
+        logger.error(i18n.global.t('logistics.message.deleteFailedLog'), error);
       }
     }
   };
@@ -225,7 +225,9 @@ export function useLgsProc(cb: LgsCallbacks) {
     };
     const options = map[cb.statusForm.currentStatus];
     if (!options) {
-      logger.warn(`[useLgsProc] 状态「${cb.statusForm.currentStatus}」没有可选的推进目标`);
+      logger.warn(
+        i18n.global.t('logistics.message.noNextStatusLog', { status: cb.statusForm.currentStatus })
+      );
       return [];
     }
     return options;

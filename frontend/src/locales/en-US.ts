@@ -11553,6 +11553,14 @@ export default {
         signed: 'Signed',
       },
     },
+    message: {
+      detailLoadFailedLog: 'Failed to load detail',
+      submitFailedLog: 'Submission failed',
+      statusUpdateFailedLog: 'Status update failed',
+      signFailedLog: 'Sign-off failed',
+      deleteFailedLog: 'Deletion failed',
+      noNextStatusLog: '[useLgsProc] Status "{status}" has no available next status',
+    },
   },
   apiGateway: {
     index: {
@@ -12531,6 +12539,10 @@ export default {
     },
   },
   voucher: {
+    validation: {
+      voucherDateRequired: 'Please select voucher date',
+      voucherTypeRequired: 'Please select voucher type',
+    },
     voucherListTab: {
       pageTitle: 'Voucher Management',
     },
@@ -12639,6 +12651,18 @@ export default {
     },
     index: {
       pageAriaLabel: 'Voucher Management',
+    },
+    message: {
+      listLoadFailedLog: 'Failed to load voucher list',
+      addTitle: 'Add Voucher',
+      typesLoadFailedLog: 'Failed to load voucher types',
+      subjectsLoadFailedLog: 'Failed to load account subjects',
+      generateNoFailedLog: 'Failed to generate voucher number',
+      editTitle: 'Edit Voucher',
+      detailLoadFailedLog: 'Failed to load detail',
+      operationFailedLog: 'Operation failed',
+      subjectsContractInvalidLog: 'Subject tree response should be an array, actual: {raw}',
+      voucherDetailLoadFailedLog: 'Failed to load voucher detail',
     },
   },
   exportApprovals: {
