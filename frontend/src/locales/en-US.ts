@@ -3797,6 +3797,15 @@ export default {
       },
     },
     definitions: {
+      proc: {
+        reloadFallback: 'Failed to reload definition, using row data',
+        deleteConfirm: 'Delete process definition "{name}"?',
+        deleteTitle: 'Confirm Delete',
+        submitBlocked: 'Definition submission blocked: {detail}',
+        newVersionConfirm: 'Create a new version?',
+        newVersionChangeLog: 'New version',
+        templateNameSuffix: '{name} Template',
+      },
       title: 'Process Definitions',
       create: 'New Process',
       formRules: {
@@ -11903,6 +11912,17 @@ export default {
       buttonReject: 'Reject',
       buttonExecute: 'Execute',
     },
+    proc: {
+      approveConfirm: 'Approve return {no}?',
+      approveTitle: 'Approve Confirmation',
+      submitConfirm: 'Submit return {no}?',
+      submitTitle: 'Submit Confirmation',
+      rejectPrompt: 'Enter the rejection reason',
+      rejectTitle: 'Reject {no}',
+      rejectRequired: 'Rejection reason is required',
+      executeConfirm: 'Execute return {no}?',
+      executeTitle: 'Execute Confirmation',
+    },
   },
   fund: {
     index: {
@@ -12128,6 +12148,12 @@ export default {
       buttonUnpost: 'Unpost',
       submitConfirmContent:
         'Are you sure to submit this voucher? Submitted vouchers can be reviewed',
+      printTitle: 'Accounting Voucher List',
+      exportName: 'Accounting Voucher',
+      deleteConfirm: 'Delete this voucher?',
+      approveConfirm: 'Approve this voucher?',
+      postConfirm: 'Post this voucher?',
+      unpostConfirm: 'Unpost this voucher?',
       statusDraft: 'Draft',
 
       // P0 三端同源：后端凭证状态机 draft→submitted→reviewed→posted（status::finance::voucher）

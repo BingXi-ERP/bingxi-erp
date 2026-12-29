@@ -231,7 +231,10 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
       const res = await getBpmDefinitionById(row.id);
       if (res.data) source = res.data;
     } catch (e) {
-      logger.warn('流程定义回源失败，使用行数据', e instanceof Error ? e.message : String(e));
+      logger.warn(
+        i18n.global.t('bpm.definitions.proc.reloadFallback'),
+        e instanceof Error ? e.message : String(e)
+      );
     }
     Object.assign(cb.formData, {
       id: source.id,
@@ -249,9 +252,13 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
   /** 删除 */
   const handleDelete = async (row: ProcessDefinition) => {
     try {
-      await ElMessageBox.confirm(`确定要删除流程定义「${row.process_name}」吗？`, '确认删除', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('bpm.definitions.proc.deleteConfirm', { name: row.process_name }),
+        i18n.global.t('bpm.definitions.proc.deleteTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await deleteBpmDefinition(row.id);
       msg.success('deleteSuccess');
       await cb.fetchDefinitions();
@@ -273,7 +280,7 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
     const chainErrorKey = validateLinearChain(cb.formData.nodes);
     if (chainErrorKey) {
       const detail = i18n.global.t(chainErrorKey);
-      logger.error(`流程定义提交被拦截: ${detail}`);
+      logger.error(i18n.global.t('bpm.definitions.proc.submitBlocked', { detail }));
       ElMessage.error(detail);
       return;
     }
@@ -340,8 +347,14 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
   const handleCreateVersion = async () => {
     if (!cb.currentDefinition) return;
     try {
-      await ElMessageBox.confirm('确定要创建新版本吗？', '提示', { type: 'info' });
-      await createBpmVersion(cb.currentDefinition.id, { change_log: '新建版本' });
+      await ElMessageBox.confirm(
+        i18n.global.t('bpm.definitions.proc.newVersionConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        { type: 'info' }
+      );
+      await createBpmVersion(cb.currentDefinition.id, {
+        change_log: i18n.global.t('bpm.definitions.proc.newVersionChangeLog'),
+      });
       msg.success('newVersionCreated');
       await cb.fetchVersions(cb.currentDefinition.id);
       await cb.fetchDefinitions();
@@ -380,7 +393,9 @@ export function useBpmDfProc(cb: BpmDfCallbacks) {
   const handleOpenSaveAsTemplate = (row: ProcessDefinition) => {
     cb.currentDefinition = row;
     Object.assign(cb.templateForm, {
-      template_name: `${row.process_name}模板`,
+      template_name: i18n.global.t('bpm.definitions.proc.templateNameSuffix', {
+        name: row.process_name,
+      }),
       category: row.category || 'finance',
       description: '',
     });
