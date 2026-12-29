@@ -1159,7 +1159,7 @@ export default {
       remark: '备注',
       itemsTitle: '合同明细行（带出订单行，可编辑数量与单价）',
       amountHint:
-        '带出金额按订单行原值展示，提交后系统会按修改后的数量、单价与订单折扣税率重新计算',
+        '带出金额按订单行原值展示（含税金额与订单金额同口径），提交后系统会按修改后的数量、单价与订单折扣税率重新计算',
       colProduct: '产品',
       colWidthGram: '幅宽/克重',
       colUnit: '单位',
@@ -1167,7 +1167,8 @@ export default {
       colUnitPrice: '单价',
       colColor: '色号',
       colTolerance: '允差%',
-      colSourceAmount: '带出金额',
+      colSourceAmount: '带出金额（不含税）',
+      colSourceAmountTaxed: '带出金额（含税）',
       lineRemarks: '行备注',
       lineRemarkPlaceholder: '第 {index} 行备注',
       existingTip: '该订单已存在有效销售合同 {no}',
