@@ -140,14 +140,19 @@ pub async fn query_tasks(
     let service = BpmService::new(state.db.clone());
     let query = scope_task_query_for(query, &auth, &state, "/bpm/tasks").await;
     let data_scope_ctx = auth.to_data_scope_context();
-    let res = service.query_user_tasks(query, Some(&data_scope_ctx)).await?;
+    let res = service
+        .query_user_tasks(query, Some(&data_scope_ctx))
+        .await?;
     let applicant_by_instance = load_applicant_names(&state.db, &res.items).await?;
     let items: Vec<TaskWithApplicant> = res
         .items
         .into_iter()
         .map(|task| {
             let applicant_name = applicant_by_instance.get(&task.instance_id).cloned();
-            TaskWithApplicant { task, applicant_name }
+            TaskWithApplicant {
+                task,
+                applicant_name,
+            }
         })
         .collect();
     let page = PaginatedResponse::new(items, res.total, res.page, res.page_size);
@@ -161,8 +166,8 @@ async fn load_applicant_names(
     db: &std::sync::Arc<sea_orm::DatabaseConnection>,
     tasks: &[crate::models::bpm_task::Model],
 ) -> Result<std::collections::HashMap<i32, String>, AppError> {
-    use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
     use crate::models::{bpm_process_instance, user};
+    use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
     let instance_ids: Vec<i32> = tasks.iter().map(|t| t.instance_id).collect();
     if instance_ids.is_empty() {
@@ -419,7 +424,9 @@ pub async fn get_pending_tasks(
         ..query
     };
     let data_scope_ctx = auth.to_data_scope_context();
-    let res = service.query_user_tasks(query, Some(&data_scope_ctx)).await?;
+    let res = service
+        .query_user_tasks(query, Some(&data_scope_ctx))
+        .await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
 }
 
@@ -438,7 +445,9 @@ pub async fn get_completed_tasks(
         ..query
     };
     let data_scope_ctx = auth.to_data_scope_context();
-    let res = service.query_user_tasks(query, Some(&data_scope_ctx)).await?;
+    let res = service
+        .query_user_tasks(query, Some(&data_scope_ctx))
+        .await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
 }
 

@@ -194,9 +194,7 @@ pub mod contract_clause_code {
     /// 未登记类别只带必备集。新增类别需在此同步登记。
     pub fn special_codes_for_type(contract_type: &str) -> &'static [&'static str] {
         match contract_type {
-            super::contract_type::EXPORT_SALES => {
-                &[EXPORT_SPECIAL_TERMS, EXPORT_CONTROL_SCREENING]
-            }
+            super::contract_type::EXPORT_SALES => &[EXPORT_SPECIAL_TERMS, EXPORT_CONTROL_SCREENING],
             super::contract_type::FABRIC_YARN_PURCHASE => &[MANDATORY_SAFETY_STANDARD],
             super::contract_type::DYEING_FINISHING => &[MANDATORY_SAFETY_STANDARD],
             _ => &[],

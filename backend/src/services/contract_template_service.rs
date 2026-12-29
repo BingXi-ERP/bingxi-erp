@@ -295,11 +295,14 @@ impl ContractTemplateService {
             .await?;
         let mut out = Vec::with_capacity(codes.len());
         for (idx, code) in codes.iter().enumerate() {
-            let lib = libs.iter().find(|l| l.clause_code == *code).ok_or_else(|| {
-                AppError::business_displayable(format!(
-                    "条款库缺少必备条款 {code}，无法为新模板装配条款集"
-                ))
-            })?;
+            let lib = libs
+                .iter()
+                .find(|l| l.clause_code == *code)
+                .ok_or_else(|| {
+                    AppError::business_displayable(format!(
+                        "条款库缺少必备条款 {code}，无法为新模板装配条款集"
+                    ))
+                })?;
             out.push(UpsertClauseRequest {
                 clause_code: lib.clause_code.clone(),
                 title: lib.title.clone(),
