@@ -2899,6 +2899,10 @@ export default {
       NORMAL: 'Normal',
       IDLE: 'Idle',
     },
+    message: {
+      loadWorkCenterListFailed: 'Failed to load work center list',
+      loadLoadAnalysisFailed: 'Failed to load capacity load analysis',
+    },
     common: {
       yes: 'Yes',
     },

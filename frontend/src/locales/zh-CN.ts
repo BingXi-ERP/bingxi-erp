@@ -2872,6 +2872,10 @@ export default {
       NORMAL: '正常',
       IDLE: '空闲',
     },
+    message: {
+      loadWorkCenterListFailed: '获取工作中心列表失败',
+      loadLoadAnalysisFailed: '获取产能负荷分析失败',
+    },
     common: {
       yes: '是',
     },
