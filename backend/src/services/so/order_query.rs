@@ -17,6 +17,7 @@ use crate::utils::data_scope::{DataScopeContext, apply_department_scope};
 use crate::utils::error::AppError;
 use crate::utils::pagination::paginate_with_total;
 use crate::utils::sql_escape::safe_like_pattern;
+use sea_orm::sea_query::{Expr, Func};
 use sea_orm::{
     ColumnTrait, EntityTrait, LoaderTrait, ModelTrait, Order, PaginatorTrait, QueryFilter,
     QueryOrder, QuerySelect, RelationTrait,
@@ -134,7 +135,21 @@ impl SalesService {
                 crate::models::customer::Column::CustomerName,
                 "customer_name",
             )
-            .column_as(crate::models::user::Column::RealName, "creator_name")
+            // 创建人显示名：real_name 为 NULL（如 setup 建 admin 不写 real_name）时
+            // 回退 username（Func::if_null 在 PostgreSQL 生成 COALESCE），避免列恒空白
+            .column_as(
+                Func::if_null(
+                    Expr::col((
+                        crate::models::user::Entity,
+                        crate::models::user::Column::RealName,
+                    )),
+                    Expr::col((
+                        crate::models::user::Entity,
+                        crate::models::user::Column::Username,
+                    )),
+                ),
+                "creator_name",
+            )
             .join(
                 sea_orm::JoinType::LeftJoin,
                 sales_order::Relation::Customer.def(),

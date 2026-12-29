@@ -104,6 +104,9 @@ impl InitService {
             password_hash: Set(password_hash.to_string()),
             email: Set(Some("admin@example.com".to_string())),
             phone: Set(None),
+            // 显示名缺省回退用户名：列表富化列（如销售订单 creator_name）按
+            // COALESCE(real_name, username) 取显示名，此处不写会让新装库显示列空白
+            real_name: Set(Some(username.to_string())),
             role_id: Set(Some(role_id)),
             department_id: Set(Some(department_id)),
             is_active: Set(true),
