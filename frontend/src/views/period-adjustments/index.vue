@@ -81,7 +81,7 @@
               :type="action.danger ? 'danger' : 'primary'"
               @click="runAction(action, row)"
             >
-              {{ action.label }}
+              {{ t(`periodAdjustment.actions.${action.label}`) }}
             </el-button>
           </template>
         </el-table-column>
@@ -265,10 +265,10 @@ interface StatusAction {
 /** 按后端状态机生成下一步操作：draft → confirmed → reversed；draft → cancelled */
 const nextActionMap: Record<PeriodAdjustmentStatus, StatusAction[]> = {
   draft: [
-    { key: 'confirm', label: '确认' },
-    { key: 'cancel', label: '取消', danger: true },
+    { key: 'confirm', label: 'confirm' },
+    { key: 'cancel', label: 'cancel', danger: true },
   ],
-  confirmed: [{ key: 'reverse', label: '红字冲销' }],
+  confirmed: [{ key: 'reverse', label: 'reverse' }],
   reversed: [],
   cancelled: [],
 };
@@ -378,21 +378,28 @@ const getNextActions = (row: PeriodAdjustment): StatusAction[] =>
 const runAction = async (action: StatusAction, row: PeriodAdjustment) => {
   try {
     await ElMessageBox.confirm(
-      `确认对调整单 ${row.adjustment_no} 执行「${action.label}」吗？`,
-      '操作确认',
+      t('periodAdjustment.proc.actionConfirm', {
+        no: row.adjustment_no,
+        action: t(`periodAdjustment.actions.${action.label}`),
+      }),
+      t('periodAdjustment.proc.confirmTitle'),
       {
-        confirmButtonText: '确认',
-        cancelButtonText: '取消',
+        confirmButtonText: t('periodAdjustment.proc.confirmText'),
+        cancelButtonText: t('periodAdjustment.proc.cancelText'),
         type: 'warning',
       }
     );
     await actionRunners[action.key](row.id);
-    ElMessage.success(`操作成功：${action.label}`);
+    ElMessage.success(
+      t('periodAdjustment.proc.success', { action: t(`periodAdjustment.actions.${action.label}`) })
+    );
     await loadList();
   } catch (error) {
     if (isDialogDismissal(error)) return;
     if (!isGlobalErrorShown(error)) {
-      ElMessage.error(`操作失败：${action.label}`);
+      ElMessage.error(
+        t('periodAdjustment.proc.failed', { action: t(`periodAdjustment.actions.${action.label}`) })
+      );
     }
   }
 };
