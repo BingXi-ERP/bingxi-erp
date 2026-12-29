@@ -12153,6 +12153,14 @@ export default {
       SUBMITTED: 'Submitted',
       DRAFT: 'Draft',
     },
+    message: {
+      listLoaded: '[Sales Return] List loaded page={page}, {rows} rows / {total} total',
+      listLoadFailed: '[Sales Return] Failed to load list',
+      salesOrdersLoadFailed: 'Failed to load sales orders',
+      customersLoadFailed: 'Failed to load customers',
+      productsLoadFailed: 'Failed to load products',
+      itemsBackfillFailed: '[Sales Return] Failed to backfill return items',
+    },
     filter: {
       buttonReset: 'Reset',
       buttonSearch: 'Search',

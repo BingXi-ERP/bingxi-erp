@@ -28,6 +28,7 @@ import { getSalesOrderList } from '@/api/sales';
 import { getCustomerList } from '@/api/customer';
 import { getProductList } from '@/api/product';
 import logger, { logAuxLoadFailure } from '@/utils/logger';
+import { i18n } from '@/i18n';
 
 //   P2-1 修复：定义具体类型替代 any
 //   P2-1 修复：导出接口供 ReturnEditDialog 使用
@@ -152,12 +153,16 @@ export function useSr() {
       returnList.value = res.data.items;
       total.value = res.data.total;
       logger.info(
-        `[sales-return] 列表加载成功 page=${queryParams.page} 返回 ${res.data.items.length} 行 / 共 ${res.data.total} 行`
+        i18n.global.t('salesReturns.message.listLoaded', {
+          page: queryParams.page,
+          rows: res.data.items.length,
+          total: res.data.total,
+        })
       );
     } catch (error: unknown) {
       //   P2-1 修复：catch (error: any) 改为 unknown + 类型守卫
       const errMsg = error instanceof Error ? error.message : String(error);
-      logAuxLoadFailure('[sales-return] 列表加载失败', error);
+      logAuxLoadFailure(i18n.global.t('salesReturns.message.listLoadFailed'), error);
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(errMsg || msg.translate('loadReturnListFailed'));
       }
@@ -198,7 +203,7 @@ export function useSr() {
       const res = await getSalesOrderList({ status: 'completed' });
       salesOrderList.value = (res.data?.items || []) as unknown as SalesOrderOption[];
     } catch (error: unknown) {
-      logAuxLoadFailure('加载销售订单失败', error);
+      logAuxLoadFailure(i18n.global.t('salesReturns.message.salesOrdersLoadFailed'), error);
     }
   };
 
@@ -208,7 +213,7 @@ export function useSr() {
       const res = await getCustomerList();
       customerList.value = (res.data?.items || []) as unknown as CustomerOption[];
     } catch (error: unknown) {
-      logAuxLoadFailure('加载客户列表失败', error);
+      logAuxLoadFailure(i18n.global.t('salesReturns.message.customersLoadFailed'), error);
     }
   };
 
@@ -219,7 +224,7 @@ export function useSr() {
       const res = await getProductList({ page: 1, page_size: 1000 });
       productList.value = (res.data?.items || []) as unknown as ProductOption[];
     } catch (error: unknown) {
-      logAuxLoadFailure('加载产品列表失败', error);
+      logAuxLoadFailure(i18n.global.t('salesReturns.message.productsLoadFailed'), error);
     }
   };
 
@@ -299,7 +304,7 @@ export function useSr() {
     removedItemIds.value = [];
     if (row.id !== undefined) {
       loadFormItems(row.id).catch((error: unknown) => {
-        logger.error('[sales-return] 退货明细回填失败', error);
+        logger.error(i18n.global.t('salesReturns.message.itemsBackfillFailed'), error);
         if (!isGlobalErrorShown(error)) {
           msg.error('loadFailed');
         }

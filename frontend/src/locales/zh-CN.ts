@@ -12074,6 +12074,14 @@ export default {
       SUBMITTED: '待审核',
       DRAFT: '草稿',
     },
+    message: {
+      listLoaded: '[销售退货] 列表加载成功 page={page} 返回 {rows} 行 / 共 {total} 行',
+      listLoadFailed: '[销售退货] 列表加载失败',
+      salesOrdersLoadFailed: '加载销售订单失败',
+      customersLoadFailed: '加载客户列表失败',
+      productsLoadFailed: '加载产品列表失败',
+      itemsBackfillFailed: '[销售退货] 明细回填失败',
+    },
     filter: {
       buttonReset: '重置',
       buttonSearch: '查询',
