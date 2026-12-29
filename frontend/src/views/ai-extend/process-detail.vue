@@ -77,8 +77,8 @@ async function handleApply() {
   if (!model.value) return;
   try {
     const { value } = await ElMessageBox.prompt(
-      '反馈分（0-100，可留空）| 反馈备注（可留空），用 | 分隔',
-      '应用工艺优化',
+      t('aiExtend.process.applyPrompt'),
+      t('aiExtend.process.applyTitle'),
       { inputValidator: () => true }
     );
     const [score, remark] = value.split('|').map(s => s.trim());
@@ -91,7 +91,7 @@ async function handleApply() {
     await load();
   } catch (e) {
     if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '应用失败');
+      ElMessage.error((e as Error).message || t('aiExtend.process.applyFailed'));
     }
   } finally {
     applying.value = false;
@@ -109,10 +109,14 @@ async function handleHistoryQuery() {
     return;
   }
   try {
-    const { value } = await ElMessageBox.prompt('请输入布类', '按色号查询历史', {
-      inputValue: model.value.fabric_type || '',
-      inputValidator: v => !!v.trim() || '布类必填',
-    });
+    const { value } = await ElMessageBox.prompt(
+      t('aiExtend.process.promptFabricType'),
+      t('aiExtend.process.historyQueryTitle'),
+      {
+        inputValue: model.value.fabric_type || '',
+        inputValidator: v => !!v.trim() || t('aiExtend.process.fabricTypeQueryRequired'),
+      }
+    );
     historyLoading.value = true;
     historyVisible.value = true;
     const res = await getProcessOptimizationListByColor({
@@ -123,7 +127,7 @@ async function handleHistoryQuery() {
     historyItems.value = res.items ?? [];
   } catch (e) {
     if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '查询历史失败');
+      ElMessage.error((e as Error).message || t('aiExtend.process.historyQueryFailed'));
     }
   } finally {
     historyLoading.value = false;
@@ -139,10 +143,12 @@ onMounted(load);
       <h2>{{ $t('aiExtend.process.detailTitle') }}</h2>
       <div class="header-right">
         <el-button @click="router.back()">{{ $t('aiExtend.process.back') }}</el-button>
-        <el-button v-if="model" type="primary" :loading="applying" @click="handleApply"
-          >应用</el-button
-        >
-        <el-button v-if="model" plain @click="handleHistoryQuery">按色号查历史</el-button>
+        <el-button v-if="model" type="primary" :loading="applying" @click="handleApply">{{
+          $t('aiExtend.process.applyAction')
+        }}</el-button>
+        <el-button v-if="model" plain @click="handleHistoryQuery">{{
+          $t('aiExtend.process.historyQuery')
+        }}</el-button>
         <el-button
           v-if="model"
           v-permission="'ai-process-opt:delete'"
@@ -453,7 +459,7 @@ onMounted(load);
     <el-dialog
       v-model="historyVisible"
       v-loading="historyLoading"
-      title="同色号历史记录"
+      :title="$t('aiExtend.process.history.dialogTitle')"
       class="ai-dialog"
       :class="{ 'ai-dialog--phone': isPhone }"
       :width="isPhone ? phoneDialogWidth : '720px'"
@@ -467,23 +473,29 @@ onMounted(load);
                 <dd>{{ row.id }}</dd>
               </div>
               <div>
-                <dt>色号</dt>
+                <dt>{{ $t('aiExtend.process.history.colColorNo') }}</dt>
                 <dd>{{ row.color_no }}</dd>
               </div>
               <div>
-                <dt>布类</dt>
+                <dt>{{ $t('aiExtend.process.history.colFabricType') }}</dt>
                 <dd>{{ row.fabric_type }}</dd>
               </div>
               <div>
-                <dt>染色类型</dt>
+                <dt>{{ $t('aiExtend.process.history.colDyeType') }}</dt>
                 <dd>{{ row.dye_type }}</dd>
               </div>
               <div>
-                <dt>状态</dt>
-                <dd>{{ row.is_applied ? '已应用' : '未应用' }}</dd>
+                <dt>{{ $t('aiExtend.process.history.colStatus') }}</dt>
+                <dd>
+                  {{
+                    row.is_applied
+                      ? $t('aiExtend.process.history.appliedYes')
+                      : $t('aiExtend.process.history.appliedNo')
+                  }}
+                </dd>
               </div>
               <div>
-                <dt>应用时间</dt>
+                <dt>{{ $t('aiExtend.process.history.colAppliedAt') }}</dt>
                 <dd>{{ row.applied_at || '-' }}</dd>
               </div>
             </dl>
@@ -493,18 +505,40 @@ onMounted(load);
       </section>
       <el-table v-else :data="historyItems" border size="small" max-height="360">
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="color_no" label="色号" width="110" />
-        <el-table-column prop="fabric_type" label="布类" width="110" />
-        <el-table-column prop="dye_type" label="染色类型" width="110" />
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column
+          :prop="'color_no'"
+          :label="$t('aiExtend.process.history.colColorNo')"
+          width="110"
+        />
+        <el-table-column
+          :prop="'fabric_type'"
+          :label="$t('aiExtend.process.history.colFabricType')"
+          width="110"
+        />
+        <el-table-column
+          :prop="'dye_type'"
+          :label="$t('aiExtend.process.history.colDyeType')"
+          width="110"
+        />
+        <el-table-column
+          :prop="'status'"
+          :label="$t('aiExtend.process.history.colStatus')"
+          width="100"
+        >
           <template #default="{ row }">{{ t(statusLabelKey(row.status)) }}</template>
         </el-table-column>
-        <el-table-column prop="applied_at" label="应用时间" min-width="150">
+        <el-table-column
+          :prop="'applied_at'"
+          :label="$t('aiExtend.process.history.colAppliedAt')"
+          min-width="150"
+        >
           <template #default="{ row }">{{ row.applied_at || '-' }}</template>
         </el-table-column>
       </el-table>
       <template #footer>
-        <el-button @click="historyVisible = false">关闭</el-button>
+        <el-button @click="historyVisible = false">{{
+          $t('aiExtend.process.history.close')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
