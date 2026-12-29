@@ -1,4 +1,16 @@
 /** 侧边栏唯一导航声明：8 个一级业务组、32 个工作台入口。 */
+export type NavIcon =
+  | 'Bell'
+  | 'Box'
+  | 'CircleCheck'
+  | 'Cpu'
+  | 'HomeFilled'
+  | 'MagicStick'
+  | 'Money'
+  | 'Sell'
+  | 'Setting'
+  | 'ShoppingCart';
+
 export interface NavLeaf {
   kind: 'leaf';
   path: string;
@@ -9,14 +21,14 @@ export interface NavGroup {
   kind: 'group';
   key: string;
   labelKey: string;
-  icon?: string;
+  icon?: NavIcon;
   children: NavNode[];
 }
 
 export type NavNode = NavLeaf | NavGroup;
 
 const L = (path: string, labelKey: string): NavLeaf => ({ kind: 'leaf', path, labelKey });
-const G = (key: string, labelKey: string, children: NavNode[], icon?: string): NavGroup => ({
+const G = (key: string, labelKey: string, children: NavNode[], icon?: NavIcon): NavGroup => ({
   kind: 'group',
   key,
   labelKey,
