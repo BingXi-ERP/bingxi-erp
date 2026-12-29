@@ -1611,6 +1611,12 @@ export default {
       cancel: 'Cancel',
       confirm: 'Confirm Receipt',
     },
+    message: {
+      loadSuppliersFailed: 'Failed to load suppliers',
+      loadProductsFailed: 'Failed to load products',
+      loadWarehousesFailed: 'Failed to load warehouses',
+      loadDepartmentsFailed: 'Failed to load departments',
+    },
     index: {
       pageAriaLabel: 'Purchase Management',
       createDlgAriaLabel: 'Create Purchase Order Dialog',

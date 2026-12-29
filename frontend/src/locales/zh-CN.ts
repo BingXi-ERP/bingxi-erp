@@ -1600,6 +1600,12 @@ export default {
       cancel: '取消',
       confirm: '确定收货',
     },
+    message: {
+      loadSuppliersFailed: '获取供应商列表失败',
+      loadProductsFailed: '获取产品列表失败',
+      loadWarehousesFailed: '获取仓库列表失败',
+      loadDepartmentsFailed: '获取部门列表失败',
+    },
     index: {
       pageAriaLabel: '采购管理',
       createDlgAriaLabel: '新建采购单对话框',
