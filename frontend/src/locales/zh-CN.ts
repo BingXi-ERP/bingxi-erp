@@ -1024,6 +1024,9 @@ export default {
       unitPrice: '单价',
       subtotal: '小计',
       tolerance: '交货容差 %',
+      log: {
+        loadFailed: '销售订单详情加载失败',
+      },
     },
     orderView: {
       title: '订单详情',

@@ -1030,6 +1030,9 @@ export default {
       unitPrice: 'Unit Price',
       subtotal: 'Subtotal',
       tolerance: 'Tolerance %',
+      log: {
+        loadFailed: 'Failed to load sales order detail',
+      },
     },
     orderView: {
       title: 'Order Detail',
