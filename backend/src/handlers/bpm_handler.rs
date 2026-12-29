@@ -2,6 +2,7 @@ use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::dto::bpm_dto::{
     AddSignRequest, ApproveTaskRequest, CancelInstanceRequest, StartProcessRequest, TaskQuery,
+    TaskWithApplicant,
 };
 use crate::models::status::bpm_task as task_status;
 use crate::services::bpm_service::BpmService;
@@ -9,7 +10,7 @@ use crate::utils::admin_checker::is_admin_role;
 use crate::utils::data_scope::DataScope;
 use crate::utils::error::AppError;
 use crate::utils::optional_json::OptionalJson;
-use crate::utils::response::ApiResponse;
+use crate::utils::response::{ApiResponse, PaginatedResponse};
 use axum::{
     Json,
     extract::{Path, Query, State},
@@ -136,36 +137,32 @@ pub async fn query_tasks(
     let service = BpmService::new(state.db.clone());
     let query = scope_task_query_for(query, &auth, &state, "/bpm/tasks").await;
     let res = service.query_user_tasks(query).await?;
-    let mut value = serde_json::to_value(res)?;
-    inject_task_applicant_name(&state.db, &mut value).await?;
-    Ok(Json(ApiResponse::success(value)))
+    let applicant_by_instance = load_applicant_names(&state.db, &res.items).await?;
+    let items: Vec<TaskWithApplicant> = res
+        .items
+        .into_iter()
+        .map(|task| {
+            let applicant_name = applicant_by_instance.get(&task.instance_id).cloned();
+            TaskWithApplicant { task, applicant_name }
+        })
+        .collect();
+    let page = PaginatedResponse::new(items, res.total, res.page, res.page_size);
+    Ok(Json(ApiResponse::success(serde_json::to_value(page)?)))
 }
 
 /// 待办列表联查申请人姓名：任务模型无 applicant 字段，申请人落在流程实例
-/// （applicant_id）。批量联查 instance→applicant→real_name，注入每个任务项，
+/// （applicant_id）。批量联查 instance→applicant→real_name，返回 instance_id→姓名，
 /// 避免前端把 actual_handler_name（处理人）误当申请人展示。
-async fn inject_task_applicant_name(
-    db: &crate::db::DbConnection,
-    value: &mut serde_json::Value,
-) -> Result<(), AppError> {
-    use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
+async fn load_applicant_names(
+    db: &std::sync::Arc<sea_orm::DatabaseConnection>,
+    tasks: &[crate::models::bpm_task::Model],
+) -> Result<std::collections::HashMap<i32, String>, AppError> {
+    use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
     use crate::models::{bpm_process_instance, user};
 
-    let items = value
-        .get_mut("items")
-        .and_then(|v| v.as_array_mut());
-    let Some(items) = items else {
-        return Ok(());
-    };
-    if items.is_empty() {
-        return Ok(());
-    }
-    let instance_ids: Vec<i32> = items
-        .iter()
-        .filter_map(|it| it.get("instance_id").and_then(|v| v.as_i64()).map(|n| n as i32))
-        .collect();
+    let instance_ids: Vec<i32> = tasks.iter().map(|t| t.instance_id).collect();
     if instance_ids.is_empty() {
-        return Ok(());
+        return Ok(Default::default());
     }
     let instances = bpm_process_instance::Entity::find()
         .filter(bpm_process_instance::Column::Id.is_in(instance_ids.iter().copied()))
@@ -198,18 +195,10 @@ async fn inject_task_applicant_name(
             (u.id, name)
         })
         .collect();
-    let applicant_by_instance: std::collections::HashMap<i32, String> = instances
+    Ok(instances
         .iter()
         .filter_map(|i| name_by_id.get(&i.applicant_id).map(|n| (i.id, n.clone())))
-        .collect();
-    for it in items {
-        if let Some(inst_id) = it.get("instance_id").and_then(|v| v.as_i64()).map(|n| n as i32) {
-            if let Some(name) = applicant_by_instance.get(&inst_id) {
-                it.as_object_mut().map(|o| o.insert("applicant_name".to_string(), serde_json::Value::String(name.clone())));
-            }
-        }
-    }
-    Ok(())
+        .collect())
 }
 
 /// BPM business relation query params
