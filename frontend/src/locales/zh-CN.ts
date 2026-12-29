@@ -2302,6 +2302,9 @@ export default {
       formAriaLabel: 'AI 质量预测表单',
       issuesTableAriaLabel: '主要问题归因列表',
       detailFailed: '获取质量预测详情失败',
+      batchDone: '批量完成：成功 {succeeded} / 失败 {failed} / 共 {total}',
+      batchPredictFailed: '批量预测失败',
+      queryFailed: '查询失败',
     },
     process: {
       applyPrompt: "反馈分（0-100，可留空）{'|'} 反馈备注（可留空），用 {'|'} 分隔",
@@ -2409,6 +2412,8 @@ export default {
       paginationAriaLabel: '工艺优化列表分页',
       createDialogAriaLabel: '工艺优化创建对话框',
       formAriaLabel: '工艺优化表单',
+      batchDone: '批量完成：成功 {succeeded} / 失败 {failed} / 共 {total}',
+      batchCreateFailed: '批量创建失败',
     },
     overview: {
       title: 'AI 分析深化',
@@ -7180,6 +7185,7 @@ export default {
     message: {
       loadFailed: '加载公海池列表失败',
       selectToClaim: '请勾选需要领取的客户',
+      batchClaimConfirm: '确认认领选中的 {count} 个客户？',
       claimSuccess: '领取成功',
       loadUsersFailed: '获取用户列表失败',
     },
