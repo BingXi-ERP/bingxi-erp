@@ -37,9 +37,11 @@
 </template>
 
 <script setup lang="ts">
+import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElIcon, ElMenuItem, ElSubMenu } from 'element-plus';
 import {
+  Bell,
   Box,
   CircleCheck,
   Cpu,
@@ -50,7 +52,7 @@ import {
   Setting,
   ShoppingCart,
 } from '@element-plus/icons-vue';
-import type { NavGroup, NavLeaf, NavNode } from '@/config/navigation';
+import type { NavGroup, NavIcon, NavLeaf, NavNode } from '@/config/navigation';
 
 /**
  * 递归渲染 `config/navigation.ts` 的导航树。
@@ -72,7 +74,8 @@ const props = withDefaults(
 
 const { t } = useI18n({ useScope: 'global' });
 
-const icons: Record<string, unknown> = {
+const icons: Record<NavIcon, Component> = {
+  Bell,
   Box,
   CircleCheck,
   Cpu,

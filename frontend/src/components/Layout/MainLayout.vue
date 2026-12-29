@@ -71,7 +71,7 @@
             <el-breadcrumb-item :to="{ path: '/' }">{{
               t('layout.breadcrumb.home')
             }}</el-breadcrumb-item>
-            <el-breadcrumb-item>{{ currentTitle }}</el-breadcrumb-item>
+            <el-breadcrumb-item :title="currentTitle">{{ currentTitle }}</el-breadcrumb-item>
           </el-breadcrumb>
           <GlobalSearch v-if="!isMobile" class="header-search" />
           <el-button
@@ -708,29 +708,84 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  column-gap: 12px;
   background: var(--layout-header-bg);
   box-shadow: 0 1px var(--layout-shadow-blur) var(--layout-header-shadow);
 }
 .header-left {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 
-/* 面包屑保持横向单行：允许收缩并在溢出时省略，避免竖排堆叠后截断 */
 .header-left :deep(.el-breadcrumb) {
-  flex: 1 1 auto;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.header-left :deep(.el-breadcrumb__item) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  float: none;
+}
+
+.header-left :deep(.el-breadcrumb__item:last-child) {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.header-left :deep(.el-breadcrumb__inner) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.header-search {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.header-right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-right :deep(.el-dropdown),
+.header-right .notification-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.notification-badge :deep(.el-button) {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
 .header-right .user-info {
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 44px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.header-right .el-icon {
+  flex-shrink: 0;
 }
 .main-content {
   background: var(--layout-content-bg);
@@ -885,6 +940,7 @@ async function handleLogout() {
   min-height: 44px;
   min-width: 44px;
   padding: 0 4px;
+  line-height: 1.2;
   cursor: pointer;
 }
 .lang-code {
