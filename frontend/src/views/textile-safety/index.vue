@@ -242,6 +242,7 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
@@ -269,6 +270,7 @@ import SubmissionDetail from './components/SubmissionDetail.vue';
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
+const { t } = useI18n({ useScope: 'global' });
 const loading = ref(false);
 const rows = ref<TextileSubmission[]>([]);
 const total = ref(0);
@@ -401,7 +403,7 @@ async function advance(row: TextileSubmission, next: string) {
     const result = await setSubmissionStatus(row.id, next);
     const link = result.stock_link;
     if (link.matched > 0 || link.updated_stock_ids.length > 0) {
-      ElMessage.success(`${link.scope_note}（批次库存已联动，可在库存台账读回）`);
+      ElMessage.success(`${link.scope_note}${t('textileSafety.index.stockLinkedSuffix')}`);
     } else {
       ElMessage.warning(link.scope_note);
     }

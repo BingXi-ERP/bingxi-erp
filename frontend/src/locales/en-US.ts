@@ -4364,6 +4364,10 @@ export default {
       handlingScrap: 'Scrap',
       ruleMethodRequired: 'Please select a handling method',
     },
+    qualityLog: {
+      standardsLoadFailed: 'Failed to load quality standards',
+      recordResultOffVocab: 'Quality record has an inspection result outside the vocabulary',
+    },
   },
   customOrders: {
     status: {
@@ -11479,6 +11483,9 @@ export default {
       deleteRequirementConfirm: 'Delete requirement {code}?',
       deleteTitle: 'Confirm Delete',
     },
+    index: {
+      stockLinkedSuffix: ' (batch stock linked; readable from inventory ledger)',
+    },
   },
   fabricInspections: {
     roll: {
@@ -12992,6 +12999,9 @@ export default {
       labelCapacityM3: 'Capacity (m³)',
 
       messageFetchLocationFailed: 'Failed to fetch warehouse location detail',
+    },
+    warehouseLog: {
+      detailReloadFailed: 'Warehouse detail reload failed',
     },
   },
   dyeRecipe: {

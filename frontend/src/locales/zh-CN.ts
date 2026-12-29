@@ -4332,6 +4332,10 @@ export default {
       handlingScrap: '报废',
       ruleMethodRequired: '请选择处理方式',
     },
+    qualityLog: {
+      standardsLoadFailed: '质量标准列表加载失败',
+      recordResultOffVocab: '质检记录存在词表外的检验结论值',
+    },
   },
   customOrders: {
     status: {
@@ -11405,6 +11409,9 @@ export default {
       deleteRequirementConfirm: '删除要求 {code}？',
       deleteTitle: '删除确认',
     },
+    index: {
+      stockLinkedSuffix: '（批次库存已联动，可在库存台账读回）',
+    },
   },
   fabricInspections: {
     roll: {
@@ -12907,6 +12914,9 @@ export default {
       labelCapacityM3: '容量（m³）',
 
       messageFetchLocationFailed: '获取库位详情失败',
+    },
+    warehouseLog: {
+      detailReloadFailed: '仓库详情回源失败',
     },
   },
   dyeRecipe: {
