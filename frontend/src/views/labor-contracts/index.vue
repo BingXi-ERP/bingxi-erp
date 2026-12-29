@@ -197,7 +197,7 @@ async function load() {
   try {
     contracts.value = unwrapList(await getLaborContractList());
   } catch (e: unknown) {
-    logAuxLoadFailure('劳动合同列表加载失败', e);
+    logAuxLoadFailure(t('laborContract.message.loadListFailed'), e);
   } finally {
     loading.value = false;
   }
@@ -277,8 +277,14 @@ function onEdit(row: LaborContract) {
 }
 
 async function onTerminate(row: LaborContract) {
-  const { value: date } = await ElMessageBox.prompt('解除日期（YYYY-MM-DD）', '解除合同');
-  const { value: reason } = await ElMessageBox.prompt('解除原因', '解除合同');
+  const { value: date } = await ElMessageBox.prompt(
+    t('laborContract.message.terminateDatePrompt'),
+    t('laborContract.message.terminateTitle')
+  );
+  const { value: reason } = await ElMessageBox.prompt(
+    t('laborContract.message.terminateReasonPrompt'),
+    t('laborContract.message.terminateTitle')
+  );
   if (!date || !reason) {
     msg.warning('legacyNotice116');
     return;

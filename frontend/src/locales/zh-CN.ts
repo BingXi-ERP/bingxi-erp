@@ -1472,6 +1472,8 @@ export default {
       approve: '审批',
       submit: '提交',
       reject: '驳回',
+      submitConfirm: '确定提交采购单 {orderNo} 进入审批流程吗？',
+      submitConfirmTitle: '提交确认',
       paginationAria: '采购订单列表分页',
       mobileCardAria: '采购订单手机卡片列表',
     },
@@ -8388,6 +8390,10 @@ export default {
       flexible: '不定时工时',
     },
     message: {
+      loadListFailed: '劳动合同列表加载失败',
+      terminateTitle: '解除合同',
+      terminateDatePrompt: '解除日期（YYYY-MM-DD）',
+      terminateReasonPrompt: '解除原因',
       validateRequired: '请填写员工、合同号、起始日期、签订日期与工时制度',
     },
   },
@@ -10429,6 +10435,7 @@ export default {
       approve: '审批',
       execute: '执行',
       delete: '删除',
+      deleteConfirm: '确认删除该合同？',
       paginationAria: '采购合同列表分页',
     },
     status: {
