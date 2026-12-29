@@ -11151,7 +11151,8 @@ export default {
       logInspectionEmpty: '[purchase-return] Inspection record data is empty',
       logInspectionNoDefectItems:
         '[purchase-return] Inspection record has no non-conforming items; no return line can be derived',
-      logPrefillFromInspectionFailed: '[purchase-return] Failed to prefill the return form from the inspection record',
+      logPrefillFromInspectionFailed:
+        '[purchase-return] Failed to prefill the return form from the inspection record',
       logItemsFillFailed: '[purchase-return] Failed to fill return items',
       logReturnItemsFailed: 'Failed to load return item details',
       logDetailFailed: 'Failed to load details',
@@ -15340,5 +15341,14 @@ export default {
     typeFreight: 'Freight Transport',
     typeWarehousing: 'Warehousing',
     typeConfidentiality: 'Confidentiality Framework',
+    logUnknownType: 'Unrecognized contract template type',
+    logUnknownPartySide: 'Unrecognized contract template party side',
+    logSaveTemplateFailed: 'Failed to save contract template',
+    logDisableTemplateFailed: 'Failed to deactivate contract template',
+    logDeleteTemplateFailed: 'Failed to delete contract template',
+    logLoadTemplatesFailed: 'Failed to load contract templates',
+    logLoadClausesFailed: 'Failed to load clauses',
+    logSaveClausesFailed: 'Failed to save clauses',
+    logReviewClausesFailed: 'Failed to review clauses',
   },
 };
