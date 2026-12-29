@@ -21,7 +21,7 @@ const entry = (status: string) =>
 export const getStatusLabel = (status: string): string => {
   const config = entry(status);
   if (!config) {
-    logger.warn(`[prdFmts] 未知生产订单状态「${status}」，不在后端状态机取值内`);
+    logger.warn(i18n.global.t('production.log.unknownStatusLabel', { status }));
     return status;
   }
   return i18n.global.t(config.labelKey);
@@ -31,7 +31,7 @@ export const getStatusLabel = (status: string): string => {
 export const getStatusType = (status: string): TagType => {
   const config = entry(status);
   if (!config) {
-    logger.warn(`[prdFmts] 未知生产订单状态「${status}」，无法取配色`);
+    logger.warn(i18n.global.t('production.log.unknownStatusType', { status }));
     return 'info';
   }
   return config.type as TagType;

@@ -14153,6 +14153,10 @@ export default {
     audit: {
       unknownOperator: '未知操作人',
     },
+    log: {
+      unknownStatusLabel: '[prdFmts] 未知生产订单状态「{status}」，不在后端状态机取值内',
+      unknownStatusType: '[prdFmts] 未知生产订单状态「{status}」，无法取配色',
+    },
   },
   inventoryAdjustment: {
     index: {

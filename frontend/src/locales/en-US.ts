@@ -14253,6 +14253,12 @@ export default {
     audit: {
       unknownOperator: 'Unknown operator',
     },
+    log: {
+      unknownStatusLabel:
+        '[prdFmts] Unknown production order status "{status}", not in the backend state machine',
+      unknownStatusType:
+        '[prdFmts] Unknown production order status "{status}", unable to determine tag color',
+    },
   },
   inventoryAdjustment: {
     index: {
