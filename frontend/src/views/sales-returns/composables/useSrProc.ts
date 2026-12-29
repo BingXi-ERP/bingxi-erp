@@ -10,6 +10,7 @@ import { isDialogDismissal } from '@/utils/monitor';
 import { ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
+import { i18n } from '@/i18n';
 import {
   approveSalesReturn,
   submitSalesReturn,
@@ -62,9 +63,13 @@ export function useSrProc(sr: ReturnType<typeof import('./useSr').useSr>) {
     if (!row.id) return;
 
     try {
-      await ElMessageBox.confirm(`确定审核通过退货单 ${row.return_no} 吗？`, '审核确认', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('salesReturns.proc.approveConfirm', { no: row.return_no }),
+        i18n.global.t('salesReturns.proc.approveTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await approveSalesReturn(row.id);
       msg.success('auditSuccess');
       await sr.loadReturns();
@@ -84,9 +89,13 @@ export function useSrProc(sr: ReturnType<typeof import('./useSr').useSr>) {
   const handleSubmitForApproval = async (row: SalesReturn) => {
     if (!row.id) return;
     try {
-      await ElMessageBox.confirm(`确定提交退货单 ${row.return_no} 吗？`, '提交确认', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('salesReturns.proc.submitConfirm', { no: row.return_no }),
+        i18n.global.t('salesReturns.proc.submitTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await submitSalesReturn(row.id);
       msg.success('auditSuccess');
       await sr.loadReturns();
@@ -106,11 +115,15 @@ export function useSrProc(sr: ReturnType<typeof import('./useSr').useSr>) {
   const handleReject = async (row: SalesReturn) => {
     if (!row.id) return;
     try {
-      const { value } = await ElMessageBox.prompt('请输入驳回原因', `驳回 ${row.return_no}`, {
-        type: 'warning',
-        inputPattern: /\S+/,
-        inputErrorMessage: '驳回原因不能为空',
-      });
+      const { value } = await ElMessageBox.prompt(
+        i18n.global.t('salesReturns.proc.rejectPrompt'),
+        i18n.global.t('salesReturns.proc.rejectTitle', { no: row.return_no }),
+        {
+          type: 'warning',
+          inputPattern: /\S+/,
+          inputErrorMessage: i18n.global.t('salesReturns.proc.rejectRequired'),
+        }
+      );
       await rejectSalesReturn(row.id, value);
       msg.success('auditSuccess');
       await sr.loadReturns();
@@ -130,9 +143,13 @@ export function useSrProc(sr: ReturnType<typeof import('./useSr').useSr>) {
   const handleExecute = async (row: SalesReturn) => {
     if (!row.id) return;
     try {
-      await ElMessageBox.confirm(`确定执行退货单 ${row.return_no} 吗？`, '执行确认', {
-        type: 'warning',
-      });
+      await ElMessageBox.confirm(
+        i18n.global.t('salesReturns.proc.executeConfirm', { no: row.return_no }),
+        i18n.global.t('salesReturns.proc.executeTitle'),
+        {
+          type: 'warning',
+        }
+      );
       await executeSalesReturn(row.id);
       msg.success('auditSuccess');
       await sr.loadReturns();
