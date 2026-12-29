@@ -27,6 +27,7 @@ use crate::models::status::bpm_task as task_status;
 use crate::models::{bpm_process_definition, bpm_process_instance, bpm_task, user};
 use crate::services::bpm_ops::sign_mode::{self, node_assignee_ids, node_sign_mode};
 use crate::services::bpm_service::{BpmService, evaluate_bpm_condition};
+use crate::utils::data_scope::{DataScopeContext, apply_data_scope};
 use crate::utils::error::AppError;
 use crate::utils::response::PaginatedResponse;
 
@@ -814,14 +815,30 @@ impl BpmService {
         Ok(())
     }
 
+    /// 分页查询任务：可见范围按数据范围口径收窄（全部/可见部门成员/仅本人），
+    /// `scope` 为 None 时不额外收窄（仅内部管理面调用）。
+    ///
+    /// 任务表无 `department_id` 列，故按「归属人（实际处理人）∈ 可见部门成员集合」
+    /// 判定，与 inventory_piece 等非 RLS 表同款语义；`query.user_id` 作为调用方
+    /// 显式过滤叠加在范围条件之上（AND 关系，只会进一步收窄）。
     pub async fn query_user_tasks(
         &self,
         query: TaskQuery,
+        scope: Option<&DataScopeContext>,
     ) -> Result<PaginatedResponse<bpm_task::Model>, AppError> {
         let page = query.page.unwrap_or(1);
         let page_size = query.page_size.unwrap_or(10).clamp(1, 100); //  P1-1 修复：page_size clamp(1,100) 防 DoS
 
         let mut stmt = bpm_task::Entity::find();
+
+        if let Some(scope) = scope {
+            stmt = apply_data_scope(
+                stmt,
+                scope,
+                bpm_task::Column::ActualHandlerId,
+                bpm_task::Column::ActualHandlerId,
+            );
+        }
 
         if let Some(user_id) = query.user_id {
             stmt = stmt.filter(bpm_task::Column::ActualHandlerId.eq(user_id));

@@ -14326,6 +14326,12 @@ export default {
     },
   },
   outsourcing: {
+    qualityStatusLabels: {
+      pending: '待检',
+      qualified: '合格',
+      concession: '让步接收',
+      unqualified: '不合格',
+    },
     form: {
       materialCost: '材料成本',
       supplier: '供应商/加工商',

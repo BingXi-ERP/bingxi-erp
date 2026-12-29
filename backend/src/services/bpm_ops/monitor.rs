@@ -13,6 +13,7 @@ use crate::models::status::bpm_task as task_status;
 use crate::models::{bpm_process_instance, bpm_task};
 use crate::services::bpm_service::BpmService;
 use crate::services::bpm_service_dto::ProcessMonitorStats;
+use crate::utils::data_scope::{DataScopeContext, apply_data_scope};
 use crate::utils::error::AppError;
 use crate::utils::response::PaginatedResponse;
 
@@ -20,7 +21,14 @@ impl BpmService {
     // ========== 流程监控功能 ==========
 
     /// 获取流程监控统计
-    pub async fn get_monitor_stats(&self) -> Result<ProcessMonitorStats, AppError> {
+    ///
+    /// 任务类计数（待办/已办/逾期等）按数据范围口径收窄，与待办列表
+    /// （`handlers::bpm_handler::query_tasks`）同源，避免统计卡显示 N 单而列表 0 条。
+    /// 流程实例类计数属流程监控台指标（按实例维度），保持全量口径。
+    pub async fn get_monitor_stats(
+        &self,
+        scope: Option<&DataScopeContext>,
+    ) -> Result<ProcessMonitorStats, AppError> {
         let total_instances = bpm_process_instance::Entity::find()
             .count(&*self.db)
             .await?;
@@ -40,29 +48,41 @@ impl BpmService {
             .count(&*self.db)
             .await?;
 
-        let total_tasks = bpm_task::Entity::find().count(&*self.db).await?;
+        // 任务表无 department_id 列，按「归属人（实际处理人）∈ 可见部门成员集合」判定，
+        // 与待办列表同一 helper 同一列，避免两处口径漂移。
+        let scoped_tasks = |status: Option<&str>| {
+            let mut stmt = bpm_task::Entity::find();
+            if let Some(scope) = scope {
+                stmt = apply_data_scope(
+                    stmt,
+                    scope,
+                    bpm_task::Column::ActualHandlerId,
+                    bpm_task::Column::ActualHandlerId,
+                );
+            }
+            if let Some(status) = status {
+                stmt = stmt.filter(bpm_task::Column::Status.eq(status));
+            }
+            stmt
+        };
 
-        let pending_tasks = bpm_task::Entity::find()
-            // P0 3-4 修复：任务状态写入为小写（pending/completed/rejected），
-            // 查询需用小写匹配，原大写导致统计永远返回 0
-            .filter(bpm_task::Column::Status.eq(task_status::PENDING))
+        let total_tasks = scoped_tasks(None).count(&*self.db).await?;
+
+        let pending_tasks = scoped_tasks(Some(task_status::PENDING))
             .count(&*self.db)
             .await?;
 
-        let completed_tasks = bpm_task::Entity::find()
-            .filter(bpm_task::Column::Status.eq(task_status::COMPLETED))
+        let completed_tasks = scoped_tasks(Some(task_status::COMPLETED))
             .count(&*self.db)
             .await?;
 
-        let rejected_tasks = bpm_task::Entity::find()
-            .filter(bpm_task::Column::Status.eq(task_status::REJECTED))
+        let rejected_tasks = scoped_tasks(Some(task_status::REJECTED))
             .count(&*self.db)
             .await?;
 
         // 逾期未办：仍处 pending 且已过截止时间。due_date 为 NULL 的行不参与比较
         // （SQL 三值逻辑下 NULL < now 不为真），无需额外 is_not_null 过滤或默认值兜底。
-        let overdue_tasks = bpm_task::Entity::find()
-            .filter(bpm_task::Column::Status.eq(task_status::PENDING))
+        let overdue_tasks = scoped_tasks(Some(task_status::PENDING))
             .filter(bpm_task::Column::DueDate.lt(Utc::now()))
             .count(&*self.db)
             .await?;

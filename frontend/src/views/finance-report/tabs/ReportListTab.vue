@@ -127,7 +127,10 @@
         </div>
       </template>
 
-      <el-empty v-if="!hasData" :description="t('financeReport.reportListTab.emptyDescription')" />
+      <el-empty
+        v-if="!loading && !hasData"
+        :description="t('financeReport.reportListTab.emptyDescription')"
+      />
 
       <!-- 资产负债表：资产/负债/所有者权益三组明细 + 合计数 -->
       <div v-else-if="balanceSheet" class="report-content">

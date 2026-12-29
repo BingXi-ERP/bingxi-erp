@@ -113,7 +113,7 @@ async fn monitor_stats_empty_tables_return_explicit_null_avg() {
     let svc = BpmService::new(db.clone());
 
     let stats = svc
-        .get_monitor_stats()
+        .get_monitor_stats(None)
         .await
         .expect("空表时监控统计必须成功返回，聚合零行解 NULL 不允许变成解码错误或 panic");
 
@@ -168,7 +168,7 @@ async fn monitor_stats_avg_decodes_seeded_durations_as_json_number() {
 
     let svc = BpmService::new(db.clone());
     let stats = svc
-        .get_monitor_stats()
+        .get_monitor_stats(None)
         .await
         .expect("AVG(numeric)::float8 列必须可按 Option<f64> 解码");
 

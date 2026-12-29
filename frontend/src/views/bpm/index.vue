@@ -90,7 +90,7 @@
                   </div>
                   <div>
                     <dt>{{ $t('bpm.pendingTable.applicant') }}</dt>
-                    <dd>{{ task.actual_handler_name || '-' }}</dd>
+                    <dd>{{ task.applicant_name || task.actual_handler_name || '-' }}</dd>
                   </div>
                   <div>
                     <dt>{{ $t('bpm.pendingTable.applyTime') }}</dt>
@@ -156,10 +156,14 @@
               min-width="150"
             />
             <el-table-column
-              prop="actual_handler_name"
+              prop="applicant_name"
               :label="$t('bpm.pendingTable.applicant')"
               width="120"
-            />
+            >
+              <template #default="{ row }">
+                {{ row.applicant_name || row.actual_handler_name || '-' }}
+              </template>
+            </el-table-column>
             <el-table-column
               prop="created_at"
               :label="$t('bpm.pendingTable.applyTime')"

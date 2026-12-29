@@ -112,3 +112,15 @@ pub struct CancelInstanceRequest {
     /// 撤回原因（选填）
     pub cancel_reason: Option<String>,
 }
+
+/// 待办任务出参：任务本体 + 申请人姓名。
+///
+/// 申请人落在流程实例 applicant_id（任务表无该列），由 handler 批量联查流程实例与
+/// 用户后回填；待办的可见范围过滤仍在任务查询侧按实际处理人收窄，联查不改变范围。
+#[derive(Debug, Clone, Serialize)]
+pub struct TaskWithApplicant {
+    #[serde(flatten)]
+    pub task: crate::bpm_task::Model,
+    /// 申请人姓名（流程实例 applicant_id → 用户 real_name，取不到时为 None）
+    pub applicant_name: Option<String>,
+}

@@ -2,6 +2,7 @@ use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::dto::bpm_dto::{
     AddSignRequest, ApproveTaskRequest, CancelInstanceRequest, StartProcessRequest, TaskQuery,
+    TaskWithApplicant,
 };
 use crate::models::status::bpm_task as task_status;
 use crate::services::bpm_service::BpmService;
@@ -9,7 +10,7 @@ use crate::utils::admin_checker::is_admin_role;
 use crate::utils::data_scope::DataScope;
 use crate::utils::error::AppError;
 use crate::utils::optional_json::OptionalJson;
-use crate::utils::response::ApiResponse;
+use crate::utils::response::{ApiResponse, PaginatedResponse};
 use axum::{
     Json,
     extract::{Path, Query, State},
@@ -97,15 +98,17 @@ async fn scope_task_query_for(
     scope_task_query(query, auth, endpoint, is_admin)
 }
 
-/// 待办读取范围：非「全部数据范围」的调用方只能读自己的工单，
-/// 且忽略其传入的他人 `user_id`（登录身份才是唯一事实来源）。
+/// 待办读取范围：可见范围交由数据范围口径决定（全部/可见部门成员/仅本人，见
+/// `utils::data_scope::apply_data_scope`），此处只负责剔除调用方传入的他人
+/// `user_id`（登录身份才是唯一事实来源，不得借参数放宽可见范围）。
 fn scope_task_query(
     query: TaskQuery,
     auth: &AuthContext,
     endpoint: &str,
     is_admin: bool,
 ) -> TaskQuery {
-    // admin（全权限角色）不受岗位限制，可见全部待办；普通账号只看本人/岗位待办。
+    // admin（全权限角色）与「全部数据范围」不受岗位限制，可见全部待办；
+    // 普通账号可见范围由数据范围（dept/self）在服务层统一收窄。
     // data_scope 为无 CHECK 约束原始串，用 DataScope::parse_scope 解析避免 All/ALL 误判。
     if is_admin
         || DataScope::parse_scope(auth.data_scope.as_deref().unwrap_or_default()) == DataScope::All
@@ -119,13 +122,14 @@ fn scope_task_query(
             endpoint = endpoint,
             claimed_user_id = claimed,
             authenticated_user = auth.user_id,
-            "任务查询请求指定了他人 user_id，按登录用户收窄返回范围"
+            "任务查询请求指定了他人 user_id，已忽略该过滤（可见范围仍按数据范围口径收窄）"
         );
+        return TaskQuery {
+            user_id: None,
+            ..query
+        };
     }
-    TaskQuery {
-        user_id: Some(auth.user_id),
-        ..query
-    }
+    query
 }
 
 pub async fn query_tasks(
@@ -135,8 +139,75 @@ pub async fn query_tasks(
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
     let query = scope_task_query_for(query, &auth, &state, "/bpm/tasks").await;
-    let res = service.query_user_tasks(query).await?;
-    Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
+    let data_scope_ctx = auth.to_data_scope_context();
+    let res = service
+        .query_user_tasks(query, Some(&data_scope_ctx))
+        .await?;
+    let applicant_by_instance = load_applicant_names(&state.db, &res.items).await?;
+    let items: Vec<TaskWithApplicant> = res
+        .items
+        .into_iter()
+        .map(|task| {
+            let applicant_name = applicant_by_instance.get(&task.instance_id).cloned();
+            TaskWithApplicant {
+                task,
+                applicant_name,
+            }
+        })
+        .collect();
+    let page = PaginatedResponse::new(items, res.total, res.page, res.page_size);
+    Ok(Json(ApiResponse::success(serde_json::to_value(page)?)))
+}
+
+/// 待办列表联查申请人姓名：任务模型无 applicant 字段，申请人落在流程实例
+/// （applicant_id）。批量联查 instance→applicant→real_name，返回 instance_id→姓名，
+/// 避免前端把 actual_handler_name（处理人）误当申请人展示。
+async fn load_applicant_names(
+    db: &std::sync::Arc<sea_orm::DatabaseConnection>,
+    tasks: &[crate::models::bpm_task::Model],
+) -> Result<std::collections::HashMap<i32, String>, AppError> {
+    use crate::models::{bpm_process_instance, user};
+    use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
+
+    let instance_ids: Vec<i32> = tasks.iter().map(|t| t.instance_id).collect();
+    if instance_ids.is_empty() {
+        return Ok(Default::default());
+    }
+    let instances = bpm_process_instance::Entity::find()
+        .filter(bpm_process_instance::Column::Id.is_in(instance_ids.iter().copied()))
+        .all(db.as_ref())
+        .await?;
+    let applicant_ids: Vec<i32> = instances
+        .iter()
+        .map(|i| i.applicant_id)
+        .filter(|id| *id != 0)
+        .collect();
+    let users = if applicant_ids.is_empty() {
+        Vec::new()
+    } else {
+        user::Entity::find()
+            .filter(user::Column::Id.is_in(applicant_ids.iter().copied()))
+            .all(db.as_ref())
+            .await?
+    };
+    let name_by_id: std::collections::HashMap<i32, String> = users
+        .iter()
+        .map(|u| {
+            let name = u
+                .real_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .or_else(|| Some(u.username.clone()))
+                .unwrap_or_default();
+            (u.id, name)
+        })
+        .collect();
+    Ok(instances
+        .iter()
+        .filter_map(|i| name_by_id.get(&i.applicant_id).map(|n| (i.id, n.clone())))
+        .collect())
 }
 
 /// BPM business relation query params
@@ -256,9 +327,11 @@ pub struct MonitorQuery {
 /// 获取流程监控统计
 pub async fn get_monitor_stats(
     State(state): State<AppState>,
+    auth: AuthContext,
 ) -> Result<Json<ApiResponse<serde_json::Value>>, AppError> {
     let service = BpmService::new(state.db.clone());
-    let stats = service.get_monitor_stats().await?;
+    let data_scope_ctx = auth.to_data_scope_context();
+    let stats = service.get_monitor_stats(Some(&data_scope_ctx)).await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(stats)?)))
 }
 
@@ -350,7 +423,10 @@ pub async fn get_pending_tasks(
         status: Some(task_status::PENDING.to_string()),
         ..query
     };
-    let res = service.query_user_tasks(query).await?;
+    let data_scope_ctx = auth.to_data_scope_context();
+    let res = service
+        .query_user_tasks(query, Some(&data_scope_ctx))
+        .await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
 }
 
@@ -368,7 +444,10 @@ pub async fn get_completed_tasks(
         status: Some(task_status::COMPLETED.to_string()),
         ..query
     };
-    let res = service.query_user_tasks(query).await?;
+    let data_scope_ctx = auth.to_data_scope_context();
+    let res = service
+        .query_user_tasks(query, Some(&data_scope_ctx))
+        .await?;
     Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
 }
 
