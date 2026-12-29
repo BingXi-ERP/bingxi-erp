@@ -10859,6 +10859,7 @@ export default {
     },
     detail: {
       title: '退货单详情',
+      loadItemsFailed: '[purchase-return] 详情明细加载失败',
       aria: {
         dialog: '退货单详情对话框',
         itemsTable: '退货单明细表',

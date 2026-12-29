@@ -10937,6 +10937,7 @@ export default {
     },
     detail: {
       title: 'Return Order Detail',
+      loadItemsFailed: '[purchase-return] Failed to load return order items',
       aria: {
         dialog: 'Return Order Detail Dialog',
         itemsTable: 'Return Order Items Table',
