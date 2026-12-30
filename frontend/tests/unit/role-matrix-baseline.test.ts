@@ -62,8 +62,11 @@ const SPEC_PATH = resolve('e2e/traversal/44-role-matrix.spec.ts');
  * 显式评审结果，禁止为转绿把生成器候选直接塞进这里。
  * 收录判据：角色码必须在角色权限矩阵 job 的分组枚举之内——不在任何分组则该角色的
  * 基线永不被执行与比对，留在盘上只是无主文件（读它会误以为"该岗位已被矩阵守护"）。
- * 现全集为矩阵六个分组的 35 个角色码：admin 与 e2e_noperm 为初始甲类，
- * 其余 33 个角色基线为逐角色核对权限策略后人工评审入库的结果。
+ * 内置角色由 31 精简为 15 后，10 枚已并入正主的旧岗基线（accountant/finance_manager/
+ * purchase_clerk/purchase_manager/system_admin/production_manager/dyeing_master/
+ * qc_manager/quality_inspector/warehouse_keeper）随之删除；现存 19 份 = 甲类 2 份
+ * （admin 与 e2e_noperm）+ 后端矩阵在册 3 份（sales_manager/auditor/cashier）+
+ * 边界岗 1 份（e2e_readonly）+ CI 镜像岗 13 份（花名册 CI_MIRRORED_ROLES）。
  */
 const APPROVED_BASELINES = [
   'admin.json',
@@ -74,11 +77,8 @@ const APPROVED_BASELINES = [
   'after_sales_manager.json',
   'report_viewer.json',
   // admin 分组
-  'system_admin.json',
   'auditor.json',
   // finance 分组
-  'finance_manager.json',
-  'accountant.json',
   'cashier.json',
   'inventory_accountant.json',
   'tax_accountant.json',
@@ -87,20 +87,13 @@ const APPROVED_BASELINES = [
   'fixed_assets_accountant.json',
   'budget_analyst.json',
   // supply 分组
-  'purchase_manager.json',
-  'purchase_clerk.json',
   'supplier_manager.json',
-  'warehouse_keeper.json',
   // boundary 分组
   'e2e_readonly.json',
   'department_manager.json',
   // production 分组
-  'production_manager.json',
   'dyeing_technician.json',
   'color_card_manager.json',
-  'quality_inspector.json',
-  'qc_manager.json',
-  'dyeing_master.json',
 ];
 
 function syntheticMap(role: string, reachableRoutes: string[]): RoleAccessMap {
@@ -313,7 +306,7 @@ describe('基线来源标注（provenance）锁：镜像岗位必须自证证明
         ).toBe(true);
       }
     }
-    // 标注只落在镜像那批文件上：后端授权面在册的基线本批不加，避免把 35 份内容全改一遍
+    // 标注只落在镜像那批文件上：后端授权面在册的基线本批不加，避免把全目录内容改一遍
     const annotated = approvedRoles.filter(
       role =>
         JSON.parse(readFileSync(join(BASELINE_DIR, `${role}.json`), 'utf-8')).provenance ===
