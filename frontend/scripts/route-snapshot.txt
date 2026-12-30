@@ -858,7 +858,7 @@ GET	/api/v1/erp/purchase/supplier-evaluations/*/print	print_handler::supplier_ev
 GET	/api/v1/erp/purchase/supplier-evaluations/indicators	supplier_evaluation_handler::list_indicators	purchase
 GET	/api/v1/erp/purchase/supplier-evaluations/rankings	supplier_evaluation_handler::get_rankings	purchase
 GET	/api/v1/erp/purchase/supplier-evaluations/ratings	supplier_evaluation_handler::list_ratings	purchase
-GET	/api/v1/erp/purchase/supplier-evaluations/records	supplier_evaluation_handler::list_evaluation_records	purchase
+GET	/api/v1/erp/purchase/supplier-evaluations/records	supplier_evaluation_handler::list_evaluation_records_page	purchase
 GET	/api/v1/erp/purchase/supplier-evaluations/records/*	supplier_evaluation_handler::get_evaluation_record	purchase
 GET	/api/v1/erp/purchase/supplier-evaluations/scores/*	supplier_evaluation_handler::get_supplier_score	purchase
 GET	/api/v1/erp/purchase/supplier-evaluations/suppliers/*/score	supplier_evaluation_handler::get_supplier_score_by_path	purchase

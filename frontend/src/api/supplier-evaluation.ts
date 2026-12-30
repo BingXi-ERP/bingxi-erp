@@ -1,5 +1,5 @@
 import { request } from './request';
-import type { ApiResponse } from '@/types/api';
+import type { ApiResponse, PaginatedResponse } from '@/types/api';
 
 // list_indicators -> EvaluationIndicatorQuery（snake_case wire，无 rename_all）
 export interface EvaluationIndicatorQueryParams {
@@ -127,7 +127,7 @@ export function createIndicator(
 
 export function getEvaluationRecordList(
   params?: EvaluationRecordQueryParams
-): Promise<ApiResponse<EvaluationRecord[]>> {
+): Promise<ApiResponse<PaginatedResponse<EvaluationRecord>>> {
   return request.get('/purchase/supplier-evaluations/records', { params });
 }
 

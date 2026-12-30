@@ -560,9 +560,7 @@ const activeTab = ref('records');
 const rankingList = ref<(SupplierScore & { rank: number })[]>([]);
 const supplierList = ref<Supplier[]>([]);
 
-// ：接入 useTableApi，消除手写 recordPagination + fetchRecords 重复
-// API 参数用驼峰 pageSize，配置 pageSizeKey: 'pageSize'
-// API 返回 res.data?.items，useTableApi 默认 listKey='list' 兼容
+// 后端 EvaluationRecordQuery 与分页响应均使用 page/page_size 和 items/total
 const {
   data: recordList,
   loading: recordLoading,
@@ -572,7 +570,9 @@ const {
   refresh: fetchRecords,
 } = useTableApi<EvaluationRecord>({
   url: '/purchase/supplier-evaluations/records',
-  pageSizeKey: 'pageSize',
+  pageSizeKey: 'page_size',
+  listKey: 'items',
+  strictListKey: true,
   onError: error => {
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(t('supplierEvaluation.index.message.fetchRecordsFailed'));
