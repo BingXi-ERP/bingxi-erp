@@ -1,4 +1,5 @@
 import { request } from './request';
+import { i18n } from '@/i18n';
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
 
 // 后端 GET /ap/invoices 直接序列化 SeaORM 实体 models/ap_invoice.rs（无 JOIN、无 DTO 改名），
@@ -210,8 +211,21 @@ export interface CreateAPInvoiceRequest {
   attachment_urls?: string[];
 }
 
-export function createAPInvoice(data: CreateAPInvoiceRequest): Promise<ApiResponse<APInvoice>> {
-  return request.post('/ap/invoices', data);
+export async function createAPInvoice(
+  data: CreateAPInvoiceRequest
+): Promise<ApiResponse<APInvoice>> {
+  const res = await request.post<ApiResponse<APInvoice>>('/ap/invoices', data);
+  const created = res.data;
+  if (!created || typeof created.id !== 'number') {
+    throw new Error(i18n.global.t('apModule.invoice.createNotPersisted'));
+  }
+  // POST 200 只证明请求被接受；独立回查 GET /ap/invoices/{id} 确认草稿行真落库且在当前
+  // 数据范围内可读，否则拒绝向上层报成功（禁止假成功）。
+  const detail = await getAPInvoice(created.id);
+  if (detail.data?.id !== created.id || detail.data.invoice_status !== 'DRAFT') {
+    throw new Error(i18n.global.t('apModule.invoice.createNotPersisted'));
+  }
+  return detail;
 }
 
 export function updateAPInvoice(

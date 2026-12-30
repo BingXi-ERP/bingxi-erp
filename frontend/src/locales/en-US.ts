@@ -6881,6 +6881,9 @@ export default {
       datePlaceholder: 'Select date',
       remark: 'Remark',
       fetchListFailed: 'Failed to fetch AP invoice list',
+      createNotPersisted: 'AP invoice creation could not be verified in the database',
+      createNotVisible:
+        'AP invoice was created but is missing from the refreshed list; check data scope and filters',
       supplierRequired: 'Please select supplier',
 
       invoiceDateRequired: 'Please select invoice date',

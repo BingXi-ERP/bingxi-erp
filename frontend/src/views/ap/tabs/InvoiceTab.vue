@@ -452,7 +452,7 @@ const getInvoiceStatusLabel = (status: string) => {
   return getAPInvoiceStatusText(status) || status;
 };
 
-const fetchInvoices = async () => {
+const fetchInvoices = async (): Promise<APInvoice[] | null> => {
   invoiceLoading.value = true;
   try {
     const res = await getAPInvoiceList(invoiceQuery);
@@ -466,11 +466,14 @@ const fetchInvoices = async () => {
       );
     }
     invoices.value = payload.items;
+    return payload.items;
   } catch (e) {
     const err = e as { message?: string };
+    logger.error('fetch AP invoices failed', e);
     if (!isGlobalErrorShown(e)) {
       ElMessage.error(err.message || t('apModule.invoice.fetchListFailed'));
     }
+    return null;
   } finally {
     invoiceLoading.value = false;
   }
@@ -570,7 +573,7 @@ const submitInvoice = async () => {
     // invoice_no 由后端 generate_invoice_no() 生成，不入请求体。
     // 应付类型/发票日期/到期日期/税额四项后端一律必填且缺键即点名拒绝，
     // 前端必填规则先拦在这里，不把缺键发给后端。
-    await createAPInvoice({
+    const created = await createAPInvoice({
       supplier_id: invoiceForm.supplier_id,
       invoice_type: invoiceForm.invoice_type,
       invoice_date: invoiceForm.invoice_date,
@@ -583,10 +586,18 @@ const submitInvoice = async () => {
       tax_amount: invoiceForm.tax_amount == null ? undefined : invoiceForm.tax_amount.toFixed(2),
       notes: invoiceForm.remark || undefined,
     });
+    // 后端 create_manual 落库状态恒为 DRAFT，而 get_list 未传 invoice_status 时默认排除
+    // DRAFT/CANCELLED（与「待付款金额」卡片同源）；建单成功后必须切到草稿筛选再刷新，
+    // 否则刷新结果仍为 0 条，表现为「提示成功但列表没数据」。
+    invoiceQuery.invoice_status = 'DRAFT';
+    const rows = await fetchInvoices();
+    if (rows === null || !rows.some(row => row.id === created.data.id)) {
+      throw new Error(t('apModule.invoice.createNotVisible'));
+    }
     ElMessage.success(t('common.success'));
     invoiceDialogVisible.value = false;
-    fetchInvoices();
   } catch (e) {
+    logger.error('create AP invoice failed', e);
     const err = e as { message?: string };
     if (!isGlobalErrorShown(e)) {
       ElMessage.error(err.message || t('common.failed'));
