@@ -26,10 +26,12 @@
 //! "把人并进不存在的角色"比留着更糟。正主不存在时 RAISE EXCEPTION 中止。
 //!
 //! ## role_conflicts 同步
-//! 财务钱账分管互斥对随角色合并改码：accountant/finance_manager→finance、
-//! purchase_clerk/purchase_manager→purchase；自对（finance↔finance）与重复对去重，
-//! 保留 (cashier,finance)、(cashier,purchase)、(cashier,sales_manager) 三对，字典序满足
-//! chk_role_order。
+//! 互斥对改码按 CONSOLIDATE_PAIRS **全量映射**（单条数据修改 CTE：DELETE 涉及任意别名码的
+//! 行 RETURNING → LEAST/GREATEST 归一字典序并丢弃自对 → DISTINCT ON 去重 →
+//! INSERT ... ON CONFLICT DO NOTHING）。会计/财务经理、采购员/采购经理并入后保留
+//! (cashier,finance)、(cashier,purchase)、(cashier,sales_manager) 三对；生产/质量等域的
+//! 旧码对同样改到正主码。字典序由 LEAST/GREATEST 保证满足 chk_role_order，
+//! 改码途中不产生自对或重复对，不撞 uniq_role_pair。
 //!
 //! ## 不销毁人工配置
 //! `data_permissions` / `field_permissions` 对 roles 是 NO ACTION 外键且存人工配置。别名岗若在
@@ -92,65 +94,91 @@ const NEW_CANONICAL_ROLES: &[(&str, &str, &str, &str)] = &[
     ),
 ];
 
-/// role_conflicts 旧码 → 新码映射。
-const CONFLICT_CODE_REMAP: &[(&str, &str)] = &[
-    ("accountant", "finance"),
-    ("finance_manager", "finance"),
-    ("purchase_clerk", "purchase"),
-    ("purchase_manager", "purchase"),
-];
+/// role_conflicts 改码不再单列映射表：up 的数据修改 CTE 直接按 CONSOLIDATE_PAIRS
+/// 全量映射（旧实现只覆盖四枚财务/采购旧码，漏 production_manager/qc_manager/
+/// dyeing_master/quality_inspector 等在互斥对里出现的旧码）。
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         // 1. 先建 7 枚新正主角色行（存量库可能不存在）。
-        let mut insert_sql = String::from(
+        //    行间 join 补逗号：与 down 同修——逐行拼尾逗号会让末行紧跟 ON CONFLICT 成语法错。
+        let rows: Vec<String> = NEW_CANONICAL_ROLES
+            .iter()
+            .map(|(code, name, desc, scope)| {
+                format!(
+                    "('{}', '{}', '{}', NULL, true, '{}', NOW(), NOW())",
+                    name, code, desc, scope
+                )
+            })
+            .collect();
+        let insert_sql = format!(
             r#"INSERT INTO "roles" ("name", "code", "description", "permissions", "is_system", "data_scope", "created_at", "updated_at")
-               VALUES "#,
+               VALUES {}
+               ON CONFLICT ("code") DO NOTHING"#,
+            rows.join(", ")
         );
-        for (code, name, desc, scope) in NEW_CANONICAL_ROLES {
-            insert_sql.push_str(&format!(
-                "('{}', '{}', '{}', NULL, true, '{}', NOW(), NOW()),",
-                name, code, desc, scope
-            ));
-        }
-        insert_sql.push_str("ON CONFLICT (\"code\") DO NOTHING");
-        manager.get_conn().execute_unprepared(&insert_sql).await?;
-
-        // 2. role_conflicts 互斥对改码 + 去重。
         manager
-            .get_conn()
-            .execute_unprepared(
+            .get_connection()
+            .execute_unprepared(&insert_sql)
+            .await?;
+
+        // 2. role_conflicts 互斥对改码 + 去重（单条数据修改 CTE，语句内原子完成）。
+        //    旧写法逐码 UPDATE 会在改码途中撞 uniq_role_pair（accountant/finance_manager
+        //    两枚旧码都指向 finance 时，原 (accountant, X)/(finance_manager, X) 两行 UPDATE
+        //    后并成同一对），自对 (finance, finance) 又先撞 chk_role_order 字典序 CHECK，
+        //    且 CONFLICT_CODE_REMAP 只覆盖四枚旧码、漏 production_manager/qc_manager/
+        //    dyeing_master/quality_inspector。改为：先按 CONSOLIDATE_PAIRS 全量映射 DELETE
+        //    旧行 RETURNING，LEAST/GREATEST 归一字典序并丢弃自对，DISTINCT ON 去重，
+        //    INSERT ... SELECT ... ON CONFLICT DO NOTHING（幂等：与未改码行并存也不撞唯一键）。
+        manager
+            .get_connection()
+            .execute_unprepared(&format!(
                 r#"
-DO $$
-DECLARE
-    v_remap TEXT;
-    v_self INTEGER;
-    v_dupe INTEGER;
-BEGIN
-    FOREACH v_remap IN ARRAY ARRAY[
-        'accountant=>finance', 'finance_manager=>finance',
-        'purchase_clerk=>purchase', 'purchase_manager=>purchase'
-    ] LOOP
-        EXECUTE format(
-            'UPDATE "role_conflicts" SET "role_a_code" = %L, "role_b_code" = %L, "updated_at" = NOW() WHERE "role_a_code" = %L OR "role_b_code" = %L',
-            split_part(v_remap, '=>', 2), split_part(v_remap, '=>', 2),
-            split_part(v_remap, '=>', 1), split_part(v_remap, '=>', 1)
-        );
-    END LOOP;
-    DELETE FROM "role_conflicts" WHERE "role_a_code" = "role_b_code";
-    GET DIAGNOSTICS v_self = ROW_COUNT;
-    RAISE NOTICE 'role_conflicts 自对清理行数：%', v_self;
-    DELETE FROM "role_conflicts" a
-     WHERE EXISTS (SELECT 1 FROM "role_conflicts" b
-                    WHERE b."role_a_code" = a."role_a_code"
-                      AND b."role_b_code" = a."role_b_code"
-                      AND b.id < a.id);
-    GET DIAGNOSTICS v_dupe = ROW_COUNT;
-    RAISE NOTICE 'role_conflicts 重复对去重行数：%', v_dupe;
-END $$;
+WITH pairs(code, canon) AS (
+    VALUES {pairs}
+),
+old_rows AS (
+    DELETE FROM "role_conflicts" c
+     WHERE c."role_a_code" IN (SELECT code FROM pairs)
+        OR c."role_b_code" IN (SELECT code FROM pairs)
+    RETURNING c."id" AS id, c."role_a_code" AS a, c."role_b_code" AS b,
+              c."conflict_type" AS conflict_type, c."description" AS description
+),
+remapped AS (
+    SELECT
+        LEAST(
+            COALESCE((SELECT canon FROM pairs WHERE code = o.a), o.a),
+            COALESCE((SELECT canon FROM pairs WHERE code = o.b), o.b)
+        ) AS a,
+        GREATEST(
+            COALESCE((SELECT canon FROM pairs WHERE code = o.a), o.a),
+            COALESCE((SELECT canon FROM pairs WHERE code = o.b), o.b)
+        ) AS b,
+        o.id, o.conflict_type, o.description
+    FROM old_rows o
+),
+normalized AS (
+    SELECT a, b, conflict_type, description, id
+    FROM remapped
+    WHERE a <> b
+),
+dedup AS (
+    SELECT DISTINCT ON (a, b) a, b, conflict_type, description
+    FROM normalized
+    ORDER BY a, b, id
+)
+INSERT INTO "role_conflicts" ("role_a_code", "role_b_code", "conflict_type", "description", "created_at", "updated_at")
+SELECT a, b, conflict_type, description, NOW(), NOW()
+FROM dedup
+ON CONFLICT ("role_a_code", "role_b_code") DO NOTHING;
 "#,
-            )
+                pairs = CONSOLIDATE_PAIRS
+                    .iter()
+                    .map(|(alias, canon)| format!("('{}', '{}')", alias, canon))
+                    .collect::<Vec<_>>()
+                    .join(",\n    ")
+            ))
             .await?;
 
         // 3. 逐对并岗：改 user_role / users / role_permissions，再删别名角色行。
@@ -216,11 +244,11 @@ BEGIN
     END IF;
 
     DELETE FROM "roles" WHERE "id" = v_alias;
-    RAISE NOTICE '内置角色合并：{alias} -> {canonical} 完成（关联改向 user_role={v_moved} users={v_users} 授权并入={v_merged} 授权改指={v_dropped} 重复关联清理={v_dupe}）';
+    RAISE NOTICE '内置角色合并：% -> % 完成（关联改向 user_role=% users=% 授权并入=% 授权改指=% 重复关联清理=%）', '{alias}', '{canonical}', v_moved, v_users, v_merged, v_dropped, v_dupe;
 END $$;
 "#,
             );
-            manager.get_conn().execute_unprepared(&sql).await?;
+            manager.get_connection().execute_unprepared(&sql).await?;
         }
 
         Ok(())
@@ -259,22 +287,31 @@ END $$;
             ("safety_officer", "安全员", "安全与环保合规", "dept"),
             ("data_analyst", "数据分析", "数据分析与报表", "all"),
         ];
-        let mut insert_sql = String::from(
+        // 逐行收集再 join：旧写法每行都拼尾逗号、末行也多一个，VALUES 后紧跟
+        // ON CONFLICT 成 SQL 语法错；join 天然只在行间断逗号。
+        let rows: Vec<String> = alias_attrs
+            .iter()
+            .map(|(code, name, desc, scope)| {
+                format!(
+                    "('{}', '{}', '{}', NULL, true, '{}', NOW(), NOW())",
+                    name, code, desc, scope
+                )
+            })
+            .collect();
+        let insert_sql = format!(
             r#"INSERT INTO "roles" ("name", "code", "description", "permissions", "is_system", "data_scope", "created_at", "updated_at")
-               VALUES "#,
+               VALUES {}
+               ON CONFLICT ("code") DO NOTHING"#,
+            rows.join(", ")
         );
-        for (code, name, desc, scope) in alias_attrs {
-            insert_sql.push_str(&format!(
-                "('{}', '{}', '{}', NULL, true, '{}', NOW(), NOW()),",
-                name, code, desc, scope
-            ));
-        }
-        insert_sql.push_str("ON CONFLICT (\"code\") DO NOTHING");
-        manager.get_conn().execute_unprepared(&insert_sql).await?;
+        manager
+            .get_connection()
+            .execute_unprepared(&insert_sql)
+            .await?;
 
         // 恢复互斥对：先删合并后的三对，再按旧码插回（ON CONFLICT DO NOTHING 防重复）。
         manager
-            .get_conn()
+            .get_connection()
             .execute_unprepared(
                 r#"
 DELETE FROM "role_conflicts" WHERE ("role_a_code", "role_b_code") IN
