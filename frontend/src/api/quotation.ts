@@ -292,7 +292,8 @@ export function getQuotationList(
 
 export interface QuotationGuidePriceQuery {
   product_id: number;
-  color_id: number;
+  /** 省略时按产品默认指导价取价（与后端 GuidePriceQuery.color_id 同口径） */
+  color_id?: number;
   currency: string;
   customer_level?: string;
   quotation_date: string;
