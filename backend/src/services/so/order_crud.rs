@@ -104,6 +104,11 @@ impl SalesService {
         let opportunity_id = request.opportunity_id;
         let txn = (*self.db).begin().await?;
         let required_date = self.validate_create_preconditions(&request, &txn).await?;
+        // 链来源词表门先于重量计价金额计算：词表外取值必须如实报允许清单，
+        // 不得被后续重量换算/金额错误盖掉文案。
+        for item in &request.items {
+            item.validate_fulfillment_source()?;
+        }
         // 产品行一次查出：存在性校验、信用额度金额与明细重量计价共用同一份快照
         let product_map = Self::load_order_products(&request.items, &txn).await?;
         Self::validate_products_exist(&request, &product_map)?;

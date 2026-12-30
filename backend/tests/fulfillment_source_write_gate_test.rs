@@ -198,8 +198,8 @@ async fn seed_products(db: &sea_orm::DatabaseConnection) {
             DbBackend::Postgres,
             // products.status 列可空且无默认值，但 product::Model.status 是非 Option，
             // 省略它会让建单的存在性回读抛 Missing value 而报成数据库错误。
-            "INSERT INTO products (id, code, name, unit, status, product_type) \
-             VALUES ($1, $2, $3, $4, $5, $6)",
+            "INSERT INTO products (id, code, name, unit, status, product_type, gram_weight, width) \
+             VALUES ($1, $2, $3, $4, $5, $6, 180, 150)",
             vec![
                 id.into(),
                 format!("P-{id}").into(),

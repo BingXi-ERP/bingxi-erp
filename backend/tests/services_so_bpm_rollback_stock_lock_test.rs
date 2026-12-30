@@ -109,8 +109,8 @@ async fn seed_warehouse(db: &DatabaseConnection) -> i32 {
 async fn seed_product_and_stock(db: &DatabaseConnection, warehouse_id: i32) {
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
-        "INSERT INTO products (id, code, name, unit, status, product_type) \
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO products (id, code, name, unit, status, product_type, gram_weight, width) \
+         VALUES ($1, $2, $3, $4, $5, $6, 180, 150)",
         vec![
             PRODUCT_ID.into(),
             "P-SO-BPM-ROLLBACK".into(),

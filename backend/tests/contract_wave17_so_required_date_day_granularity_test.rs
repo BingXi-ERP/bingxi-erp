@@ -97,6 +97,8 @@ async fn seed_product(db: &DatabaseConnection) {
         status: Set("active".to_string()),
         is_deleted: Set(false),
         product_type: Set("fabric".to_string()),
+        gram_weight: Set(Some(Decimal::new(180, 0))),
+        width: Set(Some(Decimal::new(150, 0))),
         created_at: Set(now()),
         updated_at: Set(now()),
         ..Default::default()
