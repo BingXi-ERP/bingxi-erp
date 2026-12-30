@@ -529,21 +529,41 @@ const summary = ref<FixedAssetSummary>({
   total_original_value: '0.00',
 });
 const summaryLoading = ref(false);
+// 汇总卡片与列表同一筛选口径：以已应用的 queryParams 为准，避免把未点查询的输入框草稿误用于统计；
+// 递增序号只允许最后一次请求回写，防止较早请求晚到覆盖新建/保存后的最新统计。
+let summaryRequestSeq = 0;
 const fetchSummary = async () => {
+  const requestSeq = ++summaryRequestSeq;
   summaryLoading.value = true;
   try {
     const res = await getAssetSummary({
-      keyword: queryForm.keyword || undefined,
-      status: queryForm.status || undefined,
-      asset_category: queryForm.category || undefined,
+      keyword: queryParams.value.keyword as string | undefined,
+      status: queryParams.value.status as string | undefined,
+      asset_category: queryParams.value.asset_category as string | undefined,
     });
-    if (res.data) {
-      summary.value = res.data;
+    if (requestSeq !== summaryRequestSeq) return;
+    const payload = res.data;
+    if (
+      !payload ||
+      typeof payload.total_depreciation !== 'string' ||
+      typeof payload.total_original_value !== 'string'
+    ) {
+      throw new Error(
+        `Fixed asset summary response contract mismatch: expected string total_depreciation/total_original_value, got ${JSON.stringify(payload)}`
+      );
     }
+    summary.value = payload;
+    logger.info('fixedAssets summary loaded', payload);
   } catch (e) {
-    logger.error(t('fixedAssets.message.loadListFailed'), e);
+    if (requestSeq !== summaryRequestSeq) return;
+    logger.error('fixedAssets summary load failed', e);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('fixedAssets.message.loadSummaryFailed'));
+    }
   } finally {
-    summaryLoading.value = false;
+    if (requestSeq === summaryRequestSeq) {
+      summaryLoading.value = false;
+    }
   }
 };
 
