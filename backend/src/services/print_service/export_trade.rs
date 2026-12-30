@@ -3,7 +3,6 @@
 use crate::utils::error::AppError;
 use sea_orm::EntityTrait;
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use super::PrintData;
 

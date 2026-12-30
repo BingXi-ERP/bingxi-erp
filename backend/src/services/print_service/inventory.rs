@@ -5,7 +5,6 @@ use sea_orm::{
     ColumnTrait, EntityTrait, JoinType, Order, QueryFilter, QueryOrder, QuerySelect, RelationTrait,
 };
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use super::{PieceLabelView, PrintData, TransferPrintContext};
 
