@@ -964,6 +964,8 @@ export default {
       sourceQuotationPlaceholder: 'Select an approved quotation (uses approved unit prices)',
       quotationApplied: 'Items and approved unit prices applied from quotation',
       quotationLoadFailed: 'Failed to load approved quotations',
+      quotationCustomerMissing:
+        'The quotation customer is not in the selectable customer list; refresh the customer list and retry',
       customer: 'Customer',
       customerPlaceholder: 'Select customer',
       customerRequired: 'Please select a customer',
