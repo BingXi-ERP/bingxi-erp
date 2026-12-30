@@ -28,7 +28,11 @@
           show-overflow-tooltip
         />
         <el-table-column :prop="'created_at'" :label="t('quality8d.columnCreatedAt')" width="170" />
-        <el-table-column :label="t('quality8d.columnAction')" width="260" fixed="right">
+        <el-table-column
+          :label="t('quality8d.columnAction')"
+          width="260"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-if="row.status !== 'closed'"

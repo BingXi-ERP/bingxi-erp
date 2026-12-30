@@ -27,7 +27,7 @@
                 show-overflow-tooltip
               />
             </template>
-            <el-table-column label="操作" width="150" fixed="right">
+            <el-table-column label="操作" width="150" :fixed="isPhone ? false : 'right'">
               <template #default="{ row }">
                 <el-button size="small" @click="onEdit(row)">编辑</el-button>
                 <el-button size="small" type="danger" plain @click="onDelete(row)">删除</el-button>
@@ -52,7 +52,7 @@
           <el-table-column prop="status" label="状态" width="100">
             <template #default="{ row }">{{ $t(statusLabelKey(row.status)) }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="150" fixed="right">
+          <el-table-column label="操作" width="150" :fixed="isPhone ? false : 'right'">
             <template #default="{ row }">
               <el-button size="small" @click="onEditLot(row)">编辑</el-button>
               <el-button size="small" type="danger" plain @click="onDeleteLot(row)">删除</el-button>
@@ -69,7 +69,7 @@
           <el-table-column prop="id" label="ID" width="70" />
           <el-table-column prop="name" label="分类名称" min-width="160" />
           <el-table-column prop="parent_id" label="父分类 ID" width="110" />
-          <el-table-column label="操作" width="150" fixed="right">
+          <el-table-column label="操作" width="150" :fixed="isPhone ? false : 'right'">
             <template #default="{ row }">
               <el-button size="small" @click="onEditCategory(row)">编辑</el-button>
               <el-button size="small" type="danger" plain @click="onDeleteCategory(row)"

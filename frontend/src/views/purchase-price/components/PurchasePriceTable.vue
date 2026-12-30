@@ -188,7 +188,7 @@
         :label="t('purchasePrice.table.column.action')"
         width="200"
         align="center"
-        fixed="right"
+        :fixed="isPhone ? false : 'right'"
       >
         <template #default="{ row }">
           <el-button type="primary" link size="small" @click="emit('view', row as PurchasePrice)">{{

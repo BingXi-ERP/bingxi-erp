@@ -27,7 +27,7 @@
                 }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="110" fixed="right">
+            <el-table-column label="操作" width="110" :fixed="isPhone ? false : 'right'">
               <template #default="{ row }">
                 <el-button
                   v-if="row.status === 'active'"

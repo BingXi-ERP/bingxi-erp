@@ -118,7 +118,7 @@
         <el-table-column
           :label="t('system.fieldPermission.column.action')"
           width="150"
-          fixed="right"
+          :fixed="isPhone ? false : 'right'"
         >
           <template #default="{ row }">
             <el-button

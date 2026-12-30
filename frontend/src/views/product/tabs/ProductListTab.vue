@@ -388,7 +388,7 @@
         <el-table-column
           :label="t('product.productListTab.colOperation')"
           width="140"
-          fixed="right"
+          :fixed="isPhone ? false : 'right'"
         >
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="editColor(row)">{{

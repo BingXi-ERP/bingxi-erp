@@ -154,7 +154,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('common.operation')" width="150" fixed="right">
+        <el-table-column
+          :label="$t('common.operation')"
+          width="150"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'pending'"

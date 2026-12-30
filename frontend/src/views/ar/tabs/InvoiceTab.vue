@@ -169,7 +169,11 @@
           </template>
         </el-table-column>
         <el-table-column prop="due_date" :label="$t('arModule.invoice.dueDate')" width="120" />
-        <el-table-column :label="$t('common.operation')" width="180" fixed="right">
+        <el-table-column
+          :label="$t('common.operation')"
+          width="180"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="viewInvoice(row)">{{
               $t('common.detail')

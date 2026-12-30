@@ -200,7 +200,7 @@
           :label="t('bpm.definitions.form.operation')"
           width="80"
           align="center"
-          fixed="right"
+          :fixed="isPhone ? false : 'right'"
         >
           <template #default="{ $index }">
             <el-button type="danger" link size="small" @click="handleRemoveNode($index)">{{

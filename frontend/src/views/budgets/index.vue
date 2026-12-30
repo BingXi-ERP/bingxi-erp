@@ -99,7 +99,7 @@
         <el-table-column prop="remark" label="备注" min-width="130" show-overflow-tooltip>
           <template #default="{ row }">{{ row.remark || '-' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="240" fixed="right">
+        <el-table-column label="操作" width="240" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button
               v-for="action in getNextActions(row)"

@@ -70,7 +70,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="200" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button size="small" link type="primary" @click="handleDetail(row)">详情</el-button>
             <el-button

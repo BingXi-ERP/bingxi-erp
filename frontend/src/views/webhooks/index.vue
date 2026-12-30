@@ -33,7 +33,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('system.webhook.column.action')" width="200" fixed="right">
+        <el-table-column
+          :label="t('system.webhook.column.action')"
+          width="200"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <!-- 编辑与删除按钮由 users 域的 update 与 delete 权限键控可见性 -->
             <el-button

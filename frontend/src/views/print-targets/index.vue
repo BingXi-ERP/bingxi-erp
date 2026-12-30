@@ -257,7 +257,11 @@
         </el-table-column>
         <el-table-column prop="created_at" :label="t('printTargets.table.createdAt')" width="200" />
         <el-table-column prop="updated_at" :label="t('printTargets.table.updatedAt')" width="200" />
-        <el-table-column :label="t('printTargets.table.operation')" width="140" fixed="right">
+        <el-table-column
+          :label="t('printTargets.table.operation')"
+          width="140"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-permission="PERMISSIONS.PRINT_TARGET_UPDATE"

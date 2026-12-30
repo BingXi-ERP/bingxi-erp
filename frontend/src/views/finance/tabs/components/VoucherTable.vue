@@ -126,7 +126,11 @@
         :label="t('finance.voucherTable.columnCreatedAt')"
         width="160"
       />
-      <el-table-column :label="t('finance.voucherTable.columnAction')" width="200" fixed="right">
+      <el-table-column
+        :label="t('finance.voucherTable.columnAction')"
+        width="200"
+        :fixed="isPhone ? false : 'right'"
+      >
         <template #default="{ row }">
           <el-button type="primary" link size="small" @click="emit('view', row)">{{
             t('finance.voucherTable.buttonView')

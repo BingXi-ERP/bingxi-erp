@@ -46,7 +46,11 @@
               :label="$t('outsourcing.columns.issueQuantity')"
               width="110"
             />
-            <el-table-column :label="$t('common.operation')" width="340" fixed="right">
+            <el-table-column
+              :label="$t('common.operation')"
+              width="340"
+              :fixed="isPhone ? false : 'right'"
+            >
               <template #default="{ row }">
                 <el-button size="small" @click="openDetail(row)">{{
                   $t('common.detail')
@@ -183,7 +187,11 @@
                 }}</StatusTag>
               </template>
             </el-table-column>
-            <el-table-column :label="$t('common.operation')" width="180" fixed="right">
+            <el-table-column
+              :label="$t('common.operation')"
+              width="180"
+              :fixed="isPhone ? false : 'right'"
+            >
               <template #default="{ row }">
                 <!-- 确认入口与后端 confirm 两道硬拒同口径（提前提示，不替代后端校验）：
                      状态门 receipt.rs 仅 draft；数量门 receipt.rs

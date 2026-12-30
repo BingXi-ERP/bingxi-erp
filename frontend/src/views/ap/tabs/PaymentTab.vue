@@ -139,7 +139,11 @@
           width="160"
           :formatter="formatDateTimeCell"
         />
-        <el-table-column :label="$t('common.operation')" width="160" fixed="right">
+        <el-table-column
+          :label="$t('common.operation')"
+          width="160"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-if="row.payment_status !== 'CONFIRMED'"

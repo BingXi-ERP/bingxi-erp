@@ -302,7 +302,7 @@
           <el-table-column
             :label="$t('customer.index.table.column.action')"
             width="180"
-            fixed="right"
+            :fixed="isPhone ? false : 'right'"
           >
             <template #default="{ row }">
               <!-- 编辑/删除按钮按权限键显隐：粗域路由可达但缺细粒度操作键的按钮须按 v-permission 收口 -->

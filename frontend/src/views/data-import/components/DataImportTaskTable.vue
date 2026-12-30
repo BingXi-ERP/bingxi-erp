@@ -160,7 +160,11 @@
         width="100"
       />
       <el-table-column prop="created_at" :label="t('dataImport.taskTable.createdAt')" width="160" />
-      <el-table-column :label="t('dataImport.taskTable.operation')" width="200" fixed="right">
+      <el-table-column
+        :label="t('dataImport.taskTable.operation')"
+        width="200"
+        :fixed="isPhone ? false : 'right'"
+      >
         <template #default="{ row }">
           <el-button
             v-if="row.status === 'failed'"

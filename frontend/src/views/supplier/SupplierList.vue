@@ -188,7 +188,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('supplier.list.column.operation')" width="180" fixed="right">
+        <el-table-column
+          :label="t('supplier.list.column.operation')"
+          width="180"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="$emit('edit', row)">{{
               t('supplier.list.button.edit')

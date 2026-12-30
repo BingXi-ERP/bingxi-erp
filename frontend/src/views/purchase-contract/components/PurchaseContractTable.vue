@@ -175,7 +175,7 @@
         :label="t('purchaseContract.table.colOperation')"
         width="250"
         align="center"
-        fixed="right"
+        :fixed="isPhone ? false : 'right'"
       >
         <template #default="{ row }">
           <el-button

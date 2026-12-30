@@ -174,7 +174,7 @@
         </el-table-column>
         <el-table-column
           :label="t('scheduling.machineTable.column.operation')"
-          fixed="right"
+          :fixed="isPhone ? false : 'right'"
           width="160"
         >
           <template #default="{ row }">

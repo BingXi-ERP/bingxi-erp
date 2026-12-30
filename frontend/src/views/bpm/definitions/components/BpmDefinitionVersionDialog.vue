@@ -62,7 +62,7 @@
       <el-table-column
         :label="$t('bpm.definitions.versionDialog.operation')"
         width="120"
-        fixed="right"
+        :fixed="isPhone ? false : 'right'"
       >
         <template #default="{ row }">
           <el-button

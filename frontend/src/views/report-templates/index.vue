@@ -98,7 +98,11 @@
           :label="$t('reportTemplates.table.createdAt')"
           width="160"
         />
-        <el-table-column :label="$t('reportTemplates.table.operation')" width="250" fixed="right">
+        <el-table-column
+          :label="$t('reportTemplates.table.operation')"
+          width="250"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="handlePreview(row)">{{
               $t('reportTemplates.table.preview')

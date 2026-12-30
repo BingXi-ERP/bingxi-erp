@@ -318,7 +318,11 @@
       >
         <template #default="{ row }">{{ formatDecimal(row.reorder_quantity) }}</template>
       </el-table-column>
-      <el-table-column :label="t('greigeFabrics.index.colOperation')" width="340" fixed="right">
+      <el-table-column
+        :label="t('greigeFabrics.index.colOperation')"
+        width="340"
+        :fixed="isPhone ? false : 'right'"
+      >
         <template #default="{ row }">
           <el-button
             v-permission-detail="{ resource: 'greige-fabrics', action: 'read' }"

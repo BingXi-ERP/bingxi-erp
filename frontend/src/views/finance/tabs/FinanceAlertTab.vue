@@ -244,7 +244,7 @@
           :label="t('finance.alertTab.columnAction')"
           width="180"
           align="center"
-          fixed="right"
+          :fixed="isPhone ? false : 'right'"
         >
           <template #default="{ row }">
             <el-button

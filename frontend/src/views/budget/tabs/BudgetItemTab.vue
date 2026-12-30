@@ -149,7 +149,11 @@
           min-width="140"
           show-overflow-tooltip
         />
-        <el-table-column :label="$t('budget.item.table.operation')" width="240" fixed="right">
+        <el-table-column
+          :label="$t('budget.item.table.operation')"
+          width="240"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-permission="PERMISSIONS.BUDGET_UPDATE"

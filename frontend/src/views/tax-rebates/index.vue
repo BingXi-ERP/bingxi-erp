@@ -58,7 +58,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="110" fixed="right">
+        <el-table-column label="操作" width="110" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button size="small" link type="primary" @click="handlePrint(row)">打印</el-button>
           </template>

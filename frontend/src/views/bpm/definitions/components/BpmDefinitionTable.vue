@@ -122,7 +122,11 @@
         :label="$t('bpm.definitions.table.createdAt')"
         min-width="160"
       />
-      <el-table-column :label="$t('bpm.definitions.table.operation')" width="320" fixed="right">
+      <el-table-column
+        :label="$t('bpm.definitions.table.operation')"
+        width="320"
+        :fixed="isPhone ? false : 'right'"
+      >
         <template #default="{ row }">
           <el-button
             v-permission="PERMISSIONS.BPM_DEFINITION_UPDATE"

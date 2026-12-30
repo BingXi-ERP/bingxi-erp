@@ -53,7 +53,7 @@
             />
             <el-table-column
               :label="t('supplierEvaluation.index.column.operation')"
-              fixed="right"
+              :fixed="isPhone ? false : 'right'"
               width="200"
             >
               <template #default="{ row }">
@@ -217,7 +217,7 @@
             />
             <el-table-column
               :label="t('supplierEvaluation.index.column.operation')"
-              fixed="right"
+              :fixed="isPhone ? false : 'right'"
               width="220"
             >
               <template #default="{ row }">

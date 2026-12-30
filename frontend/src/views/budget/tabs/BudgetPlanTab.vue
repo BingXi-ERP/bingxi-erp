@@ -123,7 +123,11 @@
             <el-tag :type="planTagType(row.status)">{{ planStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('budget.plan.table.operation')" width="300" fixed="right">
+        <el-table-column
+          :label="$t('budget.plan.table.operation')"
+          width="300"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="emit('select', row)">
               {{ $t('budget.plan.viewItems') }}
