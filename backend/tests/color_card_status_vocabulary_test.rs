@@ -128,24 +128,25 @@ fn service_uses_word_list_not_legacy_active() {
 /// 前端色卡词表常量与后端一致（含全集、不含 legacy active 键）。
 #[test]
 fn frontend_status_matches_word_list() {
-    let fe = read_rel("../frontend/src/api/color-card.ts");
+    // 词表单一映射源在 utils/color-card-status.ts（数组结构，历史值 active 仅归一化入口转换）
+    let fe = read_rel("../frontend/src/utils/color-card-status.ts");
     let start = fe
-        .find("export const COLOR_CARD_STATUS =")
-        .expect("前端缺 COLOR_CARD_STATUS 定义");
+        .find("export const COLOR_CARD_STATUS_TOKENS =")
+        .expect("前端缺 COLOR_CARD_STATUS_TOKENS 定义");
     let end = fe[start..]
-        .find("} as const")
+        .find("] as const")
         .map(|i| start + i)
-        .expect("COLOR_CARD_STATUS 未闭合");
+        .expect("COLOR_CARD_STATUS_TOKENS 未闭合");
     let block = &fe[start..end];
     for s in card_status::ALL {
         assert!(
-            block.contains(&format!("{}:", s)) || block.contains(&format!("'{}'", s)),
+            block.contains(&format!("'{}'", s)),
             "前端色卡词表缺状态 {}",
             s
         );
     }
     assert!(
-        !block.contains("active:"),
+        !block.contains("'active'"),
         "前端色卡词表不得含 legacy active 键"
     );
 }
