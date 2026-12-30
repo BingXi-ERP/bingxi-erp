@@ -18,7 +18,7 @@ export interface AuditStats {
 }
 
 // GET /finance/audit/search 出参行（唯一真相：omni_audit_handler.rs row_to_json 的键集，
-// 数据源 omni_audit_logs 原始列；include_sensitive=false 时无 request_body/user_agent/ip_address）。
+// 数据源 omni_audit_logs 原始列；include_sensitive=false 时无 request_body/user_agent）。
 // 后端不回传 event_name/resource/status/payload/error_msg/user_name（此前为臆造键，读取处恒空）。
 export interface AuditLog {
   id: number;
@@ -38,7 +38,7 @@ export interface AuditLog {
   created_at: string;
   request_body?: string;
   user_agent?: string;
-  ip_address?: string;
+  ip_address: string;
 }
 
 /**

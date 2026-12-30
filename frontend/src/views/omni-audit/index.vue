@@ -13,8 +13,6 @@ import {
   ElRow,
   ElCol,
   ElCard,
-  ElTabs,
-  ElTabPane,
   ElStatistic,
   ElDescriptions,
 } from 'element-plus';
@@ -24,14 +22,14 @@ import type { ApiResponse } from '@/types/api';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { formatDateTime } from '@/utils';
+import { PERMISSIONS } from '@/constants/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-const activeTab = ref('dashboard');
 const stats = ref<AuditStats | null>(null);
-// stats 独立加载状态（与 logs 的 useTableApi.loading 分离，避免双 tab 切换时互相干扰）
+// 统计与明细独立加载，列表刷新不阻塞统计区。
 const statsLoading = ref(false);
 
 // 筛选键唯一真相：omni_audit_query_service::AuditQueryFilter{user_id,event_type,request_path,trace_id,start_date,end_date,keyword,page,page_size,include_sensitive}。
@@ -137,242 +135,247 @@ loadStats();
 </script>
 
 <template>
-  <div class="app-container">
-    <ElTabs v-model="activeTab" @tab-change="activeTab === 'dashboard' ? loadStats() : loadLogs()">
-      <ElTabPane :label="t('omniAudit.index.tabDashboard')" name="dashboard">
-        <div class="stats-grid">
-          <ElCard class="stat-card">
-            <div class="stat-icon total">
-              <PieChart />
-            </div>
-            <ElStatistic
-              :title="t('omniAudit.index.statTotalEvents')"
-              :value="stats?.total_events_today || 0"
-            />
-          </ElCard>
-          <ElCard class="stat-card">
-            <div class="stat-icon today">
-              <Clock />
-            </div>
-            <ElStatistic
-              :title="t('omniAudit.index.statUiClicks')"
-              :value="stats?.ui_clicks_today || 0"
-            />
-          </ElCard>
-          <ElCard class="stat-card">
-            <div class="stat-icon error">
-              <AlarmClock />
-            </div>
-            <ElStatistic
-              :title="t('omniAudit.index.statApiCalls')"
-              :value="stats?.api_calls_today || 0"
-            />
-          </ElCard>
-          <ElCard class="stat-card">
-            <div class="stat-icon avg">
-              <Clock />
-            </div>
-            <ElStatistic
-              :title="t('omniAudit.index.statSecurityAlerts')"
-              :value="stats?.security_alerts_today || 0"
-            />
-          </ElCard>
+  <div v-permission="PERMISSIONS.AUDIT_READ" class="app-container">
+    <div class="stats-grid">
+      <ElCard class="stat-card">
+        <div class="stat-icon total">
+          <PieChart />
         </div>
-      </ElTabPane>
-
-      <ElTabPane :label="t('omniAudit.index.tabLogs')" name="logs">
-        <div class="filter-container">
-          <!-- 筛选项与后端 AuditQueryFilter 逐键对齐：user_id/event_type/start_date/end_date。
-               原 resource/action/status 输入与日期时间(datetime)控件已移除——
-               后端不读这些键（发送即被静默丢弃=假筛选），资源/动作/状态过滤登记串行清单 -->
-          <ElRow :gutter="20">
-            <ElCol :span="6">
-              <ElInput
-                v-model="searchForm.user_id"
-                :placeholder="t('omniAudit.index.placeholderUserId')"
-                class="filter-item"
-                @keyup.enter="handleSearch"
-              />
-            </ElCol>
-            <ElCol :span="6">
-              <ElInput
-                v-model="searchForm.event_type"
-                :placeholder="t('omniAudit.index.colEventType')"
-                class="filter-item"
-                @keyup.enter="handleSearch"
-              />
-            </ElCol>
-            <ElCol :span="10">
-              <ElDatePicker
-                v-model="searchForm.start_date"
-                type="date"
-                value-format="YYYY-MM-DD"
-                :placeholder="t('omniAudit.index.placeholderStartTime')"
-                class="filter-item"
-              />
-            </ElCol>
-            <ElCol :span="4">
-              <div class="filter-actions">
-                <ElButton type="primary" @click="handleSearch">{{
-                  t('omniAudit.index.buttonQuery')
-                }}</ElButton>
-                <ElButton @click="handleReset">{{ t('omniAudit.index.buttonReset') }}</ElButton>
-              </div>
-            </ElCol>
-          </ElRow>
-          <ElRow :gutter="20" style="margin-top: 10px">
-            <ElCol :span="10">
-              <ElDatePicker
-                v-model="searchForm.end_date"
-                type="date"
-                value-format="YYYY-MM-DD"
-                :placeholder="t('omniAudit.index.placeholderEndTime')"
-                class="filter-item"
-              />
-            </ElCol>
-          </ElRow>
+        <ElStatistic
+          :title="t('omniAudit.index.statTotalEvents')"
+          :value="stats?.total_events_today || 0"
+        />
+      </ElCard>
+      <ElCard class="stat-card">
+        <div class="stat-icon today">
+          <Clock />
         </div>
-
-        <!-- 手机卡片（<768 与系统域列表同断点同范式） -->
-        <section v-if="isPhone" v-loading="loading" class="omni-audit-mobile">
-          <ul class="order-list" :aria-label="t('omniAudit.index.ariaLogsTable')">
-            <li v-for="row in logs" :key="row.id" class="order-card">
-              <dl class="order-fields">
-                <div class="order-number">
-                  <dt>{{ t('omniAudit.index.colId') }}</dt>
-                  <dd>{{ row.id }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('omniAudit.index.colUser') }}</dt>
-                  <dd>{{ row.username }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('omniAudit.index.colEventType') }}</dt>
-                  <dd>{{ row.module }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('omniAudit.index.colAction') }}</dt>
-                  <dd>{{ row.action }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('omniAudit.index.colResource') }}</dt>
-                  <dd>{{ row.resource_name || '-' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('omniAudit.index.colEventName') }}</dt>
-                  <dd>{{ row.description }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('omniAudit.index.colStatus') }}</dt>
-                  <dd>
-                    <span :class="['status-tag', getResponseStatusClass(row.response_status)]">
-                      {{ row.response_status }}
-                    </span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>{{ t('omniAudit.index.colDuration') }}</dt>
-                  <dd>{{ row.duration_ms }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('omniAudit.index.colTime') }}</dt>
-                  <dd>{{ formatDateTime(row.created_at) }}</dd>
-                </div>
-              </dl>
-              <div class="order-actions">
-                <el-button size="small" @click="openViewDialog(row as AuditLog)">
-                  {{ t('omniAudit.index.buttonDetail') }}
-                </el-button>
-              </div>
-            </li>
-          </ul>
-        </section>
-
-        <ElTable
-          v-else
-          :data="logs"
-          :loading="loading"
-          border
-          fit
-          highlight-current-row
-          style="width: 100%"
-          :aria-label="t('omniAudit.index.ariaLogsTable')"
-        >
-          <ElTableColumn prop="id" :label="t('omniAudit.index.colId')" width="80" />
-          <ElTableColumn
-            prop="username"
-            :label="t('omniAudit.index.colUser')"
-            width="100"
-            show-overflow-tooltip
-          />
-          <ElTableColumn
-            prop="module"
-            :label="t('omniAudit.index.colEventType')"
-            width="120"
-            show-overflow-tooltip
-          />
-          <ElTableColumn
-            prop="action"
-            :label="t('omniAudit.index.colAction')"
-            width="100"
-            show-overflow-tooltip
-          />
-          <ElTableColumn
-            prop="resource_name"
-            :label="t('omniAudit.index.colResource')"
-            width="120"
-            show-overflow-tooltip
-          />
-          <ElTableColumn
-            prop="description"
-            :label="t('omniAudit.index.colEventName')"
-            width="150"
-            show-overflow-tooltip
-          />
-          <ElTableColumn prop="response_status" :label="t('omniAudit.index.colStatus')" width="100">
-            <template #default="scope">
-              <span :class="['status-tag', getResponseStatusClass(scope.row.response_status)]">
-                {{ scope.row.response_status }}
-              </span>
-            </template>
-          </ElTableColumn>
-          <ElTableColumn
-            prop="duration_ms"
-            :label="t('omniAudit.index.colDuration')"
-            width="100"
-            align="right"
-          />
-          <ElTableColumn :label="t('omniAudit.index.colTime')" width="180">
-            <template #default="scope">{{ formatDateTime(scope.row.created_at) }}</template>
-          </ElTableColumn>
-          <ElTableColumn :label="t('omniAudit.index.colOperation')" width="100" align="center">
-            <template #default="scope">
-              <ElButton size="small" @click="openViewDialog(scope.row as AuditLog)">{{
-                t('omniAudit.index.buttonDetail')
-              }}</ElButton>
-            </template>
-          </ElTableColumn>
-        </ElTable>
-
-        <div
-          class="pagination-wrapper"
-          :class="{ 'mobile-pagination': isPhone }"
-          style="margin-top: 16px; text-align: right"
-        >
-          <ElPagination
-            v-if="!loading"
-            v-model:current-page="page"
-            v-model:page-size="pageSize"
-            :page-sizes="[10, 20, 50, 100]"
-            :total="total"
-            layout="total, sizes, prev, pager, next, jumper"
-            :aria-label="t('omniAudit.index.ariaLogsPagination')"
-            @size-change="handlePageSizeChange"
-            @current-change="handlePageChange"
-          />
+        <ElStatistic
+          :title="t('omniAudit.index.statUiClicks')"
+          :value="stats?.ui_clicks_today || 0"
+        />
+      </ElCard>
+      <ElCard class="stat-card">
+        <div class="stat-icon error">
+          <AlarmClock />
         </div>
-      </ElTabPane>
-    </ElTabs>
+        <ElStatistic
+          :title="t('omniAudit.index.statApiCalls')"
+          :value="stats?.api_calls_today || 0"
+        />
+      </ElCard>
+      <ElCard class="stat-card">
+        <div class="stat-icon avg">
+          <Clock />
+        </div>
+        <ElStatistic
+          :title="t('omniAudit.index.statSecurityAlerts')"
+          :value="stats?.security_alerts_today || 0"
+        />
+      </ElCard>
+    </div>
+
+    <h2>{{ t('omniAudit.index.titleLogs') }}</h2>
+    <div class="filter-container">
+      <!-- 筛选项与后端 AuditQueryFilter 逐键对齐：user_id/event_type/start_date/end_date。
+           原 resource/action/status 输入与日期时间(datetime)控件已移除——
+           后端不读这些键（发送即被静默丢弃=假筛选），资源/动作/状态过滤登记串行清单 -->
+      <ElRow :gutter="20">
+        <ElCol :span="6">
+          <ElInput
+            v-model="searchForm.user_id"
+            :placeholder="t('omniAudit.index.placeholderUserId')"
+            class="filter-item"
+            @keyup.enter="handleSearch"
+          />
+        </ElCol>
+        <ElCol :span="6">
+          <ElInput
+            v-model="searchForm.event_type"
+            :placeholder="t('omniAudit.index.colModule')"
+            class="filter-item"
+            @keyup.enter="handleSearch"
+          />
+        </ElCol>
+        <ElCol :span="10">
+          <ElDatePicker
+            v-model="searchForm.start_date"
+            type="date"
+            value-format="YYYY-MM-DD"
+            :placeholder="t('omniAudit.index.placeholderStartTime')"
+            class="filter-item"
+          />
+        </ElCol>
+        <ElCol :span="4">
+          <div class="filter-actions">
+            <ElButton type="primary" @click="handleSearch">{{
+              t('omniAudit.index.buttonQuery')
+            }}</ElButton>
+            <ElButton @click="handleReset">{{ t('omniAudit.index.buttonReset') }}</ElButton>
+          </div>
+        </ElCol>
+      </ElRow>
+      <ElRow :gutter="20" style="margin-top: 10px">
+        <ElCol :span="10">
+          <ElDatePicker
+            v-model="searchForm.end_date"
+            type="date"
+            value-format="YYYY-MM-DD"
+            :placeholder="t('omniAudit.index.placeholderEndTime')"
+            class="filter-item"
+          />
+        </ElCol>
+      </ElRow>
+    </div>
+
+    <!-- 手机卡片（<768 与系统域列表同断点同范式） -->
+    <section v-if="isPhone" v-loading="loading" class="omni-audit-mobile">
+      <ul class="order-list" :aria-label="t('omniAudit.index.ariaLogsTable')">
+        <li v-for="row in logs" :key="row.id" class="order-card">
+          <dl class="order-fields">
+            <div class="order-number">
+              <dt>{{ t('omniAudit.index.colId') }}</dt>
+              <dd>{{ row.id }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colUser') }}</dt>
+              <dd>{{ row.username }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colModule') }}</dt>
+              <dd>{{ row.module }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colAction') }}</dt>
+              <dd>{{ row.action }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colResource') }}</dt>
+              <dd>{{ row.resource_name || '-' }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colDescription') }}</dt>
+              <dd>{{ row.description }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colStatus') }}</dt>
+              <dd>
+                <span :class="['status-tag', getResponseStatusClass(row.response_status)]">
+                  {{ row.response_status }}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colDuration') }}</dt>
+              <dd>{{ row.duration_ms }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colIp') }}</dt>
+              <dd>{{ row.ip_address }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('omniAudit.index.colTime') }}</dt>
+              <dd>{{ formatDateTime(row.created_at) }}</dd>
+            </div>
+          </dl>
+          <div class="order-actions">
+            <el-button size="small" @click="openViewDialog(row as AuditLog)">
+              {{ t('omniAudit.index.buttonDetail') }}
+            </el-button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <ElTable
+      v-else
+      :data="logs"
+      v-loading="loading"
+      border
+      fit
+      highlight-current-row
+      style="width: 100%"
+      :aria-label="t('omniAudit.index.ariaLogsTable')"
+    >
+      <ElTableColumn
+        prop="ip_address"
+        :label="t('omniAudit.index.colIp')"
+        width="160"
+        show-overflow-tooltip
+      />
+      <ElTableColumn prop="id" :label="t('omniAudit.index.colId')" width="80" />
+      <ElTableColumn
+        prop="username"
+        :label="t('omniAudit.index.colUser')"
+        width="100"
+        show-overflow-tooltip
+      />
+      <ElTableColumn
+        prop="module"
+        :label="t('omniAudit.index.colModule')"
+        width="120"
+        show-overflow-tooltip
+      />
+      <ElTableColumn
+        prop="action"
+        :label="t('omniAudit.index.colAction')"
+        width="100"
+        show-overflow-tooltip
+      />
+      <ElTableColumn
+        prop="resource_name"
+        :label="t('omniAudit.index.colResource')"
+        width="120"
+        show-overflow-tooltip
+      />
+      <ElTableColumn
+        prop="description"
+        :label="t('omniAudit.index.colDescription')"
+        width="150"
+        show-overflow-tooltip
+      />
+      <ElTableColumn prop="response_status" :label="t('omniAudit.index.colStatus')" width="100">
+        <template #default="scope">
+          <span :class="['status-tag', getResponseStatusClass(scope.row.response_status)]">
+            {{ scope.row.response_status }}
+          </span>
+        </template>
+      </ElTableColumn>
+      <ElTableColumn
+        prop="duration_ms"
+        :label="t('omniAudit.index.colDuration')"
+        width="100"
+        align="right"
+      />
+      <ElTableColumn :label="t('omniAudit.index.colTime')" width="180">
+        <template #default="scope">{{ formatDateTime(scope.row.created_at) }}</template>
+      </ElTableColumn>
+      <ElTableColumn :label="t('omniAudit.index.colOperation')" width="100" align="center">
+        <template #default="scope">
+          <ElButton size="small" @click="openViewDialog(scope.row as AuditLog)">{{
+            t('omniAudit.index.buttonDetail')
+          }}</ElButton>
+        </template>
+      </ElTableColumn>
+    </ElTable>
+
+    <div
+      class="pagination-wrapper"
+      :class="{ 'mobile-pagination': isPhone }"
+      style="margin-top: 16px; text-align: right"
+    >
+      <ElPagination
+        v-if="!loading"
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        :aria-label="t('omniAudit.index.ariaLogsPagination')"
+        @size-change="handlePageSizeChange"
+        @current-change="handlePageChange"
+      />
+    </div>
 
     <ElDialog
       v-model="viewDialogVisible"
@@ -397,7 +400,13 @@ loadStats();
           <ElDescriptionsItem :label="t('omniAudit.index.colUser')">{{
             viewData.username
           }}</ElDescriptionsItem>
-          <ElDescriptionsItem :label="t('omniAudit.index.colEventType')">{{
+          <ElDescriptionsItem :label="t('omniAudit.index.colIp')">{{
+            viewData.ip_address
+          }}</ElDescriptionsItem>
+          <ElDescriptionsItem :label="t('omniAudit.index.colDescription')">{{
+            viewData.description
+          }}</ElDescriptionsItem>
+          <ElDescriptionsItem :label="t('omniAudit.index.colModule')">{{
             viewData.module
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="t('omniAudit.index.colResource')">{{

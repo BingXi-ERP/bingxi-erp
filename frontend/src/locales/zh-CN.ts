@@ -12964,8 +12964,10 @@ export default {
   },
   omniAudit: {
     index: {
-      tabDashboard: '仪表盘',
-      tabLogs: '日志',
+      titleLogs: '操作明细',
+      colModule: '模块',
+      colDescription: '详情',
+      colIp: 'IP地址',
       statTotalEvents: '近24小时事件总数',
       statUiClicks: '近24小时界面操作',
       statApiCalls: '近24小时接口调用',
@@ -12980,8 +12982,6 @@ export default {
       buttonDetail: '详情',
       colId: 'ID',
       colUser: '用户',
-      colEventType: '事件类型',
-      colEventName: '事件名称',
       colResource: '资源',
       colAction: '操作',
       colStatus: '状态',
