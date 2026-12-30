@@ -2310,6 +2310,9 @@ export default {
       global: '全局',
       listTitle: 'AI 质量预测',
       newPredict: '新建预测',
+      batchCreate: '批量预测',
+      queryByProduct: '按产品查询',
+      byProductHistoryTitle: '按产品查询预测历史',
       colProductId: '产品 ID',
       colInspectionType: '检验类型',
       colRiskLevel: '风险等级',
@@ -2366,6 +2369,7 @@ export default {
       queryFailed: '查询失败',
     },
     process: {
+      batchCreate: '批量创建',
       applyPrompt: "反馈分（0-100，可留空）{'|'} 反馈备注（可留空），用 {'|'} 分隔",
       applyTitle: '应用工艺优化',
       applyAction: '应用',
