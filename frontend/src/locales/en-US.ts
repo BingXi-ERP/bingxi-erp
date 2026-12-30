@@ -9008,8 +9008,9 @@ export default {
         'Confirm to convert quotation {no} to sales order? The quotation status will become "Converted to Order".',
       convertSuccess: 'Converted successfully, Sales Order ID: {id}',
       cancelConfirmTitle: 'Cancel Confirmation',
-      cancelConfirmText: 'Confirm to cancel quotation {no}? This cannot be undone.',
-      cancelSuccess: 'Cancelled',
+      cancelConfirmText:
+        'Confirm to cancel and void quotation {no}? This cannot be undone. The record will be retained for traceability.',
+      cancelSuccess: 'Quotation cancelled (voided)',
     },
     list: {
       title: 'Quotation Management',
@@ -9044,8 +9045,9 @@ export default {
       paginationAriaLabel: 'Quotation List Pagination',
       loadFailed: 'Failed to load quotation list',
       cancelConfirmTitle: 'Cancel Confirmation',
-      cancelConfirmText: 'Confirm to cancel quotation {no}? This cannot be undone.',
-      cancelSuccess: 'Cancelled',
+      cancelConfirmText:
+        'Confirm to cancel and void quotation {no}? This cannot be undone. The record will be retained for traceability.',
+      cancelSuccess: 'Quotation cancelled (voided)',
       convertConfirmTitle: 'Convert Confirmation',
       convertConfirmText:
         'Confirm to convert quotation {no} to sales order? The quotation status will become "Converted to Order".',

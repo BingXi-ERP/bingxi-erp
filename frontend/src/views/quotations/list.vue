@@ -2,7 +2,7 @@
   报价单列表页
   - 筛选（客户/状态）
   - 表格 + 分页
-  - 行操作：查看 / 复制为新单 / 编辑（draft, rejected） / 转订单（approved） / 取消（draft）
+  - 行操作：查看 / 复制为新单 / 编辑（draft, rejected） / 转订单（approved） / 取消（非 converted/cancelled）
 -->
 <template>
   <div class="quotation-list">
@@ -133,7 +133,7 @@
                 {{ t('quotations.list.convertOrder') }}
               </el-button>
               <el-button
-                v-if="row.status === 'draft'"
+                v-if="canCancelQuotation(row.status)"
                 v-permission="PERMISSIONS.QUOTATION_CANCEL"
                 type="danger"
                 @click="handleCancel(row)"
@@ -219,7 +219,7 @@
               {{ t('quotations.list.convertOrder') }}
             </el-button>
             <el-button
-              v-if="row.status === 'draft'"
+              v-if="canCancelQuotation(row.status)"
               v-permission="PERMISSIONS.QUOTATION_CANCEL"
               link
               type="danger"
@@ -326,7 +326,7 @@ import {
   type CreateQuotationTermDto,
   type TermType,
 } from '@/api/quotation';
-import { QUOTATION_STATUS_LABEL_KEYS } from '@/utils/quotation-status';
+import { canCancelQuotation, QUOTATION_STATUS_LABEL_KEYS } from '@/utils/quotation-status';
 import { getCustomerList } from '@/api/customer';
 
 /** el-tag 类型联合（与 element-plus TagProps.type 对齐） */
@@ -450,7 +450,7 @@ async function handleCancel(row: QuotationResponseDto) {
   }
   await cancelQuotation(row.id);
   ElMessage.success(t('quotations.list.cancelSuccess'));
-  loadData();
+  await loadData();
 }
 
 async function handleConvert(row: QuotationResponseDto) {

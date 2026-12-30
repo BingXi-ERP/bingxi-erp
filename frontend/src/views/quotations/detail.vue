@@ -43,7 +43,13 @@
             <el-button v-if="canConvert" type="success" @click="handleConvert">
               {{ t('quotations.detail.convertOrder') }}
             </el-button>
-            <el-button v-if="canCancel" type="danger" plain @click="handleCancel">
+            <el-button
+              v-if="canCancel"
+              v-permission="PERMISSIONS.QUOTATION_CANCEL"
+              type="danger"
+              plain
+              @click="handleCancel"
+            >
               {{ t('quotations.detail.cancel') }}
             </el-button>
           </div>
@@ -324,7 +330,7 @@ import {
   type QuotationTermResponseDto,
   type ConvertResponse,
 } from '@/api/quotation';
-import { QUOTATION_STATUS_LABEL_KEYS } from '@/utils/quotation-status';
+import { canCancelQuotation, QUOTATION_STATUS_LABEL_KEYS } from '@/utils/quotation-status';
 
 /** el-tag 类型联合（与 element-plus TagProps.type 对齐） */
 type TagType = '' | 'success' | 'warning' | 'info' | 'danger';
@@ -412,7 +418,7 @@ const canConvert = computed(
 const canCancel = computed(
   () =>
     !!quotation.value &&
-    ['draft', 'pending_approval', 'rejected', 'approved'].includes(quotation.value.status) &&
+    canCancelQuotation(quotation.value.status) &&
     hasRoutePermission(PERMISSIONS.QUOTATION_CANCEL, userPermissions.value)
 );
 
@@ -552,7 +558,7 @@ async function handleCancel() {
   }
   await cancelQuotation(quotation.value.id);
   ElMessage.success(t('quotations.detail.cancelSuccess'));
-  loadData();
+  await loadData();
 }
 
 onMounted(async () => {
