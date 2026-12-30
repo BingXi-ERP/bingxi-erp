@@ -2339,6 +2339,9 @@ export default {
       global: 'Global',
       listTitle: 'AI Quality Prediction',
       newPredict: 'New Prediction',
+      batchCreate: 'Batch Predict',
+      queryByProduct: 'Query by Product',
+      byProductHistoryTitle: 'Prediction History by Product',
       colProductId: 'Product ID',
       colInspectionType: 'Inspection Type',
       colRiskLevel: 'Risk Level',
@@ -2395,6 +2398,7 @@ export default {
       queryFailed: 'Query failed',
     },
     process: {
+      batchCreate: 'Batch Create',
       applyPrompt:
         "Feedback score (0-100, optional) {'|'} feedback remark (optional), separated by {'|'}",
       applyTitle: 'Apply Process Optimization',

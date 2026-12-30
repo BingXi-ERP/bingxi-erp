@@ -306,8 +306,12 @@ const detailRecommendations = computed(() => {
         <el-button type="primary" @click="openCreate">{{
           $t('aiExtend.qualityPrediction.newPredict')
         }}</el-button>
-        <el-button plain @click="batchCreateVisible = true">批量预测</el-button>
-        <el-button plain @click="openByProduct">按产品查询</el-button>
+        <el-button plain @click="batchCreateVisible = true">{{
+          $t('aiExtend.qualityPrediction.batchCreate')
+        }}</el-button>
+        <el-button plain @click="openByProduct">{{
+          $t('aiExtend.qualityPrediction.queryByProduct')
+        }}</el-button>
       </div>
     </div>
 
@@ -885,7 +889,7 @@ const detailRecommendations = computed(() => {
     <!-- 按产品查询（getQualityPredictionListByProduct） -->
     <el-dialog
       v-model="byProductVisible"
-      title="按产品查询预测历史"
+      :title="$t('aiExtend.qualityPrediction.byProductHistoryTitle')"
       class="ai-dialog"
       :class="{ 'ai-dialog--phone': isPhone }"
       :width="isPhone ? phoneDialogWidth : '680px'"

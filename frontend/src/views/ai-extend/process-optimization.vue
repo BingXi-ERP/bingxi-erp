@@ -217,7 +217,9 @@ const appliedOptions = computed(() => [
         <el-button type="primary" @click="openCreate">{{
           $t('aiExtend.process.newRecommend')
         }}</el-button>
-        <el-button plain @click="batchVisible = true">批量创建</el-button>
+        <el-button plain @click="batchVisible = true">{{
+          $t('aiExtend.process.batchCreate')
+        }}</el-button>
       </div>
     </div>
 
