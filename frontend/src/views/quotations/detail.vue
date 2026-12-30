@@ -273,7 +273,12 @@
       </div>
     </el-card>
 
-    <el-empty v-else-if="!loading" :description="t('quotations.detail.notExist')" />
+    <el-empty
+      v-else-if="!loading"
+      :description="
+        loadFailed ? t('quotations.detail.loadFailed') : t('quotations.detail.notExist')
+      "
+    />
   </div>
 </template>
 
@@ -322,12 +327,18 @@ const router = useRouter();
 const userStore = useUserStore();
 const loading = ref(false);
 const quotation = ref<QuotationResponseDto | null>(null);
+/** 详情请求失败标记：失败时不得把错误掩蔽成「报价单不存在」 */
+const loadFailed = ref(false);
 
 /** 加载详情 */
 async function loadData() {
   const id = Number(route.params.id);
-  if (!id) return;
+  if (!id) {
+    loadFailed.value = true;
+    return;
+  }
   loading.value = true;
+  loadFailed.value = false;
   try {
     const res = await getQuotation(id);
     quotation.value = res.data as QuotationResponseDto;
@@ -339,6 +350,7 @@ async function loadData() {
       );
     }
     quotation.value = null;
+    loadFailed.value = true;
   } finally {
     loading.value = false;
   }

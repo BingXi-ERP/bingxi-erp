@@ -143,29 +143,26 @@ pub async fn query_tasks(
     let res = service
         .query_user_tasks(query, Some(&data_scope_ctx))
         .await?;
-    let applicant_by_instance = load_applicant_names(&state.db, &res.items).await?;
-    let items: Vec<TaskWithApplicant> = res
-        .items
-        .into_iter()
-        .map(|task| {
-            let applicant_name = applicant_by_instance.get(&task.instance_id).cloned();
-            TaskWithApplicant {
-                task,
-                applicant_name,
-            }
-        })
-        .collect();
+    let contexts = load_task_contexts(&state.db, &res.items).await?;
+    let items: Vec<TaskWithApplicant> = attach_task_contexts(res.items, &contexts);
     let page = PaginatedResponse::new(items, res.total, res.page, res.page_size);
     Ok(Json(ApiResponse::success(serde_json::to_value(page)?)))
 }
 
-/// 待办列表联查申请人姓名：任务模型无 applicant 字段，申请人落在流程实例
-/// （applicant_id）。批量联查 instance→applicant→real_name，返回 instance_id→姓名，
-/// 避免前端把 actual_handler_name（处理人）误当申请人展示。
-async fn load_applicant_names(
+/// 任务列表联查流程实例上下文：任务模型无申请人与业务要点字段，申请人落在流程实例
+/// applicant_id，业务单号/金额等落在 form_data。批量联查 instance→applicant→real_name，
+/// 返回 instance_id→上下文，避免前端把 actual_handler_name（处理人）误当申请人展示。
+struct TaskContext {
+    applicant_name: Option<String>,
+    instance_no: Option<String>,
+    instance_title: Option<String>,
+    form_data: Option<serde_json::Value>,
+}
+
+async fn load_task_contexts(
     db: &std::sync::Arc<sea_orm::DatabaseConnection>,
     tasks: &[crate::models::bpm_task::Model],
-) -> Result<std::collections::HashMap<i32, String>, AppError> {
+) -> Result<std::collections::HashMap<i32, TaskContext>, AppError> {
     use crate::models::{bpm_process_instance, user};
     use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
@@ -206,8 +203,38 @@ async fn load_applicant_names(
         .collect();
     Ok(instances
         .iter()
-        .filter_map(|i| name_by_id.get(&i.applicant_id).map(|n| (i.id, n.clone())))
+        .map(|i| {
+            (
+                i.id,
+                TaskContext {
+                    applicant_name: name_by_id.get(&i.applicant_id).cloned(),
+                    instance_no: Some(i.instance_no.clone()),
+                    instance_title: Some(i.title.clone()),
+                    form_data: i.form_data.clone(),
+                },
+            )
+        })
         .collect())
+}
+
+/// 把流程实例上下文回填到任务出参（实例不存在时仅保留任务本体字段为空）。
+fn attach_task_contexts(
+    tasks: Vec<crate::models::bpm_task::Model>,
+    contexts: &std::collections::HashMap<i32, TaskContext>,
+) -> Vec<TaskWithApplicant> {
+    tasks
+        .into_iter()
+        .map(|task| {
+            let ctx = contexts.get(&task.instance_id);
+            TaskWithApplicant {
+                applicant_name: ctx.and_then(|c| c.applicant_name.clone()),
+                instance_no: ctx.and_then(|c| c.instance_no.clone()),
+                instance_title: ctx.and_then(|c| c.instance_title.clone()),
+                form_data: ctx.and_then(|c| c.form_data.clone()),
+                task,
+            }
+        })
+        .collect()
 }
 
 /// BPM business relation query params
@@ -427,7 +454,10 @@ pub async fn get_pending_tasks(
     let res = service
         .query_user_tasks(query, Some(&data_scope_ctx))
         .await?;
-    Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
+    let contexts = load_task_contexts(&state.db, &res.items).await?;
+    let items = attach_task_contexts(res.items, &contexts);
+    let page = PaginatedResponse::new(items, res.total, res.page, res.page_size);
+    Ok(Json(ApiResponse::success(serde_json::to_value(page)?)))
 }
 
 /// 获取已完成任务列表
@@ -448,7 +478,10 @@ pub async fn get_completed_tasks(
     let res = service
         .query_user_tasks(query, Some(&data_scope_ctx))
         .await?;
-    Ok(Json(ApiResponse::success(serde_json::to_value(res)?)))
+    let contexts = load_task_contexts(&state.db, &res.items).await?;
+    let items = attach_task_contexts(res.items, &contexts);
+    let page = PaginatedResponse::new(items, res.total, res.page, res.page_size);
+    Ok(Json(ApiResponse::success(serde_json::to_value(page)?)))
 }
 
 /// 执行审批请求

@@ -182,8 +182,11 @@
               <el-input v-model="row.quantity_tolerance_pct" size="small" />
             </template>
           </el-table-column>
-          <el-table-column :label="t('sales.convert.colSourceAmount')" width="120">
+          <el-table-column :label="t('sales.convert.colSourceAmount')" width="130">
             <template #default="{ row }">{{ row.source_amount }}</template>
+          </el-table-column>
+          <el-table-column :label="t('sales.convert.colSourceAmountTaxed')" width="130">
+            <template #default="{ row }">{{ row.source_amount_taxed }}</template>
           </el-table-column>
         </el-table>
 
@@ -267,7 +270,10 @@ interface ItemForm {
   unit_price: string;
   color_no: string;
   quantity_tolerance_pct: string;
+  /** 订单行不含税金额（与订单明细行 subtotal 同口径） */
   source_amount: string;
+  /** 订单行含税金额（与订单表头 total_amount 同口径，与合同重算后的表头金额一致） */
+  source_amount_taxed: string;
   remarks: string | null;
 }
 
@@ -348,6 +354,7 @@ async function loadPreview(orderId: number) {
       color_no: item.color_no,
       quantity_tolerance_pct: item.quantity_tolerance_pct ?? '',
       source_amount: item.subtotal,
+      source_amount_taxed: item.total_amount,
       remarks: item.remarks,
     }));
   } catch (e: unknown) {

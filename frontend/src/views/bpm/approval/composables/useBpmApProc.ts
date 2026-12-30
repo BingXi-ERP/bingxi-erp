@@ -14,7 +14,7 @@
  */
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive } from 'vue';
-import { type FormInstance, type FormRules } from 'element-plus';
+import { type FormRules } from 'element-plus';
 import { msg } from '@/utils/message';
 import { useUserStore } from '@/store/user';
 import { i18n } from '@/i18n';
@@ -51,9 +51,9 @@ export function useBpmApProc(refresh: RefreshCallbacks) {
   const submitLoading = ref(false);
   const approveForm = reactive({ comment: '' });
 
-  // 转交对话框
+  // 转交对话框（表单校验由 BpmApprovalTransitionDialog 内部 formRef 完成，
+  // 校验通过后才 emit('confirm')，此处不再持有跨组件 formRef）
   const transferDialogVisible = ref(false);
-  const transferFormRef = ref<FormInstance>();
   // 接收人必须显式选定：初值留空，由 required 规则拦截（此前默认 1 会让 required 永不生效，
   // 未留意预填值的用户会把任务静默转给用户 ID=1）。
   const transferForm = reactive<{ new_assignee_id?: number; transfer_reason: string }>({
@@ -136,26 +136,24 @@ export function useBpmApProc(refresh: RefreshCallbacks) {
 
   /** 确认转交 */
   const confirmTransfer = async () => {
-    if (!currentTask.value || !transferFormRef.value) return;
-    await transferFormRef.value.validate(async valid => {
-      if (!valid) return;
-      // required 规则已保证选定；此处仅为类型收窄，不给缺省值编造接收人。
-      if (transferForm.new_assignee_id === undefined) return;
-      submitLoading.value = true;
-      try {
-        await transferBpmEnhancedTask(currentTask.value!.id, {
-          new_assignee_id: transferForm.new_assignee_id,
-          transfer_reason: transferForm.transfer_reason,
-        });
-        msg.success('transferSuccess');
-        transferDialogVisible.value = false;
-        refresh.fetchPendingTasks();
-      } catch (e) {
-        logger.error(String(e));
-      } finally {
-        submitLoading.value = false;
-      }
-    });
+    if (!currentTask.value) return;
+    // 接收人必填校验已在 BpmApprovalTransitionDialog 内通过后才 emit confirm；
+    // 此处仅为类型收窄，不给缺省值编造接收人。
+    if (transferForm.new_assignee_id === undefined) return;
+    submitLoading.value = true;
+    try {
+      await transferBpmEnhancedTask(currentTask.value.id, {
+        new_assignee_id: transferForm.new_assignee_id,
+        transfer_reason: transferForm.transfer_reason,
+      });
+      msg.success('transferSuccess');
+      transferDialogVisible.value = false;
+      refresh.fetchPendingTasks();
+    } catch (e) {
+      logger.error(String(e));
+    } finally {
+      submitLoading.value = false;
+    }
   };
 
   /** 打开审批链对话框并加载数据 */
@@ -184,7 +182,6 @@ export function useBpmApProc(refresh: RefreshCallbacks) {
     confirmApproval,
     // 转交对话框
     transferDialogVisible,
-    transferFormRef,
     transferForm,
     transferCandidates,
     transferRules,

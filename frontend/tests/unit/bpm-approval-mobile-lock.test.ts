@@ -169,7 +169,9 @@ describe('BPM pending mobile presentation contract', () => {
     expect([...columns.matchAll(/key: '([^']+)'/g)].map(match => match[1])).toEqual([
       'task_no',
       'node_name',
+      'applicant_name',
       'instance_id',
+      'instance_title',
       'actual_handler_id',
       'created_at',
       'due_date',
@@ -189,6 +191,9 @@ describe('BPM pending mobile presentation contract', () => {
       'due_date',
       'actual_handler_name',
       'actual_handler_id',
+      'applicant_name',
+      'instance_no',
+      'instance_title',
     ]) {
       expect(mobile).toContain(`task.${field}`);
     }
@@ -196,7 +201,9 @@ describe('BPM pending mobile presentation contract', () => {
     expect(mobile).toContain('!loading && tasks.length === 0');
     expect(source).not.toMatch(/import\s+(?!type\b)[^;]+from ['"]@\/api\//);
     expect(source).not.toContain('useTableApi(');
-    expect(mobile).not.toMatch(/task\.(amount|business_name|applicant_name)/);
+    // applicant_name / instance_no / instance_title 已由后端 TaskWithApplicant 联查回填，
+    // 不再属于「后端不返回的幽灵字段」；金额与业务名仍无数据源，渲染即空，保持禁止。
+    expect(mobile).not.toMatch(/task\.(amount|business_name)/);
   });
 
   it('retains all four emits and parent confirmation wiring', () => {

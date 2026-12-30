@@ -113,14 +113,21 @@ pub struct CancelInstanceRequest {
     pub cancel_reason: Option<String>,
 }
 
-/// 待办任务出参：任务本体 + 申请人姓名。
+/// 待办/已办任务出参：任务本体 + 流程实例上下文。
 ///
-/// 申请人落在流程实例 applicant_id（任务表无该列），由 handler 批量联查流程实例与
-/// 用户后回填；待办的可见范围过滤仍在任务查询侧按实际处理人收窄，联查不改变范围。
+/// 申请人与业务要点落在流程实例（applicant_id / instance_no / title / form_data，任务表无该列），
+/// 由 handler 批量联查流程实例与用户后回填；待办的可见范围过滤仍在任务查询侧按实际处理人收窄，
+/// 联查不改变范围。form_data 承载发起方落库的业务要点（如报价单号、金额），供审批弹窗原样透出。
 #[derive(Debug, Clone, Serialize)]
 pub struct TaskWithApplicant {
     #[serde(flatten)]
     pub task: crate::bpm_task::Model,
     /// 申请人姓名（流程实例 applicant_id → 用户 real_name，取不到时为 None）
     pub applicant_name: Option<String>,
+    /// 流程实例编号（bpm_process_instance.instance_no）
+    pub instance_no: Option<String>,
+    /// 流程实例标题（含业务单号，bpm_process_instance.title）
+    pub instance_title: Option<String>,
+    /// 流程实例业务表单快照（form_data JSON，缺省为 None）
+    pub form_data: Option<serde_json::Value>,
 }

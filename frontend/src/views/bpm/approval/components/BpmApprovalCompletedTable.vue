@@ -19,8 +19,16 @@
               <dd>{{ task.node_name }}</dd>
             </div>
             <div>
+              <dt>{{ t('bpm.approval.completedTable.applicant') }}</dt>
+              <dd>{{ task.applicant_name || '-' }}</dd>
+            </div>
+            <div>
               <dt>{{ t('bpm.approval.completedTable.instanceId') }}</dt>
-              <dd>{{ task.instance_id }}</dd>
+              <dd>{{ task.instance_no || task.instance_id }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('bpm.approval.completedTable.docTitle') }}</dt>
+              <dd>{{ task.instance_title || '-' }}</dd>
             </div>
             <div>
               <dt>{{ t('bpm.approval.completedTable.approvedAt') }}</dt>
@@ -121,10 +129,22 @@ const columns = computed<ColumnDef<ApprovalTask>[]>(() => [
   { key: 'task_no', title: t('bpm.approval.completedTable.taskNo'), minWidth: 160 },
   { key: 'node_name', title: t('bpm.approval.completedTable.taskName'), minWidth: 160 },
   {
+    key: 'applicant_name',
+    title: t('bpm.approval.completedTable.applicant'),
+    width: 110,
+    renderCell: (row: ApprovalTask) => h('span', row.applicant_name || '-'),
+  },
+  {
     key: 'instance_id',
     title: t('bpm.approval.completedTable.instanceId'),
-    width: 110,
-    renderCell: (row: ApprovalTask) => h('span', String(row.instance_id)),
+    width: 130,
+    renderCell: (row: ApprovalTask) => h('span', row.instance_no || String(row.instance_id)),
+  },
+  {
+    key: 'instance_title',
+    title: t('bpm.approval.completedTable.docTitle'),
+    minWidth: 180,
+    renderCell: (row: ApprovalTask) => h('span', row.instance_title || '-'),
   },
   {
     key: 'handled_at',
