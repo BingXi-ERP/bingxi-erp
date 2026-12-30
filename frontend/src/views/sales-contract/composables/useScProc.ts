@@ -14,11 +14,14 @@ import {
   promptContractExecute,
 } from '@/composables/useActionPrompts';
 import {
+  getSalesContract,
+  getSalesContractItems,
   deleteSalesContract,
   approveSalesContract,
   rejectSalesContract,
   executeSalesContract,
   type SalesContract,
+  type SalesContractItem,
 } from '@/api/sales-contract';
 import { formatCurrency, getStatusLabel } from './scFmts';
 import { escapeHtml } from '@/utils/print';
@@ -59,7 +62,10 @@ const tr = (key: string, named?: Record<string, string | number>): string =>
 export const buildScContractDetailMessage = (row: SalesContract): VNode => {
   /** 单字段行：strong 标签 + 文本节点值（空值占位 '-'） */
   const fieldRow = (labelKey: string, value: string | null | undefined) =>
-    h('p', [h('strong', `${tr(labelKey)}: `), value || '-']);
+    h('p', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }, [
+      h('strong', `${tr(labelKey)}: `),
+      value == null || value === '' ? '-' : value,
+    ]);
   return h('div', [
     fieldRow('salesContract.proc.labelContractNo', row.contract_no),
     fieldRow('salesContract.proc.labelContractName', row.contract_name),
@@ -73,6 +79,11 @@ export const buildScContractDetailMessage = (row: SalesContract): VNode => {
     fieldRow('salesContract.proc.labelPaymentMethod', row.payment_method),
     fieldRow('salesContract.proc.labelDeliveryDate', row.delivery_date),
     fieldRow('salesContract.proc.labelDeliveryLocation', row.delivery_location),
+    fieldRow('salesContract.proc.labelQualityTerms', row.quality_terms),
+    fieldRow('salesContract.proc.labelBreachLiability', row.breach_liability),
+    fieldRow('salesContract.proc.labelDisputeResolution', row.dispute_resolution),
+    fieldRow('salesContract.proc.labelPerformancePeriod', row.performance_period),
+    fieldRow('salesContract.form.labelRemarks', row.remark),
   ]);
 };
 
@@ -189,16 +200,71 @@ export function useScProc(refresh: RefreshCallbacks) {
     }
   };
 
-  /**
-  /**
-   * 查看详情（弹出 ElMessageBox）：消息走 buildScContractDetailMessage 的 VNode 通道，
-   * 字段值以文本节点渲染；不得回退为「HTML 字符串 + dangerouslyUseHTMLString」拼接口径。
-   * 标题与按钮文案走 i18n（salesContract.proc.detailTitle 与 common.close）。
-   */
-  const handleView = (row: SalesContract) => {
-    ElMessageBox.alert(buildScContractDetailMessage(row), tr('salesContract.proc.detailTitle'), {
-      confirmButtonText: tr('common.close'),
-    });
+  /** Load the persisted contract and its items before presenting a text-only preview. */
+  const handleView = async (row: SalesContract) => {
+    try {
+      const [contract, items] = await Promise.all([
+        getSalesContract(row.id),
+        getSalesContractItems(row.id),
+      ]);
+      const columns: { key: keyof SalesContractItem; labelKey: string }[] = [
+        { key: 'product_name', labelKey: 'salesContract.form.colProductName' },
+        { key: 'product_spec', labelKey: 'salesContract.proc.labelProductSpec' },
+        { key: 'unit', labelKey: 'salesContract.form.colUnit' },
+        { key: 'quantity', labelKey: 'salesContract.form.colQuantity' },
+        { key: 'unit_price', labelKey: 'salesContract.form.colUnitPrice' },
+        { key: 'amount', labelKey: 'salesContract.proc.thAmount' },
+        { key: 'delivery_date', labelKey: 'salesContract.proc.labelDeliveryDate' },
+        { key: 'remarks', labelKey: 'salesContract.form.labelRemarks' },
+      ];
+      const preview = h('div', { style: { maxHeight: '65vh', overflow: 'auto' } }, [
+        buildScContractDetailMessage(contract.data),
+        h('h3', tr('salesContract.form.contractItems')),
+        items.data.length === 0
+          ? h('p', tr('salesContract.proc.noItems'))
+          : h('table', { style: { borderCollapse: 'collapse', width: '100%' } }, [
+              h('thead', [
+                h(
+                  'tr',
+                  columns.map(column => h('th', tr(column.labelKey)))
+                ),
+              ]),
+              h(
+                'tbody',
+                items.data.map(item =>
+                  h(
+                    'tr',
+                    { key: item.id },
+                    columns.map(column =>
+                      h(
+                        'td',
+                        {
+                          style: {
+                            border: '1px solid var(--el-border-color)',
+                            padding: '4px',
+                            whiteSpace: 'pre-wrap',
+                          },
+                        },
+                        item[column.key] == null ? '-' : String(item[column.key])
+                      )
+                    )
+                  )
+                )
+              ),
+            ]),
+      ]);
+      logger.info(tr('salesContract.proc.previewLoaded'), {
+        contractId: row.id,
+        itemCount: items.data.length,
+      });
+      await ElMessageBox.alert(preview, tr('salesContract.proc.detailTitle'), {
+        confirmButtonText: tr('common.close'),
+      });
+    } catch (error) {
+      if (isDialogDismissal(error)) return;
+      logger.error(tr('salesContract.proc.previewFailed'), error);
+      if (!isGlobalErrorShown(error)) ElMessage.error(tr('salesContract.proc.previewFailed'));
+    }
   };
 
   /** 打印当前列表 */

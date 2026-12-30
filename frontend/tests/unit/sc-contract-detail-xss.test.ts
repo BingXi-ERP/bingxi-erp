@@ -19,11 +19,13 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isVNode, defineComponent, type VNode } from 'vue';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { ElMessageBox } from 'element-plus';
 
 // 出参 API 与后端解耦：本用例只验弹层渲染契约，不触网。
 vi.mock('@/api/sales-contract', () => ({
+  getSalesContract: vi.fn(),
+  getSalesContractItems: vi.fn(),
   deleteSalesContract: vi.fn(),
   approveSalesContract: vi.fn(),
   rejectSalesContract: vi.fn(),
@@ -31,6 +33,7 @@ vi.mock('@/api/sales-contract', () => ({
 }));
 
 import type { SalesContract } from '@/api/sales-contract';
+import { getSalesContract, getSalesContractItems } from '@/api/sales-contract';
 import { i18n } from '@/i18n';
 import { useScProc } from '@/views/sales-contract/composables/useScProc';
 
@@ -110,9 +113,13 @@ describe('销售合同详情弹层（handleView 出参注入锁）', () => {
     alertSpy.mockRestore();
   });
 
-  it('恶意字段经弹层渲染后不产生 img/script 元素且逐枚以字面文本在场', () => {
+  it('恶意字段经弹层渲染后不产生 img/script 元素且逐枚以字面文本在场', async () => {
+    const row = makePoisonedRow();
+    vi.mocked(getSalesContract).mockResolvedValue({ data: row } as never);
+    vi.mocked(getSalesContractItems).mockResolvedValue({ data: [] } as never);
     const { handleView } = useScProc({ getList: vi.fn().mockResolvedValue(undefined) });
-    handleView(makePoisonedRow());
+    await handleView(row);
+    await flushPromises();
 
     expect(alertSpy).toHaveBeenCalledTimes(1);
     const [message, , options] = alertSpy.mock.calls[0] as [
@@ -129,9 +136,13 @@ describe('销售合同详情弹层（handleView 出参注入锁）', () => {
     }
   });
 
-  it('消息载体走 VNode 结构化通道，不得开启 dangerouslyUseHTMLString', () => {
+  it('消息载体走 VNode 结构化通道，不得开启 dangerouslyUseHTMLString', async () => {
+    const row = makePoisonedRow();
+    vi.mocked(getSalesContract).mockResolvedValue({ data: row } as never);
+    vi.mocked(getSalesContractItems).mockResolvedValue({ data: [] } as never);
     const { handleView } = useScProc({ getList: vi.fn().mockResolvedValue(undefined) });
-    handleView(makePoisonedRow());
+    await handleView(row);
+    await flushPromises();
 
     const [message, , options] = alertSpy.mock.calls[0] as [
       string | VNode,
@@ -142,9 +153,13 @@ describe('销售合同详情弹层（handleView 出参注入锁）', () => {
     expect(options?.dangerouslyUseHTMLString).not.toBe(true);
   });
 
-  it('正常行渲染：12 个字段行、Decimal 字符串金额格式化、null 字段占位为 -', () => {
+  it('正常行渲染：17 个字段行与空明细占位、Decimal 字符串金额格式化、null 字段占位为 -', async () => {
+    const row = makePoisonedRow();
+    vi.mocked(getSalesContract).mockResolvedValue({ data: row } as never);
+    vi.mocked(getSalesContractItems).mockResolvedValue({ data: [] } as never);
     const { handleView } = useScProc({ getList: vi.fn().mockResolvedValue(undefined) });
-    handleView(makePoisonedRow());
+    await handleView(row);
+    await flushPromises();
 
     const [message, , options] = alertSpy.mock.calls[0] as [
       string | VNode,
@@ -153,11 +168,66 @@ describe('销售合同详情弹层（handleView 出参注入锁）', () => {
     ];
     const dom = renderMessageBoxMessage(message, options);
     const texts = [...dom.querySelectorAll('p')];
-    expect(texts.length).toBe(12);
+    // 12 个既有字段行 + 5 个条款/备注行 + 1 条空明细占位（getSalesContractItems 返回空表）
+    expect(texts.length).toBe(18);
+    expect(dom.textContent).toContain('此合同暂无明细');
     expect(dom.textContent).toContain('合同金额: ¥12345.50');
     expect(dom.textContent).toContain('生效日期: -');
     expect(dom.textContent).toContain('签订日期: 2026-01-02');
     // 状态行取 sales-contract-status 权威词表：draft 出「草稿」，不外显裸枚举
     expect(dom.textContent).toContain('状态: 草稿');
+  });
+
+  it('合同正文与明细表按仓储字段文本预览', async () => {
+    const row = {
+      ...makePoisonedRow(),
+      quality_terms: '一等品验收标准',
+      breach_liability: '逾期违约条款',
+      dispute_resolution: '仲裁条款',
+      performance_period: '三十日',
+      remark: '批次备注',
+    };
+    vi.mocked(getSalesContract).mockResolvedValue({ data: row } as never);
+    vi.mocked(getSalesContractItems).mockResolvedValue({
+      data: [
+        {
+          id: 9,
+          contract_id: 1,
+          product_id: null,
+          product_name: '面料A',
+          product_spec: '150D',
+          unit: '米',
+          quantity: '20',
+          quantity_tolerance_pct: null,
+          unit_price: '5.5',
+          amount: '110',
+          delivery_date: '2026-02-01',
+          remarks: '分批',
+          sort_order: 1,
+          created_at: '2026-01-02',
+          updated_at: '2026-01-02',
+        },
+      ],
+    } as never);
+    const { handleView } = useScProc({ getList: vi.fn().mockResolvedValue(undefined) });
+    await handleView(row);
+    await flushPromises();
+
+    const [message, , options] = alertSpy.mock.calls[0] as [
+      string | VNode,
+      string,
+      Record<string, unknown> | undefined,
+    ];
+    const dom = renderMessageBoxMessage(message, options);
+    expect(dom.textContent).toContain('质量条款: 一等品验收标准');
+    expect(dom.textContent).toContain('违约责任: 逾期违约条款');
+    expect(dom.textContent).toContain('争议解决: 仲裁条款');
+    expect(dom.textContent).toContain('履行期限: 三十日');
+    expect(dom.textContent).toContain('备注: 批次备注');
+    expect(dom.querySelector('table')).not.toBeNull();
+    expect(dom.textContent).toContain('面料A');
+    expect(dom.textContent).toContain('150D');
+    expect(dom.textContent).toContain('110');
+    expect(dom.textContent).not.toContain('此合同暂无明细');
   });
 });
