@@ -100,9 +100,11 @@ import {
   deleteSupplier,
   updateSupplier,
   createSupplier,
+  getSupplierById,
   scanSupplierQualificationWarnings,
   type Supplier,
   type SupplierQueryParams,
+  type SupplierWritePayload,
 } from '@/api/supplier';
 import { EXPORT_APPROVAL_REQUEST_PERMISSION_KEY } from '@/constants/export-approval';
 import { useExportApproval } from '@/composables/useExportApproval';
@@ -198,6 +200,12 @@ const handleReset = () => {
 
 /** 重置表单数据（权威源在父组件，空白态由 supplier-form 单一定义；子组件打开时向下快照同步） */
 const resetForm = () => {
+  // 先清空上一行残留的后端列（grade_score/status/is_enabled 等），
+  // 否则 Object.assign(formData, emptySupplierFormData()) 只覆盖表单列，
+  // 旧行的评估派生列会混入下一张单据的提交 payload。
+  for (const key of Object.keys(formData)) {
+    delete (formData as Record<string, unknown>)[key];
+  }
   Object.assign(formData, emptySupplierFormData());
 };
 
@@ -236,16 +244,15 @@ const handleDelete = async (row: Supplier) => {
       { type: 'warning' }
     );
     await deleteSupplier(row.id);
+    // refresh 会重新取回 items 与 total；失败时向上抛错，禁止先弹成功再静默刷新。
+    await fetchData();
     ElMessage.success(t('supplier.index.message.deleteSuccess'));
-    fetchData();
   } catch (error: unknown) {
     if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
-      if (!isGlobalErrorShown(error)) {
-        ElMessage.error(
-          (error instanceof Error ? error.message : String(error)) ||
-            t('supplier.index.message.deleteFailed')
-        );
-      }
+      ElMessage.error(
+        (error instanceof Error ? error.message : String(error)) ||
+          t('supplier.index.message.deleteFailed')
+      );
     }
   }
 };
@@ -253,36 +260,57 @@ const handleDelete = async (row: Supplier) => {
 const handleSubmit = async () => {
   submitLoading.value = true;
   try {
-    // 后端 CreateSupplierRequest.supplier_short_name（length min=2/max=100）、credit_code（length equal=18）
-    // 均为 Option，validator 框架对 Some(空串) 判长度失败触发 422、对 None（缺省不携带该键）跳过校验；
-    // 沿用 用户管理页 条件展开范式，空则省略该键、非空仍提交（edit 语义下不提交=保持原值，而非清空）。
-    // supplier_code 恒省略：编码由后端取号生成，
-    // CreateSupplierRequest/UpdateSupplierRequest 均无该字段，携带它只会被 serde 静默丢弃。
-    // 后端 CreateSupplierRequest/UpdateSupplierRequest 的邮箱字段名是 email（落库列
-    // contact_email），前端表单字段是 contact_email；不映射会被 serde 静默丢弃不落库。
-    const {
-      supplier_code: _supplier_code,
-      supplier_short_name,
-      credit_code,
-      contact_email,
-      ...rest
-    } = formData;
-    void _supplier_code;
-    const payload = {
-      ...rest,
-      ...(supplier_short_name ? { supplier_short_name } : {}),
-      ...(credit_code ? { credit_code } : {}),
-      ...(contact_email !== undefined ? { email: contact_email } : {}),
+    // 按后端 CreateSupplierRequest/UpdateSupplierRequest 的字段白名单构造 payload：
+    // supplier_code 由后端取号生成；grade_score 是评估派生列；二者均不写入。
+    // contact_email 落库列为 contact_email，但 DTO 入参字段名为 email。
+    // 空串的 Option<String> 校验字段（简称/信用代码）整体省略，避免撞 422 或写入空值。
+    const payload: SupplierWritePayload = {
+      supplier_name: formData.supplier_name,
+      registered_address: formData.registered_address,
+      legal_representative: formData.legal_representative,
+      registered_capital: formData.registered_capital,
+      bank_name: formData.bank_name,
+      bank_account: formData.bank_account,
+      contact_phone: formData.contact_phone,
+      grade: formData.grade || undefined,
+      status: formData.status,
+      ...(formData.supplier_short_name
+        ? { supplier_short_name: formData.supplier_short_name }
+        : {}),
+      ...(formData.credit_code ? { credit_code: formData.credit_code } : {}),
+      ...(formData.supplier_type ? { supplier_type: formData.supplier_type } : {}),
+      ...(formData.business_address ? { business_address: formData.business_address } : {}),
+      ...(formData.taxpayer_type ? { taxpayer_type: formData.taxpayer_type } : {}),
+      ...(formData.fax ? { fax: formData.fax } : {}),
+      ...(formData.website ? { website: formData.website } : {}),
+      ...(formData.main_business ? { main_business: formData.main_business } : {}),
+      ...(formData.remarks ? { remarks: formData.remarks } : {}),
+      ...(formData.contact_email ? { email: formData.contact_email } : {}),
     };
-    if (isEdit.value) {
-      await updateSupplier(formData.id!, payload);
-      ElMessage.success(t('supplier.index.message.updateSuccess'));
-    } else {
-      await createSupplier(payload);
-      ElMessage.success(t('supplier.index.message.createSuccess'));
+    const saved = isEdit.value
+      ? await updateSupplier(formData.id!, payload)
+      : await createSupplier(payload);
+    const savedId = saved.data?.id;
+    if (savedId === undefined) {
+      throw new Error(t('supplier.index.message.gradeVerifyFailed'));
     }
+    // 二次回读落库值：等级由独立列 grade 保存，写成功不等于字段已落库，
+    // 只有详情回读与提交值一致才允许提示保存成功。
+    if (payload.grade !== undefined) {
+      const detail = await getSupplierById(savedId);
+      if (detail.data?.grade !== payload.grade) {
+        throw new Error(t('supplier.index.message.gradeVerifyFailed'));
+      }
+    }
+    await fetchData();
     dialogVisible.value = false;
-    fetchData();
+    ElMessage.success(
+      t(
+        isEdit.value
+          ? 'supplier.index.message.updateSuccess'
+          : 'supplier.index.message.createSuccess'
+      )
+    );
   } catch (error: unknown) {
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
