@@ -120,6 +120,21 @@ fn test_xlsx_dsy_ksyyth() {
     let wm = WatermarkConfig::default();
     let with_wm = build_xlsx_with_watermark(&table, &wm).expect("应成功");
     let without_wm = build_xlsx(&table).expect("应成功");
-    // 退化路径直接调用 build_xlsx，字节流应完全一致
-    assert_eq!(with_wm, without_wm);
+    // 退化路径应与 build_xlsx 内容完全一致；zip 条目时间戳随构建时刻变化，
+    // 故按条目名+解压内容比对，而非比对原始字节流
+    assert_eq!(zip_entries(&with_wm), zip_entries(&without_wm));
+}
+
+/// 解包 xlsx（zip）为「条目名 → 解压后字节」的有序映射，忽略 zip 时间戳差异
+fn zip_entries(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
+    let mut archive =
+        zip::ZipArchive::new(std::io::Cursor::new(bytes.to_vec())).expect("xlsx 应为合法 zip 容器");
+    let mut entries = Vec::with_capacity(archive.len());
+    for i in 0..archive.len() {
+        let mut file = archive.by_index(i).expect("xlsx zip 条目可读");
+        let mut buf = Vec::new();
+        std::io::Read::read_to_end(&mut file, &mut buf).expect("xlsx zip 条目可解压");
+        entries.push((file.name().expect("xlsx zip 条目名可读").to_string(), buf));
+    }
+    entries
 }

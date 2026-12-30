@@ -3243,6 +3243,7 @@ export default {
     },
     message: {
       loadListFailed: '获取资产列表失败',
+      loadSummaryFailed: '获取资产统计失败',
       updateSuccess: '更新成功',
       createSuccess: '创建成功',
       operationFailed: '操作失败',

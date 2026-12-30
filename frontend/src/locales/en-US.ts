@@ -3274,6 +3274,7 @@ export default {
     },
     message: {
       loadListFailed: 'Failed to load asset list',
+      loadSummaryFailed: 'Failed to load asset statistics',
       updateSuccess: 'Updated successfully',
       createSuccess: 'Created successfully',
       operationFailed: 'Operation failed',
