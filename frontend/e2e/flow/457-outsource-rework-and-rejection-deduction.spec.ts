@@ -1169,11 +1169,11 @@ test.describe('457 委外染整不合格返工与扣款钩稽', () => {
     // 调用方：loginAsRole + apiCallExpectFail + expectDenied（helpers）；权限键由 URL 段
     //        /api/v1/erp/{seg3}/{seg4} 推导，即 production/outsourcing-orders、
     //        production/outsourcing-receipts、production/dye-batch-reworks 三族键。
-    // 入参授权事实来源：backend/src/services/init_service_ops/permission.rs ——
-    //        production_manager 持 outsourcing-orders:*、outsourcing-receipts:*、dye-batch-reworks:approve；
-    //        dyeing_master 持 dye-batch-reworks 建改删（不持 approve）且不持任何 outsourcing-*；
-    //        quality_inspector 既不持 outsourcing-* 也不持 dye-batch-reworks。
-    //        回修单建审分离：审批归生产经理，开始/完成执行归染色主管，执行岗自审被拒。
+    // 入参授权事实来源：backend/src/services/init_service_ops/permission.rs（角色 31→15 合并后）——
+    //        正主 production 持 outsourcing-orders:*、outsourcing-receipts:* 与 dye-batch-reworks
+    //        全套（原生产经理与染色主管两岗并为一岗，建审分离改由用户级授权约束承接，
+    //        角色码层不再拆分）；quality_safety 既不持 outsourcing-* 也不持 dye-batch-reworks。
+    //        跨岗越权负例由 quality_safety 承担（原 dyeing_master 负例随合并失效）。
     // 传给谁：权限中间件（拒绝时不触达 service）；允许侧走完整业务链。
     // 存什么：允许侧落收回单判定/确认与回修单三级状态推进；拒绝侧零写入。
     // 存哪里：表 outsourcing_receipt、outsourcing_order、dye_batch_rework。
@@ -1192,7 +1192,7 @@ test.describe('457 委外染整不合格返工与扣款钩稽', () => {
     const leg = await openRework(page, 'D');
 
     // ── 跟单/生产岗：建收回单 + 判不合格 + 确认回仓（本岗职责内全部可达）
-    await loginAsRole(page, 'production_manager');
+    await loginAsRole(page, 'production');
     const receiptNo = genCode('457DRC');
     const pmCreated = await apiCallRaw<Record<string, unknown>>(
       page,
@@ -1235,15 +1235,15 @@ test.describe('457 委外染整不合格返工与扣款钩稽', () => {
     );
     expect(String(pmConfirmed.loss_type), '超定额损耗分类应为 abnormal').toBe(LOSS_TYPE_ABNORMAL);
 
-    // ── 返工建审分离：回修单审批归生产经理（持 dye-batch-reworks:approve），
-    //    开始/完成执行归染色主管（持 dye-batch-reworks 建改删，不持 approve）。
+    // ── 返工状态推进（角色 31→15 合并后由正主 production 一岗完成；
+    //    原审批归生产经理/执行归染色主管的两岗拆分随合并收敛，SoD 由用户级授权承接）。
     await apiCall(page, 'POST', `/production/dye-batch-reworks/${leg.reworkId}/approve`);
     const masterApproved = await readRework(page, leg.reworkId);
-    expect(String(masterApproved.status), '生产经理审批后可读回 approved').toBe(
+    expect(String(masterApproved.status), 'production 审批后可读回 approved').toBe(
       REWORK_STATUS_APPROVED
     );
 
-    await loginAsRole(page, 'dyeing_master');
+    await loginAsRole(page, 'production');
     await apiCall(page, 'POST', `/production/dye-batch-reworks/${leg.reworkId}/start`);
     const masterStarted = await readRework(page, leg.reworkId);
     expect(String(masterStarted.status), '返工执行岗开始后可读回 in_progress').toBe(
@@ -1255,9 +1255,11 @@ test.describe('457 委外染整不合格返工与扣款钩稽', () => {
       REWORK_STATUS_COMPLETED
     );
 
-    // ── 跨岗越权：返工执行岗不能建委外单；质检岗既不能审批回修也不能结算委外
+    // ── 跨岗越权（角色 31→15 合并后由质量正主承担负例）：
+    //    质量岗既不能建委外单、审批回修，也不能结算委外
     const ghostOrderNo = genCode('WO457X');
-    const dmOrderFail = await apiCallExpectFail(page, 'POST', '/production/outsourcing-orders', {
+    await loginAsRole(page, 'quality_safety');
+    const qcOrderFail = await apiCallExpectFail(page, 'POST', '/production/outsourcing-orders', {
       order_no: ghostOrderNo,
       order_type: ORDER_TYPE_DYEING,
       supplier_id: getCtx().supplierId ?? 0,
@@ -1266,29 +1268,19 @@ test.describe('457 委外染整不合格返工与扣款钩稽', () => {
       issue_unit: '米',
       material_cost: '10',
     });
-    expectDenied(dmOrderFail, 'dyeing_master 建委外订单应被权限门拒绝');
-
-    // 建审分离正向：染色主管只执行不审批，回修审批键归生产经理。
-    const dmApproveFail = await apiCallExpectFail(
-      page,
-      'POST',
-      `/production/dye-batch-reworks/${leg.reworkId}/approve`
-    );
-    expectDenied(dmApproveFail, 'dyeing_master 调用回修审批端点应被权限门拒绝（建审分离）');
-
-    await loginAsRole(page, 'quality_inspector');
+    expectDenied(qcOrderFail, 'quality_safety 建委外订单应被权限门拒绝');
     const qcApprove = await apiCallExpectFail(
       page,
       'POST',
       `/production/dye-batch-reworks/${leg.reworkId}/approve`
     );
-    expectDenied(qcApprove, 'quality_inspector 调用回修审批端点应被权限门拒绝');
+    expectDenied(qcApprove, 'quality_safety 调用回修审批端点应被权限门拒绝');
     const qcSettle = await apiCallExpectFail(
       page,
       'POST',
       `/production/outsourcing-orders/${order.orderId}/settle`
     );
-    expectDenied(qcSettle, 'quality_inspector 调用委外结算端点应被权限门拒绝');
+    expectDenied(qcSettle, 'quality_safety 调用委外结算端点应被权限门拒绝');
 
     // ── 被拒零副作用：由超管会话读回（越权岗本身无权读，不能拿它的读当证据）
     await loginViaUI(page, testUsername(), testPassword(), true);
