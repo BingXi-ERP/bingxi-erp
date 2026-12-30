@@ -432,6 +432,14 @@ pub fn notifications() -> Router<AppState> {
         .route("/unread-count", get(notification_handler::get_unread_count))
         .route("/read-all", post(notification_handler::mark_all_as_read))
         .route(
+            "/batch-delete",
+            delete(notification_handler::batch_delete_notifications),
+        )
+        .route(
+            "/clear-read",
+            delete(notification_handler::clear_read_notifications),
+        )
+        .route(
             "/batch-read",
             post(notification_handler::batch_mark_as_read),
         )

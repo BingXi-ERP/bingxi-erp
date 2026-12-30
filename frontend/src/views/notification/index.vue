@@ -31,6 +31,33 @@
         >
           {{ t('notification.index.buttonBatchRead', { count: selectedIds.length }) }}
         </el-button>
+        <el-checkbox
+          :model-value="allSelected"
+          :indeterminate="selectedIds.length > 0 && !allSelected"
+          :disabled="loading || deleting || notificationList.length === 0"
+          @change="toggleSelectAll"
+          >{{ t('notification.index.selectPage') }}</el-checkbox
+        >
+        <el-button
+          v-permission="PERMISSIONS.NOTIFICATION_DELETE"
+          type="danger"
+          plain
+          size="small"
+          :disabled="loading || selectedIds.length === 0"
+          :loading="deleting"
+          @click="handleBatchDelete"
+          >{{ t('notification.index.buttonBatchDelete', { count: selectedIds.length }) }}</el-button
+        >
+        <el-button
+          v-permission="PERMISSIONS.NOTIFICATION_DELETE"
+          type="danger"
+          plain
+          size="small"
+          :loading="deleting"
+          :disabled="loading"
+          @click="handleClearRead"
+          >{{ t('notification.index.buttonClearRead') }}</el-button
+        >
         <el-button plain size="small" @click="openSettings">{{
           t('system.notification.title')
         }}</el-button>
@@ -44,7 +71,12 @@
           :class="{ unread: item.status === 'UNREAD' }"
         >
           <div class="item-header">
-            <el-checkbox :model-value="isSelected(item.id)" @change="toggleSelect(item.id)" />
+            <el-checkbox
+              :model-value="isSelected(item.id)"
+              :disabled="loading || deleting"
+              :aria-label="t('notification.index.selectNotification', { title: item.title })"
+              @change="toggleSelect(item.id)"
+            />
             <div class="item-type">
               <el-tag v-if="item.notification_type === 'SYSTEM'" type="danger">{{
                 t('notification.index.typeSystem')
@@ -81,9 +113,15 @@
               @click="handleMarkRead(item)"
               >{{ t('notification.index.buttonMarkRead') }}</el-button
             >
-            <el-button link type="danger" size="small" @click="handleDelete(item)">{{
-              t('notification.index.buttonDelete')
-            }}</el-button>
+            <el-button
+              v-permission="PERMISSIONS.NOTIFICATION_DELETE"
+              link
+              type="danger"
+              size="small"
+              :disabled="deleting"
+              @click="handleDelete(item)"
+              >{{ t('notification.index.buttonDelete') }}</el-button
+            >
           </div>
         </div>
 
@@ -283,7 +321,8 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
-import { computed, ref, reactive, onMounted } from 'vue';
+import { msg } from '@/utils/message';
+import { computed, ref, reactive, onMounted, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logAuxLoadFailure, logger } from '@/utils/logger';
 import { formatDateTime } from '@/utils';
@@ -299,6 +338,8 @@ import {
   getSettings,
   updateSetting,
   deleteNotification,
+  batchDeleteNotifications,
+  clearReadNotifications,
   createAnnouncement,
   type NotificationSetting,
   type Notification,
@@ -384,18 +425,73 @@ const handleMarkRead = async (item: Notification) => {
   }
 };
 
-// ===== 批量已读（batchMarkAsRead） =====
 const selectedIds = ref<number[]>([]);
+const deleting = ref(false);
+const allSelected = computed(
+  () =>
+    notificationList.value.length > 0 &&
+    notificationList.value.every(item => selectedIds.value.includes(item.id))
+);
 
-const toggleSelect = (id?: number) => {
-  if (!id) return;
+watch(
+  [page, pageSize, statusFilter, notificationList],
+  () => {
+    selectedIds.value = [];
+  },
+  { flush: 'sync' }
+);
+
+const toggleSelect = (id: number) => {
   const idx = selectedIds.value.indexOf(id);
   if (idx >= 0) selectedIds.value.splice(idx, 1);
   else selectedIds.value.push(id);
 };
+const toggleSelectAll = () => {
+  selectedIds.value = allSelected.value ? [] : notificationList.value.map(item => item.id);
+};
+const isSelected = (id: number) => selectedIds.value.includes(id);
 
-// Notification.id 可为 undefined，模板勾选状态需要安全判断
-const isSelected = (id?: number) => (id !== undefined ? selectedIds.value.includes(id) : false);
+const deleteNotifications = async (clearRead: boolean) => {
+  if (deleting.value) return;
+  const ids = [...selectedIds.value];
+  if (!clearRead && ids.length === 0) return;
+  deleting.value = true;
+  try {
+    await ElMessageBox.confirm(
+      clearRead
+        ? t('notification.index.messageConfirmClearRead')
+        : t('notification.index.messageConfirmBatchDelete', { count: ids.length }),
+      t('notification.index.titleConfirm'),
+      {
+        confirmButtonText: t('notification.index.buttonConfirm'),
+        cancelButtonText: t('notification.index.buttonCancel'),
+        type: 'warning',
+      }
+    );
+    const res = clearRead
+      ? await clearReadNotifications()
+      : await batchDeleteNotifications({ ids });
+    if (!Number.isSafeInteger(res.data) || res.data < 0) {
+      throw new Error(t('notification.index.messageInvalidDeleteCount'));
+    }
+    logger.info('Notification deletion completed', { clearRead, count: res.data });
+    msg.success('notificationDeletedCount', { count: res.data });
+    selectedIds.value = [];
+    if (page.value !== 1) page.value = 1;
+    else await fetchNotifications();
+    await refreshUnread();
+  } catch (e: unknown) {
+    if (isDialogDismissal(e)) return;
+    logger.error('Notification deletion failed', e);
+    if (!isGlobalErrorShown(e)) {
+      msg.deleteFail();
+    }
+  } finally {
+    deleting.value = false;
+  }
+};
+const handleBatchDelete = () => deleteNotifications(false);
+const handleClearRead = () => deleteNotifications(true);
 
 const handleBatchRead = async () => {
   if (selectedIds.value.length === 0) return;

@@ -166,6 +166,29 @@ pub async fn delete_notification(
     Ok(Json(ApiResponse::success_with_message((), "通知删除成功")))
 }
 
+/// Batch soft-delete the authenticated user's selected notifications.
+pub async fn batch_delete_notifications(
+    auth: AuthContext,
+    State(state): State<AppState>,
+    Json(req): Json<BatchOperationRequest>,
+) -> Result<Json<ApiResponse<u64>>, AppError> {
+    let service = NotificationService::new(state.db.clone());
+    let count = service
+        .batch_delete_notifications(req.ids, auth.user_id)
+        .await?;
+    Ok(Json(ApiResponse::success(count)))
+}
+
+/// Clear only READ notifications owned by the authenticated user.
+pub async fn clear_read_notifications(
+    auth: AuthContext,
+    State(state): State<AppState>,
+) -> Result<Json<ApiResponse<u64>>, AppError> {
+    let service = NotificationService::new(state.db.clone());
+    let count = service.clear_read_notifications(auth.user_id).await?;
+    Ok(Json(ApiResponse::success(count)))
+}
+
 /// 获取通知详情
 pub async fn get_notification(
     auth: AuthContext,

@@ -109,6 +109,16 @@ export function deleteNotification(id: number): Promise<ApiResponse<void>> {
   return request.delete(`/notifications/${id}`);
 }
 
+export function batchDeleteNotifications(
+  data: BatchOperationRequest
+): Promise<ApiResponse<number>> {
+  return request.delete('/notifications/batch-delete', { data });
+}
+
+export function clearReadNotifications(): Promise<ApiResponse<number>> {
+  return request.delete('/notifications/clear-read');
+}
+
 export function getSettings(): Promise<ApiResponse<NotificationSetting>> {
   return request.get('/user-notification-settings');
 }

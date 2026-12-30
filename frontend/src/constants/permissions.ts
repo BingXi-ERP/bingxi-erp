@@ -455,6 +455,7 @@ export const PERMISSIONS = {
 
   // 消息通知（后端资源：notifications）
   NOTIFICATION_READ: 'notifications:read',
+  NOTIFICATION_DELETE: 'notifications:delete',
   NOTIFICATION_CREATE: 'notifications:create',
 
   // OA 公告（后端资源：oa-announcements）
