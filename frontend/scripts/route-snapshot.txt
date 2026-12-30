@@ -1,4 +1,4 @@
-# layers=8 endpoints=1862
+# layers=8 endpoints=1864
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -963,7 +963,9 @@ GET	/api/v1/erp/search/doc-types	search_api::list_doc_types	mod
 GET	/api/v1/erp/search/production-orders	search_api::search_production_orders	mod
 GET	/api/v1/erp/search/products	search_api::search_products	mod
 GET	/api/v1/erp/search/quotations	search_api::search_quotations	mod
+GET	/api/v1/erp/search/sales-contracts	search_api::search_sales_contracts	mod
 GET	/api/v1/erp/search/sales-orders	search_api::search_sales_orders	mod
+GET	/api/v1/erp/search/waybills	search_api::search_waybills	mod
 GET	/api/v1/erp/slow-queries	slow_query_handler::list_slow_queries	system
 GET	/api/v1/erp/slow-queries/report/weekly	slow_query_handler::get_weekly_report	system
 GET	/api/v1/erp/slow-queries/stats	slow_query_handler::get_slow_query_stats	system

@@ -622,12 +622,15 @@ export default {
       home: 'Home',
     },
     search: {
-      placeholder: 'Global search (orders/quotations/production orders/customers/products)',
+      placeholder:
+        'Global search (orders/quotations/production orders/contracts/waybills/customers/products)',
       salesOrders: 'Sales Orders',
       quotations: 'Quotations',
       customers: 'Customers',
       products: 'Products',
       productionOrders: 'Production Orders',
+      contracts: 'Sales Contracts',
+      waybills: 'Waybills',
       noResult: 'No results',
       hint: 'Type at least 2 characters to search',
       partialFailure:

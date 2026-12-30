@@ -15,6 +15,7 @@ import { getSalesOrderList } from '@/api/sales';
 import { type LogisticsWaybill } from '@/api/logistics';
 import { WAYBILL_STATUS } from '@/constants/waybill-status';
 import { useTableApi } from '@/composables/useTableApi';
+import { useRoute } from 'vue-router';
 import { logAuxLoadFailure } from '@/utils/logger';
 import type { LgsStatusForm } from './useLgsProc';
 
@@ -51,6 +52,13 @@ export function useLgs() {
   // 日期范围（独立 ref，便于 LogisticsFilter 双向绑定；fetch 前注入 queryParams.start_date/end_date）
   const dateRange = ref<[Date, Date] | null>(null);
 
+  // 全局搜索跳转：/logistics?keyword=运单号
+  const route = useRoute();
+  const routeKeyword = Array.isArray(route.query.keyword)
+    ? route.query.keyword[0]
+    : route.query.keyword;
+  const initialKeyword = typeof routeKeyword === 'string' ? routeKeyword : '';
+
   // 列表数据接入 useTableApi
   // 物流 API 使用 snake_case 分页参数（page/page_size），匹配 useTableApi 默认配置
   const {
@@ -65,7 +73,7 @@ export function useLgs() {
     url: '/inventory/logistics',
     defaultPageSize: 20,
     defaultParams: {
-      keyword: '',
+      keyword: initialKeyword,
       logistics_company: '',
       status: '',
       start_date: '',

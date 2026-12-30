@@ -55,6 +55,23 @@ export interface QuotationHit {
   status: string;
 }
 
+export interface SalesContractHit {
+  id: number;
+  contract_no: string;
+  contract_name: string;
+  customer_name: string | null;
+  status: string;
+}
+
+export interface WaybillHit {
+  id: number;
+  order_id: number;
+  order_type: string | null;
+  logistics_company: string;
+  tracking_number: string;
+  status: string | null;
+}
+
 export interface SearchResponse<T> {
   total: number;
   took_ms: number;
@@ -100,4 +117,12 @@ export function searchProductionOrders(
 
 export function searchQuotations(q: string, params?: { from?: number; size?: number }) {
   return search<QuotationHit>('/search/quotations', { q, ...params });
+}
+
+export function searchSalesContracts(q: string, params?: { from?: number; size?: number }) {
+  return search<SalesContractHit>('/search/sales-contracts', { q, ...params });
+}
+
+export function searchWaybills(q: string, params?: { from?: number; size?: number }) {
+  return search<WaybillHit>('/search/waybills', { q, ...params });
 }
