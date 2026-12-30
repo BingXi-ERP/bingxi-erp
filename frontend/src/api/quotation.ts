@@ -76,6 +76,8 @@ export interface CreateQuotationItemDto {
   unit: string;
   /** Rust: Decimal */
   quantity: string;
+  /** 实际称重（kg，可选）；Rust: Option<Decimal> */
+  quantity_kg?: string;
   /** Rust: Decimal */
   unit_price: string;
   /** Rust: Decimal */
@@ -172,6 +174,10 @@ export interface QuotationItemResponseDto {
   unit: string;
   /** Rust: Decimal */
   quantity: string;
+  /** 实际称重（kg）；Rust: Option<Decimal> */
+  quantity_kg: string | null;
+  /** 行计价重量快照（kg）；Rust: Option<Decimal> */
+  pricing_kg: string | null;
   /** Rust: Decimal */
   unit_price: string;
   /**
@@ -507,6 +513,8 @@ export interface QuotationItemEditForm {
   specification?: string;
   unit: string;
   quantity: number;
+  /** 实际称重（kg，可选；留空则后端按 米数×克重×幅宽(m)÷1000 换算计价重量） */
+  quantity_kg?: number;
   unit_price: number | undefined;
   unit_price_with_tax: number | undefined;
   /**
@@ -575,6 +583,9 @@ export function quotationItemToWire(row: QuotationItemEditForm): CreateQuotation
     ...(row.specification !== undefined ? { specification: row.specification } : {}),
     unit: row.unit,
     quantity: numberToDecimalWire(row.quantity) as string,
+    ...(row.quantity_kg !== undefined
+      ? { quantity_kg: numberToDecimalWire(row.quantity_kg)! }
+      : {}),
     unit_price: numberToDecimalWire(row.unit_price)!,
     unit_price_with_tax: numberToDecimalWire(row.unit_price_with_tax)!,
     ...(row.tier_pricing ? { tier_pricing: tierPricingToWire(row.tier_pricing) } : {}),

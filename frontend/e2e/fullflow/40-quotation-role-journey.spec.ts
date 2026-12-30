@@ -107,9 +107,13 @@ const PRICE_WITH_TAX = '113';
 const PRICE_NET = '100';
 const EXPECT_NET_UNIT_PRICE = 100;
 const EXPECT_WITH_TAX_UNIT_PRICE = 113;
-const EXPECT_SUBTOTAL_NET = 200000;
-const EXPECT_TAX_AMOUNT = 26000;
-const EXPECT_TOTAL_WITH_TAX = 226000;
+// 重量计价（#1777 G2）：计价重量 = 米数 × 克重 × 幅宽(m) ÷ 1000
+// = 2000 × 180 × 1.5 ÷ 1000 = 540 kg（本 spec 建的产品 gram_weight=180、width=150cm）
+// 金额 = 计价重量(kg) × 单价 ⇒ 净额 540×100=54000，税额 13% 得 7020，含税 61020
+const EXPECT_PRICING_KG = 540;
+const EXPECT_SUBTOTAL_NET = 54000;
+const EXPECT_TAX_AMOUNT = 7020;
+const EXPECT_TOTAL_WITH_TAX = 61020;
 
 function requireId(v: unknown, label: string): number {
   const n = Number(v);
@@ -464,6 +468,8 @@ test.describe('40 报价单多角色审批流转', () => {
             );
             expectDecimalString(item, 'amount', EXPECT_SUBTOTAL_NET, '报价行净额总额');
             expectDecimalString(item, 'amount_with_tax', EXPECT_TOTAL_WITH_TAX, '报价行含税总额');
+            // 重量计价（#1777 G2）：落库计价重量快照 = 米数×克重×幅宽(m)÷1000
+            expectDecimalString(item, 'pricing_kg', EXPECT_PRICING_KG, '报价行计价重量(kg)');
             // 明细出参没有 tax_amount 键（quotation_response_dto.rs 不暴露行税额，
             // sales_quotation_item 只有 amount 与 amount_with_tax 两列），行税额只能按
             // 含税与净额之差钩稽；并要求头税额等于各行差额之和，杜绝头与行分差。

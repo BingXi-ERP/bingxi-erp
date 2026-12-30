@@ -57,6 +57,8 @@ pub struct CreateQuotationItemDto {
     #[validate(length(min = 1, max = 20))]
     pub unit: String,
     pub quantity: Decimal,
+    /// 实际称重（kg，可选；重量计价时优先于米数换算值）
+    pub quantity_kg: Option<Decimal>,
     pub unit_price: Decimal,
     pub unit_price_with_tax: Decimal,
     pub tier_pricing: Option<serde_json::Value>,

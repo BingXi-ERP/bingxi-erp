@@ -21,6 +21,11 @@ pub struct Model {
     pub unit: String,
 
     pub quantity: Decimal,
+    /// 实际称重（kg，手工录入；重量计价时优先于米数换算值）
+    pub quantity_kg: Option<Decimal>,
+    /// 行计价重量快照（kg；实际称重优先，否则按 米数×克重×幅宽(m)÷1000 换算）；
+    /// NULL=存量单，按原金额不再重算
+    pub pricing_kg: Option<Decimal>,
     pub unit_price: Decimal,
     pub unit_price_with_tax: Decimal,
     pub amount: Decimal,

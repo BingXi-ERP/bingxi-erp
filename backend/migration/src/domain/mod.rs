@@ -281,3 +281,5 @@ pub mod supplier_code_nine_digit;
 // 客户类型八类词表替换+编码 9 位化（存量重写+CHECK 替换+规则注册），链尾独立域：
 // customers 所在 business 域在复用库上已记账，并入会被整体跳过。
 pub mod customer_type_eight_class;
+// 报价明细重量计价（实际称重 + 计价重量快照两列），链尾独立域
+pub mod quotation_weight_pricing;

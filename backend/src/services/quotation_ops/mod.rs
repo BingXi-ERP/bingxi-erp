@@ -15,3 +15,4 @@ pub mod crud;
 pub mod lifecycle;
 pub mod types;
 pub mod update;
+pub mod weight;

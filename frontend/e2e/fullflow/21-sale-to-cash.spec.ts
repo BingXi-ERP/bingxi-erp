@@ -288,8 +288,10 @@ test.describe('21 销售到收款全流程契约链', () => {
     expect(lines0.length, '转单应带出 1 行明细').toBe(1);
     expectDecimal(lines0[0], 'quantity', 40, '订单行数量翻译自报价行 40');
     expectDecimal(lines0[0], 'unit_price', 12.5, '订单行单价翻译自报价行');
-    expectDecimal(lines0[0], 'subtotal', 500, '订单行小计=40×12.5=500');
-    expectDecimal(lines0[0], 'total_amount', 500, '税 0 时总额=小计');
+    // 重量计价（#1777 G2）：计价重量 = 40 米 × 180 g/m² × 1.5 m ÷ 1000 = 10.8 kg
+    // 订单行小计 = 10.8 × 12.5 = 135（金额继承报价行按重量算好的 amount，税 0 时总额=小计）
+    expectDecimal(lines0[0], 'subtotal', 135, '订单行小计=10.8kg×12.5=135');
+    expectDecimal(lines0[0], 'total_amount', 135, '税 0 时总额=小计');
     expectDecimal(
       lines0[0],
       'quantity_meters',
@@ -303,7 +305,7 @@ test.describe('21 销售到收款全流程契约链', () => {
       '换算公斤数=40×180×150/100000=10.8（DualUnitConverter 口径同 quotations/13-01）'
     );
     expectKeyValue(lines0[0], 'product_id', ctx.quotationProductId, '订单行产品外键未被翻译丢失');
-    expectDecimal(order0, 'total_amount', 500, '订单头总额翻译自报价总额');
+    expectDecimal(order0, 'total_amount', 135, '订单头总额翻译自报价总额（按重量计价）');
 
     // 订单状态机推进到 approved（发货前置）
     await apiCall(page, 'POST', `/sales/orders/${soId}/submit`);
@@ -460,7 +462,7 @@ test.describe('21 销售到收款全流程契约链', () => {
       customer_id: ctx.customerId,
       invoice_date: new Date().toISOString().slice(0, 10),
       due_date: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-      invoice_amount: 500,
+      invoice_amount: 135,
       source_type: 'SALES_ORDER',
       source_bill_id: soId,
       source_bill_no: orderNo,
@@ -470,7 +472,7 @@ test.describe('21 销售到收款全流程契约链', () => {
     CLEANUP.push({ path: `/ar/invoices/${invId}`, label: `ar_invoice#${invId}` });
     const invD = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar/invoices/${invId}`);
     expectKeyValue(invD, 'customer_id', ctx.customerId, 'AR 发票客户');
-    expectDecimal(invD, 'invoice_amount', 500, 'AR 发票金额=订单总额（③金额一致）');
+    expectDecimal(invD, 'invoice_amount', 135, 'AR 发票金额=订单总额（③金额一致，按重量计价）');
     expectKeyValue(invD, 'source_bill_id', soId, 'AR 发票源单 id（缺陷①靶心：关联键必须可回读）');
     expectKeyValue(invD, 'source_bill_no', orderNo, 'AR 发票源单号');
     expectKeyValue(invD, 'sales_order_no', orderNo, 'AR 发票销售单号');
@@ -486,7 +488,7 @@ test.describe('21 销售到收款全流程契约链', () => {
     // ── 收款：300 → PARTIAL_PAID；200 → PAID；金额与发票逐值一致 ──
     const pay1 = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/ar/payments', {
       customer_id: ctx.customerId,
-      amount: 300,
+      amount: 100,
       payment_method: '银行转账',
       payment_date: new Date().toISOString().slice(0, 10),
       invoice_ids: [invId],
@@ -495,15 +497,15 @@ test.describe('21 销售到收款全流程契约链', () => {
     const pay1Id = requireNum(pay1.id, '建收款1');
     const pay1D = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar/payments/${pay1Id}`);
     expectKeyValue(pay1D, 'status', 'pending', '收款单初始小写词值（finance.rs:13）');
-    expectDecimal(pay1D, 'amount', 300, '收款金额 300');
+    expectDecimal(pay1D, 'amount', 100, '收款金额 100（发票额 135 的部分收款）');
     const invP1 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar/invoices/${invId}`);
     expectDecimal(
       invP1,
       'received_amount',
-      300,
+      100,
       'create_payment 分摊即累加已收（collection.rs:138-146/:348）'
     );
-    expectDecimal(invP1, 'unpaid_amount', 200, '未收=500-300');
+    expectDecimal(invP1, 'unpaid_amount', 35, '未收=135-100=35');
     expectKeyValue(invP1, 'status', 'PARTIAL_PAID', '部分收讫词值（general.rs:46）');
 
     await apiCall(page, 'POST', `/ar/payments/${pay1Id}/confirm`);
@@ -512,7 +514,7 @@ test.describe('21 销售到收款全流程契约链', () => {
 
     const pay2 = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/ar/payments', {
       customer_id: ctx.customerId,
-      amount: 200,
+      amount: 35,
       payment_method: '银行转账',
       payment_date: new Date().toISOString().slice(0, 10),
       invoice_ids: [invId],
@@ -527,8 +529,8 @@ test.describe('21 销售到收款全流程契约链', () => {
     expectDecimal(
       invFinal,
       'received_amount',
-      500,
-      '两笔收款合计=发票额 500（③付款金额与发票一致）'
+      135,
+      '两笔收款合计=发票额 135（③付款金额与发票一致）'
     );
     expectDecimal(invFinal, 'unpaid_amount', 0, '未收归零');
     expectKeyValue(invFinal, 'status', 'PAID', '全额收讫词值（general.rs:43）');
