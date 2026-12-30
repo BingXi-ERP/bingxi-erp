@@ -93,7 +93,13 @@
               {{ t('sales.table.bulkColor') }}
             </ElButton>
             <ElButton
-              v-if="(row.status === 'pending' || row.status === 'approved') && canCancelOrder"
+              v-if="
+                (row.status === 'draft' ||
+                  row.status === 'pending' ||
+                  row.status === 'approved' ||
+                  row.status === 'partial_shipped') &&
+                canCancelOrder
+              "
               type="danger"
               @click="emit('cancel', row)"
             >
@@ -386,7 +392,13 @@ const fullColumns = computed<ColumnDef<SalesOrder>[]>(() => [
           );
         }
       }
-      if ((row.status === 'pending' || row.status === 'approved') && canCancelOrder.value) {
+      if (
+        (row.status === 'draft' ||
+          row.status === 'pending' ||
+          row.status === 'approved' ||
+          row.status === 'partial_shipped') &&
+        canCancelOrder.value
+      ) {
         buttons.push(
           h(
             ElButton,
