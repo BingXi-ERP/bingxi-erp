@@ -548,10 +548,12 @@ async fn pii_reveal_audit_table_column_shape_is_locked() {
 // =========================================================
 
 /// 通道①矩阵 + 通道②迁移 + 通道③e2e 的**裁定口径集**（本文件头载明）：
-/// 显式授 reveal 的规范角色码恰为销售/CRM 两接触岗
-const REVEAL_ROLES: &[&str] = &["crm_rep", "sales_rep"];
-/// m0086 在册部署/e2e 别名码（CI 库建 salesperson 不建 sales_rep）
-const REGISTERED_REVEAL_ALIAS_CODES: &[&str] = &["salesperson"];
+/// 显式授 reveal 的规范角色码恰为销售/CRM 两接触岗（角色 31→15 合并：
+/// crm_rep 已并入正主 sales_rep，矩阵侧仅余 sales_rep 一岗承载）
+const REVEAL_ROLES: &[&str] = &["sales_rep"];
+/// m0086 在册部署/e2e 别名码（CI 库建 salesperson 不建 sales_rep；
+/// crm_rep 已并入正主 sales_rep，迁移侧仍写旧码由合并迁移并入正主）
+const REGISTERED_REVEAL_ALIAS_CODES: &[&str] = &["crm_rep", "salesperson"];
 
 fn matrix_src() -> String {
     include_str!("../src/services/init_service_ops/permission.rs").replace('\r', "")
@@ -786,14 +788,15 @@ fn reveal_runtime_key_is_derivable_from_url() {
     );
 }
 
-/// 通道①：矩阵 reveal 授予恰 2 处且与裁定口径一致；最小授权禁项
+/// 通道①：矩阵 reveal 授予恰 1 处且与裁定口径一致；最小授权禁项
+/// （角色 31→15 合并：crm_rep 并入正主 sales_rep，2 处 → 1 处）
 #[test]
 fn role_matrix_grants_exactly_reveal_for_customer_contact_roles() {
     let src = code_only(&matrix_src());
     assert_eq!(
         src.matches(r#"("customers", "reveal")"#).count(),
-        2,
-        "customers:reveal 在角色矩阵中应恰为 2 处（sales_rep/crm_rep）"
+        1,
+        "customers:reveal 在角色矩阵中应恰为 1 处（正主 sales_rep；旧 crm_rep 已并入）"
     );
     let holders = matrix_roles_with(&src, "customers", "reveal");
     assert_eq!(

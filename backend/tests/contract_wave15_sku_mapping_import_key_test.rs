@@ -117,11 +117,13 @@ fn migration_role_codes(mig_code: &str, const_name: &str) -> Vec<String> {
         .collect()
 }
 
-/// 矩阵码 ↔ 别名码归一：采购经理与采购员各有两枚在册码（矩阵名与部署/e2e 名）
+/// 矩阵码 ↔ 别名码归一：角色 31→15 合并后采购经理与采购员（含在册部署别名）全部并入
+/// 正主 purchase，故折叠目标统一为正主码。
 fn fold_purchase_aliases(code: &str) -> String {
     match code {
-        "purchasing_manager" => "purchase_manager".to_string(),
-        "purchaser" => "purchase_clerk".to_string(),
+        "purchasing_manager" | "purchase_manager" | "purchaser" | "purchase_clerk" => {
+            "purchase".to_string()
+        }
         other => other.to_string(),
     }
 }
@@ -194,13 +196,14 @@ fn grantee_set_matches_across_channels() {
     );
     assert_eq!(
         from_matrix,
-        vec!["purchase_clerk".to_string()],
-        "导入键的受授集合应当恰是采购员一岗（对照表导入是执行动作；采购经理只读监督）"
+        vec!["purchase".to_string()],
+        "导入键的受授集合应当恰是正主 purchase（角色 31→15 合并：原采购员 purchase_clerk 并入 purchase）"
     );
-    // 被回收的角色码必须确实在存量迁移的受授面里（否则 m0004 的回收是空动作）
+    // 被回收的角色码必须确实在存量迁移的受授面里（否则 m0004 的回收是空动作）。
+    // 注意查原始迁移清单（折叠前）：折叠后旧码已归到正主 purchase。
     for revoked in REVOKED_BY_NARROWING {
         assert!(
-            from_migration_all.iter().any(|c| c == revoked),
+            migration.iter().any(|c| c == revoked),
             "存量 m0096 应仍授予 {revoked}:{ACTION}，再由 m0004 精确回收；缺失说明回收对象口径漂移"
         );
     }

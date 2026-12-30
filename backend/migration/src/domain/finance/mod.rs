@@ -67,17 +67,11 @@ CREATE TABLE IF NOT EXISTS role_conflicts (
                 -- 注意：chk_role_order 要求 role_a_code < role_b_code（字典序），
                 -- 交换顺序使 a<b 以满足约束（互斥语义与顺序无关，A-B 与 B-A 等价）
                 INSERT INTO role_conflicts (role_a_code, role_b_code, conflict_type, description) VALUES
-                    ('accountant', 'finance_manager', 'sod', '财务制单与审核互斥'),
-                    ('accountant', 'cashier', 'sod', '财务制单与出纳互斥'),
-                    ('cashier', 'finance_manager', 'sod', '财务审核与出纳互斥'),
-                    -- 采购与付款互斥
-                    ('cashier', 'purchase_manager', 'sod', '采购审批与付款互斥'),
-                    ('cashier', 'purchase_clerk', 'sod', '采购执行与付款互斥'),
-                    -- 销售与收款互斥
+                    ('cashier', 'finance', 'sod', '财务审核与出纳互斥'),
+                    ('cashier', 'purchase', 'sod', '采购与付款互斥'),
                     ('cashier', 'sales_manager', 'sod', '销售审批与收款互斥'),
                     -- 生产与质量互斥
-                    ('production_manager', 'qc_manager', 'sod', '生产与质量管理互斥'),
-                    ('dyeing_master', 'quality_inspector', 'sod', '染色主管与质检员互斥')
+                    ('production', 'quality_safety', 'sod', '生产与质量管理互斥')
                 ON CONFLICT (role_a_code, role_b_code) DO NOTHING;
 CREATE TABLE IF NOT EXISTS permission_change_audits (
                     id SERIAL PRIMARY KEY,

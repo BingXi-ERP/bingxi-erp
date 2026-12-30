@@ -639,7 +639,7 @@ const EXPORT_DENIED_ROLE_CODES: &[&str] = &["customer", "temporary"];
 const DYE_RECIPE_EXPORT_DENIED_ROLE_CODES: &[&str] = &[
     "customer",
     "temporary",
-    "manager",
+    "gm",
     "operator",
     "sales",
     "purchase",

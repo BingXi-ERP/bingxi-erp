@@ -3,19 +3,19 @@
 //! 缺陷事实（不是推测，逐条可核）：
 //! - `ci4675/rs/rs14/backend.log:8429-8432`：`resource=production-orders, action=read,
 //!   has_perm=false` → 403。授权定义里明明有 `("production-orders","*")`
-//!   （`init_service_ops/permission.rs` 的 production_manager 分组），中间件也支持 `*` 通配
+//!   （`init_service_ops/permission.rs` 的 production 分组），中间件也支持 `*` 通配
 //!   （`middleware/permission.rs::matches_permission`），运行期却判无权限 ⇒ 授权行根本没落库。
 //! - `ci4675/rs/rs14/playwright-output.txt:257`：`[globalSetup] 后端现有角色 3 个`。
-//!   迁移 `m0001_initial_schema.rs` 只种 admin/manager/operator，而
+//!   迁移 `m0001_initial_schema.rs` 只种 admin/gm/operator，而
 //!   `init_service_ops/role.rs::create_default_roles` 旧写法是"admin 已存在即整体早退"，
-//!   于是矩阵里 34 个角色码在 roles 表解析不到、其业务授权一条都写不进去
+//!   于是矩阵里 15 个角色码在 roles 表解析不到、其业务授权一条都写不进去
 //!   （`if let Some(r) {..}` 无 else 分支，静默跳过）——这就是 403 与
 //!   角色权限矩阵大面积只派生出 `/dashboard` 的共同上游根因。
 //! - 次生雷：`create_default_role_permissions` 旧幂等守卫是"role_permissions 全表 count>0 就
 //!   整体跳过"，存量库重放 init 时同样会吞掉首建。
 //!
 //! 本文件锁四件事，全部走真库回读（不是只看函数返回 `Ok`）：
-//! ① 初始化链跑完后，被判红角色（production_manager / qc_manager）在 `role_permissions`
+//! ① 初始化链跑完后，被判红角色（production / quality_safety）在 `role_permissions`
 //!    里**真实存在** production-orders 授权行，且应用外壳码 dashboard 也在场；
 //! ② 幂等：连跑两次授权建立子步，行数与内容逐条相等、不新增重复行、也不报错；
 //! ③ fail-visible：库里没有业务角色（解析不到角色码）时必须判红，且**一条都不能先落库**
@@ -25,7 +25,7 @@
 //!
 //! 夹具口径：`test_common::setup_test_db()` 连的是已跑完 `backend/migration` 的 PostgreSQL；
 //! `roles` / `role_permissions` 属迁移种子参照表（夹具**不**清空），所以本文件自己把起点收敛回
-//! "只有 admin/manager/operator" 的迁移后形态，并在用例结束时留给下一个用例同样的干净起点。
+//! "只有 admin/gm/operator" 的迁移后形态，并在用例结束时留给下一个用例同样的干净起点。
 //! 无 `#[ignore]`、不硬编码 sqlite、不建第二套夹具。错误只判类型与缺口点名数据（角色码/资源码），
 //! 不锁文案措辞。
 
@@ -44,7 +44,7 @@ use std::sync::Arc;
 
 /// 迁移 `m0001` 自带的三个种子角色：本文件只清自己补建出来的角色，绝不碰这三行
 /// （其它用例按 id=1/2/3 依赖它们，见 `contract_wave7_crm_read_vs_write_gate_test.rs` 口径）
-const MIGRATION_SEED_ROLE_CODES: &[&str] = &["admin", "manager", "operator"];
+const MIGRATION_SEED_ROLE_CODES: &[&str] = &["admin", "gm", "operator"];
 
 /// 初始化链要建的管理员账号（用例内自种子、结束时自清理）
 const ADMIN_USERNAME: &str = "it_rbac_matrix_admin";
@@ -67,7 +67,7 @@ async fn exec(db: &DatabaseConnection, sql: &str) {
 }
 
 /// 把起点收敛回"迁移跑完、init 未跑"的 CI 真实形态：
-/// 只留 admin/manager/operator，业务角色与其授权行、夹具账号一律清掉。
+/// 只留 admin/gm/operator，业务角色与其授权行、夹具账号一律清掉。
 /// 顺序 = 授权 → 账号 → 角色（`role_permissions.role_id`、`users.role_id` 都是指向 roles 的外键）。
 async fn reset_to_migrated_state(db: &DatabaseConnection) {
     let seeds = MIGRATION_SEED_ROLE_CODES
@@ -185,25 +185,25 @@ async fn test_initialize_lands_production_order_grants() {
         .unwrap_or_else(|e| panic!("初始化链必须成功，实得 {e:?}"));
 
     // E6 主角：生产岗读生产工单（矩阵授予的是 ("production-orders","*")）
-    let pm = role_id_of(&db, "production_manager").await;
+    let pm = role_id_of(&db, "production").await;
     let pm_actions = role_level_actions(&db, pm, "production-orders").await;
     assert!(
         pm_actions.iter().any(|a| a == "*" || a == "read"),
-        "production_manager 必须有 production-orders 的角色级授权（E6 的 403 就是这么来的），实得 {pm_actions:?}"
+        "production 必须有 production-orders 的角色级授权（E6 的 403 就是这么来的），实得 {pm_actions:?}"
     );
 
     // 第二个被判红角色（CI 矩阵分区里同样只派生出 /dashboard 的质量岗）：
     // 矩阵给的是 ("production-orders","read") + ("quality-inspections","*")
-    let qc = role_id_of(&db, "qc_manager").await;
+    let qc = role_id_of(&db, "quality_safety").await;
     let qc_prod = role_level_actions(&db, qc, "production-orders").await;
     assert!(
         qc_prod.iter().any(|a| a == "*" || a == "read"),
-        "qc_manager 必须落到 production-orders 读权限，实得 {qc_prod:?}"
+        "quality_safety 必须落到 production-orders 读权限，实得 {qc_prod:?}"
     );
     let qc_insp = role_level_actions(&db, qc, "quality-inspections").await;
     assert!(
         qc_insp.iter().any(|a| a == "*" || a == "read"),
-        "qc_manager 必须落到 quality-inspections 权限，实得 {qc_insp:?}"
+        "quality_safety 必须落到 quality-inspections 权限，实得 {qc_insp:?}"
     );
 
     // 应用外壳码：缺 dashboard:read 的角色登录后会被守卫送到 /403（矩阵口径）
@@ -215,16 +215,7 @@ async fn test_initialize_lands_production_order_grants() {
         );
     }
 
-    for code in [
-        "gm",
-        "deputy_gm",
-        "manager",
-        "sales_manager",
-        "sales_director",
-        "finance_manager",
-        "accountant",
-        "data_analyst",
-    ] {
+    for code in ["gm", "sales_manager", "finance", "auditor"] {
         let rid = role_id_of(&db, code).await;
         let bi_actions = role_level_actions(&db, rid, "bi-analysis").await;
         assert!(
@@ -335,7 +326,7 @@ async fn test_unresolvable_role_codes_fail_visible_without_partial_write() {
         InitError::DatabaseError(m) => m.clone(),
         other => panic!("期望数据库类错误（授权链断裂属落库问题），实得 {other:?}"),
     };
-    for code in ["production_manager", "qc_manager", "dyeing_master"] {
+    for code in ["production", "quality_safety", "finance"] {
         assert!(
             msg.contains(code),
             "错误体必须点名解析不到的角色码 {code}，实得: {msg}"
@@ -356,14 +347,11 @@ async fn test_unresolvable_role_codes_fail_visible_without_partial_write() {
 }
 
 /// 未登记资源码的负提交集（真库里建不出"未登记资源"的授权行，故直接驱动闸门纯函数）
-const UNREGISTERED_GROUP: &[RoleResourceGroup] = &[(
-    "production_manager",
-    &[("ghost-resource-not-registered", "read")],
-)];
+const UNREGISTERED_GROUP: &[RoleResourceGroup] =
+    &[("production", &[("ghost-resource-not-registered", "read")])];
 
 /// 已登记资源码的对照正例：同一道闸门不得误报
-const REGISTERED_GROUP: &[RoleResourceGroup] =
-    &[("production_manager", &[("production-orders", "*")])];
+const REGISTERED_GROUP: &[RoleResourceGroup] = &[("production", &[("production-orders", "*")])];
 
 /// ④ fail-visible：资源码不在 `PERMISSION_RESOURCES` 注册表 ⇒ 必须被点名（授予也是死码授权）
 #[test]
@@ -383,7 +371,7 @@ fn test_unregistered_matrix_resource_is_reported() {
     assert_eq!(unknown.len(), 1, "未登记资源码必须被点名，实得 {unknown:?}");
     assert_eq!(unknown[0].0, "ghost-resource-not-registered");
     assert!(
-        unknown[0].1.contains(&"production_manager".to_string()),
+        unknown[0].1.contains(&"production".to_string()),
         "点名结果必须带上引用它的角色码，实得 {:?}",
         unknown[0].1
     );

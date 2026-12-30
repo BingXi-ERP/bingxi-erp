@@ -32,11 +32,15 @@ const ACTIONS: [&str; 4] = ["read", "create", "update", "print"];
 /// 该别名只承载销售只读面，写动作不得出现。
 const REGISTERED_READ_ALIAS_CODES: &[&str] = &["salesperson"];
 
-/// 已并入正主的细分岗码（角色精简 41→29）：customs_specialist 并入 logistics_coordinator。
-/// m0083 存量迁移对所有动作仍向该码写行，由 role_consolidation 合并迁移并入正主；
-/// 矩阵侧不再出现该码。比对时按映射归一到正主，而不是直接丢弃——否则迁移侧写动作
+/// 已并入正主的细分岗码（两级合并链）：customs_specialist 并入 logistics_coordinator
+/// （角色精简 41→29），logistics_coordinator 再并入 logistics（角色精简 31→15）。
+/// m0083 存量迁移对所有动作仍向旧码写行，由 role_consolidation 合并迁移并入正主；
+/// 矩阵侧不再出现这些码。比对时按映射归一到正主，而不是直接丢弃——否则迁移侧写动作
 /// 会被剔成空集，与矩阵侧的正主授权集合不等。
-const MERGED_ROLE_CODES: &[(&str, &str)] = &[("customs_specialist", "logistics_coordinator")];
+const MERGED_ROLE_CODES: &[(&str, &str)] = &[
+    ("customs_specialist", "logistics"),
+    ("logistics_coordinator", "logistics"),
+];
 
 /// 把迁移面的角色码归一到正主（部署别名直接剔除，由 is_registered_read_alias 处理）。
 fn canonical_role(c: &str) -> &str {

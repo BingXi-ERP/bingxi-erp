@@ -14,18 +14,27 @@
 //! 锁强度：①②③ 对三岗各三条授予做集合级判定（迁移常量以源文件解析为准，防止改测试常量掩盖
 //! 单通道漂移），并钉最小授权禁项（greige-fabrics / suppliers 一律禁止 `*` 与 update/delete）。
 
-/// 受授角色码（三岗矩阵码）。内置角色精简（41→29）后 warehouse_manager 并入
-/// inventory_manager：m0097 存量迁移仍向 warehouse_manager 写行，合并迁移负责并入
-/// 正主；矩阵侧该岗已改由 inventory_manager 承载。故本清单保留三码以钉存量迁移面，
-/// 在矩阵侧比对时把 warehouse_manager 视为在册别名。
-const FABRIC_ROLES: &[&str] = &[
+/// 受授角色码（三岗矩阵码）。角色 31→15 合并后：
+/// production_manager / dyeing_master → production，warehouse_keeper / warehouse_manager →
+/// warehouse；矩阵侧只出现正主码，m0097 存量迁移仍向旧码写行，由合并迁移并入正主。
+const FABRIC_ROLES: &[&str] = &["production", "warehouse"];
+
+/// 已并入正主的在册别名码（矩阵侧不出现，存量迁移仍写，由合并迁移并入正主）。
+const MERGED_ALIAS_CODES: &[&str] = &[
     "production_manager",
+    "dyeing_master",
     "warehouse_keeper",
     "warehouse_manager",
 ];
 
-/// 已并入正主的在册别名码（矩阵侧不出现，存量迁移仍写，由合并迁移并入正主）。
-const MERGED_ALIAS_CODES: &[&str] = &["warehouse_manager"];
+/// 旧码 → 正主码折叠（角色 31→15 合并）。
+fn canonical_role(c: &str) -> &str {
+    match c {
+        "production_manager" | "dyeing_master" => "production",
+        "warehouse_keeper" | "warehouse_manager" => "warehouse",
+        other => other,
+    }
+}
 
 /// 授予的 (resource, action) 配对（矩阵写法为 `("resource", "action")`，含单空格）
 const GRANTS: &[(&str, &str)] = &[
@@ -208,17 +217,22 @@ fn e2e_seed_roles_with(perm: &str) -> Vec<String> {
     roles
 }
 
-/// 通道②：迁移的 ROLE_CODES 常量恰为三岗集合。
+/// 通道②：迁移的 ROLE_CODES 常量折叠到正主后恰为三岗集合（旧码→正主，角色 31→15 合并）。
 #[test]
 fn migration_role_codes_are_three_fabric_roles() {
     let code = code_only(&migration_src());
-    let mut tokens = migration_const_tokens(&code, "ROLE_CODES");
-    tokens.sort();
+    let tokens = migration_const_tokens(&code, "ROLE_CODES");
+    let mut folded: Vec<String> = tokens
+        .iter()
+        .map(|t| canonical_role(t).to_string())
+        .collect();
+    folded.sort();
+    folded.dedup();
     let mut expected: Vec<String> = FABRIC_ROLES.iter().map(|s| s.to_string()).collect();
     expected.sort();
     assert_eq!(
-        tokens, expected,
-        "m0097 ROLE_CODES 应恰为三岗，不得增删角色面"
+        folded, expected,
+        "m0097 ROLE_CODES 折叠到正主后应恰为三岗，不得增删角色面（原始 token {tokens:?}）"
     );
 }
 
@@ -284,11 +298,6 @@ fn migration_down_revokes_only_granted_keys() {
 fn matrix_grants_all_three_perms_for_three_roles() {
     let code = code_only(&matrix_src());
     for role in FABRIC_ROLES {
-        // 已并入正主的别名码（warehouse_manager→inventory_manager）在矩阵侧无独立分组，
-        // 其授权由正主承载，故矩阵侧跳过；正主确实持这三键由下方 inventory_manager 兜住。
-        if MERGED_ALIAS_CODES.contains(role) {
-            continue;
-        }
         for (res, act) in GRANTS {
             let holders = matrix_roles_with(&code, res, act);
             assert!(
@@ -297,12 +306,12 @@ fn matrix_grants_all_three_perms_for_three_roles() {
             );
         }
     }
-    // 合并后 warehouse_manager 的三键面落到正主 inventory_manager 上，逐键钉住
+    // 合并后 warehouse_manager / warehouse_keeper 的三键面落到正主 warehouse 上，逐键钉住
     for (res, act) in GRANTS {
         let holders = matrix_roles_with(&code, res, act);
         assert!(
-            holders.iter().any(|h| h == "inventory_manager"),
-            "warehouse_manager 并入正主后，inventory_manager 应被授予 ({res}, {act})，实际持有者 {holders:?}"
+            holders.iter().any(|h| h == "warehouse"),
+            "旧仓储岗并入正主后，warehouse 应被授予 ({res}, {act})，实际持有者 {holders:?}"
         );
     }
 }
@@ -343,7 +352,8 @@ fn matrix_forbids_wildcard_and_unauthorized_actions_for_three_roles() {
     }
 }
 
-/// 通道③：e2e SEED 对三条权限码都覆盖三岗。
+/// 通道③：e2e SEED 对三条权限码都覆盖三岗（e2e 侧角色码折叠到正主后比对；
+/// 角色 31→15 合并后 e2e 仍建旧码账号，授权面按旧码登记）。
 #[test]
 fn e2e_seed_covers_three_roles_with_same_three_perms() {
     for perm in [
@@ -352,17 +362,19 @@ fn e2e_seed_covers_three_roles_with_same_three_perms() {
         "suppliers:read",
     ] {
         let roles = e2e_seed_roles_with(perm);
+        let folded: Vec<&str> = roles.iter().map(|r| canonical_role(r)).collect();
         for role in FABRIC_ROLES {
             assert!(
-                roles.iter().any(|r| r == role),
-                "通道③ e2e SEED 权限 {perm} 应覆盖角色 {role}，实际 {roles:?}"
+                folded.iter().any(|r| r == role),
+                "通道③ e2e SEED 权限 {perm} 应覆盖角色 {role}（旧码折叠后），实际 {roles:?}"
             );
         }
     }
 }
 
 /// 跨通道：迁移受授的三岗 ⊆ 通道① 矩阵持坯布 read 的角色集（防止迁移给了矩阵没给的人）。
-/// 已并入正主的别名码（warehouse_manager）在矩阵侧对应其正主 inventory_manager。
+/// 角色 31→15 合并：迁移侧旧码折叠到正主码（production_manager/dyeing_master→production、
+/// warehouse_keeper/warehouse_manager→warehouse）后比对。
 #[test]
 fn migration_roles_are_within_matrix_greige_read_holders() {
     let mcode = code_only(&migration_src());
@@ -370,10 +382,7 @@ fn migration_roles_are_within_matrix_greige_read_holders() {
     let mig_roles = migration_const_tokens(&mcode, "ROLE_CODES");
     let matrix_read = matrix_roles_with(&matrix_code, "greige-fabrics", "read");
     for r in &mig_roles {
-        let target: &str = match r.as_str() {
-            "warehouse_manager" => "inventory_manager",
-            other => other,
-        };
+        let target = canonical_role(r);
         assert!(
             matrix_read.iter().any(|m| m == target),
             "迁移受授角色 {r}（正主 {target}）必须在矩阵坯布 read 集内，实际矩阵持有者 {matrix_read:?}"

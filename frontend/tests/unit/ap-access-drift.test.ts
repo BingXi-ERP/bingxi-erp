@@ -4,7 +4,9 @@
  * 用途：这条改动改变"角色可达集"，角色权限矩阵基线轨据此判漂移，漂移由人工重采签署。
  * 本用例把"谁失去 /ap、谁保留、由哪一枚键解释"从手抄数字变成可复算判据，并与**已重采的基线**
  * 双向对账：按新口径（九枚应付细键）复算出的可达性必须逐角色等于基线现值；按旧口径（粗域键
- * finance:read）复算时，与基线的差异集必须恰好等于本次点名的七个收权岗。任一方向不成立，都说明
+ * finance:read）复算时，与基线的差异集必须恰好等于本次点名的收权岗（角色 31→15 合并删除
+ * dyeing_master/purchase_manager/qc_manager 等旧岗基线后，论域内为 auditor/cashier/
+ * sales_manager 三枚）。任一方向不成立，都说明
  * 本用例的解析口径或权限模型已与真实守卫分叉，先停下交人工而不是改期望值。
  *
  * 输入（三件事，来源各不相同）：
@@ -308,15 +310,18 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
       mismatches,
       `复算模型与已重采基线分叉（解析口径或权限模型已漂）：\n${mismatches.join('\n')}`
     ).toEqual([]);
-    // 论域哨：可复算角色须覆盖矩阵在册的核心岗位。内置角色由 41 精简为 29 后，
-    // 矩阵在册且带基线的岗位为 14 个（12 个细分执行岗已并入正主并删除其基线），
+    // 论域哨：可复算角色须覆盖矩阵在册的核心岗位。内置角色由 41→29、31→15 两次精简后，
+    // 矩阵在册（15 组）且带基线的岗位只剩 admin/cashier/sales_manager/auditor 四个
+    // （accountant/finance_manager 等旧岗基线随合并删除，新正主 finance 等尚未采基线）。
     // 阈值随论域同步，避免把"合并后角色变少"误判为解析口径失效。
-    expect(RECOMPUTABLE_ROLES.length).toBeGreaterThanOrEqual(14);
+    expect(RECOMPUTABLE_ROLES.length).toBeGreaterThanOrEqual(4);
   });
 
-  // 旧口径仍是口径自证的一环：它与重采后基线的差异只允许出现在本次点名的七个收权岗上，
+  // 旧口径仍是口径自证的一环：它与重采后基线的差异只允许出现在本次点名的收权岗上，
   // 多一个岗位或少一个岗位都说明复算模型与真实守卫已经分叉，而不是基线采错。
-  it('旧口径与重采基线的差异集恰为七个收权岗，其余岗位未被牵动', () => {
+  // 角色 31→15 合并后，dyeing_master/purchase_manager/qc_manager 三枚旧岗基线随合并删除，
+  // 仍在论域且旧口径放行但新口径进不来的收权岗收缩为 auditor/cashier/sales_manager 三个。
+  it('旧口径与重采基线的差异集恰为收权岗（合并后三枚），其余岗位未被牵动', () => {
     const diverged: string[] = [];
     for (const role of RECOMPUTABLE_ROLES) {
       const derivedOld = hasOldCoarseFinanceGate(permissionsOf(role));
@@ -325,9 +330,6 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
     expect(diverged.sort(), `差异集漂了：${diverged.join(', ')}`).toEqual([
       'auditor',
       'cashier',
-      'dyeing_master',
-      'purchase_manager',
-      'qc_manager',
       'sales_manager',
     ]);
   });
@@ -341,7 +343,7 @@ describe('复算与已重采基线对账（新口径复算等于基线现值，�
 });
 
 describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面已合入）', () => {
-  it('六份基线失去 /ap，四份保留（含超管），无岗位新增', () => {
+  it('三份基线失去 /ap（合并后论域），超管保留，无岗位新增', () => {
     const table = buildDriftTable();
     // 漂移表进 CI 日志：基线重采按这张表逐份核对，不再另抄清单
     console.warn(`[ap-access-drift] ${JSON.stringify(table)}`);
@@ -357,15 +359,8 @@ describe('收细键后的 /ap 可达集漂移表（前提：应付族授权面�
       .filter(r => !r.before && r.after)
       .map(r => r.role)
       .sort();
-    expect(losers).toEqual([
-      'auditor',
-      'cashier',
-      'dyeing_master',
-      'purchase_manager',
-      'qc_manager',
-      'sales_manager',
-    ]);
-    expect(keepers).toEqual(['accountant', 'admin', 'finance_manager', 'purchase_clerk']);
+    expect(losers).toEqual(['auditor', 'cashier', 'sales_manager']);
+    expect(keepers).toEqual(['admin']);
     expect(gainers).toEqual([]);
   });
 

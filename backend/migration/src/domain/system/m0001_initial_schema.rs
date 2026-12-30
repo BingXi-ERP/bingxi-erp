@@ -608,7 +608,7 @@ COMMENT ON TABLE "inventory_count_items" IS '库存盘点明细表';
 -- ============================================
 INSERT INTO "roles" ("name", "code", "description", "permissions", "is_system") VALUES
 ('管理员', 'admin', '系统管理员', '["*"]', true),
-('部门经理', 'manager', '部门经理', '["user:view", "product:*", "inventory:*", "sales:*"]', true),
+('总经理', 'gm', '全公司最高管理权限', NULL, true),
 ('操作员', 'operator', '普通操作员', '["product:view", "inventory:view", "sales:view"]', true);
 
 INSERT INTO "departments" ("name", "code", "parent_id", "description", "sort_order", "is_active") VALUES

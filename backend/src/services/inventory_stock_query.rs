@@ -368,10 +368,10 @@ impl InventoryStockService {
             return Ok(());
         }
 
-        // 通知目标：planner（计划员）+ warehouse_manager（仓管员）+ admin/manager 兜底
+        // 通知目标：planner（计划员）+ warehouse（仓储岗）+ admin/gm 兜底
         let notify_user_ids = self.fetch_stock_alert_notify_users().await;
         if notify_user_ids.is_empty() {
-            tracing::warn!("缺陷 7.2：未找到 planner/warehouse_manager/admin 角色用户，跳过通知");
+            tracing::warn!("缺陷 7.2：未找到 planner/warehouse/admin 角色用户，跳过通知");
             return Ok(());
         }
 
@@ -446,7 +446,7 @@ impl InventoryStockService {
     }
 
     /// P1 batch-18 缺陷 7.2：查询库存告警通知目标用户
-    /// 目标角色：planner（计划员）+ warehouse_manager（仓管员）+ admin/manager 兜底
+    /// 目标角色：planner（计划员）+ warehouse（仓储岗）+ admin/gm 兜底
     async fn fetch_stock_alert_notify_users(&self) -> Vec<i32> {
         use crate::models::role::{self, Column as RoleColumn};
         use crate::models::user::{self, Column as UserColumn};
@@ -456,9 +456,9 @@ impl InventoryStockService {
             .filter(
                 Condition::any()
                     .add(RoleColumn::Code.eq("admin"))
-                    .add(RoleColumn::Code.eq("manager"))
+                    .add(RoleColumn::Code.eq("gm"))
                     .add(RoleColumn::Code.eq("planner"))
-                    .add(RoleColumn::Code.eq("warehouse_manager")),
+                    .add(RoleColumn::Code.eq("warehouse")),
             )
             .all(&*self.db)
             .await

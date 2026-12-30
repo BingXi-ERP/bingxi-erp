@@ -34,6 +34,7 @@ mod m0005_narrow_inventory_manager_role_permissions;
 mod m0006_narrow_production_roles_permissions;
 mod m0007_narrow_crm_manager_role_permissions;
 mod m0008_narrow_qc_manager_role_permissions;
+mod m0009_consolidate_builtin_roles_15;
 
 use sea_orm_migration::prelude::*;
 
@@ -72,10 +73,16 @@ impl MigrationTrait for Migration {
         m0008_narrow_qc_manager_role_permissions::Migration
             .up(manager)
             .await?;
+        m0009_consolidate_builtin_roles_15::Migration
+            .up(manager)
+            .await?;
         Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        m0009_consolidate_builtin_roles_15::Migration
+            .down(manager)
+            .await?;
         m0008_narrow_qc_manager_role_permissions::Migration
             .down(manager)
             .await?;

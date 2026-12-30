@@ -304,12 +304,12 @@ impl CapacityService {
             return Ok(());
         };
 
-        // 通知目标：planner（计划员）+ admin/manager 兜底
+        // 通知目标：planner（计划员）+ admin/gm 兜底
         let target_role_ids: Vec<i32> = role::Entity::find()
             .filter(
                 RoleColumn::Code
                     .eq("admin")
-                    .or(RoleColumn::Code.eq("manager"))
+                    .or(RoleColumn::Code.eq("gm"))
                     .or(RoleColumn::Code.eq("planner")),
             )
             .all(&*self.db)
@@ -870,12 +870,12 @@ impl CapacityService {
             return Ok(());
         };
 
-        // 通知目标：planner（计划员）+ admin/manager 兜底
+        // 通知目标：planner（计划员）+ admin/gm 兜底
         let target_role_ids: Vec<i32> = role::Entity::find()
             .filter(
                 RoleColumn::Code
                     .eq("admin")
-                    .or(RoleColumn::Code.eq("manager"))
+                    .or(RoleColumn::Code.eq("gm"))
                     .or(RoleColumn::Code.eq("planner")),
             )
             .all(&*self.db)

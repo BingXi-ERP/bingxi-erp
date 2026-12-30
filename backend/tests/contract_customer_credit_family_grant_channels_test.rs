@@ -50,8 +50,31 @@ const FAMILY_GRANT_DOMAIN_MOD: &str = "migration/src/domain/customer_credit_fami
 /// 本域唯一涉及的资源名（URL 第四段原名，未经消歧映射改写）
 const CREDIT_RESOURCE: &str = "customer-credits";
 
-/// 本域补授的裁定角色集（岗位码来自裁定口径，通道二 角色集锁与通道一 比对收窄共用同源）
-const ARBITRATION_ROLES: [&str; 2] = ["accountant", "finance_manager"];
+/// 本域补授的裁定角色集（正主码；角色 31→15 合并后旧 accountant / finance_manager
+/// 并入 finance）。通道二 仍写旧码，比对时按 canonical_role 折叠到正主。
+const ARBITRATION_ROLES: &[&str] = &["finance"];
+
+/// 角色 31→15 合并：旧角色码 → 正主码折叠（通道二 m0001 仍写旧码，通道一 只认正主码）。
+fn canonical_role(c: &str) -> &str {
+    match c {
+        "accountant" | "finance_manager" => "finance",
+        "crm_manager" | "sales_director" => "sales_manager",
+        other => other,
+    }
+}
+
+/// 把角色码→键集映射按正主码折叠（同键去重）。
+fn fold_roles(
+    src: &BTreeMap<String, BTreeSet<(String, String)>>,
+) -> BTreeMap<String, BTreeSet<(String, String)>> {
+    let mut out: BTreeMap<String, BTreeSet<(String, String)>> = BTreeMap::new();
+    for (role, keys) in src {
+        out.entry(canonical_role(role).to_string())
+            .or_default()
+            .extend(keys.iter().cloned());
+    }
+    out
+}
 
 fn read_repo(rel: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(rel);
@@ -345,8 +368,8 @@ fn half_grant_report(migration: &BTreeMap<String, BTreeSet<(String, String)>>) -
 
 #[test]
 fn credit_family_grant_channels_agree_key_by_key() {
-    let matrix = matrix_credit_keys(&read_repo(MATRIX));
-    let migration = migration_credit_keys(&read_repo(GRANT_MIGRATION));
+    let matrix = fold_roles(&matrix_credit_keys(&read_repo(MATRIX)));
+    let migration = fold_roles(&migration_credit_keys(&read_repo(GRANT_MIGRATION)));
     let in_scope = restrict_to_arbitration(&matrix);
     assert!(
         !in_scope.is_empty(),
@@ -366,18 +389,16 @@ fn credit_family_grant_channels_agree_key_by_key() {
 /// 而不是让逐键比对把面外键静默排除后失去在场性。
 #[test]
 fn credit_family_out_of_arbitration_holders_match_legacy_ledger() {
-    let matrix = matrix_credit_keys(&read_repo(MATRIX));
+    let matrix = fold_roles(&matrix_credit_keys(&read_repo(MATRIX)));
+    // 角色 31→15 合并：crm_manager（原通配）并入正主 sales_manager，故 sales_manager
+    // 由原「单枚读」变为五枚处置面（与正主 finance 同形态）；旧 crm_manager 不再作为
+    // 独立角色出现于矩阵。台账按正主码重记。
     let mut legacy: BTreeMap<String, BTreeSet<(String, String)>> = BTreeMap::new();
     legacy.insert(
-        "crm_manager".to_string(),
-        [(CREDIT_RESOURCE.to_string(), "*".to_string())]
-            .into_iter()
-            .collect(),
-    );
-    legacy.insert(
         "sales_manager".to_string(),
-        [(CREDIT_RESOURCE.to_string(), "read".to_string())]
+        ["read", "create", "update", "delete", "release"]
             .into_iter()
+            .map(|a| (CREDIT_RESOURCE.to_string(), a.to_string()))
             .collect(),
     );
     let observed: BTreeMap<String, BTreeSet<(String, String)>> = matrix
@@ -392,7 +413,7 @@ fn credit_family_out_of_arbitration_holders_match_legacy_ledger() {
 
 #[test]
 fn credit_family_grant_role_set_is_exactly_the_two_finance_posts() {
-    let migration = migration_credit_keys(&read_repo(GRANT_MIGRATION));
+    let migration = fold_roles(&migration_credit_keys(&read_repo(GRANT_MIGRATION)));
     let expect: BTreeSet<String> = ARBITRATION_ROLES.iter().map(|s| s.to_string()).collect();
     let roles: BTreeSet<String> = migration.keys().cloned().collect();
     assert_eq!(
@@ -540,7 +561,7 @@ fn credit_family_grant_migration_up_down_shape_is_fail_visible() {
 #[test]
 fn checker_detects_injected_drifts() {
     let grant_src = read_repo(GRANT_MIGRATION);
-    let matrix = matrix_credit_keys(&read_repo(MATRIX));
+    let matrix = fold_roles(&matrix_credit_keys(&read_repo(MATRIX)));
 
     // 注入一，通道二 删掉一枚键（存量库缺该入口）
     let victim = r#"("accountant", "customer-credits", "update"),"#;
@@ -548,7 +569,7 @@ fn checker_detects_injected_drifts() {
         grant_src.contains(victim),
         "夹具目标键不存在，注入无效（本测试的 needle 已与源码失配）"
     );
-    let m1 = migration_credit_keys(&grant_src.replace(victim, ""));
+    let m1 = fold_roles(&migration_credit_keys(&grant_src.replace(victim, "")));
     assert!(
         diff_report(&matrix, &m1)
             .iter()
@@ -559,7 +580,9 @@ fn checker_detects_injected_drifts() {
     // 注入二，通道二 凭空多给一枚前端零调用方的 print 键（通道一 无此键）
     let anchor = r#"("accountant", "customer-credits", "read"),"#;
     let injected = format!("{anchor}\n    (\"accountant\", \"customer-credits\", \"print\"),");
-    let m2 = migration_credit_keys(&grant_src.replace(anchor, &injected));
+    let m2 = fold_roles(&migration_credit_keys(
+        &grant_src.replace(anchor, &injected),
+    ));
     assert!(
         diff_report(&matrix, &m2)
             .iter()
@@ -567,19 +590,19 @@ fn checker_detects_injected_drifts() {
         "注入（通道二 多加一枚 print 键）未被检出"
     );
 
-    // 注入三，通道二 把处置面 delete 挪给 accountant（破坏制单与审核互斥，同时留 create 缺席）
-    let m3 = migration_credit_keys(&grant_src.replace(
+    // 注入三，通道二 把处置面 delete 挪给不持键岗位 cashier（处置面挪岗必须被双向点名）
+    let m3 = fold_roles(&migration_credit_keys(&grant_src.replace(
         r#"("finance_manager", "customer-credits", "delete"),"#,
-        r#"("accountant", "customer-credits", "delete"),"#,
-    ));
+        r#"("cashier", "customer-credits", "delete"),"#,
+    )));
     let problems3 = diff_report(&matrix, &m3);
     assert!(
-        problems3.iter().any(|p| p.contains("finance_manager")
+        problems3.iter().any(|p| p.contains("finance")
             && p.contains("customer-credits:delete")
             && p.contains("通道二 未补授"))
             && problems3
                 .iter()
-                .any(|p| p.contains("accountant") && p.contains("通道一 无此键")),
+                .any(|p| p.contains("cashier") && p.contains("通道一 无此键")),
         "注入（处置面挪岗）未被双向点名: {problems3:?}"
     );
 
@@ -595,10 +618,10 @@ fn checker_detects_injected_drifts() {
     );
 
     // 注入五，通道二 换成不持客户信用键的岗位码（越界扩权）
-    let m5 = migration_credit_keys(&grant_src.replace(
+    let m5 = fold_roles(&migration_credit_keys(&grant_src.replace(
         r#"("accountant", "customer-credits", "read"),"#,
         r#"("cashier", "customer-credits", "read"),"#,
-    ));
+    )));
     assert!(
         diff_report(&matrix, &m5)
             .iter()

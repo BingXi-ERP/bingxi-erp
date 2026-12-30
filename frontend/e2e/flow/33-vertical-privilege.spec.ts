@@ -29,7 +29,7 @@ import { fetchSelfPermissions } from '../traversal/permission-model';
  * `/erp/production/production-orders/orders*` 的资源段消歧到 production-orders
  * （path_utils.rs ("production","orders") 映射），Rust 侧 middleware_permission_test
  * 只钉了推导层，运行时 RBAC 的负向面（销售读生产工单必须 403）与正向面
- * （production-orders:* 死授权复活后生产岗必须 200）在 e2e 零覆盖——该口径无法被证明。
+ * （production-orders:* 死授权复活后生产岗必须 200；角色 31→15 合并：旧码 production_manager 并入正主 production）在 e2e 零覆盖——该口径无法被证明。
  * 本节按"成对"补全：salesperson 持 orders:read 读列表/详情均 403 且失败体不泄露
  * items；production_manager 读列表 200 且分页信封形状正确；并钉销售读本域
  * /sales/orders 仍 200（消歧对其他域同名资源零回归的行为面）。
@@ -169,15 +169,14 @@ test.describe('跨域越权成对矩阵: 生产工单 production-orders', () => 
     expect(res.text).not.toContain('order_no');
   });
 
-  test('production_manager GET 生产工单列表 → 200 且分页信封形状正确', async ({ page }) => {
+  test('production GET 生产工单列表 → 200 且分页信封形状正确', async ({ page }) => {
     // production-orders:*（init 种子生产核心岗）修复前是死码（资源段被派生成 orders），
     // 消歧后复活——本条即"复活死授权"正向面证明；空结果不豁免形状断言
-    await loginAsRole(page, 'production_manager');
+    await loginAsRole(page, 'production');
     const res = await getRaw(page, PROD_ORDERS_LIST);
-    expect(
-      res.status,
-      `production_manager 读生产工单列表应 200，实际体：${res.text.slice(0, 300)}`
-    ).toBe(200);
+    expect(res.status, `production 读生产工单列表应 200，实际体：${res.text.slice(0, 300)}`).toBe(
+      200
+    );
     const json = JSON.parse(res.text) as {
       code?: number;
       data?: { items?: unknown; total?: unknown; page?: unknown; page_size?: unknown };
@@ -241,12 +240,9 @@ test.describe('pieces:read / pieces:print 运行期授权（按最小授权与�
   // 权限码来源与守卫同一份（role_permission 表），断言 it 才是"该岗确实有 pieces:read/print"的
   // 稳定证据；行级门属于数据范围正交维度，不在这里混测。
   // 验布员已并入质检员（角色精简 41→29），不再单列已删码。
-  for (const role of [
-    'warehouse_keeper',
-    'inventory_manager',
-    'warehouse_manager',
-    'quality_inspector',
-  ]) {
+  // 角色 31→15 合并：旧码 warehouse_keeper/inventory_manager/warehouse_manager→warehouse、
+  // quality_inspector→quality_safety，循环改为正主码（各正主均持 pieces:read+print）。
+  for (const role of ['warehouse', 'quality_safety']) {
     test(`${role} 持有 pieces:read 权限码（GET /auth/me）`, async ({ page }) => {
       await loginAsRole(page, role);
       const perms = await fetchSelfPermissions(page);

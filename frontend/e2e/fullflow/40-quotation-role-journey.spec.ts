@@ -351,7 +351,7 @@ test.describe('40 报价单多角色审批流转', () => {
     try {
       await relay.runSteps([
         {
-          role: 'production_manager',
+          role: 'production',
           label: '建面料产品（products:create 真实持有岗）',
           run: async ({ session, registerCleanup }) => {
             const code = genCode('F40P').replace(/-/g, '');
@@ -549,7 +549,7 @@ test.describe('40 报价单多角色审批流转', () => {
           },
         },
         {
-          role: 'warehouse_keeper',
+          role: 'warehouse',
           label: '无审批权角色对照（端点门与入口门）',
           run: async ({ session, require }) => {
             const quotationId = Number(require('quotationId'));
@@ -683,7 +683,7 @@ test.describe('40 报价单多角色审批流转', () => {
     try {
       await relay.runSteps([
         {
-          role: 'production_manager',
+          role: 'production',
           label: '建面料产品（驳回链）',
           run: async ({ session, registerCleanup }) => {
             const code = genCode('F40RP').replace(/-/g, '');

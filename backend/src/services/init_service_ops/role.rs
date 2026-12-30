@@ -1,9 +1,12 @@
 //! 默认角色创建子模块（init_service_ops/role）
 //!
-//! 从原 `init_service.rs` 迁移 10 个角色创建方法：
+//! 从原 `init_service.rs` 迁移的角色创建方法：
 //! - create_default_roles / find_existing_admin_role / create_admin_role / batch_insert_roles
-//! - build_manager_role / build_operator_role / build_business_roles
-//! - build_front_business_roles / build_back_business_roles / build_role_active_model
+//! - build_operator_role / build_business_roles / build_role_active_model
+//!
+//! 内置角色是权限模板的快速套用面，按业务域粗合并到 15 个：管理员、总经理、财务、出纳、
+//! 人事、采购、销售管理、销售执行、生产、操作员、仓储、物流、质量安全、审计分析、客户外部。
+//! 合并只收敛角色定义与授权矩阵，账号实际权限、审计与行级约束仍以账号自身授权为准。
 use crate::models::role;
 use crate::services::init_service::{InitError, InitService};
 use crate::utils::admin_checker::ADMIN_ROLE_CODE;
@@ -18,16 +21,9 @@ impl InitService {
             None => self.create_admin_role().await?,
         };
 
-        // E6 的上游断链就在这里：旧写法"admin 已存在即整体早退"，业务角色
-        // 一条都不建。迁移 m0001 只种 admin/manager/operator 三行
-        // （`migration/src/domain/system/m0001_initial_schema.rs`），而 CI/e2e 库
-        // 恰好处于"admin 已存在"的状态（实证：`ci4675/rs/rs14/playwright-output.txt:257`
-        // "[globalSetup] 后端现有角色 3 个"），于是 `permission.rs` 矩阵里 34 个角色码在
-        // roles 表解析不到、其业务授权一条都写不进去 ⇒ production_manager 读生产工单 403、
-        // 角色权限矩阵大面积只派生出 /dashboard。
-        // 现在无条件补建全部角色：写入侧已按 code 做 ON CONFLICT DO NOTHING（同 code 天然
+        // 无条件补建全部内置角色：写入侧已按 code 做 ON CONFLICT DO NOTHING（同 code 天然
         // 幂等，可重入），并且失败不再只 warn —— 建不出角色 = 授权链断，必须红。
-        let mut all_new_roles = vec![Self::build_manager_role(), Self::build_operator_role()];
+        let mut all_new_roles = vec![Self::build_operator_role()];
         all_new_roles.extend(Self::build_business_roles());
         self.batch_insert_roles(all_new_roles).await?;
 
@@ -92,25 +88,6 @@ impl InitService {
             })
     }
 
-    fn build_manager_role() -> role::ActiveModel {
-        role::ActiveModel {
-            id: Default::default(),
-            name: Set("部门经理".to_string()),
-            code: Set("manager".to_string()),
-            description: Set(Some("部门经理".to_string())),
-            // V15 P2 B10-P2-3：legacy permissions 收窄，移除 inventory:* / sales:* 通配符，
-            // 拆分为显式 read/create/update 三项（不含 delete），符合最小权限原则
-            permissions: Set(Some(
-                "[\"user:view\", \"product:*\", \"inventory:read\", \"inventory:create\", \"inventory:update\", \"sales:read\", \"sales:create\", \"sales:update\"]".to_string(),
-            )),
-            is_system: Set(true),
-            // V15 ：manager 角色数据范围为 dept（本部门数据）
-            data_scope: Set("dept".to_string()),
-            created_at: Set(chrono::Utc::now()),
-            updated_at: Set(chrono::Utc::now()),
-        }
-    }
-
     fn build_operator_role() -> role::ActiveModel {
         role::ActiveModel {
             id: Default::default(),
@@ -147,52 +124,18 @@ impl InitService {
         let tuples: &[(&str, &str, &str, &str)] = &[
             // 管理层 → all
             ("总经理", "gm", "全公司最高管理权限", "all"),
-            ("副总经理", "deputy_gm", "分管副总管理权限", "all"),
             // 销售域
-            ("销售经理", "sales_manager", "销售业务管理与审批", "dept"),
-            ("销售代表", "sales_rep", "销售订单录入与客户跟进", "self"),
-            // 销售总监：大客户转单二级审批的终审岗（权限矩阵分组见
-            // init_service_ops/permission.rs::sales_role_resources，两侧必须同码在册，
-            // 缺任一侧即"角色无授权面"或"授权无角色落点"）。data_scope=all 取管理层口径：
-            // 终审单跨部门可见，与 gm/deputy_gm 同档。
-            (
-                "销售总监",
-                "sales_director",
-                "大客户转移终审与销售条线监督",
-                "all",
-            ),
+            ("销售管理", "sales_manager", "销售业务管理与审批", "dept"),
+            ("销售执行", "sales_rep", "销售订单录入与客户跟进", "self"),
             // 小程序客户门户外部账号：与 Web 共用账号权限体系，门户读面按
             // role.code == "customer" 硬门 + users.customer_id 显式绑定双重判定。
             ("客户外部账号", "customer", "小程序客户门户只读账号", "self"),
             // 采购域
-            ("采购经理", "purchase_manager", "采购业务管理与审批", "dept"),
-            (
-                "采购员",
-                "purchase_clerk",
-                "采购订单录入与供应商对接",
-                "self",
-            ),
+            ("采购", "purchase", "采购业务管理与执行", "dept"),
             // 库存仓储域
-            (
-                "库存经理",
-                "inventory_manager",
-                "库存管理与调拨审批",
-                "dept",
-            ),
-            (
-                "仓库管理员",
-                "warehouse_keeper",
-                "仓库收发货与库存操作",
-                "self",
-            ),
+            ("仓储", "warehouse", "库存管理与仓库收发", "dept"),
             // 生产域（面料行业深化）
-            (
-                "生产经理",
-                "production_manager",
-                "生产计划与排程管理",
-                "dept",
-            ),
-            ("染色主管", "dyeing_master", "染色生产与配方管理", "self"),
+            ("生产", "production", "生产计划与染色执行", "dept"),
         ];
         tuples
             .iter()
@@ -204,56 +147,28 @@ impl InitService {
 
     fn build_back_business_roles(now: chrono::DateTime<chrono::Utc>) -> Vec<role::ActiveModel> {
         let tuples: &[(&str, &str, &str, &str)] = &[
-            // 质量域
+            // 质量安全域
             (
-                "质量管理经理",
-                "qc_manager",
-                "质量体系管理与8D流程协调",
+                "质量安全",
+                "quality_safety",
+                "质量体系管理与安全环保合规",
                 "dept",
             ),
-            ("质检员", "quality_inspector", "质量检验与异常处理", "self"),
             // 财务域
-            ("财务经理", "finance_manager", "财务管理与凭证审批", "dept"),
-            ("会计", "accountant", "会计凭证录入与对账", "self"),
+            ("财务", "finance", "财务管理与凭证处理", "dept"),
             ("出纳", "cashier", "资金收付与银行对账", "self"),
-            // CRM 域
-            ("CRM经理", "crm_manager", "CRM管理与客户分配", "dept"),
-            ("CRM专员", "crm_rep", "线索跟进与商机管理", "self"),
             // 物流域
-            (
-                "物流协调员",
-                "logistics_coordinator",
-                "运单管理与物流跟踪",
-                "self",
-            ),
+            ("物流", "logistics", "运单管理与物流跟踪", "self"),
             // 人力资源域
-            ("人事经理", "hr_manager", "员工管理与考勤工资审批", "dept"),
-            ("人事专员", "hr_specialist", "员工档案与考勤录入", "self"),
-            // 安全环保域
-            (
-                "安全环保专员",
-                "safety_officer",
-                "安全生产与环保合规",
-                "self",
-            ),
+            ("人事", "hr", "员工管理与考勤工资", "dept"),
             // 审计岗位：permission.rs 矩阵已给 ("auditor", 只读审计面) 分组，角色必须
             // 同码在册，否则闸门②（角色码解析不到）点名判红；且
             // utils/admin_checker.rs::AUDITOR_ROLE_CODE 与 handlers/audit_log_handler.rs
             // 的运行期深度防御按该 code 判定，它不能只是 e2e 补建 fixture。
             // data_scope=all：审计/报表为跨域只读观察面（授权侧零写码），
-            // 与同区 system_admin/data_analyst 的 all 口径一致，不按 self 过滤即
-            // 无法履行全量审计职责；审计端点另有 handler 层 admin/auditor 角色门。
-            ("审计员", "auditor", "审计与合规只读查询", "all"),
-            // IT/数据域
-            ("系统管理员", "system_admin", "系统配置与用户管理", "all"),
-            // 系统运维岗：permission.rs 矩阵给 ("ops", system-update 读写键 + dashboard/notifications)
-            // 分组，角色必须同码在册，否则闸门②点名判红；且 utils/admin_checker.rs 的
-            // SYSTEM_UPDATE_ALLOWED_ROLE_CODES 与 handlers/system_update_handler.rs 深度防御
-            // 按该 code 判定。data_scope=all：系统更新为全局运维面，与 system_admin 的 all 口径一致。
-            ("系统运维", "ops", "系统更新与运维管理", "all"),
-            ("数据分析师", "data_analyst", "BI报表与数据分析", "all"),
-            // 行政
-            ("行政助理", "admin_assistant", "用户管理与公告发布", "self"),
+            // 与同区管理员的 all 口径一致，不按 self 过滤即无法履行全量审计职责；
+            // 审计端点另有 handler 层 admin/auditor 角色门。
+            ("审计分析", "auditor", "审计与数据分析只读查询", "all"),
         ];
         tuples
             .iter()

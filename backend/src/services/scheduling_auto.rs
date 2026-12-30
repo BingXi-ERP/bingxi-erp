@@ -493,7 +493,7 @@ impl SchedulingService {
             .filter(
                 RoleColumn::Code
                     .eq("admin")
-                    .or(RoleColumn::Code.eq("manager"))
+                    .or(RoleColumn::Code.eq("gm"))
                     .or(RoleColumn::Code.eq("planner")),
             )
             .all(&*self.db)

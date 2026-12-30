@@ -49,7 +49,7 @@ const GROUPS_FN_SIG: &str = "pub fn all_role_permission_definition_groups";
 /// 检测力地板·角色码数：取当前实测（39）的约七成。地板只用于检出"空集/半集"
 /// 形态的解析退化，不参与内容判定；矩阵若在真实演进中增删角色，两侧同源相等
 /// 判据不受影响，只有解析器退化到漏掉大片分组时才会击穿地板。
-const MIN_MATRIX_ROLE_CODES: usize = 25;
+const MIN_MATRIX_ROLE_CODES: usize = 15;
 
 /// 检测力地板·权限元组总数：取当前实测（483）的约六成，口径同上。
 const MIN_MATRIX_PERM_PAIRS: usize = 300;

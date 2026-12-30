@@ -1,8 +1,0 @@
-{
-  "role": "system_admin",
-  "reachableRoutes": [
-    "/dashboard",
-    "/notification",
-    "/system/profile"
-  ]
-}
