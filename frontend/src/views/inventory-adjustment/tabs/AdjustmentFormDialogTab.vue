@@ -123,17 +123,20 @@
         :key="index"
         style="display: flex; gap: 8px; margin-bottom: 8px; align-items: center"
       >
+        <!-- 调整单明细按「库存行」选择：后端 items[].stock_id 必须是 inventory_stocks.id，
+             与所选仓库一致（service::create_adjustment_items 校验），传产品 ID 会被 404 拒绝 -->
         <el-select
-          v-model="item.product_id"
-          :placeholder="t('inventoryAdjustment.formDialogTab.placeholderProduct')"
+          v-model="item.stock_id"
+          :placeholder="t('inventoryAdjustment.formDialogTab.placeholderStock')"
           style="flex: 2"
           filterable
+          :loading="stockLoading"
         >
           <el-option
-            v-for="p in products"
-            :key="p.id"
-            :label="`${p.product_code} - ${p.product_name}`"
-            :value="p.id"
+            v-for="s in stockRows"
+            :key="s.id"
+            :label="stockOptionLabel(s)"
+            :value="s.id"
           />
         </el-select>
         <NumericInput
@@ -219,12 +222,20 @@
           </el-table-column>
         </el-table>
         <div v-if="isPending" class="add-item-bar">
-          <NumericInput
+          <el-select
             v-model="newItem.stock_id"
-            :placeholder="t('inventoryAdjustment.formDialogTab.colStockId')"
-            style="width: 150px"
-            :min="1"
-          />
+            :placeholder="t('inventoryAdjustment.formDialogTab.placeholderStock')"
+            style="width: 280px"
+            filterable
+            :loading="stockLoading"
+          >
+            <el-option
+              v-for="s in stockRows"
+              :key="s.id"
+              :label="stockOptionLabel(s)"
+              :value="s.id"
+            />
+          </el-select>
           <NumericInput
             v-model="newItem.quantity"
             style="width: 130px"
@@ -268,8 +279,8 @@ import {
   deleteAdjustmentItem,
   type InventoryAdjustmentEntity,
 } from '@/api/inventory-adjustment';
+import { getStockList, type InventoryStock } from '@/api/inventory';
 import type { Warehouse } from '@/api/warehouse';
-import type { Product } from '@/api/product';
 import { logger } from '@/utils/logger';
 import {
   INVENTORY_ADJUSTMENT_STATUS,
@@ -284,7 +295,6 @@ interface Props {
   modelValue: boolean;
   currentRow: InventoryAdjustmentEntity | null;
   warehouses: Warehouse[];
-  products: Product[];
   mode: 'create' | 'edit' | 'view';
 }
 
@@ -310,14 +320,57 @@ const formData = reactive({
   reason_type: 'damage',
   reason_description: '',
   status: INVENTORY_ADJUSTMENT_STATUS.PENDING as InventoryAdjustmentStatus,
-  items: [{ product_id: 0, quantity: 1, cost_price: 0, amount: 0, remark: '' }] as {
-    product_id: number;
+  items: [{ stock_id: 0, quantity: 1, cost_price: 0, remark: '' }] as {
+    stock_id: number;
     quantity: number;
     cost_price: number;
-    amount: number;
     remark: string;
   }[],
 });
+
+/** 按所选仓库加载真实库存行：明细 stock_id 必须落在这些 id 里（产品/批次/色号/缸号由后端校验） */
+const stockRows = ref<InventoryStock[]>([]);
+const stockLoading = ref(false);
+
+const stockOptionLabel = (s: InventoryStock) =>
+  `${s.product_code || s.product_id} - ${s.product_name || '-'} · ${t('inventory.stockTab.colBatchNo')}: ${s.batch_no || '-'} · ${t('inventory.stockTab.colColorCode')}: ${s.color_no || '-'} · ${t('inventory.stockTab.colDyeLot')}: ${s.dye_lot_no || '-'}`;
+
+const loadStockRows = async (warehouseId?: number) => {
+  if (!warehouseId) {
+    stockRows.value = [];
+    return;
+  }
+  stockLoading.value = true;
+  try {
+    const res = await getStockList({
+      warehouse_id: warehouseId,
+      page: 1,
+      page_size: 200,
+    });
+    stockRows.value = (res.data as { items?: InventoryStock[] } | null)?.items || [];
+  } catch (error) {
+    stockRows.value = [];
+    logger.error(
+      t('inventoryAdjustment.formDialogTab.stockRowLoadFailed'),
+      (error as Error).message
+    );
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(t('inventoryAdjustment.formDialogTab.stockRowLoadFailed'));
+    }
+  } finally {
+    stockLoading.value = false;
+  }
+};
+
+watch(
+  () => formData.warehouse_id,
+  async (wid, oldWid) => {
+    if (wid !== oldWid) {
+      for (const it of formData.items) it.stock_id = 0;
+    }
+    await loadStockRows(wid);
+  }
+);
 
 const resetForm = () => {
   formData.id = 0;
@@ -328,11 +381,11 @@ const resetForm = () => {
   formData.reason_type = 'damage';
   formData.reason_description = '';
   formData.status = INVENTORY_ADJUSTMENT_STATUS.PENDING;
-  formData.items = [{ product_id: 0, quantity: 1, cost_price: 0, amount: 0, remark: '' }];
+  formData.items = [{ stock_id: 0, quantity: 1, cost_price: 0, remark: '' }];
 };
 
 const addItem = () => {
-  formData.items.push({ product_id: 0, quantity: 1, cost_price: 0, amount: 0, remark: '' });
+  formData.items.push({ stock_id: 0, quantity: 1, cost_price: 0, remark: '' });
 };
 const removeItem = (index: number) => {
   if (formData.items.length > 1) formData.items.splice(index, 1);
@@ -357,7 +410,7 @@ watch(
       if (props.currentRow) {
         Object.assign(formData, props.currentRow);
         if (!formData.items || formData.items.length === 0) {
-          formData.items = [{ product_id: 0, quantity: 1, cost_price: 0, amount: 0, remark: '' }];
+          formData.items = [{ stock_id: 0, quantity: 1, cost_price: 0, remark: '' }];
         }
         if (props.mode === 'view' && formData.id) await fetchServerItems();
       } else {
@@ -389,7 +442,7 @@ interface ServerItem {
 const serverItems = ref<ServerItem[]>([]);
 const detailLoading = ref(false);
 const itemSaving = ref(false);
-const newItem = reactive({ stock_id: 1, quantity: 1 });
+const newItem = reactive({ stock_id: 0, quantity: 1 });
 
 const isPending = computed(() => formData.status === INVENTORY_ADJUSTMENT_STATUS.PENDING);
 
@@ -481,6 +534,11 @@ const handleSubmit = async () => {
     ElMessage.warning(t('inventoryAdjustment.formDialogTab.adjustmentDateRequired'));
     return;
   }
+  // 新建（或编辑补录明细）路径：每条明细必须绑定到真实库存行，否则后端 stock_map 查不到 404
+  if (!formData.id && !formData.items.every(item => item.stock_id)) {
+    ElMessage.warning(t('inventoryAdjustment.formDialogTab.stockRequired'));
+    return;
+  }
   submitLoading.value = true;
   try {
     // 后端入参键名逐一对应 CreateAdjustmentRequestPayload / UpdateAdjustmentRequestPayload
@@ -510,7 +568,7 @@ const handleSubmit = async () => {
       await createInventoryAdjustment({
         ...fields,
         items: formData.items.map(item => ({
-          stock_id: item.product_id,
+          stock_id: item.stock_id,
           quantity: String(item.quantity),
           unit_cost: String(item.cost_price),
           notes: item.remark,

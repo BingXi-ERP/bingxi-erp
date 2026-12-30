@@ -151,6 +151,15 @@
         <el-form-item :label="t('inventory.stockTab.colDyeLot')">
           <el-input v-model="stockForm.dye_lot_no" :disabled="!!stockEditingId" />
         </el-form-item>
+        <!-- 匹号随入库录入（染色布发货四维的第四维）：create_stock 提供 piece_no 时同步建匹，
+             白坯（色号空）后端拒绝带匹号；PUT 不接收 → 编辑态禁用 -->
+        <el-form-item :label="t('inventory.stockTab.colPieceNo')">
+          <el-input
+            v-model="stockForm.piece_no"
+            :disabled="!!stockEditingId"
+            :placeholder="t('inventory.stockDialog.pieceNoPlaceholder')"
+          />
+        </el-form-item>
         <!-- 等级词表唯一来源 constants/stock-grade.ts（一等品/二等品/等外品）；
              PUT 不接收 grade → 编辑态禁用；提交值本身、label 走 i18n 键 -->
         <el-form-item :label="t('inventory.stockTab.colGrade')">
