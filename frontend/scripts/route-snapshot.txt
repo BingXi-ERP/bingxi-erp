@@ -1,4 +1,4 @@
-# layers=8 endpoints=1858
+# layers=8 endpoints=1860
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -63,6 +63,8 @@ DELETE	/api/v1/erp/inventory/stock/*	inventory_stock_handler::delete_stock	inven
 DELETE	/api/v1/erp/inventory/transfers/*	inventory_transfer_handler::delete_transfer	inventory
 DELETE	/api/v1/erp/inventory/transfers/items/*	inventory_transfer_handler::delete_item	inventory
 DELETE	/api/v1/erp/notifications/*	notification_handler::delete_notification	analytics
+DELETE	/api/v1/erp/notifications/batch-delete	notification_handler::batch_delete_notifications	analytics
+DELETE	/api/v1/erp/notifications/clear-read	notification_handler::clear_read_notifications	analytics
 DELETE	/api/v1/erp/oa-announcements/*	oa_announcement_handler::delete	oa_announcement
 DELETE	/api/v1/erp/print-targets/*	print_target_handler::delete_print_target	mod
 DELETE	/api/v1/erp/print-templates/*	print_handler::delete_print_template	mod

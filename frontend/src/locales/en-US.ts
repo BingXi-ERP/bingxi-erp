@@ -1906,6 +1906,7 @@ export default {
     },
   },
   message: {
+    notificationDeletedCount: 'Deleted {count} notifications',
     saveSuccess: 'Saved successfully',
     saveFailed: 'Save failed',
     createSuccess: 'Created successfully',
@@ -13228,6 +13229,14 @@ export default {
       pageTitle: 'Notification Center',
       buttonMarkAllRead: 'Mark All Read',
       buttonBatchRead: 'Mark {count} as Read',
+      selectPage: 'Select this page',
+      selectNotification: 'Select notification: {title}',
+      buttonBatchDelete: 'Delete Selected ({count})',
+      buttonClearRead: 'Clear Read',
+      messageConfirmBatchDelete: 'Delete the {count} selected notifications?',
+      messageConfirmClearRead:
+        'Clear read notifications across all pages? Unread and processed notifications will be kept.',
+      messageInvalidDeleteCount: 'Invalid deletion count. Refresh to verify the result.',
       buttonViewDetail: 'View Detail',
       buttonMarkRead: 'Mark Read',
       buttonDelete: 'Delete',

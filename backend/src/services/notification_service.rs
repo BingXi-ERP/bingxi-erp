@@ -521,6 +521,59 @@ impl NotificationService {
         Ok(())
     }
 
+    /// Soft-delete selected notifications owned by the current user in one statement.
+    pub async fn batch_delete_notifications(
+        &self,
+        notification_ids: Vec<i32>,
+        user_id: i32,
+    ) -> Result<u64, AppError> {
+        if notification_ids.is_empty()
+            || notification_ids.len() > 100
+            || notification_ids.iter().any(|id| *id <= 0)
+        {
+            return Err(AppError::validation_displayable(
+                "Select between 1 and 100 valid notification IDs",
+            ));
+        }
+        let result = NotificationEntity::update_many()
+            .filter(notification::Column::UserId.eq(user_id))
+            .filter(notification::Column::Id.is_in(notification_ids))
+            .filter(notification::Column::Status.ne(NotificationStatus::Deleted))
+            .set(notification::ActiveModel {
+                status: Set(NotificationStatus::Deleted),
+                updated_at: Set(Utc::now()),
+                ..Default::default()
+            })
+            .exec(self.db.as_ref())
+            .await?;
+        tracing::info!(
+            user_id,
+            count = result.rows_affected,
+            "Notifications batch deleted"
+        );
+        Ok(result.rows_affected)
+    }
+
+    /// Clear READ notifications across all pages without deleting unread or processed rows.
+    pub async fn clear_read_notifications(&self, user_id: i32) -> Result<u64, AppError> {
+        let result = NotificationEntity::update_many()
+            .filter(notification::Column::UserId.eq(user_id))
+            .filter(notification::Column::Status.eq(NotificationStatus::Read))
+            .set(notification::ActiveModel {
+                status: Set(NotificationStatus::Deleted),
+                updated_at: Set(Utc::now()),
+                ..Default::default()
+            })
+            .exec(self.db.as_ref())
+            .await?;
+        tracing::info!(
+            user_id,
+            count = result.rows_affected,
+            "Read notifications cleared"
+        );
+        Ok(result.rows_affected)
+    }
+
     /// 获取通知详情
     pub async fn get_notification(
         &self,

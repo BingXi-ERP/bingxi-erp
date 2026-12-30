@@ -256,6 +256,21 @@ fn notification_read_routes_derive_read_only_for_notifications() {
     );
 }
 
+#[test]
+fn notification_bulk_delete_routes_reuse_delete_permission() {
+    for path in [
+        "/api/v1/erp/notifications/batch-delete",
+        "/api/v1/erp/notifications/clear-read",
+    ] {
+        let (resource, id) = extract_resource_info(path);
+        assert_eq!(resource, "notifications");
+        assert_eq!(id, None);
+        let action = extract_action_from_path(path)
+            .unwrap_or_else(|| method_to_action(&Method::DELETE).to_string());
+        assert_eq!(action, "delete");
+    }
+}
+
 // ===== method_to_action 测试 =====
 
 #[test]
