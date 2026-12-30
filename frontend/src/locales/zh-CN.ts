@@ -6886,6 +6886,8 @@ export default {
       datePlaceholder: '选择日期',
       remark: '备注',
       fetchListFailed: '获取应付发票列表失败',
+      createNotPersisted: '应付单创建后回查落库失败，未确认保存成功',
+      createNotVisible: '应付单已创建但刷新后列表未显示该记录，请检查数据范围与筛选',
       supplierRequired: '请选择供应商',
 
       invoiceDateRequired: '请选择发票日期',
