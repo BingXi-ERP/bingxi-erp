@@ -2,7 +2,8 @@
 //!
 //! 业务功能：
 //! - 取报价明细行对应的默认指导销售价（`product_color_price.base_price`，
-//!   默认口径：产品 + 色号 + 币种 + 生效期内 + 启用 + 已审批 + 未绑定特定客户）
+//!   默认口径：产品 + 币种 + 生效期内 + 启用 + 已审批 + 未绑定特定客户；
+//!   行已选色号时再限定该色号，未选色号时按产品默认色价行取价）
 //! - 判定行单价是否低于指导价：低于 ⇒ 报价必须走审批；不低于（高于或等于）⇒ 不用批
 //! - 批量口径：`guide_price_map` 一次查询算出整单各行指导价，供详情/试价出参透出，
 //!   与单行审批门 `evaluate` 共用同一套选行与折扣规则，杜绝两套口径分叉
@@ -11,7 +12,7 @@
 //! 再扣同口径的客户等级折扣（VIP 95 折），得到该行的「应价」——比较基准必须是
 //! 应价而不是基础价，否则 VIP 客户的报价会恒被判为「低于指导价」。
 //!
-//! 取不到指导价（无色号 / 无生效色价）时按「无法证明不低于」处理，需走审批：
+//! 取不到指导价（无生效默认色价）时按「无法证明不低于」处理，需走审批：
 //! 自批腿写入的 approved 是可下发给客户的外部态，不能在没有价格基准时放行。
 
 use std::collections::HashMap;
@@ -109,21 +110,11 @@ impl QuotationGuidePriceService {
         let discount_rate = Self::customer_level_discount_rate(quotation.customer_level.as_deref());
         let mut verdict = GuidePriceVerdict::default();
         for item in items {
-            let Some(color_id) = item.color_id else {
-                verdict.missing_items.push(MissingGuidePriceItem {
-                    item_id: item.id,
-                    sequence: item.sequence,
-                    product_id: item.product_id,
-                    color_id: None,
-                    reason: "明细行未指定色号".to_string(),
-                });
-                continue;
-            };
             match Self::resolve_guide_price(
                 conn,
                 &quotation,
                 item.product_id,
-                color_id,
+                item.color_id,
                 discount_rate,
             )
             .await?
@@ -135,7 +126,7 @@ impl QuotationGuidePriceService {
                             item_id: item.id,
                             sequence: item.sequence,
                             product_id: item.product_id,
-                            color_id: Some(color_id),
+                            color_id: item.color_id,
                             unit_price: item.unit_price,
                             guide_price,
                         });
@@ -146,10 +137,10 @@ impl QuotationGuidePriceService {
                         item_id: item.id,
                         sequence: item.sequence,
                         product_id: item.product_id,
-                        color_id: Some(color_id),
+                        color_id: item.color_id,
                         reason: format!(
-                            "无生效中的默认色价（product_id={}, color_id={}, currency={}）",
-                            item.product_id, color_id, quotation.currency
+                            "无生效中的默认指导价（product_id={}, color_id={:?}, currency={}）",
+                            item.product_id, item.color_id, quotation.currency
                         ),
                     });
                 }
@@ -162,13 +153,14 @@ impl QuotationGuidePriceService {
     ///
     /// 选行顺序：客户等级匹配行优先，其次无等级限制的通用行；
     /// 仅取未绑定特定客户（customer_id 为空）的记录——客户专属价不是「默认指导价」。
+    /// 行已选色号时限定该色号；未选色号时取该产品在报价日期生效的默认色价行。
     /// 候选行过滤口径与写入侧一致：启用（is_active）+ 已审批（approval_status）
     /// + 报价日期落在生效期内（effective_from ≤ 报价日期 且 effective_to 为空或 ≥ 报价日期）。
     async fn resolve_guide_price<C: ConnectionTrait>(
         conn: &C,
         quotation: &sales_quotation::Model,
         product_id: i64,
-        color_id: i64,
+        color_id: Option<i64>,
         discount_rate: Decimal,
     ) -> Result<Option<Decimal>, AppError> {
         let rows = Self::find_candidate_rows(
@@ -187,17 +179,27 @@ impl QuotationGuidePriceService {
     }
 
     /// 按报价日期与币种查询一批 (产品, 色号) 对的候选色价行（单次查询，供单行与批量共用同一过滤口径）。
+    /// 色号为 None 时匹配该产品的全部色价行，由 `select_guide_price` 按等级与优先级选出默认指导价。
     async fn find_candidate_rows<C: ConnectionTrait>(
         conn: &C,
         currency: &str,
         quotation_date: NaiveDate,
-        pairs: &[(i64, i64)],
+        pairs: &[(i64, Option<i64>)],
     ) -> Result<Vec<product_color_price::Model>, AppError> {
-        let product_ids: Vec<i64> = pairs.iter().map(|(p, _)| *p).collect();
-        let color_ids: Vec<i64> = pairs.iter().map(|(_, c)| *c).collect();
+        if pairs.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut pair_condition = Condition::any();
+        for (product_id, color_id) in pairs {
+            let mut cond =
+                Condition::all().add(product_color_price::Column::ProductId.eq(*product_id));
+            if let Some(color_id) = color_id {
+                cond = cond.add(product_color_price::Column::ColorId.eq(*color_id));
+            }
+            pair_condition = pair_condition.add(cond);
+        }
         Ok(product_color_price::Entity::find()
-            .filter(product_color_price::Column::ProductId.is_in(product_ids))
-            .filter(product_color_price::Column::ColorId.is_in(color_ids))
+            .filter(pair_condition)
             .filter(product_color_price::Column::Currency.eq(currency))
             .filter(product_color_price::Column::IsActive.eq(true))
             .filter(product_color_price::Column::ApprovalStatus.eq(price_approval_status::APPROVED))
@@ -208,6 +210,8 @@ impl QuotationGuidePriceService {
                     .add(product_color_price::Column::EffectiveTo.is_null())
                     .add(product_color_price::Column::EffectiveTo.gte(quotation_date)),
             )
+            .order_by_asc(product_color_price::Column::Priority)
+            .order_by_asc(product_color_price::Column::Id)
             .all(conn)
             .await?)
     }
@@ -229,7 +233,14 @@ impl QuotationGuidePriceService {
                         .unwrap_or(false)
                 })
             })
-            .or_else(|| rows.iter().find(|row| row.customer_level.is_none()));
+            .or_else(|| {
+                rows.iter().find(|row| {
+                    row.customer_level
+                        .as_deref()
+                        .map(|cl| cl.trim().is_empty())
+                        .unwrap_or(true)
+                })
+            });
 
         selected.map(|row| {
             let base_price = row.base_price;
@@ -244,39 +255,36 @@ impl QuotationGuidePriceService {
     /// 同过滤口径：启用 + 已审批 + 未绑定特定客户 + 报价日期在生效期内），
     /// 再在内存里按与单行相同的选行与折扣规则逐行计算，杜绝 N+1 逐行查询。
     ///
-    /// 未选色号的行、以及取不到生效默认色价的行，映射值为 None（前端显示「-」），
-    /// 绝不以 0 冒充指导价。
+    /// 未选色号的行按该产品的默认指导价取价；仍取不到生效默认色价的行，
+    /// 映射值为 None（前端显示「-」），绝不以 0 冒充指导价。
     pub async fn guide_price_map<C: ConnectionTrait>(
         conn: &C,
         quotation: &sales_quotation::Model,
         items: &[(i64, i64, Option<i64>)],
     ) -> Result<HashMap<i64, Option<Decimal>>, AppError> {
         let discount_rate = Self::customer_level_discount_rate(quotation.customer_level.as_deref());
-        // 先按行 id 全置 None：无色号行没有指导价基准（与审批门同口径），有色号行随后覆写
+        // 先按行 id 全置 None：真正取不到指导价的行保持 None，随后按 (产品, 色号) 覆写
         let mut result: HashMap<i64, Option<Decimal>> = items
             .iter()
             .map(|(item_id, _, _)| (*item_id, None))
             .collect();
 
-        // 收集本单涉及且带色号的 (产品, 色号) 对；一对都没有则无需查询
-        let mut pairs: Vec<(i64, i64)> = Vec::new();
-        for (_, product_id, color_id) in items {
-            if let Some(color_id) = color_id {
-                pairs.push((*product_id, *color_id));
-            }
-        }
-        if pairs.is_empty() {
-            return Ok(result);
-        }
-
+        // 收集本单涉及的 (产品, 色号) 对；色号为空以 None 入对，按产品默认指导价取价
+        let mut pairs: Vec<(i64, Option<i64>)> = items
+            .iter()
+            .map(|(_, product_id, color_id)| (*product_id, *color_id))
+            .collect();
+        pairs.sort_unstable();
+        pairs.dedup();
         let rows =
             Self::find_candidate_rows(conn, &quotation.currency, quotation.quotation_date, &pairs)
                 .await?;
-        // 候选行按 (产品, 色号) 分组，供同对多行复用
-        let mut rows_by_pair: HashMap<(i64, i64), Vec<product_color_price::Model>> = HashMap::new();
+        // 候选行按 (产品, 色号) 分组，供同对多行复用；缺省色号行取 (产品, None) 组
+        let mut rows_by_pair: HashMap<(i64, Option<i64>), Vec<product_color_price::Model>> =
+            HashMap::new();
         for row in rows {
             rows_by_pair
-                .entry((row.product_id, row.color_id))
+                .entry((row.product_id, Some(row.color_id)))
                 .or_default()
                 .push(row);
         }
@@ -294,7 +302,7 @@ impl QuotationGuidePriceService {
                 continue;
             };
             for (item_id, item_product_id, item_color_id) in items {
-                if *item_product_id == *product_id && *item_color_id == Some(*color_id) {
+                if *item_product_id == *product_id && *item_color_id == *color_id {
                     result.insert(*item_id, Some(guide_price));
                 }
             }
@@ -304,11 +312,11 @@ impl QuotationGuidePriceService {
     }
 
     /// 创建态按单 (产品, 色号) 预查指导价应价（与审批门同一选行与折扣规则）。
-    /// 供报价明细编辑器选中产品/色号时实时展示；取不到返回 None（前端显示「-」，绝不造 0）。
+    /// 色号为空时按产品默认指导价取价；取不到返回 None（前端显示「-」，绝不造 0）。
     pub async fn resolve_for_item<C: ConnectionTrait>(
         conn: &C,
         product_id: i64,
-        color_id: i64,
+        color_id: Option<i64>,
         currency: &str,
         customer_level: Option<&str>,
         quotation_date: NaiveDate,

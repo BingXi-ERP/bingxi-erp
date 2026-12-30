@@ -415,14 +415,14 @@ const guidePriceSeq = new WeakMap<QuotationItemRow, number>();
 async function refreshGuidePrice(row: QuotationItemRow) {
   const seq = (guidePriceSeq.get(row) ?? 0) + 1;
   guidePriceSeq.set(row, seq);
-  if (!row.product_id || !row.color_id || !props.quotationDate) {
+  if (!row.product_id || !props.quotationDate) {
     row.guide_price = null;
     return;
   }
   try {
     const res = await getQuotationGuidePrice({
       product_id: row.product_id,
-      color_id: row.color_id,
+      ...(row.color_id !== undefined ? { color_id: row.color_id } : {}),
       currency: props.currency,
       ...(props.customerLevel ? { customer_level: props.customerLevel } : {}),
       quotation_date: props.quotationDate,
@@ -437,7 +437,7 @@ async function refreshGuidePrice(row: QuotationItemRow) {
   emit('update:modelValue', [...props.modelValue]);
 }
 
-/** 色号变化时重查该行指导价；清空色号则无指导价基准 */
+/** 色号变化时重查该行指导价；清空色号则按产品默认指导价取价 */
 function handleColorChange(row: QuotationItemRow, colorId: number | undefined) {
   row.color_id = colorId;
   void refreshGuidePrice(row);

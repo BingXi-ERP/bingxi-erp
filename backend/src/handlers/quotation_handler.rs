@@ -578,13 +578,14 @@ pub async fn list_expired(
 // ----------------------------------------------------------------------
 
 /// GET /api/v1/erp/quotations/guide-price
-/// 创建态按 (产品, 色号, 币种, 客户等级, 报价日期) 预查默认指导价应价，
-/// 与审批门共用同一选行与折扣规则；取不到返回 null，绝不以 0 冒充。
+/// 创建态按 (产品, 色号可选, 币种, 客户等级, 报价日期) 预查默认指导价应价，
+/// 色号省略时按该产品默认指导价取价；与审批门共用同一选行与折扣规则；
+/// 取不到返回 null，绝不以 0 冒充。
 #[derive(Debug, Deserialize)]
 #[allow(dead_code, reason = "反序列化输入字段")]
 pub struct GuidePriceQuery {
     pub product_id: i64,
-    pub color_id: i64,
+    pub color_id: Option<i64>,
     pub currency: String,
     pub customer_level: Option<String>,
     pub quotation_date: NaiveDate,
