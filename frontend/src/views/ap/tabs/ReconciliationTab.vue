@@ -374,7 +374,8 @@ const getReconciliationStatusLabel = (status: string) => {
 };
 
 const reconciliationDifference = (row: APReconciliation): string => {
-  return String(Number(row.total_invoice) - Number(row.total_payment));
+  // 差异列取后端期末余额 closing_balance（= 期初 + 本期发票 - 本期付款）
+  return row.closing_balance;
 };
 
 const fetchReconciliations = async () => {
