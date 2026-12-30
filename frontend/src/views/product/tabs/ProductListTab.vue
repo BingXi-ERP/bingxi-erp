@@ -504,7 +504,7 @@
         <el-table-column :label="t('common.action')" min-width="180">
           <template #default="{ row }">
             <el-button
-              v-if="canDownloadRow(row)"
+              v-if="canDownloadExportApproval(row)"
               type="primary"
               size="small"
               :loading="downloadingApprovalId === row.id"
@@ -563,7 +563,6 @@ import {
   updateProductColor,
   deleteProductColor,
   batchCreateProductColors,
-  exportProducts,
   type ExportProductsQuery,
   type Product,
   type ProductCategory,
@@ -579,7 +578,7 @@ import {
 import { useUserStore } from '@/store/user';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { triggerBlobDownload } from '@/utils/export';
+import { canDownloadExportApproval, downloadExportRequest } from '@/composables/useExportApproval';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -771,79 +770,15 @@ const loadMyExportRequests = async () => {
   }
 };
 
-// 令牌一次性：max_downloads 为 1，download_count 达上限后不可再用（是否过期由后端
-// verify 权威判定，前端不自行比对时间避免时钟偏差造成的误判放行）
-const canDownloadRow = (row: ExportApprovalRequest): boolean =>
-  row.status === 'approved' &&
-  row.download_token !== null &&
-  row.download_count < row.max_downloads;
-
-// 申请落库的 export_params 即 ExportProductsQuery 形状；逐键显式读取，不透传未知键。
-// 入参可空对应后端 Model.export_params 的 Option 列：null 表示该申请未携带任何
-// 筛选参数，下载即按无筛选执行（与申请时刻的参数集合一致，非兜底默认值）。
-const toExportProductsQuery = (raw: Record<string, unknown> | null): ExportProductsQuery => {
-  const q: ExportProductsQuery = {};
-  if (!raw) return q;
-  if (typeof raw.category_id === 'number') {
-    q.category_id = raw.category_id;
-  }
-  if (typeof raw.status === 'string' && raw.status.trim() !== '') {
-    q.status = raw.status;
-  }
-  if (typeof raw.search === 'string' && raw.search.trim() !== '') {
-    q.search = raw.search;
-  }
-  return q;
-};
-
-// blob 请求失败时后端错误体也是 Blob（request 拦截器无法从中取 message），
-// 这里解析出 message 原文外显，不做静默兜底
-const extractBlobErrorMessage = async (error: unknown): Promise<string | null> => {
-  const data = (error as { response?: { data?: unknown } } | undefined)?.response?.data;
-  if (!(data instanceof Blob)) return null;
-  try {
-    const parsed = JSON.parse(await data.text()) as { message?: unknown };
-    return typeof parsed.message === 'string' && parsed.message.trim() !== ''
-      ? parsed.message
-      : null;
-  } catch (parseError) {
-    logger.warn(t('product.productListTab.exportErrorBodyUnparsable'), parseError);
-    return null;
-  }
-};
-
+// 令牌明文在 /export-approvals 出参恒为 null（masked_json），只经 token-once/rotate
+// 一次性交付；下载入口因此按后端真实状态字段判定并走 useExportApproval 统一取令牌链路。
 const handleDownloadWithToken = async (row: ExportApprovalRequest) => {
-  const token = row.download_token;
-  // 模板已按 canDownloadRow 门控，此处收窄类型并双保险防御直达调用
-  if (!token) return;
   downloadingApprovalId.value = row.id;
   try {
-    const res = await exportProducts({
-      ...toExportProductsQuery(row.export_params),
-      download_token: token,
-    });
-    // request 响应拦截器对 blob 响应返回完整 AxiosResponse（真 Blob 在其 data 上），
-    // 归一化两种形态（同 api/ap.ts printAPPaymentDocx 的既定写法）
-    const payload = res as unknown as Blob | { data: Blob };
-    const blob = payload instanceof Blob ? payload : payload.data;
-    // file_format 后端契约仅 xlsx/docx 二值，扩展名按申请时刻的格式
-    const ext = row.file_format === 'docx' ? 'docx' : 'xlsx';
-    triggerBlobDownload(blob, `products-${Date.now()}.${ext}`);
-    logger.info(t('product.productListTab.exportDownloadedLog', { id: row.id }));
-    msg.exportOk();
-    // 令牌用后即失效：回源列表把该行刷新为已使用态，供再次申请
-    await loadMyExportRequests();
-  } catch (error) {
-    logger.error(t('product.productListTab.exportDownloadFailedLog', { id: row.id }), error);
-    const backendMessage = await extractBlobErrorMessage(error);
-    if (backendMessage) {
-      if (!isGlobalErrorShown(error)) {
-        ElMessage.error(backendMessage);
-      }
-    }
-    // 失败同样回源刷新令牌真实状态（已用尽或已过期），绝不静默重试掩盖 403
-    await loadMyExportRequests();
+    await downloadExportRequest(row);
   } finally {
+    // 下载后回源刷新令牌真实状态（已消费、已用尽或已过期），绝不静默重试掩盖 403
+    await loadMyExportRequests();
     downloadingApprovalId.value = null;
   }
 };

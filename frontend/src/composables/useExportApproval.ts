@@ -41,6 +41,92 @@ import {
  * 静默放行未知资源）；就地下载取不到可用项时按「无已批准申请」「额度未尽但均需重发」
  * 与「额度用尽或已过期」显式提示，绝不静默返回。
  */
+/**
+ * 按申请行取回可用的令牌明文。
+ *
+ * 首选 token-once（首查即得明文，服务端取走后置位并清空明文列）；已取走过
+ * （available=false 只回指纹）时经 rotate 重发换取新明文——重发作废旧令牌且
+ * 不顺延硬有效期、不刷新重试额度，门禁全在后端。重发被拒（额度用尽/已过期/
+ * 已消费）时失败信封文案由拦截器外显，此处只中止流程并留痕。
+ */
+async function acquireExportApprovalToken(row: ExportApprovalRequest): Promise<string | null> {
+  const id = row.id;
+  try {
+    const once = await viewTokenOnce(id);
+    if (once.data.available && once.data.token) {
+      return once.data.token;
+    }
+    const rotated = await rotateToken(id);
+    return rotated.data.token || null;
+  } catch (error) {
+    // 取 token 失败属受理面真实拒绝（四态文案之一），已由拦截器外显
+    logger.info(i18n.global.t('exportApprovals.logAcquireTokenFailed', { id }), error);
+    return null;
+  }
+}
+
+/** 审批列表行是否仍可下载（只依据后端脱敏后的真实状态字段，不读恒为 null 的 download_token） */
+export function canDownloadExportApproval(row: ExportApprovalRequest): boolean {
+  return (
+    row.status === 'approved' &&
+    !row.token_consumed &&
+    row.download_count < row.max_downloads &&
+    row.retry_count < row.max_retries
+  );
+}
+
+/**
+ * 按指定审批申请行下载已批准的导出文件（令牌脱敏后的唯一合法下载入口）。
+ *
+ * 后端 GET /export-approvals 出参 download_token 恒为 null（明文只经 token-once /
+ * rotate 一次性交付），因此不能直接用列表行的 download_token 调导出端点；本函数
+ * 先核验归属与可用状态，再取明文令牌并解析真实导出端点与落库 export_params。
+ */
+export async function downloadExportRequest(row: ExportApprovalRequest): Promise<boolean> {
+  const myUserId = useUserStore().userInfo?.id;
+  if (myUserId === undefined || row.applicant_user_id !== myUserId) {
+    ElMessage.warning(i18n.global.t('exportApprovals.noApprovedExport'));
+    logger.warn(i18n.global.t('exportApprovals.logDownloadNoUser'));
+    return false;
+  }
+  if (!canDownloadExportApproval(row)) {
+    ElMessage.warning(i18n.global.t('exportApprovals.tokenExhausted'));
+    logger.info(i18n.global.t('exportApprovals.logDownloadNone', { resource: row.resource_type }));
+    return false;
+  }
+  const token = await acquireExportApprovalToken(row);
+  if (token === null) return false;
+  let target: ReturnType<typeof resolveExportDownloadTarget>;
+  const rt = normalizeExportApprovalResourceType(row.resource_type);
+  try {
+    target = resolveExportDownloadTarget(rt, row.export_params);
+  } catch (error) {
+    // 端点解析失败（如 finance_report 申请缺 report_type）单独外显，不进入下载分支
+    logger.error(i18n.global.t('exportApprovals.logEndpointFailed'), error);
+    ElMessage.error(
+      error instanceof Error && error.message
+        ? error.message
+        : i18n.global.t('exportApprovals.logEndpointFailed')
+    );
+    return false;
+  }
+  try {
+    await downloadExportWithToken({
+      apiPath: target.apiPath,
+      params: pickExportQueryParams(rt, row.export_params),
+      token,
+      filenamePrefix: target.filenamePrefix,
+    });
+    logger.info(i18n.global.t('exportApprovals.logDownloaded', { id: row.id }));
+    return true;
+  } catch (error) {
+    // 失败原因已由 downloadExportWithToken 按后端信封外显（含重试窗口/用尽/消费四态），
+    // 此处仅留痕
+    logger.error(i18n.global.t('exportApprovals.logDownloadFailed', { id: row.id }), error);
+    return false;
+  }
+}
+
 export function useExportApproval() {
   const exportSubmitting = ref(false);
   const route = useRoute();
@@ -79,30 +165,6 @@ export function useExportApproval() {
   }
 
   const approvedDownloading = ref(false);
-
-  /**
-   * 按申请行取回可用的令牌明文。
-   *
-   * 首选 token-once（首查即得明文，服务端取走后置位并清空明文列）；已取走过
-   * （available=false 只回指纹）时经 rotate 重发换取新明文——重发作废旧令牌且
-   * 不顺延硬有效期、不刷新重试额度，门禁全在后端。重发被拒（额度用尽/已过期/
-   * 已消费）时失败信封文案由拦截器外显，此处只中止流程并留痕。
-   */
-  async function acquireToken(row: ExportApprovalRequest): Promise<string | null> {
-    const id = row.id;
-    try {
-      const once = await viewTokenOnce(id);
-      if (once.data.available && once.data.token) {
-        return once.data.token;
-      }
-      const rotated = await rotateToken(id);
-      return rotated.data.token || null;
-    } catch (error) {
-      // 取 token 失败属受理面真实拒绝（四态文案之一），已由拦截器外显
-      logger.info(i18n.global.t('exportApprovals.logAcquireTokenFailed', { id }), error);
-      return null;
-    }
-  }
 
   /**
    * 就地下载当前用户在指定资源下已批准的导出文件。
@@ -170,42 +232,15 @@ export function useExportApproval() {
         logger.info(i18n.global.t('exportApprovals.logDownloadNone', { resource: rt }));
         return;
       }
-      const token = await acquireToken(chosen);
-      if (token === null) return;
-      let target: ReturnType<typeof resolveExportDownloadTarget>;
-      try {
-        target = resolveExportDownloadTarget(rt, chosen.export_params);
-      } catch (error) {
-        // 端点解析失败（如 finance_report 申请缺 report_type）单独外显，不进入下载分支
-        logger.error(i18n.global.t('exportApprovals.logEndpointFailed'), error);
-        ElMessage.error(
-          error instanceof Error && error.message
-            ? error.message
-            : i18n.global.t('exportApprovals.logEndpointFailed')
-        );
-        return;
-      }
-      try {
-        await downloadExportWithToken({
-          apiPath: target.apiPath,
-          params: pickExportQueryParams(rt, chosen.export_params),
-          token,
-          filenamePrefix: target.filenamePrefix,
-        });
-        logger.info(i18n.global.t('exportApprovals.logDownloaded', { id: chosen.id }));
-        // 回跳上下文已兑现，清理地址栏的 source/instanceId/businessId，
-        // 避免刷新或后退重新触发下载、也不把审批单上下文长期滞留在可见 URL
-        if (jumpback) {
-          const restQuery = { ...route.query };
-          delete restQuery.source;
-          delete restQuery.instanceId;
-          delete restQuery.businessId;
-          void router.replace({ query: restQuery });
-        }
-      } catch (error) {
-        // 失败原因已由 downloadExportWithToken 按后端信封外显（含重试窗口/用尽/消费四态），
-        // 此处仅留痕
-        logger.error(i18n.global.t('exportApprovals.logDownloadFailed', { id: chosen.id }), error);
+      const ok = await downloadExportRequest(chosen);
+      // 回跳上下文已兑现，清理地址栏的 source/instanceId/businessId，
+      // 避免刷新或后退重新触发下载、也不把审批单上下文长期滞留在可见 URL
+      if (ok && jumpback) {
+        const restQuery = { ...route.query };
+        delete restQuery.source;
+        delete restQuery.instanceId;
+        delete restQuery.businessId;
+        void router.replace({ query: restQuery });
       }
     } finally {
       approvedDownloading.value = false;
