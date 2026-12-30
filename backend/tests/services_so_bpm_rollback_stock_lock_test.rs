@@ -33,7 +33,8 @@ const OPERATOR_ID: i32 = 9861;
 const PRODUCT_ID: i32 = 986_101;
 const STOCK_ID: i32 = 986_102;
 const CREDIT_LIMIT: Decimal = Decimal::from_parts(1000, 0, 0, false, 0);
-const ORDER_AMOUNT: Decimal = Decimal::from_parts(300, 0, 0, false, 0);
+/// 重量计价口径：30 米 × 180 g/m² × 1.5 m ÷ 1000 = 8.1 kg × 单价 10 = 81.00
+const ORDER_AMOUNT: Decimal = Decimal::from_parts(8100, 2, 0, false, 0);
 
 async fn seed_operator(db: &DatabaseConnection) {
     let now = Utc::now();
