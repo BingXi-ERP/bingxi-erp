@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import ElementPlus, { ElMessage } from 'element-plus';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ColorPriceCreate from '@/views/color-prices/create.vue';
-import { createColorPrice } from '@/api/color-price';
+import { createColorPrice, getColorPrice } from '@/api/color-price';
 
 vi.unmock('element-plus');
 
@@ -19,6 +19,8 @@ vi.mock('@/composables/useBreakpoint', () => ({
 
 vi.mock('@/api/color-price', () => ({
   createColorPrice: vi.fn(),
+  getColorPrice: vi.fn(),
+  formatPrice: (price: string | number, currency: string = 'CNY') => `${currency} ${price}`,
 }));
 
 const mountForm = () =>
@@ -61,7 +63,16 @@ describe('色价创建页数值输入', () => {
     vi.clearAllMocks();
     vi.spyOn(ElMessage, 'success').mockImplementation(() => ({}) as never);
     vi.spyOn(ElMessage, 'error').mockImplementation(() => ({}) as never);
-    vi.mocked(createColorPrice).mockResolvedValue({ code: 200, message: 'success', data: {} });
+    vi.mocked(createColorPrice).mockResolvedValue({
+      code: 200,
+      message: 'success',
+      data: { id: 77 },
+    });
+    vi.mocked(getColorPrice).mockResolvedValue({
+      code: 200,
+      message: 'success',
+      data: { id: 77, base_price: '15.50', currency: 'CNY' },
+    });
   });
 
   it.each([
@@ -113,7 +124,9 @@ describe('色价创建页数值输入', () => {
         priority: 0,
       })
     );
-    expect(push).toHaveBeenCalledWith('/color-cards/list?workspace_tab=color-prices');
+    // 创建成功不再自动跳转：展示成功提示与「查看详情」入口，由用户决定去向
+    expect(push).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('查看详情');
     wrapper.unmount();
   });
 });

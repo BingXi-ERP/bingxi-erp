@@ -56,7 +56,8 @@ describe('色卡列表手机端适配契约锁', () => {
     for (const fn of ['handleView', 'handleEdit', 'handleArchive']) {
       expect(pk, `手机卡缺少动作 ${fn}`).toContain(fn);
     }
-    expect(pk).toContain('row.status === DRAFT');
+    // 状态门控经 normalizeColorCardStatus 归一（后端 token 大小写不统一），比较值仍为 DRAFT
+    expect(pk).toContain('normalizeColorCardStatus(row.status) === DRAFT');
     expect(pk).toContain("v-permission-detail=\"{ resource: 'color-cards', action: 'update' }\"");
   });
 
