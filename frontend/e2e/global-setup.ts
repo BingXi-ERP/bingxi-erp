@@ -649,7 +649,12 @@ const SEED_ROLES = [
 
 // 应用外壳权限码：与后端 init_service_ops/permission.rs 的 SHELL_PERMISSIONS 一致——
 // 登录后落地页 /dashboard，主框架铃铛拉取自身未读数。缺码的角色登录后停在 /403。
-const SHELL_PERMISSIONS = ['dashboard:read', 'notifications:read', 'notifications:delete', 'batches:read'];
+const SHELL_PERMISSIONS = [
+  'dashboard:read',
+  'notifications:read',
+  'notifications:delete',
+  'batches:read',
+];
 
 // SEED_ROLES 中部分角色承载专项业务 spec（如 purchase/sku-mapping.spec.ts 的保密矩阵、
 // 采购维护端到端），仅给 SHELL 无法访问对应端点。此映射为这些角色叠加"本 spec 真实需要"
@@ -871,6 +876,41 @@ const BLACKLIST_TEST_ROLES = [
     permissions: [...SHELL_PERMISSIONS, 'stock:export', 'pieces:print'],
   },
 ];
+
+/**
+ * 角色编码 9 位规则（前 3 位字母 + 后 6 位数字）是后端 create_role 的硬校验（手工建角直接 400）。
+ * E2E 补建的测试角色沿用语义码作为凭证键与权限映射键（spec 用 loginAsRole('salesperson') 等
+ * 语义名取凭证），但建角请求体里的 code 必须是合规 9 位码：由语义码确定性派生（同语义码恒得同码），
+ * 并把「后端码 → 语义码」登记进反查表，回填 roleCodeToId 时还原成语义键，凭据键保持不变。
+ */
+const BACKEND_CODE_BY_SEMANTIC = new Map<string, string>();
+const SEMANTIC_BY_BACKEND_CODE = new Map<string, string>();
+function backendRoleCodeOf(semantic: string): string {
+  const cached = BACKEND_CODE_BY_SEMANTIC.get(semantic);
+  if (cached) return cached;
+  const letters = semantic
+    .replace(/[^A-Za-z]/g, '')
+    .toUpperCase()
+    .slice(0, 3)
+    .padEnd(3, 'X');
+  let hash = 0;
+  for (const ch of semantic) hash = (hash * 31 + ch.charCodeAt(0)) % 1000000;
+  const code = `${letters}${String(hash).padStart(6, '0')}`;
+  BACKEND_CODE_BY_SEMANTIC.set(semantic, code);
+  SEMANTIC_BY_BACKEND_CODE.set(code, semantic);
+  return code;
+}
+// 预登记全部已知语义角色，供「已有角色」回填与重拉反查使用
+for (const semantic of [
+  ...SEED_ROLES,
+  ...BOUNDARY_ROLES.map(r => r.code),
+  ...BLACKLIST_TEST_ROLES.map(r => r.code),
+]) {
+  backendRoleCodeOf(semantic);
+}
+function registerRoleCode(code: string, id: number, roleCodeToId: Map<string, number>): void {
+  roleCodeToId.set(SEMANTIC_BY_BACKEND_CODE.get(code) ?? code, id);
+}
 
 const ROLE_CREDENTIALS_PATH = 'e2e/.auth/role-credentials.json';
 const DEFAULT_ROLE_PASSWORD = 'E2eRole#2026';
@@ -1130,7 +1170,14 @@ export async function ensureRoleUsers(): Promise<void> {
     );
   }
   const existingRoles = rolesBody.data.roles;
-  const existingCodes = new Set(existingRoles.map(r => r.code).filter(Boolean));
+  const existingCodes = new Set<string>();
+  for (const r of existingRoles) {
+    if (!r.code) continue;
+    existingCodes.add(r.code);
+    // 上一轮建角用的是派生合规码：把语义码也纳入，避免重复建角
+    const semantic = SEMANTIC_BY_BACKEND_CODE.get(r.code);
+    if (semantic) existingCodes.add(semantic);
+  }
   console.log(`[globalSetup] 后端现有角色 ${existingRoles.length} 个`);
 
   // 3. 自动补建缺失种子角色 + 边界角色 + 黑名单验证角色
@@ -1151,7 +1198,7 @@ export async function ensureRoleUsers(): Promise<void> {
   // (string|number)[]，构造报 TS2769。
   const roleCodeToId = new Map<string, number>();
   for (const r of existingRoles) {
-    if (r.code) roleCodeToId.set(r.code, r.id);
+    if (r.code) registerRoleCode(r.code, r.id, roleCodeToId);
   }
 
   // seed 失败账：收集"授码后回读仍缺的目标键"（角色码/权限键/POST 机器码），
@@ -1175,7 +1222,7 @@ export async function ensureRoleUsers(): Promise<void> {
       'post',
       `${API_PREFIX}/roles`,
       headers,
-      { code: role.code, name: role.name }
+      { code: backendRoleCodeOf(role.code), name: role.name }
     );
     if (createRoleResp.ok()) {
       const created = (await createRoleResp.json().catch(e => {
@@ -1253,7 +1300,7 @@ export async function ensureRoleUsers(): Promise<void> {
       );
     }
     for (const r of refetched) {
-      if (r.code) roleCodeToId.set(r.code, r.id);
+      if (r.code) registerRoleCode(r.code, r.id, roleCodeToId);
     }
     console.log(
       `[globalSetup] 角色清单重拉完成，共 ${refetched.length} 角色，roleCodeToId=${roleCodeToId.size}`

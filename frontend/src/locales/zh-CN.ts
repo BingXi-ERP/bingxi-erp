@@ -10337,6 +10337,9 @@ export default {
           code: '角色编码',
           description: '描述',
         },
+        placeholder: {
+          code: '如 SAL000001（前 3 位字母 + 后 6 位数字）',
+        },
         button: {
           cancel: '取消',
           confirm: '确定',
@@ -10356,6 +10359,7 @@ export default {
         fetchFailed: '获取角色列表失败',
         requiredName: '请输入角色名称',
         requiredCode: '请输入角色编码',
+        codeFormat: '角色编码必须为 9 位：前 3 位字母加后 6 位数字',
         updateSuccess: '更新成功',
         createSuccess: '创建成功',
         operationFailed: '操作失败',

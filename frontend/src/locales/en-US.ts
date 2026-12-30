@@ -10418,6 +10418,9 @@ export default {
           code: 'Role Code',
           description: 'Description',
         },
+        placeholder: {
+          code: 'e.g. SAL000001 (3 letters + 6 digits)',
+        },
         button: {
           cancel: 'Cancel',
           confirm: 'Confirm',
@@ -10438,6 +10441,7 @@ export default {
         fetchFailed: 'Failed to load role list',
         requiredName: 'Please enter the role name',
         requiredCode: 'Please enter the role code',
+        codeFormat: 'Role code must be 3 letters followed by 6 digits (9 characters in total)',
         updateSuccess: 'Updated successfully',
         createSuccess: 'Created successfully',
         operationFailed: 'Operation failed',
