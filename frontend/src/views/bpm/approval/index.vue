@@ -79,6 +79,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useNotificationUnread } from '@/composables/useNotificationUnread';
 import { useI18n } from 'vue-i18n';
 import { useBpmAp } from './composables/useBpmAp';
 import { useBpmApProc } from './composables/useBpmApProc';
@@ -96,9 +97,11 @@ const activeTab = ref('pending');
 
 // 主业务 + 流程
 const bpmAp = useBpmAp();
+const { refreshUnread } = useNotificationUnread();
 const bpmApProc = useBpmApProc({
   fetchPendingTasks: bpmAp.fetchPendingTasks,
   fetchCompletedTasks: bpmAp.fetchCompletedTasks,
+  refreshUnread,
 });
 
 // 页面标题与 Tab 标签（响应式求值，随语言切换更新）

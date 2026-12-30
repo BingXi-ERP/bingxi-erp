@@ -106,8 +106,11 @@ export function useBpmApProc(refresh: RefreshCallbacks) {
       msg.success(approveAction.value === 'approve' ? 'approvePassed' : 'approveRejected');
       approveDialogVisible.value = false;
       // 审批后任务从待办迁入已办，两个列表都要刷新，否则已办 Tab 停留在旧数据
-      refresh.fetchPendingTasks();
-      refresh.fetchCompletedTasks();
+      await Promise.all([
+        refresh.fetchPendingTasks(),
+        refresh.fetchCompletedTasks(),
+        refresh.refreshUnread?.() ?? Promise.resolve(),
+      ]);
     } catch (e) {
       logger.error(String(e));
     } finally {
@@ -148,7 +151,11 @@ export function useBpmApProc(refresh: RefreshCallbacks) {
       });
       msg.success('transferSuccess');
       transferDialogVisible.value = false;
-      refresh.fetchPendingTasks();
+      // 转交后原处理人待办数与列表必须同步刷新（仅刷列表会让统计卡片与角标停在旧值）
+      await Promise.all([
+        refresh.fetchPendingTasks(),
+        refresh.refreshUnread?.() ?? Promise.resolve(),
+      ]);
     } catch (e) {
       logger.error(String(e));
     } finally {
