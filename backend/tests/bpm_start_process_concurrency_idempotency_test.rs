@@ -88,7 +88,11 @@ fn start_req(code: &str, business_id: i64, initiator_id: i32) -> StartProcessReq
         initiator_name: String::new(),
         initiator_department_id: None,
         priority: None,
-        form_data: None,
+        form_data: Some(serde_json::json!({
+            "quotation_no": "QT-SNAPSHOT",
+            "total_amount": "125.50",
+            "currency": "CNY"
+        })),
         variables: None,
     }
 }
@@ -265,6 +269,9 @@ async fn concurrent_start_process_reuses_single_instance_and_task() {
         .expect("回读并发发起的流程实例失败");
     assert_eq!(instances.len(), 1, "并发发起不得落下第二个在途实例");
     assert_eq!(instances[0].id, first.instance_id);
+    let request = start_req(&code, business_id, initiator);
+    assert_eq!(instances[0].title, request.title);
+    assert_eq!(instances[0].form_data, request.form_data);
     assert_eq!(
         instances[0].status.as_deref(),
         Some(instance_status::PROCESSING)

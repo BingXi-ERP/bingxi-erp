@@ -164,6 +164,28 @@ export interface TransferTaskAction {
  * （backend models/dto/bpm_dto.rs::TaskWithApplicant））
  * 任务状态词表为小写：pending / completed / rejected / cancelled
  */
+export interface ApprovalDocumentItem {
+  id: number;
+  product_name: string | null;
+  specification: string | null;
+  quantity: string;
+  unit: string | null;
+  unit_price: string | null;
+  amount: string | null;
+}
+
+export interface ApprovalHistoryEntry {
+  id: number;
+  node_name: string;
+  status: string | null;
+  action: string | null;
+  handler_name: string | null;
+  approval_opinion: string | null;
+  handled_at: string | null;
+  created_at: string | null;
+  remarks: string | null;
+}
+
 export interface ApprovalTask {
   id: number;
   task_no: string;
@@ -175,6 +197,14 @@ export interface ApprovalTask {
   task_type?: string | null;
   status?: string | null;
   priority?: string | null;
+  business_type: string | null;
+  business_id: number | null;
+  business_no: string | null;
+  document_amount: string | null;
+  document_currency: string | null;
+  document_items: ApprovalDocumentItem[] | null;
+  current_approvers: string[] | null;
+  approval_history: ApprovalHistoryEntry[] | null;
   actual_handler_id?: number | null;
   actual_handler_name?: string | null;
   /** 申请人姓名：联查流程实例 applicant_id → 用户 real_name，由后端 task 列表回填 */

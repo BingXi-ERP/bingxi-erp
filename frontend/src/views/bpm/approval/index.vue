@@ -72,6 +72,7 @@
     <BpmApprovalChainDialog
       v-model:visible="bpmApProc.chainDialogVisible"
       :chain="bpmApProc.approvalChain"
+      :current-task="bpmApProc.currentTask"
     />
   </div>
 </template>
