@@ -35,8 +35,8 @@
               <dd>#{{ row.product_id }}</dd>
             </div>
             <div class="field">
-              <dt>{{ t('inventory.stockTab.colBatchNo') }}</dt>
-              <dd>{{ row.batch_no }}</dd>
+              <dt>{{ t('inventory.stockTab.colDyeLot') }}</dt>
+              <dd>{{ row.dye_lot_no || '-' }}</dd>
             </div>
             <div class="field">
               <dt>{{ t('inventory.stockTab.colQuantity') }}</dt>
@@ -89,7 +89,9 @@
       >
         <template #default="{ row }">#{{ row.product_id }}</template>
       </el-table-column>
-      <el-table-column prop="batch_no" :label="t('inventory.stockTab.colBatchNo')" width="130" />
+      <el-table-column prop="dye_lot_no" :label="t('inventory.stockTab.colDyeLot')" width="130">
+        <template #default="{ row }">{{ row.dye_lot_no || '-' }}</template>
+      </el-table-column>
       <el-table-column
         prop="quantity_meters"
         :label="t('inventory.stockTab.colQuantity')"

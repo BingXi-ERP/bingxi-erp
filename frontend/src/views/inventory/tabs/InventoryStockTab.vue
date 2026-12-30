@@ -85,10 +85,7 @@
                 <dt>{{ t('inventory.stockTab.colWarehouse') }}</dt>
                 <dd>{{ row.warehouse_name ?? '-' }}</dd>
               </div>
-              <div>
-                <dt>{{ t('inventory.stockTab.colBatchNo') }}</dt>
-                <dd>{{ row.batch_no }}</dd>
-              </div>
+              <div></div>
               <div>
                 <dt>{{ t('inventory.stockTab.colColorCode') }}</dt>
                 <dd>{{ row.color_no || '-' }}</dd>
@@ -287,7 +284,6 @@ const { columns: stockColumns } = useTableColumns<InventoryStock>([
   },
   { key: 'product_name', title: t('inventory.stockTab.colProductName'), width: 200 },
   { key: 'warehouse_name', title: t('inventory.stockTab.colWarehouse'), width: 120 },
-  { key: 'batch_no', title: t('inventory.stockTab.colBatchNo'), width: 120 },
   { key: 'color_no', title: t('inventory.stockTab.colColorCode'), width: 100 },
   { key: 'dye_lot_no', title: t('inventory.stockTab.colDyeLot'), width: 110 },
   {

@@ -489,6 +489,8 @@ export interface TransactionResponse {
   warehouse_id: number;
   batch_no: string;
   color_no: string;
+  /** 染缸批号（inventory_transactions.dye_lot_no，跨缸回退留痕的查询键） */
+  dye_lot_no?: string | null;
   quantity_meters: string;
   quantity_kg: string;
   quantity_before_meters: string;
