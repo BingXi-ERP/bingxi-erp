@@ -47,6 +47,7 @@
       @submit="vchrProc.submitVoucher"
       @review="vchrProc.reviewVoucher"
       @post="vchrProc.postVoucher"
+      @unpost="vchrProc.unpostVoucher"
     />
 
     <VoucherForm

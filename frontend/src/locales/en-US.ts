@@ -2077,6 +2077,8 @@ export default {
     postedVoucherCannotDelete: 'Posted voucher cannot be deleted',
     bookSuccess: 'Bookkeeping successful',
     unbookSuccess: 'Unbookkeeping successful',
+    unpostNotPersisted:
+      'The voucher state did not match after unposting. Success is not confirmed; refresh and check the voucher.',
     newVersionFound: 'New version found: {version}',
     alreadyLatestVersion: 'Already the latest version',
     updateApplied: 'Update applied, awaiting restart to take effect',

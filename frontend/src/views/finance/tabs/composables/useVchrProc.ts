@@ -15,6 +15,8 @@ import {
   postVoucher as postVoucherApi,
   type Voucher,
 } from '@/api/finance';
+import { unpostVoucher as unpostVoucherApi } from '@/api/voucher';
+import { logger } from '@/utils/logger';
 import { formatMoney, getVchrStatusLabel } from './vchrFmts';
 import { escapeHtml } from '@/utils/print';
 import { exportFromBackend } from '@/utils/export';
@@ -90,6 +92,27 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
     }
   };
 
+  const unpostVoucher = async (row: Voucher) => {
+    try {
+      await ElMessageBox.confirm(
+        i18n.global.t('voucher.voucherListTable.unpostConfirm'),
+        i18n.global.t('common.message.confirmTitle'),
+        { type: 'warning' }
+      );
+      const result = await unpostVoucherApi(row.id);
+      row.status = result.data.status;
+      await fetchVouchers();
+      logger.info('Voucher unposted and verified', { id: row.id });
+      msg.success('unbookSuccess');
+    } catch (error) {
+      if (isDialogDismissal(error)) return;
+      logger.error('Voucher unpost failed', { id: row.id, error });
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(error instanceof Error ? error.message : msg.translate('operationFailed'));
+      }
+    }
+  };
+
   /** 导出 Excel（规则 3：禁止 CSV 作为最终交付格式） */
   const handleExportVouchers = () => {
     exportFromBackend('/vouchers/export', {}, i18n.global.t('voucher.voucherProc.exportName'));
@@ -134,6 +157,7 @@ export function useVchrProc(vouchers: { value: Voucher[] }, fetchVouchers: () =>
     submitVoucher,
     reviewVoucher,
     postVoucher,
+    unpostVoucher,
     handleExportVouchers,
     handlePrintVouchers,
   };

@@ -299,10 +299,46 @@ test.describe('12 凭证/科目/期间全流程契约链', () => {
     expectKeyValue(d, 'status', 'posted', 'post 回查（finance.rs:73）');
     expect(d.posted_by !== null, '过账应记 posted_by').toBe(true);
 
-    // unpost：posted→reviewed（workflow.rs）
+    // Both entry pages and responsive layouts must invoke the persisted workflow.
+    for (const path of ['/finance', '/voucher']) {
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${path}?lang=zh-CN`);
+        if (path === '/finance') {
+          await page.getByRole('tab', { name: '凭证管理', exact: true }).click();
+        }
+        const root = page.locator(path === '/finance' ? '.voucher-tab' : '.voucher-list-tab');
+        await root.getByPlaceholder('凭证号', { exact: true }).fill(String(v.voucher_no));
+        await root.getByRole('button', { name: '查询', exact: true }).click();
+        const row = root
+          .locator(width < 768 ? '.voucher-card' : '.el-table__row')
+          .filter({ hasText: String(v.voucher_no) });
+        await expect(row).toHaveCount(1);
+        await row.getByRole('button', { name: '反记账', exact: true }).click();
+        const response = page.waitForResponse(
+          r => r.url().endsWith(`/vouchers/${id}/unpost`) && r.request().method() === 'POST'
+        );
+        await page
+          .locator('.el-message-box')
+          .getByRole('button', { name: '确定', exact: true })
+          .click();
+        expect((await response).ok()).toBe(true);
+        await expect(
+          page.locator('.el-message--success').filter({ hasText: '反记账成功' })
+        ).toBeVisible();
+        d = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/vouchers/${id}`);
+        expectKeyValue(d, 'status', 'reviewed', 'UI unpost persisted');
+        expectKeyValue(d, 'posted_by', null, 'posting actor cleared');
+        expectKeyValue(d, 'posted_at', null, 'posting timestamp cleared');
+        await expect(row).toContainText('已审核');
+        await expect(row.getByRole('button', { name: '反记账', exact: true })).toHaveCount(0);
+        await page.reload();
+        d = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/vouchers/${id}`);
+        expectKeyValue(d, 'status', 'reviewed', 'reload preserves unposted state');
+        await apiCall(page, 'POST', `/vouchers/${id}/post`);
+      }
+    }
     await apiCall(page, 'POST', `/vouchers/${id}/unpost`);
-    d = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/vouchers/${id}`);
-    expectKeyValue(d, 'status', 'reviewed', 'unpost 回查');
 
     // 重复 unpost 被拒（非 posted，workflow.rs business_displayable）且无痕
     const f3 = await apiCallExpectFail(page, 'POST', `/vouchers/${id}/unpost`);

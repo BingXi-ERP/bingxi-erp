@@ -1,4 +1,5 @@
 import { request } from './request';
+import { i18n } from '@/i18n';
 import {
   getVoucherList as getVoucherListApi,
   getVoucher as getVoucherApi,
@@ -134,8 +135,14 @@ export function approveVoucher(id: number): Promise<ApiResponse<void>> {
   return request.post(`/vouchers/${id}/review`);
 }
 
-export function unpostVoucher(id: number): Promise<ApiResponse<void>> {
-  return request.post(`/vouchers/${id}/unpost`);
+export async function unpostVoucher(id: number): Promise<ApiResponse<VoucherEntity>> {
+  await request.post(`/vouchers/${id}/unpost`);
+  // Only a fresh read can confirm that the committed workflow state is visible.
+  const result = await getVoucher(id);
+  if (result.data.id !== id || result.data.status !== 'reviewed') {
+    throw new Error(i18n.global.t('message.unpostNotPersisted'));
+  }
+  return result;
 }
 
 export function getVoucherTypes(): Promise<ApiResponse<VoucherTypeDefinition[]>> {
