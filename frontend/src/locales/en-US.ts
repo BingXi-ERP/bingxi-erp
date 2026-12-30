@@ -12187,6 +12187,8 @@ export default {
       buttonDelete: 'Delete',
       buttonApprove: 'Approve',
       buttonExecute: 'Execute',
+      buttonTerminate: 'Terminate',
+      buttonVoid: 'Void',
       mobileCardAria: 'Sales contract mobile card list',
       columnContractNo: 'Contract No',
       columnContractName: 'Contract Name',
@@ -12206,6 +12208,10 @@ export default {
       labelPerformancePeriod: 'Performance Period',
       labelProductSpec: 'Product Specification',
       noItems: 'No contract items',
+      cancelTitle: 'Terminate / Void Sales Contract',
+      cancelConfirm:
+        'Terminate / void this contract? It cannot be restored or executed afterwards. Linked orders, execution records and historical amounts are retained; orders and payments are not automatically cancelled or reversed.',
+      cancelSuccess: 'Sales contract terminated / voided',
       previewLoaded: 'Sales contract preview loaded',
       previewFailed: 'Failed to load the sales contract preview',
       labelContractNo: 'Contract No',
@@ -12234,6 +12240,7 @@ export default {
     createTitle: 'New Sales Contract',
     editTitle: 'Edit Sales Contract',
     log: {
+      cancelFailed: 'Failed to terminate / void the sales contract',
       approvePassFailed: 'Sales contract approval failed:',
       approveRejectFailed: 'Sales contract rejection failed:',
       customersFailed: 'Failed to load customer list:',

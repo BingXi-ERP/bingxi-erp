@@ -6,7 +6,39 @@ import {
   salesContractStatusTagType,
 } from '@/utils/sales-contract-status';
 
+import contractTableSource from '@/views/sales-contract/components/SalesContractTable.vue?raw';
+import contractPageSource from '@/views/sales-contract/index.vue?raw';
+import contractProcessSource from '@/views/sales-contract/composables/useScProc.ts?raw';
+
 const TAG_TYPES = ['success', 'info', 'danger'];
+
+// Source contracts complement runtime CI without replacing the persisted backend transition.
+describe('sales contract cancellation wiring', () => {
+  it('offers termination and voiding only for the backend cancellable states and permission', () => {
+    expect(contractTableSource).toContain("row.status === 'draft' || row.status === 'active'");
+    expect(contractTableSource).toContain('can(PERMISSIONS.SALES_CONTRACT_CANCEL)');
+    expect(contractTableSource).toContain("'salesContract.table.buttonTerminate'");
+    expect(contractTableSource).toContain("'salesContract.table.buttonVoid'");
+    expect(contractTableSource).toContain("emit('cancel', row)");
+    expect(contractPageSource).toContain('@cancel="scProc.handleCancel"');
+  });
+
+  it('requires a reason, awaits persistence before refresh and handles failures', () => {
+    const handler = contractProcessSource.slice(
+      contractProcessSource.indexOf('const handleCancel ='),
+      contractProcessSource.indexOf('const handleExecute =')
+    );
+    expect(handler).toContain('await promptCancelReason()');
+    expect(handler).toContain('if (reason === null) return');
+    expect(handler).toContain('await cancelSalesContract(row.id, reason)');
+    expect(handler.indexOf('await refresh.getList()')).toBeGreaterThan(
+      handler.indexOf('await cancelSalesContract(row.id, reason)')
+    );
+    expect(handler).toContain('if (isDialogDismissal(error)) return');
+    expect(handler).toContain('logger.error(');
+    expect(handler).toContain('isGlobalErrorShown(error)');
+  });
+});
 
 describe('sales-contract-status 销售合同状态纯函数', () => {
   it('词表非空且无重复', () => {

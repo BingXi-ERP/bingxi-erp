@@ -149,6 +149,7 @@ const emit = defineEmits<{
   'submit-approval': [row: SalesContract];
   approve: [row: SalesContract];
   execute: [row: SalesContract];
+  cancel: [row: SalesContract];
   delete: [row: SalesContract];
   'update:page': [v: number];
   'update:page-size': [v: number];
@@ -188,6 +189,20 @@ const buildActionButtons = (row: SalesContract): ReturnType<typeof h>[] => {
   // 执行中状态：执行
   if (row.status === 'active') {
     buttons.push(mkBtn('warning', 'salesContract.table.buttonExecute', () => emit('execute', row)));
+  }
+  if (
+    (row.status === 'draft' || row.status === 'active') &&
+    can(PERMISSIONS.SALES_CONTRACT_CANCEL)
+  ) {
+    buttons.push(
+      mkBtn(
+        'danger',
+        row.status === 'active'
+          ? 'salesContract.table.buttonTerminate'
+          : 'salesContract.table.buttonVoid',
+        () => emit('cancel', row)
+      )
+    );
   }
   return buttons;
 };

@@ -47,6 +47,7 @@
       @submit-approval="scProc.handleSubmitForApproval"
       @approve="scProc.handleApprove"
       @execute="scProc.handleExecute"
+      @cancel="scProc.handleCancel"
       @delete="scProc.handleDelete"
     />
 
