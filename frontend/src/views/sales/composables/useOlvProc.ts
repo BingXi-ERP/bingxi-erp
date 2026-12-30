@@ -289,9 +289,27 @@ export function useOlvProc(refresh: RefreshCallbacks) {
     try {
       const res = await getSalesDeliveryList(row.id);
       const list = res.data.items;
-      const lines = [
+      const lines: string[] = [
         i18n.global.t('sales.table.deliveryRecordCount', { count: list.length }),
-        ...list.slice(0, 5).map(d => `${d.delivery_no || d.id}（${d.status}）`),
+        ...list.slice(0, 5).map(d => {
+          const head = `${d.delivery_no || d.id}（${d.status}）`;
+          const detail = d.items
+            .slice(0, 10)
+            .map(item =>
+              [
+                item.product_code,
+                item.product_name,
+                item.color_no,
+                item.dye_lot_no,
+                item.piece_no,
+                item.quantity,
+                item.amount,
+              ]
+                .filter(part => part !== undefined && part !== null && part !== '')
+                .join(' / ')
+            );
+          return detail.length ? [head, ...detail.map(line => `  - ${line}`)].join('\n') : head;
+        }),
       ];
       ElMessageBox.alert(
         lines.join('\n'),

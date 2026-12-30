@@ -4,7 +4,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
-use sea_orm::EntityTrait;
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use serde::Deserialize;
 use validator::Validate;
 
@@ -840,10 +840,57 @@ pub async fn get_order_deliveries(
         .await?;
 
     let deliveries = sales_service.get_order_deliveries(id).await?;
+    let items_by_delivery = sales_service.get_order_delivery_items(id).await?;
 
+    // 发货明细附产品编码/名称：按 product_id 一次性批量取，无逐行回查
+    let product_ids: Vec<i32> = items_by_delivery
+        .values()
+        .flat_map(|items| items.iter().map(|item| item.product_id))
+        .collect();
+    let products: std::collections::HashMap<i32, (String, String)> = if product_ids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        use crate::models::product;
+        product::Entity::find()
+            .filter(product::Column::Id.is_in(product_ids))
+            .all(&*state.db)
+            .await?
+            .into_iter()
+            .map(|row| (row.id, (row.code, row.name)))
+            .collect()
+    };
+
+    let mut delivery_rows: Vec<serde_json::Value> = Vec::with_capacity(deliveries.len());
+    for delivery in deliveries {
+        let mut row = serde_json::to_value(&delivery)?;
+        let items: Vec<serde_json::Value> = items_by_delivery
+            .get(&delivery.id)
+            .map(|list| list.as_slice())
+            .unwrap_or(&[])
+            .iter()
+            .map(|item| {
+                let mut item_json = serde_json::to_value(item)?;
+                let (code, name) = products
+                    .get(&item.product_id)
+                    .cloned()
+                    .unwrap_or_else(|| (String::new(), String::new()));
+                if let Some(obj) = item_json.as_object_mut() {
+                    obj.insert("product_code".to_string(), serde_json::json!(code));
+                    obj.insert("product_name".to_string(), serde_json::json!(name));
+                }
+                Ok::<serde_json::Value, AppError>(item_json)
+            })
+            .collect::<Result<Vec<_>, AppError>>()?;
+        if let Some(obj) = row.as_object_mut() {
+            obj.insert("items".to_string(), serde_json::json!(items));
+        }
+        delivery_rows.push(row);
+    }
+
+    let total = delivery_rows.len();
     let result = serde_json::json!({
-        "items": deliveries,
-        "total": deliveries.len(),
+        "items": delivery_rows,
+        "total": total,
     });
 
     Ok(Json(ApiResponse::success(result)))

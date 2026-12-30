@@ -170,8 +170,17 @@ export interface SalesDeliveryItem {
   product_id: number;
   product_name?: string;
   product_code?: string;
-  quantity: number;
+  /** 后端 sales_delivery_item 真实列（出库四维）：批次/色号/缸号/匹号 */
+  batch_no?: string;
+  color_no?: string;
+  dye_lot_no?: string;
+  piece_no?: string | null;
+  /** 数量/单价/金额为 rust_decimal 出参十进制字符串 */
+  quantity: number | string;
+  unit_price?: string;
+  amount?: string;
   unit?: string;
+  remarks?: string | null;
   remark?: string;
 }
 
