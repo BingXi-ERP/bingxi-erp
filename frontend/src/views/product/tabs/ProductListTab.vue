@@ -632,7 +632,7 @@ const stats = reactive({
 });
 
 // ：watch data 自动更新统计指标（原 fetchData 内联逻辑迁移至此）
-watch(products, () => {
+watch([products, total], () => {
   stats.totalProducts = total.value;
   stats.activeProducts = products.value.filter(p => p.is_active).length;
   // 出参 price 是 DECIMAL 字符串（NULL→null），聚合前先 Number 归一再求和；
@@ -856,8 +856,8 @@ const handleDelete = async (row: Product) => {
       { type: 'warning' }
     );
     await deleteProduct(row.id);
+    await fetchData();
     ElMessage.success(t('product.productListTab.messageDeleteSuccess'));
-    fetchData();
   } catch (error) {
     if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
       if (!isGlobalErrorShown(error)) {
@@ -1090,15 +1090,14 @@ const handleBatchDelete = async () => {
   }
   try {
     await ElMessageBox.confirm(
-      t('product.productListTab.messageBatchDeleteConfirm', { count: selectedIds.value.length }) ||
-        `确认删除选中的 ${selectedIds.value.length} 个产品？`,
+      t('product.productListTab.messageBatchDeleteConfirm', { count: selectedIds.value.length }),
       t('product.productListTab.messageDeleteTitle'),
       { type: 'warning' }
     );
     await batchDeleteProducts(selectedIds.value);
-    ElMessage.success(t('product.productListTab.messageDeleteSuccess'));
     selectedIds.value = [];
-    fetchData();
+    await fetchData();
+    ElMessage.success(t('product.productListTab.messageDeleteSuccess'));
   } catch (error) {
     if (!isDialogDismissal(error) && !isGlobalErrorShown(error)) {
       if (!isGlobalErrorShown(error)) {
