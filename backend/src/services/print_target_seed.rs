@@ -32,18 +32,14 @@ use crate::utils::error::AppError;
 /// 系统默认打印机目标的固定符号编码（模板 `default_target_name` 经它引用，任务经它解析）。
 pub const SYSTEM_DEFAULT_PRINTER_TARGET_CODE: &str = "system_default_printer";
 
-/// 种子创建时间快照（系统目标非某个真实用户所建，以启动时刻落库，展示用）。
-const BUILTIN_SEED_CREATED_BY: i32 = 0;
-const BUILTIN_SEED_CREATED_BY_NAME: &str = "系统内置";
-
 /// 幂等落库系统默认打印机目标：`ON CONFLICT (target_code) DO NOTHING`，只补不覆盖。
 ///
 /// 单条插入失败（数据库错误）立即上抛 [`AppError`]，由启动阶段判定为致命初始化失败（打印子系统
 /// 无启用目标即不可派发）；不吞异常、不静默跳过。返回成功写入（实际新插入）的条数供日志留痕。
 pub async fn seed_builtin_print_targets(db: &DatabaseConnection) -> Result<(), AppError> {
     let sql = "INSERT INTO print_targets \
-               (target_code, display_name, kind, command_template, is_pool, pool_members, default_copies, enabled, created_by, created_by_name) \
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \
+               (target_code, display_name, kind, command_template, is_pool, pool_members, default_copies, enabled) \
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
                ON CONFLICT (target_code) DO NOTHING";
 
     let values = vec![
@@ -55,8 +51,6 @@ pub async fn seed_builtin_print_targets(db: &DatabaseConnection) -> Result<(), A
         sea_orm::Value::Json(Some(Box::new(serde_json::json!([])))),
         sea_orm::Value::from(1i16),
         sea_orm::Value::from(true),
-        sea_orm::Value::from(BUILTIN_SEED_CREATED_BY),
-        sea_orm::Value::from(BUILTIN_SEED_CREATED_BY_NAME.to_string()),
     ];
     let stmt = Statement::from_sql_and_values(DbBackend::Postgres, sql, values);
     let result = db.execute_raw(stmt).await.map_err(|e| {
