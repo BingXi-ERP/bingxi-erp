@@ -69,6 +69,7 @@
         />
       </section>
       <el-table
+        v-if="!isPhone"
         v-else
         v-loading="verificationLoading"
         :data="verifications"

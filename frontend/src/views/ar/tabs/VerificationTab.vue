@@ -75,7 +75,7 @@
       />
     </section>
 
-    <el-table v-else v-loading="loading" :data="verifications" border stripe>
+    <el-table v-if="!isPhone" v-else v-loading="loading" :data="verifications" border stripe>
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column
         prop="invoice_no"

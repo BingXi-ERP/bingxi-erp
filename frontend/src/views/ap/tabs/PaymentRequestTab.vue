@@ -102,7 +102,7 @@
         :description="t('components.v2Table.empty')"
       />
     </section>
-    <el-table v-else v-loading="loading" :data="requests" border stripe>
+    <el-table v-if="!isPhone" v-else v-loading="loading" :data="requests" border stripe>
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column
         prop="request_no"

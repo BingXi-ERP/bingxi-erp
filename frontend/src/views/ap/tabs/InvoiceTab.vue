@@ -110,6 +110,7 @@
         />
       </section>
       <el-table
+        v-if="!isPhone"
         v-else
         v-loading="invoiceLoading"
         :data="invoices"

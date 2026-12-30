@@ -238,6 +238,7 @@
       <el-empty v-if="!loading && rows.length === 0" :description="t('components.v2Table.empty')" />
     </section>
     <el-table
+      v-if="!isPhone"
       v-else
       v-loading="loading"
       :data="rows"

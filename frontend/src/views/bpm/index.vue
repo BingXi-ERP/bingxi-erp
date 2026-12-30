@@ -139,6 +139,7 @@
             </ul>
           </section>
           <el-table
+            v-if="!isPhone"
             v-else
             :data="pendingTasks"
             stripe
@@ -260,6 +261,7 @@
             </ul>
           </section>
           <el-table
+            v-if="!isPhone"
             v-else
             :data="processedTasks"
             stripe
@@ -371,6 +373,7 @@
             </ul>
           </section>
           <el-table
+            v-if="!isPhone"
             v-else
             :data="processInstances"
             stripe

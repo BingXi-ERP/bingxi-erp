@@ -80,7 +80,7 @@
             :description="t('components.v2Table.empty')"
           />
         </section>
-        <el-table v-else v-loading="subLoading" :data="subscriptions" border>
+        <el-table v-if="!isPhone" v-else v-loading="subLoading" :data="subscriptions" border>
           <el-table-column prop="id" label="ID" width="70" />
           <el-table-column
             prop="name"
@@ -191,7 +191,7 @@
                 </li>
               </ul>
             </section>
-            <el-table v-else :data="fields" border size="small">
+            <el-table v-if="!isPhone" v-else :data="fields" border size="small">
               <el-table-column
                 prop="key"
                 :label="t('advancedModule.subscription.fieldKey')"
@@ -245,7 +245,14 @@
                 :description="t('components.v2Table.empty')"
               />
             </section>
-            <el-table v-else :data="previewRows" border size="small" max-height="360">
+            <el-table
+              v-if="!isPhone"
+              v-else
+              :data="previewRows"
+              border
+              size="small"
+              max-height="360"
+            >
               <!-- data 每行是按列序的字符串数组，非以列名为键的对象，故按位置索引渲染 -->
               <el-table-column
                 v-for="(col, idx) in previewColumns"

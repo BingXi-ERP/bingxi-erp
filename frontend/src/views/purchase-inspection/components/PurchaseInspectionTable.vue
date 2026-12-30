@@ -87,6 +87,7 @@
     </section>
 
     <el-table
+      v-if="!isPhone"
       v-else
       v-loading="loading"
       :data="data"

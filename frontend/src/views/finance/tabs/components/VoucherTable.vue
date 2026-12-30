@@ -79,6 +79,7 @@
       />
     </section>
     <el-table
+      v-if="!isPhone"
       v-else
       v-loading="voucherLoading"
       :data="vouchers"

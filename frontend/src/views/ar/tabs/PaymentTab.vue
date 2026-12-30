@@ -82,7 +82,7 @@
       />
     </section>
 
-    <el-table v-else v-loading="loading" :data="payments" border stripe>
+    <el-table v-if="!isPhone" v-else v-loading="loading" :data="payments" border stripe>
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="payment_no" :label="t('arModule.payment.paymentNo')" min-width="150" />
       <el-table-column prop="customer_id" :label="t('arModule.payment.customer')" width="90" />

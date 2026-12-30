@@ -121,6 +121,7 @@
   </section>
 
   <el-table
+    v-if="!isPhone"
     v-else
     :data="data"
     :loading="loading"
