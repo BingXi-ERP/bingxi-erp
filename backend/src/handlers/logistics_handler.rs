@@ -359,6 +359,7 @@ pub struct UpdateWaybillReq {
     pub driver_name: Option<String>,
     pub driver_phone: Option<String>,
     pub freight_fee: Option<f64>,
+    pub total_weight: Option<f64>,
     /// 预计到达日期（日期粒度，提交 YYYY-MM-DD）
     pub expected_arrival: Option<chrono::NaiveDate>,
     pub notes: Option<String>,
@@ -388,6 +389,7 @@ pub async fn update_waybill(
         || req.driver_name.is_some()
         || req.driver_phone.is_some()
         || req.freight_fee.is_some()
+        || req.total_weight.is_some()
         || req.expected_arrival.is_some()
         || req.notes.is_some();
     if req.status.is_none() && !has_field_edits {
@@ -455,6 +457,9 @@ pub async fn update_waybill(
     }
     if let Some(freight_fee) = req.freight_fee {
         active_waybill.freight_fee = Set(Some(to_decimal(freight_fee, "运费")?));
+    }
+    if let Some(total_weight) = req.total_weight {
+        active_waybill.total_weight = Set(Some(to_decimal(total_weight, "总重量(kg)")?));
     }
     if let Some(expected_arrival) = req.expected_arrival {
         active_waybill.expected_arrival = Set(Some(
