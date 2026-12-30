@@ -237,7 +237,7 @@ export function executeSalesContract(
 }
 
 // 后端 sales_contract_handler::CancelSalesContractRequest 必填 reason（取消原因）
-export function cancelSalesContract(id: number, reason: string): Promise<ApiResponse<void>> {
+export function cancelSalesContract(id: number, reason: string): Promise<ApiResponse<string>> {
   return request.put(`/sales/sales-contracts/${id}/cancel`, { reason });
 }
 

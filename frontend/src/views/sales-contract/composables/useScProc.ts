@@ -9,6 +9,7 @@ import { msg } from '@/utils/message';
 import { i18n } from '@/i18n';
 import { logger } from '@/utils/logger';
 import {
+  promptCancelReason,
   promptApprovalReason,
   promptRejectReason,
   promptContractExecute,
@@ -20,6 +21,7 @@ import {
   approveSalesContract,
   rejectSalesContract,
   executeSalesContract,
+  cancelSalesContract,
   type SalesContract,
   type SalesContractItem,
 } from '@/api/sales-contract';
@@ -148,6 +150,27 @@ export function useScProc(refresh: RefreshCallbacks) {
       if (!isGlobalErrorShown(error)) {
         msg.error('rejectFailed');
       }
+    }
+  };
+
+  /** Cancel through the persisted state transition; retain historical orders and amounts. */
+  const handleCancel = async (row: SalesContract) => {
+    try {
+      await ElMessageBox.confirm(
+        tr('salesContract.proc.cancelConfirm'),
+        tr('salesContract.proc.cancelTitle'),
+        { type: 'warning' }
+      );
+      const reason = await promptCancelReason();
+      if (reason === null) return;
+      await cancelSalesContract(row.id, reason);
+      logger.info(tr('salesContract.proc.cancelSuccess'), { contractId: row.id });
+      msg.success('cancelSuccess');
+      await refresh.getList();
+    } catch (error: unknown) {
+      if (isDialogDismissal(error)) return;
+      logger.error(tr('salesContract.log.cancelFailed'), error);
+      if (!isGlobalErrorShown(error)) msg.error('cancelFailed');
     }
   };
 
@@ -335,6 +358,7 @@ export function useScProc(refresh: RefreshCallbacks) {
     handleApprove,
     handleReject,
     handleExecute,
+    handleCancel,
     handleDelete,
     handleView,
     handlePrint,

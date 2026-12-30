@@ -143,6 +143,7 @@ export const PERMISSIONS = {
   SALES_CONTRACT_CREATE: 'sales-contracts:create',
   SALES_CONTRACT_UPDATE: 'sales-contracts:update',
   SALES_CONTRACT_DELETE: 'sales-contracts:delete',
+  SALES_CONTRACT_CANCEL: 'sales-contracts:cancel',
   // 审批双动作端点：routes/sales.rs（approve / reject 各一条），两键不互替
   SALES_CONTRACT_APPROVE: 'sales-contracts:approve',
   SALES_CONTRACT_REJECT: 'sales-contracts:reject',

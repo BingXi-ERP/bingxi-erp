@@ -12093,6 +12093,8 @@ export default {
       buttonDelete: '删除',
       buttonApprove: '审批',
       buttonExecute: '执行',
+      buttonTerminate: '终止',
+      buttonVoid: '作废',
       mobileCardAria: '销售合同手机卡片列表',
       columnContractNo: '合同编号',
       columnContractName: '合同名称',
@@ -12112,6 +12114,10 @@ export default {
       labelPerformancePeriod: '履行期限',
       labelProductSpec: '产品规格',
       noItems: '此合同暂无明细',
+      cancelTitle: '终止 / 作废销售合同',
+      cancelConfirm:
+        '确认终止 / 作废此合同？操作后不可恢复或继续执行。关联订单、已执行记录和历史金额保留，不会自动取消订单或冲销款项。',
+      cancelSuccess: '销售合同已终止 / 作废',
       previewLoaded: '销售合同正文预览已加载',
       previewFailed: '销售合同正文预览加载失败',
       labelContractNo: '合同编号',
@@ -12140,6 +12146,7 @@ export default {
     createTitle: '新建销售合同',
     editTitle: '编辑销售合同',
     log: {
+      cancelFailed: '销售合同终止 / 作废失败',
       approvePassFailed: '销售合同审批通过失败:',
       approveRejectFailed: '销售合同审批拒绝失败:',
       customersFailed: '获取客户列表失败:',
