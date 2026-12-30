@@ -137,6 +137,23 @@ impl ArInvoiceService {
         "CNY".to_string()
     }
 
+    /// 从源单销售订单承接税额（应收单税额列真实来源，缺源单则如实 None，不以 0 冒充）。
+    async fn resolve_source_tax_amount(
+        db: &DatabaseTransaction,
+        req: &CreateArInvoiceRequest,
+    ) -> Option<Decimal> {
+        if req.source_type.as_deref() != Some("SALES_ORDER") {
+            return None;
+        }
+        let sid = i32::try_from(req.source_bill_id?).ok()?;
+        crate::models::sales_order::Entity::find_by_id(sid)
+            .one(db)
+            .await
+            .ok()
+            .flatten()
+            .map(|m| m.tax_amount)
+    }
+
     /// 创建应收单
     pub async fn create(
         &self,
@@ -152,10 +169,14 @@ impl ArInvoiceService {
 
         // （2026-06-28 v5 P0-4）：校验客户存在性，防止凭空创建 AR 发票
         let txn = (*self.db).begin().await?;
-        let _customer = crate::models::customer::Entity::find_by_id(customer_id)
+        let customer = crate::models::customer::Entity::find_by_id(customer_id)
             .one(&txn)
             .await?
             .ok_or_else(|| AppError::not_found(format!("客户 {} 不存在", customer_id)))?;
+        // 客户名一律取客户主数据真源（前端只传 customer_id，不再依赖调用方传名，禁止造假名）
+        let customer_name = Some(customer.customer_name.clone());
+        // 税额从源单销售订单承接（凭证确认按 invoice.tax_amount 拆销项税，缺省 0 会漏记税额）
+        let source_tax_amount = Self::resolve_source_tax_amount(&txn, &req).await;
 
         // 开票前置门：开票日期先按落库口径算出来，再用同一个日期过门，避免"门按今天判、
         // 单按请求日期落"的漂移；该客户存在覆盖本次开票日期且尚未取得客户确认的对账单时
@@ -177,6 +198,8 @@ impl ArInvoiceService {
             req,
             invoice_no,
             customer_id,
+            customer_name,
+            source_tax_amount,
             invoice_amount,
             invoice_date,
             user_id,
@@ -220,6 +243,8 @@ impl ArInvoiceService {
         req: CreateArInvoiceRequest,
         invoice_no: String,
         customer_id: i32,
+        customer_name: Option<String>,
+        source_tax_amount: Option<Decimal>,
         invoice_amount: Decimal,
         invoice_date: chrono::NaiveDate,
         user_id: i32,
@@ -234,7 +259,8 @@ impl ArInvoiceService {
                     .unwrap_or_else(|| chrono::Utc::now().date_naive()),
             ),
             customer_id: sea_orm::Set(customer_id),
-            customer_name: sea_orm::Set(req.customer_name),
+            customer_name: sea_orm::Set(customer_name),
+            tax_amount: sea_orm::Set(source_tax_amount),
             source_type: sea_orm::Set(req.source_type),
             source_bill_id: sea_orm::Set(req.source_bill_id),
             source_bill_no: sea_orm::Set(req.source_bill_no),
