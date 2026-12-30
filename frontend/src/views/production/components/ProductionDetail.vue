@@ -97,7 +97,7 @@ watch(
         if (res.data) freshOrder.value = res.data;
       } catch (e) {
         if (!isGlobalErrorShown(e)) {
-          ElMessage.error((e as Error).message || '获取生产订单详情失败');
+          ElMessage.error((e as Error).message || t('common.message.operationFailed'));
         }
       }
     } else if (!val) {

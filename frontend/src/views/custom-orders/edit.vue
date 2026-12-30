@@ -293,7 +293,7 @@ async function handleSubmit() {
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(msg || t('common.save') + ' 失败');
+      ElMessage.error(msg || t('common.save') + t('common.message.operationFailed'));
     }
   } finally {
     submitting.value = false;
