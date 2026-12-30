@@ -42,37 +42,40 @@
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.invoiceAmount') }}</dt>
-                <dd>{{ formatDecimalSafe(row.total_invoice_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.total_invoice) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.paymentAmount') }}</dt>
-                <dd>{{ formatDecimalSafe(row.total_payment_amount) }}</dd>
+                <dd>{{ formatDecimalSafe(row.total_payment) }}</dd>
               </div>
               <div>
                 <dt>{{ $t('apModule.reconciliation.difference') }}</dt>
-                <dd :class="{ 'text-red': Number(row.difference_amount) !== 0 }">
-                  {{ formatDecimalSafe(row.difference_amount) }}
+                <dd :class="{ 'text-red': Number(reconciliationDifference(row)) !== 0 }">
+                  {{ formatDecimalSafe(reconciliationDifference(row)) }}
                 </dd>
               </div>
               <div>
                 <dt>{{ $t('common.status') }}</dt>
                 <dd>
-                  <el-tag :type="getReconciliationStatusType(row.status)" size="small">
-                    {{ getReconciliationStatusLabel(row.status) }}
+                  <el-tag
+                    :type="getReconciliationStatusType(row.reconciliation_status)"
+                    size="small"
+                  >
+                    {{ getReconciliationStatusLabel(row.reconciliation_status) }}
                   </el-tag>
                 </dd>
               </div>
             </dl>
             <div class="card-actions">
               <el-button
-                v-if="row.status === 'pending'"
+                v-if="row.reconciliation_status === 'PENDING'"
                 type="success"
                 @click="confirmReconciliation(row as unknown as APReconciliation)"
               >
                 {{ $t('apModule.reconciliation.confirm') }}
               </el-button>
               <el-button
-                v-if="row.status === 'pending'"
+                v-if="row.reconciliation_status === 'PENDING'"
                 type="warning"
                 @click="disputeReconciliation(row as unknown as APReconciliation)"
               >
@@ -124,7 +127,7 @@
           align="right"
         >
           <template #default="{ row }">
-            {{ formatDecimalSafe(row.total_invoice_amount) }}
+            {{ formatDecimalSafe(row.total_invoice) }}
           </template>
         </el-table-column>
         <el-table-column
@@ -133,7 +136,7 @@
           align="right"
         >
           <template #default="{ row }">
-            {{ formatDecimalSafe(row.total_payment_amount) }}
+            {{ formatDecimalSafe(row.total_payment) }}
           </template>
         </el-table-column>
         <el-table-column
@@ -142,15 +145,15 @@
           align="right"
         >
           <template #default="{ row }">
-            <span :class="{ 'text-red': Number(row.difference_amount) !== 0 }">
-              {{ formatDecimalSafe(row.difference_amount) }}
+            <span :class="{ 'text-red': Number(reconciliationDifference(row)) !== 0 }">
+              {{ formatDecimalSafe(reconciliationDifference(row)) }}
             </span>
           </template>
         </el-table-column>
         <el-table-column prop="status" :label="$t('common.status')" width="100" align="center">
           <template #default="{ row }">
-            <el-tag :type="getReconciliationStatusType(row.status)" size="small">
-              {{ getReconciliationStatusLabel(row.status) }}
+            <el-tag :type="getReconciliationStatusType(row.reconciliation_status)" size="small">
+              {{ getReconciliationStatusLabel(row.reconciliation_status) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -161,7 +164,7 @@
         >
           <template #default="{ row }">
             <el-button
-              v-if="row.status === 'pending'"
+              v-if="row.reconciliation_status === 'PENDING'"
               type="success"
               link
               size="small"
@@ -169,7 +172,7 @@
               >{{ $t('apModule.reconciliation.confirm') }}</el-button
             >
             <el-button
-              v-if="row.status === 'pending'"
+              v-if="row.reconciliation_status === 'PENDING'"
               type="warning"
               link
               size="small"
@@ -244,19 +247,77 @@
         <el-descriptions-item label="争议">{{ summaryRow.disputed ?? 0 }}</el-descriptions-item>
         <el-descriptions-item label="发票总额" :span="2">
           {{
-            Number(summaryRow.total_invoice_amount ?? 0).toLocaleString('zh-CN', {
+            Number(summaryRow.total_invoice ?? 0).toLocaleString('zh-CN', {
               minimumFractionDigits: 2,
             })
           }}
         </el-descriptions-item>
         <el-descriptions-item label="付款总额" :span="2">
           {{
-            Number(summaryRow.total_payment_amount ?? 0).toLocaleString('zh-CN', {
+            Number(summaryRow.total_payment ?? 0).toLocaleString('zh-CN', {
               minimumFractionDigits: 2,
             })
           }}
         </el-descriptions-item>
       </el-descriptions>
+    </el-dialog>
+
+    <!-- 对账单详情弹窗 -->
+    <el-dialog
+      v-model="detailVisible"
+      :title="$t('apModule.reconciliation.detailTitle')"
+      width="620px"
+      :aria-label="$t('apModule.reconciliation.detailAria')"
+    >
+      <el-descriptions v-if="detailRow" :column="2" border>
+        <el-descriptions-item :label="$t('apModule.reconciliation.reconciliationNo')">
+          {{ detailRow.reconciliation_no }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.supplier')">
+          {{ detailRow.supplier_name ?? '-' }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.startDate')">
+          {{ formatDateOnly(String(detailRow.start_date)) }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.endDate')">
+          {{ formatDateOnly(String(detailRow.end_date)) }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.openingBalance')">
+          {{ formatDecimalSafe(detailRow.opening_balance) }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.invoiceAmount')">
+          {{ formatDecimalSafe(detailRow.total_invoice) }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.paymentAmount')">
+          {{ formatDecimalSafe(detailRow.total_payment) }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.closingBalance')">
+          {{ formatDecimalSafe(detailRow.closing_balance) }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('common.status')">
+          <el-tag :type="getReconciliationStatusType(detailRow.reconciliation_status)" size="small">
+            {{ getReconciliationStatusLabel(detailRow.reconciliation_status) }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.notes')">
+          {{ detailRow.notes ?? '-' }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.disputedReason')">
+          {{ detailRow.disputed_reason ?? '-' }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.pieceNo')">
+          {{ detailRow.piece_no ?? '-' }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.batchNo')">
+          {{ detailRow.batch_no ?? '-' }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('apModule.reconciliation.dyeLotNo')">
+          {{ detailRow.dye_lot_no ?? '-' }}
+        </el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <el-button @click="detailVisible = false">{{ $t('common.close') }}</el-button>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -299,21 +360,26 @@ const suppliers = ref<Supplier[]>([]);
 
 const getReconciliationStatusType = (status: string) => {
   const map: Record<string, string> = {
-    pending: 'warning',
-    confirmed: 'success',
-    disputed: 'danger',
+    PENDING: 'warning',
+    CONFIRMED: 'success',
+    DISPUTED: 'danger',
   };
   return map[status] || 'info';
 };
 
 const getReconciliationStatusLabel = (status: string) => {
   const keyMap: Record<string, string> = {
-    pending: 'apModule.reconciliation.statusPending',
-    confirmed: 'apModule.reconciliation.statusConfirmed',
-    disputed: 'apModule.reconciliation.statusDisputed',
+    PENDING: 'apModule.reconciliation.statusPending',
+    CONFIRMED: 'apModule.reconciliation.statusConfirmed',
+    DISPUTED: 'apModule.reconciliation.statusDisputed',
   };
   const key = keyMap[status];
   return key ? t(key) : status;
+};
+
+const reconciliationDifference = (row: APReconciliation): string => {
+  // 差异列取后端期末余额 closing_balance（= 期初 + 本期发票 - 本期付款）
+  return row.closing_balance;
 };
 
 const fetchReconciliations = async () => {
@@ -467,11 +533,11 @@ const showSummary = async () => {
     const list = reconciliations.value;
     summaryRow.value = {
       total: list.length,
-      confirmed: list.filter(r => r.status === 'confirmed').length,
-      pending: list.filter(r => r.status === 'pending').length,
-      disputed: list.filter(r => r.status === 'disputed').length,
-      total_invoice_amount: list.reduce((s, r) => s + Number(r.total_invoice_amount ?? 0), 0),
-      total_payment_amount: list.reduce((s, r) => s + Number(r.total_payment_amount ?? 0), 0),
+      confirmed: list.filter(r => r.reconciliation_status === 'CONFIRMED').length,
+      pending: list.filter(r => r.reconciliation_status === 'PENDING').length,
+      disputed: list.filter(r => r.reconciliation_status === 'DISPUTED').length,
+      total_invoice: list.reduce((s, r) => s + Number(r.total_invoice ?? 0), 0),
+      total_payment: list.reduce((s, r) => s + Number(r.total_payment ?? 0), 0),
     };
   } catch (e) {
     const err = e as { message?: string };
@@ -489,10 +555,18 @@ const detailRow = ref<APReconciliation | null>(null);
 const showReconciliationDetail = async (row: APReconciliation) => {
   try {
     const res = await getAPReconciliation(row.id);
-    detailRow.value = (res.data as APReconciliation) || row;
+    const data = res.data as APReconciliation | undefined;
+    if (!data || typeof data.reconciliation_no !== 'string') {
+      throw new Error(t('apModule.reconciliation.detailFailed'));
+    }
+    detailRow.value = data;
   } catch (error) {
     logger.error(t('apModule.reconciliation.detailFailed'), error);
-    detailRow.value = row;
+    const err = error as { message?: string };
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(err.message || t('apModule.reconciliation.detailFailed'));
+    }
+    return;
   }
   detailVisible.value = true;
 };

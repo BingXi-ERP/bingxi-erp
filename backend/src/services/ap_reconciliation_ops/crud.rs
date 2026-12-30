@@ -9,16 +9,16 @@
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, Order, PaginatorTrait, QueryFilter, QueryOrder,
-    Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, EntityTrait, JoinType, Order, PaginatorTrait, QueryFilter,
+    QueryOrder, QuerySelect, RelationTrait, Set, TransactionTrait,
 };
 
 use crate::models::status::ap_reconciliation as reconciliation_status;
 use crate::models::status::common;
 use crate::models::status::payment;
-use crate::models::{ap_invoice, ap_payment, ap_reconciliation};
+use crate::models::{ap_invoice, ap_payment, ap_reconciliation, supplier};
 use crate::services::ap_reconciliation_ops::types::{
-    GenerateReconciliationRequest, InvoiceRelationInfo,
+    ApReconciliationDto, GenerateReconciliationRequest, InvoiceRelationInfo,
 };
 use crate::services::ap_reconciliation_service::ApReconciliationService;
 use crate::utils::data_scope::{
@@ -153,8 +153,14 @@ impl ApReconciliationService {
         &self,
         id: i32,
         ctx: &DataScopeContext,
-    ) -> Result<ap_reconciliation::Model, AppError> {
+    ) -> Result<ApReconciliationDto, AppError> {
         let reconciliation = ap_reconciliation::Entity::find_by_id(id)
+            .column_as(supplier::Column::SupplierName, "supplier_name")
+            .join(
+                JoinType::LeftJoin,
+                ap_reconciliation::Relation::Supplier.def(),
+            )
+            .into_model::<ApReconciliationDto>()
             .one(&*self.db)
             .await?
             .ok_or_else(|| AppError::not_found(format!("对账单 {}", id)))?;
@@ -177,9 +183,14 @@ impl ApReconciliationService {
         page: u64,
         page_size: u64,
         ctx: &DataScopeContext,
-    ) -> Result<(Vec<ap_reconciliation::Model>, u64), AppError> {
+    ) -> Result<(Vec<ApReconciliationDto>, u64), AppError> {
         let mut query = apply_data_scope(
-            ap_reconciliation::Entity::find(),
+            ap_reconciliation::Entity::find()
+                .column_as(supplier::Column::SupplierName, "supplier_name")
+                .join(
+                    JoinType::LeftJoin,
+                    ap_reconciliation::Relation::Supplier.def(),
+                ),
             ctx,
             ap_reconciliation::Column::CreatedBy,
             ap_reconciliation::Column::CreatedBy,
@@ -202,6 +213,7 @@ impl ApReconciliationService {
         //  修复：接入 paginate_with_total 统一分页逻辑（内部已处理 saturating_sub(1) 偏移）
         let paginator = query
             .order_by(ap_reconciliation::Column::CreatedAt, Order::Desc)
+            .into_model::<ApReconciliationDto>()
             .paginate(&*self.db, page_size);
 
         let (items, total) = paginate_with_total(paginator, page.clamp(1, 1000)).await?;

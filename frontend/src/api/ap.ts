@@ -131,26 +131,30 @@ export interface APReconciliation {
   id: number;
   reconciliation_no: string;
   supplier_id: number;
-  supplier_name: string;
+  /** 列表与详情 DTO 经 supplier LEFT JOIN 富化；供应商被删时为 null */
+  supplier_name: string | null;
   start_date: string;
   end_date: string;
-  /** 后端对账金额列 rust_decimal（models/ap_reconciliation.rs 与 ap_reconciliation_ops/types.rs 侧同名键均 Decimal），出参十进制字符串 */
-  total_invoice_amount: string;
-  /**
-   * 后端 ap_reconciliation 实体金额列 rust_decimal（models/ap_reconciliation.rs），
-   * serde 序列化为**十进制字符串**；声明 number 属类型谎言（`.toFixed` 运行期崩）。
-   * 另：Rust 契约锁 backend/tests/contract_wave6_shipment_bi_ap_fixes_test.rs 对本文件做整文件
-   * 字符串匹配（含注释），payment / request / exchange 三类金额键名一旦呈 number 形态即被判负，
-   * 故注释文本亦不得写出该类键名紧跟「冒号空格 number」的字面序列。
-   * ⚠️ 注：本接口键名与后端真实出参键（total_invoice/total_payment/closing_balance）
-   * 整体错位是尚未修复的既有契约漂移，用本接口渲染列前先对照后端实体字段。
-   */
-  total_payment_amount: string;
-  /** 后端期末余额 closing_balance 为 Decimal（models/ap_reconciliation.rs，= 期初+发票-付款之差额），出参十进制字符串 */
-  difference_amount: string;
-  status: string;
-  confirmed_by?: string;
-  confirmed_at?: string;
+  /** 后端 ap_reconciliation.opening_balance（Decimal 出参十进制字符串） */
+  opening_balance: string;
+  /** 后端 ap_reconciliation.total_invoice（Decimal 出参十进制字符串） */
+  total_invoice: string;
+  /** 后端 ap_reconciliation.total_payment（Decimal 出参十进制字符串） */
+  total_payment: string;
+  /** 后端 ap_reconciliation.closing_balance（Decimal 出参十进制字符串） */
+  closing_balance: string;
+  /** 大写词表：PENDING / CONFIRMED / DISPUTED（backend/models/src/status/finance.rs） */
+  reconciliation_status: string;
+  notes: string | null;
+  created_by: number;
+  confirmed_by: number | null;
+  confirmed_at: string | null;
+  disputed_by: number | null;
+  disputed_at: string | null;
+  disputed_reason: string | null;
+  piece_no: string | null;
+  batch_no: string | null;
+  dye_lot_no: string | null;
   created_at: string;
 }
 

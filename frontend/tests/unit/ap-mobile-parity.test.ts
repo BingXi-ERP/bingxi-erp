@@ -79,16 +79,29 @@ const payments = [
     payment_status: 'CONFIRMED',
   },
 ];
-const reconciliations = ['0.00', '12.50', '-12.50'].map((difference_amount, index) => ({
+const reconciliations = ['0.00', '12.50', '-12.50'].map((closing_balance, index) => ({
   id: index + 31,
   reconciliation_no: `RECON-${index}`,
+  supplier_id: 51,
   supplier_name: 'Test supplier',
   start_date: '2026-11-01',
   end_date: '2026-11-18',
-  total_invoice_amount: '3456.78',
-  total_payment_amount: '3456.78',
-  difference_amount,
-  status: 'pending',
+  opening_balance: '0.00',
+  total_invoice: '3456.78',
+  total_payment: '3456.78',
+  closing_balance,
+  reconciliation_status: 'PENDING',
+  notes: null,
+  created_by: 1,
+  confirmed_by: null,
+  confirmed_at: null,
+  disputed_by: null,
+  disputed_at: null,
+  disputed_reason: null,
+  piece_no: null,
+  batch_no: null,
+  dye_lot_no: null,
+  created_at: '',
 }));
 const supplierOptions = [
   {
@@ -232,7 +245,7 @@ for (const width of [320, 767, 768, 1280]) {
         expect(field(row, width, labels.reconciliation.invoiceAmount, 4).text()).toBe('3,456.78');
         expect(field(row, width, labels.reconciliation.paymentAmount, 5).text()).toBe('3,456.78');
         const difference = field(row, width, labels.reconciliation.difference, 6);
-        expect(difference.text()).toBe(reconciliations[index].difference_amount);
+        expect(difference.text()).toBe(reconciliations[index].closing_balance);
         const colored =
           width < 768
             ? difference.classes().includes('text-red')
