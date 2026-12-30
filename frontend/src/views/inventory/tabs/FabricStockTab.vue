@@ -31,10 +31,6 @@
               <dd>{{ warehouseLabel(row.warehouse_id) }}</dd>
             </div>
             <div class="field">
-              <dt>{{ t('inventory.stockTab.colBatchNo') }}</dt>
-              <dd>{{ row.batch_no }}</dd>
-            </div>
-            <div class="field">
               <dt>{{ t('inventory.stockTab.colDyeLot') }}</dt>
               <dd>{{ row.dye_lot_no || '-' }}</dd>
             </div>
@@ -75,7 +71,9 @@
       <el-table-column :label="t('inventory.stockTab.colWarehouse')" width="120">
         <template #default="{ row }">{{ warehouseLabel(row.warehouse_id) }}</template>
       </el-table-column>
-      <el-table-column prop="batch_no" :label="t('inventory.stockTab.colBatchNo')" width="130" />
+      <el-table-column prop="dye_lot_no" :label="t('inventory.stockTab.colDyeLot')" width="130">
+        <template #default="{ row }">{{ row.dye_lot_no || '-' }}</template>
+      </el-table-column>
       <el-table-column prop="color_no" :label="t('inventory.fabricStock.colorNo')" width="110" />
       <el-table-column prop="grade" :label="t('inventory.fabricStock.grade')" width="90" />
       <el-table-column
