@@ -149,88 +149,123 @@ pub async fn query_tasks(
     Ok(Json(ApiResponse::success(serde_json::to_value(page)?)))
 }
 
-/// 任务列表联查流程实例上下文：任务模型无申请人与业务要点字段，申请人落在流程实例
-/// applicant_id，业务单号/金额等落在 form_data。批量联查 instance→applicant→real_name，
-/// 返回 instance_id→上下文，避免前端把 actual_handler_name（处理人）误当申请人展示。
+/// Context is loaded for the already-scoped page in one query. Aggregate child rows
+/// before joining so document lines and history cannot multiply task pagination.
+#[derive(sea_orm::FromQueryResult)]
 struct TaskContext {
+    id: i32,
     applicant_name: Option<String>,
     instance_no: Option<String>,
     instance_title: Option<String>,
+    business_type: String,
+    business_id: Option<i64>,
     form_data: Option<serde_json::Value>,
+    business_no: Option<String>,
+    document_amount: Option<String>,
+    document_currency: Option<String>,
+    document_items: Option<serde_json::Value>,
+    current_approvers: Option<serde_json::Value>,
+    approval_history: Option<serde_json::Value>,
 }
 
 async fn load_task_contexts(
     db: &std::sync::Arc<sea_orm::DatabaseConnection>,
     tasks: &[crate::models::bpm_task::Model],
 ) -> Result<std::collections::HashMap<i32, TaskContext>, AppError> {
-    use crate::models::{bpm_process_instance, user};
-    use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
+    use sea_orm::{DbBackend, FromQueryResult, Statement};
 
     let instance_ids: Vec<i32> = tasks.iter().map(|t| t.instance_id).collect();
     if instance_ids.is_empty() {
         return Ok(Default::default());
     }
-    let instances = bpm_process_instance::Entity::find()
-        .filter(bpm_process_instance::Column::Id.is_in(instance_ids.iter().copied()))
-        .all(db.as_ref())
-        .await?;
-    let applicant_ids: Vec<i32> = instances
-        .iter()
-        .map(|i| i.applicant_id)
-        .filter(|id| *id != 0)
-        .collect();
-    let users = if applicant_ids.is_empty() {
-        Vec::new()
-    } else {
-        user::Entity::find()
-            .filter(user::Column::Id.is_in(applicant_ids.iter().copied()))
-            .all(db.as_ref())
-            .await?
-    };
-    let name_by_id: std::collections::HashMap<i32, String> = users
-        .iter()
-        .map(|u| {
-            let name = u
-                .real_name
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(str::to_string)
-                .or_else(|| Some(u.username.clone()))
-                .unwrap_or_default();
-            (u.id, name)
-        })
-        .collect();
-    Ok(instances
-        .iter()
-        .map(|i| {
-            (
-                i.id,
-                TaskContext {
-                    applicant_name: name_by_id.get(&i.applicant_id).cloned(),
-                    instance_no: Some(i.instance_no.clone()),
-                    instance_title: Some(i.title.clone()),
-                    form_data: i.form_data.clone(),
-                },
-            )
-        })
+    let contexts = TaskContext::find_by_statement(Statement::from_sql_and_values(
+        DbBackend::Postgres,
+        r#"
+        SELECT i.id, COALESCE(NULLIF(BTRIM(applicant.real_name), ''), applicant.username) AS applicant_name,
+               i.instance_no, i.title AS instance_title, i.business_type, i.business_id, i.form_data,
+               COALESCE(q.quotation_no, production.order_no,
+                        i.form_data->>'quotation_no', i.form_data->>'order_no') AS business_no,
+               COALESCE(q.total_amount::text, i.form_data->>'total_amount') AS document_amount,
+               COALESCE(q.currency, i.form_data->>'currency') AS document_currency,
+               CASE WHEN q.id IS NOT NULL THEN lines.items
+                    WHEN production.id IS NOT NULL THEN jsonb_build_array(jsonb_build_object(
+                        'id', production.id, 'product_name', product.name,
+                        'specification', NULL, 'quantity', production.planned_quantity::text,
+                        'unit', NULL, 'unit_price', NULL, 'amount', NULL))
+               END AS document_items,
+               approvers.names AS current_approvers, history.tasks AS approval_history
+        FROM bpm_process_instance i
+        LEFT JOIN users applicant ON applicant.id = i.applicant_id
+        LEFT JOIN sales_quotations q ON i.business_type = 'quotation' AND q.id = i.business_id
+        LEFT JOIN production_orders production ON i.business_type = 'production_order' AND production.id = i.business_id
+        LEFT JOIN products product ON product.id = production.product_id
+        LEFT JOIN LATERAL (
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', item.id, 'product_name', p.name, 'specification', item.specification,
+                'quantity', item.quantity::text, 'unit', item.unit,
+                'unit_price', item.unit_price::text, 'amount', item.amount::text
+            ) ORDER BY item.sequence, item.id) AS items
+            FROM sales_quotation_items item
+            LEFT JOIN products p ON p.id = item.product_id
+            WHERE item.quotation_id = q.id
+        ) lines ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT jsonb_agg(DISTINCT COALESCE(NULLIF(BTRIM(u.real_name), ''), u.username)) AS names
+            FROM bpm_task pending
+            JOIN users u ON u.id = pending.actual_handler_id
+                OR pending.assignee_ids @> jsonb_build_array(u.id)
+            WHERE pending.instance_id = i.id AND pending.status = $2
+        ) approvers ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', h.id, 'node_name', h.node_name, 'status', h.status, 'action', h.action,
+                'handler_name', COALESCE(NULLIF(BTRIM(handler.real_name), ''), handler.username),
+                'approval_opinion', h.approval_opinion, 'handled_at', h.handled_at,
+                'created_at', h.created_at, 'remarks', h.remarks
+            ) ORDER BY h.created_at, h.id) AS tasks
+            FROM bpm_task h
+            LEFT JOIN users handler ON handler.id = h.actual_handler_id
+            WHERE h.instance_id = i.id
+        ) history ON TRUE
+        WHERE i.id = ANY($1)
+        "#,
+        vec![instance_ids.into(), task_status::PENDING.into()],
+    ))
+    .all(db.as_ref())
+    .await?;
+    tracing::info!(instances = contexts.len(), "Approval task contexts loaded");
+    Ok(contexts
+        .into_iter()
+        .map(|context| (context.id, context))
         .collect())
 }
 
-/// 把流程实例上下文回填到任务出参（实例不存在时仅保留任务本体字段为空）。
+/// Instance fields enrich the task without serializing duplicate flattened keys.
 fn attach_task_contexts(
     tasks: Vec<crate::models::bpm_task::Model>,
     contexts: &std::collections::HashMap<i32, TaskContext>,
 ) -> Vec<TaskWithApplicant> {
     tasks
         .into_iter()
-        .map(|task| {
+        .map(|mut task| {
             let ctx = contexts.get(&task.instance_id);
+            if let Some(context) = ctx {
+                task.business_type = Some(context.business_type.clone());
+                task.business_id = context.business_id;
+                if context.form_data.is_some() {
+                    task.form_data = context.form_data.clone();
+                }
+            }
             TaskWithApplicant {
                 applicant_name: ctx.and_then(|c| c.applicant_name.clone()),
                 instance_no: ctx.and_then(|c| c.instance_no.clone()),
                 instance_title: ctx.and_then(|c| c.instance_title.clone()),
-                form_data: ctx.and_then(|c| c.form_data.clone()),
+                business_no: ctx.and_then(|c| c.business_no.clone()),
+                document_amount: ctx.and_then(|c| c.document_amount.clone()),
+                document_currency: ctx.and_then(|c| c.document_currency.clone()),
+                document_items: ctx.and_then(|c| c.document_items.clone()),
+                current_approvers: ctx.and_then(|c| c.current_approvers.clone()),
+                approval_history: ctx.and_then(|c| c.approval_history.clone()),
                 task,
             }
         })
@@ -515,4 +550,54 @@ pub async fn execute_approval(
         .approve_task(approve_req, Some(auth.user_id))
         .await?;
     Ok(Json(ApiResponse::success("审批执行成功".to_string())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn context_has_one_snapshot_and_retains_repeated_history_nodes() {
+        let task = serde_json::from_value(serde_json::json!({
+            "id": 1, "task_no": "TSK-1", "instance_id": 2,
+            "process_definition_id": 3, "node_id": "review",
+            "node_name": "Review", "node_type": "user_task",
+            "form_data": { "source": "task" }
+        }))
+        .expect("valid task model");
+        let snapshot = serde_json::json!({ "quotation_no": "QT-1", "total_amount": "125.50" });
+        let history = serde_json::json!([
+            { "id": 1, "node_name": "Review", "status": task_status::REJECTED },
+            { "id": 2, "node_name": "Review", "status": task_status::PENDING }
+        ]);
+        let contexts = std::collections::HashMap::from([(
+            2,
+            TaskContext {
+                id: 2,
+                applicant_name: Some("Applicant".to_string()),
+                instance_no: Some("BPM-1".to_string()),
+                instance_title: Some("Quotation review".to_string()),
+                business_type: "quotation".to_string(),
+                business_id: Some(4),
+                form_data: Some(snapshot.clone()),
+                business_no: Some("QT-1".to_string()),
+                document_amount: Some("125.50".to_string()),
+                document_currency: Some("CNY".to_string()),
+                document_items: Some(serde_json::json!([{ "id": 5 }])),
+                current_approvers: Some(serde_json::json!(["Approver A", "Approver B"])),
+                approval_history: Some(history.clone()),
+            },
+        )]);
+        let rows = attach_task_contexts(vec![task], &contexts);
+        let raw = serde_json::to_string(&rows[0]).expect("serialize enriched task");
+        assert_eq!(raw.matches("\"form_data\":").count(), 1);
+        let row: serde_json::Value = serde_json::from_str(&raw).expect("valid task JSON");
+        assert_eq!(row["form_data"], snapshot);
+        assert_eq!(row["business_type"], "quotation");
+        assert_eq!(row["business_id"], 4);
+        assert_eq!(row["business_no"], "QT-1");
+        assert_eq!(row["document_amount"], "125.50");
+        assert_eq!(row["current_approvers"].as_array().unwrap().len(), 2);
+        assert_eq!(row["approval_history"], history);
+    }
 }

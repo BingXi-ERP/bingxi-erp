@@ -369,11 +369,12 @@ impl BpmService {
             business_id: Set(Some(req.business_id)),
             // applicant_id 与 initiator 同义（发起人），列 NOT NULL 必须显式写入
             applicant_id: Set(req.initiator_id),
-            title: Set(format!("流程审批-{}", req.business_id)),
+            title: Set(req.title.clone()),
             initiator_id: Set(req.initiator_id),
             initiator_name: Set("".to_string()),
             initiator_department_id: Set(initiator_department_id),
             status: Set(Some(instance_status::PROCESSING.to_string())),
+            form_data: Set(req.form_data.clone()),
             variables: Set(req.variables.clone()),
             started_at: Set(Some(chrono::Utc::now())),
             ..Default::default()

@@ -115,9 +115,9 @@ pub struct CancelInstanceRequest {
 
 /// 待办/已办任务出参：任务本体 + 流程实例上下文。
 ///
-/// 申请人与业务要点落在流程实例（applicant_id / instance_no / title / form_data，任务表无该列），
-/// 由 handler 批量联查流程实例与用户后回填；待办的可见范围过滤仍在任务查询侧按实际处理人收窄，
-/// 联查不改变范围。form_data 承载发起方落库的业务要点（如报价单号、金额），供审批弹窗原样透出。
+/// Instance context and referenced business lines are enriched with one JOIN query.
+/// `business_type`, `business_id` and `form_data` are supplied through the flattened
+/// task model so each response key is serialized exactly once.
 #[derive(Debug, Clone, Serialize)]
 pub struct TaskWithApplicant {
     #[serde(flatten)]
@@ -128,6 +128,12 @@ pub struct TaskWithApplicant {
     pub instance_no: Option<String>,
     /// 流程实例标题（含业务单号，bpm_process_instance.title）
     pub instance_title: Option<String>,
-    /// 流程实例业务表单快照（form_data JSON，缺省为 None）
-    pub form_data: Option<serde_json::Value>,
+    /// Business identifiers and document lines are joined from the referenced document.
+    pub business_no: Option<String>,
+    pub document_amount: Option<String>,
+    pub document_currency: Option<String>,
+    pub document_items: Option<serde_json::Value>,
+    /// Live pending assignees and every task in this instance, including repeated nodes.
+    pub current_approvers: Option<serde_json::Value>,
+    pub approval_history: Option<serde_json::Value>,
 }

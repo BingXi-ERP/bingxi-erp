@@ -8,10 +8,11 @@
     :aria-label="$t('bpm.approval.chainDialog.ariaLabel')"
     :model-value="visible"
     :title="$t('bpm.approval.chainDialog.title')"
-    :width="isPhone ? '95%' : '700px'"
+    :width="isPhone ? '95%' : '1000px'"
     destroy-on-close
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >
+    <BpmApprovalTaskContext :task="currentTask" />
     <div v-if="chain.length > 0" class="approval-chain">
       <div v-for="(node, index) in chain" :key="node.node_id" class="chain-item">
         <div class="chain-node" :class="getNodeStatusClassFmt(node.status)">
@@ -42,7 +43,8 @@ import { computed } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import { ArrowDown } from '@element-plus/icons-vue';
-import type { ApprovalChainNode } from '@/api/bpm-enhanced';
+import BpmApprovalTaskContext from './BpmApprovalTaskContext.vue';
+import type { ApprovalTask, ApprovalChainNode } from '@/api/bpm-enhanced';
 import { getNodeStatusClass } from '../composables/bpmApFmts';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -57,6 +59,7 @@ defineProps<{
   visible: boolean;
   // 审批链节点列表
   chain: ApprovalChainNode[];
+  currentTask: ApprovalTask | null;
 }>();
 
 const emit = defineEmits<{
