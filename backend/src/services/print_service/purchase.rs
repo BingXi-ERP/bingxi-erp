@@ -7,7 +7,6 @@ use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, Order, QueryFilter, QueryOrder};
 use std::collections::HashMap;
 use std::str::FromStr;
-use std::sync::Arc;
 
 use super::PrintData;
 

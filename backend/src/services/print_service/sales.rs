@@ -6,7 +6,6 @@ use sea_orm::{
     QueryOrder,
 };
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use super::{PrintData, SalesDeliveryPrintRelations};
 
