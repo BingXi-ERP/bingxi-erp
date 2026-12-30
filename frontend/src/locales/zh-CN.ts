@@ -1420,6 +1420,8 @@ export default {
       location: '库位：{value}',
     },
     printHeader: '库存台账',
+    printPreviewTitle: '库存台账打印预览',
+    printPreviewConfirm: '确认打印',
   },
   settings: {
     user: {

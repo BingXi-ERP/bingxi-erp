@@ -1429,6 +1429,8 @@ export default {
       location: 'Location: {value}',
     },
     printHeader: 'Stock Ledger',
+    printPreviewTitle: 'Stock Ledger Print Preview',
+    printPreviewConfirm: 'Confirm Print',
   },
   settings: {
     user: {
