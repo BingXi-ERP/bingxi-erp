@@ -31,6 +31,7 @@ import { getCustomerList, type Customer } from '@/api/customer';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { useTableApi } from '@/composables/useTableApi';
+import { useRoute } from 'vue-router';
 
 /**
  * DB 可空列入参归一（三态语义，对齐后端 RFC 7386 显式 null 清空）：
@@ -48,6 +49,12 @@ const explicitToNull = (v: string | null | undefined): string | null =>
  * 对话框可见性由父组件本地 ref 管理
  */
 export function useSc() {
+  // 全局搜索跳转：/contracts?keyword=合同号
+  const route = useRoute();
+  const routeKeyword = Array.isArray(route.query.keyword)
+    ? route.query.keyword[0]
+    : route.query.keyword;
+  const initialKeyword = typeof routeKeyword === 'string' ? routeKeyword : '';
   // 列表 - 接入 useTableApi（）
   const {
     data: contractList,
@@ -62,7 +69,7 @@ export function useSc() {
     url: '/sales/sales-contracts',
     defaultPageSize: 20,
     defaultParams: {
-      keyword: '',
+      keyword: initialKeyword,
       customer_id: undefined as number | undefined,
       status: '',
       signed_date_from: '',

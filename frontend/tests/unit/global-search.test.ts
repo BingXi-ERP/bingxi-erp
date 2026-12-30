@@ -8,7 +8,9 @@ import {
   searchProducts,
   searchProductionOrders,
   searchQuotations,
+  searchSalesContracts,
   searchSalesOrders,
+  searchWaybills,
 } from '@/api/search';
 import zhCN from '@/locales/zh-CN';
 
@@ -68,6 +70,21 @@ function fixtures() {
       status: 'pending_approval',
     },
     po: { id: 42, order_no: `PO-${randomUUID()}`, status: 'draft', product_id: pr.id },
+    sc: {
+      id: cu.id + 3,
+      contract_no: `SC-${randomUUID()}`,
+      contract_name: 'Test Contract',
+      customer_name: cu.name,
+      status: 'draft',
+    },
+    wb: {
+      id: cu.id + 4,
+      order_id: 42,
+      order_type: 'sales_order',
+      logistics_company: 'SF',
+      tracking_number: `WB-${randomUUID()}`,
+      status: 'in_transit',
+    },
   };
 }
 
@@ -157,6 +174,8 @@ const searches = [
     path: '/search/production-orders',
     fixture: () => fixtures().po,
   },
+  { search: searchSalesContracts, path: '/search/sales-contracts', fixture: () => fixtures().sc },
+  { search: searchWaybills, path: '/search/waybills', fixture: () => fixtures().wb },
 ];
 const invalidResponses = [
   { label: 'missing data', response: { code: 200 } },
@@ -183,14 +202,16 @@ describe('search API response boundary', () => {
 });
 
 describe('GlobalSearch with real API wrappers', () => {
-  it('renders hits from all five ApiResponse.data payloads', async () => {
-    const { so, qt, cu, pr, po } = fixtures();
+  it('renders hits from all seven ApiResponse.data payloads', async () => {
+    const { so, qt, cu, pr, po, sc, wb } = fixtures();
     get.mockImplementation(async url => {
       if (url === '/search/sales-orders') return envelope([so]);
       if (url === '/search/quotations') return envelope([qt]);
       if (url === '/search/customers') return envelope([cu]);
       if (url === '/search/products') return envelope([pr]);
       if (url === '/search/production-orders') return envelope([po]);
+      if (url === '/search/sales-contracts') return envelope([sc]);
+      if (url === '/search/waybills') return envelope([wb]);
       throw new Error('Unexpected search endpoint');
     });
     const wrapper = renderSearch();
@@ -202,6 +223,8 @@ describe('GlobalSearch with real API wrappers', () => {
       `customer:${cu.id}`,
       `product:${pr.id}`,
       `production-order:${po.order_no}`,
+      `contract:${sc.contract_no}`,
+      `waybill:${wb.tracking_number}`,
     ]);
     expect(wrapper.findAll('.option-stub').map(option => option.attributes('data-label'))).toEqual([
       so.order_no,
@@ -209,6 +232,8 @@ describe('GlobalSearch with real API wrappers', () => {
       cu.name,
       pr.name,
       po.order_no,
+      sc.contract_no,
+      wb.tracking_number,
     ]);
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
@@ -311,6 +336,8 @@ describe('GlobalSearch with real API wrappers', () => {
     { value: 'sales-order:SO-123', route: { path: '/sales', query: { order_no: 'SO-123' } } },
     { value: 'customer:123', route: { path: '/customer', query: { id: '123' } } },
     { value: 'product:456', route: { path: '/product', query: { id: '456' } } },
+    { value: 'contract:SC-123', route: { path: '/contracts', query: { keyword: 'SC-123' } } },
+    { value: 'waybill:WB-123', route: { path: '/logistics', query: { keyword: 'WB-123' } } },
   ])('emits select and preserves navigation for $value', ({ value, route }) => {
     const wrapper = renderSearch();
     wrapper.getComponent('.select-stub').vm.$emit('change', value);

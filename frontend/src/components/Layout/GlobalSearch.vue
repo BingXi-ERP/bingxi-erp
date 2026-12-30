@@ -70,6 +70,28 @@
           <span class="opt-sub">{{ p.status }}</span>
         </el-option>
       </el-option-group>
+      <el-option-group v-if="contracts.length" :label="t('layout.search.contracts')">
+        <el-option
+          v-for="c in contracts"
+          :key="`sc-${c.id}`"
+          :value="`contract:${c.contract_no}`"
+          :label="c.contract_no"
+        >
+          <span class="opt-main">{{ c.contract_no }}</span>
+          <span class="opt-sub">{{ c.customer_name ?? '' }}</span>
+        </el-option>
+      </el-option-group>
+      <el-option-group v-if="waybills.length" :label="t('layout.search.waybills')">
+        <el-option
+          v-for="w in waybills"
+          :key="`wb-${w.id}`"
+          :value="`waybill:${w.tracking_number}`"
+          :label="w.tracking_number"
+        >
+          <span class="opt-main">{{ w.tracking_number }}</span>
+          <span class="opt-sub">{{ w.logistics_company }}</span>
+        </el-option>
+      </el-option-group>
       <template #empty>
         <el-empty v-if="searched" :description="t('layout.search.noResult')" :image-size="48" />
         <div v-else class="search-hint">{{ t('layout.search.hint') }}</div>
@@ -88,12 +110,16 @@ import {
   searchProductionOrders,
   searchProducts,
   searchQuotations,
+  searchSalesContracts,
   searchSalesOrders,
+  searchWaybills,
   type CustomerHit,
   type ProductHit,
   type ProductionOrderHit,
   type QuotationHit,
+  type SalesContractHit,
   type SalesOrderHit,
+  type WaybillHit,
 } from '@/api/search';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -110,6 +136,8 @@ const quotations = ref<QuotationHit[]>([]);
 const customers = ref<CustomerHit[]>([]);
 const products = ref<ProductHit[]>([]);
 const productionOrders = ref<ProductionOrderHit[]>([]);
+const contracts = ref<SalesContractHit[]>([]);
+const waybills = ref<WaybillHit[]>([]);
 
 async function doSearch(q: string) {
   const sequence = ++requestSequence;
@@ -118,6 +146,8 @@ async function doSearch(q: string) {
   customers.value = [];
   products.value = [];
   productionOrders.value = [];
+  contracts.value = [];
+  waybills.value = [];
   error.value = null;
   if (!q || q.trim().length < 2) {
     searched.value = false;
@@ -133,10 +163,12 @@ async function doSearch(q: string) {
     searchCustomers(keyword, { size: 5 }),
     searchProducts(keyword, { size: 5 }),
     searchProductionOrders(keyword, { size: 5 }),
+    searchSalesContracts(keyword, { size: 5 }),
+    searchWaybills(keyword, { size: 5 }),
   ]);
   if (sequence !== requestSequence) return;
 
-  const [so, qt, cu, pr, prd] = results;
+  const [so, qt, cu, pr, prd, sc, wb] = results;
   if (so.status === 'fulfilled') orders.value = so.value.hits;
   else logger.error('Global search failed for sales orders');
   if (qt.status === 'fulfilled') quotations.value = qt.value.hits;
@@ -147,6 +179,10 @@ async function doSearch(q: string) {
   else logger.error('Global search failed for products');
   if (prd.status === 'fulfilled') productionOrders.value = prd.value.hits;
   else logger.error('Global search failed for production orders');
+  if (sc.status === 'fulfilled') contracts.value = sc.value.hits;
+  else logger.error('Global search failed for sales contracts');
+  if (wb.status === 'fulfilled') waybills.value = wb.value.hits;
+  else logger.error('Global search failed for waybills');
 
   const rejectedCount = results.filter(result => result.status === 'rejected').length;
   error.value =
@@ -168,6 +204,10 @@ function onPick(value: string) {
     router.push({ path: '/product', query: { id } });
   } else if (type === 'production-order') {
     router.push({ path: '/production', query: { order_no: id } });
+  } else if (type === 'contract') {
+    router.push({ path: '/contracts', query: { keyword: id } });
+  } else if (type === 'waybill') {
+    router.push({ path: '/logistics', query: { keyword: id } });
   }
   selected.value = '';
   if (
@@ -175,7 +215,9 @@ function onPick(value: string) {
     type === 'quotation' ||
     type === 'customer' ||
     type === 'product' ||
-    type === 'production-order'
+    type === 'production-order' ||
+    type === 'contract' ||
+    type === 'waybill'
   ) {
     emit('select');
   }

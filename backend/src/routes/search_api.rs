@@ -19,7 +19,9 @@ use sea_orm::{
 use serde::{Deserialize, Serialize};
 
 use crate::container::AppState;
-use crate::models::{customer, production_order, sales_order, sales_quotation};
+use crate::models::{
+    customer, logistics_waybill, production_order, sales_contract, sales_order, sales_quotation,
+};
 use crate::search::{CustomerDoc, DocType, ProductDoc, SalesOrderDoc, SearchQuery, indices};
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
@@ -114,6 +116,43 @@ pub struct QuotationHit {
     pub quotation_no: String,
     pub customer_name: String,
     pub status: String,
+}
+
+/// 销售合同搜索响应（数据库 LIKE 形态，字段与前端 GlobalSearch 合同分组逐键对齐）
+#[derive(Debug, Serialize)]
+pub struct SalesContractSearchResponse {
+    pub total: i64,
+    pub took_ms: i64,
+    pub hits: Vec<SalesContractHit>,
+}
+
+/// 销售合同搜索响应行
+#[derive(Debug, Serialize)]
+pub struct SalesContractHit {
+    pub id: i32,
+    pub contract_no: String,
+    pub contract_name: String,
+    pub customer_name: Option<String>,
+    pub status: String,
+}
+
+/// 运单搜索响应（数据库 LIKE 形态，字段与前端 GlobalSearch 运单分组逐键对齐）
+#[derive(Debug, Serialize)]
+pub struct WaybillSearchResponse {
+    pub total: i64,
+    pub took_ms: i64,
+    pub hits: Vec<WaybillHit>,
+}
+
+/// 运单搜索响应行
+#[derive(Debug, Serialize)]
+pub struct WaybillHit {
+    pub id: i32,
+    pub order_id: i32,
+    pub order_type: Option<String>,
+    pub logistics_company: String,
+    pub tracking_number: String,
+    pub status: Option<String>,
 }
 
 /// 数据库 LIKE 兜底查询销售订单（ES 报错或 0 命中时启用）。
@@ -405,6 +444,90 @@ pub async fn search_quotations(
         })
         .collect();
     Ok(Json(ApiResponse::success(QuotationSearchResponse {
+        total: hits.len() as i64,
+        took_ms: 0,
+        hits,
+    })))
+}
+
+/// GET /search/sales-contracts?q=...；按合同单号/合同名称 LIKE 匹配，不与 ES 索引耦合
+/// （全局搜索此前只覆盖销售/生产单号与报价单号，销售合同无匹配）。
+pub async fn search_sales_contracts(
+    State(state): State<AppState>,
+    Query(params): Query<SearchParams>,
+) -> Result<Json<ApiResponse<SalesContractSearchResponse>>, AppError> {
+    let keyword = params.q.unwrap_or_default();
+    if keyword.trim().is_empty() {
+        return Ok(Json(ApiResponse::success(SalesContractSearchResponse {
+            total: 0,
+            took_ms: 0,
+            hits: Vec::new(),
+        })));
+    }
+    let pattern = safe_like_pattern(&keyword);
+    let contracts = sales_contract::Entity::find()
+        .filter(
+            Condition::any()
+                .add(sales_contract::Column::ContractNo.like(pattern.clone()))
+                .add(sales_contract::Column::ContractName.like(pattern)),
+        )
+        .order_by_desc(sales_contract::Column::Id)
+        .limit(20)
+        .all(&*state.db)
+        .await?;
+    let hits: Vec<SalesContractHit> = contracts
+        .into_iter()
+        .map(|c| SalesContractHit {
+            id: c.id,
+            contract_no: c.contract_no,
+            contract_name: c.contract_name,
+            customer_name: c.customer_name,
+            status: c.status,
+        })
+        .collect();
+    Ok(Json(ApiResponse::success(SalesContractSearchResponse {
+        total: hits.len() as i64,
+        took_ms: 0,
+        hits,
+    })))
+}
+
+/// GET /search/waybills?q=...；按运单号/物流公司 LIKE 匹配（运单并入发货单口径，运单号即出货单号）。
+pub async fn search_waybills(
+    State(state): State<AppState>,
+    Query(params): Query<SearchParams>,
+) -> Result<Json<ApiResponse<WaybillSearchResponse>>, AppError> {
+    let keyword = params.q.unwrap_or_default();
+    if keyword.trim().is_empty() {
+        return Ok(Json(ApiResponse::success(WaybillSearchResponse {
+            total: 0,
+            took_ms: 0,
+            hits: Vec::new(),
+        })));
+    }
+    let pattern = safe_like_pattern(&keyword);
+    let waybills = logistics_waybill::Entity::find()
+        .filter(
+            Condition::any()
+                .add(logistics_waybill::Column::TrackingNumber.like(pattern.clone()))
+                .add(logistics_waybill::Column::LogisticsCompany.like(pattern)),
+        )
+        .order_by_desc(logistics_waybill::Column::Id)
+        .limit(20)
+        .all(&*state.db)
+        .await?;
+    let hits: Vec<WaybillHit> = waybills
+        .into_iter()
+        .map(|w| WaybillHit {
+            id: w.id,
+            order_id: w.order_id,
+            order_type: w.order_type,
+            logistics_company: w.logistics_company,
+            tracking_number: w.tracking_number,
+            status: w.status,
+        })
+        .collect();
+    Ok(Json(ApiResponse::success(WaybillSearchResponse {
         total: hits.len() as i64,
         took_ms: 0,
         hits,
