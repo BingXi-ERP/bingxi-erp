@@ -101,27 +101,25 @@ impl ProductService {
 
         // 排序列白名单：前端键名 → 实体列，未知键名显式拒绝（不得静默退回默认排序，
         // 否则前端点排序后列表不变，属于假排序）
-        let (sort_column, order) = match sort_by.map(|s| s.trim()) {
-            Some("name") => (product::Column::Name, Order::Asc),
-            Some("code") => (product::Column::Code, Order::Asc),
-            Some("status") => (product::Column::Status, Order::Asc),
-            Some("standard_price") => (product::Column::StandardPrice, Order::Asc),
-            Some("cost_price") => (product::Column::CostPrice, Order::Asc),
-            Some("created_at") => (product::Column::CreatedAt, Order::Asc),
+        let sort_column = match sort_by.map(|s| s.trim()) {
+            Some("name") => product::Column::Name,
+            Some("code") => product::Column::Code,
+            Some("status") => product::Column::Status,
+            Some("standard_price") => product::Column::StandardPrice,
+            Some("cost_price") => product::Column::CostPrice,
+            Some("created_at") => product::Column::CreatedAt,
             Some(_) => {
                 return Err(AppError::validation_displayable(format!(
                     "不支持的排序列：{sort_by:?}，可选列：name/code/status/standard_price/cost_price/created_at"
                 )));
             }
-            None => (product::Column::Code, Order::Asc),
+            None => product::Column::Code,
         };
+        // 排序方向：仅当前端明确 desc 时降序，其余（含缺省/非法）升序，不猜不兜底成错序
         let order = if sort_dir.map(|d| d.trim()) == Some("desc") {
-            match order {
-                Order::Asc => Order::Desc,
-                Order::Desc => Order::Asc,
-            }
+            Order::Desc
         } else {
-            order
+            Order::Asc
         };
 
         // 获取总数
