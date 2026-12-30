@@ -661,7 +661,8 @@
 
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/global-error-mark';
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { Download, Printer } from '@element-plus/icons-vue';
@@ -714,6 +715,7 @@ const hasData = computed(
     !!subsidiaryLedger.value
 );
 
+const route = useRoute();
 const queryForm = reactive({
   report_type: 'balance_sheet',
   period: new Date().toISOString().slice(0, 7),
@@ -767,7 +769,18 @@ const handleGenerate = async () => {
   loading.value = true;
   clearReports();
   try {
-    const params = { period: queryForm.period };
+    const period = queryForm.period;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+      throw new Error(`Invalid report period: ${period}`);
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const [year, month] = period.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    const params = {
+      period,
+      start_date: `${period}-01`,
+      end_date: period === today.slice(0, 7) ? today : lastDay,
+    };
     switch (queryForm.report_type) {
       case 'balance_sheet': {
         const res = await getBalanceSheet();
@@ -820,6 +833,18 @@ const handleGenerate = async () => {
     loading.value = false;
   }
 };
+
+watch(
+  () => [route.query.report_type, route.query.period],
+  ([reportType, period]) => {
+    if (reportType !== 'income_statement' && reportType !== 'cash_flow') return;
+    if (typeof period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return;
+    queryForm.report_type = reportType;
+    queryForm.period = period;
+    void handleGenerate();
+  },
+  { immediate: true }
+);
 
 const handleReset = () => {
   queryForm.report_type = 'balance_sheet';

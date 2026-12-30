@@ -1640,6 +1640,19 @@ export default {
     },
   },
   finance: {
+    overview: {
+      receivable: '应收总额',
+      payable: '应付总额',
+      cash: '现金余额',
+      revenue: '收入合计',
+      cost: '成本合计',
+      scope:
+        '应收/应付为全部已确认单据的未结余额；现金为现金流量表期末余额；收入/成本为本月已过账凭证合计。期间：{start} 至 {end}。',
+      loadFailed: '统计加载失败，请重试',
+      retry: '重新加载',
+      details: '查看明细',
+      noPermission: '暂无统计查看权限',
+    },
     statusLabels: {
       active: '启用',
       inactive: '停用',
@@ -1651,6 +1664,7 @@ export default {
       rejected: '已驳回',
     },
     index: {
+      tabOverview: '统计概览',
       tabSubject: '科目管理',
       tabVoucher: '凭证管理',
       tabAlert: '财务预警',

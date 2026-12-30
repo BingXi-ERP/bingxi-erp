@@ -386,10 +386,13 @@ export const PERMISSIONS = {
   AP_DAILY_READ: 'ap-daily:read',
   AP_MONTHLY_READ: 'ap-monthly:read',
   AP_STATISTICS_READ: 'ap-statistics:read',
+  REPORT_READ: 'reports:read',
 
   // 应收发票（后端资源：ar-invoices，与应付同型随域改名）
   AR_INVOICE_READ: 'ar-invoices:read',
   AR_INVOICE_EXPORT: 'ar-invoices:export',
+  // 应收统计报表（GET /ar/reports/statistics，消歧映射为 ar-statistics）
+  AR_STATISTICS_READ: 'ar-statistics:read',
 
   // 财务报表（后端资源：finance 前缀加报表段；URL 形如 /finance/reports/<报表段>，
   // 跳段后仍由 RESOURCE_NAME_MAP 消歧，六个报表面各自一个资源名，互不代偿）

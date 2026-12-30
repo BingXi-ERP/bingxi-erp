@@ -1,20 +1,9 @@
-<!--
-  finance/index.vue - 财务管理主入口（容器组件）
-  ----------------------------------------------------------------
-  拆分说明（2026-06-15 B3-2）：
-  原 867 行"上帝组件"已拆分为以下 2 个独立 Tab 子组件，
-  位于 views/finance/tabs/ 目录：
-
-  | Tab       | 子组件                              |
-  | --------- | ----------------------------------- |
-  | 科目管理  | tabs/SubjectTab.vue                 |
-  | 凭证管理  | tabs/VoucherTab.vue                 |
-
-  本主入口仅承担：Tab 切换 + 公共样式。
--->
 <template>
   <div class="finance-page">
     <el-tabs v-model="activeTab" @tab-change="(tab: string | number) => (activeTab = String(tab))">
+      <el-tab-pane lazy :label="t('finance.index.tabOverview')" name="overview">
+        <OverviewTab />
+      </el-tab-pane>
       <el-tab-pane lazy :label="t('finance.index.tabSubject')" name="subject">
         <SubjectTab />
       </el-tab-pane>
@@ -34,6 +23,7 @@ import { useI18n } from 'vue-i18n';
 import { hasRoutePermission } from '@/utils/permissions';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useUserStore } from '@/store/user';
+import OverviewTab from './tabs/OverviewTab.vue';
 import SubjectTab from './tabs/SubjectTab.vue';
 import VoucherTab from './tabs/VoucherTab.vue';
 import FinanceAlertTab from './tabs/FinanceAlertTab.vue';
@@ -51,7 +41,7 @@ const canReadAlertTab = computed(() =>
 );
 
 // 当前激活的 Tab；数据懒加载由各子组件 onMounted 内部处理
-const activeTab = ref('subject');
+const activeTab = ref('overview');
 </script>
 
 <style scoped>
