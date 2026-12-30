@@ -253,7 +253,7 @@ async fn test_barcode_create_read_search_chain() {
     assert_eq!(detail.barcode.as_deref(), Some(barcode.as_str()));
 
     let (hits, total) = service
-        .list_products(1, 10, None, None, Some(barcode.clone()))
+        .list_products(1, 10, None, None, Some(barcode.clone()), None, None)
         .await
         .expect("按条码做关键词检索应成功");
     assert!(
@@ -305,7 +305,7 @@ async fn test_barcode_create_read_search_chain() {
     assert_eq!(detail.barcode.as_deref(), Some(new_barcode.as_str()));
 
     let (hits, _) = service
-        .list_products(1, 10, None, None, Some(new_barcode.clone()))
+        .list_products(1, 10, None, None, Some(new_barcode.clone()), None, None)
         .await
         .expect("按新条码检索应成功");
     assert!(

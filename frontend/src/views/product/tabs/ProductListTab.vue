@@ -213,6 +213,7 @@
         stripe
         :aria-label="t('product.productListTab.tableAriaLabel')"
         @selection-change="handleSelectionChange"
+        @sort-change="handleSortChange"
       >
         <el-table-column type="selection" width="45" align="center" />
         <el-table-column
@@ -220,12 +221,14 @@
           :label="t('product.productListTab.colProductCode')"
           width="140"
           fixed
+          sortable="custom"
         />
         <el-table-column
           prop="product_name"
           :label="t('product.productListTab.colProductName')"
           min-width="180"
           fixed
+          sortable="custom"
         />
         <el-table-column
           prop="category_name"
@@ -250,6 +253,7 @@
           :label="t('product.productListTab.colPrice')"
           width="100"
           align="right"
+          sortable="custom"
         >
           <template #default="{ row }">
             <span v-if="row.price !== null && row.price !== undefined">
@@ -263,6 +267,7 @@
           :label="t('product.productListTab.colCostPrice')"
           width="100"
           align="right"
+          sortable="custom"
         >
           <template #default="{ row }">
             <span v-if="row.cost_price">{{ formatCurrency(row.cost_price) }}</span>
@@ -667,6 +672,33 @@ const syncQueryParams = () => {
   setQueryParam('search', queryParams.value.keyword);
   setQueryParam('category_id', queryParams.value.category_id);
   setQueryParam('status', queryParams.value.status);
+  setQueryParam('sort_by', queryParams.value.sort_by);
+  setQueryParam('sort_dir', queryParams.value.sort_dir);
+};
+
+// 前端列 prop → 后端排序键白名单（与后端 sort_by 白名单逐字对齐，未知列不下发）
+const SORT_KEY_BY_PROP: Record<string, string> = {
+  product_code: 'code',
+  product_name: 'name',
+  price: 'standard_price',
+  cost_price: 'cost_price',
+};
+
+// 表格排序变化：映射后端排序键后同步参数并回第一页重载，
+// 清排序（order 为 null）时清空排序键，不残留
+const handleSortChange = ({
+  prop,
+  order,
+}: {
+  prop: string;
+  order: 'ascending' | 'descending' | null;
+}) => {
+  const sortBy = prop && SORT_KEY_BY_PROP[prop] ? SORT_KEY_BY_PROP[prop] : undefined;
+  const sortDir = order === 'descending' ? 'desc' : order === 'ascending' ? 'asc' : undefined;
+  queryParams.value = { ...queryParams.value, sort_by: sortBy, sort_dir: sortDir };
+  syncQueryParams();
+  page.value = 1;
+  fetchData();
 };
 
 // ：分页页码变化处理（由 useTableApi watch 自动触发重载）

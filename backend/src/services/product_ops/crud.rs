@@ -75,6 +75,8 @@ impl ProductService {
         category_id: Option<i32>,
         status: Option<String>,
         search: Option<String>,
+        sort_by: Option<&str>,
+        sort_dir: Option<&str>,
     ) -> Result<(Vec<product::Model>, u64), AppError> {
         // 分页参数规范化：page 从 1 开始，page_size 上限 10000（前端 API 外层已 clamp(1,100)，
         // 导出场景需更大上限以支持全量拉取）
@@ -97,6 +99,31 @@ impl ProductService {
             query = query.filter(Self::build_product_keyword_condition(&pattern));
         }
 
+        // 排序列白名单：前端键名 → 实体列，未知键名显式拒绝（不得静默退回默认排序，
+        // 否则前端点排序后列表不变，属于假排序）
+        let (sort_column, order) = match sort_by.map(|s| s.trim()) {
+            Some("name") => (product::Column::Name, Order::Asc),
+            Some("code") => (product::Column::Code, Order::Asc),
+            Some("status") => (product::Column::Status, Order::Asc),
+            Some("standard_price") => (product::Column::StandardPrice, Order::Asc),
+            Some("cost_price") => (product::Column::CostPrice, Order::Asc),
+            Some("created_at") => (product::Column::CreatedAt, Order::Asc),
+            Some(_) => {
+                return Err(AppError::validation_displayable(format!(
+                    "不支持的排序列：{sort_by:?}，可选列：name/code/status/standard_price/cost_price/created_at"
+                )));
+            }
+            None => (product::Column::Code, Order::Asc),
+        };
+        let order = if sort_dir.map(|d| d.trim()) == Some("desc") {
+            match order {
+                Order::Asc => Order::Desc,
+                Order::Desc => Order::Asc,
+            }
+        } else {
+            order
+        };
+
         // 获取总数
         let total = match query.clone().count(&*self.db).await {
             Ok(count) => {
@@ -112,7 +139,7 @@ impl ProductService {
         // 应用分页和排序
         let offset = (page - 1) * page_size;
         let products = match query
-            .order_by(product::Column::Code, Order::Asc)
+            .order_by(sort_column, order)
             .offset(offset)
             .limit(page_size)
             .into_model::<product::Model>()
