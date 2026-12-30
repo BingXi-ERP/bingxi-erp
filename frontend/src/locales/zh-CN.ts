@@ -11475,6 +11475,7 @@ export default {
         driverName: '司机姓名',
         driverPhone: '司机电话',
         freight: '运费',
+        totalWeight: '总重量(kg)',
         expectedArrival: '预计到达',
         notes: '备注',
       },

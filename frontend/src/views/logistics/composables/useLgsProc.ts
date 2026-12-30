@@ -35,6 +35,7 @@ interface LgsFormData {
   driver_name?: string;
   driver_phone?: string;
   freight_fee?: number;
+  total_weight?: number;
   expected_arrival?: string;
   notes?: string;
 }
@@ -133,6 +134,7 @@ export function useLgsProc(cb: LgsCallbacks) {
           driver_name: cb.formData.driver_name,
           driver_phone: cb.formData.driver_phone,
           freight_fee: cb.formData.freight_fee,
+          total_weight: cb.formData.total_weight,
           expected_arrival: cb.formData.expected_arrival || undefined,
           notes: cb.formData.notes,
         };

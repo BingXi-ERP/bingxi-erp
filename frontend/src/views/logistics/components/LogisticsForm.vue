@@ -79,6 +79,11 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
+          <el-form-item :label="t('logistics.form.label.totalWeight')">
+            <NumericInput v-model="localForm.total_weight" :min="0" :precision="3" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
           <el-form-item :label="t('logistics.form.label.expectedArrival')">
             <el-date-picker
               v-model="localForm.expected_arrival"
@@ -143,6 +148,7 @@ interface LogisticsForm {
   driver_name?: string;
   driver_phone?: string;
   freight_fee?: number;
+  total_weight?: number;
   expected_arrival?: string;
   notes?: string;
 }
