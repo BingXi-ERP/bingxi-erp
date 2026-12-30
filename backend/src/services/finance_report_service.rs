@@ -14,6 +14,7 @@ use crate::models::{
 };
 use crate::utils::error::AppError;
 use crate::utils::incoterms::Incoterms2020;
+use chrono::Datelike;
 use rust_decimal::Decimal;
 use sea_orm::{
     ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, ExprTrait, JoinType,
@@ -38,25 +39,46 @@ impl FinanceReportService {
         // 计算后未使用（死代码）；预收账款从客户信用额度取数（业务口径与会计口径混淆）。
         // 修复：按中国企业会计准则科目编码从已过账凭证分录累计借贷方差额取余额。
         let report_date = chrono::Utc::now().date_naive();
-        let (cash_total, ar_total, inventory_total, fixed_asset_total) =
+        // 年度起始日 = 当年第 1 天；用 ordinal0 减法无失败路径，不引入新的错误重包
+        let year_start = report_date - chrono::Duration::days(report_date.ordinal0() as i64);
+        let (cash_total, ar_total, inventory_total, fixed_asset_total, other_asset_total) =
             self.fetch_all_asset_balances(report_date).await?;
-        let (ap_total, advance_total) = self.fetch_all_liability_balances(report_date).await?;
+        let (ap_total, advance_total, other_liability_total) =
+            self.fetch_all_liability_balances(report_date).await?;
+        let equity_accounts_total = self
+            .get_subject_balance_by_prefix("4", false, report_date)
+            .await?;
+        let current_year_income = self.get_income_statement(year_start, report_date).await?;
+        let total_equity = equity_accounts_total + current_year_income.net_income;
+        let assets = vec![
+            Self::make_report_item("货币资金", cash_total, "现金及银行存款"),
+            Self::make_report_item("应收账款", ar_total, "未结清发票金额"),
+            Self::make_report_item("存货", inventory_total, "库存商品价值"),
+            Self::make_report_item("固定资产", fixed_asset_total, "固定资产净值"),
+            Self::make_report_item("其他资产", other_asset_total, "其他资产及生产成本余额"),
+        ];
+        let liabilities = vec![
+            Self::make_report_item("应付账款", ap_total, "未结清供应商款项"),
+            Self::make_report_item("预收账款", advance_total, "客户预付款"),
+            Self::make_report_item("其他负债", other_liability_total, "税费及其他负债余额"),
+        ];
         Ok(Self::build_balance_sheet_response(
-            cash_total,
-            ar_total,
-            inventory_total,
-            fixed_asset_total,
-            ap_total,
-            advance_total,
+            assets,
+            liabilities,
+            total_equity,
             report_date,
         ))
     }
 
-    /// 获取资产类科目余额：货币资金、应收账款、存货、固定资产
+    /// 获取资产类科目余额：货币资金、应收账款、存货、固定资产、其他资产（含 5xx 生产成本）
+    ///
+    /// 资产类按「借方累计 - 贷方累计」取净额，1602 累计折旧等备抵科目为贷方余额，
+    /// 参与相减后即为固定资产净值。全部 1xx 与 5xx 科目一并计入，其他资产为未单列科目差额，
+    /// 避免漏计 1901 待处理财产损溢、5001 生产成本等真实过账余额。
     async fn fetch_all_asset_balances(
         &self,
         report_date: chrono::NaiveDate,
-    ) -> Result<(Decimal, Decimal, Decimal, Decimal), AppError> {
+    ) -> Result<(Decimal, Decimal, Decimal, Decimal, Decimal), AppError> {
         // 应收账款：1122 应收账款（资产类，借方-贷方）
         let ar_total = self
             .get_subject_balance_by_prefix("1122", true, report_date)
@@ -73,19 +95,33 @@ impl FinanceReportService {
         let inventory_total = self
             .get_subject_balance_by_prefix("14", true, report_date)
             .await?;
-        // 固定资产：16xx 固定资产（资产类，借方-贷方）
+        // 固定资产：16xx 固定资产（含 1602 累计折旧贷方抵减，借方-贷方）
         let fixed_asset_total = self
             .get_subject_balance_by_prefix("16", true, report_date)
             .await?;
-        Ok((cash_total, ar_total, inventory_total, fixed_asset_total))
+        let assets_in_1xxx = self
+            .get_subject_balance_by_prefix("1", true, report_date)
+            .await?;
+        let production_cost = self
+            .get_subject_balance_by_prefix("5", true, report_date)
+            .await?;
+        let other_asset_total = assets_in_1xxx + production_cost
+            - (cash_total + ar_total + inventory_total + fixed_asset_total);
+        Ok((
+            cash_total,
+            ar_total,
+            inventory_total,
+            fixed_asset_total,
+            other_asset_total,
+        ))
     }
 
-    /// 获取负债类科目余额：应付账款、预收账款
+    /// 获取负债类科目余额：应付账款、预收账款、其他负债（含 2221 应交税费、2211 应付职工薪酬）
     async fn fetch_all_liability_balances(
         &self,
         report_date: chrono::NaiveDate,
-    ) -> Result<(Decimal, Decimal), AppError> {
-        // 应付账款：2202 应付账款（负债类，贷方-借方，修复 _ap_total 未使用死代码）
+    ) -> Result<(Decimal, Decimal, Decimal), AppError> {
+        // 应付账款：2202 应付账款（负债类，贷方-借方）
         let ap_total = self
             .get_subject_balance_by_prefix("2202", false, report_date)
             .await?;
@@ -93,7 +129,12 @@ impl FinanceReportService {
         let advance_total = self
             .get_subject_balance_by_prefix("2203", false, report_date)
             .await?;
-        Ok((ap_total, advance_total))
+        // 销售出库收入凭证贷记 222101 销项税额，原报表漏计该负债导致资产与负债+权益恒等式失真
+        let liabilities_in_2xxx = self
+            .get_subject_balance_by_prefix("2", false, report_date)
+            .await?;
+        let other_liability_total = liabilities_in_2xxx - ap_total - advance_total;
+        Ok((ap_total, advance_total, other_liability_total))
     }
 
     /// 构造 ReportItem（统一 description 为 Some）
@@ -105,37 +146,27 @@ impl FinanceReportService {
         }
     }
 
-    /// 根据资产/负债科目余额组装资产负债表响应
+    /// 根据资产/负债/权益科目余额组装资产负债表响应
+    ///
+    /// 所有者权益由 4xx 科目贷方净额加本年累计净利润得出，不再用「资产-负债」倒挤，
+    /// 保证资产总计 = 负债合计 + 所有者权益合计 与已过账凭证逐笔借贷平衡一致。
     fn build_balance_sheet_response(
-        cash_total: Decimal,
-        ar_total: Decimal,
-        inventory_total: Decimal,
-        fixed_asset_total: Decimal,
-        ap_total: Decimal,
-        advance_total: Decimal,
+        assets: Vec<ReportItem>,
+        liabilities: Vec<ReportItem>,
+        total_equity: Decimal,
         report_date: chrono::NaiveDate,
     ) -> BalanceSheet {
-        let total_assets = ar_total + cash_total + inventory_total + fixed_asset_total;
-        let total_liabilities = ap_total + advance_total;
-        // 所有者权益 = 资产 - 负债
-        let total_equity = total_assets - total_liabilities;
+        let total_assets: Decimal = assets.iter().map(|item| item.amount).sum();
+        let total_liabilities: Decimal = liabilities.iter().map(|item| item.amount).sum();
         BalanceSheet {
-            assets: vec![
-                Self::make_report_item("货币资金", cash_total, "现金及银行存款"),
-                Self::make_report_item("应收账款", ar_total, "未结清发票金额"),
-                Self::make_report_item("存货", inventory_total, "库存商品价值"),
-                Self::make_report_item("固定资产", fixed_asset_total, "固定资产净值"),
-            ],
+            assets,
             total_assets,
-            liabilities: vec![
-                Self::make_report_item("应付账款", ap_total, "未结清供应商款项"),
-                Self::make_report_item("预收账款", advance_total, "客户预付款"),
-            ],
+            liabilities,
             total_liabilities,
             equity: vec![Self::make_report_item(
                 "所有者权益",
                 total_equity,
-                "资产-负债",
+                "4xx 权益科目余额加本年累计净利润",
             )],
             total_equity,
             report_date: report_date.format("%Y-%m-%d").to_string(),
@@ -162,8 +193,16 @@ impl FinanceReportService {
             .await?;
 
         let operating_income = gross_profit - total_operating_expenses;
-        let other_income = Decimal::ZERO;
-        let other_expenses = Decimal::ZERO;
+        // 6301 营业外收入 / 6711 营业外支出 / 6801 所得税费用均从已过账凭证净额取数
+        let other_income = self
+            .get_period_balance_by_prefix("6301", false, start_date, end_date)
+            .await?;
+        let other_expenses = self
+            .get_period_balance_by_prefix("6711", true, start_date, end_date)
+            .await?
+            + self
+                .get_period_balance_by_prefix("6801", true, start_date, end_date)
+                .await?;
         let net_income = operating_income + other_income - other_expenses;
 
         Ok(IncomeStatement {
@@ -186,36 +225,39 @@ impl FinanceReportService {
         })
     }
 
-    /// 利润表收入与成本（60xx 收入贷方 / 64xx 成本借方，返回毛利）
+    /// 利润表收入与成本（60xx 收入贷方净额 / 64xx 成本借方净额，返回毛利）
+    ///
+    /// 借贷双方相减而非只取单边：销售退回、红字冲销等反向分录必须抵减收入与成本，
+    /// 否则利润表与已过账凭证净发生额不符。
     async fn fetch_income_revenue_and_cogs(
         &self,
         start_date: chrono::NaiveDate,
         end_date: chrono::NaiveDate,
     ) -> Result<(Decimal, Decimal, Decimal), AppError> {
         let total_revenue = self
-            .sum_voucher_amount_by_subject_prefix("60", true, start_date, end_date)
+            .get_period_balance_by_prefix("60", false, start_date, end_date)
             .await?;
         let cost_of_goods_sold = self
-            .sum_voucher_amount_by_subject_prefix("64", false, start_date, end_date)
+            .get_period_balance_by_prefix("64", true, start_date, end_date)
             .await?;
         let gross_profit = total_revenue - cost_of_goods_sold;
         Ok((total_revenue, cost_of_goods_sold, gross_profit))
     }
 
-    /// 利润表期间费用（6601 销售 / 6602 管理 / 6603 财务，返回费用明细与合计）
+    /// 利润表期间费用（6601 销售 / 6602 管理 / 6603 财务，均取借方净额）
     async fn fetch_income_operating_expenses(
         &self,
         start_date: chrono::NaiveDate,
         end_date: chrono::NaiveDate,
     ) -> Result<(Vec<ReportItem>, Decimal), AppError> {
         let sales_expense = self
-            .sum_voucher_amount_by_subject_prefix("6601", false, start_date, end_date)
+            .get_period_balance_by_prefix("6601", true, start_date, end_date)
             .await?;
         let management_expense = self
-            .sum_voucher_amount_by_subject_prefix("6602", false, start_date, end_date)
+            .get_period_balance_by_prefix("6602", true, start_date, end_date)
             .await?;
         let financial_expense = self
-            .sum_voucher_amount_by_subject_prefix("6603", false, start_date, end_date)
+            .get_period_balance_by_prefix("6603", true, start_date, end_date)
             .await?;
         let operating_expenses = vec![
             ReportItem {
@@ -238,9 +280,44 @@ impl FinanceReportService {
         Ok((operating_expenses, total_operating_expenses))
     }
 
-    /// F-P1-2 修复（  复审）：按科目编码前缀聚合已过账凭证金额
-    /// 从已过账凭证分录联表查询，按科目编码前缀过滤，返回借方或贷方总额。；用于利润表等财务报表从凭证体系取数，替代原硬编码比例估算。；参数说明：`prefix`：科目编码前缀（如 "60" 表示收入类，"64" 表示成本类）；`is_credit`：true 返回贷方总额（收入类），false 返回借方总额（成本/费用类）
-    async fn sum_voucher_amount_by_subject_prefix(
+    /// 从已过账凭证分录按科目编码前缀取指定期间净发生额：
+    /// `is_asset` 为 true 返回借方-贷方（资产/成本/费用类余额方向），
+    /// 为 false 返回贷方-借方（负债/权益/收入类余额方向）。
+    /// 借贷双方同时参与相减，使销售退回与红字冲销正确抵减原发生额。
+    async fn get_period_balance_by_prefix(
+        &self,
+        prefix: &str,
+        is_asset: bool,
+        start_date: chrono::NaiveDate,
+        end_date: chrono::NaiveDate,
+    ) -> Result<Decimal, AppError> {
+        let result: Option<(Option<Decimal>, Option<Decimal>)> = voucher_item::Entity::find()
+            .join(JoinType::InnerJoin, voucher_item::Relation::Voucher.def())
+            .filter(voucher::Column::Status.eq(crate::models::status::voucher::VOUCHER_POSTED))
+            .filter(voucher::Column::VoucherDate.gte(start_date))
+            .filter(voucher::Column::VoucherDate.lte(end_date))
+            .filter(voucher_item::Column::SubjectCode.starts_with(prefix))
+            .select_only()
+            .column_as(Expr::col(voucher_item::Column::Debit).sum(), "total_debit")
+            .column_as(
+                Expr::col(voucher_item::Column::Credit).sum(),
+                "total_credit",
+            )
+            .into_tuple()
+            .one(self.db.as_ref())
+            .await?;
+        let (debit_opt, credit_opt) = result.unwrap_or((None, None));
+        let debit = debit_opt.unwrap_or(Decimal::ZERO);
+        let credit = credit_opt.unwrap_or(Decimal::ZERO);
+        Ok(if is_asset {
+            debit - credit
+        } else {
+            credit - debit
+        })
+    }
+
+    /// 按科目编码前缀取已过账凭证指定期间的借方或贷方发生额总额（现金流量表 inflow/outflow 分列用）
+    async fn sum_posted_voucher_side_by_prefix(
         &self,
         prefix: &str,
         is_credit: bool,
@@ -252,7 +329,6 @@ impl FinanceReportService {
         } else {
             voucher_item::Column::Debit
         };
-
         let amount: Option<Decimal> = voucher_item::Entity::find()
             .join(JoinType::InnerJoin, voucher_item::Relation::Voucher.def())
             .filter(voucher::Column::Status.eq(crate::models::status::voucher::VOUCHER_POSTED))
@@ -265,42 +341,18 @@ impl FinanceReportService {
             .one(self.db.as_ref())
             .await?
             .flatten();
-
         Ok(amount.unwrap_or(Decimal::ZERO))
     }
 
-    /// F-P1-2 修复（  复审）：按科目编码前缀取科目余额（时点数）
-    /// 从已过账凭证分录联表查询，按科目编码前缀过滤，返回借方累计与贷方累计的差额。；用于资产负债表等时点报表从凭证体系取数，替代原从业务表取数量或硬编码零值。；参数说明：`prefix`：科目编码前缀（如 "14" 表示存货类，"16" 表示固定资产类）；`is_asset`：true 返回借方-贷方（资产类余额方向），false 返回贷方-借方（负债/权益类余额方向）；`up_to_date`：截至该日期（含）的凭证参与累计
+    /// 从已过账凭证分录按科目编码前缀取截至指定日期的时点余额（不含未来凭证）
     async fn get_subject_balance_by_prefix(
         &self,
         prefix: &str,
         is_asset: bool,
         up_to_date: chrono::NaiveDate,
     ) -> Result<Decimal, AppError> {
-        let (debit_col, credit_col) = (
-            Expr::col(voucher_item::Column::Debit).sum(),
-            Expr::col(voucher_item::Column::Credit).sum(),
-        );
-        let result: Option<(Option<Decimal>, Option<Decimal>)> = voucher_item::Entity::find()
-            .join(JoinType::InnerJoin, voucher_item::Relation::Voucher.def())
-            .filter(voucher::Column::Status.eq(crate::models::status::voucher::VOUCHER_POSTED))
-            .filter(voucher::Column::VoucherDate.lte(up_to_date))
-            .filter(voucher_item::Column::SubjectCode.starts_with(prefix))
-            .select_only()
-            .column_as(debit_col, "total_debit")
-            .column_as(credit_col, "total_credit")
-            .into_tuple()
-            .one(self.db.as_ref())
-            .await?;
-        let (debit_opt, credit_opt) = result.unwrap_or((None, None));
-        let debit = debit_opt.unwrap_or(Decimal::ZERO);
-        let credit = credit_opt.unwrap_or(Decimal::ZERO);
-        let balance = if is_asset {
-            debit - credit
-        } else {
-            credit - debit
-        };
-        Ok(balance)
+        self.get_period_balance_by_prefix(prefix, is_asset, chrono::NaiveDate::MIN, up_to_date)
+            .await
     }
 
     /// 现金流量表（主函数仅做协调：分别计算经营/投资/筹资活动现金流与期初期末现金，再聚合为报表。）
@@ -401,10 +453,10 @@ impl FinanceReportService {
         end_date: chrono::NaiveDate,
     ) -> Result<(Vec<ReportItem>, Decimal), AppError> {
         let investing_inflow = self
-            .sum_voucher_amount_by_subject_prefix("1601", true, start_date, end_date)
+            .sum_posted_voucher_side_by_prefix("1601", true, start_date, end_date)
             .await?;
         let investing_outflow = self
-            .sum_voucher_amount_by_subject_prefix("1601", false, start_date, end_date)
+            .sum_posted_voucher_side_by_prefix("1601", false, start_date, end_date)
             .await?;
         let net_cash_from_investing = investing_inflow - investing_outflow;
         let investing_activities = vec![
@@ -429,10 +481,10 @@ impl FinanceReportService {
         end_date: chrono::NaiveDate,
     ) -> Result<(Vec<ReportItem>, Decimal), AppError> {
         let financing_inflow = self
-            .sum_voucher_amount_by_subject_prefix("25", true, start_date, end_date)
+            .sum_posted_voucher_side_by_prefix("25", true, start_date, end_date)
             .await?;
         let financing_outflow = self
-            .sum_voucher_amount_by_subject_prefix("25", false, start_date, end_date)
+            .sum_posted_voucher_side_by_prefix("25", false, start_date, end_date)
             .await?;
         let net_cash_from_financing = financing_inflow - financing_outflow;
         let financing_activities = vec![
@@ -556,14 +608,10 @@ impl FinanceReportService {
         let subject = account_subject::Entity::find()
             .filter(account_subject::Column::Code.eq(subject_code))
             .one(db)
-            .await?;
-        Ok(match subject {
-            Some(s) => {
-                let open = s.initial_balance_debit - s.initial_balance_credit;
-                (s.name, open)
-            }
-            None => (subject_code.to_string(), Decimal::ZERO),
-        })
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("会计科目不存在：{}", subject_code)))?;
+        let open = subject.initial_balance_debit - subject.initial_balance_credit;
+        Ok((subject.name, open))
     }
 
     /// 联表查询科目区间内凭证分录
@@ -586,6 +634,7 @@ impl FinanceReportService {
         Ok(voucher_item::Entity::find()
             .join(JoinType::InnerJoin, voucher_item::Relation::Voucher.def())
             .filter(voucher_item::Column::SubjectCode.eq(subject_code))
+            .filter(voucher::Column::Status.eq(crate::models::status::voucher::VOUCHER_POSTED))
             .filter(voucher::Column::VoucherDate.gte(start_date))
             .filter(voucher::Column::VoucherDate.lte(end_date))
             .select_only()

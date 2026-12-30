@@ -686,7 +686,7 @@ import { EXPORT_APPROVAL_REQUEST_PERMISSION_KEY } from '@/constants/export-appro
 import { PERMISSIONS } from '@/constants/permissions';
 import { useExportApproval } from '@/composables/useExportApproval';
 import useBreakpoint from '@/composables/useBreakpoint';
-import { decimalWireToNumber, formatDecimalAmount } from '@/utils/money';
+import { decimalWireToNumber, formatDecimalSafe } from '@/utils/money';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -736,7 +736,8 @@ const getReportTypeLabel = (type: string) => {
 };
 
 /** 金额格式化：后端 rust_decimal 出参形态是 JSON 十进制字符串，须经 utils/money 归一后展示 */
-const formatAmount = (val: string | null | undefined) => `¥${formatDecimalAmount(val)}`;
+// 报表金额展示走字符串域格式化（不经 Number 中转），与后端 Decimal 字符串出参保持精度一致
+const formatAmount = (val: string | null | undefined) => `¥${formatDecimalSafe(val)}`;
 
 /** 借贷平衡校验展示；两侧同走 utils/money 归一后比较，避免字符串字面量误判 */
 const formatBalanceCheck = (debit: string, credit: string) => {
