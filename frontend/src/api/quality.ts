@@ -249,7 +249,11 @@ export function publishQualityStandard(id: number): Promise<ApiResponse<void>> {
   return request.post(`/quality-standards/${id}/publish`);
 }
 
-export function getQualityStandardVersions(id: number): Promise<ApiResponse<QualityStandard[]>> {
+export function getQualityStandardVersions(
+  id: number
+): Promise<
+  ApiResponse<(QualityStandard & { created_by_name?: string; approved_by_name?: string })[]>
+> {
   return request.get(`/quality-standards/${id}/versions`);
 }
 

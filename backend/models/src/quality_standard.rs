@@ -45,6 +45,19 @@ pub struct Model {
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
-pub enum Relation {}
+pub enum Relation {
+    #[sea_orm(
+        belongs_to = "super::user::Entity",
+        from = "Column::CreatedBy",
+        to = "super::user::Column::Id"
+    )]
+    Creator,
+    #[sea_orm(
+        belongs_to = "super::user::Entity",
+        from = "Column::ApprovedBy",
+        to = "super::user::Column::Id"
+    )]
+    Approver,
+}
 
 impl ActiveModelBehavior for ActiveModel {}

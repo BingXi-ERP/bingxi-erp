@@ -150,7 +150,7 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="created_by"
+          prop="created_by_name"
           :label="$t('quality.versionHistory.createdBy')"
           width="100"
         />
@@ -160,7 +160,7 @@
           width="160"
         />
         <el-table-column
-          prop="approved_by"
+          prop="approved_by_name"
           :label="$t('quality.versionHistory.approvedBy')"
           width="100"
         />
