@@ -467,7 +467,7 @@ pub fn supplier_evaluations() -> Router<AppState> {
         )
         .route(
             "/supplier-evaluations/records",
-            get(supplier_evaluation_handler::list_evaluation_records),
+            get(supplier_evaluation_handler::list_evaluation_records_page),
         )
         .route(
             "/supplier-evaluations/records",

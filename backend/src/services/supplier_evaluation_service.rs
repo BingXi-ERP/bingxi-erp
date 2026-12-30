@@ -553,6 +553,19 @@ impl SupplierEvaluationService {
         page: i64,
         page_size: i64,
     ) -> Result<Vec<EvaluationRecordView>, AppError> {
+        Ok(self
+            .get_evaluation_records_page(supplier_id, period, page, page_size)
+            .await?
+            .items)
+    }
+
+    pub async fn get_evaluation_records_page(
+        &self,
+        supplier_id: Option<i32>,
+        period: Option<String>,
+        page: i64,
+        page_size: i64,
+    ) -> Result<crate::utils::PaginatedResponse<EvaluationRecordView>, AppError> {
         info!(
             "查询评估记录列表，supplier_id: {:?}, period: {:?}",
             supplier_id, period
@@ -566,18 +579,22 @@ impl SupplierEvaluationService {
             query = query.filter(supplier_evaluation_record::Column::EvaluationPeriod.eq(p));
         }
 
-        let offset = ((page.clamp(1, 1000) - 1) * page_size) as u64;
-        let limit = page_size as u64;
+        let total = query.clone().count(&*self.db).await?;
+        let page = page.clamp(1, 1000) as u64;
+        let page_size = page_size.clamp(1, 100) as u64;
+        let offset = (page - 1) * page_size;
         let records = query
             .order_by(supplier_evaluation_record::Column::Id, Order::Desc)
             .offset(offset)
-            .limit(limit)
+            .limit(page_size)
             .into_model::<EvaluationRecordView>()
             .all(&*self.db)
             .await?;
 
-        info!("查询到 {} 条评估记录", records.len());
-        Ok(records)
+        info!("查询到 {} 条评估记录，总数 {}", records.len(), total);
+        Ok(crate::utils::PaginatedResponse::new(
+            records, total, page, page_size,
+        ))
     }
 
     /// 查询单条评估记录详情（富化视图）：与列表同一 JOIN 基底，保证详情三个名列不缺。

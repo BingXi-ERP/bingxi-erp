@@ -41,10 +41,8 @@ use axum::{
     http::{Request, StatusCode},
     middleware::{Next, from_fn_with_state},
     response::Response,
-    routing::get,
 };
 use bingxi_backend::container::AppState;
-use bingxi_backend::handlers::supplier_evaluation_handler;
 use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::models::status::master_data;
 use bingxi_backend::models::{supplier, supplier_evaluation_indicator, supplier_evaluation_record};
@@ -258,15 +256,7 @@ async fn inject_auth(
 }
 
 fn build_app(state: AppState) -> Router {
-    Router::new()
-        .route(
-            "/supplier-evaluations/rankings",
-            get(supplier_evaluation_handler::get_rankings),
-        )
-        .route(
-            "/supplier-evaluations/suppliers/{supplier_id}/score",
-            get(supplier_evaluation_handler::get_supplier_score_by_path),
-        )
+    bingxi_backend::routes::purchase::supplier_evaluations()
         .with_state(state)
         .layer(from_fn_with_state(make_auth(), inject_auth))
 }
@@ -287,6 +277,98 @@ async fn get_json(app: Router, uri: &str) -> (StatusCode, Value) {
         .await
         .unwrap();
     (status, serde_json::from_slice(&bytes).unwrap())
+}
+
+/// 使用生产路由证明引用可见、分页不丢行，清除评估后才允许删除供应商。
+#[tokio::test]
+async fn http_visible_evaluations_block_supplier_delete_until_removed() {
+    use bingxi_backend::services::supplier_service::SupplierService;
+
+    let db = Arc::new(live_db().await);
+    let sup = seed_supplier(&db, SUP_A_NAME, "DEL").await;
+    let other = seed_supplier(&db, SUP_B_NAME, "KEEP").await;
+    let indicator = seed_indicator(&db, "DEL").await;
+    seed_record(&db, sup, indicator, 70).await;
+    seed_record(&db, sup, indicator, 80).await;
+    seed_record(&db, other, indicator, 90).await;
+    let app = build_app(AppState {
+        db: db.clone(),
+        ..Default::default()
+    });
+    let suppliers = SupplierService::new(db.clone());
+    assert!(
+        suppliers
+            .delete_supplier(sup, make_auth().user_id)
+            .await
+            .is_err()
+    );
+
+    let mut ids = Vec::new();
+    for page in 1..=2 {
+        let (status, v) = get_json(
+            app.clone(),
+            &format!("/supplier-evaluations/records?supplier_id={sup}&page={page}&page_size=1"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{v}");
+        assert_eq!(v["data"]["total"], 2);
+        assert_eq!(v["data"]["page"], page);
+        assert_eq!(v["data"]["page_size"], 1);
+        let rows = v["data"]["items"].as_array().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["supplier_id"], sup);
+        assert_eq!(rows[0]["supplier_name"], SUP_A_NAME);
+        ids.push(rows[0]["id"].as_i64().unwrap());
+    }
+    assert_ne!(ids[0], ids[1]);
+    for id in ids {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("DELETE")
+                    .uri(format!("/supplier-evaluations/{id}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+    let (status, v) = get_json(
+        app.clone(),
+        &format!("/supplier-evaluations/records?supplier_id={sup}"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(v["data"]["total"], 0);
+    assert!(v["data"]["items"].as_array().unwrap().is_empty());
+    suppliers
+        .delete_supplier(sup, make_auth().user_id)
+        .await
+        .unwrap();
+    assert!(
+        supplier::Entity::find_by_id(sup)
+            .one(&*db)
+            .await
+            .unwrap()
+            .is_none()
+    );
+
+    let (status, v) = get_json(
+        app,
+        &format!("/supplier-evaluations/records?supplier_id={other}"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(v["data"]["total"], 1);
+    assert_eq!(v["data"]["items"][0]["supplier_id"], other);
+    assert!(
+        suppliers
+            .delete_supplier(other, make_auth().user_id)
+            .await
+            .is_err()
+    );
 }
 
 /// GET /rankings → 200 + 成功信封 code=200 + data 逐行含真实 supplier_name

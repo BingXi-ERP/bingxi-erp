@@ -179,6 +179,26 @@ pub struct EvaluationRecordQuery {
     pub page_size: Option<i64>,
 }
 
+/// 全局评估记录入口；供应商筛选来自查询参数，不要求路径包含供应商 ID。
+pub async fn list_evaluation_records_page(
+    Query(params): Query<EvaluationRecordQuery>,
+    State(state): State<AppState>,
+    auth: AuthContext,
+) -> Result<Json<ApiResponse<PaginatedResponse<EvaluationRecordView>>>, AppError> {
+    info!("用户 {} 正在查询评估记录分页列表", auth.user_id);
+    let service = SupplierEvaluationService::new(state.db.clone());
+    let records = service
+        .get_evaluation_records_page(
+            params.supplier_id,
+            params.period,
+            params.page.unwrap_or(1),
+            params.page_size.unwrap_or(20),
+        )
+        .await?;
+    info!("评估记录分页列表查询成功，共 {} 条记录", records.total);
+    Ok(Json(ApiResponse::success(records)))
+}
+
 pub async fn list_evaluation_records(
     Path(supplier_id): Path<i32>,
     Query(params): Query<EvaluationRecordQuery>,
