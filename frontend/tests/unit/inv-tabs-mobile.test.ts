@@ -42,10 +42,11 @@ describe('库存主域 4 Tab 手机端适配契约锁', () => {
   it('Fabric 手机卡 9 字段 + 内置弹窗响应式', () => {
     const s = read('src/views/inventory/tabs/FabricStockTab.vue');
     const pk = phoneBlock(s);
+    // 缸号统一口径：移动卡展示缸号（dye_lot_no）而非批次号（batch_no）
     for (const fld of [
       'product_id',
       'warehouse_id',
-      'batch_no',
+      'dye_lot_no',
       'color_no',
       'grade',
       'quantity_meters',
@@ -90,12 +91,13 @@ describe('库存主域 4 Tab 手机端适配契约锁', () => {
     const s = read('src/views/inventory/tabs/InventoryTransactionTab.vue');
     const pk = phoneBlock(s);
     // 字段以后端 TransactionResponse 真实出参为准（BUG-003：旧锁 transaction_no/
-    // product_name/warehouse_name/quantity 是幽灵键，前端读了恒空导致流水卡空列）
+    // product_name/warehouse_name/quantity 是幽灵键，前端读了恒空导致流水卡空列）；
+    // 缸号统一口径：移动卡展示缸号（dye_lot_no）而非批次号（batch_no）
     for (const fld of [
       'source_bill_no',
       'transaction_type',
       'product_id',
-      'batch_no',
+      'dye_lot_no',
       'quantity_meters',
       'warehouse_id',
       'created_at',
