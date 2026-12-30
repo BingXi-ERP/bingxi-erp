@@ -132,12 +132,10 @@ describe('导航树与路由表闭合', () => {
     expect(badGroups).toEqual([]);
   });
 
-  it('权限管理固定在系统管理的权限治理分段，入口权限与工作台页签并集同源', () => {
+  it('权限管理固定在系统管理分组下，入口权限与工作台页签并集同源', () => {
     const system = NAV_TREE.find(node => isGroup(node) && node.key === 'system');
     expect(system).toBeDefined();
-    const governance = system?.children.find(node => isGroup(node) && node.key === 'governance');
-    expect(governance).toBeDefined();
-    const permissionLeaf = governance?.children.find(
+    const permissionLeaf = system?.children.find(
       node => isLeaf(node) && node.path === '/permissions'
     );
     expect(permissionLeaf).toMatchObject({
@@ -155,25 +153,20 @@ describe('导航树与路由表闭合', () => {
     expect(hasRoutePermission(entryPermissions, ['sales:read'])).toBe(false);
   });
 
-  it('系统管理各分段在中英语言包中都有可渲染文案', () => {
+  it('系统管理分组下的叶子在中英语言包中都有可渲染文案', () => {
     const system = NAV_TREE.find(node => isGroup(node) && node.key === 'system');
-    const sections = system?.children.filter(isGroup) ?? [];
-    expect(sections.map(section => section.key)).toEqual([
-      'organization',
-      'governance',
-      'printExport',
-      'ops',
-    ]);
-    for (const section of sections) {
+    const leaves = (system?.children ?? []).filter(isLeaf);
+    expect(leaves.length).toBeGreaterThan(0);
+    for (const leaf of leaves) {
       for (const [locale, messages] of [
         ['zh-CN', zhCN],
         ['en-US', enUS],
       ] as const) {
-        const label = translationAt(messages, section.labelKey);
-        expect(typeof label, `${locale} 缺少 ${section.labelKey}`).toBe('string');
+        const label = translationAt(messages, leaf.labelKey);
+        expect(typeof label, `${locale} 缺少 ${leaf.labelKey}`).toBe('string');
         expect(
           (label as string).trim().length,
-          `${locale} 的 ${section.labelKey} 不得为空`
+          `${locale} 的 ${leaf.labelKey} 不得为空`
         ).toBeGreaterThan(0);
       }
     }

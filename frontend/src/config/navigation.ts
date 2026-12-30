@@ -36,14 +36,6 @@ const G = (key: string, labelKey: string, children: NavNode[], icon?: NavIcon): 
   children,
 });
 
-/** 二级段：不带图标，仅做归类。 */
-const S = (key: string, labelKey: string, children: NavNode[]): NavGroup => ({
-  kind: 'group',
-  key,
-  labelKey,
-  children,
-});
-
 export const NAV_TREE: NavNode[] = [
   L('/dashboard', 'layout.menu.dashboard'),
   G(
@@ -125,14 +117,10 @@ export const NAV_TREE: NavNode[] = [
     'system',
     'layout.group.system',
     [
-      S('organization', 'layout.section.organization', [L('/users', 'layout.menu.users')]),
-      S('governance', 'layout.section.governance', [
-        L('/permissions', 'layout.menu.rolePermissions'),
-      ]),
-      S('printExport', 'layout.section.printExport', [
-        L('/print-templates', 'layout.menu.printTemplates'),
-      ]),
-      S('ops', 'layout.section.ops', [L('/system-update', 'layout.menu.systemUpdate')]),
+      L('/users', 'layout.menu.users'),
+      L('/permissions', 'layout.menu.rolePermissions'),
+      L('/print-templates', 'layout.menu.printTemplates'),
+      L('/system-update', 'layout.menu.systemUpdate'),
     ],
     'Setting'
   ),
