@@ -290,7 +290,11 @@ impl RolePermissionService {
 
     /// 创建角色
     pub async fn create_role(&self, request: CreateRoleRequest) -> Result<RoleDetail, AppError> {
-        validate_role_code_format(&request.code)?;
+        // 系统内置角色沿用既有语义码（admin），不适用「前 3 字母 + 后 6 数字」的 9 位编码规则；
+        // 9 位规则只约束手工创建的普通角色，系统角色走下面的 is_system 专属约束。
+        if !request.is_system.unwrap_or(false) {
+            validate_role_code_format(&request.code)?;
+        }
         // 缺陷 14.5-C 修复：is_system=true 时 code 必须为 admin（应用层约束）
         if request.is_system.unwrap_or(false) && request.code != "admin" {
             return Err(AppError::business(
