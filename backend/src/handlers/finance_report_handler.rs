@@ -28,7 +28,7 @@ use crate::utils::xlsx_export::{XlsxTable, build_xlsx_response};
 pub struct DateRangeQuery {
     pub start_date: Option<chrono::NaiveDate>,
     pub end_date: Option<chrono::NaiveDate>,
-    /// 以下为申请侧词汇表的声明键，本结构消费的取数键只有 start_date 与 end_date
+    /// 期间 YYYY-MM：start_date/end_date 均缺省时用它推导自然月取数窗口
     pub period: Option<String>,
     pub subject_code: Option<String>,
     pub dimension_type: Option<String>,
@@ -58,7 +58,7 @@ pub struct SubsidiaryLedgerQuery {
     pub dimension_value: String,
     pub start_date: Option<chrono::NaiveDate>,
     pub end_date: Option<chrono::NaiveDate>,
-    /// 申请侧词汇表的声明键，本结构消费的取数键是上面四项
+    /// 期间 YYYY-MM：start_date/end_date 均缺省时用它推导自然月取数窗口
     pub period: Option<String>,
     pub subject_code: Option<String>,
     /// 敏感导出 fail-closed：导出审批令牌
@@ -71,7 +71,7 @@ pub struct GeneralLedgerQuery {
     pub subject_code: String,
     pub start_date: Option<chrono::NaiveDate>,
     pub end_date: Option<chrono::NaiveDate>,
-    /// 申请侧词汇表的声明键，本结构消费的取数键是上面三项
+    /// 期间 YYYY-MM：start_date/end_date 均缺省时用它推导自然月取数窗口
     pub period: Option<String>,
     pub dimension_type: Option<String>,
     pub dimension_value: Option<String>,
@@ -88,29 +88,70 @@ pub async fn get_balance_sheet(
     Ok(Json(ApiResponse::success(sheet)))
 }
 
+/// 按查询参数的取数窗口推导起止日期：
+/// 1. `start_date` 与 `end_date` 同时提供时按显式窗口取数；
+/// 2. 否则 `period`（YYYY-MM）提供时按该月份自然月取数；
+/// 3. 均缺省时按当月 1 日至今日取数。
+/// 不再用「本月某日」裸回退，避免利润表在调用方指定历史期间时取到无关窗口。
+fn resolve_report_date_range(
+    start_date: Option<chrono::NaiveDate>,
+    end_date: Option<chrono::NaiveDate>,
+    period: Option<&str>,
+) -> Result<(chrono::NaiveDate, chrono::NaiveDate), AppError> {
+    if let (Some(start), Some(end)) = (start_date, end_date) {
+        if start > end {
+            return Err(AppError::validation_displayable(
+                "报表查询窗口起始日期不得晚于结束日期",
+            ));
+        }
+        return Ok((start, end));
+    }
+    if start_date.is_some() != end_date.is_some() {
+        return Err(AppError::validation_displayable(
+            "报表查询窗口必须同时提供 start_date 与 end_date，或改用 period",
+        ));
+    }
+    if let Some(period) = period {
+        let bounds = parse_report_period(period)?;
+        return Ok((bounds.0, bounds.1));
+    }
+    let today = chrono::Utc::now().date_naive();
+    let start = chrono::NaiveDate::from_ymd_opt(chrono::Datelike::year(&today), today.month(), 1)
+        .ok_or_else(|| AppError::validation_displayable("默认报表窗口起始日期构造失败"))?;
+    Ok((start, today))
+}
+
+/// 解析 YYYY-MM 报表期间为当月首末日（自然月），格式非法显式拒绝
+fn parse_report_period(period: &str) -> Result<(chrono::NaiveDate, chrono::NaiveDate), AppError> {
+    let parts: Vec<&str> = period.split('-').collect();
+    if parts.len() != 2 {
+        return Err(AppError::validation_displayable("报表期间格式应为 YYYY-MM"));
+    }
+    let year: i32 = parts[0]
+        .parse()
+        .map_err(|_| AppError::validation_displayable("报表期间年份无效"))?;
+    let month: u32 = parts[1]
+        .parse()
+        .map_err(|_| AppError::validation_displayable("报表期间月份无效"))?;
+    let start = chrono::NaiveDate::from_ymd_opt(year, month, 1)
+        .ok_or_else(|| AppError::validation_displayable("报表期间无效"))?;
+    let end = if month == 12 {
+        chrono::NaiveDate::from_ymd_opt(year, 12, 31)
+    } else {
+        chrono::NaiveDate::from_ymd_opt(year, month + 1, 1).and_then(|next| next.pred_opt())
+    }
+    .ok_or_else(|| AppError::validation_displayable("报表期间结束日期无效"))?;
+    Ok((start, end))
+}
+
 /// 获取利润表
 pub async fn get_income_statement(
     State(state): State<AppState>,
     Query(query): Query<DateRangeQuery>,
 ) -> Result<Json<ApiResponse<IncomeStatement>>, AppError> {
     let service = FinanceReportService::new(state.db.clone());
-    let start_date = query.start_date.unwrap_or_else(|| {
-        chrono::Utc::now()
-            .date_naive()
-            .with_day(1)
-            .unwrap_or_else(|| {
-                // Fallback to first day of month
-                chrono::NaiveDate::from_ymd_opt(
-                    chrono::Datelike::year(&chrono::Utc::now().date_naive()),
-                    chrono::Utc::now().date_naive().month(),
-                    1,
-                )
-                .unwrap_or(chrono::Utc::now().date_naive())
-            })
-    });
-    let end_date = query
-        .end_date
-        .unwrap_or_else(|| chrono::Utc::now().date_naive());
+    let (start_date, end_date) =
+        resolve_report_date_range(query.start_date, query.end_date, query.period.as_deref())?;
     let stmt = service.get_income_statement(start_date, end_date).await?;
     Ok(Json(ApiResponse::success(stmt)))
 }
@@ -121,22 +162,8 @@ pub async fn get_cash_flow_statement(
     Query(query): Query<DateRangeQuery>,
 ) -> Result<Json<ApiResponse<CashFlowStatement>>, AppError> {
     let service = FinanceReportService::new(state.db.clone());
-    let start_date = query.start_date.unwrap_or_else(|| {
-        chrono::Utc::now()
-            .date_naive()
-            .with_day(1)
-            .unwrap_or_else(|| {
-                chrono::NaiveDate::from_ymd_opt(
-                    chrono::Datelike::year(&chrono::Utc::now().date_naive()),
-                    chrono::Utc::now().date_naive().month(),
-                    1,
-                )
-                .unwrap_or(chrono::Utc::now().date_naive())
-            })
-    });
-    let end_date = query
-        .end_date
-        .unwrap_or_else(|| chrono::Utc::now().date_naive());
+    let (start_date, end_date) =
+        resolve_report_date_range(query.start_date, query.end_date, query.period.as_deref())?;
     let stmt = service
         .get_cash_flow_statement(start_date, end_date)
         .await?;
@@ -160,22 +187,8 @@ pub async fn get_general_ledger(
     Query(query): Query<DateRangeQuery>,
 ) -> Result<Json<ApiResponse<GeneralLedger>>, AppError> {
     let service = FinanceReportService::new(state.db.clone());
-    let start_date = query.start_date.unwrap_or_else(|| {
-        chrono::Utc::now()
-            .date_naive()
-            .with_day(1)
-            .unwrap_or_else(|| {
-                chrono::NaiveDate::from_ymd_opt(
-                    chrono::Datelike::year(&chrono::Utc::now().date_naive()),
-                    chrono::Utc::now().date_naive().month(),
-                    1,
-                )
-                .unwrap_or(chrono::Utc::now().date_naive())
-            })
-    });
-    let end_date = query
-        .end_date
-        .unwrap_or_else(|| chrono::Utc::now().date_naive());
+    let (start_date, end_date) =
+        resolve_report_date_range(query.start_date, query.end_date, query.period.as_deref())?;
     let ledger = service
         .get_general_ledger(code, start_date, end_date)
         .await?;
@@ -188,22 +201,8 @@ pub async fn get_subsidiary_ledger(
     Query(query): Query<SubsidiaryLedgerQuery>,
 ) -> Result<Json<ApiResponse<SubsidiaryLedger>>, AppError> {
     let service = FinanceReportService::new(state.db.clone());
-    let start_date = query.start_date.unwrap_or_else(|| {
-        chrono::Utc::now()
-            .date_naive()
-            .with_day(1)
-            .unwrap_or_else(|| {
-                chrono::NaiveDate::from_ymd_opt(
-                    chrono::Datelike::year(&chrono::Utc::now().date_naive()),
-                    chrono::Utc::now().date_naive().month(),
-                    1,
-                )
-                .unwrap_or(chrono::Utc::now().date_naive())
-            })
-    });
-    let end_date = query
-        .end_date
-        .unwrap_or_else(|| chrono::Utc::now().date_naive());
+    let (start_date, end_date) =
+        resolve_report_date_range(query.start_date, query.end_date, query.period.as_deref())?;
     let ledger = service
         .get_subsidiary_ledger(
             query.dimension_type,
@@ -529,8 +528,8 @@ pub async fn export_balance_sheet(
 /// 存哪里：不适用
 ///
 /// report_type 按本端点身份写成常量 income_statement，与前端注册表把申请分流到本端点
-/// 的取值同源，不取请求参数里的 report_type。取数只消费 start_date 与 end_date，
-/// 两者缺省时按当月起到今天取数；period 等其余声明键只参与范围比对，不改变取数窗口。
+/// 的取值同源，不取请求参数里的 report_type。取数窗口由 resolve_report_date_range 推导：
+/// start_date 与 end_date 显式给出时按其取数，否则按 period 自然月，均缺省时按当月起到今天。
 pub async fn export_income_statement(
     State(state): State<AppState>,
     Query(query): Query<DateRangeQuery>,
@@ -560,15 +559,11 @@ pub async fn export_income_statement(
         .run_export_leg(approval.id, async {
             const EXPORT_LIMIT: usize = 10000;
             let service = FinanceReportService::new(state.db.clone());
-            let start_date = query.start_date.unwrap_or_else(|| {
-                chrono::Utc::now()
-                    .date_naive()
-                    .with_day(1)
-                    .unwrap_or_else(|| chrono::Utc::now().date_naive())
-            });
-            let end_date = query
-                .end_date
-                .unwrap_or_else(|| chrono::Utc::now().date_naive());
+            let (start_date, end_date) = resolve_report_date_range(
+                query.start_date,
+                query.end_date,
+                query.period.as_deref(),
+            )?;
             let income_statement = service.get_income_statement(start_date, end_date).await?;
 
             let headers = vec![
@@ -636,8 +631,8 @@ pub async fn export_income_statement(
 /// 存什么：不写业务表；经营、投资与筹资活动行写进导出文件，令牌消费写导出审批表
 /// 存哪里：不适用
 ///
-/// report_type 按本端点身份写成常量 cash_flow。取数只消费 start_date 与 end_date，
-/// 两者缺省时按当月起到今天取数；period 等其余声明键只参与范围比对，不改变取数窗口。
+/// report_type 按本端点身份写成常量 cash_flow。取数窗口由 resolve_report_date_range 推导：
+/// start_date 与 end_date 显式给出时按其取数，否则按 period 自然月，均缺省时按当月起到今天。
 pub async fn export_cash_flow_statement(
     State(state): State<AppState>,
     Query(query): Query<DateRangeQuery>,
@@ -667,15 +662,11 @@ pub async fn export_cash_flow_statement(
         .run_export_leg(approval.id, async {
             const EXPORT_LIMIT: usize = 10000;
             let service = FinanceReportService::new(state.db.clone());
-            let start_date = query.start_date.unwrap_or_else(|| {
-                chrono::Utc::now()
-                    .date_naive()
-                    .with_day(1)
-                    .unwrap_or_else(|| chrono::Utc::now().date_naive())
-            });
-            let end_date = query
-                .end_date
-                .unwrap_or_else(|| chrono::Utc::now().date_naive());
+            let (start_date, end_date) = resolve_report_date_range(
+                query.start_date,
+                query.end_date,
+                query.period.as_deref(),
+            )?;
             let cash_flow = service
                 .get_cash_flow_statement(start_date, end_date)
                 .await?;
@@ -782,15 +773,11 @@ pub async fn export_general_ledger(
         .run_export_leg(approval.id, async {
             const EXPORT_LIMIT: usize = 10000;
             let service = FinanceReportService::new(state.db.clone());
-            let start_date = query.start_date.unwrap_or_else(|| {
-                chrono::Utc::now()
-                    .date_naive()
-                    .with_day(1)
-                    .unwrap_or_else(|| chrono::Utc::now().date_naive())
-            });
-            let end_date = query
-                .end_date
-                .unwrap_or_else(|| chrono::Utc::now().date_naive());
+            let (start_date, end_date) = resolve_report_date_range(
+                query.start_date,
+                query.end_date,
+                query.period.as_deref(),
+            )?;
             let ledger = service
                 .get_general_ledger(query.subject_code.clone(), start_date, end_date)
                 .await?;
@@ -891,15 +878,11 @@ pub async fn export_subsidiary_ledger(
         .run_export_leg(approval.id, async {
             const EXPORT_LIMIT: usize = 10000;
             let service = FinanceReportService::new(state.db.clone());
-            let start_date = query.start_date.unwrap_or_else(|| {
-                chrono::Utc::now()
-                    .date_naive()
-                    .with_day(1)
-                    .unwrap_or_else(|| chrono::Utc::now().date_naive())
-            });
-            let end_date = query
-                .end_date
-                .unwrap_or_else(|| chrono::Utc::now().date_naive());
+            let (start_date, end_date) = resolve_report_date_range(
+                query.start_date,
+                query.end_date,
+                query.period.as_deref(),
+            )?;
             let ledger = service
                 .get_subsidiary_ledger(
                     query.dimension_type.clone(),
