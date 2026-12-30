@@ -39,8 +39,8 @@ impl FinanceReportService {
         // 计算后未使用（死代码）；预收账款从客户信用额度取数（业务口径与会计口径混淆）。
         // 修复：按中国企业会计准则科目编码从已过账凭证分录累计借贷方差额取余额。
         let report_date = chrono::Utc::now().date_naive();
-        let year_start = chrono::NaiveDate::from_ymd_opt(report_date.year(), 1, 1)
-            .ok_or_else(|| AppError::internal("资产负债表: 年度起始日期构造失败".to_string()))?;
+        // 年度起始日 = 当年第 1 天；用 ordinal0 减法无失败路径，不引入新的错误重包
+        let year_start = report_date - chrono::Duration::days(report_date.ordinal0() as i64);
         let (cash_total, ar_total, inventory_total, fixed_asset_total, other_asset_total) =
             self.fetch_all_asset_balances(report_date).await?;
         let (ap_total, advance_total, other_liability_total) =
