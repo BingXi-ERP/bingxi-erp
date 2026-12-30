@@ -1,18 +1,11 @@
 {
-  "total": 41,
+  "total": 39,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
       "keys": [
         "ProcessOptCandidate.case_id",
         "QualityTopIssue.issue"
-      ]
-    },
-    "frontend/src/api/ap.ts": {
-      "count": 2,
-      "keys": [
-        "APReconciliation.difference_amount",
-        "APReconciliation.total_payment_amount"
       ]
     },
     "frontend/src/api/ar.ts": {

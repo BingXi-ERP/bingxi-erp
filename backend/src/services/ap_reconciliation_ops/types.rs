@@ -4,8 +4,9 @@
 //! 包含生成对账请求、供应商应付汇总、自动对账结果、发票关联信息。
 //! facade 通过 `pub use` 重新导出测试与外部实际使用的 DTO。
 
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use rust_decimal::Decimal;
+use sea_orm::FromQueryResult;
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 
@@ -96,4 +97,31 @@ pub struct InvoiceRelationInfo {
     pub supplier_id: i32,
     pub amount: Decimal,
     pub status: String,
+}
+
+/// 对账单视图对象（列表与详情共用）：实体列 + 供应商名称 JOIN 富化
+#[derive(Debug, Clone, FromQueryResult, Serialize)]
+pub struct ApReconciliationDto {
+    pub id: i32,
+    pub reconciliation_no: String,
+    pub supplier_id: i32,
+    pub supplier_name: Option<String>,
+    pub start_date: NaiveDate,
+    pub end_date: NaiveDate,
+    pub opening_balance: Decimal,
+    pub total_invoice: Decimal,
+    pub total_payment: Decimal,
+    pub closing_balance: Decimal,
+    pub reconciliation_status: String,
+    pub notes: Option<String>,
+    pub created_by: i32,
+    pub created_at: DateTime<Utc>,
+    pub confirmed_by: Option<i32>,
+    pub confirmed_at: Option<DateTime<Utc>>,
+    pub disputed_by: Option<i32>,
+    pub disputed_at: Option<DateTime<Utc>>,
+    pub disputed_reason: Option<String>,
+    pub piece_no: Option<String>,
+    pub batch_no: Option<String>,
+    pub dye_lot_no: Option<String>,
 }
