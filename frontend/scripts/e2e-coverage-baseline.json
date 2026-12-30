@@ -1358,10 +1358,6 @@
           "reason": "欠账（tab /ai-extend?workspace_tab=quality-prediction）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
         },
         {
-          "tab": "/omni-audit?workspace_tab=omni",
-          "reason": "欠账（tab /omni-audit?workspace_tab=omni）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
-        },
-        {
           "tab": "/omni-audit?workspace_tab=logs",
           "reason": "欠账（tab /omni-audit?workspace_tab=logs）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
         },

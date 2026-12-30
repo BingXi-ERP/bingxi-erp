@@ -129,9 +129,8 @@ pub async fn search_logs(
     require_admin_role(&state, &auth).await?;
     use sea_orm::ConnectionTrait;
 
-    let (_page, page_size, offset) = compute_pagination(&filter);
-    let (start_date, end_date) = compute_date_range(&filter);
-    let (where_sql, where_params, param_idx) = build_where_clause(&filter, start_date, end_date);
+    let (page, page_size, offset) = compute_pagination(&filter);
+    let (where_sql, where_params, param_idx) = build_where_clause(&filter);
     let select_fields = build_select_fields(filter.include_sensitive);
 
     let list_sql = format!(
@@ -159,7 +158,12 @@ pub async fn search_logs(
     }
 
     let total = query_total_count(&state, &where_sql, where_params).await?;
-    let res = serde_json::json!({ "items": items, "total": total });
+    let res = serde_json::json!({
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    });
     Ok(Json(ApiResponse::success(res)))
 }
 
@@ -169,15 +173,6 @@ fn compute_pagination(filter: &AuditQueryFilter) -> (u64, u64, u64) {
     let page_size: u64 = filter.page_size.unwrap_or(20).clamp(1, 100);
     let offset: u64 = page.saturating_sub(1) * page_size;
     (page, page_size, offset)
-}
-
-// 计算日期范围：默认近 30 天，防止全表扫描
-fn compute_date_range(filter: &AuditQueryFilter) -> (chrono::NaiveDate, chrono::NaiveDate) {
-    let now = chrono::Utc::now().date_naive();
-    let default_start = now - chrono::Duration::days(30);
-    let start_date = filter.start_date.unwrap_or(default_start);
-    let end_date = filter.end_date.unwrap_or(now);
-    (start_date, end_date)
 }
 
 // 构建 PostgreSQL 参数化占位符 $N（N 为内部计数器，非用户输入）
@@ -192,11 +187,7 @@ fn param_placeholder(idx: u32) -> String {
 // 根据 filter 动态构造 WHERE 子句和绑定参数，返回 (where_sql, where_params, next_param_idx)
 // B03-P2-4 修复：占位符编号由内部计数器生成，值通过 Vec<Value> 绑定（参数化），
 // 用字符串拼接构建 SQL 片段替代 format! 拼接占位符
-fn build_where_clause(
-    filter: &AuditQueryFilter,
-    start_date: chrono::NaiveDate,
-    end_date: chrono::NaiveDate,
-) -> (String, Vec<sea_orm::Value>, u32) {
+fn build_where_clause(filter: &AuditQueryFilter) -> (String, Vec<sea_orm::Value>, u32) {
     let mut where_clauses: Vec<String> = Vec::new();
     let mut where_params: Vec<sea_orm::Value> = Vec::new();
     let mut param_idx = 1u32;
@@ -228,19 +219,22 @@ fn build_where_clause(
         where_params.push(trace_id.clone().into());
         param_idx += 1;
     }
-    let mut clause = String::from("created_at >= ");
-    clause.push_str(&param_placeholder(param_idx));
-    clause.push_str("::date");
-    where_clauses.push(clause);
-    where_params.push(start_date.into());
-    param_idx += 1;
-
-    let mut clause = String::from("created_at < (");
-    clause.push_str(&param_placeholder(param_idx));
-    clause.push_str("::date + INTERVAL '1 day')");
-    where_clauses.push(clause);
-    where_params.push(end_date.into());
-    param_idx += 1;
+    if let Some(start_date) = filter.start_date {
+        let mut clause = String::from("created_at >= ");
+        clause.push_str(&param_placeholder(param_idx));
+        clause.push_str("::date");
+        where_clauses.push(clause);
+        where_params.push(start_date.into());
+        param_idx += 1;
+    }
+    if let Some(end_date) = filter.end_date {
+        let mut clause = String::from("created_at < (");
+        clause.push_str(&param_placeholder(param_idx));
+        clause.push_str("::date + INTERVAL '1 day')");
+        where_clauses.push(clause);
+        where_params.push(end_date.into());
+        param_idx += 1;
+    }
 
     if let Some(ref keyword) = filter.keyword {
         // 三个 ILIKE 共用同一占位符，只需绑定一次
@@ -270,14 +264,14 @@ fn build_where_clause(
 // 构建查询字段列表：敏感字段仅在 include_sensitive=true 时返回
 fn build_select_fields(include_sensitive: bool) -> String {
     let sensitive_fields = if include_sensitive {
-        ", request_body, user_agent, ip_address"
+        ", request_body, user_agent"
     } else {
         ""
     };
     format!(
         "id, trace_id, user_id, username, module, action, resource_type, resource_id, \
          resource_name, description, request_method, request_path, response_status, \
-         duration_ms, created_at{}",
+         duration_ms, created_at, ip_address{}",
         sensitive_fields
     )
 }
@@ -331,6 +325,7 @@ fn row_to_json(
         "resource_id": get_opt_string(row, "resource_id")?,
         "resource_name": get_opt_string(row, "resource_name")?,
         "description": get_opt_string(row, "description")?,
+        "ip_address": get_opt_string(row, "ip_address")?,
         "request_method": get_opt_string(row, "request_method")?,
         "request_path": get_opt_string(row, "request_path")?,
         "response_status": get_opt_int(row, "response_status")?,
@@ -340,7 +335,6 @@ fn row_to_json(
     if include_sensitive {
         item["request_body"] = serde_json::Value::String(get_opt_string(row, "request_body")?);
         item["user_agent"] = serde_json::Value::String(get_opt_string(row, "user_agent")?);
-        item["ip_address"] = serde_json::Value::String(get_opt_string(row, "ip_address")?);
     }
     Ok(item)
 }
@@ -364,4 +358,59 @@ async fn query_total_count(
         Some(r) => r.try_get::<i64>("", "total").unwrap_or(0) as u64,
         None => 0,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn empty_filter() -> AuditQueryFilter {
+        serde_json::from_value(serde_json::json!({})).expect("valid empty audit filter")
+    }
+
+    #[test]
+    fn unfiltered_search_does_not_hide_historical_logs() {
+        let (sql, params, next) = build_where_clause(&empty_filter());
+        assert!(sql.is_empty());
+        assert!(params.is_empty());
+        assert_eq!(next, 1);
+    }
+
+    #[test]
+    fn explicit_dates_bind_independently_and_include_end_day() {
+        let filter = serde_json::from_value(serde_json::json!({
+            "user_id": 7,
+            "start_date": "2026-01-01",
+            "end_date": "2026-01-31",
+            "keyword": "probe"
+        }))
+        .expect("valid date filter");
+        let (sql, params, next) = build_where_clause(&filter);
+        assert!(sql.contains("user_id = $1"));
+        assert!(sql.contains("created_at >= $2::date"));
+        assert!(sql.contains("created_at < ($3::date + INTERVAL '1 day')"));
+        assert!(sql.contains("description ILIKE $4"));
+        assert_eq!(params.len(), 4);
+        assert_eq!(next, 5);
+
+        let end_only = serde_json::from_value(serde_json::json!({
+            "end_date": "2026-01-31"
+        }))
+        .expect("valid end date filter");
+        let (sql, params, next) = build_where_clause(&end_only);
+        assert!(!sql.contains("created_at >="));
+        assert!(sql.contains("created_at < ($1::date + INTERVAL '1 day')"));
+        assert_eq!(params.len(), 1);
+        assert_eq!(next, 2);
+    }
+
+    #[test]
+    fn list_includes_ip_without_exposing_sensitive_payload() {
+        let fields = build_select_fields(false);
+        assert!(fields.contains("ip_address"));
+        assert!(!fields.contains("request_body"));
+        assert!(!fields.contains("user_agent"));
+        assert!(build_select_fields(true).contains("request_body"));
+        assert_eq!(compute_pagination(&empty_filter()), (1, 20, 0));
+    }
 }

@@ -13102,8 +13102,10 @@ export default {
   },
   omniAudit: {
     index: {
-      tabDashboard: 'Dashboard',
-      tabLogs: 'Logs',
+      titleLogs: 'Operation Details',
+      colModule: 'Module',
+      colDescription: 'Details',
+      colIp: 'IP Address',
       statTotalEvents: 'Total Events in Last 24 Hours',
       statUiClicks: 'UI Actions in Last 24 Hours',
       statApiCalls: 'API Calls in Last 24 Hours',
@@ -13118,8 +13120,6 @@ export default {
       buttonDetail: 'Detail',
       colId: 'ID',
       colUser: 'User',
-      colEventType: 'Event Type',
-      colEventName: 'Event Name',
       colResource: 'Resource',
       colAction: 'Action',
       colStatus: 'Status',
