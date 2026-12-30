@@ -51,6 +51,7 @@
       :title="olv.formDialogTitle"
       :form-data="olv.formData"
       :customers="olv.customers"
+      :customers-load-error="olv.customersLoadError"
       :products="olv.products"
       :submitting="orderSubmitting"
       @submit="onFormSubmit"
@@ -140,9 +141,10 @@ const orderSubmitting = olvProc.submitting;
 // 表单对话框可见性本地 ref
 const formDialogVisible = ref(false);
 
-/** 新建订单 */
-const onCreate = () => {
+/** 新建订单：先按客户列表最大页回源刷新，确保下拉数据来自当前真实主档后再打开表单 */
+const onCreate = async () => {
   olv.prepareCreate();
+  await olv.fetchCustomers();
   formDialogVisible.value = true;
 };
 

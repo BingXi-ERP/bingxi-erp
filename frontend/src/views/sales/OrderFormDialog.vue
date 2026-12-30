@@ -44,6 +44,8 @@
           <el-form-item :label="t('sales.orderForm.customer')" prop="customer_id">
             <el-select
               v-model="localData.customer_id"
+              clearable
+              filterable
               :placeholder="t('sales.orderForm.customerPlaceholder')"
               style="width: 100%"
               @change="handleCustomerChange"
@@ -55,6 +57,9 @@
                 :value="c.id"
               />
             </el-select>
+            <div v-if="customersLoadError" class="customer-load-error">
+              {{ customersLoadError }}
+            </div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -296,6 +301,7 @@ const props = defineProps<{
   title: string;
   formData: OrderForm;
   customers: Customer[];
+  customersLoadError?: string;
   products: Product[];
   submitting?: boolean;
 }>();
@@ -526,6 +532,11 @@ const handleSubmit = async () => {
 <style scoped>
 .order-items {
   margin-bottom: 20px;
+}
+.customer-load-error {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--bx-color-danger);
 }
 .amount {
   font-weight: 600;
