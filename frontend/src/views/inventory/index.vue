@@ -238,6 +238,7 @@ const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 import { exportFromBackend, assertBinaryBlob, triggerBlobDownload } from '@/utils/export';
+import { msg } from '@/utils/message';
 import type { InventoryStock, StockAlert } from '@/api/inventory';
 import type { Warehouse } from '@/api/warehouse';
 import type { Product } from '@/api/product';
@@ -640,6 +641,11 @@ const handlePurchase = (row: StockAlert) => {
 };
 
 const handlePrint = async () => {
+  // 与安卓分支同一无数据口径：显式提示而非打印一张空表
+  if (stocks.value.length === 0) {
+    msg.warning('noDataToPrint');
+    return;
+  }
   const rows = stocks.value.map(row => ({
     product_code: row.product_code ?? '-',
     product_name: row.product_name ?? '-',
