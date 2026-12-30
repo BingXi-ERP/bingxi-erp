@@ -12,6 +12,8 @@ export interface LogisticsWaybill {
   driver_name?: string;
   driver_phone?: string;
   freight_fee?: number;
+  /** 总重量（kg）；后端 logistics_waybills.total_weight 列 */
+  total_weight?: number;
   expected_arrival?: string;
   actual_arrival?: string;
   status: WaybillStatus;
@@ -61,6 +63,7 @@ export interface UpdateWaybillPayload {
   driver_name?: string;
   driver_phone?: string;
   freight_fee?: number;
+  total_weight?: number;
   /** 预计到达日期，格式 YYYY-MM-DD */
   expected_arrival?: string;
   notes?: string;

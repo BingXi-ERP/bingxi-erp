@@ -37,6 +37,8 @@ pub struct CreateWaybillRequest {
     pub driver_name: Option<String>,
     pub driver_phone: Option<String>,
     pub freight_fee: Option<f64>,
+    /// 总重量（kg，复用 logistics_waybills.total_weight 列）
+    pub total_weight: Option<f64>,
     /// 预计到达日期（日期粒度，前端 el-date-picker 提交 YYYY-MM-DD），落库为当日 00:00:00 UTC
     pub expected_arrival: Option<chrono::NaiveDate>,
     pub notes: Option<String>,
@@ -94,6 +96,12 @@ pub async fn create_waybill(
         return Err(AppError::bad_request("快递单号不能为空"));
     }
 
+    if req.logistics_company.trim().is_empty() {
+        return Err(AppError::validation_displayable("物流公司不能为空"));
+    }
+    if req.tracking_number.trim().is_empty() {
+        return Err(AppError::validation_displayable("运单号不能为空"));
+    }
     let order = sales_order::Entity::find_by_id(req.order_id)
         .one(&txn)
         .await?
@@ -116,6 +124,10 @@ pub async fn create_waybill(
         Some(f) => Some(to_decimal(f, "运费")?),
         None => None,
     };
+    let total_weight = match req.total_weight {
+        Some(w) => Some(to_decimal(w, "总重量(kg)")?),
+        None => None,
+    };
     let expected_arrival = req
         .expected_arrival
         .map(|d| d.and_hms_opt(0, 0, 0).unwrap(/* 不变量：0,0,0 组合恒有效 */).and_utc());
@@ -129,6 +141,7 @@ pub async fn create_waybill(
         driver_name: Set(req.driver_name),
         driver_phone: Set(req.driver_phone),
         freight_fee: Set(freight),
+        total_weight: Set(total_weight),
         status: Set(Some(waybill_status::IN_TRANSIT.to_string())),
         expected_arrival: Set(expected_arrival),
         actual_arrival: Set(None),
@@ -346,6 +359,7 @@ pub struct UpdateWaybillReq {
     pub driver_name: Option<String>,
     pub driver_phone: Option<String>,
     pub freight_fee: Option<f64>,
+    pub total_weight: Option<f64>,
     /// 预计到达日期（日期粒度，提交 YYYY-MM-DD）
     pub expected_arrival: Option<chrono::NaiveDate>,
     pub notes: Option<String>,
@@ -375,6 +389,7 @@ pub async fn update_waybill(
         || req.driver_name.is_some()
         || req.driver_phone.is_some()
         || req.freight_fee.is_some()
+        || req.total_weight.is_some()
         || req.expected_arrival.is_some()
         || req.notes.is_some();
     if req.status.is_none() && !has_field_edits {
@@ -442,6 +457,9 @@ pub async fn update_waybill(
     }
     if let Some(freight_fee) = req.freight_fee {
         active_waybill.freight_fee = Set(Some(to_decimal(freight_fee, "运费")?));
+    }
+    if let Some(total_weight) = req.total_weight {
+        active_waybill.total_weight = Set(Some(to_decimal(total_weight, "总重量(kg)")?));
     }
     if let Some(expected_arrival) = req.expected_arrival {
         active_waybill.expected_arrival = Set(Some(

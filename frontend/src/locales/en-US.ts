@@ -11575,6 +11575,7 @@ export default {
         driverName: 'Driver Name',
         driverPhone: 'Driver Phone',
         freight: 'Freight',
+        totalWeight: 'Total Weight (kg)',
         expectedArrival: 'Expected Arrival',
         notes: 'Notes',
       },

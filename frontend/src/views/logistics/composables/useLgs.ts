@@ -29,6 +29,7 @@ export interface LgsFormData {
   driver_name?: string;
   driver_phone?: string;
   freight_fee?: number;
+  total_weight?: number;
   expected_arrival?: string;
   notes?: string;
 }
