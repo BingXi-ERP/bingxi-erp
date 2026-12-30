@@ -173,8 +173,9 @@ impl ArInvoiceService {
             .one(&txn)
             .await?
             .ok_or_else(|| AppError::not_found(format!("客户 {} 不存在", customer_id)))?;
-        // 客户名一律取客户主数据真源（前端只传 customer_id，不再依赖调用方传名，禁止造假名）
-        let customer_name = Some(customer.customer_name.clone());
+        // 前端新建只传 customer_id 时以客户主数据真源回填（禁止空名）；
+        // 调用方显式传入快照名（如全键建单契约）则保留其原值，不覆盖既成立约。
+        let customer_name = req.customer_name.clone().or(Some(customer.customer_name.clone()));
         // 税额从源单销售订单承接（凭证确认按 invoice.tax_amount 拆销项税，缺省 0 会漏记税额）
         let source_tax_amount = Self::resolve_source_tax_amount(&txn, &req).await;
 
