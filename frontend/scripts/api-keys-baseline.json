@@ -1,5 +1,5 @@
 {
-  "total": 43,
+  "total": 41,
   "files": {
     "frontend/src/api/ai-extend.ts": {
       "count": 2,
@@ -52,13 +52,6 @@
       "keys": [
         "CapacityRow.bottleneck",
         "CapacityRow.load_status"
-      ]
-    },
-    "frontend/src/api/dashboard.ts": {
-      "count": 2,
-      "keys": [
-        "Activity.time",
-        "DashboardOverview.recent_activities"
       ]
     },
     "frontend/src/api/email.ts": {
