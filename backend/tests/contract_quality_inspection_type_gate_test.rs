@@ -31,7 +31,9 @@ use axum::{
     routing::{post, put},
 };
 use bingxi_backend::container::AppState;
-use bingxi_backend::handlers::quality_inspection_handler::{create_record, update_record};
+use bingxi_backend::handlers::quality_inspection_handler::{
+    create_record, delete_record, update_record,
+};
 use bingxi_backend::middleware::auth_context::AuthContext;
 use bingxi_backend::models::quality_inspection_record;
 use bingxi_backend::models::status::quality_inspection_type;
@@ -70,7 +72,7 @@ async fn inject_auth(
 fn layered_app(state: AppState) -> Router {
     Router::new()
         .route("/records", post(create_record))
-        .route("/records/{id}", put(update_record))
+        .route("/records/{id}", put(update_record).delete(delete_record))
         .with_state(state)
         .layer(from_fn_with_state(make_auth(SESSION_USER), inject_auth))
 }
@@ -216,6 +218,86 @@ async fn create_accepts_every_domain_token_verbatim() {
 // =========================================================
 // ③ 更新写口：缺省放行（键缺席=保持原值）、越界拒绝且零漂移、合法覆盖放行
 // =========================================================
+
+#[tokio::test]
+async fn delete_record_persists_audit_and_rejects_missing_or_linked_records() {
+    use bingxi_backend::models::audit_log;
+    use bingxi_backend::services::quality_inspection_service::QualityInspectionService;
+    use sea_orm::{ActiveModelTrait, ColumnTrait, QueryFilter, Set};
+
+    let db = setup_test_db().await;
+    let app = layered_app(AppState {
+        db: Arc::new(db.clone()),
+        ..Default::default()
+    });
+    // 本用例要建不合格处置（process_unqualified），须用 C 级（不合格，可返工）记录：
+    // 合格率 100 推得 A 级会被「A 级品无需不合格处理」业务门拒绝。
+    let mut delete_body = create_body(quality_inspection_type::PROCESS, "DELETE");
+    delete_body["grade"] = json!("C");
+    let (status, body) = call(&app, Method::POST, "/records", &delete_body).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let id = body["data"]["id"].as_i64().expect("record id") as i32;
+
+    let mut active: quality_inspection_record::ActiveModel = read_row(&db, id).await.into();
+    active.related_type = Set(Some("INVENTORY_PIECE".into()));
+    active.related_id = Set(Some(123));
+    active.update(&db).await.expect("link record");
+    let (status, body) = call(&app, Method::DELETE, &format!("/records/{id}"), &json!({})).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["code"], "BUSINESS_ERROR");
+    assert!(
+        quality_inspection_record::Entity::find_by_id(id)
+            .one(&db)
+            .await
+            .unwrap()
+            .is_some()
+    );
+
+    let mut active: quality_inspection_record::ActiveModel = read_row(&db, id).await.into();
+    active.related_type = Set(None);
+    active.related_id = Set(None);
+    active.update(&db).await.expect("unlink test record");
+    let defect = QualityInspectionService::new(Arc::new(db.clone()))
+        .process_unqualified(
+            id,
+            serde_json::from_value(json!({
+                "unqualified_qty": "1",
+                "unqualified_reason": "inspection deletion guard",
+                "handling_method": "rework"
+            }))
+            .expect("handling payload"),
+            SESSION_USER,
+        )
+        .await
+        .expect("create linked nonconformance");
+    let (status, body) = call(&app, Method::DELETE, &format!("/records/{id}"), &json!({})).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["code"], "BUSINESS_ERROR");
+    bingxi_backend::models::unqualified_product::Entity::delete_by_id(defect.id)
+        .exec(&db)
+        .await
+        .expect("remove test association");
+    let (status, body) = call(&app, Method::DELETE, &format!("/records/{id}"), &json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(
+        quality_inspection_record::Entity::find_by_id(id)
+            .one(&db)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let audit = audit_log::Entity::find()
+        .filter(audit_log::Column::ResourceType.eq("quality_inspection_record"))
+        .filter(audit_log::Column::ResourceId.eq(id.to_string()))
+        .one(&db)
+        .await
+        .expect("query audit")
+        .expect("deletion must persist audit in the same transaction");
+    assert_eq!(audit.user_id, Some(SESSION_USER));
+    assert!(audit.before_snapshot.is_some());
+    let (status, body) = call(&app, Method::DELETE, &format!("/records/{id}"), &json!({})).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+}
 
 #[tokio::test]
 async fn update_default_keeps_type_and_outside_domain_rejected_without_drift() {

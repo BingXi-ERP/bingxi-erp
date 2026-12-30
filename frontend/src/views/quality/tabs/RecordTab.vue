@@ -120,6 +120,16 @@
               <el-button type="primary" plain @click="handleView(row)">
                 {{ t('quality.recordTab.buttonView') }}
               </el-button>
+              <el-button
+                v-permission="PERMISSIONS.QUALITY_INSPECTION_DELETE"
+                type="danger"
+                plain
+                :loading="deletingId === row.id"
+                :disabled="deletingId !== null"
+                @click="handleDelete(row)"
+              >
+                {{ t('quality.recordTab.buttonDelete') }}
+              </el-button>
             </div>
           </li>
         </ul>
@@ -171,7 +181,12 @@ import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import V2Table from '@/components/V2Table/index.vue';
 import type { ColumnDef } from '@/components/V2Table/types';
-import { type QualityRecord, type QualityRecordView } from '@/api/quality';
+import { deleteQualityRecord, type QualityRecord, type QualityRecordView } from '@/api/quality';
+import { ElMessageBox } from 'element-plus';
+import { msg } from '@/utils/message';
+import { isDialogDismissal } from '@/utils/monitor';
+import { withDirectives, ref } from 'vue';
+import { permission } from '@/directives/permission';
 import { useQualityLookups } from '../composables/useQualityLookups';
 import {
   QUALITY_INSPECTION_TYPE_LABEL_KEY,
@@ -320,14 +335,31 @@ const columns: ColumnDef<QualityRecordView>[] = [
   {
     key: '__actions__',
     title: t('quality.recordTab.colActions'),
-    width: 120,
+    width: 190,
     fixed: 'right',
     renderCell: (row: QualityRecordView) =>
-      h(
-        ElButton,
-        { type: 'primary', link: true, size: 'small', onClick: () => handleView(row) },
-        () => t('quality.recordTab.buttonView')
-      ),
+      h('div', [
+        h(
+          ElButton,
+          { type: 'primary', link: true, size: 'small', onClick: () => handleView(row) },
+          () => t('quality.recordTab.buttonView')
+        ),
+        withDirectives(
+          h(
+            ElButton,
+            {
+              type: 'danger',
+              link: true,
+              size: 'small',
+              loading: deletingId.value === row.id,
+              disabled: deletingId.value !== null,
+              onClick: () => handleDelete(row),
+            },
+            () => t('quality.recordTab.buttonDelete')
+          ),
+          [[permission, PERMISSIONS.QUALITY_INSPECTION_DELETE]]
+        ),
+      ]),
   },
 ];
 
@@ -348,6 +380,32 @@ const openCreate = () => {
 // 查看检验记录（  P1-1 修复：接入 openRecordDialog 显示详情，替代占位 ElMessage.info）
 const handleView = (row: QualityRecord) => {
   actions?.openRecordDialog(row);
+};
+
+const deletingId = ref<number | null>(null);
+const handleDelete = async (row: QualityRecord) => {
+  if (deletingId.value !== null) return;
+  deletingId.value = row.id;
+  try {
+    await ElMessageBox.confirm(
+      t('quality.recordTab.confirmDelete', { no: row.inspection_no }),
+      t('quality.recordTab.buttonDelete'),
+      { type: 'warning' }
+    );
+    await deleteQualityRecord(row.id);
+    logger.info(t('quality.recordTab.logDeleted'), { id: row.id });
+    msg.deleteOk();
+    if (data.value.length === 1 && page.value > 1) {
+      page.value -= 1;
+    }
+    await refresh();
+  } catch (error) {
+    if (isDialogDismissal(error)) return;
+    logger.error(t('quality.recordTab.logDeleteFailed'), error);
+    msg.deleteFail();
+  } finally {
+    deletingId.value = null;
+  }
 };
 
 // 导出 Excel（V15  修复 Batch 475d）

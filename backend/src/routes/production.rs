@@ -559,7 +559,8 @@ pub fn quality_inspection() -> Router<AppState> {
         .route(
             "/quality-inspection/records/{id}",
             get(quality_inspection_handler::get_record)
-                .put(quality_inspection_handler::update_record),
+                .put(quality_inspection_handler::update_record)
+                .delete(quality_inspection_handler::delete_record),
         )
         .route(
             "/quality-inspection/defects",

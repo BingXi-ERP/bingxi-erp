@@ -4335,6 +4335,11 @@ export default {
       approvalCommentRequired: 'Please enter approval comment',
     },
     recordTab: {
+      buttonDelete: 'Delete inspection record',
+      confirmDelete:
+        'Delete inspection record "{no}"? This cannot be undone. Records linked to business documents, inventory pieces or nonconformance handling cannot be deleted.',
+      logDeleted: 'Inspection record deleted',
+      logDeleteFailed: 'Failed to delete inspection record',
       pageTitle: 'Inspection Records',
       createButton: 'New Inspection',
       printButton: 'Print',

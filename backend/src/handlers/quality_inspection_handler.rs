@@ -119,6 +119,23 @@ pub struct RecordQuery {
     pub page_size: Option<i64>,
 }
 
+/// DELETE /api/v1/erp/production/quality-inspection/records/{id}
+pub async fn delete_record(
+    State(state): State<AppState>,
+    Path(id): Path<i32>,
+    auth: AuthContext,
+) -> Result<Json<ApiResponse<()>>, AppError> {
+    info!(id, user_id = auth.user_id, "正在删除质量检验记录");
+    let result = QualityInspectionService::new(state.db.clone())
+        .delete_record(id, auth.user_id)
+        .await;
+    if let Err(error) = &result {
+        tracing::warn!(id, user_id = auth.user_id, %error, "质量检验记录删除失败");
+    }
+    result?;
+    Ok(Json(ApiResponse::success(())))
+}
+
 /// 缺陷台账查询参数。`record_id` 已下推为真实列 `unqualified_products.inspection_id`
 /// 的等值筛选（派生本行的质检记录 id，非验布记录 id），字段名保留以不破既有前端契约；
 /// 每个字段都真正参与筛选或分页，不再需要 dead_code 豁免

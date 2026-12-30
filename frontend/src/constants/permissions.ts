@@ -253,6 +253,7 @@ export const PERMISSIONS = {
   // 列表打印入口只做浏览器本地打印，门控取读面键 QUALITY_INSPECTION_READ
   QUALITY_INSPECTION_READ: 'quality-inspections:read',
   QUALITY_INSPECTION_EXPORT: 'quality-inspections:export',
+  QUALITY_INSPECTION_DELETE: 'quality-inspections:delete',
 
   // 邮件模板（后端资源：email-templates，根级直接资源；读写删面 /email-templates 与 /email-templates/{id}）
   EMAIL_TEMPLATE_READ: 'email-templates:read',
