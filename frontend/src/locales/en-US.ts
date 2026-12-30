@@ -3428,6 +3428,9 @@ export default {
     missingDocument: 'No document instance selected, printing is impossible',
     noActiveTemplate: 'No active template for this document type; configure one in Print Templates',
     noEnabledTarget: 'No enabled print target; configure a printer in Print Targets',
+    selectedTemplateUnavailable:
+      'The selected print template was disabled or deleted; pick another',
+    selectedTargetUnavailable: 'The selected print target was disabled or deleted; pick another',
     submit: 'Start Printing',
     printSucceeded: 'Print job confirmed by the print target',
     printFailed: 'Print job failed; see the recorded failure reason',

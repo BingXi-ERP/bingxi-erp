@@ -191,17 +191,30 @@ const blockingHint = computed(() => {
   if (props.visible && !templatesLoading.value && templateOptions.value.length === 0)
     return t('printDialog.noActiveTemplate');
   // 候选仍在加载时不下"没有可用目标"的结论，避免把加载中的空数组误报成配置缺失
-  if (!targetsLoading.value && !targetOptions.value.length && !form.target_name)
-    return t('printDialog.noEnabledTarget');
+  if (!targetsLoading.value && !targetOptions.value.length) return t('printDialog.noEnabledTarget');
+  if (
+    !templatesLoading.value &&
+    form.template_id != null &&
+    !templateOptions.value.some(tpl => tpl.id === form.template_id)
+  )
+    return t('printDialog.selectedTemplateUnavailable');
+  if (
+    !targetsLoading.value &&
+    form.target_name &&
+    !targetOptions.value.some(target => target.target_code === form.target_name)
+  )
+    return t('printDialog.selectedTargetUnavailable');
   return '';
 });
 
 const canSubmit = computed(
   () =>
     !!props.docId &&
-    !!form.target_name &&
+    !templatesLoading.value &&
+    !targetsLoading.value &&
+    templateOptions.value.some(tpl => tpl.id === form.template_id) &&
+    targetOptions.value.some(target => target.target_code === form.target_name) &&
     copiesValid.value &&
-    templateOptions.value.length > 0 &&
     !submitting.value &&
     !blockingHint.value
 );

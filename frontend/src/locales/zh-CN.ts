@@ -3396,6 +3396,8 @@ export default {
     missingDocument: '缺少单据实例，无法打印',
     noActiveTemplate: '该单据类型没有启用中的打印模板，请先到打印模板页配置',
     noEnabledTarget: '没有启用中的打印目标，请先到打印目标页配置打印机',
+    selectedTemplateUnavailable: '所选打印模板已停用或被删除，请重新选择',
+    selectedTargetUnavailable: '所选打印目标已停用或被删除，请重新选择',
     submit: '发起打印',
     printSucceeded: '打印任务已按打印目标回执完成',
     printFailed: '打印任务失败，详见任务记录的失败原因',
