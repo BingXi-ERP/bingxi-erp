@@ -14,8 +14,8 @@
             <div style="color: var(--bx-text-secondary); margin-top: 4px">
               <span>{{ card?.card_no }}</span>
               <el-divider direction="vertical" />
-              <el-tag size="small" :type="COLOR_CARD_STATUS_COLORS[card?.status || ''] as TagType">
-                {{ getStatusLabel(card?.status || '') || card?.status }}
+              <el-tag size="small" :type="colorCardStatusTagType(card?.status) as TagType">
+                {{ getStatusLabel(card?.status || '') }}
               </el-tag>
             </div>
           </div>
@@ -34,7 +34,7 @@
             }}</el-button>
             <!-- 色号维护入口按卡状态门控（后端 98f3bb0b：色号创建只允许草稿态色卡）。
                  判据与 color-cards/list.vue 归档按钮同源（status === draft，
-                 token 由 COLOR_CARD_STATUS 权威表锁定）；非草稿态禁用入口并给出
+                 token 由 utils/color-card-status.ts 权威表锁定）；非草稿态禁用入口并给出
                  有解释的 tooltip，消除“按钮永远可点、点了必失败”的假可用 -->
             <el-tooltip :disabled="isDraftCard" :content="addItemDisabledTip" placement="top">
               <span>
@@ -73,8 +73,8 @@
               card?.total_colors
             }}</el-descriptions-item>
             <el-descriptions-item :label="$t('colorCards.table.status')">
-              <el-tag :type="COLOR_CARD_STATUS_COLORS[card?.status || ''] as TagType">
-                {{ getStatusLabel(card?.status || '') || card?.status }}
+              <el-tag :type="colorCardStatusTagType(card?.status) as TagType">
+                {{ getStatusLabel(card?.status || '') }}
               </el-tag>
             </el-descriptions-item>
             <el-descriptions-item :label="$t('colorCards.table.createdAt')">{{
@@ -379,8 +379,6 @@ import {
   scanColorCode,
   exportColorCardUrl,
   updateColorCard,
-  COLOR_CARD_STATUS,
-  COLOR_CARD_STATUS_COLORS,
   COLOR_CARD_TYPE,
   SEASON_LABELS,
   type ColorCardDetail,
@@ -388,7 +386,13 @@ import {
   type ColorItemPayload,
   type IssueRecordInfo,
 } from '@/api/color-card';
-import { logAuxLoadFailure } from '@/utils/logger';
+import {
+  colorCardStatusLabelKey,
+  colorCardStatusTagType,
+  normalizeColorCardStatus,
+  type ColorCardStatusToken,
+} from '@/utils/color-card-status';
+import { logAuxLoadFailure, logger } from '@/utils/logger';
 import { numberInputRules } from '@/utils/number-input';
 import ColorCardGrid from '@/components/ColorCardGrid.vue';
 import ColorItemEditor from '@/components/ColorItemEditor.vue';
@@ -401,7 +405,10 @@ const isPhone = computed(() => width.value < 768);
 // 状态码 → 本地化标签（响应式：随语言切换自动更新）
 const getCardTypeLabel = (key: string) => t(`colorCards.cardType.${key}`);
 const getSeasonLabel = (key: string) => t(`colorCards.season.${key}`);
-const getStatusLabel = (key: string) => t(`colorCards.cardStatus.${key}`);
+const getStatusLabel = (key: string) => {
+  const labelKey = colorCardStatusLabelKey(key);
+  return labelKey ? t(labelKey) : '';
+};
 
 // 编辑表单的下拉取值域，键集来自色卡 api 层的权威表，标签走 i18n，
 // 与色卡列表页的筛选下拉同源，不新引入第二套词表
@@ -424,8 +431,8 @@ interface ScanResult {
   price_summary?: ScanPriceSummary;
 }
 
-//   P2-1 修复：el-tag type 类型
-type TagType = 'success' | 'warning' | 'info' | 'primary' | 'danger';
+//   P2-1 修复：el-tag type 类型（与 utils/color-card-status.ts 同一映射）
+type TagType = 'success' | 'warning' | 'info' | 'primary' | 'danger' | '';
 
 const route = useRoute();
 const router = useRouter();
@@ -437,13 +444,11 @@ const issueRecords = ref<IssueRecordInfo[]>([]);
 const activeTab = ref('info');
 
 // ===== 色号维护入口的草稿态门控 =====
-// 色卡状态 token 锁定在 api/color-card.ts 权威表 COLOR_CARD_STATUS 的键上
-//（键 = 后端 chk_color_card_status 全集 token，值为标签）——'draft' 字面量
-// 经 keyof 编译期校验，不新引入第二套词表，拼错即红。
-type ColorCardStatusToken = keyof typeof COLOR_CARD_STATUS;
+// 色卡状态 token 锁定在 utils/color-card-status.ts 的权威表键上
+//（键 = 后端 chk_color_card_status 全集 token，值为完整 i18n 键路径），拼错即编译期红
 const DRAFT: ColorCardStatusToken = 'draft';
-// 判据与 color-cards/list.vue 归档按钮（row.status === 'draft'）同源
-const isDraftCard = computed(() => card.value?.status === DRAFT);
+// 判据与 color-cards/list.vue 归档按钮同源，经归一化兼容历史 active 回填口径
+const isDraftCard = computed(() => normalizeColorCardStatus(card.value?.status) === DRAFT);
 
 // 可用量按后端同一口径算（stock_quantity - issued_quantity），仅用于展示，
 // 真正的发放守门仍在服务端，前端不做第二套判定
@@ -735,15 +740,23 @@ const loadData = async () => {
   try {
     //   P2-1 修复：const res: any 改为 as 具体类型
     const cardRes = (await getColorCard(cardId.value)) as { data: ColorCardDetail };
+    if (!cardRes.data) {
+      logger.error('getColorCard returned empty data', { cardId: cardId.value, cardRes });
+      ElMessage.error(t('colorCards.detail.message.logLoadDetailFailed'));
+      return;
+    }
     card.value = cardRes.data;
-    items.value = cardRes.data.items || [];
+    items.value = cardRes.data.items;
 
     const recordsRes = (await getIssueList({ color_card_id: cardId.value, page_size: 50 })) as {
       data?: { items?: IssueRecordInfo[] };
     };
-    issueRecords.value = recordsRes.data?.items || [];
+    issueRecords.value = recordsRes.data?.items ?? [];
   } catch (e: unknown) {
     logAuxLoadFailure(t('colorCards.detail.message.logLoadDetailFailed'), e);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('colorCards.detail.message.logLoadDetailFailed'));
+    }
   } finally {
     loading.value = false;
   }

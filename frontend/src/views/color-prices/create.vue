@@ -134,19 +134,46 @@
           <el-button @click="$router.back()">{{ $t('colorPrices.common.cancel') }}</el-button>
         </el-form-item>
       </el-form>
+
+      <el-alert v-if="createdPrice" type="success" :closable="false" style="margin-top: 24px">
+        <template #title>
+          {{
+            $t('colorPrices.message.createSuccessWithPrice', {
+              price: formatPrice(createdPrice.base_price, createdPrice.currency),
+            })
+          }}
+        </template>
+        <div style="margin-top: 8px">
+          <el-button type="primary" size="small" @click="goViewDetail">{{
+            $t('colorPrices.message.viewDetail')
+          }}</el-button>
+          <el-button
+            size="small"
+            @click="$router.push('/color-cards/list?workspace_tab=color-prices')"
+            >{{ $t('colorPrices.message.backToList') }}</el-button
+          >
+        </div>
+      </el-alert>
     </el-card>
   </div>
 </template>
 
 <script setup lang="ts">
 // 新建色号价格页
-// 提交逻辑：调用 createColorPrice，成功后跳转回列表页
+// 提交逻辑：调用 createColorPrice 后按响应 ID 回读详情，确认色价与提交一致再提示成功
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
-import { createColorPrice, type CreateColorPriceDto } from '@/api/color-price';
+import {
+  createColorPrice,
+  formatPrice,
+  getColorPrice,
+  type ColorPriceDetail,
+  type CreateColorPriceDto,
+} from '@/api/color-price';
+import { logger } from '@/utils/logger';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import {
   numberInputRules,
@@ -160,6 +187,8 @@ const isPhone = computed(() => width.value < 768);
 const router = useRouter();
 const formRef = ref<FormInstance>();
 const submitting = ref(false);
+// 创建成功后的整价回读结果（含 base_price），是成功提示与跳转的唯一数据源
+const createdPrice = ref<ColorPriceDetail | null>(null);
 
 // 表单状态：与 CreateColorPriceDto 对齐
 type ColorPriceForm = {
@@ -267,7 +296,7 @@ const rules = computed<FormRules>(() => ({
   priority: numberInputRules(numericFieldRules.value.priority),
 }));
 
-// 提交处理：调用创建 API，成功后跳转到列表页
+// 提交处理：调用创建 API，按 ID 回读确认色价落库后再提示成功
 const handleSubmit = async () => {
   if (!formRef.value) return;
   const valid = await formRef.value.validate().catch(() => false);
@@ -296,9 +325,32 @@ const handleSubmit = async () => {
       priority: Number(form.priority),
       notes: form.notes,
     };
-    await createColorPrice(payload);
-    ElMessage.success(t('colorPrices.message.createSuccess'));
-    router.push('/color-cards/list?workspace_tab=color-prices');
+    const created = await createColorPrice(payload);
+    const createdId = created.data?.id;
+    if (createdId === undefined) {
+      logger.error('createColorPrice response has no price id', created);
+      ElMessage.error(t('colorPrices.message.readbackMismatch', { field: 'id' }));
+      return;
+    }
+    // 不信任 POST 响应体形状，按 ID 整价回读，色价以库里的真值确认后再报成功
+    const detailRes = await getColorPrice(createdId);
+    const detail = detailRes.data;
+    const submittedPrice = Number(form.base_price);
+    if (Number(detail.base_price) !== submittedPrice) {
+      logger.error('color price readback mismatch after create', {
+        id: createdId,
+        base_price: detail.base_price,
+        submittedPrice,
+      });
+      ElMessage.error(t('colorPrices.message.readbackMismatch', { field: 'base_price' }));
+      return;
+    }
+    createdPrice.value = detail;
+    ElMessage.success(
+      t('colorPrices.message.createSuccessWithPrice', {
+        price: formatPrice(detail.base_price, detail.currency),
+      })
+    );
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
       ElMessage.error(
@@ -309,6 +361,12 @@ const handleSubmit = async () => {
     }
   } finally {
     submitting.value = false;
+  }
+};
+
+const goViewDetail = () => {
+  if (createdPrice.value) {
+    router.push(`/color-prices/detail/${createdPrice.value.id}`);
   }
 };
 </script>

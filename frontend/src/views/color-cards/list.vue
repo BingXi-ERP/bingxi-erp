@@ -109,7 +109,7 @@
               </div>
               <div class="field">
                 <dt>{{ $t('colorCards.table.brand') }}</dt>
-                <dd>{{ row.brand }}</dd>
+                <dd>{{ row.brand || '-' }}</dd>
               </div>
               <div class="field">
                 <dt>{{ $t('colorCards.table.totalColors') }}</dt>
@@ -119,7 +119,7 @@
                 <dt>{{ $t('colorCards.table.status') }}</dt>
                 <dd>
                   <el-tag :type="tagType(row.status)">
-                    {{ getStatusLabel(row.status) || row.status }}
+                    {{ getStatusLabel(row.status) }}
                   </el-tag>
                 </dd>
               </div>
@@ -138,7 +138,11 @@
               >
                 {{ $t('colorCards.table.edit') }}
               </el-button>
-              <el-button v-if="row.status === DRAFT" type="danger" @click="handleArchive(row)">
+              <el-button
+                v-if="normalizeColorCardStatus(row.status) === DRAFT"
+                type="danger"
+                @click="handleArchive(row)"
+              >
                 {{ $t('colorCards.table.archive') }}
               </el-button>
             </div>
@@ -176,7 +180,9 @@
             {{ row.season ? getSeasonLabel(row.season) || row.season : '-' }}
           </template>
         </el-table-column>
-        <el-table-column prop="brand" :label="$t('colorCards.table.brand')" width="100" />
+        <el-table-column :label="$t('colorCards.table.brand')" width="100">
+          <template #default="{ row }">{{ row.brand || '-' }}</template>
+        </el-table-column>
         <el-table-column
           prop="total_colors"
           :label="$t('colorCards.table.totalColors')"
@@ -186,7 +192,7 @@
         <el-table-column :label="$t('colorCards.table.status')" width="100">
           <template #default="{ row }">
             <el-tag :type="tagType(row.status)">
-              {{ getStatusLabel(row.status) || row.status }}
+              {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -203,16 +209,20 @@
                  权限键取后端按 URL 派生且已在资源册内登记的 color-cards 更新键，
                  由 v-permission-detail 判定，未持该键的角色不渲染本入口 -->
             <el-button
-              v-if="row.status === DRAFT"
+              v-if="normalizeColorCardStatus(row.status) === DRAFT"
               v-permission-detail="{ resource: 'color-cards', action: 'update' }"
               link
               type="primary"
               @click="handleEdit(row)"
               >{{ $t('colorCards.table.edit') }}</el-button
             >
-            <el-button v-if="row.status === DRAFT" link type="danger" @click="handleArchive(row)">{{
-              $t('colorCards.table.archive')
-            }}</el-button>
+            <el-button
+              v-if="normalizeColorCardStatus(row.status) === DRAFT"
+              link
+              type="danger"
+              @click="handleArchive(row)"
+              >{{ $t('colorCards.table.archive') }}</el-button
+            >
           </template>
         </el-table-column>
       </el-table>
@@ -247,12 +257,18 @@ import { Plus, Search, Refresh, Box } from '@element-plus/icons-vue';
 import {
   archiveColorCard,
   COLOR_CARD_TYPE,
-  COLOR_CARD_STATUS,
-  COLOR_CARD_STATUS_COLORS,
   SEASON_LABELS,
   type ColorCardListItem,
 } from '@/api/color-card';
 import { useTableApi } from '@/composables/useTableApi';
+import {
+  colorCardStatusLabelKey,
+  colorCardStatusTagType,
+  COLOR_CARD_STATUS_TOKENS,
+  normalizeColorCardStatus,
+  type ColorCardStatusToken,
+  type ColorCardTagType,
+} from '@/utils/color-card-status';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -260,19 +276,21 @@ const isPhone = computed(() => width.value < 768);
 
 const router = useRouter();
 
-// 枚举键（响应式：随语言切换自动更新标签）
+// 枚举键（响应式：随语言切换自动更新标签），状态单一词表在 utils/color-card-status.ts
 const cardTypeKeys = Object.keys(COLOR_CARD_TYPE);
-const statusKeys = Object.keys(COLOR_CARD_STATUS);
+const statusKeys = COLOR_CARD_STATUS_TOKENS;
 const seasonKeys = Object.keys(SEASON_LABELS);
 
 // 状态码 → 本地化标签（响应式）
 const getCardTypeLabel = (key: string) => t(`colorCards.cardType.${key}`);
 const getSeasonLabel = (key: string) => t(`colorCards.season.${key}`);
-const getStatusLabel = (key: string) => t(`colorCards.cardStatus.${key}`);
+const getStatusLabel = (key: string) => {
+  const labelKey = colorCardStatusLabelKey(key);
+  return labelKey ? t(labelKey) : '';
+};
 
 // 行内入口的状态门 token 锁定在色卡权威状态表的键上（键集与后端色卡状态
 // CHECK 约束全集同源，值为标签），拼错即编译期红，不再往模板里散写第二套状态字面量
-type ColorCardStatusToken = keyof typeof COLOR_CARD_STATUS;
 const DRAFT: ColorCardStatusToken = 'draft';
 
 // ：接入 useTableApi，消除手写 tableData/total/loading/filterForm.page/page_size + loadData 重复
@@ -377,11 +395,8 @@ const formatDate = (s: string) => {
   return new Date(s).toLocaleString('zh-CN');
 };
 
-/** el-tag 类型联合（与 element-plus TagProps.type 对齐） */
-type TagType = '' | 'success' | 'warning' | 'info' | 'danger';
-
-/** 根据色卡状态返回对应的 el-tag 类型 */
-const tagType = (status: string): TagType => (COLOR_CARD_STATUS_COLORS[status] || '') as TagType;
+/** 根据色卡状态返回对应的 el-tag 类型（与详情页共用同一映射） */
+const tagType = (status: string): ColorCardTagType => colorCardStatusTagType(status);
 
 // ：useTableApi 构造时自动初始加载，无需 onMounted 调用 loadData
 </script>
