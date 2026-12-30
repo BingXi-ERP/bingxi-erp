@@ -336,9 +336,9 @@ test.describe('15 财务报表/导出/快照契约链', () => {
     // 不再出现"申请人持令牌、审批人发请求"。本例的申请人取分片 admin：后端审批门由
     // export-approvals:approve 权限键决定、service 层不再硬拒审批人=申请人（自批应 2xx，
     // 与 flow/82 的自批正向锁同口径），admin 自批即申请人会话全程。
-    // 刻意不用 manager 当本例申请人：六个报表导出端点的权限键按 URL 段派生
+    // 刻意不用 gm 当本例申请人（角色 31→15 合并：旧 manager 并入正主 gm）：六个报表导出端点的权限键按 URL 段派生
     // （finance-balance-sheet:export 等），后端角色矩阵里没有任何非超管岗位持有这些键，
-    // manager 的申请腿能过（export-approvals:create）、消费腿会先被权限层拦，
+    // gm 的申请腿能过（export-approvals:create）、消费腿会先被权限层拦，
     // 200 在本资源上对非超管申请人无从谈起。该授权面缺口不在用例侧伪造补授，
     // 主体门本身由 15-05b 与 flow/39b/39d/82 承担，缺口点名交裁定。
     //
@@ -419,17 +419,17 @@ test.describe('15 财务报表/导出/快照契约链', () => {
   test('15-05b 越权负例：非申请人（审批人）会话消费申请人新鲜令牌 403，回读证令牌未被消费', async ({
     page,
   }) => {
-    // manager 建单、admin 审批：申请人与审批人是两个主体，审批人会话过得了 RBAC（超管短路）
+    // gm 建单、admin 审批（角色 31→15 合并：旧 manager 并入正主 gm）：申请人与审批人是两个主体，审批人会话过得了 RBAC（超管短路）
     // 也过得了令牌有效性（同一枚刚签发的凭据），所以它那一步的 403 只能来自主体校验。
     const scope = { report_type: 'balance_sheet', period: currentPeriod() };
-    await loginAsRole(page, 'manager');
+    await loginAsRole(page, 'gm');
     const created = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/export-approvals', {
       resource_type: 'finance_report',
       export_params: scope,
       estimated_rows: 100,
       file_format: 'xlsx',
     });
-    const approvalId = await requireId(created, 'manager 侧创建导出审批申请');
+    const approvalId = await requireId(created, 'gm 侧创建导出审批申请');
     const applicantId = Number(created.applicant_user_id);
     expect(
       Number.isFinite(applicantId) && applicantId > 0,
@@ -452,7 +452,7 @@ test.describe('15 财务报表/导出/快照契约链', () => {
     ).not.toBe(applicantId);
 
     // 凭据由申请人本人重发取回
-    await loginAsRole(page, 'manager');
+    await loginAsRole(page, 'gm');
     const rotated = await apiCallRaw<{ available?: boolean; token?: string | null }>(
       page,
       'POST',
@@ -480,7 +480,7 @@ test.describe('15 财务报表/导出/快照契约链', () => {
     // 控制组一：越权那一腿没有把令牌判消费——消费登记放在受理门全部放行之后，
     // 所以申请人回读自己的申请行应仍是 download_count=0 且 token_consumed=false。
     // 这一步唯一变的是"读的是自己那条申请记录"，端点与参数不涉及令牌消费。
-    await loginAsRole(page, 'manager');
+    await loginAsRole(page, 'gm');
     const row = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
