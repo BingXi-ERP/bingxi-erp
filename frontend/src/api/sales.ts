@@ -175,8 +175,9 @@ export interface SalesDeliveryItem {
   color_no?: string;
   dye_lot_no?: string;
   piece_no?: string | null;
-  /** 数量/单价/金额为 rust_decimal 出参十进制字符串 */
+  /** 米数（quantity）/公斤数（quantity_kg，按产品克重×幅宽换算，缺克重或幅宽时为 null）/单价/金额为 rust_decimal 出参十进制字符串 */
   quantity: number | string;
+  quantity_kg?: string | null;
   unit_price?: string;
   amount?: string;
   unit?: string;

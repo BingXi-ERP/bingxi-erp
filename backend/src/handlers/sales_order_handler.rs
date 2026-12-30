@@ -4,6 +4,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
+use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use serde::Deserialize;
 use validator::Validate;
@@ -847,7 +848,11 @@ pub async fn get_order_deliveries(
         .values()
         .flat_map(|items| items.iter().map(|item| item.product_id))
         .collect();
-    let products: std::collections::HashMap<i32, (String, String)> = if product_ids.is_empty() {
+    // 产品克重/幅宽一并取出：发货明细按 米数×克重×幅宽 换算公斤数（与出库流水同源口径）
+    let products: std::collections::HashMap<
+        i32,
+        (String, String, Option<Decimal>, Option<Decimal>),
+    > = if product_ids.is_empty() {
         std::collections::HashMap::new()
     } else {
         use crate::models::product;
@@ -856,7 +861,7 @@ pub async fn get_order_deliveries(
             .all(&*state.db)
             .await?
             .into_iter()
-            .map(|row| (row.id, (row.code, row.name)))
+            .map(|row| (row.id, (row.code, row.name, row.gram_weight, row.width)))
             .collect()
     };
 
@@ -870,13 +875,27 @@ pub async fn get_order_deliveries(
             .iter()
             .map(|item| {
                 let mut item_json = serde_json::to_value(item)?;
-                let (code, name) = products
+                let (code, name, gram_weight, width) = products
                     .get(&item.product_id)
                     .cloned()
-                    .unwrap_or_else(|| (String::new(), String::new()));
+                    .unwrap_or_else(|| (String::new(), String::new(), None, None));
+                // 公斤数：克重与幅宽齐备时按米数换算；缺任一项留 null（不伪造 0）
+                let quantity_kg = match (gram_weight, width) {
+                    (Some(gram_weight), Some(width)) => {
+                        crate::utils::dual_unit_converter::DualUnitConverter::meters_to_kg(
+                            item.quantity,
+                            gram_weight,
+                            width,
+                        )
+                        .ok()
+                        .map(|kg| kg.to_string())
+                    }
+                    _ => None,
+                };
                 if let Some(obj) = item_json.as_object_mut() {
                     obj.insert("product_code".to_string(), serde_json::json!(code));
                     obj.insert("product_name".to_string(), serde_json::json!(name));
+                    obj.insert("quantity_kg".to_string(), serde_json::json!(quantity_kg));
                 }
                 Ok::<serde_json::Value, AppError>(item_json)
             })
