@@ -22,7 +22,7 @@
 use crate::middleware::audit_context::set_audit_doc_no;
 use crate::models::status::sales_delivery as delivery_status;
 use crate::models::status::sales_order as so_status;
-use crate::models::{sales_delivery, sales_order};
+use crate::models::{sales_delivery, sales_delivery_item, sales_order};
 use crate::utils::error::AppError;
 use rust_decimal::Decimal;
 use sea_orm::{
@@ -127,6 +127,36 @@ impl SalesService {
             .all(&*self.db)
             .await?;
         Ok(deliveries)
+    }
+
+    /// 订单下全部发货明细：按 delivery_id 分组，供发货记录接口一次性附带到各发货单上。
+    /// 单条查询按 delivery_id 集合下推，不做逐行回查（避免 N+1）。
+    pub async fn get_order_delivery_items(
+        &self,
+        order_id: i32,
+    ) -> Result<std::collections::HashMap<i32, Vec<sales_delivery_item::Model>>, AppError> {
+        use sea_orm::QueryOrder;
+        let delivery_ids: Vec<i32> = sales_delivery::Entity::find()
+            .filter(sales_delivery::Column::OrderId.eq(order_id))
+            .select_only()
+            .column(sales_delivery::Column::Id)
+            .into_tuple::<i32>()
+            .all(&*self.db)
+            .await?;
+        if delivery_ids.is_empty() {
+            return Ok(std::collections::HashMap::new());
+        }
+        let items = sales_delivery_item::Entity::find()
+            .filter(sales_delivery_item::Column::DeliveryId.is_in(delivery_ids))
+            .order_by(sales_delivery_item::Column::Id, sea_orm::Order::Asc)
+            .all(&*self.db)
+            .await?;
+        let mut grouped: std::collections::HashMap<i32, Vec<sales_delivery_item::Model>> =
+            std::collections::HashMap::new();
+        for item in items {
+            grouped.entry(item.delivery_id).or_default().push(item);
+        }
+        Ok(grouped)
     }
 
     /// 创建发货单（手动创建）。

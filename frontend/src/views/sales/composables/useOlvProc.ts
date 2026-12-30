@@ -289,9 +289,34 @@ export function useOlvProc(refresh: RefreshCallbacks) {
     try {
       const res = await getSalesDeliveryList(row.id);
       const list = res.data.items;
-      const lines = [
+      const lines: string[] = [
         i18n.global.t('sales.table.deliveryRecordCount', { count: list.length }),
-        ...list.slice(0, 5).map(d => `${d.delivery_no || d.id}（${d.status}）`),
+        ...list.slice(0, 5).map(d => {
+          const head = `${d.delivery_no || d.id}（${d.status}）`;
+          // 明细行：产品编码/名称、色号、缸号（只保留缸号，不再显示批次号）、匹号、米数、公斤、金额
+          const detail = d.items
+            .slice(0, 10)
+            .map(item =>
+              [
+                item.product_code,
+                item.product_name,
+                item.color_no,
+                item.dye_lot_no,
+                item.piece_no,
+                i18n.global.t('sales.table.deliveryMeters', { value: item.quantity }),
+                item.quantity_kg
+                  ? i18n.global.t('sales.table.deliveryKg', { value: item.quantity_kg })
+                  : '',
+                item.amount,
+              ]
+                .filter(part => part !== undefined && part !== null && part !== '')
+                .join(' / ')
+            );
+          if (detail.length === 0) {
+            return [head, `  ${i18n.global.t('sales.table.deliveryNoItems')}`].join('\n');
+          }
+          return [head, ...detail.map(line => `  - ${line}`)].join('\n');
+        }),
       ];
       ElMessageBox.alert(
         lines.join('\n'),
