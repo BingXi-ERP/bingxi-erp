@@ -139,7 +139,6 @@ async fn seed_stock(db: &DatabaseConnection, warehouse_id: i32, product_id: i32)
         grade: Set("一等品".to_string()),
         quantity_meters: Set(Decimal::from(100)),
         quantity_kg: Set(Decimal::ZERO),
-        pricing_kg: Set(None),
         stock_status: Set("正常".to_string()),
         quality_status: Set("合格".to_string()),
         version: Set(0),
