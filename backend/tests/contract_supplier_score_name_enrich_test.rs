@@ -51,7 +51,7 @@ use bingxi_backend::services::supplier_evaluation_service::{
 };
 use chrono::{NaiveDate, Utc};
 use rust_decimal::Decimal;
-use sea_orm::{ActiveModelTrait, ActiveValue::Set};
+use sea_orm::{ActiveModelTrait, ActiveValue::Set, EntityTrait};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use test_common::setup_test_db;
