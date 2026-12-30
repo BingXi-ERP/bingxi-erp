@@ -44,6 +44,8 @@
           <el-form-item :label="t('sales.orderForm.customer')" prop="customer_id">
             <el-select
               v-model="localData.customer_id"
+              clearable
+              filterable
               :placeholder="t('sales.orderForm.customerPlaceholder')"
               style="width: 100%"
               @change="handleCustomerChange"
@@ -55,6 +57,9 @@
                 :value="c.id"
               />
             </el-select>
+            <div v-if="customersLoadError" class="customer-load-error">
+              {{ customersLoadError }}
+            </div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -311,6 +316,7 @@ const props = defineProps<{
   title: string;
   formData: OrderForm;
   customers: Customer[];
+  customersLoadError?: string;
   products: Product[];
   submitting?: boolean;
 }>();
@@ -354,10 +360,18 @@ async function loadApprovedQuotations() {
   quotationLoading.value = true;
   try {
     const res = await getQuotationList({ status: 'approved', page: 1, page_size: 100 });
-    approvedQuotations.value = res.data?.items ?? [];
+    // 后端列表页返回 PaginatedResponse（data.items），缺键即抛，不用 `?? []` 把契约漂移静默成空下拉
+    const items = res.data?.items;
+    if (!Array.isArray(items)) {
+      throw new Error(`GET /quotations 响应缺少 data.items 数组：${JSON.stringify(res)}`);
+    }
+    approvedQuotations.value = items;
   } catch (error) {
-    logger.error(t('sales.orderForm.quotationLoadFailed'), error);
-    approvedQuotations.value = [];
+    const text = t('sales.orderForm.quotationLoadFailed');
+    logger.error(text, error);
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(text);
+    }
   } finally {
     quotationLoading.value = false;
   }
@@ -369,11 +383,22 @@ async function handleQuotationSelect(quotationId: number | undefined) {
   try {
     const res = await getQuotation(quotationId);
     const q = res.data;
-    if (!q) return;
-    if (q.customer_id && props.customers.some(c => c.id === q.customer_id)) {
-      localData.customer_id = q.customer_id;
-      handleCustomerChange(q.customer_id);
+    if (!q) {
+      throw new Error(`GET /quotations/${quotationId} 响应缺少 data 报价体`);
     }
+    if (!Array.isArray(q.items)) {
+      throw new Error(`GET /quotations/${quotationId} 响应缺少 data.items 明细数组`);
+    }
+    // 报价客户必须命中当前客户下拉选项：静默跳过会让明细带入后保存仍报「请选择客户」
+    if (!q.customer_id || !props.customers.some(c => c.id === q.customer_id)) {
+      const text = t('sales.orderForm.quotationCustomerMissing');
+      logger.error(text, { quotationId, customerId: q.customer_id });
+      ElMessage.error(text);
+      selectedQuotationId.value = undefined;
+      return;
+    }
+    localData.customer_id = q.customer_id;
+    handleCustomerChange(q.customer_id);
     localData.items = q.items.map((item, index) => {
       const unitPrice = Number(item.unit_price);
       const quantity = Number(item.quantity);
@@ -395,7 +420,11 @@ async function handleQuotationSelect(quotationId: number | undefined) {
     });
     ElMessage.success(t('sales.orderForm.quotationApplied'));
   } catch (error) {
-    logger.error(t('sales.orderForm.quotationLoadFailed'), error);
+    const text = t('sales.orderForm.quotationLoadFailed');
+    logger.error(text, error);
+    if (!isGlobalErrorShown(error)) {
+      ElMessage.error(text);
+    }
   }
 }
 
@@ -542,6 +571,11 @@ const handleSubmit = async () => {
 <style scoped>
 .order-items {
   margin-bottom: 20px;
+}
+.customer-load-error {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--bx-color-danger);
 }
 .amount {
   font-weight: 600;

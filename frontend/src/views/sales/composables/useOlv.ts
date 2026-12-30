@@ -158,6 +158,7 @@ export function useOlv() {
 
   // 辅助数据（不走 useTableApi，保留原 request.get 写法）
   const customers = ref<Customer[]>([]);
+  const customersLoadError = ref('');
   const products = ref<Product[]>([]);
   const warehouses = ref<
     { id: number; warehouse_name?: string; name?: string; warehouse_code?: string }[]
@@ -314,17 +315,26 @@ export function useOlv() {
   const fetchCustomers = async () => {
     try {
       // 后端 GET /crm/customers 返回 ApiResponse<PaginatedResponse>（customer_handler.rs/206），
-      // 拦截器后业务数组恒在 data.items。单形状直读，缺键即抛——不再「裸数组/items/list」三态探测
+      // 拦截器后业务数组恒在 data.items。单形状直读，缺键即抛——不用「裸数组/items/list」三态探测
       // 或用 `|| []` 吞掉形状漂移（文档判负写法：会把契约漂移静默成「下拉恒空」的功能失效）。
-      const res = await request.get<{ data?: { items?: Customer[] } }>('/crm/customers');
+      // page_size 必须显式带 100（后端 clamp 上限）：不带参时后端默认 page_size=20，
+      // 客户超过 20 个后新建销售订单的客户下拉只见第一页，后续客户选不到、保存报「请选择客户」。
+      const res = await request.get<{ data?: { items?: Customer[] } }>('/crm/customers', {
+        params: { page: 1, page_size: 100 },
+      });
       const items = res.data?.items;
       if (!Array.isArray(items)) {
         throw new Error(`GET /crm/customers 响应缺少 data.items 数组：${JSON.stringify(res)}`);
       }
       customers.value = items;
+      customersLoadError.value = '';
     } catch (error) {
-      logAuxLoadFailure(msg.translate('loadCustomerListFailed'), error);
-      customers.value = [];
+      const text = msg.translate('loadCustomerListFailed');
+      logAuxLoadFailure(text, error);
+      customersLoadError.value = text;
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(text);
+      }
     }
   };
 
@@ -569,6 +579,7 @@ export function useOlv() {
     refresh,
     // 辅助数据
     customers,
+    customersLoadError,
     products,
     warehouses,
     // 过滤表单

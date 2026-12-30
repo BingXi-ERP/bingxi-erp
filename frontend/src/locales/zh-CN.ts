@@ -958,6 +958,7 @@ export default {
       sourceQuotationPlaceholder: '选择已审批报价（自动带入单价）',
       quotationApplied: '已按审批报价带入明细与单价',
       quotationLoadFailed: '加载已审批报价失败',
+      quotationCustomerMissing: '来源报价的客户不在可选客户列表中，请刷新客户列表后重试',
       customer: '客户',
       customerPlaceholder: '选择客户',
       customerRequired: '请选择客户',
