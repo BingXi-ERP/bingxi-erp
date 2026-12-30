@@ -3157,8 +3157,8 @@ export default {
       furniture: '办公家具',
     },
     status: {
-      inUse: '在用',
-      idle: '闲置',
+      active: '在用',
+      inactive: '闲置',
       disposed: '已处置',
     },
     table: {

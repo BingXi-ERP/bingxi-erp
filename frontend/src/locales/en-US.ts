@@ -3187,8 +3187,8 @@ export default {
       furniture: 'Furniture',
     },
     status: {
-      inUse: 'In Use',
-      idle: 'Idle',
+      active: 'In Use',
+      inactive: 'Idle',
       disposed: 'Disposed',
     },
     table: {
