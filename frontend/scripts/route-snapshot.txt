@@ -1,4 +1,4 @@
-# layers=8 endpoints=1860
+# layers=8 endpoints=1861
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -97,6 +97,7 @@ DELETE	/api/v1/erp/production/outsourcing-vouchers/*	outsourcing_handler::delete
 DELETE	/api/v1/erp/production/process-routes/*	flow_card_handler::delete_process_route	production
 DELETE	/api/v1/erp/production/production-orders/orders/*	production_order_handler::delete_production_order	production
 DELETE	/api/v1/erp/production/production-recipes/*	production_recipe_handler::delete	production
+DELETE	/api/v1/erp/production/quality-inspection/records/*	quality_inspection_handler::delete_record	production
 DELETE	/api/v1/erp/production/wage-rates/*	wage_handler::delete_wage_rate	production
 DELETE	/api/v1/erp/production/wage-records/*	wage_handler::delete_wage_record	production
 DELETE	/api/v1/erp/products/*	product_handler::delete_product	catalog

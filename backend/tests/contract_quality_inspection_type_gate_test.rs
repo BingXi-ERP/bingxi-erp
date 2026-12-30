@@ -230,13 +230,11 @@ async fn delete_record_persists_audit_and_rejects_missing_or_linked_records() {
         db: Arc::new(db.clone()),
         ..Default::default()
     });
-    let (status, body) = call(
-        &app,
-        Method::POST,
-        "/records",
-        &create_body(quality_inspection_type::PROCESS, "DELETE"),
-    )
-    .await;
+    // 本用例要建不合格处置（process_unqualified），须用 C 级（不合格，可返工）记录：
+    // 合格率 100 推得 A 级会被「A 级品无需不合格处理」业务门拒绝。
+    let mut delete_body = create_body(quality_inspection_type::PROCESS, "DELETE");
+    delete_body["grade"] = json!("C");
+    let (status, body) = call(&app, Method::POST, "/records", &delete_body).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let id = body["data"]["id"].as_i64().expect("record id") as i32;
 
