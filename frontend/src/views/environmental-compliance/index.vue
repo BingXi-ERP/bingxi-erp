@@ -282,7 +282,7 @@ const handleRevoke = async (row: Record<string, unknown>) => {
     await loadPermits();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '撤销失败');
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
     }
   }
 };
@@ -390,7 +390,7 @@ const handleScanAlerts = async () => {
     await loadRecords();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '扫描失败');
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
     }
   } finally {
     scanLoading.value = false;

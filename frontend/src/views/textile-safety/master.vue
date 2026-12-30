@@ -629,7 +629,7 @@ async function saveItem() {
     await loadItems();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '保存失败'));
+      ElMessage.error(extractError(e, t('common.message.operationFailed')));
     }
   }
 }
@@ -645,7 +645,8 @@ async function removeItem(row: TextileTestItem) {
     msg.success('legacyNotice55');
     await loadItems();
   } catch (e: unknown) {
-    if (e !== 'cancel' && !isGlobalErrorShown(e)) ElMessage.error(extractError(e, '删除失败'));
+    if (e !== 'cancel' && !isGlobalErrorShown(e))
+      ElMessage.error(extractError(e, t('common.message.operationFailed')));
   }
 }
 
@@ -740,7 +741,7 @@ async function saveLimit() {
     await loadLimits();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '保存失败'));
+      ElMessage.error(extractError(e, t('common.message.operationFailed')));
     }
   }
 }
@@ -756,7 +757,8 @@ async function removeLimit(row: TextileLimitRule) {
     msg.success('legacyNotice55');
     await loadLimits();
   } catch (e: unknown) {
-    if (e !== 'cancel' && !isGlobalErrorShown(e)) ElMessage.error(extractError(e, '删除失败'));
+    if (e !== 'cancel' && !isGlobalErrorShown(e))
+      ElMessage.error(extractError(e, t('common.message.operationFailed')));
   }
 }
 
@@ -827,7 +829,7 @@ async function saveReq() {
     await loadRequirements();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '保存失败'));
+      ElMessage.error(extractError(e, t('common.message.operationFailed')));
     }
   }
 }
@@ -845,7 +847,8 @@ async function removeReq(row: TextileExportRequirement) {
     msg.success('legacyNotice55');
     await loadRequirements();
   } catch (e: unknown) {
-    if (e !== 'cancel' && !isGlobalErrorShown(e)) ElMessage.error(extractError(e, '删除失败'));
+    if (e !== 'cancel' && !isGlobalErrorShown(e))
+      ElMessage.error(extractError(e, t('common.message.operationFailed')));
   }
 }
 

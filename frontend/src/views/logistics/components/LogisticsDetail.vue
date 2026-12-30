@@ -234,7 +234,7 @@ const fetchEvents = async () => {
       : ((d as { items?: Array<Record<string, unknown>> })?.items ?? []);
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '获取轨迹失败');
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
     }
   } finally {
     eventsLoading.value = false;
@@ -277,7 +277,7 @@ const handleSaveEvent = async () => {
     await fetchEvents();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '登记失败');
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
     }
   } finally {
     eventSaving.value = false;
@@ -298,7 +298,7 @@ const handleLinkPo = async () => {
     linkPoVisible.value = false;
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '关联失败');
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
     }
   } finally {
     linkSaving.value = false;

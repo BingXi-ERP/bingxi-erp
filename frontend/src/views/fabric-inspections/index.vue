@@ -653,7 +653,8 @@ async function viewDefect(row: Record<string, unknown>) {
       `疵点 #${row.id}`
     );
   } catch (e) {
-    if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || '查询疵点失败');
+    if (!isGlobalErrorShown(e))
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
   }
 }
 
@@ -675,7 +676,8 @@ async function removeDefect(row: Record<string, unknown>) {
     if (detailRow.value?.id) await openDetail({ id: detailRow.value.id } as FabricInspection);
   } catch (e) {
     if (!isDialogDismissal(e))
-      if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || '删除失败');
+      if (!isGlobalErrorShown(e))
+        ElMessage.error((e as Error).message || t('common.message.operationFailed'));
   }
 }
 
@@ -802,7 +804,8 @@ async function onRollSubmit() {
     rollVisible.value = false;
     await load();
   } catch (e) {
-    if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || '打卷失败');
+    if (!isGlobalErrorShown(e))
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
   } finally {
     rollSaving.value = false;
   }
@@ -1009,7 +1012,8 @@ async function onDefectSubmit() {
     defectVisible.value = false;
     await load();
   } catch (e) {
-    if (!isGlobalErrorShown(e)) ElMessage.error((e as Error).message || '疵点登记失败');
+    if (!isGlobalErrorShown(e))
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
   } finally {
     defectSaving.value = false;
   }

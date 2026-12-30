@@ -372,7 +372,7 @@ async function submitCreate() {
     await loadList();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '创建失败'));
+      ElMessage.error(extractError(e, t('common.message.operationFailed')));
     }
   } finally {
     creating.value = false;
@@ -410,7 +410,7 @@ async function advance(row: TextileSubmission, next: string) {
     await loadList();
   } catch (e: unknown) {
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(extractError(e, '状态迁移失败'));
+      ElMessage.error(extractError(e, t('common.message.operationFailed')));
     }
   }
 }

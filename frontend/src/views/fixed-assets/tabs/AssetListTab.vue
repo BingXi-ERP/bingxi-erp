@@ -654,7 +654,7 @@ const openDetail = async (row: FixedAsset) => {
     }
   } catch (e) {
     if (!isDialogDismissal(e) && !isGlobalErrorShown(e)) {
-      ElMessage.error((e as Error).message || '获取详情失败');
+      ElMessage.error((e as Error).message || t('common.message.operationFailed'));
     }
   }
 };

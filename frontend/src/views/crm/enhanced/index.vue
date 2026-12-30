@@ -1002,7 +1002,7 @@ const handleRfmScore = async () => {
   } catch (e) {
     const err = e as { message?: string };
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || '加载 RFM 评分失败');
+      ElMessage.error(err.message || t('common.message.operationFailed'));
     }
   } finally {
     rfmLoading.value = false;
@@ -1027,7 +1027,7 @@ const loadAssignmentHistory = async () => {
   } catch (e) {
     const err = e as { message?: string };
     if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || '加载分配历史失败');
+      ElMessage.error(err.message || t('common.message.operationFailed'));
     }
   } finally {
     assignmentLoading.value = false;
