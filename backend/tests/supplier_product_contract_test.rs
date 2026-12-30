@@ -214,19 +214,20 @@ fn resource_key_derivation_matches_path_segment() {
 fn permission_keys_granted_for_purchase_roles() {
     // 角色 31→15 合并：purchase_manager / purchase_clerk（含 41→29 的 sourcing_specialist）
     // 全部并入正主 purchase，矩阵侧只剩 purchase 一岗。
-    for role in ["purchase"] {
-        let body = extract_role_group(PERMISSION_SRC, role);
+    // 角色 31→15 合并后矩阵侧只剩 purchase 一岗，单角色直查（不再循环）。
+    {
+        let body = extract_role_group(PERMISSION_SRC, "purchase");
         assert!(
             body.contains("\"supplier-products\"") && body.contains("\"supplier-product-colors\""),
-            "{role} 应被授 supplier-products / supplier-product-colors 读权限"
+            "purchase 应被授 supplier-products / supplier-product-colors 读权限"
         );
         assert!(
             body.contains("(\"supplier-products\", \"read\")"),
-            "{role} 应含 supplier-products:read"
+            "purchase 应含 supplier-products:read"
         );
         assert!(
             body.contains("(\"supplier-product-colors\", \"read\")"),
-            "{role} 应含 supplier-product-colors:read"
+            "purchase 应含 supplier-product-colors:read"
         );
     }
     // 正主 purchase 可建目录（create+update）

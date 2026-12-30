@@ -245,14 +245,16 @@ fn checker_detects_injected_drifts() {
     );
 
     // 注入二，通道② 把审核键的动作换成越界面（未定岗扩权）
+    // 角色 31→15 合并后 finance 正主任已持 ap-invoices:update（会计面并入），
+    // 注入 update 不再构成越界；改注入矩阵确无的 delete 动作保检测力。
     let g2 = fold_roles(&migration_ap_keys(&grant_src.replace(
         "(\"finance_manager\", \"ap-invoices\", \"approve\"),",
-        "(\"finance_manager\", \"ap-invoices\", \"update\"),",
+        "(\"finance_manager\", \"ap-invoices\", \"delete\"),",
     )));
     assert!(
         diff_report(&matrix, &g2)
             .iter()
-            .any(|p| p.contains("ap-invoices:update") && p.contains("通道① 无此键")),
+            .any(|p| p.contains("ap-invoices:delete") && p.contains("通道① 无此键")),
         "注入（通道② 动作换成越界面）未被检出"
     );
 

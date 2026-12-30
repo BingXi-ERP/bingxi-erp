@@ -395,7 +395,12 @@ fn matrix_and_migration_print_role_sets_are_equal() {
             "矩阵 pieces:print 角色 {code} 必须同时持有 pieces:read"
         );
     }
-    let mig_read = migration_role_codes(&code_only(&migration_src()), "READ_ROLE_CODES");
+    // m0069 仍写旧码，与 mig 同样按 canonical_role 折叠后再比对（旧码→正主）。
+    let mig_read: Vec<String> =
+        migration_role_codes(&code_only(&migration_src()), "READ_ROLE_CODES")
+            .iter()
+            .map(|c| canonical_role(c).to_string())
+            .collect();
     for code in &mig {
         assert!(
             mig_read.contains(code),
@@ -469,11 +474,16 @@ fn pieces_resource_is_registered_in_permission_catalog() {
 #[test]
 fn migration_grants_same_role_set_and_is_idempotent_without_on_conflict() {
     let mig = code_only(&migration_src());
-    // 角色码全部在迁移常量清单里逐字在场
+    // 角色码全部在迁移常量清单里覆盖（m0069 写旧码，按 canonical_role 折叠到
+    // 正主后必须覆盖 READ_ROLES 全集；正主码不要求逐字出现，旧码才是迁移真源）。
+    let mig_read_roles: Vec<String> = migration_role_codes(&mig, "READ_ROLE_CODES")
+        .iter()
+        .map(|c| canonical_role(c).to_string())
+        .collect();
     for code in READ_ROLES {
         assert!(
-            mig.contains(&format!("\"{code}\"")),
-            "m0069 缺少受授角色码: {code}"
+            mig_read_roles.iter().any(|c| c == code),
+            "m0069 缺少受授角色码（含旧码折叠后）: {code}"
         );
     }
     // print 集合必须是 read 集合子集（先能看匹，才谈得上打印）

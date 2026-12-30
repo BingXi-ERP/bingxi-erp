@@ -743,6 +743,7 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                 ("purchase-contracts", "reject"),
                 ("purchase-prices", "read"),
                 ("purchase-prices", "approve"),
+                ("purchase-prices", "reject"),
                 ("purchase-prices", "*"),
                 ("suppliers", "read"),
                 ("supplier-evaluations", "read"),
