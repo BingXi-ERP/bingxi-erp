@@ -52,7 +52,7 @@ const CREDIT_RESOURCE: &str = "customer-credits";
 
 /// 本域补授的裁定角色集（正主码；角色 31→15 合并后旧 accountant / finance_manager
 /// 并入 finance）。通道二 仍写旧码，比对时按 canonical_role 折叠到正主。
-const ARBITRATION_ROLES: [&str; 2] = ["finance"];
+const ARBITRATION_ROLES: &[&str] = &["finance"];
 
 /// 角色 31→15 合并：旧角色码 → 正主码折叠（通道二 m0001 仍写旧码，通道一 只认正主码）。
 fn canonical_role(c: &str) -> &str {
