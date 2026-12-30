@@ -25,6 +25,9 @@
             <el-button @click="$router.push('/quotations')">{{
               t('quotations.detail.back')
             }}</el-button>
+            <el-button v-permission="PERMISSIONS.PRINT_TASK_CREATE" @click="printVisible = true">
+              {{ t('common.print') }}
+            </el-button>
             <el-button v-if="canEdit" @click="$router.push(`/quotations/${quotation.id}/edit`)">
               {{ t('quotations.detail.edit') }}
             </el-button>
@@ -279,6 +282,13 @@
         loadFailed ? t('quotations.detail.loadFailed') : t('quotations.detail.notExist')
       "
     />
+    <PrintDocumentDialog
+      v-if="quotation"
+      v-model:visible="printVisible"
+      doc-type="sales_quotation"
+      :doc-id="quotation.id"
+      :doc-label="quotation.quotation_no"
+    />
   </div>
 </template>
 
@@ -297,6 +307,7 @@ import { getCurrencyList, type Currency } from '@/api/currency';
 import { useUserStore } from '@/store/user';
 import { hasRoutePermission } from '@/router';
 import { PERMISSIONS } from '@/constants/permissions';
+import PrintDocumentDialog from '@/components/Print/PrintDocumentDialog.vue';
 import {
   getQuotation,
   submitQuotation,
@@ -329,6 +340,7 @@ const loading = ref(false);
 const quotation = ref<QuotationResponseDto | null>(null);
 /** 详情请求失败标记：失败时不得把错误掩蔽成「报价单不存在」 */
 const loadFailed = ref(false);
+const printVisible = ref(false);
 
 /** 加载详情 */
 async function loadData() {
