@@ -11890,6 +11890,9 @@ export default {
       headerUpdateStatus: 'Update Status',
       labelReleaseDate: 'Release Date',
       valueReleaseDateUnknown: 'Not provided',
+      statusUnknown: 'Unknown (check for updates)',
+      invalidVersionResult:
+        'Update check did not return valid current/latest versions or a comparison result',
       statusHasUpdate: 'Update Available',
       statusUpToDate: 'Up to Date',
       statusUpdating: 'Updating...',
