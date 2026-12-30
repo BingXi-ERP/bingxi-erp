@@ -294,18 +294,32 @@ impl PurchaseOrderService {
         }
     }
 
+    /// 校验订单行必填物料 ID，缺失或非正数一律返回点名字段的 VALIDATION_ERROR。
+    fn require_material_id(
+        item: &crate::services::po::CreateOrderItemRequest,
+        index: usize,
+    ) -> Result<i32, AppError> {
+        match item.material_id {
+            Some(id) if id > 0 => Ok(id),
+            Some(id) => Err(AppError::validation_displayable(format!(
+                "采购订单第 {} 行字段 material_id（物料ID）非法：{id}，必须为正整数",
+                index
+            ))),
+            None => Err(AppError::validation_displayable(format!(
+                "采购订单第 {} 行缺少必填字段 material_id（物料ID），请先选择物料后重试",
+                index
+            ))),
+        }
+    }
+
     /// 批量校验订单明细引用的产品是否存在
     async fn validate_products_exist_txn(
         txn: &sea_orm::DatabaseTransaction,
         items: &[crate::services::po::CreateOrderItemRequest],
     ) -> Result<(), AppError> {
         let mut product_ids = std::collections::HashSet::new();
-        for item in items {
-            if let Some(material_id) = item.material_id {
-                if material_id != 0 {
-                    product_ids.insert(material_id);
-                }
-            }
+        for (index, item) in items.iter().enumerate() {
+            product_ids.insert(Self::require_material_id(item, index + 1)?);
         }
         if product_ids.is_empty() {
             return Ok(());
@@ -565,10 +579,11 @@ impl PurchaseOrderService {
             // 数量先于金额判定：0 或空缺的明细进不了金额计算，避免建出一张"成功"的空量单
             Self::validate_line_quantity(item.quantity_ordered, index + 1)?;
 
+            let material_id = Self::require_material_id(item, index + 1)?;
             let resolved = Self::resolve_supplier_sku_snapshot(
                 txn,
                 sku_service.as_ref(),
-                item.material_id.unwrap_or(0),
+                material_id,
                 &item.color_no,
                 req.supplier_id,
                 index + 1,

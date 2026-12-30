@@ -4,6 +4,8 @@
       <el-tab-pane :label="t('advancedModule.tabAi')" name="ai">
         <AdvancedAiPanel
           :forecast-period="ai.forecastPeriod.value"
+          :forecast-product-id="ai.forecastProductId.value"
+          :forecast-products="ai.forecastProducts.value"
           :forecast-loading="ai.forecastLoading.value"
           :forecast-result="ai.forecastResult.value"
           :run-sales-forecast="ai.runSalesForecast"
@@ -19,6 +21,7 @@
           :get-recommendations="ai.getRecommendations"
           :format-money="ai.formatMoney"
           @update:forecast-period="(v: string) => (ai.forecastPeriod.value = v)"
+          @update:forecast-product-id="(v: number | undefined) => (ai.forecastProductId.value = v)"
           @update:anomaly-type="(v: string) => (ai.anomalyType.value = v)"
         />
       </el-tab-pane>
@@ -115,6 +118,7 @@ const loadTab = (tabName: string | number) => {
 
 const initPage = () => {
   loadTab(activeTab.value);
+  void ai.loadForecastProducts();
 };
 
 onMounted(() => {

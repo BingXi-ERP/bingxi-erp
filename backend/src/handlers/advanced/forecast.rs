@@ -31,13 +31,26 @@ pub async fn sales_forecast(
         "3m" => 90,
         "6m" => 180,
         "12m" => 365,
-        _ => 30,
+        other => {
+            return Err(AppError::validation_displayable(format!(
+                "销售预测请求字段 period 非法：{other}，仅支持 3m / 6m / 12m"
+            )));
+        }
     };
 
-    // 物料 ID 缺失时拒绝预测，避免脏 product_id=0 污染
-    let product_id: i32 = match payload.product_id {
-        Some(id) => id as i32,
-        None => return Err(AppError::validation_displayable("预测请求缺少物料ID")),
+    // 物料 ID 必填，拒绝缺省与 0 值，避免脏 product_id=0 污染或落库外键错误
+    let product_id = match payload.product_id {
+        Some(id) if id > 0 => id as i32,
+        Some(id) => {
+            return Err(AppError::validation_displayable(format!(
+                "销售预测请求字段 product_id（物料ID）非法：{id}，必须为正整数"
+            )));
+        }
+        None => {
+            return Err(AppError::validation_displayable(
+                "销售预测请求缺少必填字段 product_id（物料ID），请先选择物料后重试",
+            ));
+        }
     };
 
     match service.forecast_sales(product_id, days).await {

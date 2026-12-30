@@ -1,7 +1,7 @@
 import { request } from './request';
 
 // Advanced AI 分析 API
-export const forecastSales = (data: { period: string; product_id?: number }) =>
+export const forecastSales = (data: { period: string; product_id: number }) =>
   request.post('/advanced/ai/sales-forecast', data);
 
 export const optimizeInventory = (data?: { warehouse_id?: number }) =>

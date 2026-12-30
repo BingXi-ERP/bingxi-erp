@@ -23,6 +23,7 @@ import {
   type QualityPredRequest,
 } from '@/api/ai-extend';
 import AiPredictionChart from '@/components/ai/AiPredictionChart.vue';
+import { getProductList, type Product } from '@/api/product';
 import { useTableApi } from '@/composables/useTableApi';
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -88,15 +89,31 @@ function handleSearch() {
   load();
 }
 
+const productOptions = ref<Product[]>([]);
+
+async function loadProductOptions() {
+  try {
+    const res = await getProductList({ page: 1, page_size: 100, status: 'active' });
+    productOptions.value = res.data.items;
+    logger.info('[quality-prediction] 物料选项加载成功', { count: res.data.items.length });
+  } catch (e: unknown) {
+    logger.error('[quality-prediction] 物料选项加载失败', e);
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(t('aiExtend.qualityPrediction.loadListFailed'));
+    }
+  }
+}
+
 function openCreate() {
   form.product_id = undefined;
   form.inspection_type = 'all';
   form.window_days = 90;
   dialogVisible.value = true;
+  void loadProductOptions();
 }
 
 async function submitCreate() {
-  if (form.product_id === undefined || form.product_id === null) {
+  if (form.product_id == null || form.product_id <= 0) {
     ElMessage.warning(t('aiExtend.qualityPrediction.productIdRequired'));
     return;
   }
@@ -612,7 +629,20 @@ const detailRecommendations = computed(() => {
         :aria-label="$t('aiExtend.qualityPrediction.formAriaLabel')"
       >
         <el-form-item :label="$t('aiExtend.qualityPrediction.colProductId')" required>
-          <NumericInput v-model="form.product_id" style="width: 100%" :min="1" />
+          <el-select
+            v-model="form.product_id"
+            filterable
+            clearable
+            style="width: 100%"
+            :placeholder="$t('aiExtend.qualityPrediction.productSelectPlaceholder')"
+          >
+            <el-option
+              v-for="product in productOptions"
+              :key="product.id"
+              :label="`${product.product_code} ${product.product_name}`"
+              :value="product.id"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item :label="$t('aiExtend.qualityPrediction.colInspectionType')">
           <el-select v-model="form.inspection_type" style="width: 100%">

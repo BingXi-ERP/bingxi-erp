@@ -9,6 +9,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import type { Product } from '@/api/product';
 import type {
   ForecastResult,
   InventoryResult,
@@ -18,6 +19,8 @@ import type {
 
 interface Props {
   forecastPeriod: string;
+  forecastProductId: number | undefined;
+  forecastProducts: Product[];
   forecastLoading: boolean;
   forecastResult: ForecastResult | null;
   runSalesForecast: () => Promise<void>;
@@ -48,6 +51,7 @@ function priorityLabel(priority: string): string {
 
 const emit = defineEmits<{
   (e: 'update:forecastPeriod', value: string): void;
+  (e: 'update:forecastProductId', value: number | undefined): void;
   (e: 'update:anomalyType', value: string): void;
 }>();
 </script>
@@ -65,6 +69,23 @@ const emit = defineEmits<{
             ><div class="card-header">{{ $t('advancedModule.ai.salesForecast') }}</div></template
           >
           <el-form label-width="100px" :aria-label="t('advancedModule.ai.ariaSalesForecastForm')">
+            <el-form-item :label="$t('advancedModule.ai.forecastMaterial')" required>
+              <el-select
+                :model-value="forecastProductId"
+                filterable
+                clearable
+                style="width: 100%"
+                :placeholder="$t('advancedModule.ai.forecastMaterialPlaceholder')"
+                @update:model-value="(v: number | undefined) => emit('update:forecastProductId', v)"
+              >
+                <el-option
+                  v-for="product in forecastProducts"
+                  :key="product.id"
+                  :label="`${product.product_code} ${product.product_name}`"
+                  :value="product.id"
+                />
+              </el-select>
+            </el-form-item>
             <el-form-item :label="$t('advancedModule.ai.forecastPeriod')">
               <el-select
                 :model-value="forecastPeriod"
@@ -82,6 +103,13 @@ const emit = defineEmits<{
               }}</el-button>
             </el-form-item>
           </el-form>
+          <el-alert
+            v-if="!forecastProductId"
+            type="info"
+            :closable="false"
+            show-icon
+            :title="$t('advancedModule.ai.forecastMaterialGuide')"
+          />
           <el-empty v-if="!forecastResult" :description="$t('advancedModule.ai.clickToForecast')" />
           <div v-else>
             <h4>{{ $t('advancedModule.ai.forecastResult') }}</h4>
