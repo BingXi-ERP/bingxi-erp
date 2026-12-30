@@ -28,8 +28,10 @@ export interface Supplier {
   main_market?: string;
   employee_count?: number;
   annual_revenue?: number;
-  grade?: string;
-  grade_score?: number;
+  /** 后端 supplier::Model.grade（Option<String>，NULL 时返回 null） */
+  grade?: string | null;
+  /** 后端 supplier::Model.grade_score（Option<Decimal>，rust_decimal 以 JSON 字符串序列化） */
+  grade_score?: string | null;
   last_evaluation_date?: string;
   status: string;
   is_enabled?: boolean;
@@ -98,12 +100,21 @@ export interface SupplierEvaluationRecordResult {
 export const getSupplierById = (id: number) =>
   request.get<ApiResponse<Supplier>>(`/purchase/suppliers/${id}`);
 
+/**
+ * 后端 CreateSupplierRequest / UpdateSupplierRequest 的写入字段集合（snake_case）：
+ * 落库列是 contact_email，但两个 DTO 的入参字段名都是 email；
+ * supplier_code 由后端取号生成、grade_score 由评估派生，均不接受前端写入。
+ */
+export type SupplierWritePayload = Omit<Partial<Supplier>, 'contact_email'> & {
+  email?: string | null;
+};
+
 // D14 Batch 5b：原 supplierApi.create 转为风格 B 函数
-export const createSupplier = (data: Partial<Supplier>) =>
+export const createSupplier = (data: SupplierWritePayload) =>
   request.post<ApiResponse<Supplier>>('/purchase/suppliers', data);
 
 // D14 Batch 5b：原 supplierApi.update 转为风格 B 函数
-export const updateSupplier = (id: number, data: Partial<Supplier>) =>
+export const updateSupplier = (id: number, data: SupplierWritePayload) =>
   request.put<ApiResponse<Supplier>>(`/purchase/suppliers/${id}`, data);
 
 // D14 Batch 5b：原 supplierApi.delete 转为风格 B 函数

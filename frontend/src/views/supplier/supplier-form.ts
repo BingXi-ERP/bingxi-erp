@@ -27,6 +27,8 @@ export interface SupplierFormData {
   bank_name: string;
   bank_account: string;
   grade: string;
+  /** 后端 supplier::Model.grade_score，评估派生列（Decimal→JSON 字符串），表单只读回显不提交 */
+  grade_score: string | null;
   status: string;
   remarks: string;
 }
@@ -53,6 +55,7 @@ export function emptySupplierFormData(): SupplierFormData {
     bank_name: '',
     bank_account: '',
     grade: '',
+    grade_score: null,
     status: 'active',
     remarks: '',
   };

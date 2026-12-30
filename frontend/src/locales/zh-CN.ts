@@ -8440,6 +8440,7 @@ export default {
         deleteFailed: '删除失败',
         updateSuccess: '更新成功',
         createSuccess: '创建成功',
+        gradeVerifyFailed: '保存后回读等级与提交值不一致，请重试',
         operationFailed: '操作失败',
         qualificationScanSuccess: '资质预警扫描完成，命中 {count} 条',
         qualificationScanFailed: '资质预警扫描失败，请检查权限或稍后重试',

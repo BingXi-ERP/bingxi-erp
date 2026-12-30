@@ -16,6 +16,7 @@
     :title="title"
     :aria-label="title"
     :width="isPhone ? '95%' : '800px'"
+    align-center
     :close-on-click-modal="false"
     @update:model-value="onVisibleChange"
     @close="emit('close')"
