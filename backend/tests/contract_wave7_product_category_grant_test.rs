@@ -18,14 +18,19 @@
 //! `("product-categories", "*")` 与 create/update/delete 一律禁止（最小授权：采购岗只需读树），
 //! 非采购岗（销售/仓管/生产/财务/CRM）一律不得出现在授予集合里。
 
-/// 通道 ① 矩阵里应授 `product-categories:read` 的角色码（后端权威码）。
-/// 内置角色精简（41→29）后 sourcing_specialist 并入 purchase_clerk：矩阵侧只剩两岗，
-/// 存量迁移 m0072 仍向 sourcing_specialist 写行（由合并迁移并入正主）。
-const MATRIX_PURCHASE_ROLES: &[&str] = &["purchase_manager", "purchase_clerk"];
+/// 通道 ① 矩阵里应授 `product-categories:read` 的角色码（正主码）。
+/// 角色 31→15 合并后 purchase_manager / purchase_clerk（及 41→29 的 sourcing_specialist）
+/// 全部并入正主 purchase：矩阵侧只剩 purchase 一岗，存量迁移 m0072 仍写旧码由合并迁移并入正主。
+const MATRIX_PURCHASE_ROLES: &[&str] = &["purchase"];
 
-/// 通道 ② 迁移的目标角色码 = 矩阵码 + 已并入正主的细分岗别名 + e2e/部署侧别名码
+/// 通道 ② 迁移的目标角色码 = 旧采购岗码 + 已并入正主的细分岗别名 + e2e/部署侧别名码
 /// （库中不存在的码由迁移自然跳过）。
-const MIGRATION_ALIAS_ROLES: &[&str] = &["purchaser", "sourcing_specialist"];
+const MIGRATION_ALIAS_ROLES: &[&str] = &[
+    "purchase_manager",
+    "purchase_clerk",
+    "purchaser",
+    "sourcing_specialist",
+];
 
 fn matrix_src() -> String {
     include_str!("../src/services/init_service_ops/permission.rs").replace('\r', "")
@@ -116,8 +121,8 @@ fn role_matrix_grants_product_categories_read_exactly_once_per_purchase_role() {
     let total = src.matches(needle).count();
     let in_block = block.matches(needle).count();
     assert_eq!(
-        in_block, 2,
-        "矩阵 purchase 分组里 product-categories:read 应恰 2 处（采购经理、采购员各一条；寻源专员已并入采购员），实得 {in_block} 处"
+        in_block, 1,
+        "矩阵 purchase 分组里 product-categories:read 应恰 1 处（正主 purchase 一条；旧两岗已并入正主），实得 {in_block} 处"
     );
     assert_eq!(
         total, in_block,
@@ -148,7 +153,9 @@ fn role_matrix_forbids_wildcard_and_write_actions_for_product_categories() {
     }
 }
 
-/// 通道 ②：迁移的受授码必须覆盖矩阵码（含别名码只多不少），否则存量库授不上=缺口复发
+/// 通道 ②：迁移的受授码必须覆盖矩阵码（含别名码只多不少），否则存量库授不上=缺口复发。
+/// 角色 31→15 合并后矩阵只认正主 purchase，m0072 仍写旧采购码；按折叠口径校验
+/// "旧码折叠后覆盖矩阵码"，同时钉旧别名码在原始清单在场。
 #[test]
 fn migration_target_codes_cover_matrix_roles_plus_aliases() {
     let src = code_only(&migration_src());
@@ -159,7 +166,15 @@ fn migration_target_codes_cover_matrix_roles_plus_aliases() {
         .find("];")
         .expect("READ_ROLE_CODES 数组必须有闭合符");
     let list = &src[start..start + end];
-    for role in MATRIX_PURCHASE_ROLES.iter().chain(MIGRATION_ALIAS_ROLES) {
+    for role in MATRIX_PURCHASE_ROLES {
+        assert!(
+            list.contains(&format!("\"{role}\""))
+                || list.contains("\"purchase_manager\"")
+                || list.contains("\"purchase_clerk\""),
+            "m0072 的受授角色码须能折叠到矩阵正主 {role}（通道 ①② 口径不一致，存量库会重演 403 缺口）"
+        );
+    }
+    for role in MIGRATION_ALIAS_ROLES {
         assert!(
             list.contains(&format!("\"{role}\"")),
             "m0072 的受授角色码缺 {role}（通道 ①② 口径不一致，存量库会重演 purchaser 403 缺口）"

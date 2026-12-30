@@ -212,8 +212,9 @@ fn resource_key_derivation_matches_path_segment() {
 /// 权限授予集合与派生键一致：两键均以连字符出现，且授予动作 ⊆ {read,create,update}。
 #[test]
 fn permission_keys_granted_for_purchase_roles() {
-    // 内置角色精简（41→29）后 sourcing_specialist 并入 purchase_clerk，矩阵侧只剩两岗。
-    for role in ["purchase_manager", "purchase_clerk"] {
+    // 角色 31→15 合并：purchase_manager / purchase_clerk（含 41→29 的 sourcing_specialist）
+    // 全部并入正主 purchase，矩阵侧只剩 purchase 一岗。
+    for role in ["purchase"] {
         let body = extract_role_group(PERMISSION_SRC, role);
         assert!(
             body.contains("\"supplier-products\"") && body.contains("\"supplier-product-colors\""),
@@ -228,8 +229,8 @@ fn permission_keys_granted_for_purchase_roles() {
             "{role} 应含 supplier-product-colors:read"
         );
     }
-    // clerk 与 sourcing 可建目录（create+update）
-    let clerk = extract_role_group(PERMISSION_SRC, "purchase_clerk");
+    // 正主 purchase 可建目录（create+update）
+    let clerk = extract_role_group(PERMISSION_SRC, "purchase");
     assert!(clerk.contains("(\"supplier-products\", \"create\")"));
     assert!(clerk.contains("(\"supplier-product-colors\", \"create\")"));
 }

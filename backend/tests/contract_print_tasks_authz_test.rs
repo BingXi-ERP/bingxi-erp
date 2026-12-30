@@ -6,8 +6,8 @@
 //! 2. 派生权威名 `print-tasks` 已登记在 `PERMISSION_RESOURCES`（负向锁：注册表外的段必然 403）；
 //! 3. HTTP 层（真实 `permission_middleware` + tower oneshot）：无 print-tasks 权限码的非超管角色
 //!    访问 GET/POST `/print-tasks` 均 403；未登记的资源段（负向对照）同样 403「未知的资源路径」；
-//! 4. 授权矩阵最小化：`print-tasks` 只授 `system_admin` 且仅 `read` + `create`（无通配、无 update/
-//!    delete、无业务岗），`admin` 经既有通配覆盖不在矩阵里单列。
+//! 4. 授权矩阵最小化：`print-tasks` 只授正主 `admin` 且仅 `read` + `create`（无通配、无 update/
+//!    delete、无业务岗）。角色 31→15 合并：旧 system_admin 已并入正主 admin。
 //!
 //! 说明：真实“system_admin 非 403”需连库命中 role_permissions 行，由 e2e 40-system-update-authz 同族
 //! 链路覆盖；本测在非连库下以「派生键 == 矩阵授予键」+「白名单登记」证明该岗位在授予后即放行，
@@ -137,7 +137,8 @@ fn print_tasks_is_whitelisted_segment_and_registered_resource() {
     );
 }
 
-/// 判据④：授权矩阵最小化——print-tasks 仅授 system_admin 的 read+create，无通配/写动作。
+/// 判据④：授权矩阵最小化——print-tasks 仅授正主 admin 的 read+create，无通配/写动作
+/// （角色 31→15 合并：旧 system_admin 已并入正主 admin）。
 #[test]
 fn matrix_grants_print_tasks_read_create_to_system_admin_only() {
     let src = matrix_src();
@@ -148,13 +149,13 @@ fn matrix_grants_print_tasks_read_create_to_system_admin_only() {
     assert_eq!(
         code.matches(read).count(),
         1,
-        "print-tasks:read 在矩阵里应恰 1 处（仅 system_admin），实得 {}",
+        "print-tasks:read 在矩阵里应恰 1 处（仅正主 admin；旧 system_admin 已并入），实得 {}",
         code.matches(read).count()
     );
     assert_eq!(
         code.matches(create).count(),
         1,
-        "print-tasks:create 在矩阵里应恰 1 处（仅 system_admin），实得 {}",
+        "print-tasks:create 在矩阵里应恰 1 处（仅正主 admin；旧 system_admin 已并入），实得 {}",
         code.matches(create).count()
     );
     // 最小授权禁项：不得出现通配或写/删授予。
@@ -168,11 +169,11 @@ fn matrix_grants_print_tasks_read_create_to_system_admin_only() {
             "打印任务对系统管理岗只需 read+create，矩阵禁止出现 {banned}"
         );
     }
-    // 两条授予必须都落在 system_admin 分组内（越组授予=扩权）。
-    let block = system_admin_block(&code);
+    // 两条授予必须都落在正主 admin 分组内（越组授予=扩权）。
+    let block = admin_block(&code);
     assert!(
         block.contains(read) && block.contains(create),
-        "print-tasks 的 read+create 授予必须位于 system_admin 分组内"
+        "print-tasks 的 read+create 授予必须位于正主 admin 分组内"
     );
 }
 
@@ -246,14 +247,13 @@ fn code_only(src: &str) -> String {
         .join("\n")
 }
 
-/// system_admin 分组体：从 `"system_admin",` 起，到其后第一个 `],`（本分组授予数组闭合）为止。
-fn system_admin_block(code: &str) -> String {
+/// 正主 admin 分组体：从 `"admin",` 起，到其后第一个 `],`（本分组授予数组闭合）为止。
+/// 角色 31→15 合并：旧 system_admin 已并入正主 admin。
+fn admin_block(code: &str) -> String {
     let start = code
-        .find("\"system_admin\",")
-        .expect("授权矩阵必须有 system_admin 分组（print-tasks 授予的归属）");
+        .find("\"admin\",")
+        .expect("授权矩阵必须有 admin 分组（print-tasks 授予的归属）");
     let rest = &code[start..];
-    let end = rest
-        .find("],")
-        .expect("system_admin 分组的授予数组必须以 ] 闭合");
+    let end = rest.find("],").expect("admin 分组的授予数组必须以 ] 闭合");
     rest[..end].to_string()
 }

@@ -15,8 +15,11 @@
 //! 常量掩盖单通道漂移），并钉最小授权禁项（采购两岗对坯布档案禁止 create/update/delete
 //! 与通配），另钉 m0102 与 m0097 的受授角色集合不相交，避免 down 回收误伤。
 
-/// 受授角色码（采购矩阵码）
+/// 受授角色码（迁移与 e2e 侧旧码；角色 31→15 合并后已并入正主 purchase）。
 const PURCHASE_ROLES: &[&str] = &["purchase_manager", "purchase_clerk"];
+
+/// 通道① 矩阵侧的正主码（角色 31→15 合并后矩阵只认正主）。
+const PURCHASE_CANONICAL: &str = "purchase";
 
 fn matrix_src() -> String {
     include_str!("../src/services/init_service_ops/permission.rs").replace('\r', "")
@@ -187,7 +190,8 @@ fn e2e_seed_roles_with(perm: &str) -> Vec<String> {
     roles
 }
 
-/// 通道①：矩阵 purchase 分组里两岗各持 greige-fabrics:read，且只授读。
+/// 通道①：矩阵 purchase 分组里正主 purchase 持 greige-fabrics:read，且只授读。
+/// 角色 31→15 合并：旧 purchase_manager / purchase_clerk 两岗并入正主 purchase。
 #[test]
 fn matrix_grants_read_to_both_purchase_roles() {
     let src = code_only(&matrix_src());
@@ -195,15 +199,13 @@ fn matrix_grants_read_to_both_purchase_roles() {
     let needle = "(\"greige-fabrics\", \"read\")";
     assert_eq!(
         block.matches(needle).count(),
-        2,
-        "矩阵 purchase 分组应为 purchase_manager 与 purchase_clerk 各授一条 greige-fabrics:read"
+        1,
+        "矩阵 purchase 分组应为正主 purchase 授一条 greige-fabrics:read（旧两岗已并入正主）"
     );
-    for role in PURCHASE_ROLES {
-        assert!(
-            block.contains(&format!("\"{role}\"")),
-            "矩阵 purchase 分组应含角色码 {role}"
-        );
-    }
+    assert!(
+        block.contains(&format!("\"{PURCHASE_CANONICAL}\"")),
+        "矩阵 purchase 分组应含角色码 {PURCHASE_CANONICAL}"
+    );
 }
 
 /// 通道① 最小授权：采购分组不得出现坯布档案的写动作或通配。

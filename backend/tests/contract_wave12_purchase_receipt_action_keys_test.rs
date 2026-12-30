@@ -180,8 +180,22 @@ fn to_set(v: &[String]) -> BTreeSet<String> {
 /// `const CONCESSION_ROLE_CODES` 之上）：质量经理在矩阵用规范码 `qc_manager`，存量迁移
 /// 同时列入其部署/e2e 在册别名码 `quality_manager`。做集合比较时须把该别名折回规范码，
 /// 否则"在册别名豁免名单"会吞掉真实漂移。别名映射显式写死、不合并含糊。
+///
+/// 角色 31→15 合并后，上述旧码（quality_manager/qc_manager/quality_inspector →
+/// quality_safety、purchase_manager/purchase_clerk/purchasing_manager/purchaser → purchase）
+/// 全部并入正主码；矩阵侧只出现正主码，迁移侧仍写旧码，故折叠目标统一到正主码。
 const MANAGER_ALIAS: &str = "quality_manager";
-const MANAGER_CANONICAL: &str = "qc_manager";
+/// 质量岗旧码在 31→15 合并后的正主码（矩阵侧只出现该码）。
+const MANAGER_CANONICAL: &str = "quality_safety";
+
+/// 旧角色码 → 正主码折叠（角色 31→15 合并；m0090/m0091 迁移仍写旧码，矩阵侧只认正主码）。
+fn canonical_role(c: &str) -> &str {
+    match c {
+        "quality_manager" | "qc_manager" | "quality_inspector" => MANAGER_CANONICAL,
+        "purchase_manager" | "purchase_clerk" | "purchasing_manager" | "purchaser" => "purchase",
+        _ => c,
+    }
+}
 
 /// 派生腿（真调用生产函数，不复刻规则）：两条真实路径末段应派生出对应动作词。
 #[test]
@@ -242,16 +256,10 @@ fn concession_role_set_matches_matrix_modulo_manager_alias() {
     let matrix = matrix_roles_with_action(&code_only(&matrix_src()), "concession");
     let mig_raw = migration_role_codes(&code_only(&migration_src()), "CONCESSION_ROLE_CODES");
 
-    // 别名折回：把迁移里的在册别名码替换为矩阵规范码（若同时出现两码则 dedup 归一）。
+    // 别名折回：把迁移里的旧码按 31→15 合并映射折到正主码（若同时出现多码则 dedup 归一）。
     let mig: BTreeSet<String> = mig_raw
         .iter()
-        .map(|c| {
-            if c == MANAGER_ALIAS {
-                MANAGER_CANONICAL.to_string()
-            } else {
-                c.clone()
-            }
-        })
+        .map(|c| canonical_role(c).to_string())
         .collect();
 
     assert_eq!(
@@ -270,7 +278,8 @@ fn concession_role_set_matches_matrix_modulo_manager_alias() {
         "矩阵不得双写别名码 {MANAGER_ALIAS}（质量经理在矩阵用规范码 {MANAGER_CANONICAL}）"
     );
     // 与裁定口径三方一致（防①②同漂躲过两两相等）。
-    let adjudicated: BTreeSet<String> = ["purchase_manager", "qc_manager"]
+    // 角色 31→15 合并：purchase_manager 并入 purchase、qc_manager 并入 quality_safety。
+    let adjudicated: BTreeSet<String> = ["purchase", "quality_safety"]
         .into_iter()
         .map(String::from)
         .collect();
@@ -289,13 +298,7 @@ fn rejudge_role_set_matches_matrix_modulo_manager_alias() {
 
     let mig: BTreeSet<String> = mig_raw
         .iter()
-        .map(|c| {
-            if c == MANAGER_ALIAS {
-                MANAGER_CANONICAL.to_string()
-            } else {
-                c.clone()
-            }
-        })
+        .map(|c| canonical_role(c).to_string())
         .collect();
 
     assert_eq!(
@@ -311,14 +314,12 @@ fn rejudge_role_set_matches_matrix_modulo_manager_alias() {
         !matrix.iter().any(|c| c == MANAGER_ALIAS),
         "矩阵不得双写别名码 {MANAGER_ALIAS}"
     );
-    let adjudicated: BTreeSet<String> = ["quality_inspector", "qc_manager"]
-        .into_iter()
-        .map(String::from)
-        .collect();
+    // 角色 31→15 合并：quality_inspector / qc_manager 并入 quality_safety，矩阵仅余正主一岗。
+    let adjudicated: BTreeSet<String> = [MANAGER_CANONICAL].into_iter().map(String::from).collect();
     assert_eq!(
         to_set(&matrix),
         adjudicated,
-        "rejudge 矩阵集合须恰为质检员 + 质量经理两岗"
+        "rejudge 矩阵集合须恰为质量安全正主岗（旧质检员/质量经理已并入）"
     );
 }
 
@@ -343,6 +344,10 @@ fn frontend_constants_declare_both_purchase_receipt_keys() {
 
 /// 职责分离反向锁：采购员 / 仓管 / 仓库经理两枚键都拿不到。这是"自采自收 / 自判自改"红线
 /// 的实质——哪天有人顺手给这三岗加 concession 或 rejudge，本锁红。
+/// 注：角色 31→15 合并后旧码 purchase_clerk / warehouse_keeper / warehouse_manager 已并入
+/// 正主（purchase / warehouse），矩阵侧不再出现旧码；正主 purchase 承载 concession 系旧
+/// purchase_manager 授权随合并迁入（SoD 由用户级约束承接，不再按角色码区分），故本锁只
+/// 钉旧码不得回潮。
 #[test]
 fn separation_of_duties_roles_hold_neither_key() {
     let matrix_code = code_only(&matrix_src());
@@ -410,12 +415,12 @@ fn lock_will_go_red_when_grant_or_derivation_drifts() {
 /// confirm 键完整字面量（与运行期派生键、前端常量同形）。
 const CONFIRM_KEY: &str = "purchase-receipts:confirm";
 
-/// 采购经理在部署/e2e 侧的在册别名码 → 矩阵规范码。
+/// 采购经理在部署/e2e 侧的在册别名码 → 矩阵规范码（角色 31→15 合并：并入正主 purchase）。
 const PURCHASE_MANAGER_ALIAS: &str = "purchasing_manager";
-const PURCHASE_MANAGER_CANONICAL: &str = "purchase_manager";
-/// 采购员在部署/e2e 侧的在册别名码 → 矩阵规范码。
+const PURCHASE_MANAGER_CANONICAL: &str = "purchase";
+/// 采购员在部署/e2e 侧的在册别名码（角色 31→15 合并：并入正主 purchase，规范码同为
+/// `PURCHASE_MANAGER_CANONICAL`）。
 const PURCHASER_ALIAS: &str = "purchaser";
-const PURCHASER_CANONICAL: &str = "purchase_clerk";
 
 /// 通道② confirm 的存量库授权迁移（真源）。
 fn confirm_migration_src() -> String {
@@ -423,15 +428,10 @@ fn confirm_migration_src() -> String {
         .replace('\r', "")
 }
 
-/// 把迁移清单里的在册别名码折回矩阵规范码（两码同现时由 dedup 归一）。
+/// 把迁移清单里的旧码/在册别名码折回矩阵规范码（角色 31→15 合并后统一归到正主 purchase；
+/// 多码同现时由 dedup 归一）。
 fn fold_purchase_aliases(raw: &[String]) -> BTreeSet<String> {
-    raw.iter()
-        .map(|c| match c.as_str() {
-            PURCHASE_MANAGER_ALIAS => PURCHASE_MANAGER_CANONICAL.to_string(),
-            PURCHASER_ALIAS => PURCHASER_CANONICAL.to_string(),
-            _ => c.clone(),
-        })
-        .collect()
+    raw.iter().map(|c| canonical_role(c).to_string()).collect()
 }
 
 /// 派生腿（真调用生产函数）：确认收货路径末段须派生成 confirm，而不是 approve。
@@ -471,14 +471,15 @@ fn confirm_role_set_matches_matrix_modulo_purchaser_aliases() {
             "矩阵不得双写别名码 {alias}（采购两岗在矩阵用规范码）"
         );
     }
-    let adjudicated: BTreeSet<String> = [PURCHASE_MANAGER_CANONICAL, PURCHASER_CANONICAL]
+    // 角色 31→15 合并：采购经理与采购员并入正主 purchase，矩阵仅余正主一岗。
+    let adjudicated: BTreeSet<String> = [PURCHASE_MANAGER_CANONICAL]
         .into_iter()
         .map(String::from)
         .collect();
     assert_eq!(
         to_set(&matrix),
         adjudicated,
-        "confirm 矩阵集合须恰为采购经理 + 采购员两岗"
+        "confirm 矩阵集合须恰为正主 purchase（旧采购经理/采购员已并入）"
     );
 
     let front = code_only(&frontend_src());

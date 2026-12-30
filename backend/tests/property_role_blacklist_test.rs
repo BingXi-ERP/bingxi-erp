@@ -6,8 +6,8 @@
 //!
 //! 不变量：
 //! - customer/temporary 对 print、export、dye_recipe-export **恒拒**（含 dye_recipe 更严清单）；
-//! - dye_recipe-export 比 export 多禁的 6 个内部角色（manager/operator/sales/purchase/
-//!   warehouse）在普通 export 下不受影响（清单宽度单调不反超）；
+//! - dye_recipe-export 比 export 多禁的 6 个内部角色（gm/operator/sales/purchase/
+//!   warehouse；角色 31→15 合并：旧 manager 已并入正主 gm，黑名单清单同步改用 gm）在普通 export 下不受影响（清单宽度单调不反超）；
 //! - 允许角色（admin 之外的正常内部角色 code 不在黑名单）对 print/export 恒放行；
 //! - 非敏感动作（read/create/update/delete）恒放行（黑名单只管 print/export）；
 //! - 大小写变体（"Customer"/"CUSTOMER"）不得命中黑名单（role_code 逐字符精确匹配，
@@ -35,7 +35,7 @@ fn external_roles_always_denied_for_print_and_export() {
 #[test]
 fn dye_recipe_export_denies_more_roles_than_plain_export() {
     // dye_recipe 更严清单独有角色：普通 export 放行、dye_recipe export 拒绝
-    for role in ["manager", "operator", "sales", "purchase", "warehouse"] {
+    for role in ["gm", "operator", "sales", "purchase", "warehouse"] {
         assert!(
             !is_role_code_denied(role, "sales_orders", "export"),
             "内部角色 {role} 的普通 export 不受 dye_recipe 清单影响"
@@ -68,7 +68,7 @@ fn allowed_roles_pass_print_and_export() {
 #[test]
 fn non_sensitive_actions_never_denied_by_role_blacklist() {
     // 黑名单只管 print/export：读/写/审批/删除等动作不在此层拒绝
-    for role in ["customer", "temporary", "manager", "operator"] {
+    for role in ["customer", "temporary", "gm", "operator"] {
         for action in ["read", "create", "update", "delete", "approve"] {
             assert!(
                 !is_role_code_denied(role, "sales_orders", action),

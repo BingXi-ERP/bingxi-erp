@@ -195,8 +195,9 @@ fn every_approve_grant_on_reject_capable_resource_is_paired() {
         );
         assert!(
             rows.contains(&("sales_manager", resource, "reject"))
-                || rows.contains(&("purchase_manager", resource, "reject")),
-            "{resource} 的 reject 行必须与同资源 approve 同角色在册（sales_manager/purchase_manager）"
+                || rows.contains(&("purchase", resource, "reject")),
+            "{resource} 的 reject 行必须与同资源 approve 同角色在册（sales_manager/purchase；\
+             角色 31→15 合并：旧 purchase_manager 已并入正主 purchase）"
         );
     }
 }
@@ -312,14 +313,13 @@ fn unpaired_resources_are_registered_not_fabricated() {
             .any(|(_, res, act)| *res == "purchase-receipts" && *act == "approve"),
         "purchase-receipts 无 approve 端点，矩阵里不得再出现 approve 行（悬空授权回潮）"
     );
-    // 真实键侧的事实登记：确认收货的授权挂在派生键 confirm 上，采购经理与采购员都必须在册，
-    // 否则 /receipts/{id}/confirm 对这两个岗位恒 403（功能不可用而非权限收紧）。
-    for role in ["purchase_manager", "purchase_clerk"] {
-        assert!(
-            rows.contains(&(role, "purchase-receipts", "confirm")),
-            "事实登记：{role} 必须持有 purchase-receipts 的 confirm 行，否则收货确认端点对本岗不可达"
-        );
-    }
+    // 真实键侧的事实登记：确认收货的授权挂在派生键 confirm 上，正主 purchase 必须在册，
+    // 否则 /receipts/{id}/confirm 对采购岗恒 403（功能不可用而非权限收紧）。
+    // 角色 31→15 合并：旧 purchase_manager / purchase_clerk 两岗已并入正主 purchase。
+    assert!(
+        rows.contains(&("purchase", "purchase-receipts", "confirm")),
+        "事实登记：purchase 必须持有 purchase-receipts 的 confirm 行，否则收货确认端点对采购岗不可达"
+    );
     // BOM/MRP 下线：授权矩阵里任何岗位都不得再持 boms 或 mrp 的任何动作行——这两枚资源
     // 随整族功能下线（表已由链尾迁移 DROP、纱批事实改由流转卡投纱承载），留着授权行只会
     // 掩盖端点已不存在的悬空授权。撤权与迁移域 m_bom_mrp_permission_withdrawal 的存量库通道同源。

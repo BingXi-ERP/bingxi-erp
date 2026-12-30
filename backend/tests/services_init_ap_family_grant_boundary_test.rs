@@ -7,13 +7,17 @@
 //! 只有矩阵里真实存在对应 (资源, 动作) 行才过得了
 //! `middleware/permission.rs::matches_permission`（精确串匹配 + `"*"` 通配）。
 //! 除超管 `*:*` blanket（handlers/auth_handler.rs 登录注入，不走矩阵行）外，
-//! ap-* 键的持有者集合必须恰好等于财务三岗的既定授予面，多一枚即扩权。
+//! ap-* 键的持有者集合必须恰好等于财务/采购正主的既定授予面，多一枚即扩权。
+//!
+//! 角色 31→15 合并后，原 {finance_manager, accountant, cashier} 三岗收敛为正主
+//! {finance, cashier}，原 purchase_clerk 的只读应付面并入 purchase；本锁按合并后的
+//! 正主码重新点名，断言强度不变（仍是逐枚在场 + 持有者集合钉死）。
 //!
 //! 本锁三件事，全部直接驱动生产定义表
 //! `InitService::all_role_permission_definition_groups()`（与写库同一份数据，
 //! 不抄矩阵副本）：
-//! ① 缺键即红：finance_manager 五面 `"*"` + 四面 `"read"`、accountant 两面
-//!    `read+create`、cashier 一面 `read+create` 逐枚点名必须在册——少授一枚
+//! ① 缺键即红：finance 五面 `"*"` + 四面 `"read"`、制单面 `read+create`、
+//!    cashier 一面 `read+create` 逐枚点名必须在册——少授一枚
 //!    或整体回收本锁都红，不接受"只查存在性"的空转；
 //! ② 越权即红：cashier 对 `ap-invoices` 不得存在任何能**有效放行**
 //!    update / delete 的行——显式 `"update"`、`"delete"`、或 `"*"` 通配
@@ -21,9 +25,9 @@
 //!    皆判红；并把 cashier 的 ap-* 行整体钉为恰 {ap-payments read,
 //!    ap-payments create} 两枚，任何新增键/动作都必须显式改本锁过评审；
 //! ③ 持有者集合钉死：全矩阵中持有任何 ap-* 资源行的角色码集合必须恰好是
-//!    {finance_manager, accountant, cashier}，其余角色一律不给（既定授予口径）。
-//!    accountant 侧同②钉法：ap-* 行集合恰为四枚 read/create，防止"顺手补
-//!    审批/核销面"未经申报漂移成越权授予。
+//!    {finance, purchase}，其余角色一律不给（既定授予口径）。
+//!    财务正主侧逐枚点名（原 finance_manager 审核/报表面 + 原 accountant 制单面），
+//!    防止"顺手补审批/核销面"未经申报漂移成越权授予。
 
 use bingxi_backend::services::init_service::{InitService, PERMISSION_RESOURCES};
 
@@ -105,7 +109,9 @@ fn ap_resources_are_registered_in_authority_table() {
     );
 }
 
-/// ① 缺键即红：财务两岗既定授予面逐枚点名（出纳与成本会计不持 AP 键，由 ② 钉死）。
+/// ① 缺键即红：财务正主既定授予面逐枚点名（出纳不持 AP 键，由 ② 钉死）。
+/// 角色 31→15 合并：旧 finance_manager（审核面）与 accountant（制单面）已并入正主 finance，
+/// 两岗授予面合并在同一分组内逐枚点名。
 #[test]
 fn finance_roles_hold_their_paired_ap_grants() {
     let rows = matrix_rows();
@@ -120,14 +126,14 @@ fn finance_roles_hold_their_paired_ap_grants() {
         ("ap-reconciliations", "confirm"),
     ] {
         assert!(
-            actions_of(&rows, "finance_manager", resource).contains(&action),
-            "finance_manager 必须持有 {resource} 的 {action} 行（应付审批与核销主责岗），缺行即授权死码"
+            actions_of(&rows, "finance", resource).contains(&action),
+            "finance 必须持有 {resource} 的 {action} 行（应付审批与核销主责面，原 finance_manager 口径），缺行即授权死码"
         );
     }
     for resource in ["ap-aging", "ap-daily", "ap-monthly", "ap-statistics"] {
         assert!(
-            actions_of(&rows, "finance_manager", resource).contains(&"read"),
-            "finance_manager 必须持有 {resource} 的 read 行（报表面只读口径）"
+            actions_of(&rows, "finance", resource).contains(&"read"),
+            "finance 必须持有 {resource} 的 read 行（报表面只读口径）"
         );
     }
     for (resource, action) in [
@@ -146,8 +152,8 @@ fn finance_roles_hold_their_paired_ap_grants() {
         ("ap-reconciliations", "create"),
     ] {
         assert!(
-            actions_of(&rows, "accountant", resource).contains(&action),
-            "accountant 必须持有 {resource} 的 {action} 行（记账岗制单面），缺键即红"
+            actions_of(&rows, "finance", resource).contains(&action),
+            "finance 必须持有 {resource} 的 {action} 行（记账岗制单面，原 accountant 口径），缺键即红"
         );
     }
 }
@@ -168,7 +174,9 @@ fn cashier_never_holds_any_ap_grant() {
     );
 }
 
-/// ③ 持有者集合钉死 + 两岗授予面精确钉死（其余角色一律不给的既定口径）。
+/// ③ 持有者集合钉死 + 正主授予面精确钉死（其余角色一律不给的既定口径）。
+/// 角色 31→15 合并：旧 accountant / finance_manager 并入 finance，旧 purchase_clerk 并入
+/// purchase，故持有者集合由三旧码收敛为 {finance, purchase} 两个正主。
 #[test]
 fn ap_grants_are_confined_to_finance_roles() {
     let rows = matrix_rows();
@@ -182,15 +190,15 @@ fn ap_grants_are_confined_to_finance_roles() {
     holders.dedup();
     assert_eq!(
         holders,
-        vec!["accountant", "finance_manager", "purchase_clerk"],
-        "ap-* 键的矩阵持有者必须恰为会计、财务经理与采购员（只读应付）三岗，出现第四角色即扩权（admin 走 *:* blanket，不在矩阵行内）"
+        vec!["finance", "purchase"],
+        "ap-* 键的矩阵持有者必须恰为财务正主与采购正主（只读应付），出现第三角色即扩权（admin 走 *:* blanket，不在矩阵行内）"
     );
 
-    let accountant_rows = ap_rows_of(&rows, "accountant");
+    let finance_rows = ap_rows_of(&rows, "finance");
     assert_eq!(
-        accountant_rows.len(),
-        13,
-        "accountant 的 ap-* 授权行数必须恰为十三枚，实得 {accountant_rows:?}"
+        finance_rows.len(),
+        19,
+        "finance 的 ap-* 授权行数必须恰为十九枚（原 accountant 13 + finance_manager 11 去重后），实得 {finance_rows:?}"
     );
     for expected in [
         ("ap-invoices", "create"),
@@ -208,36 +216,8 @@ fn ap_grants_are_confined_to_finance_roles() {
         ("ap-verifications", "read"),
     ] {
         assert!(
-            accountant_rows.contains(&expected),
-            "accountant 的 ap-* 授予面缺 {expected:?}，多授或漏授都要显式过本锁"
-        );
-    }
-
-    let manager_rows = ap_rows_of(&rows, "finance_manager");
-    assert_eq!(
-        manager_rows.len(),
-        11,
-        "finance_manager 的 ap-* 授权行数必须恰为十一枚，实得 {manager_rows:?}"
-    );
-    let clerk_rows = ap_rows_of(&rows, "purchase_clerk");
-    assert_eq!(
-        clerk_rows.len(),
-        8,
-        "purchase_clerk 的 ap-* 授权行数必须恰为八枚，实得 {clerk_rows:?}"
-    );
-    for expected in [
-        ("ap-aging", "read"),
-        ("ap-daily", "read"),
-        ("ap-invoices", "read"),
-        ("ap-monthly", "read"),
-        ("ap-payments", "read"),
-        ("ap-reconciliations", "read"),
-        ("ap-statistics", "read"),
-        ("ap-verifications", "read"),
-    ] {
-        assert!(
-            clerk_rows.contains(&expected),
-            "purchase_clerk 的 ap-* 授予面缺 {expected:?}，多授或漏授都要显式过本锁"
+            finance_rows.contains(&expected),
+            "finance 的 ap-* 授予面缺 {expected:?}（原 accountant 制单面），多授或漏授都要显式过本锁"
         );
     }
 
@@ -255,8 +235,30 @@ fn ap_grants_are_confined_to_finance_roles() {
         ("ap-verifications", "read"),
     ] {
         assert!(
-            manager_rows.contains(&expected),
-            "finance_manager 的 ap-* 授予面缺 {expected:?}，多授或漏授都要显式过本锁"
+            finance_rows.contains(&expected),
+            "finance 的 ap-* 授予面缺 {expected:?}（原 finance_manager 审核与报表面），多授或漏授都要显式过本锁"
+        );
+    }
+
+    let purchase_rows = ap_rows_of(&rows, "purchase");
+    assert_eq!(
+        purchase_rows.len(),
+        8,
+        "purchase 的 ap-* 授权行数必须恰为八枚（原 purchase_clerk 只读应付），实得 {purchase_rows:?}"
+    );
+    for expected in [
+        ("ap-aging", "read"),
+        ("ap-daily", "read"),
+        ("ap-invoices", "read"),
+        ("ap-monthly", "read"),
+        ("ap-payments", "read"),
+        ("ap-reconciliations", "read"),
+        ("ap-statistics", "read"),
+        ("ap-verifications", "read"),
+    ] {
+        assert!(
+            purchase_rows.contains(&expected),
+            "purchase 的 ap-* 授予面缺 {expected:?}，多授或漏授都要显式过本锁"
         );
     }
 }

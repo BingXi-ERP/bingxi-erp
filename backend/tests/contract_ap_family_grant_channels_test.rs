@@ -155,10 +155,33 @@ fn diff_report(
     problems
 }
 
+/// 角色 31→15 合并：通道②（存量迁移）仍写旧码，通道①（新矩阵）只出现正主码；
+/// 比对前把旧码折到正主码，否则"两边各自正确却集合不等"。
+fn canonical_role(c: &str) -> &str {
+    match c {
+        "finance_manager" | "accountant" => "finance",
+        "purchase_clerk" | "purchase_manager" => "purchase",
+        _ => c,
+    }
+}
+
+/// 把角色码→键集映射按正主码折叠（同键去重）。
+fn fold_roles(
+    src: &BTreeMap<String, BTreeSet<(String, String)>>,
+) -> BTreeMap<String, BTreeSet<(String, String)>> {
+    let mut out: BTreeMap<String, BTreeSet<(String, String)>> = BTreeMap::new();
+    for (role, keys) in src {
+        out.entry(canonical_role(role).to_string())
+            .or_default()
+            .extend(keys.iter().cloned());
+    }
+    out
+}
+
 #[test]
 fn ap_family_grant_channels_agree_key_by_key() {
-    let matrix = matrix_ap_keys(&read_repo(MATRIX));
-    let migration = migration_ap_keys(&read_repo(GRANT_MIGRATION));
+    let matrix = fold_roles(&matrix_ap_keys(&read_repo(MATRIX)));
+    let migration = fold_roles(&migration_ap_keys(&read_repo(GRANT_MIGRATION)));
     // 正向非空控制：任一侧解析不出键即为判据空转
     assert!(!matrix.is_empty(), "通道① 未解析出任何 ap-* 授权");
     assert!(!migration.is_empty(), "通道② 未解析出任何 ap-* 授权");
@@ -168,9 +191,11 @@ fn ap_family_grant_channels_agree_key_by_key() {
 
 #[test]
 fn ap_family_grant_role_sets_are_the_same_two_posts() {
-    let matrix = matrix_ap_keys(&read_repo(MATRIX));
-    let migration = migration_ap_keys(&read_repo(GRANT_MIGRATION));
-    let expect: BTreeSet<String> = ["finance_manager", "accountant", "purchase_clerk"]
+    let matrix = fold_roles(&matrix_ap_keys(&read_repo(MATRIX)));
+    let migration = fold_roles(&migration_ap_keys(&read_repo(GRANT_MIGRATION)));
+    // 角色 31→15 合并：旧 {finance_manager, accountant, purchase_clerk} 三岗收敛为正主
+    // {finance, purchase} 两个岗位。
+    let expect: BTreeSet<String> = ["finance", "purchase"]
         .iter()
         .map(|s| s.to_string())
         .collect();
@@ -206,12 +231,12 @@ fn ap_family_resources_are_all_registered_in_permission_resources() {
 #[test]
 fn checker_detects_injected_drifts() {
     let grant_src = read_repo(GRANT_MIGRATION);
-    let matrix = matrix_ap_keys(&read_repo(MATRIX));
+    let matrix = fold_roles(&matrix_ap_keys(&read_repo(MATRIX)));
 
     // 注入一，通道② 删掉一枚键（存量库缺该入口）
     let victim = "(\"accountant\", \"ap-reconciliations\", \"create\"),";
     assert!(grant_src.contains(victim), "夹具目标键不存在，注入无效");
-    let m1 = migration_ap_keys(&grant_src.replace(victim, ""));
+    let m1 = fold_roles(&migration_ap_keys(&grant_src.replace(victim, "")));
     assert!(
         diff_report(&matrix, &m1)
             .iter()
@@ -220,10 +245,10 @@ fn checker_detects_injected_drifts() {
     );
 
     // 注入二，通道② 把审核键的动作换成越界面（未定岗扩权）
-    let g2 = migration_ap_keys(&grant_src.replace(
+    let g2 = fold_roles(&migration_ap_keys(&grant_src.replace(
         "(\"finance_manager\", \"ap-invoices\", \"approve\"),",
         "(\"finance_manager\", \"ap-invoices\", \"update\"),",
-    ));
+    )));
     assert!(
         diff_report(&matrix, &g2)
             .iter()
@@ -234,7 +259,7 @@ fn checker_detects_injected_drifts() {
     // 注入三，通道② 把出纳拉进取予面（口径是出纳不持任何应付族键）
     let anchor = "(\"accountant\", \"ap-payments\", \"read\"),";
     let injected = format!("{anchor}\n    (\"cashier\", \"ap-payments\", \"read\"),");
-    let g3 = migration_ap_keys(&grant_src.replace(anchor, &injected));
+    let g3 = fold_roles(&migration_ap_keys(&grant_src.replace(anchor, &injected)));
     let problems3 = diff_report(&matrix, &g3);
     assert!(
         problems3
