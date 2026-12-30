@@ -69,6 +69,7 @@
           </ElButton>
           <ElButton
             v-if="scope.status === 'posted'"
+            v-permission-detail="{ resource: 'vouchers', action: 'unpost' }"
             type="info"
             @click="emit('unpost', scope as VoucherEntity)"
           >
@@ -183,6 +184,7 @@
         </ElButton>
         <ElButton
           v-if="scope.row.status === 'posted'"
+          v-permission-detail="{ resource: 'vouchers', action: 'unpost' }"
           size="small"
           type="info"
           @click="emit('unpost', scope.row as VoucherEntity)"

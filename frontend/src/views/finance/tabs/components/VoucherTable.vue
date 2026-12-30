@@ -51,6 +51,14 @@
             <el-button v-if="row.status === 'reviewed'" type="warning" @click="emit('post', row)">{{
               t('finance.voucherTable.buttonPost')
             }}</el-button>
+            <el-button
+              v-if="row.status === 'posted'"
+              v-permission-detail="{ resource: 'vouchers', action: 'unpost' }"
+              type="warning"
+              @click="emit('unpost', row)"
+            >
+              {{ t('voucher.voucherListTable.buttonUnpost') }}
+            </el-button>
           </div>
         </li>
       </ul>
@@ -147,6 +155,16 @@
             @click="emit('post', row)"
             >{{ t('finance.voucherTable.buttonPost') }}</el-button
           >
+          <el-button
+            v-if="row.status === 'posted'"
+            v-permission-detail="{ resource: 'vouchers', action: 'unpost' }"
+            type="warning"
+            link
+            size="small"
+            @click="emit('unpost', row)"
+          >
+            {{ t('voucher.voucherListTable.buttonUnpost') }}
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -200,6 +218,7 @@ const emit = defineEmits<{
   submit: [row: Voucher];
   review: [row: Voucher];
   post: [row: Voucher];
+  unpost: [row: Voucher];
   'update:page': [page: number];
   'update:page-size': [pageSize: number];
 }>();

@@ -5,6 +5,7 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { msg } from '@/utils/message';
+import { logger } from '@/utils/logger';
 import { i18n } from '@/i18n';
 import { isDialogDismissal } from '@/utils/monitor';
 import printJS from 'print-js';
@@ -171,11 +172,17 @@ export function useVchrLstProc(tableData: ContractListLike, loadData: () => Prom
           type: 'warning',
         }
       );
-      await unpostVoucher(row.id!);
-      msg.success('unbookSuccess');
+      const result = await unpostVoucher(row.id!);
+      row.status = result.data.status;
       await loadData();
+      logger.info('Voucher unposted and verified', { id: row.id });
+      msg.success('unbookSuccess');
     } catch (error) {
-      msg.info('operationCancelled');
+      if (isDialogDismissal(error)) return;
+      logger.error('Voucher unpost failed', { id: row.id, error });
+      if (!isGlobalErrorShown(error)) {
+        ElMessage.error(error instanceof Error ? error.message : msg.translate('operationFailed'));
+      }
     }
   };
 

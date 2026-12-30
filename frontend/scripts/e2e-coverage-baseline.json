@@ -378,10 +378,6 @@
           "reason": "欠账（tab /logistics?workspace_tab=scanner）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
         {
-          "tab": "/finance?workspace_tab=main",
-          "reason": "欠账（tab /finance?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
           "tab": "/ar?workspace_tab=main",
           "reason": "欠账（tab /ar?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
@@ -396,10 +392,6 @@
         {
           "tab": "/ar?workspace_tab=invoices",
           "reason": "欠账（tab /ar?workspace_tab=invoices）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
-          "tab": "/voucher?workspace_tab=vouchers",
-          "reason": "欠账（tab /voucher?workspace_tab=vouchers）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
         {
           "tab": "/voucher?workspace_tab=subjects",

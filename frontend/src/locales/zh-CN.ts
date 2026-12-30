@@ -2056,6 +2056,7 @@ export default {
     postedVoucherCannotDelete: '已记账的凭证不能删除',
     bookSuccess: '记账成功',
     unbookSuccess: '反记账成功',
+    unpostNotPersisted: '反记账后回查状态不一致，未确认成功，请刷新并核查凭证',
     newVersionFound: '发现新版本: {version}',
     alreadyLatestVersion: '当前已是最新版本',
     updateApplied: '更新已应用，正在等待重启生效',
