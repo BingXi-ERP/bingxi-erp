@@ -80,11 +80,20 @@
         </el-form-item>
       </el-form>
 
-      <el-alert v-if="createdCardId" type="success" :closable="false" style="margin-top: 24px">
+      <el-alert v-if="createdCard" type="success" :closable="false" style="margin-top: 24px">
         <template #title>
-          {{ $t('colorCards.create.successAlert', { id: createdCardId }) }}
+          {{
+            $t('colorCards.create.successAlertWithStatus', {
+              id: createdCard.id,
+              status: createdStatusLabel,
+              brand: createdCard.brand || '-',
+            })
+          }}
         </template>
         <div style="margin-top: 8px">
+          <el-button type="primary" size="small" @click="goViewDetail">{{
+            $t('colorCards.create.viewDetail')
+          }}</el-button>
           <el-button type="primary" size="small" @click="goAddItems">{{
             $t('colorCards.create.addItems')
           }}</el-button>
@@ -99,13 +108,21 @@
 
 <script setup lang="ts">
 // 新建色卡页
-// 提交逻辑：调用 createColorCard，成功后显示创建成功提示
+// 提交逻辑：调用 createColorCard 后按响应 ID 回读详情，确认状态/品牌已落库再提示成功
 import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useRouter } from 'vue-router';
 import { ElMessage, FormInstance, FormRules } from 'element-plus';
-import { createColorCard, COLOR_CARD_TYPE_LABELS, SEASON_LABELS } from '@/api/color-card';
+import {
+  createColorCard,
+  getColorCard,
+  COLOR_CARD_TYPE_LABELS,
+  SEASON_LABELS,
+  type ColorCardDetail,
+} from '@/api/color-card';
+import { colorCardStatusLabelKey, normalizeColorCardStatus } from '@/utils/color-card-status';
+import { logger } from '@/utils/logger';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -114,7 +131,15 @@ const isPhone = computed(() => width.value < 768);
 const router = useRouter();
 const formRef = ref<FormInstance>();
 const submitting = ref(false);
-const createdCardId = ref<number | null>(null);
+// 创建成功后的整卡回读结果（含状态/品牌），是成功提示与跳转的唯一数据源
+const createdCard = ref<ColorCardDetail | null>(null);
+
+// 回读后的状态标签走完整 i18n 键路径，取不到词表 token 的 status 会在归一化处显式报错
+const createdStatusLabel = computed(() => {
+  if (!createdCard.value) return '';
+  const labelKey = colorCardStatusLabelKey(createdCard.value.status);
+  return labelKey ? t(labelKey) : '';
+});
 
 const form = reactive({
   card_no: '',
@@ -154,17 +179,57 @@ const handleSubmit = async () => {
         description: form.description || undefined,
         cover_image_url: form.cover_image_url || undefined,
       });
-      createdCardId.value = res.data?.id;
+      const createdId = res.data?.id;
+      if (createdId === undefined) {
+        logger.error('createColorCard response has no card id', res);
+        ElMessage.error(t('colorCards.create.readbackMismatch', { field: 'id' }));
+        return;
+      }
+      // 不信任 POST 响应体形状，按 ID 整卡回读，状态与品牌以库里的真值确认后再报成功
+      const detailRes = (await getColorCard(createdId)) as { data: ColorCardDetail };
+      const detail = detailRes.data;
+      if (!detail) {
+        logger.error('getColorCard returned empty data after create', {
+          cardId: createdId,
+          detailRes,
+        });
+        ElMessage.error(t('colorCards.create.readbackMismatch', { field: 'id' }));
+        return;
+      }
+      const submittedBrand = form.brand.trim() || '';
+      const readBackBrand = (detail.brand ?? '').trim();
+      if (normalizeColorCardStatus(detail.status) !== 'draft' || readBackBrand !== submittedBrand) {
+        const mismatchField =
+          normalizeColorCardStatus(detail.status) !== 'draft' ? 'status' : 'brand';
+        logger.error('color card readback mismatch after create', {
+          id: createdId,
+          status: detail.status,
+          brand: detail.brand,
+          submittedBrand,
+        });
+        ElMessage.error(t('colorCards.create.readbackMismatch', { field: mismatchField }));
+        return;
+      }
+      createdCard.value = detail;
       ElMessage.success(t('colorCards.create.createSuccess'));
+    } catch (e: unknown) {
+      // 失败提示由请求拦截器统一外显（含后端点名口径），此处只留痕，不重复弹一条
+      logger.error('color card create or readback failed', e);
     } finally {
       submitting.value = false;
     }
   });
 };
 
+const goViewDetail = () => {
+  if (createdCard.value) {
+    router.push(`/color-cards/detail/${createdCard.value.id}`);
+  }
+};
+
 const goAddItems = () => {
-  if (createdCardId.value) {
-    router.push(`/color-cards/detail/${createdCardId.value}?tab=items`);
+  if (createdCard.value) {
+    router.push(`/color-cards/detail/${createdCard.value.id}?tab=items`);
   }
 };
 
@@ -176,7 +241,7 @@ const resetForm = () => {
   form.brand = '';
   form.description = '';
   form.cover_image_url = '';
-  createdCardId.value = null;
+  createdCard.value = null;
 };
 </script>
 

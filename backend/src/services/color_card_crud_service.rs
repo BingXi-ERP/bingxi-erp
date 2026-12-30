@@ -7,8 +7,8 @@
 
 use chrono::Utc;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter,
-    QueryOrder, QuerySelect, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, Condition, DatabaseConnection, EntityTrait, PaginatorTrait,
+    QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
 };
 use std::sync::Arc;
 use thiserror::Error;
@@ -121,8 +121,14 @@ impl ColorCardCrudService {
         }
         if let Some(k) = keyword {
             //  P2-2 修复：LIKE 模式注入，转义 % _ \ 特殊字符
+            //  前端筛选占位为「卡号 / 卡名」，两条列同在一个 OR 条件内一次查询命中，
+            //  否则按卡号搜索恒 0 行，新建卡无法在列表中回查状态与品牌
             let pattern = safe_like_pattern(&k);
-            query = query.filter(color_card::Column::CardName.like(pattern));
+            query = query.filter(
+                Condition::any()
+                    .add(color_card::Column::CardNo.like(pattern.clone()))
+                    .add(color_card::Column::CardName.like(pattern)),
+            );
         }
 
         let paginator = query
