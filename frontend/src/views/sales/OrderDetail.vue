@@ -92,6 +92,14 @@
                 <dd>{{ row.quantity }}</dd>
               </div>
               <div class="field">
+                <dt>{{ t('sales.orderDetail.quantityKg') }}</dt>
+                <dd>{{ row.quantity_kg != null ? row.quantity_kg : '-' }}</dd>
+              </div>
+              <div class="field">
+                <dt>{{ t('sales.orderDetail.pricingKg') }}</dt>
+                <dd>{{ row.pricing_kg != null ? row.pricing_kg : '-' }}</dd>
+              </div>
+              <div class="field">
                 <dt>{{ t('sales.orderDetail.unitPrice') }}</dt>
                 <dd>{{ row.unit_price }}</dd>
               </div>
@@ -135,6 +143,16 @@
           width="100"
           align="right"
         />
+        <el-table-column :label="t('sales.orderDetail.quantityKg')" width="120" align="right">
+          <template #default="{ row }">{{
+            row.quantity_kg != null ? row.quantity_kg : '-'
+          }}</template>
+        </el-table-column>
+        <el-table-column :label="t('sales.orderDetail.pricingKg')" width="120" align="right">
+          <template #default="{ row }">{{
+            row.pricing_kg != null ? row.pricing_kg : '-'
+          }}</template>
+        </el-table-column>
         <el-table-column
           prop="unit_price"
           :label="t('sales.orderDetail.unitPrice')"

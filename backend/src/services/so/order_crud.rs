@@ -25,6 +25,7 @@ use crate::models::{
     sales_quotation,
 };
 use crate::search::{SalesOrderDoc, SalesOrderItemDoc};
+use crate::services::quotation_ops::weight;
 use crate::services::so::{CreateSalesOrderRequest, SalesOrderDetail, UpdateSalesOrderRequest};
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
@@ -103,7 +104,10 @@ impl SalesService {
         let opportunity_id = request.opportunity_id;
         let txn = (*self.db).begin().await?;
         let required_date = self.validate_create_preconditions(&request, &txn).await?;
-        let order_amount = Self::calculate_order_amount(&request);
+        // 产品行一次查出：存在性校验、信用额度金额与明细重量计价共用同一份快照
+        let product_map = Self::load_order_products(&request.items, &txn).await?;
+        Self::validate_products_exist(&request, &product_map)?;
+        let order_amount = Self::calculate_order_amount(&request, &product_map)?;
         self.check_credit_available(customer_id, &txn, order_amount)
             .await?;
         // 取号与主表 INSERT 统一收口到生成器：pg_advisory_xact_lock 事务内取号
@@ -117,7 +121,6 @@ impl SalesService {
             |order_no| Self::build_order_active_model(&request, required_date, order_no, user_id),
         )
         .await?;
-        Self::validate_products_exist(&request, &txn).await?;
         let totals = self
             .create_order_items_and_calculate_totals(request.items, order_entity.id, &txn)
             .await?;
@@ -177,11 +180,15 @@ impl SalesService {
         Ok(request.required_date)
     }
 
-    /// 计算订单金额（纯函数，无 IO）
-    fn calculate_order_amount(request: &CreateSalesOrderRequest) -> rust_decimal::Decimal {
+    /// 计算订单金额（信用额度校验用；与明细落库同一套重量计价口径）
+    fn calculate_order_amount(
+        request: &CreateSalesOrderRequest,
+        product_map: &std::collections::HashMap<i32, product::Model>,
+    ) -> Result<rust_decimal::Decimal, AppError> {
         let mut order_amount = rust_decimal::Decimal::new(0, 0);
         for item in &request.items {
-            let qty = item.quantity;
+            let pricing_kg = Self::resolve_order_item_pricing_kg(item, product_map)?;
+            let qty = pricing_kg.unwrap_or(item.quantity);
             let price = item.unit_price;
             let discount = item
                 .discount_percent
@@ -198,7 +205,7 @@ impl SalesService {
             }
             order_amount += subtotal;
         }
-        order_amount
+        Ok(order_amount)
     }
 
     /// 信用额度校验：调用 CustomerCreditService 检查可用额度。
@@ -301,28 +308,18 @@ impl SalesService {
         }
     }
 
-    /// 产品存在性批量校验（防订单明细引用不存在的产品）
-    async fn validate_products_exist(
+    /// 产品存在性校验（防订单明细引用不存在的产品）。
+    /// 产品快照由 load_order_products 一次查出传入，与金额/重量计价共用，避免重复 SELECT。
+    fn validate_products_exist(
         request: &CreateSalesOrderRequest,
-        txn: &sea_orm::DatabaseTransaction,
+        product_map: &std::collections::HashMap<i32, product::Model>,
     ) -> Result<(), AppError> {
-        // 验证产品是否存在（批量查询优化）
-        let mut product_ids = std::collections::HashSet::new();
         for item in &request.items {
-            product_ids.insert(item.product_id);
-        }
-        if product_ids.is_empty() {
-            return Ok(());
-        }
-        let existing_products = product::Entity::find()
-            .filter(product::Column::Id.is_in(product_ids.iter().cloned().collect::<Vec<_>>()))
-            .all(txn)
-            .await?;
-        let existing_product_ids: std::collections::HashSet<i32> =
-            existing_products.into_iter().map(|p| p.id).collect();
-        for product_id in product_ids {
-            if !existing_product_ids.contains(&product_id) {
-                tracing::warn!(product_id = product_id, "订单明细中的产品不存在，拒绝创建");
+            if !product_map.contains_key(&item.product_id) {
+                tracing::warn!(
+                    product_id = item.product_id,
+                    "订单明细中的产品不存在，拒绝创建"
+                );
                 return Err(AppError::business_displayable(
                     "订单明细中的产品不存在，请检查后重新提交",
                 ));
@@ -332,12 +329,15 @@ impl SalesService {
     }
 
     /// 计算单行明细金额（含 round_dp(2) 防精度漂移）
-    /// 折算口径取自 amounts 模块，销售订单与销售合同共用同一算法
+    /// 折算口径取自 amounts 模块，销售订单与销售合同共用同一算法。
+    /// 重量计价：面料行以计价重量(kg)为数量基数，辅料行（pricing_kg=None）回退 quantity。
     fn calculate_sales_item_amounts(
         item_req: &crate::services::so::SalesOrderItemRequest,
+        pricing_kg: Option<rust_decimal::Decimal>,
     ) -> crate::services::so::amounts::SalesLineAmounts {
+        let pricing_basis = pricing_kg.unwrap_or(item_req.quantity);
         crate::services::so::amounts::calculate_line_amounts(
-            item_req.quantity,
+            pricing_basis,
             item_req.unit_price,
             item_req.discount_percent,
             item_req.tax_percent,
@@ -349,6 +349,7 @@ impl SalesService {
         item_req: &crate::services::so::SalesOrderItemRequest,
         order_id: i32,
         amounts: &crate::services::so::amounts::SalesLineAmounts,
+        pricing_kg: Option<rust_decimal::Decimal>,
     ) -> sales_order_item::ActiveModel {
         let zero = rust_decimal::Decimal::ZERO;
         sales_order_item::ActiveModel {
@@ -374,6 +375,7 @@ impl SalesService {
             grade_required: sea_orm::ActiveValue::Set(item_req.grade_required.clone()),
             quantity_meters: sea_orm::ActiveValue::Set(item_req.quantity_meters.unwrap_or(zero)),
             quantity_kg: sea_orm::ActiveValue::Set(item_req.quantity_kg.unwrap_or(zero)),
+            pricing_kg: sea_orm::ActiveValue::Set(pricing_kg),
             gram_weight: sea_orm::ActiveValue::Set(item_req.gram_weight),
             width: sea_orm::ActiveValue::Set(item_req.width),
             batch_requirement: sea_orm::ActiveValue::Set(item_req.batch_requirement.clone()),
@@ -392,6 +394,43 @@ impl SalesService {
         }
     }
 
+    /// 批量查产品行（一次查询）：建单/改单的重量计价换算元数据（克重/幅宽/每匹米数）来源，
+    /// 与金额口径共用同一份产品快照，禁止逐行再查（N+1）。
+    async fn load_order_products(
+        items: &[crate::services::so::SalesOrderItemRequest],
+        txn: &sea_orm::DatabaseTransaction,
+    ) -> Result<std::collections::HashMap<i32, product::Model>, AppError> {
+        if items.is_empty() {
+            return Ok(std::collections::HashMap::new());
+        }
+        let product_ids: Vec<i32> = items.iter().map(|i| i.product_id).collect();
+        let product_map: std::collections::HashMap<i32, product::Model> = product::Entity::find()
+            .filter(product::Column::Id.is_in(product_ids))
+            .all(txn)
+            .await?
+            .into_iter()
+            .map(|p| (p.id, p))
+            .collect();
+        Ok(product_map)
+    }
+
+    /// 行计价重量（kg）：面料行按产品克重/幅宽换算（实际称重优先），辅料行返回 None（回退数量）。
+    /// 换算与判定单一真源在 quotation_ops::weight，禁止在此另写一套口径。
+    fn resolve_order_item_pricing_kg(
+        item_req: &crate::services::so::SalesOrderItemRequest,
+        product_map: &std::collections::HashMap<i32, product::Model>,
+    ) -> Result<Option<rust_decimal::Decimal>, AppError> {
+        let product = product_map.get(&item_req.product_id).ok_or_else(|| {
+            AppError::business_displayable("订单明细中的产品不存在，请检查后重新提交")
+        })?;
+        weight::resolve_pricing_kg(
+            item_req.quantity,
+            &product.unit,
+            item_req.quantity_kg,
+            product,
+        )
+    }
+
     /// 创建订单明细 + 累计金额（批量 INSERT 优化）
     /// 行金额与表头合计都由 amounts 模块产出，本函数只做门控、建模型与落库
     async fn create_order_items_and_calculate_totals(
@@ -400,15 +439,17 @@ impl SalesService {
         order_id: i32,
         txn: &sea_orm::DatabaseTransaction,
     ) -> Result<crate::services::so::amounts::SalesAmountTotals, AppError> {
+        let product_map = Self::load_order_products(&items, txn).await?;
         let mut lines = Vec::with_capacity(items.len());
         let mut item_models = Vec::with_capacity(items.len());
         for item_req in items {
             // 建单与改单都从这一个漏斗写明细行，链来源的词表门控因此只有一处，
             // 词表外取值整笔中止（事务回滚），不落库、不静默归一、不代填默认值。
             item_req.validate_fulfillment_source()?;
-            let amounts = Self::calculate_sales_item_amounts(&item_req);
+            let pricing_kg = Self::resolve_order_item_pricing_kg(&item_req, &product_map)?;
+            let amounts = Self::calculate_sales_item_amounts(&item_req, pricing_kg);
             item_models.push(Self::build_sales_order_item_active_model(
-                &item_req, order_id, &amounts,
+                &item_req, order_id, &amounts, pricing_kg,
             ));
             lines.push(amounts);
         }

@@ -104,6 +104,10 @@ export function useOlvProc(refresh: RefreshCallbacks) {
   const toItemPayload = (it: OrderItemForm): SalesOrderItemPayload => ({
     product_id: it.product_id as number,
     quantity: it.quantity,
+    // 重量计价：实际称重（kg）可选，留空则后端按 米数×克重×幅宽(m)÷1000 换算
+    ...(it.quantity_kg !== undefined && it.quantity_kg !== null
+      ? { quantity_kg: it.quantity_kg }
+      : {}),
     unit_price: it.unit_price,
     color_no: it.color_no,
     quantity_tolerance_pct: it.quantity_tolerance_pct ?? null,

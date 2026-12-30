@@ -30,6 +30,9 @@ pub struct Model {
     pub grade_required: Option<String>,
     pub quantity_meters: Decimal,
     pub quantity_kg: Decimal,
+    /// 行计价重量快照（kg；实际称重优先，否则 米数×克重×幅宽(m)÷1000；
+    /// 面料行金额 = 计价重量 × 单价，辅料行 NULL 回退数量）；NULL=存量单未重算
+    pub pricing_kg: Option<Decimal>,
     pub gram_weight: Option<Decimal>,
     pub width: Option<Decimal>,
     pub batch_requirement: Option<String>,

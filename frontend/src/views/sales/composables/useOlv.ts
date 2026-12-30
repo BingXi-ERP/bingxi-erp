@@ -85,6 +85,8 @@ export interface OrderItemForm {
   /** 色号：空串=白坯布（合法），非空=染色布；来源为该产品的色号列表 */
   color_no: string;
   quantity: number;
+  /** 实际称重（kg，可选；留空则后端按 米数×克重×幅宽(m)÷1000 换算计价重量） */
+  quantity_kg?: number;
   unit: string;
   unit_price: number;
   subtotal: number;

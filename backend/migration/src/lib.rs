@@ -461,6 +461,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::customer_type_eight_class::Migration),
             // 报价明细重量计价（实际称重 + 计价重量快照两列）
             Box::new(domain::quotation_weight_pricing::Migration),
+            // 销售订单明细重量计价（计价重量快照列）
+            Box::new(domain::sales_order_item_weight_pricing::Migration),
         ]
     }
 }

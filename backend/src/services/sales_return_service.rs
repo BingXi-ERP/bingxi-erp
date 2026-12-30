@@ -993,6 +993,7 @@ impl SalesReturnService {
             grade: grade.to_string(),
             quantity_meters: item.quantity,
             quantity_kg: item.quantity_alt,
+            pricing_kg: None,
             source_bill_type: Some("SALES_RETURN".to_string()),
             source_bill_no: Some(return_order.return_no.clone()),
             // 来源主键 sales_return.id 为 i32，流水 source_bill_id 已拓宽为 i64，无损加宽
@@ -1675,6 +1676,7 @@ mod tests {
             grade_required: None,
             quantity_meters: Decimal::ZERO,
             quantity_kg: Decimal::ZERO,
+            pricing_kg: None,
             gram_weight: None,
             width: None,
             batch_requirement: None,
