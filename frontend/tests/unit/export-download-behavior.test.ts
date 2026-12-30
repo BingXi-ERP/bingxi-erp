@@ -42,13 +42,23 @@ describe('导出下载行为契约锁', () => {
   });
 
   it('空 blob 或 JSON 错误信封不假报导出成功', () => {
-    // exportFromBackend 与 downloadExportWithToken 两条路径都要有校验
-    const occurrences = SRC.match(
-      /blob\.size === 0 \|\| contentType\.includes\('application\/json'\)/g
-    );
-    expect(occurrences?.length ?? 0, '两条导出路径都需空/JSON 校验').toBe(2);
+    // assertBinaryBlob 单点持有空体/JSON 信封判定（type 是 contentType 归一化变量）
+    const occurrences = SRC.match(/blob\.size === 0 \|\| type\.includes\('application\/json'\)/g);
+    expect(
+      occurrences?.length ?? 0,
+      'assertBinaryBlob 必须持有空/JSON 校验'
+    ).toBeGreaterThanOrEqual(1);
     // 校验失败必须抛错（进入 catch 报错），而不是继续 triggerBlobDownload
     expect(SRC).toMatch(/throw new Error\(detail \|\| msg\.translate\('exportFailed'\)\)/);
+    // exportFromBackend 与 downloadExportWithToken 两条路径都必须复用共享校验，不得绕过
+    for (const fn of ['exportFromBackend', 'downloadExportWithToken']) {
+      const start = SRC.indexOf(`async function ${fn}`);
+      expect(start, `缺少 ${fn}`).toBeGreaterThanOrEqual(0);
+      const rest = SRC.slice(start + 12);
+      const end = rest.search(/\n(export )?(async )?function |\nconst /);
+      const block = end < 0 ? rest : rest.slice(0, end);
+      expect(block, `${fn} 必须调用 assertBinaryBlob 共享校验`).toMatch(/await assertBinaryBlob\(/);
+    }
   });
 
   it('下载统一收敛：新增页面不得散落 createObjectURL 自研下载', () => {
