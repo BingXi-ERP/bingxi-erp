@@ -18,6 +18,7 @@ fn sample_item() -> CreateQuotationItemDto {
         specification: Some("规格 A".to_string()),
         unit: "M".to_string(),
         quantity: decs!(100),
+        quantity_kg: None,
         unit_price: decs!(10),
         unit_price_with_tax: decs!(11.3),
         tier_pricing: None,
@@ -152,7 +153,8 @@ async fn test_calculate_totals_bhsjejszq() {
     let db = setup_test_db().await;
     let svc = QuotationService::new(Arc::new(db));
     let dto = sample_dto();
-    let (subtotal, tax_amount, total_amount) = svc.calculate_totals(&dto).unwrap();
+    let pricing = vec![Some(decs!(100))];
+    let (subtotal, tax_amount, total_amount) = svc.calculate_totals(&dto, &pricing).unwrap();
     assert_eq!(subtotal, decs!(1000));
     assert_eq!(tax_amount, decs!(130));
     assert_eq!(total_amount, decs!(1130));
@@ -168,7 +170,8 @@ async fn test_calculate_totals_hsjesewl() {
     let svc = QuotationService::new(Arc::new(db));
     let mut dto = sample_dto();
     dto.tax_inclusive = true;
-    let (subtotal, tax_amount, total_amount) = svc.calculate_totals(&dto).unwrap();
+    let pricing = vec![Some(decs!(100))];
+    let (subtotal, tax_amount, total_amount) = svc.calculate_totals(&dto, &pricing).unwrap();
     assert_eq!(subtotal, decs!(1000));
     assert_eq!(tax_amount, decs!(130));
     assert_eq!(total_amount, decs!(1130));
@@ -186,13 +189,15 @@ async fn test_calculate_totals_dmxhzzq() {
         specification: None,
         unit: "M".to_string(),
         quantity: decs!(200),
+        quantity_kg: None,
         unit_price: decs!(20),
         unit_price_with_tax: decs!(22.6),
         tier_pricing: None,
         discount_rate: None,
         notes: None,
     });
-    let (subtotal, _, _) = svc.calculate_totals(&dto).unwrap();
+    let pricing = vec![Some(decs!(100)), Some(decs!(200))];
+    let (subtotal, _, _) = svc.calculate_totals(&dto, &pricing).unwrap();
     assert_eq!(subtotal, decs!(5000));
 }
 
@@ -209,13 +214,15 @@ async fn test_calculate_totals_jdgyd2wxs() {
         specification: None,
         unit: "M".to_string(),
         quantity: decs!(3),
+        quantity_kg: None,
         unit_price: decs!(33.333),
         unit_price_with_tax: decs!(33.333),
         tier_pricing: None,
         discount_rate: None,
         notes: None,
     }];
-    let (subtotal, _, _) = svc.calculate_totals(&dto).unwrap();
+    let pricing = vec![Some(decs!(3))];
+    let (subtotal, _, _) = svc.calculate_totals(&dto, &pricing).unwrap();
     assert_eq!(subtotal, decs!(100));
 }
 

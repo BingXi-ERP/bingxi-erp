@@ -25,6 +25,7 @@ use crate::models::sales_quotation_item::{ActiveModel as ItemActive, Entity as I
 use crate::models::sales_quotation_term::{ActiveModel as TermActive, Entity as TermEntity};
 use crate::models::status::quotation as quotation_status;
 use crate::models::user;
+use crate::services::quotation_ops::weight;
 use crate::services::quotation_service::{QuotationService, ServiceError};
 use crate::utils::data_scope::{DataScope, DataScopeContext, apply_data_scope};
 use crate::utils::error::AppError;
@@ -38,12 +39,19 @@ impl QuotationService {
         dto: CreateQuotationDto,
         user_id: i64,
     ) -> Result<sales_quotation::Model, ServiceError> {
-        let (subtotal, tax_amount, total_amount) = self.calculate_totals(&dto)?;
         self.validate_create(&dto)?;
         let txn = self.db.begin().await?;
         // 报价单号在插入事务内生成：通用生成器的 pg_advisory_xact_lock 持续到本事务提交，
         // 串行化并发的「计数→插入」，避免并发建单拼出相同 QT 号再撞唯一约束（500）。
         let quotation_no = Self::generate_quotation_no_txn(&txn).await?;
+        // 产品行一次查出：单位校验与重量计价换算共用同一份产品快照（克重/幅宽/每匹米数）。
+        // 报价行单位跟随产品主数据交易单位（单一真源）：前端传入与产品不一致即拒创建，
+        // 不静默覆盖，杜绝「报价/订单/库存单位各写一套」的自由文本漂移
+        let product_map = Self::load_products_for_items(&txn, &dto.items).await?;
+        Self::validate_item_units_against_products(&product_map, &dto.items)?;
+        // 重量计价口径：计价重量 = 实际称重优先，否则 米数×克重×幅宽(m)÷1000
+        let pricing_kgs = Self::resolve_pricing_kgs(&dto.items, &product_map)?;
+        let (subtotal, tax_amount, total_amount) = self.calculate_totals(&dto, &pricing_kgs)?;
         let now = Utc::now();
         let active = Self::build_new_quotation_active(
             &dto,
@@ -57,10 +65,7 @@ impl QuotationService {
         let result = active.insert(&txn).await?;
         // 结算币种须为币种管理在册且启用的币种（口径：报价环节定死结算币种，后续单据沿用）
         Self::validate_settlement_currency(&txn, &dto.currency).await?;
-        // 报价行单位跟随产品主数据交易单位（单一真源）：前端传入与产品不一致即拒创建，
-        // 不静默覆盖，杜绝「报价/订单/库存单位各写一套」的自由文本漂移
-        Self::validate_item_units_against_products(&txn, &dto.items).await?;
-        Self::insert_new_quotation_items(&txn, &dto.items, result.id).await?;
+        Self::insert_new_quotation_items(&txn, &dto.items, result.id, &pricing_kgs).await?;
         Self::insert_new_quotation_terms(&txn, dto.terms, result.id).await?;
         txn.commit().await?;
         Ok(result)
@@ -122,35 +127,69 @@ impl QuotationService {
     /// - 不一致：返回 `AppError::validation` 明确拒绝，**绝不静默覆盖**前端传入值；
     /// - 产品不存在：同样拒绝，报价行不允许悬挂引用；
     /// - 不引入第二套单位字典/枚举，沿用产品既有中文单位 token 比对，避免词表分叉。
+    ///
     /// 单次批量查询取回全部涉及产品，杜绝逐行查询（N+1）。
-    pub(crate) async fn validate_item_units_against_products(
+    /// 查报价明细涉及的产品行（一次查询）：单位校验与重量计价换算共用同一份快照，
+    /// 避免同一事务内对 products 表做两次等价 SELECT。
+    pub(crate) async fn load_products_for_items(
         txn: &sea_orm::DatabaseTransaction,
         items: &[CreateQuotationItemDto],
-    ) -> Result<(), AppError> {
+    ) -> Result<HashMap<i32, product::Model>, AppError> {
         if items.is_empty() {
-            return Ok(());
+            return Ok(HashMap::new());
         }
         // products.id 为 SERIAL(i32)，报价行 product_id 为 BIGINT(i64)：与既有富化/转换按边界转换一致。
         let product_ids: Vec<i32> = items.iter().map(|i| i.product_id as i32).collect();
-        let unit_map: HashMap<i32, String> = product::Entity::find()
+        let product_map: HashMap<i32, product::Model> = product::Entity::find()
             .filter(product::Column::Id.is_in(product_ids))
             .all(txn)
             .await?
             .into_iter()
-            .map(|p| (p.id, p.unit))
+            .map(|p| (p.id, p))
             .collect();
+        Ok(product_map)
+    }
+
+    /// 报价行单位跟随产品主数据交易单位校验（纯函数；产品快照由 load_products_for_items 查出传入）
+    pub(crate) fn validate_item_units_against_products(
+        product_map: &HashMap<i32, product::Model>,
+        items: &[CreateQuotationItemDto],
+    ) -> Result<(), AppError> {
         for item in items {
-            let product_unit = unit_map.get(&(item.product_id as i32)).ok_or_else(|| {
+            let product = product_map.get(&(item.product_id as i32)).ok_or_else(|| {
                 AppError::validation(format!("报价明细引用的产品 {} 不存在", item.product_id))
             })?;
-            if item.unit != *product_unit {
+            if item.unit != product.unit {
                 return Err(AppError::validation(format!(
                     "报价明细单位不一致：产品 {} 的交易单位为「{}」，报价传入「{}」；报价单位须跟随产品主数据交易单位",
-                    item.product_id, product_unit, item.unit
+                    item.product_id, product.unit, item.unit
                 )));
             }
         }
         Ok(())
+    }
+
+    /// 行计价重量（kg）逐行解析：称重优先，否则按单位词表换算
+    /// （单一真源 weight::resolve_pricing_kg，产品缺克重/幅宽等元数据时 fail-visible 拒绝落库）
+    pub(crate) fn resolve_pricing_kgs(
+        items: &[CreateQuotationItemDto],
+        product_map: &HashMap<i32, product::Model>,
+    ) -> Result<Vec<Option<Decimal>>, AppError> {
+        items
+            .iter()
+            .map(|item| {
+                let product = product_map.get(&(item.product_id as i32)).ok_or_else(|| {
+                    AppError::validation(format!("报价明细引用的产品 {} 不存在", item.product_id))
+                })?;
+                weight::resolve_pricing_kg(item.quantity, &item.unit, item.quantity_kg, product)
+            })
+            .collect()
+    }
+
+    /// 行计价基数：面料行用计价重量(kg)，辅料行（None）回退数量。
+    /// 单一映射点，create 与 update 两条写链共用，杜绝两处各算一套。
+    pub(crate) fn pricing_basis(quantity: Decimal, pricing_kg: Option<Decimal>) -> Decimal {
+        pricing_kg.unwrap_or(quantity)
     }
 
     /// 批量插入报价单明细（insert_many，N 条合并为 1 次 INSERT）
@@ -158,6 +197,7 @@ impl QuotationService {
         txn: &sea_orm::DatabaseTransaction,
         items: &[CreateQuotationItemDto],
         quotation_id: i64,
+        pricing_kgs: &[Option<Decimal>],
     ) -> Result<(), ServiceError> {
         // 色号快照落库：按 color_id 反查产品色号主档，把 color_no/pantone_code 固化进报价行，
         // 详情/打印/转单读快照而非裸 ID；未选色号的行保持 None
@@ -176,45 +216,51 @@ impl QuotationService {
                 .map(|c| (c.id, c))
                 .collect()
         };
-        let item_active_models: Vec<ItemActive> = items
-            .iter()
-            .enumerate()
-            .map(|(idx, item_dto)| {
-                let color_snapshot = item_dto
-                    .color_id
-                    .and_then(|cid| color_map.get(&(cid as i32)));
-                ItemActive {
-                    id: Default::default(),
-                    quotation_id: Set(quotation_id),
-                    product_id: Set(item_dto.product_id),
-                    color_id: Set(item_dto.color_id),
-                    color_code: Set(color_snapshot.map(|c| c.color_no.clone())),
-                    pantone_code: Set(color_snapshot.and_then(|c| c.pantone_code.clone())),
-                    cncs_code: Set(None),
-                    specification: Set(item_dto.specification.clone()),
-                    unit: Set(item_dto.unit.clone()),
-                    quantity: Set(item_dto.quantity),
-                    unit_price: Set(item_dto.unit_price),
-                    unit_price_with_tax: Set(item_dto.unit_price_with_tax),
-                    // ：金额计算补 round_dp(2) 精度归一化
-                    amount: Set((item_dto.quantity * item_dto.unit_price).round_dp(2)),
-                    amount_with_tax: Set(
-                        (item_dto.quantity * item_dto.unit_price_with_tax).round_dp(2)
-                    ),
-                    tier_pricing: Set(item_dto
-                        .tier_pricing
-                        .as_ref()
-                        .and_then(|v| serde_json::from_value(v.clone()).ok())),
-                    discount_rate: Set(item_dto.discount_rate),
-                    discount_amount: Set(item_dto.discount_rate.map(|r| {
-                        (item_dto.quantity * item_dto.unit_price * r / Decimal::from(100))
-                            .round_dp(2)
-                    })),
-                    notes: Set(item_dto.notes.clone()),
-                    sequence: Set(idx as i32),
-                }
-            })
-            .collect();
+        let item_active_models: Vec<ItemActive> =
+            items
+                .iter()
+                .zip(pricing_kgs.iter())
+                .enumerate()
+                .map(|(idx, (item_dto, pricing_kg))| {
+                    let pricing_kg = *pricing_kg;
+                    let pricing_basis = Self::pricing_basis(item_dto.quantity, pricing_kg);
+                    let color_snapshot = item_dto
+                        .color_id
+                        .and_then(|cid| color_map.get(&(cid as i32)));
+                    ItemActive {
+                        id: Default::default(),
+                        quotation_id: Set(quotation_id),
+                        product_id: Set(item_dto.product_id),
+                        color_id: Set(item_dto.color_id),
+                        color_code: Set(color_snapshot.map(|c| c.color_no.clone())),
+                        pantone_code: Set(color_snapshot.and_then(|c| c.pantone_code.clone())),
+                        cncs_code: Set(None),
+                        specification: Set(item_dto.specification.clone()),
+                        unit: Set(item_dto.unit.clone()),
+                        quantity: Set(item_dto.quantity),
+                        quantity_kg: Set(item_dto.quantity_kg),
+                        pricing_kg: Set(pricing_kg),
+                        unit_price: Set(item_dto.unit_price),
+                        unit_price_with_tax: Set(item_dto.unit_price_with_tax),
+                        // 重量计价：金额 = 计价基数 × 单价（面料=kg，辅料=数量）；round_dp(2)
+                        amount: Set((pricing_basis * item_dto.unit_price).round_dp(2)),
+                        amount_with_tax: Set(
+                            (pricing_basis * item_dto.unit_price_with_tax).round_dp(2)
+                        ),
+                        tier_pricing: Set(item_dto
+                            .tier_pricing
+                            .as_ref()
+                            .and_then(|v| serde_json::from_value(v.clone()).ok())),
+                        discount_rate: Set(item_dto.discount_rate),
+                        discount_amount: Set(item_dto.discount_rate.map(|r| {
+                            (pricing_basis * item_dto.unit_price * r / Decimal::from(100))
+                                .round_dp(2)
+                        })),
+                        notes: Set(item_dto.notes.clone()),
+                        sequence: Set(idx as i32),
+                    }
+                })
+                .collect();
         if !item_active_models.is_empty() {
             ItemEntity::insert_many(item_active_models)
                 .exec(txn)

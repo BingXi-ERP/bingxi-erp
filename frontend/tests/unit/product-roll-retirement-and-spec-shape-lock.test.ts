@@ -56,8 +56,10 @@ const batchSrc = readRepoSource(path.join(REPO_ROOT, 'backend/src/services/batch
 const converterSrc = readRepoSource(
   path.join(REPO_ROOT, 'backend/src/utils/dual_unit_converter.rs')
 );
+// 卷制换算腿单一真源已迁至共享换算模块 quotation_ops/weight.rs（报价计价与转订单共用同一套），
+// 本锁锁定该实现位置；锁住的是「换算腿仍读每匹米数、一卷即一匹」这一契约，不绑定具体文件归属。
 const convertSrc = readRepoSource(
-  path.join(REPO_ROOT, 'backend/src/services/quotation_convert_service.rs')
+  path.join(REPO_ROOT, 'backend/src/services/quotation_ops/weight.rs')
 );
 const modelSrc = readRepoSource(path.join(REPO_ROOT, 'backend/models/src/product.rs'));
 const migrationSrc = readRepoSource(

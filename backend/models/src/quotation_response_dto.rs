@@ -130,6 +130,10 @@ pub struct QuotationItemResponseDto {
     pub specification: Option<String>,
     pub unit: String,
     pub quantity: Decimal,
+    /// 实际称重（kg；重量计价时优先于换算值）
+    pub quantity_kg: Option<Decimal>,
+    /// 行计价重量快照（kg；称重优先，否则 米数×克重×幅宽(m)÷1000；NULL=存量单未重算）
+    pub pricing_kg: Option<Decimal>,
     pub unit_price: Decimal,
     /// 指导价（默认色价扣客户等级折扣后的应价）。由报价组装侧用
     /// `QuotationGuidePriceService` 批量算出后回填，不是查询列，故标
@@ -164,6 +168,8 @@ impl From<sales_quotation_item::Model> for QuotationItemResponseDto {
             specification: m.specification,
             unit: m.unit,
             quantity: m.quantity,
+            quantity_kg: m.quantity_kg,
+            pricing_kg: m.pricing_kg,
             unit_price: m.unit_price,
             // 指导价不是实体列，由组装处（报价详情 handler）按批口径回填
             guide_price: None,

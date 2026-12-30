@@ -14,19 +14,35 @@ impl QuotationService {
     ///
     /// 调用方：quotation_ops/crud.rs 的 create_draft，结果写入 sales_quotations 的
     /// subtotal / tax_amount / total_amount 三列。
-    /// 入参：CreateQuotationDto，消费其 items（数量、净单价、含税单价）、tax_inclusive、tax_rate。
-    /// 含税态：含税总额是行腿录入事实（数量乘含税单价）的聚合，税额取含税总额减净额小计
+    /// 入参：CreateQuotationDto，消费其 items（净单价、含税单价）、tax_inclusive、tax_rate；
+    /// `pricing_kgs` 为与 items 等长的行计价重量（kg，称重优先/换算兜底，由
+    /// crud 层查产品元数据后经 weight::resolve_pricing_kg 算出传入）。
+    /// 含税态：含税总额是行腿录入事实（重量乘含税单价）的聚合，税额取含税总额减净额小计
     /// 的差额，保证单头三键与报价明细无分差；表达式与行腿落库口径同源。
     /// 不含税态：维持小计乘税率加计的既有口径。
     pub fn calculate_totals(
         &self,
         dto: &CreateQuotationDto,
+        pricing_kgs: &[Option<Decimal>],
     ) -> Result<(Decimal, Decimal, Decimal), ServiceError> {
-        // 金额聚合按 round_dp(2) 精度归一化，与行腿落库口径一致
+        if pricing_kgs.len() != dto.items.len() {
+            return Err(ServiceError::Validation(format!(
+                "报价计价重量数组长度 {} 与明细行数 {} 不一致，无法按重量计价",
+                pricing_kgs.len(),
+                dto.items.len()
+            )));
+        }
+        // 金额聚合按 round_dp(2) 精度归一化，与行腿落库口径一致；
+        // 重量计价口径：金额 = 计价基数 × 单价
+        // （面料行=计价重量 kg；辅料行 pricing_kg=None 回退数量，与行腿同源）
         let subtotal: Decimal = dto
             .items
             .iter()
-            .map(|i: &CreateQuotationItemDto| (i.quantity * i.unit_price).round_dp(2))
+            .zip(pricing_kgs.iter())
+            .map(|(i, kg)| {
+                let basis = kg.unwrap_or(i.quantity);
+                (basis * i.unit_price).round_dp(2)
+            })
             .sum::<Decimal>()
             .round_dp(2);
 
@@ -35,7 +51,11 @@ impl QuotationService {
             let total_with_tax: Decimal = dto
                 .items
                 .iter()
-                .map(|i: &CreateQuotationItemDto| (i.quantity * i.unit_price_with_tax).round_dp(2))
+                .zip(pricing_kgs.iter())
+                .map(|(i, kg)| {
+                    let basis = kg.unwrap_or(i.quantity);
+                    (basis * i.unit_price_with_tax).round_dp(2)
+                })
                 .sum::<Decimal>()
                 .round_dp(2);
             ((total_with_tax - subtotal).round_dp(2), total_with_tax)

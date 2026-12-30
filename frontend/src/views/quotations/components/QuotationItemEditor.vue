@@ -119,6 +119,20 @@
         </template>
       </el-table-column>
 
+      <!-- 重量计价：每一批可录实际称重（kg），留空则后端按 米数×克重×幅宽(m)÷1000 换算 -->
+      <el-table-column :label="t('quotations.itemEditor.colQuantityKg')" min-width="140">
+        <template #default="{ row }">
+          <NumericInput
+            v-model="row.quantity_kg"
+            :min="0"
+            :precision="3"
+            optional
+            :placeholder="t('quotations.itemEditor.quantityKgPlaceholder')"
+            style="width: 100%"
+          />
+        </template>
+      </el-table-column>
+
       <el-table-column :label="t('quotations.itemEditor.colUnitPrice')" min-width="130">
         <template #default="{ row }">
           <NumericInput
@@ -485,12 +499,20 @@ function recalcNet(row: QuotationItemRow, priceWithTax: number | undefined) {
   syncingPrice = false;
 }
 
-/** 数量或单价变化时同步金额字段（金额仅用于显示） */
+/**
+ * 数量/单价/称重变化时同步金额字段（金额仅用于显示）。
+ * 重量计价：有实际称重时金额 = 称重(kg) × 单价；
+ * 未填称重时此处沿用 数量 × 单价 预览（换算口径的权威值由后端 pricing_kg 落库后回显）。
+ */
 watch(
-  () => props.modelValue.map(i => [i.quantity, i.unit_price]),
+  () => props.modelValue.map(i => [i.quantity, i.quantity_kg, i.unit_price]),
   () => {
     props.modelValue.forEach((i: QuotationItemRow) => {
-      i.amount = (i.quantity || 0) * (i.unit_price || 0);
+      const pricingWeight =
+        i.quantity_kg !== undefined && i.quantity_kg !== null && i.quantity_kg > 0
+          ? i.quantity_kg
+          : i.quantity || 0;
+      i.amount = pricingWeight * (i.unit_price || 0);
     });
   },
   { deep: true }

@@ -459,6 +459,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::supplier_code_nine_digit::Migration),
             // 客户类型八类词表替换+编码 9 位化（存量重写+规则注册）
             Box::new(domain::customer_type_eight_class::Migration),
+            // 报价明细重量计价（实际称重 + 计价重量快照两列）
+            Box::new(domain::quotation_weight_pricing::Migration),
         ]
     }
 }

@@ -155,6 +155,24 @@
                 <dd>{{ row.quantity }}</dd>
               </div>
               <div class="field">
+                <dt>{{ t('quotations.detail.colQuantityKg') }}</dt>
+                <dd>
+                  {{
+                    row.quantity_kg !== null && row.quantity_kg !== undefined
+                      ? row.quantity_kg
+                      : '-'
+                  }}
+                </dd>
+              </div>
+              <div class="field">
+                <dt>{{ t('quotations.detail.colPricingKg') }}</dt>
+                <dd>
+                  {{
+                    row.pricing_kg !== null && row.pricing_kg !== undefined ? row.pricing_kg : '-'
+                  }}
+                </dd>
+              </div>
+              <div class="field">
                 <dt>{{ t('quotations.detail.colUnitPrice') }}</dt>
                 <dd>{{ formatAmount(row.unit_price) }}</dd>
               </div>
@@ -211,6 +229,16 @@
           width="100"
           align="right"
         />
+        <el-table-column :label="t('quotations.detail.colQuantityKg')" width="130" align="right">
+          <template #default="{ row }">
+            {{ row.quantity_kg !== null && row.quantity_kg !== undefined ? row.quantity_kg : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('quotations.detail.colPricingKg')" width="130" align="right">
+          <template #default="{ row }">
+            {{ row.pricing_kg !== null && row.pricing_kg !== undefined ? row.pricing_kg : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column :label="t('quotations.detail.colUnitPrice')" width="120" align="right">
           <template #default="{ row }">{{ formatAmount(row.unit_price) }}</template>
         </el-table-column>

@@ -133,7 +133,9 @@ fn roll_key_and_pairing_helper_fully_retired_from_write_paths() {
 
 #[test]
 fn quotation_rolls_arm_reads_meters_per_piece() {
-    let src = read_backend_source("src/services/quotation_convert_service.rs");
+    // 卷制换算腿单一真源已迁至共享换算模块 quotation_ops/weight.rs（报价计价与转订单共用同一套），
+    // 本锁锁定该实现位置；锁住的是「换算腿仍读每匹米数、一卷即一匹」契约，不绑定具体文件归属。
+    let src = read_backend_source("src/services/quotation_ops/weight.rs");
     assert!(
         !src.contains("meters_per_roll"),
         "报价转订单全链路不应再出现每卷米数取数（一卷即一匹，卷制腿共用每匹米数）"
