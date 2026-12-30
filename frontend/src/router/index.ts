@@ -808,7 +808,7 @@ const router = createRouter({
  * sessionStorage 标记防止「后端/网络真不可用」时刷新死循环。
  */
 const CHUNK_RECOVERY_FLAG = 'bx-erp-chunk-recovery';
-router.onError((error, to) => {
+router.onError?.((error, to) => {
   const message = error instanceof Error ? error.message : String(error);
   const isChunkLoadError =
     /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk/i.test(
