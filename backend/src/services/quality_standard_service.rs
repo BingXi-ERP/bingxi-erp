@@ -2,16 +2,51 @@ use crate::models::custom_order;
 use crate::models::quality_standard;
 use crate::models::status::master_data;
 use crate::models::status::quality_dyeing::quality_standard as qs_status;
+use crate::models::user;
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
+use sea_orm::sea_query::{Alias, Expr};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, Order, PaginatorTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, FromQueryResult, JoinType,
+    Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, TransactionTrait,
 };
+use serde::Serialize;
 use std::sync::Arc;
 use tracing::info;
+
+/// 质量标准版本历史视图：版本行 + 创建人/审批人姓名（LEFT JOIN users 单次富化）
+#[derive(Debug, Clone, FromQueryResult, Serialize)]
+pub struct QualityStandardVersionDto {
+    pub id: i32,
+    pub standard_name: String,
+    pub standard_code: String,
+    pub standard_type: String,
+    pub product_id: Option<i32>,
+    pub product_category_id: Option<i32>,
+    pub version: String,
+    pub previous_version_id: Option<i32>,
+    pub content: String,
+    pub technical_requirements: Option<String>,
+    pub testing_methods: Option<String>,
+    pub acceptance_criteria: Option<String>,
+    pub tolerance_source: Option<String>,
+    pub detection_method: Option<String>,
+    pub delta_e_tolerance: Option<Decimal>,
+    pub weight_tolerance: Option<Decimal>,
+    pub width_tolerance: Option<Decimal>,
+    pub effective_date: NaiveDate,
+    pub expiry_date: Option<NaiveDate>,
+    pub status: String,
+    pub approved_by: Option<i32>,
+    pub approved_by_name: Option<String>,
+    pub approved_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub created_by: Option<i32>,
+    pub created_by_name: Option<String>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub updated_at: chrono::DateTime<chrono::Utc>,
+}
 
 /// 质量标准代码自动编码前缀（存量数据以 "QS-" 开头，见原 create_standard
 /// `format!("QS-{ts}-{4}")`；列 UNIQUE 证据：
@@ -365,12 +400,31 @@ impl QualityStandardService {
     pub async fn get_version_history(
         &self,
         standard_id: i32,
-    ) -> Result<Vec<quality_standard::Model>, AppError> {
+    ) -> Result<Vec<QualityStandardVersionDto>, AppError> {
         info!("查询质量标准版本历史：{}", standard_id);
 
         let versions = quality_standard::Entity::find()
             .filter(quality_standard::Column::Id.eq(standard_id))
             .order_by(quality_standard::Column::Version, Order::Desc)
+            .expr_as(
+                Expr::col((Alias::new("created_by_user"), user::Column::RealName)),
+                "created_by_name",
+            )
+            .expr_as(
+                Expr::col((Alias::new("approved_by_user"), user::Column::RealName)),
+                "approved_by_name",
+            )
+            .join_as(
+                JoinType::LeftJoin,
+                quality_standard::Relation::Creator.def(),
+                "created_by_user",
+            )
+            .join_as(
+                JoinType::LeftJoin,
+                quality_standard::Relation::Approver.def(),
+                "approved_by_user",
+            )
+            .into_model::<QualityStandardVersionDto>()
             .all(&*self.db)
             .await?;
 
