@@ -1,52 +1,107 @@
-<!--
-  DashboardActivityTable.vue - Dashboard 最新活动表格
-  拆分自 Dashboard.vue（P14 批 2 I-3 ）
-  行为完全保持一致（仅结构重构）
--->
 <template>
   <el-card shadow="hover">
     <template #header>
       <div class="card-header">
         <span>{{ t('dashboard.activityTable.title') }}</span>
-        <el-button type="primary" link @click="emit('refresh')">
+        <el-button type="primary" link :loading="loading" @click="emit('refresh')">
           <el-icon><Refresh /></el-icon>
           {{ t('dashboard.activityTable.refresh') }}
         </el-button>
       </div>
     </template>
+    <p>{{ t('dashboard.activityTable.scope') }}</p>
+    <el-alert
+      v-if="failed"
+      :title="t('dashboard.message.loadActivitiesFailed')"
+      type="error"
+      :closable="false"
+      show-icon
+    >
+      <el-button link type="primary" @click="emit('refresh')">
+        {{ t('dashboard.activityTable.retry') }}
+      </el-button>
+    </el-alert>
     <el-table
+      v-else
+      v-loading="loading"
       :data="data"
       stripe
       style="width: 100%"
       :aria-label="t('dashboard.activityTable.ariaLabel')"
     >
-      <el-table-column prop="time" :label="t('dashboard.activityTable.colTime')" width="180">
+      <el-table-column :label="t('dashboard.activityTable.colTime')" width="180">
         <template #default="{ row }">
-          <el-icon><Clock /></el-icon>
-          {{ row.time }}
+          {{ row.created_at === null ? '—' : formatDateTime(row.created_at) }}
         </template>
       </el-table-column>
-      <el-table-column prop="type" :label="t('dashboard.activityTable.colType')" width="120">
+      <el-table-column :label="t('dashboard.activityTable.colType')" width="120">
+        <template #default="{ row }">{{ actionLabel(row.action) }}</template>
+      </el-table-column>
+      <el-table-column :label="t('dashboard.activityTable.colContent')">
         <template #default="{ row }">
-          <el-tag :type="getActivityTypeColor(row.type)">{{ row.type }}</el-tag>
+          <router-link v-if="activityTarget(row)" :to="activityTarget(row)!">
+            {{ activityLabel(row) }}
+          </router-link>
+          <span v-else>{{ activityLabel(row) }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="content" :label="t('dashboard.activityTable.colContent')" />
-      <el-table-column prop="user" :label="t('dashboard.activityTable.colUser')" width="120" />
+      <el-table-column :label="t('dashboard.activityTable.colUser')" width="120">
+        <template #default="{ row }">{{ row.username === null ? '—' : row.username }}</template>
+      </el-table-column>
     </el-table>
   </el-card>
 </template>
 
 <script setup lang="ts">
-import { Clock, Refresh } from '@element-plus/icons-vue';
+import { Refresh } from '@element-plus/icons-vue';
 import { useI18n } from 'vue-i18n';
+import type { RouteLocationRaw } from 'vue-router';
 import type { Activity } from '@/api/dashboard';
-import { getActivityTypeColor } from '../composables/dbFmts';
+import { hasRoutePermission } from '@/utils/permissions';
+import { useUserStore } from '@/store/user';
+import { PERMISSIONS } from '@/constants/permissions';
+import { formatDateTime } from '@/utils';
 
 const { t } = useI18n({ useScope: 'global' });
-
-defineProps<{ data: Activity[] }>();
+const userStore = useUserStore();
+const hasPermission = (code: string) =>
+  hasRoutePermission(code, userStore.userInfo?.permissions ?? []);
+defineProps<{ data: Activity[]; loading: boolean; failed: boolean }>();
 const emit = defineEmits<{ refresh: [] }>();
+
+const actionLabel = (action: string) => {
+  const keys: Record<string, string> = {
+    CREATE: 'auditLog.opType.create',
+    UPDATE: 'auditLog.opType.update',
+    DELETE: 'auditLog.opType.delete',
+    EXPORT: 'auditLog.opType.export',
+    QUERY: 'auditLog.opType.query',
+    OTHER: 'auditLog.opType.other',
+  };
+  return Object.hasOwn(keys, action) ? t(keys[action]!) : action;
+};
+
+const activityLabel = (activity: Activity) => {
+  if (activity.resource_name !== null) return activity.resource_name;
+  if (activity.resource_type !== null) return activity.resource_type;
+  return actionLabel(activity.action);
+};
+
+// 只使用在册路由，不把审计中保存的 URL 直接交给导航。
+const activityTarget = (activity: Activity): RouteLocationRaw | undefined => {
+  const path = activity.request_path;
+  if (path === null) return;
+  if (/^\/api\/v1\/erp\/sales\/orders(?:\/|$)/.test(path)) {
+    if (hasPermission(PERMISSIONS.SALES_ORDER_READ)) return { path: '/sales' };
+  }
+  if (/^\/api\/v1\/erp\/inventory\/stock(?:\/|$)/.test(path)) {
+    if (hasPermission(PERMISSIONS.STOCK_READ)) return { path: '/inventory' };
+  }
+  if (/^\/api\/v1\/erp\/quotations(?:\/|$)/.test(path)) {
+    if (hasPermission(PERMISSIONS.QUOTATION_READ)) return { path: '/quotations' };
+  }
+  return;
+};
 </script>
 
 <style scoped>
@@ -55,7 +110,6 @@ const emit = defineEmits<{ refresh: [] }>();
   justify-content: space-between;
   align-items: center;
 }
-
 .card-header span {
   font-size: 16px;
   font-weight: 600;

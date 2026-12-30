@@ -40,6 +40,10 @@ pub fn ws() -> Router<AppState> {
 pub fn dashboard() -> Router<AppState> {
     Router::new()
         .route(
+            "/dashboard/recent-activities",
+            get(dashboard_handler::get_recent_activities),
+        )
+        .route(
             "/dashboard/overview",
             get(dashboard_handler::get_dashboard_overview),
         )

@@ -148,6 +148,12 @@ export function useOlv() {
     page.value = 1;
   }
 
+  if (route.query.status === 'pending') {
+    filterForm.status = 'pending';
+    setQueryParam('status', 'pending');
+    page.value = 1;
+  }
+
   // 辅助数据（不走 useTableApi，保留原 request.get 写法）
   const customers = ref<Customer[]>([]);
   const products = ref<Product[]>([]);

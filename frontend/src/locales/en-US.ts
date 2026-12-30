@@ -573,6 +573,8 @@ export default {
       endPlaceholder: 'End date',
     },
     stat: {
+      viewPendingOrders: 'View pending orders',
+      viewStockAlerts: 'View stock alerts',
       fabricTotal: 'Fabric Total',
       inventoryTotal: 'Inventory Total',
       inventoryWeightUnit: 'kg',
@@ -597,7 +599,9 @@ export default {
       empty: 'No Data',
     },
     activityTable: {
-      title: 'Recent Activities',
+      scope: 'Latest ten operations by the current account',
+      retry: 'Retry',
+      title: 'My latest activities',
       refresh: 'Refresh',
       ariaLabel: 'Recent Activities Table',
       colTime: 'Time',
@@ -606,6 +610,7 @@ export default {
       colUser: 'Operator',
     },
     message: {
+      loadActivitiesFailed: 'Failed to load recent activities',
       loadChartDataFailed: 'Failed to load chart data',
       loadSalesTrendFailed: 'Failed to load sales trend',
     },

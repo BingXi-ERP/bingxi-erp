@@ -106,6 +106,13 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.pendingOrders') }}</div>
+            <router-link
+              v-permission="PERMISSIONS.SALES_ORDER_READ"
+              :to="{ path: '/sales', query: { status: 'pending' } }"
+              class="stat-link"
+            >
+              {{ t('dashboard.stat.viewPendingOrders') }}
+            </router-link>
             <div class="stat-value">
               <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
               <template v-else>{{ stats.pending_orders }}</template>
@@ -122,6 +129,13 @@
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ t('dashboard.stat.lowStockAlert') }}</div>
+            <router-link
+              v-permission="PERMISSIONS.STOCK_READ"
+              :to="{ path: '/inventory', query: { section: 'alert' } }"
+              class="stat-link"
+            >
+              {{ t('dashboard.stat.viewStockAlerts') }}
+            </router-link>
             <div class="stat-value">
               <el-skeleton-item v-if="props.loading" variant="text" style="width: 60px" />
               <template v-else>{{ stats.low_stock_count }}</template>
@@ -162,6 +176,7 @@ import {
   TrendCharts,
 } from '@element-plus/icons-vue';
 import type { DashboardOverview } from '@/api/dashboard';
+import { PERMISSIONS } from '@/constants/permissions';
 import { formatNumber, formatCurrency } from '../composables/dbFmts';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -172,6 +187,11 @@ const props = withDefaults(defineProps<{ stats: DashboardOverview; loading?: boo
 </script>
 
 <style scoped>
+.stat-link {
+  color: var(--el-color-primary);
+  font-size: 13px;
+}
+
 .stats-row {
   margin-bottom: 20px;
 }

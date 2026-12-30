@@ -6,12 +6,21 @@ import { reactive, ref, watch } from 'vue';
 import { msg } from '@/utils/message';
 import {
   getDashboardOverview,
+  getDashboardActivities,
   getDashboardSalesStats,
   getDashboardInventoryStats,
 } from '@/api/dashboard';
-import type { DashboardOverview, SalesDataPoint, InventoryByCategory } from '@/api/dashboard';
+import type {
+  Activity,
+  DashboardOverview,
+  SalesDataPoint,
+  InventoryByCategory,
+} from '@/api/dashboard';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { i18n } from '@/i18n';
+import { hasRoutePermission } from '@/utils/permissions';
+import { useUserStore } from '@/store/user';
+import { PERMISSIONS } from '@/constants/permissions';
 
 /** Dashboard 主业务 composable（返回 reactive 包装的字段，父组件可直接 .字段 解包） */
 export const useDb = () => {
@@ -28,11 +37,33 @@ export const useDb = () => {
     low_stock_count: 0,
     pending_orders: 0,
     monthly_sales: '0',
-    recent_activities: [],
   });
   const stats = ref<DashboardOverview>(overviewDefaults());
   // 首轮概览加载中：统计卡片据此显示占位而非 0，避免「先 0 后变真实值」的跳变
   const statsLoading = ref(true);
+
+  const userStore = useUserStore();
+  const hasPermission = (code: string) =>
+    hasRoutePermission(code, userStore.userInfo?.permissions ?? []);
+  const activities = ref<Activity[]>([]);
+  const activitiesLoading = ref(false);
+  const activitiesFailed = ref(false);
+  const fetchActivities = async () => {
+    if (!hasPermission(PERMISSIONS.DASHBOARD_READ)) return;
+    activitiesLoading.value = true;
+    activitiesFailed.value = false;
+    try {
+      const res = await getDashboardActivities();
+      if (!Array.isArray(res.data)) throw new Error('Invalid dashboard activity response');
+      activities.value = res.data;
+      logger.info('Dashboard activities loaded', { count: res.data.length });
+    } catch (error: unknown) {
+      activitiesFailed.value = true;
+      logger.error(i18n.global.t('dashboard.message.loadActivitiesFailed'), error);
+    } finally {
+      activitiesLoading.value = false;
+    }
+  };
 
   // 图表数据
   const trendData = ref<SalesDataPoint[]>([]);
@@ -71,10 +102,9 @@ export const useDb = () => {
     }
   };
 
-  // 刷新最新活动（同时刷新概览 + 图表）
   const refreshActivities = async () => {
-    await Promise.all([fetchDashboardData(), fetchChartData()]);
-    msg.success('refreshSuccess');
+    await fetchActivities();
+    if (!activitiesFailed.value) msg.success('refreshSuccess');
   };
 
   // 日期变化 → 重新拉取概览
@@ -103,6 +133,10 @@ export const useDb = () => {
     trendDays,
     stats,
     statsLoading,
+    activities,
+    activitiesLoading,
+    activitiesFailed,
+    fetchActivities,
     trendData,
     categoryDistribution,
     fetchDashboardData,

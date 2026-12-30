@@ -1,4 +1,4 @@
-# layers=8 endpoints=1861
+# layers=8 endpoints=1862
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -465,6 +465,7 @@ GET	/api/v1/erp/dashboard/layout	dashboard_handler::get_dashboard_layout	system
 GET	/api/v1/erp/dashboard/low-stock-alerts	dashboard_handler::get_low_stock_alerts	system
 GET	/api/v1/erp/dashboard/network-metrics	dashboard_handler::get_network_metrics	system
 GET	/api/v1/erp/dashboard/overview	dashboard_handler::get_dashboard_overview	system
+GET	/api/v1/erp/dashboard/recent-activities	dashboard_handler::get_recent_activities	system
 GET	/api/v1/erp/dashboard/sales-stats	dashboard_handler::get_sales_statistics	system
 GET	/api/v1/erp/dashboard/system-resources	dashboard_handler::get_system_resources	system
 GET	/api/v1/erp/data-import/tasks	import_export_handler::list_import_tasks	mod

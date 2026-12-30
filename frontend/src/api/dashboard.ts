@@ -11,7 +11,6 @@ export interface DashboardQuery {
  * `inventory_total` 是库存米数合计（Decimal 以 String 承载精度，同 total_sales/monthly_sales），
  * 故类型为 number | string；`customer_count`/`today_orders` 为计数。
  * `fabric_count` 为面料总数（product_type 属坯布/成品布的产品行计数，排除辅料），供"面料总数"卡片。
- * recent_activities 后端 overview 仍未提供，属活动流数据源缺口，保留可选。
  */
 export interface DashboardOverview {
   total_products: number;
@@ -26,17 +25,21 @@ export interface DashboardOverview {
   customer_count?: number;
   today_orders?: number;
   fabric_count?: number;
-  recent_activities?: Activity[];
 }
 
-/** 最新活动流：DashboardOverview 目前无该数据源，需后端新增聚合端点（保留表格功能） */
+/** 当前用户最近十条真实审计活动，不包含审计快照和请求体。 */
 export interface Activity {
   id: number;
-  type: string;
-  content: string;
-  time: string;
-  user: string;
+  action: string;
+  resource_type: string | null;
+  resource_name: string | null;
+  username: string | null;
+  created_at: string | null;
+  request_path: string | null;
 }
+
+export const getDashboardActivities = () =>
+  request.get<ApiResponse<Activity[]>>('/dashboard/recent-activities');
 
 /** 销售统计出参 = `dashboard_service.rs` 的 `SalesStatistics`（各维度分组序列） */
 export interface SalesStatistics {
