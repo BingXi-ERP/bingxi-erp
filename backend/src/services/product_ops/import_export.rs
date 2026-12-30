@@ -324,7 +324,7 @@ impl ProductService {
     ) -> Result<(Vec<String>, Vec<Vec<String>>), AppError> {
         // 查询产品列表（单页拉取全量用于导出）
         let (products, _total) = self
-            .list_products(1, 10000, category_id, status, search)
+            .list_products(1, 10000, category_id, status, search, None, None)
             .await?;
 
         // 构建表头

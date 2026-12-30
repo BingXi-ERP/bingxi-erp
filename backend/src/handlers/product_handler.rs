@@ -29,6 +29,10 @@ pub struct ProductListQuery {
     pub category_id: Option<i32>,
     pub status: Option<String>,
     pub search: Option<String>,
+    /// 排序列（前端键名：code/name/price/cost_price/status/created_at）
+    pub sort_by: Option<String>,
+    /// 排序方向 asc/desc
+    pub sort_dir: Option<String>,
 }
 
 /// 创建产品请求（面料行业版）
@@ -350,6 +354,8 @@ pub async fn list_products(
             query.category_id,
             query.status,
             query.search,
+            query.sort_by.as_deref(),
+            query.sort_dir.as_deref(),
         )
         .await?;
 
