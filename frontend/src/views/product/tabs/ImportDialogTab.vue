@@ -60,6 +60,7 @@ import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { Download, Upload } from '@element-plus/icons-vue';
 import { getProductImportTemplate, importProducts } from '@/api/product';
+import { assertBinaryBlob, triggerBlobDownload } from '@/utils/export';
 import { logger } from '@/utils/logger';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -90,10 +91,16 @@ const handleFileChange = (file: { raw?: File }) => {
 
 const handleDownloadTemplate = async () => {
   try {
-    await getProductImportTemplate();
+    const blob = await getProductImportTemplate();
+    // 后端 /products/import-template 返回真实 xlsx（Content-Disposition: product_import_template.xlsx）；
+    // 原实现只 await 并弹成功提示、丢弃 Blob，导致「提示成功但无文件落盘」。
+    await assertBinaryBlob(blob);
+    triggerBlobDownload(blob, 'product_import_template.xlsx');
+    logger.info(t('product.importDialogTab.messageTemplateDownloadSuccess'));
     ElMessage.success(t('product.importDialogTab.messageTemplateDownloadSuccess'));
-  } catch (error) {
+  } catch (error: unknown) {
     const err = error as Error;
+    logger.error(t('product.importDialogTab.messageTemplateDownloadFailed'), err);
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(err.message || t('product.importDialogTab.messageTemplateDownloadFailed'));
     }

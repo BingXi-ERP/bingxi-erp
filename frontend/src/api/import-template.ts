@@ -4,6 +4,7 @@
 // 返回的列集合来自后端权威解析表，界面不得另抄一份列名。
 import { request } from './request';
 import type { ApiResponse } from '@/types/api-response';
+import { assertBinaryBlob, triggerBlobDownload } from '@/utils/export';
 
 /// 导入模板单列的元数据，字段与后端 ImportColumnDef 序列化同名。
 export interface ImportTemplateColumn {
@@ -34,15 +35,8 @@ export function getImportTemplateMeta(
   return request.get<ApiResponse<ImportTemplateMeta>>(`/templates/meta/${importType}`);
 }
 
-/** 触发浏览器保存模板文件。入参 blob 与文件名，传给谁 浏览器下载管理器 */
-export function saveTemplateBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  // 延迟撤销：同步 revoke 会让浏览器在消费 blob URL 前失去引用，导致无文件落盘
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+/** 触发浏览器保存模板文件；空体或 JSON 错误信封一律抛错，禁止假报下载成功 */
+export async function saveTemplateBlob(blob: Blob, fileName: string): Promise<void> {
+  await assertBinaryBlob(blob);
+  triggerBlobDownload(blob, fileName);
 }

@@ -3,6 +3,7 @@ import axios from 'axios';
 import type { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
+import { logger } from '@/utils/logger';
 // Wave B-3：移除 access_token / refresh_token 的 localStorage 引用
 // - 凭据由后端写入 httpOnly Cookie，前端 JS 不可读
 // - 401 自动刷新通过 refresh_token Cookie 自动携带，无需前端取 token
@@ -220,6 +221,18 @@ class Request {
       },
       async error => {
         const originalRequest = error.config;
+
+        // responseType=blob 的下载请求失败时，后端 AppError 失败信封
+        // {code,message,trace_id,timestamp} 会被 axios 装成 Blob，导致下方 CSRF 判定
+        // 与 extractBackendMessage 均读不到业务码/文案，表现为「无文件且无明确提示」。
+        // 在错误链开头还原为 JSON 对象；解析失败时保留原 Blob 并回退状态码文案。
+        if (error.response?.data instanceof Blob) {
+          try {
+            error.response.data = JSON.parse(await error.response.data.text()) as unknown;
+          } catch (parseError) {
+            logger.warn('Error response body is not valid JSON', parseError);
+          }
+        }
 
         // 拦截 HTTP 403 + 业务码 CSRF 校验失败：CSRF Token 为一次性消费，
         // 多标签页/并发请求共享同一 csrf_token Cookie 时，后发请求必然携带已消费的旧 token。

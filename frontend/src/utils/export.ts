@@ -77,19 +77,27 @@ export async function exportFromBackend<TParams extends Record<string, unknown>>
       params,
       responseType: 'blob',
     });
-    const blob = response.data;
-    // 空响应或 JSON 错误信封（状态 200 但非二进制）不得假报导出成功
-    const contentType = String(response.headers?.['content-type'] ?? '').toLowerCase();
-    if (blob.size === 0 || contentType.includes('application/json')) {
-      const detail = await extractBlobErrorDetail({ response });
-      throw new Error(detail || msg.translate('exportFailed'));
-    }
-    triggerBlobDownload(blob, resolveDownloadName(response, filename));
+    await assertBinaryBlob(response.data, response.headers?.['content-type']);
+    triggerBlobDownload(response.data, resolveDownloadName(response, filename));
+    logger.info(`[export] ${apiPath} ok`);
     msg.exportOk();
   } catch (err) {
     const errDetail = err instanceof Error ? err.message : msg.translate('exportFailed');
+    logger.error(`[export] ${apiPath} failed`, err);
     msg.error('exportFailedReason', { reason: errDetail });
     throw err;
+  }
+}
+
+/**
+ * 校验下载响应是真二进制文件，拒绝空体与 JSON 错误信封（状态 200 但非二进制不得假报成功）。
+ * 供模板下载与导出下载共用，避免各调用方直接把错误信封存成 .xlsx。
+ */
+export async function assertBinaryBlob(blob: Blob, contentType?: unknown): Promise<void> {
+  const type = String(contentType ?? blob.type ?? '').toLowerCase();
+  if (blob.size === 0 || type.includes('application/json')) {
+    const detail = type.includes('application/json') ? await extractBlobErrorDetail(blob) : null;
+    throw new Error(detail || msg.translate('exportFailed'));
   }
 }
 
@@ -98,8 +106,9 @@ export async function exportFromBackend<TParams extends Record<string, unknown>>
  * 在 responseType=blob 下同样被 axios 装成 Blob）。取不到 message 原文返回 null，
  * 由调用方回退状态码级提示——绝不静默吞掉真实失败原因。
  */
-async function extractBlobErrorDetail(error: unknown): Promise<string | null> {
-  const data = (error as { response?: { data?: unknown } } | undefined)?.response?.data;
+export async function extractBlobErrorDetail(error: unknown): Promise<string | null> {
+  const responseData = (error as { response?: { data?: unknown } } | undefined)?.response?.data;
+  const data = responseData ?? error;
   if (!(data instanceof Blob)) return null;
   try {
     const parsed = JSON.parse(await data.text()) as { message?: unknown };
@@ -133,16 +142,13 @@ export async function downloadExportWithToken(options: {
       params: { ...options.params, download_token: options.token },
       responseType: 'blob',
     });
-    const blob = response.data;
-    const contentType = String(response.headers?.['content-type'] ?? '').toLowerCase();
-    if (blob.size === 0 || contentType.includes('application/json')) {
-      const detail = await extractBlobErrorDetail({ response });
-      throw new Error(detail || msg.translate('exportFailed'));
-    }
-    triggerBlobDownload(blob, resolveDownloadName(response, options.filenamePrefix));
+    await assertBinaryBlob(response.data, response.headers?.['content-type']);
+    triggerBlobDownload(response.data, resolveDownloadName(response, options.filenamePrefix));
+    logger.info(`[export] ${options.apiPath} ok`);
     msg.exportOk();
   } catch (err) {
     const backendMessage = await extractBlobErrorDetail(err);
+    logger.error(`[export] ${options.apiPath} failed`, err);
     if (backendMessage) {
       ElMessage.error(backendMessage);
     } else {
