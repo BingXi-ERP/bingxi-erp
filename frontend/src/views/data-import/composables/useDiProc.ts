@@ -25,7 +25,7 @@ import {
   type UpdateImportTemplateRequest,
 } from '@/api/data-import';
 import { logger } from '@/utils/logger';
-import { triggerBlobDownload } from '@/utils/export';
+import { assertBinaryBlob, triggerBlobDownload } from '@/utils/export';
 
 /**
  * 模板表单字段类型（所有字段可选，兼容 Partial<ImportTemplate>）
@@ -247,12 +247,14 @@ export function useDiProc(cb: DiCallbacks) {
   const handleDownloadTemplate = async (row: ImportTemplate) => {
     try {
       const blob = await downloadImportTemplate(row.id);
+      await assertBinaryBlob(blob);
       triggerBlobDownload(blob, `${row.template_name}_模板.${row.file_format}`);
+      logger.info(`[data-import] template downloaded: id=${row.id}`);
       msg.success('templateDownloaded');
     } catch (error: unknown) {
       const errMsg =
         error instanceof Error ? error.message : t('dataImport.message.downloadFailed');
-      logger.error(errMsg);
+      logger.error(t('dataImport.message.downloadFailed'), error);
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(errMsg);
       }

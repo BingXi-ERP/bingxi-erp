@@ -1440,6 +1440,8 @@ export default {
       location: 'Location: {value}',
     },
     printHeader: 'Stock Ledger',
+    printPreviewTitle: 'Stock Ledger Print Preview',
+    printPreviewConfirm: 'Confirm Print',
   },
   settings: {
     user: {
@@ -4792,11 +4794,8 @@ export default {
       exportTokenConsumed: 'Download token used or expired, submit a new request',
       exportApplyAgainHint: 'This request cannot be downloaded, submit a new request',
       exportRequestsLoadFailed: 'Failed to load product export requests',
-      exportErrorBodyUnparsable: 'Failed to parse the error body of the export response',
       exportRequestCreatedLog: 'Product export approval request created, no. {id}',
       exportRequestFailedLog: 'Failed to submit product export approval request',
-      exportDownloadedLog: 'Product export file downloaded, approval no. {id}',
-      exportDownloadFailedLog: 'Failed to download product export file, approval no. {id}',
     },
     productFormDialogTab: {
       formAriaLabel: 'Product form',

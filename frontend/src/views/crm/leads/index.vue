@@ -695,10 +695,12 @@ const handleImport = () => {
 const handleDownloadTemplate = async () => {
   try {
     const blob = await downloadImportTemplate('crm_leads');
-    saveTemplateBlob(blob, 'crm_leads_template.xlsx');
+    await saveTemplateBlob(blob, 'crm_leads_template.xlsx');
+    logger.info('[crm-leads] import template downloaded');
     ElMessage.success(t('crmLeads.message.templateDownloaded'));
   } catch (e: unknown) {
     const err = e as Error;
+    logger.error(t('crmLeads.message.templateDownloadFailed'), err);
     if (!isGlobalErrorShown(e)) {
       ElMessage.error(err.message || t('crmLeads.message.templateDownloadFailed'));
     }

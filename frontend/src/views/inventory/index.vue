@@ -186,6 +186,39 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 库存打印预览：桌面端先渲染表格让用户确认，再进入浏览器打印流程 -->
+    <el-dialog
+      v-model="printPreviewVisible"
+      :title="t('inventory.printPreviewTitle')"
+      :width="isPhone ? '95%' : '960px'"
+      :close-on-click-modal="false"
+    >
+      <div class="print-preview-scroll">
+        <table class="print-preview-table">
+          <thead>
+            <tr>
+              <th v-for="col in printPreviewColumns" :key="col.field">
+                {{ col.displayName }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, idx) in printPreviewRows" :key="idx">
+              <td v-for="col in printPreviewColumns" :key="col.field">
+                {{ String(row[col.field] ?? '') }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <template #footer>
+        <el-button @click="printPreviewVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="confirmPrint">
+          {{ t('inventory.printPreviewConfirm') }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -204,7 +237,8 @@ import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
-import { exportFromBackend, triggerBlobDownload } from '@/utils/export';
+import { exportFromBackend, assertBinaryBlob, triggerBlobDownload } from '@/utils/export';
+import { msg } from '@/utils/message';
 import type { InventoryStock, StockAlert } from '@/api/inventory';
 import type { Warehouse } from '@/api/warehouse';
 import type { Product } from '@/api/product';
@@ -427,6 +461,10 @@ const goToTransferPage = () => {
 
 // 库存记录新建/编辑对话框（createStock / updateStock）
 const stockDialogVisible = ref(false);
+// 打印预览：桌面端先让用户看到将要打印的表格，确认后才进入打印流程
+const printPreviewVisible = ref(false);
+const printPreviewColumns = ref<Array<{ field: string; displayName: string }>>([]);
+const printPreviewRows = ref<Record<string, unknown>[]>([]);
 const stockEditingId = ref<number | null>(null);
 const stockSubmitLoading = ref(false);
 // 编辑整行引用：version（乐观锁）等只读上下文取自 GET 出参真实列，禁止假值
@@ -544,16 +582,18 @@ const handleDeleteStock = async (row: InventoryStock) => {
   }
 };
 
-// 导出库存 xlsx（exportStock，Blob 下载）
+// 导出库存 xlsx（exportStock，Blob 下载）：成功显式落盘并提示，失败外显后端信封并留痕
 const handleExportStock = async () => {
   try {
     const { exportStock } = await import('@/api/inventory');
     const res = await exportStock(queryParams);
-    triggerBlobDownload(
-      res as unknown as Blob,
-      `inventory-${new Date().toISOString().split('T')[0]}.xlsx`
-    );
+    const blob = res as unknown as Blob;
+    await assertBinaryBlob(blob);
+    triggerBlobDownload(blob, `inventory-${new Date().toISOString().split('T')[0]}.xlsx`);
+    logger.info('[inventory] stock exported');
+    ElMessage.success(t('inventory.message.exportSuccess'));
   } catch (error: unknown) {
+    logger.error('[inventory] stock export failed', error);
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) || t('common.failed')
@@ -602,6 +642,11 @@ const handlePurchase = (row: StockAlert) => {
 };
 
 const handlePrint = async () => {
+  // 与安卓分支同一无数据口径：显式提示而非打印一张空表
+  if (stocks.value.length === 0) {
+    msg.warning('noDataToPrint');
+    return;
+  }
   const rows = stocks.value.map(row => ({
     product_code: row.product_code ?? '-',
     product_name: row.product_name ?? '-',
@@ -639,12 +684,23 @@ const handlePrint = async () => {
     })
   )
     return;
+  // 桌面端先弹出预览（所见即将打印的内容），用户确认后再进入浏览器打印流程
+  printPreviewColumns.value = columns;
+  printPreviewRows.value = rows;
+  printPreviewVisible.value = true;
+  logger.info(`[inventory] print preview opened, rows=${rows.length}`);
+};
+
+// 预览确认后执行真实打印；取消对话框视为放弃打印，不算错误
+const confirmPrint = () => {
   printJS({
-    printable: rows,
-    properties: columns,
+    printable: printPreviewRows.value,
+    properties: printPreviewColumns.value,
     type: 'json',
     header: t('inventory.printHeader'),
   });
+  logger.info(`[inventory] print confirmed, rows=${printPreviewRows.value.length}`);
+  printPreviewVisible.value = false;
 };
 
 const handleExport = async () => {
@@ -658,7 +714,6 @@ const handleExport = async () => {
     stock_status: queryParams.stock_status,
   };
   await exportFromBackend('/inventory/stock/export', params, 'inventory_stock_export');
-  ElMessage.success(t('inventory.message.exportSuccess'));
 };
 
 const initPage = () => {
@@ -696,6 +751,30 @@ onMounted(() => {
 
 .stock-edit-hint {
   margin-bottom: 16px;
+}
+
+.print-preview-scroll {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.print-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.print-preview-table th,
+.print-preview-table td {
+  border: 1px solid var(--bx-border-color);
+  padding: 6px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.print-preview-table th {
+  background-color: var(--bx-bg-subtle);
+  font-weight: 600;
 }
 
 .header-actions {

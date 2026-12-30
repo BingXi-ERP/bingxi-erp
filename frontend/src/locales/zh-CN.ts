@@ -1430,6 +1430,8 @@ export default {
       location: '库位：{value}',
     },
     printHeader: '库存台账',
+    printPreviewTitle: '库存台账打印预览',
+    printPreviewConfirm: '确认打印',
   },
   settings: {
     user: {
@@ -4750,11 +4752,8 @@ export default {
       exportTokenConsumed: '下载令牌已使用或已失效，可重新提交申请',
       exportApplyAgainHint: '该申请不可下载，可重新提交申请',
       exportRequestsLoadFailed: '加载产品导出申请列表失败',
-      exportErrorBodyUnparsable: '导出失败的响应体无法解析',
       exportRequestCreatedLog: '已创建产品导出审批申请，单号 {id}',
       exportRequestFailedLog: '提交产品导出审批申请失败',
-      exportDownloadedLog: '产品导出文件已下载，审批单号 {id}',
-      exportDownloadFailedLog: '产品导出文件下载失败，审批单号 {id}',
     },
     productFormDialogTab: {
       formAriaLabel: '产品表单',
