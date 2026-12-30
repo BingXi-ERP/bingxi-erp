@@ -180,22 +180,30 @@ pub struct EvaluationRecordQuery {
 }
 
 pub async fn list_evaluation_records(
+    Path(supplier_id): Path<i32>,
     Query(params): Query<EvaluationRecordQuery>,
     State(state): State<AppState>,
     auth: AuthContext,
 ) -> Result<Json<ApiResponse<Vec<EvaluationRecordView>>>, AppError> {
-    info!("用户 {} 正在查询评估记录列表", auth.user_id);
+    info!(
+        "用户 {} 正在查询供应商 {} 的评估记录列表",
+        auth.user_id, supplier_id
+    );
 
     let service = SupplierEvaluationService::new(state.db.clone());
     let records = service
         .get_evaluation_records(
-            params.supplier_id,
+            Some(supplier_id),
             params.period,
             params.page.unwrap_or(1).clamp(1, 1000), //  P3-3~8：分页 clamp 防 DoS
             params.page_size.unwrap_or(20).clamp(1, 100),
         )
         .await?;
-    info!("评估记录列表查询成功，共 {} 条记录", records.len());
+    info!(
+        "供应商 {} 评估记录列表查询成功，共 {} 条记录",
+        supplier_id,
+        records.len()
+    );
 
     Ok(Json(ApiResponse::success(records)))
 }
