@@ -1,5 +1,10 @@
 import type { QuotationStatus } from '@/api/quotation';
 
+/** Matches the cancellation lifecycle: converted and cancelled quotations have no action. */
+export function canCancelQuotation(status: QuotationStatus): boolean {
+  return ['draft', 'pending_approval', 'approved', 'rejected', 'expired'].includes(status);
+}
+
 /**
  * 报价单状态的单一映射源。
  *

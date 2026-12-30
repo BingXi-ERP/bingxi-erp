@@ -10,6 +10,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
+import { canCancelQuotation } from '../../src/utils/quotation-status';
+import type { QuotationStatus } from '../../src/api/quotation';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_ROOT = path.resolve(HERE, '../..');
@@ -23,6 +25,35 @@ const phoneBlock = () => {
   expect(s, '缺少手机 section').toBeGreaterThanOrEqual(0);
   return SRC.slice(s, SRC.indexOf('</section>', s));
 };
+
+describe('quotation cancellation availability', () => {
+  it.each<[QuotationStatus, boolean]>([
+    ['draft', true],
+    ['pending_approval', true],
+    ['approved', true],
+    ['rejected', true],
+    ['expired', true],
+    ['converted', false],
+    ['cancelled', false],
+  ])('%s cancellation availability is %s', (status, expected) => {
+    expect(canCancelQuotation(status)).toBe(expected);
+  });
+
+  it('uses the same lifecycle and permission gates on desktop, phone and detail', () => {
+    const detail = readFileSync(
+      path.join(FRONTEND_ROOT, 'src/views/quotations/detail.vue'),
+      'utf8'
+    );
+    expect(SRC.match(/v-if="canCancelQuotation\(row.status\)"/g)).toHaveLength(2);
+    expect(SRC.match(/v-permission="PERMISSIONS.QUOTATION_CANCEL"/g)).toHaveLength(2);
+    expect(detail).toContain('canCancelQuotation(quotation.value.status)');
+    expect(detail).toContain('v-permission="PERMISSIONS.QUOTATION_CANCEL"');
+    expect(SRC).toMatch(/await cancelQuotation\(row.id\);[\s\S]*?await loadData\(\);/);
+    expect(detail).toMatch(
+      /await cancelQuotation\(quotation.value.id\);[\s\S]*?await loadData\(\);/
+    );
+  });
+});
 
 describe('报价单列表手机端适配契约锁', () => {
   it('声明 isPhone 断点为 width < 768', () => {
