@@ -197,7 +197,7 @@ import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import { Edit, RefreshRight, Download, Printer } from '@element-plus/icons-vue';
 import printJS from 'print-js';
 import { printTableOnAndroid } from '@/utils/print';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 
 // 接入 i18n，替换硬编码中文文案
@@ -227,7 +227,8 @@ const hasLoaded = createLazyLoader();
 const router = useRouter();
 
 const loading = ref(false);
-const activeTab = ref('stock');
+const route = useRoute();
+const activeTab = ref(route.query.section === 'alert' ? 'alert' : 'stock');
 const stocks = ref<InventoryStock[]>([]);
 const alerts = ref<StockAlert[]>([]);
 const warehouses = ref<Warehouse[]>([]);
@@ -668,6 +669,7 @@ const initPage = () => {
 
 onMounted(() => {
   initPage();
+  if (activeTab.value === 'alert') handleTabChange('alert');
 });
 </script>
 

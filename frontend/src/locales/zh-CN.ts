@@ -568,6 +568,8 @@ export default {
       endPlaceholder: '结束日期',
     },
     stat: {
+      viewPendingOrders: '查看待处理订单',
+      viewStockAlerts: '查看库存预警',
       fabricTotal: '面料总数',
       inventoryTotal: '库存总量',
       inventoryWeightUnit: '公斤',
@@ -592,7 +594,9 @@ export default {
       empty: '暂无数据',
     },
     activityTable: {
-      title: '最新活动',
+      scope: '最近十条操作，仅展示当前账号的真实记录',
+      retry: '重试',
+      title: '我的最新活动',
       refresh: '刷新',
       ariaLabel: '最新活动表格',
       colTime: '时间',
@@ -601,6 +605,7 @@ export default {
       colUser: '操作人',
     },
     message: {
+      loadActivitiesFailed: '获取最新活动失败',
       loadChartDataFailed: '获取图表数据失败',
       loadSalesTrendFailed: '获取销售趋势失败',
     },

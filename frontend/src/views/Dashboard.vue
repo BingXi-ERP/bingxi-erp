@@ -37,7 +37,10 @@
     <el-row :gutter="20" class="activities-row">
       <el-col :span="24">
         <DashboardActivityTable
-          :data="db.stats.recent_activities || []"
+          v-permission="PERMISSIONS.DASHBOARD_READ"
+          :data="db.activities"
+          :loading="db.activitiesLoading"
+          :failed="db.activitiesFailed"
           @refresh="db.refreshActivities"
         />
       </el-col>
@@ -47,6 +50,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
+import { PERMISSIONS } from '@/constants/permissions';
 import { useI18n } from 'vue-i18n';
 import { useDb } from './dashboard/composables/useDb';
 import DashboardStatistics from './dashboard/components/DashboardStatistics.vue';
@@ -61,7 +65,7 @@ const db = useDb();
 
 onMounted(async () => {
   // 两路数据无依赖，并行发起以省去一个串行 RTT；各自内部已有 catch，失败互不影响
-  await Promise.all([db.fetchDashboardData(), db.fetchChartData()]);
+  await Promise.all([db.fetchDashboardData(), db.fetchChartData(), db.fetchActivities()]);
 });
 </script>
 

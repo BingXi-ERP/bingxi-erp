@@ -20,7 +20,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
     low_stock_count: 0,
     pending_orders: 0,
     monthly_sales: '0',
-    recent_activities: [],
   });
 
   const salesStatistics = ref<SalesStatistics>({

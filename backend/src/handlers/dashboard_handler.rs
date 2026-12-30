@@ -6,7 +6,8 @@ use axum::{
 };
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, Set, Statement,
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, FromQueryResult, QueryFilter, Set,
+    Statement,
 };
 use serde::Deserialize;
 
@@ -19,6 +20,46 @@ use crate::services::dashboard_service::{
 };
 use crate::utils::error::AppError;
 use crate::utils::response::ApiResponse;
+
+/// 当前用户的最近操作；不返回审计快照、请求体或其他用户记录。
+#[derive(Debug, serde::Serialize, FromQueryResult)]
+pub struct RecentActivity {
+    pub id: i32,
+    pub action: String,
+    pub resource_type: Option<String>,
+    pub resource_name: Option<String>,
+    pub username: Option<String>,
+    pub created_at: Option<DateTime<Utc>>,
+    pub request_path: Option<String>,
+}
+
+pub async fn get_recent_activities(
+    State(state): State<AppState>,
+    auth: AuthContext,
+) -> Result<Json<ApiResponse<Vec<RecentActivity>>>, AppError> {
+    let activities = RecentActivity::find_by_statement(Statement::from_sql_and_values(
+        state.db.get_database_backend(),
+        "SELECT a.id, a.action, a.resource_type, a.resource_name, \
+         COALESCE(NULLIF(u.real_name, ''), u.username, a.username) AS username, \
+         a.created_at, a.request_path FROM audit_logs a \
+         LEFT JOIN users u ON u.id = a.user_id \
+         WHERE a.user_id = $1 AND a.action IN ('CREATE', 'UPDATE', 'DELETE', 'EXPORT', 'PRINT', 'DOWNLOAD') \
+         ORDER BY a.created_at DESC NULLS LAST, a.id DESC LIMIT 10",
+        vec![auth.user_id.into()],
+    ))
+    .all(&*state.db)
+    .await
+    .map_err(|error| {
+        tracing::error!(user_id = auth.user_id, %error, "Failed to load dashboard activities");
+        AppError::from(error)
+    })?;
+    tracing::info!(
+        user_id = auth.user_id,
+        count = activities.len(),
+        "Recent dashboard activities loaded"
+    );
+    Ok(Json(ApiResponse::success(activities)))
+}
 
 /// 查询参数 - 仪表板
 #[allow(dead_code, reason = "反序列化输入字段")]
