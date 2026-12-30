@@ -1657,6 +1657,19 @@ export default {
     },
   },
   finance: {
+    overview: {
+      receivable: 'Accounts receivable',
+      payable: 'Accounts payable',
+      cash: 'Cash balance',
+      revenue: 'Total revenue',
+      cost: 'Total cost',
+      scope:
+        'AR/AP show all confirmed outstanding balances; cash shows the closing cash-flow balance; revenue/cost show posted vouchers this month. Period: {start} to {end}.',
+      loadFailed: 'Unable to load statistics. Please retry.',
+      retry: 'Reload',
+      details: 'View details',
+      noPermission: 'No permission to view statistics',
+    },
     statusLabels: {
       active: 'Active',
       inactive: 'Inactive',
@@ -1668,6 +1681,7 @@ export default {
       rejected: 'Rejected',
     },
     index: {
+      tabOverview: 'Overview',
       tabSubject: 'Subjects',
       tabVoucher: 'Vouchers',
       tabAlert: 'Finance Alerts',

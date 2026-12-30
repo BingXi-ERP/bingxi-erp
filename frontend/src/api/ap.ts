@@ -700,3 +700,15 @@ export function getAPMonthlyReport(
 export function getAPAgingReport(): Promise<ApiResponse<APAgingReportData>> {
   return request.get('/ap/reports/aging');
 }
+
+/** Outstanding AP balances; mirrors ap_invoice_ops::types::BalanceSummary. */
+export interface APBalanceSummary {
+  total_invoice_amount: string;
+  total_paid_amount: string;
+  total_unpaid_amount: string;
+  invoice_count: number;
+}
+
+export function getAPBalanceSummary() {
+  return request.get<ApiResponse<APBalanceSummary>>('/ap/invoices/balance');
+}
