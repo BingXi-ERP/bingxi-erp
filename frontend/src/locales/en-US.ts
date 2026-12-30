@@ -2322,7 +2322,8 @@ export default {
   aiExtend: {
     qualityPrediction: {
       loadListFailed: 'Failed to load list',
-      productIdRequired: 'Please enter product ID',
+      productIdRequired: 'Select a material (product ID) before starting the prediction',
+      productSelectPlaceholder: 'Select a material (product ID)',
       confirmDelete: 'Delete quality prediction record of product {name}?',
       global: 'Global',
       listTitle: 'AI Quality Prediction',
@@ -6465,11 +6466,17 @@ export default {
       title: 'AI Intelligent Analysis',
       salesForecast: 'Sales Forecast',
       forecastPeriod: 'Forecast Period',
+      forecastMaterial: 'Forecast Material',
+      forecastMaterialPlaceholder: 'Select a material (product ID)',
+      forecastMaterialRequired: 'Select a material (product ID) before starting the forecast',
+      forecastMaterialGuide:
+        'Select a material first, then click Start Forecast. No request is sent without a material.',
+      forecastMaterialLoadFailed: 'Failed to load material options',
       period3m: '3 Months',
       period6m: '6 Months',
       period12m: '12 Months',
       startForecast: 'Start Forecast',
-      clickToForecast: 'Click to start forecast',
+      clickToForecast: 'Select a material and period, then start forecast',
       forecastResult: 'Forecast Result',
       forecastSales: 'Forecast Sales',
       forecastOrders: 'Forecast Orders',

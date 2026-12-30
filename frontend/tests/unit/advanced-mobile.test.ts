@@ -205,6 +205,8 @@ const reportData = [
 function aiProps(overrides: Record<string, unknown> = {}) {
   return {
     forecastPeriod: '3m',
+    forecastProductId: 1,
+    forecastProducts: [{ id: 1, product_code: 'P1', product_name: 'Fabric' }],
     forecastLoading: false,
     forecastResult: forecast,
     runSalesForecast: vi.fn().mockResolvedValue(undefined),
@@ -415,9 +417,11 @@ describe('Advanced AI panel mobile cards', () => {
     const wrapper = mountPanel(AdvancedAiPanel, aiProps());
     await flushPromises();
     const selects = wrapper.findAllComponents(ElSelect);
-    expect(selects).toHaveLength(2);
-    await selects[0].vm.$emit('update:modelValue', '6m');
-    await selects[1].vm.$emit('update:modelValue', 'inventory');
+    expect(selects).toHaveLength(3);
+    await selects[0].vm.$emit('update:modelValue', 2);
+    await selects[1].vm.$emit('update:modelValue', '6m');
+    await selects[2].vm.$emit('update:modelValue', 'inventory');
+    expect(wrapper.emitted('update:forecastProductId')).toEqual([[2]]);
     expect(wrapper.emitted('update:forecastPeriod')).toEqual([['6m']]);
     expect(wrapper.emitted('update:anomalyType')).toEqual([['inventory']]);
   });

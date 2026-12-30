@@ -5,9 +5,12 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
+import { i18n } from '@/i18n';
 import { msg } from '@/utils/message';
 import { formatDecimalAmount } from '@/utils/money';
+import { logger } from '@/utils/logger';
 import type { ApiResponse } from '@/types/api';
+import { getProductList, type Product } from '@/api/product';
 import {
   forecastSales,
   optimizeInventory,
@@ -54,6 +57,8 @@ export interface RecommendationItem {
 export function useAi() {
   // 销售预测状态
   const forecastPeriod = ref('3m');
+  const forecastProductId = ref<number | undefined>(undefined);
+  const forecastProducts = ref<Product[]>([]);
   const forecastLoading = ref(false);
   //   P2-1 修复：ref<any> 改为具体接口类型
   const forecastResult = ref<ForecastResult | null>(null);
@@ -77,19 +82,43 @@ export function useAi() {
   const formatMoney = (amount: string) => `¥${formatDecimalAmount(amount, 2)}`;
 
   /**
+   * 加载销售预测可选物料列表
+   */
+  const loadForecastProducts = async () => {
+    try {
+      const res = await getProductList({ page: 1, page_size: 100, status: 'active' });
+      forecastProducts.value = res.data.items;
+      logger.info('[useAi] 销售预测物料选项加载成功', { count: res.data.items.length });
+    } catch (e: unknown) {
+      logger.error('[useAi] 销售预测物料选项加载失败', e);
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(i18n.global.t('advancedModule.ai.forecastMaterialLoadFailed'));
+      }
+    }
+  };
+
+  /**
    * 执行销售预测
    */
   const runSalesForecast = async () => {
+    // 前置引导：未选物料不发请求，避免触发后端 400/VALIDATION_ERROR
+    if (forecastProductId.value == null) {
+      ElMessage.warning(i18n.global.t('advancedModule.ai.forecastMaterialRequired'));
+      return;
+    }
     forecastLoading.value = true;
     try {
       //   P2-1 修复：res: any 改为 ApiResponse<ForecastResult>
       const res = (await forecastSales({
         period: forecastPeriod.value,
+        product_id: forecastProductId.value,
       })) as ApiResponse<ForecastResult>;
       forecastResult.value = res.data;
+      logger.info('[useAi] 销售预测成功', { product_id: forecastProductId.value });
       msg.success('predictionComplete');
     } catch (e: unknown) {
       //   P2-1 修复：catch (e: any) 改为 unknown + 类型守卫
+      logger.error('[useAi] 销售预测失败', e);
       if (!isGlobalErrorShown(e)) {
         ElMessage.error(
           (e instanceof Error ? e.message : String(e)) || msg.translate('predictionFailed')
@@ -165,6 +194,9 @@ export function useAi() {
   return {
     // 销售预测
     forecastPeriod,
+    forecastProductId,
+    forecastProducts,
+    loadForecastProducts,
     forecastLoading,
     forecastResult,
     runSalesForecast,
