@@ -293,6 +293,7 @@ impl QuotationConvertService {
                 grade_required: Set(None),
                 quantity_meters: Set(quantity_meters),
                 quantity_kg: Set(quantity_kg),
+                pricing_kg: Set(item.pricing_kg),
                 // 产品换算/计量元数据带入订单行（此前 Set(None) 丢失真实字段）
                 gram_weight: Set(product.gram_weight),
                 width: Set(product.width),

@@ -126,6 +126,9 @@ pub struct SalesOrderItemDetail {
     pub grade_required: Option<String>,
     pub quantity_meters: rust_decimal::Decimal,
     pub quantity_kg: rust_decimal::Decimal,
+    /// 行计价重量快照（kg；实际称重优先，否则 米数×克重×幅宽(m)÷1000；
+    /// 面料行金额 = 计价重量 × 单价，辅料行 NULL 回退数量）；NULL=存量单未重算
+    pub pricing_kg: Option<rust_decimal::Decimal>,
     pub gram_weight: Option<rust_decimal::Decimal>,
     pub width: Option<rust_decimal::Decimal>,
     pub paper_tube_weight: Option<rust_decimal::Decimal>,

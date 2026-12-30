@@ -33,7 +33,8 @@ const OPERATOR_ID: i32 = 9861;
 const PRODUCT_ID: i32 = 986_101;
 const STOCK_ID: i32 = 986_102;
 const CREDIT_LIMIT: Decimal = Decimal::from_parts(1000, 0, 0, false, 0);
-const ORDER_AMOUNT: Decimal = Decimal::from_parts(300, 0, 0, false, 0);
+/// 重量计价口径：30 米 × 180 g/m² × 1.5 m ÷ 1000 = 8.1 kg × 单价 10 = 81.00
+const ORDER_AMOUNT: Decimal = Decimal::from_parts(8100, 0, 0, false, 2);
 
 async fn seed_operator(db: &DatabaseConnection) {
     let now = Utc::now();
@@ -109,8 +110,8 @@ async fn seed_warehouse(db: &DatabaseConnection) -> i32 {
 async fn seed_product_and_stock(db: &DatabaseConnection, warehouse_id: i32) {
     db.execute_raw(Statement::from_sql_and_values(
         DbBackend::Postgres,
-        "INSERT INTO products (id, code, name, unit, status, product_type) \
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO products (id, code, name, unit, status, product_type, gram_weight, width) \
+         VALUES ($1, $2, $3, $4, $5, $6, 180, 150)",
         vec![
             PRODUCT_ID.into(),
             "P-SO-BPM-ROLLBACK".into(),

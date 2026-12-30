@@ -1806,6 +1806,7 @@ mod xlsx_print_tests {
             grade_required: None,
             quantity_meters: quantity,
             quantity_kg: dec(0, 0),
+            pricing_kg: None,
             gram_weight: None,
             width: None,
             batch_requirement: None,

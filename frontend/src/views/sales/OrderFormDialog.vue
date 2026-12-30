@@ -159,6 +159,19 @@
               />
             </template>
           </el-table-column>
+          <el-table-column :label="t('sales.orderForm.quantityKg')" width="140">
+            <template #default="{ row }">
+              <NumericInput
+                v-model="row.quantity_kg"
+                :min="0"
+                :precision="3"
+                optional
+                size="small"
+                :placeholder="t('sales.orderForm.quantityKgPlaceholder')"
+                style="width: 100%"
+              />
+            </template>
+          </el-table-column>
           <el-table-column prop="unit" :label="t('sales.orderForm.unit')" width="80" />
           <el-table-column prop="unit_price" :label="t('sales.orderForm.unitPrice')" width="120">
             <template #default="{ row }">
@@ -270,6 +283,8 @@ interface OrderItemForm {
   /** 色号：空串=白坯布（合法），非空=染色布；下拉选项来自该行产品的色号列表 */
   color_no: string;
   quantity: number;
+  /** 实际称重（kg，可选；留空则后端按 米数×克重×幅宽(m)÷1000 换算计价重量） */
+  quantity_kg?: number;
   unit: string;
   unit_price: number;
   subtotal: number;
@@ -480,6 +495,7 @@ const addItem = () => {
     product_code: '',
     color_no: '',
     quantity: 1,
+    quantity_kg: undefined,
     unit: t('sales.orderForm.defaultUnit'),
     unit_price: 0,
     subtotal: 0,

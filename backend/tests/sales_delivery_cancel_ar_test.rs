@@ -193,6 +193,7 @@ async fn seed_order(
         color_no: Set(String::new()),
         quantity_meters: Set(ORDER_QUANTITY),
         quantity_kg: Set(Decimal::ZERO),
+        pricing_kg: Set(None),
         color_extra_cost: Set(Decimal::ZERO),
         grade_price_diff: Set(Decimal::ZERO),
         shipped_quantity_meters: Set(Decimal::ZERO),

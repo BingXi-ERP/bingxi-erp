@@ -449,11 +449,11 @@ impl SalesService {
         Ok(())
     }
 
-    /// 计算订单总金额（Σ quantity_meters × unit_price_meters）
+    /// 计算订单总金额（重量计价：Σ 计价重量(kg) × 单价）
     fn calculate_fabric_order_totals(items: &[FabricOrderItemRequest]) -> Decimal {
         items
             .iter()
-            .map(|item| item.quantity_meters * item.unit_price_meters)
+            .map(|item| item.quantity_kg * item.unit_price_meters)
             .fold(Decimal::ZERO, |acc, v| acc + v)
     }
 
@@ -524,7 +524,9 @@ impl SalesService {
         let color_extra = item.color_extra_cost.unwrap_or_default();
         let grade_diff = item.grade_price_diff.unwrap_or_default();
         let final_p = item.final_price.unwrap_or(item.unit_price_meters);
-        let subtotal = quantity_meters * final_p;
+        // 重量计价：金额 = 计价重量(kg) × 单价（面料订单为面料路径，quantity_kg 即计价重量）
+        let pricing_kg = Some(quantity_kg);
+        let subtotal = quantity_kg * final_p;
         sales_order_item::ActiveModel {
             // id 交由 SERIAL 序列生成；显式 Set(0) 会写入主键 0 并在第二次插入时主键冲突
             id: NotSet,
@@ -548,6 +550,7 @@ impl SalesService {
             grade_required: Set(item.grade.clone()),
             quantity_meters: Set(quantity_meters),
             quantity_kg: Set(quantity_kg),
+            pricing_kg: Set(pricing_kg),
             gram_weight: Set(item.gram_weight),
             width: Set(item.width),
             batch_requirement: Set(item.batch_requirement.clone()),

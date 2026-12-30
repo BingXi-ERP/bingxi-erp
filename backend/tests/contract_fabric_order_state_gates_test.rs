@@ -282,6 +282,7 @@ async fn seed_fabric_order_item(db: &DatabaseConnection, order_id: i32) -> i32 {
         color_no: Set("FO-TEST-COLOR".to_string()),
         quantity_meters: Set(rust_decimal::Decimal::new(1000, 2)),
         quantity_kg: Set(rust_decimal::Decimal::ZERO),
+        pricing_kg: Set(None),
         color_extra_cost: Set(rust_decimal::Decimal::ZERO),
         grade_price_diff: Set(rust_decimal::Decimal::ZERO),
         shipped_quantity_meters: Set(rust_decimal::Decimal::ZERO),

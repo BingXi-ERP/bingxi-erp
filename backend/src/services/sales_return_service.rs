@@ -1675,6 +1675,7 @@ mod tests {
             grade_required: None,
             quantity_meters: Decimal::ZERO,
             quantity_kg: Decimal::ZERO,
+            pricing_kg: None,
             gram_weight: None,
             width: None,
             batch_requirement: None,

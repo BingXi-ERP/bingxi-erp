@@ -48,6 +48,10 @@ export interface SalesOrderItem {
   /** 后端 SalesOrderItemDetail.dye_lot_requirement（缸号要求） */
   dye_lot_requirement: string | null;
   quantity: number;
+  /** 实际称重（kg）；Rust: Option<Decimal>；NULL=未录入或存量单 */
+  quantity_kg?: number | string | null;
+  /** 行计价重量快照（kg）；Rust: Option<Decimal>；面料行金额=计价重量×单价，NULL=存量单/辅料 */
+  pricing_kg?: number | string | null;
   /** 后端 SalesOrderItemDetail 无 unit 键，需后端补 unit */
   unit: string | null;
   unit_price: number;
@@ -92,6 +96,8 @@ export interface SalesOrderQueryParams {
 export interface SalesOrderItemPayload {
   product_id: number;
   quantity: number;
+  /** 实际称重（kg，可选；留空则后端按 米数×克重×幅宽(m)÷1000 换算计价重量） */
+  quantity_kg?: number;
   unit_price: number;
   color_no?: string;
   /** 后端 Option<Decimal> + [0,100] 自定义校验；未填传 null（=走默认解析：品类>全局） */
