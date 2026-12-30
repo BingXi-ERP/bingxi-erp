@@ -114,6 +114,7 @@ const prdProc = usePrdProc({
   data: prd.data,
   refresh: prd.refresh,
   getQueryParams: () => ({
+    order_no: prd.queryParams.order_no as string | undefined,
     status: prd.queryParams.status as string | undefined,
     product_id: prd.queryParams.product_id as number | undefined,
   }),
