@@ -108,6 +108,26 @@
                 </dd>
               </div>
               <div>
+                <dt>{{ t('inventory.stockTab.colAvailable') }}</dt>
+                <dd>
+                  {{
+                    row.quantity_available != null
+                      ? Number(row.quantity_available).toLocaleString()
+                      : '-'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ t('inventory.stockTab.colShipped') }}</dt>
+                <dd>
+                  {{
+                    row.quantity_shipped != null
+                      ? Number(row.quantity_shipped).toLocaleString()
+                      : '-'
+                  }}
+                </dd>
+              </div>
+              <div>
                 <dt>{{ t('inventory.stockTab.colStatus') }}</dt>
                 <dd>
                   <el-tag :type="statusTagType(row.stock_status)" size="small">

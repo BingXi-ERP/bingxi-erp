@@ -646,7 +646,9 @@ async function handleLogout() {
   padding-right: 12px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  /* 左对齐排布：标志图、品牌字、（移动端）关闭键同行；品牌字用 flex 收缩占满
+     剩余宽度，关闭键 margin-left:auto 推到最右，窄屏下文字不再被关闭键挤出截断 */
+  justify-content: flex-start;
   overflow: visible;
   background-color: var(--layout-aside-logo-bg);
 }
@@ -658,7 +660,11 @@ async function handleLogout() {
   font-size: 16px;
   line-height: 1.25;
   margin: 0;
-  max-width: calc(100% - 42px);
+  /* flex 收缩占满标志图与关闭键之间的剩余宽度，min-width:0 允许在窄屏下被压缩，
+     不再依赖固定 max-width 导致文字被挤出截断 */
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
   white-space: normal;
   word-break: break-word;
   overflow: visible;

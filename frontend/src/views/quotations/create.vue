@@ -131,13 +131,13 @@
           <el-col :span="8">
             <el-form-item :label="t('quotations.create.labelCustomerLevel')">
               <el-select v-model="form.customer_level" clearable style="width: 100%">
-                <el-option label="VIP" value="VIP" />
+                <el-option :label="t('quotations.create.customerLevelVip')" value="VIP" />
                 <el-option :label="t('quotations.create.customerLevelNormal')" value="NORMAL" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="MOQ">
+            <el-form-item :label="t('quotations.create.labelMoq')">
               <NumericInput v-model="form.moq" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
