@@ -322,6 +322,48 @@ impl QualityInspectionService {
         Ok(record)
     }
 
+    /// 删除无业务关联的独立检验记录；已联动的质量事实必须保留以供追溯。
+    /// 检验结论不是生命周期状态，不向中文结论词表追加作废值。
+    pub async fn delete_record(&self, id: i32, user_id: i32) -> Result<(), AppError> {
+        let txn = self.db.begin().await?;
+        let record = quality_inspection_record::Entity::find_by_id(id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("质量检验记录不存在：{id}")))?;
+        if record.related_type.is_some()
+            || record.related_id.is_some()
+            || record.inspection_type
+                == crate::models::status::quality_inspection_type::OUTSOURCING_RECEIPT
+        {
+            return Err(AppError::business_displayable(
+                "关联业务单据或库存匹的检验记录不能删除，请在来源业务中处理",
+            ));
+        }
+        let defects = unqualified_product::Entity::find()
+            .filter(unqualified_product::Column::InspectionId.eq(id))
+            .count(&txn)
+            .await?;
+        let receipts = crate::models::outsourcing_receipt::Entity::find()
+            .filter(crate::models::outsourcing_receipt::Column::InspectionId.eq(id))
+            .count(&txn)
+            .await?;
+        if defects > 0 || receipts > 0 {
+            return Err(AppError::business_displayable(
+                "检验记录已被不合格品处理或委外收回单引用，不能删除",
+            ));
+        }
+        crate::middleware::audit_context::set_audit_doc_no(Some(record.inspection_no));
+        crate::services::audit_log_service::AuditLogService::delete_with_audit::<
+            quality_inspection_record::Entity,
+            _,
+        >(&txn, "quality_inspection_record", id, Some(user_id))
+        .await?;
+        txn.commit().await?;
+        info!(id, user_id, "质量检验记录删除成功，审计已提交");
+        Ok(())
+    }
+
     /// 质检记录详情出参：实体全字段 + `inspector_name`（登录用户姓名由写入方落库，
     /// 读取时一次批量查 users 富化，禁止前端再拉用户主数据逐行映射）。
     pub async fn get_record_detail(&self, id: i32) -> Result<serde_json::Value, AppError> {
@@ -627,7 +669,13 @@ impl QualityInspectionService {
     ) -> Result<unqualified_product::Model, AppError> {
         info!("用户 {} 正在处理不合格品，记录ID：{}", user_id, record_id);
 
-        let record = self.get_record_by_id(record_id).await?;
+        // 与删除入口共用父记录锁，避免删除预检后再创建悬空处置单。
+        let txn = self.db.begin().await?;
+        let record = quality_inspection_record::Entity::find_by_id(record_id)
+            .lock_exclusive()
+            .one(&txn)
+            .await?
+            .ok_or_else(|| AppError::not_found(format!("质量检验记录不存在：{record_id}")))?;
 
         //   T-P1-4：根据质检等级校验处理方式符合面料行业业务规则
         // 依据：.7 - B 级降级销售，C 级返工或报废
@@ -645,7 +693,7 @@ impl QualityInspectionService {
             .filter(unqualified_product::Column::InspectionId.eq(record_id))
             .filter(unqualified_product::Column::HandlingStatus.ne(quality_handling::APPROVED))
             .filter(unqualified_product::Column::HandlingStatus.ne(quality_handling::REJECTED))
-            .count(&*self.db)
+            .count(&txn)
             .await?;
         if outstanding > 0 {
             return Err(AppError::business_displayable(
@@ -688,7 +736,8 @@ impl QualityInspectionService {
             ..Default::default()
         };
 
-        let result = active_model.insert(&*self.db).await?;
+        let result = active_model.insert(&txn).await?;
+        txn.commit().await?;
         info!("不合格品处理记录创建成功：{}", result.unqualified_no);
 
         // P1 batch-18 缺陷 5.1：B 级降级时同步更新 inventory_stocks.grade

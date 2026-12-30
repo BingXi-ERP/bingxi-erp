@@ -4295,6 +4295,11 @@ export default {
       approvalCommentRequired: '请输入审批意见',
     },
     recordTab: {
+      buttonDelete: '删除检验记录',
+      confirmDelete:
+        '确认删除检验记录「{no}」？此操作不可恢复。已关联业务单据、库存匹或不合格品处理的记录不可删除。',
+      logDeleted: '检验记录已删除',
+      logDeleteFailed: '删除检验记录失败',
       pageTitle: '检验记录',
       createButton: '新建检验',
       printButton: '打印',

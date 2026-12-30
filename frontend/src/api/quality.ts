@@ -288,7 +288,10 @@ export function createQualityRecord(
   return request.post('/production/quality-inspection/records', data);
 }
 
-//  P2-12 修复：补全质检记录更新接口（原先前端 API 模块缺失，导致 index.vue 更新占位）
+export function deleteQualityRecord(id: number): Promise<ApiResponse<null>> {
+  return request.delete(`/production/quality-inspection/records/${id}`);
+}
+
 export function updateQualityRecord(
   id: number,
   data: UpdateQualityRecordPayload
