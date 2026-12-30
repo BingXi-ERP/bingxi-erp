@@ -45,7 +45,7 @@
             </el-table-column>
             <el-table-column prop="method_standard" label="方法标准" width="140" />
             <el-table-column prop="unit" label="单位" width="80" />
-            <el-table-column label="操作" width="140" fixed="right">
+            <el-table-column label="操作" width="140" :fixed="isPhone ? false : 'right'">
               <template #default="{ row }">
                 <el-button
                   v-permission="'textile-test-items:update'"
@@ -116,7 +116,7 @@
             <el-table-column prop="limit_high" label="上限" width="80" />
             <el-table-column prop="clause_ref" label="条款" width="140" />
             <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip />
-            <el-table-column label="操作" width="140" fixed="right">
+            <el-table-column label="操作" width="140" :fixed="isPhone ? false : 'right'">
               <template #default="{ row }">
                 <el-button
                   v-permission="'textile-limit-rules:update'"
@@ -187,7 +187,7 @@
             <el-table-column label="强制" width="70">
               <template #default="{ row }">{{ row.mandatory ? '强制' : '自愿' }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="140" fixed="right">
+            <el-table-column label="操作" width="140" :fixed="isPhone ? false : 'right'">
               <template #default="{ row }">
                 <el-button
                   v-permission="'textile-export-requirements:update'"

@@ -18,7 +18,11 @@
             min-width="150"
             show-overflow-tooltip
           />
-          <el-table-column :label="t('common.operation')" width="180" fixed="right">
+          <el-table-column
+            :label="t('common.operation')"
+            width="180"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button size="small" type="primary" plain @click="onVerify(row)">{{
                 t('customerCollab.buttons.verify')
@@ -60,7 +64,11 @@
             min-width="150"
             show-overflow-tooltip
           />
-          <el-table-column :label="t('common.operation')" width="120" fixed="right">
+          <el-table-column
+            :label="t('common.operation')"
+            width="120"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button size="small" type="danger" plain @click="onRevokeShare(row)">{{
                 t('customerCollab.buttons.revoke')
@@ -111,7 +119,11 @@
           <template v-for="[key, label] in TEAM_COLUMNS" :key="key">
             <el-table-column :prop="key" :label="label" min-width="150" show-overflow-tooltip />
           </template>
-          <el-table-column :label="t('common.operation')" width="120" fixed="right">
+          <el-table-column
+            :label="t('common.operation')"
+            width="120"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button size="small" type="danger" plain @click="onRemoveMember(row)">{{
                 t('customerCollab.buttons.remove')

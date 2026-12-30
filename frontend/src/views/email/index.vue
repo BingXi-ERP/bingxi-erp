@@ -61,7 +61,11 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column :label="t('email.index.colOperation')" width="260" fixed="right">
+          <el-table-column
+            :label="t('email.index.colOperation')"
+            width="260"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button
                 v-permission="PERMISSIONS.EMAIL_TEMPLATE_READ"

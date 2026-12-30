@@ -131,7 +131,7 @@
         <el-table-column
           :label="t('cost.collectionList.table.operation')"
           width="180"
-          fixed="right"
+          :fixed="isPhone ? false : 'right'"
         >
           <template #default="{ row }">
             <el-button

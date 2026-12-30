@@ -107,7 +107,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column :label="t('common.action')" width="160" fixed="right">
+      <el-table-column :label="t('common.action')" width="160" :fixed="isPhone ? false : 'right'">
         <template #default="{ row }">
           <el-button size="small" link @click="showDetail(row)">
             {{ t('common.detail') }}

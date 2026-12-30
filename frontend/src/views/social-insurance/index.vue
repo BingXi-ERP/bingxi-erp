@@ -45,7 +45,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="payment_date" label="缴费日期" width="120" />
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="170" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'pending'"

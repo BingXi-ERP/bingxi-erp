@@ -172,7 +172,11 @@
         </template>
       </el-table-column>
       <el-table-column prop="creator_name" :label="t('purchase.table.colCreator')" width="100" />
-      <el-table-column :label="t('purchase.table.colOperation')" width="320" fixed="right">
+      <el-table-column
+        :label="t('purchase.table.colOperation')"
+        width="320"
+        :fixed="isPhone ? false : 'right'"
+      >
         <template #default="{ row }">
           <el-button
             v-permission-detail="{ resource: 'purchase-orders', action: 'read' }"

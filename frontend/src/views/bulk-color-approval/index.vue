@@ -54,7 +54,11 @@
         >
           <template #default="{ row }">{{ row.approver_name || '-' }}</template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="360" fixed="right">
+        <el-table-column
+          :label="t('common.operation')"
+          width="360"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button size="small" link type="primary" @click="openDetail(row)">
               {{ t('common.detail') }}

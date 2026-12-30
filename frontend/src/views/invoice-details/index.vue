@@ -32,7 +32,7 @@
         <el-table-column prop="invoice_date" label="开票日期" min-width="160">
           <template #default="{ row }">{{ formatDate(row.invoice_date) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="220" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button size="small" link type="primary" @click="handleDetail(row)">详情</el-button>
             <el-button

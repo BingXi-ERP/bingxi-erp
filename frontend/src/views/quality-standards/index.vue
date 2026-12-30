@@ -116,7 +116,11 @@
           :label="$t('qualityStandards.table.createdAt')"
           width="160"
         />
-        <el-table-column :label="$t('qualityStandards.table.operation')" width="280" fixed="right">
+        <el-table-column
+          :label="$t('qualityStandards.table.operation')"
+          width="280"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="openDialog(row)">{{
               $t('qualityStandards.table.edit')

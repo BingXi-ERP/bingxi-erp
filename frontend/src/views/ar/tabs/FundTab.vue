@@ -167,7 +167,11 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('common.operation')" width="200" fixed="right">
+        <el-table-column
+          :label="$t('common.operation')"
+          width="200"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="depositFund(row)">{{
               $t('arModule.fund.deposit')

@@ -127,7 +127,7 @@
         <el-table-column
           :label="t('financialAnalysis.analysisListTab.columnActions')"
           width="240"
-          fixed="right"
+          :fixed="isPhone ? false : 'right'"
         >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="executeReport(row)">{{

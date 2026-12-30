@@ -48,7 +48,11 @@
             <el-tag :type="statusTag(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('productionRecipes.columns.action')" width="280" fixed="right">
+        <el-table-column
+          :label="t('productionRecipes.columns.action')"
+          width="280"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button size="small" link type="primary" @click="openDetail(row)">{{
               t('productionRecipes.buttons.detail')
@@ -176,7 +180,11 @@
         <el-table-column prop="status" :label="t('productionRecipes.columns.status')" width="100">
           <template #default="{ row }">{{ row.status || '-' }}</template>
         </el-table-column>
-        <el-table-column :label="t('productionRecipes.columns.action')" width="150" fixed="right">
+        <el-table-column
+          :label="t('productionRecipes.columns.action')"
+          width="150"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'pending'"

@@ -63,7 +63,11 @@
         <el-table-column prop="dye_lot_no" :label="t('flowCards.index.colDyeLotNo')" width="130">
           <template #default="{ row }">{{ row.dye_lot_no || '-' }}</template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="330" fixed="right">
+        <el-table-column
+          :label="t('common.operation')"
+          width="330"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button size="small" link type="primary" @click="handleDetail(row)">
               {{ t('common.detail') }}
@@ -309,7 +313,11 @@
         >
           <template #default="{ row }">{{ row.remark || '-' }}</template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="150" fixed="right">
+        <el-table-column
+          :label="t('common.operation')"
+          width="150"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-permission="PERMISSIONS.FLOW_CARD_UPDATE"

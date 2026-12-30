@@ -166,7 +166,11 @@
           width="120"
           :formatter="formatDateOnlyCell"
         />
-        <el-table-column :label="$t('common.operation')" width="180" fixed="right">
+        <el-table-column
+          :label="$t('common.operation')"
+          width="180"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="viewInvoice(row as APInvoice)">{{
               $t('common.detail')

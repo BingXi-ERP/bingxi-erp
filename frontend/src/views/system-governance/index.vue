@@ -37,7 +37,11 @@
           >
             <template #default="{ row }">{{ renderCell(col, row) }}</template>
           </el-table-column>
-          <el-table-column :label="t('systemGovernance.column.action')" width="180" fixed="right">
+          <el-table-column
+            :label="t('systemGovernance.column.action')"
+            width="180"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button size="small" @click="onDelegationDetail(row)">{{
                 t('systemGovernance.button.detail')
@@ -69,7 +73,11 @@
           >
             <template #default="{ row }">{{ renderCell(col, row) }}</template>
           </el-table-column>
-          <el-table-column :label="t('systemGovernance.column.action')" width="120" fixed="right">
+          <el-table-column
+            :label="t('systemGovernance.column.action')"
+            width="120"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button size="small" type="danger" plain @click="onDeleteRelation(row)">{{
                 t('systemGovernance.button.delete')
@@ -110,7 +118,11 @@
           >
             <template #default="{ row }">{{ renderCell(col, row) }}</template>
           </el-table-column>
-          <el-table-column :label="t('systemGovernance.column.action')" width="340" fixed="right">
+          <el-table-column
+            :label="t('systemGovernance.column.action')"
+            width="340"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button size="small" type="success" @click="onApprove(row)">{{
                 t('systemGovernance.button.approve')
@@ -155,7 +167,11 @@
           >
             <template #default="{ row }">{{ renderCell(col, row) }}</template>
           </el-table-column>
-          <el-table-column :label="t('systemGovernance.column.action')" width="360" fixed="right">
+          <el-table-column
+            :label="t('systemGovernance.column.action')"
+            width="360"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button size="small" @click="onRoleChangeDetail(row)">{{
                 t('systemGovernance.button.detail')
@@ -212,7 +228,11 @@
           >
             <template #default="{ row }">{{ renderCell(col, row) }}</template>
           </el-table-column>
-          <el-table-column :label="t('systemGovernance.column.action')" width="220" fixed="right">
+          <el-table-column
+            :label="t('systemGovernance.column.action')"
+            width="220"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button size="small" @click="onDeviceDetail(row)">{{
                 t('systemGovernance.button.detail')

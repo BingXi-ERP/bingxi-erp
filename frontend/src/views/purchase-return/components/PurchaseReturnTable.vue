@@ -144,7 +144,11 @@
         min-width="150"
         show-overflow-tooltip
       />
-      <el-table-column :label="t('purchaseReturn.table.column.action')" width="250" fixed="right">
+      <el-table-column
+        :label="t('purchaseReturn.table.column.action')"
+        width="250"
+        :fixed="isPhone ? false : 'right'"
+      >
         <template #default="{ row }">
           <el-button size="small" @click="emit('view', row as PurchaseReturn)">{{
             t('purchaseReturn.table.button.view')

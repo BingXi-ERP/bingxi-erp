@@ -25,7 +25,7 @@
             show-overflow-tooltip
           />
         </template>
-        <el-table-column label="操作" width="360" fixed="right">
+        <el-table-column label="操作" width="360" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button size="small" @click="openDetail(row)">详情</el-button>
             <el-button
@@ -199,7 +199,7 @@
         <el-table-column prop="description" label="描述" min-width="130" show-overflow-tooltip>
           <template #default="{ row }">{{ row.description || '-' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="130" fixed="right">
+        <el-table-column label="操作" width="130" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button link size="small" @click="viewDefect(row)">查看</el-button>
             <el-button
@@ -302,7 +302,11 @@
         <el-table-column :label="t('fabricInspections.label.warehouseInAt')" min-width="170">
           <template #default="{ row }">{{ row.warehouse_in_at || '-' }}</template>
         </el-table-column>
-        <el-table-column :label="t('fabricInspections.label.action')" width="110" fixed="right">
+        <el-table-column
+          :label="t('fabricInspections.label.action')"
+          width="110"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               size="small"

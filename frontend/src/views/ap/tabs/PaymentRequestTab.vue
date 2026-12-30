@@ -148,7 +148,7 @@
           }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :label="t('common.action')" width="280" fixed="right">
+      <el-table-column :label="t('common.action')" width="280" :fixed="isPhone ? false : 'right'">
         <template #default="{ row }">
           <el-button
             v-if="row.approval_status === 'DRAFT' || row.approval_status === 'REJECTED'"

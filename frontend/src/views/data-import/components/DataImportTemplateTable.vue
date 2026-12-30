@@ -147,7 +147,11 @@
         :label="t('dataImport.templateTable.createdAt')"
         width="160"
       />
-      <el-table-column :label="t('dataImport.templateTable.operation')" width="250" fixed="right">
+      <el-table-column
+        :label="t('dataImport.templateTable.operation')"
+        width="250"
+        :fixed="isPhone ? false : 'right'"
+      >
         <template #default="{ row }">
           <el-button type="primary" link size="small" @click="emit('download', row)">{{
             t('dataImport.templateTable.download')

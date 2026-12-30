@@ -406,7 +406,11 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column :label="$t('bpm.monitorTable.operation')" width="240" fixed="right">
+            <el-table-column
+              :label="$t('bpm.monitorTable.operation')"
+              width="240"
+              :fixed="isPhone ? false : 'right'"
+            >
               <template #default="{ row }">
                 <el-button
                   type="primary"

@@ -128,7 +128,11 @@
           >
             <template #default="{ row }">{{ row.last_run_at || '-' }}</template>
           </el-table-column>
-          <el-table-column :label="t('common.action')" width="250" fixed="right">
+          <el-table-column
+            :label="t('common.action')"
+            width="250"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="openEdit(row)">{{
                 t('common.edit')

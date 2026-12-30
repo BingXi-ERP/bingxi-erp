@@ -159,7 +159,7 @@
       <el-table-column
         :label="t('apiGateway.endpointTab.columnOperation')"
         width="180"
-        fixed="right"
+        :fixed="isPhone ? false : 'right'"
       >
         <template #default="{ row }">
           <el-button

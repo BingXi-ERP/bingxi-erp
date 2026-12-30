@@ -24,7 +24,7 @@
         <el-table-column prop="start_date" label="起" width="110" />
         <el-table-column prop="end_date" label="止" width="110" />
         <el-table-column prop="regular_salary" label="转正薪资" width="110" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="200" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button size="small" @click="onEdit(row)">编辑/续签</el-button>
             <el-button

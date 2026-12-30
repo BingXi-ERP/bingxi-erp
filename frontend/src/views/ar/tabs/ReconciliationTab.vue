@@ -148,7 +148,11 @@
           width="160"
           :formatter="formatDateTimeCell"
         />
-        <el-table-column :label="$t('common.operation')" width="120" fixed="right">
+        <el-table-column
+          :label="$t('common.operation')"
+          width="120"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-if="row.reconciliation_status === 'draft'"

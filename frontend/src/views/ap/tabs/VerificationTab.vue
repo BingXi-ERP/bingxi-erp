@@ -120,7 +120,11 @@
           width="160"
           :formatter="formatDateTimeCell"
         />
-        <el-table-column :label="$t('common.action')" width="100" fixed="right">
+        <el-table-column
+          :label="$t('common.action')"
+          width="100"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button size="small" link @click="showVerificationDetail(row as APVerification)">
               {{ $t('common.detail') }}
