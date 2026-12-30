@@ -34,6 +34,8 @@ import { logger } from '@/utils/logger';
 interface RefreshCallbacks {
   fetchPendingTasks: () => Promise<void>;
   fetchCompletedTasks: () => Promise<void>;
+  /** 转交/审批后刷新通知未读角标（原处理人待办数同步） */
+  refreshUnread?: () => Promise<void>;
 }
 
 /**
