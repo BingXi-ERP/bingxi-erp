@@ -801,6 +801,32 @@ const router = createRouter({
   routes,
 });
 
+/**
+ * 动态导入 chunk 失败恢复：新版本发布后旧 index.html 引用的旧 chunk 已被删除，
+ * 导航到懒加载页面会报「Failed to fetch dynamically imported module」。
+ * 刷新页面会拉到新 index.html 与新 chunk 清单，故自动刷新一次；
+ * sessionStorage 标记防止「后端/网络真不可用」时刷新死循环。
+ */
+const CHUNK_RECOVERY_FLAG = 'bx-erp-chunk-recovery';
+router.onError?.((error, to) => {
+  const message = error instanceof Error ? error.message : String(error);
+  const isChunkLoadError =
+    /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk/i.test(
+      message
+    );
+  if (!isChunkLoadError) {
+    logger.error('路由导航错误:', error);
+    return;
+  }
+  if (sessionStorage.getItem(CHUNK_RECOVERY_FLAG) === to.fullPath) {
+    logger.error('动态导入失败且已尝试刷新恢复，停止重试:', error);
+    return;
+  }
+  sessionStorage.setItem(CHUNK_RECOVERY_FLAG, to.fullPath);
+  logger.warn('动态导入 chunk 失败，刷新页面加载最新版本:', error);
+  window.location.assign(to.fullPath);
+});
+
 let initStatus: boolean | null = null;
 
 /**
@@ -967,7 +993,11 @@ router.beforeEach(async (to, _from, next) => {
 });
 
 // V15 P2 20.2-C：路由切换后将焦点移到主内容区，确保键盘/屏幕阅读器用户不被留在已离开的区域
-router.afterEach(() => {
+router.afterEach(to => {
+  // 导航成功说明新 chunk 已加载，清除恢复标记，允许下次再失败时恢复
+  if (sessionStorage.getItem(CHUNK_RECOVERY_FLAG) === to.fullPath) {
+    sessionStorage.removeItem(CHUNK_RECOVERY_FLAG);
+  }
   const main = document.querySelector('main, [role="main"], .main-content, #app');
   if (main instanceof HTMLElement) {
     main.setAttribute('tabindex', '-1');
