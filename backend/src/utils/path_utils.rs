@@ -158,6 +158,9 @@ const RESOURCE_NAME_MAP: &[(&str, &str, &str)] = &[
     // 全局搜索的销售单号查询面（/search/sales-orders）：URL 段 sales-orders 不在注册表，
     // 消歧为订单域权威资源 orders，否则运行期派生 sales-orders:read 死键，非超管恒 403。
     ("search", "sales-orders", "orders"),
+    // 全局搜索的运单查询面（/search/waybills）：URL 段 waybills 不在注册表，
+    // 消歧为物流域已登记资源 logistics（权限矩阵已授 logistics:read），否则派生 waybills:read 死键。
+    ("search", "waybills", "logistics"),
     ("sales", "returns", "sales-returns"),
     ("sales", "contracts", "sales-contracts"),
     ("sales", "prices", "sales-prices"),
