@@ -33,7 +33,7 @@ impl QuotationService {
             )));
         }
         // 金额聚合按 round_dp(2) 精度归一化，与行腿落库口径一致；
-        // 重量计价口径（#1777 G2）：金额 = 计价基数 × 单价
+        // 重量计价口径：金额 = 计价基数 × 单价
         // （面料行=计价重量 kg；辅料行 pricing_kg=None 回退数量，与行腿同源）
         let subtotal: Decimal = dto
             .items

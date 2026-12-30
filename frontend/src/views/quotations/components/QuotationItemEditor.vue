@@ -119,7 +119,7 @@
         </template>
       </el-table-column>
 
-      <!-- 重量计价（#1777 G2）：每一批可录实际称重（kg），留空则后端按 米数×克重×幅宽(m)÷1000 换算 -->
+      <!-- 重量计价：每一批可录实际称重（kg），留空则后端按 米数×克重×幅宽(m)÷1000 换算 -->
       <el-table-column :label="t('quotations.itemEditor.colQuantityKg')" min-width="140">
         <template #default="{ row }">
           <NumericInput
@@ -501,7 +501,7 @@ function recalcNet(row: QuotationItemRow, priceWithTax: number | undefined) {
 
 /**
  * 数量/单价/称重变化时同步金额字段（金额仅用于显示）。
- * 重量计价（#1777 G2）：有实际称重时金额 = 称重(kg) × 单价；
+ * 重量计价：有实际称重时金额 = 称重(kg) × 单价；
  * 未填称重时此处沿用 数量 × 单价 预览（换算口径的权威值由后端 pricing_kg 落库后回显）。
  */
 watch(

@@ -288,7 +288,7 @@ test.describe('21 销售到收款全流程契约链', () => {
     expect(lines0.length, '转单应带出 1 行明细').toBe(1);
     expectDecimal(lines0[0], 'quantity', 40, '订单行数量翻译自报价行 40');
     expectDecimal(lines0[0], 'unit_price', 12.5, '订单行单价翻译自报价行');
-    // 重量计价（#1777 G2）：计价重量 = 40 米 × 180 g/m² × 1.5 m ÷ 1000 = 10.8 kg
+    // 重量计价：计价重量 = 40 米 × 180 g/m² × 1.5 m ÷ 1000 = 10.8 kg
     // 订单行小计 = 10.8 × 12.5 = 135（金额继承报价行按重量算好的 amount，税 0 时总额=小计）
     expectDecimal(lines0[0], 'subtotal', 135, '订单行小计=10.8kg×12.5=135');
     expectDecimal(lines0[0], 'total_amount', 135, '税 0 时总额=小计');

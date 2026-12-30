@@ -49,7 +49,7 @@ impl QuotationService {
         // 不静默覆盖，杜绝「报价/订单/库存单位各写一套」的自由文本漂移
         let product_map = Self::load_products_for_items(&txn, &dto.items).await?;
         Self::validate_item_units_against_products(&product_map, &dto.items)?;
-        // 重量计价口径（#1777 G2）：计价重量 = 实际称重优先，否则 米数×克重×幅宽(m)÷1000
+        // 重量计价口径：计价重量 = 实际称重优先，否则 米数×克重×幅宽(m)÷1000
         let pricing_kgs = Self::resolve_pricing_kgs(&dto.items, &product_map)?;
         let (subtotal, tax_amount, total_amount) = self.calculate_totals(&dto, &pricing_kgs)?;
         let now = Utc::now();
@@ -127,6 +127,7 @@ impl QuotationService {
     /// - 不一致：返回 `AppError::validation` 明确拒绝，**绝不静默覆盖**前端传入值；
     /// - 产品不存在：同样拒绝，报价行不允许悬挂引用；
     /// - 不引入第二套单位字典/枚举，沿用产品既有中文单位 token 比对，避免词表分叉。
+    ///
     /// 单次批量查询取回全部涉及产品，杜绝逐行查询（N+1）。
     /// 查报价明细涉及的产品行（一次查询）：单位校验与重量计价换算共用同一份快照，
     /// 避免同一事务内对 products 表做两次等价 SELECT。
@@ -241,7 +242,7 @@ impl QuotationService {
                         pricing_kg: Set(pricing_kg),
                         unit_price: Set(item_dto.unit_price),
                         unit_price_with_tax: Set(item_dto.unit_price_with_tax),
-                        // 重量计价（#1777 G2）：金额 = 计价基数 × 单价（面料=kg，辅料=数量）；round_dp(2)
+                        // 重量计价：金额 = 计价基数 × 单价（面料=kg，辅料=数量）；round_dp(2)
                         amount: Set((pricing_basis * item_dto.unit_price).round_dp(2)),
                         amount_with_tax: Set(
                             (pricing_basis * item_dto.unit_price_with_tax).round_dp(2)
