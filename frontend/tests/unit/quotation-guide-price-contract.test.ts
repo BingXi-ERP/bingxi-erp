@@ -59,7 +59,8 @@ describe('quotation guide price preview contract', () => {
     expect(API_TS).toMatch(
       /export function getQuotationGuidePrice\([\s\S]*?\/quotations\/guide-price/
     );
-    expect(API_TS).toMatch(/product_id: number;[\s\S]*?color_id: number;[\s\S]*?currency: string/);
+    // 色号可选（产品默认指导价口径）：参数声明允许 color_id?: number
+    expect(API_TS).toMatch(/product_id: number;[\s\S]*?color_id\?: number;[\s\S]*?currency: string/);
   });
 
   it('item editor refreshes guide_price on product and color change, not persisted to payload', () => {
