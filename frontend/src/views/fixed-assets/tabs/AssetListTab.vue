@@ -64,9 +64,12 @@
             :placeholder="$t('fixedAssets.filter.statusPlaceholder')"
             clearable
           >
-            <el-option :label="$t('fixedAssets.status.inUse')" value="in_use" />
-            <el-option :label="$t('fixedAssets.status.idle')" value="idle" />
-            <el-option :label="$t('fixedAssets.status.disposed')" value="disposed" />
+            <el-option
+              v-for="status in FIXED_ASSET_STATUSES"
+              :key="status"
+              :label="t(fixedAssetStatusLabelKey(status))"
+              :value="status"
+            />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -123,7 +126,9 @@
         </el-table-column>
         <el-table-column prop="status" :label="$t('fixedAssets.table.status')" width="100">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)">{{ getStatusLabel(row.status) }}</el-tag>
+            <el-tag :type="fixedAssetStatusTagType(row.status)">{{
+              t(fixedAssetStatusLabelKey(row.status))
+            }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column
@@ -143,7 +148,7 @@
             }}</el-button>
             <!-- v3 复审 P1-2：在用资产可处置，处置后状态置为 disposed -->
             <el-button
-              v-if="row.status === 'active'"
+              v-if="row.status === FIXED_ASSET_ACTIVE_STATUS"
               type="warning"
               link
               size="small"
@@ -350,8 +355,8 @@
           detailAsset.asset_category || '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="状态">
-          <el-tag :type="getStatusType(detailAsset.status)">{{
-            getStatusLabel(detailAsset.status)
+          <el-tag :type="fixedAssetStatusTagType(detailAsset.status)">{{
+            t(fixedAssetStatusLabelKey(detailAsset.status))
           }}</el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="购置日期">{{
@@ -410,6 +415,12 @@ import {
 } from '@/api/asset';
 import { logger } from '@/utils/logger';
 import { exportFromBackend } from '@/utils/export';
+import {
+  FIXED_ASSET_ACTIVE_STATUS,
+  FIXED_ASSET_STATUSES,
+  fixedAssetStatusLabelKey,
+  fixedAssetStatusTagType,
+} from '@/utils/fixed-asset-status';
 
 // 金额单元格统一转数字格式化（后端 Decimal 序列化为字符串，直接 toFixed 会崩溃）
 const fmtNum = (v: unknown): string => Number(v ?? 0).toFixed(2);
@@ -607,24 +618,6 @@ const getCategoryLabel = (category: string | null | undefined) => {
   return category ? map[category] || category : '-';
 };
 
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    in_use: t('fixedAssets.status.inUse'),
-    idle: t('fixedAssets.status.idle'),
-    disposed: t('fixedAssets.status.disposed'),
-  };
-  return map[status] || status;
-};
-
-const getStatusType = (status: string) => {
-  const map: Record<string, string> = {
-    in_use: 'success',
-    idle: 'warning',
-    disposed: 'info',
-  };
-  return map[status] || 'info';
-};
-
 const handleSearch = () => {
   // ：同步筛选条件并重置到第一页
   syncQueryParams();
@@ -725,6 +718,7 @@ const handleSubmit = async () => {
       }
       dialogVisible.value = false;
       fetchAssets();
+      fetchSummary();
     } catch (e) {
       const err = e as Error;
       if (!isGlobalErrorShown(e)) {
@@ -750,6 +744,7 @@ const handleDelete = async (row: FixedAsset) => {
     await deleteAssetApi(row.id);
     ElMessage.success(t('fixedAssets.message.deleteSuccess'));
     fetchAssets();
+    fetchSummary();
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
@@ -776,6 +771,7 @@ const handleDepreciate = async (row: FixedAsset) => {
     await depreciateAsset(row.id, currentPeriod);
     ElMessage.success(t('fixedAssets.message.depreciateSuccess'));
     fetchAssets();
+    fetchSummary();
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
@@ -816,6 +812,7 @@ const submitDisposal = async () => {
       ElMessage.success(t('fixedAssets.message.disposeSuccess'));
       disposalDialogVisible.value = false;
       fetchAssets();
+      fetchSummary();
     } catch (e) {
       const err = e as Error;
       if (!isGlobalErrorShown(e)) {
@@ -847,7 +844,7 @@ const handleDepreciateAll = async () => {
       }
     );
     const assetIds = assetList.value
-      .filter(a => a.status === 'in_use' || a.status === 'active')
+      .filter(a => a.status === FIXED_ASSET_ACTIVE_STATUS)
       .map(a => a.id);
     if (assetIds.length === 0) {
       ElMessage.warning(t('fixedAssets.message.noInUseAsset'));
@@ -871,6 +868,7 @@ const handleDepreciateAll = async () => {
     });
     ElMessage.success(t('fixedAssets.message.batchDepreciateSuccess', { count: assetIds.length }));
     fetchAssets();
+    fetchSummary();
   } catch (e) {
     if (!isDialogDismissal(e)) {
       const err = e as Error;
