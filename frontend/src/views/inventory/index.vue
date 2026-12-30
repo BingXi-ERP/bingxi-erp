@@ -204,7 +204,7 @@ import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
-import { exportFromBackend, triggerBlobDownload } from '@/utils/export';
+import { exportFromBackend, assertBinaryBlob, triggerBlobDownload } from '@/utils/export';
 import type { InventoryStock, StockAlert } from '@/api/inventory';
 import type { Warehouse } from '@/api/warehouse';
 import type { Product } from '@/api/product';
@@ -543,16 +543,18 @@ const handleDeleteStock = async (row: InventoryStock) => {
   }
 };
 
-// 导出库存 xlsx（exportStock，Blob 下载）
+// 导出库存 xlsx（exportStock，Blob 下载）：成功显式落盘并提示，失败外显后端信封并留痕
 const handleExportStock = async () => {
   try {
     const { exportStock } = await import('@/api/inventory');
     const res = await exportStock(queryParams);
-    triggerBlobDownload(
-      res as unknown as Blob,
-      `inventory-${new Date().toISOString().split('T')[0]}.xlsx`
-    );
+    const blob = res as unknown as Blob;
+    await assertBinaryBlob(blob);
+    triggerBlobDownload(blob, `inventory-${new Date().toISOString().split('T')[0]}.xlsx`);
+    logger.info('[inventory] stock exported');
+    ElMessage.success(t('inventory.message.exportSuccess'));
   } catch (error: unknown) {
+    logger.error('[inventory] stock export failed', error);
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) || t('common.failed')
@@ -657,7 +659,6 @@ const handleExport = async () => {
     stock_status: queryParams.stock_status,
   };
   await exportFromBackend('/inventory/stock/export', params, 'inventory_stock_export');
-  ElMessage.success(t('inventory.message.exportSuccess'));
 };
 
 const initPage = () => {
