@@ -11772,6 +11772,8 @@ export default {
       headerUpdateStatus: '更新状态',
       labelReleaseDate: '发布日期',
       valueReleaseDateUnknown: '未提供',
+      statusUnknown: '未知（请检查更新）',
+      invalidVersionResult: '更新检查未返回有效的当前版本、最新版本或比较结果',
       statusHasUpdate: '有可用更新',
       statusUpToDate: '已是最新版本',
       statusUpdating: '正在更新…',

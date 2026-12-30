@@ -39,6 +39,16 @@ fn test_compare_versions_newer() {
     assert!(svc.compare_versions("2026.7.1", "2026.7.2"));
 }
 
+#[test]
+fn test_compare_versions_numeric_segments() {
+    let svc = SystemUpdateService::new();
+    assert!(svc.compare_versions("1.9.0", "1.10.0"));
+    assert!(!svc.compare_versions("1.10.0", "1.9.0"));
+    assert!(!svc.compare_versions("1.2", "1.2.0"));
+    assert!(svc.compare_versions("1.2", "1.2.1"));
+    assert!(svc.compare_versions("2026.12.9.0900", "2026.12.10.0800"));
+}
+
 /// M8 测试：compare_versions 旧版本大于等于新版本返回 false
 #[test]
 fn test_compare_versions_older_or_equal() {

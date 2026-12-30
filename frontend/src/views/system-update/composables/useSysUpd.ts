@@ -41,8 +41,8 @@ export function useSysUpd() {
   } | null>(null);
   // 最新检查结果：直接承载后端 check 响应（含两份 release_notes 供卡片渲染）
   const latestVersion = ref<CheckUpdateResult | null>(null);
-  // 是否有更新以后端权威 has_update 为准；未检查时保持 false（诚实显示"无更新"，不自算）
-  const hasUpdate = ref(false);
+  // null 表示尚未取得有效检查结果；布尔值仅来自后端逐段数值比较。
+  const hasUpdate = ref<boolean | null>(null);
   // 更新是否在途（不确定态）：仅由 triggerUpdate/轮询驱动，不驱动任何百分比
   const isUpdating = ref(false);
   // 检查更新是否在途：驱动头部按钮的 loading（Element Plus 在 loading 时即禁用，防重复提交）
@@ -117,8 +117,20 @@ export function useSysUpd() {
   /** 检查更新 */
   const handleCheckUpdate = async () => {
     isChecking.value = true;
+    latestVersion.value = null;
+    hasUpdate.value = null;
     try {
       const res = await checkForUpdates();
+      const validVersion = (value: unknown): value is string =>
+        typeof value === 'string' && /^v?\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?$/.test(value);
+      if (
+        !res.data ||
+        !validVersion(res.data.current_version) ||
+        !validVersion(res.data.latest_version) ||
+        typeof res.data.has_update !== 'boolean'
+      ) {
+        throw new Error(i18n.global.t('systemUpdate.infoCards.invalidVersionResult'));
+      }
       latestVersion.value = res.data;
       hasUpdate.value = res.data.has_update;
       if (res.data.has_update) {
@@ -127,6 +139,7 @@ export function useSysUpd() {
         msg.info('alreadyLatestVersion');
       }
     } catch (error: unknown) {
+      logger.error(msg.translate('checkUpdateFailed'), error);
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(
           (error instanceof Error ? error.message : String(error)) ||

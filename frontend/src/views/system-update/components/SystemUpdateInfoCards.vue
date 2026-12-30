@@ -31,7 +31,13 @@
           <span>{{ t('systemUpdate.infoCards.headerLatestVersion') }}</span>
         </template>
         <div class="info-content">
-          <div class="version">{{ latestVersion?.latest_version || '-' }}</div>
+          <div class="version">
+            {{
+              latestVersion === null
+                ? t('systemUpdate.infoCards.statusUnknown')
+                : latestVersion.latest_version
+            }}
+          </div>
           <div class="date">
             {{ t('systemUpdate.infoCards.labelReleaseDate') }}:
             {{ latestVersion?.published_at || '-' }}
@@ -55,6 +61,11 @@
               striped-flow
             />
             <div class="updating-label">{{ t('systemUpdate.infoCards.statusUpdating') }}</div>
+          </template>
+          <template v-else-if="hasUpdate === null">
+            <el-tag type="info" size="large">
+              {{ t('systemUpdate.infoCards.statusUnknown') }}
+            </el-tag>
           </template>
           <template v-else>
             <el-tag :type="hasUpdate ? 'warning' : 'success'" size="large">
@@ -184,8 +195,8 @@ const props = defineProps<{
   } | null;
   // 最新检查结果（GET /system-update/check，含两份 release_notes）
   latestVersion: CheckUpdateResult | null;
-  // 是否有可用更新（后端权威 has_update）
-  hasUpdate: boolean;
+  // 是否有可用更新（后端权威 has_update）；null 表示未知。
+  hasUpdate: boolean | null;
   // 是否正在应用更新（不确定态，来自 useSysUpd.isUpdating）
   isUpdating: boolean;
   // 后端应用更新权威重启结论原文（未触发时为空串，结果区不渲染）
