@@ -2,11 +2,11 @@
   <div class="budgets-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>预算审批</h2>
+        <h2>{{ t('budgets.page.title') }}</h2>
         <div class="header-actions">
           <el-select
             v-model="queryStatus"
-            placeholder="全部状态"
+            :placeholder="t('budgets.page.filterStatusPlaceholder')"
             clearable
             style="width: 140px"
             @change="handleFilter"
@@ -20,13 +20,13 @@
           </el-select>
           <el-input
             v-model="queryItemType"
-            placeholder="预算类型"
+            :placeholder="t('budgets.page.filterTypePlaceholder')"
             clearable
             style="width: 140px"
             @keyup.enter="handleFilter"
             @clear="handleFilter"
           />
-          <el-button type="primary" @click="handleCreate">新建预算</el-button>
+          <el-button type="primary" @click="handleCreate">{{ t('budgets.page.create') }}</el-button>
         </div>
       </div>
 
@@ -35,9 +35,9 @@
           <template #default="{ row }">
             <div class="approval-records">
               <div class="approval-records-header">
-                <span>审批记录（版本历史）</span>
+                <span>{{ t('budgets.page.approvalRecords') }}</span>
                 <el-button size="small" link type="primary" @click="loadVersions(row)">
-                  刷新
+                  {{ t('budgets.page.refresh') }}
                 </el-button>
               </div>
               <el-table
@@ -46,19 +46,37 @@
                 size="small"
                 border
               >
-                <el-table-column prop="version_no" label="版本号" min-width="120" />
-                <el-table-column prop="version_name" label="版本名称" min-width="140" />
-                <el-table-column prop="total_amount" label="总金额" width="130" align="right" />
-                <el-table-column prop="status" label="状态" width="100" align="center">
+                <el-table-column
+                  prop="version_no"
+                  :label="t('budgets.page.colVersionNo')"
+                  min-width="120"
+                />
+                <el-table-column
+                  prop="version_name"
+                  :label="t('budgets.page.colVersionName')"
+                  min-width="140"
+                />
+                <el-table-column
+                  prop="total_amount"
+                  :label="t('budgets.page.colTotalAmount')"
+                  width="130"
+                  align="right"
+                />
+                <el-table-column
+                  prop="status"
+                  :label="t('budgets.page.colStatus')"
+                  width="100"
+                  align="center"
+                >
                   <template #default="{ row: version }">
                     <el-tag :type="versionStatusTagMap[version.status] ?? 'info'">
-                      {{ versionStatusTextMap[version.status] ?? '未知状态' }}
+                      {{ versionStatusTextMap[version.status] ?? t('budgets.page.unknownStatus') }}
                     </el-tag>
                   </template>
                 </el-table-column>
                 <el-table-column
                   prop="change_reason"
-                  label="变更原因"
+                  :label="t('budgets.page.colChangeReason')"
                   min-width="140"
                   show-overflow-tooltip
                 >
@@ -66,40 +84,83 @@
                     version.change_reason || '-'
                   }}</template>
                 </el-table-column>
-                <el-table-column prop="approved_by" label="审批人" width="90" align="center">
+                <el-table-column
+                  prop="approved_by"
+                  :label="t('budgets.page.colApprovedBy')"
+                  width="90"
+                  align="center"
+                >
                   <template #default="{ row: version }">{{ version.approved_by ?? '-' }}</template>
                 </el-table-column>
-                <el-table-column prop="approved_at" label="审批时间" min-width="160">
+                <el-table-column
+                  prop="approved_at"
+                  :label="t('budgets.page.colApprovedAt')"
+                  min-width="160"
+                >
                   <template #default="{ row: version }">{{ version.approved_at || '-' }}</template>
                 </el-table-column>
               </el-table>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="item_code" label="预算编码" min-width="140">
+        <el-table-column prop="item_code" :label="t('budgets.page.colItemCode')" min-width="140">
           <template #default="{ row }">{{ row.item_code || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="item_name" label="预算名称" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="item_type" label="类型" width="110" align="center">
+        <el-table-column
+          prop="item_name"
+          :label="t('budgets.page.colItemName')"
+          min-width="150"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="item_type"
+          :label="t('budgets.page.colItemType')"
+          width="110"
+          align="center"
+        >
           <template #default="{ row }">{{ row.item_type || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="budget_year" label="年度" width="90" align="center">
+        <el-table-column
+          prop="budget_year"
+          :label="t('budgets.page.colBudgetYear')"
+          width="90"
+          align="center"
+        >
           <template #default="{ row }">{{ row.budget_year ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="planned_amount" label="计划金额" width="130" align="right">
+        <el-table-column
+          prop="planned_amount"
+          :label="t('budgets.page.colPlannedAmount')"
+          width="130"
+          align="right"
+        >
           <template #default="{ row }">{{ row.planned_amount ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column
+          prop="status"
+          :label="t('budgets.page.colStatus')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status as BudgetItemStatus] ?? 'info'">
-              {{ statusTextMap[row.status as BudgetItemStatus] ?? '未知状态' }}
+              {{ statusTextMap[row.status as BudgetItemStatus] ?? t('budgets.page.unknownStatus') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="remark" label="备注" min-width="130" show-overflow-tooltip>
+        <el-table-column
+          prop="remark"
+          :label="t('budgets.page.colRemark')"
+          min-width="130"
+          show-overflow-tooltip
+        >
           <template #default="{ row }">{{ row.remark || '-' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="240" :fixed="isPhone ? false : 'right'">
+        <el-table-column
+          :label="t('budgets.page.operation')"
+          width="240"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
             <el-button
               v-for="action in getNextActions(row)"
@@ -118,7 +179,7 @@
               type="danger"
               @click="handleDelete(row)"
             >
-              删除
+              {{ t('budgets.page.delete') }}
             </el-button>
           </template>
         </el-table-column>
@@ -139,7 +200,7 @@
 
     <el-dialog
       v-model="createVisible"
-      title="新建预算"
+      :title="t('budgets.page.createDialogTitle')"
       :width="isPhone ? '95%' : '560px'"
       @close="resetForm"
     >
@@ -165,64 +226,93 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="预算名称" prop="item_name">
-          <el-input v-model="formData.item_name" placeholder="必填" />
+        <el-form-item :label="t('budgets.page.colItemName')" prop="item_name">
+          <el-input
+            v-model="formData.item_name"
+            :placeholder="t('budgets.page.requiredPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="预算编码" prop="item_code">
-          <el-input v-model="formData.item_code" placeholder="选填，留空自动生成" />
+        <el-form-item :label="t('budgets.page.colItemCode')" prop="item_code">
+          <el-input
+            v-model="formData.item_code"
+            :placeholder="t('budgets.page.formItemCodePlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="预算类型" prop="item_type">
-          <el-input v-model="formData.item_type" placeholder="选填" />
+        <el-form-item :label="t('budgets.page.formItemType')" prop="item_type">
+          <el-input
+            v-model="formData.item_type"
+            :placeholder="t('budgets.page.formItemTypePlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="预算年度" prop="budget_year">
+        <el-form-item :label="t('budgets.page.formBudgetYear')" prop="budget_year">
           <el-input v-model="formData.budget_year" inputmode="numeric" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="计划金额" prop="planned_amount">
+        <el-form-item :label="t('budgets.page.colPlannedAmount')" prop="planned_amount">
           <el-input
             v-model="formData.planned_amount"
             inputmode="decimal"
             style="width: 100%"
-            placeholder="必填"
+            :placeholder="t('budgets.page.requiredPlaceholder')"
             :min="0"
             :precision="2"
           />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item :label="t('budgets.page.colRemark')" prop="remark">
           <el-input v-model="formData.remark" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="submitCreate">确定</el-button>
+        <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="submitCreate">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="预算详情" :width="isPhone ? '95%' : '640px'">
+    <el-dialog
+      v-model="detailVisible"
+      :title="t('budgets.page.detailTitle')"
+      :width="isPhone ? '95%' : '640px'"
+    >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
-        <el-descriptions-item label="预算编码">{{
+        <el-descriptions-item :label="t('budgets.page.colItemCode')">{{
           detailRow.item_code || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="预算名称">{{ detailRow.item_name }}</el-descriptions-item>
-        <el-descriptions-item label="类型">{{ detailRow.item_type || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="年度">{{ detailRow.budget_year ?? '-' }}</el-descriptions-item>
-        <el-descriptions-item label="计划金额">{{ detailRow.planned_amount }}</el-descriptions-item>
-        <el-descriptions-item label="状态">
+        <el-descriptions-item :label="t('budgets.page.colItemName')">{{
+          detailRow.item_name
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('budgets.page.colItemType')">{{
+          detailRow.item_type || '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('budgets.page.colBudgetYear')">{{
+          detailRow.budget_year ?? '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('budgets.page.colPlannedAmount')">{{
+          detailRow.planned_amount
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('budgets.page.colStatus')">
           <el-tag :type="statusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? '未知状态' }}
+            {{ statusTextMap[detailRow.status] ?? t('budgets.page.unknownStatus') }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="层级">{{ detailRow.level }}</el-descriptions-item>
-        <el-descriptions-item label="关联会计科目 ID">
+        <el-descriptions-item :label="t('budgets.page.colLevel')">{{
+          detailRow.level
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('budgets.page.colAccountSubjectId')">
           {{ detailRow.account_subject_id ?? '-' }}
         </el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ detailRow.created_at }}</el-descriptions-item>
-        <el-descriptions-item label="更新时间">{{ detailRow.updated_at }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{
+        <el-descriptions-item :label="t('budgets.page.colCreatedAt')">{{
+          detailRow.created_at
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('budgets.page.colUpdatedAt')">{{
+          detailRow.updated_at
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('budgets.page.colRemark')" :span="2">{{
           detailRow.remark || '-'
         }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
-        <el-button @click="detailVisible = false">关闭</el-button>
+        <el-button @click="detailVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
