@@ -578,10 +578,15 @@ impl InventoryStockService {
         batch_no: &str,
         color_no: &str,
         warehouse_id: Option<i32>,
+        product_id: Option<i32>,
+        grade: Option<&str>,
     ) -> Result<Vec<inventory_stock::Model>, AppError> {
         // 空串筛选不参与下推（前端面料库存列表无筛选时传空串）：
         // 原实现 eq("") 使带批次/色号的真实库存行恒被排除，列表假空而台账与发货可选匹有数据。
-        let mut query = inventory_stock::Entity::find();
+        // 与库存台账同源：排除软删除行（stock_status='已删除'），否则删除后台账 0 条而面料库存
+        // 仍回显旧行，两页口径不一致
+        let mut query = inventory_stock::Entity::find()
+            .filter(inventory_stock::Column::StockStatus.ne(inventory_stock_status::DELETED));
         if !batch_no.is_empty() {
             query = query.filter(inventory_stock::Column::BatchNo.eq(batch_no));
         }
@@ -590,6 +595,14 @@ impl InventoryStockService {
         }
         if let Some(wid) = warehouse_id {
             query = query.filter(inventory_stock::Column::WarehouseId.eq(wid));
+        }
+        // 产品/等级筛选：入参早已声明在 ListStockFabricParams，此前被忽略（假筛选），
+        // 下推后与库存台账同源口径
+        if let Some(pid) = product_id {
+            query = query.filter(inventory_stock::Column::ProductId.eq(pid));
+        }
+        if let Some(g) = grade.filter(|s| !s.is_empty()) {
+            query = query.filter(inventory_stock::Column::Grade.eq(g));
         }
 
         query.all(&*self.db).await.map_err(AppError::from)
