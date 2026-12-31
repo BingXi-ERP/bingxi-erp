@@ -296,10 +296,10 @@
         <el-form-item :label="$t('outsourcing.columns.unit')">
           <el-select v-model="form.issue_unit" class="w-full">
             <el-option
-              v-for="u in MATERIAL_UNIT_VALUES"
-              :key="u"
-              :label="t(MATERIAL_UNIT_LABEL_KEY[u])"
-              :value="u"
+              v-for="u in unitOptions"
+              :key="u.unit_code"
+              :label="u.unit_name"
+              :value="u.unit_code"
             />
           </el-select>
         </el-form-item>
@@ -374,7 +374,7 @@
           detailOrder.issue_quantity
         }}</el-descriptions-item>
         <el-descriptions-item :label="$t('outsourcing.columns.unit')">{{
-          detailOrder.issue_unit || '-'
+          unitName(detailOrder.issue_unit) || '-'
         }}</el-descriptions-item>
         <el-descriptions-item :label="$t('outsourcing.form.materialCost')">{{
           detailOrder.material_cost
@@ -492,10 +492,10 @@
         <el-form-item :label="$t('outsourcing.columns.unit')">
           <el-select v-model="itemForm.unit" class="w-full">
             <el-option
-              v-for="u in MATERIAL_UNIT_VALUES"
-              :key="u"
-              :label="t(MATERIAL_UNIT_LABEL_KEY[u])"
-              :value="u"
+              v-for="u in unitOptions"
+              :key="u.unit_code"
+              :label="u.unit_name"
+              :value="u.unit_code"
             />
           </el-select>
         </el-form-item>
@@ -757,13 +757,8 @@ import {
   type InventoryPieceRow,
 } from '@/api/inventory-transfer';
 import { getSupplierList, type Supplier } from '@/api/supplier';
-import {
-  MATERIAL_UNIT,
-  MATERIAL_UNIT_VALUES,
-  MATERIAL_UNIT_LABEL_KEY,
-  MATERIAL_UNIT_DISPLAY_ALIAS,
-  isMaterialUnit,
-} from '@/constants/yarn-input-unit';
+import { MATERIAL_UNIT } from '@/constants/yarn-input-unit';
+import { getUnitOptions, type Unit } from '@/api/unit';
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -793,11 +788,24 @@ function qualityTagType(value: string | null | undefined): OutsourcingQualityTag
   return OUTSOURCING_QUALITY_STATUS_TAG_TYPE[raw] ?? 'info';
 }
 
-/** 存量单位别名归一为受控 token；词表外原值原样回显，不猜测含义 */
-function normalizeUnit(value: string | null | undefined): string {
-  const raw = value ?? '';
-  const normalized = MATERIAL_UNIT_DISPLAY_ALIAS[raw] ?? raw;
-  return isMaterialUnit(normalized) ? normalized : raw;
+// 计量单位全局字典选项（启用项）：新增单位后下拉自动跟随；停用单位不出现在选项
+// （新单不可选），历史单据保留原码原值展示。
+const unitOptions = ref<Unit[]>([]);
+const loadUnitOptions = async () => {
+  try {
+    const res = await getUnitOptions();
+    unitOptions.value = res.data;
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('outsourcing.message.unitsLoadFailed'), e);
+    unitOptions.value = [];
+  }
+};
+
+/** 单位码→字典名（公斤/米等）；字典未命中（停用/删除/历史别名）原样显示原码 */
+function unitName(code: string | null | undefined): string {
+  if (!code) return '';
+  const hit = unitOptions.value.find(u => u.unit_code === code);
+  return hit ? hit.unit_name : code;
 }
 
 const activeTab = ref('orders');
@@ -998,7 +1006,7 @@ const openEdit = (row: OutsourcingOrder) => {
     // 回显：后端 Decimal 列出参为字符串（如 "100.0000"），经 Number() 归一后按
     // 两位小数格式化灌入手写录入框（NOT NULL 列键恒在，无需 ?? 兜底缺键）
     issue_quantity: numericView(Number(row.issue_quantity), 2),
-    issue_unit: normalizeUnit(row.issue_unit),
+    issue_unit: row.issue_unit || '',
     material_cost: numericView(Number(row.material_cost), 2),
     processing_fee: numericView(Number(row.processing_fee), 2),
     freight_fee: numericView(Number(row.freight_fee), 2),
@@ -1675,6 +1683,7 @@ onMounted(() => {
   load();
   loadReceipts();
   loadSupplierOptions();
+  void loadUnitOptions();
 });
 </script>
 
