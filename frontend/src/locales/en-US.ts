@@ -7175,6 +7175,7 @@ export default {
       invoiceDate: 'Invoice Date',
       invoiceAmount: 'Invoice Amount',
       taxAmount: 'Tax Amount',
+      taxRate: 'Tax Rate (%)',
 
       dueDate: 'Due Date',
       approve: 'Approve',

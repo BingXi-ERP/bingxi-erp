@@ -52,6 +52,10 @@ pub struct CreateArInvoiceRequestDto {
     pub source_bill_id: Option<i64>,
     pub source_bill_no: Option<String>,
     pub invoice_amount: Option<Decimal>,
+    /// 手工新建应收时的税额（含税总额 invoice_amount 中税额部分）；有源单时由源单承接
+    pub tax_amount: Option<Decimal>,
+    /// 手工新建应收时的税率（%），与 tax_amount 联动校验；有源单时不采用
+    pub tax_rate: Option<Decimal>,
     pub batch_no: Option<String>,
     pub color_no: Option<String>,
     pub sales_order_no: Option<String>,
@@ -156,6 +160,8 @@ pub async fn create_ar_invoice(
         source_bill_id: req.source_bill_id,
         source_bill_no: req.source_bill_no,
         invoice_amount: req.invoice_amount,
+        tax_amount: req.tax_amount,
+        tax_rate: req.tax_rate,
         batch_no: req.batch_no,
         color_no: req.color_no,
         sales_order_no: req.sales_order_no,

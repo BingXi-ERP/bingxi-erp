@@ -181,6 +181,10 @@ export interface CreateARInvoiceRequest {
   source_bill_id?: number;
   source_bill_no?: string;
   invoice_amount?: number;
+  /** 手工新建应收时的税额（含税总额中税额部分） */
+  tax_amount?: number;
+  /** 手工新建应收时的税率（%），与 tax_amount 联动校验 */
+  tax_rate?: number;
   batch_no?: string;
   color_no?: string;
   sales_order_no?: string;
