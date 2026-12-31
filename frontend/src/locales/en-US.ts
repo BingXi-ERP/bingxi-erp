@@ -1148,6 +1148,7 @@ export default {
       reserve: 'Reserve Stock',
       bulkColor: 'Initiate Color',
       convertContract: 'Convert to Contract',
+      viewContract: 'View Contract',
       orderNo: 'Order No.',
       submitConfirm: 'Submit order {orderNo} to the approval flow?',
       cancelConfirm: 'Cancel this order?',

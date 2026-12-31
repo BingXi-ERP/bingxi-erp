@@ -63,11 +63,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useI18n } from 'vue-i18n';
 import { Plus, Printer, Download } from '@element-plus/icons-vue';
-import type { SalesContract } from '@/api/sales-contract';
+import { getSalesContract, type SalesContract } from '@/api/sales-contract';
 import { useSc } from './composables/useSc';
 import { useScProc } from './composables/useScProc';
 import SalesContractFilter from './components/SalesContractFilter.vue';
@@ -116,6 +117,26 @@ const onDateChange = (v: [Date, Date] | null) => {
 };
 
 // 列表由 useTableApi setup 自动加载，onMounted 仅加载辅助数据
+const route = useRoute();
+const router = useRouter();
+
+/** 从订单「查看合同」跳转过来时按 contract_id 打开该合同全文，并清掉 query 防重复弹窗 */
+const openFromQuery = async (rawId: unknown) => {
+  const id = Number(rawId);
+  if (!Number.isInteger(id) || id <= 0) return;
+  await router.replace({ path: route.path, query: { ...route.query, contract_id: undefined } });
+  const { data } = await getSalesContract(id);
+  await scProc.handleView(data);
+};
+
+watch(
+  () => route.query.contract_id,
+  raw => {
+    if (raw != null) void openFromQuery(raw);
+  },
+  { immediate: true }
+);
+
 onMounted(() => {
   sc.getCustomers();
 });

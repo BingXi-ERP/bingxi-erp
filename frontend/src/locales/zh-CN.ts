@@ -1138,6 +1138,7 @@ export default {
       reserve: '预留库存',
       bulkColor: '发起批色',
       convertContract: '转合同',
+      viewContract: '查看合同',
       orderNo: '订单号',
       submitConfirm: '确定提交订单 {orderNo} 进入审批流程吗？',
       cancelConfirm: '确定取消此订单吗？',
