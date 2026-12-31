@@ -535,8 +535,12 @@ async function onSubmit() {
 
 function goExisting(contractId: number) {
   emit('update:visible', false);
-  router.push('/sales?workspace_tab=contracts');
-  void contractId;
+  // 与销售合同页 contract_id query 定位链路同口径（views/sales-contract/index.vue openFromQuery），
+  // 命中既有合同后直接打开通文弹窗，不再只跳 tab 让用户自行查找
+  void router.push({
+    path: '/sales',
+    query: { workspace_tab: 'contracts', contract_id: String(contractId) },
+  });
 }
 </script>
 
