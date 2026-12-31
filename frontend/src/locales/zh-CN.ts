@@ -15450,6 +15450,8 @@ export default {
     },
     receipt: {
       statusLabels: { confirmed: '已确认' },
+      quickSelect: '从发料明细快速带入',
+      quickSelectPlaceholder: '选择发料明细，带入产品/色号/缸号/数量',
       measuredTitle: '打卷实测值（成品布入库标签数据源）',
       measured: {
         weight: '重量(kg)',
@@ -15540,6 +15542,7 @@ export default {
       unknownQualityStatus: '[委外] 未知收回质检结论「{raw}」，不在取值域 {allowed} 内',
       supplierOptionsLoadFailed: '委外供应商候选加载失败',
       ordersLoadFailed: '委外订单列表加载失败',
+      itemsLoadFailed: '委外发料明细加载失败',
       deleteConfirmDialogError: '[委外] 删除确认对话框异常',
       piecesLoadFailed: '[委外] 加载可用生产匹失败',
       receiptsLoadFailed: '委外收货列表加载失败',
