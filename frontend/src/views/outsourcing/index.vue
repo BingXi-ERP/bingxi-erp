@@ -533,12 +533,41 @@
         <el-form-item :label="$t('outsourcing.columns.receiptNo')" required>
           <el-input v-model="receiptForm.receipt_no" readonly />
         </el-form-item>
+        <!-- 收回单快速选择：按发料明细一键带入产品/色号/缸号/收回数量，避免手填 ID -->
+        <el-form-item :label="$t('outsourcing.receipt.quickSelect')">
+          <el-select
+            v-model="receiptQuickItemKey"
+            :placeholder="$t('outsourcing.receipt.quickSelectPlaceholder')"
+            clearable
+            class="w-full"
+            @change="onReceiptQuickChange"
+          >
+            <el-option
+              v-for="item in orderItems"
+              :key="`${item.id}`"
+              :label="`#${item.product_id} · ${item.piece_no || '-'} · ${item.quantity}${item.unit}`"
+              :value="`${item.id}`"
+            />
+          </el-select>
+        </el-form-item>
         <el-form-item
           :label="$t('outsourcing.columns.outsourcingOrderId')"
           prop="outsourcing_order_id"
           required
         >
-          <el-input v-model="receiptForm.outsourcing_order_id" inputmode="numeric" class="w-full" />
+          <el-select
+            v-model="receiptForm.outsourcing_order_id"
+            filterable
+            class="w-full"
+            @change="onReceiptOrderChange"
+          >
+            <el-option
+              v-for="order in orders"
+              :key="`${order.id}`"
+              :label="`${order.order_no} · ${supplierName(order.supplier_id)}`"
+              :value="`${order.id}`"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item :label="$t('outsourcing.columns.receiptDate')" required>
           <el-date-picker
@@ -1218,6 +1247,43 @@ const receiptForm = reactive({
   gram_weight: '',
 });
 
+/** 收回单快速选择：选中的发料明细主键（非落库字段） */
+const receiptQuickItemKey = ref('');
+
+/** 加工商（supplier_id）展示名：选项未加载完成时回退 ID，不伪造名称 */
+function supplierName(supplierId: number | undefined): string {
+  if (supplierId == null) return '-';
+  const hit = supplierOptions.value.find((s: Supplier) => s.id === supplierId);
+  return hit ? supplierLabel(hit) : `#${supplierId}`;
+}
+
+/** 收回单快速选择：按发料明细带入产品、色号、缸号与数量（数量可改，提交仍走原校验） */
+function onReceiptQuickChange(key: string | number | undefined): void {
+  if (key == null || key === '') return;
+  const item = orderItems.value.find(it => `${it.id}` === `${key}`);
+  if (!item) return;
+  receiptForm.product_id = `${item.product_id}`;
+  receiptForm.color_no = item.color_no ?? '';
+  receiptForm.dye_lot_no = item.dye_lot_no ?? '';
+  receiptForm.return_quantity = item.quantity;
+}
+
+/** 收回单切换委外订单后加载该订单发料明细供快速选择，并清空已选明细 */
+async function onReceiptOrderChange(orderId: string): Promise<void> {
+  receiptQuickItemKey.value = '';
+  if (!orderId) {
+    orderItems.value = [];
+    return;
+  }
+  try {
+    const res = await getOutsourcingItems(Number(orderId));
+    orderItems.value = res.data;
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('outsourcing.message.itemsLoadFailed'), e);
+    orderItems.value = [];
+  }
+}
+
 // 收回单数值录入校验（范围与精度靠校验器，不靠步进按钮；实测三列留空合法）
 const receiptRules = computed<FormRules>(() => ({
   outsourcing_order_id: numberInputRules({
@@ -1280,6 +1346,21 @@ const openCreateReceipt = async () => {
   receiptForm.weight = '';
   receiptForm.width = '';
   receiptForm.gram_weight = '';
+  receiptForm.receipt_date = '';
+  receiptForm.product_id = '';
+  receiptForm.color_no = '';
+  receiptForm.dye_lot_no = '';
+  receiptForm.return_quantity = '';
+  receiptForm.loss_quantity = '0';
+  receiptForm.quality_status = OUTSOURCING_QUALITY_STATUS.qualified;
+  receiptForm.grade = '';
+  receiptForm.remarks = '';
+  receiptQuickItemKey.value = '';
+  // 预选当前详情订单（若已打开），为快速选择提供发料明细；未打开时由用户下拉选订单
+  if (detailOrder.value?.id != null) {
+    receiptForm.outsourcing_order_id = `${detailOrder.value.id}`;
+    await onReceiptOrderChange(`${detailOrder.value.id}`);
+  }
   receiptForm.receipt_no = await generateUniqueDocNo('ORC', 'outsourcing_receipt');
   receiptDialogVisible.value = true;
 };

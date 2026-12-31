@@ -15566,6 +15566,8 @@ export default {
     },
     receipt: {
       statusLabels: { confirmed: 'Confirmed' },
+      quickSelect: 'Quick-fill from issued items',
+      quickSelectPlaceholder: 'Pick an issued item to fill product / color / dye lot / quantity',
       measuredTitle: 'Rolled measured values (data source of the finished-fabric stock-in label)',
       measured: {
         weight: 'Weight (kg)',
@@ -15667,6 +15669,7 @@ export default {
         '[Outsourcing] Unknown return receipt quality status "{raw}", not in allowed values {allowed}',
       supplierOptionsLoadFailed: 'Failed to load outsourcing supplier options',
       ordersLoadFailed: 'Failed to load outsourcing order list',
+      itemsLoadFailed: 'Failed to load outsourcing issued items',
       deleteConfirmDialogError: '[Outsourcing] Delete confirmation dialog error',
       piecesLoadFailed: '[Outsourcing] Failed to load available production pieces',
       receiptsLoadFailed: 'Failed to load outsourcing return receipt list',
