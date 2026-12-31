@@ -2,7 +2,7 @@
   <div class="page">
     <el-tabs v-model="activeTab" type="border-card">
       <!-- 出口商检 -->
-      <el-tab-pane label="出口商检" name="inspection">
+      <el-tab-pane :label="t('exportCompliance.tabInspection')" name="inspection">
         <el-table v-loading="loading" :data="inspections" border>
           <el-table-column prop="id" label="ID" width="70" />
           <el-table-column
@@ -13,16 +13,26 @@
             min-width="140"
             show-overflow-tooltip
           />
-          <el-table-column label="操作" width="220" :fixed="isPhone ? false : 'right'">
+          <el-table-column
+            :label="t('exportCompliance.colActions')"
+            width="220"
+            :fixed="isPhone ? false : 'right'"
+          >
             <template #default="{ row }">
-              <el-button size="small" @click="onViewCertificates(row)">产地证</el-button>
-              <el-button size="small" type="primary" plain @click="onPrintDoc(row)"
-                >打印报检单</el-button
-              >
+              <el-button size="small" @click="onViewCertificates(row)">{{
+                t('exportCompliance.certificates')
+              }}</el-button>
+              <el-button size="small" type="primary" plain @click="onPrintDoc(row)">{{
+                t('exportCompliance.printInspection')
+              }}</el-button>
             </template>
           </el-table-column>
         </el-table>
-        <el-dialog v-model="certVisible" title="产地证列表" width="680">
+        <el-dialog
+          v-model="certVisible"
+          :title="t('exportCompliance.certificateListTitle')"
+          width="680"
+        >
           <el-table :data="certificates" border max-height="380">
             <el-table-column
               v-for="col in certCols"
@@ -37,18 +47,22 @@
       </el-tab-pane>
 
       <!-- 出口退税 -->
-      <el-tab-pane label="出口退税" name="refund">
+      <el-tab-pane :label="t('exportCompliance.tabRefund')" name="refund">
         <el-card shadow="never" class="mb">
           <div class="toolbar">
-            <el-button type="primary" @click="declDialogVisible = true">新建报关单</el-button>
+            <el-button type="primary" @click="declDialogVisible = true">{{
+              t('exportCompliance.createDeclaration')
+            }}</el-button>
             <el-input
               v-model="verifyOrderField.text"
-              placeholder="订单ID"
+              :placeholder="t('exportCompliance.orderIdPlaceholder')"
               style="width: 130px"
               @blur="verifyOrderField.normalize()"
             />
-            <el-button @click="onVerifyDocs">单证核验</el-button>
-            <el-button plain @click="onCalcRefund">计算退税</el-button>
+            <el-button @click="onVerifyDocs">{{ t('exportCompliance.verifyDocuments') }}</el-button>
+            <el-button plain @click="onCalcRefund">{{
+              t('exportCompliance.calcRefund')
+            }}</el-button>
           </div>
         </el-card>
 
@@ -56,30 +70,32 @@
       </el-tab-pane>
 
       <!-- 贸易术语 -->
-      <el-tab-pane label="贸易术语" name="incoterms">
+      <el-tab-pane :label="t('exportCompliance.tabIncoterms')" name="incoterms">
         <el-form inline label-width="110px" :label-position="isPhone ? 'top' : 'right'">
-          <el-form-item label="报价单ID"
+          <el-form-item :label="t('exportCompliance.quoteIdLabel')"
             ><el-input v-model="quotationIdField.text" @blur="quotationIdField.normalize()"
           /></el-form-item>
           <el-form-item
-            ><el-button type="primary" @click="onLoadPriceComposition"
-              >查询价格构成</el-button
-            ></el-form-item
+            ><el-button type="primary" @click="onLoadPriceComposition">{{
+              t('exportCompliance.queryPriceComposition')
+            }}</el-button></el-form-item
           >
           <el-form-item
-            ><el-button plain @click="onLoadUsageReport">术语使用报表</el-button></el-form-item
+            ><el-button plain @click="onLoadUsageReport">{{
+              t('exportCompliance.incotermUsageReport')
+            }}</el-button></el-form-item
           >
         </el-form>
         <pre v-if="incotermResult" class="result-box">{{ incotermResult }}</pre>
       </el-tab-pane>
 
       <!-- 环保税 -->
-      <el-tab-pane label="环保税" name="env-tax">
+      <el-tab-pane :label="t('exportCompliance.tabEnvTax')" name="env-tax">
         <el-card shadow="never" class="mb">
           <div class="toolbar">
             <!-- 申报期间：后端 list/declaration 端点 period_year/period_month 为必填查询参数
                  （environmental_tax_handler.rs PeriodQuery），环保税按月申报，默认取当前年月 -->
-            <span class="period-label">申报期间</span>
+            <span class="period-label">{{ t('exportCompliance.declarationPeriod') }}</span>
             <el-date-picker
               v-model="envPeriod"
               type="month"
@@ -87,10 +103,12 @@
               :clearable="false"
               @change="loadDischarge"
             />
-            <el-button type="primary" @click="openDischargeDialog">新增排放记录</el-button>
-            <el-button plain :loading="generating" @click="onGenDeclaration"
-              >生成纳税申报</el-button
-            >
+            <el-button type="primary" @click="openDischargeDialog">{{
+              t('exportCompliance.createDischarge')
+            }}</el-button>
+            <el-button plain :loading="generating" @click="onGenDeclaration">{{
+              t('exportCompliance.generateTaxDeclaration')
+            }}</el-button>
           </div>
         </el-card>
         <el-table v-loading="loadingDischarge" :data="dischargeRecords" border>
@@ -101,13 +119,17 @@
         </el-table>
         <pre v-if="declarationResult" class="result-box">{{ declarationResult }}</pre>
 
-        <el-dialog v-model="dischargeDialogVisible" title="新增排放记录" width="520">
+        <el-dialog
+          v-model="dischargeDialogVisible"
+          :title="t('exportCompliance.dischargeDialogTitle')"
+          width="520"
+        >
           <el-form
             :model="dischargeForm"
             label-width="110px"
             :label-position="isPhone ? 'top' : 'right'"
           >
-            <el-form-item label="排放类型" required>
+            <el-form-item :label="t('environmentalTax.dischargeColumns.dischargeType')" required>
               <el-select v-model="dischargeForm.discharge_type" class="w-full">
                 <el-option
                   v-for="type in DISCHARGE_TYPES"
@@ -117,19 +139,19 @@
                 />
               </el-select>
             </el-form-item>
-            <el-form-item label="污染物名称" required
+            <el-form-item :label="t('environmentalTax.dischargeColumns.pollutantName')" required
               ><el-input v-model="dischargeForm.pollutant_name"
             /></el-form-item>
-            <el-form-item label="排放量" required
+            <el-form-item :label="t('environmentalTax.dischargeColumns.dischargeAmount')" required
               ><el-input
                 v-model="dischargeAmountField.text"
                 class="w-full"
                 @blur="dischargeAmountField.normalize()"
             /></el-form-item>
-            <el-form-item label="计量单位"
+            <el-form-item :label="t('exportCompliance.dischargeUnit')"
               ><el-input v-model="dischargeForm.discharge_unit"
             /></el-form-item>
-            <el-form-item label="所属期间" required
+            <el-form-item :label="t('exportCompliance.periodLabel')" required
               ><el-date-picker
                 v-model="dischargeForm.period"
                 type="month"
@@ -137,56 +159,60 @@
                 :clearable="false"
                 class="w-full"
             /></el-form-item>
-            <el-form-item label="浓度"
+            <el-form-item :label="t('environmentalTax.dischargeColumns.concentration')"
               ><el-input
                 v-model="concentrationField.text"
                 class="w-full"
                 @blur="concentrationField.normalize()"
             /></el-form-item>
-            <el-form-item label="浓度单位"
+            <el-form-item :label="t('exportCompliance.concentrationUnit')"
               ><el-input v-model="dischargeForm.concentration_unit"
             /></el-form-item>
-            <el-form-item label="监测点位"
+            <el-form-item :label="t('environmentalTax.dischargeColumns.monitoringPoint')"
               ><el-input v-model="dischargeForm.monitoring_point"
             /></el-form-item>
-            <el-form-item label="备注"
+            <el-form-item :label="t('environmentalTax.dischargeColumns.remarks')"
               ><el-input v-model="dischargeForm.remarks" type="textarea" :rows="2"
             /></el-form-item>
           </el-form>
           <template #footer>
-            <el-button @click="dischargeDialogVisible = false">取消</el-button>
-            <el-button type="primary" :loading="savingDischarge" @click="onCreateDischarge"
-              >保存</el-button
-            >
+            <el-button @click="dischargeDialogVisible = false">{{ t('common.cancel') }}</el-button>
+            <el-button type="primary" :loading="savingDischarge" @click="onCreateDischarge">{{
+              t('common.confirm')
+            }}</el-button>
           </template>
         </el-dialog>
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="declDialogVisible" title="新建报关单" width="480">
+    <el-dialog
+      v-model="declDialogVisible"
+      :title="t('exportCompliance.declarationDialogTitle')"
+      width="480"
+    >
       <el-form :model="declForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="销售订单ID" required
+        <el-form-item :label="t('exportCompliance.salesOrderId')" required
           ><el-input
             v-model="declSalesOrderField.text"
             class="w-full"
             @blur="declSalesOrderField.normalize()"
         /></el-form-item>
-        <el-form-item label="报关单号" required
+        <el-form-item :label="t('exportCompliance.declarationNo')" required
           ><el-input v-model="declForm.declaration_no"
         /></el-form-item>
-        <el-form-item label="出口日期" required
+        <el-form-item :label="t('exportCompliance.exportDate')" required
           ><el-date-picker v-model="declForm.export_date" type="date" value-format="YYYY-MM-DD"
         /></el-form-item>
-        <el-form-item label="总金额" required
+        <el-form-item :label="t('exportCompliance.totalAmount')" required
           ><el-input v-model="declTotalAmountField.text" @blur="declTotalAmountField.normalize()"
         /></el-form-item>
-        <el-form-item label="汇率"
+        <el-form-item :label="t('exportCompliance.exchangeRate')"
           ><el-input v-model="declExchangeField.text" @blur="declExchangeField.normalize()"
         /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="declDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="onCreateDeclaration">保存</el-button>
+        <el-button @click="declDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="onCreateDeclaration">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -243,15 +269,15 @@ const certVisible = ref(false);
 // 原实现按数据行 objKeys 推导，空数据时列清单为空，表格只剩 ID 与操作两列，
 // 空数据时列集为空，用户看不出这张表是干什么的。
 const INSPECTION_COLUMNS: ReadonlyArray<[string, string]> = [
-  ['inspection_no', '商检单号'],
-  ['sales_order_id', '销售订单'],
-  ['product_name', '产品'],
-  ['hs_code', 'HS编码'],
-  ['inspection_type', '商检类型'],
-  ['inspection_agency', '商检机构'],
-  ['inspection_date', '商检日期'],
-  ['result', '结果'],
-  ['certificate_no', '证书号'],
+  ['inspection_no', t('exportCompliance.colInspectionNo')],
+  ['sales_order_id', t('exportCompliance.colSalesOrder')],
+  ['product_name', t('exportCompliance.colProduct')],
+  ['hs_code', t('exportCompliance.colHsCode')],
+  ['inspection_type', t('exportCompliance.colInspectionType')],
+  ['inspection_agency', t('exportCompliance.colInspectionAgency')],
+  ['inspection_date', t('exportCompliance.colInspectionDate')],
+  ['result', t('exportCompliance.colResult')],
+  ['certificate_no', t('exportCompliance.colCertificateNo')],
 ];
 const certCols = ref<string[]>([]);
 
@@ -260,7 +286,7 @@ async function loadInspections() {
   try {
     inspections.value = unwrapList(await getExportInspectionList());
   } catch (e: unknown) {
-    logAuxLoadFailure('出口检验列表加载失败', e);
+    logAuxLoadFailure(t('exportCompliance.logInspectionsFailed'), e);
   } finally {
     loading.value = false;
   }
@@ -291,12 +317,25 @@ const verifyOrderId = ref<number | undefined>();
 // 数值手输桥 范围与精度由单源校验器裁决（全项目禁步进控件）
 const verifyOrderField = useNumberField(
   verifyOrderId,
-  { label: '销售订单ID', min: 1, precision: 0 },
+  { label: t('exportCompliance.salesOrderId'), min: 1, precision: 0 },
   'undefined'
 );
-const declSalesOrderSpec = { label: '销售订单ID', required: true, min: 1, precision: 0 } as const;
-const declTotalAmountSpec = { label: '总金额', min: 0, precision: 2 } as const;
-const declExchangeSpec = { label: '汇率', min: 0, precision: 4 } as const;
+const declSalesOrderSpec = {
+  label: t('exportCompliance.salesOrderId'),
+  required: true,
+  min: 1,
+  precision: 0,
+} as const;
+const declTotalAmountSpec = {
+  label: t('exportCompliance.totalAmount'),
+  min: 0,
+  precision: 2,
+} as const;
+const declExchangeSpec = {
+  label: t('exportCompliance.exchangeRate'),
+  min: 0,
+  precision: 4,
+} as const;
 const declSalesOrderField = useNumberField(
   toRef(declForm, 'sales_order_id'),
   declSalesOrderSpec,
@@ -371,7 +410,7 @@ const quotationId = ref<number | undefined>();
 const incotermResult = ref('');
 const quotationIdField = useNumberField(
   quotationId,
-  { label: '报价单ID', min: 1, precision: 0 },
+  { label: t('exportCompliance.quoteIdLabel'), min: 1, precision: 0 },
   'undefined'
 );
 
@@ -445,12 +484,16 @@ const dischargeForm = reactive({
 });
 
 const dischargeAmountSpec = {
-  label: '排放量',
+  label: t('environmentalTax.dischargeColumns.dischargeAmount'),
   required: true,
   min: 0,
   precision: 2,
 } as const;
-const concentrationSpec = { label: '浓度', min: 0, precision: 2 } as const;
+const concentrationSpec = {
+  label: t('environmentalTax.dischargeColumns.concentration'),
+  min: 0,
+  precision: 2,
+} as const;
 const dischargeAmountField = useNumberField(
   toRef(dischargeForm, 'discharge_amount'),
   dischargeAmountSpec,
