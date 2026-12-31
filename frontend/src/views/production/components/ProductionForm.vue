@@ -31,7 +31,7 @@
             <el-input
               v-model="localForm.order_no"
               disabled
-              :placeholder="localForm.id ? '' : '单据号由系统自动生成，无需填写'"
+              :placeholder="localForm.id ? '' : t('production.form.orderNoAutoPlaceholder')"
             />
           </el-form-item>
         </el-col>

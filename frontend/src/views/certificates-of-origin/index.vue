@@ -2,11 +2,11 @@
   <div class="certificates-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>出口产地证管理</h2>
+        <h2>{{ t('certificatesOfOrigin.title') }}</h2>
         <div class="header-actions">
           <el-input
             v-model="queryInspectionId"
-            placeholder="商检单 ID"
+            :placeholder="t('certificatesOfOrigin.inspectionIdPlaceholder')"
             clearable
             style="width: 160px"
             @keyup.enter="handleFilter"
@@ -14,7 +14,7 @@
           />
           <el-select
             v-model="queryStatus"
-            placeholder="全部状态"
+            :placeholder="t('certificatesOfOrigin.allStatuses')"
             clearable
             style="width: 140px"
             @change="handleFilter"
@@ -30,30 +30,77 @@
       </div>
 
       <el-table v-loading="loading" :data="certificateList" border>
-        <el-table-column prop="certificate_no" label="证书编号" min-width="170" />
-        <el-table-column prop="inspection_id" label="商检单 ID" width="110" align="center">
+        <el-table-column
+          prop="certificate_no"
+          :label="t('certificatesOfOrigin.colCertificateNo')"
+          min-width="170"
+        />
+        <el-table-column
+          prop="inspection_id"
+          :label="t('certificatesOfOrigin.colInspectionId')"
+          width="110"
+          align="center"
+        >
           <template #default="{ row }">{{ row.inspection_id ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="product_name" label="产品" min-width="130" show-overflow-tooltip />
-        <el-table-column prop="hs_code" label="HS编码" width="120" />
-        <el-table-column prop="origin_country" label="原产国" width="100" align="center" />
-        <el-table-column prop="destination_country" label="目的国" width="100" align="center" />
-        <el-table-column label="数量" width="110" align="right">
+        <el-table-column
+          prop="product_name"
+          :label="t('certificatesOfOrigin.colProduct')"
+          min-width="130"
+          show-overflow-tooltip
+        />
+        <el-table-column prop="hs_code" :label="t('certificatesOfOrigin.colHsCode')" width="120" />
+        <el-table-column
+          prop="origin_country"
+          :label="t('certificatesOfOrigin.colOriginCountry')"
+          width="100"
+          align="center"
+        />
+        <el-table-column
+          prop="destination_country"
+          :label="t('certificatesOfOrigin.colDestinationCountry')"
+          width="100"
+          align="center"
+        />
+        <el-table-column :label="t('certificatesOfOrigin.colQuantity')" width="110" align="right">
           <template #default="{ row }">{{ row.quantity }} {{ row.unit }}</template>
         </el-table-column>
-        <el-table-column prop="certificate_type" label="证书类型" width="110" align="center" />
-        <el-table-column prop="issue_date" label="签发日期" width="120" align="center" />
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column
+          prop="certificate_type"
+          :label="t('certificatesOfOrigin.colCertificateType')"
+          width="110"
+          align="center"
+        />
+        <el-table-column
+          prop="issue_date"
+          :label="t('certificatesOfOrigin.colIssueDate')"
+          width="120"
+          align="center"
+        />
+        <el-table-column
+          prop="status"
+          :label="t('certificatesOfOrigin.colStatus')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="certificateStatusTagMap[row.status] ?? 'info'">
-              {{ statusTextMap[row.status] ?? '未知状态' }}
+              {{ statusTextMap[row.status] ?? t('certificatesOfOrigin.unknownStatus') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150" :fixed="isPhone ? false : 'right'">
+        <el-table-column
+          :label="t('certificatesOfOrigin.colActions')"
+          width="150"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
-            <el-button size="small" link type="primary" @click="handleDetail(row)">详情</el-button>
-            <el-button size="small" link type="primary" @click="handlePrint(row)">打印</el-button>
+            <el-button size="small" link type="primary" @click="handleDetail(row)">{{
+              t('certificatesOfOrigin.detail')
+            }}</el-button>
+            <el-button size="small" link type="primary" @click="handlePrint(row)">{{
+              t('certificatesOfOrigin.print')
+            }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -71,45 +118,59 @@
       />
     </el-card>
 
-    <el-dialog v-model="detailVisible" title="产地证详情" :width="isPhone ? '95%' : '640px'">
+    <el-dialog
+      v-model="detailVisible"
+      :title="t('certificatesOfOrigin.detailTitle')"
+      :width="isPhone ? '95%' : '640px'"
+    >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
-        <el-descriptions-item label="证书编号">{{ detailRow.certificate_no }}</el-descriptions-item>
-        <el-descriptions-item label="状态">
+        <el-descriptions-item :label="t('certificatesOfOrigin.colCertificateNo')">{{
+          detailRow.certificate_no
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('certificatesOfOrigin.colStatus')">
           <el-tag :type="certificateStatusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? '未知状态' }}
+            {{ statusTextMap[detailRow.status] ?? t('certificatesOfOrigin.unknownStatus') }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="商检单 ID">{{
+        <el-descriptions-item :label="t('certificatesOfOrigin.colInspectionId')">{{
           detailRow.inspection_id ?? '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="证书类型">{{
+        <el-descriptions-item :label="t('certificatesOfOrigin.colCertificateType')">{{
           detailRow.certificate_type
         }}</el-descriptions-item>
-        <el-descriptions-item label="产品">{{ detailRow.product_name }}</el-descriptions-item>
-        <el-descriptions-item label="HS编码">{{ detailRow.hs_code }}</el-descriptions-item>
-        <el-descriptions-item label="原产国">{{ detailRow.origin_country }}</el-descriptions-item>
-        <el-descriptions-item label="目的国">{{
+        <el-descriptions-item :label="t('certificatesOfOrigin.colProduct')">{{
+          detailRow.product_name
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('certificatesOfOrigin.colHsCode')">{{
+          detailRow.hs_code
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('certificatesOfOrigin.colOriginCountry')">{{
+          detailRow.origin_country
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('certificatesOfOrigin.colDestinationCountry')">{{
           detailRow.destination_country
         }}</el-descriptions-item>
-        <el-descriptions-item label="数量"
+        <el-descriptions-item :label="t('certificatesOfOrigin.colQuantity')"
           >{{ detailRow.quantity }} {{ detailRow.unit }}</el-descriptions-item
         >
-        <el-descriptions-item label="发票金额">{{
+        <el-descriptions-item :label="t('certificatesOfOrigin.colInvoiceAmount')">{{
           detailRow.invoice_amount ?? '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="签发日期">{{ detailRow.issue_date }}</el-descriptions-item>
-        <el-descriptions-item label="有效期至">{{
+        <el-descriptions-item :label="t('certificatesOfOrigin.colIssueDate')">{{
+          detailRow.issue_date
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('certificatesOfOrigin.colExpiryDate')">{{
           detailRow.expiry_date || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{
+        <el-descriptions-item :label="t('certificatesOfOrigin.colRemark')" :span="2">{{
           detailRow.remarks || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间" :span="2">{{
+        <el-descriptions-item :label="t('certificatesOfOrigin.colCreatedAt')" :span="2">{{
           detailRow.created_at
         }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
-        <el-button @click="detailVisible = false">关闭</el-button>
+        <el-button @click="detailVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -119,6 +180,7 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, onMounted, ref } from 'vue';
 import { msg } from '@/utils/message';
+import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import {
   getCertificateOfOriginList,
@@ -126,13 +188,14 @@ import {
   certificateStatusTagMap,
   type CertificateOfOrigin,
 } from '@/api/certificate-of-origin';
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 const statusTextMap: Record<string, string> = {
-  active: '有效',
-  revoked: '已撤销',
-  expired: '已过期',
+  active: t('certificatesOfOrigin.statusActive'),
+  revoked: t('certificatesOfOrigin.statusRevoked'),
+  expired: t('certificatesOfOrigin.statusExpired'),
 };
 
 const loading = ref(false);

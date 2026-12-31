@@ -84,7 +84,7 @@ const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
   '/ai-extend': ['overview', 'process-optimization', 'quality-prediction'],
   '/omni-audit': ['omni', 'logs', 'slow-query'],
   '/users': ['users', 'roles', 'departments', 'company', 'security'],
-  '/permissions': ['permissions', 'fields', 'data', 'payment-methods', 'governance'],
+  '/permissions': ['permissions', 'fields', 'data', 'payment-methods', 'units', 'governance'],
   '/print-templates': ['templates', 'targets', 'export-approvals'],
   '/contract-templates': ['main'],
   '/notification': [

@@ -3,8 +3,10 @@
     <el-card shadow="never">
       <template #header>
         <div class="card-header">
-          <span>社保管理</span>
-          <el-button type="primary" @click="dialogVisible = true">新建参保记录</el-button>
+          <span>{{ t('socialInsurance.page.title') }}</span>
+          <el-button type="primary" @click="dialogVisible = true">{{
+            t('socialInsurance.page.create')
+          }}</el-button>
         </div>
       </template>
       <el-form inline class="mb">

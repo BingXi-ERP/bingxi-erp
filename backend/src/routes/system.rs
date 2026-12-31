@@ -558,4 +558,23 @@ pub fn routes() -> Router<AppState> {
             "/payment-methods/{id}/toggle",
             post(crate::handlers::payment_method_handler::toggle_payment_method),
         )
+        .route(
+            "/units",
+            get(crate::handlers::unit_handler::list_units)
+                .post(crate::handlers::unit_handler::create_unit),
+        )
+        .route(
+            "/units/options",
+            get(crate::handlers::unit_handler::list_unit_options),
+        )
+        .route(
+            "/units/{id}",
+            get(crate::handlers::unit_handler::get_unit)
+                .put(crate::handlers::unit_handler::update_unit)
+                .delete(crate::handlers::unit_handler::delete_unit),
+        )
+        .route(
+            "/units/{id}/toggle",
+            post(crate::handlers::unit_handler::toggle_unit),
+        )
 }

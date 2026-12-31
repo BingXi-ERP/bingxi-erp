@@ -201,7 +201,7 @@ async function saveItem(item: PurchaseOrderItem) {
         <!-- 附件回显（缺陷①修复后 PurchaseOrderDto.attachment_urls 真实出参，
              键名与 purchase_orders.attachment_urls 列同源；无附件显示 '-'，
              禁止静默吞键。locales 冻结期标签用中文字面量（同 outsourcing 页先例） -->
-        <el-descriptions-item label="附件" :span="2">
+        <el-descriptions-item :label="t('common.attachment')" :span="2">
           <template v-if="data.attachment_urls && data.attachment_urls.length > 0">
             <a
               v-for="url in data.attachment_urls"
@@ -249,8 +249,8 @@ async function saveItem(item: PurchaseOrderItem) {
           <el-table-column prop="quantity_alt" :label="t('purchase.viewDlg.colAltQty')" width="110">
             <template #default="{ row }">
               <NumericInput
-                v-model="drafts[row.id].quantity_alt_ordered"
                 v-if="editable"
+                v-model="drafts[row.id].quantity_alt_ordered"
                 size="small"
                 style="width: 100%"
                 :clear-value="null"
@@ -268,8 +268,8 @@ async function saveItem(item: PurchaseOrderItem) {
           >
             <template #default="{ row }">
               <NumericInput
-                v-model="drafts[row.id].discount_percent"
                 v-if="editable"
+                v-model="drafts[row.id].discount_percent"
                 size="small"
                 style="width: 100%"
                 :clear-value="null"
@@ -289,8 +289,8 @@ async function saveItem(item: PurchaseOrderItem) {
           >
             <template #default="{ row }">
               <NumericInput
-                v-model="drafts[row.id].quantity_tolerance_pct"
                 v-if="editable"
+                v-model="drafts[row.id].quantity_tolerance_pct"
                 size="small"
                 style="width: 100%"
                 :clear-value="null"

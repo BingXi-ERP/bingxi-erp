@@ -3,8 +3,10 @@
     <el-card shadow="never">
       <template #header>
         <div class="card-header">
-          <span>验布管理</span>
-          <el-button type="primary" @click="openCreate">新建验布单</el-button>
+          <span>{{ t('fabricInspections.page.title') }}</span>
+          <el-button type="primary" @click="openCreate">{{
+            t('fabricInspections.page.create')
+          }}</el-button>
         </div>
       </template>
       <el-table v-loading="loading" :data="inspections" border>
