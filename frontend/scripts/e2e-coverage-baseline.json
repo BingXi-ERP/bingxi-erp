@@ -290,10 +290,6 @@
           "reason": "欠账（tab /production?workspace_tab=shortage）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
         {
-          "tab": "/production?workspace_tab=scheduling",
-          "reason": "欠账（tab /production?workspace_tab=scheduling）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
           "tab": "/production?workspace_tab=gantt",
           "reason": "欠账（tab /production?workspace_tab=gantt）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
@@ -716,10 +712,6 @@
           "reason": "欠账（tab /production?workspace_tab=shortage）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
         },
         {
-          "tab": "/production?workspace_tab=scheduling",
-          "reason": "欠账（tab /production?workspace_tab=scheduling）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
           "tab": "/production?workspace_tab=gantt",
           "reason": "欠账（tab /production?workspace_tab=gantt）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
         },
@@ -1124,10 +1116,6 @@
         {
           "tab": "/production?workspace_tab=shortage",
           "reason": "欠账（tab /production?workspace_tab=shortage）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
-        },
-        {
-          "tab": "/production?workspace_tab=scheduling",
-          "reason": "欠账（tab /production?workspace_tab=scheduling）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
         },
         {
           "tab": "/production?workspace_tab=gantt",
