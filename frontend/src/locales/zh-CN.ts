@@ -6432,6 +6432,13 @@ export default {
     descLastSuccess: '最后成功',
     descLastSwitch: '最后切换',
     manualSwitch: '手动切换',
+
+    manualFailback: '切回主用',
+    failbackConfirm: '确定将 {name} 切回主用吗？',
+    failbackConfirmTitle: '故障回切确认',
+    confirmFailback: '确认回切',
+    failbackSuccess: '已切回主用',
+    failbackFailed: '故障回切失败：{msg}',
     circuitClosed: '关闭(正常)',
     circuitOpen: '打开(熔断)',
     circuitHalfOpen: '半开',
