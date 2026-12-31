@@ -13264,6 +13264,9 @@ export default {
 
       columnStatus: 'Status',
 
+      buttonView: 'View',
+      buttonEdit: 'Edit',
+      buttonDelete: 'Delete',
       columnAction: 'Action',
       buttonSubmit: 'Submit',
       buttonApprove: 'Approve',

@@ -13161,6 +13161,9 @@ export default {
 
       columnStatus: '状态',
 
+      buttonView: '查看',
+      buttonEdit: '编辑',
+      buttonDelete: '删除',
       columnAction: '操作',
       buttonSubmit: '提交',
       buttonApprove: '审核',

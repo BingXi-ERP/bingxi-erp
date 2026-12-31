@@ -36,7 +36,7 @@
             v-permission-detail="{ resource: 'vouchers', action: 'read' }"
             @click="emit('view', scope as VoucherEntity)"
           >
-            <View />
+            <View /> {{ t('voucher.voucherListTable.buttonView') }}
           </ElButton>
           <ElButton
             v-if="scope.status === 'draft'"
@@ -44,7 +44,7 @@
             type="primary"
             @click="emit('edit', scope as VoucherEntity)"
           >
-            <Edit />
+            <Edit /> {{ t('voucher.voucherListTable.buttonEdit') }}
           </ElButton>
           <ElButton
             v-if="scope.status === 'draft'"
@@ -80,7 +80,7 @@
             type="danger"
             @click="emit('delete', scope as VoucherEntity)"
           >
-            <Delete />
+            <Delete /> {{ t('voucher.voucherListTable.buttonDelete') }}
           </ElButton>
         </div>
       </li>
@@ -142,7 +142,7 @@
           size="small"
           @click="emit('view', scope.row as VoucherEntity)"
         >
-          <View />
+          <View /> {{ t('voucher.voucherListTable.buttonView') }}
         </ElButton>
         <ElButton
           v-if="scope.row.status === 'draft'"
@@ -151,7 +151,7 @@
           type="primary"
           @click="emit('edit', scope.row as VoucherEntity)"
         >
-          <Edit />
+          <Edit /> {{ t('voucher.voucherListTable.buttonEdit') }}
         </ElButton>
         <!-- P0 修复（三端同源）：后端状态机 draft→submitted→reviewed→posted（voucher_ops/workflow.rs），
              审核（/review）门为 submitted ⇒ 草稿行先「提交」（POST /vouchers/:id/submit，
@@ -199,7 +199,7 @@
           type="danger"
           @click="emit('delete', scope.row as VoucherEntity)"
         >
-          <Delete />
+          <Delete /> {{ t('voucher.voucherListTable.buttonDelete') }}
         </ElButton>
       </template>
     </ElTableColumn>
