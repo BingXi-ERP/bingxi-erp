@@ -29,8 +29,10 @@
             <el-table-column
               prop="supplier_id"
               :label="$t('outsourcing.columns.supplierId')"
-              width="100"
-            />
+              width="160"
+            >
+              <template #default="{ row }">{{ processorLabel(row.supplier_id) }}</template>
+            </el-table-column>
             <el-table-column
               prop="issue_date"
               :label="$t('outsourcing.columns.issueDate')"
@@ -360,7 +362,7 @@
           $t(outsourcingStatusLabelKey(detailOrder.status))
         }}</el-descriptions-item>
         <el-descriptions-item :label="$t('outsourcing.columns.supplierId')">{{
-          detailOrder.supplier_id
+          processorLabel(detailOrder.supplier_id)
         }}</el-descriptions-item>
         <el-descriptions-item :label="$t('outsourcing.columns.issueDate')">{{
           detailOrder.issue_date
@@ -902,6 +904,13 @@ const visibleSupplierOptions = computed(() => {
 
 const supplierLabel = (s: Supplier): string =>
   s.supplier_code ? `${s.supplier_name}（${s.supplier_code}）` : s.supplier_name;
+
+/** 加工商（supplier_id）展示名：列表/详情用，候选未加载完成时回退 ID，不伪造名称 */
+function processorLabel(supplierId: number | undefined): string {
+  if (supplierId == null) return '-';
+  const hit = supplierOptions.value.find((s: Supplier) => s.id === supplierId);
+  return hit ? supplierLabel(hit) : `#${supplierId}`;
+}
 
 const filterSupplierOptions = (query: string) => {
   supplierQuery.value = query;
