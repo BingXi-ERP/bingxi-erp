@@ -1183,6 +1183,9 @@ export default {
       deliveryDate: 'Delivery Date',
       deliveryLocation: 'Delivery Location',
       remark: 'Remark',
+      template: 'Contract Template',
+      templatePlaceholder: 'Select an active sales contract template (brings in clauses)',
+      clausePreview: 'Clause Preview',
       itemsTitle: 'Contract Lines (from order lines, quantity and unit price editable)',
       amountHint:
         'Carried amounts show the original order line values (the tax-inclusive amount matches the order total); after submit the system recalculates from the edited quantity, unit price and the order discount and tax rates',

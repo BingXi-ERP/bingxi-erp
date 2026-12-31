@@ -1173,6 +1173,9 @@ export default {
       deliveryDate: '交货日期',
       deliveryLocation: '交货地点',
       remark: '备注',
+      template: '合同模板',
+      templatePlaceholder: '选择已生效的销售合同模板（带入条款）',
+      clausePreview: '条款预览',
       itemsTitle: '合同明细行（带出订单行，可编辑数量与单价）',
       amountHint:
         '带出金额按订单行原值展示（含税金额与订单金额同口径），提交后系统会按修改后的数量、单价与订单折扣税率重新计算',

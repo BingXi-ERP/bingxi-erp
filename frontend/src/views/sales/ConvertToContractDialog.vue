@@ -135,6 +135,38 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('sales.convert.template')">
+              <el-select
+                v-model="form.template_id"
+                clearable
+                filterable
+                :placeholder="t('sales.convert.templatePlaceholder')"
+                style="width: 100%"
+                @change="onTemplateChange"
+              >
+                <el-option
+                  v-for="tpl in templateOptions"
+                  :key="tpl.id"
+                  :label="`${tpl.title}（v${tpl.version}）`"
+                  :value="tpl.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item
+          v-if="selectedTemplateClauses.length > 0"
+          :label="t('sales.convert.clausePreview')"
+        >
+          <ul class="clause-preview">
+            <li v-for="clause in selectedTemplateClauses" :key="clause.id">
+              <strong>{{ clause.title }}</strong>
+              <span>{{ clause.library_body || clause.body }}</span>
+            </li>
+          </ul>
+        </el-form-item>
         <el-form-item :label="t('sales.convert.remark')">
           <el-input
             v-model="form.remark"
@@ -235,6 +267,12 @@ import {
   type ConvertFromOrderPayload,
 } from '@/api/sales-contract';
 import { logAuxLoadFailure } from '@/utils/logger';
+import {
+  listActiveSalesContractTemplates,
+  getContractTemplate,
+  type ContractTemplate,
+  type ContractTemplateClause,
+} from '@/api/contract-template';
 
 const props = defineProps<{
   visible: boolean;
@@ -254,6 +292,8 @@ const router = useRouter();
 const loading = ref(false);
 const submitting = ref(false);
 const preview = ref<ContractPreview | null>(null);
+const templateOptions = ref<ContractTemplate[]>([]);
+const selectedTemplateClauses = ref<ContractTemplateClause[]>([]);
 const formRef = ref<FormInstance>();
 
 interface ItemForm {
@@ -288,6 +328,7 @@ const form = reactive({
   delivery_date: null as string | null,
   delivery_location: null as string | null,
   remark: null as string | null,
+  template_id: null as number | null,
   items: [] as ItemForm[],
 });
 
@@ -322,6 +363,30 @@ function parseNumber(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+async function loadTemplates() {
+  try {
+    // 只列已生效（active）的销售合同模板：签约应选当前有效版本
+    const res = await listActiveSalesContractTemplates();
+    templateOptions.value = res.data?.items ?? [];
+  } catch (e: unknown) {
+    logAuxLoadFailure('销售合同模板列表加载失败', e);
+    templateOptions.value = [];
+  }
+}
+
+async function onTemplateChange(templateId: number | null | undefined) {
+  selectedTemplateClauses.value = [];
+  if (templateId == null) return;
+  try {
+    const res = await getContractTemplate(templateId);
+    const clauses = (res.data as unknown as { clauses?: ContractTemplateClause[] }).clauses;
+    selectedTemplateClauses.value = clauses ?? [];
+  } catch (e: unknown) {
+    logAuxLoadFailure('销售合同模板条款加载失败', e);
+    selectedTemplateClauses.value = [];
+  }
+}
+
 async function loadPreview(orderId: number) {
   loading.value = true;
   preview.value = null;
@@ -340,6 +405,8 @@ async function loadPreview(orderId: number) {
     // 收货地址自来源订单带出，用户在合同表单可改；无来源收货地址则为空
     form.delivery_location = data.default_delivery_location;
     form.remark = data.default_remark;
+    form.template_id = null;
+    selectedTemplateClauses.value = [];
     form.items = data.items.map(item => ({
       order_item_id: item.order_item_id,
       product_code: item.product_code,
@@ -370,6 +437,7 @@ watch(
   ([vis, id]) => {
     if (vis && id != null) {
       void loadPreview(id);
+      void loadTemplates();
     }
   },
   { immediate: true }
@@ -424,6 +492,7 @@ function buildPayload(): ConvertFromOrderPayload {
     delivery_date: form.delivery_date,
     delivery_location: blankToNull(form.delivery_location),
     remark: blankToNull(form.remark),
+    template_id: form.template_id,
     items: form.items.map(row => {
       const tol = parseNumber(row.quantity_tolerance_pct);
       return {

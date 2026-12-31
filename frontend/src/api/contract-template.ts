@@ -92,6 +92,10 @@ export interface ReviewClausePayload {
 export const getContractTemplates = (params?: TemplateListQuery) =>
   request.get<ApiResponse<TemplateListResult>>('/contract-templates', { params });
 
+/** 已生效的销售合同模板（签约选择用） */
+export const listActiveSalesContractTemplates = () =>
+  getContractTemplates({ party_side: 'sales', status: 'active', page_size: 100 });
+
 export const getContractTemplate = (id: number) =>
   request.get<ApiResponse<ContractTemplate>>(`/contract-templates/${id}`);
 
