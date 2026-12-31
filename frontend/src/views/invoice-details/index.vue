@@ -2,39 +2,83 @@
   <div class="invoice-details-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>发票审批</h2>
+        <h2>{{ t('invoiceDetails.page.title') }}</h2>
         <div class="header-actions">
-          <el-button type="primary" @click="handleCreate">新建发票</el-button>
+          <el-button type="primary" @click="handleCreate">{{
+            t('invoiceDetails.page.create')
+          }}</el-button>
         </div>
       </div>
 
       <el-table v-loading="loading" :data="invoiceList" border>
-        <el-table-column prop="invoice_no" label="发票号" min-width="170" />
-        <el-table-column prop="order_id" label="关联订单" width="100" align="center">
+        <el-table-column
+          prop="invoice_no"
+          :label="t('invoiceDetails.page.colInvoiceNo')"
+          min-width="170"
+        />
+        <el-table-column
+          prop="order_id"
+          :label="t('invoiceDetails.page.colOrderId')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }">{{ row.order_id ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="amount" label="发票金额" width="130" align="right">
+        <el-table-column
+          prop="amount"
+          :label="t('invoiceDetails.form.amount')"
+          width="130"
+          align="right"
+        >
           <template #default="{ row }">{{ row.amount ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="tax_amount" label="税额" width="120" align="right">
+        <el-table-column
+          prop="tax_amount"
+          :label="t('invoiceDetails.form.taxAmount')"
+          width="120"
+          align="right"
+        >
           <template #default="{ row }">{{ row.tax_amount ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="total_amount" label="价税合计" width="130" align="right">
+        <el-table-column
+          prop="total_amount"
+          :label="t('invoiceDetails.form.totalAmount')"
+          width="130"
+          align="right"
+        >
           <template #default="{ row }">{{ row.total_amount ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column
+          prop="status"
+          :label="t('invoiceDetails.page.colStatus')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status as FinanceInvoiceStatus] ?? 'info'">
-              {{ statusTextMap[row.status as FinanceInvoiceStatus] ?? '未知状态' }}
+              {{
+                statusTextMap[row.status as FinanceInvoiceStatus] ??
+                t('invoiceDetails.page.unknownStatus')
+              }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="invoice_date" label="开票日期" min-width="160">
+        <el-table-column
+          prop="invoice_date"
+          :label="t('invoiceDetails.page.colInvoiceDate')"
+          min-width="160"
+        >
           <template #default="{ row }">{{ formatDate(row.invoice_date) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="220" :fixed="isPhone ? false : 'right'">
+        <el-table-column
+          :label="t('invoiceDetails.page.colActions')"
+          width="220"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
-            <el-button size="small" link type="primary" @click="handleDetail(row)">详情</el-button>
+            <el-button size="small" link type="primary" @click="handleDetail(row)">{{
+              t('invoiceDetails.page.detail')
+            }}</el-button>
             <el-button
               v-for="action in getNextActions(row)"
               :key="action.key"
@@ -50,34 +94,44 @@
       </el-table>
     </el-card>
 
-    <el-drawer v-model="detailVisible" title="发票详情" size="480px">
+    <el-drawer v-model="detailVisible" :title="t('invoiceDetails.page.detailTitle')" size="480px">
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 1" border>
-        <el-descriptions-item label="发票号">{{ detailRow.invoice_no }}</el-descriptions-item>
-        <el-descriptions-item label="状态">
+        <el-descriptions-item :label="t('invoiceDetails.page.colInvoiceNo')">{{
+          detailRow.invoice_no
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('invoiceDetails.page.colStatus')">
           <el-tag :type="statusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? '未知状态' }}
+            {{ statusTextMap[detailRow.status] ?? t('invoiceDetails.page.unknownStatus') }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="关联订单 ID">{{
+        <el-descriptions-item :label="t('invoiceDetails.page.colOrderId')">{{
           detailRow.order_id ?? '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="发票金额">{{ detailRow.amount }}</el-descriptions-item>
-        <el-descriptions-item label="税额">{{ detailRow.tax_amount }}</el-descriptions-item>
-        <el-descriptions-item label="价税合计">{{ detailRow.total_amount }}</el-descriptions-item>
-        <el-descriptions-item label="开票日期">{{
+        <el-descriptions-item :label="t('invoiceDetails.form.amount')">{{
+          detailRow.amount
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('invoiceDetails.form.taxAmount')">{{
+          detailRow.tax_amount
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('invoiceDetails.form.totalAmount')">{{
+          detailRow.total_amount
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('invoiceDetails.page.colInvoiceDate')">{{
           formatDate(detailRow.invoice_date)
         }}</el-descriptions-item>
-        <el-descriptions-item label="付款日期">
+        <el-descriptions-item :label="t('invoiceDetails.page.colPaymentDate')">
           {{ detailRow.paid_date ? formatDate(detailRow.paid_date) : '-' }}
         </el-descriptions-item>
-        <el-descriptions-item label="付款方式">{{
+        <el-descriptions-item :label="t('invoiceDetails.page.colPaymentMethod')">{{
           detailRow.payment_method || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="备注">{{ detailRow.notes || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{
+        <el-descriptions-item :label="t('invoiceDetails.page.colRemark')">{{
+          detailRow.notes || '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('invoiceDetails.page.colCreatedAt')">{{
           formatDate(detailRow.created_at)
         }}</el-descriptions-item>
-        <el-descriptions-item label="更新时间">{{
+        <el-descriptions-item :label="t('invoiceDetails.page.colUpdatedAt')">{{
           formatDate(detailRow.updated_at)
         }}</el-descriptions-item>
       </el-descriptions>
@@ -85,7 +139,7 @@
 
     <el-dialog
       v-model="createVisible"
-      title="新建发票"
+      :title="t('invoiceDetails.page.createDialogTitle')"
       :width="isPhone ? '95%' : '520px'"
       @close="resetForm"
     >
@@ -96,43 +150,45 @@
         label-width="100px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="发票号" prop="invoice_no">
+        <el-form-item :label="t('invoiceDetails.page.colInvoiceNo')" prop="invoice_no">
           <el-input v-model="formData.invoice_no" readonly />
         </el-form-item>
-        <el-form-item label="发票金额" prop="amount">
+        <el-form-item :label="t('invoiceDetails.form.amount')" prop="amount">
           <el-input
             v-model="formData.amount"
             inputmode="decimal"
             style="width: 100%"
-            placeholder="必填"
+            :placeholder="t('invoiceDetails.page.requiredPlaceholder')"
             :min="0"
             :precision="2"
           />
         </el-form-item>
-        <el-form-item label="税额" prop="tax_amount">
+        <el-form-item :label="t('invoiceDetails.form.taxAmount')" prop="tax_amount">
           <el-input
             v-model="formData.tax_amount"
             inputmode="decimal"
             style="width: 100%"
-            placeholder="必填"
+            :placeholder="t('invoiceDetails.page.requiredPlaceholder')"
             :min="0"
             :precision="2"
           />
         </el-form-item>
-        <el-form-item label="价税合计" prop="total_amount">
+        <el-form-item :label="t('invoiceDetails.form.totalAmount')" prop="total_amount">
           <el-input
             v-model="formData.total_amount"
             inputmode="decimal"
             style="width: 100%"
-            placeholder="必填"
+            :placeholder="t('invoiceDetails.page.requiredPlaceholder')"
             :min="0"
             :precision="2"
           />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="submitCreate">确定</el-button>
+        <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="submitCreate">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>

@@ -2,65 +2,109 @@
   <div class="tax-rebates-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>出口退税管理</h2>
+        <h2>{{ t('taxRebates.title') }}</h2>
         <div class="header-actions">
           <el-input
             v-model="queryYearField.text"
-            placeholder="年份"
+            :placeholder="t('taxRebates.yearPlaceholder')"
             style="width: 110px"
             @change="onQueryYearChange"
             @blur="queryYearField.normalize()"
           />
           <el-input
             v-model="queryMonthField.text"
-            placeholder="月份"
+            :placeholder="t('taxRebates.monthPlaceholder')"
             style="width: 90px"
             @change="onQueryMonthChange"
             @blur="queryMonthField.normalize()"
           />
-          <el-button type="primary" @click="createVisible = true">生成申报表</el-button>
-          <el-button type="primary" plain @click="declarationVisible = true">新建报关单</el-button>
-          <el-button @click="calcVisible = true">免抵退试算</el-button>
-          <el-button @click="verifyVisible = true">单证校验</el-button>
+          <el-button type="primary" @click="createVisible = true">{{
+            t('taxRebates.createDeclaration')
+          }}</el-button>
+          <el-button type="primary" plain @click="declarationVisible = true">{{
+            t('taxRebates.newCustomsDeclaration')
+          }}</el-button>
+          <el-button @click="calcVisible = true">{{ t('taxRebates.calcRefund') }}</el-button>
+          <el-button @click="verifyVisible = true">{{ t('taxRebates.verifyDocuments') }}</el-button>
         </div>
       </div>
 
       <el-table v-loading="loading" :data="declarationList" border>
-        <el-table-column prop="declaration_no" label="申报表编号" min-width="180" />
-        <el-table-column label="所属期间" width="120" align="center">
+        <el-table-column
+          prop="declaration_no"
+          :label="t('taxRebates.colDeclarationNo')"
+          min-width="180"
+        />
+        <el-table-column :label="t('taxRebates.colPeriod')" width="120" align="center">
           <template #default="{ row }"
             >{{ row.period_year }}-{{ String(row.period_month).padStart(2, '0') }}</template
           >
         </el-table-column>
-        <el-table-column prop="declaration_date" label="申报日期" width="120" align="center" />
-        <el-table-column prop="export_sales_amount" label="出口销售额" width="130" align="right" />
-        <el-table-column prop="refund_rate" label="退税率" width="90" align="right">
+        <el-table-column
+          prop="declaration_date"
+          :label="t('taxRebates.colDeclarationDate')"
+          width="120"
+          align="center"
+        />
+        <el-table-column
+          prop="export_sales_amount"
+          :label="t('taxRebates.colExportSalesAmount')"
+          width="130"
+          align="right"
+        />
+        <el-table-column
+          prop="refund_rate"
+          :label="t('taxRebates.colRefundRate')"
+          width="90"
+          align="right"
+        >
           <template #default="{ row }">{{ formatPercent(row.refund_rate) }}</template>
         </el-table-column>
         <el-table-column
           prop="refundable_vat_amount"
-          label="免抵退税额"
+          :label="t('taxRebates.colRefundableVatAmount')"
           width="130"
           align="right"
         />
-        <el-table-column prop="actual_refund_amount" label="应退税额" width="130" align="right" />
-        <el-table-column prop="documents_complete" label="单证齐全" width="100" align="center">
+        <el-table-column
+          prop="actual_refund_amount"
+          :label="t('taxRebates.colActualRefundAmount')"
+          width="130"
+          align="right"
+        />
+        <el-table-column
+          prop="documents_complete"
+          :label="t('taxRebates.colDocumentsComplete')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="row.documents_complete ? 'success' : 'warning'" size="small">
-              {{ row.documents_complete ? '齐全' : '未齐' }}
+              {{ row.documents_complete ? t('taxRebates.complete') : t('taxRebates.incomplete') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column
+          prop="status"
+          :label="t('taxRebates.colStatus')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="refundDeclarationStatusTagMap[row.status] ?? 'info'">
-              {{ statusTextMap[row.status] ?? '未知状态' }}
+              {{ statusTextMap[row.status] ?? t('taxRebates.unknownStatus') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="110" :fixed="isPhone ? false : 'right'">
+        <el-table-column
+          :label="t('taxRebates.colActions')"
+          width="110"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
-            <el-button size="small" link type="primary" @click="handlePrint(row)">打印</el-button>
+            <el-button size="small" link type="primary" @click="handlePrint(row)">{{
+              t('taxRebates.print')
+            }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -68,7 +112,7 @@
 
     <el-dialog
       v-model="createVisible"
-      title="生成退税申报表"
+      :title="t('taxRebates.createDialogTitle')"
       :width="isPhone ? '95%' : '520px'"
       @close="resetCreateForm"
     >
@@ -79,35 +123,35 @@
         label-width="120px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="所属年份" prop="period_year">
+        <el-form-item :label="t('taxRebates.formPeriodYear')" prop="period_year">
           <el-input
             v-model="createYearField.text"
             style="width: 100%"
             @blur="createYearField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="所属月份" prop="period_month">
+        <el-form-item :label="t('taxRebates.formPeriodMonth')" prop="period_month">
           <el-input
             v-model="createMonthField.text"
             style="width: 100%"
             @blur="createMonthField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="退税率" prop="refund_rate">
+        <el-form-item :label="t('taxRebates.colRefundRate')" prop="refund_rate">
           <el-input
             v-model="createRateField.text"
             style="width: 100%"
             @blur="createRateField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="进项税额" prop="input_vat_amount">
+        <el-form-item :label="t('taxRebates.formInputVat')" prop="input_vat_amount">
           <el-input
             v-model="createInputVatField.text"
             style="width: 100%"
             @blur="createInputVatField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="上期留抵税额" prop="carryforward_from_prev">
+        <el-form-item :label="t('taxRebates.formCarryforward')" prop="carryforward_from_prev">
           <el-input
             v-model="createCarryField.text"
             style="width: 100%"
@@ -116,14 +160,16 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="submitCreate">确定</el-button>
+        <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="submitCreate">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
 
     <el-dialog
       v-model="declarationVisible"
-      title="新建出口报关单"
+      :title="t('taxRebates.customsDialogTitle')"
       :width="isPhone ? '95%' : '560px'"
       @close="resetDeclarationForm"
     >
@@ -134,84 +180,94 @@
         label-width="120px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="报关单号" prop="declaration_no">
-          <el-input v-model="declarationForm.declaration_no" placeholder="必填" />
+        <el-form-item :label="t('taxRebates.formDeclarationNo')" prop="declaration_no">
+          <el-input
+            v-model="declarationForm.declaration_no"
+            :placeholder="t('taxRebates.requiredPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="销售订单 ID" prop="sales_order_id">
+        <el-form-item :label="t('taxRebates.formSalesOrderId')" prop="sales_order_id">
           <el-input
             v-model="declSalesOrderField.text"
             style="width: 100%"
             @blur="declSalesOrderField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="出口日期" prop="export_date">
+        <el-form-item :label="t('taxRebates.formExportDate')" prop="export_date">
           <el-date-picker
             v-model="declarationForm.export_date"
             type="date"
             value-format="YYYY-MM-DD"
-            placeholder="必填"
+            :placeholder="t('taxRebates.requiredPlaceholder')"
             style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="目的国" prop="destination_country">
+        <el-form-item :label="t('taxRebates.formDestinationCountry')" prop="destination_country">
           <el-input v-model="declarationForm.destination_country" />
         </el-form-item>
-        <el-form-item label="币种" prop="currency_code">
-          <el-input v-model="declarationForm.currency_code" placeholder="如 USD" />
+        <el-form-item :label="t('taxRebates.formCurrencyCode')" prop="currency_code">
+          <el-input
+            v-model="declarationForm.currency_code"
+            :placeholder="t('taxRebates.currencyPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="总金额" prop="total_amount">
+        <el-form-item :label="t('taxRebates.formTotalAmount')" prop="total_amount">
           <el-input
             v-model="declTotalAmountField.text"
             style="width: 100%"
             @blur="declTotalAmountField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="汇率" prop="exchange_rate">
+        <el-form-item :label="t('taxRebates.formExchangeRate')" prop="exchange_rate">
           <el-input
             v-model="declExchangeField.text"
             style="width: 100%"
             @blur="declExchangeField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="海关编码" prop="customs_code">
+        <el-form-item :label="t('taxRebates.formCustomsCode')" prop="customs_code">
           <el-input v-model="declarationForm.customs_code" />
         </el-form-item>
-        <el-form-item label="备注" prop="remarks">
+        <el-form-item :label="t('taxRebates.formRemarks')" prop="remarks">
           <el-input v-model="declarationForm.remarks" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="declarationVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="submitDeclaration"
-          >确定</el-button
-        >
+        <el-button @click="declarationVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="submitDeclaration">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="calcVisible" title="免抵退税额试算" :width="isPhone ? '95%' : '520px'">
+    <el-dialog
+      v-model="calcVisible"
+      :title="t('taxRebates.calcDialogTitle')"
+      :width="isPhone ? '95%' : '520px'"
+    >
       <el-form :model="calcForm" label-width="120px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="出口销售额">
+        <el-form-item :label="t('taxRebates.colExportSalesAmount')">
           <el-input
             v-model="calcSalesField.text"
             style="width: 100%"
             @blur="calcSalesField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="退税率">
+        <el-form-item :label="t('taxRebates.colRefundRate')">
           <el-input
             v-model="calcRateField.text"
             style="width: 100%"
             @blur="calcRateField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="进项税额">
+        <el-form-item :label="t('taxRebates.formInputVat')">
           <el-input
             v-model="calcInputVatField.text"
             style="width: 100%"
             @blur="calcInputVatField.normalize()"
           />
         </el-form-item>
-        <el-form-item label="上期留抵税额">
+        <el-form-item :label="t('taxRebates.formCarryforward')">
           <el-input
             v-model="calcCarryField.text"
             style="width: 100%"
@@ -219,31 +275,37 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="submitLoading" @click="submitCalc">计算</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="submitCalc">{{
+            t('taxRebates.calc')
+          }}</el-button>
         </el-form-item>
       </el-form>
       <el-descriptions v-if="calcResult" :column="isPhone ? 1 : 2" border style="margin-top: 8px">
-        <el-descriptions-item label="免抵退税额">{{
+        <el-descriptions-item :label="t('taxRebates.colRefundableVatAmount')">{{
           calcResult.refundable_vat_amount
         }}</el-descriptions-item>
-        <el-descriptions-item label="应退税额">{{
+        <el-descriptions-item :label="t('taxRebates.colActualRefundAmount')">{{
           calcResult.actual_refund_amount
         }}</el-descriptions-item>
-        <el-descriptions-item label="免抵税额">{{
+        <el-descriptions-item :label="t('taxRebates.colExemptVatAmount')">{{
           calcResult.exempt_vat_amount
         }}</el-descriptions-item>
-        <el-descriptions-item label="结转下期">{{
+        <el-descriptions-item :label="t('taxRebates.colCarryforwardAmount')">{{
           calcResult.carryforward_amount
         }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
-        <el-button @click="calcVisible = false">关闭</el-button>
+        <el-button @click="calcVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="verifyVisible" title="单证齐全校验" :width="isPhone ? '95%' : '420px'">
+    <el-dialog
+      v-model="verifyVisible"
+      :title="t('taxRebates.verifyDialogTitle')"
+      :width="isPhone ? '95%' : '420px'"
+    >
       <el-form label-width="120px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="销售订单 ID">
+        <el-form-item :label="t('taxRebates.formSalesOrderId')">
           <el-input
             v-model="verifyOrderField.text"
             style="width: 100%"
@@ -251,17 +313,19 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="submitLoading" @click="submitVerify">校验</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="submitVerify">{{
+            t('taxRebates.verify')
+          }}</el-button>
         </el-form-item>
       </el-form>
       <el-result
         v-if="verifyResult !== null"
         :icon="verifyResult ? 'success' : 'warning'"
-        :title="verifyResult ? '单证齐全' : '单证未齐'"
-        :sub-title="`销售订单 ${verifyOrderId ?? '-'}`"
+        :title="verifyResult ? t('taxRebates.complete') : t('taxRebates.incomplete')"
+        :sub-title="t('taxRebates.verifyOrderResult', { id: verifyOrderId ?? '-' })"
       />
       <template #footer>
-        <el-button @click="verifyVisible = false">关闭</el-button>
+        <el-button @click="verifyVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -271,6 +335,7 @@
 import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, reactive, ref, toRef } from 'vue';
 import { msg } from '@/utils/message';
+import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import type { FormInstance, FormRules } from 'element-plus';
 import { useNumberField } from '@/composables/useNumberField';
@@ -285,16 +350,17 @@ import {
   type ExportRefundDeclaration,
   type RefundCalculationResult,
 } from '@/api/tax-rebate';
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 const statusTextMap: Record<string, string> = {
-  draft: '草稿',
-  pending: '待申报',
-  submitted: '已申报',
-  approved: '已审核',
-  refunded: '已退税',
-  rejected: '已驳回',
+  draft: t('taxRebates.statusDraft'),
+  pending: t('taxRebates.statusPending'),
+  submitted: t('taxRebates.statusSubmitted'),
+  approved: t('taxRebates.statusApproved'),
+  refunded: t('taxRebates.statusRefunded'),
+  rejected: t('taxRebates.statusRejected'),
 };
 
 const loading = ref(false);
@@ -317,12 +383,12 @@ const declarationFormRef = ref<FormInstance>();
 // 数值手输桥 范围与精度由单源校验器裁决（全项目禁步进控件）
 const queryYearField = useNumberField(
   queryYear,
-  { label: '年份', min: 2000, max: 2100, precision: 0 },
+  { label: t('taxRebates.yearLabel'), min: 2000, max: 2100, precision: 0 },
   'undefined'
 );
 const queryMonthField = useNumberField(
   queryMonth,
-  { label: '月份', min: 1, max: 12, precision: 0 },
+  { label: t('taxRebates.monthLabel'), min: 1, max: 12, precision: 0 },
   'undefined'
 );
 
@@ -341,38 +407,38 @@ const createForm = reactive<{
 });
 
 const createYearField = useNumberField(toRef(createForm, 'period_year'), {
-  label: '所属年份',
+  label: t('taxRebates.formPeriodYear'),
   required: true,
   min: 2000,
   max: 2100,
   precision: 0,
-  requiredMessage: '请输入所属年份',
+  requiredMessage: t('taxRebates.rulePeriodYearRequired'),
 });
 const createMonthField = useNumberField(toRef(createForm, 'period_month'), {
-  label: '所属月份',
+  label: t('taxRebates.formPeriodMonth'),
   required: true,
   min: 1,
   max: 12,
   precision: 0,
-  requiredMessage: '请输入所属月份',
+  requiredMessage: t('taxRebates.rulePeriodMonthRequired'),
 });
 const createRateField = useNumberField(toRef(createForm, 'refund_rate'), {
-  label: '退税率',
+  label: t('taxRebates.colRefundRate'),
   required: true,
   min: 0,
   max: 1,
   precision: 4,
-  requiredMessage: '请输入退税率',
+  requiredMessage: t('taxRebates.ruleRefundRateRequired'),
 });
 const createInputVatField = useNumberField(toRef(createForm, 'input_vat_amount'), {
-  label: '进项税额',
+  label: t('taxRebates.formInputVat'),
   required: true,
   min: 0,
   precision: 2,
-  requiredMessage: '请输入进项税额',
+  requiredMessage: t('taxRebates.ruleInputVatRequired'),
 });
 const createCarryField = useNumberField(toRef(createForm, 'carryforward_from_prev'), {
-  label: '上期留抵税额',
+  label: t('taxRebates.formCarryforward'),
   min: 0,
   precision: 2,
 });
@@ -408,27 +474,31 @@ const declarationForm = reactive<{
 
 const declSalesOrderField = useNumberField(
   toRef(declarationForm, 'sales_order_id'),
-  { label: '销售订单 ID', min: 1, precision: 0 },
+  { label: t('taxRebates.formSalesOrderId'), min: 1, precision: 0 },
   'undefined'
 );
 const declTotalAmountField = useNumberField(toRef(declarationForm, 'total_amount'), {
-  label: '总金额',
+  label: t('taxRebates.formTotalAmount'),
   required: true,
   min: 0,
   precision: 2,
-  requiredMessage: '请输入总金额',
+  requiredMessage: t('taxRebates.ruleTotalAmountRequired'),
 });
 const declExchangeField = useNumberField(toRef(declarationForm, 'exchange_rate'), {
-  label: '汇率',
+  label: t('taxRebates.formExchangeRate'),
   required: true,
   min: 0,
   precision: 6,
-  requiredMessage: '请输入汇率',
+  requiredMessage: t('taxRebates.ruleExchangeRateRequired'),
 });
 
 const declarationRules: FormRules = {
-  declaration_no: [{ required: true, message: '请输入报关单号', trigger: 'blur' }],
-  export_date: [{ required: true, message: '请选择出口日期', trigger: 'change' }],
+  declaration_no: [
+    { required: true, message: t('taxRebates.ruleDeclarationNoRequired'), trigger: 'blur' },
+  ],
+  export_date: [
+    { required: true, message: t('taxRebates.ruleExportDateRequired'), trigger: 'change' },
+  ],
   total_amount: [declTotalAmountField.rule],
   exchange_rate: [declExchangeField.rule],
 };
@@ -442,28 +512,28 @@ const calcForm = reactive({
 
 const calcSalesField = useNumberField(
   toRef(calcForm, 'export_sales_amount'),
-  { label: '出口销售额', min: 0, precision: 2 },
+  { label: t('taxRebates.colExportSalesAmount'), min: 0, precision: 2 },
   'undefined'
 );
 const calcRateField = useNumberField(
   toRef(calcForm, 'refund_rate'),
-  { label: '退税率', min: 0, max: 1, precision: 4 },
+  { label: t('taxRebates.colRefundRate'), min: 0, max: 1, precision: 4 },
   'undefined'
 );
 const calcInputVatField = useNumberField(
   toRef(calcForm, 'input_vat_amount'),
-  { label: '进项税额', min: 0, precision: 2 },
+  { label: t('taxRebates.formInputVat'), min: 0, precision: 2 },
   'undefined'
 );
 const calcCarryField = useNumberField(toRef(calcForm, 'carryforward_from_prev'), {
-  label: '上期留抵税额',
+  label: t('taxRebates.formCarryforward'),
   min: 0,
   precision: 2,
 });
 
 const verifyOrderField = useNumberField(
   verifyOrderId,
-  { label: '销售订单 ID', min: 1, precision: 0 },
+  { label: t('taxRebates.formSalesOrderId'), min: 1, precision: 0 },
   'undefined'
 );
 
