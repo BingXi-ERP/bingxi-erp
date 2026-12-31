@@ -704,7 +704,6 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ),
     tab('email', 'email', () => import('@/views/email/index.vue'), 'users:read'),
     tab('webhooks', 'webhooks', () => import('@/views/webhooks/index.vue'), 'users:read'),
-    tab('api-gateway', 'apiGateway', () => import('@/views/api-gateway/index.vue'), 'users:read'),
     tab(
       'payment-channels',
       'paymentChannels',
