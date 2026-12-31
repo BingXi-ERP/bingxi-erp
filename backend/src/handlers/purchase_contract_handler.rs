@@ -3,8 +3,8 @@ use crate::middleware::auth_context::AuthContext;
 use crate::models::purchase_contract;
 use crate::services::import_export_service::MAX_EXPORT_ROWS;
 use crate::services::purchase_contract_service::{
-    ContractQueryParams, CreateContractRequest, ExecuteContractRequest, PurchaseContractService,
-    PurchaseContractView,
+    ContractQueryParams, CreateContractItemInput, CreateContractRequest, ExecuteContractRequest,
+    PurchaseContractService, PurchaseContractView,
 };
 use crate::utils::ApiResponse;
 use crate::utils::error::AppError;
@@ -64,6 +64,25 @@ pub struct CreateContractRequestDto {
     pub contract_market: Option<String>,
     /// 含税标记三态，条件出条款判定来源
     pub tax_inclusive: Option<bool>,
+    /// 产品明细行（加急⑤）：每行计价重量与金额在创建时算好落快照
+    pub items: Option<Vec<CreateContractItemDto>>,
+}
+
+/// 采购合同产品明细行 DTO（键名与 service CreateContractItemInput 一致；
+/// 重量计价口径：称重优先，否则 米数×克重×幅宽(m)÷1000，辅料按数量计价）
+#[derive(Debug, Deserialize, Serialize)]
+pub struct CreateContractItemDto {
+    pub product_id: i32,
+    pub color_no: Option<String>,
+    pub dye_lot_no: Option<String>,
+    pub piece_no: Option<String>,
+    pub quantity: rust_decimal::Decimal,
+    pub unit: Option<String>,
+    pub quantity_kg: Option<rust_decimal::Decimal>,
+    pub gram_weight: Option<rust_decimal::Decimal>,
+    pub width: Option<rust_decimal::Decimal>,
+    pub unit_price: rust_decimal::Decimal,
+    pub remarks: Option<String>,
 }
 
 /// JSON 三态反序列化适配器（RFC 7386 JSON Merge Patch 的"键缺席 ≠ 显式 null"语义所需）。
@@ -242,6 +261,24 @@ pub async fn create_contract(
         clause_values: req.clause_values,
         contract_market: req.contract_market,
         tax_inclusive: req.tax_inclusive,
+        items: req.items.map(|items| {
+            items
+                .into_iter()
+                .map(|it| CreateContractItemInput {
+                    product_id: it.product_id,
+                    color_no: it.color_no,
+                    dye_lot_no: it.dye_lot_no,
+                    piece_no: it.piece_no,
+                    quantity: it.quantity,
+                    unit: it.unit,
+                    quantity_kg: it.quantity_kg,
+                    gram_weight: it.gram_weight,
+                    width: it.width,
+                    unit_price: it.unit_price,
+                    remarks: it.remarks,
+                })
+                .collect()
+        }),
     };
 
     let contract = service.create(create_req, auth.user_id).await?;
@@ -572,4 +609,14 @@ fn record_purchase_contracts_export_audit(state: &AppState, auth: &AuthContext, 
         after_snapshot: None,
     };
     Arc::new(svc).record_async(event, None);
+}
+
+/// 查询采购合同产品明细（按行号升序；重量计价快照随行返回）
+pub async fn list_purchase_contract_items(
+    Path(id): Path<i32>,
+    State(state): State<AppState>,
+) -> Result<Json<ApiResponse<Vec<crate::models::purchase_contract_item::Model>>>, AppError> {
+    let service = PurchaseContractService::new(state.db.clone());
+    let items = service.list_items(id).await?;
+    Ok(Json(ApiResponse::success(items)))
 }

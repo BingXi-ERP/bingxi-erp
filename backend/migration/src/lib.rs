@@ -466,6 +466,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::payment_methods_admin::Migration),
             // 邮件模板内置默认种子（按 template_type 五类各预置一条，幂等）
             Box::new(domain::email_templates_default_seed::Migration),
+            // 采购合同产品明细（重量计价快照）
+            Box::new(domain::purchase_contract_items::Migration),
         ]
     }
 }
