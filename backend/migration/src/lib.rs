@@ -464,6 +464,8 @@ impl MigratorTrait for Migrator {
             // 销售订单明细重量计价（计价重量快照列）
             Box::new(domain::sales_order_item_weight_pricing::Migration),
             Box::new(domain::payment_methods_admin::Migration),
+            // 邮件模板内置默认种子（按 template_type 五类各预置一条，幂等）
+            Box::new(domain::email_templates_default_seed::Migration),
         ]
     }
 }
