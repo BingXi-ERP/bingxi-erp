@@ -35,6 +35,9 @@ export interface SalesOrder {
   created_at?: string;
   /** 后端列表与详情出参都返回该键（UTC 串）；编辑保存时原样回填为并发令牌 */
   updated_at?: string;
+  /** 后端 SalesOrderDetail.contract_id（LEFT JOIN sales_contracts.source_order_id 富化）；
+   *  出参键恒存在、未转合同为 null */
+  contract_id: number | null;
   items: SalesOrderItem[];
 }
 

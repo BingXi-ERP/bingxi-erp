@@ -96,6 +96,9 @@ pub struct SalesOrderDetail {
     pub rejected_reason: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
+    /// 由 LEFT JOIN sales_contracts.source_order_id 富化的合同 ID（无合同为 NULL），
+    /// 供订单列表判断显示「查看合同」还是「转合同」
+    pub contract_id: Option<i32>,
     #[sea_orm(skip)]
     pub items: Vec<SalesOrderItemDetail>,
 }

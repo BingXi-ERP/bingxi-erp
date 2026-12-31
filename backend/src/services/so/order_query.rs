@@ -130,10 +130,22 @@ impl SalesService {
             start_date,
             end_date,
         } = filter;
+        // 已转合同 LEFT JOIN：sales_contracts.source_order_id = sales_orders.id
+        let contract_rel: sea_orm::RelationDef =
+            SalesOrderEntity::belongs_to(crate::models::sales_contract::Entity)
+                .from(sales_order::Column::Id)
+                .to(crate::models::sales_contract::Column::SourceOrderId)
+                .into();
         let mut query = SalesOrderEntity::find()
             .column_as(
                 crate::models::customer::Column::CustomerName,
                 "customer_name",
+            )
+            // 已转合同 ID：LEFT JOIN sales_contracts.source_order_id = sales_orders.id，
+            // 单次查询富化（与 customer_name 同范式），避免逐行再查；无合同为 NULL
+            .column_as(
+                crate::models::sales_contract::Column::Id,
+                "contract_id",
             )
             // 创建人显示名：real_name 为 NULL（如 setup 建 admin 不写 real_name）时
             // 回退 username（Func::if_null 在 PostgreSQL 生成 COALESCE），避免列恒空白
@@ -157,7 +169,8 @@ impl SalesService {
             .join(
                 sea_orm::JoinType::LeftJoin,
                 sales_order::Relation::Creator.def(),
-            );
+            )
+            .join(sea_orm::JoinType::LeftJoin, contract_rel);
 
         // 行级数据权限过滤：owner=CreatedBy，dept=DepartmentId（m_rls_dept_domain）
         if let Some(ctx) = data_scope {
@@ -342,6 +355,7 @@ impl SalesService {
         customer: Option<&crate::models::customer::Model>,
         creator_name: Option<String>,
         item_details: Vec<SalesOrderItemDetail>,
+        contract_id: Option<i32>,
     ) -> SalesOrderDetail {
         SalesOrderDetail {
             id: order.id,
@@ -382,6 +396,7 @@ impl SalesService {
             rejected_reason: order.rejected_reason,
             created_at: order.created_at,
             updated_at: order.updated_at,
+            contract_id,
             items: item_details,
         }
     }
@@ -428,11 +443,19 @@ impl SalesService {
             None => None,
         };
 
+        // 已转合同 ID：详情为单行，按 source_order_id 单查一次（与列表 JOIN 同口径）
+        let contract_id = crate::models::sales_contract::Entity::find()
+            .filter(crate::models::sales_contract::Column::SourceOrderId.eq(order_id))
+            .one(&*self.db)
+            .await?
+            .map(|c| c.id);
+
         Ok(Self::build_order_detail(
             order,
             customer.as_ref(),
             creator_name,
             item_details,
+            contract_id,
         ))
     }
 

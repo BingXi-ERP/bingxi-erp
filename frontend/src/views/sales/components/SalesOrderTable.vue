@@ -106,7 +106,14 @@
               {{ t('sales.table.cancel') }}
             </ElButton>
             <ElButton
-              v-if="canConvertContract && isConvertible(row.status)"
+              v-if="row.contract_id != null"
+              type="primary"
+              @click="emit('viewContract', row)"
+            >
+              {{ t('sales.table.viewContract') }}
+            </ElButton>
+            <ElButton
+              v-else-if="canConvertContract && isConvertible(row.status)"
               type="primary"
               @click="emit('convertContract', row)"
             >
@@ -247,6 +254,7 @@ const emit = defineEmits<{
   deleteOrder: [row: SalesOrder];
   detail: [row: SalesOrder];
   convertContract: [row: SalesOrder];
+  viewContract: [row: SalesOrder];
 }>();
 
 /** 组装完整列定义：父列 + 操作列 */
@@ -412,9 +420,21 @@ const fullColumns = computed<ColumnDef<SalesOrder>[]>(() => [
           )
         );
       }
-      // 转合同入口：仅「已审核起活跃态」且持 sales-contracts:create 才渲染，与后端转换门同源。
-      // 重复转换不在这里预判，点开后 preview 命中既有非终态合同会给跳转提示并禁用提交。
-      if (
+      // 已转合同则隐藏「转合同」、显示「查看合同」；未转合同仍按后端转换门同源判定
+      if (row.contract_id != null) {
+        buttons.push(
+          h(
+            ElButton,
+            {
+              size: 'small',
+              link: true,
+              type: 'primary',
+              onClick: () => emit('viewContract', row),
+            },
+            { default: () => t('sales.table.viewContract') }
+          )
+        );
+      } else if (
         canConvertContract.value &&
         (SALES_ORDER_CONVERTIBLE_TO_CONTRACT_STATUSES as readonly string[]).includes(row.status)
       ) {

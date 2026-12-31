@@ -43,6 +43,7 @@
       @delete-order="olvProc.handleDelete"
       @detail="olvProc.handleDetail"
       @convert-contract="onConvertContract"
+      @view-contract="onViewContract"
     />
 
     <!-- 拆分后的对话框子组件 -->
@@ -266,6 +267,13 @@ const convertOrderId = ref<number | null>(null);
 const onConvertContract = (row: SalesOrder) => {
   convertOrderId.value = row.id;
   convertDialogVisible.value = true;
+};
+const onViewContract = (row: SalesOrder) => {
+  if (row.contract_id == null) return;
+  void router.push({
+    path: '/sales',
+    query: { workspace_tab: 'contracts', contract_id: String(row.contract_id) },
+  });
 };
 const onConvertSuccess = (contractId: number) => {
   // 生成的是草稿合同，跳到销售合同页供用户继续审阅/提交审批
