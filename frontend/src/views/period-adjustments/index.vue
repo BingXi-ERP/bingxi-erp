@@ -2,11 +2,11 @@
   <div class="period-adjustments-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>期末调整</h2>
+        <h2>{{ t('periodAdjustment.page.title') }}</h2>
         <div class="header-actions">
           <el-select
             v-model="queryType"
-            placeholder="全部类型"
+            :placeholder="t('periodAdjustment.page.filterTypePlaceholder')"
             clearable
             style="width: 140px"
             @change="handleFilter"
@@ -15,7 +15,7 @@
           </el-select>
           <el-select
             v-model="queryStatus"
-            placeholder="全部状态"
+            :placeholder="t('periodAdjustment.page.filterStatusPlaceholder')"
             clearable
             style="width: 140px"
             @change="handleFilter"
@@ -29,50 +29,98 @@
           </el-select>
           <el-input
             v-model="queryPeriod"
-            placeholder="期间，如 2026-01"
+            :placeholder="t('periodAdjustment.page.periodPlaceholder')"
             clearable
             style="width: 180px"
             @keyup.enter="handleFilter"
             @clear="handleFilter"
           />
-          <el-button type="primary" @click="handleCreate">新建调整</el-button>
+          <el-button type="primary" @click="handleCreate">{{
+            t('periodAdjustment.page.create')
+          }}</el-button>
         </div>
       </div>
 
       <el-table v-loading="loading" :data="adjustmentList" border>
-        <el-table-column prop="adjustment_no" label="调整单号" min-width="170" />
-        <el-table-column prop="adjustment_type" label="类型" width="90" align="center">
+        <el-table-column
+          prop="adjustment_no"
+          :label="t('periodAdjustment.page.colNo')"
+          min-width="170"
+        />
+        <el-table-column
+          prop="adjustment_type"
+          :label="t('periodAdjustment.page.colType')"
+          width="90"
+          align="center"
+        >
           <template #default="{ row }">
             {{ typeTextMap[row.adjustment_type as PeriodAdjustmentType] ?? row.adjustment_type }}
           </template>
         </el-table-column>
-        <el-table-column prop="period" label="期间" width="100" align="center" />
-        <el-table-column prop="description" label="调整说明" min-width="160" show-overflow-tooltip>
+        <el-table-column
+          prop="period"
+          :label="t('periodAdjustment.page.colPeriod')"
+          width="100"
+          align="center"
+        />
+        <el-table-column
+          prop="description"
+          :label="t('periodAdjustment.page.colDescription')"
+          min-width="160"
+          show-overflow-tooltip
+        >
           <template #default="{ row }">{{ row.description || '-' }}</template>
         </el-table-column>
-        <el-table-column label="借方科目" min-width="150" show-overflow-tooltip>
+        <el-table-column
+          :label="t('periodAdjustment.page.colDebit')"
+          min-width="150"
+          show-overflow-tooltip
+        >
           <template #default="{ row }">
             {{ row.debit_subject_code }} {{ row.debit_subject_name }}
           </template>
         </el-table-column>
-        <el-table-column label="贷方科目" min-width="150" show-overflow-tooltip>
+        <el-table-column
+          :label="t('periodAdjustment.page.colCredit')"
+          min-width="150"
+          show-overflow-tooltip
+        >
           <template #default="{ row }">
             {{ row.credit_subject_code }} {{ row.credit_subject_name }}
           </template>
         </el-table-column>
-        <el-table-column prop="amount" label="金额" width="120" align="right">
+        <el-table-column
+          prop="amount"
+          :label="t('periodAdjustment.page.colAmount')"
+          width="120"
+          align="right"
+        >
           <template #default="{ row }">{{ row.amount ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column
+          prop="status"
+          :label="t('periodAdjustment.page.colStatus')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="statusTagMap[row.status as PeriodAdjustmentStatus] ?? 'info'">
-              {{ statusTextMap[row.status as PeriodAdjustmentStatus] ?? '未知状态' }}
+              {{
+                statusTextMap[row.status as PeriodAdjustmentStatus] ??
+                t('periodAdjustment.page.unknownStatus')
+              }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" :fixed="isPhone ? false : 'right'">
+        <el-table-column
+          :label="t('periodAdjustment.page.operation')"
+          width="200"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
-            <el-button size="small" link type="primary" @click="handleDetail(row)">详情</el-button>
+            <el-button size="small" link type="primary" @click="handleDetail(row)">{{
+              t('periodAdjustment.page.detail')
+            }}</el-button>
             <el-button
               v-for="action in getNextActions(row)"
               :key="action.key"
@@ -102,7 +150,7 @@
 
     <el-dialog
       v-model="createVisible"
-      title="新建期末调整"
+      :title="t('periodAdjustment.page.createDialogTitle')"
       :width="isPhone ? '95%' : '600px'"
       @close="resetForm"
     >
@@ -113,96 +161,130 @@
         label-width="100px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="调整类型" prop="adjustment_type">
+        <el-form-item :label="t('periodAdjustment.page.colType')" prop="adjustment_type">
           <el-select
             v-model="formData.adjustment_type"
-            placeholder="请选择调整类型"
+            :placeholder="t('periodAdjustment.page.formTypePlaceholder')"
             style="width: 100%"
           >
             <el-option v-for="(label, key) in typeTextMap" :key="key" :label="label" :value="key" />
           </el-select>
         </el-form-item>
-        <el-form-item label="调整期间" prop="period">
-          <el-input v-model="formData.period" placeholder="如 2026-01" />
+        <el-form-item :label="t('periodAdjustment.page.colPeriod')" prop="period">
+          <el-input
+            v-model="formData.period"
+            :placeholder="t('periodAdjustment.page.formPeriodPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="调整说明" prop="description">
-          <el-input v-model="formData.description" type="textarea" :rows="2" placeholder="必填" />
+        <el-form-item :label="t('periodAdjustment.page.colDescription')" prop="description">
+          <el-input
+            v-model="formData.description"
+            type="textarea"
+            :rows="2"
+            :placeholder="t('periodAdjustment.page.requiredPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="借方科目" prop="debit_subject_code">
+        <el-form-item :label="t('periodAdjustment.page.colDebit')" prop="debit_subject_code">
           <div class="subject-row">
-            <el-input v-model="formData.debit_subject_code" placeholder="科目编码（必填）" />
-            <el-input v-model="formData.debit_subject_name" placeholder="科目名称（必填）" />
+            <el-input
+              v-model="formData.debit_subject_code"
+              :placeholder="t('periodAdjustment.page.subjectCodePlaceholder')"
+            />
+            <el-input
+              v-model="formData.debit_subject_name"
+              :placeholder="t('periodAdjustment.page.subjectNamePlaceholder')"
+            />
           </div>
         </el-form-item>
-        <el-form-item label="贷方科目" prop="credit_subject_code">
+        <el-form-item :label="t('periodAdjustment.page.colCredit')" prop="credit_subject_code">
           <div class="subject-row">
-            <el-input v-model="formData.credit_subject_code" placeholder="科目编码（必填）" />
-            <el-input v-model="formData.credit_subject_name" placeholder="科目名称（必填）" />
+            <el-input
+              v-model="formData.credit_subject_code"
+              :placeholder="t('periodAdjustment.page.subjectCodePlaceholder')"
+            />
+            <el-input
+              v-model="formData.credit_subject_name"
+              :placeholder="t('periodAdjustment.page.subjectNamePlaceholder')"
+            />
           </div>
         </el-form-item>
-        <el-form-item label="调整金额" prop="amount">
+        <el-form-item :label="t('periodAdjustment.page.colAmount')" prop="amount">
           <NumericInput
             v-model="formData.amount"
             style="width: 100%"
-            placeholder="必填"
+            :placeholder="t('periodAdjustment.page.requiredPlaceholder')"
             :min="0.01"
             :precision="2"
           />
         </el-form-item>
-        <el-form-item label="备注" prop="remarks">
+        <el-form-item :label="t('periodAdjustment.page.colRemark')" prop="remarks">
           <el-input v-model="formData.remarks" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="submitCreate">确定</el-button>
+        <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="submitCreate">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="期末调整详情" :width="isPhone ? '95%' : '680px'">
+    <el-dialog
+      v-model="detailVisible"
+      :title="t('periodAdjustment.page.detailTitle')"
+      :width="isPhone ? '95%' : '680px'"
+    >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
-        <el-descriptions-item label="调整单号">{{ detailRow.adjustment_no }}</el-descriptions-item>
-        <el-descriptions-item label="类型">
+        <el-descriptions-item :label="t('periodAdjustment.page.colNo')">{{
+          detailRow.adjustment_no
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('periodAdjustment.page.colType')">
           {{ typeTextMap[detailRow.adjustment_type] ?? detailRow.adjustment_type }}
         </el-descriptions-item>
-        <el-descriptions-item label="期间">{{ detailRow.period }}</el-descriptions-item>
-        <el-descriptions-item label="状态">
+        <el-descriptions-item :label="t('periodAdjustment.page.colPeriod')">{{
+          detailRow.period
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('periodAdjustment.page.colStatus')">
           <el-tag :type="statusTagMap[detailRow.status] ?? 'info'">
-            {{ statusTextMap[detailRow.status] ?? '未知状态' }}
+            {{ statusTextMap[detailRow.status] ?? t('periodAdjustment.page.unknownStatus') }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="借方科目" :span="2">
+        <el-descriptions-item :label="t('periodAdjustment.page.colDebit')" :span="2">
           {{ detailRow.debit_subject_code }} {{ detailRow.debit_subject_name }}
         </el-descriptions-item>
-        <el-descriptions-item label="贷方科目" :span="2">
+        <el-descriptions-item :label="t('periodAdjustment.page.colCredit')" :span="2">
           {{ detailRow.credit_subject_code }} {{ detailRow.credit_subject_name }}
         </el-descriptions-item>
-        <el-descriptions-item label="金额">{{ detailRow.amount }}</el-descriptions-item>
-        <el-descriptions-item label="调整凭证 ID">{{
+        <el-descriptions-item :label="t('periodAdjustment.page.colAmount')">{{
+          detailRow.amount
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('periodAdjustment.page.colAdjustmentVoucherId')">{{
           detailRow.voucher_id ?? '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="红字凭证 ID">
+        <el-descriptions-item :label="t('periodAdjustment.page.colReverseVoucherId')">
           {{ detailRow.reverse_voucher_id ?? '-' }}
         </el-descriptions-item>
-        <el-descriptions-item label="来源单据">
+        <el-descriptions-item :label="t('periodAdjustment.page.colSourceBill')">
           {{ detailRow.source_bill_no || detailRow.source_type || '-' }}
         </el-descriptions-item>
-        <el-descriptions-item label="确认时间">{{
+        <el-descriptions-item :label="t('periodAdjustment.page.colConfirmedAt')">{{
           detailRow.confirmed_at || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="冲销时间">{{
+        <el-descriptions-item :label="t('periodAdjustment.page.colReversedAt')">{{
           detailRow.reversed_at || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ detailRow.created_at }}</el-descriptions-item>
-        <el-descriptions-item label="调整说明" :span="2">{{
+        <el-descriptions-item :label="t('periodAdjustment.page.colCreatedAt')">{{
+          detailRow.created_at
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('periodAdjustment.page.colDescription')" :span="2">{{
           detailRow.description
         }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{
+        <el-descriptions-item :label="t('periodAdjustment.page.colRemark')" :span="2">{{
           detailRow.remarks || '-'
         }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
-        <el-button @click="detailVisible = false">关闭</el-button>
+        <el-button @click="detailVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -234,16 +316,16 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 const typeTextMap: Record<PeriodAdjustmentType, string> = {
-  estimate: '暂估',
-  amortization: '摊销',
-  provision: '预提',
+  estimate: t('periodAdjustment.page.typeEstimate'),
+  amortization: t('periodAdjustment.page.typeAmortization'),
+  provision: t('periodAdjustment.page.typeProvision'),
 };
 
 const statusTextMap: Record<PeriodAdjustmentStatus, string> = {
-  draft: '草稿',
-  confirmed: '已确认',
-  reversed: '已冲销',
-  cancelled: '已取消',
+  draft: t('periodAdjustment.page.statusDraft'),
+  confirmed: t('periodAdjustment.page.statusConfirmed'),
+  reversed: t('periodAdjustment.page.statusReversed'),
+  cancelled: t('periodAdjustment.page.statusCancelled'),
 };
 
 const statusTagMap: Record<
@@ -316,13 +398,31 @@ const formData = reactive<{
 });
 
 const formRules: FormRules = {
-  adjustment_type: [{ required: true, message: '请选择调整类型', trigger: 'change' }],
-  period: [{ required: true, message: '请输入调整期间', trigger: 'blur' }],
-  description: [{ required: true, message: '请输入调整说明', trigger: 'blur' }],
-  debit_subject_code: [{ required: true, message: '请输入借方科目编码', trigger: 'blur' }],
-  debit_subject_name: [{ required: true, message: '请输入借方科目名称', trigger: 'blur' }],
-  credit_subject_code: [{ required: true, message: '请输入贷方科目编码', trigger: 'blur' }],
-  credit_subject_name: [{ required: true, message: '请输入贷方科目名称', trigger: 'blur' }],
+  adjustment_type: [
+    { required: true, message: t('periodAdjustment.page.ruleTypeRequired'), trigger: 'change' },
+  ],
+  period: [
+    { required: true, message: t('periodAdjustment.page.rulePeriodRequired'), trigger: 'blur' },
+  ],
+  description: [
+    {
+      required: true,
+      message: t('periodAdjustment.page.ruleDescriptionRequired'),
+      trigger: 'blur',
+    },
+  ],
+  debit_subject_code: [
+    { required: true, message: t('periodAdjustment.page.ruleDebitCodeRequired'), trigger: 'blur' },
+  ],
+  debit_subject_name: [
+    { required: true, message: t('periodAdjustment.page.ruleDebitNameRequired'), trigger: 'blur' },
+  ],
+  credit_subject_code: [
+    { required: true, message: t('periodAdjustment.page.ruleCreditCodeRequired'), trigger: 'blur' },
+  ],
+  credit_subject_name: [
+    { required: true, message: t('periodAdjustment.page.ruleCreditNameRequired'), trigger: 'blur' },
+  ],
   amount: [
     { required: true, message: t('periodAdjustment.amountRequired'), trigger: 'blur' },
     {
