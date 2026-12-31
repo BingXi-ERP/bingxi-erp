@@ -10384,6 +10384,7 @@ export default {
         'print-targets': '打印目标',
         'company-profile': '公司档案',
         'payment-channels': '支付渠道',
+        'payment-methods': '付款方式',
         'data-import': '数据导入',
         'permission-audits': '权限审计',
         'system-update-update': '系统更新',

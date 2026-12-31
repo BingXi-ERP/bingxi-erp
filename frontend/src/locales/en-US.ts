@@ -10474,6 +10474,7 @@ export default {
         'print-targets': 'Print Targets',
         'company-profile': 'Company Profile',
         'payment-channels': 'Payment Channels',
+        'payment-methods': 'Payment Methods',
         'data-import': 'Data Import',
         'permission-audits': 'Permission Audits',
         'system-update-update': 'System Update',
