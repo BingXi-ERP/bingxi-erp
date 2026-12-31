@@ -122,7 +122,6 @@ const MENU_LABEL_KEYS = {
   salesOrder: 'layout.menu.salesOrder',
   salesPrice: 'layout.menu.salesPrice',
   salesReturns: 'layout.menu.salesReturns',
-  scheduling: 'layout.menu.scheduling',
   security: 'layout.menu.security',
   skuMapping: 'layout.menu.skuMapping',
   slowQuery: 'layout.menu.slowQuery',
@@ -353,9 +352,6 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       () => import('@/views/material-shortage/index.vue'),
       'material-shortage:read'
     ),
-    tab('scheduling', 'scheduling', () => import('@/views/scheduling/index.vue'), [
-      'scheduling:read',
-    ]),
     tab('gantt', 'gantt', () => import('@/views/scheduling/gantt.vue'), ['scheduling:read']),
   ]),
   '/dye-batch': workspace('/dye-batch', 'dyeBatch', [

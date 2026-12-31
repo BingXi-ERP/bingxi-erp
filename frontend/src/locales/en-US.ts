@@ -698,7 +698,6 @@ export default {
       productionPlan: 'Production Plan',
       capacity: 'Capacity Management',
       materialShortage: 'Material Shortage',
-      scheduling: 'Scheduling',
       quality: 'Quality Management',
       gantt: 'Gantt Chart',
       customOrders: 'Custom Orders',

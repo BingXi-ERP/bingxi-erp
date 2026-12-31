@@ -178,7 +178,6 @@ describe('业务工作台注册表', () => {
       plan: ['production-orders:read'],
       capacity: ['capacity:read'],
       shortage: 'material-shortage:read',
-      scheduling: ['scheduling:read'],
       gantt: ['scheduling:read'],
     });
     expect(

@@ -691,7 +691,6 @@ export default {
       productionPlan: '生产计划',
       capacity: '产能管理',
       materialShortage: '物料短缺',
-      scheduling: '排产管理',
       quality: '质量管理',
       gantt: '甘特图',
       customOrders: '定制订单',
