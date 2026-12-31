@@ -132,7 +132,7 @@ impl SalesService {
         } = filter;
         // 已转合同 LEFT JOIN：sales_contracts.source_order_id = sales_orders.id
         let contract_rel: sea_orm::RelationDef =
-            SalesOrderEntity::has_many(crate::models::sales_contract::Entity)
+            SalesOrderEntity::belongs_to(crate::models::sales_contract::Entity)
                 .from(sales_order::Column::Id)
                 .to(crate::models::sales_contract::Column::SourceOrderId)
                 .into();
