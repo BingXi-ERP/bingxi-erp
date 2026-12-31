@@ -2,129 +2,169 @@
   <div class="crm-enhanced-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>CRM 高级分析</h2>
+        <h2>{{ t('crmEnhanced.page.title') }}</h2>
       </div>
 
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
         <!-- 页签一：销售漏斗 -->
-        <el-tab-pane label="销售漏斗" name="funnel">
+        <el-tab-pane :label="t('crmEnhanced.page.tabFunnel')" name="funnel">
           <div class="toolbar">
             <el-date-picker
               v-model="funnelDateRange"
               type="daterange"
               value-format="YYYY-MM-DD"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
+              :start-placeholder="t('crmEnhanced.page.startDate')"
+              :end-placeholder="t('crmEnhanced.page.endDate')"
               :style="{ width: isPhone ? '100%' : '260px' }"
             />
             <el-button type="primary" :loading="funnelLoading" @click="loadSalesFunnel">
-              查询漏斗
+              {{ t('crmEnhanced.page.queryFunnel') }}
             </el-button>
-            <el-button :loading="forecastLoading" @click="loadWeightedForecast">加权预测</el-button>
+            <el-button :loading="forecastLoading" @click="loadWeightedForecast">{{
+              t('crmEnhanced.page.weightedForecast')
+            }}</el-button>
           </div>
 
           <el-table v-loading="funnelLoading" :data="funnelRows" border>
-            <el-table-column prop="stage" label="阶段" min-width="140" />
-            <el-table-column prop="count" label="数量" width="120" align="right">
+            <el-table-column prop="stage" :label="t('crmEnhanced.page.colStage')" min-width="140" />
+            <el-table-column
+              prop="count"
+              :label="t('crmEnhanced.page.colCount')"
+              width="120"
+              align="right"
+            >
               <template #default="{ row }">{{ row.count ?? '-' }}</template>
             </el-table-column>
-            <el-table-column label="金额" width="180" align="right">
+            <el-table-column :label="t('crmEnhanced.page.colAmount')" width="180" align="right">
               <template #default="{ row }">{{ fmtAmount(row.amount) }}</template>
             </el-table-column>
-            <el-table-column label="向下转化率" width="140" align="right">
+            <el-table-column
+              :label="t('crmEnhanced.page.colConversionRate')"
+              width="140"
+              align="right"
+            >
               <template #default="{ row }">{{ fmtRate(row.rate) }}</template>
             </el-table-column>
           </el-table>
 
-          <h3 class="section-title">加权销售预测</h3>
+          <h3 class="section-title">{{ t('crmEnhanced.page.weightedSalesForecast') }}</h3>
           <el-descriptions v-if="forecast" :column="isPhone ? 1 : 3" border class="block-gap">
-            <el-descriptions-item label="商机总数">
+            <el-descriptions-item :label="t('crmEnhanced.page.totalOpportunities')">
               {{ forecast.total_opportunities }}
             </el-descriptions-item>
-            <el-descriptions-item label="预估总额">
+            <el-descriptions-item :label="t('crmEnhanced.page.estimatedTotal')">
               {{ fmtAmount(forecast.total_estimated_amount) }}
             </el-descriptions-item>
-            <el-descriptions-item label="加权总额">
+            <el-descriptions-item :label="t('crmEnhanced.page.weightedTotal')">
               {{ fmtAmount(forecast.total_weighted_amount) }}
             </el-descriptions-item>
           </el-descriptions>
           <el-table v-loading="forecastLoading" :data="forecastRows" border>
-            <el-table-column prop="opportunity_no" label="商机编号" min-width="140" />
+            <el-table-column
+              prop="opportunity_no"
+              :label="t('crmEnhanced.page.colOpportunityNo')"
+              min-width="140"
+            />
             <el-table-column
               prop="opportunity_name"
-              label="商机名称"
+              :label="t('crmEnhanced.page.colOpportunityName')"
               min-width="160"
               show-overflow-tooltip
             />
-            <el-table-column prop="stage" label="阶段" width="150" />
-            <el-table-column label="预估金额" width="140" align="right">
+            <el-table-column prop="stage" :label="t('crmEnhanced.page.colStage')" width="150" />
+            <el-table-column
+              :label="t('crmEnhanced.page.colEstimatedAmount')"
+              width="140"
+              align="right"
+            >
               <template #default="{ row }">{{ fmtAmount(row.estimated_amount) }}</template>
             </el-table-column>
-            <el-table-column label="赢率" width="100" align="right">
+            <el-table-column :label="t('crmEnhanced.page.colWinRate')" width="100" align="right">
               <template #default="{ row }">{{ fmtRate(row.win_probability) }}</template>
             </el-table-column>
-            <el-table-column label="加权金额" width="140" align="right">
+            <el-table-column
+              :label="t('crmEnhanced.page.colWeightedAmount')"
+              width="140"
+              align="right"
+            >
               <template #default="{ row }">{{ fmtAmount(row.weighted_amount) }}</template>
             </el-table-column>
-            <el-table-column label="预计成交日期" width="130">
+            <el-table-column :label="t('crmEnhanced.page.colExpectedCloseDate')" width="130">
               <template #default="{ row }">{{ row.expected_close_date || '-' }}</template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
 
         <!-- 页签二：线索工具 -->
-        <el-tab-pane label="线索工具" name="tools">
-          <h3 class="section-title">重复线索检测</h3>
+        <el-tab-pane :label="t('crmEnhanced.page.tabTools')" name="tools">
+          <h3 class="section-title">{{ t('crmEnhanced.page.duplicateLeadDetection') }}</h3>
           <div class="toolbar">
             <el-input
               v-model="dupMobile"
-              placeholder="手机号（选填）"
+              :placeholder="t('crmEnhanced.page.phonePlaceholder')"
               clearable
               style="width: 200px"
             />
             <el-input
               v-model="dupCompany"
-              placeholder="公司名称（选填）"
+              :placeholder="t('crmEnhanced.page.companyPlaceholder')"
               clearable
               style="width: 200px"
             />
             <el-button type="primary" :loading="dupLoading" @click="handleDetectDuplicates">
-              查重
+              {{ t('crmEnhanced.page.detectDuplicates') }}
             </el-button>
           </div>
           <el-table v-loading="dupLoading" :data="dupGroups" border>
-            <el-table-column prop="match_key" label="匹配键" min-width="140" />
-            <el-table-column prop="match_type" label="匹配类型" width="130" />
-            <el-table-column prop="count" label="重复数" width="90" align="center" />
-            <el-table-column label="线索编号" min-width="160">
+            <el-table-column
+              prop="match_key"
+              :label="t('crmEnhanced.page.colMatchKey')"
+              min-width="140"
+            />
+            <el-table-column
+              prop="match_type"
+              :label="t('crmEnhanced.page.colMatchType')"
+              width="130"
+            />
+            <el-table-column
+              prop="count"
+              :label="t('crmEnhanced.page.colDuplicateCount')"
+              width="90"
+              align="center"
+            />
+            <el-table-column :label="t('crmEnhanced.page.colLeadNo')" min-width="160">
               <template #default="{ row }">{{ (row.lead_nos ?? []).join('、') || '-' }}</template>
             </el-table-column>
-            <el-table-column label="公司名称" min-width="160">
+            <el-table-column :label="t('crmEnhanced.page.colCompanyName')" min-width="160">
               <template #default="{ row }">
                 {{ (row.company_names ?? []).join('、') || '-' }}
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="100" :fixed="isPhone ? false : 'right'">
+            <el-table-column
+              :label="t('crmEnhanced.page.colActions')"
+              width="100"
+              :fixed="isPhone ? false : 'right'"
+            >
               <template #default="{ row }">
                 <el-button size="small" link type="primary" @click="openMergeDialog(row)">
-                  合并
+                  {{ t('crmEnhanced.page.merge') }}
                 </el-button>
               </template>
             </el-table-column>
           </el-table>
 
-          <h3 class="section-title">线索转化漏斗报告</h3>
+          <h3 class="section-title">{{ t('crmEnhanced.page.leadFunnelReport') }}</h3>
           <div class="toolbar">
             <el-date-picker
               v-model="reportDateRange"
               type="daterange"
               value-format="YYYY-MM-DD"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
+              :start-placeholder="t('crmEnhanced.page.startDate')"
+              :end-placeholder="t('crmEnhanced.page.endDate')"
               :style="{ width: isPhone ? '100%' : '260px' }"
             />
             <el-button type="primary" :loading="reportLoading" @click="loadLeadFunnelReport">
-              漏斗报告
+              {{ t('crmEnhanced.page.funnelReport') }}
             </el-button>
           </div>
           <el-descriptions
@@ -133,52 +173,52 @@
             border
             class="block-gap"
           >
-            <el-descriptions-item label="线索总数">{{
+            <el-descriptions-item :label="t('crmEnhanced.page.totalLeads')">{{
               leadFunnelReport.total_leads
             }}</el-descriptions-item>
-            <el-descriptions-item label="已转化线索">
+            <el-descriptions-item :label="t('crmEnhanced.page.convertedLeads')">
               {{ leadFunnelReport.converted_leads }}
             </el-descriptions-item>
-            <el-descriptions-item label="商机总数">
+            <el-descriptions-item :label="t('crmEnhanced.page.totalOpportunities')">
               {{ leadFunnelReport.total_opportunities }}
             </el-descriptions-item>
-            <el-descriptions-item label="赢单商机">
+            <el-descriptions-item :label="t('crmEnhanced.page.wonOpportunities')">
               {{ leadFunnelReport.won_opportunities }}
             </el-descriptions-item>
-            <el-descriptions-item label="客户总数">
+            <el-descriptions-item :label="t('crmEnhanced.page.totalCustomers')">
               {{ leadFunnelReport.total_customers }}
             </el-descriptions-item>
-            <el-descriptions-item label="订单总数">{{
+            <el-descriptions-item :label="t('crmEnhanced.page.totalOrders')">{{
               leadFunnelReport.total_orders
             }}</el-descriptions-item>
-            <el-descriptions-item label="线索→商机">
+            <el-descriptions-item :label="t('crmEnhanced.page.leadToOpportunity')">
               {{ fmtRate(leadFunnelReport.lead_to_opp_rate) }}
             </el-descriptions-item>
-            <el-descriptions-item label="商机→客户">
+            <el-descriptions-item :label="t('crmEnhanced.page.opportunityToCustomer')">
               {{ fmtRate(leadFunnelReport.opp_to_customer_rate) }}
             </el-descriptions-item>
-            <el-descriptions-item label="商机→订单">
+            <el-descriptions-item :label="t('crmEnhanced.page.opportunityToOrder')">
               {{ fmtRate(leadFunnelReport.opp_to_order_rate) }}
             </el-descriptions-item>
-            <el-descriptions-item label="整体转化率">
+            <el-descriptions-item :label="t('crmEnhanced.page.overallConversionRate')">
               {{ fmtRate(leadFunnelReport.overall_conversion_rate) }}
             </el-descriptions-item>
           </el-descriptions>
         </el-tab-pane>
 
         <!-- 页签三：客户价值 -->
-        <el-tab-pane label="客户价值" name="clv">
+        <el-tab-pane :label="t('crmEnhanced.page.tabClv')" name="clv">
           <div class="toolbar">
             <NumericInput
               v-model="clvCustomerId"
-              placeholder="客户 ID"
+              :placeholder="t('crmEnhanced.page.customerIdPlaceholder')"
               style="width: 180px"
               :min="1"
               :integer="true"
             />
             <el-select
               v-model="auditOperation"
-              placeholder="全部操作"
+              :placeholder="t('crmEnhanced.page.allOperations')"
               clearable
               style="width: 140px"
               @change="handleAuditOperationChange"
@@ -186,13 +226,19 @@
               <el-option v-for="op in operationOptions" :key="op" :label="op" :value="op" />
             </el-select>
             <el-button type="primary" :loading="clvLoading" @click="loadCustomerValue">
-              查询
+              {{ t('crmEnhanced.page.query') }}
             </el-button>
-            <el-button :loading="clvCalculating" @click="handleCalculateClv">计算 CLV</el-button>
-            <el-button :loading="creditLoading" @click="handleCreditQuery">查询信用</el-button>
-            <el-button :loading="rfmLoading" @click="handleRfmScore">RFM 评分</el-button>
+            <el-button :loading="clvCalculating" @click="handleCalculateClv">{{
+              t('crmEnhanced.page.calcClv')
+            }}</el-button>
+            <el-button :loading="creditLoading" @click="handleCreditQuery">{{
+              t('crmEnhanced.page.queryCredit')
+            }}</el-button>
+            <el-button :loading="rfmLoading" @click="handleRfmScore">{{
+              t('crmEnhanced.page.rfmScore')
+            }}</el-button>
             <el-button :loading="assignmentLoading" @click="loadAssignmentHistory">
-              分配历史
+              {{ t('crmEnhanced.page.assignmentHistory') }}
             </el-button>
           </div>
 
@@ -203,13 +249,13 @@
             border
             style="margin-bottom: 16px"
           >
-            <el-descriptions-item label="信用额度">{{
+            <el-descriptions-item :label="t('crmEnhanced.page.creditLimit')">{{
               fmtAmount(creditInfo.credit_limit)
             }}</el-descriptions-item>
-            <el-descriptions-item label="当前占用">{{
+            <el-descriptions-item :label="t('crmEnhanced.page.usedCredit')">{{
               fmtAmount(creditInfo.used_credit)
             }}</el-descriptions-item>
-            <el-descriptions-item label="可用额度">{{
+            <el-descriptions-item :label="t('crmEnhanced.page.availableCredit')">{{
               fmtAmount(creditInfo.available_credit)
             }}</el-descriptions-item>
           </el-descriptions>
@@ -221,12 +267,18 @@
             border
             style="margin-bottom: 16px"
           >
-            <el-descriptions-item label="最近消费(R)">{{ rfmRow.recency }}</el-descriptions-item>
-            <el-descriptions-item label="消费频率(F)">{{ rfmRow.frequency }}</el-descriptions-item>
-            <el-descriptions-item label="消费金额(M)">{{ rfmRow.monetary }}</el-descriptions-item>
+            <el-descriptions-item :label="t('crmEnhanced.page.recency')">{{
+              rfmRow.recency
+            }}</el-descriptions-item>
+            <el-descriptions-item :label="t('crmEnhanced.page.frequency')">{{
+              rfmRow.frequency
+            }}</el-descriptions-item>
+            <el-descriptions-item :label="t('crmEnhanced.page.monetary')">{{
+              rfmRow.monetary
+            }}</el-descriptions-item>
           </el-descriptions>
 
-          <!-- 分配历史 -->
+          <!-- {{ t('crmEnhanced.page.assignmentHistory') }} -->
           <el-table
             v-if="assignmentHistory.length"
             :data="assignmentHistory"
@@ -235,120 +287,181 @@
             style="margin-bottom: 16px"
           >
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="action" label="操作" width="120" />
-            <el-table-column prop="created_at" label="时间" width="170" />
+            <el-table-column prop="action" :label="t('crmEnhanced.page.colAction')" width="120" />
+            <el-table-column prop="created_at" :label="t('crmEnhanced.page.colTime')" width="170" />
           </el-table>
 
-          <h3 class="section-title">客户全生命周期价值（CLV）</h3>
-          <el-empty v-if="!clv" description="暂无 CLV 数据" :image-size="60" />
+          <h3 class="section-title">{{ t('crmEnhanced.page.customerLifetimeValue') }}</h3>
+          <el-empty v-if="!clv" :description="t('crmEnhanced.page.noClvData')" :image-size="60" />
           <el-descriptions v-else :column="isPhone ? 1 : 3" border>
-            <el-descriptions-item label="订单总数">{{ clv.total_orders }}</el-descriptions-item>
-            <el-descriptions-item label="累计收入">{{
+            <el-descriptions-item :label="t('crmEnhanced.page.totalOrders')">{{
+              clv.total_orders
+            }}</el-descriptions-item>
+            <el-descriptions-item :label="t('crmEnhanced.page.totalRevenue')">{{
               fmtAmount(clv.total_revenue)
             }}</el-descriptions-item>
-            <el-descriptions-item label="平均订单价值">
+            <el-descriptions-item :label="t('crmEnhanced.page.averageOrderValue')">
               {{ fmtAmount(clv.avg_order_value) }}
             </el-descriptions-item>
-            <el-descriptions-item label="首单日期">{{
+            <el-descriptions-item :label="t('crmEnhanced.page.firstOrderDate')">{{
               clv.first_order_date || '-'
             }}</el-descriptions-item>
-            <el-descriptions-item label="最近订单日期">
+            <el-descriptions-item :label="t('crmEnhanced.page.lastOrderDate')">
               {{ clv.last_order_date || '-' }}
             </el-descriptions-item>
-            <el-descriptions-item label="生命周期(天)">
+            <el-descriptions-item :label="t('crmEnhanced.page.lifetimeDays')">
               {{ clv.customer_lifespan_days }}
             </el-descriptions-item>
-            <el-descriptions-item label="购买频率">{{
+            <el-descriptions-item :label="t('crmEnhanced.page.purchaseFrequency')">{{
               clv.purchase_frequency
             }}</el-descriptions-item>
-            <el-descriptions-item label="CLV 得分">{{ clv.clv_score }}</el-descriptions-item>
-            <el-descriptions-item label="客户分层">
+            <el-descriptions-item :label="t('crmEnhanced.page.clvScore')">{{
+              clv.clv_score
+            }}</el-descriptions-item>
+            <el-descriptions-item :label="t('crmEnhanced.page.customerTier')">
               <el-tag>{{ clv.segment || '-' }}</el-tag>
             </el-descriptions-item>
           </el-descriptions>
 
-          <h3 class="section-title">地址簿</h3>
+          <h3 class="section-title">{{ t('crmEnhanced.page.addressBook') }}</h3>
           <div class="toolbar" style="margin-bottom: 8px">
             <el-button type="primary" plain size="small" @click="openCreateAddress">
-              新增地址
+              {{ t('crmEnhanced.page.addAddress') }}
             </el-button>
           </div>
           <el-table v-loading="clvLoading" :data="addresses" border>
-            <el-table-column prop="contact_name" label="收货人" width="110" />
-            <el-table-column prop="contact_phone" label="联系电话" width="130" />
-            <el-table-column label="省市区" min-width="150">
+            <el-table-column
+              prop="contact_name"
+              :label="t('crmEnhanced.page.colContactName')"
+              width="110"
+            />
+            <el-table-column
+              prop="contact_phone"
+              :label="t('crmEnhanced.page.colContactPhone')"
+              width="130"
+            />
+            <el-table-column :label="t('crmEnhanced.page.colRegion')" min-width="150">
               <template #default="{ row }">
                 {{ [row.province, row.city, row.district].filter(Boolean).join(' / ') || '-' }}
               </template>
             </el-table-column>
-            <el-table-column label="详细地址" min-width="180" show-overflow-tooltip>
+            <el-table-column
+              :label="t('crmEnhanced.page.colDetailedAddress')"
+              min-width="180"
+              show-overflow-tooltip
+            >
               <!-- 非 admin 会话后端不下发 address 键（无查看权限，见 api/customer.ts::CustomerAddress），
                    与同表 postal_code/remark 两列同形态地以 '-' 表示"无值可显示" -->
               <template #default="{ row }">{{ row.address || '-' }}</template>
             </el-table-column>
-            <el-table-column prop="postal_code" label="邮编" width="100">
+            <el-table-column
+              prop="postal_code"
+              :label="t('crmEnhanced.page.colPostalCode')"
+              width="100"
+            >
               <template #default="{ row }">{{ row.postal_code || '-' }}</template>
             </el-table-column>
-            <el-table-column label="默认地址" width="100" align="center">
+            <el-table-column
+              :label="t('crmEnhanced.page.colDefaultAddress')"
+              width="100"
+              align="center"
+            >
               <template #default="{ row }">
-                <el-tag v-if="row.is_default" type="success" size="small">默认</el-tag>
+                <el-tag v-if="row.is_default" type="success" size="small">{{
+                  t('crmEnhanced.page.defaultTag')
+                }}</el-tag>
                 <span v-else>-</span>
               </template>
             </el-table-column>
-            <el-table-column prop="remark" label="备注" min-width="140" show-overflow-tooltip>
+            <el-table-column
+              prop="remark"
+              :label="t('crmEnhanced.page.colRemark')"
+              min-width="140"
+              show-overflow-tooltip
+            >
               <template #default="{ row }">{{ row.remark || '-' }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="130" fixed="right">
+            <el-table-column :label="t('crmEnhanced.page.colActions')" width="130" fixed="right">
               <template #default="{ row }">
-                <el-button link type="primary" size="small" @click="openEditAddress(row)"
-                  >编辑</el-button
-                >
-                <el-button link type="danger" size="small" @click="handleDeleteAddress(row)"
-                  >删除</el-button
-                >
+                <el-button link type="primary" size="small" @click="openEditAddress(row)">{{
+                  t('crmEnhanced.page.edit')
+                }}</el-button>
+                <el-button link type="danger" size="small" @click="handleDeleteAddress(row)">{{
+                  t('crmEnhanced.page.delete')
+                }}</el-button>
               </template>
             </el-table-column>
           </el-table>
 
-          <h3 class="section-title">审计日志</h3>
+          <h3 class="section-title">{{ t('crmEnhanced.page.auditLog') }}</h3>
           <div class="toolbar" style="margin-bottom: 8px">
             <el-button type="primary" plain size="small" @click="openCreateAuditLog">
-              登记日志
+              {{ t('crmEnhanced.page.registerLog') }}
             </el-button>
           </div>
           <el-table v-loading="clvLoading" :data="auditLogs" border>
-            <el-table-column prop="operation" label="操作类型" width="110" />
-            <el-table-column prop="field_name" label="字段" width="130">
+            <el-table-column
+              prop="operation"
+              :label="t('crmEnhanced.page.colOperationType')"
+              width="110"
+            />
+            <el-table-column prop="field_name" :label="t('crmEnhanced.page.colField')" width="130">
               <template #default="{ row }">{{ row.field_name || '-' }}</template>
             </el-table-column>
-            <el-table-column prop="old_value" label="旧值" min-width="130" show-overflow-tooltip>
+            <el-table-column
+              prop="old_value"
+              :label="t('crmEnhanced.page.colOldValue')"
+              min-width="130"
+              show-overflow-tooltip
+            >
               <template #default="{ row }">{{ row.old_value || '-' }}</template>
             </el-table-column>
-            <el-table-column prop="new_value" label="新值" min-width="130" show-overflow-tooltip>
+            <el-table-column
+              prop="new_value"
+              :label="t('crmEnhanced.page.colNewValue')"
+              min-width="130"
+              show-overflow-tooltip
+            >
               <template #default="{ row }">{{ row.new_value || '-' }}</template>
             </el-table-column>
-            <el-table-column prop="user_name" label="操作人" width="110" />
-            <el-table-column prop="ip_address" label="IP 地址" width="130">
+            <el-table-column
+              prop="user_name"
+              :label="t('crmEnhanced.page.colOperator')"
+              width="110"
+            />
+            <el-table-column
+              prop="ip_address"
+              :label="t('crmEnhanced.page.colIpAddress')"
+              width="130"
+            >
               <template #default="{ row }">{{ row.ip_address || '-' }}</template>
             </el-table-column>
-            <el-table-column prop="created_at" label="操作时间" min-width="160">
+            <el-table-column
+              prop="created_at"
+              :label="t('crmEnhanced.page.colOperationTime')"
+              min-width="160"
+            >
               <template #default="{ row }">{{ row.created_at || '-' }}</template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
 
         <!-- 页签四：客户分级（原 /crm 的 RFM 页签迁入，保留唯一入口） -->
-        <el-tab-pane label="客户分级" name="rfm">
+        <el-tab-pane :label="t('crmEnhanced.page.tabRfm')" name="rfm">
           <RfmTab />
         </el-tab-pane>
       </el-tabs>
     </el-card>
 
-    <!-- 合并重复线索弹窗 -->
-    <el-dialog v-model="mergeVisible" title="合并重复线索" width="440px">
+    <!-- {{ t('crmEnhanced.page.merge') }}重复线索弹窗 -->
+    <el-dialog v-model="mergeVisible" :title="t('crmEnhanced.page.mergeDialogTitle')" width="440px">
       <el-form label-width="100px">
-        <el-form-item label="主线索">
-          <el-select v-model="mergePrimaryId" placeholder="选择保留的主线索" style="width: 100%">
+        <el-form-item :label="t('crmEnhanced.page.primaryLead')">
+          <el-select
+            v-model="mergePrimaryId"
+            :placeholder="t('crmEnhanced.page.primaryLeadPlaceholder')"
+            style="width: 100%"
+          >
             <el-option
               v-for="item in mergeOptions"
               :key="item.id"
@@ -359,60 +472,82 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="mergeVisible = false">取消</el-button>
-        <el-button type="primary" :loading="mergeLoading" @click="submitMerge">确定合并</el-button>
+        <el-button @click="mergeVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="mergeLoading" @click="submitMerge">{{
+          t('crmEnhanced.page.confirmMerge')
+        }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 新增/编辑地址弹窗 -->
     <el-dialog
       v-model="addressDialogVisible"
-      :title="editingAddress ? '编辑地址' : '新增地址'"
+      :title="editingAddress ? t('crmEnhanced.page.editAddress') : t('crmEnhanced.page.addAddress')"
       width="520px"
     >
       <el-form :model="addressForm" label-width="100px">
-        <el-form-item label="收货人" required>
+        <el-form-item :label="t('crmEnhanced.page.colContactName')" required>
           <el-input v-model="addressForm.contact_name" />
         </el-form-item>
-        <el-form-item label="联系电话" required>
+        <el-form-item :label="t('crmEnhanced.page.colContactPhone')" required>
           <el-input v-model="addressForm.contact_phone" />
         </el-form-item>
-        <el-form-item label="省份"><el-input v-model="addressForm.province" /></el-form-item>
-        <el-form-item label="城市"><el-input v-model="addressForm.city" /></el-form-item>
-        <el-form-item label="区县"><el-input v-model="addressForm.district" /></el-form-item>
-        <el-form-item label="详细地址" required>
+        <el-form-item :label="t('crmEnhanced.page.province')"
+          ><el-input v-model="addressForm.province"
+        /></el-form-item>
+        <el-form-item :label="t('crmEnhanced.page.city')"
+          ><el-input v-model="addressForm.city"
+        /></el-form-item>
+        <el-form-item :label="t('crmEnhanced.page.district')"
+          ><el-input v-model="addressForm.district"
+        /></el-form-item>
+        <el-form-item :label="t('crmEnhanced.page.colDetailedAddress')" required>
           <el-input v-model="addressForm.address" type="textarea" :rows="2" />
         </el-form-item>
-        <el-form-item label="邮编"><el-input v-model="addressForm.postal_code" /></el-form-item>
-        <el-form-item label="默认地址">
+        <el-form-item :label="t('crmEnhanced.page.colPostalCode')"
+          ><el-input v-model="addressForm.postal_code"
+        /></el-form-item>
+        <el-form-item :label="t('crmEnhanced.page.colDefaultAddress')">
           <el-switch v-model="addressForm.is_default" />
         </el-form-item>
-        <el-form-item label="备注"><el-input v-model="addressForm.remark" /></el-form-item>
+        <el-form-item :label="t('crmEnhanced.page.colRemark')"
+          ><el-input v-model="addressForm.remark"
+        /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="addressDialogVisible = false">取消</el-button>
+        <el-button @click="addressDialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="addressSaving" @click="handleSaveAddress">
-          保存
+          {{ t('common.confirm') }}
         </el-button>
       </template>
     </el-dialog>
 
     <!-- 登记审计日志弹窗 -->
-    <el-dialog v-model="auditDialogVisible" title="登记客户操作日志" width="480px">
+    <el-dialog
+      v-model="auditDialogVisible"
+      :title="t('crmEnhanced.page.auditDialogTitle')"
+      width="480px"
+    >
       <el-form :model="auditForm" label-width="100px">
-        <el-form-item label="操作类型" required>
+        <el-form-item :label="t('crmEnhanced.page.colOperationType')" required>
           <el-select v-model="auditForm.operation" style="width: 100%">
             <el-option v-for="op in operationOptions" :key="op" :label="op" :value="op" />
           </el-select>
         </el-form-item>
-        <el-form-item label="字段名"><el-input v-model="auditForm.field_name" /></el-form-item>
-        <el-form-item label="旧值"><el-input v-model="auditForm.old_value" /></el-form-item>
-        <el-form-item label="新值"><el-input v-model="auditForm.new_value" /></el-form-item>
+        <el-form-item :label="t('crmEnhanced.page.colField')"
+          ><el-input v-model="auditForm.field_name"
+        /></el-form-item>
+        <el-form-item :label="t('crmEnhanced.page.colOldValue')"
+          ><el-input v-model="auditForm.old_value"
+        /></el-form-item>
+        <el-form-item :label="t('crmEnhanced.page.colNewValue')"
+          ><el-input v-model="auditForm.new_value"
+        /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="auditDialogVisible = false">取消</el-button>
+        <el-button @click="auditDialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="auditSaving" @click="handleSaveAuditLog">
-          保存
+          {{ t('common.confirm') }}
         </el-button>
       </template>
     </el-dialog>
@@ -528,22 +663,37 @@ const funnelRows = computed<FunnelRow[]>(() => {
   const r = funnelReport.value;
   if (!r) return [];
   return [
-    { stage: '线索', count: r.lead_count, amount: null, rate: r.lead_to_opp_rate },
     {
-      stage: '商机',
+      stage: t('crmEnhanced.page.stageLead'),
+      count: r.lead_count,
+      amount: null,
+      rate: r.lead_to_opp_rate,
+    },
+    {
+      stage: t('crmEnhanced.page.stageOpportunity'),
       count: r.opportunity_count,
       amount: r.opportunity_amount,
       rate: r.opp_to_quotation_rate,
     },
-    { stage: '报价单', count: r.quotation_count, amount: null, rate: r.opp_to_order_rate },
-    { stage: '赢单商机', count: r.won_count, amount: r.won_amount, rate: null },
     {
-      stage: '销售订单',
+      stage: t('crmEnhanced.page.stageQuotation'),
+      count: r.quotation_count,
+      amount: null,
+      rate: r.opp_to_order_rate,
+    },
+    { stage: t('crmEnhanced.page.stageWon'), count: r.won_count, amount: r.won_amount, rate: null },
+    {
+      stage: t('crmEnhanced.page.stageOrder'),
       count: r.order_count,
       amount: r.order_amount,
       rate: r.order_to_collection_rate,
     },
-    { stage: '回款', count: null, amount: r.collected_amount, rate: null },
+    {
+      stage: t('crmEnhanced.page.stageCollection'),
+      count: null,
+      amount: r.collected_amount,
+      rate: null,
+    },
   ];
 });
 
@@ -646,7 +796,10 @@ const submitMerge = async () => {
   try {
     const res = await mergeLeads({ primary_id: primaryId, duplicate_ids: duplicateIds });
     ElMessage.success(
-      `合并成功：${res.data?.merged_count ?? 0} 条线索并入 ${res.data?.master_lead_no ?? ''}`
+      t('crmEnhanced.page.mergeSuccess', {
+        count: res.data?.merged_count ?? 0,
+        master: res.data?.master_lead_no ?? '',
+      })
     );
     mergeVisible.value = false;
     await handleDetectDuplicates();
@@ -986,7 +1139,7 @@ const handleSaveAuditLog = async () => {
   }
 };
 
-// RFM 评分查询（getCustomerRfmScore，与 CLV 同客户 ID）
+// RFM 评分{{ t('crmEnhanced.page.query') }}（getCustomerRfmScore，与 CLV 同客户 ID）
 const rfmLoading = ref(false);
 const rfmRow = ref<RfmScore | null>(null);
 const handleRfmScore = async () => {
@@ -1009,7 +1162,7 @@ const handleRfmScore = async () => {
   }
 };
 
-// 客户分配历史（getCustomerAssignmentHistory）
+// 客户{{ t('crmEnhanced.page.assignmentHistory') }}（getCustomerAssignmentHistory）
 const assignmentHistory = ref<AssignmentRecord[]>([]);
 const assignmentLoading = ref(false);
 const loadAssignmentHistory = async () => {
@@ -1021,7 +1174,7 @@ const loadAssignmentHistory = async () => {
   assignmentLoading.value = true;
   try {
     // 后端 AssignmentHistoryQuery 的按客户过滤字段是 lead_id（此前误传 customer_id，被 Axum 静默丢弃，
-    // 导致分配历史永不受该输入约束）。
+    // 导致{{ t('crmEnhanced.page.assignmentHistory') }}永不受该输入约束）。
     const res = await getCustomerAssignmentHistory({ lead_id: customerId });
     assignmentHistory.value = res.data.items;
   } catch (e) {
