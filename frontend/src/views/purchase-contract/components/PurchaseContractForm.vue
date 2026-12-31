@@ -169,6 +169,34 @@
           </el-form-item>
         </el-col>
       </el-row>
+      <el-form-item :label="t('purchaseContract.form.template')">
+        <el-select
+          v-model="localFormData.template_id"
+          clearable
+          filterable
+          :placeholder="t('purchaseContract.form.templatePlaceholder')"
+          style="width: 100%"
+          @change="onTemplateChange"
+        >
+          <el-option
+            v-for="tpl in templateOptions"
+            :key="tpl.id"
+            :label="`${tpl.title}（v${tpl.version}）`"
+            :value="tpl.id"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item
+        v-if="selectedTemplateClauses.length > 0"
+        :label="t('purchaseContract.form.clausePreview')"
+      >
+        <ul class="clause-preview">
+          <li v-for="clause in selectedTemplateClauses" :key="clause.id">
+            <strong>{{ clause.title }}</strong>
+            <span>{{ clause.library_body || clause.body }}</span>
+          </li>
+        </ul>
+      </el-form-item>
       <el-form-item :label="t('purchaseContract.form.remarks')" prop="remarks">
         <el-input
           :model-value="localFormData.remarks"
@@ -195,6 +223,12 @@ import { ref, watch, nextTick } from 'vue';
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
 import type { Supplier } from '@/api/supplier';
+import {
+  getContractTemplates,
+  getContractTemplate,
+  type ContractTemplate,
+  type ContractTemplateClause,
+} from '@/api/contract-template';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -215,6 +249,7 @@ interface PurchaseContractFormData {
   delivery_date?: string | null;
   delivery_location?: string | null;
   remarks?: string | null;
+  template_id?: number | undefined;
 }
 
 const props = defineProps<{
@@ -237,6 +272,34 @@ const emit = defineEmits<{
 
 // 本地镜像：避免直接修改 prop 触发 vue/no-mutating-props
 const localFormData = ref<PurchaseContractFormData>({ ...props.formData });
+const templateOptions = ref<ContractTemplate[]>([]);
+const selectedTemplateClauses = ref<ContractTemplateClause[]>([]);
+
+async function loadTemplates() {
+  try {
+    // 采购侧已生效模板：签约应选当前有效版本
+    const res = await getContractTemplates({
+      party_side: 'purchase',
+      status: 'active',
+      page_size: 100,
+    });
+    templateOptions.value = res.data?.items ?? [];
+  } catch {
+    templateOptions.value = [];
+  }
+}
+
+async function onTemplateChange(templateId: number | null | undefined) {
+  selectedTemplateClauses.value = [];
+  if (templateId == null) return;
+  try {
+    const res = await getContractTemplate(templateId);
+    const clauses = (res.data as unknown as { clauses?: ContractTemplateClause[] }).clauses;
+    selectedTemplateClauses.value = clauses ?? [];
+  } catch {
+    selectedTemplateClauses.value = [];
+  }
+}
 
 // 同步标志位：防止 prop → local 与 local → emit 形成循环
 let syncing = false;
@@ -267,6 +330,23 @@ watch(
     });
   },
   { deep: true }
+);
+
+/** 打开时加载采购侧已生效模板；关闭时清空条款预览（下次打开重算） */
+watch(
+  () => props.visible,
+  v => {
+    if (v) {
+      void loadTemplates();
+      // 编辑态回显：表单已带 template_id 时直接加载其条款预览
+      if (props.formData.template_id != null) {
+        void onTemplateChange(props.formData.template_id);
+      } else {
+        selectedTemplateClauses.value = [];
+      }
+    }
+  },
+  { immediate: true }
 );
 
 /** 关闭对话框 */
