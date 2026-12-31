@@ -752,12 +752,37 @@ const sanitizedPreview = computed(() => {
   });
 });
 
+/**
+ * 模板管理页预览的示例变量（用户 2026-12-31 口径）：
+ * 模板管理页用示例数据填充变量看版式；订单等真实单据预览/打印必须用真实单据数据。
+ * 取值规则：模板自身 variables 里已定义的值优先；否则按正文里出现的 {{变量}} 占位符
+ * 逐个生成可读示例值（字段名 → 中文/示例文本），保证预览不出现原始 {{...}}。
+ */
+const buildSampleVariables = (row: PrintTemplate): Record<string, string> => {
+  const result: Record<string, string> = {};
+  const own = row.variables ?? {};
+  for (const [key, value] of Object.entries(own)) {
+    result[key] = typeof value === 'string' ? value : JSON.stringify(value);
+  }
+  const content = row.content ?? '';
+  const placeholderPattern = /\{\{\s*([\w.]+)\s*\}\}/g;
+  let match: RegExpExecArray | null;
+  while ((match = placeholderPattern.exec(content)) !== null) {
+    const key = match[1];
+    if (key && !(key in result)) {
+      result[key] = `示例${key}`;
+    }
+  }
+  return result;
+};
+
 const handlePreview = async (row: PrintTemplate) => {
   previewLoading.value = true;
   previewVisible.value = true;
   currentPreviewTemplate.value = row;
   try {
-    const res = await previewPrintTemplate(row.id);
+    // 模板管理页无单据上下文：用示例数据填充变量看版式（真实单据预览走业务单据侧真实数据）
+    const res = await previewPrintTemplate(row.id, buildSampleVariables(row));
     // P2-16 修复回归（）：res.data 是 PrintTemplatePreviewResult，取 html 字段
     previewData.value = res.data?.html || '';
   } catch (error: unknown) {
