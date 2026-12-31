@@ -7,6 +7,7 @@ use sea_orm::{
     ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, Set, TransactionTrait,
 };
 use serde::Deserialize;
+use tracing::info;
 
 use crate::{
     container::AppState,
@@ -182,11 +183,14 @@ pub async fn toggle_payment_method(
 
 /// 取消当前默认（is_default=true 的行）——确保默认互斥。
 async fn clear_default(txn: &sea_orm::DatabaseTransaction) -> Result<(), AppError> {
-    use sea_orm::sea_query::Query;
-    let update = Query::update()
-        .table(payment_method::Entity.table_ref())
-        .value(payment_method::Column::IsDefault, false)
-        .to_owned();
-    txn.execute(update).await?;
+    use sea_orm::QueryFilter;
+    payment_method::Entity::update_many()
+        .col_expr(
+            payment_method::Column::IsDefault,
+            sea_orm::sea_query::Expr::value(false),
+        )
+        .filter(payment_method::Column::IsDefault.eq(true))
+        .exec(txn)
+        .await?;
     Ok(())
 }
