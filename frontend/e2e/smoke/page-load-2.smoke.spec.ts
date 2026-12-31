@@ -18,7 +18,6 @@ const ROUTES: Array<[string, string]> = [
   ['/finance', 'finance'],
   ['/fixed-assets?workspace_tab=budget', 'budget'],
   ['/inventory?workspace_tab=batches', 'inventory-batch'],
-  ['/notification?workspace_tab=api-gateway', 'api-gateway'],
   ['/permissions?workspace_tab=data', 'data-permission'],
   ['/production?workspace_tab=capacity', 'capacity'],
   ['/purchase?workspace_tab=contracts', 'purchase-contract'],

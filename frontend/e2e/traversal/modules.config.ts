@@ -92,7 +92,6 @@ const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
     'oa',
     'email',
     'webhooks',
-    'api-gateway',
     'payment-channels',
     'import',
   ],

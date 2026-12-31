@@ -582,10 +582,6 @@
           "reason": "欠账（tab /notification?workspace_tab=webhooks）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
         {
-          "tab": "/notification?workspace_tab=api-gateway",
-          "reason": "欠账（tab /notification?workspace_tab=api-gateway）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
           "tab": "/notification?workspace_tab=payment-channels",
           "reason": "欠账（tab /notification?workspace_tab=payment-channels）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
@@ -974,10 +970,6 @@
         {
           "tab": "/notification?workspace_tab=webhooks",
           "reason": "欠账（tab /notification?workspace_tab=webhooks）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
-          "tab": "/notification?workspace_tab=api-gateway",
-          "reason": "欠账（tab /notification?workspace_tab=api-gateway）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
         },
         {
           "tab": "/notification?workspace_tab=payment-channels",
@@ -1428,10 +1420,6 @@
         {
           "tab": "/notification?workspace_tab=webhooks",
           "reason": "欠账（tab /notification?workspace_tab=webhooks）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
-        },
-        {
-          "tab": "/notification?workspace_tab=api-gateway",
-          "reason": "欠账（tab /notification?workspace_tab=api-gateway）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
         },
         {
           "tab": "/notification?workspace_tab=payment-channels",
