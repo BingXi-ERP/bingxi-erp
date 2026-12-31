@@ -318,6 +318,10 @@ export interface ConvertFromOrderPayload {
   delivery_date?: string | null;
   delivery_location?: string | null;
   remark?: string | null;
+  /** 签约模板：选了模板就在转合同事务内固化条款快照 */
+  template_id?: number | null;
+  /** 条款占位符取值（仅 template_id 有值时生效） */
+  clause_values?: Record<string, string> | null;
   items: ConvertItemPayload[];
 }
 

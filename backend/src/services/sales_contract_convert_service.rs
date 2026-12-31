@@ -86,6 +86,10 @@ pub struct ConvertFromOrderRequest {
     pub delivery_date: Option<chrono::NaiveDate>,
     pub delivery_location: Option<String>,
     pub remark: Option<String>,
+    /// 签约模板：选了模板就在转合同事务内固化条款快照（与手工建合同同一链路）
+    pub template_id: Option<i32>,
+    /// 条款占位符取值（仅 template_id 有值时生效）
+    pub clause_values: Option<std::collections::HashMap<String, String>>,
     pub items: Vec<ConvertOrderItemInput>,
 }
 
@@ -412,8 +416,8 @@ impl SalesContractConvertService {
             // 条款填充值、内外销标记与含税标记，四项如实保持未采集：条款固化腿因无模板
             // 而整段跳过（合同条款快照为空），sales_contracts 的 contract_market 与
             // tax_inclusive 落 NULL，详情与打印按未选模板签约的口径回显。
-            template_id: None,
-            clause_values: None,
+            template_id: req.template_id,
+            clause_values: req.clause_values.clone(),
             contract_market: None,
             tax_inclusive: None,
             items: None,
@@ -491,6 +495,29 @@ impl SalesContractConvertService {
                 ..Default::default()
             };
             saved_items.push(active.insert(&txn).await?);
+        }
+
+        // 9. 签约条款渲染与固化：选了模板就在同一事务内固化条款快照（与手工建合同同链路），
+        //    渲染或占位符校验失败即整笔回滚，不留半成品合同与半成品正文
+        if let Some(template_id) = req.template_id {
+            let pinned = crate::services::contract_clause_service::render_and_pin_for_new_contract(
+                &txn,
+                crate::models::status::contract_template::contract_side_kind::SALES,
+                contract.id,
+                template_id,
+                contract.contract_market.as_deref(),
+                contract.tax_inclusive,
+                req.clause_values
+                    .as_ref()
+                    .unwrap_or(&std::collections::HashMap::new()),
+            )
+            .await?;
+            tracing::info!(
+                "销售合同 {} 固化条款 {} 条（模板 {}）",
+                contract.contract_no,
+                pinned,
+                template_id
+            );
         }
 
         txn.commit().await?;
