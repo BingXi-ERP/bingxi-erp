@@ -15839,6 +15839,9 @@ export default {
     },
     form: {
       materialCost: 'Material Cost',
+      productSpec: 'Product composition / gram weight / width',
+      gramWeight: 'Gram Weight',
+      fabricWidth: 'Fabric Width',
       supplier: 'Processor',
       placeholderSelectSupplier: 'Filter processors by name or code',
     },
@@ -15968,6 +15971,7 @@ export default {
       unknownQualityStatus:
         '[Outsourcing] Unknown return receipt quality status "{raw}", not in allowed values {allowed}',
       supplierOptionsLoadFailed: 'Failed to load outsourcing supplier options',
+      productSpecLoadFailed: 'Failed to load outsourcing product spec',
       ordersLoadFailed: 'Failed to load outsourcing order list',
       itemsLoadFailed: 'Failed to load outsourcing issued items',
       deleteConfirmDialogError: '[Outsourcing] Delete confirmation dialog error',
