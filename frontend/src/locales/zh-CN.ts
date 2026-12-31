@@ -4067,13 +4067,12 @@ export default {
       status: {
         draft: '草稿',
         active: '已发布',
-        suspended: '已暂停',
-        deprecated: '已废弃',
+        inactive: '已停用',
       },
       versionStatus: {
         draft: '草稿',
         active: '激活',
-        deprecated: '废弃',
+        inactive: '停用',
       },
       category: {
         finance: '财务',

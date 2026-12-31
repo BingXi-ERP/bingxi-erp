@@ -4109,13 +4109,12 @@ export default {
       status: {
         draft: 'Draft',
         active: 'Published',
-        suspended: 'Suspended',
-        deprecated: 'Deprecated',
+        inactive: 'Inactive',
       },
       versionStatus: {
         draft: 'Draft',
         active: 'Active',
-        deprecated: 'Deprecated',
+        inactive: 'Inactive',
       },
       category: {
         finance: 'Finance',

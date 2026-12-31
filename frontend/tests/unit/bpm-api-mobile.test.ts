@@ -55,7 +55,7 @@ function definition(id: number, over: Partial<ProcessDefinition> = {}): ProcessD
     name: `Definition ${id}`,
     process_key: `process_key_${id}`,
     process_name: `Definition ${id}`,
-    status: id === 1 ? 'active' : 'draft',
+    status: id === 1 ? 'ACTIVE' : 'DRAFT',
     category: id === 1 ? 'finance' : 'custom-category',
     version: `v${id}`,
     description: id === 1 ? 'Description one' : '',
@@ -321,7 +321,7 @@ for (const width of widths) {
       ];
       for (const [rowIndex, row] of rows.entries()) {
         const item = definitions[rowIndex];
-        const status = item.status === 'active' ? defStatus.active : defStatus.draft;
+        const status = item.status === 'ACTIVE' ? defStatus.active : defStatus.draft;
         const category = item.category === 'finance' ? defCategory.finance : 'custom-category';
         if (isPhone()) {
           expect(cardField(row, labels[0]).text()).toBe(item.process_key);

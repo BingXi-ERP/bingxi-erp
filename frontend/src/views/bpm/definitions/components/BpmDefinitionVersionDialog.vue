@@ -38,7 +38,7 @@
         align="center"
       >
         <template #default="{ row }">
-          <el-tag :type="row.status === 'active' ? 'success' : 'info'">
+          <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'">
             {{ getVersionStatusText(row.status, t) }}
           </el-tag>
         </template>
@@ -66,7 +66,7 @@
       >
         <template #default="{ row }">
           <el-button
-            v-if="row.status !== 'active'"
+            v-if="row.status !== 'ACTIVE'"
             type="primary"
             link
             size="small"
