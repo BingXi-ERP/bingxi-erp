@@ -262,10 +262,14 @@
         <!-- 键集逐字对齐后端 CreateRoleRelationRequest：parent_role_code/child_role_code/
              relation_type 必填、description 可选（原 role_a/role_b 后端无此键，serde 缺必填即 422） -->
         <el-form-item :label="t('systemGovernance.form.parentRoleCode')" required>
-          <el-input v-model="relationForm.parent_role_code" />
+          <el-select v-model="relationForm.parent_role_code" filterable class="w-full">
+            <el-option v-for="r in roleOptions" :key="r.code" :label="r.name" :value="r.code" />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.childRoleCode')" required>
-          <el-input v-model="relationForm.child_role_code" />
+          <el-select v-model="relationForm.child_role_code" filterable class="w-full">
+            <el-option v-for="r in roleOptions" :key="r.code" :label="r.name" :value="r.code" />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.relationType')" required>
           <el-select v-model="relationForm.relation_type" class="w-full">
@@ -376,12 +380,19 @@
           <span>{{ delegationDelegatorText }}</span>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.delegateeId')" required>
-          <!-- 数值录入禁步进控件：用 el-input 承接文本，提交前按正整数校验，范围靠校验器不靠加减号 -->
-          <el-input v-model="delegationForm.delegatee_id" inputmode="numeric" />
+          <el-select-v2
+            v-model="delegationForm.delegatee_id"
+            :options="userSelectOptions"
+            filterable
+            class="w-full"
+          />
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.permissionCode')" required>
-          <el-input
+          <el-select-v2
             v-model="delegationForm.permission_code"
+            :options="permissionSelectOptions"
+            filterable
+            class="w-full"
             :placeholder="t('systemGovernance.form.permissionCodePlaceholder')"
           />
         </el-form-item>
@@ -441,16 +452,18 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.targetRoleId')" required>
-          <el-input v-model="roleChangeForm.target_role_id" inputmode="numeric" />
-        </el-form-item>
-        <el-form-item :label="t('systemGovernance.form.targetRoleCode')" required>
-          <el-input
-            v-model="roleChangeForm.target_role_code"
-            :placeholder="t('systemGovernance.form.targetRoleCodePlaceholder')"
-          />
+          <el-select v-model="roleChangeForm.target_role_id" filterable class="w-full">
+            <el-option v-for="r in roleOptions" :key="r.id" :label="r.name" :value="r.id" />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.targetUserId')">
-          <el-input v-model="roleChangeForm.target_user_id" inputmode="numeric" />
+          <el-select-v2
+            v-model="roleChangeForm.target_user_id"
+            :options="userSelectOptions"
+            filterable
+            clearable
+            class="w-full"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -475,13 +488,15 @@
 
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
-import { onMounted, reactive, ref, computed } from 'vue';
+import { onMounted, reactive, ref, computed, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import type { ApiResponse } from '@/types/api';
+import { getUserList } from '@/api/user';
+import { getRoleList, getPermissionList } from '@/api/role';
 import { useUserStore } from '@/store/user';
 import type { CreatePermissionDelegationPayload, RoleChangeType } from '@/api/system-governance';
 import {
@@ -535,6 +550,55 @@ const unwrapPagedItems = <T,>(p: unknown): T[] => (p as { data: { items: T[] } }
 const unwrapList = <T,>(p: unknown): T[] =>
   Array.isArray(p) ? p : ((p as { items?: T[] })?.items ?? []);
 
+// 委托受托人 / 角色变更目标用户：从用户列表拉取下拉选项，禁止手填 ID
+const userOptions = ref<Array<{ id: number; label: string }>>([]);
+// 角色关系与角色变更目标角色：从角色列表拉取下拉选项，界面显示角色中文名
+const roleOptions = ref<Array<{ id: number; code: string; name: string }>>([]);
+// 权限委托权限码：从权限目录拉取下拉选项，禁止手填权限码
+const permissionOptions = ref<string[]>([]);
+const roleNameByCode = computed(() => new Map(roleOptions.value.map(r => [r.code, r.name])));
+const userSelectOptions = computed(() =>
+  userOptions.value.map(u => ({ label: u.label, value: u.id }))
+);
+const permissionSelectOptions = computed(() =>
+  permissionOptions.value.map(code => ({ label: code, value: code }))
+);
+
+async function loadOptionSources() {
+  try {
+    const users: Array<{ id: number; label: string }> = [];
+    let page = 1;
+    for (;;) {
+      const res = await getUserList({ page, page_size: 100 });
+      users.push(
+        ...res.data.users.map(u => ({
+          id: u.id,
+          label: u.real_name ? `${u.real_name} (${u.username})` : u.username,
+        }))
+      );
+      if (users.length >= res.data.total || res.data.users.length === 0) break;
+      page += 1;
+    }
+    userOptions.value = users;
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('systemGovernance.msg.loadFailed'), e);
+  }
+  try {
+    const res = await getRoleList();
+    roleOptions.value = res.data.roles.map(r => ({ id: r.id, code: r.code, name: r.name }));
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('systemGovernance.msg.loadFailed'), e);
+  }
+  try {
+    const res = await getPermissionList();
+    const codes = new Set<string>();
+    for (const perm of res.data) codes.add(`${perm.resource_type}:${perm.action}`);
+    permissionOptions.value = Array.from(codes).sort();
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('systemGovernance.msg.loadFailed'), e);
+  }
+}
+
 /**
  * 表格列描述符。prop=后端 Model 真实键；labelKey=列头 i18n 键；
  * tokenLabels=枚举列的「后端 token → 完整 i18n 展示键」映射（词表外原样显示），
@@ -570,6 +634,9 @@ const renderCell = (col: ColumnDef, row: Record<string, unknown>): string => {
       return token;
     }
     return t(labelKey);
+  }
+  if (col.prop === 'parent_role_code' || col.prop === 'child_role_code') {
+    return roleNameByCode.value.get(String(raw)) ?? String(raw);
   }
   return String(raw);
 };
@@ -714,19 +781,6 @@ const roleChangeCols: ColumnDef[] = [
   { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', width: 180 },
 ];
 
-/**
- * 解析文本型数字录入（受托人/角色/用户 ID）为后端要求的 i32。
- * 入参：用户在 el-input 里输入的字符串；出参：合法则返回正整数，非法（空/非数字/≤0/超范围）返回 null。
- * 数值录入用 el-input 承接文本、范围靠此校验器判定，不用带加减号的步进控件。
- */
-const parsePositiveId = (raw: string): number | null => {
-  const trimmed = String(raw ?? '').trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const num = Number(trimmed);
-  if (!Number.isSafeInteger(num) || num <= 0 || num > 2147483647) return null;
-  return num;
-};
-
 // 委托
 const delegations = ref<Array<Record<string, unknown>>>([]);
 const loading = ref(false);
@@ -838,9 +892,9 @@ async function onLoadActiveDelegations() {
 const delegationDialogVisible = ref(false);
 // 后端 CreateDelegationRequest 键集：delegator_id/delegatee_id/permission_code/
 // valid_from/valid_until/reason；委托人=当前登录用户（真实取值，非手填）
-// 受托人 ID 用文本录入（禁步进控件），提交前按正整数校验
+// 受托人从用户列表下拉选择（不手填 ID）
 const delegationForm = reactive({
-  delegatee_id: '',
+  delegatee_id: '' as number | '',
   permission_code: '',
   valid_from: '',
   valid_until: '',
@@ -864,8 +918,8 @@ const openDelegationDialog = () => {
 };
 
 async function onSaveDelegation() {
-  const delegateeId = parsePositiveId(delegationForm.delegatee_id);
-  if (delegateeId === null || !delegationForm.permission_code.trim()) {
+  const delegateeId = delegationForm.delegatee_id;
+  if (typeof delegateeId !== 'number' || !delegationForm.permission_code.trim()) {
     ElMessage.warning(t('systemGovernance.delegation.fillDelegateePermission'));
     return;
   }
@@ -1309,7 +1363,7 @@ const roleChangeDialogVisible = ref(false);
 // 键集与后端 CreateRoleChangeApprovalRequest 逐字一致：
 // change_type/target_role_id/target_role_code 必填；无 reason（后端缺口，见串行清单）
 // change_type 源保持 string 供 el-select v-model 回写，提交前用守卫收窄（禁止裸断言）
-// target_role_id / target_user_id 用文本录入（禁步进控件），提交前按正整数校验
+// target_role_id 从角色下拉选择（同时带出 target_role_code）；target_user_id 从用户下拉选择
 const ROLE_CHANGE_TYPES: readonly RoleChangeType[] = [
   'assign_role',
   'assign_permission',
@@ -1320,31 +1374,21 @@ const isRoleChangeType = (v: string): v is RoleChangeType =>
 
 const roleChangeForm = reactive({
   change_type: 'assign_role',
-  target_role_id: '',
-  target_role_code: '',
-  target_user_id: '',
+  target_role_id: '' as number | '',
+  target_user_id: '' as number | '' | undefined,
 });
 
 const onSaveRoleChange = async () => {
-  if (!roleChangeForm.target_role_code.trim()) {
-    ElMessage.warning(t('systemGovernance.roleChange.fillTargetRoleCode'));
-    return;
-  }
-  const targetRoleId = parsePositiveId(roleChangeForm.target_role_id);
-  if (targetRoleId === null) {
+  const pickedRole = roleOptions.value.find(r => r.id === roleChangeForm.target_role_id);
+  if (!pickedRole) {
     ElMessage.warning(t('systemGovernance.msg.fillTargetRoleId'));
     return;
   }
-  // 目标用户为可选：填了才校验并按键发送，留空则省略键（不发送 0 或空串污染后端）
-  let targetUserId: number | undefined;
-  if (roleChangeForm.target_user_id.trim()) {
-    const parsed = parsePositiveId(roleChangeForm.target_user_id);
-    if (parsed === null) {
-      ElMessage.warning(t('systemGovernance.msg.invalidTargetUserId'));
-      return;
-    }
-    targetUserId = parsed;
-  }
+  const targetRoleId = pickedRole.id;
+  const targetRoleCode = pickedRole.code;
+  // 目标用户为可选：选了才按键发送，留空则省略键
+  const targetUserId =
+    typeof roleChangeForm.target_user_id === 'number' ? roleChangeForm.target_user_id : undefined;
   const changeType = roleChangeForm.change_type;
   if (!isRoleChangeType(changeType)) {
     ElMessage.warning(t('systemGovernance.roleChange.invalidChangeType'));
@@ -1354,7 +1398,7 @@ const onSaveRoleChange = async () => {
     await createRoleChangeApproval({
       change_type: changeType,
       target_role_id: targetRoleId,
-      target_role_code: roleChangeForm.target_role_code.trim(),
+      target_role_code: targetRoleCode,
       ...(targetUserId !== undefined ? { target_user_id: targetUserId } : {}),
     });
     ElMessage.success(t('systemGovernance.roleChange.created'));
@@ -1421,7 +1465,12 @@ const onRoleChangeAction = async (
   }
 };
 
+watch(activeTab, tab => {
+  if (tab === 'role-change') loadRoleChanges();
+});
+
 onMounted(() => {
+  loadOptionSources();
   loadDelegations();
   loadRelations();
   loadModels();

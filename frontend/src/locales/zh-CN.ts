@@ -604,6 +604,23 @@ export default {
       colType: '类型',
       colContent: '内容',
       colUser: '操作人',
+      type: {
+        sales: '销售',
+        purchase: '采购',
+        inventory: '库存',
+        production: '生产',
+        quality: '质检',
+        finance: '财务',
+        quotations: '报价',
+        orders: '订单',
+        bpm: '流程审批',
+        customers: '客户',
+        suppliers: '供应商',
+        dashboard: '仪表盘',
+        notifications: '通知',
+        csrf: '安全校验',
+        permissionDenied: '权限拒绝',
+      },
     },
     message: {
       loadActivitiesFailed: '获取最新活动失败',
@@ -9820,8 +9837,6 @@ export default {
       deviceType: '设备类型',
       changeType: '变更类型',
       targetRoleId: '目标角色ID',
-      targetRoleCode: '目标角色编码',
-      targetRoleCodePlaceholder: '如 warehouse_keeper',
       targetUserId: '目标用户ID',
     },
     relationType: {
@@ -9923,7 +9938,6 @@ export default {
       rejectTitle: '驳回',
       rejectReasonRequired: '驳回原因不能为空',
       fillTargetRoleId: '请填写有效的目标角色ID',
-      invalidTargetUserId: '目标用户ID无效，请留空或填写正整数',
     },
     delegation: {
       fillDelegateePermission: '请填写受托人与权限码',
@@ -9934,7 +9948,6 @@ export default {
       created: '委托已创建',
     },
     roleChange: {
-      fillTargetRoleCode: '请填写目标角色编码',
       invalidChangeType: '无效的变更类型（仅支持分配角色/授予权限/移除权限）',
       created: '审批单已创建',
     },
