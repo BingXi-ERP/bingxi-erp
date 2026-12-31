@@ -686,7 +686,10 @@ import type {
 } from '@/api/bpm';
 import { useUserStore } from '@/store/user';
 import { getUserList, type User } from '@/api/user';
-import { logger } from '@/utils/logger';
+import { logger, logAuxLoadFailure } from '@/utils/logger';
+import { getSalesOrderById } from '@/api/sales';
+import { getPurchaseOrderById } from '@/api/purchase';
+import { getQuotation } from '@/api/quotation';
 import { hasRoutePermission } from '@/router';
 import { PERMISSIONS } from '@/constants/permissions';
 import NumericInput from '@/components/NumericInput.vue';
@@ -1098,6 +1101,77 @@ const buildApprovalHistoryLines = (chain: ApprovalChainItem[]): string[] =>
     return `${t('bpm.detail.approvalHistory')} ${parts.join('')}`;
   });
 
+/** 审批业务单据金额与明细富化：复用各业务域既有详情接口，按 business_type 分派。
+ *  金额与明细属关联业务单据真实数据，取不到时显式记错、不臆造。 */
+async function buildBusinessDetailLines(d: BpmInstanceDetail): Promise<string[]> {
+  const id = d.instance.business_id;
+  const type = d.instance.business_type;
+  if (!id || !['sales_order', 'purchase_order', 'quotation'].includes(type)) return [];
+  try {
+    let amount = '';
+    let currency = '';
+    let items: Array<{
+      name?: string | null;
+      quantity: string;
+      unitPrice: string;
+      amount: string;
+    }> = [];
+    if (type === 'sales_order') {
+      const res = await getSalesOrderById(id);
+      const data = res.data;
+      amount = String(data.total_amount);
+      currency = data.currency;
+      items = data.items.map(it => ({
+        name: it.product_name,
+        quantity: String(it.quantity),
+        unitPrice: String(it.unit_price),
+        amount: String(it.subtotal),
+      }));
+    } else if (type === 'purchase_order') {
+      const res = await getPurchaseOrderById(id);
+      const data = res.data;
+      amount = String(data.total_amount);
+      currency = data.currency;
+      items = data.items.map(it => ({
+        name: it.product_name,
+        quantity: String(it.quantity),
+        unitPrice: String(it.unit_price),
+        amount: String(it.total_amount),
+      }));
+    } else {
+      const res = await getQuotation(id);
+      const data = res.data;
+      amount = String(data.total_amount);
+      currency = data.currency;
+      items = data.items.map(it => ({
+        name: it.product_name,
+        quantity: String(it.quantity),
+        unitPrice: String(it.unit_price),
+        amount: String(it.amount),
+      }));
+    }
+    const lines = [`${t('bpm.detail.amount')}：${amount}${currency ? ` ${currency}` : ''}`];
+    if (items.length > 0) {
+      lines.push(t('bpm.detail.businessItems'));
+      items.forEach((it, index) => {
+        lines.push(
+          t('bpm.detail.itemRow', {
+            index: index + 1,
+            name: it.name || '-',
+            quantity: it.quantity,
+            unitPrice: it.unitPrice,
+            amount: it.amount,
+          })
+        );
+      });
+    }
+    return lines;
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('bpm.detail.businessDetailLoadFailed'), e);
+    return [];
+  }
+}
+
 // a P1-1 修复：接入 getInstanceDetail API 展示任务关联的流程实例详情
 const handleDetail = async (row: BPMTask) => {
   try {
@@ -1113,7 +1187,8 @@ const handleDetail = async (row: BPMTask) => {
       ElMessage.warning(t('bpm.message.instanceDetailNotFound'));
       return;
     }
-    const lines = buildDetailLines(d);
+    const businessLines = await buildBusinessDetailLines(d);
+    const lines = [...buildDetailLines(d), ...businessLines];
     await ElMessageBox.alert(lines.join('\n'), t('bpm.detail.taskDetailTitle'), {
       confirmButtonText: t('bpm.message.close'),
     });
