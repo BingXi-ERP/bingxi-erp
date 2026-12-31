@@ -330,10 +330,6 @@
           "reason": "欠账（tab /contract-templates?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
         {
-          "tab": "/wage?workspace_tab=main",
-          "reason": "欠账（tab /wage?workspace_tab=main）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
-        },
-        {
           "tab": "/wage?workspace_tab=labor-contracts",
           "reason": "欠账（tab /wage?workspace_tab=labor-contracts）：命中该 tab 的 spec 无表格行断言；图表/报表/配置类 tab 属判据边界，有表格的需补行级断言"
         },
@@ -756,10 +752,6 @@
           "reason": "欠账（tab /contract-templates?workspace_tab=main）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
         },
         {
-          "tab": "/wage?workspace_tab=main",
-          "reason": "欠账（tab /wage?workspace_tab=main）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
-        },
-        {
           "tab": "/wage?workspace_tab=labor-contracts",
           "reason": "欠账（tab /wage?workspace_tab=labor-contracts）：命中该 tab 的 spec 无表单提交/保存断言；只读类 tab 属判据边界，有表单的需补提交回读"
         },
@@ -1164,10 +1156,6 @@
         {
           "tab": "/contract-templates?workspace_tab=main",
           "reason": "欠账（tab /contract-templates?workspace_tab=main）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
-        },
-        {
-          "tab": "/wage?workspace_tab=main",
-          "reason": "欠账（tab /wage?workspace_tab=main）：命中该 tab 的 spec 无弹窗断言；无弹窗的 tab 属判据边界，有弹窗的需补开合断言"
         },
         {
           "tab": "/wage?workspace_tab=labor-contracts",

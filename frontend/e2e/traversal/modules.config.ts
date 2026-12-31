@@ -68,7 +68,7 @@ const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
     'flow-cards',
     'chemicals',
   ],
-  '/wage': ['main', 'labor-contracts', 'social-insurance', 'occupational-health'],
+  '/wage': ['labor-contracts', 'social-insurance', 'occupational-health'],
   '/inventory': ['main', 'batches', 'five-dimension'],
   '/warehouse': ['main', 'count', 'transfer', 'adjustment'],
   '/logistics': ['main', 'scanner'],
