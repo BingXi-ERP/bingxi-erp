@@ -500,3 +500,6 @@ pub mod scheduler_job_run;
 // 表由 migration/src/domain/sample_dispatch 域 m0142 建立。
 pub mod sample_dispatch_order;
 pub mod sample_dispatch_item;
+
+// 采购合同产品明细（重量计价快照）
+pub mod purchase_contract_item;

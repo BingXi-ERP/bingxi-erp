@@ -11,20 +11,20 @@ type TFunc = (key: string) => string;
  * 流程状态到 el-tag 类型（非文本，无需翻译）
  */
 export const STATUS_TYPE_MAP: Record<string, string> = {
-  draft: 'info',
-  active: 'success',
-  suspended: 'warning',
-  deprecated: 'danger',
+  DRAFT: 'info',
+  ACTIVE: 'success',
+  INACTIVE: 'info',
 };
 
 /**
  * 流程状态到 i18n key 映射
  */
+// 键对齐后端 models/status/bpm_crm_contract.rs::bpm_process_definition_status
+// （DRAFT/ACTIVE/INACTIVE，大写；词表外取值原样展示并打日志由调用方负责）
 const STATUS_TEXT_KEY_MAP: Record<string, string> = {
-  draft: 'bpm.definitions.status.draft',
-  active: 'bpm.definitions.status.active',
-  suspended: 'bpm.definitions.status.suspended',
-  deprecated: 'bpm.definitions.status.deprecated',
+  DRAFT: 'bpm.definitions.status.draft',
+  ACTIVE: 'bpm.definitions.status.active',
+  INACTIVE: 'bpm.definitions.status.inactive',
 };
 
 /**
@@ -44,9 +44,9 @@ const CATEGORY_TEXT_KEY_MAP: Record<string, string> = {
  * 版本状态到 i18n key 映射
  */
 const VERSION_STATUS_TEXT_KEY_MAP: Record<string, string> = {
-  draft: 'bpm.definitions.versionStatus.draft',
-  active: 'bpm.definitions.versionStatus.active',
-  deprecated: 'bpm.definitions.versionStatus.deprecated',
+  DRAFT: 'bpm.definitions.versionStatus.draft',
+  ACTIVE: 'bpm.definitions.versionStatus.active',
+  INACTIVE: 'bpm.definitions.versionStatus.inactive',
 };
 
 /**

@@ -339,6 +339,7 @@ async fn purchase_create_persists_remark_and_reads_back() {
                 clause_values: None,
                 contract_market: None,
                 tax_inclusive: None,
+                items: None,
             },
             9101,
         )
@@ -646,6 +647,7 @@ async fn live_purchase_update_ignores_duplicate_contract_no_and_persists_remark(
         clause_values: None,
         contract_market: None,
         tax_inclusive: None,
+        items: None,
     };
     let a = service
         .create(mk(&format!("PC-W2L-A-{suffix}")), 9101)

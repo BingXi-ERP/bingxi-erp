@@ -89,6 +89,43 @@ export interface CreatePurchaseContractPayload {
   template_id?: number;
   /** 条款正文占位符填充值（模板条款用到的键必须给齐） */
   clause_values?: Record<string, string>;
+  /** 产品明细行（加急⑤）：计价重量与金额由后端创建时算快照 */
+  items?: PurchaseContractItemPayload[];
+}
+
+export interface PurchaseContractItemPayload {
+  product_id: number;
+  color_no?: string | null;
+  dye_lot_no?: string | null;
+  piece_no?: string | null;
+  quantity: number;
+  unit?: string | null;
+  quantity_kg?: number | null;
+  gram_weight?: number | null;
+  width?: number | null;
+  unit_price: number;
+  remarks?: string | null;
+}
+
+export interface PurchaseContractItem {
+  id: number;
+  contract_id: number;
+  line_no: number;
+  product_id: number;
+  color_no: string | null;
+  dye_lot_no: string | null;
+  piece_no: string | null;
+  quantity: string;
+  unit: string;
+  quantity_kg: string | null;
+  gram_weight: string | null;
+  width: string | null;
+  pricing_kg: string | null;
+  unit_price: string;
+  amount: string;
+  remarks: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 /**
@@ -127,6 +164,11 @@ export function getPurchaseContractList(
 
 export function getPurchaseContract(id: number): Promise<ApiResponse<PurchaseContract>> {
   return request.get(`/purchase/purchase-contracts/${id}`);
+}
+
+/** 采购合同产品明细（重量计价快照） */
+export function getPurchaseContractItems(id: number): Promise<ApiResponse<PurchaseContractItem[]>> {
+  return request.get(`/purchase/purchase-contracts/${id}/items`);
 }
 
 export function createPurchaseContract(

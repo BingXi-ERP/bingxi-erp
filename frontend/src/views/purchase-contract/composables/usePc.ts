@@ -85,6 +85,19 @@ export function usePc() {
     delivery_location: '' as string | null,
     remarks: '' as string | null,
     template_id: undefined as number | undefined,
+    items: [] as Array<{
+      product_id: number | undefined;
+      color_no: string;
+      dye_lot_no: string;
+      piece_no: string;
+      quantity: number | undefined;
+      unit: string;
+      quantity_kg: number | undefined;
+      gram_weight: number | undefined;
+      width: number | undefined;
+      unit_price: number | undefined;
+      remarks: string;
+    }>,
   });
 
   // 表单验证规则
@@ -164,6 +177,7 @@ export function usePc() {
       delivery_location: '',
       remarks: '',
       template_id: undefined,
+      items: [],
     });
   };
 
@@ -225,6 +239,21 @@ export function usePc() {
           delivery_location: formData.delivery_location || undefined,
           remark: formData.remarks || undefined,
           template_id: formData.template_id,
+          items: formData.items
+            .filter(it => it.product_id != null && it.quantity != null && it.unit_price != null)
+            .map(it => ({
+              product_id: it.product_id as number,
+              color_no: it.color_no || null,
+              dye_lot_no: it.dye_lot_no || null,
+              piece_no: it.piece_no || null,
+              quantity: it.quantity as number,
+              unit: it.unit || null,
+              quantity_kg: it.quantity_kg ?? null,
+              gram_weight: it.gram_weight ?? null,
+              width: it.width ?? null,
+              unit_price: it.unit_price as number,
+              remarks: it.remarks || null,
+            })),
         };
         await createPurchaseContract(createPayload);
       }

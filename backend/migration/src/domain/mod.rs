@@ -288,3 +288,5 @@ pub mod sales_order_item_weight_pricing;
 pub mod payment_methods_admin;
 pub mod units_admin;
 pub mod email_templates_default_seed;
+// 采购合同产品明细（重量计价快照），链尾独立域
+pub mod purchase_contract_items;

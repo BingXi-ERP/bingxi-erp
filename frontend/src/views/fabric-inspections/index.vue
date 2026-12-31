@@ -192,7 +192,9 @@
         max-height="240"
       >
         <el-table-column prop="id" label="ID" width="60" />
-        <el-table-column prop="defect_type" label="类型" width="110" />
+        <el-table-column prop="defect_type" label="类型" width="130">
+          <template #default="{ row }">{{ defectTypeLabel(row.defect_type) }}</template>
+        </el-table-column>
         <el-table-column prop="position_yards" label="位置(码)" width="90" />
         <el-table-column prop="defect_length_inches" label="长度(英寸)" width="100" />
         <el-table-column prop="direction" label="方向" width="70">
@@ -330,13 +332,18 @@
       <el-form :model="defectForm" label-width="130px" :label-position="isPhone ? 'top' : 'right'">
         <el-form-item label="疵点类型" required>
           <el-select v-model="defectForm.defect_type" class="w-full">
-            <el-option label="断经" value="broken_end" />
-            <el-option label="断纬" value="broken_pick" />
-            <el-option label="污渍" value="stain" />
-            <el-option label="破洞" value="hole" />
-            <el-option label="色档" value="color_bar" />
-            <el-option label="其他" value="other" />
+            <el-option
+              v-for="opt in FABRIC_DEFECT_OPTIONS"
+              :key="opt.code"
+              :label="t(opt.labelKey)"
+              :value="opt.code"
+            />
           </el-select>
+        </el-form-item>
+        <el-form-item v-if="selectedDefectMeta" :label="t('fabricInspections.defectMetaLabel')">
+          <span class="defect-meta">{{
+            t('fabricInspections.defectMetaHint', selectedDefectMeta)
+          }}</span>
         </el-form-item>
         <el-form-item label="位置(码)" required>
           <NumericInput
@@ -435,6 +442,7 @@ import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import type { FormInstance, FormRules } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { PERMISSIONS } from '@/constants/permissions';
+import { FABRIC_DEFECT_OPTIONS, fabricDefectLabelKey } from '@/constants/fabric-defect-dictionary';
 import {
   extractAppErrorEnvelope,
   listInventoryPieces,
@@ -959,6 +967,31 @@ async function onPrintPieceLabel(row: InventoryPieceRow) {
 }
 
 // ===== 疵点登记（createFabricDefect，inspecting 态） =====
+const DEFECT_SEVERITY_LABEL_KEYS = {
+  minor: 'fabricInspections.defectSeverity.minor',
+  major: 'fabricInspections.defectSeverity.major',
+  critical: 'fabricInspections.defectSeverity.critical',
+} as const;
+
+const defectTypeLabel = (code: unknown): string => {
+  const key = fabricDefectLabelKey(typeof code === 'string' ? code : undefined);
+  return key ? t(key) : String(code ?? '');
+};
+
+const selectedDefectMeta = computed(() => {
+  const opt = FABRIC_DEFECT_OPTIONS.find(o => o.code === defectForm.defect_type);
+  if (!opt) return null;
+  return {
+    points: opt.defaultPoints,
+    severity: t(DEFECT_SEVERITY_LABEL_KEYS[opt.severity]),
+    cut: t(
+      opt.requiresCutDowngrade
+        ? 'fabricInspections.defectCut.yes'
+        : 'fabricInspections.defectCut.no'
+    ),
+  };
+});
+
 const defectVisible = ref(false);
 const defectSaving = ref(false);
 const defectTargetId = ref<number | null>(null);
