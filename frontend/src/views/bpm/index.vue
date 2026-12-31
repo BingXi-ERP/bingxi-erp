@@ -119,6 +119,13 @@
                     @click="handleApprove(task)"
                     >{{ $t('bpm.pendingTable.approve') }}</el-button
                   >
+                  <el-button
+                    v-permission="PERMISSIONS.BPM_TASK_APPROVE"
+                    type="danger"
+                    size="small"
+                    @click="handleReject(task)"
+                    >{{ $t('bpm.pendingTable.reject') }}</el-button
+                  >
                   <el-button size="small" @click="handleDetail(task)">{{
                     $t('bpm.pendingTable.detail')
                   }}</el-button>
@@ -193,6 +200,14 @@
                   size="small"
                   @click="handleApprove(row as BPMTask)"
                   >{{ $t('bpm.pendingTable.approve') }}</el-button
+                >
+                <el-button
+                  v-permission="PERMISSIONS.BPM_TASK_APPROVE"
+                  type="danger"
+                  link
+                  size="small"
+                  @click="handleReject(row as BPMTask)"
+                  >{{ $t('bpm.pendingTable.reject') }}</el-button
                 >
                 <el-button type="warning" link size="small" @click="handleDetail(row as BPMTask)">{{
                   $t('bpm.pendingTable.detail')
@@ -447,6 +462,49 @@
         </el-card>
       </el-tab-pane>
     </el-tabs>
+
+    <!-- 审批弹窗：同意/不同意 + 原因（不同意必填，同意可填意见） -->
+    <el-dialog
+      v-model="approveDialog.visible"
+      :title="
+        approveDialog.action === 'approve'
+          ? $t('bpm.pendingTable.approve')
+          : $t('bpm.pendingTable.reject')
+      "
+      width="520px"
+      destroy-on-close
+      :aria-label="$t('bpm.pendingTable.approveDialogAria')"
+    >
+      <el-form :model="approveDialog" label-width="100px">
+        <el-form-item :label="$t('bpm.pendingTable.approveTaskName')">
+          <span>{{ approveDialog.taskName }}</span>
+        </el-form-item>
+        <el-form-item
+          :label="$t('bpm.pendingTable.approveOpinion')"
+          :required="approveDialog.action === 'reject'"
+        >
+          <el-input
+            v-model="approveDialog.opinion"
+            type="textarea"
+            :rows="4"
+            :placeholder="
+              approveDialog.action === 'approve'
+                ? $t('bpm.pendingTable.approveOpinionPlaceholder')
+                : $t('bpm.pendingTable.rejectReasonPlaceholder')
+            "
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="approveDialog.visible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button
+          :type="approveDialog.action === 'approve' ? 'success' : 'danger'"
+          :loading="approveDialog.loading"
+          @click="confirmApproveDialog"
+          >{{ $t('common.confirm') }}</el-button
+        >
+      </template>
+    </el-dialog>
 
     <el-dialog
       v-model="startProcessDialog.visible"
@@ -937,33 +995,66 @@ const openBusinessRelationDialog = () => {
   businessRelation.visible = true;
 };
 
-const handleApprove = async (row: BPMTask) => {
-  // 审批人身份取登录态：后端 ApproveTaskRequest 必填 handler_id / handler_name
-  //（models/dto/bpm_dto.rs）
+// 审批弹窗状态：同意/不同意 + 原因（不同意必填，同意可填意见）
+const approveDialog = reactive({
+  visible: false,
+  loading: false,
+  taskId: 0,
+  taskName: '',
+  action: 'approve' as 'approve' | 'reject',
+  opinion: '',
+});
+
+const openApproveDialog = (row: BPMTask, action: 'approve' | 'reject') => {
   const user = userStore.userInfo;
   if (!user) {
     ElMessage.error(t('bpm.message.currentUserMissing'));
     return;
   }
+  approveDialog.taskId = row.id;
+  approveDialog.taskName = row.node_name || '';
+  approveDialog.action = action;
+  approveDialog.opinion = '';
+  approveDialog.visible = true;
+};
+
+const handleApprove = (row: BPMTask) => openApproveDialog(row, 'approve');
+const handleReject = (row: BPMTask) => openApproveDialog(row, 'reject');
+
+const confirmApproveDialog = async () => {
+  const user = userStore.userInfo;
+  if (!user) {
+    ElMessage.error(t('bpm.message.currentUserMissing'));
+    return;
+  }
+  const opinion = approveDialog.opinion.trim();
+  // 不同意必填原因：缺原因直接拦下，不静默提交
+  if (approveDialog.action === 'reject' && !opinion) {
+    ElMessage.error(t('bpm.pendingTable.rejectReasonRequired'));
+    return;
+  }
+  approveDialog.loading = true;
   try {
-    await ElMessageBox.confirm(
-      t('bpm.message.approveConfirm'),
-      t('bpm.message.approveConfirmTitle'),
-      { type: 'info' }
-    );
     // 任务主键为 id（models/bpm_task.rs）；审批意见字段为 approval_opinion；
     // action 取值域 approve | reject（services/bpm_ops/task.rs）
     await approveBpmTask({
-      task_id: row.id,
+      task_id: approveDialog.taskId,
       handler_id: user.id,
       handler_name: user.real_name || user.username,
-      action: 'approve',
-      approval_opinion: t('bpm.message.approveComment'),
+      action: approveDialog.action,
+      approval_opinion: opinion || undefined,
     });
-    ElMessage.success(t('bpm.message.approveSuccess'));
+    ElMessage.success(
+      approveDialog.action === 'approve'
+        ? t('bpm.message.approveSuccess')
+        : t('bpm.pendingTable.rejectSuccess')
+    );
+    approveDialog.visible = false;
     fetchPendingTasks();
   } catch (e) {
     if (!isDialogDismissal(e)) logger.error(String(e));
+  } finally {
+    approveDialog.loading = false;
   }
 };
 
