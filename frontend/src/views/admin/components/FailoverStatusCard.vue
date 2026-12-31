@@ -66,6 +66,15 @@
       >
         {{ $t('adminFailover.manualSwitch') }}
       </el-button>
+      <el-button
+        v-if="isBackup"
+        type="success"
+        size="small"
+        :icon="RefreshLeft"
+        @click="$emit('failback', status.function_name)"
+      >
+        {{ $t('adminFailover.manualFailback') }}
+      </el-button>
     </div>
   </el-card>
 </template>
@@ -73,11 +82,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CircleCheck, Warning, CircleClose, Switch } from '@element-plus/icons-vue';
+import { CircleCheck, Warning, CircleClose, Switch, RefreshLeft } from '@element-plus/icons-vue';
 import type { FailoverStatusDto } from '@/api/failover';
 
 const props = defineProps<{ status: FailoverStatusDto }>();
-defineEmits<{ (e: 'switch', functionName: string): void }>();
+defineEmits<{
+  (e: 'switch', functionName: string): void;
+  (e: 'failback', functionName: string): void;
+}>();
 
 const { t } = useI18n({ useScope: 'global' });
 

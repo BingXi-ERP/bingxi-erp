@@ -54,6 +54,13 @@ export function triggerSwitch(functionName: string): Promise<{ data: string }> {
   });
 }
 
+/** 手动故障回切（切换回主用） */
+export function triggerFailback(functionName: string): Promise<{ data: string }> {
+  return request.post<{ data: string }>('/admin/failover/failback', {
+    function: functionName,
+  });
+}
+
 /** 健康检查 */
 export function getFailoverHealth(): Promise<{ data: { database: string; cache: string } }> {
   return request.get<{ data: { database: string; cache: string } }>('/admin/failover/health');

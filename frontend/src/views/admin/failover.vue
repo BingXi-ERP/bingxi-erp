@@ -26,7 +26,7 @@
     <!-- 状态卡片 -->
     <el-row :gutter="20" class="status-row">
       <el-col v-for="status in statuses" :key="status.function_name" :span="12">
-        <FailoverStatusCard :status="status" @switch="handleSwitch" />
+        <FailoverStatusCard :status="status" @switch="handleSwitch" @failback="handleFailback" />
       </el-col>
     </el-row>
 
@@ -58,6 +58,7 @@ import { Refresh } from '@element-plus/icons-vue';
 import {
   getFailoverStatus,
   triggerSwitch,
+  triggerFailback,
   getFailoverHealth,
   type FailoverStatusDto,
   type FailoverEventDto,
@@ -95,6 +96,34 @@ async function loadData() {
     }
   } finally {
     loading.value = false;
+  }
+}
+
+/** 手动切回主用（后端 POST /admin/failover/failback） */
+async function handleFailback(functionName: string) {
+  try {
+    await ElMessageBox.confirm(
+      t('adminFailover.failbackConfirm', { name: functionName }),
+      t('adminFailover.failbackConfirmTitle'),
+      {
+        confirmButtonText: t('adminFailover.confirmFailback'),
+        cancelButtonText: t('adminFailover.cancel'),
+        type: 'warning',
+      }
+    );
+    const res = await triggerFailback(functionName);
+    ElMessage.success(res.data || t('adminFailover.failbackSuccess'));
+    await loadData();
+  } catch (err: unknown) {
+    if (!isDialogDismissal(err)) {
+      if (!isGlobalErrorShown(err)) {
+        ElMessage.error(
+          t('adminFailover.failbackFailed', {
+            msg: err instanceof Error ? err.message : String(err),
+          })
+        );
+      }
+    }
   }
 }
 

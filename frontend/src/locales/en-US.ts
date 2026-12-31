@@ -6491,6 +6491,13 @@ export default {
     descLastSuccess: 'Last Success',
     descLastSwitch: 'Last Switch',
     manualSwitch: 'Manual Switch',
+
+    manualFailback: 'Fail Back to Primary',
+    failbackConfirm: 'Fail {name} back to the primary?',
+    failbackConfirmTitle: 'Confirm Failback',
+    confirmFailback: 'Confirm Failback',
+    failbackSuccess: 'Failed back to primary',
+    failbackFailed: 'Failback failed: {msg}',
     circuitClosed: 'Closed (Normal)',
     circuitOpen: 'Open (Tripped)',
     circuitHalfOpen: 'Half-Open',
