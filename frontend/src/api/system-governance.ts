@@ -102,18 +102,6 @@ export function getAccuracyReports(params?: Record<string, unknown>) {
 }
 
 // 设备连接
-export function getDeviceList(params?: Record<string, unknown>) {
-  return request.get('/device-connections', { params });
-}
-
-export function registerDevice(data: Record<string, unknown>) {
-  return request.post('/device-connections/register', data);
-}
-
-export function getOnlineDeviceCount() {
-  return request.get('/device-connections/online/count');
-}
-
 // ===== 角色变更审批（合并自 permission-admin.ts，状态机 pending_l1 → pending_l2 → approved/rejected/cancelled）=====
 
 /** 角色变更审批状态 */
@@ -251,28 +239,4 @@ export function getInheritedRoleCodes(roleCode: string) {
 
 export function checkMutualExclusive(roleCode: string, data: { existing_role_codes: string[] }) {
   return request.post(`/role-relations/check-mutual-exclusive/${roleCode}`, data);
-}
-
-// ===== 设备连接扩展（合并自 device-connection.ts）=====
-
-/** 设备连接状态：后端按 last_heartbeat_at 超时窗口判定 online/timeout/offline */
-export type DeviceConnectionStatus = 'online' | 'offline' | 'timeout';
-
-/** 设备类型（RegisterDeviceRequest.device_type） */
-export type DeviceType = 'pda' | 'industrial_terminal' | 'scanner' | 'other';
-
-export function getDeviceConnection(deviceId: string) {
-  return request.get(`/device-connections/${deviceId}`);
-}
-
-export function sendDeviceHeartbeat(deviceId: string, data?: Record<string, unknown>) {
-  return request.post(`/device-connections/${deviceId}/heartbeat`, data ?? {});
-}
-
-export function disconnectDevice(deviceId: string) {
-  return request.post(`/device-connections/${deviceId}/disconnect`);
-}
-
-export function cleanupTimeoutDevices() {
-  return request.post('/device-connections/cleanup-timeout');
 }
