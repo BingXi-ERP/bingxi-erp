@@ -204,49 +204,6 @@
           </el-table-column>
         </el-table>
       </el-tab-pane>
-
-      <!-- 设备连接 -->
-      <el-tab-pane :label="t('systemGovernance.tab.device')" name="device">
-        <div class="toolbar mb">
-          <el-tag>{{ t('systemGovernance.label.onlineDevices') }}{{ onlineCount }}</el-tag>
-          <el-button type="primary" @click="deviceDialogVisible = true">{{
-            t('systemGovernance.button.registerDevice')
-          }}</el-button>
-          <el-button plain @click="onCleanupTimeoutDevices">{{
-            t('systemGovernance.button.cleanupTimeout')
-          }}</el-button>
-        </div>
-        <el-table v-loading="loadingDevices" :data="devices" border>
-          <el-table-column
-            v-for="col in deviceCols"
-            :key="col.prop"
-            :prop="col.prop"
-            :label="t(col.labelKey)"
-            :width="col.width"
-            :min-width="col.width ? undefined : 140"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">{{ renderCell(col, row) }}</template>
-          </el-table-column>
-          <el-table-column
-            :label="t('systemGovernance.column.action')"
-            width="220"
-            :fixed="isPhone ? false : 'right'"
-          >
-            <template #default="{ row }">
-              <el-button size="small" @click="onDeviceDetail(row)">{{
-                t('systemGovernance.button.detail')
-              }}</el-button>
-              <el-button size="small" type="success" plain @click="onDeviceHeartbeat(row)">{{
-                t('systemGovernance.button.heartbeat')
-              }}</el-button>
-              <el-button size="small" type="warning" plain @click="onDisconnectDevice(row)">{{
-                t('systemGovernance.button.disconnect')
-              }}</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-tab-pane>
     </el-tabs>
 
     <el-dialog
@@ -323,42 +280,6 @@
           t('systemGovernance.button.cancel')
         }}</el-button>
         <el-button type="primary" @click="onCreateVersion">{{
-          t('systemGovernance.button.save')
-        }}</el-button>
-      </template>
-    </el-dialog>
-
-    <el-dialog
-      v-model="deviceDialogVisible"
-      :title="t('systemGovernance.dialog.registerDevice')"
-      :width="isPhone ? '95%' : '460px'"
-    >
-      <el-form :model="deviceForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
-        <!-- 键集对齐后端 RegisterDeviceRequest：device_id 必填（原 device_code 后端无此键）、
-             device_type 必填（默认 other）、device_name 可选 -->
-        <el-form-item :label="t('systemGovernance.form.deviceId')" required>
-          <el-input v-model="deviceForm.device_id" />
-        </el-form-item>
-        <el-form-item :label="t('systemGovernance.form.deviceName')">
-          <el-input v-model="deviceForm.device_name" />
-        </el-form-item>
-        <el-form-item :label="t('systemGovernance.form.deviceType')" required>
-          <el-select v-model="deviceForm.device_type" class="w-full">
-            <el-option :label="t('systemGovernance.deviceType.pda')" value="pda" />
-            <el-option
-              :label="t('systemGovernance.deviceType.industrialTerminal')"
-              value="industrial_terminal"
-            />
-            <el-option :label="t('systemGovernance.deviceType.scanner')" value="scanner" />
-            <el-option :label="t('systemGovernance.deviceType.other')" value="other" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="deviceDialogVisible = false">{{
-          t('systemGovernance.button.cancel')
-        }}</el-button>
-        <el-button type="primary" @click="onRegisterDevice">{{
           t('systemGovernance.button.save')
         }}</el-button>
       </template>
@@ -509,12 +430,9 @@ import {
   expireOverdueDelegations,
   getAccuracyReports,
   getDelegationList,
-  getDeviceList,
   getModelEvaluations,
   getModelVersionList,
-  getOnlineDeviceCount,
   getRoleRelations,
-  registerDevice,
   revokeDelegation,
   changeModelStatus,
   createModelEvaluation,
@@ -529,10 +447,6 @@ import {
   createPermissionDelegation,
   getDelegation,
   getActiveDelegatedPermissions,
-  getDeviceConnection,
-  sendDeviceHeartbeat,
-  disconnectDevice,
-  cleanupTimeoutDevices,
 } from '@/api/system-governance';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -545,7 +459,6 @@ const activeTab = ref('delegation');
 // 权限委托 / 角色关系 / AI 模型版本 / 生效中委托：后端 ApiResponse::success(Vec) → data 为裸数组
 const unwrapDataArray = <T,>(p: unknown): T[] => (p as { data: T[] }).data;
 // 设备连接：后端 ApiResponse::success(PaginatedResponse) → data.items
-const unwrapPagedItems = <T,>(p: unknown): T[] => (p as { data: { items: T[] } }).data.items;
 // 决策日志 / 角色变更审批：调用方已传入 res.data（数组或 {items}），沿用既有解包
 const unwrapList = <T,>(p: unknown): T[] =>
   Array.isArray(p) ? p : ((p as { items?: T[] })?.items ?? []);
@@ -717,36 +630,6 @@ const modelCols: ColumnDef[] = [
     width: 130,
   },
   { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', width: 180 },
-];
-
-// 设备列：对齐 device_connection handler 的 DeviceConnectionInfo
-const deviceCols: ColumnDef[] = [
-  { prop: 'id', labelKey: 'systemGovernance.column.id', width: 80 },
-  { prop: 'device_id', labelKey: 'systemGovernance.column.deviceId' },
-  { prop: 'device_name', labelKey: 'systemGovernance.column.deviceName' },
-  {
-    prop: 'device_type',
-    labelKey: 'systemGovernance.column.deviceType',
-    tokenLabels: {
-      pda: 'systemGovernance.deviceTypeToken.pda',
-      industrial_terminal: 'systemGovernance.deviceTypeToken.industrial_terminal',
-      scanner: 'systemGovernance.deviceTypeToken.scanner',
-      other: 'systemGovernance.deviceTypeToken.other',
-    },
-    width: 130,
-  },
-  { prop: 'username', labelKey: 'systemGovernance.column.username', width: 120 },
-  {
-    prop: 'status',
-    labelKey: 'systemGovernance.column.status',
-    tokenLabels: {
-      online: 'systemGovernance.deviceStatus.online',
-      offline: 'systemGovernance.deviceStatus.offline',
-      timeout: 'systemGovernance.deviceStatus.timeout',
-    },
-    width: 120,
-  },
-  { prop: 'last_heartbeat_at', labelKey: 'systemGovernance.column.lastHeartbeatAt', width: 180 },
 ];
 
 // 角色变更审批列：对齐 role_change_approvals handler 的真实键（role_id/reason 不存在，恒空白已修）
@@ -1153,125 +1036,6 @@ async function onAccuracyReports() {
   }
 }
 
-// 设备
-const devices = ref<Array<Record<string, unknown>>>([]);
-const loadingDevices = ref(false);
-const onlineCount = ref(0);
-const deviceDialogVisible = ref(false);
-// 键集对齐后端 RegisterDeviceRequest：device_id 必填、device_type 必填（默认 other）、device_name 可选
-const deviceForm = reactive({ device_id: '', device_name: '', device_type: 'other' });
-
-async function loadDevices() {
-  loadingDevices.value = true;
-  try {
-    const [list, count] = await Promise.all([getDeviceList(), getOnlineDeviceCount()]);
-    devices.value = unwrapPagedItems(list);
-    const c = count as { count?: number; data?: { count?: number } };
-    onlineCount.value = c?.count ?? c?.data?.count ?? 0;
-  } catch (e: unknown) {
-    logAuxLoadFailure(t('systemGovernance.msg.deviceLoadFailed'), e);
-  } finally {
-    loadingDevices.value = false;
-  }
-}
-
-async function onRegisterDevice() {
-  if (!deviceForm.device_id.trim()) {
-    ElMessage.warning(t('systemGovernance.msg.fillDeviceId'));
-    return;
-  }
-  try {
-    await registerDevice({
-      device_id: deviceForm.device_id.trim(),
-      device_type: deviceForm.device_type,
-      ...(deviceForm.device_name.trim() ? { device_name: deviceForm.device_name.trim() } : {}),
-    });
-    ElMessage.success(t('systemGovernance.msg.deviceRegistered'));
-    deviceDialogVisible.value = false;
-    await loadDevices();
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
-
-// 设备详情
-async function onDeviceDetail(row: Record<string, unknown>) {
-  try {
-    const res = (await getDeviceConnection(String(row.id))) as ApiResponse<unknown>;
-    await showDetail(res.data ?? res);
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
-
-// 设备心跳
-async function onDeviceHeartbeat(row: Record<string, unknown>) {
-  try {
-    await sendDeviceHeartbeat(String(row.id));
-    ElMessage.success(t('systemGovernance.msg.deviceHeartbeatSent', { id: row.id }));
-    await loadDevices();
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
-
-// 断开设备
-async function onDisconnectDevice(row: Record<string, unknown>) {
-  try {
-    await ElMessageBox.confirm(
-      t('systemGovernance.msg.confirmDisconnect', { id: row.id }),
-      t('systemGovernance.msg.confirmTitle'),
-      { type: 'warning' }
-    );
-  } catch (error: unknown) {
-    if (isDialogDismissal(error)) return;
-    rethrowNonDismissal('systemGovernance.onDisconnectDevice', error);
-  }
-  try {
-    await disconnectDevice(String(row.id));
-    ElMessage.success(t('systemGovernance.msg.deviceDisconnected'));
-    await loadDevices();
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
-
-// 清理超时设备
-async function onCleanupTimeoutDevices() {
-  try {
-    await ElMessageBox.confirm(
-      t('systemGovernance.msg.confirmCleanupTimeout'),
-      t('systemGovernance.msg.confirmTitle'),
-      { type: 'warning' }
-    );
-  } catch (error: unknown) {
-    if (isDialogDismissal(error)) return;
-    rethrowNonDismissal('systemGovernance.onCleanupTimeoutDevices', error);
-  }
-  try {
-    await cleanupTimeoutDevices();
-    ElMessage.success(t('systemGovernance.msg.timeoutCleaned'));
-    await loadDevices();
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
-
 // 模型版本状态流转（激活 active / 弃用 retired）
 // 后端 ChangeModelStatusRequest 键为 new_status（非 status），取值域 draft/active/retired/archived；
 // 原前端发 {status} 键名不符必 422，且把"弃用"发成非法值 deprecated（词表无此值）
@@ -1474,7 +1238,6 @@ onMounted(() => {
   loadDelegations();
   loadRelations();
   loadModels();
-  loadDevices();
 });
 </script>
 
