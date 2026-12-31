@@ -267,6 +267,10 @@ pub fn purchase_contracts() -> Router<AppState> {
             get(purchase_contract_handler::export_purchase_contracts),
         )
         .route(
+            "/purchase-contracts/{id}/items",
+            get(crate::handlers::purchase_contract_handler::list_purchase_contract_items),
+        )
+        .route(
             "/purchase-contracts/{id}",
             get(purchase_contract_handler::get_contract),
         )

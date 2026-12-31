@@ -499,6 +499,7 @@ async fn live_purchase_update_null_clears_nullable_and_absent_keeps_with_audit_t
                 clause_values: None,
                 contract_market: None,
                 tax_inclusive: None,
+                items: None,
             },
             9101,
         )

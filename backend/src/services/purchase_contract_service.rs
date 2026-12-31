@@ -1,4 +1,5 @@
 use crate::models::purchase_contract;
+use crate::models::purchase_contract_item;
 //  P2-5 修复（ 复审）：合同状态字符串替换为 contract 常量
 use crate::models::status::contract;
 use crate::models::user;
@@ -103,6 +104,25 @@ pub struct CreateContractRequest {
     pub contract_market: Option<String>,
     /// 含税标记三态，条件出条款（含税与不含税变体）的判定来源
     pub tax_inclusive: Option<bool>,
+    /// 产品明细行（加急⑤）：每行计价重量与金额在创建时算好落快照，存量单不重算
+    pub items: Option<Vec<CreateContractItemInput>>,
+}
+
+/// 采购合同产品明细行输入（重量计价口径与销售域一致：称重优先，
+/// 否则 米数×克重×幅宽(m)÷1000；辅料无克重概念按数量计价）
+#[derive(Debug, Clone, Default)]
+pub struct CreateContractItemInput {
+    pub product_id: i32,
+    pub color_no: Option<String>,
+    pub dye_lot_no: Option<String>,
+    pub piece_no: Option<String>,
+    pub quantity: Decimal,
+    pub unit: Option<String>,
+    pub quantity_kg: Option<Decimal>,
+    pub gram_weight: Option<Decimal>,
+    pub width: Option<Decimal>,
+    pub unit_price: Decimal,
+    pub remarks: Option<String>,
 }
 
 /// 更新采购合同请求
@@ -231,6 +251,68 @@ impl PurchaseContractService {
             })?,
         };
 
+        // 产品明细落库（加急⑤）：计价重量与行金额在此一次算好落快照，存量单不重算
+        if let Some(items) = req.items.as_ref() {
+            if !items.is_empty() {
+                let product_ids: std::collections::BTreeSet<i32> =
+                    items.iter().map(|i| i.product_id).collect();
+                let products: std::collections::HashMap<i32, crate::models::product::Model> =
+                    crate::models::product::Entity::find()
+                        .filter(crate::models::product::Column::Id.is_in(product_ids))
+                        .all(&txn)
+                        .await?
+                        .into_iter()
+                        .map(|p| (p.id, p))
+                        .collect();
+                let now = chrono::Utc::now();
+                let mut line_no = 1i32;
+                for item in items {
+                    let product = products.get(&item.product_id).ok_or_else(|| {
+                        AppError::business_displayable(format!(
+                            "采购合同明细产品 {} 不存在，请修正后重试",
+                            item.product_id
+                        ))
+                    })?;
+                    let pricing_kg = Self::resolve_item_pricing_kg(item, product)?;
+                    let basis = pricing_kg.unwrap_or(item.quantity);
+                    if basis <= Decimal::ZERO {
+                        return Err(AppError::business_displayable(format!(
+                            "采购合同明细产品 {} 计价基数为 {basis}（非正数），无法计价",
+                            item.product_id
+                        )));
+                    }
+                    let amount = (basis * item.unit_price).round_dp(2);
+                    let active = purchase_contract_item::ActiveModel {
+                        contract_id: Set(contract.id),
+                        line_no: Set(line_no),
+                        product_id: Set(item.product_id),
+                        color_no: Set(item.color_no.clone()),
+                        dye_lot_no: Set(item.dye_lot_no.clone()),
+                        piece_no: Set(item.piece_no.clone()),
+                        quantity: Set(item.quantity),
+                        unit: Set(item.unit.clone().unwrap_or_else(|| "m".to_string())),
+                        quantity_kg: Set(item.quantity_kg),
+                        gram_weight: Set(item.gram_weight.or(product.gram_weight)),
+                        width: Set(item.width.or(product.width)),
+                        pricing_kg: Set(pricing_kg),
+                        unit_price: Set(item.unit_price),
+                        amount: Set(amount),
+                        remarks: Set(item.remarks.clone()),
+                        created_at: Set(now),
+                        updated_at: Set(now),
+                        ..Default::default()
+                    };
+                    active.insert(&txn).await?;
+                    line_no += 1;
+                }
+                info!(
+                    "采购合同 {} 落产品明细 {} 行（快照计价）",
+                    contract.contract_no,
+                    items.len()
+                );
+            }
+        }
+
         // 签约条款渲染与固化（切片B 第二件）：选了模板就在同一事务内固化条款快照，
         // 渲染或占位符校验失败即整笔回滚，不留半成品合同与半成品正文。
         if let Some(template_id) = req.template_id {
@@ -256,6 +338,19 @@ impl PurchaseContractService {
 
         info!("采购合同创建成功：{}", contract.contract_no);
         Ok(contract)
+    }
+
+    /// 查询采购合同产品明细（按行号升序）
+    pub async fn list_items(
+        &self,
+        contract_id: i32,
+    ) -> Result<Vec<purchase_contract_item::Model>, AppError> {
+        let rows = purchase_contract_item::Entity::find()
+            .filter(purchase_contract_item::Column::ContractId.eq(contract_id))
+            .order_by_asc(purchase_contract_item::Column::LineNo)
+            .all(&*self.db)
+            .await?;
+        Ok(rows)
     }
 
     /// 构建采购合同 ActiveModel（人工编号与自动取号两条路径共用字段装配，仅编号来源不同；
@@ -293,6 +388,48 @@ impl PurchaseContractService {
     /// 更新采购合同（表头全集，三态字段语义：None=保持、Some(None)=置 NULL、Some(Some)=覆盖）
     ///
     /// 在事务内以排他锁更新，仅 DRAFT 状态可改；覆盖表头全字段，可空列支持三态置 NULL。
+    /// 明细行计价重量（kg）：称重优先；否则行值/产品档案的克重×幅宽换算
+    /// 米数×克重×幅宽(m)÷1000；辅料（AUXILIARY）返回 None 按数量计价。
+    /// 与销售域 resolve_pricing_kg 同口径（quotation_ops::weight），缺换算元数据 fail-visible。
+    fn resolve_item_pricing_kg(
+        item: &CreateContractItemInput,
+        product: &crate::models::product::Model,
+    ) -> Result<Option<Decimal>, AppError> {
+        if product.product_type == crate::models::status::general::product_type::AUXILIARY {
+            return Ok(None);
+        }
+        if let Some(weighed) = item.quantity_kg {
+            if weighed > Decimal::ZERO {
+                return Ok(Some(weighed));
+            }
+            if weighed < Decimal::ZERO {
+                return Err(AppError::business_displayable(format!(
+                    "采购合同明细产品 {} 实际称重不能为负（收到 {weighed}）",
+                    item.product_id
+                )));
+            }
+            // == 0：视同未称重，走换算
+        }
+        let gram_weight = item.gram_weight.or(product.gram_weight);
+        let width_cm = item.width.or(product.width);
+        match (gram_weight, width_cm) {
+            (Some(gw), Some(w)) if gw > Decimal::ZERO && w > Decimal::ZERO => {
+                let kg = item.quantity * gw * (w / Decimal::from(100)) / Decimal::from(1000);
+                if kg <= Decimal::ZERO {
+                    return Err(AppError::business_displayable(format!(
+                        "采购合同明细产品 {} 换算计价重量为 {kg}（非正数），无法按重量计价",
+                        item.product_id
+                    )));
+                }
+                Ok(Some(kg.round_dp(4)))
+            }
+            _ => Err(AppError::business_displayable(format!(
+                "采购合同明细产品 {} 缺克重或幅宽，无法换算计价重量；请录入实际称重或补全产品档案",
+                item.product_id
+            ))),
+        }
+    }
+
     pub async fn update(
         &self,
         id: i32,

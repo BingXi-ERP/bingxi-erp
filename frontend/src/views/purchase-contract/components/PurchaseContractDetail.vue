@@ -57,17 +57,68 @@
         viewData.remarks || '-'
       }}</el-descriptions-item>
     </el-descriptions>
+    <!-- 产品明细（加急⑤：重量计价快照） -->
+    <el-table
+      v-if="detailItems.length > 0"
+      :data="detailItems"
+      size="small"
+      border
+      class="detail-items"
+    >
+      <el-table-column prop="line_no" :label="t('purchaseContract.form.itemLine')" width="60" />
+      <el-table-column
+        prop="product_id"
+        :label="t('purchaseContract.form.itemProduct')"
+        width="90"
+      />
+      <el-table-column prop="color_no" :label="t('purchaseContract.form.itemColorNo')" width="90">
+        <template #default="{ row }">{{ row.color_no || '-' }}</template>
+      </el-table-column>
+      <el-table-column
+        prop="dye_lot_no"
+        :label="t('purchaseContract.form.itemDyeLotNo')"
+        width="90"
+      >
+        <template #default="{ row }">{{ row.dye_lot_no || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="piece_no" :label="t('purchaseContract.form.itemPieceNo')" width="90">
+        <template #default="{ row }">{{ row.piece_no || '-' }}</template>
+      </el-table-column>
+      <el-table-column
+        prop="quantity"
+        :label="t('purchaseContract.form.itemQuantity')"
+        width="100"
+      />
+      <el-table-column prop="unit" :label="t('purchaseContract.form.itemUnit')" width="70" />
+      <el-table-column
+        prop="pricing_kg"
+        :label="t('purchaseContract.form.itemPricingKg')"
+        width="100"
+      >
+        <template #default="{ row }">{{ row.pricing_kg ?? '-' }}</template>
+      </el-table-column>
+      <el-table-column
+        prop="unit_price"
+        :label="t('purchaseContract.form.itemUnitPrice')"
+        width="100"
+      />
+      <el-table-column prop="amount" :label="t('purchaseContract.form.itemAmount')" width="110" />
+    </el-table>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatCurrency, getStatusType, getStatusLabel } from '../composables/pcFmts';
+import { getPurchaseContractItems, type PurchaseContractItem } from '@/api/purchase-contract';
+import { logger } from '@/utils/logger';
 
 const { t } = useI18n({ useScope: 'global' });
 
 // 详情数据类型（对齐后端 purchase_contract::Model 可空列）
 interface PcViewData {
+  id?: number;
   contract_no?: string;
   contract_name?: string;
   supplier_name?: string | null;
@@ -87,12 +138,35 @@ interface PcViewData {
 /**
  * 采购合同查看详情对话框组件
  */
-defineProps<{
+const props = defineProps<{
   // 对话框可见性
   visible: boolean;
   // 详情数据
   viewData: PcViewData;
 }>();
+
+const detailItems = ref<PurchaseContractItem[]>([]);
+
+watch(
+  () => [props.visible, props.viewData.id] as const,
+  ([visible, id]) => {
+    detailItems.value = [];
+    if (visible && id != null) {
+      getPurchaseContractItems(id)
+        .then(res => {
+          detailItems.value = res.data;
+        })
+        .catch((e: unknown) => {
+          logger.error(i18nGlobalLoadFailedMsg(), e);
+        });
+    }
+  },
+  { immediate: true }
+);
+
+function i18nGlobalLoadFailedMsg(): string {
+  return t('purchaseContract.form.itemsLoadFailed');
+}
 
 const emit = defineEmits<{
   'update:visible': [v: boolean];

@@ -206,6 +206,74 @@
           @update:model-value="(v: string) => (localFormData.remarks = v)"
         />
       </el-form-item>
+      <!-- 产品明细（加急⑤）：重量计价 kg=称重优先，否则 米数×克重×幅宽(m)÷1000，
+           行金额由后端创建时按该口径算快照（前端仅按同口径预估展示） -->
+      <el-divider content-position="left">{{ t('purchaseContract.form.itemsTitle') }}</el-divider>
+      <el-table :data="localFormData.items ?? []" size="small" border>
+        <el-table-column :label="t('purchaseContract.form.itemProduct')" width="120">
+          <template #default="{ row }">
+            <el-input v-model="row.product_id" inputmode="numeric" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemColorNo')" width="100">
+          <template #default="{ row }">
+            <el-input v-model="row.color_no" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemDyeLotNo')" width="100">
+          <template #default="{ row }">
+            <el-input v-model="row.dye_lot_no" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemPieceNo')" width="100">
+          <template #default="{ row }">
+            <el-input v-model="row.piece_no" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemQuantity')" width="110">
+          <template #default="{ row }">
+            <el-input v-model="row.quantity" inputmode="decimal" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemUnit')" width="80">
+          <template #default="{ row }">
+            <el-input v-model="row.unit" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemQuantityKg')" width="110">
+          <template #default="{ row }">
+            <el-input v-model="row.quantity_kg" inputmode="decimal" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemGramWeight')" width="100">
+          <template #default="{ row }">
+            <el-input v-model="row.gram_weight" inputmode="decimal" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemWidth')" width="100">
+          <template #default="{ row }">
+            <el-input v-model="row.width" inputmode="decimal" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemUnitPrice')" width="110">
+          <template #default="{ row }">
+            <el-input v-model="row.unit_price" inputmode="decimal" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('purchaseContract.form.itemAmount')" width="120">
+          <template #default="{ row }">{{ estimatedAmount(row) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('common.operation')" width="60" fixed="right">
+          <template #default="{ $index }">
+            <el-button type="danger" link size="small" @click="removeItemRow($index)">{{
+              t('common.delete')
+            }}</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-button class="add-item-btn" type="primary" plain size="small" @click="addItemRow">{{
+        t('purchaseContract.form.addItem')
+      }}</el-button>
     </el-form>
     <template #footer>
       <el-button @click="emit('update:visible', false)">{{
@@ -250,6 +318,19 @@ interface PurchaseContractFormData {
   delivery_location?: string | null;
   remarks?: string | null;
   template_id?: number | undefined;
+  items?: Array<{
+    product_id: number | undefined;
+    color_no: string;
+    dye_lot_no: string;
+    piece_no: string;
+    quantity: number | undefined;
+    unit: string;
+    quantity_kg: number | undefined;
+    gram_weight: number | undefined;
+    width: number | undefined;
+    unit_price: number | undefined;
+    remarks: string;
+  }>;
 }
 
 const props = defineProps<{
@@ -272,6 +353,60 @@ const emit = defineEmits<{
 
 // 本地镜像：避免直接修改 prop 触发 vue/no-mutating-props
 const localFormData = ref<PurchaseContractFormData>({ ...props.formData });
+
+function addItemRow() {
+  localFormData.value.items = localFormData.value.items ?? [];
+  localFormData.value.items.push({
+    product_id: undefined,
+    color_no: '',
+    dye_lot_no: '',
+    piece_no: '',
+    quantity: undefined,
+    unit: 'm',
+    quantity_kg: undefined,
+    gram_weight: undefined,
+    width: undefined,
+    unit_price: undefined,
+    remarks: '',
+  });
+}
+
+function removeItemRow(index: number) {
+  localFormData.value.items?.splice(index, 1);
+}
+
+/** 行金额预估（与后端口径一致：称重优先，否则 米数×克重×幅宽(m)÷1000 × 单价） */
+function estimatedAmount(row: {
+  quantity: number | undefined;
+  quantity_kg: number | undefined;
+  gram_weight: number | undefined;
+  width: number | undefined;
+  unit_price: number | undefined;
+}): string {
+  const qty = Number(row.quantity);
+  const price = Number(row.unit_price);
+  if (!Number.isFinite(price) || price <= 0) return '-';
+  let basis: number;
+  const weighed = Number(row.quantity_kg);
+  if (Number.isFinite(weighed) && weighed > 0) {
+    basis = weighed;
+  } else {
+    const gw = Number(row.gram_weight);
+    const w = Number(row.width);
+    if (
+      !Number.isFinite(qty) ||
+      qty <= 0 ||
+      !Number.isFinite(gw) ||
+      gw <= 0 ||
+      !Number.isFinite(w) ||
+      w <= 0
+    )
+      return '-';
+    basis = (qty * gw * (w / 100)) / 1000;
+  }
+  if (basis <= 0) return '-';
+  return (basis * price).toFixed(2);
+}
 const templateOptions = ref<ContractTemplate[]>([]);
 const selectedTemplateClauses = ref<ContractTemplateClause[]>([]);
 
