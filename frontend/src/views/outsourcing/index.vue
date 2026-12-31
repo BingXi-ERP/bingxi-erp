@@ -296,10 +296,10 @@
         <el-form-item :label="$t('outsourcing.columns.unit')">
           <el-select v-model="form.issue_unit" class="w-full">
             <el-option
-              v-for="u in MATERIAL_UNIT_VALUES"
-              :key="u"
-              :label="t(MATERIAL_UNIT_LABEL_KEY[u])"
-              :value="u"
+              v-for="u in unitOptions"
+              :key="u.unit_code"
+              :label="u.unit_name"
+              :value="u.unit_code"
             />
           </el-select>
         </el-form-item>
@@ -374,7 +374,7 @@
           detailOrder.issue_quantity
         }}</el-descriptions-item>
         <el-descriptions-item :label="$t('outsourcing.columns.unit')">{{
-          detailOrder.issue_unit || '-'
+          unitName(detailOrder.issue_unit) || '-'
         }}</el-descriptions-item>
         <el-descriptions-item :label="$t('outsourcing.form.materialCost')">{{
           detailOrder.material_cost
@@ -499,10 +499,10 @@
         <el-form-item :label="$t('outsourcing.columns.unit')">
           <el-select v-model="itemForm.unit" class="w-full">
             <el-option
-              v-for="u in MATERIAL_UNIT_VALUES"
-              :key="u"
-              :label="t(MATERIAL_UNIT_LABEL_KEY[u])"
-              :value="u"
+              v-for="u in unitOptions"
+              :key="u.unit_code"
+              :label="u.unit_name"
+              :value="u.unit_code"
             />
           </el-select>
         </el-form-item>
@@ -765,10 +765,9 @@ import {
 } from '@/api/inventory-transfer';
 import { getSupplierList, type Supplier } from '@/api/supplier';
 import { getProductById } from '@/api/product';
+import { getUnitOptions, type Unit } from '@/api/unit';
 import {
   MATERIAL_UNIT,
-  MATERIAL_UNIT_VALUES,
-  MATERIAL_UNIT_LABEL_KEY,
   MATERIAL_UNIT_DISPLAY_ALIAS,
   isMaterialUnit,
 } from '@/constants/yarn-input-unit';
@@ -799,6 +798,26 @@ function qualityLabel(value: string | null | undefined): string {
 function qualityTagType(value: string | null | undefined): OutsourcingQualityTagType {
   const raw = value ?? OUTSOURCING_QUALITY_STATUS.pending;
   return OUTSOURCING_QUALITY_STATUS_TAG_TYPE[raw] ?? 'info';
+}
+
+// 计量单位全局字典选项（启用项）：新增单位后下拉自动跟随；停用单位不出现在选项
+// （新单不可选），历史单据保留原码原值展示。
+const unitOptions = ref<Unit[]>([]);
+const loadUnitOptions = async () => {
+  try {
+    const res = await getUnitOptions();
+    unitOptions.value = res.data;
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('outsourcing.message.unitsLoadFailed'), e);
+    unitOptions.value = [];
+  }
+};
+
+/** 单位码→字典名（公斤/米等）；字典未命中（停用/删除/历史别名）原样显示原码 */
+function unitName(code: string | null | undefined): string {
+  if (!code) return '';
+  const hit = unitOptions.value.find(u => u.unit_code === code);
+  return hit ? hit.unit_name : code;
 }
 
 /** 存量单位别名归一为受控 token；词表外原值原样回显，不猜测含义 */
@@ -1717,6 +1736,7 @@ onMounted(() => {
   load();
   loadReceipts();
   loadSupplierOptions();
+  void loadUnitOptions();
 });
 </script>
 

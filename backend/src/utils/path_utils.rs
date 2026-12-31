@@ -427,6 +427,10 @@ fn is_misc_direct_resource(part: &str) -> bool {
         // 动作段）。未登记则 validate_route_whitelist 对全员（含 admin）fail-closed 403；
         // 登记后派生键即 payment-methods，与 PERMISSION_RESOURCES 及授权种子同词表。
         | "payment-methods"
+        // 计量单位全局字典根级直接资源（/units、/units/options、/units/{id}、
+        // /units/{id}/toggle）：URL 段即权威资源名，seg4 起是记录 ID 与动作段；
+        // 登记后派生键即 units，与 PERMISSION_RESOURCES 及授权种子同词表。
+        | "units"
         // ===== 单据号查重（前端自动生成单据号后确认唯一性）=====
         | "document-no"
         //  P0：审批流与 AI 模型直接资源（traversal 全量对照补齐，admin 被拒修复）

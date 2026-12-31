@@ -234,6 +234,7 @@ export const PERMISSION_RESOURCE_OPTIONS: PermissionResourceOption[] = [
   { value: 'company-profile', labelKey: 'system.permission.resource.company-profile' },
   { value: 'payment-channels', labelKey: 'system.permission.resource.payment-channels' },
   { value: 'payment-methods', labelKey: 'system.permission.resource.payment-methods' },
+  { value: 'units', labelKey: 'system.permission.resource.units' },
   { value: 'data-import', labelKey: 'system.permission.resource.data-import' },
   { value: 'permission-audits', labelKey: 'system.permission.resource.permission-audits' },
   { value: 'system-update-update', labelKey: 'system.permission.resource.system-update-update' },

@@ -3,8 +3,10 @@
     <el-card shadow="never">
       <template #header>
         <div class="card-header">
-          <span>坏账管理</span>
-          <el-button type="primary" @click="openProvision">运行计提</el-button>
+          <span>{{ t('badDebts.page.title') }}</span>
+          <el-button type="primary" @click="openProvision">{{
+            t('badDebts.page.runProvision')
+          }}</el-button>
         </div>
       </template>
       <!-- 手机端：坏账单列卡片，动态列与桌面同源 -->
