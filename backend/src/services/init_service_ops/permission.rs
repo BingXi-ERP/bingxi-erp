@@ -547,9 +547,12 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
         &[(
             "gm",
             &[
-                // 超折扣审批阈值：总经理既是审批链上的读取方，也是政策参数的写入方之一。
+                // 超折扣阈值与 50 万以上报价审批：总经理既读政策参数，也承担报价最终审批链。
                 ("quotation-discount-config", "read"),
                 ("quotation-discount-config", "update"),
+                ("quotations", "read"),
+                ("quotations", "approve"),
+                ("quotations", "reject"),
                 ("period-report-snapshots", "read"),
                 ("industry-benchmarks", "read"),
                 ("users", "read"),
