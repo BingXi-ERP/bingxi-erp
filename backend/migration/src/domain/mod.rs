@@ -285,3 +285,4 @@ pub mod customer_type_eight_class;
 pub mod quotation_weight_pricing;
 // 销售订单明细重量计价（计价重量快照列），链尾独立域
 pub mod sales_order_item_weight_pricing;
+pub mod payment_methods_admin;

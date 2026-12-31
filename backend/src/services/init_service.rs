@@ -302,6 +302,7 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     // 不经业务权限码，但全量面必须在本注册表登记，否则 fail-closed 403。
     "company-profile",
     "payment-channels",
+    "payment-methods",
     "data-import",
     "permission-audits",
     // ===== 系统更新域（高危敏感面，资源键统一带 system-update- 前缀与其余业务隔离）=====

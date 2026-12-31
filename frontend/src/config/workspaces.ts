@@ -114,6 +114,7 @@ const MENU_LABEL_KEYS = {
   reportTemplates: 'layout.menu.reportTemplates',
   reportSubscription: 'layout.menu.reportSubscription',
   rolePermissions: 'layout.menu.rolePermissions',
+  paymentMethods: 'layout.menu.paymentMethods',
   roles: 'layout.menu.roles',
   salesAnalysis: 'layout.menu.salesAnalysis',
   salesContract: 'layout.menu.salesContract',
@@ -667,6 +668,12 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'users:read'
     ),
     tab('data', 'dataPermission', () => import('@/views/data-permission/index.vue'), 'users:read'),
+    tab(
+      'payment-methods',
+      'paymentMethods',
+      () => import('@/views/payment-methods/index.vue'),
+      'payment-methods:read'
+    ),
     tab(
       'governance',
       'systemGovernance',
