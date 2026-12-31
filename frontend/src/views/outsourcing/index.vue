@@ -462,6 +462,13 @@
         <el-form-item :label="$t('outsourcing.columns.productId')" prop="product_id" required>
           <el-input v-model="itemForm.product_id" inputmode="numeric" class="w-full" />
         </el-form-item>
+        <!-- 产品档案规格（成分/克重/幅宽）：选产品后按产品主数据带出，
+             纯展示不落库，不从发料明细行自造或猜测 -->
+        <el-form-item v-if="itemProductSpec" :label="$t('outsourcing.form.productSpec')">
+          <span class="product-spec">{{
+            `${itemProductSpec.composition} · ${$t('outsourcing.form.gramWeight')}：${itemProductSpec.gram_weight} · ${$t('outsourcing.form.fabricWidth')}：${itemProductSpec.width}`
+          }}</span>
+        </el-form-item>
         <el-form-item :label="$t('outsourcing.columns.colorNo')"
           ><el-input v-model="itemForm.color_no"
         /></el-form-item>
@@ -757,8 +764,14 @@ import {
   type InventoryPieceRow,
 } from '@/api/inventory-transfer';
 import { getSupplierList, type Supplier } from '@/api/supplier';
-import { MATERIAL_UNIT } from '@/constants/yarn-input-unit';
-import { getUnitOptions, type Unit } from '@/api/unit';
+import { getProductById } from '@/api/product';
+import {
+  MATERIAL_UNIT,
+  MATERIAL_UNIT_VALUES,
+  MATERIAL_UNIT_LABEL_KEY,
+  MATERIAL_UNIT_DISPLAY_ALIAS,
+  isMaterialUnit,
+} from '@/constants/yarn-input-unit';
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -1089,6 +1102,40 @@ const itemLoading = ref(false);
 const itemDialogVisible = ref(false);
 const itemSaving = ref(false);
 const itemFormRef = ref<FormInstance>();
+/** 产品档案规格快照（选产品后从产品主数据带出，仅展示不落库） */
+const itemProductSpec = ref<{
+  composition: string;
+  gram_weight: string;
+  width: string;
+} | null>(null);
+
+const loadItemProductSpec = async (productId: string) => {
+  const id = Number(productId);
+  if (!Number.isInteger(id) || id <= 0) {
+    itemProductSpec.value = null;
+    return;
+  }
+  try {
+    const res = await getProductById(id);
+    const data = res.data;
+    itemProductSpec.value = {
+      composition: data.fabric_composition || '-',
+      gram_weight: data.gram_weight?.toString() || '-',
+      width: data.width?.toString() || '-',
+    };
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('outsourcing.message.productSpecLoadFailed'), e);
+    itemProductSpec.value = null;
+  }
+};
+
+watch(
+  () => itemForm.product_id,
+  value => {
+    void loadItemProductSpec(value ?? '');
+  }
+);
+
 const itemForm = reactive({
   product_id: '',
   color_no: '',
