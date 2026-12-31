@@ -240,10 +240,12 @@ const canConvertContract = computed(() => {
   );
 });
 
-/** 转换成功（草稿合同已建）：跳到销售合同页继续审阅/提交审批 */
+/** 转换成功（草稿合同已建）：跳到销售合同页并按 contract_id 定位打开该合同全文 */
 function onConvertSuccess(contractId: number) {
-  void contractId;
-  router.push('/sales?workspace_tab=contracts');
+  void router.push({
+    path: '/sales',
+    query: { workspace_tab: 'contracts', contract_id: String(contractId) },
+  });
 }
 
 onMounted(async () => {
