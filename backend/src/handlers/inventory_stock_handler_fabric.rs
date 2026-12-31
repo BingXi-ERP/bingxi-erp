@@ -33,6 +33,8 @@ pub async fn list_stock_fabric(
             &params.batch_no.unwrap_or_default(),
             &params.color_no.unwrap_or_default(),
             params.warehouse_id,
+            params.product_id,
+            params.grade.as_deref(),
         )
         .await?;
 

@@ -301,7 +301,9 @@ async fn test_delete_stock_wschemafhcw() {
 async fn test_find_by_batch_and_color_wschemafhcw() {
     let db = test_common::connect_empty_schema_db().await;
     let service = InventoryStockService::new(Arc::new(db));
-    let result = service.find_by_batch_and_color("B001", "C001", None).await;
+    let result = service
+        .find_by_batch_and_color("B001", "C001", None, None, None)
+        .await;
     assert!(result.is_err(), "无 schema 时应返回数据库错误");
 }
 
