@@ -380,19 +380,21 @@
           <span>{{ delegationDelegatorText }}</span>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.delegateeId')" required>
-          <el-select v-model="delegationForm.delegatee_id" filterable class="w-full">
-            <el-option v-for="u in userOptions" :key="u.id" :label="u.label" :value="u.id" />
-          </el-select>
+          <el-select-v2
+            v-model="delegationForm.delegatee_id"
+            :options="userSelectOptions"
+            filterable
+            class="w-full"
+          />
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.permissionCode')" required>
-          <el-select
+          <el-select-v2
             v-model="delegationForm.permission_code"
+            :options="permissionSelectOptions"
             filterable
             class="w-full"
             :placeholder="t('systemGovernance.form.permissionCodePlaceholder')"
-          >
-            <el-option v-for="code in permissionOptions" :key="code" :label="code" :value="code" />
-          </el-select>
+          />
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.validFrom')" required>
           <el-date-picker
@@ -455,9 +457,13 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.targetUserId')">
-          <el-select v-model="roleChangeForm.target_user_id" filterable clearable class="w-full">
-            <el-option v-for="u in userOptions" :key="u.id" :label="u.label" :value="u.id" />
-          </el-select>
+          <el-select-v2
+            v-model="roleChangeForm.target_user_id"
+            :options="userSelectOptions"
+            filterable
+            clearable
+            class="w-full"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -482,7 +488,7 @@
 
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
-import { onMounted, reactive, ref, computed } from 'vue';
+import { onMounted, reactive, ref, computed, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
@@ -551,14 +557,29 @@ const roleOptions = ref<Array<{ id: number; code: string; name: string }>>([]);
 // 权限委托权限码：从权限目录拉取下拉选项，禁止手填权限码
 const permissionOptions = ref<string[]>([]);
 const roleNameByCode = computed(() => new Map(roleOptions.value.map(r => [r.code, r.name])));
+const userSelectOptions = computed(() =>
+  userOptions.value.map(u => ({ label: u.label, value: u.id }))
+);
+const permissionSelectOptions = computed(() =>
+  permissionOptions.value.map(code => ({ label: code, value: code }))
+);
 
 async function loadOptionSources() {
   try {
-    const res = await getUserList({ page: 1, page_size: 200 });
-    userOptions.value = res.data.users.map(u => ({
-      id: u.id,
-      label: u.real_name ? `${u.real_name} (${u.username})` : u.username,
-    }));
+    const users: Array<{ id: number; label: string }> = [];
+    let page = 1;
+    for (;;) {
+      const res = await getUserList({ page, page_size: 100 });
+      users.push(
+        ...res.data.users.map(u => ({
+          id: u.id,
+          label: u.real_name ? `${u.real_name} (${u.username})` : u.username,
+        }))
+      );
+      if (users.length >= res.data.total || res.data.users.length === 0) break;
+      page += 1;
+    }
+    userOptions.value = users;
   } catch (e: unknown) {
     logAuxLoadFailure(t('systemGovernance.msg.loadFailed'), e);
   }
@@ -1354,7 +1375,7 @@ const isRoleChangeType = (v: string): v is RoleChangeType =>
 const roleChangeForm = reactive({
   change_type: 'assign_role',
   target_role_id: '' as number | '',
-  target_user_id: '' as number | '',
+  target_user_id: '' as number | '' | undefined,
 });
 
 const onSaveRoleChange = async () => {
@@ -1444,13 +1465,16 @@ const onRoleChangeAction = async (
   }
 };
 
+watch(activeTab, tab => {
+  if (tab === 'role-change') loadRoleChanges();
+});
+
 onMounted(() => {
   loadOptionSources();
   loadDelegations();
   loadRelations();
   loadModels();
   loadDevices();
-  loadRoleChanges();
 });
 </script>
 
