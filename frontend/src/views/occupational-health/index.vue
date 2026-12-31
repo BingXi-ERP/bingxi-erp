@@ -1,39 +1,66 @@
 <template>
   <div class="page">
     <el-tabs v-model="activeTab" type="border-card">
-      <el-tab-pane label="职业健康体检" name="exam">
+      <el-tab-pane :label="t('occupationalHealth.page.tabExam')" name="exam">
         <div class="toolbar mb">
-          <el-button plain :loading="scanningWarn" @click="onScanWarnings">到期预警扫描</el-button>
-          <el-button type="primary" @click="examDialogVisible = true">新建体检记录</el-button>
+          <el-button plain :loading="scanningWarn" @click="onScanWarnings">{{
+            t('occupationalHealth.page.scanWarnings')
+          }}</el-button>
+          <el-button type="primary" @click="examDialogVisible = true">{{
+            t('occupationalHealth.page.createExam')
+          }}</el-button>
         </div>
         <pre v-if="warnings" class="result-box mb">{{ warnings }}</pre>
         <el-table v-loading="loading" :data="exams" border>
           <el-table-column prop="id" label="ID" width="70" />
-          <el-table-column prop="worker_id" label="员工ID" width="90" />
-          <el-table-column prop="exam_type" label="体检类型" width="120">
+          <el-table-column
+            prop="worker_id"
+            :label="t('occupationalHealth.page.colWorkerId')"
+            width="90"
+          />
+          <el-table-column
+            prop="exam_type"
+            :label="t('occupationalHealth.page.colExamType')"
+            width="120"
+          >
             <template #default="{ row }">{{
               t(`occupationalHealth.examType.${row.exam_type}`)
             }}</template>
           </el-table-column>
-          <el-table-column prop="exam_date" label="体检日期" width="120" />
-          <el-table-column prop="next_exam_date" label="下次体检" width="120" />
-          <el-table-column prop="exam_result" label="结论" min-width="140" show-overflow-tooltip>
+          <el-table-column
+            prop="exam_date"
+            :label="t('occupationalHealth.page.colExamDate')"
+            width="120"
+          />
+          <el-table-column
+            prop="next_exam_date"
+            :label="t('occupationalHealth.page.colNextExamDate')"
+            width="120"
+          />
+          <el-table-column
+            prop="exam_result"
+            :label="t('occupationalHealth.page.colExamResult')"
+            min-width="140"
+            show-overflow-tooltip
+          >
             <template #default="{ row }">{{
               t(`occupationalHealth.examResult.${row.exam_result}`)
             }}</template>
           </el-table-column>
           <el-table-column
             prop="exam_organization"
-            label="机构"
+            :label="t('occupationalHealth.page.colOrganization')"
             min-width="140"
             show-overflow-tooltip
           />
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="危害因素监测" name="hazard">
+      <el-tab-pane :label="t('occupationalHealth.page.tabHazard')" name="hazard">
         <div class="toolbar mb">
-          <el-button type="primary" @click="hazardDialogVisible = true">新建监测记录</el-button>
+          <el-button type="primary" @click="hazardDialogVisible = true">{{
+            t('occupationalHealth.page.createHazard')
+          }}</el-button>
         </div>
         <el-table v-loading="loadingHazard" :data="hazards" border>
           <el-table-column prop="id" label="ID" width="70" />
@@ -48,10 +75,14 @@
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="劳保用品发放" name="ppe">
+      <el-tab-pane :label="t('occupationalHealth.page.tabPpe')" name="ppe">
         <div class="toolbar mb">
-          <el-button plain :loading="scanningPpe" @click="onScanPpeExpired">过期扫描</el-button>
-          <el-button type="primary" @click="openPpeDialog">新建发放记录</el-button>
+          <el-button plain :loading="scanningPpe" @click="onScanPpeExpired">{{
+            t('occupationalHealth.page.scanPpe')
+          }}</el-button>
+          <el-button type="primary" @click="openPpeDialog">{{
+            t('occupationalHealth.page.createPpe')
+          }}</el-button>
         </div>
         <el-table v-loading="loadingPpe" :data="ppe" border>
           <el-table-column prop="id" label="ID" width="70" />
@@ -67,15 +98,19 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="examDialogVisible" title="新建体检记录" width="520">
+    <el-dialog
+      v-model="examDialogVisible"
+      :title="t('occupationalHealth.page.examDialogTitle')"
+      width="520"
+    >
       <el-form :model="examForm" label-width="100px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="员工ID" required
+        <el-form-item :label="t('occupationalHealth.page.colWorkerId')" required
           ><el-input
             v-model="examWorkerField.text"
             class="w-full"
             @blur="examWorkerField.normalize()"
         /></el-form-item>
-        <el-form-item label="体检类型" required>
+        <el-form-item :label="t('occupationalHealth.page.colExamType')" required>
           <el-select v-model="examForm.exam_type" class="w-full">
             <el-option
               v-for="type in EXAM_TYPES"
@@ -85,24 +120,24 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="体检日期" required
+        <el-form-item :label="t('occupationalHealth.page.colExamDate')" required
           ><el-date-picker
             v-model="examForm.exam_date"
             type="date"
             value-format="YYYY-MM-DD"
             class="w-full"
         /></el-form-item>
-        <el-form-item label="下次体检"
+        <el-form-item :label="t('occupationalHealth.page.colNextExamDate')"
           ><el-date-picker
             v-model="examForm.next_exam_date"
             type="date"
             value-format="YYYY-MM-DD"
             class="w-full"
         /></el-form-item>
-        <el-form-item label="体检机构"
+        <el-form-item :label="t('occupationalHealth.page.colOrganization')"
           ><el-input v-model="examForm.exam_organization"
         /></el-form-item>
-        <el-form-item label="结论" required>
+        <el-form-item :label="t('occupationalHealth.page.colExamResult')" required>
           <el-select v-model="examForm.exam_result" class="w-full">
             <el-option
               v-for="result in EXAM_RESULTS"
@@ -112,19 +147,25 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="禁忌说明"
+        <el-form-item :label="t('occupationalHealth.page.colContraindications')"
           ><el-input v-model="examForm.contraindications" type="textarea" :rows="2"
         /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="examDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="onCreateExam">保存</el-button>
+        <el-button @click="examDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="saving" @click="onCreateExam">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="hazardDialogVisible" title="新建监测记录" width="520">
+    <el-dialog
+      v-model="hazardDialogVisible"
+      :title="t('occupationalHealth.page.hazardDialogTitle')"
+      width="520"
+    >
       <el-form :model="hazardForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="危害类型" required>
+        <el-form-item :label="t('occupationalHealth.columns.hazardType')" required>
           <el-select v-model="hazardForm.hazard_type" class="w-full">
             <el-option
               v-for="type in HAZARD_TYPES"
@@ -134,60 +175,68 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="危害名称" required
+        <el-form-item :label="t('occupationalHealth.columns.hazardName')" required
           ><el-input v-model="hazardForm.hazard_name"
         /></el-form-item>
-        <el-form-item label="监测点位" required
+        <el-form-item :label="t('occupationalHealth.columns.monitoringPoint')" required
           ><el-input v-model="hazardForm.monitoring_point"
         /></el-form-item>
-        <el-form-item label="实测值" required
+        <el-form-item :label="t('occupationalHealth.columns.measuredValue')" required
           ><el-input
             v-model="hazardMeasuredField.text"
             class="w-full"
             @blur="hazardMeasuredField.normalize()"
         /></el-form-item>
-        <el-form-item label="限值" required
+        <el-form-item :label="t('occupationalHealth.columns.limitValue')" required
           ><el-input
             v-model="hazardLimitField.text"
             class="w-full"
             @blur="hazardLimitField.normalize()"
         /></el-form-item>
-        <el-form-item label="单位" required><el-input v-model="hazardForm.unit" /></el-form-item>
-        <el-form-item label="监测日期" required
+        <el-form-item :label="t('occupationalHealth.columns.unit')" required
+          ><el-input v-model="hazardForm.unit"
+        /></el-form-item>
+        <el-form-item :label="t('occupationalHealth.columns.monitoringDate')" required
           ><el-date-picker
             v-model="hazardForm.monitoring_date"
             type="date"
             value-format="YYYY-MM-DD"
             class="w-full"
         /></el-form-item>
-        <el-form-item label="检测机构"
+        <el-form-item :label="t('occupationalHealth.columns.monitoringOrganization')"
           ><el-input v-model="hazardForm.monitoring_organization"
         /></el-form-item>
-        <el-form-item label="监测方法"
+        <el-form-item :label="t('occupationalHealth.columns.monitoringMethod')"
           ><el-input v-model="hazardForm.monitoring_method"
         /></el-form-item>
-        <el-form-item label="备注"
+        <el-form-item :label="t('occupationalHealth.page.colRemark')"
           ><el-input v-model="hazardForm.remarks" type="textarea" :rows="2"
         /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="hazardDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="savingHazard" @click="onCreateHazard">保存</el-button>
+        <el-button @click="hazardDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="savingHazard" @click="onCreateHazard">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="ppeDialogVisible" title="新建发放记录" width="520">
+    <el-dialog
+      v-model="ppeDialogVisible"
+      :title="t('occupationalHealth.page.ppeDialogTitle')"
+      width="520"
+    >
       <el-form :model="ppeForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="员工ID" required
+        <el-form-item :label="t('occupationalHealth.page.colWorkerId')" required
           ><el-input
             v-model="ppeWorkerField.text"
             class="w-full"
             @blur="ppeWorkerField.normalize()"
         /></el-form-item>
-        <el-form-item label="用品名称" required
+        <el-form-item :label="t('occupationalHealth.columns.ppeName')" required
           ><el-input v-model="ppeForm.ppe_name"
         /></el-form-item>
-        <el-form-item label="用品类型" required>
+        <el-form-item :label="t('occupationalHealth.columns.ppeType')" required>
           <el-select v-model="ppeForm.ppe_type" class="w-full">
             <el-option
               v-for="type in PPE_TYPES"
@@ -197,25 +246,27 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="规格型号"><el-input v-model="ppeForm.specification" /></el-form-item>
-        <el-form-item label="数量" required
+        <el-form-item :label="t('occupationalHealth.columns.specification')"
+          ><el-input v-model="ppeForm.specification"
+        /></el-form-item>
+        <el-form-item :label="t('occupationalHealth.columns.quantity')" required
           ><el-input v-model="ppeQtyField.text" class="w-full" @blur="ppeQtyField.normalize()"
         /></el-form-item>
-        <el-form-item label="发放日期" required
+        <el-form-item :label="t('occupationalHealth.columns.distributionDate')" required
           ><el-date-picker
             v-model="ppeForm.distribution_date"
             type="date"
             value-format="YYYY-MM-DD"
             class="w-full"
         /></el-form-item>
-        <el-form-item label="有效期至"
+        <el-form-item :label="t('occupationalHealth.columns.expiryDate')"
           ><el-date-picker
             v-model="ppeForm.expiry_date"
             type="date"
             value-format="YYYY-MM-DD"
             class="w-full"
         /></el-form-item>
-        <el-form-item label="接触危害类型">
+        <el-form-item :label="t('occupationalHealth.columns.hazardTypeForPpe')">
           <el-select v-model="ppeForm.hazard_type" class="w-full" clearable>
             <el-option
               v-for="type in HAZARD_TYPES"
@@ -225,13 +276,15 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="备注"
+        <el-form-item :label="t('occupationalHealth.page.colRemark')"
           ><el-input v-model="ppeForm.remarks" type="textarea" :rows="2"
         /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="ppeDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="savingPpe" @click="onCreatePpe">保存</el-button>
+        <el-button @click="ppeDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="savingPpe" @click="onCreatePpe">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -347,7 +400,12 @@ const examForm = reactive({
 });
 
 // 数值手输桥 范围与精度由单源校验器裁决（全项目禁步进控件）
-const examWorkerSpec: NumberFieldSpec = { label: '员工ID', required: true, min: 1, precision: 0 };
+const examWorkerSpec: NumberFieldSpec = {
+  label: t('occupationalHealth.page.colWorkerId'),
+  required: true,
+  min: 1,
+  precision: 0,
+};
 const examWorkerField = useNumberField(toRef(examForm, 'worker_id'), examWorkerSpec, 'undefined');
 
 async function loadExams() {
@@ -440,13 +498,13 @@ const hazardForm = reactive({
 });
 
 const hazardMeasuredSpec: NumberFieldSpec = {
-  label: '实测值',
+  label: t('occupationalHealth.columns.measuredValue'),
   required: true,
   min: 0,
   precision: 3,
 };
 const hazardLimitSpec: NumberFieldSpec = {
-  label: '限值',
+  label: t('occupationalHealth.columns.limitValue'),
   required: true,
   min: 0,
   precision: 3,
@@ -547,8 +605,18 @@ const ppeForm = reactive({
   remarks: '',
 });
 
-const ppeWorkerSpec: NumberFieldSpec = { label: '员工ID', required: true, min: 1, precision: 0 };
-const ppeQtySpec: NumberFieldSpec = { label: '数量', required: true, min: 1, precision: 0 };
+const ppeWorkerSpec: NumberFieldSpec = {
+  label: t('occupationalHealth.page.colWorkerId'),
+  required: true,
+  min: 1,
+  precision: 0,
+};
+const ppeQtySpec: NumberFieldSpec = {
+  label: t('occupationalHealth.columns.quantity'),
+  required: true,
+  min: 1,
+  precision: 0,
+};
 const ppeWorkerField = useNumberField(toRef(ppeForm, 'worker_id'), ppeWorkerSpec, 'undefined');
 const ppeQtyField = useNumberField(toRef(ppeForm, 'quantity'), ppeQtySpec);
 
