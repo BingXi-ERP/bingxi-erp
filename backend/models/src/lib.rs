@@ -21,6 +21,7 @@ pub mod user_department;
 pub mod finance_invoice;
 pub mod finance_payment;
 pub mod payment_channel_config;
+pub mod payment_method;
 pub mod system_number_rule;
 pub mod system_number_rule_revision;
 pub mod system_number_sequence;

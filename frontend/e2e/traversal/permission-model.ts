@@ -158,7 +158,7 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
   'ai-extend': ['inventory:read'],
   // 工作台入口门控取所属 Tab 权限并集；每个 Tab 仍按原细粒度权限过滤。
   users: ['users:read'],
-  permissions: ['users:read', 'admin:read'],
+  permissions: ['users:read', 'payment-methods:read', 'admin:read'],
   finance: ['financial-analysis:read'],
   // /ap 的门控已从粗域键收成九枚应付族细键（六页签入口判据的并集），
   // 值顺序与 router 源文本内的字面量数组逐项对应；出纳等只持财务域其他细读权的岗位

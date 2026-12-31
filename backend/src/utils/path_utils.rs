@@ -423,6 +423,10 @@ fn is_misc_direct_resource(part: &str) -> bool {
         // 豁免（不经 RBAC），全量读写在 /company-profile/full 过本资源权限码。
         | "company-profile"
         | "payment-channels"
+        // 付款方式字典根级直接资源：URL 段即权威资源名（无模块前缀，seg4 起是记录 ID 与
+        // 动作段）。未登记则 validate_route_whitelist 对全员（含 admin）fail-closed 403；
+        // 登记后派生键即 payment-methods，与 PERMISSION_RESOURCES 及授权种子同词表。
+        | "payment-methods"
         // ===== 单据号查重（前端自动生成单据号后确认唯一性）=====
         | "document-no"
         //  P0：审批流与 AI 模型直接资源（traversal 全量对照补齐，admin 被拒修复）

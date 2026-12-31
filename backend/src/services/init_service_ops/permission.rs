@@ -464,6 +464,9 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                 &[
                     ("payment-channels", "read"),
                     ("payment-channels", "update"),
+                    ("payment-methods", "read"),
+                    ("payment-methods", "create"),
+                    ("payment-methods", "update"),
                     ("quotation-discount-config", "read"),
                     ("quotation-discount-config", "update"),
                     ("users", "*"),

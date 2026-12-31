@@ -85,6 +85,10 @@ export interface CreatePurchaseContractPayload {
   delivery_location?: string;
   /** 后端字段名为 remark（单数），非 remarks */
   remark?: string;
+  /** 签约模板主键：空即未选模板签约（条款快照为空） */
+  template_id?: number;
+  /** 条款正文占位符填充值（模板条款用到的键必须给齐） */
+  clause_values?: Record<string, string>;
 }
 
 /**
