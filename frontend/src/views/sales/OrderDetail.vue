@@ -8,9 +8,16 @@
     <div class="page-header">
       <h2 class="page-title">{{ t('sales.orderDetail.title') }}</h2>
       <div class="header-actions">
-        <!-- 转合同入口：与列表行操作同源门控（已审核起活跃态 + 持 sales-contracts:create）。
-             重复转换在对话框内按 preview.existing_contract 提示，这里不预判。 -->
-        <el-button v-if="canConvertContract" type="primary" @click="convertDialogVisible = true">
+        <!-- 与列表行操作同源：已有合同显示「查看合同」并隐藏「转合同」；
+             未转合同的入口按已审核起活跃态 + 持 sales-contracts:create 门控。 -->
+        <el-button v-if="order?.contract_id != null" type="primary" @click="onViewContract">
+          {{ t('sales.table.viewContract') }}
+        </el-button>
+        <el-button
+          v-else-if="canConvertContract"
+          type="primary"
+          @click="convertDialogVisible = true"
+        >
           {{ t('sales.table.convertContract') }}
         </el-button>
         <el-button @click="router.push('/sales')">{{ t('sales.orderDetail.back') }}</el-button>
@@ -245,6 +252,15 @@ function onConvertSuccess(contractId: number) {
   void router.push({
     path: '/sales',
     query: { workspace_tab: 'contracts', contract_id: String(contractId) },
+  });
+}
+
+/** 已有合同的订单：跳到销售合同页并按 contract_id 打开该合同全文 */
+function onViewContract() {
+  if (order.value?.contract_id == null) return;
+  void router.push({
+    path: '/sales',
+    query: { workspace_tab: 'contracts', contract_id: String(order.value.contract_id) },
   });
 }
 

@@ -608,6 +608,23 @@ export default {
       colType: 'Type',
       colContent: 'Content',
       colUser: 'Operator',
+      type: {
+        sales: 'Sales',
+        purchase: 'Purchase',
+        inventory: 'Inventory',
+        production: 'Production',
+        quality: 'Quality',
+        finance: 'Finance',
+        quotations: 'Quotations',
+        orders: 'Orders',
+        bpm: 'Approval',
+        customers: 'Customers',
+        suppliers: 'Suppliers',
+        dashboard: 'Dashboard',
+        notifications: 'Notifications',
+        csrf: 'Security Check',
+        permissionDenied: 'Access Denied',
+      },
     },
     message: {
       loadActivitiesFailed: 'Failed to load recent activities',
@@ -9894,8 +9911,6 @@ export default {
       deviceType: 'Device Type',
       changeType: 'Change Type',
       targetRoleId: 'Target Role ID',
-      targetRoleCode: 'Target Role Code',
-      targetRoleCodePlaceholder: 'e.g. warehouse_keeper',
       targetUserId: 'Target User ID',
     },
     relationType: {
@@ -9997,7 +10012,6 @@ export default {
       rejectTitle: 'Reject',
       rejectReasonRequired: 'Rejection reason cannot be empty',
       fillTargetRoleId: 'Please enter a valid target role ID',
-      invalidTargetUserId: 'Invalid target user ID, leave it empty or enter a positive integer',
     },
     delegation: {
       fillDelegateePermission: 'Please fill in the delegatee and permission code',
@@ -10008,7 +10022,6 @@ export default {
       created: 'Delegation created',
     },
     roleChange: {
-      fillTargetRoleCode: 'Please fill in the target role code',
       invalidChangeType:
         'Invalid change type (only assign_role/assign_permission/remove_permission are supported)',
       created: 'Approval request created',

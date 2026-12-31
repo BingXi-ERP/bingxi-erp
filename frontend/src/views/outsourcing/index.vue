@@ -1116,13 +1116,6 @@ const loadItemProductSpec = async (productId: string) => {
   }
 };
 
-watch(
-  () => itemForm.product_id,
-  value => {
-    void loadItemProductSpec(value ?? '');
-  }
-);
-
 const itemForm = reactive({
   product_id: '',
   color_no: '',
@@ -1137,6 +1130,13 @@ const itemForm = reactive({
   freight_fee: '0',
   remarks: '',
 });
+
+watch(
+  () => itemForm.product_id,
+  value => {
+    void loadItemProductSpec(value ?? '');
+  }
+);
 
 // 明细登记数值录入校验（范围与精度靠校验器，不靠步进按钮）
 const itemRules = computed<FormRules>(() => ({

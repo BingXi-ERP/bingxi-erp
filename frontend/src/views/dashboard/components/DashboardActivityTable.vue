@@ -81,9 +81,37 @@ const actionLabel = (action: string) => {
   return Object.hasOwn(keys, action) ? t(keys[action]!) : action;
 };
 
+/** 活动类型受控映射：后端 resource_name/resource_type 为英文模块码或操作码，
+ *  按词表翻译；词表外原值原样展示，不猜测含义。 */
+const resourceTypeLabel = (raw: string): string => {
+  const keys: Record<string, string> = {
+    sales: 'dashboard.activityTable.type.sales',
+    purchase: 'dashboard.activityTable.type.purchase',
+    inventory: 'dashboard.activityTable.type.inventory',
+    production: 'dashboard.activityTable.type.production',
+    quality: 'dashboard.activityTable.type.quality',
+    finance: 'dashboard.activityTable.type.finance',
+    quotations: 'dashboard.activityTable.type.quotations',
+    orders: 'dashboard.activityTable.type.orders',
+    bpm: 'dashboard.activityTable.type.bpm',
+    customers: 'dashboard.activityTable.type.customers',
+    suppliers: 'dashboard.activityTable.type.suppliers',
+    dashboard: 'dashboard.activityTable.type.dashboard',
+    notifications: 'dashboard.activityTable.type.notifications',
+    csrf: 'dashboard.activityTable.type.csrf',
+    permission_denied: 'dashboard.activityTable.type.permissionDenied',
+  };
+  const lower = raw.trim().toLowerCase();
+  return Object.hasOwn(keys, lower) ? t(keys[lower]!) : raw;
+};
+
 const activityLabel = (activity: Activity) => {
-  if (activity.resource_name !== null) return activity.resource_name;
-  if (activity.resource_type !== null) return activity.resource_type;
+  if (activity.resource_name !== null && activity.resource_name.trim() !== '') {
+    return resourceTypeLabel(activity.resource_name);
+  }
+  if (activity.resource_type !== null && activity.resource_type.trim() !== '') {
+    return resourceTypeLabel(activity.resource_type);
+  }
   return actionLabel(activity.action);
 };
 
