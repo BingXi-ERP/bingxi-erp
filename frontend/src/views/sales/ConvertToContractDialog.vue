@@ -268,7 +268,7 @@ import {
 } from '@/api/sales-contract';
 import { logAuxLoadFailure } from '@/utils/logger';
 import {
-  getContractTemplates,
+  listActiveSalesContractTemplates,
   getContractTemplate,
   type ContractTemplate,
   type ContractTemplateClause,
@@ -366,11 +366,7 @@ function parseNumber(raw: string): number | null {
 async function loadTemplates() {
   try {
     // 只列已生效（active）的销售合同模板：签约应选当前有效版本
-    const res = await getContractTemplates({
-      party_side: 'sales',
-      status: 'active',
-      page_size: 100,
-    });
+    const res = await listActiveSalesContractTemplates();
     templateOptions.value = res.data?.items ?? [];
   } catch (e: unknown) {
     logAuxLoadFailure('销售合同模板列表加载失败', e);
