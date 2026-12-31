@@ -84,6 +84,7 @@ export function usePc() {
     delivery_date: '' as string | null,
     delivery_location: '' as string | null,
     remarks: '' as string | null,
+    template_id: undefined as number | undefined,
   });
 
   // 表单验证规则
@@ -162,6 +163,7 @@ export function usePc() {
       delivery_date: '',
       delivery_location: '',
       remarks: '',
+      template_id: undefined,
     });
   };
 
@@ -222,6 +224,7 @@ export function usePc() {
           payment_method: formData.payment_method || undefined,
           delivery_location: formData.delivery_location || undefined,
           remark: formData.remarks || undefined,
+          template_id: formData.template_id,
         };
         await createPurchaseContract(createPayload);
       }
