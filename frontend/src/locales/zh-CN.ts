@@ -205,6 +205,7 @@ export default {
       dyeLotDifference: '缸差',
       colorDifference: '色差',
     },
+    attachment: '附件',
     copy: '复制',
     copied: '已复制',
     action: '操作',
@@ -7534,6 +7535,10 @@ export default {
     },
   },
   socialInsurance: {
+    page: {
+      title: '社保管理',
+      create: '新建参保记录',
+    },
     loadListFailed: '社保参保记录加载失败',
     markPaidTitle: '标记已缴',
     paymentDatePrompt: '缴费日期（YYYY-MM-DD）',
@@ -11800,6 +11805,10 @@ export default {
     },
   },
   fabricInspections: {
+    page: {
+      title: '验布管理',
+      create: '新建验布单',
+    },
     roll: {
       warehouseRequired: '打卷入库必须选择仓库',
       lengthRequired: '打卷入库必须填写卷长',
@@ -11846,6 +11855,11 @@ export default {
     },
   },
   chemicals: {
+    page: {
+      tabChemicals: '染化料',
+      title: '染化料管理',
+      create: '新建染化料',
+    },
     procConfirm: {
       deleteConfirm: '确认删除 {name}？',
       deleteLotConfirm: '确认删除批次 {lotNo}？',
@@ -14378,6 +14392,7 @@ export default {
       ariaLabelCreate: '新建生产订单对话框',
       ariaLabelForm: '生产订单表单',
       labelOrderNo: '订单编号',
+      orderNoAutoPlaceholder: '单据号由系统自动生成，无需填写',
 
       labelProductId: '产品ID',
       placeholderSelectProduct: '请选择产品（按编号或名称搜索）',
@@ -15202,6 +15217,10 @@ export default {
     },
   },
   badDebts: {
+    page: {
+      title: '坏账管理',
+      runProvision: '运行计提',
+    },
     reassign: {
       title: '转派任务',
       prompt: '请输入新负责人用户 ID',
@@ -15692,5 +15711,12 @@ export default {
     logLoadClausesFailed: '加载条款失败',
     logSaveClausesFailed: '保存条款失败',
     logReviewClausesFailed: '条款复核失败',
+  },
+  laborContracts: {
+    page: {
+      title: '劳动合同管理',
+      scanWarnings: '扫描到期预警',
+      create: '新建合同',
+    },
   },
 };

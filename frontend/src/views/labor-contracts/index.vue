@@ -3,10 +3,14 @@
     <el-card shadow="never">
       <template #header>
         <div class="card-header">
-          <span>劳动合同管理</span>
+          <span>{{ t('laborContracts.page.title') }}</span>
           <span class="toolbar">
-            <el-button plain @click="onScanWarnings">扫描到期预警</el-button>
-            <el-button type="primary" @click="openCreate">新建合同</el-button>
+            <el-button plain @click="onScanWarnings">{{
+              t('laborContracts.page.scanWarnings')
+            }}</el-button>
+            <el-button type="primary" @click="openCreate">{{
+              t('laborContracts.page.create')
+            }}</el-button>
           </span>
         </div>
       </template>

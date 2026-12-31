@@ -201,7 +201,7 @@ async function saveItem(item: PurchaseOrderItem) {
         <!-- 附件回显（缺陷①修复后 PurchaseOrderDto.attachment_urls 真实出参，
              键名与 purchase_orders.attachment_urls 列同源；无附件显示 '-'，
              禁止静默吞键。locales 冻结期标签用中文字面量（同 outsourcing 页先例） -->
-        <el-descriptions-item label="附件" :span="2">
+        <el-descriptions-item :label="t('common.attachment')" :span="2">
           <template v-if="data.attachment_urls && data.attachment_urls.length > 0">
             <a
               v-for="url in data.attachment_urls"

@@ -1,12 +1,14 @@
 <template>
   <div class="page">
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="染化料" name="chemicals">
+      <el-tab-pane :label="t('chemicals.page.tabChemicals')" name="chemicals">
         <el-card shadow="never">
           <template #header>
             <div class="card-header">
-              <span>染化料管理</span>
-              <el-button type="primary" @click="dialogVisible = true">新建染化料</el-button>
+              <span>{{ t('chemicals.page.title') }}</span>
+              <el-button type="primary" @click="dialogVisible = true">{{
+                t('chemicals.page.create')
+              }}</el-button>
             </div>
           </template>
           <el-table v-loading="loading" :data="chemicals" border>
