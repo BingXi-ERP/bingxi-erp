@@ -181,7 +181,7 @@ pub async fn delete_unit(
         .await?
         .ok_or_else(|| AppError::not_found("计量单位不存在"))?;
     let code = existing.unit_code.clone();
-    let mut model: unit::ActiveModel = existing.into();
+    let model: unit::ActiveModel = existing.into();
     model.delete(&*state.db).await?;
     info!(actor_id = auth.user_id, "计量单位删除: {}", code);
     Ok(Json(ApiResponse::success(())))
