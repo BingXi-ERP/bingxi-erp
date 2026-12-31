@@ -146,7 +146,8 @@ describe('导航树与路由表闭合', () => {
 
     const workspace = WORKSPACES['/permissions'];
     const entryPermissions = workspaceEntryPermissions(workspace);
-    expect(entryPermissions).toEqual(['users:read', 'admin:read']);
+    // 2026-12-31：/permissions 工作区新增「付款方式」页签（payment-methods:read），入口权限并集随之更新
+    expect(entryPermissions).toEqual(['users:read', 'payment-methods:read', 'admin:read']);
     expect(hasRoutePermission(entryPermissions, ['*:*'])).toBe(true);
     expect(hasRoutePermission(entryPermissions, ['users:read'])).toBe(true);
     expect(hasRoutePermission(entryPermissions, ['admin:read'])).toBe(true);

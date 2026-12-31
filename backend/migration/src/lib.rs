@@ -463,6 +463,7 @@ impl MigratorTrait for Migrator {
             Box::new(domain::quotation_weight_pricing::Migration),
             // 销售订单明细重量计价（计价重量快照列）
             Box::new(domain::sales_order_item_weight_pricing::Migration),
+            Box::new(domain::payment_methods_admin::Migration),
         ]
     }
 }

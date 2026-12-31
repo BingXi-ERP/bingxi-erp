@@ -540,4 +540,22 @@ pub fn routes() -> Router<AppState> {
             get(crate::handlers::payment_channel_handler::get_payment_channel)
                 .put(crate::handlers::payment_channel_handler::update_payment_channel),
         )
+        .route(
+            "/payment-methods",
+            get(crate::handlers::payment_method_handler::list_payment_methods)
+                .post(crate::handlers::payment_method_handler::create_payment_method),
+        )
+        .route(
+            "/payment-methods/options",
+            get(crate::handlers::payment_method_handler::list_payment_method_options),
+        )
+        .route(
+            "/payment-methods/{id}",
+            get(crate::handlers::payment_method_handler::get_payment_method)
+                .put(crate::handlers::payment_method_handler::update_payment_method),
+        )
+        .route(
+            "/payment-methods/{id}/toggle",
+            post(crate::handlers::payment_method_handler::toggle_payment_method),
+        )
 }
