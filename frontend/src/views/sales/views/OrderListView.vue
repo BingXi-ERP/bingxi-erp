@@ -276,9 +276,11 @@ const onViewContract = (row: SalesOrder) => {
   });
 };
 const onConvertSuccess = (contractId: number) => {
-  // 生成的是草稿合同，跳到销售合同页供用户继续审阅/提交审批
-  void contractId;
-  router.push('/sales?workspace_tab=contracts');
+  // 生成的是草稿合同，跳到销售合同页并按 contract_id 定位打开全文供审阅/提交审批
+  void router.push({
+    path: '/sales',
+    query: { workspace_tab: 'contracts', contract_id: String(contractId) },
+  });
 };
 
 /** 发货提交（出库四维扣减：warehouse_code 从已选仓库带出，后端按编码查仓） */

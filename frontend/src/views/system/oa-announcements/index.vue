@@ -26,9 +26,9 @@
           style="width: 140px"
           @change="fetchList"
         >
-          <el-option label="草稿" value="DRAFT" />
-          <el-option label="已发布" value="PUBLISHED" />
-          <el-option label="已归档" value="ARCHIVED" />
+          <el-option :label="t('system.oaAnnouncement.option.statusDraft')" value="DRAFT" />
+          <el-option :label="t('system.oaAnnouncement.option.statusPublished')" value="PUBLISHED" />
+          <el-option :label="t('system.oaAnnouncement.option.statusArchived')" value="ARCHIVED" />
         </el-select>
         <el-select
           v-model="query.announcement_type"
@@ -37,9 +37,12 @@
           style="width: 140px; margin-left: 10px"
           @change="fetchList"
         >
-          <el-option label="通知" value="NOTICE" />
-          <el-option label="公告" value="ANNOUNCEMENT" />
-          <el-option label="新闻" value="NEWS" />
+          <el-option :label="t('system.oaAnnouncement.option.typeNotice')" value="NOTICE" />
+          <el-option
+            :label="t('system.oaAnnouncement.option.typeAnnouncement')"
+            value="ANNOUNCEMENT"
+          />
+          <el-option :label="t('system.oaAnnouncement.option.typeNews')" value="NEWS" />
         </el-select>
       </div>
 
@@ -241,9 +244,12 @@
         </el-form-item>
         <el-form-item :label="t('system.oaAnnouncement.form.label.type')" prop="announcement_type">
           <el-select v-model="form.announcement_type" style="width: 100%">
-            <el-option label="通知" value="NOTICE" />
-            <el-option label="公告" value="ANNOUNCEMENT" />
-            <el-option label="新闻" value="NEWS" />
+            <el-option :label="t('system.oaAnnouncement.option.typeNotice')" value="NOTICE" />
+            <el-option
+              :label="t('system.oaAnnouncement.option.typeAnnouncement')"
+              value="ANNOUNCEMENT"
+            />
+            <el-option :label="t('system.oaAnnouncement.option.typeNews')" value="NEWS" />
           </el-select>
         </el-form-item>
         <el-form-item :label="t('system.oaAnnouncement.form.label.content')" prop="content">
@@ -281,40 +287,49 @@
         </el-form-item>
         <el-form-item :label="t('system.oaAnnouncement.form.label.scope')" prop="visibility_scope">
           <el-select v-model="form.visibility_scope" style="width: 100%" @change="onScopeChange">
-            <el-option label="全员" value="ALL" />
-            <el-option label="按部门" value="DEPT" />
-            <el-option label="按角色" value="ROLE" />
-            <el-option label="指定用户" value="CUSTOM" />
+            <el-option :label="t('system.oaAnnouncement.option.scopeAll')" value="ALL" />
+            <el-option :label="t('system.oaAnnouncement.option.scopeDept')" value="DEPT" />
+            <el-option :label="t('system.oaAnnouncement.option.scopeRole')" value="ROLE" />
+            <el-option :label="t('system.oaAnnouncement.option.scopeCustom')" value="CUSTOM" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="form.visibility_scope === 'CUSTOM'" label="目标用户">
+        <el-form-item
+          v-if="form.visibility_scope === 'CUSTOM'"
+          :label="t('system.oaAnnouncement.form.label.targetUser')"
+        >
           <el-select
             v-model="customUserIds"
             multiple
             filterable
-            placeholder="选择用户"
+            :placeholder="t('system.oaAnnouncement.form.label.targetUser')"
             style="width: 100%"
           >
             <el-option v-for="u in userOptions" :key="u.id" :label="u.username" :value="u.id" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="form.visibility_scope === 'DEPT'" label="目标部门">
+        <el-form-item
+          v-if="form.visibility_scope === 'DEPT'"
+          :label="t('system.oaAnnouncement.form.label.targetDept')"
+        >
           <el-select
             v-model="customDeptIds"
             multiple
             filterable
-            placeholder="选择部门"
+            :placeholder="t('system.oaAnnouncement.form.label.targetDept')"
             style="width: 100%"
           >
             <el-option v-for="d in deptOptions" :key="d.id" :label="d.name" :value="d.id" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="form.visibility_scope === 'ROLE'" label="目标角色">
+        <el-form-item
+          v-if="form.visibility_scope === 'ROLE'"
+          :label="t('system.oaAnnouncement.form.label.targetRole')"
+        >
           <el-select
             v-model="customRoleIds"
             multiple
             filterable
-            placeholder="选择角色"
+            :placeholder="t('system.oaAnnouncement.form.label.targetRole')"
             style="width: 100%"
           >
             <el-option v-for="r in roleOptions" :key="r.id" :label="r.name" :value="r.id" />
@@ -398,7 +413,11 @@ const fetchList = async () => {
 const statusTagType = (s: string) =>
   ({ DRAFT: 'info', PUBLISHED: 'success', ARCHIVED: 'warning' })[s] || 'info';
 const statusLabel = (s: string) =>
-  ({ DRAFT: '草稿', PUBLISHED: '已发布', ARCHIVED: '已归档' })[s] || s;
+  ({
+    DRAFT: t('system.oaAnnouncement.option.statusDraft'),
+    PUBLISHED: t('system.oaAnnouncement.option.statusPublished'),
+    ARCHIVED: t('system.oaAnnouncement.option.statusArchived'),
+  })[s] || s;
 
 // ===== 弹窗 =====
 const dialogVisible = ref(false);

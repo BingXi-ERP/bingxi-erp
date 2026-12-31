@@ -76,17 +76,19 @@
       :width="isPhone ? '95%' : '520px'"
     >
       <el-descriptions v-if="upd.currentBackupDetail" :column="2" border>
-        <el-descriptions-item label="ID">{{ upd.currentBackupDetail.id }}</el-descriptions-item>
-        <el-descriptions-item label="备份名称">{{
+        <el-descriptions-item :label="t('systemUpdate.detail.id')">{{
+          upd.currentBackupDetail.id
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemUpdate.detail.backupCode')">{{
           upd.currentBackupDetail.backup_code
         }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{
+        <el-descriptions-item :label="t('systemUpdate.detail.status')">{{
           upd.currentBackupDetail.status
         }}</el-descriptions-item>
-        <el-descriptions-item label="大小">{{
+        <el-descriptions-item :label="t('systemUpdate.detail.fileSize')">{{
           formatFileSize(upd.currentBackupDetail.file_size)
         }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间" :span="2">{{
+        <el-descriptions-item :label="t('systemUpdate.detail.createdAt')" :span="2">{{
           upd.currentBackupDetail.created_at
         }}</el-descriptions-item>
       </el-descriptions>
@@ -99,12 +101,16 @@
       :width="isPhone ? '95%' : '520px'"
     >
       <el-descriptions v-if="upd.currentTaskDetail" :column="2" border>
-        <el-descriptions-item label="ID">{{ upd.currentTaskDetail.id }}</el-descriptions-item>
-        <el-descriptions-item label="任务类型">{{
+        <el-descriptions-item :label="t('systemUpdate.detail.id')">{{
+          upd.currentTaskDetail.id
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemUpdate.detail.taskType')">{{
           upd.currentTaskDetail.task_type
         }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{ upd.currentTaskDetail.status }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间" :span="2">{{
+        <el-descriptions-item :label="t('systemUpdate.detail.status')">{{
+          upd.currentTaskDetail.status
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemUpdate.detail.createdAt')" :span="2">{{
           upd.currentTaskDetail.created_at
         }}</el-descriptions-item>
       </el-descriptions>

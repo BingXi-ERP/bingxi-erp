@@ -2,32 +2,72 @@
   <div class="env-compliance-page">
     <el-card shadow="never">
       <el-tabs v-model="activeTab">
-        <el-tab-pane label="排污许可证" name="permits">
+        <el-tab-pane :label="t('environmentalCompliance.page.tabPermits')" name="permits">
           <div class="toolbar mb">
-            <el-button type="primary" @click="openCreatePermit">新建许可证</el-button>
-            <el-button plain @click="loadPermits">刷新</el-button>
+            <el-button type="primary" @click="openCreatePermit">{{
+              t('environmentalCompliance.page.createPermit')
+            }}</el-button>
+            <el-button plain @click="loadPermits">{{
+              t('environmentalCompliance.page.refresh')
+            }}</el-button>
           </div>
           <el-table v-loading="permitLoading" :data="permits" border>
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="permit_no" label="许可证编号" min-width="150" />
-            <el-table-column prop="permit_type" label="类型" width="110" />
-            <el-table-column prop="permit_category" label="类别" width="110">
+            <el-table-column
+              prop="permit_no"
+              :label="t('environmentalCompliance.page.colPermitNo')"
+              min-width="150"
+            />
+            <el-table-column
+              prop="permit_type"
+              :label="t('environmentalCompliance.page.colType')"
+              width="110"
+            />
+            <el-table-column
+              prop="permit_category"
+              :label="t('environmentalCompliance.page.colCategory')"
+              width="110"
+            >
               <template #default="{ row }">{{ row.permit_category || '-' }}</template>
             </el-table-column>
-            <el-table-column prop="issue_date" label="发证日期" width="110" />
-            <el-table-column prop="expiry_date" label="到期日期" width="110" />
-            <el-table-column prop="issuing_authority" label="发证机关" min-width="130" />
-            <el-table-column prop="permitted_capacity" label="许可量" width="100">
+            <el-table-column
+              prop="issue_date"
+              :label="t('environmentalCompliance.page.colIssueDate')"
+              width="110"
+            />
+            <el-table-column
+              prop="expiry_date"
+              :label="t('environmentalCompliance.page.colExpiryDate')"
+              width="110"
+            />
+            <el-table-column
+              prop="issuing_authority"
+              :label="t('environmentalCompliance.page.colIssuingAuthority')"
+              min-width="130"
+            />
+            <el-table-column
+              prop="permitted_capacity"
+              :label="t('environmentalCompliance.page.colPermittedCapacity')"
+              width="100"
+            >
               <template #default="{ row }">{{ row.permitted_capacity ?? '-' }}</template>
             </el-table-column>
-            <el-table-column prop="status" label="状态" width="100">
+            <el-table-column
+              prop="status"
+              :label="t('environmentalCompliance.page.colStatus')"
+              width="100"
+            >
               <template #default="{ row }">
                 <el-tag :type="row.status === 'active' ? 'success' : 'info'">{{
                   $t(statusLabelKey(row.status))
                 }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="110" :fixed="isPhone ? false : 'right'">
+            <el-table-column
+              :label="t('environmentalCompliance.page.colActions')"
+              width="110"
+              :fixed="isPhone ? false : 'right'"
+            >
               <template #default="{ row }">
                 <el-button
                   v-if="row.status === 'active'"
@@ -35,123 +75,199 @@
                   type="danger"
                   size="small"
                   @click="handleRevoke(row)"
-                  >撤销</el-button
+                  >{{ t('environmentalCompliance.page.revoke') }}</el-button
                 >
               </template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
 
-        <el-tab-pane label="污染物监测" name="monitoring">
+        <el-tab-pane :label="t('environmentalCompliance.page.tabMonitoring')" name="monitoring">
           <div class="toolbar mb">
-            <el-button type="primary" @click="openCreateRecord">新建监测记录</el-button>
-            <el-button plain @click="loadRecords">刷新</el-button>
+            <el-button type="primary" @click="openCreateRecord">{{
+              t('environmentalCompliance.page.createRecord')
+            }}</el-button>
+            <el-button plain @click="loadRecords">{{
+              t('environmentalCompliance.page.refresh')
+            }}</el-button>
             <el-button type="warning" plain :loading="scanLoading" @click="handleScanAlerts">
-              扫描超标警报
+              {{ t('environmentalCompliance.page.scanExceedance') }}
             </el-button>
           </div>
           <el-table v-loading="recordLoading" :data="records" border>
             <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column prop="monitoring_type" label="监测类型" width="110" />
-            <el-table-column prop="monitoring_point" label="监测点" min-width="120" />
-            <el-table-column prop="pollutant_name" label="污染物" min-width="120" />
-            <el-table-column prop="measured_value" label="实测值" width="100" />
-            <el-table-column prop="unit" label="单位" width="80" />
-            <el-table-column prop="limit_value" label="限值" width="100" />
-            <el-table-column label="超标" width="100" align="center">
+            <el-table-column
+              prop="monitoring_type"
+              :label="t('environmentalCompliance.page.colMonitoringType')"
+              width="110"
+            />
+            <el-table-column
+              prop="monitoring_point"
+              :label="t('environmentalCompliance.page.colMonitoringPoint')"
+              min-width="120"
+            />
+            <el-table-column
+              prop="pollutant_name"
+              :label="t('environmentalCompliance.page.colPollutant')"
+              min-width="120"
+            />
+            <el-table-column
+              prop="measured_value"
+              :label="t('environmentalCompliance.page.colMeasuredValue')"
+              width="100"
+            />
+            <el-table-column
+              prop="unit"
+              :label="t('environmentalCompliance.page.colUnit')"
+              width="80"
+            />
+            <el-table-column
+              prop="limit_value"
+              :label="t('environmentalCompliance.page.colLimitValue')"
+              width="100"
+            />
+            <el-table-column
+              :label="t('environmentalCompliance.page.colExceeding')"
+              width="100"
+              align="center"
+            >
               <template #default="{ row }">
-                <el-tag v-if="row.is_exceeding" type="danger">超标</el-tag>
-                <el-tag v-else type="success">正常</el-tag>
+                <el-tag v-if="row.is_exceeding" type="danger">{{
+                  t('environmentalCompliance.page.exceeding')
+                }}</el-tag>
+                <el-tag v-else type="success">{{
+                  t('environmentalCompliance.page.normal')
+                }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="monitoring_time" label="监测时间" min-width="160" />
+            <el-table-column
+              prop="monitoring_time"
+              :label="t('environmentalCompliance.page.colMonitoringTime')"
+              min-width="160"
+            />
           </el-table>
         </el-tab-pane>
       </el-tabs>
     </el-card>
 
-    <el-dialog v-model="permitDialogVisible" title="新建排污许可证" width="560">
+    <el-dialog
+      v-model="permitDialogVisible"
+      :title="t('environmentalCompliance.page.permitDialogTitle')"
+      width="560"
+    >
       <el-form :model="permitForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="许可证编号" required>
+        <el-form-item :label="t('environmentalCompliance.page.colPermitNo')" required>
           <el-input v-model="permitForm.permit_no" />
         </el-form-item>
-        <el-form-item label="类型" required>
+        <el-form-item :label="t('environmentalCompliance.page.colType')" required>
           <el-select v-model="permitForm.permit_type" class="w-full">
-            <el-option label="废水" value="wastewater" />
-            <el-option label="废气" value="exhaust_gas" />
-            <el-option label="噪声" value="noise" />
-            <el-option label="固废" value="solid_waste" />
+            <el-option
+              :label="t('environmentalCompliance.page.optionWastewater')"
+              value="wastewater"
+            />
+            <el-option
+              :label="t('environmentalCompliance.page.optionExhaustGas')"
+              value="exhaust_gas"
+            />
+            <el-option :label="t('environmentalCompliance.page.optionNoise')" value="noise" />
+            <el-option
+              :label="t('environmentalCompliance.page.optionSolidWaste')"
+              value="solid_waste"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item label="类别">
-          <el-input v-model="permitForm.permit_category" placeholder="如：重点管理 / 简化管理" />
+        <el-form-item :label="t('environmentalCompliance.page.colCategory')">
+          <el-input
+            v-model="permitForm.permit_category"
+            :placeholder="t('environmentalCompliance.page.categoryPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="发证日期" required>
+        <el-form-item :label="t('environmentalCompliance.page.colIssueDate')" required>
           <el-input v-model="permitForm.issue_date" placeholder="2026-01-01" />
         </el-form-item>
-        <el-form-item label="到期日期" required>
+        <el-form-item :label="t('environmentalCompliance.page.colExpiryDate')" required>
           <el-input v-model="permitForm.expiry_date" placeholder="2030-12-31" />
         </el-form-item>
-        <el-form-item label="发证机关" required>
+        <el-form-item :label="t('environmentalCompliance.page.colIssuingAuthority')" required>
           <el-input v-model="permitForm.issuing_authority" />
         </el-form-item>
-        <el-form-item label="许可量">
+        <el-form-item :label="t('environmentalCompliance.page.colPermittedCapacity')">
           <el-input v-model="permitCapacityField.text" @blur="permitCapacityField.normalize()" />
         </el-form-item>
-        <el-form-item label="许可量单位">
-          <el-input v-model="permitForm.capacity_unit" placeholder="如：t/a" />
+        <el-form-item :label="t('environmentalCompliance.page.colCapacityUnit')">
+          <el-input
+            v-model="permitForm.capacity_unit"
+            :placeholder="t('environmentalCompliance.page.capacityUnitPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="备注"
+        <el-form-item :label="t('environmentalCompliance.page.colRemark')"
           ><el-input v-model="permitForm.remarks" type="textarea" :rows="2"
         /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="permitDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="permitSaving" @click="handleSavePermit">保存</el-button>
+        <el-button @click="permitDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="permitSaving" @click="handleSavePermit">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="recordDialogVisible" title="新建监测记录" width="560">
+    <el-dialog
+      v-model="recordDialogVisible"
+      :title="t('environmentalCompliance.page.recordDialogTitle')"
+      width="560"
+    >
       <el-form :model="recordForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
-        <el-form-item label="监测类型" required>
+        <el-form-item :label="t('environmentalCompliance.page.colMonitoringType')" required>
           <el-select v-model="recordForm.monitoring_type" class="w-full">
-            <el-option label="废水" value="wastewater" />
-            <el-option label="废气" value="exhaust_gas" />
-            <el-option label="噪声" value="noise" />
-            <el-option label="土壤" value="soil" />
+            <el-option
+              :label="t('environmentalCompliance.page.optionWastewater')"
+              value="wastewater"
+            />
+            <el-option
+              :label="t('environmentalCompliance.page.optionExhaustGas')"
+              value="exhaust_gas"
+            />
+            <el-option :label="t('environmentalCompliance.page.optionNoise')" value="noise" />
+            <el-option :label="t('environmentalCompliance.page.optionSoil')" value="soil" />
           </el-select>
         </el-form-item>
-        <el-form-item label="监测点" required>
+        <el-form-item :label="t('environmentalCompliance.page.colMonitoringPoint')" required>
           <el-input v-model="recordForm.monitoring_point" />
         </el-form-item>
-        <el-form-item label="污染物" required>
+        <el-form-item :label="t('environmentalCompliance.page.colPollutant')" required>
           <el-input v-model="recordForm.pollutant_name" />
         </el-form-item>
-        <el-form-item label="实测值" required>
+        <el-form-item :label="t('environmentalCompliance.page.colMeasuredValue')" required>
           <el-input v-model="measuredValueField.text" @blur="measuredValueField.normalize()" />
         </el-form-item>
-        <el-form-item label="单位" required>
-          <el-input v-model="recordForm.unit" placeholder="如 mg/L" />
+        <el-form-item :label="t('environmentalCompliance.page.colUnit')" required>
+          <el-input
+            v-model="recordForm.unit"
+            :placeholder="t('environmentalCompliance.page.unitPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="限值" required>
+        <el-form-item :label="t('environmentalCompliance.page.colLimitValue')" required>
           <el-input v-model="limitValueField.text" @blur="limitValueField.normalize()" />
         </el-form-item>
-        <el-form-item label="监测时间" required>
+        <el-form-item :label="t('environmentalCompliance.page.colMonitoringTime')" required>
           <el-input v-model="recordForm.monitoring_time" placeholder="2026-01-01T08:00:00Z" />
         </el-form-item>
-        <el-form-item label="监测方法">
+        <el-form-item :label="t('environmentalCompliance.page.colMonitoringMethod')">
           <el-input v-model="recordForm.monitoring_method" />
         </el-form-item>
-        <el-form-item label="设备 ID">
+        <el-form-item :label="t('environmentalCompliance.page.colEquipmentId')">
           <el-input v-model="equipmentIdField.text" @blur="equipmentIdField.normalize()" />
         </el-form-item>
-        <el-form-item label="备注"
+        <el-form-item :label="t('environmentalCompliance.page.colRemark')"
           ><el-input v-model="recordForm.remarks" type="textarea" :rows="2"
         /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="recordDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="recordSaving" @click="handleSaveRecord">保存</el-button>
+        <el-button @click="recordDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="recordSaving" @click="handleSaveRecord">{{
+          t('common.confirm')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -203,7 +319,7 @@ const permitForm = reactive({
 // 数值手输桥 范围与精度由单源校验器裁决（全项目禁步进控件）
 const permitCapacityField = useNumberField(
   toRef(permitForm, 'permitted_capacity'),
-  { label: '许可量', min: 0, precision: 2 },
+  { label: t('environmentalCompliance.page.colPermittedCapacity'), min: 0, precision: 2 },
   'undefined'
 );
 
@@ -213,7 +329,7 @@ async function loadPermits() {
     const res = await getPollutionPermitList({ page: 1, page_size: 50 });
     permits.value = (res.data?.items ?? []) as Array<Record<string, unknown>>;
   } catch (e: unknown) {
-    logAuxLoadFailure('排污许可证加载失败', e);
+    logAuxLoadFailure(t('environmentalCompliance.page.logPermitsFailed'), e);
   } finally {
     permitLoading.value = false;
   }
@@ -306,9 +422,23 @@ const recordForm = reactive({
   remarks: '',
 });
 
-const measuredValueSpec = { label: '实测值', required: true, min: 0, precision: 3 } as const;
-const limitValueSpec = { label: '限值', required: true, min: 0, precision: 3 } as const;
-const equipmentIdSpec = { label: '设备 ID', min: 1, precision: 0 } as const;
+const measuredValueSpec = {
+  label: t('environmentalCompliance.page.colMeasuredValue'),
+  required: true,
+  min: 0,
+  precision: 3,
+} as const;
+const limitValueSpec = {
+  label: t('environmentalCompliance.page.colLimitValue'),
+  required: true,
+  min: 0,
+  precision: 3,
+} as const;
+const equipmentIdSpec = {
+  label: t('environmentalCompliance.page.colEquipmentId'),
+  min: 1,
+  precision: 0,
+} as const;
 const measuredValueField = useNumberField(toRef(recordForm, 'measured_value'), measuredValueSpec);
 const limitValueField = useNumberField(toRef(recordForm, 'limit_value'), limitValueSpec);
 const equipmentIdField = useNumberField(
@@ -323,7 +453,7 @@ async function loadRecords() {
     const res = await getPollutantMonitoringRecordList({ page: 1, page_size: 50 });
     records.value = res.data?.items ?? [];
   } catch (e: unknown) {
-    logAuxLoadFailure('污染物监测记录加载失败', e);
+    logAuxLoadFailure(t('environmentalCompliance.page.logRecordsFailed'), e);
   } finally {
     recordLoading.value = false;
   }
@@ -386,7 +516,11 @@ const handleScanAlerts = async () => {
     const res = await scanExceedanceAlerts();
     const d = res.data as { total?: number; alerts?: unknown[] } | undefined;
     const total = d?.total ?? (Array.isArray(d) ? d.length : 0);
-    ElMessage.warning(total > 0 ? `发现 ${total} 条超标警报，详见后端返回` : '无超标警报');
+    ElMessage.warning(
+      total > 0
+        ? t('environmentalCompliance.page.exceedanceFound', { total })
+        : t('environmentalCompliance.page.noExceedance')
+    );
     await loadRecords();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
