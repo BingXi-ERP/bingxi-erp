@@ -15418,8 +15418,8 @@ export default {
     },
     form: {
       materialCost: '材料成本',
-      supplier: '供应商/加工商',
-      placeholderSelectSupplier: '输入名称或编码筛选供应商',
+      supplier: '加工商',
+      placeholderSelectSupplier: '输入名称或编码筛选加工商',
     },
     gate: {
       zeroFeeSettleTip: '加工费与运费合计需大于 0 才能结算，请先补录委外加工成本',
@@ -15480,7 +15480,7 @@ export default {
     columns: {
       orderNo: '委外单号',
       orderType: '类型',
-      supplierId: '供应商ID',
+      supplierId: '加工商',
       issueDate: '发出日期',
       expectedReturnDate: '预计回厂',
       issueQuantity: '发出数量',

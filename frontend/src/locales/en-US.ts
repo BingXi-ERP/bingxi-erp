@@ -15543,8 +15543,8 @@ export default {
     },
     form: {
       materialCost: 'Material Cost',
-      supplier: 'Supplier / Processor',
-      placeholderSelectSupplier: 'Filter suppliers by name or code',
+      supplier: 'Processor',
+      placeholderSelectSupplier: 'Filter processors by name or code',
     },
     gate: {
       zeroFeeSettleTip:
@@ -15613,7 +15613,7 @@ export default {
     columns: {
       orderNo: 'Order No.',
       orderType: 'Type',
-      supplierId: 'Supplier ID',
+      supplierId: 'Processor',
       issueDate: 'Issue Date',
       expectedReturnDate: 'Expected Return Date',
       issueQuantity: 'Issued Quantity',
