@@ -88,8 +88,6 @@ pub struct ConvertFromOrderRequest {
     pub remark: Option<String>,
     /// 签约模板：选了模板就在转合同事务内固化条款快照（与手工建合同同一链路）
     pub template_id: Option<i32>,
-    /// 条款占位符取值（仅 template_id 有值时生效）
-    pub clause_values: Option<std::collections::HashMap<String, String>>,
     pub items: Vec<ConvertOrderItemInput>,
 }
 
@@ -412,12 +410,10 @@ impl SalesContractConvertService {
                 .or_else(|| order.shipping_address.clone()),
             remark: req.remark.clone(),
             source_order_id: Some(order_id),
-            // 转合同入参 ConvertFromOrderRequest 由订单表头与订单行带出，不含模板主键、
-            // 条款填充值、内外销标记与含税标记，四项如实保持未采集：条款固化腿因无模板
-            // 而整段跳过（合同条款快照为空），sales_contracts 的 contract_market 与
-            // tax_inclusive 落 NULL，详情与打印按未选模板签约的口径回显。
+            // 转合同入参由订单表头与订单行带出，模板主键可带；条款填充值、内外销标记
+            // 与含税标记未采集，如实置空（条款固化腿按模板默认条件渲染）
             template_id: req.template_id,
-            clause_values: req.clause_values.clone(),
+            clause_values: None,
             contract_market: None,
             tax_inclusive: None,
             items: None,
@@ -507,9 +503,7 @@ impl SalesContractConvertService {
                 template_id,
                 contract.contract_market.as_deref(),
                 contract.tax_inclusive,
-                req.clause_values
-                    .as_ref()
-                    .unwrap_or(&std::collections::HashMap::new()),
+                &std::collections::HashMap::new(),
             )
             .await?;
             tracing::info!(

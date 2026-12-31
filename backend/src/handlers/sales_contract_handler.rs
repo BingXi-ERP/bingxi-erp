@@ -242,8 +242,6 @@ pub struct ConvertFromOrderDto {
     pub remark: Option<String>,
     /// 签约模板：选了模板就在转合同事务内固化条款快照
     pub template_id: Option<i32>,
-    /// 条款占位符取值（仅 template_id 有值时生效）
-    pub clause_values: Option<std::collections::HashMap<String, String>>,
     /// 明细行：转换服务在事务内校验须与订单行全量一一对应（缺行/多行/重复均拒绝）
     #[validate(nested)]
     pub items: Vec<ConvertItemDto>,
@@ -264,7 +262,6 @@ impl ConvertFromOrderDto {
             delivery_location: self.delivery_location,
             remark: self.remark,
             template_id: self.template_id,
-            clause_values: self.clause_values,
             items: self
                 .items
                 .into_iter()
