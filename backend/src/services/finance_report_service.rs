@@ -17,8 +17,8 @@ use crate::utils::incoterms::Incoterms2020;
 use chrono::Datelike;
 use rust_decimal::Decimal;
 use sea_orm::{
-    ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, ExprTrait, JoinType,
-    QueryFilter, QueryOrder, QuerySelect, RelationTrait, sea_query::Expr,
+    sea_query::Expr, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, ExprTrait,
+    JoinType, QueryFilter, QueryOrder, QuerySelect, RelationTrait,
 };
 use std::sync::Arc;
 
@@ -195,13 +195,13 @@ impl FinanceReportService {
         let operating_income = gross_profit - total_operating_expenses;
         // 6301 营业外收入 / 6711 营业外支出 / 6801 所得税费用均从已过账凭证净额取数
         let other_income = self
-            .get_period_balance_by_prefix("6301", false, start_date, end_date)
+            .get_period_balance_by_prefix("6301", false, Some(start_date), end_date)
             .await?;
         let other_expenses = self
-            .get_period_balance_by_prefix("6711", true, start_date, end_date)
+            .get_period_balance_by_prefix("6711", true, Some(start_date), end_date)
             .await?
             + self
-                .get_period_balance_by_prefix("6801", true, start_date, end_date)
+                .get_period_balance_by_prefix("6801", true, Some(start_date), end_date)
                 .await?;
         let net_income = operating_income + other_income - other_expenses;
 
@@ -235,10 +235,10 @@ impl FinanceReportService {
         end_date: chrono::NaiveDate,
     ) -> Result<(Decimal, Decimal, Decimal), AppError> {
         let total_revenue = self
-            .get_period_balance_by_prefix("60", false, start_date, end_date)
+            .get_period_balance_by_prefix("60", false, Some(start_date), end_date)
             .await?;
         let cost_of_goods_sold = self
-            .get_period_balance_by_prefix("64", true, start_date, end_date)
+            .get_period_balance_by_prefix("64", true, Some(start_date), end_date)
             .await?;
         let gross_profit = total_revenue - cost_of_goods_sold;
         Ok((total_revenue, cost_of_goods_sold, gross_profit))
@@ -251,13 +251,13 @@ impl FinanceReportService {
         end_date: chrono::NaiveDate,
     ) -> Result<(Vec<ReportItem>, Decimal), AppError> {
         let sales_expense = self
-            .get_period_balance_by_prefix("6601", true, start_date, end_date)
+            .get_period_balance_by_prefix("6601", true, Some(start_date), end_date)
             .await?;
         let management_expense = self
-            .get_period_balance_by_prefix("6602", true, start_date, end_date)
+            .get_period_balance_by_prefix("6602", true, Some(start_date), end_date)
             .await?;
         let financial_expense = self
-            .get_period_balance_by_prefix("6603", true, start_date, end_date)
+            .get_period_balance_by_prefix("6603", true, Some(start_date), end_date)
             .await?;
         let operating_expenses = vec![
             ReportItem {
@@ -288,14 +288,17 @@ impl FinanceReportService {
         &self,
         prefix: &str,
         is_asset: bool,
-        start_date: chrono::NaiveDate,
+        start_date: Option<chrono::NaiveDate>,
         end_date: chrono::NaiveDate,
     ) -> Result<Decimal, AppError> {
-        let result: Option<(Option<Decimal>, Option<Decimal>)> = voucher_item::Entity::find()
+        let mut query = voucher_item::Entity::find()
             .join(JoinType::InnerJoin, voucher_item::Relation::Voucher.def())
             .filter(voucher::Column::Status.eq(crate::models::status::voucher::VOUCHER_POSTED))
-            .filter(voucher::Column::VoucherDate.gte(start_date))
-            .filter(voucher::Column::VoucherDate.lte(end_date))
+            .filter(voucher::Column::VoucherDate.lte(end_date));
+        if let Some(start_date) = start_date {
+            query = query.filter(voucher::Column::VoucherDate.gte(start_date));
+        }
+        let result: Option<(Option<Decimal>, Option<Decimal>)> = query
             .filter(voucher_item::Column::SubjectCode.starts_with(prefix))
             .select_only()
             .column_as(Expr::col(voucher_item::Column::Debit).sum(), "total_debit")
@@ -351,7 +354,7 @@ impl FinanceReportService {
         is_asset: bool,
         up_to_date: chrono::NaiveDate,
     ) -> Result<Decimal, AppError> {
-        self.get_period_balance_by_prefix(prefix, is_asset, chrono::NaiveDate::MIN, up_to_date)
+        self.get_period_balance_by_prefix(prefix, is_asset, None, up_to_date)
             .await
     }
 
