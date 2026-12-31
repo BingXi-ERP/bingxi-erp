@@ -15714,6 +15714,9 @@ export default {
     },
     form: {
       materialCost: '材料成本',
+      productSpec: '产品成分/克重/幅宽',
+      gramWeight: '克重',
+      fabricWidth: '幅宽',
       supplier: '加工商',
       placeholderSelectSupplier: '输入名称或编码筛选加工商',
     },
@@ -15830,6 +15833,7 @@ export default {
       cancelSuccess: '取消成功',
       unknownQualityStatus: '[委外] 未知收回质检结论「{raw}」，不在取值域 {allowed} 内',
       supplierOptionsLoadFailed: '委外供应商候选加载失败',
+      productSpecLoadFailed: '委外产品规格加载失败',
       ordersLoadFailed: '委外订单列表加载失败',
       itemsLoadFailed: '委外发料明细加载失败',
       deleteConfirmDialogError: '[委外] 删除确认对话框异常',
