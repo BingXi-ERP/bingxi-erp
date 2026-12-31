@@ -765,10 +765,9 @@ import {
 } from '@/api/inventory-transfer';
 import { getSupplierList, type Supplier } from '@/api/supplier';
 import { getProductById } from '@/api/product';
+import { getUnitOptions, type Unit } from '@/api/unit';
 import {
   MATERIAL_UNIT,
-  MATERIAL_UNIT_VALUES,
-  MATERIAL_UNIT_LABEL_KEY,
   MATERIAL_UNIT_DISPLAY_ALIAS,
   isMaterialUnit,
 } from '@/constants/yarn-input-unit';
@@ -819,6 +818,13 @@ function unitName(code: string | null | undefined): string {
   if (!code) return '';
   const hit = unitOptions.value.find(u => u.unit_code === code);
   return hit ? hit.unit_name : code;
+}
+
+/** 存量单位别名归一为受控 token；词表外原值原样回显，不猜测含义 */
+function normalizeUnit(value: string | null | undefined): string {
+  const raw = value ?? '';
+  const normalized = MATERIAL_UNIT_DISPLAY_ALIAS[raw] ?? raw;
+  return isMaterialUnit(normalized) ? normalized : raw;
 }
 
 const activeTab = ref('orders');
@@ -1019,7 +1025,7 @@ const openEdit = (row: OutsourcingOrder) => {
     // 回显：后端 Decimal 列出参为字符串（如 "100.0000"），经 Number() 归一后按
     // 两位小数格式化灌入手写录入框（NOT NULL 列键恒在，无需 ?? 兜底缺键）
     issue_quantity: numericView(Number(row.issue_quantity), 2),
-    issue_unit: row.issue_unit || '',
+    issue_unit: normalizeUnit(row.issue_unit),
     material_cost: numericView(Number(row.material_cost), 2),
     processing_fee: numericView(Number(row.processing_fee), 2),
     freight_fee: numericView(Number(row.freight_fee), 2),
