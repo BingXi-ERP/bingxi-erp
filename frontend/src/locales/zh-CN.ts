@@ -7108,6 +7108,7 @@ export default {
       invoiceDate: '发票日期',
       invoiceAmount: '发票金额',
       taxAmount: '税额',
+      taxRate: '税率(%)',
 
       dueDate: '到期日期',
       approve: '审核',

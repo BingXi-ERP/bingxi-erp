@@ -47,6 +47,10 @@ pub struct CreateArInvoiceRequest {
     pub source_bill_id: Option<i64>,
     pub source_bill_no: Option<String>,
     pub invoice_amount: Option<Decimal>,
+    /// 手工新建应收时的税额（invoice_amount 为含税总额，税额为其一部分）
+    pub tax_amount: Option<Decimal>,
+    /// 手工新建应收时的税率（百分比），仅用于与 tax_amount 联动校验
+    pub tax_rate: Option<Decimal>,
     pub batch_no: Option<String>,
     pub color_no: Option<String>,
     pub sales_order_no: Option<String>,
@@ -154,6 +158,45 @@ impl ArInvoiceService {
             .map(|m| m.tax_amount)
     }
 
+    /// 手工建单税额解析：有源单税额则用源单值；无源单用手填 tax_amount，
+    /// 并校验 0 <= tax_amount < invoice_amount；若同时给 tax_rate，校验与税额一致。
+    fn resolve_manual_tax_amount(
+        req: &CreateArInvoiceRequest,
+        source_tax_amount: Option<Decimal>,
+        invoice_amount: Decimal,
+    ) -> Result<Option<Decimal>, AppError> {
+        if source_tax_amount.is_some() {
+            // 有源单：税额以源单为准（口径：有源单时从源单承接税额可核对）
+            return Ok(source_tax_amount);
+        }
+        let Some(manual_tax) = req.tax_amount else {
+            return Ok(None);
+        };
+        if manual_tax < Decimal::ZERO {
+            return Err(AppError::validation_displayable("税额不能为负数"));
+        }
+        if manual_tax >= invoice_amount {
+            return Err(AppError::validation_displayable("税额必须小于含税总额"));
+        }
+        if let Some(rate) = req.tax_rate {
+            if rate < Decimal::ZERO {
+                return Err(AppError::validation_displayable("税率不能为负数"));
+            }
+            // 含税总额 = 不含税金额 * (1 + 税率/100)；反推不含税金额校验税额联动
+            let divisor = Decimal::from(100) + rate;
+            let net_amount = (invoice_amount * Decimal::from(100) / divisor).round_dp(2);
+            let expected_tax = invoice_amount - net_amount;
+            // 允许 0.01 的舍入差
+            let diff = (expected_tax - manual_tax).abs();
+            if diff > Decimal::new(1, 2) {
+                return Err(AppError::validation_displayable(format!(
+                    "税额与税率不一致：税率 {rate}% 对应税额约 {expected_tax}，实填 {manual_tax}"
+                )));
+            }
+        }
+        Ok(Some(manual_tax))
+    }
+
     /// 创建应收单
     pub async fn create(
         &self,
@@ -179,8 +222,13 @@ impl ArInvoiceService {
             .customer_name
             .clone()
             .or(Some(customer.customer_name.clone()));
-        // 税额从源单销售订单承接（凭证确认按 invoice.tax_amount 拆销项税，缺省 0 会漏记税额）
+        // 税额口径（用户 2026-12-31 拍板）：
+        // - 有源单：从源单销售订单承接税额（凭证确认按 invoice.tax_amount 拆销项税）；
+        // - 无源单手工建单：用手填 tax_amount（含税总额中税额部分），并校验 0 <= tax_amount < invoice_amount；
+        // - 同时传 tax_rate 时校验与 tax_amount 一致（税额 = 含税总额 - 含税总额/(1+税率/100)），
+        //   不一致显式报错而不是静默取一个值。
         let source_tax_amount = Self::resolve_source_tax_amount(&txn, &req).await;
+        let tax_amount = Self::resolve_manual_tax_amount(&req, source_tax_amount, invoice_amount)?;
 
         // 开票前置门：开票日期先按落库口径算出来，再用同一个日期过门，避免"门按今天判、
         // 单按请求日期落"的漂移；该客户存在覆盖本次开票日期且尚未取得客户确认的对账单时
@@ -203,7 +251,7 @@ impl ArInvoiceService {
             invoice_no,
             customer_id,
             customer_name,
-            source_tax_amount,
+            tax_amount,
             invoice_amount,
             invoice_date,
             user_id,
@@ -248,7 +296,7 @@ impl ArInvoiceService {
         invoice_no: String,
         customer_id: i32,
         customer_name: Option<String>,
-        source_tax_amount: Option<Decimal>,
+        tax_amount: Option<Decimal>,
         invoice_amount: Decimal,
         invoice_date: chrono::NaiveDate,
         user_id: i32,
@@ -264,7 +312,7 @@ impl ArInvoiceService {
             ),
             customer_id: sea_orm::Set(customer_id),
             customer_name: sea_orm::Set(customer_name),
-            tax_amount: sea_orm::Set(source_tax_amount),
+            tax_amount: sea_orm::Set(tax_amount),
             source_type: sea_orm::Set(req.source_type),
             source_bill_id: sea_orm::Set(req.source_bill_id),
             source_bill_no: sea_orm::Set(req.source_bill_no),
