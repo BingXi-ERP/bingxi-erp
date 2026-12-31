@@ -280,6 +280,13 @@
                 @blur="taxAmountField.normalize()"
               />
             </el-form-item>
+            <el-form-item :label="$t('arModule.invoice.taxRate')">
+              <el-input
+                v-model="taxRateField.text"
+                style="width: 100%"
+                @blur="taxRateField.normalize()"
+              />
+            </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="isPhone ? 0 : 20">
@@ -391,6 +398,7 @@ const invoiceForm = reactive({
   invoice_date: '',
   invoice_amount: 0,
   tax_amount: 0,
+  tax_rate: 0,
   due_date: '',
   remark: '',
 });
@@ -405,6 +413,11 @@ const invoiceAmountField = useNumberField(toRef(invoiceForm, 'invoice_amount'), 
 });
 const taxAmountField = useNumberField(toRef(invoiceForm, 'tax_amount'), {
   label: t('arModule.invoice.taxAmount'),
+  min: 0,
+  precision: 2,
+});
+const taxRateField = useNumberField(toRef(invoiceForm, 'tax_rate'), {
+  label: t('arModule.invoice.taxRate'),
   min: 0,
   precision: 2,
 });
@@ -506,6 +519,7 @@ const openInvoiceDialog = () => {
   invoiceForm.invoice_date = new Date().toISOString().split('T')[0];
   invoiceForm.invoice_amount = 0;
   invoiceForm.tax_amount = 0;
+  invoiceForm.tax_rate = 0;
   invoiceForm.due_date = '';
   invoiceForm.remark = '';
   invoiceDialogVisible.value = true;
@@ -518,7 +532,8 @@ const submitInvoice = async () => {
   invoiceSubmitLoading.value = true;
   try {
     // 请求体逐字段对齐后端 CreateArInvoiceRequestDto（handlers/ar_invoice_handler.rs）：
-    // 不含 invoice_no（后端 generate_invoice_no 自生成）、不含 tax_amount/remark（DTO 无此字段）。
+    // 不含 invoice_no（后端 generate_invoice_no 自生成）；tax_amount/tax_rate 为手工建单税额口径，
+    // 有源单时后端以源单税额为准（本处值仅无源单手工建单生效）。
     // 到期日为选填：留空时为 ''，后端把 due_date 反序列化为 Some("") 后 parse::<NaiveDate> 失败
     // →「到期日格式错误」422 使创建被拒；空串归 undefined（JSON 省略该键），后端回退为当天。
     await createARInvoice({
@@ -526,6 +541,8 @@ const submitInvoice = async () => {
       invoice_date: invoiceForm.invoice_date,
       due_date: invoiceForm.due_date || undefined,
       invoice_amount: invoiceForm.invoice_amount,
+      tax_amount: invoiceForm.tax_amount,
+      tax_rate: invoiceForm.tax_rate,
     });
     ElMessage.success(t('common.success'));
     invoiceDialogVisible.value = false;

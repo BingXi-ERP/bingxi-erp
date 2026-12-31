@@ -1079,6 +1079,9 @@ impl SalesReturnService {
             source_bill_id: Some(i64::from(return_order.id)),
             source_bill_no: Some(return_order.return_no.clone()),
             invoice_amount: Some(-return_order.total_amount), // 红字应收单
+            // 红字应收（销售退货专用）不手填税额：税额随源单退货链处理，此处留空不臆造
+            tax_amount: None,
+            tax_rate: None,
             batch_no: None,
             color_no: None,
             sales_order_no: None,

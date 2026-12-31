@@ -245,20 +245,41 @@
           />
         </el-form-item>
         <el-form-item :label="t('dataPermission.index.labelAllowedFields')" prop="allowed_fields">
-          <el-input
+          <el-select
             v-model="permissionForm.allowed_fields"
-            type="textarea"
-            :rows="2"
-            :placeholder="t('dataPermission.index.placeholderAllowedFields')"
-          />
+            multiple
+            collapse-tags
+            :placeholder="t('dataPermission.index.placeholderSelect')"
+            :disabled="fieldOptionList.length === 0"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="opt in fieldOptionList"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
+          </el-select>
+          <p v-if="fieldOptionList.length === 0" class="field-empty-hint">
+            {{ t('dataPermission.index.messageNoFieldOptions') }}
+          </p>
         </el-form-item>
         <el-form-item :label="t('dataPermission.index.labelHiddenFields')" prop="hidden_fields">
-          <el-input
+          <el-select
             v-model="permissionForm.hidden_fields"
-            type="textarea"
-            :rows="2"
-            :placeholder="t('dataPermission.index.placeholderHiddenFields')"
-          />
+            multiple
+            collapse-tags
+            :placeholder="t('dataPermission.index.placeholderSelect')"
+            :disabled="fieldOptionList.length === 0"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="opt in fieldOptionList"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
+          </el-select>
         </el-form-item>
       </el-form>
 
@@ -304,6 +325,7 @@ import {
   FALLBACK_DATA_PERMISSION_RESOURCE_TYPES,
   dataPermissionResourceTypeLabelKey,
 } from '@/constants/data-permission-resource';
+import { dataPermissionFieldOptions } from '@/constants/data-permission-field';
 import { getRoleList } from '@/api/role';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -376,6 +398,20 @@ const fieldTextFromValue = (value: unknown): string => {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 };
 
+/** 字段清单回填：后端存 JSON 数组，旧数据可能是逗号串，统一归一为字符串数组 */
+const fieldListFromValue = (value: unknown): string[] => {
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  }
+  if (typeof value === 'string') {
+    return value
+      .split(',')
+      .map(item => item.trim())
+      .filter(item => item.length > 0);
+  }
+  return [];
+};
+
 // 动态加载角色列表，避免硬编码
 const fetchRoles = async () => {
   try {
@@ -406,9 +442,12 @@ const permissionForm = reactive({
   resource_type: '',
   scope_type: '',
   custom_condition: '',
-  allowed_fields: '',
-  hidden_fields: '',
+  allowed_fields: [] as string[],
+  hidden_fields: [] as string[],
 });
+
+// 字段候选清单按当前资源类型联动（用户口径：只能从清单选，不许自由手填）
+const fieldOptionList = computed(() => dataPermissionFieldOptions(permissionForm.resource_type));
 
 const permissionRules = {
   resource_type: [
@@ -511,8 +550,8 @@ const handleAddPermission = () => {
     resource_type: '',
     scope_type: '',
     custom_condition: '',
-    allowed_fields: '',
-    hidden_fields: '',
+    allowed_fields: [],
+    hidden_fields: [],
   });
   permissionDialogVisible.value = true;
 };
@@ -533,8 +572,8 @@ const handleEditPermission = async (row: DataPermissionRow) => {
     resource_type: source.resource_type,
     scope_type: source.scope_type,
     custom_condition: fieldTextFromValue(source.custom_condition),
-    allowed_fields: fieldTextFromValue(source.allowed_fields),
-    hidden_fields: fieldTextFromValue(source.hidden_fields),
+    allowed_fields: fieldListFromValue(source.allowed_fields),
+    hidden_fields: fieldListFromValue(source.hidden_fields),
   });
   permissionDialogVisible.value = true;
 };
@@ -578,43 +617,19 @@ const handleSavePermission = async () => {
       }
       return parsed as CustomCondition;
     };
-    const parseJsonArray = (text: string): AllowedFields | undefined => {
-      const trimmed = text.trim();
-      if (!trimmed) return undefined;
-      // 兼容两种真实输入形态：JSON 数组字面量，或逗号分隔的字段名清单
-      //（"允许字段/隐藏字段"本质是名字列表，行业通行做法是直接列名；
-      // 只收 JSON 数组会让用户按直觉填 cost_price,profit 却被判"JSON 非法"）
-      let parsed: unknown;
-      if (trimmed.startsWith('[')) {
-        parsed = parseJsonLiteral(trimmed, t('dataPermission.index.messageFieldListNotArray'));
-        if (!Array.isArray(parsed)) {
-          throw new Error(t('dataPermission.index.messageFieldListNotArray'));
-        }
-        if (!parsed.every(item => typeof item === 'string')) {
-          throw new Error(t('dataPermission.index.messageFieldListItemsNotString'));
-        }
-        return parsed as AllowedFields;
-      }
-      const names = trimmed
-        .split(',')
-        .map(item => item.trim())
-        .filter(item => item.length > 0);
-      if (names.length === 0) {
-        throw new Error(t('dataPermission.index.messageFieldListEmpty'));
-      }
-      return names;
-    };
+    // 字段清单来自下拉多选（值即后端字段 token），空选即不限制（undefined）
     let customCondition: CustomCondition | undefined;
     let allowedFields: AllowedFields | undefined;
     let hiddenFields: HiddenFields | undefined;
     try {
       customCondition = parseJsonObject(permissionForm.custom_condition);
-      allowedFields = parseJsonArray(permissionForm.allowed_fields);
-      hiddenFields = parseJsonArray(permissionForm.hidden_fields);
+      allowedFields =
+        permissionForm.allowed_fields.length > 0 ? permissionForm.allowed_fields : undefined;
+      hiddenFields =
+        permissionForm.hidden_fields.length > 0 ? permissionForm.hidden_fields : undefined;
     } catch (error) {
       const err = error as Error;
       logger.error(t('dataPermission.index.messageJsonInvalid'), err);
-      // 解析器抛出的都是具名 i18n 消息，直接点名；仅在消息缺失时退回泛化文案
       if (!isGlobalErrorShown(error)) {
         ElMessage.error(err.message || t('dataPermission.index.messageJsonInvalid'));
       }
