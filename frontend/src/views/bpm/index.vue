@@ -682,6 +682,7 @@ import type {
   BpmBusinessRelation,
   BpmInstanceDetail,
   BPMTaskStatus,
+  ApprovalChainItem,
 } from '@/api/bpm';
 import { useUserStore } from '@/store/user';
 import { getUserList, type User } from '@/api/user';
@@ -1060,15 +1061,42 @@ const confirmApproveDialog = async () => {
 
 // 后端详情为嵌套 ProcessInstanceDetail（services/bpm_service_dto.rs）：
 // instance 为 bpm_process_instance::Model，流程名称取顶层 definition_name。
+// 业务类型为后端写入码（sales_order/purchase_order/BPM…），词表外原值原样显示。
+const businessTypeText = (businessType: string) => {
+  const map: Record<string, string> = {
+    sales_order: t('bpm.detail.businessTypeSalesOrder'),
+    purchase_order: t('bpm.detail.businessTypePurchaseOrder'),
+    BPM: t('bpm.detail.businessTypeGeneric'),
+  };
+  return map[businessType] || businessType;
+};
+
 const buildDetailLines = (d: BpmInstanceDetail): string[] => [
   `${t('bpm.detail.instanceId')}：${d.instance.instance_no}`,
+  `${t('bpm.detail.businessType')}：${businessTypeText(d.instance.business_type)}`,
+  `${t('bpm.detail.businessNo')}：${d.instance.title || d.instance.instance_no}`,
   `${t('bpm.detail.processName')}：${d.definition_name}`,
   `${t('bpm.detail.startUser')}：${d.instance.initiator_name}`,
   `${t('bpm.detail.startTime')}：${d.instance.started_at ?? ''}`,
   `${t('bpm.detail.endTime')}：${d.instance.completed_at ?? ''}`,
   `${t('bpm.detail.currentStatus')}：${getProcessStatusText(d.instance.status ?? '')}`,
   `${t('bpm.detail.currentNode')}：${d.instance.current_node_name ?? ''}`,
+  `${t('bpm.detail.currentHandlers')}：${
+    (d.instance.current_handler_names || []).join('、') || '-'
+  }`,
+  ...buildApprovalHistoryLines(d.approval_chain),
 ];
+
+// 审批历史逐节点：处理人、结论、意见、完成时间（后端 ApprovalChainNode 字段）
+const buildApprovalHistoryLines = (chain: ApprovalChainItem[]): string[] =>
+  chain.map((item, index) => {
+    const parts = [`${index + 1}. ${item.node_name}`];
+    if (item.assignee_name) parts.push(`（${item.assignee_name}）`);
+    parts.push(`- ${getTaskStatusText(item.status)}`);
+    if (item.comment) parts.push(`（${item.comment}）`);
+    if (item.completed_at) parts.push(` @ ${item.completed_at}`);
+    return `${t('bpm.detail.approvalHistory')} ${parts.join('')}`;
+  });
 
 // a P1-1 修复：接入 getInstanceDetail API 展示任务关联的流程实例详情
 const handleDetail = async (row: BPMTask) => {
