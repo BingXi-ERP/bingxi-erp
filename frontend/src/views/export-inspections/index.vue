@@ -2,11 +2,11 @@
   <div class="export-inspections-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>出口商检管理</h2>
+        <h2>{{ t('exportInspections.title') }}</h2>
         <div class="header-actions">
           <el-input
             v-model="queryNo"
-            placeholder="商检单号"
+            :placeholder="t('exportInspections.noPlaceholder')"
             clearable
             style="width: 180px"
             @keyup.enter="handleFilter"
@@ -14,7 +14,7 @@
           />
           <el-select
             v-model="queryResult"
-            placeholder="全部结果"
+            :placeholder="t('exportInspections.allResults')"
             clearable
             style="width: 140px"
             @change="handleFilter"
@@ -30,32 +30,73 @@
       </div>
 
       <el-table v-loading="loading" :data="inspectionList" border>
-        <el-table-column prop="inspection_no" label="商检单号" min-width="170" />
-        <el-table-column prop="sales_order_id" label="销售订单" width="100" align="center" />
-        <el-table-column prop="product_name" label="产品" min-width="130" show-overflow-tooltip />
-        <el-table-column prop="hs_code" label="HS编码" width="120" />
-        <el-table-column prop="inspection_type" label="商检类型" width="110" align="center" />
         <el-table-column
-          prop="inspection_agency"
-          label="检验机构"
+          prop="inspection_no"
+          :label="t('exportInspections.colInspectionNo')"
+          min-width="170"
+        />
+        <el-table-column
+          prop="sales_order_id"
+          :label="t('exportInspections.colSalesOrder')"
+          width="100"
+          align="center"
+        />
+        <el-table-column
+          prop="product_name"
+          :label="t('exportInspections.colProduct')"
           min-width="130"
           show-overflow-tooltip
         />
-        <el-table-column prop="inspection_date" label="商检日期" width="120" align="center" />
-        <el-table-column prop="result" label="结果" width="100" align="center">
+        <el-table-column prop="hs_code" :label="t('exportInspections.colHsCode')" width="120" />
+        <el-table-column
+          prop="inspection_type"
+          :label="t('exportInspections.colInspectionType')"
+          width="110"
+          align="center"
+        />
+        <el-table-column
+          prop="inspection_agency"
+          :label="t('exportInspections.colInspectionAgency')"
+          min-width="130"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="inspection_date"
+          :label="t('exportInspections.colInspectionDate')"
+          width="120"
+          align="center"
+        />
+        <el-table-column
+          prop="result"
+          :label="t('exportInspections.colResult')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="inspectionResultTagMap[row.result] ?? 'info'">
               {{ resultTextMap[row.result] ?? row.result }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="certificate_no" label="证书号" min-width="140">
+        <el-table-column
+          prop="certificate_no"
+          :label="t('exportInspections.colCertificateNo')"
+          min-width="140"
+        >
           <template #default="{ row }">{{ row.certificate_no || '-' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="150" :fixed="isPhone ? false : 'right'">
+        <el-table-column
+          :label="t('exportInspections.colActions')"
+          width="150"
+          :fixed="isPhone ? false : 'right'"
+        >
           <template #default="{ row }">
-            <el-button size="small" link type="primary" @click="handleDetail(row)">详情</el-button>
-            <el-button size="small" link type="primary" @click="handlePrint(row)">打印</el-button>
+            <el-button size="small" link type="primary" @click="handleDetail(row)">{{
+              t('exportInspections.detail')
+            }}</el-button>
+            <el-button size="small" link type="primary" @click="handlePrint(row)">{{
+              t('exportInspections.print')
+            }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -73,49 +114,59 @@
       />
     </el-card>
 
-    <el-dialog v-model="detailVisible" title="商检单详情" :width="isPhone ? '95%' : '640px'">
+    <el-dialog
+      v-model="detailVisible"
+      :title="t('exportInspections.detailTitle')"
+      :width="isPhone ? '95%' : '640px'"
+    >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
-        <el-descriptions-item label="商检单号">{{ detailRow.inspection_no }}</el-descriptions-item>
-        <el-descriptions-item label="结果">
+        <el-descriptions-item :label="t('exportInspections.colInspectionNo')">{{
+          detailRow.inspection_no
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('exportInspections.colResult')">
           <el-tag :type="inspectionResultTagMap[detailRow.result] ?? 'info'">
             {{ resultTextMap[detailRow.result] ?? detailRow.result }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="销售订单 ID">{{
+        <el-descriptions-item :label="t('exportInspections.colSalesOrderId')">{{
           detailRow.sales_order_id
         }}</el-descriptions-item>
-        <el-descriptions-item label="发货单 ID">{{
+        <el-descriptions-item :label="t('exportInspections.colDeliveryNoteId')">{{
           detailRow.delivery_id ?? '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="产品">{{ detailRow.product_name }}</el-descriptions-item>
-        <el-descriptions-item label="HS编码">{{ detailRow.hs_code }}</el-descriptions-item>
-        <el-descriptions-item label="商检类型">{{
+        <el-descriptions-item :label="t('exportInspections.colProduct')">{{
+          detailRow.product_name
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('exportInspections.colHsCode')">{{
+          detailRow.hs_code
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('exportInspections.colInspectionType')">{{
           detailRow.inspection_type
         }}</el-descriptions-item>
-        <el-descriptions-item label="检验机构">{{
+        <el-descriptions-item :label="t('exportInspections.colInspectionAgency')">{{
           detailRow.inspection_agency
         }}</el-descriptions-item>
-        <el-descriptions-item label="商检日期">{{
+        <el-descriptions-item :label="t('exportInspections.colInspectionDate')">{{
           detailRow.inspection_date
         }}</el-descriptions-item>
-        <el-descriptions-item label="证书号">{{
+        <el-descriptions-item :label="t('exportInspections.colCertificateNo')">{{
           detailRow.certificate_no || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="证书有效期">{{
+        <el-descriptions-item :label="t('exportInspections.colCertificateExpiry')">{{
           detailRow.certificate_expiry || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="报告链接">{{
+        <el-descriptions-item :label="t('exportInspections.colReportLink')">{{
           detailRow.report_url || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{
+        <el-descriptions-item :label="t('exportInspections.colRemark')" :span="2">{{
           detailRow.remarks || '-'
         }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间" :span="2">{{
+        <el-descriptions-item :label="t('exportInspections.colCreatedAt')" :span="2">{{
           detailRow.created_at
         }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
-        <el-button @click="detailVisible = false">关闭</el-button>
+        <el-button @click="detailVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -125,6 +176,7 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, onMounted, ref } from 'vue';
 import { msg } from '@/utils/message';
+import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import {
   getExportInspectionList,
@@ -132,13 +184,14 @@ import {
   inspectionResultTagMap,
   type ExportInspection,
 } from '@/api/export-inspection';
+const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 const resultTextMap: Record<string, string> = {
-  pending: '待检',
-  pass: '合格',
-  fail: '不合格',
+  pending: t('exportInspections.resultPending'),
+  pass: t('exportInspections.resultPass'),
+  fail: t('exportInspections.resultFail'),
 };
 
 const loading = ref(false);
