@@ -13252,8 +13252,6 @@ export default {
       labelAllowedFields: 'Allowed Fields',
       labelHiddenFields: 'Hidden Fields',
       placeholderCustomCondition: 'Enter custom condition (JSON object)',
-      placeholderAllowedFields: 'Enter allowed fields (JSON array)',
-      placeholderHiddenFields: 'Enter hidden fields (JSON array)',
       ruleResourceTypeRequired: 'Please select resource type',
       ruleScopeTypeRequired: 'Please select scope type',
       messageLoadRolesFailed: 'Failed to load role list: ',
@@ -13264,10 +13262,6 @@ export default {
       messageUnknownResourceType: 'Resource type value not registered in vocabulary: ',
       messageUnknownScopeType: 'Scope type value not registered in vocabulary: ',
       messageCustomConditionNotObject: 'Custom condition must be a JSON object',
-      messageFieldListNotArray: 'Allowed fields and hidden fields must be JSON arrays',
-      messageFieldListItemsNotString:
-        'Every item in the allowed/hidden field array must be a string',
-      messageFieldListEmpty: 'The field list cannot be empty',
       messageRoleNotSelected: 'No valid role selected, cannot save permission',
       messageDeleteNoId: 'Missing id, cannot delete this data permission',
       messageUnknownError: 'Unknown error',
@@ -13280,6 +13274,7 @@ export default {
       messageConfirmDelete: 'Are you sure to delete this data permission?',
       messageJsonInvalid:
         'Invalid JSON format, please check the custom condition / allowed fields / hidden fields input',
+      messageNoFieldOptions: 'No field list configured for this resource type',
       messageDetailFailed: 'Failed to fetch data permission detail',
     },
     resourceType: {
