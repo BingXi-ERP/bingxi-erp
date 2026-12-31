@@ -11892,6 +11892,14 @@ export default {
       noReleaseNotesRecord: '无更新记录',
       labelFileSize: '文件大小',
     },
+    detail: {
+      id: 'ID',
+      backupCode: '备份编号',
+      status: '状态',
+      fileSize: '文件大小',
+      createdAt: '创建时间',
+      taskType: '任务类型',
+    },
     backupTab: {
       tableAriaLabel: '系统备份列表',
       columnBackupCode: '备份编号',

@@ -11995,6 +11995,14 @@ export default {
       noReleaseNotesRecord: 'No update record',
       labelFileSize: 'File Size',
     },
+    detail: {
+      id: 'ID',
+      backupCode: 'Backup Code',
+      status: 'Status',
+      fileSize: 'File Size',
+      createdAt: 'Created At',
+      taskType: 'Task Type',
+    },
     backupTab: {
       tableAriaLabel: 'System Backup List',
       columnBackupCode: 'Backup Code',
