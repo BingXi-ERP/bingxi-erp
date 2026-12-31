@@ -9815,8 +9815,6 @@ export default {
       deviceType: '设备类型',
       changeType: '变更类型',
       targetRoleId: '目标角色ID',
-      targetRoleCode: '目标角色编码',
-      targetRoleCodePlaceholder: '如 warehouse_keeper',
       targetUserId: '目标用户ID',
     },
     relationType: {
@@ -9918,7 +9916,6 @@ export default {
       rejectTitle: '驳回',
       rejectReasonRequired: '驳回原因不能为空',
       fillTargetRoleId: '请填写有效的目标角色ID',
-      invalidTargetUserId: '目标用户ID无效，请留空或填写正整数',
     },
     delegation: {
       fillDelegateePermission: '请填写受托人与权限码',
@@ -9929,7 +9926,6 @@ export default {
       created: '委托已创建',
     },
     roleChange: {
-      fillTargetRoleCode: '请填写目标角色编码',
       invalidChangeType: '无效的变更类型（仅支持分配角色/授予权限/移除权限）',
       created: '审批单已创建',
     },
