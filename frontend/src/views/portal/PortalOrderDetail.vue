@@ -61,9 +61,6 @@
         <el-descriptions-item :label="t('portal.orders.columnBalanceAmount')">
           {{ formatDecimalText(data.balance_amount) }}
         </el-descriptions-item>
-        <el-descriptions-item :label="t('portal.detail.batchNo')">
-          {{ data.batch_no || '—' }}
-        </el-descriptions-item>
         <el-descriptions-item :label="t('portal.detail.colorNo')">
           {{ data.color_no || '—' }}
         </el-descriptions-item>
