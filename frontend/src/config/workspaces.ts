@@ -384,7 +384,6 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ),
   ]),
   '/wage': workspace('/wage', 'wage', [
-    tab('main', 'wage', () => import('@/views/wage/index.vue'), 'wages:read'),
     tab(
       'labor-contracts',
       'laborContracts',
