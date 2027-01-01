@@ -233,6 +233,36 @@
         <el-button type="primary" @click="onAddMember">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="checkVisible"
+      :title="t('customerCollab.messages.checkPermissionTitle')"
+      width="460"
+    >
+      <el-form
+        ref="checkFormRef"
+        :model="checkForm"
+        :rules="checkFormRules"
+        label-width="110px"
+        :label-position="isPhone ? 'top' : 'right'"
+      >
+        <el-form-item :label="t('customerCollab.forms.customerId')" prop="customer_id" required
+          ><el-input v-model="checkForm.customer_id" inputmode="numeric" class="w-full"
+        /></el-form-item>
+        <el-form-item :label="t('customerCollab.forms.userId')" prop="user_id" required
+          ><el-input v-model="checkForm.user_id" inputmode="numeric" class="w-full"
+        /></el-form-item>
+        <el-form-item :label="t('customerCollab.messages.checkPermissionResultTitle')">
+          <pre class="check-result">{{ checkResult }}</pre>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="checkVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="checkLoading" @click="onRunCheckSharePermission">
+          {{ t('customerCollab.messages.checkPermissionRun') }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -512,6 +542,65 @@ const teamFormRules = computed<FormRules>(() => ({
   }),
 }));
 
+const checkVisible = ref(false);
+const checkLoading = ref(false);
+const checkResult = ref('');
+const checkForm = reactive({
+  customer_id: '',
+  user_id: '',
+});
+const checkFormRef = ref<FormInstance>();
+const checkFormRules = computed<FormRules>(() => ({
+  customer_id: numberInputRules({
+    label: t('customerCollab.forms.customerId'),
+    required: true,
+    min: 1,
+    integer: true,
+  }),
+  user_id: numberInputRules({
+    label: t('customerCollab.forms.userId'),
+    required: true,
+    min: 1,
+    integer: true,
+  }),
+}));
+
+/** 权限检查参数改为表单字段输入，结果按键值逐行展示 */
+async function onCheckSharePermission() {
+  checkForm.customer_id = '';
+  checkForm.user_id = '';
+  checkResult.value = '';
+  checkVisible.value = true;
+}
+
+async function onRunCheckSharePermission() {
+  let valid = false;
+  await checkFormRef.value?.validate(ok => {
+    valid = ok;
+  });
+  if (!valid) return;
+  checkLoading.value = true;
+  try {
+    const res = await checkSharePermission({
+      customer_id: Number(checkForm.customer_id),
+      user_id: Number(checkForm.user_id),
+    });
+    const data = (res.data ?? res) as Record<string, unknown>;
+    checkResult.value = Object.keys(data).length
+      ? Object.entries(data)
+          .map(([key, value]) => `${key}: ${value}`)
+          .join('\n')
+      : t('customerCollab.messages.checkPermissionResultEmpty');
+  } catch (e) {
+    if (!isGlobalErrorShown(e)) {
+      if (!isDialogDismissal(e))
+        ElMessage.error((e as Error).message || t('customerCollab.messages.checkFailed'));
+    }
+  } finally {
+    checkLoading.value = false;
+  }
+}
+
 async function onLoadTeam() {
   if (teamQuery.customer_id.trim() === '') {
     msg.warning('legacyNotice100');
@@ -602,33 +691,6 @@ async function onSharesByUser() {
   }
 }
 
-async function onCheckSharePermission() {
-  try {
-    const { value } = await ElMessageBox.prompt(
-      t('customerCollab.messages.checkPermissionPrompt'),
-      t('customerCollab.messages.checkPermissionTitle'),
-      { inputValue: '{"customer_id":1,"user_id":2}' }
-    );
-    let params: Record<string, unknown>;
-    try {
-      params = JSON.parse(value);
-    } catch {
-      msg.warning('legacyNotice4');
-      return;
-    }
-    const res = await checkSharePermission(params);
-    ElMessageBox.alert(
-      JSON.stringify(res.data ?? res, null, 2),
-      t('customerCollab.messages.checkPermissionResultTitle')
-    );
-  } catch (e) {
-    if (!isGlobalErrorShown(e)) {
-      if (!isDialogDismissal(e))
-        ElMessage.error((e as Error).message || t('customerCollab.messages.checkFailed'));
-    }
-  }
-}
-
 async function onListUserTeams() {
   if (teamQuery.user_id.trim() === '') {
     msg.warning('legacyNotice109');
@@ -689,5 +751,12 @@ onMounted(() => {
 }
 .w-full {
   width: 100%;
+}
+.check-result {
+  margin: 0;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--el-text-color-regular);
 }
 </style>
