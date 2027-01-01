@@ -12141,6 +12141,7 @@ export default {
       product: 'Product',
       gramWeight: 'Gram Weight',
       standard: 'Inspection Standard',
+      colorPlaceholder: 'Select color (choose manually when multiple; auto-filled when only one)',
     },
     columns: {
       inspectionDate: 'Inspection Date',
@@ -12152,11 +12153,22 @@ export default {
       totalDefectPoints: 'Total Defect Points',
       grade: 'Grade',
       inspectorName: 'Inspector',
+      points: 'Points',
+    },
+    detail: {
+      inspectedTime: 'Inspected At',
+      totalRolls: 'Rolls',
+      totalRollLength: 'Total Roll Length (m)',
+      totalRollWeight: 'Total Roll Weight (kg)',
     },
     page: {
       title: 'Fabric Inspection Management',
       create: 'New Inspection',
       scanPlaceholder: 'Scan or enter dye lot / inspection no',
+      scanFillPlaceholder: 'Scan to fill dye lot / color (open a new inspection first)',
+      scanFilled: 'Dye lot and color filled; review before saving',
+      scanColorUnresolved:
+        'Dye lot filled; external color is not uniquely mapped to an internal color, please select it manually',
       scanLoaded: 'Inspection loaded',
       scanNotFound: 'No matching inspection or dye lot',
       loadAuxFailed: 'Failed to load product / standard master data',
