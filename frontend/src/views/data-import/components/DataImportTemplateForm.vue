@@ -116,18 +116,96 @@
         />
       </el-form-item>
       <el-form-item :label="t('dataImport.templateForm.columnsConfig')" prop="columns">
-        <el-input
-          :model-value="localColumnsText"
-          type="textarea"
-          :rows="6"
-          :placeholder="t('dataImport.templateForm.columnsPlaceholder')"
-          @update:model-value="
-            (v: string) => {
-              localColumnsText = v;
-              emit('update:columns-text', v);
-            }
-          "
-        />
+        <div class="import-columns-editor">
+          <div class="import-columns-toolbar">
+            <el-button size="small" @click="addColumn">{{
+              t('dataImport.templateForm.columnAddRow')
+            }}</el-button>
+            <el-button size="small" @click="copyColumn">{{
+              t('dataImport.templateForm.columnCopyRow')
+            }}</el-button>
+            <span class="import-columns-hint">{{
+              t('dataImport.templateForm.columnPasteHint')
+            }}</span>
+          </div>
+          <el-table
+            :data="columnRows"
+            border
+            size="small"
+            :aria-label="t('dataImport.templateForm.columnAria')"
+          >
+            <el-table-column type="index" label="#" width="48" align="center" />
+            <el-table-column :label="t('dataImport.templateForm.columnKey')" min-width="120">
+              <template #default="{ row, $index }">
+                <el-input
+                  v-model="row.key"
+                  :class="{ 'is-invalid': row.errors.key }"
+                  @input="row.errors.key = ''"
+                  @paste="onColumnPaste($event, $index)"
+                />
+                <div v-if="row.errors.key" class="import-columns-error">
+                  {{ row.errors.key }}
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('dataImport.templateForm.columnLabel')" min-width="120">
+              <template #default="{ row, $index }">
+                <el-input
+                  v-model="row.label"
+                  :class="{ 'is-invalid': row.errors.label }"
+                  @input="row.errors.label = ''"
+                  @paste="onColumnPaste($event, $index)"
+                />
+                <div v-if="row.errors.label" class="import-columns-error">
+                  {{ row.errors.label }}
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('dataImport.templateForm.columnType')" min-width="120">
+              <template #default="{ row }">
+                <el-select
+                  v-model="row.type"
+                  class="import-columns-type"
+                  :class="{ 'is-invalid': row.errors.type }"
+                  @change="row.errors.type = ''"
+                >
+                  <el-option
+                    v-for="option in IMPORT_COLUMN_TYPES"
+                    :key="option"
+                    :label="option"
+                    :value="option"
+                  />
+                </el-select>
+                <div v-if="row.errors.type" class="import-columns-error">
+                  {{ row.errors.type }}
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('dataImport.templateForm.columnRequired')"
+              min-width="90"
+              align="center"
+            >
+              <template #default="{ row }">
+                <el-switch v-model="row.required" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('dataImport.templateForm.columnOperation')"
+              width="76"
+              align="center"
+            >
+              <template #default="{ $index }">
+                <el-button link type="danger" size="small" @click="removeColumn($index)">
+                  {{ t('dataImport.templateForm.columnDeleteRow') }}
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div v-if="columnGeneralError" class="import-columns-error">
+            {{ columnGeneralError }}
+          </div>
+        </div>
       </el-form-item>
     </el-form>
     <template #footer>
@@ -146,6 +224,7 @@ import { ref, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FormInstance, FormRules } from 'element-plus';
 import type { DataImportTemplateFormData } from '../composables/useDiProc';
+import { IMPORT_COLUMN_TYPES, type ImportColumn } from '@/api/data-import';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -174,44 +253,185 @@ const props = defineProps<{
   rules: FormRules;
   // 提交加载
   submitLoading: boolean;
-  // 列配置 JSON 文本
-  columnsText?: string;
 }>();
 
 const emit = defineEmits<{
   'update:visible': [v: boolean];
   // 整体回写表单数据（父组件监听后 Object.assign 到自己的 form）
   'update:form': [form: DataImportTemplateFormData];
-  'update:columns-text': [v: string];
   submit: [];
 }>();
 
 // 表单 ref
 const formRef = ref<FormInstance>();
 
+/** 列配置可编辑行（提交时映射为后端 ImportColumn） */
+interface ColumnRow {
+  key: string;
+  label: string;
+  type: ImportColumn['type'];
+  required: boolean;
+  errors: { key?: string; label?: string; type?: string };
+}
+
+const createColumnRow = (): ColumnRow => ({
+  key: '',
+  label: '',
+  type: 'string',
+  required: false,
+  errors: {},
+});
+
+const toColumn = (row: ColumnRow): ImportColumn => ({
+  key: row.key.trim(),
+  label: row.label.trim(),
+  type: row.type,
+  required: row.required,
+});
+
+const normalizeColumns = (columns: unknown[]): ColumnRow[] =>
+  columns.map(column => {
+    const source = (column ?? {}) as Partial<ImportColumn>;
+    return {
+      key: source.key ?? '',
+      label: source.label ?? '',
+      type: (IMPORT_COLUMN_TYPES as readonly unknown[]).includes(source.type)
+        ? (source.type as ImportColumn['type'])
+        : 'string',
+      required: source.required === true,
+      errors: {},
+    };
+  });
+
 // 本地镜像：避免直接修改 prop 触发 vue/no-mutating-props
 const localForm = reactive<DataImportTemplateFormData>({
   ...(props.form ?? DEFAULT_FORM),
 });
 
-const localColumnsText = ref(props.columnsText ?? '');
+const columnRows = ref<ColumnRow[]>(normalizeColumns(localForm.columns ?? []));
+const columnGeneralError = ref('');
 
 // 父组件 form 变化时同步到本地（如打开编辑对话框时重新赋值）
 watch(
   () => props.form,
   newForm => {
-    if (newForm) Object.assign(localForm, newForm);
+    if (!newForm) return;
+    const otherFields = { ...newForm };
+    const formColumns = Array.isArray(newForm.columns) ? newForm.columns : [];
+    delete otherFields.columns;
+    Object.assign(localForm, otherFields);
+    const current = JSON.stringify(columnRows.value.map(toColumn));
+    if (JSON.stringify(formColumns) !== current) {
+      columnRows.value = normalizeColumns(formColumns);
+      columnGeneralError.value = '';
+    }
   },
   { deep: true }
 );
 
-// 父组件 columnsText 变化时同步到本地
-watch(
-  () => props.columnsText,
-  newText => {
-    if (newText !== undefined) localColumnsText.value = newText;
+/** 列配置变更后同步回表单并回写父组件 */
+const syncColumnRows = () => {
+  columnGeneralError.value = '';
+  localForm.columns = columnRows.value.map(toColumn);
+  syncFormToParent();
+};
+
+const addColumn = () => {
+  columnRows.value = [...columnRows.value, createColumnRow()];
+  syncColumnRows();
+};
+
+const copyColumn = () => {
+  const last = columnRows.value[columnRows.value.length - 1] ?? createColumnRow();
+  columnRows.value = [
+    ...columnRows.value,
+    {
+      key: last.key,
+      label: last.label,
+      type: last.type,
+      required: last.required,
+      errors: {},
+    },
+  ];
+  syncColumnRows();
+};
+
+const removeColumn = (index: number) => {
+  columnRows.value = columnRows.value.filter((_, i) => i !== index);
+  syncColumnRows();
+};
+
+const COLUMN_PASTE_FIELDS = ['key', 'label', 'type'] as const;
+
+const onColumnPaste = (event: ClipboardEvent, startIndex: number) => {
+  const text = event.clipboardData?.getData('text');
+  if (!text) return;
+  const lines = text
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .filter(line => line.trim() !== '');
+  if (lines.length === 0) return;
+  const parsed = lines.map(line =>
+    (line.includes('\t') ? line.split('\t') : line.split(',')).map(cell => cell.trim())
+  );
+  if (parsed.length === 1 && parsed[0].length === 1) return;
+  event.preventDefault();
+  columnGeneralError.value = '';
+  const next = columnRows.value.map(row => ({ ...row, errors: {} as ColumnRow['errors'] }));
+  parsed.forEach((cells, offset) => {
+    const index = startIndex + offset;
+    while (next.length <= index) next.push(createColumnRow());
+    COLUMN_PASTE_FIELDS.forEach((field, col) => {
+      const value = cells[col];
+      if (value === undefined) return;
+      if (field === 'type') {
+        next[index].type = (IMPORT_COLUMN_TYPES as readonly unknown[]).includes(value)
+          ? (value as ImportColumn['type'])
+          : 'string';
+        return;
+      }
+      next[index][field] = value;
+    });
+    next[index].required = cells[3] === 'true';
+  });
+  columnRows.value = next;
+  syncColumnRows();
+};
+
+/** 逐行校验列配置，返回是否全部合法（错误写入对应单元格下方红字） */
+const validateColumns = (): boolean => {
+  columnGeneralError.value = '';
+  if (!columnRows.value.length) {
+    columnGeneralError.value = t('dataImport.templateForm.columnAtLeastOneRow');
+    return false;
   }
-);
+  let valid = true;
+  columnRows.value.forEach((row, index) => {
+    row.errors = {};
+    if (!row.key.trim()) {
+      row.errors.key = t('dataImport.templateForm.columnRowRequired', {
+        row: index + 1,
+        field: t('dataImport.templateForm.columnKey'),
+      });
+      valid = false;
+    }
+    if (!row.label.trim()) {
+      row.errors.label = t('dataImport.templateForm.columnRowRequired', {
+        row: index + 1,
+        field: t('dataImport.templateForm.columnLabel'),
+      });
+      valid = false;
+    }
+    if (!(IMPORT_COLUMN_TYPES as readonly unknown[]).includes(row.type)) {
+      row.errors.type = t('dataImport.templateForm.columnRowRequired', {
+        row: index + 1,
+        field: t('dataImport.templateForm.columnType'),
+      });
+      valid = false;
+    }
+  });
+  return valid;
+};
 
 /** 同步表单到父组件（深拷贝避免外部引用被意外修改） */
 const syncFormToParent = () => {
@@ -219,5 +439,33 @@ const syncFormToParent = () => {
 };
 
 // 暴露给父组件访问
-defineExpose({ formRef });
+defineExpose({ formRef, validateColumns });
 </script>
+
+<style scoped>
+.import-columns-editor {
+  width: 100%;
+}
+.import-columns-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.import-columns-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.import-columns-type {
+  width: 100%;
+}
+.import-columns-error {
+  font-size: 12px;
+  color: var(--el-color-danger);
+  margin-top: 2px;
+}
+.import-columns-editor :deep(.el-input.is-invalid .el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+}
+</style>

@@ -26,6 +26,14 @@ export interface ImportColumn {
   validation_rule?: string;
 }
 
+/** 列类型取值域（唯一真相，与后端 ImportColumnDto::type 可选值一致） */
+export const IMPORT_COLUMN_TYPES: readonly ImportColumn['type'][] = [
+  'string',
+  'number',
+  'date',
+  'boolean',
+];
+
 export interface ImportTask {
   id: number;
   task_code: string;
