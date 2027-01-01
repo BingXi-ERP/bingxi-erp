@@ -247,9 +247,9 @@
         <el-table-column
           prop="created_at"
           :label="t('bulkColorApproval.index.colCreatedAt')"
-          min-width="150"
+          min-width="178"
         >
-          <template #default="{ row }">{{ row.created_at || '-' }}</template>
+          <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
         </el-table-column>
       </el-table>
       <template #footer>
@@ -276,6 +276,7 @@ import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import {

@@ -225,19 +225,19 @@
         <el-table-column
           prop="opportunity_name"
           :label="t('crmOpportunities.table.opportunityName')"
-          min-width="150"
+          min-width="200"
           show-overflow-tooltip
         />
         <el-table-column
           prop="customer_name"
           :label="t('crmOpportunities.table.customer')"
-          width="150"
+          width="180"
           show-overflow-tooltip
         />
         <el-table-column
           prop="estimated_amount"
           :label="t('crmOpportunities.table.estimatedAmount')"
-          width="120"
+          width="130"
           align="right"
         >
           <template #default="{ row }">

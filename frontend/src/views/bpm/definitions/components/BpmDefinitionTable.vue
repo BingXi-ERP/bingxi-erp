@@ -118,11 +118,11 @@
         min-width="180"
         show-overflow-tooltip
       />
-      <el-table-column
-        prop="created_at"
-        :label="$t('bpm.definitions.table.createdAt')"
-        width="160"
-      />
+      <el-table-column :label="$t('bpm.definitions.table.createdAt')" width="160">
+        <template #default="{ row }">
+          {{ row.created_at ? formatDateTime(String(row.created_at)) : '-' }}
+        </template>
+      </el-table-column>
       <el-table-column
         :label="$t('bpm.definitions.table.operation')"
         width="240"

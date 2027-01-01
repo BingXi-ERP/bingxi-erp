@@ -302,10 +302,10 @@
           {{ detailRow.account_subject_id ?? '-' }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('budgets.page.colCreatedAt')">{{
-          detailRow.created_at
+          formatDateTime(detailRow.created_at)
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('budgets.page.colUpdatedAt')">{{
-          detailRow.updated_at
+          formatDateTime(detailRow.updated_at)
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('budgets.page.colRemark')" :span="2">{{
           detailRow.remark || '-'
@@ -322,6 +322,7 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
+import { formatDateTime } from '@/utils';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox } from 'element-plus';

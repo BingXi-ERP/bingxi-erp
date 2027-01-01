@@ -73,7 +73,7 @@
             </div>
             <div>
               <dt>{{ t('dataImport.templateTable.createdAt') }}</dt>
-              <dd>{{ row.created_at }}</dd>
+              <dd>{{ formatDateTime(row.created_at) }}</dd>
             </div>
           </dl>
           <div class="order-actions">
@@ -191,6 +191,7 @@ import { reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Search } from '@element-plus/icons-vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { formatDateTime } from '@/utils';
 import type { ImportTemplate } from '@/api/data-import';
 
 const { t } = useI18n({ useScope: 'global' });

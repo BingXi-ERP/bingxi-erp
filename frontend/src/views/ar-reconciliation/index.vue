@@ -38,6 +38,7 @@ import {
 import { getCustomerSelectList } from '@/api/customer';
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { logger } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import { useTableApi } from '@/composables/useTableApi';
 import ArReconciliationEnhanced from './enhanced.vue';
 
@@ -616,7 +617,7 @@ loadCustomers();
                   {{ getStatusLabel(viewData.reconciliation_status) }}
                 </ElDescriptionsItem>
                 <ElDescriptionsItem :label="$t('common.createTime')">
-                  {{ viewData.created_at }}
+                  {{ formatDateTime(viewData.created_at) }}
                 </ElDescriptionsItem>
               </ElDescriptions>
 

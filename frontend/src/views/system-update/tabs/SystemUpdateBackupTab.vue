@@ -90,7 +90,7 @@
       <el-table-column
         prop="description"
         :label="t('systemUpdate.backupTab.columnDescription')"
-        min-width="150"
+        min-width="200"
         show-overflow-tooltip
       />
       <el-table-column
@@ -122,9 +122,11 @@
       <el-table-column
         prop="created_at"
         :label="t('systemUpdate.backupTab.columnCreatedAt')"
-        width="160"
-      />
-      <el-table-column :label="t('systemUpdate.backupTab.columnActions')" width="300" fixed="right">
+        width="178"
+      >
+        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+      </el-table-column>
+      <el-table-column :label="t('systemUpdate.backupTab.columnActions')" width="240" fixed="right">
         <template #default="{ row }">
           <el-button type="info" link size="small" @click="emit('view-detail', row)">{{
             t('systemUpdate.backupTab.buttonDetail')

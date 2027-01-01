@@ -71,7 +71,7 @@
             </div>
             <div>
               <dt>{{ t('dataImport.taskTable.createdAt') }}</dt>
-              <dd>{{ row.created_at }}</dd>
+              <dd>{{ formatDateTime(row.created_at) }}</dd>
             </div>
           </dl>
           <div class="order-actions">
@@ -218,6 +218,7 @@ import { Search } from '@element-plus/icons-vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import type { ImportTask } from '@/api/data-import';
 import { TASK_STATUS_TYPE_MAP } from '../composables/diFmts';
+import { formatDateTime } from '@/utils';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();

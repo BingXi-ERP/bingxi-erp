@@ -246,13 +246,13 @@
         <el-table-column
           prop="lead_no"
           :label="$t('crmLeads.table.leadNo')"
-          width="120"
+          width="110"
           show-overflow-tooltip
         />
         <el-table-column
           prop="company_name"
           :label="$t('crmLeads.table.companyName')"
-          min-width="150"
+          min-width="220"
           show-overflow-tooltip
         />
         <el-table-column
@@ -270,7 +270,7 @@
         <el-table-column
           prop="lead_source"
           :label="$t('crmLeads.table.leadSource')"
-          width="100"
+          width="90"
           align="center"
         >
           <template #default="{ row }">
@@ -280,7 +280,7 @@
         <el-table-column
           prop="lead_status"
           :label="$t('crmLeads.table.leadStatus')"
-          width="100"
+          width="90"
           align="center"
         >
           <template #default="{ row }">

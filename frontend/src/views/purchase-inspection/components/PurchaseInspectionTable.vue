@@ -107,7 +107,7 @@
       <el-table-column
         prop="supplier_name"
         :label="t('purchaseInspection.table.column.supplier')"
-        min-width="150"
+        min-width="180"
       />
       <el-table-column
         prop="inspection_date"
@@ -122,7 +122,7 @@
       <el-table-column
         prop="inspection_status"
         :label="t('purchaseInspection.table.column.status')"
-        width="100"
+        width="90"
         align="center"
       >
         <template #default="{ row }">
@@ -134,7 +134,7 @@
       <el-table-column
         prop="inspection_result"
         :label="t('purchaseInspection.table.column.result')"
-        width="100"
+        width="90"
         align="center"
       >
         <template #default="{ row }">
@@ -152,7 +152,7 @@
       />
       <el-table-column
         :label="t('purchaseInspection.table.column.action')"
-        width="200"
+        width="300"
         fixed="right"
       >
         <template #default="{ row }">

@@ -166,7 +166,7 @@
           detailRow.remarks || '-'
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('certificatesOfOrigin.colCreatedAt')" :span="2">{{
-          detailRow.created_at
+          formatDateTime(detailRow.created_at)
         }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
@@ -180,6 +180,7 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { computed, onMounted, ref } from 'vue';
 import { msg } from '@/utils/message';
+import { formatDateTime } from '@/utils';
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import {
