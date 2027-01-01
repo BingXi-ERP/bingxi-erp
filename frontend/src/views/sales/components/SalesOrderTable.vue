@@ -271,31 +271,26 @@ const fullColumns = computed<ColumnDef<SalesOrder>[]>(() => [
     // 可能滞后主体一帧，点首行按钮实际操作到旧行（测试反馈点首行提交、旧单变待审批）。
     // 去掉固定列后按钮随主体行渲染，行操作与单号严格同帧绑定。
     // 宽度按活跃态最多 7 个按钮的实际排布收口：520px 容纳不换行，再宽会挤压表体列宽。
-    width: 520,
-    minWidth: 520,
+    width: 460,
+    minWidth: 460,
     renderCell: (row: SalesOrder) => {
-      const buttons = [
-        h(
-          ElButton,
-          { size: 'small', link: true, onClick: () => emit('view', row) },
-          { default: () => t('sales.table.view') }
-        ),
-      ];
-      // 详情入口回源 /sales/orders/{id}，后端对非管理员的 resource_id=NULL 权限行拒绝，
-      // 与后端同源判定无权限时不渲染（隐藏）该按钮，避免出现点了必然 403 的死入口
-      if (canAccessOrderDetail.value) {
-        buttons.push(
-          h(
-            ElButton,
-            {
-              size: 'small',
-              link: true,
-              onClick: () => emit('detail', row),
-            },
-            { default: () => t('common.detail') }
-          )
-        );
-      }
+      // 查看与详情合并为单一入口：有详情权限时直达 /sales/orders/{id} 全文页，
+      // 无详情权限时回退弹窗查看，避免同行出现「查看/详情」两个重复按钮。
+      const buttons = canAccessOrderDetail.value
+        ? [
+            h(
+              ElButton,
+              { size: 'small', link: true, onClick: () => emit('detail', row) },
+              { default: () => t('common.detail') }
+            ),
+          ]
+        : [
+            h(
+              ElButton,
+              { size: 'small', link: true, onClick: () => emit('view', row) },
+              { default: () => t('sales.table.view') }
+            ),
+          ];
       if (row.status === 'draft' && canSubmitOrder.value) {
         buttons.push(
           h(
