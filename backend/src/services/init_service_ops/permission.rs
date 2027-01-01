@@ -930,6 +930,7 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                 ("production-orders", "update"),
                 ("production-orders", "delete"),
                 ("production-orders", "submit"),
+                ("production-orders", "approve"),
                 ("quality-inspections", "read"),
                 ("fabric-inspections", "read"),
                 ("batches", "read"),
