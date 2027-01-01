@@ -13531,6 +13531,9 @@ export default {
       labelCreatedAt: '创建时间',
       messageLoadLogsFailed: '加载审计日志失败',
       messageLoadStatsFailed: '加载统计数据失败',
+      messageEmptyLogs: '暂无审计日志',
+      messageNoPermission: '您没有查看审计日志的权限',
+      buttonRetry: '重试',
     },
   },
   paymentMethods: {

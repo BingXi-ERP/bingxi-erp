@@ -13642,6 +13642,9 @@ export default {
       labelCreatedAt: 'Created At',
       messageLoadLogsFailed: 'Failed to load audit logs',
       messageLoadStatsFailed: 'Failed to load statistics',
+      messageEmptyLogs: 'No audit logs yet',
+      messageNoPermission: 'You do not have permission to view audit logs',
+      buttonRetry: 'Retry',
     },
   },
   paymentMethods: {
