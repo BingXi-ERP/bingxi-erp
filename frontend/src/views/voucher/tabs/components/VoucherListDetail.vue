@@ -8,6 +8,7 @@
     :model-value="visible"
     :title="t('voucher.voucherListDetail.dialogTitle')"
     width="800px"
+    top="5vh"
     :aria-label="t('voucher.voucherListDetail.ariaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >
@@ -125,6 +126,8 @@ const getStatusLabel = (value: string) => {
 <style scoped>
 .voucher-detail {
   padding: 20px;
+  max-height: 75vh;
+  overflow-y: auto;
 }
 .voucher-header {
   display: flex;
