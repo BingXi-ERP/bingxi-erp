@@ -25,9 +25,6 @@
           @click="openRatingDialog"
           >{{ t('customerCredit.index.button.setRating') }}</el-button
         >
-        <el-button plain @click="prepaymentVisible = true">{{
-          t('customerCredit.prepayment.title')
-        }}</el-button>
       </div>
 
       <!-- 手机端：单列卡片，字段与动作与桌面表格等价 -->
@@ -396,7 +393,6 @@
         >
       </template>
     </el-dialog>
-    <PrepaymentPanel v-model:visible="prepaymentVisible" :customers="customerOptions" />
   </div>
 </template>
 
@@ -418,7 +414,6 @@ import {
   type UpdateCustomerCreditInput,
 } from '@/api/customer-credit';
 import { getCustomerList, type Customer } from '@/api/customer';
-import PrepaymentPanel from './components/PrepaymentPanel.vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
@@ -438,7 +433,6 @@ const isPhone = computed(() => width.value < 768);
 const hasLoaded = createLazyLoader();
 
 const customerOptions = ref<Customer[]>([]);
-const prepaymentVisible = ref(false);
 
 // ：接入 useTableApi，消除手写 pagination/creditList/total + fetchCredits 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载

@@ -10563,6 +10563,7 @@ export default {
         'crm-customers': 'CRM Customers',
         customers: 'Customers',
         'customer-credits': 'Customer Credits',
+        'customer-prepayments': 'Customer Prepayments',
         'five-dimension': 'Five-Dimension Trace',
         'transfer-approvals': 'Transfer Approvals',
         logistics: 'Logistics',

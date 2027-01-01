@@ -10474,6 +10474,7 @@ export default {
         'crm-customers': 'CRM 客户',
         customers: '客户',
         'customer-credits': '客户信用',
+        'customer-prepayments': '客户预收款',
         'five-dimension': '五维追溯',
         'transfer-approvals': '调拨审批',
         logistics: '物流',
