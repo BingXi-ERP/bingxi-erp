@@ -198,9 +198,8 @@
 
     <el-dialog
       v-model="invoiceDialogVisible"
-      class="document-large-dialog"
       :title="$t('apModule.invoice.createTitle')"
-      :width="isPhone ? '95%' : '1280px'"
+      width="600px"
       :aria-label="$t('apModule.invoice.createAria')"
     >
       <el-form

@@ -183,8 +183,12 @@
     <el-dialog
       v-model="detailVisible"
       :title="t('arModule.verification.detailTitle')"
-      :width="isPhone ? '95%' : '1280px'"
-      class="document-large-dialog ar-verification-detail-dialog"
+      :width="
+        isPhone
+          ? 'calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))'
+          : '600px'
+      "
+      class="ar-verification-detail-dialog"
       :class="{ 'ar-verification-detail-dialog--phone': isPhone }"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>

@@ -216,8 +216,12 @@
     <el-dialog
       v-model="invoiceDialogVisible"
       :title="$t('arModule.invoice.createTitle')"
-      :width="isPhone ? '95%' : '1280px'"
-      class="document-large-dialog invoice-dialog"
+      :width="
+        isPhone
+          ? 'calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))'
+          : '600px'
+      "
+      class="invoice-dialog"
       :class="{ 'invoice-dialog--phone': isPhone }"
       :aria-label="$t('arModule.invoice.createAria')"
     >
