@@ -286,8 +286,9 @@
     <!-- b P1-1 修复：批次调拨对话框 -->
     <el-dialog
       v-model="transferDialogVisible"
+      class="document-large-dialog"
       :title="t('inventoryBatch.batchListTab.titleTransfer')"
-      width="480px"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('inventoryBatch.batchListTab.ariaTransferDialog')"
     >
       <el-form

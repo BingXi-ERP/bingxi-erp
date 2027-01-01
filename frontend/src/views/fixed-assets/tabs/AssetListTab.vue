@@ -179,8 +179,9 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="form.id ? $t('fixedAssets.dialog.editTitle') : $t('fixedAssets.dialog.createTitle')"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('fixedAssets.dialog.ariaLabel')"
     >
       <el-form
@@ -287,8 +288,9 @@
     <!-- v3 复审 P1-2：资产处置对话框 -->
     <el-dialog
       v-model="disposalDialogVisible"
+      class="document-large-dialog"
       :title="$t('fixedAssets.disposal.title')"
-      :width="isPhone ? '95%' : '520px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('fixedAssets.disposal.ariaLabel')"
     >
       <el-form
@@ -347,7 +349,12 @@
       </template>
     </el-dialog>
     <!-- 资产详情（getAsset 回源） -->
-    <el-dialog v-model="detailVisible" :title="$t('fixedAssets.table.detailTitle')" width="560">
+    <el-dialog
+      v-model="detailVisible"
+      class="document-large-dialog"
+      :title="$t('fixedAssets.table.detailTitle')"
+      :width="isPhone ? '95%' : '1280px'"
+    >
       <el-descriptions v-if="detailAsset" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item label="资产编码">{{ detailAsset.asset_no }}</el-descriptions-item>
         <el-descriptions-item label="资产名称">{{ detailAsset.asset_name }}</el-descriptions-item>

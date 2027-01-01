@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="isEdit ? t('purchaseReturn.form.title.edit') : t('purchaseReturn.form.title.create')"
-    width="900px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="isEdit ? t('purchaseReturn.form.aria.edit') : t('purchaseReturn.form.aria.create')"
     @update:model-value="onVisibleChange"
   >
@@ -233,6 +234,11 @@
 
 <script setup lang="ts">
 import { deepClone } from '@/utils';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+import { computed } from 'vue';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import NumericInput from '@/components/NumericInput.vue';
 import { ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';

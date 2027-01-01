@@ -232,10 +232,11 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="
         editingId ? $t('outsourcing.dialog.editOrder') : $t('outsourcing.actions.createOrder')
       "
-      width="560"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         ref="orderFormRef"
@@ -350,7 +351,12 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" :title="$t('outsourcing.dialog.orderDetail')" width="820">
+    <el-dialog
+      v-model="detailVisible"
+      class="document-large-dialog"
+      :title="$t('outsourcing.dialog.orderDetail')"
+      :width="isPhone ? '95%' : '1280px'"
+    >
       <el-descriptions v-if="detailOrder" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item :label="$t('outsourcing.columns.orderNo')">{{
           detailOrder.order_no
@@ -449,8 +455,9 @@
 
     <el-dialog
       v-model="itemDialogVisible"
+      class="document-large-dialog"
       :title="$t('outsourcing.dialog.addItemTitle')"
-      width="520"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         ref="itemFormRef"
@@ -529,8 +536,9 @@
 
     <el-dialog
       v-model="receiptDialogVisible"
+      class="document-large-dialog"
       :title="$t('outsourcing.actions.createReceipt')"
-      width="560"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         ref="receiptFormRef"
@@ -665,8 +673,9 @@
          三态提交——改动/录入=覆盖、清空已有值=显式 null 清空回未补录、未动=键缺席保持 -->
     <el-dialog
       v-model="measuredDialogVisible"
+      class="document-large-dialog"
       :title="$t('outsourcing.receipt.measured.editTitle')"
-      width="560"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         ref="measuredFormRef"

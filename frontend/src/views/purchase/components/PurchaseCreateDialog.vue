@@ -6,9 +6,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="modelValue"
     :title="t('purchase.createDlg.title')"
-    width="900px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('purchase.createDlg.ariaLabel')"
     @update:model-value="(v: boolean) => emit('update:modelValue', v)"
   >
@@ -308,6 +309,10 @@
 
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { deepClone } from '@/utils';
 import { logAuxLoadFailure } from '@/utils/logger';
 import NumericInput from '@/components/NumericInput.vue';

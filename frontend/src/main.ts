@@ -22,6 +22,9 @@ import './styles/mobile-content.css';
 // 缺口带补丁：769 到 991 视口内已按 isMobile 走移动布局，但上面三层只覆盖到 768px，
 // 本层补该段的弹窗与容器宽度上限，使 CSS 兜底边界与 useBreakpoint 的 992 判定同口径。
 import './styles/mobile-gap-zone.css';
+// 单据弹窗统一大档基线：桌面 1280px、88vh、body 内滚动、footer 固定，窄屏全屏。
+// 置于移动补丁层之后，确保统一大档在窄屏的全屏契约生效。
+import './styles/document-dialog-large.css';
 // V15 P1-20-10 前端错误监控 SDK（自研轻量方案，监听 error + unhandledrejection + 5min 去重）
 import { initMonitor, isDialogDismissal } from './utils/monitor';
 

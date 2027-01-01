@@ -134,8 +134,9 @@
 
     <el-dialog
       v-model="transferVisible"
+      class="document-large-dialog"
       :title="t('fund.transferTab.dialogTitle')"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('fund.transferTab.dialogAriaLabel')"
     >
       <el-form

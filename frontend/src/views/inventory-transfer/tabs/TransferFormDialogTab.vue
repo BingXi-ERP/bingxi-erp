@@ -5,13 +5,14 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="modelValue"
     :title="
       formData.id
         ? $t('inventoryTransfer.transferForm.editTitle')
         : $t('inventoryTransfer.transferForm.createTitle')
     "
-    :width="isPhone ? '95%' : '1000px'"
+    :width="isPhone ? '95%' : '1280px'"
     destroy-on-close
     :aria-label="
       mode === 'view'
@@ -180,7 +181,7 @@
           />
           <el-table-column :label="$t('inventoryTransfer.transferForm.colQuantity')" width="150">
             <template #default="{ row }">
-              <NumericInput v-model="row.quantity" v-if="editable" size="small" :min="1" />
+              <NumericInput v-if="editable" v-model="row.quantity" size="small" :min="1" />
               <span v-else>{{ row.quantity }}</span>
             </template>
           </el-table-column>

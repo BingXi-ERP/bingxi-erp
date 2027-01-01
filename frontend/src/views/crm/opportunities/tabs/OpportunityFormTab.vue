@@ -5,8 +5,9 @@
 <template>
   <el-dialog
     v-model="visible"
+    class="document-large-dialog"
     :title="title"
-    :width="isPhone ? '95%' : '800px'"
+    :width="isPhone ? '95%' : '1280px'"
     :close-on-click-modal="false"
     :aria-label="title"
   >
@@ -93,8 +94,8 @@
         <el-col :span="12">
           <el-form-item :label="t('crmOpportunityForm.estimatedAmount')" prop="estimated_amount">
             <NumericInput
-              v-model="formData.estimated_amount"
               v-if="estimatedAmountViewable"
+              v-model="formData.estimated_amount"
               style="width: 100%"
               :min="0"
               :precision="2"

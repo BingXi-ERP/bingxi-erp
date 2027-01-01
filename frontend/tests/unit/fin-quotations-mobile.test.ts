@@ -100,8 +100,8 @@ describe('报价单列表手机端适配契约锁', () => {
   });
 
   it('两个内置弹窗宽度响应式，桌面表格保留', () => {
-    expect(SRC).toMatch(/:width="isPhone \? '95%' : '720px'"/);
-    expect(SRC).toMatch(/:width="isPhone \? '95%' : '600px'"/);
+    expect(SRC).toMatch(/:width="isPhone \? '95%' : '1280px'"/);
+    expect(SRC).toMatch(/:width="isPhone \? '95%' : '1280px'"/);
     expect(SRC).toMatch(/<el-table\s+v-if="!isPhone"/);
     expect(SRC).toContain('<el-pagination');
   });

@@ -150,8 +150,9 @@
 
     <el-dialog
       v-model="createVisible"
+      class="document-large-dialog"
       :title="t('periodAdjustment.page.createDialogTitle')"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       @close="resetForm"
     >
       <el-form
@@ -231,8 +232,9 @@
 
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('periodAdjustment.page.detailTitle')"
-      :width="isPhone ? '95%' : '680px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item :label="t('periodAdjustment.page.colNo')">{{

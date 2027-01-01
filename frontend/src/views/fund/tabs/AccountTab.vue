@@ -209,12 +209,13 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="
         dialogType === 'create'
           ? t('fund.accountTab.dialogTitleCreate')
           : t('fund.accountTab.dialogTitleEdit')
       "
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('fund.accountTab.dialogAriaLabel')"
       @close="resetForm"
     >
@@ -295,8 +296,9 @@
 
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('fund.accountTab.detailDialogTitle')"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('fund.accountTab.detailDialogAriaLabel')"
     >
       <el-descriptions :column="2" border :aria-label="t('fund.accountTab.detailAriaLabel')">
@@ -348,10 +350,11 @@
 
     <el-dialog
       v-model="operationVisible"
+      class="document-large-dialog"
       :title="
         operationType === 'deposit' ? t('fund.accountTab.deposit') : t('fund.accountTab.withdraw')
       "
-      :width="isPhone ? '95%' : '500px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('fund.accountTab.operationDialogAriaLabel')"
     >
       <el-form

@@ -356,9 +356,10 @@
     <!-- 归还对话框 -->
     <el-dialog
       v-model="showReturnDialog"
+      class="document-large-dialog"
       :title="$t('colorCards.issue.returnDialog.title')"
       :aria-label="$t('colorCards.issue.returnDialog.ariaLabel')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         label-width="80px"
@@ -390,9 +391,10 @@
     <!-- 遗失对话框 -->
     <el-dialog
       v-model="showLostDialog"
+      class="document-large-dialog"
       :title="$t('colorCards.issue.lostDialog.title')"
       :aria-label="$t('colorCards.issue.lostDialog.ariaLabel')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-alert type="warning" :closable="false" style="margin-bottom: 16px">
         {{ $t('colorCards.issue.lostDialog.alert') }}
@@ -427,9 +429,10 @@
     <!-- 损坏对话框 -->
     <el-dialog
       v-model="showDamagedDialog"
+      class="document-large-dialog"
       :title="$t('colorCards.issue.damagedDialog.title')"
       :aria-label="$t('colorCards.issue.damagedDialog.ariaLabel')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         label-width="100px"
@@ -461,9 +464,10 @@
     <!-- 取消对话框 -->
     <el-dialog
       v-model="showCancelDialog"
+      class="document-large-dialog"
       :title="$t('colorCards.issue.cancelDialog.title')"
       :aria-label="$t('colorCards.issue.cancelDialog.ariaLabel')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-alert type="info" :closable="false" style="margin-bottom: 16px">
         {{ $t('colorCards.issue.cancelDialog.alert') }}

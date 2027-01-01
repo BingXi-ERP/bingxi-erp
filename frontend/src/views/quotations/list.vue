@@ -263,8 +263,9 @@
     <!-- 到期/过期报价弹窗（getExpiringQuotationList / getExpiredQuotationList） -->
     <el-dialog
       v-model="expiringVisible"
+      class="document-large-dialog"
       :title="t('quotations.list.expiringSoon')"
-      :width="isPhone ? '95%' : '720px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-table :data="expiringRows" border size="small" max-height="420">
         <el-table-column prop="quotation_no" :label="t('quotations.list.colNo')" min-width="150" />
@@ -283,8 +284,9 @@
     <!-- 贸易条款查看/维护弹窗（getQuotationTerms / setQuotationTerms） -->
     <el-dialog
       v-model="termsVisible"
+      class="document-large-dialog"
       :title="t('quotations.list.terms')"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-table v-loading="termsLoading" :data="termsRows" border size="small">
         <el-table-column prop="term_type" label="条款类型" width="120" />

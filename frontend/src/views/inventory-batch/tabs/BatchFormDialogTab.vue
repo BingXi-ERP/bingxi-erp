@@ -5,13 +5,14 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="modelValue"
     :title="
       formData.id
         ? t('inventoryBatch.batchFormDialog.titleEdit')
         : t('inventoryBatch.batchFormDialog.titleCreate')
     "
-    :width="isPhone ? '95%' : '600px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="
       formData.id
         ? t('inventoryBatch.batchFormDialog.ariaLabelEdit')

@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="modelValue"
     :title="t('inventoryAdjustment.approveDialogTab.title')"
-    :width="isPhone ? '95%' : '500px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('inventoryAdjustment.approveDialogTab.ariaLabel')"
     @update:model-value="(val: boolean) => emit('update:modelValue', val)"
   >

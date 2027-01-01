@@ -12,9 +12,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('sales.delivery.title')"
-    :width="isPhone ? '95%' : '800px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('sales.delivery.dialogAriaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >

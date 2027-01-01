@@ -511,9 +511,10 @@ loadDimensions();
     </ElTabs>
 
     <ElDialog
-      :title="$t('assistAccounting.detailDialog.title')"
       v-model="viewDialogVisible"
-      :width="isPhone ? '95%' : '800px'"
+      class="document-large-dialog"
+      :title="$t('assistAccounting.detailDialog.title')"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('assistAccounting.detailDialog.ariaLabel')"
       @close="viewDialogVisible = false"
     >

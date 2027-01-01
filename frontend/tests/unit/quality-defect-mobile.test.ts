@@ -61,7 +61,7 @@ describe('不良品 Tab 手机端适配契约锁', () => {
     const pk = phoneBlock();
     expect(pk).toContain('canProcess(row)');
     expect(pk).toContain('openProcessDialog');
-    expect(SRC).toMatch(/:width="isPhone \? '95%' : '520px'"/);
+    expect(SRC).toMatch(/:width="isPhone \? '95%' : '1280px'"/);
   });
 
   it('桌面表格保留在 v-if=!isPhone 分支', () => {

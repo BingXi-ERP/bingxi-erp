@@ -103,8 +103,9 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="t('bulkColorApproval.index.titleCreate')"
-      :width="isPhone ? '95%' : '520px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form :model="form" label-width="90px" :label-position="isPhone ? 'top' : 'right'">
         <el-form-item :label="t('bulkColorApproval.index.labelSalesOrder')" required>
@@ -187,8 +188,9 @@
     <!-- 批色详情（getBulkColorApproval 回源 + getBulkColorApprovalHistory 历史） -->
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('bulkColorApproval.index.titleDetail')"
-      width="720"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item label="ID">{{ detailRow.id }}</el-descriptions-item>
