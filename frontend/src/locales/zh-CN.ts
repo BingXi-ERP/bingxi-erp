@@ -12004,6 +12004,11 @@ export default {
     },
   },
   fabricInspections: {
+    form: {
+      product: '产品',
+      gramWeight: '克重',
+      standard: '检验标准',
+    },
     columns: {
       inspectionDate: '验布日期',
       dyeLotNo: '缸号',
@@ -12018,6 +12023,10 @@ export default {
     page: {
       title: '验布管理',
       create: '新建验布单',
+      scanPlaceholder: '扫码/输入缸号或验布单号回车识别',
+      scanLoaded: '已识别并打开验布单详情',
+      scanNotFound: '未匹配到对应验布单或缸号',
+      loadAuxFailed: '加载产品/标准主数据失败',
     },
     defectTypes: {
       broken_end: '断经',

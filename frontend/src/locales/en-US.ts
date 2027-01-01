@@ -12105,6 +12105,11 @@ export default {
     },
   },
   fabricInspections: {
+    form: {
+      product: 'Product',
+      gramWeight: 'Gram Weight',
+      standard: 'Inspection Standard',
+    },
     columns: {
       inspectionDate: 'Inspection Date',
       dyeLotNo: 'Dye Lot No.',
@@ -12119,6 +12124,10 @@ export default {
     page: {
       title: 'Fabric Inspection Management',
       create: 'New Inspection',
+      scanPlaceholder: 'Scan or enter dye lot / inspection no',
+      scanLoaded: 'Inspection loaded',
+      scanNotFound: 'No matching inspection or dye lot',
+      loadAuxFailed: 'Failed to load product / standard master data',
     },
     defectTypes: {
       broken_end: 'Broken End',
