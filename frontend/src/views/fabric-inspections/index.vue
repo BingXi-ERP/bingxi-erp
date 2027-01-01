@@ -636,7 +636,7 @@ const loadProductColorOptions = async (id: number | undefined): Promise<void> =>
 /**
  * 产品切换：拉取所选产品的色号主档。
  * 口径（测试方第 15 组 C5）：色号不得默认取主档首个有效色号（多色号时带错色号），
- * 仅当该产品只有一个有效色号时自动带出；多色号时清空已选色号，
+ * 仅当该产品只有一个有效色号时才自动带出；多色号时清空已选色号，
  * 由用户在色号下拉中显式选择（表单按 productColorOptions 渲染可搜索下拉）。
  */
 const onProductChange = async (id: number | undefined): Promise<void> => {
