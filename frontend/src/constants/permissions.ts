@@ -342,12 +342,13 @@ export const PERMISSIONS = {
   // 或 /purchase/receipts/{id}/receive 路由，故不存在 purchase-orders:receive 这个可授予键。
   PURCHASE_RECEIPT_CREATE: 'purchase-receipts:create',
 
-  // 凭证（后端资源：vouchers）
+  // 凭证（后端资源：vouchers）；审批（复核通过）端点末段为 /vouchers/{id}/review，
+  // 权限键 vouchers:review 与 finance 角色矩阵逐字符对齐（vouchers:approve 不存在）。
   VOUCHER_READ: 'vouchers:read',
   VOUCHER_CREATE: 'vouchers:create',
   VOUCHER_UPDATE: 'vouchers:update',
   VOUCHER_DELETE: 'vouchers:delete',
-  VOUCHER_APPROVE: 'vouchers:approve',
+  VOUCHER_REVIEW: 'vouchers:review',
   // 导出面键由端点路径末段派生（GET /vouchers/export）；列表页的打印入口只把已读到的行交给
   // 浏览器本地打印，不落后端打印端点，故该入口的门控取读面键 VOUCHER_READ。
   VOUCHER_EXPORT: 'vouchers:export',
