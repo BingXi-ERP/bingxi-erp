@@ -58,7 +58,7 @@ const WORKSPACE_TAB_KEYS: Readonly<Record<string, readonly string[]>> = {
     'outsourcing',
   ],
   '/product': ['products', 'sku-mapping', 'supplier-products', 'greige'],
-  '/production': ['plan', 'capacity', 'shortage', 'gantt'],
+  '/production': ['plan', 'capacity', 'shortage', 'gantt', 'outsourcing'],
   '/dye-batch': [
     'batches',
     'recipes',
