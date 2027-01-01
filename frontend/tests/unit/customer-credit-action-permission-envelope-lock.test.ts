@@ -55,6 +55,10 @@ const PAGE_INDEX_SRC = feSrc('src/views/customer-credit/index.vue');
 const RATING_TAB_SRC = feSrc('src/views/customer-credit/tabs/RatingDialogTab.vue');
 const ADJUST_TAB_SRC = feSrc('src/views/customer-credit/tabs/AdjustDialogTab.vue');
 const AMOUNT_TAB_SRC = feSrc('src/views/customer-credit/tabs/AmountDialogTab.vue');
+const CREDIT_APPROVAL_PANEL_SRC = feSrc(
+  'src/views/customer-credit/components/CreditApprovalPanel.vue'
+);
+const PREPAYMENT_PANEL_SRC = feSrc('src/views/customer-credit/components/PrepaymentPanel.vue');
 const CREDIT_API_SRC = feSrc('src/api/customer-credit.ts');
 const TYPES_API_SRC = feSrc('src/types/api-response.ts');
 const CREDIT_HANDLER_RS = beSrc('handlers/customer_credit_handler.rs');
@@ -178,6 +182,24 @@ const PINNED_BUTTONS: readonly PinnedButton[] = [
     handler: 'openRatingDialog',
     via: 'RatingDialogTab.vue',
     grants: [{ apiFn: 'setCreditRating', perm: 'CUSTOMER_CREDIT_CREATE' }],
+  },
+  {
+    file: 'index.vue',
+    handler: 'openApprovalRequestDialog',
+    via: 'CreditApprovalPanel.vue',
+    grants: [{ apiFn: 'createCreditApprovalRequest', perm: 'CUSTOMER_CREDIT_CREATE' }],
+  },
+  {
+    file: 'index.vue',
+    handler: 'openCreditApprovalDialog',
+    via: 'CreditApprovalPanel.vue',
+    grants: [{ apiFn: 'approveCreditApprovalRequest', perm: 'CUSTOMER_CREDIT_APPROVE' }],
+  },
+  {
+    file: 'index.vue',
+    handler: 'openPrepaymentDialog',
+    via: 'PrepaymentPanel.vue',
+    grants: [{ apiFn: 'createCustomerPrepayment', perm: 'CUSTOMER_PREPAYMENT_CREATE' }],
   },
   {
     file: 'index.vue',
@@ -442,6 +464,8 @@ const PAGE_SOURCES: Readonly<Record<string, string>> = {
   'RatingDialogTab.vue': RATING_TAB_SRC,
   'AdjustDialogTab.vue': ADJUST_TAB_SRC,
   'AmountDialogTab.vue': AMOUNT_TAB_SRC,
+  'CreditApprovalPanel.vue': CREDIT_APPROVAL_PANEL_SRC,
+  'PrepaymentPanel.vue': PREPAYMENT_PANEL_SRC,
 };
 
 /**

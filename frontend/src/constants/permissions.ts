@@ -102,6 +102,10 @@ export const PERMISSIONS = {
   CUSTOMER_CREDIT_UPDATE: 'customer-credits:update',
   CUSTOMER_CREDIT_DELETE: 'customer-credits:delete',
   CUSTOMER_CREDIT_RELEASE: 'customer-credits:release',
+  CUSTOMER_CREDIT_APPROVE: 'customer-credits:approve',
+  CUSTOMER_PREPAYMENT_READ: 'customer-prepayments:read',
+  CUSTOMER_PREPAYMENT_CREATE: 'customer-prepayments:create',
+  CUSTOMER_PREPAYMENT_UPDATE: 'customer-prepayments:update',
 
   // 产品管理（后端资源：products）
   PRODUCT_READ: 'products:read',
