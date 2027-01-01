@@ -11972,6 +11972,17 @@ export default {
     },
   },
   fabricInspections: {
+    columns: {
+      inspectionDate: '验布日期',
+      dyeLotNo: '缸号',
+      colorNo: '色号',
+      scoringSystem: '评分制式',
+      inspectedYards: '受检码数',
+      fabricWidthInches: '幅宽(英寸)',
+      totalDefectPoints: '总扣分',
+      grade: '等级',
+      inspectorName: '验布员',
+    },
     page: {
       title: '验布管理',
       create: '新建验布单',

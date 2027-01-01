@@ -12071,6 +12071,17 @@ export default {
     },
   },
   fabricInspections: {
+    columns: {
+      inspectionDate: 'Inspection Date',
+      dyeLotNo: 'Dye Lot No.',
+      colorNo: 'Color No.',
+      scoringSystem: 'Scoring System',
+      inspectedYards: 'Inspected Yards',
+      fabricWidthInches: 'Width (inches)',
+      totalDefectPoints: 'Total Defect Points',
+      grade: 'Grade',
+      inspectorName: 'Inspector',
+    },
     page: {
       title: 'Fabric Inspection Management',
       create: 'New Inspection',
