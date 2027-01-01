@@ -367,6 +367,36 @@ impl CustomerCreditService {
         Ok(())
     }
 
+    /// 无信用评级记录时回退读取客户档案 credit_limit 作为建单信用门；
+    /// 0 表示未启用信用控制（与既有「无评级视为未启用」口径一致），正数则拒绝超额订单。
+    async fn check_customer_profile_credit(
+        &self,
+        customer_id: i32,
+        order_amount: Decimal,
+    ) -> Result<bool, AppError> {
+        let row = customer::Entity::find_by_id(customer_id)
+            .one(&*self.db)
+            .await?;
+        match row {
+            Some(c) if c.credit_limit > Decimal::ZERO => Ok(order_amount <= c.credit_limit),
+            _ => Ok(true),
+        }
+    }
+
+    /// 事务内回退读取客户档案 credit_limit，与 check_credit_available_txn 同口径，避免 TOCTOU。
+    async fn check_customer_profile_credit_txn(
+        &self,
+        txn: &sea_orm::DatabaseTransaction,
+        customer_id: i32,
+        order_amount: Decimal,
+    ) -> Result<bool, AppError> {
+        let row = customer::Entity::find_by_id(customer_id).one(txn).await?;
+        match row {
+            Some(c) if c.credit_limit > Decimal::ZERO => Ok(order_amount <= c.credit_limit),
+            _ => Ok(true),
+        }
+    }
+
     /// 检查信用额度是否可用
     pub async fn check_credit_available(
         &self,
@@ -375,7 +405,11 @@ impl CustomerCreditService {
     ) -> Result<bool, AppError> {
         let credit = match self.get_by_customer_id(customer_id).await? {
             Some(c) => c,
-            None => return Ok(true),
+            None => {
+                return self
+                    .check_customer_profile_credit(customer_id, order_amount)
+                    .await;
+            }
         };
 
         if credit.status != master_data::ACTIVE {
@@ -395,7 +429,11 @@ impl CustomerCreditService {
     ) -> Result<bool, AppError> {
         let credit = match self.get_by_customer_id_txn(txn, customer_id).await? {
             Some(c) => c,
-            None => return Ok(true),
+            None => {
+                return self
+                    .check_customer_profile_credit_txn(txn, customer_id, order_amount)
+                    .await;
+            }
         };
 
         if credit.status != master_data::ACTIVE {
