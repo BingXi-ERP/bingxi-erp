@@ -304,29 +304,68 @@ async function loadProductToOrder() {
 }
 
 // ===== 多维分析：切片/切块/上卷/透视 =====
-const multiForm = reactive({ dimension: '', filters: '{}' });
+interface FilterRow {
+  field: string;
+  value: string;
+  errors: { field?: string; value?: string };
+}
+const createFilterRow = (): FilterRow => ({ field: '', value: '', errors: {} });
+const multiFiltersRows = ref<FilterRow[]>([createFilterRow()]);
+const multiFiltersError = ref('');
+const multiForm = reactive({ dimension: '' });
 const rollupForm = reactive({ from: '', to: '' });
 const pivotForm = reactive({ row: '', col: '', measure: 'total_amount' });
 const multiResult = ref('');
 
-function parseFilters(): Record<string, unknown> | null {
-  try {
-    const parsed = JSON.parse(multiForm.filters || '{}');
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-    msg.warning('legacyNotice130');
-    return null;
-  } catch {
-    msg.warning('legacyNotice129');
-    return null;
-  }
+function addFilterRow() {
+  multiFiltersError.value = '';
+  multiFiltersRows.value = [...multiFiltersRows.value, createFilterRow()];
 }
-
+function removeFilterRow(index: number) {
+  multiFiltersError.value = '';
+  const next = multiFiltersRows.value.filter((_, i) => i !== index);
+  multiFiltersRows.value = next.length ? next : [createFilterRow()];
+}
+function buildFilters(): Record<string, unknown> | null {
+  multiFiltersError.value = '';
+  const seen = new Set<string>();
+  let valid = true;
+  multiFiltersRows.value.forEach((row, index) => {
+    row.errors = {};
+    if (!row.field.trim()) {
+      row.errors.field = t('biSalesAnalysis.multi.filterRowRequired', {
+        row: index + 1,
+        message: t('biSalesAnalysis.multi.filterFieldRequired'),
+      });
+      valid = false;
+    } else if (seen.has(row.field.trim())) {
+      row.errors.field = t('biSalesAnalysis.multi.filterRowRequired', {
+        row: index + 1,
+        message: t('biSalesAnalysis.multi.filterFieldDuplicate'),
+      });
+      valid = false;
+    } else {
+      seen.add(row.field.trim());
+    }
+    if (row.value.trim() === '') {
+      row.errors.value = t('biSalesAnalysis.multi.filterRowRequired', {
+        row: index + 1,
+        message: t('biSalesAnalysis.multi.filterValueRequired'),
+      });
+      valid = false;
+    }
+  });
+  if (!valid) return null;
+  return Object.fromEntries(
+    multiFiltersRows.value.map(row => [row.field.trim(), row.value.trim()])
+  );
+}
 async function runSlice() {
   if (!multiForm.dimension) {
     msg.warning('legacyNotice123');
     return;
   }
-  const filters = parseFilters();
+  const filters = buildFilters();
   if (!filters) return;
   try {
     const res = await postSlice(multiForm.dimension, filters);
@@ -340,7 +379,7 @@ async function runSlice() {
 }
 
 async function runDice() {
-  const filters = parseFilters();
+  const filters = buildFilters();
   if (!filters) return;
   try {
     const res = await postDice(filters);
@@ -642,11 +681,53 @@ watch(isPhone, () => nextTick(resizeCharts));
           :placeholder="$t('biSalesAnalysis.multi.sliceDimensionPlaceholder')"
           style="width: 130px"
         />
-        <el-input
-          v-model="multiForm.filters"
-          :placeholder="$t('biSalesAnalysis.multi.filtersPlaceholder')"
-          style="width: 260px"
-        />
+        <el-button type="primary" plain @click="addFilterRow">{{
+          $t('biSalesAnalysis.multi.filterAddRow')
+        }}</el-button>
+        <el-table
+          :data="multiFiltersRows"
+          border
+          size="small"
+          class="multi-filter-table"
+          :aria-label="$t('biSalesAnalysis.multi.filterAria')"
+        >
+          <el-table-column type="index" label="#" width="48" align="center" />
+          <el-table-column :label="$t('biSalesAnalysis.multi.filterField')" min-width="140">
+            <template #default="{ row }">
+              <el-input
+                v-model="row.field"
+                :class="{ 'is-invalid': row.errors.field }"
+                @input="row.errors.field = ''"
+              />
+              <div v-if="row.errors.field" class="filter-row-error">
+                {{ row.errors.field }}
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="$t('biSalesAnalysis.multi.filterValue')" min-width="140">
+            <template #default="{ row }">
+              <el-input
+                v-model="row.value"
+                :class="{ 'is-invalid': row.errors.value }"
+                @input="row.errors.value = ''"
+              />
+              <div v-if="row.errors.value" class="filter-row-error">
+                {{ row.errors.value }}
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column width="76" align="center">
+            <template #header>{{ $t('biSalesAnalysis.multi.filterOperation') }}</template>
+            <template #default="{ $index }">
+              <el-button link type="danger" size="small" @click="removeFilterRow($index)">
+                {{ $t('biSalesAnalysis.multi.filterDeleteRow') }}
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div v-if="multiFiltersError" class="filter-row-error">
+          {{ multiFiltersError }}
+        </div>
         <el-button type="primary" plain @click="runSlice">{{
           $t('biSalesAnalysis.multi.sliceButton')
         }}</el-button>
@@ -779,5 +860,17 @@ watch(isPhone, () => nextTick(resizeCharts));
   margin: 0 0 8px;
   color: var(--el-text-color-secondary);
   font-size: 12px;
+}
+.multi-filter-table {
+  margin: 8px 0;
+  width: 100%;
+}
+.filter-row-error {
+  font-size: 12px;
+  color: var(--el-color-danger);
+  margin-top: 2px;
+}
+.multi-filter-table :deep(.el-input.is-invalid .el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
 }
 </style>

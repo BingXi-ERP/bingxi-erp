@@ -53,13 +53,12 @@
     </el-tabs>
 
     <DataImportTemplateForm
+      ref="diProcTemplateForm"
       v-model:visible="diProc.templateDialogVisible"
-      :params="diProc.templateForm"
+      :form="diProc.templateForm"
       :rules="diProc.templateRules"
       :submit-loading="diProc.templateSubmitLoading"
-      :columns-text="diProc.columnsText"
       @update:form="(v: DataImportTemplateFormData) => Object.assign(diProc.templateForm, v)"
-      @update:columns-text="(v: string) => (diProc.columnsText = v)"
       @submit="diProc.handleTemplateSubmit"
     />
 
@@ -75,6 +74,7 @@
 
 <script setup lang="ts">
 import { Plus } from '@element-plus/icons-vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDi } from './composables/useDi';
 import { useDiProc, type DataImportTemplateFormData } from './composables/useDiProc';
@@ -87,10 +87,12 @@ const { t } = useI18n({ useScope: 'global' });
 
 // 业务状态
 const di = useDi();
+const diProcTemplateForm = ref<InstanceType<typeof DataImportTemplateForm> | null>(null);
 const diProc = useDiProc({
   fetchTemplates: di.fetchTemplates,
   fetchTasks: di.fetchTasks,
   activeTab: di.activeTab,
+  templateFormRef: diProcTemplateForm,
 });
 
 // 列表由 useTableApi setup 自动加载，无需 onMounted 调用 fetch
