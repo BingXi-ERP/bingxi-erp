@@ -103,6 +103,7 @@ export const PERMISSIONS = {
   CUSTOMER_CREDIT_DELETE: 'customer-credits:delete',
   CUSTOMER_CREDIT_RELEASE: 'customer-credits:release',
   CUSTOMER_CREDIT_APPROVE: 'customer-credits:approve',
+  CUSTOMER_CREDIT_REJECT: 'customer-credits:reject',
   CUSTOMER_PREPAYMENT_READ: 'customer-prepayments:read',
   CUSTOMER_PREPAYMENT_CREATE: 'customer-prepayments:create',
   CUSTOMER_PREPAYMENT_UPDATE: 'customer-prepayments:update',

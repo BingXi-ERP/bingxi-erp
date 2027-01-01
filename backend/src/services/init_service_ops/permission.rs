@@ -1063,6 +1063,7 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                     ("customer-credits", "delete"),
                     ("customer-credits", "release"),
                     ("customer-credits", "approve"),
+                    ("customer-credits", "reject"),
                     ("customer-prepayments", "read"),
                     ("customer-prepayments", "create"),
                     ("customer-prepayments", "update"),
