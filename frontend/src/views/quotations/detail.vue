@@ -300,6 +300,7 @@
       doc-type="sales_quotation"
       :doc-id="quotation.id"
       :doc-label="quotation.quotation_no"
+      :variables="printVariables"
     />
   </div>
 </template>
@@ -353,6 +354,11 @@ const quotation = ref<QuotationResponseDto | null>(null);
 /** 详情请求失败标记：失败时不得把错误掩蔽成「报价单不存在」 */
 const loadFailed = ref(false);
 const printVisible = ref(false);
+
+/** 打印模板变量：把报价单真实字段交给模板预览端点做 {{key}} 占位符替换 */
+const printVariables = computed<Record<string, unknown>>(() =>
+  quotation.value ? Object.fromEntries(Object.entries(quotation.value)) : {}
+);
 
 /** 加载详情 */
 async function loadData() {
