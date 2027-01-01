@@ -203,6 +203,8 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
     'capacity:read',
     'material-shortage:read',
     'scheduling:read',
+    'outsourcing-orders:read',
+    'outsourcing-receipts:read',
   ],
   // BPM 四页门控取后端真实派生键（bpm 是 URL 模块前缀，第四段经 RESOURCE_NAME_MAP 消歧）：
   // /bpm 开页需要待办列表或全局监控面之一，/bpm/approval 需要待办列表或审批执行入口之一。

@@ -353,6 +353,10 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'material-shortage:read'
     ),
     tab('gantt', 'gantt', () => import('@/views/scheduling/gantt.vue'), ['scheduling:read']),
+    tab('outsourcing', 'outsourcing', () => import('@/views/outsourcing/index.vue'), [
+      'outsourcing-orders:read',
+      'outsourcing-receipts:read',
+    ]),
   ]),
   '/dye-batch': workspace('/dye-batch', 'dyeBatch', [
     tab('batches', 'dyeBatch', () => import('@/views/dye-batch/index.vue'), ['dye-batches:read']),

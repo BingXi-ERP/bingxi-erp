@@ -1,5 +1,17 @@
 import { request } from './request';
 import type { ApiResponse } from '@/types/api';
+import {
+  PRODUCTION_ORDER_STATUS,
+  PRODUCTION_ORDER_STATUS_VALUES,
+  getStageStatusMeta,
+  getStageStatusLabel,
+  getStageStatusType,
+  getStageStatusColorKey,
+  OUTSOURCING_STAGE_STATUS,
+  OUTSOURCING_STAGE_STATUS_VALUES,
+  OUTSOURCING_STAGE_FLOW_ORDER,
+} from '@/utils/production-stage-status';
+export type { ProductionStageStatusMeta } from '@/utils/production-stage-status';
 
 // 生产订单出参：键 = handlers/production_order_handler.rs 的 ProductionOrderResponse 字段名
 // （snake_case，Option ⇒ | null，NOT NULL ⇒ 必选）。名称类列后端未透出，见下注释。
@@ -30,30 +42,22 @@ export interface ProductionOrder {
   updated_at: string;
 }
 
-// 生产订单状态字典
-/**
- * 生产订单状态字典。取值必须与后端一致：`models/status::general` 与
- * `models/status::production` 写入的是大写下划线值，
- * 此前这里用 draft/planned/in_production 一套小写名，
- * 导致筛选项、状态标签与操作按钮对任何真实订单都不生效。
- */
-export const PRODUCTION_ORDER_STATUS = {
-  DRAFT: { labelKey: 'production.status.draft', type: 'info' },
-  PENDING_APPROVAL: { labelKey: 'production.status.pendingApproval', type: 'warning' },
-  APPROVED: { labelKey: 'production.status.approved', type: 'primary' },
-  REJECTED: { labelKey: 'production.status.rejected', type: 'danger' },
-  SCHEDULED: { labelKey: 'production.status.scheduled', type: 'warning' },
-  IN_PROGRESS: { labelKey: 'production.status.inProgress', type: 'primary' },
-  COMPLETED: { labelKey: 'production.status.completed', type: 'success' },
-  CANCELLED: { labelKey: 'production.status.cancelled', type: 'info' },
-} as const satisfies Record<string, { labelKey: string; type: string }>;
+// 生产订订单词表由 utils/production-stage-status.ts 单源维护（历史 8 态 + 外发 17 态，
+// 后端 models/src/status/production.rs::outsourcing_stage 为权威取值），此处仅再导出，
+// 保证筛选项、状态标签、详情、甘特共用同一套标签与颜色映射。
+export {
+  PRODUCTION_ORDER_STATUS,
+  PRODUCTION_ORDER_STATUS_VALUES,
+  getStageStatusMeta,
+  getStageStatusLabel,
+  getStageStatusType,
+  getStageStatusColorKey,
+  OUTSOURCING_STAGE_STATUS,
+  OUTSOURCING_STAGE_STATUS_VALUES,
+  OUTSOURCING_STAGE_FLOW_ORDER,
+};
 
 export type ProductionOrderStatusValue = keyof typeof PRODUCTION_ORDER_STATUS;
-
-/** 全部状态（按状态机顺序），筛选下拉直接取此列表 */
-export const PRODUCTION_ORDER_STATUS_VALUES = Object.keys(
-  PRODUCTION_ORDER_STATUS
-) as ProductionOrderStatusValue[];
 
 /**
  * 生产订单列表查询参数——严格对齐后端 production_order_handler.rs::ListProductionOrdersQuery。

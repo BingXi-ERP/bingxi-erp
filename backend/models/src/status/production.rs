@@ -124,3 +124,66 @@ pub mod step_record {
     /// 回修：回修工序，关联原工序记录
     pub const REWORK: &str = "rework";
 }
+
+/// 外发工序分段状态（生产订单外发场景，17 态）。
+///
+/// 与生产订单 status 的大写下划线词表口径一致（production_orders.status 为
+/// VARCHAR(20) NOT NULL，无 CHECK 约束），状态值全部不超过 20 字符。
+/// 按外发流程流转：待发坯 → 已发坯 → 织造中 → 待染色 → 染色中 → 染色完成 →
+/// 待定型 → 定型中 → 定型完成 → 待验布 → 验布中 → 验布完成 → 待入库 →
+/// 已入库 → 已完成；已暂停、已取消为任意环节的中断态，允许跳步与回退留痕。
+///
+/// 本模块只固化词表（单一事实来源）；落库写入仍由生产订单与委外单的状态机服务控制，
+/// 不新增列、不改已应用迁移。前端状态标签、颜色映射与词表顺序均取自本模块口径。
+pub mod outsourcing_stage {
+    /// 待发坯：外发订单已创建，尚未向加工商发坯
+    pub const PENDING_ISSUE: &str = "PENDING_ISSUE";
+
+    /// 已发坯：坯布已发出给加工商
+    pub const ISSUED: &str = "ISSUED";
+
+    /// 织造中：外发织造正在执行
+    pub const WEAVING: &str = "WEAVING";
+
+    /// 待染色：织造完成待外发染色
+    pub const PENDING_DYEING: &str = "PENDING_DYEING";
+
+    /// 染色中：外发染色正在执行
+    pub const DYEING: &str = "DYEING";
+
+    /// 染色完成：外发染色结束待定型
+    pub const DYEING_DONE: &str = "DYEING_DONE";
+
+    /// 待定型：染色完成待外发定型
+    pub const PENDING_SETTING: &str = "PENDING_SETTING";
+
+    /// 定型中：外发定型正在执行
+    pub const SETTING: &str = "SETTING";
+
+    /// 定型完成：外发定型结束待验布
+    pub const SETTING_DONE: &str = "SETTING_DONE";
+
+    /// 待验布：定型完成待外发验布
+    pub const PENDING_INSPECTION: &str = "PENDING_INSPECTION";
+
+    /// 验布中：外发验布正在执行
+    pub const INSPECTING: &str = "INSPECTING";
+
+    /// 验布完成：外发验布结束待入库
+    pub const INSPECTION_DONE: &str = "INSPECTION_DONE";
+
+    /// 待入库：验布完成待成品入库
+    pub const PENDING_WAREHOUSE: &str = "PENDING_WAREHOUSE";
+
+    /// 已入库：成品已入库
+    pub const WAREHOUSED: &str = "WAREHOUSED";
+
+    /// 已完成：外发全流程完成
+    pub const COMPLETED: &str = "COMPLETED";
+
+    /// 已暂停：外发流程被暂停，可从暂停点继续
+    pub const PAUSED: &str = "PAUSED";
+
+    /// 已取消：外发流程取消
+    pub const CANCELLED: &str = "CANCELLED";
+}

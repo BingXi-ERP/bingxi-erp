@@ -696,7 +696,7 @@ export default {
       capacity: 'Capacity Management',
       materialShortage: 'Material Shortage',
       quality: 'Quality Management',
-      gantt: 'Gantt Chart',
+      gantt: 'Outsourcing Progress Gantt',
       customOrders: 'Custom Orders',
       flowCards: 'Flow Cards',
       labDip: 'Lab Dip',
@@ -9618,9 +9618,6 @@ export default {
     index: {
       pageAriaLabel: 'Production Scheduling',
     },
-    gantt: {
-      pageAriaLabel: 'Scheduling Gantt Chart',
-    },
   },
   security: {
     alertTable: {
@@ -14954,6 +14951,27 @@ export default {
       completed: 'Completed',
       cancelled: 'Cancelled',
     },
+    stageStatus: {
+      pendingIssue: 'Pending Issue',
+      issued: 'Issued',
+      weaving: 'Weaving',
+      pendingDyeing: 'Pending Dyeing',
+      dyeing: 'Dyeing',
+      dyeingDone: 'Dyeing Done',
+      pendingSetting: 'Pending Setting',
+      setting: 'Setting',
+      settingDone: 'Setting Done',
+      pendingInspection: 'Pending Inspection',
+      inspecting: 'Inspecting',
+      inspectionDone: 'Inspection Done',
+      pendingWarehouse: 'Pending Warehouse',
+      warehoused: 'Warehoused',
+      completed: 'Completed',
+      paused: 'Paused',
+      cancelled: 'Cancelled',
+      unknownLabel: 'Unknown status "{status}" is not in the unified outsourcing stage vocabulary',
+      unknownType: 'Unknown status "{status}", unable to determine status tag color',
+    },
     index: {
       headerTitle: 'Production Planning Management',
       headerSubtitle: 'Manage the full lifecycle of production orders',
@@ -15060,6 +15078,15 @@ export default {
       labelPriority: 'Priority',
       labelCreateTime: 'Create Time',
       labelRemark: 'Remark',
+      trailTitle: 'Outsourcing Stage Flow Trail',
+      trailSubtitle:
+        'Shown in process order; reads real audit records only and shows empty for missing records',
+      trailColTime: 'Time',
+      trailColOperator: 'Operator',
+      trailColOperation: 'Operation',
+      trailColDescription: 'Description',
+      trailEmpty: 'No outsourcing stage flow trail records',
+      trailLoadFailed: 'Failed to load outsourcing stage flow trail',
       buttonClose: 'Close',
     },
     filter: {
@@ -15074,12 +15101,6 @@ export default {
     },
     audit: {
       unknownOperator: 'Unknown operator',
-    },
-    log: {
-      unknownStatusLabel:
-        '[prdFmts] Unknown production order status "{status}", not in the backend state machine',
-      unknownStatusType:
-        '[prdFmts] Unknown production order status "{status}", unable to determine tag color',
     },
   },
   inventoryAdjustment: {
@@ -16088,6 +16109,39 @@ export default {
       qualified: 'Qualified',
       concession: 'Concession',
       unqualified: 'Unqualified',
+    },
+    gantt: {
+      pageAriaLabel: 'Outsourcing Progress Gantt',
+      cardHeader:
+        'Outsourcing Progress Gantt (Issue / Weaving / Dyeing / Setting / Inspection / Warehouse)',
+      columnOrderNo: 'Production Order',
+      columnProduct: 'Product',
+      columnStage: 'Stage',
+      columnProcessor: 'Processor',
+      columnPlannedStart: 'Planned Start',
+      columnPlannedEnd: 'Planned End',
+      columnActualStart: 'Actual Start',
+      columnActualEnd: 'Actual End',
+      columnStatus: 'Status',
+      columnDelayDays: 'Delay Days',
+      columnCompletion: 'Completion',
+      columnSource: 'Data Source',
+      columnTimeline: 'Time Range',
+      legendPlanned: 'Planned',
+      legendActual: 'Actual',
+      stages: {
+        issue: 'Issue',
+        weaving: 'Weaving',
+        dyeing: 'Dyeing',
+        finishing: 'Setting',
+        inspection: 'Inspection',
+        warehouse: 'Warehouse',
+      },
+      emptyOrders: 'No production or outsourcing order data yet',
+      loadFailed: 'Failed to load outsourcing progress data',
+      summary: '{orderCount} orders, {stageCount} stages, {delayCount} delayed',
+      derivedNote:
+        'Status and progress are mapped from linked outsourcing orders and production orders; missing fields show "-"',
     },
     form: {
       materialCost: 'Material Cost',

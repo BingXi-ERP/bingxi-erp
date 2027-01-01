@@ -72,7 +72,8 @@ describe('业务工作台注册表', () => {
     );
     expect(missing).toEqual([]);
     const tabModules = TRAVERSAL_MODULES.filter(module => module.route.includes('?workspace_tab='));
-    expect(tabModules).toHaveLength(121);
+    // 2027-01-01: outsourcing tab added, traversal modules 121 -> 122
+    expect(tabModules).toHaveLength(122);
     expect(new Set(tabModules.map(module => module.id)).size).toBe(tabModules.length);
   });
 
@@ -179,6 +180,8 @@ describe('业务工作台注册表', () => {
       capacity: ['capacity:read'],
       shortage: 'material-shortage:read',
       gantt: ['scheduling:read'],
+      // 2027-01-01: production workspace gains an outsourcing tab
+      outsourcing: ['outsourcing-orders:read', 'outsourcing-receipts:read'],
     });
     expect(
       resolveWorkspaceTabSelection('/production?workspace_tab=capacity', ['capacity:read'], tabs)
