@@ -10617,6 +10617,10 @@ export default {
         aria: '角色权限配置对话框',
         filterPlaceholder: '搜索资源或操作（支持中文名）',
         adminReadonlyHint: '超级管理员角色的权限由系统维护，此处仅可查看',
+        totalCount: '权限总数：{total}',
+        selectedCount: '已勾选：{selected}',
+        dataScopeLabel: '数据范围：',
+        dataScopeNone: '未配置',
         button: {
           cancel: '取消',
           save: '保存',

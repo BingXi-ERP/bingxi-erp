@@ -10708,6 +10708,10 @@ export default {
         filterPlaceholder: 'Search resource or action (localized names supported)',
         adminReadonlyHint:
           'Super admin permissions are maintained by the system; this view is read-only',
+        totalCount: 'Total permissions: {total}',
+        selectedCount: 'Selected: {selected}',
+        dataScopeLabel: 'Data scope: ',
+        dataScopeNone: 'Not configured',
         button: {
           cancel: 'Cancel',
           save: 'Save',
