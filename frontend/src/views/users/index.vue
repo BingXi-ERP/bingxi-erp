@@ -7,7 +7,7 @@
   <div class="user-tab">
     <div class="page-header">
       <h2 class="page-title">{{ t('system.user.title') }}</h2>
-      <el-button type="primary" @click="openUserDialog()">
+      <el-button v-permission="PERMISSIONS.USER_CREATE" type="primary" @click="openUserDialog()">
         <el-icon><Plus /></el-icon> {{ t('system.user.button.create') }}
       </el-button>
     </div>
@@ -83,6 +83,7 @@
           <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
         </el-table-column>
         <el-table-column
+          v-if="canEditOrDelete"
           :label="t('system.user.table.operation')"
           width="150"
           :fixed="isPhone ? undefined : 'right'"
@@ -207,11 +208,21 @@ import { onMounted } from 'vue';
 import { useTableApi } from '@/composables/useTableApi';
 // 权限码统一取 PERMISSIONS 常量，与后端 users 资源键对齐
 import { PERMISSIONS } from '@/constants/permissions';
+import { hasRoutePermission } from '@/utils/permissions';
+import { useUserStore } from '@/store/user';
 
 // 提示文案走 i18n 键，不写硬编码中文
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
+// 只读角色（如总经理）无编辑/删除权限时隐藏空操作列，不叠出权限不足提示
+const canEditOrDelete = computed(() => {
+  const perms = useUserStore().userInfo?.permissions || [];
+  return (
+    hasRoutePermission(PERMISSIONS.USER_UPDATE, perms) ||
+    hasRoutePermission(PERMISSIONS.USER_DELETE, perms)
+  );
+});
 
 const userQuery = reactive({
   keyword: '',
@@ -364,6 +375,7 @@ const openUserDialog = (row?: User) => {
     Object.assign(userForm, {
       id: row.id,
       username: row.username,
+      real_name: row.real_name || '',
       phone: row.phone || '',
       email: row.email || '',
       department_id: row.department_id,
@@ -376,6 +388,7 @@ const openUserDialog = (row?: User) => {
     Object.assign(userForm, {
       id: 0,
       username: '',
+      real_name: '',
       password: '',
       phone: '',
       email: '',
