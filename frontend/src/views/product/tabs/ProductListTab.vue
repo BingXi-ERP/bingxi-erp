@@ -115,7 +115,7 @@
           <el-button @click="emit('openImport')">
             <el-icon><Upload /></el-icon>{{ t('product.productListTab.buttonImport') }}
           </el-button>
-          <el-button @click="batchProductVisible = true">
+          <el-button @click="openBatchProduct('create')">
             {{ t('product.productListTab.batchProductTitle') }}
           </el-button>
           <!-- 产品属敏感导出，只能发起审批申请；无申请权限的角色不渲染该入口 -->
@@ -423,18 +423,95 @@
     <el-dialog
       v-model="batchProductVisible"
       :title="t('product.productListTab.batchProductTitle')"
-      width="620"
+      width="780"
     >
       <el-radio-group v-model="batchProductMode" style="margin-bottom: 8px">
         <el-radio value="create">{{ t('product.productListTab.batchProductCreate') }}</el-radio>
         <el-radio value="update">{{ t('product.productListTab.batchProductUpdate') }}</el-radio>
       </el-radio-group>
-      <el-input
-        v-model="batchProductText"
-        type="textarea"
-        :rows="8"
-        :placeholder="t('product.productListTab.batchProductPlaceholder')"
-      />
+      <div class="batch-toolbar">
+        <el-button size="small" @click="addProductBatchRow">{{
+          t('product.productListTab.batchProductAddRow')
+        }}</el-button>
+        <el-button size="small" @click="copyProductBatchRow">{{
+          t('product.productListTab.batchProductCopyRow')
+        }}</el-button>
+        <span class="batch-hint">{{ t('product.productListTab.batchProductPasteHint') }}</span>
+      </div>
+      <el-table
+        :data="productBatchRows"
+        border
+        size="small"
+        class="batch-product-table"
+        :aria-label="t('product.productListTab.batchProductAria')"
+      >
+        <el-table-column type="index" label="#" width="48" align="center" />
+        <el-table-column
+          v-if="batchProductMode === 'update'"
+          :label="t('product.productListTab.batchProductId')"
+          min-width="100"
+        >
+          <template #default="{ row }">
+            <el-input
+              v-model="row.id"
+              inputmode="numeric"
+              :class="{ 'is-invalid': row.errors.id }"
+              @input="row.errors.id = ''"
+            />
+            <div v-if="row.errors.id" class="batch-row-error">
+              {{ row.errors.id }}
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('product.productListTab.batchProductCode')" min-width="130">
+          <template #default="{ row }">
+            <el-input
+              v-model="row.product_code"
+              :class="{ 'is-invalid': row.errors.product_code }"
+              @input="row.errors.product_code = ''"
+            />
+            <div v-if="row.errors.product_code" class="batch-row-error">
+              {{ row.errors.product_code }}
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('product.productListTab.batchProductName')" min-width="130">
+          <template #default="{ row }">
+            <el-input
+              v-model="row.product_name"
+              :class="{ 'is-invalid': row.errors.product_name }"
+              @input="row.errors.product_name = ''"
+            />
+            <div v-if="row.errors.product_name" class="batch-row-error">
+              {{ row.errors.product_name }}
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('product.productListTab.batchProductPrice')" min-width="110">
+          <template #default="{ row }">
+            <el-input v-model="row.price" inputmode="decimal" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('product.productListTab.batchProductUnit')" min-width="90">
+          <template #default="{ row }">
+            <el-input v-model="row.unit" />
+          </template>
+        </el-table-column>
+        <el-table-column
+          :label="t('product.productListTab.batchProductOperation')"
+          width="76"
+          align="center"
+        >
+          <template #default="{ $index }">
+            <el-button link type="danger" size="small" @click="removeProductBatchRow($index)">
+              {{ t('product.productListTab.batchProductDeleteRow') }}
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div v-if="productBatchGeneralError" class="batch-row-error">
+        {{ productBatchGeneralError }}
+      </div>
       <template #footer>
         <el-button @click="batchProductVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="batchProductSaving" @click="handleBatchProduct">
@@ -1005,30 +1082,140 @@ const selectedIds = ref<number[]>([]);
 const handleSelectionChange = (rows: Product[]) => {
   selectedIds.value = rows.map(r => r.id);
 };
-// ===== 批量维护产品（batchCreateProducts / batchUpdateProducts，JSON 数组） =====
+// ===== 批量维护产品（batchCreateProducts / batchUpdateProducts，可编辑明细表格） =====
 const batchProductVisible = ref(false);
 const batchProductSaving = ref(false);
 const batchProductMode = ref<'create' | 'update'>('create');
-const batchProductText = ref('');
+
+interface ProductBatchRow {
+  id: string;
+  product_code: string;
+  product_name: string;
+  price: string;
+  unit: string;
+  errors: {
+    id?: string;
+    product_code?: string;
+    product_name?: string;
+  };
+}
+
+const createProductBatchRow = (): ProductBatchRow => ({
+  id: '',
+  product_code: '',
+  product_name: '',
+  price: '',
+  unit: '',
+  errors: {},
+});
+
+const productBatchRows = ref<ProductBatchRow[]>([
+  createProductBatchRow(),
+  createProductBatchRow(),
+  createProductBatchRow(),
+]);
+const productBatchGeneralError = ref('');
+
+const openBatchProduct = (mode: 'create' | 'update') => {
+  batchProductMode.value = mode;
+  productBatchRows.value = [
+    createProductBatchRow(),
+    createProductBatchRow(),
+    createProductBatchRow(),
+  ];
+  productBatchGeneralError.value = '';
+  batchProductVisible.value = true;
+};
+
+const addProductBatchRow = () => {
+  productBatchGeneralError.value = '';
+  productBatchRows.value = [...productBatchRows.value, createProductBatchRow()];
+};
+
+const copyProductBatchRow = () => {
+  productBatchGeneralError.value = '';
+  const last = productBatchRows.value[productBatchRows.value.length - 1] ?? createProductBatchRow();
+  productBatchRows.value = [
+    ...productBatchRows.value,
+    {
+      id: last.id,
+      product_code: last.product_code,
+      product_name: last.product_name,
+      price: last.price,
+      unit: last.unit,
+      errors: {},
+    },
+  ];
+};
+
+const removeProductBatchRow = (index: number) => {
+  productBatchGeneralError.value = '';
+  const next = productBatchRows.value.filter((_, i) => i !== index);
+  productBatchRows.value = next.length ? next : [createProductBatchRow()];
+};
+
+const validateProductBatchRows = (): boolean => {
+  productBatchGeneralError.value = '';
+  if (!productBatchRows.value.length) {
+    productBatchGeneralError.value = t('product.productListTab.batchProductAtLeastOneRow');
+    return false;
+  }
+  const codes = new Set<string>();
+  let valid = true;
+  productBatchRows.value.forEach((row, index) => {
+    row.errors = {};
+    const required = (field: keyof ProductBatchRow['errors'], message: string) => {
+      row.errors[field] = t('product.productListTab.batchProductRowRequired', {
+        row: index + 1,
+        message,
+      });
+      valid = false;
+    };
+    if (batchProductMode.value === 'update') {
+      if (!Number.isInteger(Number(row.id)) || Number(row.id) <= 0) {
+        required('id', t('product.productListTab.batchProductIdRequired'));
+      }
+    }
+    if (!row.product_code.trim()) {
+      required('product_code', t('product.productListTab.batchProductCodeRequired'));
+    }
+    if (!row.product_name.trim()) {
+      required('product_name', t('product.productListTab.batchProductNameRequired'));
+    }
+    if (row.product_code.trim()) {
+      if (codes.has(row.product_code.trim())) {
+        required('product_code', t('product.productListTab.batchProductCodeDuplicate'));
+      } else {
+        codes.add(row.product_code.trim());
+      }
+    }
+  });
+  return valid;
+};
+
+const mapProductBatchRows = (): Partial<Product>[] =>
+  productBatchRows.value.map(row => {
+    const item: Partial<Product> = {
+      product_code: row.product_code.trim(),
+      product_name: row.product_name.trim(),
+    };
+    if (batchProductMode.value === 'update' && Number(row.id) > 0) {
+      item.id = Number(row.id);
+    }
+    if (row.price.trim() !== '') item.price = Number(row.price);
+    if (row.unit.trim() !== '') item.unit = row.unit.trim();
+    return item;
+  });
 
 const handleBatchProduct = async () => {
-  let payload: unknown;
-  try {
-    payload = JSON.parse(batchProductText.value || '[]');
-  } catch {
-    ElMessage.warning(t('product.productListTab.batchColorsInvalid'));
-    return;
-  }
-  if (!Array.isArray(payload) || payload.length === 0) {
-    ElMessage.warning(t('product.productListTab.batchColorsInvalid'));
-    return;
-  }
+  if (!validateProductBatchRows()) return;
+  const payload = mapProductBatchRows();
   batchProductSaving.value = true;
   try {
     const res =
       batchProductMode.value === 'create'
-        ? await batchCreateProducts(payload as Partial<Product>[])
-        : await batchUpdateProducts(payload as Partial<Product>[]);
+        ? await batchCreateProducts(payload)
+        : await batchUpdateProducts(payload);
     // 后端批量接口逐行校验失败时仍返回 HTTP 200（success=false, failed=N, errors 明细），
     // 未消费会导致“操作成功”假象；仅 success=true 才关闭并刷新。
     const result = res.data;
@@ -1039,7 +1226,11 @@ const handleBatchProduct = async () => {
     }
     ElMessage.success(t('common.success'));
     batchProductVisible.value = false;
-    batchProductText.value = '';
+    productBatchRows.value = [
+      createProductBatchRow(),
+      createProductBatchRow(),
+      createProductBatchRow(),
+    ];
     fetchData();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
@@ -1247,6 +1438,28 @@ onMounted(() => {
   flex-direction: column;
   gap: 8px;
   margin-top: 12px;
+}
+.batch-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.batch-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.batch-product-table {
+  width: 100%;
+}
+.batch-row-error {
+  font-size: 12px;
+  color: var(--el-color-danger);
+  margin-top: 2px;
+}
+.batch-product-table :deep(.el-input.is-invalid .el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
 }
 .export-requests-head {
   display: flex;
