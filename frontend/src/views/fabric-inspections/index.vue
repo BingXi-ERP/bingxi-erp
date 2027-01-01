@@ -210,6 +210,9 @@
         <el-descriptions-item label="验布日期">{{
           detailRow.inspection_date || '-'
         }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.detail.inspectedTime')">{{
+          detailRow.created_at || '-'
+        }}</el-descriptions-item>
         <el-descriptions-item label="验布员">{{
           detailRow.inspector_name || '-'
         }}</el-descriptions-item>
@@ -230,6 +233,15 @@
         }}</el-descriptions-item>
         <el-descriptions-item label="检验码数">{{
           detailRow.inspected_yards ?? '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.detail.totalRolls')">{{
+          detailRow.total_rolls ?? '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.detail.totalRollLength')">{{
+          detailRow.total_roll_length ?? '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.detail.totalRollWeight')">{{
+          detailRow.total_roll_weight ?? '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="合格率 %">{{
           detailRow.qualification_rate ?? '-'
@@ -254,6 +266,7 @@
         </el-table-column>
         <el-table-column prop="position_yards" label="位置(码)" width="90" />
         <el-table-column prop="defect_length_inches" label="长度(英寸)" width="100" />
+        <el-table-column prop="points" :label="t('fabricInspections.columns.points')" width="80" />
         <el-table-column prop="direction" label="方向" width="70">
           <template #default="{ row }">{{ row.direction || '-' }}</template>
         </el-table-column>

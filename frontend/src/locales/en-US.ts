@@ -12162,6 +12162,13 @@ export default {
       totalDefectPoints: 'Total Defect Points',
       grade: 'Grade',
       inspectorName: 'Inspector',
+      points: 'Points',
+    },
+    detail: {
+      inspectedTime: 'Inspected At',
+      totalRolls: 'Rolls',
+      totalRollLength: 'Total Roll Length (m)',
+      totalRollWeight: 'Total Roll Weight (kg)',
     },
     page: {
       title: 'Fabric Inspection Management',

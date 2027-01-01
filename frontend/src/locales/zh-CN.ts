@@ -12061,6 +12061,13 @@ export default {
       totalDefectPoints: '总扣分',
       grade: '等级',
       inspectorName: '验布员',
+      points: '扣分',
+    },
+    detail: {
+      inspectedTime: '验布时间',
+      totalRolls: '打卷数',
+      totalRollLength: '卷长合计(m)',
+      totalRollWeight: '卷重合计(kg)',
     },
     page: {
       title: '验布管理',
