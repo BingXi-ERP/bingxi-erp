@@ -32,6 +32,15 @@
         class="filter-form"
         :aria-label="t('quotations.list.filterAriaLabel')"
       >
+        <el-form-item :label="t('quotations.list.keywordLabel')">
+          <el-input
+            v-model="filters.keyword"
+            clearable
+            :placeholder="t('quotations.list.keywordPlaceholder')"
+            style="width: 220px"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
         <el-form-item :label="t('quotations.list.labelCustomer')">
           <el-select
             v-model="filters.customer_id"
@@ -345,6 +354,7 @@ const router = useRouter();
 const customers = ref<Array<{ id: number; customer_name?: string; name?: string }>>([]);
 
 const filters = reactive({
+  keyword: '',
   customer_id: undefined as number | undefined,
   status: undefined as QuotationStatus | undefined,
 });
@@ -374,6 +384,7 @@ const {
 
 /** 同步筛选条件到 useTableApi.queryParams */
 function syncQueryParams() {
+  setQueryParam('keyword', filters.keyword.trim() || undefined);
   setQueryParam('customer_id', filters.customer_id);
   setQueryParam('status', filters.status);
 }
@@ -403,6 +414,7 @@ function handleSearch() {
 }
 
 function handleReset() {
+  filters.keyword = '';
   filters.customer_id = undefined;
   filters.status = undefined;
   handleSearch();

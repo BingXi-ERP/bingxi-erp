@@ -9158,6 +9158,10 @@ export default {
       convertSuccess: 'Converted successfully, Sales Order ID: {id}',
     },
     create: {
+      amountAuthoritativeHint:
+        'Amount is calculated by weight on the server and shown in details/list after saving',
+      savedIdMissing: 'Save response is missing a valid quotation ID, check server logs',
+      draftSavedWithNo: 'Quotation {no} saved as draft',
       titleEdit: 'Edit Quotation',
       titleCreate: 'Create Quotation',
       back: 'Back',
@@ -9184,9 +9188,6 @@ export default {
       sectionTerms: 'Trade Terms',
       labelRemark: 'Remark',
       remarkPlaceholder: 'Remark (Optional)',
-      subtotal: 'Subtotal: ',
-      taxAmount: 'Tax: ',
-      total: 'Total: ',
       saveDraft: 'Save Draft',
       submitApproval: 'Submit for Approval',
       cancel: 'Cancel',
@@ -9290,6 +9291,8 @@ export default {
       cancelSuccess: 'Quotation cancelled (voided)',
     },
     list: {
+      keywordLabel: 'No./Customer',
+      keywordPlaceholder: 'Search by quotation no.',
       title: 'Quotation Management',
       createNew: 'Create Quotation',
       terms: 'Terms',
