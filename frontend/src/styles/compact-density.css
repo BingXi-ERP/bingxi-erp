@@ -13,15 +13,25 @@
  * 不做极限压缩。折叠展开行的内边距在表格密度规则之后显式重申，防止随 td 收窄。
  */
 
-/* ---- 表格密度：竖向 8→5、横向 12→8，分隔线与列间呼吸保留 ---- */
-.el-table th.el-table__cell,
+/* ---- 桌面量化密度：表头高 42px、行高 44px、单元格上下 9px 左右 12px ---- */
+.el-table th.el-table__cell {
+  height: 42px;
+  padding: 9px 0;
+}
+
 .el-table td.el-table__cell {
-  padding: 5px 0;
+  height: 44px;
+  padding: 9px 0;
 }
 
 .el-table .cell {
-  padding: 0 8px;
+  padding: 0 12px;
   line-height: 1.45;
+}
+
+/* 行内操作按钮间距 8px，避免与状态列遮挡 */
+.el-table .cell .el-button + .el-button {
+  margin-left: 8px;
 }
 
 /* 展开行承载嵌套内容，不随 td 密度收窄（EP 默认 20px 50px，收敛为 12px 16px） */
@@ -77,20 +87,32 @@
 
 /* ---- 版面密度小幅收敛（默认 20px/18px/16px/32px） ---- */
 .el-card {
-  --el-card-padding: 14px;
+  --el-card-padding: 20px;
+}
+
+.el-card + .el-card {
+  margin-top: 16px;
 }
 
 .el-form-item {
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
-/* 行内筛选表单的横向间距是筛选行拥挤的主因，32px 收敛到 16px */
+/* 行内工具栏控件高 34px、间距 10px，表单标签与字段间距 8px */
+.el-form--inline {
+  --el-component-size: 34px;
+}
+
 .el-form--inline .el-form-item {
-  margin-right: 16px;
+  margin-right: 10px;
+}
+
+.el-form-item__label {
+  margin-right: 8px;
 }
 
 .el-dialog {
-  --el-dialog-padding-primary: 12px;
+  --el-dialog-padding-primary: 20px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 32px);
   display: flex;
