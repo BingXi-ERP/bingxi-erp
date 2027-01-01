@@ -4796,9 +4796,20 @@ export default {
       buttonAdd: 'Add',
       buttonSave: 'Save',
       buttonBatchColors: 'Batch Add Colors',
-      batchColorsPlaceholder:
-        'JSON array, e.g. [{\'{\'}"color_no":"R001","color_name":"Red"{\'}\'},{\'{\'}"color_no":"B002","color_name":"Blue"{\'}\'}]',
-      batchColorsInvalid: 'Please enter a valid JSON array (1+ items)',
+      batchColorAddRow: 'Add Row',
+      batchColorCopyRow: 'Copy Row',
+      batchColorPasteHint:
+        'Paste multiple rows from Excel (color no / color name / extra cost / fastness grade); empty rows are ignored',
+      batchColorTableAria: 'Batch color entry table',
+      batchColorRowNoRequired: 'Row {row}: color no is required',
+      batchColorRowNameRequired: 'Row {row}: color name is required',
+      batchColorRowCostInvalid:
+        'Row {row}: extra cost must be a non-negative number (up to 2 decimals)',
+      batchColorRowDuplicate: 'Row {row}: color no {value} duplicates an earlier row',
+      batchColorEmpty: 'Fill in at least one valid color row',
+      batchColorInvalidRow: 'Fix the highlighted rows before submitting',
+      batchProductInvalid: 'Enter valid batch product data (1+ items)',
+      batchColorSuccess: 'Added {count} colors',
       colorDeleteConfirm: 'Delete color "{no}"?',
       colorDeleteTitle: 'Delete Confirmation',
       batchProductTitle: 'Batch Maintain Products',
