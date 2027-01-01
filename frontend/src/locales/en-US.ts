@@ -12676,6 +12676,7 @@ export default {
       partyB: 'Party B (Signature & Seal)',
       signDate: 'Signing Date',
       printFailed: 'Stamped print failed',
+      docTitleFallback: 'Sales Contract (Stamped)',
       logPrinted: 'Sales contract stamped print started',
       logProductFailed: 'Failed to load product profile for stamped print',
     },

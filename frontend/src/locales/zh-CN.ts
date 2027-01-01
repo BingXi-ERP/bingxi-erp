@@ -12572,6 +12572,7 @@ export default {
       partyB: '乙方（签字盖章）',
       signDate: '签署日期',
       printFailed: '盖章版打印失败',
+      docTitleFallback: '销售合同盖章版',
       logPrinted: '销售合同盖章版已发起打印',
       logProductFailed: '盖章版打印读取产品档案失败',
     },

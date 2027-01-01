@@ -27,6 +27,7 @@ import {
 } from '@/api/sales-contract';
 import { formatCurrency, getStatusLabel } from './scFmts';
 import { escapeHtml } from '@/utils/print';
+import { printDocumentLocally } from '@/utils/local-print';
 import { getProductById, type Product } from '@/api/product';
 import { logAuxLoadFailure } from '@/utils/logger';
 // 导出走后端带水印 xlsx 接口
@@ -295,9 +296,8 @@ export function useScProc(refresh: RefreshCallbacks) {
   /** 打印当前列表 */
   const handlePrint = (contractList: { value: SalesContract[] } | SalesContract[]) => {
     const list = Array.isArray(contractList) ? contractList : contractList.value;
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      msg.error('printWindowBlocked');
+    if (list.length === 0) {
+      msg.warning('noDataToPrint');
       return;
     }
     const rows = list
@@ -317,7 +317,7 @@ export function useScProc(refresh: RefreshCallbacks) {
     const now = new Date().toISOString().split('T')[0];
     // 打印页标题、表头与统计行全部走 i18n（salesContract.proc.*），静态文案也过 escapeHtml 统一口径
     const docTitle = escapeHtml(tr('salesContract.proc.printDocTitle'));
-    printWindow.document.write(`
+    const html = `
       <html><head><meta charset="utf-8"><title>${docTitle}</title>
       <style>
         @media print { @page { size: landscape; } }
@@ -335,9 +335,8 @@ export function useScProc(refresh: RefreshCallbacks) {
         <tbody>${rows}</tbody>
       </table>
       </body></html>
-    `);
-    printWindow.document.close();
-    printWindow.onload = () => printWindow.print();
+    `;
+    void printDocumentLocally(docTitle, html);
   };
 
   /**
@@ -469,16 +468,9 @@ export function useScProc(refresh: RefreshCallbacks) {
   </div>
 </body></html>`;
 
-      const printWindow = window.open('', '_blank');
-      if (!printWindow) {
-        msg.error('printWindowBlocked');
-        return;
-      }
-      printWindow.document.write(html);
-      printWindow.document.close();
-      printWindow.onload = () => printWindow.print();
+      const docTitle = contract.data.contract_no || tr('salesContract.stampPrint.docTitleFallback');
+      void printDocumentLocally(docTitle, html);
       logger.info(tr('salesContract.stampPrint.logPrinted'), { id: row.id });
-      msg.printOpened();
     } catch (e: unknown) {
       const err = e as { message?: string };
       if (!isGlobalErrorShown(e)) {
