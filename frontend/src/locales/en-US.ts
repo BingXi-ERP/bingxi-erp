@@ -10747,6 +10747,12 @@ export default {
         selectedCount: 'Selected: {selected}',
         dataScopeLabel: 'Data scope: ',
         dataScopeNone: 'Not configured',
+        group: {
+          menu: 'Menu',
+          tab: 'Tab',
+          dataScope: 'Data Scope',
+          other: 'Other',
+        },
         button: {
           cancel: 'Cancel',
           save: 'Save',
