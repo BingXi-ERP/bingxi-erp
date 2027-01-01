@@ -571,7 +571,7 @@ async fn d10_reject_own_order_with_approval_permission_flips_status() {
         StatusCode::OK,
         "持审批权限的提交人可自驳自创销售订单: {v}"
     );
-    assert_eq!(v["code"], "SUCCESS", "自审通过归成功族: {v}");
+    assert_eq!(v["code"], 200, "自审通过归成功族: {v}");
     assert_eq!(
         read_so_status(&db, SO_OWN).await,
         "rejected",
