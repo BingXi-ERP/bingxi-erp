@@ -199,6 +199,11 @@ import { useUserStore } from '@/store/user';
 import { permissionResourceLabelKey } from '@/constants/permission-resource';
 import { permissionActionLabelKey } from '@/constants/permission-action';
 import {
+  PERMISSION_GROUP_ORDER,
+  resolvePermissionCategory,
+  type PermissionGroupKey,
+} from '@/constants/permission-groups';
+import {
   getRoleList,
   createRole,
   updateRole,
@@ -366,8 +371,13 @@ const permissionTreeRef = ref<{
 const permissionFilterText = ref('');
 const roleDataPermissions = ref<DataPermissionRole[]>([]);
 const scopeTypes = ref<ScopeType[]>([]);
+// 权限总数按三级树最末层叶节点（资源×动作）计数，与后端 /permissions 目录条目数一致
 const permissionTotalCount = computed(() =>
-  permissionTree.value.reduce((sum, group) => sum + group.children.length, 0)
+  permissionTree.value.reduce(
+    (sum, category) =>
+      sum + category.children.reduce((sub, group) => sub + group.children.length, 0),
+    0
+  )
 );
 const checkedLeafCount = computed(() => checkedKeys.value.length);
 const dataScopeSummary = computed(() => {
@@ -428,16 +438,15 @@ const openPermissionDialog = (row: Role) => {
 };
 
 /**
- * 树过滤：按节点展示文案（资源/动作的 i18n 标签）子串匹配，忽略大小写；
- * 分组节点命中时其子节点随之露出，避免搜"用户"只剩光杆分组。
+ * 树过滤：按节点展示文案（分组/资源/动作的 i18n 标签）子串匹配，忽略大小写；
+ * 命中任意后代节点时其祖先链随之露出，避免三级分组下搜"用户"只剩光杆分组。
  */
 const filterPermissionNode = (value: string, data: PermissionTreeNode): boolean => {
   if (!value) return true;
   const needle = value.toLowerCase();
-  return (
-    data.label.toLowerCase().includes(needle) ||
-    data.children.some(child => child.label.toLowerCase().includes(needle))
-  );
+  const matches = (node: PermissionTreeNode): boolean =>
+    node.label.toLowerCase().includes(needle) || node.children.some(matches);
+  return matches(data);
 };
 
 watch(permissionFilterText, value => {
@@ -473,7 +482,9 @@ const fetchRolePermissions = async (roleId: number) => {
     existingGrants.value = map;
     // 超管持 *:* 通配：树按全权限展示（全部勾选），与管理员拥有全部权限的口径一致
     checkedKeys.value = hasWildcard
-      ? permissionTree.value.flatMap(group => group.children.map(child => child.key))
+      ? permissionTree.value.flatMap(category =>
+          category.children.flatMap(group => group.children.map(leaf => leaf.key))
+        )
       : keys;
     grantsLoaded.value = true;
   } catch (e) {
@@ -489,12 +500,14 @@ interface PermissionTreeNode {
   children: PermissionTreeNode[];
 }
 
-// 权限目录按 resource_type 分组为两层树（后端 /permissions 无 parent_id 层级）。
+// 权限目录按「菜单/页签/数据范围/其他」三级分组为树（后端 /permissions 无 parent_id 层级，
+// 分类元数据由后端 category 字段与前端 constants/permission-groups.ts 同源提供）。
 // 节点文案与权限管理页（views/permissions/index.vue）同源：资源 token 走
 // constants/permission-resource 的词条映射（注册表词表优先、数据权限词表兜底）、
 // 动作 token 走 constants/permission-action 的映射，词表外原样显示后端 token 并留 warn——
 // 界面不再露出 `users::read` 这类原始键串。data-key 保持 `${rt}::${action}`/
-// `group::${rt}` 形态不变（e2e 与勾选集合计算都按该键契约定位，展示文案与主键解耦）。
+// `group::${rt}`/`category::${cat}` 形态：资源分组与叶子键契约不变（e2e 与勾选集合计算按该键
+// 契约定位），分类节点用 category:: 前缀，展示文案与主键解耦。
 const warnedTreeTokens = new Set<string>();
 
 /** 资源 token 展示文案：有词条走 i18n，无词条原样显示并同 token 只 warn 一次 */
@@ -517,18 +530,41 @@ const actionLabel = (value: string): string => {
   return labelKey ? t(labelKey) : value;
 };
 
+/** 三级分组标签 i18n 键映射 */
+const PERMISSION_GROUP_LABEL_KEYS: Record<PermissionGroupKey, string> = {
+  menu: 'system.role.permissionDialog.group.menu',
+  tab: 'system.role.permissionDialog.group.tab',
+  'data-scope': 'system.role.permissionDialog.group.dataScope',
+  other: 'system.role.permissionDialog.group.other',
+};
+
+/** 分组节点展示文案 */
+const permissionGroupLabel = (key: PermissionGroupKey): string =>
+  t(PERMISSION_GROUP_LABEL_KEYS[key]);
+
+/**
+ * 由权限目录构建三级树：分类（菜单/页签/数据范围/其他）→ 资源分组 → 动作叶子。
+ * 分类由 resolvePermissionCategory 同源给出（后端 category 元数据优先，前端静态映射兜底）；
+ * 未分类资源显式落「其他」分组，目录条目不丢。空分类不渲染，避免光杆分组。
+ */
 const buildPermissionTree = (perms: Permission[]): PermissionTreeNode[] => {
-  const groups = new Map<string, PermissionTreeNode>();
+  const byCategory = new Map<PermissionGroupKey, Map<string, PermissionTreeNode>>();
   perms.forEach(p => {
     if (!p.resource_type || !p.action) return;
-    let g = groups.get(p.resource_type);
+    const category = resolvePermissionCategory(p.resource_type, p.category);
+    let rtMap = byCategory.get(category);
+    if (!rtMap) {
+      rtMap = new Map<string, PermissionTreeNode>();
+      byCategory.set(category, rtMap);
+    }
+    let g = rtMap.get(p.resource_type);
     if (!g) {
       g = {
         key: `group::${p.resource_type}`,
         label: resourceTypeLabel(p.resource_type),
         children: [],
       };
-      groups.set(p.resource_type, g);
+      rtMap.set(p.resource_type, g);
     }
     g.children.push({
       key: permKey(p.resource_type, p.action),
@@ -536,16 +572,27 @@ const buildPermissionTree = (perms: Permission[]): PermissionTreeNode[] => {
       children: [],
     });
   });
-  return Array.from(groups.values()).sort((a, b) =>
-    resourceTypeLabel(a.key.slice('group::'.length)).localeCompare(
-      resourceTypeLabel(b.key.slice('group::'.length))
-    )
-  );
+  return PERMISSION_GROUP_ORDER.filter(category => byCategory.has(category)).map(category => {
+    const rtMap = byCategory.get(category) as Map<string, PermissionTreeNode>;
+    const groups = Array.from(rtMap.values()).sort((a, b) =>
+      resourceTypeLabel(a.key.slice('group::'.length)).localeCompare(
+        resourceTypeLabel(b.key.slice('group::'.length))
+      )
+    );
+    return {
+      key: `category::${category}`,
+      label: permissionGroupLabel(category),
+      children: groups,
+    };
+  });
 };
 
 const WRITE_ACTIONS_REQUIRING_READ = new Set(['create', 'update', 'delete']);
 const handlePermissionCheck = (_: unknown, { checkedKeys: keys }: { checkedKeys: unknown[] }) => {
-  const raw = keys.map(k => String(k)).filter(k => !k.startsWith('group::'));
+  // 仅保留叶子键（资源×动作），排除分类节点（category::）与资源分组节点（group::）
+  const raw = keys
+    .map(k => String(k))
+    .filter(k => !k.startsWith('group::') && !k.startsWith('category::'));
   // 读写语义：资源型 CRUD 写（create/update/delete）必须有同资源 read —— 无读权限的功能
   // 不可见，也不应可写。勾选写时自动补勾同资源 read；与后端批量终集合校验同一判据。
   const selected = new Set(raw);

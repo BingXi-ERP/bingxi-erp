@@ -10662,6 +10662,12 @@ export default {
         selectedCount: '已勾选：{selected}',
         dataScopeLabel: '数据范围：',
         dataScopeNone: '未配置',
+        group: {
+          menu: '菜单',
+          tab: '页签',
+          dataScope: '数据范围',
+          other: '其他',
+        },
         button: {
           cancel: '取消',
           save: '保存',
