@@ -173,20 +173,9 @@
           />
         </el-form-item>
 
-        <!-- 金额合计 -->
+        <!-- 金额以服务端重量计价为唯一口径：保存后详情/列表回读同一 total_amount，不另算防止两套金额 -->
         <div class="totals">
-          <span
-            >{{ t('quotations.create.subtotal') }}{{ form.currency }}
-            {{ formatAmount(subtotal) }}</span
-          >
-          <span
-            >{{ t('quotations.create.taxAmount') }}{{ form.currency }}
-            {{ formatAmount(taxAmount) }}</span
-          >
-          <span class="grand-total"
-            >{{ t('quotations.create.total') }}{{ form.currency }}
-            {{ formatAmount(totalAmount) }}</span
-          >
+          <span class="grand-total">{{ t('quotations.create.amountAuthoritativeHint') }}</span>
         </div>
 
         <el-form-item>
@@ -238,7 +227,7 @@ import {
 import { getCustomerList } from '@/api/customer';
 import { getCurrencyList, type Currency } from '@/api/currency';
 import { useUserStore } from '@/store/user';
-import { decimalWireToNumber, formatDecimalAmount } from '@/utils/money';
+import { decimalWireToNumber } from '@/utils/money';
 import { toLocalDateString } from '@/utils';
 import QuotationItemEditor from './components/QuotationItemEditor.vue';
 import TermEditor from './components/TermEditor.vue';
@@ -389,34 +378,6 @@ const rules: FormRules = {
 const customers = ref<Array<{ id: number; customer_name: string }>>([]);
 
 /** 金额计算：编辑态 quantity/unit_price/tax_rate 是 number，直接算得本地展示值；提交时才转字符串 */
-const subtotal = computed(
-  () =>
-    form.items.reduce(
-      (sum: number, i: QuotationItemEditForm) => sum + (i.quantity || 0) * (i.unit_price || 0),
-      0
-    ) || 0
-);
-/** 含税金额合计：含税录入态下各行 qty × unit_price_with_tax 是录入事实，总额取此累加（口径与后端行腿 amount_with_tax 一致） */
-const inclusiveSubtotal = computed(
-  () =>
-    form.items.reduce(
-      (sum: number, i: QuotationItemEditForm) =>
-        sum + (i.quantity || 0) * (i.unit_price_with_tax || 0),
-      0
-    ) || 0
-);
-/** 税额展示：含税态取"含税总额减净额小计"的差额并与含税钩稽，禁止用乘法造含税；
- *  不含税时按单据税率（百分数）算，税率未填不出数（不做数字兜底） */
-const taxAmount = computed(() => {
-  if (form.tax_rate === undefined) return 0;
-  if (form.tax_inclusive) return inclusiveSubtotal.value - subtotal.value;
-  return (subtotal.value * form.tax_rate) / 100;
-});
-/** 总额：含税态取含税事实累加，不含税态取净额小计加税额 */
-const totalAmount = computed(() =>
-  form.tax_inclusive ? inclusiveSubtotal.value : subtotal.value + taxAmount.value
-);
-
 /** 加载客户下拉 */
 async function loadCustomers() {
   try {
@@ -610,8 +571,16 @@ async function handleSaveDraft() {
       router.push(`/quotations/${res.data?.id ?? id}`);
     } else {
       const res = await createQuotation(payload);
-      ElMessage.success(t('quotations.create.draftSaved'));
-      router.push(`/quotations/${res.data?.id ?? ''}`);
+      const savedId = res.data?.id;
+      if (savedId === undefined || savedId === null || savedId <= 0) {
+        throw new Error(t('quotations.create.savedIdMissing'));
+      }
+      ElMessage.success(
+        t('quotations.create.draftSavedWithNo', {
+          no: res.data?.quotation_no ?? String(savedId),
+        })
+      );
+      router.push(`/quotations/${savedId}`);
     }
   } catch (e: unknown) {
     //  P2-D 修复（v5 复审）：原 catch (e: any) 改为 unknown + 类型守卫
@@ -650,6 +619,9 @@ async function handleSubmit() {
       const res = await createQuotation(payload);
       quotationId = res.data?.id ?? 0;
     }
+    if (!Number.isFinite(quotationId) || quotationId <= 0) {
+      throw new Error(t('quotations.create.savedIdMissing'));
+    }
     await submitQuotation(quotationId);
     ElMessage.success(t('quotations.create.submitSuccess'));
     router.push(`/quotations/${quotationId}`);
@@ -663,10 +635,6 @@ async function handleSubmit() {
   } finally {
     submitting.value = false;
   }
-}
-
-function formatAmount(value: number): string {
-  return formatDecimalAmount(value);
 }
 
 /** 贸易条款变化（处理可选字段） */

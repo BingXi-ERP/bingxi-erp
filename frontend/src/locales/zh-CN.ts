@@ -9087,6 +9087,9 @@ export default {
       convertSuccess: '转订单成功，销售订单 ID：{id}',
     },
     create: {
+      amountAuthoritativeHint: '金额按重量计价由服务端生成，保存后在详情与列表可见',
+      savedIdMissing: '报价保存响应缺少有效单号，请检查服务端日志',
+      draftSavedWithNo: '报价单 {no} 已保存草稿',
       titleEdit: '编辑报价单',
       titleCreate: '新建报价单',
       back: '返回',
@@ -9113,9 +9116,6 @@ export default {
       sectionTerms: '贸易条款',
       labelRemark: '备注',
       remarkPlaceholder: '备注（选填）',
-      subtotal: '小计：',
-      taxAmount: '税额：',
-      total: '合计：',
       saveDraft: '保存草稿',
       submitApproval: '提交审批',
       cancel: '取消',
@@ -9215,6 +9215,8 @@ export default {
       cancelSuccess: '报价单已取消（作废）',
     },
     list: {
+      keywordLabel: '单号/客户',
+      keywordPlaceholder: '按报价单号检索',
       title: '报价单管理',
       createNew: '新建报价单',
       terms: '条款',
