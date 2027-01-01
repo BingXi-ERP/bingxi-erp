@@ -124,18 +124,18 @@
         <el-table-column
           prop="standard_name"
           :label="t('quality.standardTab.colStandardName')"
-          width="180"
+          min-width="220"
         />
-        <el-table-column prop="standard_type" :label="t('quality.standardTab.colType')" width="100">
+        <el-table-column prop="standard_type" :label="t('quality.standardTab.colType')" width="90">
           <template #default="{ row }">
             {{ getTypeLabel(row.standard_type) }}
           </template>
         </el-table-column>
-        <el-table-column prop="version" :label="t('quality.standardTab.colVersion')" width="80" />
+        <el-table-column prop="version" :label="t('quality.standardTab.colVersion')" width="70" />
         <el-table-column
           prop="status"
           :label="t('quality.standardTab.colStatus')"
-          width="100"
+          width="90"
           align="center"
         >
           <template #default="{ row }">
@@ -147,23 +147,23 @@
         <el-table-column
           prop="created_by"
           :label="t('quality.standardTab.colCreatedBy')"
-          width="100"
+          width="105"
         />
         <el-table-column
           prop="approved_by"
           :label="t('quality.standardTab.colApprovedBy')"
-          width="100"
+          width="105"
         />
         <el-table-column
           prop="approved_at"
           :label="t('quality.standardTab.colApprovedAt')"
-          width="160"
+          width="178"
         >
           <template #default="{ row }">
-            {{ row.approved_at || '-' }}
+            {{ formatDateTime(row.approved_at) }}
           </template>
         </el-table-column>
-        <el-table-column :label="t('quality.standardTab.colActions')" width="360" fixed="right">
+        <el-table-column :label="t('quality.standardTab.colActions')" width="240" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="handleView(row)">{{
               t('quality.standardTab.buttonView')
@@ -239,6 +239,7 @@ import { escapeHtml } from '@/utils/print';
 // 后端 GET /quality-standards/export 已就绪（含异步审计日志 + 水印）
 // 本 Tab 复用主质量标准页面的后端端点（getQualityStandardList 调用同一 /quality-standards 路由）
 import { exportFromBackend } from '@/utils/export';
+import { formatDateTime } from '@/utils';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();

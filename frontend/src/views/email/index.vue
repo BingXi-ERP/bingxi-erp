@@ -63,7 +63,7 @@
           </el-table-column>
           <el-table-column
             :label="t('email.index.colOperation')"
-            width="260"
+            width="200"
             :fixed="isPhone ? false : 'right'"
           >
             <template #default="{ row }">

@@ -97,19 +97,19 @@
             <el-table-column
               prop="name"
               :label="t('crmAssignment.ruleTable.name')"
-              min-width="150"
+              min-width="180"
               show-overflow-tooltip
             />
             <el-table-column
               prop="days"
               :label="t('crmAssignment.ruleTable.days')"
-              width="120"
+              width="110"
               align="center"
             />
             <el-table-column
               prop="is_enabled"
               :label="t('crmAssignment.ruleTable.status')"
-              width="100"
+              width="90"
               align="center"
             >
               <template #default="{ row }">
@@ -122,18 +122,22 @@
             <el-table-column
               prop="created_at"
               :label="t('crmAssignment.ruleTable.createdAt')"
-              width="170"
+              width="178"
               align="center"
-            />
+            >
+              <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+            </el-table-column>
             <el-table-column
               prop="updated_at"
               :label="t('crmAssignment.ruleTable.updatedAt')"
-              width="170"
+              width="178"
               align="center"
-            />
+            >
+              <template #default="{ row }">{{ formatDateTime(row.updated_at) }}</template>
+            </el-table-column>
             <el-table-column
               :label="t('crmAssignment.ruleTable.operation')"
-              width="200"
+              width="120"
               align="center"
               fixed="right"
             >
@@ -242,30 +246,30 @@
             <el-table-column
               prop="customer_name"
               :label="t('crmAssignment.manualTable.customerName')"
-              min-width="150"
+              min-width="220"
               show-overflow-tooltip
             />
             <el-table-column
               prop="contact_person"
               :label="t('crmAssignment.manualTable.contactPerson')"
-              width="100"
+              width="110"
               show-overflow-tooltip
             />
             <el-table-column
               prop="phone"
               :label="t('crmAssignment.manualTable.phone')"
-              width="120"
+              width="140"
               show-overflow-tooltip
             />
             <el-table-column
               prop="owner_name"
               :label="t('crmAssignment.manualTable.currentOwner')"
-              width="100"
+              width="110"
               show-overflow-tooltip
             />
             <el-table-column
               :label="t('crmAssignment.manualTable.operation')"
-              width="120"
+              width="110"
               align="center"
               fixed="right"
             >

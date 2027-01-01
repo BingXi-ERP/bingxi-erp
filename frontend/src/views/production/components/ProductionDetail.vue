@@ -51,7 +51,7 @@
           order.priority
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('production.detail.labelCreateTime')" :span="2">
-          {{ order.created_at }}
+          {{ formatDateTime(order.created_at) }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('production.detail.labelRemark')" :span="2">{{
           order.remarks || '-'
@@ -73,6 +73,7 @@ import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import { getProductionOrder, type ProductionOrder } from '@/api/production';
 import { getStatusLabel, getStatusType } from '../composables/prdFmts';
+import { formatDateTime } from '@/utils';
 
 const { t } = useI18n({ useScope: 'global' });
 

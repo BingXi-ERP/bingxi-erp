@@ -101,7 +101,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('customOrders.list.colCreatedAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ formatDateTime(row.created_at) }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -246,6 +246,7 @@ import {
   customOrderStatusColor,
 } from '@/utils/custom-order-status';
 import { logAuxLoadFailure } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 

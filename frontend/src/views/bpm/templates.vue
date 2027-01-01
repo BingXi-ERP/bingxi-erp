@@ -62,7 +62,7 @@
             </div>
           </div>
           <div class="template-footer">
-            <span class="template-time">{{ template.created_at }}</span>
+            <span class="template-time">{{ formatDateTime(template.created_at) }}</span>
             <el-button type="primary" size="small" @click="handleCreateFromTemplate(template)">{{
               $t('bpm.templates.card.useThisTemplate')
             }}</el-button>
@@ -93,7 +93,7 @@
             </div>
             <div>
               <dt>{{ $t('bpm.templates.detailDialog.createdAt') }}</dt>
-              <dd>{{ template.created_at }}</dd>
+              <dd>{{ formatDateTime(template.created_at) }}</dd>
             </div>
             <div class="field-emphasis">
               <dt>{{ $t('bpm.templates.detailDialog.description') }}</dt>
@@ -271,6 +271,7 @@ import { MoreFilled, Document } from '@element-plus/icons-vue';
 import { createBpmFromTemplate, deleteBpmTemplate, getBpmTemplateById } from '@/api/bpm-enhanced';
 import type { ProcessTemplate, CreateProcessDefinitionPayload } from '@/api/bpm-enhanced';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 

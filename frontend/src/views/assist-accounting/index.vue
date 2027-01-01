@@ -580,7 +580,7 @@ loadDimensions();
             viewData.remarks || '-'
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="$t('assistAccounting.detailDialog.createdAt')">{{
-            viewData.created_at
+            formatDateTime(viewData.created_at)
           }}</ElDescriptionsItem>
         </ElDescriptions>
       </div>
