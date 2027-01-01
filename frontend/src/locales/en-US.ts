@@ -1951,6 +1951,7 @@ export default {
     forbidden: {
       title: '403',
       message: "You don't have permission to access this page",
+      routeMessage: 'No permission to access this page, redirected to the forbidden page',
       backHome: 'Back to Home',
       pageAriaLabel: 'Access Forbidden',
     },

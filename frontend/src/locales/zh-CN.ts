@@ -1933,6 +1933,7 @@ export default {
     forbidden: {
       title: '403',
       message: '您没有权限访问此页面',
+      routeMessage: '无权限访问该页面，已跳转到无权限提示页',
       backHome: '返回首页',
       pageAriaLabel: '访问被拒绝',
     },
