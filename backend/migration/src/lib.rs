@@ -472,6 +472,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::purchase_contract_items::Migration),
             // 内置纺织常用质量标准种子（幂等，按 standard_code 判重）
             Box::new(domain::quality_standards_seed::Migration),
+            // 客户信用额度财务审批请求表
+            Box::new(domain::customer_credit_approval::Migration),
         ]
     }
 }

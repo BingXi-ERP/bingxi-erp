@@ -292,3 +292,5 @@ pub mod email_templates_default_seed;
 pub mod purchase_contract_items;
 // 内置纺织常用质量标准种子（美标四分/十分制、针织外观与内在、机织外观、色牢度）
 pub mod quality_standards_seed;
+// 客户信用额度财务审批请求表
+pub mod customer_credit_approval;

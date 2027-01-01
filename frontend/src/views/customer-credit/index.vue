@@ -22,9 +22,12 @@
         <el-button
           v-permission="PERMISSIONS.CUSTOMER_CREDIT_CREATE"
           type="primary"
-          @click="openRatingDialog"
-          >{{ t('customerCredit.index.button.setRating') }}</el-button
+          @click="openApprovalRequestDialog"
+          >{{ t('customerCredit.index.button.approvalRequest') }}</el-button
         >
+        <el-button plain @click="openApprovalHistoryDialog">{{
+          t('customerCredit.index.button.approvalHistory')
+        }}</el-button>
       </div>
 
       <!-- 手机端：单列卡片，字段与动作与桌面表格等价 -->
@@ -393,6 +396,125 @@
         >
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="approvalRequestVisible"
+      :title="t('customerCredit.index.dialog.approvalTitle')"
+      width="480px"
+    >
+      <el-form :model="approvalRequestForm" label-width="110px">
+        <el-form-item :label="t('customerCredit.index.dialog.customer')" required>
+          <el-select
+            v-model="approvalRequestForm.customer_id"
+            filterable
+            style="width: 100%"
+            :placeholder="t('customerCredit.index.dialog.customer')"
+          >
+            <el-option
+              v-for="c in customerOptions"
+              :key="c.id"
+              :label="c.customer_name"
+              :value="c.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="t('customerCredit.index.dialog.requestedLimit')" required>
+          <el-input
+            v-model="approvalRequestForm.requested_limit"
+            inputmode="decimal"
+            :placeholder="t('customerCredit.index.dialog.requestedLimit')"
+          />
+        </el-form-item>
+        <el-form-item :label="t('customerCredit.index.dialog.reason')">
+          <el-input v-model="approvalRequestForm.reason" type="textarea" :rows="2" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="approvalRequestVisible = false">{{
+          t('customerCredit.index.dialog.cancel')
+        }}</el-button>
+        <el-button type="primary" :loading="approvalSubmitting" @click="submitApprovalRequest">{{
+          t('customerCredit.index.dialog.confirm')
+        }}</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="approvalHistoryVisible"
+      :title="t('customerCredit.index.dialog.historyTitle')"
+      width="860px"
+    >
+      <el-table v-loading="approvalLoading" :data="approvalHistory" border size="small">
+        <el-table-column
+          prop="customer_id"
+          :label="t('customerCredit.index.dialog.customer')"
+          width="100"
+        />
+        <el-table-column
+          prop="previous_limit"
+          :label="t('customerCredit.index.dialog.previousLimit')"
+          width="120"
+        />
+        <el-table-column
+          prop="requested_limit"
+          :label="t('customerCredit.index.dialog.requestedLimit')"
+          width="120"
+        />
+        <el-table-column
+          prop="status"
+          :label="t('customerCredit.index.dialog.status')"
+          width="100"
+        />
+        <el-table-column
+          prop="effective_at"
+          :label="t('customerCredit.index.dialog.effectiveAt')"
+          width="160"
+        />
+        <el-table-column
+          prop="approval_reason"
+          :label="t('customerCredit.index.dialog.approveReason')"
+          min-width="140"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="reject_reason"
+          :label="t('customerCredit.index.dialog.rejectReason')"
+          min-width="140"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          :label="t('customerCredit.index.table.column.action')"
+          width="160"
+          fixed="right"
+        >
+          <template #default="{ row }">
+            <el-button
+              v-if="row.status === 'pending'"
+              v-permission="PERMISSIONS.CUSTOMER_CREDIT_UPDATE"
+              type="success"
+              link
+              size="small"
+              @click="decideApproval(row, true)"
+              >{{ t('customerCredit.index.dialog.approve') }}</el-button
+            >
+            <el-button
+              v-if="row.status === 'pending'"
+              v-permission="PERMISSIONS.CUSTOMER_CREDIT_UPDATE"
+              type="danger"
+              link
+              size="small"
+              @click="decideApproval(row, false)"
+              >{{ t('customerCredit.index.dialog.reject') }}</el-button
+            >
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="approvalHistoryVisible = false">{{
+          t('customerCredit.index.dialog.close')
+        }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -400,7 +522,7 @@
 import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { toLocalDateString } from '@/utils';
-import { ref, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
@@ -410,6 +532,11 @@ import {
   evaluateCustomerCredit,
   getCustomerCredit,
   updateCustomerCredit,
+  getCreditApprovalRequests,
+  createCreditApprovalRequest,
+  approveCreditApprovalRequest,
+  rejectCreditApprovalRequest,
+  type CreditApprovalRequest,
   type CustomerCredit,
   type UpdateCustomerCreditInput,
 } from '@/api/customer-credit';
@@ -523,10 +650,6 @@ const fetchCustomers = async () => {
 // 分页（useTableApi 自动 watch page/pageSize 变化触发重载）
 const handleSizeChange = () => {
   page.value = 1;
-};
-
-const openRatingDialog = () => {
-  ratingDialogVisible.value = true;
 };
 
 /**
@@ -722,6 +845,91 @@ const handleDeactivate = async (row: CustomerCredit) => {
 };
 
 // ：useTableApi 构造时自动初始加载，无需 onMounted 调用 fetchCredits
+const approvalRequestVisible = ref(false);
+const approvalHistoryVisible = ref(false);
+const approvalSubmitting = ref(false);
+const approvalLoading = ref(false);
+const approvalHistory = ref<CreditApprovalRequest[]>([]);
+const approvalRequestForm = reactive({
+  customer_id: undefined as number | undefined,
+  requested_limit: '',
+  reason: '',
+});
+
+const openApprovalRequestDialog = () => {
+  approvalRequestForm.customer_id = undefined;
+  approvalRequestForm.requested_limit = '';
+  approvalRequestForm.reason = '';
+  approvalRequestVisible.value = true;
+};
+
+const submitApprovalRequest = async () => {
+  if (approvalRequestForm.customer_id == null || !approvalRequestForm.requested_limit.trim()) {
+    ElMessage.warning(t('customerCredit.index.dialog.approvalFieldsRequired'));
+    return;
+  }
+  approvalSubmitting.value = true;
+  try {
+    await createCreditApprovalRequest({
+      customer_id: approvalRequestForm.customer_id,
+      requested_limit: numberToDecimalWire(Number(approvalRequestForm.requested_limit)) as string,
+      ...(approvalRequestForm.reason.trim() ? { reason: approvalRequestForm.reason.trim() } : {}),
+    });
+    ElMessage.success(t('customerCredit.index.msg.approvalCreated'));
+    approvalRequestVisible.value = false;
+  } catch (e: unknown) {
+    if (!isGlobalErrorShown(e)) ElMessage.error(t('customerCredit.index.msg.approvalFailed'));
+  } finally {
+    approvalSubmitting.value = false;
+  }
+};
+
+const loadApprovalHistory = async () => {
+  approvalLoading.value = true;
+  try {
+    const res = await getCreditApprovalRequests();
+    approvalHistory.value = res.data ?? [];
+  } catch (e: unknown) {
+    if (!isGlobalErrorShown(e))
+      ElMessage.error(t('customerCredit.index.msg.approvalHistoryFailed'));
+  } finally {
+    approvalLoading.value = false;
+  }
+};
+
+const openApprovalHistoryDialog = () => {
+  approvalHistoryVisible.value = true;
+  void loadApprovalHistory();
+};
+
+const decideApproval = async (row: CreditApprovalRequest, approve: boolean) => {
+  let reason = '';
+  try {
+    if (!approve) {
+      const result = await ElMessageBox.prompt(
+        t('customerCredit.index.dialog.rejectReasonRequired'),
+        t('customerCredit.index.dialog.historyTitle')
+      );
+      reason = (result.value ?? '').trim();
+      if (!reason) return;
+    }
+    if (approve) await approveCreditApprovalRequest(row.id);
+    else await rejectCreditApprovalRequest(row.id, reason);
+    ElMessage.success(
+      t(
+        approve
+          ? 'customerCredit.index.msg.approvalApproved'
+          : 'customerCredit.index.msg.approvalRejected'
+      )
+    );
+    await loadApprovalHistory();
+    await fetchCredits();
+  } catch (error: unknown) {
+    if (isDialogDismissal(error)) return;
+    if (!isGlobalErrorShown(error)) ElMessage.error(t('customerCredit.index.msg.approvalFailed'));
+  }
+};
+
 onMounted(() => {
   loadIfNot('fetchCustomers', fetchCustomers, hasLoaded);
 });
