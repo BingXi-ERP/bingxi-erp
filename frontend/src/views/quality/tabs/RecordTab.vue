@@ -300,7 +300,7 @@ const resultTagType = (value: string): 'success' | 'danger' | 'warning' =>
  * - 操作列：查看按钮（fixed right）
  */
 const columns: ColumnDef<QualityRecordView>[] = [
-  { key: 'inspection_no', title: t('quality.recordTab.colRecordNo'), width: 140, fixed: 'left' },
+  { key: 'inspection_no', title: t('quality.recordTab.colRecordNo'), width: 180, fixed: 'left' },
   {
     key: 'inspection_type',
     title: t('quality.recordTab.colInspectionType'),
@@ -335,7 +335,7 @@ const columns: ColumnDef<QualityRecordView>[] = [
   {
     key: '__actions__',
     title: t('quality.recordTab.colActions'),
-    width: 190,
+    width: 220,
     fixed: 'right',
     renderCell: (row: QualityRecordView) =>
       h('div', [

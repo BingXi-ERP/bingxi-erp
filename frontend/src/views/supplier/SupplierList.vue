@@ -140,24 +140,28 @@
         <el-table-column
           prop="supplier_code"
           :label="t('supplier.list.column.supplierCode')"
-          width="120"
+          width="140"
+          show-overflow-tooltip
           fixed
         />
         <el-table-column
           prop="supplier_name"
           :label="t('supplier.list.column.supplierName')"
-          min-width="180"
+          min-width="200"
+          show-overflow-tooltip
           fixed
         />
         <el-table-column
           prop="supplier_short_name"
           :label="t('supplier.list.column.shortName')"
-          width="100"
+          width="110"
+          show-overflow-tooltip
         />
         <el-table-column
           prop="contact_phone"
           :label="t('supplier.list.column.contactPhone')"
-          width="130"
+          width="150"
+          show-overflow-tooltip
         />
         <el-table-column
           prop="contact_email"
@@ -177,7 +181,7 @@
             {{ supplierTypeLabel(row.supplier_type) }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" :label="t('supplier.list.column.status')" width="80">
+        <el-table-column prop="status" :label="t('supplier.list.column.status')" width="110">
           <template #default="{ row }">
             <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">
               {{
@@ -190,7 +194,7 @@
         </el-table-column>
         <el-table-column
           :label="t('supplier.list.column.operation')"
-          width="180"
+          width="200"
           :fixed="isPhone ? false : 'right'"
         >
           <template #default="{ row }">

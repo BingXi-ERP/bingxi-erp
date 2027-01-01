@@ -126,16 +126,17 @@
     <ElTableColumn
       prop="created_by_name"
       :label="t('finance.voucherTable.columnCreatedBy')"
-      min-width="120"
+      min-width="100"
+      show-overflow-tooltip
     />
-    <ElTableColumn prop="status" :label="t('voucher.voucherListTable.columnStatus')" width="100">
+    <ElTableColumn prop="status" :label="t('voucher.voucherListTable.columnStatus')" width="120">
       <template #default="scope">
         <span :class="['status-tag', getStatusClass(scope.row.status)]">
           {{ getStatusLabel(scope.row.status) }}
         </span>
       </template>
     </ElTableColumn>
-    <ElTableColumn :label="t('voucher.voucherListTable.columnAction')" width="300" align="center">
+    <ElTableColumn :label="t('voucher.voucherListTable.columnAction')" width="360" align="center">
       <template #default="scope">
         <ElButton
           v-permission-detail="{ resource: 'vouchers', action: 'read' }"

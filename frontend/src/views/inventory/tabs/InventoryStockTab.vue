@@ -161,11 +161,6 @@
           @size-change="handleSizeChange"
         />
       </section>
-      <div v-else class="table-toolbar">
-        <el-button size="small" @click="emit('create')">
-          {{ t('inventory.stockTab.create') }}
-        </el-button>
-      </div>
       <V2Table
         v-if="!isPhone"
         :data="stocks"
