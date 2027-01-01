@@ -104,11 +104,12 @@ type SalesReturnRow = {
   total_amount: string | number;
 };
 
-const PERIOD_START = '2026-01-01';
-const PERIOD_END = '2026-12-31';
 // 凭证日期取当天：AR 发票与收款过账都要求落在开放会计期间内，
 // 硬编码历史日期会撞「日期不在任何已设置的会计期间内」的门（init_first_period 只开当月）。
 const TODAY = new Date().toISOString().slice(0, 10);
+// 对账期间按当天所属年份动态生成，避免跨年后发票日期落在固定 2026 期间外导致明细为 0
+const PERIOD_START = `${TODAY.slice(0, 4)}-01-01`;
+const PERIOD_END = `${TODAY.slice(0, 4)}-12-31`;
 const INVOICE_DATE = TODAY;
 const PAYMENT_DATE = TODAY;
 
