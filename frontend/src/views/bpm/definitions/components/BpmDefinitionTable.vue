@@ -81,12 +81,13 @@
       <el-table-column
         prop="process_key"
         :label="$t('bpm.definitions.table.processKey')"
-        min-width="140"
+        width="160"
       />
       <el-table-column
         prop="process_name"
         :label="$t('bpm.definitions.table.processName')"
-        min-width="180"
+        width="240"
+        show-overflow-tooltip
       />
       <el-table-column prop="category" :label="$t('bpm.definitions.table.category')" width="100">
         <template #default="{ row }">
@@ -114,17 +115,17 @@
       <el-table-column
         prop="description"
         :label="$t('bpm.definitions.table.description')"
-        min-width="150"
+        min-width="180"
         show-overflow-tooltip
       />
       <el-table-column
         prop="created_at"
         :label="$t('bpm.definitions.table.createdAt')"
-        min-width="160"
+        width="160"
       />
       <el-table-column
         :label="$t('bpm.definitions.table.operation')"
-        width="320"
+        width="240"
         :fixed="isPhone ? false : 'right'"
       >
         <template #default="{ row }">
