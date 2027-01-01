@@ -12166,6 +12166,10 @@ export default {
       title: 'Fabric Inspection Management',
       create: 'New Inspection',
       scanPlaceholder: 'Scan or enter dye lot / inspection no',
+      scanFillPlaceholder: 'Scan to fill dye lot / color (open a new inspection first)',
+      scanFilled: 'Dye lot and color filled; review before saving',
+      scanColorUnresolved:
+        'Dye lot filled; external color is not uniquely mapped to an internal color, please select it manually',
       scanLoaded: 'Inspection loaded',
       scanNotFound: 'No matching inspection or dye lot',
       loadAuxFailed: 'Failed to load product / standard master data',
