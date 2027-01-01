@@ -20,7 +20,7 @@ describe('供应商域手机端适配契约锁', () => {
   it('SupplierDialog 弹窗宽度与 label 响应式', () => {
     const s = read('src/views/supplier/SupplierDialog.vue');
     expect(s).toMatch(/const\s+isPhone\s*=\s*computed\(\(\)\s*=>\s*width\.value\s*<\s*768\)/);
-    expect(s).toMatch(/:width="isPhone \? '95%' : '800px'"/);
+    expect(s).toMatch(/:width="isPhone \? '95%' : '1280px'"/);
     expect(s).toMatch(/:label-position="isPhone \? 'top' : 'right'"/);
   });
 

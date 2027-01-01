@@ -160,12 +160,13 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="
         editingId
           ? $t('colorPrices.seasonalRules.dialog.editTitle')
           : $t('colorPrices.seasonalRules.dialog.createTitle')
       "
-      :width="isPhone ? '95%' : '520px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="110px">
         <el-form-item :label="$t('colorPrices.seasonalRules.dialog.ruleName')" required>

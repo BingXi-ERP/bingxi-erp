@@ -324,8 +324,9 @@
     <!-- 详情对话框 -->
     <el-dialog
       v-model="detailDialogVisible"
+      class="document-large-dialog"
       :title="t('customerCredit.index.detail.title')"
-      :width="isPhone ? '95%' : '500px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <!--
         详情项只列得出参载体真有键的字段。valid_from / valid_to / remarks 既不在
@@ -371,8 +372,9 @@
     -->
     <el-dialog
       v-model="editDialogVisible"
+      class="document-large-dialog"
       :title="t('customerCredit.index.edit.title')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         ref="editFormRef"

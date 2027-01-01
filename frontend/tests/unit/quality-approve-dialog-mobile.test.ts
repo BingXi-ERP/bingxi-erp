@@ -27,7 +27,7 @@ describe('质量审批弹窗手机端适配契约锁', () => {
   });
 
   it('对话框宽度与表单 label 响应式', () => {
-    expect(SRC).toMatch(/:width="isPhone \? '95%' : '500px'"/);
+    expect(SRC).toMatch(/:width="isPhone \? '95%' : '1280px'"/);
     expect(SRC).toMatch(/:label-position="isPhone \? 'top' : 'right'"/);
     expect(SRC).not.toMatch(/<el-dialog[^>]*\swidth="\d+px"/);
   });

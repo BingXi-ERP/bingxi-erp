@@ -305,7 +305,12 @@
     </el-dialog>
 
     <!-- 仓库详情对话框（getWarehouseById 回源） -->
-    <el-dialog v-model="detailVisible" :title="t('warehouse.index.buttonDetail')" width="560">
+    <el-dialog
+      v-model="detailVisible"
+      class="document-large-dialog"
+      :title="t('warehouse.index.buttonDetail')"
+      :width="isPhone ? '95%' : '1280px'"
+    >
       <el-descriptions v-if="detailWarehouse" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item label="ID">{{ detailWarehouse.id }}</el-descriptions-item>
         <el-descriptions-item :label="t('warehouse.index.colName')">{{
@@ -332,7 +337,12 @@
     </el-dialog>
 
     <!-- 库位管理对话框 -->
-    <el-dialog v-model="locDialogVisible" :title="t('warehouse.index.buttonLocations')" width="720">
+    <el-dialog
+      v-model="locDialogVisible"
+      class="document-large-dialog"
+      :title="t('warehouse.index.buttonLocations')"
+      :width="isPhone ? '95%' : '1280px'"
+    >
       <div class="loc-toolbar">
         <span class="loc-title">{{ currentWarehouse?.warehouse_name }}</span>
         <el-button type="primary" size="small" plain @click="openLocationForm()">

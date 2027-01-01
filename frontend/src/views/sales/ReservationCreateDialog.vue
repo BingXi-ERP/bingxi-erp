@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('sales.reservation.title')"
-    :width="isPhone ? '95%' : '480px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('sales.reservation.dialogAriaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >

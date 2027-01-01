@@ -119,8 +119,9 @@
 
     <el-dialog
       v-model="createVisible"
+      class="document-large-dialog"
       :title="t('flowCards.index.titleCreate')"
-      :width="isPhone ? '95%' : '560px'"
+      :width="isPhone ? '95%' : '1280px'"
       @close="resetForm"
     >
       <el-form
@@ -192,8 +193,9 @@
 
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('flowCards.index.titleDetail')"
-      :width="isPhone ? '95%' : '640px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item :label="t('flowCards.index.colCardNo')">{{
@@ -344,12 +346,13 @@
 
     <el-dialog
       v-model="materialDialogVisible"
+      class="document-large-dialog"
       :title="
         materialEditId === null
           ? t('flowCards.materials.titleCreate')
           : t('flowCards.materials.titleEdit')
       "
-      :width="isPhone ? '95%' : '640px'"
+      :width="isPhone ? '95%' : '1280px'"
       @closed="resetMaterialForm"
     >
       <el-form

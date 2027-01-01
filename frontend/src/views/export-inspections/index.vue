@@ -116,8 +116,9 @@
 
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('exportInspections.detailTitle')"
-      :width="isPhone ? '95%' : '640px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item :label="t('exportInspections.colInspectionNo')">{{

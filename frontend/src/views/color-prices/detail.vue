@@ -192,8 +192,9 @@
     <!-- c P1-1 修复：添加阶梯价对话框 -->
     <el-dialog
       v-model="tierDialogVisible"
+      class="document-large-dialog"
       :title="$t('colorPrices.detail.tierDialog.title')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('colorPrices.detail.tierDialog.ariaLabel')"
     >
       <el-form
@@ -246,8 +247,9 @@
 
     <el-dialog
       v-model="editDialogVisible"
+      class="document-large-dialog"
       :title="$t('colorPrices.detail.editDialog.title')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form ref="editFormRef" :model="editForm" :rules="editRules" label-width="110px">
         <el-form-item
@@ -282,8 +284,9 @@
 
     <el-dialog
       v-model="approveDialogVisible"
+      class="document-large-dialog"
       :title="$t('colorPrices.detail.approveDialog.title')"
-      :width="isPhone ? '95%' : '440px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form :model="approveForm" label-width="110px">
         <el-form-item :label="$t('colorPrices.detail.approveDialog.decision')" required>

@@ -113,8 +113,9 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="$t('colorPrices.customerSpecial.dialog.createTitle')"
-      :width="isPhone ? '95%' : '520px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
         <el-form-item

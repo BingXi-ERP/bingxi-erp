@@ -6,10 +6,11 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :aria-label="t('bpm.approval.transferDialog.ariaLabel')"
     :model-value="visible"
     :title="t('bpm.approval.transferDialog.title')"
-    :width="isPhone ? '95%' : '1000px'"
+    :width="isPhone ? '95%' : '1280px'"
     destroy-on-close
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >

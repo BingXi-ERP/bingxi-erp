@@ -6,8 +6,9 @@
 <template>
   <el-dialog
     v-model="visible"
+    class="document-large-dialog"
     :title="t('customerCredit.rating.title')"
-    :width="isPhone ? '95%' : '500px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('customerCredit.rating.ariaLabel')"
   >
     <el-form
