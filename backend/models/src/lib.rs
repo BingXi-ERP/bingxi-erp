@@ -504,5 +504,7 @@ pub mod sample_dispatch_item;
 // 采购合同产品明细（重量计价快照）
 pub mod purchase_contract_item;
 
+// 客户信用额度财务审批请求
+pub mod customer_credit_approval_request;
 // 客户预收款入账
 pub mod customer_prepayment;

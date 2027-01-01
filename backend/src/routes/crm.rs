@@ -23,9 +23,9 @@ use axum::{
 
 use crate::handlers::{
     conversion_time_handler, crm_assignment_handler, crm_customer_handler, crm_pool_handler,
-    customer_address_handler, customer_credit_handler, customer_handler, customer_merge_handler,
-    customer_transfer_approval_handler, five_dimension_handler, missing_handlers,
-    opportunity_stage_handler, sales_analysis_handler,
+    customer_address_handler, customer_credit_approval_handler, customer_credit_handler,
+    customer_handler, customer_merge_handler, customer_transfer_approval_handler,
+    five_dimension_handler, missing_handlers, opportunity_stage_handler, sales_analysis_handler,
 };
 
 /// 客户管理路由（path 前缀 /customers）
@@ -91,6 +91,22 @@ pub fn customers() -> Router<AppState> {
 /// 客户信用路由（path 前缀 /customer-credits）
 pub fn customer_credits() -> Router<AppState> {
     Router::new()
+        .route(
+            "/customer-credits/approval-requests",
+            get(customer_credit_approval_handler::list_approval_requests),
+        )
+        .route(
+            "/customer-credits/approval-requests",
+            post(customer_credit_approval_handler::create_approval_request),
+        )
+        .route(
+            "/customer-credits/approval-requests/{id}/approve",
+            post(customer_credit_approval_handler::approve_approval_request),
+        )
+        .route(
+            "/customer-credits/approval-requests/{id}/reject",
+            post(customer_credit_approval_handler::reject_approval_request),
+        )
         .route(
             "/customer-credits",
             get(customer_credit_handler::list_credits),

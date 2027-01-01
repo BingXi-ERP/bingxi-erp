@@ -77,6 +77,7 @@ pub mod cost_collection_handler;
 // P1 模块
 pub mod budget_management_handler;
 pub mod customer_credit_handler;
+pub mod customer_credit_approval_handler;
 pub mod customer_prepayment_handler;
 pub mod fixed_asset_handler;
 pub mod fund_management_handler;
