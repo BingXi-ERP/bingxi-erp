@@ -131,6 +131,15 @@ const handleReset = () => {
 </script>
 
 <style scoped>
+.filter-container :deep(.el-row) {
+  margin-bottom: 0;
+}
+.filter-container :deep(.el-col) {
+  padding-bottom: 8px;
+}
+.filter-actions {
+  margin-top: 8px;
+}
 .filter-phone-col {
   width: 100%;
   max-width: 100%;

@@ -172,7 +172,11 @@
           :label="t('quotations.list.colQuotationNo')"
           width="170"
         />
-        <el-table-column :label="t('quotations.list.colCustomer')" min-width="160">
+        <el-table-column
+          :label="t('quotations.list.colCustomer')"
+          min-width="180"
+          show-overflow-tooltip
+        >
           <template #default="{ row }">
             {{ row.customer_name }}
           </template>
@@ -187,22 +191,22 @@
           :label="t('quotations.list.colValidUntil')"
           width="120"
         />
-        <el-table-column :label="t('quotations.list.colPriceTerms')" width="80">
+        <el-table-column :label="t('quotations.list.colPriceTerms')" width="100">
           <template #default="{ row }">{{ row.price_terms }}</template>
         </el-table-column>
-        <el-table-column :label="t('quotations.list.colAmount')" width="160" align="right">
+        <el-table-column :label="t('quotations.list.colAmount')" width="180" align="right">
           <template #default="{ row }">
             {{ formatAmount(row.total_amount, row.currency) }}
           </template>
         </el-table-column>
-        <el-table-column :label="t('quotations.list.colStatus')" width="100" align="center">
+        <el-table-column :label="t('quotations.list.colStatus')" width="120" align="center">
           <template #default="{ row }">
             <el-tag :type="tagType(row.status as QuotationStatus)">
               {{ t(QUOTATION_STATUS_LABEL_KEYS[row.status as QuotationStatus]) || row.status }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('quotations.list.colAction')" width="400" fixed="right">
+        <el-table-column :label="t('quotations.list.colAction')" width="360" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="goDetail(row)">{{
               t('quotations.list.view')
