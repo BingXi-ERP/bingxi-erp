@@ -197,6 +197,9 @@ export const PERMISSIONS = {
   // 审批双动作端点：routes/purchase.rs（approve / reject 各一条），两键不互替
   PURCHASE_CONTRACT_APPROVE: 'purchase-contracts:approve',
   PURCHASE_CONTRACT_REJECT: 'purchase-contracts:reject',
+  // 作废/取消端点：PUT /purchase/purchase-contracts/{id}/cancel，末段 cancel 派生
+  // 采购合同取消键；与审批双动作键互不覆盖，前端按钮按此键门控。
+  PURCHASE_CONTRACT_CANCEL: 'purchase-contracts:cancel',
 
   // 采购价格（后端资源：purchase-prices）
   PURCHASE_PRICE_READ: 'purchase-prices:read',

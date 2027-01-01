@@ -150,6 +150,7 @@ const emit = defineEmits<{
   'submit-approval': [row: SalesContract];
   approve: [row: SalesContract];
   execute: [row: SalesContract];
+  reject: [row: SalesContract];
   cancel: [row: SalesContract];
   delete: [row: SalesContract];
   'update:page': [v: number];
@@ -187,6 +188,9 @@ const buildActionButtons = (row: SalesContract): ReturnType<typeof h>[] => {
   // 审批：后端 sales_contract_service 仅接受草稿态合同审核（draft→active），无 pending 态
   if (row.status === 'draft') {
     buttons.push(mkBtn('success', 'salesContract.table.buttonApprove', () => emit('approve', row)));
+    // 拒绝走独立端点（POST /sales/sales-contracts/{id}/reject），与 approve 同为草稿态可审动作、
+    // 同一岗位集合，故与 approve 一致不给操作栏权限门（后端鉴权仍按派生键拦截越权）。
+    buttons.push(mkBtn('danger', 'salesContract.table.buttonReject', () => emit('reject', row)));
   }
   // 执行中状态：执行
   if (row.status === 'active') {

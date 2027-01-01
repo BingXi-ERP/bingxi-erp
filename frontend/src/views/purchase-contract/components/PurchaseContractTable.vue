@@ -79,12 +79,41 @@
               {{ t('purchaseContract.table.approve') }}
             </el-button>
             <el-button
+              v-if="row.status === 'draft'"
+              type="danger"
+              link
+              @click="emit('reject', row as PurchaseContract)"
+            >
+              {{ t('purchaseContract.table.buttonReject') }}
+            </el-button>
+            <el-button
               v-if="row.status === 'active'"
               type="warning"
               link
               @click="emit('execute', row as PurchaseContract)"
             >
               {{ t('purchaseContract.table.execute') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'draft' || row.status === 'active'"
+              type="primary"
+              link
+              @click="emit('print', row as PurchaseContract)"
+            >
+              {{ t('purchaseContract.table.buttonPrint') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'draft' || row.status === 'active'"
+              v-permission="PERMISSIONS.PURCHASE_CONTRACT_CANCEL"
+              type="danger"
+              link
+              @click="emit('cancel', row as PurchaseContract)"
+            >
+              {{
+                row.status === 'active'
+                  ? t('purchaseContract.table.buttonTerminate')
+                  : t('purchaseContract.table.buttonVoid')
+              }}
             </el-button>
             <el-button
               v-if="row.status === 'draft'"
@@ -221,6 +250,35 @@
           >
           <el-button
             v-if="row.status === 'draft'"
+            type="danger"
+            link
+            size="small"
+            @click="emit('reject', row as PurchaseContract)"
+            >{{ t('purchaseContract.table.buttonReject') }}</el-button
+          >
+          <el-button
+            v-if="row.status === 'draft' || row.status === 'active'"
+            type="primary"
+            link
+            size="small"
+            @click="emit('print', row as PurchaseContract)"
+            >{{ t('purchaseContract.table.buttonPrint') }}</el-button
+          >
+          <el-button
+            v-if="row.status === 'draft' || row.status === 'active'"
+            v-permission="PERMISSIONS.PURCHASE_CONTRACT_CANCEL"
+            type="danger"
+            link
+            size="small"
+            @click="emit('cancel', row as PurchaseContract)"
+            >{{
+              row.status === 'active'
+                ? t('purchaseContract.table.buttonTerminate')
+                : t('purchaseContract.table.buttonVoid')
+            }}</el-button
+          >
+          <el-button
+            v-if="row.status === 'draft'"
             v-permission="PERMISSIONS.PURCHASE_CONTRACT_DELETE"
             type="danger"
             link
@@ -281,7 +339,10 @@ const emit = defineEmits<{
   edit: [row: PurchaseContract];
   submit: [row: PurchaseContract];
   approve: [row: PurchaseContract];
+  reject: [row: PurchaseContract];
   execute: [row: PurchaseContract];
+  print: [row: PurchaseContract];
+  cancel: [row: PurchaseContract];
   delete: [row: PurchaseContract];
   'update:page': [v: number];
   'update:page-size': [v: number];
