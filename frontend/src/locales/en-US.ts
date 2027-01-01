@@ -12363,6 +12363,9 @@ export default {
       buttonDelete: 'Delete',
       notSupported: 'Not supported yet',
       paginationAriaLabel: 'System Backup List Pagination',
+      empty: 'No system backups',
+      emptyLoadFailed: 'Failed to load system backups',
+      retry: 'Retry',
     },
     sysUpdLog: {
       currentVersionFailed: 'Failed to get current version:',
@@ -12388,6 +12391,9 @@ export default {
       cancelTaskTitle: 'Confirm Cancel',
       rollbackConfirm: 'Roll back to version {version}?',
       rollbackTitle: 'Confirm Rollback',
+      empty: 'No update tasks',
+      emptyLoadFailed: 'Failed to load update tasks',
+      retry: 'Retry',
     },
     common: {
       taskStatusPending: 'Pending',

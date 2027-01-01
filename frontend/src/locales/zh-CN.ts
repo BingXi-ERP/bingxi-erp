@@ -12259,6 +12259,9 @@ export default {
       buttonDelete: '删除',
       notSupported: '暂不支持',
       paginationAriaLabel: '系统备份列表分页',
+      empty: '暂无系统备份',
+      emptyLoadFailed: '系统备份加载失败',
+      retry: '重试',
     },
     sysUpdLog: {
       currentVersionFailed: '获取当前版本失败:',
@@ -12284,6 +12287,9 @@ export default {
       cancelTaskTitle: '确认取消',
       rollbackConfirm: '确定要回滚到版本 {version} 吗？',
       rollbackTitle: '确认回滚',
+      empty: '暂无更新任务',
+      emptyLoadFailed: '更新任务加载失败',
+      retry: '重试',
     },
     common: {
       taskStatusPending: '待处理',
