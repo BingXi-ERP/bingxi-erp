@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { reactive, ref, computed } from 'vue';
-import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
 import { useRouter } from 'vue-router';
@@ -95,23 +94,110 @@ function openCreate() {
 // ===== 批量创建（batchCreateProcessOptimizations） =====
 const batchVisible = ref(false);
 const batchSaving = ref(false);
-const batchText = ref('');
+
+interface ProcessBatchRow {
+  color_no: string;
+  color_name: string;
+  fabric_type: string;
+  dye_type: string;
+  errors: { color_no?: string; fabric_type?: string };
+}
+
+const createProcessBatchRow = (): ProcessBatchRow => ({
+  color_no: '',
+  color_name: '',
+  fabric_type: '',
+  dye_type: '',
+  errors: {},
+});
+
+const processBatchRows = ref<ProcessBatchRow[]>([
+  createProcessBatchRow(),
+  createProcessBatchRow(),
+  createProcessBatchRow(),
+]);
+const processBatchGeneralError = ref('');
+
+const openBatchCreate = () => {
+  processBatchRows.value = [
+    createProcessBatchRow(),
+    createProcessBatchRow(),
+    createProcessBatchRow(),
+  ];
+  processBatchGeneralError.value = '';
+  batchVisible.value = true;
+};
+
+const addProcessBatchRow = () => {
+  processBatchGeneralError.value = '';
+  processBatchRows.value = [...processBatchRows.value, createProcessBatchRow()];
+};
+
+const copyProcessBatchRow = () => {
+  processBatchGeneralError.value = '';
+  const last = processBatchRows.value[processBatchRows.value.length - 1] ?? createProcessBatchRow();
+  processBatchRows.value = [
+    ...processBatchRows.value,
+    {
+      color_no: last.color_no,
+      color_name: last.color_name,
+      fabric_type: last.fabric_type,
+      dye_type: last.dye_type,
+      errors: {},
+    },
+  ];
+};
+
+const removeProcessBatchRow = (index: number) => {
+  processBatchGeneralError.value = '';
+  const next = processBatchRows.value.filter((_, i) => i !== index);
+  processBatchRows.value = next.length ? next : [createProcessBatchRow()];
+};
+
+const validateProcessBatchRows = (): boolean => {
+  processBatchGeneralError.value = '';
+  if (!processBatchRows.value.length) {
+    processBatchGeneralError.value = t('aiExtend.process.batchAtLeastOneRow');
+    return false;
+  }
+  let valid = true;
+  processBatchRows.value.forEach((row, index) => {
+    row.errors = {};
+    if (!row.color_no.trim()) {
+      row.errors.color_no = t('aiExtend.process.batchRowRequired', {
+        row: index + 1,
+        field: t('aiExtend.process.batchColorNo'),
+      });
+      valid = false;
+    }
+    if (!row.fabric_type.trim()) {
+      row.errors.fabric_type = t('aiExtend.process.batchRowRequired', {
+        row: index + 1,
+        field: t('aiExtend.process.batchFabricType'),
+      });
+      valid = false;
+    }
+  });
+  return valid;
+};
+
+const mapProcessBatchRows = (): ProcessOptRequest[] =>
+  processBatchRows.value.map(row => {
+    const request: ProcessOptRequest = {
+      color_no: row.color_no.trim(),
+      fabric_type: row.fabric_type.trim(),
+    };
+    if (row.color_name.trim()) request.color_name = row.color_name.trim();
+    if (row.dye_type.trim()) request.dye_type = row.dye_type.trim();
+    return request;
+  });
 
 async function handleBatchCreate() {
-  let requests: unknown;
-  try {
-    requests = JSON.parse(batchText.value || '[]');
-  } catch {
-    msg.warning('legacyNotice4');
-    return;
-  }
-  if (!Array.isArray(requests) || requests.length === 0) {
-    msg.warning('legacyNotice117');
-    return;
-  }
+  if (!validateProcessBatchRows()) return;
+  const requests = mapProcessBatchRows();
   batchSaving.value = true;
   try {
-    const res = await batchCreateProcessOptimizations(requests as never[]);
+    const res = await batchCreateProcessOptimizations(requests);
     ElMessage.success(
       t('aiExtend.process.batchDone', {
         succeeded: res.succeeded,
@@ -120,7 +206,11 @@ async function handleBatchCreate() {
       })
     );
     batchVisible.value = false;
-    batchText.value = '';
+    processBatchRows.value = [
+      createProcessBatchRow(),
+      createProcessBatchRow(),
+      createProcessBatchRow(),
+    ];
     page.value = 1;
     await load();
   } catch (e) {
@@ -217,7 +307,7 @@ const appliedOptions = computed(() => [
         <el-button type="primary" @click="openCreate">{{
           $t('aiExtend.process.newRecommend')
         }}</el-button>
-        <el-button plain @click="batchVisible = true">{{
+        <el-button plain @click="openBatchCreate">{{
           $t('aiExtend.process.batchCreate')
         }}</el-button>
       </div>
@@ -552,20 +642,85 @@ const appliedOptions = computed(() => [
     <!-- 批量创建（batchCreateProcessOptimizations） -->
     <el-dialog
       v-model="batchVisible"
-      title="批量工艺优化（JSON 数组）"
+      :title="$t('aiExtend.process.batchTitle')"
       class="ai-dialog"
       :class="{ 'ai-dialog--phone': isPhone }"
-      :width="isPhone ? phoneDialogWidth : '560px'"
+      :width="isPhone ? phoneDialogWidth : '720px'"
     >
-      <el-input
-        v-model="batchText"
-        type="textarea"
-        :rows="7"
-        placeholder='[{"color_no":"R001","fabric_type":"全棉","dye_type":"活性"},{"color_no":"R002","fabric_type":"涤棉"}]'
-      />
+      <div class="batch-toolbar">
+        <el-button size="small" @click="addProcessBatchRow">{{
+          $t('aiExtend.process.batchAddRow')
+        }}</el-button>
+        <el-button size="small" @click="copyProcessBatchRow">{{
+          $t('aiExtend.process.batchCopyRow')
+        }}</el-button>
+        <span class="hint">{{ $t('aiExtend.process.batchPasteHint') }}</span>
+      </div>
+      <el-table
+        :data="processBatchRows"
+        border
+        size="small"
+        class="batch-table"
+        :aria-label="$t('aiExtend.process.batchAria')"
+      >
+        <el-table-column type="index" label="#" width="48" align="center" />
+        <el-table-column :label="$t('aiExtend.process.batchColorNo')" min-width="120">
+          <template #default="{ row }">
+            <el-input
+              v-model="row.color_no"
+              :class="{ 'is-invalid': row.errors.color_no }"
+              @input="row.errors.color_no = ''"
+            />
+            <div v-if="row.errors.color_no" class="batch-row-error">
+              {{ row.errors.color_no }}
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column :label="$t('aiExtend.process.batchColorName')" min-width="120">
+          <template #default="{ row }">
+            <el-input v-model="row.color_name" />
+          </template>
+        </el-table-column>
+        <el-table-column :label="$t('aiExtend.process.batchFabricType')" min-width="120">
+          <template #default="{ row }">
+            <el-input
+              v-model="row.fabric_type"
+              :class="{ 'is-invalid': row.errors.fabric_type }"
+              @input="row.errors.fabric_type = ''"
+            />
+            <div v-if="row.errors.fabric_type" class="batch-row-error">
+              {{ row.errors.fabric_type }}
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column :label="$t('aiExtend.process.batchDyeType')" min-width="110">
+          <template #default="{ row }">
+            <el-select v-model="row.dye_type" clearable style="width: 100%">
+              <el-option
+                v-for="item in dyeTypeOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column :label="$t('aiExtend.process.batchOperation')" width="76" align="center">
+          <template #default="{ $index }">
+            <el-button link type="danger" size="small" @click="removeProcessBatchRow($index)">
+              {{ $t('aiExtend.process.batchDeleteRow') }}
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div v-if="processBatchGeneralError" class="batch-row-error">
+        {{ processBatchGeneralError }}
+      </div>
       <template #footer>
-        <el-button @click="batchVisible = false">取消</el-button>
-        <el-button type="primary" :loading="batchSaving" @click="handleBatchCreate">提交</el-button>
+        <el-button @click="batchVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="batchSaving" @click="handleBatchCreate">{{
+          $t('aiExtend.process.batchSubmit')
+        }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -674,6 +829,29 @@ const appliedOptions = computed(() => [
   row-gap: 12px;
   justify-content: flex-start !important;
 }
+.batch-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.batch-table {
+  width: 100%;
+}
+.batch-row-error {
+  font-size: 12px;
+  color: var(--el-color-danger);
+  margin-top: 2px;
+}
+.batch-table :deep(.el-input.is-invalid .el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+}
+.ai-dialog--phone :deep(.batch-table .el-table__inner-wrapper),
+.ai-dialog--phone :deep(.batch-table .el-table__body-wrapper) {
+  min-width: 640px;
+}
+
 .ai-dialog--phone {
   display: flex;
   flex-direction: column;

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { reactive, ref, computed } from 'vue';
-import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
 import { logger } from '@/utils/logger';
@@ -194,23 +193,115 @@ async function refreshDetail(id: number) {
 // ===== 批量预测 =====
 const batchCreateVisible = ref(false);
 const batchSaving = ref(false);
-const batchText = ref('');
+
+const MAX_BATCH_ROWS = 20;
+
+interface QualityBatchRow {
+  product_id: number | undefined;
+  inspection_type: string;
+  window_days: number;
+  errors: { product_id?: string; inspection_type?: string };
+}
+
+const createQualityBatchRow = (): QualityBatchRow => ({
+  product_id: undefined,
+  inspection_type: '',
+  window_days: 90,
+  errors: {},
+});
+
+const qualityBatchRows = ref<QualityBatchRow[]>([
+  createQualityBatchRow(),
+  createQualityBatchRow(),
+  createQualityBatchRow(),
+]);
+const qualityBatchGeneralError = ref('');
+
+const openBatchCreate = () => {
+  qualityBatchRows.value = [
+    createQualityBatchRow(),
+    createQualityBatchRow(),
+    createQualityBatchRow(),
+  ];
+  qualityBatchGeneralError.value = '';
+  if (!productOptions.value.length) void loadProductOptions();
+  batchCreateVisible.value = true;
+};
+
+const addQualityBatchRow = () => {
+  qualityBatchGeneralError.value = '';
+  qualityBatchRows.value = [...qualityBatchRows.value, createQualityBatchRow()];
+};
+
+const copyQualityBatchRow = () => {
+  qualityBatchGeneralError.value = '';
+  const last = qualityBatchRows.value[qualityBatchRows.value.length - 1] ?? createQualityBatchRow();
+  qualityBatchRows.value = [
+    ...qualityBatchRows.value,
+    {
+      product_id: last.product_id,
+      inspection_type: last.inspection_type,
+      window_days: last.window_days,
+      errors: {},
+    },
+  ];
+};
+
+const removeQualityBatchRow = (index: number) => {
+  qualityBatchGeneralError.value = '';
+  const next = qualityBatchRows.value.filter((_, i) => i !== index);
+  qualityBatchRows.value = next.length ? next : [createQualityBatchRow()];
+};
+
+const validateQualityBatchRows = (): boolean => {
+  qualityBatchGeneralError.value = '';
+  if (!qualityBatchRows.value.length) {
+    qualityBatchGeneralError.value = t('aiExtend.qualityPrediction.batchAtLeastOneRow');
+    return false;
+  }
+  if (qualityBatchRows.value.length > MAX_BATCH_ROWS) {
+    qualityBatchGeneralError.value = t('aiExtend.qualityPrediction.batchMaxRows', {
+      count: MAX_BATCH_ROWS,
+    });
+    return false;
+  }
+  let valid = true;
+  qualityBatchRows.value.forEach((row, index) => {
+    row.errors = {};
+    if (!row.product_id || row.product_id <= 0) {
+      row.errors.product_id = t('aiExtend.qualityPrediction.batchRowRequired', {
+        row: index + 1,
+        field: t('aiExtend.qualityPrediction.batchProductId'),
+      });
+      valid = false;
+    }
+    if (!row.inspection_type) {
+      row.errors.inspection_type = t('aiExtend.qualityPrediction.batchRowRequired', {
+        row: index + 1,
+        field: t('aiExtend.qualityPrediction.batchInspectionType'),
+      });
+      valid = false;
+    }
+  });
+  return valid;
+};
+
+const mapQualityBatchRows = (): QualityPredRequest[] =>
+  qualityBatchRows.value.map(row => {
+    const request: QualityPredRequest = {
+      product_id: row.product_id ?? undefined,
+      inspection_type: row.inspection_type as QualityPredRequest['inspection_type'],
+      window_days: row.window_days,
+    };
+    return request;
+  });
 
 async function handleBatchCreate() {
-  let requests: unknown;
-  try {
-    requests = JSON.parse(batchText.value || '[]');
-  } catch {
-    msg.warning('legacyNotice4');
-    return;
-  }
-  if (!Array.isArray(requests) || requests.length === 0 || requests.length > 20) {
-    msg.warning('legacyNotice95');
-    return;
-  }
+  if (!validateQualityBatchRows()) return;
+  const requests = mapQualityBatchRows();
   batchSaving.value = true;
   try {
-    const res = await batchCreateQualityPredictions(requests as never[]);
+    const res = await batchCreateQualityPredictions(requests);
     ElMessage.success(
       t('aiExtend.qualityPrediction.batchDone', {
         succeeded: res.succeeded,
@@ -219,7 +310,11 @@ async function handleBatchCreate() {
       })
     );
     batchCreateVisible.value = false;
-    batchText.value = '';
+    qualityBatchRows.value = [
+      createQualityBatchRow(),
+      createQualityBatchRow(),
+      createQualityBatchRow(),
+    ];
     await load();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
@@ -306,7 +401,7 @@ const detailRecommendations = computed(() => {
         <el-button type="primary" @click="openCreate">{{
           $t('aiExtend.qualityPrediction.newPredict')
         }}</el-button>
-        <el-button plain @click="batchCreateVisible = true">{{
+        <el-button plain @click="openBatchCreate">{{
           $t('aiExtend.qualityPrediction.batchCreate')
         }}</el-button>
         <el-button plain @click="openByProduct">{{
@@ -869,20 +964,98 @@ const detailRecommendations = computed(() => {
     <!-- 批量预测（batchCreateQualityPredictions，最多 20 条） -->
     <el-dialog
       v-model="batchCreateVisible"
-      title="批量质量预测（JSON 数组，最多 20 条）"
+      :title="$t('aiExtend.qualityPrediction.batchTitle')"
       class="ai-dialog"
       :class="{ 'ai-dialog--phone': isPhone }"
-      :width="isPhone ? phoneDialogWidth : '560px'"
+      :width="isPhone ? phoneDialogWidth : '760px'"
     >
-      <el-input
-        v-model="batchText"
-        type="textarea"
-        :rows="7"
-        placeholder='[{"product_id":1,"inspection_type":"final","window_days":90},...]'
-      />
+      <div class="batch-toolbar">
+        <el-button size="small" @click="addQualityBatchRow">{{
+          $t('aiExtend.qualityPrediction.batchAddRow')
+        }}</el-button>
+        <el-button size="small" @click="copyQualityBatchRow">{{
+          $t('aiExtend.qualityPrediction.batchCopyRow')
+        }}</el-button>
+        <span class="hint">{{ $t('aiExtend.qualityPrediction.batchPasteHint') }}</span>
+      </div>
+      <el-table
+        :data="qualityBatchRows"
+        border
+        size="small"
+        class="batch-table"
+        :aria-label="$t('aiExtend.qualityPrediction.batchAria')"
+      >
+        <el-table-column type="index" label="#" width="48" align="center" />
+        <el-table-column :label="$t('aiExtend.qualityPrediction.batchProductId')" min-width="150">
+          <template #default="{ row }">
+            <el-select
+              v-model="row.product_id"
+              filterable
+              clearable
+              :class="{ 'is-invalid': row.errors.product_id }"
+              style="width: 100%"
+              @change="row.errors.product_id = ''"
+            >
+              <el-option
+                v-for="product in productOptions"
+                :key="product.id"
+                :label="`${product.product_code} ${product.product_name}`"
+                :value="product.id"
+              />
+            </el-select>
+            <div v-if="row.errors.product_id" class="batch-row-error">
+              {{ row.errors.product_id }}
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column
+          :label="$t('aiExtend.qualityPrediction.batchInspectionType')"
+          min-width="130"
+        >
+          <template #default="{ row }">
+            <el-select
+              v-model="row.inspection_type"
+              :class="{ 'is-invalid': row.errors.inspection_type }"
+              style="width: 100%"
+              @change="row.errors.inspection_type = ''"
+            >
+              <el-option
+                v-for="option in INSPECTION_TYPE_OPTIONS"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </el-select>
+            <div v-if="row.errors.inspection_type" class="batch-row-error">
+              {{ row.errors.inspection_type }}
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column :label="$t('aiExtend.qualityPrediction.batchWindowDays')" min-width="120">
+          <template #default="{ row }">
+            <NumericInput v-model="row.window_days" :min="7" :max="365" />
+          </template>
+        </el-table-column>
+        <el-table-column
+          :label="$t('aiExtend.qualityPrediction.batchOperation')"
+          width="76"
+          align="center"
+        >
+          <template #default="{ $index }">
+            <el-button link type="danger" size="small" @click="removeQualityBatchRow($index)">
+              {{ $t('aiExtend.qualityPrediction.batchDeleteRow') }}
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div v-if="qualityBatchGeneralError" class="batch-row-error">
+        {{ qualityBatchGeneralError }}
+      </div>
       <template #footer>
-        <el-button @click="batchCreateVisible = false">取消</el-button>
-        <el-button type="primary" :loading="batchSaving" @click="handleBatchCreate">提交</el-button>
+        <el-button @click="batchCreateVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="batchSaving" @click="handleBatchCreate">{{
+          $t('aiExtend.qualityPrediction.batchSubmit')
+        }}</el-button>
       </template>
     </el-dialog>
 
@@ -1023,6 +1196,30 @@ const detailRecommendations = computed(() => {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+.batch-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.batch-table {
+  width: 100%;
+}
+.batch-row-error {
+  font-size: 12px;
+  color: var(--el-color-danger);
+  margin-top: 2px;
+}
+.batch-table :deep(.el-input.is-invalid .el-input__wrapper),
+.batch-table :deep(.el-select.is-invalid .el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+}
+.ai-dialog--phone :deep(.batch-table .el-table__inner-wrapper),
+.ai-dialog--phone :deep(.batch-table .el-table__body-wrapper) {
+  min-width: 660px;
+}
+
 .ai-dialog--phone {
   display: flex;
   flex-direction: column;
