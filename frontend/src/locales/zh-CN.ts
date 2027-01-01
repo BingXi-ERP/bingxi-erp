@@ -1955,6 +1955,7 @@ export default {
     operationSuccess: '操作成功',
     operationFailed: '操作失败',
     loadFailed: '加载失败',
+    reportTemplatesLoadFailed: '报表模板加载失败',
     confirmTitle: '确认',
     deleteConfirmTitle: '删除确认',
     auditConfirmTitle: '审核确认',
@@ -6642,6 +6643,8 @@ export default {
       close: '关闭',
       ariaTemplates: '报表模板列表',
       ariaResultDialog: '报表结果对话框',
+      emptyLoadFailed: '报表模板加载失败',
+      retryLoad: '重试',
       ariaResultTable: '报表结果数据表',
     },
     subscription: {

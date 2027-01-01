@@ -1973,6 +1973,7 @@ export default {
     operationSuccess: 'Operation successful',
     operationFailed: 'Operation failed',
     loadFailed: 'Loading failed',
+    reportTemplatesLoadFailed: 'Failed to load report templates',
     confirmTitle: 'Confirm',
     deleteConfirmTitle: 'Delete Confirmation',
     auditConfirmTitle: 'Audit Confirmation',
@@ -6707,6 +6708,8 @@ export default {
       ariaTemplates: 'Report template list',
       ariaResultDialog: 'Report result dialog',
       ariaResultTable: 'Report result data table',
+      emptyLoadFailed: 'Failed to load report templates',
+      retryLoad: 'Retry',
     },
     subscription: {
       create: 'New Subscription',

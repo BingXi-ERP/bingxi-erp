@@ -30,12 +30,14 @@
         <AdvancedReportPanel
           :report-templates="rpt.reportTemplates.value"
           :report-loading="rpt.reportLoading.value"
+          :report-load-failed="rpt.reportLoadFailed.value"
           :report-result-visible="rpt.reportResultVisible.value"
           :report-data="rpt.reportData.value"
           :report-columns="rpt.reportColumns.value"
           :execute-report="rpt.executeReport"
           :export-report="rpt.exportReport"
           @update:report-result-visible="(v: boolean) => (rpt.reportResultVisible.value = v)"
+          @retry-load="rpt.fetchReportTemplates()"
         />
       </el-tab-pane>
 
