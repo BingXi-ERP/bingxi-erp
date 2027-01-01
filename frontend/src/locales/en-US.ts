@@ -640,8 +640,7 @@ export default {
       home: 'Home',
     },
     search: {
-      placeholder:
-        'Global search (orders/quotations/production orders/contracts/waybills/customers/products)',
+      placeholder: 'Global search',
       salesOrders: 'Sales Orders',
       quotations: 'Quotations',
       customers: 'Customers',
@@ -12617,6 +12616,21 @@ export default {
       approveRejectFailed: 'Sales contract rejection failed:',
       customersFailed: 'Failed to load customer list:',
       detailFailed: 'Failed to load sales contract detail:',
+    },
+    stampPrint: {
+      button: 'Print Stamped',
+      title: 'Sales Contract (Stamped)',
+      colProductCode: 'Product Code',
+      colComposition: 'Composition',
+      colGramWeight: 'Gram Weight (g/m²)',
+      colWidth: 'Width (cm)',
+      clauseTitle: 'Contract Clauses',
+      partyA: 'Party A (Signature & Seal)',
+      partyB: 'Party B (Signature & Seal)',
+      signDate: 'Signing Date',
+      printFailed: 'Stamped print failed',
+      logPrinted: 'Sales contract stamped print started',
+      logProductFailed: 'Failed to load product profile for stamped print',
     },
   },
   budgets: {

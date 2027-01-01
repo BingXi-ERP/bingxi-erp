@@ -290,3 +290,5 @@ pub mod units_admin;
 pub mod email_templates_default_seed;
 // 采购合同产品明细（重量计价快照），链尾独立域
 pub mod purchase_contract_items;
+// 内置纺织常用质量标准种子（美标四分/十分制、针织外观与内在、机织外观、色牢度）
+pub mod quality_standards_seed;

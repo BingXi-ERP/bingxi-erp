@@ -145,6 +145,7 @@ defineProps<{
 
 const emit = defineEmits<{
   view: [row: SalesContract];
+  'print-stamped': [row: SalesContract];
   edit: [row: SalesContract];
   'submit-approval': [row: SalesContract];
   approve: [row: SalesContract];
@@ -169,6 +170,7 @@ const mkBtn = (
 const buildActionButtons = (row: SalesContract): ReturnType<typeof h>[] => {
   const buttons: ReturnType<typeof h>[] = [
     mkBtn('primary', 'salesContract.table.buttonView', () => emit('view', row)),
+    mkBtn('primary', 'salesContract.stampPrint.button', () => emit('print-stamped', row)),
   ];
   // 草稿状态：编辑 / 提交 / 删除（编辑/删除受权限控制）
   if (row.status === 'draft') {
