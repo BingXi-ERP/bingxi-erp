@@ -3424,18 +3424,18 @@ jobs:
           done
           printf '%s\n' "$ASSET_NAMES" | sed 's/^/Release 资产: /'
 
-      - name: 清理旧 Release（保留最近 10 个）
+      - name: 清理旧 Release（超过 1000 个时清理最旧，最多保留 1000 个）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "清理超过 10 个的旧 Release..."
+          echo "清理超过 1000 个的旧 Release..."
           # 使用 --order asc 按创建时间升序排列（最旧在前），避免 sort -V 对混合段数版本号排序错误
-          mapfile -t releases < <(gh release list --repo ${{ github.repository }} --limit 100 --order asc --json tagName -q '.[].tagName')
+          mapfile -t releases < <(gh release list --repo ${{ github.repository }} --limit 1000 --order asc --json tagName -q '.[].tagName')
           total=${#releases[@]}
           echo "总共找到 $total 个 Release"
 
-          if [ "$total" -gt 10 ]; then
-            for tag in "${releases[@]:0:$((total - 10))}"; do
+          if [ "$total" -gt 1000 ]; then
+            for tag in "${releases[@]:0:$((total - 1000))}"; do
               echo "删除 Release: $tag"
               # 删除 Release
               gh release delete "$tag" --repo ${{ github.repository }} --yes || true
