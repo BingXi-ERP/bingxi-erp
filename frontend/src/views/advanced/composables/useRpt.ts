@@ -34,6 +34,7 @@ export interface ReportResult {
 export function useRpt() {
   const reportTemplates = ref<ReportTemplate[]>([]);
   const reportLoading = ref(false);
+  const reportLoadFailed = ref(false);
   const reportResultVisible = ref(false);
   const reportData = ref<unknown[]>([]);
   const reportColumns = ref<ReportColumn[]>([]);
@@ -43,10 +44,17 @@ export function useRpt() {
    */
   const fetchReportTemplates = async () => {
     reportLoading.value = true;
+    reportLoadFailed.value = false;
     try {
       //   P2-1 修复：res: any 改为具体类型
       const res = (await getReportTemplateList()) as { data?: ReportTemplate[] };
       reportTemplates.value = res.data || [];
+    } catch (e: unknown) {
+      // C12：列表加载失败时区分「模板为空」与「请求失败」，避免失败后主体空白只剩 loading
+      reportLoadFailed.value = true;
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(msg.translate('reportTemplatesLoadFailed'));
+      }
     } finally {
       reportLoading.value = false;
     }
@@ -87,6 +95,7 @@ export function useRpt() {
   return {
     reportTemplates,
     reportLoading,
+    reportLoadFailed,
     reportResultVisible,
     reportData,
     reportColumns,

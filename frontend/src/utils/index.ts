@@ -45,19 +45,13 @@ export function formatDateOnly(value: string | null | undefined): string {
   return m ? m[1] : value;
 }
 
-/** 把后端 DateTime<Utc> 的 ISO 串按当前界面语言渲染为本地日期时间。 */
+/** 把后端 ISO 时间串渲染为 `YYYY-MM-DD HH:mm:ss` 本地时间，不暴露 T/Z/毫秒或原始 ISO 串。 */
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString(currentLocale(), {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 /**

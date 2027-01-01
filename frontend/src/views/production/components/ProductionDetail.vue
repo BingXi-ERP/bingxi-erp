@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('production.detail.title')"
-    width="800px"
+    :width="isPhone ? '95%' : '1280px'"
     destroy-on-close
     :aria-label="t('production.detail.ariaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
@@ -51,12 +52,51 @@
           order.priority
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('production.detail.labelCreateTime')" :span="2">
-          {{ order.created_at }}
+          {{ formatDateTime(order.created_at) }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('production.detail.labelRemark')" :span="2">{{
           order.remarks || '-'
         }}</el-descriptions-item>
       </el-descriptions>
+
+      <div class="stage-trail">
+        <div class="stage-flow" :aria-label="t('production.detail.trailTitle')">
+          <span
+            v-for="stage in stageFlow"
+            :key="stage"
+            class="stage-flow-item"
+            :class="{ active: isStageFlowActive(stage) }"
+          >
+            {{ stage }}
+          </span>
+        </div>
+        <div class="trail-title-row">
+          <span class="trail-title">{{ t('production.detail.trailTitle') }}</span>
+          <span class="trail-subtitle">{{ t('production.detail.trailSubtitle') }}</span>
+        </div>
+        <el-table
+          v-loading="trailLoading"
+          :data="trailLogs"
+          size="small"
+          border
+          :empty-text="t('production.detail.trailEmpty')"
+        >
+          <el-table-column :label="t('production.detail.trailColTime')" width="180">
+            <template #default="{ row }">
+              <span>{{ row.created_at || '-' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('production.detail.trailColOperator')" width="120">
+            <template #default="{ row }">{{ row.username || '-' }}</template>
+          </el-table-column>
+          <el-table-column :label="t('production.detail.trailColOperation')" width="120">
+            <template #default="{ row }">{{ row.operation_type || '-' }}</template>
+          </el-table-column>
+          <el-table-column :label="t('production.detail.trailColDescription')">
+            <template #default="{ row }">{{ row.description || '-' }}</template>
+          </el-table-column>
+        </el-table>
+      </div>
     </div>
     <template #footer>
       <el-button @click="emit('update:visible', false)">{{
@@ -68,11 +108,23 @@
 
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
-import { getProductionOrder, type ProductionOrder } from '@/api/production';
+import {
+  getProductionOrder,
+  getProductionOrderLogs,
+  getStageStatusLabel,
+  OUTSOURCING_STAGE_FLOW_ORDER,
+  type ProductionOrder,
+  type ProductionOrderAuditLog,
+} from '@/api/production';
 import { getStatusLabel, getStatusType } from '../composables/prdFmts';
+import { formatDateTime } from '@/utils';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -100,8 +152,11 @@ watch(
           ElMessage.error((e as Error).message || t('common.message.operationFailed'));
         }
       }
+      // 流转留痕只读拉取后端真实审计记录；失败不阻断详情主体
+      void loadTrailLogs(props.order.id);
     } else if (!val) {
       freshOrder.value = null;
+      trailLogs.value = [];
     }
   }
 );
@@ -111,6 +166,78 @@ const order = computed(() => freshOrder.value ?? props.order);
 
 const statusLabel = getStatusLabel;
 
-// 状态配色与列表同源（prdFmts 取后端真实状态机取值）
-const statusTagType = computed(() => getStatusType(props.order?.status || ''));
+// 状态配色与列表同源（prdFmts 取后端真实状态机取值），以回源后的最新订单为准
+const statusTagType = computed(() => getStatusType(order.value?.status || ''));
+
+// 外发工序流转留痕：只读展示后端真实审计记录，不虚构未落库字段
+const trailLogs = ref<ProductionOrderAuditLog[]>([]);
+const trailLoading = ref(false);
+
+/** 17 态外发工序流程展示（含中断态，按词表顺序渲染） */
+const stageFlow = computed(() =>
+  [...OUTSOURCING_STAGE_FLOW_ORDER, 'PAUSED', 'CANCELLED'].map(value => getStageStatusLabel(value))
+);
+
+/** 当前订单对应的流程节点高亮（取值来自真实订单 status，非伪造历史） */
+const isStageFlowActive = (stage: string) =>
+  stage === getStageStatusLabel(order.value?.status || '');
+
+const loadTrailLogs = async (orderId: number) => {
+  trailLoading.value = true;
+  try {
+    const res = await getProductionOrderLogs(orderId);
+    trailLogs.value = res.data.logs;
+  } catch (e) {
+    trailLogs.value = [];
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error((e as Error).message || t('production.detail.trailLoadFailed'));
+    }
+  } finally {
+    trailLoading.value = false;
+  }
+};
 </script>
+
+<style scoped>
+.stage-trail {
+  margin-top: 16px;
+}
+
+.stage-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--bx-border-base);
+  border-radius: 4px;
+  background: var(--bx-bg-subtle);
+}
+
+.stage-flow-item {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--bx-text-secondary);
+  border-radius: 2px;
+}
+
+.stage-flow-item.active {
+  color: var(--bx-text-light);
+  background: var(--bx-color-primary);
+}
+
+.trail-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.trail-title {
+  font-weight: 600;
+}
+
+.trail-subtitle {
+  font-size: 12px;
+  color: var(--bx-text-secondary);
+}
+</style>

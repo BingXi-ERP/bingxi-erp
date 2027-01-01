@@ -10,9 +10,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('inventory.adjustmentDialog.title')"
-    :width="isPhone ? '95%' : '500px'"
+    :width="isPhone ? '95%' : '1280px'"
     :close-on-click-modal="false"
     :aria-label="t('inventory.adjustmentDialog.ariaLabel')"
     @update:model-value="onClose"

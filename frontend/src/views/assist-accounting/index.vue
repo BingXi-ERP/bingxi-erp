@@ -261,8 +261,8 @@ loadDimensions();
                   <dd>{{ getBusinessTypeLabel(row.business_type) }}</dd>
                 </div>
                 <div class="field">
-                  <dt>{{ $t('assistAccounting.recordsTable.batchNo') }}</dt>
-                  <dd>{{ row.batch_no }}</dd>
+                  <dt>{{ $t('assistAccounting.detailDialog.dyeLotNo') }}</dt>
+                  <dd>{{ row.dye_lot_no || '-' }}</dd>
                 </div>
                 <div class="field">
                   <dt>{{ $t('assistAccounting.recordsTable.colorNo') }}</dt>
@@ -332,8 +332,8 @@ loadDimensions();
             width="150"
           />
           <ElTableColumn
-            prop="batch_no"
-            :label="$t('assistAccounting.recordsTable.batchNo')"
+            prop="dye_lot_no"
+            :label="$t('assistAccounting.detailDialog.dyeLotNo')"
             width="120"
           />
           <ElTableColumn
@@ -511,9 +511,10 @@ loadDimensions();
     </ElTabs>
 
     <ElDialog
-      :title="$t('assistAccounting.detailDialog.title')"
       v-model="viewDialogVisible"
-      :width="isPhone ? '95%' : '800px'"
+      class="document-large-dialog"
+      :title="$t('assistAccounting.detailDialog.title')"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('assistAccounting.detailDialog.ariaLabel')"
       @close="viewDialogVisible = false"
     >
@@ -539,9 +540,6 @@ loadDimensions();
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="$t('assistAccounting.detailDialog.productId')">{{
             viewData.product_id
-          }}</ElDescriptionsItem>
-          <ElDescriptionsItem :label="$t('assistAccounting.detailDialog.batchNo')">{{
-            viewData.batch_no
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="$t('assistAccounting.detailDialog.colorNo')">{{
             viewData.color_no
@@ -580,7 +578,7 @@ loadDimensions();
             viewData.remarks || '-'
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="$t('assistAccounting.detailDialog.createdAt')">{{
-            viewData.created_at
+            formatDateTime(viewData.created_at)
           }}</ElDescriptionsItem>
         </ElDescriptions>
       </div>

@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('purchaseContract.detail.title')"
-    width="800px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('purchaseContract.detail.ariaLabel')"
     @update:model-value="onVisibleChange"
   >
@@ -109,6 +110,11 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+import { computed } from 'vue';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { useI18n } from 'vue-i18n';
 import { formatCurrency, getStatusType, getStatusLabel } from '../composables/pcFmts';
 import { getPurchaseContractItems, type PurchaseContractItem } from '@/api/purchase-contract';

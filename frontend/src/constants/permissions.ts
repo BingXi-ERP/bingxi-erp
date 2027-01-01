@@ -102,6 +102,11 @@ export const PERMISSIONS = {
   CUSTOMER_CREDIT_UPDATE: 'customer-credits:update',
   CUSTOMER_CREDIT_DELETE: 'customer-credits:delete',
   CUSTOMER_CREDIT_RELEASE: 'customer-credits:release',
+  CUSTOMER_CREDIT_APPROVE: 'customer-credits:approve',
+  CUSTOMER_CREDIT_REJECT: 'customer-credits:reject',
+  CUSTOMER_PREPAYMENT_READ: 'customer-prepayments:read',
+  CUSTOMER_PREPAYMENT_CREATE: 'customer-prepayments:create',
+  CUSTOMER_PREPAYMENT_UPDATE: 'customer-prepayments:update',
 
   // 产品管理（后端资源：products）
   PRODUCT_READ: 'products:read',
@@ -192,6 +197,9 @@ export const PERMISSIONS = {
   // 审批双动作端点：routes/purchase.rs（approve / reject 各一条），两键不互替
   PURCHASE_CONTRACT_APPROVE: 'purchase-contracts:approve',
   PURCHASE_CONTRACT_REJECT: 'purchase-contracts:reject',
+  // 作废/取消端点：PUT /purchase/purchase-contracts/{id}/cancel，末段 cancel 派生
+  // 采购合同取消键；与审批双动作键互不覆盖，前端按钮按此键门控。
+  PURCHASE_CONTRACT_CANCEL: 'purchase-contracts:cancel',
 
   // 采购价格（后端资源：purchase-prices）
   PURCHASE_PRICE_READ: 'purchase-prices:read',
@@ -337,12 +345,13 @@ export const PERMISSIONS = {
   // 或 /purchase/receipts/{id}/receive 路由，故不存在 purchase-orders:receive 这个可授予键。
   PURCHASE_RECEIPT_CREATE: 'purchase-receipts:create',
 
-  // 凭证（后端资源：vouchers）
+  // 凭证（后端资源：vouchers）；审批（复核通过）端点末段为 /vouchers/{id}/review，
+  // 权限键 vouchers:review 与 finance 角色矩阵逐字符对齐（vouchers:approve 不存在）。
   VOUCHER_READ: 'vouchers:read',
   VOUCHER_CREATE: 'vouchers:create',
   VOUCHER_UPDATE: 'vouchers:update',
   VOUCHER_DELETE: 'vouchers:delete',
-  VOUCHER_APPROVE: 'vouchers:approve',
+  VOUCHER_REVIEW: 'vouchers:review',
   // 导出面键由端点路径末段派生（GET /vouchers/export）；列表页的打印入口只把已读到的行交给
   // 浏览器本地打印，不落后端打印端点，故该入口的门控取读面键 VOUCHER_READ。
   VOUCHER_EXPORT: 'vouchers:export',

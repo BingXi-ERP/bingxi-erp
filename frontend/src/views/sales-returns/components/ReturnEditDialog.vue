@@ -7,13 +7,14 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="
       dialogMode === 'create'
         ? t('salesReturns.editDialog.titleCreate')
         : t('salesReturns.editDialog.titleEdit')
     "
-    width="900px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="
       dialogMode === 'create'
         ? t('salesReturns.editDialog.titleCreate')
@@ -269,6 +270,10 @@
 
 <script setup lang="ts">
 import { deepClone } from '@/utils';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { ref, watch, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus';

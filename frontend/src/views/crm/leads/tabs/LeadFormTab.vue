@@ -6,8 +6,9 @@
 <template>
   <el-dialog
     v-model="visible"
+    class="document-large-dialog"
     :title="title"
-    :width="isPhone ? '95%' : '800px'"
+    :width="isPhone ? '95%' : '1280px'"
     :close-on-click-modal="false"
     :aria-label="title"
   >

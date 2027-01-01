@@ -1,0 +1,48 @@
+/*
+ * 单据弹窗统一大档基线（#1862 第 19 组）。
+ *
+ * 以 CSS 变量 --document-dialog-large-width 作为所有单据新建/编辑/详情/预览弹窗的
+ * 统一宽度契约（桌面 1280px），页面通过 class="document-large-dialog" 或
+ * :width="DOCUMENT_DIALOG_LARGE_WIDTH" 绑定；非单据小弹窗（确认框、角色权限等）
+ * 保持各自宽度，不受本契约影响。
+ *
+ * 置于三张 mobile-*.css 之后：窄屏下的全屏规则以更高加载顺序覆盖移动补丁层。
+ */
+
+:root {
+  --document-dialog-large-width: 1280px;
+}
+
+.el-dialog {
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.el-dialog__header,
+.el-dialog__footer {
+  flex-shrink: 0;
+}
+
+.el-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.el-dialog.document-large-dialog,
+.document-large-dialog.el-dialog {
+  width: var(--document-dialog-large-width) !important;
+  max-width: 100vw !important;
+}
+
+@media (max-width: 768px) {
+  .el-dialog.document-large-dialog,
+  .document-large-dialog.el-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+  }
+}

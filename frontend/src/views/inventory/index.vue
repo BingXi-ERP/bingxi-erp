@@ -50,6 +50,7 @@
           :stocks="stocks"
           :total="total"
           :loading="loading"
+          :load-failed="stockLoadFailed"
           :query-params="queryParams"
           :warehouses="warehouses"
           @view="handleView"
@@ -190,8 +191,9 @@
     <!-- 库存打印预览：桌面端先渲染表格让用户确认，再进入浏览器打印流程 -->
     <el-dialog
       v-model="printPreviewVisible"
+      class="document-large-dialog"
       :title="t('inventory.printPreviewTitle')"
-      :width="isPhone ? '95%' : '960px'"
+      :width="isPhone ? '95%' : '1280px'"
       :close-on-click-modal="false"
     >
       <div class="print-preview-scroll">
@@ -261,6 +263,8 @@ const hasLoaded = createLazyLoader();
 const router = useRouter();
 
 const loading = ref(false);
+// C12：库存列表加载失败态，与「暂无库存」区分，避免请求失败后整块空白
+const stockLoadFailed = ref(false);
 const route = useRoute();
 const activeTab = ref(route.query.section === 'alert' ? 'alert' : 'stock');
 const stocks = ref<InventoryStock[]>([]);
@@ -283,12 +287,14 @@ const queryParams = reactive<StockQuery>({
 
 const fetchData = async () => {
   loading.value = true;
+  stockLoadFailed.value = false;
   try {
     const { getStockList } = await import('@/api/inventory');
     const res = await getStockList(queryParams);
     stocks.value = res.data?.items || [];
     total.value = res.data?.total || 0;
   } catch (error: unknown) {
+    stockLoadFailed.value = true;
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
@@ -615,7 +621,6 @@ const handleView = async (row: InventoryStock) => {
       t('inventory.stockDetail.productCode', { value: d.product_code }),
       t('inventory.stockDetail.productName', { value: d.product_name }),
       t('inventory.stockDetail.warehouse', { value: d.warehouse_name }),
-      t('inventory.stockDetail.batchNo', { value: d.batch_no || '-' }),
       t('inventory.stockDetail.color', { value: d.color_no || '-' }),
       t('inventory.stockDetail.dyeLot', { value: d.dye_lot_no || '-' }),
       t('inventory.stockDetail.qtyMeters', { value: d.quantity_meters }),
@@ -651,7 +656,6 @@ const handlePrint = async () => {
     product_code: row.product_code ?? '-',
     product_name: row.product_name ?? '-',
     warehouse_name: row.warehouse_name ?? '-',
-    batch_no: row.batch_no,
     color_no: row.color_no,
     dye_lot_no: row.dye_lot_no ?? '-',
     grade: row.grade,
@@ -665,7 +669,6 @@ const handlePrint = async () => {
     { field: 'product_code', displayName: t('inventory.stockTab.colProductCode') },
     { field: 'product_name', displayName: t('inventory.stockTab.colProductName') },
     { field: 'warehouse_name', displayName: t('inventory.stockTab.colWarehouse') },
-    { field: 'batch_no', displayName: t('inventory.stockTab.colBatchNo') },
     { field: 'color_no', displayName: t('inventory.stockTab.colColorCode') },
     { field: 'dye_lot_no', displayName: t('inventory.stockTab.colDyeLot') },
     { field: 'grade', displayName: t('inventory.stockTab.colGrade') },

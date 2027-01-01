@@ -20,12 +20,13 @@
 
     <el-dialog
       v-model="standardDialogVisible"
+      class="document-large-dialog"
       :title="
         standardForm.id
           ? $t('quality.standardDialog.editTitle')
           : $t('quality.standardDialog.createTitle')
       "
-      :width="isPhone ? '95%' : '700px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('quality.standardDialog.ariaLabel')"
     >
       <el-form
@@ -86,8 +87,9 @@
 
     <el-dialog
       v-model="approveDialogVisible"
+      class="document-large-dialog"
       :title="$t('quality.approveDialog.title')"
-      :width="isPhone ? '95%' : '500px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('quality.approveDialog.ariaLabel')"
     >
       <el-form
@@ -131,8 +133,9 @@
 
     <el-dialog
       v-model="versionHistoryVisible"
+      class="document-large-dialog"
       :title="$t('quality.versionHistory.title')"
-      :width="isPhone ? '95%' : '800px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('quality.versionHistory.ariaLabel')"
     >
       <el-table
@@ -183,12 +186,13 @@
 
     <el-dialog
       v-model="recordDialogVisible"
+      class="document-large-dialog"
       :title="
         recordForm.id
           ? $t('quality.recordDialog.editTitle')
           : $t('quality.recordDialog.createTitle')
       "
-      :width="isPhone ? '95%' : '700px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('quality.recordDialog.ariaLabel')"
     >
       <el-form

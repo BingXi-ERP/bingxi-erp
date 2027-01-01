@@ -8,7 +8,8 @@
  *
  * 覆盖面：仅 Element Plus 原语（el-table / el-card / el-form-item / el-dialog /
  * el-descriptions）与项目共享壳 class（v2-table-wrapper），不触任何业务视图文件。
- * 只收敛两件事：默认密度（表格竖向 8→5px、横向 12→8px，卡片/表单/弹窗小幅收敛）
+ * 只收敛三件事：默认密度（表格竖向 8→5px、横向 12→8px，卡片/表单/弹窗小幅收敛）、
+ * 全站紧凑中等尺寸基线（输入/按钮 34px、卡片内边距与间距、工具栏间距、空态收敛）
  * 与长内容折行（长单号/批号/备注在列宽内自动换行）；行分隔线与列间呼吸保留，
  * 不做极限压缩。折叠展开行的内边距在表格密度规则之后显式重申，防止随 td 收窄。
  */
@@ -32,6 +33,16 @@
 /* 行内操作按钮间距 8px，避免与状态列遮挡 */
 .el-table .cell .el-button + .el-button {
   margin-left: 8px;
+}
+
+/* 操作列按按钮数量定宽后仍不换行：按钮各自单行排布，全部可见可点，
+ * 不挤占状态列、不藏到列外；链接型按钮去默认内边距收紧，贴合文字 */
+.el-table .cell .el-button {
+  white-space: nowrap;
+}
+
+.el-table .cell .el-button.is-link {
+  padding: 2px 4px;
 }
 
 /* 展开行承载嵌套内容，不随 td 密度收窄（EP 默认 20px 50px，收敛为 12px 16px） */
@@ -141,4 +152,70 @@
 /* 抽屉正文：与弹窗同档收敛（默认 20px；窄屏由 mobile-content.css 自身口径覆盖） */
 .el-drawer {
   --el-drawer-padding-primary: 16px;
+}
+
+/* ---- 全站紧凑中等尺寸基线（#1862 第 13 组）----
+ * 量化口径（与既有密度层同源，不触碰任何已量化列宽）：
+ * - 输入/按钮/下拉 34px（32-36px 档），表格行内 link/text 按钮保持 EP 自身档位不强制
+ * - 表单行距 18px（16-20px 档，沿用上节 el-form-item 口径）
+ * - 弹窗内边距 20px（20-24px 档，沿用上节 el-dialog 口径）
+ * - 卡片内边距 16px 20px（16-24px 档）、卡片间距 16px
+ * - 工具栏控件间距 10px（8-12px 档，沿用上节 inline 口径）+ 页头控件 8px
+ * - 空态高度收敛：表格空块/空态组件纵向留白收紧
+ * - 表单短字段在工具栏内按 2-3 个一行排布（不撑满整行，长标签字段自然折行）
+ */
+
+/* 输入/下拉/按钮统一 34px 紧凑中等档 */
+.el-input,
+.el-select,
+.el-textarea,
+.el-button {
+  --el-component-size: 34px;
+}
+
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  min-height: 34px;
+}
+
+/* 表格行内 link/text 按钮不参与高度收敛（保持 EP 自身档位与表格密度对齐） */
+.el-button.is-text,
+.el-button.is-link {
+  min-height: 0;
+}
+
+/* 表单短字段一行 2-3 个：inline 工具栏内控件不自适应撑满，保持紧凑排布 */
+.el-form--inline .el-form-item {
+  flex: 0 0 auto;
+}
+
+.el-form--inline .el-input,
+.el-form--inline .el-select {
+  width: auto;
+}
+
+/* 卡片：内边距 16px 20px，相邻卡片间距 16px */
+.el-card__body {
+  padding: 16px 20px;
+}
+
+.el-card + .el-card {
+  margin-top: 16px;
+}
+
+/* 页头工具栏控件间距 8px（与表单工具栏 10px 同属 8-12px 档） */
+.page-header .el-button + .el-button,
+.page-header .el-icon + .el-button {
+  margin-left: 8px;
+}
+
+/* 空态高度收敛：表格空块与空态组件纵向留白收紧，避免空表留白过大 */
+.el-table__empty-block {
+  min-height: 56px;
+  padding: 12px 0;
+}
+
+.el-empty {
+  padding: 12px 0;
 }

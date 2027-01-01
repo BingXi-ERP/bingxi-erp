@@ -6,9 +6,10 @@
 -->
 <template>
   <ElDialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="title"
-    :width="isPhone ? '95%' : '800px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="title"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >

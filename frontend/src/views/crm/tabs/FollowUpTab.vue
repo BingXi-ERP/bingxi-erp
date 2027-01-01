@@ -54,9 +54,10 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :aria-label="t('crmFollowUp.dialog.ariaLabel')"
       :title="t('crmFollowUp.dialog.title')"
-      :width="isPhone ? '95%' : '500px'"
+      :width="isPhone ? '95%' : '1280px'"
       :close-on-click-modal="false"
     >
       <el-form

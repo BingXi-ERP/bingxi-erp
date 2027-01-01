@@ -68,7 +68,7 @@
         <el-table-column :label="t('system.numberRules.columns.updatedAt')" min-width="180">
           <template #default="{ row }">{{ formatTimestamp(row.updated_at) }}</template>
         </el-table-column>
-        <el-table-column :label="t('system.numberRules.columns.actions')" width="210" fixed="right">
+        <el-table-column :label="t('system.numberRules.columns.actions')" width="130" fixed="right">
           <template #default="{ row }">
             <el-button
               link

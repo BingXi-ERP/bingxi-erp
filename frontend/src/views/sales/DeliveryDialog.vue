@@ -12,9 +12,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('sales.delivery.title')"
-    :width="isPhone ? '95%' : '800px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('sales.delivery.dialogAriaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >
@@ -92,7 +93,6 @@
           </el-table-column>
           <el-table-column prop="dye_lot_no" :label="t('sales.delivery.dyeLotNo')" width="120" />
           <el-table-column prop="color_no" :label="t('sales.delivery.colorNo')" width="100" />
-          <el-table-column prop="batch_no" :label="t('sales.delivery.batchNo')" width="110" />
           <!-- 批次重量快照：克重/幅宽/公斤随所选库存行带出，仅展示不落发货提交体；
                取不到显示「-」，绝不以 0 冒充 -->
           <el-table-column :label="t('sales.delivery.batchWeight')" min-width="150">
@@ -286,7 +286,7 @@ const stockRowOptions = computed(() => {
 });
 
 const stockRowLabel = (s: InventoryStock) =>
-  `${s.product_name || s.product_code || s.product_id} · ${t('sales.delivery.dyeLotNo')}: ${s.dye_lot_no || '-'} · ${t('sales.delivery.colorNo')}: ${s.color_no} · ${t('sales.delivery.batchNo')}: ${s.batch_no} · ${t('sales.delivery.availableQty')}: ${s.quantity_available}`;
+  `${s.product_name || s.product_code || s.product_id} · ${t('sales.delivery.dyeLotNo')}: ${s.dye_lot_no || '-'} · ${t('sales.delivery.colorNo')}: ${s.color_no} · ${t('sales.delivery.availableQty')}: ${s.quantity_available}`;
 
 /** 匹选项文案：匹号 + 该匹真实米数（后端 Decimal 串，展示前 Number() 归一，禁造数） */
 const pieceOptionLabel = (p: InventoryPieceRow) =>

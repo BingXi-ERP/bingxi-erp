@@ -149,8 +149,9 @@
     -->
     <el-dialog
       v-model="processDialogVisible"
+      class="document-large-dialog"
       :title="t('quality.defectTab.messageProcessTitle')"
-      :width="isPhone ? '95%' : '520px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('quality.defectTab.dialogAriaLabel')"
     >
       <el-form label-width="100px">

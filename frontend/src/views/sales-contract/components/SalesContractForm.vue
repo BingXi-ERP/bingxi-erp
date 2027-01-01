@@ -6,9 +6,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="title"
-    width="800px"
+    :width="isPhone ? '95%' : '1280px'"
     :close-on-click-modal="false"
     :aria-label="title"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
@@ -259,6 +260,11 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+import { computed } from 'vue';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { useI18n } from 'vue-i18n';
 import type { Customer } from '@/api/customer';
 import NumericInput from '@/components/NumericInput.vue';

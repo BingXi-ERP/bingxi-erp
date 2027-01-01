@@ -30,7 +30,7 @@ describe('客户信用子弹窗手机端适配契约锁', () => {
         /const\s+isPhone\s*=\s*computed\(\(\)\s*=>\s*width\.value\s*<\s*768\)/
       );
       expect(s, `${f} 未导入 useBreakpoint`).toMatch(/from\s*'@\/composables\/useBreakpoint'/);
-      expect(s, `${f} 宽度未响应式`).toMatch(/:width="isPhone \? '95%' : '500px'"/);
+      expect(s, `${f} 宽度未响应式`).toMatch(/:width="isPhone \? '95%' : '1280px'"/);
       expect(s, `${f} label 未顶置`).toMatch(/:label-position="isPhone \? 'top' : 'right'"/);
       expect(s, `${f} 仍有固定宽度对话框`).not.toMatch(/<el-dialog[^>]*\swidth="\d+px"/);
     });

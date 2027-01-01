@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('salesReturns.detailDialog.dialogTitle')"
-    width="800px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('salesReturns.detailDialog.dialogAriaLabel')"
     @update:model-value="onClose"
   >
@@ -155,6 +156,10 @@
 
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { computed, reactive, ref, watch } from 'vue';
 import { logger } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';

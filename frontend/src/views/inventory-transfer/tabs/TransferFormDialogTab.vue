@@ -5,13 +5,14 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="modelValue"
     :title="
       formData.id
         ? $t('inventoryTransfer.transferForm.editTitle')
         : $t('inventoryTransfer.transferForm.createTitle')
     "
-    :width="isPhone ? '95%' : '1000px'"
+    :width="isPhone ? '95%' : '1280px'"
     destroy-on-close
     :aria-label="
       mode === 'view'
@@ -180,7 +181,7 @@
           />
           <el-table-column :label="$t('inventoryTransfer.transferForm.colQuantity')" width="150">
             <template #default="{ row }">
-              <NumericInput v-model="row.quantity" v-if="editable" size="small" :min="1" />
+              <NumericInput v-if="editable" v-model="row.quantity" size="small" :min="1" />
               <span v-else>{{ row.quantity }}</span>
             </template>
           </el-table-column>
@@ -343,7 +344,7 @@ const stockRowKey = (row: Pick<InventoryStock, 'color_no' | 'batch_no' | 'dye_lo
   `${row.color_no ?? ''}__${row.batch_no ?? ''}__${row.dye_lot_no ?? ''}`;
 
 const stockRowLabel = (s: InventoryStock) =>
-  `${t('inventoryTransfer.transferForm.colColorNo')}: ${s.color_no} · ${t('inventoryTransfer.transferForm.colBatchNo')}: ${s.batch_no} · ${t('inventoryTransfer.transferForm.colDyeLotNo')}: ${s.dye_lot_no || '-'} · ${t('inventoryTransfer.transferForm.availableQty')}: ${s.quantity_available}`;
+  `${t('inventoryTransfer.transferForm.colColorNo')}: ${s.color_no} · ${t('inventoryTransfer.transferForm.colDyeLotNo')}: ${s.dye_lot_no || '-'} · ${t('inventoryTransfer.transferForm.availableQty')}: ${s.quantity_available}`;
 
 /** 已选库存行的全长标签（下拉窄列内被 ellipsis 截断的部分经行上 tooltip 悬停展示）；未选定为空串=tooltip 禁用 */
 const selectedStockRowLabel = (item: TransferItemForm): string => {

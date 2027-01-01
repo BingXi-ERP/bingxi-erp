@@ -200,8 +200,9 @@
 
     <el-dialog
       v-model="createVisible"
+      class="document-large-dialog"
       :title="t('budgets.page.createDialogTitle')"
-      :width="isPhone ? '95%' : '560px'"
+      :width="isPhone ? '95%' : '1280px'"
       @close="resetForm"
     >
       <el-form
@@ -271,8 +272,9 @@
 
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('budgets.page.detailTitle')"
-      :width="isPhone ? '95%' : '640px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item :label="t('budgets.page.colItemCode')">{{
@@ -302,10 +304,10 @@
           {{ detailRow.account_subject_id ?? '-' }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('budgets.page.colCreatedAt')">{{
-          detailRow.created_at
+          formatDateTime(detailRow.created_at)
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('budgets.page.colUpdatedAt')">{{
-          detailRow.updated_at
+          formatDateTime(detailRow.updated_at)
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('budgets.page.colRemark')" :span="2">{{
           detailRow.remark || '-'
@@ -322,6 +324,7 @@
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
 import { msg } from '@/utils/message';
+import { formatDateTime } from '@/utils';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { ElMessage, ElMessageBox } from 'element-plus';

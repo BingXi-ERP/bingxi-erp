@@ -330,7 +330,7 @@
     <el-dialog
       v-model="colorDialogVisible"
       :title="`${t('product.productListTab.buttonColors')} - ${colorProduct?.product_name || ''}`"
-      width="640"
+      width="920"
     >
       <el-form :model="colorForm" :inline="true" class="color-form">
         <el-form-item :label="t('product.productListTab.colColorNo')">
@@ -406,16 +406,105 @@
         </el-table-column>
       </el-table>
 
-      <div class="batch-color-bar">
-        <el-input
-          v-model="batchColorsText"
-          type="textarea"
-          :rows="3"
-          :placeholder="t('product.productListTab.batchColorsPlaceholder')"
-        />
-        <el-button type="primary" plain :loading="batchColorSaving" @click="handleBatchColors">
-          {{ t('product.productListTab.buttonBatchColors') }}
-        </el-button>
+      <div class="batch-color-editor">
+        <div class="batch-color-toolbar">
+          <el-button size="small" @click="addBatchColorRow">{{
+            t('product.productListTab.batchColorAddRow')
+          }}</el-button>
+          <el-button size="small" @click="duplicateBatchColorRow">{{
+            t('product.productListTab.batchColorCopyRow')
+          }}</el-button>
+          <span class="batch-color-hint">{{
+            t('product.productListTab.batchColorPasteHint')
+          }}</span>
+        </div>
+        <el-table
+          :data="batchColorRows"
+          border
+          size="small"
+          class="batch-color-table"
+          :aria-label="t('product.productListTab.batchColorTableAria')"
+        >
+          <el-table-column type="index" label="#" width="48" align="center" />
+          <el-table-column :label="t('product.productListTab.colColorNo')" min-width="140">
+            <template #default="{ row, $index }">
+              <el-input
+                v-model="row.color_no"
+                :class="{ 'is-invalid': row.colorNoError }"
+                :placeholder="t('product.productListTab.colColorNo')"
+                @paste="onBatchColorPaste($event, $index)"
+                @input="row.colorNoError = ''"
+              />
+              <div v-if="row.colorNoError" class="batch-color-error">
+                {{ row.colorNoError }}
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('product.productListTab.colColorName')" min-width="140">
+            <template #default="{ row }">
+              <el-input
+                v-model="row.color_name"
+                :class="{ 'is-invalid': row.colorNameError }"
+                :placeholder="t('product.productListTab.colColorName')"
+                @input="row.colorNameError = ''"
+              />
+              <div v-if="row.colorNameError" class="batch-color-error">
+                {{ row.colorNameError }}
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('product.productListTab.colColorExtraCost')" min-width="130">
+            <template #default="{ row }">
+              <el-input
+                v-model="row.extra_cost"
+                :class="{ 'is-invalid': row.extraCostError }"
+                inputmode="decimal"
+                @input="row.extraCostError = ''"
+              />
+              <div v-if="row.extraCostError" class="batch-color-error">
+                {{ row.extraCostError }}
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('product.productListTab.colColorFastness')" min-width="130">
+            <template #default="{ row }">
+              <el-select
+                v-model="row.color_fastness_grade"
+                clearable
+                :placeholder="t('product.productListTab.placeholderColorFastness')"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="grade in COLOR_FASTNESS_GRADE_VALUES"
+                  :key="grade"
+                  :label="grade"
+                  :value="grade"
+                />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column
+            :label="t('product.productListTab.colOperation')"
+            width="90"
+            align="center"
+          >
+            <template #default="{ $index }">
+              <el-button
+                link
+                type="danger"
+                size="small"
+                :disabled="batchColorRows.length === 1"
+                @click="removeBatchColorRow($index)"
+                >{{ t('common.delete') }}</el-button
+              >
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="batch-color-actions">
+          <el-button type="primary" plain :loading="batchColorSaving" @click="handleBatchColors">
+            {{ t('product.productListTab.buttonBatchColors') }}
+          </el-button>
+        </div>
       </div>
     </el-dialog>
 
@@ -942,6 +1031,7 @@ const openColorDialog = async (row: Product) => {
   colorForm.extra_cost = '0';
   colorForm.color_fastness_grade = '';
   colorDialogVisible.value = true;
+  resetBatchColorRows();
   try {
     const { getProductColorList } = await import('@/api/product');
     const res = await getProductColorList(row.id);
@@ -1042,36 +1132,162 @@ const handleDeleteColor = async (row: ProductColor) => {
   }
 };
 
-// 批量添加色号（batchCreateProductColors：入参为色号数组，api 层按后端
-// BatchCreateColorsRequest 包成 { colors: [...] } 提交，调用点不裸发数组）
-const batchColorsText = ref('');
+// 批量添加色号（batchCreateProductColors：可编辑表格逐行录入，支持 Excel 多行粘贴自动拆列）
 const batchColorSaving = ref(false);
+
+interface BatchColorRow {
+  color_no: string;
+  color_name: string;
+  extra_cost: string;
+  color_fastness_grade: string;
+  colorNoError: string;
+  colorNameError: string;
+  extraCostError: string;
+}
+
+const createBatchColorRow = (): BatchColorRow => ({
+  color_no: '',
+  color_name: '',
+  extra_cost: '',
+  color_fastness_grade: '',
+  colorNoError: '',
+  colorNameError: '',
+  extraCostError: '',
+});
+
+const batchColorRows = ref<BatchColorRow[]>([
+  createBatchColorRow(),
+  createBatchColorRow(),
+  createBatchColorRow(),
+]);
+
+const resetBatchColorRows = (): void => {
+  batchColorRows.value = [createBatchColorRow(), createBatchColorRow(), createBatchColorRow()];
+};
+
+const addBatchColorRow = (): void => {
+  batchColorRows.value.push(createBatchColorRow());
+};
+
+const duplicateBatchColorRow = (): void => {
+  batchColorRows.value.push({ ...createBatchColorRow() });
+};
+
+const removeBatchColorRow = (index: number): void => {
+  batchColorRows.value.splice(index, 1);
+};
+
+const isBatchRowEmpty = (row: BatchColorRow): boolean =>
+  [row.color_no, row.color_name, row.extra_cost, row.color_fastness_grade]
+    .map(v => v.trim())
+    .every(v => v === '');
+
+const onBatchColorPaste = (event: ClipboardEvent, startIndex: number): void => {
+  const text = event.clipboardData?.getData('text/plain');
+  if (!text || !text.includes('\n')) return;
+  event.preventDefault();
+  const lines = text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean);
+  const parsed = lines.map(line => {
+    const cells = line.split(/\t|,/).map(cell => cell.replace(/^["']|["']$/g, '').trim());
+    return {
+      color_no: cells[0] || '',
+      color_name: cells[1] || '',
+      extra_cost: cells[2] || '',
+      color_fastness_grade: cells[3] || '',
+    };
+  });
+  const target = batchColorRows.value;
+  const fillCount = Math.min(parsed.length, target.length - startIndex);
+  parsed.slice(0, fillCount).forEach((item, i) => {
+    Object.assign(target[startIndex + i], item, {
+      colorNoError: '',
+      colorNameError: '',
+      extraCostError: '',
+    });
+  });
+  for (let i = fillCount; i < parsed.length; i += 1) {
+    target.push({ ...createBatchColorRow(), ...parsed[i] });
+  }
+  logger.info(`色号批量粘贴 ${parsed.length} 行（自第 ${startIndex + 1} 行起填充）`);
+};
+
+const validateBatchColorRows = (): boolean => {
+  batchColorRows.value.forEach(row => {
+    row.colorNoError = '';
+    row.colorNameError = '';
+    row.extraCostError = '';
+  });
+  const seen = new Set<string>();
+  let valid = true;
+  batchColorRows.value.forEach((row, index) => {
+    if (isBatchRowEmpty(row)) return;
+    const rowNo = index + 1;
+    if (!row.color_no.trim()) {
+      row.colorNoError = t('product.productListTab.batchColorRowNoRequired', { row: rowNo });
+      valid = false;
+    }
+    if (!row.color_name.trim()) {
+      row.colorNameError = t('product.productListTab.batchColorRowNameRequired', {
+        row: rowNo,
+      });
+      valid = false;
+    }
+    const extra = row.extra_cost.trim();
+    if (extra !== '' && !COLOR_EXTRA_COST_PATTERN.test(extra)) {
+      row.extraCostError = t('product.productListTab.batchColorRowCostInvalid', { row: rowNo });
+      valid = false;
+    }
+    if (row.color_no.trim()) {
+      const key = row.color_no.trim().toLowerCase();
+      if (seen.has(key)) {
+        row.colorNoError = t('product.productListTab.batchColorRowDuplicate', {
+          row: rowNo,
+          value: row.color_no.trim(),
+        });
+        valid = false;
+      }
+      seen.add(key);
+    }
+  });
+  return valid;
+};
 
 const handleBatchColors = async () => {
   if (!colorProduct.value) return;
-  let colors: unknown;
-  try {
-    colors = JSON.parse(batchColorsText.value || '[]');
-  } catch {
-    ElMessage.warning(t('product.productListTab.batchColorsInvalid'));
+  const payloads: CreateProductColorPayload[] = batchColorRows.value
+    .filter(row => !isBatchRowEmpty(row))
+    .map(row => ({
+      color_no: row.color_no.trim(),
+      color_name: row.color_name.trim(),
+      color_type: 'STANDARD',
+      extra_cost: row.extra_cost.trim() === '' ? 0 : Number(row.extra_cost),
+      color_fastness_grade: row.color_fastness_grade || undefined,
+    }));
+  if (payloads.length === 0) {
+    ElMessage.warning(t('product.productListTab.batchColorEmpty'));
     return;
   }
-  if (!Array.isArray(colors) || colors.length === 0) {
-    ElMessage.warning(t('product.productListTab.batchColorsInvalid'));
+  if (!validateBatchColorRows()) {
+    ElMessage.warning(t('product.productListTab.batchColorInvalidRow'));
     return;
   }
   batchColorSaving.value = true;
   try {
-    await batchCreateProductColors(colorProduct.value.id, colors as CreateProductColorPayload[]);
-    ElMessage.success(t('common.success'));
-    batchColorsText.value = '';
+    await batchCreateProductColors(colorProduct.value.id, payloads);
     const { getProductColorList } = await import('@/api/product');
     const res = await getProductColorList(colorProduct.value.id);
     colorRows.value = (res.data as unknown as ProductColor[]) || [];
+    ElMessage.success(t('product.productListTab.batchColorSuccess', { count: payloads.length }));
+    resetBatchColorRows();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
       ElMessage.error((e as { message?: string }).message || t('common.failed'));
     }
+    logger.error('色号批量添加失败（已保留用户已填行）', e);
   } finally {
     batchColorSaving.value = false;
   }
@@ -1474,5 +1690,39 @@ onMounted(() => {
 .export-token-hint {
   color: var(--el-text-color-secondary);
   font-size: 12px;
+}
+
+.batch-color-editor {
+  margin-top: 12px;
+}
+.batch-color-toolbar {
+  margin-bottom: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.batch-color-hint {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  margin-left: 10px;
+  white-space: pre-wrap;
+}
+.batch-color-table {
+  margin-top: 8px;
+  max-height: 340px;
+  overflow: auto;
+}
+.batch-color-error {
+  color: var(--el-color-danger);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.batch-color-actions {
+  margin-top: 10px;
+}
+.is-invalid {
+  outline-color: var(--el-color-danger);
+  caret-color: var(--el-color-danger);
 }
 </style>

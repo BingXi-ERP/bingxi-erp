@@ -362,12 +362,13 @@
     <!-- 创建/编辑对话框 -->
     <el-dialog
       v-model="recordDialogVisible"
+      class="document-large-dialog"
       :title="
         isEdit
           ? t('supplierEvaluation.index.dialog.editTitle')
           : t('supplierEvaluation.index.dialog.createTitle')
       "
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('supplierEvaluation.index.dialog.ariaLabel')"
     >
       <el-form
@@ -436,8 +437,9 @@
     <!-- 详情对话框 -->
     <el-dialog
       v-model="detailDialogVisible"
+      class="document-large-dialog"
       :title="t('supplierEvaluation.index.detail.title')"
-      :width="isPhone ? '95%' : '700px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('supplierEvaluation.index.detail.dialogAriaLabel')"
     >
       <el-descriptions
@@ -470,7 +472,7 @@
         <el-descriptions-item
           :label="t('supplierEvaluation.index.detail.label.createdAt')"
           :span="2"
-          >{{ currentRecord.created_at }}</el-descriptions-item
+          >{{ formatDateTime(currentRecord.created_at) }}</el-descriptions-item
         >
         <el-descriptions-item
           :label="t('supplierEvaluation.index.detail.label.remark')"
@@ -483,8 +485,9 @@
     <!-- 新增评估指标对话框（createIndicator + handleSaveIndicator） -->
     <el-dialog
       v-model="indicatorDialogVisible"
+      class="document-large-dialog"
       :title="t('supplierEvaluation.index.indicators.dialogTitle')"
-      :width="isPhone ? '95%' : '520px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         :model="indicatorForm"
@@ -522,6 +525,7 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
+import { formatDateTime } from '@/utils';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';

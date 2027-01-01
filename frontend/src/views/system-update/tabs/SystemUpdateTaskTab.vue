@@ -73,6 +73,19 @@
           </div>
         </li>
       </ul>
+      <!-- C12：手机卡片列表显式失败/空态，避免请求失败或无数据时整块空白 -->
+      <el-empty
+        v-if="!loading && tasks.length === 0 && loadFailed"
+        :description="t('systemUpdate.taskTab.emptyLoadFailed')"
+      >
+        <el-button type="primary" @click="emit('retry')">{{
+          t('systemUpdate.taskTab.retry')
+        }}</el-button>
+      </el-empty>
+      <el-empty
+        v-else-if="!loading && tasks.length === 0"
+        :description="t('systemUpdate.taskTab.empty')"
+      />
     </section>
 
     <el-table
@@ -165,6 +178,15 @@
           >
         </template>
       </el-table-column>
+      <!-- C12：桌面表格空态区分失败态与「无任务」，并提供重试入口 -->
+      <template #empty>
+        <el-empty v-if="loadFailed" :description="t('systemUpdate.taskTab.emptyLoadFailed')">
+          <el-button type="primary" @click="emit('retry')">{{
+            t('systemUpdate.taskTab.retry')
+          }}</el-button>
+        </el-empty>
+        <el-empty v-else :description="t('systemUpdate.taskTab.empty')" />
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -197,6 +219,7 @@ const isPhone = computed(() => width.value < 768);
 defineProps<{
   tasks: UpdateTask[];
   loading: boolean;
+  loadFailed: boolean;
   total: number;
   page: number;
   pageSize: number;
@@ -209,6 +232,7 @@ const emit = defineEmits<{
   'view-detail': [row: UpdateTask];
   'update:page': [v: number];
   'update:page-size': [v: number];
+  retry: [];
 }>();
 
 /** 进行中的任务状态（后端无中间百分比，进度列显「进行中」不确定态） */

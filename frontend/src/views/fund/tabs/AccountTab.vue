@@ -109,22 +109,22 @@
         <el-table-column
           prop="account_no"
           :label="t('fund.accountTab.columnAccountNo')"
-          width="160"
+          width="145"
         />
         <el-table-column
           prop="account_name"
           :label="t('fund.accountTab.columnAccountName')"
-          min-width="160"
+          min-width="200"
         />
         <el-table-column
           prop="bank_name"
           :label="t('fund.accountTab.columnBankName')"
-          min-width="160"
+          min-width="200"
         />
         <el-table-column
           prop="balance"
           :label="t('fund.accountTab.columnCurrentBalance')"
-          width="140"
+          width="150"
         >
           <template #default="{ row }">
             <span class="balance-positive">¥{{ Number(row.balance ?? 0).toFixed(2) }}</span>
@@ -133,7 +133,7 @@
         <el-table-column
           prop="frozen_balance"
           :label="t('fund.accountTab.columnFrozenBalance')"
-          width="140"
+          width="150"
         >
           <template #default="{ row }">
             <span v-if="row.frozen_balance" class="balance-frozen"
@@ -142,7 +142,7 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="status" :label="t('fund.accountTab.columnStatus')" width="120">
+        <el-table-column prop="status" :label="t('fund.accountTab.columnStatus')" width="95">
           <template #default="{ row }">
             <el-tag
               :type="FUND_ACCOUNT_STATUS[row.status as keyof typeof FUND_ACCOUNT_STATUS]?.type"
@@ -151,7 +151,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('fund.accountTab.columnActions')" width="360" fixed="right">
+        <el-table-column :label="t('fund.accountTab.columnActions')" width="260" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link size="small" @click="viewDetail(row)">{{
               t('fund.accountTab.buttonView')
@@ -209,12 +209,13 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="
         dialogType === 'create'
           ? t('fund.accountTab.dialogTitleCreate')
           : t('fund.accountTab.dialogTitleEdit')
       "
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('fund.accountTab.dialogAriaLabel')"
       @close="resetForm"
     >
@@ -295,8 +296,9 @@
 
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('fund.accountTab.detailDialogTitle')"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('fund.accountTab.detailDialogAriaLabel')"
     >
       <el-descriptions :column="2" border :aria-label="t('fund.accountTab.detailAriaLabel')">
@@ -348,10 +350,11 @@
 
     <el-dialog
       v-model="operationVisible"
+      class="document-large-dialog"
       :title="
         operationType === 'deposit' ? t('fund.accountTab.deposit') : t('fund.accountTab.withdraw')
       "
-      :width="isPhone ? '95%' : '500px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('fund.accountTab.operationDialogAriaLabel')"
     >
       <el-form

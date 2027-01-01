@@ -9,9 +9,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('sales.convert.title')"
-    :width="isPhone ? '95%' : '960px'"
+    :width="isPhone ? '95%' : '1280px'"
     :close-on-click-modal="false"
     :aria-label="t('sales.convert.title')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"

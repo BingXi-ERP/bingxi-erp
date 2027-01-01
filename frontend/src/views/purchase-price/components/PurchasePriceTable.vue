@@ -115,19 +115,19 @@
       <el-table-column
         prop="product_name"
         :label="t('purchasePrice.table.column.productName')"
-        min-width="150"
+        min-width="180"
         show-overflow-tooltip
       />
       <el-table-column
         prop="supplier_name"
         :label="t('purchasePrice.table.column.supplier')"
-        width="150"
+        min-width="180"
         show-overflow-tooltip
       />
       <el-table-column
         prop="price"
         :label="t('purchasePrice.table.column.price')"
-        width="120"
+        width="130"
         align="right"
       >
         <template #default="{ row }">
@@ -186,7 +186,7 @@
       </el-table-column>
       <el-table-column
         :label="t('purchasePrice.table.column.action')"
-        width="200"
+        width="220"
         align="center"
         :fixed="isPhone ? false : 'right'"
       >

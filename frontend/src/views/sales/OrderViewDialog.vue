@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('sales.orderView.title')"
-    :width="isPhone ? '95%' : '1000px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('sales.orderView.dialogAriaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >
@@ -126,6 +127,7 @@
       doc-type="sales_order"
       :doc-id="order?.id ?? null"
       :doc-label="order?.order_no ?? ''"
+      :variables="printVariables"
     />
   </el-dialog>
 </template>
@@ -146,7 +148,7 @@ void loadOrderCurrencies();
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
-defineProps<{
+const props = defineProps<{
   visible: boolean;
   order: SalesOrder | null;
 }>();
@@ -157,6 +159,11 @@ const emit = defineEmits<{
 
 /** 打印对话框开关：doc_id 由本对话框查看的订单行带出，不在打印面手输主键 */
 const printVisible = ref(false);
+
+/** 打印模板变量：把订单真实字段交给模板预览端点做 {{key}} 占位符替换 */
+const printVariables = computed<Record<string, unknown>>(() =>
+  props.order ? Object.fromEntries(Object.entries(props.order)) : {}
+);
 
 const getStatusType = (status: string | undefined) => salesStatusTagType(status);
 

@@ -419,25 +419,26 @@ async fn approve_facade_without_reason_keeps_approval_reason_null() {
 }
 
 #[tokio::test]
-async fn submitter_cannot_approve_own_sales_order() {
+async fn submitter_with_approval_permission_can_approve_own_sales_order() {
     let db = Arc::new(setup_test_db().await);
     seed_operator(&db).await;
     let customer_id = seed_customer(&db, "SELF").await;
     let order_id = seed_pending_so(&db, "SELF", customer_id).await;
     let search_client: Arc<dyn SearchClient> = Arc::new(ElasticClient::mock());
     let service = SalesService::new(db.clone(), search_client);
-    let err = service
+    // 拍板口径（取消一律自审拦截）：持该单据模块审批权限者可审批自己创建的单据
+    service
         .approve_order(order_id, OPERATOR_ID)
         .await
-        .expect_err("提交人不得审批自己提交的销售订单");
-    assert_eq!(err.error_code(), "BUSINESS_ERROR");
+        .expect("持审批权限的提交人可审批自创销售订单");
     assert_eq!(
         read_so(&db, order_id).await.status,
-        so_status::PENDING,
-        "自审被拒后订单状态必须保持 pending"
+        so_status::APPROVED,
+        "审批通过后订单必须翻转为 approved"
     );
-    assert!(
-        update_audit_rows(&db, order_id).await.is_empty(),
-        "自审被拒不得产生 UPDATE 审计行"
+    assert_eq!(
+        update_audit_rows(&db, order_id).await.len(),
+        1,
+        "自审通过同样必须留下一条 UPDATE 审计行"
     );
 }

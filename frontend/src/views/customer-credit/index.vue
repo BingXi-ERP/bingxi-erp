@@ -25,6 +25,21 @@
           @click="openRatingDialog"
           >{{ t('customerCredit.index.button.setRating') }}</el-button
         >
+        <el-button
+          v-permission="PERMISSIONS.CUSTOMER_CREDIT_CREATE"
+          @click="openApprovalRequestDialog"
+          >{{ t('customerCredit.approval.button.request') }}</el-button
+        >
+        <el-button
+          v-permission="PERMISSIONS.CUSTOMER_CREDIT_APPROVE"
+          @click="openCreditApprovalDialog"
+          >{{ t('customerCredit.approval.button.approve') }}</el-button
+        >
+        <el-button
+          v-permission="PERMISSIONS.CUSTOMER_PREPAYMENT_CREATE"
+          @click="openPrepaymentDialog"
+          >{{ t('customerCredit.prepayment.title') }}</el-button
+        >
       </div>
 
       <!-- 手机端：单列卡片，字段与动作与桌面表格等价 -->
@@ -309,8 +324,9 @@
     <!-- 详情对话框 -->
     <el-dialog
       v-model="detailDialogVisible"
+      class="document-large-dialog"
       :title="t('customerCredit.index.detail.title')"
-      :width="isPhone ? '95%' : '500px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <!--
         详情项只列得出参载体真有键的字段。valid_from / valid_to / remarks 既不在
@@ -356,8 +372,9 @@
     -->
     <el-dialog
       v-model="editDialogVisible"
+      class="document-large-dialog"
       :title="t('customerCredit.index.edit.title')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         ref="editFormRef"
@@ -393,6 +410,8 @@
         >
       </template>
     </el-dialog>
+    <CreditApprovalPanel v-model:visible="creditApprovalVisible" :customers="customerOptions" />
+    <PrepaymentPanel v-model:visible="prepaymentVisible" :customers="customerOptions" />
   </div>
 </template>
 
@@ -425,6 +444,8 @@ import { useBreakpoint } from '@/composables/useBreakpoint';
 import RatingDialogTab from './tabs/RatingDialogTab.vue';
 import AdjustDialogTab from './tabs/AdjustDialogTab.vue';
 import AmountDialogTab from './tabs/AmountDialogTab.vue';
+import CreditApprovalPanel from './components/CreditApprovalPanel.vue';
+import PrepaymentPanel from './components/PrepaymentPanel.vue';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -433,6 +454,18 @@ const isPhone = computed(() => width.value < 768);
 const hasLoaded = createLazyLoader();
 
 const customerOptions = ref<Customer[]>([]);
+const creditApprovalVisible = ref(false);
+const prepaymentVisible = ref(false);
+
+const openApprovalRequestDialog = () => {
+  creditApprovalVisible.value = true;
+};
+const openCreditApprovalDialog = () => {
+  creditApprovalVisible.value = true;
+};
+const openPrepaymentDialog = () => {
+  prepaymentVisible.value = true;
+};
 
 // ：接入 useTableApi，消除手写 pagination/creditList/total + fetchCredits 重复
 // useTableApi 自动管理分页状态、数据加载，自动 watch page/pageSize 变化触发重载

@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('purchasePrice.detail.title')"
-    width="700px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('purchasePrice.detail.ariaLabel')"
     @update:model-value="onVisibleChange"
   >
@@ -50,6 +51,11 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+import { computed } from 'vue';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 // F2 同形收口：状态文案与货币格式化统一走 ppFmts（无组件局部 map）；
 // 此处不再 `viewData.price || 0` 把缺值掩盖成 ¥0.000000，缺值由 formatCurrency 显示 common.valueMissing
 import {

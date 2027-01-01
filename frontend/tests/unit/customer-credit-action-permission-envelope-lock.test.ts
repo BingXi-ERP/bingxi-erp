@@ -55,7 +55,13 @@ const PAGE_INDEX_SRC = feSrc('src/views/customer-credit/index.vue');
 const RATING_TAB_SRC = feSrc('src/views/customer-credit/tabs/RatingDialogTab.vue');
 const ADJUST_TAB_SRC = feSrc('src/views/customer-credit/tabs/AdjustDialogTab.vue');
 const AMOUNT_TAB_SRC = feSrc('src/views/customer-credit/tabs/AmountDialogTab.vue');
+const CREDIT_APPROVAL_PANEL_SRC = feSrc(
+  'src/views/customer-credit/components/CreditApprovalPanel.vue'
+);
+const PREPAYMENT_PANEL_SRC = feSrc('src/views/customer-credit/components/PrepaymentPanel.vue');
+const PREPAYMENT_API_SRC = feSrc('src/api/customer-prepayment.ts');
 const CREDIT_API_SRC = feSrc('src/api/customer-credit.ts');
+const CREDIT_APPROVAL_API_SRC = CREDIT_API_SRC;
 const TYPES_API_SRC = feSrc('src/types/api-response.ts');
 const CREDIT_HANDLER_RS = beSrc('handlers/customer_credit_handler.rs');
 const RESPONSE_RS = beSrc('utils/response.rs');
@@ -137,25 +143,32 @@ function derivePermissionKey(method: string, urlPath: string): string {
   return `${resource}:${action}`;
 }
 
-/** 从 api 源文件里逐个导出函数解析其请求方法小写名与路径字面量 */
-function extractApiEndpoints(apiSrc: string): Map<string, { method: string; path: string }> {
+/** 从 api 源文件里逐个导出函数（export const 箭头函数与 export function 声明）解析请求方法与路径字面量 */
+function extractApiEndpoints(
+  apiSrc: string,
+  minCount: number
+): Map<string, { method: string; path: string }> {
   const endpoints = new Map<string, { method: string; path: string }>();
-  for (const chunk of apiSrc.split(/\nexport const /).slice(1)) {
+  for (const chunk of apiSrc.split(/\nexport (?:const|function) /).slice(1)) {
     const name = chunk.match(/^([A-Za-z0-9_]+)/)?.[1];
-    const call = chunk.match(/request\.(get|post|put|delete)\(\s*([`'])((?:\\.|(?!\2)[^\\])*)\2/);
+    const call = chunk.match(
+      /request\.(get|post|put|delete)[^(]*\(\s*([`'])((?:\\.|(?!\2)[^\\])*)\2/
+    );
     if (name && call) {
       endpoints.set(name, { method: call[1].toUpperCase(), path: call[3] });
     }
   }
-  if (endpoints.size < 10) {
+  if (endpoints.size < minCount) {
     throw new Error(
-      `api 源文件只解析到 ${endpoints.size} 条端点，少于 10 条，解析判据已退化，本锁不可信`
+      `api 源文件只解析到 ${endpoints.size} 条端点，少于 ${minCount} 条，解析判据已退化，本锁不可信`
     );
   }
   return endpoints;
 }
 
-const creditEndpoints = extractApiEndpoints(CREDIT_API_SRC);
+const creditEndpoints = extractApiEndpoints(CREDIT_API_SRC, 10);
+const prepaymentEndpoints = extractApiEndpoints(PREPAYMENT_API_SRC, 3);
+const allCreditFamilyEndpoints = new Map([...creditEndpoints, ...prepaymentEndpoints]);
 
 /** 被钉的一个动作按钮及其门禁来源 */
 interface PinnedButton {
@@ -178,6 +191,24 @@ const PINNED_BUTTONS: readonly PinnedButton[] = [
     handler: 'openRatingDialog',
     via: 'RatingDialogTab.vue',
     grants: [{ apiFn: 'setCreditRating', perm: 'CUSTOMER_CREDIT_CREATE' }],
+  },
+  {
+    file: 'index.vue',
+    handler: 'openApprovalRequestDialog',
+    via: 'CreditApprovalPanel.vue',
+    grants: [{ apiFn: 'createCreditApprovalRequest', perm: 'CUSTOMER_CREDIT_CREATE' }],
+  },
+  {
+    file: 'index.vue',
+    handler: 'openCreditApprovalDialog',
+    via: 'CreditApprovalPanel.vue',
+    grants: [{ apiFn: 'approveCreditApprovalRequest', perm: 'CUSTOMER_CREDIT_APPROVE' }],
+  },
+  {
+    file: 'index.vue',
+    handler: 'openPrepaymentDialog',
+    via: 'PrepaymentPanel.vue',
+    grants: [{ apiFn: 'createCustomerPrepayment', perm: 'CUSTOMER_PREPAYMENT_CREATE' }],
   },
   {
     file: 'index.vue',
@@ -442,6 +473,8 @@ const PAGE_SOURCES: Readonly<Record<string, string>> = {
   'RatingDialogTab.vue': RATING_TAB_SRC,
   'AdjustDialogTab.vue': ADJUST_TAB_SRC,
   'AmountDialogTab.vue': AMOUNT_TAB_SRC,
+  'CreditApprovalPanel.vue': CREDIT_APPROVAL_PANEL_SRC,
+  'PrepaymentPanel.vue': PREPAYMENT_PANEL_SRC,
 };
 
 /**
@@ -709,7 +742,7 @@ describe('客户信用列表页动作权限门与列表信封静态锁', () => {
           declared,
           `${pinned.file} 的 ${pinned.handler} 用到未声明的常量 ${grant.perm}`
         ).toBeDefined();
-        const endpoint = creditEndpoints.get(grant.apiFn);
+        const endpoint = allCreditFamilyEndpoints.get(grant.apiFn);
         expect(endpoint, `api 层找不到函数 ${grant.apiFn}`).toBeDefined();
         const derived = derivePermissionKey(endpoint!.method, endpoint!.path);
         expect(
@@ -717,9 +750,10 @@ describe('客户信用列表页动作权限门与列表信封静态锁', () => {
           `${pinned.file} 的 ${pinned.handler} 声明 ${declared}，后端按 ${grant.apiFn} 的 ` +
             `${endpoint!.method} ${endpoint!.path} 派生成 ${derived}，两侧不同词`
         ).toBe(declared);
-        expect(declared.split(':')[0], `${declared} 的资源段不是 customer-credits`).toBe(
-          'customer-credits'
-        );
+        expect(
+          ['customer-credits', 'customer-prepayments'],
+          `${declared} 的资源段不属客户信用族两资源`
+        ).toContain(declared.split(':')[0]);
         expect(
           assignableActions.has(declared.split(':')[1]),
           `${declared} 的动作段后端不可派生`
@@ -737,7 +771,7 @@ describe('客户信用列表页动作权限门与列表信封静态锁', () => {
 
   it('api 层全部端点派生出的键都在权限常量表在册，缺键即判红', () => {
     const declaredValues = new Set<string>(Object.values(PERMISSION_KEYS));
-    for (const [fnName, endpoint] of creditEndpoints) {
+    for (const [fnName, endpoint] of allCreditFamilyEndpoints) {
       const derived = derivePermissionKey(endpoint.method, endpoint.path);
       expect(
         declaredValues.has(derived),

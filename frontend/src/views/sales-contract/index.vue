@@ -47,6 +47,7 @@
       @edit="onEdit"
       @submit-approval="scProc.handleSubmitForApproval"
       @approve="scProc.handleApprove"
+      @reject="scProc.handleReject"
       @execute="scProc.handleExecute"
       @cancel="scProc.handleCancel"
       @delete="scProc.handleDelete"

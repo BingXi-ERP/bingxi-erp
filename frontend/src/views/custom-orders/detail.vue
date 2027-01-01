@@ -159,8 +159,9 @@
     <!-- 新增节点（createProcessNode） -->
     <el-dialog
       v-model="nodeDialogVisible"
+      class="document-large-dialog"
       :title="t('customOrders.detail.addNode')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         ref="nodeFormRef"
@@ -203,8 +204,9 @@
     <!-- 更新节点状态（updateProcessNode） -->
     <el-dialog
       v-model="nodeUpdateVisible"
+      class="document-large-dialog"
       :title="t('customOrders.detail.updateNodeStatus')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         :model="nodeUpdateForm"
@@ -234,8 +236,9 @@
     <!-- 添加节点日志（createNodeLog） -->
     <el-dialog
       v-model="nodeLogVisible"
+      class="document-large-dialog"
       :title="t('customOrders.detail.addNodeLog')"
-      :width="isPhone ? '95%' : '480px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form :model="nodeLogForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
         <el-form-item :label="t('customOrders.detail.logAction')" required>

@@ -104,8 +104,9 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="editingId ? t('productionRecipes.editTitle') : t('productionRecipes.createTitle')"
-      :width="isPhone ? '95%' : '520px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form :model="form" label-width="90px" :label-position="isPhone ? 'top' : 'right'">
         <el-form-item :label="t('productionRecipes.form.fabricName')" required>
@@ -136,8 +137,9 @@
 
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('productionRecipes.detail.title')"
-      :width="isPhone ? '95%' : '760px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>
         <el-descriptions-item :label="t('productionRecipes.detail.recipeNo')">{{
@@ -219,8 +221,9 @@
 
     <el-dialog
       v-model="additionDialogVisible"
+      class="document-large-dialog"
       :title="t('productionRecipes.additionDialog.title')"
-      :width="isPhone ? '95%' : '560px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form
         :model="additionForm"
@@ -259,8 +262,9 @@
 
     <el-dialog
       v-model="calcVisible"
+      class="document-large-dialog"
       :title="t('productionRecipes.calcDialog.title')"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form :model="calcForm" label-width="110px" :label-position="isPhone ? 'top' : 'right'">
         <el-form-item :label="t('productionRecipes.calcDialog.fabricWeight')" required>

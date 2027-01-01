@@ -6,12 +6,13 @@
 <template>
   <el-dialog
     v-model="visible"
+    class="document-large-dialog"
     :title="
       operationType === 'occupy'
         ? t('customerCredit.amount.title.occupy')
         : t('customerCredit.amount.title.release')
     "
-    :width="isPhone ? '95%' : '500px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('customerCredit.amount.ariaLabel')"
   >
     <el-form

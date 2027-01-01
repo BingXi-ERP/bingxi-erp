@@ -5,8 +5,9 @@
 <template>
   <el-dialog
     v-model="visible"
+    class="document-large-dialog"
     :title="t('crmOpportunityFollow.title')"
-    :width="isPhone ? '95%' : '600px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('crmOpportunityFollow.ariaLabel')"
   >
     <el-form

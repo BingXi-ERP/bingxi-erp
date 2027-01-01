@@ -139,8 +139,9 @@
 
     <el-dialog
       v-model="createVisible"
+      class="document-large-dialog"
       :title="t('invoiceDetails.page.createDialogTitle')"
-      :width="isPhone ? '95%' : '520px'"
+      :width="isPhone ? '95%' : '1280px'"
       @close="resetForm"
     >
       <el-form

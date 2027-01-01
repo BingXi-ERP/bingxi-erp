@@ -52,7 +52,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('fund.transferTab.columnCreatedAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ formatDateTime(row.created_at) }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -134,8 +134,9 @@
 
     <el-dialog
       v-model="transferVisible"
+      class="document-large-dialog"
       :title="t('fund.transferTab.dialogTitle')"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('fund.transferTab.dialogAriaLabel')"
     >
       <el-form
@@ -232,6 +233,7 @@ import {
 } from '@/api/fund';
 import { LARGE_TRANSFER_THRESHOLD } from '@/constants/large-transfer';
 import { isDialogDismissal } from '@/utils/monitor';
+import { formatDateTime } from '@/utils';
 // ：接入 useTableApi，消除手写 transferList/transferLoading/transferTotal/fetchTransfers 重复
 import { useTableApi } from '@/composables/useTableApi';
 

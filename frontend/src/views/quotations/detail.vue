@@ -283,8 +283,12 @@
       </div>
 
       <div class="meta">
-        <span>{{ t('quotations.detail.createdAt') }}{{ quotation.created_at }}</span>
-        <span>{{ t('quotations.detail.updatedAt') }}{{ quotation.updated_at }}</span>
+        <span
+          >{{ t('quotations.detail.createdAt') }}{{ formatDateTime(quotation.created_at) }}</span
+        >
+        <span
+          >{{ t('quotations.detail.updatedAt') }}{{ formatDateTime(quotation.updated_at) }}</span
+        >
       </div>
     </el-card>
 
@@ -300,6 +304,7 @@
       doc-type="sales_quotation"
       :doc-id="quotation.id"
       :doc-label="quotation.quotation_no"
+      :variables="printVariables"
     />
   </div>
 </template>
@@ -312,6 +317,7 @@ import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import { logAuxLoadFailure } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import { promptApprovalReason, promptRejectReason } from '@/composables/useActionPrompts';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { compareDecimalStrings, formatCurrencyAmount } from '@/utils/money';
@@ -353,6 +359,11 @@ const quotation = ref<QuotationResponseDto | null>(null);
 /** 详情请求失败标记：失败时不得把错误掩蔽成「报价单不存在」 */
 const loadFailed = ref(false);
 const printVisible = ref(false);
+
+/** 打印模板变量：把报价单真实字段交给模板预览端点做 {{key}} 占位符替换 */
+const printVariables = computed<Record<string, unknown>>(() =>
+  quotation.value ? Object.fromEntries(Object.entries(quotation.value)) : {}
+);
 
 /** 加载详情 */
 async function loadData() {

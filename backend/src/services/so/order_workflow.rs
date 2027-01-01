@@ -365,18 +365,9 @@ impl SalesService {
         let txn = (*self.db).begin().await?;
 
         let order = self.lookup_order_for_approval(&txn, order_id).await?;
-        // 内控硬规则与报价单/生产订单同口径：提交人不得审批自己提交的销售订单。
-        // 拒绝理由同样不可由提交人自裁决，由 reject_order 对称拦截。
-        if order.created_by == Some(user_id) {
-            tracing::warn!(
-                order_id,
-                operator_user_id = user_id,
-                "销售订单审批被拒：审批人是提交人本人"
-            );
-            return Err(AppError::business_displayable(
-                "审批人不得是销售订单提交人本人，须由他人审批",
-            ));
-        }
+        // 审批权限口径：持有 `orders:approve` 权限者即可审批，取消一律自审拦截。
+        // 权限门由 permission_middleware 按资源键 `orders` + 动作 `approve` 收口，
+        // 无该模块审批权限者在中间件层已 403，不会进入此处；故持权者可审批本人提交的单据。
         self.validate_order_for_approval(&order)?;
         let reason_for_bpm = reason.clone();
         let order = self
@@ -475,16 +466,8 @@ impl SalesService {
     ) -> Result<sales_order::Model, AppError> {
         let txn = (*self.db).begin().await?;
         let order = self.lookup_order_for_approval(&txn, order_id).await?;
-        if order.created_by == Some(approver_id) {
-            tracing::warn!(
-                order_id,
-                operator_user_id = approver_id,
-                "销售订单 BPM 回写审批被拒：审批人是提交人本人"
-            );
-            return Err(AppError::business_displayable(
-                "审批人不得是销售订单提交人本人，须由他人审批",
-            ));
-        }
+        // 审批权限口径：取消一律自审拦截，持有 `orders:approve` 权限者即可审批
+        //（含本人提交单据）；权限门由 permission_middleware 按 `orders:approve` 收口。
         if order.status == so_status::APPROVED {
             txn.commit().await?;
             return Ok(order);

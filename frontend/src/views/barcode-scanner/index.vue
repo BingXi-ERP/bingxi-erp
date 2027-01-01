@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/global-error-mark';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { useI18n } from 'vue-i18n';
 import {
@@ -21,6 +21,7 @@ import {
   ElResult,
   ElDivider,
   ElPagination,
+  ElEmpty,
 } from 'element-plus';
 import NumericInput from '@/components/NumericInput.vue';
 import { Search, Box, Refresh } from '@element-plus/icons-vue';
@@ -69,6 +70,8 @@ const shipForm = ref({
 // 与后端 page.unwrap_or(1).clamp(1,1000) + page.saturating_sub(1)*page_size 约定不一致。
 // useTableApi 使用 1-based 分页，直接传 page 给后端，无需 -1 转换。
 // 后端返回 { data: { items: [], total: 0 } }，items 在自动探测列表中，无需配置 listKey。
+// C12：历史列表加载失败态，与「暂无记录」区分，避免请求失败后整块空白
+const historyLoadFailed = ref(false);
 const {
   data: historyData,
   total,
@@ -80,11 +83,16 @@ const {
   url: '/scanner/history',
   defaultPageSize: 20,
   onError: (err: unknown) => {
+    historyLoadFailed.value = true;
     logAuxLoadFailure(t('barcodeScanner.message.fetchHistoryFailed'), err);
     if (!isGlobalErrorShown(err)) {
       ElMessage.error(t('barcodeScanner.message.fetchHistoryFailed'));
     }
   },
+});
+// 成功取数后复位失败态（useTableApi 每次成功赋新引用，监听 data 即可可靠复位）
+watch(historyData, () => {
+  historyLoadFailed.value = false;
 });
 
 const statusOptions = computed(() => [
@@ -334,6 +342,18 @@ const handleScanToShip = async () => {
           />
           <ElTableColumn prop="result" :label="$t('barcodeScanner.history.result')" width="150" />
           <ElTableColumn prop="created_at" :label="$t('barcodeScanner.history.time')" width="180" />
+          <!-- C12：历史列表显式空态/失败态，避免请求失败或无记录时整块空白 -->
+          <template #empty>
+            <ElEmpty
+              v-if="historyLoadFailed"
+              :description="$t('barcodeScanner.message.fetchHistoryFailed')"
+            >
+              <ElButton type="primary" @click="loadHistory">{{
+                $t('barcodeScanner.history.retry')
+              }}</ElButton>
+            </ElEmpty>
+            <ElEmpty v-else :description="$t('components.v2Table.empty')" />
+          </template>
         </ElTable>
 
         <!-- ：分页由 useTableApi watch 自动加载，v-model 双向绑定 page/pageSize -->

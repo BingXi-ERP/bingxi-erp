@@ -6,9 +6,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="title"
-    width="1080px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="title"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >
@@ -192,6 +193,11 @@
 
 <script setup lang="ts">
 import { deepClone } from '@/utils';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+import { computed } from 'vue';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FormInstance, FormRules } from 'element-plus';

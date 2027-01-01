@@ -120,6 +120,10 @@ const RESOURCES_WITH_REJECT_ENDPOINT: &[(&str, &str)] = &[
         "export-approvals",
         "src/routes/system.rs: /export-approvals/{id}/reject",
     ),
+    (
+        "customer-credits",
+        "src/routes/crm.rs: /customer-credits/approval-requests/{id}/reject",
+    ),
 ];
 
 fn has_reject_endpoint(resource: &str) -> bool {

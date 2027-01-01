@@ -6,9 +6,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="modelValue"
     :title="t('purchase.createDlg.title')"
-    width="900px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('purchase.createDlg.ariaLabel')"
     @update:model-value="(v: boolean) => emit('update:modelValue', v)"
   >
@@ -70,6 +71,7 @@
           <el-form-item :label="t('purchase.createDlg.department')" prop="department_id">
             <el-select
               v-model="localForm.department_id"
+              :disabled="departmentLocked"
               :placeholder="t('purchase.createDlg.departmentPlaceholder')"
               style="width: 100%"
             >
@@ -307,14 +309,19 @@
 
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { deepClone } from '@/utils';
 import { logAuxLoadFailure } from '@/utils/logger';
 import NumericInput from '@/components/NumericInput.vue';
-import { ref, watch, nextTick } from 'vue';
+import { computed, ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ElMessage, type FormRules, type FormInstance } from 'element-plus';
 import { PERMISSIONS } from '@/constants/permissions';
+import { useUserStore } from '@/store/user';
 import type { Supplier } from '@/api/supplier';
 import type { Product, ProductColor } from '@/api/product';
 import type { Warehouse } from '@/api/warehouse';
@@ -362,7 +369,21 @@ const emit = defineEmits<{
   (e: 'update:formRef', ref: FormInstance | undefined): void;
 }>();
 
+const userStore = useUserStore();
 const localForm = ref<CreateFormData>(deepClone(props.form));
+// 部门按登录账号所属部门自动填入并只读：换账号即带该账号部门，禁止手填覆盖
+const currentDepartmentId = computed(() => userStore.userInfo?.department_id ?? null);
+const departmentLocked = computed(() => currentDepartmentId.value !== null);
+
+watch(
+  () => props.modelValue,
+  visible => {
+    if (visible && currentDepartmentId.value !== null) {
+      localForm.value.department_id = currentDepartmentId.value;
+    }
+  },
+  { immediate: true }
+);
 
 // ===== 快速新建 SKU 对照（BUG-001 方案 B：保留强约束，把补录入口带到当前单据）=====
 const quickMappingVisible = ref(false);

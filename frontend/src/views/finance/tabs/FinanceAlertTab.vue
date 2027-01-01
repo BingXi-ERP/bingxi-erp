@@ -342,7 +342,7 @@
           </div>
           <div class="field">
             <dt>{{ t('finance.alertTab.columnCreatedAt') }}</dt>
-            <dd>{{ detail.created_at }}</dd>
+            <dd>{{ formatDateTime(detail.created_at) }}</dd>
           </div>
         </dl>
       </div>
@@ -384,6 +384,7 @@ import { useBreakpoint } from '@/composables/useBreakpoint';
 import { PERMISSIONS } from '@/constants/permissions';
 import { isDialogDismissal } from '@/utils/monitor';
 import { logger } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import {
   FINANCE_ALERT_LEVELS,
   FINANCE_ALERT_LEVEL_LABEL_KEYS,

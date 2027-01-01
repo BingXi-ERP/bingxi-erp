@@ -4,9 +4,18 @@
       <template #header>
         <div class="card-header">
           <span>{{ t('fabricInspections.page.title') }}</span>
-          <el-button type="primary" @click="openCreate">{{
-            t('fabricInspections.page.create')
-          }}</el-button>
+          <div class="card-header-actions">
+            <el-input
+              v-model="scanCode"
+              class="scan-input"
+              clearable
+              :placeholder="scanPlaceholder"
+              @keyup.enter="onScan"
+            />
+            <el-button type="primary" @click="openCreate">{{
+              t('fabricInspections.page.create')
+            }}</el-button>
+          </div>
         </div>
       </template>
       <el-table v-loading="loading" :data="inspections" border>
@@ -92,7 +101,12 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑验布单' : '新建验布单'" width="480">
+    <el-dialog
+      v-model="dialogVisible"
+      class="document-large-dialog"
+      :title="editingId ? '编辑验布单' : '新建验布单'"
+      :width="isPhone ? '95%' : '1280px'"
+    >
       <el-form :model="form" label-width="100px" :label-position="isPhone ? 'top' : 'right'">
         <!-- 字段与后端 CreateInspectionRequest 对齐：验布日期必填（缺它后端直接 422）；
              缸号/色号/日期在编辑态不可改（UpdateInspectionRequest 不含这三项） -->
@@ -105,11 +119,53 @@
             class="w-full"
           />
         </el-form-item>
+        <el-form-item :label="t('fabricInspections.form.product')">
+          <el-select
+            v-model="form.product_id"
+            filterable
+            clearable
+            :disabled="!!editingId"
+            :placeholder="t('fabricInspections.form.product')"
+            @change="onProductChange"
+          >
+            <el-option
+              v-for="p in productOptions"
+              :key="p.id"
+              :label="`${p.product_code} - ${p.product_name}`"
+              :value="p.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="t('fabricInspections.form.gramWeight')">
+          <el-input :model-value="selectedProductGramWeight" readonly />
+        </el-form-item>
         <el-form-item label="缸号">
           <el-input v-model="form.dye_lot_no" :disabled="!!editingId" />
         </el-form-item>
         <el-form-item label="色号">
-          <el-input v-model="form.color_no" :disabled="!!editingId" />
+          <!-- 产品存在色号主档时按色号下拉选择（多色号不得默认取首个，避免带错色号）；
+               仅一个色号时由 onProductChange 自动带出；产品无色号主档时保留手填输入框 -->
+          <el-select
+            v-if="productColorOptions.length > 0"
+            v-model="form.color_no"
+            filterable
+            clearable
+            :loading="colorLoading"
+            :disabled="!!editingId"
+            :placeholder="t('fabricInspections.form.colorPlaceholder')"
+            class="w-full"
+          >
+            <el-option
+              v-for="c in productColorOptions"
+              :key="c.id"
+              :label="`${c.color_no} - ${c.color_name}`"
+              :value="c.color_no"
+            />
+          </el-select>
+          <el-input v-else v-model="form.color_no" :disabled="!!editingId" />
+        </el-form-item>
+        <el-form-item :label="t('fabricInspections.form.standard')">
+          <el-input :model-value="standardLabel(form.scoring_system)" readonly />
         </el-form-item>
         <el-form-item label="验布员">
           <el-input :model-value="currentInspectorName" readonly />
@@ -148,10 +204,19 @@
         <el-descriptions-item label="状态">{{
           t(statusLabelKey(detailRow.status as string))
         }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.form.gramWeight')">{{
+          detailRowGramWeight
+        }}</el-descriptions-item>
         <el-descriptions-item label="缸号">{{ detailRow.dye_lot_no || '-' }}</el-descriptions-item>
         <el-descriptions-item label="色号">{{ detailRow.color_no || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.form.standard')">{{
+          standardLabel(detailRow.scoring_system as string)
+        }}</el-descriptions-item>
         <el-descriptions-item label="验布日期">{{
           detailRow.inspection_date || '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.detail.inspectedTime')">{{
+          detailRow.created_at || '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="验布员">{{
           detailRow.inspector_name || '-'
@@ -173,6 +238,15 @@
         }}</el-descriptions-item>
         <el-descriptions-item label="检验码数">{{
           detailRow.inspected_yards ?? '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.detail.totalRolls')">{{
+          detailRow.total_rolls ?? '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.detail.totalRollLength')">{{
+          detailRow.total_roll_length ?? '-'
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.detail.totalRollWeight')">{{
+          detailRow.total_roll_weight ?? '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="合格率 %">{{
           detailRow.qualification_rate ?? '-'
@@ -197,6 +271,7 @@
         </el-table-column>
         <el-table-column prop="position_yards" label="位置(码)" width="90" />
         <el-table-column prop="defect_length_inches" label="长度(英寸)" width="100" />
+        <el-table-column prop="points" :label="t('fabricInspections.columns.points')" width="80" />
         <el-table-column prop="direction" label="方向" width="70">
           <template #default="{ row }">{{ row.direction || '-' }}</template>
         </el-table-column>
@@ -441,6 +516,13 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import type { FormInstance, FormRules } from 'element-plus';
 import { useI18n } from 'vue-i18n';
+import {
+  getProductColorList,
+  getProductList,
+  type Product,
+  type ProductColor,
+} from '@/api/product';
+import { getQualityStandardList, type QualityStandard } from '@/api/quality-standards';
 import { PERMISSIONS } from '@/constants/permissions';
 import { FABRIC_DEFECT_OPTIONS, fabricDefectLabelKey } from '@/constants/fabric-defect-dictionary';
 import {
@@ -455,6 +537,7 @@ import {
   closeFabricInspection,
   createFabricInspection,
   deleteFabricInspection,
+  getFabricInspectionByNo,
   getFabricInspectionList,
   gradeFabricInspection,
   getFabricInspectionDetail,
@@ -470,6 +553,7 @@ import {
 } from '@/api/fabric-inspection';
 import { triggerBlobDownload } from '@/utils/export';
 import { isGlobalErrorShown } from '@/api/request';
+import { getSkuMappingList, type SkuMapping } from '@/api/sku-mapping';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
@@ -488,6 +572,7 @@ const gradingStatus = ref<string>('');
 
 const form = reactive({
   inspection_date: '',
+  product_id: undefined as number | undefined,
   dye_lot_no: '',
   color_no: '',
   machine_no: '',
@@ -495,6 +580,230 @@ const form = reactive({
   fabric_width_inches: undefined as number | undefined,
   remarks: '',
 });
+
+const scanCode = ref('');
+const productOptions = ref<Product[]>([]);
+const productColorOptions = ref<ProductColor[]>([]);
+const colorLoading = ref(false);
+const qualityStandards = ref<QualityStandard[]>([]);
+
+/** 扫码框提示文案：新建态提示扫码填充缸号/色号，其余态提示按缸号/单号定位详情 */
+const scanPlaceholder = computed(() =>
+  dialogVisible.value && !editingId.value
+    ? t('fabricInspections.page.scanFillPlaceholder')
+    : t('fabricInspections.page.scanPlaceholder')
+);
+
+const selectedProduct = computed(() =>
+  form.product_id == null ? undefined : productOptions.value.find(p => p.id === form.product_id)
+);
+const selectedProductGramWeight = computed(() => {
+  const p = selectedProduct.value;
+  if (!p?.gram_weight) return '-';
+  return p.width ? `${p.gram_weight} g/m² · ${p.width} cm` : `${p.gram_weight} g/m²`;
+});
+const detailRowGramWeight = computed(() => {
+  const row = detailRow.value as
+    (FabricInspection & { gram_weight?: string | number | null }) | null;
+  if (!row) return '-';
+  if (row.gram_weight != null) return String(row.gram_weight);
+  const p = productOptions.value.find(item => item.id === row.product_id);
+  return p?.gram_weight ? `${p.gram_weight} g/m²` : '-';
+});
+const standardLabel = (scoring: string): string => {
+  const code =
+    scoring === FABRIC_SCORING.fourPoint
+      ? 'US_4_POINT'
+      : scoring === FABRIC_SCORING.tenPoint
+        ? 'US_10_POINT'
+        : '';
+  const std = qualityStandards.value.find(s => s.standard_code === code);
+  return std
+    ? `${std.standard_code} · ${std.standard_name}`
+    : FABRIC_SCORING_LABEL[scoring as FabricScoringValue] || scoring || '-';
+};
+const loadProductColorOptions = async (id: number | undefined): Promise<void> => {
+  if (id == null) {
+    productColorOptions.value = [];
+    return;
+  }
+  colorLoading.value = true;
+  try {
+    const res = await getProductColorList(id);
+    productColorOptions.value = (res.data || []).filter(c => c.is_active !== false);
+  } catch (e) {
+    logAuxLoadFailure(t('fabricInspections.page.loadAuxFailed'), e);
+  } finally {
+    colorLoading.value = false;
+  }
+};
+
+/**
+ * 产品切换：拉取所选产品的色号主档。
+ * 口径（测试方第 15 组 C5）：色号不得默认取主档首个有效色号（多色号时带错色号），
+ * 仅当该产品只有一个有效色号时才自动带出；多色号时清空已选色号，
+ * 由用户在色号下拉中显式选择（表单按 productColorOptions 渲染可搜索下拉）。
+ */
+const onProductChange = async (id: number | undefined): Promise<void> => {
+  await loadProductColorOptions(id);
+  if (productColorOptions.value.length === 1 && productColorOptions.value[0]?.color_no) {
+    form.color_no = productColorOptions.value[0].color_no;
+  } else {
+    form.color_no = '';
+  }
+};
+/**
+ * 面料布匹二维码定长切分，取位口径与 backend/src/services/inbound_qr_code.rs::parse_inbound_qr 同源：
+ * 前 6 字符款号、第 7-13 字符染厂色号（外部编码）、末 3 字符匹号，中间可变长段即缸号。
+ * 字符集校验同后端：款号/染厂色号/匹号须全为 ASCII 数字，缸号限 ASCII 字母与数字，
+ * 含空白或控制字符一律拒绝（不裁剪、不兜底），不合形返回 null。
+ */
+const QR_PRODUCT_CODE_LEN = 6;
+const QR_EXTERNAL_COLOR_LEN = 7;
+const QR_PIECE_NO_LEN = 3;
+
+interface ParsedRollQr {
+  productCode: string;
+  externalColorNo: string;
+  dyeLotNo: string;
+  pieceNo: string;
+}
+
+const parseRollQr = (code: string): ParsedRollQr | null => {
+  const chars = Array.from(code);
+  if (chars.length < QR_PRODUCT_CODE_LEN + QR_EXTERNAL_COLOR_LEN + QR_PIECE_NO_LEN) return null;
+  if (/\s/.test(code)) return null;
+  const productCode = chars.slice(0, QR_PRODUCT_CODE_LEN).join('');
+  const externalColorNo = chars
+    .slice(QR_PRODUCT_CODE_LEN, QR_PRODUCT_CODE_LEN + QR_EXTERNAL_COLOR_LEN)
+    .join('');
+  const dyeLotStart = QR_PRODUCT_CODE_LEN + QR_EXTERNAL_COLOR_LEN;
+  const dyeLotNo = chars.slice(dyeLotStart, chars.length - QR_PIECE_NO_LEN).join('');
+  const pieceNo = chars.slice(-QR_PIECE_NO_LEN).join('');
+  if (!/^[0-9]+$/.test(productCode)) return null;
+  if (!/^[0-9]+$/.test(externalColorNo)) return null;
+  if (!/^[A-Za-z0-9]+$/.test(dyeLotNo)) return null;
+  if (!/^[0-9]+$/.test(pieceNo)) return null;
+  return { productCode, externalColorNo, dyeLotNo, pieceNo };
+};
+
+/**
+ * 解析扫码内容里的键值结构（形如 `LOT:xxx;COLOR:yyy`，分号/逗号/换行/& 分隔，
+ * 键名大小写不敏感，兼容 DYE/DYE_LOT 等缸号键名），返回空字符串表示该段未出现。
+ * plainDyeLotFallback 为真且未解析出任何键值时，按纯缸号口径把整串当作缸号
+ * （定长布匹二维码走 parseRollQr，不进入本兜底，避免把整串码当缸号落单）。
+ */
+const parseScanCode = (
+  code: string,
+  plainDyeLotFallback = true
+): { dyeLotNo: string; colorNo: string } => {
+  const pairs: Record<string, string> = {};
+  const kvRe = /([A-Za-z_]+)\s*[:=]\s*([^;,&\n]*)/g;
+  let m: RegExpExecArray | null;
+  while ((m = kvRe.exec(code)) !== null) {
+    pairs[m[1].trim().toLowerCase()] = m[2].trim();
+  }
+  const lotKeys = ['lot', 'dye', 'dye_lot', 'dye_lot_no', 'lot_no'];
+  const colorKeys = ['color', 'color_no'];
+  const dyeLotNo = lotKeys.map(k => pairs[k]).find(v => v) ?? '';
+  const colorNo = colorKeys.map(k => pairs[k]).find(v => v) ?? '';
+  if (!dyeLotNo && !colorNo && plainDyeLotFallback) {
+    return { dyeLotNo: code.trim(), colorNo: '' };
+  }
+  return { dyeLotNo, colorNo };
+};
+
+/**
+ * 染厂色号是外部编码，须经供应商 SKU 对照换成本系统内部色号，口径与
+ * backend/src/services/scan_inbound.rs::resolve_internal_color 同源：
+ * 候选内部色号去重后不是恰好一个就不落色号，绝不排序取第一条（对照未收敛时交现场手选，避免带错色号）。
+ * 产品主数据不在已加载选项内（或对照查询失败）时返回空串，交界面提示后手选。
+ */
+const resolveRollQrColorNo = async (roll: ParsedRollQr): Promise<string> => {
+  const product = productOptions.value.find(p => p.product_code === roll.productCode);
+  if (!product) return '';
+  try {
+    const res = await getSkuMappingList({
+      product_id: product.id,
+      is_enabled: true,
+      page_size: 100,
+    });
+    const candidates = (res.data?.items || [])
+      .filter((m: SkuMapping) => m.supplier_color_no === roll.externalColorNo && m.color_no)
+      .map((m: SkuMapping) => m.color_no as string);
+    return new Set(candidates).size === 1 ? (candidates[0] ?? '') : '';
+  } catch (e) {
+    logAuxLoadFailure(t('fabricInspections.page.loadAuxFailed'), e);
+    return '';
+  }
+};
+
+/**
+ * 新建态扫码填充：用布匹二维码内容快速填充新建验布单的缸号与色号，不定位已有单据、不建单。
+ * 批次号口径：验布单只承载缸号（dye_lot_no），扫码与表单均不补批次号，按只留缸号口径落单。
+ */
+const fillInspectionFormFromScan = async (code: string): Promise<void> => {
+  const roll = parseRollQr(code);
+  const { dyeLotNo, colorNo } = parseScanCode(code, !roll);
+  if (roll) {
+    form.dye_lot_no = roll.dyeLotNo;
+  } else if (dyeLotNo) {
+    form.dye_lot_no = dyeLotNo;
+  }
+  const filledColor = roll ? await resolveRollQrColorNo(roll) : colorNo;
+  if (filledColor) {
+    form.color_no = filledColor;
+  }
+  scanCode.value = '';
+  if (filledColor) {
+    ElMessage.success(t('fabricInspections.page.scanFilled'));
+  } else {
+    ElMessage.warning(t('fabricInspections.page.scanColorUnresolved'));
+  }
+};
+
+const onScan = async (): Promise<void> => {
+  const code = scanCode.value.trim();
+  if (!code) return;
+  try {
+    // 新建态：扫码用于快速填充新建验布单的缸号与色号，不定位已有单据
+    if (dialogVisible.value && !editingId.value) {
+      await fillInspectionFormFromScan(code);
+      return;
+    }
+    if (code.startsWith('FIR')) {
+      const row = await getFabricInspectionByNo(code);
+      const target = (row as unknown as { data?: FabricInspection }).data;
+      if (target?.id) {
+        openDetail(target);
+        ElMessage.success(t('fabricInspections.page.scanLoaded'));
+        return;
+      }
+    }
+    const list = unwrapList(await getFabricInspectionList({ dye_lot_no: code }));
+    if (list.length > 0) {
+      openDetail(list[0]);
+      ElMessage.success(t('fabricInspections.page.scanLoaded'));
+    } else {
+      ElMessage.warning(t('fabricInspections.page.scanNotFound'));
+    }
+  } catch (e) {
+    logger.error('验布扫码识别失败', e);
+    ElMessage.warning(t('fabricInspections.page.scanNotFound'));
+  }
+};
+const loadAuxData = async (): Promise<void> => {
+  try {
+    const [productsRes, standardsRes] = await Promise.all([
+      getProductList({ page: 1, page_size: 100 }),
+      getQualityStandardList({ status: 'active', page: 1, page_size: 100 }),
+    ]);
+    productOptions.value = productsRes.data?.items || [];
+    qualityStandards.value = standardsRes.data || [];
+  } catch (e) {
+    logAuxLoadFailure(t('fabricInspections.page.loadAuxFailed'), e);
+  }
+};
 
 /** 后端 inspection_date 是 NaiveDate（必填，缺即 422），界面按当天预填、用户可改 */
 const todayIso = () => new Date().toISOString().split('T')[0];
@@ -553,8 +862,11 @@ async function load() {
 
 function openCreate() {
   editingId.value = null;
+  scanCode.value = '';
+  productColorOptions.value = [];
   Object.assign(form, {
     inspection_date: todayIso(),
+    product_id: undefined,
     dye_lot_no: '',
     color_no: '',
     machine_no: '',
@@ -570,6 +882,8 @@ async function onCreate() {
   try {
     await createFabricInspection({
       inspection_date: form.inspection_date,
+      product_id: form.product_id ?? undefined,
+      product_name: selectedProduct.value?.product_name,
       dye_lot_no: form.dye_lot_no || undefined,
       color_no: form.color_no || undefined,
       machine_no: form.machine_no || undefined,
@@ -597,6 +911,7 @@ function openEdit(row: FabricInspection) {
   editingId.value = row.id;
   Object.assign(form, {
     inspection_date: (row.inspection_date as string) || todayIso(),
+    product_id: (row.product_id as number | undefined) ?? undefined,
     dye_lot_no: (row.dye_lot_no as string) || '',
     color_no: (row.color_no as string) || '',
     machine_no: (row.machine_no as string) || '',
@@ -604,6 +919,8 @@ function openEdit(row: FabricInspection) {
     fabric_width_inches: (row.fabric_width_inches as number | undefined) ?? undefined,
     remarks: row.remarks || '',
   });
+  // 编辑态保留单据已保存的 color_no，仅加载色号主档以在下拉中回显（不得默认改写成首色）
+  void loadProductColorOptions((row.product_id as number | undefined) ?? undefined);
   dialogVisible.value = true;
 }
 
@@ -1154,13 +1471,25 @@ async function onDelete(row: FabricInspection) {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  void load();
+  void loadAuxData();
+});
 </script>
 
 <style scoped>
 .section-title {
   margin: 14px 0 8px;
   font-size: 14px;
+}
+.card-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scan-input {
+  width: 220px;
+  max-width: 100%;
 }
 .label-scope {
   margin: 0 0 10px;

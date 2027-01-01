@@ -4,7 +4,7 @@ import { formatDateTime } from '@/utils';
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElEmpty, ElButton } from 'element-plus';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { DataAnalysis, Document, MagicStick } from '@element-plus/icons-vue';
 import {
@@ -24,14 +24,18 @@ const router = useRouter();
 const summary = ref<AiSummary | null>(null);
 const loading = ref(false);
 const health = ref<{ status: string; version: string } | null>(null);
+// C12：加载失败态，与成功（summary 非空）区分，避免首屏失败后主体整块空白只剩头部
+const loadFailed = ref(false);
 
 async function load() {
   loading.value = true;
+  loadFailed.value = false;
   try {
     const [s, h] = await Promise.all([getAiSummary(), getAiHealth()]);
     summary.value = s;
     health.value = h;
   } catch (e) {
+    loadFailed.value = true;
     if (!isGlobalErrorShown(e)) {
       ElMessage.error(t('message.loadFailed'));
     }
@@ -76,6 +80,18 @@ const applyRateColor = computed(() => {
         }}</el-button>
       </div>
     </div>
+
+    <!-- C12：首屏加载失败或无数据时显式空态，避免主体整块空白只剩头部与操作卡 -->
+    <el-empty
+      v-if="!loading && !summary"
+      :description="
+        loadFailed ? $t('aiExtend.overview.emptyLoadFailed') : $t('aiExtend.overview.emptyNoData')
+      "
+    >
+      <el-button v-if="loadFailed" type="primary" @click="load">{{
+        $t('aiExtend.overview.retry')
+      }}</el-button>
+    </el-empty>
 
     <el-row v-if="summary" :gutter="isPhone ? 8 : 16" class="kpi-row">
       <el-col :span="isPhone ? 12 : 6">

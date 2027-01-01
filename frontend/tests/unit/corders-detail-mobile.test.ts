@@ -31,9 +31,9 @@ describe('自定义订单详情页手机端适配契约锁', () => {
   });
 
   it('3 个弹窗宽度响应式，桌面无固定宽度', () => {
-    const widths = (SRC.match(/:width="isPhone \? '95%' : '480px'"/g) || []).length;
+    const widths = (SRC.match(/:width="isPhone \? '95%' : '1280px'"/g) || []).length;
     expect(widths, '应有 3 个弹窗宽度响应式').toBe(3);
-    expect(SRC).not.toMatch(/<el-dialog[^>]*\swidth="480"?[\s>]/);
+    expect(SRC).not.toMatch(/<el-dialog[^>]*\swidth="\d+px"?[\s>]/);
   });
 
   it('3 个表单 label 顶置', () => {

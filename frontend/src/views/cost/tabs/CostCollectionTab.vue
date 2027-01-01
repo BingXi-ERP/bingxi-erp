@@ -190,12 +190,13 @@
 
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="
         form.id
           ? t('cost.collectionList.dialog.editTitle')
           : t('cost.collectionList.dialog.createTitle')
       "
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('cost.collectionList.dialog.ariaLabel')"
     >
       <el-form

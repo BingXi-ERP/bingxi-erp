@@ -343,7 +343,8 @@ for (const width of widths) {
             item.version,
             status,
             item.description ?? '',
-            item.created_at,
+            // 时间列随 1903 本地时间口径统一渲染，与移动端第 6 格一致，不保留原始 ISO。
+            formatDateTime(item.created_at),
           ]);
         }
         expect(actionLabels(row)).toEqual([
@@ -391,13 +392,15 @@ for (const width of widths) {
             item.process_name
           );
           expect(cardField(card, tplLabels.detailDialog.templateKey).text()).toBe(item.code);
-          expect(cardField(card, tplLabels.detailDialog.createdAt).text()).toBe(item.created_at);
+          expect(cardField(card, tplLabels.detailDialog.createdAt).text()).toBe(
+            formatDateTime(item.created_at)
+          );
           expect(cardField(card, tplLabels.detailDialog.description).text()).toBe(description);
           expect(cardField(card, defLabels.version).text()).toBe(`v${item.version || '1'}`);
         } else {
           expect(card.get('.template-name').text()).toBe(item.process_name);
           expect(card.get('.template-desc').text()).toBe(description);
-          expect(card.get('.template-time').text()).toBe(item.created_at);
+          expect(card.get('.template-time').text()).toBe(formatDateTime(item.created_at));
           expect(card.get('.template-meta').text()).toContain(`v${item.version || '1'}`);
         }
         expect(
