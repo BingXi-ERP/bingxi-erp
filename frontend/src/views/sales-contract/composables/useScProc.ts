@@ -27,6 +27,8 @@ import {
 } from '@/api/sales-contract';
 import { formatCurrency, getStatusLabel } from './scFmts';
 import { escapeHtml } from '@/utils/print';
+import { getProductById, type Product } from '@/api/product';
+import { logAuxLoadFailure } from '@/utils/logger';
 // 导出走后端带水印 xlsx 接口
 import { exportFromBackend } from '@/utils/export';
 import { h, type VNode } from 'vue';
@@ -353,6 +355,138 @@ export function useScProc(refresh: RefreshCallbacks) {
     await exportFromBackend('/sales/sales-contracts/export', params, 'sales_contracts_export');
   };
 
+  /** 打印销售合同盖章版：真实合同与明细数据 + 产品档案独立列（编号/成分/克重/幅宽）+ 全部条款 + 签署盖章栏 */
+  const handlePrintStamped = async (row: SalesContract) => {
+    try {
+      const [contract, items] = await Promise.all([
+        getSalesContract(row.id),
+        getSalesContractItems(row.id),
+      ]);
+      const products = new Map<number, Product>();
+      const productIds = [
+        ...new Set(
+          items.data.map(item => item.product_id).filter((id): id is number => id != null)
+        ),
+      ];
+      await Promise.all(
+        productIds.map(async id => {
+          try {
+            const res = await getProductById(id);
+            if (res.data) products.set(id, res.data);
+          } catch (e: unknown) {
+            logAuxLoadFailure(tr('salesContract.stampPrint.logProductFailed'), e);
+          }
+        })
+      );
+
+      const fmtMetric = (value: string | number | null | undefined) =>
+        value == null || value === '' ? '-' : String(Number(value));
+      const esc = (value: string | null | undefined) => escapeHtml(value ?? '-');
+      const escMetric = (value: string | number | null | undefined) => escapeHtml(fmtMetric(value));
+      const cells = (values: (string | number | null | undefined)[]) =>
+        `<tr>${values.map(v => `<td>${escMetric(v)}</td>`).join('')}</tr>`;
+
+      const itemRows =
+        items.data.length === 0
+          ? `<tr><td colspan="10">${escapeHtml(tr('salesContract.proc.noItems'))}</td></tr>`
+          : items.data
+              .map(item => {
+                const product = item.product_id != null ? products.get(item.product_id) : undefined;
+                return cells([
+                  item.product_name || product?.product_name,
+                  product?.product_code,
+                  product?.fabric_composition,
+                  product?.gram_weight,
+                  product?.width,
+                  item.quantity,
+                  item.unit,
+                  item.unit_price,
+                  item.amount,
+                  item.delivery_date,
+                ]);
+              })
+              .join('');
+
+      const clauses: [string, string | null][] = [
+        [tr('salesContract.proc.labelQualityTerms'), contract.data.quality_terms],
+        [tr('salesContract.proc.labelBreachLiability'), contract.data.breach_liability],
+        [tr('salesContract.proc.labelDisputeResolution'), contract.data.dispute_resolution],
+        [tr('salesContract.proc.labelPerformancePeriod'), contract.data.performance_period],
+      ];
+      const clauseHTML = clauses
+        .map(([label, value]) => `<p><strong>${escapeHtml(label)}：</strong>${esc(value)}</p>`)
+        .join('');
+
+      const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>${escapeHtml(tr('salesContract.stampPrint.title'))}</title>
+<style>
+  @page { size: A4 portrait; margin: 16mm; }
+  body { font-family: sans-serif; font-size: 12px; color: #222; }
+  h1 { text-align: center; font-size: 18px; margin-bottom: 16px; }
+  .meta p { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+  th, td { border: 1px solid #333; padding: 6px 4px; text-align: left; }
+  th { background: #f5f5f5; }
+  .clauses { margin: 14px 0; }
+  .sign { display: flex; justify-content: space-between; margin-top: 36px; }
+  .sign div { width: 44%; border-top: 1px solid #333; padding-top: 8px; }
+</style></head><body>
+  <h1>${escapeHtml(tr('salesContract.stampPrint.title'))}</h1>
+  <div class="meta">
+    <p><strong>${escapeHtml(tr('salesContract.proc.labelContractNo'))}：</strong>${esc(contract.data.contract_no)} | 
+       <strong>${escapeHtml(tr('salesContract.proc.labelContractName'))}：</strong>${esc(contract.data.contract_name)}</p>
+    <p><strong>${escapeHtml(tr('salesContract.proc.labelCustomer'))}：</strong>${esc(contract.data.customer_name)}</p>
+    <p><strong>${escapeHtml(tr('salesContract.proc.labelSignedDate'))}：</strong>${esc(contract.data.signed_date)} | 
+       <strong>${escapeHtml(tr('salesContract.proc.labelEffectiveDate'))}：</strong>${esc(contract.data.effective_date)} | 
+       <strong>${escapeHtml(tr('salesContract.proc.labelExpiryDate'))}：</strong>${esc(contract.data.expiry_date)}</p>
+    <p><strong>${escapeHtml(tr('salesContract.proc.labelTotalAmount'))}：</strong>${escapeHtml(fmtContractAmount(contract.data.total_amount))}</p>
+    <p><strong>${escapeHtml(tr('salesContract.proc.labelPaymentTerms'))}：</strong>${esc(contract.data.payment_terms)} | 
+       <strong>${escapeHtml(tr('salesContract.proc.labelPaymentMethod'))}：</strong>${esc(contract.data.payment_method)}</p>
+    <p><strong>${escapeHtml(tr('salesContract.proc.labelDeliveryDate'))}：</strong>${esc(contract.data.delivery_date)} | 
+       <strong>${escapeHtml(tr('salesContract.proc.labelDeliveryLocation'))}：</strong>${esc(contract.data.delivery_location)}</p>
+  </div>
+  <h3>${escapeHtml(tr('salesContract.form.contractItems'))}</h3>
+  <table>
+    <thead><tr>
+      <th>${escapeHtml(tr('salesContract.form.colProductName'))}</th>
+      <th>${escapeHtml(tr('salesContract.stampPrint.colProductCode'))}</th>
+      <th>${escapeHtml(tr('salesContract.stampPrint.colComposition'))}</th>
+      <th>${escapeHtml(tr('salesContract.stampPrint.colGramWeight'))}</th>
+      <th>${escapeHtml(tr('salesContract.stampPrint.colWidth'))}</th>
+      <th>${escapeHtml(tr('salesContract.form.colQuantity'))}</th>
+      <th>${escapeHtml(tr('salesContract.form.colUnit'))}</th>
+      <th>${escapeHtml(tr('salesContract.form.colUnitPrice'))}</th>
+      <th>${escapeHtml(tr('salesContract.proc.thAmount'))}</th>
+      <th>${escapeHtml(tr('salesContract.proc.labelDeliveryDate'))}</th>
+    </tr></thead>
+    <tbody>${itemRows}</tbody>
+  </table>
+  <h3>${escapeHtml(tr('salesContract.stampPrint.clauseTitle'))}</h3>
+  <div class="clauses">${clauseHTML}</div>
+  <div class="sign">
+    <div>${escapeHtml(tr('salesContract.stampPrint.partyA'))}<br>${escapeHtml(tr('salesContract.stampPrint.signDate'))}：____-__-__</div>
+    <div>${escapeHtml(tr('salesContract.stampPrint.partyB'))}<br>${escapeHtml(tr('salesContract.stampPrint.signDate'))}：____-__-__</div>
+  </div>
+</body></html>`;
+
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        msg.error('printWindowBlocked');
+        return;
+      }
+      printWindow.document.write(html);
+      printWindow.document.close();
+      printWindow.onload = () => printWindow.print();
+      logger.info(tr('salesContract.stampPrint.logPrinted'), { id: row.id });
+      msg.printOpened();
+    } catch (e: unknown) {
+      const err = e as { message?: string };
+      if (!isGlobalErrorShown(e)) {
+        ElMessage.error(err.message || tr('salesContract.stampPrint.printFailed'));
+      }
+    }
+  };
+
   return {
     handleSubmitForApproval,
     handleApprove,
@@ -362,6 +496,7 @@ export function useScProc(refresh: RefreshCallbacks) {
     handleDelete,
     handleView,
     handlePrint,
+    handlePrintStamped,
     handleExport,
   };
 }
