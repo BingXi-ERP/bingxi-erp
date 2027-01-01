@@ -4,9 +4,18 @@
       <template #header>
         <div class="card-header">
           <span>{{ t('fabricInspections.page.title') }}</span>
-          <el-button type="primary" @click="openCreate">{{
-            t('fabricInspections.page.create')
-          }}</el-button>
+          <div class="card-header-actions">
+            <el-input
+              v-model="scanCode"
+              class="scan-input"
+              clearable
+              :placeholder="t('fabricInspections.page.scanPlaceholder')"
+              @keyup.enter="onScan"
+            />
+            <el-button type="primary" @click="openCreate">{{
+              t('fabricInspections.page.create')
+            }}</el-button>
+          </div>
         </div>
       </template>
       <el-table v-loading="loading" :data="inspections" border>
@@ -105,11 +114,34 @@
             class="w-full"
           />
         </el-form-item>
+        <el-form-item :label="t('fabricInspections.form.product')">
+          <el-select
+            v-model="form.product_id"
+            filterable
+            clearable
+            :disabled="!!editingId"
+            :placeholder="t('fabricInspections.form.product')"
+            @change="onProductChange"
+          >
+            <el-option
+              v-for="p in productOptions"
+              :key="p.id"
+              :label="`${p.product_code} - ${p.product_name}`"
+              :value="p.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="t('fabricInspections.form.gramWeight')">
+          <el-input :model-value="selectedProductGramWeight" readonly />
+        </el-form-item>
         <el-form-item label="缸号">
           <el-input v-model="form.dye_lot_no" :disabled="!!editingId" />
         </el-form-item>
         <el-form-item label="色号">
           <el-input v-model="form.color_no" :disabled="!!editingId" />
+        </el-form-item>
+        <el-form-item :label="t('fabricInspections.form.standard')">
+          <el-input :model-value="standardLabel(form.scoring_system)" readonly />
         </el-form-item>
         <el-form-item label="验布员">
           <el-input :model-value="currentInspectorName" readonly />
@@ -148,8 +180,14 @@
         <el-descriptions-item label="状态">{{
           t(statusLabelKey(detailRow.status as string))
         }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.form.gramWeight')">{{
+          detailRowGramWeight
+        }}</el-descriptions-item>
         <el-descriptions-item label="缸号">{{ detailRow.dye_lot_no || '-' }}</el-descriptions-item>
         <el-descriptions-item label="色号">{{ detailRow.color_no || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('fabricInspections.form.standard')">{{
+          standardLabel(detailRow.scoring_system as string)
+        }}</el-descriptions-item>
         <el-descriptions-item label="验布日期">{{
           detailRow.inspection_date || '-'
         }}</el-descriptions-item>
@@ -441,6 +479,8 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import type { FormInstance, FormRules } from 'element-plus';
 import { useI18n } from 'vue-i18n';
+import { getProductColorList, getProductList, type Product } from '@/api/product';
+import { getQualityStandardList, type QualityStandard } from '@/api/quality-standards';
 import { PERMISSIONS } from '@/constants/permissions';
 import { FABRIC_DEFECT_OPTIONS, fabricDefectLabelKey } from '@/constants/fabric-defect-dictionary';
 import {
@@ -455,6 +495,7 @@ import {
   closeFabricInspection,
   createFabricInspection,
   deleteFabricInspection,
+  getFabricInspectionByNo,
   getFabricInspectionList,
   gradeFabricInspection,
   getFabricInspectionDetail,
@@ -488,6 +529,7 @@ const gradingStatus = ref<string>('');
 
 const form = reactive({
   inspection_date: '',
+  product_id: undefined as number | undefined,
   dye_lot_no: '',
   color_no: '',
   machine_no: '',
@@ -495,6 +537,87 @@ const form = reactive({
   fabric_width_inches: undefined as number | undefined,
   remarks: '',
 });
+
+const scanCode = ref('');
+const productOptions = ref<Product[]>([]);
+const qualityStandards = ref<QualityStandard[]>([]);
+
+const selectedProduct = computed(() =>
+  form.product_id == null ? undefined : productOptions.value.find(p => p.id === form.product_id)
+);
+const selectedProductGramWeight = computed(() => {
+  const p = selectedProduct.value;
+  if (!p?.gram_weight) return '-';
+  return p.width ? `${p.gram_weight} g/m² · ${p.width} cm` : `${p.gram_weight} g/m²`;
+});
+const detailRowGramWeight = computed(() => {
+  const row = detailRow.value as
+    (FabricInspection & { gram_weight?: string | number | null }) | null;
+  if (!row) return '-';
+  if (row.gram_weight != null) return String(row.gram_weight);
+  const p = productOptions.value.find(item => item.id === row.product_id);
+  return p?.gram_weight ? `${p.gram_weight} g/m²` : '-';
+});
+const standardLabel = (scoring: string): string => {
+  const code =
+    scoring === FABRIC_SCORING.fourPoint
+      ? 'US_4_POINT'
+      : scoring === FABRIC_SCORING.tenPoint
+        ? 'US_10_POINT'
+        : '';
+  const std = qualityStandards.value.find(s => s.standard_code === code);
+  return std
+    ? `${std.standard_code} · ${std.standard_name}`
+    : FABRIC_SCORING_LABEL[scoring as FabricScoringValue] || scoring || '-';
+};
+const onProductChange = async (id: number | undefined): Promise<void> => {
+  if (id == null || form.color_no.trim()) return;
+  try {
+    const res = await getProductColorList(id);
+    const rows = res.data || [];
+    const first = rows.find(c => c.is_active !== false);
+    if (first?.color_no) form.color_no = first.color_no;
+  } catch (e) {
+    logAuxLoadFailure(t('fabricInspections.page.loadAuxFailed'), e);
+  }
+};
+const onScan = async (): Promise<void> => {
+  const code = scanCode.value.trim();
+  if (!code) return;
+  try {
+    if (code.startsWith('FIR')) {
+      const row = await getFabricInspectionByNo(code);
+      const target = (row as unknown as { data?: FabricInspection }).data;
+      if (target?.id) {
+        openDetail(target);
+        ElMessage.success(t('fabricInspections.page.scanLoaded'));
+        return;
+      }
+    }
+    const list = unwrapList(await getFabricInspectionList({ dye_lot_no: code }));
+    if (list.length > 0) {
+      openDetail(list[0]);
+      ElMessage.success(t('fabricInspections.page.scanLoaded'));
+    } else {
+      ElMessage.warning(t('fabricInspections.page.scanNotFound'));
+    }
+  } catch (e) {
+    logger.error('验布扫码识别失败', e);
+    ElMessage.warning(t('fabricInspections.page.scanNotFound'));
+  }
+};
+const loadAuxData = async (): Promise<void> => {
+  try {
+    const [productsRes, standardsRes] = await Promise.all([
+      getProductList({ page: 1, page_size: 100 }),
+      getQualityStandardList({ status: 'active', page: 1, page_size: 100 }),
+    ]);
+    productOptions.value = productsRes.data?.items || [];
+    qualityStandards.value = standardsRes.data || [];
+  } catch (e) {
+    logAuxLoadFailure(t('fabricInspections.page.loadAuxFailed'), e);
+  }
+};
 
 /** 后端 inspection_date 是 NaiveDate（必填，缺即 422），界面按当天预填、用户可改 */
 const todayIso = () => new Date().toISOString().split('T')[0];
@@ -555,6 +678,7 @@ function openCreate() {
   editingId.value = null;
   Object.assign(form, {
     inspection_date: todayIso(),
+    product_id: undefined,
     dye_lot_no: '',
     color_no: '',
     machine_no: '',
@@ -570,6 +694,8 @@ async function onCreate() {
   try {
     await createFabricInspection({
       inspection_date: form.inspection_date,
+      product_id: form.product_id ?? undefined,
+      product_name: selectedProduct.value?.product_name,
       dye_lot_no: form.dye_lot_no || undefined,
       color_no: form.color_no || undefined,
       machine_no: form.machine_no || undefined,
@@ -597,6 +723,7 @@ function openEdit(row: FabricInspection) {
   editingId.value = row.id;
   Object.assign(form, {
     inspection_date: (row.inspection_date as string) || todayIso(),
+    product_id: (row.product_id as number | undefined) ?? undefined,
     dye_lot_no: (row.dye_lot_no as string) || '',
     color_no: (row.color_no as string) || '',
     machine_no: (row.machine_no as string) || '',
@@ -1154,13 +1281,25 @@ async function onDelete(row: FabricInspection) {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  void load();
+  void loadAuxData();
+});
 </script>
 
 <style scoped>
 .section-title {
   margin: 14px 0 8px;
   font-size: 14px;
+}
+.card-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scan-input {
+  width: 220px;
+  max-width: 100%;
 }
 .label-scope {
   margin: 0 0 10px;
