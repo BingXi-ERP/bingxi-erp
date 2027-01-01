@@ -4299,6 +4299,10 @@ export default {
       close: '关闭',
     },
     recordDialog: {
+      defectStatus: '处理状态',
+      defectsTitle: '疵点与数量明细',
+      noDefects: '该检验记录暂无缺陷明细',
+      loadDefectsFailed: '加载检验记录缺陷明细失败',
       editTitle: '编辑检验',
       createTitle: '新建检验',
       ariaLabel: '检验记录编辑对话框',

@@ -4340,6 +4340,10 @@ export default {
       close: 'Close',
     },
     recordDialog: {
+      defectStatus: 'Handling Status',
+      defectsTitle: 'Defect & Quantity Details',
+      noDefects: 'No defect details for this inspection record',
+      loadDefectsFailed: 'Failed to load inspection defect details',
       editTitle: 'Edit Inspection',
       createTitle: 'New Inspection',
       ariaLabel: 'Inspection record edit dialog',
