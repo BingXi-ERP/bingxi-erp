@@ -796,9 +796,9 @@ async function handleLogout() {
 .main-content {
   background: var(--layout-content-bg);
   padding: 20px;
-  /* 底部与左右避让系统条带与切口，中间内容滚动到底不被导航条盖住 */
-  padding-left: calc(20px + var(--bx-safe-left));
-  padding-right: calc(20px + var(--bx-safe-right));
+  /* 左右 4px + 页面容器 20px = 24px 页面边距；底部与左右避让系统条带与切口 */
+  padding-left: calc(4px + var(--bx-safe-left));
+  padding-right: calc(4px + var(--bx-safe-right));
   padding-bottom: calc(20px + var(--bx-safe-bottom));
 }
 

@@ -47,9 +47,9 @@
         :aria-label="t('system.user.table.ariaLabel')"
       >
         <el-table-column prop="username" :label="t('system.user.table.username')" width="120" />
-        <el-table-column prop="real_name" :label="t('system.user.table.realName')" width="100" />
+        <el-table-column prop="real_name" :label="t('system.user.table.realName')" min-width="120" />
         <el-table-column prop="phone" :label="t('system.user.table.phone')" width="130" />
-        <el-table-column prop="email" :label="t('system.user.table.email')" min-width="180" />
+        <el-table-column prop="email" :label="t('system.user.table.email')" width="240" show-overflow-tooltip />
         <el-table-column
           prop="department_name"
           :label="t('system.user.table.department')"
@@ -68,7 +68,7 @@
         <el-table-column
           prop="is_active"
           :label="t('system.user.table.status')"
-          width="80"
+          width="110"
           align="center"
         >
           <template #default="{ row }">
@@ -84,7 +84,7 @@
         </el-table-column>
         <el-table-column
           :label="t('system.user.table.operation')"
-          width="150"
+          width="180"
           :fixed="isPhone ? undefined : 'right'"
         >
           <template #default="{ row }">

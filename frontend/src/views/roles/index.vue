@@ -18,18 +18,19 @@
         stripe
         :aria-label="t('system.role.aria.list')"
       >
-        <el-table-column prop="name" :label="t('system.role.column.name')" width="150" />
+        <el-table-column prop="name" :label="t('system.role.column.name')" min-width="150" />
         <el-table-column prop="code" :label="t('system.role.column.code')" width="150" />
         <el-table-column
           prop="description"
           :label="t('system.role.column.description')"
-          min-width="200"
+          width="280"
+          show-overflow-tooltip
         />
         <!-- 角色无启用/停用语义（后端 roles 表无 status 列），展示系统内置标识 -->
         <el-table-column
           prop="is_system"
           :label="t('system.role.column.status')"
-          width="80"
+          width="110"
           align="center"
         >
           <template #default="{ row }">
