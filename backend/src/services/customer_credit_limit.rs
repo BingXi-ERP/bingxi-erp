@@ -408,7 +408,7 @@ impl CustomerCreditService {
             None => {
                 return self
                     .check_customer_profile_credit(customer_id, order_amount)
-                    .await
+                    .await;
             }
         };
 
@@ -432,7 +432,7 @@ impl CustomerCreditService {
             None => {
                 return self
                     .check_customer_profile_credit_txn(txn, customer_id, order_amount)
-                    .await
+                    .await;
             }
         };
 
