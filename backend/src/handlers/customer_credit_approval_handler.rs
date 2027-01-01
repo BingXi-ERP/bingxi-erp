@@ -1,17 +1,17 @@
 use crate::container::AppState;
 use crate::middleware::auth_context::AuthContext;
 use crate::models::{customer, customer_credit, customer_credit_approval_request};
+use crate::utils::ApiResponse;
 use crate::utils::error::AppError;
 use crate::utils::optional_json::OptionalJson;
-use crate::utils::ApiResponse;
 use axum::{
-    extract::{Path, Query, State},
     Json,
+    extract::{Path, Query, State},
 };
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter, QueryOrder, Set,
-    TransactionTrait,
+    ActiveModelTrait, ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter, QueryOrder,
+    QuerySelect, Set, TransactionTrait,
 };
 use serde::Deserialize;
 use tracing::info;
@@ -114,8 +114,11 @@ pub async fn approve_approval_request(
     let mut active: customer_credit_approval_request::ActiveModel = req.clone().into();
     active.status = Set("approved".to_string());
     active.approver_id = Set(Some(auth.user_id));
-    let reason = match payload.0 {
-        Some(d) => d.reason.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+    let reason = match payload {
+        Some(d) => d
+            .reason
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty()),
         None => None,
     };
     active.approval_reason = Set(reason);
