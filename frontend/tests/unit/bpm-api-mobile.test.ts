@@ -343,7 +343,8 @@ for (const width of widths) {
             item.version,
             status,
             item.description ?? '',
-            item.created_at,
+            // 时间列随 1903 本地时间口径统一渲染，与移动端第 6 格一致，不保留原始 ISO。
+            formatDateTime(item.created_at),
           ]);
         }
         expect(actionLabels(row)).toEqual([
