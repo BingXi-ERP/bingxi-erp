@@ -260,4 +260,11 @@ onMounted(refresh);
 .legend-range {
   margin-left: auto;
 }
+
+/* 窄屏：甘特横向滚动 + 工具栏自适应，避免内容被压扁 */
+@media (max-width: 767px) {
+  .outsourcing-gantt .gantt-scroll {
+    overflow-x: auto;
+  }
+}
 </style>
