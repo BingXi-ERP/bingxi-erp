@@ -370,7 +370,7 @@ describe('AP/AR responsive dialogs and action wiring', () => {
       await buttonIn(wrapper, ap.verification.create).trigger('click');
       const create = wrapper.getComponent(ElDialog);
       expect(create.props('modelValue')).toBe(true);
-      expect(create.props('width')).toBe(widthValue < 768 ? phoneWidth : '1280px');
+      expect(create.props('width')).toBe(widthValue < 768 ? phoneWidth : '600px');
       expect(create.getComponent(ElForm).props('labelPosition')).toBe(
         widthValue < 768 ? 'top' : 'right'
       );
@@ -385,7 +385,7 @@ describe('AP/AR responsive dialogs and action wiring', () => {
       expect(api.getAPVerification).toHaveBeenCalledWith(verifications[0].id);
       const detail = wrapper.findAllComponents(ElDialog)[1];
       expect(detail.props('modelValue')).toBe(true);
-      expect(detail.props('width')).toBe(widthValue < 768 ? phoneWidth : '1280px');
+      expect(detail.props('width')).toBe(widthValue < 768 ? phoneWidth : '640px');
       expect(hasButton(detail, ap.verification.cancel)).toBe(true);
       await detail.get('.el-dialog__headerbtn').trigger('click');
 
@@ -406,7 +406,7 @@ describe('AP/AR responsive dialogs and action wiring', () => {
       await buttonIn(wrapper, ar.invoice.create).trigger('click');
       const dialog = wrapper.getComponent(ElDialog);
       expect(dialog.props('modelValue')).toBe(true);
-      expect(dialog.props('width')).toBe(widthValue < 768 ? phoneWidth : '1280px');
+      expect(dialog.props('width')).toBe(widthValue < 768 ? phoneWidth : '600px');
       expect(dialog.getComponent(ElForm).props('labelPosition')).toBe(
         widthValue < 768 ? 'top' : 'right'
       );
@@ -427,7 +427,7 @@ describe('AP/AR responsive dialogs and action wiring', () => {
     await buttonIn(list[0], common.edit).trigger('click');
     const edit = wrapper.getComponent(ElDialog);
     expect(edit.props('title')).toBe(ar.payment.edit);
-    expect(edit.props('width')).toBe(widthValue < 768 ? phoneWidth : '1280px');
+    expect(edit.props('width')).toBe(widthValue < 768 ? phoneWidth : '540px');
     expect(edit.getComponent(ElForm).props('labelPosition')).toBe(
       widthValue < 768 ? 'top' : 'right'
     );
@@ -440,7 +440,7 @@ describe('AP/AR responsive dialogs and action wiring', () => {
     await flushPromises();
     expect(api.getARPayment).toHaveBeenCalledWith(payments[1].id);
     const detail = wrapper.findAllComponents(ElDialog)[1];
-    expect(detail.props('width')).toBe(widthValue < 768 ? phoneWidth : '1280px');
+    expect(detail.props('width')).toBe(widthValue < 768 ? phoneWidth : '600px');
     expect(
       wrapper.get('.ar-payment-detail-dialog').classes('ar-payment-detail-dialog--phone')
     ).toBe(widthValue < 768);

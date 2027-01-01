@@ -449,7 +449,7 @@ describe('AP/AR responsive dialogs and original actions', () => {
     const wrapper = await loaded(ReconciliationTab);
     await buttonIn(wrapper, ar.reconciliation.create).trigger('click');
     const dialog = wrapper.getComponent(ElDialog);
-    expect(dialog.props('width')).toBe(widthValue < 768 ? phoneWidth : '1280px');
+    expect(dialog.props('width')).toBe(widthValue < 768 ? phoneWidth : '500px');
     expect(dialog.getComponent(ElForm).props('labelPosition')).toBe(
       widthValue < 768 ? 'top' : 'right'
     );
@@ -485,7 +485,7 @@ describe('AP/AR responsive dialogs and original actions', () => {
     await buttonIn(surface(wrapper, 'ar-verification-mobile')[0], common.detail).trigger('click');
     await flushPromises();
     const detail = wrapper.findAllComponents(ElDialog)[1];
-    expect(detail.props('width')).toBe(widthValue < 768 ? phoneWidth : '1280px');
+    expect(detail.props('width')).toBe(widthValue < 768 ? phoneWidth : '600px');
     expect(detail.getComponent(ElDescriptions).props('column')).toBe(widthValue < 768 ? 1 : 2);
     expect(
       wrapper.get('.ar-verification-detail-dialog').classes('ar-verification-detail-dialog--phone')
