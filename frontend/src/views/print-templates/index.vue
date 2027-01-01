@@ -363,13 +363,64 @@
             :placeholder="$t('printTemplates.dialog.cssStylesPlaceholder')"
           />
         </el-form-item>
-        <el-form-item :label="$t('printTemplates.dialog.variables')" prop="variables">
-          <el-input
-            v-model="variablesText"
-            type="textarea"
-            :rows="4"
-            :placeholder="$t('printTemplates.dialog.variablesPlaceholder')"
-          />
+        <el-form-item :label="$t('printTemplates.dialog.variables')">
+          <div class="variable-editor">
+            <div class="variable-toolbar">
+              <el-button size="small" @click="addVariableRow">{{
+                $t('printTemplates.dialog.variableAddRow')
+              }}</el-button>
+              <el-button size="small" @click="copyVariableRow">{{
+                $t('printTemplates.dialog.variableCopyRow')
+              }}</el-button>
+              <span class="variable-hint">{{ $t('printTemplates.dialog.variablePasteHint') }}</span>
+            </div>
+            <el-table
+              :data="variableRows"
+              border
+              size="small"
+              :aria-label="$t('printTemplates.dialog.variableAria')"
+            >
+              <el-table-column type="index" label="#" width="48" align="center" />
+              <el-table-column :label="$t('printTemplates.dialog.variableKey')" min-width="140">
+                <template #default="{ row }">
+                  <el-input
+                    v-model="row.key"
+                    :class="{ 'is-invalid': row.errors.key }"
+                    @input="row.errors.key = ''"
+                  />
+                  <div v-if="row.errors.key" class="variable-row-error">
+                    {{ row.errors.key }}
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column :label="$t('printTemplates.dialog.variableValue')" min-width="160">
+                <template #default="{ row }">
+                  <el-input
+                    v-model="row.value"
+                    :class="{ 'is-invalid': row.errors.value }"
+                    @input="row.errors.value = ''"
+                  />
+                  <div v-if="row.errors.value" class="variable-row-error">
+                    {{ row.errors.value }}
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('printTemplates.dialog.variableOperation')"
+                width="76"
+                align="center"
+              >
+                <template #default="{ $index }">
+                  <el-button link type="danger" size="small" @click="removeVariableRow($index)">
+                    {{ $t('printTemplates.dialog.variableDeleteRow') }}
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+            <div v-if="variableGeneralError" class="variable-row-error">
+              {{ variableGeneralError }}
+            </div>
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -533,7 +584,92 @@ const dialogVisible = ref(false);
 onMounted(loadTargets);
 const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
-const variablesText = ref('');
+
+/** 变量配置改为键值表格，提交时按行组装为后端 Record<string, unknown> */
+interface VariableRow {
+  key: string;
+  value: string;
+  errors: { key?: string; value?: string };
+}
+
+const createVariableRow = (): VariableRow => ({ key: '', value: '', errors: {} });
+
+const variableRows = ref<VariableRow[]>([createVariableRow()]);
+const variableGeneralError = ref('');
+
+const syncVariableRowsFromValue = (value: unknown) => {
+  variableGeneralError.value = '';
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    variableRows.value = [createVariableRow()];
+    return;
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  variableRows.value = entries.length
+    ? entries.map(([key, val]) => ({
+        key,
+        value: val === null || val === undefined ? '' : String(val),
+        errors: {},
+      }))
+    : [createVariableRow()];
+};
+
+const addVariableRow = () => {
+  variableGeneralError.value = '';
+  variableRows.value = [...variableRows.value, createVariableRow()];
+};
+
+const copyVariableRow = () => {
+  variableGeneralError.value = '';
+  const last = variableRows.value[variableRows.value.length - 1] ?? createVariableRow();
+  variableRows.value = [...variableRows.value, { key: last.key, value: last.value, errors: {} }];
+};
+
+const removeVariableRow = (index: number) => {
+  variableGeneralError.value = '';
+  const next = variableRows.value.filter((_, i) => i !== index);
+  variableRows.value = next.length ? next : [createVariableRow()];
+};
+
+const validateVariableRows = (): boolean => {
+  variableGeneralError.value = '';
+  const keys = new Set<string>();
+  let valid = true;
+  variableRows.value.forEach((row, index) => {
+    row.errors = {};
+    const key = row.key.trim();
+    if (!key) {
+      row.errors.key = t('printTemplates.dialog.variableRowRequired', {
+        row: index + 1,
+        message: t('printTemplates.dialog.variableKeyRequired'),
+      });
+      valid = false;
+    } else if (keys.has(key)) {
+      row.errors.key = t('printTemplates.dialog.variableRowRequired', {
+        row: index + 1,
+        message: t('printTemplates.dialog.variableKeyDuplicate'),
+      });
+      valid = false;
+    } else {
+      keys.add(key);
+    }
+    if (row.value === '') {
+      row.errors.value = t('printTemplates.dialog.variableRowRequired', {
+        row: index + 1,
+        message: t('printTemplates.dialog.variableValueRequired'),
+      });
+      valid = false;
+    }
+  });
+  if (!variableRows.value.length) {
+    variableGeneralError.value = t('printTemplates.dialog.variableAtLeastOneRow');
+    return false;
+  }
+  return valid;
+};
+
+const buildVariables = (): Record<string, unknown> =>
+  Object.fromEntries(variableRows.value.map(row => [row.key.trim(), row.value]));
+
 const form = reactive<Partial<PrintTemplate>>({
   id: undefined,
   template_code: '',
@@ -603,7 +739,7 @@ const rules: FormRules = {
 const openDialog = (row?: PrintTemplate) => {
   if (row) {
     Object.assign(form, row);
-    variablesText.value = JSON.stringify(row.variables || {}, null, 2);
+    syncVariableRowsFromValue(row.variables);
   } else {
     Object.assign(form, {
       id: undefined,
@@ -623,7 +759,7 @@ const openDialog = (row?: PrintTemplate) => {
       status: 'active',
       is_default: false,
     });
-    variablesText.value = '';
+    syncVariableRowsFromValue(null);
   }
   dialogVisible.value = true;
 };
@@ -635,16 +771,8 @@ const handleSubmit = async () => {
 
     submitLoading.value = true;
     try {
-      if (variablesText.value) {
-        try {
-          form.variables = JSON.parse(variablesText.value);
-        } catch (e) {
-          if (!isGlobalErrorShown(e)) {
-            ElMessage.error(t('printTemplates.message.variablesFormatError'));
-          }
-          return;
-        }
-      }
+      if (!validateVariableRows()) return;
+      form.variables = buildVariables();
       if (form.id) {
         // 载荷按后端 UpdatePrintTemplateRequest 键集显式构造：
         // id/created_by/created_by_name/created_at/updated_at 非 DTO 字段（整表单直传=被静默丢弃的假提交）；
@@ -910,6 +1038,25 @@ const handleSizeChange = (s: number) => {
   text-align: center;
   color: var(--bx-text-secondary);
   padding: 40px;
+}
+.variable-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.variable-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.variable-row-error {
+  font-size: 12px;
+  color: var(--el-color-danger);
+  margin-top: 2px;
+}
+.variable-editor :deep(.el-input.is-invalid .el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
 }
 
 @media (max-width: 767px) {

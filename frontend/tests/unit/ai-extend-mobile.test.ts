@@ -647,7 +647,8 @@ describe('AI process optimization list responsive presentation', () => {
 
       await buttonByText(wrapper, '批量创建').trigger('click');
       await flushPromises();
-      expect(activeDialog(wrapper).props('width')).toBe(isPhone() ? phoneWidth : '560px');
+      // 批量弹窗随可编辑表格落地由 560px 加宽至 720px，断言仍精确等值
+      expect(activeDialog(wrapper).props('width')).toBe(isPhone() ? phoneWidth : '720px');
     }
   );
 });
@@ -787,7 +788,8 @@ describe('AI quality prediction list responsive presentation', () => {
 
     await buttonByText(wrapper, '批量预测').trigger('click');
     await flushPromises();
-    expect(activeDialog(wrapper).props('width')).toBe(isPhone() ? phoneWidth : '560px');
+    // 批量弹窗随可编辑表格落地由 560px 加宽至 760px，断言仍精确等值
+    expect(activeDialog(wrapper).props('width')).toBe(isPhone() ? phoneWidth : '760px');
     await buttonByText(activeDialog(wrapper), '取消').trigger('click');
 
     await buttonByText(wrapper, '按产品查询').trigger('click');
