@@ -2216,6 +2216,8 @@ export default {
     printBluetoothPermissionDenied: 'Bluetooth permission not granted, cannot print',
     printSystemOpened: 'System print dialog opened',
     printSystemFailed: 'System printing failed',
+    printLocalStarted: 'Local browser print started, please confirm in the print dialog',
+    printLocalFailed: 'Local printing failed, check your browser print settings and try again',
     legacyNotice1: '8D report started',
     legacyNotice2: 'CLV  calculated',
     legacyNotice3: 'CLV calculation failed',

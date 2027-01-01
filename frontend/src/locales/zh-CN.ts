@@ -2190,6 +2190,8 @@ export default {
     printBluetoothPermissionDenied: '未获得蓝牙权限，无法蓝牙打印',
     printSystemOpened: '已打开系统打印对话框',
     printSystemFailed: '系统打印失败',
+    printLocalStarted: '已调用本机浏览器打印，请在打印对话框中确认',
+    printLocalFailed: '本机打印失败，请检查浏览器打印设置后重试',
     legacyNotice1: '8D 报告已启动',
     legacyNotice2: 'CLV 已计算',
     legacyNotice3: 'CLV 计算失败',
