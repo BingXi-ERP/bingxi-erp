@@ -161,26 +161,26 @@
         <el-table-column
           prop="card_no"
           :label="$t('colorCards.table.cardNo')"
-          width="180"
+          width="160"
           show-overflow-tooltip
         />
         <el-table-column
           prop="card_name"
           :label="$t('colorCards.table.cardName')"
-          min-width="200"
+          min-width="180"
           show-overflow-tooltip
         />
-        <el-table-column :label="$t('colorCards.table.type')" width="100">
+        <el-table-column :label="$t('colorCards.table.type')" width="120">
           <template #default="{ row }">
             {{ getCardTypeLabel(row.card_type) || row.card_type }}
           </template>
         </el-table-column>
-        <el-table-column :label="$t('colorCards.filter.season')" width="100">
+        <el-table-column :label="$t('colorCards.filter.season')" width="120">
           <template #default="{ row }">
             {{ row.season ? getSeasonLabel(row.season) || row.season : '-' }}
           </template>
         </el-table-column>
-        <el-table-column :label="$t('colorCards.table.brand')" width="100">
+        <el-table-column :label="$t('colorCards.table.brand')" width="120">
           <template #default="{ row }">{{ row.brand || '-' }}</template>
         </el-table-column>
         <el-table-column
@@ -189,17 +189,22 @@
           width="80"
           align="center"
         />
-        <el-table-column :label="$t('colorCards.table.status')" width="100">
+        <el-table-column :label="$t('colorCards.table.status')" width="120">
           <template #default="{ row }">
             <el-tag :type="tagType(row.status)">
               {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="created_at" :label="$t('colorCards.table.createdAt')" width="180">
+        <el-table-column
+          prop="created_at"
+          :label="$t('colorCards.table.createdAt')"
+          width="160"
+          show-overflow-tooltip
+        >
           <template #default="{ row }">{{ formatDate(row.created_at) }}</template>
         </el-table-column>
-        <el-table-column :label="$t('colorCards.table.operation')" width="220" fixed="right">
+        <el-table-column :label="$t('colorCards.table.operation')" width="240" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleView(row)">{{
               $t('colorCards.table.detail')

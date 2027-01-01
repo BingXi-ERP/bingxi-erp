@@ -160,7 +160,7 @@ async fn seed_customer(db: &sea_orm::DatabaseConnection) -> i32 {
     let c = customer::ActiveModel {
         customer_code: Set("CUS-FLOW3-LINEAGE".to_string()),
         customer_name: Set("流转链地基锁客户".to_string()),
-        credit_limit: Set(Decimal::ZERO),
+        credit_limit: Set(Decimal::from(1_000_000)),
         payment_terms: Set(30),
         status: Set("active".to_string()),
         customer_type: Set(bingxi_backend::constants::customer_type::RET.to_string()),

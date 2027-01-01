@@ -220,12 +220,14 @@
           <el-table-column
             prop="contact_person"
             :label="$t('customer.index.table.column.contactPerson')"
-            width="100"
+            width="120"
+            show-overflow-tooltip
           />
           <el-table-column
             prop="contact_phone"
             :label="$t('customer.index.table.column.phone')"
-            width="130"
+            width="150"
+            show-overflow-tooltip
           />
           <el-table-column
             prop="contact_email"
@@ -244,7 +246,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column :label="$t('customer.index.table.column.tag')" min-width="150">
+          <el-table-column :label="$t('customer.index.table.column.tag')" min-width="120">
             <template #default="{ row }">
               <template v-if="tagsCellView(row.id).state === 'ready'">
                 <el-tag
@@ -269,7 +271,8 @@
           <el-table-column
             prop="province"
             :label="$t('customer.index.table.column.province')"
-            width="100"
+            width="90"
+            show-overflow-tooltip
           />
           <el-table-column
             prop="credit_limit"
@@ -290,7 +293,7 @@
           <el-table-column
             prop="status"
             :label="$t('customer.index.table.column.status')"
-            width="120"
+            width="110"
             show-overflow-tooltip
           >
             <template #default="{ row }">
@@ -301,7 +304,7 @@
           </el-table-column>
           <el-table-column
             :label="$t('customer.index.table.column.action')"
-            width="180"
+            width="200"
             :fixed="isPhone ? false : 'right'"
           >
             <template #default="{ row }">

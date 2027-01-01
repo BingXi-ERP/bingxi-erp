@@ -373,14 +373,14 @@ const columns = computed<ColumnDef<ProductionOrder>[]>(() => [
   {
     key: 'planned_start_date',
     title: t('production.table.colScheduledStart'),
-    width: 140,
+    width: 160,
     formatter: (row: ProductionOrder) =>
       row.planned_start_date ? row.planned_start_date.substring(0, 10) : '-',
   },
   {
     key: 'planned_end_date',
     title: t('production.table.colScheduledEnd'),
-    width: 140,
+    width: 160,
     formatter: (row: ProductionOrder) =>
       row.planned_end_date ? row.planned_end_date.substring(0, 10) : '-',
   },
@@ -396,7 +396,7 @@ const columns = computed<ColumnDef<ProductionOrder>[]>(() => [
   {
     key: '__actions__',
     title: t('production.table.colAction'),
-    width: 280,
+    width: 260,
     fixed: 'right',
     renderCell: (row: ProductionOrder) =>
       h('div', { class: 'action-cell' }, renderActionButtons(row)),
