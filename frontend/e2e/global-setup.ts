@@ -2098,8 +2098,9 @@ async function ensureGlobalBusinessSeedBody(
         const creditResp = await ctx.get(`${API_PREFIX}/crm/customers/${salesCustomerId}/credit`, {
           headers,
         });
-        const creditLimit = (await safeJson(creditResp))?.data?.credit_limit;
-        const limitNum = Number(creditLimit ?? 0);
+        const creditBody = (await safeJson(creditResp))?.data as
+          { credit_limit?: string | number } | undefined;
+        const limitNum = Number(creditBody?.credit_limit ?? 0);
         if (creditResp.status() !== 200 || limitNum < 1000000) {
           const creditCreate = await seedPost(`${API_PREFIX}/crm/customer-credits`, {
             customer_id: salesCustomerId,
