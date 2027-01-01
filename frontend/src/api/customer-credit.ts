@@ -260,3 +260,50 @@ export const evaluateCustomerCredit = (
   data: CreditEvaluationRequest
 ): Promise<ApiResponse<CreditEvaluationResult>> =>
   request.post('/crm/customer-credits/evaluate', data);
+
+/** 信用额度财务审批请求：同意才生效，不同意填原因，留审批历史与生效时间 */
+export interface CreditApprovalRequest {
+  id: number;
+  customer_id: number;
+  requested_limit: string;
+  previous_limit: string;
+  status: 'pending' | 'approved' | 'rejected';
+  applicant_id: number;
+  approver_id: number | null;
+  approval_reason: string | null;
+  reject_reason: string | null;
+  effective_at: string | null;
+  created_at: string;
+}
+
+export function getCreditApprovalRequests(params?: { customer_id?: number; status?: string }) {
+  return request.get<ApiResponse<CreditApprovalRequest[]>>(
+    '/crm/customer-credits/approval-requests',
+    { params }
+  );
+}
+
+export function createCreditApprovalRequest(data: {
+  customer_id: number;
+  requested_limit: string;
+  reason?: string;
+}) {
+  return request.post<ApiResponse<CreditApprovalRequest>>(
+    '/crm/customer-credits/approval-requests',
+    data
+  );
+}
+
+export function approveCreditApprovalRequest(id: number, reason?: string) {
+  return request.post<ApiResponse<CreditApprovalRequest>>(
+    `/crm/customer-credits/approval-requests/${id}/approve`,
+    reason ? { reason } : {}
+  );
+}
+
+export function rejectCreditApprovalRequest(id: number, reason: string) {
+  return request.post<ApiResponse<CreditApprovalRequest>>(
+    `/crm/customer-credits/approval-requests/${id}/reject`,
+    { reason }
+  );
+}
