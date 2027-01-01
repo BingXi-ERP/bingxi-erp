@@ -235,14 +235,74 @@
         <el-form-item
           v-if="permissionForm.scope_type === 'CUSTOM'"
           :label="t('dataPermission.index.labelCustomCondition')"
-          prop="custom_condition"
         >
-          <el-input
-            v-model="permissionForm.custom_condition"
-            type="textarea"
-            :rows="4"
-            :placeholder="t('dataPermission.index.placeholderCustomCondition')"
-          />
+          <div class="condition-editor">
+            <div class="condition-toolbar">
+              <el-button size="small" @click="addConditionRow">{{
+                t('dataPermission.index.conditionAddRow')
+              }}</el-button>
+              <el-button size="small" @click="copyConditionRow">{{
+                t('dataPermission.index.conditionCopyRow')
+              }}</el-button>
+              <span class="condition-hint">{{ t('dataPermission.index.conditionPasteHint') }}</span>
+            </div>
+            <el-table
+              :data="customConditionRows"
+              border
+              size="small"
+              :aria-label="t('dataPermission.index.conditionAria')"
+            >
+              <el-table-column type="index" label="#" width="48" align="center" />
+              <el-table-column :label="t('dataPermission.index.conditionField')" min-width="150">
+                <template #default="{ row }">
+                  <el-select
+                    v-model="row.field"
+                    filterable
+                    allow-create
+                    default-first-option
+                    :class="{ 'is-invalid': row.errors.field }"
+                    @change="row.errors.field = ''"
+                  >
+                    <el-option
+                      v-for="opt in fieldOptionList"
+                      :key="opt.value"
+                      :label="opt.label"
+                      :value="opt.value"
+                    />
+                  </el-select>
+                  <div v-if="row.errors.field" class="condition-error">
+                    {{ row.errors.field }}
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column :label="t('dataPermission.index.conditionValue')" min-width="160">
+                <template #default="{ row }">
+                  <el-input
+                    v-model="row.value"
+                    :class="{ 'is-invalid': row.errors.value }"
+                    @input="row.errors.value = ''"
+                  />
+                  <div v-if="row.errors.value" class="condition-error">
+                    {{ row.errors.value }}
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="t('dataPermission.index.conditionOperation')"
+                width="76"
+                align="center"
+              >
+                <template #default="{ $index }">
+                  <el-button link type="danger" size="small" @click="removeConditionRow($index)">
+                    {{ t('dataPermission.index.conditionDeleteRow') }}
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+            <div v-if="conditionGeneralError" class="condition-error">
+              {{ conditionGeneralError }}
+            </div>
+          </div>
         </el-form-item>
         <el-form-item :label="t('dataPermission.index.labelAllowedFields')" prop="allowed_fields">
           <el-select
@@ -391,14 +451,7 @@ const resourceTypeOptions = computed(() =>
   resourceTypes.value.map(value => ({ value, label: resourceTypeLabel(value) }))
 );
 
-// 后端把自定义条件/字段列表以 JSON（对象或数组）落库，编辑回显需转成缩进 JSON 文本填入 textarea，
-// 空值转空串；提交时再解析回对象/数组类型。
-const fieldTextFromValue = (value: unknown): string => {
-  if (value === null || value === undefined || value === '') return '';
-  return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-};
-
-/** 字段清单回填：后端存 JSON 数组，旧数据可能是逗号串，统一归一为字符串数组 */
+// 字段清单回填：后端存 JSON 数组，旧数据可能是逗号串，统一归一为字符串数组
 const fieldListFromValue = (value: unknown): string[] => {
   if (Array.isArray(value)) {
     return value.filter((item): item is string => typeof item === 'string' && item.length > 0);
@@ -441,10 +494,123 @@ const permissionForm = reactive({
   role_id: undefined as number | undefined,
   resource_type: '',
   scope_type: '',
-  custom_condition: '',
   allowed_fields: [] as string[],
   hidden_fields: [] as string[],
 });
+
+// 自定义条件改为键值表格：field 从字段清单下拉，value 提交时按 布尔/数字/字符串 归一为
+// 后端 CustomCondition（Record<string, string | number | boolean | null>）值类型
+interface ConditionRow {
+  field: string;
+  value: string;
+  errors: { field?: string; value?: string };
+}
+
+const createConditionRow = (): ConditionRow => ({
+  field: '',
+  value: '',
+  errors: {},
+});
+
+const customConditionRows = ref<ConditionRow[]>([createConditionRow()]);
+const conditionGeneralError = ref('');
+
+const normalizeConditionValue = (raw: unknown): CustomCondition[string] => {
+  if (raw === null || raw === undefined || raw === '') return null;
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  if (typeof raw === 'boolean') return raw;
+  if (typeof raw === 'number') return raw;
+  const text = String(raw).trim();
+  if (text === '') return null;
+  if (text === 'true') return true;
+  if (text === 'false') return false;
+  if (!Number.isNaN(Number(text))) return Number(text);
+  return text;
+};
+
+const syncConditionRowsFromValue = (value: unknown) => {
+  conditionGeneralError.value = '';
+  if (value === null || value === undefined || value === '') {
+    customConditionRows.value = [createConditionRow()];
+    return;
+  }
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    customConditionRows.value = [createConditionRow()];
+    return;
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  customConditionRows.value = entries.length
+    ? entries.map(([key, val]) => ({
+        field: key,
+        value:
+          val === null || val === undefined
+            ? ''
+            : typeof val === 'boolean'
+              ? String(val)
+              : String(val),
+        errors: {},
+      }))
+    : [createConditionRow()];
+};
+
+const addConditionRow = () => {
+  conditionGeneralError.value = '';
+  customConditionRows.value = [...customConditionRows.value, createConditionRow()];
+};
+
+const copyConditionRow = () => {
+  conditionGeneralError.value = '';
+  const last =
+    customConditionRows.value[customConditionRows.value.length - 1] ?? createConditionRow();
+  customConditionRows.value = [
+    ...customConditionRows.value,
+    { field: last.field, value: last.value, errors: {} },
+  ];
+};
+
+const removeConditionRow = (index: number) => {
+  conditionGeneralError.value = '';
+  const next = customConditionRows.value.filter((_, i) => i !== index);
+  customConditionRows.value = next.length ? next : [createConditionRow()];
+};
+
+const validateConditionRows = (): boolean => {
+  conditionGeneralError.value = '';
+  const fields = new Set<string>();
+  let valid = true;
+  customConditionRows.value.forEach((row, index) => {
+    row.errors = {};
+    const field = row.field.trim();
+    if (!field) {
+      row.errors.field = t('dataPermission.index.conditionRowRequired', {
+        row: index + 1,
+        message: t('dataPermission.index.conditionFieldRequired'),
+      });
+      valid = false;
+    } else if (fields.has(field)) {
+      row.errors.field = t('dataPermission.index.conditionRowRequired', {
+        row: index + 1,
+        message: t('dataPermission.index.conditionDuplicateField'),
+      });
+      valid = false;
+    } else {
+      fields.add(field);
+    }
+    if (row.value.trim() === '') {
+      row.errors.value = t('dataPermission.index.conditionRowRequired', {
+        row: index + 1,
+        message: t('dataPermission.index.conditionValueRequired'),
+      });
+      valid = false;
+    }
+  });
+  if (!customConditionRows.value.length) {
+    conditionGeneralError.value = t('dataPermission.index.conditionAtLeastOneRow');
+    return false;
+  }
+  return valid;
+};
 
 // 字段候选清单按当前资源类型联动（用户口径：只能从清单选，不许自由手填）
 const fieldOptionList = computed(() => dataPermissionFieldOptions(permissionForm.resource_type));
@@ -549,10 +715,10 @@ const handleAddPermission = () => {
     role_id: parseInt(selectedRoleId.value),
     resource_type: '',
     scope_type: '',
-    custom_condition: '',
     allowed_fields: [],
     hidden_fields: [],
   });
+  syncConditionRowsFromValue(null);
   permissionDialogVisible.value = true;
 };
 
@@ -571,10 +737,10 @@ const handleEditPermission = async (row: DataPermissionRow) => {
     role_id: source.role_id,
     resource_type: source.resource_type,
     scope_type: source.scope_type,
-    custom_condition: fieldTextFromValue(source.custom_condition),
     allowed_fields: fieldListFromValue(source.allowed_fields),
     hidden_fields: fieldListFromValue(source.hidden_fields),
   });
+  syncConditionRowsFromValue(source.custom_condition);
   permissionDialogVisible.value = true;
 };
 
@@ -595,46 +761,21 @@ const handleSavePermission = async () => {
       return;
     }
 
-    // 表单字段为 JSON 文本，提交前解析为 API 契约类型；仅在解析或类型真不符时报错并留痕。
-    // parseJsonLiteral 把 JSON.parse 的原生 SyntaxError（英文实现细节）收敛为具名
-    // i18n 文案，用户看到"该改成什么形态"，而不是解析器内部报错。
-    const parseJsonLiteral = (text: string, failMessage: string): unknown => {
-      try {
-        return JSON.parse(text) as unknown;
-      } catch (e) {
-        logger.warn('JSON 字面量解析失败', e);
-        throw new Error(failMessage);
-      }
-    };
-    const parseJsonObject = (text: string): CustomCondition | undefined => {
-      if (!text.trim()) return undefined;
-      const parsed = parseJsonLiteral(
-        text,
-        t('dataPermission.index.messageCustomConditionNotObject')
-      );
-      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error(t('dataPermission.index.messageCustomConditionNotObject'));
-      }
-      return parsed as CustomCondition;
-    };
-    // 字段清单来自下拉多选（值即后端字段 token），空选即不限制（undefined）
+    // 字段清单来自下拉多选（值即后端字段 token），空选即不限制（undefined）；
+    // 自定义条件来自键值表格，提交前逐行校验并按字段键组装成后端 CustomCondition
     let customCondition: CustomCondition | undefined;
     let allowedFields: AllowedFields | undefined;
     let hiddenFields: HiddenFields | undefined;
-    try {
-      customCondition = parseJsonObject(permissionForm.custom_condition);
-      allowedFields =
-        permissionForm.allowed_fields.length > 0 ? permissionForm.allowed_fields : undefined;
-      hiddenFields =
-        permissionForm.hidden_fields.length > 0 ? permissionForm.hidden_fields : undefined;
-    } catch (error) {
-      const err = error as Error;
-      logger.error(t('dataPermission.index.messageJsonInvalid'), err);
-      if (!isGlobalErrorShown(error)) {
-        ElMessage.error(err.message || t('dataPermission.index.messageJsonInvalid'));
-      }
-      return;
+    if (permissionForm.scope_type === 'CUSTOM') {
+      if (!validateConditionRows()) return;
+      customCondition = Object.fromEntries(
+        customConditionRows.value.map(row => [row.field.trim(), normalizeConditionValue(row.value)])
+      ) as CustomCondition;
     }
+    allowedFields =
+      permissionForm.allowed_fields.length > 0 ? permissionForm.allowed_fields : undefined;
+    hiddenFields =
+      permissionForm.hidden_fields.length > 0 ? permissionForm.hidden_fields : undefined;
 
     // set_data_permission 为 upsert（按 role_id + resource_type 幂等），编辑与新增同走 POST
     await setDataPermission({
@@ -824,6 +965,30 @@ onMounted(async () => {
   padding: 8px;
   white-space: normal;
   justify-content: center;
+}
+
+.condition-editor {
+  width: 100%;
+}
+.condition-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.condition-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.condition-error {
+  font-size: 12px;
+  color: var(--el-color-danger);
+  margin-top: 2px;
+}
+.condition-editor :deep(.el-select.is-invalid .el-input__wrapper),
+.condition-editor :deep(.el-input.is-invalid .el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
 }
 
 @media (max-width: 768px) {
