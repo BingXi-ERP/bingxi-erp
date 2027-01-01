@@ -30,7 +30,7 @@ describe('报价单详情页手机端适配契约锁', () => {
     expect(SRC).toMatch(/:column="isPhone \? 1 : 3"/);
   });
 
-  it('手机明细卡覆盖 8 列，删任一即失败', () => {
+  it('手机明细卡覆盖 7 列（规格与实际称重列已按新口径删除），删任一即失败', () => {
     const s = SRC.indexOf('<section v-if="isPhone"');
     const e = SRC.indexOf('</section>', s);
     expect(s, '缺少手机明细 section').toBeGreaterThanOrEqual(0);
@@ -38,7 +38,6 @@ describe('报价单详情页手机端适配契约锁', () => {
     for (const f of [
       'product_name',
       'color_code',
-      'specification',
       'unit',
       'quantity',
       'unit_price',

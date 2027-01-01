@@ -6,6 +6,7 @@
   - 产品选择为服务端搜索（GET /products 分页上限 100，本地全量过滤会截断，改按名称/编码搜索取首页，
     选中后按 id 回查主档缓存），色号下拉按产品过滤
   - 选中产品后带出：单位与规格写入明细行（unit、specification 是 sales_quotation_items 实列，随保存落库）；
+  - 报价阶段不含实际称重：明细不渲染规格拼接列与实际称重列，幅宽/克重/色号分列展示；
     产品编码、成分、幅宽、克重只读展示自产品主档（明细表无对应列，不落库；报价转销售订单换算链实时回查主档）
   - 切换/清空产品时带出值随新值重置或清空，不残留上一产品取值
 -->
@@ -89,15 +90,6 @@
         </template>
       </el-table-column>
 
-      <el-table-column :label="t('quotations.itemEditor.colSpec')" min-width="140">
-        <template #default="{ row }">
-          <el-input
-            v-model="row.specification"
-            :placeholder="t('quotations.itemEditor.specPlaceholder')"
-          />
-        </template>
-      </el-table-column>
-
       <el-table-column :label="t('quotations.itemEditor.colUnit')" min-width="110">
         <template #default="{ row }">
           <!--
@@ -116,20 +108,6 @@
       <el-table-column :label="t('quotations.itemEditor.colQuantity')" min-width="120">
         <template #default="{ row }">
           <NumericInput v-model="row.quantity" :min="0" :precision="2" style="width: 100%" />
-        </template>
-      </el-table-column>
-
-      <!-- 重量计价：每一批可录实际称重（kg），留空则后端按 米数×克重×幅宽(m)÷1000 换算 -->
-      <el-table-column :label="t('quotations.itemEditor.colQuantityKg')" min-width="140">
-        <template #default="{ row }">
-          <NumericInput
-            v-model="row.quantity_kg"
-            :min="0"
-            :precision="3"
-            optional
-            :placeholder="t('quotations.itemEditor.quantityKgPlaceholder')"
-            style="width: 100%"
-          />
         </template>
       </el-table-column>
 
@@ -405,6 +383,7 @@ async function syncRowProduct(
     // 选中即带出主档规格，带出后仍可按单编辑；清空/切换产品时按新产品重置
     row.specification = product?.specification || '';
   }
+  recalcRowAmount(row);
   await ensureRowColors(row, productId);
 }
 
@@ -500,20 +479,31 @@ function recalcNet(row: QuotationItemRow, priceWithTax: number | undefined) {
 }
 
 /**
- * 数量/单价/称重变化时同步金额字段（金额仅用于显示）。
- * 重量计价：有实际称重时金额 = 称重(kg) × 单价；
- * 未填称重时此处沿用 数量 × 单价 预览（换算口径的权威值由后端 pricing_kg 落库后回显）。
+ * 报价理论计价重量（kg）：米数 × 克重 × 幅宽(m) ÷ 1000，仅用于界面金额预览；
+ * 权威金额仍以服务端按同一公式落库的 pricing_kg/amount 为准。
+ * 辅料/缺主档元数据或单位已是公斤时回退数量本身。
  */
+const theoreticalPricingWeight = (row: QuotationItemRow): number => {
+  const master = row.product_id ? productMasters.value[row.product_id] : undefined;
+  const widthCm = Number(master?.width ?? 0);
+  const gramWeight = Number(master?.gram_weight ?? 0);
+  const quantity = Number(row.quantity ?? 0);
+  if (row.unit === 'kg' || row.unit === '公斤') return quantity;
+  if (widthCm > 0 && gramWeight > 0 && quantity > 0) {
+    return Number(((quantity * gramWeight * (widthCm / 100)) / 1000).toFixed(3));
+  }
+  return quantity;
+};
+
+const recalcRowAmount = (row: QuotationItemRow): void => {
+  row.amount = theoreticalPricingWeight(row) * (row.unit_price || 0);
+};
+
+/** 数量/单价/产品变化时同步金额预览（报价不含实际称重，删除称重录入列） */
 watch(
-  () => props.modelValue.map(i => [i.quantity, i.quantity_kg, i.unit_price]),
+  () => props.modelValue.map(i => [i.quantity, i.unit_price, i.product_id, i.unit]),
   () => {
-    props.modelValue.forEach((i: QuotationItemRow) => {
-      const pricingWeight =
-        i.quantity_kg !== undefined && i.quantity_kg !== null && i.quantity_kg > 0
-          ? i.quantity_kg
-          : i.quantity || 0;
-      i.amount = pricingWeight * (i.unit_price || 0);
-    });
+    props.modelValue.forEach((i: QuotationItemRow) => recalcRowAmount(i));
   },
   { deep: true }
 );
