@@ -122,6 +122,7 @@ async function createActiveCustomer(
     customer_name: `91${tag}活跃客户${Date.now()}`,
     customer_type: 'ret',
     status: 'active',
+    credit_limit: '100000',
   });
   const id = res?.data?.id;
   expect(

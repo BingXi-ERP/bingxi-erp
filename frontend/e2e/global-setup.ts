@@ -1430,14 +1430,7 @@ export async function ensureRoleUsers(): Promise<void> {
   console.log(
     `[globalSetup][诊断] 凭证键样本: ${credKeys.slice(0, 10).join(', ')}${credKeys.length > 10 ? ` …共 ${credKeys.length}` : ''}`
   );
-  for (const mustHave of [
-    'admin',
-    'cashier',
-    'report_viewer',
-    'customer',
-    'temporary',
-    'gm',
-  ]) {
+  for (const mustHave of ['admin', 'cashier', 'report_viewer', 'customer', 'temporary', 'gm']) {
     console.log(
       `[globalSetup][诊断] 角色 ${mustHave}: ${credKeys.includes(mustHave) ? '✅有' : '❌无'}`
     );
@@ -2099,6 +2092,29 @@ async function ensureGlobalBusinessSeedBody(
     }
 
     if (salesCustomerId) {
+      // C1 累计含税信用门：额度 0 且无预收款入账时拦截建单；
+      // 为种子客户显式登记足够额度，避免全局种子依赖既有 DEMO 客户额度。
+      try {
+        const creditResp = await ctx.get(`${API_PREFIX}/crm/customers/${salesCustomerId}/credit`, {
+          headers,
+        });
+        const creditBody = (await safeJson(creditResp))?.data as
+          { credit_limit?: string | number } | undefined;
+        const limitNum = Number(creditBody?.credit_limit ?? 0);
+        if (creditResp.status() !== 200 || limitNum < 1000000) {
+          const creditCreate = await seedPost(`${API_PREFIX}/crm/customer-credits`, {
+            customer_id: salesCustomerId,
+            credit_level: 'A',
+            credit_score: 90,
+            credit_limit: '10000000',
+            credit_days: 30,
+          });
+          if (!creditCreate.ok()) await reportSeedWrite(creditCreate, '销售订单种子客户信用额度');
+        }
+      } catch (e) {
+        recordSeedFailure('销售订单种子客户信用额度', (e as Error).message);
+      }
+
       const SALES_ORDER_MIN_DRAFT = 2;
       const SALES_ORDER_MIN_PENDING = 3;
       const SALES_ORDER_MIN_APPROVED = 5;

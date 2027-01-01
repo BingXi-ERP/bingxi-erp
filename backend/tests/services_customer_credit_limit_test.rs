@@ -415,12 +415,8 @@ async fn test_jcxyyj_xyzssjk() {
     );
 }
 
-/// test_jcxykyx_xyzssjk —— 文档自陈契约："无信用评级记录时应返回 Ok(true)
-/// （允许下单）"。真实契约依据（读函数体）：`src/services/customer_credit_limit.rs`
-/// check_credit_available 对 get_by_customer_id 得 None 的记录**显式早返回
-/// `Ok(true)`**（:261-264）；真库化空表正是"无记录"提交集。
-/// 断言无条件 expect Ok + 断 true：夹具退化报 Err 时本条显形为红，
-/// Err 不会被静默放过（假绿形态）。
+/// test_jcxykyx_xyzssjk —— 拍板口径（C1 返工）：无信用评级记录且客户档案额度 0、
+/// 无预收款入账时，累计含税信用门必须拦截返回 Ok(false)，不再视为未启用放行。
 #[tokio::test]
 #[ignore]
 async fn test_jcxykyx_xyzssjk() {
@@ -430,10 +426,10 @@ async fn test_jcxykyx_xyzssjk() {
     let available = service
         .check_credit_available(99999, decs!("1000"))
         .await
-        .expect("已建库空表上无评级记录应返回 Ok(true)（customer_credit_limit.rs:246），而非 Err");
+        .expect("累计含税信用门必须正常求值，而非 Err");
     assert!(
-        available,
-        "无信用评级记录视为不受额度约束，check_credit_available 必须为 true"
+        !available,
+        "额度 0 且无预收款入账时拦截，check_credit_available 必须为 false"
     );
 }
 

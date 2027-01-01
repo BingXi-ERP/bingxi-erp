@@ -146,9 +146,9 @@ impl SalesService {
             .to_string()
             .parse::<rust_decimal::Decimal>()
             .unwrap_or_else(|_| rust_decimal::Decimal::from(0));
-        self.validate_customer_credit(&txn, order.customer_id, total_amount_decimal)
-            .await?;
         self.validate_customer_active(&txn, order.customer_id)
+            .await?;
+        self.validate_customer_credit(&txn, order.customer_id, total_amount_decimal)
             .await?;
 
         // 现货锁缸：仅 fulfillment_source=stock 的明细参与；FIFO 严格维度匹配，
