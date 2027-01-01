@@ -195,13 +195,67 @@
             :placeholder="$t('reportTemplates.dialog.descriptionPlaceholder')"
           />
         </el-form-item>
-        <el-form-item :label="$t('reportTemplates.dialog.parameters')" prop="parameters">
-          <el-input
-            v-model="parametersText"
-            type="textarea"
-            :rows="4"
-            :placeholder="$t('reportTemplates.dialog.parametersPlaceholder')"
-          />
+        <el-form-item :label="$t('reportTemplates.dialog.parameters')">
+          <div class="parameter-editor">
+            <div class="parameter-toolbar">
+              <el-button size="small" @click="addParameterRow">{{
+                $t('reportTemplates.dialog.parameterAddRow')
+              }}</el-button>
+              <el-button size="small" @click="copyParameterRow">{{
+                $t('reportTemplates.dialog.parameterCopyRow')
+              }}</el-button>
+              <span class="parameter-hint">{{
+                $t('reportTemplates.dialog.parameterPasteHint')
+              }}</span>
+            </div>
+            <el-table
+              :data="parameterRows"
+              border
+              size="small"
+              :aria-label="$t('reportTemplates.dialog.parameterAria')"
+            >
+              <el-table-column type="index" label="#" width="48" align="center" />
+              <el-table-column :label="$t('reportTemplates.dialog.parameterKey')" min-width="140">
+                <template #default="{ row }">
+                  <el-input
+                    v-model="row.key"
+                    :class="{ 'is-invalid': row.errors.key }"
+                    @input="row.errors.key = ''"
+                    @paste="onParameterPaste"
+                  />
+                  <div v-if="row.errors.key" class="parameter-row-error">
+                    {{ row.errors.key }}
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column :label="$t('reportTemplates.dialog.parameterValue')" min-width="160">
+                <template #default="{ row }">
+                  <el-input
+                    v-model="row.value"
+                    :class="{ 'is-invalid': row.errors.value }"
+                    @input="row.errors.value = ''"
+                  />
+                  <div v-if="row.errors.value" class="parameter-row-error">
+                    {{ row.errors.value }}
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('reportTemplates.dialog.parameterOperation')"
+                width="76"
+                align="center"
+              >
+                <template #default="{ $index }">
+                  <el-button link type="danger" size="small" @click="removeParameterRow($index)">
+                    {{ $t('reportTemplates.dialog.parameterDeleteRow') }}
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+            <div v-if="parameterGeneralError" class="parameter-row-error">
+              {{ parameterGeneralError }}
+            </div>
+          </div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -314,8 +368,115 @@ const getCategoryLabel = (reportType: string) => {
 
 const dialogVisible = ref(false);
 const formRef = ref<FormInstance>();
+
+/** 报告参数改为键值表格，提交时按行组装为 Record<string, unknown> */
+interface ParameterRow {
+  key: string;
+  value: string;
+  errors: { key?: string; value?: string };
+}
+
+const createParameterRow = (): ParameterRow => ({ key: '', value: '', errors: {} });
+
+const parameterRows = ref<ParameterRow[]>([createParameterRow()]);
+const parameterGeneralError = ref('');
+
+const syncParameterRowsFromValue = (value: unknown) => {
+  parameterGeneralError.value = '';
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    parameterRows.value = [createParameterRow()];
+    return;
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  parameterRows.value = entries.length
+    ? entries.map(([key, val]) => ({
+        key,
+        value: val === null || val === undefined ? '' : String(val),
+        errors: {},
+      }))
+    : [createParameterRow()];
+};
+
+const addParameterRow = () => {
+  parameterGeneralError.value = '';
+  parameterRows.value = [...parameterRows.value, createParameterRow()];
+};
+
+const copyParameterRow = () => {
+  parameterGeneralError.value = '';
+  const last = parameterRows.value[parameterRows.value.length - 1] ?? createParameterRow();
+  parameterRows.value = [...parameterRows.value, { key: last.key, value: last.value, errors: {} }];
+};
+
+const removeParameterRow = (index: number) => {
+  parameterGeneralError.value = '';
+  const next = parameterRows.value.filter((_, i) => i !== index);
+  parameterRows.value = next.length ? next : [createParameterRow()];
+};
+
+// 多行粘贴（Excel 复制的 参数名/参数值 两列）整体替换当前列表；单行粘贴走默认输入
+const onParameterPaste = (event: ClipboardEvent): void => {
+  const text = event.clipboardData?.getData('text/plain');
+  if (!text || !text.includes('\n')) return;
+  event.preventDefault();
+  const parsed = text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => {
+      const cells = line.split(/\t|,/).map(cell => cell.replace(/^["']|["']$/g, '').trim());
+      return {
+        key: cells[0] ?? '',
+        value: cells[1] ?? '',
+        errors: {} as { key?: string; value?: string },
+      };
+    });
+  if (!parsed.length) return;
+  parameterGeneralError.value = '';
+  parameterRows.value = parsed;
+};
+
+const validateParameterRows = (): boolean => {
+  parameterGeneralError.value = '';
+  const keys = new Set<string>();
+  let valid = true;
+  parameterRows.value.forEach((row, index) => {
+    row.errors = {};
+    const key = row.key.trim();
+    if (!key) {
+      row.errors.key = t('reportTemplates.dialog.parameterRowRequired', {
+        row: index + 1,
+        message: t('reportTemplates.dialog.parameterKeyRequired'),
+      });
+      valid = false;
+    } else if (keys.has(key)) {
+      row.errors.key = t('reportTemplates.dialog.parameterRowRequired', {
+        row: index + 1,
+        message: t('reportTemplates.dialog.parameterKeyDuplicate'),
+      });
+      valid = false;
+    } else {
+      keys.add(key);
+    }
+    if (row.value === '') {
+      row.errors.value = t('reportTemplates.dialog.parameterRowRequired', {
+        row: index + 1,
+        message: t('reportTemplates.dialog.parameterValueRequired'),
+      });
+      valid = false;
+    }
+  });
+  if (!parameterRows.value.length) {
+    parameterGeneralError.value = t('reportTemplates.dialog.parameterAtLeastOneRow');
+    return false;
+  }
+  return valid;
+};
+
+const buildParameters = (): Record<string, unknown> =>
+  Object.fromEntries(parameterRows.value.map(row => [row.key.trim(), row.value]));
 const submitLoading = ref(false);
-const parametersText = ref('');
 
 /**
  * 表单本地模型：只收集真实进入 create/update DTO 的字段。
@@ -371,10 +532,10 @@ const openDialog = (row?: ReportTemplate) => {
     form.code = row.code;
     form.report_type = row.report_type;
     form.description = row.description ?? '';
-    parametersText.value = row.parameters ? JSON.stringify(row.parameters, null, 2) : '';
+    syncParameterRowsFromValue(row.parameters);
   } else {
     Object.assign(form, emptyForm());
-    parametersText.value = '';
+    syncParameterRowsFromValue(null);
   }
   dialogVisible.value = true;
 };
@@ -386,17 +547,8 @@ const handleSubmit = async () => {
 
     submitLoading.value = true;
     try {
-      let parameters: Record<string, unknown> | undefined;
-      if (parametersText.value) {
-        try {
-          parameters = JSON.parse(parametersText.value) as Record<string, unknown>;
-        } catch (error: unknown) {
-          if (!isGlobalErrorShown(error)) {
-            ElMessage.error(t('reportTemplates.message.parametersFormatError'));
-          }
-          return;
-        }
-      }
+      if (!validateParameterRows()) return;
+      const parameters = buildParameters();
       if (form.id) {
         await updateReportTemplate(form.id, {
           name: form.name,

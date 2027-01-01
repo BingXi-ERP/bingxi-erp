@@ -4289,8 +4289,20 @@ export default {
       descriptionPlaceholder: 'Please enter description',
 
       parameters: 'Parameters',
-      parametersPlaceholder:
-        'JSON parameters, e.g.: {\'{\'}"date_range": true, "department": true{\'}\'}',
+      parameterAddRow: 'Add Row',
+      parameterCopyRow: 'Copy Row',
+      parameterPasteHint:
+        'Paste multiple rows from Excel (name / value); pasting replaces the current list',
+      parameterAria: 'Report parameter key-value table',
+      parameterKey: 'Parameter Name',
+      parameterValue: 'Parameter Value',
+      parameterOperation: 'Action',
+      parameterDeleteRow: 'Delete',
+      parameterRowRequired: 'Row {row}: {message}',
+      parameterKeyRequired: 'parameter name is required',
+      parameterKeyDuplicate: 'duplicate parameter name',
+      parameterValueRequired: 'parameter value is required',
+      parameterAtLeastOneRow: 'At least one parameter row is required',
       cancel: 'Cancel',
       confirm: 'OK',
     },
@@ -4302,7 +4314,6 @@ export default {
     },
     message: {
       loadFailed: 'Failed to load data',
-      parametersFormatError: 'Invalid parameters format, please check JSON',
       operationSuccess: 'Operation successful',
       operationFailed: 'Operation failed',
       deleteConfirm: 'Are you sure to delete this template?',
