@@ -238,8 +238,9 @@
     <!-- 新建/编辑对话框 -->
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="dialogTitle"
-      :width="isPhone ? '95%' : '700px'"
+      :width="isPhone ? '95%' : '1280px'"
       :close-on-click-modal="false"
       :aria-label="t('dyeBatch.index.ariaEditDialog')"
     >

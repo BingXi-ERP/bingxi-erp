@@ -170,12 +170,8 @@
     <el-dialog
       v-model="reconciliationDialogVisible"
       :title="$t('arModule.reconciliation.createTitle')"
-      :width="
-        isPhone
-          ? 'calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))'
-          : '500px'
-      "
-      class="reconciliation-dialog"
+      :width="isPhone ? '95%' : '1280px'"
+      class="document-large-dialog reconciliation-dialog"
       :class="{ 'reconciliation-dialog--phone': isPhone }"
       :aria-label="$t('arModule.reconciliation.createAria')"
     >

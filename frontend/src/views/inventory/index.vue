@@ -190,8 +190,9 @@
     <!-- 库存打印预览：桌面端先渲染表格让用户确认，再进入浏览器打印流程 -->
     <el-dialog
       v-model="printPreviewVisible"
+      class="document-large-dialog"
       :title="t('inventory.printPreviewTitle')"
-      :width="isPhone ? '95%' : '960px'"
+      :width="isPhone ? '95%' : '1280px'"
       :close-on-click-modal="false"
     >
       <div class="print-preview-scroll">

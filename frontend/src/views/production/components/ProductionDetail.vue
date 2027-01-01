@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('production.detail.title')"
-    width="800px"
+    :width="isPhone ? '95%' : '1280px'"
     destroy-on-close
     :aria-label="t('production.detail.ariaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
@@ -68,6 +69,10 @@
 
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';

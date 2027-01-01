@@ -189,8 +189,9 @@
 
     <el-dialog
       v-model="reconciliationDialogVisible"
+      class="document-large-dialog"
       :title="$t('apModule.reconciliation.generateTitle')"
-      width="500px"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('apModule.reconciliation.generateAria')"
     >
       <el-form
@@ -237,8 +238,9 @@
     <!-- 自动对账汇总弹窗 -->
     <el-dialog
       v-model="summaryVisible"
+      class="document-large-dialog"
       :title="$t('apModule.reconciliation.summary')"
-      width="560px"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-descriptions v-if="summaryRow" :column="2" border>
         <el-descriptions-item label="对账单总数">{{ summaryRow.total ?? 0 }}</el-descriptions-item>
@@ -265,8 +267,9 @@
     <!-- 对账单详情弹窗 -->
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="$t('apModule.reconciliation.detailTitle')"
-      width="620px"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('apModule.reconciliation.detailAria')"
     >
       <el-descriptions v-if="detailRow" :column="2" border>

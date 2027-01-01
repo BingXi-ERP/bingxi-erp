@@ -5,9 +5,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('finance.voucherDetail.dialogTitle')"
-    width="800px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('finance.voucherDetail.ariaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >
@@ -80,6 +81,11 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+import { computed } from 'vue';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import type { Voucher } from '@/api/finance';
 
 const { t } = useI18n({ useScope: 'global' });

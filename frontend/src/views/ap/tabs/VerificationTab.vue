@@ -137,12 +137,8 @@
     <el-dialog
       v-model="verificationDialogVisible"
       :title="$t('apModule.verification.createTitle')"
-      :width="
-        isPhone
-          ? 'calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))'
-          : '600px'
-      "
-      class="verification-dialog"
+      :width="isPhone ? '95%' : '1280px'"
+      class="document-large-dialog verification-dialog"
       :class="{ 'verification-dialog--phone': isPhone }"
       :aria-label="$t('apModule.verification.createAria')"
     >
@@ -228,12 +224,8 @@
     <el-dialog
       v-model="detailVisible"
       :title="$t('apModule.verification.detail')"
-      :width="
-        isPhone
-          ? 'calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))'
-          : '640px'
-      "
-      class="verification-detail-dialog"
+      :width="isPhone ? '95%' : '1280px'"
+      class="document-large-dialog verification-detail-dialog"
       :class="{ 'verification-detail-dialog--phone': isPhone }"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>

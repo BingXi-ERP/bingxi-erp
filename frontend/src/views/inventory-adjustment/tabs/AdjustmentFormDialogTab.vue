@@ -5,13 +5,14 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="modelValue"
     :title="
       formData.id
         ? t('inventoryAdjustment.formDialogTab.titleEdit')
         : t('inventoryAdjustment.formDialogTab.titleCreate')
     "
-    :width="isPhone ? '95%' : '800px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="
       mode === 'view'
         ? t('inventoryAdjustment.formDialogTab.ariaLabelView')
@@ -194,7 +195,7 @@
           />
           <el-table-column :label="t('inventoryAdjustment.formDialogTab.colQuantity')" width="150">
             <template #default="{ row }">
-              <NumericInput v-model="row.quantity" v-if="isPending" size="small" :min="0" />
+              <NumericInput v-if="isPending" v-model="row.quantity" size="small" :min="0" />
               <span v-else>{{ row.quantity }}</span>
             </template>
           </el-table-column>

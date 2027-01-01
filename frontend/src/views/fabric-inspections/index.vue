@@ -101,7 +101,12 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑验布单' : '新建验布单'" width="480">
+    <el-dialog
+      v-model="dialogVisible"
+      class="document-large-dialog"
+      :title="editingId ? '编辑验布单' : '新建验布单'"
+      :width="isPhone ? '95%' : '1280px'"
+    >
       <el-form :model="form" label-width="100px" :label-position="isPhone ? 'top' : 'right'">
         <!-- 字段与后端 CreateInspectionRequest 对齐：验布日期必填（缺它后端直接 422）；
              缸号/色号/日期在编辑态不可改（UpdateInspectionRequest 不含这三项） -->

@@ -12,10 +12,11 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="title"
     :aria-label="title"
-    :width="isPhone ? '95%' : '800px'"
+    :width="isPhone ? '95%' : '1280px'"
     align-center
     :close-on-click-modal="false"
     @update:model-value="onVisibleChange"

@@ -167,8 +167,9 @@
 
     <el-dialog
       v-model="paymentDialogVisible"
+      class="document-large-dialog"
       :title="$t('apModule.payment.createTitle')"
-      width="600px"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="$t('apModule.payment.createAria')"
     >
       <el-form

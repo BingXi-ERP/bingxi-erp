@@ -6,9 +6,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="modelValue"
     :title="t('inventoryCount.detailDialogTab.titleDetail')"
-    :width="isPhone ? '95%' : '900px'"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('inventoryCount.detailDialogTab.ariaLabelDetail')"
     @update:model-value="(val: boolean) => onVisibleChange(val)"
   >
@@ -70,7 +71,7 @@
         />
         <el-table-column :label="t('inventoryCount.detailDialogTab.colQuantityActual')" width="140">
           <template #default="{ row }">
-            <NumericInput v-model="row.quantity_actual" v-if="isPending" size="small" :min="0" />
+            <NumericInput v-if="isPending" v-model="row.quantity_actual" size="small" :min="0" />
             <span v-else>{{ row.quantity_actual }}</span>
           </template>
         </el-table-column>

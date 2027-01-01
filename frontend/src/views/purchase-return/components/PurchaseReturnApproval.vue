@@ -6,9 +6,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('purchaseReturn.approval.title')"
-    width="500px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('purchaseReturn.approval.aria.dialog')"
     @update:model-value="onVisibleChange"
   >
@@ -26,6 +27,11 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+import { computed } from 'vue';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 
 const { t } = useI18n({ useScope: 'global' });
 

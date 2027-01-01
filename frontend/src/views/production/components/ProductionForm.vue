@@ -6,9 +6,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="localForm.id ? t('production.form.titleEdit') : t('production.form.titleCreate')"
-    width="700px"
+    :width="isPhone ? '95%' : '1280px'"
     destroy-on-close
     :aria-label="
       localForm.id ? t('production.form.ariaLabelEdit') : t('production.form.ariaLabelCreate')
@@ -123,6 +124,10 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick, computed } from 'vue';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import NumericInput from '@/components/NumericInput.vue';
 import { useI18n } from 'vue-i18n';
 import type { FormInstance, FormRules } from 'element-plus';

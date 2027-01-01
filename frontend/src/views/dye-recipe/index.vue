@@ -236,8 +236,9 @@
     <!-- 新建/编辑对话框 -->
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="dialogTitle"
-      :width="isPhone ? '95%' : '800px'"
+      :width="isPhone ? '95%' : '1280px'"
       :close-on-click-modal="false"
       :aria-label="t('dyeRecipe.index.ariaEditDialog')"
     >
@@ -324,8 +325,9 @@
     <!-- 版本历史对话框 -->
     <el-dialog
       v-model="versionVisible"
+      class="document-large-dialog"
       :title="t('dyeRecipe.index.titleVersionHistory')"
-      :width="isPhone ? '95%' : '800px'"
+      :width="isPhone ? '95%' : '1280px'"
       :aria-label="t('dyeRecipe.index.ariaVersionHistory')"
     >
       <el-table

@@ -141,12 +141,8 @@
     <el-dialog
       v-model="dialogVisible"
       :title="editId ? t('arModule.payment.edit') : t('arModule.payment.create')"
-      :width="
-        isPhone
-          ? 'calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))'
-          : '540px'
-      "
-      class="ar-payment-dialog"
+      :width="isPhone ? '95%' : '1280px'"
+      class="document-large-dialog ar-payment-dialog"
       :class="{ 'ar-payment-dialog--phone': isPhone }"
     >
       <el-form
@@ -196,12 +192,8 @@
     <el-dialog
       v-model="detailVisible"
       :title="t('arModule.payment.detailTitle')"
-      :width="
-        isPhone
-          ? 'calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))'
-          : '600px'
-      "
-      class="ar-payment-detail-dialog"
+      :width="isPhone ? '95%' : '1280px'"
+      class="document-large-dialog ar-payment-detail-dialog"
       :class="{ 'ar-payment-detail-dialog--phone': isPhone }"
     >
       <el-descriptions v-if="detailRow" :column="isPhone ? 1 : 2" border>

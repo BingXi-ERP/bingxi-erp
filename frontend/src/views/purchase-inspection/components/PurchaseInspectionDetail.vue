@@ -4,9 +4,10 @@
 -->
 <template>
   <el-dialog
+    class="document-large-dialog"
     :model-value="visible"
     :title="t('purchaseInspection.detail.title')"
-    width="800px"
+    :width="isPhone ? '95%' : '1280px'"
     :aria-label="t('purchaseInspection.detail.ariaLabel')"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
   >
@@ -86,6 +87,11 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { useBreakpoint } from '@/composables/useBreakpoint';
+import { computed } from 'vue';
+
+const { width } = useBreakpoint();
+const isPhone = computed(() => width.value < 768);
 import { getStatusType, getStatusText, getResultType, getResultText } from '../composables/piFmts';
 import type { PurchaseInspection, PurchaseInspectionItem } from '@/api/purchase-inspection';
 

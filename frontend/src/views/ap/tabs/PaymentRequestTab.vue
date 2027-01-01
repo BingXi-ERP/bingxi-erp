@@ -205,8 +205,9 @@
     <!-- 新建/编辑对话框 -->
     <el-dialog
       v-model="dialogVisible"
+      class="document-large-dialog"
       :title="editId ? t('apModule.paymentRequest.edit') : t('apModule.paymentRequest.create')"
-      :width="editId ? '560px' : '820px'"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
         <el-form-item :label="t('apModule.payment.supplier')" prop="supplier_id">
@@ -402,8 +403,9 @@
     <!-- 详情对话框 -->
     <el-dialog
       v-model="detailVisible"
+      class="document-large-dialog"
       :title="t('apModule.paymentRequest.detailTitle')"
-      width="620px"
+      :width="isPhone ? '95%' : '1280px'"
     >
       <el-descriptions v-if="detailRow" :column="2" border>
         <el-descriptions-item label="ID">{{ detailRow.id }}</el-descriptions-item>
