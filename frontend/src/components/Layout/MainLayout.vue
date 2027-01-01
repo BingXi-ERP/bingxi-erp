@@ -91,12 +91,7 @@
           <!-- V15 P1-20-16 暗黑模式切换按钮（触屏尺寸 ≥ 44px，WCAG 2.5.5） -->
           <!-- 通知实时推送：未读数徽标（WS 断连时自动回退轮询间隔由 unread poller 承担） -->
           <el-tooltip :content="t('layout.main.notifications')" placement="bottom">
-            <el-badge
-              :value="unreadCount"
-              :hidden="unreadCount === 0"
-              :max="99"
-              class="notification-badge"
-            >
+            <span class="notification-badge" :class="{ 'has-unread': unreadCount > 0 }">
               <el-button
                 size="large"
                 text
@@ -106,7 +101,7 @@
               >
                 <el-icon :size="18"><Bell /></el-icon>
               </el-button>
-            </el-badge>
+            </span>
           </el-tooltip>
           <el-button
             class="theme-toggle-btn"
@@ -221,15 +216,9 @@
           :aria-current="activeMenu === item.path ? 'page' : undefined"
           @click="router.push(item.path)"
         >
-          <el-badge
-            v-if="item.badge && unreadCount > 0"
-            :value="unreadCount"
-            :max="99"
-            class="mobile-bottom-badge"
-          >
-            <el-icon :size="20"><component :is="item.icon" /></el-icon>
-          </el-badge>
-          <el-icon v-else :size="20"><component :is="item.icon" /></el-icon>
+          <el-icon :size="20" :class="{ 'mobile-bell-unread': item.badge && unreadCount > 0 }">
+            <component :is="item.icon" />
+          </el-icon>
           <span>{{ t(item.labelKey) }}</span>
         </button>
       </nav>
@@ -652,8 +641,40 @@ async function handleLogout() {
   overflow: visible;
   background-color: var(--layout-aside-logo-bg);
 }
-.notification-badge :deep(.el-badge__content.is-fixed) {
-  right: 10px;
+/* 未读通知不显示数字角标：铃铛改红色并轻微左右晃动，读完（unreadCount=0）自动恢复静态 */
+.notification-badge.has-unread :deep(.el-icon) {
+  color: var(--el-color-danger);
+  animation: notification-bell-shake 1.6s ease-in-out infinite;
+  transform-origin: 50% 10%;
+}
+.mobile-bell-unread {
+  color: var(--el-color-danger);
+  animation: notification-bell-shake 1.6s ease-in-out infinite;
+  transform-origin: 50% 10%;
+}
+@keyframes notification-bell-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-12deg);
+  }
+  40% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-8deg);
+  }
+  80% {
+    transform: rotate(6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notification-badge.has-unread :deep(.el-icon),
+  .mobile-bell-unread {
+    animation: none;
+  }
 }
 .logo h2 {
   color: var(--layout-text-light);
@@ -989,10 +1010,6 @@ async function handleLogout() {
   color: var(--bx-text-secondary);
   font-size: 12px;
   cursor: pointer;
-}
-.mobile-bottom-badge {
-  display: inline-flex;
-  line-height: 1;
 }
 .mobile-bottom-item.is-active {
   color: var(--bx-color-primary);
