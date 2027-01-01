@@ -310,7 +310,6 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { useBreakpoint } from '@/composables/useBreakpoint';
-import { computed } from 'vue';
 
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
