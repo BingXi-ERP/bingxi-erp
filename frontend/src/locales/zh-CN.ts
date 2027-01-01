@@ -2548,6 +2548,9 @@ export default {
       unacknowledged: '未确认',
       ariaLatestProcess: '最新工艺优化列表',
       ariaLatestQuality: '最新质量预测列表',
+      emptyNoData: '暂无 AI 分析数据',
+      emptyLoadFailed: 'AI 分析数据加载失败',
+      retry: '重试',
     },
   },
   budget: {

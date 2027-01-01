@@ -2576,6 +2576,9 @@ export default {
       unacknowledged: 'Unacknowledged',
       ariaLatestProcess: 'Latest process optimization list',
       ariaLatestQuality: 'Latest quality prediction list',
+      emptyNoData: 'No AI analysis data yet',
+      emptyLoadFailed: 'Failed to load AI analysis data',
+      retry: 'Retry',
     },
   },
   budget: {
