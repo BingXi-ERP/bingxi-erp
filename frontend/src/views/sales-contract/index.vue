@@ -43,6 +43,7 @@
       :loading="sc.loading"
       :total="sc.total"
       @view="scProc.handleView"
+      @print-stamped="scProc.handlePrintStamped"
       @edit="onEdit"
       @submit-approval="scProc.handleSubmitForApproval"
       @approve="scProc.handleApprove"

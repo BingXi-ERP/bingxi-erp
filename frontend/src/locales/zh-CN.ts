@@ -12515,6 +12515,21 @@ export default {
       customersFailed: '获取客户列表失败:',
       detailFailed: '获取销售合同明细失败:',
     },
+    stampPrint: {
+      button: '打印盖章版',
+      title: '销售合同（盖章版）',
+      colProductCode: '产品编号',
+      colComposition: '成分',
+      colGramWeight: '克重(g/m²)',
+      colWidth: '幅宽(cm)',
+      clauseTitle: '合同条款',
+      partyA: '甲方（签字盖章）',
+      partyB: '乙方（签字盖章）',
+      signDate: '签署日期',
+      printFailed: '盖章版打印失败',
+      logPrinted: '销售合同盖章版已发起打印',
+      logProductFailed: '盖章版打印读取产品档案失败',
+    },
   },
   budgets: {
     status: {
