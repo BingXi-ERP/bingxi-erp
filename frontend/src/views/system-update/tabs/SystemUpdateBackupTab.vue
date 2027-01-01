@@ -51,6 +51,19 @@
           </div>
         </li>
       </ul>
+      <!-- C12：手机卡片列表显式失败/空态，避免请求失败或无数据时整块空白 -->
+      <el-empty
+        v-if="!loading && backups.length === 0 && loadFailed"
+        :description="t('systemUpdate.backupTab.emptyLoadFailed')"
+      >
+        <el-button type="primary" @click="emit('retry')">{{
+          t('systemUpdate.backupTab.retry')
+        }}</el-button>
+      </el-empty>
+      <el-empty
+        v-else-if="!loading && backups.length === 0"
+        :description="t('systemUpdate.backupTab.empty')"
+      />
     </section>
 
     <el-table
@@ -77,7 +90,7 @@
       <el-table-column
         prop="description"
         :label="t('systemUpdate.backupTab.columnDescription')"
-        min-width="150"
+        min-width="200"
         show-overflow-tooltip
       />
       <el-table-column
@@ -109,9 +122,11 @@
       <el-table-column
         prop="created_at"
         :label="t('systemUpdate.backupTab.columnCreatedAt')"
-        width="160"
-      />
-      <el-table-column :label="t('systemUpdate.backupTab.columnActions')" width="300" fixed="right">
+        width="178"
+      >
+        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+      </el-table-column>
+      <el-table-column :label="t('systemUpdate.backupTab.columnActions')" width="240" fixed="right">
         <template #default="{ row }">
           <el-button type="info" link size="small" @click="emit('view-detail', row)">{{
             t('systemUpdate.backupTab.buttonDetail')
@@ -152,6 +167,15 @@
           </el-tooltip>
         </template>
       </el-table-column>
+      <!-- C12：桌面表格空态区分失败态与「无备份」，并提供重试入口 -->
+      <template #empty>
+        <el-empty v-if="loadFailed" :description="t('systemUpdate.backupTab.emptyLoadFailed')">
+          <el-button type="primary" @click="emit('retry')">{{
+            t('systemUpdate.backupTab.retry')
+          }}</el-button>
+        </el-empty>
+        <el-empty v-else :description="t('systemUpdate.backupTab.empty')" />
+      </template>
     </el-table>
 
     <div class="pagination-container">
@@ -184,6 +208,7 @@ const isPhone = computed(() => width.value < 768);
 defineProps<{
   backups: SystemBackup[];
   loading: boolean;
+  loadFailed: boolean;
   total: number;
   page: number;
   pageSize: number;
@@ -195,6 +220,7 @@ const emit = defineEmits<{
   'view-detail': [row: SystemBackup];
   'update:page': [v: number];
   'update:page-size': [v: number];
+  retry: [];
 }>();
 
 /** 备份类型 → i18n 标签（语言切换响应） */

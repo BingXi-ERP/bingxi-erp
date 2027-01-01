@@ -52,7 +52,7 @@
               </div>
               <div class="field">
                 <dt>{{ t('fund.transferTab.columnCreatedAt') }}</dt>
-                <dd>{{ row.created_at }}</dd>
+                <dd>{{ formatDateTime(row.created_at) }}</dd>
               </div>
             </dl>
             <div class="card-actions">
@@ -233,6 +233,7 @@ import {
 } from '@/api/fund';
 import { LARGE_TRANSFER_THRESHOLD } from '@/constants/large-transfer';
 import { isDialogDismissal } from '@/utils/monitor';
+import { formatDateTime } from '@/utils';
 // ：接入 useTableApi，消除手写 transferList/transferLoading/transferTotal/fetchTransfers 重复
 import { useTableApi } from '@/composables/useTableApi';
 

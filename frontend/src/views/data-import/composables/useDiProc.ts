@@ -7,7 +7,7 @@
  */
 import { isGlobalErrorShown } from '@/api/global-error-mark';
 import { isDialogDismissal } from '@/utils/monitor';
-import { ref, reactive } from 'vue';
+import { ref, reactive, type Ref } from 'vue';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
@@ -19,6 +19,7 @@ import {
   cancelImportTask,
   retryImportTask,
   downloadErrorLog,
+  IMPORT_COLUMN_TYPES,
   type ImportTemplate,
   type ImportTask,
   type ImportColumn,
@@ -48,12 +49,6 @@ export interface DataImportTemplateFormData {
  * 必填键 key/label/type/required；default_value/validation_rule 为 Option。
  * type 后端为自由 String，前端按 ImportColumn 声明的取值域收紧）
  */
-const IMPORT_COLUMN_TYPES: readonly ImportColumn['type'][] = [
-  'string',
-  'number',
-  'date',
-  'boolean',
-];
 function isImportColumn(v: unknown): v is ImportColumn {
   if (typeof v !== 'object' || v === null) return false;
   const o = v as Record<string, unknown>;
@@ -76,6 +71,11 @@ interface DiCallbacks {
   fetchTasks: () => Promise<void>;
   // 当前激活 Tab
   activeTab: string;
+  // 模板表单组件实例（ref 由页面持有，避免 reactive 解包导致 ref 丢失）
+  templateFormRef: Ref<{
+    formRef?: FormInstance;
+    validateColumns?: () => boolean;
+  } | null>;
 }
 
 /**
@@ -85,9 +85,7 @@ export function useDiProc(cb: DiCallbacks) {
   const { t } = useI18n({ useScope: 'global' });
   // 模板对话框
   const templateDialogVisible = ref(false);
-  const templateFormRef = ref<FormInstance>();
   const templateSubmitLoading = ref(false);
-  const columnsText = ref('');
   const templateForm = reactive<DataImportTemplateFormData>({
     id: undefined,
     template_code: '',
@@ -128,7 +126,6 @@ export function useDiProc(cb: DiCallbacks) {
   const openTemplateDialog = (row?: ImportTemplate) => {
     if (row) {
       Object.assign(templateForm, row);
-      columnsText.value = JSON.stringify(row.columns || [], null, 2);
     } else {
       Object.assign(templateForm, {
         id: undefined,
@@ -141,7 +138,6 @@ export function useDiProc(cb: DiCallbacks) {
         sample_data: [],
         status: 'active',
       });
-      columnsText.value = '';
     }
     templateDialogVisible.value = true;
   };
@@ -150,22 +146,14 @@ export function useDiProc(cb: DiCallbacks) {
    * 提交模板表单
    */
   const handleTemplateSubmit = async () => {
-    if (!templateFormRef.value) return;
-    await templateFormRef.value.validate(async (valid: boolean) => {
+    if (!cb.templateFormRef.value) return;
+    const form = cb.templateFormRef.value;
+    await form.formRef?.validate(async (valid: boolean) => {
       if (!valid) return;
+      if (!form.validateColumns?.()) return;
 
       templateSubmitLoading.value = true;
       try {
-        if (columnsText.value) {
-          try {
-            templateForm.columns = JSON.parse(columnsText.value);
-          } catch (error) {
-            if (!isGlobalErrorShown(error)) {
-              msg.error('invalidJsonFormat');
-            }
-            return;
-          }
-        }
         if (templateForm.id) {
           // 载荷按后端 UpdateImportTemplateRequest 键集显式构造：
           // template_code/id/created_at/updated_at/import_type 非更新 DTO 字段，
@@ -178,7 +166,7 @@ export function useDiProc(cb: DiCallbacks) {
           if (templateForm.module) payload.module = templateForm.module;
           if (templateForm.file_format) payload.file_format = templateForm.file_format;
           if (templateForm.columns) {
-            // columns 来自用户 JSON 文本框（unknown[]），逐元素守卫收窄为 ImportColumn
+            // columns 来自可编辑列配置表格（unknown[]），逐元素守卫收窄为 ImportColumn
             //（对齐后端 ImportColumnDto 必填键 key/label/type/required）；
             // 非法元素如实报错，禁止 as 断言伪契约、禁止静默过滤丢数据
             const invalid = templateForm.columns.find(c => !isImportColumn(c));
@@ -375,9 +363,7 @@ export function useDiProc(cb: DiCallbacks) {
   return reactive({
     // 模板对话框
     templateDialogVisible,
-    templateFormRef,
     templateSubmitLoading,
-    columnsText,
     templateForm,
     templateRules,
     openTemplateDialog,

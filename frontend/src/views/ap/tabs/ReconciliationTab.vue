@@ -308,9 +308,6 @@
         <el-descriptions-item :label="$t('apModule.reconciliation.pieceNo')">
           {{ detailRow.piece_no ?? '-' }}
         </el-descriptions-item>
-        <el-descriptions-item :label="$t('apModule.reconciliation.batchNo')">
-          {{ detailRow.batch_no ?? '-' }}
-        </el-descriptions-item>
         <el-descriptions-item :label="$t('apModule.reconciliation.dyeLotNo')">
           {{ detailRow.dye_lot_no ?? '-' }}
         </el-descriptions-item>

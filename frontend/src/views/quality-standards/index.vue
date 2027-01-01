@@ -77,22 +77,18 @@
         <el-table-column
           prop="standard_name"
           :label="$t('qualityStandards.table.standardName')"
-          min-width="180"
+          min-width="220"
         />
-        <el-table-column
-          prop="standard_type"
-          :label="$t('qualityStandards.table.type')"
-          width="100"
-        >
+        <el-table-column prop="standard_type" :label="$t('qualityStandards.table.type')" width="90">
           <template #default="{ row }">
             {{ getTypeLabel(row.standard_type) }}
           </template>
         </el-table-column>
-        <el-table-column prop="version" :label="$t('qualityStandards.table.version')" width="80" />
+        <el-table-column prop="version" :label="$t('qualityStandards.table.version')" width="70" />
         <el-table-column
           prop="status"
           :label="$t('qualityStandards.table.status')"
-          width="100"
+          width="90"
           align="center"
         >
           <template #default="{ row }">
@@ -104,21 +100,23 @@
         <el-table-column
           prop="created_by"
           :label="$t('qualityStandards.table.createdBy')"
-          width="100"
+          width="105"
         />
         <el-table-column
           prop="approved_by"
           :label="$t('qualityStandards.table.approvedBy')"
-          width="100"
+          width="105"
         />
         <el-table-column
           prop="created_at"
           :label="$t('qualityStandards.table.createdAt')"
-          width="160"
-        />
+          width="178"
+        >
+          <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+        </el-table-column>
         <el-table-column
           :label="$t('qualityStandards.table.operation')"
-          width="280"
+          width="260"
           :fixed="isPhone ? false : 'right'"
         >
           <template #default="{ row }">
@@ -339,6 +337,7 @@ import {
 // V15  修复（Batch 475d）：导出改用后端带水印 xlsx 接口
 // 后端 GET /quality-standards/export 已就绪（含异步审计日志 + 水印）
 import { exportFromBackend } from '@/utils/export';
+import { formatDateTime } from '@/utils';
 import { useTableApi } from '@/composables/useTableApi';
 
 const { t } = useI18n({ useScope: 'global' });

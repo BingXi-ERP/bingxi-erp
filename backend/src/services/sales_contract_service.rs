@@ -690,10 +690,10 @@ impl SalesContractService {
             .ok_or_else(|| AppError::not_found(format!("销售合同 {}", contract_id)))?;
 
         if contract.status != contract::DRAFT {
-            return Err(AppError::business(format!(
-                "合同状态为{}，不可审核（仅草稿状态可审核）",
-                contract.status
-            )));
+            // 状态门：合同非草稿，审核前置未满足，归业务族；文案纯规则可外显，不回显状态码原文
+            return Err(AppError::business_displayable(
+                "仅草稿状态的合同可以审核".to_string(),
+            ));
         }
 
         let mut contract_active: sales_contract::ActiveModel = contract.into();
@@ -746,10 +746,10 @@ impl SalesContractService {
             .ok_or_else(|| AppError::not_found(format!("销售合同 {}", contract_id)))?;
 
         if contract.status != contract::DRAFT {
-            return Err(AppError::business(format!(
-                "合同状态为{}，不可拒绝（仅草稿状态可拒绝）",
-                contract.status
-            )));
+            // 状态门：合同非草稿，拒绝前置未满足，归业务族；文案纯规则可外显，不回显状态码原文
+            return Err(AppError::business_displayable(
+                "仅草稿状态的合同可以拒绝".to_string(),
+            ));
         }
 
         let mut contract_active: sales_contract::ActiveModel = contract.into();
@@ -796,10 +796,10 @@ impl SalesContractService {
             .ok_or_else(|| AppError::not_found(format!("销售合同 {}", contract_id)))?;
 
         if contract.status != contract::ACTIVE && contract.status != contract::DRAFT {
-            return Err(AppError::business(format!(
-                "合同状态为{}，不可取消（仅活跃或草稿状态可取消）",
-                contract.status
-            )));
+            // 状态门：合同非活跃/草稿，取消前置未满足，归业务族；文案纯规则可外显，不回显状态码原文
+            return Err(AppError::business_displayable(
+                "仅活跃或草稿状态的合同可以取消".to_string(),
+            ));
         }
 
         let mut contract_active: sales_contract::ActiveModel = contract.into();

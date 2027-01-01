@@ -50,7 +50,10 @@
       @edit="onEdit"
       @submit="pcProc.handleSubmit"
       @approve="pcProc.handleApprove"
+      @reject="pcProc.handleReject"
       @execute="pcProc.handleExecute"
+      @print="pcProc.handlePrintStamped"
+      @cancel="pcProc.handleCancel"
       @delete="pcProc.handleDelete"
     />
 

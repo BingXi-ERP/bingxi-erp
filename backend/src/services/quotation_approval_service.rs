@@ -730,20 +730,9 @@ impl QuotationApprovalService {
         let quotation = self
             .lock_and_validate_quotation_for_approval_txn(quotation_id, &txn)
             .await?;
-        // 内控硬规则：提交人不得审批自己提交的报价单。
-        // pending_approval 的单据都是被金额阶梯/超折扣/指导价门拦下、须他人裁决的；
-        // 提交人本人点批准等于把这些门全部绕过，而 approved 是可下发客户的外部态。
-        if quotation.submitted_by == Some(approver_id as i64) {
-            tracing::warn!(
-                quotation_id,
-                operator_user_id = approver_id,
-                submitted_by = ?quotation.submitted_by,
-                "报价审批被拒：审批人是提交人本人，须经他人审批"
-            );
-            return Err(AppError::business_displayable(
-                "审批人不得是报价单提交人本人，须由他人审批",
-            ));
-        }
+        // 审批权限口径：持有 `quotations:approve` 模块审批权限者即可审批，取消一律自审拦截。
+        // 权限门由 permission_middleware 按资源键 quotations + approve 动作收口，
+        // 无该模块审批权限者在中间件层已 403，不会进入此处；审批记录保留审批人/理由/时间。
         let active =
             Self::build_approved_quotation_active_model(quotation, approver_id, approval_reason);
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
@@ -802,20 +791,8 @@ impl QuotationApprovalService {
         let quotation = self
             .lock_and_validate_quotation_for_approval_txn(quotation_id, txn)
             .await?;
-        // 内控硬规则：同 approve 对称，提交人不得驳回自己提交的报价单。
-        // 拒绝虽是收口动作，但提交人自拒会清空 BPM 待办并回写 rejected，
-        // 同样属于"自己裁决自己提交的单"，一并拦截保持两腿口径一致。
-        if quotation.submitted_by == Some(approver_id as i64) {
-            tracing::warn!(
-                quotation_id,
-                operator_user_id = approver_id,
-                submitted_by = ?quotation.submitted_by,
-                "报价审批拒绝被拒：操作人是提交人本人，须由他人裁决"
-            );
-            return Err(AppError::business_displayable(
-                "审批人不得是报价单提交人本人，须由他人审批",
-            ));
-        }
+        // 审批权限口径：与 approve 对称，持有 `quotations:reject` 模块权限者即可驳回，
+        // 取消一律自审拦截；权限门由 permission_middleware 按 `quotations:reject` 收口。
         let mut active: QuotationActive = quotation.into();
         active.status = Set(quotation_status::REJECTED.to_string());
         active.rejection_reason = Set(Some(reason.to_string()));

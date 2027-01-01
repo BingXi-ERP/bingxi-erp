@@ -439,9 +439,9 @@
             <el-table-column
               prop="created_at"
               :label="t('crmEnhanced.page.colOperationTime')"
-              min-width="160"
+              min-width="178"
             >
-              <template #default="{ row }">{{ row.created_at || '-' }}</template>
+              <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
@@ -559,6 +559,7 @@ import { isGlobalErrorShown } from '@/api/request';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { msg } from '@/utils/message';
+import { formatDateTime } from '@/utils';
 import NumericInput from '@/components/NumericInput.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/global-error-mark';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   ElTable,
@@ -15,6 +15,7 @@ import {
   ElCard,
   ElStatistic,
   ElDescriptions,
+  ElEmpty,
 } from 'element-plus';
 import { PieChart, Clock, AlarmClock } from '@element-plus/icons-vue';
 import { getDashboardStats, type AuditStats, type AuditLog } from '@/api/omni-audit';
@@ -22,11 +23,23 @@ import type { ApiResponse } from '@/types/api';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { formatDateTime } from '@/utils';
+import { hasRoutePermission } from '@/router';
+import { useUserStore } from '@/store/user';
 import { PERMISSIONS } from '@/constants/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
+const userStore = useUserStore();
+// C12：原 v-permission 指令在无权限时直接移除整个容器，页面呈现无提示空白页；
+// 改为与指令同源的 hasRoutePermission 显式判定，无权限时渲染明确提示而非空白。
+const canViewAudit = computed(() =>
+  hasRoutePermission(PERMISSIONS.AUDIT_READ, userStore.userInfo?.permissions || [])
+);
+
+// 加载失败态：列表请求终态错误时置位，成功取数（data 引用变化）后复位，
+// 空表与失败不再混为同一空白，避免用户误判为「确实没有日志」。
+const loadError = ref(false);
 
 const stats = ref<AuditStats | null>(null);
 // 统计与明细独立加载，列表刷新不阻塞统计区。
@@ -59,10 +72,16 @@ const {
   url: '/finance/audit/search',
   listKey: 'items',
   onError: (err: unknown) => {
+    loadError.value = true;
     if (!isGlobalErrorShown(err)) {
       ElMessage.error(t('omniAudit.index.messageLoadLogsFailed'));
     }
   },
+});
+
+// 成功取数后复位失败态（useTableApi 每次成功都会赋新的 data 引用，监听即可可靠复位）
+watch(logs, () => {
+  loadError.value = false;
 });
 
 const viewDialogVisible = ref(false);
@@ -135,7 +154,7 @@ loadStats();
 </script>
 
 <template>
-  <div v-permission="PERMISSIONS.AUDIT_READ" class="app-container">
+  <div v-if="canViewAudit" class="app-container">
     <div class="stats-grid">
       <ElCard class="stat-card">
         <div class="stat-icon total">
@@ -285,12 +304,25 @@ loadStats();
           </div>
         </li>
       </ul>
+      <!-- 手机端同步显式空态/失败态，与桌面表格同口径 -->
+      <ElEmpty
+        v-if="!loading && logs.length === 0"
+        :description="
+          loadError
+            ? t('omniAudit.index.messageLoadLogsFailed')
+            : t('omniAudit.index.messageEmptyLogs')
+        "
+      >
+        <ElButton v-if="loadError" type="primary" @click="loadLogs">{{
+          t('omniAudit.index.buttonRetry')
+        }}</ElButton>
+      </ElEmpty>
     </section>
 
     <ElTable
       v-else
-      :data="logs"
       v-loading="loading"
+      :data="logs"
       border
       fit
       highlight-current-row
@@ -357,6 +389,15 @@ loadStats();
           }}</ElButton>
         </template>
       </ElTableColumn>
+      <!-- C12：显式空态/失败态，避免列表区在无数据或加载失败时呈空白 -->
+      <template #empty>
+        <ElEmpty v-if="loadError" :description="t('omniAudit.index.messageLoadLogsFailed')">
+          <ElButton type="primary" @click="loadLogs">{{
+            t('omniAudit.index.buttonRetry')
+          }}</ElButton>
+        </ElEmpty>
+        <ElEmpty v-else :description="t('omniAudit.index.messageEmptyLogs')" />
+      </template>
     </ElTable>
 
     <div
@@ -431,6 +472,12 @@ loadStats();
       </div>
     </ElDialog>
   </div>
+  <!-- 权限不足显式提示：替代原 v-permission 移除节点后的无提示空白页 -->
+  <ElEmpty
+    v-else
+    :description="t('omniAudit.index.messageNoPermission')"
+    :aria-label="t('omniAudit.index.ariaLogsTable')"
+  />
 </template>
 
 <style scoped>

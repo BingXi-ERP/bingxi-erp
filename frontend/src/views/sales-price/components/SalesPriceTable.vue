@@ -117,19 +117,19 @@
       <el-table-column
         prop="product_name"
         :label="t('salesPrice.table.columnProductName')"
-        min-width="150"
+        min-width="180"
         show-overflow-tooltip
       />
       <el-table-column
         prop="customer_name"
         :label="t('salesPrice.table.columnCustomer')"
-        min-width="150"
+        min-width="180"
         show-overflow-tooltip
       />
       <el-table-column
         prop="price"
         :label="t('salesPrice.table.columnPrice')"
-        width="120"
+        width="130"
         align="right"
       >
         <template #default="{ row }">
@@ -151,13 +151,13 @@
       <el-table-column
         prop="min_order_qty"
         :label="t('salesPrice.table.columnMinOrderQty')"
-        width="100"
+        width="95"
         align="right"
       />
       <el-table-column
         prop="price_type"
         :label="t('salesPrice.table.columnPriceType')"
-        width="100"
+        width="95"
         align="center"
       >
         <template #default="{ row }">
@@ -194,7 +194,7 @@
       </el-table-column>
       <el-table-column
         :label="t('salesPrice.table.columnAction')"
-        width="200"
+        width="220"
         align="center"
         :fixed="isPhone ? false : 'right'"
       >

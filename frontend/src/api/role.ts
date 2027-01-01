@@ -22,6 +22,10 @@ export interface Permission {
   resource_id?: number | null;
   action: string;
   allowed: boolean;
+  // 后端 /permissions 目录与 /roles/{id}/permissions 授予行均返回的分类展示元数据
+  // （menu/tab/data-scope/other，由 init_service::permission_resource_category 按
+  // resource_type 派生）；仅驱动角色权限树三级分组渲染，不参与权限键匹配与授予语义。
+  category?: string;
   // 以下为旧契约遗留的可选字段（后端不返回，保持类型兼容）
   name?: string;
   code?: string;

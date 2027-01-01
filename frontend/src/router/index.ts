@@ -11,6 +11,7 @@ import { logger } from '@/utils/logger';
 // 与既有 store→api→request→router 同构：request 仅在运行时惰性用 router，模块求值期不触达，循环安全。
 import { i18n } from '@/i18n';
 import { useCompanyProfile } from '@/composables/useCompanyProfile';
+import { ElMessage } from 'element-plus';
 
 /**
  * 路由元信息类型扩展（：前端路由 meta 补齐）
@@ -983,6 +984,9 @@ router.beforeEach(async (to, _from, next) => {
         logger.warn(
           `权限不足：访问 ${to.path} 需要权限码 ${JSON.stringify(to.meta.permission)}，用户持有 ${JSON.stringify(userPerms)}`
         );
+        // C4 角色直访守卫：无权限直访先给单条中文无权限提示，再跳转 /403 结果页，
+        // 保证不白屏（/403 为 public 路由必渲染）也不半开（本次导航被中止，目标页不挂载）。
+        ElMessage.error(i18n.global.t('error.forbidden.routeMessage'));
         next({ path: '/403' });
         return;
       }

@@ -127,7 +127,7 @@ impl ProductionOrderService {
         let txn = (*self.db).begin().await?;
 
         let model = self
-            .lock_and_validate_order_for_approval_txn(id, approved, user_id, &txn)
+            .lock_and_validate_order_for_approval_txn(id, approved, &txn)
             .await?;
         let active_model = Self::build_approval_active_model(model, approved);
         let updated = crate::services::audit_log_service::AuditLogService::update_with_audit(
@@ -151,7 +151,6 @@ impl ProductionOrderService {
         &self,
         id: i32,
         approved: bool,
-        approver_id: i32,
         txn: &sea_orm::DatabaseTransaction,
     ) -> Result<ProductionOrderModel, AppError> {
         let model = ProductionOrderEntity::find_by_id(id)
@@ -164,18 +163,9 @@ impl ProductionOrderService {
         } else {
             crate::models::status::production::PRODUCTION_REJECTED
         };
-        // 内控硬规则与报价单同口径：提交人不得审批/驳回自己提交的单据，
-        // 否则 PENDING_APPROVAL → APPROVED 的自审会绕过排产与审批职责分离。
-        if model.submitted_by == Some(approver_id) {
-            tracing::warn!(
-                order_id = id,
-                operator_user_id = approver_id,
-                "生产订单审批被拒：审批人是提交人本人"
-            );
-            return Err(AppError::business_displayable(
-                "审批人不得是生产订单提交人本人，须由他人审批",
-            ));
-        }
+        // 审批权限口径：持有生产订单模块审批权限者即可审批/驳回，取消一律自审拦截。
+        // 权限门由 permission_middleware 按生产订单资源键 + approve/reject 动作收口，
+        // 无该模块审批权限者在中间件层已 403，不会进入此处；持权者可审批本人提交的单据。
         Self::validate_status_transition(&model.status, new_status)?;
         Ok(model)
     }
@@ -318,17 +308,8 @@ impl ProductionOrderService {
             .await?
             .ok_or_else(|| AppError::not_found("生产订单不存在"))?;
 
-        if model.submitted_by == Some(approver_id) {
-            txn.commit().await?;
-            tracing::warn!(
-                order_id = order_id,
-                operator_user_id = approver_id,
-                "生产订单 BPM 回写审批被拒：审批人是提交人本人"
-            );
-            return Err(AppError::business_displayable(
-                "审批人不得是生产订单提交人本人，须由他人审批",
-            ));
-        }
+        // 审批权限口径：取消一律自审拦截，持有生产订单模块审批权限者即可审批
+        //（含本人提交单据）；权限门由 permission_middleware 按生产订单资源键 + approve 收口。
         let new_status = crate::models::status::common::STATUS_APPROVED;
         // 幂等回写：手动审批（approve_order）先落 APPROVED 后经 BPM 事件回来，
         // 此处若已处于目标态则直接返回，不重复转换（与 quotation 同口径）。
@@ -370,17 +351,8 @@ impl ProductionOrderService {
             .await?
             .ok_or_else(|| AppError::not_found("生产订单不存在"))?;
 
-        if model.submitted_by == Some(approver_id) {
-            txn.commit().await?;
-            tracing::warn!(
-                order_id = order_id,
-                operator_user_id = approver_id,
-                "生产订单 BPM 回写驳回被拒：驳回人是提交人本人"
-            );
-            return Err(AppError::business_displayable(
-                "驳回人不得是生产订单提交人本人，须由他人审批",
-            ));
-        }
+        // 审批权限口径：与 approve 对称，取消一律自审拦截，持有生产订单模块
+        // 驳回权限者即可驳回（含本人提交单据）；权限门由 permission_middleware 收口。
         let new_status = crate::models::status::production::PRODUCTION_REJECTED;
         // 幂等回写：已处于拒绝态则直接返回，不重复转换（与 approve 路径同口径）。
         if model.status == new_status {

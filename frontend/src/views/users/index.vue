@@ -214,6 +214,7 @@ import { createUser, updateUser, deleteUser as deleteUserApi, type User } from '
 import { getRoleList, type Role } from '@/api/role';
 import { getDepartmentList, type Department } from '@/api/department';
 import { onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useTableApi } from '@/composables/useTableApi';
 // 权限码统一取 PERMISSIONS 常量，与后端 users 资源键对齐
 import { PERMISSIONS } from '@/constants/permissions';
@@ -231,6 +232,20 @@ const canEditOrDelete = computed(() => {
     hasRoutePermission(PERMISSIONS.USER_UPDATE, perms) ||
     hasRoutePermission(PERMISSIONS.USER_DELETE, perms)
   );
+});
+
+// C4 角色直访守卫（纵深防御）：路由守卫已拦截无权限直访并跳 /403，此处覆盖视图被
+// 直接挂载的边缘路径（工作区壳直载等）。缺 users:read 时给单条中文无权限提示后跳
+// /403，不白屏（/403 为 public 路由必渲染）也不半开（提示后立即离开，不渲染本页）。
+const router = useRouter();
+let forbiddenNotified = false;
+onMounted(() => {
+  const perms = useUserStore().userInfo?.permissions || [];
+  if (hasRoutePermission(PERMISSIONS.USER_READ, perms)) return;
+  if (forbiddenNotified) return;
+  forbiddenNotified = true;
+  ElMessage.error(t('error.forbidden.routeMessage'));
+  router.replace({ path: '/403' });
 });
 
 const userQuery = reactive({

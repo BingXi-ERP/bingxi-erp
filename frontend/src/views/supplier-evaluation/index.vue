@@ -472,7 +472,7 @@
         <el-descriptions-item
           :label="t('supplierEvaluation.index.detail.label.createdAt')"
           :span="2"
-          >{{ currentRecord.created_at }}</el-descriptions-item
+          >{{ formatDateTime(currentRecord.created_at) }}</el-descriptions-item
         >
         <el-descriptions-item
           :label="t('supplierEvaluation.index.detail.label.remark')"
@@ -525,6 +525,7 @@
 <script setup lang="ts">
 import { isGlobalErrorShown } from '@/api/request';
 import { statusLabelKey } from '@/utils/status-display';
+import { formatDateTime } from '@/utils';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';

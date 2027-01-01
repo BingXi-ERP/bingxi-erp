@@ -173,12 +173,6 @@
             :placeholder="t('bulkColorApproval.index.placeholderOptional')"
           />
         </el-form-item>
-        <el-form-item :label="t('bulkColorApproval.index.labelBatchNo')">
-          <el-input
-            v-model="form.batch_no"
-            :placeholder="t('bulkColorApproval.index.placeholderOptional')"
-          />
-        </el-form-item>
         <el-form-item :label="t('bulkColorApproval.index.labelRemarks')">
           <el-input v-model="form.remark" type="textarea" :rows="2" />
         </el-form-item>
@@ -255,9 +249,9 @@
         <el-table-column
           prop="created_at"
           :label="t('bulkColorApproval.index.colCreatedAt')"
-          min-width="150"
+          min-width="178"
         >
-          <template #default="{ row }">{{ row.created_at || '-' }}</template>
+          <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
         </el-table-column>
       </el-table>
       <template #footer>
@@ -284,6 +278,7 @@ import { isGlobalErrorShown } from '@/api/request';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import {
@@ -323,14 +318,12 @@ const form = reactive<{
   sales_order_item_id: number | undefined;
   dye_batch_id: number | undefined;
   dye_lot_no: string;
-  batch_no: string;
   remark: string;
 }>({
   sales_order_id: undefined,
   sales_order_item_id: undefined,
   dye_batch_id: undefined,
   dye_lot_no: '',
-  batch_no: '',
   remark: '',
 });
 
@@ -414,7 +407,6 @@ const handleCreate = () => {
     sales_order_item_id: undefined,
     dye_batch_id: undefined,
     dye_lot_no: '',
-    batch_no: '',
     remark: '',
   });
   orderItemOptions.value = [];
@@ -499,7 +491,6 @@ const submitCreate = async () => {
       product_id: selectedItem.value?.product_id,
       color_no: selectedItem.value?.color_no,
       dye_lot_no: form.dye_lot_no || undefined,
-      batch_no: form.batch_no || undefined,
       remark: form.remark || undefined,
     });
     ElMessage.success(t('bulkColorApproval.index.messageCreateSuccess'));

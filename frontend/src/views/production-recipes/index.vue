@@ -237,11 +237,10 @@
           />
         </el-form-item>
         <el-form-item :label="t('productionRecipes.calcDialog.detail')" required>
-          <el-input
-            v-model="additionForm.detailText"
-            type="textarea"
-            :rows="4"
-            :placeholder="t('productionRecipes.additionDialog.detailPlaceholder')"
+          <MaterialItemsTable
+            ref="additionTableRef"
+            v-model:rows="additionDetailRows"
+            :show-concentration="false"
           />
         </el-form-item>
         <el-form-item :label="t('productionRecipes.additionDialog.totalCost')">
@@ -281,11 +280,10 @@
           <NumericInput v-model="calcForm.adjustment_factor" :min="0" :precision="2" />
         </el-form-item>
         <el-form-item :label="t('productionRecipes.additionDialog.detail')" required>
-          <el-input
-            v-model="calcForm.itemsText"
-            type="textarea"
-            :rows="4"
-            :placeholder="t('productionRecipes.calcDialog.detailPlaceholder')"
+          <MaterialItemsTable
+            ref="calcTableRef"
+            v-model:rows="calcItemsRows"
+            :show-concentration="true"
           />
         </el-form-item>
       </el-form>
@@ -329,6 +327,11 @@ import { computed, ref, reactive, onMounted } from 'vue';
 import { msg } from '@/utils/message';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import NumericInput from '@/components/NumericInput.vue';
+import MaterialItemsTable, {
+  createMaterialItemRow,
+  mapMaterialRows,
+  type MaterialItemRow,
+} from './components/MaterialItemsTable.vue';
 import { logger } from '@/utils/logger';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { useI18n } from 'vue-i18n';
@@ -505,10 +508,11 @@ const additionDialogVisible = ref(false);
 const additionSaving = ref(false);
 const additionForm = reactive({
   addition_reason: '',
-  detailText: '',
   total_cost: 0,
   remarks: '',
 });
+const additionDetailRows = ref<MaterialItemRow[]>([createMaterialItemRow()]);
+const additionTableRef = ref<InstanceType<typeof MaterialItemsTable> | null>(null);
 
 const openDetail = async (row: ProductionRecipe) => {
   detailRow.value = row;
@@ -539,34 +543,20 @@ const loadAdditions = async () => {
 
 const handleSaveAddition = async () => {
   if (!detailRow.value) return;
-  let detail: unknown;
-  try {
-    detail = JSON.parse(additionForm.detailText || '[]');
-  } catch {
-    msg.warning('legacyNotice80');
-    return;
-  }
-  if (!Array.isArray(detail) || detail.length === 0) {
-    msg.warning('legacyNotice108');
-    return;
-  }
+  if (!additionTableRef.value?.validate()) return;
+  const detail = mapMaterialRows(additionDetailRows.value, false);
   additionSaving.value = true;
   try {
     await createRecipeAddition(detailRow.value.id, {
       production_recipe_id: detailRow.value.id,
       addition_reason: additionForm.addition_reason || undefined,
-      addition_detail: detail as Array<{
-        material_code: string;
-        material_name: string;
-        amount: number;
-        unit: string;
-        category: string;
-      }>,
+      addition_detail: detail,
       total_cost: additionForm.total_cost || undefined,
       remarks: additionForm.remarks || undefined,
     });
     msg.success('legacyNotice19');
     additionDialogVisible.value = false;
+    additionDetailRows.value = [createMaterialItemRow()];
     await loadAdditions();
   } catch (e) {
     if (!isGlobalErrorShown(e)) {
@@ -610,28 +600,20 @@ const calcForm = reactive({
   fabric_weight: 100,
   liquor_ratio: '1:10',
   adjustment_factor: 1,
-  itemsText: '',
 });
+const calcItemsRows = ref<MaterialItemRow[]>([createMaterialItemRow()]);
+const calcTableRef = ref<InstanceType<typeof MaterialItemsTable> | null>(null);
 
 const handleCalculate = async () => {
-  let items: unknown;
-  try {
-    items = JSON.parse(calcForm.itemsText || '[]');
-  } catch {
-    msg.warning('legacyNotice80');
-    return;
-  }
-  if (!Array.isArray(items) || items.length === 0) {
-    msg.warning('legacyNotice108');
-    return;
-  }
+  if (!calcTableRef.value?.validate()) return;
+  const items = mapMaterialRows(calcItemsRows.value, true);
   calcLoading.value = true;
   try {
     const res = await calculateRecipeAmounts({
       fabric_weight: calcForm.fabric_weight,
       liquor_ratio: calcForm.liquor_ratio,
       adjustment_factor: calcForm.adjustment_factor || undefined,
-      items: items as import('@/api/production-recipe').RecipeMaterialItemInput[],
+      items,
     });
     const d = res.data as unknown;
     calcResult.value = Array.isArray(d)

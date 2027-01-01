@@ -73,6 +73,15 @@ pub struct PermissionResponse {
     pub resource_id: Option<i32>,
     pub action: String,
     pub allowed: bool,
+    /// 资源分类展示元数据（menu/tab/data-scope/other），由
+    /// init_service::permission_resource_category 按 resource_type 派生；
+    /// 仅驱动前端三级分组渲染，不参与权限键匹配、授予语义与双通道契约。
+    pub category: String,
+}
+
+/// PermissionResponse.category 取值：纯函数派生，全部构造点同源
+fn permission_category(resource_type: &str) -> String {
+    crate::services::init_service::permission_resource_category(resource_type).to_string()
 }
 
 /// 角色列表响应
@@ -168,6 +177,7 @@ pub async fn get_role(
             .into_iter()
             .map(|perm| PermissionResponse {
                 id: perm.id,
+                category: permission_category(&perm.resource_type),
                 resource_type: perm.resource_type,
                 resource_id: perm.resource_id,
                 action: perm.action,
@@ -240,6 +250,7 @@ pub async fn create_role(
             .into_iter()
             .map(|perm| PermissionResponse {
                 id: perm.id,
+                category: permission_category(&perm.resource_type),
                 resource_type: perm.resource_type,
                 resource_id: perm.resource_id,
                 action: perm.action,
@@ -399,6 +410,7 @@ fn build_role_detail_response(
             .into_iter()
             .map(|perm| PermissionResponse {
                 id: perm.id,
+                category: permission_category(&perm.resource_type),
                 resource_type: perm.resource_type,
                 resource_id: perm.resource_id,
                 action: perm.action,
@@ -534,6 +546,7 @@ pub async fn assign_permission(
 
     Ok(Json(ApiResponse::success(PermissionResponse {
         id: perm.id,
+        category: permission_category(&perm.resource_type),
         resource_type: perm.resource_type,
         resource_id: perm.resource_id,
         action: perm.action,
@@ -589,6 +602,7 @@ pub async fn replace_role_permissions(
         .into_iter()
         .map(|perm| PermissionResponse {
             id: perm.id,
+            category: permission_category(&perm.resource_type),
             resource_type: perm.resource_type,
             resource_id: perm.resource_id,
             action: perm.action,
@@ -649,6 +663,7 @@ pub async fn get_role_permissions(
         .into_iter()
         .map(|perm| PermissionResponse {
             id: perm.id,
+            category: permission_category(&perm.resource_type),
             resource_type: perm.resource_type,
             resource_id: perm.resource_id,
             action: perm.action,
@@ -687,6 +702,7 @@ pub async fn list_permissions(
         for action in &actions {
             permissions.push(PermissionResponse {
                 id: id_counter,
+                category: permission_category(resource_type),
                 resource_type: (*resource_type).to_string(),
                 resource_id: None,
                 action: (*action).to_string(),

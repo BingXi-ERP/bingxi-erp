@@ -38,7 +38,7 @@ describe('辅助核算页手机端适配契约锁', () => {
     for (const f of [
       'business_type',
       'business_no',
-      'batch_no',
+      'dye_lot_no',
       'color_no',
       'grade',
       'warehouse_id',
