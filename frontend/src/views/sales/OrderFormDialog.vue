@@ -7,7 +7,7 @@
   <el-dialog
     :model-value="visible"
     :title="title"
-    :width="isPhone ? '95%' : '900px'"
+    :width="isPhone ? '95%' : '1360px'"
     destroy-on-close
     :aria-label="title"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
@@ -135,7 +135,7 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column :label="t('sales.orderForm.colorNo')" width="160">
+          <el-table-column :label="t('sales.orderForm.colorNo')" width="140">
             <template #default="{ row }">
               <el-select
                 v-model="row.color_no"
@@ -154,7 +154,7 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column prop="quantity" :label="t('sales.orderForm.quantity')" width="120">
+          <el-table-column prop="quantity" :label="t('sales.orderForm.quantity')" width="100">
             <template #default="{ row }">
               <NumericInput
                 v-model="row.quantity"
@@ -164,7 +164,7 @@
               />
             </template>
           </el-table-column>
-          <el-table-column :label="t('sales.orderForm.quantityKg')" width="140">
+          <el-table-column :label="t('sales.orderForm.quantityKg')" width="120">
             <template #default="{ row }">
               <NumericInput
                 v-model="row.quantity_kg"
@@ -177,8 +177,8 @@
               />
             </template>
           </el-table-column>
-          <el-table-column prop="unit" :label="t('sales.orderForm.unit')" width="80" />
-          <el-table-column prop="unit_price" :label="t('sales.orderForm.unitPrice')" width="120">
+          <el-table-column prop="unit" :label="t('sales.orderForm.unit')" width="70" />
+          <el-table-column prop="unit_price" :label="t('sales.orderForm.unitPrice')" width="110">
             <template #default="{ row }">
               <NumericInput
                 v-model="row.unit_price"
@@ -189,12 +189,12 @@
               />
             </template>
           </el-table-column>
-          <el-table-column prop="subtotal" :label="t('sales.orderForm.subtotal')" width="120">
+          <el-table-column prop="subtotal" :label="t('sales.orderForm.subtotal')" width="110">
             <template #default="{ row }">
               <span class="amount">¥{{ (row.subtotal || 0).toLocaleString() }}</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('sales.orderForm.tolerance')" width="140">
+          <el-table-column :label="t('sales.orderForm.tolerance')" width="120">
             <template #default="{ row }">
               <NumericInput
                 v-model="row.quantity_tolerance_pct"
@@ -207,7 +207,7 @@
               />
             </template>
           </el-table-column>
-          <el-table-column :label="t('sales.orderForm.operation')" width="80">
+          <el-table-column :label="t('sales.orderForm.operation')" width="110">
             <template #default="{ $index }">
               <el-button type="danger" link size="small" @click="removeItem($index)">{{
                 t('sales.orderForm.delete')

@@ -136,5 +136,8 @@ fn zip_entries(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
         std::io::Read::read_to_end(&mut file, &mut buf).expect("xlsx zip 条目可解压");
         entries.push((file.name().expect("xlsx zip 条目名可读").to_string(), buf));
     }
+    // rust_xlsxwriter 写 zip 的条目顺序非契约（同一工作簿两次保存顺序可不同），
+    // 按条目名排序后比较，验证的是同名条目内容一致而非容器内排列顺序。
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
     entries
 }

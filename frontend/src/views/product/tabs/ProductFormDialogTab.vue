@@ -8,7 +8,7 @@
   <el-dialog
     :model-value="visible"
     :title="title"
-    :width="isPhone ? '95%' : '700px'"
+    :width="isPhone ? '95%' : '900px'"
     :close-on-click-modal="false"
     :aria-label="title"
     @update:model-value="(val: boolean) => emit('update:modelValue', val)"
@@ -17,7 +17,7 @@
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-width="100px"
+      label-width="140px"
       :label-position="isPhone ? 'top' : 'right'"
       :disabled="mode === 'view'"
       :aria-label="t('product.productFormDialogTab.formAriaLabel')"
@@ -979,6 +979,7 @@ const handleSubmit = async () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
 }
 .form-label-tip {
   color: var(--el-text-color-secondary);
