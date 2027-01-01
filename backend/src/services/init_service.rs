@@ -212,6 +212,7 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "crm-customers",
     "customers",
     "customer-credits",
+    "customer-prepayments",
     "five-dimension",
     // 客户转移审批流（/crm/transfer-approvals 族）：URL 第四段 transfer-approvals 即派生
     // 资源名（crm 为模块前缀、该段不在消歧映射表内，保留原名）。建单、详情、取消、经理审批、

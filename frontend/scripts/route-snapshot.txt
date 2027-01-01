@@ -1,4 +1,4 @@
-# layers=8 endpoints=1882
+# layers=8 endpoints=1885
 DELETE	/api/v1/erp/aging-alert-rules/*	crate::handlers::aging_alert_rule_handler::delete_rule	finance
 DELETE	/api/v1/erp/aging-grades/*	crate::handlers::aging_grade_handler::delete_aging_grade	finance
 DELETE	/api/v1/erp/ai/process-optimizations/*	ai_extend_handler::delete_process_optimization	system
@@ -370,6 +370,7 @@ GET	/api/v1/erp/crm/customer-credits	customer_credit_handler::list_credits	crm
 GET	/api/v1/erp/crm/customer-credits/*	customer_credit_handler::get_credit	crm
 GET	/api/v1/erp/crm/customer-credits/*/print	crate::handlers::print_handler::customer_credit_print_docx	crm
 GET	/api/v1/erp/crm/customer-credits/approval-requests	customer_credit_approval_handler::list_approval_requests	crm
+GET	/api/v1/erp/crm/customer-prepayments	crate::handlers::customer_prepayment_handler::list_prepayments	crm
 GET	/api/v1/erp/crm/customers	customer_handler::list_customers	crm
 GET	/api/v1/erp/crm/customers/*	customer_handler::get_customer	crm
 GET	/api/v1/erp/crm/customers/*/360	crate::handlers::crm_handler::get_customer_360	crm
@@ -1229,6 +1230,8 @@ POST	/api/v1/erp/crm/customer-credits/approval-requests	customer_credit_approval
 POST	/api/v1/erp/crm/customer-credits/approval-requests/*/approve	customer_credit_approval_handler::approve_approval_request	crm
 POST	/api/v1/erp/crm/customer-credits/approval-requests/*/reject	customer_credit_approval_handler::reject_approval_request	crm
 POST	/api/v1/erp/crm/customer-credits/evaluate	customer_credit_handler::evaluate_credit	crm
+POST	/api/v1/erp/crm/customer-prepayments	crate::handlers::customer_prepayment_handler::create_prepayment	crm
+POST	/api/v1/erp/crm/customer-prepayments/*/void	crate::handlers::customer_prepayment_handler::void_prepayment	crm
 POST	/api/v1/erp/crm/customers	customer_handler::create_customer	crm
 POST	/api/v1/erp/crm/customers/*/addresses	customer_address_handler::create_customer_address	crm
 POST	/api/v1/erp/crm/customers/*/audit-logs	crate::handlers::crm_handler::create_customer_audit_log	crm

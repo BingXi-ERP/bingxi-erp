@@ -595,6 +595,7 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                 ("ai-summary", "read"),
                 ("export-approvals", "create"),
                 ("export-approvals", "read"),
+                ("customer-prepayments", "*"),
             ],
         )]
     }
@@ -1062,6 +1063,9 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                     ("customer-credits", "delete"),
                     ("customer-credits", "release"),
                     ("customer-credits", "approve"),
+                    ("customer-prepayments", "read"),
+                    ("customer-prepayments", "create"),
+                    ("customer-prepayments", "update"),
                     ("ar-invoices", "read"),
                     ("ar-payments", "read"),
                     ("ar-verifications", "read"),

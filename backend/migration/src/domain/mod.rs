@@ -294,3 +294,5 @@ pub mod purchase_contract_items;
 pub mod quality_standards_seed;
 // 客户信用额度财务审批请求表
 pub mod customer_credit_approval;
+// 客户预收款入账表
+pub mod customer_prepayments;

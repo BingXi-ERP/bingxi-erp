@@ -13,7 +13,7 @@
 //! - 存哪里：PostgreSQL public.role_permissions。
 //!
 //! ## 授予面对应通道一矩阵的哪几枚键（只列键名）
-//! - finance_manager 分组：customer-credits 的 read、create、update、delete、release 五枚。
+//! - finance_manager 分组：customer-credits 的 read、create、update、delete、release 六枚（含 approve）。
 //! - accountant 分组：customer-credits 的 read、create、update 三枚。
 //! 停用（delete）与额度释放（release）属审核处置面，按内置的财务制单与审核互斥留在
 //! finance_manager，不给 accountant，避免同岗自建自销。print 本轮不授：客户信用打印在前端
@@ -78,6 +78,7 @@ const GRANTS: &[(&str, &str, &str)] = &[
     ("finance_manager", "customer-credits", "update"),
     ("finance_manager", "customer-credits", "delete"),
     ("finance_manager", "customer-credits", "release"),
+    ("finance_manager", "customer-credits", "approve"),
     // accountant：查看与建单改单面，处置面（delete 与 release）不在本岗
     ("accountant", "customer-credits", "read"),
     ("accountant", "customer-credits", "create"),

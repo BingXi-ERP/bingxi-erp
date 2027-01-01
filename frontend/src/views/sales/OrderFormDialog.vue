@@ -185,7 +185,7 @@
                 :min="0"
                 :precision="2"
                 size="small"
-                @change="() => calculateSubtotal(row)"
+                @change="() => onUnitPriceChange(row)"
               />
             </template>
           </el-table-column>
@@ -292,6 +292,7 @@ interface OrderItemForm {
   quantity_kg?: number;
   unit: string;
   unit_price: number;
+  price_manually_edited?: boolean;
   subtotal: number;
   /** 交货容差百分比（undefined=未填，提交时转为 null） */
   quantity_tolerance_pct: number | undefined;
@@ -502,10 +503,18 @@ const handleProductSelect = async (index: number, productId: number) => {
     row.product_code = product.product_code;
     // 出参 price 是 DECIMAL 字符串（NULL→null）：Number 归一后落单价，缺值与非数字保持 0（与原 price||0 同口径）
     const parsedPrice = Number(product.price);
-    row.unit_price = Number.isFinite(parsedPrice) ? parsedPrice : 0;
+    // 手填单价优先：换产品不得覆盖用户已填价格；未手填才带出产品档案价
+    if (!row.price_manually_edited) {
+      row.unit_price = Number.isFinite(parsedPrice) ? parsedPrice : 0;
+    }
     calculateSubtotal(row);
   }
   await ensureColorOptions(row.product_id);
+};
+
+const onUnitPriceChange = (item: OrderItemForm) => {
+  item.price_manually_edited = true;
+  calculateSubtotal(item);
 };
 
 const calculateSubtotal = (item: OrderItemForm) => {

@@ -182,6 +182,7 @@ export const PERMISSION_RESOURCE_OPTIONS: PermissionResourceOption[] = [
   { value: 'crm-customers', labelKey: 'system.permission.resource.crm-customers' },
   { value: 'customers', labelKey: 'system.permission.resource.customers' },
   { value: 'customer-credits', labelKey: 'system.permission.resource.customer-credits' },
+  { value: 'customer-prepayments', labelKey: 'system.permission.resource.customer-prepayments' },
   { value: 'five-dimension', labelKey: 'system.permission.resource.five-dimension' },
   { value: 'transfer-approvals', labelKey: 'system.permission.resource.transfer-approvals' },
   { value: 'logistics', labelKey: 'system.permission.resource.logistics' },
