@@ -610,10 +610,28 @@ fn crm_competitors() -> Router<AppState> {
 }
 
 /// CRM 域统一入口（子 router path 已加独立前缀，merge 安全）
+/// 客户预收款入账路由（path 前缀 /customer-prepayments）
+pub fn customer_prepayments() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/customer-prepayments",
+            get(crate::handlers::customer_prepayment_handler::list_prepayments),
+        )
+        .route(
+            "/customer-prepayments",
+            post(crate::handlers::customer_prepayment_handler::create_prepayment),
+        )
+        .route(
+            "/customer-prepayments/{id}/void",
+            post(crate::handlers::customer_prepayment_handler::void_prepayment),
+        )
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .merge(customers())
         .merge(customer_credits())
+        .merge(customer_prepayments())
         .merge(five_dimension())
         .merge(sales_analysis())
         .merge(crm_customers())
