@@ -90,12 +90,12 @@ function extractTraceId(error: {
 /** C3 前端错误可展开详情：trace_id、请求方法与路径、HTTP 状态、发生时间（本地格式）。
  * 供诊断日志与上层可展开详情使用；用户可见提示仍走业务文案，不在此拼接。 */
 export interface RequestErrorDetail {
-  traceId: string;
+  trace_id: string;
   method: string;
   path: string;
   status: number | null;
-  /** 发生时间，本地格式（YYYY-MM-DD HH:mm:ss） */
-  time: string;
+  /** 发生时间，本地格式（YYYY-MM-DD HH:mm:ss）；键名对齐后端失败信封 timestamp 字段 */
+  timestamp: string;
 }
 
 export function buildRequestErrorDetail(error: {
@@ -109,11 +109,11 @@ export function buildRequestErrorDetail(error: {
   const pad = (n: number) => String(n).padStart(2, '0');
   const time = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
   return {
-    traceId: extractTraceId(error) || '',
+    trace_id: extractTraceId(error) || '',
     method,
     path,
     status,
-    time,
+    timestamp: time,
   };
 }
 
@@ -127,11 +127,11 @@ export function formatRequestErrorDetail(detail: RequestErrorDetail): string {
   const value = (raw: string | number | null) =>
     raw === null || raw === '' ? unknown : String(raw);
   return [
-    `${label('traceId')}: ${value(detail.traceId)}`,
+    `${label('traceId')}: ${value(detail.trace_id)}`,
     `${label('method')}: ${value(detail.method)}`,
     `${label('path')}: ${value(detail.path)}`,
     `${label('status')}: ${value(detail.status)}`,
-    `${label('time')}: ${value(detail.time)}`,
+    `${label('time')}: ${value(detail.timestamp)}`,
   ].join('\n');
 }
 
@@ -402,9 +402,9 @@ class Request {
           `[api] ${errorDetail.method || 'unknown'} ${errorDetail.path || error.config?.url || ''} failed`,
           {
             safeMessage,
-            traceId: errorDetail.traceId || 'unknown',
+            traceId: errorDetail.trace_id || 'unknown',
             httpStatus: errorDetail.status,
-            time: errorDetail.time,
+            time: errorDetail.timestamp,
           }
         );
         Object.assign(error, { errorDetail });
