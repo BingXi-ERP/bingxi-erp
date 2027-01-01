@@ -268,6 +268,53 @@
           <el-input v-model="recordForm.remark" type="textarea" />
         </el-form-item>
       </el-form>
+      <div v-if="recordForm.id" v-loading="recordDefectsLoading" class="record-defects">
+        <h4 class="record-defects-title">{{ $t('quality.recordDialog.defectsTitle') }}</h4>
+        <el-table
+          :data="recordDefects"
+          border
+          size="small"
+          max-height="240"
+          :aria-label="$t('quality.recordDialog.defectsTitle')"
+        >
+          <el-table-column
+            prop="unqualified_no"
+            :label="$t('quality.recordTab.colRecordNo')"
+            width="150"
+          />
+          <el-table-column
+            prop="unqualified_qty"
+            :label="$t('quality.defectTab.colQuantity')"
+            width="100"
+          />
+          <el-table-column
+            prop="unqualified_reason"
+            :label="$t('quality.defectTab.dialogUnqualifiedReason')"
+            min-width="140"
+            show-overflow-tooltip
+          />
+          <el-table-column prop="grade" :label="$t('inventory.stockTab.colGrade')" width="90" />
+          <el-table-column
+            prop="handling_method"
+            :label="$t('quality.defectTab.dialogHandlingMethod')"
+            width="110"
+          />
+          <el-table-column
+            prop="handling_status"
+            :label="$t('quality.recordDialog.defectStatus')"
+            width="110"
+          />
+          <el-table-column
+            prop="handling_result"
+            :label="$t('quality.defectTab.colHandlingReason')"
+            min-width="140"
+            show-overflow-tooltip
+          />
+        </el-table>
+        <p v-if="!recordDefectsLoading && recordDefects.length === 0" class="record-defects-empty">
+          {{ $t('quality.recordDialog.noDefects') }}
+        </p>
+      </div>
       <template #footer>
         <el-button @click="recordDialogVisible = false">{{
           $t('quality.recordDialog.cancel')
@@ -304,8 +351,10 @@ import {
   //  P2-12 修复：补全 updateQualityRecord 用于实现更新功能
   updateQualityRecord,
   getQualityStandardVersions,
+  getDefectList,
   type QualityStandard,
   type QualityRecord,
+  type UnqualifiedProductRecord,
 } from '@/api/quality';
 import { useQualityLookups } from './composables/useQualityLookups';
 import { useUserStore } from '@/store/user';
@@ -576,6 +625,24 @@ const viewVersionHistory = async (row: QualityStandard) => {
 };
 
 const recordDialogVisible = ref(false);
+const recordDefects = ref<UnqualifiedProductRecord[]>([]);
+const recordDefectsLoading = ref(false);
+
+const loadRecordDefects = async (recordId: number) => {
+  recordDefectsLoading.value = true;
+  try {
+    const res = await getDefectList({ record_id: recordId, page_size: 100 });
+    if (!Array.isArray(res.data)) {
+      throw new Error('检验记录缺陷明细出参缺少数组载荷');
+    }
+    recordDefects.value = res.data;
+  } catch (e: unknown) {
+    logAuxLoadFailure(t('quality.recordDialog.loadDefectsFailed'), e);
+    recordDefects.value = [];
+  } finally {
+    recordDefectsLoading.value = false;
+  }
+};
 const recordFormRef = ref<FormInstance>();
 const recordSubmitLoading = ref(false);
 
@@ -660,6 +727,8 @@ const openRecordDialog = (row?: QualityRecord) => {
     Object.assign(recordForm, emptyRecordForm());
     recordForm.inspector_name = currentInspectorName.value;
   }
+  if (row) void loadRecordDefects(row.id);
+  else recordDefects.value = [];
   recordDialogVisible.value = true;
 };
 
@@ -759,5 +828,16 @@ provide('qualityActions', {
   font-weight: 600;
   color: var(--bx-text-primary);
   margin: 0;
+}
+.record-defects {
+  margin-top: 16px;
+}
+.record-defects-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.record-defects-empty {
+  margin: 8px 0 0;
+  color: var(--bx-text-secondary);
 }
 </style>
