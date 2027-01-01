@@ -50,6 +50,7 @@
           :stocks="stocks"
           :total="total"
           :loading="loading"
+          :load-failed="stockLoadFailed"
           :query-params="queryParams"
           :warehouses="warehouses"
           @view="handleView"
@@ -261,6 +262,8 @@ const hasLoaded = createLazyLoader();
 const router = useRouter();
 
 const loading = ref(false);
+// C12：库存列表加载失败态，与「暂无库存」区分，避免请求失败后整块空白
+const stockLoadFailed = ref(false);
 const route = useRoute();
 const activeTab = ref(route.query.section === 'alert' ? 'alert' : 'stock');
 const stocks = ref<InventoryStock[]>([]);
@@ -283,12 +286,14 @@ const queryParams = reactive<StockQuery>({
 
 const fetchData = async () => {
   loading.value = true;
+  stockLoadFailed.value = false;
   try {
     const { getStockList } = await import('@/api/inventory');
     const res = await getStockList(queryParams);
     stocks.value = res.data?.items || [];
     total.value = res.data?.total || 0;
   } catch (error: unknown) {
+    stockLoadFailed.value = true;
     if (!isGlobalErrorShown(error)) {
       ElMessage.error(
         (error instanceof Error ? error.message : String(error)) ||
