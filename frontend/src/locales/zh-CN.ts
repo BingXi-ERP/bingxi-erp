@@ -6286,6 +6286,7 @@ export default {
       result: '结果',
       time: '时间',
       paginationAriaLabel: '扫码历史列表分页',
+      retry: '重试',
     },
     detail: {
       barcode: '条码',

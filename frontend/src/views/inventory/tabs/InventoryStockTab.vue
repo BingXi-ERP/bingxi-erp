@@ -146,7 +146,11 @@
           </li>
         </ul>
         <ElEmpty
-          v-if="!loading && stocks.length === 0"
+          v-if="!loading && stocks.length === 0 && loadFailed"
+          :description="t('inventory.message.fetchStockFailed')"
+        />
+        <ElEmpty
+          v-else-if="!loading && stocks.length === 0"
           :description="t('components.v2Table.empty')"
         />
         <ElPagination
@@ -170,6 +174,9 @@
         :total="total"
         :page="localQuery.page"
         :page-size="localQuery.page_size"
+        :empty-text="
+          loadFailed ? t('inventory.message.fetchStockFailed') : t('components.v2Table.empty')
+        "
         @row-click="handleRowView"
         @page-change="handlePageChange"
         @size-change="handleSizeChange"
@@ -216,6 +223,7 @@ const props = defineProps<{
   stocks: InventoryStock[];
   total: number;
   loading: boolean;
+  loadFailed: boolean;
   queryParams: StockQuery;
   warehouses: Warehouse[];
 }>();

@@ -6346,6 +6346,7 @@ export default {
       result: 'Result',
       time: 'Time',
       paginationAriaLabel: 'Scan History List Pagination',
+      retry: 'Retry',
     },
     detail: {
       barcode: 'Barcode',
