@@ -392,13 +392,15 @@ for (const width of widths) {
             item.process_name
           );
           expect(cardField(card, tplLabels.detailDialog.templateKey).text()).toBe(item.code);
-          expect(cardField(card, tplLabels.detailDialog.createdAt).text()).toBe(item.created_at);
+          expect(cardField(card, tplLabels.detailDialog.createdAt).text()).toBe(
+            formatDateTime(item.created_at)
+          );
           expect(cardField(card, tplLabels.detailDialog.description).text()).toBe(description);
           expect(cardField(card, defLabels.version).text()).toBe(`v${item.version || '1'}`);
         } else {
           expect(card.get('.template-name').text()).toBe(item.process_name);
           expect(card.get('.template-desc').text()).toBe(description);
-          expect(card.get('.template-time').text()).toBe(item.created_at);
+          expect(card.get('.template-time').text()).toBe(formatDateTime(item.created_at));
           expect(card.get('.template-meta').text()).toContain(`v${item.version || '1'}`);
         }
         expect(
