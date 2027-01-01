@@ -13756,6 +13756,7 @@ export default {
       buttonDelete: '删除',
       buttonDetail: '详情',
       buttonLocations: '库位',
+      buttonCreateLocation: '新建库位',
       buttonSave: '保存',
       buttonCancel: '取消',
 
