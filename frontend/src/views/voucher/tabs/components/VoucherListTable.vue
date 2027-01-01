@@ -204,6 +204,10 @@
         </ElButton>
       </template>
     </ElTableColumn>
+    <!-- 桌面表格显式空态，与手机卡片列表同口径，避免空列表呈空白 -->
+    <template #empty>
+      <ElEmpty :description="t('components.v2Table.empty')" />
+    </template>
   </ElTable>
 
   <div class="pagination-wrapper" :class="{ 'pagination-phone': isPhone }">
