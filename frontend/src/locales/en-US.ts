@@ -640,8 +640,7 @@ export default {
       home: 'Home',
     },
     search: {
-      placeholder:
-        'Global search (orders/quotations/production orders/contracts/waybills/customers/products)',
+      placeholder: 'Global search',
       salesOrders: 'Sales Orders',
       quotations: 'Quotations',
       customers: 'Customers',
