@@ -172,12 +172,6 @@
             :placeholder="t('bulkColorApproval.index.placeholderOptional')"
           />
         </el-form-item>
-        <el-form-item :label="t('bulkColorApproval.index.labelBatchNo')">
-          <el-input
-            v-model="form.batch_no"
-            :placeholder="t('bulkColorApproval.index.placeholderOptional')"
-          />
-        </el-form-item>
         <el-form-item :label="t('bulkColorApproval.index.labelRemarks')">
           <el-input v-model="form.remark" type="textarea" :rows="2" />
         </el-form-item>
@@ -321,14 +315,12 @@ const form = reactive<{
   sales_order_item_id: number | undefined;
   dye_batch_id: number | undefined;
   dye_lot_no: string;
-  batch_no: string;
   remark: string;
 }>({
   sales_order_id: undefined,
   sales_order_item_id: undefined,
   dye_batch_id: undefined,
   dye_lot_no: '',
-  batch_no: '',
   remark: '',
 });
 
@@ -412,7 +404,6 @@ const handleCreate = () => {
     sales_order_item_id: undefined,
     dye_batch_id: undefined,
     dye_lot_no: '',
-    batch_no: '',
     remark: '',
   });
   orderItemOptions.value = [];
@@ -497,7 +488,6 @@ const submitCreate = async () => {
       product_id: selectedItem.value?.product_id,
       color_no: selectedItem.value?.color_no,
       dye_lot_no: form.dye_lot_no || undefined,
-      batch_no: form.batch_no || undefined,
       remark: form.remark || undefined,
     });
     ElMessage.success(t('bulkColorApproval.index.messageCreateSuccess'));
