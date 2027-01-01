@@ -553,7 +553,7 @@ async fn d09_history_of_others_order_is_403() {
 // D10 POST /sales/orders/{id}/reject（写口，另钉状态零漂移）
 // =============================================================
 #[tokio::test]
-async fn d10_reject_own_order_is_business_error_and_approver_reject_flips_status() {
+async fn d10_reject_own_order_with_approval_permission_flips_status() {
     let (app, db) = seeded_app(make_auth(OWNER_A), |r| {
         r.route("/sales/orders/{id}/reject", post(reject_order))
     })
@@ -568,14 +568,14 @@ async fn d10_reject_own_order_is_business_error_and_approver_reject_flips_status
     .await;
     assert_eq!(
         status,
-        StatusCode::BAD_REQUEST,
-        "提交人自驳必须被自审门拦住: {v}"
+        StatusCode::OK,
+        "持审批权限的提交人可自驳自创销售订单: {v}"
     );
-    assert_eq!(v["code"], "BUSINESS_ERROR", "自审拒绝归业务族: {v}");
+    assert_eq!(v["code"], "SUCCESS", "自审通过归成功族: {v}");
     assert_eq!(
         read_so_status(&db, SO_OWN).await,
-        "pending",
-        "自审拒绝后订单状态必须零漂移"
+        "rejected",
+        "自审拒绝后订单必须翻转为 rejected"
     );
 
     // 放行必须真写：由非提交人的审批人拒单，回读真库确认 pending→rejected
