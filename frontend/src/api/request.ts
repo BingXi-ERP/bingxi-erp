@@ -8,6 +8,7 @@ import { logger } from '@/utils/logger';
 // - 凭据由后端写入 httpOnly Cookie，前端 JS 不可读
 // - 401 自动刷新通过 refresh_token Cookie 自动携带，无需前端取 token
 import { loadCsrfToken, clearCsrfToken } from '@/utils/storage';
+import { i18n } from '@/i18n';
 import { GLOBAL_ERROR_SHOWN } from './global-error-mark';
 import router from '@/router';
 import { refreshToken as refreshApi } from './auth';
@@ -69,6 +70,69 @@ function extractBackendMessage(data: unknown): string | undefined {
     if (typeof m === 'string' && m.trim() !== '') return m;
   }
   return undefined;
+}
+
+/** C3 诊断详情字段：trace_id 优先取响应体 trace_id（后端 AppError 出参），缺失时回退响应头
+ * X-Trace-Id（二者同源，见 backend/src/utils/error.rs）；再缺失则 unknown。 */
+function extractTraceId(error: {
+  response?: { headers?: Record<string, unknown>; data?: unknown };
+}): string {
+  const body = error.response?.data;
+  if (body && typeof body === 'object' && !Array.isArray(body)) {
+    const tid = (body as { trace_id?: unknown }).trace_id;
+    if (typeof tid === 'string' && tid.trim() !== '') return tid;
+  }
+  const header = error.response?.headers?.['X-Trace-Id'] ?? error.response?.headers?.['x-trace-id'];
+  if (typeof header === 'string' && header.trim() !== '') return header.trim();
+  return '';
+}
+
+/** C3 前端错误可展开详情：trace_id、请求方法与路径、HTTP 状态、发生时间（本地格式）。
+ * 供诊断日志与上层可展开详情使用；用户可见提示仍走业务文案，不在此拼接。 */
+export interface RequestErrorDetail {
+  traceId: string;
+  method: string;
+  path: string;
+  status: number | null;
+  /** 发生时间，本地格式（YYYY-MM-DD HH:mm:ss） */
+  time: string;
+}
+
+export function buildRequestErrorDetail(error: {
+  config?: { method?: string; url?: string; baseURL?: string };
+  response?: { status?: number; headers?: Record<string, unknown>; data?: unknown };
+}): RequestErrorDetail {
+  const method = (error.config?.method || '').toUpperCase() || '';
+  const path = error.config?.url || '';
+  const status = typeof error.response?.status === 'number' ? error.response.status : null;
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const time = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  return {
+    traceId: extractTraceId(error) || '',
+    method,
+    path,
+    status,
+    time,
+  };
+}
+
+/** C3 可展开详情文案：用 i18n 标签把诊断字段渲染成「标签: 值」两列，供上层展开面板消费。
+ * 用户可见提示仍走业务文案；此处仅诊断字段。缺失项显示 i18n 的 unknown。 */
+export function formatRequestErrorDetail(detail: RequestErrorDetail): string {
+  const t = i18n.global.t;
+  const unknown = t('requestError.unknown');
+  const label = (key: 'traceId' | 'method' | 'path' | 'status' | 'time') =>
+    t(`requestError.${key}`);
+  const value = (raw: string | number | null) =>
+    raw === null || raw === '' ? unknown : String(raw);
+  return [
+    `${label('traceId')}: ${value(detail.traceId)}`,
+    `${label('method')}: ${value(detail.method)}`,
+    `${label('path')}: ${value(detail.path)}`,
+    `${label('status')}: ${value(detail.status)}`,
+    `${label('time')}: ${value(detail.time)}`,
+  ].join('\n');
 }
 
 /**
@@ -330,6 +394,20 @@ class Request {
         const safeMessage =
           extractBackendMessage(error.response?.data) ??
           getSafeErrorMessage(error.response?.status);
+        // C3 诊断详情：把 trace_id / 请求方法与路径 / HTTP 状态 / 发生时间（本地格式）
+        // 结构化记录并挂到 error.errorDetail，供可展开详情与上层诊断读取。
+        // 用户可见提示仍走 safeMessage 业务文案，不把这些技术字段拼接进 toast。
+        const errorDetail = buildRequestErrorDetail(error);
+        logger.error(
+          `[api] ${errorDetail.method || 'unknown'} ${errorDetail.path || error.config?.url || ''} failed`,
+          {
+            safeMessage,
+            traceId: errorDetail.traceId || 'unknown',
+            httpStatus: errorDetail.status,
+            time: errorDetail.time,
+          }
+        );
+        Object.assign(error, { errorDetail });
         // 纯网络错误（无 HTTP 响应）经拦截器 3 次退避重试穷尽后，断开期间同一兜底文案只弹一次，
         // 直到任意请求成功（_networkErrorToastShown 在成功拦截器复位）。
         // 这避免上层（useTableApi 等）继续重试时再次落入此处造成重复 toast。

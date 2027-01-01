@@ -16381,4 +16381,14 @@ export default {
       create: '新建合同',
     },
   },
+  // C3 前端错误详情：可展开诊断详情中标签（用户可见提示仍走业务文案，此处仅诊断字段）
+  requestError: {
+    detailTitle: '诊断详情',
+    traceId: '追踪 ID',
+    method: '请求方法',
+    path: '请求路径',
+    status: 'HTTP 状态',
+    time: '发生时间',
+    unknown: '未知',
+  },
 };

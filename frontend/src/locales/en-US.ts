@@ -16524,4 +16524,15 @@ export default {
       create: 'New Contract',
     },
   },
+  // C3 frontend error detail: labels for the expandable diagnostic detail
+  // (user-visible hints still use business messages; these are diagnostic fields only)
+  requestError: {
+    detailTitle: 'Diagnostic details',
+    traceId: 'Trace ID',
+    method: 'Request method',
+    path: 'Request path',
+    status: 'HTTP status',
+    time: 'Occurred at',
+    unknown: 'unknown',
+  },
 };
