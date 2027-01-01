@@ -1952,6 +1952,7 @@ export default {
     operationSuccess: '操作成功',
     operationFailed: '操作失败',
     loadFailed: '加载失败',
+    reportTemplatesLoadFailed: '报表模板加载失败',
     confirmTitle: '确认',
     deleteConfirmTitle: '删除确认',
     auditConfirmTitle: '审核确认',
@@ -2542,6 +2543,9 @@ export default {
       unacknowledged: '未确认',
       ariaLatestProcess: '最新工艺优化列表',
       ariaLatestQuality: '最新质量预测列表',
+      emptyNoData: '暂无 AI 分析数据',
+      emptyLoadFailed: 'AI 分析数据加载失败',
+      retry: '重试',
     },
   },
   budget: {
@@ -6627,6 +6631,8 @@ export default {
       close: '关闭',
       ariaTemplates: '报表模板列表',
       ariaResultDialog: '报表结果对话框',
+      emptyLoadFailed: '报表模板加载失败',
+      retryLoad: '重试',
       ariaResultTable: '报表结果数据表',
     },
     subscription: {
@@ -12261,6 +12267,9 @@ export default {
       buttonDelete: '删除',
       notSupported: '暂不支持',
       paginationAriaLabel: '系统备份列表分页',
+      empty: '暂无系统备份',
+      emptyLoadFailed: '系统备份加载失败',
+      retry: '重试',
     },
     sysUpdLog: {
       currentVersionFailed: '获取当前版本失败:',
@@ -12286,6 +12295,9 @@ export default {
       cancelTaskTitle: '确认取消',
       rollbackConfirm: '确定要回滚到版本 {version} 吗？',
       rollbackTitle: '确认回滚',
+      empty: '暂无更新任务',
+      emptyLoadFailed: '更新任务加载失败',
+      retry: '重试',
     },
     common: {
       taskStatusPending: '待处理',
@@ -13540,6 +13552,9 @@ export default {
       labelCreatedAt: '创建时间',
       messageLoadLogsFailed: '加载审计日志失败',
       messageLoadStatsFailed: '加载统计数据失败',
+      messageEmptyLogs: '暂无审计日志',
+      messageNoPermission: '您没有查看审计日志的权限',
+      buttonRetry: '重试',
     },
   },
   paymentMethods: {

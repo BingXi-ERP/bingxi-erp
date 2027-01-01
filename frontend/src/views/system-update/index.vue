@@ -47,11 +47,13 @@
           v-model:page-size="upd.taskPageSize"
           :tasks="upd.tasks"
           :loading="upd.taskLoading"
+          :load-failed="upd.taskLoadFailed"
           :total="upd.taskTotal"
           :task-status-type-map="taskStatusTypeMap"
           @rollback="proc.handleRollback"
           @cancel="proc.handleCancelTask"
           @view-detail="upd.viewTaskDetail"
+          @retry="upd.fetchTasks"
         />
       </el-tab-pane>
 
@@ -61,10 +63,12 @@
           v-model:page-size="upd.backupPageSize"
           :backups="upd.backups"
           :loading="upd.backupLoading"
+          :load-failed="upd.backupLoadFailed"
           :total="upd.backupTotal"
           :backup-status-type-map="backupStatusTypeMap"
           :format-file-size="formatFileSize"
           @view-detail="upd.viewBackupDetail"
+          @retry="upd.fetchBackups"
         />
       </el-tab-pane>
     </el-tabs>

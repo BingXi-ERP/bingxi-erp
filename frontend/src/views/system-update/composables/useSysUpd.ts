@@ -7,7 +7,7 @@
  * 并把后端权威重启结论 message 如实呈现，绝不伪造百分比或谎称服务已重启。
  */
 import { isGlobalErrorShown } from '@/api/global-error-mark';
-import { ref, reactive } from 'vue';
+import { ref, reactive, watch } from 'vue';
 import { i18n } from '@/i18n';
 import { ElMessage } from 'element-plus';
 import { msg } from '@/utils/message';
@@ -54,6 +54,8 @@ export function useSysUpd() {
   const appliedVersion = ref<string | null>(null);
   const restartPending = ref(false);
 
+  // C12：列表加载失败态，与「列表为空」区分，避免请求失败后主体整块空白
+  const taskLoadFailed = ref(false);
   // 更新任务 - 接入 useTableApi（后端返回 ApiResponse<PaginatedResponse<UpdateTask>>，
   // useTableApi 默认探测 items/total 键即可正确解包）
   const {
@@ -66,6 +68,7 @@ export function useSysUpd() {
   } = useTableApi<UpdateTask>({
     url: '/system-update/tasks',
     onError: (err: unknown) => {
+      taskLoadFailed.value = true;
       if (!isGlobalErrorShown(err)) {
         ElMessage.error(
           (err instanceof Error ? err.message : String(err)) || msg.translate('loadTaskListFailed')
@@ -73,7 +76,12 @@ export function useSysUpd() {
       }
     },
   });
+  // 成功取数后复位失败态（useTableApi 每次成功赋新引用，监听 data 即可可靠复位）
+  watch(tasks, () => {
+    taskLoadFailed.value = false;
+  });
 
+  const backupLoadFailed = ref(false);
   // 系统备份 - 接入 useTableApi（后端返回 ApiResponse<PaginatedResponse<SystemBackup>>）
   const {
     data: backups,
@@ -85,6 +93,7 @@ export function useSysUpd() {
   } = useTableApi<SystemBackup>({
     url: '/system-update/backups',
     onError: (err: unknown) => {
+      backupLoadFailed.value = true;
       if (!isGlobalErrorShown(err)) {
         ElMessage.error(
           (err instanceof Error ? err.message : String(err)) ||
@@ -92,6 +101,9 @@ export function useSysUpd() {
         );
       }
     },
+  });
+  watch(backups, () => {
+    backupLoadFailed.value = false;
   });
 
   // 备份表单
@@ -287,6 +299,7 @@ export function useSysUpd() {
     tasks,
     taskTotal,
     taskLoading,
+    taskLoadFailed,
     taskPage,
     taskPageSize,
     fetchTasks,
@@ -294,6 +307,7 @@ export function useSysUpd() {
     backups,
     backupTotal,
     backupLoading,
+    backupLoadFailed,
     backupPage,
     backupPageSize,
     fetchBackups,

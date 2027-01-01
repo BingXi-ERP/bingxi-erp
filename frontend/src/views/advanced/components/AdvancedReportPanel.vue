@@ -24,6 +24,7 @@ function reportCell(row: unknown, key: string): string {
 interface Props {
   reportTemplates: ReportTemplate[];
   reportLoading: boolean;
+  reportLoadFailed: boolean;
   reportResultVisible: boolean;
   reportData: unknown[];
   reportColumns: ReportColumn[];
@@ -38,6 +39,7 @@ defineProps<Props>();
  */
 const emit = defineEmits<{
   (e: 'update:report-result-visible', value: boolean): void;
+  (e: 'retry-load'): void;
 }>();
 const closeReportResult = () => emit('update:report-result-visible', false);
 </script>
@@ -91,8 +93,17 @@ const closeReportResult = () => emit('update:report-result-visible', false);
             </div>
           </li>
         </ul>
+        <!-- C12：失败态与「模板为空」区分，避免请求失败后主体空白只剩 loading -->
         <el-empty
-          v-if="reportTemplates.length === 0"
+          v-if="reportTemplates.length === 0 && reportLoadFailed"
+          :description="t('advancedModule.report.emptyLoadFailed')"
+        >
+          <el-button type="primary" @click="emit('retry-load')">
+            {{ t('advancedModule.report.retryLoad') }}
+          </el-button>
+        </el-empty>
+        <el-empty
+          v-else-if="reportTemplates.length === 0"
           :description="t('advancedModule.report.empty')"
         />
       </section>
@@ -145,6 +156,18 @@ const closeReportResult = () => emit('update:report-result-visible', false);
             }}</el-button>
           </template>
         </el-table-column>
+        <!-- C12：表格空态区分失败态与「无模板」，并提供重试入口 -->
+        <template #empty>
+          <el-empty
+            v-if="reportLoadFailed"
+            :description="t('advancedModule.report.emptyLoadFailed')"
+          >
+            <el-button type="primary" @click="emit('retry-load')">
+              {{ t('advancedModule.report.retryLoad') }}
+            </el-button>
+          </el-empty>
+          <el-empty v-else :description="t('advancedModule.report.empty')" />
+        </template>
       </el-table>
     </el-card>
 

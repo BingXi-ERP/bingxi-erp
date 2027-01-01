@@ -1970,6 +1970,7 @@ export default {
     operationSuccess: 'Operation successful',
     operationFailed: 'Operation failed',
     loadFailed: 'Loading failed',
+    reportTemplatesLoadFailed: 'Failed to load report templates',
     confirmTitle: 'Confirm',
     deleteConfirmTitle: 'Delete Confirmation',
     auditConfirmTitle: 'Audit Confirmation',
@@ -2569,6 +2570,9 @@ export default {
       unacknowledged: 'Unacknowledged',
       ariaLatestProcess: 'Latest process optimization list',
       ariaLatestQuality: 'Latest quality prediction list',
+      emptyNoData: 'No AI analysis data yet',
+      emptyLoadFailed: 'Failed to load AI analysis data',
+      retry: 'Retry',
     },
   },
   budget: {
@@ -6690,6 +6694,8 @@ export default {
       ariaTemplates: 'Report template list',
       ariaResultDialog: 'Report result dialog',
       ariaResultTable: 'Report result data table',
+      emptyLoadFailed: 'Failed to load report templates',
+      retryLoad: 'Retry',
     },
     subscription: {
       create: 'New Subscription',
@@ -12364,6 +12370,9 @@ export default {
       buttonDelete: 'Delete',
       notSupported: 'Not supported yet',
       paginationAriaLabel: 'System Backup List Pagination',
+      empty: 'No system backups',
+      emptyLoadFailed: 'Failed to load system backups',
+      retry: 'Retry',
     },
     sysUpdLog: {
       currentVersionFailed: 'Failed to get current version:',
@@ -12389,6 +12398,9 @@ export default {
       cancelTaskTitle: 'Confirm Cancel',
       rollbackConfirm: 'Roll back to version {version}?',
       rollbackTitle: 'Confirm Rollback',
+      empty: 'No update tasks',
+      emptyLoadFailed: 'Failed to load update tasks',
+      retry: 'Retry',
     },
     common: {
       taskStatusPending: 'Pending',
@@ -13650,6 +13662,9 @@ export default {
       labelCreatedAt: 'Created At',
       messageLoadLogsFailed: 'Failed to load audit logs',
       messageLoadStatsFailed: 'Failed to load statistics',
+      messageEmptyLogs: 'No audit logs yet',
+      messageNoPermission: 'You do not have permission to view audit logs',
+      buttonRetry: 'Retry',
     },
   },
   paymentMethods: {
