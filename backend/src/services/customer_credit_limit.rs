@@ -1,12 +1,18 @@
+use crate::models::ar_invoice;
 use crate::models::customer;
 use crate::models::customer_credit;
+use crate::models::customer_prepayment;
+use crate::models::sales_order;
+use crate::models::status::common::STATUS_CANCELLED;
+use crate::models::status::sales::sales_order as sales_order_status;
 //  P2-5 修复（ 复审）：硬编码 "active"/"inactive" 替换为 master_data 常量
 use crate::models::status::master_data;
 use crate::utils::error::AppError;
 use crate::utils::messages::err_msg;
 use rust_decimal::Decimal;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QuerySelect, Set, TransactionTrait,
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QuerySelect, Set,
+    TransactionTrait,
 };
 //   复审 baseline 清零：移除 unused import std::sync::Arc
 use tracing::info;
@@ -200,7 +206,7 @@ impl CustomerCreditService {
     /// 传给谁：失败经 submit_order 透传给 handler 出参；成功则在同一事务内落库。
     /// 存什么·存哪里：更新 customer_credit_ratings.used_credit/available_credit。
     ///
-    /// 无信用评级客户视为未启用信用控制，静默跳过（与 check_credit_available 口径一致）。
+    /// 无信用评级客户跳过评级占用，由累计含税信用门（含已入账预收款）统一把关。
     pub async fn occupy_credit_txn(
         &self,
         txn: &sea_orm::DatabaseTransaction,
@@ -233,22 +239,26 @@ impl CustomerCreditService {
             return Err(AppError::business_displayable("客户信用状态非活跃"));
         }
 
-        if amount > credit.available_credit {
+        let prepaid = self.active_prepaid_balance(txn, customer_id).await?;
+        if amount > credit.available_credit + prepaid {
             return Err(AppError::business(format!(
                 "可用额度不足：请求 {}，可用 {}",
-                amount, credit.available_credit
+                amount,
+                credit.available_credit + prepaid
             )));
         }
 
+        let deduct = amount.min(credit.available_credit);
         let mut credit_active: customer_credit::ActiveModel = credit.clone().into();
-        credit_active.used_credit = Set(credit.used_credit + amount);
-        credit_active.available_credit = Set(credit.available_credit - amount);
+        credit_active.used_credit = Set(credit.used_credit + deduct);
+        credit_active.available_credit = Set(credit.available_credit - deduct);
         credit_active.save(txn).await?;
 
         info!(
-            "客户 {} 信用额度事务内占用成功，已占用：{}",
+            "客户 {} 信用额度事务内占用成功，已占用：{}，预收款覆盖：{}",
             customer_id,
-            credit.used_credit + amount
+            credit.used_credit + deduct,
+            amount - deduct
         );
         Ok(())
     }
@@ -290,19 +300,18 @@ impl CustomerCreditService {
             }
         };
 
-        if amount > credit.used_credit {
-            return Err(AppError::business_displayable("释放额度超过已占用额度"));
-        }
-
+        let restore = amount
+            .min(credit.used_credit)
+            .min(credit.credit_limit - credit.available_credit);
         let mut credit_active: customer_credit::ActiveModel = credit.clone().into();
-        credit_active.used_credit = Set(credit.used_credit - amount);
-        credit_active.available_credit = Set(credit.available_credit + amount);
+        credit_active.used_credit = Set(credit.used_credit - restore);
+        credit_active.available_credit = Set(credit.available_credit + restore);
         credit_active.save(txn).await?;
 
         info!(
             "客户 {} 信用额度事务内释放成功，已占用：{}",
             customer_id,
-            credit.used_credit - amount
+            credit.used_credit - restore
         );
         Ok(())
     }
@@ -367,80 +376,98 @@ impl CustomerCreditService {
         Ok(())
     }
 
-    /// 无信用评级记录时回退读取客户档案 credit_limit 作为建单信用门；
-    /// 0 表示未启用信用控制（与既有「无评级视为未启用」口径一致），正数则拒绝超额订单。
-    async fn check_customer_profile_credit(
+    /// 已入账未核销的预收款余额（现金/银行转账入账后即形成可用额度）
+    async fn active_prepaid_balance<C: ConnectionTrait>(
         &self,
+        conn: &C,
+        customer_id: i32,
+    ) -> Result<Decimal, AppError> {
+        let prepaid: Decimal = customer_prepayment::Entity::find()
+            .filter(customer_prepayment::Column::CustomerId.eq(customer_id))
+            .filter(customer_prepayment::Column::Status.eq(master_data::ACTIVE))
+            .select_only()
+            .column_as(customer_prepayment::Column::Amount.sum(), "total")
+            .into_tuple::<Option<Decimal>>()
+            .one(conn)
+            .await?
+            .flatten()
+            .unwrap_or(Decimal::ZERO);
+        Ok(prepaid)
+    }
+
+    /// 累计未结含税信用门：已接单未出货含税 + 已发货未收款含税应收 + 本单含税
+    /// <= credit_limit + 已入账未核销预收款余额；额度 0 且无预收款入账时拦截。
+    async fn cumulative_credit_check<C: ConnectionTrait>(
+        &self,
+        conn: &C,
         customer_id: i32,
         order_amount: Decimal,
     ) -> Result<bool, AppError> {
-        let row = customer::Entity::find_by_id(customer_id)
-            .one(&*self.db)
+        let open_orders: Decimal = sales_order::Entity::find()
+            .filter(sales_order::Column::CustomerId.eq(customer_id))
+            .filter(sales_order::Column::Status.is_in([
+                sales_order_status::APPROVED,
+                sales_order_status::PARTIAL_SHIPPED,
+            ]))
+            .select_only()
+            .column_as(sales_order::Column::TotalAmount.sum(), "total")
+            .into_tuple::<Option<Decimal>>()
+            .one(conn)
+            .await?
+            .flatten()
+            .unwrap_or(Decimal::ZERO);
+        let open_ar: Decimal = ar_invoice::Entity::find()
+            .filter(ar_invoice::Column::CustomerId.eq(customer_id))
+            .filter(ar_invoice::Column::UnpaidAmount.gt(Decimal::ZERO))
+            .filter(ar_invoice::Column::Status.ne(STATUS_CANCELLED))
+            .select_only()
+            .column_as(ar_invoice::Column::UnpaidAmount.sum(), "total")
+            .into_tuple::<Option<Decimal>>()
+            .one(conn)
+            .await?
+            .flatten()
+            .unwrap_or(Decimal::ZERO);
+        let prepaid = self.active_prepaid_balance(conn, customer_id).await?;
+
+        let rating = customer_credit::Entity::find()
+            .filter(customer_credit::Column::CustomerId.eq(customer_id))
+            .one(conn)
             .await?;
-        match row {
-            Some(c) if c.credit_limit > Decimal::ZERO => Ok(order_amount <= c.credit_limit),
-            _ => Ok(true),
-        }
+        let limit = match &rating {
+            Some(c) => {
+                if c.status != master_data::ACTIVE {
+                    return Ok(false);
+                }
+                c.credit_limit
+            }
+            None => customer::Entity::find_by_id(customer_id)
+                .one(conn)
+                .await?
+                .map(|c| c.credit_limit)
+                .unwrap_or(Decimal::ZERO),
+        };
+        Ok(open_orders + open_ar + order_amount <= limit + prepaid)
     }
 
-    /// 事务内回退读取客户档案 credit_limit，与 check_credit_available_txn 同口径，避免 TOCTOU。
-    async fn check_customer_profile_credit_txn(
-        &self,
-        txn: &sea_orm::DatabaseTransaction,
-        customer_id: i32,
-        order_amount: Decimal,
-    ) -> Result<bool, AppError> {
-        let row = customer::Entity::find_by_id(customer_id).one(txn).await?;
-        match row {
-            Some(c) if c.credit_limit > Decimal::ZERO => Ok(order_amount <= c.credit_limit),
-            _ => Ok(true),
-        }
-    }
-
-    /// 检查信用额度是否可用
+    /// 检查信用额度是否可用（累计含税口径，含已入账预收款）
     pub async fn check_credit_available(
         &self,
         customer_id: i32,
         order_amount: Decimal,
     ) -> Result<bool, AppError> {
-        let credit = match self.get_by_customer_id(customer_id).await? {
-            Some(c) => c,
-            None => {
-                return self
-                    .check_customer_profile_credit(customer_id, order_amount)
-                    .await;
-            }
-        };
-
-        if credit.status != master_data::ACTIVE {
-            return Ok(false);
-        }
-
-        Ok(order_amount <= credit.available_credit)
+        self.cumulative_credit_check(&*self.db, customer_id, order_amount)
+            .await
     }
 
-    /// P2 3-20 修复：事务内检查信用额度是否可用，避免 TOCTOU
-    /// 原 check_credit_available 用 self.db 查询，与订单提交事务隔离，；并发场景下可能在查询后、提交前信用额度被调整，导致超卖。；新增 _txn 变体，在订单提交事务内查询信用额度。
+    /// 事务内检查信用额度是否可用，避免 TOCTOU；口径与 check_credit_available 一致。
     pub async fn check_credit_available_txn(
         &self,
         txn: &sea_orm::DatabaseTransaction,
         customer_id: i32,
         order_amount: Decimal,
     ) -> Result<bool, AppError> {
-        let credit = match self.get_by_customer_id_txn(txn, customer_id).await? {
-            Some(c) => c,
-            None => {
-                return self
-                    .check_customer_profile_credit_txn(txn, customer_id, order_amount)
-                    .await;
-            }
-        };
-
-        if credit.status != master_data::ACTIVE {
-            return Ok(false);
-        }
-
-        Ok(order_amount <= credit.available_credit)
+        self.cumulative_credit_check(txn, customer_id, order_amount)
+            .await
     }
 
     /// 检查信用预警

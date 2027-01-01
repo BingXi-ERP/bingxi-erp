@@ -517,6 +517,7 @@ async function ensureTestEntitiesInner(page: Page): Promise<void> {
   const createdCustomer = await apiCall<{ id?: number }>(page, 'POST', '/crm/customers', {
     customer_name: `E2E客户${customerSuffix}`,
     status: 'active',
+    credit_limit: '100000',
   });
   if (!createdCustomer.data?.id) {
     throw new Error(`[ensureTestEntities] 客户创建失败: ${JSON.stringify(createdCustomer)}`);

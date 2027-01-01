@@ -1,5 +1,13 @@
 import { test, expect } from '../diagnose-fixture';
-import { loginViaUI, apiCall, apiCallAsApprover, apiCallRaw, getCtx, ensureTestEntities, tryCleanup } from './helpers';
+import {
+  loginViaUI,
+  apiCall,
+  apiCallAsApprover,
+  apiCallRaw,
+  getCtx,
+  ensureTestEntities,
+  tryCleanup,
+} from './helpers';
 
 /**
  * 522 应收对账三项账务口径：发票聚合唯一性、金额守恒、红字对冲
@@ -140,6 +148,7 @@ test.describe.serial('522 应收对账三项账务口径（聚合唯一性/金�
     const customer = await apiCallRaw<{ id: number }>(page, 'POST', '/crm/customers', {
       customer_name: `e2c-recon-uniq-${tag}`,
       status: 'active',
+      credit_limit: '100000',
     });
     expect(customer.id).toBeGreaterThan(0);
     createdCustomerIds.push(customer.id);
