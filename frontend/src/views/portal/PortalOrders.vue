@@ -98,14 +98,6 @@
           <template #default="{ row }">{{ formatDecimalText(row.balance_amount) }}</template>
         </el-table-column>
         <el-table-column
-          prop="batch_no"
-          :label="t('portal.orders.columnBatchNo')"
-          min-width="140"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">{{ row.batch_no || '—' }}</template>
-        </el-table-column>
-        <el-table-column
           prop="dye_lot_no"
           :label="t('portal.orders.columnDyeLotNo')"
           min-width="140"

@@ -261,8 +261,8 @@ loadDimensions();
                   <dd>{{ getBusinessTypeLabel(row.business_type) }}</dd>
                 </div>
                 <div class="field">
-                  <dt>{{ $t('assistAccounting.recordsTable.batchNo') }}</dt>
-                  <dd>{{ row.batch_no }}</dd>
+                  <dt>{{ $t('assistAccounting.detailDialog.dyeLotNo') }}</dt>
+                  <dd>{{ row.dye_lot_no || '-' }}</dd>
                 </div>
                 <div class="field">
                   <dt>{{ $t('assistAccounting.recordsTable.colorNo') }}</dt>
@@ -332,8 +332,8 @@ loadDimensions();
             width="150"
           />
           <ElTableColumn
-            prop="batch_no"
-            :label="$t('assistAccounting.recordsTable.batchNo')"
+            prop="dye_lot_no"
+            :label="$t('assistAccounting.detailDialog.dyeLotNo')"
             width="120"
           />
           <ElTableColumn
@@ -539,9 +539,6 @@ loadDimensions();
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="$t('assistAccounting.detailDialog.productId')">{{
             viewData.product_id
-          }}</ElDescriptionsItem>
-          <ElDescriptionsItem :label="$t('assistAccounting.detailDialog.batchNo')">{{
-            viewData.batch_no
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="$t('assistAccounting.detailDialog.colorNo')">{{
             viewData.color_no

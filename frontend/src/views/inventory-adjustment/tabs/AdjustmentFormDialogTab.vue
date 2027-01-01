@@ -333,7 +333,7 @@ const stockRows = ref<InventoryStock[]>([]);
 const stockLoading = ref(false);
 
 const stockOptionLabel = (s: InventoryStock) =>
-  `${s.product_code || s.product_id} - ${s.product_name || '-'} · ${t('inventory.stockTab.colBatchNo')}: ${s.batch_no || '-'} · ${t('inventory.stockTab.colColorCode')}: ${s.color_no || '-'} · ${t('inventory.stockTab.colDyeLot')}: ${s.dye_lot_no || '-'}`;
+  `${s.product_code || s.product_id} - ${s.product_name || '-'} · ${t('inventory.stockTab.colColorCode')}: ${s.color_no || '-'} · ${t('inventory.stockTab.colDyeLot')}: ${s.dye_lot_no || '-'}`;
 
 const loadStockRows = async (warehouseId?: number) => {
   if (!warehouseId) {
