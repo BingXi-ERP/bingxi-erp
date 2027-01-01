@@ -115,7 +115,8 @@
     <el-dialog
       v-model="permissionDialogVisible"
       :title="t('system.role.permissionDialog.title', { name: currentRoleName })"
-      :width="isPhone ? '95%' : '600px'"
+      :width="isPhone ? '95%' : '900px'"
+      top="5vh"
       :aria-label="t('system.role.permissionDialog.aria')"
     >
       <el-card v-loading="permissionLoading">
@@ -133,16 +134,30 @@
           clearable
           class="permission-dialog-filter"
         />
-        <el-tree
-          ref="permissionTreeRef"
-          :data="permissionTree"
-          :props="{ label: 'label', children: 'children' }"
-          show-checkbox
-          node-key="key"
-          :default-checked-keys="checkedKeys"
-          :filter-node-method="filterPermissionNode"
-          @check="handlePermissionCheck"
-        />
+        <div class="permission-dialog-summary">
+          <span>{{
+            t('system.role.permissionDialog.totalCount', { total: permissionTotalCount })
+          }}</span>
+          <span>{{
+            t('system.role.permissionDialog.selectedCount', { selected: checkedLeafCount })
+          }}</span>
+          <span class="permission-dialog-scope">
+            {{ t('system.role.permissionDialog.dataScopeLabel') }}
+            {{ dataScopeSummary }}
+          </span>
+        </div>
+        <div class="permission-dialog-tree">
+          <el-tree
+            ref="permissionTreeRef"
+            :data="permissionTree"
+            :props="{ label: 'label', children: 'children' }"
+            show-checkbox
+            node-key="key"
+            :default-checked-keys="checkedKeys"
+            :filter-node-method="filterPermissionNode"
+            @check="handlePermissionCheck"
+          />
+        </div>
       </el-card>
       <template #footer>
         <el-button @click="permissionDialogVisible = false">{{
@@ -166,6 +181,12 @@
 import { isGlobalErrorShown } from '@/api/request';
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
+import {
+  getRoleDataPermissionList,
+  getScopeTypeList,
+  type DataPermissionRole,
+  type ScopeType,
+} from '@/api/data-permission';
 import { formatDateTime } from '@/utils';
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
@@ -343,6 +364,22 @@ const permissionTreeRef = ref<{
   setCheckedKeys?: (keys: string[], leafOnly?: boolean) => void;
 }>();
 const permissionFilterText = ref('');
+const roleDataPermissions = ref<DataPermissionRole[]>([]);
+const scopeTypes = ref<ScopeType[]>([]);
+const permissionTotalCount = computed(() =>
+  permissionTree.value.reduce((sum, group) => sum + group.children.length, 0)
+);
+const checkedLeafCount = computed(() => checkedKeys.value.length);
+const dataScopeSummary = computed(() => {
+  if (roleDataPermissions.value.length === 0) {
+    return t('system.role.permissionDialog.dataScopeNone');
+  }
+  const scopeLabel = (code: string): string =>
+    scopeTypes.value.find(s => s.value === code)?.label ?? code;
+  return roleDataPermissions.value
+    .map(row => `${resourceTypeLabel(row.resource_type)}(${scopeLabel(row.scope_type)})`)
+    .join(', ');
+});
 // 勾选的树节点 key（`${rt}::${action}`），与既有授予一起算出整批替换的目标终集合
 const checkedKeys = ref<string[]>([]);
 // 角色当前的角色级授予（key → allowed）；GET 返回的每一行都在替换作用面内
@@ -385,6 +422,7 @@ const openPermissionDialog = (row: Role) => {
   existingGrants.value = new Map();
   grantsLoaded.value = false;
   permissionFilterText.value = '';
+  roleDataPermissions.value = [];
   fetchRolePermissions(row.id);
   permissionDialogVisible.value = true;
 };
@@ -409,8 +447,15 @@ watch(permissionFilterText, value => {
 const fetchRolePermissions = async (roleId: number) => {
   permissionLoading.value = true;
   try {
-    const [treeRes, roleRes] = await Promise.all([getPermissionList(), getRolePermissions(roleId)]);
+    const [treeRes, roleRes, scopeRes, dataPermRes] = await Promise.all([
+      getPermissionList(),
+      getRolePermissions(roleId),
+      getScopeTypeList(),
+      getRoleDataPermissionList(roleId),
+    ]);
     permissionTree.value = buildPermissionTree(treeRes.data || []);
+    scopeTypes.value = scopeRes.data || [];
+    roleDataPermissions.value = Array.isArray(dataPermRes.data) ? dataPermRes.data : [];
     const grantRows = roleRes.data;
     if (!Array.isArray(grantRows)) {
       // 后端出参是裸数组，取不到数组即契约异常，显式失败而不是当空集合继续渲染
@@ -418,13 +463,18 @@ const fetchRolePermissions = async (roleId: number) => {
     }
     const map = new Map<string, boolean>();
     const keys: string[] = [];
+    let hasWildcard = false;
     grantRows.forEach(p => {
+      if (p.resource_type === '*' && p.action === '*' && p.allowed) hasWildcard = true;
       const k = permKey(p.resource_type, p.action);
       map.set(k, p.allowed);
       if (p.allowed) keys.push(k);
     });
     existingGrants.value = map;
-    checkedKeys.value = keys;
+    // 超管持 *:* 通配：树按全权限展示（全部勾选），与管理员拥有全部权限的口径一致
+    checkedKeys.value = hasWildcard
+      ? permissionTree.value.flatMap(group => group.children.map(child => child.key))
+      : keys;
     grantsLoaded.value = true;
   } catch (e) {
     logger.error(`${t('system.role.message.fetchPermissionFailed')}:`, e);
@@ -668,3 +718,25 @@ onMounted(() => {
   fetchRoles();
 });
 </script>
+
+<style scoped>
+.permission-dialog-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+.permission-dialog-scope {
+  flex: 1 1 100%;
+  word-break: break-all;
+}
+.permission-dialog-tree {
+  max-height: 55vh;
+  overflow: auto;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 4px;
+  padding: 8px;
+}
+</style>
