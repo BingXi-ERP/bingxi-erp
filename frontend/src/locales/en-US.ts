@@ -13853,6 +13853,7 @@ export default {
       buttonDelete: 'Delete',
       buttonDetail: 'Detail',
       buttonLocations: 'Locations',
+      buttonCreateLocation: 'Create Location',
       buttonSave: 'Save',
       buttonCancel: 'Cancel',
 

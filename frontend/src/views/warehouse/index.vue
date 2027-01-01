@@ -336,7 +336,7 @@
       <div class="loc-toolbar">
         <span class="loc-title">{{ currentWarehouse?.warehouse_name }}</span>
         <el-button type="primary" size="small" plain @click="openLocationForm()">
-          {{ t('warehouse.index.buttonCreate') }}
+          {{ t('warehouse.index.buttonCreateLocation') }}
         </el-button>
       </div>
       <el-table v-loading="locLoading" :data="locations" border size="small" max-height="320">
