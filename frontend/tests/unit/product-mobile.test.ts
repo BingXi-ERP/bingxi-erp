@@ -18,7 +18,7 @@ const read = (p: string) =>
 
 describe('产品域手机端适配契约锁', () => {
   const dialogPages: Array<[string, string]> = [
-    ['src/views/product/tabs/ProductFormDialogTab.vue', '700px'],
+    ['src/views/product/tabs/ProductFormDialogTab.vue', '900px'],
     ['src/views/product/tabs/CategoryDialogTab.vue', '600px'],
     ['src/views/product/tabs/ImportDialogTab.vue', '500px'],
   ];
