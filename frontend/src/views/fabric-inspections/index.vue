@@ -138,7 +138,26 @@
           <el-input v-model="form.dye_lot_no" :disabled="!!editingId" />
         </el-form-item>
         <el-form-item label="色号">
-          <el-input v-model="form.color_no" :disabled="!!editingId" />
+          <!-- 产品存在色号主档时按色号下拉选择（多色号不得默认取首个，避免带错色号）；
+               仅一个色号时由 onProductChange 自动带出；产品无色号主档时保留手填输入框 -->
+          <el-select
+            v-if="productColorOptions.length > 0"
+            v-model="form.color_no"
+            filterable
+            clearable
+            :loading="colorLoading"
+            :disabled="!!editingId"
+            :placeholder="t('fabricInspections.form.colorPlaceholder')"
+            class="w-full"
+          >
+            <el-option
+              v-for="c in productColorOptions"
+              :key="c.id"
+              :label="`${c.color_no} - ${c.color_name}`"
+              :value="c.color_no"
+            />
+          </el-select>
+          <el-input v-else v-model="form.color_no" :disabled="!!editingId" />
         </el-form-item>
         <el-form-item :label="t('fabricInspections.form.standard')">
           <el-input :model-value="standardLabel(form.scoring_system)" readonly />
@@ -479,7 +498,12 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import type { FormInstance, FormRules } from 'element-plus';
 import { useI18n } from 'vue-i18n';
-import { getProductColorList, getProductList, type Product } from '@/api/product';
+import {
+  getProductColorList,
+  getProductList,
+  type Product,
+  type ProductColor,
+} from '@/api/product';
 import { getQualityStandardList, type QualityStandard } from '@/api/quality-standards';
 import { PERMISSIONS } from '@/constants/permissions';
 import { FABRIC_DEFECT_OPTIONS, fabricDefectLabelKey } from '@/constants/fabric-defect-dictionary';
@@ -541,6 +565,8 @@ const form = reactive({
 
 const scanCode = ref('');
 const productOptions = ref<Product[]>([]);
+const productColorOptions = ref<ProductColor[]>([]);
+const colorLoading = ref(false);
 const qualityStandards = ref<QualityStandard[]>([]);
 
 /** 扫码框提示文案：新建态提示扫码填充缸号/色号，其余态提示按缸号/单号定位详情 */
@@ -578,15 +604,34 @@ const standardLabel = (scoring: string): string => {
     ? `${std.standard_code} · ${std.standard_name}`
     : FABRIC_SCORING_LABEL[scoring as FabricScoringValue] || scoring || '-';
 };
-const onProductChange = async (id: number | undefined): Promise<void> => {
-  if (id == null || form.color_no.trim()) return;
+const loadProductColorOptions = async (id: number | undefined): Promise<void> => {
+  if (id == null) {
+    productColorOptions.value = [];
+    return;
+  }
+  colorLoading.value = true;
   try {
     const res = await getProductColorList(id);
-    const rows = res.data || [];
-    const first = rows.find(c => c.is_active !== false);
-    if (first?.color_no) form.color_no = first.color_no;
+    productColorOptions.value = (res.data || []).filter(c => c.is_active !== false);
   } catch (e) {
     logAuxLoadFailure(t('fabricInspections.page.loadAuxFailed'), e);
+  } finally {
+    colorLoading.value = false;
+  }
+};
+
+/**
+ * 产品切换：拉取所选产品的色号主档。
+ * 口径（#1862 第 15 组 C5）：色号不得默认取主档首个有效色号（多色号时带错色号），
+ * 仅当该产品只有一个有效色号时自动带出；多色号时清空已选色号，
+ * 由用户在色号下拉中显式选择（表单按 productColorOptions 渲染可搜索下拉）。
+ */
+const onProductChange = async (id: number | undefined): Promise<void> => {
+  await loadProductColorOptions(id);
+  if (productColorOptions.value.length === 1 && productColorOptions.value[0]?.color_no) {
+    form.color_no = productColorOptions.value[0].color_no;
+  } else {
+    form.color_no = '';
   }
 };
 /**
@@ -800,6 +845,7 @@ async function load() {
 function openCreate() {
   editingId.value = null;
   scanCode.value = '';
+  productColorOptions.value = [];
   Object.assign(form, {
     inspection_date: todayIso(),
     product_id: undefined,
@@ -855,6 +901,8 @@ function openEdit(row: FabricInspection) {
     fabric_width_inches: (row.fabric_width_inches as number | undefined) ?? undefined,
     remarks: row.remarks || '',
   });
+  // 编辑态保留单据已保存的 color_no，仅加载色号主档以在下拉中回显（不得默认改写成首色）
+  void loadProductColorOptions((row.product_id as number | undefined) ?? undefined);
   dialogVisible.value = true;
 }
 

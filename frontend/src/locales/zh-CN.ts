@@ -12049,6 +12049,7 @@ export default {
       product: '产品',
       gramWeight: '克重',
       standard: '检验标准',
+      colorPlaceholder: '选择色号（多色号需手动选择，仅单色号时自动带出）',
     },
     columns: {
       inspectionDate: '验布日期',

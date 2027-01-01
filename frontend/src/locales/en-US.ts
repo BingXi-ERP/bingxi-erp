@@ -12150,6 +12150,7 @@ export default {
       product: 'Product',
       gramWeight: 'Gram Weight',
       standard: 'Inspection Standard',
+      colorPlaceholder: 'Select color (choose manually when multiple; auto-filled when only one)',
     },
     columns: {
       inspectionDate: 'Inspection Date',
