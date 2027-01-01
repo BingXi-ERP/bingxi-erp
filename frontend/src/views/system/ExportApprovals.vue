@@ -15,7 +15,7 @@
               @click="switchMode('pending_me')"
               >{{ $t('exportApprovals.pendingApproval') }}</ElButton
             >
-            <ElButton type="success" @click="createVisible = true">{{
+            <ElButton type="success" @click="openCreate">{{
               $t('exportApprovals.createRequest')
             }}</ElButton>
             <ElButton text @click="openVerifyToken">{{
@@ -365,13 +365,59 @@
             />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem :label="$t('exportApprovals.paramsLabel')" required>
-          <ElInput
-            v-model="createForm.paramsText"
-            type="textarea"
-            :rows="4"
-            :placeholder="$t('exportApprovals.paramsPlaceholder')"
-          />
+        <ElFormItem :label="$t('exportApprovals.paramsLabel')">
+          <div class="param-editor">
+            <div class="param-toolbar">
+              <ElButton size="small" @click="addParamRow">{{
+                $t('exportApprovals.paramAddRow')
+              }}</ElButton>
+              <ElButton size="small" @click="copyParamRow">{{
+                $t('exportApprovals.paramCopyRow')
+              }}</ElButton>
+              <span class="param-hint">{{ $t('exportApprovals.paramPasteHint') }}</span>
+            </div>
+            <ElTable
+              :data="paramRows"
+              border
+              size="small"
+              :aria-label="$t('exportApprovals.paramAria')"
+            >
+              <ElTableColumn type="index" label="#" width="48" align="center" />
+              <ElTableColumn :label="$t('exportApprovals.paramKey')" min-width="120">
+                <template #default="{ row }">
+                  <ElInput
+                    v-model="row.key"
+                    :class="{ 'is-invalid': row.errors.key }"
+                    @input="row.errors.key = ''"
+                    @paste="onParamPaste"
+                  />
+                  <div v-if="row.errors.key" class="param-row-error">{{ row.errors.key }}</div>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn :label="$t('exportApprovals.paramValue')" min-width="140">
+                <template #default="{ row }">
+                  <ElInput
+                    v-model="row.value"
+                    :class="{ 'is-invalid': row.errors.value }"
+                    @input="row.errors.value = ''"
+                  />
+                  <div v-if="row.errors.value" class="param-row-error">{{ row.errors.value }}</div>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn
+                :label="$t('exportApprovals.paramOperation')"
+                width="76"
+                align="center"
+              >
+                <template #default="{ $index }">
+                  <ElButton link type="danger" size="small" @click="removeParamRow($index)">{{
+                    $t('exportApprovals.paramDeleteRow')
+                  }}</ElButton>
+                </template>
+              </ElTableColumn>
+            </ElTable>
+            <div v-if="paramGeneralError" class="param-row-error">{{ paramGeneralError }}</div>
+          </div>
         </ElFormItem>
         <!-- 硬红线：禁步进数字输入框，数值录入用 el-input 加校验器 -->
         <ElFormItem
@@ -624,10 +670,95 @@ const createSaving = ref(false);
 const createFormRef = ref<FormInstance>();
 const createForm = reactive({
   resource_type: 'customer',
-  paramsText: '{}',
   estimatedRowsText: '',
   file_format: 'xlsx',
 });
+
+// 导出参数键值录入（替代 JSON 文本框）：粘贴 Excel 两列整体替换，提交前逐行校验
+interface ParamRow {
+  key: string;
+  value: string;
+  errors: { key?: string; value?: string };
+}
+const createParamRow = (): ParamRow => ({ key: '', value: '', errors: {} });
+const paramRows = ref<ParamRow[]>([createParamRow()]);
+const paramGeneralError = ref('');
+
+const openCreate = () => {
+  paramRows.value = [createParamRow()];
+  paramGeneralError.value = '';
+  createVisible.value = true;
+};
+const addParamRow = () => {
+  paramGeneralError.value = '';
+  paramRows.value = [...paramRows.value, createParamRow()];
+};
+const copyParamRow = () => {
+  paramGeneralError.value = '';
+  const last = paramRows.value[paramRows.value.length - 1] ?? createParamRow();
+  paramRows.value = [...paramRows.value, { key: last.key, value: last.value, errors: {} }];
+};
+const removeParamRow = (index: number) => {
+  paramGeneralError.value = '';
+  const next = paramRows.value.filter((_, i) => i !== index);
+  paramRows.value = next.length ? next : [createParamRow()];
+};
+const onParamPaste = (event: ClipboardEvent): void => {
+  const text = event.clipboardData?.getData('text/plain');
+  if (!text || !text.includes('\n')) return;
+  event.preventDefault();
+  const parsed = text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => {
+      const cells = line.split(/\t|,/).map(cell => cell.replace(/^["']|["']$/g, '').trim());
+      return {
+        key: cells[0] ?? '',
+        value: cells[1] ?? '',
+        errors: {} as { key?: string; value?: string },
+      };
+    });
+  if (!parsed.length) return;
+  paramGeneralError.value = '';
+  paramRows.value = parsed;
+};
+const buildExportParams = (): Record<string, unknown> | null => {
+  paramGeneralError.value = '';
+  const keys = new Set<string>();
+  let valid = true;
+  paramRows.value.forEach((row, index) => {
+    row.errors = {};
+    const key = row.key.trim();
+    if (!key) {
+      if (row.value.trim() !== '') {
+        row.errors.key = t('exportApprovals.paramRowRequired', {
+          row: index + 1,
+          message: t('exportApprovals.paramKeyRequired'),
+        });
+        valid = false;
+      }
+      return;
+    }
+    if (keys.has(key)) {
+      row.errors.key = t('exportApprovals.paramRowRequired', {
+        row: index + 1,
+        message: t('exportApprovals.paramKeyDuplicate'),
+      });
+      valid = false;
+    } else {
+      keys.add(key);
+    }
+  });
+  if (!valid) return null;
+  const params: Record<string, unknown> = {};
+  paramRows.value.forEach(row => {
+    const key = row.key.trim();
+    if (key) params[key] = row.value;
+  });
+  return params;
+};
 
 /** 预计行数校验：可空（空按 0 行低风险），非空必须为非负整数字符串（范围靠校验器不靠按钮） */
 const estimatedRowsRules: FormItemRule[] = [
@@ -649,17 +780,8 @@ const estimatedRowsRules: FormItemRule[] = [
 ];
 
 const handleCreate = async () => {
-  let exportParams: unknown;
-  try {
-    exportParams = JSON.parse(createForm.paramsText);
-  } catch {
-    ElMessage.warning(t('exportApprovals.jsonInvalid'));
-    return;
-  }
-  if (typeof exportParams !== 'object' || exportParams === null || Array.isArray(exportParams)) {
-    ElMessage.warning(t('exportApprovals.jsonMustBeObject'));
-    return;
-  }
+  const exportParams = buildExportParams();
+  if (exportParams === null) return;
   const valid = await createFormRef.value?.validate().catch(() => false);
   if (valid === false) return;
   const rowsText = createForm.estimatedRowsText.trim();
@@ -667,7 +789,7 @@ const handleCreate = async () => {
   try {
     await createApproval({
       resource_type: createForm.resource_type,
-      export_params: exportParams as Record<string, unknown>,
+      export_params: exportParams,
       estimated_rows: rowsText === '' ? undefined : Number(rowsText),
       file_format: createForm.file_format,
     });
@@ -860,5 +982,28 @@ onMounted(loadList);
 
 .export-approval-mobile .card-actions .el-button {
   margin: 0;
+}
+.param-editor {
+  width: 100%;
+}
+.param-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.param-hint {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+.param-row-error {
+  color: var(--el-color-danger);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.is-invalid {
+  outline-color: var(--el-color-danger);
+  caret-color: var(--el-color-danger);
 }
 </style>
