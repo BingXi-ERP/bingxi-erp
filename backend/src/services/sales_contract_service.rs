@@ -2,7 +2,7 @@ use crate::models::sales_contract;
 use crate::models::sales_contract_item;
 use crate::models::status::contract;
 use crate::models::status::contract_type;
-use crate::utils::data_scope::{apply_data_scope, DataScopeContext};
+use crate::utils::data_scope::{DataScopeContext, apply_data_scope};
 use crate::utils::error::AppError;
 use crate::utils::number_generator::DocumentNumberGenerator;
 use crate::utils::sql_escape::safe_like_pattern;
