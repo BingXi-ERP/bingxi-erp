@@ -635,7 +635,7 @@ export default {
       home: '首页',
     },
     search: {
-      placeholder: '全局搜索（订单/报价单/生产单/合同/运单/客户/产品）',
+      placeholder: '全局搜索',
       salesOrders: '销售订单',
       quotations: '报价单',
       customers: '客户',
