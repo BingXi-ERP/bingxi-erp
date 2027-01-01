@@ -47,9 +47,18 @@
         :aria-label="t('system.user.table.ariaLabel')"
       >
         <el-table-column prop="username" :label="t('system.user.table.username')" width="120" />
-        <el-table-column prop="real_name" :label="t('system.user.table.realName')" min-width="120" />
+        <el-table-column
+          prop="real_name"
+          :label="t('system.user.table.realName')"
+          min-width="120"
+        />
         <el-table-column prop="phone" :label="t('system.user.table.phone')" width="130" />
-        <el-table-column prop="email" :label="t('system.user.table.email')" width="240" show-overflow-tooltip />
+        <el-table-column
+          prop="email"
+          :label="t('system.user.table.email')"
+          width="240"
+          show-overflow-tooltip
+        />
         <el-table-column
           prop="department_name"
           :label="t('system.user.table.department')"
