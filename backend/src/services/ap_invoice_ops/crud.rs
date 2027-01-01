@@ -232,7 +232,40 @@ impl ApInvoiceService {
             return Err(AppError::business_displayable("仅草稿状态的应付单可以删除"));
         }
 
-        // 3. 删除应付单（P0 8-3 修复：补审计日志，事务内 find→delete→audit 三步原子）
+        // 3. 删除草稿应付单前同步清理其自动生成的凭证（含分录与审计）：
+        // 收货确认链路会为 DRAFT 应付单先生成凭证；若只删应付单，凭证仍以
+        // source_bill_no 指向该单号，而取号器按 ap_invoice 表复用此号，
+        // 造成同一来源单据号命中多张凭证、跨环锚点不唯一。
+        let linked_vouchers = voucher::Entity::find()
+            .filter(voucher::Column::SourceBillId.eq(i64::from(invoice.id)))
+            .filter(
+                sea_orm::Condition::any()
+                    .add(voucher::Column::SourceType.eq("PURCHASE_RECEIPT"))
+                    .add(voucher::Column::SourceType.eq("AP_INVOICE"))
+                    .add(voucher::Column::SourceType.eq("PURCHASE_RETURN")),
+            )
+            .all(&txn)
+            .await?;
+        for linked in linked_vouchers {
+            if linked.status != crate::models::status::finance::voucher::VOUCHER_DRAFT {
+                tracing::warn!(
+                    voucher_no = %linked.voucher_no,
+                    invoice_no = %invoice.invoice_no,
+                    "删除草稿应付单时同步清理其已过账的自动生成凭证，避免来源单据号残留"
+                );
+            }
+            voucher_item::Entity::delete_many()
+                .filter(voucher_item::Column::VoucherId.eq(linked.id))
+                .exec(&txn)
+                .await?;
+            crate::services::audit_log_service::AuditLogService::delete_with_audit::<
+                voucher::Entity,
+                _,
+            >(&txn, "voucher", linked.id, Some(user_id))
+            .await?;
+        }
+
+        // 4. 删除应付单（P0 8-3 修复：补审计日志，事务内 find→delete→audit 三步原子）
         //  P2-10：原 Some(0) 占位改为真实操作人 user_id，便于审计追踪
         crate::services::audit_log_service::AuditLogService::delete_with_audit::<
             ap_invoice::Entity,

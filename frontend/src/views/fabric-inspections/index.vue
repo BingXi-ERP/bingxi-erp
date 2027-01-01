@@ -19,14 +19,14 @@
             }}</el-tag>
           </template>
         </el-table-column>
-        <template v-for="col in extraCols" :key="col">
-          <el-table-column
-            :prop="col"
-            :label="col.replace(/_/g, ' ')"
-            min-width="130"
-            show-overflow-tooltip
-          />
-        </template>
+        <el-table-column
+          v-for="col in tableColumns"
+          :key="col.prop"
+          :prop="col.prop"
+          :label="t(col.labelKey)"
+          :min-width="col.width"
+          show-overflow-tooltip
+        />
         <el-table-column label="操作" width="360" :fixed="isPhone ? false : 'right'">
           <template #default="{ row }">
             <el-button size="small" @click="openDetail(row)">详情</el-button>
@@ -518,13 +518,27 @@ const statusTag = (s: string) =>
     }) as Record<string, string>
   )[s] ?? 'info';
 
-const skipCols = new Set(['id', 'inspection_no', 'status', 'created_at', 'updated_at']);
-const extraCols = computed(() => {
-  const sample = inspections.value[0] ?? {};
-  return Object.keys(sample)
-    .filter(k => !skipCols.has(k) && typeof sample[k] !== 'object' && sample[k] !== null)
-    .slice(0, 5);
-});
+// 列集合与次序显式钉死，对齐 fabric_inspection_record::Model 真实键；
+// 表头一律走中英词条，不再用 Object.keys 派生或把 snake_case 列名当英文表头展示。
+const tableColumns: { prop: string; labelKey: string; width: number }[] = [
+  { prop: 'inspection_date', labelKey: 'fabricInspections.columns.inspectionDate', width: 120 },
+  { prop: 'dye_lot_no', labelKey: 'fabricInspections.columns.dyeLotNo', width: 130 },
+  { prop: 'color_no', labelKey: 'fabricInspections.columns.colorNo', width: 100 },
+  { prop: 'scoring_system', labelKey: 'fabricInspections.columns.scoringSystem', width: 110 },
+  { prop: 'inspected_yards', labelKey: 'fabricInspections.columns.inspectedYards', width: 120 },
+  {
+    prop: 'fabric_width_inches',
+    labelKey: 'fabricInspections.columns.fabricWidthInches',
+    width: 130,
+  },
+  {
+    prop: 'total_defect_points',
+    labelKey: 'fabricInspections.columns.totalDefectPoints',
+    width: 110,
+  },
+  { prop: 'grade', labelKey: 'fabricInspections.columns.grade', width: 90 },
+  { prop: 'inspector_name', labelKey: 'fabricInspections.columns.inspectorName', width: 110 },
+];
 
 async function load() {
   loading.value = true;
