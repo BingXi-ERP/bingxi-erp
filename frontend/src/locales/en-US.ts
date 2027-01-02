@@ -4446,7 +4446,6 @@ export default {
       colRecordNo: 'Record No.',
       colInspectionType: 'Inspection Type',
       colProduct: 'Product',
-      colBatchNo: 'Batch No.',
       colDyeLotNo: 'Dye Lot No.',
       colInspectionDate: 'Inspection Date',
       colInspector: 'Inspector',
@@ -14032,10 +14031,8 @@ export default {
       buttonReset: 'Reset',
       buttonConfirm: 'Confirm',
       buttonCancel: 'Cancel',
-      filterBatchNo: 'Batch No.',
       filterColorNo: 'Color No.',
       filterGrade: 'Grade',
-      colBatchNo: 'Batch No.',
       colProductName: 'Product Name',
       colColorNo: 'Color No.',
       colWidth: 'Width',
@@ -14317,7 +14314,6 @@ export default {
 
       filterStatus: 'Status',
       filterBatchNo: 'Vessel No.',
-      filterDyeLotNo: 'Dye Lot No.',
       placeholderDyeLotNo: 'Enter dye lot no.',
       colDyeLotNo: 'Dye Lot No.',
       colIndex: 'Index',
@@ -14651,7 +14647,6 @@ export default {
       ariaViewDialog: 'View Dialog',
       ariaWarehouseTable: 'Warehouse Distribution Table',
       colFiveDimensionId: 'Five Dimension ID',
-      colBatchNo: 'Batch No.',
       colColorNo: 'Color No.',
       colDyeLotNo: 'Dye Lot No.',
       colProductId: 'Product ID',
@@ -14689,12 +14684,11 @@ export default {
 
       colBusinessType: 'Business Type',
 
-      labelBatchNo: 'Batch No.',
       labelColorNo: 'Color No.',
       labelDyeLotNo: 'Dye Lot No.',
+      placeholderDyeLotNo: 'Enter dye lot no.',
       labelGrade: 'Grade',
       labelProductId: 'Product ID',
-      placeholderBatchNo: 'Enter batch no.',
       placeholderColorNo: 'Enter color no.',
 
       placeholderGrade: 'Select grade',
