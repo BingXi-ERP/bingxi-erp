@@ -1,4 +1,6 @@
 import { defineAsyncComponent, type AsyncComponentLoader, type Component } from 'vue';
+import WorkspaceTabLoading from '@/components/WorkspaceTabLoading.vue';
+import WorkspaceTabError from '@/components/WorkspaceTabError.vue';
 
 export interface WorkspaceTabDefinition {
   key: string;
@@ -151,7 +153,13 @@ const tab = (
 ): WorkspaceTabDefinition => ({
   key,
   labelKey: MENU_LABEL_KEYS[label],
-  component: defineAsyncComponent(component),
+  // 骨架与失败态：懒加载 chunk 在途不再纯白闪烁；发版后旧 chunk 被删导致的加载失败
+  // 不再永久白屏（页签级失败不走 router.onError 的刷新恢复，只能就地给重试入口）
+  component: defineAsyncComponent({
+    loader: component,
+    loadingComponent: WorkspaceTabLoading,
+    errorComponent: WorkspaceTabError,
+  }),
   permissions,
 });
 

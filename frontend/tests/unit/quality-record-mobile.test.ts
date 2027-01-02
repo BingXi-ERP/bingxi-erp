@@ -64,6 +64,7 @@ describe('质检记录 Tab 手机端适配契约锁', () => {
 
   it('筛选表单与 V2Table 在手机端响应式', () => {
     expect(SRC).toMatch(/:inline="!isPhone"/);
-    expect(SRC).toMatch(/<V2Table\s+v-if="!isPhone"/);
+    // 失败态守卫后 V2Table 让位给可重试空态；手机端不渲染的意图不变，断言随动
+    expect(SRC).toMatch(/<V2Table\s+v-if="!isPhone && !loadError"/);
   });
 });

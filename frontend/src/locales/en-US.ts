@@ -4461,6 +4461,9 @@ export default {
       typeOutsourcing: 'Outsourcing Receipt',
       filterAria: 'Inspection record filter form',
       messageExported: 'Inspection records exported',
+      messageEmptyRecords: 'No inspection records yet',
+      buttonRetry: 'Retry',
+      messageFetchFailed: 'Failed to fetch inspection records',
       messageCannotOpenPrintWindow: 'Cannot open print window, please check browser popup settings',
       messagePrintGenerated: 'Print content generated',
       print: {
@@ -4507,6 +4510,8 @@ export default {
       typeProduct: 'Product Standard',
       typeProcess: 'Process Standard',
       messageFetchFailed: 'Failed to fetch quality standards',
+      messageEmptyStandards: 'No quality standards yet',
+      buttonRetry: 'Retry',
       messageFetchDetailFailed: 'Failed to fetch standard detail',
       messageDeleteConfirm: 'Are you sure to delete this draft quality standard?',
       messageDeleteConfirmTitle: 'Delete Confirmation',
@@ -4567,6 +4572,8 @@ export default {
       processedYes: 'Yes',
       processedNo: 'No',
       messageFetchFailed: 'Failed to fetch defect list',
+      messageEmptyDefects: 'No unqualified records yet',
+      buttonRetry: 'Retry',
 
       messageProcessTitle: 'Process Confirmation',
       messageProcessSuccess: 'Processed successfully',
@@ -8694,9 +8701,16 @@ export default {
       forbiddenTitle: 'Workspace access denied',
       forbiddenSubtitle:
         'This account has no visible tabs. Contact an administrator to configure access.',
+      loadFailedTitle: 'Failed to load this tab',
+      loadFailedSubtitle:
+        'Page resources may have been updated or the network is unavailable. Retry to reload.',
+    },
+    loading: {
+      ariaLabel: 'Loading workspace tab',
     },
     actions: {
       backDashboard: 'Back to dashboard',
+      retry: 'Retry',
     },
   },
   supplier: {

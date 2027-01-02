@@ -133,8 +133,20 @@
             </div>
           </li>
         </ul>
+        <el-empty
+          v-if="!loading && data.length === 0"
+          :description="
+            loadError
+              ? t('quality.recordTab.messageFetchFailed')
+              : t('quality.recordTab.messageEmptyRecords')
+          "
+        >
+          <el-button v-if="loadError" type="primary" @click="retryRecords">{{
+            t('quality.recordTab.buttonRetry')
+          }}</el-button>
+        </el-empty>
         <ElPagination
-          v-if="!loading"
+          v-if="!loading && !loadError"
           v-model:current-page="page"
           v-model:page-size="pageSize"
           :page-sizes="[10, 20, 50, 100]"
@@ -145,8 +157,16 @@
         />
       </section>
 
+      <el-empty
+        v-if="!isPhone && loadError"
+        :description="t('quality.recordTab.messageFetchFailed')"
+      >
+        <el-button type="primary" @click="retryRecords">{{
+          t('quality.recordTab.buttonRetry')
+        }}</el-button>
+      </el-empty>
       <V2Table
-        v-if="!isPhone"
+        v-if="!isPhone && !loadError"
         :columns="columns"
         :data="data"
         :loading="loading"
@@ -172,7 +192,7 @@ import { formatDateOnly } from '@/utils';
  *           handleExport (Batch 475d：改用后端 xlsx 导出) / handlePrint (新窗口) /
  *           defineExpose({ fetchRecords }) / logger
  */
-import { computed, h, inject, onMounted, reactive } from 'vue';
+import { computed, h, inject, onMounted, reactive, watch } from 'vue';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElTag, ElButton, ElPagination } from 'element-plus';
@@ -216,8 +236,18 @@ const actions = inject<{
 }>('qualityActions');
 
 // 检验记录列表（由 useTableApi 接管分页/loading/重试）
+const loadError = ref(false);
 const { data, loading, page, pageSize, total, refresh, setQueryParam } =
-  useTableApi<QualityRecordView>('/production/quality-inspection/records');
+  useTableApi<QualityRecordView>({
+    url: '/production/quality-inspection/records',
+    onError: () => {
+      loadError.value = true;
+    },
+  });
+// 任一次成功取数即清除失败标记；终态失败由 onError 置位并呈现可重试空态
+watch(data, () => {
+  loadError.value = false;
+});
 
 // 记录表只存产品 id，产品名称按主数据翻（与父页面共用同一份缓存）；
 // 检验人姓名使用后端富化的 inspector_name，未指派显示占位。
@@ -461,6 +491,13 @@ const handlePrint = () => {
   printWindow.document.close();
   printWindow.onload = () => printWindow.print();
   logger.info(t('quality.recordTab.messagePrintGenerated'));
+};
+
+const retryRecords = (): void => {
+  loadError.value = false;
+  refresh().catch(() => {
+    // 终态失败已由 onError 记日志并置位失败态，这里只防未捕获的 Promise 拒绝
+  });
 };
 
 // 组件挂载时获取数据（主数据名称先取齐，否则产品/检验人两列只能显示 ID）
