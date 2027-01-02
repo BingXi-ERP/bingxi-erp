@@ -312,6 +312,13 @@
 //!    重放，财务/总经理拿不到审批键，二级审批链在存量库上断在终点（无人可审）。本域把存量
 //!    库缺的授权行补齐（新装库走种子、存量库走本域）。置于链尾为新的顶层条目（role_permissions
 //!    所在 system 域与 hr_compliance_grant 域在复用库已记账，并入会被台账整体跳过、补授永不执行）
+//! 51. user_console_grant: 用户管理控制台授权补齐域（m0156）——为 gm 补
+//!    company-profile:read 授权行。/users 五页签原全借 users:read，入口并集亦取该键：
+//!    gm 可见 company 页签却无 company-profile:read 数据权，形成半开与权限提示叠加；
+//!    operator 保留 users:read/departments:read 供辅助查询却整页可见。同批已将入口门
+//!    解耦为 roles:read、五页签改模块键、初始化矩阵补 gm 公司档案只读授权，本域把存量
+//!    库缺的授权行补齐（新装库走种子、存量库走本域）。置于链尾为新的顶层条目（system 域
+//!    与既有授权域在复用库已记账，并入会被台账整体跳过、补授永不执行）。
 
 pub use sea_orm_migration::prelude::*;
 
@@ -501,6 +508,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::hr_compliance_grant::Migration),
             // 坏账核销审批授权补齐：finance/gm 补 bad-debts approve/reject（存量库通道，与种子同源）
             Box::new(domain::bad_debt_grant::Migration),
+            // 用户管理控制台授权补齐：gm 补 company-profile:read（存量库通道，与种子同源）
+            Box::new(domain::user_console_grant::Migration),
         ]
     }
 }

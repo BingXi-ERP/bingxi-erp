@@ -562,6 +562,9 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                 ("users", "read"),
                 ("roles", "read"),
                 ("departments", "read"),
+                // 用户管理控制台 company 页签数据源 `/company-profile/full` 派生键；
+                // 缺此键时 gm 可见页签却 403，形成半开并叠加权限提示。
+                ("company-profile", "read"),
                 ("products", "read"),
                 ("orders", "read"),
                 ("customers", "read"),

@@ -305,3 +305,5 @@ pub mod unqualified_dye_lot;
 pub mod hr_compliance_grant;
 // 坏账核销审批授权补齐（finance/gm 审批/驳回），链尾独立域
 pub mod bad_debt_grant;
+// 用户管理控制台授权补齐（gm 公司档案只读），链尾独立域
+pub mod user_console_grant;
