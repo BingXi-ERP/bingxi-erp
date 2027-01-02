@@ -279,7 +279,11 @@
           :label="t('product.productListTab.colBarcode')"
           width="140"
         />
-        <el-table-column prop="is_active" :label="t('product.productListTab.colStatus')" width="80">
+        <el-table-column
+          prop="is_active"
+          :label="t('product.productListTab.colStatus')"
+          width="100"
+        >
           <template #default="{ row }">
             <el-tag :type="row.is_active ? 'success' : 'info'" size="small">
               {{

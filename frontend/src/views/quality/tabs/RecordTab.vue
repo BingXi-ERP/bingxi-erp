@@ -310,7 +310,8 @@ const columns: ColumnDef<QualityRecordView>[] = [
   {
     key: 'product_id',
     title: t('quality.recordTab.colProduct'),
-    width: 150,
+    minWidth: 150,
+    flexGrow: 1,
     formatter: (row: QualityRecordView) => productName(row.product_id),
   },
   {

@@ -112,8 +112,9 @@ const v2Columns = computed<Column<T>[]>(() =>
         key: col.key,
         title: col.title,
         dataKey: col.key,
-        width: col.width ?? 150,
+        width: col.width ?? col.minWidth ?? 150,
         minWidth: col.minWidth,
+        flexGrow: col.flexGrow,
         /// fixed 字段：element-plus 官方 FixedDir 是 enum（非字符串字面量），需映射
         fixed:
           col.fixed === 'left'
