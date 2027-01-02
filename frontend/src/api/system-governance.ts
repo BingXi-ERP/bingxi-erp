@@ -1,36 +1,5 @@
 import { request } from './request';
 
-// 权限委托
-export function getDelegationList(params?: Record<string, unknown>) {
-  return request.get('/permission-delegations', { params });
-}
-
-export function getActiveDelegatedPermissions(delegateeId: number) {
-  return request.get(`/permission-delegations/active/${delegateeId}`);
-}
-
-// 查询键唯一真相：permission_delegation_handler::DelegatedPermissionQuery
-// （delegatee_id: i32 必填、permission_code: String 必填，Query<T> 缺失即 400；
-// 原键名 permission 后端不存在）。
-export function checkDelegatedPermission(params: {
-  delegatee_id: number;
-  permission_code: string;
-}) {
-  return request.get('/permission-delegations/check', { params });
-}
-
-export function expireOverdueDelegations() {
-  return request.post('/permission-delegations/expire-overdue');
-}
-
-export function getDelegation(id: number) {
-  return request.get(`/permission-delegations/${id}`);
-}
-
-export function revokeDelegation(id: number) {
-  return request.post(`/permission-delegations/${id}/revoke`);
-}
-
 // 角色关系
 export function getRoleRelations(params?: Record<string, unknown>) {
   return request.get('/role-relations', { params });
@@ -185,42 +154,6 @@ export interface ApproveRoleChangePayload {
   comments?: string;
 }
 
-/** 委托记录行（唯一真相：models/permission_delegation.rs Model 原样序列化，单数 permission_code） */
-export interface PermissionDelegation {
-  id: number;
-  delegator_id: number;
-  delegatee_id: number;
-  permission_code: string;
-  valid_from: string;
-  valid_until: string;
-  is_chain_allowed: boolean;
-  status: string;
-  reason: string | null;
-  revoked_at: string | null;
-  revoked_by: number | null;
-  revoke_reason: string | null;
-  created_by: number | null;
-  created_at: string;
-  updated_at: string;
-}
-
-/**
- * POST /permission-delegations 载荷（唯一真相：permission_delegation_service::CreateDelegationRequest）。
- * delegator_id/delegatee_id/permission_code/valid_from/valid_until 均为后端非 Option 必填；
- * 一条委托仅一个 permission_code（后端列为 String，批量多码属后端缺口，已登记串行清单）；
- * valid_from/valid_until 为 DateTime<Utc> ← 必须发 RFC3339（new Date(...).toISOString()），
- * 且后端校验 valid_from≥now-5min、valid_until>valid_from、时长≤90 天。
- */
-export interface CreatePermissionDelegationPayload {
-  delegator_id: number;
-  delegatee_id: number;
-  permission_code: string;
-  valid_from: string;
-  valid_until: string;
-  is_chain_allowed?: boolean;
-  reason?: string;
-}
-
 export function getRoleChangeApprovals(params?: RoleChangeApprovalQuery) {
   return request.get('/role-change-approvals', { params });
 }
@@ -247,10 +180,6 @@ export function rejectRoleChangeApproval(id: number, data?: ApproveRoleChangePay
 
 export function cancelRoleChangeApproval(id: number) {
   return request.post(`/role-change-approvals/${id}/cancel`);
-}
-
-export function createPermissionDelegation(data: CreatePermissionDelegationPayload) {
-  return request.post('/permission-delegations', data);
 }
 
 export function getRelationBetween(roleACode: string, roleBCode: string) {

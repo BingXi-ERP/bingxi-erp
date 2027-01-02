@@ -106,6 +106,10 @@
       "reason": "判据边界（待归类）：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     },
     {
+      "resource": "permission-delegations",
+      "reason": "权限委托入口已下架，后端历史端点保留只读、前端不再调用，非 E2E 覆盖面"
+    },
+    {
       "resource": "privacy",
       "reason": "判据边界（待归类）：后端内部/分析端点，前端无 API 调用面与 UI 入口，非 E2E 覆盖面，不硬造假用例"
     },

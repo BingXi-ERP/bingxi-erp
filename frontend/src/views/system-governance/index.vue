@@ -1,7 +1,7 @@
 <!--
   系统治理中心页（路由 /system-governance）
   调用方：MainLayout 侧栏 系统管理 分组下的 系统治理中心 菜单项
-  职责：权限委托、角色关系、AI 模型版本治理、角色变更审批、设备连接五个治理面
+  职责：角色关系、AI 模型版本治理、角色变更审批三个治理面
   展示文案全部走 i18n（中英双侧同源）；表格列按下后端各 Model 真实键集显式定义并逐列挂词条，
   不再用列名转下划线或 Object.keys 截断自动派生（那会把 snake_case 原始列名与漂移列直接露到界面）；
   写操作载荷键集逐字对齐各 handler 请求 DTO，缺失即后端 422，故每个创建/流转都显式补齐必填键并捕获失败。
@@ -9,51 +9,6 @@
 <template>
   <div class="page">
     <el-tabs v-model="activeTab" type="border-card">
-      <!-- 权限委托 -->
-      <el-tab-pane :label="t('systemGovernance.tab.delegation')" name="delegation">
-        <div class="toolbar mb">
-          <el-button type="primary" @click="openDelegationDialog">{{
-            t('systemGovernance.button.newDelegation')
-          }}</el-button>
-          <el-button plain @click="loadDelegations">{{
-            t('systemGovernance.button.allDelegations')
-          }}</el-button>
-          <el-button plain @click="onLoadActiveDelegations">{{
-            t('systemGovernance.button.activeDelegations')
-          }}</el-button>
-          <el-button plain @click="onExpireOverdue">{{
-            t('systemGovernance.button.expireOverdue')
-          }}</el-button>
-        </div>
-        <el-table v-loading="loading" :data="delegations" border>
-          <el-table-column
-            v-for="col in delegationCols"
-            :key="col.prop"
-            :prop="col.prop"
-            :label="t(col.labelKey)"
-            :width="col.width"
-            :min-width="col.width ? undefined : 140"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">{{ renderCell(col, row) }}</template>
-          </el-table-column>
-          <el-table-column
-            :label="t('systemGovernance.column.action')"
-            width="180"
-            :fixed="isPhone ? false : 'right'"
-          >
-            <template #default="{ row }">
-              <el-button size="small" @click="onDelegationDetail(row)">{{
-                t('systemGovernance.button.detail')
-              }}</el-button>
-              <el-button size="small" type="danger" plain @click="onRevoke(row)">{{
-                t('systemGovernance.button.revoke')
-              }}</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-tab-pane>
-
       <!-- 角色关系 -->
       <el-tab-pane :label="t('systemGovernance.tab.roleRelation')" name="role-relation">
         <div class="toolbar mb">
@@ -286,68 +241,6 @@
     </el-dialog>
 
     <el-dialog
-      v-model="delegationDialogVisible"
-      :title="t('systemGovernance.dialog.newDelegation')"
-      :width="isPhone ? '95%' : '480px'"
-    >
-      <el-form
-        :model="delegationForm"
-        label-width="110px"
-        :label-position="isPhone ? 'top' : 'right'"
-      >
-        <!-- 后端 CreateDelegationRequest：delegator 取当前登录用户（谁委托自己的权限），
-             一条委托仅一个 permission_code（String 列），时间必填 RFC3339 -->
-        <el-form-item :label="t('systemGovernance.form.delegator')">
-          <span>{{ delegationDelegatorText }}</span>
-        </el-form-item>
-        <el-form-item :label="t('systemGovernance.form.delegateeId')" required>
-          <el-select-v2
-            v-model="delegationForm.delegatee_id"
-            :options="userSelectOptions"
-            filterable
-            class="w-full"
-          />
-        </el-form-item>
-        <el-form-item :label="t('systemGovernance.form.permissionCode')" required>
-          <el-select-v2
-            v-model="delegationForm.permission_code"
-            :options="permissionSelectOptions"
-            filterable
-            class="w-full"
-            :placeholder="t('systemGovernance.form.permissionCodePlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="t('systemGovernance.form.validFrom')" required>
-          <el-date-picker
-            v-model="delegationForm.valid_from"
-            type="datetime"
-            value-format="YYYY-MM-DDTHH:mm:ss"
-            class="w-full"
-          />
-        </el-form-item>
-        <el-form-item :label="t('systemGovernance.form.validUntil')" required>
-          <el-date-picker
-            v-model="delegationForm.valid_until"
-            type="datetime"
-            value-format="YYYY-MM-DDTHH:mm:ss"
-            class="w-full"
-          />
-        </el-form-item>
-        <el-form-item :label="t('systemGovernance.form.reason')">
-          <el-input v-model="delegationForm.reason" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="delegationDialogVisible = false">{{
-          t('systemGovernance.button.cancel')
-        }}</el-button>
-        <el-button type="primary" @click="onSaveDelegation">{{
-          t('systemGovernance.button.save')
-        }}</el-button>
-      </template>
-    </el-dialog>
-
-    <el-dialog
       v-model="roleChangeDialogVisible"
       :title="t('systemGovernance.dialog.newRoleChange')"
       :width="isPhone ? '95%' : '500px'"
@@ -479,14 +372,6 @@
         }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
-
-    <el-dialog
-      v-model="detailDialogVisible"
-      :title="t('systemGovernance.dialog.detail')"
-      :width="isPhone ? '95%' : '560px'"
-    >
-      <pre class="detail-json">{{ detailJson }}</pre>
-    </el-dialog>
   </div>
 </template>
 
@@ -500,9 +385,8 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
 import type { ApiResponse } from '@/types/api';
 import { getUserList } from '@/api/user';
-import { getRoleList, getPermissionList } from '@/api/role';
-import { useUserStore } from '@/store/user';
-import type { CreatePermissionDelegationPayload, RoleChangeType } from '@/api/system-governance';
+import { getRoleList } from '@/api/role';
+import type { RoleChangeType } from '@/api/system-governance';
 import {
   approveModelVersion,
   reconcileMonthly,
@@ -510,13 +394,10 @@ import {
   createRoleRelation,
   deleteRoleRelation,
   detectModelDrift,
-  expireOverdueDelegations,
   getAccuracyReports,
-  getDelegationList,
   getModelEvaluations,
   getModelVersionList,
   getRoleRelations,
-  revokeDelegation,
   changeModelStatus,
   createModelEvaluation,
   getDecisionLogs,
@@ -527,37 +408,26 @@ import {
   approveRoleChangeL2,
   rejectRoleChangeApproval,
   cancelRoleChangeApproval,
-  createPermissionDelegation,
-  getDelegation,
-  getActiveDelegatedPermissions,
 } from '@/api/system-governance';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
-// 权限委托委托人=当前登录用户（后端 delegator_id 必填，真实取值不手填）
-const userStore = useUserStore();
 
-const activeTab = ref('delegation');
-// 权限委托 / 角色关系 / AI 模型版本 / 生效中委托：后端 ApiResponse::success(Vec) → data 为裸数组
+const activeTab = ref('role-relation');
+// 角色关系 / AI 模型版本：后端 ApiResponse::success(Vec) → data 为裸数组
 const unwrapDataArray = <T,>(p: unknown): T[] => (p as { data: T[] }).data;
-// 设备连接：后端 ApiResponse::success(PaginatedResponse) → data.items
 // 决策日志 / 角色变更审批：调用方已传入 res.data（数组或 {items}），沿用既有解包
 const unwrapList = <T,>(p: unknown): T[] =>
   Array.isArray(p) ? p : ((p as { items?: T[] })?.items ?? []);
 
-// 委托受托人 / 角色变更目标用户：从用户列表拉取下拉选项，禁止手填 ID
+// 角色变更目标用户：从用户列表拉取下拉选项，禁止手填 ID
 const userOptions = ref<Array<{ id: number; label: string }>>([]);
 // 角色关系与角色变更目标角色：从角色列表拉取下拉选项，界面显示角色中文名
 const roleOptions = ref<Array<{ id: number; code: string; name: string }>>([]);
-// 权限委托权限码：从权限目录拉取下拉选项，禁止手填权限码
-const permissionOptions = ref<string[]>([]);
 const roleNameByCode = computed(() => new Map(roleOptions.value.map(r => [r.code, r.name])));
 const userSelectOptions = computed(() =>
   userOptions.value.map(u => ({ label: u.label, value: u.id }))
-);
-const permissionSelectOptions = computed(() =>
-  permissionOptions.value.map(code => ({ label: code, value: code }))
 );
 
 async function loadOptionSources() {
@@ -582,14 +452,6 @@ async function loadOptionSources() {
   try {
     const res = await getRoleList();
     roleOptions.value = res.data.roles.map(r => ({ id: r.id, code: r.code, name: r.name }));
-  } catch (e: unknown) {
-    logAuxLoadFailure(t('systemGovernance.msg.loadFailed'), e);
-  }
-  try {
-    const res = await getPermissionList();
-    const codes = new Set<string>();
-    for (const perm of res.data) codes.add(`${perm.resource_type}:${perm.action}`);
-    permissionOptions.value = Array.from(codes).sort();
   } catch (e: unknown) {
     logAuxLoadFailure(t('systemGovernance.msg.loadFailed'), e);
   }
@@ -644,28 +506,6 @@ const warnEnumTokenOnce = (mark: string, message: string): void => {
   warnedTokens.add(mark);
   logger.warn(message);
 };
-
-// 委托列：id + 委托人/受托人/权限码/生效区间/状态/创建时间（对齐 models/permission_delegation.rs）
-const delegationCols: ColumnDef[] = [
-  { prop: 'id', labelKey: 'systemGovernance.column.id', width: 80 },
-  { prop: 'delegator_id', labelKey: 'systemGovernance.column.delegatorId', width: 100 },
-  { prop: 'delegatee_id', labelKey: 'systemGovernance.column.delegateeId', width: 100 },
-  { prop: 'permission_code', labelKey: 'systemGovernance.column.permissionCode' },
-  { prop: 'valid_from', labelKey: 'systemGovernance.column.validFrom', width: 180 },
-  { prop: 'valid_until', labelKey: 'systemGovernance.column.validUntil', width: 180 },
-  {
-    prop: 'status',
-    labelKey: 'systemGovernance.column.status',
-    tokenLabels: {
-      pending: 'systemGovernance.delegationStatus.pending',
-      active: 'systemGovernance.delegationStatus.active',
-      expired: 'systemGovernance.delegationStatus.expired',
-      revoked: 'systemGovernance.delegationStatus.revoked',
-    },
-    width: 120,
-  },
-  { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', width: 180 },
-];
 
 // 角色关系列：对齐 models/role_relation.rs（parent_role_code/child_role_code/relation_type/description/created_at）
 const relationCols: ColumnDef[] = [
@@ -746,191 +586,6 @@ const roleChangeCols: ColumnDef[] = [
   },
   { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', width: 180 },
 ];
-
-// 委托
-const delegations = ref<Array<Record<string, unknown>>>([]);
-const loading = ref(false);
-
-async function loadDelegations() {
-  loading.value = true;
-  try {
-    delegations.value = unwrapDataArray(await getDelegationList());
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.loadFailed'));
-    }
-  } finally {
-    loading.value = false;
-  }
-}
-
-async function onExpireOverdue() {
-  try {
-    await expireOverdueDelegations();
-    ElMessage.success(t('systemGovernance.msg.expireOverdueDone'));
-    await loadDelegations();
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
-
-async function onRevoke(row: Record<string, unknown>) {
-  try {
-    await ElMessageBox.confirm(
-      t('systemGovernance.msg.confirmRevokeDelegation'),
-      t('systemGovernance.msg.confirmTitle'),
-      { type: 'warning' }
-    );
-  } catch (error: unknown) {
-    if (isDialogDismissal(error)) return;
-    rethrowNonDismissal('systemGovernance.onRevoke', error);
-  }
-  try {
-    await revokeDelegation(row.id as number);
-    ElMessage.success(t('systemGovernance.msg.revokeDone'));
-    await loadDelegations();
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
-
-// 委托详情弹窗（复用 detail-json 展示）
-const detailDialogVisible = ref(false);
-const detailJson = ref('');
-
-async function showDetail(data: unknown) {
-  detailJson.value = JSON.stringify(data, null, 2);
-  detailDialogVisible.value = true;
-}
-
-async function onDelegationDetail(row: Record<string, unknown>) {
-  try {
-    const res = (await getDelegation(Number(row.id))) as ApiResponse<unknown>;
-    await showDetail(res.data ?? res);
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
-
-// 生效中委托：按受托人查询 active 状态委托
-async function onLoadActiveDelegations() {
-  let delegateeId = 0;
-  try {
-    const { value } = await ElMessageBox.prompt(
-      t('systemGovernance.msg.promptDelegateeId'),
-      t('systemGovernance.button.activeDelegations'),
-      {
-        inputPattern: /^\d+$/,
-        inputErrorMessage: t('systemGovernance.msg.invalidPositiveId'),
-      }
-    );
-    delegateeId = Number(value);
-  } catch (error: unknown) {
-    if (isDialogDismissal(error)) return;
-    rethrowNonDismissal('systemGovernance.onLoadActiveDelegations', error);
-  }
-  loading.value = true;
-  try {
-    const res = (await getActiveDelegatedPermissions(delegateeId)) as ApiResponse<unknown>;
-    delegations.value = unwrapDataArray(res);
-    ElMessage.success(t('systemGovernance.msg.activeDelegationsLoaded', { id: delegateeId }));
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  } finally {
-    loading.value = false;
-  }
-}
-
-// 新建委托
-const delegationDialogVisible = ref(false);
-// 后端 CreateDelegationRequest 键集：delegator_id/delegatee_id/permission_code/
-// valid_from/valid_until/reason；委托人=当前登录用户（真实取值，非手填）
-// 受托人从用户列表下拉选择（不手填 ID）
-const delegationForm = reactive({
-  delegatee_id: '' as number | '',
-  permission_code: '',
-  valid_from: '',
-  valid_until: '',
-  reason: '',
-});
-
-const delegationDelegatorText = computed(() =>
-  t('systemGovernance.form.delegatorCurrentValue', {
-    id: userStore.userInfo?.id ?? '-',
-  })
-);
-
-const openDelegationDialog = () => {
-  // 每次打开复位表单，避免上一委托残留值被当成本次要提交的数据
-  delegationForm.delegatee_id = '';
-  delegationForm.permission_code = '';
-  delegationForm.valid_from = '';
-  delegationForm.valid_until = '';
-  delegationForm.reason = '';
-  delegationDialogVisible.value = true;
-};
-
-async function onSaveDelegation() {
-  const delegateeId = delegationForm.delegatee_id;
-  if (typeof delegateeId !== 'number' || !delegationForm.permission_code.trim()) {
-    ElMessage.warning(t('systemGovernance.delegation.fillDelegateePermission'));
-    return;
-  }
-  if (!delegationForm.valid_from || !delegationForm.valid_until) {
-    ElMessage.warning(t('systemGovernance.delegation.fillTimeRange'));
-    return;
-  }
-  // 后端 DateTime<Utc> 反序列化要求 RFC3339：本地时间字符串显式转 UTC ISO
-  const validFrom = new Date(delegationForm.valid_from);
-  const validUntil = new Date(delegationForm.valid_until);
-  if (Number.isNaN(validFrom.getTime()) || Number.isNaN(validUntil.getTime())) {
-    ElMessage.warning(t('systemGovernance.delegation.invalidTimeFormat'));
-    return;
-  }
-  if (validUntil <= validFrom) {
-    ElMessage.warning(t('systemGovernance.delegation.endBeforeStart'));
-    return;
-  }
-  const delegatorId = userStore.userInfo?.id;
-  if (!delegatorId) {
-    ElMessage.warning(t('systemGovernance.delegation.noCurrentUser'));
-    return;
-  }
-  try {
-    // 载荷键集与后端 CreateDelegationRequest 逐字一致；可选 reason 空则省略键
-    // （条件赋值而非 `|| undefined` 兜底，见 Option 空值省略键范式）
-    const payload: CreatePermissionDelegationPayload = {
-      delegator_id: delegatorId,
-      delegatee_id: delegateeId,
-      permission_code: delegationForm.permission_code.trim(),
-      valid_from: validFrom.toISOString(),
-      valid_until: validUntil.toISOString(),
-    };
-    if (delegationForm.reason.trim()) payload.reason = delegationForm.reason.trim();
-    await createPermissionDelegation(payload);
-    ElMessage.success(t('systemGovernance.delegation.created'));
-    delegationDialogVisible.value = false;
-    await loadDelegations();
-  } catch (e) {
-    const err = e as { message?: string };
-    if (!isGlobalErrorShown(e)) {
-      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
-    }
-  }
-}
 
 // 角色关系
 const relations = ref<Array<Record<string, unknown>>>([]);
@@ -1389,7 +1044,6 @@ watch(activeTab, tab => {
 
 onMounted(() => {
   loadOptionSources();
-  loadDelegations();
   loadRelations();
   loadModels();
 });
@@ -1416,15 +1070,5 @@ onMounted(() => {
   overflow: auto;
   white-space: pre-wrap;
   margin-top: 12px;
-}
-.detail-json {
-  background: var(--el-fill-color-light);
-  border-radius: 4px;
-  padding: 12px;
-  font-size: 12px;
-  max-height: 420px;
-  overflow: auto;
-  white-space: pre-wrap;
-  margin: 0;
 }
 </style>
