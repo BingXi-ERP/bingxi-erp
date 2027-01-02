@@ -1539,6 +1539,7 @@ export default {
       ariaLabel: 'Purchase order detail dialog',
       orderNo: 'Order No.',
       supplier: 'Supplier',
+      department: 'Department',
       orderDate: 'Order Date',
       requiredDate: 'Required Date',
       totalAmount: 'Order Amount',
@@ -1576,8 +1577,11 @@ export default {
       warehousePlaceholder: 'Select warehouse',
       warehouseRequired: 'Please select a warehouse',
       department: 'Department',
-      departmentPlaceholder: 'Select department',
-      departmentRequired: 'Please select a department',
+      departmentPlaceholder: 'Auto-filled from your account',
+      departmentRequired:
+        'Department is auto-filled from the logged-in account; orders cannot be created while the account has no department',
+      departmentNoAccountHint:
+        'This account has no department. Ask an administrator to assign one in user management before creating the order',
       orderDate: 'Order Date',
       datePlaceholder: 'Select date',
       requiredDate: 'Required Date',
