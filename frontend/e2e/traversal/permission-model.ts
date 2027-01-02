@@ -157,7 +157,8 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
   warehouse: ['warehouses:read', 'counts:read', 'transfers:read', 'adjustments:read'],
   'ai-extend': ['inventory:read'],
   // 工作台入口门控取所属 Tab 权限并集；每个 Tab 仍按原细粒度权限过滤。
-  users: ['users:read'],
+  // /users 显式入口门 roles:read；页签细粒度权限见 workspaceTabPermissions
+  users: ['roles:read'],
   permissions: ['users:read', 'payment-methods:read', 'units:read', 'admin:read'],
   finance: ['financial-analysis:read'],
   // /ap 的门控已从粗域键收成九枚应付族细键（六页签入口判据的并集），
@@ -376,7 +377,14 @@ function parseWorkspacePermissionDefinitions(
     if (permissions.size === 0) {
       throw new Error(`工作台 ${path} 未解析到 Tab 权限——禁止按登录即可达派生。`);
     }
-    result[path] = { entry: [...permissions], tabs };
+    // 显式入口门支持 workspace() 第四位置参数与命名属性两种写法
+    const explicitEntry =
+      block.match(/\],\s*\[([^\]]*)\]\s*\),?\s*$/) ??
+      block.match(/entryPermissions:\s*\[([^\]]*)\]/);
+    const entry = explicitEntry
+      ? [...explicitEntry[1].matchAll(/'([^']*)'/g)].map(match => match[1])
+      : [...permissions];
+    result[path] = { entry, tabs };
   }
   return result;
 }

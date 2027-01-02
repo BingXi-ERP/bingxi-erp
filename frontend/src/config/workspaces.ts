@@ -11,6 +11,8 @@ export interface WorkspaceDefinition {
   path: string;
   titleKey: string;
   tabs: WorkspaceTabDefinition[];
+  /** 显式入口门控：与页签细粒度权限解耦，用于收敛控制台入口可见性（缺省取页签并集） */
+  entryPermissions?: string[];
 }
 
 export type WorkspacePermissionPredicate = (permission: string | string[]) => boolean;
@@ -158,8 +160,9 @@ const tab = (
 const workspace = (
   path: string,
   title: MenuLabel,
-  tabs: WorkspaceTabDefinition[]
-): WorkspaceDefinition => ({ path, titleKey: MENU_LABEL_KEYS[title], tabs });
+  tabs: WorkspaceTabDefinition[],
+  entryPermissions?: string[]
+): WorkspaceDefinition => ({ path, titleKey: MENU_LABEL_KEYS[title], tabs, entryPermissions });
 
 export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
   '/dashboard': workspace('/dashboard', 'dashboard', [
@@ -647,13 +650,31 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'audit-logs:read'
     ),
   ]),
-  '/users': workspace('/users', 'users', [
-    tab('users', 'users', () => import('@/views/users/index.vue'), 'users:read'),
-    tab('roles', 'roles', () => import('@/views/roles/index.vue'), 'users:read'),
-    tab('departments', 'departments', () => import('@/views/departments/index.vue'), 'users:read'),
-    tab('company', 'companyProfile', () => import('@/views/company/index.vue'), 'users:read'),
-    tab('security', 'security', () => import('@/views/security/index.vue'), 'users:read'),
-  ]),
+  // 入口门与页签门解耦：operator 保留 users:read/departments:read 供辅助人名与部门筛选，
+  // 但无 roles:read，因此用户管理入口不显示、直访被路由守卫拦截；页签按各自模块键过滤，
+  // gm 补 company-profile:read 后可见可读，security 页签仅超管通配可达（fail-closed）。
+  '/users': workspace(
+    '/users',
+    'users',
+    [
+      tab('users', 'users', () => import('@/views/users/index.vue'), 'users:read'),
+      tab('roles', 'roles', () => import('@/views/roles/index.vue'), 'roles:read'),
+      tab(
+        'departments',
+        'departments',
+        () => import('@/views/departments/index.vue'),
+        'departments:read'
+      ),
+      tab(
+        'company',
+        'companyProfile',
+        () => import('@/views/company/index.vue'),
+        'company-profile:read'
+      ),
+      tab('security', 'security', () => import('@/views/security/index.vue'), 'login-logs:read'),
+    ],
+    ['roles:read']
+  ),
   '/permissions': workspace('/permissions', 'rolePermissions', [
     tab(
       'permissions',
@@ -759,6 +780,8 @@ export function resolveWorkspaceTab(
 }
 
 export function workspaceEntryPermissions(workspace: WorkspaceDefinition): string[] {
+  // 显式入口门优先；缺省保持原有「所属页签权限去重并集」口径。
+  if (workspace.entryPermissions) return [...new Set(workspace.entryPermissions)];
   return [
     ...new Set(
       workspace.tabs.flatMap(tab =>

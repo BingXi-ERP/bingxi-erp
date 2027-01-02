@@ -244,7 +244,7 @@ onMounted(() => {
   if (hasRoutePermission(PERMISSIONS.USER_READ, perms)) return;
   if (forbiddenNotified) return;
   forbiddenNotified = true;
-  ElMessage.error(t('error.forbidden.routeMessage'));
+  // 路由守卫已给出单条无权限提示并跳转 /403，此处只做兜底跳转，避免双提示叠加
   router.replace({ path: '/403' });
 });
 
