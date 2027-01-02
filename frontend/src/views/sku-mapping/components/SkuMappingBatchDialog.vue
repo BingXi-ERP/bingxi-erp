@@ -2,7 +2,8 @@
   SkuMappingBatchDialog - SKU 对照表批量添加对话框（多行录入）
 
   表头定住「我方产品 + 供应商 + 供应商商品」，一次勾选多个我方色号即生成多行，
-  每行再单独填供应商色号/协议价/最小起订量/交期/优先级/主供/启用，可手工增删行。
+  每行再单独填供应商色号/供应商颜色名称/协议价/最小起订量/交期/优先级/备注/主供/启用，
+  可手工增删行、复制行，也可从 Excel 粘贴按列拆分批量落行。
   行表用 V2Table（el-table-v2 虚拟滚动），几百行录入不卡；数值列一律 el-input + 校验器，
   不使用带加减按钮的数字输入框。
   提交前界面先跑逐行校验并汇总点名行号与字段；后端整批原子，任一行不合格零落库。
@@ -89,6 +90,14 @@
       <el-button link type="primary" @click="proc.addBlankRow()">
         {{ t('skuMapping.batch.addRow') }}
       </el-button>
+      <el-button
+        link
+        type="primary"
+        :disabled="!proc.head.product_id"
+        @click="onPasteFromClipboard"
+      >
+        {{ t('skuMapping.batch.paste') }}
+      </el-button>
       <el-button link :disabled="rowCount === 0" @click="proc.clearAllRows()">
         {{ t('skuMapping.batch.clearRows') }}
       </el-button>
@@ -149,8 +158,9 @@
 <script setup lang="ts">
 import { computed, h, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ElButton, ElInput, ElSelectV2, ElSwitch, ElTag } from 'element-plus';
+import { ElButton, ElInput, ElMessage, ElSelectV2, ElSwitch, ElTag } from 'element-plus';
 import V2Table from '@/components/V2Table/index.vue';
+import { logAuxLoadFailure } from '@/utils/logger';
 import type { ColumnDef } from '@/components/V2Table/types';
 import type { Product } from '@/api/product';
 import type { Supplier } from '@/api/supplier';
@@ -172,9 +182,39 @@ const summaryClass = computed(() => (proc.lastSummary.value?.ok ? 'batch-hint' :
 /** 行号按当前行序现算（删行即前移），与上送 items 的 1 基下标、后端回传的 row 同一口径。 */
 const rowNoOf = (row: SkuMappingBatchRow): number => proc.rows.indexOf(row) + 1;
 
+/**
+ * 从剪贴板读取 Excel 复制的表格文本并按列拆行。剪贴板不可用（非安全上下文/权限被拒）
+ * 时如实报错并留日志，不静默吞掉——用户会以为按钮没反应。
+ */
+const onPasteFromClipboard = async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text.trim() === '') {
+      ElMessage.warning(t('skuMapping.batch.pasteEmpty'));
+      return;
+    }
+    const { filled, appended, unknownColors } = proc.pasteText(text);
+    if (unknownColors.length > 0) {
+      ElMessage.warning(
+        t('skuMapping.batch.pasteUnknownColors', { codes: unknownColors.join(', ') })
+      );
+    }
+    ElMessage.success(t('skuMapping.batch.pasteDone', { filled, appended }));
+  } catch (error: unknown) {
+    logAuxLoadFailure('[sku-mapping-batch] clipboard read failed:', error);
+    ElMessage.warning(t('skuMapping.batch.pasteFailed'));
+  }
+};
+
 const renderTextCell = (
   row: SkuMappingBatchRow,
-  column: 'supplier_price' | 'min_order_quantity' | 'lead_time' | 'priority',
+  column:
+    | 'supplier_price'
+    | 'min_order_quantity'
+    | 'lead_time'
+    | 'priority'
+    | 'supplier_color_name'
+    | 'remarks',
   placeholder: string
 ) =>
   h(ElInput, {
@@ -235,6 +275,13 @@ const columns = computed<ColumnDef<SkuMappingBatchRow>[]>(() => [
       }),
   },
   {
+    key: 'supplier_color_name',
+    title: t('skuMapping.batch.columns.supplierColorName'),
+    width: 130,
+    renderCell: (row: SkuMappingBatchRow) =>
+      renderTextCell(row, 'supplier_color_name', t('skuMapping.placeholders.supplierColorName')),
+  },
+  {
     key: 'supplier_price',
     title: t('skuMapping.batch.columns.price'),
     width: 110,
@@ -261,6 +308,13 @@ const columns = computed<ColumnDef<SkuMappingBatchRow>[]>(() => [
     width: 90,
     renderCell: (row: SkuMappingBatchRow) =>
       renderTextCell(row, 'priority', t('skuMapping.placeholders.priority')),
+  },
+  {
+    key: 'remarks',
+    title: t('skuMapping.batch.columns.remarks'),
+    width: 150,
+    renderCell: (row: SkuMappingBatchRow) =>
+      renderTextCell(row, 'remarks', t('skuMapping.placeholders.remarks')),
   },
   {
     key: 'is_primary',
@@ -295,14 +349,21 @@ const columns = computed<ColumnDef<SkuMappingBatchRow>[]>(() => [
   {
     key: 'operation',
     title: t('common.operation'),
-    width: 80,
+    width: 120,
     fixed: 'right',
     renderCell: (row: SkuMappingBatchRow) =>
-      h(
-        ElButton,
-        { type: 'danger', link: true, size: 'small', onClick: () => proc.removeRow(row._key) },
-        () => t('common.delete')
-      ),
+      h('div', [
+        h(
+          ElButton,
+          { type: 'primary', link: true, size: 'small', onClick: () => proc.copyRow(row._key) },
+          () => t('skuMapping.batch.copyRow')
+        ),
+        h(
+          ElButton,
+          { type: 'danger', link: true, size: 'small', onClick: () => proc.removeRow(row._key) },
+          () => t('common.delete')
+        ),
+      ]),
   },
 ]);
 </script>

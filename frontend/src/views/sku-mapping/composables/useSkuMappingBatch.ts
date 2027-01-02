@@ -48,6 +48,10 @@ export interface SkuMappingBatchRow {
   color_no: string;
   supplier_product_color_id: number | null;
   supplier_color_no: string;
+  /** 供应商颜色名称：选色号自动带出，允许手工补正（落库随对照备注口径，仅界面承载） */
+  supplier_color_name: string;
+  /** 行备注，对应请求体 remarks */
+  remarks: string;
   supplier_price: string;
   min_order_quantity: string;
   lead_time: string;
@@ -254,6 +258,7 @@ export function useSkuMappingBatch(onSuccess: () => void) {
     for (const row of rows) {
       row.supplier_product_color_id = null;
       row.supplier_color_no = '';
+      row.supplier_color_name = '';
     }
     localErrors.value = [];
     serverErrors.value = [];
@@ -272,6 +277,7 @@ export function useSkuMappingBatch(onSuccess: () => void) {
     for (const row of rows) {
       row.supplier_product_color_id = null;
       row.supplier_color_no = '';
+      row.supplier_color_name = '';
     }
     if (supplierProductId) {
       await loadSupplierColors(supplierProductId);
@@ -286,6 +292,8 @@ export function useSkuMappingBatch(onSuccess: () => void) {
     color_no: color ? color.color_no : '',
     supplier_product_color_id: null,
     supplier_color_no: '',
+    supplier_color_name: '',
+    remarks: '',
     supplier_price: '',
     min_order_quantity: '',
     lead_time: '',
@@ -330,6 +338,99 @@ export function useSkuMappingBatch(onSuccess: () => void) {
     if (idx >= 0) rows.splice(idx, 1);
     localErrors.value = [];
     serverErrors.value = [];
+  };
+
+  /**
+   * 复制行：供应商侧字段与数值列随行复制，我方色号（行的主键列）清空待选。
+   * 保留色号会立刻撞「批内重复」校验，复制的意图是同一供应商条件下再录一个色号。
+   */
+  const copyRow = (key: number) => {
+    const idx = rows.findIndex(r => r._key === key);
+    if (idx < 0) return;
+    if (rows.length >= MAX_BATCH_ROWS) {
+      ElMessage.warning(t('skuMapping.batch.maxRows', { max: MAX_BATCH_ROWS }));
+      return;
+    }
+    const src = rows[idx];
+    rows.splice(idx + 1, 0, {
+      ...src,
+      _key: nextRowKey(),
+      product_color_id: null,
+      color_no: '',
+    });
+    localErrors.value = [];
+    serverErrors.value = [];
+  };
+
+  /**
+   * Excel 粘贴拆列：剪贴板文本按行（\r?\n）与列（\t）拆开，列序与表格可编辑列一致：
+   * 我方色号 / 供应商色号 / 供应商颜色名称 / 协议价 / 最小起订量 / 交期 / 优先级 / 备注。
+   * 落点：色号能对上已有行就覆盖该行；否则落进第一个未选色号的空行；再否则追加新行。
+   * 色号在色号表里找不到的行如实计入 unknownColors（行保留空色号，由逐行校验点名），
+   * 不静默丢弃也不谎报全部入表。
+   */
+  const pasteText = (
+    text: string
+  ): { filled: number; appended: number; unknownColors: string[] } => {
+    const lines = text
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => line !== '');
+    const unknownColors: string[] = [];
+    let filled = 0;
+    let appended = 0;
+
+    for (const line of lines) {
+      const cells = line.split('\t').map(c => c.trim());
+      const colorNo = cells[0] ?? '';
+      const picked = colorNo ? colorOptions.value.find(c => c.color_no === colorNo) : undefined;
+      if (colorNo !== '' && !picked) unknownColors.push(colorNo);
+
+      let target = picked ? rows.find(r => r.product_color_id === picked.id) : undefined;
+      if (!target) target = rows.find(r => r.product_color_id === null);
+      if (!target) {
+        if (rows.length >= MAX_BATCH_ROWS) {
+          ElMessage.warning(t('skuMapping.batch.maxRows', { max: MAX_BATCH_ROWS }));
+          break;
+        }
+        target = makeRow();
+        rows.push(target);
+        appended += 1;
+      } else {
+        filled += 1;
+      }
+
+      if (picked) {
+        target.product_color_id = picked.id;
+        target.color_no = picked.color_no;
+      } else if (colorNo !== '') {
+        target.product_color_id = null;
+        target.color_no = colorNo;
+      }
+
+      const supplierColorNo = cells[1] ?? '';
+      if (supplierColorNo !== '') {
+        const spc = supplierColors.value.find(c => c.color_no === supplierColorNo);
+        if (spc) {
+          cacheSupplierColor(spc);
+          target.supplier_product_color_id = spc.id;
+          target.supplier_color_no = spc.color_no;
+          target.supplier_color_name = spc.color_name;
+        } else {
+          target.supplier_color_no = supplierColorNo;
+        }
+      }
+      if (cells[2]) target.supplier_color_name = cells[2];
+      if (cells[3]) target.supplier_price = cells[3];
+      if (cells[4]) target.min_order_quantity = cells[4];
+      if (cells[5]) target.lead_time = cells[5];
+      if (cells[6]) target.priority = cells[6];
+      if (cells[7]) target.remarks = cells[7];
+    }
+
+    localErrors.value = [];
+    serverErrors.value = [];
+    return { filled, appended, unknownColors };
   };
 
   const clearAllRows = () => {
@@ -411,16 +512,25 @@ export function useSkuMappingBatch(onSuccess: () => void) {
     row.supplier_product_color_id = colorId;
     if (colorId === null) {
       row.supplier_color_no = '';
+      row.supplier_color_name = '';
       return;
     }
     const picked = supplierColors.value.find(c => c.id === colorId);
     if (picked) {
       cacheSupplierColor(picked);
       row.supplier_color_no = picked.color_no;
+      row.supplier_color_name = picked.color_name;
       return;
     }
     const cached = supplierColorLabelCache.value.get(colorId);
-    row.supplier_color_no = cached ? cached.split(' - ')[0] : '';
+    if (cached) {
+      const [no = '', name = ''] = cached.split(' - ');
+      row.supplier_color_no = no;
+      row.supplier_color_name = name;
+    } else {
+      row.supplier_color_no = '';
+      row.supplier_color_name = '';
+    }
   };
 
   // ============ 校验 ============
@@ -557,6 +667,7 @@ export function useSkuMappingBatch(onSuccess: () => void) {
       is_primary: row.is_primary,
       priority: row.priority.trim() === '' ? 1 : Number(row.priority.trim()),
       is_enabled: row.is_enabled,
+      remarks: row.remarks.trim() || null,
     }));
 
   const submit = async () => {
@@ -654,6 +765,8 @@ export function useSkuMappingBatch(onSuccess: () => void) {
     applyRowColor,
     applyRowSupplierColor,
     addBlankRow,
+    copyRow,
+    pasteText,
     removeRow,
     clearAllRows,
     reloadExistingKeys,
