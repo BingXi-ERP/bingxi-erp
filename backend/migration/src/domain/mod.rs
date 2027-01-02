@@ -296,3 +296,6 @@ pub mod quality_standards_seed;
 pub mod customer_credit_approval;
 // 客户预收款入账表
 pub mod customer_prepayments;
+// C4 权限越权收口（hr/operator 超额授权撤回），链尾独立域：
+// role_permissions 所在 system 域与 role_permission_matrix 域在复用库上已记账，并入会被整体跳过。
+pub mod role_permission_scope_c4;
