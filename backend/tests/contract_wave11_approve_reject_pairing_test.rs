@@ -285,7 +285,7 @@ fn endpoint_fact_table_matches_route_sources() {
     let bad_debt_routes = read_src("routes/bad_debt.rs");
     assert!(
         bad_debt_routes.contains("\"/writeoffs/{id}/reject\""),
-        "routes/bad_debt.rs 必须注册 /writeoffs/{id}/reject，否则事实表里的 bad-debts reject 端点是虚报"
+        "routes/bad_debt.rs 必须注册 /writeoffs/{{id}}/reject，否则事实表里的 bad-debts reject 端点是虚报"
     );
     assert!(
         !purchase.contains("\"/receipts/{id}/approve\"")
