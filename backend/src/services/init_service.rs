@@ -371,6 +371,9 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "alerts",
     "locked-accounts",
     "stats",
+    // 8D 质量报告：/api/v1/erp/quality-8d-reports 根级挂载，URL 段即派生资源名
+    // （GET 列表/详情/by-issue 派生 quality-8d-reports:read），此前未登记即死键。
+    "quality-8d-reports",
 ];
 
 /// 权限资源分类（展示元数据，与前端 constants/permission-groups.ts 同源）。

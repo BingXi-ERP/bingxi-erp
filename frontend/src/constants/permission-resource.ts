@@ -301,6 +301,7 @@ export const PERMISSION_RESOURCE_OPTIONS: PermissionResourceOption[] = [
   { value: 'alerts', labelKey: 'system.permission.resource.alerts' },
   { value: 'locked-accounts', labelKey: 'system.permission.resource.locked-accounts' },
   { value: 'stats', labelKey: 'system.permission.resource.stats' },
+  { value: 'quality-8d-reports', labelKey: 'system.permission.resource.quality-8d-reports' },
 ];
 
 const LABEL_KEY_BY_VALUE: Record<string, string> = Object.fromEntries(

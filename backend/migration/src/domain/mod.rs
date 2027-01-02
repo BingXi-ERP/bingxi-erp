@@ -307,3 +307,6 @@ pub mod hr_compliance_grant;
 pub mod bad_debt_grant;
 // 用户管理控制台授权补齐（gm 公司档案只读），链尾独立域
 pub mod user_console_grant;
+// 岗位本职 403 授权补齐（gm 安全日志/统计、cashier 科目树、finance 财务总览卡、
+// quality_safety 8D/导出审批只读），链尾独立域
+pub mod role_grants_403;

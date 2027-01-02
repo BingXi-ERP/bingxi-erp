@@ -10786,6 +10786,7 @@ export default {
         alerts: 'Security Alerts',
         'locked-accounts': 'Locked Accounts',
         stats: 'Security Statistics',
+        'quality-8d-reports': '8D Quality Reports',
       },
       loadListFailed: 'Failed to load permission list',
       loadResourceVocabFailed: 'Failed to load resource vocabulary',

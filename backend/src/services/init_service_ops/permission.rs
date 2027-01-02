@@ -1010,6 +1010,11 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                 ("dashboard", "read"),
                 ("notifications", "read"),
                 ("notifications", "delete"),
+                // 质量安全本职 8D 报告与导出审批读面：/quality-8d-reports 在模块前缀下
+                // 无子资源，派生键即 quality-8d-reports:read；/export-approvals 为根级
+                // 直接资源，派生键 export-approvals:read。仅补只读，不扩审批权。
+                ("quality-8d-reports", "read"),
+                ("export-approvals", "read"),
             ],
         )]
     }
@@ -1093,6 +1098,10 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                     ("ar-daily", "read"),
                     ("ar-monthly", "read"),
                     ("ar-statistics", "read"),
+                    // 财务总览现金流量与利润/成本卡（OverviewTab.vue）门控键，
+                    // 与报表下发页签同源，仅补 read 不扩写面。
+                    ("finance-cash-flow", "read"),
+                    ("finance-income-statement", "read"),
                     ("customers", "read"),
                     ("suppliers", "read"),
                     ("orders", "read"),

@@ -10695,6 +10695,7 @@ export default {
         alerts: '安全告警',
         'locked-accounts': '锁定账号',
         stats: '安全统计',
+        'quality-8d-reports': '8D 质量报告',
       },
       loadListFailed: '获取权限列表失败',
       loadResourceVocabFailed: '获取资源词表失败',

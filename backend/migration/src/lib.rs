@@ -319,6 +319,12 @@
 //!    解耦为 roles:read、五页签改模块键、初始化矩阵补 gm 公司档案只读授权，本域把存量
 //!    库缺的授权行补齐（新装库走种子、存量库走本域）。置于链尾为新的顶层条目（system 域
 //!    与既有授权域在复用库已记账，并入会被台账整体跳过、补授永不执行）。
+//! 52. role_grants_403: 岗位本职 403 授权补齐域（m0157）——为 gm 补 login-logs/alerts/
+//!    locked-accounts/stats 只读，cashier 补 subjects:read，finance 补 finance-cash-flow:read
+//!    与 finance-income-statement:read，quality_safety 补 quality-8d-reports:read 与
+//!    export-approvals:read。15 角色真实登录暴露的本职 403 与本域种子同源（新装库走种子、
+//!    存量库走本域）；置于链尾为新的顶层条目（role_permissions 所在 system 域与 m0156 等
+//!    既有授权域在复用库已记账，并入会被台账整体跳过、补授永不执行）。
 
 pub use sea_orm_migration::prelude::*;
 
@@ -510,6 +516,9 @@ impl MigratorTrait for Migrator {
             Box::new(domain::bad_debt_grant::Migration),
             // 用户管理控制台授权补齐：gm 补 company-profile:read（存量库通道，与种子同源）
             Box::new(domain::user_console_grant::Migration),
+            // 岗位本职 403 授权补齐：gm 安全日志/统计、cashier 科目树、finance 财务总览卡、
+            // quality_safety 8D/导出审批只读（存量库通道，与种子同源）
+            Box::new(domain::role_grants_403::Migration),
         ]
     }
 }
