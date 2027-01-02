@@ -1118,6 +1118,9 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                     ("fund-management", "create"),
                     ("vouchers", "read"),
                     ("vouchers", "create"),
+                    // 制单时读取会计科目树（GET /subjects/tree 派生 subjects:read），
+                    // 仅补只读键，不授予科目增删改。
+                    ("subjects", "read"),
                 ],
             ),
         ]
