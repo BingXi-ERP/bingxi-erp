@@ -428,6 +428,13 @@ export const PERMISSIONS = {
   FINANCE_ALERT_READ: 'finance-alerts:read',
   FINANCE_ALERT_CREATE: 'finance-alerts:create',
 
+  // 坏账核销（后端资源：bad-debts，根级直接资源）。两级审批腿
+  // POST /bad-debts/writeoffs/{id}/finance-approve、/general-manager-approve 经
+  // PATH_ACTION_SEGMENT_MAP 映射为 approve 动作键，拒绝腿末段即 reject；
+  // 持对应键者可审批/驳回本人提交的核销申请（创建与审批动作分离口径，与全站一致）。
+  BAD_DEBT_APPROVE: 'bad-debts:approve',
+  BAD_DEBT_REJECT: 'bad-debts:reject',
+
   // 财务分析（后端资源：financial-analysis，根级直接资源；读写面走 /financial-analysis/reports）
   FINANCIAL_ANALYSIS_UPDATE: 'financial-analysis:update',
   FINANCIAL_ANALYSIS_DELETE: 'financial-analysis:delete',

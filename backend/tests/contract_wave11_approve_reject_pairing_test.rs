@@ -41,8 +41,9 @@ use std::sync::Arc;
 /// 存在真实 `/reject` 末段端点的资源（运行时键口径，非 URL 段原名）。
 ///
 /// 判据只认"路径末段恰为 reject"的端点：`PATH_ACTION_KEYWORDS`
-/// （`middleware/permission.rs`）对末段做精确匹配，
-/// `finance-approve`/`approve-l1` 这类复合段不派生 approve/reject 动作键，不入选。
+/// （`middleware/permission.rs`）对末段做精确匹配，`approve-l1` 这类未登记复合段
+/// 不派生 reject 动作键，不入选（`finance-approve`/`general-manager-approve` 已登记
+/// `PATH_ACTION_SEGMENT_MAP` 映射为 approve，属 approve 侧派生，不影响本表 reject 判据）。
 const RESOURCES_WITH_REJECT_ENDPOINT: &[(&str, &str)] = &[
     (
         "orders",
@@ -123,6 +124,10 @@ const RESOURCES_WITH_REJECT_ENDPOINT: &[(&str, &str)] = &[
     (
         "customer-credits",
         "src/routes/crm.rs: /customer-credits/approval-requests/{id}/reject",
+    ),
+    (
+        "bad-debts",
+        "src/routes/bad_debt.rs: /writeoffs/{id}/reject",
     ),
 ];
 
@@ -276,6 +281,11 @@ fn endpoint_fact_table_matches_route_sources() {
     assert!(
         production.contains("\"/dye-recipes/{id}/reject\""),
         "routes/production.rs 必须注册 /dye-recipes/{{id}}/reject，否则事实表里的 dye-recipes reject 端点是虚报"
+    );
+    let bad_debt_routes = read_src("routes/bad_debt.rs");
+    assert!(
+        bad_debt_routes.contains("\"/writeoffs/{id}/reject\""),
+        "routes/bad_debt.rs 必须注册 /writeoffs/{{id}}/reject，否则事实表里的 bad-debts reject 端点是虚报"
     );
     assert!(
         !purchase.contains("\"/receipts/{id}/approve\"")

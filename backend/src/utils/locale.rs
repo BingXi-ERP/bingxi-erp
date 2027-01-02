@@ -62,3 +62,12 @@ pub fn multi_ip_login_message(locale: &str, unique_ip_count: usize) -> String {
         format!("24小时内从 {unique_ip_count} 个不同 IP 登录")
     }
 }
+
+/// 坏账核销自审拦截文案（仅涉及操作者本人的动作与权限，可外显）
+pub fn bad_debt_self_approval_message(locale: &str) -> &'static str {
+    if locale == LOCALE_EN {
+        "You do not have bad-debt write-off approval permission and cannot approve your own request; please have another approver handle it"
+    } else {
+        "您暂无坏账核销审批权限，无法审批本人提交的核销申请，请交由其他审批人处理"
+    }
+}
