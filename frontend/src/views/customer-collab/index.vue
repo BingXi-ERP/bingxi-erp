@@ -276,6 +276,8 @@ import { logAuxLoadFailure } from '@/utils/logger';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import { numberInputRules } from '@/utils/number-input';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 import {
   addTeamMember,
   createCustomerShare,
@@ -297,6 +299,7 @@ import {
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
+const userStore = useUserStore();
 const isPhone = computed(() => width.value < 768);
 
 const activeTab = ref('signature');
@@ -350,6 +353,9 @@ const signRules = computed<FormRules>(() => ({
 }));
 
 async function loadSignatures() {
+  // 合同签署属辅助页签（/contract-signatures → contract-signatures:read），无读权不发请求
+  if (!hasRoutePermission('contract-signatures:read', userStore.userInfo?.permissions || []))
+    return;
   loadingSig.value = true;
   try {
     signatures.value = unwrapList(await listSignedContracts());
@@ -437,6 +443,8 @@ const shareRules = computed<FormRules>(() => ({
 }));
 
 async function loadShares() {
+  // 客户共享属辅助页签（/customer-shares → customer-shares:read），无读权不发请求
+  if (!hasRoutePermission('customer-shares:read', userStore.userInfo?.permissions || [])) return;
   loadingShare.value = true;
   try {
     shares.value = unwrapList(await listCustomerShares());

@@ -348,6 +348,8 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 // D14 Batch 5b：原 crmEnhancedApi 对象已转风格 B 函数
 import {
   getRecycleRuleList,
@@ -365,6 +367,7 @@ import ManualAssignDialogTab from './tabs/ManualAssignDialogTab.vue';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
+const userStore = useUserStore();
 const isPhone = computed(() => width.value < 768);
 
 // 后端待分配客户出参带负责人展示列，桌面表格早已消费，手机卡片直接绑定需扩展类型
@@ -408,6 +411,8 @@ const fetchRules = async () => {
 };
 
 const fetchAssignableCustomers = async () => {
+  // 可分配客户取自公海池（/crm/pool → pool:read），无读权不发请求
+  if (!hasRoutePermission('pool:read', userStore.userInfo?.permissions || [])) return;
   assignLoading.value = true;
   try {
     // P1-5：调用真实 API 获取可分配客户（公海池）

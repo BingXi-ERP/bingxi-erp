@@ -690,7 +690,7 @@ import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { getSalesOrderById } from '@/api/sales';
 import { getPurchaseOrderById } from '@/api/purchase';
 import { getQuotation } from '@/api/quotation';
-import { hasRoutePermission } from '@/router';
+import { hasRoutePermission } from '@/utils/permissions';
 import { PERMISSIONS } from '@/constants/permissions';
 import NumericInput from '@/components/NumericInput.vue';
 
@@ -1222,6 +1222,12 @@ const handleTransfer = async (row: BPMTask) => {
   transfer.assigneeId = undefined;
   transfer.reason = '';
   transfer.visible = true;
+  // 转办候选人（/users → users:read）属辅助取数，无读权不发请求
+  if (!hasRoutePermission('users:read', userStore.userInfo?.permissions || [])) {
+    transfer.candidates = [];
+    logger.warn('BPM transfer candidates skipped: users:read not granted');
+    return;
+  }
   try {
     const res = await getUserList({ page: 1, page_size: 200 });
     transfer.candidates = res.data.users;

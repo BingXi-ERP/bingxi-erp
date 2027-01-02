@@ -227,6 +227,7 @@ import {
 import { getCustomerList } from '@/api/customer';
 import { getCurrencyList, type Currency } from '@/api/currency';
 import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 import { decimalWireToNumber } from '@/utils/money';
 import { toLocalDateString } from '@/utils';
 import QuotationItemEditor from './components/QuotationItemEditor.vue';
@@ -660,6 +661,7 @@ const currencySelectOptions = computed(() => {
 });
 
 async function loadCurrencies() {
+  if (!hasRoutePermission('currencies:read', userStore.userInfo?.permissions || [])) return;
   try {
     const res = await getCurrencyList();
     currencyOptions.value = (res.data ?? []).filter(c => c.is_active !== false);

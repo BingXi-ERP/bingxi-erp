@@ -3,6 +3,8 @@ import { getCurrencyList, type Currency } from '@/api/currency';
 import { formatCurrencyAmount } from '@/utils/money';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
 import { msg } from '@/utils/message';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 
 export function formatWithCurrencyList(
   list: readonly Currency[],
@@ -17,8 +19,11 @@ const sharedCurrencies = ref<Currency[]>([]);
 let inflight: Promise<void> | null = null;
 
 export function useCurrencyFormat() {
+  const userStore = useUserStore();
   async function loadCurrencies(): Promise<void> {
     if (sharedCurrencies.value.length > 0) return;
+    // 币种主数据（/currencies → currencies:read）属辅助展示取数，无读权不发请求
+    if (!hasRoutePermission('currencies:read', userStore.userInfo?.permissions || [])) return;
     if (!inflight) {
       inflight = (async () => {
         try {

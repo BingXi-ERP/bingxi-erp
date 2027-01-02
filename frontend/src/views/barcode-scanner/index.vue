@@ -30,10 +30,16 @@ import type { ApiResponse } from '@/types/api';
 import { useTableApi } from '@/composables/useTableApi';
 import { logAuxLoadFailure } from '@/utils/logger';
 import BarcodeScannerDialog from '@/components/BarcodeScannerDialog.vue';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
+const userStore = useUserStore();
+const canReadHistory = computed(() =>
+  hasRoutePermission('history:read', userStore.userInfo?.permissions || [])
+);
 
 const activeTab = ref('scan');
 const barcodeInput = ref('');
@@ -81,6 +87,8 @@ const {
   refresh: loadHistory,
 } = useTableApi<ScanHistory>({
   url: '/scanner/history',
+  // 历史记录（/scanner/history → history:read）无读权时不发初始/分页/刷新请求
+  enabled: canReadHistory.value,
   defaultPageSize: 20,
   onError: (err: unknown) => {
     historyLoadFailed.value = true;
@@ -93,6 +101,9 @@ const {
 // 成功取数后复位失败态（useTableApi 每次成功赋新引用，监听 data 即可可靠复位）
 watch(historyData, () => {
   historyLoadFailed.value = false;
+});
+watch(canReadHistory, can => {
+  if (can) void loadHistory();
 });
 
 const statusOptions = computed(() => [

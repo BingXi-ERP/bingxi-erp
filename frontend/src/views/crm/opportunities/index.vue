@@ -478,8 +478,11 @@ import { useBreakpoint } from '@/composables/useBreakpoint';
 import OpportunityFormTab from './tabs/OpportunityFormTab.vue';
 import OpportunityFollowTab from './tabs/OpportunityFollowTab.vue';
 import { triggerBlobDownload } from '@/utils/export';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
+const userStore = useUserStore();
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -734,6 +737,7 @@ const getStageLabel = (stage: string) => {
 const opportunityCurrencies = ref<Currency[]>([]);
 
 async function loadOpportunityCurrencies() {
+  if (!hasRoutePermission('currencies:read', userStore.userInfo?.permissions || [])) return;
   try {
     const res = await getCurrencyList();
     opportunityCurrencies.value = (res.data ?? []).filter(c => c.is_active !== false);

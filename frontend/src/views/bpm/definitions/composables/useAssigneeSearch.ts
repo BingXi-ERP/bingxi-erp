@@ -12,6 +12,8 @@
  * 界面提示文案按此如实说明可搜索字段。
  */
 import { getUserList, type User } from '@/api/user';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 
 /** 单次检索返回的候选上限（后端 clamp 1-100，取 50 与既有分页范式一致） */
 export const ASSIGNEE_SEARCH_PAGE_SIZE = 50;
@@ -23,6 +25,17 @@ export const ASSIGNEE_SEARCH_PAGE_SIZE = 50;
  * 否则会把"取不到人"掩盖成"没有这个人"。
  */
 export async function fetchUserCandidates(keyword: string): Promise<User[]> {
+  // 审批人候选（/users → users:read）无读权时直接给空候选，不发请求
+  // 纯函数式单测可能未挂载 Pinia，此时无 userStore 可判，交回原取数链路
+  let userStore: ReturnType<typeof useUserStore> | undefined;
+  try {
+    userStore = useUserStore() || undefined;
+  } catch {
+    userStore = undefined;
+  }
+  if (userStore && !hasRoutePermission('users:read', userStore.userInfo?.permissions || [])) {
+    return [];
+  }
   const res = await getUserList({
     keyword,
     page: 1,

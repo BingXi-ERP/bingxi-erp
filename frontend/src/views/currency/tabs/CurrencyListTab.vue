@@ -211,8 +211,11 @@ import {
   type CreateExchangeRateRequest,
 } from '@/api/currency';
 import { PERMISSIONS } from '@/constants/permissions';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
+const userStore = useUserStore();
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
@@ -280,6 +283,7 @@ const getStatusLabel = (isActive: boolean) => {
 };
 
 const fetchCurrencies = async () => {
+  if (!hasRoutePermission('currencies:read', userStore.userInfo?.permissions || [])) return;
   loading.value = true;
   try {
     const res = await getCurrencyList();

@@ -729,6 +729,8 @@ import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
 import { generateUniqueDocNo } from '@/utils/document-no';
 import { logAuxLoadFailure, logger } from '@/utils/logger';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 import { numberInputRules, numericView } from '@/utils/number-input';
 import { msg } from '@/utils/message';
 import { isDialogDismissal } from '@/utils/monitor';
@@ -784,6 +786,7 @@ const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
 
 const { t } = useI18n();
+const userStore = useUserStore();
 
 /**
  * 收回质检结论展示：结论为空只可能出现在未归一的历史行上（v15 域内的归一语句 已把
@@ -813,6 +816,8 @@ function qualityTagType(value: string | null | undefined): OutsourcingQualityTag
 // （新单不可选），历史单据保留原码原值展示。
 const unitOptions = ref<Unit[]>([]);
 const loadUnitOptions = async () => {
+  // 计量单位选项属辅助字典（/units/options → units:read），无读权不发请求
+  if (!hasRoutePermission('units:read', userStore.userInfo?.permissions || [])) return;
   try {
     const res = await getUnitOptions();
     unitOptions.value = res.data;

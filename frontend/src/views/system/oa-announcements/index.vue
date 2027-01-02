@@ -380,9 +380,12 @@ import { getUserList, type User } from '@/api/user';
 import { getRoleList, type Role } from '@/api/role';
 import { request } from '@/api/request';
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
+const userStore = useUserStore();
 const isPhone = computed(() => width.value < 768);
 
 const list = ref<OaAnnouncement[]>([]);
@@ -637,11 +640,14 @@ const handleDelete = async (row: OaAnnouncement) => {
 };
 
 const fetchOptions = async () => {
-  try {
-    const ures = await getUserList({ page: 1, page_size: 200 });
-    userOptions.value = ures.data.users;
-  } catch (error) {
-    logAuxLoadFailure(t('system.oaAnnouncement.message.loadUsersFailed'), error);
+  // 用户候选（/users → users:read）属辅助取数，无读权不发请求
+  if (hasRoutePermission('users:read', userStore.userInfo?.permissions || [])) {
+    try {
+      const ures = await getUserList({ page: 1, page_size: 200 });
+      userOptions.value = ures.data.users;
+    } catch (error) {
+      logAuxLoadFailure(t('system.oaAnnouncement.message.loadUsersFailed'), error);
+    }
   }
   try {
     const rres = await getRoleList();

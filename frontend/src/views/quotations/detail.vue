@@ -323,7 +323,7 @@ import { useBreakpoint } from '@/composables/useBreakpoint';
 import { compareDecimalStrings, formatCurrencyAmount } from '@/utils/money';
 import { getCurrencyList, type Currency } from '@/api/currency';
 import { useUserStore } from '@/store/user';
-import { hasRoutePermission } from '@/router';
+import { hasRoutePermission } from '@/utils/permissions';
 import { PERMISSIONS } from '@/constants/permissions';
 import PrintDocumentDialog from '@/components/Print/PrintDocumentDialog.vue';
 import {
@@ -477,6 +477,7 @@ function applyQuoteCurrency(currencyCode?: string | null) {
 }
 
 async function loadCurrencies() {
+  if (!hasRoutePermission('currencies:read', userStore.userInfo?.permissions || [])) return;
   try {
     const res = await getCurrencyList();
     currencyOptions.value = res.data ?? [];
