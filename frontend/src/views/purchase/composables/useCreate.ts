@@ -121,6 +121,30 @@ function resolveFailureReason(error: unknown): string {
 }
 
 /**
+ * 对话框把本地表单回写父层前，把解析三件套（resolved/resolve_error/resolve_state）
+ * 从父层现值带回来。
+ *
+ * 对话框的 localForm 是深克隆：解析请求在途时克隆里仍是发请求前的旧值，
+ * 用户在途期间的任意编辑都会触发整体回写，若不保留这三件，刚写入父层的
+ * resolving/resolved 会被打回 idle——供应商标识列就此永远停在「SKU对照尚未解析」。
+ * 解析三件套的唯一权威在父层（handleColorSelect），对话框只读不写。
+ */
+export function withLiveResolveFields(
+  payload: CreateFormData,
+  live: CreateFormData
+): CreateFormData {
+  payload.items.forEach((it, i) => {
+    const src = live.items[i];
+    if (src) {
+      it.resolved = src.resolved;
+      it.resolve_error = src.resolve_error;
+      it.resolve_state = src.resolve_state;
+    }
+  });
+  return payload;
+}
+
+/**
  * 采购单创建表单 composable
  */
 export function useCreate(products: () => Product[], onSuccess: () => void) {
@@ -169,6 +193,11 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
     ],
   };
   const createForm = ref<CreateFormData>(defaultForm());
+  /**
+   * 行号 → 解析请求序号。对话框在途编辑会整体替换父层表单对象，
+   * 旧响应落地前必须核对序号与三要素，过期响应直接丢弃。
+   */
+  const resolveSeqByIndex = new Map<number, number>();
 
   /**
    * 打开创建采购单对话框
@@ -207,7 +236,9 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
         rawPrice == null || rawPrice === '' ? undefined : Number(rawPrice);
       calculateSubtotal(createForm.value.items[index]);
     }
-    // 换产品时清色号、色号编号和已解析映射，也清掉上一行遗留的拒绝原因与解析状态
+    // 换产品时清色号、色号编号和已解析映射，也清掉上一行遗留的拒绝原因与解析状态；
+    // 同时作废在途解析，旧产品的响应不得落到换过产品的行上
+    resolveSeqByIndex.set(index, (resolveSeqByIndex.get(index) ?? 0) + 1);
     createForm.value.items[index].color_id = null;
     createForm.value.items[index].color_no = null;
     createForm.value.items[index].resolved = null;
@@ -241,6 +272,8 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
       if (overrides.color_no !== undefined) item.color_no = overrides.color_no;
     }
     if (!supplierId || !item.product_id || !item.color_id) {
+      // 三要素不齐即作废在途解析，旧响应不得冒充当前行
+      resolveSeqByIndex.set(index, (resolveSeqByIndex.get(index) ?? 0) + 1);
       item.resolved = null;
       item.resolve_error = null;
       item.resolve_state = 'idle';
@@ -251,15 +284,33 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
     item.resolved = null;
     item.resolve_error = null;
     item.resolve_state = 'resolving';
+    const reqProductId = item.product_id;
+    const reqColorId = item.color_id;
+    // 每行一个单调序号：换产品/色号/供应商都会重发解析并递增序号，旧响应落地时
+    // 序号已过期，必须丢弃，否则会把上一个供应商/色号的对照挂到当前行。
+    const seq = (resolveSeqByIndex.get(index) ?? 0) + 1;
+    resolveSeqByIndex.set(index, seq);
+    // 回写窗口：解析在途时对话框的任意编辑都会经 update:form 整体替换父层表单，
+    // 发请求前捕获的 item 就此脱离当前表单；落点必须按行号重取并核对三要素，
+    // 否则结果写进旧对象，界面上的行永远停在「SKU对照尚未解析」。
+    const liveItem = (): CreateItem | null => {
+      if (resolveSeqByIndex.get(index) !== seq) return null;
+      const live = createForm.value.items[index];
+      if (!live) return null;
+      if (live.product_id !== reqProductId || live.color_id !== reqColorId) return null;
+      return live;
+    };
     try {
       const res = await resolveSkuMapping({
-        product_id: item.product_id,
-        color_id: item.color_id,
+        product_id: reqProductId,
+        color_id: reqColorId,
         supplier_id: supplierId,
       });
+      const target = liveItem();
+      if (!target) return;
       const m = res.data;
       if (m) {
-        item.resolved = {
+        target.resolved = {
           supplier_product_code: m.supplier_product_code,
           supplier_color_no: m.supplier_color_no ?? '',
           supplier_price: m.supplier_price,
@@ -269,21 +320,24 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
         if (m.supplier_price != null) {
           const mappedPrice = Number(m.supplier_price);
           if (Number.isFinite(mappedPrice)) {
-            item.unit_price = mappedPrice;
-            calculateSubtotal(item);
+            target.unit_price = mappedPrice;
+            calculateSubtotal(target);
           }
         }
       } else {
         // 200 但 data 为空的异常出参不能停在"正在校验"那一态，按解析失败挂上兜底原因
-        item.resolve_error = i18n.global.t('message.skuMappingResolveFailed');
+        target.resolve_error = i18n.global.t('message.skuMappingResolveFailed');
       }
     } catch (error: unknown) {
-      item.resolve_error = resolveFailureReason(error);
+      const target = liveItem();
+      if (!target) return;
+      target.resolve_error = resolveFailureReason(error);
       console.error('[purchase] resolveSkuMapping error:', error);
     }
     // 无论成功、200 空出参还是被拒，这一行都已收口：状态落到 done，
     // 界面据此判定"不再校验中"，避免请求已结束仍挂着"正在校验SKU对照"
-    item.resolve_state = 'done';
+    const settled = liveItem();
+    if (settled) settled.resolve_state = 'done';
   };
 
   /**
@@ -292,12 +346,16 @@ export function useCreate(products: () => Product[], onSuccess: () => void) {
    * 异步回写父态，change 当帧父态仍是旧供应商，用旧值解析会把上一个供应商的对照挂到本行。
    */
   const handleSupplierChange = (supplierId?: number | undefined) => {
-    const currentSupplierId = supplierId ?? createForm.value.supplier_id;
+    // 调用方（对话框 change 当帧）显式传当前值；传空即「清空供应商」，
+    // 不得回退父层旧供应商——父层经 nextTick 才回写，回退会把旧供应商当成新值重解析。
+    const currentSupplierId = supplierId ?? null;
     for (let i = 0; i < createForm.value.items.length; i++) {
       const item = createForm.value.items[i];
       if (item.product_id && item.color_id && currentSupplierId) {
         handleColorSelect(i, { supplier_id: currentSupplierId });
       } else {
+        // 不重发的行同样作废在途解析：换/清供应商后，旧供应商的响应不得落地
+        resolveSeqByIndex.set(i, (resolveSeqByIndex.get(i) ?? 0) + 1);
         item.resolved = null;
         item.resolve_error = null;
         item.resolve_state = 'idle';

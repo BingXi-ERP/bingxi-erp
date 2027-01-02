@@ -329,7 +329,11 @@ import type { Department } from '@/api/department';
 import { getProductColorList } from '@/api/product';
 import { createSkuMapping } from '@/api/sku-mapping';
 import { getSupplierProductColorList, getSupplierProductList } from '@/api/supplier-product';
-import type { CreateFormData, CreateItem } from '../composables/useCreate';
+import {
+  withLiveResolveFields,
+  type CreateFormData,
+  type CreateItem,
+} from '../composables/useCreate';
 
 const { t } = useI18n({ useScope: 'global' });
 const router = useRouter();
@@ -572,7 +576,9 @@ watch(
   newForm => {
     if (syncing) return;
     syncing = true;
-    emit('update:form', deepClone(newForm));
+    // 回写父层前保留父层现值的解析三件套：克隆里的 resolved/resolve_state 是发请求前的旧值，
+    // 直接整体覆盖会把在途/刚解析出的结果打回 idle，供应商标识列就此卡在「SKU对照尚未解析」
+    emit('update:form', withLiveResolveFields(deepClone(newForm), props.form));
     nextTick(() => {
       syncing = false;
     });
