@@ -415,12 +415,11 @@ test.describe('14 资产/坏账/催收/退税契约链', () => {
     expectKeyValue(wo, 'approval_status', 'pending', '核销初始（finance.rs:170）');
     expectKeyValue(wo, 'reason', 'E2E 核销申请', '原因回读');
 
-    // 后端按职责分离拒绝「申请人审批自己提交的核销」：一级、二级审批人 user_id 都不得等于建单人，
-    // 否则判权限拒绝。因此两级审批必须由与建单人不同 user_id 的身份执行，审批链才能真正推进到
+    // 跨人审批路径覆盖：一级、二级审批由与建单人不同 user_id 的独立身份执行，审批链推进到
     // approved，触发应收未付额按核销额递减（下方 unpaid 3000→2000 的断言依赖链路走通，不能只断 4xx）。
     // 身份取自 globalSetup 预置的第二个管理员（admin 角色、与本 worker 会话账号不同 user_id），
-    // 在独立浏览器上下文内以该账号真实登录，得到与本会话互不干扰的审批人页面；一级、二级审批人
-    // 同用此独立身份即可满足「审批人≠申请人」这一约束（后端不要求一二级审批人互异）。
+    // 在独立浏览器上下文内以该账号真实登录，得到与本会话互不干扰的审批人页面（后端不要求一二级
+    // 审批人互异）。持模块审批权限者可审自创单（创建与审批动作分离口径），自审路径由下方用例覆盖。
     // 该账号的密码沿用建号主体密码（会话池里的 worker 密码与之同源同值，此处按建号约定取）。
     const approver = await loginInIsolatedContext(
       browser,
@@ -468,36 +467,37 @@ test.describe('14 资产/坏账/催收/退税契约链', () => {
     const inv2 = await apiCallRaw<Record<string, unknown>>(page, 'GET', `/ar/invoices/${invId}`);
     expectDecimal(inv2, 'unpaid_amount', 2000, '超额被拒后应收未动');
 
-    // 反自审批门的直接复现：申请人（本会话建单人）审批自己提交的核销，必须被权限拒绝。
-    // 判据锁 HTTP 403 + 机器码 FORBIDDEN（无权限族固定机器码）；其 message 为后端固定脱敏常量，
-    // 断言不臆测字面值。此负例证明「换第二身份审批」的前置是真实所需，而非绕开一个可过的用例。
+    // 自审口径（与全站审批权限口径一致）：持该模块审批权限者可审批本人提交的单据，
+    // 创建与审批动作分离即可，不再按申请人一刀切。本会话账号持坏账核销审批权限
+    // （admin 角色在 check_permission 头部短路），故申请人自审一级审批可通过、状态推进到
+    // finance_approved；应收未付额此时不变——递减只在二级终态 approved 时执行。
     const selfWo = await apiCallRaw<Record<string, unknown>>(page, 'POST', '/bad-debts/writeoffs', {
       customer_id: custId,
       ar_invoice_id: invId,
       writeoff_amount: 300,
-      reason: 'E2E 申请人自审批负例',
+      reason: 'E2E 申请人自审用例',
     });
-    const selfWoId = requireId(selfWo, '建自审批负例核销');
-    const fSelf = await apiCallExpectFail(
-      page,
-      'POST',
-      `/bad-debts/writeoffs/${selfWoId}/finance-approve`,
-      { comment: 'E2E 申请人自审批' }
-    );
-    expect(fSelf.status, `申请人自审批应 403（权限拒绝），实际=${fSelf.status}`).toBe(403);
-    expect(failureCode(fSelf), '自审批机器码').toBe('FORBIDDEN');
+    const selfWoId = requireId(selfWo, '建自审用例核销');
+    await apiCall(page, 'POST', `/bad-debts/writeoffs/${selfWoId}/finance-approve`, {
+      comment: 'E2E 申请人自审',
+    });
     const dSelf = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
       `/bad-debts/writeoffs/${selfWoId}`
     );
-    expectKeyValue(dSelf, 'approval_status', 'pending', '自审批被拒后未推进');
+    expectKeyValue(dSelf, 'approval_status', 'finance_approved', '持权申请人自审一级后推进');
     const invAfterSelf = await apiCallRaw<Record<string, unknown>>(
       page,
       'GET',
       `/ar/invoices/${invId}`
     );
-    expectDecimal(invAfterSelf, 'unpaid_amount', 2000, '自审批被拒后应收未二次变动');
+    expectDecimal(
+      invAfterSelf,
+      'unpaid_amount',
+      2000,
+      '一级自审后应收未付额不变（仅二级终态递减）'
+    );
   });
 
   test('14-07 催收任务链：建单→pending 回读→contact 完成→completed；completed 上再操作被拒；cancel 分支', async ({
