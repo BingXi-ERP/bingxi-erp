@@ -7941,6 +7941,13 @@ export default {
       detail: '详情',
     },
     countUnit: '人',
+    distribution: {
+      vip: 'VIP',
+      important: '重要',
+      normal: '一般',
+      lowValue: '低价值',
+      totalCustomers: '客户总数',
+    },
     loadFailed: '获取 RFM 客户列表失败',
     distributionLoadFailed: '获取 RFM 分布失败',
     segmentsLoadFailed: '获取 RFM 档位失败',

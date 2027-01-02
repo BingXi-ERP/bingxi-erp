@@ -15,7 +15,7 @@
         <el-col v-for="(count, level) in rfmDistribution" :key="level" :span="isPhone ? 12 : 4">
           <el-card shadow="hover" class="rfm-card">
             <div class="rfm-card-content">
-              <span class="rfm-card-level">{{ level }}</span>
+              <span class="rfm-card-level">{{ distributionLabel(level) }}</span>
               <span class="rfm-card-count">{{ count }} {{ t('crmRfm.countUnit') }}</span>
             </div>
           </el-card>
@@ -122,14 +122,31 @@ const rfmDistribution = ref<Record<string, number>>({});
 // 只承载「该行是否可见档位 + 展示 token」，四桶判断词表在后端，本表不复制词表逻辑。
 const rfmSegmentMap = ref<Map<number, RfmSegmentItem>>(new Map());
 
-// 档位列展示口径：仅 access==='visible' 直显后端 segment 原文；
+// 分布卡键 / 单客户档位 token 的唯一词表来源是后端 RfmSegment::as_str 与
+// cust.rs::get_rfm_distribution 的 "total_customers"；此处只做 token → i18n 键映射，
+// 禁止把后端原始键（尤其中文档位与 total_customers）直渲到界面。
+const RFM_DISTRIBUTION_LABEL_KEYS: Record<string, string> = {
+  VIP: 'crmRfm.distribution.vip',
+  重要: 'crmRfm.distribution.important',
+  一般: 'crmRfm.distribution.normal',
+  低价值: 'crmRfm.distribution.lowValue',
+  total_customers: 'crmRfm.distribution.totalCustomers',
+};
+
+const distributionLabel = (key: string): string => {
+  const labelKey = RFM_DISTRIBUTION_LABEL_KEYS[key];
+  if (!labelKey) throw new Error(`Unknown RFM distribution key: ${key}`);
+  return t(labelKey);
+};
+
+// 档位列展示口径：仅 access==='visible' 经同一档位词表映射后展示；
 // 未转化线索（converted_customer_id 为 null）、后端回 not_found/no_permission、或联显请求失败/未命中
 // 一律走「无档位」占位，绝不把非 visible 渲染成分级（后端契约保证非 visible 的 segment 恒 null）。
 const segmentText = (convertedCustomerId: number | null): string => {
   if (convertedCustomerId == null) return t('crmRfm.table.noSegment');
   const item = rfmSegmentMap.value.get(convertedCustomerId);
   if (!item || item.access !== 'visible') return t('crmRfm.table.noSegment');
-  return item.segment ?? t('crmRfm.table.noSegment');
+  return item.segment ? distributionLabel(item.segment) : t('crmRfm.table.noSegment');
 };
 
 // 列表就绪后按当前页收集 converted_customer_id（真实客户主键）一次性批量取档位，按 customer_id 建 Map。
@@ -192,6 +209,23 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.rfm-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.rfm-card-level {
+  color: var(--bx-text-secondary);
+  font-size: 13px;
+}
+
+.rfm-card-count {
+  font-size: 18px;
+  font-weight: 600;
+}
+
 .rfm-mobile .card-list {
   list-style: none;
   margin: 0;

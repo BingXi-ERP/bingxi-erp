@@ -8008,6 +8008,13 @@ export default {
       detail: 'Detail',
     },
     countUnit: 'customers',
+    distribution: {
+      vip: 'VIP',
+      important: 'Important',
+      normal: 'General',
+      lowValue: 'Low Value',
+      totalCustomers: 'Total Customers',
+    },
     loadFailed: 'Failed to load RFM customer list',
     distributionLoadFailed: 'Failed to load RFM distribution',
     segmentsLoadFailed: 'Failed to load RFM segments',
