@@ -4438,8 +4438,9 @@ jobs:
                   route = declared[name]
                   if route not in routes:
                       continue
+                  # 兼容紧凑格式与显式入口门（多行 workspace(..., [gate])）两种写法
                   block = re.search(
-                      rf"^  '/{re.escape(route)}': workspace\('/{re.escape(route)}',.*?^  \]\),",
+                      rf"^  '/{re.escape(route)}': workspace\(.*?^  (?:\]\),|\)\,)",
                       workspace_source,
                       re.MULTILINE | re.DOTALL,
                   )

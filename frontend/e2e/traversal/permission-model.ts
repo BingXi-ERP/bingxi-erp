@@ -141,8 +141,8 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
     'textile-submissions:read',
     'textile-test-items:read',
   ],
-  'print-templates': ['users:read', 'audit-logs:read'],
-  'system-update': ['system-update-check:read', 'users:read', 'number-rules:read'],
+  'print-templates': ['audit-logs:read'],
+  'system-update': ['system-update-check:read'],
   'finance-report': ['reports:read', 'audit-logs:read', 'financial-analysis:read'],
   'color-cards-list': ['color-cards:read', 'color-prices:read', 'sales-prices:read'],
   'dye-batch': [
@@ -156,10 +156,11 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
   ],
   warehouse: ['warehouses:read', 'counts:read', 'transfers:read', 'adjustments:read'],
   'ai-extend': ['inventory:read'],
-  // 工作台入口门控取所属 Tab 权限并集；每个 Tab 仍按原细粒度权限过滤。
-  // /users 显式入口门 roles:read；页签细粒度权限见 workspaceTabPermissions
+  // 工作台入口门控由 workspaces.ts 显式 entryPermissions 或所属 Tab 权限并集派生；
+  // 每个 Tab 仍按原细粒度权限过滤。
+  // /users 显式入口门 roles:read；/permissions 显式入口门 roles:read，页签细粒度权限见 workspaceTabPermissions
   users: ['roles:read'],
-  permissions: ['users:read', 'payment-methods:read', 'units:read', 'admin:read'],
+  permissions: ['roles:read'],
   finance: ['financial-analysis:read'],
   // /ap 的门控已从粗域键收成九枚应付族细键（六页签入口判据的并集），
   // 值顺序与 router 源文本内的字面量数组逐项对应；出纳等只持财务域其他细读权的岗位
