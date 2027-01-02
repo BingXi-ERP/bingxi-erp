@@ -659,8 +659,10 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ),
   ]),
   // 入口门与页签门解耦：operator 保留 users:read/departments:read 供辅助人名与部门筛选，
-  // 但无 roles:read，因此用户管理入口不显示、直访被路由守卫拦截；页签按各自模块键过滤，
-  // gm 补 company-profile:read 后可见可读，security 页签仅超管通配可达（fail-closed）。
+  // 但无 roles:read、audit-logs:read、system-update-check:read，因此 /users、/permissions、
+  // /print-templates、/system-update 四个管理入口不显示、直访被路由守卫拦截；
+  // 四门分别为 roles:read / roles:read / audit-logs:read / system-update-check:read，
+  // 页签仍按各自模块键过滤（gm 补 company-profile:read，security 页签仅超管通配可达）。
   '/users': workspace(
     '/users',
     'users',
@@ -683,49 +685,64 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ],
     ['roles:read']
   ),
-  '/permissions': workspace('/permissions', 'rolePermissions', [
-    tab(
-      'permissions',
-      'rolePermissions',
-      () => import('@/views/permissions/index.vue'),
-      'users:read'
-    ),
-    tab(
-      'fields',
-      'fieldPermissions',
-      () => import('@/views/field-permissions/index.vue'),
-      'users:read'
-    ),
-    tab('data', 'dataPermission', () => import('@/views/data-permission/index.vue'), 'users:read'),
-    tab(
-      'payment-methods',
-      'paymentMethods',
-      () => import('@/views/payment-methods/index.vue'),
-      'payment-methods:read'
-    ),
-    tab('units', 'measurementUnits', () => import('@/views/units/index.vue'), 'units:read'),
-    tab(
-      'governance',
-      'systemGovernance',
-      () => import('@/views/system-governance/index.vue'),
-      'admin:read'
-    ),
-  ]),
-  '/print-templates': workspace('/print-templates', 'printTemplates', [
-    tab(
-      'templates',
-      'printTemplates',
-      () => import('@/views/print-templates/index.vue'),
-      'users:read'
-    ),
-    tab('targets', 'printTargets', () => import('@/views/print-targets/index.vue'), 'users:read'),
-    tab(
-      'export-approvals',
-      'exportApprovals',
-      () => import('@/views/system/ExportApprovals.vue'),
-      'audit-logs:read'
-    ),
-  ]),
+  '/permissions': workspace(
+    '/permissions',
+    'rolePermissions',
+    [
+      tab(
+        'permissions',
+        'rolePermissions',
+        () => import('@/views/permissions/index.vue'),
+        'users:read'
+      ),
+      tab(
+        'fields',
+        'fieldPermissions',
+        () => import('@/views/field-permissions/index.vue'),
+        'users:read'
+      ),
+      tab(
+        'data',
+        'dataPermission',
+        () => import('@/views/data-permission/index.vue'),
+        'users:read'
+      ),
+      tab(
+        'payment-methods',
+        'paymentMethods',
+        () => import('@/views/payment-methods/index.vue'),
+        'payment-methods:read'
+      ),
+      tab('units', 'measurementUnits', () => import('@/views/units/index.vue'), 'units:read'),
+      tab(
+        'governance',
+        'systemGovernance',
+        () => import('@/views/system-governance/index.vue'),
+        'admin:read'
+      ),
+    ],
+    ['roles:read']
+  ),
+  '/print-templates': workspace(
+    '/print-templates',
+    'printTemplates',
+    [
+      tab(
+        'templates',
+        'printTemplates',
+        () => import('@/views/print-templates/index.vue'),
+        'users:read'
+      ),
+      tab('targets', 'printTargets', () => import('@/views/print-targets/index.vue'), 'users:read'),
+      tab(
+        'export-approvals',
+        'exportApprovals',
+        () => import('@/views/system/ExportApprovals.vue'),
+        'audit-logs:read'
+      ),
+    ],
+    ['audit-logs:read']
+  ),
   '/notification': workspace('/notification', 'notification', [
     tab(
       'notifications',
@@ -749,21 +766,26 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
     ),
     tab('import', 'dataImport', () => import('@/views/data-import/index.vue'), 'users:read'),
   ]),
-  '/system-update': workspace('/system-update', 'systemUpdate', [
-    tab(
-      'main',
-      'systemUpdate',
-      () => import('@/views/system-update/index.vue'),
-      'system-update-check:read'
-    ),
-    tab('failover', 'failover', () => import('@/views/admin/failover.vue'), 'users:read'),
-    tab(
-      'number-rules',
-      'numberRules',
-      () => import('@/views/system/number-rules/index.vue'),
-      'number-rules:read'
-    ),
-  ]),
+  '/system-update': workspace(
+    '/system-update',
+    'systemUpdate',
+    [
+      tab(
+        'main',
+        'systemUpdate',
+        () => import('@/views/system-update/index.vue'),
+        'system-update-check:read'
+      ),
+      tab('failover', 'failover', () => import('@/views/admin/failover.vue'), 'users:read'),
+      tab(
+        'number-rules',
+        'numberRules',
+        () => import('@/views/system/number-rules/index.vue'),
+        'number-rules:read'
+      ),
+    ],
+    ['system-update-check:read']
+  ),
   '/advanced': workspace('/advanced', 'advanced', [
     tab('main', 'advanced', () => import('@/views/advanced/index.vue'), 'users:read'),
   ]),

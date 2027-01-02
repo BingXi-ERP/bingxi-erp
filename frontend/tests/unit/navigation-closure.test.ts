@@ -132,7 +132,7 @@ describe('导航树与路由表闭合', () => {
     expect(badGroups).toEqual([]);
   });
 
-  it('权限管理固定在系统管理分组下，入口权限与工作台页签并集同源', () => {
+  it('权限管理固定在系统管理分组下，入口与工作台页签门控解耦', () => {
     const system = NAV_TREE.find(node => isGroup(node) && node.key === 'system');
     expect(system).toBeDefined();
     const permissionLeaf = system?.children.find(
@@ -146,16 +146,12 @@ describe('导航树与路由表闭合', () => {
 
     const workspace = WORKSPACES['/permissions'];
     const entryPermissions = workspaceEntryPermissions(workspace);
-    // 2026-12-31：/permissions 工作区新增「计量单位」页签（units:read），入口权限并集随之更新
-    expect(entryPermissions).toEqual([
-      'users:read',
-      'payment-methods:read',
-      'units:read',
-      'admin:read',
-    ]);
+    // 入口门收敛为 roles:read，不再借 users:read 放行 operator；页签细粒度权限不变
+    expect(entryPermissions).toEqual(['roles:read']);
     expect(hasRoutePermission(entryPermissions, ['*:*'])).toBe(true);
-    expect(hasRoutePermission(entryPermissions, ['users:read'])).toBe(true);
-    expect(hasRoutePermission(entryPermissions, ['admin:read'])).toBe(true);
+    expect(hasRoutePermission(entryPermissions, ['roles:read'])).toBe(true);
+    expect(hasRoutePermission(entryPermissions, ['users:read'])).toBe(false);
+    expect(hasRoutePermission(entryPermissions, ['admin:read'])).toBe(false);
     expect(hasRoutePermission(entryPermissions, ['sales:read'])).toBe(false);
   });
 
