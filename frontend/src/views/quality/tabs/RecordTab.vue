@@ -67,7 +67,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item :label="t('quality.recordTab.colBatchNo')">
+        <el-form-item :label="t('quality.recordTab.colDyeLotNo')">
           <el-input v-model="filters.batch_no" clearable style="width: 160px" />
         </el-form-item>
         <el-form-item>
@@ -94,8 +94,8 @@
                 <dd>{{ productName(row.product_id) }}</dd>
               </div>
               <div class="field">
-                <dt>{{ t('quality.recordTab.colBatchNo') }}</dt>
-                <dd>{{ row.batch_no }}</dd>
+                <dt>{{ t('quality.recordTab.colDyeLotNo') }}</dt>
+                <dd>{{ row.dye_lot_no || row.batch_no }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quality.recordTab.colInspectionDate') }}</dt>
@@ -313,7 +313,12 @@ const columns: ColumnDef<QualityRecordView>[] = [
     width: 150,
     formatter: (row: QualityRecordView) => productName(row.product_id),
   },
-  { key: 'batch_no', title: t('quality.recordTab.colBatchNo'), width: 140 },
+  {
+    key: 'dye_lot_no',
+    title: t('quality.recordTab.colDyeLotNo'),
+    width: 140,
+    formatter: (row: QualityRecordView) => row.dye_lot_no ?? row.batch_no ?? '',
+  },
   { key: 'inspection_date', title: t('quality.recordTab.colInspectionDate'), width: 120 },
   {
     key: 'inspector_id',
@@ -428,7 +433,7 @@ const buildPrintRows = (): string => {
       item => `
     <tr>
       <td>${escapeHtml(item.inspection_no)}</td><td>${escapeHtml(inspectionTypeLabel(item.inspection_type))}</td>
-      <td>${escapeHtml(productName(item.product_id))}</td><td>${escapeHtml(item.batch_no ?? '')}</td>
+      <td>${escapeHtml(productName(item.product_id))}</td><td>${escapeHtml(item.dye_lot_no ?? item.batch_no ?? '')}</td>
       <td>${escapeHtml(item.inspection_date)}</td><td>${escapeHtml(formatInspectorName(item))}</td>
       <td>${escapeHtml(resultLabel(item.inspection_result))}</td>
     </tr>
@@ -451,7 +456,7 @@ const handlePrint = () => {
     .write(`<html><head><meta charset="utf-8"><title>${t('quality.recordTab.print.title')}</title>
     <style>@media print{@page{size:landscape;}}body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;}h1{text-align:center;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid var(--bx-text-primary);padding:6px 8px;}th{background:var(--bx-bg-subtle);}.meta{text-align:center;color:var(--bx-text-regular);font-size:12px;}</style></head><body>
     <h1>${t('quality.recordTab.print.headerTitle')}</h1><div class="meta">${t('quality.recordTab.print.dateLabel')}: ${printDate} | ${t('quality.recordTab.print.totalLabel')} ${totalCount} ${t('quality.recordTab.print.totalUnit')}</div>
-    <table><thead><tr><th>${t('quality.recordTab.print.colRecordNo')}</th><th>${t('quality.recordTab.print.colInspectionType')}</th><th>${t('quality.recordTab.print.colProduct')}</th><th>${t('quality.recordTab.print.colBatchNo')}</th><th>${t('quality.recordTab.print.colInspectionDate')}</th><th>${t('quality.recordTab.print.colInspector')}</th><th>${t('quality.recordTab.print.colResult')}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+    <table><thead><tr><th>${t('quality.recordTab.print.colRecordNo')}</th><th>${t('quality.recordTab.print.colInspectionType')}</th><th>${t('quality.recordTab.print.colProduct')}</th><th>${t('quality.recordTab.print.colDyeLotNo')}</th><th>${t('quality.recordTab.print.colInspectionDate')}</th><th>${t('quality.recordTab.print.colInspector')}</th><th>${t('quality.recordTab.print.colResult')}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
   printWindow.document.close();
   printWindow.onload = () => printWindow.print();
   logger.info(t('quality.recordTab.messagePrintGenerated'));

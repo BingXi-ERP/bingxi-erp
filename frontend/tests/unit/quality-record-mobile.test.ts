@@ -38,7 +38,7 @@ describe('质检记录 Tab 手机端适配契约锁', () => {
       'inspection_no',
       'inspection_type',
       'product_id',
-      'batch_no',
+      'dye_lot_no',
       'inspection_date',
       'formatInspectorName',
       'inspection_result',

@@ -2,11 +2,11 @@
   <div class="textile-safety-page">
     <el-card shadow="never">
       <div class="page-header">
-        <h2>纺织品安全送检管理</h2>
+        <h2>{{ t('textileSafety.index.pageTitle') }}</h2>
         <div class="header-actions">
           <el-select
             v-model="queryStatus"
-            placeholder="全部状态"
+            :placeholder="t('textileSafety.index.allStatus')"
             clearable
             style="width: 140px"
             @change="loadList"
@@ -20,7 +20,7 @@
           </el-select>
           <el-select
             v-model="queryMarket"
-            placeholder="全部市场"
+            :placeholder="t('textileSafety.index.allMarket')"
             clearable
             style="width: 130px"
             @change="loadList"
@@ -32,54 +32,70 @@
               :value="key"
             />
           </el-select>
-          <el-button v-permission="'textile-submissions:create'" type="primary" @click="openCreate"
-            >新建送检单</el-button
+          <el-button
+            v-permission="'textile-submissions:create'"
+            type="primary"
+            @click="openCreate"
+            >{{ t('textileSafety.index.createButton') }}</el-button
           >
         </div>
       </div>
 
       <el-table v-loading="loading" :data="rows" border>
-        <el-table-column prop="submission_no" label="送检单号" min-width="150" />
-        <el-table-column label="安全类别" width="150">
+        <el-table-column
+          prop="submission_no"
+          :label="t('textileSafety.index.colSubmissionNo')"
+          min-width="150"
+        />
+        <el-table-column :label="t('textileSafety.index.colSafetyCategory')" width="150">
           <template #default="{ row }">
             <el-tag size="small">{{
               SAFETY_CATEGORY_LABELS[row.safety_category] ?? row.safety_category
             }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="batch_no" label="批次" min-width="110" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.batch_no || '未挂批次' }}</template>
+        <el-table-column
+          prop="batch_no"
+          :label="t('textileSafety.index.colBatch')"
+          min-width="110"
+          show-overflow-tooltip
+        >
+          <template #default="{ row }">{{
+            row.batch_no || t('textileSafety.index.noBatch')
+          }}</template>
         </el-table-column>
-        <el-table-column prop="color_no" label="色号" width="90" />
-        <el-table-column label="人群/接触" min-width="150">
+        <el-table-column prop="color_no" :label="t('textileSafety.index.colColorNo')" width="90" />
+        <el-table-column :label="t('textileSafety.index.colGroupContact')" min-width="150">
           <template #default="{ row }">
             {{ END_USER_GROUP_LABELS[row.end_user_group] ?? row.end_user_group }} /
             {{ CONTACT_TYPE_LABELS[row.contact_type] ?? row.contact_type }}
           </template>
         </el-table-column>
-        <el-table-column label="市场" width="90">
+        <el-table-column :label="t('textileSafety.index.colMarket')" width="90">
           <template #default="{ row }">{{
             TARGET_MARKET_LABELS[row.target_market] ?? row.target_market
           }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column :label="t('textileSafety.index.colStatus')" width="100">
           <template #default="{ row }">
             <el-tag :type="statusTagType(row.status)">{{
-              SUBMISSION_STATUS_LABELS[row.status] ?? '未知状态'
+              SUBMISSION_STATUS_LABELS[row.status] ?? t('textileSafety.index.unknownStatus')
             }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="整单结论" width="100">
+        <el-table-column :label="t('textileSafety.index.colVerdict')" width="100">
           <template #default="{ row }">
             <el-tag v-if="row.overall_verdict" :type="verdictTagType(row.overall_verdict)">
               {{ VERDICT_LABELS[row.overall_verdict] ?? row.overall_verdict }}
             </el-tag>
-            <span v-else class="muted">未判定</span>
+            <span v-else class="muted">{{ t('textileSafety.index.notJudged') }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column :label="t('textileSafety.index.colActions')" width="220" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openDetail(row.id)">详情</el-button>
+            <el-button link type="primary" @click="openDetail(row.id)">{{
+              t('common.detail')
+            }}</el-button>
             <el-button
               v-for="next in legalNext(row.status)"
               :key="next"
@@ -109,7 +125,7 @@
 
     <el-dialog
       v-model="createVisible"
-      title="新建送检单"
+      :title="t('textileSafety.index.createButton')"
       :width="isPhone ? '95%' : '720px'"
       destroy-on-close
     >
@@ -120,29 +136,35 @@
         label-width="120px"
         :label-position="isPhone ? 'top' : 'right'"
       >
-        <el-form-item label="送检单号" prop="submission_no">
-          <el-input v-model="createForm.submission_no" placeholder="例如 SUB-2026-0001" />
+        <el-form-item :label="t('textileSafety.index.colSubmissionNo')" prop="submission_no">
+          <el-input
+            v-model="createForm.submission_no"
+            :placeholder="t('textileSafety.index.submissionNoExample')"
+          />
         </el-form-item>
-        <el-form-item label="产品 ID" prop="product_id">
+        <el-form-item :label="t('textileSafety.index.colProductId')" prop="product_id">
           <el-input
             v-model="createForm.product_id"
-            placeholder="送检单必须挂真实品种，填写产品数字 ID"
+            :placeholder="t('textileSafety.index.productIdPlaceholder')"
             @input="onProductIdInput"
           />
         </el-form-item>
-        <el-form-item label="批次号" prop="batch_no">
+        <el-form-item :label="t('textileSafety.index.colBatchNo')" prop="batch_no">
           <el-input
             v-model="createForm.batch_no"
-            placeholder="留空表示工艺级送检，不联动冻结具体批次库存"
+            :placeholder="t('textileSafety.index.batchNoPlaceholder')"
           />
         </el-form-item>
-        <el-form-item label="色号" prop="color_no">
-          <el-input v-model="createForm.color_no" placeholder="取样口径为同品种同色号同工艺" />
+        <el-form-item :label="t('textileSafety.index.colColorNo')" prop="color_no">
+          <el-input
+            v-model="createForm.color_no"
+            :placeholder="t('textileSafety.index.colorNoPlaceholder')"
+          />
         </el-form-item>
-        <el-form-item label="工艺号" prop="process_no">
+        <el-form-item :label="t('textileSafety.index.colProcessNo')" prop="process_no">
           <el-input v-model="createForm.process_no" />
         </el-form-item>
-        <el-form-item label="终端人群" prop="end_user_group">
+        <el-form-item :label="t('textileSafety.index.colEndUserGroup')" prop="end_user_group">
           <el-select v-model="createForm.end_user_group" style="width: 100%">
             <el-option
               v-for="o in optionList(END_USER_GROUP_LABELS)"
@@ -152,7 +174,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="接触方式" prop="contact_type">
+        <el-form-item :label="t('textileSafety.index.colContactType')" prop="contact_type">
           <el-select v-model="createForm.contact_type" style="width: 100%">
             <el-option
               v-for="o in optionList(CONTACT_TYPE_LABELS)"
@@ -162,7 +184,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="安全类别" prop="safety_category">
+        <el-form-item :label="t('textileSafety.index.colSafetyCategory')" prop="safety_category">
           <el-select v-model="createForm.safety_category" style="width: 100%">
             <el-option
               v-for="o in optionList(SAFETY_CATEGORY_LABELS)"
@@ -172,7 +194,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="产品形态" prop="product_form">
+        <el-form-item :label="t('textileSafety.index.colProductForm')" prop="product_form">
           <el-select v-model="createForm.product_form" style="width: 100%">
             <el-option
               v-for="o in optionList(PRODUCT_FORM_LABELS)"
@@ -182,7 +204,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="目标市场" prop="target_market">
+        <el-form-item :label="t('textileSafety.index.colTargetMarket')" prop="target_market">
           <el-select v-model="createForm.target_market" style="width: 100%">
             <el-option
               v-for="o in optionList(TARGET_MARKET_LABELS)"
@@ -192,7 +214,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="色号角色" prop="color_role">
+        <el-form-item :label="t('textileSafety.index.colColorRole')" prop="color_role">
           <el-select v-model="createForm.color_role" style="width: 100%">
             <el-option
               v-for="o in optionList(COLOR_ROLE_LABELS)"
@@ -202,12 +224,12 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="豁免标签">
+        <el-form-item :label="t('textileSafety.index.colExemptionTags')">
           <el-select
             v-model="createForm.exemption_tags"
             multiple
             style="width: 100%"
-            placeholder="仅当法定豁免情形成立时选择"
+            :placeholder="t('textileSafety.index.exemptionPlaceholder')"
           >
             <el-option
               v-for="o in optionList(EXEMPTION_TAG_LABELS)"
@@ -217,7 +239,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="备注">
+        <el-form-item :label="t('textileSafety.index.colRemarks')">
           <el-input
             v-model="createForm.remarks"
             type="textarea"
@@ -228,12 +250,19 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="creating" @click="submitCreate">创建</el-button>
+        <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="creating" @click="submitCreate">{{
+          t('textileSafety.index.submitCreate')
+        }}</el-button>
       </template>
     </el-dialog>
 
-    <el-drawer v-model="detailVisible" title="送检单详情" size="72%" destroy-on-close>
+    <el-drawer
+      v-model="detailVisible"
+      :title="t('textileSafety.index.detailTitle')"
+      size="72%"
+      destroy-on-close
+    >
       <SubmissionDetail v-if="detailId" :submission-id="detailId" @changed="onDetailChanged" />
     </el-drawer>
   </div>
@@ -299,13 +328,19 @@ const createForm = reactive<CreateSubmissionBody & { color_role: string }>({
 });
 
 const createRules: FormRules = {
-  submission_no: [{ required: true, message: '送检单号必填', trigger: 'blur' }],
+  submission_no: [
+    {
+      required: true,
+      message: t('textileSafety.index.rules.submissionNoRequired'),
+      trigger: 'blur',
+    },
+  ],
   product_id: [
     {
       validator: (_rule, value, callback) => {
         const n = Number(value);
         if (!Number.isInteger(n) || n <= 0) {
-          callback(new Error('产品 ID 必须是正整数（送检单必须挂真实品种）'));
+          callback(new Error(t('textileSafety.index.rules.productIdInvalid')));
         } else {
           callback();
         }
@@ -314,10 +349,10 @@ const createRules: FormRules = {
     },
   ],
   color_no: [
-    { required: true, message: '色号必填（取样按同品种同色号同工艺一批）', trigger: 'blur' },
+    { required: true, message: t('textileSafety.index.rules.colorNoRequired'), trigger: 'blur' },
   ],
   process_no: [
-    { required: true, message: '工艺号必填（取样按同品种同色号同工艺一批）', trigger: 'blur' },
+    { required: true, message: t('textileSafety.index.rules.processNoRequired'), trigger: 'blur' },
   ],
 };
 
@@ -384,16 +419,19 @@ function legalNext(status: string): string[] {
 }
 
 function actionLabel(from: string, to: string): string {
-  if (to === 'withdrawn') return '撤回';
-  if (from === 'sampling' && to === 'sent') return '确认送出';
-  return `推进到${SUBMISSION_STATUS_LABELS[to] ?? to}`;
+  if (to === 'withdrawn') return t('textileSafety.index.actionWithdraw');
+  if (from === 'sampling' && to === 'sent') return t('textileSafety.index.actionConfirmSend');
+  return t('textileSafety.index.actionAdvance', { status: SUBMISSION_STATUS_LABELS[to] ?? to });
 }
 
 async function advance(row: TextileSubmission, next: string) {
   try {
     await ElMessageBox.confirm(
-      `确认把送检单 ${row.submission_no} 推进到「${SUBMISSION_STATUS_LABELS[next] ?? next}」？`,
-      '状态迁移',
+      t('textileSafety.index.advanceConfirm', {
+        no: row.submission_no,
+        status: SUBMISSION_STATUS_LABELS[next] ?? next,
+      }),
+      t('textileSafety.index.advanceTitle'),
       { type: 'warning' }
     );
   } catch {
