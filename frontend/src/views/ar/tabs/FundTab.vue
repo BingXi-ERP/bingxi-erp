@@ -156,7 +156,7 @@
         </el-table-column>
         <el-table-column prop="bank_name" :label="$t('arModule.fund.bankName')" width="150" />
         <el-table-column prop="currency" :label="$t('arModule.fund.currency')" width="100" />
-        <el-table-column prop="status" :label="$t('common.status')" width="80" align="center">
+        <el-table-column prop="status" :label="$t('common.status')" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">
               {{

@@ -260,7 +260,7 @@
               width="120"
               prop="effective_from"
             />
-            <el-table-column :label="$t('colorPrices.list.table.status')" width="80">
+            <el-table-column :label="$t('colorPrices.list.table.status')" width="100">
               <template #default="{ row }">
                 <el-tag :type="row.is_active ? 'success' : 'info'">
                   {{

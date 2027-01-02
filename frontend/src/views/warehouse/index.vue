@@ -129,7 +129,7 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="is_active" :label="t('warehouse.index.colStatus')" width="80">
+        <el-table-column prop="is_active" :label="t('warehouse.index.colStatus')" width="100">
           <template #default="{ row }">
             <!-- 响应无 status 键（它是表单专用映射字段），启用状态以 warehouses.is_active 为准 -->
             <el-tag :type="row.is_active ? 'success' : 'info'" size="small">

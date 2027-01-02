@@ -21,6 +21,8 @@ export interface ColumnDef<T = unknown> {
   width?: number;
   /** 最小宽度（像素） */
   minWidth?: number;
+  /** 弹性放大系数：不设 width 时按剩余空间吸收容器宽度，配合 minWidth 保底 */
+  flexGrow?: number;
   /** 固定列方向 */
   fixed?: 'left' | 'right';
   /** 是否可排序 */
