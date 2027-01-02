@@ -31,7 +31,7 @@
         currentVoucher?.created_by_name
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('finance.voucherDetail.labelCreatedAt')">{{
-        currentVoucher?.created_at
+        formatDateTime(currentVoucher?.created_at)
       }}</el-descriptions-item>
     </el-descriptions>
     <el-divider>{{ t('finance.voucherDetail.dividerEntries') }}</el-divider>
@@ -83,6 +83,7 @@
 import { useI18n } from 'vue-i18n';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { computed } from 'vue';
+import { formatDateTime } from '@/utils';
 
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
