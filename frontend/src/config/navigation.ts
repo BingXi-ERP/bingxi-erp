@@ -64,11 +64,7 @@ export const NAV_TREE: NavNode[] = [
   G(
     'production',
     'layout.group.production',
-    [
-      L('/production', 'layout.menu.productionPlan'),
-      L('/dye-batch', 'layout.menu.dyeBatch'),
-      L('/wage', 'layout.menu.wage'),
-    ],
+    [L('/production', 'layout.menu.productionPlan'), L('/dye-batch', 'layout.menu.dyeBatch')],
     'Cpu'
   ),
   G(
@@ -119,6 +115,7 @@ export const NAV_TREE: NavNode[] = [
     [
       L('/users', 'layout.menu.users'),
       L('/permissions', 'layout.menu.rolePermissions'),
+      L('/wage', 'layout.menu.wage'),
       L('/print-templates', 'layout.menu.printTemplates'),
       L('/system-update', 'layout.menu.systemUpdate'),
     ],
