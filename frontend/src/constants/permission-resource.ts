@@ -297,6 +297,11 @@ export const PERMISSION_RESOURCE_OPTIONS: PermissionResourceOption[] = [
   { value: 'ai-process-opt', labelKey: 'system.permission.resource.ai-process-opt' },
   { value: 'ai-summary', labelKey: 'system.permission.resource.ai-summary' },
   { value: 'bulk-color-approvals', labelKey: 'system.permission.resource.bulk-color-approvals' },
+  { value: 'login-logs', labelKey: 'system.permission.resource.login-logs' },
+  { value: 'alerts', labelKey: 'system.permission.resource.alerts' },
+  { value: 'locked-accounts', labelKey: 'system.permission.resource.locked-accounts' },
+  { value: 'stats', labelKey: 'system.permission.resource.stats' },
+  { value: 'quality-8d-reports', labelKey: 'system.permission.resource.quality-8d-reports' },
 ];
 
 const LABEL_KEY_BY_VALUE: Record<string, string> = Object.fromEntries(
