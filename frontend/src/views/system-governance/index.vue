@@ -175,12 +175,22 @@
              relation_type 必填、description 可选（原 role_a/role_b 后端无此键，serde 缺必填即 422） -->
         <el-form-item :label="t('systemGovernance.form.parentRoleCode')" required>
           <el-select v-model="relationForm.parent_role_code" filterable class="w-full">
-            <el-option v-for="r in roleOptions" :key="r.code" :label="r.name" :value="r.code" />
+            <el-option
+              v-for="r in roleOptions"
+              :key="r.code"
+              :label="roleLabel(r.code)"
+              :value="r.code"
+            />
           </el-select>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.childRoleCode')" required>
           <el-select v-model="relationForm.child_role_code" filterable class="w-full">
-            <el-option v-for="r in roleOptions" :key="r.code" :label="r.name" :value="r.code" />
+            <el-option
+              v-for="r in roleOptions"
+              :key="r.code"
+              :label="roleLabel(r.code)"
+              :value="r.code"
+            />
           </el-select>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.relationType')" required>
@@ -267,7 +277,12 @@
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.targetRoleId')" required>
           <el-select v-model="roleChangeForm.target_role_id" filterable class="w-full">
-            <el-option v-for="r in roleOptions" :key="r.id" :label="r.name" :value="r.id" />
+            <el-option
+              v-for="r in roleOptions"
+              :key="r.id"
+              :label="roleLabel(r.code)"
+              :value="r.id"
+            />
           </el-select>
         </el-form-item>
         <el-form-item :label="t('systemGovernance.form.targetUserId')">
@@ -380,6 +395,7 @@ import { isGlobalErrorShown } from '@/api/request';
 import { onMounted, reactive, ref, computed, watch } from 'vue';
 import { useBreakpoint } from '@/composables/useBreakpoint';
 import { logger, logAuxLoadFailure } from '@/utils/logger';
+import { formatDateTime } from '@/utils';
 import { useI18n } from 'vue-i18n';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { isDialogDismissal, rethrowNonDismissal } from '@/utils/monitor';
@@ -423,9 +439,46 @@ const unwrapList = <T,>(p: unknown): T[] =>
 
 // 角色变更目标用户：从用户列表拉取下拉选项，禁止手填 ID
 const userOptions = ref<Array<{ id: number; label: string }>>([]);
-// 角色关系与角色变更目标角色：从角色列表拉取下拉选项，界面显示角色中文名
+// 角色关系与角色变更目标角色：从角色列表拉取下拉选项，界面按语言显示双语角色标签
 const roleOptions = ref<Array<{ id: number; code: string; name: string }>>([]);
 const roleNameByCode = computed(() => new Map(roleOptions.value.map(r => [r.code, r.name])));
+// 角色码（含历史遗留英文码及可能以中文角色名落库的旧行）→ 完整 i18n 键，
+// 覆盖后端 15 个内置角色与角色关系表里旧的英文角色码；键写成完整字面量供 i18n 静态判定。
+const ROLE_LABEL_KEYS: Record<string, string> = {
+  admin: 'systemGovernance.roleLabel.admin',
+  operator: 'systemGovernance.roleLabel.operator',
+  gm: 'systemGovernance.roleLabel.gm',
+  sales_manager: 'systemGovernance.roleLabel.sales_manager',
+  sales_rep: 'systemGovernance.roleLabel.sales_rep',
+  customer: 'systemGovernance.roleLabel.customer',
+  purchase: 'systemGovernance.roleLabel.purchase',
+  warehouse: 'systemGovernance.roleLabel.warehouse',
+  production: 'systemGovernance.roleLabel.production',
+  quality_safety: 'systemGovernance.roleLabel.quality_safety',
+  finance: 'systemGovernance.roleLabel.finance',
+  cashier: 'systemGovernance.roleLabel.cashier',
+  logistics: 'systemGovernance.roleLabel.logistics',
+  hr: 'systemGovernance.roleLabel.hr',
+  auditor: 'systemGovernance.roleLabel.auditor',
+  purchase_manager: 'systemGovernance.roleLabel.purchase_manager',
+  purchase_clerk: 'systemGovernance.roleLabel.purchase_clerk',
+  inventory_manager: 'systemGovernance.roleLabel.inventory_manager',
+  warehouse_keeper: 'systemGovernance.roleLabel.warehouse_keeper',
+  qc_manager: 'systemGovernance.roleLabel.qc_manager',
+  quality_inspector: 'systemGovernance.roleLabel.quality_inspector',
+  finance_manager: 'systemGovernance.roleLabel.finance_manager',
+  accountant: 'systemGovernance.roleLabel.accountant',
+  hr_manager: 'systemGovernance.roleLabel.hr_manager',
+  hr_specialist: 'systemGovernance.roleLabel.hr_specialist',
+  crm_manager: 'systemGovernance.roleLabel.crm_manager',
+  crm_rep: 'systemGovernance.roleLabel.crm_rep',
+  // 旧数据直接以中文角色名写入角色码列时的别名
+  销售执行: 'systemGovernance.roleLabel.sales_rep',
+};
+const roleLabel = (code: string): string => {
+  const key = ROLE_LABEL_KEYS[code];
+  return key ? t(key) : (roleNameByCode.value.get(code) ?? code);
+};
 const userSelectOptions = computed(() =>
   userOptions.value.map(u => ({ label: u.label, value: u.id }))
 );
@@ -470,12 +523,14 @@ interface ColumnDef {
   prop: string;
   labelKey: string;
   tokenLabels?: Record<string, string>;
+  date?: boolean;
   width?: number;
 }
 
 /**
  * 单元格取值渲染：枚举列按后端 token 查显式映射表得展示文案（词表外原样显示并 warn 一次），
- * 时间列原样、空值显示占位破折号。
+ * 角色码列优先查双语角色标签字典，时间列格式化为本地 YYYY-MM-DD HH:mm:ss，
+ * 空值显示占位破折号。
  * 入参：列描述符与行对象；出参：用于渲染的字符串。
  */
 const renderCell = (col: ColumnDef, row: Record<string, unknown>): string => {
@@ -494,8 +549,9 @@ const renderCell = (col: ColumnDef, row: Record<string, unknown>): string => {
     return t(labelKey);
   }
   if (col.prop === 'parent_role_code' || col.prop === 'child_role_code') {
-    return roleNameByCode.value.get(String(raw)) ?? String(raw);
+    return roleLabel(String(raw));
   }
+  if (col.date) return formatDateTime(String(raw));
   return String(raw);
 };
 
@@ -518,11 +574,12 @@ const relationCols: ColumnDef[] = [
     tokenLabels: {
       mutual_exclusive: 'systemGovernance.relationTypeToken.mutual_exclusive',
       inheritance: 'systemGovernance.relationTypeToken.inheritance',
+      inherit: 'systemGovernance.relationTypeToken.inherit',
     },
     width: 140,
   },
   { prop: 'description', labelKey: 'systemGovernance.column.description' },
-  { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', width: 180 },
+  { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', date: true, width: 180 },
 ];
 
 // 模型版本列：对齐 models/ai_model_version.rs（json 大字段不进主表，详情弹窗看全量）
@@ -552,7 +609,7 @@ const modelCols: ColumnDef[] = [
     },
     width: 130,
   },
-  { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', width: 180 },
+  { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', date: true, width: 180 },
 ];
 
 // 角色变更审批列：对齐 role_change_approvals handler 的真实键（role_id/reason 不存在，恒空白已修）
@@ -584,7 +641,7 @@ const roleChangeCols: ColumnDef[] = [
     },
     width: 130,
   },
-  { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', width: 180 },
+  { prop: 'created_at', labelKey: 'systemGovernance.column.createdAt', date: true, width: 180 },
 ];
 
 // 角色关系
@@ -825,7 +882,10 @@ const onDecisionLogs = async () => {
     const logs = unwrapList<Record<string, unknown>>(res.data);
     const lines = logs
       .slice(0, 20)
-      .map(l => `#${l.id} ${l.decision_type || ''} ${l.created_at || ''}`);
+      .map(
+        l =>
+          `#${l.id} ${l.decision_type || ''} ${l.created_at ? formatDateTime(String(l.created_at)) : ''}`
+      );
     ElMessageBox.alert(
       lines.join('\n') || t('systemGovernance.msg.noDecisionLogs'),
       t('systemGovernance.msg.decisionLogsTitle'),
@@ -934,9 +994,12 @@ const ROLE_CHANGE_DETAIL_TOKENS: Record<string, Record<string, string>> = {
   },
 };
 
+const DETAIL_DATE_PROPS = new Set(['approver1_at', 'approver2_at', 'completed_at']);
+
 const detailCell = (prop: string): string => {
   const raw = roleChangeDetail.value?.[prop];
   if (raw === null || raw === undefined || raw === '') return '-';
+  if (DETAIL_DATE_PROPS.has(prop)) return formatDateTime(String(raw));
   const tokenMap = ROLE_CHANGE_DETAIL_TOKENS[prop];
   if (tokenMap) {
     const key = tokenMap[String(raw)];
