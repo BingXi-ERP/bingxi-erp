@@ -27,6 +27,7 @@ import {
   type ApprovalChainNode,
 } from '@/api/bpm-enhanced';
 import { logger } from '@/utils/logger';
+import { hasRoutePermission } from '@/utils/permissions';
 
 /**
  * 刷新回调
@@ -126,6 +127,12 @@ export function useBpmApProc(refresh: RefreshCallbacks) {
     transferForm.new_assignee_id = undefined;
     transferForm.transfer_reason = '';
     transferDialogVisible.value = true;
+    // 转办候选人（/users → users:read）属辅助取数，无读权不发请求
+    if (!hasRoutePermission('users:read', userStore.userInfo?.permissions || [])) {
+      transferCandidates.value = [];
+      logger.warn('BPM approval transfer candidates skipped: users:read not granted');
+      return;
+    }
     try {
       const res = await getUserList({ page: 1, page_size: 200 });
       transferCandidates.value = res.data.users;

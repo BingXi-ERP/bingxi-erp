@@ -82,6 +82,8 @@ export interface UseTableApiOptions {
   retryCount?: number;
   retryDelay?: number;
   onError?: (err: unknown) => void;
+  /** 取数总闸：false 时不发初始请求，也不响应分页/手动刷新（用于无读权的辅助表） */
+  enabled?: boolean;
 }
 
 export interface UseTableApiReturn<T = unknown> {
@@ -120,6 +122,7 @@ export function useTableApi<T = unknown>(
     retryCount = 2,
     retryDelay = 1000,
     onError,
+    enabled = true,
   } = options;
 
   const data = ref<T[]>([]) as Ref<T[]>;
@@ -235,6 +238,11 @@ export function useTableApi<T = unknown>(
    *                    沦为纯控制台噪音——失败已在 reportTerminalError 里显式上报）。
    */
   const fetchData = async (attempt = 0, throwOnFail = false): Promise<void> => {
+    if (!enabled) {
+      loading.value = false;
+      loadingInitial.value = false;
+      return;
+    }
     loading.value = true;
     try {
       const params: Record<string, unknown> = {
@@ -309,7 +317,12 @@ export function useTableApi<T = unknown>(
   });
 
   // 初始加载（同为悬浮调用，失败上报走统一通道，不产生未处理 rejection）
-  void fetchData(0, false);
+  if (enabled) {
+    void fetchData(0, false);
+  } else {
+    loading.value = false;
+    loadingInitial.value = false;
+  }
 
   return {
     data,

@@ -330,6 +330,8 @@ import { useI18n } from 'vue-i18n';
 import { loadIfNot, createLazyLoader } from '@/utils/lazy-loader';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { PERMISSIONS } from '@/constants/permissions';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 import {
   getNotification,
   markAsRead,
@@ -350,6 +352,7 @@ import { useNotificationUnread } from '@/composables/useNotificationUnread';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
+const userStore = useUserStore();
 const isPhone = computed(() => width.value < 768);
 
 const { unreadCount, refreshUnread } = useNotificationUnread();
@@ -647,6 +650,8 @@ const announcementForm = reactive({
 });
 
 const fetchUserOptions = async () => {
+  // 公告收件人候选（/users → users:read）属辅助取数，无读权不发请求
+  if (!hasRoutePermission('users:read', userStore.userInfo?.permissions || [])) return;
   try {
     const res = await getUserList({ page: 1, page_size: 200 });
     userOptions.value = res.data.users;

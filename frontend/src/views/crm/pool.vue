@@ -320,12 +320,15 @@ import { type PoolCustomer } from '@/api/crm-enhanced';
 import { batchClaimCustomersFromPool } from '@/api/crm-enhanced';
 import { useTableApi } from '@/composables/useTableApi';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 import ClaimDialogTab from './tabs/ClaimDialogTab.vue';
 import TransferDialogTab from './tabs/TransferDialogTab.vue';
 import ReleaseDialogTab from './tabs/ReleaseDialogTab.vue';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
+const userStore = useUserStore();
 const isPhone = computed(() => width.value < 768);
 
 // 后端 list_pool 出参在 PoolCustomer 之外还带回收上下文列，桌面表格早已消费，
@@ -372,6 +375,8 @@ const currentCustomerId = ref<number | null>(null);
 const currentCustomerName = ref('');
 
 const fetchUsers = async () => {
+  // 用户列表属辅助下拉（/users → users:read），无读权不发请求
+  if (!hasRoutePermission('users:read', userStore.userInfo?.permissions || [])) return;
   try {
     const res = await getUserList();
     users.value = res.data.users;

@@ -354,8 +354,11 @@ import { exportFromBackend } from '@/utils/export';
 import { isDialogDismissal } from '@/utils/monitor';
 import { PERMISSIONS } from '@/constants/permissions';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
+const userStore = useUserStore();
 
 const { width } = useBreakpoint();
 const isPhone = computed(() => width.value < 768);
@@ -363,6 +366,7 @@ const isPhone = computed(() => width.value < 768);
 const invoiceCurrencies = ref<Currency[]>([]);
 
 async function loadInvoiceCurrencies() {
+  if (!hasRoutePermission('currencies:read', userStore.userInfo?.permissions || [])) return;
   try {
     const res = await getCurrencyList();
     invoiceCurrencies.value = (res.data ?? []).filter(c => c.is_active !== false);

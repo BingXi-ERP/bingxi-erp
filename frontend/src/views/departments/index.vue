@@ -154,9 +154,12 @@ import {
 } from '@/api/department';
 import { getUserList, type User } from '@/api/user';
 import { logger } from '@/utils/logger';
+import { useUserStore } from '@/store/user';
+import { hasRoutePermission } from '@/utils/permissions';
 
 const { t } = useI18n({ useScope: 'global' });
 const { width } = useBreakpoint();
+const userStore = useUserStore();
 const isPhone = computed(() => width.value < 768);
 
 const loading = ref(false);
@@ -209,6 +212,8 @@ const formData = reactive<DeptFormData>({
 const userOptions = ref<User[]>([]);
 const loadUserOptions = async () => {
   if (userOptions.value.length > 0) return;
+  // 负责人候选（/users → users:read）属辅助取数，无读权不发请求
+  if (!hasRoutePermission('users:read', userStore.userInfo?.permissions || [])) return;
   try {
     const res = await getUserList({ page: 1, page_size: 100 });
     userOptions.value = res.data?.users ?? [];
