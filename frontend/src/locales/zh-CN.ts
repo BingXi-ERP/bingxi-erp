@@ -4417,6 +4417,9 @@ export default {
       typeOutsourcing: '委外回仓',
       filterAria: '检验记录筛选表单',
       messageExported: '检验记录已导出',
+      messageEmptyRecords: '暂无检验记录',
+      buttonRetry: '重试',
+      messageFetchFailed: '获取检验记录失败',
       messageCannotOpenPrintWindow: '无法打开打印窗口，请检查浏览器弹窗设置',
       messagePrintGenerated: '打印内容已生成',
       print: {
@@ -4463,6 +4466,8 @@ export default {
       typeProduct: '产品标准',
       typeProcess: '工艺标准',
       messageFetchFailed: '获取质量标准失败',
+      messageEmptyStandards: '暂无质量标准',
+      buttonRetry: '重试',
       messageFetchDetailFailed: '获取标准详情失败',
       messageDeleteConfirm: '确定删除该草稿质量标准吗？',
       messageDeleteConfirmTitle: '删除确认',
@@ -4523,6 +4528,8 @@ export default {
       processedYes: '是',
       processedNo: '否',
       messageFetchFailed: '获取缺陷列表失败',
+      messageEmptyDefects: '暂无不合格品记录',
+      buttonRetry: '重试',
 
       messageProcessTitle: '处理确认',
       messageProcessSuccess: '处理成功',
@@ -8621,9 +8628,15 @@ export default {
       notFoundSubtitle: '请从左侧导航重新进入业务工作台。',
       forbiddenTitle: '暂无工作台访问权限',
       forbiddenSubtitle: '当前账号没有可见的业务页签，请联系管理员配置权限。',
+      loadFailedTitle: '页签加载失败',
+      loadFailedSubtitle: '页面资源可能已更新或网络异常，请重试加载。',
+    },
+    loading: {
+      ariaLabel: '工作台页签加载中',
     },
     actions: {
       backDashboard: '返回仪表盘',
+      retry: '重试',
     },
   },
   supplier: {

@@ -64,6 +64,18 @@
             </div>
           </li>
         </ul>
+        <el-empty
+          v-if="!loading && defects.length === 0"
+          :description="
+            loadError
+              ? t('quality.defectTab.messageFetchFailed')
+              : t('quality.defectTab.messageEmptyDefects')
+          "
+        >
+          <el-button v-if="loadError" type="primary" @click="fetchDefects">{{
+            t('quality.defectTab.buttonRetry')
+          }}</el-button>
+        </el-empty>
       </section>
 
       <el-table
@@ -139,6 +151,15 @@
             >
           </template>
         </el-table-column>
+        <!-- 显式空态/失败态：加载失败不再伪装成"暂无数据"，与列表页 C12 口径一致 -->
+        <template #empty>
+          <el-empty v-if="loadError" :description="t('quality.defectTab.messageFetchFailed')">
+            <el-button type="primary" @click="fetchDefects">{{
+              t('quality.defectTab.buttonRetry')
+            }}</el-button>
+          </el-empty>
+          <el-empty v-else :description="t('quality.defectTab.messageEmptyDefects')" />
+        </template>
       </el-table>
     </el-card>
 
@@ -227,6 +248,7 @@ const isPhone = computed(() => width.value < 768);
 
 const defects = ref<UnqualifiedProductRecord[]>([]);
 const loading = ref(false);
+const loadError = ref(false);
 
 // 处理方式选项与列表文案共用同一份词表（constants 是唯一真相源，取值即落库值）
 const handlingMethodOptions = computed(() =>
@@ -284,7 +306,9 @@ const fetchDefects = async () => {
     const { getDefectList } = await import('@/api/quality');
     const res = await getDefectList();
     defects.value = res.data;
+    loadError.value = false;
   } catch (error) {
+    loadError.value = true;
     logAuxLoadFailure(t('quality.defectTab.messageFetchFailed'), error);
   } finally {
     loading.value = false;

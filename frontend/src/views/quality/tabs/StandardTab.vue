@@ -107,6 +107,18 @@
             </div>
           </li>
         </ul>
+        <el-empty
+          v-if="!loading && standards.length === 0"
+          :description="
+            loadError
+              ? t('quality.standardTab.messageFetchFailed')
+              : t('quality.standardTab.messageEmptyStandards')
+          "
+        >
+          <el-button v-if="loadError" type="primary" @click="fetchStandards">{{
+            t('quality.standardTab.buttonRetry')
+          }}</el-button>
+        </el-empty>
       </section>
 
       <el-table
@@ -213,6 +225,15 @@
             >
           </template>
         </el-table-column>
+        <!-- 显式空态/失败态：加载失败不再伪装成"暂无数据"，与列表页 C12 口径一致 -->
+        <template #empty>
+          <el-empty v-if="loadError" :description="t('quality.standardTab.messageFetchFailed')">
+            <el-button type="primary" @click="fetchStandards">{{
+              t('quality.standardTab.buttonRetry')
+            }}</el-button>
+          </el-empty>
+          <el-empty v-else :description="t('quality.standardTab.messageEmptyStandards')" />
+        </template>
       </el-table>
     </el-card>
   </div>
@@ -252,6 +273,7 @@ const emit = defineEmits<{
 
 const standards = ref<QualityStandard[]>([]);
 const loading = ref(false);
+const loadError = ref(false);
 
 const actions = inject<{
   openStandardDialog: (row: QualityStandard | null) => void;
@@ -297,7 +319,9 @@ const fetchStandards = async () => {
     const { getQualityStandardList } = await import('@/api/quality');
     const res = await getQualityStandardList();
     standards.value = res.data;
+    loadError.value = false;
   } catch (error) {
+    loadError.value = true;
     logAuxLoadFailure(t('quality.standardTab.messageFetchFailed'), error);
   } finally {
     loading.value = false;

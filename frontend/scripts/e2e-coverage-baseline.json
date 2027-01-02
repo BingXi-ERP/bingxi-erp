@@ -54,6 +54,14 @@
     {
       "name": "WorkspaceShell",
       "reason": "判据边界（外壳通用（工作台容器，MainLayout 内渲染））：无业务宿主页面，渲染契约由已覆盖宿主页面/外壳间接兜住，非可补测缺口"
+    },
+    {
+      "name": "WorkspaceTabLoading",
+      "reason": "工作台页签懒加载骨架：纯展示件无独立交互面，渲染面随全部工作台页被 e2e 语料触达；chunk 在途窗口为毫秒级，无法稳定断言"
+    },
+    {
+      "name": "WorkspaceTabError",
+      "reason": "工作台页签 chunk 失效回退件：仅发版后旧资源被删时触发，e2e 环境资源恒在、失败态不可复现；交互面只有一个刷新按钮"
     }
   ],
   "endpointExempt": [
