@@ -16735,5 +16735,8 @@ export default {
     status: 'HTTP status',
     time: 'Occurred at',
     unknown: 'unknown',
+    copy: 'Copy details',
+    copied: 'Diagnostic details copied',
+    copyFailed: 'Copy failed, please note the details manually',
   },
 };

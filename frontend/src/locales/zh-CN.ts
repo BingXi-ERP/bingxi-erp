@@ -16591,5 +16591,8 @@ export default {
     status: 'HTTP 状态',
     time: '发生时间',
     unknown: '未知',
+    copy: '复制详情',
+    copied: '诊断详情已复制',
+    copyFailed: '复制失败，请手动记录上述信息',
   },
 };
