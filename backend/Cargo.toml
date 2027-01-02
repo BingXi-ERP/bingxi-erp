@@ -589,6 +589,10 @@ name = "wave27_combined"
 path = "tests/wave27_combined.rs"
 
 [[test]]
+name = "wave28_combined"
+path = "tests/wave28_combined.rs"
+
+[[test]]
 name = "wave2_combined"
 path = "tests/wave2_combined.rs"
 
