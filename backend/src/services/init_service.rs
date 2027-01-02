@@ -363,6 +363,14 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "ai-summary", // 大货批色审批：URL 段 bulk-color-approvals 即派生资源名（含 DELETE 清理通道），
     // 此前未登记 ⇒ 目录勾不到、种子授不了，非超管对该面只有超管通配可达。
     "bulk-color-approvals",
+    // ===== 登录安全域（routes/analytics.rs::security 在 /api/v1/erp 根级 merge）=====
+    // 四个端点路径段均为直接资源（见 utils/path_utils.rs::is_misc_direct_resource），
+    // GET 派生 login-logs:read / alerts:read / locked-accounts:read / stats:read。
+    // 未登记则权限目录勾不到、种子闸门①判红，总经理安全日志面恒 403。
+    "login-logs",
+    "alerts",
+    "locked-accounts",
+    "stats",
 ];
 
 /// 权限资源分类（展示元数据，与前端 constants/permission-groups.ts 同源）。

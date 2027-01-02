@@ -603,6 +603,12 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                 ("export-approvals", "create"),
                 ("export-approvals", "read"),
                 ("customer-prepayments", "*"),
+                // 总经理安全日志与统计读面：/login-logs、/alerts、/locked-accounts、/stats
+                // 在 /api/v1/erp 根级 merge，路径段即注册资源名，GET 派生 read。
+                ("login-logs", "read"),
+                ("alerts", "read"),
+                ("locked-accounts", "read"),
+                ("stats", "read"),
             ],
         )]
     }
