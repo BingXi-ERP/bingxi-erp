@@ -216,7 +216,7 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermValue> = {
     'bpm-approvals:create',
   ],
   'sales-analysis': ['sales-analysis:read'],
-  wage: ['users:read'],
+  wage: ['labor-contracts:read', 'social-insurance:read', 'occupational-health:read'],
   logistics: ['logistics:read'],
   // /workflow 是纯别名（router 里 `redirect: '/bpm'`），门控事实来源是
   // 目标路由 /bpm 的 meta——登记本条不是为了参与派生（派生走 redirect 链继承，见

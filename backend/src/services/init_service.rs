@@ -240,6 +240,11 @@ pub const PERMISSION_RESOURCES: &[&str] = &[
     "textile-export-requirements",
     // ===== 人力资源域 =====
     "employees",
+    // 人事合规三模块（劳动合同/社保/职业健康）：/wage 工作区页签门控即按本段名派生，
+    // 未登记则种子闸门点名未注册资源、角色授权行运行期永不命中。
+    "labor-contracts",
+    "social-insurance",
+    "occupational-health",
     // ===== 安全环保域 =====
     "safety-records",
     "environmental-records",

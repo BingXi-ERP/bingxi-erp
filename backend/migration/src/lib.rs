@@ -300,6 +300,12 @@
 //!    oa-announcements 通配行收为显式 read 键；与初始化矩阵 init_service_ops/permission.rs 的同批
 //!    摘除同源（新装库走种子、存量库走本域）。置于链尾为新的顶层条目（role_permission_matrix 等
 //!    既有撤权/补授域在复用库已记账，并入会被台账整体跳过、撤权永不执行）
+//! 49. hr_compliance_grant: 人事合规页授权补齐域（m0154）——为 hr 与 gm 两岗位补
+//!    labor-contracts/social-insurance/occupational-health 三资源 read 授权行。C4 收口（m0152）
+//!    撤走 hr 的 users:read 后，/wage 三页签原门控键对 hr 不再命中，hr 反而进不了自己的人事
+//!    合规页；同批页签门控已改模块键、初始化矩阵已补入两岗位六行只读授予，本域把存量库缺的
+//!    授权行补齐（新装库走种子、存量库走本域）。置于链尾为新的顶层条目（role_permissions 所在
+//!    system 域与 role_permission_scope_c4 域在复用库已记账，并入会被台账整体跳过、补授永不执行）
 
 pub use sea_orm_migration::prelude::*;
 
@@ -485,6 +491,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::role_permission_scope_c4::Migration),
             // 不合格品台账补缸号列并回填
             Box::new(domain::unqualified_dye_lot::Migration),
+            // 人事合规页授权补齐：hr/gm 补 labor-contracts/social-insurance/occupational-health 只读
+            Box::new(domain::hr_compliance_grant::Migration),
         ]
     }
 }

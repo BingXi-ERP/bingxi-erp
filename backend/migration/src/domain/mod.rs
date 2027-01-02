@@ -301,3 +301,5 @@ pub mod customer_prepayments;
 pub mod role_permission_scope_c4;
 // 不合格品台账补缸号列并回填
 pub mod unqualified_dye_lot;
+// 人事合规页授权补齐（hr/gm 三模块只读），链尾独立域
+pub mod hr_compliance_grant;

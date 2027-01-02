@@ -392,19 +392,19 @@ export const WORKSPACES: Readonly<Record<string, WorkspaceDefinition>> = {
       'labor-contracts',
       'laborContracts',
       () => import('@/views/labor-contracts/index.vue'),
-      'users:read'
+      'labor-contracts:read'
     ),
     tab(
       'social-insurance',
       'socialInsurance',
       () => import('@/views/social-insurance/index.vue'),
-      'users:read'
+      'social-insurance:read'
     ),
     tab(
       'occupational-health',
       'occupationalHealth',
       () => import('@/views/occupational-health/index.vue'),
-      'users:read'
+      'occupational-health:read'
     ),
   ]),
   '/inventory': workspace('/inventory', 'inventoryList', [
