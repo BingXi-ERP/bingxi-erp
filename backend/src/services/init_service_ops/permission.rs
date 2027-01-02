@@ -553,6 +553,10 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                 ("quotations", "read"),
                 ("quotations", "approve"),
                 ("quotations", "reject"),
+                // 坏账核销二级审批链终点：总经理持核销审批/驳回键，可审批本人提交的核销申请
+                // （创建与审批动作分离口径，与报价审批同形）。
+                ("bad-debts", "approve"),
+                ("bad-debts", "reject"),
                 ("period-report-snapshots", "read"),
                 ("industry-benchmarks", "read"),
                 ("users", "read"),
@@ -1065,6 +1069,10 @@ WHERE r.code IN ('gm', 'sales_manager', 'finance', 'auditor')
                     ("customer-credits", "release"),
                     ("customer-credits", "approve"),
                     ("customer-credits", "reject"),
+                    // 坏账核销二级审批链：财务岗持一级/二级两枚审批动作键，持有者可审批
+                    // 本人提交的核销申请（创建与审批动作分离口径，与全站审批权限口径一致）。
+                    ("bad-debts", "approve"),
+                    ("bad-debts", "reject"),
                     ("customer-prepayments", "read"),
                     ("customer-prepayments", "create"),
                     ("customer-prepayments", "update"),

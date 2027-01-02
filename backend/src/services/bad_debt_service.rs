@@ -62,7 +62,7 @@ pub enum BadDebtError {
     },
     #[error("核销金额超过应收单未收金额：申请 {requested}，未收 {unpaid}")]
     WriteoffAmountExceeds { requested: Decimal, unpaid: Decimal },
-    #[error("不能审批自己提交的核销申请")]
+    #[error("您暂无坏账核销审批权限，无法审批本人提交的核销申请，请交由其他审批人处理")]
     SelfApprovalForbidden,
     #[error("只有申请人可以取消核销申请")]
     NotApplicant,
@@ -556,6 +556,7 @@ impl BadDebtService {
         &self,
         writeoff_id: i64,
         approver_user_id: i32,
+        approver_has_approval_permission: bool,
         req: ApproveWriteoffRequest,
     ) -> Result<bad_debt_writeoff::Model, BadDebtError> {
         let txn = (*self.db).begin().await?;
@@ -570,8 +571,9 @@ impl BadDebtService {
                 expected: writeoff_status::PENDING,
             });
         }
-        // 反自审批：审批人不能是申请人
-        if existing.applicant_user_id == approver_user_id {
+        // 审批权限口径：持有坏账核销模块审批权限者可审批本人提交的核销申请；
+        // 无该权限的申请人不得自审，仍按业务错误拒绝（创建与审批动作分离）。
+        if existing.applicant_user_id == approver_user_id && !approver_has_approval_permission {
             return Err(BadDebtError::SelfApprovalForbidden);
         }
 
@@ -593,6 +595,7 @@ impl BadDebtService {
         &self,
         writeoff_id: i64,
         approver_user_id: i32,
+        approver_has_approval_permission: bool,
         req: ApproveWriteoffRequest,
     ) -> Result<bad_debt_writeoff::Model, BadDebtError> {
         let txn = (*self.db).begin().await?;
@@ -607,8 +610,9 @@ impl BadDebtService {
                 expected: writeoff_status::FINANCE_APPROVED,
             });
         }
-        // 反自审批：审批人不能是申请人
-        if existing.applicant_user_id == approver_user_id {
+        // 审批权限口径：持有坏账核销模块审批权限者可审批本人提交的核销申请；
+        // 无该权限的申请人不得自审，仍按业务错误拒绝（创建与审批动作分离）。
+        if existing.applicant_user_id == approver_user_id && !approver_has_approval_permission {
             return Err(BadDebtError::SelfApprovalForbidden);
         }
 
@@ -647,6 +651,7 @@ impl BadDebtService {
         &self,
         writeoff_id: i64,
         approver_user_id: i32,
+        approver_has_approval_permission: bool,
         req: RejectWriteoffRequest,
     ) -> Result<bad_debt_writeoff::Model, BadDebtError> {
         if req.comment.trim().is_empty() {
@@ -667,8 +672,9 @@ impl BadDebtService {
                 expected: "pending 或 finance_approved",
             });
         }
-        // 反自审批
-        if existing.applicant_user_id == approver_user_id {
+        // 审批权限口径：持有坏账核销模块驳回权限者可驳回本人提交的核销申请；
+        // 无该权限的申请人不得自驳，仍按业务错误拒绝（创建与审批动作分离）。
+        if existing.applicant_user_id == approver_user_id && !approver_has_approval_permission {
             return Err(BadDebtError::SelfApprovalForbidden);
         }
 

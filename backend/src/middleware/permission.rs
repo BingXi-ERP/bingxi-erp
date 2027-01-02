@@ -293,6 +293,13 @@ const PATH_ACTION_SEGMENT_MAP: &[(&str, &str)] = &[
     ("print-xlsx", "print"),
     // 加签端点与审批同权限口径（拥有 bpm-tasks:approve 的处理人可加签）
     ("add-sign", "approve"),
+    // 坏账核销两级审批腿（POST /bad-debts/writeoffs/{id}/finance-approve、
+    // /general-manager-approve）：复合末段若不登记则按方法派生 create，与建单同键，
+    // 建审无法在 RBAC 层分离（自建自审同键）。显式映射为 approve 动作码，两级审批
+    // 共用 bad-debts:approve（URL 保持原形——改 URL 会波及前端调用与路由快照），
+    // 与全站「持模块审批权限者可审自创单」口径对齐。
+    ("finance-approve", "approve"),
+    ("general-manager-approve", "approve"),
 ];
 
 /// 判定一个路径段是否为"动作段形态"：命中关键字表或映射表左列即是。

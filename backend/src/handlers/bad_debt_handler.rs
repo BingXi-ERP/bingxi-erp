@@ -20,6 +20,7 @@
 use axum::{
     Json,
     extract::{Path, Query, State},
+    http::HeaderMap,
 };
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
@@ -35,6 +36,7 @@ use crate::models::bad_debt_provision;
 use crate::models::bad_debt_writeoff;
 use crate::services::bad_debt_service::{BadDebtError, BadDebtService};
 use crate::utils::error::AppError;
+use crate::utils::locale::{LOCALE_ZH, accept_language_locale, bad_debt_self_approval_message};
 use crate::utils::optional_json::OptionalJson;
 use crate::utils::response::ApiResponse;
 
@@ -166,8 +168,14 @@ pub struct RunProvisionResponse {
     pub created_count: usize,
 }
 
-/// BadDebtError → AppError
+/// BadDebtError → AppError（默认中文文案）
 pub fn bad_debt_err(e: BadDebtError) -> AppError {
+    bad_debt_err_with_locale(e, LOCALE_ZH)
+}
+
+/// BadDebtError → AppError（locale 感知：自审拦截文案仅涉及操作者本人的动作与权限，
+/// 属可外显族，按 Accept-Language 协商中英双语）
+pub fn bad_debt_err_with_locale(e: BadDebtError, locale: &str) -> AppError {
     match e {
         BadDebtError::ProvisionNotFound => AppError::not_found("坏账准备记录不存在"),
         BadDebtError::WriteoffNotFound => AppError::not_found("坏账核销申请不存在"),
@@ -181,13 +189,33 @@ pub fn bad_debt_err(e: BadDebtError) -> AppError {
             requested, unpaid
         )),
         BadDebtError::SelfApprovalForbidden => {
-            AppError::permission_denied("不能审批自己提交的核销申请")
+            AppError::business_displayable(bad_debt_self_approval_message(locale))
         }
         BadDebtError::NotApplicant => AppError::permission_denied("只有申请人可以取消核销申请"),
         BadDebtError::Validation(msg) => AppError::validation(msg),
         BadDebtError::Database(e) => AppError::database(e.to_string()),
         // paginate_with_total 返回的 AppError 直接透传
         BadDebtError::App(e) => e,
+    }
+}
+
+/// 审批权限判定：与鉴权中间件共用 `check_permission` 事实源（含 admin 短路、角色权限
+/// 缓存链），键为 `bad-debts:approve` / `bad-debts:reject`。无角色用户一律 false
+/// （fail-closed）。持对应模块审批权限者可审批/驳回本人提交的核销申请（创建与审批
+/// 动作分离口径，与全站审批权限口径一致）。
+async fn has_writeoff_permission(state: &AppState, auth: &AuthContext, action: &str) -> bool {
+    match auth.role_id {
+        Some(role_id) => {
+            crate::middleware::permission::check_permission(
+                &state.db,
+                role_id,
+                "bad-debts",
+                None,
+                action,
+            )
+            .await
+        }
+        None => false,
     }
 }
 
@@ -350,18 +378,22 @@ pub async fn finance_approve(
     auth: AuthContext,
     State(state): State<AppState>,
     Path(id): Path<i64>,
+    headers: HeaderMap,
     OptionalJson(req): OptionalJson<ApproveWriteoffRequest>,
 ) -> Result<Json<ApiResponse<WriteoffInfo>>, AppError> {
     let service = BadDebtService::from_state(&state);
+    let locale = accept_language_locale(&headers);
+    let has_approval_permission = has_writeoff_permission(&state, &auth, "approve").await;
     // 缺体归一为「审批意见未采集」（等价于体 {}），comment 仍由服务层按 Option 语义处理
     let record = service
         .finance_approve(
             id,
             auth.user_id,
+            has_approval_permission,
             req.unwrap_or(ApproveWriteoffRequest { comment: None }),
         )
         .await
-        .map_err(bad_debt_err)?;
+        .map_err(|e| bad_debt_err_with_locale(e, locale))?;
     Ok(Json(ApiResponse::success(record.into())))
 }
 
@@ -370,17 +402,21 @@ pub async fn general_manager_approve(
     auth: AuthContext,
     State(state): State<AppState>,
     Path(id): Path<i64>,
+    headers: HeaderMap,
     OptionalJson(req): OptionalJson<ApproveWriteoffRequest>,
 ) -> Result<Json<ApiResponse<WriteoffInfo>>, AppError> {
     let service = BadDebtService::from_state(&state);
+    let locale = accept_language_locale(&headers);
+    let has_approval_permission = has_writeoff_permission(&state, &auth, "approve").await;
     let record = service
         .general_manager_approve(
             id,
             auth.user_id,
+            has_approval_permission,
             req.unwrap_or(ApproveWriteoffRequest { comment: None }),
         )
         .await
-        .map_err(bad_debt_err)?;
+        .map_err(|e| bad_debt_err_with_locale(e, locale))?;
     Ok(Json(ApiResponse::success(record.into())))
 }
 
@@ -389,13 +425,16 @@ pub async fn reject_writeoff(
     auth: AuthContext,
     State(state): State<AppState>,
     Path(id): Path<i64>,
+    headers: HeaderMap,
     Json(req): Json<RejectWriteoffRequest>,
 ) -> Result<Json<ApiResponse<WriteoffInfo>>, AppError> {
     let service = BadDebtService::from_state(&state);
+    let locale = accept_language_locale(&headers);
+    let has_approval_permission = has_writeoff_permission(&state, &auth, "reject").await;
     let record = service
-        .reject(id, auth.user_id, req)
+        .reject(id, auth.user_id, has_approval_permission, req)
         .await
-        .map_err(bad_debt_err)?;
+        .map_err(|e| bad_debt_err_with_locale(e, locale))?;
     Ok(Json(ApiResponse::success(record.into())))
 }
 
