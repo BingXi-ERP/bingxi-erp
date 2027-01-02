@@ -136,6 +136,17 @@ export interface RoleChangeApproval {
   proposed_allowed: boolean | null;
   applicant_id: number;
   applicant_username: string;
+  approver1_id: number | null;
+  approver1_comment: string | null;
+  approver1_at: string | null;
+  approver2_id: number | null;
+  approver2_comment: string | null;
+  approver2_at: string | null;
+  status: RoleChangeApprovalStatus | string;
+  current_level: number;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
   [key: string]: unknown;
 }
 
@@ -166,8 +177,9 @@ export interface CreateRoleChangeApprovalPayload {
 
 /**
  * L1/L2 审批、驳回共用载荷（唯一真相：role_change_approval_service::ApproveRoleChangeRequest，
- * 三处 handler 均 Json<ApproveRoleChangeRequest>，后端落 approverN_comment 的键为 comments；
- * 原键名 opinion 后端不存在，被 serde 静默丢弃 → 审批意见恒空）。
+ * 后端落 approverN_comment 的键为 comments）。
+ * 同意（approve-l1/l2）选填；驳回（reject）必填——服务层对缺失/全空白/超 255 字符
+ * 返回 VALIDATION_ERROR，前端弹窗与后端同口径校验。
  */
 export interface ApproveRoleChangePayload {
   comments?: string;

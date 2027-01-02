@@ -180,24 +180,24 @@
                 v-if="row.status === 'pending_l1'"
                 size="small"
                 type="success"
-                @click="onRoleChangeAction(row, 'approve-l1')"
+                @click="openApprovalDialog(row, 'approve-l1')"
                 >{{ t('systemGovernance.button.approveL1') }}</el-button
               >
               <el-button
                 v-if="row.status === 'pending_l2'"
                 size="small"
                 type="success"
-                @click="onRoleChangeAction(row, 'approve-l2')"
+                @click="openApprovalDialog(row, 'approve-l2')"
                 >{{ t('systemGovernance.button.approveL2') }}</el-button
               >
               <el-button
                 v-if="row.status === 'pending_l1' || row.status === 'pending_l2'"
                 size="small"
                 type="danger"
-                @click="onRoleChangeAction(row, 'reject')"
+                @click="openApprovalDialog(row, 'reject')"
                 >{{ t('systemGovernance.button.reject') }}</el-button
               >
-              <el-button size="small" @click="onRoleChangeAction(row, 'cancel')">{{
+              <el-button size="small" @click="onRoleChangeCancel(row)">{{
                 t('systemGovernance.button.cancelApproval')
               }}</el-button>
             </template>
@@ -395,6 +395,89 @@
           t('systemGovernance.button.submit')
         }}</el-button>
       </template>
+    </el-dialog>
+
+    <!-- 审批意见弹窗：同意/不同意共用，不同意时原因必填（与后端 reject 校验同口径） -->
+    <el-dialog
+      v-model="approvalDialogVisible"
+      :title="t(APPROVAL_TITLE_KEYS[approvalAction])"
+      :width="isPhone ? '95%' : '460px'"
+    >
+      <el-form label-width="110px" :label-position="isPhone ? 'top' : 'right'">
+        <el-form-item
+          :label="t('systemGovernance.form.approvalComment')"
+          :required="approvalAction === 'reject'"
+        >
+          <el-input
+            v-model="approvalComment"
+            type="textarea"
+            :rows="3"
+            maxlength="255"
+            show-word-limit
+            :placeholder="
+              t(
+                approvalAction === 'reject'
+                  ? 'systemGovernance.form.rejectCommentPlaceholder'
+                  : 'systemGovernance.form.approvalCommentPlaceholder'
+              )
+            "
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="approvalDialogVisible = false">{{
+          t('systemGovernance.button.cancel')
+        }}</el-button>
+        <el-button type="primary" :loading="approvalSubmitting" @click="onSubmitApproval">{{
+          t('systemGovernance.button.submit')
+        }}</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 审批单详情：结构化回显两级审批人/意见/时间（键名=role_change_approvals 实体列） -->
+    <el-dialog
+      v-model="roleChangeDetailVisible"
+      :title="t('systemGovernance.dialog.roleChangeDetail')"
+      :width="isPhone ? '95%' : '640px'"
+    >
+      <el-descriptions v-if="roleChangeDetail" :column="isPhone ? 1 : 2" border>
+        <el-descriptions-item :label="t('systemGovernance.column.approvalNo')">{{
+          detailCell('approval_no')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.changeType')">{{
+          detailCell('change_type')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.targetRoleCode')">{{
+          detailCell('target_role_code')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.applicant')">{{
+          detailCell('applicant_username')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.status')">{{
+          detailCell('status')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.approver1')">{{
+          approverLabel(roleChangeDetail.approver1_id)
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.approver1Comment')">{{
+          detailCell('approver1_comment')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.approver1At')">{{
+          detailCell('approver1_at')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.approver2')">{{
+          approverLabel(roleChangeDetail.approver2_id)
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.approver2Comment')">{{
+          detailCell('approver2_comment')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.approver2At')">{{
+          detailCell('approver2_at')
+        }}</el-descriptions-item>
+        <el-descriptions-item :label="t('systemGovernance.column.completedAt')">{{
+          detailCell('completed_at')
+        }}</el-descriptions-item>
+      </el-descriptions>
     </el-dialog>
 
     <el-dialog
@@ -1176,11 +1259,51 @@ const onSaveRoleChange = async () => {
   }
 };
 
-// 审批单详情
+// 审批单详情：结构化回显两级审批人/意见/时间（键名 = role_change_approvals 实体列）
+const roleChangeDetailVisible = ref(false);
+const roleChangeDetail = ref<Record<string, unknown> | null>(null);
+
+// 枚举列复用列表列同一词表（token → 完整 i18n 键）
+const ROLE_CHANGE_DETAIL_TOKENS: Record<string, Record<string, string>> = {
+  change_type: {
+    assign_role: 'systemGovernance.changeTypeToken.assign_role',
+    assign_permission: 'systemGovernance.changeTypeToken.assign_permission',
+    remove_permission: 'systemGovernance.changeTypeToken.remove_permission',
+  },
+  status: {
+    pending_l1: 'systemGovernance.roleChangeStatus.pending_l1',
+    pending_l2: 'systemGovernance.roleChangeStatus.pending_l2',
+    approved: 'systemGovernance.roleChangeStatus.approved',
+    rejected: 'systemGovernance.roleChangeStatus.rejected',
+    cancelled: 'systemGovernance.roleChangeStatus.cancelled',
+  },
+};
+
+const detailCell = (prop: string): string => {
+  const raw = roleChangeDetail.value?.[prop];
+  if (raw === null || raw === undefined || raw === '') return '-';
+  const tokenMap = ROLE_CHANGE_DETAIL_TOKENS[prop];
+  if (tokenMap) {
+    const key = tokenMap[String(raw)];
+    if (key) return t(key);
+  }
+  return String(raw);
+};
+
+const approverLabel = (id: unknown): string => {
+  if (id === null || id === undefined || id === '') return '-';
+  const uid = Number(id);
+  const name = userOptions.value.find(u => u.id === uid)?.label;
+  return name
+    ? t('systemGovernance.msg.approverWithName', { name, id: uid })
+    : t('systemGovernance.msg.approverWithId', { id: uid });
+};
+
 const onRoleChangeDetail = async (row: Record<string, unknown>) => {
   try {
     const res = (await getRoleChangeApproval(Number(row.id))) as ApiResponse<unknown>;
-    await showDetail(res.data ?? res);
+    roleChangeDetail.value = (res.data ?? res) as Record<string, unknown>;
+    roleChangeDetailVisible.value = true;
   } catch (e) {
     const err = e as { message?: string };
     if (!isGlobalErrorShown(e)) {
@@ -1189,36 +1312,67 @@ const onRoleChangeDetail = async (row: Record<string, unknown>) => {
   }
 };
 
-const onRoleChangeAction = async (
-  row: Record<string, unknown>,
-  action: 'approve-l1' | 'approve-l2' | 'reject' | 'cancel'
-) => {
-  let reason = '';
-  if (action === 'reject') {
-    try {
-      const { value } = await ElMessageBox.prompt(
-        t('systemGovernance.msg.promptRejectReason'),
-        t('systemGovernance.msg.rejectTitle'),
-        {
-          type: 'warning',
-          inputPattern: /\S+/,
-          inputErrorMessage: t('systemGovernance.msg.rejectReasonRequired'),
-        }
-      );
-      reason = value;
-    } catch (error: unknown) {
-      if (isDialogDismissal(error)) return;
-      rethrowNonDismissal('systemGovernance.collectRejectReason', error);
+// 审批弹窗：同意/不同意共用，键名 comments 与后端 ApproveRoleChangeRequest 逐字一致
+type ApprovalAction = 'approve-l1' | 'approve-l2' | 'reject';
+const APPROVAL_TITLE_KEYS: Record<ApprovalAction, string> = {
+  'approve-l1': 'systemGovernance.dialog.approveL1Title',
+  'approve-l2': 'systemGovernance.dialog.approveL2Title',
+  reject: 'systemGovernance.msg.rejectTitle',
+};
+const approvalDialogVisible = ref(false);
+const approvalSubmitting = ref(false);
+const approvalAction = ref<ApprovalAction>('approve-l1');
+const approvalTargetId = ref(0);
+const approvalComment = ref('');
+
+const openApprovalDialog = (row: Record<string, unknown>, action: ApprovalAction) => {
+  approvalAction.value = action;
+  approvalTargetId.value = Number(row.id);
+  approvalComment.value = '';
+  approvalDialogVisible.value = true;
+};
+
+const onSubmitApproval = async () => {
+  const comment = approvalComment.value.trim();
+  // 与后端 reject 校验同口径：不同意必须带原因
+  if (approvalAction.value === 'reject' && comment === '') {
+    ElMessage.warning(t('systemGovernance.msg.rejectReasonRequired'));
+    return;
+  }
+  approvalSubmitting.value = true;
+  try {
+    const id = approvalTargetId.value;
+    if (approvalAction.value === 'approve-l1')
+      await approveRoleChangeL1(id, { comments: comment || undefined });
+    else if (approvalAction.value === 'approve-l2')
+      await approveRoleChangeL2(id, { comments: comment || undefined });
+    else await rejectRoleChangeApproval(id, { comments: comment });
+    ElMessage.success(t('systemGovernance.msg.actionDone'));
+    approvalDialogVisible.value = false;
+    loadRoleChanges();
+  } catch (e) {
+    const err = e as { message?: string };
+    if (!isGlobalErrorShown(e)) {
+      ElMessage.error(err.message || t('systemGovernance.msg.operationFailed'));
     }
+  } finally {
+    approvalSubmitting.value = false;
+  }
+};
+
+const onRoleChangeCancel = async (row: Record<string, unknown>) => {
+  try {
+    await ElMessageBox.confirm(
+      t('systemGovernance.msg.confirmCancelApproval'),
+      t('systemGovernance.msg.confirmTitle'),
+      { type: 'warning' }
+    );
+  } catch (error: unknown) {
+    if (isDialogDismissal(error)) return;
+    rethrowNonDismissal('systemGovernance.onRoleChangeCancel', error);
   }
   try {
-    if (action === 'approve-l1') await approveRoleChangeL1(Number(row.id));
-    else if (action === 'approve-l2') await approveRoleChangeL2(Number(row.id));
-    else if (action === 'reject')
-      // 后端 reject/approve 共用 ApproveRoleChangeRequest，意见键名 comments
-      //（原键 opinion 后端不存在，驳回原因被 serde 静默丢弃）
-      await rejectRoleChangeApproval(Number(row.id), { comments: reason });
-    else await cancelRoleChangeApproval(Number(row.id));
+    await cancelRoleChangeApproval(Number(row.id));
     ElMessage.success(t('systemGovernance.msg.actionDone'));
     loadRoleChanges();
   } catch (e) {
