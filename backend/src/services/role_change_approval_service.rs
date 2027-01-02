@@ -221,6 +221,23 @@ impl RoleChangeApprovalService {
             return Err(AppError::business("当前状态不允许拒绝"));
         }
 
+        // 拒绝必须带原因：缺失或全空白在入库前拦截，保证拒绝原因可回显
+        let reason = req
+            .comments
+            .as_deref()
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string();
+        if reason.is_empty() {
+            return Err(AppError::validation_displayable("拒绝时必须填写原因"));
+        }
+        // 列宽 VARCHAR(255)：超长在入库前拦截，避免落库报错 500
+        if reason.chars().count() > 255 {
+            return Err(AppError::validation_displayable(
+                "拒绝原因不能超过 255 个字符",
+            ));
+        }
+
         let now = Utc::now();
         // 从 Model 直接读当前层级（字段非 Option，无 unwrap），避免 ActiveValue::unwrap 脆弱写法。
         let current_level = model.current_level;
@@ -229,11 +246,11 @@ impl RoleChangeApprovalService {
         // 根据当前层级设置审批人
         if current_level == 1 {
             active.approver1_id = Set(Some(approver_id));
-            active.approver1_comment = Set(req.comments);
+            active.approver1_comment = Set(Some(reason));
             active.approver1_at = Set(Some(now.into()));
         } else {
             active.approver2_id = Set(Some(approver_id));
-            active.approver2_comment = Set(req.comments);
+            active.approver2_comment = Set(Some(reason));
             active.approver2_at = Set(Some(now.into()));
         }
 
