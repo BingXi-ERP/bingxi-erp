@@ -14,7 +14,7 @@
 
       <div class="toolbar">
         <el-form inline :aria-label="t('inventoryBatch.batchListTab.ariaFilterForm')">
-          <el-form-item :label="t('inventoryBatch.batchListTab.filterBatchNo')">
+          <el-form-item :label="t('inventoryBatch.batchListTab.colDyeLotNo')">
             <el-input
               v-model="queryParams.batchNo"
               :placeholder="t('inventoryBatch.batchListTab.placeholderInput')"
@@ -66,10 +66,6 @@
         <ul class="card-list" :aria-label="t('inventoryBatch.batchListTab.ariaTable')">
           <li v-for="(row, index) in batchList" :key="row.id ?? index" class="card-item">
             <dl class="card-fields">
-              <div class="field field-emphasis">
-                <dt>{{ t('inventoryBatch.batchListTab.colBatchNo') }}</dt>
-                <dd>{{ row.batch_no }}</dd>
-              </div>
               <div class="field">
                 <dt>{{ t('inventoryBatch.batchListTab.colProductName') }}</dt>
                 <dd>{{ row.product_name }}</dd>
@@ -78,9 +74,9 @@
                 <dt>{{ t('inventoryBatch.batchListTab.colColorNo') }}</dt>
                 <dd>{{ row.color_no }}</dd>
               </div>
-              <div class="field">
+              <div class="field field-emphasis">
                 <dt>{{ t('inventoryBatch.batchListTab.colDyeLotNo') }}</dt>
-                <dd>{{ row.dye_lot_no }}</dd>
+                <dd>{{ row.dye_lot_no || row.batch_no }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('inventoryBatch.batchListTab.colGrade') }}</dt>
@@ -160,11 +156,6 @@
         :aria-label="t('inventoryBatch.batchListTab.ariaTable')"
       >
         <el-table-column
-          prop="batch_no"
-          :label="t('inventoryBatch.batchListTab.colBatchNo')"
-          width="140"
-        />
-        <el-table-column
           prop="product_name"
           :label="t('inventoryBatch.batchListTab.colProductName')"
         />
@@ -176,8 +167,11 @@
         <el-table-column
           prop="dye_lot_no"
           :label="t('inventoryBatch.batchListTab.colDyeLotNo')"
-          width="100"
-        />
+          width="140"
+          show-overflow-tooltip
+        >
+          <template #default="{ row }">{{ row.dye_lot_no || row.batch_no }}</template>
+        </el-table-column>
         <el-table-column
           prop="grade"
           :label="t('inventoryBatch.batchListTab.colGrade')"

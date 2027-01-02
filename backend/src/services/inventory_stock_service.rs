@@ -911,7 +911,12 @@ impl InventoryStockService {
             query = query.filter(inventory_stock::Column::Grade.eq(grade));
         }
         if let Some(batch) = filter.batch_no.as_deref().filter(|s| !s.is_empty()) {
-            query = query.filter(inventory_stock::Column::BatchNo.like(safe_like_pattern(batch)));
+            let pattern = safe_like_pattern(batch);
+            query = query.filter(
+                inventory_stock::Column::BatchNo
+                    .like(&pattern)
+                    .or(inventory_stock::Column::DyeLotNo.like(&pattern)),
+            );
         }
         if let Some(color) = filter.color_no.as_deref().filter(|s| !s.is_empty()) {
             query = query.filter(inventory_stock::Column::ColorNo.like(safe_like_pattern(color)));

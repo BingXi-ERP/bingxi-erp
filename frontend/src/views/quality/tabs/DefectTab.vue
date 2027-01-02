@@ -21,8 +21,8 @@
                 <dd>{{ row.unqualified_no }}</dd>
               </div>
               <div class="field">
-                <dt>{{ t('quality.recordTab.colBatchNo') }}</dt>
-                <dd>{{ row.batch_no }}</dd>
+                <dt>{{ t('quality.recordTab.colDyeLotNo') }}</dt>
+                <dd>{{ row.dye_lot_no || row.batch_no }}</dd>
               </div>
               <div class="field">
                 <dt>{{ t('quality.defectTab.colQuantity') }}</dt>
@@ -78,7 +78,11 @@
           :label="t('quality.recordTab.colRecordNo')"
           width="140"
         />
-        <el-table-column prop="batch_no" :label="t('quality.recordTab.colBatchNo')" width="120" />
+        <el-table-column
+          prop="dye_lot_no"
+          :label="t('quality.recordTab.colDyeLotNo')"
+          width="120"
+        />
         <el-table-column
           prop="unqualified_qty"
           :label="t('quality.defectTab.colQuantity')"

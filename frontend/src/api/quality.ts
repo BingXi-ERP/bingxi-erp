@@ -365,6 +365,7 @@ export interface UnqualifiedProductRecord {
   inspection_id: number | null;
   product_id: number;
   batch_no: string | null;
+  dye_lot_no: string | null;
   unqualified_qty: string;
   unqualified_reason: string;
   handling_method: string;

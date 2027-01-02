@@ -299,3 +299,5 @@ pub mod customer_prepayments;
 // C4 权限越权收口（hr/operator 超额授权撤回），链尾独立域：
 // role_permissions 所在 system 域与 role_permission_matrix 域在复用库上已记账，并入会被整体跳过。
 pub mod role_permission_scope_c4;
+// 不合格品台账补缸号列并回填
+pub mod unqualified_dye_lot;

@@ -43,7 +43,7 @@ const isNarrow = computed(() => width.value < 768);
 
 const searchForm = ref({
   product_id: '',
-  batch_no: '',
+  dye_lot_no: '',
   color_no: '',
   grade: '',
 });
@@ -124,7 +124,7 @@ const syncQueryParams = () => {
     'product_id',
     searchForm.value.product_id ? Number(searchForm.value.product_id) : undefined
   );
-  setQueryParam('batch_no', searchForm.value.batch_no || undefined);
+  setQueryParam('dye_lot_no', searchForm.value.dye_lot_no || undefined);
   setQueryParam('color_no', searchForm.value.color_no || undefined);
   setQueryParam('grade', searchForm.value.grade || undefined);
 };
@@ -138,7 +138,7 @@ const handleSearch = () => {
 const handleReset = () => {
   searchForm.value = {
     product_id: '',
-    batch_no: '',
+    dye_lot_no: '',
     color_no: '',
     grade: '',
   };
@@ -218,7 +218,7 @@ const handleQuickSearch = async () => {
 };
 
 const selectFromSearch = (item: FiveDimensionItem) => {
-  searchForm.value.batch_no = item.batch_no || '';
+  searchForm.value.dye_lot_no = item.dye_lot_no || '';
   searchForm.value.color_no = item.color_no || '';
   searchForm.value.grade = item.grade || '';
   searchDialogVisible.value = false;
@@ -257,9 +257,6 @@ const selectFromSearch = (item: FiveDimensionItem) => {
             <ElDescriptionsItem :label="t('fiveDimension.index.labelProductId')">{{
               parseResult.product_id
             }}</ElDescriptionsItem>
-            <ElDescriptionsItem :label="t('fiveDimension.index.labelBatchNo')">{{
-              parseResult.batch_no
-            }}</ElDescriptionsItem>
             <ElDescriptionsItem :label="t('fiveDimension.index.labelColorNo')">{{
               parseResult.color_no
             }}</ElDescriptionsItem>
@@ -288,8 +285,8 @@ const selectFromSearch = (item: FiveDimensionItem) => {
         </ElCol>
         <ElCol :span="6">
           <ElInput
-            v-model="searchForm.batch_no"
-            :placeholder="t('fiveDimension.index.placeholderBatchNo')"
+            v-model="searchForm.dye_lot_no"
+            :placeholder="t('fiveDimension.index.placeholderDyeLotNo')"
             class="filter-item"
             @keyup.enter="handleSearch"
           />
@@ -339,7 +336,6 @@ const selectFromSearch = (item: FiveDimensionItem) => {
         :label="t('fiveDimension.index.colProductName')"
         width="150"
       />
-      <ElTableColumn prop="batch_no" :label="t('fiveDimension.index.colBatchNo')" width="120" />
       <ElTableColumn prop="color_no" :label="t('fiveDimension.index.colColorNo')" width="100" />
       <ElTableColumn prop="dye_lot_no" :label="t('fiveDimension.index.colDyeLotNo')" width="120" />
       <ElTableColumn prop="grade" :label="t('fiveDimension.index.colGrade')" width="100" />
@@ -406,9 +402,6 @@ const selectFromSearch = (item: FiveDimensionItem) => {
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="t('fiveDimension.index.colProductName')">{{
             viewData.product_name || '-'
-          }}</ElDescriptionsItem>
-          <ElDescriptionsItem :label="t('fiveDimension.index.labelBatchNo')">{{
-            viewData.batch_no
           }}</ElDescriptionsItem>
           <ElDescriptionsItem :label="t('fiveDimension.index.labelColorNo')">{{
             viewData.color_no
@@ -550,7 +543,6 @@ const selectFromSearch = (item: FiveDimensionItem) => {
             :label="t('fiveDimension.index.colProductName')"
             width="120"
           />
-          <ElTableColumn prop="batch_no" :label="t('fiveDimension.index.colBatchNo')" width="120" />
           <ElTableColumn prop="color_no" :label="t('fiveDimension.index.colColorNo')" width="80" />
           <ElTableColumn
             prop="dye_lot_no"

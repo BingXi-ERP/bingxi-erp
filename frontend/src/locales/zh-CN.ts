@@ -4406,7 +4406,6 @@ export default {
       colRecordNo: '记录编号',
       colInspectionType: '检验类型',
       colProduct: '产品',
-      colBatchNo: '批次号',
       colDyeLotNo: '缸号',
       colInspectionDate: '检验日期',
       colInspector: '检验员',
@@ -13920,10 +13919,8 @@ export default {
       buttonReset: '重置',
       buttonConfirm: '确认',
       buttonCancel: '取消',
-      filterBatchNo: '批次号',
       filterColorNo: '色号',
       filterGrade: '等级',
-      colBatchNo: '批次号',
       colProductName: '产品名称',
       colColorNo: '色号',
       colWidth: '门幅',
@@ -14205,7 +14202,6 @@ export default {
 
       filterStatus: '状态',
       filterBatchNo: '缸号',
-      filterDyeLotNo: '染色批号',
       placeholderDyeLotNo: '请输入染色批号',
       colDyeLotNo: '染色批号',
       colIndex: '序号',
@@ -14537,7 +14533,6 @@ export default {
       ariaViewDialog: '查看对话框',
       ariaWarehouseTable: '仓库分布表格',
       colFiveDimensionId: '五维ID',
-      colBatchNo: '批次号',
       colColorNo: '色号',
       colDyeLotNo: '染缸号',
       colProductId: '产品ID',
@@ -14575,12 +14570,11 @@ export default {
 
       colBusinessType: '业务类型',
 
-      labelBatchNo: '批次号',
       labelColorNo: '色号',
       labelDyeLotNo: '染缸号',
+      placeholderDyeLotNo: '请输入缸号',
       labelGrade: '等级',
       labelProductId: '产品ID',
-      placeholderBatchNo: '请输入批次号',
       placeholderColorNo: '请输入色号',
 
       placeholderGrade: '请选择等级',

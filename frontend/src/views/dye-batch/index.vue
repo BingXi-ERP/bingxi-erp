@@ -46,14 +46,6 @@
             @clear="handleQuery"
           />
         </el-form-item>
-        <el-form-item :label="t('dyeBatch.index.filterDyeLotNo')">
-          <el-input
-            v-model="queryParams.dye_lot_no"
-            :placeholder="t('dyeBatch.index.placeholderDyeLotNo')"
-            clearable
-            @clear="handleQuery"
-          />
-        </el-form-item>
         <el-form-item :label="t('dyeBatch.index.filterStatus')">
           <el-select
             v-model="queryParams.status"
@@ -388,7 +380,6 @@ const isPhone = computed(() => width.value < 768);
 const queryParams = reactive({
   color_no: '',
   batch_no: '',
-  dye_lot_no: '',
   status: '',
 });
 
@@ -461,7 +452,6 @@ const formRules = {
 const syncQueryParams = () => {
   setQueryParam('color_no', queryParams.color_no || undefined);
   setQueryParam('batch_no', queryParams.batch_no || undefined);
-  setQueryParam('dye_lot_no', queryParams.dye_lot_no || undefined);
   setQueryParam('status', queryParams.status || undefined);
 };
 
@@ -489,7 +479,6 @@ const handleQuery = () => {
 const handleReset = () => {
   queryParams.color_no = '';
   queryParams.batch_no = '';
-  queryParams.dye_lot_no = '';
   queryParams.status = '';
   syncQueryParams();
   page.value = 1;
