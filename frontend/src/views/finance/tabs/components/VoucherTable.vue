@@ -125,10 +125,15 @@
         prop="created_at"
         :label="t('finance.voucherTable.columnCreatedAt')"
         width="160"
-      />
+      >
+        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+      </el-table-column>
+      <!-- 空表时 fit 会按内容重分配列宽，操作列头被压成半宽；显式 min-width
+           与固定 width 同设，保证空表/有数据两种状态下列头宽度恒定。 -->
       <el-table-column
         :label="t('finance.voucherTable.columnAction')"
         width="200"
+        min-width="200"
         :fixed="isPhone ? false : 'right'"
       >
         <template #default="{ row }">
@@ -194,6 +199,7 @@ import { useI18n } from 'vue-i18n';
 import { ElEmpty, ElPagination } from 'element-plus';
 import type { Voucher } from '@/api/finance';
 import { useBreakpoint } from '@/composables/useBreakpoint';
+import { formatDateTime } from '@/utils';
 
 const { t } = useI18n({ useScope: 'global' });
 
