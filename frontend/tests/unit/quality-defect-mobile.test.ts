@@ -36,7 +36,7 @@ describe('不良品 Tab 手机端适配契约锁', () => {
     const pk = phoneBlock();
     for (const f of [
       'unqualified_no',
-      'batch_no',
+      'dye_lot_no',
       'unqualified_qty',
       'unqualified_reason',
       'grade',

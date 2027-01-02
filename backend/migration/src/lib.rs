@@ -483,6 +483,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::customer_prepayments::Migration),
             // C4 权限越权收口：hr/operator 两岗位超额授权撤回（存量库通道，与初始化矩阵收紧同源）
             Box::new(domain::role_permission_scope_c4::Migration),
+            // 不合格品台账补缸号列并回填
+            Box::new(domain::unqualified_dye_lot::Migration),
         ]
     }
 }

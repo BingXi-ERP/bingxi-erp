@@ -17,6 +17,8 @@ pub struct Model {
     pub product_id: i32,
     #[sea_orm(column_name = "batch_no")]
     pub batch_no: Option<String>,
+    #[sea_orm(column_name = "dye_lot_no")]
+    pub dye_lot_no: Option<String>,
     #[sea_orm(column_name = "unqualified_qty")]
     pub unqualified_qty: Decimal,
     #[sea_orm(column_name = "unqualified_reason")]

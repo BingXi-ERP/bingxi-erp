@@ -720,6 +720,7 @@ impl QualityInspectionService {
             inspection_id: Set(Some(record_id)),
             product_id: Set(record.product_id),
             batch_no: Set(record.batch_no.clone()),
+            dye_lot_no: Set(record.dye_lot_no.clone()),
             unqualified_qty: Set(req.unqualified_qty),
             unqualified_reason: Set(req.unqualified_reason),
             handling_method: Set(req.handling_method.clone()),
