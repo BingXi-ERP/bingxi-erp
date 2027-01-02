@@ -303,3 +303,5 @@ pub mod role_permission_scope_c4;
 pub mod unqualified_dye_lot;
 // 人事合规页授权补齐（hr/gm 三模块只读），链尾独立域
 pub mod hr_compliance_grant;
+// 坏账核销审批授权补齐（finance/gm 审批/驳回），链尾独立域
+pub mod bad_debt_grant;
