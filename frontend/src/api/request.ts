@@ -1,7 +1,8 @@
 import { API_BASE_URL } from '@/api/base-url';
 import axios from 'axios';
+import { h } from 'vue';
 import type { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
-import { ElMessage } from 'element-plus';
+import { ElButton, ElMessage, ElNotification } from 'element-plus';
 import { msg } from '@/utils/message';
 import { logger } from '@/utils/logger';
 // Wave B-3：移除 access_token / refresh_token 的 localStorage 引用
@@ -45,12 +46,13 @@ const _recentErrors = new Map<string, number>();
 const ERROR_DEDUP_WINDOW_MS = 5000;
 // 网络断开兜底文案只弹一次，直到有请求成功（证明网络恢复）再重置
 let _networkErrorToastShown = false;
-function showErrorOnce(message: string): void {
+function showErrorOnce(message: string): boolean {
   const now = Date.now();
   const lastShown = _recentErrors.get(message);
-  if (lastShown !== undefined && now - lastShown < ERROR_DEDUP_WINDOW_MS) return;
+  if (lastShown !== undefined && now - lastShown < ERROR_DEDUP_WINDOW_MS) return false;
   _recentErrors.set(message, now);
   ElMessage.error(message);
+  return true;
 }
 
 export { isGlobalErrorShown, GLOBAL_ERROR_SHOWN } from './global-error-mark';
@@ -133,6 +135,86 @@ export function formatRequestErrorDetail(detail: RequestErrorDetail): string {
     `${label('status')}: ${value(detail.status)}`,
     `${label('time')}: ${value(detail.timestamp)}`,
   ].join('\n');
+}
+
+// C3 补证通道：业务 toast 之外挂一条常驻诊断通知（trace_id、请求方法与路径、HTTP 状态、
+// 发生时间），用户可直接查看并一键复制回报。同一错误键在去重窗口内只弹一条；
+// 新错误替换旧通知，避免并发失败刷屏。
+let _detailNotification: { close: () => void } | null = null;
+let _lastDetailKey = '';
+let _lastDetailAt = 0;
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // 安全上下文受限或用户拒绝时回退 execCommand
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function showErrorDetailOnce(detail: RequestErrorDetail): void {
+  const t = i18n.global.t;
+  const key = `${detail.trace_id}|${detail.method}|${detail.path}|${detail.status}`;
+  const now = Date.now();
+  if (key === _lastDetailKey && now - _lastDetailAt < ERROR_DEDUP_WINDOW_MS) return;
+  _lastDetailKey = key;
+  _lastDetailAt = now;
+  const unknown = t('requestError.unknown');
+  const value = (raw: string | number | null): string =>
+    raw === null || raw === '' ? unknown : String(raw);
+  const lines = [
+    `${t('requestError.traceId')}: ${value(detail.trace_id)}`,
+    `${value(detail.method)} ${value(detail.path)}`,
+    `${t('requestError.status')}: ${value(detail.status)}`,
+    `${t('requestError.time')}: ${value(detail.timestamp)}`,
+  ];
+  const copyText = formatRequestErrorDetail(detail);
+  const onCopy = () => {
+    void copyTextToClipboard(copyText).then(ok => {
+      if (ok) ElMessage.success(t('requestError.copied'));
+      else ElMessage.warning(t('requestError.copyFailed'));
+    });
+  };
+  _detailNotification?.close();
+  _detailNotification = ElNotification({
+    type: 'error',
+    title: t('requestError.detailTitle'),
+    message: h('div', { style: 'line-height: 1.7; word-break: break-all' }, [
+      ...lines.map(line => h('div', line)),
+      h(
+        ElButton,
+        {
+          size: 'small',
+          type: 'primary',
+          plain: true,
+          style: 'margin-top: 8px',
+          onClick: onCopy,
+        },
+        () => t('requestError.copy')
+      ),
+    ]),
+    duration: 0,
+    showClose: true,
+    onClose: () => {
+      _detailNotification = null;
+    },
+  });
 }
 
 /**
@@ -431,7 +513,9 @@ class Request {
           reqUrl.startsWith('/auth/me/');
         const isSilentAuth401 = isAuthSessionEndpoint && error.response?.status === 401;
         if (!isSilentAuth401) {
-          showErrorOnce(safeMessage);
+          if (showErrorOnce(safeMessage)) {
+            showErrorDetailOnce(errorDetail);
+          }
           // 拦截器已弹后端业务文案：标记后上层 catch 不再重复弹 axios 技术串，
           // 同时替换 error.message 供仍直接读取它的调用方拿到同一业务文案。
           Object.assign(error, { [GLOBAL_ERROR_SHOWN]: true });
