@@ -295,6 +295,11 @@
 //!    （2026-12-24 用户裁定：项目不需要微信小程序，只保留手机端与 Web 端；小程序登录
 //!    handler、微信接口服务与身份实体模型已一并删除）。down 按建表域同构 DDL 重建该表；
 //!    置于链尾为新的顶层条目（并入 miniapp_identity 建表域会被台账整体跳过、永不执行）
+//! 48. role_permission_scope_c4: C4 权限越权收口域（m0152）——撤回 hr 的 users:read/roles:read
+//!    与 operator 的 users:create/users:update/notifications:create 历史授权行，并把 operator 的
+//!    oa-announcements 通配行收为显式 read 键；与初始化矩阵 init_service_ops/permission.rs 的同批
+//!    摘除同源（新装库走种子、存量库走本域）。置于链尾为新的顶层条目（role_permission_matrix 等
+//!    既有撤权/补授域在复用库已记账，并入会被台账整体跳过、撤权永不执行）
 
 pub use sea_orm_migration::prelude::*;
 
@@ -476,6 +481,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::customer_credit_approval::Migration),
             // 客户预收款入账表
             Box::new(domain::customer_prepayments::Migration),
+            // C4 权限越权收口：hr/operator 两岗位超额授权撤回（存量库通道，与初始化矩阵收紧同源）
+            Box::new(domain::role_permission_scope_c4::Migration),
         ]
     }
 }
