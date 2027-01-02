@@ -5,7 +5,7 @@
         <div class="card-header">
           <span>{{ t('notification.index.pageTitle') }}</span>
           <div class="header-actions">
-            <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="unread-badge">
+            <el-badge is-dot :hidden="unreadCount === 0" class="unread-badge">
               <el-button link type="primary" @click="handleMarkAllRead">{{
                 t('notification.index.buttonMarkAllRead')
               }}</el-button>
