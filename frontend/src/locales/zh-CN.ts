@@ -756,6 +756,7 @@ export default {
       printTargets: '打印目标',
       apiGateway: 'API 网关',
       paymentChannels: '支付通道',
+      paymentMethods: '付款方式',
       systemUpdate: '系统更新',
       advanced: '高级功能',
       notification: '通知管理',

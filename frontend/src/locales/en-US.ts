@@ -762,6 +762,7 @@ export default {
       printTargets: 'Print Targets',
       apiGateway: 'API Gateway',
       paymentChannels: 'Payment Channels',
+      paymentMethods: 'Payment Methods',
       systemUpdate: 'System Update',
       advanced: 'Advanced Features',
       notification: 'Notification',
