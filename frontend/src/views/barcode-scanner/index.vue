@@ -212,8 +212,8 @@ const handleScanToShip = async () => {
               <ElDescriptionsItem :label="$t('barcodeScanner.detail.productName')">{{
                 scanResult.product_name
               }}</ElDescriptionsItem>
-              <ElDescriptionsItem :label="$t('barcodeScanner.detail.batchNo')">{{
-                scanResult.batch_no
+              <ElDescriptionsItem :label="$t('barcodeScanner.detail.dyeLotNo')">{{
+                scanResult.dye_lot_no
               }}</ElDescriptionsItem>
               <ElDescriptionsItem :label="$t('barcodeScanner.detail.colorNo')">{{
                 scanResult.color_no

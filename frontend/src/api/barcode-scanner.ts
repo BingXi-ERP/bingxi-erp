@@ -23,6 +23,7 @@ export interface ScanData {
   product_id: number;
   product_name: string;
   batch_no: string;
+  dye_lot_no: string;
   color_no: string;
   grade: string;
   quantity_meters: number;

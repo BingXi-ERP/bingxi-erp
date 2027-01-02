@@ -170,6 +170,7 @@ pub async fn scan_inventory(
         "piece_no": piece.piece_no,
         "product_id": piece.product_id,
         "batch_no": piece.batch_no,
+        "dye_lot_no": piece.dye_lot_no,
         "warehouse_id": piece.warehouse_id,
         "location_id": piece.location_id,
         "length": piece.length,

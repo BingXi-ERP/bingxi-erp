@@ -389,10 +389,14 @@ impl QualityInspectionService {
         if let Some(product_id) = params.product_id {
             query = query.filter(quality_inspection_record::Column::ProductId.eq(product_id));
         }
-        // 批号按片段模糊匹配（用户输入的是缸号/批次号的一部分），并转义 LIKE 通配符
+        // 缸号片段模糊匹配：染色链记录 batch_no 与 dye_lot_no 同值，两列任一命中即返回
         if let Some(batch_no) = &params.batch_no {
             let pattern = safe_like_pattern(batch_no);
-            query = query.filter(quality_inspection_record::Column::BatchNo.like(&pattern));
+            query = query.filter(
+                quality_inspection_record::Column::BatchNo
+                    .like(&pattern)
+                    .or(quality_inspection_record::Column::DyeLotNo.like(&pattern)),
+            );
         }
         // 多态锚等值下推：related_type 与 related_id 成对出现时按匹/收货单拉判定列表
         if let Some(related_type) = &params.related_type {
