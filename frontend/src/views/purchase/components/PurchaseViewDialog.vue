@@ -156,6 +156,9 @@ async function saveItem(item: PurchaseOrderItem) {
         <el-descriptions-item :label="t('purchase.viewDlg.supplier')">{{
           data.supplier_name
         }}</el-descriptions-item>
+        <el-descriptions-item :label="t('purchase.viewDlg.department')">{{
+          data.department_name
+        }}</el-descriptions-item>
         <el-descriptions-item :label="t('purchase.viewDlg.orderDate')">{{
           data.order_date
         }}</el-descriptions-item>

@@ -71,12 +71,15 @@
           <el-form-item :label="t('purchase.createDlg.department')" prop="department_id">
             <el-select
               v-model="localForm.department_id"
-              :disabled="departmentLocked"
+              disabled
               :placeholder="t('purchase.createDlg.departmentPlaceholder')"
               style="width: 100%"
             >
               <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
             </el-select>
+            <div v-if="!hasAccountDepartment" class="department-hint">
+              {{ t('purchase.createDlg.departmentNoAccountHint') }}
+            </div>
           </el-form-item>
         </el-col>
       </el-row>
@@ -218,9 +221,10 @@
             </div>
             <NumericInput v-model="item.subtotal" class="col-amount" readonly :precision="2" />
             <el-button
-              v-if="localForm.items.length > 1"
+              class="col-action"
               size="small"
               type="danger"
+              :disabled="localForm.items.length <= 1"
               @click="onRemoveItem(index)"
               >{{ t('purchase.createDlg.delete') }}</el-button
             >
@@ -375,19 +379,28 @@ const emit = defineEmits<{
 
 const userStore = useUserStore();
 const localForm = ref<CreateFormData>(deepClone(props.form));
-// 部门按登录账号所属部门自动填入并只读：换账号即带该账号部门，禁止手填覆盖
+// 部门按登录账号所属部门自动填入且始终只读：账号有部门即带入，无部门禁用并给业务化提示，一律不可手选覆盖
 const currentDepartmentId = computed(() => userStore.userInfo?.department_id ?? null);
-const departmentLocked = computed(() => currentDepartmentId.value !== null);
+const hasAccountDepartment = computed(() => currentDepartmentId.value !== null);
+
+const applyAccountDepartment = () => {
+  if (currentDepartmentId.value !== null) {
+    localForm.value.department_id = currentDepartmentId.value;
+  }
+};
 
 watch(
   () => props.modelValue,
   visible => {
-    if (visible && currentDepartmentId.value !== null) {
-      localForm.value.department_id = currentDepartmentId.value;
+    if (visible) {
+      applyAccountDepartment();
     }
   },
   { immediate: true }
 );
+
+// 刷新首屏时 /auth/me 异步补全，账号部门晚于弹窗打开才到达时同样回填
+watch(currentDepartmentId, applyAccountDepartment);
 
 // ===== 快速新建 SKU 对照（BUG-001 方案 B：保留强约束，把补录入口带到当前单据）=====
 const quickMappingVisible = ref(false);
@@ -564,6 +577,8 @@ watch(
     if (syncing) return;
     syncing = true;
     localForm.value = deepClone(newForm);
+    // 打开弹窗同 tick 的表单重置（defaultForm 部门为空）会覆盖 modelValue 监听刚写入的部门，克隆后立即重挂
+    applyAccountDepartment();
     nextTick(() => {
       syncing = false;
     });
@@ -635,9 +650,26 @@ watch(
   overflow-x: auto;
 }
 
-.items-header {
-  display: flex;
+/* 表头与明细行共用同一套定轨：flex 布局下表头「操作」文本与行内删除按钮宽度不同，
+   唯一可伸缩的产品列在表头/行分到的余量不一致，色号起整排右移 20-40px、金额落到
+   操作列头下；单行时按钮再被 v-if 摘掉，错位更甚。grid 定轨后逐列严格对齐，
+   删除按钮常驻（单行时禁用）保证单元格数恒等于表头列数。
+   仅产品列可伸缩；税率列 120px 容纳 4 位小数完整显示；
+   1920 宽下固定列合计 794px + 产品列 150px + 间距 < 弹窗内容宽，无横向滚动 */
+.items-header,
+.items-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 150px 100px 100px 120px 160px 100px 64px;
   gap: 6px;
+  align-items: center;
+}
+
+.items-header > *,
+.items-row > * {
+  min-width: 0;
+}
+
+.items-header {
   padding: 8px 0;
   font-weight: 600;
   color: var(--bx-text-primary);
@@ -645,45 +677,22 @@ watch(
 }
 
 .items-row {
-  display: flex;
-  gap: 6px;
-  align-items: center;
   padding: 8px 0;
   border-bottom: 1px solid #f0f0f0;
 }
 
-.col-product {
-  flex: 1 0 150px;
-}
-
-/* 定宽列一律不参与收缩，对话框宽度不足时改由 items-table 横向滚动承接。
-   允许收缩会把数值录入框压到零宽，数量与税率在界面上填不进去 */
-.col-color,
-.col-qty,
-.col-price,
-.col-tax,
-.col-supplier-info,
-.col-amount {
-  flex: none;
-}
-
-.col-color {
-  width: 150px;
-}
-
-.col-qty,
-.col-price,
-.col-tax,
-.col-amount {
-  width: 100px;
-}
-
 .col-supplier-info {
-  width: 160px;
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.department-hint {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--bx-color-danger);
 }
 
 @media (max-width: 768px) {
@@ -693,34 +702,14 @@ watch(
   }
 
   .items-row {
-    flex-wrap: wrap;
+    grid-template-columns: 1fr;
     gap: 8px;
     padding: 10px 0;
-  }
-
-  .items-row > * {
-    margin-right: 0;
-  }
-
-  .col-product,
-  .col-color,
-  .col-qty,
-  .col-price,
-  .col-amount,
-  .col-supplier-info {
-    flex: 0 0 100%;
-    width: 100%;
-    min-width: 0;
   }
 
   .col-supplier-info {
     white-space: normal;
     text-overflow: clip;
-  }
-
-  .items-row > .el-button {
-    width: 100%;
-    margin-left: 0;
   }
 }
 
