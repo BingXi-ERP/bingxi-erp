@@ -306,6 +306,12 @@
 //!    合规页；同批页签门控已改模块键、初始化矩阵已补入两岗位六行只读授予，本域把存量库缺的
 //!    授权行补齐（新装库走种子、存量库走本域）。置于链尾为新的顶层条目（role_permissions 所在
 //!    system 域与 role_permission_scope_c4 域在复用库已记账，并入会被台账整体跳过、补授永不执行）
+//! 50. bad_debt_grant: 坏账核销审批授权补齐域（m0155）——为 finance 与 gm 两岗位补
+//!    bad-debts approve/reject 授权行。核销自审拦截改为按权限键判定后，初始化种子同步
+//!    补入两岗位四行授予，但种子只在新装初始化时落库，存量库 system 域早已记账、升级不
+//!    重放，财务/总经理拿不到审批键，二级审批链在存量库上断在终点（无人可审）。本域把存量
+//!    库缺的授权行补齐（新装库走种子、存量库走本域）。置于链尾为新的顶层条目（role_permissions
+//!    所在 system 域与 hr_compliance_grant 域在复用库已记账，并入会被台账整体跳过、补授永不执行）
 
 pub use sea_orm_migration::prelude::*;
 
@@ -493,6 +499,8 @@ impl MigratorTrait for Migrator {
             Box::new(domain::unqualified_dye_lot::Migration),
             // 人事合规页授权补齐：hr/gm 补 labor-contracts/social-insurance/occupational-health 只读
             Box::new(domain::hr_compliance_grant::Migration),
+            // 坏账核销审批授权补齐：finance/gm 补 bad-debts approve/reject（存量库通道，与种子同源）
+            Box::new(domain::bad_debt_grant::Migration),
         ]
     }
 }
